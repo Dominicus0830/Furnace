@@ -1252,12 +1252,25 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
      * 아니면 처리기가 바꾼 속도를 서버 속도로 넣고 true. 이벤트는 잠금 밖에서(주인 스레드 작업 안).
      */
     private boolean velocityEventAllows() {
-        double[] v = motion.velocity();
-        double[] ev = gameEvents().playerVelocity(this, v);
+        return velocityEventAllows(motion.velocity());
+    }
+
+    /** shown: 처리기에 보여 줄 속도(틱 보내기는 지금 속도, 근접은 맞기 전 속도 — Paper Player.attack 의 vec3d). */
+    private boolean velocityEventAllows(double[] shown) {
+        double[] ev;
+        inVelocityEvent = true;
+        try {
+            ev = gameEvents().playerVelocity(this, shown.clone());
+        } finally {
+            inVelocityEvent = false;
+        }
         if (ev == null) return false;
-        if (ev[0] != v[0] || ev[1] != v[1] || ev[2] != v[2]) motion.setVelocity(ev[0], ev[1], ev[2]);
+        if (ev[0] != shown[0] || ev[1] != shown[1] || ev[2] != shown[2]) motion.setVelocity(ev[0], ev[1], ev[2]);   // player.setVelocity(event.getVelocity())
         return true;
     }
+
+    /** 속도 이벤트를 부르는 중(주인 스레드만 만진다). */
+    private boolean inVelocityEvent;
 
     /**
      * ServerEntity.sendChanges 의 `if (hurtMarked)`: 표시가 섰으면 PlayerVelocityEvent → 취소면 표시를 그대로 두고(다음 틱 다시) 안 보낸다,
@@ -1272,7 +1285,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 주인 region 이 아직 없으면(접속 중·시험) 바로, 있으면 {@link #runOnOwner}. */
     public void runOnOwnerOrNow(Runnable task) {
-        if (ownerRegion == null) task.run();
+        if (ownerRegion == null || inVelocityEvent && isOnOwnerThread()) task.run();   // 이벤트 처리기 안의 쓰기는 큐 뒤로 밀리지 않고 바로(바뀐 속도가 먼저 나가야 한다)
         else runOnOwner(task);
     }
 
@@ -1290,7 +1303,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public void sendNowAndRevert(double[] saved) {
         runOnOwnerOrNow(() -> {
             if (!peekHurtMarked()) return;
-            if (!velocityEventAllows()) return;   // 취소: 보내지도 되돌리지도 않고 표시도 그대로(다음 틱 보내기가 다시 낸다)
+            if (!velocityEventAllows(saved)) return;   // 취소: 보내지도 되돌리지도 않고 표시도 그대로(다음 틱 보내기가 다시 낸다)
             clearHurtMarked();
             sendCurrentVelocity();
             motion.setVelocity(saved[0], saved[1], saved[2]);

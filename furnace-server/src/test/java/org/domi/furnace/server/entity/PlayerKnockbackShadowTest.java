@@ -157,4 +157,22 @@ class PlayerKnockbackShadowTest {
         assertEquals(0, motionPackets(ch));
         assertArrayEquals(after, p.motion().velocity(), 1e-12, "취소면 되돌리지 않는다");
     }
+
+    @Test
+    void meleeVelocityEventShowsTheVelocityBeforeTheHitAndRevertsToItAfterwards() {
+        var ch = new ConcurrentEmbeddedChannel();
+        double[][] seen = new double[1][];
+        var p = playerWithEvents(ch, new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public double[] playerVelocity(Player pl, double[] v) { seen[0] = v; return new double[] {v[0] + 1.0, v[1], v[2]}; }
+        });
+        p.motion().setVelocity(0.0, -0.3, 0.0);
+        motionPackets(ch);
+        double[] saved = p.saveVelocityForMelee();
+        p.knockback(0.4, 1.0, 0.0);
+        p.markHurt();
+        p.sendNowAndRevert(saved);
+        assertArrayEquals(new double[] {0.0, -0.3, 0.0}, seen[0], 1e-12, "Paper Player.attack 은 맞기 전 속도(vec3d)를 이벤트에 준다");
+        assertEquals(1, motionPackets(ch));
+        assertArrayEquals(new double[] {0.0, -0.3, 0.0}, p.motion().velocity(), 1e-12, "보낸 뒤 맞기 전 속도로 되돌림");
+    }
 }

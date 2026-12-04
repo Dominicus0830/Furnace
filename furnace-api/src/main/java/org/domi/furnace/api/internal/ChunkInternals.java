@@ -773,6 +773,11 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("playerField");
     }
 
+    /** 플레이어 {@code addDeltaMovement}: 서버 속도에 더한다(읽고 더하기를 주인 스레드 작업 안에서 한 번에 — 연달아 불러도 앞의 것이 사라지지 않는다). */
+    default void addPlayerDeltaMovement(org.domi.furnace.api.entity.Player player, double x, double y, double z) {
+        throw new UnsupportedOperationException("addPlayerDeltaMovement");
+    }
+
     /** {@link #playerField} 의 쓰기. */
     default void setPlayerField(org.domi.furnace.api.entity.Player player, EntityField field, Object value) {
         throw new UnsupportedOperationException("setPlayerField");

@@ -2236,6 +2236,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
     }
 
+    @Override
+    public void addPlayerDeltaMovement(org.domi.furnace.api.entity.Player player, double x, double y, double z) {
+        anyServerPlayer(player, "addPlayerDeltaMovement").addVelocityNoImpulse(x, y, z);
+    }
+
     /** 접속했거나 월드 밖(가짜) 서버 플레이어. */
     private static org.domi.furnace.server.entity.Player anyServerPlayer(org.domi.furnace.api.entity.Player player, String what) {
         if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException(what + ": not a server player: " + player);

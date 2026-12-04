@@ -730,6 +730,10 @@ class Entity {
     /** 바닐라 {@code Entity#addDeltaMovement(Vec3)}: {@code setDeltaMovement(getDeltaMovement().add(v))}. */
     public void addDeltaMovement(net.minecraft.world.phys.Vec3 v) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#addDeltaMovement");
+        if (detached == null && f() instanceof org.domi.furnace.api.entity.Player p) {   // 플레이어: 읽고 더하기를 서버 쪽 한 작업으로(다른 region 에서 연달아 불러도 안 사라진다)
+            org.domi.furnace.compat.nms.NmsChunks.bridge().addPlayerDeltaMovement(p, v.x, v.y, v.z);
+            return;
+        }
         setDeltaMovement(getDeltaMovement().add(v));
     }
 
