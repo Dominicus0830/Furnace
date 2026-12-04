@@ -56,6 +56,77 @@ class ShimSpecBuildTest {
         return null;
     }
 
+    /**
+     * 필드 리다이렉트(=&gt; 줄, PR C): 손·패킷 shim 을 포함한 모든 명세 클래스에서 shim 이 그 필드를 선언하지 않고(거울 필드는 리플렉션 길과 함께 PR D),
+     * 접근자가 명세대로이며, 색인 줄 수가 리다이렉트 줄 수와 같다.
+     */
+    @Test
+    void redirectAccessorsMatchTheSpec() throws IOException {
+        ShimLock lock = lock();
+        ShimSpec spec = ShimSpec.readDir(Path.of("src/shimspec"));
+        List<String> problems = new ArrayList<>();
+        int lines = 0;
+        for (ShimSpec.Cls sc : spec.classes.values()) {
+            String n = sc.name().replace('.', '/');
+            for (ShimSpec.Member sm : sc.members()) {
+                if (sm.body() != ShimSpec.Body.REDIRECT) continue;
+                lines++;
+                ShimLock.Member f = lock.members(n).stream().filter(x -> x.kind() == 'F' && x.name().equals(sm.name())
+                        && (sm.desc() == null || sm.desc().equals(x.desc()))).findFirst().orElse(null);
+                if (f == null) { problems.add(sm.where() + ": 잠금에 필드가 없다"); continue; }
+                if (read(n).members().containsKey("F " + f.name() + " " + f.desc())) problems.add(n + ": 리다이렉트 필드를 shim 이 선언했다 " + f.name());
+                String rp = redirectAccessorProblem(n, f, sc, sm);
+                if (rp != null) problems.add(rp);
+            }
+        }
+        try (InputStream in = ShimSpecBuildTest.class.getClassLoader().getResourceAsStream(ShimGenerator.FIELD_REDIRECTS_INDEX)) {
+            assertNotNull(in, "색인이 없다(비어 있어도 생성기가 쓴다): " + ShimGenerator.FIELD_REDIRECTS_INDEX);
+            long idx = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().filter(l -> !l.isBlank()).count();
+            if (idx != lines) problems.add("색인 줄 " + idx + " != 리다이렉트 줄 " + lines);
+        }
+        assertEquals(List.of(), problems);
+    }
+
+    /**
+     * 리다이렉트 줄의 접근자(FieldRedirects): 공개 정적 읽기(쓰기) 메서드가 있고, 몸통에 리플렉션·invokedynamic 이 없고, 첫 호출(null 검사의 예외 생성 빼고)이
+     * read=owner 읽기면 소유 규칙 read, write(port 아님) 쓰기면 write, 아니면 대상이다. 색인 줄도 있어야 한다. 문제 글, 맞으면 null.
+     */
+    static String redirectAccessorProblem(String n, ShimLock.Member f, ShimSpec.Cls sc, ShimSpec.Member sm) throws IOException {
+        String idx;
+        try (InputStream in = ShimSpecBuildTest.class.getClassLoader().getResourceAsStream(ShimGenerator.FIELD_REDIRECTS_INDEX)) {
+            idx = in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        return redirectAccessorProblem(read(ShimGenerator.FIELD_REDIRECTS), idx, n, f, sc, sm);
+    }
+
+    /** 위와 같고 컴파일 결과·색인 글을 받는다(생성기 시험이 합성 명세로 돌린다). */
+    static String redirectAccessorProblem(Compiled acc, String idx, String n, ShimLock.Member f, ShimSpec.Cls sc, ShimSpec.Member sm) {
+        String stem = ShimGenerator.redirectStem(n, f.name());
+        String target = sm.target().substring(0, sm.target().lastIndexOf('.')).replace('.', '/');
+        String tName = sm.target().substring(sm.target().lastIndexOf('.') + 1);
+        List<String> out = new ArrayList<>();
+        String gk = "M get$" + stem + " (L" + n + ";)" + f.desc();
+        String sk = "M set$" + stem + " (L" + n + ";" + f.desc() + ")V";
+        String owner = sc.owner() == null ? null : sc.owner().replace('.', '/');
+        boolean port = sm.kind() == ShimSpec.Kind.PORT;
+        checkAccessor(acc, gk, sm.kind() == ShimSpec.Kind.READ_OWNER ? owner + ".read" : resolvedTarget(target, tName), out);
+        if (sm.write()) checkAccessor(acc, sk, port ? resolvedTarget(target, tName) : owner + ".write", out);
+        else if (acc.members().containsKey(sk)) out.add("읽기 전용인데 쓰기 접근자가 있다 " + sk);
+        if (idx.lines().noneMatch(l -> l.startsWith(n + "\t" + f.name() + "\t" + f.desc() + "\t"))) out.add("색인 줄이 없다");
+        return out.isEmpty() ? null : n + "#" + f.name() + " 접근자: " + out;
+    }
+
+    private static String resolvedTarget(String cls, String name) { return cls + "." + name; }
+
+    private static void checkAccessor(Compiled acc, String key, String first, List<String> out) {
+        Integer a = acc.members().get(key);
+        if (a == null) { out.add("없다 " + key); return; }
+        if ((a & (Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC)) != (Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC)) out.add("공개 정적이 아니다 " + key);
+        if (!acc.badInsns().get(key).isEmpty()) out.add("리플렉션·invokedynamic " + key + " " + acc.badInsns().get(key));
+        List<String> calls = acc.firstCalls().get(key).stream().filter(c -> !c.equals("java/lang/NullPointerException.<init>")).toList();
+        if (calls.isEmpty() || !calls.get(0).equals(first)) out.add(key + " 의 첫 호출이 " + first + " 가 아니다: " + calls);
+    }
+
     static Compiled read(String internalName, byte[] bytes) {
         {
             ClassReader r = new ClassReader(bytes);
@@ -149,10 +220,11 @@ class ShimSpecBuildTest {
             for (ShimLock.Member m : lock.members(n)) {
                 String key = m.kind() + " " + m.name() + " " + m.desc();
                 Integer acc = got.members().get(key);
+                ShimSpec.Member sm = sc == null ? null : sc.members().stream().filter(x -> x.name().equals(m.name()) && (m.kind() == 'F' || !x.fieldOnly()) && (x.desc() == null
+                        || (m.kind() == 'F' ? x.fieldDesc() && x.desc().equals(m.desc()) : !x.fieldDesc() && m.desc().startsWith(x.desc())))).findFirst().orElse(null);
+                if (sm != null && sm.body() == ShimSpec.Body.REDIRECT) continue;   // redirectAccessorsMatchTheSpec 가 본다
                 if (acc == null) { problems.add(n + ": 명세 멤버가 없다 " + key); continue; }
                 if ((acc & MEMBER_MASK) != (m.access() & MEMBER_MASK)) problems.add(n + ": 멤버 접근 " + key + " " + acc + " != " + m.access());
-                ShimSpec.Member sm = sc == null ? null : sc.members().stream().filter(x -> x.name().equals(m.name()) && (x.desc() == null
-                        || (m.kind() == 'F' ? x.fieldDesc() && x.desc().equals(m.desc()) : !x.fieldDesc() && m.desc().startsWith(x.desc())))).findFirst().orElse(null);
                 if (sm == null || m.kind() != 'M') continue;
                 boolean generatedBody = sm.body() == ShimSpec.Body.DELEGATE || sm.body() == ShimSpec.Body.SELF || sm.body() == ShimSpec.Body.EMPTY;
                 // read=owner·write 는 생성 몸통이든 손 몸통(@hand·@fast)이든 첫 호출이 소유 검사여야 한다

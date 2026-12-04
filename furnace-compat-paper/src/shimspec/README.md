@@ -138,6 +138,29 @@ ref net.minecraft.world.entity.animal.Parrot$Variant
   3. ref 클래스의 껍데기가 만들어지고 클래스 초기화 덫이 아니다.
 - 껍데기 멤버에 손 몸통이 필요하면 지금 연결 파일(`links-<판>/`)의 줄로 잇는다 — 대상 `@LinkTarget` 이 틀 덕분에 그 형식을 이름으로 받는다.
 
+## 인스턴스 필드 리다이렉트 — `=>` 줄 (2026-12-04, PR C)
+
+플러그인이 NMS 인스턴스 필드를 바로 읽고 쓰는 것(`zombie.hurtTime`, 가짜 플레이어의 `this.hurtMarked = true`)을 서버 값에 잇는다.
+설계: `docs/roadmap/shell-refs-and-field-redirect-2026-11-27.md` 4장.
+
+```
+class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  hurtTime => NmsEntityFields.hurtTime read=owner write     # 읽기 검사 하나(반드시) + 쓰기 허용(write, 없으면 읽기 전용)
+  hurtMarked:Z => ItemPorts.hurtMarked port write           # port: 대상(이식 다리 생성 스텁)이 서버 쪽에서 검사 — 접근자에 검사 없음
+```
+
+- 대상 `C.m` 은 정적 메서드 한 쌍: 읽기 `m(Decl)T`, 쓰기 `m(Decl, T)V`. 읽기 검사는 `pure | read=any | read=snapshot | read=owner | port` 중 하나,
+  쓰기는 `write`(검사 낱말 뒤에). `read=owner` 와 (`port` 아닌) `write` 는 class 줄 `owner=` 가 있어야 한다. `port` 는 필드 줄에만.
+- 인스턴스 필드만. 바닐라 `final` 에 `write`·정적 필드·열거형 상수·공개가 아닌 클래스는 빌드 실패. 손·패킷 shim 클래스에도 붙는다(shim 에 아무것도 쓰지 않는다).
+- 생성기: shim 에 필드를 **두지 않고**(거울 필드는 리플렉션 길과 함께 PR D) 접근자 클래스 `org.domi.furnace.compat.nms.gen.FieldRedirects` 에
+  `get$<클래스>$<필드>(Decl)T`·`set$…(Decl,T)V` 를 낸다. 몸통: null 이면 `NullPointerException`(JVM 과 같게) → 소유 검사(`read=owner` 읽기는 `read`, `write` 쓰기는 `write`) → 대상.
+  색인 `META-INF/furnace/field-redirects.tsv`(선언 클래스·이름·서술자·Paper 접근 플래그·접근자). `ShimSpecBuildTest` 가 첫 호출이 검사인지 본다.
+- 연결기(`NmsLinker`): 이름·서술자가 색인에 있는 `GETFIELD`/`PUTFIELD` 는 소유가 플러그인 클래스여도 JVM 해석 순서(자기 → 상위 인터페이스 → 상위 클래스)로
+  선언 클래스를 찾는다(플러그인 클래스는 jar 머리로). 리다이렉트면 접근자 `INVOKESTATIC`(스택 모양이 같아 프레임은 그대로), 플러그인·라이브러리가 스스로 선언했으면 그대로,
+  jar·서버 밖 클래스를 지나 풀 수 없으면 `NoSuchFieldError` 덫, 읽기 전용에 쓰기면 같은 덫, Paper 에서 못 닿는 protected·private 면 `IllegalAccessError` 덫.
+  필드 핸들 상수(`LDC`)·부트스트랩 인자 핸들은 소유가 선언 클래스일 때 접근자 핸들로, 아니면 덫. 이은 자리는 `NmsFieldLinks` 가 센다.
+  리플렉션(`Field.get*`, `findGetter`…)은 PR D 전까지 지금처럼 "없음"이다.
+
 ## 생성기가 만드는 것
 
 - 명세 클래스 + 그 상위 사슬(바깥 클래스·상위·인터페이스)의 **선언**: 접근·`final`·`abstract`·종류·상속·제네릭 — 잠금 파일 그대로.

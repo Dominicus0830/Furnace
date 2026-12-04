@@ -27,7 +27,12 @@ final class ShimSpec {
         /** 주인 스레드에서만 읽기. 몸통 첫 호출이 소유 규칙 클래스의 read(this, 이름) — 생성 몸통은 생성기가 넣고, 손 몸통은 빌드 시험이 본다. */
         READ_OWNER("read=owner"),
         /** 쓰기. 몸통 첫 호출이 소유 규칙 클래스의 write(this, 이름) — 생성 몸통은 생성기가 넣고, 손 몸통은 빌드 시험이 본다. */
-        WRITE("write");
+        WRITE("write"),
+        /**
+         * 필드 리다이렉트(=&gt;) 줄 전용: 대상이 서버 쪽에서 스스로 소유 검사를 한다(이식 다리 생성 스텁 {@code <Area>Ports.…} — 설계
+         * docs/roadmap/port-bridge-2026-11-27.md 7.2). 접근자에 호환 쪽 검사를 넣지 않는다. {@code write} 를 함께 적으면 쓰기도 같은 뜻.
+         */
+        PORT("port");
 
         final String token;
 
@@ -58,6 +63,12 @@ final class ShimSpec {
         /** 필드 초기값(자바 식). */
         VALUE,
         /**
+         * 인스턴스 필드 리다이렉트(설계 shell-refs-and-field-redirect-2026-11-27 4장): {@code 이름 => 대상클래스.메서드 읽기검사 [write]}.
+         * shim 에 필드를 두지 않고, 생성 접근자(FieldRedirects)가 소유 검사 뒤 대상 정적 메서드 한 쌍({@code m(Decl)T}·{@code m(Decl,T)V})을 부른다.
+         * 연결기가 플러그인 바이트코드의 GETFIELD·PUTFIELD 를 그 접근자 호출로 바꾼다.
+         */
+        REDIRECT,
+        /**
          * 상위 공통 연결(T-231): 바닐라가 추상인 메서드는 추상 그대로 두고, 이를 물려받는 생성 구체 클래스마다(스스로 잇지 않았으면)
          * 대상 정적 메서드로 위임하는 몸통을 만든다. 쓰기: {@code newBlockEntity -> @each(NmsBlockEntityClasses.newBlockEntity) read=any}.
          */
@@ -72,12 +83,17 @@ final class ShimSpec {
     /** 엔티티 종류 클래스의 바닐라 생성자 서술자({@link Body#FRESH}). */
     static final String FRESH_CTOR_DESC = "(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V";
 
-    /** 멤버 줄. desc 는 적힌 만큼(없으면 null, 메서드는 "(…)" 만 적어도 된다). */
-    record Member(String name, String desc, Body body, String target, Kind kind, String file, int line) {
+    /** 멤버 줄. desc 는 적힌 만큼(없으면 null, 메서드는 "(…)" 만 적어도 된다). write 는 리다이렉트 줄의 쓰기 허용({@code write} 낱말). */
+    record Member(String name, String desc, Body body, String target, Kind kind, String file, int line, boolean write) {
+        Member(String name, String desc, Body body, String target, Kind kind, String file, int line) { this(name, desc, body, target, kind, file, line, false); }
+
         String where() { return file + ":" + line; }
 
         /** 필드 줄인가(이름 뒤 ':' 서술자, '=' 값, 또는 열거형 상수·필드 선언처럼 괄호 없이 적은 줄 — 잠금 파일에서 판정). */
         boolean fieldDesc() { return desc != null && !desc.startsWith("("); }
+
+        /** 필드만 맞는 줄인가(서술자가 필드이거나 리다이렉트 줄). 잠금·서명표 멤버를 고를 때 메서드를 거른다. */
+        boolean fieldOnly() { return fieldDesc() || body == Body.REDIRECT; }
     }
 
     /**
@@ -233,6 +249,7 @@ final class ShimSpec {
         }
         String rest = t.substring(i).strip();
         if (rest.isEmpty()) return new Member(name, desc, Body.DECLARE, null, null, file, no);
+        if (rest.startsWith("=>")) return redirect(imports, t, name, desc, rest.substring(2).strip(), file, no);
         if (rest.startsWith("=")) {
             String expr = rest.substring(1).strip();
             if (expr.isEmpty()) throw err(file, no, "no value (Java expression) after =: " + t);
@@ -246,6 +263,7 @@ final class ShimSpec {
         for (int k = 1; k < w.length; k++) {
             Kind kk = Kind.of(w[k]);
             if (kk == null) throw err(file, no, "unknown attribute: " + w[k] + " (pure, read=any, read=snapshot, read=owner, write)");
+            if (kk == Kind.PORT) throw err(file, no, "port is for field redirect lines (name => Class.method port [write]): " + t);
             if (kind != null) throw err(file, no, "only one check kind per line: " + t);
             kind = kk;
         }
@@ -289,6 +307,42 @@ final class ShimSpec {
             throw err(file, no, "a method line needs a check kind (pure, read=any, read=snapshot, read=owner, write), hand bodies too: " + t);
         }
         return new Member(name, desc, body, tgt, kind, file, no);
+    }
+
+    /**
+     * 리다이렉트 줄: {@code 이름[:서술자] => 대상클래스.메서드 읽기검사 [write]}. 읽기검사는 pure·read=any·read=snapshot·read=owner·port 중 하나(반드시),
+     * {@code write} 는 쓰기 허용(없으면 읽기 전용 — PUTFIELD 는 덫). port 면 쓰기 검사도 대상(서버 쪽)이 한다.
+     */
+    private static Member redirect(Map<String, String> imports, String t, String name, String desc, String rest, String file, int no) {
+        if (name.startsWith("<")) throw err(file, no, "=> redirects instance fields, not constructors: " + t);
+        if (desc != null && desc.startsWith("(")) throw err(file, no, "=> redirects fields; write a field descriptor as name:D, not a method descriptor: " + t);
+        String[] w = rest.isEmpty() ? new String[0] : rest.split("\\s+");
+        if (w.length == 0) throw err(file, no, "no target after =>: " + t);
+        String target = w[0];
+        int dot = target.lastIndexOf('.');
+        if (target.startsWith("@") || target.startsWith("this.") || dot <= 0) throw err(file, no, "write the redirect target as Class.method (a static read/write pair): " + target);
+        String tgt;
+        try {
+            tgt = resolve(imports, target.substring(0, dot)) + "." + target.substring(dot + 1);
+        } catch (IllegalArgumentException e) {
+            throw err(file, no, e.getMessage());
+        }
+        Kind read = null;
+        boolean write = false;
+        for (int k = 1; k < w.length; k++) {
+            Kind kk = Kind.of(w[k]);
+            if (kk == null) throw err(file, no, "unknown attribute: " + w[k] + " (one read check of pure, read=any, read=snapshot, read=owner, port, then optional write)");
+            if (kk == Kind.WRITE) {
+                if (write) throw err(file, no, "write appears twice: " + t);
+                write = true;
+                continue;
+            }
+            if (read != null) throw err(file, no, "only one read check per redirect line: " + t);
+            if (write) throw err(file, no, "write the read check before write: " + t);
+            read = kk;
+        }
+        if (read == null) throw err(file, no, "a redirect line needs a read check (pure, read=any, read=snapshot, read=owner, port), then optional write: " + t);
+        return new Member(name, desc, Body.REDIRECT, tgt, read, file, no, write);
     }
 
     private static String resolve(Map<String, String> imports, String name) {
