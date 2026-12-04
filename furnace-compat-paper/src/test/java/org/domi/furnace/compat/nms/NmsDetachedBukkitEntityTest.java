@@ -151,6 +151,64 @@ class NmsDetachedBukkitEntityTest {
         on(() -> { dragon.getBukkitEntity().remove(); return null; });
     }
 
+    /** Paper CraftEntity#teleport: EntityTeleportEvent 를 내고(바꾸거나 취소할 수 있다) moveTo·머리 각도를 맞춘다. 넣을 때 그 자리에서 나온다. */
+    @Test
+    void teleportOfADetachedEntityFollowsPaper() {
+        Entity pig = create("minecraft:pig", 0.5, 50.5);
+        CraftEntity b = pig.getBukkitEntity();
+        List<org.bukkit.event.entity.EntityTeleportEvent> seen = new CopyOnWriteArrayList<>();
+        org.bukkit.Location[] redirect = {null};
+        boolean[] cancel = {false};
+        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
+            var ev = (org.bukkit.event.entity.EntityTeleportEvent) e;
+            seen.add(ev);
+            if (cancel[0]) ev.setCancelled(true);
+            if (redirect[0] != null) ev.setTo(redirect[0]);
+        }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+        org.bukkit.event.entity.EntityTeleportEvent.getHandlerList().register(rl);
+        try {
+            var from = b.getLocation();
+            var to = new org.bukkit.Location(world, at.x() + 3.5, at.y() + 2, at.z() + 4.5, 90f, 10f);
+            assertTrue(b.teleport(to));
+            assertEquals(1, seen.size());
+            assertSame(b, seen.get(0).getEntity());
+            assertEquals(from.getX(), seen.get(0).getFrom().getX());
+            assertEquals(to.getX(), b.getLocation().getX());
+            assertEquals(to.getY(), b.getLocation().getY());
+            assertEquals(to.getZ(), b.getLocation().getZ());
+            assertEquals(90f, b.getLocation().getYaw());
+            assertEquals(10f, b.getLocation().getPitch());
+
+            cancel[0] = true;
+            assertFalse(b.teleport(new org.bukkit.Location(world, at.x() + 9.5, at.y(), at.z() + 9.5)), "취소하면 거짓·그대로");
+            assertEquals(to.getX(), b.getLocation().getX());
+            cancel[0] = false;
+
+            redirect[0] = new org.bukkit.Location(world, at.x() + 6.5, at.y(), at.z() + 7.5, 45f, 0f);
+            assertTrue(b.teleport(new org.bukkit.Location(world, at.x() + 9.5, at.y(), at.z() + 9.5)));
+            assertEquals(at.x() + 6.5, b.getLocation().getX(), "이벤트가 바꾼 도착 위치를 쓴다");
+            redirect[0] = null;
+
+            assertThrows(IllegalArgumentException.class, () -> b.teleport((org.bukkit.Location) null));
+            assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
+            assertEquals(at.x() + 6.5, b.getLocation().getX(), 0.001, "넣은 뒤에도 옮긴 자리");
+            assertEquals(45f, b.getLocation().getYaw(), 0.001f);
+            on(() -> { b.remove(); return null; });
+        } finally {
+            org.bukkit.event.entity.EntityTeleportEvent.getHandlerList().unregister(rl);
+        }
+    }
+
+    @Test
+    void teleportOfARemovedDetachedEntityIsFalseAndToAnotherWorldIsAClearError() {
+        Entity cow = create("minecraft:cow", 0.5, 51.5);
+        CraftEntity b = cow.getBukkitEntity();
+        var other = org.bukkit.Bukkit.getWorlds().stream().filter(w -> !w.equals(world)).findFirst();
+        other.ifPresent(w -> assertThrows(UnsupportedFeature.class, () -> b.teleport(new org.bukkit.Location(w, 0, 80, 0))));
+        b.remove();
+        assertFalse(b.teleport(new org.bukkit.Location(world, at.x() + 1.5, at.y(), at.z() + 1.5)), "지워진 엔티티는 거짓");
+    }
+
     @Test
     void writesAreReadBackAndReplayedWhenTheEntityIsAdded() {
         Entity stand = create("minecraft:armor_stand", 0.5, 21.5);

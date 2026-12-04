@@ -204,6 +204,7 @@ public class CraftEntity implements Entity {
     @Override
     public boolean teleport(Location location) {
         if (location == null) throw new IllegalArgumentException("location cannot be null");
+        if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return teleportDetached(d, location);
         var to = Compat.location(location);
         try {
             return handle.teleportNow(to);
@@ -211,6 +212,33 @@ public class CraftEntity implements Entity {
             handle.teleport(to);
             return handle.isValid();
         }
+    }
+
+    /**
+     * Paper {@code CraftEntity#teleport} 를 아직 월드에 없는 엔티티에 그대로: 승객이 있거나 지워졌으면 거짓, {@code EntityTeleportEvent}(이벤트가 위치를 바꿀 수 있고
+     * 취소하면 거짓), 탈것에서 내리고 {@code moveTo} 와 머리 각도를 맞춘다(shim 이 기록해 넣을 때 재생). 다른 월드로는 옮길 수 없다(Paper 는 {@code changeDimension} 이 새 엔티티를
+     * 만드는 월드의 일이라 월드 밖 엔티티에는 UnsupportedFeature). 탈것 관계가 있는 월드 밖 엔티티는 탑승 묶음이 끝나기 전까지 UnsupportedFeature.
+     */
+    private boolean teleportDetached(org.domi.furnace.compat.nms.DetachedEntityHandle d, Location location) {
+        location.checkFinite();
+        if (location.getWorld() != null && !location.getWorld().equals(getWorld())) {
+            throw new UnsupportedFeature("Entity#teleport to another world of an entity that is not in a world", "add the entity to a world first, then teleport it");
+        }
+        if (d.hasRidingLinks()) {
+            throw new UnsupportedFeature("Entity#teleport of an entity that rides or is ridden before being added to a world", "mounting an entity that is not in a world is not supported yet");
+        }
+        var nms = getHandle();
+        if (nms.isRemoved()) return false;
+        var event = new org.bukkit.event.entity.EntityTeleportEvent(this, getLocation(), location);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled() || event.getTo() == null) return false;
+        location = event.getTo();
+        if (location.getWorld() != null && !location.getWorld().equals(getWorld())) {
+            throw new UnsupportedFeature("Entity#teleport to another world of an entity that is not in a world", "add the entity to a world first, then teleport it");
+        }
+        nms.moveTo(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
+        nms.setYHeadRot(location.getYaw());   // SPIGOT-619: 머리 각도도 맞춘다
+        return true;
     }
 
     /** 종류는 엔티티가 사는 동안 안 바뀐다 — 처음 한 번만 문자열을 정규화해 찾고 객체에 붙여 둔다(T-078). 없는 종류는 붙이지 않고 매번 같은 예외. */
