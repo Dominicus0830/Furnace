@@ -75,6 +75,7 @@
 | `PlayerItemConsumeEvent` | `CLIENT_PREDICTED` | 먹던 칸 | 허기, 효과, 아이템 개수 |
 | `PlayerToggleFlightEvent` | `CLIENT_PREDICTED` | 능력 패킷 | 비행 상태 |
 | `PlayerJumpEvent` | `CLIENT_PREDICTED` | 보정 텔레포트(처리기가 정한 from 자리) | 점프 속도(서버 속도) |
+| `PlayerVelocityEvent` | `SERVER_DRIVEN` | 아무것도 안 함 — 속도 패킷을 보내지 않고 hurtMarked 표시도 그대로(다음 틱 머리에서 다시 시도, 근접 즉시 보내기는 되돌림도 없음) | 취소하지 않으면 처리기가 정한 속도가 서버 속도가 되어 한 번 나감 |
 | `PlayerMoveEvent` | `CLIENT_PREDICTED` | 보정 텔레포트(마지막으로 알린 자리·시선) | 서버 위치 |
 | `PlayerToggleSneakEvent` | `CLIENT_INPUT` | 없음(되돌릴 방법이 없다) | 서버의 웅크림 상태 |
 | `PlayerToggleSprintEvent` | `CLIENT_INPUT` | 없음(되돌릴 방법이 없다) | 서버의 달리기 상태 |

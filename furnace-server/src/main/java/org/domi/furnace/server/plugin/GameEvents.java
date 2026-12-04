@@ -74,6 +74,12 @@ public interface GameEvents {
     default double[] playerJump(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
                                 double tx, double ty, double tz, float tyaw, float tpitch) { return null; }
 
+    /**
+     * 플레이어에게 속도 패킷을 보내기 직전(ServerEntity.sendChanges 의 hurtMarked·Player.attack 의 즉시 보내기). 서버가 아는 속도 v 를 받아
+     * null 이면 취소(보내지 않고 hurtMarked 도 그대로), 아니면 처리기가 정한 속도(안 바꾸면 v 그대로)를 돌려준다. 플레이어의 region 스레드에서.
+     */
+    default double[] playerVelocity(Player p, double[] v) { return v; }
+
     /** false 면 옮기지 않는다. 호출한 스레드에서. */
     default boolean playerTeleport(Player p, double x, double y, double z) { return true; }
 

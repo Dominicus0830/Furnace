@@ -25,6 +25,12 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     Location getLocation();
 
+    /** 엔티티의 속도(서버가 아는 deltaMovement, 사본). 플레이어는 서버 물리 그림자의 속도다(Paper 와 같다). */
+    org.bukkit.util.Vector getVelocity();
+
+    /** 속도를 정하고 다음 추적 때 클라이언트에 알린다(Paper CraftEntity#setVelocity: deltaMovement + hurtMarked). 플레이어는 PlayerVelocityEvent 를 거친다. */
+    void setVelocity(org.bukkit.util.Vector velocity);
+
     /** 위치를 loc 에 채워 돌려준다(Paper 와 같다 — loc 이 null 이면 null). 월드·x·y·z·yaw·pitch 를 덮어쓴다. */
     default Location getLocation(Location loc) {
         if (loc == null) return null;

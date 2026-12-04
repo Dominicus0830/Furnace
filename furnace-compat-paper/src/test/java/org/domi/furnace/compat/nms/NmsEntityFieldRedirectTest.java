@@ -43,7 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
  *   <li>월드 안 좀비: 쓰면 서버 값이 바뀌고, 서버가 바꾼 값을 읽는다. 주인 밖 비동기 스레드도 주인에게 맡겨 같은 값.</li>
  *   <li>hurtMarked: 바닐라처럼 다음 추적 때 속도 패킷 한 번(서버가 아는 속도), 표시는 꺼진다.</li>
  *   <li>월드 밖(EntityType.create) 좀비: 쓴 값을 곧바로 읽고, 월드에 넣으면 서버 엔티티가 그 값.</li>
- *   <li>접속한 플레이어: 다음 PR 까지 정직한 UnsupportedNmsCall.</li>
+ *   <li>접속한 플레이어: 서버 속도 그림자(PlayerMotion)·hurtMarked 로 이어진다.</li>
  * </ul>
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -254,9 +254,28 @@ class NmsEntityFieldRedirectTest {
         assertEquals(6, vitals.hurtDuration());
         server.tick(1);
         assertEquals(3, vitals.hurtTime(), "틱마다 준다(바닐라 LivingEntity.baseTick)");
-        // 속도·hurtMarked 는 서버가 플레이어 속도를 바닐라처럼 계산한 뒤 — 지금은 정직한 UnsupportedNmsCall
-        assertThrows(UnsupportedNmsCall.class, () -> call("marked", handle));
-        assertThrows(UnsupportedNmsCall.class, () -> call("motion", handle));
+        // 속도·hurtMarked: 서버 플레이어의 물리 그림자·표시와 이어진다
+        var sp = ((org.domi.furnace.server.plugin.PlayerHandle) tp.player()).handle();
+        assertEquals(false, call("marked", handle));
+        onCall("knock", handle, 0.25, 0.5, -0.125);   // setDeltaMovement + hurtMarked = true (주인 region 스레드에서 — 다른 스레드면 주인 큐로 가 틱 머리에 적용)
+        assertEquals(true, call("marked", handle));
+        assertTrue(sp.isHurtMarked());
+        assertArrayEquals(new double[] {0.25, 0.5, -0.125}, sp.motion().velocity(), 1e-12);
+        assertArrayEquals(new double[] {0.25, 0.5, -0.125}, (double[]) call("motion", handle), 1e-12);
+    }
+
+    @Test
+    void bukkitPlayerVelocityIsTheServerVelocityAndSetVelocityMarksHurt() {
+        var bp = Compat.player(tp.player());
+        var sp = ((org.domi.furnace.server.plugin.PlayerHandle) tp.player()).handle();
+        on(() -> { bp.setVelocity(new org.bukkit.util.Vector(0.5, 0.25, -0.5)); return null; });   // Paper CraftEntity#setVelocity: 속도 + hurtMarked
+        assertTrue(sp.isHurtMarked());
+        assertArrayEquals(new double[] {0.5, 0.25, -0.5}, sp.motion().velocity(), 1e-12);
+        var v = on(bp::getVelocity);
+        assertEquals(0.5, v.getX(), 1e-12);
+        assertEquals(0.25, v.getY(), 1e-12);
+        assertEquals(-0.5, v.getZ(), 1e-12);
+        assertThrows(IllegalArgumentException.class, () -> bp.setVelocity(new org.bukkit.util.Vector(Double.NaN, 0, 0)));
     }
 
     @Test
@@ -271,6 +290,9 @@ class NmsEntityFieldRedirectTest {
         call("hurtDuration", npc, 9);
         assertEquals(7, call("hurtTime", npc));
         assertEquals(9, call("hurtDuration", npc));
-        assertThrows(UnsupportedNmsCall.class, () -> call("marked", npc));
+        assertEquals(false, call("marked", npc));
+        call("knock", npc, 1.0, 2.0, 3.0);
+        assertEquals(true, call("marked", npc));
+        assertArrayEquals(new double[] {1.0, 2.0, 3.0}, (double[]) call("motion", npc), 1e-12);
     }
 }

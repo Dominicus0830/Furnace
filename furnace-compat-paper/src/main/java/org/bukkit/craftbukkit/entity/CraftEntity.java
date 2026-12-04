@@ -102,6 +102,21 @@ public class CraftEntity implements Entity {
      * T-078: 중간 Furnace 위치·캡처 람다·핸들 시점 값의 미리 만들기를 없애 Bukkit {@link Location} 하나만 만든다.
      */
     @Override
+    public org.bukkit.util.Vector getVelocity() {
+        var v = getHandle().getDeltaMovement();
+        return new org.bukkit.util.Vector(v.x, v.y, v.z);
+    }
+
+    @Override
+    public void setVelocity(org.bukkit.util.Vector velocity) {
+        if (velocity == null) throw new IllegalArgumentException("velocity");
+        velocity.checkFinite();
+        var nms = getHandle();
+        nms.setDeltaMovement(velocity.getX(), velocity.getY(), velocity.getZ());
+        nms.furnaceSetField("Entity#setVelocity", org.domi.furnace.api.internal.ChunkInternals.EntityField.HURT_MARKED, true);   // Paper: hurtMarked = true
+    }
+
+    @Override
     public Location getLocation() {
         var h = handle;
         if (EntityStates.live(h)) {
