@@ -20,3 +20,9 @@
 ## 남긴 것(다음 PR)
 - 접속한 플레이어(E2, NPC 가짜 플레이어 포함)는 `UnsupportedNmsCall`. hurtMarked 보내기 규칙(서버가 아는 플레이어 속도)을 Paper 와 맞춘 뒤 잇는다.
 - long·double·float 필드(F).
+
+## 변환 문턱 가속(뒤 PR, 금 파일 무변경)
+- 조각 찾기: 클래스 바이트를 Latin-1 문자열로 한 번 만들고(`latin1`) `String.indexOf`(JIT 벡터 내장)로 찾는다. 바이트 하나 = 글자 하나라 결과 같음.
+- 리다이렉트 문턱: Field·Lookup 이름이 있어도 상수 풀에 변환기가 바꾸는 메서드 참조(`ReflectionRewriter.REWRITTEN_CALLS` — 걸개 목록에서 생성,
+  Class·Lookup 의 NMS 멤버 다리 포함)가 있을 때만 연다. 처음 시도는 다리 이름을 빠뜨려 XSeries·cloud-bukkit 의 클래스 5개가 덜 바뀌었다(검토가 잡음).
+- 실제 플러그인 100개(146,354 클래스): 리다이렉트 없음 약 13.6초 → 약 2.4초, 있음 약 22초 → 약 3.0초. changed 6,340 은 그대로.
