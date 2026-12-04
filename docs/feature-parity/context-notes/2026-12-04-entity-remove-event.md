@@ -10,7 +10,7 @@
 
 ## 함정
 - 산 엔티티의 `onBelowWorld` 는 지우지 않고 피해(fell_out_of_world 4)를 준다. OUT_OF_WORLD 이벤트는 죽지 않는 엔티티(아이템 등) 만 바로 받는다.
-- 월드 밖(detached) 엔티티의 원인 있는 `remove/discard` 는 지움 표시만 하고 이벤트는 아직 안 낸다(Paper 는 월드 밖에서도 낸다) — 월드 밖 엔티티 작업에서 잇는다.
+- 월드 밖(detached) 엔티티의 원인 있는 `remove/discard` 도 이벤트를 낸다(2026-12-04-detached-remove-event.md).
 
 ## 시험
 - `EntityRemoveEventTest`(서버), `EventBridgeTest`(호환 다리).

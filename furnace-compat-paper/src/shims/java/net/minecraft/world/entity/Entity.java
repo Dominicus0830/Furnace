@@ -244,7 +244,7 @@ class Entity {
 
     /**
      * Paper {@code Entity#discard(cause)}: {@code remove(DISCARDED, cause)} 와 같다 — 원인이 있으면 지우기 직전 EntityRemoveEvent 를 낸다.
-     * 아직 월드에 없는 엔티티는 지운 것으로만 표시한다(월드 밖 이벤트는 아직 내지 않는다).
+     * 아직 월드에 없는 엔티티도 지우기 직전에 이벤트를 내고 지운 것으로 표시한다.
      */
     public final void discard(org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#discard");
@@ -263,7 +263,8 @@ class Entity {
             return;
         }
         Detached d = detached;
-        if (d != null) {
+        if (d != null) {   // Paper setRemoved: 지우기 직전에 알린다(월드 밖 엔티티도 — 이미 지워졌어도 원인이 있으면 낸다). 잠금 밖에서 — 처리기는 플러그인 코드다
+            org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.entity.EntityRemoveEvent(getBukkitEntity(), cause));
             d.removed = true;
             return;
         }
