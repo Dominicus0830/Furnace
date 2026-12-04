@@ -177,7 +177,8 @@ class LinkInferTest {
                 {"twoStates", "(" + SD + SD + ")Z"}, {"isLit", "(" + SD + ")Z"}, {"createBlockStateDefinition", "(" + BUILDER + ")V"}, {"defineOther", "(" + BUILDER + ")V"},
                 {"getShape", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)" + VS}, {"shapeByAge", "(" + SD + ")" + VS},
                 {"shapeByLit", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)" + VS}, {"shapeTwoStates", "(" + SD + SD + ")" + VS},
-                {"shapeByLitReturns", "(" + SD + ")" + VS}};
+                {"shapeByLitReturns", "(" + SD + ")" + VS}, {"emptyShape", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)" + VS},
+                {"fullShape", "(" + SD + ")" + VS}, {"otherStaticShape", "(" + SD + ")" + VS}};
         for (String[] m : members) inf.shells.add(new LinkInfer.Shell(CROP, m[0], m[1], Opcodes.ACC_PUBLIC));
         Map<String, String> vanillaAliases = new java.util.HashMap<>(), paperAliases = new java.util.HashMap<>();
         try (ZipFile zf = new ZipFile(jar.toFile())) {
@@ -208,8 +209,9 @@ class LinkInferTest {
                 "getShape", "@idiom(block-shape-map, " + Links.fingerprint(CROP, "SHAPES") + ", " + lit + ") pure",
                 "shapeByAge", "@idiom(block-shape-array, " + Links.fingerprint(CROP, "BY_AGE") + ", " + age + ") pure",
                 "shapeByLit", "@idiom(block-shape-pick, " + lit + ", net.minecraft.zz.Crop.HIGH, net.minecraft.zz.Crop.LOW) pure",
-                "shapeByLitReturns", "@idiom(block-shape-pick, " + lit + ", net.minecraft.zz.Crop.HIGH, net.minecraft.zz.Crop.LOW) pure"), got,
-                "twoStates·shapeTwoStates(상태 인자 둘)는 후보가 아니다 — 겹침의 상태 자리가 갈리지 않게. defineOther 는 같은 꼴이어도 상태 정의 메서드가 아니다");
+                "shapeByLitReturns", "@idiom(block-shape-pick, " + lit + ", net.minecraft.zz.Crop.HIGH, net.minecraft.zz.Crop.LOW) pure",
+                "emptyShape", "@idiom(block-shape-empty) pure", "fullShape", "@idiom(block-shape-full) pure"), got,
+                "twoStates·shapeTwoStates(상태 인자 둘)는 후보가 아니다 — 겹침의 상태 자리가 갈리지 않게. defineOther 는 같은 꼴이어도 상태 정의 메서드가 아니다. otherStaticShape(Shapes 의 다른 정적 메서드)는 상수가 아니다");
         Map<String, String> bad = new TreeMap<>();
         for (Map.Entry<LinkInfer.Candidate, String> e : inf.typeRejected.entrySet()) bad.put(e.getKey().m().name(), e.getValue());
         assertEquals(Map.of("isLit", "Paper body differs from the vanilla body"), bad);
@@ -342,6 +344,15 @@ class LinkInferTest {
                 mv.visitLabel(low);
                 mv.visitFieldInsn(Opcodes.GETSTATIC, CROP, "LOW", VS);
                 mv.visitLabel(end);
+                mv.visitInsn(Opcodes.ARETURN);
+            });
+        }
+        // 상수 모양: Shapes.empty() · Shapes.block() 만(다른 정적 메서드는 아님)
+        String[][] consts = {{"emptyShape", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)" + VS, "empty"}, {"fullShape", "(" + SD + ")" + VS, "block"},
+                {"otherStaticShape", "(" + SD + ")" + VS, "box"}};
+        for (String[] c : consts) {
+            method(cw, c[0], c[1], mv -> {
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, LinkInfer.SHAPES, c[2], "()" + VS, false);
                 mv.visitInsn(Opcodes.ARETURN);
             });
         }

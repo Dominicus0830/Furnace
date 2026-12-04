@@ -672,6 +672,7 @@ public final class LinkInfer {
     }
 
     static final String VOXEL_SHAPE = "net/minecraft/world/phys/shapes/VoxelShape";
+    static final String SHAPES = "net/minecraft/world/phys/shapes/Shapes";
 
     /**
      * 모양 표 찾기(T-263 BlockGetter 단계): VoxelShape 를 돌려주고 받은 상태(멤버의 유일한 BlockState 인자) 하나만 쓰는 몸통 —
@@ -679,6 +680,7 @@ public final class LinkInfer {
      * <li>{@code block-shape-map(F, P)}: {@code return (VoxelShape) F.get(state.getValue(P))} — F 는 {@code java.util.Map} 정적 필드
      * <li>{@code block-shape-array(F, P)}: {@code return F[state.getValue(P)]} — F 는 {@code VoxelShape[]} 정적 필드, P 는 정수 속성
      * <li>{@code block-shape-pick(P, A, B)}: {@code return state.getValue(P) ? A : B} — 참거짓 속성, A·B 는 VoxelShape 정적 필드
+     * <li>{@code block-shape-empty} · {@code block-shape-full}: {@code return Shapes.empty()} · {@code Shapes.block()} — 같은 객체(상수, 받은 상태는 쓰지 않음)
      * </ul>
      * 필드 값은 칸 필드와 같은 규칙(공개·보호면 이름, 아니면 #지문). 모양 정적 필드는 S5 가 채운 것만 살아 있어 빌드 검사가 나머지를 거른다.
      */
@@ -697,6 +699,12 @@ public final class LinkInfer {
         Type stateType = args[stateArg];
         int slot = slotOf(isStatic, args, stateArg);
         int n = in.size();
+        // 상수: invokestatic Shapes.empty()|block(); areturn — 같은 객체를 돌려준다
+        if (n == 2 && in.get(0).op() == Opcodes.INVOKESTATIC && in.get(1).op() == Opcodes.ARETURN) {
+            if (isInvoke(in, 0, SHAPES, "empty", "()L" + VOXEL_SHAPE + ";")) return new String[] {"@idiom(block-shape-empty)", "pure", "block-shape-empty"};
+            if (isInvoke(in, 0, SHAPES, "block", "()L" + VOXEL_SHAPE + ";")) return new String[] {"@idiom(block-shape-full)", "pure", "block-shape-full"};
+            return null;
+        }
         // map: getstatic F Map; aload s; getstatic P; getValue; invokeinterface Map.get; checkcast VoxelShape; areturn
         if (n == 7 && in.get(0).op() == Opcodes.GETSTATIC && "Ljava/util/Map;".equals(in.get(0).desc()) && isLoadOf(in.get(1), stateType, slot)
                 && isProperty(in.get(2)) && isStateCall(in, 3, "getValue", GET_VALUE)

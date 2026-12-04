@@ -36,6 +36,8 @@ class BlockStateOracleTest {
     static final String UNSUPPORTED = "THREW:org.domi.furnace.compat.nms.UnsupportedNmsCall";
     static final String OPAQUE = "<?>";
     static final String UNMODELED = "UNMODELED:";
+    /** 상수 관용구 → 바닐라 몸통이 모든 입력에서 돌려주는 그 객체(탐침의 정준 글). 다른 증명된 줄과 섞인 틀린 연결 카나리로 구분력을 본다. */
+    static final Map<String, String> CONSTANTS = Map.of("block-shape-empty", "shape:EMPTY", "block-shape-full", "shape:BLOCK");
 
     /** idiom: 줄의 대상 글(@idiom( 뒤, 닫는 괄호 앞). */
     record Member(String owner, String name, String desc, String idiom) {}
@@ -59,7 +61,7 @@ class BlockStateOracleTest {
         for (String p : System.getProperty("java.class.path").split(File.pathSeparator)) if (!p.isBlank()) shimUrls.add(Path.of(p).toUri().toURL());
 
         List<Member> members = members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", "1.21.1")));
-        int proved = 0, undiscriminating = 0, opaque = 0, unmodeled = 0, noReceiver = 0, unsupported = 0, privateUnresolved = 0, canaryCaught = 0, canaryMissed = 0;
+        int proved = 0, constants = 0, undiscriminating = 0, opaque = 0, unmodeled = 0, noReceiver = 0, unsupported = 0, privateUnresolved = 0, canaryCaught = 0, canaryMissed = 0;
         long inputs = 0;
         List<String> failures = new ArrayList<>();
         List<Proved> provedList = new ArrayList<>();
@@ -89,6 +91,9 @@ class BlockStateOracleTest {
                 assertEquals("state:minecraft:oak_log{axis=y};state:minecraft:stone{};state:minecraft:air{};true;UNMODELED:BlockGetter.getBlockEntity", neutral,
                         "vanilla neutral map proxy");
                 assertEquals(neutral, s.call("neutralCheck"), "shim neutral map proxy");
+                // 상수 모양의 값: 정준 글은 같은 객체인지만 적으니(shape:EMPTY/BLOCK) 그 객체의 상자 값도 두 쪽이 같은지 한 번 견준다
+                assertEquals("|0.0,0.0,0.0,1.0,1.0,1.0", v.call("constantBoxes"), "vanilla empty/full shape boxes");
+                assertEquals(v.call("constantBoxes"), s.call("constantBoxes"), "shim empty/full shape boxes");
                 for (Member m0 : members) {
                     Class<?> vc = Class.forName(m0.owner(), false, van);
                     String name = m0.name();
@@ -149,6 +154,18 @@ class BlockStateOracleTest {
                     } else if (anyOpaque) {
                         opaque++;
                         table.append("| ").append(label).append(" | ").append(where).append(" | same, but holds a value the oracle cannot compare |\n");
+                    } else if (CONSTANTS.containsKey(idiomName(m0.idiom()))) {
+                        // 상수 관용구: 모든 입력에서 두 쪽 답이 그 상수 객체 하나뿐이어야 증명(상태로 갈리지 않는 것이 바닐라 몸통의 뜻이다)
+                        String want = CONSTANTS.get(idiomName(m0.idiom()));
+                        if (vanillaValues.equals(Set.of(want))) {
+                            proved++;
+                            constants++;
+                            provedList.add(new Proved(m0, name, receivers.get(0)));
+                            table.append("| ").append(label).append(" | ").append(where).append(" | proved (constant ").append(want).append(") |\n");
+                        } else {
+                            failures.add(label + ": constant idiom answered " + vanillaValues + " in vanilla, expected only " + want);
+                            table.append("| ").append(label).append(" | ").append(where).append(" | DIFFERS from the constant |\n");
+                        }
                     } else if (vanillaValues.size() < 2) {
                         undiscriminating++;
                         table.append("| ").append(label).append(" | ").append(where).append(" | same, undiscriminating |\n");
@@ -185,15 +202,16 @@ class BlockStateOracleTest {
         Path report = Path.of(System.getProperty("furnace.o2.report", "build/reports/block-state-oracle/report.md"));
         Files.createDirectories(report.getParent());
         Files.writeString(report, table.toString(), StandardCharsets.UTF_8);
-        System.out.println("[block-state-oracle] members=" + members.size() + " proved=" + proved + " undiscriminating=" + undiscriminating + " opaque=" + opaque + " unmodeled=" + unmodeled
+        System.out.println("[block-state-oracle] members=" + members.size() + " proved=" + proved + " (constant " + constants + ")" + " undiscriminating=" + undiscriminating + " opaque=" + opaque + " unmodeled=" + unmodeled
                 + " noReceiver=" + noReceiver + " shimUnsupported=" + unsupported + " privateUnresolved=" + privateUnresolved + " inputs=" + inputs
                 + " mutation canary caught=" + canaryCaught + " missed=" + canaryMissed);
         assertEquals(List.of(), failures, "linked block state members must match vanilla on every state");
-        // 채택된 줄은 모두 증명되어야 한다(2026-12-04 측정: 상태 42 + 모양 표 찾기 18 = 60줄 모두 증명) — 하나라도 증명에서 빠지면 실패
-        assertTrue(members.size() >= 60, "block state idiom lines: " + members.size());
+        // 채택된 줄은 모두 증명되어야 한다(2026-12-04 측정: 상태 42 + 모양 표 찾기 18 + 상수 모양 18 = 78줄 모두 증명) — 하나라도 증명에서 빠지면 실패
+        assertTrue(members.size() >= 78, "block state idiom lines: " + members.size());
+        assertTrue(constants >= 18, "constant shape lines proved: " + constants);
         assertEquals(members.size(), proved, "every adopted block state line must be proved by the oracle");
         assertEquals(0, canaryMissed, "mutation canary: a wrongly linked member must not compare equal");
-        assertTrue(canaryCaught >= 30, "mutation canaries that could be told apart: " + canaryCaught);
+        assertTrue(canaryCaught >= 45, "mutation canaries that could be told apart: " + canaryCaught);
     }
 
     /** 다른 로더의 탐침 정적 메서드(문자열만 주고받는다). 부르는 동안 문맥 로더를 그 로더로. */
