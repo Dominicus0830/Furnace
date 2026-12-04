@@ -2211,21 +2211,28 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public Object playerField(org.domi.furnace.api.entity.Player player, EntityField field) {
-        var v = anyServerPlayer(player, "playerField").vitals();
+        var sp = anyServerPlayer(player, "playerField");
+        var v = sp.vitals();
         return switch (field) {
             case HURT_TIME -> v.hurtTime();
             case HURT_DURATION -> v.hurtDuration();
-            default -> throw new UnsupportedOperationException("player field " + field + " is not connected yet");
+            case HURT_MARKED -> sp.isHurtMarked();
+            case DELTA_MOVEMENT -> sp.motion().velocity();   // 서버 물리 그림자의 공개 사본(어느 스레드에서든)
         };
     }
 
     @Override
     public void setPlayerField(org.domi.furnace.api.entity.Player player, EntityField field, Object value) {
-        var v = anyServerPlayer(player, "setPlayerField").vitals();
+        var sp = anyServerPlayer(player, "setPlayerField");
+        var v = sp.vitals();
         switch (field) {
             case HURT_TIME -> v.hurtTime((Integer) value);
             case HURT_DURATION -> v.hurtDuration((Integer) value);
-            default -> throw new UnsupportedOperationException("player field " + field + " is not connected yet");
+            case HURT_MARKED -> sp.setHurtMarked((Boolean) value);
+            case DELTA_MOVEMENT -> {
+                double[] d = (double[]) value;
+                sp.setDeltaMovement(d[0], d[1], d[2]);
+            }
         }
     }
 

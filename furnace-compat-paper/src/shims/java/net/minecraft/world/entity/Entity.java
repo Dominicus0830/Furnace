@@ -684,7 +684,7 @@ class Entity {
     /**
      * 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsEntityFields}): 바닐라 인스턴스 필드 하나 읽기. 월드의 엔티티는 주인 스레드에서 서버 값
      * ({@link #furnaceEdit} 와 같은 스레드 규칙), 아직 월드에 없는 엔티티는 재생 상태(지금까지 쓴 값·load 한 값, 아무것도 없으면 바닐라 생성 직후 값).
-     * 접속한 플레이어는 아직 UnsupportedNmsCall(플레이어 쪽은 다음 PR — 서버가 아는 속도·hurtMarked 보내기 규칙을 바닐라에 맞춘 뒤).
+     * 접속한 플레이어는 서버 속도 그림자(PlayerMotion)와 hurtMarked 로 이어진다(어느 스레드에서든 읽고, 쓰기는 주인 스레드 작업 순서로).
      */
     public Object furnaceField(String what, org.domi.furnace.api.internal.ChunkInternals.EntityField field) {
         Detached d = detached;
@@ -692,8 +692,7 @@ class Entity {
             synchronized (d) { return d.session().field(field); }
         }
         if (f() instanceof org.domi.furnace.api.entity.Player p) {
-            // 플레이어(접속·가짜): 서버 플레이어가 스스로 잠가 어느 스레드에서든 — hurtTime·hurtDuration 만(속도·hurtMarked 는 서버 속도를 바닐라처럼 계산한 뒤)
-            if (!playerFieldConnected(field)) throw playerFieldNotYet(what);
+            // 플레이어(접속·가짜): 서버 플레이어가 스스로 잠가 어느 스레드에서든
             return org.domi.furnace.compat.nms.NmsChunks.bridge().playerField(p, field);
         }
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.GetField(field));
@@ -702,21 +701,10 @@ class Entity {
     /** 호환 모듈 전용: 바닐라 인스턴스 필드 하나 쓰기(스레드·월드 밖 규칙은 {@link #furnaceField}, 월드 밖은 기록했다가 넣을 때 재생). */
     public void furnaceSetField(String what, org.domi.furnace.api.internal.ChunkInternals.EntityField field, Object value) {
         if (detached == null && f() instanceof org.domi.furnace.api.entity.Player p) {
-            if (!playerFieldConnected(field)) throw playerFieldNotYet(what);
             org.domi.furnace.compat.nms.NmsChunks.bridge().setPlayerField(p, field, value);
             return;
         }
         furnaceSet(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetField(field, value));
-    }
-
-    private static boolean playerFieldConnected(org.domi.furnace.api.internal.ChunkInternals.EntityField field) {
-        return field == org.domi.furnace.api.internal.ChunkInternals.EntityField.HURT_TIME
-                || field == org.domi.furnace.api.internal.ChunkInternals.EntityField.HURT_DURATION;
-    }
-
-    private static UnsupportedNmsCall playerFieldNotYet(String what) {
-        return new UnsupportedNmsCall(what, "this field of a connected player is not connected yet - the server's player velocity and hurt-marked"
-                + " sending are being matched to vanilla first; use the Bukkit API (setVelocity, damage) for players");
     }
 
     /** 바닐라 {@code Entity#getDeltaMovement}: 엔티티의 지금 속도(사본). */

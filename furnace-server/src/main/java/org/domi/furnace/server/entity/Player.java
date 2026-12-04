@@ -1220,19 +1220,54 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         runOnOwnerOrNow(() -> { synchronized (knockbackLock) { hurtMarked = true; } });
     }
 
-    private boolean takeHurtMarked() {
-        synchronized (knockbackLock) {
-            boolean m = hurtMarked;
-            hurtMarked = false;
-            return m;
-        }
+    /** hurtMarked 필드(바닐라 뜻) 읽기 — 어느 스레드에서든. */
+    public boolean isHurtMarked() { return peekHurtMarked(); }
+
+    /** hurtMarked 필드 쓰기(플러그인 필드 쓰기·Bukkit setVelocity) — 주인 스레드 작업 순서로. */
+    public void setHurtMarked(boolean marked) {
+        if (marked) markHurt();
+        else runOnOwnerOrNow(this::clearHurtMarked);
     }
 
-    /** ServerEntity.sendChanges 의 `if (hurtMarked)`: 표시가 섰으면 지금 속도로 set_entity_motion 한 번(주인 스레드, 몹 틱 앞). */
-    public void sendPendingKnockback() {
-        if (!takeHurtMarked()) return;
+    /** setDeltaMovement(플러그인·필드 쓰기): 서버 속도를 통째로 바꾼다(주인 스레드 작업 순서로, hurtMarked 는 건드리지 않는다). */
+    public void setDeltaMovement(double x, double y, double z) {
+        runOnOwnerOrNow(() -> motion.setVelocity(x, y, z));
+    }
+
+    private boolean peekHurtMarked() {
+        synchronized (knockbackLock) { return hurtMarked; }
+    }
+
+    private void clearHurtMarked() {
+        synchronized (knockbackLock) { hurtMarked = false; }
+    }
+
+    private org.domi.furnace.server.plugin.GameEvents gameEvents() {
+        var env = vitals.env();
+        return env == null ? org.domi.furnace.server.plugin.GameEvents.NONE : env.gameEvents();
+    }
+
+    /**
+     * PlayerVelocityEvent(Paper ServerEntity.sendChanges·Player.attack 같은 자리): 지금 속도를 처리기에 보여 주고, 취소(null)면 false,
+     * 아니면 처리기가 바꾼 속도를 서버 속도로 넣고 true. 이벤트는 잠금 밖에서(주인 스레드 작업 안).
+     */
+    private boolean velocityEventAllows() {
         double[] v = motion.velocity();
-        send(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, v[0], v[1], v[2]));
+        double[] ev = gameEvents().playerVelocity(this, v);
+        if (ev == null) return false;
+        if (ev[0] != v[0] || ev[1] != v[1] || ev[2] != v[2]) motion.setVelocity(ev[0], ev[1], ev[2]);
+        return true;
+    }
+
+    /**
+     * ServerEntity.sendChanges 의 `if (hurtMarked)`: 표시가 섰으면 PlayerVelocityEvent → 취소면 표시를 그대로 두고(다음 틱 다시) 안 보낸다,
+     * 아니면 표시를 내리고 지금 속도로 set_entity_motion 한 번(주인 스레드, 몹 틱 앞).
+     */
+    public void sendPendingKnockback() {
+        if (!peekHurtMarked()) return;
+        if (!velocityEventAllows()) return;
+        clearHurtMarked();
+        sendCurrentVelocity();
     }
 
     /** 주인 region 이 아직 없으면(접속 중·시험) 바로, 있으면 {@link #runOnOwner}. */
@@ -1254,9 +1289,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
      */
     public void sendNowAndRevert(double[] saved) {
         runOnOwnerOrNow(() -> {
-            if (!takeHurtMarked()) return;
-            double[] v = motion.velocity();
-            send(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, v[0], v[1], v[2]));
+            if (!peekHurtMarked()) return;
+            if (!velocityEventAllows()) return;   // 취소: 보내지도 되돌리지도 않고 표시도 그대로(다음 틱 보내기가 다시 낸다)
+            clearHurtMarked();
+            sendCurrentVelocity();
             motion.setVelocity(saved[0], saved[1], saved[2]);
         });
     }

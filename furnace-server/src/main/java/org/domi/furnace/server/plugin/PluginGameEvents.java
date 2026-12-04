@@ -100,7 +100,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wItemSpawn;
     private final EventBusImpl.Flag wCreatureSpawn;
     private final EventBusImpl.Flag wEntitySpawn;
-    private final EventBusImpl.Flag wPlayerMove, wPlayerJump;
+    private final EventBusImpl.Flag wPlayerMove, wPlayerJump, wPlayerVelocity;
     private final EventBusImpl.Flag wPlayerTeleport;
     private final EventBusImpl.Flag wPlayerInteract;
     private final EventBusImpl.Flag wBlockLockCheck;
@@ -185,6 +185,7 @@ public final class PluginGameEvents implements GameEvents {
         wEntitySpawn = b.flag(EntitySpawnEvent.class);
         wPlayerMove = b.flag(PlayerMoveEvent.class);
         wPlayerJump = b.flag(org.domi.furnace.api.event.player.PlayerJumpEvent.class);
+        wPlayerVelocity = b.flag(org.domi.furnace.api.event.player.PlayerVelocityEvent.class);
         wPlayerTeleport = b.flag(PlayerTeleportEvent.class);
         wPlayerInteract = b.flag(PlayerInteractEvent.class);
         wBlockLockCheck = b.flag(org.domi.furnace.api.event.block.BlockLockCheckEvent.class);
@@ -367,6 +368,13 @@ public final class PluginGameEvents implements GameEvents {
         if (!e.isCancelled()) return null;
         var f = e.from();
         return new double[] {f.x(), f.y(), f.z(), f.yaw(), f.pitch()};
+    }
+
+    @Override
+    public double[] playerVelocity(Player p, double[] v) {
+        if (!wPlayerVelocity.on()) return v;
+        var e = bus().call(new org.domi.furnace.api.event.player.PlayerVelocityEvent(host.player(p), v[0], v[1], v[2]));
+        return e.isCancelled() ? null : new double[] {e.vx(), e.vy(), e.vz()};
     }
 
     @Override

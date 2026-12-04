@@ -96,4 +96,65 @@ class PlayerKnockbackShadowTest {
         p.sendNowAndRevert(saved);
         assertEquals(0, motionPackets(ch), "표시가 내려가 있으면 아무것도 안 한다");
     }
+
+    private static Player playerWithEvents(ConcurrentEmbeddedChannel ch, org.domi.furnace.server.plugin.GameEvents ev) {
+        var p = new Player(7, UUID.randomUUID(), "Steve", ch);
+        var env = new PlayerVitalsTest.TestEnv();
+        env.events = ev;
+        p.vitals().env(env);
+        p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
+        p.applyMove(0.5, -50, 0.5, 0, 0, false);
+        return p;
+    }
+
+    @Test
+    void velocityEventCancelKeepsTheMarkAndSendsNothingThenRetries() {
+        var ch = new ConcurrentEmbeddedChannel();
+        boolean[] cancel = {true};
+        double[][] seen = new double[1][];
+        var p = playerWithEvents(ch, new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public double[] playerVelocity(Player pl, double[] v) { seen[0] = v; return cancel[0] ? null : v; }
+        });
+        motionPackets(ch);
+        p.motion().setVelocity(0.1, -0.3, 0.2);
+        p.markHurt();
+        p.sendPendingKnockback();
+        assertEquals(0, motionPackets(ch), "취소하면 보내지 않는다");
+        assertArrayEquals(new double[] {0.1, -0.3, 0.2}, seen[0], 1e-12, "처리기는 서버가 아는 현재 속도를 본다");
+        cancel[0] = false;
+        p.sendPendingKnockback();
+        assertEquals(1, motionPackets(ch), "표시가 남아 있어 다음 틱에 다시 시도한다");
+        p.sendPendingKnockback();
+        assertEquals(0, motionPackets(ch));
+    }
+
+    @Test
+    void velocityEventHandlerCanReplaceTheVelocityThatIsSent() {
+        var ch = new ConcurrentEmbeddedChannel();
+        var p = playerWithEvents(ch, new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public double[] playerVelocity(Player pl, double[] v) { return new double[] {1.0, 2.0, 3.0}; }
+        });
+        motionPackets(ch);
+        p.markHurt();
+        p.sendPendingKnockback();
+        assertEquals(1, motionPackets(ch));
+        assertArrayEquals(new double[] {1.0, 2.0, 3.0}, p.motion().velocity(), 1e-12, "처리기가 정한 속도가 서버 속도가 된다");
+    }
+
+    @Test
+    void cancelledVelocityEventOnMeleeNeitherSendsNorRevertsNorClearsTheMark() {
+        var ch = new ConcurrentEmbeddedChannel();
+        var p = playerWithEvents(ch, new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public double[] playerVelocity(Player pl, double[] v) { return null; }
+        });
+        p.motion().setVelocity(0.0, -0.3, 0.0);
+        motionPackets(ch);
+        double[] saved = p.saveVelocityForMelee();
+        p.knockback(0.4, 1.0, 0.0);
+        p.markHurt();
+        double[] after = p.motion().velocity();
+        p.sendNowAndRevert(saved);
+        assertEquals(0, motionPackets(ch));
+        assertArrayEquals(after, p.motion().velocity(), 1e-12, "취소면 되돌리지 않는다");
+    }
 }
