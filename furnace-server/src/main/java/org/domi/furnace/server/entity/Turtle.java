@@ -515,5 +515,5 @@ public class Turtle extends Animal {
     @Override protected String getSwimSound() { return "minecraft:entity.turtle.swim"; }
 
     /** Turtle.playSwimSound: 크기 ×1.5. */
-    @Override protected void playSwimSound(float volume) { super.playSwimSound(volume * 1.5F); }
+    @Override public void playSwimSound(float volume) { super.playSwimSound(volume * 1.5F); }
 }

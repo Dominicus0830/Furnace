@@ -366,7 +366,7 @@ public class Zombie extends Monster {
         }
     }
 
-    protected void randomizeReinforcementsChance() { attributes().get(Attribute.SPAWN_REINFORCEMENTS).setBaseValue(random.nextDouble() * 0.1F); }
+    public void randomizeReinforcementsChance() { attributes().get(Attribute.SPAWN_REINFORCEMENTS).setBaseValue(random.nextDouble() * 0.1F); }
 
     @Override
     public boolean isBaby() { return (Boolean) entityData.get(DATA_BABY); }

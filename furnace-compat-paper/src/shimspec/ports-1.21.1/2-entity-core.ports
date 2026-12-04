@@ -14,3 +14,24 @@ class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   setAggressive(Z)V -> setAggressive check=entity
 # 2차(2026-12-04): isSleeping(침대 위치 있음)·canBeSeenAsEnemy(!무적 && canBeSeenByAnyone)·getAgeScale(아기 0.5)·clearRestriction(-1)·setLeftHanded(깃발 2)·setSpeed(super + zza) 를 javap 와 서버 몸통으로 견줘 같음을 확인.
 # 견줬으나 뺀 것: isPickable(서버에 collides 없음), getMaxFallDistance·stopInPlace(내비게이션 접근자 차이), isImmobile(protected).
+# 영역 2 — 구체 엔티티·하위 클래스 줄(영역 3 과 나눔: LivingEntity·Mob 블록은 영역 3, 그 밖은 영역 2).
+# 1차(2026-12-04): Paper 1.21.1 디컴파일·javap 와 서버 몸통을 줄마다 견줘 같은 것만(난수 호출 순서 포함).
+#   playSwimSound(소리, 1+(r-r)*0.4)·playEntityOnFireExtinguishedSound(0.7, 1.6+(r-r)*0.4)·AgeableMob.setBaby(-24000/0)·ageUp(Paper ageLocked 갈래는 Furnace 에 나이 고정이 없어 늘 거짓 — 같은 결과)·
+#   ZombieVillager.getVoicePitch·Rabbit.setJumping(Rabbit 은 getSoundVolume 1.0)·Slime.getJumpDelay(MagmaCube ×4 는 가상 호출로)·Zombie.randomizeReinforcementsChance(ZombifiedPiglin 0 도 가상 호출로)·
+#   EnderMan.teleport(첫 소리 자리를 바닐라처럼 옮긴 뒤 xo 로 고침).
+class net.minecraft.world.entity.Entity = entity.Entity kind=entity
+  playSwimSound(F)V -> playSwimSound check=entity
+  playEntityOnFireExtinguishedSound()V -> playEntityOnFireExtinguishedSound check=entity
+class net.minecraft.world.entity.AgeableMob = entity.AgeableMob kind=entity
+  setBaby(Z)V -> setBaby check=entity
+  ageUp(IZ)V -> ageUp check=entity
+class net.minecraft.world.entity.monster.ZombieVillager = entity.ZombieVillager kind=entity
+  getVoicePitch()F -> getVoicePitch check=entity
+class net.minecraft.world.entity.animal.Rabbit = entity.Rabbit kind=entity
+  setJumping(Z)V -> setJumping check=entity
+class net.minecraft.world.entity.monster.Slime = entity.Slime kind=entity
+  getJumpDelay()I -> getJumpDelay check=entity
+class net.minecraft.world.entity.monster.Zombie = entity.Zombie kind=entity
+  randomizeReinforcementsChance()V -> randomizeReinforcementsChance check=entity
+class net.minecraft.world.entity.monster.EnderMan = entity.Enderman kind=entity
+  teleport()Z -> teleport check=entity

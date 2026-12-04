@@ -115,7 +115,7 @@ public class Slime extends Mob implements Enemy {
         wasOnGround = onGround();
     }
 
-    protected int getJumpDelay() { return random.nextInt(20) + 10; }
+    public int getJumpDelay() { return random.nextInt(20) + 10; }
 
     @Override
     public void remove(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
