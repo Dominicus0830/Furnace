@@ -2065,20 +2065,20 @@ public final class PlayerVitals {
                 }
             }
         } finally {
-            if (expiring == null) tickingEffects = false;   // 이벤트를 낼 끝난 효과가 있으면 expireEffects 가 끝낸다
+            tickingEffects = false;   // 예외로 빠져도 깃발을 남기지 않는다 — 잠금 밖 단계는 expireEffects 가 다시 세운다
         }
         if (expiring == null) {
             toSelf.addAll(pendingEffectPackets);
             pendingEffectPackets.clear();
-            if (!effectsToProcess.isEmpty()) expiring = java.util.List.of();   // 큐 처리는 잠금 밖에서
-            else return null;
-            tickingEffects = true;
+            if (effectsToProcess.isEmpty()) return null;
+            expiring = java.util.List.of();   // 큐 처리는 잠금 밖에서
         }
         return expiring;
     }
 
     /** 잠금 밖: 끝난 효과마다 EntityPotionEffectEvent(EXPIRATION, REMOVED)를 내고 취소되지 않았으면 지운 뒤, 틱 동안 모인 걸기·지우기를 처리한다. */
     private void expireEffects(java.util.List<MobEffectInstance> expiring, java.util.List<Packet> toSelf) {
+        tickingEffects = true;   // Paper: 끝남 이벤트까지가 효과 틱이다(그 안의 걸기·지우기는 큐로)
         try {
             for (MobEffectInstance e : expiring) {
                 if (potionCancelled(e, Cause.EXPIRATION, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.REMOVED)) continue;
