@@ -1621,6 +1621,7 @@ public final class Region {
             sprintLeft--;
             frozen = false;
         }
+        for (Player sp : players.values()) sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
         if (level != null) {   // 바닐라 ServerLevel.tick: 블록·유체 예약 틱 → 청크 틱(무작위 틱) → 청크 변경 방송 → 블록 이벤트 → 엔티티
             level.pollLight();   // 빛 작업 모드: 끝난 빛 묶음을 이 틱이 보기 전에 건다(끄면 할 일 없음)
             int n = frozen ? 0 : collectTickingChunks();
@@ -1685,7 +1686,6 @@ public final class Region {
             org.domi.furnace.server.entity.PlayerShoulders.tick(p);   // 어깨 몹 울음·내려놓기 조건(aiStep 끝)
             if (level != null && world.probe() != null) org.domi.furnace.server.entity.PlayerPose.update(p, level, world.probe(), blocks);
             org.domi.furnace.server.entity.ElytraFlight.tick(p, level);   // aiStep 의 updateFallFlying·travel(겉날개)
-            p.sendPendingKnockback();   // hurtMarked 가 선 틱에만 속도 패킷 한 번
             if (level != null) {
                 p.motion().tick(level);   // 서버 물리 그림자(doTick → travel): 속도·충돌만, 자리는 그대로
                 if (p.vehicle() == null) {   // 바닐라는 연결 틱마다 서버에서 travel→move 를 한 번 돌린다 — 그 move 의 칸 순회(그림자 자리, 모든 블록)·끝 처리

@@ -1166,31 +1166,61 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         send(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, moveDx + dx, moveDy + dy, moveDz + dz));
     }
 
-    // 바닐라 구조: knockback 은 deltaMovement 만 바꾸고, 속도 패킷은 hurtMarked(markHurt)가 선 틱에 한 번만 나간다.
-    // 방패로 완전히 막으면 markHurt 가 서지 않아 패킷이 0건이다. 여러 region 스레드가 맞출 수 있어 잠금으로 묶는다.
+    // 바닐라 구조: knockback 은 deltaMovement 만 바꾸고, 속도 패킷은 hurtMarked(markHurt)가 선 틱의 sendChanges(몹 틱 앞)에 현재 속도로 한 번만 나간다.
+    // 방패로 완전히 막으면 markHurt 가 서지 않아 패킷이 0건이다. 속도는 서버 물리 그림자(PlayerMotion)가 가지며 주인 스레드만 쓴다 —
+    // 다른 region 스레드가 맞추면 주인 스레드 작업으로 넘긴다(순서 보존).
     private final Object knockbackLock = new Object();
-    private double[] knockbackPending;
     private boolean hurtMarked;
 
-    /** LivingEntity.markHurt: 이번 틱 끝에 쌓인 밀침 속도를 보낸다. */
+    /** LivingEntity.markHurt: 다음 속도 보내기 때 현재 속도를 보낸다. */
     public void markHurt() {
         synchronized (knockbackLock) { hurtMarked = true; }
     }
 
-    /** ServerEntity 의 `if (hurtMarked)`: 표시가 섰고 쌓인 속도가 있으면 set_entity_motion 한 번. 어느 쪽이든 쌓인 것은 비운다. */
-    public void sendPendingKnockback() {
-        double[] m;
+    private boolean takeHurtMarked() {
         synchronized (knockbackLock) {
-            m = hurtMarked ? knockbackPending : null;
+            boolean m = hurtMarked;
             hurtMarked = false;
-            knockbackPending = null;
+            return m;
         }
-        if (m != null) send(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, m[0], m[1], m[2]));
+    }
+
+    /** ServerEntity.sendChanges 의 `if (hurtMarked)`: 표시가 섰으면 지금 속도로 set_entity_motion 한 번(주인 스레드, 몹 틱 앞). */
+    public void sendPendingKnockback() {
+        if (!takeHurtMarked()) return;
+        double[] v = motion.velocity();
+        send(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, v[0], v[1], v[2]));
+    }
+
+    /** 주인 region 이 아직 없으면(접속 중·시험) 바로, 있으면 {@link #runOnOwner}. */
+    public void runOnOwnerOrNow(Runnable task) {
+        if (ownerRegion == null) task.run();
+        else runOnOwner(task);
+    }
+
+    /** 근접 공격 앞에서 맞는 쪽 속도를 저장한다(주인 스레드 순서로). 돌려주는 배열은 작업이 돌고 난 뒤에 채워진다. */
+    public double[] saveVelocityForMelee() {
+        double[] saved = new double[3];
+        runOnOwnerOrNow(() -> System.arraycopy(motion.velocity(), 0, saved, 0, 3));
+        return saved;
     }
 
     /**
-     * LivingEntity.knockback: 막힘 저항을 곱하고, 방향이 거의 0 이면 무작위로 다시 뽑고, 속도를 쌓는다(보내기는 sendPendingKnockback).
-     * 기준 속도는 마지막 이동 패킷의 이동량(서버가 플레이어 속도를 모른다).
+     * Player.attack 끝: 맞은 쪽이 ServerPlayer 이고 hurtMarked 면 틱을 기다리지 않고 속도를 바로 보내고, 표시를 내리고,
+     * 속도를 맞기 전 값으로 되돌린다(주인 스레드 순서로 — 저장·넉백·보내기·되돌리기가 쪼개지지 않게).
+     */
+    public void sendNowAndRevert(double[] saved) {
+        runOnOwnerOrNow(() -> {
+            if (!takeHurtMarked()) return;
+            double[] v = motion.velocity();
+            send(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, v[0], v[1], v[2]));
+            motion.setVelocity(saved[0], saved[1], saved[2]);
+        });
+    }
+
+    /**
+     * LivingEntity.knockback: 막힘 저항을 곱하고, 방향이 거의 0 이면 무작위로 다시 뽑고, 서버 속도를 바꾼다(보내기는 sendPendingKnockback).
+     * 기준은 서버 물리 그림자 속도(바닐라 deltaMovement).
      */
     @Override
     public void knockback(double strength, double dx, double dz) {
@@ -1203,10 +1233,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         }
         double len = Math.sqrt(dx * dx + dz * dz);
         double nx = dx / len * strength, nz = dz / len * strength;
-        synchronized (knockbackLock) {
-            double[] base = knockbackPending != null ? knockbackPending : new double[] {moveDx, moveDy, moveDz};
-            knockbackPending = new double[] {base[0] / 2.0 - nx, onGround ? Math.min(0.4, base[1] / 2.0 + strength) : base[1], base[2] / 2.0 - nz};
-        }
+        final double str = strength;
+        runOnOwnerOrNow(() -> motion.applyKnockback(str, nx, nz));
     }
 
     /**
