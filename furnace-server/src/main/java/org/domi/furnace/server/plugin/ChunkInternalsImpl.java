@@ -1932,6 +1932,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             rethrowIfFailed();
             if (withId) {
                 var tag = entity.saveAsPassenger();   // 탄 엔티티의 save 거절(거짓)은 호환 계층이 한다 — 여기서는 승객까지 저장
+                // 저장이 탑승 연결 변경(세션 잠금 없이 도는 거울)과 동시면 연결 변경 이전·이후 중 하나를 본다(승객 목록은 통째로 바뀌는 불변 목록이라 반쯤 바뀐 것은 보지 않는다)
                 if (tag == null) return null;
                 return ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.net.io.nbt.NbtTags.copy(tag)));
             }
