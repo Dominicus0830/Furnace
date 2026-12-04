@@ -44,6 +44,8 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     private final Text customName;
     private final boolean valid;
     private final EntityTasks tasks;
+    /** 만들 때의 서버 엔티티(약한 참조 — 지운 엔티티를 붙잡지 않는다). 월드에서 빠진 뒤에도 Paper 처럼 마지막 값으로 답하는 이식 다리가 쓴다. */
+    private final java.lang.ref.WeakReference<Entity> lastServerEntity;
     private final PersistentDataView persistentData;
     /** 칸 종류·크기(칸이 없는 엔티티는 null). */
     private final String containerType;
@@ -71,6 +73,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         this.customName = e.hasCustomName() ? e.getCustomName() : null;
         this.valid = !e.isRemoved();
         this.tasks = e.apiTasks();
+        this.lastServerEntity = new java.lang.ref.WeakReference<>(e);
         this.persistentData = NbtPersistentData.snapshot(e.persistentData(false));
         this.origin = e.origin();
         this.pose = org.domi.furnace.api.entity.Pose.byId(e.getPose());
@@ -163,6 +166,16 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
 
     /** 엔티티를 따라가는 대기열(Internals 가 살아 있는 엔티티를 찾을 때). */
     EntityTasks tasks() { return tasks; }
+
+    /**
+     * 월드에서 빠져 대기열이 끝난 엔티티의 마지막 서버 객체(아직 가비지 수집 전이면). 살아 있거나 차원을 건너는 중이면 null —
+     * 그때는 소유 스레드 경로를 쓴다. 이식 다리가 Paper 처럼 죽은 몹에도 마지막 값으로 답할 때 쓴다.
+     */
+    public Entity removedServerEntity() {
+        if (tasks.owner() != null) return null;
+        Entity e = lastServerEntity.get();
+        return e != null && e.isRemoved() ? e : null;
+    }
 
     /**
      * 핸들 시점 위치의 region 에서 uuid 로 찾아 task 를 돈다. 거기에 없으면(그 뒤 다른 region·월드로 옮겨 갔다) 엔티티를 따라가는 대기열로 지금 가진

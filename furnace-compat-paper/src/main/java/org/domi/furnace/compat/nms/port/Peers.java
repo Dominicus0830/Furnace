@@ -23,6 +23,20 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not a block: " + typeOf(self));
     }
 
+    /**
+     * entity 받는 쪽: 월드에 있는 엔티티의 Furnace 핸들(서버가 그 주인 스레드에서 서버 엔티티를 찾는다). 아직 월드에 없는 엔티티는 서버 엔티티가 없어
+     * (넣을 때 서버가 만든다) 정직하게 UnsupportedNmsCall.
+     */
+    public static org.domi.furnace.api.entity.Entity entity(Object self, String what) {
+        if (self instanceof net.minecraft.world.entity.Entity e) {
+            org.domi.furnace.api.entity.Entity h = e.furnaceHandleOrNull();
+            if (h != null) return h;
+            throw new UnsupportedNmsCall(what, "the entity is not in a world yet (created with EntityType#create and not added)");
+        }
+        if (self == null) throw new NullPointerException(what + ": entity is null");
+        throw new UnsupportedNmsCall(what, "the receiver is not an entity: " + typeOf(self));
+    }
+
     /** state: 상태 번호. */
     public static int state(Object s, String what) {
         if (s instanceof BlockBehaviour.BlockStateBase b) return b.furnaceStateId();

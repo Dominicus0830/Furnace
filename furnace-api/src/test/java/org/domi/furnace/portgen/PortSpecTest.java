@@ -18,7 +18,9 @@ class PortSpecTest {
     static final String CROP = "class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block";
     static final String RANDOM_TICK = "  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos";
 
-    static PortSpec spec(String... lines) { return PortSpec.parse("1-block.ports", List.of(lines)); }
+    static PortSpec spec(String... lines) {
+        return PortSpec.parse(lines[0].endsWith("area=2") ? "2-entity-core.ports" : "1-block.ports", List.of(lines));
+    }
 
     static void problem(String expect, String... lines) {
         PortSpec s = spec(lines);
@@ -101,6 +103,38 @@ class PortSpecTest {
         // 생성물에 서버 이름은 서버 쪽에만, 호환 스텁은 서버 이름을 쓰지 않는다(어댑터 경계 ①)
         assertTrue(!stubs.contains("org.domi.furnace.server."), stubs);
         assertTrue(!iface.contains("net.minecraft") && !iface.contains("net/minecraft"), iface);
+    }
+
+
+    static final String MOB = "class net.minecraft.world.entity.Mob = entity.Mob kind=entity";
+
+    @Test
+    void entityReceiverRules() {
+        assertEquals(List.of(), spec("#furnace-ports 1 1.21.1 area=2", MOB, "  hasRestriction()Z -> hasRestriction check=entity", "  setAggressive(Z)V -> setAggressive check=entity", "  getX(Ljava/lang/String;)I -> g check=entity").problems);
+        String h = "#furnace-ports 1 1.21.1 area=2";
+        problem("use check=entity", h, MOB, "  a()V -> a check=pure");
+        problem("needs an instance line on a kind=entity class", h, MOB, "  static a()V -> a check=entity");
+        problem("needs an instance line on a kind=entity class", h, "class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block", "  a()V -> a check=entity");
+        problem("takes only primitive and String arguments", h, MOB, "  a(Lnet/minecraft/core/BlockPos;)V -> a check=entity");
+        problem("no port kind for argument type", h, MOB, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=entity");
+        problem("no port kind for return type", h, MOB, "  a()Lnet/minecraft/world/entity/Entity; -> a check=entity");
+    }
+
+    @Test
+    void entityGeneratedShapes() {
+        PortSpec s = spec("#furnace-ports 1 1.21.1 area=2", MOB, "  hasRestriction()Z -> hasRestriction check=entity", "  setAggressive(Z)V -> setAggressive check=entity");
+        assertEquals(List.of(), s.problems);
+        String iface = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/EntityCorePort.java");
+        assertTrue(iface.contains("boolean mob$hasRestriction(org.domi.furnace.api.entity.Entity self);"), iface);
+        assertTrue(iface.contains("void mob$setAggressive(org.domi.furnace.api.entity.Entity self, boolean a0);"), iface);
+        String impl = PortGen.generate("server", List.of(s)).get("org/domi/furnace/server/port/gen/EntityCorePortImpl.java");
+        assertTrue(impl.contains("return PortGuards.onEntity(self, W0, e -> run$mob$hasRestriction(e));"), impl);
+        assertTrue(impl.contains("PortGuards.onEntity(self, W1, e -> { run$mob$setAggressive(e, a0); return null; });"), impl);
+        assertTrue(impl.contains("PortKinds.entity(e, org.domi.furnace.server.entity.Mob.class, W0).hasRestriction();"), impl);
+        String stubs = PortGen.generate("compat", List.of(s)).get("org/domi/furnace/compat/nms/port/gen/EntityCorePorts.java");
+        assertTrue(stubs.contains("b().mob$hasRestriction(Peers.entity(self, W0));"), stubs);
+        assertTrue(stubs.contains("b().mob$setAggressive(Peers.entity(self, W1), a0);"), stubs);
+        assertTrue(!stubs.contains("org.domi.furnace.server."), stubs);
     }
 
     @Test

@@ -27,6 +27,17 @@ public final class PortKinds {
         return type.cast(b);
     }
 
+    /**
+     * entity 받는 쪽: 주인 스레드에서 얻은 서버 엔티티가 그 줄의 서버 클래스인가. 아니면(그 shim 의 짝이 그 서버 클래스가 아님 — 예: 소가 여우 줄을 받음) PortRefused,
+     * 조용히 다른 동작을 돌리지 않는다(설계 3.1).
+     */
+    public static <T> T entity(org.domi.furnace.server.entity.Entity e, Class<T> type, String what) {
+        if (!type.isInstance(e)) {
+            throw new PortRefused(what, "the entity is a " + e.getClass().getSimpleName() + " on this server, not a " + type.getSimpleName());
+        }
+        return type.cast(e);
+    }
+
     /** random kind(V4, 설계 4.4): 플러그인 난수 콜백을 서버 난수로. 부를 때마다 그 객체로 간다(복사하지 않는다 — 수열·호출 순서가 바닐라와 같다). */
     public static RandomSource random(PortRandom r) {
         java.util.Objects.requireNonNull(r, "random");

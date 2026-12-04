@@ -1,0 +1,8 @@
+#furnace-ports 1 1.21.1 area=2
+# 이식 줄 — 엔티티 영역(첫 판: 받는 쪽 kind=entity, check=entity). 형식: src/shimspec/ports-<판>/README.md
+# 근거(2026-12-04): 바닐라·Paper 1.21.1 javap 와 서버 메서드 몸통을 줄마다 견줬다 — isDeadOrDying(health<=0), hasRestriction(restrictRadius != -1), setAggressive(몹 깃발 4).
+class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
+  isDeadOrDying()Z -> isDeadOrDying check=entity
+class net.minecraft.world.entity.Mob = entity.Mob kind=entity
+  hasRestriction()Z -> hasRestriction check=entity
+  setAggressive(Z)V -> setAggressive check=entity

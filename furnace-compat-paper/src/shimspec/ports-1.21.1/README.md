@@ -15,9 +15,18 @@
 
 | 무엇 | 값 |
 |---|---|
-| 검사 | `pure`(검사 없음, 레벨 인자 금지), `pos`(레벨 하나 + `BlockPos` — 첫 자리 칸의 주인 region 에서) |
+| 검사 | `pure`(검사 없음, 레벨 인자 금지), `pos`(레벨 하나 + `BlockPos` — 첫 자리 칸의 주인 region 에서), `entity`(받는 쪽 엔티티의 주인 스레드 — 아래) |
 | 인자 kind | 원시형, `String`, `BlockState`(상태 번호), `BlockPos`(x·y·z), 레벨(`Level`·`ServerLevel`·`LevelReader` … — 월드의 `ServerLevel` 만, 플러그인 레벨은 P3), `RandomSource`(플러그인 난수를 콜백으로) |
 | 반환 kind | `void`, 원시형, `String` |
-| 받는 쪽(인스턴스 줄) | `kind=block` |
+| 받는 쪽(인스턴스 줄) | `kind=block`(`pure`·`pos`), `kind=entity`(`check=entity`만) |
 
 그 밖(`any`·`menu`·`detached` 검사, 메뉴·아이템·블록 엔티티 kind, `hook`, `new(…)`, `inout`·`same`)은 생성기가 "아직(P2~P4)"으로 거절한다.
+
+## kind=entity / check=entity (영역 3 스레드, 2026-12-04)
+
+- 받는 쪽: 월드에 있는 엔티티 shim → 그 Furnace 핸들(`Peers.entity`) → 서버가 주인 스레드에서 서버 엔티티를 찾고(`PortGuards.onEntity`) 줄의 서버 클래스인지 확인(`PortKinds.entity`). 서버 클래스가 아니면 `UnsupportedNmsCall`(조용히 다른 동작을 돌리지 않는다).
+- 스레드: 주인 스레드면 바로, 틱 스레드가 아닌 스레드는 주인 region 에 넘겨 최대 10초 기다림(엔티티를 따라가는 대기열 — 기다리는 사이 옮겨 가도 따라감), 다른 region·전역 틱 스레드는 `ThreadOwnershipException`(호환 `NmsEntityOwner` 와 같은 규칙).
+- 거절(정직하게): 아직 월드에 없는 엔티티, 플레이어 받는 쪽, 남의 핸들. 인자는 원시형·`String` 만(다른 엔티티·레벨·자리·상태를 받는 줄은 그 kind 를 처음 쓰는 PR 에서).
+- 생성 구현의 첫 호출은 `PortGuards.onEntity` 다(작업을 람다로 먼저 만드는 `LambdaMetafactory` 호출만 `PortImplOwnerFirstTest` 가 건너뛴다).
+- 줄 예: `2-entity-core.ports` — `LivingEntity#isDeadOrDying`, `Mob#hasRestriction`, `Mob#setAggressive`(바닐라·Paper javap 와 서버 몸통을 줄마다 견줌). 시험: `PortBridgeEntityTest`(값·쓰기·스레드·거절), `PortSpecTest`.
+- 다음: 몹에 딸린 객체(내비게이션·이동/시선 컨트롤·두뇌)는 "딸린 객체" kind 로 따로 더한다 — 받는 쪽 shim 이 몹 핸들을 쥐고, 서버 객체는 `몹.getNavigation()` 식으로 찾는다.

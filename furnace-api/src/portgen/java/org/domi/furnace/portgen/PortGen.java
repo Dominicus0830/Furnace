@@ -91,9 +91,11 @@ public final class PortGen {
     /** 중립 인자 하나(이름·형식). pos 는 세 칸으로 펼친다. */
     record Arg(String type, String name) {}
 
-    static List<Arg> neutralArgs(Member m) {
+    static final String ENTITY = "org.domi.furnace.api.entity.Entity";
+
+    static List<Arg> neutralArgs(Cls c, Member m) {
         List<Arg> a = new ArrayList<>();
-        if (!m.isStatic()) a.add(new Arg("int", "self"));
+        if (!m.isStatic()) a.add(new Arg(c.kind().equals("entity") ? ENTITY : "int", "self"));
         for (int i = 0; i < m.params().size(); i++) {
             String t = m.params().get(i);
             switch (PortSpec.kindOf(t)) {
@@ -150,7 +152,7 @@ public final class PortGen {
         for (Cls c : s.classes) {
             for (Member m : c.members()) {
                 b.append("\n    /** ").append(c.server()).append('#').append(m.serverName()).append(" — check=").append(m.check().text).append(" */\n");
-                b.append("    ").append(retType(m)).append(' ').append(PortSpec.bridgeName(c, m)).append('(').append(params(neutralArgs(m))).append(");\n");
+                b.append("    ").append(retType(m)).append(' ').append(PortSpec.bridgeName(c, m)).append('(').append(params(neutralArgs(c, m))).append(");\n");
             }
         }
         return b.append("}\n").toString();
@@ -181,7 +183,7 @@ public final class PortGen {
     }
 
     private static void serverMember(StringBuilder b, Cls c, Member m, String w) {
-        List<Arg> args = neutralArgs(m);
+        List<Arg> args = neutralArgs(c, m);
         String bn = PortSpec.bridgeName(c, m);
         String ret = retType(m);
         boolean isVoid = ret.equals("void");
@@ -192,6 +194,13 @@ public final class PortGen {
             case PURE -> {
                 b.append("        PortGuards.pure();\n");
                 b.append("        ").append(isVoid ? "" : "return ").append(run).append('(').append(names(args)).append(");\n");
+            }
+            case ENTITY -> {
+                // 주인 스레드면 바로, 틱 스레드가 아니면 주인에게 넘겨 기다림, 다른 region 틱 스레드는 거절(PortGuards.onEntity) — 몸통은 서버 엔티티를 받아 부른다
+                String call = run + "(e, " + names(args.subList(1, args.size())) + ")";
+                if (args.size() == 1) call = run + "(e)";
+                b.append("        ").append(isVoid ? "" : "return ").append("PortGuards.onEntity(self, ").append(w).append(", e -> ")
+                        .append(isVoid ? "{ " + call + "; return null; }" : call).append(");\n");
             }
             case POS -> {
                 int lv = indexOf(m, Kind.LEVEL), ps = indexOf(m, Kind.POS);
@@ -208,9 +217,14 @@ public final class PortGen {
         }
         b.append("    }\n");
         // 몸통: kind 바꾸기 → 서버 메서드
-        b.append("\n    private static ").append(ret).append(' ').append(run).append('(').append(pos ? LEVEL_TYPE + " lv, " : "").append(params(args)).append(") {\n        ");
+        boolean entity = m.check() == PortSpec.Check.ENTITY;
+        // entity: 받는 쪽은 서버 엔티티(self 칸을 e 로 바꿔 받는다 — 주인 스레드에서만 불린다)
+        List<Arg> runArgs = entity ? new ArrayList<>(args.subList(1, args.size())) : args;
+        b.append("\n    private static ").append(ret).append(' ').append(run).append('(').append(pos ? LEVEL_TYPE + " lv, " : "")
+                .append(entity ? "org.domi.furnace.server.entity.Entity e" + (runArgs.isEmpty() ? "" : ", ") : "").append(params(runArgs)).append(") {\n        ");
         if (!isVoid) b.append("return ");
         if (m.isStatic()) b.append(c.serverFqcn());
+        else if (entity) b.append("PortKinds.entity(e, ").append(c.serverFqcn()).append(".class, ").append(w).append(')');
         else b.append("PortKinds.behavior(self, ").append(c.serverFqcn()).append(".class, ").append(w).append(')');
         b.append('.').append(m.serverName()).append('(');
         for (int i = 0; i < m.params().size(); i++) {
@@ -294,7 +308,7 @@ public final class PortGen {
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
         b.append("        try {\n");
         List<String> call = new ArrayList<>();
-        if (!m.isStatic()) call.add("Peers.block(self, " + w + ")");
+        if (!m.isStatic()) call.add((c.kind().equals("entity") ? "Peers.entity(self, " : "Peers.block(self, ") + w + ")");
         for (int i = 0; i < m.params().size(); i++) {
             String a = "a" + i;
             switch (PortSpec.kindOf(m.params().get(i))) {
