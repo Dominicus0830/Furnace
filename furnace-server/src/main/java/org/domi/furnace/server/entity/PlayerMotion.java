@@ -293,6 +293,9 @@ public final class PlayerMotion implements MotionBody {
         insideBlocksShadow();
     }
 
+    /** 예약된 끼임 배수(시험용, 0 이면 없음). */
+    double[] stuckMultiplier() { return new double[] {stuckX, stuckY, stuckZ}; }
+
     private void makeStuckInBlock(double mx, double my, double mz) {
         stuckX = mx;
         stuckY = my;
@@ -306,10 +309,10 @@ public final class PlayerMotion implements MotionBody {
      * 실제 자리·낙하 거리는 건드리지 않는다.
      */
     private void insideBlocksShadow() {
-        double h = p.bbHeight();
-        int x0 = Entity.floor(sx - 0.3 + 1.0E-7), x1 = Entity.floor(sx + 0.3 - 1.0E-7);
-        int y0 = Entity.floor(sy + 1.0E-7), y1 = Entity.floor(sy + h - 1.0E-7);
-        int z0 = Entity.floor(sz - 0.3 + 1.0E-7), z1 = Entity.floor(sz + 0.3 - 1.0E-7);
+        var bb = box();   // 실제 몸 상자(죽거나 잠든 플레이어는 폭 0.2F) — 바닐라 getBoundingBox 의 1e-7 안쪽
+        int x0 = Entity.floor(bb.minX() + 1.0E-7), x1 = Entity.floor(bb.maxX() - 1.0E-7);
+        int y0 = Entity.floor(bb.minY() + 1.0E-7), y1 = Entity.floor(bb.maxY() - 1.0E-7);
+        int z0 = Entity.floor(bb.minZ() + 1.0E-7), z1 = Entity.floor(bb.maxZ() - 1.0E-7);
         if (!level.hasChunksAt(x0, z0, x1, z1)) return;
         boolean slid = false;
         int feet = level.getBlockState(new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz)));   // getInBlockState
