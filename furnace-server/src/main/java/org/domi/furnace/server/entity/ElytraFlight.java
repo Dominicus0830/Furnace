@@ -79,8 +79,7 @@ public final class ElytraFlight {
             p.flyVx = m[0]; p.flyVy = m[1]; p.flyVz = m[2];
         }
         // 겉날개 travel 은 같은 틱 뒤의 PlayerMotion.tick 이 한다(아래 fallFlyTicks 는 그 앞 값 — 땅에 닿아 풀리면 motion 이 0 으로)
-        // Player.travel: 창조 비행 중이고 탈것이 아니면 travel 뒤 공유 플래그 7 을 끈다
-        if (p.vitals().isFlying() && p.vehicle() == null) p.setFallFlying(false);
+        // Player.travel 의 창조 비행 갈래(겉날개 travel 뒤 플래그 7 을 끈다)는 PlayerMotion.elytraBody 가 travel 에 이어서 한다
         p.fallFlyTicks = p.isFallFlying() ? p.fallFlyTicks + 1 : 0;
     }
 

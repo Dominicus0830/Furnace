@@ -182,9 +182,6 @@ public final class PlayerMotion implements MotionBody {
                 vx = vy = vz = 0.0;
                 return;
             }
-            if (p.isFallFlying() && p.vitals().isFlying()) {   // 창조 비행이 겉날개 분기를 가린다(Player.travel) — 아래 일반 travel 의 비행 분기로
-                p.setFallFlying(false);
-            }
             if (p.isFallFlying()) {
                 if (p.wasTouchingWater) {   // 물 분기가 겉날개 분기를 가린다 — 이동 패킷 변위로 이어 간다(ElytraFlight.tick 이 flyV 에 옮겨 둠)
                     vx = p.flyVx;
@@ -236,9 +233,11 @@ public final class PlayerMotion implements MotionBody {
      * 운동에너지 피해(fly_into_wall) → 땅이면 해제. 속도는 Player.flyV* 와 이어진다(로켓·넉백·이동 검증이 읽는다).
      */
     private void elytraBody() {
-        vx = p.flyVx;
-        vy = p.flyVy;
-        vz = p.flyVz;
+        // aiStep: 0.003 미만 축은 0
+        vx = Math.abs(p.flyVx) < 0.003 ? 0.0 : p.flyVx;
+        vy = Math.abs(p.flyVy) < 0.003 ? 0.0 : p.flyVy;
+        vz = Math.abs(p.flyVz) < 0.003 ? 0.0 : p.flyVz;
+        double vyBefore = vy;
         double gravity = org.domi.furnace.server.entity.ElytraFlight.GRAVITY;
         if (vy <= 0.0 && p.vitals().hasEffect(MobEffect.SLOW_FALLING)) gravity = Math.min(gravity, 0.01);
         p.vitals().checkSlowFallDistance(vy);   // Entity.checkSlowFallDistance
@@ -261,6 +260,12 @@ public final class PlayerMotion implements MotionBody {
             }
         }
         if (onGround) {
+            p.setFallFlying(false);
+            p.fallFlyTicks = 0;
+        }
+        if (p.vitals().isFlying() && p.vehicle() == null) {   // Player.travel 의 창조 비행 갈래: super.travel(겉날개 포함)을 한 번 돈 뒤 y 속도를 비행값으로 되돌리고 공유 플래그 7 을 끈다
+            vy = vyBefore * 0.6;
+            p.flyVy = vy;
             p.setFallFlying(false);
             p.fallFlyTicks = 0;
         }
