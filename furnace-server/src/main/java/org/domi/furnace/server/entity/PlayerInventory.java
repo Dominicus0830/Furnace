@@ -9,6 +9,31 @@ public final class PlayerInventory {
 
     public static final int SIZE = 46;
 
+    /** 칸 잠금 자체 — 플레이어 메뉴 잠금({@link org.domi.furnace.server.menu.MenuLock})만 쓴다(MenuLockStaticTest). */
+    public java.util.concurrent.locks.ReentrantLock slotLock() { return lock; }
+
+    /**
+     * 칸 잠금을 묶음으로 쥔다(읽기와 바꾸기 사이에 다른 쓰기가 끼지 않게). 플러그인 코드를 부르지 않는 짧은 묶음에만 쓴다 — 메뉴 처리 묶음은
+     * {@code player.menuLock().hold()}.
+     */
+    public SlotsHeld holdSlots() {
+        lock.lock();
+        return slotsHeld;
+    }
+
+    private final SlotsHeld slotsHeld = new SlotsHeld();
+
+    /** {@link #holdSlots()} 의 결과. 닫으면 풀린다. */
+    public final class SlotsHeld implements AutoCloseable {
+        private SlotsHeld() {}
+
+        @Override
+        public void close() { lock.unlock(); }
+    }
+
+    /** 칸 잠금. 메서드마다 잡고, 플레이어 메뉴 잠금({@link org.domi.furnace.server.menu.MenuLock})도 이 잠금이다 — 메뉴 처리 묶음 동안 칸 읽기·쓰기가 끼지 않는다. */
+    private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
+
     private final ItemStack[] slots = new ItemStack[SIZE];
     private int selected;
 
@@ -33,22 +58,37 @@ public final class PlayerInventory {
         return -1;
     }
 
-    public synchronized ItemStack get(int windowSlot) {
-        ItemStack s = windowSlot >= 0 && windowSlot < SIZE ? slots[windowSlot] : null;
-        return s == null ? ItemStack.EMPTY : s;
+    public ItemStack get(int windowSlot) {
+        lock.lock();
+        try {
+            ItemStack s = windowSlot >= 0 && windowSlot < SIZE ? slots[windowSlot] : null;
+            return s == null ? ItemStack.EMPTY : s;
+        } finally {
+            lock.unlock();
+        }
     }
 
-    public synchronized void set(int windowSlot, ItemStack stack) {
-        slots[windowSlot] = stack == null ? ItemStack.EMPTY : stack;
-        stored(windowSlot);
+    public void set(int windowSlot, ItemStack stack) {
+        lock.lock();
+        try {
+            slots[windowSlot] = stack == null ? ItemStack.EMPTY : stack;
+            stored(windowSlot);
+        } finally {
+            lock.unlock();
+        }
     }
 
     /** 그 칸이 아직 expect 이면 now 로 바꾼다. */
-    public synchronized boolean replace(int windowSlot, ItemStack expect, ItemStack now) {
-        if (get(windowSlot) != expect) return false;
-        slots[windowSlot] = now == null ? ItemStack.EMPTY : now;
-        stored(windowSlot);
-        return true;
+    public boolean replace(int windowSlot, ItemStack expect, ItemStack now) {
+        lock.lock();
+        try {
+            if (get(windowSlot) != expect) return false;
+            slots[windowSlot] = now == null ? ItemStack.EMPTY : now;
+            stored(windowSlot);
+            return true;
+        } finally {
+            lock.unlock();
+        }
     }
 
     /**
@@ -75,89 +115,149 @@ public final class PlayerInventory {
         }
     }
 
-    public synchronized ItemStack[] snapshot() { return slots.clone(); }
-
-    public synchronized void load(ItemStack[] saved) {
-        for (int i = 0; i < SIZE; i++) {
-            slots[i] = i < saved.length && saved[i] != null ? saved[i] : ItemStack.EMPTY;
-            stored(i);
+    public ItemStack[] snapshot() {
+        lock.lock();
+        try {
+            return slots.clone();
+        } finally {
+            lock.unlock();
         }
     }
 
-    public synchronized void clear() { Arrays.fill(slots, ItemStack.EMPTY); }
+    public void load(ItemStack[] saved) {
+        lock.lock();
+        try {
+            for (int i = 0; i < SIZE; i++) {
+                slots[i] = i < saved.length && saved[i] != null ? saved[i] : ItemStack.EMPTY;
+                stored(i);
+            }
+        } finally {
+            lock.unlock();
+        }
+    }
 
-    public synchronized int selected() { return selected; }
+    public void clear() {
+        lock.lock();
+        try {
+            Arrays.fill(slots, ItemStack.EMPTY);
+        } finally {
+            lock.unlock();
+        }
+    }
 
-    public synchronized void setSelected(int hotbar) { selected = hotbar; }
+    public int selected() {
+        lock.lock();
+        try {
+            return selected;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    public void setSelected(int hotbar) {
+        lock.lock();
+        try {
+            selected = hotbar;
+        } finally {
+            lock.unlock();
+        }
+    }
 
     /** 든 칸(창 칸 36 + 선택). */
-    public synchronized int heldWindowSlot() { return 36 + selected; }
+    public int heldWindowSlot() {
+        lock.lock();
+        try {
+            return 36 + selected;
+        } finally {
+            lock.unlock();
+        }
+    }
 
     /** Inventory.getSuitableHotbarSlot: 지금 칸부터 돌며 빈 칸, 없으면 마법 부여 안 된 칸, 그것도 없으면 지금 칸. */
-    public synchronized int suitableHotbarSlot() {
-        for (int i = 0; i < 9; i++) {
-            int s = (selected + i) % 9;
-            if (slots[36 + s].isEmpty()) return s;
+    public int suitableHotbarSlot() {
+        lock.lock();
+        try {
+            for (int i = 0; i < 9; i++) {
+                int s = (selected + i) % 9;
+                if (slots[36 + s].isEmpty()) return s;
+            }
+            for (int i = 0; i < 9; i++) {
+                int s = (selected + i) % 9;
+                if (org.domi.furnace.server.item.EnchantTools.levels(slots[36 + s], org.domi.furnace.server.item.EnchantTools.ENCHANTMENTS).isEmpty()) return s;
+            }
+            return selected;
+        } finally {
+            lock.unlock();
         }
-        for (int i = 0; i < 9; i++) {
-            int s = (selected + i) % 9;
-            if (org.domi.furnace.server.item.EnchantTools.levels(slots[36 + s], org.domi.furnace.server.item.EnchantTools.ENCHANTMENTS).isEmpty()) return s;
-        }
-        return selected;
     }
 
     /** Inventory.pickSlot(inventoryIndex): 알맞은 핫바 칸을 고르고 그 칸과 inventoryIndex(0..35) 칸을 맞바꾼다. */
-    public synchronized void pickSlot(int inventoryIndex) {
-        selected = suitableHotbarSlot();
-        int a = 36 + selected, b = windowSlot(inventoryIndex);
-        ItemStack t = slots[a];
-        slots[a] = slots[b];
-        slots[b] = t;
+    public void pickSlot(int inventoryIndex) {
+        lock.lock();
+        try {
+            selected = suitableHotbarSlot();
+            int a = 36 + selected, b = windowSlot(inventoryIndex);
+            ItemStack t = slots[a];
+            slots[a] = slots[b];
+            slots[b] = t;
+        } finally {
+            lock.unlock();
+        }
     }
 
     /**
      * Inventory.add(stack): 손상된 아이템은 빈 칸에만, 아니면 같은 아이템이 덜 찬 칸(든 칸 → 왼손 → 0..35) 다음 빈 칸(0..35)에 나눠 넣는다.
      * 무한 재료(크리에이티브)면 못 넣은 것도 다 넣은 셈. 남은 스택(다 넣었으면 EMPTY)을 돌려준다.
      */
-    public synchronized ItemStack add(ItemStack stack, boolean infinite, int maxStack, boolean damaged) {
-        if (stack.isEmpty()) return stack;
-        if (damaged) {
-            int free = freeSlot();
-            if (free >= 0) {
-                slots[windowSlot(free)] = stack;
-                stored(windowSlot(free));
-                return ItemStack.EMPTY;
+    public ItemStack add(ItemStack stack, boolean infinite, int maxStack, boolean damaged) {
+        lock.lock();
+        try {
+            if (stack.isEmpty()) return stack;
+            if (damaged) {
+                int free = freeSlot();
+                if (free >= 0) {
+                    slots[windowSlot(free)] = stack;
+                    stored(windowSlot(free));
+                    return ItemStack.EMPTY;
+                }
+                return infinite ? ItemStack.EMPTY : stack;
             }
-            return infinite ? ItemStack.EMPTY : stack;
+            int start = stack.count();
+            int left = start;
+            int prev;
+            do {
+                prev = left;
+                int slot = slotWithRemainingSpace(stack, maxStack);
+                if (slot == -1) slot = freeSlot();
+                if (slot == -1) break;
+                int ws = windowSlot(slot);
+                ItemStack cur = slots[ws];
+                int have = cur.isEmpty() ? 0 : cur.count();
+                int room = Math.min(maxStack, 99) - have;
+                int put = Math.min(left, room);
+                if (put <= 0) break;
+                slots[ws] = new ItemStack(stack.itemId(), have + put, stack.patch());
+                stored(ws);
+                left -= put;
+            } while (left > 0 && left < prev);
+            if (left == start && infinite) return ItemStack.EMPTY;
+            return left == 0 ? ItemStack.EMPTY : stack.withCount(left);
+        } finally {
+            lock.unlock();
         }
-        int start = stack.count();
-        int left = start;
-        int prev;
-        do {
-            prev = left;
-            int slot = slotWithRemainingSpace(stack, maxStack);
-            if (slot == -1) slot = freeSlot();
-            if (slot == -1) break;
-            int ws = windowSlot(slot);
-            ItemStack cur = slots[ws];
-            int have = cur.isEmpty() ? 0 : cur.count();
-            int room = Math.min(maxStack, 99) - have;
-            int put = Math.min(left, room);
-            if (put <= 0) break;
-            slots[ws] = new ItemStack(stack.itemId(), have + put, stack.patch());
-            stored(ws);
-            left -= put;
-        } while (left > 0 && left < prev);
-        if (left == start && infinite) return ItemStack.EMPTY;
-        return left == 0 ? ItemStack.EMPTY : stack.withCount(left);
     }
 
     /** Inventory.getSlotWithRemainingSpace: 든 칸 → 왼손(40) → 0..35 의 첫 자리 있는 칸, 없으면 -1. */
-    public synchronized int slotWithRemainingSpace(ItemStack stack, int maxStack) {
-        if (hasRemainingSpace(slots[36 + selected], stack, maxStack)) return selected;
-        if (hasRemainingSpace(slots[45], stack, maxStack)) return 40;
-        for (int i = 0; i < 36; i++) if (hasRemainingSpace(slots[windowSlot(i)], stack, maxStack)) return i;
-        return -1;
+    public int slotWithRemainingSpace(ItemStack stack, int maxStack) {
+        lock.lock();
+        try {
+            if (hasRemainingSpace(slots[36 + selected], stack, maxStack)) return selected;
+            if (hasRemainingSpace(slots[45], stack, maxStack)) return 40;
+            for (int i = 0; i < 36; i++) if (hasRemainingSpace(slots[windowSlot(i)], stack, maxStack)) return i;
+            return -1;
+        } finally {
+            lock.unlock();
+        }
     }
 
     private static boolean hasRemainingSpace(ItemStack dest, ItemStack stack, int maxStack) {
@@ -171,11 +271,16 @@ public final class PlayerInventory {
     }
 
     /** Inventory.contains(stack): 같은 아이템·컴포넌트가 어느 칸에든 있는가. */
-    public synchronized boolean contains(ItemStack stack) {
-        for (int ws = 5; ws < SIZE; ws++) {
-            ItemStack cur = slots[ws];
-            if (!cur.isEmpty() && cur.itemId() == stack.itemId() && cur.patch().equals(stack.patch())) return true;
+    public boolean contains(ItemStack stack) {
+        lock.lock();
+        try {
+            for (int ws = 5; ws < SIZE; ws++) {
+                ItemStack cur = slots[ws];
+                if (!cur.isEmpty() && cur.itemId() == stack.itemId() && cur.patch().equals(stack.patch())) return true;
+            }
+            return false;
+        } finally {
+            lock.unlock();
         }
-        return false;
     }
 }

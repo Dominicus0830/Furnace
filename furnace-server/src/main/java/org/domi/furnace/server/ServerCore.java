@@ -550,7 +550,7 @@ public final class ServerCore {
                     }
                 }
                 if (any) {
-                    synchronized (p.menuLock()) { p.containerMenu().broadcastChanges(); }
+                    try (var menuHeld = p.menuLock().hold()) { p.containerMenu().broadcastChanges(); }
                 }
             }
 

@@ -75,7 +75,7 @@ class MenuTitleSoundParityTest {
             public synchronized void execute(Runnable r) { r.run(); }
 
             public void openPluginMenu(MenuSession session) {
-                synchronized (p.menuLock()) {
+                try (var menuHeld = p.menuLock().hold()) {
                     var m = session.createMenu(1, new SimpleContainer(36), null);
                     shown = session.titleForOpen();       // send(new OpenScreen(..., session.titleForOpen()))
                     p.setContainerMenu(m);
@@ -85,7 +85,7 @@ class MenuTitleSoundParityTest {
             }
 
             public void retitlePluginMenu(MenuSession session, Text title) {
-                synchronized (p.menuLock()) {
+                try (var menuHeld = p.menuLock().hold()) {
                     var m = p.containerMenu();
                     if (m == null || m.pluginOwner() != session) return;
                     shown = title;                        // send(new OpenScreen(..., title))

@@ -429,7 +429,7 @@ final class ExecuteConditions {
         // getEntities: 대상이 없으면 오류
         return EntityOps.awaitAsync(s, EntityArgument.findRiders(c, "entities", false), list -> EntityOps.forEachAsync(s, list, r -> {
             if (r instanceof Player p) {
-                synchronized (p.menuLock()) {
+                try (var menuHeld = p.menuLock().hold()) {
                     return countItems(r, slots, predicate);
                 }
             }

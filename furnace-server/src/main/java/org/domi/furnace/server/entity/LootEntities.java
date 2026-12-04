@@ -105,7 +105,7 @@ public final class LootEntities {
         }
         public Map<String, Effect> effects() { return effectsOf(p.vitals().activeEffects()); }
         public NbtCompound nbt() {
-            synchronized (p.menuLock()) { return PlayerData.snapshotNbt(p); }
+            try (var menuHeld = p.menuLock().hold()) { return PlayerData.snapshotNbt(p); }
         }
         public LootEntity vehicle() { return p.vehicle() == null ? null : of(p.vehicle()); }
         public double[] steppingOnPos() { return center(p.blockPosition().below()); }
