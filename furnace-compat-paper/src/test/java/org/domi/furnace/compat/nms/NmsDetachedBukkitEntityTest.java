@@ -668,6 +668,28 @@ class NmsDetachedBukkitEntityTest {
         on(() -> { inWorld.remove(); return null; });
     }
 
+    /** 여러 스레드가 한 보트에 동시에 강제 없이 타도 서버 규칙(둘까지)이 지켜지고 목록·저장이 어긋나지 않는다. */
+    @Test
+    void concurrentUnforcedRidingKeepsTheBoatLimit() throws Exception {
+        Entity boat = create("minecraft:boat", 17.5, 12.5);
+        List<Entity> pigs = new ArrayList<>();
+        for (int i = 0; i < 8; i++) pigs.add(create("minecraft:pig", 17.5 + (i % 3) * 0.5, 13.5));
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            var start = new java.util.concurrent.CountDownLatch(1);
+            List<java.util.concurrent.Future<Boolean>> results = new ArrayList<>();
+            for (Entity p : pigs) results.add(pool.submit(() -> { start.await(); return p.startRiding(boat); }));
+            start.countDown();
+            int ok = 0;
+            for (var f : results) if (f.get(30, java.util.concurrent.TimeUnit.SECONDS)) ok++;
+            assertEquals(2, ok, "보트는 둘까지");
+            assertEquals(2, boat.getBukkitEntity().getPassengers().size());
+            assertEquals(2, boat.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getList("Passengers", 10).size(), "서버 세션의 연결도 둘");
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
     /** Paper setRemoved: 탈것을 지우면 승객이 내리고, 승객을 지우면 탈것에서 내린다. saveWithoutId 도 Passengers 를 담는다. */
     @Test
     void removingADetachedVehicleOrPassengerUnlinksThem() {

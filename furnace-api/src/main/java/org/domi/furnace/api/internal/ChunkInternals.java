@@ -662,7 +662,7 @@ public interface ChunkInternals {
         /**
          * 월드 밖에서 서로 태운 연결을 이 세션들에도 거울처럼 둔다(규칙 판정용 — 넣을 때는 서버가 묶음에서 새로 태운다). {@code vehicle} 은 다른 세션.
          * force 가 아니면 승객 쪽 canRide·탈것 쪽 canAddPassenger 를 본다(보트 2명·수레 1명·다시 타기 기다림). 탔으면 true. 두 세션을 함께 만지므로 부르는 쪽이
-         * 두 엔티티의 연결 변경을 한 잠금으로 직렬화한다. 이벤트는 내지 않는다(월드 밖은 valid 가 아니다).
+         * 두 엔티티의 연결 변경을 한 잠금으로 직렬화한다 — 이 세 메서드는 세션 잠금을 잡지 않는다(효과 처리기가 세션 잠금을 쥔 채 도는 동안 교착하지 않게). 이벤트는 내지 않는다(월드 밖은 valid 가 아니다).
          */
         default boolean ride(DetachedEntityData vehicle, boolean force) { throw new UnsupportedOperationException("ride"); }
 

@@ -1220,7 +1220,7 @@ class Entity {
             tasks.retire();
         }
 
-        /** 월드 밖 엔티티끼리의 탑승 연결을 바꿀 때(탈것·승객 두 엔티티의 목록을 함께 바꾸므로) 잡는 전역 잠금. 이 잠금 안에서 다른 잠금을 잡지 않는다. */
+        /** 월드 밖 엔티티끼리의 탑승 연결을 바꿀 때(탈것·승객 두 엔티티의 목록을 함께 바꾸므로) 잡는 전역 잠금. 잠금 순서는 늘 (shim·세션 잠금 → LINKS)이고 이 잠금 안에서는 다른 잠금을 잡지 않는다(서버 탑승 거울은 세션 잠금 없이 돈다). */
         static final Object LINKS = new Object();
 
         /** 탈것·승객 목록은 LINKS 안에서만 읽는다(읽는 쪽은 사본을 쓴다). */
@@ -1256,13 +1256,15 @@ class Entity {
         @Override
         public boolean linkRide(org.domi.furnace.compat.nms.DetachedEntityHandle.Backing vehicleBacking, boolean force) {
             Detached v = (Detached) vehicleBacking;
+            // 세션은 LINKS 를 잡기 전에 연다 — 효과 처리기(PR 699 potionHook)는 shim·세션 잠금을 쥔 채 플러그인 코드를 부르고, 그 코드가 addPassenger 로 LINKS 를 기다릴 수 있다.
+            // LINKS 안에서 shim·세션 잠금을 기다리면 그 순서가 뒤집혀 교착한다. 그래서 순서는 늘 (shim·세션 잠금 → LINKS) 이고 LINKS 안에서는 다른 잠금을 잡지 않는다.
+            org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData mine, theirs;
+            synchronized (this) { mine = session(); }
+            synchronized (v) { theirs = v.session(); }
             synchronized (LINKS) {
                 if (v.shim == vehicle) return false;
                 for (Entity e = v.shim; e.detached != null && e.detached.vehicle != null; e = e.detached.vehicle) if (e.detached.vehicle == shim) return false;
                 // 규칙 판정(force 가 아니면 canRide·canAddPassenger — 보트 2명·수레 1명·다시 타기 기다림)은 서버: 두 샌드박스에 같은 연결을 거울처럼 둔다
-                org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData mine, theirs;
-                synchronized (this) { mine = session(); }
-                synchronized (v) { theirs = v.session(); }
                 if (!mine.ride(theirs, force)) return false;
                 if (vehicle != null && vehicle.detached != null) vehicle.detached.passengers.remove(shim);
                 vehicle = v.shim;
@@ -1321,7 +1323,7 @@ class Entity {
         /** {@link #getEntityData()} 를 부른 뒤의 칸(엔티티 데이터 설계 3.2). 서버가 빈 레벨에서 ops 를 재생해 채운다 — 조작이 붙을 때마다 다시 채운다. */
         net.minecraft.network.syncher.SynchedEntityData data;
         /** data 를 채우는 서버 재생 상태 — 조작이 붙으면 그 조작만 재생한다(처음부터 다시 재생하지 않는다). */
-        org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData session;
+        volatile org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData session;
 
         /** 바닐라 생성자가 받은 엔티티 번호(서버 전역 발급기에서 만들 때 잡는다). 넣은 뒤에도 같은 번호다. */
         final int entityId;
@@ -1354,9 +1356,7 @@ class Entity {
         }
 
         /** 이미 열린 샌드박스 세션(없으면 null — 탑승 연결을 만들면 둘 다 열리므로 없으면 연결도 없었다). */
-        private org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData sessionIfOpen() {
-            synchronized (this) { return session; }
-        }
+        private org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData sessionIfOpen() { return session; }
 
         /** 서버 재생 상태(처음이면 연다). 잠금 안에서. */
         @Override
