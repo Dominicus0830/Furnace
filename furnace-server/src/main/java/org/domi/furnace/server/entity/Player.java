@@ -388,6 +388,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 이동 방출(걸음·헤엄 게임 이벤트) 상태 — 소유 region 전용. */
     public final PlayerMovementEmission movementEmission = new PlayerMovementEmission();
 
+    private final PlayerMotion motion = new PlayerMotion(this);
+
+    /** 서버가 아는 속도(바닐라 deltaMovement 의 물리 그림자) — 설계 player-server-velocity-2026-12-04. */
+    public PlayerMotion motion() { return motion; }
+
     public void applyMove(double x, double y, double z, float yaw, float pitch, boolean onGround) {
         this.moveDx = x - this.x; this.moveDy = y - this.y; this.moveDz = z - this.z;
         this.x = x; this.y = y; this.z = z;
@@ -415,7 +420,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         this.pending = null;
         if (sleepingPos != null) return false;   // 자는 동안은 클라이언트 위치·회전을 받지 않는다(handleMovePlayer 의 isSleeping 가지)
         if (vehicle != null) applyRotation((float) p[3], (float) p[4], p[5] != 0);
-        else applyMove(p[0], p[1], p[2], (float) p[3], (float) p[4], p[5] != 0);
+        else {
+            applyMove(p[0], p[1], p[2], (float) p[3], (float) p[4], p[5] != 0);
+            motion.packetOnGround(p[5] != 0);
+        }
         return true;
     }
 

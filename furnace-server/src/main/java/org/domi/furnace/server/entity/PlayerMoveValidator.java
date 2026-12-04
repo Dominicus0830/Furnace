@@ -155,8 +155,12 @@ public final class PlayerMoveValidator {
         boolean belowBefore = s.verticalCollisionBelow;
         GameMode mode = p.gameMode();
         boolean noPhysics = mode == GameMode.SPECTATOR;
-        double[] mv = move(level, p, l, m, n, noPhysics);   // {x, y, z, verticalCollisionBelow(0/1)}
+        // handleMovePlayer ①: 서버가 아는 땅 + 패킷은 땅 아님 + 위로 → jumpFromGround(PlayerJumpEvent 는 3단계)
+        if (!noPhysics && p.motion().isJumpPacket(packetOnGround, up)) p.motion().jumpFromGround(level);
+        double[] mv = move(level, p, l, m, n, noPhysics);   // {x, y, z, verticalCollisionBelow(0/1), 요청 3, 충돌 뒤 3}
         s.verticalCollisionBelow = mv[3] != 0.0;
+        // ② player.move(PLAYER) 가 서버 속도에 남기는 것(충돌 축 0·튐·블록 속도 계수)
+        if (!noPhysics) p.motion().afterClientMove(level, new double[] {mv[4], mv[5], mv[6]}, new double[] {mv[7], mv[8], mv[9]}, mv[0], mv[1], mv[2]);
         l = d - mv[0];
         m = e - mv[1];
         m = 0.0;   // 바닐라: if (m > -0.5 || m < 0.5) m = 0 — 언제나 참이라 세로 차이는 보지 않는다
@@ -170,6 +174,7 @@ public final class PlayerMoveValidator {
         // noCollision(player, 옛 상자): 바닐라는 player.move 뒤라 보더 가까움·블록 문맥 발 높이(비계·가루눈)를 옮긴 자리(mv)에서 본다
         if (noPhysics || (!wrongly || !level.noCollision(p, mv[0], mv[1], mv[2], oldBox)) && !isPlayerCollidingWithAnythingNew(level, p, oldBox, mv, d, e, f)) {
             p.applyMove(d, e, f, g, h, packetOnGround);
+            p.motion().packetOnGround(packetOnGround);   // ③ player.onGround = packet.isOnGround()
             boolean autoSpin = p.autoSpinAttackTicks > 0;
             // m 은 위에서 0 으로 만들었으므로 m >= -0.03125 는 언제나 참(바닐라 그대로)
             s.clientIsFloating = !belowBefore && mode != GameMode.SPECTATOR && !level.flightAllowed() && !p.vitals().mayfly()
@@ -230,11 +235,11 @@ public final class PlayerMoveValidator {
      * Entity.move(MoverType.PLAYER, delta) 중 위치·충돌에 관한 부분(플레이어가 서 있는 현재 위치 기준, 플레이어 상태는 바꾸지 않는다):
      * 관전자는 충돌 없이, 아니면 Player.maybeBackOffFromEdge(웅크리고 땅 위면 낭떠러지 쪽 이동을 0.05 씩 줄임) → 충돌(걸어 오르기 포함).
      * 거미줄 등의 stuckSpeedMultiplier 는 플레이어에게 아직 없다(가정: 그 안에서는 더 관대하다).
-     * 결과 {x, y, z, verticalCollisionBelow}.
+     * 결과 {x, y, z, verticalCollisionBelow, 요청 dx, dy, dz(maybeBackOffFromEdge 뒤), 충돌 뒤 dx, dy, dz}.
      */
     static double[] move(ChunkLevel level, Player p, double dx, double dy, double dz, boolean noPhysics) {
         double px = p.x(), py = p.y(), pz = p.z();
-        if (noPhysics) return new double[] {px + dx, py + dy, pz + dz, 0.0};
+        if (noPhysics) return new double[] {px + dx, py + dy, pz + dz, 0.0, dx, dy, dz, dx, dy, dz};
         AABB box = box(p);
         float step = (float) p.attributes().value(org.domi.furnace.server.attribute.Attribute.STEP_HEIGHT);   // maxUpStep = generic.step_height(기본 0.6, /attribute·수정자가 바꾼다)
         boolean onGround = p.onGround();
@@ -249,7 +254,7 @@ public final class PlayerMoveValidator {
             pz += r[2];
         }
         boolean below = dy != r[1] && dy < 0.0;
-        return new double[] {px, py, pz, below ? 1.0 : 0.0};
+        return new double[] {px, py, pz, below ? 1.0 : 0.0, dx, dy, dz, r[0], r[1], r[2]};
     }
 
     /** Player.maybeBackOffFromEdge. */

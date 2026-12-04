@@ -1841,6 +1841,11 @@ public abstract class LivingEntity extends Entity implements Targetable {
         @Override public org.domi.furnace.server.effect.MobEffectInstance getEffect(org.domi.furnace.server.effect.MobEffect e) { return LivingEntity.this.getEffect(e); }
         @Override public boolean isNoGravity() { return LivingEntity.this.isNoGravity(); }
         @Override public boolean shouldDiscardFriction() { return discardFriction; }
+        @Override public boolean suppressSlidingDownLadder() { return false; }   // "this instanceof Player" 갈래 — 몹은 아니다
+        @Override public boolean inWalkablePowderSnow() {
+            return org.domi.furnace.server.block.B.is(inBlockState(), org.domi.furnace.server.block.B.id("powder_snow"))
+                    && org.domi.furnace.server.block.types.PowderSnowBlock.canEntityWalkOnPowderSnow(LivingEntity.this);
+        }
         @Override public boolean onClimbable() { return LivingEntity.this.onClimbable(); }
         @Override public void resetFallDistance() { LivingEntity.this.resetFallDistance(); }
         @Override public org.domi.furnace.server.block.Pos getBlockPosBelowThatAffectsMyMovement() { return LivingEntity.this.getBlockPosBelowThatAffectsMyMovement(); }
