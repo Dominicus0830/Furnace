@@ -2439,25 +2439,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
-    public double borderDistance(org.domi.furnace.api.world.World world, double x, double z) { return handle(world).handle().border().getDistanceToBorder(x, z); }
-
-    @Override
-    public void borderSet(org.domi.furnace.api.world.World world, int op, double a, double b, long c) {
-        var border = handle(world).handle().border();
-        switch (op) {
-            case 0 -> border.setCenter(a, b);
-            case 1 -> border.setSize(a);
-            case 2 -> border.lerpSizeBetween(a, b, c);
-            case 3 -> border.setDamagePerBlock(a);
-            case 4 -> border.setDamageSafeZone(a);
-            case 5 -> border.setWarningBlocks((int) a);
-            case 6 -> border.setWarningTime((int) a);
-            case 7 -> border.setAbsoluteMaxSize((int) a);
-            default -> throw new IllegalArgumentException("border op " + op);
-        }
-    }
-
-    @Override
     public MapInfo mapInfo(int mapId) {
         var d = org.domi.furnace.server.map.MapStore.get(mapId);
         return d == null ? null : new MapInfo(d.centerX(), d.centerZ(), d.dimension(), d.scale(), d.trackingPosition(), d.unlimitedTracking(), d.locked());
@@ -2631,9 +2612,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public double biomeInfoNoise(double x, double z) { return org.domi.furnace.server.world.gen.BiomeClimate.biomeInfoNoise(x, z); }
-
-    @Override
-    public boolean withinBorder(org.domi.furnace.api.world.World world, double x, double z) { return handle(world).handle().border().isWithinBounds(x, z); }
 
     @Override
     public int stateForPlacement(int block, PlacementContext ctx) {

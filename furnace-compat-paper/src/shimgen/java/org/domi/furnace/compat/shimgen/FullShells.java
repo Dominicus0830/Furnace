@@ -913,6 +913,8 @@ public final class FullShells {
     void checkLinks(ShellMerge merge) {
         if (links.lines.isEmpty() && links.problems.isEmpty()) return;
         List<String> bad = new ArrayList<>(links.problems);
+        int handPort = links.consumeHandPortCalls(existing::has, existing::bytesOf);
+        if (handPort > 0) System.out.println("[full-shells] links: " + handPort + " port lines used by hand shim bodies");
         bad.addAll(links.unconsumed(ln -> {
             String c = ln.cls();
             if (shells.contains(c)) {
@@ -921,7 +923,7 @@ public final class FullShells {
             }
             if (skipped.containsKey(c)) return "the class is not generated (" + skipped.get(c) + ")";
             if (existing.has(c)) return merge == null ? "the class is a hand shim and merging is off"
-                    : "the hand shim (or its supertypes) already has the member, or merging left it out";
+                    : "the hand shim (or its supertypes) already has the member, or merging left it out (a hand body for a port line must call its stub)";
             return "the class is not in scope";
         }));
         if (!bad.isEmpty()) {

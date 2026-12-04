@@ -37,6 +37,15 @@
   - 줄 예: `1-block.ports` — `ComparatorBlockEntity#getOutputSignal`·`setOutputSignal`.
 - 시험: `PortSpecTest`(문법·거절), `PortBridgeLevelTest`(값·쓰기·스레드·거절).
 
+## kind=value:v2 (P4a, 2026-12-04)
+
+- 받는 쪽: 숨은 상태를 서버 객체 하나가 들고 **스스로 잠그는** 값 객체(설계 4.2 V2). shim 은 `PortPeer` 를 구현해 짝 열쇠를 낸다 — 서버 객체 자신(거울, 나중) 또는 그 객체를 가진 api 월드. 서버 `PortKinds.value` 가 열쇠에서 서버 객체를 찾는다(월드 → `World.border()`).
+- `check=any` 만, 인자는 원시형·`String` 만. 서버 클래스는 `PortSpec.VALUE_SERVER`(지금 `world.WorldBorder`) — 늘릴 때는 `PortKinds.value` 의 찾기와 함께. 줄이 부르는 서버 메서드에 `@PortAnyThread`(근거 한 줄).
+- 줄 예: `5-level-chunk-storage.ports` — `WorldBorder` 읽기 15·`getDistanceToBorder`·`isWithinBounds` 둘·설정자 8(Paper 1.21.1 소스와 서버 몸통을 줄마다 견줌). 설정자는 Paper 처럼 경계 이벤트·듣는 이 알림을 부른 스레드에서 낸다.
+- **손 shim 멤버**: 손 shim 에 이미 있는 멤버(서명표 없는 빌드에서도 선언이 필요한 것 — `CraftWorldBorder` 가 부른다)는 몸통을 지우지 않고 생성 스텁 `<Area>Ports.<NMS 이름>$<멤버>` 를 부르게 고친다. `generateFullShells` 는 손 몸통이 그 줄의 스텁을 부르면 쓰인 줄로 본다(`Links.consumeHandPortCalls`, 시험 `LinksTest`) — 안 부르면 "쓰이지 않은 줄" 로 멈춘다.
+- 아직: `getStatus`(열거 반환 kind 없음 — 스냅샷 상태 번호), `tick`·`applySettings`·`createSettings`·듣는 이(서버 형식 인자·반환), `new WorldBorder()`(월드 밖 경계 — 열쇠 없음, 거절). 레코드 값(V1, `kind=value`)의 자동 변환은 처음 쓰는 영역(네트워크)과 함께.
+- 시험: `PortSpecTest`(규칙·생성 모양), `PortBridgeLevelTest`(경계 읽기·쓰기가 서버 객체에 닿음 — 테스트·전역·region 스레드, 열쇠 거절), `NmsWorldBorderTest`(바닐라 값·식).
+
 ## kind=entity / check=entity (영역 3 스레드, 2026-12-04)
 
 - 받는 쪽: 월드에 있는 엔티티 shim → 그 Furnace 핸들(`Peers.entity`) → 서버가 주인 스레드에서 서버 엔티티를 찾고(`PortGuards.onEntity`) 줄의 서버 클래스인지 확인(`PortKinds.entity`). 서버 클래스가 아니면 `UnsupportedNmsCall`(조용히 다른 동작을 돌리지 않는다).

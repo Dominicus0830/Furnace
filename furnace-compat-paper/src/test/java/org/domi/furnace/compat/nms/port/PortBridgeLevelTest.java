@@ -88,6 +88,39 @@ class PortBridgeLevelTest {
         assertThrows(NullPointerException.class, () -> LevelChunkStoragePorts.Level$getGameTime(null));
     }
 
+    // ───────────── kind=value:v2, check=any (P4a 월드 경계) ─────────────
+
+    @Test
+    void worldBorderReachesTheServerBorderFromAnyThread() {
+        var border = level.getWorldBorder();
+        org.domi.furnace.server.world.WorldBorder srv = server.internals().world().border();
+        try {
+            border.setDamagePerBlock(0.75);   // 테스트 스레드(틱 아님)
+            assertEquals(0.75, srv.getDamagePerBlock(), "write reaches the server object");
+            server.onGlobal(() -> { border.setWarningBlocks(11); return null; });   // 전역 틱 스레드도 기다림 없이
+            assertEquals(11, srv.getWarningBlocks());
+            BlockPos p = new BlockPos(baseX + 3, Y, baseZ + 3);
+            double[] both = on(p, () -> new double[] {border.getSize(), srv.getSize(), border.getWarningBlocks()});   // region 스레드
+            assertEquals(both[1], both[0]);
+            assertEquals(11.0, both[2]);
+            assertEquals(srv.getMinX(), LevelChunkStoragePorts.WorldBorder$getMinX(border));
+            assertEquals(srv.isWithinBounds(1.0, 2.0, 3.0), LevelChunkStoragePorts.WorldBorder$isWithinBounds$2(border, 1.0, 2.0, 3.0));
+        } finally {
+            srv.setDamagePerBlock(org.domi.furnace.server.world.WorldBorder.DEFAULT_SETTINGS.damagePerBlock());
+            srv.setWarningBlocks(org.domi.furnace.server.world.WorldBorder.DEFAULT_SETTINGS.warningBlocks());
+        }
+    }
+
+    @Test
+    void valueReceiverMustBeServerBacked() {
+        UnsupportedNmsCall e = assertThrows(UnsupportedNmsCall.class, () -> LevelChunkStoragePorts.WorldBorder$getSize(new Object()));
+        assertTrue(e.getMessage().contains("WorldBorder#getSize"), e.getMessage());
+        assertThrows(NullPointerException.class, () -> LevelChunkStoragePorts.WorldBorder$getSize(null));
+        // 남의 월드 손잡이(이 서버의 것이 아님)는 서버가 거절한다
+        PortPeer stranger = () -> new Object();
+        assertThrows(UnsupportedNmsCall.class, () -> LevelChunkStoragePorts.WorldBorder$getSize(stranger));
+    }
+
     // ───────────── kind=level, check=pos + Block 인자 ─────────────
 
     @Test

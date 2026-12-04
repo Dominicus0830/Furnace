@@ -61,6 +61,13 @@ P2 는 네 PR 로 나눈다(검토를 작게): **P2a** 메뉴 잠금 도우미(�
 - **PR #694 검토 반영**: ① `check=any` 는 서버 클래스만 보면 같은 클래스의 시드 바꾸기·청크 상태 읽기도 통과한다 → 서버 표지 `@PortAnyThread` 를 아무 스레드 메서드에만 붙이고(`World.gameTime`·`levelServices`), `PortImplOwnerFirstTest` 가 생성 구현의 any 몸통(비공개 `run$` 도움 메서드까지)이 부르는 서버 인스턴스 메서드에 표지가 있는지 바이트코드로 본다. ② 짝이 다른 클래스면 지워졌어도 거절, 짝이 없으면 있는 블록 엔티티만 찾는다(`getBlockEntityIfPresent` — 만들지 않음). ③ `PortKinds.block` 에 "기본 상태 번호인가" assert.
 - 시험: `PortSpecTest`(level·blockentity 규칙과 생성 모양), `PortBridgeLevelTest`(값·쓰기·스레드 규칙·거절, 지워진 짝은 제 객체·아무것도 안 만듦 — 10개), `PortImplOwnerFirstTest`(any 줄 표지).
 
+## P4a 구현 기록 (12-04, 값 객체 V2 받는 쪽)
+
+- **kind=value:v2 받는 쪽**: shim 이 `PortPeer.furnacePortKey()` 로 짝 열쇠(서버 객체, 또는 그 객체를 가진 api 월드)를 내고 서버 `PortKinds.value` 가 찾는다. `check=any` 만 — 서버 객체가 제 모니터로 스스로 잠그는 클래스(`PortSpec.VALUE_SERVER`), 부르는 메서드는 `@PortAnyThread`(PR #694 검토의 표지 규칙). 중립 self 칸 `Object`.
+- **첫 줄**: 월드 경계 26줄(읽기 15, 거리·안 판정 3, 설정자 8). 손 shim `border/WorldBorder` 가 예전에 `ChunkInternals`(borderSnapshot·borderDistance·borderSet·withinBorder)로 부르던 바로 그 서버 메서드라 결과가 같다. 안 쓰게 된 `borderDistance`·`borderSet`·`withinBorder(World, x, z)` 는 지웠다(`borderSnapshot` 은 `getStatus` 가 아직 씀 — 열거 반환 kind 가 들어오면 지운다).
+- **손 shim 멤버와 이식 줄**(5장 설계대로): 손 몸통은 지우지 않고 생성 스텁을 부른다(서명표 없는 빌드에서도 `CraftWorldBorder` 가 그 멤버를 부르므로 선언이 필요). `FullShells.checkLinks` 가 손 몸통이 그 줄의 스텁을 부르면 쓰인 줄로 보도록 고쳤다(`Links.consumeHandPortCalls`) — 안 부르는 손 몸통은 예전처럼 "쓰이지 않은 줄" 로 멈춘다. 로컬 서명표로 `generateFullShells`: 이식 줄 26줄이 손 몸통에 쓰임, 연결 495멤버.
+- 뒤로 미룬 것: 레코드 값(V1, `kind=value`) 자동 변환과 서버→shim 거울(`portMirror`)은 처음 쓰는 영역(네트워크 채팅 서명, P2b 거울)과 함께. 길찾기(`Path`·`Node`)는 몹에 딸린 객체라 영역 3 의 딸린 객체 kind 로.
+
 ## 0. 결론
 
 | | 무엇 | 어떻게 |

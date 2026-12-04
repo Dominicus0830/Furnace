@@ -1,6 +1,7 @@
 // 바닐라 WorldBorder — 중심·크기(시간에 따른 선형 보간 포함)·경고·피해 설정. 크기 보간은 바닐라 MovingBorderExtent 처럼
 // 벽시계(Util.getMillis = nanoTime/1e6)로 진행하고, 매 틱 tick() 에서 보간이 끝나면 정적 크기로 바뀐다.
 // 명령/틱은 전역 스레드, 접속 시 InitializeBorder 는 네트워크 스레드가 읽으므로 모든 접근은 이 객체의 모니터로 직렬화한다.
+// @PortAnyThread(이식 다리 value:v2 check=any): 이 모니터로 스스로 잠그는 읽기·설정자(설정자의 이벤트·듣는 이는 부른 스레드에서 — Paper NMS 설정자와 같다).
 // 차원마다 하나씩 있다(바닐라 Level.worldBorder). 좌표 비가 1 이 아닌 차원(네더)은 중심만 비로 나눈다(Level 생성자의 익명 하위 클래스) —
 // 크기는 그대로다. 오버월드가 아닌 차원은 오버월드 보더의 변경을 Delegate 로 따라간다(MinecraftServer.createLevels).
 package org.domi.furnace.server.world;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.LongSupplier;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.port.PortAnyThread;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.border.WorldBorder")
 public final class WorldBorder {
@@ -161,12 +163,16 @@ public final class WorldBorder {
     /** 바닐라 Mth.lerp(delta, start, end). */
     private static double lerp(double delta, double start, double end) { return start + delta * (end - start); }
 
+    @PortAnyThread
     public synchronized double getMinX() { return clamp(getCenterX() - extent.size() / 2.0, -absoluteMaxSize, absoluteMaxSize); }
 
+    @PortAnyThread
     public synchronized double getMinZ() { return clamp(getCenterZ() - extent.size() / 2.0, -absoluteMaxSize, absoluteMaxSize); }
 
+    @PortAnyThread
     public synchronized double getMaxX() { return clamp(getCenterX() + extent.size() / 2.0, -absoluteMaxSize, absoluteMaxSize); }
 
+    @PortAnyThread
     public synchronized double getMaxZ() { return clamp(getCenterZ() + extent.size() / 2.0, -absoluteMaxSize, absoluteMaxSize); }
 
     /**
@@ -187,8 +193,10 @@ public final class WorldBorder {
 
     public boolean isWithinBounds(int blockX, int blockZ) { return isWithinBounds((double) blockX, (double) blockZ); }
 
+    @PortAnyThread
     public boolean isWithinBounds(double x, double z) { return isWithinBounds(x, z, 0.0); }
 
+    @PortAnyThread
     public synchronized boolean isWithinBounds(double x, double z, double margin) {
         return x >= getMinX() - margin && x < getMaxX() + margin && z >= getMinZ() - margin && z < getMaxZ() + margin;
     }
@@ -205,6 +213,7 @@ public final class WorldBorder {
     }
 
     /** 바닐라 getDistanceToBorder(x, z): 네 변 중 가장 가까운 변까지의 거리(밖이면 음수). */
+    @PortAnyThread
     public synchronized double getDistanceToBorder(double x, double z) {
         double d0 = z - getMinZ();
         double d1 = getMaxZ() - z;
@@ -230,10 +239,13 @@ public final class WorldBorder {
     // ------------------------------------------------------------------ 중심·크기
 
     /** 중심 x. 좌표 비가 1 이 아닌 차원은 저장된 값 / 비(바닐라 Level 의 익명 WorldBorder). */
+    @PortAnyThread
     public synchronized double getCenterX() { return coordinateScale != 1.0 ? centerX / coordinateScale : centerX; }
 
+    @PortAnyThread
     public synchronized double getCenterZ() { return coordinateScale != 1.0 ? centerZ / coordinateScale : centerZ; }
 
+    @PortAnyThread
     public void setCenter(double x, double z) {
         Events ev = events;
         if (ev != null) {   // Paper: 이벤트 old 는 getCenterX/Z(나눈 값), new 는 받은 x·z 그대로. 처리기가 바꾼 새 중심을 쓴다
@@ -253,18 +265,23 @@ public final class WorldBorder {
     }
 
     /** 현재 크기(보간 중이면 지금 시각의 보간값). */
+    @PortAnyThread
     public synchronized double getSize() { return extent.size(); }
 
     /** 보간 목표 크기(정적이면 현재 크기). */
+    @PortAnyThread
     public synchronized double getLerpTarget() { return extent.lerpTarget(); }
 
     /** 보간 종료까지 남은 ms(정적이면 0). tick 전에는 음수일 수 있다. */
+    @PortAnyThread
     public synchronized long getLerpRemainingTime() { return extent.lerpRemaining(); }
 
+    @PortAnyThread
     public synchronized double getLerpSpeed() { return extent.lerpSpeed(); }
 
     public synchronized Status getStatus() { return extent.status(); }
 
+    @PortAnyThread
     public void setSize(double size) {
         Events ev = events;
         if (ev != null) {   // Paper: 즉시 바꾸기 이벤트(old = 지금 크기, 시간 0). 즉시 바꾸기는 duration 을 쓰지 않는다
@@ -283,6 +300,7 @@ public final class WorldBorder {
     }
 
     /** 바닐라 lerpSizeBetween: 같은 크기면 정적, 아니면 지금부터 timeMs 동안 보간. 리스너에는 항상 보간 알림을 보낸다. */
+    @PortAnyThread
     public void lerpSizeBetween(double from, double to, long timeMs) {
         Events ev = events;
         if (ev != null) {   // Paper: from == to 면 즉시, 아니면 시작 이벤트. 처리기가 새 크기·시간을 고칠 수 있다(from 은 그대로)
@@ -301,8 +319,10 @@ public final class WorldBorder {
         for (Listener l : listeners()) l.onSizeLerping(this, from, to, timeMs);
     }
 
+    @PortAnyThread
     public synchronized int getAbsoluteMaxSize() { return absoluteMaxSize; }
 
+    @PortAnyThread
     public synchronized void setAbsoluteMaxSize(int size) {
         this.absoluteMaxSize = size;
         staticBounds = null;
@@ -310,29 +330,37 @@ public final class WorldBorder {
 
     // ------------------------------------------------------------------ 경고·피해
 
+    @PortAnyThread
     public synchronized double getDamageSafeZone() { return damageSafeZone; }
 
+    @PortAnyThread
     public synchronized void setDamageSafeZone(double distance) {
         this.damageSafeZone = distance;
         for (Listener l : listeners()) l.onDamageSafeZoneSet(this, distance);
     }
 
+    @PortAnyThread
     public synchronized double getDamagePerBlock() { return damagePerBlock; }
 
+    @PortAnyThread
     public synchronized void setDamagePerBlock(double damage) {
         this.damagePerBlock = damage;
         for (Listener l : listeners()) l.onDamagePerBlockSet(this, damage);
     }
 
+    @PortAnyThread
     public synchronized int getWarningTime() { return warningTime; }
 
+    @PortAnyThread
     public synchronized void setWarningTime(int seconds) {
         this.warningTime = seconds;
         for (Listener l : listeners()) l.onWarningTimeSet(this, seconds);
     }
 
+    @PortAnyThread
     public synchronized int getWarningBlocks() { return warningBlocks; }
 
+    @PortAnyThread
     public synchronized void setWarningBlocks(int blocks) {
         this.warningBlocks = blocks;
         for (Listener l : listeners()) l.onWarningBlocksSet(this, blocks);
