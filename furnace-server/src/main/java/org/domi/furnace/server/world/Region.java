@@ -2666,7 +2666,7 @@ public final class Region {
      */
     private void serverTravelEmission(Player p, org.domi.furnace.server.entity.PlayerMotion m, double sx, double sy, double sz) {
         double dx = sx - p.x(), dy = sy - p.y(), dz = sz - p.z();
-        if (p.gameMode() != GameMode.SPECTATOR) p.movementEmission.onMove(level, p, sx, sy, sz, dx, dy, dz, m.serverOnGround(), p.wasTouchingWater, m.velocity());
+        if (p.gameMode() != GameMode.SPECTATOR) p.movementEmission.onMove(level, p, sx, sy, sz, dx, dy, dz, m.serverOnGround(), p.wasTouchingWater, m.moveVelocity());
         PlayerProbe probe = world.probe();
         boolean eyeInWater = probe != null && probe.eyeInWater(blocks, sx, sy, sz, p.eyeY() - p.y());
         p.vitals().onServerTravel(dx, dy, dz, m.serverOnGround(), p.sprinting(), p.sneaking(), p.wasTouchingWater, eyeInWater, p.onClimbable ? "climbable" : null);

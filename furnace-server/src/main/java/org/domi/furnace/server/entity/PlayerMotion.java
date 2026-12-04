@@ -54,6 +54,7 @@ public final class PlayerMotion implements MotionBody {
     // ---- 상태(주인 스레드만)
     private double vx, vy, vz;
     private boolean hasImpulse;
+    private double moveVx, moveVy, moveVz;
     /** 바닐라 onGround 한 칸: 이동 패킷이 정하고(handleMovePlayer 의 {@code onGround = packet.isOnGround()}), 서버 travel 의 move 가 덮는다. */
     private boolean onGround;
     private boolean horizontalCollision, verticalCollision, verticalCollisionBelow;
@@ -104,6 +105,9 @@ public final class PlayerMotion implements MotionBody {
     }
 
     public boolean hasImpulse() { return published.hasImpulse(); }
+
+    /** 이번 틱 서버 move 의 소리 시점 속도(주인 스레드, tick 뒤에 읽는다). */
+    public double[] moveVelocity() { return new double[] {moveVx, moveVy, moveVz}; }
 
     /** 이동 패킷이 정한 땅 여부(handleMovePlayer ③·⑤). 주인 스레드만. */
     public void packetOnGround(boolean g) {
@@ -472,6 +476,9 @@ public final class PlayerMotion implements MotionBody {
             if (collZ) vz = 0.0;
         }
         if (dy != my) updateEntityAfterFallOn(onState);
+        moveVx = vx;   // Entity.move 의 걸음/헤엄 소리가 보는 deltaMovement: 충돌 0·낙하 뒤, 블록 속도 계수·중력·마찰 앞
+        moveVy = vy;
+        moveVz = vz;
         float f = Entity.feetSpeedFactor(lvl.getBlockState(new Pos(Entity.floor(px), Entity.floor(py), Entity.floor(pz))));
         if (Float.isNaN(f)) f = Entity.belowSpeedFactor(lvl, Entity.onPos(lvl, supporting, px, py, pz, 0.500001F));
         vx *= f;
