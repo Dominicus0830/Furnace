@@ -11,4 +11,5 @@
 
 ## 함정
 - 번호가 `EntityRandom` 이 없는 엔티티 난수의 씨앗이기도 하다(`RandomSource.createFor(id, ENTITY)`). 예약한 번호로 만들어 넣으므로 넣은 엔티티의 난수·UUID 는 번호에서 결정된다(씨앗이 없을 때).
+- 엔더 드래곤은 본체+파트 8 = 9개를 연달아 잡는다(`reserveEntityId(world, kind)` 가 개수를 정하고 `nextEntityIds(9)` 도 같은 예약을 쓴다. 개수가 다르면 IllegalStateException). 넣은 뒤 번호가 바뀌지 않는다(시험).
 - 다른 월드에 넣어도 발급기가 서버 전역이라 번호가 겹치지 않는다.

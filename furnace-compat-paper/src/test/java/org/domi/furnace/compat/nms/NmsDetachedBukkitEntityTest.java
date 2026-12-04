@@ -137,6 +137,20 @@ class NmsDetachedBukkitEntityTest {
         on(() -> { first.getBukkitEntity().remove(); return null; });
     }
 
+    /** 엔더 드래곤은 본체+파트 8 개를 연달아 잡는다(바닐라 생성자): 다음 엔티티는 N+9, 넣은 뒤에도 본체 번호는 그대로. */
+    @Test
+    void theEnderDragonTakesABlockOfNineIdsAndKeepsItsIdWhenAdded() {
+        Entity dragon = create("minecraft:ender_dragon", 0.5, 42.5);
+        int n = dragon.getId();
+        Entity next = create("minecraft:cow", 0.5, 43.5);
+        assertEquals(n + 9, next.getId(), "본체 + 파트 8 = 9 개를 잡은 다음 번호");
+        assertTrue(on(() -> level.addFreshEntity(dragon, SpawnReason.CUSTOM)));
+        assertEquals(n, dragon.getId(), "넣은 뒤에도 같은 번호");
+        assertEquals(n, serverEntity(dragon.getUUID()).id());
+        assertEquals(n + 10, create("minecraft:cow", 0.5, 44.5).getId(), "넣어도 번호 발급기는 더 쓰이지 않는다");
+        on(() -> { dragon.getBukkitEntity().remove(); return null; });
+    }
+
     @Test
     void writesAreReadBackAndReplayedWhenTheEntityIsAdded() {
         Entity stand = create("minecraft:armor_stand", 0.5, 21.5);

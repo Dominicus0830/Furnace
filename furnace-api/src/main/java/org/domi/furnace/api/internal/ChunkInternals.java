@@ -568,9 +568,9 @@ public interface ChunkInternals {
     default java.util.List<EntityDataSlot> entityDataDefaults(String kind) { throw new UnsupportedOperationException("entityDataDefaults"); }
 
     /**
-     * 서버 전역 엔티티 번호 하나를 잡는다(바닐라 {@code Entity} 생성자의 번호 발급과 같은 때: NMS {@code EntityType#create}). 월드에 넣을 때 {@link EntityOp.EntityId} 로 같은 번호를 쓴다.
+     * 서버 전역 엔티티 번호를 잡는다(엔더 드래곤은 본체+파트 9개를 연달아 잡고 첫 번호를 돌려준다 — 바닐라 생성자의 번호 발급과 같다. kind = 바닐라 이름, 예: minecraft:cow)(바닐라 {@code Entity} 생성자의 번호 발급과 같은 때: NMS {@code EntityType#create}). 월드에 넣을 때 {@link EntityOp.EntityId} 로 같은 번호를 쓴다.
      */
-    default int reserveEntityId(World world) {
+    default int reserveEntityId(World world, String kind) {
         throw new UnsupportedOperationException("reserveEntityId");
     }
 

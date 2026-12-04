@@ -18,6 +18,6 @@ public final class SandboxLevel extends ChunkLevel {
     @Override protected void markDirty(int chunkX, int chunkZ) {}
     @Override protected void broadcastToChunk(int chunkX, int chunkZ, Packet packet) {}
     @Override protected LevelServices services() { return LevelServices.DEFAULT; }
-    @Override public int nextEntityId() { int forced = takeForcedEntityId(); return forced != 0 ? forced : ++ids; }
-    @Override public int nextEntityIds(int count) { int first = ids + 1; ids += count; return first; }
+    @Override public int nextEntityId() { int forced = takeForcedEntityId(1); return forced != 0 ? forced : ++ids; }
+    @Override public int nextEntityIds(int count) { int forced = takeForcedEntityId(count); if (forced != 0) return forced; int first = ids + 1; ids += count; return first; }
 }

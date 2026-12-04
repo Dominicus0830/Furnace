@@ -1542,8 +1542,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
-    public int reserveEntityId(org.domi.furnace.api.world.World world) {
-        return handle(world).handle().entityIds().next();
+    public int reserveEntityId(org.domi.furnace.api.world.World world, String kind) {
+        String k = kind.indexOf(':') < 0 ? "minecraft:" + kind : kind;
+        return handle(world).handle().entityIds().reserve(entityIdCount(k));
+    }
+
+    /** 엔티티 하나가 만들 때 잡는 번호 개수: 엔더 드래곤은 본체+파트 8(클라이언트가 id+1.. 을 파트에 쓴다), 나머지는 1. */
+    private static int entityIdCount(String kind) {
+        return "minecraft:ender_dragon".equals(kind) ? 9 : 1;
     }
 
     @Override
@@ -1584,7 +1590,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         java.util.function.Supplier<org.domi.furnace.server.entity.Entity> make = () -> org.domi.furnace.server.entity.Entities.create(lv, id);
         java.util.function.Supplier<org.domi.furnace.server.entity.Entity> withSeed = fseed == null ? make
                 : () -> org.domi.furnace.server.entity.Entity.withRandomSeed(fseed.seed(), make);
-        var e = fixedId == null ? withSeed.get() : org.domi.furnace.server.block.ChunkLevel.withEntityId(fixedId.id(), withSeed);
+        var e = fixedId == null ? withSeed.get() : org.domi.furnace.server.block.ChunkLevel.withEntityId(fixedId.id(), entityIdCount(id), withSeed);
         if (e == null) throw new IllegalArgumentException("entity type that cannot be created: " + id);
         for (int i = 0; i < ops.size(); i++) applyOp(e, id, ops.get(i), i < lead);
         return e;
