@@ -59,8 +59,17 @@ public final class WorldClock {
 
     public synchronized float thunderLevel() { return thunderLevel; }
 
-    /** Level.isRaining: 비 강도 0.2 초과. */
-    public synchronized boolean isRaining() { return rainLevel > 0.2f; }
+    /** Level.getRainLevel(1.0F) = Mth.lerp(1, oRainLevel, rainLevel)(실수 오차까지 바닐라 식 그대로). */
+    public synchronized float rainLevelLerp() { return org.domi.furnace.server.entity.ai.control.Mth.lerp(1.0F, oRainLevel, rainLevel); }
+
+    /** Level.getThunderLevel(1.0F) = lerp(1, oThunderLevel, thunderLevel) × getRainLevel(1.0F). */
+    public synchronized float thunderLevelLerp() { return org.domi.furnace.server.entity.ai.control.Mth.lerp(1.0F, oThunderLevel, thunderLevel) * rainLevelLerp(); }
+
+    /** Level.isRaining: getRainLevel(1.0F) > 0.2(double 비교). */
+    public synchronized boolean isRaining() { return (double) rainLevelLerp() > 0.2; }
+
+    /** Level.isThundering 의 날씨 부분: getThunderLevel(1.0F) > 0.9(double 비교). 하늘빛·천장 조건은 부르는 쪽이 건다. */
+    public synchronized boolean isThundering() { return (double) thunderLevelLerp() > 0.9; }
 
     /** /weather (바닐라 setWeatherParameters). */
     public synchronized void setWeatherParameters(int clearTime, int weatherTime, boolean raining, boolean thundering) {

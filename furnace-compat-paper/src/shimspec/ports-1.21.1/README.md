@@ -54,6 +54,7 @@
 - 생성 구현의 첫 호출은 `PortGuards.onEntity` 다(작업을 람다로 먼저 만드는 `LambdaMetafactory` 호출만 `PortImplOwnerFirstTest` 가 건너뛴다).
 - 줄 예: `2-entity-core.ports` — `LivingEntity#isDeadOrDying`, `Mob#hasRestriction`, `Mob#setAggressive`(바닐라·Paper javap 와 서버 몸통을 줄마다 견줌). 시험: `PortBridgeEntityTest`(값·쓰기·스레드·거절), `PortSpecTest`.
 - 다음: 몹에 딸린 객체(내비게이션·이동/시선 컨트롤·두뇌)는 "딸린 객체" kind 로 따로 더한다 — 받는 쪽 shim 이 몹 핸들을 쥐고, 서버 객체는 `몹.getNavigation()` 식으로 찾는다.
+- `outside=<int>` (P3a 뒤): `check=pos` 이고 `int` 를 돌려주는 줄에만. 첫 `BlockPos` 가 월드 가로 ±3천만 밖이면 지역 검사 없이 그 값을 돌려준다(예: `LevelReader.getMaxLocalRawBrightness` 의 15). 생성 구현의 첫 호출은 `PortGuards.outsideWorld`(월드 손잡이 확인).
 
 ## kind=child — 몹에 딸린 객체 (영역 3 스레드, 2026-12-04)
 내비게이션·이동/시선 제어처럼 몹이 접근자로 돌려주는 객체. 머리줄에 `via=<서버 몹 클래스>#<접근자>` 가 필요하다.

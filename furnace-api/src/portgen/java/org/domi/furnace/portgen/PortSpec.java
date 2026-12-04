@@ -283,7 +283,7 @@ public final class PortSpec {
                     problems.add(where + ": unknown check " + w.substring(6) + " (pure, pos, any, menu, entity, detached)");
                     return null;
                 }
-            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.startsWith("inout=")) flags.add(w);
+            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
             else {
                 problems.add(where + ": unknown word " + w);
                 return null;
@@ -307,6 +307,12 @@ public final class PortSpec {
         if (retItem && !live && !copy) problems.add(w + ": a line returning ItemStack must say live (vanilla returns the object it holds) or copy (a new object)");
         if (live && copy) problems.add(w + ": live and copy together");
         if ((live || copy) && !retItem) problems.add(w + ": live/copy only go on lines returning ItemStack");
+        for (String f : m.flags()) {
+            if (!f.startsWith("outside=")) continue;
+            // 월드 가로 ±3천만 밖 칸은 바닐라가 지역 검사 없이 정해진 값을 돌려주는 줄(LevelReader.getMaxLocalRawBrightness 의 15)
+            if (m.check() != Check.POS || !"I".equals(m.ret())) problems.add(w + ": outside=<int> only goes on check=pos lines returning int");
+            try { Integer.parseInt(f.substring(8)); } catch (NumberFormatException e) { problems.add(w + ": outside= needs an int"); }
+        }
         for (String f : m.flags()) {
             if (f.equals("same") || f.startsWith("inout=")) problems.add(w + ": '" + f + "' is not available yet - port bridge P2/P4");
         }

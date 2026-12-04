@@ -43,6 +43,12 @@ public interface LevelServices {
 
     long gameTime();
 
+    /**
+     * 바닐라 Level.skyDarken 칸 — ServerLevel.tick 이 날씨 진행 뒤·시간 진행 전에 한 번 정해 두고 그 틱 내내(그 뒤 다음 틱까지) 같은 값.
+     * 저장 칸이 없는 구현은 -1(부르는 쪽이 그때그때 계산).
+     */
+    default int skyDarken() { return -1; }
+
     String dimension();
 
     boolean ultraWarm();

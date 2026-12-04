@@ -235,6 +235,12 @@ public final class PortGen {
                     y = "a" + ps + "y";
                     z = "a" + ps + "z";
                 }
+                for (String f : m.flags()) {
+                    if (f.startsWith("outside=")) {
+                        // 월드 밖(가로 ±3천만) 칸은 바닐라처럼 지역 검사 없이 그 값을 돌려준다. 첫 호출은 PortGuards(받는 쪽 월드 손잡이 확인)
+                        b.append("        if (PortGuards.outsideWorld(").append(level).append(", ").append(w).append(", ").append(x).append(", ").append(z).append(")) return ").append(f.substring(8)).append(";\n");
+                    }
+                }
                 // 주인 스레드면 region 을 한 번 찾아 그 레벨로 바로(할당 없음), 아니면 PortGuards.atPos 가 넘겨 기다리거나 거절한다 — 넘긴 쪽에서 레벨을 다시 찾는다
                 b.append("        " + LEVEL_TYPE + " lv = PortGuards.ownedLevel(").append(level).append(", ").append(x).append(", ").append(z).append(");\n");
                 String call = run + "(lv, " + names(args) + ")";
