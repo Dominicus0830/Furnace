@@ -7,6 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.CraftServer;
@@ -32,6 +33,33 @@ public final class ShimBlockProbe {
     public static void close() {
         if (server != null) server.close();
         server = null;
+    }
+
+    /**
+     * shim 에만 있는 카나리 도우미(상태 정의 정답기): 관용구 block-state-define 몸통을 받는 쪽 블록과 주어진 속성 값(쉼표로 이은 a.b.C.F)으로 직접
+     * 불러 짓는 이에 든 속성을 적는다 — 다른 줄의 값으로 부르면 "잘못 이은 몸통"이다.
+     */
+    public static String defineWith(String receiver, String values) throws Throwable {
+        Block b = block(receiver);
+        StateDefinition.Builder<Block, BlockState> builder = new StateDefinition.Builder<>(b);
+        String[] vs = values.split(",");
+        Object[] args = new Object[vs.length + 2];
+        args[0] = b;
+        for (int i = 0; i < vs.length; i++) {
+            String v = vs[i].trim();
+            int dot = v.lastIndexOf('.');
+            Class<?> c = Class.forName(v.substring(0, dot), true, LOADER);
+            java.lang.reflect.Field f = c.getField(v.substring(dot + 1));
+            args[i + 1] = f.get(null);
+        }
+        args[args.length - 1] = builder;
+        java.lang.reflect.Method idiom = null;
+        for (java.lang.reflect.Method m : org.domi.furnace.compat.nms.NmsBlockStateIdioms.class.getMethods()) {
+            if (m.getName().equals("define") && m.getParameterCount() == args.length) idiom = m;
+        }
+        if (idiom == null) throw new IllegalStateException("no block-state-define overload for " + vs.length + " properties");
+        idiom.invoke(null, args);
+        return describe(builder);
     }
 
     static final String OPAQUE = "<?>";
@@ -96,6 +124,62 @@ public final class ShimBlockProbe {
             }
         }
         return out.toString();
+    }
+
+    /**
+     * 받는 쪽 블록에 새 상태 정의 짓는 이를 주고 멤버(createBlockStateDefinition 꼴)를 부른 뒤 짓는 이에 든 속성을 지도 순서대로 적는다.
+     * 같은 짓는 이에 한 번 더 불러 그 결과(중복 속성 예외의 종류·문구)도 적는다. 줄마다 "열쇠\t값". 멤버는 가상 호출이 아니라 그 선언 그대로
+     * 부른다(하위 클래스가 덮어쓰고 super 로만 부르는 선언도 그 선언의 몸통을 잰다).
+     */
+    public static String define(String owner, String name, String desc, String receiver) throws Exception {
+        Method m = find(Class.forName(owner, false, LOADER), name, desc);
+        if (m == null) return "NOMEMBER";
+        java.lang.invoke.MethodHandle h = java.lang.invoke.MethodHandles.privateLookupIn(m.getDeclaringClass(), java.lang.invoke.MethodHandles.lookup())
+                .unreflectSpecial(m, m.getDeclaringClass());
+        Block b = block(receiver);
+        StateDefinition.Builder<Block, BlockState> builder = new StateDefinition.Builder<>(b);
+        StringBuilder out = new StringBuilder();
+        out.append("first\t").append(invokeOnce(h, b, builder)).append('\n');
+        out.append(describe(builder));
+        out.append("again\t").append(invokeOnce(h, b, builder)).append('\n');
+        return out.toString();
+    }
+
+    /** 짓는 이에 든 속성(지도 순서): 줄마다 "propI\t열쇠 속성클래스 이름 값클래스 값|값…". */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static String describe(StateDefinition.Builder<Block, BlockState> builder) throws Exception {
+        StringBuilder out = new StringBuilder();
+        java.lang.reflect.Field f = StateDefinition.Builder.class.getDeclaredField("properties");
+        f.setAccessible(true);
+        int i = 0;
+        for (Map.Entry<String, Property<?>> e : ((Map<String, Property<?>>) f.get(builder)).entrySet()) {
+            Property p = e.getValue();
+            StringBuilder vs = new StringBuilder();
+            for (Object v : p.getPossibleValues()) vs.append(vs.length() == 0 ? "" : "|").append(p.getName((Comparable) v));
+            out.append("prop").append(i++).append('\t').append(e.getKey()).append(' ').append(p.getClass().getName()).append(' ').append(p.getName())
+                    .append(' ').append(p.getValueClass().getName()).append(' ').append(vs).append('\n');
+        }
+        return out.toString();
+    }
+
+    static String invokeOnce(java.lang.invoke.MethodHandle h, Object self, Object arg) {
+        try {
+            return canon(h.invoke(self, arg));
+        } catch (Throwable e) {
+            return "THREW:" + e.getClass().getName() + ":" + e.getMessage();
+        }
+    }
+
+    /** 소유 클래스의 인스턴스인 블록(등록 이름, 등록 순) — 선언에 가상 호출로는 닿지 않고 하위 클래스의 super 로만 닿을 때 쓴다. */
+    public static String instances(String owner) throws Exception {
+        Class<?> want = Class.forName(owner, false, LOADER);
+        StringBuilder sb = new StringBuilder();
+        for (Block b : BuiltInRegistries.BLOCK) {
+            if (!want.isInstance(b)) continue;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(BuiltInRegistries.BLOCK.getKey(b));
+        }
+        return sb.toString();
     }
 
     static Block block(String key) {

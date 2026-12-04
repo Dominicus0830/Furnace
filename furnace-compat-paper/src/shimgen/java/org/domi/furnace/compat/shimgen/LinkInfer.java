@@ -367,6 +367,7 @@ public final class LinkInfer {
         String[] bs;
         try {
             bs = blockState(s, b);
+            if (bs == null) bs = stateDefinition(s, b);
         } catch (IndexOutOfBoundsException e) {
             bs = null;
         }
@@ -375,7 +376,8 @@ public final class LinkInfer {
             candidates.add(c);
             String bad = paperDiffers(s, bs, (m, pb) -> {
                 try {
-                    return blockState(m, pb);
+                    String[] r = blockState(m, pb);
+                    return r != null ? r : stateDefinition(m, pb);
                 } catch (IndexOutOfBoundsException e) {
                     return null;
                 }
@@ -661,6 +663,39 @@ public final class LinkInfer {
             return new Integer[] {a, c};
         }
         return null;
+    }
+
+    static final String BUILDER = "net/minecraft/world/level/block/state/StateDefinition$Builder";
+    static final String BUILDER_ADD = "([" + "Lnet/minecraft/world/level/block/state/properties/Property;)L" + BUILDER + ";";
+    /** block-state-define 겹침이 받는 속성 수의 끝(NmsBlockStateIdioms 와 같게). */
+    static final int DEFINE_MAX = 8;
+
+    /**
+     * 상태 정의(T-263): {@code createBlockStateDefinition} 몸통이 {@code builder.add(P1, …, Pn)} 하나뿐인 것 — 인자는 StateDefinition.Builder 하나, void.
+     * 명령 꼴: aload1; n; anewarray Property; (dup; i; getstatic P; aastore)*n; invokevirtual Builder.add; pop; return. 속성 값은 블록 상태 관용구와 같은 규칙.
+     */
+    String[] stateDefinition(Shell s, Body b) {
+        // 블록만(정답기가 모든 블록으로 견준다) — 유체의 createFluidStateDefinition 은 같은 꼴이지만 증명 범위 밖
+        if ((s.access() & Opcodes.ACC_STATIC) != 0 || !s.name().equals("createBlockStateDefinition") || !s.desc().equals("(L" + BUILDER + ";)V")) return null;
+        List<Insn> in = b.insns();
+        if (in.size() < 3 + 4 + 3 || !isLoadOf(in.get(0), Type.getObjectType(BUILDER), 1)) return null;
+        Integer n = intConst(in.get(1));
+        if (n == null || n < 1 || n > DEFINE_MAX || in.size() != 3 + 4 * n + 3) return null;
+        Insn arr = in.get(2);
+        if (arr.op() != Opcodes.ANEWARRAY || !"net/minecraft/world/level/block/state/properties/Property".equals(arr.owner())) return null;
+        StringBuilder vals = new StringBuilder();
+        for (int i = 0; i < n; i++) {
+            int j = 3 + 4 * i;
+            if (in.get(j).op() != Opcodes.DUP || !Integer.valueOf(i).equals(intConst(in.get(j + 1))) || in.get(j + 3).op() != Opcodes.AASTORE) return null;
+            Insn f = in.get(j + 2);
+            if (f.op() != Opcodes.GETSTATIC || f.desc() == null || !f.desc().startsWith(PROPERTY_PKG)) return null;
+            String prop = propertyValue(f);
+            if (prop == null) return null;
+            vals.append(", ").append(prop);
+        }
+        int k = 3 + 4 * n;
+        if (!isInvoke(in, k, BUILDER, "add", BUILDER_ADD) || in.get(k).op() != Opcodes.INVOKEVIRTUAL || in.get(k + 1).op() != Opcodes.POP || in.get(k + 2).op() != Opcodes.RETURN) return null;
+        return new String[] {"@idiom(block-state-define" + vals + ")", "pure", "block-state-define"};
     }
 
     /**

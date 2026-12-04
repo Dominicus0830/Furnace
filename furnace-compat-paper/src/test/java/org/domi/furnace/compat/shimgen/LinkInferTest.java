@@ -169,7 +169,7 @@ class LinkInferTest {
         LinkInfer inf = new LinkInfer(g);
         String[][] members = {{"isRandomlyTicking", "(" + SD + ")Z"}, {"getAge", "(" + SD + ")I"}, {"signal", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)I"},
                 {"notLit", "(Ljava/lang/Object;" + SD + ")Z"}, {"grow", "(" + SD + "I)" + SD}, {"maxAge", "(" + SD + ")" + SD}, {"isYoung", "(" + SD + ")Z"},
-                {"twoStates", "(" + SD + SD + ")Z"}, {"isLit", "(" + SD + ")Z"}};
+                {"twoStates", "(" + SD + SD + ")Z"}, {"isLit", "(" + SD + ")Z"}, {"createBlockStateDefinition", "(" + BUILDER + ")V"}, {"defineOther", "(" + BUILDER + ")V"}};
         for (String[] m : members) inf.shells.add(new LinkInfer.Shell(CROP, m[0], m[1], Opcodes.ACC_PUBLIC));
         Map<String, String> vanillaAliases = new java.util.HashMap<>(), paperAliases = new java.util.HashMap<>();
         try (ZipFile zf = new ZipFile(jar.toFile())) {
@@ -195,7 +195,9 @@ class LinkInferTest {
                 "grow", "@idiom(block-state-set, " + age + ") pure",
                 "maxAge", "@idiom(block-state-set-int, " + age + ", 5) pure",
                 "isYoung", "@idiom(block-state-int-eq, " + age + ", 0) pure",
-                "isLit", "@idiom(block-state-get, " + lit + ") pure")), got, "twoStates(상태 인자 둘)는 후보가 아니다 — 겹침의 상태 자리가 갈리지 않게");
+                "isLit", "@idiom(block-state-get, " + lit + ") pure",
+                "createBlockStateDefinition", "@idiom(block-state-define, " + age + ", " + lit + ") pure")), got,
+                "twoStates(상태 인자 둘)는 후보가 아니다 — 겹침의 상태 자리가 갈리지 않게. defineOther 는 같은 꼴이어도 상태 정의 메서드가 아니다");
         Map<String, String> bad = new TreeMap<>();
         for (Map.Entry<LinkInfer.Candidate, String> e : inf.typeRejected.entrySet()) bad.put(e.getKey().m().name(), e.getValue());
         assertEquals(Map.of("isLit", "Paper body differs from the vanilla body"), bad);
@@ -282,9 +284,30 @@ class LinkInferTest {
                 mv.visitInsn(Opcodes.IRETURN);
             }
         });
+        // createBlockStateDefinition: builder.add(AGE, LIT) 하나뿐 — 상태 정의 짓기. defineOther 는 같은 몸통이지만 이름이 달라 후보가 아니다
+        for (String name : new String[] {"createBlockStateDefinition", "defineOther"}) {
+            method(cw, name, "(" + BUILDER + ")V", mv -> {
+                mv.visitVarInsn(Opcodes.ALOAD, 1);
+                mv.visitInsn(Opcodes.ICONST_2);
+                mv.visitTypeInsn(Opcodes.ANEWARRAY, "net/minecraft/world/level/block/state/properties/Property");
+                String[] fields = {"AGE", "LIT"};
+                String[] descs = {INT_P, BOOL_P};
+                for (int i = 0; i < 2; i++) {
+                    mv.visitInsn(Opcodes.DUP);
+                    mv.visitInsn(Opcodes.ICONST_0 + i);
+                    mv.visitFieldInsn(Opcodes.GETSTATIC, CROP, fields[i], descs[i]);
+                    mv.visitInsn(Opcodes.AASTORE);
+                }
+                mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LinkInfer.BUILDER, "add", LinkInfer.BUILDER_ADD, false);
+                mv.visitInsn(Opcodes.POP);
+                mv.visitInsn(Opcodes.RETURN);
+            });
+        }
         cw.visitEnd();
         return cw.toByteArray();
     }
+
+    private static final String BUILDER = "L" + LinkInfer.BUILDER + ";";
 
     private static void getValue(MethodVisitor mv, int slot, String field, String desc) {
         mv.visitVarInsn(Opcodes.ALOAD, slot);
