@@ -24,7 +24,7 @@ public final class NmsSymbols {
     /** 모든 플러그인이 같이 쓰는 색인(호환 모듈의 클래스로더 기준 — 플러그인 로더의 부모). */
     public static final NmsSymbols RUNTIME = new NmsSymbols(NmsSymbols.class.getClassLoader());
 
-    private static final Info MISSING = new Info(null, List.of(), false, false, false, 0, Set.of(), Set.of(), Set.of());
+    private static final Info MISSING = new Info(null, List.of(), false, false, false, 0, Set.of(), Set.of(), Set.of(), Set.of());
 
     private final ClassLoader loader;
     private final ConcurrentHashMap<String, Info> cache = new ConcurrentHashMap<>();
@@ -161,6 +161,7 @@ public final class NmsSymbols {
             if (in == null) return MISSING;
             ClassReader r = new ClassReader(in.readAllBytes());
             Set<String> fields = new HashSet<>();
+            Set<String> privateFields = new HashSet<>();
             Set<String> methods = new HashSet<>();
             Set<String> shell = new HashSet<>();
             Object[] head = new Object[6];
@@ -196,6 +197,7 @@ public final class NmsSymbols {
                 public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
                     String key = name + ' ' + descriptor;
                     if ((access & Opcodes.ACC_PRIVATE) == 0) fields.add(key);
+                    else privateFields.add(key);   // 필드 리다이렉트 해석(JVMS 5.4.3.2 는 private 도 찾고 접근 검사에서 막는다)
                     return new FieldVisitor(Opcodes.ASM9) {
                         @Override
                         public org.objectweb.asm.AnnotationVisitor visitAnnotation(String d, boolean visible) {
@@ -220,7 +222,7 @@ public final class NmsSymbols {
                 }
             }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
             @SuppressWarnings("unchecked") List<String> itfs = (List<String>) head[1];
-            return new Info((String) head[0], itfs, (Boolean) head[2], (Boolean) head[3], (Boolean) head[4], (Integer) head[5], Set.copyOf(fields), Set.copyOf(methods), Set.copyOf(shell));
+            return new Info((String) head[0], itfs, (Boolean) head[2], (Boolean) head[3], (Boolean) head[4], (Integer) head[5], Set.copyOf(fields), Set.copyOf(methods), Set.copyOf(shell), Set.copyOf(privateFields));
         } catch (IOException | RuntimeException e) {
             return MISSING;
         }
@@ -253,5 +255,146 @@ public final class NmsSymbols {
     }
 
     private record Info(String superName, List<String> interfaces, boolean isInterface, boolean isFinal, boolean inheritable, int shellClass, Set<String> fields,
-                        Set<String> methods, Set<String> shell) {}
+                        Set<String> methods, Set<String> shell, Set<String> privateFields) {}
+
+    // ───────────────────────── 필드 리다이렉트(설계 shell-refs-and-field-redirect-2026-11-27 4.3) ─────────────────────────
+
+    /** 생성기(ShimGenerator.FIELD_REDIRECTS_INDEX)가 쓰는 색인. */
+    static final String FIELD_REDIRECTS_INDEX = "META-INF/furnace/field-redirects.tsv";
+
+    /**
+     * 리다이렉트 한 줄: 선언 클래스·이름·서술자·Paper 접근 플래그, 접근자 클래스와 읽기·쓰기 정적 메서드(쓰기가 없으면 setter null).
+     * 읽기 {@code getter(Ldecl;)desc}, 쓰기 {@code setter(Ldecl;desc)V}.
+     */
+    record FieldRedirect(String decl, String name, String desc, int access, String accessor, String getter, String setter) {
+        String getterDesc() { return "(L" + decl + ";)" + desc; }
+
+        String setterDesc() { return "(L" + decl + ";" + desc + ")V"; }
+    }
+
+    /** 플러그인 jar 클래스의 머리(필드 해석용): 상위·인터페이스·선언 필드 전부("이름 서술자", private 포함). 이름은 shim 이름공간으로 바꾼 뒤. */
+    record ClassHead(String superName, List<String> interfaces, Set<String> fields) {}
+
+    /** jar 클래스 머리를 주는 쪽. 플러그인 클래스가 아니면(또는 모르면) null. 읽을 수 없는 jar 클래스면 {@link #UNREADABLE}. */
+    interface Heads {
+        ClassHead head(String internalName);
+    }
+
+    /** jar 에 있다고 알지만 읽지 못한 클래스(해석 불가로 본다). */
+    static final ClassHead UNREADABLE = new ClassHead(null, List.of(), Set.of());
+
+    /** 필드 해석 결과. REDIRECT 면 redirect 가 있다. DECLARED 는 리다이렉트가 아닌 클래스가 선언(JVM 대로 둔다), NOT_FOUND 는 어디에도 없음. */
+    enum FieldOutcome { REDIRECT, DECLARED, UNRESOLVABLE, NOT_FOUND }
+
+    record FieldResolution(FieldOutcome outcome, FieldRedirect redirect, String at) {}
+
+    private record Redirects(java.util.Map<String, FieldRedirect> byDecl, Set<String> keys, Set<String> names) {}
+
+    private volatile Redirects redirects;
+
+    private Redirects redirects() {
+        Redirects r = redirects;
+        if (r == null) redirects = r = readRedirects(loader);
+        return r;
+    }
+
+    private static Redirects readRedirects(ClassLoader loader) {
+        java.util.Map<String, FieldRedirect> by = new java.util.HashMap<>();
+        Set<String> keys = new HashSet<>();
+        Set<String> names = new HashSet<>();
+        try {
+            java.util.Enumeration<java.net.URL> urls = loader == null ? ClassLoader.getSystemResources(FIELD_REDIRECTS_INDEX) : loader.getResources(FIELD_REDIRECTS_INDEX);
+            while (urls.hasMoreElements()) {
+                try (InputStream in = urls.nextElement().openStream()) {
+                    for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+                        if (l.isBlank()) continue;
+                        String[] f = l.strip().split("\t");
+                        if (f.length < 7) throw new IllegalStateException("bad field redirect index line: " + l);
+                        FieldRedirect fr = new FieldRedirect(f[0], f[1], f[2], Integer.parseInt(f[3]), f[4], f[5], f[6].equals("-") ? null : f[6]);
+                        by.put(f[0] + ' ' + f[1] + ' ' + f[2], fr);
+                        keys.add(f[1] + ' ' + f[2]);
+                        names.add(f[1]);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException("cannot read the field redirect index: " + FIELD_REDIRECTS_INDEX, e);
+        }
+        return new Redirects(java.util.Map.copyOf(by), Set.copyOf(keys), Set.copyOf(names));
+    }
+
+    /** 이 (이름, 서술자)가 어느 리다이렉트에 있나 — 아니면 연결기가 해석하지 않는다(값싼 첫 거름). */
+    boolean mayRedirect(String name, String desc) { return redirects().keys.contains(name + ' ' + desc); }
+
+    /** 리다이렉트 필드 이름들(변환기 첫 거름 — 클래스 상수 풀에 이 이름이 없으면 리다이렉트할 것이 없다). */
+    Set<String> redirectNames() { return redirects().names; }
+
+    /** 선언 클래스·이름·서술자의 리다이렉트(없으면 null). */
+    FieldRedirect redirect(String decl, String name, String desc) { return redirects().byDecl.get(decl + ' ' + name + ' ' + desc); }
+
+    /**
+     * 이 NMS 소유 필드 참조가 리다이렉트 접근자로 이어지나(시작 보고서용 — 소유가 NMS 라 플러그인 jar 머리는 필요 없다). put 이면 쓰기 접근자도 있어야 한다.
+     * 접근 플래그 판정은 연결기 몫이다(Paper 의 공개 필드가 대부분).
+     */
+    boolean redirectsField(String owner, String name, String desc, boolean put) {
+        if (!mayRedirect(name, desc)) return false;
+        FieldResolution r = resolveField(owner, name, desc, c -> null);
+        return r.outcome() == FieldOutcome.REDIRECT && (!put || r.redirect().setter() != null);
+    }
+
+    /**
+     * 필드 해석(JVMS 5.4.3.2 와 같은 순서: 자기 선언 → 상위 인터페이스 → 상위 클래스). 각 클래스에서 먼저 리다이렉트 색인을 본다(shim 은 그 필드를 선언하지 않는다).
+     * 플러그인 jar 클래스는 heads 로, 나머지는 이 색인의 로더로 읽는다. 어느 쪽에도 없는 클래스를 지나야 하면 UNRESOLVABLE.
+     */
+    FieldResolution resolveField(String owner, String name, String desc, Heads heads) {
+        String key = name + ' ' + desc;
+        FieldResolution r = lookupField(NmsSymbols.element(owner), name, desc, key, heads, new HashSet<>());
+        return r != null ? r : new FieldResolution(FieldOutcome.NOT_FOUND, null, null);
+    }
+
+    private FieldResolution lookupField(String c, String name, String desc, String key, Heads heads, Set<String> seen) {
+        if (c == null || !seen.add(c)) return null;
+        FieldRedirect fr = redirect(c, name, desc);
+        if (fr != null) return new FieldResolution(FieldOutcome.REDIRECT, fr, c);
+        ClassHead h = heads.head(c);
+        String sup;
+        List<String> itfs;
+        if (h != null) {
+            if (h == UNREADABLE) return new FieldResolution(FieldOutcome.UNRESOLVABLE, null, c);
+            if (h.fields().contains(key)) return new FieldResolution(FieldOutcome.DECLARED, null, c);
+            sup = h.superName();
+            itfs = h.interfaces();
+        } else {
+            Info i = info(c);
+            if (i == MISSING) return new FieldResolution(FieldOutcome.UNRESOLVABLE, null, c);
+            if (i.fields.contains(key) || i.privateFields.contains(key)) return new FieldResolution(FieldOutcome.DECLARED, null, c);
+            sup = i.superName;
+            itfs = i.interfaces;
+        }
+        for (String itf : itfs) {
+            FieldResolution r = lookupField(itf, name, desc, key, heads, seen);
+            if (r != null) return r;
+        }
+        return lookupField(sup, name, desc, key, heads, seen);
+    }
+
+    /**
+     * sub 가 sup 이거나 그 하위 클래스인가(클래스 사슬만). 모르는 클래스를 지나면 null.
+     */
+    Boolean isSubclass(String sub, String sup, Heads heads) {
+        Set<String> seen = new HashSet<>();
+        for (String c = sub; c != null; ) {
+            if (c.equals(sup)) return Boolean.TRUE;
+            if (!seen.add(c)) return Boolean.FALSE;
+            ClassHead h = heads.head(c);
+            if (h == UNREADABLE) return null;
+            if (h != null) c = h.superName();
+            else {
+                Info i = info(c);
+                if (i == MISSING) return null;
+                c = i.superName;
+            }
+        }
+        return Boolean.FALSE;
+    }
 }

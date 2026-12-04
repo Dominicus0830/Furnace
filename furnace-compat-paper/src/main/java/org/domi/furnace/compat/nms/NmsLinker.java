@@ -53,6 +53,8 @@ final class NmsLinker extends ClassVisitor {
     private final int changedIndex;
     private String self;
     private final String missingCraftConstructor;
+    /** 플러그인 jar 클래스 머리(필드 리다이렉트 해석 — 플러그인 상속 클래스의 상위를 jar 안에서 따라간다). */
+    private final NmsSymbols.Heads heads;
 
     /**
      * @param own     이 플러그인 jar 에 들어 있는 클래스(내부 이름) — NMS 이름이어도 플러그인 것이므로 판정하지 않는다
@@ -64,7 +66,14 @@ final class NmsLinker extends ClassVisitor {
 
     /** @param missingCraftConstructor 상위 CraftBukkit 클래스에 없는, 이 클래스 생성자가 부르는 상위 생성자({@link #missingCraftSuperConstructor}) — 있으면 껍데기 */
     NmsLinker(ClassVisitor next, NmsSymbols symbols, String plugin, Set<String> own, boolean[] changed, int changedIndex, String missingCraftConstructor) {
+        this(next, symbols, plugin, own, changed, changedIndex, missingCraftConstructor, c -> null);
+    }
+
+    /** @param heads 플러그인 jar 클래스 머리(모르면 null 을 주는 것 — 그 클래스는 이 색인의 로더로 찾고, 없으면 필드 리다이렉트 해석 불가) */
+    NmsLinker(ClassVisitor next, NmsSymbols symbols, String plugin, Set<String> own, boolean[] changed, int changedIndex, String missingCraftConstructor,
+              NmsSymbols.Heads heads) {
         super(Opcodes.ASM9, next);
+        this.heads = heads;
         this.missingCraftConstructor = missingCraftConstructor;
         this.symbols = symbols;
         this.plugin = plugin;
@@ -320,6 +329,25 @@ final class NmsLinker extends ClassVisitor {
                     any = true;
                 }
                 case FieldInsnNode f -> {
+                    if ((f.getOpcode() == Opcodes.GETFIELD || f.getOpcode() == Opcodes.PUTFIELD) && symbols.mayRedirect(f.name, f.desc)) {
+                        boolean put = f.getOpcode() == Opcodes.PUTFIELD;
+                        Redirected rd = redirected(f.owner, f.name, f.desc, put, false);
+                        if (rd != null) {
+                            if (rd.to() != null) {
+                                // GETFIELD O.f:T → INVOKESTATIC get(LDecl;)T, PUTFIELD → set(LDecl;T)V — 스택 모양이 같고 O 는 Decl 의 하위라 프레임은 그대로
+                                NmsSymbols.FieldRedirect to = rd.to();
+                                edits.add(() -> code.set(at, new MethodInsnNode(Opcodes.INVOKESTATIC, to.accessor(), put ? to.setter() : to.getter(),
+                                        put ? to.setterDesc() : to.getterDesc(), false)));
+                            } else {
+                                Type ft = Type.getType(f.desc);
+                                List<Type> pops = put ? List.of(Type.getObjectType("java/lang/Object"), ft) : List.of(Type.getObjectType("java/lang/Object"));
+                                Type r = put ? Type.VOID_TYPE : ft;
+                                edits.add(() -> replace(code, at, pops, site, rd.target(), rd.why(), rd.kind(), r));
+                            }
+                            any = true;
+                            break;
+                        }
+                    }
                     Miss target = missingField(f.owner, f.name, f.desc);
                     if (target == null) break;
                     Type ft = Type.getType(f.desc);
@@ -350,6 +378,17 @@ final class NmsLinker extends ClassVisitor {
                             Type.getObjectType("java/lang/invoke/MethodType")));
                     any = true;
                 }
+                case LdcInsnNode l when l.cst instanceof Handle h && fieldHandle(h) -> {
+                    Redirected rd = redirected(h);
+                    if (rd == null) break;
+                    if (rd.to() != null) {
+                        Handle to = accessorHandle(h, rd.to());
+                        edits.add(() -> l.cst = to);
+                    } else {
+                        edits.add(() -> replace(code, at, List.of(), site, rd.target(), rd.why(), rd.kind(), Type.getObjectType("java/lang/invoke/MethodHandle")));
+                    }
+                    any = true;
+                }
                 case LdcInsnNode l when l.cst instanceof Handle h -> {
                     Miss miss = missingInHandle(h);
                     if (miss == null) break;
@@ -369,9 +408,22 @@ final class NmsLinker extends ClassVisitor {
                 case InvokeDynamicInsnNode d -> {
                     // 호출 자리 서술자·부트스트랩 인자(메서드 핸들·MethodType)가 가리키는 없는 클래스·멤버 — JVM 은 링크 때 그것들을 해석한다
                     Miss miss = missingInMethodType(d.desc);
-                    for (Object arg : d.bsmArgs) {
+                    for (int ai = 0; ai < d.bsmArgs.length; ai++) {
+                        Object arg = d.bsmArgs[ai];
                         if (miss != null) break;
-                        if (arg instanceof Handle h) miss = missingInHandle(h);
+                        if (arg instanceof Handle h && fieldHandle(h)) {
+                            Redirected rd = redirected(h);
+                            if (rd == null) continue;
+                            if (rd.to() != null) {
+                                int idx = ai;
+                                Handle to = accessorHandle(h, rd.to());
+                                edits.add(() -> d.bsmArgs[idx] = to);
+                                any = true;
+                            } else {
+                                miss = new Miss(rd.target(), rd.kind(), h.getOwner(), rd.why());
+                            }
+                        }
+                        else if (arg instanceof Handle h) miss = missingInHandle(h);
                         else if (arg instanceof Type ty && ty.getSort() == Type.METHOD) miss = missingInMethodType(ty.getDescriptor());
                         else if (arg instanceof Type ty && (ty.getSort() == Type.OBJECT || ty.getSort() == Type.ARRAY) && missingClass(ty.getInternalName())) {
                             miss = new Miss(dots(NmsSymbols.element(ty.getInternalName())), CLASS, ty.getInternalName());
@@ -381,7 +433,7 @@ final class NmsLinker extends ClassVisitor {
                     List<Type> pops = List.of(Type.getArgumentTypes(d.desc));
                     Type ret = Type.getReturnType(d.desc);
                     Miss m = miss;
-                    edits.add(() -> replace(code, at, pops, site, m.target(), NmsGrades.reason(m.owner()), m.kind(), ret));
+                    edits.add(() -> replace(code, at, pops, site, m.target(), m.why() != null ? m.why() : NmsGrades.reason(m.owner()), m.kind(), ret));
                     any = true;
                 }
                 default -> { }
@@ -430,8 +482,10 @@ final class NmsLinker extends ClassVisitor {
 
     private static final int CLASS = UnsupportedNmsLink.CLASS;
 
-    /** 없는 클래스 판정 결과: 대상 이름, 덫 종류({@link UnsupportedNmsLink}), 이유를 고를 소유 클래스. */
-    private record Miss(String target, int kind, String owner) {}
+    /** 없는 클래스 판정 결과: 대상 이름, 덫 종류({@link UnsupportedNmsLink}), 이유를 고를 소유 클래스(why 가 있으면 그 이유). */
+    private record Miss(String target, int kind, String owner, String why) {
+        Miss(String target, int kind, String owner) { this(target, kind, owner, null); }
+    }
 
     /**
      * checkcast·instanceof 를 [값 그대로 두고 문자열 4개, 정적 호출] 로 바꾼다. checkcast 는 뒤에 aconst_null(결과 자리), instanceof 는
@@ -475,6 +529,72 @@ final class NmsLinker extends ClassVisitor {
         rep.add(new InsnNode(Opcodes.ICONST_0 + kind));
         rep.add(new MethodInsnNode(Opcodes.INVOKESTATIC, Type.getInternalName(NmsTrap.class), "call",
                 "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V", false));
+    }
+
+    // ------------------------------------------------------------------ 필드 리다이렉트(설계 shell-refs-and-field-redirect-2026-11-27 4.3)
+
+    /** 리다이렉트 판정: to 가 있으면 그 접근자로 바꾸고, 없으면 덫(target·why·kind). */
+    private record Redirected(NmsSymbols.FieldRedirect to, String target, String why, int kind) {}
+
+    private static boolean fieldHandle(Handle h) { return h.getTag() == Opcodes.H_GETFIELD || h.getTag() == Opcodes.H_PUTFIELD; }
+
+    /** 필드 핸들 상수. 리다이렉트 대상이 아니면 기존 판정(없으면 덫, 있으면 그대로)을 같은 꼴로 돌려준다. */
+    private Redirected redirected(Handle h) {
+        if (symbols.mayRedirect(h.getName(), h.getDesc())) {
+            Redirected rd = redirected(h.getOwner(), h.getName(), h.getDesc(), h.getTag() == Opcodes.H_PUTFIELD, true);
+            if (rd != null) return rd;
+        }
+        Miss m = missingInHandle(h);
+        return m == null ? null : new Redirected(null, m.target(), NmsGrades.reason(m.owner()), m.kind());
+    }
+
+    /** 필드 핸들 → 접근자 정적 메서드 핸들(소유가 선언 클래스와 같을 때만 불린다 — 형식 (Decl)T·(Decl,T)V 가 같다). */
+    private Handle accessorHandle(Handle h, NmsSymbols.FieldRedirect to) {
+        boolean put = h.getTag() == Opcodes.H_PUTFIELD;
+        NmsFieldLinks.linked(plugin, fieldTarget(to.decl(), to.name(), to.desc()));
+        return new Handle(Opcodes.H_INVOKESTATIC, to.accessor(), put ? to.setter() : to.getter(), put ? to.setterDesc() : to.getterDesc(), false);
+    }
+
+    /**
+     * 인스턴스 필드 접근 하나를 리다이렉트 색인으로 푼다. null 이면 리다이렉트와 상관없음(플러그인·라이브러리 클래스가 선언했거나 어디에도 없음 — 기존 판정).
+     * 소유가 플러그인 클래스·비 NMS 여도 끝까지 푼다(검토 3): 못 풀면 덫, 읽기 전용에 쓰기면 덫, Paper 에서 못 닿는 접근이면 접근 덫.
+     */
+    private Redirected redirected(String owner, String name, String desc, boolean put, boolean handle) {
+        NmsSymbols.FieldResolution r = symbols.resolveField(owner, name, desc, heads);
+        String target = fieldTarget(NmsSymbols.element(owner), name, desc);
+        switch (r.outcome()) {
+            case UNRESOLVABLE -> {
+                return new Redirected(null, target, CompatLang.t("nms.field-redirect-unresolved", dots(r.at())), UnsupportedNmsLink.FIELD);
+            }
+            case REDIRECT -> {
+                NmsSymbols.FieldRedirect to = r.redirect();
+                String denied = accessDenied(to, NmsSymbols.element(owner), handle);
+                if (denied != null) return new Redirected(null, target, CompatLang.t("nms.field-redirect-access", denied, dots(self)), UnsupportedNmsLink.ACCESS);
+                if (put && to.setter() == null) return new Redirected(null, target, CompatLang.t("nms.field-redirect-read-only"), UnsupportedNmsLink.FIELD);
+                if (handle && !NmsSymbols.element(owner).equals(to.decl())) {
+                    return new Redirected(null, target, CompatLang.t("nms.field-redirect-handle", dots(to.decl())), UnsupportedNmsLink.FIELD);
+                }
+                if (!handle) NmsFieldLinks.linked(plugin, fieldTarget(to.decl(), name, desc));
+                return new Redirected(to, null, null, 0);
+            }
+            default -> { return null; }
+        }
+    }
+
+    /**
+     * JVM 접근 검사(JVMS 5.4.4)와 protected 받는 쪽 검사(검증기 4.10.1.8)를 Paper 플래그로 한다. 되면 null, 안 되면 Paper 의 접근 종류.
+     * 플러그인 클래스는 NMS 와 다른 로더라 같은 실행 패키지일 수 없다 — package·private 는 늘 막힌다.
+     */
+    private String accessDenied(NmsSymbols.FieldRedirect to, String owner, boolean handle) {
+        int a = to.access();
+        if ((a & Opcodes.ACC_PUBLIC) != 0) return null;
+        if ((a & Opcodes.ACC_PRIVATE) != 0) return "private";
+        if ((a & Opcodes.ACC_PROTECTED) == 0) return "package-private";
+        // protected: 부르는 클래스가 선언 클래스의 하위이고, 받는 객체의 정적 형식이 부르는 클래스(또는 그 하위)여야 한다.
+        // 핸들은 형식이 (부르는 클래스)T 로 좁혀져 접근자 형식 (Decl)T 와 달라지므로 바꾸지 않는다
+        if (handle) return "protected";
+        if (Boolean.TRUE.equals(symbols.isSubclass(self, to.decl(), heads)) && Boolean.TRUE.equals(symbols.isSubclass(owner, self, heads))) return null;
+        return "protected";
     }
 
     // ------------------------------------------------------------------ 판정

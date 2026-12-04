@@ -26,7 +26,7 @@ public final class NmsTrap {
      * @param site   호출 위치(클래스#메서드:줄)
      * @param target 대상 심볼(점 이름, 예: net.minecraft.world.level.chunk.LevelChunk#getFluidState(..))
      * @param why    이유·대체(등급 문구)
-     * @param kind   {@link UnsupportedNmsLink#CLASS}·{@code METHOD}·{@code FIELD}
+     * @param kind   {@link UnsupportedNmsLink#CLASS}·{@code METHOD}·{@code FIELD}·{@code ACCESS}
      */
     public static void call(String plugin, String site, String target, String why, int kind) {
         Error e = UnsupportedNmsLink.of(kind, target,

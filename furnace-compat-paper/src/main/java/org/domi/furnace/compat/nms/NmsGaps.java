@@ -47,7 +47,7 @@ public final class NmsGaps {
     static void trapped(String plugin, String target, int kind) {
         Entry e = entry(plugin, target, switch (kind) {
             case UnsupportedNmsLink.CLASS -> "class";
-            case UnsupportedNmsLink.FIELD -> "field";
+            case UnsupportedNmsLink.FIELD, UnsupportedNmsLink.ACCESS -> "field";
             default -> "method";
         });
         if (e != null) e.calls.increment();
