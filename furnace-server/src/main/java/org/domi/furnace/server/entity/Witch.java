@@ -76,7 +76,7 @@ public class Witch extends Raider implements RangedAttackMob {
                     ItemStack held = getItemBySlot(EquipmentSlot.MAINHAND);
                     setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
                     if (ItemTools.itemName(held).equals("minecraft:potion")) {
-                        for (MobEffectInstance e : Consuming.potionEffects(held)) addEffect(e);
+                        for (MobEffectInstance e : Consuming.potionEffects(held)) addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
                     }
                     gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.DRINK);   // ckt:81
                     attributes().get(Attribute.MOVEMENT_SPEED).removeModifier(SPEED_MODIFIER_DRINKING_ID);

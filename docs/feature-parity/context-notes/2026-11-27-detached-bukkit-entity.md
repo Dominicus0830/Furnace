@@ -27,7 +27,7 @@
 월드 안에서 이미 비어 있는 두 이벤트(EntityPotionEffectEvent·EntityRemoveEvent)는 월드 밖만 따로 내면 월드 안과 어긋나므로 낸다고 하지 않았다 — `docs/user-todo/entries/2026-11-27-detached-bukkit-entity-done.md`.
 
 ## 월드 밖에서 아직 안 되는 것(조용히 틀리지 않고 `UnsupportedFeature`)
-엔티티 번호(`getEntityId` — 넣을 때 정해진다), `teleport`, NBT 읽기·쓰기, 영속 데이터, 스케줄러, 인벤토리, `Mob` AI(`editAi`·`aiNow` — 월드 밖 목표는 NMS 목표 선택기가 따로 한다), 월드 밖에서 서로 태운 탈것·승객의 읽기.
+엔티티 번호는 2026-12-04 에 끝났다(`2026-12-04-detached-entity-id.md`). `teleport`, NBT 읽기·쓰기, 영속 데이터, 스케줄러, 인벤토리, `Mob` AI(`editAi`·`aiNow` — 월드 밖 목표는 NMS 목표 선택기가 따로 한다), 월드 밖에서 서로 태운 탈것·승객의 읽기.
 레벨을 묻는 읽기(`boundingBox` 의 발밑 블록 등)는 세션 빈 레벨이 답한다 — 대부분 필드라 같다.
 
 ## 함정

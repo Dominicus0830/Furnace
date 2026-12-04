@@ -238,6 +238,34 @@ class NmsEffectProfileAttributeTest {
         assertThrows(ThreadOwnershipException.class, () -> h.getEffect(MobEffects.POISON), "몹의 효과 읽기는 소유 스레드에서만(Bukkit 과 같다)");
     }
 
+    /** Paper 원인: NMS 원인 없는 꼴은 UNKNOWN, 원인 꼴은 그 원인(몹·플레이어), Bukkit addPotionEffect·clearActivePotionEffects 는 PLUGIN. */
+    @Test
+    void effectCausesFollowPaper() {
+        var pig = owner(() -> (org.bukkit.craftbukkit.entity.CraftLivingEntity) ((CraftWorld) bukkit.getWorld()).spawnEntity(
+                new org.bukkit.Location(bukkit.getWorld(), at.x() + 2.5, at.y() + 1, at.z() + 2.5), org.bukkit.entity.EntityType.PIG));
+        LivingEntity h = (LivingEntity) pig.getHandle();
+        java.util.List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var sub = server.api().events().subscribe(server.plugin(org.domi.furnace.compat.CompatTestPlugin.class),
+                org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class, org.domi.furnace.api.event.EventPriority.NORMAL, false,
+                e -> log.add((e.entity() instanceof org.domi.furnace.api.entity.Player ? "player:" : "mob:") + e.cause() + ":" + e.action()));
+        try {
+            owner(() -> {
+                h.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0));
+                h.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.FOOD);
+                h.removeEffect(MobEffects.POISON, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.MILK);
+                pig.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 100, 0));
+                pig.clearActivePotionEffects();
+                handle.addEffect(new MobEffectInstance(MobEffects.JUMP, 100, 0), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.TOTEM);
+                handle.removeEffect(MobEffects.JUMP);
+                return null;
+            });
+        } finally {
+            sub.unsubscribe();
+        }
+        assertEquals(java.util.List.of("mob:UNKNOWN:ADDED", "mob:FOOD:ADDED", "mob:MILK:REMOVED", "mob:PLUGIN:ADDED", "mob:PLUGIN:CLEARED",
+                "mob:PLUGIN:CLEARED", "player:TOTEM:ADDED", "player:UNKNOWN:REMOVED"), log);
+    }
+
     // ------------------------------------------------------------------ ResolvableProfile
 
     @Test

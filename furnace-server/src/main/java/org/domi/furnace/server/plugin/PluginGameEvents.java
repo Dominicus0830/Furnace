@@ -127,6 +127,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wProjectileHit;
     private final EventBusImpl.Flag wEntityTame;
     private final EventBusImpl.Flag wEntityToggleSit;
+    private final EventBusImpl.Flag wPotionEffect;
     private final EventBusImpl.Flag wEntityBreed;
     private final EventBusImpl.Flag wEntityTarget;
     private final EventBusImpl.Flag wFunctionExecute;
@@ -164,6 +165,9 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityPortalExit;
     private final EventBusImpl.Flag wPortalCreate;
     private final EventBusImpl.Flag wLootGenerate;
+    private final EventBusImpl.Flag wBorderCenter;
+    private final EventBusImpl.Flag wBorderBounds;
+    private final EventBusImpl.Flag wBorderFinish;
     private final EventBusImpl.Flag wPlayerEditBook;
     private final EventBusImpl.Flag wEntityChangeBlock;
     private final EventBusImpl.Flag wEntityBreakDoor;
@@ -205,6 +209,7 @@ public final class PluginGameEvents implements GameEvents {
         wProjectileHit = b.flag(ProjectileHitEvent.class);
         wEntityTame = b.flag(EntityTameEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
+        wPotionEffect = b.flag(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class);
         wEntityBreed = b.flag(EntityBreedEvent.class);
         wEntityTarget = b.flag(EntityTargetEvent.class);
         wFunctionExecute = b.flag(FunctionExecuteEvent.class);
@@ -242,6 +247,9 @@ public final class PluginGameEvents implements GameEvents {
         wEntityPortalExit = b.flag(org.domi.furnace.api.event.entity.EntityPortalExitEvent.class);
         wPortalCreate = b.flag(PortalCreateEvent.class);
         wLootGenerate = b.flag(org.domi.furnace.api.event.world.LootGenerateEvent.class);
+        wBorderCenter = b.flag(org.domi.furnace.api.event.world.WorldBorderCenterChangeEvent.class);
+        wBorderBounds = b.flag(org.domi.furnace.api.event.world.WorldBorderBoundsChangeEvent.class);
+        wBorderFinish = b.flag(org.domi.furnace.api.event.world.WorldBorderBoundsChangeFinishEvent.class);
         wPlayerEditBook = b.flag(PlayerEditBookEvent.class);
         wEntityChangeBlock = b.flag(org.domi.furnace.api.event.entity.EntityChangeBlockEvent.class);
         wEntityBreakDoor = b.flag(org.domi.furnace.api.event.entity.EntityBreakDoorEvent.class);
@@ -678,6 +686,23 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public boolean wantsPotionEffect() { return wPotionEffect.on(); }
+
+    @Override
+    public int potionEffect(org.domi.furnace.server.entity.Rider who, org.domi.furnace.server.effect.MobEffectInstance oldEffect,
+                            org.domi.furnace.server.effect.MobEffectInstance newEffect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause,
+                            org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action action, boolean override) {
+        if (!wPotionEffect.on()) return override ? 1 : 0;
+        var handle = riderHandle(who);
+        if (handle == null) return override ? 1 : 0;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityPotionEffectEvent(handle,
+                oldEffect == null ? null : EntityStateImpl.Living.toApi(oldEffect), newEffect == null ? null : EntityStateImpl.Living.toApi(newEffect),
+                cause, action, override));
+        if (ev.isCancelled()) return POTION_CANCEL;
+        return ev.override() ? 1 : 0;
+    }
+
+    @Override
     public boolean entityToggleSit(Entity e, boolean sitting) {
         if (!wEntityToggleSit.on()) return true;
         return !bus().call(new EntityToggleSitEvent(EntityHandle.of(host, e), sitting)).isCancelled();
@@ -1088,6 +1113,26 @@ public final class PluginGameEvents implements GameEvents {
                     : org.domi.furnace.server.ServerCore.toLootStack(ApiConvert.item(a)));
         }
         return out;
+    }
+
+    @Override
+    public double[] borderCenterChange(String dimension, double oldX, double oldZ, double newX, double newZ) {
+        if (!wBorderCenter.on()) return new double[] {newX, newZ};
+        var ev = bus().call(new org.domi.furnace.api.event.world.WorldBorderCenterChangeEvent(dimension, oldX, oldZ, newX, newZ));
+        return ev.isCancelled() ? null : new double[] {ev.newX(), ev.newZ()};
+    }
+
+    @Override
+    public org.domi.furnace.server.world.WorldBorder.Bounds borderBoundsChange(String dimension, boolean started, double oldSize, double newSize, long duration) {
+        if (!wBorderBounds.on()) return new org.domi.furnace.server.world.WorldBorder.Bounds(newSize, duration);
+        var ev = bus().call(new org.domi.furnace.api.event.world.WorldBorderBoundsChangeEvent(dimension, started, oldSize, newSize, duration));
+        return ev.isCancelled() ? null : new org.domi.furnace.server.world.WorldBorder.Bounds(ev.newSize(), ev.duration());
+    }
+
+    @Override
+    public void borderBoundsFinish(String dimension, double from, double to, double durationMs) {
+        if (!wBorderFinish.on()) return;
+        bus().call(new org.domi.furnace.api.event.world.WorldBorderBoundsChangeFinishEvent(dimension, from, to, durationMs));
     }
 
     @Override

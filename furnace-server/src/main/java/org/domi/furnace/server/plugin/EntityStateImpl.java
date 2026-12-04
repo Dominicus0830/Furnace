@@ -305,24 +305,34 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         }
 
         @Override
-        public boolean addEffect(MobEffect effect) {
+        public boolean addEffect(MobEffect effect) { return addEffect(effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.PLUGIN); }
+
+        @Override
+        public boolean addEffect(MobEffect effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
             java.util.Objects.requireNonNull(effect, "effect");
             var t = effectType(effect.type());
             if (!writable()) return false;
-            return le.addEffect(new MobEffectInstance(t, effect.duration(), effect.amplifier(), effect.ambient(), effect.particles(), effect.icon()));
+            return le.addEffect(new MobEffectInstance(t, effect.duration(), effect.amplifier(), effect.ambient(), effect.particles(), effect.icon()),
+                    java.util.Objects.requireNonNull(cause, "cause"));
         }
 
         @Override
-        public boolean removeEffect(String type) {
+        public boolean removeEffect(String type) { return removeEffect(type, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.PLUGIN); }
+
+        @Override
+        public boolean removeEffect(String type, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
             var t = effectType(type);
             if (!writable()) return false;
-            return le.removeEffect(t);
+            return le.removeEffect(t, java.util.Objects.requireNonNull(cause, "cause"));
         }
 
         @Override
-        public int clearEffects() {
+        public int clearEffects() { return clearEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.PLUGIN); }
+
+        @Override
+        public int clearEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
             if (!writable()) return 0;
-            return le.removeAllEffects();
+            return le.removeAllEffects(java.util.Objects.requireNonNull(cause, "cause"));
         }
 
         @Override

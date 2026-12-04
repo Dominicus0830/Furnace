@@ -90,8 +90,8 @@ public class ZombieVillager extends Zombie {
         conversionStarter = starter;
         villagerConversionTime = time;
         entityData.set(DATA_CONVERTING_ID, true);
-        removeEffect(MobEffect.WEAKNESS);
-        addEffect(new MobEffectInstance(MobEffect.STRENGTH, time, Math.min(level.difficulty() - 1, 0)));
+        removeEffect(MobEffect.WEAKNESS, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
+        addEffect(new MobEffectInstance(MobEffect.STRENGTH, time, Math.min(level.difficulty() - 1, 0)), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
         broadcastEntityEvent((byte) 16);
     }
 
@@ -121,7 +121,7 @@ public class ZombieVillager extends Zombie {
                 v.onReputationEvent(Villager.ReputationEvent.ZOMBIE_VILLAGER_CURED, p);
             });
         }
-        v.addEffect(new MobEffectInstance(MobEffect.NAUSEA, 200, 0));
+        v.addEffect(new MobEffectInstance(MobEffect.NAUSEA, 200, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
         if (!isSilent()) level.levelEvent(null, 1027, blockPosition(), 0);
     }
 

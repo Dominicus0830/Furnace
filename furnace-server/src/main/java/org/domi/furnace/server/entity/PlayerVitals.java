@@ -6,6 +6,7 @@ package org.domi.furnace.server.entity;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause;
 import org.domi.furnace.server.entity.damage.CombatRules;
 import org.domi.furnace.server.entity.damage.CombatTracker;
 import org.domi.furnace.server.entity.damage.DamageSource;
@@ -940,10 +941,10 @@ public final class PlayerVitals {
         if (level != null) level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH,
                 new Vec3(player.x(), player.y(), player.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
         synchronized (this) { setHealthRaw(1.0f); }
-        removeAllEffects();
-        addEffect(new MobEffectInstance(MobEffect.REGENERATION, 900, 1));
-        addEffect(new MobEffectInstance(MobEffect.ABSORPTION, 100, 1));
-        addEffect(new MobEffectInstance(MobEffect.FIRE_RESISTANCE, 800, 0));
+        removeAllEffects(Cause.TOTEM);
+        addEffect(new MobEffectInstance(MobEffect.REGENERATION, 900, 1), Cause.TOTEM);
+        addEffect(new MobEffectInstance(MobEffect.ABSORPTION, 100, 1), Cause.TOTEM);
+        addEffect(new MobEffectInstance(MobEffect.FIRE_RESISTANCE, 800, 0), Cause.TOTEM);
         Packet ev = new EntityEvent(player.entityId(), (byte) 35);
         player.send(ev);
         env.broadcastToTrackers(player.entityId(), ev);
@@ -1404,7 +1405,8 @@ public final class PlayerVitals {
     public void tick(Surroundings s) {
         player.combatTick();
         java.util.List<Runnable> after = new java.util.ArrayList<>(2);
-        boolean freezeHurt;
+        boolean freezeHurt = false;
+        java.util.List<MobEffectInstance> expiring = null;
         java.util.List<Packet> toSelf = new java.util.ArrayList<>(3);
         java.util.List<Packet> toTrackers = new java.util.ArrayList<>(2);
         // 인벤토리는 이 잠금 밖에서 읽는다(PlayerInventory.get 은 자체 잠금, ItemStack 은 불변). 가루눈 밖이어도 TicksFrozen 이 140 을 넘게
@@ -1450,25 +1452,12 @@ public final class PlayerVitals {
                 }
             }
             if (hurtTime > 0) hurtTime--;
-            if (alive) tickEffectsLocked(toSelf);
-            if (effects.containsKey(MobEffect.SLOW_FALLING) || effects.containsKey(MobEffect.LEVITATION)) fallDistance = 0.0f;
-            freezeHurt = tickFreezingLocked(s, freezeImmuneWear);   // aiStep: travel 바로 뒤
-            if (health <= 0.0f) {
-                if (++deathTime >= 20 && !removedAfterDeath) {
-                    removedAfterDeath = true;
-                    toSelf.add(new EntityEvent(player.entityId(), (byte) 60));
-                    toTrackers.add(new EntityEvent(player.entityId(), (byte) 60));
-                }
-            } else {
-                Difficulty difficulty = env.difficulty();
-                if (difficulty == Difficulty.PEACEFUL && env.gameRule("naturalRegeneration")) {
-                    if (health < maxHealthLocked() && tickCount % 20 == 0) heal(1.0f);
-                    if (food.saturationLevel() < 20.0f && tickCount % 20 == 0) food.saturationLevel(food.saturationLevel() + 1.0f);
-                    if (food.needsFood() && tickCount % 10 == 0) food.foodLevel(food.foodLevel() + 1);
-                }
-                food.tick(foodOwner);
-                combat.recheckStatus(tickCount, true);
-            }
+            if (alive) expiring = tickEffectsLocked(toSelf);
+            if (expiring == null) freezeHurt = tickAfterEffectsLocked(s, freezeImmuneWear, toSelf, toTrackers);
+        }
+        if (expiring != null) {   // 끝난 효과의 EntityPotionEffectEvent 는 잠금 밖에서 내고, 남은 틱은 그 뒤에(Paper 처럼 효과 틱 안에서 지운 뒤 이어진다)
+            expireEffects(expiring, toSelf);
+            synchronized (this) { freezeHurt = tickAfterEffectsLocked(s, freezeImmuneWear, toSelf, toTrackers); }
         }
         for (Runnable r : after) r.run();
         if (effectsExpired) {   // 끝난 효과마다 바닐라는 onEffectRemoved 에서 effects_changed — 잠금 밖에서 한 번
@@ -1771,7 +1760,7 @@ public final class PlayerVitals {
         boolean keepXp = keepLevelOnRespawn;   // Paper ServerPlayer.reset 은 keepLevel 만 본다(관전자는 죽을 때 keepLevel=true 로 미리 채워진다)
         keepLevelOnRespawn = false;
         // death 기록은 지우지 않는다: 주인 스레드로 밀린 entity_die·구슬 작업이 리스폰 뒤에 돌 수 있다. 다음 사망이 새 기록으로 덮는다.
-        effects.clear();
+        // 효과는 부르는 쪽이 먼저 removeAllEffects(DEATH) 로 지운다(Paper reset — 플러그인이 취소한 효과는 남는다)
         health = MAX_HEALTH;
         absorption = 0;
         food = new FoodData();
@@ -1894,24 +1883,52 @@ public final class PlayerVitals {
     /** 모든 효과가 환경 효과인가. 효과가 없으면 null — 바닐라 removeEffectParticles 는 환경 표시를 그대로 둔다. */
     public synchronized Boolean effectsAmbient() { return effects.isEmpty() ? null : MobEffectInstance.allAmbient(effects.values()); }
 
-    /** 바닐라 addEffect: 새로 걸면 패킷 + 시작 효과, 이미 있으면 update(더 센 쪽). 바뀌었으면 true. */
-    public boolean addEffect(MobEffectInstance incoming) { return addEffect(incoming, null); }
+    /** 바닐라 addEffect: 새로 걸면 패킷 + 시작 효과, 이미 있으면 update(더 센 쪽). 바뀌었으면 true. 원인 UNKNOWN(Paper). */
+    public boolean addEffect(MobEffectInstance incoming) { return addEffect(incoming, null, Cause.UNKNOWN); }
+
+    public boolean addEffect(MobEffectInstance incoming, Cause cause) { return addEffect(incoming, null, cause); }
 
     /** 바닐라 addEffect(effect, source): source(효과를 준 엔티티, 이미 떠 둔 사본)를 effects_changed 트리거에 넘긴다. */
-    public boolean addEffect(MobEffectInstance incoming, org.domi.furnace.server.loot.LootEntity source) {
-        boolean changed;
+    public boolean addEffect(MobEffectInstance incoming, org.domi.furnace.server.loot.LootEntity source) { return addEffect(incoming, source, Cause.UNKNOWN); }
+
+    /**
+     * Paper addEffect(효과, 준 엔티티, 원인): 효과를 돌리는 중이면 큐에 넣고 true. 같은 종류가 있으면 복사본 update 로 덮을지 정하고
+     * EntityPotionEffectEvent(잠금 밖)가 취소하면 false, override 를 바꿀 수 있다. 덮지 않을 때도 바닐라처럼 update 로 숨은 효과를 남긴다.
+     */
+    public boolean addEffect(MobEffectInstance incoming, org.domi.furnace.server.loot.LootEntity source, Cause cause) {
+        if (tickingEffects) {
+            effectsToProcess.add(new Object[] {incoming, cause});
+            return true;
+        }
+        MobEffectInstance existing;
+        boolean computed;
         synchronized (this) {
             if (health <= 0.0f) return false;
-            MobEffectInstance existing = effects.get(incoming.effect());
+            existing = effects.get(incoming.effect());
+            computed = existing != null && new MobEffectInstance(existing).update(incoming);
+        }
+        boolean override = computed;
+        var ge = env.gameEvents();
+        if (ge.wantsPotionEffect()) {
+            int r = ge.potionEffect(player, existing, incoming, cause,
+                    existing == null ? org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.ADDED
+                            : org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.CHANGED, computed);
+            if (r == org.domi.furnace.server.plugin.GameEvents.POTION_CANCEL) return false;
+            override = r == 1;
+        }
+        boolean changed;
+        synchronized (this) {
             if (existing == null) {
                 effects.put(incoming.effect(), incoming);
                 pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), incoming, true));
                 incoming.effect().onEffectStarted(effectHost, incoming.amplifier());
                 changed = true;
-            } else if (existing.update(incoming)) {
+            } else if (override) {
+                existing.update(incoming);
                 pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), existing, true));
                 changed = true;
             } else {
+                if (!computed) existing.update(incoming);   // 바뀐 것은 없고 숨은 효과만 남을 수 있다(바닐라)
                 changed = false;
             }
         }
@@ -1919,6 +1936,16 @@ public final class PlayerVitals {
         runPendingEffectHurts();
         if (changed) notifyEffectsChanged(source);
         return changed;
+    }
+
+    /** Paper isTickingEffects·effectsToProcess: 효과 틱 동안 들어온 걸기({효과, 원인})·지우기({종류, 원인}). 소유 스레드만 만진다. */
+    private boolean tickingEffects;
+    private final java.util.List<Object[]> effectsToProcess = new java.util.ArrayList<>();
+
+    /** 효과를 없애는 변경의 EntityPotionEffectEvent(override 는 Paper 처럼 참). 잠금 밖에서 부른다. 취소면 true. */
+    private boolean potionCancelled(MobEffectInstance old, Cause cause, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action action) {
+        var ge = env.gameEvents();
+        return ge.wantsPotionEffect() && ge.potionEffect(player, old, null, cause, action, true) == org.domi.furnace.server.plugin.GameEvents.POTION_CANCEL;
     }
 
     /** 바닐라 onEffectAdded/Updated/Removed → EFFECTS_CHANGED.trigger(player, source). source 는 효과를 준 엔티티(addEffect(효과, 주인)만), 아니면 null. */
@@ -1934,12 +1961,22 @@ public final class PlayerVitals {
         runPendingEffectHurts();
     }
 
-    /** 바닐라 removeEffect: 있으면 지우고 패킷. 지웠으면 true. */
-    public boolean removeEffect(MobEffect effect) {
+    /** 바닐라 removeEffect: 있으면 지우고 패킷. 지웠으면 true. 원인 UNKNOWN(Paper). */
+    public boolean removeEffect(MobEffect effect) { return removeEffect(effect, Cause.UNKNOWN); }
+
+    /** Paper removeEffect(종류, 원인): 효과를 돌리는 중이면 큐에 넣고 false. 있으면 EntityPotionEffectEvent(REMOVED)가 취소하지 않을 때 지운다. */
+    public boolean removeEffect(MobEffect effect, Cause cause) {
+        if (tickingEffects) {
+            effectsToProcess.add(new Object[] {effect, cause});
+            return false;
+        }
+        MobEffectInstance e;
+        synchronized (this) { e = effects.get(effect); }
+        if (e == null) return false;
+        if (potionCancelled(e, cause, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.REMOVED)) return false;
         boolean removed;
         synchronized (this) {
-            MobEffectInstance e = effects.remove(effect);
-            removed = e != null;
+            removed = effects.remove(effect) != null;
             if (removed) onEffectRemovedLocked(e);
         }
         flushEffectPackets();
@@ -1947,19 +1984,30 @@ public final class PlayerVitals {
         return removed;
     }
 
-    /** 바닐라 removeAllEffects(우유·/effect clear): 지운 개수. */
-    public int removeAllEffects() {
-        int n;
-        synchronized (this) {
-            n = effects.size();
-            for (MobEffectInstance e : new java.util.ArrayList<>(effects.values())) {
+    /** 바닐라 removeAllEffects(우유·/effect clear): 원인 UNKNOWN(Paper). */
+    public int removeAllEffects() { return removeAllEffects(Cause.UNKNOWN); }
+
+    /**
+     * Paper removeAllEffects(원인): 효과마다 EntityPotionEffectEvent(CLEARED)를 내고 취소되지 않은 것만 지운다.
+     * 돌려줌: 있던 효과 수(취소된 것 포함 — Paper 는 "하나라도 있었는가").
+     */
+    public int removeAllEffects(Cause cause) {
+        java.util.List<MobEffectInstance> all;
+        synchronized (this) { all = new java.util.ArrayList<>(effects.values()); }
+        boolean any = false;
+        for (MobEffectInstance e : all) {
+            synchronized (this) { if (effects.get(e.effect()) != e) continue; }
+            if (potionCancelled(e, cause, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.CLEARED)) continue;
+            synchronized (this) {
+                if (effects.get(e.effect()) != e) continue;
                 effects.remove(e.effect());
                 onEffectRemovedLocked(e);
+                any = true;
             }
         }
         flushEffectPackets();
-        if (n > 0) notifyEffectsChanged();
-        return n;
+        if (any) notifyEffectsChanged();
+        return all.size();
     }
 
     private void onEffectRemovedLocked(MobEffectInstance e) {
@@ -1968,21 +2016,93 @@ public final class PlayerVitals {
         if (e.effect() == MobEffect.ABSORPTION) setAbsorptionLocked(absorption);
     }
 
-    /** 바닐라 tickEffects: 효과마다 적용·감소, 끝난 것은 지운다(600틱마다 갱신 패킷). */
-    private void tickEffectsLocked(java.util.List<Packet> toSelf) {
-        for (MobEffectInstance e : new java.util.ArrayList<>(effects.values())) {
-            boolean alive = e.tick(effectHost, tickCount, () -> pendingEffectPackets.add(
-                    org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e, false)), () -> { });
-            if (!alive) {
-                effects.remove(e.effect());
-                onEffectRemovedLocked(e);
-                effectsExpired = true;
-            } else if (e.duration() % 600 == 0) {
-                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e, false));
+    /** 효과 틱 뒤 aiStep 나머지(느린 낙하·공중 부양 낙하 초기화, 냉각, 죽음 시간, 평화로움 회복, 허기). 잠금 안에서. 돌려줌: 냉각 피해를 줄지. */
+    private boolean tickAfterEffectsLocked(Surroundings s, boolean freezeImmuneWear, java.util.List<Packet> toSelf, java.util.List<Packet> toTrackers) {
+        if (effects.containsKey(MobEffect.SLOW_FALLING) || effects.containsKey(MobEffect.LEVITATION)) fallDistance = 0.0f;
+        boolean freezeHurt = tickFreezingLocked(s, freezeImmuneWear);   // aiStep: travel 바로 뒤
+        if (health <= 0.0f) {
+            if (++deathTime >= 20 && !removedAfterDeath) {
+                removedAfterDeath = true;
+                toSelf.add(new EntityEvent(player.entityId(), (byte) 60));
+                toTrackers.add(new EntityEvent(player.entityId(), (byte) 60));
             }
+        } else {
+            Difficulty difficulty = env.difficulty();
+            if (difficulty == Difficulty.PEACEFUL && env.gameRule("naturalRegeneration")) {
+                if (health < maxHealthLocked() && tickCount % 20 == 0) heal(1.0f);
+                if (food.saturationLevel() < 20.0f && tickCount % 20 == 0) food.saturationLevel(food.saturationLevel() + 1.0f);
+                if (food.needsFood() && tickCount % 10 == 0) food.foodLevel(food.foodLevel() + 1);
+            }
+            food.tick(foodOwner);
+            combat.recheckStatus(tickCount, true);
         }
-        toSelf.addAll(pendingEffectPackets);
-        pendingEffectPackets.clear();
+        return freezeHurt;
+    }
+
+    /**
+     * 바닐라 tickEffects: 효과마다 적용·감소, 끝난 것은 지운다(600틱마다 갱신 패킷). EntityPotionEffectEvent 구독이 있으면 끝난 효과를
+     * 지우지 않고 돌려준다(null 이 아니면 부르는 쪽이 잠금 밖에서 {@link #expireEffects} 로 이벤트를 내고 지운다).
+     */
+    private java.util.List<MobEffectInstance> tickEffectsLocked(java.util.List<Packet> toSelf) {
+        boolean events = env.gameEvents().wantsPotionEffect();
+        java.util.List<MobEffectInstance> expiring = null;
+        tickingEffects = true;
+        try {
+            for (MobEffectInstance e : new java.util.ArrayList<>(effects.values())) {
+                boolean alive = e.tick(effectHost, tickCount, () -> pendingEffectPackets.add(
+                        org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e, false)), () -> { });
+                if (!alive) {
+                    if (events) {
+                        if (expiring == null) expiring = new java.util.ArrayList<>(2);
+                        expiring.add(e);
+                    } else {
+                        effects.remove(e.effect());
+                        onEffectRemovedLocked(e);
+                        effectsExpired = true;
+                    }
+                } else if (e.duration() % 600 == 0) {
+                    pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e, false));
+                }
+            }
+        } finally {
+            tickingEffects = false;   // 예외로 빠져도 깃발을 남기지 않는다 — 잠금 밖 단계는 expireEffects 가 다시 세운다
+        }
+        if (expiring == null) {
+            toSelf.addAll(pendingEffectPackets);
+            pendingEffectPackets.clear();
+            if (effectsToProcess.isEmpty()) return null;
+            expiring = java.util.List.of();   // 큐 처리는 잠금 밖에서
+        }
+        return expiring;
+    }
+
+    /** 잠금 밖: 끝난 효과마다 EntityPotionEffectEvent(EXPIRATION, REMOVED)를 내고 취소되지 않았으면 지운 뒤, 틱 동안 모인 걸기·지우기를 처리한다. */
+    private void expireEffects(java.util.List<MobEffectInstance> expiring, java.util.List<Packet> toSelf) {
+        tickingEffects = true;   // Paper: 끝남 이벤트까지가 효과 틱이다(그 안의 걸기·지우기는 큐로)
+        try {
+            for (MobEffectInstance e : expiring) {
+                if (potionCancelled(e, Cause.EXPIRATION, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.REMOVED)) continue;
+                synchronized (this) {
+                    if (effects.get(e.effect()) != e) continue;
+                    effects.remove(e.effect());
+                    onEffectRemovedLocked(e);
+                    effectsExpired = true;
+                }
+            }
+        } finally {
+            tickingEffects = false;
+        }
+        synchronized (this) {
+            toSelf.addAll(pendingEffectPackets);
+            pendingEffectPackets.clear();
+        }
+        if (effectsToProcess.isEmpty()) return;
+        var queued = new java.util.ArrayList<>(effectsToProcess);
+        effectsToProcess.clear();
+        for (Object[] q : queued) {
+            if (q[0] instanceof MobEffectInstance i) addEffect(i, (Cause) q[1]);
+            else removeEffect((MobEffect) q[0], (Cause) q[1]);
+        }
     }
 
     private void flushEffectPackets() {

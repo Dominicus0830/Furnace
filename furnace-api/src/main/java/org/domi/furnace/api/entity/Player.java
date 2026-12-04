@@ -320,8 +320,17 @@ public interface Player extends CommandSender, LivingEntity {
     /** 그 종류를 걷는다(소유 스레드). 있었으면 true. 종류 키는 {@code minecraft:speed} 꼴(네임스페이스를 빼도 된다). */
     default CompletableFuture<Boolean> removeEffect(String type) { return CompletableFuture.failedFuture(new UnsupportedOperationException("removeEffect")); }
 
-    /** 모든 효과를 걷는다(소유 스레드). 걷은 개수. */
+    /** 모든 효과를 걷는다(소유 스레드). 있던 개수(EntityPotionEffectEvent 로 취소된 효과도 센다 — 취소된 효과는 남는다). */
     default CompletableFuture<Integer> clearEffects() { return CompletableFuture.failedFuture(new UnsupportedOperationException("clearEffects")); }
+
+    /** {@link #addEffect(MobEffect)} 를 그 원인으로 한다(이 세 메서드의 원인 없는 꼴은 PLUGIN). 호환 계층이 NMS 호출의 원인을 넘길 때 쓴다. */
+    default CompletableFuture<Boolean> addEffect(MobEffect effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) { return addEffect(effect); }
+
+    /** {@link #removeEffect(String)} 를 그 원인으로 한다. */
+    default CompletableFuture<Boolean> removeEffect(String type, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) { return removeEffect(type); }
+
+    /** {@link #clearEffects()} 를 그 원인으로 한다. */
+    default CompletableFuture<Integer> clearEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) { return clearEffects(); }
 
     /** 플레이어 인벤토리. */
     @Override

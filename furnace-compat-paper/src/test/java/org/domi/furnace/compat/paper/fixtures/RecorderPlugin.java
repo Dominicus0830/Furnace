@@ -73,6 +73,9 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(PlayerJoinEvent e) { rec(e); }
 
     @EventHandler public void on(io.papermc.paper.event.world.WorldGameRuleChangeEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.player.PlayerInteractEvent e) { rec(e); }
 
@@ -171,6 +174,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.entity.EntityTeleportEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.EntityPortalExitEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.entity.EntityToggleSitEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntityPotionEffectEvent e) { rec(e); }
 
     @EventHandler public void on(PlayerRespawnEvent e) { rec(e); }
 

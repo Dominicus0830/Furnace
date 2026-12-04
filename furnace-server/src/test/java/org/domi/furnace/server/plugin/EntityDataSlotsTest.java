@@ -162,4 +162,16 @@ class EntityDataSlotsTest {
         assertThrows(IllegalArgumentException.class,
                 () -> BRIDGE.openDetachedEntityData("minecraft:slime", List.of()).apply(new EntityOp.EntityRandom(1)), "맨 앞에만");
     }
+
+    /** 엔티티 번호 조작: 맨 앞 묶음(EntityRandom 과 함께 어느 차례든)에만 오고, 만든 엔티티의 번호가 된다. */
+    @Test
+    void entityIdOpIsOnlyAllowedInTheLeadingOps() {
+        assertThrows(IllegalArgumentException.class,
+                () -> BRIDGE.openDetachedEntityData("minecraft:slime", List.of()).apply(new EntityOp.EntityId(5)), "맨 앞 묶음에만");
+        assertThrows(IllegalArgumentException.class, () -> BRIDGE.openDetachedEntityData("minecraft:slime",
+                List.of(new EntityOp.AbsMoveTo(0, 0, 0, 0, 0), new EntityOp.EntityId(5))), "맨 앞 묶음에만");
+        // 두 순서 모두 열린다(EntityRandom → EntityId, EntityId → EntityRandom)
+        assertEquals(BRIDGE.detachedEntityData("minecraft:slime", List.of(new EntityOp.EntityRandom(9), new EntityOp.EntityId(5))),
+                BRIDGE.detachedEntityData("minecraft:slime", List.of(new EntityOp.EntityId(5), new EntityOp.EntityRandom(9))));
+    }
 }

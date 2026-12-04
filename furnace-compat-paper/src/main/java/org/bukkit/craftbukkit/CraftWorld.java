@@ -29,6 +29,15 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     /** 호환 모듈 전용(Compat 캐시가 만든다). */
     public CraftWorld(org.domi.furnace.api.world.World handle) { this.handle = handle; }
 
+    private volatile org.bukkit.WorldBorder worldBorder;
+
+    @Override
+    public org.bukkit.WorldBorder getWorldBorder() {
+        org.bukkit.WorldBorder b = worldBorder;
+        if (b == null) worldBorder = b = new CraftWorldBorder(this);   // Paper 도 월드마다 하나를 쥔다
+        return b;
+    }
+
     /** 호환 모듈 전용 — 이 월드의 Furnace 핸들. */
     public org.domi.furnace.api.world.World furnaceHandle() { return handle; }
 

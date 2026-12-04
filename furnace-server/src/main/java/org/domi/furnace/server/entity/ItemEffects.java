@@ -118,7 +118,7 @@ public final class ItemEffects {
             level.playSound(null, pos, "minecraft:item.ominous_bottle.dispose", "players", 1.0F, 1.0F);
         }
         int amplifier = ItemTools.component(bottle, "minecraft:ominous_bottle_amplifier") instanceof Number n ? n.intValue() : 0;
-        p.vitals().addEffect(new MobEffectInstance(MobEffect.byName("minecraft:bad_omen"), BAD_OMEN_TICKS, amplifier, false, false, true));
+        p.vitals().addEffect(new MobEffectInstance(MobEffect.byName("minecraft:bad_omen"), BAD_OMEN_TICKS, amplifier, false, false, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_DRINK);
     }
 
     // ------------------------------------------------------------------ 이름표(NameTagItem.interactLivingEntity)

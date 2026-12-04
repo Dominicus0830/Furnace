@@ -34,7 +34,8 @@ class BlockStateOracleTest {
     static final String UNSUPPORTED = "THREW:org.domi.furnace.compat.nms.UnsupportedNmsCall";
     static final String OPAQUE = "<?>";
 
-    record Member(String owner, String name, String desc) {}
+    /** idiom: 줄의 대상 글(@idiom( 뒤, 닫는 괄호 앞). */
+    record Member(String owner, String name, String desc, String idiom) {}
 
     record Proved(Member m, String name, String receiver) {}
 
@@ -202,8 +203,20 @@ class BlockStateOracleTest {
         return m;
     }
 
-    /** 연결 파일 전부에서 블록 상태 관용구 줄의 (소유 클래스, 멤버). */
+    /** 연결 파일 전부에서 블록 상태 관용구 줄의 (소유 클래스, 멤버). 상태 정의 짓기(block-state-define)는 StateDefinitionOracleTest 가 맡는다. */
     static List<Member> members(Path dir) throws Exception {
+        return members(dir, idiom -> idiom.startsWith("block-state-") && !idiomName(idiom).equals("block-state-define"));
+    }
+
+    /** 관용구 글(@idiom( 뒤)의 이름 — 첫 쉼표나 닫는 괄호 앞. */
+    static String idiomName(String idiom) {
+        int end = idiom.length();
+        for (char c : new char[] {',', ')'}) if (idiom.indexOf(c) >= 0) end = Math.min(end, idiom.indexOf(c));
+        return idiom.substring(0, end).trim();
+    }
+
+    /** 연결 파일 전부에서 관용구 이름·인자(@idiom( 뒤)가 want 에 맞는 줄의 (소유 클래스, 멤버). */
+    static List<Member> members(Path dir, java.util.function.Predicate<String> want) throws Exception {
         List<Member> out = new ArrayList<>();
         List<Path> files;
         try (var s = Files.list(dir)) {
@@ -221,10 +234,12 @@ class BlockStateOracleTest {
                 }
                 String t = line.trim();
                 int arrow = t.indexOf(" -> ");
-                if (owner == null || arrow < 0 || !t.substring(arrow + 4).startsWith("@idiom(block-state-")) continue;
+                if (owner == null || arrow < 0 || !t.substring(arrow + 4).startsWith("@idiom(") || !want.test(t.substring(arrow + 4 + 7))) continue;
                 String sig = t.substring(0, arrow);
                 int paren = sig.indexOf('(');
-                out.add(new Member(owner, sig.substring(0, paren), sig.substring(paren)));
+                String target = t.substring(arrow + 4 + 7);
+                int close = target.lastIndexOf(')');
+                out.add(new Member(owner, sig.substring(0, paren), sig.substring(paren), close < 0 ? target : target.substring(0, close)));
             }
         }
         return out;

@@ -58,6 +58,7 @@
 | `EntityDeathEvent` | `SERVER_DRIVEN` | - | 죽음(체력은 reviveHealth), 드롭·경험치·사망 소리 없음, 장비 그대로 |
 | `EntityExplodeEvent` | `SERVER_DRIVEN` | - | 블록, 불, 폭발 패킷 |
 | `EntityTameEvent` | `SERVER_DRIVEN` | - | 길들임 |
+| `EntityPotionEffectEvent` | `SERVER_DRIVEN` | - | 효과 걸기·갱신·지우기·끝남(끝남을 취소하면 다음 틱에 또 온다). 죽음으로 비우기는 취소와 상관없이 비운다(Paper) |
 | `EntityToggleSitEvent` | `SERVER_DRIVEN` | - | 앉은 자세(길들인 동물·여우) |
 | `EntityTargetEvent` | `SERVER_DRIVEN` | - | 공격 대상 |
 | `ProjectileHitEvent` | `SERVER_DRIVEN` | - | 적중(계속 난다) |
@@ -103,6 +104,8 @@
 | `PlayerEditBookEvent` | `SERVER_DRIVEN` | - | 책 내용·서명 |
 | `PlayerFishEvent` | `SERVER_DRIVEN` | - | 낚시찌 연결·낚싯대 내구도 |
 | `LootGenerateEvent` | `SERVER_DRIVEN` | - | 전리품 컨테이너 채우기(쪼개기·섞기 뒤 발사, 취소하면 칸 그대로) |
+| `WorldBorderCenterChangeEvent` | `SERVER_DRIVEN` | - | 월드 경계 중심 바꾸기(취소하면 중심 그대로, 처리기가 고친 새 중심이 쓰임) |
+| `WorldBorderBoundsChangeEvent` | `SERVER_DRIVEN` | - | 월드 경계 크기 바꾸기(취소하면 크기 그대로, 고친 새 크기·시간이 쓰임) |
 | `PlayerHandshakeEvent` | `SERVER_DRIVEN` | - | 로그인(끊기 패킷만 나가고 Player 도 만들어지지 않는다) |
 | `FunctionExecuteEvent` | `SERVER_DRIVEN` | - | 데이터 팩 함수 본문 실행(통째로 건너뜀) |
 | `GameRuleChangeEvent` | `SERVER_DRIVEN` | - | /gamerule 규칙 값(명령은 성공하고 지금 값을 알린다, 값 바뀜 처리는 지금 값으로 한 번 돈다) |

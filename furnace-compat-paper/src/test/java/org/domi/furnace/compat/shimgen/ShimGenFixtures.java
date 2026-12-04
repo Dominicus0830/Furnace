@@ -20,6 +20,19 @@ public final class ShimGenFixtures {
 
     public static int twice(int v) { return v * 2; }
 
+    /** 필드 리다이렉트(=&gt;) 대상 한 쌍: 읽기 m(self), 쓰기 m(self, v). */
+    public static volatile int hurt;
+
+    public static int hurt(Object self) { calls.add("hurt"); return hurt; }
+
+    public static void hurt(Object self, int v) { calls.add("setHurt " + v); hurt = v; }
+
+    public static boolean marked(Object self) { calls.add("marked"); return true; }
+
+    public static void marked(Object self, boolean v) { calls.add("setMarked " + v); }
+
+    public static int seen(Object self) { calls.add("seen"); return 3; }
+
     /** 상위 공통 연결(@each) 대상: 받는 객체의 클래스 이름. */
     public static String name(Object self) { calls.add("name"); return "named:" + self.getClass().getSimpleName(); }
 

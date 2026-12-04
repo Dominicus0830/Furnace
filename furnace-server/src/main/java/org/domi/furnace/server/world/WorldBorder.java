@@ -94,10 +94,30 @@ public final class WorldBorder {
     private double centerZ;
     private int absoluteMaxSize = DEFAULT_ABSOLUTE_MAX_SIZE;
     private Extent extent = new StaticExtent(MAX_SIZE);
+    /** 크기(extent)를 마지막으로 바꾼 스레드 — tick 이 완료 이벤트를 부르는 동안 다른 스레드의 변경을 덮어쓰지 않게 가른다. */
+    private volatile Thread extentWriter;
     /** 정적 크기일 때의 {minX, minZ, maxX, maxZ} 스냅숏(잠금 없이 읽는다). 중심·크기·최대 크기가 바뀌면 지운다. 보간 중이면 늘 null. */
     private volatile double[] staticBounds;
     /** 차원 좌표 비(DimensionType.coordinateScale). 1 이 아니면 getCenterX/Z 가 저장된 중심을 이 값으로 나눈다. */
     private final double coordinateScale;
+    /** Paper 의 WorldBorder.world != null 자리: 한 월드의 경계일 때만 달려, 크기·중심을 바꾸기 직전과 보간이 끝날 때 이벤트를 부른다. 복사본·개인 보더는 없음. */
+    private volatile Events events;
+
+    /** 바뀌기 직전 알림 고리(Paper WorldBorder*Event). */
+    public interface Events {
+        /** 중심 바꾸기 직전: 쓸 새 중심 {x, z}, 취소면 null. old 는 좌표 비로 나눈 지금 중심. */
+        double[] centerChange(double oldX, double oldZ, double newX, double newZ);
+
+        /** 크기 바꾸기 직전: 쓸 크기·시간, 취소면 null. started 는 보간 시작(from != to)인지. */
+        Bounds boundsChange(boolean started, double oldSize, double newSize, long duration);
+
+        /** 보간이 끝나 정적 크기로 바뀌기 직전. */
+        void boundsFinish(double from, double to, double durationMs);
+    }
+
+    public record Bounds(double newSize, long duration) {}
+
+    public void events(Events e) { this.events = e; }
 
     public WorldBorder() {
         this(() -> System.nanoTime() / 1_000_000L);
@@ -214,7 +234,18 @@ public final class WorldBorder {
 
     public synchronized double getCenterZ() { return coordinateScale != 1.0 ? centerZ / coordinateScale : centerZ; }
 
-    public synchronized void setCenter(double x, double z) {
+    public void setCenter(double x, double z) {
+        Events ev = events;
+        if (ev != null) {   // Paper: 이벤트 old 는 getCenterX/Z(나눈 값), new 는 받은 x·z 그대로. 처리기가 바꾼 새 중심을 쓴다
+            double[] n = ev.centerChange(getCenterX(), getCenterZ(), x, z);
+            if (n == null) return;
+            x = n[0];
+            z = n[1];
+        }
+        applyCenter(x, z);
+    }
+
+    private synchronized void applyCenter(double x, double z) {
         this.centerX = x;
         this.centerZ = z;
         staticBounds = null;
@@ -234,14 +265,37 @@ public final class WorldBorder {
 
     public synchronized Status getStatus() { return extent.status(); }
 
-    public synchronized void setSize(double size) {
+    public void setSize(double size) {
+        Events ev = events;
+        if (ev != null) {   // Paper: 즉시 바꾸기 이벤트(old = 지금 크기, 시간 0). 즉시 바꾸기는 duration 을 쓰지 않는다
+            Bounds b = ev.boundsChange(false, getSize(), size, 0L);
+            if (b == null) return;
+            size = b.newSize();
+        }
+        applySize(size);
+    }
+
+    private synchronized void applySize(double size) {
+        extentWriter = Thread.currentThread();
         this.extent = new StaticExtent(size);
         staticBounds = null;
         for (Listener l : listeners()) l.onSizeSet(this, size);
     }
 
     /** 바닐라 lerpSizeBetween: 같은 크기면 정적, 아니면 지금부터 timeMs 동안 보간. 리스너에는 항상 보간 알림을 보낸다. */
-    public synchronized void lerpSizeBetween(double from, double to, long timeMs) {
+    public void lerpSizeBetween(double from, double to, long timeMs) {
+        Events ev = events;
+        if (ev != null) {   // Paper: from == to 면 즉시, 아니면 시작 이벤트. 처리기가 새 크기·시간을 고칠 수 있다(from 은 그대로)
+            Bounds b = ev.boundsChange(from != to, from, to, timeMs);
+            if (b == null) return;
+            to = b.newSize();
+            timeMs = b.duration();
+        }
+        applyLerp(from, to, timeMs);
+    }
+
+    private synchronized void applyLerp(double from, double to, long timeMs) {
+        extentWriter = Thread.currentThread();
         this.extent = from == to ? new StaticExtent(to) : new MovingExtent(from, to, timeMs);
         staticBounds = null;
         for (Listener l : listeners()) l.onSizeLerping(this, from, to, timeMs);
@@ -287,10 +341,17 @@ public final class WorldBorder {
     // ------------------------------------------------------------------ 틱·저장
 
     /** 매 틱: 보간이 끝났으면 정적 크기로 바꾼다(바닐라 WorldBorder.tick). */
-    public synchronized void tick() {
-        Extent next = extent.update();
-        if (next != extent) staticBounds = null;
-        extent = next;
+    public void tick() {
+        Extent cur;
+        synchronized (this) { cur = extent; }
+        Extent next = cur.update();   // 끝난 보간은 여기서 완료 이벤트를 부른다(잠금 밖 — Paper 도 정적 크기로 바꾸기 전에 부른다)
+        if (next == cur) return;      // 바뀐 게 없으면 쓰지 않는다(다른 스레드의 크기 변경을 옛 값으로 덮어쓰지 않게)
+        synchronized (this) {
+            // 이벤트 처리기가 이 스레드에서 크기를 바꿨다면 Paper 처럼 완료 결과가 덮는다. 다른 스레드가 그 사이 바꾼 크기는 지킨다
+            if (extent != cur && extentWriter != Thread.currentThread()) return;
+            staticBounds = null;
+            extent = next;
+        }
     }
 
     /** 바닐라 Settings(WorldBorder): 중심은 getCenterX/Z(나눈 값). */
@@ -357,6 +418,7 @@ public final class WorldBorder {
 
     /** 원본의 보간을 시작 시각까지 그대로 따른다(Delegate 가 같은 순간 받은 lerpSizeBetween 과 같다). */
     private synchronized void followLerp(MovingExtent m) {
+        extentWriter = Thread.currentThread();
         this.extent = new MovingExtent(m.from, m.to, m.lerpBegin, (long) m.lerpDuration);
         staticBounds = null;
     }
@@ -443,6 +505,11 @@ public final class WorldBorder {
         public Status status() { return to < from ? Status.SHRINKING : Status.GROWING; }
 
         @Override
-        public Extent update() { return lerpRemaining() <= 0L ? new StaticExtent(to) : this; }
+        public Extent update() {
+            if (lerpRemaining() > 0L) return this;
+            Events ev = events;
+            if (ev != null) ev.boundsFinish(from, to, lerpDuration);
+            return new StaticExtent(to);
+        }
     }
 }

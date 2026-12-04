@@ -56,9 +56,9 @@ public class Arrow extends AbstractArrow {
         super.doPostHurtEffects(target);
         for (var e : effects) {
             int duration = e.isInfiniteDuration() ? e.duration() : Math.max(e.duration() / 8, 1);
-            target.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(e.effect(), duration, e.amplifier(), e.ambient(), e.visible()));
+            target.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(e.effect(), duration, e.amplifier(), e.ambient(), e.visible()), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
         }
-        for (var e : custom) target.addEffect(e.deepCopy());
+        for (var e : custom) target.addEffect(e.deepCopy(), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
     }
 
     @Override

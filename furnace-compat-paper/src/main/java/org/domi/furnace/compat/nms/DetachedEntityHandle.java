@@ -57,6 +57,9 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         /** 종류 키(minecraft:cow). */
         String kind();
 
+        /** 만들 때 받은 엔티티 번호(바닐라 생성자의 번호 — 넣은 뒤에도 같다). */
+        int entityId();
+
         /** 지금 월드 밖 자리(만들 때 준 레벨의 차원 키·좌표·방향). */
         Location location();
 
@@ -118,7 +121,8 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
 
     @Override
     public int entityId() {
-        throw new UnsupportedFeature("Entity#getEntityId of an entity that is not in a world", "the entity id is assigned by the server when the entity is added to a world");
+        Entity t = src.target();
+        return t != null ? t.entityId() : src.entityId();
     }
 
     @Override public String type() { return src.kind(); }

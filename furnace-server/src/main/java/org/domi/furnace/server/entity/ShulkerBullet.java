@@ -194,8 +194,8 @@ public class ShulkerBullet extends Projectile {
         else ok = target.hurtByMob(dmg, 4.0F, owner instanceof Mob m ? m : null);
         if (ok) {
             MobEffectInstance lev = new MobEffectInstance(MobEffect.LEVITATION, 200);
-            if (target instanceof LivingEntity le) le.addEffect(lev);
-            else if (target instanceof Player p) p.vitals().addEffect(lev);
+            if (target instanceof LivingEntity le) le.addEffect(lev, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+            else if (target instanceof Player p) p.vitals().addEffect(lev, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         }
     }
 

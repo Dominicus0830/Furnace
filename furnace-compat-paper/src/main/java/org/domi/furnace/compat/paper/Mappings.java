@@ -115,6 +115,17 @@ final class Mappings {
                     var e = Compat.entity(f.entity());
                     return e == null ? null : new io.papermc.paper.event.entity.EntityToggleSitEvent(e, f.sitting());
                 }, (f, b) -> {});
+        // Paper LivingEntity 효과 변경(CraftEventFactory.callEntityPotionEffectChangeEvent)의 EntityPotionEffectEvent: 취소와 덮기(override)를 되돌려 쓴다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class, org.bukkit.event.entity.EntityPotionEffectEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le
+                        ? new org.bukkit.event.entity.EntityPotionEffectEvent(le,
+                                f.oldEffect() == null ? null : org.bukkit.craftbukkit.entity.CraftLivingEntity.toBukkit(f.oldEffect()),
+                                f.newEffect() == null ? null : org.bukkit.craftbukkit.entity.CraftLivingEntity.toBukkit(f.newEffect()),
+                                org.bukkit.event.entity.EntityPotionEffectEvent.Cause.valueOf(f.cause().name()),
+                                org.bukkit.event.entity.EntityPotionEffectEvent.Action.valueOf(f.action().name()), f.override())
+                        : null,
+                (f, b) -> { if (b.isOverride() != f.override()) f.override(b.isOverride()); },
+                (f, b) -> { if (f.override() != b.isOverride()) b.setOverride(f.override()); });
         // Paper Entity#changeDimension 의 EntityPortalExitEvent: 도착 위치·도착 속도(after)를 되돌려 쓴다
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPortalExitEvent.class, org.bukkit.event.entity.EntityPortalExitEvent.class,
                 f -> {
@@ -251,6 +262,30 @@ final class Mappings {
                 }, (f, b) -> {
                     if (!Objects.equals(b.getValue(), f.value())) b.setValue(f.value());
                 });
+        // Paper WorldBorder*Event: 서버 경계 설정자에서 불린다(바꾸기 직전·보간이 끝날 때). 새 중심·새 크기·시간은 처리기가 고친 값을 서버가 쓴다.
+        EventBridge.reg(org.domi.furnace.api.event.world.WorldBorderCenterChangeEvent.class, io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent.class,
+                f -> {
+                    var w = Compat.world(f.world());
+                    return w == null ? null : new io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent(w, w.getWorldBorder(),
+                            new org.bukkit.Location(w, f.oldX(), 0, f.oldZ()), new org.bukkit.Location(w, f.newX(), 0, f.newZ()));
+                },
+                (f, b) -> f.newCenter(b.getNewCenter().getX(), b.getNewCenter().getZ()));
+        EventBridge.reg(org.domi.furnace.api.event.world.WorldBorderBoundsChangeEvent.class, io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.class,
+                f -> {
+                    var w = Compat.world(f.world());
+                    return w == null ? null : new io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent(w, w.getWorldBorder(),
+                            f.started() ? io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.STARTED_MOVE
+                                    : io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.INSTANT_MOVE, f.oldSize(), f.newSize(), f.duration());
+                },
+                (f, b) -> {
+                    f.newSize(b.getNewSize());
+                    f.duration(b.getDuration());
+                });
+        EventBridge.reg(org.domi.furnace.api.event.world.WorldBorderBoundsChangeFinishEvent.class, io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent.class,
+                f -> {
+                    var w = Compat.world(f.world());
+                    return w == null ? null : new io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent(w, w.getWorldBorder(), f.oldSize(), f.newSize(), f.duration());
+                }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkLoadEvent.class, org.bukkit.event.world.ChunkLoadEvent.class,
                 f -> new org.bukkit.event.world.ChunkLoadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), f.newChunk()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkUnloadEvent.class, org.bukkit.event.world.ChunkUnloadEvent.class,

@@ -133,10 +133,10 @@ public class BeaconBlockEntity extends BlockEntity {
                 .expandTowards(0.0, level.maxBuildHeight() - level.minBuildHeight(), 0.0);
         List<Player> players = new ArrayList<>();
         level.forEachPlayerIn(box, players::add);
-        for (Player pl : players) pl.vitals().addEffect(new MobEffectInstance(p, duration, amp, true, true));
+        for (Player pl : players) pl.vitals().addEffect(new MobEffectInstance(p, duration, amp, true, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.BEACON);
         MobEffect s = secondary == null ? null : MobEffect.byName(secondary);
         if (levels >= 4 && !primary.equals(secondary) && s != null) {
-            for (Player pl : players) pl.vitals().addEffect(new MobEffectInstance(s, duration, 0, true, true));
+            for (Player pl : players) pl.vitals().addEffect(new MobEffectInstance(s, duration, 0, true, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.BEACON);
         }
     }
 

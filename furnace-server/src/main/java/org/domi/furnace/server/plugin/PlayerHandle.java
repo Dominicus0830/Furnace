@@ -575,21 +575,35 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
-    public java.util.concurrent.CompletableFuture<Boolean> addEffect(org.domi.furnace.api.entity.MobEffect effect) {
+    public java.util.concurrent.CompletableFuture<Boolean> addEffect(org.domi.furnace.api.entity.MobEffect effect) { return addEffect(effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.PLUGIN); }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> addEffect(org.domi.furnace.api.entity.MobEffect effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
         java.util.Objects.requireNonNull(effect, "effect");
+        java.util.Objects.requireNonNull(cause, "cause");
         var t = effectType(effect.type());
         return onOwner(() -> p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(t, effect.duration(), effect.amplifier(),
-                effect.ambient(), effect.particles(), effect.icon())));
+                effect.ambient(), effect.particles(), effect.icon()), cause));
     }
 
     @Override
-    public java.util.concurrent.CompletableFuture<Boolean> removeEffect(String type) {
+    public java.util.concurrent.CompletableFuture<Boolean> removeEffect(String type) { return removeEffect(type, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.PLUGIN); }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> removeEffect(String type, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
+        java.util.Objects.requireNonNull(cause, "cause");
         var t = effectType(type);
-        return onOwner(() -> p.vitals().removeEffect(t));
+        return onOwner(() -> p.vitals().removeEffect(t, cause));
     }
 
     @Override
-    public java.util.concurrent.CompletableFuture<Integer> clearEffects() { return onOwner(() -> p.vitals().removeAllEffects()); }
+    public java.util.concurrent.CompletableFuture<Integer> clearEffects() { return clearEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.PLUGIN); }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Integer> clearEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
+        java.util.Objects.requireNonNull(cause, "cause");
+        return onOwner(() -> p.vitals().removeAllEffects(cause));
+    }
 
     @Override
     public java.util.Optional<org.domi.furnace.api.entity.attribute.AttributeHandle> attribute(org.domi.furnace.api.entity.attribute.Attribute attribute) {

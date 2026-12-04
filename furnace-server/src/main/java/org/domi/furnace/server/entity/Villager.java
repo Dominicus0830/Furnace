@@ -889,7 +889,7 @@ public final class Villager extends AgeableMob implements Merchant, InventoryCar
                     increaseMerchantCareer();
                     increaseProfessionLevelOnUpdate = false;
                 }
-                addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.byName("regeneration"), 200, 0));
+                addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.byName("regeneration"), 200, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.VILLAGER_TRADE);
             }
         }
         if (lastTradedPlayer != null) {

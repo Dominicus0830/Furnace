@@ -413,7 +413,10 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
             }
         }
 
-        private void member(String owner, String name, String desc, boolean field) {
+        private void member(String owner, String name, String desc, boolean field) { member(owner, name, desc, field, false); }
+
+        /** put: 필드 쓰기(리다이렉트가 읽기 전용이면 연결기가 덫을 놓으므로 없음으로 센다). */
+        private void member(String owner, String name, String desc, boolean field, boolean put) {
             if (!judged(owner)) return;
             String e = NmsSymbols.element(owner);
             if (!index.hasClass(e)) {
@@ -421,8 +424,10 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
                 return;
             }
             if (owner.charAt(0) == '[') return;   // 배열의 clone 등
-            if (!seen.add((field ? "F " : "M ") + owner + "#" + name + desc)) return;
-            boolean ok = field ? index.hasField(owner, name, desc) : index.hasMethod(owner, name, desc);
+            // 쓰기는 리다이렉트 이름일 때만 따로 센다(읽기 전용 리다이렉트는 쓰기만 없음) — 다른 필드는 읽기·쓰기를 한 심볼로
+            if (!seen.add((field ? put && index.mayRedirect(name, desc) ? "P " : "F " : "M ") + owner + "#" + name + desc)) return;
+            // 필드 리다이렉트(설계 shell-refs-and-field-redirect-2026-11-27 4.3): shim 에 필드는 없지만 연결기가 접근자로 잇는다
+            boolean ok = field ? index.hasField(owner, name, desc) || index.redirectsField(owner, name, desc, put) : index.hasMethod(owner, name, desc);
             if (ok && !field && name.equals("<init>") && sendUnsupported(e)) {
                 // 생성 패킷 중 보내기 다리가 아직 없는 것: 만들 수는 있지만 보내면 UnsupportedNmsCall — 보고·strict 에서 미지원으로 센다
                 gaps.add("method\t" + NmsLinker.methodTarget(owner, name, desc));
@@ -447,7 +452,7 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
 
         private void handle(Handle h) {
             boolean field = h.getTag() <= Opcodes.H_PUTSTATIC;
-            member(h.getOwner(), h.getName(), h.getDesc(), field);
+            member(h.getOwner(), h.getName(), h.getDesc(), field, h.getTag() == Opcodes.H_PUTFIELD);
             if (!field) methodType(h.getDesc());
         }
 
@@ -487,7 +492,7 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
                 public void visitTypeInsn(int opcode, String type) { cls(type); }
 
                 @Override
-                public void visitFieldInsn(int opcode, String owner, String n, String d) { member(owner, n, d, true); }
+                public void visitFieldInsn(int opcode, String owner, String n, String d) { member(owner, n, d, true, opcode == Opcodes.PUTFIELD); }
 
                 @Override
                 public void visitMethodInsn(int opcode, String owner, String n, String d, boolean itf) { member(owner, n, d, false); }

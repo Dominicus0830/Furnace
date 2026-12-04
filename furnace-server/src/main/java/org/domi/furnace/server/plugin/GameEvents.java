@@ -218,6 +218,21 @@ public interface GameEvents {
     /** 길들이기 직전. false 면 실패. */
     default boolean entityTame(Entity e, Player owner) { return true; }
 
+    /** EntityPotionEffectEvent 구독이 있는가(없으면 효과 변경 경로가 API 값을 만들지 않는다). */
+    default boolean wantsPotionEffect() { return false; }
+
+    /**
+     * 살아 있는 엔티티·플레이어의 효과가 바뀌기 직전(Paper CraftEventFactory.callEntityPotionEffectChangeEvent). who 는 LivingEntity 또는 Player.
+     * 돌려줌: {@link #POTION_CANCEL} 취소, 아니면 덮을지(override) 0/1.
+     */
+    default int potionEffect(org.domi.furnace.server.entity.Rider who, org.domi.furnace.server.effect.MobEffectInstance oldEffect,
+                             org.domi.furnace.server.effect.MobEffectInstance newEffect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause,
+                             org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action action, boolean override) {
+        return override ? 1 : 0;
+    }
+
+    int POTION_CANCEL = -1;
+
     /** 길들인 동물·여우가 앉거나 일어서기 직전(Paper EntityToggleSitEvent). false 면 취소(자세 그대로). */
     default boolean entityToggleSit(Entity e, boolean sitting) { return true; }
 
@@ -409,6 +424,17 @@ public interface GameEvents {
             org.domi.furnace.api.entity.Entity thisEntity, org.domi.furnace.api.entity.Entity killer, Pos containerBlock,
             org.domi.furnace.api.entity.Entity containerEntity, Object holderToken, double[] origin, float luck,
             java.util.List<org.domi.furnace.server.loot.LootStack> loot, boolean plugin) { return loot; }
+
+    /** 월드 경계 중심을 바꾸기 직전(Paper WorldBorderCenterChangeEvent): 쓸 새 중심 {x, z}, 취소면 null. */
+    default double[] borderCenterChange(String dimension, double oldX, double oldZ, double newX, double newZ) { return new double[] {newX, newZ}; }
+
+    /** 월드 경계 크기를 바꾸기 직전(Paper WorldBorderBoundsChangeEvent): 쓸 크기·시간, 취소면 null. */
+    default org.domi.furnace.server.world.WorldBorder.Bounds borderBoundsChange(String dimension, boolean started, double oldSize, double newSize, long duration) {
+        return new org.domi.furnace.server.world.WorldBorder.Bounds(newSize, duration);
+    }
+
+    /** 월드 경계 보간이 끝나 정적 크기로 바뀌기 직전(Paper WorldBorderBoundsChangeFinishEvent). */
+    default void borderBoundsFinish(String dimension, double from, double to, double durationMs) {}
 
     /** 책 편집 결과(제목이 null 이 아니면 서명). */
     record BookEdit(java.util.List<String> pages, String title) {}

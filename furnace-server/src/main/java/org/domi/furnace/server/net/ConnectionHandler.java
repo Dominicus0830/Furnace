@@ -4185,6 +4185,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         boolean keepInventory = core != null && core.gameRules().getBoolean("keepInventory");
         var vitals = p.vitals();
+        // Paper ServerPlayer.reset: 효과는 removeAllEffects(DEATH) 로 지운다(효과마다 EntityPotionEffectEvent — 취소된 효과는 리스폰 뒤에도 남는다)
+        vitals.removeAllEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DEATH);
         vitals.respawn();
         world.playerRespawned(p);   // PlayerList.respawn: 옛 플레이어를 빼고 새 플레이어를 차원 목록 끝에(같은 차원이어도 순서가 바뀐다)
         p.markEntityDataResend();   // 새 ServerPlayer: 클라가 기본값 엔티티를 만든다
@@ -4211,6 +4213,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             send(ctx, new ChangeDifficulty(core.levelData().difficulty.id(), core.levelData().difficultyLocked));
         }
         send(ctx, vitals.experiencePacket());
+        for (var pk : vitals.effectPackets()) send(ctx, pk);   // PlayerList.sendActivePlayerEffects(남은 효과는 Paper 에서 취소된 것뿐)
         // sendLevelInfo
         send(ctx, core != null ? InitializeBorder.of(core.border()) : InitializeBorder.vanillaDefault());
         if (core != null) {

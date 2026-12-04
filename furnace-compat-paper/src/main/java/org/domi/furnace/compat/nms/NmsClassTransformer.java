@@ -78,6 +78,10 @@ public final class NmsClassTransformer implements ClassTransformer {
     /** 이 플러그인에 거는 Spigot 이름 바꾸기(null = 없음). */
     private final SpigotRemapper spigot;
     private final AtomicBoolean announced = new AtomicBoolean();
+    /** 플러그인 jar 클래스 머리(필드 리다이렉트 해석). jar 를 모르면 늘 null. */
+    private final NmsSymbols.Heads heads;
+    /** 필드 리다이렉트 이름 조각(첫 거름 — 자기 하위 클래스 필드를 쓰는 클래스에는 NMS 이름이 없을 수 있다). */
+    private volatile byte[][] redirectNeedles;
 
     /** @param plugin 로그에 쓰는 플러그인 이름 */
     public NmsClassTransformer(String plugin) { this(plugin, Set.of(), Options.DEFAULT, NmsSymbols.RUNTIME); }
@@ -85,12 +89,16 @@ public final class NmsClassTransformer implements ClassTransformer {
     /**
      * @param own 이 플러그인 jar 의 클래스(내부 이름) — NMS 이름이어도 판정하지 않는다
      */
-    public NmsClassTransformer(String plugin, Set<String> own, Options options, NmsSymbols symbols) {
+    public NmsClassTransformer(String plugin, Set<String> own, Options options, NmsSymbols symbols) { this(plugin, own, options, symbols, null); }
+
+    /** @param jar 플러그인 jar(필드 리다이렉트가 플러그인 상속 클래스의 상위를 jar 안에서 따라간다). null 이면 모름 */
+    NmsClassTransformer(String plugin, Set<String> own, Options options, NmsSymbols symbols, Path jar) {
         this.plugin = plugin;
         this.own = own;
         this.options = options;
         this.symbols = symbols;
         this.spigot = options.spigot() == null ? null : new SpigotRemapper(options.spigot(), symbols, own);
+        this.heads = jar == null ? c -> null : new JarHeads(jar, own, spigot);
     }
 
     /**
@@ -114,7 +122,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         } catch (IOException e) {
             LOG.warn(CompatLang.t("compat.nms-report-failed", plugin, e.toString()));
             SpigotMappings.register(plugin, null);
-            return new NmsClassTransformer(plugin, Set.of(), new Options(options.strict(), options.versionedPackage()), NmsSymbols.RUNTIME);
+            return new NmsClassTransformer(plugin, Set.of(), new Options(options.strict(), options.versionedPackage()), NmsSymbols.RUNTIME, null);
         }
         // 매니페스트가 Mojang 이름이라고 밝힌 jar 는 바꾸지 않는다(Paper 와 같다)
         if (options.spigot() != null && !report.spigotMapped()) options = new Options(options.strict(), options.versionedPackage());
@@ -124,13 +132,13 @@ public final class NmsClassTransformer implements ClassTransformer {
             throw new UnsupportedNmsCall("loading plugin " + plugin,
                     CompatLang.t("nms.strict-refused", report.unsupported(), report.missing().subList(0, Math.min(5, report.missing().size()))));
         }
-        return new NmsClassTransformer(plugin, report.ownClasses(), options, NmsSymbols.RUNTIME);
+        return new NmsClassTransformer(plugin, report.ownClasses(), options, NmsSymbols.RUNTIME, jar);
     }
 
     @Override
     public byte[] transform(String className, byte[] bytes) {
         boolean names = options.versionedPackage() && contains(bytes, NAME_READS);
-        if (!contains(bytes, NEEDLES) && !names) return null;
+        if (!contains(bytes, NEEDLES) && !names && !contains(bytes, redirectNeedles())) return null;
         boolean members = contains(bytes, NMS_HINTS);
         ClassReader reader = new ClassReader(bytes);
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
@@ -183,7 +191,7 @@ public final class NmsClassTransformer implements ClassTransformer {
             missingCtor = NmsLinker.missingCraftSuperConstructor(pre, craftSuper, symbols);
         }
         ClassVisitor chain = new ReflectionRewriter(writer, changed, plugin, members, names);
-        chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor);
+        chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads);
         if (pre != null) pre.accept(chain);
         else reader.accept(new ClassRemapper(chain, remapper), 0);
         if (!changed[0] && !changed[1] && !changed[2] && !changed[3]) return null;
@@ -202,6 +210,64 @@ public final class NmsClassTransformer implements ClassTransformer {
     }
 
     static boolean mayNeed(byte[] bytes) { return contains(bytes, NEEDLES); }
+
+    private byte[][] redirectNeedles() {
+        byte[][] n = redirectNeedles;
+        if (n == null) redirectNeedles = n = utf8(symbols.redirectNames().toArray(String[]::new));
+        return n;
+    }
+
+    /**
+     * 플러그인 jar 클래스 머리(필드 리다이렉트 해석, 설계 shell-refs-and-field-redirect-2026-11-27 4.3 검토 3). jar 를 그때 열어 읽고 기억한다 —
+     * 리다이렉트 이름이 맞는 필드 접근이 플러그인 클래스를 소유로 가리킬 때만 불린다. 이름은 변환과 같게 Spigot·접미사 이름을 바꾼 뒤.
+     */
+    static final class JarHeads implements NmsSymbols.Heads {
+        private final Path jar;
+        private final Set<String> own;
+        private final Remapper names;
+        private final java.util.concurrent.ConcurrentHashMap<String, NmsSymbols.ClassHead> cache = new java.util.concurrent.ConcurrentHashMap<>();
+
+        JarHeads(Path jar, Set<String> own, SpigotRemapper spigot) {
+            this.jar = jar;
+            this.own = own;
+            this.names = new Remapper() {
+                @Override
+                public String map(String internalName) {
+                    return CraftNames.canonicalInternal(spigot != null ? spigot.map(internalName) : internalName);
+                }
+            };
+        }
+
+        @Override
+        public NmsSymbols.ClassHead head(String internalName) {
+            if (!own.contains(internalName)) return null;
+            return cache.computeIfAbsent(internalName, this::read);
+        }
+
+        private NmsSymbols.ClassHead read(String internalName) {
+            try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(jar.toFile())) {
+                java.util.zip.ZipEntry e = z.getEntry(internalName + ".class");
+                if (e == null) return NmsSymbols.UNREADABLE;
+                byte[] bytes;
+                try (java.io.InputStream in = z.getInputStream(e)) { bytes = in.readAllBytes(); }
+                ClassReader r = new ClassReader(bytes);
+                java.util.List<String> itfs = new java.util.ArrayList<>();
+                for (String i : r.getInterfaces()) itfs.add(names.mapType(i));
+                Set<String> fields = new java.util.HashSet<>();
+                r.accept(new ClassVisitor(Opcodes.ASM9) {
+                    @Override
+                    public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                        fields.add(name + ' ' + names.mapDesc(descriptor));
+                        return null;
+                    }
+                }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                String sup = r.getSuperName();
+                return new NmsSymbols.ClassHead(sup == null ? null : names.mapType(sup), java.util.List.copyOf(itfs), Set.copyOf(fields));
+            } catch (IOException | RuntimeException ex) {
+                return NmsSymbols.UNREADABLE;
+            }
+        }
+    }
 
     static boolean contains(byte[] bytes, byte[][] needles) {
         for (byte[] n : needles) if (indexOf(bytes, n) >= 0) return true;

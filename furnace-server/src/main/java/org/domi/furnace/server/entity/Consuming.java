@@ -133,7 +133,7 @@ public final class Consuming {
             for (Object o : stew) {   // SuspiciousStewItem.finishUsingItem: 음식 먹기 전에 효과부터(증폭 0, 아이콘·입자 보임)
                 if (!(o instanceof Map<?, ?> m)) continue;
                 int dur = m.get("duration") instanceof Number x ? x.intValue() : 160;
-                v.addEffect(new MobEffectInstance(MobEffect.byName(String.valueOf(m.get("id"))), dur, 0, false, true, true));
+                v.addEffect(new MobEffectInstance(MobEffect.byName(String.valueOf(m.get("id"))), dur, 0, false, true, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
             }
         }
         if (ItemTools.component(s, "minecraft:food") instanceof Map<?, ?> f) {
@@ -145,7 +145,7 @@ public final class Consuming {
                 for (Object o : fx) {
                     if (!(o instanceof Map<?, ?> m) || !(m.get("effect") instanceof Map<?, ?> e)) continue;
                     float prob = m.get("probability") instanceof Number x ? x.floatValue() : 1.0F;
-                    if (p.random().nextFloat() < prob) v.addEffect(fromMap(e));
+                    if (p.random().nextFloat() < prob) v.addEffect(fromMap(e), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
                 }
             }
             if (f.get("using_converts_to") instanceof Map<?, ?> c && c.get("id") instanceof String id) leftover = id;
@@ -154,8 +154,8 @@ public final class Consuming {
         // 바닐라 HoneyBottle·MilkBucketItem.finishUsingItem: 고유 효과 전에 consume_item(꿀은 음식 경로와 합쳐 두 번)
         if (n.equals("minecraft:honey_bottle") || n.equals("minecraft:milk_bucket")) consumeTrigger(p, s);
         switch (n) {
-            case "minecraft:honey_bottle" -> { v.removeEffect(MobEffect.byName("poison")); leftover = "minecraft:glass_bottle"; }
-            case "minecraft:milk_bucket" -> { v.removeAllEffects(); leftover = "minecraft:bucket"; }
+            case "minecraft:honey_bottle" -> { v.removeEffect(MobEffect.byName("poison"), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD); leftover = "minecraft:glass_bottle"; }
+            case "minecraft:milk_bucket" -> { v.removeAllEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.MILK); leftover = "minecraft:bucket"; }
             default -> { }
         }
         boolean creative = v.isCreative();
@@ -230,7 +230,7 @@ public final class Consuming {
         List<MobEffectInstance> instant = new java.util.ArrayList<>();
         for (MobEffectInstance i : potionEffects(s)) {
             if (i.effect().isInstantaneous()) instant.add(i);
-            else v.addEffect(i);
+            else v.addEffect(i, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_DRINK);
         }
         boolean creative = v.isCreative();
         ItemStack rest = creative ? s : s.withCount(s.count() - 1);

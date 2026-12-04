@@ -1,6 +1,7 @@
 package org.domi.furnace.compat.nms;
 
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
 import org.domi.furnace.compat.nms.link.LinkIdiom;
 
@@ -11,6 +12,7 @@ import org.domi.furnace.compat.nms.link.LinkIdiom;
  * <p>연결 엔진은 [받는 쪽(인스턴스 멤버)] + 줄의 값 + 멤버 인자를 그대로 넘기므로, 멤버 인자 꼴마다 겹침을 둔다(같은 이름의 겹침 중 꼭 하나만 맞는다):
  * 인스턴스 (상태) · (상태, x, y) · (상태, x, y, z) · (x, y, 상태), 정적 (상태). 상태가 아닌 인자는 바닐라 몸통이 쓰지 않으므로 받기만 한다.
  * 속성 값 형식(정수·참거짓)과 반환 형식은 추론기가 바닐라 몸통의 형 변환 명령으로 맞춘 것만 잇는다. 관용구는 손 코드라 독립 검토를 받는다(결정 D2).
+ * 상태 정의({@code createBlockStateDefinition(builder)} = {@code builder.add(P1…Pn)})는 {@code block-state-define} — 받은 Builder 만 바꾼다.
  */
 public final class NmsBlockStateIdioms {
 
@@ -91,4 +93,30 @@ public final class NmsBlockStateIdioms {
     @SuppressWarnings({"unchecked", "rawtypes"})
     @LinkIdiom(value = "block-state-cycle", check = "pure")
     public static BlockState cycle(Object self, Property p, BlockState s, Object random) { return s.cycle(p); }
+
+    // ── builder.add(P1, …, Pn) — createBlockStateDefinition(상태 정의). 속성 수마다 겹침(LinkInfer.DEFINE_MAX 까지) ──
+
+    @LinkIdiom(value = "block-state-define", check = "pure")
+    public static void define(Object self, Property<?> p1, StateDefinition.Builder<?, ?> b) { b.add(p1); }
+
+    @LinkIdiom(value = "block-state-define", check = "pure")
+    public static void define(Object self, Property<?> p1, Property<?> p2, StateDefinition.Builder<?, ?> b) { b.add(p1, p2); }
+
+    @LinkIdiom(value = "block-state-define", check = "pure")
+    public static void define(Object self, Property<?> p1, Property<?> p2, Property<?> p3, StateDefinition.Builder<?, ?> b) { b.add(p1, p2, p3); }
+
+    @LinkIdiom(value = "block-state-define", check = "pure")
+    public static void define(Object self, Property<?> p1, Property<?> p2, Property<?> p3, Property<?> p4, StateDefinition.Builder<?, ?> b) { b.add(p1, p2, p3, p4); }
+
+    @LinkIdiom(value = "block-state-define", check = "pure")
+    public static void define(Object self, Property<?> p1, Property<?> p2, Property<?> p3, Property<?> p4, Property<?> p5, StateDefinition.Builder<?, ?> b) { b.add(p1, p2, p3, p4, p5); }
+
+    @LinkIdiom(value = "block-state-define", check = "pure")
+    public static void define(Object self, Property<?> p1, Property<?> p2, Property<?> p3, Property<?> p4, Property<?> p5, Property<?> p6, StateDefinition.Builder<?, ?> b) { b.add(p1, p2, p3, p4, p5, p6); }
+
+    @LinkIdiom(value = "block-state-define", check = "pure")
+    public static void define(Object self, Property<?> p1, Property<?> p2, Property<?> p3, Property<?> p4, Property<?> p5, Property<?> p6, Property<?> p7, StateDefinition.Builder<?, ?> b) { b.add(p1, p2, p3, p4, p5, p6, p7); }
+
+    @LinkIdiom(value = "block-state-define", check = "pure")
+    public static void define(Object self, Property<?> p1, Property<?> p2, Property<?> p3, Property<?> p4, Property<?> p5, Property<?> p6, Property<?> p7, Property<?> p8, StateDefinition.Builder<?, ?> b) { b.add(p1, p2, p3, p4, p5, p6, p7, p8); }
 }

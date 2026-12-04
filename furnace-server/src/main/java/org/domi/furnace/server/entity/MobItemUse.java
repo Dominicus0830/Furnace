@@ -76,18 +76,18 @@ public final class MobItemUse {
         switch (name(s)) {
             case "minecraft:potion": return potion(e, s);
             case "minecraft:milk_bucket": {   // MilkBucketItem: 효과를 모두 지우고 하나 소모(몹은 양동이를 받지 않는다)
-                e.removeAllEffects();
+                e.removeAllEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.MILK);
                 return s.withCount(s.count() - 1);
             }
             case "minecraft:honey_bottle": {   // HoneyBottleItem: 음식(먹기) 뒤 독 제거, 비면 유리병
                 ItemStack r = itemFinish(e, s);
-                e.removeEffect(MobEffect.byName("minecraft:poison"));
+                e.removeEffect(MobEffect.byName("minecraft:poison"), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
                 return r.isEmpty() ? stack("glass_bottle") : r;
             }
             case "minecraft:ominous_bottle": {   // OminousBottleItem: 소리 → 불길한 징조 → 소모(음식 경로 없음)
                 e.level().playSound(null, e.blockPosition(), "minecraft:item.ominous_bottle.dispose", e.soundSource(), 1.0F, 1.0F);
                 int amp = ItemTools.component(s, "minecraft:ominous_bottle_amplifier") instanceof Number n ? n.intValue() : 0;
-                e.addEffect(new MobEffectInstance(MobEffect.byName("minecraft:bad_omen"), ItemEffects.BAD_OMEN_TICKS, amp, false, false, true));
+                e.addEffect(new MobEffectInstance(MobEffect.byName("minecraft:bad_omen"), ItemEffects.BAD_OMEN_TICKS, amp, false, false, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_DRINK);
                 return s.withCount(s.count() - 1);
             }
             case "minecraft:suspicious_stew": {   // SuspiciousStewItem: 효과(증폭 0) 먼저, 그다음 먹기
@@ -95,7 +95,7 @@ public final class MobItemUse {
                     for (Object o : stew) {
                         if (!(o instanceof Map<?, ?> m)) continue;
                         int dur = m.get("duration") instanceof Number x ? x.intValue() : 160;
-                        e.addEffect(new MobEffectInstance(MobEffect.byName(String.valueOf(m.get("id"))), dur, 0, false, true, true));
+                        e.addEffect(new MobEffectInstance(MobEffect.byName(String.valueOf(m.get("id"))), dur, 0, false, true, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
                     }
                 }
                 return itemFinish(e, s);
@@ -127,7 +127,7 @@ public final class MobItemUse {
             for (Object o : fx) {
                 if (!(o instanceof Map<?, ?> m) || !(m.get("effect") instanceof Map<?, ?> eff)) continue;
                 float prob = m.get("probability") instanceof Number x ? x.floatValue() : 1.0F;
-                if (e.random().nextFloat() < prob) e.addEffect(Consuming.fromMap(eff));
+                if (e.random().nextFloat() < prob) e.addEffect(Consuming.fromMap(eff), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
             }
         }
         ItemStack r = s.withCount(s.count() - 1);
@@ -145,7 +145,7 @@ public final class MobItemUse {
         List<MobEffectInstance> instant = new java.util.ArrayList<>();
         for (MobEffectInstance i : Consuming.potionEffects(s)) {
             if (i.effect().isInstantaneous()) instant.add(i);
-            else e.addEffect(i);
+            else e.addEffect(i, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_DRINK);
         }
         for (MobEffectInstance i : instant) i.effect().applyInstantenousEffect(e.effectHost(), i.amplifier(), 1.0);
         if (e.health() <= 0.0F && !e.level().gameRule("keepInventory")) {

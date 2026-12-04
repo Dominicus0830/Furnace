@@ -74,7 +74,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         return new MobEffect(e.getType().getKey().toString(), e.getDuration(), e.getAmplifier(), e.isAmbient(), e.hasParticles(), e.hasIcon());
     }
 
-    static PotionEffect toBukkit(MobEffect e) {
+    public static PotionEffect toBukkit(MobEffect e) {
         PotionEffectType t = PotionEffectType.fromKey(e.type());
         if (t == null) throw new UnsupportedFeature("PotionEffectType " + e.type(), "kind is not in the Bukkit effect list (data pack or plugin effect)");
         return new PotionEffect(t, e.duration(), e.amplifier(), e.ambient(), e.particles(), e.icon());

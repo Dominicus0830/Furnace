@@ -207,6 +207,7 @@ final class ShimLock {
                 List<SigTable.Member> cand = new ArrayList<>();
                 for (SigTable.Member sm : all) {
                     if (!sm.name().equals(m.name())) continue;
+                    if (m.fieldOnly() && sm.kind() != 'F') continue;
                     if (m.desc() != null) {
                         boolean wantField = m.fieldDesc();
                         if (wantField != (sm.kind() == 'F')) continue;

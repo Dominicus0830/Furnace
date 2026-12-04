@@ -41,6 +41,14 @@ public final class ShimGenerator {
     public static final String SHELL_REFS_INDEX = "META-INF/furnace/shell-refs.txt";
     static final String SHELL_REF_ANN = "org.domi.furnace.compat.nms.NmsShellRef";
     static final String SHELL_MEMBER_ANN = "org.domi.furnace.compat.nms.NmsShellMember";
+    /**
+     * 필드 리다이렉트 색인(설계 shell-refs-and-field-redirect-2026-11-27 4.2). 연결기(NmsSymbols)가 읽는다.
+     * 줄(탭): 선언클래스 이름 서술자 접근플래그 접근자클래스 읽기접근자 쓰기접근자(없으면 -) 읽기검사 쓰기검사(write·port·-).
+     * 접근자는 {@link #FIELD_REDIRECTS} 의 정적 메서드 {@code get$…(Decl)T}·{@code set$…(Decl,T)V}.
+     */
+    public static final String FIELD_REDIRECTS_INDEX = "META-INF/furnace/field-redirects.tsv";
+    /** 필드 리다이렉트 접근자 클래스(생성). */
+    public static final String FIELD_REDIRECTS = "org/domi/furnace/compat/nms/gen/FieldRedirects";
     /** 실행 때 NmsKinds 가 읽는 종류 표(T-231). 줄: B|I 레지스트리이름 클래스(이진 이름). */
     public static final String KIND_INDEX = "META-INF/furnace/shim-kinds.txt";
 
@@ -102,6 +110,7 @@ public final class ShimGenerator {
         Files.writeString(outRes.resolve(GENERATED_INDEX), String.join("\n", r.generated()) + (r.generated().isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
         Files.writeString(outRes.resolve(KIND_INDEX), String.join("\n", r.kinds()) + (r.kinds().isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
         Files.writeString(outRes.resolve(SHELL_REFS_INDEX), String.join("\n", r.refs()) + (r.refs().isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
+        Files.writeString(outRes.resolve(FIELD_REDIRECTS_INDEX), String.join("\n", r.redirects()) + (r.redirects().isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
         System.out.println("[shimgen] shim spec: " + spec.classes.size() + " classes -> " + r.files().size() + " files ("
                 + r.generated().size() + " generated or merged classes, " + r.unimplemented().size() + " unimplemented abstract methods)");
     }
@@ -113,7 +122,7 @@ public final class ShimGenerator {
     }
 
     /** 결과: 최상위 내부 이름 → 소스 글, 색인 줄들. */
-    record Result(Map<String, String> files, List<String> unimplemented, List<String> generated, List<String> kinds, List<String> refs) {}
+    record Result(Map<String, String> files, List<String> unimplemented, List<String> generated, List<String> kinds, List<String> refs, List<String> redirects) {}
 
     Result generate() throws IOException {
         bind();
@@ -137,6 +146,9 @@ public final class ShimGenerator {
             else if (o == Origin.GEN || o == Origin.REF) files.put(top, generatedFile(top));
             else problems.add("nested classes to generate live in a hand-written or packet-generated outer class (move the outer class to a fragment, or write them by hand): " + u.getValue());
         }
+        List<String> redirects = new ArrayList<>();
+        String acc = fieldRedirects(redirects);
+        if (acc != null) files.put(FIELD_REDIRECTS, acc);
         if (!problems.isEmpty()) throw fail();
         List<String> gen = new ArrayList<>();
         origin.forEach((k, v) -> { if (v == Origin.GEN) gen.add("G " + k); else if (v == Origin.FRAGMENT) gen.add("F " + k); });
@@ -145,7 +157,7 @@ public final class ShimGenerator {
         for (String[] k : spec.kinds) kinds.add(k[0] + " " + k[1] + " " + k[2]);
         List<String> refs = new ArrayList<>();
         origin.forEach((k, v) -> { if (v == Origin.REF) refs.add(k); });
-        return new Result(files, List.copyOf(un), gen, kinds, refs);
+        return new Result(files, List.copyOf(un), gen, kinds, refs, List.copyOf(redirects));
     }
 
     private IllegalStateException fail() {
@@ -180,6 +192,7 @@ public final class ShimGenerator {
                 ShimLock.Member hit = null;
                 for (ShimLock.Member x : lm) {
                     if (!x.name().equals(m.name())) continue;
+                    if (m.fieldOnly() && x.kind() != 'F') continue;
                     if (m.desc() != null) {
                         if (m.fieldDesc() != (x.kind() == 'F')) continue;
                         if (m.fieldDesc() ? !x.desc().equals(m.desc()) : !x.desc().startsWith(m.desc())) continue;
@@ -247,7 +260,8 @@ public final class ShimGenerator {
             Origin o = origin.get(n);
             if (o == null) continue;
             List<Bound> bs = bound.getOrDefault(n, List.of());
-            if ((o == Origin.HAND || o == Origin.PACKET) && !bs.isEmpty()) {
+            // 리다이렉트 줄은 shim 에 아무것도 쓰지 않으므로(접근자는 따로 생성) 손·패킷 shim 에도 붙는다
+            if ((o == Origin.HAND || o == Origin.PACKET) && bs.stream().anyMatch(b -> b.spec().body() != ShimSpec.Body.REDIRECT)) {
                 problems.add(c.where() + ": " + n + " is " + (o == Origin.HAND ? "a hand shim (src/main/java)" : "packet-generated") + "; spec members cannot be attached"
                         + (o == Origin.HAND ? " - move it to a fragment (src/shims/java)" : " - use packet-shim-extras.txt"));
             }
@@ -263,6 +277,10 @@ public final class ShimGenerator {
                 }
                 if ((m.body() == ShimSpec.Body.HAND || m.body() == ShimSpec.Body.FAST) && o != Origin.FRAGMENT) {
                     problems.add(m.where() + ": @hand/@fast bodies go in the fragment src/shims/java/" + n + ".java, which does not exist");
+                }
+                if (m.body() == ShimSpec.Body.REDIRECT) {
+                    redirectProblems(c, b);
+                    continue;
                 }
                 if (m.kind() != null && m.kind().checked()) {
                     if (c.owner() == null) problems.add(m.where() + ": " + m.kind().token + " links need owner=<owner rule class> on the class line");
@@ -555,7 +573,7 @@ public final class ShimGenerator {
             if (m.kind() != 'F' || (m.access() & 0x4000) != 0) continue;
             if (rec && isComponentField(n, m)) continue;
             switch (b.spec().body()) {
-                case HAND, FAST -> { }
+                case HAND, FAST, REDIRECT -> { }   // REDIRECT: shim 에 필드를 두지 않는다(접근자는 FieldRedirects)
                 case VALUE -> sb.append(in).append(fieldMods(c, m)).append(fieldType(m)).append(' ').append(m.name()).append(" = ").append(b.spec().target()).append(";\n");
                 case DECLARE -> {
                     if ((m.access() & 0x0018) == 0x0018) problems.add(b.spec().where() + ": write static final fields as = value or = @hand: " + m.name());
@@ -807,6 +825,73 @@ public final class ShimGenerator {
         }
         sb.append('(').append(String.join(", ", args)).append(");\n");
         return sb.toString();
+    }
+
+    // ───────────────────────── 필드 리다이렉트 ─────────────────────────
+
+    /** 리다이렉트 줄 검사: 인스턴스 필드만, final 에 write 금지, read=owner·(port 아닌) write 는 owner= 필요. */
+    private void redirectProblems(ShimSpec.Cls c, Bound b) {
+        ShimSpec.Member m = b.spec();
+        ShimLock.Member f = b.lock();
+        String what = f.owner() + "#" + f.name();
+        if (f.kind() != 'F') { problems.add(m.where() + ": => redirects fields only: " + what); return; }
+        if ((lock.classes.get(f.owner()).effectiveAccess() & 0x0001) == 0) problems.add(m.where() + ": the accessor class cannot name " + f.owner() + " (not public) - redirect fields of public classes only");
+        if ((f.access() & 0x0008) != 0) problems.add(m.where() + ": => redirects instance fields only (static fields take = value or the link trap): " + what);
+        if ((f.access() & 0x4000) != 0) problems.add(m.where() + ": an enum constant cannot be redirected: " + what);
+        if (m.write() && (f.access() & 0x0010) != 0) problems.add(m.where() + ": " + what + " is final in vanilla - drop write (plugins cannot write it either)");
+        boolean port = m.kind() == ShimSpec.Kind.PORT;
+        if (c.owner() == null && (m.kind() == ShimSpec.Kind.READ_OWNER || m.write() && !port)) {
+            problems.add(m.where() + ": " + (m.kind() == ShimSpec.Kind.READ_OWNER ? m.kind().token : "write") + " needs owner=<owner rule class> on the class line (or port when the target checks on the server side)");
+        }
+    }
+
+    /** 접근자 이름 조각: 선언 클래스의 단순 이름(안쪽은 바깥_안쪽) + 필드 이름. */
+    static String redirectStem(String decl, String field) {
+        return decl.substring(decl.lastIndexOf('/') + 1).replace('$', '_') + "$" + field;
+    }
+
+    /**
+     * 접근자 클래스 소스와 색인 줄. 몸통: 소유 검사(read=owner 읽기·write 쓰기, port 는 없음) → 대상 정적 메서드. 리플렉션·invokedynamic 없음
+     * (빌드 시험이 바이트코드로 본다). 리다이렉트가 없으면 null.
+     */
+    String fieldRedirects(List<String> index) {
+        StringBuilder sb = new StringBuilder();
+        Map<String, String> stems = new TreeMap<>();
+        for (Map.Entry<String, List<Bound>> e : bound.entrySet()) {
+            String n = e.getKey();
+            ShimSpec.Cls sc = spec.classes.get(n.replace('/', '.'));
+            for (Bound b : e.getValue()) {
+                ShimSpec.Member s = b.spec();
+                if (s.body() != ShimSpec.Body.REDIRECT) continue;
+                ShimLock.Member f = b.lock();
+                String stem = redirectStem(n, f.name());
+                String prev = stems.put(stem, n + "#" + f.name());
+                if (prev != null) { problems.add(s.where() + ": accessor name " + stem + " is taken by " + prev + " (same simple class and field name in two packages)"); continue; }
+                String self = JavaTypes.source(n);
+                String type = JavaTypes.descType(f.desc());
+                String target = s.target().replace('$', '.');
+                String what = JavaTypes.simple(n) + "#" + f.name();
+                boolean port = s.kind() == ShimSpec.Kind.PORT;
+                sb.append("    /** ").append(s.where()).append(" (").append(s.kind().token).append(s.write() ? " write" : "").append("). */\n");
+                sb.append("    public static ").append(type).append(" get$").append(stem).append('(').append(self).append(" self) {\n");
+                sb.append("        if (self == null) throw new NullPointerException(\"Cannot read field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
+                if (s.kind() == ShimSpec.Kind.READ_OWNER) sb.append("        ").append(sc.owner().replace('$', '.')).append(".read(self, \"").append(what).append("\");\n");
+                sb.append("        return ").append(target).append("(self);\n    }\n");
+                if (s.write()) {
+                    sb.append("    public static void set$").append(stem).append('(').append(self).append(" self, ").append(type).append(" v) {\n");
+                    sb.append("        if (self == null) throw new NullPointerException(\"Cannot assign field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
+                    if (!port) sb.append("        ").append(sc.owner().replace('$', '.')).append(".write(self, \"").append(what).append("\");\n");
+                    sb.append("        ").append(target).append("(self, v);\n    }\n");
+                }
+                index.add(String.join("\t", n, f.name(), f.desc(), Integer.toString(f.access() & 0xFFFF), FIELD_REDIRECTS, "get$" + stem, s.write() ? "set$" + stem : "-",
+                        s.kind().token, s.write() ? (port ? "port" : "write") : "-"));
+            }
+        }
+        if (index.isEmpty()) return null;
+        String pkg = FIELD_REDIRECTS.substring(0, FIELD_REDIRECTS.lastIndexOf('/')).replace('/', '.');
+        return GEN_NOTE + ".\n" + "package " + pkg + ";\n\n"
+                + "/** Field redirect accessors (shim spec => lines). The linker rewrites plugin GETFIELD/PUTFIELD of these fields to calls of these methods. */\n"
+                + "public final class " + JavaTypes.simple(FIELD_REDIRECTS) + " {\n    private " + JavaTypes.simple(FIELD_REDIRECTS) + "() {}\n\n" + sb + "}\n";
     }
 
     // ───────────────────────── 머리 ─────────────────────────

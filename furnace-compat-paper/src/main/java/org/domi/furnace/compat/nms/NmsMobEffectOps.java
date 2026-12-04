@@ -66,33 +66,48 @@ public final class NmsMobEffectOps {
         return m.map(NmsMobEffectOps::nms).orElse(null);
     }
 
-    public static boolean add(LivingEntity e, MobEffectInstance effect) {
+    /** Bukkit 원인을 서버 원인으로(같은 이름). null 이면 UNKNOWN. */
+    public static org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause c) {
+        return c == null ? org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN : org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.valueOf(c.name());
+    }
+
+    /** Paper addEffect(효과): 원인 UNKNOWN. */
+    public static boolean add(LivingEntity e, MobEffectInstance effect) { return add(e, effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN); }
+
+    public static boolean add(LivingEntity e, MobEffectInstance effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
         var m = furnace(effect);
-        if (e instanceof Player p) return await(p.addEffect(m), true);
-        if (EntityStates.live(e)) return EntityStates.read(e, LivingEntityState.class, s -> s.addEffect(m), false, "LivingEntity#addEffect");
-        EntityStates.write(e, LivingEntityState.class, s -> s.addEffect(m), "LivingEntity#addEffect");
+        if (e instanceof Player p) return await(p.addEffect(m, cause), true);
+        if (EntityStates.live(e)) return EntityStates.read(e, LivingEntityState.class, s -> s.addEffect(m, cause), false, "LivingEntity#addEffect");
+        EntityStates.write(e, LivingEntityState.class, s -> s.addEffect(m, cause), "LivingEntity#addEffect");
         return true;
     }
 
-    public static boolean remove(LivingEntity e, Holder<MobEffect> effect) {
+    /** Paper removeEffect(종류): 원인 UNKNOWN. */
+    public static boolean remove(LivingEntity e, Holder<MobEffect> effect) { return remove(e, effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN); }
+
+    public static boolean remove(LivingEntity e, Holder<MobEffect> effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
         String k = key(effect);
         if (e instanceof Player p) {
             boolean had = p.effects().stream().anyMatch(x -> x.type().equals(k));
-            return await(p.removeEffect(k), had);
+            return await(p.removeEffect(k, cause), had);
         }
-        if (EntityStates.live(e)) return EntityStates.read(e, LivingEntityState.class, s -> s.removeEffect(k), false, "LivingEntity#removeEffect");
-        EntityStates.write(e, LivingEntityState.class, s -> s.removeEffect(k), "LivingEntity#removeEffect");
+        if (EntityStates.live(e)) return EntityStates.read(e, LivingEntityState.class, s -> s.removeEffect(k, cause), false, "LivingEntity#removeEffect");
+        EntityStates.write(e, LivingEntityState.class, s -> s.removeEffect(k, cause), "LivingEntity#removeEffect");
         return true;
     }
 
-    public static boolean removeAll(LivingEntity e) {
+    /** Paper removeAllEffects(): 원인 UNKNOWN. */
+    public static boolean removeAll(LivingEntity e) { return removeAll(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN); }
+
+    /** Paper removeAllEffects(원인): 하나라도 있었으면 true(취소된 것 포함). */
+    public static boolean removeAll(LivingEntity e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
         if (e instanceof Player p) {
             boolean had = !p.effects().isEmpty();
-            var f = p.clearEffects();
+            var f = p.clearEffects(cause);
             return f.isDone() ? await(f, 0) > 0 : had;
         }
-        if (EntityStates.live(e)) return EntityStates.read(e, LivingEntityState.class, s -> s.clearEffects() > 0, false, "LivingEntity#removeAllEffects");
-        EntityStates.write(e, LivingEntityState.class, LivingEntityState::clearEffects, "LivingEntity#removeAllEffects");
+        if (EntityStates.live(e)) return EntityStates.read(e, LivingEntityState.class, s -> s.clearEffects(cause) > 0, false, "LivingEntity#removeAllEffects");
+        EntityStates.write(e, LivingEntityState.class, s -> s.clearEffects(cause), "LivingEntity#removeAllEffects");
         return true;
     }
 

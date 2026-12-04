@@ -230,9 +230,9 @@ class Entity {
     /** 바닐라 Entity: 지워지지 않았는가. LivingEntity 는 체력도 본다. */
     public boolean isAlive() { return !isRemoved(); }
 
-    /** 네트워크 엔티티 id(바닐라 getId — Bukkit getEntityId 와 같은 번호). 아직 월드에 없으면 UnsupportedNmsCall(번호는 넣을 때 정해진다). */
+    /** 네트워크 엔티티 id(바닐라 getId — Bukkit getEntityId 와 같은 번호). 아직 월드에 없는 엔티티는 만들 때 받은 번호(넣은 뒤에도 같다). */
     public int getId() {
-        if (detached != null) throw notInWorld("Entity#getId");
+        if (detached != null) return detached.entityId;
         return f().entityId();
     }
 
@@ -1038,6 +1038,7 @@ class Entity {
         }
 
         @Override public String kind() { return EntityType.getKey(type).toString(); }
+        @Override public int entityId() { return entityId; }
 
         @Override
         public org.domi.furnace.api.world.Location location() {
@@ -1092,9 +1093,16 @@ class Entity {
         /** data 를 채우는 서버 재생 상태 — 조작이 붙으면 그 조작만 재생한다(처음부터 다시 재생하지 않는다). */
         org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData session;
 
+        /** 바닐라 생성자가 받은 엔티티 번호(서버 전역 발급기에서 만들 때 잡는다). 넣은 뒤에도 같은 번호다. */
+        final int entityId;
+
         Detached(EntityType<?> type, Level level) {
             this.type = type;
             this.level = level;
+            // 바닐라 Entity 생성자: 번호(Entity.ENTITY_COUNTER)를 만들 때 받는다 — 같은 순서로 서버 발급기에서 받아 넣을 때 EntityId 로 같은 번호를 쓴다
+            var world = ((net.minecraft.server.level.ServerLevel) level).getWorld().furnaceHandle();
+            this.entityId = org.domi.furnace.compat.nms.NmsChunks.bridge().reserveEntityId(world, EntityType.getKey(type).toString());
+            ops.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.EntityId(entityId));
         }
 
         /**
@@ -1116,7 +1124,8 @@ class Entity {
         public org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData session() {
             if (session == null) {
                 // 생성자 난수 선택(좀비 주민 직업 등)을 미리 본 칸과 넣은 엔티티가 같게: 엔티티 난수 씨앗을 정해 맨 앞에 둔다(바닐라 RandomSource.create() 처럼 씨앗 없는 난수)
-                if (ops.isEmpty() || !(ops.get(0) instanceof org.domi.furnace.api.internal.ChunkInternals.EntityOp.EntityRandom)) {
+                // (맨 앞 묶음은 EntityId 하나 — 그 앞에 둔다)
+                if (ops.stream().limit(2).noneMatch(o -> o instanceof org.domi.furnace.api.internal.ChunkInternals.EntityOp.EntityRandom)) {
                     ops.add(0, new org.domi.furnace.api.internal.ChunkInternals.EntityOp.EntityRandom(java.util.concurrent.ThreadLocalRandom.current().nextLong()));
                 }
                 session = org.domi.furnace.compat.nms.NmsEntityData.open(kind(), ops);

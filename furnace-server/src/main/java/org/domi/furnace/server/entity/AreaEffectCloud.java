@@ -184,9 +184,9 @@ public class AreaEffectCloud extends Entity {
                     if (t instanceof Player p) p.vitals().applyInstantaneousEffect(mi.effect(), mi.amplifier(), 0.5);
                     else mi.effect().applyInstantenousEffect(((LivingEntity) t).effectHost(), mi.amplifier(), 0.5);
                 } else if (t instanceof Player p) {
-                    p.vitals().addEffect(new MobEffectInstance(mi));
+                    p.vitals().addEffect(new MobEffectInstance(mi), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD);
                 } else {
-                    ((LivingEntity) t).addEffect(new MobEffectInstance(mi));
+                    ((LivingEntity) t).addEffect(new MobEffectInstance(mi), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD);
                 }
             }
             if (radiusOnUse != 0.0F) {

@@ -120,7 +120,7 @@ public class Pufferfish extends AbstractFish {
     private void touch(Mob target) {
         int state = getPuffState();
         if (target.hurtByMob(new Damage("mob_attack", false, false, false), 1 + state, this)) {
-            target.addEffect(new MobEffectInstance(MobEffect.POISON, 60 * state, 0));
+            target.addEffect(new MobEffectInstance(MobEffect.POISON, 60 * state, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
             playSound("entity.puffer_fish.sting", 1.0F, 1.0F);
         }
     }
@@ -134,7 +134,7 @@ public class Pufferfish extends AbstractFish {
         int state = getPuffState();
         if (state > 0 && p.hurtByMob(new Damage("mob_attack", false, false, false), 1 + state, this)) {
             if (!isSilent()) p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(org.domi.furnace.server.net.protocol.play.GameEvent.PUFFER_FISH_STING, 0.0F));
-            p.vitals().addEffect(new MobEffectInstance(MobEffect.POISON, 60 * state, 0));
+            p.vitals().addEffect(new MobEffectInstance(MobEffect.POISON, 60 * state, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         }
     }
 

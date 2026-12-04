@@ -568,6 +568,13 @@ public interface ChunkInternals {
     default java.util.List<EntityDataSlot> entityDataDefaults(String kind) { throw new UnsupportedOperationException("entityDataDefaults"); }
 
     /**
+     * 서버 전역 엔티티 번호를 잡는다(엔더 드래곤은 본체+파트 9개를 연달아 잡고 첫 번호를 돌려준다 — 바닐라 생성자의 번호 발급과 같다. kind = 바닐라 이름, 예: minecraft:cow)(바닐라 {@code Entity} 생성자의 번호 발급과 같은 때: NMS {@code EntityType#create}). 월드에 넣을 때 {@link EntityOp.EntityId} 로 같은 번호를 쓴다.
+     */
+    default int reserveEntityId(World world, String kind) {
+        throw new UnsupportedOperationException("reserveEntityId");
+    }
+
+    /**
      * 아직 월드에 없는 NMS 엔티티의 칸(엔티티 데이터 설계 3.2): 서버가 어느 월드에도 속하지 않은 빈 레벨에서 그 종류를 만들어 ops 를
      * {@link #addNmsEntityNow} 와 같은 길로 차례로 재생한 뒤 칸을 읽고 버린다. 서버 엔티티 정의 한 곳만 정답이다(로드한 태그·setter 의 칸 효과 포함).
      * 전역 엔티티 번호·월드 난수를 쓰지 않는다. 아무 스레드. 만들 수 없는 종류는 IllegalArgumentException.
@@ -1236,6 +1243,13 @@ public interface ChunkInternals {
          * 맨 앞이 아니면 IllegalArgumentException.
          */
         record EntityRandom(long seed) implements EntityOp {}
+
+        /**
+         * 엔티티 번호(조작 목록의 맨 앞 묶음에만 — {@link EntityRandom} 과 같은 자리 규칙): 서버가 그 번호로 엔티티를 만든다. 바닐라는 생성자에서 번호를 받아
+         * 월드에 넣은 뒤에도 같은 번호라, NMS 로 만든 엔티티는 만들 때 {@link ChunkInternals#reserveEntityId} 로 번호를 받아 두고 넣을 때 이 조작으로 같은 번호를 쓴다.
+         * 맨 앞 묶음이 아니면 IllegalArgumentException.
+         */
+        record EntityId(int id) implements EntityOp {}
 
         /**
          * 바닐라 {@code SynchedEntityData#set(accessor, value, force)}: 칸 하나에 쓰기(값이 다르거나 force 면 종류별 훅 — 크기·상자 등). 칸 번호·값 종류가 그 종류의

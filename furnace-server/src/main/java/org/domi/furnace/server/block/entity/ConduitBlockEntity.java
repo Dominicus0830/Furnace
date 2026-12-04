@@ -114,7 +114,7 @@ public class ConduitBlockEntity extends BlockEntity {
             Pos bp = p.blockPosition();
             long dx = bp.x() - pos.x(), dy = bp.y() - pos.y(), dz = bp.z() - pos.z();
             if (dx * dx + dy * dy + dz * dz < (long) range * range && org.domi.furnace.server.entity.Tridents.isInWaterOrRain(cl, p)) {
-                p.vitals().addEffect(new MobEffectInstance(MobEffect.CONDUIT_POWER, 260, 0, true, true));
+                p.vitals().addEffect(new MobEffectInstance(MobEffect.CONDUIT_POWER, 260, 0, true, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.CONDUIT);
             }
         }
     }
