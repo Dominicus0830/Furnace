@@ -257,7 +257,7 @@ class NmsEntityFieldRedirectTest {
         // 속도·hurtMarked: 서버 플레이어의 물리 그림자·표시와 이어진다
         var sp = ((org.domi.furnace.server.plugin.PlayerHandle) tp.player()).handle();
         assertEquals(false, call("marked", handle));
-        call("knock", handle, 0.25, 0.5, -0.125);   // setDeltaMovement + hurtMarked = true
+        onCall("knock", handle, 0.25, 0.5, -0.125);   // setDeltaMovement + hurtMarked = true (주인 region 스레드에서 — 다른 스레드면 주인 큐로 가 틱 머리에 적용)
         assertEquals(true, call("marked", handle));
         assertTrue(sp.isHurtMarked());
         assertArrayEquals(new double[] {0.25, 0.5, -0.125}, sp.motion().velocity(), 1e-12);
