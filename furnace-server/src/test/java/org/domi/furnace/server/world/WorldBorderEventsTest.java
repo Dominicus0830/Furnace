@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 public class WorldBorderEventsTest {
 
-    static final class Rec implements WorldBorder.Events {
+    static class Rec implements WorldBorder.Events {
         final List<String> log = new ArrayList<>();
         boolean cancel;
         double[] center;
@@ -85,5 +85,54 @@ public class WorldBorderEventsTest {
         assertEquals(WorldBorder.Status.STATIONARY, b.getStatus());
         b.tick();
         assertEquals(1, r.log.size(), "정적이 된 뒤에는 다시 부르지 않는다");
+    }
+
+    @Test
+    void tickDoesNotOverwriteAnotherThreadsSizeChangeMadeWhileFinishRuns() throws Exception {
+        AtomicLong now = new AtomicLong(1000);
+        WorldBorder b = new WorldBorder(now::get);
+        b.lerpSizeBetween(100, 120, 500);
+        java.util.concurrent.CountDownLatch inFinish = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        b.events(new Rec() {
+            @Override public void boundsFinish(double from, double to, double durationMs) {
+                inFinish.countDown();
+                try { release.await(); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+            }
+        });
+        now.addAndGet(500);
+        Thread ticker = new Thread(b::tick);
+        ticker.start();
+        assertTrue(inFinish.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        Thread other = new Thread(() -> b.setSize(777));   // 완료 이벤트가 도는 동안 다른 스레드가 크기를 바꾼다
+        other.start();
+        other.join(5000);
+        release.countDown();
+        ticker.join(5000);
+        assertEquals(777.0, b.getSize(), "다른 스레드의 변경을 옛 값으로 덮어쓰지 않는다");
+        assertEquals(WorldBorder.Status.STATIONARY, b.getStatus());
+    }
+
+    @Test
+    void sameThreadHandlerWriteIsOverwrittenByTheFinishResultLikePaper() {
+        AtomicLong now = new AtomicLong(1000);
+        WorldBorder b = new WorldBorder(now::get);
+        b.lerpSizeBetween(100, 120, 500);
+        b.events(new Rec() {
+            @Override public void boundsFinish(double from, double to, double durationMs) { b.setSize(999); }
+        });
+        now.addAndGet(500);
+        b.tick();
+        assertEquals(120.0, b.getSize(), "Paper 는 처리기가 바꾼 뒤에도 update 결과(to)를 쓴다");
+    }
+
+    @Test
+    void tickWritesNothingWhileTheLerpIsStillRunning() {
+        AtomicLong now = new AtomicLong(1000);
+        WorldBorder b = new WorldBorder(now::get);
+        b.lerpSizeBetween(100, 120, 500);
+        now.addAndGet(100);
+        b.tick();
+        assertEquals(WorldBorder.Status.GROWING, b.getStatus());
     }
 }

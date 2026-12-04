@@ -94,6 +94,8 @@ public final class WorldBorder {
     private double centerZ;
     private int absoluteMaxSize = DEFAULT_ABSOLUTE_MAX_SIZE;
     private Extent extent = new StaticExtent(MAX_SIZE);
+    /** 크기(extent)를 마지막으로 바꾼 스레드 — tick 이 완료 이벤트를 부르는 동안 다른 스레드의 변경을 덮어쓰지 않게 가른다. */
+    private volatile Thread extentWriter;
     /** 정적 크기일 때의 {minX, minZ, maxX, maxZ} 스냅숏(잠금 없이 읽는다). 중심·크기·최대 크기가 바뀌면 지운다. 보간 중이면 늘 null. */
     private volatile double[] staticBounds;
     /** 차원 좌표 비(DimensionType.coordinateScale). 1 이 아니면 getCenterX/Z 가 저장된 중심을 이 값으로 나눈다. */
@@ -274,6 +276,7 @@ public final class WorldBorder {
     }
 
     private synchronized void applySize(double size) {
+        extentWriter = Thread.currentThread();
         this.extent = new StaticExtent(size);
         staticBounds = null;
         for (Listener l : listeners()) l.onSizeSet(this, size);
@@ -292,6 +295,7 @@ public final class WorldBorder {
     }
 
     private synchronized void applyLerp(double from, double to, long timeMs) {
+        extentWriter = Thread.currentThread();
         this.extent = from == to ? new StaticExtent(to) : new MovingExtent(from, to, timeMs);
         staticBounds = null;
         for (Listener l : listeners()) l.onSizeLerping(this, from, to, timeMs);
@@ -341,8 +345,11 @@ public final class WorldBorder {
         Extent cur;
         synchronized (this) { cur = extent; }
         Extent next = cur.update();   // 끝난 보간은 여기서 완료 이벤트를 부른다(잠금 밖 — Paper 도 정적 크기로 바꾸기 전에 부른다)
+        if (next == cur) return;      // 바뀐 게 없으면 쓰지 않는다(다른 스레드의 크기 변경을 옛 값으로 덮어쓰지 않게)
         synchronized (this) {
-            if (next != extent) staticBounds = null;
+            // 이벤트 처리기가 이 스레드에서 크기를 바꿨다면 Paper 처럼 완료 결과가 덮는다. 다른 스레드가 그 사이 바꾼 크기는 지킨다
+            if (extent != cur && extentWriter != Thread.currentThread()) return;
+            staticBounds = null;
             extent = next;
         }
     }
