@@ -32,14 +32,24 @@ public interface LivingEntityState extends EntityState {
      * <p>걸 수 없는 엔티티나 종류(언데드의 재생·독 등)이거나 바뀐 것이 없으면 false 다.
      * <p>투명 효과는 투명 비트를, 속성 효과는 속성을 곧바로 맞춘다.
      * <p>모르는 종류는 IllegalArgumentException 을 던진다.
+     * <p>EntityPotionEffectEvent 를 원인 PLUGIN 으로 낸다(Paper addPotionEffect 와 같다). 취소되면 false.
      */
     boolean addEffect(MobEffect effect);
 
-    /** 그 종류의 효과를 지운다. 있었으면 true. 모르는 종류는 IllegalArgumentException. */
+    /** {@link #addEffect(MobEffect)} 를 그 원인으로 한다(호환 계층이 NMS 호출의 원인을 그대로 넘길 때). */
+    default boolean addEffect(MobEffect effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) { return addEffect(effect); }
+
+    /** 그 종류의 효과를 지운다. 있었으면(취소되지 않았으면) true. 모르는 종류는 IllegalArgumentException. 원인 PLUGIN. */
     boolean removeEffect(String type);
 
-    /** 모든 효과를 지운다. 지운 수를 돌려준다. */
+    /** {@link #removeEffect(String)} 를 그 원인으로 한다. */
+    default boolean removeEffect(String type, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) { return removeEffect(type); }
+
+    /** 모든 효과를 지운다(효과마다 EntityPotionEffectEvent CLEARED, 원인 PLUGIN — 취소된 효과는 남는다). 지운 수를 돌려준다. */
     int clearEffects();
+
+    /** {@link #clearEffects()} 를 그 원인으로 한다. */
+    default int clearEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) { return clearEffects(); }
 
     /**
      * 다른 엔티티에 밀리고 미는가(Paper LivingEntity#isCollidable). 기본 true 이며 저장되지 않는다.

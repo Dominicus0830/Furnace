@@ -50,8 +50,8 @@ public class WitherSkull extends AbstractHurtingProjectile {
             };
             if (seconds > 0) {
                 MobEffectInstance eff = new MobEffectInstance(MobEffect.WITHER, 20 * seconds, 1);
-                if (target instanceof LivingEntity le) le.addEffect(eff);
-                else if (target instanceof Player p) p.vitals().addEffect(eff);
+                if (target instanceof LivingEntity le) le.addEffect(eff, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+                else if (target instanceof Player p) p.vitals().addEffect(eff, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
             }
         }
     }

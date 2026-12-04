@@ -284,9 +284,9 @@ public class Axolotl extends Animal implements Bucketable {
         if (existing == null || existing.duration() <= 2399) {
             int old = existing != null ? existing.duration() : 0;
             int d = Math.min(2400, 100 + old);
-            vitals.addEffect(new MobEffectInstance(MobEffect.REGENERATION, d, 0), KillCredit.lootOf(axolotl));   // source = 아홀로틀(kill_axolotl_target)
+            vitals.addEffect(new MobEffectInstance(MobEffect.REGENERATION, d, 0), KillCredit.lootOf(axolotl), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);   // source = 아홀로틀(kill_axolotl_target)
         }
-        vitals.removeEffect(MobEffect.MINING_FATIGUE);
+        vitals.removeEffect(MobEffect.MINING_FATIGUE, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
     }
 
     @Override public String getAmbientSound() { return isInWater() ? "entity.axolotl.idle_water" : "entity.axolotl.idle_air"; }

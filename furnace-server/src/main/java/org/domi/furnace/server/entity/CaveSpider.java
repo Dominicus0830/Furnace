@@ -23,8 +23,8 @@ public class CaveSpider extends Spider {
         if (!super.doHurtTarget(t)) return false;
         int seconds = level.difficulty() == 2 ? 7 : level.difficulty() == 3 ? 15 : 0;
         if (seconds > 0) {
-            if (t instanceof LivingEntity le) le.addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0));
-            else if (t instanceof Player p) p.vitals().addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0));
+            if (t instanceof LivingEntity le) le.addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+            else if (t instanceof Player p) p.vitals().addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         }
         return true;
     }

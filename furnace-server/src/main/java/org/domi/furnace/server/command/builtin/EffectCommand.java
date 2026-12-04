@@ -101,9 +101,9 @@ public final class EffectCommand {
     /** 대상의 주인 스레드에서 효과를 건다. 살아 있지 않은 엔티티면 false. */
     private static boolean applyGive(Rider r, MobEffect e, int duration, int amplifier, boolean particles) {
         // 바닐라는 즉시 효과도 MobEffectInstance 로 addEffect 해 남은 틱마다 applyEffectTick 한다(기본 지속시간 1틱).
-        if (r instanceof Player p) return p.vitals().addEffect(new MobEffectInstance(e, duration, amplifier, false, particles));
+        if (r instanceof Player p) return p.vitals().addEffect(new MobEffectInstance(e, duration, amplifier, false, particles), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.COMMAND);
         if (!(r instanceof LivingEntity le)) return false;
-        return le.addEffect(new MobEffectInstance(e, duration, amplifier, false, particles));
+        return le.addEffect(new MobEffectInstance(e, duration, amplifier, false, particles), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.COMMAND);
     }
 
     private static CompletableFuture<Integer> clear(CommandSource source, List<Rider> targets, MobEffect e) {
@@ -124,8 +124,8 @@ public final class EffectCommand {
 
     /** 바닐라 removeAllEffects / removeEffect: 지운 게 있으면 true. 살아 있지 않은 엔티티면 false. */
     private static boolean applyClear(Rider r, MobEffect e) {
-        if (r instanceof Player p) return e == null ? p.vitals().removeAllEffects() > 0 : p.vitals().removeEffect(e);
+        if (r instanceof Player p) return e == null ? p.vitals().removeAllEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.COMMAND) > 0 : p.vitals().removeEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.COMMAND);
         if (!(r instanceof LivingEntity le)) return false;
-        return e == null ? le.removeAllEffects() > 0 : le.removeEffect(e);
+        return e == null ? le.removeAllEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.COMMAND) > 0 : le.removeEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.COMMAND);
     }
 }

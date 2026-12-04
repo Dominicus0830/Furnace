@@ -127,6 +127,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wProjectileHit;
     private final EventBusImpl.Flag wEntityTame;
     private final EventBusImpl.Flag wEntityToggleSit;
+    private final EventBusImpl.Flag wPotionEffect;
     private final EventBusImpl.Flag wEntityBreed;
     private final EventBusImpl.Flag wEntityTarget;
     private final EventBusImpl.Flag wFunctionExecute;
@@ -205,6 +206,7 @@ public final class PluginGameEvents implements GameEvents {
         wProjectileHit = b.flag(ProjectileHitEvent.class);
         wEntityTame = b.flag(EntityTameEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
+        wPotionEffect = b.flag(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class);
         wEntityBreed = b.flag(EntityBreedEvent.class);
         wEntityTarget = b.flag(EntityTargetEvent.class);
         wFunctionExecute = b.flag(FunctionExecuteEvent.class);
@@ -675,6 +677,23 @@ public final class PluginGameEvents implements GameEvents {
     public boolean entityTame(Entity e, Player owner) {
         if (!wEntityTame.on()) return true;
         return !bus().call(new EntityTameEvent(EntityHandle.of(host, e), host.player(owner))).isCancelled();
+    }
+
+    @Override
+    public boolean wantsPotionEffect() { return wPotionEffect.on(); }
+
+    @Override
+    public int potionEffect(org.domi.furnace.server.entity.Rider who, org.domi.furnace.server.effect.MobEffectInstance oldEffect,
+                            org.domi.furnace.server.effect.MobEffectInstance newEffect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause,
+                            org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action action, boolean override) {
+        if (!wPotionEffect.on()) return override ? 1 : 0;
+        var handle = riderHandle(who);
+        if (handle == null) return override ? 1 : 0;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityPotionEffectEvent(handle,
+                oldEffect == null ? null : EntityStateImpl.Living.toApi(oldEffect), newEffect == null ? null : EntityStateImpl.Living.toApi(newEffect),
+                cause, action, override));
+        if (ev.isCancelled()) return POTION_CANCEL;
+        return ev.override() ? 1 : 0;
     }
 
     @Override

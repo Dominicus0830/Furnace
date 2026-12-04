@@ -223,6 +223,10 @@ class EventBridgeTest {
 
             // 앉은 자세(Paper EntityToggleSitEvent)
             fire.put(io.papermc.paper.event.entity.EntityToggleSitEvent.class, () -> new org.domi.furnace.api.event.entity.EntityToggleSitEvent(pig, true));
+            // 효과 변경(Paper EntityPotionEffectEvent)
+            fire.put(org.bukkit.event.entity.EntityPotionEffectEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPotionEffectEvent(pig, null,
+                    org.domi.furnace.api.entity.MobEffect.of("minecraft:speed", 100, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.BEACON,
+                    org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.ADDED, false));
 
             // 시험이 빠뜨린 짝이 없는지: 다리가 아는 이벤트 = 이 시험이 발행한 이벤트
             assertEquals(EventBridge.bridgedEvents(), new HashSet<Class<?>>(fire.keySet()));
@@ -386,6 +390,22 @@ class EventBridgeTest {
                     org.domi.furnace.api.math.Vector3d.ZERO, new org.domi.furnace.api.math.Vector3d(0, 0.5, 0)));
             assertEquals(new org.domi.furnace.api.math.Vector3d(1, 2, 3), exit.after());
             assertEquals(77.0, exit.to().x());
+
+            // Paper EntityPotionEffectEvent: 원인·동작·효과가 그대로 가고 덮기(override)·취소가 돌아온다
+            var seenPotion = new java.util.concurrent.atomic.AtomicReference<String>();
+            RecorderPlugin.ACTIONS.put("EntityPotionEffectEvent", e -> {
+                var x = (org.bukkit.event.entity.EntityPotionEffectEvent) e;
+                seenPotion.set(x.getCause() + ":" + x.getAction() + ":" + x.getModifiedType().getKey() + ":" + x.getOldEffect().getAmplifier()
+                        + ">" + x.getNewEffect().getAmplifier() + ":" + x.isOverride() + ":" + (x.getEntity() instanceof org.bukkit.entity.LivingEntity));
+                x.setOverride(false);
+                x.setCancelled(true);
+            });
+            var potion = bus.call(new org.domi.furnace.api.event.entity.EntityPotionEffectEvent(pig, org.domi.furnace.api.entity.MobEffect.of("minecraft:speed", 100, 0),
+                    org.domi.furnace.api.entity.MobEffect.of("minecraft:speed", 100, 2), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK,
+                    org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.CHANGED, true));
+            assertEquals("ATTACK:CHANGED:minecraft:speed:0>2:true:true", seenPotion.get());
+            assertFalse(potion.override());
+            assertTrue(potion.isCancelled());
         }
     }
 

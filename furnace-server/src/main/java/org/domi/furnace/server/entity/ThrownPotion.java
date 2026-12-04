@@ -115,7 +115,7 @@ public class ThrownPotion extends ThrowableProjectile {
                 } else {
                     int dur = (int) (proximity * mi.duration() + 0.5);
                     MobEffectInstance n = new MobEffectInstance(mi.effect(), dur, mi.amplifier(), mi.ambient(), mi.visible(), mi.showIcon());
-                    if (!n.endsWithin(20)) p.vitals().addEffect(n);
+                    if (!n.endsWithin(20)) p.vitals().addEffect(n, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
                 }
             }
         }
@@ -135,7 +135,7 @@ public class ThrownPotion extends ThrowableProjectile {
             } else {
                 int dur = (int) (proximity * mi.duration() + 0.5);
                 MobEffectInstance n = new MobEffectInstance(mi.effect(), dur, mi.amplifier(), mi.ambient(), mi.visible(), mi.showIcon());
-                if (!n.endsWithin(20)) le.addEffect(n);
+                if (!n.endsWithin(20)) le.addEffect(n, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
             }
         }
     }
