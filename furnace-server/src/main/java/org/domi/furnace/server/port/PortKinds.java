@@ -45,7 +45,10 @@ public final class PortKinds {
     /** block 인자: 종류 객체의 기본 상태 번호 → 서버 블록 번호(서버 동작 코드가 scheduleTick·blockEvent 에 넘기는 그 번호). */
     public static int block(int baseState, String what) {
         if (baseState < 0 || baseState >= Blocks.get().stateCount()) throw new PortRefused(what, "unknown block state number " + baseState);
-        return Blocks.get().blockOf(baseState);
+        int block = Blocks.get().blockOf(baseState);
+        // 호환 쪽은 블록의 기본 상태 번호만 넘긴다(Peers.block) — 다른 길로 상태 번호가 들어오면 여기서 잡힌다(PR #694 검토 권장)
+        assert Blocks.get().defaultState(block) == baseState : what + ": " + baseState + " is not the base state of its block";
+        return block;
     }
 
     /** level 받는 쪽 + check=pos: 그 칸의 주인 region 레벨이 그 줄의 서버 클래스인가(region 레벨은 ChunkLevel·BlockLevel). 아니면 PortRefused. */
@@ -60,16 +63,21 @@ public final class PortKinds {
     }
 
     /**
-     * blockentity 받는 쪽(제 자리 칸의 주인 region 스레드에서): 짝이 그 줄의 서버 클래스면 그것 — 지워진 블록 엔티티여도 그 객체(Paper 도 플러그인이 든 지워진 NMS
-     * 객체에서 돈다). 짝이 없거나(보기를 아직 묶지 않음) 서버 블록 엔티티가 아니면(생성 NBT 손잡이) 그 자리의 블록 엔티티를 찾는다(바닐라 getBlockEntity 처럼 없으면
-     * 만든다). 그래도 그 클래스가 아니면 PortRefused — 조용히 다른 객체에서 돌리지 않는다.
+     * blockentity 받는 쪽(제 자리 칸의 주인 region 스레드에서): 짝이 서버 블록 엔티티면 그 객체만 쓴다 — 그 줄의 서버 클래스면 지워졌어도 그 객체(Paper 도
+     * 플러그인이 든 지워진 NMS 객체에서 돈다), 다른 클래스면(지워졌든 아니든) PortRefused(그 자리의 새 블록 엔티티로 바꿔 돌리지 않는다 — PR #694 검토).
+     * 짝이 없을 때만(보기를 아직 묶지 않음, 생성 NBT 손잡이) 그 자리에 <b>있는</b> 블록 엔티티를 찾는다(바닐라 getBlockEntity(pos, CHECK) — 만들지 않는다.
+     * 플러그인 호출이 블록 엔티티를 만드는 부작용은 Paper 에 없다). 그것도 그 클래스가 아니면 PortRefused.
      */
     public static <T> T blockEntity(BlockLevel lv, Object handle, int x, int y, int z, Class<T> type, String what) {
-        if (handle instanceof BlockEntity && type.isInstance(handle)) return type.cast(handle);
-        if (handle instanceof BlockEntity be && !be.isRemoved()) {
-            throw new PortRefused(what, "the block entity at " + x + ", " + y + ", " + z + " is a " + be.getClass().getSimpleName() + " on this server, not a " + type.getSimpleName());
+        if (handle instanceof BlockEntity be) {
+            if (type.isInstance(be)) return type.cast(be);
+            throw new PortRefused(what, "the block entity at " + x + ", " + y + ", " + z + " is a " + be.getClass().getSimpleName()
+                    + (be.isRemoved() ? " (removed)" : "") + " on this server, not a " + type.getSimpleName());
         }
-        Object found = lv.getBlockEntity(new Pos(x, y, z));
+        if (!(lv instanceof org.domi.furnace.server.block.ChunkLevel cl)) {
+            throw new PortRefused(what, "the region level is a " + lv.getClass().getSimpleName() + ", which cannot look up a block entity without creating one");
+        }
+        Object found = cl.getBlockEntityIfPresent(new Pos(x, y, z));
         if (type.isInstance(found)) return type.cast(found);
         throw new PortRefused(what, "no " + type.getSimpleName() + " at " + x + ", " + y + ", " + z + " on this server (found "
                 + (found == null ? "nothing" : found.getClass().getSimpleName()) + ")");

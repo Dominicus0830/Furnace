@@ -27,9 +27,13 @@
 - `kind=level` 받는 쪽(레벨 자신 — `Level`·`LevelAccessor`·`LevelReader` … 의 인스턴스 줄). 받는 쪽은 월드의 `ServerLevel` 만(`Peers.world`, 플러그인 레벨은 거절).
   - `check=pos`: `BlockPos` 인자가 있어야 하고 다른 레벨 인자는 없다. 첫 `BlockPos` 칸의 주인 region 레벨이 받는다(서버 클래스는 `block.BlockLevel`·`block.ChunkLevel` — region 레벨이 그 클래스인지 `PortKinds.level` 이 확인). 스레드 규칙은 블록 `pos` 줄과 같다.
   - `check=any`: 서버 클래스가 `world.World` 또는 `block.LevelServices` 인 줄만 — 모든 스레드가 읽어도 되는 값(시계·날씨). 인자는 원시형·`String` 만. 생성 구현의 첫 호출은 표지 `PortGuards.any()`.
+    **줄이 부르는 서버 메서드에 `@PortAnyThread` 를 붙여야 한다**(근거 한 줄과 함께). 붙이지 않으면 `PortImplOwnerFirstTest` 가 멈춘다 — 같은 클래스의 시드 바꾸기·청크 상태 읽기가 any 로 새지 않게(PR #694 검토).
   - 줄 예: `5-level-chunk-storage.ports` — `Level#getGameTime`(any), `LevelAccessor#scheduleTick(BlockPos, Block, int)`(pos, `Block` 인자).
 - `kind=blockentity` 받는 쪽(월드에 있는 블록 엔티티 — 청크 보기). `check=pos` 만, 레벨 인자는 받지 않는다(제 레벨·제 자리를 쓴다). 호환 쪽이 짝(묶였으면)·월드·제 자리를 넘기고, 서버가 제 자리 칸의 주인 region 에서 서버 블록 엔티티를 받는다(`PortKinds.blockEntity`: 짝이 그 서버 클래스면 그것 — 지워진 것이어도 Paper 처럼 그 객체, 짝이 없으면 그 자리에서 찾음, 다른 클래스면 거절).
+  - 짝이 다른 클래스면 지워졌든 아니든 거절한다(그 자리의 새 블록 엔티티로 바꿔 돌리지 않는다). 짝이 없을 때 그 자리 블록 엔티티는 **있는 것만** 찾는다(만들지 않는다 — Paper 에서 플러그인 호출이 블록 엔티티를 만드는 일은 없다).
   - 거절(정직하게): 월드에 넣지 않은 블록 엔티티(`new` 로 만든 것 — 월드 밖 블록 엔티티는 다음 PR 의 `detached`).
+  - 한계: 지워진 짝의 자리가 지금 로드 안 된 곳이면 주인 region 이 없어 거절한다(Paper 는 그 객체의 필드를 그대로 읽어 준다). 드물고 정직하다.
+  - 한계: `LevelAccessor` 의 바닐라 기본 메서드(`scheduleTick` 등)를 플러그인이 스스로 구현한 `LevelAccessor`(월드젠 감싸개 등)에서 부르면 `Peers.world` 가 거절한다 — 플러그인 레벨 콜백(`PortLevel`)이 들어오는 PR 에서 푼다.
   - 줄 예: `1-block.ports` — `ComparatorBlockEntity#getOutputSignal`·`setOutputSignal`.
 - 시험: `PortSpecTest`(문법·거절), `PortBridgeLevelTest`(값·쓰기·스레드·거절).
 

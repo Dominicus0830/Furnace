@@ -147,6 +147,17 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void removedBlockEntityKeepsItsOwnObjectAndCreatesNothing() {
+        BlockPos p = new BlockPos(baseX + 10, Y, baseZ + 8);
+        BlockEntity be = comparator(p);
+        run(p, () -> serverComparator(p).setOutputSignal(5));
+        run(p, () -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2 | 16));
+        // Paper: 플러그인이 든 지워진 객체의 필드를 읽는다 — 그 자리에 새 블록 엔티티를 만들거나 찾지 않는다(PR #694 검토)
+        assertEquals(5, (int) on(p, () -> BlockPorts.ComparatorBlockEntity$getOutputSignal(be)));
+        assertEquals(null, on(p, () -> serverLevel(p).getBlockEntityIfPresent(pos(p))), "no block entity was created at " + p);
+    }
+
+    @Test
     void blockEntityFromAnotherTickThreadIsRefused() {
         BlockPos p = new BlockPos(baseX + 4, Y, baseZ + 8);
         BlockEntity be = comparator(p);

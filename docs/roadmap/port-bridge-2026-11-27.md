@@ -58,7 +58,8 @@ P2 는 네 PR 로 나눈다(검토를 작게): **P2a** 메뉴 잠금 도우미(�
 - **인자 kind `Block`**: 종류 객체 → 기본 상태 번호(중립 int) → 서버 블록 번호(`PortKinds.block`).
 - 첫 줄(바닐라·Paper javap 와 서버 몸통을 견줌): `Level#getGameTime`(any → 서버 월드 시계), `LevelAccessor#scheduleTick(BlockPos, Block, int)`(pos → `BlockLevel.scheduleTick`), `ComparatorBlockEntity#getOutputSignal`·`setOutputSignal`(blockentity). 로컬 서명표로 `generateFullShells` 를 돌려 손 shim(`Level`·`LevelAccessor`·`ComparatorBlockEntity`)에 합친 멤버가 스텁을 부르는 것을 javap 로 확인했다.
 - 딸린 객체(`BaseSpawner`·`BaseCommandBlock` 처럼 블록 엔티티·수레가 든 객체)는 영역 3 이 설계하는 딸린 객체 kind 로 — 부모 받는 쪽(blockentity·entity) 위에 접근자 한 단계.
-- 시험: `PortSpecTest`(level·blockentity 규칙과 생성 모양), `PortBridgeLevelTest`(값·쓰기·스레드 규칙·거절 9개).
+- **PR #694 검토 반영**: ① `check=any` 는 서버 클래스만 보면 같은 클래스의 시드 바꾸기·청크 상태 읽기도 통과한다 → 서버 표지 `@PortAnyThread` 를 아무 스레드 메서드에만 붙이고(`World.gameTime`·`levelServices`), `PortImplOwnerFirstTest` 가 생성 구현의 any 몸통(비공개 `run$` 도움 메서드까지)이 부르는 서버 인스턴스 메서드에 표지가 있는지 바이트코드로 본다. ② 짝이 다른 클래스면 지워졌어도 거절, 짝이 없으면 있는 블록 엔티티만 찾는다(`getBlockEntityIfPresent` — 만들지 않음). ③ `PortKinds.block` 에 "기본 상태 번호인가" assert.
+- 시험: `PortSpecTest`(level·blockentity 규칙과 생성 모양), `PortBridgeLevelTest`(값·쓰기·스레드 규칙·거절, 지워진 짝은 제 객체·아무것도 안 만듦 — 10개), `PortImplOwnerFirstTest`(any 줄 표지).
 
 ## 0. 결론
 
