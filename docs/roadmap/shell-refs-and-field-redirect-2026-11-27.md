@@ -206,7 +206,7 @@ PUTFIELD  O.f : D   →  INVOKESTATIC FieldRedirects.set$n (LDecl;D)V     (읽�
 - **(12-04 PR D 구현)** 거울은 생성기가 낸다(`final` 은 상수가 되지 않게 초기화 블록에서 기본값, 손 shim 은 직접 선언 — `ShimSpecBuildTest` 가 모양을 본다). 걸개는 리다이렉트가 하나라도 있을 때만 단다(`NmsSymbols.hasRedirects` — 지금은 줄이 없어 걸개도 없다, 첫 줄은 PR E).
   읽기 걸개는 `get`·`getBoolean`…`getDouble` 아홉 개 모두(넓히기 포함), 쓰기 걸개는 범주 1 `set*` 일곱 개 — 그래서 생성기가 `long`·`double`·`float` 리다이렉트를 막는다(`float` 는 `setLong` 이 닿는다). 짐 섞기: `[f,t,v] → DUP2_X1 POP DUP2_X2 POP DUP2_X1 POP → [f,t,v,f,t,v]`.
   NMS 이름 힌트가 있는 클래스의 쓰기 걸개는 예전 청크 장벽 알림(`afterFieldSet(f,t)`)도 함께 한다(`barrier` 인자). 핸들 다리는 원래 핸들의 형식 그대로 접근자 핸들을 `asType` 한다.
-  `libraries:` 로 받은 라이브러리 클래스도 서버가 같은 변환기를 거친다(PR 690 검토 조건 1 — 처음에는 변환하지 않아 라이브러리의 리플렉션 도우미가 거울 기본값을 조용히 읽을 수 있었다). 바꿀 것이 없으면 URLClassLoader 가 그대로 정의한다.
+  `libraries:` 로 받은 라이브러리 클래스도 서버가 같은 변환기를 거친다(PR 690 검토 조건 1 — 처음에는 변환하지 않아 라이브러리의 리플렉션 도우미가 거울 기본값을 조용히 읽을 수 있었다). 바꿀 것이 없으면 URLClassLoader 가 그대로 정의한다. 그래서 변환기의 클래스 단위 거절(`UnsupportedOperationException`, 예: 상속 덫)도 라이브러리 클래스에 걸린다. `plugins.compat.nms.strict` 의 로드 거절 판정은 지금처럼 플러그인 jar 만 훑는다.
   한계(가정): `Field::getInt` 같은 메서드 참조와 `Unsafe` 는 걸개가 닿지 않는다 — 아래 훑기에서 리다이렉트 필드 이름과 같은 클래스에 함께 있는 곳 0건.
 - `Unsafe.objectFieldOffset` 은 가정으로 남긴다. **[권장 반영]** PR D 에서 인기 플러그인 100 jar 를 훑어 `Unsafe`·`findVarHandle`·`unreflectVarHandle`·`unreflectGetter`·`unreflectSetter` 가 이 필드들에 쓰이는지 숫자로 확정해 보고서에 싣는다.
   도구 `tools/compat/field-reflect-survey.py`(상수 풀만 읽음 — 클래스 수로 셈). jar 는 서버 러너에 있어 거기서 돌린다.
@@ -279,7 +279,7 @@ PUTFIELD  O.f : D   →  INVOKESTATIC FieldRedirects.set$n (LDecl;D)V     (읽�
 | B | 영역 2: Parrot·Axolotl·Fox·Llama·MushroomCow·Rabbit `setVariant`/`getVariant`/`byId`, Bee `setRolling`(11-27 추가) 연결 줄 + 대상, 반응 확인 | 손 구현 → 독립 검토(엔티티 검토 스레드) | 영역 2 스레드 |
 | C | 필드 리다이렉트 1단계: 명세 `=>`, 접근자·색인(접근 플래그) 생성, `NmsLinker` 바꾸기(색인에 있으면 소유 무관하게 풀기·못 풀면 덫, 핸들 상수·부트스트랩 인자), 빌드 시험, JMH. **거울 필드 없음** — 리플렉션은 지금처럼 없음 | 연결기 변경 → 독립 검토 | 이 스레드 |
 | D | 리플렉션 길 전부 + 거울 필드 선언(한 PR): `Field.get*/set*` 걸개(문턱 없이, 원래 값·인자로), `find*`·`unreflect*` 다리, VarHandle 거절, 껍데기 jar 의 거울 읽기 검사(검토 9), 100 jar 훑기 | 독립 검토 | 이 스레드 |
-| E | 영역 2: `hurtTime`·`hurtDuration`·`hurtMarked` 줄 + `NmsEntityFields`(월드·월드 밖·플레이어), 플레이어 `hurtDuration`·`hurtMarked` 보내기 규칙·서버 속도 값 정리, `setDeltaMovement`/`getDeltaMovement` 연결, 시험 | 독립 검토(엔티티) | 영역 2 스레드(플레이어 서버 쪽은 Sonnet medium 이상 — 동시성) |
+| E | 영역 2: `hurtTime`·`hurtDuration`·`hurtMarked` 줄 + `NmsEntityFields`(월드·월드 밖·플레이어), 플레이어 `hurtDuration`·`hurtMarked` 보내기 규칙·서버 속도 값 정리, `setDeltaMovement`/`getDeltaMovement` 연결, 시험, 기동 시간 측정(걸개를 넣은 뒤 변환 비용 + 바꿀 것 없는 `libraries:` 클래스를 두 번 읽는 비용 — PR 692 검토 사소 1) | 독립 검토(엔티티) | 영역 2 스레드(플레이어 서버 쪽은 Sonnet medium 이상 — 동시성) |
 | F | 범주 2 리플렉션 쓰기 걸개(`setLong`·`setDouble` — 값을 지역 변수에 잠시 두는 꼴)와 시험, 그 뒤 `long`·`double`·`float` 리다이렉트 허용(위치·회전·낙하 거리 같은 흔한 필드) | 독립 검토 | PR 690 검토 권장 4 — 영역 2 가 그 필드를 처음 이을 때 |
 
 A·C 는 파일 대부분이 달라 병렬로 갈 수 있지만 `ShimGenerator`·`ShimSpec` 을 둘 다 건드리므로 A 를 먼저 병합하고 C 를 그 위로 올린다. B 는 A 뒤, D 는 C 뒤, E 는 C 뒤(리플렉션 없이도 직접 접근은 동작 — D 와 병렬 가능). C 만 병합된 상태도 완결된 상태다(직접 접근은 진짜 값, 리플렉션은 지금처럼 정직한 없음).
