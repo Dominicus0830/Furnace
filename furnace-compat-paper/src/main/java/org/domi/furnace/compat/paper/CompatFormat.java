@@ -78,7 +78,11 @@ public final class CompatFormat implements PluginFormat {
 
     /** STARTUP 플러그인을 다 켠 뒤 Paper 순서로 월드를 드러내며 WorldInitEvent·WorldLoadEvent 를 보낸다. */
     @Override
-    public void worldsReady(org.domi.furnace.api.Furnace server) { Compat.revealWorldsAfterStartup(server); }
+    public void worldsReady(org.domi.furnace.api.Furnace server) {
+        try (var life = org.domi.furnace.compat.thread.LifecycleThread.enter()) {   // Paper: 월드 Init·Load 이벤트는 시작 중 주 스레드에서
+            Compat.revealWorldsAfterStartup(server);
+        }
+    }
 
     /** 기본 월드의 Bukkit 생성기·공급자(T-219, bukkit.yml worlds.<이름>.generator 자리). */
     @Override

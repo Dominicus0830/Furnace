@@ -93,78 +93,86 @@ class BukkitGameRuleTest {
 
     @Test
     void setGameRuleFiresEventThenWrites() {
-        assertTrue(world.setGameRule(GameRule.KEEP_INVENTORY, true));
-        assertTrue(rules.getBoolean("keepInventory"));
-        var e = events().get(0);
-        assertNull(e.getCommandSender(), "API 로 바꾸면 보낸 쪽 null");
-        assertSame(GameRule.KEEP_INVENTORY, e.getGameRule());
-        assertEquals("true", e.getValue());
-        assertSame(world, e.getWorld());
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
+            assertTrue(world.setGameRule(GameRule.KEEP_INVENTORY, true));
+            assertTrue(rules.getBoolean("keepInventory"));
+            var e = events().get(0);
+            assertNull(e.getCommandSender(), "API 로 바꾸면 보낸 쪽 null");
+            assertSame(GameRule.KEEP_INVENTORY, e.getGameRule());
+            assertEquals("true", e.getValue());
+            assertSame(world, e.getWorld());
 
-        // 처리기가 바꾼 값이 쓰인다 — 범위 검사 없음(spawnChunkRadius 명령 범위는 0..32)
-        RecorderPlugin.ACTIONS.put("WorldGameRuleChangeEvent", ev -> ((WorldGameRuleChangeEvent) ev).setValue("40"));
-        assertTrue(world.setGameRule(GameRule.SPAWN_CHUNK_RADIUS, 5));
-        assertEquals(40, rules.getInt("spawnChunkRadius"));
+            // 처리기가 바꾼 값이 쓰인다 — 범위 검사 없음(spawnChunkRadius 명령 범위는 0..32)
+            RecorderPlugin.ACTIONS.put("WorldGameRuleChangeEvent", ev -> ((WorldGameRuleChangeEvent) ev).setValue("40"));
+            assertTrue(world.setGameRule(GameRule.SPAWN_CHUNK_RADIUS, 5));
+            assertEquals(40, rules.getInt("spawnChunkRadius"));
 
-        RecorderPlugin.ACTIONS.put("WorldGameRuleChangeEvent", ev -> ((WorldGameRuleChangeEvent) ev).setCancelled(true));
-        assertFalse(world.setGameRule(GameRule.KEEP_INVENTORY, false));
-        assertTrue(rules.getBoolean("keepInventory"), "취소하면 그대로");
-        assertThrows(IllegalArgumentException.class, () -> world.setGameRule(GameRule.KEEP_INVENTORY, null));
-        assertThrows(IllegalArgumentException.class, () -> world.setGameRule(null, true));
+            RecorderPlugin.ACTIONS.put("WorldGameRuleChangeEvent", ev -> ((WorldGameRuleChangeEvent) ev).setCancelled(true));
+            assertFalse(world.setGameRule(GameRule.KEEP_INVENTORY, false));
+            assertTrue(rules.getBoolean("keepInventory"), "취소하면 그대로");
+            assertThrows(IllegalArgumentException.class, () -> world.setGameRule(GameRule.KEEP_INVENTORY, null));
+            assertThrows(IllegalArgumentException.class, () -> world.setGameRule(null, true));
+        }
     }
 
     @Test
     void setGameRuleValueParsesLikeVanilla() {
-        assertFalse(world.setGameRuleValue(null, "1"));
-        assertFalse(world.setGameRuleValue("randomTickSpeed", null));
-        assertFalse(world.setGameRuleValue("noSuchRule", "1"));
-        assertThrows(IllegalArgumentException.class, () -> world.setGameRuleValue("", "1"));
-        assertTrue(events().isEmpty());
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
+            assertFalse(world.setGameRuleValue(null, "1"));
+            assertFalse(world.setGameRuleValue("randomTickSpeed", null));
+            assertFalse(world.setGameRuleValue("noSuchRule", "1"));
+            assertThrows(IllegalArgumentException.class, () -> world.setGameRuleValue("", "1"));
+            assertTrue(events().isEmpty());
 
-        assertTrue(world.setGameRuleValue("randomTickSpeed", "12"));
-        assertEquals(12, rules.getInt("randomTickSpeed"));
-        assertTrue(world.setGameRuleValue("randomTickSpeed", "abc"), "바닐라 deserialize: 숫자 아님은 0");
-        assertEquals(0, rules.getInt("randomTickSpeed"));
-        assertTrue(world.setGameRuleValue("doFireTick", "yes"), "Boolean.parseBoolean");
-        assertFalse(rules.getBoolean("doFireTick"));
-        assertTrue(world.setGameRuleValue("doFireTick", "TRUE"));
-        assertTrue(rules.getBoolean("doFireTick"));
-        assertSame(GameRule.DO_FIRE_TICK, events().get(events().size() - 1).getGameRule());
+            assertTrue(world.setGameRuleValue("randomTickSpeed", "12"));
+            assertEquals(12, rules.getInt("randomTickSpeed"));
+            assertTrue(world.setGameRuleValue("randomTickSpeed", "abc"), "바닐라 deserialize: 숫자 아님은 0");
+            assertEquals(0, rules.getInt("randomTickSpeed"));
+            assertTrue(world.setGameRuleValue("doFireTick", "yes"), "Boolean.parseBoolean");
+            assertFalse(rules.getBoolean("doFireTick"));
+            assertTrue(world.setGameRuleValue("doFireTick", "TRUE"));
+            assertTrue(rules.getBoolean("doFireTick"));
+            assertSame(GameRule.DO_FIRE_TICK, events().get(events().size() - 1).getGameRule());
+        }
     }
 
     @Test
     void keepSpawnInMemoryIsSpawnChunkRadius() {
-        assertTrue(world.getKeepSpawnInMemory());
-        world.setKeepSpawnInMemory(false);
-        assertEquals(0, rules.getInt("spawnChunkRadius"));
-        assertFalse(world.getKeepSpawnInMemory());
-        rules.set("spawnChunkRadius", 7);
-        world.setKeepSpawnInMemory(true);
-        assertEquals(2, rules.getInt("spawnChunkRadius"), "켜면 기본값으로");
-        assertTrue(world.getKeepSpawnInMemory());
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
+            assertTrue(world.getKeepSpawnInMemory());
+            world.setKeepSpawnInMemory(false);
+            assertEquals(0, rules.getInt("spawnChunkRadius"));
+            assertFalse(world.getKeepSpawnInMemory());
+            rules.set("spawnChunkRadius", 7);
+            world.setKeepSpawnInMemory(true);
+            assertEquals(2, rules.getInt("spawnChunkRadius"), "켜면 기본값으로");
+            assertTrue(world.getKeepSpawnInMemory());
+        }
     }
 
     /** T141E4a-D1 결정 B: 주 오버월드(시계 주인)가 아닌 월드에서 바꾸면 무시한다(게임 규칙은 서버 전체 하나). 읽기는 전체 값. */
     @Test
     void keepSpawnInMemoryFromOtherWorldIsIgnored() {
-        var real = ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle();
-        var other = (org.domi.furnace.api.world.World) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
-                new Class<?>[]{org.domi.furnace.api.world.World.class}, (proxy, m, args) -> switch (m.getName()) {
-                    case "ownsClock" -> false;
-                    case "dimension" -> "minecraft:the_nether";
-                    case "name" -> "world_nether";
-                    default -> m.invoke(real, args);
-                });
-        var nether = new org.bukkit.craftbukkit.CraftWorld(other);
-        int before = events().size();
-        assertTrue(nether.getKeepSpawnInMemory());
-        nether.setKeepSpawnInMemory(false);
-        assertEquals(2, rules.getInt("spawnChunkRadius"), "무시");
-        assertTrue(nether.getKeepSpawnInMemory());
-        assertEquals(before, events().size(), "무시하면 WorldGameRuleChangeEvent 도 없다");
-        world.setKeepSpawnInMemory(false);
-        assertFalse(nether.getKeepSpawnInMemory(), "읽기는 서버 전체 값");
-        world.setKeepSpawnInMemory(true);
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
+            var real = ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle();
+            var other = (org.domi.furnace.api.world.World) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[]{org.domi.furnace.api.world.World.class}, (proxy, m, args) -> switch (m.getName()) {
+                        case "ownsClock" -> false;
+                        case "dimension" -> "minecraft:the_nether";
+                        case "name" -> "world_nether";
+                        default -> m.invoke(real, args);
+                    });
+            var nether = new org.bukkit.craftbukkit.CraftWorld(other);
+            int before = events().size();
+            assertTrue(nether.getKeepSpawnInMemory());
+            nether.setKeepSpawnInMemory(false);
+            assertEquals(2, rules.getInt("spawnChunkRadius"), "무시");
+            assertTrue(nether.getKeepSpawnInMemory());
+            assertEquals(before, events().size(), "무시하면 WorldGameRuleChangeEvent 도 없다");
+            world.setKeepSpawnInMemory(false);
+            assertFalse(nether.getKeepSpawnInMemory(), "읽기는 서버 전체 값");
+            world.setKeepSpawnInMemory(true);
+        }
     }
 
     @Test

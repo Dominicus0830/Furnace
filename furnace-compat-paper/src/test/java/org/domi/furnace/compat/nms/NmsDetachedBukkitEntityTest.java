@@ -215,42 +215,44 @@ class NmsDetachedBukkitEntityTest {
     /** Paper: 월드 밖 엔티티도 원인 있는 지우기 직전에 EntityRemoveEvent(Bukkit remove = PLUGIN, 생성 중이면 없음, 원인 없는 discard 는 없음). */
     @Test
     void removingADetachedEntityFiresEntityRemoveEventLikePaper() {
-        List<String> seen = new CopyOnWriteArrayList<>();
-        List<Object> entities = new CopyOnWriteArrayList<>();
-        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
-            var ev = (org.bukkit.event.entity.EntityRemoveEvent) e;
-            seen.add(ev.getCause().name());
-            entities.add(ev.getEntity());
-        }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
-        org.bukkit.event.entity.EntityRemoveEvent.getHandlerList().register(rl);
-        try {
-            Entity a = create("minecraft:pig", 0.5, 56.5);
-            CraftEntity ab = a.getBukkitEntity();
-            ab.remove();
-            assertEquals(List.of("PLUGIN"), seen, "Bukkit remove 는 원인 PLUGIN");
-            assertSame(ab, entities.get(0), "이벤트의 엔티티가 그 Bukkit 엔티티");
-            assertTrue(a.isRemoved());
-            assertFalse(on(() -> level.addFreshEntity(a, SpawnReason.CUSTOM)), "지운 엔티티는 넣지 않는다");
-            ab.remove();
-            assertEquals(List.of("PLUGIN", "PLUGIN"), seen, "이미 지워진 엔티티도 원인이 있으면 다시 낸다(Paper setRemoved)");
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
+            List<String> seen = new CopyOnWriteArrayList<>();
+            List<Object> entities = new CopyOnWriteArrayList<>();
+            var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
+                var ev = (org.bukkit.event.entity.EntityRemoveEvent) e;
+                seen.add(ev.getCause().name());
+                entities.add(ev.getEntity());
+            }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+            org.bukkit.event.entity.EntityRemoveEvent.getHandlerList().register(rl);
+            try {
+                Entity a = create("minecraft:pig", 0.5, 56.5);
+                CraftEntity ab = a.getBukkitEntity();
+                ab.remove();
+                assertEquals(List.of("PLUGIN"), seen, "Bukkit remove 는 원인 PLUGIN");
+                assertSame(ab, entities.get(0), "이벤트의 엔티티가 그 Bukkit 엔티티");
+                assertTrue(a.isRemoved());
+                assertFalse(on(() -> level.addFreshEntity(a, SpawnReason.CUSTOM)), "지운 엔티티는 넣지 않는다");
+                ab.remove();
+                assertEquals(List.of("PLUGIN", "PLUGIN"), seen, "이미 지워진 엔티티도 원인이 있으면 다시 낸다(Paper setRemoved)");
 
-            seen.clear();
-            Entity b = create("minecraft:cow", 0.5, 57.5);
-            b.discard();
-            assertEquals(List.of(), seen, "원인 없는 discard 는 이벤트 없음");
-            Entity c = create("minecraft:cow", 0.5, 58.5);
-            c.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN);
-            assertEquals(List.of("DESPAWN"), seen);
-            assertTrue(c.isRemoved());
+                seen.clear();
+                Entity b = create("minecraft:cow", 0.5, 57.5);
+                b.discard();
+                assertEquals(List.of(), seen, "원인 없는 discard 는 이벤트 없음");
+                Entity c = create("minecraft:cow", 0.5, 58.5);
+                c.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+                assertEquals(List.of("DESPAWN"), seen);
+                assertTrue(c.isRemoved());
 
-            seen.clear();
-            Entity g = create("minecraft:cow", 0.5, 59.5);
-            g.generation = true;
-            g.getBukkitEntity().remove();
-            assertEquals(List.of(), seen, "월드 생성 중에는 원인이 없다(Paper CraftEntity#remove)");
-            assertTrue(g.isRemoved());
-        } finally {
-            org.bukkit.event.entity.EntityRemoveEvent.getHandlerList().unregister(rl);
+                seen.clear();
+                Entity g = create("minecraft:cow", 0.5, 59.5);
+                g.generation = true;
+                g.getBukkitEntity().remove();
+                assertEquals(List.of(), seen, "월드 생성 중에는 원인이 없다(Paper CraftEntity#remove)");
+                assertTrue(g.isRemoved());
+            } finally {
+                org.bukkit.event.entity.EntityRemoveEvent.getHandlerList().unregister(rl);
+            }
         }
     }
 
@@ -267,7 +269,7 @@ class NmsDetachedBukkitEntityTest {
             if (cancelSlow[0] && ev.getModifiedType() == org.bukkit.potion.PotionEffectType.SLOWNESS) ev.setCancelled(true);
         }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
         org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
-        try {
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
             assertTrue(b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 1)));
             assertTrue(b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS, 200, 0)), "Paper addPotionEffect 는 취소돼도 true");
             assertTrue(b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SPEED));
@@ -300,7 +302,7 @@ class NmsDetachedBukkitEntityTest {
             ev.setOverride(false);   // 센 효과가 덮을 때지만 처리기가 막는다
         }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
         org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
-        try {
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
             b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 100, 0));
             b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 3));
             assertEquals(0, b.getPotionEffect(org.bukkit.potion.PotionEffectType.SPEED).getAmplifier(), "덮기를 막아 약한 효과가 남는다");
@@ -323,7 +325,7 @@ class NmsDetachedBukkitEntityTest {
         var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> seen.add("x"),
                 org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
         org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
-        try {
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
             b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 1));
             assertEquals(1, seen.size());
             b.remove();
@@ -337,60 +339,64 @@ class NmsDetachedBukkitEntityTest {
 
     @Test
     void teleportOfADetachedEntityFollowsPaper() {
-        Entity pig = create("minecraft:pig", 0.5, 50.5);
-        CraftEntity b = pig.getBukkitEntity();
-        List<org.bukkit.event.entity.EntityTeleportEvent> seen = new CopyOnWriteArrayList<>();
-        org.bukkit.Location[] redirect = {null};
-        boolean[] cancel = {false};
-        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
-            var ev = (org.bukkit.event.entity.EntityTeleportEvent) e;
-            seen.add(ev);
-            if (cancel[0]) ev.setCancelled(true);
-            if (redirect[0] != null) ev.setTo(redirect[0]);
-        }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
-        org.bukkit.event.entity.EntityTeleportEvent.getHandlerList().register(rl);
-        try {
-            var from = b.getLocation();
-            var to = new org.bukkit.Location(world, at.x() + 3.5, at.y() + 2, at.z() + 4.5, 90f, 10f);
-            assertTrue(b.teleport(to));
-            assertEquals(1, seen.size());
-            assertSame(b, seen.get(0).getEntity());
-            assertEquals(from.getX(), seen.get(0).getFrom().getX());
-            assertEquals(to.getX(), b.getLocation().getX());
-            assertEquals(to.getY(), b.getLocation().getY());
-            assertEquals(to.getZ(), b.getLocation().getZ());
-            assertEquals(90f, b.getLocation().getYaw());
-            assertEquals(10f, b.getLocation().getPitch());
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
+            Entity pig = create("minecraft:pig", 0.5, 50.5);
+            CraftEntity b = pig.getBukkitEntity();
+            List<org.bukkit.event.entity.EntityTeleportEvent> seen = new CopyOnWriteArrayList<>();
+            org.bukkit.Location[] redirect = {null};
+            boolean[] cancel = {false};
+            var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
+                var ev = (org.bukkit.event.entity.EntityTeleportEvent) e;
+                seen.add(ev);
+                if (cancel[0]) ev.setCancelled(true);
+                if (redirect[0] != null) ev.setTo(redirect[0]);
+            }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+            org.bukkit.event.entity.EntityTeleportEvent.getHandlerList().register(rl);
+            try {
+                var from = b.getLocation();
+                var to = new org.bukkit.Location(world, at.x() + 3.5, at.y() + 2, at.z() + 4.5, 90f, 10f);
+                assertTrue(b.teleport(to));
+                assertEquals(1, seen.size());
+                assertSame(b, seen.get(0).getEntity());
+                assertEquals(from.getX(), seen.get(0).getFrom().getX());
+                assertEquals(to.getX(), b.getLocation().getX());
+                assertEquals(to.getY(), b.getLocation().getY());
+                assertEquals(to.getZ(), b.getLocation().getZ());
+                assertEquals(90f, b.getLocation().getYaw());
+                assertEquals(10f, b.getLocation().getPitch());
 
-            cancel[0] = true;
-            assertFalse(b.teleport(new org.bukkit.Location(world, at.x() + 9.5, at.y(), at.z() + 9.5)), "취소하면 거짓·그대로");
-            assertEquals(to.getX(), b.getLocation().getX());
-            cancel[0] = false;
+                cancel[0] = true;
+                assertFalse(b.teleport(new org.bukkit.Location(world, at.x() + 9.5, at.y(), at.z() + 9.5)), "취소하면 거짓·그대로");
+                assertEquals(to.getX(), b.getLocation().getX());
+                cancel[0] = false;
 
-            redirect[0] = new org.bukkit.Location(world, at.x() + 6.5, at.y(), at.z() + 7.5, 45f, 0f);
-            assertTrue(b.teleport(new org.bukkit.Location(world, at.x() + 9.5, at.y(), at.z() + 9.5)));
-            assertEquals(at.x() + 6.5, b.getLocation().getX(), "이벤트가 바꾼 도착 위치를 쓴다");
-            redirect[0] = null;
+                redirect[0] = new org.bukkit.Location(world, at.x() + 6.5, at.y(), at.z() + 7.5, 45f, 0f);
+                assertTrue(b.teleport(new org.bukkit.Location(world, at.x() + 9.5, at.y(), at.z() + 9.5)));
+                assertEquals(at.x() + 6.5, b.getLocation().getX(), "이벤트가 바꾼 도착 위치를 쓴다");
+                redirect[0] = null;
 
-            assertThrows(IllegalArgumentException.class, () -> b.teleport((org.bukkit.Location) null));
-            assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
-            assertEquals(at.x() + 6.5, b.getLocation().getX(), 0.001, "넣은 뒤에도 옮긴 자리");
-            assertEquals(45f, b.getLocation().getYaw(), 0.001f);
-            on(() -> { b.remove(); return null; });
-        } finally {
-            org.bukkit.event.entity.EntityTeleportEvent.getHandlerList().unregister(rl);
+                assertThrows(IllegalArgumentException.class, () -> b.teleport((org.bukkit.Location) null));
+                assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
+                assertEquals(at.x() + 6.5, b.getLocation().getX(), 0.001, "넣은 뒤에도 옮긴 자리");
+                assertEquals(45f, b.getLocation().getYaw(), 0.001f);
+                on(() -> { b.remove(); return null; });
+            } finally {
+                org.bukkit.event.entity.EntityTeleportEvent.getHandlerList().unregister(rl);
+            }
         }
     }
 
     @Test
     void teleportOfARemovedDetachedEntityIsFalseAndToAnotherWorldIsAClearError() {
-        Entity cow = create("minecraft:cow", 0.5, 51.5);
-        CraftEntity b = cow.getBukkitEntity();
-        var other = org.bukkit.Bukkit.getWorlds().stream().filter(w -> !w.equals(world)).findFirst();
-        other.ifPresent(w -> assertThrows(UnsupportedFeature.class, () -> b.teleport(new org.bukkit.Location(w, 0, 80, 0))));
-        b.remove();
-        assertFalse(b.teleport(new org.bukkit.Location(world, at.x() + 1.5, at.y(), at.z() + 1.5)), "지워진 엔티티는 거짓");
-        other.ifPresent(w -> assertFalse(b.teleport(new org.bukkit.Location(w, 0, 80, 0)), "지워진 엔티티는 다른 월드라도 거짓(Paper 순서)"));
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
+            Entity cow = create("minecraft:cow", 0.5, 51.5);
+            CraftEntity b = cow.getBukkitEntity();
+            var other = org.bukkit.Bukkit.getWorlds().stream().filter(w -> !w.equals(world)).findFirst();
+            other.ifPresent(w -> assertThrows(UnsupportedFeature.class, () -> b.teleport(new org.bukkit.Location(w, 0, 80, 0))));
+            b.remove();
+            assertFalse(b.teleport(new org.bukkit.Location(world, at.x() + 1.5, at.y(), at.z() + 1.5)), "지워진 엔티티는 거짓");
+            other.ifPresent(w -> assertFalse(b.teleport(new org.bukkit.Location(w, 0, 80, 0)), "지워진 엔티티는 다른 월드라도 거짓(Paper 순서)"));
+        }
     }
 
     @Test

@@ -1,5 +1,11 @@
 # 틱 스레드가 아닌 곳에서 부른 "동기" 이벤트를 Paper 처럼 막을까 (2026-12-04)
 
+**결정: 나) — 코디네이터 확정(도미니코 위임, 2026-12-04).** 원칙 "Paper≠바닐라면 호환 면은 Paper" 에 따름. Furnace 자체 플러그인 API 의 여러 스레드 허용은 그대로 — 규칙은 Bukkit 동기 이벤트에만.
+
+**구현:**
+- PR A: 호환 계층 `SimplePluginManager.callEvent`(플러그인·호환 계층이 직접 부르는 Bukkit 이벤트). 틱 스레드·`PrimaryThread` 표시·플러그인 수명 주기 구간(`LifecycleThread` — onLoad·onEnable·onDisable·월드 공개, Paper 주 스레드)은 허용, 종료 중이면 허용.
+- PR B(설계 중): 서버가 내고 EventBridge 가 Bukkit 처리기로 넘기는 이벤트(월드 경계 변경 등)는 callEvent 를 거치지 않는다 — 버스 쪽에 호환 계층이 매핑한 동기 이벤트만 거는 규칙이 필요. 위 경계 예는 PR B 에서 Paper 와 같아진다.
+
 **무엇:** Bukkit 이벤트에는 "동기"(주 스레드에서만 부르는 것)와 "비동기"가 있다. Paper 1.21.1 은 동기 이벤트를 주 스레드가 아닌 곳에서 부르면
 `IllegalStateException("… may only be triggered synchronously.")` 을 던진다(`PaperEventManager.callEvent`, Paper 소스에서 확인).
 

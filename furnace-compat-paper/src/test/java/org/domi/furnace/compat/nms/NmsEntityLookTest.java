@@ -276,65 +276,67 @@ class NmsEntityLookTest {
      */
     @Test
     void tamableAndFoxSitLikePaper() {
-        var fresh = (net.minecraft.world.entity.animal.Wolf) EntityType.WOLF.create(world.getHandle());
-        fresh.setInSittingPose(true, false);
-        assertEquals(1, ((Byte) tamableFlags(fresh)) & 1, "월드 밖 늑대 앉음 깃발");
-        var freshFox = (net.minecraft.world.entity.animal.Fox) EntityType.FOX.create(world.getHandle());
-        freshFox.setSitting(true, false);   // 기록·재생(예외 없음)
-        // 월드 밖 엔티티도 Bukkit 엔티티가 있다: 한 인자 꼴은 그 객체로 Bukkit EntityToggleSitEvent 를 내고, 취소면 그대로, 아니면 이벤트 없이 기록한다
-        List<Object> bukkitSeen = new java.util.concurrent.CopyOnWriteArrayList<>();
-        boolean[] cancel = {true};
-        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
-            var ev = (io.papermc.paper.event.entity.EntityToggleSitEvent) e;
-            bukkitSeen.add(ev.getEntity());
-            if (cancel[0]) ev.setCancelled(true);
-        }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
-        io.papermc.paper.event.entity.EntityToggleSitEvent.getHandlerList().register(rl);
-        try {
-            fresh.setInSittingPose(false);
-            assertEquals(1, ((Byte) tamableFlags(fresh)) & 1, "취소하면 월드 밖 늑대는 그대로 앉아 있다");
-            cancel[0] = false;
-            fresh.setInSittingPose(false);
-            assertEquals(0, ((Byte) tamableFlags(fresh)) & 1, "취소하지 않으면 일어선다(이벤트를 한 번만 낸다)");
-            freshFox.setSitting(false);
-            assertEquals(3, bukkitSeen.size());
-            assertSame(fresh.getBukkitEntity(), bukkitSeen.get(0), "이벤트의 엔티티가 그 NMS 엔티티의 Bukkit 엔티티");
-            assertSame(fresh.getBukkitEntity(), bukkitSeen.get(1));
-            assertSame(freshFox.getBukkitEntity(), bukkitSeen.get(2));
-        } finally {
-            io.papermc.paper.event.entity.EntityToggleSitEvent.getHandlerList().unregister(rl);
-        }
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
+            var fresh = (net.minecraft.world.entity.animal.Wolf) EntityType.WOLF.create(world.getHandle());
+            fresh.setInSittingPose(true, false);
+            assertEquals(1, ((Byte) tamableFlags(fresh)) & 1, "월드 밖 늑대 앉음 깃발");
+            var freshFox = (net.minecraft.world.entity.animal.Fox) EntityType.FOX.create(world.getHandle());
+            freshFox.setSitting(true, false);   // 기록·재생(예외 없음)
+            // 월드 밖 엔티티도 Bukkit 엔티티가 있다: 한 인자 꼴은 그 객체로 Bukkit EntityToggleSitEvent 를 내고, 취소면 그대로, 아니면 이벤트 없이 기록한다
+            List<Object> bukkitSeen = new java.util.concurrent.CopyOnWriteArrayList<>();
+            boolean[] cancel = {true};
+            var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
+                var ev = (io.papermc.paper.event.entity.EntityToggleSitEvent) e;
+                bukkitSeen.add(ev.getEntity());
+                if (cancel[0]) ev.setCancelled(true);
+            }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+            io.papermc.paper.event.entity.EntityToggleSitEvent.getHandlerList().register(rl);
+            try {
+                fresh.setInSittingPose(false);
+                assertEquals(1, ((Byte) tamableFlags(fresh)) & 1, "취소하면 월드 밖 늑대는 그대로 앉아 있다");
+                cancel[0] = false;
+                fresh.setInSittingPose(false);
+                assertEquals(0, ((Byte) tamableFlags(fresh)) & 1, "취소하지 않으면 일어선다(이벤트를 한 번만 낸다)");
+                freshFox.setSitting(false);
+                assertEquals(3, bukkitSeen.size());
+                assertSame(fresh.getBukkitEntity(), bukkitSeen.get(0), "이벤트의 엔티티가 그 NMS 엔티티의 Bukkit 엔티티");
+                assertSame(fresh.getBukkitEntity(), bukkitSeen.get(1));
+                assertSame(freshFox.getBukkitEntity(), bukkitSeen.get(2));
+            } finally {
+                io.papermc.paper.event.entity.EntityToggleSitEvent.getHandlerList().unregister(rl);
+            }
 
-        List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
-        // 서버 이벤트를 취소하는 구독(Bukkit EntityToggleSitEvent 로 잇는 다리는 EventBridgeTest 가 본다)
-        var sub = server.api().events().subscribe(server.plugin(org.domi.furnace.compat.CompatTestPlugin.class),
-                org.domi.furnace.api.event.entity.EntityToggleSitEvent.class, org.domi.furnace.api.event.EventPriority.NORMAL, false, e -> {
-                    seen.add(e.entity().type() + ":" + e.sitting());
-                    e.setCancelled(true);
+            List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+            // 서버 이벤트를 취소하는 구독(Bukkit EntityToggleSitEvent 로 잇는 다리는 EventBridgeTest 가 본다)
+            var sub = server.api().events().subscribe(server.plugin(org.domi.furnace.compat.CompatTestPlugin.class),
+                    org.domi.furnace.api.event.entity.EntityToggleSitEvent.class, org.domi.furnace.api.event.EventPriority.NORMAL, false, e -> {
+                        seen.add(e.entity().type() + ":" + e.sitting());
+                        e.setCancelled(true);
+                    });
+            try {
+                CraftEntity wolf = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.WOLF));
+                CraftEntity fox = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.FOX));
+                var w = (net.minecraft.world.entity.animal.Wolf) wolf.getHandle();
+                var f = (net.minecraft.world.entity.animal.Fox) fox.getHandle();
+                on(() -> {
+                    var sw = org.domi.furnace.api.internal.Internals.get().entityNow(wolf.furnaceHandle(), org.domi.furnace.server.entity.Wolf.class);
+                    var sf = org.domi.furnace.api.internal.Internals.get().entityNow(fox.furnaceHandle(), org.domi.furnace.server.entity.Fox.class);
+                    w.setInSittingPose(true);
+                    assertFalse(sw.isInSittingPose(), "취소하면 앉지 않는다");
+                    w.setInSittingPose(true, false);
+                    assertTrue(sw.isInSittingPose(), "이벤트 없는 꼴은 앉는다");
+                    f.setSitting(true);
+                    assertFalse(sf.isSitting(), "취소하면 여우도 앉지 않는다");
+                    f.setSitting(true, false);
+                    assertTrue(sf.isSitting());
+                    wolf.remove();
+                    fox.remove();
+                    return null;
                 });
-        try {
-            CraftEntity wolf = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.WOLF));
-            CraftEntity fox = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.FOX));
-            var w = (net.minecraft.world.entity.animal.Wolf) wolf.getHandle();
-            var f = (net.minecraft.world.entity.animal.Fox) fox.getHandle();
-            on(() -> {
-                var sw = org.domi.furnace.api.internal.Internals.get().entityNow(wolf.furnaceHandle(), org.domi.furnace.server.entity.Wolf.class);
-                var sf = org.domi.furnace.api.internal.Internals.get().entityNow(fox.furnaceHandle(), org.domi.furnace.server.entity.Fox.class);
-                w.setInSittingPose(true);
-                assertFalse(sw.isInSittingPose(), "취소하면 앉지 않는다");
-                w.setInSittingPose(true, false);
-                assertTrue(sw.isInSittingPose(), "이벤트 없는 꼴은 앉는다");
-                f.setSitting(true);
-                assertFalse(sf.isSitting(), "취소하면 여우도 앉지 않는다");
-                f.setSitting(true, false);
-                assertTrue(sf.isSitting());
-                wolf.remove();
-                fox.remove();
-                return null;
-            });
-            assertEquals(List.of("minecraft:wolf:true", "minecraft:fox:true"), seen, "한 인자 꼴만 이벤트를 낸다");
-        } finally {
-            sub.unsubscribe();
+                assertEquals(List.of("minecraft:wolf:true", "minecraft:fox:true"), seen, "한 인자 꼴만 이벤트를 낸다");
+            } finally {
+                sub.unsubscribe();
+            }
         }
     }
 

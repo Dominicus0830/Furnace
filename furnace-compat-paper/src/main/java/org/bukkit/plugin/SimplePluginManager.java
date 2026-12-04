@@ -179,13 +179,16 @@ public final class SimplePluginManager implements PluginManager {
     /**
      * Bukkit 이벤트를 Bukkit 처리기에게 돌린다(플러그인이 직접 만든 이벤트). Furnace 이벤트 버스에는 나가지 않는다 —
      * Furnace 가 발화하는 이벤트는 EventBridge 가 Bukkit 이벤트로 바꿔 같은 처리기에 전달한다.
-     * Paper 처럼 비동기 이벤트를 주 스레드에서 부르면 IllegalStateException. 반대(동기 이벤트를 주 스레드 밖에서)는 막지 않는다 —
-     * Furnace 의 이벤트는 region 스레드에서 오므로 그 안에서 부르는 사용자 이벤트가 모두 막히기 때문이다.
+     * Paper 처럼 비동기 이벤트를 주 스레드에서 부르면 IllegalStateException. 동기 이벤트를 <b>틱 스레드(전역·region·region 작업 스레드, 또는 호환 계층이
+     * 주 스레드로 표시한 곳)가 아닌 곳</b>에서 부르면 Paper 와 같은 문구로 IllegalStateException — 종료 중이면 막지 않는다(Paper 와 같다). Furnace 에는 주 스레드가
+     * 여럿이라 Paper 의 "주 스레드" 대신 틱 스레드를 본다(region 스레드에서 정상으로 부른 이벤트는 그대로). 결정: docs/user-todo/entries/2026-12-04-sync-event-off-tick-thread.md.
      */
     @Override
     public void callEvent(Event event) {
         if (event.isAsynchronous() && server.isPrimaryThread()) {
             throw new IllegalStateException(event.getEventName() + " may only be triggered asynchronously.");
+        } else if (!event.isAsynchronous() && !onTickThread() && !org.domi.furnace.api.Furnace.server().isStopping()) {
+            throw new IllegalStateException(event.getEventName() + " may only be triggered synchronously.");
         }
         for (RegisteredListener rl : event.getHandlers().getRegisteredListeners()) {
             if (!rl.getPlugin().isEnabled()) continue;
@@ -195,6 +198,12 @@ public final class SimplePluginManager implements PluginManager {
                 server.getLogger().log(Level.SEVERE, "Could not pass event " + event.getEventName() + " to " + rl.getPlugin().getDescription().getFullName(), ex);
             }
         }
+    }
+
+    /** 동기 이벤트를 불러도 되는 스레드: 서버 틱 스레드(전역·region·region 작업), 호환 계층이 주 스레드로 표시한 곳, 플러그인 수명 주기 구간(Paper 주 스레드). */
+    private static boolean onTickThread() {
+        return org.domi.furnace.compat.thread.PrimaryThread.isPrimary() || org.domi.furnace.compat.thread.LifecycleThread.active()
+                || org.domi.furnace.api.Furnace.server().scheduler().isTickThread();
     }
 
     /** 플러그인 자신의 이벤트가 껍데기 Paper 이벤트의 하위면 HandlerList 를 그 껍데기 상위에서 찾게 된다 — 그 상위가 껍데기인가(HandlerList 를 만들지 않고 본다). */

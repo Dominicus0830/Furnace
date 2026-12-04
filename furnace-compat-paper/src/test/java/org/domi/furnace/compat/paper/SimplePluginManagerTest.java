@@ -286,6 +286,39 @@ class SimplePluginManagerTest {
         }
     }
 
+    static final class SyncPing extends Event {
+        private static final HandlerList H = new HandlerList();
+
+        @Override
+        public HandlerList getHandlers() { return H; }
+
+        public static HandlerList getHandlerList() { return H; }
+    }
+
+    /** 결정 2026-12-04-sync-event-off-tick-thread: 동기 이벤트를 틱 스레드 밖(플러그인 비동기 작업 등)에서 부르면 Paper 와 같은 문구로 예외. */
+    @Test
+    void syncEventOffTheTickThreadsIsRejectedLikePaper() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            PluginManager pm = Bukkit.getPluginManager();
+            IllegalStateException e = assertThrows(IllegalStateException.class, () -> pm.callEvent(new SyncPing()));   // 시험 스레드는 틱 스레드가 아니다
+            assertEquals("SyncPing may only be triggered synchronously.", e.getMessage());
+            Thread async = new Thread(() -> pm.callEvent(new SyncPing()));
+            java.util.concurrent.atomic.AtomicReference<Throwable> seen = new java.util.concurrent.atomic.AtomicReference<>();
+            async.setUncaughtExceptionHandler((t, x) -> seen.set(x));
+            async.start();
+            async.join();
+            assertTrue(seen.get() instanceof IllegalStateException, "plugin async thread: " + seen.get());
+            server.onGlobal(() -> { pm.callEvent(new SyncPing()); return null; });   // 전역 틱 스레드
+            server.onRegion(new org.domi.furnace.api.world.BlockPos(0, 64, 0), () -> { pm.callEvent(new SyncPing()); return null; });   // region 스레드
+            try (var main = PrimaryThread.enter()) {
+                pm.callEvent(new SyncPing());   // 호환 계층이 주 스레드로 표시한 곳
+            }
+            try (var life = org.domi.furnace.compat.thread.LifecycleThread.enter()) {
+                pm.callEvent(new SyncPing());   // 플러그인 수명 주기(onEnable 등 — Paper 주 스레드)
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ 권한
 
     @Test

@@ -37,13 +37,15 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
         if (bukkitDescription.getAPIVersion() == null) {
             logger().warning(CompatLang.t("compat.no-api-version"));
         }
-        plugin.onLoad();
+        try (var life = org.domi.furnace.compat.thread.LifecycleThread.enter()) {   // Paper: 주 스레드 — 동기 이벤트를 불러도 된다
+            plugin.onLoad();
+        }
     }
 
     /** Bukkit 처럼 켜기 직전에 plugin.yml 의 명령을 만들어 명령 지도에 올린다 — 그래서 onLoad 에서는 getCommand 가 null 이다. */
     @Override
     public void onEnable() {
-        try {
+        try (var life = org.domi.furnace.compat.thread.LifecycleThread.enter()) {   // Paper: 주 스레드 — 동기 이벤트(서비스 등록 등)를 불러도 된다
             List<Command> declared = PluginCommandYamlParser.parse(plugin);
             if (!declared.isEmpty()) Compat.commandMap().registerAll(bukkitDescription.getName(), declared);
             EventBridge.watchQuit(this);   // 이벤트를 안 듣는 플러그인도 퇴장 때 권한 구독이 걷히게
@@ -56,7 +58,7 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
 
     @Override
     public void onDisable() {
-        try {
+        try (var life = org.domi.furnace.compat.thread.LifecycleThread.enter()) {
             plugin.onDisable();
         } finally {
             HandlerList.unregisterAll(plugin);

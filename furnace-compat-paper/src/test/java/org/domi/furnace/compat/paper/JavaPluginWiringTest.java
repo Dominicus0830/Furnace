@@ -400,43 +400,45 @@ class JavaPluginWiringTest {
 
     @Test
     void servicesOrderByPriorityFireEventsAndGoAwayWithThePlugin() throws Exception {
-        try (FurnaceTestServer server = start()) {
-            ServicesManager sm = Bukkit.getServicesManager();
-            Plugin p = plugin();
-            List<String> events = new ArrayList<>();
-            Bukkit.getPluginManager().registerEvents(new Listener() {
-                @EventHandler
-                public void reg(ServiceRegisterEvent e) { events.add("+" + ((Bank) e.getProvider().getProvider()).name()); }
+        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
+            try (FurnaceTestServer server = start()) {
+                ServicesManager sm = Bukkit.getServicesManager();
+                Plugin p = plugin();
+                List<String> events = new ArrayList<>();
+                Bukkit.getPluginManager().registerEvents(new Listener() {
+                    @EventHandler
+                    public void reg(ServiceRegisterEvent e) { events.add("+" + ((Bank) e.getProvider().getProvider()).name()); }
 
-                @EventHandler
-                public void unreg(ServiceUnregisterEvent e) { events.add("-" + ((Bank) e.getProvider().getProvider()).name()); }
-            }, p);
-            Bank low = () -> "low";
-            Bank high = () -> "high";
-            Bank high2 = () -> "high2";
-            sm.register(Bank.class, low, p, ServicePriority.Low);
-            assertSame(low, sm.load(Bank.class));
-            sm.register(Bank.class, high, p, ServicePriority.High);
-            assertSame(high, sm.load(Bank.class), "높은 우선순위가 앞");
-            sm.register(Bank.class, high2, p, ServicePriority.High);
-            assertSame(high2, sm.load(Bank.class), "같은 우선순위는 Bukkit 의 이진 탐색 자리(나중 것이 앞)");
-            RegisteredServiceProvider<Bank> reg = sm.getRegistration(Bank.class);
-            assertSame(p, reg.getPlugin());
-            assertEquals(ServicePriority.High, reg.getPriority());
-            assertEquals(3, sm.getRegistrations(Bank.class).size());
-            assertEquals(3, sm.getRegistrations(p).size());
-            assertTrue(sm.isProvidedFor(Bank.class));
-            assertEquals(List.of(Bank.class), new ArrayList<>(sm.getKnownServices()));
-            assertEquals(List.of("+low", "+high", "+high2"), events);
+                    @EventHandler
+                    public void unreg(ServiceUnregisterEvent e) { events.add("-" + ((Bank) e.getProvider().getProvider()).name()); }
+                }, p);
+                Bank low = () -> "low";
+                Bank high = () -> "high";
+                Bank high2 = () -> "high2";
+                sm.register(Bank.class, low, p, ServicePriority.Low);
+                assertSame(low, sm.load(Bank.class));
+                sm.register(Bank.class, high, p, ServicePriority.High);
+                assertSame(high, sm.load(Bank.class), "높은 우선순위가 앞");
+                sm.register(Bank.class, high2, p, ServicePriority.High);
+                assertSame(high2, sm.load(Bank.class), "같은 우선순위는 Bukkit 의 이진 탐색 자리(나중 것이 앞)");
+                RegisteredServiceProvider<Bank> reg = sm.getRegistration(Bank.class);
+                assertSame(p, reg.getPlugin());
+                assertEquals(ServicePriority.High, reg.getPriority());
+                assertEquals(3, sm.getRegistrations(Bank.class).size());
+                assertEquals(3, sm.getRegistrations(p).size());
+                assertTrue(sm.isProvidedFor(Bank.class));
+                assertEquals(List.of(Bank.class), new ArrayList<>(sm.getKnownServices()));
+                assertEquals(List.of("+low", "+high", "+high2"), events);
 
-            sm.unregister(Bank.class, high2);
-            assertSame(high, sm.load(Bank.class));
-            assertEquals("-high2", events.get(events.size() - 1));
+                sm.unregister(Bank.class, high2);
+                assertSame(high, sm.load(Bank.class));
+                assertEquals("-high2", events.get(events.size() - 1));
 
-            Bukkit.getPluginManager().disablePlugin(p);
-            assertNull(sm.load(Bank.class), "플러그인이 꺼지면 등록이 풀린다");
-            assertFalse(sm.isProvidedFor(Bank.class));
-            assertTrue(sm.getKnownServices().isEmpty());
+                Bukkit.getPluginManager().disablePlugin(p);
+                assertNull(sm.load(Bank.class), "플러그인이 꺼지면 등록이 풀린다");
+                assertFalse(sm.isProvidedFor(Bank.class));
+                assertTrue(sm.getKnownServices().isEmpty());
+            }
         }
     }
 
