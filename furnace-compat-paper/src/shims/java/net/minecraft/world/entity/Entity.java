@@ -164,6 +164,12 @@ class Entity {
 
     /** 월드 밖 엔티티의 저장: 서버 빈 레벨 세션의 엔티티를 저장한 NBT 를 tag 에 넣는다. 저장하지 않는 종류면 거짓. */
     private boolean detachedSave(net.minecraft.nbt.CompoundTag tag, boolean withId) {
+        // 월드 밖에서 서로 태운 엔티티의 저장은 승객(Passengers)을 채워야 한다 — 탑승 묶음이 끝나기 전에는 조용히 빠지지 않게 막는다
+        synchronized (detached) {
+            if (!detached.passengers.isEmpty()) {
+                throw new UnsupportedNmsCall("Entity#save", "saving an entity that rides or is ridden before being added to a world is not supported yet");
+            }
+        }
         org.domi.furnace.api.nbt.NbtCompound saved;
         synchronized (detached) { saved = detached.session().save(withId); }
         if (saved == null) return false;
