@@ -357,6 +357,51 @@ class SimplePluginManagerTest {
         }
     }
 
+    /** 잠금을 쥔 스레드는 넘기지 않는다 — 처리기가 그 잠금을 기다려 전역이 멈출 수 있어서. Paper 와 같은 예외로 끝나고 처리기는 돌지 않는다(PR 706 재검토 필수 1). */
+    @Test
+    void aThreadHoldingALockIsRefusedLikePaperInsteadOfHandingOver() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            PluginManager pm = Bukkit.getPluginManager();
+            java.util.concurrent.atomic.AtomicInteger ran = new java.util.concurrent.atomic.AtomicInteger();
+            Object manager = new Object();
+            var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
+                synchronized (manager) { ran.incrementAndGet(); }   // 처리기가 부른 쪽 잠금을 원한다
+            }, org.bukkit.event.EventPriority.NORMAL, WiringProbe.plugin, false);
+            SyncPing.H.register(rl);
+            try {
+                for (Runnable holding : List.<Runnable>of(
+                        () -> { synchronized (manager) { pm.callEvent(new SyncPing()); } },
+                        () -> {
+                            var lock = new java.util.concurrent.locks.ReentrantLock();
+                            lock.lock();
+                            try {
+                                pm.callEvent(new SyncPing());
+                            } finally {
+                                lock.unlock();
+                            }
+                        })) {
+                    java.util.concurrent.CompletableFuture<Throwable> outcome = new java.util.concurrent.CompletableFuture<>();
+                    Thread async = new Thread(() -> {
+                        try {
+                            holding.run();
+                            outcome.complete(null);
+                        } catch (Throwable t) {
+                            outcome.complete(t);
+                        }
+                    }, "plugin-async");
+                    async.start();
+                    Throwable t = outcome.get(10, java.util.concurrent.TimeUnit.SECONDS);
+                    assertInstanceOf(IllegalStateException.class, t);
+                    assertEquals("SyncPing may only be triggered synchronously.", t.getMessage());
+                }
+                server.onGlobal(() -> null);
+                assertEquals(0, ran.get(), "넘기지 않았다");
+            } finally {
+                SyncPing.H.unregister(rl);
+            }
+        }
+    }
+
     /** 전역 스레드가 부른 쪽을 기다리고 있으면(막다른 길) 한도 뒤 일을 거둬들이고 Paper 와 같은 예외로 끝낸다 — 처리기는 돌지 않는다. */
     @Test
     void aHopTheMainThreadCannotTakeEndsLikePaperAfterTheLimit() throws Exception {

@@ -6,6 +6,8 @@
 // 막다른 길 대비: 전역 스레드가 이 스레드를 기다리고 있으면(전역 작업이 비동기 결과를 막고 기다림) 넘긴 일이 영영 돌지 않는다.
 // 그래서 한도(기본 5초, furnace.compat.syncHopWaitMillis) 안에 전역이 일을 잡지 않으면 일을 거둬들이고 Paper 와 같은 예외로 끝낸다.
 // 종료 중이면 Paper 처럼 그 자리에서 돌린다. 전역이 이미 잡은 일은 끝날 때까지 기다린다(두 번 돌지 않는다).
+// 부른 스레드가 잠금(synchronized 모니터·ReentrantLock 등)을 쥐고 있으면 넘기지 않고 Paper 와 같은 예외로 끝낸다 — 전역에서 도는 처리기가 그 잠금을
+// 기다리면 전역이 일을 잡은 뒤라 한도도 듣지 않아 서버 전체가 멈춘다. Paper 에서도 실패하는 호출이라 Paper 보다 나빠지지 않는다(PR 706 재검토 필수 1).
 package org.domi.furnace.compat.thread;
 
 import java.util.concurrent.CompletableFuture;
@@ -20,7 +22,31 @@ public final class MainThreadHop {
 
     private static final long POLL_MILLIS = 50;
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Furnace");
+
     private MainThreadHop() {}
+
+    /**
+     * 지금 스레드가 쥔 잠금(모니터·동기화 도구)을 사람이 읽을 꼴로, 없으면 null. 넘기는 드문 길에서만 부른다(수십 마이크로초 — 넘기기는 원래 한 틱을 기다린다).
+     * 정보를 못 얻으면(지원 안 함·가상 스레드) 넘기지 않는 쪽이 안전하므로 "알 수 없음"을 돌려준다.
+     */
+    static String heldLocks() {
+        try {
+            var mx = java.lang.management.ManagementFactory.getThreadMXBean();
+            var info = mx.getThreadInfo(new long[] {Thread.currentThread().threadId()}, mx.isObjectMonitorUsageSupported(), mx.isSynchronizerUsageSupported());
+            if (info.length == 0 || info[0] == null || !mx.isObjectMonitorUsageSupported() || !mx.isSynchronizerUsageSupported()) return "unknown";
+            StringBuilder b = new StringBuilder();
+            for (var m : info[0].getLockedMonitors()) b.append(b.isEmpty() ? "" : ", ").append(m.getClassName());
+            for (var l : info[0].getLockedSynchronizers()) {
+                // 실행기 일꾼이 작업을 도는 동안 쥐는 자기 잠금 — 다른 스레드는 tryLock 으로만 건드려(유휴 일꾼 깨우기) 기다리지 않는다. 비동기 작업은 모두 이 안에서 돈다
+                if (l.getClassName().equals("java.util.concurrent.ThreadPoolExecutor$Worker")) continue;
+                b.append(b.isEmpty() ? "" : ", ").append(l.getClassName());
+            }
+            return b.isEmpty() ? null : b.toString();
+        } catch (RuntimeException e) {
+            return "unknown";
+        }
+    }
 
     /**
      * work 를 전역 스레드에서(주 스레드 표시·region 빌림 구간 안) 돌리고 끝날 때까지 기다린다. work 가 던진 예외는 그대로 다시 던진다.
@@ -32,17 +58,30 @@ public final class MainThreadHop {
             work.run();
             return;
         }
+        String held = heldLocks();
+        if (held != null) {
+            LOG.warn(CompatLang.t("compat.sync-event-hop-locked", eventName, Thread.currentThread().getName(), held));
+            throw new IllegalStateException(eventName + " may only be triggered synchronously.");
+        }
         AtomicBoolean claimed = new AtomicBoolean();
         CompletableFuture<Void> done = new CompletableFuture<>();
-        s.scheduler().global().execute(() -> {
-            if (!claimed.compareAndSet(false, true)) return;   // 부른 쪽이 거둬들였다
-            try (var main = PrimaryThread.enter()) {
+        try {
+            s.scheduler().global().execute(() -> {
+                if (!claimed.compareAndSet(false, true)) return;   // 부른 쪽이 거둬들였다
+                try (var main = PrimaryThread.enter()) {
+                    work.run();
+                    done.complete(null);
+                } catch (Throwable t) {
+                    done.completeExceptionally(t);
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException closed) {   // 스케줄러가 닫혔다
+            if (s.isStopping()) {
                 work.run();
-                done.complete(null);
-            } catch (Throwable t) {
-                done.completeExceptionally(t);
+                return;
             }
-        });
+            throw new IllegalStateException(eventName + " may only be triggered synchronously.", closed);
+        }
         long waitNanos = TimeUnit.MILLISECONDS.toNanos(Long.getLong("furnace.compat.syncHopWaitMillis", 5000));   // 넘기는 길에서만 읽는다
         long deadline = System.nanoTime() + waitNanos;
         boolean interrupted = false;
@@ -58,7 +97,7 @@ public final class MainThreadHop {
                             work.run();
                             return;
                         }
-                        org.slf4j.LoggerFactory.getLogger("Furnace").warn(CompatLang.t("compat.sync-event-hop-timeout", eventName, Thread.currentThread().getName(),
+                        LOG.warn(CompatLang.t("compat.sync-event-hop-timeout", eventName, Thread.currentThread().getName(),
                                 TimeUnit.NANOSECONDS.toMillis(waitNanos)));
                         throw new IllegalStateException(eventName + " may only be triggered synchronously.");
                     }

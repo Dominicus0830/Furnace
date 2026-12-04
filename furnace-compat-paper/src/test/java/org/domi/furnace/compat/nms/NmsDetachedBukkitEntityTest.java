@@ -316,6 +316,33 @@ class NmsDetachedBukkitEntityTest {
         }
     }
 
+    /**
+     * 비동기 작업에서 월드 밖 엔티티 효과를 바꾸면 효과 이벤트는 세션 잠금 안에서 난다 — 넘기면 처리기가 그 엔티티를 읽으며 같은 잠금을 기다려 전역이 멈춘다.
+     * 잠금을 쥔 스레드는 넘기지 않으므로 Paper 처럼 예외로 곧 끝난다(PR 706 재검토 필수 1).
+     */
+    @Test
+    void aDetachedPotionChangeOnAnAsyncThreadDoesNotStallTheServer() throws Exception {
+        Entity cow = create("minecraft:cow", -6.5, 3.5);
+        var b = (org.bukkit.craftbukkit.entity.CraftLivingEntity) cow.getBukkitEntity();
+        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> ((org.bukkit.event.entity.EntityPotionEffectEvent) e).getEntity().getLocation(),
+                org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+        org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
+        try {
+            var outcome = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                try {
+                    return b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 1)) ? "added" : "refused";
+                } catch (IllegalStateException e) {
+                    return e.getMessage();
+                }
+            }, r -> new Thread(r, "plugin-async").start()).get(10, java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals("EntityPotionEffectEvent may only be triggered synchronously.", outcome);
+            assertEquals("ok", server.onGlobal(() -> "ok"), "전역이 멈추지 않았다");
+            assertEquals("ok", on(() -> "ok"), "region 이 멈추지 않았다");
+        } finally {
+            org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().unregister(rl);
+        }
+    }
+
     /** 이벤트로 취소한 효과를 가진 채 넣지 않고 지워도(제거) 세션은 멀쩡하고 이벤트는 다시 나지 않는다. */
     @Test
     void detachedEntityWithPotionDecisionsCanBeRemovedWithoutAdding() {
