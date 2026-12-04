@@ -3,7 +3,9 @@ package org.domi.furnace.compat.nms;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -22,7 +24,8 @@ import org.domi.furnace.compat.nms.link.LinkIdiom;
  * 모양 표 찾기({@code block-shape-map/array/pick})는 받은 상태의 속성으로 블록 클래스의 모양 정적 표(S5 가 채운 값)를 고른다.
  * {@code block-shape-empty/full} 은 {@code Shapes.empty()/block()} 그 객체를 돌려준다(상수 — 받은 상태는 쓰지 않는다).
  * 이웃 읽기({@code block-neighbor-…}·{@code block-back-solid})는 넘어온 블록 읽기 인자로 위·아래(또는 상태의 방향 뒤) 블록 하나를 읽는다 — read=any
- * (읽기 인자가 스스로 규칙을 지킨다). 멤버 인자 꼴: (상태, 읽기, 위치) · (읽기, 위치, 상태).
+ * (읽기 인자가 스스로 규칙을 지킨다). 멤버 인자 꼴: (상태, 읽기, 위치) · (읽기, 위치, 상태) · 상태 없이 (읽기, 위치)(인스턴스·정적).
+ * 태그({@code block-state-tag}·{@code block-neighbor-tag})는 서버가 실은 블록 태그를 읽는다.
  */
 public final class NmsBlockStateIdioms {
 
@@ -41,6 +44,20 @@ public final class NmsBlockStateIdioms {
 
     @LinkIdiom(value = "block-state-get", check = "pure")
     public static Object get(Property<?> p, BlockState s) { return s.getValue(p); }
+
+    // ── return state.is(BlockTags.T) (블록 태그 — 서버가 실은 태그) ──
+
+    @LinkIdiom(value = "block-state-tag", check = "pure")
+    public static boolean tag(Object self, TagKey<Block> t, BlockState s) { return s.is(t); }
+
+    @LinkIdiom(value = "block-state-tag", check = "pure")
+    public static boolean tag(Object self, TagKey<Block> t, BlockState s, Object a, Object b) { return s.is(t); }
+
+    @LinkIdiom(value = "block-state-tag", check = "pure")
+    public static boolean tag(Object self, TagKey<Block> t, BlockState s, Object a, Object b, Object c) { return s.is(t); }
+
+    @LinkIdiom(value = "block-state-tag", check = "pure")
+    public static boolean tag(TagKey<Block> t, BlockState s) { return s.is(t); }
 
     // ── return state.getValue(P) ? a : b (참거짓 속성 → 정수) ──
 
@@ -146,13 +163,44 @@ public final class NmsBlockStateIdioms {
     @LinkIdiom(value = "block-neighbor-air", check = "read=any")
     public static boolean neighborAir(Object self, Direction d, BlockGetter l, BlockPos p, BlockState s) { return l.getBlockState(p.relative(d)).isAir(); }
 
+    // 태그 읽기: 시험 서버·실서버가 실은 블록 태그(정답기는 바닐라 쪽에 바닐라 팩 태그를 묶고 두 쪽 태그가 같은지 먼저 견준다)
+    @LinkIdiom(value = "block-neighbor-tag", check = "read=any")
+    public static boolean neighborTag(Object self, Direction d, TagKey<Block> t, BlockState s, BlockGetter l, BlockPos p) { return l.getBlockState(p.relative(d)).is(t); }
 
+    @LinkIdiom(value = "block-neighbor-tag", check = "read=any")
+    public static boolean neighborTag(Object self, Direction d, TagKey<Block> t, BlockGetter l, BlockPos p, BlockState s) { return l.getBlockState(p.relative(d)).is(t); }
 
     @LinkIdiom(value = "block-neighbor-fluid-empty", check = "read=any")
     public static boolean neighborFluidEmpty(Object self, Direction d, BlockState s, BlockGetter l, BlockPos p) { return l.getFluidState(p.relative(d)).isEmpty(); }
 
     @LinkIdiom(value = "block-neighbor-fluid-empty", check = "read=any")
     public static boolean neighborFluidEmpty(Object self, Direction d, BlockGetter l, BlockPos p, BlockState s) { return l.getFluidState(p.relative(d)).isEmpty(); }
+
+    // 상태 인자 없는 꼴: 인스턴스 (읽기, 위치) · 정적 (읽기, 위치)
+
+    @LinkIdiom(value = "block-neighbor-solid", check = "read=any")
+    public static boolean neighborSolid(Object self, Direction d, BlockGetter l, BlockPos p) { return l.getBlockState(p.relative(d)).isSolid(); }
+
+    @LinkIdiom(value = "block-neighbor-solid", check = "read=any")
+    public static boolean neighborSolid(Direction d, BlockGetter l, BlockPos p) { return l.getBlockState(p.relative(d)).isSolid(); }
+
+    @LinkIdiom(value = "block-neighbor-air", check = "read=any")
+    public static boolean neighborAir(Object self, Direction d, BlockGetter l, BlockPos p) { return l.getBlockState(p.relative(d)).isAir(); }
+
+    @LinkIdiom(value = "block-neighbor-air", check = "read=any")
+    public static boolean neighborAir(Direction d, BlockGetter l, BlockPos p) { return l.getBlockState(p.relative(d)).isAir(); }
+
+    @LinkIdiom(value = "block-neighbor-fluid-empty", check = "read=any")
+    public static boolean neighborFluidEmpty(Object self, Direction d, BlockGetter l, BlockPos p) { return l.getFluidState(p.relative(d)).isEmpty(); }
+
+    @LinkIdiom(value = "block-neighbor-fluid-empty", check = "read=any")
+    public static boolean neighborFluidEmpty(Direction d, BlockGetter l, BlockPos p) { return l.getFluidState(p.relative(d)).isEmpty(); }
+
+    @LinkIdiom(value = "block-neighbor-tag", check = "read=any")
+    public static boolean neighborTag(Object self, Direction d, TagKey<Block> t, BlockGetter l, BlockPos p) { return l.getBlockState(p.relative(d)).is(t); }
+
+    @LinkIdiom(value = "block-neighbor-tag", check = "read=any")
+    public static boolean neighborTag(Direction d, TagKey<Block> t, BlockGetter l, BlockPos p) { return l.getBlockState(p.relative(d)).is(t); }
 
     @LinkIdiom(value = "block-back-solid", check = "read=any")
     public static boolean backSolid(Object self, Property<Direction> f, BlockState s, BlockGetter l, BlockPos p) { return l.getBlockState(p.relative(s.getValue(f).getOpposite())).isSolid(); }
