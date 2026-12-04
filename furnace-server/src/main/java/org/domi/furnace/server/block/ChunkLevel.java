@@ -1469,7 +1469,10 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public void blockEntityChanged(Pos pos) {
-        if (hasChunkAt(pos)) markDirty(pos.x() >> 4, pos.z() >> 4);
+        ChunkColumn col = chunkAt(pos);
+        if (col == null) return;
+        col.markDirty();   // 바닐라 LevelChunk.setUnsaved(true): 청크 자체를 저장 대상으로(저장 목록에만 올리면 dirty 가 아닌 청크는 건너뛴다)
+        markDirty(pos.x() >> 4, pos.z() >> 4);
     }
 
     /**
@@ -2720,10 +2723,17 @@ public abstract class ChunkLevel implements BlockLevel {
     public boolean canSeeSky(Pos pos) { return getMotionBlockingHeight(pos.x(), pos.z()) <= pos.y(); }
 
     /** Level.isDay(): 낮(skyDarken < 4)이고 고정 시간 차원이 아니다. */
-    public boolean isDay() { return hasSkyLight() && skyDarken() < 4; }
+    public boolean isDay() { return dimensionType().fixedTime() < 0 && skyDarken() < 4; }
+
+    /** 바닐라 Level.skyDarken 칸(틱마다 updateSkyBrightness 로 정한 값). 저장 칸이 없는 서비스는 그때그때 계산한다. */
+    @Override
+    public int skyDarken() {
+        int cached = services().skyDarken();
+        return cached >= 0 ? cached : BlockLevel.super.skyDarken();
+    }
 
     /** Level.isNight: 고정 시간이 아니고 하늘 어둠이 4 이상. */
-    public boolean isNight() { return hasSkyLight() && skyDarken() >= 4; }
+    public boolean isNight() { return dimensionType().fixedTime() < 0 && !isDay(); }
 
     public float moonBrightness() { return MOON_BRIGHTNESS_PER_PHASE[(int) (dayTime() / 24000L % 8L + 8L) % 8]; }
 

@@ -214,7 +214,7 @@ public final class ServerCore {
         // 하늘빛 없는 차원(네더·엔드)은 비 세기가 늘 0 — 바닐라 advanceWeatherCycle 이 hasSkyLight 일 때만 바꾼다
         public boolean isRaining() { return world.dimensionType().hasSkyLight() && clock.isRaining(); }
 
-        public boolean isThundering() { return world.dimensionType().hasSkyLight() && clock.thunderLevel() > 0.9f; }
+        public boolean isThundering() { return world.dimensionType().hasSkyLight() && !world.dimensionType().hasCeiling() && clock.isThundering(); }
 
         /**
          * 바닐라 Level.getBiome(pos)(확대 지터 포함). 지터로 고른 quart 는 이웃 청크일 수 있다(청크 가장자리 두 칸).
@@ -1162,6 +1162,7 @@ public final class ServerCore {
         java.util.function.Consumer<org.domi.furnace.server.net.protocol.Packet> all = packet -> { for (Player p : players()) p.send(packet); };
         clock.tickWeather(gameRules, all, packet -> { for (Player p : players()) if (world.dimension().equals(p.dimension())) p.send(packet); });
         tickSleep();
+        for (World w : worlds()) w.updateSkyBrightness(clock);   // 바닐라 ServerLevel.tick: updateSkyBrightness 는 날씨 진행·밤 건너뛰기 뒤, tickTime 앞
         // 바닐라 ServerLevel.tickTime: gameTime+1 → 예약된 함수 → dayTime+1. 예약 함수는 clock 락 밖에서 돈다.
         // 한계(가정): 명령 큐가 idle 이면 함수 본문이 여기서 동기로 끝나 바닐라 순서와 같다. 앞선 컨텍스트(#tick 함수, 다른 명령)가
         // region 왕복으로 기다리는 중이면 FIFO 뒤로 밀려 dayTime 증가 뒤나 다음 틱 이후에 돈다(context-notes 의도한 차이).
@@ -1486,7 +1487,7 @@ public final class ServerCore {
         public double[] borderBounds() { return bounds(border); }
         public double[] borderBoundsOf(String dimension) { return bounds(borderOf(dimension)); }
         public boolean isRaining() { return clock.isRaining(); }
-        public boolean isThundering() { return clock.thunderLevel() > 0.9f; }
+        public boolean isThundering() { return clock.isThundering(); }
         public float rainLevel() { return clock.rainLevel(); }
         public float thunderLevel() { return clock.thunderLevel(); }
         public long dayTime() { return clock.dayTime(); }
@@ -1755,9 +1756,10 @@ public final class ServerCore {
         @Override public boolean withinBorder(int x, int z) { return w.border().isWithinBounds(x, z); }   // 이 차원의 보더(네더는 중심 1/8)
         @Override public double[] borderBounds() { return bounds(w.border()); }
         @Override public boolean hasSkyLight() { return sky(); }
+        @Override public int skyDarken() { return w.skyDarkenCached(); }
         @Override public org.domi.furnace.server.world.DimensionType dimensionType() { return w.dimensionType(); }
         @Override public boolean isRaining() { return sky() && super.isRaining(); }
-        @Override public boolean isThundering() { return sky() && super.isThundering(); }
+        @Override public boolean isThundering() { return sky() && !w.dimensionType().hasCeiling() && super.isThundering(); }
         @Override public float rainLevel() { return sky() ? super.rainLevel() : 0f; }
         @Override public float thunderLevel() { return sky() ? super.thunderLevel() : 0f; }
         @Override public void forEachPlayer(java.util.function.Consumer<Player> c) { w.forEachPlayerHere(c); }

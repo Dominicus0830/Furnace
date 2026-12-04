@@ -210,9 +210,11 @@ public final class B {
     }
 
     /** Level.getTimeOfDay(1.0F) = DimensionType.timeOfDay(dayTime) — 네더·엔드는 고정 시각(18000·6000). */
-    public static float timeOfDay(BlockLevel level) {
-        long fixed = level.dimensionType().fixedTime();
-        long t = fixed >= 0 ? fixed : level.dayTime();
+    public static float timeOfDay(BlockLevel level) { return timeOfDay(level.dimensionType().fixedTime(), level.dayTime()); }
+
+    /** DimensionType.timeOfDay(dayTime) — 고정 시각이 있으면(fixed >= 0) 그 값. */
+    public static float timeOfDay(long fixed, long dayTime) {
+        long t = fixed >= 0 ? fixed : dayTime;
         double d0 = t / 24000.0 - 0.25;
         d0 -= Math.floor(d0);
         double d1 = 0.5 - Math.cos(d0 * Math.PI) / 2.0;

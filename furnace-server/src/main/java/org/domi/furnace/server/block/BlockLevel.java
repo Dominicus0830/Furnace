@@ -209,9 +209,12 @@ public interface BlockLevel {
     default int skyDarken() { return skyDarken(rainLevel(), thunderLevel(), B.timeOfDay(this)); }
 
     /** skyDarken 의 계산(비 세기·천둥 세기·timeOfDay 로) — 레벨 없이(전역 스레드) 쓸 때. */
-    static int skyDarken(float rain, float thunder, float timeOfDay) {
+    static int skyDarken(float rain, float thunder, float timeOfDay) { return skyDarkenOf(rain, thunder * rain, timeOfDay); }
+
+    /** updateSkyBrightness 의 식 그대로 — 인자는 getRainLevel(1.0F)·getThunderLevel(1.0F)(이미 비 세기가 곱해진 천둥 세기)·getTimeOfDay(1.0F). */
+    static int skyDarkenOf(float rain, float thunder, float timeOfDay) {
         double d0 = 1.0 - rain * 5.0F / 16.0;
-        double d1 = 1.0 - thunder * rain * 5.0F / 16.0;
+        double d1 = 1.0 - thunder * 5.0F / 16.0;
         double d2 = 0.5 + 2.0 * Math.clamp(Dir.cos(timeOfDay * (float) (Math.PI * 2)), -0.25, 0.25);
         return (int) ((1.0 - d2 * d0 * d1) * 11.0);
     }
@@ -272,7 +275,15 @@ public interface BlockLevel {
     }
 
     /** LevelReader.getMaxLocalRawBrightness(pos) = getRawBrightness(pos, skyDarken). */
-    default int getMaxLocalRawBrightness(Pos pos) { return getRawBrightness(pos, skyDarken()); }
+    default int getMaxLocalRawBrightness(Pos pos) { return getMaxLocalRawBrightness(pos, skyDarken()); }
+
+    /** LevelReader.getMaxLocalRawBrightness(pos, amount): 월드 가로 ±3천만 밖은 15, 안은 getRawBrightness. */
+    default int getMaxLocalRawBrightness(Pos pos, int skyDarken) {
+        return pos.x() >= -30000000 && pos.z() >= -30000000 && pos.x() < 30000000 && pos.z() < 30000000 ? getRawBrightness(pos, skyDarken) : 15;
+    }
+
+    /** LevelAccessor.levelEvent(type, pos, data) = levelEvent(null, type, pos, data). */
+    default void levelEvent(int type, Pos pos, int data) { levelEvent(null, type, pos, data); }
 
     /** Level.getBrightness(LightLayer.SKY, pos): 하늘빛. TODO(빛): 빛 엔진 전까지 15(하늘이 보이는 곳과 같은 값). */
     default int getSkyLight(Pos pos) { return 15; }

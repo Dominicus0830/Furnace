@@ -30,6 +30,7 @@ class PortBridgeLevelReadsTest {
 
     FurnaceTestServer server;
     ServerLevel level;
+    TestPlayer tp;
     int baseX, baseZ;
     static final int Y = 150;
 
@@ -37,7 +38,7 @@ class PortBridgeLevelReadsTest {
     void start() {
         server = FurnaceTestServer.builder().failFast(false).start();
         Bukkit.setServer(CraftServer.INSTANCE);
-        TestPlayer tp = server.join("LevelReader");
+        tp = server.join("LevelReader");
         server.tick(3);
         var loc = tp.player().location();
         baseX = Math.floorDiv((int) Math.floor(loc.x()), 16) * 16;
@@ -96,5 +97,69 @@ class PortBridgeLevelReadsTest {
         assertFalse(on(below, () -> LevelChunkStoragePorts.Level$isRainingAt(level, below)));
         server.execute("weather clear");
         server.tick(30);
+    }
+
+    // ───────────── 하늘 어둠: 바닐라는 틱마다 updateSkyBrightness 로 정한 칸을 읽는다 ─────────────
+
+    @Test
+    void dayAndNightFollowTheTickedSkyDarkenSlot() {
+        server.execute("weather clear");
+        server.tick(100);
+        server.execute("time set 6000");
+        server.tick(2);
+        assertEquals(0, LevelChunkStoragePorts.Level$getSkyDarken(level), "한낮 맑음");
+        assertTrue(LevelChunkStoragePorts.Level$isDay(level));
+        assertFalse(LevelChunkStoragePorts.Level$isNight(level));
+        server.execute("time set 18000");
+        server.tick(2);
+        assertEquals(11, LevelChunkStoragePorts.Level$getSkyDarken(level), "한밤");
+        assertFalse(LevelChunkStoragePorts.Level$isDay(level));
+        assertTrue(LevelChunkStoragePorts.Level$isNight(level));
+        assertEquals(server.internals().world().skyDarkenCached(), LevelChunkStoragePorts.Level$getSkyDarken(level));
+        server.execute("time set 6000");
+        server.tick(2);
+    }
+
+    @Test
+    void getMaxLocalRawBrightnessMatchesTheRegionLevel() {
+        server.execute("time set 6000");
+        server.tick(2);
+        BlockPos p = new BlockPos(baseX + 3, Y, baseZ + 11);
+        int[] both = on(p, () -> new int[] {LevelChunkStoragePorts.LevelReader$getMaxLocalRawBrightness(level, p), serverLevel(p).getMaxLocalRawBrightness(pos(p))});
+        assertEquals(both[1], both[0]);
+        assertTrue(both[0] >= 0 && both[0] <= 15);
+    }
+
+    // ───────────── levelEvent: 64칸 안의 플레이어에게 패킷 ─────────────
+
+    @Test
+    void levelEventReachesNearbyPlayers() {
+        var loc = tp.player().location();
+        BlockPos p = new BlockPos((int) Math.floor(loc.x()), (int) Math.floor(loc.y()), (int) Math.floor(loc.z()));
+        tp.clearReceived();
+        on(p, () -> {
+            LevelChunkStoragePorts.LevelAccessor$levelEvent(level, 1010, p, 0);
+            return null;
+        });
+        server.tick(2);
+        long n = tp.received().stream().filter(x -> x.type() == org.domi.furnace.api.packet.PacketTypes.Clientbound.LEVEL_EVENT).count();
+        assertEquals(1, n, "level event packet sent once");
+    }
+
+    // ───────────── blockEntityChanged: 청크를 저장 목록에 올린다 ─────────────
+
+    @Test
+    void blockEntityChangedMarksTheChunkForSaving() {
+        BlockPos p = new BlockPos(baseX + 6, Y, baseZ + 6);
+        boolean[] dirty = on(p, () -> {
+            var region = server.internals().world().regionizer().ownerOf(p.getX() >> 4, p.getZ() >> 4);
+            var col = region.loadedOwnedChunk(p.getX() >> 4, p.getZ() >> 4);
+            region.saveDirtyChunks();
+            boolean before = col.dirty();
+            LevelChunkStoragePorts.Level$blockEntityChanged(level, p);
+            return new boolean[] {before, col.dirty()};
+        });
+        assertFalse(dirty[0], "clean after a flush");
+        assertTrue(dirty[1], "setUnsaved(true): the chunk itself is dirty after blockEntityChanged");
     }
 }

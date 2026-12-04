@@ -65,4 +65,46 @@ class WorldClockTest {
         assertEquals("true", g.toStrings().get("keepInventory"));
         assertEquals(org.domi.furnace.server.world.storage.LevelData.DEFAULT_GAME_RULES.keySet(), new GameRules().toStrings().keySet());
     }
+
+    @Test
+    void thunderNeedsRainStrengthTimesThunderAbove0_9() {
+        // 바닐라 Level.isThundering: getThunderLevel(1.0F)(= 천둥 세기 × 비 세기) > 0.9. 둘 다 1.0 에서 맑아지면 틱마다 0.01 씩 같이 내려가
+        // (1 - 0.01n)^2 > 0.9 ⇔ n <= 5. 천둥 세기만 보면(옛 식) n <= 9 까지 참이라 4틱 늦게 꺼졌다.
+        WorldClock c = new WorldClock();
+        c.restore(0, 0, 0, 100000, 100000, true, true);
+        assertTrue(c.isThundering());
+        c.setWeatherParameters(100000, 0, false, false);
+        GameRules rules = new GameRules();
+        for (int n = 1; n <= 5; n++) {
+            c.tick(rules, p -> {});
+            assertTrue(c.isThundering(), "n=" + n);
+        }
+        c.tick(rules, p -> {});
+        assertFalse(c.isThundering(), "n=6: 0.94^2 = 0.8836");
+        assertTrue(c.thunderLevel() > 0.9f, "천둥 세기만 보면 아직 0.9 위 — 옛 식과 다른 지점");
+    }
+
+    @Test
+    void rainThresholdUsesTheDoubleComparisonOfTheLerpedLevel() {
+        WorldClock c = new WorldClock();
+        c.restore(0, 0, 0, 0, 0, false, false);
+        c.setWeatherParameters(0, 100000, true, false);
+        GameRules rules = new GameRules();
+        for (int n = 1; n <= 40; n++) {
+            c.tick(rules, p -> {});
+            float lerped = org.domi.furnace.server.entity.ai.control.Mth.lerp(1.0F, n == 1 ? 0f : c.rainLevel() - 0.01f, c.rainLevel());
+            assertEquals((double) lerped > 0.2, c.isRaining(), "n=" + n + " level=" + c.rainLevel());
+        }
+        assertTrue(c.isRaining());
+    }
+
+    @Test
+    void skyDarkenFormula() {
+        // updateSkyBrightness: (int)((1 - d2*d0*d1) * 11), d0 = 1 - rain*5/16, d1 = 1 - thunder*5/16, d2 = 0.5 + 2*clamp(cos(tod*2pi), -0.25, 0.25)
+        assertEquals(0, org.domi.furnace.server.block.BlockLevel.skyDarkenOf(0f, 0f, 0f), "한낮 맑음");
+        assertEquals(11, org.domi.furnace.server.block.BlockLevel.skyDarkenOf(0f, 0f, 0.5f), "한밤");
+        assertEquals(3, org.domi.furnace.server.block.BlockLevel.skyDarkenOf(1f, 0f, 0f), "한낮 비");
+        assertEquals(5, org.domi.furnace.server.block.BlockLevel.skyDarkenOf(1f, 1f, 0f), "한낮 비+천둥(천둥 세기는 비 세기가 이미 곱해진 값)");
+        assertEquals(5, org.domi.furnace.server.block.BlockLevel.skyDarken(1f, 1f, 0f), "옛 호출(곱하기 전 천둥)도 같은 값");
+    }
 }

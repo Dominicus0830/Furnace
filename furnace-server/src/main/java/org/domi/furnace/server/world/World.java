@@ -1130,6 +1130,35 @@ public final class World {
 
     public WorldClock clock() { return clock; }
 
+    /** 바닐라 Level.skyDarken 칸 — {@link #updateSkyBrightness}가 매 전역 틱 정한다(첫 틱 전은 -1: 그때그때 계산). 아무 스레드가 읽는다. */
+    private volatile int skyDarken = -1;
+
+    /** 저장 칸 그대로(첫 틱 전은 -1). */
+    public int skyDarkenCached() { return skyDarken; }
+
+    /** 바닐라 Level.getSkyDarken(): 저장 칸 값(첫 틱 전은 바닐라 초기값 0). */
+    @org.domi.furnace.server.port.PortAnyThread
+    public int getSkyDarken() { return Math.max(skyDarken, 0); }
+
+    /** 바닐라 Level.isDay(): 고정 시각이 없고 skyDarken < 4. */
+    @org.domi.furnace.server.port.PortAnyThread
+    public boolean isDay() { return dimensionType().fixedTime() < 0 && getSkyDarken() < 4; }
+
+    /** 바닐라 Level.isNight(): 고정 시각이 없고 낮이 아니다. */
+    @org.domi.furnace.server.port.PortAnyThread
+    public boolean isNight() { return dimensionType().fixedTime() < 0 && !isDay(); }
+
+    /**
+     * 바닐라 Level.updateSkyBrightness(ServerLevel.tick: 날씨 진행·밤 건너뛰기 뒤, tickTime 앞). 이 차원의 하늘빛 여부(하늘빛 없는 차원은
+     * 날씨 값 0)·고정 시각을 쓰고 비·천둥은 getRainLevel(1.0F)·getThunderLevel(1.0F) 식 그대로.
+     */
+    public void updateSkyBrightness(WorldClock weather) {
+        DimensionType d = dimensionType();
+        float rain = d.hasSkyLight() ? weather.rainLevelLerp() : 0f;
+        float thunder = d.hasSkyLight() ? weather.thunderLevelLerp() : 0f;
+        skyDarken = org.domi.furnace.server.block.BlockLevel.skyDarkenOf(rain, thunder, org.domi.furnace.server.block.B.timeOfDay(d.fixedTime(), weather.dayTime()));
+    }
+
     /** 아무 스레드: volatile 시계 칸에서 volatile 시각을 읽는다(이식 다리 check=any). */
     @org.domi.furnace.server.port.PortAnyThread
     public long gameTime() { return clock.gameTime(); }
