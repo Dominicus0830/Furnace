@@ -46,7 +46,7 @@ class RegionPlayerHoneySlideTest {
                 p.publishPosition(x, y, 8.5, 0, 0, false);
                 sched.region(rp).execute(() -> w.regionAt(rp).tick()).get();
                 int k = drain(ch, p.entityId());
-                assertTrue(k <= 1, "틱 " + (i + 1) + ": 꿀 칸 여러 개에 걸쳐도 한 move 에 한 번만(바닐라 첫 칸이 vy 를 -0.05 로 묶음) — " + k);
+                assertTrue(k <= 2, "틱 " + (i + 1) + ": 꿀 칸 여러 개에 걸쳐도 한 move 에 한 번만(바닐라 첫 칸이 vy 를 -0.05 로 묶음) — 클라이언트 move 와 서버 travel move 두 번까지 — " + k);
                 n += k;
             }
             return n;
