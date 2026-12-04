@@ -81,6 +81,9 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
 
         void markRemoved();
 
+        /** 이미 세션에 재생한 조작을 조작 목록에만 붙인다(영속 데이터 편집처럼 세션이 먼저 받는 것). 잠금 안에서. */
+        void recordApplied(EntityOp op);
+
         /** 탈것·승객이 달려 있는가(월드 밖에서 서로 태운 것). */
         boolean hasLinks();
     }
@@ -152,11 +155,36 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
 
     @Override public EntityScheduler entityScheduler() { throw unsupported("Entity#getScheduler"); }
 
-    @Override public PersistentDataView persistentData() { throw unsupported("Entity#getPersistentDataContainer"); }
+    /** 영속 데이터: 넣는 중·넣은 뒤는 서버 엔티티, 아직 월드에 없으면 서버 빈 레벨 세션의 엔티티(그 안의 값이 넣을 때 재생된다). */
+    @Override
+    public PersistentDataView persistentData() {
+        Entity t = src.target();
+        if (t != null) return t.persistentData();
+        synchronized (src.lock()) { return src.session().persistentData(); }
+    }
+
+    @Override
+    public boolean editPersistentDataNow(Consumer<PersistentDataContainer> edit) {
+        Entity t = src.target();
+        if (t != null) return t.editPersistentDataNow(edit);
+        synchronized (src.lock()) {
+            if (src.target() != null) return src.target().editPersistentDataNow(edit);   // 그 사이 넣었다
+            if (src.removed()) return false;
+            if (src.adding()) throw new UnsupportedFeature("Entity#getPersistentDataContainer while the entity is being added",
+                    "the new entity is not known yet - edit it from the spawn event handler or after adding");
+            // 세션에 먼저 사본으로 돌려 보고(콜백이 던지면 아무것도 바뀌지 않는다) 성공하면 고친 전체를 기록한다
+            src.recordApplied(new EntityOp.SetPersistentData(src.session().editPersistentData(edit)));
+            return true;
+        }
+    }
 
     @Override
     public CompletableFuture<Boolean> editPersistentData(Consumer<PersistentDataContainer> edit) {
-        return CompletableFuture.failedFuture(unsupported("Entity#getPersistentDataContainer"));
+        try {
+            return CompletableFuture.completedFuture(editPersistentDataNow(edit));
+        } catch (RuntimeException e) {
+            return CompletableFuture.failedFuture(e);
+        }
     }
 
     @Override

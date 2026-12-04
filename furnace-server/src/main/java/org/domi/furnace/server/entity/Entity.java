@@ -2203,6 +2203,11 @@ public abstract non-sealed class Entity implements Rider {
     protected org.domi.furnace.api.event.cause.CauseChain derivedOrigin() { return org.domi.furnace.api.event.cause.CauseChain.NONE; }
 
     /** 영속 데이터 — create 면 없을 때 빈 것을 만든다. 소유 region 스레드에서만. */
+    /** 영속 데이터(BukkitValues) 전체를 바꾼다(비어 있으면 없앤다 — load 가 BukkitValues 를 읽는 것과 같은 규칙). */
+    public void replacePersistentData(NbtCompound values) {
+        persistentData = values == null || values.tags().isEmpty() ? null : values.copy();
+    }
+
     public NbtCompound persistentData(boolean create) {
         if (persistentData == null && create) persistentData = new NbtCompound();
         return persistentData;
