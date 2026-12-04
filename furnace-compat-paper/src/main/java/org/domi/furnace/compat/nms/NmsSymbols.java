@@ -291,7 +291,7 @@ public final class NmsSymbols {
 
     record FieldResolution(FieldOutcome outcome, FieldRedirect redirect, String at) {}
 
-    private record Redirects(java.util.Map<String, FieldRedirect> byDecl, Set<String> keys, Set<String> names) {}
+    private record Redirects(java.util.Map<String, FieldRedirect> byDecl, Set<String> keys, Set<String> names, java.util.Map<String, List<FieldRedirect>> byClass) {}
 
     private volatile Redirects redirects;
 
@@ -323,14 +323,23 @@ public final class NmsSymbols {
         } catch (IOException e) {
             throw new java.io.UncheckedIOException("cannot read the field redirect index: " + FIELD_REDIRECTS_INDEX, e);
         }
-        return new Redirects(java.util.Map.copyOf(by), Set.copyOf(keys), Set.copyOf(names));
+        java.util.Map<String, List<FieldRedirect>> byClass = new java.util.HashMap<>();
+        for (FieldRedirect fr : by.values()) byClass.computeIfAbsent(fr.decl(), k -> new java.util.ArrayList<>()).add(fr);
+        byClass.replaceAll((k, v) -> List.copyOf(v));
+        return new Redirects(java.util.Map.copyOf(by), Set.copyOf(keys), Set.copyOf(names), java.util.Map.copyOf(byClass));
     }
 
     /** 이 (이름, 서술자)가 어느 리다이렉트에 있나 — 아니면 연결기가 해석하지 않는다(값싼 첫 거름). */
     boolean mayRedirect(String name, String desc) { return redirects().keys.contains(name + ' ' + desc); }
 
+    /** 리다이렉트가 하나라도 있나(없으면 리플렉션 걸개를 걸지 않는다). */
+    boolean hasRedirects() { return !redirects().byDecl.isEmpty(); }
+
     /** 리다이렉트 필드 이름들(변환기 첫 거름 — 클래스 상수 풀에 이 이름이 없으면 리다이렉트할 것이 없다). */
     Set<String> redirectNames() { return redirects().names; }
+
+    /** 이 클래스가 선언한 리다이렉트 필드들(거울 — 리플렉션 걸개용). */
+    List<FieldRedirect> redirectsOf(String decl) { return redirects().byClass.getOrDefault(decl, List.of()); }
 
     /** 선언 클래스·이름·서술자의 리다이렉트(없으면 null). */
     FieldRedirect redirect(String decl, String name, String desc) { return redirects().byDecl.get(decl + ' ' + name + ' ' + desc); }
@@ -346,7 +355,7 @@ public final class NmsSymbols {
     }
 
     /**
-     * 필드 해석(JVMS 5.4.3.2 와 같은 순서: 자기 선언 → 상위 인터페이스 → 상위 클래스). 각 클래스에서 먼저 리다이렉트 색인을 본다(shim 은 그 필드를 선언하지 않는다).
+     * 필드 해석(JVMS 5.4.3.2 와 같은 순서: 자기 선언 → 상위 인터페이스 → 상위 클래스). 각 클래스에서 먼저 리다이렉트 색인을 본다(shim 이 선언한 거울보다 앞).
      * 플러그인 jar 클래스는 heads 로, 나머지는 이 색인의 로더로, 거기도 없으면 heads.outside(libraries·다른 플러그인)로 읽는다.
      * 어디에도 없는 클래스를 지나야 하면 UNRESOLVABLE(Paper 에서도 그 클래스는 NoClassDefFoundError).
      */

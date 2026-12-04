@@ -1,0 +1,174 @@
+package org.domi.furnace.compat.nms;
+
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import org.domi.furnace.compat.i18n.CompatLang;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * 거울 필드 ↔ 접근자(설계 shell-refs-and-field-redirect-2026-11-27 4.4, PR D). 리다이렉트 필드는 shim 에 같은 모양의 거울로 선언돼 리플렉션이 Paper 와 같은
+ * {@link Field} 를 받지만, 거울은 값 통로가 아니다 — {@link NmsReflect} 의 걸개가 원래 호출(접근 검사·final 거절이 Paper 와 같게) 뒤 여기서 값을 접근자로 오가게 한다.
+ * 거울에 쓴 값을 다시 읽지 않으므로(쓰기는 넘긴 인자 값 그대로) 다른 스레드의 리플렉션 쓰기와 섞여도 값이 사라지지 않는다(검토 5).
+ * 찾기는 선언 클래스마다 {@link ClassValue} 한 번 — 리다이렉트가 아닌 필드의 걸개 비용은 그 조회뿐이다.
+ */
+final class NmsFieldMirrors {
+
+    private static final Logger LOG = LoggerFactory.getLogger("Furnace");
+    private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
+
+    /** 거울 하나: 리다이렉트 줄, 필드 형식, 접근자(읽기 {@code (Decl)T}, 쓰기 {@code (Decl,T)V} 또는 null). */
+    record Mirror(NmsSymbols.FieldRedirect redirect, Class<?> type, MethodHandle getter, MethodHandle setter) {
+        String target() { return redirect.decl().replace('/', '.') + "#" + redirect.name(); }
+
+        /** 접근자 읽기(상자에 담은 필드 값). */
+        Object read(Object self) {
+            try {
+                return getter.invoke(self);
+            } catch (Throwable t) {
+                throw rethrow(t);
+            }
+        }
+
+        /** 접근자 쓰기. value 는 원래 {@code Field.set*} 가 받아들인 값(넓히기 전) — 필드 형식으로 넓혀 넘긴다. 쓰기 접근자가 없으면 거절. */
+        void write(Object self, Object value) {
+            if (setter == null) throw refuse(null, target(), CompatLang.t("nms.field-redirect-read-only"));
+            try {
+                setter.invoke(self, widen(value, type));
+            } catch (Throwable t) {
+                throw rethrow(t);
+            }
+        }
+    }
+
+    private static volatile NmsSymbols symbols = NmsSymbols.RUNTIME;
+    private static volatile ClassValue<Map<String, Mirror>> mirrors = newMirrors();
+
+    private NmsFieldMirrors() {}
+
+    /** 시험용: 다른 색인(대역 shim 로더)으로 바꾼다. */
+    static void use(NmsSymbols s) {
+        symbols = s;
+        mirrors = newMirrors();
+    }
+
+    /** 걸개를 걸 만한가 — 리다이렉트가 하나도 없으면 변환기가 걸개를 넣지 않는다. */
+    static boolean active(NmsSymbols s) { return s.hasRedirects(); }
+
+    private static ClassValue<Map<String, Mirror>> newMirrors() {
+        return new ClassValue<>() {
+            @Override
+            protected Map<String, Mirror> computeValue(Class<?> c) { return build(c); }
+        };
+    }
+
+    private static Map<String, Mirror> build(Class<?> c) {
+        NmsSymbols s = symbols;
+        var list = s.redirectsOf(c.getName().replace('.', '/'));
+        if (list.isEmpty()) return Map.of();
+        Map<String, Mirror> out = new HashMap<>();
+        for (NmsSymbols.FieldRedirect fr : list) {
+            try {
+                Field f = c.getDeclaredField(fr.name());
+                if (Modifier.isStatic(f.getModifiers()) || !org.objectweb.asm.Type.getDescriptor(f.getType()).equals(fr.desc())) continue;
+                Class<?> acc = Class.forName(fr.accessor().replace('/', '.'), true, c.getClassLoader());
+                MethodHandles.Lookup l = MethodHandles.publicLookup();
+                MethodHandle g = l.findStatic(acc, fr.getter(), MethodType.methodType(f.getType(), c));
+                MethodHandle st = fr.setter() == null ? null : l.findStatic(acc, fr.setter(), MethodType.methodType(void.class, c, f.getType()));
+                out.put(fr.name(), new Mirror(fr, f.getType(), g, st));
+            } catch (NoSuchFieldException e) {
+                // 거울이 없다(빌드 시험 ShimSpecBuildTest 가 막는다) — 리플렉션은 원래 예외 그대로
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("field redirect accessor missing for " + fr.decl() + "#" + fr.name() + ": " + e, e);
+            }
+        }
+        return Map.copyOf(out);
+    }
+
+    /** 이 Field 가 리다이렉트 거울이면 그 거울, 아니면 null. */
+    static Mirror of(Field f) {
+        Map<String, Mirror> m = mirrors.get(f.getDeclaringClass());
+        if (m.isEmpty()) return null;
+        Mirror x = m.get(f.getName());
+        return x != null && x.type() == f.getType() ? x : null;
+    }
+
+    /**
+     * {@code Lookup.find*(refc, name, type)} 가 푼 필드가 거울이면 그 거울(JVM 필드 해석처럼 refc 부터 상위 클래스로 올라가 처음 선언한 클래스에서 멈춘다 —
+     * 원래 호출이 이미 성공했으므로 인스턴스 필드다). 아니면 null.
+     */
+    static Mirror resolve(Class<?> refc, String name, Class<?> type) {
+        if (refc == null || name == null || !symbols.redirectNames().contains(name)) return null;
+        for (Class<?> k = refc; k != null; k = k.getSuperclass()) {
+            Mirror m = mirrors.get(k).get(name);
+            if (m != null && m.type() == type) return m;
+            for (Field f : k.getDeclaredFields()) if (f.getName().equals(name)) return null;   // 같은 이름을 스스로 선언(가림)
+        }
+        return null;
+    }
+
+    /** 원래 핸들 h 대신 접근자 읽기 핸들(형식은 h 와 같게). */
+    static MethodHandle getterLike(Mirror m, MethodHandle h) { return m.getter().asType(h.type()); }
+
+    /** 원래 핸들 h 대신 접근자 쓰기 핸들(형식은 h 와 같게). 쓰기 접근자가 없으면 거절. */
+    static MethodHandle setterLike(Mirror m, MethodHandle h, String plugin) {
+        if (m.setter() == null) throw refuse(plugin, m.target(), CompatLang.t("nms.field-redirect-read-only"));
+        return m.setter().asType(h.type());
+    }
+
+    /** VarHandle 은 거울을 바로 만지므로(접근자를 끼울 수 없다) 조용히 낡은 값을 주지 않고 거절한다. */
+    static UnsupportedNmsCall varHandle(Mirror m, String plugin) {
+        return refuse(plugin, m.target(), CompatLang.t("nms.field-redirect-varhandle"));
+    }
+
+    /** 구멍 표에 세고 (플러그인, 대상)마다 한 번 경고한 뒤 던질 예외. plugin 이 null 이면 호출 자리에서 찾는다. */
+    static UnsupportedNmsCall refuse(String plugin, String target, String why) {
+        String who = plugin != null ? plugin : NmsCaller.pluginName();
+        if (who == null) who = "?";
+        NmsGaps.trapped(who, target, UnsupportedNmsLink.FIELD);
+        if (WARNED.add(who + '\0' + target)) LOG.warn(CompatLang.t("compat.nms-unsupported-call", who, "reflection", target, why));
+        return new UnsupportedNmsCall(target, why);
+    }
+
+    // ───────────────────────── 값 바꾸기 — 원래 Field.get*/set* 가 이미 넓히기 규칙을 확인했다 ─────────────────────────
+
+    /** set* 이 받은 값을 필드 형식의 상자로(넓히기 변환). 참조 필드면 그대로. */
+    static Object widen(Object v, Class<?> type) {
+        if (!type.isPrimitive() || v == null) return v;
+        if (type == boolean.class) return (Boolean) v;
+        if (type == char.class) return (Character) v;
+        long whole = v instanceof Character ch ? ch : v instanceof Number n && !(v instanceof Float || v instanceof Double) ? n.longValue() : 0;
+        boolean real = v instanceof Float || v instanceof Double;
+        if (type == int.class) return (int) whole;
+        if (type == long.class) return whole;
+        if (type == short.class) return (short) whole;
+        if (type == byte.class) return (byte) whole;
+        if (type == float.class) return real ? ((Number) v).floatValue() : (float) whole;
+        if (type == double.class) return real ? ((Number) v).doubleValue() : (double) whole;
+        throw new IllegalArgumentException("cannot widen " + v.getClass().getName() + " to " + type);
+    }
+
+    static int asInt(Object v) { return v instanceof Character c ? c : ((Number) v).intValue(); }
+
+    static long asLong(Object v) { return v instanceof Character c ? c : ((Number) v).longValue(); }
+
+    static float asFloat(Object v) { return v instanceof Character c ? c : ((Number) v).floatValue(); }
+
+    static double asDouble(Object v) { return v instanceof Character c ? c : ((Number) v).doubleValue(); }
+
+    static RuntimeException rethrow(Throwable t) {
+        if (t instanceof RuntimeException r) return r;
+        if (t instanceof Error e) throw e;
+        return new IllegalStateException(t);
+    }
+
+    /** 시험용. */
+    static void resetWarnings() { WARNED.clear(); }
+}

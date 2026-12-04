@@ -882,7 +882,6 @@ public final class PluginBootstrapper {
         return null;
     }
 
-    /** 다른 플러그인 jar 에서 클래스를 찾는다(의존 플러그인의 API 클래스를 쓰기 위해 — Bukkit 과 같다). */
     /** {@link #findInOthers} 와 같은 순서로 다른 플러그인 jar(와 그 libraries)의 클래스 파일만 읽는다 — 정의하지 않는다(변환기용). */
     byte[] classFileInOthers(String internalName, PluginManagerImpl.PluginClassLoader asking) {
         for (Prepared p : prepared) {
@@ -893,6 +892,7 @@ public final class PluginBootstrapper {
         return null;
     }
 
+    /** 다른 플러그인 jar 에서 클래스를 찾는다(의존 플러그인의 API 클래스를 쓰기 위해 — Bukkit 과 같다). */
     Class<?> findInOthers(String name, PluginManagerImpl.PluginClassLoader asking) {
         for (Prepared p : prepared) {
             if (p.loader() == asking) continue;

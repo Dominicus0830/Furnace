@@ -138,7 +138,7 @@ ref net.minecraft.world.entity.animal.Parrot$Variant
   3. ref 클래스의 껍데기가 만들어지고 클래스 초기화 덫이 아니다.
 - 껍데기 멤버에 손 몸통이 필요하면 지금 연결 파일(`links-<판>/`)의 줄로 잇는다 — 대상 `@LinkTarget` 이 틀 덕분에 그 형식을 이름으로 받는다.
 
-## 인스턴스 필드 리다이렉트 — `=>` 줄 (2026-12-04, PR C)
+## 인스턴스 필드 리다이렉트 — `=>` 줄 (2026-12-04, PR C·D)
 
 플러그인이 NMS 인스턴스 필드를 바로 읽고 쓰는 것(`zombie.hurtTime`, 가짜 플레이어의 `this.hurtMarked = true`)을 서버 값에 잇는다.
 설계: `docs/roadmap/shell-refs-and-field-redirect-2026-11-27.md` 4장.
@@ -151,8 +151,9 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
 
 - 대상 `C.m` 은 정적 메서드 한 쌍: 읽기 `m(Decl)T`, 쓰기 `m(Decl, T)V`. 읽기 검사는 `pure | read=any | read=snapshot | read=owner | port` 중 하나,
   쓰기는 `write`(검사 낱말 뒤에). `read=owner` 와 (`port` 아닌) `write` 는 class 줄 `owner=` 가 있어야 한다. `port` 는 필드 줄에만.
-- 인스턴스 필드만. 바닐라 `final` 에 `write`·정적 필드·열거형 상수·공개가 아닌 클래스는 빌드 실패. 손·패킷 shim 클래스에도 붙는다(shim 에 아무것도 쓰지 않는다).
-- 생성기: shim 에 필드를 **두지 않고**(거울 필드는 리플렉션 길과 함께 PR D) 접근자 클래스 `org.domi.furnace.compat.nms.gen.FieldRedirects` 에
+- 인스턴스 필드만. 바닐라 `final` 에 `write`·정적 필드·열거형 상수·공개가 아닌 클래스는 빌드 실패. `long`·`double`·`float` 필드도 지금은 빌드 실패
+  (리플렉션 쓰기 걸개가 범주 1 값만 다룬다 — `setLong`·`setDouble` 이 거울에만 써지지 않게, 그 꼴을 넣는 PR 이 함께 푼다). 손·패킷 shim 클래스에도 붙는다.
+- 생성기: shim 에 **거울 필드**(Paper 와 같은 이름·형식·접근, 값 없음 — `final` 이면 상수가 되지 않게 초기화 블록에서 기본값)를 선언하고 접근자 클래스 `org.domi.furnace.compat.nms.gen.FieldRedirects` 에
   `get$<클래스>$<필드>(Decl)T`·`set$…(Decl,T)V` 를 낸다. 몸통: null 이면 `NullPointerException`(JVM 과 같게) → 소유 검사(`read=owner` 읽기는 `read`, `write` 쓰기는 `write`) → 대상.
   색인 `META-INF/furnace/field-redirects.tsv`(선언 클래스·이름·서술자·Paper 접근 플래그·접근자). `ShimSpecBuildTest` 가 첫 호출이 검사인지 본다.
 - 연결기(`NmsLinker`): 이름·서술자가 색인에 있는 `GETFIELD`/`PUTFIELD` 는 소유가 플러그인 클래스여도 JVM 해석 순서(자기 → 상위 인터페이스 → 상위 클래스)로
@@ -161,8 +162,16 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   필드 핸들 상수(`LDC`)·부트스트랩 인자 핸들은 소유가 선언 클래스일 때 접근자 핸들로, 아니면 덫. 이은 자리는 `NmsFieldLinks` 가 센다.
   플러그인 jar 밖 상위 클래스(libraries 라이브러리·다른 플러그인)는 서버가 변환기에 주는 클래스 파일 읽기(`ClassTransformer.ClassFiles`)로 따라간다 —
   어디에도 없을 때만 덫(Paper 에서도 그 클래스는 `NoClassDefFoundError`).
-  리플렉션(`Field.get*`, `findGetter`…)은 PR D 전까지 지금처럼 "없음"이다.
-- 한계: protected 필드의 핸들 상수는 늘 덫(Paper 에서는 하위 클래스가 만들 수 있지만 핸들 형식이 부르는 클래스로 좁혀져 접근자 형식과 달라진다 — javac 는 내지 않아 드묾).
+- 리플렉션(PR D, 설계 4.4): 거울 덕에 `getDeclaredField` 류는 Paper 와 같은 `Field` 를 준다. 거울은 값 통로가 아니다 — 리다이렉트가 하나라도 있으면 변환기가 **모든**
+  플러그인 클래스(NMS 이름 문턱 없이)의 `Field.get*`·`set*`(범주 1 값) 뒤에 걸개(`NmsReflect.afterField*`)를 단다. 원래 호출을 플러그인 메서드에서 먼저 하므로
+  접근 검사·`final` 거절·null·형식 오류가 Paper 와 같고, 읽기는 접근자 값(넓히기 포함)으로 바꾸고 쓰기는 넘긴 인자 값 그대로 접근자로 보낸다(거울을 다시 읽지 않는다).
+  `findGetter`·`findSetter`·`unreflectGetter`·`unreflectSetter` 도 원래 호출 뒤 접근자 핸들(형식은 원래 핸들 그대로), `findVarHandle`·`unreflectVarHandle` 은
+  거절(`UnsupportedNmsCall`, 구멍 표에 셈). 읽기 전용 리다이렉트에 리플렉션 쓰기도 같은 거절. 걸개 비용은 대상이 아니면 선언 클래스 `ClassValue` 조회 한 번.
+- 거울 바로 읽기 금지(검토 9): 호환 계층 자신(`ShimSpecBuildTest.compatCodeNeverTouchesRedirectMirrors`)과 껍데기 jar(`generateFullShells` — `RedirectFieldChecks`)의
+  바이트코드가 거울을 `GETFIELD`·`PUTFIELD`·핸들로 만지면 빌드가 멈춘다. 손 shim 은 거울을 직접 선언해야 한다(`ShimSpecBuildTest` 가 모양을 본다).
+- 한계: `libraries:` 로 받은 라이브러리 클래스는 변환하지 않으므로 그 안의 리플렉션은 거울(기본값)을 본다(플러그인 jar 에 들어간(shade) 라이브러리는 변환된다).
+  `Unsafe.objectFieldOffset` 도 거울을 본다. 람다·메서드 참조로 넘긴 `Field::getInt` 핸들은 걸개가 닿지 않는다.
+  protected 필드의 핸들 상수는 늘 덫(Paper 에서는 하위 클래스가 만들 수 있지만 핸들 형식이 부르는 클래스로 좁혀져 접근자 형식과 달라진다 — javac 는 내지 않아 드묾).
   하위 shim 이 같은 필드를 선언하면 해석이 거기서 멈춰 접근자에 닿지 않는다 — `ShimSpecBuildTest.redirectAccessorsMatchTheSpec` 가 잠금의 하위 클래스로 막는다.
 
 ## 생성기가 만드는 것

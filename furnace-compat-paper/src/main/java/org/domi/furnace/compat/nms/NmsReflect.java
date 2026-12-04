@@ -4,9 +4,11 @@ import org.domi.furnace.compat.i18n.CompatLang;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.lang.invoke.VarHandle;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
@@ -60,6 +62,78 @@ public final class NmsReflect {
             }
         }
     }
+
+    // ------------------------------------------------------------------ 필드 리다이렉트 걸개(설계 shell-refs-and-field-redirect-2026-11-27 4.4, PR D)
+    // 변환기가 리다이렉트가 있을 때 모든 플러그인 클래스(NMS 이름 문턱 없이)의 Field.get*/set* 에 단다. 원래 호출은 플러그인 메서드에서 그대로 한다(호출자 민감 접근 검사·
+    // final 거절이 Paper 와 같다). 읽기는 원래 값 대신 접근자 값을, 쓰기는 원래 인자 값을 그대로 접근자로 보낸다(거울을 다시 읽지 않는다).
+    // 쓰기 걸개의 barrier 는 NMS 이름 힌트가 있는 클래스 — 예전 afterFieldSet(f, t) 의 청크 장벽·껍데기 필드 검사도 함께 한다.
+
+    public static Object afterFieldGet(Field f, Object t, Object v) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
+        return m == null ? v : m.read(t);
+    }
+
+    public static boolean afterFieldGetBoolean(Field f, Object t, boolean v) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
+        return m == null ? v : (Boolean) m.read(t);
+    }
+
+    public static byte afterFieldGetByte(Field f, Object t, byte v) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
+        return m == null ? v : (Byte) m.read(t);
+    }
+
+    public static char afterFieldGetChar(Field f, Object t, char v) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
+        return m == null ? v : (Character) m.read(t);
+    }
+
+    public static short afterFieldGetShort(Field f, Object t, short v) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
+        return m == null ? v : ((Number) m.read(t)).shortValue();
+    }
+
+    public static int afterFieldGetInt(Field f, Object t, int v) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
+        return m == null ? v : NmsFieldMirrors.asInt(m.read(t));
+    }
+
+    public static long afterFieldGetLong(Field f, Object t, long v) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
+        return m == null ? v : NmsFieldMirrors.asLong(m.read(t));
+    }
+
+    public static float afterFieldGetFloat(Field f, Object t, float v) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
+        return m == null ? v : NmsFieldMirrors.asFloat(m.read(t));
+    }
+
+    public static double afterFieldGetDouble(Field f, Object t, double v) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
+        return m == null ? v : NmsFieldMirrors.asDouble(m.read(t));
+    }
+
+    public static void afterFieldSet(Field f, Object t, Object v, boolean barrier) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
+        if (m != null) m.write(t, v);
+        if (barrier) afterFieldSet(f, t);
+    }
+
+    public static void afterFieldSetBoolean(Field f, Object t, boolean v, boolean barrier) { afterFieldSet(f, t, (Object) v, barrier); }
+
+    public static void afterFieldSetByte(Field f, Object t, byte v, boolean barrier) { afterFieldSet(f, t, (Object) v, barrier); }
+
+    public static void afterFieldSetChar(Field f, Object t, char v, boolean barrier) { afterFieldSet(f, t, (Object) v, barrier); }
+
+    public static void afterFieldSetShort(Field f, Object t, short v, boolean barrier) { afterFieldSet(f, t, (Object) v, barrier); }
+
+    public static void afterFieldSetInt(Field f, Object t, int v, boolean barrier) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.of(f);
+        if (m != null) m.write(t, v);
+        if (barrier) afterFieldSet(f, t);
+    }
+
+    public static void afterFieldSetFloat(Field f, Object t, float v, boolean barrier) { afterFieldSet(f, t, (Object) v, barrier); }
 
     /** 전체 껍데기의 동작 없는 필드면 던진다(클래스 파일 표지 — {@link NmsSymbols#isShellField}). */
     private static void shellField(Field field) {
@@ -376,7 +450,7 @@ public final class NmsReflect {
             throws NoSuchFieldException, IllegalAccessException {
         String looked = field(c, name, plugin, false);
         try {
-            return l.findGetter(c, looked, type);
+            return redirectGetter(l.findGetter(c, looked, type), c, looked, type);
         } catch (NoSuchFieldException e) {
             memberMissing(plugin, c, name, looked);
             throw e;
@@ -387,7 +461,7 @@ public final class NmsReflect {
             throws NoSuchFieldException, IllegalAccessException {
         String looked = field(c, name, plugin, false);
         try {
-            return l.findSetter(c, looked, type);
+            return redirectSetter(l.findSetter(c, looked, type), c, looked, type, plugin);
         } catch (NoSuchFieldException e) {
             memberMissing(plugin, c, name, looked);
             throw e;
@@ -414,6 +488,57 @@ public final class NmsReflect {
             memberMissing(plugin, c, name, looked);
             throw e;
         }
+    }
+
+    // ------------------------------------------------------------------ 필드 리다이렉트 핸들 다리(PR D) — 원래 호출을 먼저 해 접근 오류가 Paper 와 같다
+
+    private static MethodHandle redirectGetter(MethodHandle h, Class<?> c, String name, Class<?> type) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.resolve(c, name, type);
+        return m == null ? h : NmsFieldMirrors.getterLike(m, h);
+    }
+
+    private static MethodHandle redirectSetter(MethodHandle h, Class<?> c, String name, Class<?> type, String plugin) {
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.resolve(c, name, type);
+        return m == null ? h : NmsFieldMirrors.setterLike(m, h, plugin);
+    }
+
+    /** NMS 이름 힌트가 없는 클래스의 {@code Lookup#findGetter}(Spigot 이름·없음 경고 없이 리다이렉트만). */
+    public static MethodHandle redirectFindGetter(MethodHandles.Lookup l, Class<?> c, String name, Class<?> type, String plugin)
+            throws NoSuchFieldException, IllegalAccessException {
+        return redirectGetter(l.findGetter(c, name, type), c, name, type);
+    }
+
+    /** NMS 이름 힌트가 없는 클래스의 {@code Lookup#findSetter}. */
+    public static MethodHandle redirectFindSetter(MethodHandles.Lookup l, Class<?> c, String name, Class<?> type, String plugin)
+            throws NoSuchFieldException, IllegalAccessException {
+        return redirectSetter(l.findSetter(c, name, type), c, name, type, plugin);
+    }
+
+    public static MethodHandle unreflectGetter(MethodHandles.Lookup l, Field f, String plugin) throws IllegalAccessException {
+        MethodHandle h = l.unreflectGetter(f);
+        NmsFieldMirrors.Mirror m = Modifier.isStatic(f.getModifiers()) ? null : NmsFieldMirrors.of(f);
+        return m == null ? h : NmsFieldMirrors.getterLike(m, h);
+    }
+
+    public static MethodHandle unreflectSetter(MethodHandles.Lookup l, Field f, String plugin) throws IllegalAccessException {
+        MethodHandle h = l.unreflectSetter(f);
+        NmsFieldMirrors.Mirror m = Modifier.isStatic(f.getModifiers()) ? null : NmsFieldMirrors.of(f);
+        return m == null ? h : NmsFieldMirrors.setterLike(m, h, plugin);
+    }
+
+    public static VarHandle findVarHandle(MethodHandles.Lookup l, Class<?> c, String name, Class<?> type, String plugin)
+            throws NoSuchFieldException, IllegalAccessException {
+        VarHandle v = l.findVarHandle(c, name, type);
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.resolve(c, name, type);
+        if (m != null) throw NmsFieldMirrors.varHandle(m, plugin);
+        return v;
+    }
+
+    public static VarHandle unreflectVarHandle(MethodHandles.Lookup l, Field f, String plugin) throws IllegalAccessException {
+        VarHandle v = l.unreflectVarHandle(f);
+        NmsFieldMirrors.Mirror m = Modifier.isStatic(f.getModifiers()) ? null : NmsFieldMirrors.of(f);
+        if (m != null) throw NmsFieldMirrors.varHandle(m, plugin);
+        return v;
     }
 
     // ------------------------------------------------------------------ version-package=versioned 의 이름 읽기

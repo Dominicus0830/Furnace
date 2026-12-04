@@ -203,7 +203,12 @@ PUTFIELD  O.f : D   →  INVOKESTATIC FieldRedirects.set$n (LDecl;D)V     (읽�
   - `findGetter`/`findSetter`(다리 있음): 원래 `l.findGetter` 를 **먼저 불러**(접근 오류가 Paper 와 같게, 결과는 버림) 대상이면 접근자 핸들을 `asType` 으로 요청 형식(`(refc)T`)에 맞춰 준다.
   - `unreflectGetter`/`unreflectSetter`(다리 새로): 같은 방식 — 원래 호출 먼저, 대상이면 접근자 핸들.
   - `findVarHandle`·`unreflectVarHandle`(다리 새로): 대상이면 `UnsupportedNmsCall`(조용히 낡은 거울 금지, `NmsGaps` 에 셈).
+- **(12-04 PR D 구현)** 거울은 생성기가 낸다(`final` 은 상수가 되지 않게 초기화 블록에서 기본값, 손 shim 은 직접 선언 — `ShimSpecBuildTest` 가 모양을 본다). 걸개는 리다이렉트가 하나라도 있을 때만 단다(`NmsSymbols.hasRedirects` — 지금은 줄이 없어 걸개도 없다, 첫 줄은 PR E).
+  읽기 걸개는 `get`·`getBoolean`…`getDouble` 아홉 개 모두(넓히기 포함), 쓰기 걸개는 범주 1 `set*` 일곱 개 — 그래서 생성기가 `long`·`double`·`float` 리다이렉트를 막는다(`float` 는 `setLong` 이 닿는다). 짐 섞기: `[f,t,v] → DUP2_X1 POP DUP2_X2 POP DUP2_X1 POP → [f,t,v,f,t,v]`.
+  NMS 이름 힌트가 있는 클래스의 쓰기 걸개는 예전 청크 장벽 알림(`afterFieldSet(f,t)`)도 함께 한다(`barrier` 인자). 핸들 다리는 원래 핸들의 형식 그대로 접근자 핸들을 `asType` 한다.
+  한계(가정, 훑기로 잰다): `libraries:` 로 받은 라이브러리 클래스는 서버가 변환하지 않아 그 안의 리플렉션은 거울(기본값)을 본다. `Field::getInt` 같은 메서드 참조는 걸개가 닿지 않는다.
 - `Unsafe.objectFieldOffset` 은 가정으로 남긴다. **[권장 반영]** PR D 에서 인기 플러그인 100 jar 를 훑어 `Unsafe`·`findVarHandle`·`unreflectVarHandle`·`unreflectGetter`·`unreflectSetter` 가 이 필드들에 쓰이는지 숫자로 확정해 보고서에 싣는다.
+  도구 `tools/compat/field-reflect-survey.py`(상수 풀만 읽음 — 클래스 수로 셈). jar 는 서버 러너에 있어 거기서 돌린다.
 
 ### 4.5 성능과 동시성
 

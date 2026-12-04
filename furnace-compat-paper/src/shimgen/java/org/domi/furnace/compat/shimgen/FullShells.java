@@ -119,7 +119,18 @@ public final class FullShells {
         g.checkLinks(merge);
         List<String> refProblems = ShellRefChecks.check(g, classes);
         if (!refProblems.isEmpty()) throw new IllegalStateException("shell ref checks failed (docs/roadmap/shell-refs-and-field-redirect-2026-11-27.md 2.4):\n" + String.join("\n", refProblems));
+        List<String> mirrorProblems = RedirectFieldChecks.check(classes, n -> superOf(n, classes, g.existing), g.existing.redirects());
+        if (!mirrorProblems.isEmpty()) throw new IllegalStateException("shell jar reads field redirect mirrors (docs/roadmap/shell-refs-and-field-redirect-2026-11-27.md 4.2-5):\n"
+                + String.join("\n", mirrorProblems));
         main2(g, classes, merge, out, report, baselinePath, areasPath, writeBaseline);
+    }
+
+    /** 실행 때 로더가 보는 상위: 껍데기 jar 에 든 것(합친 사본 포함)이 먼저, 그다음 호환 클래스·라이브러리·JDK. 모르면 null. */
+    static String superOf(String n, Map<String, byte[]> classes, Existing existing) {
+        byte[] b = classes.get(n);
+        if (b != null) return new ClassReader(b).getSuperName();
+        Existing.Info i = existing.info(n);
+        return i == null ? null : i.superName();
     }
 
     /** main 의 인자로 서명표·채움·연결·칸 번호표를 읽고 지문을 검사한 생성기(아직 generate 전). T-263 추론 도구(LinkInfer)도 같은 인자로 쓴다. */
@@ -1107,6 +1118,7 @@ public final class FullShells {
          * 껍데기를 만들고, 합치지 않고, 상위 형식 정보로도 쓰지 않는다(바이트는 {@link #refBytes} 로만).
          */
         private final Set<String> refs = new TreeSet<>();
+        private final List<RedirectFieldChecks.Redirect> redirects = new ArrayList<>();
 
         /** roots: 호환 계층 클래스 폴더·jar. 폴더 안의 jar 는 라이브러리로 본다(work/libs). */
         Existing(List<Path> roots) throws IOException {
@@ -1141,12 +1153,18 @@ public final class FullShells {
                     if (e != null) try (InputStream in = z.getInputStream(e)) { text = new String(in.readAllBytes(), StandardCharsets.UTF_8); }
                 }
             }
-            if (text == null) return;
-            for (String l : text.split("\n")) if (!l.isBlank()) refs.add(l.strip());
+            if (text != null) for (String l : text.split("\n")) if (!l.isBlank()) refs.add(l.strip());
+            if (Files.isDirectory(root)) {
+                Path p = root.resolve(ShimGenerator.FIELD_REDIRECTS_INDEX);
+                if (Files.isRegularFile(p)) redirects.addAll(RedirectFieldChecks.parse(Files.readString(p, StandardCharsets.UTF_8)));
+            }
         }
 
         /** 껍데기 참조 틀 클래스(내부 이름). */
         Set<String> refs() { return java.util.Collections.unmodifiableSet(refs); }
+
+        /** 필드 리다이렉트 색인(호환 클래스 폴더의 {@code META-INF/furnace/field-redirects.tsv}) — 거울 바로 읽기 검사용. */
+        List<RedirectFieldChecks.Redirect> redirects() { return List.copyOf(redirects); }
 
         /** 틀 클래스의 바이트(검사 1용). */
         byte[] refBytes(String n) {

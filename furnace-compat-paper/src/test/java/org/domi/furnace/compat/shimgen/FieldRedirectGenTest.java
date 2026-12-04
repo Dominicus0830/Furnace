@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * 필드 리다이렉트 명세(=&gt;, 설계 shell-refs-and-field-redirect-2026-11-27 4.1·4.2) 시험: 문법·검사 오류, 생성 접근자(소유 검사 → 대상, port 는 검사 없음,
- * 읽기 전용은 쓰기 접근자 없음, null 이면 JVM 처럼 NullPointerException), 색인 줄, shim 에 필드를 두지 않음.
+ * 읽기 전용은 쓰기 접근자 없음, null 이면 JVM 처럼 NullPointerException), 색인 줄, shim 의 거울 필드(PR D — 같은 모양, final 은 상수 아님), 넓은 형식 거절.
  */
 class FieldRedirectGenTest {
 
@@ -95,7 +95,15 @@ class FieldRedirectGenTest {
         Class<?> thing = b.loader().loadClass("net.minecraft.zz.Thing");
         Class<?> acc = b.loader().loadClass(ShimGenerator.FIELD_REDIRECTS.replace('/', '.'));
         Object t = thing.getConstructor().newInstance();
-        assertThrows(NoSuchFieldException.class, () -> thing.getDeclaredField("hurt"), "PR C 에는 거울 필드가 없다(리플렉션은 지금처럼 정직한 없음)");
+        // 거울 필드(PR D): Paper 와 같은 이름·형식·접근. final 이어도 상수가 아니다(초기화 블록에서 기본값)
+        java.lang.reflect.Field mirror = thing.getDeclaredField("hurt");
+        assertEquals(int.class, mirror.getType());
+        assertEquals(java.lang.reflect.Modifier.PUBLIC, mirror.getModifiers());
+        java.lang.reflect.Field seen = thing.getDeclaredField("seen");
+        assertEquals(java.lang.reflect.Modifier.PUBLIC | java.lang.reflect.Modifier.FINAL, seen.getModifiers());
+        assertEquals(0, seen.getInt(t));
+        assertEquals(boolean.class, thing.getDeclaredField("marked").getType());
+        assertNull(seenConstant(b), "final 거울에 ConstantValue 가 있으면 javac 가 읽기를 접는다");
 
         Method getHurt = acc.getMethod("get$Thing$hurt", thing);
         Method setHurt = acc.getMethod("set$Thing$hurt", thing, int.class);
@@ -182,6 +190,27 @@ class FieldRedirectGenTest {
         ShimGenerator g = new ShimGenerator(s, ShimLock.parse(lock), Files.createDirectories(tmp.resolve("frag")),
                 List.of(Files.createDirectories(tmp.resolve("hand"))), List.of());
         return assertThrows(IllegalStateException.class, g::generate).getMessage();
+    }
+
+    /** 컴파일된 Thing 의 seen 필드 ConstantValue(없으면 null). */
+    static Object seenConstant(Built b) throws java.io.IOException {
+        Object[] v = {null};
+        new org.objectweb.asm.ClassReader(Files.readAllBytes(b.classes().resolve("net/minecraft/zz/Thing.class"))).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+            @Override
+            public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                if (name.equals("seen")) v[0] = value;
+                return null;
+            }
+        }, 0);
+        return v[0];
+    }
+
+    @Test
+    void wideFieldTypesWaitForTheirReflectionHooks() throws Exception {
+        for (String d : List.of("J", "D", "F")) {
+            String e = genError(SPEC, LOCK.replace("hurt\tI\t1\t-", "hurt\t" + d + "\t1\t-"));
+            assertTrue(e.contains("t.spec:4") && e.contains("reflection hooks handle"), d + ": " + e);
+        }
     }
 
     @Test

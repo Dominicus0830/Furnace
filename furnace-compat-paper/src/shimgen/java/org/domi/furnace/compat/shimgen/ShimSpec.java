@@ -64,8 +64,8 @@ final class ShimSpec {
         VALUE,
         /**
          * 인스턴스 필드 리다이렉트(설계 shell-refs-and-field-redirect-2026-11-27 4장): {@code 이름 => 대상클래스.메서드 읽기검사 [write]}.
-         * shim 에 필드를 두지 않고, 생성 접근자(FieldRedirects)가 소유 검사 뒤 대상 정적 메서드 한 쌍({@code m(Decl)T}·{@code m(Decl,T)V})을 부른다.
-         * 연결기가 플러그인 바이트코드의 GETFIELD·PUTFIELD 를 그 접근자 호출로 바꾼다.
+         * 생성 접근자(FieldRedirects)가 소유 검사 뒤 대상 정적 메서드 한 쌍({@code m(Decl)T}·{@code m(Decl,T)V})을 부른다. 연결기가 플러그인 바이트코드의
+         * GETFIELD·PUTFIELD 를 그 접근자 호출로, 리플렉션 걸개가 {@code Field.get*·set*}·핸들을 접근자로 바꾼다. shim 에는 같은 모양의 거울 필드(값 없음, 신원뿐)를 둔다.
          */
         REDIRECT,
         /**
