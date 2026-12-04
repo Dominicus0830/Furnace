@@ -24,3 +24,10 @@ travel 이 몹 틱 뒤인 점은 바닐라와 같다. 속도 보내기(`sendPend
 - 겉날개 합치기(`ElytraFlight` 속도 → 공유 travel): 별도 커밋. 겉날개 비행 중 그림자는 `flyV*` 를 이어받는다.
 - `PlayerJumpEvent`(API·호환 계층): 3단계.
 - 가정: 플레이어 무중력(Paper `setGravity`)은 서버에 없어 거짓, 관전자는 `noPhysics`. 죽은 플레이어도 aiStep 을 돈다는 바닐라 가정은 실서버 대조가 남았다.
+
+## 검토 반영 메모 (PR 716)
+- 이동을 거절하면 바닐라는 `onGround` 가 move 의 충돌 결과로 남고 Paper(SPIGOT-5810 줄)는 move 직후 패킷 값으로 덮는다. 지금은 받아들일 때만 패킷 값을 쓴다(바닐라 쪽, 서버 물리는 바닐라가 기준). 2b 에서 이 선택을 따른다.
+- `drainPending` 길(region 이 아직 검증하지 않는 접속 직후)에서는 점프·충돌 속도를 계산하지 않는다(패킷 땅 값만 반영).
+- 다음 커밋 목록에 `stepOn`(마그마 등)과 baseTick 물 닿음의 `resetFallDistance`·`clearFire` 포함.
+- 잠금: 작업 상태는 주인 스레드만, 읽는 쪽 volatile 스냅샷, 타 스레드 쓰기는 주인 작업으로(vitals→motion 교착 없음).
+- 사다리 한계 ±0.15F·웅크림·가루눈 오르기는 몹 결과를 바꿔 충돌 장면 금 파일 2개를 갱신했다.
