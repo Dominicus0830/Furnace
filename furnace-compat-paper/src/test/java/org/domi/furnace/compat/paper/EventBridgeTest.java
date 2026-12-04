@@ -462,8 +462,8 @@ class EventBridgeTest {
         var e = new com.destroystokyo.paper.event.player.PlayerJumpEvent(null, a, b);
         e.setFrom(b);
         e.setTo(a);
-        assertSame(b, e.getFrom());
-        assertSame(a, e.getTo());
+        org.junit.jupiter.api.Assertions.assertSame(b, e.getFrom());
+        org.junit.jupiter.api.Assertions.assertSame(a, e.getTo());
     }
 
     @Test
