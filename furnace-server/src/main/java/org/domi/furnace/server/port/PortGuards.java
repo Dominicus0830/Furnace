@@ -86,6 +86,46 @@ public final class PortGuards {
         throw new PortRefused(what, "the owning region of the block at " + x + ", " + y + ", " + z + " changed twice while waiting");
     }
 
+    /**
+     * check=entity: 그 엔티티의 주인 스레드면 바로 task, 틱 스레드(전역·다른 region)면 교착을 피해 {@link ThreadOwnershipException}
+     * (호환 NmsEntityOwner 와 같은 규칙), 틱 스레드가 아니면 주인 region 에 넘겨 최대 {@value #WAIT_SECONDS}초 기다린다. 엔티티를 따라가는 대기열을 쓰므로
+     * 기다리는 사이 다른 region 으로 옮겨 가도 따라간다(Internals#withEntity). 플레이어·월드 밖·남의 핸들은 거절(PortRefused) — 정직하게 못 한다고 한다.
+     */
+    public static <T> T onEntity(org.domi.furnace.api.entity.Entity handle, String what, Function<org.domi.furnace.server.entity.Entity, T> task) {
+        java.util.Objects.requireNonNull(handle, "entity");
+        if (handle instanceof org.domi.furnace.server.plugin.PlayerHandle) {
+            throw new PortRefused(what, "the receiver is a player - player receivers are not available through the port bridge yet");
+        }
+        if (!(handle instanceof org.domi.furnace.server.plugin.EntityHandle)) {
+            throw new PortRefused(what, "not an entity of this Furnace server (a detached or foreign handle): " + handle);
+        }
+        var internals = org.domi.furnace.api.Furnace.server().internals();
+        if (handle.isOwnedByCurrentThread()) return task.apply(internals.entityNow(handle, org.domi.furnace.server.entity.Entity.class));
+        if (isTickThread()) {
+            throw new ThreadOwnershipException(what + ": entity " + handle.uniqueId() + " belongs to another region - a region or global thread cannot wait for another region"
+                    + " (deadlock); call it on its owning region (current thread: " + Thread.currentThread().getName() + ")");
+        }
+        CompletableFuture<T> f;
+        CommandDrainGate.enterScope();   // 기다리는 왕복이 명령 배수 예산을 쓴다(atPos 와 같다)
+        try {
+            f = internals.withEntity(handle, org.domi.furnace.server.entity.Entity.class, task);
+        } finally {
+            CommandDrainGate.exitScope();
+        }
+        try {
+            return f.get(WAIT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new PortRefused(what, "interrupted while waiting for the owning region of entity " + handle.uniqueId());
+        } catch (ExecutionException ex) {
+            if (ex.getCause() instanceof RuntimeException re) throw re;
+            if (ex.getCause() instanceof Error e) throw e;
+            throw new PortRefused(what, "failed on the owning region thread (entity " + handle.uniqueId() + "): " + ex.getCause());
+        } catch (TimeoutException ex) {
+            throw new PortRefused(what, "the owning region did not answer within " + WAIT_SECONDS + " seconds (entity " + handle.uniqueId() + ")");
+        }
+    }
+
     /** 전역·region 틱 스레드인가(서로 기다리면 교착인 스레드). */
     static boolean isTickThread() {
         return GlobalThread.isGlobalThread() || RegionThread.isRegionThread() || Regionizer.isRegionWorkerThread();

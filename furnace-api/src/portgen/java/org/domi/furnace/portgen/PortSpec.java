@@ -24,7 +24,7 @@ public final class PortSpec {
     /** 인자·반환의 kind(설계 3.2). P1 이 다루는 것: PRIM·STRING·STATE·POS·LEVEL·RANDOM. 나머지는 알아보기만 하고 거절한다. */
     public enum Kind { VOID, PRIM, STRING, STATE, POS, LEVEL, RANDOM, ITEM, OTHER }
 
-    /** 검사 종류(설계 6장). P1 은 pure·pos 만 만든다. */
+    /** 검사 종류(설계 6장). 만드는 것: pure·pos(P1), entity(받는 쪽 kind=entity). */
     public enum Check {
         PURE("pure"), POS("pos"), ANY("any"), MENU("menu"), ENTITY("entity"), DETACHED("detached");
 
@@ -250,7 +250,10 @@ public final class PortSpec {
         for (String f : m.flags()) {
             if (f.equals("same") || f.startsWith("inout=")) problems.add(w + ": '" + f + "' is not available yet - port bridge P2/P4");
         }
-        if (!m.isStatic() && !cls.kind().equals("block")) problems.add(w + ": instance lines on kind=" + cls.kind() + " are not available yet - port bridge P2/P3");
+        boolean entityRecv = cls.kind().equals("entity");
+        if (!m.isStatic() && !cls.kind().equals("block") && !entityRecv) problems.add(w + ": instance lines on kind=" + cls.kind() + " are not available yet - port bridge P2/P3");
+        if (!m.isStatic() && entityRecv && m.check() != Check.ENTITY) problems.add(w + ": instance lines on kind=entity use check=entity");
+        if (m.check() == Check.ENTITY && (m.isStatic() || !entityRecv)) problems.add(w + ": check=entity needs an instance line on a kind=entity class");
         // kind 들
         int levels = 0, poses = 0;
         for (String t : m.params()) {
@@ -265,6 +268,13 @@ public final class PortSpec {
             case PURE -> { if (levels > 0) problems.add(w + ": check=pure cannot take a level argument (it is not pure)"); }
             case POS -> {
                 if (poses == 0 || levels != 1) problems.add(w + ": check=pos needs exactly one level argument and a BlockPos (the level is taken at the first BlockPos)");
+            }
+            case ENTITY -> {
+                // 첫 판: 인자는 원시형·String 뿐(다른 엔티티·레벨·자리를 받는 줄은 그 kind 를 처음 쓰는 PR 에서)
+                for (String t : m.params()) {
+                    Kind k = kindOf(t);
+                    if (k != Kind.PRIM && k != Kind.STRING) problems.add(w + ": check=entity takes only primitive and String arguments for now, not " + t);
+                }
             }
             default -> problems.add(w + ": check=" + m.check().text + " is not available yet - port bridge P2");
         }
@@ -282,7 +292,7 @@ public final class PortSpec {
             Set<String> seen = new java.util.HashSet<>();
             for (Member m : c.members()) {
                 if (!seen.add(m.name() + m.desc())) problems.add(m.where() + ": duplicate line for " + c.nms() + "#" + m.name() + m.desc());
-                String key = bridgeName(c, m) + neutralDesc(m);
+                String key = bridgeName(c, m) + neutralDesc(c, m);
                 String prev = bridge.put(key, m.where());
                 if (prev != null) problems.add(m.where() + ": bridge method " + bridgeName(c, m) + " clashes with " + prev + " (same server name and neutral arguments)");
             }
@@ -296,8 +306,8 @@ public final class PortSpec {
     }
 
     /** 중립 인자 꼴(겹침 판정용). */
-    static String neutralDesc(Member m) {
-        StringBuilder b = new StringBuilder(m.isStatic() ? "(" : "(I");
+    static String neutralDesc(Cls c, Member m) {
+        StringBuilder b = new StringBuilder(m.isStatic() ? "(" : c.kind().equals("entity") ? "(E" : "(I");
         for (String t : m.params()) b.append(switch (kindOf(t)) {
             case POS -> "III";
             case STATE -> "I";

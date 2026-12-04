@@ -59,6 +59,8 @@ class PortImplOwnerFirstTest {
                 methods++;
                 AbstractInsnNode first = null;
                 for (AbstractInsnNode i : m.instructions) {
+                    // entity 줄은 소유 검사에 넘길 작업을 람다로 먼저 만든다 — 람다 만들기(LambdaMetafactory)는 서버 코드를 돌리지 않으므로 건너뛰고, 그 다음 첫 호출이 PortGuards 여야 한다
+                    if (i instanceof InvokeDynamicInsnNode d && d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")) continue;
                     if (i instanceof MethodInsnNode || i instanceof InvokeDynamicInsnNode) {
                         first = i;
                         break;
