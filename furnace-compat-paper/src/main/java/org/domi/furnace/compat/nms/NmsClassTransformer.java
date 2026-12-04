@@ -33,6 +33,9 @@ import org.slf4j.LoggerFactory;
  *   <li>NMS 청크 거울 쓰기 장벽(N2b-4): 참조 배열 {@code VarHandle} 쓰기({@link NmsArrays} — NMS 이름 힌트가 없는 클래스에도, FAWE 의 섹션 CAS 는
  *       worldedit-core 에 있다)와, NMS 이름 힌트가 있는 클래스의 {@code Field.get}(앞)·{@code Field.set*}(뒤, 범주 1 값)({@link NmsReflect#beforeFieldGet}·
  *       {@link NmsReflect#afterFieldSet}). 원래 호출은 그대로 플러그인 메서드에서 한다(호출자 민감성 유지).</li>
+ *   <li>필드 리다이렉트(설계 shell-refs-and-field-redirect-2026-11-27 4.3·4.4): 색인 필드의 {@code GETFIELD}·{@code PUTFIELD}·핸들 → 접근자({@link NmsLinker}),
+ *       리다이렉트가 있으면 <b>모든</b> 클래스의 {@code Field.get*}·{@code set*}(범주 1 값) 뒤 걸개와 {@code Lookup} 필드 핸들 다리({@link NmsReflect#afterFieldGet}·
+ *       {@link NmsReflect#unreflectGetter} 등 — 거울 필드의 값을 접근자로).</li>
  * </ol>
  * 바꿀 것이 없는 클래스는 null(원래 바이트)이다. 덫·다리는 분기·지역 변수와 프레임 지점의 스택 모양을 바꾸지 않으므로 스택 맵 프레임은 그대로
  * 옮기고 최대 스택만 다시 센다(COMPUTE_FRAMES 의 공통 상위 클래스 계산이 클래스를 로딩하는 문제를 피한다).
@@ -194,7 +197,7 @@ public final class NmsClassTransformer implements ClassTransformer {
             reader.accept(new ClassRemapper(pre, remapper), 0);
             missingCtor = NmsLinker.missingCraftSuperConstructor(pre, craftSuper, symbols);
         }
-        ClassVisitor chain = new ReflectionRewriter(writer, changed, plugin, members, names);
+        ClassVisitor chain = new ReflectionRewriter(writer, changed, plugin, members, names, symbols.hasRedirects());
         chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads.with(files));
         if (pre != null) pre.accept(chain);
         else reader.accept(new ClassRemapper(chain, remapper), 0);
@@ -217,7 +220,12 @@ public final class NmsClassTransformer implements ClassTransformer {
 
     private byte[][] redirectNeedles() {
         byte[][] n = redirectNeedles;
-        if (n == null) redirectNeedles = n = utf8(symbols.redirectNames().toArray(String[]::new));
+        if (n == null) {
+            // 리다이렉트가 있으면 리플렉션 걸개(Field·Lookup)도 문턱 없이 단다(설계 4.4 검토 4) — 그 클래스 이름이 상수 풀에 있는 클래스도 연다
+            java.util.List<String> all = new java.util.ArrayList<>(symbols.redirectNames());
+            if (!all.isEmpty()) all.addAll(java.util.List.of("java/lang/reflect/Field", "java/lang/invoke/MethodHandles$Lookup"));
+            redirectNeedles = n = utf8(all.toArray(String[]::new));
+        }
         return n;
     }
 
@@ -232,7 +240,9 @@ public final class NmsClassTransformer implements ClassTransformer {
         private final Set<String> own;
         private final Remapper names;
         private final java.util.concurrent.ConcurrentHashMap<String, NmsSymbols.ClassHead> cache = new java.util.concurrent.ConcurrentHashMap<>();
-        /** jar 밖 머리(없음은 NONE). 플러그인 하나의 로더가 주는 길이라 변환기 하나에 하나. */
+        /** jar 밖 머리(없음은 NONE). 플러그인 하나의 로더가 주는 길이라 변환기 하나에 하나.
+         *  "없음"도 기억한다 — 의존을 적은 상위 플러그인은 먼저 준비되므로 괜찮다. 의존을 적지 않은 플러그인 클래스는 준비 순서에 따라
+         *  못 찾을 수 있으나 Paper 도 그때 로드에 실패하므로 동작 차이는 아니다. */
         private final java.util.concurrent.ConcurrentHashMap<String, NmsSymbols.ClassHead> outside = new java.util.concurrent.ConcurrentHashMap<>();
         private static final NmsSymbols.ClassHead NONE = new NmsSymbols.ClassHead(null, java.util.List.of(), Set.of());
 
@@ -337,19 +347,29 @@ public final class NmsClassTransformer implements ClassTransformer {
         private static final Set<String> FIELD_SETS = Set.of("set(Ljava/lang/Object;Ljava/lang/Object;)V", "setShort(Ljava/lang/Object;S)V",
                 "setInt(Ljava/lang/Object;I)V", "setByte(Ljava/lang/Object;B)V", "setChar(Ljava/lang/Object;C)V", "setBoolean(Ljava/lang/Object;Z)V",
                 "setFloat(Ljava/lang/Object;F)V");
+        /** 리다이렉트 읽기 걸개를 다는 Field 읽기(이름 + 서술자). 걸개 이름은 "afterField" + 메서드 이름(첫 글자 대문자). */
+        private static final Set<String> FIELD_GETS = Set.of("get(Ljava/lang/Object;)Ljava/lang/Object;", "getBoolean(Ljava/lang/Object;)Z",
+                "getByte(Ljava/lang/Object;)B", "getChar(Ljava/lang/Object;)C", "getShort(Ljava/lang/Object;)S", "getInt(Ljava/lang/Object;)I",
+                "getLong(Ljava/lang/Object;)J", "getFloat(Ljava/lang/Object;)F", "getDouble(Ljava/lang/Object;)D");
+
+        static String hook(String fieldMethod) { return "afterField" + Character.toUpperCase(fieldMethod.charAt(0)) + fieldMethod.substring(1); }
+
         private final boolean[] changed;
         private final String plugin;
         private final boolean members;
         private final boolean names;
+        /** 필드 리다이렉트가 있다 — Field.get*·set*·Lookup 필드 핸들 걸개를 NMS 이름 문턱 없이 단다(설계 4.4). */
+        private final boolean redirect;
         private String self;
         private boolean canLdcClass;
 
-        ReflectionRewriter(ClassVisitor next, boolean[] changed, String plugin, boolean members, boolean names) {
+        ReflectionRewriter(ClassVisitor next, boolean[] changed, String plugin, boolean members, boolean names, boolean redirect) {
             super(Opcodes.ASM9, next);
             this.changed = changed;
             this.plugin = plugin;
             this.members = members;
             this.names = names;
+            this.redirect = redirect;
         }
 
         @Override
@@ -389,6 +409,36 @@ public final class NmsClassTransformer implements ClassTransformer {
                         }
                         changed[1] = true;
                         return;
+                    }
+                    if (redirect && opcode == Opcodes.INVOKEVIRTUAL && owner.equals("java/lang/reflect/Field")) {
+                        if (FIELD_GETS.contains(mname + desc)) {
+                            if (members && mname.equals("get")) {
+                                super.visitInsn(Opcodes.DUP2);
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, REFLECT, "beforeFieldGet", "(Ljava/lang/reflect/Field;Ljava/lang/Object;)V", false);
+                            }
+                            // [f, t] → [f, t, f, t] → 원래 get → [f, t, v] → 걸개(원래 값 또는 접근자 값)
+                            super.visitInsn(Opcodes.DUP2);
+                            super.visitMethodInsn(opcode, owner, mname, desc, itf);
+                            String ret = desc.substring(desc.indexOf(')') + 1);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, REFLECT, hook(mname), "(Ljava/lang/reflect/Field;Ljava/lang/Object;" + ret + ")" + ret, false);
+                            changed[1] = true;
+                            return;
+                        }
+                        if (FIELD_SETS.contains(mname + desc)) {
+                            // [f, t, v] → [f, t, v, f, t, v] (값은 범주 1) → 원래 set → [f, t, v] → 걸개(넘긴 값 그대로 접근자로, barrier 면 예전 알림도)
+                            super.visitInsn(Opcodes.DUP2_X1);
+                            super.visitInsn(Opcodes.POP);
+                            super.visitInsn(Opcodes.DUP2_X2);
+                            super.visitInsn(Opcodes.POP);
+                            super.visitInsn(Opcodes.DUP2_X1);
+                            super.visitInsn(Opcodes.POP);
+                            super.visitMethodInsn(opcode, owner, mname, desc, itf);
+                            super.visitInsn(members ? Opcodes.ICONST_1 : Opcodes.ICONST_0);
+                            String value = desc.substring("(Ljava/lang/Object;".length(), desc.indexOf(')'));
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, REFLECT, hook(mname), "(Ljava/lang/reflect/Field;Ljava/lang/Object;" + value + "Z)V", false);
+                            changed[1] = true;
+                            return;
+                        }
                     }
                     if (members && opcode == Opcodes.INVOKEVIRTUAL && owner.equals("java/lang/reflect/Field")) {
                         if (mname.equals("get") && desc.equals("(Ljava/lang/Object;)Ljava/lang/Object;")) {
@@ -445,6 +495,26 @@ public final class NmsClassTransformer implements ClassTransformer {
                         }
                         if (members && desc.startsWith("(Ljava/lang/Class;") && switch (mname) {
                             case "findVirtual", "findStatic", "findConstructor", "findGetter", "findSetter", "findStaticGetter", "findStaticSetter" -> true;
+                            default -> false;
+                        }) {
+                            bridge(REFLECT, mname, "(" + lk + desc.substring(1, desc.indexOf(')')) + S + desc.substring(desc.indexOf(')')));
+                            return;
+                        }
+                        if (redirect && switch (mname + desc) {
+                            case "findGetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;",
+                                 "findSetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;" -> true;
+                            default -> false;
+                        }) {
+                            // NMS 이름 힌트가 없는 클래스(범용 리플렉션 도우미): 리다이렉트만
+                            bridge(REFLECT, mname.equals("findGetter") ? "redirectFindGetter" : "redirectFindSetter",
+                                    "(" + lk + desc.substring(1, desc.indexOf(')')) + S + desc.substring(desc.indexOf(')')));
+                            return;
+                        }
+                        if (redirect && switch (mname + desc) {
+                            case "unreflectGetter(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;",
+                                 "unreflectSetter(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;",
+                                 "findVarHandle(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/VarHandle;",
+                                 "unreflectVarHandle(Ljava/lang/reflect/Field;)Ljava/lang/invoke/VarHandle;" -> true;
                             default -> false;
                         }) {
                             bridge(REFLECT, mname, "(" + lk + desc.substring(1, desc.indexOf(')')) + S + desc.substring(desc.indexOf(')')));
