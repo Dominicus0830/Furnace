@@ -9,4 +9,4 @@
 4. `moveTo(x,y,z,yaw,pitch)` + `setYHeadRot(yaw)`(SPIGOT-619): shim `Entity#moveTo`·`setYHeadRot` 이 월드 밖에서는 기록해 넣을 때 재생한다.
 
 ## 아직 안 되는 것
-`teleportAsync`(월드 밖 엔티티는 지금처럼 `UnsupportedFeature` 실패 future — Paper 는 도착 청크를 읽은 뒤 옮기는 월드의 일), 다른 월드로, `TeleportFlag`(승객 유지).
+`teleportAsync`·다른 월드로: 2026-12-04-detached-teleport-async.md 에서 채웠다.

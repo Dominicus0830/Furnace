@@ -54,6 +54,9 @@ class NmsFieldReflectTest {
                         protected int guarded;
                         public int other = 1;
                         public int broken;
+                        public long age;
+                        public double speed;
+                        public float scale;
                         public Mob() {}
                     }
                     """,
@@ -67,6 +70,15 @@ class NmsFieldReflectTest {
                         public static void set$Mob$hurtTime(net.minecraft.zy.Mob self, int v) { calls.add("set " + v); hurt = v; }
                         public static boolean get$Mob$hurtMarked(net.minecraft.zy.Mob self) { calls.add("marked"); return true; }
                         public static int get$Mob$guarded(net.minecraft.zy.Mob self) { calls.add("guarded"); return 8; }
+                        public static volatile long age = 40L;
+                        public static volatile double speed = 0.25;
+                        public static volatile float scale = 1.5F;
+                        public static long get$Mob$age(net.minecraft.zy.Mob self) { return age; }
+                        public static void set$Mob$age(net.minecraft.zy.Mob self, long v) { calls.add("age " + v); age = v; }
+                        public static double get$Mob$speed(net.minecraft.zy.Mob self) { return speed; }
+                        public static void set$Mob$speed(net.minecraft.zy.Mob self, double v) { calls.add("speed " + v); speed = v; }
+                        public static float get$Mob$scale(net.minecraft.zy.Mob self) { return scale; }
+                        public static void set$Mob$scale(net.minecraft.zy.Mob self, float v) { calls.add("scale " + v); scale = v; }
                     }
                     """);
 
@@ -75,6 +87,9 @@ class NmsFieldReflectTest {
             "net/minecraft/zy/Mob\thurtMarked\tZ\t1\tzygen/Probe\tget$Mob$hurtMarked\t-\tread=any\t-",
             "net/minecraft/zy/Mob\tguarded\tI\t4\tzygen/Probe\tget$Mob$guarded\t-\tread=any\t-",
             "net/minecraft/zy/Mob\tbroken\tI\t1\tzygen/Probe\tget$Mob$nope\t-\tread=any\t-",
+            "net/minecraft/zy/Mob\tage\tJ\t1\tzygen/Probe\tget$Mob$age\tset$Mob$age\tread=any\twrite",
+            "net/minecraft/zy/Mob\tspeed\tD\t1\tzygen/Probe\tget$Mob$speed\tset$Mob$speed\tread=any\twrite",
+            "net/minecraft/zy/Mob\tscale\tF\t1\tzygen/Probe\tget$Mob$scale\tset$Mob$scale\tread=any\twrite",
             "");
 
     static final Map<String, String> PLUGIN = Map.of(
@@ -94,12 +109,42 @@ class NmsFieldReflectTest {
                         public static void setByte(Field f, Object o, byte v) throws Exception { f.setByte(o, v); }
                         public static void set(Field f, Object o, Object v) throws Exception { f.set(o, v); }
                         public static void setBoolean(Field f, Object o, boolean v) throws Exception { f.setBoolean(o, v); }
+                        public static void setLong(Field f, Object o, long v) throws Exception { f.setLong(o, v); }
+                        public static void setDouble(Field f, Object o, double v) throws Exception { f.setDouble(o, v); }
+                        public static void setFloat(Field f, Object o, float v) throws Exception { f.setFloat(o, v); }
+                        public static float getFloat(Field f, Object o) throws Exception { return f.getFloat(o); }
+                        /** 분기(스택 맵 프레임)가 있는 메서드 안의 setLong — 값을 잠시 두는 지역 칸이 검증을 통과하는지. */
+                        public static long setLongInLoop(Field f, Object o, long from, int n) throws Exception {
+                            long last = from;
+                            for (int i = 0; i < n; i++) {
+                                last = from + i;
+                                if ((i & 1) == 0) f.setLong(o, last); else f.setDouble(o, last);
+                            }
+                            return last;
+                        }
+                        /** 예외 처리기가 덮는 setLong — 처리기 프레임에 지역 칸이 없어도 검증되는지(검토 권장 2). */
+                        public static String setLongInTry(Field f, Object o, long v) {
+                            try {
+                                f.setLong(o, v);
+                                return "ok";
+                            } catch (IllegalArgumentException | IllegalAccessException e) {
+                                return "caught " + e.getClass().getSimpleName();
+                            }
+                        }
                         public static MethodHandle getter(Class<?> c, String n, Class<?> t) throws Exception { return MethodHandles.lookup().findGetter(c, n, t); }
                         public static MethodHandle setter(Class<?> c, String n, Class<?> t) throws Exception { return MethodHandles.lookup().findSetter(c, n, t); }
                         public static MethodHandle unreflectGetter(Field f) throws Exception { return MethodHandles.lookup().unreflectGetter(f); }
                         public static MethodHandle unreflectSetter(Field f) throws Exception { return MethodHandles.lookup().unreflectSetter(f); }
                         public static Object varHandle(Class<?> c, String n) throws Exception { return MethodHandles.lookup().findVarHandle(c, n, int.class); }
                         public static Object unreflectVarHandle(Field f) throws Exception { return MethodHandles.lookup().unreflectVarHandle(f); }
+                    }
+                    """,
+            // 생성자 super() 앞 인자 계산 안의 setLong 을 바이트코드로 만드는 바탕(자바 21 원문으로는 super 앞에 문장을 못 쓴다)
+            "fx.Base", """
+                    package fx;
+                    public class Base {
+                        public final long v;
+                        public Base(long v) { this.v = v; }
                     }
                     """,
             "fx.Nms", """
@@ -112,6 +157,12 @@ class NmsFieldReflectTest {
                         public static void write(Mob m, int v) throws Exception { Mob.class.getDeclaredField("hurtTime").setInt(m, v); }
                         public static Object boxed(Mob m) throws Exception { return Mob.class.getDeclaredField("hurtTime").get(m); }
                         public static int direct(Mob m) { return m.hurtTime; }
+                        public static double wide(Mob m) {
+                            m.age += 2;
+                            m.speed = m.speed * 2;
+                            m.scale = m.scale + 1;
+                            return m.age + m.speed + m.scale;
+                        }
                         public static int guarded(Mob m) throws Exception { return Mob.class.getDeclaredField("guarded").getInt(m); }
                         public static int guardedOpened(Mob m) throws Exception {
                             Field f = Mob.class.getDeclaredField("guarded");
@@ -151,7 +202,28 @@ class NmsFieldReflectTest {
         Map<String, String> src = new HashMap<>(SHIM);
         src.putAll(PLUGIN);
         Path compiled = JarCompiler.jar(tmp.resolve("compiled.jar"), "name: Reflecty\nversion: '1'\nmain: fx.Util\n", src, Set.of("net.minecraft.", "zygen."));
-        classes = NmsLinkerTest.read(compiled);
+        classes = new HashMap<>(NmsLinkerTest.read(compiled));
+        classes.put("fx.PreSuper", preSuper());
+    }
+
+    /** {@code class PreSuper extends Base { PreSuper(Field f, Object o, long v) { super((f.setLong(o, v), v)); } }} — 스택에 초기화 전 this 가 있는 채로 setLong. */
+    static byte[] preSuper() {
+        org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+        cw.visit(org.objectweb.asm.Opcodes.V21, org.objectweb.asm.Opcodes.ACC_PUBLIC, "fx/PreSuper", null, "fx/Base", null);
+        var mv = cw.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/reflect/Field;Ljava/lang/Object;J)V", null, new String[] {"java/lang/Exception"});
+        mv.visitCode();
+        mv.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);   // [uninitializedThis]
+        mv.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 1);
+        mv.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 2);
+        mv.visitVarInsn(org.objectweb.asm.Opcodes.LLOAD, 3);
+        mv.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKEVIRTUAL, "java/lang/reflect/Field", "setLong", "(Ljava/lang/Object;J)V", false);
+        mv.visitVarInsn(org.objectweb.asm.Opcodes.LLOAD, 3);
+        mv.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL, "fx/Base", "<init>", "(J)V", false);
+        mv.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
     }
 
     @AfterAll
@@ -248,6 +320,45 @@ class NmsFieldReflectTest {
         Object own = loader.loadClass("fx.Own").getConstructor().newInstance();
         assertEquals(3, call("fx.Util", "getInt", own.getClass().getField("hurtTime"), own));
         assertEquals(List.of("get Zombie", "get Zombie", "get Zombie", "get Zombie", "set 9", "set 3", "set 6"), calls());
+    }
+
+    @Test
+    void wideFieldsGoThroughTheAccessorByReflectionAndDirectAccess() throws Throwable {
+        Class<?> p = probe();
+        p.getField("age").setLong(null, 40L);
+        p.getField("speed").setDouble(null, 0.25);
+        p.getField("scale").setFloat(null, 1.5F);
+        Object z = mob("Zombie");
+        assertEquals(40L, call("fx.Util", "getLong", field("age"), z));
+        assertEquals(0.25, call("fx.Util", "getDouble", field("speed"), z));
+        assertEquals(1.5F, call("fx.Util", "getFloat", field("scale"), z));
+        call("fx.Util", "setLong", field("age"), z, 7L);
+        call("fx.Util", "setDouble", field("speed"), z, 2.5);
+        call("fx.Util", "setLong", field("speed"), z, 3L);
+        call("fx.Util", "setLong", field("scale"), z, 9L);
+        call("fx.Util", "setFloat", field("scale"), z, 4.5F);
+        assertEquals(List.of("age 7", "speed 2.5", "speed 3.0", "scale 9.0", "scale 4.5"), calls(), "setLong 은 double·float 필드로 넓혀 접근자에");
+        // JVM 이 거절하는 좁히기(setDouble → float 필드)는 원래 호출이 던지고 접근자에 가지 않는다(Paper 와 같다)
+        assertThrows(IllegalArgumentException.class, () -> call("fx.Util", "setDouble", field("scale"), z, 1.0));
+        assertEquals(5, calls().size());
+        // 분기 있는 메서드: 지역 칸이 검증을 통과하고 값마다 접근자로
+        assertEquals(12L, call("fx.Util", "setLongInLoop", field("speed"), z, 10L, 3));
+        assertEquals(List.of("speed 10.0", "speed 11.0", "speed 12.0"), calls().subList(5, 8));
+        // 예외 처리기 안: 성공하면 접근자로, 원래 호출이 던지면(좁히기 long → int) 처리기가 받고 접근자에 안 간다
+        assertEquals("ok", call("fx.Util", "setLongInTry", field("age"), z, 21L));
+        assertEquals("caught IllegalArgumentException", call("fx.Util", "setLongInTry", field("hurtTime"), z, 1L));
+        assertEquals(List.of("age 21"), calls().subList(8, calls().size()));
+        // 생성자 super() 앞: 초기화 전 this 가 스택에 있어도 지역 칸 쓰기가 검증되고 접근자로 간다
+        Object made = loader.loadClass("fx.PreSuper").getConstructor(Field.class, Object.class, long.class).newInstance(field("age"), z, 33L);
+        assertEquals(33L, made.getClass().getField("v").getLong(made));
+        assertEquals("age 33", calls().get(calls().size() - 1));
+        // GETFIELD·PUTFIELD(범주 2 값)
+        calls().clear();
+        p.getField("age").setLong(null, 1L);
+        p.getField("speed").setDouble(null, 0.5);
+        p.getField("scale").setFloat(null, 2F);
+        assertEquals(3L + 1.0 + 3.0, call("fx.Nms", "wide", mob("Mob")));
+        assertEquals(List.of("age 3", "speed 1.0", "scale 3.0"), calls());
     }
 
     @Test

@@ -1931,7 +1931,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public synchronized org.domi.furnace.api.nbt.NbtCompound save(boolean withId) {
             rethrowIfFailed();
             if (withId) {
-                var tag = entity.save();
+                var tag = entity.saveAsPassenger();   // 탄 엔티티의 save 거절(거짓)은 호환 계층이 한다 — 여기서는 승객까지 저장
+                // 저장이 탑승 연결 변경(세션 잠금 없이 도는 거울)과 동시면 연결 변경 이전·이후 중 하나를 본다(승객 목록은 통째로 바뀌는 불변 목록이라 반쯤 바뀐 것은 보지 않는다)
                 if (tag == null) return null;
                 return ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.net.io.nbt.NbtTags.copy(tag)));
             }
@@ -1991,6 +1992,26 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     return r;
                 }
             });
+        }
+
+        // 탑승 거울(ride·dismount·eject)은 세션 잠금을 잡지 않는다 — 호출하는 쪽(호환 계층의 LINKS)이 연결 변경을 직렬화한다. 세션 잠금은 플러그인 효과 처리기가 쥔 채
+        // 돌 수 있어(potionHook) 여기서 그 잠금을 기다리면 처리기 안의 addPassenger 와 교착한다. 이 셋이 만지는 것(탈것·승객 목록·다시 타기 기다림·자세)은 StateCall 이 만지지 않는다.
+        @Override
+        public boolean ride(DetachedEntityData vehicle, boolean force) {
+            rethrowIfFailed();
+            return entity.mountInSandbox(((Detached) vehicle).entity, force);
+        }
+
+        @Override
+        public boolean dismount() {
+            rethrowIfFailed();
+            return entity.dismountInSandbox();
+        }
+
+        @Override
+        public boolean eject() {
+            rethrowIfFailed();
+            return entity.ejectInSandbox();
         }
 
         @Override
@@ -2186,6 +2207,32 @@ final class ChunkInternalsImpl implements ChunkInternals {
             p.endDetachedUse();
         }
         return new BlockDestroy(destroyed, ApiConvert.item(actor.itemInHand(0), items), ApiConvert.item(actor.itemInHand(1), items));
+    }
+
+    @Override
+    public Object playerField(org.domi.furnace.api.entity.Player player, EntityField field) {
+        var v = anyServerPlayer(player, "playerField").vitals();
+        return switch (field) {
+            case HURT_TIME -> v.hurtTime();
+            case HURT_DURATION -> v.hurtDuration();
+            default -> throw new UnsupportedOperationException("player field " + field + " is not connected yet");
+        };
+    }
+
+    @Override
+    public void setPlayerField(org.domi.furnace.api.entity.Player player, EntityField field, Object value) {
+        var v = anyServerPlayer(player, "setPlayerField").vitals();
+        switch (field) {
+            case HURT_TIME -> v.hurtTime((Integer) value);
+            case HURT_DURATION -> v.hurtDuration((Integer) value);
+            default -> throw new UnsupportedOperationException("player field " + field + " is not connected yet");
+        }
+    }
+
+    /** 접속했거나 월드 밖(가짜) 서버 플레이어. */
+    private static org.domi.furnace.server.entity.Player anyServerPlayer(org.domi.furnace.api.entity.Player player, String what) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException(what + ": not a server player: " + player);
+        return ph.handle();
     }
 
     private static org.domi.furnace.server.entity.Player serverPlayer(org.domi.furnace.api.entity.Player player, String what) {

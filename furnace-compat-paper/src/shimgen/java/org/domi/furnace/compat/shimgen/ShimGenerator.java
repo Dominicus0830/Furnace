@@ -839,10 +839,7 @@ public final class ShimGenerator {
         if ((lock.classes.get(f.owner()).effectiveAccess() & 0x0001) == 0) problems.add(m.where() + ": the accessor class cannot name " + f.owner() + " (not public) - redirect fields of public classes only");
         if ((f.access() & 0x0008) != 0) problems.add(m.where() + ": => redirects instance fields only (static fields take = value or the link trap): " + what);
         if ((f.access() & 0x4000) != 0) problems.add(m.where() + ": an enum constant cannot be redirected: " + what);
-        // 리플렉션 쓰기 걸개(설계 4.4)는 값이 범주 1 인 Field.set* 만 다룬다. long·double 필드와 setLong 이 닿는 float 필드는 그 꼴(값을 지역 변수에 두는 걸개)과
-        // 시험을 함께 넣는 PR 까지 멈춘다 — 넣지 않으면 setLong·setDouble 이 거울에만 써져 조용히 사라진다
-        if ("JDF".indexOf(f.desc().charAt(0)) >= 0) problems.add(m.where() + ": " + what + " is " + JavaTypes.descType(f.desc())
-                + " - the reflection hooks handle int/short/byte/char/boolean/reference fields only (Field.setLong/setDouble would be lost in the mirror)");
+        // long·double·float 필드도 된다(PR F): Field.setLong·setDouble 걸개는 값을 지역 변수 한 칸에 두는 꼴(NmsClassTransformer.ReflectionRewriter.FIELD_WIDE_SETS)
         if (m.write() && (f.access() & 0x0010) != 0) problems.add(m.where() + ": " + what + " is final in vanilla - drop write (plugins cannot write it either)");
         boolean port = m.kind() == ShimSpec.Kind.PORT;
         if (c.owner() == null && (m.kind() == ShimSpec.Kind.READ_OWNER || m.write() && !port)) {

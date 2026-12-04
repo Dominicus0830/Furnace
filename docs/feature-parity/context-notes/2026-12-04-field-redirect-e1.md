@@ -26,3 +26,17 @@
 - 리다이렉트 문턱: Field·Lookup 이름이 있어도 상수 풀에 변환기가 바꾸는 메서드 참조(`ReflectionRewriter.REWRITTEN_CALLS` — 걸개 목록에서 생성,
   Class·Lookup 의 NMS 멤버 다리 포함)가 있을 때만 연다. 처음 시도는 다리 이름을 빠뜨려 XSeries·cloud-bukkit 의 클래스 5개가 덜 바뀌었다(검토가 잡음).
 - 실제 플러그인 100개(146,354 클래스): 리다이렉트 없음 약 13.6초 → 약 2.4초, 있음 약 22초 → 약 3.0초. changed 6,340 은 그대로.
+
+## PR F — long·double·float 필드 열기
+- 생성기 막음을 풀었다. GETFIELD·PUTFIELD·핸들은 형식과 상관없이 같은 길이다.
+- 리플렉션 `Field.setLong`·`setDouble`(범주 2 값)은 스택만으로 [f, t, v, f, t, v] 를 만들 수 없다(2칸 항목 두 개를 위아래로 바꾸는 명령이 없다).
+  그 메서드의 원래 maxLocals 뒤 한 칸에 값을 잠시 둔다(`FIELD_WIDE_SETS`). 두 명령 사이에 분기 대상이 없어 기존 스택 맵 프레임과 충돌하지 않는다.
+  maxLocals 는 그 참조가 상수 풀에 있는 클래스만 미리 읽는다(이름을 바꾼 뒤 이름 + 서술자로 — 껍데기 클래스는 메서드를 지워 순서가 어긋난다).
+- `setLong` 은 long·float·double 필드에, `setDouble` 은 double 필드에만 닿는다(좁히기는 원래 호출이 던진다 — 걸개까지 가지 않음).
+
+## E2 첫 단계 — 플레이어 hurtTime·hurtDuration
+- 접속한 플레이어·월드 밖 가짜 플레이어(FAWE·NPC 꼴 `new ServerPlayer`) 모두 `ChunkInternals.playerField`/`setPlayerField` → `PlayerVitals` 잠금으로 어느 스레드에서든.
+- `hurtDuration` 을 `PlayerVitals` 에 더했다: 바닐라 `LivingEntity.hurt` 처럼 새로 맞을 때 `hurtDuration = 10; hurtTime = hurtDuration`. 저장하지 않는다(바닐라 NBT 에 없음).
+  `animateHurt`·`handleDamageEvent` 의 같은 대입은 클라이언트 쪽이다.
+- 속도(`getDeltaMovement` 류)·`hurtMarked` 는 아직 `UnsupportedNmsCall`. Paper 는 서버가 플레이어 속도를 매 틱 스스로 계산한다(`LivingEntity.aiStep`·`travel`)
+  — 근사 금지라 그 이식 설계 뒤에 잇는다(코디네이터 결정 12-04: C 지금, A 설계 뒤).

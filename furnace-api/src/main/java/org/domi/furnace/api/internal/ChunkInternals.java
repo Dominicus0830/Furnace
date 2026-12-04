@@ -659,6 +659,19 @@ public interface ChunkInternals {
          */
         default void potionHook(PotionHook hook) { throw new UnsupportedOperationException("potionHook"); }
 
+        /**
+         * 월드 밖에서 서로 태운 연결을 이 세션들에도 거울처럼 둔다(규칙 판정용 — 넣을 때는 서버가 묶음에서 새로 태운다). {@code vehicle} 은 다른 세션.
+         * force 가 아니면 승객 쪽 canRide·탈것 쪽 canAddPassenger 를 본다(보트 2명·수레 1명·다시 타기 기다림). 탔으면 true. 두 세션을 함께 만지므로 부르는 쪽이
+         * 두 엔티티의 연결 변경을 한 잠금으로 직렬화한다 — 이 세 메서드는 세션 잠금을 잡지 않는다(효과 처리기가 세션 잠금을 쥔 채 도는 동안 교착하지 않게). 이벤트는 내지 않는다(월드 밖은 valid 가 아니다).
+         */
+        default boolean ride(DetachedEntityData vehicle, boolean force) { throw new UnsupportedOperationException("ride"); }
+
+        /** 탈것에서 내린다(연결만). 타 있었으면 true. */
+        default boolean dismount() { throw new UnsupportedOperationException("dismount"); }
+
+        /** 승객을 모두 내린다(연결만). 있었으면 true. */
+        default boolean eject() { throw new UnsupportedOperationException("eject"); }
+
         /** 샌드박스 엔티티의 영속 데이터(BukkitValues)의 사본 보기. 이 객체의 잠금 안에서. */
         default org.domi.furnace.api.persistence.PersistentDataView persistentData() { throw new UnsupportedOperationException("persistentData"); }
 
@@ -751,6 +764,20 @@ public interface ChunkInternals {
      * {@link #detachedPlayer} 로 만든 플레이어의 자리·방향(바닐라 {@code Entity#absMoveTo} 가 고른 값 그대로). 어느 region 에도 없는 객체라 부른 스레드가
      * 바로 쓴다. 그런 플레이어가 아니면 IllegalArgumentException.
      */
+    /**
+     * 필드 리다이렉트(설계 shell-refs-and-field-redirect-2026-11-27 4.7): 플레이어(접속했거나 월드 밖 가짜 플레이어)의 바닐라 인스턴스 필드 하나.
+     * 어느 스레드에서든 부를 수 있다(서버 플레이어가 스스로 잠근다). 지금은 {@link EntityField#HURT_TIME}·{@link EntityField#HURT_DURATION} 만 —
+     * 속도·hurtMarked 는 서버가 플레이어 속도를 바닐라처럼 계산한 뒤({@link UnsupportedOperationException}).
+     */
+    default Object playerField(org.domi.furnace.api.entity.Player player, EntityField field) {
+        throw new UnsupportedOperationException("playerField");
+    }
+
+    /** {@link #playerField} 의 쓰기. */
+    default void setPlayerField(org.domi.furnace.api.entity.Player player, EntityField field, Object value) {
+        throw new UnsupportedOperationException("setPlayerField");
+    }
+
     default void moveDetachedPlayer(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yRot, float xRot) {
         throw new UnsupportedOperationException("moveDetachedPlayer");
     }

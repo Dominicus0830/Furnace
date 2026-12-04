@@ -239,10 +239,38 @@ class NmsEntityFieldRedirectTest {
     }
 
     @Test
-    void connectedPlayerIsNotYetSupported() {
+    void connectedPlayerHurtTimeAndDurationAreTheServerValues() {
+        // 바닐라 LivingEntity.hurt: 새로 맞으면 hurtDuration = 10, hurtTime = hurtDuration. 플레이어는 어느 스레드에서든(서버 플레이어가 스스로 잠근다)
         var handle = ((CraftPlayer) Compat.player(tp.player())).getHandle();
-        var ex = assertThrows(RuntimeException.class, () -> onCall("hurtTime", handle));
-        assertInstanceOf(UnsupportedNmsCall.class, ex);
-        assertThrows(UnsupportedNmsCall.class, () -> onCall("marked", handle));
+        var vitals = ((org.domi.furnace.server.plugin.PlayerHandle) tp.player()).handle().vitals();
+        server.tick(70);   // 접속 무적 60틱(바닐라 spawnInvulnerableTime)이 끝나게
+        assertTrue(on(() -> vitals.hurt(org.domi.furnace.server.entity.damage.DamageType.GENERIC, 1.0F)), "서바이벌 시험 플레이어가 맞는다");
+        assertEquals(10, vitals.hurtDuration());
+        assertEquals(vitals.hurtTime(), (int) call("hurtTime", handle), "읽기는 서버 값(맞은 뒤 틱이 지났으면 줄어든 값)");
+        assertEquals(10, call("hurtDuration", handle));
+        call("hurtTime", handle, 4);
+        call("hurtDuration", handle, 6);
+        assertEquals(4, vitals.hurtTime());
+        assertEquals(6, vitals.hurtDuration());
+        server.tick(1);
+        assertEquals(3, vitals.hurtTime(), "틱마다 준다(바닐라 LivingEntity.baseTick)");
+        // 속도·hurtMarked 는 서버가 플레이어 속도를 바닐라처럼 계산한 뒤 — 지금은 정직한 UnsupportedNmsCall
+        assertThrows(UnsupportedNmsCall.class, () -> call("marked", handle));
+        assertThrows(UnsupportedNmsCall.class, () -> call("motion", handle));
+    }
+
+    @Test
+    void fakePlayerHurtFieldsWork() {
+        // FAWE·NPC 꼴: 월드·접속자 목록에 없는 ServerPlayer
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("hurty-npc".getBytes()), "HurtyNpc");
+        var info = new net.minecraft.server.level.ClientInformation("en_US", 16, net.minecraft.world.entity.player.ChatVisiblity.FULL, true, 0,
+                net.minecraft.world.entity.HumanoidArm.RIGHT, false, false);
+        var npc = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile, info);
+        assertEquals(0, call("hurtTime", npc));
+        call("hurtTime", npc, 7);
+        call("hurtDuration", npc, 9);
+        assertEquals(7, call("hurtTime", npc));
+        assertEquals(9, call("hurtDuration", npc));
+        assertThrows(UnsupportedNmsCall.class, () -> call("marked", npc));
     }
 }
