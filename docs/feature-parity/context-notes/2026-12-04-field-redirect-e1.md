@@ -33,3 +33,10 @@
   그 메서드의 원래 maxLocals 뒤 한 칸에 값을 잠시 둔다(`FIELD_WIDE_SETS`). 두 명령 사이에 분기 대상이 없어 기존 스택 맵 프레임과 충돌하지 않는다.
   maxLocals 는 그 참조가 상수 풀에 있는 클래스만 미리 읽는다(이름을 바꾼 뒤 이름 + 서술자로 — 껍데기 클래스는 메서드를 지워 순서가 어긋난다).
 - `setLong` 은 long·float·double 필드에, `setDouble` 은 double 필드에만 닿는다(좁히기는 원래 호출이 던진다 — 걸개까지 가지 않음).
+
+## E2 첫 단계 — 플레이어 hurtTime·hurtDuration
+- 접속한 플레이어·월드 밖 가짜 플레이어(FAWE·NPC 꼴 `new ServerPlayer`) 모두 `ChunkInternals.playerField`/`setPlayerField` → `PlayerVitals` 잠금으로 어느 스레드에서든.
+- `hurtDuration` 을 `PlayerVitals` 에 더했다: 바닐라 `LivingEntity.hurt` 처럼 새로 맞을 때 `hurtDuration = 10; hurtTime = hurtDuration`. 저장하지 않는다(바닐라 NBT 에 없음).
+  `animateHurt`·`handleDamageEvent` 의 같은 대입은 클라이언트 쪽이다.
+- 속도(`getDeltaMovement` 류)·`hurtMarked` 는 아직 `UnsupportedNmsCall`. Paper 는 서버가 플레이어 속도를 매 틱 스스로 계산한다(`LivingEntity.aiStep`·`travel`)
+  — 근사 금지라 그 이식 설계 뒤에 잇는다(코디네이터 결정 12-04: C 지금, A 설계 뒤).
