@@ -127,4 +127,16 @@ class PlayerInsideShadowTest {
         assertEquals(Math.max(-0.3, -0.29 - 0.03), BubbleColumnBlock.insideVy(true, -0.29), 0.0);
         assertEquals(Math.min(0.7, 0.69 + 0.06), BubbleColumnBlock.insideVy(false, 0.69), 0.0);
     }
+
+    @Test
+    void anElytraTickDoesNotKeepThePreviousTicksShadowPosition() {
+        var l = new PlayerMoveValidatorTest.Level();
+        var p = player(0.5, -50, 0.5);
+        p.motion().tick(l);
+        assertTrue(p.motion().shadowMoved(), "걷는 틱은 서버 move 가 돈다");
+        p.setFallFlying(true);
+        p.motion().tick(l);
+        assertFalse(p.motion().shadowMoved(), "겉날개 틱은 move 를 하지 않으므로 낡은 그림자 자리를 남기지 않는다");
+        assertNull(p.motion().honeySlidePos());
+    }
 }

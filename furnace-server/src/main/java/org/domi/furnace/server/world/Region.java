@@ -1669,7 +1669,7 @@ public final class Region {
             boolean moved = processMoves(p);
             if ((moved || p.vehicle() != null) && level != null) level.playerMoved(p);
             if (moved) {   // 클라이언트 move 순회(handleMovePlayer 의 player.move) — 실제 자리. 서버 travel 의 move 순회는 아래 motion.tick 뒤
-                checkInsideBlocksPlayer(p, p.x(), p.y(), p.z(), p.onGround(), p.serverMovement()[1], p.x() - tickX, p.z() - tickZ, null);
+                checkInsideBlocksPlayer(p, p.x(), p.y(), p.z(), p.onGround(), p.serverMovement()[1], p.x() - tickX, p.z() - tickZ, null, false);
                 org.domi.furnace.server.entity.PlayerFire.afterMove(p, level, p.wasTouchingWater, p.x(), p.y(), p.z());   // Entity.move 의 끝: 불·용암이 없으면 면역 틱, 비·물에서 꺼짐
             }
             p.drainPending();
@@ -1691,7 +1691,7 @@ public final class Region {
                 if (p.vehicle() == null) {   // 바닐라는 연결 틱마다 서버에서 travel→move 를 한 번 돌린다 — 그 move 의 칸 순회(그림자 자리, 모든 블록)·끝 처리
                     var m = p.motion();
                     double sx = m.shadowMoved() ? m.shadowX() : p.x(), sy = m.shadowMoved() ? m.shadowY() : p.y(), sz = m.shadowMoved() ? m.shadowZ() : p.z();
-                    checkInsideBlocksPlayer(p, sx, sy, sz, m.shadowMoved() ? m.serverOnGround() : p.onGround(), m.vy(), sx - tickX, sz - tickZ, m.honeySlidePos());
+                    checkInsideBlocksPlayer(p, sx, sy, sz, m.shadowMoved() ? m.serverOnGround() : p.onGround(), m.vy(), sx - tickX, sz - tickZ, m.honeySlidePos(), m.shadowMoved());
                     org.domi.furnace.server.entity.PlayerFire.afterMove(p, level, p.wasTouchingWater, sx, sy, sz);
                 }
             }
@@ -2714,7 +2714,7 @@ public final class Region {
      * 같은 칸 순회에서 ServerPlayer.onInsideBlock(state) → enter_block 트리거(공기 포함, 칸마다 entityInside 다음).
      */
     private void checkInsideBlocksPlayer(Player p, double px, double py, double pz, boolean onGround, double vy, double tickDx, double tickDz,
-                                         org.domi.furnace.server.block.Pos shadowSlide) {
+                                         org.domi.furnace.server.block.Pos shadowSlide, boolean shadowPass) {
         if (level == null || p.vitals().health() <= 0.0F || p.gameMode() == GameMode.SPECTATOR) return;
         double h = p.bbHeight();
         double hw = p.bbWidth() / 2.0;
@@ -2747,7 +2747,7 @@ public final class Region {
             // HoneyBlock.entityInside: 미끄러지는 중이면 maybeDoSlideAchievement(20틱마다 slide_down_block) → maybeDoSlideEffects
             // (플레이어 이동은 서버가 아는 변위로)
             if (!slid && beh instanceof org.domi.furnace.server.block.types.HoneyBlock
-                    && (shadowSlide != null ? shadowSlide.x() == bx && shadowSlide.y() == by && shadowSlide.z() == bz
+                    && (shadowPass ? shadowSlide != null && shadowSlide.x() == bx && shadowSlide.y() == by && shadowSlide.z() == bz
                             : org.domi.furnace.server.block.types.HoneyBlock.isSlidingDown(new org.domi.furnace.server.block.Pos(bx, by, bz), onGround,
                                     px, py, pz, vy, 0.6))) {
                 slid = true;

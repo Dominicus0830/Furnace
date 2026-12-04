@@ -175,6 +175,8 @@ public final class PlayerMotion implements MotionBody {
      * 겉날개 비행 중에는 {@link ElytraFlight} 가 굴리는 속도를 이어받는다(겉날개 합치기는 별도 커밋).
      */
     public void tick(ChunkLevel lvl) {
+        shadowMoved = false;   // 조기 반환(차량·겉날개·관전자)에서도 낡은 그림자 자리를 남기지 않는다
+        honeySlidePos = null;
         try {
             if (p.vehicle() != null) {
                 vx = vy = vz = 0.0;
@@ -187,8 +189,6 @@ public final class PlayerMotion implements MotionBody {
                 return;
             }
             level = lvl;
-            shadowMoved = false;
-            honeySlidePos = null;
             sx = p.x();
             sy = p.y();
             sz = p.z();

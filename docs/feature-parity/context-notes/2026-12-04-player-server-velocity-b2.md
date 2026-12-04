@@ -6,3 +6,5 @@
 - 순서: 서버 순회는 mob 틱·`tickVitals` 뒤(`motion.tick` 자리)에서 돈다. 바닐라는 `doTick` 안이다. 불 틱·불 피해가 틱 머리 대신 이 자리에서 일어난다.
 - 시험 기대값 변경(바닐라 의미): ① `RegionPlayerFireTest` — 서버 순회가 발행 위치가 적용된 뒤에 돌아 첫 틱부터 불 틱이 오른다(+1 씩 어긋남). ② `RegionPlayerHoneySlideTest` — 한 틱에 클라이언트 move 와 서버 move 두 번 미끄러질 수 있다(한 move 에 한 번은 그대로).
 - 아직 안 한 것: `stepOn`(두 move 모두)·물 닿음 낙하 거리 초기화·`checkMovementStatistics` 의 서버 travel 이동량.
+- 순서 차이(검토 지적): 서버 순회가 food tick·`tickVitals` 뒤에서 돌아 불 피해와 재생·굶주림 피해의 같은 틱 안 순서가 바닐라(`doTick` 안, super.tick 의 move)와 다를 수 있다. 같은 틱 결과 체력은 같고 순서만 다르다 — 가정. 2b 에서 서버 틱 순서를 정리할 때 맞춘다.
+- 그림자가 돈 틱의 꿀 미끄럼 판정은 `honeySlidePos` 로만 한다(돌았는데 안 미끄러졌으면 효과 없음). 그림자가 안 돈 틱(겉날개 등)만 실제 자리 판정.
