@@ -36,6 +36,26 @@ class BlockStateOracleTest {
     static final String UNSUPPORTED = "THREW:org.domi.furnace.compat.nms.UnsupportedNmsCall";
     static final String OPAQUE = "<?>";
     static final String UNMODELED = "UNMODELED:";
+    /** 중립 지도 되짚기 기대 글(탐침 neutralCheck): 판마다 그 자리·아래·위·북·남·동·서·두 칸 위의 상태, 아래 유체가 빈가, 지도 밖 메서드 던짐. */
+    static final String NEUTRAL_CHECK;
+
+    static {
+        String air = "minecraft:air{}", stone = "minecraft:stone{}", glass = "minecraft:glass{}";
+        String fence = "minecraft:oak_fence{east=false, north=false, south=false, waterlogged=false, west=false}";
+        NEUTRAL_CHECK = String.join("\n",
+                world(stone, air, true, air, air, air, air),
+                world(air, air, true, air, air, air, air),
+                world("minecraft:water{level=0}", stone, false, glass, glass, glass, glass),
+                world("minecraft:dirt{}", "minecraft:water{level=0}", true, fence, fence, fence, fence),
+                world("minecraft:sand{}", "minecraft:dirt{}", true, stone, stone, stone, stone),
+                world(air, air, true, stone, air, air, air)) + "\n";
+    }
+
+    private static String world(String below, String above, boolean belowFluidEmpty, String north, String south, String east, String west) {
+        String air = "state:minecraft:air{}";
+        return "state:minecraft:oak_log{axis=y};state:" + below + ";state:" + above + ";state:" + north + ";state:" + south + ";state:" + east + ";state:" + west + ";"
+                + air + ";" + belowFluidEmpty + ";UNMODELED:BlockGetter.getBlockEntity";
+    }
     /** 상수 관용구 → 바닐라 몸통이 모든 입력에서 돌려주는 그 객체(탐침의 정준 글). 다른 증명된 줄과 섞인 틀린 연결 카나리로 구분력을 본다. */
     static final Map<String, String> CONSTANTS = Map.of("block-shape-empty", "shape:EMPTY", "block-shape-full", "shape:BLOCK");
 
@@ -88,8 +108,7 @@ class BlockStateOracleTest {
                 assertEquals(allBlocks, s.call("allBlocks"), "block registry order differs");
                 // 중립 지도 Proxy 되짚기: 두 쪽이 지도대로 답하고 지도 밖 메서드는 곧바로 던진다
                 String neutral = v.call("neutralCheck");
-                assertEquals("state:minecraft:oak_log{axis=y};state:minecraft:stone{};state:minecraft:air{};true;UNMODELED:BlockGetter.getBlockEntity", neutral,
-                        "vanilla neutral map proxy");
+                assertEquals(NEUTRAL_CHECK, neutral, "vanilla neutral map proxy");
                 assertEquals(neutral, s.call("neutralCheck"), "shim neutral map proxy");
                 // 상수 모양의 값: 정준 글은 같은 객체인지만 적으니(shape:EMPTY/BLOCK) 그 객체의 상자 값도 두 쪽이 같은지 한 번 견준다
                 assertEquals("|0.0,0.0,0.0,1.0,1.0,1.0", v.call("constantBoxes"), "vanilla empty/full shape boxes");
@@ -206,12 +225,12 @@ class BlockStateOracleTest {
                 + " noReceiver=" + noReceiver + " shimUnsupported=" + unsupported + " privateUnresolved=" + privateUnresolved + " inputs=" + inputs
                 + " mutation canary caught=" + canaryCaught + " missed=" + canaryMissed);
         assertEquals(List.of(), failures, "linked block state members must match vanilla on every state");
-        // 채택된 줄은 모두 증명되어야 한다(2026-12-04 측정: 상태 42 + 모양 표 찾기 18 + 상수 모양 18 = 78줄 모두 증명) — 하나라도 증명에서 빠지면 실패
-        assertTrue(members.size() >= 78, "block state idiom lines: " + members.size());
+        // 채택된 줄은 모두 증명되어야 한다(2026-12-04 측정: 상태 42 + 모양 표 찾기 18 + 상수 모양 18 + 이웃 읽기 13 = 91줄 모두 증명) — 하나라도 증명에서 빠지면 실패
+        assertTrue(members.size() >= 91, "block state idiom lines: " + members.size());
         assertTrue(constants >= 18, "constant shape lines proved: " + constants);
         assertEquals(members.size(), proved, "every adopted block state line must be proved by the oracle");
         assertEquals(0, canaryMissed, "mutation canary: a wrongly linked member must not compare equal");
-        assertTrue(canaryCaught >= 45, "mutation canaries that could be told apart: " + canaryCaught);
+        assertTrue(canaryCaught >= 55, "mutation canaries that could be told apart: " + canaryCaught);
     }
 
     /** 다른 로더의 탐침 정적 메서드(문자열만 주고받는다). 부르는 동안 문맥 로더를 그 로더로. */
@@ -238,7 +257,8 @@ class BlockStateOracleTest {
 
     /** 연결 파일 전부에서 블록 상태·모양 표 찾기 관용구 줄의 (소유 클래스, 멤버). 상태 정의 짓기(block-state-define)는 StateDefinitionOracleTest 가 맡는다. */
     static List<Member> members(Path dir) throws Exception {
-        return members(dir, idiom -> (idiom.startsWith("block-state-") || idiom.startsWith("block-shape-")) && !idiomName(idiom).equals("block-state-define"));
+        return members(dir, idiom -> (idiom.startsWith("block-state-") || idiom.startsWith("block-shape-") || idiom.startsWith("block-neighbor-") || idiom.startsWith("block-back-"))
+                && !idiomName(idiom).equals("block-state-define"));
     }
 
     /** 관용구 글(@idiom( 뒤)의 이름 — 첫 쉼표나 닫는 괄호 앞. */

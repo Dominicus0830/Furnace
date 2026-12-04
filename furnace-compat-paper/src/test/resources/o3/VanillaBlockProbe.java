@@ -79,22 +79,29 @@ public final class VanillaBlockProbe {
         Object self = receiver.equals("-") ? null : block(receiver);
         Class<?>[] ps = m.params();
         int prim = -1;
-        for (int i = 0; i < ps.length; i++) if (ps[i] == int.class || ps[i] == boolean.class) prim = i;
+        boolean anyProxy = false;
+        for (int i = 0; i < ps.length; i++) {
+            if (ps[i] == int.class || ps[i] == boolean.class) prim = i;
+            if (ps[i].isInterface() && ps[i].getName().startsWith("net.minecraft.")) anyProxy = true;
+        }
+        int worlds = anyProxy ? WORLDS.length : 1;   // 중립 지도를 받는 멤버만 지도 판마다
         StringBuilder out = new StringBuilder();
         for (String key : stateBlocks.split(",")) {
             for (Object st : states(block(key))) {
                 BlockState s = (BlockState) st;
                 Object[] vals = prim < 0 ? new Object[] {null} : ps[prim] == int.class ? new Object[] {0, 1, 7, 15} : new Object[] {false, true};
-                for (Object pv : vals) {
-                    Object[] args = new Object[ps.length];
-                    for (int i = 0; i < ps.length; i++) args[i] = ps[i] == BlockState.class ? s : i == prim ? pv : neutral(ps[i], s);
-                    String r;
-                    try {
-                        r = canon(m.invoke(self, args));
-                    } catch (Throwable e) {
-                        r = e instanceof Unmodeled u ? "UNMODELED:" + u.getMessage() : "THREW:" + e.getClass().getName();
+                for (int w = 0; w < worlds; w++) {
+                    for (Object pv : vals) {
+                        Object[] args = new Object[ps.length];
+                        for (int i = 0; i < ps.length; i++) args[i] = ps[i] == BlockState.class ? s : i == prim ? pv : neutral(ps[i], s, w);
+                        String r;
+                        try {
+                            r = canon(m.invoke(self, args));
+                        } catch (Throwable e) {
+                            r = e instanceof Unmodeled u ? "UNMODELED:" + u.getMessage() : "THREW:" + e.getClass().getName();
+                        }
+                        out.append(stateKey(s)).append(anyProxy ? "@w" + w : "").append(prim < 0 ? "" : "/" + pv).append('\t').append(r).append('\n');
                     }
-                    out.append(stateKey(s)).append(prim < 0 ? "" : "/" + pv).append('\t').append(r).append('\n');
                 }
             }
         }
@@ -163,7 +170,7 @@ public final class VanillaBlockProbe {
      * 상태가 아닌 참조 인자: 블록 위치는 HERE, net.minecraft 인터페이스(BlockGetter 류·CollisionContext 등)는 중립 지도를 보는 Proxy, 그 밖은 null.
      * Proxy 는 지도 모형에 있는 것(위치 하나의 블록 상태·유체 상태)만 답하고, 기본 메서드는 그 인터페이스의 몸통 그대로, 나머지는 곧바로 던진다(Unmodeled).
      */
-    static Object neutral(Class<?> t, BlockState here) {
+    static Object neutral(Class<?> t, BlockState here, int world) {
         if (t == BlockPos.class) return HERE;
         if (!t.isInterface() || !t.getName().startsWith("net.minecraft.")) return null;
         return java.lang.reflect.Proxy.newProxyInstance(t.getClassLoader(), new Class<?>[] {t}, (proxy, m, a) -> {
@@ -176,26 +183,34 @@ public final class VanillaBlockProbe {
                 };
             }
             if (a != null && a.length == 1 && a[0] instanceof BlockPos p) {
-                if (n.equals("getBlockState") && m.getReturnType() == BlockState.class) return stateAt(p, here);
-                if (n.equals("getFluidState") && m.getReturnType() == FluidState.class) return stateAt(p, here).getFluidState();
+                if (n.equals("getBlockState") && m.getReturnType() == BlockState.class) return stateAt(p, here, world);
+                if (n.equals("getFluidState") && m.getReturnType() == FluidState.class) return stateAt(p, here, world).getFluidState();
             }
             if (m.isDefault()) return java.lang.reflect.InvocationHandler.invokeDefault(proxy, m, a);
             throw new Unmodeled(t.getSimpleName() + "." + n);
         });
     }
 
-    /** 중립 지도 Proxy 되짚기: BlockGetter 로 만든 Proxy 의 답(지도 세 자리·유체·지도 밖 메서드). 두 쪽이 같고 정답기가 아는 글이어야 한다. */
+    /**
+     * 중립 지도 Proxy 되짚기: 지도 판마다 BlockGetter Proxy 의 답(그 자리·아래·위·북·남·동·서·두 칸 위, 아래의 유체가 빈가)과 지도 밖 메서드 던짐.
+     * 두 쪽이 같고 정답기가 아는 글이어야 한다(지도를 넓히면 이 글과 정답기의 기대 글을 함께 넓힌다). 판은 줄로 나눈다.
+     */
     public static String neutralCheck() throws Exception {
         Class<?> g = Class.forName("net.minecraft.world.level.BlockGetter", false, LOADER);
-        Object p = neutral(g, block("minecraft:oak_log").defaultBlockState());
         StringBuilder out = new StringBuilder();
-        for (BlockPos at : new BlockPos[] {HERE, HERE.below(), HERE.above()}) out.append(canon(g.getMethod("getBlockState", BlockPos.class).invoke(p, at))).append(';');
-        Object fluid = g.getMethod("getFluidState", BlockPos.class).invoke(p, HERE);
-        out.append(fluid.getClass().getMethod("isEmpty").invoke(fluid)).append(';');
-        try {
-            out.append(g.getMethod("getBlockEntity", BlockPos.class).invoke(p, HERE));
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            out.append(e.getCause() instanceof Unmodeled u ? "UNMODELED:" + u.getMessage() : "THREW:" + e.getCause().getClass().getName());
+        for (int w = 0; w < WORLDS.length; w++) {
+            Object p = neutral(g, block("minecraft:oak_log").defaultBlockState(), w);
+            for (BlockPos at : new BlockPos[] {HERE, HERE.below(), HERE.above(), HERE.north(), HERE.south(), HERE.east(), HERE.west(), HERE.above().above()}) {
+                out.append(canon(g.getMethod("getBlockState", BlockPos.class).invoke(p, at))).append(';');
+            }
+            Object fluid = g.getMethod("getFluidState", BlockPos.class).invoke(p, HERE.below());
+            out.append(fluid.getClass().getMethod("isEmpty").invoke(fluid)).append(';');
+            try {
+                out.append(g.getMethod("getBlockEntity", BlockPos.class).invoke(p, HERE));
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                out.append(e.getCause() instanceof Unmodeled u ? "UNMODELED:" + u.getMessage() : "THREW:" + e.getCause().getClass().getName());
+            }
+            out.append('\n');
         }
         return out.toString();
     }
@@ -205,10 +220,29 @@ public final class VanillaBlockProbe {
         return boxes(Shapes.empty()) + "|" + boxes(Shapes.block());
     }
 
-    /** 중립 지도: HERE 는 받은 상태, 바로 아래는 돌, 나머지는 공기. */
-    static BlockState stateAt(BlockPos p, BlockState here) {
+    /**
+     * 중립 지도 판: {아래, 위, 북, 남, 동, 서} 블록(기본 상태). HERE 는 받은 상태, 나머지 자리는 공기. 판 0 은 첫판의 지도(아래 돌)다.
+     * 고체·공기·유체·울타리·흙·모래가 위·아래·옆에 고루 오게 골랐다 — 이웃을 읽는 몸통의 답이 판마다 갈리게.
+     * 마지막 판은 옆 넷이 서로 달라(북만 돌) 방향 속성으로 옆을 고르는 몸통이 방향까지 맞게 읽는지 가른다.
+     */
+    static final String[][] WORLDS = {
+        {"minecraft:stone", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air"},
+        {"minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air"},
+        {"minecraft:water", "minecraft:stone", "minecraft:glass", "minecraft:glass", "minecraft:glass", "minecraft:glass"},
+        {"minecraft:dirt", "minecraft:water", "minecraft:oak_fence", "minecraft:oak_fence", "minecraft:oak_fence", "minecraft:oak_fence"},
+        {"minecraft:sand", "minecraft:dirt", "minecraft:stone", "minecraft:stone", "minecraft:stone", "minecraft:stone"},
+        {"minecraft:air", "minecraft:air", "minecraft:stone", "minecraft:air", "minecraft:air", "minecraft:air"},
+    };
+
+    static BlockState stateAt(BlockPos p, BlockState here, int world) {
         if (p.equals(HERE)) return here;
-        if (p.equals(HERE.below())) return block("minecraft:stone").defaultBlockState();
+        String[] w = WORLDS[world];
+        if (p.equals(HERE.below())) return block(w[0]).defaultBlockState();
+        if (p.equals(HERE.above())) return block(w[1]).defaultBlockState();
+        if (p.equals(HERE.north())) return block(w[2]).defaultBlockState();
+        if (p.equals(HERE.south())) return block(w[3]).defaultBlockState();
+        if (p.equals(HERE.east())) return block(w[4]).defaultBlockState();
+        if (p.equals(HERE.west())) return block(w[5]).defaultBlockState();
         return block("minecraft:air").defaultBlockState();
     }
 
