@@ -145,7 +145,7 @@ public final class NmsClassTransformer implements ClassTransformer {
     @Override
     public byte[] transform(ClassFiles files, String className, byte[] bytes) {
         boolean names = options.versionedPackage() && contains(bytes, NAME_READS);
-        if (!contains(bytes, NEEDLES) && !names && !mayRedirect(bytes)) return null;
+        if (!contains(bytes, NEEDLES) && !names && !contains(bytes, redirectNeedles())) return null;
         boolean members = contains(bytes, NMS_HINTS);
         ClassReader reader = new ClassReader(bytes);
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
@@ -218,42 +218,15 @@ public final class NmsClassTransformer implements ClassTransformer {
 
     static boolean mayNeed(byte[] bytes) { return contains(bytes, NEEDLES); }
 
-    /**
-     * 리다이렉트 때문에 열어야 하는가: 리다이렉트 필드 이름이 상수 풀에 있거나, 리플렉션 걸개를 다는 호출(Field 읽기·쓰기,
-     * Lookup 의 필드 핸들 메서드)을 실제로 한다. 걸개는 문턱 없이 단다(설계 4.4 검토 4) — 다만 Field·Lookup 이름만 있고 그 호출이 없는 클래스
-     * (getDeclaredField·setAccessible 만 쓰는 흔한 라이브러리)까지 열면 실제 플러그인 100개 기준 변환 시간이 6할 늘어 상수 풀의 메서드 참조로 거른다.
-     */
-    private boolean mayRedirect(byte[] bytes) {
+    private byte[][] redirectNeedles() {
         byte[][] n = redirectNeedles;
-        if (n == null) redirectNeedles = n = utf8(symbols.redirectNames().toArray(String[]::new));
-        if (n.length == 0) return false;
-        if (contains(bytes, n)) return true;
-        return contains(bytes, REFLECT_OWNERS) && callsReflectAccess(bytes);
-    }
-
-    private static final byte[][] REFLECT_OWNERS = utf8("java/lang/reflect/Field", "java/lang/invoke/MethodHandles$Lookup");
-    /** ReflectionRewriter 가 리다이렉트 걸개를 다는 메서드 이름(서술자는 거기서 본다 — 여기는 넉넉히 이름만). */
-    private static final Set<String> REFLECT_ACCESS = Set.of("get", "getBoolean", "getByte", "getChar", "getShort", "getInt", "getLong", "getFloat",
-            "getDouble", "set", "setBoolean", "setByte", "setChar", "setShort", "setInt", "setLong", "setFloat", "setDouble",
-            "findGetter", "findSetter", "unreflectGetter", "unreflectSetter", "findVarHandle", "unreflectVarHandle");
-
-    /** 상수 풀에 Field·Lookup 의 걸개 대상 메서드 참조가 있는가(INVOKEVIRTUAL 은 반드시 그 참조를 둔다). 못 읽는 클래스는 연다(예전과 같게). */
-    static boolean callsReflectAccess(byte[] bytes) {
-        ClassReader r;
-        try {
-            r = new ClassReader(bytes);
-        } catch (RuntimeException e) {
-            return true;
+        if (n == null) {
+            // 리다이렉트가 있으면 리플렉션 걸개(Field·Lookup)도 문턱 없이 단다(설계 4.4 검토 4) — 그 클래스 이름이 상수 풀에 있는 클래스도 연다
+            java.util.List<String> all = new java.util.ArrayList<>(symbols.redirectNames());
+            if (!all.isEmpty()) all.addAll(java.util.List.of("java/lang/reflect/Field", "java/lang/invoke/MethodHandles$Lookup"));
+            redirectNeedles = n = utf8(all.toArray(String[]::new));
         }
-        char[] buf = new char[r.getMaxStringLength()];
-        for (int i = 1, n = r.getItemCount(); i < n; i++) {
-            int off = r.getItem(i);
-            if (off == 0 || bytes[off - 1] != 10) continue;   // CONSTANT_Methodref 만(long·double 뒤 빈 칸은 0)
-            String owner = r.readClass(off, buf);
-            if (!owner.equals("java/lang/reflect/Field") && !owner.equals("java/lang/invoke/MethodHandles$Lookup")) continue;
-            if (REFLECT_ACCESS.contains(r.readUTF8(r.getItem(r.readUnsignedShort(off + 2)), buf))) return true;
-        }
-        return false;
+        return n;
     }
 
     /**
@@ -341,13 +314,8 @@ public final class NmsClassTransformer implements ClassTransformer {
         }
     }
 
-    /**
-     * 바이트 조각이 하나라도 있는가. 바이트를 그대로 Latin-1 문자열로 보고 String.indexOf(JIT 벡터 내장)로 찾는다 — 바이트 하나가 글자 하나라
-     * 결과는 바이트 비교와 같고, 실제 플러그인 100개(14만여 클래스) 기준 바이트 하나씩 훑기보다 몇 배 빠르다(문턱은 모든 클래스가 지난다).
-     */
     static boolean contains(byte[] bytes, byte[][] needles) {
-        String hay = new String(bytes, StandardCharsets.ISO_8859_1);
-        for (byte[] n : needles) if (hay.indexOf(new String(n, StandardCharsets.ISO_8859_1)) >= 0) return true;
+        for (byte[] n : needles) if (indexOf(bytes, n) >= 0) return true;
         return false;
     }
 
@@ -361,6 +329,15 @@ public final class NmsClassTransformer implements ClassTransformer {
         byte[][] out = new byte[s.length][];
         for (int i = 0; i < s.length; i++) out[i] = s[i].getBytes(StandardCharsets.UTF_8);
         return out;
+    }
+
+    private static int indexOf(byte[] hay, byte[] needle) {
+        outer:
+        for (int i = 0, last = hay.length - needle.length; i <= last; i++) {
+            for (int j = 0; j < needle.length; j++) if (hay[i + j] != needle[j]) continue outer;
+            return i;
+        }
+        return -1;
     }
 
     /** 리플렉션·이름 읽기 호출을 다리로 돌린다. 이름은 이미 ClassRemapper 를 거친 것이다. */

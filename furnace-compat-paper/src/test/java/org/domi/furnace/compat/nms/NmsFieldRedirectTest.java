@@ -106,22 +106,6 @@ class NmsFieldRedirectTest {
             "other.Base", "package other;\npublic class Base { public int hurtTime; }\n");
 
     static final Map<String, String> PLUGIN = Map.of(
-            "fr.ReflectOnly", """
-                    package fr;
-                    public class ReflectOnly {
-                        public static Object field(Class<?> c, String n) throws Exception {
-                            java.lang.reflect.Field f = c.getDeclaredField(n);
-                            f.setAccessible(true);
-                            return f;
-                        }
-                    }
-                    """,
-            "fr.ReflectRead", """
-                    package fr;
-                    public class ReflectRead {
-                        public static int read(java.lang.reflect.Field f, Object o) throws Exception { return f.getInt(o); }
-                    }
-                    """,
             "fr.Use", """
                     package fr;
                     import net.minecraft.zz.Mob;
@@ -352,15 +336,6 @@ class NmsFieldRedirectTest {
         assertEquals(9, callOn(my, "secretOf"), "protected 는 하위 클래스에서 자기 형식으로 닿는다");
         call("fr.Hitter", "hit", my);
         assertEquals(11, hurt(), "NMS 이름이 없는 클래스도(리다이렉트 이름 첫 거름) 바뀐다");
-    }
-
-    @Test
-    void reflectionHooksOpenOnlyClassesThatReadOrWriteFields() {
-        // 걸개는 문턱 없이 달되(설계 4.4 검토 4), Field 이름만 있고 읽기·쓰기 호출이 없는 클래스는 열지 않는다(기동 시간 — 실제 플러그인 100개에서 2만여 클래스)
-        assertFalse(NmsClassTransformer.callsReflectAccess(classes.get("fr.ReflectOnly")));
-        assertTrue(NmsClassTransformer.callsReflectAccess(classes.get("fr.ReflectRead")));
-        assertNull(transformer().transform("fr/ReflectOnly", classes.get("fr.ReflectOnly")));
-        assertNotNull(transformer().transform("fr/ReflectRead", classes.get("fr.ReflectRead")), "Field.getInt 에는 걸개");
     }
 
     @Test
