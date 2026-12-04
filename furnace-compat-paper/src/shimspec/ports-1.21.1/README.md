@@ -15,12 +15,23 @@
 
 | 무엇 | 값 |
 |---|---|
-| 검사 | `pure`(검사 없음, 레벨 인자 금지), `pos`(레벨 하나 + `BlockPos` — 첫 자리 칸의 주인 region 에서), `entity`(받는 쪽 엔티티의 주인 스레드 — 아래) |
-| 인자 kind | 원시형, `String`, `BlockState`(상태 번호), `BlockPos`(x·y·z), 레벨(`Level`·`ServerLevel`·`LevelReader` … — 월드의 `ServerLevel` 만, 플러그인 레벨은 P3), `RandomSource`(플러그인 난수를 콜백으로) |
+| 검사 | `pure`(검사 없음, 레벨 인자 금지), `pos`(레벨 하나 + `BlockPos` — 첫 자리 칸의 주인 region 에서), `entity`(받는 쪽 엔티티의 주인 스레드 — 아래), `any`(`kind=level` 받는 쪽의 스레드 안전 월드 값 — 아래) |
+| 인자 kind | 원시형, `String`, `BlockState`(상태 번호), `Block`(종류 객체 → 서버 블록 번호), `BlockPos`(x·y·z), 레벨(`Level`·`ServerLevel`·`LevelReader` … — 월드의 `ServerLevel` 만, 플러그인 레벨은 다음 PR), `RandomSource`(플러그인 난수를 콜백으로) |
 | 반환 kind | `void`, 원시형, `String` |
-| 받는 쪽(인스턴스 줄) | `kind=block`(`pure`·`pos`), `kind=entity`(`check=entity`만) |
+| 받는 쪽(인스턴스 줄) | `kind=block`(`pure`·`pos`), `kind=entity`(`check=entity`만), `kind=level`(`pos`·`any`), `kind=blockentity`(`pos`) |
 
-그 밖(`any`·`menu`·`detached` 검사, 메뉴·아이템·블록 엔티티 kind, `hook`, `new(…)`, `inout`·`same`)은 생성기가 "아직(P2~P4)"으로 거절한다.
+그 밖(`menu`·`detached` 검사, 메뉴·아이템 kind, `hook`, `new(…)`, `inout`·`same`)은 생성기가 "아직(P2~P4)"으로 거절한다.
+
+## kind=level / kind=blockentity (P3a, 2026-12-04)
+
+- `kind=level` 받는 쪽(레벨 자신 — `Level`·`LevelAccessor`·`LevelReader` … 의 인스턴스 줄). 받는 쪽은 월드의 `ServerLevel` 만(`Peers.world`, 플러그인 레벨은 거절).
+  - `check=pos`: `BlockPos` 인자가 있어야 하고 다른 레벨 인자는 없다. 첫 `BlockPos` 칸의 주인 region 레벨이 받는다(서버 클래스는 `block.BlockLevel`·`block.ChunkLevel` — region 레벨이 그 클래스인지 `PortKinds.level` 이 확인). 스레드 규칙은 블록 `pos` 줄과 같다.
+  - `check=any`: 서버 클래스가 `world.World` 또는 `block.LevelServices` 인 줄만 — 모든 스레드가 읽어도 되는 값(시계·날씨). 인자는 원시형·`String` 만. 생성 구현의 첫 호출은 표지 `PortGuards.any()`.
+  - 줄 예: `5-level-chunk-storage.ports` — `Level#getGameTime`(any), `LevelAccessor#scheduleTick(BlockPos, Block, int)`(pos, `Block` 인자).
+- `kind=blockentity` 받는 쪽(월드에 있는 블록 엔티티 — 청크 보기). `check=pos` 만, 레벨 인자는 받지 않는다(제 레벨·제 자리를 쓴다). 호환 쪽이 짝(묶였으면)·월드·제 자리를 넘기고, 서버가 제 자리 칸의 주인 region 에서 서버 블록 엔티티를 받는다(`PortKinds.blockEntity`: 짝이 그 서버 클래스면 그것 — 지워진 것이어도 Paper 처럼 그 객체, 짝이 없으면 그 자리에서 찾음, 다른 클래스면 거절).
+  - 거절(정직하게): 월드에 넣지 않은 블록 엔티티(`new` 로 만든 것 — 월드 밖 블록 엔티티는 다음 PR 의 `detached`).
+  - 줄 예: `1-block.ports` — `ComparatorBlockEntity#getOutputSignal`·`setOutputSignal`.
+- 시험: `PortSpecTest`(문법·거절), `PortBridgeLevelTest`(값·쓰기·스레드·거절).
 
 ## kind=entity / check=entity (영역 3 스레드, 2026-12-04)
 

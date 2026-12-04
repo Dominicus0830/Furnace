@@ -137,6 +137,65 @@ class PortSpecTest {
         assertTrue(!stubs.contains("org.domi.furnace.server."), stubs);
     }
 
+    static final String H5 = "#furnace-ports 1 1.21.1 area=5";
+    static final String LEVEL_W = "class net.minecraft.world.level.Level = world.World kind=level";
+    static final String ACCESSOR = "class net.minecraft.world.level.LevelAccessor = block.BlockLevel kind=level";
+    static final String SCHEDULE = "  scheduleTick(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;I)V -> scheduleTick check=pos";
+    static final String COMPARATOR = "class net.minecraft.world.level.block.entity.ComparatorBlockEntity = block.entity.ComparatorBlockEntity kind=blockentity";
+
+    static PortSpec spec5(String... lines) { return PortSpec.parse("5-level-chunk-storage.ports", List.of(lines)); }
+
+    static void problem5(String expect, String... lines) {
+        PortSpec s = spec5(lines);
+        assertTrue(s.problems.stream().anyMatch(p -> p.contains(expect)), "expected a problem containing '" + expect + "', got " + s.problems);
+    }
+
+    @Test
+    void levelReceiverRules() {
+        assertEquals(List.of(), spec5(H5, LEVEL_W, "  getGameTime()J -> gameTime check=any", ACCESSOR, SCHEDULE).problems);
+        problem5("use check=", H5, LEVEL_W, "  a()V -> a check=pure");
+        problem5("needs server class", H5, "class net.minecraft.world.level.Level = block.ChunkLevel kind=level", "  isRaining()Z -> isRaining check=any");
+        problem5("check=any takes only primitive and String", H5, LEVEL_W, "  a(Lnet/minecraft/core/BlockPos;)Z -> a check=any");
+        problem5("check=any is only for instance lines on kind=level", H5, CROP, "  a()Z -> a check=any");
+        problem5("needs a BlockPos and no other level argument", H5, ACCESSOR, "  a()V -> a check=pos");
+        problem5("needs a BlockPos and no other level argument", H5, ACCESSOR, "  a(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pos");
+    }
+
+    @Test
+    void blockEntityReceiverRules() {
+        assertEquals(List.of(), spec(HEAD, COMPARATOR, "  getOutputSignal()I -> getOutputSignal check=pos", "  setOutputSignal(I)V -> setOutputSignal check=pos",
+                "  a(Lnet/minecraft/core/BlockPos;)V -> a check=pos").problems);
+        problem("use check=pos", HEAD, COMPARATOR, "  a()I -> a check=pure");
+        problem("takes no level argument", HEAD, COMPARATOR, "  a(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pos");
+    }
+
+    @Test
+    void levelAndBlockEntityGeneratedShapes() {
+        PortSpec s = spec5(H5, LEVEL_W, "  getGameTime()J -> gameTime check=any", ACCESSOR, SCHEDULE);
+        assertEquals(List.of(), s.problems);
+        String iface = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/LevelChunkStoragePort.java");
+        assertTrue(iface.contains("long world$gameTime(org.domi.furnace.api.world.World self);"), iface);
+        assertTrue(iface.contains("void blockLevel$scheduleTick(org.domi.furnace.api.world.World self, int a0x, int a0y, int a0z, int a1, int a2);"), iface);
+        String impl = PortGen.generate("server", List.of(s)).get("org/domi/furnace/server/port/gen/LevelChunkStoragePortImpl.java");
+        assertTrue(impl.contains("PortGuards.any();\n        return run$world$gameTime(self);"), impl);
+        assertTrue(impl.contains("return PortKinds.serverWorld(self, W0).gameTime();"), impl);
+        assertTrue(impl.contains("BlockLevel lv = PortGuards.ownedLevel(self, a0x, a0z);"), impl);
+        assertTrue(impl.contains("PortKinds.level(lv, org.domi.furnace.server.block.BlockLevel.class, W1).scheduleTick(new org.domi.furnace.server.block.Pos(a0x, a0y, a0z), PortKinds.block(a1, W1), a2);"), impl);
+        String stubs = PortGen.generate("compat", List.of(s)).get("org/domi/furnace/compat/nms/port/gen/LevelChunkStoragePorts.java");
+        assertTrue(stubs.contains("return b().world$gameTime(Peers.world(self, W0));"), stubs);
+        assertTrue(stubs.contains("b().blockLevel$scheduleTick(Peers.world(self, W1), p0.getX(), p0.getY(), p0.getZ(), Peers.block(a1, W1), a2);"), stubs);
+
+        PortSpec b = spec(HEAD, COMPARATOR, "  setOutputSignal(I)V -> setOutputSignal check=pos");
+        String bi = PortGen.generate("api", List.of(b)).get("org/domi/furnace/api/internal/port/BlockPort.java");
+        assertTrue(bi.contains("void comparatorBlockEntity$setOutputSignal(Object self, org.domi.furnace.api.world.World selfW, int selfX, int selfY, int selfZ, int a0);"), bi);
+        String bimpl = PortGen.generate("server", List.of(b)).get("org/domi/furnace/server/port/gen/BlockPortImpl.java");
+        assertTrue(bimpl.contains("BlockLevel lv = PortGuards.ownedLevel(selfW, selfX, selfZ);"), bimpl);
+        assertTrue(bimpl.contains("PortKinds.blockEntity(lv, self, selfX, selfY, selfZ, org.domi.furnace.server.block.entity.ComparatorBlockEntity.class, W0).setOutputSignal(a0);"), bimpl);
+        String bs = PortGen.generate("compat", List.of(b)).get("org/domi/furnace/compat/nms/port/gen/BlockPorts.java");
+        assertTrue(bs.contains("Peers.BlockEntityRef self$ = Peers.blockEntity(self, W0);"), bs);
+        assertTrue(bs.contains("b().comparatorBlockEntity$setOutputSignal(self$.handle(), self$.world(), self$.x(), self$.y(), self$.z(), a0);"), bs);
+    }
+
     @Test
     void problemsStopGeneration() {
         PortSpec bad = spec(HEAD, CROP, "  a()V -> a check=menu");

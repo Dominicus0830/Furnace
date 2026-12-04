@@ -7,3 +7,10 @@ class net.minecraft.world.level.pathfinder.Node = entity.ai.navigation.Node kind
 # VibrationSystem.getRedstoneStrengthForDistance: max(1, 15 - floor(15/radius * distance)) = 바닐라 같음
 class net.minecraft.world.level.gameevent.vibrations.VibrationSystem = world.gameevent.VibrationSystem kind=value
   static getRedstoneStrengthForDistance(FI)I -> getRedstoneStrengthForDistance check=pure
+# Level.getGameTime: 바닐라·Paper levelData.getGameTime()(다른 차원은 DerivedLevelData 가 오버월드 값을 넘김) = 서버 월드 시계(모든 차원·모든 스레드가 같은 값을 읽는다) — check=any
+class net.minecraft.world.level.Level = world.World kind=level
+  getGameTime()J -> gameTime check=any
+# LevelAccessor.scheduleTick(pos, block, delay): 바닐라·Paper getBlockTicks().schedule(createTick(pos, block, delay)) — 우선순위 NORMAL(0), 순번(subTickCount)을 먼저 하나 쓰고
+# 청크가 없으면 버림. 서버 BlockLevel.scheduleTick(pos, 블록 번호, delay) → ChunkLevel.scheduleTick(pos, block, delay, 0) 이 같은 순서로 한다
+class net.minecraft.world.level.LevelAccessor = block.BlockLevel kind=level
+  scheduleTick(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;I)V -> scheduleTick check=pos

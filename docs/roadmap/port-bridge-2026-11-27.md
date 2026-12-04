@@ -49,6 +49,17 @@ P2 는 네 PR 로 나눈다(검토를 작게): **P2a** 메뉴 잠금 도우미(�
 - 가정(교착 없음 논증의 전제): 플레이어의 집 region 은 그 region 을 맡은 스레드만 바꾼다(넘기기·합치기·나누기는 그 region 이 멈춰 있을 때). 그래서 R2 를 본 뒤 기다리는 두 스레드가 같은 플레이어의 집 region 을 함께 가질 수 없고, 막힌 두 스레드가 서로의 잠금을 기다리는 고리가 생기지 않는다.
 - 시험: `MenuLockTest`(재진입·예외 때 풀림·빈 잠금 겹쳐 잡기·바쁜 잠금 거절(시간 한도)·같은 region 두 플레이어는 기다려 잡기·이 region 밖 플레이어 거절·메뉴 묶음 동안 칸 쓰기 배제·**서로 제 잠금을 쥔 두 스레드가 상대 인벤토리를 읽고 고쳐도 멈추지 않음(50회)**·`holdSlots` 기록), `MenuLockStaticTest`(`synchronized (…menuLock())` 없음, `PlayerInventory` 의 칸 잠금 잡기는 `MenuLock.acquire` 로만, `slotLock()` 은 `MenuLock` 밖에서 안 씀).
 
+## P3a 구현 기록 (12-04, 받는 쪽 level·blockentity)
+
+순서를 바꿨다(코디네이터 12-04): 영역 5(레벨·청크 저장)의 짝 대부분이 받는 쪽 kind 를 기다려서 P2a 다음에 P3a → P4a(값 객체) → P2b·P2c.
+- **받는 쪽 표(`PortSpec.Recv`)**: 인스턴스 줄의 받는 쪽마다 self 중립 칸·허용 검사·서버 찾기·호환 바꾸기를 한 표로 — block(pure·pos), entity(entity), level(pos·any), blockentity(pos). PR #679 의 `kind.equals("entity")` 갈래들을 이 표로 옮겼다(새 받는 쪽은 표 한 줄 + `PortKinds`·`Peers` 함수).
+- **kind=level**: 받는 쪽은 레벨 자신(월드의 `ServerLevel` 만 — 플러그인 레벨은 다음 PR 의 `PortLevel` 콜백). `check=pos` 는 첫 `BlockPos` 칸의 주인 region 레벨이 받는다(다른 레벨 인자 금지, `PortKinds.level` 이 region 레벨이 그 서버 클래스인지 확인). `check=any` 는 서버 클래스가 `world.World`·`block.LevelServices`(모든 스레드가 읽는 월드 시계·날씨)인 줄만 — 첫 호출은 표지 `PortGuards.any()`.
+- **kind=blockentity**: 호환 쪽이 짝(묶였으면)·월드·제 자리를 넘기고(`Peers.blockEntity`), 서버가 제 자리 칸의 주인 region 에서 서버 블록 엔티티를 받는다(`PortKinds.blockEntity`: 짝이 그 서버 클래스면 지워졌어도 그 객체 — Paper 가 플러그인이 든 지워진 NMS 객체에서 도는 것과 같다, 짝이 없으면 그 자리에서 찾음, 다른 클래스면 거절). `check=pos` 만, 레벨 인자 금지. 월드 밖 블록 엔티티(`new`)는 거절(설계 9.3 `detached` 는 다음 PR).
+- **인자 kind `Block`**: 종류 객체 → 기본 상태 번호(중립 int) → 서버 블록 번호(`PortKinds.block`).
+- 첫 줄(바닐라·Paper javap 와 서버 몸통을 견줌): `Level#getGameTime`(any → 서버 월드 시계), `LevelAccessor#scheduleTick(BlockPos, Block, int)`(pos → `BlockLevel.scheduleTick`), `ComparatorBlockEntity#getOutputSignal`·`setOutputSignal`(blockentity). 로컬 서명표로 `generateFullShells` 를 돌려 손 shim(`Level`·`LevelAccessor`·`ComparatorBlockEntity`)에 합친 멤버가 스텁을 부르는 것을 javap 로 확인했다.
+- 딸린 객체(`BaseSpawner`·`BaseCommandBlock` 처럼 블록 엔티티·수레가 든 객체)는 영역 3 이 설계하는 딸린 객체 kind 로 — 부모 받는 쪽(blockentity·entity) 위에 접근자 한 단계.
+- 시험: `PortSpecTest`(level·blockentity 규칙과 생성 모양), `PortBridgeLevelTest`(값·쓰기·스레드 규칙·거절 9개).
+
 ## 0. 결론
 
 | | 무엇 | 어떻게 |
