@@ -1943,8 +1943,15 @@ final class ChunkInternalsImpl implements ChunkInternals {
                                         org.domi.furnace.server.effect.MobEffectInstance newEffect,
                                         org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause,
                                         org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action action, boolean override) {
-                    int r = hook.decide(oldEffect == null ? null : EntityStateImpl.Living.toApi(oldEffect), newEffect == null ? null : EntityStateImpl.Living.toApi(newEffect),
-                            cause, action, override);
+                    int r;
+                    try {
+                        r = hook.decide(oldEffect == null ? null : EntityStateImpl.Living.toApi(oldEffect), newEffect == null ? null : EntityStateImpl.Living.toApi(newEffect),
+                                cause, action, override);
+                    } catch (Throwable t) {
+                        // 처리기가 던지면 이 StateCall 은 효과를 쓰던 도중에 멈춘다 — 반쯤 바뀐 샌드박스를 다시 쓰지 않도록 세션을 잠근다(기록은 이 조작을 담지 않았다)
+                        failed = t;
+                        throw t;
+                    }
                     if (decisions != null) decisions.add(r);
                     return r;
                 }

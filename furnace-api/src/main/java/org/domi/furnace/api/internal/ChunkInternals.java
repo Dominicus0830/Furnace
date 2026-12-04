@@ -657,6 +657,8 @@ public interface ChunkInternals {
          * 샌드박스 엔티티의 효과 변경 이벤트(Paper {@code EntityPotionEffectEvent} — 월드 밖 엔티티도 Paper 는 부른 때 낸다)를 받을 처리기. 이 뒤에 {@link #apply} 하는
          * {@link EntityOp.StateCall} 이 효과를 바꾸면 서버가 처리기를 부른다(그 호출을 하는 스레드에서, 이 객체의 잠금 안에서). 처리기가 -1 을 돌려주면 그 변경은 취소되고 0/1 은
          * 같은 종류가 있을 때 덮을지다. 서버는 결정을 {@link EntityOp.StateCall#potionDecisions} 에 남겨, 다시 재생할 때 이벤트 없이 같은 결정을 쓴다. 처리기가 없으면 이벤트가 없다.
+         * <p>주의: 처리기는 이 객체의 잠금 안에서 돈다(결정이 그 자리에서 필요하다) — 처리기 안에서 다른 스레드의 끝을 기다리면 그 스레드가 이 엔티티를 건드릴 때 교착한다(같은 스레드의 되부름은 괜찮다).
+         * 처리기가 던지면 효과를 쓰던 도중에 멈춘 것이므로 이 세션은 잠기고(뒤의 호출은 같은 예외) 조작 목록에는 그 호출이 남지 않는다.
          */
         default void potionHook(PotionHook hook) { throw new UnsupportedOperationException("potionHook"); }
 
