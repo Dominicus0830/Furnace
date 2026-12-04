@@ -1693,6 +1693,7 @@ public final class Region {
                     double sx = m.shadowMoved() ? m.shadowX() : p.x(), sy = m.shadowMoved() ? m.shadowY() : p.y(), sz = m.shadowMoved() ? m.shadowZ() : p.z();
                     checkInsideBlocksPlayer(p, sx, sy, sz, m.shadowMoved() ? m.serverOnGround() : p.onGround(), m.vy(), sx - tickX, sz - tickZ, m.honeySlidePos(), m.shadowMoved());
                     org.domi.furnace.server.entity.PlayerFire.afterMove(p, level, p.wasTouchingWater, sx, sy, sz);
+                    if (m.shadowMoved()) serverTravelEmission(p, m, sx, sy, sz);
                 }
             }
             // Entity.checkInsideBlocks 의 포털 칸 + baseTick 의 handlePortal(차원을 옮기면 이 region 에서 빠진다)
@@ -2657,6 +2658,18 @@ public final class Region {
                 1.0F + (r.nextFloat() - r.nextFloat()) * 0.4F);
         level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SPLASH,
                 new org.domi.furnace.server.entity.Vec3(p.x(), p.y(), p.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(p));
+    }
+
+    /**
+     * 서버 travel 의 Entity.move 끝(그림자 자리): 발밑 stepOn·걸음 거리·걸음/헤엄 소리·게임 이벤트(관전자는 noPhysics 라 없음)와
+     * ServerPlayer.travel 의 checkMovementStatistics. 클라이언트 move 와 별개로 한 번 더 — 바닐라와 같다.
+     */
+    private void serverTravelEmission(Player p, org.domi.furnace.server.entity.PlayerMotion m, double sx, double sy, double sz) {
+        double dx = sx - p.x(), dy = sy - p.y(), dz = sz - p.z();
+        if (p.gameMode() != GameMode.SPECTATOR) p.movementEmission.onMove(level, p, sx, sy, sz, dx, dy, dz, m.serverOnGround(), p.wasTouchingWater, m.moveVelocity());
+        PlayerProbe probe = world.probe();
+        boolean eyeInWater = probe != null && probe.eyeInWater(blocks, sx, sy, sz, p.eyeY() - p.y());
+        p.vitals().onServerTravel(dx, dy, dz, m.serverOnGround(), p.sprinting(), p.sneaking(), p.wasTouchingWater, eyeInWater, p.onClimbable ? "climbable" : null);
     }
 
     private void tickVitals(Player p) {
