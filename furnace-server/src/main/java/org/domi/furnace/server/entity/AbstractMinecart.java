@@ -182,7 +182,7 @@ public abstract class AbstractMinecart extends Entity {
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);   // VehicleEntity.hurt: source.getEntity()
         boolean creative = attacker instanceof Player p && p.vitals().isCreative();
         if ((creative || !(getDamage() > 40.0F)) && !shouldSourceDestroy(source)) {
-            if (creative) discard();
+            if (creative) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
         } else {
             destroy(source, attacker);
         }

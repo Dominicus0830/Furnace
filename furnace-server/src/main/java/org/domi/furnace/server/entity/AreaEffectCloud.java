@@ -138,7 +138,7 @@ public class AreaEffectCloud extends Entity {
     @Override
     public void inactiveTick() {
         super.inactiveTick();
-        if (tickCount >= waitTime + duration) discard();
+        if (tickCount >= waitTime + duration) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     @Override
@@ -147,7 +147,7 @@ public class AreaEffectCloud extends Entity {
         super.tick();
         setPos(px, py, pz);
         if (tickCount >= waitTime + duration) {
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
             return;
         }
         boolean waiting = tickCount < waitTime;
@@ -157,7 +157,7 @@ public class AreaEffectCloud extends Entity {
         if (radiusPerTick != 0.0F) {
             radius += radiusPerTick;
             if (radius < 0.5F) {
-                discard();
+                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                 return;
             }
             setRadius(radius);
@@ -192,7 +192,7 @@ public class AreaEffectCloud extends Entity {
             if (radiusOnUse != 0.0F) {
                 radius += radiusOnUse;
                 if (radius < 0.5F) {
-                    discard();
+                    discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                     return;
                 }
                 setRadius(radius);
@@ -200,7 +200,7 @@ public class AreaEffectCloud extends Entity {
             if (durationOnUse != 0) {
                 duration += durationOnUse;
                 if (duration <= 0) {
-                    discard();
+                    discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                     return;
                 }
             }

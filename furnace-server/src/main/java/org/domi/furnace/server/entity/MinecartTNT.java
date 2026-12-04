@@ -77,7 +77,7 @@ public class MinecartTNT extends AbstractMinecart {
         float radius = (float) (4.0 + random.nextDouble() * 1.5 * d);
         if (causing != null) level.explode(this, causing, x(), y(), z(), radius, false, level.destroyType("TNT"));
         else level.explode(this, x(), y(), z(), radius, false, level.destroyType("TNT"));
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
     }
 
     /** causeFallDamage: 3 이상 떨어지면 (거리/10)² 세기로 터진다. */

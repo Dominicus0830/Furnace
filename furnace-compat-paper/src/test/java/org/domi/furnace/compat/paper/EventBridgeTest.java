@@ -223,6 +223,9 @@ class EventBridgeTest {
 
             // 앉은 자세(Paper EntityToggleSitEvent)
             fire.put(io.papermc.paper.event.entity.EntityToggleSitEvent.class, () -> new org.domi.furnace.api.event.entity.EntityToggleSitEvent(pig, true));
+            // 지우기 알림(Paper EntityRemoveEvent)
+            fire.put(org.bukkit.event.entity.EntityRemoveEvent.class, () -> new org.domi.furnace.api.event.entity.EntityRemoveEvent(pig,
+                    org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN));
             // 효과 변경(Paper EntityPotionEffectEvent)
             fire.put(org.bukkit.event.entity.EntityPotionEffectEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPotionEffectEvent(pig, null,
                     org.domi.furnace.api.entity.MobEffect.of("minecraft:speed", 100, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.BEACON,

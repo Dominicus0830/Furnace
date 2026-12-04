@@ -238,7 +238,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         if (rest.isEmpty()) {
             all = true;
             ie.setItem(ItemStack.EMPTY);
-            ie.discard();
+            ie.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         } else {
             ie.setItem(rest);
         }

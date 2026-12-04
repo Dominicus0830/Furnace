@@ -80,7 +80,7 @@ public class ShootTongue extends Behavior<Frog> {
             Entity e = target.get();
             if (e.isAlive()) {
                 frog.doHurtTarget((Targetable) e);
-                if (!e.isAlive()) e.remove(Entity.RemovalReason.KILLED);
+                if (!e.isAlive()) e.remove(Entity.RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
             }
         }
     }

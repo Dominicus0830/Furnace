@@ -128,6 +128,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityTame;
     private final EventBusImpl.Flag wEntityToggleSit;
     private final EventBusImpl.Flag wPotionEffect;
+    private final EventBusImpl.Flag wEntityRemove;
     private final EventBusImpl.Flag wEntityBreed;
     private final EventBusImpl.Flag wEntityTarget;
     private final EventBusImpl.Flag wFunctionExecute;
@@ -207,6 +208,7 @@ public final class PluginGameEvents implements GameEvents {
         wEntityTame = b.flag(EntityTameEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
         wPotionEffect = b.flag(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class);
+        wEntityRemove = b.flag(org.domi.furnace.api.event.entity.EntityRemoveEvent.class);
         wEntityBreed = b.flag(EntityBreedEvent.class);
         wEntityTarget = b.flag(EntityTargetEvent.class);
         wFunctionExecute = b.flag(FunctionExecuteEvent.class);
@@ -677,6 +679,12 @@ public final class PluginGameEvents implements GameEvents {
     public boolean entityTame(Entity e, Player owner) {
         if (!wEntityTame.on()) return true;
         return !bus().call(new EntityTameEvent(EntityHandle.of(host, e), host.player(owner))).isCancelled();
+    }
+
+    @Override
+    public void entityRemove(Entity e, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
+        if (!wEntityRemove.on()) return;
+        bus().call(new org.domi.furnace.api.event.entity.EntityRemoveEvent(EntityHandle.of(host, e), cause));
     }
 
     @Override

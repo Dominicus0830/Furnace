@@ -562,6 +562,18 @@ public interface ChunkInternals {
     default void entityRemoveNow(org.domi.furnace.api.entity.Entity entity, String reason) { throw new UnsupportedOperationException("entityRemoveNow"); }
 
     /**
+     * {@link #entityRemoveNow(org.domi.furnace.api.entity.Entity, String)} 에 Paper 지움 원인(EntityRemoveEvent.Cause 이름, null 이면 원인 없음)을 더한 꼴:
+     * 원인이 있으면 지우기 직전 EntityRemoveEvent 를 낸다(Paper {@code remove(reason, cause)}·{@code discard(cause)}).
+     */
+    default void entityRemoveNow(org.domi.furnace.api.entity.Entity entity, String reason, String cause) {
+        if (cause == null) {
+            entityRemoveNow(entity, reason);
+            return;
+        }
+        throw new UnsupportedOperationException("entityRemoveNow(cause)");
+    }
+
+    /**
      * 그 종류(바닐라 이름, 예: minecraft:cat)의 바닐라 처음 칸 값, 칸 번호 순(엔티티 데이터 설계 3.1) — {@link #detachedEntityData}(kind, 빈 목록)와 같고
      * 종류마다 한 번 만들어 둔다. 아무 스레드. 서버가 만들 수 없는 종류(플레이어·낚시찌 외 공장 없는 종류)는 IllegalArgumentException.
      */

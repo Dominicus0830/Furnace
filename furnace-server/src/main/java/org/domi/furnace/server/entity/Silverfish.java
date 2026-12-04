@@ -145,7 +145,7 @@ public class Silverfish extends Monster {
                     if (!org.domi.furnace.server.block.B.entityChange(level, silverfish, p, InfestedBlock.infestedStateByHost(state))) return;
                     level.setBlock(p, InfestedBlock.infestedStateByHost(state), 3, 512);
                     silverfish.spawnAnim();
-                    silverfish.discard();
+                    silverfish.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.ENTER_BLOCK);
                 }
             }
         }

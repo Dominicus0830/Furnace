@@ -44,6 +44,6 @@ public class DragonFireball extends AbstractHurtingProjectile {
         }
         level.levelEvent(null, 2006, blockPosition(), isSilent() ? -1 : 1);
         level.addFreshEntity(cloud);
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 }

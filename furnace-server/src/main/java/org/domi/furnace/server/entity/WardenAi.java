@@ -193,7 +193,7 @@ public final class WardenAi {
 
         @Override
         protected void stop(ChunkLevel level, Warden w, long t) {
-            if (w.removalReason() == null) w.remove(Entity.RemovalReason.DISCARDED);
+            if (w.removalReason() == null) w.remove(Entity.RemovalReason.DISCARDED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         }
     }
 

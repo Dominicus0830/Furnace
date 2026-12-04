@@ -64,7 +64,7 @@ public abstract class AbstractHurtingProjectile extends Projectile {
             setDeltaMovement((dx + ux * accelerationPower) * inertia, (dy + uy * accelerationPower) * inertia, (dz + uz * accelerationPower) * inertia);
             setPos(nx, ny, nz);
         } else {
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         }
     }
 

@@ -97,7 +97,7 @@ public final class ExperienceOrb extends Entity {
         setDeltaMovement(vx() * f, vy() * 0.98, vz() * f);
         if (onGround()) setDeltaMovement(vx(), vy() * -0.9, vz());
         age++;
-        if (age >= LIFETIME) discard();
+        if (age >= LIFETIME) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     private void scanForEntities() {
@@ -139,7 +139,7 @@ public final class ExperienceOrb extends Entity {
     private void merge(ExperienceOrb o) {
         count += o.count;
         age = Math.min(age, o.age);
-        o.discard();
+        o.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.MERGE);
     }
 
     @Override
@@ -147,7 +147,7 @@ public final class ExperienceOrb extends Entity {
         if (isInvulnerableTo(source)) return false;
         markHurt();
         health = (int) (health - amount);
-        if (health <= 0) discard();
+        if (health <= 0) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
         return true;
     }
 
@@ -159,7 +159,7 @@ public final class ExperienceOrb extends Entity {
             int rest = repairPlayerItems(player, value);
             if (rest > 0) player.vitals().giveExperiencePoints(level.gameEvents().playerExpChange(player, rest));   // 플러그인 PlayerExpChangeEvent
             count--;
-            if (count == 0) discard();
+            if (count == 0) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         }
     }
 

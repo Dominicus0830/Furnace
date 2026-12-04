@@ -127,7 +127,7 @@ public abstract class Raider extends Monster {
             onItemPickup(ie);
             setItemSlot(EquipmentSlot.HEAD, item);
             ie.broadcastTake(this, item.count());
-            ie.discard();
+            ie.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
             currentRaid.setLeader(wave, this);
             setPatrolLeader(true);
         } else {

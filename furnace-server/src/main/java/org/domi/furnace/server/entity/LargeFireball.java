@@ -20,7 +20,7 @@ public class LargeFireball extends Fireball {
         super.onHit(hit);
         boolean griefing = level.gameRule("mobGriefing");
         level.explode(this, x(), y(), z(), explosionPower, griefing, level.destroyType("MOB"));
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 
     @Override

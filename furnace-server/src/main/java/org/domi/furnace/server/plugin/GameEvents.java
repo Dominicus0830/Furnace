@@ -218,6 +218,9 @@ public interface GameEvents {
     /** 길들이기 직전. false 면 실패. */
     default boolean entityTame(Entity e, Player owner) { return true; }
 
+    /** 엔티티가 원인을 가지고 월드에서 빠지기 직전(Paper CraftEventFactory.callEntityRemoveEvent). 취소할 수 없다. */
+    default void entityRemove(Entity e, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {}
+
     /** EntityPotionEffectEvent 구독이 있는가(없으면 효과 변경 경로가 API 값을 만들지 않는다). */
     default boolean wantsPotionEffect() { return false; }
 

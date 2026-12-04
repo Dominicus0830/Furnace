@@ -54,9 +54,9 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 
     /** remove: 없애는 이유(죽음·버림)면 내용물을 쏟는다. */
     @Override
-    public void remove(RemovalReason reason) {
+    public void remove(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
         if (reason.shouldDestroy()) dropContents();
-        super.remove(reason);
+        super.remove(reason, cause);
     }
 
     private void dropContents() {

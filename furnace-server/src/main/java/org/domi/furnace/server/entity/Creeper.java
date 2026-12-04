@@ -154,7 +154,7 @@ public class Creeper extends Monster {
         dead = true;
         level.explode(this, x(), y(), z(), explosionRadius * f, false, level.destroyType("MOB"));
         spawnLingeringCloud();
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
     }
 
     /** Creeper.spawnLingeringCloud: 걸린 효과가 있으면 반경 2.5 효과 구름을 남긴다(사용마다 -0.5, 대기 10, 지속은 기본의 절반). */

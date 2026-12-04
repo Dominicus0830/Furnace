@@ -42,7 +42,7 @@ public class EndCrystal extends Entity {
         if (isInvulnerableTo(source)) return false;
         if (attacker instanceof EnderDragon) return false;
         if (!isRemoved()) {
-            remove(RemovalReason.KILLED);
+            remove(RemovalReason.KILLED, source.explosion() ? org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH : org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);   // Paper
             if (!source.explosion()) level.explode(this, x(), y(), z(), 6.0F, false, level.destroyType("BLOCK"));
             onDestroyedBy(source, attacker);
         }

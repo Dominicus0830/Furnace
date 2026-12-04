@@ -128,7 +128,7 @@ public abstract class HangingEntity extends Entity {
         if (checkInterval++ == 100) {
             checkInterval = 0;
             if (!isRemoved() && !survives()) {
-                discard();
+                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
                 dropItem(null);
             }
         }

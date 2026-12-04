@@ -19,7 +19,7 @@ public interface InventoryCarrier {
             int n = stack.count();
             ItemStack remaining = inv.addItem(stack);
             itemEntity.broadcastTake(mob, n - remaining.count());
-            if (remaining.isEmpty()) itemEntity.discard();
+            if (remaining.isEmpty()) itemEntity.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
             else itemEntity.setItem(remaining);
         }
     }

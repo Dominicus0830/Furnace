@@ -70,7 +70,7 @@ public class LightningBolt extends Entity {
         if (life < 0) {
             if (flashes == 0) {
                 lightningStrikeTriggers();   // 바닐라(btm): visualOnly 를 보지 않고 flashes == 0 이면 늘 보낸다
-                discard();
+                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
             } else if (life < -level.random().nextInt(10)) {
                 flashes--;
                 life = 1;

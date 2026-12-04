@@ -46,7 +46,7 @@ public class LeashFenceKnotEntity extends Entity {
     public void tick() {
         if (checkInterval++ == 100) {
             checkInterval = 0;
-            if (!isRemoved() && !survives()) discard();
+            if (!isRemoved() && !survives()) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
         }
     }
 
@@ -122,7 +122,7 @@ public class LeashFenceKnotEntity extends Entity {
         }
         boolean dropped = false;
         if (!attached) {
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
             if (p.hasInfiniteMaterials()) {
                 for (Leashable m : list) {
                     if (m.isLeashed() && m.getLeashHolder() == this) {

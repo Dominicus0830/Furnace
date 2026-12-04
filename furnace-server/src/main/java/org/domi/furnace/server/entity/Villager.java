@@ -574,7 +574,7 @@ public final class Villager extends AgeableMob implements Merchant, InventoryCar
             witch.persistenceRequired = true;
             level.addFreshEntity(witch.spawnReason("LIGHTNING"));
             releaseAllPois();
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
         } else {
             super.thunderHit(level, bolt);
         }

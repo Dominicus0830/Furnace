@@ -396,7 +396,7 @@ public class Fox extends Animal {
             onItemPickup(ie);
             setItemSlotAndDropWhenKilled(EquipmentSlot.MAINHAND, stack.withCount(1));
             ie.broadcastTake(this, 1);
-            ie.discard();
+            ie.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
             ticksSinceEaten = 0;
         }
     }

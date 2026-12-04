@@ -557,7 +557,7 @@ public class EnderDragon extends Mob implements Enemy {
 
     @Override
     public void kill() {
-        remove(RemovalReason.KILLED);
+        remove(RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE);
         if (dragonFight != null) {
             dragonFight.updateDragon(this);
@@ -583,7 +583,7 @@ public class EnderDragon extends Mob implements Enemy {
         if (dragonDeathTime == 200) {
             if (loot) ExperienceOrb.award(level, x(), y(), z(), Mth.floor(xp * 0.2F));
             if (dragonFight != null) dragonFight.setDragonKilled(this);
-            remove(RemovalReason.KILLED);
+            remove(RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE);
         }
     }

@@ -126,6 +126,12 @@ final class Mappings {
                         : null,
                 (f, b) -> { if (b.isOverride() != f.override()) f.override(b.isOverride()); },
                 (f, b) -> { if (f.override() != b.isOverride()) b.setOverride(f.override()); });
+        // Paper Entity#setRemoved(이유, 원인) 의 EntityRemoveEvent: 알림만(취소 없음)
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityRemoveEvent.class, org.bukkit.event.entity.EntityRemoveEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    return e == null ? null : new org.bukkit.event.entity.EntityRemoveEvent(e, org.bukkit.event.entity.EntityRemoveEvent.Cause.valueOf(f.cause().name()));
+                }, (f, b) -> {});
         // Paper Entity#changeDimension 의 EntityPortalExitEvent: 도착 위치·도착 속도(after)를 되돌려 쓴다
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPortalExitEvent.class, org.bukkit.event.entity.EntityPortalExitEvent.class,
                 f -> {

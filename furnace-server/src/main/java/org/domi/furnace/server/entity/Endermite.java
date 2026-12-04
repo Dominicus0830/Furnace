@@ -62,7 +62,7 @@ public class Endermite extends Monster {
     protected void aiStep() {
         super.aiStep();
         if (!hasCustomName()) life++;
-        if (life >= 2400) discard();
+        if (life >= 2400) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     /** Endermite.playStepSound: endermite.step 크기 0.15(블록 소리를 쓰지 않는다). */

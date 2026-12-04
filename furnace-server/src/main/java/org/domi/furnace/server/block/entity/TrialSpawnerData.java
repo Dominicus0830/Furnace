@@ -152,7 +152,7 @@ public class TrialSpawnerData {
             if (e == null) continue;
             level.levelEvent(null, 3012, e.blockPosition(), 0);
             if (e instanceof Mob m) m.dropPreservedEquipment();
-            e.discard();
+            e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         }
         if (!spawner.getOminousConfig().spawnPotentials().isEmpty()) nextSpawnData = Optional.empty();
         totalMobsSpawned = 0;

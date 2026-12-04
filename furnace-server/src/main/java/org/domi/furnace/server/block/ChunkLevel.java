@@ -3008,7 +3008,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 e.checkDespawn();   // 바닐라도 범위 검사 앞에서 부르고, 지워져도 그 틱의 tick 은 그대로 간다
             } catch (RuntimeException ex) {
                 org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.entity-check-failed", e), ex);
-                e.discard();
+                e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DISCARD);
                 continue;
             }
             if (!ticking.test(key)) continue;
@@ -3027,7 +3027,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 if (e.isVehicle()) for (var r : e.passengers()) tickPassenger(e, r);
             } catch (RuntimeException ex) {
                 org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.entity-tick-failed", e), ex);
-                e.discard();
+                e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DISCARD);
             }
         }
     }
@@ -3404,7 +3404,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 for (Entity e : entities.inChunk(cx, cz)) {
                     var tag = e.savedWithChunk() ? e.save() : null;
                     if (tag != null) orphans.add(tag);
-                    e.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+                    e.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.UNLOAD);
                 }
                 if (!orphans.isEmpty()) appendEntitiesToDisk(cx, cz, orphans);
             }
@@ -3417,7 +3417,7 @@ public abstract class ChunkLevel implements BlockLevel {
             if (tag != null) list.add(tag);
         }
         for (var tag : col.foreignEntities()) list.add(tag);
-        if (unload) for (Entity e : in) e.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        if (unload) for (Entity e : in) e.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.UNLOAD);
         if (list.size() == 0) {
             if (!col.entitiesOnDisk()) return null;
             col.entitiesOnDisk(false);
@@ -3444,9 +3444,9 @@ public abstract class ChunkLevel implements BlockLevel {
         if (e.isVehicle()) {
             java.util.List<org.domi.furnace.server.entity.Rider> riders = new java.util.ArrayList<>();
             e.collectIndirectPassengers(riders);
-            for (int i = riders.size() - 1; i >= 0; i--) if (riders.get(i) instanceof Entity pe) pe.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            for (int i = riders.size() - 1; i >= 0; i--) if (riders.get(i) instanceof Entity pe) pe.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.UNLOAD);
         }
-        e.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        e.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.UNLOAD);
         if (tag != null) appendEntitiesToDisk(e.chunkX(), e.chunkZ(), java.util.List.of(tag));
     }
 
