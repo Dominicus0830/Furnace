@@ -818,7 +818,10 @@ public final class LinkInfer {
 
     static final String TAG_KEY = "net/minecraft/tags/TagKey";
 
-    /** 블록 태그 상수 — BlockTags 의 정적 TagKey 필드만(다른 레지스트리 태그·블록 클래스의 태그 필드는 정답기가 견준 태그 목록 밖). */
+    /**
+     * 블록 태그 상수 — BlockTags 의 정적 TagKey 필드만(다른 레지스트리 태그·블록 클래스의 태그 필드는 정답기가 견준 태그 목록 밖).
+     * 다른 태그 필드를 받게 넓히면 정답기 탐침의 blockTags 되짚기(두 쪽 태그 견주기)도 그 필드까지 넓힌다.
+     */
     private static boolean isBlockTag(Insn x) {
         return x.op() == Opcodes.GETSTATIC && "net/minecraft/tags/BlockTags".equals(x.owner()) && ("L" + TAG_KEY + ";").equals(x.desc());
     }

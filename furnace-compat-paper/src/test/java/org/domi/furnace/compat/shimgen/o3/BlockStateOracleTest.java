@@ -60,6 +60,8 @@ class BlockStateOracleTest {
                 + air + ";" + belowFluidEmpty + ";UNMODELED:BlockGetter.getBlockEntity";
     }
     /** 상수 관용구 → 바닐라 몸통이 모든 입력에서 돌려주는 그 객체(탐침의 정준 글). 다른 증명된 줄과 섞인 틀린 연결 카나리로 구분력을 본다. */
+    /** 블록 태그를 읽는 관용구 — 인스턴스 멤버는 받는 쪽 상태에 모든 블록의 기본 상태를 더해 부른다. */
+    static final Set<String> TAG_IDIOMS = Set.of("block-state-tag", "block-neighbor-tag");
     static final Map<String, String> CONSTANTS = Map.of("block-shape-empty", "shape:EMPTY", "block-shape-full", "shape:BLOCK");
 
     /** idiom: 줄의 대상 글(@idiom( 뒤, 닫는 괄호 앞). */
@@ -150,7 +152,7 @@ class BlockStateOracleTest {
                     List<String> receivers = recv.equals("-") ? List.of("-") : List.of(recv.split(","));
                     for (String r : receivers) {
                         // 태그 읽기 줄의 인스턴스 멤버는 받는 쪽 상태에 모든 블록의 기본 상태를 더한다(받는 쪽 상태만으로는 태그 답이 늘 같다)
-                        String stateBlocks = r.equals("-") ? allBlocks : m0.idiom().contains("-tag") ? r + "," + allDefaults : r;
+                        String stateBlocks = r.equals("-") ? allBlocks : TAG_IDIOMS.contains(idiomName(m0.idiom())) ? r + "," + allDefaults : r;
                         Map<String, String> vr = parse(v.call("run", m0.owner(), name, m0.desc(), r, stateBlocks));
                         Map<String, String> sr = parse(s.call("run", m0.owner(), name, m0.desc(), r, stateBlocks));
                         inputs += vr.size();
