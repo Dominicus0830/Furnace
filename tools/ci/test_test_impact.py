@@ -644,6 +644,7 @@ class SourceScanTestsLintTest(unittest.TestCase):
         "org/domi/furnace/server/plugin/HotReloadTest": "getCodeSource 는 시험용 플러그인 클래스경로를 만들 뿐(내용 검사 아님)",
         "org/domi/furnace/server/plugin/A14PluginLifecycleReproTest": "getCodeSource 는 시험용 플러그인 클래스경로를 만들 뿐(내용 검사 아님)",
         "org/domi/furnace/server/plugin/A14PluginLifecycleReviewTest": "getCodeSource 는 시험용 플러그인 클래스경로를 만들 뿐(내용 검사 아님)",
+        "org/domi/furnace/server/plugin/PluginClassFilesTest": "getCodeSource 는 라이브러리 클래스의 코드 출처 URL 을 견줄 뿐(내용 검사 아님)",
     }
 
     def test_tests_that_scan_other_files_are_always_run(self):

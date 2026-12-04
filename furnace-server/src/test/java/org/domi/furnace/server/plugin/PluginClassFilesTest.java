@@ -63,4 +63,36 @@ class PluginClassFilesTest {
         assertEquals(Map.of("rev/A", true, "lib/L", true, "java/lang/Object", false,
                 "org/domi/furnace/server/plugin/PluginManagerImpl", false, "nope/Gone", false), seen);
     }
+
+    /**
+     * libraries jar 의 클래스도 같은 변환기를 거친다(PR 690 검토 조건 1). 바꾼 바이트는 라이브러리 jar 를 코드 출처로 정의하고, 바꿀 것이 없으면
+     * URLClassLoader 가 그대로 정의한다 — 어느 쪽이든 코드 출처는 그 라이브러리 jar 다.
+     */
+    @Test
+    void libraryClassesGoThroughTheTransformerToo() throws Exception {
+        Path plugin = jar("plugin2", "rev/A", "package rev; public class A {}");
+        Path lib = jar("lib2", "lib/L", "package lib; public class L { public int hurtTime; }");
+        Path lib3 = jar("lib3", "lib/M", "package lib; public class M {}");
+        List<String> seen = new java.util.ArrayList<>();
+        ClassTransformer t = new ClassTransformer() {
+            @Override
+            public byte[] transform(String className, byte[] bytes) { throw new AssertionError(); }
+
+            @Override
+            public byte[] transform(ClassFiles files, String className, byte[] bytes) {
+                synchronized (seen) { seen.add(className); }
+                return className.equals("lib.L") ? bytes.clone() : null;   // L 은 "바꿨다"(같은 바이트), M 은 그대로
+            }
+        };
+        try (var loader = new PluginManagerImpl.PluginClassLoader(plugin, null, false, List.of(lib, lib3), t)) {
+            Class<?> l = loader.loadClass("lib.L");
+            Class<?> m = loader.loadClass("lib.M");
+            assertSame(loader, l.getClassLoader());
+            assertSame(loader, m.getClassLoader());
+            assertEquals(lib.toUri().toURL(), l.getProtectionDomain().getCodeSource().getLocation());
+            assertEquals(lib3.toUri().toURL(), m.getProtectionDomain().getCodeSource().getLocation());
+            assertNotNull(l.getField("hurtTime"));
+        }
+        assertEquals(List.of("lib.L", "lib.M"), seen);
+    }
 }
