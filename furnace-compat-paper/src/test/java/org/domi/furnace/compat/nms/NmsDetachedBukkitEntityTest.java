@@ -212,6 +212,48 @@ class NmsDetachedBukkitEntityTest {
         assertFalse(pig.save(new net.minecraft.nbt.CompoundTag()), "지운 엔티티는 저장하지 않는다");
     }
 
+    /** Paper: 월드 밖 엔티티도 원인 있는 지우기 직전에 EntityRemoveEvent(Bukkit remove = PLUGIN, 생성 중이면 없음, 원인 없는 discard 는 없음). */
+    @Test
+    void removingADetachedEntityFiresEntityRemoveEventLikePaper() {
+        List<String> seen = new CopyOnWriteArrayList<>();
+        List<Object> entities = new CopyOnWriteArrayList<>();
+        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
+            var ev = (org.bukkit.event.entity.EntityRemoveEvent) e;
+            seen.add(ev.getCause().name());
+            entities.add(ev.getEntity());
+        }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+        org.bukkit.event.entity.EntityRemoveEvent.getHandlerList().register(rl);
+        try {
+            Entity a = create("minecraft:pig", 0.5, 56.5);
+            CraftEntity ab = a.getBukkitEntity();
+            ab.remove();
+            assertEquals(List.of("PLUGIN"), seen, "Bukkit remove 는 원인 PLUGIN");
+            assertSame(ab, entities.get(0), "이벤트의 엔티티가 그 Bukkit 엔티티");
+            assertTrue(a.isRemoved());
+            assertFalse(on(() -> level.addFreshEntity(a, SpawnReason.CUSTOM)), "지운 엔티티는 넣지 않는다");
+            ab.remove();
+            assertEquals(List.of("PLUGIN", "PLUGIN"), seen, "이미 지워진 엔티티도 원인이 있으면 다시 낸다(Paper setRemoved)");
+
+            seen.clear();
+            Entity b = create("minecraft:cow", 0.5, 57.5);
+            b.discard();
+            assertEquals(List.of(), seen, "원인 없는 discard 는 이벤트 없음");
+            Entity c = create("minecraft:cow", 0.5, 58.5);
+            c.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+            assertEquals(List.of("DESPAWN"), seen);
+            assertTrue(c.isRemoved());
+
+            seen.clear();
+            Entity g = create("minecraft:cow", 0.5, 59.5);
+            g.generation = true;
+            g.getBukkitEntity().remove();
+            assertEquals(List.of(), seen, "월드 생성 중에는 원인이 없다(Paper CraftEntity#remove)");
+            assertTrue(g.isRemoved());
+        } finally {
+            org.bukkit.event.entity.EntityRemoveEvent.getHandlerList().unregister(rl);
+        }
+    }
+
     @Test
     void teleportOfADetachedEntityFollowsPaper() {
         Entity pig = create("minecraft:pig", 0.5, 50.5);
