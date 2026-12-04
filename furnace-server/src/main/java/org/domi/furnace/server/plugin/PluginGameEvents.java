@@ -358,12 +358,15 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean playerJump(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
-                              double tx, double ty, double tz, float tyaw, float tpitch) {
-        if (!wPlayerJump.on()) return true;
+    public double[] playerJump(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
+                               double tx, double ty, double tz, float tyaw, float tpitch) {
+        if (!wPlayerJump.on()) return null;
         String w = p.dimension();
-        return !bus().call(new org.domi.furnace.api.event.player.PlayerJumpEvent(host.player(p), new Location(w, fx, fy, fz, fyaw, fpitch),
-                new Location(w, tx, ty, tz, tyaw, tpitch))).isCancelled();
+        var e = bus().call(new org.domi.furnace.api.event.player.PlayerJumpEvent(host.player(p), new Location(w, fx, fy, fz, fyaw, fpitch),
+                new Location(w, tx, ty, tz, tyaw, tpitch)));
+        if (!e.isCancelled()) return null;
+        var f = e.from();
+        return new double[] {f.x(), f.y(), f.z(), f.yaw(), f.pitch()};
     }
 
     @Override

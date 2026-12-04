@@ -146,16 +146,18 @@ class PlayerMotionTest {
     private static final class JumpLevel extends org.domi.furnace.server.block.BlockPlacementTest.TestLevel {
         boolean allow = true;
         double[] seen;
+        double[] backTo;
 
         @Override
         protected org.domi.furnace.server.block.LevelServices services() {
             return new org.domi.furnace.server.block.LevelServices.Delegating(org.domi.furnace.server.block.LevelServices.DEFAULT) {
                 @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
                     return new org.domi.furnace.server.plugin.GameEvents() {
-                        @Override public boolean playerJump(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
-                                                            double tx, double ty, double tz, float tyaw, float tpitch) {
+                        @Override public double[] playerJump(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
+                                                             double tx, double ty, double tz, float tyaw, float tpitch) {
                             seen = new double[] {fx, fy, fz, tx, ty, tz};
-                            return allow;
+                            if (allow) return null;
+                            return backTo != null ? backTo : new double[] {fx, fy, fz, fyaw, fpitch};
                         }
                     };
                 }
@@ -177,5 +179,19 @@ class PlayerMotionTest {
         PlayerMoveValidator.tick(p);
         assertTrue(PlayerMoveValidator.handle(l, p, new PlayerMoveValidator.Check(true, false, 0.5, -59.58, 0.5, 0, 0), false));
         assertEquals((double) 0.42F, p.motion().velocity()[1], 1e-12);
+    }
+
+    @Test
+    void cancelledJumpRevertsToTheHandlersFromAndResetsTheMoveEventBase() {
+        var l = new JumpLevel();
+        var p = player(0.5, -60, 0.5, true);
+        PlayerMoveValidator.tick(p);
+        l.allow = false;
+        l.backTo = new double[] {3.5, -60, 4.5, 90, 0};
+        assertFalse(PlayerMoveValidator.handle(l, p, new PlayerMoveValidator.Check(true, false, 0.5, -59.58, 0.5, 0, 0), false));
+        assertEquals(3.5, p.x(), 0.0);
+        assertEquals(4.5, p.z(), 0.0);
+        assertEquals(3.5, p.moveEventX(), 0.0, "Paper internalTeleport 는 이동 이벤트 기준 자리도 텔레포트 자리로 잡는다");
+        assertEquals(0.0, p.motion().velocity()[1], 0.0);
     }
 }

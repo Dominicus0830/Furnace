@@ -9,7 +9,7 @@ import org.domi.furnace.api.world.Location;
 
 public final class PlayerJumpEvent extends PlayerEvent implements Cancellable {
 
-    private final Location from, to;
+    private Location from, to;
     private boolean cancelled;
 
     public PlayerJumpEvent(Player player, Location from, Location to) {
@@ -27,4 +27,10 @@ public final class PlayerJumpEvent extends PlayerEvent implements Cancellable {
     public Location from() { return from; }
 
     public Location to() { return to; }
+
+    /** 취소했을 때 되돌아갈 자리를 바꾼다(Paper PlayerJumpEvent#setFrom — 좌표·시선만 쓰인다). */
+    public void from(Location from) { this.from = from; }
+
+    /** 값만 저장한다 — 취소하지 않으면 그냥 점프하고, 취소하면 from 으로 간다(Paper 와 같다). */
+    public void to(Location to) { this.to = to; }
 }

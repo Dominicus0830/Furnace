@@ -456,6 +456,17 @@ class EventBridgeTest {
     }
 
     @Test
+    void paperJumpEventSetFromAndSetToStoreTheValuesLikePaper() {
+        var a = new org.bukkit.Location(null, 1, 2, 3);
+        var b = new org.bukkit.Location(null, 4, 5, 6);
+        var e = new com.destroystokyo.paper.event.player.PlayerJumpEvent(null, a, b);
+        e.setFrom(b);
+        e.setTo(a);
+        assertSame(b, e.getFrom());
+        assertSame(a, e.getTo());
+    }
+
+    @Test
     void unsupportedWritesSayWhatIsMissing() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             Player p = server.join("Dana").player();

@@ -23,14 +23,11 @@ public class PlayerJumpEvent extends PlayerEvent implements Cancellable {
 
     public Location getTo() { return to; }
 
-    /** Furnace 는 되돌릴 자리를 바꾸는 것을 아직 받지 않는다 — 취소(되돌리기)만 된다. */
-    public void setFrom(Location from) {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("PlayerJumpEvent#setFrom", "the origin of a jump event cannot be changed");
-    }
+    /** 취소했을 때 되돌아갈 자리(좌표·시선만 쓰인다). */
+    public void setFrom(Location from) { this.from = from; }
 
-    public void setTo(Location to) {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("PlayerJumpEvent#setTo", "the destination of a jump event cannot be changed");
-    }
+    /** Paper 처럼 값만 저장한다 — 취소하지 않으면 그냥 점프하고, 취소하면 from 으로 간다. */
+    public void setTo(Location to) { this.to = to; }
 
     @Override
     public boolean isCancelled() { return cancelled; }

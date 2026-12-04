@@ -163,8 +163,10 @@ public final class PlayerMoveValidator {
             float fyaw = base ? p.moveEventYaw() : p.yaw(), fpitch = base ? p.moveEventPitch() : p.pitch();
             double tx = c.hasPos() ? c.x() : p.x(), ty = c.hasPos() ? c.y() : p.y(), tz = c.hasPos() ? c.z() : p.z();
             float tyaw = c.hasRot() ? c.yaw() : p.yaw(), tpitch = c.hasRot() ? c.pitch() : p.pitch();
-            if (!level.gameEvents().playerJump(p, fx, fy, fz, fyaw, fpitch, tx, ty, tz, tyaw, tpitch)) {
-                reject(p, fx, fy, fz, fyaw, fpitch);
+            double[] back = level.gameEvents().playerJump(p, fx, fy, fz, fyaw, fpitch, tx, ty, tz, tyaw, tpitch);
+            if (back != null) {   // 취소: 처리기가 바꾼 from 으로 보정 텔레포트(Paper internalTeleport)하고 이동 이벤트 기준도 그 자리로
+                reject(p, back[0], back[1], back[2], (float) back[3], (float) back[4]);
+                p.moveEventBase(back[0], back[1], back[2], (float) back[3], (float) back[4]);
                 return false;
             }
             p.motion().jumpFromGround(level);

@@ -67,9 +67,12 @@ public interface GameEvents {
     default boolean playerMove(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
                                double tx, double ty, double tz, float tyaw, float tpitch) { return true; }
 
-    /** 점프 패킷(서버가 아는 땅 + 패킷 공중 + 위로). false 면 from 으로 되돌리고 점프 속도를 쓰지 않는다. 플레이어의 region 스레드에서. */
-    default boolean playerJump(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
-                               double tx, double ty, double tz, float tyaw, float tpitch) { return true; }
+    /**
+     * 점프 패킷(서버가 아는 땅 + 패킷 공중 + 위로). 허용이면 null, 취소면 되돌아갈 {x, y, z, yaw, pitch}(처리기가 from 을 바꿨으면 그 값).
+     * 점프 속도를 쓰지 않는다. 플레이어의 region 스레드에서.
+     */
+    default double[] playerJump(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
+                                double tx, double ty, double tz, float tyaw, float tpitch) { return null; }
 
     /** false 면 옮기지 않는다. 호출한 스레드에서. */
     default boolean playerTeleport(Player p, double x, double y, double z) { return true; }
