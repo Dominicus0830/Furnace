@@ -165,7 +165,7 @@ public class Enderman extends Monster implements NeutralMob {
         super.customServerAiStep();
     }
 
-    protected boolean teleport() {
+    public boolean teleport() {
         if (isAlive()) {
             double nx = x() + (random.nextDouble() - 0.5) * 64.0;
             double ny = y() + (random.nextInt(64) - 32);
@@ -209,7 +209,7 @@ public class Enderman extends Monster implements NeutralMob {
             boolean ok = randomTeleport(nx, ny, nz, true);
             if (ok) level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.TELEPORT, new Vec3(ox, oy, oz), org.domi.furnace.server.world.gameevent.GameEventContext.of(this));   // cjt:226 원래 위치에서
             if (ok && !isSilent()) {
-                level.playSound(null, ox, oy, oz, "entity.enderman.teleport", soundSource(), 1.0F, 1.0F);
+                level.playSound(null, xo, yo, zo, "entity.enderman.teleport", soundSource(), 1.0F, 1.0F);
                 playSound("entity.enderman.teleport", 1.0F, 1.0F);
             }
             return ok;

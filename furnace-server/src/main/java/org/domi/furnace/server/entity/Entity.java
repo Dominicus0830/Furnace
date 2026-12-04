@@ -1387,7 +1387,7 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /** Entity.playSwimSound: 높이 난수 두 번. 거북(×1.5)·해골말(땅 위 0.3 고정, 아니면 min(0.1, ×25))이 크기를 바꾼다. */
-    protected void playSwimSound(float volume) {
+    public void playSwimSound(float volume) {
         playSound(getSwimSound(), volume, 1.0F + (random.nextFloat() - random.nextFloat()) * 0.4F);
     }
 
@@ -1500,7 +1500,7 @@ public abstract non-sealed class Entity implements Rider {
     /** Mth.equal(double, double): 차이가 1e-5 보다 작은가. */
     static boolean equalish(double a, double b) { return Math.abs(b - a) < 1.0E-5F; }
 
-    protected void playEntityOnFireExtinguishedSound() {
+    public void playEntityOnFireExtinguishedSound() {
         playSound("minecraft:entity.generic.extinguish_fire", 0.7F, 1.6F + (random.nextFloat() - random.nextFloat()) * 0.4F);
     }
 
