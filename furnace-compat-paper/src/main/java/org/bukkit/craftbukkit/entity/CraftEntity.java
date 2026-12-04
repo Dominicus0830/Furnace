@@ -411,6 +411,12 @@ public class CraftEntity implements Entity {
 
     @Override
     public void remove() {
+        // 아직 월드에 없는 엔티티: Paper CraftEntity#remove 와 같다 — discard(생성 중이면 원인 없음, 아니면 PLUGIN → 지우기 직전 EntityRemoveEvent)
+        if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) {
+            var nms = getHandle();
+            nms.discard(nms.generation ? null : org.bukkit.event.entity.EntityRemoveEvent.Cause.PLUGIN);
+            return;
+        }
         // 소유 스레드면 곧바로 지운다(Paper 처럼 바로 뒤의 isValid 가 false), 아니면 소유 스레드로 예약. 플레이어는 상태 손잡이가 없어 핸들 경로
         try {
             EntityStates.write(handle, EntityState.class, EntityState::remove, "Entity#remove");
