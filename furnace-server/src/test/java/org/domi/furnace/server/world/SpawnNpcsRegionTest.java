@@ -16,7 +16,10 @@ import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** spawn-npcs=false: 틱 때 Npc(주민)를 지우고 다른 몹은 그대로 둔다(ServerLevel.shouldDiscardEntity). */
+/**
+ * spawn-animals=false·spawn-npcs=false: 이미 있는 동물·주민을 Paper 1.21.1 처럼 지우지 않는다(바닐라 ServerLevel.shouldDiscardEntity 호출을 Paper 가 뺐다 —
+ * 도미니코 결정 2026-12-04, docs/user-todo/entries/2026-12-04-spawn-animals-discard.md). 새로 생기는 것만 막는 쪽은 SpawnPolicySpawnTest.
+ */
 class SpawnNpcsRegionTest {
 
     @TempDir Path tmp;
@@ -27,8 +30,8 @@ class SpawnNpcsRegionTest {
     }
 
     @Test
-    void villagersAreDiscardedButCowsStay() throws Exception {
-        Files.writeString(tmp.resolve("server.properties"), "spawn-npcs=false\n");
+    void existingVillagersAndAnimalsStayLikePaper() throws Exception {
+        Files.writeString(tmp.resolve("server.properties"), "spawn-npcs=false\nspawn-animals=false\n");
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         try {
             ServerCore core = TestServers.core(tmp, sched);
@@ -53,9 +56,11 @@ class SpawnNpcsRegionTest {
             assertTrue(done.await(10, TimeUnit.SECONDS));
             var villager = (Villager) holder[0];
             var cow = (Cow) holder[1];
-            until(villager::isRemoved, 5_000);
-            assertTrue(villager.isRemoved(), "spawn-npcs=false 면 주민은 다음 틱에 지워진다");
-            assertFalse(cow.isRemoved());
+            // 바닐라라면 다음 틱에 둘 다 지워진다. 여러 틱 지나도 남아 있어야 한다
+            until(() -> cow.tickCount >= 20 && villager.tickCount >= 20, 10_000);
+            assertTrue(cow.tickCount >= 20 && villager.tickCount >= 20, "엔티티 틱이 돌았다");
+            assertFalse(villager.isRemoved(), "spawn-npcs=false 여도 있는 주민은 남는다(Paper)");
+            assertFalse(cow.isRemoved(), "spawn-animals=false 여도 있는 소는 남는다(Paper)");
         } finally {
             sched.close();
         }
