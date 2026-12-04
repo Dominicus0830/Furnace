@@ -169,16 +169,7 @@ class Entity {
         if (saved == null) return false;
         net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
         for (String k : t.getAllKeys()) tag.put(k, t.get(k));
-        // 바닐라 saveWithoutId: 탄 승객은 Passengers 에 승객마다 saveAsPassenger 한 NBT 를(저장하지 않는 것은 빼고) 탄 순서로
-        java.util.List<Entity> riders = detached.passengersCopy();
-        if (!riders.isEmpty()) {
-            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-            for (Entity p : riders) {
-                net.minecraft.nbt.CompoundTag pt = new net.minecraft.nbt.CompoundTag();
-                if (p.saveAsPassenger(pt)) list.add(pt);
-            }
-            if (!list.isEmpty()) tag.put("Passengers", list);
-        }
+        // 탄 승객(Passengers)은 서버 샌드박스가 거울 연결로 직접 저장한다(저장하지 않는 것은 빼고 탄 순서로)
         return true;
     }
 
@@ -191,7 +182,7 @@ class Entity {
         Detached d = detached;
         if (d != null) {   // 바닐라: 넣기 전에 지운 엔티티는 addFreshEntity 가 거짓
             d.removed = true;
-            d.retireTasks();
+            d.onRemoved(true, true);
             return;
         }
         var h = f();
@@ -233,7 +224,7 @@ class Entity {
         Detached d = detached;
         if (d != null) {
             d.removed = true;
-            d.retireTasks();
+            d.onRemoved(reason.destroy, reason != RemovalReason.UNLOADED_TO_CHUNK);
             return;
         }
         var h = f();
@@ -272,7 +263,7 @@ class Entity {
         if (d != null) {   // Paper setRemoved: 지우기 직전에 알린다(월드 밖 엔티티도 — 이미 지워졌어도 원인이 있으면 낸다). 잠금 밖에서 — 처리기는 플러그인 코드다
             org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.entity.EntityRemoveEvent(getBukkitEntity(), cause));
             d.removed = true;
-            d.retireTasks();
+            d.onRemoved(true, true);   // remove(DISCARDED, cause)
             return;
         }
         var h = f();
@@ -764,10 +755,9 @@ class Entity {
     public boolean startRiding(Entity vehicle, boolean force) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#startRiding");
         if (detached != null || vehicle.detached != null) {
-            // 월드 밖끼리는 강제로만(Bukkit addPassenger 의 길). 강제 없는 태우기는 종류별 규칙(canRide·canAddPassenger)이 서버에 있어 아직 못 한다. 섞인 경우도 못 한다.
-            if (!force) throw notInWorld("Entity#startRiding(vehicle, false)");
+            // 한쪽만 월드 밖인 탑승은 Paper 도 뜻이 정해진 동작이 아니다(월드 밖 승객이 월드 탈것의 승객 목록에 끼고 어느 쪽도 틱·저장이 맞지 않는다) — 분명히 던진다
             if (detached == null || vehicle.detached == null) throw notInWorld("Entity#startRiding between an entity in a world and one that is not");
-            return detached.linkRide(vehicle.detached);
+            return detached.linkRide(vehicle.detached, force);
         }
         return (Boolean) furnaceEdit("Entity#startRiding", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StartRiding(vehicle.f(), force));
     }
@@ -1028,7 +1018,7 @@ class Entity {
         if (r.added() == null) {
             if (r.discarded()) d.removed = true;   // Paper doEntityAddEventCalling: 이벤트 취소·처리기가 지움이면 그 엔티티를 discard
             d.endAdd(false);
-            if (r.discarded()) d.retireTasks();
+            if (r.discarded()) d.onRemoved(true, true);
             return r.uuidTaken() ? AddResult.UUID_TAKEN : AddResult.REFUSED;
         }
         CraftEntity c = d.addedCraft(r.added());
@@ -1057,11 +1047,7 @@ class Entity {
     /** 이 패키지 전용: 바닐라 loadEntityRecursive 의 강제 태우기 — 둘 다 아직 월드에 없을 때 기록만 하고 넣을 때 서버가 태운다. */
     void furnaceRideDetached(Entity vehicle) {
         Detached d = detachedFor("Entity#startRiding"), v = vehicle.detachedFor("Entity#startRiding");
-        synchronized (Detached.LINKS) {
-            if (d.vehicle != null) d.vehicle.detached.passengers.remove(this);
-            d.vehicle = vehicle;
-            v.passengers.add(this);
-        }
+        d.linkRide(v, true);   // loadEntityRecursive 는 강제로 태운다(거절되면 연결하지 않는다 — 순환·같은 탈것)
     }
 
     /** 호환 모듈 전용: 아직 월드에 없는 승객이 달려 있는가. */
@@ -1235,9 +1221,19 @@ class Entity {
 
         @Override public org.domi.furnace.compat.nms.DeferredEntityTasks deferredTasks() { return tasks; }
 
-        @Override public void retireTasks() { tasks.retire(); }
+        @Override public void retireTasks() { onRemoved(true, true); }   // 핸들의 remove(= discard): 내리고 승객을 내보내고 스케줄러 retire
 
-        /** 월드 밖 엔티티끼리의 탑승 연결을 바꿀 때(탈것·승객 두 엔티티의 목록을 함께 바꾸므로) 잡는 전역 잠금. 이 잠금 안에서 다른 잠금을 잡지 않는다. */
+        /**
+         * 지웠다고 표시한 뒤(Paper setRemoved): 지움 이유가 destroy 면 탄 탈것에서 내리고(stopRiding), 내리는 이유가 아니면(청크 언로드 제외) 승객을 모두 내린 뒤 스케줄러를 retire 한다.
+         * 잠금 밖에서 부른다(retired 콜백은 플러그인 코드).
+         */
+        void onRemoved(boolean destroy, boolean ejectRiders) {
+            if (destroy) linkDismount();
+            if (ejectRiders) linkEject();
+            tasks.retire();
+        }
+
+        /** 월드 밖 엔티티끼리의 탑승 연결을 바꿀 때(탈것·승객 두 엔티티의 목록을 함께 바꾸므로) 잡는 전역 잠금. 잠금 순서는 늘 (shim·세션 잠금 → LINKS)이고 이 잠금 안에서는 다른 잠금을 잡지 않는다(서버 탑승 거울은 세션 잠금 없이 돈다). */
         static final Object LINKS = new Object();
 
         /** 탈것·승객 목록은 LINKS 안에서만 읽는다(읽는 쪽은 사본을 쓴다). */
@@ -1271,11 +1267,18 @@ class Entity {
 
         /** Paper startRiding(vehicle, true) 의 월드 밖 판: 같은 탈것이면 거짓, 탈것 사슬에 내가 있으면 거짓, 타 있으면 먼저 내리고 태운다(월드 밖은 valid 가 아니라 탑승 이벤트가 없다). */
         @Override
-        public boolean linkRide(org.domi.furnace.compat.nms.DetachedEntityHandle.Backing vehicleBacking) {
+        public boolean linkRide(org.domi.furnace.compat.nms.DetachedEntityHandle.Backing vehicleBacking, boolean force) {
             Detached v = (Detached) vehicleBacking;
+            // 세션은 LINKS 를 잡기 전에 연다 — 효과 처리기(PR 699 potionHook)는 shim·세션 잠금을 쥔 채 플러그인 코드를 부르고, 그 코드가 addPassenger 로 LINKS 를 기다릴 수 있다.
+            // LINKS 안에서 shim·세션 잠금을 기다리면 그 순서가 뒤집혀 교착한다. 그래서 순서는 늘 (shim·세션 잠금 → LINKS) 이고 LINKS 안에서는 다른 잠금을 잡지 않는다.
+            org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData mine, theirs;
+            synchronized (this) { mine = session(); }
+            synchronized (v) { theirs = v.session(); }
             synchronized (LINKS) {
                 if (v.shim == vehicle) return false;
                 for (Entity e = v.shim; e.detached != null && e.detached.vehicle != null; e = e.detached.vehicle) if (e.detached.vehicle == shim) return false;
+                // 규칙 판정(force 가 아니면 canRide·canAddPassenger — 보트 2명·수레 1명·다시 타기 기다림)은 서버: 두 샌드박스에 같은 연결을 거울처럼 둔다
+                if (!mine.ride(theirs, force)) return false;
                 if (vehicle != null && vehicle.detached != null) vehicle.detached.passengers.remove(shim);
                 vehicle = v.shim;
                 v.passengers.add(shim);
@@ -1289,6 +1292,8 @@ class Entity {
                 if (vehicle == null) return false;
                 if (vehicle.detached != null) vehicle.detached.passengers.remove(shim);
                 vehicle = null;
+                var mine = sessionIfOpen();
+                if (mine != null) mine.dismount();   // 샌드박스의 거울(다시 타기 기다림 60 도 거기서 센다)
                 return true;
             }
         }
@@ -1297,6 +1302,8 @@ class Entity {
         public boolean linkEject() {
             synchronized (LINKS) {
                 if (passengers.isEmpty()) return false;
+                var mine = sessionIfOpen();
+                if (mine != null) mine.eject();
                 for (int i = passengers.size() - 1; i >= 0; i--) {   // 바닐라 ejectPassengers: 뒤에서부터
                     Entity p = passengers.get(i);
                     if (p.detached != null) p.detached.vehicle = null;
@@ -1329,7 +1336,7 @@ class Entity {
         /** {@link #getEntityData()} 를 부른 뒤의 칸(엔티티 데이터 설계 3.2). 서버가 빈 레벨에서 ops 를 재생해 채운다 — 조작이 붙을 때마다 다시 채운다. */
         net.minecraft.network.syncher.SynchedEntityData data;
         /** data 를 채우는 서버 재생 상태 — 조작이 붙으면 그 조작만 재생한다(처음부터 다시 재생하지 않는다). */
-        org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData session;
+        volatile org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData session;
 
         /** 바닐라 생성자가 받은 엔티티 번호(서버 전역 발급기에서 만들 때 잡는다). 넣은 뒤에도 같은 번호다. */
         final int entityId;
@@ -1360,6 +1367,9 @@ class Entity {
             if (data != null) org.domi.furnace.compat.nms.NmsEntityData.refresh(data, kind(), session, op);
             else if (session != null) session.apply(op);
         }
+
+        /** 이미 열린 샌드박스 세션(없으면 null — 탑승 연결을 만들면 둘 다 열리므로 없으면 연결도 없었다). */
+        private org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData sessionIfOpen() { return session; }
 
         /** 서버 재생 상태(처음이면 연다). 잠금 안에서. */
         @Override

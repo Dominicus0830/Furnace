@@ -640,6 +640,72 @@ class NmsDetachedBukkitEntityTest {
         assertTrue(vb.teleport(new Location(world, at.x() + 9.5, at.y(), at.z() + 10.5)));
     }
 
+    /** 강제 없는 startRiding 도 서버 규칙 그대로: 보트는 둘까지, 수레는 하나, 내린 뒤에는 다시 타기 기다림(월드 밖은 틱이 없어 그대로) — 강제는 규칙을 건너뛴다. */
+    @Test
+    void unforcedRidingBetweenDetachedEntitiesFollowsTheServerRules() {
+        Entity boat = create("minecraft:boat", 12.5, 12.5), p1 = create("minecraft:pig", 12.5, 13.5), p2 = create("minecraft:pig", 13.5, 13.5),
+                p3 = create("minecraft:pig", 14.5, 13.5), cart = create("minecraft:minecart", 12.5, 14.5), c1 = create("minecraft:cow", 13.5, 14.5);
+        assertTrue(p1.startRiding(boat));
+        assertTrue(p2.startRiding(boat));
+        assertFalse(p3.startRiding(boat), "보트는 둘까지");
+        assertEquals(List.of(p1.getBukkitEntity(), p2.getBukkitEntity()), boat.getBukkitEntity().getPassengers());
+        assertTrue(p3.startRiding(boat, true), "강제는 규칙을 건너뛴다");
+        assertEquals(3, boat.getBukkitEntity().getPassengers().size());
+
+        assertTrue(c1.startRiding(cart));
+        assertFalse(p1.startRiding(cart), "수레는 하나 — 이미 보트에 탄 승객이어도 판정은 수레 쪽 규칙");
+        assertEquals(boat.getBukkitEntity(), p1.getBukkitEntity().getVehicle());
+
+        p1.stopRiding();
+        assertFalse(p1.startRiding(boat), "내린 뒤에는 다시 타기 기다림(60틱) — 월드 밖은 틱이 없어 풀리지 않는다");
+        assertTrue(p1.startRiding(boat, true));
+        assertTrue(boat.getBukkitEntity().eject());
+        assertTrue(boat.getBukkitEntity().isEmpty());
+        assertFalse(p2.startRiding(boat), "내보낸 승객도 다시 타기 기다림");
+        // 한쪽만 월드 밖이면 분명한 오류
+        CraftEntity inWorld = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 31.5), org.bukkit.entity.EntityType.BOAT));
+        assertThrows(UnsupportedNmsCall.class, () -> p2.startRiding(inWorld.getHandle()));
+        on(() -> { inWorld.remove(); return null; });
+    }
+
+    /** 여러 스레드가 한 보트에 동시에 강제 없이 타도 서버 규칙(둘까지)이 지켜지고 목록·저장이 어긋나지 않는다. */
+    @Test
+    void concurrentUnforcedRidingKeepsTheBoatLimit() throws Exception {
+        Entity boat = create("minecraft:boat", 17.5, 12.5);
+        List<Entity> pigs = new ArrayList<>();
+        for (int i = 0; i < 8; i++) pigs.add(create("minecraft:pig", 17.5 + (i % 3) * 0.5, 13.5));
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            var start = new java.util.concurrent.CountDownLatch(1);
+            List<java.util.concurrent.Future<Boolean>> results = new ArrayList<>();
+            for (Entity p : pigs) results.add(pool.submit(() -> { start.await(); return p.startRiding(boat); }));
+            start.countDown();
+            int ok = 0;
+            for (var f : results) if (f.get(30, java.util.concurrent.TimeUnit.SECONDS)) ok++;
+            assertEquals(2, ok, "보트는 둘까지");
+            assertEquals(2, boat.getBukkitEntity().getPassengers().size());
+            assertEquals(2, boat.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getList("Passengers", 10).size(), "서버 세션의 연결도 둘");
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    /** Paper setRemoved: 탈것을 지우면 승객이 내리고, 승객을 지우면 탈것에서 내린다. saveWithoutId 도 Passengers 를 담는다. */
+    @Test
+    void removingADetachedVehicleOrPassengerUnlinksThem() {
+        Entity boat = create("minecraft:boat", 15.5, 12.5), pig = create("minecraft:pig", 15.5, 13.5), cow = create("minecraft:cow", 16.5, 13.5);
+        CraftEntity vb = boat.getBukkitEntity(), vp = pig.getBukkitEntity(), vc = cow.getBukkitEntity();
+        assertTrue(vb.addPassenger(vp));
+        assertTrue(vb.addPassenger(vc));
+        var noId = boat.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        assertEquals(2, noId.getList("Passengers", 10).size(), "saveWithoutId 도 Passengers");
+        vc.remove();
+        assertEquals(List.of(vp), vb.getPassengers());
+        vb.remove();
+        assertFalse(vp.isInsideVehicle(), "탈것을 지우면 승객이 내린다");
+        assertTrue(vb.isEmpty());
+    }
+
     /** 월드 밖에서 태운 묶음은 넣을 때 그대로 타 있다. */
     @Test
     void detachedRidingGroupKeepsItsLinksWhenAdded() {
@@ -760,7 +826,7 @@ class NmsDetachedBukkitEntityTest {
         @Override public boolean hasLinks() { return false; }
         @Override public List<org.domi.furnace.api.entity.Entity> linkedPassengers() { return List.of(); }
         @Override public org.domi.furnace.api.entity.Entity linkedVehicle() { return null; }
-        @Override public boolean linkRide(DetachedEntityHandle.Backing vehicle) { return false; }
+        @Override public boolean linkRide(DetachedEntityHandle.Backing vehicle, boolean force) { return false; }
         @Override public DeferredEntityTasks deferredTasks() { return new DeferredEntityTasks(); }
         @Override public void retireTasks() {}
         @Override public Object bukkitEntity() { return null; }

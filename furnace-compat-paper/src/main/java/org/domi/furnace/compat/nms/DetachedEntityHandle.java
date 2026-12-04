@@ -103,7 +103,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         Entity linkedVehicle();
 
         /** Paper startRiding(vehicle, true): 탔으면 참(같은 탈것·사슬 순환이면 거짓, 타 있으면 먼저 내린다). */
-        boolean linkRide(Backing vehicle);
+        boolean linkRide(Backing vehicle, boolean force);
 
         /** 탈것에서 내린다(타고 있었으면 참). */
         boolean linkDismount();
@@ -429,7 +429,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                     if (!(args[0] instanceof DetachedEntityHandle p) || p.src.target() != null) {
                         throw rideUnsupported(m, "riding between an entity in a world and one that is not is not supported - add both first");
                     }
-                    return p.src.linkRide(src);
+                    return p.src.linkRide(src, true);   // Bukkit addPassenger 는 늘 startRiding(vehicle, true)
                 }
                 case "removePassenger":
                     return args[0] instanceof DetachedEntityHandle p && p.src.linkedVehicle() == DetachedEntityHandle.this && p.src.linkDismount();

@@ -2354,6 +2354,30 @@ public abstract non-sealed class Entity implements Rider {
     public boolean startRidingBeforeAdd(Entity v) { return mount(this, v, true, false); }
 
     /**
+     * 월드 밖(샌드박스) 엔티티끼리의 탑승 맞춤: 이벤트 없이 startRiding(v, force) 의 규칙(같은 탈것·순환·canRide·canAddPassenger)을 그대로 본다.
+     * 호환 계층이 월드 밖에서 서로 태운 연결을 샌드박스에도 거울처럼 두어 종류별 규칙(보트 2명·수레 1명 등)과 다시 타기 기다림(boardingCooldown)이 바닐라와 같게 한다.
+     */
+    public boolean mountInSandbox(Entity v, boolean force) { return mount(this, v, force, false); }
+
+    /** 월드 밖 엔티티가 탈것에서 내린다(연결만 끊는다 — 내릴 자리로 옮기지 않는다). 타 있었으면 true. */
+    public boolean dismountInSandbox() {
+        if (!isPassenger()) return false;
+        removeVehicle();
+        return true;
+    }
+
+    /** 월드 밖 엔티티의 승객을 모두 내린다(연결만 — 뒤에서부터). 있었으면 true. */
+    public boolean ejectInSandbox() {
+        if (passengers.isEmpty()) return false;
+        for (int i = passengers.size() - 1; i >= 0; i--) {
+            Rider p = passengers.get(i);
+            p.setVehicleField(null);
+            removePassenger(p);
+        }
+        return true;
+    }
+
+    /**
      * 바닐라 Entity.startRiding 본문(Rider 공용): 같은 탈것이면 거짓, 탈것이 승객을 못 받으면 거짓, 탈것 사슬에 내가 있으면 거짓.
      * 이미 탔으면 내리고, 자세를 서기로 바꾸고, 연결한다. 끝에서 탈것 + 승객 전체의 플레이어에게 started_riding.
      */
