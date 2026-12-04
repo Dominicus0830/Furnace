@@ -214,7 +214,7 @@ PUTFIELD  O.f : D   →  INVOKESTATIC FieldRedirects.set$n (LDecl;D)V     (읽�
   `Unsafe`·VarHandle·`Field::get*` 참조가 **같은 클래스에 함께 있는 곳 0건**. 전체: 걸개가 받는 길(`Field.get*/set*`·`findGetter` 류) 1,026클래스/72플러그인,
   `setLong`·`setDouble` 2클래스(BlueMap, ImageFrame — 범주 2, 리다이렉트 필드에는 닿지 않음), VarHandle 497/7(Multiverse-Inventories 409 등), `Unsafe` 93/14, `Field::get*` 참조 7/7.
   가정·빈틈: 이 셈은 이름이 같은 클래스에 있을 때만 잡는다(이름을 다른 클래스에서 넘겨받는 도우미는 못 잡음). FancyNpcs·HuskHomes·packetevents 는 Python zipfile 이 겹친 항목으로 거부해
-  빠졌다 — 도구를 고쳤고(그 검사만 끄고 다시 읽음) 다시 돌려 이 줄을 채운다.
+  러너가 JDK `jar xf` 로 풀어 다시 묶어 셌다(위 합계에 포함, 세 jar 도 이름+위험 길 0건). 도구는 이제 그 검사만 끄고 바로 읽는다.
 
 ### 4.5 성능과 동시성
 
