@@ -1150,7 +1150,7 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /**
-     * 플레이어와 서로 미는 Entity.push 에서 내 몫(플레이어 쪽 속도는 클라이언트 권위라 버린다). 서버 상태는 이쪽만 바뀐다.
+     * 플레이어와 서로 미는 Entity.push: 내 몫과 플레이어 몫(서버 속도 그림자에 더함).
      * 바닐라 push(other) 의 this=플레이어, other=나.
      */
     public void pushByPlayer(Player p) {
@@ -1168,6 +1168,7 @@ public abstract non-sealed class Entity implements Rider {
             dx *= 0.05F;
             dz *= 0.05F;
             if (!isVehicle() && isPushable()) push(dx, 0.0, dz);
+            if (p.isPushableByEntities()) p.addDeltaMovement(-dx, 0.0, -dz);   // 플레이어 몫: 서버 속도 그림자에 더한다(패킷 없음)
         }
     }
 

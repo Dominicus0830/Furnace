@@ -10,7 +10,6 @@ import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.item.ItemTools;
-import org.domi.furnace.server.net.protocol.play.SetEntityMotion;
 
 public final class MaceSmash {
     private MaceSmash() {}
@@ -57,8 +56,7 @@ public final class MaceSmash {
             v.setCurrentImpulsePos(pos);
         }
         v.setIgnoreFallDamageFromCurrentImpulse(true);
-        double[] mv = p.knownMovement();
-        p.send(new SetEntityMotion(p.id(), mv[0], (double) 0.01F, mv[2]));   // 속도 Y 를 0.01 로
+        p.setVelocityYAndSendNow((double) 0.01F);   // 속도 Y 를 0.01 로(서버 속도) 하고 바로 보낸다
         String sound;
         if (onGroundOf(target)) {
             v.setSpawnExtraParticlesOnFall(true);   // 땅 위 대상: 다음 착지에 먼지 기둥 입자(ServerPlayer.checkFallDamage)
@@ -118,6 +116,7 @@ public final class MaceSmash {
         if (!(power > 0.0)) return;
         double nx = 0.0, nz = 0.0;
         if (len >= 1.0E-5) { nx = dx / len * power; nz = dz / len * power; }   // Vec3.normalize().scale(power)
-        t.addDeltaMovement(nx, (double) 0.7F, nz);
+        if (t instanceof Player pl) pl.pushAndSendNow(nx, (double) 0.7F, nz);   // ServerPlayer 는 push 뒤 속도 패킷을 바로 보낸다
+        else t.addDeltaMovement(nx, (double) 0.7F, nz);
     }
 }

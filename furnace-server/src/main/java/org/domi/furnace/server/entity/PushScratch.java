@@ -94,7 +94,7 @@ public final class PushScratch {
         }
     }
 
-    /** 플레이어 pusher 의 상한 판(위와 같다). 다른 플레이어 후보는 횟수만 센다(밀림은 클라이언트 권위). */
+    /** 플레이어 pusher 의 상한 판(위와 같다). 다른 플레이어 후보는 횟수를 세고 서로 민다. */
     public void pushCappedBy(Player pusher, int max) {
         pusher.numCollisions = Math.max(0, pusher.numCollisions - max);
         for (int i = 0, c = entities.size(); i < c && pusher.numCollisions < max; i++) {
@@ -104,8 +104,10 @@ public final class PushScratch {
             e.pushByPlayer(pusher);
         }
         for (int i = 0, c = players.size(); i < c && pusher.numCollisions < max; i++) {
-            countPlayer(players.get(i));
+            Player cp = players.get(i);
+            countPlayer(cp);
             pusher.numCollisions++;
+            pushPlayers(pusher, cp);
         }
     }
 
@@ -121,6 +123,29 @@ public final class PushScratch {
     /** 플레이어 pusher 가 후보 엔티티마다 후보.push(플레이어). */
     public void pushAllBy(Player pusher) {
         for (int i = 0, c = entities.size(); i < c; i++) entities.get(i).pushByPlayer(pusher);
+        for (int i = 0, c = players.size(); i < c; i++) pushPlayers(pusher, players.get(i));
+    }
+
+    /**
+     * 플레이어끼리 Entity.push(this=후보, other=pusher): 후보는 −d, pusher 는 +d(가로, 0.05 배). 서버 속도 그림자만 바뀐다(다른 region
+     * 플레이어면 그 주인 큐로 넘어가 최대 한 틱 늦는다).
+     */
+    static void pushPlayers(Player pusher, Player cand) {
+        if (cand == pusher || (pusher.vehicle() != null && Entity.rootVehicleOf(pusher) == Entity.rootVehicleOf(cand)) || pusher.isSpectator() || cand.isSpectator()) return;
+        double dx = pusher.x() - cand.x(), dz = pusher.z() - cand.z();
+        double d = Math.max(Math.abs(dx), Math.abs(dz));
+        if (d < 0.01F) return;
+        d = Math.sqrt(d);
+        dx /= d;
+        dz /= d;
+        double f = 1.0 / d;
+        if (f > 1.0) f = 1.0;
+        dx *= f;
+        dz *= f;
+        dx *= 0.05F;
+        dz *= 0.05F;
+        if (cand.isPushableByEntities()) cand.addDeltaMovement(-dx, 0.0, -dz);
+        if (pusher.isPushableByEntities()) pusher.addDeltaMovement(dx, 0.0, dz);
     }
 
     /**

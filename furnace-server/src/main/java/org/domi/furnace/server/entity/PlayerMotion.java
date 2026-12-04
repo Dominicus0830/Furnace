@@ -94,6 +94,15 @@ public final class PlayerMotion implements MotionBody {
         publish();
     }
 
+    /** Entity.push: 속도에 더하고 hasImpulse 를 세운다(hurtMarked 는 건드리지 않는다 — 보내기는 호출한 쪽 몫). 주인 스레드만. */
+    public void push(double x, double y, double z) {
+        vx += x;
+        vy += y;
+        vz += z;
+        hasImpulse = true;
+        publish();
+    }
+
     public boolean hasImpulse() { return published.hasImpulse(); }
 
     /** 이동 패킷이 정한 땅 여부(handleMovePlayer ③·⑤). 주인 스레드만. */

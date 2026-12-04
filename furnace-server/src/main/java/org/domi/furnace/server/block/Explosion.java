@@ -259,10 +259,10 @@ public final class Explosion {
             if (p == sourcePlayer) continue;
             double[] kb = affect(p.x(), p.y(), p.eyeY(), p.z(), p.boundingBox(), f2, p);
             if (kb == null) continue;
-            if (!p.vitals().isSpectator() && (!p.vitals().isCreative() || !p.vitals().isFlying())) {
-                double pm = kb[3] * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
-                hitPlayers.put(p, new double[] {kb[0] * pm, kb[1] * pm, kb[2] * pm});
-            }
+            double pm = kb[3] * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
+            double[] vec = {kb[0] * pm, kb[1] * pm, kb[2] * pm};
+            if (!p.vitals().isSpectator()) p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 대상(관전자 제외)의 deltaMovement 에 더한다(패킷과 같은 벡터)
+            if (!p.vitals().isSpectator() && (!p.vitals().isCreative() || !p.vitals().isFlying())) hitPlayers.put(p, vec);
             if (!p.vitals().isSpectator()) p.vitals().onExplosionHit(source);   // 관전자는 ignoreExplosion 이라 대상이 아니다
         }
     }
