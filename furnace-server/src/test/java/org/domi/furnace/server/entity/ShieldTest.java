@@ -64,7 +64,8 @@ class ShieldTest {
         float hp = p.vitals().health();
         assertFalse(p.hurtByMob(MOB, 5.0F, zombie(level, 0.5)), "정면은 막힌다");
         assertEquals(hp, p.vitals().health());
-        assertTrue(p.hurtByMob(MOB, 5.0F, zombie(level, 14.5)), "뒤에서는 맞는다");
+        // Paper 순서: 막힌 피해도 lastHurt 는 이벤트 전 값(5)이라, 같은 세기는 쿨다운에 막힌다 → 더 센 6 으로 뒤에서 때린다
+        assertTrue(p.hurtByMob(MOB, 6.0F, zombie(level, 14.5)), "뒤에서는 맞는다");
         assertTrue(p.vitals().health() < hp);
     }
 
