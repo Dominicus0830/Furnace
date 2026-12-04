@@ -410,6 +410,17 @@ public interface GameEvents {
             org.domi.furnace.api.entity.Entity containerEntity, Object holderToken, double[] origin, float luck,
             java.util.List<org.domi.furnace.server.loot.LootStack> loot, boolean plugin) { return loot; }
 
+    /** 월드 경계 중심을 바꾸기 직전(Paper WorldBorderCenterChangeEvent): 쓸 새 중심 {x, z}, 취소면 null. */
+    default double[] borderCenterChange(String dimension, double oldX, double oldZ, double newX, double newZ) { return new double[] {newX, newZ}; }
+
+    /** 월드 경계 크기를 바꾸기 직전(Paper WorldBorderBoundsChangeEvent): 쓸 크기·시간, 취소면 null. */
+    default org.domi.furnace.server.world.WorldBorder.Bounds borderBoundsChange(String dimension, boolean started, double oldSize, double newSize, long duration) {
+        return new org.domi.furnace.server.world.WorldBorder.Bounds(newSize, duration);
+    }
+
+    /** 월드 경계 보간이 끝나 정적 크기로 바뀌기 직전(Paper WorldBorderBoundsChangeFinishEvent). */
+    default void borderBoundsFinish(String dimension, double from, double to, double durationMs) {}
+
     /** 책 편집 결과(제목이 null 이 아니면 서명). */
     record BookEdit(java.util.List<String> pages, String title) {}
 

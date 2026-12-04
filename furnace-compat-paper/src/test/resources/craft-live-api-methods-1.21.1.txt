@@ -27,10 +27,10 @@ org/bukkit/craftbukkit/CraftServerLinks 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerTickManager 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftSoundGroup 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/CraftWorld 203 bc40bf7fae363efb
+org/bukkit/craftbukkit/CraftWorld 204 21d9d508d1636231
 org/bukkit/craftbukkit/CraftWorld$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorld$4 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/CraftWorldBorder 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/CraftWorldBorder 20 8829d9da53d8f064
 org/bukkit/craftbukkit/advancement/CraftAdvancement 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/advancement/CraftAdvancementProgress 0 e3b0c44298fc1c14
