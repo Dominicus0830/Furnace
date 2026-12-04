@@ -26,12 +26,8 @@ public class HoneyBlock extends HalfTransparentBlock {
     public void entityInside(int state, BlockLevel level, Pos pos, Entity entity) {
         if (isSlidingDown(pos, entity)) {
             // maybeDoSlideAchievement 는 플레이어만(Region 의 플레이어 쪽) — 여기는 doSlideMovement → maybeDoSlideEffects
-            if (entity.vy() < -0.13) {
-                double f = -0.05 / entity.vy();
-                entity.setDeltaMovement(entity.vx() * f, -0.05, entity.vz() * f);
-            } else {
-                entity.setDeltaMovement(entity.vx(), -0.05, entity.vz());
-            }
+            double f = slideScale(entity.vy());
+            entity.setDeltaMovement(entity.vx() * f, -0.05, entity.vz() * f);
             entity.resetFallDistance();
             if (doesEntityDoHoneyBlockSlideEffects(entity)) {
                 if (level.random().nextInt(5) == 0) entity.playSound("minecraft:block.honey_block.slide", 1.0F, 1.0F);
@@ -40,6 +36,9 @@ public class HoneyBlock extends HalfTransparentBlock {
         }
         super.entityInside(state, level, pos, entity);
     }
+
+    /** doSlideMovement: 세로 속도를 -0.05 로 묶고, vy 가 -0.13 보다 빠르면 가로도 같은 비율로 줄인다(그 가로 배수). */
+    public static double slideScale(double vy) { return vy < -0.13 ? -0.05 / vy : 1.0; }
 
     /** doesEntityDoHoneyBlockSlideEffects: 생물·광산 수레·점화된 TNT·보트(플레이어는 따로 — 생물이라 늘 참). */
     public static boolean doesEntityDoHoneyBlockSlideEffects(Entity entity) {

@@ -1573,13 +1573,13 @@ public abstract non-sealed class Entity implements Rider {
 
     /** onAboveBubbleCol(down): 거품 기둥 수면 — 아래로면 최대 -0.9 까지 -0.03, 위로면 최대 1.8 까지 +0.1. */
     public void onAboveBubbleCol(boolean down) {
-        double d = down ? Math.max(-0.9, vy - 0.03) : Math.min(1.8, vy + 0.1);
+        double d = org.domi.furnace.server.block.types.BubbleColumnBlock.aboveVy(down, vy);
         setDeltaMovement(vx, d, vz);
     }
 
     /** onInsideBubbleColumn(down): 기둥 안 — 아래로면 최대 -0.3 까지 -0.03, 위로면 최대 0.7 까지 +0.06. 낙하 거리를 지운다. */
     public void onInsideBubbleColumn(boolean down) {
-        double d = down ? Math.max(-0.3, vy - 0.03) : Math.min(0.7, vy + 0.06);
+        double d = org.domi.furnace.server.block.types.BubbleColumnBlock.insideVy(down, vy);
         setDeltaMovement(vx, d, vz);
         resetFallDistance();
     }

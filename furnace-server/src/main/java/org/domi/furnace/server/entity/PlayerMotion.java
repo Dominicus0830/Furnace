@@ -7,6 +7,11 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.types.BedBlock;
+import org.domi.furnace.server.block.types.BubbleColumnBlock;
+import org.domi.furnace.server.block.types.HoneyBlock;
+import org.domi.furnace.server.block.types.PowderSnowBlock;
+import org.domi.furnace.server.block.types.SweetBerryBushBlock;
+import org.domi.furnace.server.block.types.WebBlock;
 import org.domi.furnace.server.block.types.SlimeBlock;
 import org.domi.furnace.server.effect.MobEffect;
 import org.domi.furnace.server.effect.MobEffectInstance;
@@ -57,6 +62,8 @@ public final class PlayerMotion implements MotionBody {
     private boolean onGroundNoBlocks;
     /** Paper lastJumpTime. */
     private long lastJumpTime;
+    /** makeStuckInBlock: 다음 서버 move 앞에 곱할 배수(0 이면 없음). */
+    private double stuckX, stuckY, stuckZ;
 
     // ---- 틱 안 임시(서버 move 의 그림자 자리·유체 상태)
     private ChunkLevel level;
@@ -259,6 +266,13 @@ public final class PlayerMotion implements MotionBody {
             sz += dz;
             return;
         }
+        if (stuckX * stuckX + stuckY * stuckY + stuckZ * stuckZ > 1.0E-7) {   // Entity.move: stuckSpeedMultiplier
+            dx *= stuckX;
+            dy *= stuckY;
+            dz *= stuckZ;
+            stuckX = stuckY = stuckZ = 0.0;
+            vx = vy = vz = 0.0;
+        }
         var box = box();
         float step = (float) p.attributes().value(Attribute.STEP_HEIGHT);
         double[] back = PlayerMoveValidator.maybeBackOffFromEdge(level, p, box, onGround, step, dx, dy, dz);
@@ -276,6 +290,60 @@ public final class PlayerMotion implements MotionBody {
         sx = nx;
         sy = ny;
         sz = nz;
+        insideBlocksShadow();
+    }
+
+    /** 예약된 끼임 배수(시험용, 0 이면 없음). */
+    double[] stuckMultiplier() { return new double[] {stuckX, stuckY, stuckZ}; }
+
+    private void makeStuckInBlock(double mx, double my, double mz) {
+        stuckX = mx;
+        stuckY = my;
+        stuckZ = mz;
+    }
+
+    /**
+     * Entity.checkInsideBlocks 의 속도에 닿는 효과를 그림자 자리에서(바닐라 서버 travel 의 move 가 두 번째로 도는 칸 순회).
+     * 거미줄·가루눈·달콤한 열매 덤불의 끼임 배수(다음 move 앞), 거품 기둥의 세로 속도, 꿀 미끄럼의 세로 속도(-0.05).
+     * 피해·소리·입자·진행 과제·통계·불은 클라이언트 move 쪽 순회가 이미 하며 여기서는 하지 않는다(두 번 세지 않게 — 다음 단계에서 옮긴다).
+     * 실제 자리·낙하 거리는 건드리지 않는다.
+     */
+    private void insideBlocksShadow() {
+        var bb = box();   // 실제 몸 상자(죽거나 잠든 플레이어는 폭 0.2F) — 바닐라 getBoundingBox 의 1e-7 안쪽
+        int x0 = Entity.floor(bb.minX() + 1.0E-7), x1 = Entity.floor(bb.maxX() - 1.0E-7);
+        int y0 = Entity.floor(bb.minY() + 1.0E-7), y1 = Entity.floor(bb.maxY() - 1.0E-7);
+        int z0 = Entity.floor(bb.minZ() + 1.0E-7), z1 = Entity.floor(bb.maxZ() - 1.0E-7);
+        if (!level.hasChunksAt(x0, z0, x1, z1)) return;
+        boolean slid = false;
+        int feet = level.getBlockState(new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz)));   // getInBlockState
+        for (int bx = x0; bx <= x1; bx++) for (int by = y0; by <= y1; by++) for (int bz = z0; bz <= z1; bz++) {
+            var pos = new Pos(bx, by, bz);
+            int st = level.getBlockState(pos);
+            var beh = B.behavior(st);
+            if (beh instanceof WebBlock) {
+                if (p.vitals().hasEffect(MobEffect.WEAVING)) makeStuckInBlock(WebBlock.WEAVING_XZ, WebBlock.WEAVING_Y, WebBlock.WEAVING_XZ);
+                else makeStuckInBlock(WebBlock.STUCK_XZ, WebBlock.STUCK_Y, WebBlock.STUCK_XZ);
+            } else if (beh instanceof SweetBerryBushBlock) {
+                makeStuckInBlock(SweetBerryBushBlock.STUCK_XZ, SweetBerryBushBlock.STUCK_Y, SweetBerryBushBlock.STUCK_XZ);
+            } else if (beh instanceof PowderSnowBlock) {
+                if (B.is(feet, POWDER_SNOW)) makeStuckInBlock(PowderSnowBlock.STUCK_XZ, PowderSnowBlock.STUCK_Y, PowderSnowBlock.STUCK_XZ);
+            } else if (beh instanceof BubbleColumnBlock) {
+                boolean drag = BubbleColumnBlock.isDrag(st);
+                if (B.isAir(level.getBlockState(pos.above()))) {
+                    vy = BubbleColumnBlock.aboveVy(drag, vy);
+                    BubbleColumnBlock.aboveParticleDraws(level);
+                } else {
+                    vy = BubbleColumnBlock.insideVy(drag, vy);
+                }
+            } else if (!slid && beh instanceof HoneyBlock
+                    && HoneyBlock.isSlidingDown(pos, onGround, sx, sy, sz, vy, p.bbWidth())) {
+                slid = true;   // 첫 칸이 vy 를 -0.05 로 묶어 다음 칸은 미끄러짐 판정이 거짓
+                double f = HoneyBlock.slideScale(vy);
+                vx *= f;
+                vy = -0.05;
+                vz *= f;
+            }
+        }
     }
 
     /**

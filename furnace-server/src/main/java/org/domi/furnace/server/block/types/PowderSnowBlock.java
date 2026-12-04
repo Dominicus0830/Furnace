@@ -56,9 +56,11 @@ public class PowderSnowBlock extends BlockBehavior {
         return entity instanceof LivingEntity living && B.holds(living.getItemBySlot(EquipmentSlot.FEET), "minecraft:leather_boots");
     }
 
+    public static final double STUCK_XZ = 0.9F, STUCK_Y = 1.5;
+
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, Entity entity) {
-        if (!entity.isLiving() || B.is(entity.inBlockState(), block)) entity.makeStuckInBlock(0.9F, 1.5, 0.9F);
+        if (!entity.isLiving() || B.is(entity.inBlockState(), block)) entity.makeStuckInBlock(STUCK_XZ, STUCK_Y, STUCK_XZ);
         entity.setIsInPowderSnow(true);
         // TODO(플레이어): 바닐라는 플레이어면 mobGriefing 이 꺼져 있어도 녹인다 — 플레이어는 엔티티 계층 밖이라 entityInside 가 오지 않는다.
         // CraftBukkit: mobGriefing 거짓이어도 EntityChangeBlockEvent(새 상태 공기)를 미리 취소한 채로 내고, 처리기가 풀면 녹인다.
