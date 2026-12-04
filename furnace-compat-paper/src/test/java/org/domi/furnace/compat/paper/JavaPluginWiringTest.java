@@ -400,8 +400,8 @@ class JavaPluginWiringTest {
 
     @Test
     void servicesOrderByPriorityFireEventsAndGoAwayWithThePlugin() throws Exception {
-        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
-            try (FurnaceTestServer server = start()) {
+        try (FurnaceTestServer server = start()) {
+            try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // 기동 뒤, Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
                 ServicesManager sm = Bukkit.getServicesManager();
                 Plugin p = plugin();
                 List<String> events = new ArrayList<>();

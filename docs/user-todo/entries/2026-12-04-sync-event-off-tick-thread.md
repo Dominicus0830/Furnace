@@ -1,10 +1,17 @@
 # 틱 스레드가 아닌 곳에서 부른 "동기" 이벤트를 Paper 처럼 막을까 (2026-12-04)
 
-**결정: 나) — 코디네이터 확정(도미니코 위임, 2026-12-04).** 원칙 "Paper≠바닐라면 호환 면은 Paper" 에 따름. Furnace 자체 플러그인 API 의 여러 스레드 허용은 그대로 — 규칙은 Bukkit 동기 이벤트에만.
+**결정(도미니코, 2026-12-05): 다) 성공시키되 주 스레드로 넘겨 처리.** 처음엔 코디네이터가 위임으로 "나) Paper 처럼 예외"를 확정했으나, 도미니코가
+"처리 성공으로 하는 게 맞지 않나? 오류였던 거잖아"라고 이의를 내고 결정 카드에서 다)를 골랐다.
+- 다) 틱 스레드 밖에서 부른 동기 이벤트는 거절하지 않는다. 처리기를 전역 스레드(주 스레드 표시·region 빌림 구간 안)에서 돌리고, 부른 쪽은 끝날 때까지
+  기다렸다 결과(취소 여부·바뀐 값)를 받는다. 대가는 비동기 작업이 최대 약 한 틱 기다리는 것. Paper 에서 되는 코드는 그대로 되고, Paper 에서 예외로 실패하던 코드도 된다.
+- 막다른 길(전역 작업이 그 비동기 스레드를 막고 기다림)이면 한도(5초, `furnace.compat.syncHopWaitMillis`) 뒤 일을 거둬들이고 Paper 와 같은 예외로 끝낸다(경고 한 줄).
+- 종료 중에는 그 자리에서 돈다(Paper 와 같음). 틱 스레드·`PrimaryThread` 표시·플러그인 수명 주기 구간(`LifecycleThread`)은 그 자리에서 돈다.
+- Furnace 자체 플러그인 API 의 여러 스레드 허용은 그대로 — 규칙은 Bukkit 동기 이벤트에만.
 
 **구현:**
-- PR A: 호환 계층 `SimplePluginManager.callEvent`(플러그인·호환 계층이 직접 부르는 Bukkit 이벤트). 틱 스레드·`PrimaryThread` 표시·플러그인 수명 주기 구간(`LifecycleThread` — onLoad·onEnable·onDisable·월드 공개, Paper 주 스레드)은 허용, 종료 중이면 허용.
-- PR B(설계 중): 서버가 내고 EventBridge 가 Bukkit 처리기로 넘기는 이벤트(월드 경계 변경 등)는 callEvent 를 거치지 않는다 — 버스 쪽에 호환 계층이 매핑한 동기 이벤트만 거는 규칙이 필요. 위 경계 예는 PR B 에서 Paper 와 같아진다.
+- PR A(#706): 호환 계층 `SimplePluginManager.callEvent`(플러그인·호환 계층이 직접 부르는 Bukkit 이벤트) → `MainThreadHop`.
+- PR B(설계 `furnace/designs/sync-event-guard-2026-12-04.md` 6장): 서버가 내고 EventBridge 가 Bukkit 처리기로 넘기는 이벤트(월드 경계 변경 등)는 callEvent 를 거치지 않는다 —
+  버스 `call` 에서 같은 방식으로 넘긴다.
 
 **무엇:** Bukkit 이벤트에는 "동기"(주 스레드에서만 부르는 것)와 "비동기"가 있다. Paper 1.21.1 은 동기 이벤트를 주 스레드가 아닌 곳에서 부르면
 `IllegalStateException("… may only be triggered synchronously.")` 을 던진다(`PaperEventManager.callEvent`, Paper 소스에서 확인).

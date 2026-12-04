@@ -287,7 +287,10 @@ class SimplePluginManagerTest {
     }
 
     static final class SyncPing extends Event {
-        private static final HandlerList H = new HandlerList();
+        static final HandlerList H = new HandlerList();
+        volatile Thread ranOn;
+        volatile boolean primary;
+        volatile boolean onGlobal;
 
         @Override
         public HandlerList getHandlers() { return H; }
@@ -295,26 +298,106 @@ class SimplePluginManagerTest {
         public static HandlerList getHandlerList() { return H; }
     }
 
-    /** 결정 2026-12-04-sync-event-off-tick-thread: 동기 이벤트를 틱 스레드 밖(플러그인 비동기 작업 등)에서 부르면 Paper 와 같은 문구로 예외. */
+    /**
+     * 결정 2026-12-04-sync-event-off-tick-thread(도미니코 12-05 "성공, 주 스레드로 넘겨 처리"): 동기 이벤트를 틱 스레드 밖(플러그인 비동기 작업 등)에서
+     * 부르면 Paper 는 거절하지만 Furnace 는 처리기를 전역 스레드(주 스레드 표시)에서 돌리고 끝날 때까지 기다린다 — 부른 쪽은 처리기가 바꾼 값을 본다.
+     * 틱 스레드·주 스레드 표시·수명 주기 구간에서는 그 자리에서 돈다.
+     */
     @Test
-    void syncEventOffTheTickThreadsIsRejectedLikePaper() throws Exception {
+    void syncEventOffTheTickThreadsRunsItsHandlersOnTheMainThreadAndWaits() throws Exception {
         try (FurnaceTestServer server = start()) {
             PluginManager pm = Bukkit.getPluginManager();
-            IllegalStateException e = assertThrows(IllegalStateException.class, () -> pm.callEvent(new SyncPing()));   // 시험 스레드는 틱 스레드가 아니다
-            assertEquals("SyncPing may only be triggered synchronously.", e.getMessage());
-            Thread async = new Thread(() -> pm.callEvent(new SyncPing()));
-            java.util.concurrent.atomic.AtomicReference<Throwable> seen = new java.util.concurrent.atomic.AtomicReference<>();
-            async.setUncaughtExceptionHandler((t, x) -> seen.set(x));
-            async.start();
-            async.join();
-            assertTrue(seen.get() instanceof IllegalStateException, "plugin async thread: " + seen.get());
-            server.onGlobal(() -> { pm.callEvent(new SyncPing()); return null; });   // 전역 틱 스레드
-            server.onRegion(new org.domi.furnace.api.world.BlockPos(0, 64, 0), () -> { pm.callEvent(new SyncPing()); return null; });   // region 스레드
-            try (var main = PrimaryThread.enter()) {
-                pm.callEvent(new SyncPing());   // 호환 계층이 주 스레드로 표시한 곳
+            var global = org.domi.furnace.api.Furnace.server().scheduler().global();
+            var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
+                var ping = (SyncPing) e;
+                ping.ranOn = Thread.currentThread();
+                ping.primary = Bukkit.isPrimaryThread();
+                ping.onGlobal = global instanceof org.domi.furnace.api.concurrent.ThreadOwner o && o.isOwnerThread();
+            }, org.bukkit.event.EventPriority.NORMAL, WiringProbe.plugin, false);
+            SyncPing.H.register(rl);
+            try {
+                SyncPing fromTest = new SyncPing();
+                pm.callEvent(fromTest);   // 시험 스레드는 틱 스레드가 아니다
+                assertTrue(fromTest.onGlobal && fromTest.primary, "처리기는 전역(주) 스레드에서 돈다: " + fromTest.ranOn);
+                assertTrue(fromTest.ranOn != Thread.currentThread());
+
+                SyncPing fromAsync = new SyncPing();
+                java.util.concurrent.atomic.AtomicReference<Throwable> failed = new java.util.concurrent.atomic.AtomicReference<>();
+                Thread async = new Thread(() -> pm.callEvent(fromAsync), "plugin-async");
+                async.setUncaughtExceptionHandler((t, x) -> failed.set(x));
+                async.start();
+                async.join();
+                assertNull(failed.get(), "예외 없이 성공");
+                assertTrue(fromAsync.onGlobal, "비동기 스레드에서 불러도 처리기는 전역에서: " + fromAsync.ranOn);
+
+                SyncPing onGlobal = server.onGlobal(() -> { SyncPing x = new SyncPing(); pm.callEvent(x); return x; });
+                assertTrue(onGlobal.onGlobal, "전역 틱 스레드는 그 자리에서");
+                Thread regionThread = server.onRegion(new org.domi.furnace.api.world.BlockPos(0, 64, 0), () -> {
+                    SyncPing x = new SyncPing();
+                    pm.callEvent(x);
+                    return x.ranOn == Thread.currentThread() ? x.ranOn : null;
+                });
+                assertNotNull(regionThread, "region 스레드는 그 자리에서");
+                try (var main = PrimaryThread.enter()) {
+                    SyncPing x = new SyncPing();
+                    pm.callEvent(x);
+                    assertSame(Thread.currentThread(), x.ranOn, "호환 계층이 주 스레드로 표시한 곳은 그 자리에서");
+                }
+                try (var life = org.domi.furnace.compat.thread.LifecycleThread.enter()) {
+                    SyncPing x = new SyncPing();
+                    pm.callEvent(x);
+                    assertSame(Thread.currentThread(), x.ranOn, "플러그인 수명 주기(onEnable 등 — Paper 주 스레드)는 그 자리에서");
+                    IllegalStateException a = assertThrows(IllegalStateException.class, () -> pm.callEvent(new AsyncPing()));   // 주 스레드에서 비동기 이벤트는 Paper 도 거절
+                    assertEquals("AsyncPing may only be triggered asynchronously.", a.getMessage());
+                }
+                pm.callEvent(new AsyncPing());   // 표시 없는 스레드의 비동기 이벤트는 그대로
+            } finally {
+                SyncPing.H.unregister(rl);
             }
-            try (var life = org.domi.furnace.compat.thread.LifecycleThread.enter()) {
-                pm.callEvent(new SyncPing());   // 플러그인 수명 주기(onEnable 등 — Paper 주 스레드)
+        }
+    }
+
+    /** 전역 스레드가 부른 쪽을 기다리고 있으면(막다른 길) 한도 뒤 일을 거둬들이고 Paper 와 같은 예외로 끝낸다 — 처리기는 돌지 않는다. */
+    @Test
+    void aHopTheMainThreadCannotTakeEndsLikePaperAfterTheLimit() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            PluginManager pm = Bukkit.getPluginManager();
+            java.util.concurrent.atomic.AtomicInteger ran = new java.util.concurrent.atomic.AtomicInteger();
+            var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> ran.incrementAndGet(),
+                    org.bukkit.event.EventPriority.NORMAL, WiringProbe.plugin, false);
+            SyncPing.H.register(rl);
+            System.setProperty("furnace.compat.syncHopWaitMillis", "300");
+            try {
+                java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+                java.util.concurrent.CompletableFuture<Throwable> outcome = new java.util.concurrent.CompletableFuture<>();
+                Thread async = new Thread(() -> {
+                    try {
+                        pm.callEvent(new SyncPing());
+                        outcome.complete(null);
+                    } catch (Throwable t) {
+                        outcome.complete(t);
+                    } finally {
+                        release.countDown();
+                    }
+                }, "plugin-async");
+                // 전역 작업이 그 비동기 스레드를 막고 기다린다
+                var blocked = org.domi.furnace.api.Furnace.server().scheduler().global().execute(() -> {
+                    async.start();
+                    try {
+                        release.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+                Throwable t = outcome.get(10, java.util.concurrent.TimeUnit.SECONDS);
+                blocked.get(10, java.util.concurrent.TimeUnit.SECONDS);
+                assertInstanceOf(IllegalStateException.class, t);
+                assertEquals("SyncPing may only be triggered synchronously.", t.getMessage());
+                server.onGlobal(() -> null);   // 거둬들인 일이 전역 큐에서 빠질 때까지 한 번 돈다
+                assertEquals(0, ran.get(), "거둬들인 일은 돌지 않는다");
+            } finally {
+                System.clearProperty("furnace.compat.syncHopWaitMillis");
+                SyncPing.H.unregister(rl);
             }
         }
     }

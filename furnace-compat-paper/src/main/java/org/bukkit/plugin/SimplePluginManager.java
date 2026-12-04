@@ -179,17 +179,24 @@ public final class SimplePluginManager implements PluginManager {
     /**
      * Bukkit 이벤트를 Bukkit 처리기에게 돌린다(플러그인이 직접 만든 이벤트). Furnace 이벤트 버스에는 나가지 않는다 —
      * Furnace 가 발화하는 이벤트는 EventBridge 가 Bukkit 이벤트로 바꿔 같은 처리기에 전달한다.
-     * Paper 처럼 비동기 이벤트를 주 스레드에서 부르면 IllegalStateException. 동기 이벤트를 <b>틱 스레드(전역·region·region 작업 스레드, 또는 호환 계층이
-     * 주 스레드로 표시한 곳)가 아닌 곳</b>에서 부르면 Paper 와 같은 문구로 IllegalStateException — 종료 중이면 막지 않는다(Paper 와 같다). Furnace 에는 주 스레드가
-     * 여럿이라 Paper 의 "주 스레드" 대신 틱 스레드를 본다(region 스레드에서 정상으로 부른 이벤트는 그대로). 결정: docs/user-todo/entries/2026-12-04-sync-event-off-tick-thread.md.
+     * Paper 처럼 비동기 이벤트를 주 스레드(·플러그인 수명 주기 구간)에서 부르면 IllegalStateException. 동기 이벤트를 <b>틱 스레드(전역·region·region 작업 스레드,
+     * 호환 계층이 주 스레드로 표시한 곳, 수명 주기 구간)가 아닌 곳</b>에서 부르면 Paper 는 거절하지만 Furnace 는 처리기를 전역 스레드에서 돌리고 끝날 때까지
+     * 기다린다(MainThreadHop — 부른 쪽은 결과를 그대로 받는다). 종료 중이면 그 자리에서 돈다(Paper 와 같다). Furnace 에는 주 스레드가 여럿이라 Paper 의
+     * "주 스레드" 대신 틱 스레드를 본다(region 스레드에서 부른 이벤트는 그 자리에서). 결정: docs/user-todo/entries/2026-12-04-sync-event-off-tick-thread.md.
      */
     @Override
     public void callEvent(Event event) {
-        if (event.isAsynchronous() && server.isPrimaryThread()) {
+        if (event.isAsynchronous() && (server.isPrimaryThread() || org.domi.furnace.compat.thread.LifecycleThread.active())) {
             throw new IllegalStateException(event.getEventName() + " may only be triggered asynchronously.");
-        } else if (!event.isAsynchronous() && !onTickThread() && !org.domi.furnace.api.Furnace.server().isStopping()) {
-            throw new IllegalStateException(event.getEventName() + " may only be triggered synchronously.");
+        } else if (!event.isAsynchronous() && !syncAllowedHere()) {
+            // Paper 는 여기서 "may only be triggered synchronously." 로 거절한다. Furnace 는 처리기를 주 스레드에서 돌리고 기다린다(MainThreadHop).
+            org.domi.furnace.compat.thread.MainThreadHop.run(event.getEventName(), () -> dispatch(event));
+            return;
         }
+        dispatch(event);
+    }
+
+    private void dispatch(Event event) {
         for (RegisteredListener rl : event.getHandlers().getRegisteredListeners()) {
             if (!rl.getPlugin().isEnabled()) continue;
             try {
@@ -200,10 +207,15 @@ public final class SimplePluginManager implements PluginManager {
         }
     }
 
-    /** 동기 이벤트를 불러도 되는 스레드: 서버 틱 스레드(전역·region·region 작업), 호환 계층이 주 스레드로 표시한 곳, 플러그인 수명 주기 구간(Paper 주 스레드). */
-    private static boolean onTickThread() {
-        return org.domi.furnace.compat.thread.PrimaryThread.isPrimary() || org.domi.furnace.compat.thread.LifecycleThread.active()
-                || org.domi.furnace.api.Furnace.server().scheduler().isTickThread();
+    /**
+     * 동기 이벤트를 불러도 되는가: 서버 틱 스레드(전역·region·region 작업 — 가장 흔해 먼저 본다), 호환 계층이 주 스레드로 표시한 곳,
+     * 플러그인 수명 주기 구간(Paper 주 스레드), 종료 중(Paper 와 같음). 서버가 없으면(단독 시험) 막지 않는다.
+     */
+    private static boolean syncAllowedHere() {
+        org.domi.furnace.api.Furnace s = org.domi.furnace.api.Furnace.serverOrNull();
+        if (s == null) return true;
+        return s.scheduler().isTickThread() || org.domi.furnace.compat.thread.PrimaryThread.isPrimary()
+                || org.domi.furnace.compat.thread.LifecycleThread.active() || s.isStopping();
     }
 
     /** 플러그인 자신의 이벤트가 껍데기 Paper 이벤트의 하위면 HandlerList 를 그 껍데기 상위에서 찾게 된다 — 그 상위가 껍데기인가(HandlerList 를 만들지 않고 본다). */
