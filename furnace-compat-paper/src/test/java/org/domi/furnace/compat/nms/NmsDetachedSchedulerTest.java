@@ -100,4 +100,34 @@ class NmsDetachedSchedulerTest {
         assertFalse(g.getScheduler().execute(plugin, goneRuns::incrementAndGet, goneRetired::incrementAndGet, 1), "지운 엔티티에는 더 받지 않는다");
         assertEquals(null, g.getScheduler().run(plugin, t -> {}, null));
     }
+
+    /** 쌓은 순서대로 넘기고, 넘긴 뒤의 cancel 은 서버 작업이 답하며, 넣지 않고 지운 반복 작업·execute 도 retired 를 한 번씩만 부른다. */
+    @Test
+    void deferredTasksKeepOrderCancelAfterAddAndRetireRepeatingOnes() {
+        org.bukkit.plugin.Plugin plugin = WiringProbe.plugin;
+        Entity cow = create("minecraft:cow", 11.5, 12.5), gone = create("minecraft:cow", 11.5, 13.5);
+        var b = cow.getBukkitEntity();
+        java.util.List<Integer> order = new java.util.concurrent.CopyOnWriteArrayList<>();
+        for (int i = 1; i <= 3; i++) {
+            int n = i;
+            b.getScheduler().runDelayed(plugin, t -> order.add(n), null, 1);
+        }
+        var repeating = b.getScheduler().runAtFixedRate(plugin, t -> {}, null, 1, 1);
+        assertTrue(on(() -> level.addFreshEntity(cow, SpawnReason.CUSTOM)));
+        for (int i = 0; i < 200 && order.size() < 3; i++) server.tick();
+        assertEquals(java.util.List.of(1, 2, 3), order, "쌓은 순서대로");
+        repeating.cancel();
+        assertTrue(repeating.isCancelled(), "넘긴 뒤의 cancel 은 서버 작업에 닿는다");
+        on(() -> { b.remove(); return null; });
+
+        var g = gone.getBukkitEntity();
+        java.util.concurrent.atomic.AtomicInteger retired = new java.util.concurrent.atomic.AtomicInteger();
+        var rep = g.getScheduler().runAtFixedRate(plugin, t -> {}, retired::incrementAndGet, 1, 1);
+        assertTrue(rep.isRepeatingTask());
+        g.remove();
+        assertEquals(1, retired.get());
+        g.remove();
+        assertEquals(1, retired.get(), "두 번 지워도 한 번만");
+        assertTrue(rep.isCancelled() || rep.getExecutionState() == io.papermc.paper.threadedregions.scheduler.ScheduledTask.ExecutionState.CANCELLED);
+    }
 }

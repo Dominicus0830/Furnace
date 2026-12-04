@@ -52,7 +52,11 @@ public final class DeferredEntityTasks {
         return new Handle(e);
     }
 
-    /** 엔티티가 월드에 들어갔다: 쌓인 예약을 서버 엔티티의 스케줄러로 넘긴다(취소한 것은 빼고). */
+    /**
+     * 엔티티가 월드에 들어갔다: 쌓인 예약을 쌓은 순서대로 서버 엔티티의 스케줄러로 넘긴다(취소한 것은 빼고). 취소 확인과 시작을 한 잠금 안에서 해서
+     * 그 사이 {@code cancel()} 이 성공을 돌려주고도 작업이 도는 일이 없다(시작은 서버 스케줄러에 넣기만 한다 — 플러그인 코드를 부르지 않는다).
+     * 하나가 던져도 나머지는 넘긴다(던진 것은 기록만 한다).
+     */
     public void forwardTo(Entity added) {
         List<Entry> run;
         synchronized (this) {
@@ -62,8 +66,14 @@ public final class DeferredEntityTasks {
             pending.clear();
         }
         for (Entry e : run) {
-            if (e.cancelled) continue;
-            e.inner = e.start.apply(added);
+            try {
+                synchronized (this) {
+                    if (e.cancelled) continue;
+                    e.inner = e.start.apply(added);
+                }
+            } catch (RuntimeException ex) {
+                LOG.log(System.Logger.Level.ERROR, "could not hand a scheduled entity task over to the added entity: " + ex, ex);
+            }
         }
     }
 
