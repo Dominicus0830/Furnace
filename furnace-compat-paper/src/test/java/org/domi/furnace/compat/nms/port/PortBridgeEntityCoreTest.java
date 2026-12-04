@@ -310,4 +310,47 @@ class PortBridgeEntityCoreTest {
         run(() -> EntityCorePorts.ItemEntity$setUnlimitedLifetime(item));
         assertEquals(-32768, (int) on(sItem::age));
     }
+
+    /** 4차: 습격자·아기 판정·닭 기수·광차 줄 — 스텁과 서버 직접 호출이 같다. */
+    @Test
+    void raiderAdultChickenMinecartLines() {
+        Entity pillager = spawn(EntityType.PILLAGER);
+        var sP = serverOf(pillager, org.domi.furnace.server.entity.Raider.class);
+        run(() -> EntityCorePorts.Raider$setWave(pillager, 3));
+        assertEquals(3, (int) on(sP::getWave));
+        assertEquals(3, (int) on(() -> EntityCorePorts.Raider$getWave(pillager)));
+        run(() -> EntityCorePorts.Raider$setCanJoinRaid(pillager, false));
+        assertFalse(on(sP::canJoinRaid));
+        assertFalse(on(() -> EntityCorePorts.Raider$canJoinRaid(pillager)));
+        run(() -> EntityCorePorts.Raider$setTicksOutsideRaid(pillager, 7));
+        assertEquals(7, (int) on(sP::getTicksOutsideRaid));
+        assertEquals(7, (int) on(() -> EntityCorePorts.Raider$getTicksOutsideRaid(pillager)));
+
+        Entity hoglin = spawn(EntityType.HOGLIN);
+        var sH = serverOf(hoglin, org.domi.furnace.server.entity.Hoglin.class);
+        assertEquals(on(sH::isAdult), on(() -> EntityCorePorts.Hoglin$isAdult(hoglin)));
+        Entity zoglin = spawn(EntityType.ZOGLIN);
+        var sZ = serverOf(zoglin, org.domi.furnace.server.entity.Zoglin.class);
+        assertEquals(on(sZ::isAdult), on(() -> EntityCorePorts.Zoglin$isAdult(zoglin)));
+        Entity piglin = spawn(EntityType.PIGLIN);
+        var sPi = serverOf(piglin, org.domi.furnace.server.entity.AbstractPiglin.class);
+        assertEquals(on(sPi::isAdult), on(() -> EntityCorePorts.AbstractPiglin$isAdult(piglin)));
+
+        Entity chicken = spawn(EntityType.CHICKEN);
+        var sC = serverOf(chicken, org.domi.furnace.server.entity.Chicken.class);
+        run(() -> EntityCorePorts.Chicken$setChickenJockey(chicken, true));
+        assertTrue(on(sC::isChickenJockey));
+        assertTrue(on(() -> EntityCorePorts.Chicken$isChickenJockey(chicken)));
+
+        Entity tnt = spawn(EntityType.TNT_MINECART);
+        var sT = serverOf(tnt, org.domi.furnace.server.entity.MinecartTNT.class);
+        assertEquals(on(sT::getFuse), on(() -> EntityCorePorts.MinecartTNT$getFuse(tnt)));
+        assertEquals(on(sT::isPrimed), on(() -> EntityCorePorts.MinecartTNT$isPrimed(tnt)));
+
+        Entity hopper = spawn(EntityType.HOPPER_MINECART);
+        var sHp = serverOf(hopper, org.domi.furnace.server.entity.MinecartHopper.class);
+        run(() -> EntityCorePorts.MinecartHopper$setEnabled(hopper, false));
+        assertFalse(on(sHp::isEnabled));
+        assertFalse(on(() -> EntityCorePorts.MinecartHopper$isEnabled(hopper)));
+    }
 }

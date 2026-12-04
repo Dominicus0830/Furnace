@@ -109,3 +109,27 @@ class net.minecraft.world.entity.item.ItemEntity = entity.ItemEntity kind=entity
   setUnlimitedLifetime()V -> setUnlimitedLifetime check=entity
 class net.minecraft.world.entity.decoration.ArmorStand = entity.ArmorStand kind=entity
   setNoBasePlate(Z)V -> setNoBasePlate check=entity
+# 4차(2026-12-04): 습격자·아기 판정·닭 기수·TNT 광차·호퍼 광차의 필드 읽기·쓰기 — Paper 1.21.1 javap 와 서버 몸통이 줄마다 같음(필드 하나 읽기·쓰기, isAdult=!isBaby, isPrimed=fuse>-1).
+#   Raider.setWave·setCanJoinRaid·setTicksOutsideRaid 는 Paper 도 필드만 쓴다(이벤트 없음).
+class net.minecraft.world.entity.raid.Raider = entity.Raider kind=entity
+  getWave()I -> getWave check=entity
+  setWave(I)V -> setWave check=entity
+  canJoinRaid()Z -> canJoinRaid check=entity
+  setCanJoinRaid(Z)V -> setCanJoinRaid check=entity
+  getTicksOutsideRaid()I -> getTicksOutsideRaid check=entity
+  setTicksOutsideRaid(I)V -> setTicksOutsideRaid check=entity
+class net.minecraft.world.entity.monster.hoglin.Hoglin = entity.Hoglin kind=entity
+  isAdult()Z -> isAdult check=entity
+class net.minecraft.world.entity.monster.Zoglin = entity.Zoglin kind=entity
+  isAdult()Z -> isAdult check=entity
+class net.minecraft.world.entity.monster.piglin.AbstractPiglin = entity.AbstractPiglin kind=entity
+  isAdult()Z -> isAdult check=entity
+class net.minecraft.world.entity.animal.Chicken = entity.Chicken kind=entity
+  isChickenJockey()Z -> isChickenJockey check=entity
+  setChickenJockey(Z)V -> setChickenJockey check=entity
+class net.minecraft.world.entity.vehicle.MinecartTNT = entity.MinecartTNT kind=entity
+  getFuse()I -> getFuse check=entity
+  isPrimed()Z -> isPrimed check=entity
+class net.minecraft.world.entity.vehicle.MinecartHopper = entity.MinecartHopper kind=entity
+  isEnabled()Z -> isEnabled check=entity
+  setEnabled(Z)V -> setEnabled check=entity
