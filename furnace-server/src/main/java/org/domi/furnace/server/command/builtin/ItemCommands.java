@@ -128,7 +128,7 @@ public final class ItemCommands {
         ItemStack proto = item.createItemStack(1, false);
         int max = ItemArgument.maxStackSize(proto);
         boolean creative = p.vitals().isCreative();
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             int left = count;
             while (left > 0) {
                 int n = Math.min(max, left);
@@ -189,7 +189,7 @@ public final class ItemCommands {
     public static int clearOrCount(Player p, Predicate<ItemStack> pred, int maxCount) {
         boolean dry = maxCount == 0;
         int n = 0;
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             PlayerInventory inv = p.inventory();
             for (int i = 0; i < 41; i++) n += clearSlot(inv, PlayerInventory.windowSlot(i), pred, maxCount - n, dry);
             for (int i = 0; i < 4; i++) n += clearSlot(inv, 1 + i, pred, maxCount - n, dry);
@@ -263,7 +263,7 @@ public final class ItemCommands {
         if (level > e.maxLevel()) throw ERROR_LEVEL_TOO_HIGH.create(level, e.maxLevel());
         int n = 0;
         for (Player p : targets) {
-            synchronized (p.menuLock()) {
+            try (var menuHeld = p.menuLock().hold()) {
                 PlayerInventory inv = p.inventory();
                 int ws = inv.heldWindowSlot();
                 ItemStack s = inv.get(ws);

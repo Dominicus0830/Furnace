@@ -1363,7 +1363,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
 
             public void closeContainer(org.domi.furnace.server.menu.AbstractContainerMenu expect, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason) {
-                synchronized (p.menuLock()) {
+                try (var menuHeld = p.menuLock().hold()) {
                     if (p.containerMenu() == expect && p.hasOpenContainer()) ConnectionHandler.this.closeContainer(p, reason);
                 }
             }
@@ -1375,7 +1375,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     if (p.containerMenu() == expect && p.hasOpenContainer()) ConnectionHandler.this.closeContainer(p, reason);
                 };
                 if (bp == null) {
-                    synchronized (p.menuLock()) { close.run(); }
+                    try (var menuHeld = p.menuLock().hold()) { close.run(); }
                 } else {
                     world.runAt(bp[0], bp[2], region -> runOnBlockRegion(region, p, expect, bp, close));
                 }
@@ -1385,7 +1385,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
             public void validateBlockMenu(org.domi.furnace.server.world.Region region, org.domi.furnace.server.menu.AbstractContainerMenu menu) {
                 int[] bp = menu.containerBlockPos();
-                synchronized (p.menuLock()) {
+                try (var menuHeld = p.menuLock().hold()) {
                     if (p.containerMenu() != menu) return;
                     org.domi.furnace.server.world.MenuBlockContext.runIn(region, () -> {
                         if (bp == null || !region.chunkLoaded(ChunkPos.ofBlock(bp[0], bp[2]))) ConnectionHandler.this.closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
@@ -1678,7 +1678,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // SetCenterChunk 먼저 — 클라 viewCenter를 스폰으로 맞춰 스폰 청크가 "not in view range"로 안 버려지게.
         send(ctx, new SetCenterChunk(centerCp.x(), centerCp.z()));
         // 서버가 아는 인벤토리를 클라이언트에도 맞춘다(바닐라 initInventoryMenu).
-        synchronized (p.menuLock()) { p.inventoryMenu().setSynchronizer(menus); }   // 첫 container_set_content(상태 번호 1)
+        try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().setSynchronizer(menus); }   // 첫 container_set_content(상태 번호 1)
         // 바닐라 첫 틱: 엔티티 데이터 → (ServerPlayer.tick 끝) 발전 과제 tick 트리거·flushDirty → (doTick) 체력·허기·경험치.
         // 발전 과제 쪽 패킷(레시피 ADD 등)은 Player.send 로 이벤트 루프 대기열에 들어가므로 뒤 패킷도 같은 대기열로 보낸다.
         java.util.List<Packet> firstTick = vitals.joinPackets();
@@ -2277,7 +2277,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     // 바닐라 handleSetCreativeModeSlot: 인벤토리 창의 칸에 놓고, 클라이언트가 이미 아는 값으로 받아들이고, 변경을 방송한다.
                     onLine(cp, r -> {   // 인벤토리 줄(A04)
                         if (cp.vitals().isDeadOrDying()) return;   // 큐에서 기다리는 사이 죽었다 — 사망 드롭 목록 뒤에 아이템이 생기지 않게
-                        synchronized (cp.menuLock()) {
+                        try (var menuHeld = cp.menuLock().hold()) {
                             var im = cp.inventoryMenu();
                             im.getSlot(slot).setByPlayer(stack);
                             im.setRemoteSlot(slot, stack);
@@ -2615,7 +2615,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     // (2026-11-03 봇 시험: UUID int 배열 때문에 엔티티 질의 응답이 쓰기 예외로 사라졌다).
     private void sendEntityTag(Player to, int tx, Player target) {
         org.domi.furnace.server.net.io.nbt.NbtCompound tag;
-        synchronized (target.menuLock()) { tag = org.domi.furnace.server.entity.PlayerData.snapshotNbt(target); }
+        try (var menuHeld = target.menuLock().hold()) { tag = org.domi.furnace.server.entity.PlayerData.snapshotNbt(target); }
         to.send(new org.domi.furnace.server.net.protocol.play.TagQuery(tx, (org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(tag)));
     }
 
@@ -2668,7 +2668,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Runnable body = () -> applyContainerClick(p, menu, stateId, slotNum, button, type, changed, carried);
         int[] bp = menu.containerBlockPos();
         if (bp == null) {   // 블록 없는 창(인벤토리 창·플러그인 창·거래 등): 인벤토리 줄(지금 스레드)에서 바로
-            synchronized (p.menuLock()) {
+            try (var menuHeld = p.menuLock().hold()) {
                 // 플러그인 보관함 메뉴: 보는 사람들의 클릭을 한 줄로 세우고 결과를 메뉴에 되돌려 쓴다
                 if (menu.pluginOwner() instanceof org.domi.furnace.server.plugin.MenuSession ms && ms.api().isStorage()) ms.runStorageClick(body);
                 else body.run();
@@ -2704,7 +2704,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             menu.broadcastChanges();
         };
         if (bp == null) {
-            synchronized (p.menuLock()) { body.run(); }   // 인벤토리 줄(지금 스레드)
+            try (var menuHeld = p.menuLock().hold()) { body.run(); }   // 인벤토리 줄(지금 스레드)
             return null;
         }
         return runOnMenuBlock(here, p, menu, bp, body);
@@ -2714,7 +2714,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void handleSelectTrade(Player p, int index) {
         var menu = p.containerMenu();
         if (!(menu instanceof org.domi.furnace.server.menu.MerchantMenu merchantMenu)) return;
-        synchronized (p.menuLock()) {   // 인벤토리 줄(지금 스레드)
+        try (var menuHeld = p.menuLock().hold()) {   // 인벤토리 줄(지금 스레드)
             if (p.containerMenu() != menu || p.vitals().isDeadOrDying()) return;
             if (!merchantMenu.stillValid(menus)) {
                 log.debug("Player {} interacted with invalid menu {}", p.name(), menu);
@@ -2729,7 +2729,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** ServerPlayer.openHorseInventory: 열린 창을 닫고 → 번호를 올리고 → horse_screen_open → HorseInventoryMenu → 첫 내용. */
     private void openHorseInventory(Player p, org.domi.furnace.server.entity.AbstractHorse horse, org.domi.furnace.server.menu.Container container, int columns) {
         if (player != p) return;
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
             int containerId = p.nextContainerCounter();
             send(ctx, new org.domi.furnace.server.net.protocol.play.HorseScreenOpen(containerId, columns, horse.id()));
@@ -2746,7 +2746,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     private void openEntityContainer(Player p, org.domi.furnace.server.entity.ContainerEntity entity, boolean blocked, Text title, boolean hopper) {
         if (player != p) return;
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
             int containerId = p.nextContainerCounter();
             if (blocked) {
@@ -2772,7 +2772,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             session.openFailed();
             return;
         }
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
             int containerId = p.nextContainerCounter();
             var menu = session.createMenu(containerId, p.inventoryMenu().inventoryContainer(), menus);
@@ -2791,7 +2791,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 열린 플러그인 Menu 의 제목 바꾸기: 같은 창 번호로 open_screen 을 다시 보내고 전체 내용·커서를 다시 맞춘다. */
     private void retitlePluginMenu(Player p, org.domi.furnace.server.plugin.MenuSession session, Text title) {
         if (player != p || p.isDisconnected()) return;
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             var menu = p.containerMenu();
             if (menu == null || menu.pluginOwner() != session) return;
             send(ctx, new OpenScreen(menu.containerId, menuTypeId(menu), p.localize(title)));
@@ -2807,7 +2807,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         ctx.channel().eventLoop().execute(() -> {
             Player p = player;
             if (p == null) return;
-            synchronized (p.menuLock()) {
+            try (var menuHeld = p.menuLock().hold()) {
                 if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
                 int containerId = p.nextContainerCounter();
                 merchant.setTradingPlayer(menus);
@@ -2832,7 +2832,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void handleEditBook(Player p, int slot, java.util.List<String> pages, String title) {
         if (!org.domi.furnace.server.entity.BookEditing.validSlot(slot)) return;
         int ws = org.domi.furnace.server.entity.BookEditing.windowSlot(slot);
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             ItemStack cur = p.inventory().get(ws);
             ItemStack out;
             var core = login.core;
@@ -3032,7 +3032,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         };
         int[] bp = menu.containerBlockPos();
         if (bp == null) {
-            synchronized (p.menuLock()) { body.run(); }   // 인벤토리 줄(지금 스레드)
+            try (var menuHeld = p.menuLock().hold()) { body.run(); }   // 인벤토리 줄(지금 스레드)
             return null;
         }
         return runOnMenuBlock(here, p, menu, bp, body);
@@ -3090,7 +3090,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 블록에 매인 창의 작업을 그 블록의 region 스레드에서 돌린다 — 청크가 내려갔거나 창이 바뀌었으면 body 를 돌리지 않는다. */
     private void runOnBlockRegion(org.domi.furnace.server.world.Region region, Player p,
             org.domi.furnace.server.menu.AbstractContainerMenu menu, int[] bp, Runnable body) {
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             if (p.containerMenu() != menu) return;
             if (!region.chunkLoaded(ChunkPos.ofBlock(bp[0], bp[2]))) {   // 청크 없이 상자를 읽거나 쓰지 않는다
                 closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
@@ -3104,7 +3104,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void openCraftingTable(int x, int y, int z) {
         Player p = player;
         if (p == null) return;
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
             int containerId = p.nextContainerCounter();
             var menu = new org.domi.furnace.server.menu.CraftingMenu(containerId, p.inventoryMenu().inventoryContainer(), menus, new int[]{x, y, z}, () -> {
@@ -3129,7 +3129,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void openBlockMenu(int x, int y, int z, java.util.Set<String> blocks, String titleKey, BlockMenuFactory factory) {
         Player p = player;
         if (p == null) return;
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
             int containerId = p.nextContainerCounter();
             var menu = factory.create(containerId, p.inventoryMenu().inventoryContainer(), new int[]{x, y, z},
@@ -3277,7 +3277,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (p.containerMenu() == menu) doCloseContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.PLAYER);
         };
         if (bp == null) {
-            synchronized (p.menuLock()) { close.run(); }   // 인벤토리 줄(지금 스레드)
+            try (var menuHeld = p.menuLock().hold()) { close.run(); }   // 인벤토리 줄(지금 스레드)
             return null;
         }
         return runOnMenuBlock(here, p, menu, bp, close);
@@ -3601,7 +3601,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                               java.util.List<ItemStack> itemsToKeep) {
         Player p = player;
         if (p == null) return;
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.DEATH);
         }
         // 버리기·창 클릭은 인벤토리 줄(region)에서 죽음을 확인하고 돌므로 죽은 뒤에는 인벤토리를 바꾸지 않는다. 죽는 순간 뜬 목록과 맞춰 그 사이 일어난 일을 바로잡는다.
@@ -3651,7 +3651,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             int n = all ? held.count() : 1;
             left = held.withCount(held.count() - n);
             // 죽음 확인과 칸 바꾸기를 인벤토리 잠금 안에서 함께 한다: 사망 스냅샷(같은 잠금)이 먼저면 이 확인에서 막히고, 이 바꾸기가 먼저면 스냅샷에 반영된다
-            synchronized (inv) {
+            try (var slotsHeld = inv.holdSlots()) {
                 if (p.vitals().isDeadOrDying()) return;
                 if (!inv.replace(ws, held, left)) return;
             }
@@ -3659,7 +3659,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             region.playerDrop(p, held.withCount(n), false, true);
         }
         if (p.containerMenu() != null) {
-            synchronized (p.menuLock()) {
+            try (var menuHeld = p.menuLock().hold()) {
                 var menu = p.containerMenu();
                 int idx = menu.findSlot(p.inventoryMenu().inventoryContainer(), inv.selected());
                 if (idx >= 0) menu.setRemoteSlot(idx, left);
@@ -3786,7 +3786,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         ItemStack main = inv.get(ws), off = inv.get(45);
         ItemStack[] now = pluginEvents().playerSwapHands(p, off, main);
         if (now == null) return;
-        synchronized (inv) {   // 이벤트 사이에 창 클릭(연결 스레드)이 칸을 바꿨으면 버린다 — 두 칸을 한 번에
+        try (var slotsHeld = inv.holdSlots()) {   // 이벤트 사이에 창 클릭(연결 스레드)이 칸을 바꿨으면 버린다 — 두 칸을 한 번에
             if (p.vitals().isDeadOrDying()) return;
             if (inv.get(ws) != main || inv.get(45) != off) return;
             inv.set(45, now[1]);
@@ -3974,7 +3974,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         placeAfterDimensionChange(ctx, p, target, t.x(), t.y(), t.z(), t.yRot(), t.xRot());
         send(ctx, vitals.abilitiesPacket());
         sendLevelInfo(ctx, target);
-        synchronized (p.menuLock()) { p.inventoryMenu().sendAllDataToRemote(); }
+        try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
         send(ctx, new SetHeldSlot(inv.selected()));
         for (Packet effectPacket : vitals.effectPackets()) send(ctx, effectPacket);
         if (t.portalSound()) send(ctx, new org.domi.furnace.server.net.protocol.play.LevelEventPacket(1032, 0, 0, 0, 0, false));
@@ -4091,7 +4091,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     private void sendPluginWorldChangeTail(ChannelHandlerContext ctx, Player p) {
         var vitals = p.vitals();
-        synchronized (p.menuLock()) { p.inventoryMenu().sendAllDataToRemote(); }
+        try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
         p.resendOwnEntityData();
         send(ctx, new SetHeldSlot(inv.selected()));
         send(ctx, vitals.abilitiesPacket());
@@ -4133,7 +4133,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         if (core != null) send(ctx, org.domi.furnace.server.net.protocol.play.EntityEvent.permissionLevel(p.entityId(), core.profilePermissions(org.domi.furnace.server.ServerCore.profileOf(p))));
         sendLevelInfo(ctx, world);
-        synchronized (p.menuLock()) { p.inventoryMenu().sendAllDataToRemote(); }
+        try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
         send(ctx, v.attributes());   // CraftPlayer.updateScaledHealth: 속성 → 체력
         send(ctx, vitals.currentHealthPacket());
         send(ctx, v.entityData());   // refreshEntityData
@@ -4229,7 +4229,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         send(ctx, new GameEvent(GameEvent.START_WAITING_FOR_CHUNKS, 0f));
         if (core != null) core.sendPlayerPermissionLevel(p);
-        synchronized (p.menuLock()) { p.inventoryMenu().sendAllDataToRemote(); }
+        try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
         send(ctx, new SetHeldSlot(inv.selected()));
         if (depleteSoundSeed != null) {   // 리스폰 자리 칸이 정박기: 그 칸 좌표에서 deplete 소리(본인에게만)
             send(ctx, new org.domi.furnace.server.net.protocol.play.SoundPacket(
@@ -4277,7 +4277,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         send(ctx, vitals.experiencePacket());
         sendLevelInfo(ctx, target);
         if (core != null) core.sendPlayerPermissionLevel(p);
-        synchronized (p.menuLock()) { p.inventoryMenu().sendAllDataToRemote(); }
+        try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
         send(ctx, new SetHeldSlot(inv.selected()));
         for (Packet effectPacket : vitals.effectPackets()) send(ctx, effectPacket);
         target.runAt(t.x(), t.z(), r -> r.adoptAfterDimensionChange(p, t, from));
@@ -4786,7 +4786,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             // 바닐라 Player.remove: 인벤토리 창의 removed(커서·제작 격자는 끊긴 플레이어라 월드에 떨어진다)와 열린 창 닫기 — 제작 격자가 저장과 겹치지 않게 저장 전에.
             if (menus != null && p.inventoryMenu() != null) {
-                synchronized (p.menuLock()) {
+                try (var menuHeld = p.menuLock().hold()) {
                     p.inventoryMenu().removed(menus);
                     if (p.hasOpenContainer()) doCloseContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.DISCONNECT);
                 }
@@ -5460,7 +5460,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** openContainer 의 뒷부분 — 블록의 region 스레드, MenuBlockContext 안. 패킷은 menus.out(p.send) 으로 이 순서대로 나간다. */
     private void openResolved(Player p, OpenSpec spec, int x, int y, int z) {
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
             int containerId = p.nextContainerCounter();
             int[] bp = {x, y, z};

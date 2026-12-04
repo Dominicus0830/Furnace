@@ -37,6 +37,18 @@ P1 에서 설계와 달라진 것(이유와 함께):
 - **`pos` 줄 region 찾기 한 번(PR #671 검토 반영)**: 생성 구현의 첫 호출 `PortGuards.ownedLevel` 이 주인인지 보면서 그 region 레벨을 함께 돌려준다(주인이 아니면 null → `atPos`, 넘긴 쪽에서 다시 찾음). level kind 는 그래서 `PortKinds` 가 아니라 `PortGuards` 에 있다. 틱 스레드가 로드 안 된 칸을 부르면 "로드 안 됨" 문구.
 - **속도(P1 측정, `PortBridgeBench`, 클라우드 컨테이너)**: 직접 pure 0.6 ns / 이식 pure 0.9~1.7 ns, 직접 pos 6.1 ns / 이식 pos 13~18 ns(주인 스레드, region 한 번 찾기 뒤 — 처음 두 번 찾을 때 20.6 ns). 할당은 pure 0, pos 는 0 또는 24 바이트(서버 `Pos` 하나 — JIT 인라인에 따라 탈출 분석이 지우거나 못 지움, 세 번 재서 한 번은 0). 남은 차이는 월드 손잡이 꺼내기와 블록 동작 찾기다. region 나뉨 직후 경우는 P1 측정에 없다(시험 서버에서 나뉨을 일으키는 도구가 없음 — P3 에 남김).
 
+## P2 구현 기록 (12-04~)
+
+P2 는 네 PR 로 나눈다(검토를 작게): **P2a** 메뉴 잠금 도우미(재검토 조건 1), **P2b** 서버가 연 창의 거울·`menu` 검사·menu/slot/player/item kind(8.1), **P2c** 플러그인이 만든 창·갈고리 하위 클래스·AnvilGUI 꼴 시험(7장·8.2, 조건 2), **P2d** 필드 줄(PR C 병합 뒤).
+
+**P2a (메뉴 잠금 도우미):**
+- `server.menu.MenuLock` 하나로만 잡는다: `try (var held = p.menuLock().hold()) { … }`. 서버의 `synchronized (p.menuLock())` 56곳을 모두 바꿨다. `MenuLockStaticTest` 가 서버 소스(본체·시험)에 `synchronized (…menuLock())` 가 없는지, 인벤토리 칸 잠금 자체(`slotLock()`)를 `MenuLock` 밖에서 쓰지 않는지 글자로 본다.
+- 잠금은 그 플레이어 `PlayerInventory` 의 `ReentrantLock`(예전 모니터가 인벤토리 객체였던 것과 같은 배제 — 인벤토리 메서드 하나씩 읽고 쓰는 쪽도 메뉴 묶음 동안 기다린다). 인벤토리의 메서드 하나씩(`get`·`set`·`add` …)과 `holdSlots()`(예전 `synchronized (inv)` 묶음 4곳)도 **같은 잡기 도우미 `MenuLock.acquire`** 로 잡는다(PR #687 검토 필수 1 — 다른 플레이어 메뉴 잠금을 쥔 채 칸 잠금을 기다리는 길이 남으면 거래 GUI 꼴 교착이 난다). `holdSlots()` 는 메뉴 잠금 손잡이 그대로라 쥔 잠금 기록에도 오른다.
+- 쥔 잠금 기록(`MenuLockScope`)은 `MenuLock` 안의 스레드 지역 쌓기다(할당 없음 — 잠금마다 손잡이 하나).
+- **R2 를 좁게 다듬음(설계와 다른 점):** 다른 플레이어 잠금을 쥔 채 새 잠금을 잡을 때, **기다림 없이 바로 잡히면(`tryLock`) 통과**하고 기다려야 할 때만 "두 플레이어를 다 가진 region 스레드" 조건을 본다. 기다리지 않는 스레드는 기다림 고리에 들 수 없으므로 교착 없음 논증은 그대로다(잠금 쥔 채 기다리는 스레드는 늘 R2 를 만족). 이유: 플러그인 GUI 클릭 처리(클릭한 사람 잠금 안) 안에서 다른 region 의 플레이어에게 `/give` 를 디스패치하는 꼴이 지금은 되는데, 늘 예외로 막으면 그 플러그인이 깨진다. 대가: 그 순간 상대 잠금이 바쁘면 예외(드묾 — 상대의 클릭·틱 방송 중). 
+- 가정(교착 없음 논증의 전제): 플레이어의 집 region 은 그 region 을 맡은 스레드만 바꾼다(넘기기·합치기·나누기는 그 region 이 멈춰 있을 때). 그래서 R2 를 본 뒤 기다리는 두 스레드가 같은 플레이어의 집 region 을 함께 가질 수 없고, 막힌 두 스레드가 서로의 잠금을 기다리는 고리가 생기지 않는다.
+- 시험: `MenuLockTest`(재진입·예외 때 풀림·빈 잠금 겹쳐 잡기·바쁜 잠금 거절(시간 한도)·같은 region 두 플레이어는 기다려 잡기·이 region 밖 플레이어 거절·메뉴 묶음 동안 칸 쓰기 배제·**서로 제 잠금을 쥔 두 스레드가 상대 인벤토리를 읽고 고쳐도 멈추지 않음(50회)**·`holdSlots` 기록), `MenuLockStaticTest`(`synchronized (…menuLock())` 없음, `PlayerInventory` 의 칸 잠금 잡기는 `MenuLock.acquire` 로만, `slotLock()` 은 `MenuLock` 밖에서 안 씀).
+
 ## 0. 결론
 
 | | 무엇 | 어떻게 |

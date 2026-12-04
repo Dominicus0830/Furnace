@@ -153,7 +153,7 @@ public final class MenuSession implements Menu.Listener {
         var host0 = player.handle().inventoryHost();
         if (host0 == null) return;
         host0.execute(() -> {
-            synchronized (player.handle().menuLock()) {
+            try (var menuHeld = player.handle().menuLock().hold()) {
                 if (menu == null) return;
                 container.set(slot, conv);
                 menu.broadcastChanges();
@@ -172,7 +172,7 @@ public final class MenuSession implements Menu.Listener {
         var host0 = player.handle().inventoryHost();
         if (host0 == null) return;
         host0.execute(() -> {
-            synchronized (player.handle().menuLock()) { syncTitle(); }
+            try (var menuHeld = player.handle().menuLock().hold()) { syncTitle(); }
         });
     }
 
