@@ -242,7 +242,7 @@ public final class PlayerMelee {
             float max = 1.5F + 0.5F * (bane - 1);
             int duration = Math.round((rnd.nextFloat() * (max - 1.5F) + 1.5F) * 20.0F);
             int amp = Math.max(0, Math.round(rnd.nextFloat() * (3.0F - 3.0F) + 3.0F));
-            e.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(MobEffect.SLOWNESS, duration, amp));
+            e.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(MobEffect.SLOWNESS, duration, amp), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         }
     }
 

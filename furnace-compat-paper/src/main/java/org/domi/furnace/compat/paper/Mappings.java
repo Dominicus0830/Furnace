@@ -115,6 +115,17 @@ final class Mappings {
                     var e = Compat.entity(f.entity());
                     return e == null ? null : new io.papermc.paper.event.entity.EntityToggleSitEvent(e, f.sitting());
                 }, (f, b) -> {});
+        // Paper LivingEntity 효과 변경(CraftEventFactory.callEntityPotionEffectChangeEvent)의 EntityPotionEffectEvent: 취소와 덮기(override)를 되돌려 쓴다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class, org.bukkit.event.entity.EntityPotionEffectEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le
+                        ? new org.bukkit.event.entity.EntityPotionEffectEvent(le,
+                                f.oldEffect() == null ? null : org.bukkit.craftbukkit.entity.CraftLivingEntity.toBukkit(f.oldEffect()),
+                                f.newEffect() == null ? null : org.bukkit.craftbukkit.entity.CraftLivingEntity.toBukkit(f.newEffect()),
+                                org.bukkit.event.entity.EntityPotionEffectEvent.Cause.valueOf(f.cause().name()),
+                                org.bukkit.event.entity.EntityPotionEffectEvent.Action.valueOf(f.action().name()), f.override())
+                        : null,
+                (f, b) -> { if (b.isOverride() != f.override()) f.override(b.isOverride()); },
+                (f, b) -> { if (f.override() != b.isOverride()) b.setOverride(f.override()); });
         // Paper Entity#changeDimension 의 EntityPortalExitEvent: 도착 위치·도착 속도(after)를 되돌려 쓴다
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPortalExitEvent.class, org.bukkit.event.entity.EntityPortalExitEvent.class,
                 f -> {

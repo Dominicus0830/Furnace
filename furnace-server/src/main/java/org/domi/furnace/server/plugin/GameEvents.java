@@ -218,6 +218,21 @@ public interface GameEvents {
     /** 길들이기 직전. false 면 실패. */
     default boolean entityTame(Entity e, Player owner) { return true; }
 
+    /** EntityPotionEffectEvent 구독이 있는가(없으면 효과 변경 경로가 API 값을 만들지 않는다). */
+    default boolean wantsPotionEffect() { return false; }
+
+    /**
+     * 살아 있는 엔티티·플레이어의 효과가 바뀌기 직전(Paper CraftEventFactory.callEntityPotionEffectChangeEvent). who 는 LivingEntity 또는 Player.
+     * 돌려줌: {@link #POTION_CANCEL} 취소, 아니면 덮을지(override) 0/1.
+     */
+    default int potionEffect(org.domi.furnace.server.entity.Rider who, org.domi.furnace.server.effect.MobEffectInstance oldEffect,
+                             org.domi.furnace.server.effect.MobEffectInstance newEffect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause,
+                             org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action action, boolean override) {
+        return override ? 1 : 0;
+    }
+
+    int POTION_CANCEL = -1;
+
     /** 길들인 동물·여우가 앉거나 일어서기 직전(Paper EntityToggleSitEvent). false 면 취소(자세 그대로). */
     default boolean entityToggleSit(Entity e, boolean sitting) { return true; }
 

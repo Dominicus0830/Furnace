@@ -15,7 +15,7 @@ public class SpectralArrow extends AbstractArrow {
     @Override
     protected void doPostHurtEffects(LivingEntity target) {
         super.doPostHurtEffects(target);
-        target.addEffect(new MobEffectInstance(MobEffect.GLOWING, duration, 0));
+        target.addEffect(new MobEffectInstance(MobEffect.GLOWING, duration, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
     }
 
     @Override

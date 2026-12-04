@@ -272,7 +272,7 @@ public class Warden extends Monster implements VibrationSystem {
             double dx = p.x() - pos.x(), dy = p.y() - pos.y(), dz = p.z() - pos.z();
             if (!(dx * dx + dy * dy + dz * dz < (double) radius * radius)) return;
             MobEffectInstance cur = p.vitals().getEffect(MobEffect.DARKNESS);
-            if (cur == null || cur.amplifier() < inst.amplifier() || cur.endsWithin(DARKNESS_DISPLAY_LIMIT - 1)) p.vitals().addEffect(new MobEffectInstance(inst));
+            if (cur == null || cur.amplifier() < inst.amplifier() || cur.endsWithin(DARKNESS_DISPLAY_LIMIT - 1)) p.vitals().addEffect(new MobEffectInstance(inst), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WARDEN);
         });
     }
 

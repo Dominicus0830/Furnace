@@ -108,7 +108,7 @@ public class Spider extends Monster {
             if (level.difficulty() == 3 && lr.nextFloat() < 0.1F * difficulty.specialMultiplier()) g.setRandomEffect(lr);
             group = g;
         }
-        if (group instanceof EffectsGroupData g && g.effect != null) addEffect(new MobEffectInstance(g.effect, MobEffectInstance.INFINITE_DURATION, 0));
+        if (group instanceof EffectsGroupData g && g.effect != null) addEffect(new MobEffectInstance(g.effect, MobEffectInstance.INFINITE_DURATION, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.SPIDER_SPAWN);
         return group;
     }
 

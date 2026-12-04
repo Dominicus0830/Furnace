@@ -101,8 +101,8 @@ public class Illusioner extends SpellcasterIllager implements RangedAttackMob {
         protected void performSpellCasting() {
             Targetable t = getTarget();
             MobEffectInstance blind = new MobEffectInstance(MobEffect.BLINDNESS, 400);
-            if (t instanceof LivingEntity le) le.addEffect(blind);
-            else if (t instanceof Player p) p.vitals().addEffect(blind);
+            if (t instanceof LivingEntity le) le.addEffect(blind, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+            else if (t instanceof Player p) p.vitals().addEffect(blind, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         }
 
         @Override protected String getSpellPrepareSound() { return "entity.illusioner.prepare_blindness"; }
@@ -119,7 +119,7 @@ public class Illusioner extends SpellcasterIllager implements RangedAttackMob {
         @Override protected int getCastingInterval() { return 340; }
 
         @Override
-        protected void performSpellCasting() { addEffect(new MobEffectInstance(MobEffect.INVISIBILITY, 1200)); }
+        protected void performSpellCasting() { addEffect(new MobEffectInstance(MobEffect.INVISIBILITY, 1200), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ILLUSION); }
 
         @Override protected String getSpellPrepareSound() { return "entity.illusioner.prepare_mirror"; }
 

@@ -1,6 +1,7 @@
 // 바닐라 LivingEntity(서버 쪽 핵심): 체력·무적 시간·피해(hurt/actuallyHurt)·밀려남·죽음(20틱 뒤 제거)·낙하 피해·기본 중력 이동. 속성(attribute)은 아직 없어 최대 체력은 종류가 정한다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityPotionEffectEvent;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -568,24 +569,51 @@ public abstract class LivingEntity extends Entity implements Targetable {
         return true;
     }
 
-    public boolean addEffect(org.domi.furnace.server.effect.MobEffectInstance incoming) {
+    /** 바닐라 addEffect(효과): 원인 UNKNOWN(Paper). */
+    public boolean addEffect(org.domi.furnace.server.effect.MobEffectInstance incoming) { return addEffect(incoming, EntityPotionEffectEvent.Cause.UNKNOWN); }
+
+    public boolean addEffect(org.domi.furnace.server.effect.MobEffectInstance incoming, EntityPotionEffectEvent.Cause cause) { return addEffect(incoming, cause, true); }
+
+    /**
+     * Paper LivingEntity.addEffect(효과, 원인, fireEvent): 효과를 돌리는 중(tickEffects)이면 큐에 넣고 true. 같은 종류가 있으면 복사본에 update 해
+     * 덮을지(override) 정하고, 이벤트가 취소하면 false, 플러그인이 override 를 바꿀 수 있다. 덮지 않을 때도 바닐라처럼 update 를 불러
+     * 약하고 긴 효과를 숨은 효과로 남긴다(Paper 는 남기지 않는다 — 바닐라 규칙을 따른다, 노트 2026-12-04-entity-potion-event).
+     */
+    public boolean addEffect(org.domi.furnace.server.effect.MobEffectInstance incoming, EntityPotionEffectEvent.Cause cause, boolean fireEvent) {
+        if (isTickingEffects) {
+            effectsToProcess.add(new ProcessableEffect(incoming, null, cause));
+            return true;
+        }
         if (!canBeAffected(incoming)) return false;
         var existing = activeEffects.get(incoming.effect());
+        boolean computed = existing != null && new org.domi.furnace.server.effect.MobEffectInstance(existing).update(incoming);
+        boolean override = computed;
+        if (fireEvent) {
+            var ge = level.gameEvents();
+            if (ge.wantsPotionEffect()) {
+                int r = ge.potionEffect(this, existing, incoming, cause, existing == null ? EntityPotionEffectEvent.Action.ADDED : EntityPotionEffectEvent.Action.CHANGED, computed);
+                if (r == org.domi.furnace.server.plugin.GameEvents.POTION_CANCEL) return false;
+                override = r == 1;
+            }
+        }
         boolean changed;
         if (existing == null) {
             activeEffects.put(incoming.effect(), incoming);
             if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), incoming, true));
             onEffectAdded(incoming);
             changed = true;
-        } else if (existing.update(incoming)) {
+        } else if (override) {
+            existing.update(incoming);
             if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), existing, true));
             onEffectUpdated(existing);
             changed = true;
         } else {
+            if (!computed) existing.update(incoming);   // 바뀐 것은 없고 숨은 효과만 남을 수 있다(바닐라)
             changed = false;
         }
         return changed;
     }
+
 
     /**
      * LivingEntity.updateInvisibilityStatus: 효과가 바뀌면 투명 효과가 있을 때만 투명으로 두고(효과가 하나도 없으면 해제),
@@ -629,21 +657,63 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
     }
 
-    public boolean removeEffect(org.domi.furnace.server.effect.MobEffect effect) {
-        var e = activeEffects.remove(effect);
+    /** 바닐라 removeEffect: 원인 UNKNOWN(Paper). */
+    public boolean removeEffect(org.domi.furnace.server.effect.MobEffect effect) { return removeEffect(effect, EntityPotionEffectEvent.Cause.UNKNOWN); }
+
+    /** Paper removeEffect(종류, 원인): removeEffectNoUpdate 가 지웠으면 onEffectRemoved 하고 true. */
+    public boolean removeEffect(org.domi.furnace.server.effect.MobEffect effect, EntityPotionEffectEvent.Cause cause) {
+        var e = removeEffectNoUpdate(effect, cause);
         if (e == null) return false;
         onEffectRemoved(e);
         return true;
     }
 
-    public int removeAllEffects() {
+    /**
+     * Paper removeEffectNoUpdate(종류, 원인): 효과를 돌리는 중이면 큐에 넣고 null. 있으면 EntityPotionEffectEvent(REMOVED)를 내고
+     * 취소되지 않았으면 목록에서만 뺀다(알림·속성 정리는 부르는 쪽).
+     */
+    public org.domi.furnace.server.effect.MobEffectInstance removeEffectNoUpdate(org.domi.furnace.server.effect.MobEffect effect, EntityPotionEffectEvent.Cause cause) {
+        if (isTickingEffects) {
+            effectsToProcess.add(new ProcessableEffect(null, effect, cause));
+            return null;
+        }
+        var e = activeEffects.get(effect);
+        if (e == null) return null;
+        if (firePotion(e, null, cause, EntityPotionEffectEvent.Action.REMOVED)) return null;
+        return activeEffects.remove(effect);
+    }
+
+    /** 바닐라 removeAllEffects: 원인 UNKNOWN(Paper). */
+    public int removeAllEffects() { return removeAllEffects(EntityPotionEffectEvent.Cause.UNKNOWN); }
+
+    /**
+     * Paper removeAllEffects(원인): 효과마다 EntityPotionEffectEvent(CLEARED)를 내고 취소되지 않은 것만 지운다(취소된 효과는 남는다).
+     * 돌려줌: 있던 효과 수(취소된 것 포함 — Paper 는 "하나라도 있었는가"를 돌려준다).
+     */
+    public int removeAllEffects(EntityPotionEffectEvent.Cause cause) {
         int n = activeEffects.size();
         for (var e : new java.util.ArrayList<>(activeEffects.values())) {
+            if (activeEffects.get(e.effect()) != e) continue;   // 앞선 구독자가 이미 바꿨다
+            if (firePotion(e, null, cause, EntityPotionEffectEvent.Action.CLEARED)) continue;
             activeEffects.remove(e.effect());
             onEffectRemoved(e);
         }
         return n;
     }
+
+    /** 효과를 없애는 변경의 EntityPotionEffectEvent(override 는 Paper 처럼 참). 취소면 true. */
+    private boolean firePotion(org.domi.furnace.server.effect.MobEffectInstance old, org.domi.furnace.server.effect.MobEffectInstance neu,
+                               EntityPotionEffectEvent.Cause cause, EntityPotionEffectEvent.Action action) {
+        var ge = level.gameEvents();
+        return ge.wantsPotionEffect() && ge.potionEffect(this, old, neu, cause, action, true) == org.domi.furnace.server.plugin.GameEvents.POTION_CANCEL;
+    }
+
+    /** Paper LivingEntity.ProcessableEffect: 효과를 돌리는 중 들어온 걸기(effect)·지우기(type). */
+    private record ProcessableEffect(org.domi.furnace.server.effect.MobEffectInstance effect, org.domi.furnace.server.effect.MobEffect type,
+                                     EntityPotionEffectEvent.Cause cause) { }
+
+    private boolean isTickingEffects;
+    private final java.util.List<ProcessableEffect> effectsToProcess = new java.util.ArrayList<>();
 
     protected void onEffectRemoved(org.domi.furnace.server.effect.MobEffectInstance e) {
         updateInvisibilityStatus();
@@ -655,19 +725,37 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.RemoveMobEffect(id(), e.effect().registryId()));
     }
 
-    /** LivingEntity.tickEffects: 효과마다 적용·감소, 끝난 것은 지우고 600틱마다 알린다. */
+    /**
+     * LivingEntity.tickEffects(Paper): 효과마다 적용·감소, 끝난 것은 EntityPotionEffectEvent(EXPIRATION)가 취소하지 않으면 지우고 600틱마다 알린다.
+     * 도는 동안 들어온 걸기·지우기는 큐에 모았다가 끝난 뒤 그 원인으로 처리한다(Paper isTickingEffects).
+     */
     protected void tickEffects() {
         if (activeEffects.isEmpty()) return;
-        for (var e : new java.util.ArrayList<>(activeEffects.values())) {
-            boolean alive = e.tick(effectHost, tickCount, () -> {
-                if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, true));
-            }, () -> { });
-            if (!alive) {
-                activeEffects.remove(e.effect());
-                onEffectRemoved(e);
-            } else if (e.duration() % 600 == 0) {
-                if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, false));
+        isTickingEffects = true;
+        try {
+            for (var e : new java.util.ArrayList<>(activeEffects.values())) {
+                if (activeEffects.get(e.effect()) != e) continue;
+                boolean alive = e.tick(effectHost, tickCount, () -> {
+                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, true));
+                }, () -> { });
+                if (!alive) {
+                    if (!firePotion(e, null, EntityPotionEffectEvent.Cause.EXPIRATION, EntityPotionEffectEvent.Action.REMOVED)) {
+                        activeEffects.remove(e.effect());
+                        onEffectRemoved(e);
+                    }
+                } else if (e.duration() % 600 == 0) {
+                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, false));
+                }
             }
+        } finally {
+            isTickingEffects = false;
+        }
+        if (effectsToProcess.isEmpty()) return;
+        var queued = new java.util.ArrayList<>(effectsToProcess);
+        effectsToProcess.clear();
+        for (var q : queued) {
+            if (q.effect() != null) addEffect(q.effect(), q.cause());
+            else removeEffect(q.type(), q.cause());
         }
     }
 
@@ -973,10 +1061,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (used == null) return false;
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH);   // btn:g 토템 사용
         setHealth(1.0F);
-        removeAllEffects();
-        addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.REGENERATION, 900, 1));
-        addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.ABSORPTION, 100, 1));
-        addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.FIRE_RESISTANCE, 800, 0));
+        removeAllEffects(EntityPotionEffectEvent.Cause.TOTEM);
+        addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.REGENERATION, 900, 1), EntityPotionEffectEvent.Cause.TOTEM);
+        addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.ABSORPTION, 100, 1), EntityPotionEffectEvent.Cause.TOTEM);
+        addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.FIRE_RESISTANCE, 800, 0), EntityPotionEffectEvent.Cause.TOTEM);
         broadcastEntityEvent((byte) 35);
         return true;
     }
@@ -1206,6 +1294,11 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (activeEffects.isEmpty()) return;
         var t = org.domi.furnace.server.effect.MobEffectTriggers.Target.of(this);
         for (var e : java.util.List.copyOf(activeEffects.values())) org.domi.furnace.server.effect.MobEffectTriggers.onMobRemoved(t, e.effect(), e.amplifier(), reason);
+        // Paper: removeAllEffects(DEATH) 로 효과마다 EntityPotionEffectEvent(CLEARED)를 낸 뒤 취소와 상관없이 비운다. 알림·속성 정리는
+        // 바닐라처럼 하지 않는다(사라지는 엔티티라 보이지 않는다 — 노트 2026-12-04-entity-potion-event)
+        if (level.gameEvents().wantsPotionEffect()) {
+            for (var e : java.util.List.copyOf(activeEffects.values())) firePotion(e, null, EntityPotionEffectEvent.Cause.DEATH, EntityPotionEffectEvent.Action.CLEARED);
+        }
         activeEffects.clear();
     }
 

@@ -79,6 +79,26 @@ class LivingEntity {
 
     public boolean removeAllEffects() { return org.domi.furnace.compat.nms.NmsMobEffectOps.removeAll(furnaceLiving()); }
 
+    /** Paper addEffect(효과, 원인): 그 원인으로 EntityPotionEffectEvent 를 낸다. 소유 스레드가 아닌 쓰기는 넘기고 true. */
+    public boolean addEffect(net.minecraft.world.effect.MobEffectInstance effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        return org.domi.furnace.compat.nms.NmsMobEffectOps.add(furnaceLiving(), effect, org.domi.furnace.compat.nms.NmsMobEffectOps.cause(cause));
+    }
+
+    /** Paper addEffect(효과, 준 엔티티, 원인): 준 엔티티는 {@link #addEffect(net.minecraft.world.effect.MobEffectInstance, Entity)} 처럼 무시한다. */
+    public boolean addEffect(net.minecraft.world.effect.MobEffectInstance effect, Entity source, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        return addEffect(effect, cause);
+    }
+
+    /** Paper removeEffect(종류, 원인). */
+    public boolean removeEffect(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        return org.domi.furnace.compat.nms.NmsMobEffectOps.remove(furnaceLiving(), effect, org.domi.furnace.compat.nms.NmsMobEffectOps.cause(cause));
+    }
+
+    /** Paper removeAllEffects(원인): 하나라도 있었으면 true. */
+    public boolean removeAllEffects(org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        return org.domi.furnace.compat.nms.NmsMobEffectOps.removeAll(furnaceLiving(), org.domi.furnace.compat.nms.NmsMobEffectOps.cause(cause));
+    }
+
     /**
      * 바닐라 {@code LivingEntity#getItemInHand}: 그 손의 스택 객체. 월드의 엔티티는 아직 이 길로 읽지 않는다(UnsupportedNmsCall — Bukkit
      * {@code getEquipment()} 를 쓴다). 바닐라 생성자로 만든 월드에 없는 플레이어는 된다({@code ServerPlayer}).
