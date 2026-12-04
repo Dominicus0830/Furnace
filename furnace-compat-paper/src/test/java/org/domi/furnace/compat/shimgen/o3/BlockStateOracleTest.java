@@ -91,6 +91,9 @@ class BlockStateOracleTest {
                 assertEquals("state:minecraft:oak_log{axis=y};state:minecraft:stone{};state:minecraft:air{};true;UNMODELED:BlockGetter.getBlockEntity", neutral,
                         "vanilla neutral map proxy");
                 assertEquals(neutral, s.call("neutralCheck"), "shim neutral map proxy");
+                // 상수 모양의 값: 정준 글은 같은 객체인지만 적으니(shape:EMPTY/BLOCK) 그 객체의 상자 값도 두 쪽이 같은지 한 번 견준다
+                assertEquals("|0.0,0.0,0.0,1.0,1.0,1.0", v.call("constantBoxes"), "vanilla empty/full shape boxes");
+                assertEquals(v.call("constantBoxes"), s.call("constantBoxes"), "shim empty/full shape boxes");
                 for (Member m0 : members) {
                     Class<?> vc = Class.forName(m0.owner(), false, van);
                     String name = m0.name();

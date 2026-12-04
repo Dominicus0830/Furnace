@@ -200,6 +200,11 @@ public final class VanillaBlockProbe {
         return out.toString();
     }
 
+    /** 빈 모양·꽉 찬 블록 상수의 상자 좌표(두 쪽을 한 번 견준다 — 정준 글이 shape:EMPTY/BLOCK 로 객체만 보므로 값도 같은지). */
+    public static String constantBoxes() {
+        return boxes(Shapes.empty()) + "|" + boxes(Shapes.block());
+    }
+
     /** 중립 지도: HERE 는 받은 상태, 바로 아래는 돌, 나머지는 공기. */
     static BlockState stateAt(BlockPos p, BlockState here) {
         if (p.equals(HERE)) return here;
@@ -265,6 +270,7 @@ public final class VanillaBlockProbe {
     /**
      * 이름·서술자가 같은 메서드 — c 에서 가상 호출이 닿는 선언(정적이면 위로 처음 선언한 클래스). 메서드 핸들로 그 멤버 하나만 찾는다:
      * 리플렉션 목록(getDeclaredMethods)은 shim 클래스에 합친 Paper 멤버의 형식(없는 라이브러리)까지 풀다 실패한다.
+     * findVirtual 은 클래스 사슬에 선언이 없으면 인터페이스 default 메서드도 찾는다 — 그때 decl 은 그 인터페이스다(받는 쪽 판정에서 소유 클래스와 다르게 나온다).
      */
     static Found find(Class<?> c, String name, String desc) {
         java.lang.invoke.MethodType t;
