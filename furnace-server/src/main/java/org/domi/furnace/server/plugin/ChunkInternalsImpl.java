@@ -1931,7 +1931,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public synchronized org.domi.furnace.api.nbt.NbtCompound save(boolean withId) {
             rethrowIfFailed();
             if (withId) {
-                var tag = entity.save();
+                var tag = entity.saveAsPassenger();   // 탄 엔티티의 save 거절(거짓)은 호환 계층이 한다 — 여기서는 승객까지 저장
                 if (tag == null) return null;
                 return ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.net.io.nbt.NbtTags.copy(tag)));
             }
@@ -1991,6 +1991,24 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     return r;
                 }
             });
+        }
+
+        @Override
+        public synchronized boolean ride(DetachedEntityData vehicle, boolean force) {
+            rethrowIfFailed();
+            return entity.mountInSandbox(((Detached) vehicle).entity, force);
+        }
+
+        @Override
+        public synchronized boolean dismount() {
+            rethrowIfFailed();
+            return entity.dismountInSandbox();
+        }
+
+        @Override
+        public synchronized boolean eject() {
+            rethrowIfFailed();
+            return entity.ejectInSandbox();
         }
 
         @Override
