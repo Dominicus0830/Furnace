@@ -129,6 +129,7 @@ public final class PlayerMelee {
         float speed = (float) PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED);   // getSpeed()
         boolean sweep = strong && !crit && !sprintHit && p.onGround() && walked < speed && ItemTools.itemName(weapon).endsWith("_sword");
         float before = healthOf(target);
+        double[] victimBefore = target instanceof Player v0 ? v0.saveVelocityForMelee() : null;   // 맞기 전 속도(바닐라 cmx.e: 보낸 뒤 되돌린다)
         boolean hurt = hurt(level, p, target, total, weapon);
         if (!hurt) {
             sound(level, p, "minecraft:entity.player.attack.nodamage");
@@ -144,7 +145,7 @@ public final class PlayerMelee {
             p.sprinting(false);
         }
         // 바닐라: 맞은 쪽이 ServerPlayer 이고 hurtMarked 면 틱 끝을 기다리지 않고 속도 패킷을 바로 보낸다
-        if (target instanceof Player victim) victim.sendPendingKnockback();
+        if (target instanceof Player victim) victim.sendNowAndRevert(victimBefore);
         if (sweep) {
             float l = 1.0F + (float) PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.SWEEPING_DAMAGE_RATIO) * f;
             AABB box = target.boundingBox().inflate(1.0, 0.25, 1.0);
