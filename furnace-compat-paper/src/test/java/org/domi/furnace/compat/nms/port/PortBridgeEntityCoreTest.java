@@ -168,4 +168,67 @@ class PortBridgeEntityCoreTest {
             assertEquals(expect, after);
         }
     }
+
+    /** 2차: 깃발 쓰기가 서버 엔티티에 닿고 깃발 읽기가 서버 값과 같다. */
+    @Test
+    void flagLinesMatchTheServer() {
+        Entity fox = spawn(EntityType.FOX);
+        var sFox = serverOf(fox, org.domi.furnace.server.entity.Fox.class);
+        for (boolean v : new boolean[] {true, false}) {
+            run(() -> EntityCorePorts.Fox$setDefending(fox, v));
+            assertEquals(v, (boolean) on(sFox::isDefending));
+            assertEquals(v, (boolean) on(() -> EntityCorePorts.Fox$isDefending(fox)));
+            run(() -> EntityCorePorts.Fox$setFaceplanted(fox, v));
+            assertEquals(v, (boolean) on(sFox::isFaceplanted));
+            assertEquals(v, (boolean) on(() -> EntityCorePorts.Fox$isFaceplanted(fox)));
+            run(() -> EntityCorePorts.Fox$setIsInterested(fox, v));
+            assertEquals(v, (boolean) on(sFox::isInterested));
+            assertEquals(v, (boolean) on(() -> EntityCorePorts.Fox$isInterested(fox)));
+        }
+        assertEquals(on(sFox::isPouncing), on(() -> EntityCorePorts.Fox$isPouncing(fox)));
+        assertEquals(on(sFox::isSleeping), on(() -> EntityCorePorts.Fox$isSleeping(fox)));
+
+        Entity panda = spawn(EntityType.PANDA);
+        var sPanda = serverOf(panda, org.domi.furnace.server.entity.Panda.class);
+        run(() -> sPanda.sit(true));
+        assertTrue(on(() -> EntityCorePorts.Panda$isSitting(panda)));
+        assertEquals(on(sPanda::isOnBack), on(() -> EntityCorePorts.Panda$isOnBack(panda)));
+
+        Entity bee = spawn(EntityType.BEE);
+        var sBee = serverOf(bee, org.domi.furnace.server.entity.Bee.class);
+        run(() -> EntityCorePorts.Bee$setHasNectar(bee, true));
+        assertTrue(on(sBee::hasNectar));
+        assertTrue(on(() -> EntityCorePorts.Bee$hasNectar(bee)));
+
+        Entity horse = spawn(EntityType.HORSE);
+        var sHorse = serverOf(horse, org.domi.furnace.server.entity.AbstractHorse.class);
+        run(() -> EntityCorePorts.AbstractHorse$setBred(horse, true));
+        assertTrue(on(sHorse::isBred));
+        assertTrue(on(() -> EntityCorePorts.AbstractHorse$isBred(horse)));
+        run(() -> sHorse.setEating(true));
+        assertTrue(on(() -> EntityCorePorts.AbstractHorse$isEating(horse)));
+        run(() -> EntityCorePorts.AbstractHorse$setStanding(horse, true));
+        assertTrue(on(() -> EntityCorePorts.AbstractHorse$isStanding(horse)));
+        assertFalse(on(sHorse::isEating), "standing up stops eating, like vanilla");
+
+        Entity camel = spawn(EntityType.CAMEL);
+        var sCamel = serverOf(camel, org.domi.furnace.server.entity.Camel.class);
+        assertEquals(on(sCamel::isInPoseTransition), on(() -> EntityCorePorts.Camel$isInPoseTransition(camel)));
+
+        Entity bat = spawn(EntityType.BAT);
+        var sBat = serverOf(bat, org.domi.furnace.server.entity.Bat.class);
+        sameDraw(sBat, () -> EntityCorePorts.Bat$getVoicePitch(bat), sBat::getVoicePitch);
+
+        Entity villager = spawn(EntityType.VILLAGER);
+        var sVillager = serverOf(villager, org.domi.furnace.server.entity.Villager.class);
+        assertEquals(on(sVillager::canBreed), on(() -> EntityCorePorts.Villager$canBreed(villager)));
+        assertEquals(on(sVillager::hasExcessFood), on(() -> EntityCorePorts.Villager$hasExcessFood(villager)));
+        assertEquals(on(sVillager::wantsMoreFood), on(() -> EntityCorePorts.Villager$wantsMoreFood(villager)));
+        assertTrue(on(() -> EntityCorePorts.Villager$wantsMoreFood(villager)), "a fresh villager has no food");
+
+        Entity rabbit = spawn(EntityType.RABBIT);
+        var sRabbit = serverOf(rabbit, org.domi.furnace.server.entity.Rabbit.class);
+        run(() -> EntityCorePorts.Rabbit$startJumping(rabbit));
+        assertTrue(on(sRabbit::isJumping));
+    }
 }
