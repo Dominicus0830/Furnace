@@ -1,7 +1,6 @@
 package furnaceo3;
 
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.Map;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -13,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -44,14 +44,14 @@ public final class VanillaBlockProbe {
     /** 그 멤버가 소유 클래스의 선언에 닿는 블록(등록 이름, 등록 순). 정적 멤버면 "-". 없으면 "". */
     public static String receivers(String owner, String name, String desc) throws Exception {
         Class<?> want = Class.forName(owner, false, LOADER);
-        Method decl = find(want, name, desc);
+        Found decl = find(want, name, desc);
         if (decl == null) return "";
-        if (Modifier.isStatic(decl.getModifiers())) return "-";
+        if (decl.isStatic()) return "-";
         StringBuilder sb = new StringBuilder();
         for (Block b : BuiltInRegistries.BLOCK) {
             if (!want.isInstance(b)) continue;
-            Method m = find(b.getClass(), name, desc);
-            if (m == null || m.getDeclaringClass() != want) continue;
+            Found m = find(b.getClass(), name, desc);
+            if (m == null || m.decl() != want) continue;
             if (sb.length() > 0) sb.append(',');
             sb.append(BuiltInRegistries.BLOCK.getKey(b));
         }
@@ -74,11 +74,10 @@ public final class VanillaBlockProbe {
      */
     public static String run(String owner, String name, String desc, String receiver, String stateBlocks) throws Exception {
         Class<?> oc = Class.forName(owner, false, LOADER);
-        Method m = find(oc, name, desc);
+        Found m = find(oc, name, desc);
         if (m == null) return "NOMEMBER";
-        m.setAccessible(true);
         Object self = receiver.equals("-") ? null : block(receiver);
-        Class<?>[] ps = m.getParameterTypes();
+        Class<?>[] ps = m.params();
         int prim = -1;
         for (int i = 0; i < ps.length; i++) if (ps[i] == int.class || ps[i] == boolean.class) prim = i;
         StringBuilder out = new StringBuilder();
@@ -92,8 +91,8 @@ public final class VanillaBlockProbe {
                     String r;
                     try {
                         r = canon(m.invoke(self, args));
-                    } catch (java.lang.reflect.InvocationTargetException e) {
-                        r = e.getCause() instanceof Unmodeled u ? "UNMODELED:" + u.getMessage() : "THREW:" + e.getCause().getClass().getName();
+                    } catch (Throwable e) {
+                        r = e instanceof Unmodeled u ? "UNMODELED:" + u.getMessage() : "THREW:" + e.getClass().getName();
                     }
                     out.append(stateKey(s)).append(prim < 0 ? "" : "/" + pv).append('\t').append(r).append('\n');
                 }
@@ -108,10 +107,10 @@ public final class VanillaBlockProbe {
      * 부른다(하위 클래스가 덮어쓰고 super 로만 부르는 선언도 그 선언의 몸통을 잰다).
      */
     public static String define(String owner, String name, String desc, String receiver) throws Exception {
-        Method m = find(Class.forName(owner, false, LOADER), name, desc);
+        Found m = find(Class.forName(owner, false, LOADER), name, desc);
         if (m == null) return "NOMEMBER";
-        java.lang.invoke.MethodHandle h = java.lang.invoke.MethodHandles.privateLookupIn(m.getDeclaringClass(), java.lang.invoke.MethodHandles.lookup())
-                .unreflectSpecial(m, m.getDeclaringClass());
+        java.lang.invoke.MethodHandle h = java.lang.invoke.MethodHandles.privateLookupIn(m.decl(), java.lang.invoke.MethodHandles.lookup())
+                .findSpecial(m.decl(), name, m.type(), m.decl());
         Block b = block(receiver);
         StateDefinition.Builder<Block, BlockState> builder = new StateDefinition.Builder<>(b);
         StringBuilder out = new StringBuilder();
@@ -246,35 +245,48 @@ public final class VanillaBlockProbe {
         if (v instanceof Enum<?> e) return e.getDeclaringClass().getName() + "." + e.name();
         if (v instanceof BlockState s) return "state:" + stateKey(s);
         if (v instanceof Block b) return "block:" + BuiltInRegistries.BLOCK.getKey(b);
-        if (v instanceof VoxelShape vs) return "shape:" + boxes(vs);
+        if (v instanceof VoxelShape vs) return vs == Shapes.empty() ? "shape:EMPTY" : vs == Shapes.block() ? "shape:BLOCK" : "shape:" + boxes(vs);
         return OPAQUE;
     }
 
-    /** 이름·서술자가 같은 메서드(선언 클래스에서 위로). */
-    static Method find(Class<?> c, String name, String desc) {
+    /** 찾은 메서드: 핸들(가상 호출 — 정적이면 정적), 선언 클래스, 정적인가, 형식. */
+    record Found(java.lang.invoke.MethodHandle h, Class<?> decl, boolean isStatic, java.lang.invoke.MethodType type) {
+        Class<?>[] params() { return type.parameterArray(); }
+
+        Object invoke(Object self, Object[] args) throws Throwable {
+            if (isStatic) return h.invokeWithArguments(args);
+            Object[] all = new Object[args.length + 1];
+            all[0] = self;
+            System.arraycopy(args, 0, all, 1, args.length);
+            return h.invokeWithArguments(all);
+        }
+    }
+
+    /**
+     * 이름·서술자가 같은 메서드 — c 에서 가상 호출이 닿는 선언(정적이면 위로 처음 선언한 클래스). 메서드 핸들로 그 멤버 하나만 찾는다:
+     * 리플렉션 목록(getDeclaredMethods)은 shim 클래스에 합친 Paper 멤버의 형식(없는 라이브러리)까지 풀다 실패한다.
+     */
+    static Found find(Class<?> c, String name, String desc) {
+        java.lang.invoke.MethodType t;
+        try {
+            t = java.lang.invoke.MethodType.fromMethodDescriptorString(desc, LOADER);
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
         for (Class<?> k = c; k != null; k = k.getSuperclass()) {
-            for (Method m : k.getDeclaredMethods()) if (m.getName().equals(name) && desc(m).equals(desc)) return m;
+            try {
+                java.lang.invoke.MethodHandles.Lookup lk = java.lang.invoke.MethodHandles.privateLookupIn(k, java.lang.invoke.MethodHandles.lookup());
+                try {
+                    java.lang.invoke.MethodHandle h = lk.findStatic(k, name, t);
+                    return new Found(h, lk.revealDirect(h).getDeclaringClass(), true, t);
+                } catch (NoSuchMethodException | IllegalAccessException e) {   // 정적이 아니면 findStatic 은 IllegalAccessException
+                    java.lang.invoke.MethodHandle h = lk.findVirtual(k, name, t);
+                    return new Found(h, lk.revealDirect(h).getDeclaringClass(), false, t);
+                }
+            } catch (NoSuchMethodException | IllegalAccessException e) {
+                // 이 클래스에서 안 보임(위의 private 등) — 위로
+            }
         }
         return null;
-    }
-
-    static String desc(Method m) {
-        StringBuilder sb = new StringBuilder("(");
-        for (Class<?> p : m.getParameterTypes()) sb.append(d(p));
-        return sb.append(')').append(d(m.getReturnType())).toString();
-    }
-
-    static String d(Class<?> c) {
-        if (c.isArray()) return "[" + d(c.getComponentType());
-        if (c == int.class) return "I";
-        if (c == boolean.class) return "Z";
-        if (c == void.class) return "V";
-        if (c == long.class) return "J";
-        if (c == float.class) return "F";
-        if (c == double.class) return "D";
-        if (c == byte.class) return "B";
-        if (c == short.class) return "S";
-        if (c == char.class) return "C";
-        return "L" + c.getName().replace('.', '/') + ";";
     }
 }
