@@ -174,3 +174,36 @@ class net.minecraft.world.entity.projectile.AbstractArrow = entity.AbstractArrow
 class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   canPickUpLoot()Z -> canPickUpLoot check=entity
   setCanPickUpLoot(Z)V -> setCanPickUpLoot check=entity
+# 6차(2026-12-04): 호글린·조글린 공격 애니, 마법사 일리저 시전 여부, 수호자 표적, 철골렘 분노 시간, 벌 집·벌집 금지 시간, 상인 소멸 지연, 벡스 수명, 드라운드 땅 찾기, 좀비 주민 경험치, 오징어 이동 벡터, 광차 레일 —
+#   Paper 1.21.1 javap 와 서버 몸통이 같은 필드·같은 한 줄 계산(서버 쪽 스레드 기준 — isCastingSpell 은 Paper 의 클라이언트 갈래가 서버에 없음, 같음).
+#   견줬으나 뺀 것: Bee.isFlapping(서버는 protected), Hoglin.canFallInLove(HoglinAi 조건 — 영역 3 기반 블록과 함께), AbstractMinecart.getDisplayOffset(서버 접근자 모양 확인 필요).
+class net.minecraft.world.entity.monster.hoglin.Hoglin = entity.Hoglin kind=entity
+  getAttackAnimationRemainingTicks()I -> getAttackAnimationRemainingTicks check=entity
+  canBeHunted()Z -> canBeHunted check=entity
+class net.minecraft.world.entity.monster.Zoglin = entity.Zoglin kind=entity
+  getAttackAnimationRemainingTicks()I -> getAttackAnimationRemainingTicks check=entity
+class net.minecraft.world.entity.monster.SpellcasterIllager = entity.SpellcasterIllager kind=entity
+  isCastingSpell()Z -> isCastingSpell check=entity
+class net.minecraft.world.entity.monster.Guardian = entity.Guardian kind=entity
+  hasActiveAttackTarget()Z -> hasActiveAttackTarget check=entity
+class net.minecraft.world.entity.animal.IronGolem = entity.IronGolem kind=entity
+  getRemainingPersistentAngerTime()I -> getRemainingPersistentAngerTime check=entity
+  setRemainingPersistentAngerTime(I)V -> setRemainingPersistentAngerTime check=entity
+class net.minecraft.world.entity.animal.Bee = entity.Bee kind=entity
+  hasHive()Z -> hasHive check=entity
+  setStayOutOfHiveCountdown(I)V -> setStayOutOfHiveCountdown check=entity
+class net.minecraft.world.entity.animal.horse.TraderLlama = entity.TraderLlama kind=entity
+  setDespawnDelay(I)V -> setDespawnDelay check=entity
+class net.minecraft.world.entity.npc.WanderingTrader = entity.WanderingTrader kind=entity
+  setDespawnDelay(I)V -> setDespawnDelay check=entity
+class net.minecraft.world.entity.monster.Vex = entity.Vex kind=entity
+  setLimitedLife(I)V -> setLimitedLife check=entity
+class net.minecraft.world.entity.monster.Drowned = entity.Drowned kind=entity
+  setSearchingForLand(Z)V -> setSearchingForLand check=entity
+class net.minecraft.world.entity.monster.ZombieVillager = entity.ZombieVillager kind=entity
+  setVillagerXp(I)V -> setVillagerXp check=entity
+class net.minecraft.world.entity.animal.Squid = entity.Squid kind=entity
+  hasMovementVector()Z -> hasMovementVector check=entity
+  setMovementVector(FFF)V -> setMovementVector check=entity
+class net.minecraft.world.entity.vehicle.AbstractMinecart = entity.AbstractMinecart kind=entity
+  isOnRails()Z -> isOnRails check=entity

@@ -440,4 +440,57 @@ class PortBridgeEntityCoreTest {
         assertFalse(on(sM::canPickUpLoot));
         assertFalse(on(() -> EntityCorePorts.Mob$canPickUpLoot(zom)));
     }
+
+    /** 6차: 호글린·마법사 일리저·수호자·철골렘·벌·상인·벡스·드라운드·오징어·광차 줄 — 스텁과 서버 직접 호출이 같다. */
+    @Test
+    void batchSixLines() {
+        Entity hoglin = spawn(EntityType.HOGLIN);
+        var sH = serverOf(hoglin, org.domi.furnace.server.entity.Hoglin.class);
+        assertEquals(on(sH::getAttackAnimationRemainingTicks), on(() -> EntityCorePorts.Hoglin$getAttackAnimationRemainingTicks(hoglin)));
+        assertEquals(on(sH::canBeHunted), on(() -> EntityCorePorts.Hoglin$canBeHunted(hoglin)));
+        Entity zoglin = spawn(EntityType.ZOGLIN);
+        var sZ = serverOf(zoglin, org.domi.furnace.server.entity.Zoglin.class);
+        assertEquals(on(sZ::getAttackAnimationRemainingTicks), on(() -> EntityCorePorts.Zoglin$getAttackAnimationRemainingTicks(zoglin)));
+
+        Entity evoker = spawn(EntityType.EVOKER);
+        var sE = serverOf(evoker, org.domi.furnace.server.entity.SpellcasterIllager.class);
+        assertEquals(on(sE::isCastingSpell), on(() -> EntityCorePorts.SpellcasterIllager$isCastingSpell(evoker)));
+
+        Entity guardian = spawn(EntityType.GUARDIAN);
+        var sGu = serverOf(guardian, org.domi.furnace.server.entity.Guardian.class);
+        assertEquals(on(sGu::hasActiveAttackTarget), on(() -> EntityCorePorts.Guardian$hasActiveAttackTarget(guardian)));
+
+        Entity golem = spawn(EntityType.IRON_GOLEM);
+        var sIg = serverOf(golem, org.domi.furnace.server.entity.IronGolem.class);
+        run(() -> EntityCorePorts.IronGolem$setRemainingPersistentAngerTime(golem, 123));
+        assertEquals(123, (int) on(sIg::getRemainingPersistentAngerTime));
+        assertEquals(123, (int) on(() -> EntityCorePorts.IronGolem$getRemainingPersistentAngerTime(golem)));
+
+        Entity bee = spawn(EntityType.BEE);
+        var sB = serverOf(bee, org.domi.furnace.server.entity.Bee.class);
+        assertEquals(on(sB::hasHive), on(() -> EntityCorePorts.Bee$hasHive(bee)));
+        run(() -> EntityCorePorts.Bee$setStayOutOfHiveCountdown(bee, 55));
+
+        Entity trader = spawn(EntityType.WANDERING_TRADER);
+        run(() -> EntityCorePorts.WanderingTrader$setDespawnDelay(trader, 777));
+
+        Entity vex = spawn(EntityType.VEX);
+        run(() -> EntityCorePorts.Vex$setLimitedLife(vex, 300));
+
+        Entity drowned = spawn(EntityType.DROWNED);
+        run(() -> EntityCorePorts.Drowned$setSearchingForLand(drowned, true));
+
+        Entity zv = spawn(EntityType.ZOMBIE_VILLAGER);
+        run(() -> EntityCorePorts.ZombieVillager$setVillagerXp(zv, 9));
+
+        Entity squid = spawn(EntityType.SQUID);
+        var sSq = serverOf(squid, org.domi.furnace.server.entity.Squid.class);
+        run(() -> EntityCorePorts.Squid$setMovementVector(squid, 0.1F, 0.0F, 0.0F));
+        assertTrue(on(sSq::hasMovementVector));
+        assertTrue(on(() -> EntityCorePorts.Squid$hasMovementVector(squid)));
+
+        Entity cart = spawn(EntityType.MINECART);
+        var sCa = serverOf(cart, org.domi.furnace.server.entity.AbstractMinecart.class);
+        assertEquals(on(sCa::isOnRails), on(() -> EntityCorePorts.AbstractMinecart$isOnRails(cart)));
+    }
 }
