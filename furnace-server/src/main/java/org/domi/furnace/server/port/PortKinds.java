@@ -42,6 +42,18 @@ public final class PortKinds {
         return type.cast(e);
     }
 
+    /**
+     * child 받는 쪽: 몹의 접근자가 돌려준 서버 딸린 객체(내비게이션·제어 등)가 그 클래스인지 확인한다. 몹이 그 객체를 아직 안 가졌거나(null) 다른 클래스면
+     * 조용히 다른 동작을 돌리지 않고 거절한다(설계 3.1).
+     */
+    public static <T> T child(Object child, Class<T> type, String what) {
+        if (child == null) throw new PortRefused(what, "the mob has no " + type.getSimpleName() + " on this server");
+        if (!type.isInstance(child)) {
+            throw new PortRefused(what, "the mob's " + type.getSimpleName() + " is a " + child.getClass().getSimpleName() + " on this server");
+        }
+        return type.cast(child);
+    }
+
     /** block 인자: 종류 객체의 기본 상태 번호 → 서버 블록 번호(서버 동작 코드가 scheduleTick·blockEvent 에 넘기는 그 번호). */
     public static int block(int baseState, String what) {
         if (baseState < 0 || baseState >= Blocks.get().stateCount()) throw new PortRefused(what, "unknown block state number " + baseState);
