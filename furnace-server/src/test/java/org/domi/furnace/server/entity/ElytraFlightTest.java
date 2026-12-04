@@ -196,10 +196,17 @@ class ElytraFlightTest {
         var p = player(true);
         assertTrue(ElytraFlight.tryToStartFallFlying(p));
         p.vitals().loadGameTypes(null, GameMode.CREATIVE, false);
-        p.vitals().setFlying(true);   // Player.travel: abilities.flying 이면 travel 뒤 플래그 7 끔
-        ElytraFlight.tick(p, null);
+        p.vitals().setFlying(true);   // Player.travel: abilities.flying 이면 super.travel(겉날개 활강 한 번) 뒤 y 속도 ×0.6 으로 되돌리고 플래그 7 끔
+        p.applyMove(0.5, -50.0, 0.5, 0.0F, 0.0F, false);
+        p.flyVx = 0.0; p.flyVy = -0.5; p.flyVz = 0.5;
+        var lvl = new PlayerMoveValidatorTest.Level();
+        ElytraFlight.tick(p, lvl);
+        assertTrue(p.isFallFlying(), "겉날개 travel 앞에서는 아직 켜져 있다");
+        p.motion().tick(lvl);
         assertFalse(p.isFallFlying());
         assertEquals(0, p.fallFlyTicks);
+        assertEquals(-0.5 * 0.6, p.flyVy, 1e-12, "창조 비행: y 속도는 travel 앞 값 × 0.6");
+        assertNotEquals(0.5, p.flyVz, "활강은 한 번 돌았다(수평 속도가 바뀜)");
         var q = player(true);
         assertTrue(ElytraFlight.tryToStartFallFlying(q));
         ElytraFlight.tick(q, null);
@@ -226,5 +233,31 @@ class ElytraFlightTest {
         }
         assertTrue(p.isFallFlying());
         assertEquals(expected, ItemTools.damage(p.inventory().get(ElytraFlight.CHEST_SLOT)));
+    }
+
+    @Test
+    void landingEndsTheFlightAndResetsFlyTicks() {
+        var p = player(true);
+        p.applyMove(0.5, -60.0, 0.5, 0.0F, 90.0F, false);   // 슈퍼플랫 바닥 위, 아래를 봄
+        assertTrue(ElytraFlight.tryToStartFallFlying(p));
+        p.flyVx = 0.0; p.flyVy = -1.0; p.flyVz = 0.0;
+        var lvl = new PlayerMoveValidatorTest.Level();
+        ElytraFlight.tick(p, lvl);
+        p.motion().tick(lvl);
+        assertFalse(p.isFallFlying(), "땅에 닿으면 해제");
+        assertEquals(0, p.fallFlyTicks);
+    }
+
+    @Test
+    void tinyVelocityComponentsAreZeroedLikeAiStep() {
+        var p = player(true);
+        p.applyMove(0.5, -50.0, 0.5, 0.0F, 0.0F, false);
+        assertTrue(ElytraFlight.tryToStartFallFlying(p));
+        p.flyVx = 0.002; p.flyVy = 0.0; p.flyVz = 0.0;
+        var lvl = new PlayerMoveValidatorTest.Level();
+        ElytraFlight.tick(p, lvl);
+        p.motion().tick(lvl);
+        double[] expected = ElytraFlight.glide(0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0F, ElytraFlight.GRAVITY);
+        assertEquals(expected[0], p.flyVx, 1e-12, "0.003 미만 x 는 0 으로 시작");
     }
 }

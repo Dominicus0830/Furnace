@@ -74,16 +74,12 @@ public final class ElytraFlight {
      */
     public static void tick(Player p, ChunkLevel level) {
         updateFallFlying(p, level);
-        if (p.isFallFlying()) {
-            if (!p.wasTouchingWater) {
-                travel(p, level);
-            } else {   // 물 분기가 겉날개 분기를 가린다 — 물 이동은 서버가 굴리지 않아 이동 패킷 변위로 이어 간다(용암 분기는 아직 없다)
-                double[] m = p.knownMovement();
-                p.flyVx = m[0]; p.flyVy = m[1]; p.flyVz = m[2];
-            }
+        if (p.isFallFlying() && p.wasTouchingWater) {   // 물 분기가 겉날개 분기를 가린다 — 물 이동은 서버가 굴리지 않아 이동 패킷 변위로 이어 간다(용암 분기는 아직 없다)
+            double[] m = p.knownMovement();
+            p.flyVx = m[0]; p.flyVy = m[1]; p.flyVz = m[2];
         }
-        // Player.travel: 창조 비행 중이고 탈것이 아니면 travel 뒤 공유 플래그 7 을 끈다
-        if (p.vitals().isFlying() && p.vehicle() == null) p.setFallFlying(false);
+        // 겉날개 travel 은 같은 틱 뒤의 PlayerMotion.tick 이 한다(아래 fallFlyTicks 는 그 앞 값 — 땅에 닿아 풀리면 motion 이 0 으로)
+        // Player.travel 의 창조 비행 갈래(겉날개 travel 뒤 플래그 7 을 끈다)는 PlayerMotion.elytraBody 가 travel 에 이어서 한다
         p.fallFlyTicks = p.isFallFlying() ? p.fallFlyTicks + 1 : 0;
     }
 
@@ -152,35 +148,8 @@ public final class ElytraFlight {
         return (float) ((speedBefore - speedAfter) * 10.0 - 3.0);
     }
 
-    /** travel 겉날개 분기(서버 몫): 낙하 거리 보정 → 공식 → move(SELF) 충돌 → 운동에너지 피해 → 땅이면 해제. */
+    /** travel 겉날개 분기: 실제 계산은 서버 물리 그림자(PlayerMotion.elytraBody)가 한다(같은 move·충돌·칸 안 효과). level 이 null 이면 아무것도 안 한다. */
     static void travel(Player p, ChunkLevel level) {
-        double gravity = GRAVITY;
-        if (p.flyVy <= 0.0 && p.vitals().hasEffect(MobEffect.SLOW_FALLING)) gravity = Math.min(gravity, 0.01);
-        p.vitals().checkSlowFallDistance(p.flyVy);   // Entity.checkSlowFallDistance
-        double[] look = org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());
-        double speedBefore = Math.sqrt(p.flyVx * p.flyVx + p.flyVz * p.flyVz);
-        double[] v = glide(p.flyVx, p.flyVy, p.flyVz, look[0], look[1], look[2], p.pitch(), gravity);
-        p.flyVx = v[0];
-        p.flyVy = v[1];
-        p.flyVz = v[2];
-        if (level == null) return;
-        // Entity.move(SELF): 엔티티(배·셜커)·월드 보더·블록 충돌(걸어 오르기·블록 속도 계수는 아직 없다)
-        AABB box = p.boundingBox();
-        double[] m = Entity.collideBoundingBox(level, p, box, v[0], v[1], v[2]);
-        boolean collX = !Entity.equalish(v[0], m[0]), collZ = !Entity.equalish(v[2], m[2]);
-        boolean vertical = v[1] != m[1];
-        boolean ground = vertical && v[1] < 0.0;
-        if (collX) p.flyVx = 0.0;
-        if (collZ) p.flyVz = 0.0;
-        if (vertical) p.flyVy = 0.0;   // Block.updateEntityAfterFallOn 기본(y 속도 0)
-        if (collX || collZ) {
-            double speedAfter = Math.sqrt(p.flyVx * p.flyVx + p.flyVz * p.flyVz);
-            float dmg = crashDamage(speedBefore, speedAfter);
-            if (dmg > 0.0F) {
-                Shields.playSoundExceptSelf(p, level, (int) dmg > 4 ? "minecraft:entity.player.big_fall" : "minecraft:entity.player.small_fall", 1.0F, 1.0F);
-                p.vitals().hurt(DamageType.byKey("fly_into_wall"), dmg);
-            }
-        }
-        if (ground) p.setFallFlying(false);
+        if (level != null) p.motion().elytraTravel(level);
     }
 }
