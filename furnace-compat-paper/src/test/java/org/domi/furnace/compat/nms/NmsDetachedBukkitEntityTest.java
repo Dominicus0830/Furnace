@@ -254,6 +254,87 @@ class NmsDetachedBukkitEntityTest {
         }
     }
 
+    /** Paper: 월드 밖 엔티티의 효과 변경도 부른 때 EntityPotionEffectEvent 를 낸다(취소·덮기). 넣을 때는 그 결정을 이벤트 없이 쓴다 — 한 번만 난다. */
+    @Test
+    void potionEffectEventsFireWhenCalledAndAreNotRefiredWhenAdded() {
+        Entity cow = create("minecraft:cow", -6.5, 3.5);
+        var b = (org.bukkit.craftbukkit.entity.CraftLivingEntity) cow.getBukkitEntity();
+        List<String> seen = new CopyOnWriteArrayList<>();
+        boolean[] cancelSlow = {true};
+        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
+            var ev = (org.bukkit.event.entity.EntityPotionEffectEvent) e;
+            seen.add(ev.getAction() + ":" + ev.getCause() + ":" + ev.getModifiedType().getKey().getKey());
+            if (cancelSlow[0] && ev.getModifiedType() == org.bukkit.potion.PotionEffectType.SLOWNESS) ev.setCancelled(true);
+        }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+        org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
+        try {
+            assertTrue(b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 1)));
+            assertTrue(b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS, 200, 0)), "Paper addPotionEffect 는 취소돼도 true");
+            assertTrue(b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SPEED));
+            assertFalse(b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS), "취소한 효과는 없다");
+            assertEquals(List.of("ADDED:PLUGIN:speed", "ADDED:PLUGIN:slowness"), seen);
+
+            seen.clear();
+            assertTrue(on(() -> level.addFreshEntity(cow, SpawnReason.CUSTOM)));
+            assertEquals(List.of(), seen, "넣을 때 효과 이벤트를 다시 내지 않는다");
+            var world = on(() -> new org.bukkit.potion.PotionEffectType[] {
+                    b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SPEED) ? org.bukkit.potion.PotionEffectType.SPEED : null,
+                    b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS) ? org.bukkit.potion.PotionEffectType.SLOWNESS : null});
+            assertEquals(org.bukkit.potion.PotionEffectType.SPEED, world[0], "넣은 엔티티에 걸린 효과");
+            assertEquals(null, world[1], "취소한 효과는 넣은 엔티티에도 없다(그때의 결정을 쓴다)");
+            on(() -> { b.remove(); return null; });
+        } finally {
+            org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().unregister(rl);
+        }
+    }
+
+    /** 덮기 결정(override)도 넣을 때 그대로 재생된다 — 처리기가 덮기를 막은 결과가 넣은 엔티티에 남고 이벤트는 다시 나지 않는다. */
+    @Test
+    void potionOverrideDecisionIsReplayedWhenAdded() {
+        Entity cow = create("minecraft:cow", -6.5, 3.5);
+        var b = (org.bukkit.craftbukkit.entity.CraftLivingEntity) cow.getBukkitEntity();
+        List<String> seen = new CopyOnWriteArrayList<>();
+        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
+            var ev = (org.bukkit.event.entity.EntityPotionEffectEvent) e;
+            seen.add(ev.getAction() + ":" + ev.isOverride());
+            ev.setOverride(false);   // 센 효과가 덮을 때지만 처리기가 막는다
+        }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+        org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
+        try {
+            b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 100, 0));
+            b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 3));
+            assertEquals(0, b.getPotionEffect(org.bukkit.potion.PotionEffectType.SPEED).getAmplifier(), "덮기를 막아 약한 효과가 남는다");
+            seen.clear();
+            assertTrue(on(() -> level.addFreshEntity(cow, SpawnReason.CUSTOM)));
+            assertEquals(List.of(), seen);
+            assertEquals(0, on(() -> b.getPotionEffect(org.bukkit.potion.PotionEffectType.SPEED).getAmplifier()), "넣은 엔티티에도 덮은 결과");
+            on(() -> { b.remove(); return null; });
+        } finally {
+            org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().unregister(rl);
+        }
+    }
+
+    /** 이벤트로 취소한 효과를 가진 채 넣지 않고 지워도(제거) 세션은 멀쩡하고 이벤트는 다시 나지 않는다. */
+    @Test
+    void detachedEntityWithPotionDecisionsCanBeRemovedWithoutAdding() {
+        Entity cow = create("minecraft:cow", -6.5, 3.5);
+        var b = (org.bukkit.craftbukkit.entity.CraftLivingEntity) cow.getBukkitEntity();
+        List<String> seen = new CopyOnWriteArrayList<>();
+        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> seen.add("x"),
+                org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+        org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
+        try {
+            b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 1));
+            assertEquals(1, seen.size());
+            b.remove();
+            assertTrue(b.isDead() || !b.isValid());
+            assertEquals(1, seen.size(), "제거가 효과 이벤트를 다시 내지 않는다");
+            assertTrue(b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SPEED), "제거해도 읽기는 그대로");
+        } finally {
+            org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().unregister(rl);
+        }
+    }
+
     @Test
     void teleportOfADetachedEntityFollowsPaper() {
         Entity pig = create("minecraft:pig", 0.5, 50.5);
