@@ -145,6 +145,8 @@ class LinkInferTest {
     static final String BOOL_P = "Lnet/minecraft/world/level/block/state/properties/BooleanProperty;";
     static final String PROP = "net/minecraft/world/level/block/state/properties/Property";
     static final String VS = "L" + LinkInfer.VOXEL_SHAPE + ";";
+    static final String DIR_P = "Lnet/minecraft/world/level/block/state/properties/DirectionProperty;";
+    static final String LR = "Lnet/minecraft/world/level/LevelReader;", POS = "L" + LinkInfer.BLOCK_POS + ";";
 
     static final String BLOCK_PAPER = String.join("\n",
             "#furnace-sig-table\t2\tpaper-server-test",
@@ -157,6 +159,7 @@ class LinkInferTest {
             "F\t26\t" + CROP + "\tBY_AGE\t[" + VS + "\t-",
             "F\t25\t" + CROP + "\tLOW\t" + VS + "\t-",
             "F\t25\t" + CROP + "\tHIGH\t" + VS + "\t-",
+            "F\t26\t" + CROP + "\tFACING\t" + DIR_P + "\t-",
             "");
 
     @Test
@@ -178,7 +181,9 @@ class LinkInferTest {
                 {"getShape", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)" + VS}, {"shapeByAge", "(" + SD + ")" + VS},
                 {"shapeByLit", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)" + VS}, {"shapeTwoStates", "(" + SD + SD + ")" + VS},
                 {"shapeByLitReturns", "(" + SD + ")" + VS}, {"emptyShape", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)" + VS},
-                {"fullShape", "(" + SD + ")" + VS}, {"otherStaticShape", "(" + SD + ")" + VS}};
+                {"fullShape", "(" + SD + ")" + VS}, {"otherStaticShape", "(" + SD + ")" + VS},
+                {"canSurvive", "(" + SD + LR + POS + ")Z"}, {"isValidBonemealTarget", "(" + LR + POS + SD + ")Z"}, {"fluidAbove", "(" + SD + LR + POS + ")Z"},
+                {"backSolid", "(" + SD + LR + POS + ")Z"}, {"belowWithExtra", "(" + SD + LR + POS + "I)Z"}};
         for (String[] m : members) inf.shells.add(new LinkInfer.Shell(CROP, m[0], m[1], Opcodes.ACC_PUBLIC));
         Map<String, String> vanillaAliases = new java.util.HashMap<>(), paperAliases = new java.util.HashMap<>();
         try (ZipFile zf = new ZipFile(jar.toFile())) {
@@ -210,8 +215,12 @@ class LinkInferTest {
                 "shapeByAge", "@idiom(block-shape-array, " + Links.fingerprint(CROP, "BY_AGE") + ", " + age + ") pure",
                 "shapeByLit", "@idiom(block-shape-pick, " + lit + ", net.minecraft.zz.Crop.HIGH, net.minecraft.zz.Crop.LOW) pure",
                 "shapeByLitReturns", "@idiom(block-shape-pick, " + lit + ", net.minecraft.zz.Crop.HIGH, net.minecraft.zz.Crop.LOW) pure",
-                "emptyShape", "@idiom(block-shape-empty) pure", "fullShape", "@idiom(block-shape-full) pure"), got,
-                "twoStates·shapeTwoStates(상태 인자 둘)는 후보가 아니다 — 겹침의 상태 자리가 갈리지 않게. defineOther 는 같은 꼴이어도 상태 정의 메서드가 아니다. otherStaticShape(Shapes 의 다른 정적 메서드)는 상수가 아니다");
+                "emptyShape", "@idiom(block-shape-empty) pure", "fullShape", "@idiom(block-shape-full) pure",
+                "canSurvive", "@idiom(block-neighbor-solid, net.minecraft.core.Direction.DOWN) read=any",
+                "isValidBonemealTarget", "@idiom(block-neighbor-air, net.minecraft.core.Direction.UP) read=any",
+                "fluidAbove", "@idiom(block-neighbor-fluid-empty, net.minecraft.core.Direction.UP) read=any",
+                "backSolid", "@idiom(block-back-solid, " + Links.fingerprint(CROP, "FACING") + ") read=any"), got,
+                "twoStates·shapeTwoStates(상태 인자 둘)는 후보가 아니다 — 겹침의 상태 자리가 갈리지 않게. defineOther 는 같은 꼴이어도 상태 정의 메서드가 아니다. otherStaticShape(Shapes 의 다른 정적 메서드)는 상수가 아니다. belowWithExtra(다른 인자 더 있음)는 이웃 읽기 겹침 꼴이 아니다");
         Map<String, String> bad = new TreeMap<>();
         for (Map.Entry<LinkInfer.Candidate, String> e : inf.typeRejected.entrySet()) bad.put(e.getKey().m().name(), e.getValue());
         assertEquals(Map.of("isLit", "Paper body differs from the vanilla body"), bad);
@@ -356,6 +365,45 @@ class LinkInferTest {
                 mv.visitInsn(Opcodes.ARETURN);
             });
         }
+        // 이웃 읽기: level.getBlockState(pos.below()).isSolid() · (level, pos, state) 꼴 above isAir · getFluidState(above).isEmpty · 방향 뒤 isSolid
+        String gs = "(" + POS + ")" + SD;
+        for (String name : new String[] {"canSurvive", "belowWithExtra"}) {
+            method(cw, name, "(" + SD + LR + POS + (name.equals("canSurvive") ? "" : "I") + ")Z", mv -> {
+                mv.visitVarInsn(Opcodes.ALOAD, 2);
+                mv.visitVarInsn(Opcodes.ALOAD, 3);
+                mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LinkInfer.BLOCK_POS, "below", "()" + POS, false);
+                mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/LevelReader", "getBlockState", gs, true);
+                mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, STATE, "isSolid", "()Z", false);
+                mv.visitInsn(Opcodes.IRETURN);
+            });
+        }
+        method(cw, "isValidBonemealTarget", "(" + LR + POS + SD + ")Z", mv -> {
+            mv.visitVarInsn(Opcodes.ALOAD, 1);
+            mv.visitVarInsn(Opcodes.ALOAD, 2);
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LinkInfer.BLOCK_POS, "above", "()" + POS, false);
+            mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/LevelReader", "getBlockState", gs, true);
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, STATE, "isAir", "()Z", false);
+            mv.visitInsn(Opcodes.IRETURN);
+        });
+        method(cw, "fluidAbove", "(" + SD + LR + POS + ")Z", mv -> {
+            mv.visitVarInsn(Opcodes.ALOAD, 2);
+            mv.visitVarInsn(Opcodes.ALOAD, 3);
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LinkInfer.BLOCK_POS, "above", "()" + POS, false);
+            mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/LevelReader", "getFluidState", "(" + POS + ")L" + LinkInfer.FLUID_STATE + ";", true);
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LinkInfer.FLUID_STATE, "isEmpty", "()Z", false);
+            mv.visitInsn(Opcodes.IRETURN);
+        });
+        method(cw, "backSolid", "(" + SD + LR + POS + ")Z", mv -> {
+            mv.visitVarInsn(Opcodes.ALOAD, 2);
+            mv.visitVarInsn(Opcodes.ALOAD, 3);
+            getValue(mv, 1, "FACING", DIR_P);
+            mv.visitTypeInsn(Opcodes.CHECKCAST, LinkInfer.DIRECTION);
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LinkInfer.DIRECTION, "getOpposite", "()L" + LinkInfer.DIRECTION + ";", false);
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LinkInfer.BLOCK_POS, "relative", "(L" + LinkInfer.DIRECTION + ";)" + POS, false);
+            mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/LevelReader", "getBlockState", gs, true);
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, STATE, "isSolid", "()Z", false);
+            mv.visitInsn(Opcodes.IRETURN);
+        });
         // 고르기의 두 반환 꼴: ifeq L; HIGH; areturn; L: LOW; areturn
         method(cw, "shapeByLitReturns", "(" + SD + ")" + VS, mv -> {
             Label low = new Label();

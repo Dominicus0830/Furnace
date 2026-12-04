@@ -16,10 +16,15 @@ class net.minecraft.world.level.block.AnvilBlock
 class net.minecraft.world.level.block.AttachedStemBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) pure via=G1 proof=shape
   getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> @idiom(block-shape-map, #0821c6ff10, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) pure via=G1 proof=shape
+class net.minecraft.world.level.block.AzaleaBlock
+  isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-neighbor-fluid-empty, net.minecraft.core.Direction.UP) read=any via=G1 proof=shape
+class net.minecraft.world.level.block.BambooSaplingBlock
+  isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-neighbor-air, net.minecraft.core.Direction.UP) read=any via=G1 proof=shape
 class net.minecraft.world.level.block.BambooStalkBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_1, net.minecraft.world.level.block.state.properties.BlockStateProperties.BAMBOO_LEAVES, net.minecraft.world.level.block.state.properties.BlockStateProperties.STAGE) pure via=G1 proof=shape
   isRandomlyTicking(Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-state-int-eq, net.minecraft.world.level.block.state.properties.BlockStateProperties.STAGE, 0) pure via=G1 proof=shape
 class net.minecraft.world.level.block.BannerBlock
+  canSurvive(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z -> @idiom(block-neighbor-solid, net.minecraft.core.Direction.DOWN) read=any via=G1 proof=shape
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.ROTATION_16) pure via=G1 proof=shape
 class net.minecraft.world.level.block.BarrelBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN) pure via=G1 proof=shape
@@ -55,6 +60,7 @@ class net.minecraft.world.level.block.ButtonBlock
 class net.minecraft.world.level.block.CactusBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_15) pure via=G1 proof=shape
 class net.minecraft.world.level.block.CakeBlock
+  canSurvive(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z -> @idiom(block-neighbor-solid, net.minecraft.core.Direction.DOWN) read=any via=G1 proof=shape
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.BITES) pure via=G1 proof=shape
   getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> @idiom(block-shape-array, net.minecraft.world.level.block.CakeBlock.SHAPE_BY_BITE, net.minecraft.world.level.block.state.properties.BlockStateProperties.BITES) pure via=G1 proof=shape
 class net.minecraft.world.level.block.CampfireBlock
@@ -62,6 +68,7 @@ class net.minecraft.world.level.block.CampfireBlock
 class net.minecraft.world.level.block.CandleBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.CANDLES, net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) pure via=G1 proof=shape
 class net.minecraft.world.level.block.CandleCakeBlock
+  canSurvive(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z -> @idiom(block-neighbor-solid, net.minecraft.core.Direction.DOWN) read=any via=G1 proof=shape
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT) pure via=G1 proof=shape
 class net.minecraft.world.level.block.CarvedPumpkinBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) pure via=G1 proof=shape
@@ -131,6 +138,8 @@ class net.minecraft.world.level.block.FrostedIceBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_3) pure via=G1 proof=shape
 class net.minecraft.world.level.block.GlazedTerracottaBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) pure via=G1 proof=shape
+class net.minecraft.world.level.block.GrassBlock
+  isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-neighbor-air, net.minecraft.core.Direction.UP) read=any via=G1 proof=shape
 class net.minecraft.world.level.block.GrindstoneBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.world.level.block.state.properties.BlockStateProperties.ATTACH_FACE) pure via=G1 proof=shape
 class net.minecraft.world.level.block.GrowingPlantHeadBlock
@@ -184,11 +193,15 @@ class net.minecraft.world.level.block.LiquidBlock
   getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> @idiom(block-shape-empty) pure via=G1 proof=shape
 class net.minecraft.world.level.block.LoomBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) pure via=G1 proof=shape
+class net.minecraft.world.level.block.MangroveLeavesBlock
+  isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-neighbor-air, net.minecraft.core.Direction.DOWN) read=any via=G1 proof=shape
 class net.minecraft.world.level.block.MangrovePropaguleBlock
   #3c2fbdb8cd(Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-state-int-eq, net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_4, 4) pure via=G1 proof=shape
   #dd065ca9df(Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-state-get, net.minecraft.world.level.block.state.properties.BlockStateProperties.HANGING) pure via=G1 proof=shape
 class net.minecraft.world.level.block.MangroveRootsBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) pure via=G1 proof=shape
+class net.minecraft.world.level.block.MossBlock
+  isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-neighbor-air, net.minecraft.core.Direction.UP) read=any via=G1 proof=shape
 class net.minecraft.world.level.block.MudBlock
   getBlockSupportShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> @idiom(block-shape-full) pure via=G1 proof=shape
   getVisualShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> @idiom(block-shape-full) pure via=G1 proof=shape
@@ -200,6 +213,8 @@ class net.minecraft.world.level.block.NetherWartBlock
   isRandomlyTicking(Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-state-int-lt, net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_3, 3) pure via=G1 proof=shape
 class net.minecraft.world.level.block.NoteBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.NOTEBLOCK_INSTRUMENT, net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED, net.minecraft.world.level.block.state.properties.BlockStateProperties.NOTE) pure via=G1 proof=shape
+class net.minecraft.world.level.block.NyliumBlock
+  isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-neighbor-air, net.minecraft.core.Direction.UP) read=any via=G1 proof=shape
 class net.minecraft.world.level.block.ObserverBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED) pure via=G1 proof=shape
 class net.minecraft.world.level.block.PiglinWallSkullBlock
@@ -235,6 +250,8 @@ class net.minecraft.world.level.block.RepeaterBlock
 class net.minecraft.world.level.block.RespawnAnchorBlock
   #4f5f0a6b56(Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-state-int-lt, net.minecraft.world.level.block.state.properties.BlockStateProperties.RESPAWN_ANCHOR_CHARGES, 4) pure via=G1 proof=shape
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.RESPAWN_ANCHOR_CHARGES) pure via=G1 proof=shape
+class net.minecraft.world.level.block.RootedDirtBlock
+  isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-neighbor-air, net.minecraft.core.Direction.DOWN) read=any via=G1 proof=shape
 class net.minecraft.world.level.block.RotatedPillarBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS) pure via=G1 proof=shape
 class net.minecraft.world.level.block.SaplingBlock
@@ -275,6 +292,7 @@ class net.minecraft.world.level.block.SoulSandBlock
 class net.minecraft.world.level.block.StairBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.world.level.block.state.properties.BlockStateProperties.HALF, net.minecraft.world.level.block.state.properties.BlockStateProperties.STAIRS_SHAPE, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) pure via=G1 proof=shape
 class net.minecraft.world.level.block.StandingSignBlock
+  canSurvive(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z -> @idiom(block-neighbor-solid, net.minecraft.core.Direction.DOWN) read=any via=G1 proof=shape
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.ROTATION_16, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) pure via=G1 proof=shape
 class net.minecraft.world.level.block.StemBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_7) pure via=G1 proof=shape
@@ -316,6 +334,7 @@ class net.minecraft.world.level.block.VaultBlock
 class net.minecraft.world.level.block.VineBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.UP, net.minecraft.world.level.block.state.properties.BlockStateProperties.NORTH, net.minecraft.world.level.block.state.properties.BlockStateProperties.EAST, net.minecraft.world.level.block.state.properties.BlockStateProperties.SOUTH, net.minecraft.world.level.block.state.properties.BlockStateProperties.WEST) pure via=G1 proof=shape
 class net.minecraft.world.level.block.WallBannerBlock
+  canSurvive(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z -> @idiom(block-back-solid, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) read=any via=G1 proof=shape
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) pure via=G1 proof=shape
   getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> @idiom(block-shape-map, #f4e7601a43, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) pure via=G1 proof=shape
 class net.minecraft.world.level.block.WallBlock
@@ -325,6 +344,7 @@ class net.minecraft.world.level.block.WallHangingSignBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) pure via=G1 proof=shape
   getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> @idiom(block-shape-map, #19994d450b, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) pure via=G1 proof=shape
 class net.minecraft.world.level.block.WallSignBlock
+  canSurvive(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z -> @idiom(block-back-solid, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) read=any via=G1 proof=shape
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) pure via=G1 proof=shape
   getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> @idiom(block-shape-map, #ee134db732, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) pure via=G1 proof=shape
 class net.minecraft.world.level.block.WallSkullBlock
