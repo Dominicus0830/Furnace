@@ -105,10 +105,15 @@ public final class TypeKit {
                         : switch (r.nextInt(3)) { case 0 -> Long.MAX_VALUE; case 1 -> (long) r.nextInt(0, 64); default -> (long) r.nextInt(0, 4096); });
         factory("java.util.UUID", "<init>", new String[]{"long", "long"}, PRIMS.get("long"), PRIMS.get("long"));
         factory("net.minecraft.util.RandomSource", "create", new String[]{"long"}, PRIMS.get("long"));
+        // 기억 값(영역 3): 값은 글·긴 수·없음 가운데 하나, 유효 틱은 경계값 포함 긴 수(Long.MAX_VALUE = 영구)
+        factory("net.minecraft.world.entity.ai.memory.ExpirableValue", "of", new String[]{"java.lang.Object", "long"},
+                (r, b) -> b >= 0 ? (b % 5 == 0 ? null : b % 5 == 1 ? (Object) Long.valueOf(b) : STRINGS[b % STRINGS.length]) : r.nextInt(3) == 0 ? null : r.nextBoolean() ? (Object) Long.valueOf(r.nextInt(100)) : randomString(r),
+                PRIMS.get("long"));
         STAND_INS.put("net.minecraft.core.Position", "net.minecraft.world.phys.Vec3");
         STAND_INS.put("net.minecraft.core.Vec3i", "net.minecraft.core.Vec3i");
         STAND_INS.put("java.lang.Object", "@self");
 
+        LOWERERS.put("net.minecraft.world.entity.ai.memory.ExpirableValue", new String[]{"getValue()", "getTimeToLive()"});
         LOWERERS.put("net.minecraft.core.Vec3i", new String[]{"getX()", "getY()", "getZ()"});
         LOWERERS.put("net.minecraft.world.level.ChunkPos", new String[]{"x", "z"});
         LOWERERS.put("net.minecraft.world.phys.Vec3", new String[]{"x", "y", "z"});
