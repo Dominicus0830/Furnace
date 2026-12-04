@@ -291,6 +291,10 @@ public final class PlayerMotion implements MotionBody {
             waterHeight = out[3];
         }
         wasTouchingWater = touchingWater;
+        if (touchingWater) {   // updateInWaterStateAndDoFluidPushing: 물에 닿으면 낙하 거리 초기화·불 끄기
+            p.vitals().resetFallDistance();
+            p.clearFire();
+        }
         if (!touchingUnloadedChunk()) {
             double lavaSpeed = level.ultraWarm() ? 0.007 : 0.0023333333333333335;
             Entity.scanFluid(level, box(), false, pushed, true, vx, vz, lavaSpeed, out);

@@ -25,10 +25,18 @@ public final class PlayerMovementEmission {
 
     /** 한 이동(변위 dx,dy,dz 후 위치 x,y,z). */
     public void onMove(ChunkLevel level, Player p, double x, double y, double z, double dx, double dy, double dz, boolean onGround, boolean inWater) {
+        onMove(level, p, x, y, z, dx, dy, dz, onGround, inWater, p.serverMovement());
+    }
+
+    /**
+     * 같은 이동에 서버 속도(헤엄 소리 크기의 deltaMovement)를 따로 준다 — 서버 travel 의 move(그림자)는 그림자 속도를 쓴다.
+     * 바닐라는 클라이언트 move 와 서버 travel move 가 같은 Entity.move 라 걸음 거리·소리·stepOn 이 두 번 일어난다.
+     */
+    public void onMove(ChunkLevel level, Player p, double x, double y, double z, double dx, double dy, double dz, boolean onGround, boolean inWater, double[] motion) {
         if (level == null || p.vehicle() != null) return;
         Pos legacy = new Pos(Entity.floor(x), Entity.floor(y - 0.2F), Entity.floor(z));
         int legacyState = level.getBlockState(legacy);
-        if (onGround) stepOn(level, legacy, legacyState, p);
+        if (onGround) stepOn(level, legacy, legacyState, p, x, y, z);
         boolean flying = p.vitals().isFlying();
         // Player.getMovementEmission: 날거나 땅에서 웅크리면 NONE
         if (flying || onGround && p.sneaking()) return;
@@ -40,13 +48,13 @@ public final class PlayerMovementEmission {
         moveDist += (float) Math.sqrt(dx * dx + ey * ey + dz * dz) * 0.6F;
         if (moveDist > nextStep && !B.isAir(onState)) {
             boolean same = onPos.equals(legacy);
-            boolean any = effects(level, p, x, y, z, legacy, legacyState, true, same, onGround, dy, inWater);
-            if (!same) any |= effects(level, p, x, y, z, onPos, onState, false, true, onGround, dy, inWater);
+            boolean any = effects(level, p, x, y, z, legacy, legacyState, true, same, onGround, dy, inWater, motion);
+            if (!same) any |= effects(level, p, x, y, z, onPos, onState, false, true, onGround, dy, inWater, motion);
             if (any) {
                 nextStep = (int) moveDist + 1;
             } else if (inWater) {
                 nextStep = (int) moveDist + 1;
-                waterSwimSound(level, p, x, y, z);
+                waterSwimSound(level, p, x, y, z, motion);
                 level.gameEvent(GameEvent.SWIM, new Vec3(x, y, z), GameEventContext.of(p));
             }
         }
@@ -55,11 +63,11 @@ public final class PlayerMovementEmission {
     private static boolean climbable(int state) { return B.isTag(state, "minecraft:climbable") || B.is(state, POWDER_SNOW); }
 
     private boolean effects(ChunkLevel level, Player p, double x, double y, double z, Pos pos, int state, boolean playStepSound, boolean event,
-                            boolean onGround, double dy, boolean inWater) {
+                            boolean onGround, double dy, boolean inWater, double[] motion) {
         if (B.isAir(state)) return false;
         boolean crouching = p.sneaking() && !p.vitals().isFlying();
         if ((onGround || climbable(state) || crouching && dy == 0.0) && !p.swimming) {
-            if (playStepSound) walkingStepSound(level, p, x, y, z, pos, state, inWater);
+            if (playStepSound) walkingStepSound(level, p, x, y, z, pos, state, inWater, motion);
             if (event) level.gameEvent(GameEvent.STEP, new Vec3(x, y, z), GameEventContext.of(p, state));
             return true;
         }
@@ -67,8 +75,8 @@ public final class PlayerMovementEmission {
     }
 
     /** Entity.walkingStepSound: Player.playStepSound 뒤 자수정 군집 위면 울림. */
-    private void walkingStepSound(ChunkLevel level, Player p, double x, double y, double z, Pos pos, int state, boolean inWater) {
-        playStepSound(level, p, x, y, z, pos, state, inWater);
+    private void walkingStepSound(ChunkLevel level, Player p, double x, double y, double z, Pos pos, int state, boolean inWater, double[] motion) {
+        playStepSound(level, p, x, y, z, pos, state, inWater, motion);
         int tick = p.combatTicks();
         if (B.isTag(state, "minecraft:crystal_sound_blocks") && tick >= lastCrystalSoundPlayTick + 20) {
             crystalSoundIntensity *= (float) Math.pow(0.997, tick - lastCrystalSoundPlayTick);
@@ -84,9 +92,9 @@ public final class PlayerMovementEmission {
      * Player.playStepSound: 물에 닿았으면 헤엄 소리와 얼버무린 걸음 소리, 아니면 위 칸이 inside_step_sound_blocks·combination_step_sound_blocks 일 때
      * 위 칸 기준(조합 블록이면 위 칸 걸음 + 발밑 얼버무림)으로, 그 밖에는 발밑 블록 걸음 소리(크기 ×0.15).
      */
-    private void playStepSound(ChunkLevel level, Player p, double x, double y, double z, Pos pos, int state, boolean inWater) {
+    private void playStepSound(ChunkLevel level, Player p, double x, double y, double z, Pos pos, int state, boolean inWater, double[] motion) {
         if (inWater) {
-            waterSwimSound(level, p, x, y, z);
+            waterSwimSound(level, p, x, y, z, motion);
             playMuffledStepSound(level, p, x, y, z, state);
             return;
         }
@@ -116,8 +124,7 @@ public final class PlayerMovementEmission {
     }
 
     /** Entity.waterSwimSound → playSwimSound: 크기 = min(1, √(vx²·0.2 + vy² + vz²·0.2) · 0.35), 높이 난수 두 번. */
-    private static void waterSwimSound(ChunkLevel level, Player p, double x, double y, double z) {
-        double[] m = p.serverMovement();
+    private static void waterSwimSound(ChunkLevel level, Player p, double x, double y, double z, double[] m) {
         float f1 = Math.min(1.0F, (float) Math.sqrt(m[0] * m[0] * 0.2F + m[1] * m[1] + m[2] * m[2] * 0.2F) * 0.35F);
         play(level, p, x, y, z, "minecraft:entity.player.swim", f1, 1.0F + (p.random().nextFloat() - p.random().nextFloat()) * 0.4F);
     }
@@ -128,10 +135,10 @@ public final class PlayerMovementEmission {
     }
 
     /** 발밑 블록의 stepOn 중 플레이어에게 의미 있는 것(조각 감지기 STEP 진동·비명체 비명·레드스톤 광석 켜기·거북 알 깨기·마그마 피해). */
-    private static void stepOn(ChunkLevel level, Pos pos, int state, Player p) {
+    private static void stepOn(ChunkLevel level, Pos pos, int state, Player p, double x, double y, double z) {
         int b = B.block(state);
         if (b == SCULK_SENSOR || b == CALIBRATED) {
-            org.domi.furnace.server.block.types.SculkSensorBlock.stepOnBy(level, pos, state, p, new Vec3(p.x(), p.y(), p.z()));
+            org.domi.furnace.server.block.types.SculkSensorBlock.stepOnBy(level, pos, state, p, new Vec3(x, y, z));
         } else if (b == SHRIEKER) {
             org.domi.furnace.server.block.types.SculkShriekerBlock.stepOnBy(level, pos, state, p);
         } else if (B.behavior(state) instanceof org.domi.furnace.server.block.types.MagmaBlock) {

@@ -1251,6 +1251,18 @@ public final class PlayerVitals {
         flushStats();
     }
 
+    /**
+     * ServerPlayer.travel 끝의 checkMovementStatistics: 서버 travel 이 옮긴 만큼(그림자 변위)으로 이동 통계·허기 소모를 낸다.
+     * 클라이언트 move({@link #onMove})와 따로 한 번 더 일어난다(바닐라는 handleMovePlayer 와 travel 이 각각 부른다).
+     */
+    public void onServerTravel(double dx, double dy, double dz, boolean onGround, boolean sprinting, boolean sneaking,
+                               boolean inWaterNow, boolean eyeInWater, String climbable) {
+        synchronized (this) {
+            checkMovementStatistics(dx, dy, dz, onGround, sprinting, sneaking, inWaterNow, eyeInWater, climbable);
+        }
+        flushStats();
+    }
+
     // ------------------------------------------------------------------ 통계(잠금 안에서 모았다가 밖에서 올린다)
 
     private final java.util.ArrayList<Object[]> pendingStats = new java.util.ArrayList<>(2);
