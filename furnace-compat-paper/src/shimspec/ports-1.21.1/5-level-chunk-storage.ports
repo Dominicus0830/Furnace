@@ -14,3 +14,10 @@ class net.minecraft.world.level.Level = world.World kind=level
 # 청크가 없으면 버림. 서버 BlockLevel.scheduleTick(pos, 블록 번호, delay) → ChunkLevel.scheduleTick(pos, block, delay, 0) 이 같은 순서로 한다
 class net.minecraft.world.level.LevelAccessor = block.BlockLevel kind=level
   scheduleTick(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;I)V -> scheduleTick check=pos
+# Level.isRainingAt: 바닐라·Paper isRaining → canSeeSky → MOTION_BLOCKING 높이(getHeightmapPos) > y 면 거짓 → 바이옴 강수(getPrecipitationAt) == RAIN.
+# 서버 ChunkLevel.isRainingAt 이 같은 순서(BlockLevel 기본은 거짓이고 region 레벨 ChunkLevel 이 덮어쓴다)
+class net.minecraft.world.level.Level = block.BlockLevel kind=level
+  isRainingAt(Lnet/minecraft/core/BlockPos;)Z -> isRainingAt check=pos
+# LevelReader.isWaterAt: getFluidState(pos).is(FluidTags.WATER) = 서버 Fluids.isWater(물·흐르는 물)
+class net.minecraft.world.level.LevelReader = block.BlockLevel kind=level
+  isWaterAt(Lnet/minecraft/core/BlockPos;)Z -> isWaterAt check=pos
