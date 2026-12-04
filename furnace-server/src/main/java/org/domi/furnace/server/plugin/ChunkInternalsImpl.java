@@ -1657,7 +1657,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityOp.GoalControlFlag g -> goalOp(e, g);
             case EntityOp.GoalConfigure g -> goalOp(e, g);
             case EntityOp.AddHook h -> { }   // 넣을 때만 — bindBeforeEvents
-            case EntityOp.StateCall c -> StateCalls.invoke(EntityStateImpl.of(host, e), c.path());
+            // 다시 재생(샌드박스를 처음부터 열 때·넣을 때): 효과 이벤트는 부른 때 이미 났다 — 그때의 결정을 이벤트 없이 차례로 쓴다
+            case EntityOp.StateCall c -> org.domi.furnace.server.entity.LivingEntity.withPotionReplay(c.potionDecisions(),
+                    () -> StateCalls.invoke(EntityStateImpl.of(host, e), c.path()));
         }
     }
 
@@ -1873,8 +1875,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
             rethrowIfFailed();
             result = null;
             try {
-                if (op instanceof EntityOp.StateCall sc) result = StateCalls.invoke(EntityStateImpl.of(host, entity), sc.path());
-                else applyOp(entity, kind, op, false);
+                if (op instanceof EntityOp.StateCall sc) {
+                    decisions = sc.potionDecisions();   // 이 호출이 샌드박스에서 돌며 낸 효과 이벤트의 결정이 여기 담긴다
+                    try {
+                        result = StateCalls.invoke(EntityStateImpl.of(host, entity), sc.path());
+                    } finally {
+                        decisions = null;
+                    }
+                } else applyOp(entity, kind, op, false);
             } catch (RuntimeException ex) {
                 // 몹 목표 조작의 거절은 몹을 바꾸기 전에 난다(생성자 검사·지원 안 하는 생성자·모르는 ref·몹이 아님) — 그 조작만 실패하고 재생 상태는 그대로 쓴다(몹 목표 설계 M3)
                 // 상태 호출(StateCall)의 거절도 같다 — 인자 검사가 바꾸기 전에 난다(모르는 효과 이름·없는 속성·종류에 맞지 않는 호출)
@@ -1919,6 +1927,29 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
         /** 가장 최근 StateCall 의 결과({@link #lastResult}). */
         private Object result;
+
+        /** 지금 돌고 있는 StateCall 의 효과 이벤트 결정 목록(없으면 null). */
+        private List<Integer> decisions;
+
+        @Override
+        public synchronized void potionHook(PotionHook hook) {
+            rethrowIfFailed();
+            if (!(entity.level() instanceof org.domi.furnace.server.entity.SandboxLevel sandbox)) throw new IllegalStateException("not a sandbox entity");
+            sandbox.events(new org.domi.furnace.server.plugin.GameEvents() {
+                @Override public boolean wantsPotionEffect() { return decisions != null; }
+
+                @Override
+                public int potionEffect(org.domi.furnace.server.entity.Rider who, org.domi.furnace.server.effect.MobEffectInstance oldEffect,
+                                        org.domi.furnace.server.effect.MobEffectInstance newEffect,
+                                        org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause,
+                                        org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action action, boolean override) {
+                    int r = hook.decide(oldEffect == null ? null : EntityStateImpl.Living.toApi(oldEffect), newEffect == null ? null : EntityStateImpl.Living.toApi(newEffect),
+                            cause, action, override);
+                    if (decisions != null) decisions.add(r);
+                    return r;
+                }
+            });
+        }
 
         @Override
         public synchronized Object lastResult() {
