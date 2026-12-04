@@ -1789,18 +1789,22 @@ public abstract non-sealed class Entity implements Rider {
 
     /** getBlockSpeedFactor: 발 칸(물·거품 기둥이 아니고 1.0 이면 아래 칸)의 속도 계수. */
     protected float getBlockSpeedFactor() {
-        return blockSpeedFactor(level, blockPosition(), getBlockPosBelowThatAffectsMyMovement());
+        float f = feetSpeedFactor(level.getBlockState(blockPosition()));
+        return Float.isNaN(f) ? belowSpeedFactor(level, getBlockPosBelowThatAffectsMyMovement()) : f;
     }
 
-    /** getBlockSpeedFactor 본문: 발 칸 계수(물·거품 기둥이 아니고 1.0 이면 아래 칸의 계수). 몹·플레이어 물리 그림자가 함께 쓴다. */
-    public static float blockSpeedFactor(ChunkLevel level, Pos feet, Pos below) {
-        int s = level.getBlockState(feet);
-        float f = BlockInfo.get().speedFactor(B.block(s));
-        if (!B.is(s, WATER) && !B.is(s, BUBBLE_COLUMN)) {
-            return (double) f == 1.0 ? BlockInfo.get().speedFactor(B.block(level.getBlockState(below))) : f;
-        }
+    /**
+     * getBlockSpeedFactor 의 발 칸 단계: 물·거품 기둥이면 그 칸 계수, 아니면 계수. 계수가 1.0 이라 아래 칸을 봐야 하면 NaN
+     * (아래 칸 위치를 미리 계산하지 않게 — 몹마다 이동마다 블록 읽기 하나를 아낀다). 몹·플레이어 물리 그림자가 함께 쓴다.
+     */
+    public static float feetSpeedFactor(int feetState) {
+        float f = BlockInfo.get().speedFactor(B.block(feetState));
+        if (!B.is(feetState, WATER) && !B.is(feetState, BUBBLE_COLUMN)) return (double) f == 1.0 ? Float.NaN : f;
         return f;
     }
+
+    /** getBlockSpeedFactor 의 아래 칸 단계. */
+    public static float belowSpeedFactor(ChunkLevel level, Pos below) { return BlockInfo.get().speedFactor(B.block(level.getBlockState(below))); }
 
     /** 디딘 블록의 미끄러움(아이템·생물이 쓴다). */
     protected float frictionBelow() {
@@ -1958,9 +1962,11 @@ public abstract non-sealed class Entity implements Rider {
     public double fluidHeight(boolean water) { return water ? waterHeight : lavaHeight; }
 
     /** updateFluidHeightAndDoFluidPushing(tag, speed): 걸친 유체 칸의 높이를 재고 흐름 쪽으로 민다. */
+    private final double[] fluidScratch = new double[4];
+
     public boolean updateFluidHeightAndDoFluidPushing(boolean water, double speed) {
         if (touchingUnloadedChunk()) return false;
-        double[] out = new double[4];
+        double[] out = fluidScratch;
         boolean found = scanFluid(level, bb, water, isPushedByFluid(), isPlayer(), vx, vz, speed, out);
         if (out[0] != 0.0 || out[1] != 0.0 || out[2] != 0.0) setDeltaMovement(vx + out[0], vy + out[1], vz + out[2]);
         if (water) waterHeight = out[3];

@@ -61,7 +61,7 @@ public final class Travel {
             b.setDeltaMovement(c[0], c[1], c[2]);
             b.moveSelf(b.vx(), b.vy(), b.vz());
             double mx = b.vx(), my = b.vy(), mz = b.vz();
-            if ((b.horizontalCollision() || b.jumping()) && b.onClimbable()) my = 0.2;
+            if ((b.horizontalCollision() || b.jumping()) && (b.onClimbable() || b.inWalkablePowderSnow())) my = 0.2;
             double y = my;
             if (b.hasEffect(MobEffect.LEVITATION)) {
                 y += (0.05 * (b.getEffect(MobEffect.LEVITATION).amplifier() + 1) - my) * 0.2;
@@ -87,9 +87,11 @@ public final class Travel {
     static double[] handleOnClimbable(MotionBody b, double dx, double dy, double dz) {
         if (b.onClimbable()) {
             b.resetFallDistance();
-            dx = Math.clamp(dx, -0.15, 0.15);
-            dz = Math.clamp(dz, -0.15, 0.15);
-            dy = Math.max(dy, -0.15);
+            // 바닐라: Mth.clamp(x, -0.15F, 0.15F) — float 리터럴이라 경계는 ±0.15000000596046448
+            dx = Math.clamp(dx, -0.15000000596046448, 0.15000000596046448);
+            dz = Math.clamp(dz, -0.15000000596046448, 0.15000000596046448);
+            dy = Math.max(dy, -0.15000000596046448);
+            if (dy < 0.0 && b.suppressSlidingDownLadder()) dy = 0.0;
         }
         return new double[] {dx, dy, dz};
     }

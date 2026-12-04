@@ -125,4 +125,20 @@ class PlayerMotionTest {
         p.motion().tick(l);
         assertEquals(-50, p.y(), 0.0);
     }
+
+    @Test
+    void ladderClampsAtFloatFifteenAndSneakingStopsSliding() {
+        var l = new PlayerMoveValidatorTest.Level();
+        l.setBlock(new org.domi.furnace.server.block.Pos(0, -59, 0), org.domi.furnace.server.block.B.defaultState("ladder"), 2);
+        var slide = player(0.5, -59, 0.5, false);
+        slide.motion().setVelocity(0, -1.0, 0);
+        slide.motion().tick(l);
+        // 묶음 경계는 float 리터럴 −0.15F, 그다음 중력 −0.08 과 × 0.98F
+        assertEquals((-0.15000000596046448 - 0.08) * (double) 0.98F, slide.motion().velocity()[1], 0.0);
+        var stay = player(0.5, -59, 0.5, false);
+        stay.sneaking(true);
+        stay.motion().setVelocity(0, -1.0, 0);
+        stay.motion().tick(l);
+        assertEquals(-0.08 * (double) 0.98F, stay.motion().velocity()[1], 0.0, "사다리에서 웅크린 플레이어는 미끄러지지 않는다(handleOnClimbable)");
+    }
 }

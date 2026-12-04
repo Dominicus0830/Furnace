@@ -71,6 +71,12 @@ public interface MotionBody {
     /** LivingEntity.shouldDiscardFriction. */
     boolean shouldDiscardFriction();
 
+    /** handleOnClimbable 의 웅크림 갈래: 플레이어가 웅크렸고 발 칸이 비계가 아니면 사다리에서 미끄러지지 않는다(몹은 늘 거짓). */
+    boolean suppressSlidingDownLadder();
+
+    /** getInBlockState 가 가루눈이고 canEntityWalkOnPowderSnow(this) — 가루눈을 걸어 오르는 몸(가죽 장화·powder_snow_walkable_mobs). */
+    boolean inWalkablePowderSnow();
+
     /** onClimbable — 바닐라처럼 마지막으로 매달린 칸을 기록하는 부수 효과가 있다. */
     boolean onClimbable();
 

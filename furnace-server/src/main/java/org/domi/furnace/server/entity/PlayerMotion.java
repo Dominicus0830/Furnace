@@ -23,7 +23,10 @@ import org.domi.furnace.server.world.GameMode;
  * {@code absMoveTo(firstGood…)} 로 자리를 마지막으로 받아들인 클라이언트 자리로 되돌린다 — 서버 travel 이 남기는 것은 속도와 충돌 상태뿐이다.
  * 그래서 틱 안의 서버 move 는 그림자 자리({@code sx, sy, sz})에서만 일어나고 플레이어 자리는 건드리지 않는다.
  *
- * <p>쓰기는 플레이어 주인 region 스레드 하나이고, 값은 {@link #lock} 안에서만 읽고 쓴다(플러그인 접근자는 아무 스레드). 이벤트는 잠금 밖.
+ * <p><b>스레드·잠금 규칙(검토 필수 3):</b> 속도 상태는 <b>플레이어 주인 region 스레드만</b> 고친다(작업용 필드 — 잠금 없음). 다른 스레드가 읽는 값은 틱·패킷 처리 끝에
+ * 올리는 불변 스냅샷({@link #velocity()} 등, volatile)이다. 다른 region·플러그인 스레드에서 오는 쓰기(2b 의 넉백·폭발·{@code setVelocity})는
+ * 직접 고치지 않고 주인 스레드 작업({@code Player.runOnOwner} → {@code drainOwnerTasks})으로 넘긴다. 그래서 이 클래스는 어떤 잠금도 잡지 않고
+ * 안에서 vitals 같은 다른 잠금을 잡아도 순서 문제가 없다(vitals → motion 순서·motion → vitals 순서 모두 안전). 이벤트는 값을 떠서 밖에서 낸다.
  */
 public final class PlayerMotion implements MotionBody {
     /** Paper 의 달리기 점프 가로 가속 0.25초 거름(jumpFromGround 의 lastJumpTime). 기본은 바닐라(끔) — 결정 항목 2026-12-04-paper-sprint-jump-250ms. */
@@ -35,10 +38,15 @@ public final class PlayerMotion implements MotionBody {
 
     static void clock(java.util.function.LongSupplier c) { clock = c; }
 
-    private final Player p;
-    private final Object lock = new Object();
+    private static final int SCAFFOLDING = B.id("scaffolding"), POWDER_SNOW = B.id("powder_snow");
 
-    // ---- 상태(lock 안에서만)
+    private final Player p;
+    /** 다른 스레드가 읽는 값(volatile 불변). 주인 스레드가 {@link #publish()} 로 올린다. */
+    private record Snapshot(double vx, double vy, double vz, boolean hasImpulse, boolean onGround, boolean verticalCollisionBelow) {}
+
+    private volatile Snapshot published = new Snapshot(0, 0, 0, false, false, false);
+
+    // ---- 상태(주인 스레드만)
     private double vx, vy, vz;
     private boolean hasImpulse;
     /** 바닐라 onGround 한 칸: 이동 패킷이 정하고(handleMovePlayer 의 {@code onGround = packet.isOnGround()}), 서버 travel 의 move 가 덮는다. */
@@ -55,6 +63,7 @@ public final class PlayerMotion implements MotionBody {
     private double sx, sy, sz;
     private double waterHeight, lavaHeight;
     private boolean wasTouchingWater;
+    private final double[] fluidScratch = new double[4];
 
     PlayerMotion(Player p) { this.p = p; }
 
@@ -62,31 +71,32 @@ public final class PlayerMotion implements MotionBody {
 
     /** getDeltaMovement. */
     public double[] velocity() {
-        synchronized (lock) { return new double[] {vx, vy, vz}; }
+        Snapshot s = published;
+        return new double[] {s.vx(), s.vy(), s.vz()};
     }
 
-    /** setDeltaMovement (hurtMarked 는 건드리지 않는다). */
+    /** setDeltaMovement (hurtMarked 는 건드리지 않는다). 주인 스레드만 부른다. */
     public void setVelocity(double x, double y, double z) {
-        synchronized (lock) { vx = x; vy = y; vz = z; }
+        vx = x;
+        vy = y;
+        vz = z;
+        publish();
     }
 
-    public boolean hasImpulse() {
-        synchronized (lock) { return hasImpulse; }
-    }
+    public boolean hasImpulse() { return published.hasImpulse(); }
 
-    /** 이동 패킷이 정한 땅 여부(handleMovePlayer ③·⑤). */
+    /** 이동 패킷이 정한 땅 여부(handleMovePlayer ③·⑤). 주인 스레드만. */
     public void packetOnGround(boolean g) {
-        synchronized (lock) { onGround = g; }
+        onGround = g;
+        publish();
     }
 
     /** 바닐라 {@code onGround} 한 칸의 지금 값(패킷 값 또는 서버 travel 의 충돌 결과). */
-    public boolean serverOnGround() {
-        synchronized (lock) { return onGround; }
-    }
+    public boolean serverOnGround() { return published.onGround(); }
 
-    public boolean verticalCollisionBelow() {
-        synchronized (lock) { return verticalCollisionBelow; }
-    }
+    public boolean verticalCollisionBelow() { return published.verticalCollisionBelow(); }
+
+    private void publish() { published = new Snapshot(vx, vy, vz, hasImpulse, onGround, verticalCollisionBelow); }
 
     // ------------------------------------------------------------------ 점프(handleMovePlayer ①)
 
@@ -95,31 +105,30 @@ public final class PlayerMotion implements MotionBody {
      * 이벤트·점프는 부른 쪽이 잠금 밖에서 이어 한다.
      */
     public boolean isJumpPacket(boolean packetOnGround, boolean movedUp) {
-        synchronized (lock) { return onGround && !packetOnGround && movedUp; }
+        return onGround && !packetOnGround && movedUp;
     }
 
     /** LivingEntity.jumpFromGround (Paper 판): y = 점프 힘, 달리기면 가로 (−sin·0.2, cos·0.2) — Paper 는 직전 점프 250ms 안이면 가로를 더하지 않는다. */
     public void jumpFromGround(ChunkLevel lvl) {
-        synchronized (lock) {
-            float f = jumpPower(lvl, p.x(), p.y(), p.z());
-            if (!(f > 1.0E-5F)) return;
-            long time = clock.getAsLong();
-            boolean canCrit = true;
-            if (sprintJumpFilter) {
-                canCrit = false;
-                if (time - lastJumpTime > (long) 0.250e9) {
-                    lastJumpTime = time;
-                    canCrit = true;
-                }
+        float f = jumpPower(lvl, p.x(), p.y(), p.z());
+        if (!(f > 1.0E-5F)) return;
+        long time = clock.getAsLong();
+        boolean canCrit = true;
+        if (sprintJumpFilter) {
+            canCrit = false;
+            if (time - lastJumpTime > (long) 0.250e9) {
+                lastJumpTime = time;
+                canCrit = true;
             }
-            vy = f;
-            if (p.sprinting() && canCrit) {
-                float f1 = p.yaw() * 0.017453292F;
-                vx += (double) (-Mth.sin(f1)) * 0.2;
-                vz += (double) Mth.cos(f1) * 0.2;
-            }
-            hasImpulse = true;
         }
+        vy = f;
+        if (p.sprinting() && canCrit) {
+            float f1 = p.yaw() * 0.017453292F;
+            vx += (double) (-Mth.sin(f1)) * 0.2;
+            vz += (double) Mth.cos(f1) * 0.2;
+        }
+        hasImpulse = true;
+        publish();
     }
 
     /** getJumpPower: 점프 속성 × 블록 점프 계수 + 점프 강화(0.1 × (레벨+1)). */
@@ -143,9 +152,8 @@ public final class PlayerMotion implements MotionBody {
      * @param req 충돌 전 요청 이동(maybeBackOffFromEdge 뒤), got 충돌 뒤 이동, pos 옮긴 뒤 자리
      */
     public void afterClientMove(ChunkLevel lvl, double[] req, double[] got, double px, double py, double pz) {
-        synchronized (lock) {
-            finishMove(lvl, req[0], req[1], req[2], got[0], got[1], got[2], px, py, pz);
-        }
+        finishMove(lvl, req[0], req[1], req[2], got[0], got[1], got[2], px, py, pz);
+        publish();
     }
 
     // ------------------------------------------------------------------ 틱 (ServerPlayer.doTick → LivingEntity.tick)
@@ -156,7 +164,7 @@ public final class PlayerMotion implements MotionBody {
      * 겉날개 비행 중에는 {@link ElytraFlight} 가 굴리는 속도를 이어받는다(겉날개 합치기는 별도 커밋).
      */
     public void tick(ChunkLevel lvl) {
-        synchronized (lock) {
+        try {
             if (p.vehicle() != null) {
                 vx = vy = vz = 0.0;
                 return;
@@ -176,13 +184,16 @@ public final class PlayerMotion implements MotionBody {
             if (spectator && touchingUnloadedChunk()) return;
             baseTickFluids();
             aiStepAndTravel();
+        } finally {
+            level = null;   // 월드를 내릴 때 붙잡지 않는다
+            publish();
         }
     }
 
     /** Entity.updateInWaterStateAndDoFluidPushing. Player.isPushedByFluid = !abilities.flying. */
     private void baseTickFluids() {
         waterHeight = lavaHeight = 0.0;
-        double[] out = new double[4];
+        double[] out = fluidScratch;
         boolean pushed = !p.vitals().isFlying();
         boolean touchingWater = !touchingUnloadedChunk() && Entity.scanFluid(level, box(), true, pushed, true, vx, vz, 0.014, out);
         if (!touchingUnloadedChunk()) {
@@ -286,8 +297,8 @@ public final class PlayerMotion implements MotionBody {
             if (collZ) vz = 0.0;
         }
         if (dy != my) updateEntityAfterFallOn(onState);
-        float f = Entity.blockSpeedFactor(lvl, new Pos(Entity.floor(px), Entity.floor(py), Entity.floor(pz)),
-                Entity.onPos(lvl, supporting, px, py, pz, 0.500001F));
+        float f = Entity.feetSpeedFactor(lvl.getBlockState(new Pos(Entity.floor(px), Entity.floor(py), Entity.floor(pz))));
+        if (Float.isNaN(f)) f = Entity.belowSpeedFactor(lvl, Entity.onPos(lvl, supporting, px, py, pz, 0.500001F));
         vx *= f;
         vz *= f;
     }
@@ -352,6 +363,19 @@ public final class PlayerMotion implements MotionBody {
     @Override public MobEffectInstance getEffect(MobEffect e) { return p.vitals().getEffect(e); }
     @Override public boolean isNoGravity() { return false; }
     @Override public boolean shouldDiscardFriction() { return false; }
+
+    /** LivingEntity.isSuppressingSlidingDownLadder(웅크림) — handleOnClimbable 에서 플레이어만, 비계 칸이면 제외. */
+    @Override
+    public boolean suppressSlidingDownLadder() {
+        return p.sneaking() && !B.is(level.getBlockState(new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz))), SCAFFOLDING);
+    }
+
+    /** getInBlockState 가 가루눈이고 canEntityWalkOnPowderSnow(가죽 장화 — #powder_snow_walkable_mobs 에 플레이어는 없다). */
+    @Override
+    public boolean inWalkablePowderSnow() {
+        return B.is(level.getBlockState(new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz))), POWDER_SNOW)
+                && org.domi.furnace.server.block.types.PowderSnowBlock.canEntityWalkOnPowderSnow(p);
+    }
     @Override public void resetFallDistance() {}
 
     /** onClimbable: 사다리·덩굴(climbable 태그) 또는 아래가 받쳐 주는 다락문. 관전자는 아니다. */
