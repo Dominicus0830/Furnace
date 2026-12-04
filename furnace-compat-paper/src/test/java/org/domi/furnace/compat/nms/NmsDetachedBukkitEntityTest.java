@@ -231,6 +231,8 @@ class NmsDetachedBukkitEntityTest {
             assertSame(ab, entities.get(0), "이벤트의 엔티티가 그 Bukkit 엔티티");
             assertTrue(a.isRemoved());
             assertFalse(on(() -> level.addFreshEntity(a, SpawnReason.CUSTOM)), "지운 엔티티는 넣지 않는다");
+            ab.remove();
+            assertEquals(List.of("PLUGIN", "PLUGIN"), seen, "이미 지워진 엔티티도 원인이 있으면 다시 낸다(Paper setRemoved)");
 
             seen.clear();
             Entity b = create("minecraft:cow", 0.5, 57.5);
