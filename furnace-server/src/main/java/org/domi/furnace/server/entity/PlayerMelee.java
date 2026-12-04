@@ -141,7 +141,7 @@ public final class PlayerMelee {
         if (k > 0.0F) {
             if (isLiving(target)) target.knockback(k * 0.5F, sin, -cos);
             else target.addDeltaMovement(-sin * k * 0.5F, 0.1, cos * k * 0.5F);   // push
-            // 때린 쪽 속도 × (0.6, 1, 0.6) 은 클라이언트가 스스로 한다
+            p.scaleVelocityAfterAttack();   // 바닐라: 때린 쪽 속도 × (0.6, 1, 0.6)
             p.sprinting(false);
         }
         // 바닐라: 맞은 쪽이 ServerPlayer 이고 hurtMarked 면 틱 끝을 기다리지 않고 속도 패킷을 바로 보낸다

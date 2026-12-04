@@ -1161,9 +1161,51 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         return vitals.hurt(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, null));
     }
 
+    /**
+     * Entity.push: 서버 속도에 더하고 hasImpulse 만 세운다 — 바닐라는 여기서 패킷을 보내지 않는다(hurtMarked 가 선 경우만 틱 머리에서 보냄).
+     * 다른 region 스레드에서 와도 주인 스레드 작업으로 넘겨 순서를 지킨다(최대 한 틱 지연).
+     */
     @Override
     public void addDeltaMovement(double dx, double dy, double dz) {
-        send(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, moveDx + dx, moveDy + dy, moveDz + dz));
+        runOnOwnerOrNow(() -> motion.push(dx, dy, dz));
+    }
+
+    /** setDeltaMovement(현재 + 벡터) — hasImpulse 는 세우지 않는다(Explosion.explode). */
+    public void addVelocityNoImpulse(double dx, double dy, double dz) {
+        runOnOwnerOrNow(() -> {
+            double[] v = motion.velocity();
+            motion.setVelocity(v[0] + dx, v[1] + dy, v[2] + dz);
+        });
+    }
+
+    /** Player.attack 끝: 때린 쪽 속도 × (0.6, 1, 0.6). */
+    public void scaleVelocityAfterAttack() {
+        runOnOwnerOrNow(() -> {
+            double[] v = motion.velocity();
+            motion.setVelocity(v[0] * 0.6, v[1], v[2] * 0.6);
+        });
+    }
+
+    /** push 뒤 ServerPlayer 속도 패킷을 바로 보낸다(MaceItem.knockback). 더하기·보내기가 주인 스레드에서 쪼개지지 않는다. */
+    public void pushAndSendNow(double dx, double dy, double dz) {
+        runOnOwnerOrNow(() -> {
+            motion.push(dx, dy, dz);
+            sendCurrentVelocity();
+        });
+    }
+
+    /** 속도 Y 만 바꾸고(setDeltaMovement(with Y)) 현재 속도를 바로 보낸다(MaceItem.hurtEnemy). */
+    public void setVelocityYAndSendNow(double vy) {
+        runOnOwnerOrNow(() -> {
+            double[] v = motion.velocity();
+            motion.setVelocity(v[0], vy, v[2]);
+            sendCurrentVelocity();
+        });
+    }
+
+    private void sendCurrentVelocity() {
+        double[] v = motion.velocity();
+        send(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, v[0], v[1], v[2]));
     }
 
     // 바닐라 구조: knockback 은 deltaMovement 만 바꾸고, 속도 패킷은 hurtMarked(markHurt)가 선 틱의 sendChanges(몹 틱 앞)에 현재 속도로 한 번만 나간다.

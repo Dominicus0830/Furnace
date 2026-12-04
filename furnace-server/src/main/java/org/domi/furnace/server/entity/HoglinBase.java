@@ -36,6 +36,7 @@ public interface HoglinBase {
             double d4 = d2 * r.nextFloat() * 0.5;
             target.addDeltaMovement(rx, d4, rz);
             if (target instanceof Entity e) e.markHurt();
+            else if (target instanceof Player pl) pl.markHurt();
         }
     }
 }

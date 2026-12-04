@@ -123,7 +123,8 @@ class RavagerZombieAttackTest {
         var r = seeded(level, seedWhere(true));
         r.blockedByShield(p);
         assertEquals(40, r.getStunnedTick());
-        assertTrue(motionPackets(ch) >= 1, "플레이어가 밀렸다");
+        p.sendPendingKnockback();   // 바닐라 hurtMarked: 다음 틱 머리에서 보낸다
+        assertEquals(1, motionPackets(ch), "플레이어가 밀렸다");
         var ch2 = new org.domi.furnace.server.ConcurrentEmbeddedChannel();
         var sp = player(level, org.domi.furnace.server.world.GameMode.SPECTATOR, ch2);
         var r2 = seeded(level, seedWhere(true));
