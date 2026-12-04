@@ -11,8 +11,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -675,7 +677,7 @@ public final class PluginManagerImpl implements PluginManager {
             this(jar, group, shadowCopy, libraries, null);
         }
 
-        /** transformer: 플러그인 형식이 준 바이트 변환기(없으면 null) — 플러그인 jar 의 클래스에만 쓴다(libraries jar 는 그대로). */
+        /** transformer: 플러그인 형식이 준 바이트 변환기(없으면 null) — 플러그인 jar 와 libraries jar 의 클래스에 쓴다. */
         PluginClassLoader(Path jar, PluginBootstrapper group, boolean shadowCopy, List<Path> libraries,
                           org.domi.furnace.api.plugin.ClassTransformer transformer) throws MalformedURLException {
             this(jar, group, shadowCopy, libraries, transformer, null);
@@ -715,6 +717,7 @@ public final class PluginManagerImpl implements PluginManager {
             this.transformer = transformer;
             this.jarPath = jar;
             this.jarUrl = jar.toUri().toURL();
+            this.libraries = List.copyOf(libraries);
         }
 
         private final boolean hideCompat;
@@ -724,9 +727,24 @@ public final class PluginManagerImpl implements PluginManager {
         private final URL jarUrl;
         /** 변환기가 있을 때만 연다(클래스 바이트를 직접 읽는다). close 에서 닫는다. */
         private java.util.jar.JarFile jarFile;
+        /** libraries jar(이 순서로 찾는다)와 연 것들. */
+        private final List<Path> libraries;
+        private final Map<Path, java.util.jar.JarFile> libraryJars = new HashMap<>();
         /** close 뒤에는 jar 를 다시 열지 않는다(URLClassLoader 처럼 찾기가 실패한다). */
         private boolean closed;
         private volatile boolean transformWarned;
+
+        /** libraries jar 하나(변환기가 있을 때만 연다, close 에서 닫는다). 닫혔으면 IOException. */
+        private synchronized java.util.jar.JarFile libraryJar(Path lib) throws IOException {
+            if (closed) throw new IOException("closed plugin loader: " + jarPath.getFileName());
+            java.util.jar.JarFile jf = libraryJars.get(lib);
+            if (jf == null) {
+                if (!Files.isRegularFile(lib)) return null;
+                jf = new java.util.jar.JarFile(lib.toFile(), true, java.util.zip.ZipFile.OPEN_READ, Runtime.version());
+                libraryJars.put(lib, jf);
+            }
+            return jf;
+        }
 
         private synchronized java.util.jar.JarFile jar() throws IOException {
             if (closed) throw new IOException("closed plugin loader: " + jarPath.getFileName());
@@ -737,6 +755,8 @@ public final class PluginManagerImpl implements PluginManager {
         /**
          * 이 jar 에서 찾는다. 변환기가 있으면 플러그인 jar 의 클래스 바이트를 읽어 변환기를 거쳐 정의한다 — 코드 출처(URL·서명자)와 패키지 정의는
          * URLClassLoader 와 같게 둔다(getProtectionDomain().getCodeSource() 로 자기 jar 를 찾는 플러그인이 있다).
+         * libraries jar 의 클래스도 같은 변환기를 거친다(PR 690 검토 조건 1 — 필드 리다이렉트 거울을 라이브러리 리플렉션 도우미가 조용히 읽지 않게).
+         * 변환기가 바꿀 것이 없다고 하면(대부분) URLClassLoader 가 그대로 정의한다.
          */
         private Class<?> findOwn(String name) throws ClassNotFoundException {
             if (transformer == null) return super.findClass(name);
@@ -747,17 +767,52 @@ public final class PluginManagerImpl implements PluginManager {
             try {
                 jf = jar();
                 entry = jf.getJarEntry(path);
-                if (entry == null) return super.findClass(name);   // libraries jar 의 클래스
-                try (java.io.InputStream in = jf.getInputStream(entry)) {
-                    raw = in.readAllBytes();
-                }
+                if (entry == null) return findLibrary(name, path);
+                raw = read(jf, entry);
             } catch (IOException e) {
                 throw new ClassNotFoundException(name, e);
             }
-            byte[] bytes = raw;
+            byte[] t = transform(name, raw);
+            return define(name, t != null ? t : raw, jf, jarUrl, entry);
+        }
+
+        /** libraries jar(순서대로 — URLClassLoader 와 같은 순서)에서 찾아 변환기를 거친다. 바꿀 것이 없으면 URLClassLoader 그대로. */
+        private Class<?> findLibrary(String name, String path) throws ClassNotFoundException {
+            for (Path lib : libraries) {
+                java.util.jar.JarFile jf;
+                java.util.jar.JarEntry entry;
+                byte[] raw;
+                try {
+                    jf = libraryJar(lib);
+                    if (jf == null) continue;
+                    entry = jf.getJarEntry(path);
+                    if (entry == null) continue;
+                    raw = read(jf, entry);
+                } catch (IOException e) {
+                    throw new ClassNotFoundException(name, e);
+                }
+                byte[] t = transform(name, raw);
+                if (t == null) return super.findClass(name);
+                try {
+                    return define(name, t, jf, lib.toUri().toURL(), entry);
+                } catch (MalformedURLException e) {
+                    throw new ClassNotFoundException(name, e);
+                }
+            }
+            return super.findClass(name);
+        }
+
+        /** 다 읽어야 서명자를 알 수 있다(JarEntry.getCodeSigners). */
+        private static byte[] read(java.util.jar.JarFile jf, java.util.jar.JarEntry entry) throws IOException {
+            try (java.io.InputStream in = jf.getInputStream(entry)) {
+                return in.readAllBytes();
+            }
+        }
+
+        /** 변환기를 거친 바이트(바꿀 것이 없거나 변환기가 못 읽으면 null). 정의할 수 없는 클래스면 변환기의 거절을 그대로 던진다. */
+        private byte[] transform(String name, byte[] raw) {
             try {
-                byte[] t = transformer.transform(name, raw);
-                if (t != null) bytes = t;
+                return transformer.transform(this::classFile, name, raw);
             } catch (UnsupportedOperationException refused) {
                 throw refused;   // 이 서버에서 정의할 수 없는 클래스(ClassTransformer 계약) — 원래 바이트로 올리지 않는다
             } catch (RuntimeException e) {
@@ -768,14 +823,19 @@ public final class PluginManagerImpl implements PluginManager {
                 } else {
                     log.debug("Transforming class {} failed - using the original bytes", name, e);
                 }
+                return null;
             }
+        }
+
+        /** URLClassLoader 와 같게: 패키지는 그 jar 의 매니페스트로, 코드 출처는 그 jar URL·서명자로. */
+        private Class<?> define(String name, byte[] bytes, java.util.jar.JarFile jf, URL from, java.util.jar.JarEntry entry) throws ClassNotFoundException {
             int dot = name.lastIndexOf('.');
             if (dot > 0) {
                 String pkg = name.substring(0, dot);
                 if (getDefinedPackage(pkg) == null) {
                     try {
                         java.util.jar.Manifest man = jf.getManifest();
-                        if (man != null) definePackage(pkg, man, jarUrl);
+                        if (man != null) definePackage(pkg, man, from);
                         else definePackage(pkg, null, null, null, null, null, null, null);
                     } catch (IllegalArgumentException race) {
                         // 다른 스레드가 먼저 정의했다
@@ -784,7 +844,27 @@ public final class PluginManagerImpl implements PluginManager {
                     }
                 }
             }
-            return defineClass(name, bytes, 0, bytes.length, new java.security.CodeSource(jarUrl, entry.getCodeSigners()));
+            return defineClass(name, bytes, 0, bytes.length, new java.security.CodeSource(from, entry.getCodeSigners()));
+        }
+
+        /**
+         * 변환기용 클래스 파일 읽기(정의하지 않는다): 이 jar·libraries jar(자기 URL 만 — 부모 서버 jar 는 보지 않는다), 없으면 다른 플러그인 jar.
+         * 필드 리다이렉트가 의존 플러그인·라이브러리 상위 클래스를 끝까지 따라간다(Paper 에서 보이는 클래스는 여기서도 보인다).
+         */
+        byte[] classFile(String internalName) {
+            byte[] b = localClassFile(internalName);
+            return b != null || group == null ? b : group.classFileInOthers(internalName, this);
+        }
+
+        /** 이 로더 자신의 URL(플러그인 jar + libraries jar)에서만. 닫혔으면 null. */
+        byte[] localClassFile(String internalName) {
+            URL u = findResource(internalName + ".class");
+            if (u == null) return null;
+            try (java.io.InputStream in = u.openStream()) {
+                return in.readAllBytes();
+            } catch (IOException e) {
+                return null;
+            }
         }
 
         @Override
@@ -794,9 +874,20 @@ public final class PluginManagerImpl implements PluginManager {
             } finally {
                 synchronized (this) {
                     closed = true;
-                    if (jarFile != null) {
-                        jarFile.close();
-                        jarFile = null;
+                    try {
+                        if (jarFile != null) {
+                            jarFile.close();
+                            jarFile = null;
+                        }
+                    } finally {
+                        for (java.util.jar.JarFile jf : libraryJars.values()) {
+                            try {
+                                jf.close();
+                            } catch (IOException ignored) {
+                                // 나머지도 닫는다
+                            }
+                        }
+                        libraryJars.clear();
                     }
                 }
             }

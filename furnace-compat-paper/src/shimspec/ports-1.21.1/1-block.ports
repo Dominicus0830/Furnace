@@ -6,3 +6,7 @@ class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=blo
   randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
   isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> isValidBonemealTarget check=pos
   performBonemeal(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> performBonemeal check=pos
+# ComparatorBlockEntity: 바닐라·Paper getOutputSignal = output 필드 읽기, setOutputSignal = 그 필드 쓰기(setChanged 없음) — 서버 같은 필드(받는 쪽 kind=blockentity, 제 자리 칸의 주인 region)
+class net.minecraft.world.level.block.entity.ComparatorBlockEntity = block.entity.ComparatorBlockEntity kind=blockentity
+  getOutputSignal()I -> getOutputSignal check=pos
+  setOutputSignal(I)V -> setOutputSignal check=pos

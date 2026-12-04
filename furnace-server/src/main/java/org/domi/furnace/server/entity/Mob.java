@@ -292,7 +292,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
             stopRiding();
             target.startRiding(v, true);
         }
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
         return target;
     }
 
@@ -462,7 +462,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
             onItemPickup(ie);
             ie.broadcastTake(this, equipped.count());
             ItemStack left = stack.withCount(stack.count() - equipped.count());
-            if (left.isEmpty()) ie.discard();
+            if (left.isEmpty()) ie.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
             else ie.setItem(left);
         }
     }
@@ -503,16 +503,16 @@ public abstract class Mob extends LivingEntity implements Leashable {
     @Override
     public void checkDespawn() {
         if (level.difficulty() == 0 && shouldDespawnInPeaceful()) {
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         } else if (!isPersistenceRequired() && !requiresCustomPersistence()) {
             Player nearest = level.getNearestPlayer(this, -1.0);
             if (nearest != null) {
                 double dx = nearest.x() - x(), dy = nearest.y() - y(), dz = nearest.z() - z();
                 double d = dx * dx + dy * dy + dz * dz;
                 int far = org.domi.furnace.server.entity.spawn.EntityMeta.category(type.name()).despawnDistance();
-                if (d > (double) far * far && removeWhenFarAway(d)) discard();
+                if (d > (double) far * far && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                 int near = org.domi.furnace.server.entity.spawn.MobCategory.NO_DESPAWN_DISTANCE;
-                if (noActionTime > 600 && random.nextInt(800) == 0 && d > (double) near * near && removeWhenFarAway(d)) discard();
+                if (noActionTime > 600 && random.nextInt(800) == 0 && d > (double) near * near && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                 else if (d < (double) near * near) noActionTime = 0;
             }
         } else {

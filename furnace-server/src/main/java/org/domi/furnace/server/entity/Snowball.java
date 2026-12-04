@@ -23,6 +23,6 @@ public class Snowball extends ThrowableProjectile {
     protected void onHit(Hit hit) {
         super.onHit(hit);
         broadcastEntityEvent((byte) 3);
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 }

@@ -1,8 +1,14 @@
 package org.domi.furnace.compat.nms;
 
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.domi.furnace.compat.nms.link.LinkIdiom;
 
 /**
@@ -13,6 +19,10 @@ import org.domi.furnace.compat.nms.link.LinkIdiom;
  * 인스턴스 (상태) · (상태, x, y) · (상태, x, y, z) · (x, y, 상태), 정적 (상태). 상태가 아닌 인자는 바닐라 몸통이 쓰지 않으므로 받기만 한다.
  * 속성 값 형식(정수·참거짓)과 반환 형식은 추론기가 바닐라 몸통의 형 변환 명령으로 맞춘 것만 잇는다. 관용구는 손 코드라 독립 검토를 받는다(결정 D2).
  * 상태 정의({@code createBlockStateDefinition(builder)} = {@code builder.add(P1…Pn)})는 {@code block-state-define} — 받은 Builder 만 바꾼다.
+ * 모양 표 찾기({@code block-shape-map/array/pick})는 받은 상태의 속성으로 블록 클래스의 모양 정적 표(S5 가 채운 값)를 고른다.
+ * {@code block-shape-empty/full} 은 {@code Shapes.empty()/block()} 그 객체를 돌려준다(상수 — 받은 상태는 쓰지 않는다).
+ * 이웃 읽기({@code block-neighbor-…}·{@code block-back-solid})는 넘어온 블록 읽기 인자로 위·아래(또는 상태의 방향 뒤) 블록 하나를 읽는다 — read=any
+ * (읽기 인자가 스스로 규칙을 지킨다). 멤버 인자 꼴: (상태, 읽기, 위치) · (읽기, 위치, 상태).
  */
 public final class NmsBlockStateIdioms {
 
@@ -95,6 +105,98 @@ public final class NmsBlockStateIdioms {
     public static BlockState cycle(Object self, Property p, BlockState s, Object random) { return s.cycle(p); }
 
     // ── builder.add(P1, …, Pn) — createBlockStateDefinition(상태 정의). 속성 수마다 겹침(LinkInfer.DEFINE_MAX 까지) ──
+
+    // ── 상수 모양: Shapes.empty() · Shapes.block() ──
+
+    @LinkIdiom(value = "block-shape-empty", check = "pure")
+    public static VoxelShape shapeEmpty(Object self, BlockState s) { return Shapes.empty(); }
+
+    @LinkIdiom(value = "block-shape-empty", check = "pure")
+    public static VoxelShape shapeEmpty(Object self, BlockState s, Object a, Object b) { return Shapes.empty(); }
+
+    @LinkIdiom(value = "block-shape-empty", check = "pure")
+    public static VoxelShape shapeEmpty(Object self, BlockState s, Object a, Object b, Object c) { return Shapes.empty(); }
+
+    @LinkIdiom(value = "block-shape-empty", check = "pure")
+    public static VoxelShape shapeEmpty(BlockState s) { return Shapes.empty(); }
+
+    @LinkIdiom(value = "block-shape-full", check = "pure")
+    public static VoxelShape shapeFull(Object self, BlockState s) { return Shapes.block(); }
+
+    @LinkIdiom(value = "block-shape-full", check = "pure")
+    public static VoxelShape shapeFull(Object self, BlockState s, Object a, Object b) { return Shapes.block(); }
+
+    @LinkIdiom(value = "block-shape-full", check = "pure")
+    public static VoxelShape shapeFull(Object self, BlockState s, Object a, Object b, Object c) { return Shapes.block(); }
+
+    @LinkIdiom(value = "block-shape-full", check = "pure")
+    public static VoxelShape shapeFull(BlockState s) { return Shapes.block(); }
+
+    // ── 이웃 블록 읽기: level.getBlockState(pos.relative(D)).isSolid()/isAir() · getFluidState(…).isEmpty() · 상태 방향 뒤 isSolid ──
+
+    @LinkIdiom(value = "block-neighbor-solid", check = "read=any")
+    public static boolean neighborSolid(Object self, Direction d, BlockState s, BlockGetter l, BlockPos p) { return l.getBlockState(p.relative(d)).isSolid(); }
+
+    @LinkIdiom(value = "block-neighbor-solid", check = "read=any")
+    public static boolean neighborSolid(Object self, Direction d, BlockGetter l, BlockPos p, BlockState s) { return l.getBlockState(p.relative(d)).isSolid(); }
+
+    @LinkIdiom(value = "block-neighbor-air", check = "read=any")
+    public static boolean neighborAir(Object self, Direction d, BlockState s, BlockGetter l, BlockPos p) { return l.getBlockState(p.relative(d)).isAir(); }
+
+    @LinkIdiom(value = "block-neighbor-air", check = "read=any")
+    public static boolean neighborAir(Object self, Direction d, BlockGetter l, BlockPos p, BlockState s) { return l.getBlockState(p.relative(d)).isAir(); }
+
+
+
+    @LinkIdiom(value = "block-neighbor-fluid-empty", check = "read=any")
+    public static boolean neighborFluidEmpty(Object self, Direction d, BlockState s, BlockGetter l, BlockPos p) { return l.getFluidState(p.relative(d)).isEmpty(); }
+
+    @LinkIdiom(value = "block-neighbor-fluid-empty", check = "read=any")
+    public static boolean neighborFluidEmpty(Object self, Direction d, BlockGetter l, BlockPos p, BlockState s) { return l.getFluidState(p.relative(d)).isEmpty(); }
+
+    @LinkIdiom(value = "block-back-solid", check = "read=any")
+    public static boolean backSolid(Object self, Property<Direction> f, BlockState s, BlockGetter l, BlockPos p) { return l.getBlockState(p.relative(s.getValue(f).getOpposite())).isSolid(); }
+
+    @LinkIdiom(value = "block-back-solid", check = "read=any")
+    public static boolean backSolid(Object self, Property<Direction> f, BlockGetter l, BlockPos p, BlockState s) { return l.getBlockState(p.relative(s.getValue(f).getOpposite())).isSolid(); }
+
+    // ── 모양 표 찾기: F.get(state.getValue(P)) · F[state.getValue(P)] · state.getValue(P) ? A : B ──
+
+    @LinkIdiom(value = "block-shape-map", check = "pure")
+    public static VoxelShape shapeMap(Object self, Map<?, VoxelShape> f, Property<?> p, BlockState s) { return f.get(s.getValue(p)); }
+
+    @LinkIdiom(value = "block-shape-map", check = "pure")
+    public static VoxelShape shapeMap(Object self, Map<?, VoxelShape> f, Property<?> p, BlockState s, Object a, Object b) { return f.get(s.getValue(p)); }
+
+    @LinkIdiom(value = "block-shape-map", check = "pure")
+    public static VoxelShape shapeMap(Object self, Map<?, VoxelShape> f, Property<?> p, BlockState s, Object a, Object b, Object c) { return f.get(s.getValue(p)); }
+
+    @LinkIdiom(value = "block-shape-map", check = "pure")
+    public static VoxelShape shapeMap(Map<?, VoxelShape> f, Property<?> p, BlockState s) { return f.get(s.getValue(p)); }
+
+    @LinkIdiom(value = "block-shape-array", check = "pure")
+    public static VoxelShape shapeArray(Object self, VoxelShape[] f, Property<Integer> p, BlockState s) { return f[s.getValue(p)]; }
+
+    @LinkIdiom(value = "block-shape-array", check = "pure")
+    public static VoxelShape shapeArray(Object self, VoxelShape[] f, Property<Integer> p, BlockState s, Object a, Object b) { return f[s.getValue(p)]; }
+
+    @LinkIdiom(value = "block-shape-array", check = "pure")
+    public static VoxelShape shapeArray(Object self, VoxelShape[] f, Property<Integer> p, BlockState s, Object a, Object b, Object c) { return f[s.getValue(p)]; }
+
+    @LinkIdiom(value = "block-shape-array", check = "pure")
+    public static VoxelShape shapeArray(VoxelShape[] f, Property<Integer> p, BlockState s) { return f[s.getValue(p)]; }
+
+    @LinkIdiom(value = "block-shape-pick", check = "pure")
+    public static VoxelShape shapePick(Object self, Property<Boolean> p, VoxelShape ifTrue, VoxelShape ifFalse, BlockState s) { return s.getValue(p) ? ifTrue : ifFalse; }
+
+    @LinkIdiom(value = "block-shape-pick", check = "pure")
+    public static VoxelShape shapePick(Object self, Property<Boolean> p, VoxelShape ifTrue, VoxelShape ifFalse, BlockState s, Object a, Object b) { return s.getValue(p) ? ifTrue : ifFalse; }
+
+    @LinkIdiom(value = "block-shape-pick", check = "pure")
+    public static VoxelShape shapePick(Object self, Property<Boolean> p, VoxelShape ifTrue, VoxelShape ifFalse, BlockState s, Object a, Object b, Object c) { return s.getValue(p) ? ifTrue : ifFalse; }
+
+    @LinkIdiom(value = "block-shape-pick", check = "pure")
+    public static VoxelShape shapePick(Property<Boolean> p, VoxelShape ifTrue, VoxelShape ifFalse, BlockState s) { return s.getValue(p) ? ifTrue : ifFalse; }
 
     @LinkIdiom(value = "block-state-define", check = "pure")
     public static void define(Object self, Property<?> p1, StateDefinition.Builder<?, ?> b) { b.add(p1); }

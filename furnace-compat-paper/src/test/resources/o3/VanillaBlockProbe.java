@@ -1,9 +1,9 @@
 package furnaceo3;
 
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.Map;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
@@ -11,6 +11,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * T-263 S4 블록 상태 정답기(O2 첫판)의 바닐라 쪽. 시험이 실행 때 바닐라 jar 에 대고 컴파일해 바닐라 로더에 올린다(저장소에는 바닐라를 부르는 코드만).
@@ -26,20 +29,29 @@ public final class VanillaBlockProbe {
         Bootstrap.bootStrap();
     }
 
+    /** 모양의 상자 좌표(이 쪽만의 읽기 — 바닐라는 toAabbs, shim 은 상자 목록). 아래 같은 글 부분이 쓴다. */
+    static String boxes(VoxelShape s) {
+        StringBuilder b = new StringBuilder();
+        for (net.minecraft.world.phys.AABB x : s.toAabbs()) {
+            for (double d : new double[] {x.minX, x.minY, x.minZ, x.maxX, x.maxY, x.maxZ}) b.append(b.length() == 0 ? "" : ",").append(d);
+        }
+        return b.toString();
+    }
+
     static final String OPAQUE = "<?>";
     static final int[] INTS = {0, 1, 7, 15};
 
     /** 그 멤버가 소유 클래스의 선언에 닿는 블록(등록 이름, 등록 순). 정적 멤버면 "-". 없으면 "". */
     public static String receivers(String owner, String name, String desc) throws Exception {
         Class<?> want = Class.forName(owner, false, LOADER);
-        Method decl = find(want, name, desc);
+        Found decl = find(want, name, desc);
         if (decl == null) return "";
-        if (Modifier.isStatic(decl.getModifiers())) return "-";
+        if (decl.isStatic()) return "-";
         StringBuilder sb = new StringBuilder();
         for (Block b : BuiltInRegistries.BLOCK) {
             if (!want.isInstance(b)) continue;
-            Method m = find(b.getClass(), name, desc);
-            if (m == null || m.getDeclaringClass() != want) continue;
+            Found m = find(b.getClass(), name, desc);
+            if (m == null || m.decl() != want) continue;
             if (sb.length() > 0) sb.append(',');
             sb.append(BuiltInRegistries.BLOCK.getKey(b));
         }
@@ -58,32 +70,38 @@ public final class VanillaBlockProbe {
 
     /**
      * 받는 쪽(블록 이름 또는 "-")의 멤버를 stateBlocks(쉼표로 이은 블록 이름)의 모든 상태로 부른다. 상태가 아닌 인자: 정수는 INTS 하나씩,
-     * 참거짓은 둘 다, 그 밖 참조는 null(이 정답기가 다루는 몸통은 상태 말고는 인자를 쓰지 않는다). 줄마다 "입력\t결과".
+     * 참거짓은 둘 다, 그 밖 참조는 neutral(위치·중립 지도 Proxy·null). 지도 밖 읽음은 "UNMODELED:…". 줄마다 "입력\t결과".
      */
     public static String run(String owner, String name, String desc, String receiver, String stateBlocks) throws Exception {
         Class<?> oc = Class.forName(owner, false, LOADER);
-        Method m = find(oc, name, desc);
+        Found m = find(oc, name, desc);
         if (m == null) return "NOMEMBER";
-        m.setAccessible(true);
         Object self = receiver.equals("-") ? null : block(receiver);
-        Class<?>[] ps = m.getParameterTypes();
+        Class<?>[] ps = m.params();
         int prim = -1;
-        for (int i = 0; i < ps.length; i++) if (ps[i] == int.class || ps[i] == boolean.class) prim = i;
+        boolean anyProxy = false;
+        for (int i = 0; i < ps.length; i++) {
+            if (ps[i] == int.class || ps[i] == boolean.class) prim = i;
+            if (ps[i].isInterface() && ps[i].getName().startsWith("net.minecraft.")) anyProxy = true;
+        }
+        int worlds = anyProxy ? WORLDS.length : 1;   // 중립 지도를 받는 멤버만 지도 판마다
         StringBuilder out = new StringBuilder();
         for (String key : stateBlocks.split(",")) {
             for (Object st : states(block(key))) {
                 BlockState s = (BlockState) st;
                 Object[] vals = prim < 0 ? new Object[] {null} : ps[prim] == int.class ? new Object[] {0, 1, 7, 15} : new Object[] {false, true};
-                for (Object pv : vals) {
-                    Object[] args = new Object[ps.length];
-                    for (int i = 0; i < ps.length; i++) args[i] = ps[i] == BlockState.class ? s : i == prim ? pv : null;
-                    String r;
-                    try {
-                        r = canon(m.invoke(self, args));
-                    } catch (java.lang.reflect.InvocationTargetException e) {
-                        r = "THREW:" + e.getCause().getClass().getName();
+                for (int w = 0; w < worlds; w++) {
+                    for (Object pv : vals) {
+                        Object[] args = new Object[ps.length];
+                        for (int i = 0; i < ps.length; i++) args[i] = ps[i] == BlockState.class ? s : i == prim ? pv : neutral(ps[i], s, w);
+                        String r;
+                        try {
+                            r = canon(m.invoke(self, args));
+                        } catch (Throwable e) {
+                            r = e instanceof Unmodeled u ? "UNMODELED:" + u.getMessage() : "THREW:" + e.getClass().getName();
+                        }
+                        out.append(stateKey(s)).append(anyProxy ? "@w" + w : "").append(prim < 0 ? "" : "/" + pv).append('\t').append(r).append('\n');
                     }
-                    out.append(stateKey(s)).append(prim < 0 ? "" : "/" + pv).append('\t').append(r).append('\n');
                 }
             }
         }
@@ -96,10 +114,10 @@ public final class VanillaBlockProbe {
      * 부른다(하위 클래스가 덮어쓰고 super 로만 부르는 선언도 그 선언의 몸통을 잰다).
      */
     public static String define(String owner, String name, String desc, String receiver) throws Exception {
-        Method m = find(Class.forName(owner, false, LOADER), name, desc);
+        Found m = find(Class.forName(owner, false, LOADER), name, desc);
         if (m == null) return "NOMEMBER";
-        java.lang.invoke.MethodHandle h = java.lang.invoke.MethodHandles.privateLookupIn(m.getDeclaringClass(), java.lang.invoke.MethodHandles.lookup())
-                .unreflectSpecial(m, m.getDeclaringClass());
+        java.lang.invoke.MethodHandle h = java.lang.invoke.MethodHandles.privateLookupIn(m.decl(), java.lang.invoke.MethodHandles.lookup())
+                .findSpecial(m.decl(), name, m.type(), m.decl());
         Block b = block(receiver);
         StateDefinition.Builder<Block, BlockState> builder = new StateDefinition.Builder<>(b);
         StringBuilder out = new StringBuilder();
@@ -146,6 +164,95 @@ public final class VanillaBlockProbe {
         return sb.toString();
     }
 
+    static final BlockPos HERE = new BlockPos(0, 64, 0);
+
+    /**
+     * 상태가 아닌 참조 인자: 블록 위치는 HERE, net.minecraft 인터페이스(BlockGetter 류·CollisionContext 등)는 중립 지도를 보는 Proxy, 그 밖은 null.
+     * Proxy 는 지도 모형에 있는 것(위치 하나의 블록 상태·유체 상태)만 답하고, 기본 메서드는 그 인터페이스의 몸통 그대로, 나머지는 곧바로 던진다(Unmodeled).
+     */
+    static Object neutral(Class<?> t, BlockState here, int world) {
+        if (t == BlockPos.class) return HERE;
+        if (!t.isInterface() || !t.getName().startsWith("net.minecraft.")) return null;
+        return java.lang.reflect.Proxy.newProxyInstance(t.getClassLoader(), new Class<?>[] {t}, (proxy, m, a) -> {
+            String n = m.getName();
+            if (m.getDeclaringClass() == Object.class) {
+                return switch (n) {
+                    case "equals" -> proxy == a[0];
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    default -> "neutral " + t.getSimpleName();
+                };
+            }
+            if (a != null && a.length == 1 && a[0] instanceof BlockPos p) {
+                if (n.equals("getBlockState") && m.getReturnType() == BlockState.class) return stateAt(p, here, world);
+                if (n.equals("getFluidState") && m.getReturnType() == FluidState.class) return stateAt(p, here, world).getFluidState();
+            }
+            if (m.isDefault()) return java.lang.reflect.InvocationHandler.invokeDefault(proxy, m, a);
+            throw new Unmodeled(t.getSimpleName() + "." + n);
+        });
+    }
+
+    /**
+     * 중립 지도 Proxy 되짚기: 지도 판마다 BlockGetter Proxy 의 답(그 자리·아래·위·북·남·동·서·두 칸 위, 아래의 유체가 빈가)과 지도 밖 메서드 던짐.
+     * 두 쪽이 같고 정답기가 아는 글이어야 한다(지도를 넓히면 이 글과 정답기의 기대 글을 함께 넓힌다). 판은 줄로 나눈다.
+     */
+    public static String neutralCheck() throws Exception {
+        Class<?> g = Class.forName("net.minecraft.world.level.BlockGetter", false, LOADER);
+        StringBuilder out = new StringBuilder();
+        for (int w = 0; w < WORLDS.length; w++) {
+            Object p = neutral(g, block("minecraft:oak_log").defaultBlockState(), w);
+            for (BlockPos at : new BlockPos[] {HERE, HERE.below(), HERE.above(), HERE.north(), HERE.south(), HERE.east(), HERE.west(), HERE.above().above()}) {
+                out.append(canon(g.getMethod("getBlockState", BlockPos.class).invoke(p, at))).append(';');
+            }
+            Object fluid = g.getMethod("getFluidState", BlockPos.class).invoke(p, HERE.below());
+            out.append(fluid.getClass().getMethod("isEmpty").invoke(fluid)).append(';');
+            try {
+                out.append(g.getMethod("getBlockEntity", BlockPos.class).invoke(p, HERE));
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                out.append(e.getCause() instanceof Unmodeled u ? "UNMODELED:" + u.getMessage() : "THREW:" + e.getCause().getClass().getName());
+            }
+            out.append('\n');
+        }
+        return out.toString();
+    }
+
+    /** 빈 모양·꽉 찬 블록 상수의 상자 좌표(두 쪽을 한 번 견준다 — 정준 글이 shape:EMPTY/BLOCK 로 객체만 보므로 값도 같은지). */
+    public static String constantBoxes() {
+        return boxes(Shapes.empty()) + "|" + boxes(Shapes.block());
+    }
+
+    /**
+     * 중립 지도 판: {아래, 위, 북, 남, 동, 서} 블록(기본 상태). HERE 는 받은 상태, 나머지 자리는 공기. 판 0 은 첫판의 지도(아래 돌)다.
+     * 고체·공기·유체·울타리·흙·모래가 위·아래·옆에 고루 오게 골랐다 — 이웃을 읽는 몸통의 답이 판마다 갈리게.
+     * 마지막 판은 옆 넷이 서로 달라(북만 돌) 방향 속성으로 옆을 고르는 몸통이 방향까지 맞게 읽는지 가른다.
+     */
+    static final String[][] WORLDS = {
+        {"minecraft:stone", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air"},
+        {"minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air"},
+        {"minecraft:water", "minecraft:stone", "minecraft:glass", "minecraft:glass", "minecraft:glass", "minecraft:glass"},
+        {"minecraft:dirt", "minecraft:water", "minecraft:oak_fence", "minecraft:oak_fence", "minecraft:oak_fence", "minecraft:oak_fence"},
+        {"minecraft:sand", "minecraft:dirt", "minecraft:stone", "minecraft:stone", "minecraft:stone", "minecraft:stone"},
+        {"minecraft:air", "minecraft:air", "minecraft:stone", "minecraft:air", "minecraft:air", "minecraft:air"},
+    };
+
+    static BlockState stateAt(BlockPos p, BlockState here, int world) {
+        if (p.equals(HERE)) return here;
+        String[] w = WORLDS[world];
+        if (p.equals(HERE.below())) return block(w[0]).defaultBlockState();
+        if (p.equals(HERE.above())) return block(w[1]).defaultBlockState();
+        if (p.equals(HERE.north())) return block(w[2]).defaultBlockState();
+        if (p.equals(HERE.south())) return block(w[3]).defaultBlockState();
+        if (p.equals(HERE.east())) return block(w[4]).defaultBlockState();
+        if (p.equals(HERE.west())) return block(w[5]).defaultBlockState();
+        return block("minecraft:air").defaultBlockState();
+    }
+
+    /** 지도 모형에 없는 메서드가 불림 — 이 던짐이 나온 입력이 있으면 그 멤버는 증명 없음. */
+    public static final class Unmodeled extends RuntimeException {
+        Unmodeled(String what) {
+            super(what);
+        }
+    }
+
     static Block block(String key) {
         Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(key));
         if (b == null || !BuiltInRegistries.BLOCK.getKey(b).toString().equals(key)) throw new IllegalArgumentException("no block " + key);
@@ -177,34 +284,49 @@ public final class VanillaBlockProbe {
         if (v instanceof Enum<?> e) return e.getDeclaringClass().getName() + "." + e.name();
         if (v instanceof BlockState s) return "state:" + stateKey(s);
         if (v instanceof Block b) return "block:" + BuiltInRegistries.BLOCK.getKey(b);
+        if (v instanceof VoxelShape vs) return vs == Shapes.empty() ? "shape:EMPTY" : vs == Shapes.block() ? "shape:BLOCK" : "shape:" + boxes(vs);
         return OPAQUE;
     }
 
-    /** 이름·서술자가 같은 메서드(선언 클래스에서 위로). */
-    static Method find(Class<?> c, String name, String desc) {
+    /** 찾은 메서드: 핸들(가상 호출 — 정적이면 정적), 선언 클래스, 정적인가, 형식. */
+    record Found(java.lang.invoke.MethodHandle h, Class<?> decl, boolean isStatic, java.lang.invoke.MethodType type) {
+        Class<?>[] params() { return type.parameterArray(); }
+
+        Object invoke(Object self, Object[] args) throws Throwable {
+            if (isStatic) return h.invokeWithArguments(args);
+            Object[] all = new Object[args.length + 1];
+            all[0] = self;
+            System.arraycopy(args, 0, all, 1, args.length);
+            return h.invokeWithArguments(all);
+        }
+    }
+
+    /**
+     * 이름·서술자가 같은 메서드 — c 에서 가상 호출이 닿는 선언(정적이면 위로 처음 선언한 클래스). 메서드 핸들로 그 멤버 하나만 찾는다:
+     * 리플렉션 목록(getDeclaredMethods)은 shim 클래스에 합친 Paper 멤버의 형식(없는 라이브러리)까지 풀다 실패한다.
+     * findVirtual 은 클래스 사슬에 선언이 없으면 인터페이스 default 메서드도 찾는다 — 그때 decl 은 그 인터페이스다(받는 쪽 판정에서 소유 클래스와 다르게 나온다).
+     */
+    static Found find(Class<?> c, String name, String desc) {
+        java.lang.invoke.MethodType t;
+        try {
+            t = java.lang.invoke.MethodType.fromMethodDescriptorString(desc, LOADER);
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
         for (Class<?> k = c; k != null; k = k.getSuperclass()) {
-            for (Method m : k.getDeclaredMethods()) if (m.getName().equals(name) && desc(m).equals(desc)) return m;
+            try {
+                java.lang.invoke.MethodHandles.Lookup lk = java.lang.invoke.MethodHandles.privateLookupIn(k, java.lang.invoke.MethodHandles.lookup());
+                try {
+                    java.lang.invoke.MethodHandle h = lk.findStatic(k, name, t);
+                    return new Found(h, lk.revealDirect(h).getDeclaringClass(), true, t);
+                } catch (NoSuchMethodException | IllegalAccessException e) {   // 정적이 아니면 findStatic 은 IllegalAccessException
+                    java.lang.invoke.MethodHandle h = lk.findVirtual(k, name, t);
+                    return new Found(h, lk.revealDirect(h).getDeclaringClass(), false, t);
+                }
+            } catch (NoSuchMethodException | IllegalAccessException e) {
+                // 이 클래스에서 안 보임(위의 private 등) — 위로
+            }
         }
         return null;
-    }
-
-    static String desc(Method m) {
-        StringBuilder sb = new StringBuilder("(");
-        for (Class<?> p : m.getParameterTypes()) sb.append(d(p));
-        return sb.append(')').append(d(m.getReturnType())).toString();
-    }
-
-    static String d(Class<?> c) {
-        if (c.isArray()) return "[" + d(c.getComponentType());
-        if (c == int.class) return "I";
-        if (c == boolean.class) return "Z";
-        if (c == void.class) return "V";
-        if (c == long.class) return "J";
-        if (c == float.class) return "F";
-        if (c == double.class) return "D";
-        if (c == byte.class) return "B";
-        if (c == short.class) return "S";
-        if (c == char.class) return "C";
-        return "L" + c.getName().replace('.', '/') + ";";
     }
 }

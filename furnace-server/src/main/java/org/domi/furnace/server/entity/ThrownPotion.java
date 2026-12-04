@@ -64,7 +64,7 @@ public class ThrownPotion extends ThrowableProjectile {
         int color = Consuming.potionColor(stack);
         boolean instant = !effects.isEmpty() && effects.get(0).effect().isInstantaneous();
         level.levelEvent(null, instant ? 2007 : 2002, blockPosition(), color);
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 
     /** makeAreaOfEffectCloud: 반경 3, 사용마다 -0.5, 대기 10틱, 틱마다 -반경/지속. 구름은 물약 내용물(물약 + 사용자 지정 효과·색)을 그대로 받고 기본 물약 효과의 1/4 지속은 구름이 센다. */

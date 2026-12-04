@@ -142,7 +142,7 @@ public class FireworkRocketEntity extends Projectile {
         broadcastEntityEvent((byte) 17);
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EXPLODE, getOwner());   // cnk:135
         dealExplosionDamage();
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
     }
 
     @Override

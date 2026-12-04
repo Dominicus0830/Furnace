@@ -89,7 +89,7 @@ public class EyeOfEnder extends Entity {
         life++;
         if (life > 80) {
             playSound("minecraft:entity.ender_eye.death", 1.0F, 1.0F);
-            discard();
+            discard(surviveAfterDeath ? org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP : org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);   // Paper
             if (surviveAfterDeath) {
                 var ie = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), getItem());
                 level.addFreshEntity(ie);

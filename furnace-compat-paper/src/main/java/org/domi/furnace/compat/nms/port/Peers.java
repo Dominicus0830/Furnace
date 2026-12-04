@@ -17,10 +17,31 @@ public final class Peers {
 
     private Peers() {}
 
-    /** block 받는 쪽: 그 블록의 기본 상태 번호(서버가 동작 객체를 찾는다). */
+    /** block(받는 쪽·인자): 그 블록의 기본 상태 번호(서버가 동작 객체·블록 번호를 찾는다). */
     public static int block(Object self, String what) {
         if (self instanceof Block b) return b.furnaceBaseStateId();
-        throw new UnsupportedNmsCall(what, "the receiver is not a block: " + typeOf(self));
+        if (self == null) throw new NullPointerException(what + ": block is null");
+        throw new UnsupportedNmsCall(what, "not a block: " + typeOf(self));
+    }
+
+    /** blockentity 받는 쪽: 서버 짝(아직 안 묶였으면 null — 서버가 그 자리에서 찾는다), 월드, 제 자리(그 순간 값). */
+    public record BlockEntityRef(Object handle, World world, int x, int y, int z) {}
+
+    /**
+     * blockentity 받는 쪽: 월드에 있는 블록 엔티티(청크 보기, 또는 월드의 ServerLevel 에 붙은 것)만. 아직 월드에 넣지 않은 블록 엔티티는 서버 쪽 짝이 없어
+     * 정직하게 UnsupportedNmsCall(월드 밖 블록 엔티티는 NBT 로 들고 있다 — 설계 9.3 detached, 다음 PR).
+     */
+    public static BlockEntityRef blockEntity(Object self, String what) {
+        if (self instanceof net.minecraft.world.level.block.entity.BlockEntity be) {
+            if (!be.furnaceIsView() || be.getLevel() == null) {
+                throw new UnsupportedNmsCall(what, "the block entity is not in a world (created with new and not placed) - detached block entities are not"
+                        + " available through the port bridge yet");
+            }
+            BlockPos p = be.getBlockPos();
+            return new BlockEntityRef(be.furnaceHandle(), world(be.getLevel(), what), p.getX(), p.getY(), p.getZ());
+        }
+        if (self == null) throw new NullPointerException(what + ": block entity is null");
+        throw new UnsupportedNmsCall(what, "the receiver is not a block entity: " + typeOf(self));
     }
 
     /**

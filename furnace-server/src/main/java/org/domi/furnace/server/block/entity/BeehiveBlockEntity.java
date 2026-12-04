@@ -183,7 +183,7 @@ public class BeehiveBlockEntity extends BlockEntity {
             level.playSound(null, pos.x(), pos.y(), pos.z(), "minecraft:block.beehive.enter", "blocks", 1.0F, 1.0F);
             level.gameEventFrom("minecraft:block_change", pos, e, level.getBlockState(pos));
         }
-        e.discard();
+        e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.ENTER_BLOCK);
         super.setChanged(level);
     }
 

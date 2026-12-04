@@ -340,7 +340,7 @@ public class ArmorStand extends LivingEntity {
 
     @Override
     public void kill() {
-        remove(RemovalReason.KILLED);
+        remove(RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE);
     }
 

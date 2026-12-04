@@ -23,7 +23,7 @@ public class MagmaCube extends Slime {
 
     @Override public boolean isOnFire() { return false; }
 
-    @Override protected int getJumpDelay() { return super.getJumpDelay() * 4; }
+    @Override public int getJumpDelay() { return super.getJumpDelay() * 4; }
 
     @Override
     public void jumpFromGround() {

@@ -562,6 +562,18 @@ public interface ChunkInternals {
     default void entityRemoveNow(org.domi.furnace.api.entity.Entity entity, String reason) { throw new UnsupportedOperationException("entityRemoveNow"); }
 
     /**
+     * {@link #entityRemoveNow(org.domi.furnace.api.entity.Entity, String)} 에 Paper 지움 원인(EntityRemoveEvent.Cause 이름, null 이면 원인 없음)을 더한 꼴:
+     * 원인이 있으면 지우기 직전 EntityRemoveEvent 를 낸다(Paper {@code remove(reason, cause)}·{@code discard(cause)}).
+     */
+    default void entityRemoveNow(org.domi.furnace.api.entity.Entity entity, String reason, String cause) {
+        if (cause == null) {
+            entityRemoveNow(entity, reason);
+            return;
+        }
+        throw new UnsupportedOperationException("entityRemoveNow(cause)");
+    }
+
+    /**
      * 그 종류(바닐라 이름, 예: minecraft:cat)의 바닐라 처음 칸 값, 칸 번호 순(엔티티 데이터 설계 3.1) — {@link #detachedEntityData}(kind, 빈 목록)와 같고
      * 종류마다 한 번 만들어 둔다. 아무 스레드. 서버가 만들 수 없는 종류(플레이어·낚시찌 외 공장 없는 종류)는 IllegalArgumentException.
      */
@@ -634,6 +646,23 @@ public interface ChunkInternals {
 
         /** 가장 최근 {@link #apply} 한 {@link EntityOp.StateCall} 의 결과(바로 그 apply 를 부른 같은 잠금 구간 안에서 읽는다). 아니었으면 null. */
         default Object lastResult() { throw new UnsupportedOperationException("lastResult"); }
+
+        /**
+         * 샌드박스 엔티티를 지금까지 재생한 상태 그대로 저장한 NBT(바닐라 {@code Entity#save}(withId, 승객까지)·{@code saveWithoutId}("id" 없이, /data get 과 같은 내용)).
+         * 월드에 넣은 뒤 서버가 저장하는 꼴과 같다. 이 객체의 잠금 안에서 읽는다(아무 스레드). 저장하지 않는 종류면 null.
+         */
+        default org.domi.furnace.api.nbt.NbtCompound save(boolean withId) { throw new UnsupportedOperationException("save"); }
+
+        /** 샌드박스 엔티티의 영속 데이터(BukkitValues)의 사본 보기. 이 객체의 잠금 안에서. */
+        default org.domi.furnace.api.persistence.PersistentDataView persistentData() { throw new UnsupportedOperationException("persistentData"); }
+
+        /**
+         * 영속 데이터를 고친다. 콜백은 사본에 돌려 성공해야 샌드박스 엔티티에 반영한다(콜백이 던지면 아무것도 바뀌지 않고 그 예외를 던진다 — 샌드박스와
+         * 호출 기록이 어긋나지 않게). 돌려줌: 고친 뒤의 영속 데이터 전체({@link EntityOp.SetPersistentData} 로 기록해 넣을 때 재생). 이 객체의 잠금 안에서 부른다.
+         */
+        default org.domi.furnace.api.nbt.NbtCompound editPersistentData(java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
+            throw new UnsupportedOperationException("editPersistentData");
+        }
     }
 
     /**
@@ -1250,6 +1279,9 @@ public interface ChunkInternals {
          * 맨 앞 묶음이 아니면 IllegalArgumentException.
          */
         record EntityId(int id) implements EntityOp {}
+
+        /** 영속 데이터(BukkitValues) 전체를 이 값으로 바꾼다(비어 있으면 없앤다). 월드 밖 엔티티의 영속 데이터 편집을 기록한 것({@link DetachedEntityData#editPersistentData}). */
+        record SetPersistentData(org.domi.furnace.api.nbt.NbtCompound values) implements EntityOp {}
 
         /**
          * 바닐라 {@code SynchedEntityData#set(accessor, value, force)}: 칸 하나에 쓰기(값이 다르거나 force 면 종류별 훅 — 크기·상자 등). 칸 번호·값 종류가 그 종류의

@@ -112,8 +112,10 @@ class NmsEntityCreateTest {
         assertSame(level, pig.level());
         assertFalse(pig.isRemoved());
         assertFalse(pig.getBukkitEntity().isValid(), "월드 밖 엔티티도 Paper 처럼 Bukkit 엔티티가 있고 월드에 없다(isValid 거짓)");
-        assertThrows(UnsupportedNmsCall.class, pig::getUUID, "UUID 는 넣을 때 정해진다");
-        assertThrows(UnsupportedNmsCall.class, () -> pig.save(new CompoundTag()));
+        assertEquals(pig.getBukkitEntity().getUniqueId(), pig.getUUID(), "UUID 는 바닐라 생성자처럼 만들 때 정해진다(월드 밖에서도 같은 값)");
+        var saved = new CompoundTag();
+        assertTrue(pig.save(saved), "월드 밖 엔티티도 저장된다(서버 빈 레벨 세션의 엔티티)");
+        assertEquals("minecraft:pig", saved.getString("id"));
     }
 
     @Test

@@ -75,7 +75,7 @@ public class Parrot extends TamableAnimal {
         tag.putString("id", type().name());
         saveWithoutId(tag);
         if (PlayerShoulders.setEntityOnShoulder(p, tag)) {
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
             return true;
         }
         return false;

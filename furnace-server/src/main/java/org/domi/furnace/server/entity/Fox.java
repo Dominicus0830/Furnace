@@ -118,11 +118,11 @@ public class Fox extends Animal {
 
     public boolean isFaceplanted() { return flag(FLAG_FACEPLANTED); }
 
-    void setFaceplanted(boolean v) { setFlag(FLAG_FACEPLANTED, v); }
+    public void setFaceplanted(boolean v) { setFlag(FLAG_FACEPLANTED, v); }
 
-    boolean isDefending() { return flag(FLAG_DEFENDING); }
+    public boolean isDefending() { return flag(FLAG_DEFENDING); }
 
-    void setDefending(boolean v) { setFlag(FLAG_DEFENDING, v); }
+    public void setDefending(boolean v) { setFlag(FLAG_DEFENDING, v); }
 
     public boolean isSleeping() { return flag(FLAG_SLEEPING); }
 
@@ -396,7 +396,7 @@ public class Fox extends Animal {
             onItemPickup(ie);
             setItemSlotAndDropWhenKilled(EquipmentSlot.MAINHAND, stack.withCount(1));
             ie.broadcastTake(this, 1);
-            ie.discard();
+            ie.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
             ticksSinceEaten = 0;
         }
     }

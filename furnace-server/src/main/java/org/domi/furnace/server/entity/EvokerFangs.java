@@ -64,7 +64,7 @@ public class EvokerFangs extends Entity {
                 broadcastEntityEvent((byte) 4);
                 sentSpikeEvent = true;
             }
-            if (--lifeTicks < 0) discard();
+            if (--lifeTicks < 0) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         }
     }
 

@@ -193,7 +193,7 @@ public final class DataCommands {
         public NbtCompound getData() {
             NbtCompound tag;
             if (entity instanceof Player p) {
-                synchronized (p.menuLock()) { tag = PlayerData.snapshotNbt(p); }   // 인벤토리·커서를 바꾸는 쪽과 같은 잠금
+                try (var menuHeld = p.menuLock().hold()) { tag = PlayerData.snapshotNbt(p); }   // 인벤토리·커서를 바꾸는 쪽과 같은 잠금
             } else {
                 tag = ((Entity) entity).saveWithoutId(new NbtCompound());
             }

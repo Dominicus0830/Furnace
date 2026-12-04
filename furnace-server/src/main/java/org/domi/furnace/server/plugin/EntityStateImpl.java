@@ -65,7 +65,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
     @Override
     public void remove() {
-        if (writable()) e.discard();
+        if (writable()) e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLUGIN);
     }
 
     @Override

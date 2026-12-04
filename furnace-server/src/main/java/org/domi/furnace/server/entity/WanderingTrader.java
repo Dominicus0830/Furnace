@@ -201,7 +201,7 @@ public final class WanderingTrader extends PathfinderMob implements Merchant, In
     public void tick() {
         super.tick();
         // 바닐라 maybeDespawn: 거래 중이 아니면 줄고, 0 이 되면 사라진다
-        if (despawnDelay > 0 && !isTrading() && --despawnDelay == 0) discard();
+        if (despawnDelay > 0 && !isTrading() && --despawnDelay == 0) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     // ------------------------------------------------------------------ 저장

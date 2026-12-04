@@ -199,7 +199,7 @@ public final class PiglinAi {
         if (ItemTools.itemName(itemEntity.getItem()).equals("minecraft:gold_nugget")) {
             itemEntity.broadcastTake(piglin, itemEntity.getItem().count());
             stack = itemEntity.getItem();
-            itemEntity.discard();
+            itemEntity.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         } else {
             itemEntity.broadcastTake(piglin, 1);
             stack = removeOneItemFromItemEntity(itemEntity);
@@ -225,7 +225,7 @@ public final class PiglinAi {
         ItemStack stack = itemEntity.getItem();
         ItemStack one = stack.withCount(1);
         ItemStack rest = stack.withCount(stack.count() - 1);
-        if (rest.isEmpty()) itemEntity.discard();
+        if (rest.isEmpty()) itemEntity.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         else itemEntity.setItem(rest);
         return one;
     }

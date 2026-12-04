@@ -325,7 +325,7 @@ public final class EntitySelectorParser {
                 predicates.add(p -> {
                     org.domi.furnace.server.net.io.nbt.NbtCompound tag;
                     if (p instanceof Player pl) {
-                        synchronized (pl.menuLock()) { tag = org.domi.furnace.server.entity.PlayerData.snapshotNbt(pl); }
+                        try (var menuHeld = pl.menuLock().hold()) { tag = org.domi.furnace.server.entity.PlayerData.snapshotNbt(pl); }
                     } else {
                         tag = ((org.domi.furnace.server.entity.Entity) p).saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound());
                     }

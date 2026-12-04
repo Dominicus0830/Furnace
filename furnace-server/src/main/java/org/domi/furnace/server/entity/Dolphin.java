@@ -131,7 +131,7 @@ public class Dolphin extends WaterAnimal {
                 setItemSlot(EquipmentSlot.MAINHAND, stack);
                 setDropChance(EquipmentSlot.MAINHAND, 2.0F);
                 ie.broadcastTake(this, stack.count());
-                ie.discard();
+                ie.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
             }
         }
     }

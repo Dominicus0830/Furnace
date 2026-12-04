@@ -573,7 +573,8 @@ public final class ShimGenerator {
             if (m.kind() != 'F' || (m.access() & 0x4000) != 0) continue;
             if (rec && isComponentField(n, m)) continue;
             switch (b.spec().body()) {
-                case HAND, FAST, REDIRECT -> { }   // REDIRECT: shim 에 필드를 두지 않는다(접근자는 FieldRedirects)
+                case HAND, FAST -> { }
+                case REDIRECT -> sb.append(mirrorField(c, m, in));   // 거울(리플렉션 신원뿐 — 값은 늘 FieldRedirects 접근자로)
                 case VALUE -> sb.append(in).append(fieldMods(c, m)).append(fieldType(m)).append(' ').append(m.name()).append(" = ").append(b.spec().target()).append(";\n");
                 case DECLARE -> {
                     if ((m.access() & 0x0018) == 0x0018) problems.add(b.spec().where() + ": write static final fields as = value or = @hand: " + m.name());
@@ -838,11 +839,32 @@ public final class ShimGenerator {
         if ((lock.classes.get(f.owner()).effectiveAccess() & 0x0001) == 0) problems.add(m.where() + ": the accessor class cannot name " + f.owner() + " (not public) - redirect fields of public classes only");
         if ((f.access() & 0x0008) != 0) problems.add(m.where() + ": => redirects instance fields only (static fields take = value or the link trap): " + what);
         if ((f.access() & 0x4000) != 0) problems.add(m.where() + ": an enum constant cannot be redirected: " + what);
+        // 리플렉션 쓰기 걸개(설계 4.4)는 값이 범주 1 인 Field.set* 만 다룬다. long·double 필드와 setLong 이 닿는 float 필드는 그 꼴(값을 지역 변수에 두는 걸개)과
+        // 시험을 함께 넣는 PR 까지 멈춘다 — 넣지 않으면 setLong·setDouble 이 거울에만 써져 조용히 사라진다
+        if ("JDF".indexOf(f.desc().charAt(0)) >= 0) problems.add(m.where() + ": " + what + " is " + JavaTypes.descType(f.desc())
+                + " - the reflection hooks handle int/short/byte/char/boolean/reference fields only (Field.setLong/setDouble would be lost in the mirror)");
         if (m.write() && (f.access() & 0x0010) != 0) problems.add(m.where() + ": " + what + " is final in vanilla - drop write (plugins cannot write it either)");
         boolean port = m.kind() == ShimSpec.Kind.PORT;
         if (c.owner() == null && (m.kind() == ShimSpec.Kind.READ_OWNER || m.write() && !port)) {
             problems.add(m.where() + ": " + (m.kind() == ShimSpec.Kind.READ_OWNER ? m.kind().token : "write") + " needs owner=<owner rule class> on the class line (or port when the target checks on the server side)");
         }
+    }
+
+    /**
+     * 거울 필드(설계 4.4, PR D): Paper 와 같은 이름·형식·접근으로 선언해 {@code getDeclaredField} 류가 Paper 와 같은 {@code Field} 를 준다. 값 통로가 아니다 —
+     * 연결기·리플렉션 걸개가 늘 접근자로 보낸다. final 이면 상수가 되지 않게(javac 가 읽기를 접어 버리지 않게) 선언에 값을 주지 않고 초기화 블록에서 기본값을 넣는다.
+     */
+    private static String mirrorField(ShimLock.Cls c, ShimLock.Member m, String in) {
+        String decl = in + "/** Field redirect mirror (shim spec => line): reflection identity only, the value always goes through FieldRedirects. */\n"
+                + in + fieldMods(c, m) + fieldType(m) + ' ' + m.name() + ";\n";
+        if ((m.access() & 0x0010) == 0) return decl;
+        String zero = switch (m.desc().charAt(0)) {
+            case 'Z' -> "false";
+            case 'L', '[' -> "null";
+            case 'C' -> "'\\0'";
+            default -> "0";
+        };
+        return decl + in + "{ " + m.name() + " = " + zero + "; }\n";
     }
 
     /** 접근자 이름 조각: 선언 클래스의 단순 이름(안쪽은 바깥_안쪽) + 필드 이름. */

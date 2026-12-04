@@ -243,7 +243,7 @@ public final class LootCommand {
         List<ItemStack> added = new ArrayList<>(items.size());
         for (ItemStack s : items) {
             for (Player p : players) {
-                synchronized (p.menuLock()) {
+                try (var menuHeld = p.menuLock().hold()) {
                     int max = ItemArgument.maxStackSize(s);
                     boolean damaged = org.domi.furnace.server.item.ItemTools.isDamageable(s) && org.domi.furnace.server.item.ItemTools.damage(s) > 0;
                     ItemStack rest = p.inventory().add(s, p.vitals().isCreative(), max, damaged);
@@ -274,7 +274,7 @@ public final class LootCommand {
             List<CompletableFuture<List<ItemStack>>> fs = new ArrayList<>();
             for (Rider r : targets) {
                 if (r instanceof Player p) {
-                    synchronized (p.menuLock()) {
+                    try (var menuHeld = p.menuLock().hold()) {
                         fs.add(CompletableFuture.completedFuture(setSlots(p, items, slot, count)));
                         ItemSlots.afterPlayerChange(p);
                     }
@@ -341,7 +341,7 @@ public final class LootCommand {
         Player p = source.getPlayer();
         // 바닐라: 실행 주체가 생물이 아니면 commands.drop.no_held_items(콘솔이면 엔티티가 없어 바닐라에서도 예외 → command.failed)
         if (p == null) throw new IllegalStateException("no executing entity");
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             return p.inventory().get(mainhand ? p.inventory().heldWindowSlot() : 45);
         }
     }

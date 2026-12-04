@@ -167,7 +167,7 @@ public class Boat extends Entity implements Leashable, HardCollider {
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);   // VehicleEntity.hurt: source.getEntity()
         boolean creative = attacker instanceof Player p && p.vitals().isCreative();
         if ((creative || !(getDamage() > 40.0F))) {
-            if (creative) discard();
+            if (creative) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
         } else {
             destroy(attacker);
         }
@@ -624,9 +624,9 @@ public class Boat extends Entity implements Leashable, HardCollider {
 
     /** Boat.remove(cov.a): 파괴되는 제거면 끈을 푼다(끈 아이템 포함). */
     @Override
-    public void remove(RemovalReason reason) {
+    public void remove(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
         if (reason.shouldDestroy() && isLeashed()) dropLeash(true, true);
-        super.remove(reason);
+        super.remove(reason, cause);
     }
 
     @Override protected void removeAfterChangingDimensions() { dropLeash(true, false); }

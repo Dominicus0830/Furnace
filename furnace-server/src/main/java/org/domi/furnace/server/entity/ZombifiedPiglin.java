@@ -113,7 +113,7 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
     }
 
     @Override
-    protected void randomizeReinforcementsChance() { attributes().get(Attribute.SPAWN_REINFORCEMENTS).setBaseValue(0.0); }
+    public void randomizeReinforcementsChance() { attributes().get(Attribute.SPAWN_REINFORCEMENTS).setBaseValue(0.0); }
 
     @Override public String getAmbientSound() { return isAngry() ? "entity.zombified_piglin.angry" : "entity.zombified_piglin.ambient"; }
 

@@ -551,7 +551,7 @@ public abstract class DragonPhase {
         @Override
         public void end() {
             if (flame != null) {
-                flame.discard();
+                flame.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                 flame = null;
             }
         }

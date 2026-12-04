@@ -1,0 +1,234 @@
+package org.domi.furnace.compat.nms.port;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.function.Supplier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
+import org.bukkit.Bukkit;
+import org.bukkit.craftbukkit.CraftServer;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.entity.CraftEntity;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
+import org.domi.furnace.api.world.BlockPos;
+import org.domi.furnace.compat.CompatTestPlugin;
+import org.domi.furnace.compat.nms.port.gen.EntityCorePorts;
+import org.domi.furnace.compat.paper.Compat;
+import org.domi.furnace.server.block.LegacyRandomSource;
+import org.domi.furnace.test.FurnaceTestServer;
+import org.domi.furnace.test.TestPlayer;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+
+/**
+ * 이식 다리 엔티티 영역 2 줄(구체 엔티티): 스텁으로 부른 결과가 서버 엔티티를 직접 부른 결과와 같은가.
+ * 난수를 쓰는 줄은 엔티티 난수를 같은 씨앗으로 맞춘 뒤 두 길을 견준다(난수 호출 순서까지 같아야 같은 값).
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class PortBridgeEntityCoreTest {
+
+    FurnaceTestServer server;
+    ServerLevel level;
+    BlockPos at;
+
+    @BeforeAll
+    void start() {
+        server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
+        Bukkit.setServer(CraftServer.INSTANCE);
+        TestPlayer tp = server.join("EntityCorePorter");
+        server.tick(3);
+        var loc = tp.player().location();
+        at = new BlockPos((int) Math.floor(loc.x()) + 3, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 3);
+        level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
+    }
+
+    @AfterAll
+    void stop() { server.close(); }
+
+    <T> T on(Supplier<T> task) { return server.onRegion(at, task); }
+
+    void run(Runnable r) {
+        on(() -> {
+            r.run();
+            return null;
+        });
+    }
+
+    Entity spawn(EntityType<?> type) {
+        Entity e = type.create(level);
+        e.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
+        assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
+        server.tick(1);
+        return e;
+    }
+
+    <T extends org.domi.furnace.server.entity.Entity> T serverOf(Entity e, Class<T> c) {
+        return on(() -> org.domi.furnace.api.internal.Internals.get().entityNow(((CraftEntity) e.getBukkitEntity()).furnaceHandle(), c));
+    }
+
+    static void seed(org.domi.furnace.server.entity.Entity s, long seed) { ((LegacyRandomSource) s.random()).setSeed(seed); }
+
+    /** 같은 씨앗에서 스텁과 서버 직접 호출이 같은 값을 낸다. */
+    <T> void sameDraw(org.domi.furnace.server.entity.Entity s, Supplier<T> port, Supplier<T> direct) {
+        for (long sd : new long[] {1L, 42L, 987654321L}) {
+            T a = on(() -> {
+                seed(s, sd);
+                return port.get();
+            });
+            T b = on(() -> {
+                seed(s, sd);
+                return direct.get();
+            });
+            assertEquals(b, a, "seed " + sd);
+        }
+    }
+
+    @Test
+    void randomReadsMatchTheServer() {
+        Entity slime = spawn(EntityType.SLIME);
+        var sSlime = serverOf(slime, org.domi.furnace.server.entity.Slime.class);
+        sameDraw(sSlime, () -> EntityCorePorts.Slime$getJumpDelay(slime), sSlime::getJumpDelay);
+        int d = on(() -> EntityCorePorts.Slime$getJumpDelay(slime));
+        assertTrue(d >= 10 && d < 30, "slime jump delay " + d);
+
+        Entity magma = spawn(EntityType.MAGMA_CUBE);
+        var sMagma = serverOf(magma, org.domi.furnace.server.entity.MagmaCube.class);
+        sameDraw(sMagma, () -> EntityCorePorts.Slime$getJumpDelay(magma), sMagma::getJumpDelay);
+        int m = on(() -> EntityCorePorts.Slime$getJumpDelay(magma));
+        assertTrue(m >= 40 && m < 120 && m % 4 == 0, "magma cube jump delay is four times " + m);
+
+        Entity zv = spawn(EntityType.ZOMBIE_VILLAGER);
+        var sZv = serverOf(zv, org.domi.furnace.server.entity.ZombieVillager.class);
+        sameDraw(sZv, () -> EntityCorePorts.ZombieVillager$getVoicePitch(zv), sZv::getVoicePitch);
+
+        Entity enderman = spawn(EntityType.ENDERMAN);
+        var sEnder = serverOf(enderman, org.domi.furnace.server.entity.Enderman.class);
+        boolean moved = on(() -> {
+            double x = sEnder.x(), z = sEnder.z();
+            boolean ok = EntityCorePorts.EnderMan$teleport(enderman);
+            return ok == (sEnder.x() != x || sEnder.z() != z);
+        });
+        assertTrue(moved, "teleport answers true exactly when the enderman moved");
+    }
+
+    @Test
+    void writesReachTheServer() {
+        Entity zombie = spawn(EntityType.ZOMBIE);
+        var sZombie = serverOf(zombie, org.domi.furnace.server.entity.Zombie.class);
+        var attr = org.domi.furnace.server.attribute.Attribute.SPAWN_REINFORCEMENTS;
+        double viaPort = on(() -> {
+            seed(sZombie, 7L);
+            EntityCorePorts.Zombie$randomizeReinforcementsChance(zombie);
+            return sZombie.attributes().get(attr).baseValue();
+        });
+        double direct = on(() -> {
+            seed(sZombie, 7L);
+            sZombie.randomizeReinforcementsChance();
+            return sZombie.attributes().get(attr).baseValue();
+        });
+        assertEquals(direct, viaPort);
+        assertTrue(viaPort >= 0.0 && viaPort < 0.1);
+
+        Entity pig = spawn(EntityType.PIG);
+        var sPig = serverOf(pig, org.domi.furnace.server.entity.AgeableMob.class);
+        run(() -> EntityCorePorts.AgeableMob$setBaby(pig, true));
+        assertEquals(-24000, (int) on(sPig::getAge));
+        run(() -> EntityCorePorts.AgeableMob$ageUp(pig, 10, false));
+        assertEquals(-23800, (int) on(sPig::getAge));
+        run(() -> EntityCorePorts.AgeableMob$setBaby(pig, false));
+        assertEquals(0, (int) on(sPig::getAge));
+
+        Entity rabbit = spawn(EntityType.RABBIT);
+        var sRabbit = serverOf(rabbit, org.domi.furnace.server.entity.Rabbit.class);
+        run(() -> EntityCorePorts.Rabbit$setJumping(rabbit, true));
+        assertTrue(on(sRabbit::isJumping));
+        run(() -> EntityCorePorts.Rabbit$setJumping(rabbit, false));
+        assertFalse(on(sRabbit::isJumping));
+
+        // 소리 줄: 난수 두 번을 서버와 같이 쓴다(다음 값이 같다)
+        for (Runnable viaPortSound : new Runnable[] {
+                () -> EntityCorePorts.Entity$playSwimSound(pig, 0.5F), () -> EntityCorePorts.Entity$playEntityOnFireExtinguishedSound(pig)}) {
+            float after = on(() -> {
+                seed(sPig, 3L);
+                viaPortSound.run();
+                return sPig.random().nextFloat();
+            });
+            float expect = on(() -> {
+                seed(sPig, 3L);
+                sPig.random().nextFloat();
+                sPig.random().nextFloat();
+                return sPig.random().nextFloat();
+            });
+            assertEquals(expect, after);
+        }
+    }
+
+    /** 2차: 깃발 쓰기가 서버 엔티티에 닿고 깃발 읽기가 서버 값과 같다. */
+    @Test
+    void flagLinesMatchTheServer() {
+        Entity fox = spawn(EntityType.FOX);
+        var sFox = serverOf(fox, org.domi.furnace.server.entity.Fox.class);
+        for (boolean v : new boolean[] {true, false}) {
+            run(() -> EntityCorePorts.Fox$setDefending(fox, v));
+            assertEquals(v, (boolean) on(sFox::isDefending));
+            assertEquals(v, (boolean) on(() -> EntityCorePorts.Fox$isDefending(fox)));
+            run(() -> EntityCorePorts.Fox$setFaceplanted(fox, v));
+            assertEquals(v, (boolean) on(sFox::isFaceplanted));
+            assertEquals(v, (boolean) on(() -> EntityCorePorts.Fox$isFaceplanted(fox)));
+            run(() -> EntityCorePorts.Fox$setIsInterested(fox, v));
+            assertEquals(v, (boolean) on(sFox::isInterested));
+            assertEquals(v, (boolean) on(() -> EntityCorePorts.Fox$isInterested(fox)));
+        }
+        assertEquals(on(sFox::isPouncing), on(() -> EntityCorePorts.Fox$isPouncing(fox)));
+        assertEquals(on(sFox::isSleeping), on(() -> EntityCorePorts.Fox$isSleeping(fox)));
+
+        Entity panda = spawn(EntityType.PANDA);
+        var sPanda = serverOf(panda, org.domi.furnace.server.entity.Panda.class);
+        run(() -> sPanda.sit(true));
+        assertTrue(on(() -> EntityCorePorts.Panda$isSitting(panda)));
+        assertEquals(on(sPanda::isOnBack), on(() -> EntityCorePorts.Panda$isOnBack(panda)));
+
+        Entity bee = spawn(EntityType.BEE);
+        var sBee = serverOf(bee, org.domi.furnace.server.entity.Bee.class);
+        run(() -> EntityCorePorts.Bee$setHasNectar(bee, true));
+        assertTrue(on(sBee::hasNectar));
+        assertTrue(on(() -> EntityCorePorts.Bee$hasNectar(bee)));
+
+        Entity horse = spawn(EntityType.HORSE);
+        var sHorse = serverOf(horse, org.domi.furnace.server.entity.AbstractHorse.class);
+        run(() -> EntityCorePorts.AbstractHorse$setBred(horse, true));
+        assertTrue(on(sHorse::isBred));
+        assertTrue(on(() -> EntityCorePorts.AbstractHorse$isBred(horse)));
+        run(() -> sHorse.setEating(true));
+        assertTrue(on(() -> EntityCorePorts.AbstractHorse$isEating(horse)));
+        run(() -> EntityCorePorts.AbstractHorse$setStanding(horse, true));
+        assertTrue(on(() -> EntityCorePorts.AbstractHorse$isStanding(horse)));
+        assertFalse(on(sHorse::isEating), "standing up stops eating, like vanilla");
+
+        Entity camel = spawn(EntityType.CAMEL);
+        var sCamel = serverOf(camel, org.domi.furnace.server.entity.Camel.class);
+        assertEquals(on(sCamel::isInPoseTransition), on(() -> EntityCorePorts.Camel$isInPoseTransition(camel)));
+
+        Entity bat = spawn(EntityType.BAT);
+        var sBat = serverOf(bat, org.domi.furnace.server.entity.Bat.class);
+        sameDraw(sBat, () -> EntityCorePorts.Bat$getVoicePitch(bat), sBat::getVoicePitch);
+
+        Entity villager = spawn(EntityType.VILLAGER);
+        var sVillager = serverOf(villager, org.domi.furnace.server.entity.Villager.class);
+        assertEquals(on(sVillager::canBreed), on(() -> EntityCorePorts.Villager$canBreed(villager)));
+        assertEquals(on(sVillager::hasExcessFood), on(() -> EntityCorePorts.Villager$hasExcessFood(villager)));
+        assertEquals(on(sVillager::wantsMoreFood), on(() -> EntityCorePorts.Villager$wantsMoreFood(villager)));
+        assertTrue(on(() -> EntityCorePorts.Villager$wantsMoreFood(villager)), "a fresh villager has no food");
+
+        Entity rabbit = spawn(EntityType.RABBIT);
+        var sRabbit = serverOf(rabbit, org.domi.furnace.server.entity.Rabbit.class);
+        run(() -> EntityCorePorts.Rabbit$startJumping(rabbit));
+        assertTrue(on(sRabbit::isJumping));
+    }
+}

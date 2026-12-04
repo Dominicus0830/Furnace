@@ -1517,16 +1517,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
-    public void entityRemoveNow(org.domi.furnace.api.entity.Entity entity, String reason) {
+    public void entityRemoveNow(org.domi.furnace.api.entity.Entity entity, String reason) { entityRemoveNow(entity, reason, null); }
+
+    @Override
+    public void entityRemoveNow(org.domi.furnace.api.entity.Entity entity, String reason, String cause) {
         if (entity instanceof org.domi.furnace.api.entity.Player) throw new IllegalArgumentException("a player cannot be removed this way: " + entity.uniqueId());
         var why = org.domi.furnace.server.entity.Entity.RemovalReason.valueOf(reason);
+        var because = cause == null ? null : org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.valueOf(cause);
         Object internal;
         try {
             internal = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, Object.class);
         } catch (IllegalStateException gone) {
             return;
         }
-        if (internal instanceof org.domi.furnace.server.entity.Entity e) e.remove(why);
+        if (internal instanceof org.domi.furnace.server.entity.Entity e) e.remove(why, because);
     }
 
     @Override
@@ -1623,6 +1627,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityOp.EntityId r -> {
                 if (!first) throw new IllegalArgumentException("EntityId must be in the leading ops");
             }
+            case EntityOp.SetPersistentData p -> e.replacePersistentData(ApiNbt.toServer(p.values()));
             case EntityOp.Load l -> e.load((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(l.tag())));
             case EntityOp.AbsMoveTo m -> e.absMoveTo(m.x(), m.y(), m.z(), m.yRot(), m.xRot());
             case EntityOp.SetUuid u -> e.setUuid(u.uuid());
@@ -1885,6 +1890,33 @@ final class ChunkInternalsImpl implements ChunkInternals {
             return slots();
         }
 
+        @Override
+        public synchronized org.domi.furnace.api.nbt.NbtCompound save(boolean withId) {
+            rethrowIfFailed();
+            if (withId) {
+                var tag = entity.save();
+                if (tag == null) return null;
+                return ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.net.io.nbt.NbtTags.copy(tag)));
+            }
+            return ApiNbt.toApi(org.domi.furnace.server.command.builtin.DataCommands.entityData(entity));
+        }
+
+        @Override
+        public synchronized org.domi.furnace.api.persistence.PersistentDataView persistentData() {
+            rethrowIfFailed();
+            return NbtPersistentData.snapshot(entity.persistentData(false));
+        }
+
+        @Override
+        public synchronized org.domi.furnace.api.nbt.NbtCompound editPersistentData(java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
+            rethrowIfFailed();
+            var cur = entity.persistentData(false);
+            var work = cur == null ? new org.domi.furnace.server.net.io.nbt.NbtCompound() : cur.copy();
+            edit.accept(new NbtPersistentData(work, false));   // 던지면 샌드박스는 그대로(콜백은 사본에 돌린다)
+            entity.replacePersistentData(work);
+            return ApiNbt.toApi(work);
+        }
+
         /** 가장 최근 StateCall 의 결과({@link #lastResult}). */
         private Object result;
 
@@ -2116,7 +2148,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var p = serverPlayer(player, "ItemStack#set");
         var inv = p.inventory();
         var next = ApiConvert.item(now);
-        synchronized (inv) {   // PlayerInventory 의 get·replace 와 같은 잠금 — 읽기와 교체 사이에 다른 쓰기가 끼지 않는다
+        try (var slotsHeld = inv.holdSlots()) {   // PlayerInventory 의 get·replace 와 같은 잠금 — 읽기와 교체 사이에 다른 쓰기가 끼지 않는다
             if (!apiItem(inv.get(windowSlot)).equals(expect)) return false;
             inv.replace(windowSlot, inv.get(windowSlot), next);
         }
@@ -2139,7 +2171,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var inv = p.inventory();
         org.domi.furnace.server.entity.ItemStack left;
         org.domi.furnace.server.entity.ItemStack[] before, after;
-        synchronized (inv) {   // 넣기 전후 사본이 같은 순간의 것이어야 바뀐 칸만 알릴 수 있다
+        try (var slotsHeld = inv.holdSlots()) {   // 넣기 전후 사본이 같은 순간의 것이어야 바뀐 칸만 알릴 수 있다
             before = inv.snapshot();
             left = inv.add(in, p.hasInfiniteMaterials(), org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(in),
                     org.domi.furnace.server.item.ItemTools.damage(in) > 0);
@@ -2155,7 +2187,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public MenuLook menuLookNow(org.domi.furnace.api.entity.Player player, int containerId) {
         var p = serverPlayer(player, "containerMenu");
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             var m = containerId == -1 ? p.containerMenu() : openMenu(p, containerId);
             if (m == null) throw new IllegalArgumentException("containerMenu: the player has no menu yet: " + p.name());
             int[] idx = new int[m.slots.size()];
@@ -2179,7 +2211,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public org.domi.furnace.api.item.ItemStack menuSlotNow(org.domi.furnace.api.entity.Player player, int containerId, int slot) {
         var p = serverPlayer(player, "AbstractContainerMenu#getSlot");
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             var m = openMenu(p, containerId);
             var s = m.slots.get(slot);   // 범위 밖이면 IndexOutOfBoundsException
             return apiItem(playerInventoryIndex(s) >= 0 ? s.getItem() : m.remoteSlot(slot));
@@ -2191,7 +2223,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                                       org.domi.furnace.api.item.ItemStack now) {
         var p = serverPlayer(player, "Slot#set");
         int ws;
-        synchronized (p.menuLock()) {
+        try (var menuHeld = p.menuLock().hold()) {
             var s = openMenu(p, containerId).slots.get(slot);
             int idx = playerInventoryIndex(s);
             if (idx < 0) throw new UnsupportedOperationException("slot " + slot + " of window " + containerId

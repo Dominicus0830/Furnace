@@ -138,7 +138,7 @@ ref net.minecraft.world.entity.animal.Parrot$Variant
   3. ref 클래스의 껍데기가 만들어지고 클래스 초기화 덫이 아니다.
 - 껍데기 멤버에 손 몸통이 필요하면 지금 연결 파일(`links-<판>/`)의 줄로 잇는다 — 대상 `@LinkTarget` 이 틀 덕분에 그 형식을 이름으로 받는다.
 
-## 인스턴스 필드 리다이렉트 — `=>` 줄 (2026-12-04, PR C)
+## 인스턴스 필드 리다이렉트 — `=>` 줄 (2026-12-04, PR C·D)
 
 플러그인이 NMS 인스턴스 필드를 바로 읽고 쓰는 것(`zombie.hurtTime`, 가짜 플레이어의 `this.hurtMarked = true`)을 서버 값에 잇는다.
 설계: `docs/roadmap/shell-refs-and-field-redirect-2026-11-27.md` 4장.
@@ -151,15 +151,27 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
 
 - 대상 `C.m` 은 정적 메서드 한 쌍: 읽기 `m(Decl)T`, 쓰기 `m(Decl, T)V`. 읽기 검사는 `pure | read=any | read=snapshot | read=owner | port` 중 하나,
   쓰기는 `write`(검사 낱말 뒤에). `read=owner` 와 (`port` 아닌) `write` 는 class 줄 `owner=` 가 있어야 한다. `port` 는 필드 줄에만.
-- 인스턴스 필드만. 바닐라 `final` 에 `write`·정적 필드·열거형 상수·공개가 아닌 클래스는 빌드 실패. 손·패킷 shim 클래스에도 붙는다(shim 에 아무것도 쓰지 않는다).
-- 생성기: shim 에 필드를 **두지 않고**(거울 필드는 리플렉션 길과 함께 PR D) 접근자 클래스 `org.domi.furnace.compat.nms.gen.FieldRedirects` 에
+- 인스턴스 필드만. 바닐라 `final` 에 `write`·정적 필드·열거형 상수·공개가 아닌 클래스는 빌드 실패. `long`·`double`·`float` 필드도 지금은 빌드 실패
+  (리플렉션 쓰기 걸개가 범주 1 값만 다룬다 — `setLong`·`setDouble` 이 거울에만 써지지 않게, 그 꼴을 넣는 PR 이 함께 푼다). 손·패킷 shim 클래스에도 붙는다.
+- 생성기: shim 에 **거울 필드**(Paper 와 같은 이름·형식·접근, 값 없음 — `final` 이면 상수가 되지 않게 초기화 블록에서 기본값)를 선언하고 접근자 클래스 `org.domi.furnace.compat.nms.gen.FieldRedirects` 에
   `get$<클래스>$<필드>(Decl)T`·`set$…(Decl,T)V` 를 낸다. 몸통: null 이면 `NullPointerException`(JVM 과 같게) → 소유 검사(`read=owner` 읽기는 `read`, `write` 쓰기는 `write`) → 대상.
   색인 `META-INF/furnace/field-redirects.tsv`(선언 클래스·이름·서술자·Paper 접근 플래그·접근자). `ShimSpecBuildTest` 가 첫 호출이 검사인지 본다.
 - 연결기(`NmsLinker`): 이름·서술자가 색인에 있는 `GETFIELD`/`PUTFIELD` 는 소유가 플러그인 클래스여도 JVM 해석 순서(자기 → 상위 인터페이스 → 상위 클래스)로
   선언 클래스를 찾는다(플러그인 클래스는 jar 머리로). 리다이렉트면 접근자 `INVOKESTATIC`(스택 모양이 같아 프레임은 그대로), 플러그인·라이브러리가 스스로 선언했으면 그대로,
   jar·서버 밖 클래스를 지나 풀 수 없으면 `NoSuchFieldError` 덫, 읽기 전용에 쓰기면 같은 덫, Paper 에서 못 닿는 protected·private 면 `IllegalAccessError` 덫.
   필드 핸들 상수(`LDC`)·부트스트랩 인자 핸들은 소유가 선언 클래스일 때 접근자 핸들로, 아니면 덫. 이은 자리는 `NmsFieldLinks` 가 센다.
-  리플렉션(`Field.get*`, `findGetter`…)은 PR D 전까지 지금처럼 "없음"이다.
+  플러그인 jar 밖 상위 클래스(libraries 라이브러리·다른 플러그인)는 서버가 변환기에 주는 클래스 파일 읽기(`ClassTransformer.ClassFiles`)로 따라간다 —
+  어디에도 없을 때만 덫(Paper 에서도 그 클래스는 `NoClassDefFoundError`).
+- 리플렉션(PR D, 설계 4.4): 거울 덕에 `getDeclaredField` 류는 Paper 와 같은 `Field` 를 준다. 거울은 값 통로가 아니다 — 리다이렉트가 하나라도 있으면 변환기가 **모든**
+  플러그인 클래스(NMS 이름 문턱 없이)의 `Field.get*`·`set*`(범주 1 값) 뒤에 걸개(`NmsReflect.afterField*`)를 단다. 원래 호출을 플러그인 메서드에서 먼저 하므로
+  접근 검사·`final` 거절·null·형식 오류가 Paper 와 같고, 읽기는 접근자 값(넓히기 포함)으로 바꾸고 쓰기는 넘긴 인자 값 그대로 접근자로 보낸다(거울을 다시 읽지 않는다).
+  `findGetter`·`findSetter`·`unreflectGetter`·`unreflectSetter` 도 원래 호출 뒤 접근자 핸들(형식은 원래 핸들 그대로), `findVarHandle`·`unreflectVarHandle` 은
+  거절(`UnsupportedNmsCall`, 구멍 표에 셈). 읽기 전용 리다이렉트에 리플렉션 쓰기도 같은 거절. 걸개 비용은 대상이 아니면 선언 클래스 `ClassValue` 조회 한 번.
+- 거울 바로 읽기 금지(검토 9): 호환 계층 자신(`ShimSpecBuildTest.compatCodeNeverTouchesRedirectMirrors`)과 껍데기 jar(`generateFullShells` — `RedirectFieldChecks`)의
+  바이트코드가 거울을 `GETFIELD`·`PUTFIELD`·핸들로 만지면 빌드가 멈춘다. 손 shim 은 거울을 직접 선언해야 한다(`ShimSpecBuildTest` 가 모양을 본다).
+- 한계: `Unsafe.objectFieldOffset` 은 거울을 본다(`libraries:` 라이브러리 클래스는 서버가 같은 변환기를 거치므로 걸개가 붙는다). 람다·메서드 참조로 넘긴 `Field::getInt` 핸들은 걸개가 닿지 않는다.
+  protected 필드의 핸들 상수는 늘 덫(Paper 에서는 하위 클래스가 만들 수 있지만 핸들 형식이 부르는 클래스로 좁혀져 접근자 형식과 달라진다 — javac 는 내지 않아 드묾).
+  하위 shim 이 같은 필드를 선언하면 해석이 거기서 멈춰 접근자에 닿지 않는다 — `ShimSpecBuildTest.redirectAccessorsMatchTheSpec` 가 잠금의 하위 클래스로 막는다.
 
 ## 생성기가 만드는 것
 
@@ -260,6 +272,9 @@ class net.minecraft.world.entity.monster.Zombie
 - 줄 속성 `via=`·`proof=`·`body=`·`target=` 는 지금 읽어 두기만 한다. 정답기로 증명해 줄을 채택하는 도구(`adoptLinks`)와 `body=`/`target=` 지문 검사는 다음 조각(S2)이다.
 - **블록 상태 관용구(S4, 2026-11-27)**: `NmsBlockStateIdioms` 의 `block-state-get(속성)`·`block-state-pick-int(참거짓 속성, a, b)`·`block-state-not(참거짓 속성)`·`block-state-int-lt/eq/ne(정수 속성, n)`·`block-state-set(속성)`(멤버 인자로)·`block-state-set-int(속성, n)`·`block-state-cycle(속성)`, 모두 `pure`. 받은 상태 하나만 쓰는 바닐라 몸통 꼴이고, 멤버 인자 꼴(인스턴스 (상태)·(상태, x, y)·(상태, x, y, z)·(x, y, 상태), 정적 (상태))마다 겹침이 있다. 추론기는 상태 인자가 멤버의 **유일한** `BlockState` 인자일 때만 후보를 낸다(그래야 겹침의 상태 자리가 그 인자다). 속성 값은 블록 클래스의 정적 속성 필드 대신, 그 필드의 바닐라·Paper 클래스 초기화가 그대로 넣는 원래 공개 필드(`BlockStateProperties.X`, 손 shim)를 적는다 — 같은 객체이고, 껍데기의 블록 클래스 속성 필드는 아직 값이 없는 것이 많다. `fullShellsTest` 의 `BlockStateOracleTest`(O2 첫판)가 이 줄 전부를 블록의 모든 상태로 바닐라와 견준다.
 - **상태 정의 짓기(T-263, 2026-12-04)**: `NmsBlockStateIdioms` 의 `block-state-define(속성1, …, 속성n)`(n ≤ 8, `pure`) — `createBlockStateDefinition(builder)` 몸통이 `builder.add(P1, …, Pn)` 하나뿐인 꼴(javac 가 내는 명령 그대로)만 후보다. 이름·서술자가 정확히 그 메서드여야 한다(유체의 같은 꼴은 증명 범위 밖이라 뺀다). 속성 값은 블록 상태 관용구와 같은 규칙. 손 shim `StateDefinition.Builder` 의 `add` 는 바닐라 검사(속성 이름 꼴·값 하나 이하·값 이름 꼴·중복)와 예외 문구까지 같게 이식했다(`create` 는 아직 없다). `fullShellsTest` 의 `StateDefinitionOracleTest` 가 이 줄 전부를 그 선언에 닿는 블록 모두에서 바닐라와 견준다(짓는 이에 든 속성의 지도 순서·이름·종류·값, 두 번째 부름의 중복 예외 문구). 선언을 가상 호출이 아니라 그 선언 그대로 부르고, 하위 클래스가 덮어써 super 로만 닿는 선언은 소유 클래스의 인스턴스 블록 모두로 잰다.
+- **모양 표 찾기·중립 지도(T-263 BlockGetter 단계, 2026-12-04)**: `NmsBlockStateIdioms` 의 `block-shape-map(지도 필드, 속성)`(`F.get(state.getValue(P))`)·`block-shape-array(배열 필드, 정수 속성)`(`F[state.getValue(P)]`)·`block-shape-pick(참거짓 속성, A, B)`(`state.getValue(P) ? A : B`), 모두 `pure`, 블록 상태 관용구와 같은 멤버 인자 꼴 겹침. 필드는 S5 가 채운 모양 정적 표(공개면 이름, 아니면 `#지문`) — 안 채운 필드(Paper 가 바꾼 클래스)는 빌드 검사가 거른다. `BlockStateOracleTest` 가 이 줄도 모든 상태로 견주고 답은 상자 좌표로 비교한다. 상태가 아닌 참조 인자는 블록 위치면 고정 위치, `net.minecraft` 인터페이스(`BlockGetter` 류·`CollisionContext` 등)면 두 쪽이 같은 **중립 지도 Proxy**(그 자리는 받은 상태, 아래는 돌, 나머지 공기; 블록·유체 상태만 답하고 기본 메서드는 인터페이스 몸통 그대로, 그 밖은 곧바로 던짐 → 그 멤버는 증명 없음)를 받는다. 정답기가 Proxy 자체도 되짚는다(`neutralCheck`).
+- **상수 모양(T-263, 2026-12-04)**: `block-shape-empty`·`block-shape-full`(`return Shapes.empty()` · `Shapes.block()`, 그 객체 그대로, `pure`). 답이 상태로 갈리지 않아 O2 의 "서로 다른 답 둘 이상" 규칙 대신 **상수 규칙**으로 증명한다: 모든 입력에서 두 쪽 답이 그 상수 객체(탐침이 `Shapes.empty()/block()` 와 같은 객체인지까지 보고 `shape:EMPTY`/`shape:BLOCK` 로 적음) 하나뿐. 구분력은 다른 증명된 줄과 섞인 틀린 연결 카나리로 본다. 탐침의 메서드 찾기는 메서드 핸들로 그 멤버 하나만 찾는다(리플렉션 목록은 shim 의 합친 Paper 멤버 형식을 못 풀어 `BlockBehaviour` 등에서 실패).
+- **이웃 블록 읽기·가짜 월드 넓히기(T-263, 2026-12-04)**: `NmsBlockStateIdioms` 의 `block-neighbor-solid(D)`·`block-neighbor-air(D)`(`level.getBlockState(pos.below()|above()).isSolid()|isAir()`, D 는 `Direction.DOWN|UP`)·`block-neighbor-fluid-empty(D)`(`getFluidState(…).isEmpty()`)·`block-back-solid(P)`(`getBlockState(pos.relative(state.getValue(P).getOpposite())).isSolid()`), 검사 `read=any`(넘어온 읽기 인자가 스스로 규칙을 지킨다), 멤버 꼴 (상태, 읽기, 위치) · (읽기, 위치, 상태). 읽기 인자는 `BlockGetter`·`LevelReader`·`LevelAccessor`(인터페이스 — 정답기 Proxy 가 설 수 있는 것)만. 정답기의 중립 지도는 여섯 판(아래·위·옆에 돌·공기·물·흙·모래·유리·울타리, 한 판은 옆 넷이 달라 방향까지 가른다)이고, 지도 Proxy 를 받는 멤버는 판마다 견준다. `is(TagKey)` 꼴은 잇지 않는다 — 정답기의 바닐라 쪽(부트스트랩만)은 태그가 묶이지 않아 늘 거짓이다(정답기가 이 차이를 잡았다).
 - **후보 만들기 `inferLinks`(S1b, 2026-11-27)**: `ORG_GRADLE_PROJECT_skipOracle=true ./gradlew --offline :furnace-compat-paper:inferLinks`(서명표 캐시와 `work/server-mojmap.jar` 필요 — `tools/compat/sig-tables.sh`). 전체 껍데기를 만들어 아직 던지는 멤버를 모으고, 바닐라 몸통 **모양**으로 나눠(명령은 복사하지 않음) G1 엔티티 데이터 관용구(읽기·쓰기·깃발 읽기·깃발 쓰기 — javac 가 내는 꼴과 정확히 같을 때만)와 G3 별칭 후보를 낸다. 엔티티 데이터 후보는 칸 번호표의 값 종류(A 줄) → Paper 서명표 `EntityDataSerializers` 필드의 제네릭 값 형식이 멤버 반환·인자 형식과 같아야 한다(깃발은 BYTE 칸만). 그다음 후보 줄을 연결 파일로 만들어 생성기를 한 번 더 돌려 빌드 검사를 통과한 줄만 남긴다. 출력 `build/reports/link-infer/`: `candidates/<영역>.links`(이름이 있으므로 커밋하지 않는다 — 채택은 S2), `rejected.tsv`, `summary.md`(숫자만, 문서에 옮겨도 된다). 결정적이다(LLM 없음).
 - **채택 `adoptLinks`(S2, 2026-11-27)**: `inferLinks` 와 같은 일을 한 뒤 **모양 증명** 줄을 `links-<판>/<영역>.auto.links` 로 통째로 다시 쓴다(줄이 없어진 영역 파일은 지운다, 손 줄 파일 `<영역>.links` 는 건드리지 않는다, 찾을 때 `*.auto.links` 는 빼고 손 줄만 본다 — 그래서 두 번 돌려도 같다). 모양 증명 = (1) 검토 받은 관용구(지금은 엔티티 데이터 네 개)의 javac 꼴과 바닐라 몸통이 정확히 같고 (2) **Mojang 이름 Paper 서버 jar 몸통도 같은 후보를 낸다**(Paper 가 고친 멤버는 빠진다 — T-262 채움과 같은 원칙) (3) 칸 값 종류가 멤버 형식과 같다(제네릭 값은 멤버 서명의 제네릭까지) (4) **쓰기는 반응 없는 칸만** — 바닐라·Paper 의 `onSyncedDataUpdated` 가 읽는 칸(값이 바뀌면 엔티티가 크기를 다시 재는 등)에 쓰는 줄은 빼서 따로 확인한다 (5) 생성기 빌드 검사 통과. Paper jar 는 `tools/compat/sig-tables.sh` 가 캐시 `work/paper-server-mojmap.jar` 에 둔다(없으면 두 도구 모두 멈춘다). 별칭(G3)은 아직 채택하지 않는다(정답기 필요). 반응 있는 칸의 쓰기는 반응을 따로 확인해 손 줄 `<영역>.links` 에 `proof=review` 로 넣는다(2026-11-27, `docs/feature-parity/context-notes/2026-11-27-t263-reacting-slots.md`).
 

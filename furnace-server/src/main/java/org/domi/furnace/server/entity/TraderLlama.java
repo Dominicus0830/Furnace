@@ -59,7 +59,7 @@ public class TraderLlama extends Llama {
         despawnDelay = getLeashHolder() instanceof WanderingTrader t ? t.despawnDelay() - 1 : despawnDelay - 1;
         if (despawnDelay <= 0) {
             dropLeash(true, false);
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         }
     }
 

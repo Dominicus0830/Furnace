@@ -187,7 +187,7 @@ PUTFIELD  O.f : D   →  INVOKESTATIC FieldRedirects.set$n (LDecl;D)V     (읽�
 - **[검토 3] 판정 범위**: 지금 `judged()` 는 소유가 플러그인 자기 클래스(`own`)이거나 NMS 이름이 아니면 보지 않는다. 리다이렉트는 그 문턱을 쓰지 않는다 — **(이름, 서술자)가 색인에 있으면 소유가 무엇이든** 끝까지 푼다. 플러그인 상속 클래스(`@NmsInheritable` 을 상속한 가짜 플레이어의 `this.hurtMarked = true` → `PUTFIELD 플러그인클래스.hurtMarked`)는 `NmsClassTransformer.forJar` 가 넘기는 jar 안 상위 표로, 그다음 shim 사슬로 올라간다. 결과는 셋:
   - 선언이 리다이렉트 대상 → 접근자로 바꾼다.
   - 플러그인(또는 JDK·라이브러리) 클래스가 스스로 선언한 필드임이 **확인됨** → 그대로(JVM 과 같게).
-  - **풀 수 없음**(상위가 jar 밖·다른 플러그인 jar) → `UnsupportedNmsLink.Field` 덫. 거울이 있는 D 이후에도 조용히 거울로 가지 않는다.
+  - **풀 수 없음**(상위가 이 jar·서버에도, 플러그인이 보는 libraries·다른 플러그인 jar 에도 없음 — Paper 에서도 `NoClassDefFoundError`) → `UnsupportedNmsLink.Field` 덫. 거울이 있는 D 이후에도 조용히 거울로 가지 않는다. **(12-04 PR 680 검토 필수 1 반영)** jar 밖 상위는 서버가 변환기에 주는 클래스 파일 읽기(`ClassTransformer.ClassFiles`: 이 jar → libraries → 다른 플러그인 jar, 정의 없이 바이트만)로 따라간다.
 - 메서드 핸들 상수(`LDC H_GETFIELD/H_PUTFIELD`)와 **invokedynamic 부트스트랩 인자의 필드 핸들**도 같은 규칙으로 푼다. 소유가 선언 클래스와 같으면 접근자 `H_INVOKESTATIC` 으로 바꾸고(형식이 같다), 하위 클래스 소유면 형식이 달라 덫(javac 는 필드 핸들 상수를 내지 않으므로 드묾 — 계측으로 센다).
 - 바꾼 자리는 (플러그인, 필드)별로 세어 보고서에 "이어진 필드"로 남긴다(로드 때만 — 실행 비용 없음).
 
@@ -203,12 +203,24 @@ PUTFIELD  O.f : D   →  INVOKESTATIC FieldRedirects.set$n (LDecl;D)V     (읽�
   - `findGetter`/`findSetter`(다리 있음): 원래 `l.findGetter` 를 **먼저 불러**(접근 오류가 Paper 와 같게, 결과는 버림) 대상이면 접근자 핸들을 `asType` 으로 요청 형식(`(refc)T`)에 맞춰 준다.
   - `unreflectGetter`/`unreflectSetter`(다리 새로): 같은 방식 — 원래 호출 먼저, 대상이면 접근자 핸들.
   - `findVarHandle`·`unreflectVarHandle`(다리 새로): 대상이면 `UnsupportedNmsCall`(조용히 낡은 거울 금지, `NmsGaps` 에 셈).
+- **(12-04 PR D 구현)** 거울은 생성기가 낸다(`final` 은 상수가 되지 않게 초기화 블록에서 기본값, 손 shim 은 직접 선언 — `ShimSpecBuildTest` 가 모양을 본다). 걸개는 리다이렉트가 하나라도 있을 때만 단다(`NmsSymbols.hasRedirects` — 지금은 줄이 없어 걸개도 없다, 첫 줄은 PR E).
+  읽기 걸개는 `get`·`getBoolean`…`getDouble` 아홉 개 모두(넓히기 포함), 쓰기 걸개는 범주 1 `set*` 일곱 개 — 그래서 생성기가 `long`·`double`·`float` 리다이렉트를 막는다(`float` 는 `setLong` 이 닿는다). 짐 섞기: `[f,t,v] → DUP2_X1 POP DUP2_X2 POP DUP2_X1 POP → [f,t,v,f,t,v]`.
+  NMS 이름 힌트가 있는 클래스의 쓰기 걸개는 예전 청크 장벽 알림(`afterFieldSet(f,t)`)도 함께 한다(`barrier` 인자). 핸들 다리는 원래 핸들의 형식 그대로 접근자 핸들을 `asType` 한다.
+  `libraries:` 로 받은 라이브러리 클래스도 서버가 같은 변환기를 거친다(PR 690 검토 조건 1 — 처음에는 변환하지 않아 라이브러리의 리플렉션 도우미가 거울 기본값을 조용히 읽을 수 있었다). 바꿀 것이 없으면 URLClassLoader 가 그대로 정의한다. 그래서 변환기의 클래스 단위 거절(`UnsupportedOperationException`, 예: 상속 덫)도 라이브러리 클래스에 걸린다. `plugins.compat.nms.strict` 의 로드 거절 판정은 지금처럼 플러그인 jar 만 훑는다.
+  한계(가정): `Field::getInt` 같은 메서드 참조와 `Unsafe` 는 걸개가 닿지 않는다 — 아래 훑기에서 리다이렉트 필드 이름과 같은 클래스에 함께 있는 곳 0건.
 - `Unsafe.objectFieldOffset` 은 가정으로 남긴다. **[권장 반영]** PR D 에서 인기 플러그인 100 jar 를 훑어 `Unsafe`·`findVarHandle`·`unreflectVarHandle`·`unreflectGetter`·`unreflectSetter` 가 이 필드들에 쓰이는지 숫자로 확정해 보고서에 싣는다.
+  도구 `tools/compat/field-reflect-survey.py`(상수 풀만 읽음 — 클래스 수로 셈). jar 는 서버 러너에 있어 거기서 돌린다.
+  **(12-04 결과, PR 690 머리 b759368c, 서버 러너 인기 플러그인 100개, 149,129클래스)** 리다이렉트 필드 이름(Mojang `hurtTime`·`hurtDuration`·`hurtMarked` + Spigot `aO`·`aP`·`U`)과
+  `Unsafe`·VarHandle·`Field::get*` 참조가 **같은 클래스에 함께 있는 곳 0건**. 전체: 걸개가 받는 길(`Field.get*/set*`·`findGetter` 류) 1,026클래스/72플러그인,
+  `setLong`·`setDouble` 2클래스(BlueMap, ImageFrame — 범주 2, 리다이렉트 필드에는 닿지 않음), VarHandle 497/7(Multiverse-Inventories 409 등), `Unsafe` 93/14, `Field::get*` 참조 7/7.
+  가정·빈틈: 이 셈은 이름이 같은 클래스에 있을 때만 잡는다(이름을 다른 클래스에서 넘겨받는 도우미는 못 잡음). FancyNpcs·HuskHomes·packetevents 는 Python zipfile 이 겹친 항목으로 거부해
+  러너가 JDK `jar xf` 로 풀어 다시 묶어 셌다(위 합계에 포함, 세 jar 도 이름+위험 길 0건). 도구는 이제 그 검사만 끄고 바로 읽는다.
 
 ### 4.5 성능과 동시성
 
 - **핫 경로**: 읽기는 `INVOKESTATIC` → 소유 검사(스레드 비교) → 서버 값 읽기. 할당 없음 → JIT 가 인라인한다. 쓰기는 월드 엔티티면 주인 스레드에서 바로, 월드 밖이면 기록(4.6).
   목표: 읽기 접근자가 바로 필드 읽기의 3배 안(수 ns). `src/bench` 에 JMH 한 개(바로 읽기 / 접근자 / 리플렉션 걸개)를 더해 PR C 에 숫자를 싣는다. **[권장 반영]** 같은 JMH 에서 `NmsEntityOwner.check` 의 `furnaceHandleOrNull()`·`isOwnedByCurrentThread()` 가 단형(구현 하나)으로 인라인되는지 본다.
+  **(12-04 PR C 실측 — 목표와 다름)** `FieldRedirectBench`(JMH 대신 다른 벤치와 같은 손 측정): 바로 읽기 0.69ns, 검사 없는 접근자 0.36ns(다 인라인), `read=owner` 접근자 4.35ns(약 6배, +3.7ns — 전부 `NmsEntityOwner.check`, 지금 모든 read=owner 생성 몸통이 내는 값). 검사 없는 줄은 목표 안, read=owner 는 목표 밖. 인라인은 확인(단형 표본). PR E 에서 엔티티 종류가 섞인 다형 경우를 한 번 잰다.
 - **동시성(엔티티)**: 값의 주인은 서버 엔티티(그 region 스레드). 검사 규칙은 `NmsEntityOwner` 그대로 — 주인 스레드·작업 스레드(주인에게 맡김)는 통과, 다른 region·전역 틱 스레드는 `ThreadOwnershipException`(교착 방지). Paper 의 다른 스레드 평범한 필드 읽기(경쟁 읽기)보다 엄격하지만 값이 달라지지 않는다.
 - **[검토 7] 동시성(플레이어)**: `NmsEntityOwner` 는 플레이어를 어느 스레드에서든 통과시킨다("몸통이 스스로 가린다"). 그래서 플레이어용 접근자는 **스스로 스레드 안전**해야 한다 — 서버 `Player` 의 기존 잠금(`knockbackLock` 류)을 쓰거나 값을 `volatile` 로 두고, 여러 값을 함께 바꾸는 쓰기는 접속 처리기에 넘긴다(4.7).
 - 엔티티(플레이어 아님)의 `hurtMarked = true` 는 서버 `Entity.hurtMarked` 를 세우므로 바닐라처럼 다음 추적 때 속도 패킷이 한 번 나간다(`EntityTracker` 301줄).
@@ -256,7 +268,7 @@ PUTFIELD  O.f : D   →  INVOKESTATIC FieldRedirects.set$n (LDecl;D)V     (읽�
 - (가정) 틀이 호환 jar 와 껍데기 jar 에 같은 이름으로 둘 있어도 로더 순서(껍데기 앞)로 껍데기가 이긴다 — T-261 합친 클래스가 이미 같은 방식으로 돈다. `fullShellsTest` 에 "로드된 `Parrot$Variant` 에 `@NmsShellRef` 가 없다" 단언을 둔다.
 - 서명표 없는 빌드에서 손 멤버가 틀(던짐)에 닿으면 `UnsupportedNmsCall` — 그 빌드는 이미 껍데기가 없는 축소 빌드다(서버 빌드가 경고). 출시 빌드는 늘 껍데기를 싣는다.
 - 필드 리다이렉트를 빠뜨린 접근 길(위 4.4 의 `Unsafe`)은 거울 값을 본다 — 가정으로 적고 표본 훑기로 확인.
-- **[검토 3]** 플러그인 상속 클래스의 상위가 jar 밖(다른 플러그인 jar)에 있으면 올라가기가 끊긴다 → 4.3 의 "풀 수 없음" 규칙이 **덫을 놓는다**(지금 `judged()` 는 플러그인 소유를 안 보므로 그 규칙을 새로 넣는 것이다 — 넣지 않으면 D 의 거울로 조용히 간다). 계측으로 센다.
+- **[검토 3]** 플러그인 상속 클래스의 상위가 jar 밖에 있으면 서버가 주는 클래스 파일 읽기로 이어 올라가고(12-04 고침 — 처음에는 다른 플러그인 jar 도 덫이었다), 어디에도 없을 때만 4.3 의 "풀 수 없음" 규칙이 **덫을 놓는다**(지금 `judged()` 는 플러그인 소유를 안 보므로 그 규칙을 새로 넣는 것이다 — 넣지 않으면 D 의 거울로 조용히 간다). 계측으로 센다.
 - (가정) 플레이어 `hurtMarked` 의 Paper 동작(4.7)은 Paper `ServerEntity`·`ServerPlayer` javap 와 봇 시험으로 PR E 에서 확인한다.
 
 ## 7. 구현 순서 (PR 별 독립 검토)
@@ -267,6 +279,7 @@ PUTFIELD  O.f : D   →  INVOKESTATIC FieldRedirects.set$n (LDecl;D)V     (읽�
 | B | 영역 2: Parrot·Axolotl·Fox·Llama·MushroomCow·Rabbit `setVariant`/`getVariant`/`byId`, Bee `setRolling`(11-27 추가) 연결 줄 + 대상, 반응 확인 | 손 구현 → 독립 검토(엔티티 검토 스레드) | 영역 2 스레드 |
 | C | 필드 리다이렉트 1단계: 명세 `=>`, 접근자·색인(접근 플래그) 생성, `NmsLinker` 바꾸기(색인에 있으면 소유 무관하게 풀기·못 풀면 덫, 핸들 상수·부트스트랩 인자), 빌드 시험, JMH. **거울 필드 없음** — 리플렉션은 지금처럼 없음 | 연결기 변경 → 독립 검토 | 이 스레드 |
 | D | 리플렉션 길 전부 + 거울 필드 선언(한 PR): `Field.get*/set*` 걸개(문턱 없이, 원래 값·인자로), `find*`·`unreflect*` 다리, VarHandle 거절, 껍데기 jar 의 거울 읽기 검사(검토 9), 100 jar 훑기 | 독립 검토 | 이 스레드 |
-| E | 영역 2: `hurtTime`·`hurtDuration`·`hurtMarked` 줄 + `NmsEntityFields`(월드·월드 밖·플레이어), 플레이어 `hurtDuration`·`hurtMarked` 보내기 규칙·서버 속도 값 정리, `setDeltaMovement`/`getDeltaMovement` 연결, 시험 | 독립 검토(엔티티) | 영역 2 스레드(플레이어 서버 쪽은 Sonnet medium 이상 — 동시성) |
+| E | 영역 2: `hurtTime`·`hurtDuration`·`hurtMarked` 줄 + `NmsEntityFields`(월드·월드 밖·플레이어), 플레이어 `hurtDuration`·`hurtMarked` 보내기 규칙·서버 속도 값 정리, `setDeltaMovement`/`getDeltaMovement` 연결, 시험, 기동 시간 측정(걸개를 넣은 뒤 변환 비용 + 바꿀 것 없는 `libraries:` 클래스를 두 번 읽는 비용 — PR 692 검토 사소 1) | 독립 검토(엔티티) | 영역 2 스레드(플레이어 서버 쪽은 Sonnet medium 이상 — 동시성) |
+| F | 범주 2 리플렉션 쓰기 걸개(`setLong`·`setDouble` — 값을 지역 변수에 잠시 두는 꼴)와 시험, 그 뒤 `long`·`double`·`float` 리다이렉트 허용(위치·회전·낙하 거리 같은 흔한 필드) | 독립 검토 | PR 690 검토 권장 4 — 영역 2 가 그 필드를 처음 이을 때 |
 
 A·C 는 파일 대부분이 달라 병렬로 갈 수 있지만 `ShimGenerator`·`ShimSpec` 을 둘 다 건드리므로 A 를 먼저 병합하고 C 를 그 위로 올린다. B 는 A 뒤, D 는 C 뒤, E 는 C 뒤(리플렉션 없이도 직접 접근은 동작 — D 와 병렬 가능). C 만 병합된 상태도 완결된 상태다(직접 접근은 진짜 값, 리플렉션은 지금처럼 정직한 없음).

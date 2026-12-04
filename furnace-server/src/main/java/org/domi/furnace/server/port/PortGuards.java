@@ -25,6 +25,7 @@ import org.domi.furnace.server.world.Regionizer;
  * 검사 종류별 규칙.
  * <ul>
  *   <li>{@code pure} — 검사 없음({@link #pure()} 는 빈 호출: 생성 구현의 "첫 호출은 PortGuards" 규칙을 바이트코드로 보게 한다).</li>
+ *   <li>{@code any} — 검사 없음({@link #any()}): 받는 쪽이 모든 스레드에서 읽어도 되는 값(level 받는 쪽의 서버 월드·월드 서비스)일 때만 명세가 받는다.</li>
  *   <li>{@code pos} — 그 칸의 주인 region 스레드(전역 빌림 포함)면 바로. 틱 스레드(전역·region)는 다른 region 을 기다리면 교착이라
  *       {@link ThreadOwnershipException}. 틱 스레드가 아니면 주인에게 넘겨 최대 {@value #WAIT_SECONDS}초 기다리고, 받은 쪽에서 주인이
  *       바뀌었으면(나뉨·합침) 한 번 더 보낸다. 그래도 아니면 {@link PortRefused}.</li>
@@ -42,6 +43,9 @@ public final class PortGuards {
 
     /** check=pure: 검사 없음. */
     public static void pure() {}
+
+    /** check=any: 받는 쪽 객체가 스스로 스레드 안전(서버 월드 시계·날씨 등) — 검사 없음. 생성 구현의 "첫 호출은 PortGuards" 표지. */
+    public static void any() {}
 
     /**
      * check=pos 빠른 길: 지금 스레드가 칸 (x, z) 의 주인 region 스레드면(전역 빌림 구간이면 빌려서라도) 그 region 레벨 — 바닐라 무작위 틱이 블록에 넘기는

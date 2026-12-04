@@ -287,7 +287,7 @@ public class Bee extends Animal implements NeutralMob {
 
     public boolean hasNectar() { return getFlag(FLAG_HAS_NECTAR); }
 
-    void setHasNectar(boolean v) {
+    public void setHasNectar(boolean v) {
         if (v) resetTicksWithoutNectarSinceExitingHive();
         setFlag(FLAG_HAS_NECTAR, v);
     }

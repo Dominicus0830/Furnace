@@ -15,7 +15,7 @@ public class ThrownEnderpearl extends ThrowableProjectile {
         Targetable o = lastOwner();
         if (o == null) o = getOwner();   // 디스크에서 UUID 만 읽은 진주: 같은 레벨에서 찾는다
         if (o instanceof Player p && !p.isDisconnected() && !p.isAlive() && level.gameRule("enderPearlsVanishOnDeath")) {
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
             return;
         }
         super.tick();
@@ -58,6 +58,6 @@ public class ThrownEnderpearl extends ThrowableProjectile {
             p.vitals().resetFallDistance();
             p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.FALL, 5.0F);
         }
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 }

@@ -57,8 +57,8 @@ class ShimSpecBuildTest {
     }
 
     /**
-     * 필드 리다이렉트(=&gt; 줄, PR C): 손·패킷 shim 을 포함한 모든 명세 클래스에서 shim 이 그 필드를 선언하지 않고(거울 필드는 리플렉션 길과 함께 PR D),
-     * 접근자가 명세대로이며, 색인 줄 수가 리다이렉트 줄 수와 같다.
+     * 필드 리다이렉트(=&gt; 줄, PR C·D): 손·패킷 shim 을 포함한 모든 명세 클래스에서 shim 이 그 필드의 거울을 Paper 와 같은 접근으로 선언하고,
+     * 하위 shim 이 가리지 않고, 접근자가 명세대로이며, 색인 줄 수가 리다이렉트 줄 수와 같다.
      */
     @Test
     void redirectAccessorsMatchTheSpec() throws IOException {
@@ -74,9 +74,20 @@ class ShimSpecBuildTest {
                 ShimLock.Member f = lock.members(n).stream().filter(x -> x.kind() == 'F' && x.name().equals(sm.name())
                         && (sm.desc() == null || sm.desc().equals(x.desc()))).findFirst().orElse(null);
                 if (f == null) { problems.add(sm.where() + ": 잠금에 필드가 없다"); continue; }
-                if (read(n).members().containsKey("F " + f.name() + " " + f.desc())) problems.add(n + ": 리다이렉트 필드를 shim 이 선언했다 " + f.name());
+                // 거울 필드(PR D): 손·패킷 shim 도 같은 이름·서술자·접근으로 선언해야 리플렉션이 Paper 와 같은 Field 를 받는다(생성·조각 클래스는 생성기가 낸다)
+                Integer mirror = read(n).members().get("F " + f.name() + " " + f.desc());
+                int want = f.access() & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL
+                        | Opcodes.ACC_VOLATILE | Opcodes.ACC_TRANSIENT);
+                if (mirror == null) problems.add(n + ": 리다이렉트 필드의 거울이 없다 " + f.name() + " (손 shim 이면 같은 모양으로 직접 선언)");
+                else if ((mirror & MEMBER_MASK) != want) problems.add(n + ": 거울 " + f.name() + " 의 접근 " + mirror + " != Paper " + want);
                 String rp = redirectAccessorProblem(n, f, sc, sm);
                 if (rp != null) problems.add(rp);
+                // 하위 shim 이 같은 이름·서술자 필드를 선언하면 JVM 해석이 거기서 멈춰 접근자에 닿지 않는다(가림) — 잠금의 클래스 중 하위 클래스를 본다
+                for (String c : lock.classes.keySet()) {
+                    if (c.equals(n) || !subclassInLock(lock, c, n)) continue;
+                    if (ShimSpecBuildTest.class.getClassLoader().getResource(c + ".class") == null) continue;
+                    if (read(c).members().containsKey("F " + f.name() + " " + f.desc())) problems.add(c + ": 리다이렉트 필드 " + n + "#" + f.name() + " 를 가린다");
+                }
             }
         }
         try (InputStream in = ShimSpecBuildTest.class.getClassLoader().getResourceAsStream(ShimGenerator.FIELD_REDIRECTS_INDEX)) {
@@ -85,6 +96,39 @@ class ShimSpecBuildTest {
             if (idx != lines) problems.add("색인 줄 " + idx + " != 리다이렉트 줄 " + lines);
         }
         assertEquals(List.of(), problems);
+    }
+
+    /**
+     * 호환 계층 자신의 바이트코드가 리다이렉트 거울을 바로 읽고 쓰지 않는다(설계 4.2-5, 검토 9 — 거울은 늘 기본값). 껍데기 jar 쪽은 generateFullShells 가
+     * 같은 검사({@link RedirectFieldChecks})로 멈춘다.
+     */
+    @Test
+    void compatCodeNeverTouchesRedirectMirrors() throws Exception {
+        ClassLoader cl = ShimSpecBuildTest.class.getClassLoader();
+        List<RedirectFieldChecks.Redirect> redirects = RedirectFieldChecks.read(cl);
+        java.net.URL here = cl.getResource("org/domi/furnace/compat/nms/NmsReflect.class");
+        assertNotNull(here);
+        Path root = Path.of(here.toURI()).getParent().getParent().getParent().getParent().getParent().getParent();
+        Map<String, byte[]> classes = new HashMap<>();
+        try (var files = Files.walk(root)) {
+            for (Path p : files.filter(x -> x.toString().endsWith(".class")).toList()) {
+                String n = root.relativize(p).toString().replace('\\', '/');
+                classes.put(n.substring(0, n.length() - 6), Files.readAllBytes(p));
+            }
+        }
+        assertFalse(classes.isEmpty());
+        assertEquals(List.of(), RedirectFieldChecks.check(classes, n -> {
+            byte[] b = classes.get(n);
+            if (b == null) {
+                try (InputStream in = cl.getResourceAsStream(n + ".class")) {
+                    if (in == null) return null;
+                    b = in.readAllBytes();
+                } catch (IOException e) {
+                    return null;
+                }
+            }
+            return new ClassReader(b).getSuperName();
+        }, redirects));
     }
 
     /**
@@ -117,6 +161,17 @@ class ShimSpecBuildTest {
     }
 
     private static String resolvedTarget(String cls, String name) { return cls + "." + name; }
+
+    /** 잠금의 상위 사슬로 c 가 sup 의 하위인가(잠금 밖 상위에서 멈춘다). */
+    static boolean subclassInLock(ShimLock lock, String c, String sup) {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String x = c; x != null && seen.add(x); ) {
+            if (x.equals(sup)) return true;
+            ShimLock.Cls k = lock.classes.get(x);
+            x = k == null ? null : k.superName();
+        }
+        return false;
+    }
 
     private static void checkAccessor(Compiled acc, String key, String first, List<String> out) {
         Integer a = acc.members().get(key);
