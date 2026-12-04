@@ -117,6 +117,12 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
 
     // ------------------------------------------------------------------ Entity
 
+    /** 아직 월드에 없는가(넣는 중이 아니고 서버 엔티티도 없다) — 이 동안 Bukkit 호출은 shim 의 기록 길로 간다. */
+    public boolean stillDetached() { return src.target() == null; }
+
+    /** 월드 밖에서 서로 태운 탈것·승객이 달려 있는가(Paper {@code isVehicle()||isPassenger()} 의 월드 밖 판). 잠금 안에서 읽는다. */
+    public boolean hasRidingLinks() { synchronized (src.lock()) { return src.hasLinks(); } }
+
     @Override public UUID uniqueId() { synchronized (src.lock()) { return src.uuid(); } }
 
     @Override
