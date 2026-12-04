@@ -176,7 +176,8 @@ class LinkInferTest {
                 {"notLit", "(Ljava/lang/Object;" + SD + ")Z"}, {"grow", "(" + SD + "I)" + SD}, {"maxAge", "(" + SD + ")" + SD}, {"isYoung", "(" + SD + ")Z"},
                 {"twoStates", "(" + SD + SD + ")Z"}, {"isLit", "(" + SD + ")Z"}, {"createBlockStateDefinition", "(" + BUILDER + ")V"}, {"defineOther", "(" + BUILDER + ")V"},
                 {"getShape", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)" + VS}, {"shapeByAge", "(" + SD + ")" + VS},
-                {"shapeByLit", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)" + VS}, {"shapeTwoStates", "(" + SD + SD + ")" + VS}};
+                {"shapeByLit", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)" + VS}, {"shapeTwoStates", "(" + SD + SD + ")" + VS},
+                {"shapeByLitReturns", "(" + SD + ")" + VS}};
         for (String[] m : members) inf.shells.add(new LinkInfer.Shell(CROP, m[0], m[1], Opcodes.ACC_PUBLIC));
         Map<String, String> vanillaAliases = new java.util.HashMap<>(), paperAliases = new java.util.HashMap<>();
         try (ZipFile zf = new ZipFile(jar.toFile())) {
@@ -206,7 +207,8 @@ class LinkInferTest {
                 "createBlockStateDefinition", "@idiom(block-state-define, " + age + ", " + lit + ") pure",
                 "getShape", "@idiom(block-shape-map, " + Links.fingerprint(CROP, "SHAPES") + ", " + lit + ") pure",
                 "shapeByAge", "@idiom(block-shape-array, " + Links.fingerprint(CROP, "BY_AGE") + ", " + age + ") pure",
-                "shapeByLit", "@idiom(block-shape-pick, " + lit + ", net.minecraft.zz.Crop.HIGH, net.minecraft.zz.Crop.LOW) pure"), got,
+                "shapeByLit", "@idiom(block-shape-pick, " + lit + ", net.minecraft.zz.Crop.HIGH, net.minecraft.zz.Crop.LOW) pure",
+                "shapeByLitReturns", "@idiom(block-shape-pick, " + lit + ", net.minecraft.zz.Crop.HIGH, net.minecraft.zz.Crop.LOW) pure"), got,
                 "twoStates·shapeTwoStates(상태 인자 둘)는 후보가 아니다 — 겹침의 상태 자리가 갈리지 않게. defineOther 는 같은 꼴이어도 상태 정의 메서드가 아니다");
         Map<String, String> bad = new TreeMap<>();
         for (Map.Entry<LinkInfer.Candidate, String> e : inf.typeRejected.entrySet()) bad.put(e.getKey().m().name(), e.getValue());
@@ -343,6 +345,18 @@ class LinkInferTest {
                 mv.visitInsn(Opcodes.ARETURN);
             });
         }
+        // 고르기의 두 반환 꼴: ifeq L; HIGH; areturn; L: LOW; areturn
+        method(cw, "shapeByLitReturns", "(" + SD + ")" + VS, mv -> {
+            Label low = new Label();
+            getValue(mv, 1, "LIT", BOOL_P);
+            unbox(mv, "java/lang/Boolean", "booleanValue", "()Z");
+            mv.visitJumpInsn(Opcodes.IFEQ, low);
+            mv.visitFieldInsn(Opcodes.GETSTATIC, CROP, "HIGH", VS);
+            mv.visitInsn(Opcodes.ARETURN);
+            mv.visitLabel(low);
+            mv.visitFieldInsn(Opcodes.GETSTATIC, CROP, "LOW", VS);
+            mv.visitInsn(Opcodes.ARETURN);
+        });
         cw.visitEnd();
         return cw.toByteArray();
     }
