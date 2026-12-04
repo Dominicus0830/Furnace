@@ -541,7 +541,9 @@ public final class NmsClassTransformer implements ClassTransformer {
                             changed[1] = true;
                             return;
                         }
-                        if (spare != null && FIELD_WIDE_SETS.contains(mname + desc)) {
+                        if (FIELD_WIDE_SETS.contains(mname + desc)) {
+                            // 미리 읽은 칸 수가 없으면 변환 버그다 — 걸개 없이 지나가면 거울에만 써지고 접근자는 못 본다(조용히 틀리지 않게 던진다)
+                            if (spare == null) throw new IllegalStateException("no maxLocals for " + name + descriptor + " (wide Field set needs a spare local)");
                             // 범주 2 값은 스택만으로 [f, t, v, f, t, v] 를 만들 수 없다 — 원래 maxLocals 뒤 한 칸(두 슬롯)에 잠시 둔다. 이 두 명령 사이에는 분기 대상이
                             // 없어 기존 스택 맵 프레임이 이 칸을 몰라도 검증된다(이 칸은 걸개 호출 뒤 다시 읽지 않는다)
                             boolean isLong = mname.equals("setLong");
