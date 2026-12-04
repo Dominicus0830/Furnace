@@ -159,7 +159,11 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   선언 클래스를 찾는다(플러그인 클래스는 jar 머리로). 리다이렉트면 접근자 `INVOKESTATIC`(스택 모양이 같아 프레임은 그대로), 플러그인·라이브러리가 스스로 선언했으면 그대로,
   jar·서버 밖 클래스를 지나 풀 수 없으면 `NoSuchFieldError` 덫, 읽기 전용에 쓰기면 같은 덫, Paper 에서 못 닿는 protected·private 면 `IllegalAccessError` 덫.
   필드 핸들 상수(`LDC`)·부트스트랩 인자 핸들은 소유가 선언 클래스일 때 접근자 핸들로, 아니면 덫. 이은 자리는 `NmsFieldLinks` 가 센다.
+  플러그인 jar 밖 상위 클래스(libraries 라이브러리·다른 플러그인)는 서버가 변환기에 주는 클래스 파일 읽기(`ClassTransformer.ClassFiles`)로 따라간다 —
+  어디에도 없을 때만 덫(Paper 에서도 그 클래스는 `NoClassDefFoundError`).
   리플렉션(`Field.get*`, `findGetter`…)은 PR D 전까지 지금처럼 "없음"이다.
+- 한계: protected 필드의 핸들 상수는 늘 덫(Paper 에서는 하위 클래스가 만들 수 있지만 핸들 형식이 부르는 클래스로 좁혀져 접근자 형식과 달라진다 — javac 는 내지 않아 드묾).
+  하위 shim 이 같은 필드를 선언하면 해석이 거기서 멈춰 접근자에 닿지 않는다 — `ShimSpecBuildTest.redirectAccessorsMatchTheSpec` 가 잠금의 하위 클래스로 막는다.
 
 ## 생성기가 만드는 것
 

@@ -187,7 +187,7 @@ PUTFIELD  O.f : D   →  INVOKESTATIC FieldRedirects.set$n (LDecl;D)V     (읽�
 - **[검토 3] 판정 범위**: 지금 `judged()` 는 소유가 플러그인 자기 클래스(`own`)이거나 NMS 이름이 아니면 보지 않는다. 리다이렉트는 그 문턱을 쓰지 않는다 — **(이름, 서술자)가 색인에 있으면 소유가 무엇이든** 끝까지 푼다. 플러그인 상속 클래스(`@NmsInheritable` 을 상속한 가짜 플레이어의 `this.hurtMarked = true` → `PUTFIELD 플러그인클래스.hurtMarked`)는 `NmsClassTransformer.forJar` 가 넘기는 jar 안 상위 표로, 그다음 shim 사슬로 올라간다. 결과는 셋:
   - 선언이 리다이렉트 대상 → 접근자로 바꾼다.
   - 플러그인(또는 JDK·라이브러리) 클래스가 스스로 선언한 필드임이 **확인됨** → 그대로(JVM 과 같게).
-  - **풀 수 없음**(상위가 jar 밖·다른 플러그인 jar) → `UnsupportedNmsLink.Field` 덫. 거울이 있는 D 이후에도 조용히 거울로 가지 않는다.
+  - **풀 수 없음**(상위가 이 jar·서버에도, 플러그인이 보는 libraries·다른 플러그인 jar 에도 없음 — Paper 에서도 `NoClassDefFoundError`) → `UnsupportedNmsLink.Field` 덫. 거울이 있는 D 이후에도 조용히 거울로 가지 않는다. **(12-04 PR 680 검토 필수 1 반영)** jar 밖 상위는 서버가 변환기에 주는 클래스 파일 읽기(`ClassTransformer.ClassFiles`: 이 jar → libraries → 다른 플러그인 jar, 정의 없이 바이트만)로 따라간다.
 - 메서드 핸들 상수(`LDC H_GETFIELD/H_PUTFIELD`)와 **invokedynamic 부트스트랩 인자의 필드 핸들**도 같은 규칙으로 푼다. 소유가 선언 클래스와 같으면 접근자 `H_INVOKESTATIC` 으로 바꾸고(형식이 같다), 하위 클래스 소유면 형식이 달라 덫(javac 는 필드 핸들 상수를 내지 않으므로 드묾 — 계측으로 센다).
 - 바꾼 자리는 (플러그인, 필드)별로 세어 보고서에 "이어진 필드"로 남긴다(로드 때만 — 실행 비용 없음).
 
@@ -209,6 +209,7 @@ PUTFIELD  O.f : D   →  INVOKESTATIC FieldRedirects.set$n (LDecl;D)V     (읽�
 
 - **핫 경로**: 읽기는 `INVOKESTATIC` → 소유 검사(스레드 비교) → 서버 값 읽기. 할당 없음 → JIT 가 인라인한다. 쓰기는 월드 엔티티면 주인 스레드에서 바로, 월드 밖이면 기록(4.6).
   목표: 읽기 접근자가 바로 필드 읽기의 3배 안(수 ns). `src/bench` 에 JMH 한 개(바로 읽기 / 접근자 / 리플렉션 걸개)를 더해 PR C 에 숫자를 싣는다. **[권장 반영]** 같은 JMH 에서 `NmsEntityOwner.check` 의 `furnaceHandleOrNull()`·`isOwnedByCurrentThread()` 가 단형(구현 하나)으로 인라인되는지 본다.
+  **(12-04 PR C 실측 — 목표와 다름)** `FieldRedirectBench`(JMH 대신 다른 벤치와 같은 손 측정): 바로 읽기 0.69ns, 검사 없는 접근자 0.36ns(다 인라인), `read=owner` 접근자 4.35ns(약 6배, +3.7ns — 전부 `NmsEntityOwner.check`, 지금 모든 read=owner 생성 몸통이 내는 값). 검사 없는 줄은 목표 안, read=owner 는 목표 밖. 인라인은 확인(단형 표본). PR E 에서 엔티티 종류가 섞인 다형 경우를 한 번 잰다.
 - **동시성(엔티티)**: 값의 주인은 서버 엔티티(그 region 스레드). 검사 규칙은 `NmsEntityOwner` 그대로 — 주인 스레드·작업 스레드(주인에게 맡김)는 통과, 다른 region·전역 틱 스레드는 `ThreadOwnershipException`(교착 방지). Paper 의 다른 스레드 평범한 필드 읽기(경쟁 읽기)보다 엄격하지만 값이 달라지지 않는다.
 - **[검토 7] 동시성(플레이어)**: `NmsEntityOwner` 는 플레이어를 어느 스레드에서든 통과시킨다("몸통이 스스로 가린다"). 그래서 플레이어용 접근자는 **스스로 스레드 안전**해야 한다 — 서버 `Player` 의 기존 잠금(`knockbackLock` 류)을 쓰거나 값을 `volatile` 로 두고, 여러 값을 함께 바꾸는 쓰기는 접속 처리기에 넘긴다(4.7).
 - 엔티티(플레이어 아님)의 `hurtMarked = true` 는 서버 `Entity.hurtMarked` 를 세우므로 바닐라처럼 다음 추적 때 속도 패킷이 한 번 나간다(`EntityTracker` 301줄).
@@ -256,7 +257,7 @@ PUTFIELD  O.f : D   →  INVOKESTATIC FieldRedirects.set$n (LDecl;D)V     (읽�
 - (가정) 틀이 호환 jar 와 껍데기 jar 에 같은 이름으로 둘 있어도 로더 순서(껍데기 앞)로 껍데기가 이긴다 — T-261 합친 클래스가 이미 같은 방식으로 돈다. `fullShellsTest` 에 "로드된 `Parrot$Variant` 에 `@NmsShellRef` 가 없다" 단언을 둔다.
 - 서명표 없는 빌드에서 손 멤버가 틀(던짐)에 닿으면 `UnsupportedNmsCall` — 그 빌드는 이미 껍데기가 없는 축소 빌드다(서버 빌드가 경고). 출시 빌드는 늘 껍데기를 싣는다.
 - 필드 리다이렉트를 빠뜨린 접근 길(위 4.4 의 `Unsafe`)은 거울 값을 본다 — 가정으로 적고 표본 훑기로 확인.
-- **[검토 3]** 플러그인 상속 클래스의 상위가 jar 밖(다른 플러그인 jar)에 있으면 올라가기가 끊긴다 → 4.3 의 "풀 수 없음" 규칙이 **덫을 놓는다**(지금 `judged()` 는 플러그인 소유를 안 보므로 그 규칙을 새로 넣는 것이다 — 넣지 않으면 D 의 거울로 조용히 간다). 계측으로 센다.
+- **[검토 3]** 플러그인 상속 클래스의 상위가 jar 밖에 있으면 서버가 주는 클래스 파일 읽기로 이어 올라가고(12-04 고침 — 처음에는 다른 플러그인 jar 도 덫이었다), 어디에도 없을 때만 4.3 의 "풀 수 없음" 규칙이 **덫을 놓는다**(지금 `judged()` 는 플러그인 소유를 안 보므로 그 규칙을 새로 넣는 것이다 — 넣지 않으면 D 의 거울로 조용히 간다). 계측으로 센다.
 - (가정) 플레이어 `hurtMarked` 의 Paper 동작(4.7)은 Paper `ServerEntity`·`ServerPlayer` javap 와 봇 시험으로 PR E 에서 확인한다.
 
 ## 7. 구현 순서 (PR 별 독립 검토)

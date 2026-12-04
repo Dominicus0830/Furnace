@@ -50,6 +50,8 @@ class NmsFieldRedirectTest {
     static NmsSymbols symbols;
     static Path jar;
     static Map<String, byte[]> classes;
+    /** jar 밖(libraries·다른 플러그인)에 있는 클래스 파일 — 서버가 변환기에 주는 읽기 길의 대역. */
+    static Map<String, byte[]> outside = new HashMap<>();
 
     /** 실행 때 shim: 리다이렉트 필드가 없다(바닐라 필드 other 만). */
     static final Map<String, String> SHIM = Map.of(
@@ -172,8 +174,9 @@ class NmsFieldRedirectTest {
 
         Map<String, String> src = new HashMap<>(STUBS);
         src.putAll(PLUGIN);
-        Path compiled = JarCompiler.jar(tmp.resolve("compiled.jar"), "name: Redirecty\nversion: '1'\nmain: fr.Use\n", src, Set.of("net.minecraft.", "other."));
+        Path compiled = JarCompiler.jar(tmp.resolve("compiled.jar"), "name: Redirecty\nversion: '1'\nmain: fr.Use\n", src, Set.of("net.minecraft."));
         classes = NmsLinkerTest.read(compiled);
+        outside.put("other/Base", classes.remove("other.Base"));   // 라이브러리 플러그인의 클래스: 이 jar 에는 없다
         classes.put("fr.Handles", handles());
         jar = tmp.resolve("redirecty.jar");
         try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar))) {
@@ -247,7 +250,7 @@ class NmsFieldRedirectTest {
                 Class<?> c = findLoadedClass(name);
                 if (c == null && classes.containsKey(name)) {
                     byte[] b = classes.get(name);
-                    byte[] x = t.transform(name.replace('.', '/'), b);
+                    byte[] x = t.transform(outside::get, name.replace('.', '/'), b);
                     if (x != null) b = x;
                     c = defineClass(name, b, 0, b.length);
                 }
@@ -346,9 +349,13 @@ class NmsFieldRedirectTest {
     }
 
     @Test
-    void ownersWhoseChainLeavesTheJarAreTrapped() {
-        byte[] out = transformer().transform("fr/Ext", classes.get("fr.Ext"));
-        assertNotNull(out, "other.Base 는 이 jar·서버 어디에도 없다 — 풀 수 없으니 덫");
+    void ownersWhoseChainLeavesTheJarFollowThePluginsClassFiles() {
+        // other.Base 는 이 jar 에도 서버에도 없지만 플러그인이 보는 곳(libraries·의존 플러그인)에 있다 — Paper 처럼 그 클래스의 필드로 둔다
+        byte[] seen = transformer().transform(outside::get, "fr/Ext", classes.get("fr.Ext"));
+        assertTrue(seen == null || fieldInsns(seen).contains("GETFIELD fr/Ext.hurtTime"), "라이브러리가 선언한 필드는 그대로");
+        // 어디에도 없으면(Paper 에서도 NoClassDefFoundError) 풀 수 없으니 덫
+        byte[] out = transformer().transform(n -> null, "fr/Ext", classes.get("fr.Ext"));
+        assertNotNull(out);
         List<String> insns = fieldInsns(out);
         assertFalse(insns.contains("GETFIELD fr/Ext.hurtTime"), insns.toString());
         assertTrue(insns.contains("CALL org/domi/furnace/compat/nms/NmsTrap.call"), insns.toString());

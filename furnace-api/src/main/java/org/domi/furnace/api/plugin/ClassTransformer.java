@@ -18,4 +18,19 @@ public interface ClassTransformer {
      * @return 바꾼 바이트, 바꿀 것이 없으면 null
      */
     byte[] transform(String className, byte[] bytes);
+
+    /**
+     * 위와 같고, 이 플러그인이 볼 수 있는 다른 클래스 파일을 정의하지 않고 읽는 길을 함께 받는다(서버는 이쪽을 부른다).
+     * 변환기가 플러그인 jar 밖(libraries 라이브러리·다른 플러그인)의 상위 클래스를 따라가야 할 때 쓴다. 기본은 받지 않고 위를 부른다.
+     *
+     * @param files 클래스 파일 읽기(클래스를 불러오지 않는다 — 변환 중 순환이 없다)
+     */
+    default byte[] transform(ClassFiles files, String className, byte[] bytes) { return transform(className, bytes); }
+
+    /** 플러그인이 볼 수 있는 클래스 파일(이 jar → libraries jar → 다른 플러그인 jar). 서버·JDK 클래스는 주지 않는다. */
+    @FunctionalInterface
+    interface ClassFiles {
+        /** @param internalName 내부 이름(슬래시 구분, 예: com/foo/Bar) @return 클래스 파일 바이트, 없으면 null */
+        byte[] find(String internalName);
+    }
 }

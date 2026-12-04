@@ -756,7 +756,7 @@ public final class PluginManagerImpl implements PluginManager {
             }
             byte[] bytes = raw;
             try {
-                byte[] t = transformer.transform(name, raw);
+                byte[] t = transformer.transform(this::classFile, name, raw);
                 if (t != null) bytes = t;
             } catch (UnsupportedOperationException refused) {
                 throw refused;   // 이 서버에서 정의할 수 없는 클래스(ClassTransformer 계약) — 원래 바이트로 올리지 않는다
@@ -785,6 +785,26 @@ public final class PluginManagerImpl implements PluginManager {
                 }
             }
             return defineClass(name, bytes, 0, bytes.length, new java.security.CodeSource(jarUrl, entry.getCodeSigners()));
+        }
+
+        /**
+         * 변환기용 클래스 파일 읽기(정의하지 않는다): 이 jar·libraries jar(자기 URL 만 — 부모 서버 jar 는 보지 않는다), 없으면 다른 플러그인 jar.
+         * 필드 리다이렉트가 의존 플러그인·라이브러리 상위 클래스를 끝까지 따라간다(Paper 에서 보이는 클래스는 여기서도 보인다).
+         */
+        byte[] classFile(String internalName) {
+            byte[] b = localClassFile(internalName);
+            return b != null || group == null ? b : group.classFileInOthers(internalName, this);
+        }
+
+        /** 이 로더 자신의 URL(플러그인 jar + libraries jar)에서만. 닫혔으면 null. */
+        byte[] localClassFile(String internalName) {
+            URL u = findResource(internalName + ".class");
+            if (u == null) return null;
+            try (java.io.InputStream in = u.openStream()) {
+                return in.readAllBytes();
+            } catch (IOException e) {
+                return null;
+            }
         }
 
         @Override

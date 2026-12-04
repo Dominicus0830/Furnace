@@ -278,6 +278,9 @@ public final class NmsSymbols {
     /** jar 클래스 머리를 주는 쪽. 플러그인 클래스가 아니면(또는 모르면) null. 읽을 수 없는 jar 클래스면 {@link #UNREADABLE}. */
     interface Heads {
         ClassHead head(String internalName);
+
+        /** 이 색인의 로더에도 없는 클래스를 플러그인이 보는 다른 곳(libraries·다른 플러그인 jar)에서 읽은 머리. 없으면 null(그때만 풀 수 없음). */
+        default ClassHead outside(String internalName) { return null; }
     }
 
     /** jar 에 있다고 알지만 읽지 못한 클래스(해석 불가로 본다). */
@@ -344,7 +347,8 @@ public final class NmsSymbols {
 
     /**
      * 필드 해석(JVMS 5.4.3.2 와 같은 순서: 자기 선언 → 상위 인터페이스 → 상위 클래스). 각 클래스에서 먼저 리다이렉트 색인을 본다(shim 은 그 필드를 선언하지 않는다).
-     * 플러그인 jar 클래스는 heads 로, 나머지는 이 색인의 로더로 읽는다. 어느 쪽에도 없는 클래스를 지나야 하면 UNRESOLVABLE.
+     * 플러그인 jar 클래스는 heads 로, 나머지는 이 색인의 로더로, 거기도 없으면 heads.outside(libraries·다른 플러그인)로 읽는다.
+     * 어디에도 없는 클래스를 지나야 하면 UNRESOLVABLE(Paper 에서도 그 클래스는 NoClassDefFoundError).
      */
     FieldResolution resolveField(String owner, String name, String desc, Heads heads) {
         String key = name + ' ' + desc;
@@ -366,10 +370,17 @@ public final class NmsSymbols {
             itfs = h.interfaces();
         } else {
             Info i = info(c);
-            if (i == MISSING) return new FieldResolution(FieldOutcome.UNRESOLVABLE, null, c);
-            if (i.fields.contains(key) || i.privateFields.contains(key)) return new FieldResolution(FieldOutcome.DECLARED, null, c);
-            sup = i.superName;
-            itfs = i.interfaces;
+            if (i == MISSING) {
+                ClassHead o = heads.outside(c);
+                if (o == null || o == UNREADABLE) return new FieldResolution(FieldOutcome.UNRESOLVABLE, null, c);
+                if (o.fields().contains(key)) return new FieldResolution(FieldOutcome.DECLARED, null, c);
+                sup = o.superName();
+                itfs = o.interfaces();
+            } else {
+                if (i.fields.contains(key) || i.privateFields.contains(key)) return new FieldResolution(FieldOutcome.DECLARED, null, c);
+                sup = i.superName;
+                itfs = i.interfaces;
+            }
         }
         for (String itf : itfs) {
             FieldResolution r = lookupField(itf, name, desc, key, heads, seen);
@@ -391,8 +402,12 @@ public final class NmsSymbols {
             if (h != null) c = h.superName();
             else {
                 Info i = info(c);
-                if (i == MISSING) return null;
-                c = i.superName;
+                if (i != MISSING) c = i.superName;
+                else {
+                    ClassHead o = heads.outside(c);
+                    if (o == null || o == UNREADABLE) return null;
+                    c = o.superName();
+                }
             }
         }
         return Boolean.FALSE;
