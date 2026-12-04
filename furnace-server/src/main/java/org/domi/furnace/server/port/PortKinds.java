@@ -83,6 +83,18 @@ public final class PortKinds {
                 + (found == null ? "nothing" : found.getClass().getSimpleName()) + ")");
     }
 
+    /**
+     * value:v2 받는 쪽(설계 4.2 V2 — 스스로 잠그는 서버 값 객체, check=any): 짝 열쇠가 그 서버 클래스면 그 객체, 이 서버의 api 월드면 그 월드가 든 값 객체
+     * (월드 경계 — 바닐라 Level.getWorldBorder 처럼 월드마다 하나). 그 밖이면 PortRefused. 새 값 클래스는 PortSpec.VALUE_SERVER 와 여기 찾기를 함께 늘린다.
+     */
+    public static <T> T value(Object key, Class<T> type, String what) {
+        if (type.isInstance(key)) return type.cast(key);
+        if (key instanceof World w) {
+            if (type == org.domi.furnace.server.world.WorldBorder.class) return type.cast(serverWorld(w, what).border());
+        }
+        throw new PortRefused(what, "cannot find a " + type.getSimpleName() + " from " + (key == null ? "null" : key.getClass().getSimpleName()));
+    }
+
     /** random kind(V4, 설계 4.4): 플러그인 난수 콜백을 서버 난수로. 부를 때마다 그 객체로 간다(복사하지 않는다 — 수열·호출 순서가 바닐라와 같다). */
     public static RandomSource random(PortRandom r) {
         java.util.Objects.requireNonNull(r, "random");

@@ -263,6 +263,45 @@ class LinksTest {
         }
     }
 
+    /** 이식 줄이 손 shim 멤버에 걸리면 손 몸통이 그 스텁을 불러야 쓰인 줄이다(설계 port-bridge 5장) — 안 부르면 "쓰이지 않은 줄" 로 멈춘다. */
+    @Test
+    void handBodyCallingThePortStubUsesTheLine() throws Exception {
+        String links = String.join("\n", "#furnace-links 1 1.21.1 area=9", "class net.minecraft.zz.HandBase", "  base()I -> " + BRIDGE + ".secret pure", "");
+        String stubPkg = "org/domi/furnace/compat/shimgen/";
+        String bridge = BRIDGE.replace('.', '/');
+        // 손 몸통이 스텁을 부르지 않으면(11 을 돌려줌) 쓰이지 않은 줄
+        Gen plain = gen(links);
+        assertEquals(0, plain.g().links.consumeHandPortCalls(stubPkg, n -> true, n -> handBase(false)));
+        assertTrue(plain.g().links.unconsumed(ln -> "x").stream().anyMatch(s -> s.contains("HandBase#base()I")));
+        // 부르면 쓰인 줄
+        Gen calls = gen(links);
+        assertEquals(1, calls.g().links.consumeHandPortCalls(stubPkg, n -> true, n -> handBase(true)));
+        assertEquals(List.of(), calls.g().links.unconsumed(ln -> "x"));
+        // 다른 패키지의 대상(이식 줄이 아닌 연결 줄)은 손 몸통이 불러도 그대로(T-263 낡은 줄 규칙)
+        Gen other = gen(links);
+        assertEquals(0, other.g().links.consumeHandPortCalls("org/domi/furnace/compat/nms/port/gen/", n -> true, n -> handBase(true)));
+        assertTrue(bridge.startsWith(stubPkg));
+    }
+
+    /** base()I 몸통이 Bridge.secret(this) 를 부르거나(true) 11 을 돌려주는(false) 손 HandBase. */
+    private static byte[] handBase(boolean callsBridge) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, Z + "HandBase", null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "base", "()I", null, null);
+        mv.visitCode();
+        if (callsBridge) {
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE.replace('.', '/'), "secret", "(Ljava/lang/Object;)I", false);
+        } else {
+            mv.visitIntInsn(Opcodes.BIPUSH, 11);
+        }
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
     @Test
     void mergedHandShimMembersAreLinkedToo() throws Exception {
         String links = String.join("\n",

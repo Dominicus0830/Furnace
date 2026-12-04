@@ -58,6 +58,17 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not an entity: " + typeOf(self));
     }
 
+    /** value:v2 받는 쪽: shim 이 내는 짝 열쇠(서버 객체, 또는 그것을 가진 api 월드 — 서버 PortKinds.value 가 찾는다). */
+    public static Object value(Object self, String what) {
+        if (self instanceof PortPeer p) {
+            Object k = p.furnacePortKey();
+            if (k != null) return k;
+            throw new UnsupportedNmsCall(what, "this " + typeOf(self) + " is not tied to a server object (created with new) - not available through the port bridge");
+        }
+        if (self == null) throw new NullPointerException(what + ": receiver is null");
+        throw new UnsupportedNmsCall(what, "the receiver is not a server-backed value object: " + typeOf(self));
+    }
+
     /** state: 상태 번호. */
     public static int state(Object s, String what) {
         if (s instanceof BlockBehaviour.BlockStateBase b) return b.furnaceStateId();

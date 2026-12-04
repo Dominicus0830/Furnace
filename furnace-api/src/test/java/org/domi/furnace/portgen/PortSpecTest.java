@@ -196,6 +196,34 @@ class PortSpecTest {
         assertTrue(bs.contains("b().comparatorBlockEntity$setOutputSignal(self$.handle(), self$.world(), self$.x(), self$.y(), self$.z(), a0);"), bs);
     }
 
+    static final String BORDER = "class net.minecraft.world.level.border.WorldBorder = world.WorldBorder kind=value:v2";
+
+    @Test
+    void valueReceiverRules() {
+        assertEquals(List.of(), spec5(H5, BORDER, "  getSize()D -> getSize check=any", "  setCenter(DD)V -> setCenter check=any").problems);
+        problem5("use check=any", H5, BORDER, "  getSize()D -> getSize check=pure");
+        problem5("needs a server class the bridge can find", H5, "class net.minecraft.world.level.border.WorldBorder = world.World kind=value:v2", "  a()D -> a check=any");
+        problem5("check=any takes only primitive and String", H5, BORDER, "  a(Lnet/minecraft/core/BlockPos;)Z -> a check=any");
+        problem5("not available yet", H5, "class net.minecraft.network.chat.MessageSignature = chat.MessageSignature kind=value", "  a()I -> a check=any");
+    }
+
+    @Test
+    void valueGeneratedShapes() {
+        PortSpec s = spec5(H5, BORDER, "  getSize()D -> getSize check=any", "  setCenter(DD)V -> setCenter check=any");
+        assertEquals(List.of(), s.problems);
+        String iface = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/LevelChunkStoragePort.java");
+        assertTrue(iface.contains("double worldBorder$getSize(Object self);"), iface);
+        assertTrue(iface.contains("void worldBorder$setCenter(Object self, double a0, double a1);"), iface);
+        String impl = PortGen.generate("server", List.of(s)).get("org/domi/furnace/server/port/gen/LevelChunkStoragePortImpl.java");
+        assertTrue(impl.contains("PortGuards.any();\n        return run$worldBorder$getSize(self);"), impl);
+        assertTrue(impl.contains("return PortKinds.value(self, org.domi.furnace.server.world.WorldBorder.class, W0).getSize();"), impl);
+        assertTrue(impl.contains("PortKinds.value(self, org.domi.furnace.server.world.WorldBorder.class, W1).setCenter(a0, a1);"), impl);
+        String stubs = PortGen.generate("compat", List.of(s)).get("org/domi/furnace/compat/nms/port/gen/LevelChunkStoragePorts.java");
+        assertTrue(stubs.contains("return b().worldBorder$getSize(Peers.value(self, W0));"), stubs);
+        assertTrue(stubs.contains("b().worldBorder$setCenter(Peers.value(self, W1), a0, a1);"), stubs);
+        assertTrue(!stubs.contains("org.domi.furnace.server."), stubs);
+    }
+
     @Test
     void problemsStopGeneration() {
         PortSpec bad = spec(HEAD, CROP, "  a()V -> a check=menu");

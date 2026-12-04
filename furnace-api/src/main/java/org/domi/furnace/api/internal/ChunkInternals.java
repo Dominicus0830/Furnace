@@ -196,9 +196,6 @@ public interface ChunkInternals {
     /** 그 월드 차원의 바닐라 dimensionType().ultraWarm()(네더 참). 고정 값 — 아무 스레드. */
     boolean ultraWarm(World world);
 
-    /** 바닐라 WorldBorder.isWithinBounds(x, z) — 그 월드의 경계(지금 값). 아무 스레드. */
-    boolean withinBorder(World world, double x, double z);
-
     // ------------------------------------------------------------------ 놓기 상태 계산(T-204 3단계 — FAWE PlacementStateProcessor 등)
 
     /**
@@ -1512,15 +1509,6 @@ public interface ChunkInternals {
      * 바닐라 WorldBorder 값. 아무 스레드(서버 경계는 동기화돼 있다).
      */
     double[] borderSnapshot(World world);
-
-    /** 바닐라 WorldBorder.getDistanceToBorder(x, z). 아무 스레드. */
-    double borderDistance(World world, double x, double z);
-
-    /**
-     * 경계 바꾸기(바닐라 WorldBorder 설정자 — 듣는 이에게 알림이 간다): op 0 setCenter(a, b), 1 setSize(a), 2 lerpSizeBetween(a, b, 시간 c ms),
-     * 3 setDamagePerBlock(a), 4 setDamageSafeZone(a), 5 setWarningBlocks((int) a), 6 setWarningTime((int) a), 7 setAbsoluteMaxSize((int) a).
-     */
-    void borderSet(World world, int op, double a, double b, long c);
 
     /** 지도 데이터의 겉모양(바닐라 MapItemSavedData 의 centerX·centerZ·dimension·scale·trackingPosition·unlimitedTracking·locked). */
     record MapInfo(int centerX, int centerZ, String dimension, byte scale, boolean trackingPosition, boolean unlimitedTracking, boolean locked) {}

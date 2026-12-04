@@ -32,13 +32,16 @@ public final class PortSpec {
      *   <li>level — 레벨 자신(api World). pos: 첫 BlockPos 칸의 주인 region 레벨이 받는다. any: 서버 월드·월드 서비스의 스레드 안전 값만(서버 클래스
      *       {@code world.World}·{@code block.LevelServices}).</li>
      *   <li>blockentity — 월드에 있는 블록 엔티티(짝 + 월드 + 제 자리). 검사 pos: 제 자리 칸의 주인 region 에서 서버 블록 엔티티를 받는다.</li>
+     *   <li>value:v2 — 숨은 상태를 서버 객체 하나가 들고 스스로 잠그는 값 객체(설계 4.2 V2, 첫 줄은 월드 경계). shim 이 짝 열쇠(서버 객체, 또는 그 객체를
+     *       가진 api 월드)를 내고 서버가 그 객체를 찾는다. 검사 any 만(서버 클래스는 {@link #VALUE_SERVER}, 부르는 서버 메서드는 {@code @PortAnyThread}).</li>
      * </ul>
      */
     public enum Recv {
         BLOCK("block", Set.of(Check.PURE, Check.POS)),
         ENTITY("entity", Set.of(Check.ENTITY)),
         LEVEL("level", Set.of(Check.POS, Check.ANY)),
-        BLOCKENTITY("blockentity", Set.of(Check.POS));
+        BLOCKENTITY("blockentity", Set.of(Check.POS)),
+        VALUE("value:v2", Set.of(Check.ANY));
 
         public final String kind;
         public final Set<Check> checks;
@@ -57,6 +60,9 @@ public final class PortSpec {
 
     /** check=any 를 받는 level 줄의 서버 클래스(모든 스레드에서 읽어도 되는 월드 값을 든 것). */
     static final Set<String> LEVEL_ANY_SERVER = Set.of("world.World", "block.LevelServices");
+
+    /** kind=value:v2 의 서버 클래스 — 서버가 짝 열쇠에서 찾을 줄 아는 것(PortKinds.value). 늘릴 때는 그 찾기와 함께. */
+    static final Set<String> VALUE_SERVER = Set.of("world.WorldBorder");
 
     /** 검사 종류(설계 6장). 만드는 것: pure·pos(P1), entity(받는 쪽 kind=entity), any(받는 쪽 kind=level 의 스레드 안전 월드 값). */
     public enum Check {
@@ -291,7 +297,13 @@ public final class PortSpec {
             problems.add(w + ": instance lines on kind=" + cls.kind() + " use check=" + String.join("|", recv.checks.stream().map(c -> c.text).sorted().toList()));
         }
         if (m.check() == Check.ENTITY && recv != Recv.ENTITY) problems.add(w + ": check=entity needs an instance line on a kind=entity class");
-        if (m.check() == Check.ANY && recv != Recv.LEVEL) problems.add(w + ": check=any is only for instance lines on kind=level for now (thread-safe world values)");
+        if (m.check() == Check.ANY && recv != Recv.LEVEL && recv != Recv.VALUE) {
+            problems.add(w + ": check=any is only for instance lines on kind=level (thread-safe world values) or kind=value:v2 (self-locking value objects)");
+        }
+        if (recv == Recv.VALUE && !VALUE_SERVER.contains(cls.server())) {
+            problems.add(w + ": kind=value:v2 needs a server class the bridge can find from a peer key (" + String.join(", ", new java.util.TreeSet<>(VALUE_SERVER))
+                    + "), not " + cls.server());
+        }
         // kind 들
         int levels = 0, poses = 0;
         for (String t : m.params()) {
@@ -368,6 +380,7 @@ public final class PortSpec {
             case ENTITY -> "E";
             case LEVEL -> "W";
             case BLOCKENTITY -> "OWIII";
+            case VALUE -> "O";
             default -> "I";
         });
         for (String t : m.params()) b.append(switch (kindOf(t)) {
