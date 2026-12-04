@@ -662,6 +662,9 @@ public interface ChunkInternals {
         /** 샌드박스 엔티티의 영속 데이터(BukkitValues)의 사본 보기. 이 객체의 잠금 안에서. */
         default org.domi.furnace.api.persistence.PersistentDataView persistentData() { throw new UnsupportedOperationException("persistentData"); }
 
+        /** 샌드박스 엔티티의 바닐라 필드 하나({@link EntityEdit.GetField} 와 같은 값 꼴). 이 객체의 잠금 안에서 읽는다(아무 스레드). */
+        default Object field(EntityField field) { throw new UnsupportedOperationException("field"); }
+
         /**
          * 영속 데이터를 고친다. 콜백은 사본에 돌려 성공해야 샌드박스 엔티티에 반영한다(콜백이 던지면 아무것도 바뀌지 않고 그 예외를 던진다 — 샌드박스와
          * 호출 기록이 어긋나지 않게). 돌려줌: 고친 뒤의 영속 데이터 전체({@link EntityOp.SetPersistentData} 로 기록해 넣을 때 재생). 이 객체의 잠금 안에서 부른다.
@@ -1061,6 +1064,42 @@ public interface ChunkInternals {
          * (바닐라 {@code set(accessor, value)} 와 같은 훅). 칸이 바이트가 아니면 IllegalArgumentException. 돌려줌: null.
          */
         record SetDataFlag(int index, int mask, boolean value) implements EntityEdit {}
+
+        /**
+         * 바닐라 인스턴스 필드 하나 읽기(필드 리다이렉트 — 설계 shell-refs-and-field-redirect 4장). 돌려줌: {@link EntityField#type} 의 값
+         * ({@code Integer}·{@code Boolean}·{@code double[3]} 사본). 그 필드가 없는 엔티티(생물이 아닌데 hurtTime)는 IllegalArgumentException.
+         */
+        record GetField(EntityField field) implements EntityEdit {}
+
+        /** 바닐라 인스턴스 필드 하나 쓰기(값 꼴은 {@link GetField} 와 같다). 월드 밖 엔티티는 기록했다가 넣을 때 재생한다. 돌려줌: null. */
+        record SetField(EntityField field, Object value) implements EntityEdit, EntityOp {
+            public SetField {
+                java.util.Objects.requireNonNull(field, "field");
+                if (!field.type().isInstance(value)) throw new IllegalArgumentException(field + " takes " + field.type().getSimpleName() + ": " + value);
+                if (value instanceof double[] v) {
+                    if (v.length != 3) throw new IllegalArgumentException(field + " takes x, y, z");
+                    value = v.clone();
+                }
+            }
+        }
+    }
+
+    /** {@link EntityEdit.GetField}·{@link EntityEdit.SetField} 의 필드: 바닐라 엔티티의 같은 이름 필드(DELTA_MOVEMENT 는 {@code get/setDeltaMovement}). */
+    enum EntityField {
+        /** {@code LivingEntity.hurtTime}. */
+        HURT_TIME(Integer.class),
+        /** {@code LivingEntity.hurtDuration}. */
+        HURT_DURATION(Integer.class),
+        /** {@code Entity.hurtMarked}: 다음 추적 때 속도를 한 번 보낸다. */
+        HURT_MARKED(Boolean.class),
+        /** {@code Entity.getDeltaMovement()}·{@code setDeltaMovement(x, y, z)}: {@code double[] {x, y, z}}. */
+        DELTA_MOVEMENT(double[].class);
+
+        private final Class<?> type;
+
+        EntityField(Class<?> type) { this.type = type; }
+
+        public Class<?> type() { return type; }
     }
 
     /** {@link EntityEdit.SetFlag} 의 설정: 바닐라 Entity 의 같은 이름 메서드. */

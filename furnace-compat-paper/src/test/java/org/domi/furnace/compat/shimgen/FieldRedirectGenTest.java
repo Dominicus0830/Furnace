@@ -78,7 +78,19 @@ class FieldRedirectGenTest {
         java.io.ByteArrayOutputStream err = new java.io.ByteArrayOutputStream();
         int rc = javac.run(null, null, err, args.toArray(String[]::new));
         assertEquals(0, rc, () -> "생성 소스가 컴파일되지 않는다:\n" + err + "\n" + r.files());
-        return new Built(r, new URLClassLoader(new URL[] {out.toUri().toURL()}, getClass().getClassLoader()), out);
+        // 자식 먼저: 실제 명세에도 리다이렉트 줄이 생겨 시험 클래스 경로에 진짜 FieldRedirects 가 있다 — 이 명세로 만든 클래스가 이겨야 한다
+        return new Built(r, new URLClassLoader(new URL[] {out.toUri().toURL()}, getClass().getClassLoader()) {
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                synchronized (getClassLoadingLock(name)) {
+                    Class<?> c = findLoadedClass(name);
+                    if (c == null && Files.exists(out.resolve(name.replace('.', '/') + ".class"))) c = findClass(name);
+                    if (c == null) return super.loadClass(name, resolve);
+                    if (resolve) resolveClass(c);
+                    return c;
+                }
+            }
+        }, out);
     }
 
     static Object call(Method m, Object... args) throws Throwable {
