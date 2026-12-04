@@ -343,6 +343,9 @@ public interface World extends Keyed, org.bukkit.metadata.Metadatable, org.bukki
     /** Paper CraftWorld: level.dat 생성기가 평지면 FLAT, 아니면 NORMAL(큰 바이옴·증폭도 NORMAL). */
     WorldType getWorldType();
 
+    /** 이 월드의 경계(Paper: 월드마다 하나). 바꾸면 Paper 와 같이 WorldBorder*Event 가 불린다. */
+    WorldBorder getWorldBorder();
+
     /** level.dat 의 구조물 생성 깃발(Paper CraftWorld#canGenerateStructures). */
     boolean canGenerateStructures();
 

@@ -132,6 +132,9 @@ class EventBridgeTest {
                     null, null, null, null, new double[] {1, 64, 2}, 0f, null, null, java.util.List.of(), false));
             fire.put(org.bukkit.event.world.ChunkLoadEvent.class, () -> new org.domi.furnace.api.event.world.ChunkLoadEvent(w, 3, 4, true));
             fire.put(org.bukkit.event.world.ChunkUnloadEvent.class, () -> new org.domi.furnace.api.event.world.ChunkUnloadEvent(w, 3, 4));
+            fire.put(io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent.class, () -> new org.domi.furnace.api.event.world.WorldBorderCenterChangeEvent(w, 0, 0, 5, 5));
+            fire.put(io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.class, () -> new org.domi.furnace.api.event.world.WorldBorderBoundsChangeEvent(w, true, 100, 200, 1000));
+            fire.put(io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent.class, () -> new org.domi.furnace.api.event.world.WorldBorderBoundsChangeFinishEvent(w, 100, 200, 1000));
             fire.put(io.papermc.paper.event.world.WorldGameRuleChangeEvent.class, () -> new org.domi.furnace.api.event.world.GameRuleChangeEvent(w, server.api().console(), "doFireTick", "false"));
             var chest = new org.domi.furnace.api.inventory.InventorySnapshot("minecraft:generic_9x3", java.util.Collections.nCopies(63, org.domi.furnace.api.item.ItemStack.EMPTY));
             var stone = org.domi.furnace.api.item.ItemStack.of("minecraft:stone").withAmount(4);

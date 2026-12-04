@@ -251,6 +251,30 @@ final class Mappings {
                 }, (f, b) -> {
                     if (!Objects.equals(b.getValue(), f.value())) b.setValue(f.value());
                 });
+        // Paper WorldBorder*Event: 서버 경계 설정자에서 불린다(바꾸기 직전·보간이 끝날 때). 새 중심·새 크기·시간은 처리기가 고친 값을 서버가 쓴다.
+        EventBridge.reg(org.domi.furnace.api.event.world.WorldBorderCenterChangeEvent.class, io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent.class,
+                f -> {
+                    var w = Compat.world(f.world());
+                    return w == null ? null : new io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent(w, w.getWorldBorder(),
+                            new org.bukkit.Location(w, f.oldX(), 0, f.oldZ()), new org.bukkit.Location(w, f.newX(), 0, f.newZ()));
+                },
+                (f, b) -> f.newCenter(b.getNewCenter().getX(), b.getNewCenter().getZ()));
+        EventBridge.reg(org.domi.furnace.api.event.world.WorldBorderBoundsChangeEvent.class, io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.class,
+                f -> {
+                    var w = Compat.world(f.world());
+                    return w == null ? null : new io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent(w, w.getWorldBorder(),
+                            f.started() ? io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.STARTED_MOVE
+                                    : io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.INSTANT_MOVE, f.oldSize(), f.newSize(), f.duration());
+                },
+                (f, b) -> {
+                    f.newSize(b.getNewSize());
+                    f.duration(b.getDuration());
+                });
+        EventBridge.reg(org.domi.furnace.api.event.world.WorldBorderBoundsChangeFinishEvent.class, io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent.class,
+                f -> {
+                    var w = Compat.world(f.world());
+                    return w == null ? null : new io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent(w, w.getWorldBorder(), f.oldSize(), f.newSize(), f.duration());
+                }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkLoadEvent.class, org.bukkit.event.world.ChunkLoadEvent.class,
                 f -> new org.bukkit.event.world.ChunkLoadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), f.newChunk()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkUnloadEvent.class, org.bukkit.event.world.ChunkUnloadEvent.class,

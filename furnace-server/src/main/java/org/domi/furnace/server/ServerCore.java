@@ -72,6 +72,7 @@ public final class ServerCore {
                 }));
         this.world = world;
         this.border = world.border();
+        bindBorderEvents(world);
         org.domi.furnace.server.map.MapStore.install(world.worldDir());   // 지도 저장 데이터(world/data/map_N.dat) 읽기
         this.levelData = levelData;
         this.scheduler = scheduler;
@@ -1561,12 +1562,31 @@ public final class ServerCore {
 
     /** 오버월드가 아닌 월드에 그 차원의 레벨 서비스와 공용 /tick 상태를 단다(시작 때 기본 차원, 실행 중 추가 월드). */
     public void attachWorld(World w) {
+        bindBorderEvents(w);
         if (w == world) return;
         // 바닐라 ServerLevel 생성자 setAbsoluteMaxSize + createLevels 의 DelegateBorderChangeListener(오버월드 보더 변경을 따라간다)
         w.border().setAbsoluteMaxSize(settings.get().maxWorldSize);
         if (w.borderFollow() == null) w.borderFollow(border.attachFollower(w.border()));
         w.levelServices(new DimensionServices(w));
         w.tickState(world.tickState());   // /tick 상태는 차원 공용
+    }
+
+    /** Paper WorldBorder.world 자리: 월드의 경계가 크기·중심을 바꾸기 직전과 보간이 끝날 때 플러그인 이벤트를 부른다(월드마다 자기 경계). */
+    private void bindBorderEvents(World w) {
+        w.border().events(new org.domi.furnace.server.world.WorldBorder.Events() {
+            private org.domi.furnace.server.plugin.GameEvents ge() {
+                var h = pluginHost;   // 플러그인 호스트 없이 만든 서버(시험)는 처리기가 없다
+                return h == null ? org.domi.furnace.server.plugin.GameEvents.NONE : h.gameEvents();
+            }
+
+            @Override public double[] centerChange(double oldX, double oldZ, double newX, double newZ) { return ge().borderCenterChange(w.dimension(), oldX, oldZ, newX, newZ); }
+
+            @Override public org.domi.furnace.server.world.WorldBorder.Bounds boundsChange(boolean started, double oldSize, double newSize, long duration) {
+                return ge().borderBoundsChange(w.dimension(), started, oldSize, newSize, duration);
+            }
+
+            @Override public void boundsFinish(double from, double to, double durationMs) { ge().borderBoundsFinish(w.dimension(), from, to, durationMs); }
+        });
     }
 
     private volatile org.domi.furnace.server.world.WorldManager worldManager;

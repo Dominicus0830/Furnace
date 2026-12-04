@@ -164,6 +164,9 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityPortalExit;
     private final EventBusImpl.Flag wPortalCreate;
     private final EventBusImpl.Flag wLootGenerate;
+    private final EventBusImpl.Flag wBorderCenter;
+    private final EventBusImpl.Flag wBorderBounds;
+    private final EventBusImpl.Flag wBorderFinish;
     private final EventBusImpl.Flag wPlayerEditBook;
     private final EventBusImpl.Flag wEntityChangeBlock;
     private final EventBusImpl.Flag wEntityBreakDoor;
@@ -242,6 +245,9 @@ public final class PluginGameEvents implements GameEvents {
         wEntityPortalExit = b.flag(org.domi.furnace.api.event.entity.EntityPortalExitEvent.class);
         wPortalCreate = b.flag(PortalCreateEvent.class);
         wLootGenerate = b.flag(org.domi.furnace.api.event.world.LootGenerateEvent.class);
+        wBorderCenter = b.flag(org.domi.furnace.api.event.world.WorldBorderCenterChangeEvent.class);
+        wBorderBounds = b.flag(org.domi.furnace.api.event.world.WorldBorderBoundsChangeEvent.class);
+        wBorderFinish = b.flag(org.domi.furnace.api.event.world.WorldBorderBoundsChangeFinishEvent.class);
         wPlayerEditBook = b.flag(PlayerEditBookEvent.class);
         wEntityChangeBlock = b.flag(org.domi.furnace.api.event.entity.EntityChangeBlockEvent.class);
         wEntityBreakDoor = b.flag(org.domi.furnace.api.event.entity.EntityBreakDoorEvent.class);
@@ -1088,6 +1094,26 @@ public final class PluginGameEvents implements GameEvents {
                     : org.domi.furnace.server.ServerCore.toLootStack(ApiConvert.item(a)));
         }
         return out;
+    }
+
+    @Override
+    public double[] borderCenterChange(String dimension, double oldX, double oldZ, double newX, double newZ) {
+        if (!wBorderCenter.on()) return new double[] {newX, newZ};
+        var ev = bus().call(new org.domi.furnace.api.event.world.WorldBorderCenterChangeEvent(dimension, oldX, oldZ, newX, newZ));
+        return ev.isCancelled() ? null : new double[] {ev.newX(), ev.newZ()};
+    }
+
+    @Override
+    public org.domi.furnace.server.world.WorldBorder.Bounds borderBoundsChange(String dimension, boolean started, double oldSize, double newSize, long duration) {
+        if (!wBorderBounds.on()) return new org.domi.furnace.server.world.WorldBorder.Bounds(newSize, duration);
+        var ev = bus().call(new org.domi.furnace.api.event.world.WorldBorderBoundsChangeEvent(dimension, started, oldSize, newSize, duration));
+        return ev.isCancelled() ? null : new org.domi.furnace.server.world.WorldBorder.Bounds(ev.newSize(), ev.duration());
+    }
+
+    @Override
+    public void borderBoundsFinish(String dimension, double from, double to, double durationMs) {
+        if (!wBorderFinish.on()) return;
+        bus().call(new org.domi.furnace.api.event.world.WorldBorderBoundsChangeFinishEvent(dimension, from, to, durationMs));
     }
 
     @Override
