@@ -79,7 +79,7 @@ public final class NmsClassTransformer implements ClassTransformer {
     private final SpigotRemapper spigot;
     private final AtomicBoolean announced = new AtomicBoolean();
     /** 플러그인 jar 클래스 머리(필드 리다이렉트 해석). jar 를 모르면 늘 null. */
-    private final NmsSymbols.Heads heads;
+    private final JarHeads heads;
     /** 필드 리다이렉트 이름 조각(첫 거름 — 자기 하위 클래스 필드를 쓰는 클래스에는 NMS 이름이 없을 수 있다). */
     private volatile byte[][] redirectNeedles;
 
@@ -98,7 +98,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         this.options = options;
         this.symbols = symbols;
         this.spigot = options.spigot() == null ? null : new SpigotRemapper(options.spigot(), symbols, own);
-        this.heads = jar == null ? c -> null : new JarHeads(jar, own, spigot);
+        this.heads = new JarHeads(jar, own, spigot);
     }
 
     /**
@@ -136,7 +136,11 @@ public final class NmsClassTransformer implements ClassTransformer {
     }
 
     @Override
-    public byte[] transform(String className, byte[] bytes) {
+    public byte[] transform(String className, byte[] bytes) { return transform(null, className, bytes); }
+
+    /** 서버가 부르는 쪽: files 로 jar 밖(libraries·다른 플러그인) 상위 클래스도 따라간다(필드 리다이렉트 해석). */
+    @Override
+    public byte[] transform(ClassFiles files, String className, byte[] bytes) {
         boolean names = options.versionedPackage() && contains(bytes, NAME_READS);
         if (!contains(bytes, NEEDLES) && !names && !contains(bytes, redirectNeedles())) return null;
         boolean members = contains(bytes, NMS_HINTS);
@@ -191,7 +195,7 @@ public final class NmsClassTransformer implements ClassTransformer {
             missingCtor = NmsLinker.missingCraftSuperConstructor(pre, craftSuper, symbols);
         }
         ClassVisitor chain = new ReflectionRewriter(writer, changed, plugin, members, names);
-        chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads);
+        chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads.with(files));
         if (pre != null) pre.accept(chain);
         else reader.accept(new ClassRemapper(chain, remapper), 0);
         if (!changed[0] && !changed[1] && !changed[2] && !changed[3]) return null;
@@ -220,12 +224,17 @@ public final class NmsClassTransformer implements ClassTransformer {
     /**
      * 플러그인 jar 클래스 머리(필드 리다이렉트 해석, 설계 shell-refs-and-field-redirect-2026-11-27 4.3 검토 3). jar 를 그때 열어 읽고 기억한다 —
      * 리다이렉트 이름이 맞는 필드 접근이 플러그인 클래스를 소유로 가리킬 때만 불린다. 이름은 변환과 같게 Spigot·접미사 이름을 바꾼 뒤.
+     * jar 밖(libraries 라이브러리·다른 플러그인)의 클래스는 서버가 준 클래스 파일 읽기({@link ClassTransformer.ClassFiles})로 읽는다 — Paper 에서
+     * 보이는 상위 클래스를 "풀 수 없음"으로 덫에 걸지 않게(PR 680 검토 필수 1). jar 를 모르면 플러그인 클래스도 그 길로만 찾는다.
      */
-    static final class JarHeads implements NmsSymbols.Heads {
+    static final class JarHeads {
         private final Path jar;
         private final Set<String> own;
         private final Remapper names;
         private final java.util.concurrent.ConcurrentHashMap<String, NmsSymbols.ClassHead> cache = new java.util.concurrent.ConcurrentHashMap<>();
+        /** jar 밖 머리(없음은 NONE). 플러그인 하나의 로더가 주는 길이라 변환기 하나에 하나. */
+        private final java.util.concurrent.ConcurrentHashMap<String, NmsSymbols.ClassHead> outside = new java.util.concurrent.ConcurrentHashMap<>();
+        private static final NmsSymbols.ClassHead NONE = new NmsSymbols.ClassHead(null, java.util.List.of(), Set.of());
 
         JarHeads(Path jar, Set<String> own, SpigotRemapper spigot) {
             this.jar = jar;
@@ -238,18 +247,44 @@ public final class NmsClassTransformer implements ClassTransformer {
             };
         }
 
-        @Override
-        public NmsSymbols.ClassHead head(String internalName) {
-            if (!own.contains(internalName)) return null;
-            return cache.computeIfAbsent(internalName, this::read);
+        /** 이번 변환에 쓸 머리(files 가 null 이면 jar 밖은 모름 — 풀 수 없음). */
+        NmsSymbols.Heads with(ClassTransformer.ClassFiles files) {
+            return new NmsSymbols.Heads() {
+                @Override
+                public NmsSymbols.ClassHead head(String internalName) {
+                    if (jar == null || !own.contains(internalName)) return null;
+                    return cache.computeIfAbsent(internalName, JarHeads.this::read);
+                }
+
+                @Override
+                public NmsSymbols.ClassHead outside(String internalName) {
+                    if (files == null) return null;
+                    NmsSymbols.ClassHead h = outside.computeIfAbsent(internalName, n -> {
+                        byte[] b;
+                        try {
+                            b = files.find(n);
+                        } catch (RuntimeException e) {
+                            return NONE;
+                        }
+                        return b == null ? NONE : parse(b);
+                    });
+                    return h == NONE ? null : h;
+                }
+            };
         }
 
         private NmsSymbols.ClassHead read(String internalName) {
             try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(jar.toFile())) {
                 java.util.zip.ZipEntry e = z.getEntry(internalName + ".class");
                 if (e == null) return NmsSymbols.UNREADABLE;
-                byte[] bytes;
-                try (java.io.InputStream in = z.getInputStream(e)) { bytes = in.readAllBytes(); }
+                try (java.io.InputStream in = z.getInputStream(e)) { return parse(in.readAllBytes()); }
+            } catch (IOException | RuntimeException ex) {
+                return NmsSymbols.UNREADABLE;
+            }
+        }
+
+        private NmsSymbols.ClassHead parse(byte[] bytes) {
+            try {
                 ClassReader r = new ClassReader(bytes);
                 java.util.List<String> itfs = new java.util.ArrayList<>();
                 for (String i : r.getInterfaces()) itfs.add(names.mapType(i));
@@ -263,7 +298,7 @@ public final class NmsClassTransformer implements ClassTransformer {
                 }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                 String sup = r.getSuperName();
                 return new NmsSymbols.ClassHead(sup == null ? null : names.mapType(sup), java.util.List.copyOf(itfs), Set.copyOf(fields));
-            } catch (IOException | RuntimeException ex) {
+            } catch (RuntimeException ex) {
                 return NmsSymbols.UNREADABLE;
             }
         }

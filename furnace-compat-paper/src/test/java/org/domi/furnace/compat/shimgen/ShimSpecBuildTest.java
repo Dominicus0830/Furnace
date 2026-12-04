@@ -77,6 +77,12 @@ class ShimSpecBuildTest {
                 if (read(n).members().containsKey("F " + f.name() + " " + f.desc())) problems.add(n + ": 리다이렉트 필드를 shim 이 선언했다 " + f.name());
                 String rp = redirectAccessorProblem(n, f, sc, sm);
                 if (rp != null) problems.add(rp);
+                // 하위 shim 이 같은 이름·서술자 필드를 선언하면 JVM 해석이 거기서 멈춰 접근자에 닿지 않는다(가림) — 잠금의 클래스 중 하위 클래스를 본다
+                for (String c : lock.classes.keySet()) {
+                    if (c.equals(n) || !subclassInLock(lock, c, n)) continue;
+                    if (ShimSpecBuildTest.class.getClassLoader().getResource(c + ".class") == null) continue;
+                    if (read(c).members().containsKey("F " + f.name() + " " + f.desc())) problems.add(c + ": 리다이렉트 필드 " + n + "#" + f.name() + " 를 가린다");
+                }
             }
         }
         try (InputStream in = ShimSpecBuildTest.class.getClassLoader().getResourceAsStream(ShimGenerator.FIELD_REDIRECTS_INDEX)) {
@@ -117,6 +123,17 @@ class ShimSpecBuildTest {
     }
 
     private static String resolvedTarget(String cls, String name) { return cls + "." + name; }
+
+    /** 잠금의 상위 사슬로 c 가 sup 의 하위인가(잠금 밖 상위에서 멈춘다). */
+    static boolean subclassInLock(ShimLock lock, String c, String sup) {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String x = c; x != null && seen.add(x); ) {
+            if (x.equals(sup)) return true;
+            ShimLock.Cls k = lock.classes.get(x);
+            x = k == null ? null : k.superName();
+        }
+        return false;
+    }
 
     private static void checkAccessor(Compiled acc, String key, String first, List<String> out) {
         Integer a = acc.members().get(key);
