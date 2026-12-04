@@ -144,6 +144,7 @@ class LinkInferTest {
     static final String INT_P = "Lnet/minecraft/world/level/block/state/properties/IntegerProperty;";
     static final String BOOL_P = "Lnet/minecraft/world/level/block/state/properties/BooleanProperty;";
     static final String PROP = "net/minecraft/world/level/block/state/properties/Property";
+    static final String VS = "L" + LinkInfer.VOXEL_SHAPE + ";";
 
     static final String BLOCK_PAPER = String.join("\n",
             "#furnace-sig-table\t2\tpaper-server-test",
@@ -152,6 +153,10 @@ class LinkInferTest {
             "C\t33\t" + CROP + "\tjava/lang/Object\t-\t-\t-",
             "F\t26\t" + CROP + "\tAGE\t" + INT_P + "\t-",
             "F\t25\t" + CROP + "\tLIT\t" + BOOL_P + "\t-",
+            "F\t26\t" + CROP + "\tSHAPES\tLjava/util/Map;\t-",
+            "F\t26\t" + CROP + "\tBY_AGE\t[" + VS + "\t-",
+            "F\t25\t" + CROP + "\tLOW\t" + VS + "\t-",
+            "F\t25\t" + CROP + "\tHIGH\t" + VS + "\t-",
             "");
 
     @Test
@@ -169,7 +174,9 @@ class LinkInferTest {
         LinkInfer inf = new LinkInfer(g);
         String[][] members = {{"isRandomlyTicking", "(" + SD + ")Z"}, {"getAge", "(" + SD + ")I"}, {"signal", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)I"},
                 {"notLit", "(Ljava/lang/Object;" + SD + ")Z"}, {"grow", "(" + SD + "I)" + SD}, {"maxAge", "(" + SD + ")" + SD}, {"isYoung", "(" + SD + ")Z"},
-                {"twoStates", "(" + SD + SD + ")Z"}, {"isLit", "(" + SD + ")Z"}, {"createBlockStateDefinition", "(" + BUILDER + ")V"}, {"defineOther", "(" + BUILDER + ")V"}};
+                {"twoStates", "(" + SD + SD + ")Z"}, {"isLit", "(" + SD + ")Z"}, {"createBlockStateDefinition", "(" + BUILDER + ")V"}, {"defineOther", "(" + BUILDER + ")V"},
+                {"getShape", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)" + VS}, {"shapeByAge", "(" + SD + ")" + VS},
+                {"shapeByLit", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)" + VS}, {"shapeTwoStates", "(" + SD + SD + ")" + VS}};
         for (String[] m : members) inf.shells.add(new LinkInfer.Shell(CROP, m[0], m[1], Opcodes.ACC_PUBLIC));
         Map<String, String> vanillaAliases = new java.util.HashMap<>(), paperAliases = new java.util.HashMap<>();
         try (ZipFile zf = new ZipFile(jar.toFile())) {
@@ -187,7 +194,7 @@ class LinkInferTest {
         Map<String, String> got = new TreeMap<>();
         for (LinkInfer.Candidate c : inf.candidates) got.put(c.m().name(), c.target() + " " + c.check());
         String age = "net.minecraft.zz.Props.AGE_5", lit = "net.minecraft.zz.Crop.LIT";
-        assertEquals(new TreeMap<>(Map.of(
+        assertEquals(pairs(
                 "isRandomlyTicking", "@idiom(block-state-int-lt, " + age + ", 5) pure",
                 "getAge", "@idiom(block-state-get, " + age + ") pure",
                 "signal", "@idiom(block-state-pick-int, " + lit + ", 15, 0) pure",
@@ -196,8 +203,11 @@ class LinkInferTest {
                 "maxAge", "@idiom(block-state-set-int, " + age + ", 5) pure",
                 "isYoung", "@idiom(block-state-int-eq, " + age + ", 0) pure",
                 "isLit", "@idiom(block-state-get, " + lit + ") pure",
-                "createBlockStateDefinition", "@idiom(block-state-define, " + age + ", " + lit + ") pure")), got,
-                "twoStates(상태 인자 둘)는 후보가 아니다 — 겹침의 상태 자리가 갈리지 않게. defineOther 는 같은 꼴이어도 상태 정의 메서드가 아니다");
+                "createBlockStateDefinition", "@idiom(block-state-define, " + age + ", " + lit + ") pure",
+                "getShape", "@idiom(block-shape-map, " + Links.fingerprint(CROP, "SHAPES") + ", " + lit + ") pure",
+                "shapeByAge", "@idiom(block-shape-array, " + Links.fingerprint(CROP, "BY_AGE") + ", " + age + ") pure",
+                "shapeByLit", "@idiom(block-shape-pick, " + lit + ", net.minecraft.zz.Crop.HIGH, net.minecraft.zz.Crop.LOW) pure"), got,
+                "twoStates·shapeTwoStates(상태 인자 둘)는 후보가 아니다 — 겹침의 상태 자리가 갈리지 않게. defineOther 는 같은 꼴이어도 상태 정의 메서드가 아니다");
         Map<String, String> bad = new TreeMap<>();
         for (Map.Entry<LinkInfer.Candidate, String> e : inf.typeRejected.entrySet()) bad.put(e.getKey().m().name(), e.getValue());
         assertEquals(Map.of("isLit", "Paper body differs from the vanilla body"), bad);
@@ -303,8 +313,45 @@ class LinkInferTest {
                 mv.visitInsn(Opcodes.RETURN);
             });
         }
+        // 모양 표 찾기: SHAPES.get(state.getValue(LIT)) · BY_AGE[state.getValue(AGE)] · state.getValue(LIT) ? HIGH : LOW(goto 꼴)
+        method(cw, "getShape", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)" + VS, mv -> {
+            mv.visitFieldInsn(Opcodes.GETSTATIC, CROP, "SHAPES", "Ljava/util/Map;");
+            getValue(mv, 1, "LIT", BOOL_P);
+            mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/Map", "get", "(Ljava/lang/Object;)Ljava/lang/Object;", true);
+            mv.visitTypeInsn(Opcodes.CHECKCAST, LinkInfer.VOXEL_SHAPE);
+            mv.visitInsn(Opcodes.ARETURN);
+        });
+        method(cw, "shapeByAge", "(" + SD + ")" + VS, mv -> {
+            mv.visitFieldInsn(Opcodes.GETSTATIC, CROP, "BY_AGE", "[" + VS);
+            getValue(mv, 1, "AGE", INT_P);
+            unbox(mv, "java/lang/Integer", "intValue", "()I");
+            mv.visitInsn(Opcodes.AALOAD);
+            mv.visitInsn(Opcodes.ARETURN);
+        });
+        for (String name : new String[] {"shapeByLit", "shapeTwoStates"}) {
+            String desc = name.equals("shapeByLit") ? "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)" + VS : "(" + SD + SD + ")" + VS;
+            method(cw, name, desc, mv -> {
+                Label low = new Label(), end = new Label();
+                getValue(mv, 1, "LIT", BOOL_P);
+                unbox(mv, "java/lang/Boolean", "booleanValue", "()Z");
+                mv.visitJumpInsn(Opcodes.IFEQ, low);
+                mv.visitFieldInsn(Opcodes.GETSTATIC, CROP, "HIGH", VS);
+                mv.visitJumpInsn(Opcodes.GOTO, end);
+                mv.visitLabel(low);
+                mv.visitFieldInsn(Opcodes.GETSTATIC, CROP, "LOW", VS);
+                mv.visitLabel(end);
+                mv.visitInsn(Opcodes.ARETURN);
+            });
+        }
         cw.visitEnd();
         return cw.toByteArray();
+    }
+
+    /** 열쇠·값을 번갈아 받은 이름순 지도(Map.of 는 열 쌍까지). */
+    private static Map<String, String> pairs(String... kv) {
+        Map<String, String> m = new TreeMap<>();
+        for (int i = 0; i < kv.length; i += 2) m.put(kv[i], kv[i + 1]);
+        return m;
     }
 
     private static final String BUILDER = "L" + LinkInfer.BUILDER + ";";

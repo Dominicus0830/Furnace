@@ -366,8 +366,7 @@ public final class LinkInfer {
         }
         String[] bs;
         try {
-            bs = blockState(s, b);
-            if (bs == null) bs = stateDefinition(s, b);
+            bs = blockG1(s, b);
         } catch (IndexOutOfBoundsException e) {
             bs = null;
         }
@@ -376,8 +375,7 @@ public final class LinkInfer {
             candidates.add(c);
             String bad = paperDiffers(s, bs, (m, pb) -> {
                 try {
-                    String[] r = blockState(m, pb);
-                    return r != null ? r : stateDefinition(m, pb);
+                    return blockG1(m, pb);
                 } catch (IndexOutOfBoundsException e) {
                     return null;
                 }
@@ -664,6 +662,73 @@ public final class LinkInfer {
         }
         return null;
     }
+
+    /** 블록 G1 관용구 꼴을 차례로: 상태 속성 연산 → 모양 표 찾기 → 상태 정의 짓기. */
+    String[] blockG1(Shell s, Body b) {
+        String[] r = blockState(s, b);
+        if (r == null) r = blockShape(s, b);
+        if (r == null) r = stateDefinition(s, b);
+        return r;
+    }
+
+    static final String VOXEL_SHAPE = "net/minecraft/world/phys/shapes/VoxelShape";
+
+    /**
+     * 모양 표 찾기(T-263 BlockGetter 단계): VoxelShape 를 돌려주고 받은 상태(멤버의 유일한 BlockState 인자) 하나만 쓰는 몸통 —
+     * <ul>
+     * <li>{@code block-shape-map(F, P)}: {@code return (VoxelShape) F.get(state.getValue(P))} — F 는 {@code java.util.Map} 정적 필드
+     * <li>{@code block-shape-array(F, P)}: {@code return F[state.getValue(P)]} — F 는 {@code VoxelShape[]} 정적 필드, P 는 정수 속성
+     * <li>{@code block-shape-pick(P, A, B)}: {@code return state.getValue(P) ? A : B} — 참거짓 속성, A·B 는 VoxelShape 정적 필드
+     * </ul>
+     * 필드 값은 칸 필드와 같은 규칙(공개·보호면 이름, 아니면 #지문). 모양 정적 필드는 S5 가 채운 것만 살아 있어 빌드 검사가 나머지를 거른다.
+     */
+    String[] blockShape(Shell s, Body b) {
+        if (!Type.getReturnType(s.desc()).getDescriptor().equals("L" + VOXEL_SHAPE + ";")) return null;
+        List<Insn> in = b.insns();
+        boolean isStatic = (s.access() & Opcodes.ACC_STATIC) != 0;
+        Type[] args = Type.getArgumentTypes(s.desc());
+        int stateArg = -1;
+        for (int k = 0; k < args.length; k++) {
+            if (!args[k].getDescriptor().equals("L" + STATE + ";")) continue;
+            if (stateArg >= 0) return null;
+            stateArg = k;
+        }
+        if (stateArg < 0) return null;
+        Type stateType = args[stateArg];
+        int slot = slotOf(isStatic, args, stateArg);
+        int n = in.size();
+        // map: getstatic F Map; aload s; getstatic P; getValue; invokeinterface Map.get; checkcast VoxelShape; areturn
+        if (n == 7 && in.get(0).op() == Opcodes.GETSTATIC && "Ljava/util/Map;".equals(in.get(0).desc()) && isLoadOf(in.get(1), stateType, slot)
+                && isProperty(in.get(2)) && isStateCall(in, 3, "getValue", GET_VALUE)
+                && in.get(4).op() == Opcodes.INVOKEINTERFACE && isInvoke(in, 4, "java/util/Map", "get", "(Ljava/lang/Object;)Ljava/lang/Object;")
+                && isCast(in, 5, VOXEL_SHAPE) && in.get(6).op() == Opcodes.ARETURN) {
+            String f = slotValue(in.get(0)), p = propertyValue(in.get(2));
+            return f == null || p == null ? null : new String[] {"@idiom(block-shape-map, " + f + ", " + p + ")", "pure", "block-shape-map"};
+        }
+        // array: getstatic F [VoxelShape; aload s; getstatic P; getValue; checkcast Integer; intValue; aaload; areturn
+        if (n == 8 && in.get(0).op() == Opcodes.GETSTATIC && ("[L" + VOXEL_SHAPE + ";").equals(in.get(0).desc()) && isLoadOf(in.get(1), stateType, slot)
+                && isProperty(in.get(2)) && isStateCall(in, 3, "getValue", GET_VALUE) && isCast(in, 4, "java/lang/Integer")
+                && isInvoke(in, 5, "java/lang/Integer", "intValue", "()I") && in.get(6).op() == Opcodes.AALOAD && in.get(7).op() == Opcodes.ARETURN) {
+            String f = slotValue(in.get(0)), p = propertyValue(in.get(2));
+            return f == null || p == null ? null : new String[] {"@idiom(block-shape-array, " + f + ", " + p + ")", "pure", "block-shape-array"};
+        }
+        // pick: aload s; getstatic P; getValue; checkcast Boolean; booleanValue; ifeq L; getstatic A;
+        //       (goto E; L: getstatic B; E: areturn | areturn; L: getstatic B; areturn)
+        if (n == 10 && isLoadOf(in.get(0), stateType, slot) && isProperty(in.get(1)) && isStateCall(in, 2, "getValue", GET_VALUE)
+                && isCast(in, 3, "java/lang/Boolean") && isInvoke(in, 4, "java/lang/Boolean", "booleanValue", "()Z") && in.get(5).op() == Opcodes.IFEQ
+                && isShapeField(in.get(6)) && isShapeField(in.get(8)) && Integer.valueOf(8).equals(b.labels().get(in.get(5).label()))) {
+            boolean viaGoto = in.get(7).op() == Opcodes.GOTO && Integer.valueOf(9).equals(b.labels().get(in.get(7).label())) && in.get(9).op() == Opcodes.ARETURN;
+            boolean twoReturns = in.get(7).op() == Opcodes.ARETURN && in.get(9).op() == Opcodes.ARETURN;
+            if (!viaGoto && !twoReturns) return null;
+            String p = propertyValue(in.get(1)), a = slotValue(in.get(6)), c = slotValue(in.get(8));
+            return p == null || a == null || c == null ? null : new String[] {"@idiom(block-shape-pick, " + p + ", " + a + ", " + c + ")", "pure", "block-shape-pick"};
+        }
+        return null;
+    }
+
+    private static boolean isProperty(Insn x) { return x.op() == Opcodes.GETSTATIC && x.desc() != null && x.desc().startsWith(PROPERTY_PKG); }
+
+    private static boolean isShapeField(Insn x) { return x.op() == Opcodes.GETSTATIC && ("L" + VOXEL_SHAPE + ";").equals(x.desc()); }
 
     static final String BUILDER = "net/minecraft/world/level/block/state/StateDefinition$Builder";
     static final String BUILDER_ADD = "([" + "Lnet/minecraft/world/level/block/state/properties/Property;)L" + BUILDER + ";";
@@ -952,13 +1017,12 @@ public final class LinkInfer {
 
     static final String AUTO = ".auto.links";
 
-    /** 모양 증명으로 채택하는 후보: G1 엔티티 데이터 관용구(모양이 바닐라와 정확히 같고 칸 값 종류가 맞고 빌드 검사를 통과한 것). */
     /**
-     * 모양 증명으로 채택하는 갈래: G1 엔티티 데이터·블록 상태 관용구(블록 상태 줄은 fullShellsTest 의 O2 가 모든 상태로 견준다), G3 별칭(바닐라·Paper 몸통이 정확히 "인자 그대로 → 같은 사슬 멤버 가상 호출 → 그대로 반환",
+     * 모양 증명으로 채택하는 갈래: G1 엔티티 데이터·블록 상태·모양 표 찾기 관용구(블록 줄은 fullShellsTest 의 O2 가 모든 상태로 견준다), G3 별칭(바닐라·Paper 몸통이 정확히 "인자 그대로 → 같은 사슬 멤버 가상 호출 → 그대로 반환",
      * 대상은 빌드 검사가 손 shim·JDK·T-262 채움으로 확인 — 결정 2026-11-27-t263-s3-alias-proof).
      */
     static boolean adoptable(Candidate c) {
-        return c.via().equals("G1") && (c.kind().startsWith("entity-data-") || c.kind().startsWith("block-state-")) || c.via().equals("G3") && c.kind().equals("alias");
+        return c.via().equals("G1") && (c.kind().startsWith("entity-data-") || c.kind().startsWith("block-state-") || c.kind().startsWith("block-shape-")) || c.via().equals("G3") && c.kind().equals("alias");
     }
 
     /** 영역마다 &lt;영역&gt;.auto.links 를 통째로 다시 쓰고(줄이 없으면 지운다) 채택 줄 수를 돌려준다. 손 줄 파일은 건드리지 않는다. */
