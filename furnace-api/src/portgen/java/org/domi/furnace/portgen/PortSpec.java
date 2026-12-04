@@ -29,6 +29,8 @@ public final class PortSpec {
      * <ul>
      *   <li>block — 블록 종류 객체(기본 상태 번호 하나). 검사 pure·pos.</li>
      *   <li>entity — 월드에 있는 엔티티(api Entity 핸들). 검사 entity.</li>
+     *   <li>child — 몹에 딸린 객체(내비게이션·이동/시선 제어 등). 껍데기가 쥔 몹의 서버 엔티티에서 머리줄 {@code via=<서버 몹 클래스>#<접근자>} 로 서버 객체를 찾는다.
+     *       껍데기는 몹 껍데기가 그 접근자로 돌려준(묶인) 것만 받는다. 검사 entity(몹을 따라간다).</li>
      *   <li>level — 레벨 자신(api World). pos: 첫 BlockPos 칸의 주인 region 레벨이 받는다. any: 서버 월드·월드 서비스의 스레드 안전 값만(서버 클래스
      *       {@code world.World}·{@code block.LevelServices}).</li>
      *   <li>blockentity — 월드에 있는 블록 엔티티(짝 + 월드 + 제 자리). 검사 pos: 제 자리 칸의 주인 region 에서 서버 블록 엔티티를 받는다.</li>
@@ -37,6 +39,7 @@ public final class PortSpec {
     public enum Recv {
         BLOCK("block", Set.of(Check.PURE, Check.POS)),
         ENTITY("entity", Set.of(Check.ENTITY)),
+        CHILD("child", Set.of(Check.ENTITY)),
         LEVEL("level", Set.of(Check.POS, Check.ANY)),
         BLOCKENTITY("blockentity", Set.of(Check.POS));
 
@@ -85,15 +88,20 @@ public final class PortSpec {
     static final String BLOCK_TYPE = "net/minecraft/world/level/block/Block";
 
     /** 받는 쪽 kind(머리줄 kind=). 인스턴스 줄을 받는 것은 {@link Recv} 의 것뿐. */
-    static final Set<String> CLASS_KINDS = Set.of("block", "state", "menu", "slot", "container", "data", "blockentity", "entity", "level", "player", "item", "value");
+    static final Set<String> CLASS_KINDS = Set.of("block", "state", "menu", "slot", "container", "data", "blockentity", "entity", "child", "level", "player", "item", "value");
 
     /** 머리줄 하나. nms·server 는 점 이름(server 는 org.domi.furnace.server. 뒤). */
-    public record Cls(String where, String nms, String server, String kind, Set<String> flags, List<Member> members) {
+    public record Cls(String where, String nms, String server, String kind, Set<String> flags, List<Member> members, String via) {
         public String nmsSimple() { return nms.substring(nms.lastIndexOf('.') + 1); }
 
         public String serverSimple() { return server.substring(server.lastIndexOf('.') + 1); }
 
         public String serverFqcn() { return "org.domi.furnace.server." + server; }
+
+        /** kind=child 의 via=<서버 몹 클래스>#<접근자> 중 몹 클래스(전체 이름). */
+        public String viaOwnerFqcn() { return "org.domi.furnace.server." + via.substring(0, via.indexOf('#')); }
+
+        public String viaAccessor() { return via.substring(via.indexOf('#') + 1); }
     }
 
     /** 멤버 줄 하나. name 은 평문 이름 또는 #지문, desc 는 NMS 서술자. */
@@ -194,8 +202,10 @@ public final class PortSpec {
         }
         String kind = null;
         Set<String> flags = new LinkedHashSet<>();
+        String via = null;
         for (int k = 1; k < rest.length; k++) {
             if (rest[k].startsWith("kind=")) kind = rest[k].substring(5);
+            else if (rest[k].startsWith("via=")) via = rest[k].substring(4);
             else if (rest[k].equals("hook") || rest[k].equals("value")) flags.add(rest[k]);
             else {
                 problems.add(where + ": unknown class word " + rest[k]);
@@ -210,7 +220,16 @@ public final class PortSpec {
             problems.add(where + ": '" + String.join(" ", flags) + "' (hooked subclasses, value records) is not available yet - port bridge P2/P4");
             return null;
         }
-        return new Cls(where, nms, server, kind, flags, new ArrayList<>());
+        boolean child = kind.equals("child");
+        if (child && (via == null || !via.matches("[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9]*#[a-z][A-Za-z0-9]*"))) {
+            problems.add(where + ": kind=child needs via=<server owner class>#<accessor> (e.g. via=entity.Mob#getNavigation): " + s);
+            return null;
+        }
+        if (!child && via != null) {
+            problems.add(where + ": via= is only for kind=child");
+            return null;
+        }
+        return new Cls(where, nms, server, kind, flags, new ArrayList<>(), via);
     }
 
     private Member parseMember(String where, Cls cls, String s) {
@@ -296,7 +315,7 @@ public final class PortSpec {
         if (recv != null && !recv.checks.contains(m.check())) {
             problems.add(w + ": instance lines on kind=" + cls.kind() + " use check=" + String.join("|", recv.checks.stream().map(c -> c.text).sorted().toList()));
         }
-        if (m.check() == Check.ENTITY && recv != Recv.ENTITY) problems.add(w + ": check=entity needs an instance line on a kind=entity class");
+        if (m.check() == Check.ENTITY && recv != Recv.ENTITY && recv != Recv.CHILD) problems.add(w + ": check=entity needs an instance line on a kind=entity or kind=child class");
         if (m.check() == Check.ANY && recv != Recv.LEVEL) problems.add(w + ": check=any is only for instance lines on kind=level for now (thread-safe world values)");
         // kind 들
         int levels = 0, poses = 0;
@@ -371,7 +390,7 @@ public final class PortSpec {
     static String neutralDesc(Cls c, Member m) {
         StringBuilder b = new StringBuilder("(");
         if (!m.isStatic()) b.append(switch (Recv.of(c.kind())) {
-            case ENTITY -> "E";
+            case ENTITY, CHILD -> "E";
             case LEVEL -> "W";
             case BLOCKENTITY -> "OWIII";
             default -> "I";

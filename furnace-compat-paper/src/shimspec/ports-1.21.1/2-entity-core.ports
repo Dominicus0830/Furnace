@@ -49,18 +49,36 @@ class net.minecraft.world.entity.animal.Fox = entity.Fox kind=entity
   setDefending(Z)V -> setDefending check=entity
   setFaceplanted(Z)V -> setFaceplanted check=entity
   setIsInterested(Z)V -> setIsInterested check=entity
+  isSitting()Z -> isSitting check=entity
+  isFullyCrouched()Z -> isFullyCrouched check=entity
 class net.minecraft.world.entity.animal.Panda = entity.Panda kind=entity
   isOnBack()Z -> isOnBack check=entity
   isSitting()Z -> isSitting check=entity
+  canPerformAction()Z -> canPerformAction check=entity
+  isAggressive()Z -> isAggressive check=entity
+  isBrown()Z -> isBrown check=entity
+  isLazy()Z -> isLazy check=entity
+  isPlayful()Z -> isPlayful check=entity
+  isRolling()Z -> isRolling check=entity
+  isSneezing()Z -> isSneezing check=entity
+  isWeak()Z -> isWeak check=entity
+  isWorried()Z -> isWorried check=entity
 class net.minecraft.world.entity.animal.Bee = entity.Bee kind=entity
   hasNectar()Z -> hasNectar check=entity
   setHasNectar(Z)V -> setHasNectar check=entity
+  hasStung()Z -> hasStung check=entity
+  isFlying()Z -> isFlying check=entity
+  isRolling()Z -> isRolling check=entity
 class net.minecraft.world.entity.animal.horse.AbstractHorse = entity.AbstractHorse kind=entity
   isBred()Z -> isBred check=entity
   isEating()Z -> isEating check=entity
   isStanding()Z -> isStanding check=entity
   setBred(Z)V -> setBred check=entity
   setStanding(Z)V -> setStanding check=entity
+  isSaddled()Z -> isSaddled check=entity
+  isTamed()Z -> isTamed check=entity
+  setTamed(Z)V -> setTamed check=entity
+  isSaddleable()Z -> isSaddleable check=entity
 class net.minecraft.world.entity.animal.camel.Camel = entity.Camel kind=entity
   isInPoseTransition()Z -> isInPoseTransition check=entity
 class net.minecraft.world.entity.ambient.Bat = entity.Bat kind=entity
@@ -71,3 +89,23 @@ class net.minecraft.world.entity.npc.Villager = entity.Villager kind=entity
   wantsMoreFood()Z -> wantsMoreFood check=entity
 class net.minecraft.world.entity.decoration.ItemFrame = entity.ItemFrame kind=entity
   getAnalogOutput()I -> getAnalogOutput check=entity
+# 3차(2026-12-04): 깃발·유전자·상태 읽기, 아이템 줍기 지연·수명 쓰기, 갑옷 거치대 받침 — Paper 몸통과 같은 비트·상수(판다 굴림 4·재채기 2, 벌 쏨 4·구름 2, 말 길들임 2·안장 4,
+#   아이템 32767·10·-6000·-32768, 거치대 받침 8, 시든 보스 체력 절반 이하, 물고기 무리 우두머리 살아 있음).
+#   견줬으나 뺀 것: Bee.setRolling(Paper rollingOverride — Bukkit 덮어쓰기 값), ArmorStand.setMarker(서버는 noPhysics 를 바로 바꾼다 — 따로 확인), AbstractHorse.canParent(protected 사슬).
+class net.minecraft.world.entity.animal.Pig = entity.Pig kind=entity
+  isSaddled()Z -> isSaddled check=entity
+class net.minecraft.world.entity.boss.wither.WitherBoss = entity.WitherBoss kind=entity
+  isPowered()Z -> isPowered check=entity
+class net.minecraft.world.entity.animal.AbstractSchoolingFish = entity.AbstractSchoolingFish kind=entity
+  isFollower()Z -> isFollower check=entity
+  canBeFollowed()Z -> canBeFollowed check=entity
+  getMaxSpawnClusterSize()I -> getMaxSpawnClusterSize check=entity
+class net.minecraft.world.entity.animal.sniffer.Sniffer = entity.Sniffer kind=entity
+  isSearching()Z -> isSearching check=entity
+class net.minecraft.world.entity.item.ItemEntity = entity.ItemEntity kind=entity
+  setNeverPickUp()V -> setNeverPickUp check=entity
+  setDefaultPickUpDelay()V -> setDefaultPickUpDelay check=entity
+  setExtendedLifetime()V -> setExtendedLifetime check=entity
+  setUnlimitedLifetime()V -> setUnlimitedLifetime check=entity
+class net.minecraft.world.entity.decoration.ArmorStand = entity.ArmorStand kind=entity
+  setNoBasePlate(Z)V -> setNoBasePlate check=entity

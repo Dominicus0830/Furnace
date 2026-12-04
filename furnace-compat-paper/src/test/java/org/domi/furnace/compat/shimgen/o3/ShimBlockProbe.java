@@ -5,6 +5,7 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -121,7 +122,10 @@ public final class ShimBlockProbe {
         int worlds = anyProxy ? WORLDS.length : 1;   // 중립 지도를 받는 멤버만 지도 판마다
         StringBuilder out = new StringBuilder();
         for (String key : stateBlocks.split(",")) {
-            for (Object st : states(block(key))) {
+            // "이름^" 은 그 블록의 기본 상태만(태그 읽기 줄이 받는 쪽 밖의 블록 상태를 넣어 보는 입력)
+            boolean defaultOnly = key.endsWith("^");
+            Block kb = block(defaultOnly ? key.substring(0, key.length() - 1) : key);
+            for (Object st : defaultOnly ? java.util.List.of(kb.defaultBlockState()) : states(kb)) {
                 BlockState s = (BlockState) st;
                 Object[] vals = prim < 0 ? new Object[] {null} : ps[prim] == int.class ? new Object[] {0, 1, 7, 15} : new Object[] {false, true};
                 for (int w = 0; w < worlds; w++) {
@@ -255,9 +259,37 @@ public final class ShimBlockProbe {
     }
 
     /**
+     * 블록 태그 되짚기: BlockTags 의 공개 태그마다(필드 이름 순 — 반사의 필드 순서는 정해져 있지 않다) 그 태그에 드는 블록(등록 순, 기본 상태의
+     * is(태그)). 줄마다 "필드\t블록,…".
+     * 바닐라 쪽은 바닐라 jar 의 데이터 팩 태그를 묶은 뒤, shim 쪽은 시험 서버의 태그 — 태그를 읽는 몸통을 견주기 전에 두 쪽 태그가 같은지 본다.
+     */
+    @SuppressWarnings("unchecked")
+    public static String blockTags() throws Exception {
+        Class<?> tags = Class.forName("net.minecraft.tags.BlockTags", true, LOADER);
+        StringBuilder out = new StringBuilder();
+        java.lang.reflect.Field[] fields = tags.getFields();
+        java.util.Arrays.sort(fields, java.util.Comparator.comparing(java.lang.reflect.Field::getName));
+        for (java.lang.reflect.Field f : fields) {
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != TagKey.class) continue;
+            TagKey<Block> t = (TagKey<Block>) f.get(null);
+            out.append(f.getName()).append('\t');
+            boolean first = true;
+            for (Block b : BuiltInRegistries.BLOCK) {
+                if (!b.defaultBlockState().is(t)) continue;
+                out.append(first ? "" : ",").append(BuiltInRegistries.BLOCK.getKey(b));
+                first = false;
+            }
+            out.append('\n');
+        }
+        return out.toString();
+    }
+
+    /**
      * 중립 지도 판: {아래, 위, 북, 남, 동, 서} 블록(기본 상태). HERE 는 받은 상태, 나머지 자리는 공기. 판 0 은 첫판의 지도(아래 돌)다.
      * 고체·공기·유체·울타리·흙·모래가 위·아래·옆에 고루 오게 골랐다 — 이웃을 읽는 몸통의 답이 판마다 갈리게.
-     * 마지막 판은 옆 넷이 서로 달라(북만 돌) 방향 속성으로 옆을 고르는 몸통이 방향까지 맞게 읽는지 가른다.
+     * 판 5 는 옆 넷이 서로 달라(북만 돌) 방향 속성으로 옆을 고르는 몸통이 방향까지 맞게 읽는지 가른다.
+     * 판 6·7 은 아래만·위만 받은 상태("*", 나머지 공기) — 이웃의 태그를 읽는 몸통이 입력 상태마다(모든 블록) 갈리게 하고(정해 둔 블록만으로는
+     * 태그 대부분이 늘 거짓), 아래·위를 바꿔 읽는 몸통도 가른다.
      */
     static final String[][] WORLDS = {
         {"minecraft:stone", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air"},
@@ -266,17 +298,24 @@ public final class ShimBlockProbe {
         {"minecraft:dirt", "minecraft:water", "minecraft:oak_fence", "minecraft:oak_fence", "minecraft:oak_fence", "minecraft:oak_fence"},
         {"minecraft:sand", "minecraft:dirt", "minecraft:stone", "minecraft:stone", "minecraft:stone", "minecraft:stone"},
         {"minecraft:air", "minecraft:air", "minecraft:stone", "minecraft:air", "minecraft:air", "minecraft:air"},
+        {"*", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air"},
+        {"minecraft:air", "*", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air"},
     };
+
+    /** 판의 한 칸: "*" 이면 받은 상태, 아니면 그 블록의 기본 상태. */
+    static BlockState at(String key, BlockState here) {
+        return key.equals("*") ? here : block(key).defaultBlockState();
+    }
 
     static BlockState stateAt(BlockPos p, BlockState here, int world) {
         if (p.equals(HERE)) return here;
         String[] w = WORLDS[world];
-        if (p.equals(HERE.below())) return block(w[0]).defaultBlockState();
-        if (p.equals(HERE.above())) return block(w[1]).defaultBlockState();
-        if (p.equals(HERE.north())) return block(w[2]).defaultBlockState();
-        if (p.equals(HERE.south())) return block(w[3]).defaultBlockState();
-        if (p.equals(HERE.east())) return block(w[4]).defaultBlockState();
-        if (p.equals(HERE.west())) return block(w[5]).defaultBlockState();
+        if (p.equals(HERE.below())) return at(w[0], here);
+        if (p.equals(HERE.above())) return at(w[1], here);
+        if (p.equals(HERE.north())) return at(w[2], here);
+        if (p.equals(HERE.south())) return at(w[3], here);
+        if (p.equals(HERE.east())) return at(w[4], here);
+        if (p.equals(HERE.west())) return at(w[5], here);
         return block("minecraft:air").defaultBlockState();
     }
 

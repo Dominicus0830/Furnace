@@ -138,7 +138,8 @@ class LinkInferTest {
 
     // ── S4 블록 상태 관용구 ──
 
-    static final String CROP = Z + "Crop", PROPS = Z + "Props";
+    static final String CROP = Z + "Crop", PROPS = Z + "Props", MENU = Z + "Menu";
+    static final String TAGS = "net/minecraft/tags/BlockTags", TK = "Lnet/minecraft/tags/TagKey;";
     static final String STATE = "net/minecraft/world/level/block/state/BlockState";
     static final String SD = "L" + STATE + ";";
     static final String INT_P = "Lnet/minecraft/world/level/block/state/properties/IntegerProperty;";
@@ -152,7 +153,11 @@ class LinkInferTest {
             "#furnace-sig-table\t2\tpaper-server-test",
             "C\t33\t" + PROPS + "\tjava/lang/Object\t-\t-\t-",
             "F\t25\t" + PROPS + "\tAGE_5\t" + INT_P + "\t-",
-            "C\t33\t" + CROP + "\tjava/lang/Object\t-\t-\t-",
+            "C\t33\t" + CROP + "\t" + LinkInfer.BLOCK_BEHAVIOUR + "\t-\t-\t-",
+            "C\t33\t" + MENU + "\tjava/lang/Object\t-\t-\t-",
+            "C\t33\t" + TAGS + "\tjava/lang/Object\t-\t-\t-",
+            "F\t25\t" + TAGS + "\tDIRT\t" + TK + "\t-",
+            "F\t25\t" + CROP + "\tMY_TAG\t" + TK + "\t-",
             "F\t26\t" + CROP + "\tAGE\t" + INT_P + "\t-",
             "F\t25\t" + CROP + "\tLIT\t" + BOOL_P + "\t-",
             "F\t26\t" + CROP + "\tSHAPES\tLjava/util/Map;\t-",
@@ -170,6 +175,9 @@ class LinkInferTest {
                 z.putNextEntry(new ZipEntry(CROP + ".class"));
                 z.write(vanillaCrop(paper));
                 z.closeEntry();
+                z.putNextEntry(new ZipEntry(MENU + ".class"));
+                z.write(menu());
+                z.closeEntry();
             }
         }
         FullShells g = new FullShells(ShellMergeTest.table(BLOCK_PAPER), ShellMergeTest.table(ShellMergeTest.EMPTY), ShellMergeTest.table(ShellMergeTest.EMPTY),
@@ -183,8 +191,11 @@ class LinkInferTest {
                 {"shapeByLitReturns", "(" + SD + ")" + VS}, {"emptyShape", "(" + SD + "Ljava/lang/Object;Ljava/lang/Object;)" + VS},
                 {"fullShape", "(" + SD + ")" + VS}, {"otherStaticShape", "(" + SD + ")" + VS},
                 {"canSurvive", "(" + SD + LR + POS + ")Z"}, {"isValidBonemealTarget", "(" + LR + POS + SD + ")Z"}, {"fluidAbove", "(" + SD + LR + POS + ")Z"},
-                {"backSolid", "(" + SD + LR + POS + ")Z"}, {"belowWithExtra", "(" + SD + LR + POS + "I)Z"}};
+                {"backSolid", "(" + SD + LR + POS + ")Z"}, {"belowWithExtra", "(" + SD + LR + POS + "I)Z"},
+                {"stateTag", "(" + SD + ")Z"}, {"tagBelow", "(" + SD + LR + POS + ")Z"}, {"otherTag", "(" + SD + ")Z"}};
         for (String[] m : members) inf.shells.add(new LinkInfer.Shell(CROP, m[0], m[1], Opcodes.ACC_PUBLIC));
+        inf.shells.add(new LinkInfer.Shell(CROP, "tagAboveStatic", "(" + LR + POS + ")Z", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC));
+        inf.shells.add(new LinkInfer.Shell(MENU, "menuTag", "(" + SD + ")Z", Opcodes.ACC_PUBLIC));
         Map<String, String> vanillaAliases = new java.util.HashMap<>(), paperAliases = new java.util.HashMap<>();
         try (ZipFile zf = new ZipFile(jar.toFile())) {
             inf.readBodies(zf, inf.bodies);
@@ -219,8 +230,11 @@ class LinkInferTest {
                 "canSurvive", "@idiom(block-neighbor-solid, net.minecraft.core.Direction.DOWN) read=any",
                 "isValidBonemealTarget", "@idiom(block-neighbor-air, net.minecraft.core.Direction.UP) read=any",
                 "fluidAbove", "@idiom(block-neighbor-fluid-empty, net.minecraft.core.Direction.UP) read=any",
-                "backSolid", "@idiom(block-back-solid, " + Links.fingerprint(CROP, "FACING") + ") read=any"), got,
-                "twoStates·shapeTwoStates(상태 인자 둘)는 후보가 아니다 — 겹침의 상태 자리가 갈리지 않게. defineOther 는 같은 꼴이어도 상태 정의 메서드가 아니다. otherStaticShape(Shapes 의 다른 정적 메서드)는 상수가 아니다. belowWithExtra(다른 인자 더 있음)는 이웃 읽기 겹침 꼴이 아니다");
+                "backSolid", "@idiom(block-back-solid, " + Links.fingerprint(CROP, "FACING") + ") read=any",
+                "stateTag", "@idiom(block-state-tag, net.minecraft.tags.BlockTags.DIRT) pure",
+                "tagBelow", "@idiom(block-neighbor-tag, net.minecraft.core.Direction.DOWN, net.minecraft.tags.BlockTags.DIRT) read=any",
+                "tagAboveStatic", "@idiom(block-neighbor-tag, net.minecraft.core.Direction.UP, net.minecraft.tags.BlockTags.DIRT) read=any"), got,
+                "twoStates·shapeTwoStates(상태 인자 둘)는 후보가 아니다 — 겹침의 상태 자리가 갈리지 않게. defineOther 는 같은 꼴이어도 상태 정의 메서드가 아니다. otherStaticShape(Shapes 의 다른 정적 메서드)는 상수가 아니다. belowWithExtra(다른 인자 더 있음)는 이웃 읽기 겹침 꼴이 아니다. otherTag(BlockTags 밖의 태그 필드)는 정답기가 견준 태그가 아니다. menuTag 는 같은 몸통이지만 블록이 아닌 클래스의 인스턴스 멤버(정답기가 받는 쪽을 세울 수 없다)");
         Map<String, String> bad = new TreeMap<>();
         for (Map.Entry<LinkInfer.Candidate, String> e : inf.typeRejected.entrySet()) bad.put(e.getKey().m().name(), e.getValue());
         assertEquals(Map.of("isLit", "Paper body differs from the vanilla body"), bad);
@@ -404,6 +418,35 @@ class LinkInferTest {
             mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, STATE, "isSolid", "()Z", false);
             mv.visitInsn(Opcodes.IRETURN);
         });
+        // 태그: state.is(BlockTags.DIRT) · level.getBlockState(pos.below()).is(DIRT) · 정적 (level, pos) above · 다른 클래스의 태그 필드
+        for (String[] t : new String[][] {{"stateTag", TAGS, "DIRT"}, {"otherTag", CROP, "MY_TAG"}}) {
+            method(cw, t[0], "(" + SD + ")Z", mv -> {
+                mv.visitVarInsn(Opcodes.ALOAD, 1);
+                mv.visitFieldInsn(Opcodes.GETSTATIC, t[1], t[2], TK);
+                mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, STATE, "is", "(" + TK + ")Z", false);
+                mv.visitInsn(Opcodes.IRETURN);
+            });
+        }
+        method(cw, "tagBelow", "(" + SD + LR + POS + ")Z", mv -> {
+            mv.visitVarInsn(Opcodes.ALOAD, 2);
+            mv.visitVarInsn(Opcodes.ALOAD, 3);
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LinkInfer.BLOCK_POS, "below", "()" + POS, false);
+            mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/LevelReader", "getBlockState", gs, true);
+            mv.visitFieldInsn(Opcodes.GETSTATIC, TAGS, "DIRT", TK);
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, STATE, "is", "(" + TK + ")Z", false);
+            mv.visitInsn(Opcodes.IRETURN);
+        });
+        MethodVisitor st = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "tagAboveStatic", "(" + LR + POS + ")Z", null, null);
+        st.visitCode();
+        st.visitVarInsn(Opcodes.ALOAD, 0);
+        st.visitVarInsn(Opcodes.ALOAD, 1);
+        st.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LinkInfer.BLOCK_POS, "above", "()" + POS, false);
+        st.visitMethodInsn(Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/LevelReader", "getBlockState", gs, true);
+        st.visitFieldInsn(Opcodes.GETSTATIC, TAGS, "DIRT", TK);
+        st.visitMethodInsn(Opcodes.INVOKEVIRTUAL, STATE, "is", "(" + TK + ")Z", false);
+        st.visitInsn(Opcodes.IRETURN);
+        st.visitMaxs(0, 0);
+        st.visitEnd();
         // 고르기의 두 반환 꼴: ifeq L; HIGH; areturn; L: LOW; areturn
         method(cw, "shapeByLitReturns", "(" + SD + ")" + VS, mv -> {
             Label low = new Label();
@@ -617,6 +660,20 @@ class LinkInferTest {
     private static void data(MethodVisitor mv) {
         mv.visitVarInsn(Opcodes.ALOAD, 0);
         mv.visitFieldInsn(Opcodes.GETFIELD, MOB, "entityData", "L" + SED + ";");
+    }
+
+    /** 블록이 아닌 클래스(메뉴 흉내) — 블록의 stateTag 와 같은 몸통. */
+    private static byte[] menu() {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, MENU, null, "java/lang/Object", null);
+        method(cw, "menuTag", "(" + SD + ")Z", mv -> {
+            mv.visitVarInsn(Opcodes.ALOAD, 1);
+            mv.visitFieldInsn(Opcodes.GETSTATIC, TAGS, "DIRT", TK);
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, STATE, "is", "(" + TK + ")Z", false);
+            mv.visitInsn(Opcodes.IRETURN);
+        });
+        cw.visitEnd();
+        return cw.toByteArray();
     }
 
     private static void method(ClassWriter cw, String name, String desc, Consumer<MethodVisitor> body) {

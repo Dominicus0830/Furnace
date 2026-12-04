@@ -81,7 +81,7 @@ class FillParityTest {
                 for (String n : names) {
                     ClassNode cn = new ClassNode();
                     try (var in = jf.getInputStream(jf.getEntry(n + ".class"))) {
-                        new ClassReader(in).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                        new ClassReader(in).accept(cn, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                     }
                     if (!hasFill(cn)) continue;
                     classes++;
@@ -267,6 +267,15 @@ class FillParityTest {
         return false;
     }
 
+    /** 몸통이 이식 다리 스텁(compat.nms.port.gen)을 부르는가 — 서버에 이은 멤버이지 채운 값 몸통이 아니다. */
+    static boolean callsPortStub(MethodNode m) {
+        if (m.instructions == null) return false;
+        for (org.objectweb.asm.tree.AbstractInsnNode i : m.instructions) {
+            if (i instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.startsWith("org/domi/furnace/compat/nms/port/gen/")) return true;
+        }
+        return false;
+    }
+
     static boolean marked(List<AnnotationNode> l) {
         if (l == null) return false;
         for (AnnotationNode a : l) if (a.desc.equals(MARKER)) return true;
@@ -339,6 +348,7 @@ class FillParityTest {
             for (MethodNode gm : cn.methods) {
                 if (gm.name.equals("<init>") || (gm.access & Opcodes.ACC_STATIC) != 0 || !isFilledMethod(cn, gm) || !gm.desc.startsWith("()")) continue;
                 if (gm.name.equals("hashCode") || gm.name.equals("toString") || valueEntries.contains(cn.name + "#" + gm.name + gm.desc)) continue;
+                if (callsPortStub(gm)) continue;   // 이식 다리로 이은 멤버 — 몸통이 서버 객체를 읽는 스텁이라 새 껍데기에서는 거절한다(채움이 아니다)
                 Method s = sc.getDeclaredMethod(gm.name);
                 Method v = vc.getDeclaredMethod(gm.name);
                 s.setAccessible(true);
