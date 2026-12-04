@@ -231,4 +231,83 @@ class PortBridgeEntityCoreTest {
         run(() -> EntityCorePorts.Rabbit$startJumping(rabbit));
         assertTrue(on(sRabbit::isJumping));
     }
+
+    /** 3차: 유전자·깃발·상태 읽기는 서버 값과 같고, 아이템·거치대 쓰기는 서버에 닿는다. */
+    @Test
+    void thirdBatchMatchesTheServer() {
+        Entity panda = spawn(EntityType.PANDA);
+        var sPanda = serverOf(panda, org.domi.furnace.server.entity.Panda.class);
+        for (var g : org.domi.furnace.server.entity.Panda.Gene.values()) {
+            run(() -> {
+                sPanda.setMainGene(g);
+                sPanda.setHiddenGene(g);
+            });
+            assertEquals(on(sPanda::isAggressive), on(() -> EntityCorePorts.Panda$isAggressive(panda)), g.name());
+            assertEquals(on(sPanda::isBrown), on(() -> EntityCorePorts.Panda$isBrown(panda)), g.name());
+            assertEquals(on(sPanda::isLazy), on(() -> EntityCorePorts.Panda$isLazy(panda)), g.name());
+            assertEquals(on(sPanda::isPlayful), on(() -> EntityCorePorts.Panda$isPlayful(panda)), g.name());
+            assertEquals(on(sPanda::isWeak), on(() -> EntityCorePorts.Panda$isWeak(panda)), g.name());
+            assertEquals(on(sPanda::isWorried), on(() -> EntityCorePorts.Panda$isWorried(panda)), g.name());
+        }
+        assertEquals(on(sPanda::canPerformAction), on(() -> EntityCorePorts.Panda$canPerformAction(panda)));
+        assertEquals(on(sPanda::isRolling), on(() -> EntityCorePorts.Panda$isRolling(panda)));
+        assertEquals(on(sPanda::isSneezing), on(() -> EntityCorePorts.Panda$isSneezing(panda)));
+
+        Entity fox = spawn(EntityType.FOX);
+        var sFox = serverOf(fox, org.domi.furnace.server.entity.Fox.class);
+        assertEquals(on(sFox::isSitting), on(() -> EntityCorePorts.Fox$isSitting(fox)));
+        assertEquals(on(sFox::isFullyCrouched), on(() -> EntityCorePorts.Fox$isFullyCrouched(fox)));
+
+        Entity bee = spawn(EntityType.BEE);
+        var sBee = serverOf(bee, org.domi.furnace.server.entity.Bee.class);
+        assertEquals(on(sBee::hasStung), on(() -> EntityCorePorts.Bee$hasStung(bee)));
+        assertEquals(on(sBee::isFlying), on(() -> EntityCorePorts.Bee$isFlying(bee)));
+        assertEquals(on(sBee::isRolling), on(() -> EntityCorePorts.Bee$isRolling(bee)));
+
+        Entity horse = spawn(EntityType.HORSE);
+        var sHorse = serverOf(horse, org.domi.furnace.server.entity.AbstractHorse.class);
+        run(() -> EntityCorePorts.AbstractHorse$setTamed(horse, true));
+        assertTrue(on(sHorse::isTamed));
+        assertTrue(on(() -> EntityCorePorts.AbstractHorse$isTamed(horse)));
+        assertEquals(on(sHorse::isSaddleable), on(() -> EntityCorePorts.AbstractHorse$isSaddleable(horse)));
+        assertEquals(on(sHorse::isSaddled), on(() -> EntityCorePorts.AbstractHorse$isSaddled(horse)));
+
+        Entity pig = spawn(EntityType.PIG);
+        var sPig = serverOf(pig, org.domi.furnace.server.entity.Pig.class);
+        run(() -> sPig.setSaddled(true));
+        assertTrue(on(() -> EntityCorePorts.Pig$isSaddled(pig)));
+
+        Entity wither = spawn(EntityType.WITHER);
+        var sWither = serverOf(wither, org.domi.furnace.server.entity.WitherBoss.class);
+        assertEquals(on(sWither::isPowered), on(() -> EntityCorePorts.WitherBoss$isPowered(wither)));
+
+        Entity cod = spawn(EntityType.COD);
+        var sCod = serverOf(cod, org.domi.furnace.server.entity.AbstractSchoolingFish.class);
+        assertEquals(on(sCod::isFollower), on(() -> EntityCorePorts.AbstractSchoolingFish$isFollower(cod)));
+        assertEquals(on(sCod::canBeFollowed), on(() -> EntityCorePorts.AbstractSchoolingFish$canBeFollowed(cod)));
+        assertEquals(on(sCod::getMaxSpawnClusterSize), on(() -> EntityCorePorts.AbstractSchoolingFish$getMaxSpawnClusterSize(cod)));
+
+        Entity sniffer = spawn(EntityType.SNIFFER);
+        var sSniffer = serverOf(sniffer, org.domi.furnace.server.entity.Sniffer.class);
+        assertEquals(on(sSniffer::isSearching), on(() -> EntityCorePorts.Sniffer$isSearching(sniffer)));
+
+        Entity stand = spawn(EntityType.ARMOR_STAND);
+        var sStand = serverOf(stand, org.domi.furnace.server.entity.ArmorStand.class);
+        run(() -> EntityCorePorts.ArmorStand$setNoBasePlate(stand, true));
+        assertTrue(on(sStand::noBasePlate));
+
+        Entity item = on(() -> ((CraftEntity) level.getWorld().dropItem(
+                new org.bukkit.Location(level.getWorld(), at.x() + 0.5, at.y() + 1, at.z() + 0.5),
+                new org.bukkit.inventory.ItemStack(org.bukkit.Material.STICK))).getHandle());
+        server.tick(1);
+        var sItem = serverOf(item, org.domi.furnace.server.entity.ItemEntity.class);
+        run(() -> EntityCorePorts.ItemEntity$setNeverPickUp(item));
+        assertEquals(32767, (int) on(sItem::pickupDelay));
+        run(() -> EntityCorePorts.ItemEntity$setDefaultPickUpDelay(item));
+        assertEquals(10, (int) on(sItem::pickupDelay));
+        run(() -> EntityCorePorts.ItemEntity$setExtendedLifetime(item));
+        assertEquals(-6000, (int) on(sItem::age));
+        run(() -> EntityCorePorts.ItemEntity$setUnlimitedLifetime(item));
+        assertEquals(-32768, (int) on(sItem::age));
+    }
 }

@@ -296,7 +296,7 @@ public class Bee extends Animal implements NeutralMob {
 
     private void setHasStung(boolean v) { setFlag(FLAG_HAS_STUNG, v); }
 
-    private boolean isRolling() { return getFlag(FLAG_ROLL); }
+    public boolean isRolling() { return getFlag(FLAG_ROLL); }
 
     private void setRolling(boolean v) { setFlag(FLAG_ROLL, v); }
 
