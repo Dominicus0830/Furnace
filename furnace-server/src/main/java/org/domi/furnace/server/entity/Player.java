@@ -1174,7 +1174,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** LivingEntity.markHurt: 다음 속도 보내기 때 현재 속도를 보낸다. */
     public void markHurt() {
-        synchronized (knockbackLock) { hurtMarked = true; }
+        // 다른 region 스레드에서 오면 같은 주인 큐에 넣어 표시→넉백→보내기·되돌림 순서를 지킨다(표시만 먼저 서면 틱 머리가 넉백 전 속도를 보낸다)
+        runOnOwnerOrNow(() -> { synchronized (knockbackLock) { hurtMarked = true; } });
     }
 
     private boolean takeHurtMarked() {
