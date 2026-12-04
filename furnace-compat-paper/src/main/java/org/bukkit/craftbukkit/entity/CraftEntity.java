@@ -221,14 +221,14 @@ public class CraftEntity implements Entity {
      */
     private boolean teleportDetached(org.domi.furnace.compat.nms.DetachedEntityHandle d, Location location) {
         location.checkFinite();
-        if (location.getWorld() != null && !location.getWorld().equals(getWorld())) {
-            throw new UnsupportedFeature("Entity#teleport to another world of an entity that is not in a world", "add the entity to a world first, then teleport it");
-        }
+        var nms = getHandle();
+        if (nms.isRemoved()) return false;   // Paper: 지워졌으면 늘 거짓(다른 월드·탑승보다 먼저)
         if (d.hasRidingLinks()) {
             throw new UnsupportedFeature("Entity#teleport of an entity that rides or is ridden before being added to a world", "mounting an entity that is not in a world is not supported yet");
         }
-        var nms = getHandle();
-        if (nms.isRemoved()) return false;
+        if (location.getWorld() != null && !location.getWorld().equals(getWorld())) {
+            throw new UnsupportedFeature("Entity#teleport to another world of an entity that is not in a world", "add the entity to a world first, then teleport it");
+        }
         var event = new org.bukkit.event.entity.EntityTeleportEvent(this, getLocation(), location);
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled() || event.getTo() == null) return false;

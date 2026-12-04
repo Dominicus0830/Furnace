@@ -207,6 +207,7 @@ class NmsDetachedBukkitEntityTest {
         other.ifPresent(w -> assertThrows(UnsupportedFeature.class, () -> b.teleport(new org.bukkit.Location(w, 0, 80, 0))));
         b.remove();
         assertFalse(b.teleport(new org.bukkit.Location(world, at.x() + 1.5, at.y(), at.z() + 1.5)), "지워진 엔티티는 거짓");
+        other.ifPresent(w -> assertFalse(b.teleport(new org.bukkit.Location(w, 0, 80, 0)), "지워진 엔티티는 다른 월드라도 거짓(Paper 순서)"));
     }
 
     @Test
