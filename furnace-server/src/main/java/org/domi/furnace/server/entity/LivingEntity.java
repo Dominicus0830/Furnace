@@ -1810,65 +1810,45 @@ public abstract class LivingEntity extends Entity implements Targetable {
      */
     protected void travel(float inX, float inY, float inZ) {
         if (!isEffectiveAi()) return;   // btn.a(exc) 첫 줄 da()
-        double gravity = attributeValue(Attribute.GRAVITY);
-        boolean falling = vy() <= 0.0;
-        if (falling && hasEffect(org.domi.furnace.server.effect.MobEffect.SLOW_FALLING)) gravity = Math.min(gravity, 0.01);
-        if (isInWater() && isAffectedByFluids() && !(this instanceof Mob m && m.canStandOnFluid(level.getFluidState(blockPosition())))) {
-            double d1 = y();
-            float f = isSprinting() ? 0.9F : getWaterSlowDown();
-            float f1 = 0.02F;
-            float f2 = (float) attributeValue(Attribute.WATER_MOVEMENT_EFFICIENCY);
-            if (!onGround()) f2 *= 0.5F;
-            if (f2 > 0.0F) {
-                f += (0.54600006F - f) * f2;
-                f1 += (speed - f1) * f2;
-            }
-            if (hasEffect(org.domi.furnace.server.effect.MobEffect.DOLPHINS_GRACE)) f = 0.96F;
-            moveRelative(f1, inX, inY, inZ);
-            move(MOVER_SELF, vx(), vy(), vz());
-            double mx = vx(), my = vy(), mz = vz();
-            if (horizontalCollision && onClimbable()) my = 0.2;
-            mx *= f;
-            my *= 0.8F;
-            mz *= f;
-            double[] adj = fluidFallingAdjustedMovement(gravity, falling, mx, my, mz);
-            setDeltaMovement(adj[0], adj[1], adj[2]);
-            if (horizontalCollision && isFree(adj[0], adj[1] + 0.6F - y() + d1, adj[2])) setDeltaMovement(adj[0], 0.3F, adj[2]);
-        } else if (isInLava() && isAffectedByFluids() && !(this instanceof Mob m2 && m2.canStandOnFluid(level.getFluidState(blockPosition())))) {
-            double d1 = y();
-            moveRelative(0.02F, inX, inY, inZ);
-            move(MOVER_SELF, vx(), vy(), vz());
-            if (fluidHeight(false) <= getFluidJumpThreshold()) {
-                setDeltaMovement(vx() * 0.5, vy() * 0.8F, vz() * 0.5);
-                double[] adj = fluidFallingAdjustedMovement(gravity, falling, vx(), vy(), vz());
-                setDeltaMovement(adj[0], adj[1], adj[2]);
-            } else {
-                setDeltaMovement(vx() * 0.5, vy() * 0.5, vz() * 0.5);
-            }
-            if (!isNoGravity()) setDeltaMovement(vx(), vy() - gravity / 4.0, vz());
-            if (horizontalCollision && isFree(vx(), vy() + 0.6F - y() + d1, vz())) setDeltaMovement(vx(), 0.3F, vz());
-        } else {
-            float blockFriction = org.domi.furnace.server.block.BlockInfo.get().friction(
-                    org.domi.furnace.server.block.B.block(level.getBlockState(getBlockPosBelowThatAffectsMyMovement())));
-            float friction = onGround() ? blockFriction * 0.91F : 0.91F;
-            // handleRelativeFrictionAndCalculateMovement
-            float accel = onGround() ? speed * (0.21600002F / (blockFriction * blockFriction * blockFriction)) : 0.02F;
-            moveRelative(accel, inX, inY, inZ);
-            double[] c = handleOnClimbable(vx(), vy(), vz());
-            setDeltaMovement(c[0], c[1], c[2]);
-            move(MOVER_SELF, vx(), vy(), vz());
-            double mx = vx(), my = vy(), mz = vz();
-            if ((horizontalCollision || jumping) && onClimbable()) my = 0.2;
-            double y = my;
-            if (hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION)) {
-                y += (0.05 * (getEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION).amplifier() + 1) - my) * 0.2;
-            } else if (!isNoGravity()) {
-                y -= gravity;
-            }
-            if (discardFriction) setDeltaMovement(mx, y, mz);
-            else setDeltaMovement(mx * friction, y * 0.98F, mz * friction);
-        }
+        org.domi.furnace.server.entity.motion.Travel.travel(motionBody, inX, inY, inZ);   // 몹·플레이어 공용(설계 player-server-velocity 1단계)
     }
+
+    /** {@link org.domi.furnace.server.entity.motion.MotionBody} 로 보는 이 몸 — 공용 travel 이 protected 상태도 읽도록 안쪽 클래스로 둔다. */
+    private final org.domi.furnace.server.entity.motion.MotionBody motionBody = new org.domi.furnace.server.entity.motion.MotionBody() {
+        @Override public ChunkLevel level() { return level; }
+        @Override public double y() { return LivingEntity.this.y(); }
+        @Override public float yRot() { return LivingEntity.this.yRot(); }
+        @Override public double vx() { return LivingEntity.this.vx(); }
+        @Override public double vy() { return LivingEntity.this.vy(); }
+        @Override public double vz() { return LivingEntity.this.vz(); }
+        @Override public void setDeltaMovement(double x, double y, double z) { LivingEntity.this.setDeltaMovement(x, y, z); }
+        @Override public void addDeltaMovement(double x, double y, double z) { LivingEntity.this.addDeltaMovement(x, y, z); }
+        @Override public void moveSelf(double dx, double dy, double dz) { move(MOVER_SELF, dx, dy, dz); }
+        @Override public boolean onGround() { return LivingEntity.this.onGround(); }
+        @Override public boolean horizontalCollision() { return horizontalCollision; }
+        @Override public boolean jumping() { return jumping; }
+        @Override public float speed() { return speed; }
+        @Override public boolean isSprinting() { return LivingEntity.this.isSprinting(); }
+        @Override public boolean isInWater() { return LivingEntity.this.isInWater(); }
+        @Override public boolean isInLava() { return LivingEntity.this.isInLava(); }
+        @Override public boolean isAffectedByFluids() { return LivingEntity.this.isAffectedByFluids(); }
+        @Override public boolean canStandOnFluidHere() { return LivingEntity.this instanceof Mob m && m.canStandOnFluid(level.getFluidState(blockPosition())); }
+        @Override public double fluidHeight(boolean water) { return LivingEntity.this.fluidHeight(water); }
+        @Override public double getFluidJumpThreshold() { return LivingEntity.this.getFluidJumpThreshold(); }
+        @Override public float getWaterSlowDown() { return LivingEntity.this.getWaterSlowDown(); }
+        @Override public double attributeValue(Attribute a) { return LivingEntity.this.attributeValue(a); }
+        @Override public boolean hasEffect(org.domi.furnace.server.effect.MobEffect e) { return LivingEntity.this.hasEffect(e); }
+        @Override public org.domi.furnace.server.effect.MobEffectInstance getEffect(org.domi.furnace.server.effect.MobEffect e) { return LivingEntity.this.getEffect(e); }
+        @Override public boolean isNoGravity() { return LivingEntity.this.isNoGravity(); }
+        @Override public boolean shouldDiscardFriction() { return discardFriction; }
+        @Override public boolean onClimbable() { return LivingEntity.this.onClimbable(); }
+        @Override public void resetFallDistance() { LivingEntity.this.resetFallDistance(); }
+        @Override public org.domi.furnace.server.block.Pos getBlockPosBelowThatAffectsMyMovement() { return LivingEntity.this.getBlockPosBelowThatAffectsMyMovement(); }
+        @Override public boolean isFree(double dx, double dy, double dz) {
+            AABB bb = boundingBox().move(dx, dy, dz);
+            return level.noCollision(LivingEntity.this, bb) && !level.containsAnyLiquid(bb);
+        }
+    };
 
     /** LivingEntity.getJumpBoostPower: 점프 강화 효과 0.1 × (레벨+1). */
     public float getJumpBoostPower() {
@@ -2013,40 +1993,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     public boolean isShiftKeyDown() { return false; }
 
-    private double[] handleOnClimbable(double dx, double dy, double dz) {
-        if (onClimbable()) {
-            resetFallDistance();
-            dx = Math.clamp(dx, -0.15, 0.15);
-            dz = Math.clamp(dz, -0.15, 0.15);
-            dy = Math.max(dy, -0.15);
-        }
-        return new double[] {dx, dy, dz};
-    }
-
-    private double[] fluidFallingAdjustedMovement(double gravity, boolean falling, double mx, double my, double mz) {
-        if (!isNoGravity() && !isSprinting()) {
-            double d0;
-            if (falling && Math.abs(my - 0.005) >= 0.003 && Math.abs(my - gravity / 16.0) < 0.003) d0 = -0.003;
-            else d0 = my - gravity / 16.0;
-            return new double[] {mx, d0, mz};
-        }
-        return new double[] {mx, my, mz};
-    }
-
-    /** Entity.isFree(dx, dy, dz): 옮긴 상자에 충돌(블록·엔티티·보더)이 없고 액체도 없다. */
-    private boolean isFree(double dx, double dy, double dz) {
-        AABB b = boundingBox().move(dx, dy, dz);
-        return level.noCollision(this, b) && !level.containsAnyLiquid(b);
-    }
-
     /** Entity.moveRelative(speed, input): 입력을 바라보는 방향으로 돌려 속도에 더한다(길이가 1을 넘으면 정규화). */
     public void moveRelative(float speed, float ix, float iy, float iz) {
-        double len = ix * ix + iy * iy + iz * iz;
-        if (len < 1.0E-7) return;
-        double scale = len > 1.0 ? 1.0 / Math.sqrt(len) : 1.0;
-        double ex = ix * scale * speed, ey = iy * scale * speed, ez = iz * scale * speed;
-        float sin = Mth.sin(yRot() * (float) (Math.PI / 180.0)), cos = Mth.cos(yRot() * (float) (Math.PI / 180.0));
-        addDeltaMovement(ex * cos - ez * sin, ey, ez * cos + ex * sin);
+        org.domi.furnace.server.entity.motion.Travel.moveRelative(motionBody, speed, ix, iy, iz);
     }
 
     // ------------------------------------------------------------------ 저장
