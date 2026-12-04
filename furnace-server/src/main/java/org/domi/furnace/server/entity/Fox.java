@@ -118,11 +118,11 @@ public class Fox extends Animal {
 
     public boolean isFaceplanted() { return flag(FLAG_FACEPLANTED); }
 
-    void setFaceplanted(boolean v) { setFlag(FLAG_FACEPLANTED, v); }
+    public void setFaceplanted(boolean v) { setFlag(FLAG_FACEPLANTED, v); }
 
-    boolean isDefending() { return flag(FLAG_DEFENDING); }
+    public boolean isDefending() { return flag(FLAG_DEFENDING); }
 
-    void setDefending(boolean v) { setFlag(FLAG_DEFENDING, v); }
+    public void setDefending(boolean v) { setFlag(FLAG_DEFENDING, v); }
 
     public boolean isSleeping() { return flag(FLAG_SLEEPING); }
 
