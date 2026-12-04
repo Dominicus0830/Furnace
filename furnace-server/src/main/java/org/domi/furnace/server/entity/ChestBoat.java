@@ -58,9 +58,9 @@ public class ChestBoat extends Boat implements ContainerEntity {
 
     /** remove: 없애는 이유(죽음·버림)면 내용물을 쏟는다(Containers.dropContents — 이미 비었으면 아무것도). */
     @Override
-    public void remove(RemovalReason reason) {
+    public void remove(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
         if (reason.shouldDestroy()) dropContents();
-        super.remove(reason);
+        super.remove(reason, cause);
     }
 
     private void dropContents() {

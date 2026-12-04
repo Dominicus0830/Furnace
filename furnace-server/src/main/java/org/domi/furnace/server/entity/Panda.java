@@ -396,7 +396,7 @@ public class Panda extends Animal {
             onItemPickup(ie);
             setItemSlotAndDropWhenKilled(EquipmentSlot.MAINHAND, stack);
             ie.broadcastTake(this, stack.count());
-            ie.discard();
+            ie.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         }
     }
 

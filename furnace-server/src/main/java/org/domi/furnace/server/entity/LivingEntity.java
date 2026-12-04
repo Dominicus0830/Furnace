@@ -1280,14 +1280,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected void tickDeath() {
         deathTime++;
-        if (deathTime >= 20 && !isRemoved()) remove(RemovalReason.KILLED);
+        if (deathTime >= 20 && !isRemoved()) remove(RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
     }
 
     /** LivingEntity.remove: 죽음·버림이면 효과마다 onMobRemoved(돌풍·거미줄·슬라임)를 부르고 효과를 비운 뒤(triggerOnDeathMobEffects) 뺀다. */
     @Override
-    public void remove(RemovalReason reason) {
+    public void remove(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
         if (reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED) triggerOnDeathMobEffects(reason);
-        super.remove(reason);
+        super.remove(reason, cause);
     }
 
     protected void triggerOnDeathMobEffects(RemovalReason reason) {

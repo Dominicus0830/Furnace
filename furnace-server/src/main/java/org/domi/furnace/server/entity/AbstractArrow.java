@@ -304,7 +304,7 @@ public abstract class AbstractArrow extends Projectile {
 
     protected void tickDespawn() {
         life++;
-        if (life >= 1200) discard();
+        if (life >= 1200) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     @Override
@@ -318,7 +318,7 @@ public abstract class AbstractArrow extends Projectile {
             if (piercedEntities == null) piercedEntities = new java.util.HashSet<>(5);
             if (piercedAndKilled == null) piercedAndKilled = new java.util.ArrayList<>(5);
             if (piercedEntities.size() >= getPierceLevel() + 1) {
-                discard();
+                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
                 return;
             }
             piercedEntities.add(target.id());
@@ -363,7 +363,7 @@ public abstract class AbstractArrow extends Projectile {
             }
             if (target instanceof Player pl && getPierceLevel() <= 0) pl.runOnOwner(() -> pl.setArrowCount(pl.arrowCount() + 1));   // 다른 region 의 플레이어일 수 있다
             playSound(soundEvent, 1.0F, 1.2F / (random.nextFloat() * 0.2F + 0.9F));
-            if (getPierceLevel() <= 0) discard();
+            if (getPierceLevel() <= 0) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
         } else {
             if (burnTarget != null) burnTarget.setRemainingFireTicks(oldFire);
             if (burnPlayer != null) burnPlayer.runOnOwner(() -> burnPlayer.setRemainingFireTicks(oldPlayerFire));
@@ -380,7 +380,7 @@ public abstract class AbstractArrow extends Projectile {
                         level.addFreshEntity(ie);
                     }
                 }
-                discard();
+                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
             }
         }
     }
@@ -421,7 +421,7 @@ public abstract class AbstractArrow extends Projectile {
         if ((inGround || isNoPhysics()) && shakeTime <= 0) {
             if (tryPickup(player)) {
                 player.take(this, 1);
-                discard();
+                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
             }
         }
     }

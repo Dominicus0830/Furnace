@@ -49,7 +49,7 @@ public class ThrownTrident extends AbstractArrow {
                     ie.setDefaultPickUpDelay();
                     level.addFreshEntity(ie);
                 }
-                discard();
+                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
             } else {
                 setNoPhysics(true);
                 double dx = owner.x() - x(), dy = owner.eyeY() - y(), dz = owner.z() - z();

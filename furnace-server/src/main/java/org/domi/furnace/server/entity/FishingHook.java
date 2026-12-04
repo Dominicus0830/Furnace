@@ -126,9 +126,9 @@ public class FishingHook extends Projectile {
     }
 
     @Override
-    public void remove(RemovalReason reason) {
+    public void remove(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
         updateOwnerInfo(null);
-        super.remove(reason);
+        super.remove(reason, cause);
     }
 
     @Override
@@ -152,14 +152,14 @@ public class FishingHook extends Projectile {
         super.tick();
         Player owner = getPlayerOwner();
         if (owner == null) {
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
             return;
         }
         if (shouldStopFishing(owner)) return;
         if (onGround()) {
             life++;
             if (life >= 1200) {
-                discard();
+                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                 return;
             }
         } else {
@@ -228,7 +228,7 @@ public class FishingHook extends Projectile {
         var inv = p.inventory();
         boolean main = isRod(inv.get(inv.heldWindowSlot())), off = isRod(inv.get(45));
         if (!p.isDisconnected() && p.isAlive() && (main || off) && distanceToSqr(p) <= 1024.0) return false;
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         return true;
     }
 
@@ -470,7 +470,7 @@ public class FishingHook extends Projectile {
             i = 2;
         }
         if (i == 0 && fishEvent(org.domi.furnace.server.plugin.GameEvents.FISH_REEL_IN, null, null, 0) < 0) return 0;   // 플러그인 PlayerFishEvent(REEL_IN) 취소
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         return i;
     }
 

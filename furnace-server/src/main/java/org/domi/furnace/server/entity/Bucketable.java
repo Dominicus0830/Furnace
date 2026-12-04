@@ -83,7 +83,7 @@ public interface Bucketable {
             var adv = p.advancements();
             if (adv != null) adv.trigger("minecraft:filled_bucket", org.domi.furnace.server.ServerCore.lootStackOf(bucket));
         });
-        mob.discard();
+        mob.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         return true;
     }
 }

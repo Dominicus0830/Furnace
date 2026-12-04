@@ -227,6 +227,43 @@ class Entity {
         discarded = true;
     }
 
+    /**
+     * Paper {@code Entity#discard(cause)}: {@code remove(DISCARDED, cause)} 와 같다 — 원인이 있으면 지우기 직전 EntityRemoveEvent 를 낸다.
+     * 아직 월드에 없는 엔티티는 지운 것으로만 표시한다(월드 밖 이벤트는 아직 내지 않는다).
+     */
+    public final void discard(org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#discard");
+        if (cause == null) {
+            discard();
+            return;
+        }
+        remove(RemovalReason.DISCARDED, cause);
+    }
+
+    /** Paper {@code Entity#remove(reason, cause)}: 원인이 있으면 지우기 직전 EntityRemoveEvent(취소 없음). 범위는 {@link #remove(RemovalReason)} 와 같다. */
+    public void remove(RemovalReason reason, org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#remove");
+        if (cause == null) {
+            remove(reason);
+            return;
+        }
+        Detached d = detached;
+        if (d != null) {
+            d.removed = true;
+            return;
+        }
+        var h = f();
+        if (h instanceof org.domi.furnace.api.entity.Player) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Entity#remove", "removing a player entity is not supported - kick the player instead");
+        }
+        var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
+        org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#remove", () -> {
+            b.entityRemoveNow(h, reason.name(), cause.name());
+            return null;
+        });
+        discarded = true;
+    }
+
     /** 바닐라 Entity: 지워지지 않았는가. LivingEntity 는 체력도 본다. */
     public boolean isAlive() { return !isRemoved(); }
 

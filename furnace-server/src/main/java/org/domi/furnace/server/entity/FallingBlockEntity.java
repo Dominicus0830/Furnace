@@ -88,7 +88,7 @@ public class FallingBlockEntity extends Entity {
     @Override
     public void tick() {
         if (B.isAir(blockState)) {
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
             return;
         }
         BlockBehavior behavior = BlockBehaviors.of(blockState);
@@ -111,7 +111,7 @@ public class FallingBlockEntity extends Entity {
             if (!onGround() && !waterConcrete) {
                 if (time > 100 && (pos.y() <= level.minBuildHeight() || pos.y() > level.maxBuildHeight()) || time > 600) {
                     if (dropItem && level.gameRule("doEntityDrops")) spawnAtLocation(itemStack());
-                    discard();
+                    discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
                 }
             } else {
                 int replaced = level.getBlockState(pos);
@@ -126,27 +126,27 @@ public class FallingBlockEntity extends Entity {
                             if (WATERLOGGED.has(place) && Fluids.isWater(level.getFluidState(pos))) place = WATERLOGGED.with(place, true);
                             // CraftBukkit: EntityChangeBlockEvent 를 막으면 놓지 않고 엔티티만 사라진다(드롭 없음, SPIGOT-6586)
                             if (!B.entityChange(level, this, pos, place)) {
-                                discard();
+                                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                                 return;
                             }
                             if (level.setBlock(pos, place, 3)) {
-                                discard();
+                                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                                 behavior.onLand(level, pos, place, replaced, isSilent());
                                 applyBlockData(pos, place);
                             } else if (dropItem && level.gameRule("doEntityDrops")) {
-                                discard();
+                                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
                                 behavior.onBrokenAfterFall(level, pos, isSilent());
                                 spawnAtLocation(itemStack());
                             }
                         } else {
-                            discard();
+                            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
                             if (dropItem && level.gameRule("doEntityDrops")) {
                                 behavior.onBrokenAfterFall(level, pos, isSilent());
                                 spawnAtLocation(itemStack());
                             }
                         }
                     } else {
-                        discard();
+                        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                         behavior.onBrokenAfterFall(level, pos, isSilent());
                     }
                 }

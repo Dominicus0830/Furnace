@@ -37,6 +37,6 @@ public class SmallFireball extends Fireball {
     @Override
     protected void onHit(Hit hit) {
         super.onHit(hit);
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 }

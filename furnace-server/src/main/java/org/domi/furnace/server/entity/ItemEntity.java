@@ -107,7 +107,7 @@ public final class ItemEntity extends Entity {
     @Override
     public void tick() {
         if (getItem().isEmpty()) {
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
             return;
         }
         super.tick();
@@ -139,7 +139,7 @@ public final class ItemEntity extends Entity {
         hasImpulse |= updateInWaterStateAndDoFluidPushing();
         double ddx = vx() - pvx, ddy = vy() - pvy, ddz = vz() - pvz;
         if (ddx * ddx + ddy * ddy + ddz * ddz > 0.01) hasImpulse = true;
-        if (age >= LIFETIME) discard();
+        if (age >= LIFETIME) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     /** Spigot·Paper ItemEntity.inactiveTick: 줍기 지연·나이만 세고 다 되면 사라진다. */
@@ -147,7 +147,7 @@ public final class ItemEntity extends Entity {
     public void inactiveTick() {
         if (pickupDelay > 0 && pickupDelay != INFINITE_PICKUP_DELAY) pickupDelay--;
         if (age != INFINITE_LIFETIME) age++;
-        if (age >= LIFETIME) discard();
+        if (age >= LIFETIME) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     private void setUnderwaterMovement() {
@@ -204,7 +204,7 @@ public final class ItemEntity extends Entity {
         src.shrinkInPlace(left);
         dest.pickupDelay = Math.max(dest.pickupDelay, src.pickupDelay);
         dest.age = Math.min(dest.age, src.age);
-        if (left.isEmpty()) src.discard();
+        if (left.isEmpty()) src.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.MERGE);
     }
 
     @Override
@@ -221,7 +221,7 @@ public final class ItemEntity extends Entity {
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);   // cjh: source.getEntity()
         if (health <= 0) {
             onDestroyed(s);
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
         }
         return true;
     }
@@ -252,7 +252,7 @@ public final class ItemEntity extends Entity {
             return;
         }
         player.take(this, count);
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         player.awardStat("minecraft:picked_up:" + ItemTools.itemName(s), count);
         AdvTriggers.pickedUpByPlayer(this, s.withCount(count), player);   // 바닐라: ServerPlayer.onItemPickup(count 되돌린 스택)
     }

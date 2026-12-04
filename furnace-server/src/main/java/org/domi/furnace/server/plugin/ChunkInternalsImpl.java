@@ -1517,16 +1517,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
-    public void entityRemoveNow(org.domi.furnace.api.entity.Entity entity, String reason) {
+    public void entityRemoveNow(org.domi.furnace.api.entity.Entity entity, String reason) { entityRemoveNow(entity, reason, null); }
+
+    @Override
+    public void entityRemoveNow(org.domi.furnace.api.entity.Entity entity, String reason, String cause) {
         if (entity instanceof org.domi.furnace.api.entity.Player) throw new IllegalArgumentException("a player cannot be removed this way: " + entity.uniqueId());
         var why = org.domi.furnace.server.entity.Entity.RemovalReason.valueOf(reason);
+        var because = cause == null ? null : org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.valueOf(cause);
         Object internal;
         try {
             internal = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, Object.class);
         } catch (IllegalStateException gone) {
             return;
         }
-        if (internal instanceof org.domi.furnace.server.entity.Entity e) e.remove(why);
+        if (internal instanceof org.domi.furnace.server.entity.Entity e) e.remove(why, because);
     }
 
     @Override

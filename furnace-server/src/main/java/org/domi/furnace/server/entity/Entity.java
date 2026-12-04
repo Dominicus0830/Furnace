@@ -955,7 +955,7 @@ public abstract non-sealed class Entity implements Rider {
         if (y < level.minBuildHeight() - 64) onBelowWorld();
     }
 
-    protected void onBelowWorld() { discard(); }
+    protected void onBelowWorld() { discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.OUT_OF_WORLD); }
 
     public void lavaHurt() {
         if (!fireImmune()) {
@@ -1188,20 +1188,35 @@ public abstract non-sealed class Entity implements Rider {
 
     // ------------------------------------------------------------------ 제거
 
-    public void discard() { remove(RemovalReason.DISCARDED); }
+    /** 바닐라 discard: 원인 없음(Paper 도 EntityRemoveEvent 를 내지 않는다). */
+    public final void discard() { discard(null); }
 
-    /** Entity.kill: KILLED 로 제거하고 entity_die 게임 이벤트. */
+    /** Paper discard(원인): DISCARDED 로 지우고, 원인이 있으면 EntityRemoveEvent. */
+    public final void discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) { remove(RemovalReason.DISCARDED, cause); }
+
+    /** Entity.kill: KILLED 로 제거하고(Paper 원인 DEATH) entity_die 게임 이벤트. */
     public void kill() {
-        remove(RemovalReason.KILLED);
+        remove(RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE);
     }
 
-    public void remove(RemovalReason reason) { setRemoved(reason); }
+    /** 바닐라 remove(이유): 원인 없음. 덮을 때는 {@link #remove(RemovalReason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause)} 를 덮는다. */
+    public final void remove(RemovalReason reason) { remove(reason, null); }
+
+    /** Paper remove(이유, 원인). */
+    public void remove(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) { setRemoved(reason, cause); }
 
     /** Entity.removeAfterChangingDimensions: 차원 이동으로 빠질 때 끈 달린 것은 끈을 푼다(Leashable.dropLeash(true, false)). */
     protected void removeAfterChangingDimensions() {}
 
-    public final void setRemoved(RemovalReason reason) {
+    public final void setRemoved(RemovalReason reason) { setRemoved(reason, null); }
+
+    /**
+     * Paper setRemoved(이유, 원인): 원인이 있으면 먼저 EntityRemoveEvent(취소 없음, 이미 지워졌어도 Paper 처럼 낸다)를 내고 지운다.
+     * 플레이어는 이 클래스가 아니라 내지 않는다(Paper 도 ServerPlayer 는 건너뛴다).
+     */
+    public final void setRemoved(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
+        if (cause != null && level != null) level.gameEvents().entityRemove(this, cause);
         if (removalReason == null) removalReason = reason;
         EntityTasks tasks = apiTasks;
         // 플러그인 EntityScheduler: 남은 작업 대신 retired. 차원 이동(CHANGED_DIMENSION)은 Paper Entity#setRemoved 처럼 retire 하지 않는다 —

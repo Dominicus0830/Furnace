@@ -53,13 +53,13 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile {
     @Override
     protected void onHit(Hit hit) {
         super.onHit(hit);
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (y() > level.maxBuildHeight() + 30) discard();
+        if (y() > level.maxBuildHeight() + 30) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.OUT_OF_WORLD);
     }
 
     @Override protected boolean shouldBurn() { return false; }

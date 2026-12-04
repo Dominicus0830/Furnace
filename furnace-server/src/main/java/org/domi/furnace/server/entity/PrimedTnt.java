@@ -71,7 +71,7 @@ public class PrimedTnt extends Entity {
         int i = getFuse() - 1;
         setFuse(i);
         if (i <= 0) {
-            discard();
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
             explode();
         } else {
             updateInWaterStateAndDoFluidPushing();

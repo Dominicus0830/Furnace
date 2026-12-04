@@ -60,7 +60,7 @@ public class WitherSkull extends AbstractHurtingProjectile {
     protected void onHit(Hit hit) {
         super.onHit(hit);
         level.explode(this, x(), y(), z(), 1.0F, false, level.destroyType("MOB"));
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 
     @Override

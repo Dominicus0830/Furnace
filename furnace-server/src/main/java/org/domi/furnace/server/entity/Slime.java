@@ -118,7 +118,7 @@ public class Slime extends Mob implements Enemy {
     protected int getJumpDelay() { return random.nextInt(20) + 10; }
 
     @Override
-    public void remove(RemovalReason reason) {
+    public void remove(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
         int size = getSize();
         if (level != null && size > 1 && isDeadOrDying()) {
             float w = bbWidth();
@@ -137,7 +137,7 @@ public class Slime extends Mob implements Enemy {
                 }
             }
         }
-        super.remove(reason);
+        super.remove(reason, cause);
     }
 
     /** Slime.push(entity): 밀리고, 민 쪽이 철 골렘이고 때릴 수 있는 크기면 그 골렘을 때린다. */

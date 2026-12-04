@@ -119,7 +119,7 @@ public class Mooshroom extends Cow {
         cow.setYBodyRot(yBodyRot());
         cow.setYHeadRot(yHeadRot());
         cow.setAge(getAge());
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
         level.addFreshEntity(cow.spawnReason("SHEARED"));
         String item = mushroomType().equals("red") ? "red_mushroom" : "brown_mushroom";
         for (int i = 0; i < 5; i++) {

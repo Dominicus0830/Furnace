@@ -122,7 +122,7 @@ public class Tadpole extends AbstractFish {
         frog.persistenceRequired = true;
         playSound("entity.tadpole.grow_up", 0.15F, 1.0F);
         level.addFreshEntity(frog.spawnReason("METAMORPHOSIS"));
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
     }
 
     @Override public boolean fromBucket() { return true; }

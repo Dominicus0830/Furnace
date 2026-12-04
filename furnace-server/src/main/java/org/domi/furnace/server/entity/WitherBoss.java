@@ -339,7 +339,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     /** WitherBoss.checkDespawn: 평화로움이면 사라지고, 아니면 무행동 시간만 0 으로(거리로 사라지지 않는다). */
     @Override
     public void checkDespawn() {
-        if (level.difficulty() == 0 && shouldDespawnInPeaceful()) discard();
+        if (level.difficulty() == 0 && shouldDespawnInPeaceful()) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         else noActionTime = 0;
     }
 

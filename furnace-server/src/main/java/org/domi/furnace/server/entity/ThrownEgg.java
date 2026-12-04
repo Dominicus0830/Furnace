@@ -30,6 +30,6 @@ public class ThrownEgg extends ThrowableProjectile {
             }
         }
         broadcastEntityEvent((byte) 3);
-        discard();
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 }

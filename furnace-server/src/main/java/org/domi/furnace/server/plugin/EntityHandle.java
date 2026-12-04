@@ -358,7 +358,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     @Override
     public CompletableFuture<Boolean> remove() {
         return onOwner(cur -> {
-            cur.discard();
+            cur.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLUGIN);
             return true;
         }).thenApply(b -> b != null && b);
     }

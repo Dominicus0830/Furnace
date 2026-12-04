@@ -57,8 +57,8 @@ public final class PlayerVehicleSave {
         if (removeMount) {
             java.util.List<Rider> all = new java.util.ArrayList<>();
             root.collectIndirectPassengers(all);
-            for (Rider r : all) if (r instanceof Entity e) e.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER);
-            root.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+            for (Rider r : all) if (r instanceof Entity e) e.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLAYER_QUIT);
+            root.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLAYER_QUIT);
         }
     }
 

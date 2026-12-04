@@ -540,7 +540,7 @@ public final class EndDragonFight {
                     for (EndCrystal c : respawnCrystals) {
                         c.setBeamTarget(null);
                         level.explode(c, c.x(), c.y(), c.z(), 6.0F, false, Explosion.BlockInteraction.KEEP);
-                        c.discard();
+                        c.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
                     }
                 } else if (time >= 80) {
                     level.levelEvent(null, 3001, BEAM_CENTER, 0);

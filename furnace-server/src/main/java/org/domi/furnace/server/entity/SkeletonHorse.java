@@ -36,7 +36,7 @@ public class SkeletonHorse extends AbstractHorse {
     @Override
     public void tick() {
         super.tick();
-        if (isTrap() && trapTime++ >= 18000) discard();
+        if (isTrap() && trapTime++ >= 18000) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     @Override
