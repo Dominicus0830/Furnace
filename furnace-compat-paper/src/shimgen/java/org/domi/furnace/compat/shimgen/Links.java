@@ -330,6 +330,58 @@ final class Links {
 
     boolean has(String cls, String key) { return lineFor(cls, key) != null; }
 
+    /** 이식 다리 생성 스텁 패키지(설계 port-bridge 5장). */
+    static final String PORT_GEN = "org/domi/furnace/compat/nms/port/gen/";
+
+    /**
+     * 이식 줄이 손 shim 멤버에 걸렸을 때(설계 port-bridge 5장 "손 shim 멤버"): 손 몸통이 그 줄의 생성 스텁을 부르면 쓰인 줄로 본다 — 손 shim 은 껍데기가 없는
+     * 빌드(서명표 없음)에서도 그 멤버를 선언해야 하므로 몸통을 지우지 않고 스텁을 부른다. 부르지 않는 손 몸통은 그대로 "쓰이지 않은 줄" 로 남아 멈춘다(손 몸통이
+     * 이식 줄을 안 씀). 돌려주는 값은 그렇게 쓰인 줄 수.
+     */
+    int consumeHandPortCalls(java.util.function.Predicate<String> hand, java.util.function.Function<String, byte[]> bytes) {
+        return consumeHandPortCalls(PORT_GEN, hand, bytes);
+    }
+
+    /** 시험용: 스텁 패키지 접두를 받는다. */
+    int consumeHandPortCalls(String portGen, java.util.function.Predicate<String> hand, java.util.function.Function<String, byte[]> bytes) {
+        int n = 0;
+        for (Map.Entry<String, Map<String, Line>> e : resolved.entrySet()) {
+            String cls = e.getKey();
+            if (!hand.test(cls)) continue;
+            Map<String, Set<String>> calls = null;
+            for (Map.Entry<String, Line> le : e.getValue().entrySet()) {
+                Line ln = le.getValue();
+                if (consumed.contains(ln) || !(ln.target() instanceof StaticTarget t) || !t.owner().startsWith(portGen)) continue;
+                if (calls == null) calls = staticCalls(bytes.apply(cls));
+                Set<String> c = calls.get(le.getKey());
+                if (c != null && c.contains(t.owner() + "." + t.name())) {
+                    consumed.add(ln);
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
+    /** 메서드(이름+서술자) → 그 몸통이 부르는 정적 메서드(소유자.이름). */
+    private static Map<String, Set<String>> staticCalls(byte[] b) {
+        Map<String, Set<String>> out = new HashMap<>();
+        if (b == null) return out;
+        new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                Set<String> set = out.computeIfAbsent(name + desc, k -> new HashSet<>());
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitMethodInsn(int op, String owner, String mName, String mDesc, boolean itf) {
+                        if (op == Opcodes.INVOKESTATIC) set.add(owner + "." + mName);
+                    }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return out;
+    }
+
     /** 쓰이지 않은 줄(낡은 줄 등). 생성이 끝난 뒤 부른다. */
     List<String> unconsumed(java.util.function.Function<Line, String> reason) {
         List<String> out = new ArrayList<>();

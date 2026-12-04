@@ -116,13 +116,14 @@ public final class PortGen {
         return a;
     }
 
-    /** 받는 쪽의 중립 칸(설계 3.2): block 기본 상태 번호, entity 핸들, level 월드, blockentity 짝 + 월드 + 제 자리. */
+    /** 받는 쪽의 중립 칸(설계 3.2): block 기본 상태 번호, entity 핸들, level 월드, blockentity 짝 + 월드 + 제 자리, value:v2 짝 열쇠. */
     static List<Arg> selfArgs(Cls c) {
         return switch (Recv.of(c.kind())) {
             case BLOCK -> List.of(new Arg("int", "self"));
             case ENTITY, CHILD -> List.of(new Arg(ENTITY, "self"));   // child: 몹 핸들(껍데기가 쥔 몹)
             case LEVEL -> List.of(new Arg(WORLD, "self"));
             case BLOCKENTITY -> List.of(new Arg("Object", "self"), new Arg(WORLD, "selfW"), new Arg("int", "selfX"), new Arg("int", "selfY"), new Arg("int", "selfZ"));
+            case VALUE -> List.of(new Arg("Object", "self"));   // 짝 열쇠(서버 객체 또는 그것을 가진 api 월드)
         };
     }
 
@@ -263,6 +264,7 @@ public final class PortGen {
             case LEVEL -> pos ? "PortKinds.level(lv, " + srv + ", " + w + ")"
                     : c.server().equals("block.LevelServices") ? "PortKinds.serverWorld(self, " + w + ").levelServices()" : "PortKinds.serverWorld(self, " + w + ")";
             case BLOCKENTITY -> "PortKinds.blockEntity(lv, self, selfX, selfY, selfZ, " + srv + ", " + w + ")";
+            case VALUE -> "PortKinds.value(self, " + srv + ", " + w + ")";   // 스스로 잠그는 값 객체(any)
         });
         b.append('.').append(m.serverName()).append('(');
         for (int i = 0; i < m.params().size(); i++) {
@@ -354,7 +356,7 @@ public final class PortGen {
             case CHILD -> call.add("Peers.child(self, " + w + ")");
             case LEVEL -> call.add("Peers.world(self, " + w + ")");
             case BLOCKENTITY -> {
-                // 짝 + 월드 + 제 자리(그 순간 값) — 서버가 제 자리 칸의 주인 region 에서 서버 블록 엔티티를 받는다(짝이 지워졌으면 그 자리에서 다시 찾음)
+                // 짝 + 월드 + 제 자리(그 순간 값) — 서버가 제 자리 칸의 주인 region 에서 서버 블록 엔티티를 받는다(짝이 없을 때만 그 자리에 있는 것을 찾음)
                 b.append("            Peers.BlockEntityRef self$ = Peers.blockEntity(self, ").append(w).append(");\n");
                 call.add("self$.handle()");
                 call.add("self$.world()");
@@ -362,6 +364,7 @@ public final class PortGen {
                 call.add("self$.y()");
                 call.add("self$.z()");
             }
+            case VALUE -> call.add("Peers.value(self, " + w + ")");
         }
         for (int i = 0; i < m.params().size(); i++) {
             String a = "a" + i;

@@ -58,6 +58,17 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not an entity: " + typeOf(self));
     }
 
+    /** value:v2 받는 쪽: shim 이 내는 짝 열쇠(서버 객체, 또는 그것을 가진 api 월드 — 서버 PortKinds.value 가 찾는다). */
+    public static Object value(Object self, String what) {
+        if (self instanceof PortPeer p) {
+            Object k = p.furnacePortKey();
+            if (k != null) return k;
+            throw new UnsupportedNmsCall(what, "this " + typeOf(self) + " is not tied to a server object (created with new) - not available through the port bridge");
+        }
+        if (self == null) throw new NullPointerException(what + ": receiver is null");
+        throw new UnsupportedNmsCall(what, "the receiver is not a server-backed value object: " + typeOf(self));
+    }
+
     /** 몹 껍데기가 접근자(getNavigation 등)로 돌려준 딸린 객체 껍데기 — 서버의 그 객체와 짝이다. 약한 목록이라 껍데기가 버려지면 같이 빠진다(바닐라 제어·내비게이션은 equals 를 재정의하지 않는다). */
     private static final java.util.Set<Object> BOUND_CHILDREN = java.util.Collections.newSetFromMap(java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>()));
     private static final java.util.Map<Class<?>, java.lang.reflect.Field> MOB_FIELDS = new java.util.concurrent.ConcurrentHashMap<>();

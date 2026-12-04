@@ -14,6 +14,37 @@ class net.minecraft.world.level.Level = world.World kind=level
 # 청크가 없으면 버림. 서버 BlockLevel.scheduleTick(pos, 블록 번호, delay) → ChunkLevel.scheduleTick(pos, block, delay, 0) 이 같은 순서로 한다
 class net.minecraft.world.level.LevelAccessor = block.BlockLevel kind=level
   scheduleTick(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;I)V -> scheduleTick check=pos
+# WorldBorder(P4a value:v2 — 월드마다 하나, 서버 world.WorldBorder 가 제 모니터로 스스로 잠근다): Paper 1.21.1 소스와 서버 몸통을 줄마다 견줌.
+# 읽기: 중심(네더는 좌표 비로 나눈 값 — 바닐라 Level 의 익명 하위 클래스와 같다)·크기·보간·피해·경고·절대 최대, min/max = clamp(중심 ∓ 크기/2, ±절대 최대),
+# getDistanceToBorder = 네 변 거리의 최소(같은 순서), isWithinBounds(x, z[, margin]) = min-margin ≤ x < max+margin(z 도). 설정자: Paper 처럼 월드에 붙은 경계면
+# 경계 이벤트(중심·크기·보간)를 부른 스레드에서 부르고 듣는 이에게 알린다. 손 shim(border/WorldBorder) 이 예전에 ChunkInternals 로 부르던 바로 그 서버 메서드들이다.
+class net.minecraft.world.level.border.WorldBorder = world.WorldBorder kind=value:v2
+  getCenterX()D -> getCenterX check=any
+  getCenterZ()D -> getCenterZ check=any
+  getSize()D -> getSize check=any
+  getMinX()D -> getMinX check=any
+  getMinZ()D -> getMinZ check=any
+  getMaxX()D -> getMaxX check=any
+  getMaxZ()D -> getMaxZ check=any
+  getLerpTarget()D -> getLerpTarget check=any
+  getLerpSpeed()D -> getLerpSpeed check=any
+  getLerpRemainingTime()J -> getLerpRemainingTime check=any
+  getDamagePerBlock()D -> getDamagePerBlock check=any
+  getDamageSafeZone()D -> getDamageSafeZone check=any
+  getWarningBlocks()I -> getWarningBlocks check=any
+  getWarningTime()I -> getWarningTime check=any
+  getAbsoluteMaxSize()I -> getAbsoluteMaxSize check=any
+  getDistanceToBorder(DD)D -> getDistanceToBorder check=any
+  isWithinBounds(DD)Z -> isWithinBounds check=any
+  isWithinBounds(DDD)Z -> isWithinBounds check=any
+  setCenter(DD)V -> setCenter check=any
+  setSize(D)V -> setSize check=any
+  lerpSizeBetween(DDJ)V -> lerpSizeBetween check=any
+  setDamagePerBlock(D)V -> setDamagePerBlock check=any
+  setDamageSafeZone(D)V -> setDamageSafeZone check=any
+  setWarningBlocks(I)V -> setWarningBlocks check=any
+  setWarningTime(I)V -> setWarningTime check=any
+  setAbsoluteMaxSize(I)V -> setAbsoluteMaxSize check=any
 # Level.isRainingAt: 바닐라·Paper isRaining → canSeeSky → MOTION_BLOCKING 높이(getHeightmapPos) > y 면 거짓 → 바이옴 강수(getPrecipitationAt) == RAIN.
 # 서버 ChunkLevel.isRainingAt 이 같은 순서(BlockLevel 기본은 거짓이고 region 레벨 ChunkLevel 이 덮어쓴다)
 class net.minecraft.world.level.Level = block.BlockLevel kind=level
