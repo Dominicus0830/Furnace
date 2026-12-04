@@ -118,7 +118,37 @@ class NmsDetachedBukkitEntityTest {
         assertInstanceOf(CraftLivingEntity.class, create("minecraft:cow", 0, 0).getBukkitEntity());
         assertFalse(create("minecraft:item", 0, 0).getBukkitEntity() instanceof CraftLivingEntity);
         assertInstanceOf(CraftArmorStand.class, create("minecraft:armor_stand", 0, 0).getBukkitEntity());
-        assertThrows(UnsupportedFeature.class, b::getEntityId, "번호는 넣을 때 정해진다");
+        assertTrue(b.getEntityId() > 0, "번호는 만들 때 받는다");
+    }
+
+    @Test
+    void theEntityIdIsTakenWhenCreatedAndKeptAfterAdding() {
+        Entity first = create("minecraft:cow", 0.5, 40.5);
+        Entity second = create("minecraft:cow", 0.5, 41.5);
+        int a = first.getId();
+        int b = second.getId();
+        assertEquals(a, first.getBukkitEntity().getEntityId(), "NMS 와 Bukkit 이 같은 번호");
+        assertEquals(a + 1, b, "만든 차례대로 번호를 받는다(바닐라 생성자)");
+        assertEquals(a, first.getId(), "읽을 때마다 같다");
+        assertTrue(on(() -> level.addFreshEntity(first, SpawnReason.CUSTOM)));
+        assertEquals(a, first.getId(), "넣은 뒤에도 같은 번호");
+        assertEquals(a, first.getBukkitEntity().getEntityId());
+        assertEquals(a, serverEntity(first.getUUID()).id(), "서버 엔티티의 번호도 같다");
+        on(() -> { first.getBukkitEntity().remove(); return null; });
+    }
+
+    /** 엔더 드래곤은 본체+파트 8 개를 연달아 잡는다(바닐라 생성자): 다음 엔티티는 N+9, 넣은 뒤에도 본체 번호는 그대로. */
+    @Test
+    void theEnderDragonTakesABlockOfNineIdsAndKeepsItsIdWhenAdded() {
+        Entity dragon = create("minecraft:ender_dragon", 0.5, 42.5);
+        int n = dragon.getId();
+        Entity next = create("minecraft:cow", 0.5, 43.5);
+        assertEquals(n + 9, next.getId(), "본체 + 파트 8 = 9 개를 잡은 다음 번호");
+        assertTrue(on(() -> level.addFreshEntity(dragon, SpawnReason.CUSTOM)));
+        assertEquals(n, dragon.getId(), "넣은 뒤에도 같은 번호");
+        assertEquals(n, serverEntity(dragon.getUUID()).id());
+        assertEquals(n + 10, create("minecraft:cow", 0.5, 44.5).getId(), "넣어도 번호 발급기는 더 쓰이지 않는다");
+        on(() -> { dragon.getBukkitEntity().remove(); return null; });
     }
 
     @Test
@@ -348,6 +378,7 @@ class NmsDetachedBukkitEntityTest {
         @Override public UUID uuid() { return UUID.nameUUIDFromBytes(new byte[] {1}); }
 
         @Override public String kind() { return "minecraft:cow"; }
+        @Override public int entityId() { return 77; }
 
         @Override public org.domi.furnace.api.world.Location location() { return new org.domi.furnace.api.world.Location("minecraft:overworld", 0, 0, 0, 0, 0); }
 
