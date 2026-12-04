@@ -129,14 +129,17 @@ class PlayerInsideShadowTest {
     }
 
     @Test
-    void anElytraTickDoesNotKeepThePreviousTicksShadowPosition() {
+    void anElytraTickRunsTheSameServerMoveAndTheCellsEffectsApplyAtTheShadowEnd() {
         var l = new PlayerMoveValidatorTest.Level();
+        l.setBlock(new Pos(0, -53, 0), B.defaultState("cobweb"), 2);
         var p = player(0.5, -50, 0.5);
-        p.motion().tick(l);
-        assertTrue(p.motion().shadowMoved(), "걷는 틱은 서버 move 가 돈다");
         p.setFallFlying(true);
+        p.flyVx = 0.0; p.flyVy = -3.0; p.flyVz = 0.0;   // 세로로 급강하
         p.motion().tick(l);
-        assertFalse(p.motion().shadowMoved(), "겉날개 틱은 move 를 하지 않으므로 낡은 그림자 자리를 남기지 않는다");
-        assertNull(p.motion().honeySlidePos());
+        assertTrue(p.motion().shadowMoved(), "겉날개도 서버 move(SELF) 를 한다");
+        assertTrue(p.motion().shadowY() < -52.0, "속도만큼 내려간 그림자 끝 자리");
+        assertArrayEquals(new double[] {0.25, 0.05F, 0.25}, p.motion().stuckMultiplier(), 0.0, "그 자리의 거미줄 끼임이 같은 move 에서 예약된다");
+        assertEquals(p.flyVy, p.motion().velocity()[1], 0.0, "속도는 Player.flyV* 와 이어진다");
+        assertEquals(-50, p.y(), 0.0, "실제 자리는 그대로");
     }
 }
