@@ -8,7 +8,9 @@
 | `remove()` 의 `EntityRemoveEvent` | 낸다 | 월드 안(2026-12-04 PR 685)·월드 밖(같은 날) 모두 낸다 | 끝남 |
 | 월드 밖 엔티티끼리의 탑승(`addPassenger`·`removePassenger`·`eject`·`leaveVehicle`·`getPassengers`·`getVehicle`)과 탄 묶음의 `save`(Passengers)·`teleport` | 된다(탑승·내림 이벤트는 valid 가 아니라 없다) | 2026-12-04 에 끝남 | 끝남 |
 | 월드 밖 엔티티와 월드 안 엔티티를 서로 태우기 | 된다 | 분명한 오류 | 한쪽이 월드 안이면 그 월드의 서버 조작이 필요 — 필요한 플러그인이 나올 때 |
-| 월드 밖 엔티티의 스케줄러·`readNbt`·`editNbt` | 된다 | 분명한 오류 | 필요한 플러그인이 나올 때 (NBT 저장·영속 데이터·`getUUID` 는 2026-12-04 에 끝남) (`getEntityId`·같은 월드 `teleport` 는 2026-12-04 에 끝남. `teleportAsync`·다른 월드로는 아직) |
+| 월드 밖 엔티티의 스케줄러(`getScheduler()`) | 쌓아 두었다가 넣은 뒤부터 돈다, 넣지 않고 지우면 retired 콜백 | 2026-12-04 에 같게 함 | 끝남 |
+| 월드 밖 엔티티의 `readNbt`·`editNbt`(Furnace API) | Bukkit 에 대응 호출 없음 | 분명한 오류(NMS `save`·`load` 는 됨) | Paper 와 같게 두는 것이 맞음 |
+| 월드 밖 엔티티의 `teleportAsync`·다른 월드로 teleport | 된다 | 분명한 오류 | 다음 묶음에서 채움 |
 
 - 안 하면? 플러그인이 이 값을 부르면 조용히 틀린 값이 아니라 무엇이 빠졌는지 알려 주는 오류를 받습니다. 이벤트가 안 나가는 두 가지는 월드 안 엔티티도 같아 새로 생긴 차이는 아닙니다.
 - 근거·표: `docs/feature-parity/context-notes/2026-11-27-detached-bukkit-entity.md`.
