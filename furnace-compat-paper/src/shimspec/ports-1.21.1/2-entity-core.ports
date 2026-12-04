@@ -133,3 +133,44 @@ class net.minecraft.world.entity.vehicle.MinecartTNT = entity.MinecartTNT kind=e
 class net.minecraft.world.entity.vehicle.MinecartHopper = entity.MinecartHopper kind=entity
   isEnabled()Z -> isEnabled check=entity
   setEnabled(Z)V -> setEnabled check=entity
+# 5차(2026-12-04): 라바저 틱·가스트 폭발력·벡스 돌격·스트라이더 안장·거미 오르기·좀비 문 부수기·라마 행렬·해골말 함정·사랑 시간·앉기 명령·말 기질·갑옷 거치대 작게·화살 치명타·기본 피해·줍기 허용 —
+#   Paper 1.21.1 javap 와 서버 몸통이 같은 필드/비트(벡스 깃발 1, 거미 비트 1, 거치대 비트 1, 화살 비트 1, inLove>0, caravanTail!=null).
+#   견줬으나 뺀 것: Zombie.isSunSensitive(서버는 protected 상수 true — Paper 는 shouldBurnInDay 필드), AbstractArrow.isNoPhysics(Paper 서버 쪽은 noPhysics 필드, 서버는 깃발 비트),
+#   Camel.getJumpCooldown·Mob.getRestrictRadius(서버에 공개 접근자 없음), Shulker.set/getRawPeekAmount·Strider.setSuffocating·Allay.setDancing(속성·소리·게임 이벤트 부수 효과 — 따로 확인).
+class net.minecraft.world.entity.monster.Ravager = entity.Ravager kind=entity
+  getAttackTick()I -> getAttackTick check=entity
+  getStunnedTick()I -> getStunnedTick check=entity
+  getRoarTick()I -> getRoarTick check=entity
+class net.minecraft.world.entity.monster.Ghast = entity.Ghast kind=entity
+  getExplosionPower()I -> getExplosionPower check=entity
+class net.minecraft.world.entity.monster.Vex = entity.Vex kind=entity
+  isCharging()Z -> isCharging check=entity
+class net.minecraft.world.entity.monster.Strider = entity.Strider kind=entity
+  isSaddled()Z -> isSaddled check=entity
+  isSaddleable()Z -> isSaddleable check=entity
+class net.minecraft.world.entity.monster.Spider = entity.Spider kind=entity
+  setClimbing(Z)V -> setClimbing check=entity
+class net.minecraft.world.entity.monster.Zombie = entity.Zombie kind=entity
+  canBreakDoors()Z -> canBreakDoors check=entity
+class net.minecraft.world.entity.animal.horse.Llama = entity.Llama kind=entity
+  hasCaravanTail()Z -> hasCaravanTail check=entity
+class net.minecraft.world.entity.animal.horse.SkeletonHorse = entity.SkeletonHorse kind=entity
+  isTrap()Z -> isTrap check=entity
+class net.minecraft.world.entity.animal.Animal = entity.Animal kind=entity
+  isInLove()Z -> isInLove check=entity
+  setInLoveTime(I)V -> setInLoveTime check=entity
+class net.minecraft.world.entity.TamableAnimal = entity.TamableAnimal kind=entity
+  isOrderedToSit()Z -> isOrderedToSit check=entity
+  setOrderedToSit(Z)V -> setOrderedToSit check=entity
+class net.minecraft.world.entity.animal.horse.AbstractHorse = entity.AbstractHorse kind=entity
+  getTemper()I -> getTemper check=entity
+  setTemper(I)V -> setTemper check=entity
+class net.minecraft.world.entity.decoration.ArmorStand = entity.ArmorStand kind=entity
+  setSmall(Z)V -> setSmall check=entity
+class net.minecraft.world.entity.projectile.AbstractArrow = entity.AbstractArrow kind=entity
+  isCritArrow()Z -> isCritArrow check=entity
+  getBaseDamage()D -> getBaseDamage check=entity
+  setBaseDamage(D)V -> setBaseDamage check=entity
+class net.minecraft.world.entity.Mob = entity.Mob kind=entity
+  canPickUpLoot()Z -> canPickUpLoot check=entity
+  setCanPickUpLoot(Z)V -> setCanPickUpLoot check=entity
