@@ -192,7 +192,7 @@ public final class VanillaBlockProbe {
     }
 
     /**
-     * 중립 지도 Proxy 되짚기: 지도 판마다 BlockGetter Proxy 의 답(그 자리·아래·위·북·동·두 칸 위, 아래의 유체가 빈가)과 지도 밖 메서드 던짐.
+     * 중립 지도 Proxy 되짚기: 지도 판마다 BlockGetter Proxy 의 답(그 자리·아래·위·북·남·동·서·두 칸 위, 아래의 유체가 빈가)과 지도 밖 메서드 던짐.
      * 두 쪽이 같고 정답기가 아는 글이어야 한다(지도를 넓히면 이 글과 정답기의 기대 글을 함께 넓힌다). 판은 줄로 나눈다.
      */
     public static String neutralCheck() throws Exception {
@@ -200,7 +200,7 @@ public final class VanillaBlockProbe {
         StringBuilder out = new StringBuilder();
         for (int w = 0; w < WORLDS.length; w++) {
             Object p = neutral(g, block("minecraft:oak_log").defaultBlockState(), w);
-            for (BlockPos at : new BlockPos[] {HERE, HERE.below(), HERE.above(), HERE.north(), HERE.east(), HERE.above().above()}) {
+            for (BlockPos at : new BlockPos[] {HERE, HERE.below(), HERE.above(), HERE.north(), HERE.south(), HERE.east(), HERE.west(), HERE.above().above()}) {
                 out.append(canon(g.getMethod("getBlockState", BlockPos.class).invoke(p, at))).append(';');
             }
             Object fluid = g.getMethod("getFluidState", BlockPos.class).invoke(p, HERE.below());
@@ -221,15 +221,17 @@ public final class VanillaBlockProbe {
     }
 
     /**
-     * 중립 지도 판: {아래, 위, 옆 넷} 블록(기본 상태). HERE 는 받은 상태, 나머지 자리는 공기. 판 0 은 첫판의 지도(아래 돌)다.
+     * 중립 지도 판: {아래, 위, 북, 남, 동, 서} 블록(기본 상태). HERE 는 받은 상태, 나머지 자리는 공기. 판 0 은 첫판의 지도(아래 돌)다.
      * 고체·공기·유체·울타리·흙·모래가 위·아래·옆에 고루 오게 골랐다 — 이웃을 읽는 몸통의 답이 판마다 갈리게.
+     * 마지막 판은 옆 넷이 서로 달라(북만 돌) 방향 속성으로 옆을 고르는 몸통이 방향까지 맞게 읽는지 가른다.
      */
     static final String[][] WORLDS = {
-        {"minecraft:stone", "minecraft:air", "minecraft:air"},
-        {"minecraft:air", "minecraft:air", "minecraft:air"},
-        {"minecraft:water", "minecraft:stone", "minecraft:glass"},
-        {"minecraft:dirt", "minecraft:water", "minecraft:oak_fence"},
-        {"minecraft:sand", "minecraft:dirt", "minecraft:stone"},
+        {"minecraft:stone", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air"},
+        {"minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air", "minecraft:air"},
+        {"minecraft:water", "minecraft:stone", "minecraft:glass", "minecraft:glass", "minecraft:glass", "minecraft:glass"},
+        {"minecraft:dirt", "minecraft:water", "minecraft:oak_fence", "minecraft:oak_fence", "minecraft:oak_fence", "minecraft:oak_fence"},
+        {"minecraft:sand", "minecraft:dirt", "minecraft:stone", "minecraft:stone", "minecraft:stone", "minecraft:stone"},
+        {"minecraft:air", "minecraft:air", "minecraft:stone", "minecraft:air", "minecraft:air", "minecraft:air"},
     };
 
     static BlockState stateAt(BlockPos p, BlockState here, int world) {
@@ -237,7 +239,10 @@ public final class VanillaBlockProbe {
         String[] w = WORLDS[world];
         if (p.equals(HERE.below())) return block(w[0]).defaultBlockState();
         if (p.equals(HERE.above())) return block(w[1]).defaultBlockState();
-        if (p.equals(HERE.north()) || p.equals(HERE.south()) || p.equals(HERE.east()) || p.equals(HERE.west())) return block(w[2]).defaultBlockState();
+        if (p.equals(HERE.north())) return block(w[2]).defaultBlockState();
+        if (p.equals(HERE.south())) return block(w[3]).defaultBlockState();
+        if (p.equals(HERE.east())) return block(w[4]).defaultBlockState();
+        if (p.equals(HERE.west())) return block(w[5]).defaultBlockState();
         return block("minecraft:air").defaultBlockState();
     }
 

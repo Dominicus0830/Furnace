@@ -36,18 +36,25 @@ class BlockStateOracleTest {
     static final String UNSUPPORTED = "THREW:org.domi.furnace.compat.nms.UnsupportedNmsCall";
     static final String OPAQUE = "<?>";
     static final String UNMODELED = "UNMODELED:";
-    /** 중립 지도 되짚기 기대 글(탐침 neutralCheck): 판마다 그 자리·아래·위·북·동·두 칸 위의 상태, 아래 유체가 빈가, 지도 밖 메서드 던짐. */
-    static final String NEUTRAL_CHECK = String.join("\n",
-            world("minecraft:stone{}", "minecraft:air{}", "minecraft:air{}", true),
-            world("minecraft:air{}", "minecraft:air{}", "minecraft:air{}", true),
-            world("minecraft:water{level=0}", "minecraft:stone{}", "minecraft:glass{}", false),
-            world("minecraft:dirt{}", "minecraft:water{level=0}", "minecraft:oak_fence{east=false, north=false, south=false, waterlogged=false, west=false}", true),
-            world("minecraft:sand{}", "minecraft:dirt{}", "minecraft:stone{}", true)) + "\n";
+    /** 중립 지도 되짚기 기대 글(탐침 neutralCheck): 판마다 그 자리·아래·위·북·남·동·서·두 칸 위의 상태, 아래 유체가 빈가, 지도 밖 메서드 던짐. */
+    static final String NEUTRAL_CHECK;
 
-    private static String world(String below, String above, String side, boolean belowFluidEmpty) {
+    static {
+        String air = "minecraft:air{}", stone = "minecraft:stone{}", glass = "minecraft:glass{}";
+        String fence = "minecraft:oak_fence{east=false, north=false, south=false, waterlogged=false, west=false}";
+        NEUTRAL_CHECK = String.join("\n",
+                world(stone, air, true, air, air, air, air),
+                world(air, air, true, air, air, air, air),
+                world("minecraft:water{level=0}", stone, false, glass, glass, glass, glass),
+                world("minecraft:dirt{}", "minecraft:water{level=0}", true, fence, fence, fence, fence),
+                world("minecraft:sand{}", "minecraft:dirt{}", true, stone, stone, stone, stone),
+                world(air, air, true, stone, air, air, air)) + "\n";
+    }
+
+    private static String world(String below, String above, boolean belowFluidEmpty, String north, String south, String east, String west) {
         String air = "state:minecraft:air{}";
-        return "state:minecraft:oak_log{axis=y};state:" + below + ";state:" + above + ";state:" + side + ";state:" + side + ";" + air + ";" + belowFluidEmpty
-                + ";UNMODELED:BlockGetter.getBlockEntity";
+        return "state:minecraft:oak_log{axis=y};state:" + below + ";state:" + above + ";state:" + north + ";state:" + south + ";state:" + east + ";state:" + west + ";"
+                + air + ";" + belowFluidEmpty + ";UNMODELED:BlockGetter.getBlockEntity";
     }
     /** 상수 관용구 → 바닐라 몸통이 모든 입력에서 돌려주는 그 객체(탐침의 정준 글). 다른 증명된 줄과 섞인 틀린 연결 카나리로 구분력을 본다. */
     static final Map<String, String> CONSTANTS = Map.of("block-shape-empty", "shape:EMPTY", "block-shape-full", "shape:BLOCK");
