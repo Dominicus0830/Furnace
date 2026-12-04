@@ -155,7 +155,7 @@ class NmsDetachedBukkitEntityTest {
     /** 월드 밖 엔티티의 영속 데이터: 읽고 쓰고, 넣은 뒤에도 같은 값. 콜백이 던지면 아무것도 바뀌지 않는다. */
     @Test
     void persistentDataOfADetachedEntityIsKeptWhenAdded() {
-        Entity pig = create("minecraft:pig", 0.5, 52.5);
+        Entity pig = create("minecraft:pig", 0.5, 10.5);
         CraftEntity b = pig.getBukkitEntity();
         var key = new org.bukkit.NamespacedKey("furnace", "detached_test");
         var other = new org.bukkit.NamespacedKey("furnace", "other");
@@ -178,7 +178,7 @@ class NmsDetachedBukkitEntityTest {
 
     @Test
     void aThrowingPersistentDataEditLeavesTheDetachedEntityUnchanged() {
-        Entity cow = create("minecraft:cow", 0.5, 53.5);
+        Entity cow = create("minecraft:cow", 0.5, 11.5);
         var key = new org.bukkit.NamespacedKey("furnace", "atomic");
         var pdc = cow.getBukkitEntity().getPersistentDataContainer();
         pdc.set(key, org.bukkit.persistence.PersistentDataType.INTEGER, 1);
@@ -384,7 +384,7 @@ class NmsDetachedBukkitEntityTest {
 
     @Test
     void teleportOfARemovedDetachedEntityIsFalseAndToAnotherWorldIsAClearError() {
-        Entity cow = create("minecraft:cow", 0.5, 51.5);
+        Entity cow = create("minecraft:cow", 0.5, 9.5);
         CraftEntity b = cow.getBukkitEntity();
         var other = org.bukkit.Bukkit.getWorlds().stream().filter(w -> !w.equals(world)).findFirst();
         other.ifPresent(w -> assertThrows(UnsupportedFeature.class, () -> b.teleport(new org.bukkit.Location(w, 0, 80, 0))));
@@ -530,10 +530,75 @@ class NmsDetachedBukkitEntityTest {
         var ex = assertThrows(UnsupportedOperationException.class, () -> on(() -> vehicle.addPassenger(d)));
         assertTrue(ex.getMessage().contains("not in a world yet"), ex.getMessage());
         on(() -> { vehicle.remove(); return null; });
-        // 월드 밖 탈것·승객: 서버에 대응 조작이 없어 분명히 던진다
+        // 월드 밖 승객이 월드 탈것에 타거나 월드 승객이 월드 밖 탈것에 타는 것(섞임)은 아직 못 한다
         Entity other = create("minecraft:cow", 1.5, 28.5);
-        assertThrows(UnsupportedFeature.class, () -> d.addPassenger(other.getBukkitEntity()));
+        CraftEntity inWorld = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 30.5), org.bukkit.entity.EntityType.COW));
+        assertThrows(UnsupportedFeature.class, () -> other.getBukkitEntity().addPassenger(inWorld));
+        on(() -> { inWorld.remove(); return null; });
         assertEquals(List.of(), d.getPassengers());
+    }
+
+    /** Paper: 월드 밖 엔티티끼리의 강제 태우기·내리기·내보내기(탑승 이벤트 없음 — valid 가 아니다), 순환·같은 탈것은 거짓, teleport 는 탄 것은 내리고 탈것은 거짓. */
+    @Test
+    void detachedEntitiesCanRideEachOtherLikePaper() {
+        Entity boat = create("minecraft:boat", 4.5, 12.5), pig = create("minecraft:pig", 4.5, 13.5), cow = create("minecraft:cow", 5.5, 13.5);
+        CraftEntity vb = boat.getBukkitEntity(), vp = pig.getBukkitEntity(), vc = cow.getBukkitEntity();
+        List<String> events = new CopyOnWriteArrayList<>();
+        server.api().events().subscribe(server.plugin(CompatTestPlugin.class), org.domi.furnace.api.event.entity.EntityMountEvent.class,
+                org.domi.furnace.api.event.EventPriority.NORMAL, false, e -> events.add("mount"));
+        server.api().events().subscribe(server.plugin(CompatTestPlugin.class), org.domi.furnace.api.event.entity.EntityDismountEvent.class,
+                org.domi.furnace.api.event.EventPriority.NORMAL, false, e -> events.add("dismount"));
+        try {
+            assertTrue(vb.addPassenger(vp));
+            assertFalse(vb.addPassenger(vp), "같은 탈것이면 거짓");
+            assertTrue(vb.addPassenger(vc));
+            assertEquals(List.of(vp, vc), vb.getPassengers());
+            assertSame(vb, vp.getVehicle());
+            assertTrue(vp.isInsideVehicle());
+            assertFalse(vb.isEmpty());
+            assertFalse(vp.addPassenger(vb), "탈것 사슬에 자기가 있으면 거짓");
+            assertEquals(List.of(), events, "월드 밖은 valid 가 아니라 탑승·내림 이벤트가 없다");
+
+            // 저장: Passengers 에 탄 순서로(승객은 id 포함)
+            var tag = new net.minecraft.nbt.CompoundTag();
+            assertTrue(boat.save(tag));
+            var list = tag.getList("Passengers", 10);
+            assertEquals(2, list.size());
+            assertEquals("minecraft:pig", list.getCompound(0).getString("id"));
+            assertEquals("minecraft:cow", list.getCompound(1).getString("id"));
+            assertFalse(pig.save(new net.minecraft.nbt.CompoundTag()), "탄 엔티티의 save 는 거짓(saveAsPassenger 는 된다)");
+            assertTrue(pig.saveAsPassenger(new net.minecraft.nbt.CompoundTag()));
+
+            // teleport: 탈것은 거짓, 승객은 내려서 옮긴다
+            var to = new Location(world, at.x() + 8.5, at.y(), at.z() + 8.5);
+            assertFalse(vb.teleport(to));
+            assertTrue(vp.teleport(to));
+            assertFalse(vp.isInsideVehicle());
+            assertEquals(List.of(vc), vb.getPassengers());
+
+            assertTrue(vb.eject());
+            assertFalse(vb.eject());
+            assertEquals(List.of(), vb.getPassengers());
+            assertFalse(vc.isInsideVehicle());
+            assertTrue(vb.addPassenger(vp));
+            assertTrue(vb.removePassenger(vp));
+            assertFalse(vp.isInsideVehicle());
+            assertEquals(List.of(), events);
+        } finally {
+            events.add("done");
+        }
+    }
+
+    /** 월드 밖에서 태운 묶음은 넣을 때 그대로 타 있다. */
+    @Test
+    void detachedRidingGroupKeepsItsLinksWhenAdded() {
+        Entity boat = create("minecraft:boat", 6.5, 12.5), pig = create("minecraft:pig", 6.5, 13.5);
+        CraftEntity vb = boat.getBukkitEntity(), vp = pig.getBukkitEntity();
+        assertTrue(vb.addPassenger(vp));
+        on(() -> { level.addFreshEntityWithPassengers(boat, SpawnReason.CUSTOM); return null; });
+        assertEquals(List.of(vp), on(vb::getPassengers));
+        assertSame(vb, on(vp::getVehicle));
+        on(() -> { vp.remove(); vb.remove(); return null; });
     }
 
     // ------------------------------------------------------------------ 필수 6: 기록 방식·분류표
@@ -642,5 +707,11 @@ class NmsDetachedBukkitEntityTest {
         @Override public void markRemoved() {}
 
         @Override public boolean hasLinks() { return false; }
+        @Override public List<org.domi.furnace.api.entity.Entity> linkedPassengers() { return List.of(); }
+        @Override public org.domi.furnace.api.entity.Entity linkedVehicle() { return null; }
+        @Override public boolean linkRide(DetachedEntityHandle.Backing vehicle) { return false; }
+        @Override public Object bukkitEntity() { return null; }
+        @Override public boolean linkDismount() { return false; }
+        @Override public boolean linkEject() { return false; }
     }
 }

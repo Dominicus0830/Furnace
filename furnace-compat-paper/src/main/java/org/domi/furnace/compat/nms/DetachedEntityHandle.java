@@ -86,6 +86,24 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
 
         /** 탈것·승객이 달려 있는가(월드 밖에서 서로 태운 것). */
         boolean hasLinks();
+
+        /** 이 엔티티의 Bukkit 엔티티(월드 밖에서 만든 그 객체). */
+        Object bukkitEntity();
+
+        /** 월드 밖에서 이 엔티티에 탄 승객(탄 순서)의 상태 손잡이. 호출하는 쪽은 {@link #lock} 을 잡지 않는다. */
+        List<Entity> linkedPassengers();
+
+        /** 이 엔티티가 월드 밖에서 탄 탈것의 손잡이(없으면 null). */
+        Entity linkedVehicle();
+
+        /** Paper startRiding(vehicle, true): 탔으면 참(같은 탈것·사슬 순환이면 거짓, 타 있으면 먼저 내린다). */
+        boolean linkRide(Backing vehicle);
+
+        /** 탈것에서 내린다(타고 있었으면 참). */
+        boolean linkDismount();
+
+        /** 승객을 모두 내린다(있었으면 참). */
+        boolean linkEject();
     }
 
     /** 이 엔티티가 서버에서 살아 있는 몹인가·생물인가에 맞는 핸들을 만든다(Compat 가 Paper 와 같은 Craft 종류를 고르는 재료). */
@@ -124,7 +142,16 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
     public boolean stillDetached() { return src.target() == null; }
 
     /** 월드 밖에서 서로 태운 탈것·승객이 달려 있는가(Paper {@code isVehicle()||isPassenger()} 의 월드 밖 판). 잠금 안에서 읽는다. */
-    public boolean hasRidingLinks() { synchronized (src.lock()) { return src.hasLinks(); } }
+    public boolean hasRidingLinks() { return src.hasLinks(); }
+
+    /** 월드 밖에서 만든 Bukkit 엔티티(같은 엔티티는 늘 같은 객체 — Paper 의 getBukkitEntity). */
+    public Object bukkitEntity() { return src.bukkitEntity(); }
+
+    /** 월드 밖에서 누가 탔는가(Paper {@code isVehicle()}). */
+    public boolean isVehicle() { return !src.linkedPassengers().isEmpty(); }
+
+    /** 월드 밖에서 탄 탈것에서 내린다(teleport 의 stopRiding). */
+    public boolean dismount() { return src.linkDismount(); }
 
     @Override public UUID uniqueId() { synchronized (src.lock()) { return src.uuid(); } }
 
@@ -287,14 +314,14 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
     enum Policy {
         /** 세션에서 읽는다(기록 안 함). */
         READ,
+        /** 월드 밖 엔티티끼리의 탑승 연결(세션이 아니라 shim 의 연결 표에 쓴다 — 넣을 때 서버가 묶음째 태운다). */
+        RIDE,
         /** 세션에 재생하고 기록한다. */
         WRITE,
         /** 이 클래스가 직접 답한다. */
         OVERRIDE,
-        /** 탈것·승객: 달린 것이 없으면 빈 답, 있으면 지원 안 함. */
-        LINKS,
-        /** 다른 엔티티가 끼는 쓰기 — 월드 밖에서는 서버에 대응 조작이 없다. */
-        UNSUPPORTED
+        /** 탈것·승객: 월드 밖에서 서로 태운 연결을 읽는다(넣은 뒤에는 서버에서). */
+        LINKS
     }
 
     /**
@@ -312,7 +339,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
             POLICY.put(es + n, Policy.WRITE);
         }
         for (String n : new String[] {"passengers", "vehicle"}) POLICY.put(es + n, Policy.LINKS);
-        for (String n : new String[] {"addPassenger", "removePassenger", "ejectPassengers", "leaveVehicle"}) POLICY.put(es + n, Policy.UNSUPPORTED);
+        for (String n : new String[] {"addPassenger", "removePassenger", "ejectPassengers", "leaveVehicle"}) POLICY.put(es + n, Policy.RIDE);
         for (String n : new String[] {"health", "maxHealth", "tamed", "effects", "effect", "isCollidable", "attribute", "attributes"}) POLICY.put(ls + n, Policy.READ);
         for (String n : new String[] {"setHealth", "addEffect", "removeEffect", "clearEffects", "setCollidable", "registerAttribute"}) POLICY.put(ls + n, Policy.WRITE);
         for (String n : new String[] {"isSmall", "isMarker", "hasArms", "hasBasePlate"}) POLICY.put(as + n, Policy.READ);
@@ -367,13 +394,11 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
             switch (p) {
                 case OVERRIDE:
                     return override(m, path);
-                case UNSUPPORTED:
-                    throw new UnsupportedFeature("EntityState#" + m.getName() + " of an entity that is not in a world",
-                            "riding needs both entities in the same world - add the entities first (the server has no recorded operation for it)");
+                case RIDE:
+                    return ride(m, args);
                 case LINKS:
-                    if (src.target() == null && !src.hasLinks()) return m.getReturnType() == List.class ? List.of() : Optional.empty();
                     if (src.target() != null) return wrap(call(path, false), path);
-                    throw new UnsupportedFeature("EntityState#" + m.getName() + " of an entity that is not in a world", "its riders were set before it was added - add them first");
+                    return m.getName().equals("passengers") ? src.linkedPassengers() : Optional.ofNullable(src.linkedVehicle());
                 case READ:
                     return wrap(call(path, false), path);
                 case WRITE:
@@ -384,6 +409,31 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 default:
                     throw new AssertionError(p);
             }
+        }
+
+        /** 월드 밖 엔티티끼리의 탑승(Paper 는 valid 가 아니면 탑승 이벤트를 안 낸다). 넣는 중이거나 한쪽이 월드 엔티티면 아직 못 한다. */
+        private Object ride(Method m, Object[] args) {
+            if (src.target() != null) throw rideUnsupported(m, "the entity is being added to a world");
+            switch (m.getName()) {
+                case "addPassenger": {
+                    if (!(args[0] instanceof DetachedEntityHandle p) || p.src.target() != null) {
+                        throw rideUnsupported(m, "riding between an entity in a world and one that is not is not supported - add both first");
+                    }
+                    return p.src.linkRide(src);
+                }
+                case "removePassenger":
+                    return args[0] instanceof DetachedEntityHandle p && p.src.linkedVehicle() == DetachedEntityHandle.this && p.src.linkDismount();
+                case "ejectPassengers":
+                    return src.linkEject();
+                case "leaveVehicle":
+                    return src.linkDismount();
+                default:
+                    throw new AssertionError(m);
+            }
+        }
+
+        private UnsupportedFeature rideUnsupported(Method m, String why) {
+            return new UnsupportedFeature("EntityState#" + m.getName() + " of an entity that is not in a world", why);
         }
 
         private Object override(Method m, List<Call> path) {
