@@ -205,25 +205,53 @@ public final class CompatPaperSchedulers {
 
         private org.domi.furnace.api.entity.Entity handle() { return entity.furnaceHandle(); }
 
+        /** 아직 월드에 없는 엔티티면 그 엔티티의 쌓는 곳(Paper 는 틱이 있어야 돈다 — 넣은 뒤부터), 아니면 null. */
+        private org.domi.furnace.compat.nms.DeferredEntityTasks deferred() {
+            return handle() instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached() ? d.deferredTasks() : null;
+        }
+
         @Override
         public boolean execute(Plugin plugin, Runnable run, Runnable retired, long delay) {
             if (run == null) throw new IllegalArgumentException("Task may not be null");
+            var queue = deferred();
+            if (queue != null) {
+                return queue.add(owner(plugin), false, e -> {
+                    core().entity().execute(owner(plugin), e, run, retired, delay);
+                    return null;
+                }, retired) != null;
+            }
             return guard(() -> core().entity().execute(owner(plugin), handle(), run, retired, delay));
         }
 
         @Override
         public ScheduledTask run(Plugin plugin, Consumer<ScheduledTask> task, Runnable retired) {
-            return schedule(plugin, task, c -> core().entity().run(owner(plugin), handle(), c, retired));
+            return entitySchedule(plugin, task, false, retired, (e, c) -> core().entity().run(owner(plugin), e, c, retired));
         }
 
         @Override
         public ScheduledTask runDelayed(Plugin plugin, Consumer<ScheduledTask> task, Runnable retired, long delayTicks) {
-            return schedule(plugin, task, c -> core().entity().runDelayed(owner(plugin), handle(), c, retired, delayTicks));
+            return entitySchedule(plugin, task, false, retired, (e, c) -> core().entity().runDelayed(owner(plugin), e, c, retired, delayTicks));
         }
 
         @Override
         public ScheduledTask runAtFixedRate(Plugin plugin, Consumer<ScheduledTask> task, Runnable retired, long initialDelayTicks, long periodTicks) {
-            return schedule(plugin, task, c -> core().entity().runAtFixedRate(owner(plugin), handle(), c, retired, initialDelayTicks, periodTicks));
+            return entitySchedule(plugin, task, true, retired, (e, c) -> core().entity().runAtFixedRate(owner(plugin), e, c, retired, initialDelayTicks, periodTicks));
+        }
+
+        private ScheduledTask entitySchedule(Plugin plugin, Consumer<ScheduledTask> task, boolean repeating, Runnable retired,
+                                             java.util.function.BiFunction<org.domi.furnace.api.entity.Entity, Consumer<CompatTask>, CompatTask> start) {
+            var queue = deferred();
+            if (queue == null) return schedule(plugin, task, c -> start.apply(handle(), c));
+            if (task == null) throw new IllegalArgumentException("Task may not be null");
+            PaperTask pt = new PaperTask(plugin);
+            Consumer<CompatTask> c = t -> {
+                pt.bind(t);
+                task.accept(pt);
+            };
+            CompatTask deferred = queue.add(owner(plugin), repeating, e -> guard(() -> start.apply(e, c)), retired);
+            if (deferred == null) return null;   // 지운 엔티티
+            pt.bind(deferred);
+            return pt;
         }
     }
 }

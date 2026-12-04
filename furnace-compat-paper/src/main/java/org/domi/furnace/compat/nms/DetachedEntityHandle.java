@@ -87,6 +87,12 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         /** 탈것·승객이 달려 있는가(월드 밖에서 서로 태운 것). */
         boolean hasLinks();
 
+        /** 넣기 전에 쌓은 스케줄러 예약(넣으면 서버 엔티티로 넘기고, 넣지 않고 지우면 retired 콜백을 부른다). */
+        DeferredEntityTasks deferredTasks();
+
+        /** 지웠다고 표시한 뒤 불린다 — 쌓인 스케줄러 예약의 retired 콜백을 부른다(잠금 밖에서). */
+        void retireTasks();
+
         /** 이 엔티티의 Bukkit 엔티티(월드 밖에서 만든 그 객체). */
         Object bukkitEntity();
 
@@ -144,6 +150,9 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
     /** 월드 밖에서 서로 태운 탈것·승객이 달려 있는가(Paper {@code isVehicle()||isPassenger()} 의 월드 밖 판). 잠금 안에서 읽는다. */
     public boolean hasRidingLinks() { return src.hasLinks(); }
 
+    /** 넣기 전 스케줄러 예약(Paper EntityScheduler 는 엔티티 틱이 있어야 돈다 — 월드 밖은 넣은 뒤부터). */
+    public DeferredEntityTasks deferredTasks() { return src.deferredTasks(); }
+
     /** 월드 밖에서 만든 Bukkit 엔티티(같은 엔티티는 늘 같은 객체 — Paper 의 getBukkitEntity). */
     public Object bukkitEntity() { return src.bukkitEntity(); }
 
@@ -181,6 +190,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
     @Override public TaskScheduler scheduler() { throw unsupported("Entity#getScheduler"); }
 
     @Override public EntityScheduler entityScheduler() { throw unsupported("Entity#getScheduler"); }
+
 
     /** 영속 데이터: 넣는 중·넣은 뒤는 서버 엔티티, 아직 월드에 없으면 서버 빈 레벨 세션의 엔티티(그 안의 값이 넣을 때 재생된다). */
     @Override
@@ -449,11 +459,16 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 case "remove": {
                     Entity t = src.target();
                     if (t != null) return onTarget(t, path, true);
+                    boolean marked = false;
                     synchronized (src.lock()) {
                         if (src.target() == null) {
                             src.markRemoved();
-                            return null;
+                            marked = true;
                         }
+                    }
+                    if (marked) {
+                        src.retireTasks();   // 잠금 밖에서 — retired 콜백은 플러그인 코드다
+                        return null;
                     }
                     return onTarget(src.target(), path, true);
                 }
