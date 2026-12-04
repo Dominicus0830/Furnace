@@ -1130,15 +1130,15 @@ public final class World {
 
     public WorldClock clock() { return clock; }
 
-    /** 바닐라 Level.skyDarken 칸 — {@link #updateSkyBrightness}가 매 전역 틱 정한다(첫 틱 전은 -1: 그때그때 계산). 아무 스레드가 읽는다. */
-    private volatile int skyDarken = -1;
+    /** 바닐라 Level.skyDarken 칸 — {@link #updateSkyBrightness}가 매 전역 틱 정한다(첫 틱 전은 바닐라 초기값 0). 아무 스레드가 읽는다. */
+    private volatile int skyDarken = 0;
 
-    /** 저장 칸 그대로(첫 틱 전은 -1). */
+    /** 저장 칸 그대로. 서버 레벨은 이 값을 읽는다(저장 칸이 없는 시험용 서비스만 그때그때 계산). */
     public int skyDarkenCached() { return skyDarken; }
 
-    /** 바닐라 Level.getSkyDarken(): 저장 칸 값(첫 틱 전은 바닐라 초기값 0). */
+    /** 바닐라 Level.getSkyDarken(): 저장 칸 값. */
     @org.domi.furnace.server.port.PortAnyThread
-    public int getSkyDarken() { return Math.max(skyDarken, 0); }
+    public int getSkyDarken() { return skyDarken; }
 
     /** 바닐라 Level.isDay(): 고정 시각이 없고 skyDarken < 4. */
     @org.domi.furnace.server.port.PortAnyThread

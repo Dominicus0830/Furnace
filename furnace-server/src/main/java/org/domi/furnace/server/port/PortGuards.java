@@ -51,6 +51,12 @@ public final class PortGuards {
      * check=pos 빠른 길: 지금 스레드가 칸 (x, z) 의 주인 region 스레드면(전역 빌림 구간이면 빌려서라도) 그 region 레벨 — 바닐라 무작위 틱이 블록에 넘기는
      * 것과 같은 객체. 아니면(다른 region·로드 안 된 곳) null. 주인이면 region 을 한 번만 찾는다.
      */
+    /** 월드 가로 ±3천만 밖(바닐라 LevelReader 의 -30000000 <= x,z < 30000000 검사 밖)인가. 받는 쪽이 이 서버 월드 손잡이인지는 먼저 확인한다. 아무 스레드. */
+    public static boolean outsideWorld(World world, String what, int x, int z) {
+        handle(world, what);
+        return x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000;
+    }
+
     public static BlockLevel ownedLevel(World world, int x, int z) {
         org.domi.furnace.server.world.World w = handle(world, "port").handle();
         int cx = x >> 4, cz = z >> 4;

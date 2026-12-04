@@ -128,6 +128,12 @@ class PortBridgeLevelReadsTest {
         int[] both = on(p, () -> new int[] {LevelChunkStoragePorts.LevelReader$getMaxLocalRawBrightness(level, p), serverLevel(p).getMaxLocalRawBrightness(pos(p))});
         assertEquals(both[1], both[0]);
         assertTrue(both[0] >= 0 && both[0] <= 15);
+        // 월드 밖(가로 ±3천만): 바닐라처럼 지역 검사 없이 바로 15 — 시험 스레드·틱 스레드 어느 쪽에서도
+        for (int[] c : new int[][] {{30000000, 0}, {-30000001, 5}, {7, 30000000}, {0, -30000001}}) {
+            BlockPos far = new BlockPos(c[0], Y, c[1]);
+            assertEquals(15, LevelChunkStoragePorts.LevelReader$getMaxLocalRawBrightness(level, far), "test thread " + far);
+            assertEquals(15, (int) server.onGlobal(() -> LevelChunkStoragePorts.LevelReader$getMaxLocalRawBrightness(level, far)), "global thread " + far);
+        }
     }
 
     // ───────────── levelEvent: 64칸 안의 플레이어에게 패킷 ─────────────

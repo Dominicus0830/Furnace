@@ -11,7 +11,7 @@ class net.minecraft.world.level.gameevent.vibrations.VibrationSystem = world.gam
 class net.minecraft.world.level.Level = world.World kind=level
   getGameTime()J -> gameTime check=any
 # Level.getSkyDarken/isDay/isNight: 바닐라는 ServerLevel.tick 이 updateSkyBrightness 로 정해 둔 skyDarken 칸(첫 틱 전 0)을 읽는다. isDay = !hasFixedTime && skyDarken < 4,
-# isNight = !hasFixedTime && !isDay. 서버 World 가 같은 칸(전역 틱이 날씨 진행·밤 건너뛰기 뒤, 시간 진행 전에 갱신)과 같은 식 — check=any
+# isNight = !hasFixedTime && !isDay. 서버 World 가 같은 칸(첫 틱 전 0, 전역 틱이 날씨 진행·밤 건너뛰기 뒤·시간 진행 전에 갱신)과 같은 식 — check=any
   getSkyDarken()I -> getSkyDarken check=any
   isDay()Z -> isDay check=any
   isNight()Z -> isNight check=any
@@ -22,13 +22,13 @@ class net.minecraft.world.level.LevelAccessor = block.BlockLevel kind=level
 # LevelAccessor.levelEvent(type, pos, data) = levelEvent(null, type, pos, data): 64칸 안의 같은 차원 플레이어에게 LevelEvent 패킷(전역 아님)
   levelEvent(ILnet/minecraft/core/BlockPos;I)V -> levelEvent check=pos
 # Level.isRainingAt: 바닐라·Paper isRaining → canSeeSky → MOTION_BLOCKING 높이(getHeightmapPos) > y 면 거짓 → 바이옴 강수(getPrecipitationAt) == RAIN.
-# 서버 ChunkLevel.isRainingAt 이 같은 순서(BlockLevel 기본은 거짓이고 region 레벨 ChunkLevel 이 덮어쓴다)
+# 서버 ChunkLevel.isRainingAt 이 같은 순서(region 레벨은 ChunkLevel 이라 BlockLevel 의 기본(거짓)이 아니라 이 구현이 불린다)
 class net.minecraft.world.level.Level = block.BlockLevel kind=level
   isRainingAt(Lnet/minecraft/core/BlockPos;)Z -> isRainingAt check=pos
-# Level.blockEntityChanged: hasChunkAt(pos) 이면 그 청크를 저장 표시(setUnsaved(true)) = 서버 markDirty(region 저장 목록에 올림)
+# Level.blockEntityChanged: hasChunkAt(pos) 이면 그 청크를 저장 표시(setUnsaved(true)) = 서버 markDirty(청크 자체를 dirty 로 + region 저장 목록에 올림)
   blockEntityChanged(Lnet/minecraft/core/BlockPos;)V -> blockEntityChanged check=pos
 # LevelReader.isWaterAt: getFluidState(pos).is(FluidTags.WATER) = 서버 Fluids.isWater(물·흐르는 물)
 class net.minecraft.world.level.LevelReader = block.BlockLevel kind=level
   isWaterAt(Lnet/minecraft/core/BlockPos;)Z -> isWaterAt check=pos
-# LevelReader.getMaxLocalRawBrightness(pos) = getMaxLocalRawBrightness(pos, getSkyDarken()), 가로 ±3천만 밖은 15, 안은 getRawBrightness
-  getMaxLocalRawBrightness(Lnet/minecraft/core/BlockPos;)I -> getMaxLocalRawBrightness check=pos
+# LevelReader.getMaxLocalRawBrightness(pos) = getMaxLocalRawBrightness(pos, getSkyDarken()), 가로 ±3천만 밖은 지역 검사 없이 바로 15(outside=15), 안은 getRawBrightness
+  getMaxLocalRawBrightness(Lnet/minecraft/core/BlockPos;)I -> getMaxLocalRawBrightness check=pos outside=15

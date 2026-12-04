@@ -162,6 +162,13 @@ class PortSpecTest {
     }
 
     @Test
+    void outsideWorldFlag() {
+        assertEquals(List.of(), spec5(H5, ACCESSOR, "  a(Lnet/minecraft/core/BlockPos;)I -> a check=pos outside=15").problems);
+        problem5("outside=<int> only goes on check=pos lines returning int", H5, ACCESSOR, "  a(Lnet/minecraft/core/BlockPos;)Z -> a check=pos outside=1");
+        problem5("outside= needs an int", H5, ACCESSOR, "  a(Lnet/minecraft/core/BlockPos;)I -> a check=pos outside=x");
+    }
+
+    @Test
     void blockEntityReceiverRules() {
         assertEquals(List.of(), spec(HEAD, COMPARATOR, "  getOutputSignal()I -> getOutputSignal check=pos", "  setOutputSignal(I)V -> setOutputSignal check=pos",
                 "  a(Lnet/minecraft/core/BlockPos;)V -> a check=pos").problems);
