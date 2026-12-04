@@ -24,15 +24,15 @@ import org.junit.jupiter.api.Test;
  * 블록 모두를 받는 쪽으로 둔다.
  *
  * <p>센다: 증명(모든 받는 쪽에서 같음 + 속성이 하나 이상 + 두 번째 부름이 중복 예외), 받는 쪽 없음, shim "아직 지원 안 함". 다름은 실패.
- * 카나리: 목록에서 이웃한 증명된 줄 A·B 의 바닐라 속성 목록이 갈리면, shim B 의 속성 목록은 바닐라 A 의 것과 달라야 한다(견주기가 속성
- * 목록에 민감한지). CI 로그에는 숫자만, 이름 든 표는 build/ 에만.
+ * 카나리(잘못 이은 몸통): 증명된 줄 A 의 받는 블록에서 shim 관용구 몸통을 직접 부른다 — A 의 값으로 부르면 바닐라 A 와 같아야 하고(되짚기),
+ * 이웃한 줄 B 의 값으로 부르면(바닐라 A·B 의 속성 목록이 갈릴 때) 바닐라 A 와 달라야 한다. CI 로그에는 숫자만, 이름 든 표는 build/ 에만.
  */
 @Tag("full-shells")
 class StateDefinitionOracleTest {
     static final String UNSUPPORTED = "THREW:org.domi.furnace.compat.nms.UnsupportedNmsCall";
     static final String DUPLICATE = "THREW:java.lang.IllegalArgumentException:";
 
-    record Proved(String label, String vanillaProps, String shimProps) {}
+    record Proved(String label, String receiver, String values, String vanillaProps) {}
 
     @Test
     void linkedStateDefinitionsMatchVanilla() throws Exception {
@@ -129,19 +129,26 @@ class StateDefinitionOracleTest {
                         table.append("| ").append(label).append(" | ").append(receivers.length).append(" | shim unsupported |\n");
                     } else {
                         proved++;
-                        provedList.add(new Proved(label, props(firstVanilla), props(firstShim)));
+                        String idiom = m0.idiom();
+                        provedList.add(new Proved(label, receivers[0], idiom.substring(idiom.indexOf(',') + 1).trim(), props(firstVanilla)));
                         table.append("| ").append(label).append(" | ").append(receivers.length).append(" | proved (").append(props(firstVanilla).split("\n").length)
                                 .append(" properties").append(viaSuper ? ", via super" : "").append(") |\n");
                     }
                 }
-                // 카나리: 이웃한 증명된 줄 A·B 의 바닐라 속성 목록이 갈리면 shim B 의 목록은 바닐라 A 와 달라야 한다
-                for (int i = 0; i + 1 < provedList.size(); i++) {
-                    Proved a = provedList.get(i), b = provedList.get(i + 1);
+                // 카나리(잘못 이은 몸통): 증명된 줄 A 의 받는 블록에서 shim 관용구 몸통을 직접 부른다 — A 의 값이면 바닐라 A 와 같아야 하고(되짚기),
+                // 이웃한 줄 B 의 값이면(바닐라 A·B 의 속성 목록이 갈릴 때) 바닐라 A 와 달라야 한다
+                for (int i = 0; i < provedList.size(); i++) {
+                    Proved a = provedList.get(i);
+                    String own = s.call("defineWith", a.receiver(), a.values());
+                    if (!own.equals(a.vanillaProps())) failures.add("canary control: the idiom body called with its own values differs: " + a.label());
+                    if (i + 1 == provedList.size()) continue;
+                    Proved b = provedList.get(i + 1);
                     if (a.vanillaProps().equals(b.vanillaProps())) continue;
-                    if (!b.shimProps().equals(a.vanillaProps())) canaryCaught++;
+                    String wrongBody = s.call("defineWith", a.receiver(), b.values());
+                    if (!wrongBody.equals(a.vanillaProps())) canaryCaught++;
                     else {
                         canaryMissed++;
-                        failures.add("canary missed: " + a.label() + " vs " + b.label());
+                        failures.add("canary missed: " + a.label() + " linked with the values of " + b.label());
                     }
                 }
             } finally {

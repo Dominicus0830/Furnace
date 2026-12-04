@@ -34,7 +34,8 @@ class BlockStateOracleTest {
     static final String UNSUPPORTED = "THREW:org.domi.furnace.compat.nms.UnsupportedNmsCall";
     static final String OPAQUE = "<?>";
 
-    record Member(String owner, String name, String desc) {}
+    /** idiom: 줄의 대상 글(@idiom( 뒤, 닫는 괄호 앞). */
+    record Member(String owner, String name, String desc, String idiom) {}
 
     record Proved(Member m, String name, String receiver) {}
 
@@ -236,7 +237,9 @@ class BlockStateOracleTest {
                 if (owner == null || arrow < 0 || !t.substring(arrow + 4).startsWith("@idiom(") || !want.test(t.substring(arrow + 4 + 7))) continue;
                 String sig = t.substring(0, arrow);
                 int paren = sig.indexOf('(');
-                out.add(new Member(owner, sig.substring(0, paren), sig.substring(paren)));
+                String target = t.substring(arrow + 4 + 7);
+                int close = target.lastIndexOf(')');
+                out.add(new Member(owner, sig.substring(0, paren), sig.substring(paren), close < 0 ? target : target.substring(0, close)));
             }
         }
         return out;

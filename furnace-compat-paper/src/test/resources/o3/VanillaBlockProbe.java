@@ -95,7 +95,6 @@ public final class VanillaBlockProbe {
      * 같은 짓는 이에 한 번 더 불러 그 결과(중복 속성 예외의 종류·문구)도 적는다. 줄마다 "열쇠\t값". 멤버는 가상 호출이 아니라 그 선언 그대로
      * 부른다(하위 클래스가 덮어쓰고 super 로만 부르는 선언도 그 선언의 몸통을 잰다).
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static String define(String owner, String name, String desc, String receiver) throws Exception {
         Method m = find(Class.forName(owner, false, LOADER), name, desc);
         if (m == null) return "NOMEMBER";
@@ -105,6 +104,15 @@ public final class VanillaBlockProbe {
         StateDefinition.Builder<Block, BlockState> builder = new StateDefinition.Builder<>(b);
         StringBuilder out = new StringBuilder();
         out.append("first\t").append(invokeOnce(h, b, builder)).append('\n');
+        out.append(describe(builder));
+        out.append("again\t").append(invokeOnce(h, b, builder)).append('\n');
+        return out.toString();
+    }
+
+    /** 짓는 이에 든 속성(지도 순서): 줄마다 "propI\t열쇠 속성클래스 이름 값클래스 값|값…". */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static String describe(StateDefinition.Builder<Block, BlockState> builder) throws Exception {
+        StringBuilder out = new StringBuilder();
         java.lang.reflect.Field f = StateDefinition.Builder.class.getDeclaredField("properties");
         f.setAccessible(true);
         int i = 0;
@@ -115,7 +123,6 @@ public final class VanillaBlockProbe {
             out.append("prop").append(i++).append('\t').append(e.getKey()).append(' ').append(p.getClass().getName()).append(' ').append(p.getName())
                     .append(' ').append(p.getValueClass().getName()).append(' ').append(vs).append('\n');
         }
-        out.append("again\t").append(invokeOnce(h, b, builder)).append('\n');
         return out.toString();
     }
 

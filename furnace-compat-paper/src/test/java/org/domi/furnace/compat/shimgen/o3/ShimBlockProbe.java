@@ -35,6 +35,33 @@ public final class ShimBlockProbe {
         server = null;
     }
 
+    /**
+     * shim 에만 있는 카나리 도우미(상태 정의 정답기): 관용구 block-state-define 몸통을 받는 쪽 블록과 주어진 속성 값(쉼표로 이은 a.b.C.F)으로 직접
+     * 불러 짓는 이에 든 속성을 적는다 — 다른 줄의 값으로 부르면 "잘못 이은 몸통"이다.
+     */
+    public static String defineWith(String receiver, String values) throws Throwable {
+        Block b = block(receiver);
+        StateDefinition.Builder<Block, BlockState> builder = new StateDefinition.Builder<>(b);
+        String[] vs = values.split(",");
+        Object[] args = new Object[vs.length + 2];
+        args[0] = b;
+        for (int i = 0; i < vs.length; i++) {
+            String v = vs[i].trim();
+            int dot = v.lastIndexOf('.');
+            Class<?> c = Class.forName(v.substring(0, dot), true, LOADER);
+            java.lang.reflect.Field f = c.getField(v.substring(dot + 1));
+            args[i + 1] = f.get(null);
+        }
+        args[args.length - 1] = builder;
+        java.lang.reflect.Method idiom = null;
+        for (java.lang.reflect.Method m : org.domi.furnace.compat.nms.NmsBlockStateIdioms.class.getMethods()) {
+            if (m.getName().equals("define") && m.getParameterCount() == args.length) idiom = m;
+        }
+        if (idiom == null) throw new IllegalStateException("no block-state-define overload for " + vs.length + " properties");
+        idiom.invoke(null, args);
+        return describe(builder);
+    }
+
     static final String OPAQUE = "<?>";
     static final int[] INTS = {0, 1, 7, 15};
 
@@ -104,7 +131,6 @@ public final class ShimBlockProbe {
      * 같은 짓는 이에 한 번 더 불러 그 결과(중복 속성 예외의 종류·문구)도 적는다. 줄마다 "열쇠\t값". 멤버는 가상 호출이 아니라 그 선언 그대로
      * 부른다(하위 클래스가 덮어쓰고 super 로만 부르는 선언도 그 선언의 몸통을 잰다).
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static String define(String owner, String name, String desc, String receiver) throws Exception {
         Method m = find(Class.forName(owner, false, LOADER), name, desc);
         if (m == null) return "NOMEMBER";
@@ -114,6 +140,15 @@ public final class ShimBlockProbe {
         StateDefinition.Builder<Block, BlockState> builder = new StateDefinition.Builder<>(b);
         StringBuilder out = new StringBuilder();
         out.append("first\t").append(invokeOnce(h, b, builder)).append('\n');
+        out.append(describe(builder));
+        out.append("again\t").append(invokeOnce(h, b, builder)).append('\n');
+        return out.toString();
+    }
+
+    /** 짓는 이에 든 속성(지도 순서): 줄마다 "propI\t열쇠 속성클래스 이름 값클래스 값|값…". */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static String describe(StateDefinition.Builder<Block, BlockState> builder) throws Exception {
+        StringBuilder out = new StringBuilder();
         java.lang.reflect.Field f = StateDefinition.Builder.class.getDeclaredField("properties");
         f.setAccessible(true);
         int i = 0;
@@ -124,7 +159,6 @@ public final class ShimBlockProbe {
             out.append("prop").append(i++).append('\t').append(e.getKey()).append(' ').append(p.getClass().getName()).append(' ').append(p.getName())
                     .append(' ').append(p.getValueClass().getName()).append(' ').append(vs).append('\n');
         }
-        out.append("again\t").append(invokeOnce(h, b, builder)).append('\n');
         return out.toString();
     }
 
