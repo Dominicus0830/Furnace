@@ -120,7 +120,7 @@ public final class PortGen {
     static List<Arg> selfArgs(Cls c) {
         return switch (Recv.of(c.kind())) {
             case BLOCK -> List.of(new Arg("int", "self"));
-            case ENTITY -> List.of(new Arg(ENTITY, "self"));
+            case ENTITY, CHILD -> List.of(new Arg(ENTITY, "self"));   // child: 몹 핸들(껍데기가 쥔 몹)
             case LEVEL -> List.of(new Arg(WORLD, "self"));
             case BLOCKENTITY -> List.of(new Arg("Object", "self"), new Arg(WORLD, "selfW"), new Arg("int", "selfX"), new Arg("int", "selfY"), new Arg("int", "selfZ"));
         };
@@ -256,6 +256,8 @@ public final class PortGen {
         if (m.isStatic()) b.append(c.serverFqcn());
         else b.append(switch (recv) {
             case ENTITY -> "PortKinds.entity(e, " + srv + ", " + w + ")";
+            // child: 몹의 서버 엔티티 → via 접근자 → 서버 딸린 객체(그 클래스인지 확인)
+            case CHILD -> "PortKinds.child(((" + c.viaOwnerFqcn() + ") PortKinds.entity(e, " + c.viaOwnerFqcn() + ".class, " + w + "))." + c.viaAccessor() + "(), " + srv + ", " + w + ")";
             case BLOCK -> "PortKinds.behavior(self, " + srv + ", " + w + ")";
             // pos: 그 칸의 주인 region 레벨 자신이 받는다 / any: 서버 월드(또는 그 월드 서비스) — 모든 스레드에서 읽어도 되는 값
             case LEVEL -> pos ? "PortKinds.level(lv, " + srv + ", " + w + ")"
@@ -349,6 +351,7 @@ public final class PortGen {
         if (recv != null) switch (recv) {
             case BLOCK -> call.add("Peers.block(self, " + w + ")");
             case ENTITY -> call.add("Peers.entity(self, " + w + ")");
+            case CHILD -> call.add("Peers.child(self, " + w + ")");
             case LEVEL -> call.add("Peers.world(self, " + w + ")");
             case BLOCKENTITY -> {
                 // 짝 + 월드 + 제 자리(그 순간 값) — 서버가 제 자리 칸의 주인 region 에서 서버 블록 엔티티를 받는다(짝이 지워졌으면 그 자리에서 다시 찾음)

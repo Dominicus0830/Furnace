@@ -19,7 +19,7 @@ class PortSpecTest {
     static final String RANDOM_TICK = "  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos";
 
     static PortSpec spec(String... lines) {
-        return PortSpec.parse(lines[0].endsWith("area=2") ? "2-entity-core.ports" : "1-block.ports", List.of(lines));
+        return PortSpec.parse(lines[0].endsWith("area=3") ? "3-entity-ai.ports" : lines[0].endsWith("area=2") ? "2-entity-core.ports" : "1-block.ports", List.of(lines));
     }
 
     static void problem(String expect, String... lines) {
@@ -113,8 +113,8 @@ class PortSpecTest {
         assertEquals(List.of(), spec("#furnace-ports 1 1.21.1 area=2", MOB, "  hasRestriction()Z -> hasRestriction check=entity", "  setAggressive(Z)V -> setAggressive check=entity", "  getX(Ljava/lang/String;)I -> g check=entity").problems);
         String h = "#furnace-ports 1 1.21.1 area=2";
         problem("use check=entity", h, MOB, "  a()V -> a check=pure");
-        problem("needs an instance line on a kind=entity class", h, MOB, "  static a()V -> a check=entity");
-        problem("needs an instance line on a kind=entity class", h, "class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block", "  a()V -> a check=entity");
+        problem("needs an instance line on a kind=entity", h, MOB, "  static a()V -> a check=entity");
+        problem("needs an instance line on a kind=entity", h, "class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block", "  a()V -> a check=entity");
         problem("takes only primitive and String arguments", h, MOB, "  a(Lnet/minecraft/core/BlockPos;)V -> a check=entity");
         problem("no port kind for argument type", h, MOB, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=entity");
         problem("no port kind for return type", h, MOB, "  a()Lnet/minecraft/world/entity/Entity; -> a check=entity");
@@ -134,6 +134,34 @@ class PortSpecTest {
         String stubs = PortGen.generate("compat", List.of(s)).get("org/domi/furnace/compat/nms/port/gen/EntityCorePorts.java");
         assertTrue(stubs.contains("b().mob$hasRestriction(Peers.entity(self, W0));"), stubs);
         assertTrue(stubs.contains("b().mob$setAggressive(Peers.entity(self, W1), a0);"), stubs);
+        assertTrue(!stubs.contains("org.domi.furnace.server."), stubs);
+    }
+
+    static final String MOVE = "class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.MoveControl kind=child via=entity.Mob#getMoveControl";
+
+    @Test
+    void childReceiverRules() {
+        String h = "#furnace-ports 1 1.21.1 area=3";
+        assertEquals(List.of(), spec(h, MOVE, "  hasWanted()Z -> hasWanted check=entity", "  getWantedX()D -> getWantedX check=entity").problems);
+        problem("kind=child needs via=", h, "class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.MoveControl kind=child", "  a()V -> a check=entity");
+        problem("kind=child needs via=", h, "class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.MoveControl kind=child via=getMoveControl", "  a()V -> a check=entity");
+        problem("via= is only for kind=child", h, "class net.minecraft.world.entity.Mob = entity.Mob kind=entity via=entity.Mob#getNavigation", "  a()V -> a check=entity");
+        problem("use check=entity", h, MOVE, "  a()V -> a check=pure");
+        problem("takes only primitive and String arguments", h, MOVE, "  a(Lnet/minecraft/core/BlockPos;)V -> a check=entity");
+    }
+
+    @Test
+    void childGeneratedShapes() {
+        PortSpec s = spec("#furnace-ports 1 1.21.1 area=3", MOVE, "  hasWanted()Z -> hasWanted check=entity");
+        assertEquals(List.of(), s.problems);
+        String iface = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/EntityAiPort.java");
+        assertTrue(iface.contains("boolean moveControl$hasWanted(org.domi.furnace.api.entity.Entity self);"), iface);
+        String impl = PortGen.generate("server", List.of(s)).get("org/domi/furnace/server/port/gen/EntityAiPortImpl.java");
+        assertTrue(impl.contains("return PortGuards.onEntity(self, W0, e -> run$moveControl$hasWanted(e));"), impl);
+        assertTrue(impl.contains("PortKinds.child(((org.domi.furnace.server.entity.Mob) PortKinds.entity(e, org.domi.furnace.server.entity.Mob.class, W0)).getMoveControl(),"
+                + " org.domi.furnace.server.entity.ai.control.MoveControl.class, W0).hasWanted();"), impl);
+        String stubs = PortGen.generate("compat", List.of(s)).get("org/domi/furnace/compat/nms/port/gen/EntityAiPorts.java");
+        assertTrue(stubs.contains("b().moveControl$hasWanted(Peers.child(self, W0));"), stubs);
         assertTrue(!stubs.contains("org.domi.furnace.server."), stubs);
     }
 

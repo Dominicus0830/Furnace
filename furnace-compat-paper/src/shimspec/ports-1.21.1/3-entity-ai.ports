@@ -1,0 +1,24 @@
+#furnace-ports 1 1.21.1 area=3
+# 이식 줄 — 영역 3(entity-ai): 몹에 딸린 객체(받는 쪽 kind=child, 몹이 접근자로 돌려준 것만). 형식: src/shimspec/ports-<판>/README.md
+# 근거(2026-12-04): 바닐라·Paper 1.21.1 javap 와 서버 메서드 몸통을 줄마다 견줘 같은 것만 넣었다 — 필드 읽기(wanted*·speedModifier·maxDistanceToWaypoint·isStuck),
+#   hasWanted(operation == MOVE_TO), isLookingAtTarget(lookAtCooldown > 0), isDone/isInProgress/canFloat/stop/setCanFloat/setSpeedModifier.
+class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.MoveControl kind=child via=entity.Mob#getMoveControl
+  hasWanted()Z -> hasWanted check=entity
+  getSpeedModifier()D -> getSpeedModifier check=entity
+  getWantedX()D -> getWantedX check=entity
+  getWantedY()D -> getWantedY check=entity
+  getWantedZ()D -> getWantedZ check=entity
+class net.minecraft.world.entity.ai.control.LookControl = entity.ai.control.LookControl kind=child via=entity.Mob#getLookControl
+  isLookingAtTarget()Z -> isLookingAtTarget check=entity
+  getWantedX()D -> getWantedX check=entity
+  getWantedY()D -> getWantedY check=entity
+  getWantedZ()D -> getWantedZ check=entity
+class net.minecraft.world.entity.ai.navigation.PathNavigation = entity.ai.navigation.PathNavigation kind=child via=entity.Mob#getNavigation
+  isDone()Z -> isDone check=entity
+  isInProgress()Z -> isInProgress check=entity
+  canFloat()Z -> canFloat check=entity
+  stop()V -> stop check=entity
+  setCanFloat(Z)V -> setCanFloat check=entity
+  setSpeedModifier(D)V -> setSpeedModifier check=entity
+  getMaxDistanceToWaypoint()F -> getMaxDistanceToWaypoint check=entity
+  isStuck()Z -> isStuck check=entity

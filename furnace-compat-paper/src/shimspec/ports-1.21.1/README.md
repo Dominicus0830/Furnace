@@ -18,7 +18,7 @@
 | 검사 | `pure`(검사 없음, 레벨 인자 금지), `pos`(레벨 하나 + `BlockPos` — 첫 자리 칸의 주인 region 에서), `entity`(받는 쪽 엔티티의 주인 스레드 — 아래), `any`(`kind=level` 받는 쪽의 스레드 안전 월드 값 — 아래) |
 | 인자 kind | 원시형, `String`, `BlockState`(상태 번호), `Block`(종류 객체 → 서버 블록 번호), `BlockPos`(x·y·z), 레벨(`Level`·`ServerLevel`·`LevelReader` … — 월드의 `ServerLevel` 만, 플러그인 레벨은 다음 PR), `RandomSource`(플러그인 난수를 콜백으로) |
 | 반환 kind | `void`, 원시형, `String` |
-| 받는 쪽(인스턴스 줄) | `kind=block`(`pure`·`pos`), `kind=entity`(`check=entity`만), `kind=level`(`pos`·`any`), `kind=blockentity`(`pos`) |
+| 받는 쪽(인스턴스 줄) | `kind=block`(`pure`·`pos`), `kind=entity`(`check=entity`만), `kind=child`(`check=entity`만), `kind=level`(`pos`·`any`), `kind=blockentity`(`pos`) |
 
 그 밖(`menu`·`detached` 검사, 메뉴·아이템 kind, `hook`, `new(…)`, `inout`·`same`)은 생성기가 "아직(P2~P4)"으로 거절한다.
 
@@ -45,3 +45,14 @@
 - 생성 구현의 첫 호출은 `PortGuards.onEntity` 다(작업을 람다로 먼저 만드는 `LambdaMetafactory` 호출만 `PortImplOwnerFirstTest` 가 건너뛴다).
 - 줄 예: `2-entity-core.ports` — `LivingEntity#isDeadOrDying`, `Mob#hasRestriction`, `Mob#setAggressive`(바닐라·Paper javap 와 서버 몸통을 줄마다 견줌). 시험: `PortBridgeEntityTest`(값·쓰기·스레드·거절), `PortSpecTest`.
 - 다음: 몹에 딸린 객체(내비게이션·이동/시선 컨트롤·두뇌)는 "딸린 객체" kind 로 따로 더한다 — 받는 쪽 shim 이 몹 핸들을 쥐고, 서버 객체는 `몹.getNavigation()` 식으로 찾는다.
+
+## kind=child — 몹에 딸린 객체 (영역 3 스레드, 2026-12-04)
+내비게이션·이동/시선 제어처럼 몹이 접근자로 돌려주는 객체. 머리줄에 `via=<서버 몹 클래스>#<접근자>` 가 필요하다.
+```
+class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.MoveControl kind=child via=entity.Mob#getMoveControl
+  hasWanted()Z -> hasWanted check=entity
+```
+- 서버: 몹 서버 엔티티를 `PortGuards.onEntity` 로 받고(스레드 규칙은 kind=entity 와 같다) `via` 접근자로 서버 객체를 찾아 `PortKinds.child` 가 그 클래스인지 확인한다.
+- 호환: `Peers.child` 가 껍데기의 `mob` 필드(바닐라 제어·내비게이션이 다 이 이름)로 몹 핸들을 찾는다. **몹 껍데기가 접근자로 돌려준 것만**(`Peers.bindChild` 가 적은 것) 받는다 —
+  `new` 로 만든 제어·내비게이션은 몹의 것이 아니므로 서버 값으로 답하면 바닐라와 달라진다. 안 묶인 것은 UnsupportedNmsCall.
+- 아직 없는 것: 몹 껍데기의 접근자(`getNavigation()` 등)가 묶인 껍데기를 돌려주는 줄(돌려주는 kind) — 다음 PR. 그 전에는 껍데기가 묶이지 않아 줄이 열리지 않는다(지금과 같은 거절).
