@@ -493,4 +493,51 @@ class PortBridgeEntityCoreTest {
         var sCa = serverOf(cart, org.domi.furnace.server.entity.AbstractMinecart.class);
         assertEquals(on(sCa::isOnRails), on(() -> EntityCorePorts.AbstractMinecart$isOnRails(cart)));
     }
+
+    /** 7차: 엔티티 공통·아이템·위더·보트·판다·아르마딜로·크리퍼·슬라임 줄 — 스텁과 서버 직접 호출이 같다. */
+    @Test
+    void batchSevenLines() {
+        Entity pig = spawn(EntityType.PIG);
+        var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
+        run(() -> EntityCorePorts.Entity$setInvulnerable(pig, true));
+        assertTrue(on(sP::isInvulnerable));
+        assertTrue(on(() -> EntityCorePorts.Entity$isInvulnerable(pig)));
+        run(() -> EntityCorePorts.Entity$setRemainingFireTicks(pig, 40));
+        assertEquals(on(sP::isOnPortalCooldown), on(() -> EntityCorePorts.Entity$isOnPortalCooldown(pig)));
+
+        Entity item = on(() -> ((CraftEntity) level.getWorld().dropItem(
+                new org.bukkit.Location(level.getWorld(), at.x() + 0.5, at.y() + 1, at.z() + 0.5),
+                new org.bukkit.inventory.ItemStack(org.bukkit.Material.STICK))).getHandle());
+        server.tick(1);
+        var sI = serverOf(item, org.domi.furnace.server.entity.ItemEntity.class);
+        run(() -> EntityCorePorts.ItemEntity$setPickUpDelay(item, 25));
+        assertEquals(25, (int) on(sI::pickupDelay));
+        run(() -> EntityCorePorts.ItemEntity$setNoPickUpDelay(item));
+        assertEquals(0, (int) on(sI::pickupDelay));
+
+        Entity wither = spawn(EntityType.WITHER);
+        var sW = serverOf(wither, org.domi.furnace.server.entity.WitherBoss.class);
+        run(() -> EntityCorePorts.WitherBoss$setAlternativeTarget(wither, 1, 42));
+        assertEquals(42, (int) on(() -> sW.getAlternativeTarget(1)));
+        assertEquals(42, (int) on(() -> EntityCorePorts.WitherBoss$getAlternativeTarget(wither, 1)));
+
+        Entity boat = spawn(EntityType.BOAT);
+        var sB = serverOf(boat, org.domi.furnace.server.entity.Boat.class);
+        run(() -> EntityCorePorts.Boat$setPaddleState(boat, true, false));
+        assertEquals(on(() -> sB.getPaddleState(0)), on(() -> EntityCorePorts.Boat$getPaddleState(boat, 0)));
+        assertEquals(on(() -> sB.getPaddleState(1)), on(() -> EntityCorePorts.Boat$getPaddleState(boat, 1)));
+
+        Entity panda = spawn(EntityType.PANDA);
+        var sPa = serverOf(panda, org.domi.furnace.server.entity.Panda.class);
+        assertEquals(on(sPa::isScared), on(() -> EntityCorePorts.Panda$isScared(panda)));
+        Entity arm = spawn(EntityType.ARMADILLO);
+        var sA = serverOf(arm, org.domi.furnace.server.entity.Armadillo.class);
+        assertEquals(on(sA::isScared), on(() -> EntityCorePorts.Armadillo$isScared(arm)));
+        Entity creeper = spawn(EntityType.CREEPER);
+        var sC = serverOf(creeper, org.domi.furnace.server.entity.Creeper.class);
+        assertEquals(on(sC::canDropMobsSkull), on(() -> EntityCorePorts.Creeper$canDropMobsSkull(creeper)));
+        Entity slime = spawn(EntityType.SLIME);
+        var sS = serverOf(slime, org.domi.furnace.server.entity.Slime.class);
+        assertEquals(on(sS::isTiny), on(() -> EntityCorePorts.Slime$isTiny(slime)));
+    }
 }
