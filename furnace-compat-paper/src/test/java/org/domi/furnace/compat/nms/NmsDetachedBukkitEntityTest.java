@@ -731,6 +731,8 @@ class NmsDetachedBukkitEntityTest {
         @Override public List<org.domi.furnace.api.entity.Entity> linkedPassengers() { return List.of(); }
         @Override public org.domi.furnace.api.entity.Entity linkedVehicle() { return null; }
         @Override public boolean linkRide(DetachedEntityHandle.Backing vehicle) { return false; }
+        @Override public DeferredEntityTasks deferredTasks() { return new DeferredEntityTasks(); }
+        @Override public void retireTasks() {}
         @Override public Object bukkitEntity() { return null; }
         @Override public boolean linkDismount() { return false; }
         @Override public boolean linkEject() { return false; }

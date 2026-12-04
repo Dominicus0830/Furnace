@@ -191,6 +191,7 @@ class Entity {
         Detached d = detached;
         if (d != null) {   // 바닐라: 넣기 전에 지운 엔티티는 addFreshEntity 가 거짓
             d.removed = true;
+            d.retireTasks();
             return;
         }
         var h = f();
@@ -232,6 +233,7 @@ class Entity {
         Detached d = detached;
         if (d != null) {
             d.removed = true;
+            d.retireTasks();
             return;
         }
         var h = f();
@@ -270,6 +272,7 @@ class Entity {
         if (d != null) {   // Paper setRemoved: 지우기 직전에 알린다(월드 밖 엔티티도 — 이미 지워졌어도 원인이 있으면 낸다). 잠금 밖에서 — 처리기는 플러그인 코드다
             org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.entity.EntityRemoveEvent(getBukkitEntity(), cause));
             d.removed = true;
+            d.retireTasks();
             return;
         }
         var h = f();
@@ -1012,6 +1015,7 @@ class Entity {
         if (r.added() == null) {
             if (r.discarded()) d.removed = true;   // Paper doEntityAddEventCalling: 이벤트 취소·처리기가 지움이면 그 엔티티를 discard
             d.endAdd(false);
+            if (r.discarded()) d.retireTasks();
             return r.uuidTaken() ? AddResult.UUID_TAKEN : AddResult.REFUSED;
         }
         CraftEntity c = d.addedCraft(r.added());
@@ -1214,6 +1218,12 @@ class Entity {
 
         @Override public synchronized void markRemoved() { removed = true; }
 
+        private final org.domi.furnace.compat.nms.DeferredEntityTasks tasks = new org.domi.furnace.compat.nms.DeferredEntityTasks();
+
+        @Override public org.domi.furnace.compat.nms.DeferredEntityTasks deferredTasks() { return tasks; }
+
+        @Override public void retireTasks() { tasks.retire(); }
+
         /** 월드 밖 엔티티끼리의 탑승 연결을 바꿀 때(탈것·승객 두 엔티티의 목록을 함께 바꾸므로) 잡는 전역 잠금. 이 잠금 안에서 다른 잠금을 잡지 않는다. */
         static final Object LINKS = new Object();
 
@@ -1405,6 +1415,7 @@ class Entity {
             }
             // 넣지 못했으면(취소·실패) Paper 처럼 월드 밖 그대로 — Bukkit 엔티티가 다시 월드 밖 핸들을 가리킨다
             if (revert != null && was != null) revert.furnaceHandle(handle);
+            if (added && was != null) tasks.forwardTo(was);   // 쌓아 둔 스케줄러 예약은 넣은 엔티티로(잠금 밖에서)
         }
 
         final class GoalBox implements org.domi.furnace.compat.nms.NmsGoals.Sandbox {
