@@ -220,12 +220,15 @@ public class CraftEntity implements Entity {
                 ret.completeExceptionally(failure);
                 return;
             }
-            try {
-                ret.complete(teleportDetached(d, to));
-            } catch (Throwable t) {
-                DETACHED_LOG.log(System.Logger.Level.ERROR, "Failed to teleport entity " + this + ": " + t, t);
-                ret.completeExceptionally(t);
-            }
+            // Paper 는 칸이 읽힌 뒤 메인 스레드에서 teleport(이벤트 포함)를 부른다 — 전역 스레드로 넘겨 주 스레드 구간으로 돌린다(칸 읽기 스레드에서 플러그인 이벤트가 나가지 않게)
+            org.domi.furnace.api.Furnace.server().scheduler().global().execute(() -> {
+                try (var primary = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
+                    ret.complete(teleportDetached(d, to));
+                } catch (Throwable t) {
+                    DETACHED_LOG.log(System.Logger.Level.ERROR, "Failed to teleport entity " + this + ": " + t, t);
+                    ret.completeExceptionally(t);
+                }
+            });
         });
         return ret;
     }

@@ -10,4 +10,4 @@ Paper 는 목적지 월드에서 몸(`getBoundingBoxAt`)이 닿을 칸들을 `lo
 
 ## 남은 차이
 - 우선순위(플레이어 HIGHER)·`POST_TELEPORT` 티켓(칸을 잠시 붙잡는 장치)은 하지 않는다: 월드 밖 엔티티는 월드 상태를 바꾸지 않으므로 보이는 차이가 없다.
-- 끝나는 스레드는 칸 읽기가 끝난 스레드다(Paper 는 메인).
+- Paper 는 칸이 읽힌 뒤 메인 스레드에서 teleport 한다 — 호환 계층은 전역 스레드로 넘겨 주 스레드 구간(`PrimaryThread`)에서 teleport(이벤트 포함)를 부른다.

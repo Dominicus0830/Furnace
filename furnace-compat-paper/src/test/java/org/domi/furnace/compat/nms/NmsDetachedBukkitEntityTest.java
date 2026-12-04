@@ -60,7 +60,7 @@ class NmsDetachedBukkitEntityTest {
 
     @BeforeAll
     void start() {
-        server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
+        server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).multiWorld(true).plugin(CompatTestPlugin.class).start();
         Bukkit.setServer(CraftServer.INSTANCE);
         tp = server.join("Detached");
         server.tick(3);
@@ -392,6 +392,17 @@ class NmsDetachedBukkitEntityTest {
         assertEquals(to.getX(), b.getLocation().getX(), 1e-9);
         assertEquals(to.getZ(), b.getLocation().getZ(), 1e-9);
         assertThrows(IllegalArgumentException.class, () -> b.teleportAsync(null));
+        // 전역(주) 스레드에서 끝난다 — 칸 읽기 스레드가 아니다
+        java.util.concurrent.atomic.AtomicBoolean primary = new java.util.concurrent.atomic.AtomicBoolean();
+        var ev = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> primary.set(Bukkit.isPrimaryThread()),
+                org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+        org.bukkit.event.entity.EntityTeleportEvent.getHandlerList().register(ev);
+        try {
+            assertTrue(b.teleportAsync(to).get(30, java.util.concurrent.TimeUnit.SECONDS));
+            assertTrue(primary.get(), "EntityTeleportEvent 는 주 스레드 구간에서 난다");
+        } finally {
+            org.bukkit.event.entity.EntityTeleportEvent.getHandlerList().unregister(ev);
+        }
         b.remove();
         assertFalse(b.teleportAsync(to).get(30, java.util.concurrent.TimeUnit.SECONDS), "지워졌으면 거짓");
     }
@@ -400,7 +411,8 @@ class NmsDetachedBukkitEntityTest {
     void teleportOfARemovedDetachedEntityIsFalseAndToAnotherWorldIsPapersNoOpTrue() {
         Entity cow = create("minecraft:cow", 0.5, 9.5);
         CraftEntity b = cow.getBukkitEntity();
-        var other = org.bukkit.Bukkit.getWorlds().stream().filter(w -> !w.equals(world)).findFirst();
+        var other = java.util.Optional.of(org.bukkit.Bukkit.getWorlds().stream().filter(w -> !w.equals(world)).findFirst()
+                .orElseGet(() -> new org.bukkit.WorldCreator("tp_other").type(org.bukkit.WorldType.FLAT).createWorld()));   // 다른 월드가 늘 있게
         var before = b.getLocation();
         // Paper: 월드 밖(valid 아님) 엔티티의 다른 월드 teleport 는 changeDimension 이 "Illegal Entity Teleport" 경고만 남기고 안 옮긴다 — teleport 는 참
         other.ifPresent(w -> assertTrue(b.teleport(new org.bukkit.Location(w, 0, 80, 0))));
