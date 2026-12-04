@@ -348,6 +348,21 @@ public final class PlayerMotion implements MotionBody {
         return !level.hasChunksAt(Entity.floor(b.minX()), Entity.floor(b.minZ()), Entity.ceil(b.maxX()), Entity.ceil(b.maxZ()));
     }
 
+    /**
+     * 틱 밖의 서버 move(SELF) 하나(급류 돌진의 땅 띄우기): 그림자를 플레이어 자리에서 시작해 옮긴다. 위치는 다음 이동 패킷이 덮어쓰지만
+     * 충돌이 속도에 미치는 일(천장에 막히면 Y 속도 0)과 충돌 상태는 바닐라 move 와 같다. 주인 스레드만.
+     */
+    public void moveOnce(ChunkLevel lvl, double dx, double dy, double dz) {
+        if (lvl == null || p.vehicle() != null || p.gameMode() == GameMode.SPECTATOR) return;
+        level = lvl;
+        sx = p.x();
+        sy = p.y();
+        sz = p.z();
+        moveSelf(dx, dy, dz);
+        shadowMoved = false;   // 틱의 끝 처리(칸 순회·소리)는 틱이 따로 한다 — 이 이동의 표시를 남기지 않는다
+        publish();
+    }
+
     @Override
     public void moveSelf(double dx, double dy, double dz) {
         boolean spectator = p.gameMode() == GameMode.SPECTATOR;   // noPhysics

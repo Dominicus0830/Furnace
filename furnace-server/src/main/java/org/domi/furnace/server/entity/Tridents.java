@@ -57,7 +57,7 @@ public final class Tridents {
     /**
      * releaseUsing: 10틱 이상이고 (급류가 아니거나 물·비 안)이고 너무 닳지 않았으면 내구도 1. 급류가 아니면 ThrownTrident 를
      * shootFromRotation(0, 2.5, 1)·창조 전용 줍기·소리·손에서 뺀다. 통계. 급류면 회전 공격을 시작하고 그 레벨 소리.
-     * 돌진 밀기(push)는 서버 속도에도 한다(땅에서 1.2 띄우기 move 는 위치가 다음 이동 패킷으로 덮여 뺀다).
+     * 돌진 밀기(push)와 땅에서 1.2 띄우기 move 를 서버 속도 그림자에도 한다(위치는 다음 이동 패킷이 덮지만 천장 충돌의 속도 영향은 반영).
      */
     static void release(ChunkLevel level, BlockActor actor, Player p, int hand, int remaining) {
         int ticks = USE_TICKS - remaining;
@@ -84,7 +84,7 @@ public final class Tridents {
         }
         p.awardStat("minecraft:used:minecraft:trident", 1);
         if (spin > 0.0F) {
-            // 돌진 밀기: 바닐라 서버도 player.push(방향 × 세기) 를 한다(속도만 — 패킷 없음). 땅에서 1.2 띄우는 move 는 위치가 다음 이동 패킷으로 덮여 그림자에서 뺀다(차이: 윗머리가 막히면 바닐라 move 가 Y 속도를 0 으로 하는 것도 없다)
+            // 돌진 밀기: 바닐라 서버도 player.push(방향 × 세기) 를 한다(속도만 — 패킷 없음). 땅에서 1.2 띄우는 move 는 아래에서 그림자로
             float g = p.yaw(), h = p.pitch();
             float j = -Mth.sin(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
             float k = -Mth.sin(h * (float) (Math.PI / 180.0));
@@ -95,6 +95,7 @@ public final class Tridents {
             l *= spin / mm;
             p.addDeltaMovement((double) j, (double) k, (double) l);
             p.startAutoSpinAttack(SPIN_TICKS, SPIN_DAMAGE, cur);
+            if (p.onGround()) p.runOnOwnerOrNow(() -> p.motion().moveOnce(level, 0.0, 1.1999999F, 0.0));   // TridentItem: 땅이면 move(SELF, (0, 1.2, 0))
             level.playSound(null, p, sound, "players", 1.0F, 1.0F);
         }
     }
