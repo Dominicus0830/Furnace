@@ -440,4 +440,104 @@ class PortBridgeEntityCoreTest {
         assertFalse(on(sM::canPickUpLoot));
         assertFalse(on(() -> EntityCorePorts.Mob$canPickUpLoot(zom)));
     }
+
+    /** 6차: 호글린·마법사 일리저·수호자·철골렘·벌·상인·벡스·드라운드·오징어·광차 줄 — 스텁과 서버 직접 호출이 같다. */
+    @Test
+    void batchSixLines() {
+        Entity hoglin = spawn(EntityType.HOGLIN);
+        var sH = serverOf(hoglin, org.domi.furnace.server.entity.Hoglin.class);
+        assertEquals(on(sH::getAttackAnimationRemainingTicks), on(() -> EntityCorePorts.Hoglin$getAttackAnimationRemainingTicks(hoglin)));
+        assertEquals(on(sH::canBeHunted), on(() -> EntityCorePorts.Hoglin$canBeHunted(hoglin)));
+        Entity zoglin = spawn(EntityType.ZOGLIN);
+        var sZ = serverOf(zoglin, org.domi.furnace.server.entity.Zoglin.class);
+        assertEquals(on(sZ::getAttackAnimationRemainingTicks), on(() -> EntityCorePorts.Zoglin$getAttackAnimationRemainingTicks(zoglin)));
+
+        Entity evoker = spawn(EntityType.EVOKER);
+        var sE = serverOf(evoker, org.domi.furnace.server.entity.SpellcasterIllager.class);
+        assertEquals(on(sE::isCastingSpell), on(() -> EntityCorePorts.SpellcasterIllager$isCastingSpell(evoker)));
+
+        Entity guardian = spawn(EntityType.GUARDIAN);
+        var sGu = serverOf(guardian, org.domi.furnace.server.entity.Guardian.class);
+        assertEquals(on(sGu::hasActiveAttackTarget), on(() -> EntityCorePorts.Guardian$hasActiveAttackTarget(guardian)));
+
+        Entity golem = spawn(EntityType.IRON_GOLEM);
+        var sIg = serverOf(golem, org.domi.furnace.server.entity.IronGolem.class);
+        run(() -> EntityCorePorts.IronGolem$setRemainingPersistentAngerTime(golem, 123));
+        assertEquals(123, (int) on(sIg::getRemainingPersistentAngerTime));
+        assertEquals(123, (int) on(() -> EntityCorePorts.IronGolem$getRemainingPersistentAngerTime(golem)));
+
+        Entity bee = spawn(EntityType.BEE);
+        var sB = serverOf(bee, org.domi.furnace.server.entity.Bee.class);
+        assertEquals(on(sB::hasHive), on(() -> EntityCorePorts.Bee$hasHive(bee)));
+        run(() -> EntityCorePorts.Bee$setStayOutOfHiveCountdown(bee, 55));
+
+        Entity trader = spawn(EntityType.WANDERING_TRADER);
+        run(() -> EntityCorePorts.WanderingTrader$setDespawnDelay(trader, 777));
+
+        Entity vex = spawn(EntityType.VEX);
+        run(() -> EntityCorePorts.Vex$setLimitedLife(vex, 300));
+
+        Entity drowned = spawn(EntityType.DROWNED);
+        run(() -> EntityCorePorts.Drowned$setSearchingForLand(drowned, true));
+
+        Entity zv = spawn(EntityType.ZOMBIE_VILLAGER);
+        run(() -> EntityCorePorts.ZombieVillager$setVillagerXp(zv, 9));
+
+        Entity squid = spawn(EntityType.SQUID);
+        var sSq = serverOf(squid, org.domi.furnace.server.entity.Squid.class);
+        run(() -> EntityCorePorts.Squid$setMovementVector(squid, 0.1F, 0.0F, 0.0F));
+        assertTrue(on(sSq::hasMovementVector));
+        assertTrue(on(() -> EntityCorePorts.Squid$hasMovementVector(squid)));
+
+        Entity cart = spawn(EntityType.MINECART);
+        var sCa = serverOf(cart, org.domi.furnace.server.entity.AbstractMinecart.class);
+        assertEquals(on(sCa::isOnRails), on(() -> EntityCorePorts.AbstractMinecart$isOnRails(cart)));
+    }
+
+    /** 7차: 엔티티 공통·아이템·위더·보트·판다·아르마딜로·크리퍼·슬라임 줄 — 스텁과 서버 직접 호출이 같다. */
+    @Test
+    void batchSevenLines() {
+        Entity pig = spawn(EntityType.PIG);
+        var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
+        run(() -> EntityCorePorts.Entity$setInvulnerable(pig, true));
+        assertTrue(on(sP::isInvulnerable));
+        assertTrue(on(() -> EntityCorePorts.Entity$isInvulnerable(pig)));
+        run(() -> EntityCorePorts.Entity$setRemainingFireTicks(pig, 40));
+        assertEquals(on(sP::isOnPortalCooldown), on(() -> EntityCorePorts.Entity$isOnPortalCooldown(pig)));
+
+        Entity item = on(() -> ((CraftEntity) level.getWorld().dropItem(
+                new org.bukkit.Location(level.getWorld(), at.x() + 0.5, at.y() + 1, at.z() + 0.5),
+                new org.bukkit.inventory.ItemStack(org.bukkit.Material.STICK))).getHandle());
+        server.tick(1);
+        var sI = serverOf(item, org.domi.furnace.server.entity.ItemEntity.class);
+        run(() -> EntityCorePorts.ItemEntity$setPickUpDelay(item, 25));
+        assertEquals(25, (int) on(sI::pickupDelay));
+        run(() -> EntityCorePorts.ItemEntity$setNoPickUpDelay(item));
+        assertEquals(0, (int) on(sI::pickupDelay));
+
+        Entity wither = spawn(EntityType.WITHER);
+        var sW = serverOf(wither, org.domi.furnace.server.entity.WitherBoss.class);
+        run(() -> EntityCorePorts.WitherBoss$setAlternativeTarget(wither, 1, 42));
+        assertEquals(42, (int) on(() -> sW.getAlternativeTarget(1)));
+        assertEquals(42, (int) on(() -> EntityCorePorts.WitherBoss$getAlternativeTarget(wither, 1)));
+
+        Entity boat = spawn(EntityType.BOAT);
+        var sB = serverOf(boat, org.domi.furnace.server.entity.Boat.class);
+        run(() -> EntityCorePorts.Boat$setPaddleState(boat, true, false));
+        assertEquals(on(() -> sB.getPaddleState(0)), on(() -> EntityCorePorts.Boat$getPaddleState(boat, 0)));
+        assertEquals(on(() -> sB.getPaddleState(1)), on(() -> EntityCorePorts.Boat$getPaddleState(boat, 1)));
+
+        Entity panda = spawn(EntityType.PANDA);
+        var sPa = serverOf(panda, org.domi.furnace.server.entity.Panda.class);
+        assertEquals(on(sPa::isScared), on(() -> EntityCorePorts.Panda$isScared(panda)));
+        Entity arm = spawn(EntityType.ARMADILLO);
+        var sA = serverOf(arm, org.domi.furnace.server.entity.Armadillo.class);
+        assertEquals(on(sA::isScared), on(() -> EntityCorePorts.Armadillo$isScared(arm)));
+        Entity creeper = spawn(EntityType.CREEPER);
+        var sC = serverOf(creeper, org.domi.furnace.server.entity.Creeper.class);
+        assertEquals(on(sC::canDropMobsSkull), on(() -> EntityCorePorts.Creeper$canDropMobsSkull(creeper)));
+        Entity slime = spawn(EntityType.SLIME);
+        var sS = serverOf(slime, org.domi.furnace.server.entity.Slime.class);
+        assertEquals(on(sS::isTiny), on(() -> EntityCorePorts.Slime$isTiny(slime)));
+    }
 }
