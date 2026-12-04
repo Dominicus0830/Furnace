@@ -99,6 +99,9 @@ public final class PortGuards {
         if (!(handle instanceof org.domi.furnace.server.plugin.EntityHandle)) {
             throw new PortRefused(what, "not an entity of this Furnace server (a detached or foreign handle): " + handle);
         }
+        // 월드에서 빠진(죽은) 몹: Paper 는 NMS 객체가 남아 마지막 값으로 답한다 — 소유 스레드가 없으니 그 객체로 바로 돌린다
+        var gone = ((org.domi.furnace.server.plugin.EntityHandle) handle).removedServerEntity();
+        if (gone != null) return task.apply(gone);
         var internals = org.domi.furnace.api.Furnace.server().internals();
         if (handle.isOwnedByCurrentThread()) return task.apply(internals.entityNow(handle, org.domi.furnace.server.entity.Entity.class));
         if (isTickThread()) {

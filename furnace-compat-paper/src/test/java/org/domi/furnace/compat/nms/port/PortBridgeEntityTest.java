@@ -129,6 +129,29 @@ class PortBridgeEntityTest {
         }
     }
 
+    /** 월드에서 빠진(죽은) 몹도 Paper 처럼 마지막 값으로 답한다(예외 아님) — 소유 스레드가 없으니 어느 스레드에서나. */
+    @Test
+    void removedMobAnswersWithItsLastValues() {
+        Entity gone = EntityType.PIG.create(level);
+        gone.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
+        assertTrue(on(() -> level.addFreshEntity(gone, SpawnReason.CUSTOM)));
+        server.tick(2);
+        on(() -> {
+            gone.discard();
+            return null;
+        });
+        server.tick(2);
+        assertFalse(on(() -> EntityCorePorts.Mob$hasRestriction(gone)));
+        assertFalse(EntityCorePorts.LivingEntity$isDeadOrDying(gone), "빠진 몹은 체력 그대로(off-thread 도 바로 답)");
+        EntityCorePorts.Mob$setAggressive(gone, true);
+        assertTrue(((Mob) serverOf(gone)).isAggressive());
+    }
+
+    Object serverOf(Entity e) {
+        return org.domi.furnace.api.internal.Internals.get() == null ? null
+                : ((org.domi.furnace.server.plugin.EntityHandle) ((CraftEntity) e.getBukkitEntity()).furnaceHandle()).removedServerEntity();
+    }
+
     /** 전역 스레드(틱 스레드)가 그 엔티티의 region 이 아니면 교착을 피해 ThreadOwnershipException — NmsEntityOwner 와 같은 규칙. */
     @Test
     void tickThreadOfAnotherRegionIsRefused() {
