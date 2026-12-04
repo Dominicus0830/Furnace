@@ -141,4 +141,41 @@ class PlayerMotionTest {
         stay.motion().tick(l);
         assertEquals(-0.08 * (double) 0.98F, stay.motion().velocity()[1], 0.0, "사다리에서 웅크린 플레이어는 미끄러지지 않는다(handleOnClimbable)");
     }
+
+    /** 점프 이벤트를 받는 슈퍼플랫. allow=false 면 취소. */
+    private static final class JumpLevel extends org.domi.furnace.server.block.BlockPlacementTest.TestLevel {
+        boolean allow = true;
+        double[] seen;
+
+        @Override
+        protected org.domi.furnace.server.block.LevelServices services() {
+            return new org.domi.furnace.server.block.LevelServices.Delegating(org.domi.furnace.server.block.LevelServices.DEFAULT) {
+                @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                    return new org.domi.furnace.server.plugin.GameEvents() {
+                        @Override public boolean playerJump(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
+                                                            double tx, double ty, double tz, float tyaw, float tpitch) {
+                            seen = new double[] {fx, fy, fz, tx, ty, tz};
+                            return allow;
+                        }
+                    };
+                }
+            };
+        }
+    }
+
+    @Test
+    void playerJumpEventCarriesFromAndToAndCancelRevertsWithoutJumping() {
+        var l = new JumpLevel();
+        var p = player(0.5, -60, 0.5, true);
+        PlayerMoveValidator.tick(p);
+        l.allow = false;
+        assertFalse(PlayerMoveValidator.handle(l, p, new PlayerMoveValidator.Check(true, false, 0.5, -59.58, 0.5, 0, 0), false));
+        assertArrayEquals(new double[] {0.5, -60, 0.5, 0.5, -59.58, 0.5}, l.seen, 0.0);
+        assertEquals(0.0, p.motion().velocity()[1], 0.0, "취소하면 점프 속도를 쓰지 않는다");
+        assertEquals(-60, p.y(), 0.0);
+        l.allow = true;
+        PlayerMoveValidator.tick(p);
+        assertTrue(PlayerMoveValidator.handle(l, p, new PlayerMoveValidator.Check(true, false, 0.5, -59.58, 0.5, 0, 0), false));
+        assertEquals((double) 0.42F, p.motion().velocity()[1], 1e-12);
+    }
 }

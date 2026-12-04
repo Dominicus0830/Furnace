@@ -89,6 +89,8 @@ final class Mappings {
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerMoveEvent.class, org.bukkit.event.player.PlayerMoveEvent.class,
                 f -> new org.bukkit.event.player.PlayerMoveEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to())), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerJumpEvent.class, com.destroystokyo.paper.event.player.PlayerJumpEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerJumpEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to())), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTeleportEvent.class, org.bukkit.event.player.PlayerTeleportEvent.class,
                 f -> new org.bukkit.event.player.PlayerTeleportEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to())), (f, b) -> {});
         // Paper CraftEntity#teleport: 플레이어가 아닌 엔티티의 텔레포트. 처리기가 to 를 바꾸거나 비우면 Furnace 로 돌려준다(null 은 취소와 같다)

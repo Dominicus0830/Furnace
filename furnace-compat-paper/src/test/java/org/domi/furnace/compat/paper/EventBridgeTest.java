@@ -99,6 +99,7 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerKickEvent.class, () -> new org.domi.furnace.api.event.player.PlayerKickEvent(p, Text.text("no")));
             fire.put(org.bukkit.event.player.AsyncPlayerChatEvent.class, () -> new org.domi.furnace.api.event.player.AsyncChatEvent(p, "yo", Text.text("yo")));
             fire.put(org.bukkit.event.player.PlayerMoveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerMoveEvent(p, at, to));
+            fire.put(com.destroystokyo.paper.event.player.PlayerJumpEvent.class, () -> new org.domi.furnace.api.event.player.PlayerJumpEvent(p, at, to));
             fire.put(org.bukkit.event.player.PlayerTeleportEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTeleportEvent(p, at, to));
             fire.put(org.bukkit.event.entity.EntityTeleportEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTeleportEvent(pig, at, to));
             fire.put(org.bukkit.event.entity.EntityPortalExitEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPortalExitEvent(pig, at, to,
