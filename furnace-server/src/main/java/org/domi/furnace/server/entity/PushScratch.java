@@ -131,7 +131,7 @@ public final class PushScratch {
      * 플레이어면 그 주인 큐로 넘어가 최대 한 틱 늦는다).
      */
     static void pushPlayers(Player pusher, Player cand) {
-        if (cand == pusher || (pusher.vehicle() != null && pusher.vehicle() == cand.vehicle()) || pusher.isSpectator() || cand.isSpectator()) return;
+        if (cand == pusher || (pusher.vehicle() != null && Entity.rootVehicleOf(pusher) == Entity.rootVehicleOf(cand)) || pusher.isSpectator() || cand.isSpectator()) return;
         double dx = pusher.x() - cand.x(), dz = pusher.z() - cand.z();
         double d = Math.max(Math.abs(dx), Math.abs(dz));
         if (d < 0.01F) return;

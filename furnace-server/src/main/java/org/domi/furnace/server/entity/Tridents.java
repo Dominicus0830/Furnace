@@ -84,7 +84,7 @@ public final class Tridents {
         }
         p.awardStat("minecraft:used:minecraft:trident", 1);
         if (spin > 0.0F) {
-            // 돌진 밀기: 바닐라 서버도 player.push(방향 × 세기) 를 한다(속도만 — 패킷 없음). 땅에서 1.2 띄우는 move 는 위치가 다음 이동 패킷으로 덮여 그림자에서 뺀다
+            // 돌진 밀기: 바닐라 서버도 player.push(방향 × 세기) 를 한다(속도만 — 패킷 없음). 땅에서 1.2 띄우는 move 는 위치가 다음 이동 패킷으로 덮여 그림자에서 뺀다(차이: 윗머리가 막히면 바닐라 move 가 Y 속도를 0 으로 하는 것도 없다)
             float g = p.yaw(), h = p.pitch();
             float j = -Mth.sin(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
             float k = -Mth.sin(h * (float) (Math.PI / 180.0));

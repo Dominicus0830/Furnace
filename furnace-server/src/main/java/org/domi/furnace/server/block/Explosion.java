@@ -261,7 +261,7 @@ public final class Explosion {
             if (kb == null) continue;
             double pm = kb[3] * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
             double[] vec = {kb[0] * pm, kb[1] * pm, kb[2] * pm};
-            p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 모든 대상의 deltaMovement 에 더한다(패킷과 같은 벡터)
+            if (!p.vitals().isSpectator()) p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 대상(관전자 제외)의 deltaMovement 에 더한다(패킷과 같은 벡터)
             if (!p.vitals().isSpectator() && (!p.vitals().isCreative() || !p.vitals().isFlying())) hitPlayers.put(p, vec);
             if (!p.vitals().isSpectator()) p.vitals().onExplosionHit(source);   // 관전자는 ignoreExplosion 이라 대상이 아니다
         }
