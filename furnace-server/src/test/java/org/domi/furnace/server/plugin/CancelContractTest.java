@@ -87,6 +87,7 @@ class CancelContractTest {
         TABLE.put("PlayerItemHeldEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "itemHeldCancelResendsSelectedSlot"));
         TABLE.put("PlayerItemConsumeEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "consumeCancelKeepsFoodAndResendsHand"));
         TABLE.put("PlayerToggleFlightEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "toggleFlightCancelResendsAbilities"));
+        TABLE.put("PlayerJumpEvent", new Entry(Kind.CLIENT_PREDICTED, "entity.PlayerMotionTest#playerJumpEventCarriesFromAndToAndCancelRevertsWithoutJumping", "entity.PlayerMotionTest#cancelledJumpRevertsToTheHandlersFromAndResetsTheMoveEventBase"));
         TABLE.put("PlayerMoveEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "moveCancelTeleportsBackAndKeepsPosition", WORLD + "cancelledMoveOnCheckedPathCorrectsOnceBypassingTeleportEvent"));
         TABLE.put("PlayerToggleSneakEvent", new Entry(Kind.CLIENT_INPUT, E2E + "toggleSneakAndSprintCancelKeepServerState"));
         TABLE.put("PlayerToggleSprintEvent", new Entry(Kind.CLIENT_INPUT, E2E + "toggleSneakAndSprintCancelKeepServerState"));

@@ -141,4 +141,57 @@ class PlayerMotionTest {
         stay.motion().tick(l);
         assertEquals(-0.08 * (double) 0.98F, stay.motion().velocity()[1], 0.0, "사다리에서 웅크린 플레이어는 미끄러지지 않는다(handleOnClimbable)");
     }
+
+    /** 점프 이벤트를 받는 슈퍼플랫. allow=false 면 취소. */
+    private static final class JumpLevel extends org.domi.furnace.server.block.BlockPlacementTest.TestLevel {
+        boolean allow = true;
+        double[] seen;
+        double[] backTo;
+
+        @Override
+        protected org.domi.furnace.server.block.LevelServices services() {
+            return new org.domi.furnace.server.block.LevelServices.Delegating(org.domi.furnace.server.block.LevelServices.DEFAULT) {
+                @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                    return new org.domi.furnace.server.plugin.GameEvents() {
+                        @Override public double[] playerJump(Player p, double fx, double fy, double fz, float fyaw, float fpitch,
+                                                             double tx, double ty, double tz, float tyaw, float tpitch) {
+                            seen = new double[] {fx, fy, fz, tx, ty, tz};
+                            if (allow) return null;
+                            return backTo != null ? backTo : new double[] {fx, fy, fz, fyaw, fpitch};
+                        }
+                    };
+                }
+            };
+        }
+    }
+
+    @Test
+    void playerJumpEventCarriesFromAndToAndCancelRevertsWithoutJumping() {
+        var l = new JumpLevel();
+        var p = player(0.5, -60, 0.5, true);
+        PlayerMoveValidator.tick(p);
+        l.allow = false;
+        assertFalse(PlayerMoveValidator.handle(l, p, new PlayerMoveValidator.Check(true, false, 0.5, -59.58, 0.5, 0, 0), false));
+        assertArrayEquals(new double[] {0.5, -60, 0.5, 0.5, -59.58, 0.5}, l.seen, 0.0);
+        assertEquals(0.0, p.motion().velocity()[1], 0.0, "취소하면 점프 속도를 쓰지 않는다");
+        assertEquals(-60, p.y(), 0.0);
+        l.allow = true;
+        PlayerMoveValidator.tick(p);
+        assertTrue(PlayerMoveValidator.handle(l, p, new PlayerMoveValidator.Check(true, false, 0.5, -59.58, 0.5, 0, 0), false));
+        assertEquals((double) 0.42F, p.motion().velocity()[1], 1e-12);
+    }
+
+    @Test
+    void cancelledJumpRevertsToTheHandlersFromAndResetsTheMoveEventBase() {
+        var l = new JumpLevel();
+        var p = player(0.5, -60, 0.5, true);
+        PlayerMoveValidator.tick(p);
+        l.allow = false;
+        l.backTo = new double[] {3.5, -60, 4.5, 90, 0};
+        assertFalse(PlayerMoveValidator.handle(l, p, new PlayerMoveValidator.Check(true, false, 0.5, -59.58, 0.5, 0, 0), false));
+        assertEquals(3.5, p.x(), 0.0);
+        assertEquals(4.5, p.z(), 0.0);
+        assertEquals(3.5, p.moveEventX(), 0.0, "Paper internalTeleport 는 이동 이벤트 기준 자리도 텔레포트 자리로 잡는다");
+        assertEquals(0.0, p.motion().velocity()[1], 0.0);
+    }
 }

@@ -99,6 +99,7 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerKickEvent.class, () -> new org.domi.furnace.api.event.player.PlayerKickEvent(p, Text.text("no")));
             fire.put(org.bukkit.event.player.AsyncPlayerChatEvent.class, () -> new org.domi.furnace.api.event.player.AsyncChatEvent(p, "yo", Text.text("yo")));
             fire.put(org.bukkit.event.player.PlayerMoveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerMoveEvent(p, at, to));
+            fire.put(com.destroystokyo.paper.event.player.PlayerJumpEvent.class, () -> new org.domi.furnace.api.event.player.PlayerJumpEvent(p, at, to));
             fire.put(org.bukkit.event.player.PlayerTeleportEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTeleportEvent(p, at, to));
             fire.put(org.bukkit.event.entity.EntityTeleportEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTeleportEvent(pig, at, to));
             fire.put(org.bukkit.event.entity.EntityPortalExitEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPortalExitEvent(pig, at, to,
@@ -452,6 +453,17 @@ class EventBridgeTest {
             assertEquals(List.of("LOWEST cancelled=false", "LOW cancelled=false", "NORMAL cancelled=false", "HIGH cancelled=false", "MONITOR cancelled=true"),
                     OrderPlugin.LOG);
         }
+    }
+
+    @Test
+    void paperJumpEventSetFromAndSetToStoreTheValuesLikePaper() {
+        var a = new org.bukkit.Location(null, 1, 2, 3);
+        var b = new org.bukkit.Location(null, 4, 5, 6);
+        var e = new com.destroystokyo.paper.event.player.PlayerJumpEvent(null, a, b);
+        e.setFrom(b);
+        e.setTo(a);
+        org.junit.jupiter.api.Assertions.assertSame(b, e.getFrom());
+        org.junit.jupiter.api.Assertions.assertSame(a, e.getTo());
     }
 
     @Test

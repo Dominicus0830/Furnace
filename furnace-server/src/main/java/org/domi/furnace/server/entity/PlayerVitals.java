@@ -738,10 +738,49 @@ public final class PlayerVitals {
         return hurt(type, amount, attacker, shield, causing, direct, pos, null);
     }
 
+    /** Player.hurt: 난이도 배율(scaling)과 난이도 프로필. */
+    private float scaleForDifficulty(DamageType type, Rider causing, float amount) {
+        if (type.scalesWithDifficulty(causing instanceof LivingEntity)) {
+            Difficulty d = env.difficulty();
+            if (d == Difficulty.PEACEFUL) amount = 0.0f;
+            if (d == Difficulty.EASY) amount = Math.min(amount / 2.0f + 1.0f, amount);
+            if (d == Difficulty.HARD) amount = amount * 3.0f / 2.0f;
+            float mul = org.domi.furnace.server.world.DifficultyModifiers.playerDamage();   // 난이도 프로필(기본 1 = 바닐라)
+            if (mul != 1.0f) amount *= mul;
+        }
+        return amount;
+    }
+
+    /** 피해 이벤트 앞의 순수 확인(상태를 바꾸지 않는다): 본문의 early return 과 같은 조건 + 쿨다운(Paper handleEntityDamage 앞). synchronized(this) 안에서. */
+    private Gate passesEventGates(DamageType type, float amount, Targetable attacker, Rider causing) {
+        if (isInvulnerableTo(type)) return null;
+        boolean fallOnPvpServer = env.pvp() && type.isFall();
+        if (!fallOnPvpServer && spawnInvulnerableTime > 0 && !type.bypassesInvulnerability()) return null;
+        if (attacker instanceof Player ap && !player.canHarmPlayer(ap, env.pvp())) return null;
+        if (abilities.invulnerable && !type.bypassesInvulnerability()) return null;
+        if (health <= 0.0f) return null;
+        float scaled = scaleForDifficulty(type, causing, amount);   // 난이도 배율은 한 번만(이벤트가 받는 값)
+        if (scaled == 0.0f) return null;
+        boolean cooldown = invulnerableTime > 10;
+        if (cooldown && scaled <= lastHurt) return null;
+        // Paper: 쿨다운 갈래의 이벤트 값은 "차이", lastHurt 에는 이벤트 전 값
+        return new Gate(scaled, cooldown ? scaled - lastHurt : scaled, cooldown);
+    }
+
+    /** 문을 통과한 피해: 이벤트 전 값(base), 이벤트에 줄 값(event), 쿨다운 갈래 여부. */
+    private record Gate(float base, float event, boolean cooldown) {}
+
     /** eventDirect: 원인 사슬에만 쓰는 직접 엔티티(null 이면 direct). */
     private boolean hurt(DamageType type, float amount, Targetable attacker, Shields.Source shield, Rider causing, Rider direct, double[] pos, Entity eventDirect) {
         lastHurtFresh = false;
-        float evAmount = env.gameEvents().playerDamage(player, type.key(), amount, causing, eventDirect != null ? eventDirect : direct);   // 플러그인 EntityDamageEvent
+        // Paper: 플러그인 EntityDamageEvent 는 무적·사망·화염 저항·피해 쿨다운(invulnerableTime > 10 이고 amount <= lastHurt) 확인 뒤에 낸다.
+        // 틱마다 두 번 도는 서버 move 의 불·모닥불이 무적 중에도 이벤트를 두 번 내지 않게(순서 점검 — 이벤트는 잠금 밖).
+        Gate gate;
+        synchronized (this) {
+            gate = passesEventGates(type, amount, attacker, causing);
+        }
+        if (gate == null) return false;
+        float evAmount = env.gameEvents().playerDamage(player, type.key(), gate.event(), causing, eventDirect != null ? eventDirect : direct);   // 플러그인 EntityDamageEvent
         if (evAmount < 0.0F) return false;
         amount = evAmount;
         boolean died;
@@ -762,16 +801,7 @@ public final class PlayerVitals {
             if (player.isSleeping()) PlayerSleeping.stopSleepInBed(player, player.currentLevel, true, true);
             if (attacker != null) player.setLastHurtByMob(attacker);
             if (causing instanceof Player cp) player.markHurtByPlayer(cp);
-            if (type.scalesWithDifficulty(causing instanceof LivingEntity)) {   // Player.hurt: 난이도 배율(scaling)
-                Difficulty d = env.difficulty();
-                if (d == Difficulty.PEACEFUL) amount = 0.0f;
-                if (d == Difficulty.EASY) amount = Math.min(amount / 2.0f + 1.0f, amount);
-                if (d == Difficulty.HARD) amount = amount * 3.0f / 2.0f;
-                float mul = org.domi.furnace.server.world.DifficultyModifiers.playerDamage();   // 난이도 프로필(기본 1 = 바닐라)
-                if (mul != 1.0f) amount *= mul;
-            }
-            if (amount == 0.0f) return false;
-            dealt = amount;
+            dealt = amount;   // 이벤트가 정한 값
             if (amount > 0.0f && shield != null
                     && Shields.isDamageSourceBlocked(player.isBlocking(), player.yaw(), player.x(), player.z(), shield)) {
                 Shields.hurtCurrentlyUsedShield(player, amount, shield.level());
@@ -785,13 +815,12 @@ public final class PlayerVitals {
                 player.hurtHelmet(amount);
                 amount *= 0.75F;
             }
-            if (invulnerableTime > 10) {
-                if (amount <= lastHurt) return false;
-                actuallyHurt(type, amount - lastHurt, causing, direct);
-                lastHurt = amount;
+            if (gate.cooldown()) {
+                lastHurt = gate.base();   // Paper: 이벤트 전 값
+                actuallyHurt(type, amount, causing, direct);
                 newHurt = false;
             } else {
-                lastHurt = amount;
+                lastHurt = gate.base();
                 invulnerableTime = 20;
                 actuallyHurt(type, amount, causing, direct);
                 hurtDuration = 10;   // LivingEntity.hurt: hurtDuration = 10; hurtTime = hurtDuration (저장하지 않는다)

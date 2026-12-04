@@ -156,7 +156,21 @@ public final class PlayerMoveValidator {
         GameMode mode = p.gameMode();
         boolean noPhysics = mode == GameMode.SPECTATOR;
         // handleMovePlayer ①: 서버가 아는 땅 + 패킷은 땅 아님 + 위로 → jumpFromGround(PlayerJumpEvent 는 3단계)
-        if (!noPhysics && p.motion().isJumpPacket(packetOnGround, up)) p.motion().jumpFromGround(level);
+        if (!noPhysics && p.motion().isJumpPacket(packetOnGround, up)) {
+            // Paper PlayerJumpEvent: from = 마지막으로 알린 자리(없으면 지금 자리), to = 패킷이 말한 자리·시선. 취소면 from 으로 되돌리고 이 패킷은 없던 것
+            boolean base = p.moveEventBaseSet();
+            double fx = base ? p.moveEventX() : p.x(), fy = base ? p.moveEventY() : p.y(), fz = base ? p.moveEventZ() : p.z();
+            float fyaw = base ? p.moveEventYaw() : p.yaw(), fpitch = base ? p.moveEventPitch() : p.pitch();
+            double tx = c.hasPos() ? c.x() : p.x(), ty = c.hasPos() ? c.y() : p.y(), tz = c.hasPos() ? c.z() : p.z();
+            float tyaw = c.hasRot() ? c.yaw() : p.yaw(), tpitch = c.hasRot() ? c.pitch() : p.pitch();
+            double[] back = level.gameEvents().playerJump(p, fx, fy, fz, fyaw, fpitch, tx, ty, tz, tyaw, tpitch);
+            if (back != null) {   // 취소: 처리기가 바꾼 from 으로 보정 텔레포트(Paper internalTeleport)하고 이동 이벤트 기준도 그 자리로
+                reject(p, back[0], back[1], back[2], (float) back[3], (float) back[4]);
+                p.moveEventBase(back[0], back[1], back[2], (float) back[3], (float) back[4]);
+                return false;
+            }
+            p.motion().jumpFromGround(level);
+        }
         double[] mv = move(level, p, l, m, n, noPhysics);   // {x, y, z, verticalCollisionBelow(0/1), 요청 3, 충돌 뒤 3}
         s.verticalCollisionBelow = mv[3] != 0.0;
         // ② player.move(PLAYER) 가 서버 속도에 남기는 것(충돌 축 0·튐·블록 속도 계수)
