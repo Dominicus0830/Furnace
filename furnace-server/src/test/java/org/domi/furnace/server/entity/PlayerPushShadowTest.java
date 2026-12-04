@@ -108,4 +108,36 @@ class PlayerPushShadowTest {
         assertArrayEquals(new double[] {0, 0, 0}, a.motion().velocity(), 0.0);
         assertArrayEquals(new double[] {0, 0, 0}, b.motion().velocity(), 0.0);
     }
+
+    @Test
+    void riptideLiftBlockedByACeilingZeroesTheVerticalVelocity() {
+        var l = new PlayerMoveValidatorTest.Level();
+        var p = new Player(7, UUID.randomUUID(), "Steve", new ConcurrentEmbeddedChannel());
+        p.vitals().env(new PlayerVitalsTest.TestEnv());
+        p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
+        p.applyMove(0.5, -60, 0.5, 0, 0, true);
+        p.motion().packetOnGround(true);
+        l.setBlock(new org.domi.furnace.server.block.Pos(0, -58, 0), org.domi.furnace.server.block.B.defaultState("stone"), 2);   // 머리 위 천장
+        p.motion().setVelocity(0.0, 0.0, 0.0);
+        p.addDeltaMovement(0.3, 0.9, 0.0);   // 급류 push
+        p.motion().moveOnce(l, 0.0, 1.1999999F, 0.0);   // 천장에 막힌 서버 move(SELF)
+        var v = p.motion().velocity();
+        assertEquals(0.0, v[1], 1e-12, "막히면 updateEntityAfterFallOn 이 Y 속도를 0 으로");
+        assertEquals(0.3, v[0], 1e-12);
+        assertEquals(-60.0, p.y(), 0.0, "플레이어 위치는 그대로(다음 이동 패킷이 정한다)");
+    }
+
+    @Test
+    void riptideLiftWithoutACeilingKeepsTheVerticalVelocity() {
+        var l = new PlayerMoveValidatorTest.Level();
+        var p = new Player(7, UUID.randomUUID(), "Steve", new ConcurrentEmbeddedChannel());
+        p.vitals().env(new PlayerVitalsTest.TestEnv());
+        p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
+        p.applyMove(0.5, -60, 0.5, 0, 0, true);
+        p.motion().packetOnGround(true);
+        p.motion().setVelocity(0.0, 0.0, 0.0);
+        p.addDeltaMovement(0.0, 0.9, 0.0);
+        p.motion().moveOnce(l, 0.0, 1.1999999F, 0.0);
+        assertEquals(0.9, p.motion().velocity()[1], 1e-12);
+    }
 }
