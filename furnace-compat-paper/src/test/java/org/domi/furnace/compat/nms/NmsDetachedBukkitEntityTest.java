@@ -257,7 +257,7 @@ class NmsDetachedBukkitEntityTest {
     /** Paper: 월드 밖 엔티티의 효과 변경도 부른 때 EntityPotionEffectEvent 를 낸다(취소·덮기). 넣을 때는 그 결정을 이벤트 없이 쓴다 — 한 번만 난다. */
     @Test
     void potionEffectEventsFireWhenCalledAndAreNotRefiredWhenAdded() {
-        Entity cow = create("minecraft:cow", 0.5, 60.5);
+        Entity cow = create("minecraft:cow", -6.5, 3.5);
         var b = (org.bukkit.craftbukkit.entity.CraftLivingEntity) cow.getBukkitEntity();
         List<String> seen = new CopyOnWriteArrayList<>();
         boolean[] cancelSlow = {true};
