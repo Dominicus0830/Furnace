@@ -200,7 +200,10 @@ public final class RegionLevel extends ChunkLevel {
     }
 
     @Override
-    public int nextEntityId() { return world.entityIds().next(); }
+    public int nextEntityId() {
+        int forced = takeForcedEntityId();
+        return forced != 0 ? forced : world.entityIds().next();
+    }
 
     @Override
     public int nextEntityIds(int count) { return world.entityIds().reserve(count); }

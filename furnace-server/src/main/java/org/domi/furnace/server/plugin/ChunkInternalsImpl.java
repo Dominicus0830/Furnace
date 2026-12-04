@@ -1542,6 +1542,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public int reserveEntityId(org.domi.furnace.api.world.World world) {
+        return handle(world).handle().entityIds().next();
+    }
+
+    @Override
     public NmsEntityAdd addNmsEntityNow(org.domi.furnace.api.world.World world, int x, int z, String id, List<EntityOp> ops,
                                         String spawnReason, boolean fireEvents) {
         RegionLevel lv = ownedLevel(world, x, z, "ServerLevel#addFreshEntity");
@@ -1565,12 +1570,23 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     /** NMS 로 만든 엔티티 하나: 서버 엔티티를 만들고 기록한 조작을 차례로 재생한다. */
     private org.domi.furnace.server.entity.Entity createNmsEntity(org.domi.furnace.server.block.ChunkLevel lv, String id, List<EntityOp> ops) {
-        // 맨 앞 EntityRandom: 그 씨앗의 엔티티 난수로 만든다(월드 밖에서 칸을 미리 본 엔티티 — 생성자 난수 선택을 미리 본 것과 같게)
-        var e = !ops.isEmpty() && ops.get(0) instanceof EntityOp.EntityRandom r
-                ? org.domi.furnace.server.entity.Entity.withRandomSeed(r.seed(), () -> org.domi.furnace.server.entity.Entities.create(lv, id))
-                : org.domi.furnace.server.entity.Entities.create(lv, id);
+        // 맨 앞 묶음(EntityRandom·EntityId): 그 씨앗의 엔티티 난수·그 번호로 만든다(월드 밖에서 칸을 미리 본 엔티티 — 생성자 난수 선택·번호를 같게)
+        int lead = 0;
+        EntityOp.EntityRandom seed = null;
+        EntityOp.EntityId fixedId = null;
+        while (lead < ops.size()) {
+            if (ops.get(lead) instanceof EntityOp.EntityRandom r && seed == null) seed = r;
+            else if (ops.get(lead) instanceof EntityOp.EntityId i && fixedId == null) fixedId = i;
+            else break;
+            lead++;
+        }
+        final EntityOp.EntityRandom fseed = seed;
+        java.util.function.Supplier<org.domi.furnace.server.entity.Entity> make = () -> org.domi.furnace.server.entity.Entities.create(lv, id);
+        java.util.function.Supplier<org.domi.furnace.server.entity.Entity> withSeed = fseed == null ? make
+                : () -> org.domi.furnace.server.entity.Entity.withRandomSeed(fseed.seed(), make);
+        var e = fixedId == null ? withSeed.get() : org.domi.furnace.server.block.ChunkLevel.withEntityId(fixedId.id(), withSeed);
         if (e == null) throw new IllegalArgumentException("entity type that cannot be created: " + id);
-        for (int i = 0; i < ops.size(); i++) applyOp(e, id, ops.get(i), i == 0);
+        for (int i = 0; i < ops.size(); i++) applyOp(e, id, ops.get(i), i < lead);
         return e;
     }
 
@@ -1592,11 +1608,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
     }
 
-    /** 기록한 조작 하나를 재생한다(first = 맨 앞 조작 — EntityRandom 은 거기서만, 생성 때 이미 썼다). */
+    /** 기록한 조작 하나를 재생한다(first = 맨 앞 묶음의 조작 — EntityRandom·EntityId 는 거기서만, 생성 때 이미 썼다). */
     private void applyOp(org.domi.furnace.server.entity.Entity e, String id, EntityOp op, boolean first) {
         switch (op) {
             case EntityOp.EntityRandom r -> {
-                if (!first) throw new IllegalArgumentException("EntityRandom must be the first op");
+                if (!first) throw new IllegalArgumentException("EntityRandom must be in the leading ops");
+            }
+            case EntityOp.EntityId r -> {
+                if (!first) throw new IllegalArgumentException("EntityId must be in the leading ops");
             }
             case EntityOp.Load l -> e.load((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(l.tag())));
             case EntityOp.AbsMoveTo m -> e.absMoveTo(m.x(), m.y(), m.z(), m.yRot(), m.xRot());

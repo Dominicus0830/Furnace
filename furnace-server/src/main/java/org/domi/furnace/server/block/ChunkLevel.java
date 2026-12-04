@@ -2741,7 +2741,33 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /** 새 엔티티 id(서버 전역 — 플레이어와 같은 발급기). 기본은 테스트용 따로 센 값. */
-    public int nextEntityId() { return FALLBACK_IDS.incrementAndGet(); }
+    public int nextEntityId() {
+        int forced = takeForcedEntityId();
+        return forced != 0 ? forced : FALLBACK_IDS.incrementAndGet();
+    }
+
+    private static final ThreadLocal<int[]> FORCED_ENTITY_ID = new ThreadLocal<>();
+
+    /**
+     * make 가 처음 만드는 엔티티의 번호를 id 로 만든다(NMS {@code EntityType#create} 로 만든 엔티티가 만들 때 받은 번호 — 바닐라는 생성자에서 번호를 받아
+     * 넣은 뒤에도 같은 번호). {@link #nextEntityId} 가 한 번 이 번호를 돌려주고 비운다(생성자 안에서 만드는 다른 엔티티는 평소대로).
+     */
+    public static <T> T withEntityId(int id, java.util.function.Supplier<T> make) {
+        FORCED_ENTITY_ID.set(new int[] {id});
+        try {
+            return make.get();
+        } finally {
+            FORCED_ENTITY_ID.remove();
+        }
+    }
+
+    /** {@link #withEntityId} 의 번호(없으면 0 — 번호는 1부터라 0 은 "없음"). 한 번만 준다. */
+    protected static int takeForcedEntityId() {
+        int[] f = FORCED_ENTITY_ID.get();
+        if (f == null) return 0;
+        FORCED_ENTITY_ID.remove();
+        return f[0];
+    }
 
     /** 연달은 id count 개를 한꺼번에 잡고 첫 id 를 돌려준다(엔더 드래곤: 본체 + 파트 8 — 클라이언트가 id+1.. 을 파트에 쓴다). */
     public int nextEntityIds(int count) { return FALLBACK_IDS.getAndAdd(count) + 1; }
