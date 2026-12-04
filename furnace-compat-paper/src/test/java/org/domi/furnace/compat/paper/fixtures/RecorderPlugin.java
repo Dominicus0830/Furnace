@@ -20,6 +20,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.event.player.PlayerLevelChangeEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import com.destroystokyo.paper.event.player.PlayerJumpEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
@@ -169,6 +170,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(AsyncPlayerChatEvent e) { rec(e); }
 
     @EventHandler public void on(PlayerMoveEvent e) { rec(e); }
+    @EventHandler public void on(PlayerJumpEvent e) { rec(e); }
 
     @EventHandler public void on(PlayerTeleportEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.EntityTeleportEvent e) { rec(e); }
