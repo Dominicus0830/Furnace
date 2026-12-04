@@ -20,7 +20,7 @@ class MenuLockStaticTest {
 
     private static final Pattern SYNC_MENU_LOCK = Pattern.compile("synchronized\\s*\\([^;{]*menuLock\\s*\\(\\s*\\)");
     private static final Pattern SLOT_LOCK = Pattern.compile("\\bslotLock\\s*\\(\\s*\\)");
-    private static final List<String> SLOT_LOCK_ALLOWED = List.of("entity/PlayerInventory.java", "entity/Player.java", "menu/MenuLock.java");
+    private static final List<String> SLOT_LOCK_ALLOWED = List.of("entity/PlayerInventory.java", "menu/MenuLock.java");
 
     private static List<Path> sources() throws IOException {
         List<Path> out = new ArrayList<>();
@@ -47,6 +47,17 @@ class MenuLockStaticTest {
         }
         assertTrue(files > 1000, "서버 소스를 찾지 못함(작업 폴더 " + Path.of("").toAbsolutePath() + ")");
         assertEquals(List.of(), bad, "메뉴 잠금은 try (var held = p.menuLock().hold()) 로만 잡는다");
+    }
+
+    /** 인벤토리 칸 잠금은 PlayerInventory 안에서도 MenuLock.acquire 로만 잡는다(쥔 잠금 기록·R2 를 지나지 않는 기다림이 없게). */
+    @Test
+    void inventoryLocksOnlyThroughAcquire() throws IOException {
+        String src = Files.readString(Path.of("src/main/java/org/domi/furnace/server/entity/PlayerInventory.java"));
+        var m = Pattern.compile("\\block\\s*\\.\\s*(lock|tryLock|lockInterruptibly)\\s*\\(").matcher(src);
+        List<String> bad = new ArrayList<>();
+        while (m.find()) bad.add("PlayerInventory.java:" + src.substring(0, m.start()).split("\n", -1).length);
+        assertEquals(List.of(), bad, "PlayerInventory 는 칸 잠금을 MenuLock.acquire 로만 잡는다");
+        assertTrue(src.contains("MenuLock.acquire(lock, owner)"), "PlayerInventory 의 잡기 도우미가 없다");
     }
 
     @Test

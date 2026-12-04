@@ -175,8 +175,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 플레이어 인벤토리(연결이 만든 것을 넘겨받는다 — 테스트용 기본값도 있다). */
     private volatile PlayerInventory inventory = new PlayerInventory();
-    /** 메뉴 잠금 — 인벤토리 칸 잠금을 감싼다(인벤토리를 바꾸면 함께 바뀐다, 예전 모니터가 인벤토리 객체였던 것과 같다). */
-    private volatile org.domi.furnace.server.menu.MenuLock menuLock = new org.domi.furnace.server.menu.MenuLock(this, inventory.slotLock());
+    {
+        inventory.owner(this);
+    }
 
     public PlayerInventory inventory() { return inventory; }
 
@@ -210,9 +211,13 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         return attributes;
     }
 
+    /**
+     * 인벤토리 갈아 끼우기 — 접속 준비(저장된 인벤토리 읽기, 플레이어가 아직 region·연결 처리에 붙기 전)와 시험에서만 부른다. 메뉴 잠금은 인벤토리의 것이라
+     * 함께 바뀐다(예전 모니터가 인벤토리 객체였던 것과 같다). 다른 스레드가 옛 잠금을 쥔 채라면 그 묶음은 옛 인벤토리를 본다.
+     */
     public void inventory(PlayerInventory inv) {
+        inv.owner(this);
         this.inventory = inv;
-        this.menuLock = new org.domi.furnace.server.menu.MenuLock(this, inv.slotLock());
     }
 
     public InventoryHost inventoryHost() { return inventoryHost; }
@@ -2872,5 +2877,5 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     /** 메뉴 상태(remote·stateId·커서)를 지키는 잠금 — 연결 스레드(클릭)와 region 스레드(틱 동기·줍기)가 함께 쓴다. {@code try (var held = p.menuLock().hold())} 로만 잡는다. */
-    public org.domi.furnace.server.menu.MenuLock menuLock() { return menuLock; }
+    public org.domi.furnace.server.menu.MenuLock menuLock() { return inventory.menuLock(); }
 }

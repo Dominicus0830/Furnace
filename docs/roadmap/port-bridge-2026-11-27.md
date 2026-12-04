@@ -43,11 +43,11 @@ P2 는 네 PR 로 나눈다(검토를 작게): **P2a** 메뉴 잠금 도우미(�
 
 **P2a (메뉴 잠금 도우미):**
 - `server.menu.MenuLock` 하나로만 잡는다: `try (var held = p.menuLock().hold()) { … }`. 서버의 `synchronized (p.menuLock())` 56곳을 모두 바꿨다. `MenuLockStaticTest` 가 서버 소스(본체·시험)에 `synchronized (…menuLock())` 가 없는지, 인벤토리 칸 잠금 자체(`slotLock()`)를 `MenuLock` 밖에서 쓰지 않는지 글자로 본다.
-- 잠금은 그 플레이어 `PlayerInventory` 의 `ReentrantLock`(예전 모니터가 인벤토리 객체였던 것과 같은 배제 — 인벤토리 메서드 하나씩 읽고 쓰는 쪽도 메뉴 묶음 동안 기다린다). 인벤토리의 `synchronized` 메서드는 그 잠금으로, `synchronized (inv)` 묶음 4곳은 `inv.holdSlots()` 로 바꿨다(플러그인 코드를 부르지 않는 짧은 묶음 — 쥔 잠금 기록 대상 아님, 예전과 같음).
+- 잠금은 그 플레이어 `PlayerInventory` 의 `ReentrantLock`(예전 모니터가 인벤토리 객체였던 것과 같은 배제 — 인벤토리 메서드 하나씩 읽고 쓰는 쪽도 메뉴 묶음 동안 기다린다). 인벤토리의 메서드 하나씩(`get`·`set`·`add` …)과 `holdSlots()`(예전 `synchronized (inv)` 묶음 4곳)도 **같은 잡기 도우미 `MenuLock.acquire`** 로 잡는다(PR #687 검토 필수 1 — 다른 플레이어 메뉴 잠금을 쥔 채 칸 잠금을 기다리는 길이 남으면 거래 GUI 꼴 교착이 난다). `holdSlots()` 는 메뉴 잠금 손잡이 그대로라 쥔 잠금 기록에도 오른다.
 - 쥔 잠금 기록(`MenuLockScope`)은 `MenuLock` 안의 스레드 지역 쌓기다(할당 없음 — 잠금마다 손잡이 하나).
 - **R2 를 좁게 다듬음(설계와 다른 점):** 다른 플레이어 잠금을 쥔 채 새 잠금을 잡을 때, **기다림 없이 바로 잡히면(`tryLock`) 통과**하고 기다려야 할 때만 "두 플레이어를 다 가진 region 스레드" 조건을 본다. 기다리지 않는 스레드는 기다림 고리에 들 수 없으므로 교착 없음 논증은 그대로다(잠금 쥔 채 기다리는 스레드는 늘 R2 를 만족). 이유: 플러그인 GUI 클릭 처리(클릭한 사람 잠금 안) 안에서 다른 region 의 플레이어에게 `/give` 를 디스패치하는 꼴이 지금은 되는데, 늘 예외로 막으면 그 플러그인이 깨진다. 대가: 그 순간 상대 잠금이 바쁘면 예외(드묾 — 상대의 클릭·틱 방송 중). 
-- 남은 위험(예전과 같음, 이 PR 이 늘리지 않음): 인벤토리 메서드 하나(`get`·`set`)는 쥔 잠금 기록 없이 칸 잠금을 잡는다 — 짧고 그 안에서 다른 잠금을 잡지 않는다.
-- 시험: `MenuLockTest`(재진입·예외 때 풀림·빈 잠금 겹쳐 잡기·바쁜 잠금 거절(시간 한도)·같은 region 두 플레이어는 기다려 잡기·이 region 밖 플레이어 거절·메뉴 묶음 동안 칸 쓰기 배제), `MenuLockStaticTest`.
+- 가정(교착 없음 논증의 전제): 플레이어의 집 region 은 그 region 을 맡은 스레드만 바꾼다(넘기기·합치기·나누기는 그 region 이 멈춰 있을 때). 그래서 R2 를 본 뒤 기다리는 두 스레드가 같은 플레이어의 집 region 을 함께 가질 수 없고, 막힌 두 스레드가 서로의 잠금을 기다리는 고리가 생기지 않는다.
+- 시험: `MenuLockTest`(재진입·예외 때 풀림·빈 잠금 겹쳐 잡기·바쁜 잠금 거절(시간 한도)·같은 region 두 플레이어는 기다려 잡기·이 region 밖 플레이어 거절·메뉴 묶음 동안 칸 쓰기 배제·**서로 제 잠금을 쥔 두 스레드가 상대 인벤토리를 읽고 고쳐도 멈추지 않음(50회)**·`holdSlots` 기록), `MenuLockStaticTest`(`synchronized (…menuLock())` 없음, `PlayerInventory` 의 칸 잠금 잡기는 `MenuLock.acquire` 로만, `slotLock()` 은 `MenuLock` 밖에서 안 씀).
 
 ## 0. 결론
 

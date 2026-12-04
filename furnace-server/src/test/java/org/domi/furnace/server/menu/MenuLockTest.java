@@ -175,6 +175,58 @@ class MenuLockTest {
         }
     }
 
+    /**
+     * 검토 필수 1 재현(거래 GUI 꼴): 두 스레드가 각자 제 플레이어 메뉴 잠금을 쥔 채 상대 인벤토리를 읽고 고친다. 영구 대기 없이 끝나야 한다 — 상대 잠금이 바쁘면
+     * ThreadOwnershipException(두 플레이어를 다 가진 region 스레드가 아님), 비어 있으면 그냥 된다.
+     */
+    @Test
+    @Timeout(20)
+    void crossInventoryCallsWhileHoldingOwnLockNeverDeadlock() throws Exception {
+        for (int round = 0; round < 50; round++) {
+            Player x = player("X"), y = player("Y");
+            java.util.concurrent.CyclicBarrier both = new java.util.concurrent.CyclicBarrier(2);
+            java.util.concurrent.atomic.AtomicInteger refused = new java.util.concurrent.atomic.AtomicInteger();
+            java.util.concurrent.atomic.AtomicReference<Throwable> other = new java.util.concurrent.atomic.AtomicReference<>();
+            Runnable[] work = new Runnable[2];
+            work[0] = () -> crossWork(x, y, both, refused, other, true);
+            work[1] = () -> crossWork(y, x, both, refused, other, false);
+            Thread t0 = new Thread(work[0]), t1 = new Thread(work[1]);
+            t0.start();
+            t1.start();
+            t0.join(5000);
+            t1.join(5000);
+            assertFalse(t0.isAlive() || t1.isAlive(), "서로의 인벤토리를 기다리며 멈췄다(round " + round + ")");
+            assertNull(other.get(), () -> "예상 밖 예외: " + other.get());
+            assertTrue(refused.get() >= 1, "둘 다 상대 잠금이 바쁠 때 잡으려 했는데 거절이 없다(round " + round + ")");
+        }
+    }
+
+    private static void crossWork(Player self, Player peer, java.util.concurrent.CyclicBarrier both, java.util.concurrent.atomic.AtomicInteger refused,
+            java.util.concurrent.atomic.AtomicReference<Throwable> other, boolean add) {
+        try (var held = self.menuLock().hold()) {
+            both.await(5, TimeUnit.SECONDS);   // 둘 다 제 잠금을 쥔 뒤에 상대 것을 부른다 — 상대 잠금은 반드시 바쁘다
+            try {
+                if (add) peer.inventory().set(9, ItemStack.EMPTY);
+                else peer.inventory().get(9);
+            } catch (ThreadOwnershipException e) {
+                refused.incrementAndGet();
+            }
+            both.await(5, TimeUnit.SECONDS);   // 둘 다 시도를 끝낼 때까지 쥐고 있는다
+        } catch (Exception e) {
+            other.set(e);
+        }
+    }
+
+    @Test
+    void holdSlotsIsRecordedLikeMenuHold() {
+        Player a = player("A");
+        try (var held = a.inventory().holdSlots()) {
+            assertTrue(MenuLock.anyHeldByCurrentThread(), "holdSlots 도 쥔 잠금 기록에 오른다");
+            assertTrue(a.menuLock().isHeldByCurrentThread(), "holdSlots 와 메뉴 잠금은 같은 잠금");
+        }
+        assertFalse(MenuLock.anyHeldByCurrentThread());
+    }
+
     @Test
     @Timeout(10)
     void menuHoldExcludesSingleSlotWrites() throws Exception {
