@@ -638,6 +638,7 @@ public final class Compat {
     public static org.bukkit.entity.Entity entity(org.domi.furnace.api.entity.Entity e) {
         if (e == null) return null;
         if (e instanceof org.domi.furnace.api.entity.Player p) return player(p);
+        if (e instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return (org.bukkit.entity.Entity) d.bukkitEntity();   // 월드 밖에서 만든 그 객체
         State s = state();
         Class<? extends CraftEntity> kind = craftClass(e);
         EntityRef ref = s.entities.get(e.uniqueId());
