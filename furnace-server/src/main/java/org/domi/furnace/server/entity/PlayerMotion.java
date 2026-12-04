@@ -64,6 +64,10 @@ public final class PlayerMotion implements MotionBody {
     private long lastJumpTime;
     /** makeStuckInBlock: 다음 서버 move 앞에 곱할 배수(0 이면 없음). */
     private double stuckX, stuckY, stuckZ;
+    /** 이번 틱의 서버 move 가 돈 그림자 자리(끝)·꿀 미끄럼 칸 — Region 이 같은 틱에 칸 순회(피해·통계·불)를 이 자리에서 한다. */
+    private boolean shadowMoved;
+    private double shadowX, shadowY, shadowZ;
+    private Pos honeySlidePos;
 
     // ---- 틱 안 임시(서버 move 의 그림자 자리·유체 상태)
     private ChunkLevel level;
@@ -171,6 +175,8 @@ public final class PlayerMotion implements MotionBody {
      * 겉날개 비행 중에는 {@link ElytraFlight} 가 굴리는 속도를 이어받는다(겉날개 합치기는 별도 커밋).
      */
     public void tick(ChunkLevel lvl) {
+        shadowMoved = false;   // 조기 반환(차량·겉날개·관전자)에서도 낡은 그림자 자리를 남기지 않는다
+        honeySlidePos = null;
         try {
             if (p.vehicle() != null) {
                 vx = vy = vz = 0.0;
@@ -290,9 +296,20 @@ public final class PlayerMotion implements MotionBody {
         sx = nx;
         sy = ny;
         sz = nz;
+        shadowMoved = true;
+        shadowX = nx;
+        shadowY = ny;
+        shadowZ = nz;
         insideBlocksShadow();
     }
 
+    /** 이번 틱의 서버 move 가 돌았는가와 그 끝 자리(그림자) — tick 뒤에 읽는다(주인 스레드). */
+    public boolean shadowMoved() { return shadowMoved; }
+    public double shadowX() { return shadowX; }
+    public double shadowY() { return shadowY; }
+    public double shadowZ() { return shadowZ; }
+    /** 이번 move 에서 꿀 미끄럼이 일어난 첫 칸(없으면 null). */
+    public Pos honeySlidePos() { return honeySlidePos; }
     /** 예약된 끼임 배수(시험용, 0 이면 없음). */
     double[] stuckMultiplier() { return new double[] {stuckX, stuckY, stuckZ}; }
 
@@ -337,7 +354,8 @@ public final class PlayerMotion implements MotionBody {
                 }
             } else if (!slid && beh instanceof HoneyBlock
                     && HoneyBlock.isSlidingDown(pos, onGround, sx, sy, sz, vy, p.bbWidth())) {
-                slid = true;   // 첫 칸이 vy 를 -0.05 로 묶어 다음 칸은 미끄러짐 판정이 거짓
+                slid = true;
+                honeySlidePos = pos;   // 첫 칸이 vy 를 -0.05 로 묶어 다음 칸은 미끄러짐 판정이 거짓
                 double f = HoneyBlock.slideScale(vy);
                 vx *= f;
                 vy = -0.05;

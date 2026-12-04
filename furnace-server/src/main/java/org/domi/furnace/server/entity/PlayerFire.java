@@ -69,9 +69,12 @@ public final class PlayerFire {
      * Entity.move 의 끝: 몸(1e-6 줄임)에 불·용암이 없으면 불 틱을 면역 값(−20)으로 두고, 불붙은 채 비·물·가루눈·거품 기둥에 있으면 꺼진다
      * (꺼질 때 소리). 이동 패킷을 처리한 틱에만 부른다.
      */
-    public static void afterMove(Player p, ChunkLevel level, boolean inWater) {
+    public static void afterMove(Player p, ChunkLevel level, boolean inWater) { afterMove(p, level, inWater, p.x(), p.y(), p.z()); }
+
+    /** 같은 처리를 주어진 자리(서버 move 의 그림자 끝)에서. */
+    public static void afterMove(Player p, ChunkLevel level, boolean inWater, double px, double py, double pz) {
         if (level == null || p.vitals().isDeadOrDying() || p.gameMode() == GameMode.SPECTATOR) return;
-        AABB box = p.boundingBox().deflate(1.0E-6);
+        AABB box = p.boundingBox().move(px - p.x(), py - p.y(), pz - p.z()).deflate(1.0E-6);
         int x0 = Entity.floor(box.minX()), y0 = Entity.floor(box.minY()), z0 = Entity.floor(box.minZ());
         int x1 = Entity.floor(box.maxX()), y1 = Entity.floor(box.maxY()), z1 = Entity.floor(box.maxZ());
         if (!level.hasChunksAt(x0, z0, x1, z1)) return;   // getBlockStatesIfLoaded: 안 올라온 곳이 있으면 건드리지 않는다
@@ -81,7 +84,7 @@ public final class PlayerFire {
             if (B.isTag(s, "minecraft:fire") || B.is(s, LAVA)) fireOrLava = true;
             if (B.is(s, POWDER_SNOW)) powderSnow = true;
         }
-        boolean wet = powderSnow || inWater || isInRain(level, p) || B.is(level.getBlockState(p.blockPosition()), BUBBLE_COLUMN);
+        boolean wet = powderSnow || inWater || isInRain(level, p, px, py, pz) || B.is(level.getBlockState(new Pos(Entity.floor(px), Entity.floor(py), Entity.floor(pz))), BUBBLE_COLUMN);
         if (!fireOrLava) {
             if (p.remainingFireTicks() <= 0) p.setRemainingFireTicks(-Player.FIRE_IMMUNE_TICKS);
             if (p.isOnFire() && wet) extinguishedSound(p, level);
@@ -90,8 +93,11 @@ public final class PlayerFire {
     }
 
     /** Entity.isInRain: 발 칸이나 머리 위 칸에 비가 내린다. */
-    static boolean isInRain(ChunkLevel level, Player p) {
-        return level.isRainingAt(p.blockPosition()) || level.isRainingAt(new Pos(Entity.floor(p.x()), Entity.floor(p.boundingBox().maxY()), Entity.floor(p.z())));
+    static boolean isInRain(ChunkLevel level, Player p) { return isInRain(level, p, p.x(), p.y(), p.z()); }
+
+    static boolean isInRain(ChunkLevel level, Player p, double px, double py, double pz) {
+        return level.isRainingAt(new Pos(Entity.floor(px), Entity.floor(py), Entity.floor(pz)))
+                || level.isRainingAt(new Pos(Entity.floor(px), Entity.floor(p.boundingBox().maxY() + (py - p.y())), Entity.floor(pz)));
     }
 
     private static void extinguishedSound(Player p, ChunkLevel level) {
