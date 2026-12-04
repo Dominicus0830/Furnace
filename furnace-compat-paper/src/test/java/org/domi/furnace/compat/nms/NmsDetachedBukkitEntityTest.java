@@ -589,6 +589,27 @@ class NmsDetachedBukkitEntityTest {
         }
     }
 
+    /** 지워진 승객은 저장(Passengers)에서 빠지고, 승객이 지워져도 연결을 내려 teleport 가 탈것 분기를 타지 않는다. */
+    @Test
+    void removedPassengerIsSkippedInSaveAndRiderTeleportDismounts() {
+        Entity boat = create("minecraft:boat", 7.5, 12.5), pig = create("minecraft:pig", 7.5, 13.5), cow = create("minecraft:cow", 8.5, 13.5);
+        CraftEntity vb = boat.getBukkitEntity(), vp = pig.getBukkitEntity(), vc = cow.getBukkitEntity();
+        assertTrue(vb.addPassenger(vp));
+        assertTrue(vb.addPassenger(vc));
+        vp.remove();
+        var tag = new net.minecraft.nbt.CompoundTag();
+        assertTrue(boat.save(tag));
+        assertEquals(1, tag.getList("Passengers", 10).size(), "지워진 승객은 저장에서 빠진다");
+        assertEquals("minecraft:cow", tag.getList("Passengers", 10).getCompound(0).getString("id"));
+        // 탄 승객 teleport: 탈것 분기(거짓)를 타지 않고 내려서 옮긴다
+        assertTrue(vc.teleport(new Location(world, at.x() + 9.5, at.y(), at.z() + 9.5)));
+        assertFalse(vc.isInsideVehicle());
+        // 승객이 없어진 탈것은 비어 있다
+        vb.eject();
+        assertTrue(vb.isEmpty());
+        assertTrue(vb.teleport(new Location(world, at.x() + 9.5, at.y(), at.z() + 10.5)));
+    }
+
     /** 월드 밖에서 태운 묶음은 넣을 때 그대로 타 있다. */
     @Test
     void detachedRidingGroupKeepsItsLinksWhenAdded() {

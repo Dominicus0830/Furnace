@@ -149,7 +149,7 @@ class Entity {
     public boolean save(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#save");
         if (detached != null) {   // 월드 밖: 세션 엔티티를 저장한다(지워졌거나 탈것에 탔으면 거짓 — 바닐라 save 와 같다)
-            if (detached.removed || detached.vehicle != null) return false;
+            if (detached.removed || detached.vehicleNow() != null) return false;
             return detachedSave(tag, true);
         }
         var h = f();
@@ -170,8 +170,7 @@ class Entity {
         net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
         for (String k : t.getAllKeys()) tag.put(k, t.get(k));
         // 바닐라 saveWithoutId: 탄 승객은 Passengers 에 승객마다 saveAsPassenger 한 NBT 를(저장하지 않는 것은 빼고) 탄 순서로
-        java.util.List<Entity> riders;
-        synchronized (Detached.LINKS) { riders = new java.util.ArrayList<>(detached.passengers); }
+        java.util.List<Entity> riders = detached.passengersCopy();
         if (!riders.isEmpty()) {
             net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
             for (Entity p : riders) {
@@ -411,7 +410,7 @@ class Entity {
     public boolean isPassenger() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#isPassenger");
         Detached d = detached;
-        return d != null ? d.vehicle != null : furnaceLook("Entity#isPassenger").vehicle() != null;
+        return d != null ? d.vehicleNow() != null : furnaceLook("Entity#isPassenger").vehicle() != null;
     }
 
     /** 바닐라 hasPassenger(조건): 바로 탄 승객 중 조건에 맞는 것이 있는가. */
@@ -425,7 +424,7 @@ class Entity {
     public java.util.stream.Stream<Entity> getSelfAndPassengers() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getSelfAndPassengers");
         Detached d = detached;
-        if (d != null) return java.util.stream.Stream.concat(java.util.stream.Stream.of(this), d.passengers.stream().flatMap(Entity::getSelfAndPassengers));
+        if (d != null) return java.util.stream.Stream.concat(java.util.stream.Stream.of(this), d.passengersCopy().stream().flatMap(Entity::getSelfAndPassengers));
         return java.util.stream.Stream.concat(java.util.stream.Stream.of(this),
                 passengersNow("Entity#getSelfAndPassengers").stream().flatMap(Entity::getSelfAndPassengers));
     }
@@ -434,7 +433,7 @@ class Entity {
     public Iterable<Entity> getIndirectPassengers() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getIndirectPassengers");
         Detached d = detached;
-        if (d != null) return () -> d.passengers.stream().flatMap(Entity::getSelfAndPassengers).iterator();
+        if (d != null) return () -> d.passengersCopy().stream().flatMap(Entity::getSelfAndPassengers).iterator();
         return () -> passengersNow("Entity#getIndirectPassengers").stream().flatMap(Entity::getSelfAndPassengers).iterator();
     }
 
@@ -998,7 +997,7 @@ class Entity {
     /** 호환 모듈 전용: 아직 월드에 없는 승객이 달려 있는가. */
     public boolean furnaceHasDetachedPassengers() {
         Detached d = detached;
-        return d != null && !d.passengers.isEmpty();
+        return d != null && !d.passengersCopy().isEmpty();
     }
 
     /**
@@ -1054,8 +1053,9 @@ class Entity {
     /** 넣을 묶음(넣기를 시작한다 — 끝은 {@link Detached#endAdd}). */
     private org.domi.furnace.api.internal.ChunkInternals.NmsEntitySpec furnaceSpec(org.domi.furnace.api.world.World world) {
         Detached d = detached;
-        java.util.List<org.domi.furnace.api.internal.ChunkInternals.NmsEntitySpec> ps = new java.util.ArrayList<>(d.passengers.size());
-        for (Entity p : d.passengers) ps.add(p.furnaceSpec(world));
+        java.util.List<Entity> riders = d.passengersCopy();
+        java.util.List<org.domi.furnace.api.internal.ChunkInternals.NmsEntitySpec> ps = new java.util.ArrayList<>(riders.size());
+        for (Entity p : riders) ps.add(p.furnaceSpec(world));
         return new org.domi.furnace.api.internal.ChunkInternals.NmsEntitySpec(EntityType.getKey(d.type).toString(), d.beginAdd(world), ps);
     }
 
@@ -1164,6 +1164,11 @@ class Entity {
         /** 월드 밖 엔티티끼리의 탑승 연결을 바꿀 때(탈것·승객 두 엔티티의 목록을 함께 바꾸므로) 잡는 전역 잠금. 이 잠금 안에서 다른 잠금을 잡지 않는다. */
         static final Object LINKS = new Object();
 
+        /** 탈것·승객 목록은 LINKS 안에서만 읽는다(읽는 쪽은 사본을 쓴다). */
+        Entity vehicleNow() { synchronized (LINKS) { return vehicle; } }
+
+        java.util.List<Entity> passengersCopy() { synchronized (LINKS) { return new java.util.ArrayList<>(passengers); } }
+
         @Override public boolean hasLinks() { synchronized (LINKS) { return vehicle != null || !passengers.isEmpty(); } }
 
         private static org.domi.furnace.api.entity.Entity apiOf(Entity e) {
@@ -1176,8 +1181,7 @@ class Entity {
 
         @Override
         public java.util.List<org.domi.furnace.api.entity.Entity> linkedPassengers() {
-            java.util.List<Entity> ps;
-            synchronized (LINKS) { ps = new java.util.ArrayList<>(passengers); }
+            java.util.List<Entity> ps = passengersCopy();
             java.util.List<org.domi.furnace.api.entity.Entity> out = new java.util.ArrayList<>(ps.size());
             for (Entity p : ps) if (p.detached != null) out.add(apiOf(p));
             return out;
@@ -1185,8 +1189,7 @@ class Entity {
 
         @Override
         public org.domi.furnace.api.entity.Entity linkedVehicle() {
-            Entity v;
-            synchronized (LINKS) { v = vehicle; }
+            Entity v = vehicleNow();
             return v == null || v.detached == null ? null : apiOf(v);
         }
 
