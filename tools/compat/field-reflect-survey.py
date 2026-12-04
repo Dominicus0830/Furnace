@@ -82,17 +82,36 @@ def constant_pool(b):
     return methods, names, handled
 
 
+def read_entry(z, name):
+    """항목 바이트. 겹친 항목 검사("Overlapped entries", Python 3.12+ — 일부 shade·재압축 jar)에 걸리면 그 검사만 끄고 다시 읽는다(JVM·jar 도구는 읽는다)."""
+    try:
+        return z.read(name)
+    except zipfile.BadZipFile as ex:
+        if 'Overlapped' not in str(ex):
+            raise
+        info = z.getinfo(name)
+        if hasattr(info, '_end_offset'):
+            info._end_offset = None
+        return z.read(info)
+
+
 def survey(jar, fields):
-    row = dict(hooked=0, wide=0, refused=0, unsafe=0, mref=0, risky_unsafe=0, risky_refused=0, risky_mref=0, classes=0)
+    row = dict(hooked=0, wide=0, refused=0, unsafe=0, mref=0, risky_unsafe=0, risky_refused=0, risky_mref=0, classes=0, unread=0)
     try:
         z = zipfile.ZipFile(jar)
-    except zipfile.BadZipFile:
+    except Exception:   # 망가진 jar 하나로 전체를 멈추지 않는다
         return None
     with z:
         for e in z.namelist():
             if not e.endswith('.class') or e.startswith('META-INF/versions/'):
                 continue
-            methods, names, handled = constant_pool(z.read(e))
+            try:
+                # zipfile 은 겹친 항목(일부 shade jar — "Overlapped entries")을 거부한다. 그 항목만 세고 넘어간다(JVM 은 읽는다 — 셈이 그만큼 적을 수 있다)
+                data = read_entry(z, e)
+                methods, names, handled = constant_pool(data)
+            except Exception:
+                row['unread'] += 1
+                continue
             row['classes'] += 1
             named = bool(fields & names)
             h = len(methods & HOOKED)
@@ -114,8 +133,8 @@ def survey(jar, fields):
 
 def main(root, fields):
     jars = sorted(f for f in os.listdir(root) if f.endswith('.jar'))
-    cols = ['classes', 'hooked', 'wide', 'refused', 'unsafe', 'mref', 'risky_unsafe', 'risky_refused', 'risky_mref']
-    print('| 플러그인 | 클래스 | 걸개 길 | setLong·setDouble | VarHandle(거절) | Unsafe | Field::get* 참조 | 이름+Unsafe | 이름+VarHandle | 이름+참조 |')
+    cols = ['classes', 'hooked', 'wide', 'refused', 'unsafe', 'mref', 'risky_unsafe', 'risky_refused', 'risky_mref', 'unread']
+    print('| 플러그인 | 클래스 | 걸개 길 | setLong·setDouble | VarHandle(거절) | Unsafe | Field::get* 참조 | 이름+Unsafe | 이름+VarHandle | 이름+참조 | 못 읽은 항목 |')
     print('|---|' + '---:|' * len(cols))
     total = {c: 0 for c in cols}
     with_any = {c: 0 for c in cols}

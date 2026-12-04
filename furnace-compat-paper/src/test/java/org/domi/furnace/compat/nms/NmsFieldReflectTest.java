@@ -53,6 +53,7 @@ class NmsFieldReflectTest {
                         public boolean hurtMarked;
                         protected int guarded;
                         public int other = 1;
+                        public int broken;
                         public Mob() {}
                     }
                     """,
@@ -73,6 +74,7 @@ class NmsFieldReflectTest {
             "net/minecraft/zy/Mob\thurtTime\tI\t1\tzygen/Probe\tget$Mob$hurtTime\tset$Mob$hurtTime\tread=owner\twrite",
             "net/minecraft/zy/Mob\thurtMarked\tZ\t1\tzygen/Probe\tget$Mob$hurtMarked\t-\tread=any\t-",
             "net/minecraft/zy/Mob\tguarded\tI\t4\tzygen/Probe\tget$Mob$guarded\t-\tread=any\t-",
+            "net/minecraft/zy/Mob\tbroken\tI\t1\tzygen/Probe\tget$Mob$nope\t-\tread=any\t-",
             "");
 
     static final Map<String, String> PLUGIN = Map.of(
@@ -303,6 +305,15 @@ class NmsFieldReflectTest {
             assertInstanceOf(UnsupportedNmsCall.class, t, t::toString);
         }
         call("fx.Util", "varHandle", mobClass(), "other");   // 리다이렉트가 아니면 그대로
+    }
+
+    @Test
+    void aMissingAccessorFailsOnlyItsOwnField() throws Throwable {
+        Object m = mob("Mob");
+        Throwable t = assertThrows(Throwable.class, () -> call("fx.Util", "getInt", field("broken"), m));
+        assertInstanceOf(IllegalStateException.class, t, "거울 기본값을 조용히 주지 않는다: " + t);
+        assertEquals(1, call("fx.Util", "getInt", field("other"), m), "같은 클래스의 다른 필드는 그대로");
+        assertEquals(5, call("fx.Util", "getInt", field("hurtTime"), m));
     }
 
     @Test

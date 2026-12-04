@@ -169,8 +169,7 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   거절(`UnsupportedNmsCall`, 구멍 표에 셈). 읽기 전용 리다이렉트에 리플렉션 쓰기도 같은 거절. 걸개 비용은 대상이 아니면 선언 클래스 `ClassValue` 조회 한 번.
 - 거울 바로 읽기 금지(검토 9): 호환 계층 자신(`ShimSpecBuildTest.compatCodeNeverTouchesRedirectMirrors`)과 껍데기 jar(`generateFullShells` — `RedirectFieldChecks`)의
   바이트코드가 거울을 `GETFIELD`·`PUTFIELD`·핸들로 만지면 빌드가 멈춘다. 손 shim 은 거울을 직접 선언해야 한다(`ShimSpecBuildTest` 가 모양을 본다).
-- 한계: `libraries:` 로 받은 라이브러리 클래스는 변환하지 않으므로 그 안의 리플렉션은 거울(기본값)을 본다(플러그인 jar 에 들어간(shade) 라이브러리는 변환된다).
-  `Unsafe.objectFieldOffset` 도 거울을 본다. 람다·메서드 참조로 넘긴 `Field::getInt` 핸들은 걸개가 닿지 않는다.
+- 한계: `Unsafe.objectFieldOffset` 은 거울을 본다(`libraries:` 라이브러리 클래스는 서버가 같은 변환기를 거치므로 걸개가 붙는다). 람다·메서드 참조로 넘긴 `Field::getInt` 핸들은 걸개가 닿지 않는다.
   protected 필드의 핸들 상수는 늘 덫(Paper 에서는 하위 클래스가 만들 수 있지만 핸들 형식이 부르는 클래스로 좁혀져 접근자 형식과 달라진다 — javac 는 내지 않아 드묾).
   하위 shim 이 같은 필드를 선언하면 해석이 거기서 멈춰 접근자에 닿지 않는다 — `ShimSpecBuildTest.redirectAccessorsMatchTheSpec` 가 잠금의 하위 클래스로 막는다.
 

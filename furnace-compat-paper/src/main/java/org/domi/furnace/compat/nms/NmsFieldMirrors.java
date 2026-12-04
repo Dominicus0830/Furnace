@@ -25,11 +25,17 @@ final class NmsFieldMirrors {
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 
     /** 거울 하나: 리다이렉트 줄, 필드 형식, 접근자(읽기 {@code (Decl)T}, 쓰기 {@code (Decl,T)V} 또는 null). */
-    record Mirror(NmsSymbols.FieldRedirect redirect, Class<?> type, MethodHandle getter, MethodHandle setter) {
+    record Mirror(NmsSymbols.FieldRedirect redirect, Class<?> type, MethodHandle getter, MethodHandle setter, RuntimeException broken) {
         String target() { return redirect.decl().replace('/', '.') + "#" + redirect.name(); }
+
+        /** 접근자를 찾지 못한 거울이면 그 실패(이 필드만 실패 — 같은 클래스의 다른 필드 리플렉션은 그대로). */
+        private void check() {
+            if (broken != null) throw broken;
+        }
 
         /** 접근자 읽기(상자에 담은 필드 값). */
         Object read(Object self) {
+            check();
             try {
                 return getter.invoke(self);
             } catch (Throwable t) {
@@ -39,6 +45,7 @@ final class NmsFieldMirrors {
 
         /** 접근자 쓰기. value 는 원래 {@code Field.set*} 가 받아들인 값(넓히기 전) — 필드 형식으로 넓혀 넘긴다. 쓰기 접근자가 없으면 거절. */
         void write(Object self, Object value) {
+            check();
             if (setter == null) throw refuse(null, target(), CompatLang.t("nms.field-redirect-read-only"));
             try {
                 setter.invoke(self, widen(value, type));
@@ -75,21 +82,41 @@ final class NmsFieldMirrors {
         if (list.isEmpty()) return Map.of();
         Map<String, Mirror> out = new HashMap<>();
         for (NmsSymbols.FieldRedirect fr : list) {
+            Field f;
             try {
-                Field f = c.getDeclaredField(fr.name());
-                if (Modifier.isStatic(f.getModifiers()) || !org.objectweb.asm.Type.getDescriptor(f.getType()).equals(fr.desc())) continue;
-                Class<?> acc = Class.forName(fr.accessor().replace('/', '.'), true, c.getClassLoader());
+                f = c.getDeclaredField(fr.name());
+            } catch (NoSuchFieldException e) {
+                continue;   // 거울이 없다(빌드 시험 ShimSpecBuildTest 가 막는다) — 리플렉션은 원래 예외 그대로
+            }
+            if (Modifier.isStatic(f.getModifiers()) || !org.objectweb.asm.Type.getDescriptor(f.getType()).equals(fr.desc())) continue;
+            try {
+                Class<?> acc = accessorClass(fr.accessor().replace('/', '.'), c);
                 MethodHandles.Lookup l = MethodHandles.publicLookup();
                 MethodHandle g = l.findStatic(acc, fr.getter(), MethodType.methodType(f.getType(), c));
                 MethodHandle st = fr.setter() == null ? null : l.findStatic(acc, fr.setter(), MethodType.methodType(void.class, c, f.getType()));
-                out.put(fr.name(), new Mirror(fr, f.getType(), g, st));
-            } catch (NoSuchFieldException e) {
-                // 거울이 없다(빌드 시험 ShimSpecBuildTest 가 막는다) — 리플렉션은 원래 예외 그대로
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("field redirect accessor missing for " + fr.decl() + "#" + fr.name() + ": " + e, e);
+                out.put(fr.name(), new Mirror(fr, f.getType(), g, st, null));
+            } catch (ReflectiveOperationException | LinkageError e) {
+                // 접근자를 못 찾으면 이 필드의 리플렉션만 실패한다(거울 기본값을 조용히 주지 않는다) — 같은 클래스의 다른 필드는 그대로
+                out.put(fr.name(), new Mirror(fr, f.getType(), null, null,
+                        new IllegalStateException("field redirect accessor missing for " + fr.decl() + "#" + fr.name() + ": " + e, e)));
             }
         }
         return Map.copyOf(out);
+    }
+
+    /**
+     * 접근자 클래스: shim 클래스의 로더(시험의 대역 shim 처럼 접근자가 shim 곁에 있을 때) → 호환 모듈 로더(껍데기 jar 의 합친 사본이 거울을 선언해도
+     * 접근자는 호환 jar 에 있다) 순.
+     */
+    private static Class<?> accessorClass(String name, Class<?> shim) throws ClassNotFoundException {
+        ClassLoader own = shim.getClassLoader();
+        try {
+            return Class.forName(name, true, own);
+        } catch (ClassNotFoundException e) {
+            ClassLoader compat = NmsFieldMirrors.class.getClassLoader();
+            if (compat == own) throw e;
+            return Class.forName(name, true, compat);
+        }
     }
 
     /** 이 Field 가 리다이렉트 거울이면 그 거울, 아니면 null. */
@@ -115,10 +142,14 @@ final class NmsFieldMirrors {
     }
 
     /** 원래 핸들 h 대신 접근자 읽기 핸들(형식은 h 와 같게). */
-    static MethodHandle getterLike(Mirror m, MethodHandle h) { return m.getter().asType(h.type()); }
+    static MethodHandle getterLike(Mirror m, MethodHandle h) {
+        m.check();
+        return m.getter().asType(h.type());
+    }
 
     /** 원래 핸들 h 대신 접근자 쓰기 핸들(형식은 h 와 같게). 쓰기 접근자가 없으면 거절. */
     static MethodHandle setterLike(Mirror m, MethodHandle h, String plugin) {
+        m.check();
         if (m.setter() == null) throw refuse(plugin, m.target(), CompatLang.t("nms.field-redirect-read-only"));
         return m.setter().asType(h.type());
     }
