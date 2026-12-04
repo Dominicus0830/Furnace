@@ -45,3 +45,10 @@ class net.minecraft.world.level.border.WorldBorder = world.WorldBorder kind=valu
   setWarningBlocks(I)V -> setWarningBlocks check=any
   setWarningTime(I)V -> setWarningTime check=any
   setAbsoluteMaxSize(I)V -> setAbsoluteMaxSize check=any
+# Level.isRainingAt: 바닐라·Paper isRaining → canSeeSky → MOTION_BLOCKING 높이(getHeightmapPos) > y 면 거짓 → 바이옴 강수(getPrecipitationAt) == RAIN.
+# 서버 ChunkLevel.isRainingAt 이 같은 순서(BlockLevel 기본은 거짓이고 region 레벨 ChunkLevel 이 덮어쓴다)
+class net.minecraft.world.level.Level = block.BlockLevel kind=level
+  isRainingAt(Lnet/minecraft/core/BlockPos;)Z -> isRainingAt check=pos
+# LevelReader.isWaterAt: getFluidState(pos).is(FluidTags.WATER) = 서버 Fluids.isWater(물·흐르는 물)
+class net.minecraft.world.level.LevelReader = block.BlockLevel kind=level
+  isWaterAt(Lnet/minecraft/core/BlockPos;)Z -> isWaterAt check=pos

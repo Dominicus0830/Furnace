@@ -33,7 +33,7 @@ class Entity {
     protected Entity(org.domi.furnace.compat.nms.ShimCtor tag) {
         Object p = tag.payload();
         if (p instanceof CraftEntity c) this.bukkit = c;
-        else if (p instanceof org.domi.furnace.compat.nms.NmsEntityKinds.Fresh f) this.detached = new Detached(f.type(), f.level());
+        else if (p instanceof org.domi.furnace.compat.nms.NmsEntityKinds.Fresh f) this.detached = new Detached(f.type(), f.level(), this);
         else throw new IllegalArgumentException("entity shim made without a Bukkit entity or a fresh entity: " + p);
     }
 
@@ -1084,6 +1084,23 @@ class Entity {
             return craft;
         }
 
+        /**
+         * Paper {@code LivingEntity#addEffect}·{@code removeEffect}·{@code removeAllEffects} 의 EntityPotionEffectEvent: 월드 밖 엔티티도 부른 때 낸다(월드 검사 없음).
+         * 서버 세션이 효과를 바꾸는 호출 안에서(그 스레드·세션 잠금 안에서) 부른다. -1 취소, 아니면 덮을지(1/0). 재생(넣을 때)은 이 결정을 이벤트 없이 쓴다.
+         */
+        private int potionDecision(org.domi.furnace.api.entity.MobEffect oldEffect, org.domi.furnace.api.entity.MobEffect newEffect,
+                                   org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause,
+                                   org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action action, boolean override) {
+            if (!(craft(shim) instanceof org.bukkit.entity.LivingEntity le)) return override ? 1 : 0;
+            var ev = new org.bukkit.event.entity.EntityPotionEffectEvent(le,
+                    oldEffect == null ? null : org.bukkit.craftbukkit.entity.CraftLivingEntity.toBukkit(oldEffect),
+                    newEffect == null ? null : org.bukkit.craftbukkit.entity.CraftLivingEntity.toBukkit(newEffect),
+                    org.bukkit.event.entity.EntityPotionEffectEvent.Cause.valueOf(cause.name()),
+                    org.bukkit.event.entity.EntityPotionEffectEvent.Action.valueOf(action.name()), override);
+            org.bukkit.Bukkit.getPluginManager().callEvent(ev);
+            return ev.isCancelled() ? -1 : ev.isOverride() ? 1 : 0;
+        }
+
         // ---- DetachedEntityHandle.Backing
 
         @Override public Object lock() { return this; }
@@ -1154,9 +1171,13 @@ class Entity {
         /** 바닐라 생성자가 받은 엔티티 번호(서버 전역 발급기에서 만들 때 잡는다). 넣은 뒤에도 같은 번호다. */
         final int entityId;
 
-        Detached(EntityType<?> type, Level level) {
+        /** 이 월드 밖 엔티티의 shim(효과 이벤트의 Bukkit 엔티티를 {@link #craft} 로 얻는다). */
+        private final Entity shim;
+
+        Detached(EntityType<?> type, Level level, Entity shim) {
             this.type = type;
             this.level = level;
+            this.shim = shim;
             // 바닐라 Entity 생성자: 번호(Entity.ENTITY_COUNTER)를 만들 때 받는다 — 같은 순서로 서버 발급기에서 받아 넣을 때 EntityId 로 같은 번호를 쓴다
             var world = ((net.minecraft.server.level.ServerLevel) level).getWorld().furnaceHandle();
             this.entityId = org.domi.furnace.compat.nms.NmsChunks.bridge().reserveEntityId(world, EntityType.getKey(type).toString());
@@ -1187,6 +1208,7 @@ class Entity {
                     ops.add(0, new org.domi.furnace.api.internal.ChunkInternals.EntityOp.EntityRandom(java.util.concurrent.ThreadLocalRandom.current().nextLong()));
                 }
                 session = org.domi.furnace.compat.nms.NmsEntityData.open(kind(), ops);
+                session.potionHook(this::potionDecision);
             }
             return session;
         }
