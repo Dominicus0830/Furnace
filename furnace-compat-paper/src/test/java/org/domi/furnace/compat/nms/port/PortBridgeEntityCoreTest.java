@@ -69,7 +69,11 @@ class PortBridgeEntityCoreTest {
     }
 
     <T extends org.domi.furnace.server.entity.Entity> T serverOf(Entity e, Class<T> c) {
-        return on(() -> org.domi.furnace.api.internal.Internals.get().entityNow(((CraftEntity) e.getBukkitEntity()).furnaceHandle(), c));
+        try {
+            return on(() -> org.domi.furnace.api.internal.Internals.get().entityNow(((CraftEntity) e.getBukkitEntity()).furnaceHandle(), c));
+        } catch (IllegalStateException ex) {
+            throw new IllegalStateException(c.getSimpleName() + ": " + ex.getMessage(), ex);
+        }
     }
 
     static void seed(org.domi.furnace.server.entity.Entity s, long seed) { ((LegacyRandomSource) s.random()).setSeed(seed); }
@@ -352,5 +356,88 @@ class PortBridgeEntityCoreTest {
         run(() -> EntityCorePorts.MinecartHopper$setEnabled(hopper, false));
         assertFalse(on(sHp::isEnabled));
         assertFalse(on(() -> EntityCorePorts.MinecartHopper$isEnabled(hopper)));
+    }
+
+    /** 5차: 라바저·가스트·벡스·스트라이더·거미·좀비·라마·말·사랑·앉기·화살·줍기 줄 — 스텁과 서버 직접 호출이 같다. */
+    @Test
+    void batchFiveLines() {
+        Entity rav = spawn(EntityType.RAVAGER);
+        var sR = serverOf(rav, org.domi.furnace.server.entity.Ravager.class);
+        assertEquals(on(sR::getAttackTick), on(() -> EntityCorePorts.Ravager$getAttackTick(rav)));
+        assertEquals(on(sR::getStunnedTick), on(() -> EntityCorePorts.Ravager$getStunnedTick(rav)));
+        assertEquals(on(sR::getRoarTick), on(() -> EntityCorePorts.Ravager$getRoarTick(rav)));
+
+        Entity ghast = spawn(EntityType.GHAST);
+        var sG = serverOf(ghast, org.domi.furnace.server.entity.Ghast.class);
+        assertEquals(on(sG::getExplosionPower), on(() -> EntityCorePorts.Ghast$getExplosionPower(ghast)));
+
+        Entity vex = spawn(EntityType.VEX);
+        var sV = serverOf(vex, org.domi.furnace.server.entity.Vex.class);
+        assertEquals(on(sV::isCharging), on(() -> EntityCorePorts.Vex$isCharging(vex)));
+
+        Entity strider = spawn(EntityType.STRIDER);
+        var sS = serverOf(strider, org.domi.furnace.server.entity.Strider.class);
+        assertEquals(on(sS::isSaddled), on(() -> EntityCorePorts.Strider$isSaddled(strider)));
+        assertEquals(on(sS::isSaddleable), on(() -> EntityCorePorts.Strider$isSaddleable(strider)));
+
+        Entity spider = spawn(EntityType.SPIDER);
+        var sSp = serverOf(spider, org.domi.furnace.server.entity.Spider.class);
+        run(() -> EntityCorePorts.Spider$setClimbing(spider, true));
+        assertTrue(on(sSp::isClimbing));
+        run(() -> EntityCorePorts.Spider$setClimbing(spider, false));
+        assertFalse(on(sSp::isClimbing));
+
+        Entity zombie = spawn(EntityType.ZOMBIE);
+        var sZ = serverOf(zombie, org.domi.furnace.server.entity.Zombie.class);
+        assertEquals(on(sZ::canBreakDoors), on(() -> EntityCorePorts.Zombie$canBreakDoors(zombie)));
+
+        Entity llama = spawn(EntityType.LLAMA);
+        var sL = serverOf(llama, org.domi.furnace.server.entity.Llama.class);
+        assertEquals(on(sL::hasCaravanTail), on(() -> EntityCorePorts.Llama$hasCaravanTail(llama)));
+
+        Entity sh = spawn(EntityType.SKELETON_HORSE);
+        var sSh = serverOf(sh, org.domi.furnace.server.entity.SkeletonHorse.class);
+        assertEquals(on(sSh::isTrap), on(() -> EntityCorePorts.SkeletonHorse$isTrap(sh)));
+
+        Entity cow = spawn(EntityType.COW);
+        var sC = serverOf(cow, org.domi.furnace.server.entity.Animal.class);
+        run(() -> EntityCorePorts.Animal$setInLoveTime(cow, 600));
+        assertTrue(on(sC::isInLove));
+        assertTrue(on(() -> EntityCorePorts.Animal$isInLove(cow)));
+        run(() -> EntityCorePorts.Animal$setInLoveTime(cow, 0));
+        assertFalse(on(() -> EntityCorePorts.Animal$isInLove(cow)));
+
+        Entity wolf = spawn(EntityType.WOLF);
+        var sW = serverOf(wolf, org.domi.furnace.server.entity.TamableAnimal.class);
+        run(() -> EntityCorePorts.TamableAnimal$setOrderedToSit(wolf, true));
+        assertTrue(on(sW::isOrderedToSit));
+        assertTrue(on(() -> EntityCorePorts.TamableAnimal$isOrderedToSit(wolf)));
+
+        Entity horse = spawn(EntityType.HORSE);
+        var sHo = serverOf(horse, org.domi.furnace.server.entity.AbstractHorse.class);
+        run(() -> EntityCorePorts.AbstractHorse$setTemper(horse, 17));
+        assertEquals(17, (int) on(sHo::getTemper));
+        assertEquals(17, (int) on(() -> EntityCorePorts.AbstractHorse$getTemper(horse)));
+
+        Entity stand = spawn(EntityType.ARMOR_STAND);
+        var sSt = serverOf(stand, org.domi.furnace.server.entity.ArmorStand.class);
+        run(() -> EntityCorePorts.ArmorStand$setSmall(stand, true));
+        assertTrue(on(sSt::isSmall));
+
+        // 화살은 한 틱 뒤 땅에 박혀 사라지므로 틱 없이 바로 쓴다
+        Entity arrow = EntityType.ARROW.create(level);
+        arrow.setPos(new Vec3(at.x() + 0.5, at.y() + 5, at.z() + 0.5));
+        assertTrue(on(() -> level.addFreshEntity(arrow, SpawnReason.CUSTOM)));
+        var sA = serverOf(arrow, org.domi.furnace.server.entity.AbstractArrow.class);
+        run(() -> EntityCorePorts.AbstractArrow$setBaseDamage(arrow, 3.5));
+        assertEquals(3.5, on(sA::getBaseDamage));
+        assertEquals(3.5, on(() -> EntityCorePorts.AbstractArrow$getBaseDamage(arrow)));
+        assertEquals(on(sA::isCritArrow), on(() -> EntityCorePorts.AbstractArrow$isCritArrow(arrow)));
+
+        Entity zom = spawn(EntityType.ZOMBIE);
+        var sM = serverOf(zom, org.domi.furnace.server.entity.Mob.class);
+        run(() -> EntityCorePorts.Mob$setCanPickUpLoot(zom, false));
+        assertFalse(on(sM::canPickUpLoot));
+        assertFalse(on(() -> EntityCorePorts.Mob$canPickUpLoot(zom)));
     }
 }
