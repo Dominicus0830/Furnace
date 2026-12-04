@@ -7,3 +7,17 @@ class net.minecraft.world.level.pathfinder.Node = entity.ai.navigation.Node kind
 # VibrationSystem.getRedstoneStrengthForDistance: max(1, 15 - floor(15/radius * distance)) = 바닐라 같음
 class net.minecraft.world.level.gameevent.vibrations.VibrationSystem = world.gameevent.VibrationSystem kind=value
   static getRedstoneStrengthForDistance(FI)I -> getRedstoneStrengthForDistance check=pure
+# Level.getGameTime: 바닐라·Paper levelData.getGameTime()(다른 차원은 DerivedLevelData 가 오버월드 값을 넘김) = 서버 월드 시계(모든 차원·모든 스레드가 같은 값을 읽는다) — check=any
+class net.minecraft.world.level.Level = world.World kind=level
+  getGameTime()J -> gameTime check=any
+# LevelAccessor.scheduleTick(pos, block, delay): 바닐라·Paper getBlockTicks().schedule(createTick(pos, block, delay)) — 우선순위 NORMAL(0), 순번(subTickCount)을 먼저 하나 쓰고
+# 청크가 없으면 버림. 서버 BlockLevel.scheduleTick(pos, 블록 번호, delay) → ChunkLevel.scheduleTick(pos, block, delay, 0) 이 같은 순서로 한다
+class net.minecraft.world.level.LevelAccessor = block.BlockLevel kind=level
+  scheduleTick(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;I)V -> scheduleTick check=pos
+# Level.isRainingAt: 바닐라·Paper isRaining → canSeeSky → MOTION_BLOCKING 높이(getHeightmapPos) > y 면 거짓 → 바이옴 강수(getPrecipitationAt) == RAIN.
+# 서버 ChunkLevel.isRainingAt 이 같은 순서(BlockLevel 기본은 거짓이고 region 레벨 ChunkLevel 이 덮어쓴다)
+class net.minecraft.world.level.Level = block.BlockLevel kind=level
+  isRainingAt(Lnet/minecraft/core/BlockPos;)Z -> isRainingAt check=pos
+# LevelReader.isWaterAt: getFluidState(pos).is(FluidTags.WATER) = 서버 Fluids.isWater(물·흐르는 물)
+class net.minecraft.world.level.LevelReader = block.BlockLevel kind=level
+  isWaterAt(Lnet/minecraft/core/BlockPos;)Z -> isWaterAt check=pos

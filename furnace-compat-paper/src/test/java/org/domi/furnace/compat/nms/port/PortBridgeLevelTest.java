@@ -1,0 +1,192 @@
+package org.domi.furnace.compat.nms.port;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.bukkit.Bukkit;
+import org.bukkit.craftbukkit.CraftServer;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.domi.furnace.api.concurrent.ThreadOwnershipException;
+import org.domi.furnace.compat.nms.UnsupportedNmsCall;
+import org.domi.furnace.compat.nms.port.gen.BlockPorts;
+import org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts;
+import org.domi.furnace.compat.paper.Compat;
+import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.block.entity.ComparatorBlockEntity;
+import org.domi.furnace.test.FurnaceTestServer;
+import org.domi.furnace.test.TestPlayer;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+
+/**
+ * 이식 다리 P3a: 받는 쪽 kind=level(check=pos·any)과 kind=blockentity(check=pos), 인자 kind Block. 호환 스텁으로 부른 값·쓰기가 같은 세계의 서버 객체를
+ * 직접 부른 것과 같은가, 스레드 규칙(주인·틱 스레드 아님·다른 region 틱 스레드), 정직한 거절(월드 밖 블록 엔티티·다른 종류·월드 레벨 아님).
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class PortBridgeLevelTest {
+
+    FurnaceTestServer server;
+    ServerLevel level;
+    int baseX, baseZ;
+    static final int Y = 150;
+
+    @BeforeAll
+    void start() {
+        server = FurnaceTestServer.builder().failFast(false).start();
+        Bukkit.setServer(CraftServer.INSTANCE);
+        TestPlayer tp = server.join("LevelPorter");
+        server.tick(3);
+        var loc = tp.player().location();
+        baseX = Math.floorDiv((int) Math.floor(loc.x()), 16) * 16;
+        baseZ = Math.floorDiv((int) Math.floor(loc.z()), 16) * 16;
+        level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
+        server.execute("forceload add " + baseX + " " + baseZ + " " + (baseX + 15) + " " + (baseZ + 15));
+        server.tick(5);
+    }
+
+    @AfterAll
+    void stop() { server.close(); }
+
+    <T> T on(BlockPos p, Supplier<T> task) { return server.onRegion(new org.domi.furnace.api.world.BlockPos(p.getX(), p.getY(), p.getZ()), task); }
+
+    void run(BlockPos p, Runnable task) { on(p, () -> { task.run(); return null; }); }
+
+    org.domi.furnace.server.world.RegionLevel serverLevel(BlockPos p) {
+        return server.internals().world().regionizer().ownerOf(p.getX() >> 4, p.getZ() >> 4).level();
+    }
+
+    static Pos pos(BlockPos p) { return new Pos(p.getX(), p.getY(), p.getZ()); }
+
+    // ───────────── kind=level, check=any ─────────────
+
+    @Test
+    void gameTimeFromAnyThreadIsTheWorldClock() {
+        long direct = server.internals().world().gameTime();
+        long viaPort = LevelChunkStoragePorts.Level$getGameTime(level);
+        assertTrue(viaPort >= direct && viaPort - direct < 5, "port " + viaPort + " vs world clock " + direct);
+        long onGlobal = server.onGlobal(() -> LevelChunkStoragePorts.Level$getGameTime(level));   // 전역 틱 스레드도 기다림 없이 읽는다
+        long now = server.internals().world().gameTime();
+        assertTrue(onGlobal <= now && now - onGlobal < 5, "global " + onGlobal + " vs " + now);
+        BlockPos p = new BlockPos(baseX + 1, Y, baseZ + 1);
+        long[] both = on(p, () -> new long[] {LevelChunkStoragePorts.Level$getGameTime(level), serverLevel(p).gameTime()});
+        assertEquals(both[1], both[0], "a region thread sees the same clock as its region level");
+    }
+
+    @Test
+    void levelReceiverMustBeAWorldLevel() {
+        assertThrows(UnsupportedNmsCall.class, () -> LevelChunkStoragePorts.Level$getGameTime(new Object()));
+        assertThrows(NullPointerException.class, () -> LevelChunkStoragePorts.Level$getGameTime(null));
+    }
+
+    // ───────────── kind=level, check=pos + Block 인자 ─────────────
+
+    @Test
+    void scheduleTickReachesTheOwningRegionWithTheServerBlockNumber() {
+        BlockPos p = new BlockPos(baseX + 3, Y, baseZ + 3);
+        int stone = org.domi.furnace.server.block.Blocks.get().blockOf(Blocks.STONE.furnaceBaseStateId());
+        assertFalse(on(p, () -> serverLevel(p).hasScheduledTick(pos(p), stone)));
+        run(p, () -> LevelChunkStoragePorts.LevelAccessor$scheduleTick(level, p, Blocks.STONE, 40));
+        assertTrue(on(p, () -> serverLevel(p).hasScheduledTick(pos(p), stone)), "scheduled on the owner thread");
+        BlockPos q = new BlockPos(baseX + 5, Y, baseZ + 3);
+        LevelChunkStoragePorts.LevelAccessor$scheduleTick(level, q, Blocks.STONE, 40);   // 시험 스레드(틱 스레드 아님): 주인에게 넘겨 기다린다
+        assertTrue(on(q, () -> serverLevel(q).hasScheduledTick(pos(q), stone)), "scheduled after waiting for the owner");
+    }
+
+    @Test
+    void scheduleTickFromAnotherTickThreadIsRefused() {
+        BlockPos p = new BlockPos(baseX + 7, Y, baseZ + 3);
+        RuntimeException e = server.onGlobal(() -> {
+            try {
+                LevelChunkStoragePorts.LevelAccessor$scheduleTick(level, p, Blocks.STONE, 40);
+                return null;
+            } catch (RuntimeException x) {
+                return x;
+            }
+        });
+        assertTrue(e instanceof ThreadOwnershipException, "expected ThreadOwnershipException, got " + e);
+    }
+
+    @Test
+    void blockArgumentMustBeABlock() {
+        BlockPos p = new BlockPos(baseX + 9, Y, baseZ + 3);
+        assertThrows(UnsupportedNmsCall.class, () -> run(p, () -> LevelChunkStoragePorts.LevelAccessor$scheduleTick(level, p, new Object(), 1)));
+        assertThrows(NullPointerException.class, () -> run(p, () -> LevelChunkStoragePorts.LevelAccessor$scheduleTick(level, p, (Block) null, 1)));
+    }
+
+    // ───────────── kind=blockentity, check=pos ─────────────
+
+    BlockEntity comparator(BlockPos p) {
+        run(p, () -> level.setBlock(p, Blocks.COMPARATOR.defaultBlockState(), 2 | 16));
+        BlockEntity be = on(p, () -> level.getBlockEntity(p));
+        assertTrue(be != null && be.furnaceIsView(), "comparator view at " + p + ": " + be);
+        return be;
+    }
+
+    /** 주인 region 스레드에서 부른다. */
+    ComparatorBlockEntity serverComparator(BlockPos p) { return (ComparatorBlockEntity) serverLevel(p).getBlockEntity(pos(p)); }
+
+    @Test
+    void blockEntityReadAndWriteReachTheServerObject() {
+        BlockPos p = new BlockPos(baseX + 2, Y, baseZ + 8);
+        BlockEntity be = comparator(p);
+        run(p, () -> serverComparator(p).setOutputSignal(7));
+        assertEquals(7, (int) on(p, () -> BlockPorts.ComparatorBlockEntity$getOutputSignal(be)));
+        run(p, () -> BlockPorts.ComparatorBlockEntity$setOutputSignal(be, 11));
+        assertEquals(11, (int) on(p, () -> serverComparator(p).getOutputSignal()));
+        assertEquals(11, BlockPorts.ComparatorBlockEntity$getOutputSignal(be), "test thread waits for the owner");
+    }
+
+    @Test
+    void removedBlockEntityKeepsItsOwnObjectAndCreatesNothing() {
+        BlockPos p = new BlockPos(baseX + 10, Y, baseZ + 8);
+        BlockEntity be = comparator(p);
+        run(p, () -> serverComparator(p).setOutputSignal(5));
+        run(p, () -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2 | 16));
+        // Paper: 플러그인이 든 지워진 객체의 필드를 읽는다 — 그 자리에 새 블록 엔티티를 만들거나 찾지 않는다(PR #694 검토)
+        assertEquals(5, (int) on(p, () -> BlockPorts.ComparatorBlockEntity$getOutputSignal(be)));
+        assertEquals(null, on(p, () -> serverLevel(p).getBlockEntityIfPresent(pos(p))), "no block entity was created at " + p);
+    }
+
+    @Test
+    void blockEntityFromAnotherTickThreadIsRefused() {
+        BlockPos p = new BlockPos(baseX + 4, Y, baseZ + 8);
+        BlockEntity be = comparator(p);
+        RuntimeException e = server.onGlobal(() -> {
+            try {
+                BlockPorts.ComparatorBlockEntity$getOutputSignal(be);
+                return null;
+            } catch (RuntimeException x) {
+                return x;
+            }
+        });
+        assertTrue(e instanceof ThreadOwnershipException, "expected ThreadOwnershipException, got " + e);
+    }
+
+    @Test
+    void otherBlockEntityKindIsALoudError() {
+        BlockPos p = new BlockPos(baseX + 6, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.CHEST.defaultBlockState(), 2 | 16));
+        BlockEntity chest = on(p, () -> level.getBlockEntity(p));
+        UnsupportedNmsCall e = assertThrows(UnsupportedNmsCall.class, () -> on(p, () -> BlockPorts.ComparatorBlockEntity$getOutputSignal(chest)));
+        assertTrue(e.getMessage().contains("ComparatorBlockEntity#getOutputSignal"), e.getMessage());
+    }
+
+    @Test
+    void detachedBlockEntityIsALoudError() {
+        BlockPos p = new BlockPos(baseX + 8, Y, baseZ + 8);
+        var detached = new net.minecraft.world.level.block.entity.ComparatorBlockEntity(p, Blocks.COMPARATOR.defaultBlockState());
+        UnsupportedNmsCall e = assertThrows(UnsupportedNmsCall.class, () -> BlockPorts.ComparatorBlockEntity$getOutputSignal(detached));
+        assertTrue(e.getMessage().contains("not in a world"), e.getMessage());
+        assertThrows(UnsupportedNmsCall.class, () -> BlockPorts.ComparatorBlockEntity$getOutputSignal(new Object()));
+    }
+}

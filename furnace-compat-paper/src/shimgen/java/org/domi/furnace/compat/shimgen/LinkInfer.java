@@ -541,7 +541,8 @@ public final class LinkInfer {
 
     /**
      * {대상, 검사, 종류} 또는 null. 받은 상태 하나의 속성만 읽거나 바꾸고 다른 인자·받는 쪽은 쓰지 않는 몸통(명령 모양이 정확히 이 꼴):
-     * get(속성 읽기 → 반환형 변환), pick-int(참거짓 ? a : b), not(!참거짓), int-lt/eq/ne(정수 속성 비교), set(인자로 바꾸기), set-int(상수로 바꾸기), cycle.
+     * get(속성 읽기 → 반환형 변환), pick-int(참거짓 ? a : b), not(!참거짓), int-lt/eq/ne(정수 속성 비교), set(인자로 바꾸기), set-int(상수로 바꾸기), cycle,
+     * tag(상태가 블록 태그 BlockTags.T 에 드는가 — 태그도 받은 상태만으로 정해진다).
      * 상태 인자는 멤버의 유일한 BlockState 인자여야 한다 — 그래야 연결 엔진이 고르는 관용구 겹침의 상태 자리가 그 인자다.
      */
     String[] blockState(Shell s, Body b) {
@@ -558,6 +559,11 @@ public final class LinkInfer {
         if (stateArg < 0 || in.size() < 4) return null;
         int stateSlot = slotOf(isStatic, args, stateArg);
         if (!isLoadOf(in.get(0), args[stateArg], stateSlot) || in.get(1).op() != Opcodes.GETSTATIC) return null;
+        // 상태 자체의 태그: aload state; getstatic BlockTags.T; is(TagKey); ireturn
+        if (in.size() == 4 && isBlockTag(in.get(1)) && isStateCall(in, 2, "is", "(L" + TAG_KEY + ";)Z") && in.get(3).op() == Opcodes.IRETURN) {
+            String t = slotValue(in.get(1));
+            return t == null ? null : new String[] {"@idiom(block-state-tag, " + t + ")", "pure", "block-state-tag"};
+        }
         Insn field = in.get(1);
         if (field.desc() == null || !field.desc().startsWith(PROPERTY_PKG)) return null;
         String prop = propertyValue(field);
@@ -663,8 +669,15 @@ public final class LinkInfer {
         return null;
     }
 
-    /** 블록 G1 관용구 꼴을 차례로: 상태 속성 연산 → 모양 표 찾기 → 이웃 블록 읽기 → 상태 정의 짓기. */
+    /** 블록의 맨 위 클래스(Block 의 상위 — 모양·상태 기본 몸통이 여기 있다). */
+    static final String BLOCK_BEHAVIOUR = "net/minecraft/world/level/block/state/BlockBehaviour";
+
+    /**
+     * 블록 G1 관용구 꼴을 차례로: 상태 속성 연산 → 모양 표 찾기 → 이웃 블록 읽기 → 상태 정의 짓기. 정적 멤버이거나 블록 클래스의 인스턴스 멤버만 —
+     * 정답기(BlockStateOracleTest)가 받는 쪽으로 세울 수 있는 것이 블록뿐이다(메뉴·지형 기능의 인스턴스 멤버는 같은 몸통이어도 증명할 수 없어 잇지 않는다).
+     */
     String[] blockG1(Shell s, Body b) {
+        if ((s.access() & Opcodes.ACC_STATIC) == 0 && !isBlockClass(s.owner())) return null;
         String[] r = blockState(s, b);
         if (r == null) r = blockShape(s, b);
         if (r == null) r = blockNeighbor(s, b);
@@ -742,12 +755,13 @@ public final class LinkInfer {
     static final Set<String> GETTERS = Set.of("net/minecraft/world/level/BlockGetter", "net/minecraft/world/level/LevelReader", "net/minecraft/world/level/LevelAccessor");
 
     /**
-     * 이웃 블록 읽기(T-263 가짜 월드 넓히기): boolean 을 돌려주고 블록 읽기 인자(BlockGetter·LevelReader·LevelAccessor 중 하나)·BlockPos·BlockState
-     * 인자가 하나씩인 멤버의 몸통이 javac 꼴 그대로 —
+     * 이웃 블록 읽기(T-263 가짜 월드 넓히기): boolean 을 돌려주고 블록 읽기 인자(BlockGetter·LevelReader·LevelAccessor 중 하나)·BlockPos 가 하나씩,
+     * BlockState 는 하나 또는 없음(그 밖 인자 없음)인 멤버의 몸통이 javac 꼴 그대로 —
      * <ul>
      * <li>{@code block-neighbor-solid(D)} · {@code block-neighbor-air(D)}: {@code level.getBlockState(pos.below()|above()).isSolid()|isAir()}
      * <li>{@code block-neighbor-fluid-empty(D)}: {@code level.getFluidState(pos.below()|above()).isEmpty()}
      * <li>{@code block-back-solid(P)}: {@code level.getBlockState(pos.relative(state.getValue(P).getOpposite())).isSolid()}
+     * <li>{@code block-neighbor-tag(D, T)}: {@code level.getBlockState(pos.below()|above()).is(BlockTags.T)}
      * </ul>
      * D 는 {@code below} → {@code Direction.DOWN}, {@code above} → {@code Direction.UP}. 검사는 read=any(넘어온 읽기 인자가 스스로 규칙을 지킨다).
      */
@@ -766,12 +780,12 @@ public final class LinkInfer {
             else if (d.equals(BLOCK_POS)) p = k;
             else st = k;
         }
-        if (g < 0 || p < 0 || st < 0 || in.size() < 6) return null;
+        if (g < 0 || p < 0 || in.size() < 6) return null;   // 상태 인자는 없어도 된다(뒤쪽 꼴만 상태를 읽는다)
         String getter = args[g].getInternalName();
         if (!isLoadOf(in.get(0), args[g], slotOf(isStatic, args, g)) || !isLoadOf(in.get(1), args[p], slotOf(isStatic, args, p))) return null;
         String stateRead = "(L" + BLOCK_POS + ";)L" + STATE + ";";
         // 뒤쪽: aload level; aload pos; aload state; getstatic P; getValue; checkcast Direction; getOpposite; relative; getBlockState; isSolid; ireturn
-        if (in.size() == 11 && isLoadOf(in.get(2), args[st], slotOf(isStatic, args, st)) && isProperty(in.get(3)) && isStateCall(in, 4, "getValue", GET_VALUE)
+        if (in.size() == 11 && st >= 0 && isLoadOf(in.get(2), args[st], slotOf(isStatic, args, st)) && isProperty(in.get(3)) && isStateCall(in, 4, "getValue", GET_VALUE)
                 && isCast(in, 5, DIRECTION) && isInvoke(in, 6, DIRECTION, "getOpposite", "()L" + DIRECTION + ";")
                 && isInvoke(in, 7, BLOCK_POS, "relative", "(L" + DIRECTION + ";)L" + BLOCK_POS + ";")
                 && in.get(8).op() == Opcodes.INVOKEINTERFACE && isInvoke(in, 8, getter, "getBlockState", stateRead)
@@ -794,8 +808,32 @@ public final class LinkInfer {
             if (isStateCall(in, 4, "isAir", "()Z")) return new String[] {"@idiom(block-neighbor-air, " + d + ")", "read=any", "block-neighbor-air"};
             return null;
         }
-        // is(TagKey) 꼴은 잇지 않는다: 정답기의 바닐라 쪽(부트스트랩만)은 태그가 묶이지 않아 늘 거짓이라 증명할 수 없다(태그를 싣는 정답기가 먼저)
+        // 태그: aload level; aload pos; below|above; getBlockState; getstatic BlockTags.T; is(TagKey); ireturn — 정답기 바닐라 쪽은 바닐라 팩 태그를 묶는다
+        if (in.size() == 7 && in.get(6).op() == Opcodes.IRETURN && isStateCall(in, 5, "is", "(L" + TAG_KEY + ";)Z") && isBlockTag(in.get(4))) {
+            String t = slotValue(in.get(4));
+            return t == null ? null : new String[] {"@idiom(block-neighbor-tag, " + d + ", " + t + ")", "read=any", "block-neighbor-tag"};
+        }
         return null;
+    }
+
+    static final String TAG_KEY = "net/minecraft/tags/TagKey";
+
+    /**
+     * 블록 태그 상수 — BlockTags 의 정적 TagKey 필드만(다른 레지스트리 태그·블록 클래스의 태그 필드는 정답기가 견준 태그 목록 밖).
+     * 다른 태그 필드를 받게 넓히면 정답기 탐침의 blockTags 되짚기(두 쪽 태그 견주기)도 그 필드까지 넓힌다.
+     */
+    private static boolean isBlockTag(Insn x) {
+        return x.op() == Opcodes.GETSTATIC && "net/minecraft/tags/BlockTags".equals(x.owner()) && ("L" + TAG_KEY + ";").equals(x.desc());
+    }
+
+    /** 클래스 사슬에 BlockBehaviour 가 있는가(서명표의 상위 클래스로). */
+    private boolean isBlockClass(String c) {
+        for (int guard = 0; c != null && guard < 64; guard++) {
+            if (c.equals(BLOCK_BEHAVIOUR)) return true;
+            SigTable.Cls d = g.decl(c);
+            c = d == null ? null : d.superName();
+        }
+        return false;
     }
 
     private static boolean isProperty(Insn x) { return x.op() == Opcodes.GETSTATIC && x.desc() != null && x.desc().startsWith(PROPERTY_PKG); }

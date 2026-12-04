@@ -4,7 +4,11 @@ package org.domi.furnace.server.port;
 
 import org.domi.furnace.api.internal.port.PortRandom;
 import org.domi.furnace.api.internal.port.PortRefused;
+import org.domi.furnace.api.world.World;
 import org.domi.furnace.server.block.BlockBehavior;
+import org.domi.furnace.server.block.BlockLevel;
+import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.block.entity.BlockEntity;
 import org.domi.furnace.server.block.BlockBehaviors;
 import org.domi.furnace.server.block.Blocks;
 import org.domi.furnace.server.block.RandomSource;
@@ -36,6 +40,59 @@ public final class PortKinds {
             throw new PortRefused(what, "the entity is a " + e.getClass().getSimpleName() + " on this server, not a " + type.getSimpleName());
         }
         return type.cast(e);
+    }
+
+    /**
+     * child 받는 쪽: 몹의 접근자가 돌려준 서버 딸린 객체(내비게이션·제어 등)가 그 클래스인지 확인한다. 몹이 그 객체를 아직 안 가졌거나(null) 다른 클래스면
+     * 조용히 다른 동작을 돌리지 않고 거절한다(설계 3.1).
+     */
+    public static <T> T child(Object child, Class<T> type, String what) {
+        if (child == null) throw new PortRefused(what, "the mob has no " + type.getSimpleName() + " on this server");
+        if (!type.isInstance(child)) {
+            throw new PortRefused(what, "the mob's " + type.getSimpleName() + " is a " + child.getClass().getSimpleName() + " on this server");
+        }
+        return type.cast(child);
+    }
+
+    /** block 인자: 종류 객체의 기본 상태 번호 → 서버 블록 번호(서버 동작 코드가 scheduleTick·blockEvent 에 넘기는 그 번호). */
+    public static int block(int baseState, String what) {
+        if (baseState < 0 || baseState >= Blocks.get().stateCount()) throw new PortRefused(what, "unknown block state number " + baseState);
+        int block = Blocks.get().blockOf(baseState);
+        // 호환 쪽은 블록의 기본 상태 번호만 넘긴다(Peers.block) — 다른 길로 상태 번호가 들어오면 여기서 잡힌다(PR #694 검토 권장)
+        assert Blocks.get().defaultState(block) == baseState : what + ": " + baseState + " is not the base state of its block";
+        return block;
+    }
+
+    /** level 받는 쪽 + check=pos: 그 칸의 주인 region 레벨이 그 줄의 서버 클래스인가(region 레벨은 ChunkLevel·BlockLevel). 아니면 PortRefused. */
+    public static <T> T level(BlockLevel lv, Class<T> type, String what) {
+        if (!type.isInstance(lv)) throw new PortRefused(what, "the region level is a " + lv.getClass().getSimpleName() + ", not a " + type.getSimpleName());
+        return type.cast(lv);
+    }
+
+    /** level 받는 쪽 + check=any: 서버 월드(시계·날씨 같은 모든 스레드가 읽는 값). 이 서버의 월드 손잡이가 아니면 PortRefused. */
+    public static org.domi.furnace.server.world.World serverWorld(World w, String what) {
+        return PortGuards.handle(w, what).handle();
+    }
+
+    /**
+     * blockentity 받는 쪽(제 자리 칸의 주인 region 스레드에서): 짝이 서버 블록 엔티티면 그 객체만 쓴다 — 그 줄의 서버 클래스면 지워졌어도 그 객체(Paper 도
+     * 플러그인이 든 지워진 NMS 객체에서 돈다), 다른 클래스면(지워졌든 아니든) PortRefused(그 자리의 새 블록 엔티티로 바꿔 돌리지 않는다 — PR #694 검토).
+     * 짝이 없을 때만(보기를 아직 묶지 않음, 생성 NBT 손잡이) 그 자리에 <b>있는</b> 블록 엔티티를 찾는다(바닐라 getBlockEntity(pos, CHECK) — 만들지 않는다.
+     * 플러그인 호출이 블록 엔티티를 만드는 부작용은 Paper 에 없다). 그것도 그 클래스가 아니면 PortRefused.
+     */
+    public static <T> T blockEntity(BlockLevel lv, Object handle, int x, int y, int z, Class<T> type, String what) {
+        if (handle instanceof BlockEntity be) {
+            if (type.isInstance(be)) return type.cast(be);
+            throw new PortRefused(what, "the block entity at " + x + ", " + y + ", " + z + " is a " + be.getClass().getSimpleName()
+                    + (be.isRemoved() ? " (removed)" : "") + " on this server, not a " + type.getSimpleName());
+        }
+        if (!(lv instanceof org.domi.furnace.server.block.ChunkLevel cl)) {
+            throw new PortRefused(what, "the region level is a " + lv.getClass().getSimpleName() + ", which cannot look up a block entity without creating one");
+        }
+        Object found = cl.getBlockEntityIfPresent(new Pos(x, y, z));
+        if (type.isInstance(found)) return type.cast(found);
+        throw new PortRefused(what, "no " + type.getSimpleName() + " at " + x + ", " + y + ", " + z + " on this server (found "
+                + (found == null ? "nothing" : found.getClass().getSimpleName()) + ")");
     }
 
     /** random kind(V4, 설계 4.4): 플러그인 난수 콜백을 서버 난수로. 부를 때마다 그 객체로 간다(복사하지 않는다 — 수열·호출 순서가 바닐라와 같다). */

@@ -17,10 +17,31 @@ public final class Peers {
 
     private Peers() {}
 
-    /** block 받는 쪽: 그 블록의 기본 상태 번호(서버가 동작 객체를 찾는다). */
+    /** block(받는 쪽·인자): 그 블록의 기본 상태 번호(서버가 동작 객체·블록 번호를 찾는다). */
     public static int block(Object self, String what) {
         if (self instanceof Block b) return b.furnaceBaseStateId();
-        throw new UnsupportedNmsCall(what, "the receiver is not a block: " + typeOf(self));
+        if (self == null) throw new NullPointerException(what + ": block is null");
+        throw new UnsupportedNmsCall(what, "not a block: " + typeOf(self));
+    }
+
+    /** blockentity 받는 쪽: 서버 짝(아직 안 묶였으면 null — 서버가 그 자리에서 찾는다), 월드, 제 자리(그 순간 값). */
+    public record BlockEntityRef(Object handle, World world, int x, int y, int z) {}
+
+    /**
+     * blockentity 받는 쪽: 월드에 있는 블록 엔티티(청크 보기, 또는 월드의 ServerLevel 에 붙은 것)만. 아직 월드에 넣지 않은 블록 엔티티는 서버 쪽 짝이 없어
+     * 정직하게 UnsupportedNmsCall(월드 밖 블록 엔티티는 NBT 로 들고 있다 — 설계 9.3 detached, 다음 PR).
+     */
+    public static BlockEntityRef blockEntity(Object self, String what) {
+        if (self instanceof net.minecraft.world.level.block.entity.BlockEntity be) {
+            if (!be.furnaceIsView() || be.getLevel() == null) {
+                throw new UnsupportedNmsCall(what, "the block entity is not in a world (created with new and not placed) - detached block entities are not"
+                        + " available through the port bridge yet");
+            }
+            BlockPos p = be.getBlockPos();
+            return new BlockEntityRef(be.furnaceHandle(), world(be.getLevel(), what), p.getX(), p.getY(), p.getZ());
+        }
+        if (self == null) throw new NullPointerException(what + ": block entity is null");
+        throw new UnsupportedNmsCall(what, "the receiver is not a block entity: " + typeOf(self));
     }
 
     /**
@@ -35,6 +56,50 @@ public final class Peers {
         }
         if (self == null) throw new NullPointerException(what + ": entity is null");
         throw new UnsupportedNmsCall(what, "the receiver is not an entity: " + typeOf(self));
+    }
+
+    /** 몹 껍데기가 접근자(getNavigation 등)로 돌려준 딸린 객체 껍데기 — 서버의 그 객체와 짝이다. 약한 목록이라 껍데기가 버려지면 같이 빠진다(바닐라 제어·내비게이션은 equals 를 재정의하지 않는다). */
+    private static final java.util.Set<Object> BOUND_CHILDREN = java.util.Collections.newSetFromMap(java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>()));
+    private static final java.util.Map<Class<?>, java.lang.reflect.Field> MOB_FIELDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * child: 몹 껍데기가 딸린 객체 껍데기를 돌려주기 직전에 부른다 — 이 껍데기가 서버 몹의 그 객체와 짝임을 적는다. 플러그인이 {@code new} 로 만든 것은
+     * 적히지 않아 서버 객체로 바뀌지 않는다(바닐라에서 new 한 제어·내비게이션은 몹에 끼우기 전에는 몹의 것이 아니다).
+     */
+    public static <T> T bindChild(T child) {
+        BOUND_CHILDREN.add(java.util.Objects.requireNonNull(child, "child"));
+        return child;
+    }
+
+    /**
+     * child 받는 쪽: 묶인 딸린 객체 껍데기가 쥔 몹({@code mob} 필드 — 바닐라 제어·내비게이션이 다 이 이름) 의 Furnace 핸들. 묶이지 않은 것(new 로 만든 것)은
+     * 서버 객체와 짝이 없어 정직하게 UnsupportedNmsCall.
+     */
+    public static org.domi.furnace.api.entity.Entity child(Object self, String what) {
+        if (self == null) throw new NullPointerException(what + ": receiver is null");
+        if (!BOUND_CHILDREN.contains(self)) {
+            throw new UnsupportedNmsCall(what, "this " + typeOf(self) + " was not handed out by a mob's getter (created with new?) - only the mob's own"
+                    + " navigation/control objects are connected to the server");
+        }
+        java.lang.reflect.Field f = MOB_FIELDS.computeIfAbsent(self.getClass(), c -> {
+            for (Class<?> k = c; k != null; k = k.getSuperclass()) {
+                try {
+                    java.lang.reflect.Field x = k.getDeclaredField("mob");
+                    x.setAccessible(true);
+                    return x;
+                } catch (NoSuchFieldException ignored) {
+                    // 상위 클래스에서 찾는다
+                } catch (RuntimeException e) {
+                    throw new UnsupportedNmsCall(what, "cannot read the owning mob of " + c.getName() + ": " + e);
+                }
+            }
+            throw new UnsupportedNmsCall(what, typeOf(self) + " has no owning mob field");
+        });
+        try {
+            return entity(f.get(self), what);
+        } catch (IllegalAccessException e) {
+            throw new UnsupportedNmsCall(what, "cannot read the owning mob of " + typeOf(self) + ": " + e);
+        }
     }
 
     /** state: 상태 번호. */

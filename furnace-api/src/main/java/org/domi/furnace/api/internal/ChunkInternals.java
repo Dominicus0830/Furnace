@@ -653,6 +653,15 @@ public interface ChunkInternals {
          */
         default org.domi.furnace.api.nbt.NbtCompound save(boolean withId) { throw new UnsupportedOperationException("save"); }
 
+        /**
+         * 샌드박스 엔티티의 효과 변경 이벤트(Paper {@code EntityPotionEffectEvent} — 월드 밖 엔티티도 Paper 는 부른 때 낸다)를 받을 처리기. 이 뒤에 {@link #apply} 하는
+         * {@link EntityOp.StateCall} 이 효과를 바꾸면 서버가 처리기를 부른다(그 호출을 하는 스레드에서, 이 객체의 잠금 안에서). 처리기가 -1 을 돌려주면 그 변경은 취소되고 0/1 은
+         * 같은 종류가 있을 때 덮을지다. 서버는 결정을 {@link EntityOp.StateCall#potionDecisions} 에 남겨, 다시 재생할 때 이벤트 없이 같은 결정을 쓴다. 처리기가 없으면 이벤트가 없다.
+         * <p>주의: 처리기는 이 객체의 잠금 안에서 돈다(결정이 그 자리에서 필요하다) — 처리기 안에서 다른 스레드의 끝을 기다리면 그 스레드가 이 엔티티를 건드릴 때 교착한다(같은 스레드의 되부름은 괜찮다).
+         * 처리기가 던지면 효과를 쓰던 도중에 멈춘 것이므로 이 세션은 잠기고(뒤의 호출은 같은 예외) 조작 목록에는 그 호출이 남지 않는다.
+         */
+        default void potionHook(PotionHook hook) { throw new UnsupportedOperationException("potionHook"); }
+
         /** 샌드박스 엔티티의 영속 데이터(BukkitValues)의 사본 보기. 이 객체의 잠금 안에서. */
         default org.domi.furnace.api.persistence.PersistentDataView persistentData() { throw new UnsupportedOperationException("persistentData"); }
 
@@ -666,6 +675,13 @@ public interface ChunkInternals {
         default org.domi.furnace.api.nbt.NbtCompound editPersistentData(java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
             throw new UnsupportedOperationException("editPersistentData");
         }
+    }
+
+    /** 월드 밖 엔티티의 효과 변경 이벤트 처리기: old·neu 는 한쪽이 null 일 수 있다. -1 취소, 아니면 덮을지(1/0). */
+    @FunctionalInterface
+    interface PotionHook {
+        int decide(org.domi.furnace.api.entity.MobEffect oldEffect, org.domi.furnace.api.entity.MobEffect newEffect,
+                   org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action action, boolean override);
     }
 
     /**
@@ -1373,11 +1389,17 @@ public interface ChunkInternals {
          * 첫 호출은 손잡이에, 다음 호출은 앞 호출의 결과에(속성 객체를 거친 쓰기). 앞 결과가 {@link java.util.Optional} 이고 다음 호출의 메서드가 Optional 의 것이
          * 아니면 그 안의 값에 부른다(비었으면 NoSuchElementException). 호출의 메서드는 {@code org.domi.furnace.api.entity} 의 인터페이스 메서드(또는 Optional)만 쓸 수 있다 —
          * 아니면 IllegalArgumentException(서버 구현 클래스의 메서드가 섞여 엉뚱한 곳을 부르지 않게).
+         *
+         * <p>{@link #potionDecisions}: 이 호출이 샌드박스에서 돌 때 {@link DetachedEntityData#potionHook} 가 정한 효과 이벤트의 결정(-1 취소, 0/1 덮기)을 차례로 담는다
+         * (서버가 채운다). 다시 재생할 때(샌드박스를 처음부터 다시 열 때·넣을 때)는 이벤트를 다시 내지 않고 이 결정을 차례로 쓴다 — 이벤트는 부른 때 한 번만 난다.
          */
-        record StateCall(java.util.List<Call> path) implements EntityOp {
+        record StateCall(java.util.List<Call> path, java.util.List<Integer> potionDecisions) implements EntityOp {
             public StateCall {
                 path = java.util.List.copyOf(path);
+                if (potionDecisions == null) potionDecisions = new java.util.ArrayList<>();
             }
+
+            public StateCall(java.util.List<Call> path) { this(path, null); }
         }
     }
 

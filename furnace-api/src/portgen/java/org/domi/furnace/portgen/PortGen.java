@@ -16,6 +16,7 @@ import java.util.Map;
 import org.domi.furnace.portgen.PortSpec.Cls;
 import org.domi.furnace.portgen.PortSpec.Kind;
 import org.domi.furnace.portgen.PortSpec.Member;
+import org.domi.furnace.portgen.PortSpec.Recv;
 
 public final class PortGen {
 
@@ -95,13 +96,13 @@ public final class PortGen {
 
     static List<Arg> neutralArgs(Cls c, Member m) {
         List<Arg> a = new ArrayList<>();
-        if (!m.isStatic()) a.add(new Arg(c.kind().equals("entity") ? ENTITY : "int", "self"));
+        if (!m.isStatic()) a.addAll(selfArgs(c));
         for (int i = 0; i < m.params().size(); i++) {
             String t = m.params().get(i);
             switch (PortSpec.kindOf(t)) {
                 case PRIM -> a.add(new Arg(PortSpec.primName(t), "a" + i));
                 case STRING -> a.add(new Arg("String", "a" + i));
-                case STATE -> a.add(new Arg("int", "a" + i));
+                case STATE, BLOCK -> a.add(new Arg("int", "a" + i));
                 case POS -> {
                     a.add(new Arg("int", "a" + i + "x"));
                     a.add(new Arg("int", "a" + i + "y"));
@@ -113,6 +114,16 @@ public final class PortGen {
             }
         }
         return a;
+    }
+
+    /** 받는 쪽의 중립 칸(설계 3.2): block 기본 상태 번호, entity 핸들, level 월드, blockentity 짝 + 월드 + 제 자리. */
+    static List<Arg> selfArgs(Cls c) {
+        return switch (Recv.of(c.kind())) {
+            case BLOCK -> List.of(new Arg("int", "self"));
+            case ENTITY, CHILD -> List.of(new Arg(ENTITY, "self"));   // child: 몹 핸들(껍데기가 쥔 몹)
+            case LEVEL -> List.of(new Arg(WORLD, "self"));
+            case BLOCKENTITY -> List.of(new Arg("Object", "self"), new Arg(WORLD, "selfW"), new Arg("int", "selfX"), new Arg("int", "selfY"), new Arg("int", "selfZ"));
+        };
     }
 
     static String retType(Member m) {
@@ -187,12 +198,18 @@ public final class PortGen {
         String bn = PortSpec.bridgeName(c, m);
         String ret = retType(m);
         boolean isVoid = ret.equals("void");
+        Recv recv = m.isStatic() ? null : Recv.of(c.kind());
         boolean pos = m.check() == PortSpec.Check.POS;
         String run = "run$" + bn;
         b.append("\n    @Override\n    public ").append(ret).append(' ').append(bn).append('(').append(params(args)).append(") {\n");
         switch (m.check()) {
             case PURE -> {
                 b.append("        PortGuards.pure();\n");
+                b.append("        ").append(isVoid ? "" : "return ").append(run).append('(').append(names(args)).append(");\n");
+            }
+            case ANY -> {
+                // 받는 쪽 객체가 스스로 스레드 안전(설계 6장 any) — 검사 없이 바로. 첫 호출은 표지(PortGuards.any)
+                b.append("        PortGuards.any();\n");
                 b.append("        ").append(isVoid ? "" : "return ").append(run).append('(').append(names(args)).append(");\n");
             }
             case ENTITY -> {
@@ -203,8 +220,20 @@ public final class PortGen {
                         .append(isVoid ? "{ " + call + "; return null; }" : call).append(");\n");
             }
             case POS -> {
-                int lv = indexOf(m, Kind.LEVEL), ps = indexOf(m, Kind.POS);
-                String level = "a" + lv, x = "a" + ps + "x", y = "a" + ps + "y", z = "a" + ps + "z";
+                // 칸: 받는 쪽이 블록 엔티티면 제 자리, 레벨이면 받는 쪽 레벨 + 첫 BlockPos, 아니면 레벨 인자 + 첫 BlockPos
+                String level, x, y, z;
+                if (recv == Recv.BLOCKENTITY) {
+                    level = "selfW";
+                    x = "selfX";
+                    y = "selfY";
+                    z = "selfZ";
+                } else {
+                    int ps = indexOf(m, Kind.POS);
+                    level = recv == Recv.LEVEL ? "self" : "a" + indexOf(m, Kind.LEVEL);
+                    x = "a" + ps + "x";
+                    y = "a" + ps + "y";
+                    z = "a" + ps + "z";
+                }
                 // 주인 스레드면 region 을 한 번 찾아 그 레벨로 바로(할당 없음), 아니면 PortGuards.atPos 가 넘겨 기다리거나 거절한다 — 넘긴 쪽에서 레벨을 다시 찾는다
                 b.append("        " + LEVEL_TYPE + " lv = PortGuards.ownedLevel(").append(level).append(", ").append(x).append(", ").append(z).append(");\n");
                 String call = run + "(lv, " + names(args) + ")";
@@ -223,15 +252,25 @@ public final class PortGen {
         b.append("\n    private static ").append(ret).append(' ').append(run).append('(').append(pos ? LEVEL_TYPE + " lv, " : "")
                 .append(entity ? "org.domi.furnace.server.entity.Entity e" + (runArgs.isEmpty() ? "" : ", ") : "").append(params(runArgs)).append(") {\n        ");
         if (!isVoid) b.append("return ");
+        String srv = c.serverFqcn() + ".class";
         if (m.isStatic()) b.append(c.serverFqcn());
-        else if (entity) b.append("PortKinds.entity(e, ").append(c.serverFqcn()).append(".class, ").append(w).append(')');
-        else b.append("PortKinds.behavior(self, ").append(c.serverFqcn()).append(".class, ").append(w).append(')');
+        else b.append(switch (recv) {
+            case ENTITY -> "PortKinds.entity(e, " + srv + ", " + w + ")";
+            // child: 몹의 서버 엔티티 → via 접근자 → 서버 딸린 객체(그 클래스인지 확인)
+            case CHILD -> "PortKinds.child(((" + c.viaOwnerFqcn() + ") PortKinds.entity(e, " + c.viaOwnerFqcn() + ".class, " + w + "))." + c.viaAccessor() + "(), " + srv + ", " + w + ")";
+            case BLOCK -> "PortKinds.behavior(self, " + srv + ", " + w + ")";
+            // pos: 그 칸의 주인 region 레벨 자신이 받는다 / any: 서버 월드(또는 그 월드 서비스) — 모든 스레드에서 읽어도 되는 값
+            case LEVEL -> pos ? "PortKinds.level(lv, " + srv + ", " + w + ")"
+                    : c.server().equals("block.LevelServices") ? "PortKinds.serverWorld(self, " + w + ").levelServices()" : "PortKinds.serverWorld(self, " + w + ")";
+            case BLOCKENTITY -> "PortKinds.blockEntity(lv, self, selfX, selfY, selfZ, " + srv + ", " + w + ")";
+        });
         b.append('.').append(m.serverName()).append('(');
         for (int i = 0; i < m.params().size(); i++) {
             if (i > 0) b.append(", ");
             String a = "a" + i;
             b.append(switch (PortSpec.kindOf(m.params().get(i))) {
                 case PRIM, STRING, STATE -> a;
+                case BLOCK -> "PortKinds.block(" + a + ", " + w + ")";   // 종류 객체 → 서버 블록 번호
                 case POS -> "new org.domi.furnace.server.block.Pos(" + a + "x, " + a + "y, " + a + "z)";
                 case LEVEL -> "lv";   // check=pos 가 찾은 첫 자리 칸의 주인 region 레벨
                 case RANDOM -> "PortKinds.random(" + a + ")";
@@ -295,6 +334,7 @@ public final class PortGen {
 
     private static void compatMember(StringBuilder b, Cls c, Member m, String stub, String w) {
         List<String> ps = new ArrayList<>();
+        Recv recv = m.isStatic() ? null : Recv.of(c.kind());
         if (!m.isStatic()) ps.add("Object self");
         for (int i = 0; i < m.params().size(); i++) {
             String t = m.params().get(i);
@@ -308,12 +348,27 @@ public final class PortGen {
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
         b.append("        try {\n");
         List<String> call = new ArrayList<>();
-        if (!m.isStatic()) call.add((c.kind().equals("entity") ? "Peers.entity(self, " : "Peers.block(self, ") + w + ")");
+        if (recv != null) switch (recv) {
+            case BLOCK -> call.add("Peers.block(self, " + w + ")");
+            case ENTITY -> call.add("Peers.entity(self, " + w + ")");
+            case CHILD -> call.add("Peers.child(self, " + w + ")");
+            case LEVEL -> call.add("Peers.world(self, " + w + ")");
+            case BLOCKENTITY -> {
+                // 짝 + 월드 + 제 자리(그 순간 값) — 서버가 제 자리 칸의 주인 region 에서 서버 블록 엔티티를 받는다(짝이 지워졌으면 그 자리에서 다시 찾음)
+                b.append("            Peers.BlockEntityRef self$ = Peers.blockEntity(self, ").append(w).append(");\n");
+                call.add("self$.handle()");
+                call.add("self$.world()");
+                call.add("self$.x()");
+                call.add("self$.y()");
+                call.add("self$.z()");
+            }
+        }
         for (int i = 0; i < m.params().size(); i++) {
             String a = "a" + i;
             switch (PortSpec.kindOf(m.params().get(i))) {
                 case PRIM, STRING -> call.add(a);
                 case STATE -> call.add("Peers.state(" + a + ", " + w + ")");
+                case BLOCK -> call.add("Peers.block(" + a + ", " + w + ")");
                 case POS -> {
                     // 그 순간 값(가변 자리라도) — 바닐라와 같은 결과
                     b.append("            net.minecraft.core.BlockPos p").append(i).append(" = Peers.pos(").append(a).append(", ").append(w).append(");\n");

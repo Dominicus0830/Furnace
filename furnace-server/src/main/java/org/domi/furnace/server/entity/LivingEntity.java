@@ -589,12 +589,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
         boolean computed = existing != null && new org.domi.furnace.server.effect.MobEffectInstance(existing).update(incoming);
         boolean override = computed;
         if (fireEvent) {
-            var ge = level.gameEvents();
-            if (ge.wantsPotionEffect()) {
-                int r = ge.potionEffect(this, existing, incoming, cause, existing == null ? EntityPotionEffectEvent.Action.ADDED : EntityPotionEffectEvent.Action.CHANGED, computed);
-                if (r == org.domi.furnace.server.plugin.GameEvents.POTION_CANCEL) return false;
-                override = r == 1;
-            }
+            int r = potionDecision(existing, incoming, cause, existing == null ? EntityPotionEffectEvent.Action.ADDED : EntityPotionEffectEvent.Action.CHANGED, computed);
+            if (r == org.domi.furnace.server.plugin.GameEvents.POTION_CANCEL) return false;
+            if (r >= 0) override = r == 1;
         }
         boolean changed;
         if (existing == null) {
@@ -704,8 +701,37 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 효과를 없애는 변경의 EntityPotionEffectEvent(override 는 Paper 처럼 참). 취소면 true. */
     private boolean firePotion(org.domi.furnace.server.effect.MobEffectInstance old, org.domi.furnace.server.effect.MobEffectInstance neu,
                                EntityPotionEffectEvent.Cause cause, EntityPotionEffectEvent.Action action) {
+        return potionDecision(old, neu, cause, action, true) == org.domi.furnace.server.plugin.GameEvents.POTION_CANCEL;
+    }
+
+    /** {@link #withPotionReplay} 가 건 결정 대기열(이 스레드). 있으면 이벤트를 내지 않고 그 대기열의 결정을 쓴다. */
+    private static final ThreadLocal<java.util.ArrayDeque<Integer>> POTION_REPLAY = new ThreadLocal<>();
+
+    /**
+     * 월드 밖 엔티티의 기록한 효과 호출을 다시 재생할 때: 호출 때 이미 낸 이벤트를 다시 내지 않고 그때의 결정(-1 취소, 0/1 덮기)을 차례로 쓴다.
+     * 대기열이 비면 그 뒤의 변경은 이벤트 없이 바닐라 규칙대로다.
+     */
+    public static <T> T withPotionReplay(java.util.List<Integer> decisions, java.util.function.Supplier<T> body) {
+        var prev = POTION_REPLAY.get();
+        POTION_REPLAY.set(new java.util.ArrayDeque<>(decisions));
+        try {
+            return body.get();
+        } finally {
+            if (prev == null) POTION_REPLAY.remove(); else POTION_REPLAY.set(prev);
+        }
+    }
+
+    /** 효과 변경 이벤트의 결정: -1 취소, 1/0 덮기, -2 = 이벤트 없음(바닐라 규칙 그대로). */
+    private int potionDecision(org.domi.furnace.server.effect.MobEffectInstance old, org.domi.furnace.server.effect.MobEffectInstance neu,
+                               EntityPotionEffectEvent.Cause cause, EntityPotionEffectEvent.Action action, boolean override) {
+        var replay = POTION_REPLAY.get();
+        if (replay != null) {
+            Integer d = replay.poll();
+            return d == null ? -2 : d;
+        }
         var ge = level.gameEvents();
-        return ge.wantsPotionEffect() && ge.potionEffect(this, old, neu, cause, action, true) == org.domi.furnace.server.plugin.GameEvents.POTION_CANCEL;
+        if (!ge.wantsPotionEffect()) return -2;
+        return ge.potionEffect(this, old, neu, cause, action, override);
     }
 
     /** Paper LivingEntity.ProcessableEffect: 효과를 돌리는 중 들어온 걸기(effect)·지우기(type). */

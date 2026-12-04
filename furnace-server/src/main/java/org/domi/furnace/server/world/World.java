@@ -1130,6 +1130,8 @@ public final class World {
 
     public WorldClock clock() { return clock; }
 
+    /** 아무 스레드: volatile 시계 칸에서 volatile 시각을 읽는다(이식 다리 check=any). */
+    @org.domi.furnace.server.port.PortAnyThread
     public long gameTime() { return clock.gameTime(); }
 
     public long dayTime() { return clock.dayTime(); }
@@ -1189,6 +1191,8 @@ public final class World {
 
     public org.domi.furnace.server.entity.spawn.WorldSpawnPolicy spawnPolicy() { return spawnPolicy; }
 
+    /** 아무 스레드: volatile 칸 읽기(이식 다리 check=any 줄의 받는 쪽 찾기). */
+    @org.domi.furnace.server.port.PortAnyThread
     public org.domi.furnace.server.block.LevelServices levelServices() { return levelServices; }
 
     public void levelServices(org.domi.furnace.server.block.LevelServices s) { this.levelServices = s; }
