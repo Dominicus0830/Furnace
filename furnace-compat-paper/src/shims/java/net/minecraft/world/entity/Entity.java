@@ -68,12 +68,8 @@ class Entity {
 
     public UUID getUUID() {
         Detached d = detached;
-        if (d != null) {
-            if (d.uuid == null) {
-                throw new UnsupportedNmsCall("Entity#getUUID", "the random UUID of an entity made with EntityType#create is chosen when it is added to a world"
-                        + " - call setUUID or load a tag with \"UUID\" first");
-            }
-            return d.uuid;
+        if (d != null) {   // 바닐라 생성자가 UUID 를 고른다 — 세션 엔티티가 같은 씨앗으로 먼저 고른 값(넣은 엔티티와 같다), setUUID·load 가 정했으면 그것
+            synchronized (d) { return d.uuid(); }
         }
         return f().uniqueId();
     }
@@ -152,11 +148,30 @@ class Entity {
      */
     public boolean save(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#save");
-        if (detached != null) throw notInWorld("Entity#save");
+        if (detached != null) {   // 월드 밖: 세션 엔티티를 저장한다(지워졌거나 탈것에 탔으면 거짓 — 바닐라 save 와 같다)
+            if (detached.removed || detached.vehicle != null) return false;
+            return detachedSave(tag, true);
+        }
         var h = f();
         if (h instanceof org.domi.furnace.api.entity.Player) return false;   // 플레이어는 저장하지 않는 종류(바닐라 getEncodeId null)
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         org.domi.furnace.api.nbt.NbtCompound saved = org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#save", () -> b.entitySaveNow(h));
+        if (saved == null) return false;
+        net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
+        for (String k : t.getAllKeys()) tag.put(k, t.get(k));
+        return true;
+    }
+
+    /** 월드 밖 엔티티의 저장: 서버 빈 레벨 세션의 엔티티를 저장한 NBT 를 tag 에 넣는다. 저장하지 않는 종류면 거짓. */
+    private boolean detachedSave(net.minecraft.nbt.CompoundTag tag, boolean withId) {
+        // 월드 밖에서 서로 태운 엔티티의 저장은 승객(Passengers)을 채워야 한다 — 탑승 묶음이 끝나기 전에는 조용히 빠지지 않게 막는다
+        synchronized (detached) {
+            if (!detached.passengers.isEmpty()) {
+                throw new UnsupportedNmsCall("Entity#save", "saving an entity that rides or is ridden before being added to a world is not supported yet");
+            }
+        }
+        org.domi.furnace.api.nbt.NbtCompound saved;
+        synchronized (detached) { saved = detached.session().save(withId); }
         if (saved == null) return false;
         net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
         for (String k : t.getAllKeys()) tag.put(k, t.get(k));
@@ -192,7 +207,7 @@ class Entity {
      */
     public boolean saveAsPassenger(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveAsPassenger");
-        if (detached != null) throw notInWorld("Entity#saveAsPassenger");
+        if (detached != null) return !detached.removed && detachedSave(tag, true);
         var h = f();
         if (h instanceof org.domi.furnace.api.entity.Player) return false;
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
@@ -487,6 +502,10 @@ class Entity {
     /** 바닐라 {@code saveWithoutId(tag)}: "id" 없는 저장 NBT 를 tag 에 넣고 tag 를 돌려준다(/data get entity 와 같은 내용). */
     public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");
+        if (detached != null) {
+            detachedSave(tag, false);
+            return tag;
+        }
         var saved = (org.domi.furnace.api.nbt.NbtCompound) furnaceEdit("Entity#saveWithoutId", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveWithoutId());
         net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
         for (String k : t.getAllKeys()) tag.put(k, t.get(k));
@@ -1076,6 +1095,7 @@ class Entity {
 
         @Override public String kind() { return EntityType.getKey(type).toString(); }
         @Override public int entityId() { return entityId; }
+        @Override public void recordApplied(org.domi.furnace.api.internal.ChunkInternals.EntityOp op) { ops.add(op); }
 
         @Override
         public org.domi.furnace.api.world.Location location() {

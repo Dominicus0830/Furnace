@@ -1627,6 +1627,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityOp.EntityId r -> {
                 if (!first) throw new IllegalArgumentException("EntityId must be in the leading ops");
             }
+            case EntityOp.SetPersistentData p -> e.replacePersistentData(ApiNbt.toServer(p.values()));
             case EntityOp.Load l -> e.load((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(l.tag())));
             case EntityOp.AbsMoveTo m -> e.absMoveTo(m.x(), m.y(), m.z(), m.yRot(), m.xRot());
             case EntityOp.SetUuid u -> e.setUuid(u.uuid());
@@ -1887,6 +1888,33 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             slots = null;
             return slots();
+        }
+
+        @Override
+        public synchronized org.domi.furnace.api.nbt.NbtCompound save(boolean withId) {
+            rethrowIfFailed();
+            if (withId) {
+                var tag = entity.save();
+                if (tag == null) return null;
+                return ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.net.io.nbt.NbtTags.copy(tag)));
+            }
+            return ApiNbt.toApi(org.domi.furnace.server.command.builtin.DataCommands.entityData(entity));
+        }
+
+        @Override
+        public synchronized org.domi.furnace.api.persistence.PersistentDataView persistentData() {
+            rethrowIfFailed();
+            return NbtPersistentData.snapshot(entity.persistentData(false));
+        }
+
+        @Override
+        public synchronized org.domi.furnace.api.nbt.NbtCompound editPersistentData(java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
+            rethrowIfFailed();
+            var cur = entity.persistentData(false);
+            var work = cur == null ? new org.domi.furnace.server.net.io.nbt.NbtCompound() : cur.copy();
+            edit.accept(new NbtPersistentData(work, false));   // 던지면 샌드박스는 그대로(콜백은 사본에 돌린다)
+            entity.replacePersistentData(work);
+            return ApiNbt.toApi(work);
         }
 
         /** 가장 최근 StateCall 의 결과({@link #lastResult}). */

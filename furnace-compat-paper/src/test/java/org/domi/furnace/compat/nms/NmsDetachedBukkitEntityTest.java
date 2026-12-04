@@ -152,6 +152,66 @@ class NmsDetachedBukkitEntityTest {
     }
 
     /** Paper CraftEntity#teleport: EntityTeleportEvent 를 내고(바꾸거나 취소할 수 있다) moveTo·머리 각도를 맞춘다. 넣을 때 그 자리에서 나온다. */
+    /** 월드 밖 엔티티의 영속 데이터: 읽고 쓰고, 넣은 뒤에도 같은 값. 콜백이 던지면 아무것도 바뀌지 않는다. */
+    @Test
+    void persistentDataOfADetachedEntityIsKeptWhenAdded() {
+        Entity pig = create("minecraft:pig", 0.5, 52.5);
+        CraftEntity b = pig.getBukkitEntity();
+        var key = new org.bukkit.NamespacedKey("furnace", "detached_test");
+        var other = new org.bukkit.NamespacedKey("furnace", "other");
+        var pdc = b.getPersistentDataContainer();
+        assertFalse(pdc.has(key, org.bukkit.persistence.PersistentDataType.STRING));
+        pdc.set(key, org.bukkit.persistence.PersistentDataType.STRING, "hello");
+        pdc.set(other, org.bukkit.persistence.PersistentDataType.INTEGER, 7);
+        assertEquals("hello", pdc.get(key, org.bukkit.persistence.PersistentDataType.STRING));
+        pdc.remove(other);
+        assertFalse(pdc.has(other, org.bukkit.persistence.PersistentDataType.INTEGER));
+        assertSame(pdc, b.getPersistentDataContainer(), "엔티티당 하나");
+        // 월드 밖에서도 저장 NBT 에 BukkitValues 가 들어간다
+        var tag = new net.minecraft.nbt.CompoundTag();
+        assertTrue(pig.save(tag));
+        assertTrue(tag.getCompound("BukkitValues").contains("furnace:detached_test"), tag.toString());
+        assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
+        assertEquals("hello", on(() -> b.getPersistentDataContainer().get(key, org.bukkit.persistence.PersistentDataType.STRING)), "넣은 뒤에도 같은 값");
+        on(() -> { b.remove(); return null; });
+    }
+
+    @Test
+    void aThrowingPersistentDataEditLeavesTheDetachedEntityUnchanged() {
+        Entity cow = create("minecraft:cow", 0.5, 53.5);
+        var key = new org.bukkit.NamespacedKey("furnace", "atomic");
+        var pdc = cow.getBukkitEntity().getPersistentDataContainer();
+        pdc.set(key, org.bukkit.persistence.PersistentDataType.INTEGER, 1);
+        var handle = cow.getBukkitEntity().furnaceHandle();
+        assertThrows(IllegalStateException.class, () -> handle.editPersistentDataNow(c -> {
+            c.set(key.toString(), org.domi.furnace.api.persistence.PersistentDataType.INTEGER, 2);
+            throw new IllegalStateException("boom");
+        }));
+        assertEquals(1, pdc.get(key, org.bukkit.persistence.PersistentDataType.INTEGER), "던진 콜백은 반영되지 않는다");
+        assertTrue(on(() -> level.addFreshEntity(cow, SpawnReason.CUSTOM)));
+        assertEquals(1, on(() -> cow.getBukkitEntity().getPersistentDataContainer().get(key, org.bukkit.persistence.PersistentDataType.INTEGER)), "넣은 엔티티도 던지기 전 값");
+        on(() -> { cow.getBukkitEntity().remove(); return null; });
+    }
+
+    /** Entity#save·saveWithoutId: 월드 밖에서도 서버가 넣은 뒤 저장하는 꼴(id·자리·UUID·이름). */
+    @Test
+    void saveOfADetachedEntityGivesTheServerNbt() {
+        Entity pig = create("minecraft:pig", 0.5, 54.5);
+        pig.getBukkitEntity().setCustomName("Saved");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        assertTrue(pig.save(tag));
+        assertEquals("minecraft:pig", tag.getString("id"));
+        assertTrue(tag.contains("CustomName"), tag.toString());
+        assertEquals(pig.getUUID(), tag.getUUID("UUID"), "저장한 UUID 가 그 엔티티의 UUID");
+        assertEquals(at.x() + 0.5, tag.getList("Pos", 6).getDouble(0), 1e-9);
+        assertEquals(at.z() + 54.5, tag.getList("Pos", 6).getDouble(2), 1e-9);
+        var without = pig.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        assertFalse(without.contains("id"), "saveWithoutId 에는 id 가 없다");
+        assertTrue(without.contains("CustomName"));
+        pig.discard();
+        assertFalse(pig.save(new net.minecraft.nbt.CompoundTag()), "지운 엔티티는 저장하지 않는다");
+    }
+
     @Test
     void teleportOfADetachedEntityFollowsPaper() {
         Entity pig = create("minecraft:pig", 0.5, 50.5);
@@ -438,6 +498,7 @@ class NmsDetachedBukkitEntityTest {
 
         @Override public String kind() { return "minecraft:cow"; }
         @Override public int entityId() { return 77; }
+        @Override public void recordApplied(org.domi.furnace.api.internal.ChunkInternals.EntityOp op) { }
 
         @Override public org.domi.furnace.api.world.Location location() { return new org.domi.furnace.api.world.Location("minecraft:overworld", 0, 0, 0, 0, 0); }
 
