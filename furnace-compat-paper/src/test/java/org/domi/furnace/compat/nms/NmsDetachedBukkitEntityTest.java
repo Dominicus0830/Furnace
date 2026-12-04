@@ -382,12 +382,30 @@ class NmsDetachedBukkitEntityTest {
         }
     }
 
+    /** Paper teleportAsync: 목적지 칸을 읽은 뒤 teleport 한다(같은 월드는 옮김, 지워졌으면 거짓, 다른 월드는 teleport 와 같은 결과). */
     @Test
-    void teleportOfARemovedDetachedEntityIsFalseAndToAnotherWorldIsAClearError() {
+    void teleportAsyncOfADetachedEntityLoadsTheChunksThenTeleports() throws Exception {
+        Entity pig = create("minecraft:pig", 0.5, 8.5);
+        CraftEntity b = pig.getBukkitEntity();
+        var to = new org.bukkit.Location(world, at.x() + 5.5, at.y() + 1, at.z() + 6.5, 30f, 5f);
+        assertTrue(b.teleportAsync(to).get(30, java.util.concurrent.TimeUnit.SECONDS));
+        assertEquals(to.getX(), b.getLocation().getX(), 1e-9);
+        assertEquals(to.getZ(), b.getLocation().getZ(), 1e-9);
+        assertThrows(IllegalArgumentException.class, () -> b.teleportAsync(null));
+        b.remove();
+        assertFalse(b.teleportAsync(to).get(30, java.util.concurrent.TimeUnit.SECONDS), "지워졌으면 거짓");
+    }
+
+    @Test
+    void teleportOfARemovedDetachedEntityIsFalseAndToAnotherWorldIsPapersNoOpTrue() {
         Entity cow = create("minecraft:cow", 0.5, 9.5);
         CraftEntity b = cow.getBukkitEntity();
         var other = org.bukkit.Bukkit.getWorlds().stream().filter(w -> !w.equals(world)).findFirst();
-        other.ifPresent(w -> assertThrows(UnsupportedFeature.class, () -> b.teleport(new org.bukkit.Location(w, 0, 80, 0))));
+        var before = b.getLocation();
+        // Paper: 월드 밖(valid 아님) 엔티티의 다른 월드 teleport 는 changeDimension 이 "Illegal Entity Teleport" 경고만 남기고 안 옮긴다 — teleport 는 참
+        other.ifPresent(w -> assertTrue(b.teleport(new org.bukkit.Location(w, 0, 80, 0))));
+        assertEquals(before.getX(), b.getLocation().getX(), "옮겨지지 않는다");
+        assertEquals(world, b.getWorld());
         b.remove();
         assertFalse(b.teleport(new org.bukkit.Location(world, at.x() + 1.5, at.y(), at.z() + 1.5)), "지워진 엔티티는 거짓");
         other.ifPresent(w -> assertFalse(b.teleport(new org.bukkit.Location(w, 0, 80, 0)), "지워진 엔티티는 다른 월드라도 거짓(Paper 순서)"));

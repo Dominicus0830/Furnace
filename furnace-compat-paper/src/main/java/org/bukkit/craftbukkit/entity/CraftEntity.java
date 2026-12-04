@@ -194,7 +194,41 @@ public class CraftEntity implements Entity {
     private volatile io.papermc.paper.threadedregions.scheduler.EntityScheduler scheduler;
 
     @Override
-    public CompletableFuture<Boolean> teleportAsync(Location location) { return handle.teleport(Compat.location(location)); }
+    public CompletableFuture<Boolean> teleportAsync(Location location) {
+        if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return teleportAsyncDetached(d, location);
+        return handle.teleport(Compat.location(location));
+    }
+
+    /**
+     * Paper {@code CraftEntity#teleportAsync} 를 아직 월드에 없는 엔티티에: 목적지 월드에서 옮긴 뒤 몸이 닿을 칸들을 읽고(생성 포함), 다 읽히면
+     * {@link #teleportDetached}(같은 월드는 옮김, 다른 월드는 Paper 처럼 경고만 하고 참)의 결과로 끝낸다. 던지면 예외로 끝난다.
+     */
+    private CompletableFuture<Boolean> teleportAsyncDetached(org.domi.furnace.compat.nms.DetachedEntityHandle d, Location location) {
+        if (location == null) throw new IllegalArgumentException("location");
+        location.checkFinite();
+        Location to = location.clone();   // 부른 뒤 바뀌어도 영향 없게
+        org.bukkit.World dest = java.util.Objects.requireNonNull(to.getWorld(), "world");
+        var box = getBoundingBox();
+        double halfW = (box.getMaxX() - box.getMinX()) / 2;
+        int minX = (int) Math.floor(to.getX() - halfW) >> 4, maxX = (int) Math.floor(to.getX() + halfW) >> 4;
+        int minZ = (int) Math.floor(to.getZ() - halfW) >> 4, maxZ = (int) Math.floor(to.getZ() + halfW) >> 4;
+        java.util.List<CompletableFuture<?>> loads = new java.util.ArrayList<>();
+        for (int cx = minX; cx <= maxX; cx++) for (int cz = minZ; cz <= maxZ; cz++) loads.add(dest.getChunkAtAsync(cx, cz, true));
+        CompletableFuture<Boolean> ret = new CompletableFuture<>();
+        CompletableFuture.allOf(loads.toArray(new CompletableFuture<?>[0])).whenComplete((v, failure) -> {
+            if (failure != null) {
+                ret.completeExceptionally(failure);
+                return;
+            }
+            try {
+                ret.complete(teleportDetached(d, to));
+            } catch (Throwable t) {
+                DETACHED_LOG.log(System.Logger.Level.ERROR, "Failed to teleport entity " + this + ": " + t, t);
+                ret.completeExceptionally(t);
+            }
+        });
+        return ret;
+    }
 
     /**
      * Paper 와 같은 결과 규칙: 사라졌거나 승객이 타고 있거나 플레이어의 PlayerTeleportEvent 가 취소됐으면 false, 아니면 탈것에서 내리고 옮겨 true.
@@ -219,22 +253,24 @@ public class CraftEntity implements Entity {
      * 취소하면 거짓), 탈것에서 내리고(월드 밖끼리 태운 것도) {@code moveTo} 와 머리 각도를 맞춘다(shim 이 기록해 넣을 때 재생). 다른 월드로는 옮길 수 없다(Paper 는 {@code changeDimension} 이 새 엔티티를
      * 만드는 월드의 일이라 월드 밖 엔티티에는 UnsupportedFeature).
      */
+    private static final System.Logger DETACHED_LOG = System.getLogger("FurnaceCompat");
+
     private boolean teleportDetached(org.domi.furnace.compat.nms.DetachedEntityHandle d, Location location) {
         location.checkFinite();
         var nms = getHandle();
         if (nms.isRemoved()) return false;   // Paper: 지워졌으면 늘 거짓(다른 월드·탑승보다 먼저)
         if (d.isVehicle()) return false;   // Paper: 승객이 있으면 거짓(RETAIN_PASSENGERS 가 아니면)
-        if (location.getWorld() != null && !location.getWorld().equals(getWorld())) {
-            throw new UnsupportedFeature("Entity#teleport to another world of an entity that is not in a world", "add the entity to a world first, then teleport it");
-        }
         var event = new org.bukkit.event.entity.EntityTeleportEvent(this, getLocation(), location);
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled() || event.getTo() == null) return false;
         location = event.getTo();
-        if (location.getWorld() != null && !location.getWorld().equals(getWorld())) {
-            throw new UnsupportedFeature("Entity#teleport to another world of an entity that is not in a world", "add the entity to a world first, then teleport it");
-        }
         d.dismount();   // Paper: 탈것에 타 있으면 내리고 옮긴다
+        if (location.getWorld() != null && !location.getWorld().equals(getWorld())) {
+            // Paper: 다른 월드는 changeDimension 에 맡기는데, 월드에 들어 있지 않은(valid 가 아닌) 엔티티는 "Illegal Entity Teleport" 경고만 남기고 아무것도 옮기지 않는다.
+            // CraftEntity#teleport 는 그 결과를 보지 않고 참을 돌려준다.
+            DETACHED_LOG.log(System.Logger.Level.WARNING, "Illegal Entity Teleport " + this + " to " + location.getWorld().getName() + ":" + location.getX() + ", " + location.getY() + ", " + location.getZ());
+            return true;
+        }
         nms.moveTo(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
         nms.setYHeadRot(location.getYaw());   // SPIGOT-619: 머리 각도도 맞춘다
         return true;
