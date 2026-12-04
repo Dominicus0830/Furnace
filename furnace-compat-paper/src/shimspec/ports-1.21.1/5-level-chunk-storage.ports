@@ -1,0 +1,9 @@
+#furnace-ports 1 1.21.1 area=5
+# 이식 줄 — 레벨·청크 저장 영역. 형식: src/shimspec/ports-<판>/README.md
+# 짝은 G4 짝 목록(furnace/plans/g4-port-pairs-2026-11-27/5-level-chunk-storage.md)에서 서버 몸통이 바닐라 바이트코드와 같은 일을 하는지 읽어 확인한 것만 적는다.
+# Node.createHash: 서버 몸통 y&255 | (x&32767)<<8 | (z&32767)<<24 | (x<0?MIN:0) | (z<0?32768:0) = 바닐라 같음
+class net.minecraft.world.level.pathfinder.Node = entity.ai.navigation.Node kind=value
+  static createHash(III)I -> createHash check=pure
+# VibrationSystem.getRedstoneStrengthForDistance: max(1, 15 - floor(15/radius * distance)) = 바닐라 같음
+class net.minecraft.world.level.gameevent.vibrations.VibrationSystem = world.gameevent.VibrationSystem kind=value
+  static getRedstoneStrengthForDistance(FI)I -> getRedstoneStrengthForDistance check=pure
