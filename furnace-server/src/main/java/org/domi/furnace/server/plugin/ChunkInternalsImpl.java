@@ -945,6 +945,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityOp.SetData d -> {
                 return setData(e, e.type().name(), d);   // 바뀌었는가(같은 값이면 바닐라처럼 아무것도 안 하고 거짓)
             }
+            case EntityEdit.GetField g -> {
+                return readField(e, g.field());
+            }
+            case EntityEdit.SetField f -> applySetter(e, f);
             case EntityEdit.SetDataFlag f -> {
                 var d = e.entityData();
                 if (f.index() < 0 || f.index() >= d.size() || d.serializer(f.index()) != org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BYTE) {
@@ -1404,6 +1408,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.StartUsingItem u -> living(e, "startUsingItem").startUsingItem(u.hand(), u.force());
             case EntityEdit.StopUsingItem u -> living(e, "stopUsingItem").stopUsingItem();
             case EntityEdit.AnimateHurt h -> living(e, "animateHurt").animateHurt();
+            case EntityEdit.SetField f -> writeField(e, f);
             default -> throw new IllegalArgumentException("not a setter: " + op);
         }
     }
@@ -1411,6 +1416,29 @@ final class ChunkInternalsImpl implements ChunkInternals {
     private static org.domi.furnace.server.entity.HangingEntity hanging(org.domi.furnace.server.entity.Entity e) {
         if (!(e instanceof org.domi.furnace.server.entity.HangingEntity h)) throw new IllegalArgumentException("not a hanging entity: " + e);
         return h;
+    }
+
+    /** 필드 리다이렉트 읽기: 바닐라 필드 그대로(속도는 사본). */
+    static Object readField(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.internal.ChunkInternals.EntityField f) {
+        return switch (f) {
+            case HURT_TIME -> living(e, "hurtTime").hurtTime;
+            case HURT_DURATION -> living(e, "hurtDuration").hurtDuration;
+            case HURT_MARKED -> e.hurtMarked;
+            case DELTA_MOVEMENT -> new double[] {e.vx(), e.vy(), e.vz()};
+        };
+    }
+
+    /** 필드 리다이렉트 쓰기: 바닐라처럼 필드만 바꾼다(hurtMarked 는 다음 추적 때 속도 패킷 한 번 — EntityTracker). */
+    static void writeField(org.domi.furnace.server.entity.Entity e, EntityEdit.SetField f) {
+        switch (f.field()) {
+            case HURT_TIME -> living(e, "hurtTime").hurtTime = (Integer) f.value();
+            case HURT_DURATION -> living(e, "hurtDuration").hurtDuration = (Integer) f.value();
+            case HURT_MARKED -> e.hurtMarked = (Boolean) f.value();
+            case DELTA_MOVEMENT -> {
+                double[] v = (double[]) f.value();
+                e.setDeltaMovement(v[0], v[1], v[2]);
+            }
+        }
     }
 
     private static org.domi.furnace.server.entity.ItemFrame itemFrame(org.domi.furnace.server.entity.Entity e) {
@@ -1644,6 +1672,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.StartUsingItem u -> applySetter(e, u);
             case EntityEdit.StopUsingItem u -> applySetter(e, u);
             case EntityEdit.AnimateHurt h -> applySetter(e, h);
+            case EntityEdit.SetField f -> applySetter(e, f);
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), c.gameTime());   // 재생: 부른 때 월드의 시간(샌드박스 시간은 0)
             case EntityEdit.SitPose sp -> sitPose(e, sp);
             case EntityOp.SetData d -> setData(e, id, d);
@@ -1899,6 +1928,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.net.io.nbt.NbtTags.copy(tag)));
             }
             return ApiNbt.toApi(org.domi.furnace.server.command.builtin.DataCommands.entityData(entity));
+        }
+
+        @Override
+        public synchronized Object field(org.domi.furnace.api.internal.ChunkInternals.EntityField field) {
+            rethrowIfFailed();
+            return readField(entity, field);
         }
 
         @Override

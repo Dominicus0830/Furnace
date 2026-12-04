@@ -711,7 +711,8 @@ class NmsMirrorTest {
         List<String> a = calls("mirrory.adapter.Adapter", "org/domi/furnace/compat/nms/");
         assertTrue(a.contains("org/domi/furnace/compat/nms/NmsArrays.compareAndExchange"), a.toString());
         assertTrue(a.contains("org/domi/furnace/compat/nms/NmsReflect.beforeFieldGet"), a.toString());
-        assertEquals(4, a.stream().filter(s -> s.endsWith("NmsReflect.afterFieldSet")).count(), "setShort 셋 + set 하나: " + a);
+        // 리다이렉트가 있으면(실제 => 줄, PR E1) Field.set* 은 리다이렉트 걸개(afterFieldSetShort 등, 장벽 알림 포함)로, 없으면 장벽 걸개 afterFieldSet 으로
+        assertEquals(4, a.stream().filter(s -> s.contains("NmsReflect.afterFieldSet")).count(), "setShort 셋 + set 하나: " + a);
         assertTrue(NmsArrays.normalize("([Lnet/minecraft/world/level/chunk/LevelChunkSection;ILnet/minecraft/world/level/chunk/LevelChunkSection;)V") != null);
         assertEquals(null, NmsArrays.normalize("([Ljava/lang/String;ILjava/lang/String;)V"), "다른 원소 형은 그대로(정확 호출 핸들 보호)");
         assertEquals(null, NmsArrays.normalize("([IIII)Z"), "기본형 배열은 아님");

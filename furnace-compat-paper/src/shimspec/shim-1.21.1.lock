@@ -255,7 +255,9 @@ M	net/minecraft/world/entity/Display$TextDisplay	<init>	(Lnet/minecraft/world/en
 C	net/minecraft/world/entity/Entity	1057	java/lang/Object	net/minecraft/network/syncher/SyncedDataHolder,net/minecraft/world/Nameable,net/minecraft/world/level/entity/EntityAccess,net/minecraft/commands/CommandSource,net/minecraft/world/scores/ScoreHolder	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/Entity	DATA_POSE	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/world/entity/Pose;>;
 F	net/minecraft/world/entity/Entity	DATA_SHARED_FLAGS_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
+F	net/minecraft/world/entity/Entity	hurtMarked	Z	1	-
 M	net/minecraft/world/entity/Entity	absMoveTo	(DDDFF)V	1	-
+M	net/minecraft/world/entity/Entity	addDeltaMovement	(Lnet/minecraft/world/phys/Vec3;)V	1	-
 M	net/minecraft/world/entity/Entity	blockPosition	()Lnet/minecraft/core/BlockPos;	1	-
 M	net/minecraft/world/entity/Entity	chunkPosition	()Lnet/minecraft/world/level/ChunkPos;	1	-
 M	net/minecraft/world/entity/Entity	damageSources	()Lnet/minecraft/world/damagesource/DamageSources;	1	-
@@ -268,6 +270,7 @@ M	net/minecraft/world/entity/Entity	getBlockY	()I	17	-
 M	net/minecraft/world/entity/Entity	getBlockZ	()I	17	-
 M	net/minecraft/world/entity/Entity	getBukkitEntity	()Lorg/bukkit/craftbukkit/entity/CraftEntity;	1	-
 M	net/minecraft/world/entity/Entity	getBukkitYaw	()F	1	-
+M	net/minecraft/world/entity/Entity	getDeltaMovement	()Lnet/minecraft/world/phys/Vec3;	1	-
 M	net/minecraft/world/entity/Entity	getEyeHeight	()F	17	-
 M	net/minecraft/world/entity/Entity	getId	()I	1	-
 M	net/minecraft/world/entity/Entity	getIndirectPassengers	()Ljava/lang/Iterable;	1	()Ljava/lang/Iterable<Lnet/minecraft/world/entity/Entity;>;
@@ -304,6 +307,8 @@ M	net/minecraft/world/entity/Entity	saveAsPassenger	(Lnet/minecraft/nbt/Compound
 M	net/minecraft/world/entity/Entity	saveWithoutId	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	1	-
 M	net/minecraft/world/entity/Entity	setCustomName	(Lnet/minecraft/network/chat/Component;)V	1	-
 M	net/minecraft/world/entity/Entity	setCustomNameVisible	(Z)V	1	-
+M	net/minecraft/world/entity/Entity	setDeltaMovement	(DDD)V	1	-
+M	net/minecraft/world/entity/Entity	setDeltaMovement	(Lnet/minecraft/world/phys/Vec3;)V	1	-
 M	net/minecraft/world/entity/Entity	setGlowingTag	(Z)V	17	-
 M	net/minecraft/world/entity/Entity	setInvisible	(Z)V	1	-
 M	net/minecraft/world/entity/Entity	setOnGround	(Z)V	1	-
@@ -504,6 +509,8 @@ C	net/minecraft/world/entity/LivingEntity	1057	net/minecraft/world/entity/Entity
 F	net/minecraft/world/entity/LivingEntity	DATA_ARROW_COUNT_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
 F	net/minecraft/world/entity/LivingEntity	DATA_HEALTH_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Float;>;
 F	net/minecraft/world/entity/LivingEntity	DATA_LIVING_ENTITY_FLAGS	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
+F	net/minecraft/world/entity/LivingEntity	hurtDuration	I	1	-
+F	net/minecraft/world/entity/LivingEntity	hurtTime	I	1	-
 M	net/minecraft/world/entity/LivingEntity	animateHurt	(F)V	1	-
 M	net/minecraft/world/entity/LivingEntity	getUsedItemHand	()Lnet/minecraft/world/InteractionHand;	1	-
 M	net/minecraft/world/entity/LivingEntity	isAlive	()Z	1	-

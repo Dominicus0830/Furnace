@@ -681,6 +681,59 @@ class Entity {
         furnaceSet("Entity#setTicksFrozen", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetTicksFrozen(ticks));
     }
 
+    // ------------------------------------------------------------------ 필드 리다이렉트·속도 (설계 shell-refs-and-field-redirect 4장, PR E1)
+
+    /**
+     * 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsEntityFields}): 바닐라 인스턴스 필드 하나 읽기. 월드의 엔티티는 주인 스레드에서 서버 값
+     * ({@link #furnaceEdit} 와 같은 스레드 규칙), 아직 월드에 없는 엔티티는 재생 상태(지금까지 쓴 값·load 한 값, 아무것도 없으면 바닐라 생성 직후 값).
+     * 접속한 플레이어는 아직 UnsupportedNmsCall(플레이어 쪽은 다음 PR — 서버가 아는 속도·hurtMarked 보내기 규칙을 바닐라에 맞춘 뒤).
+     */
+    public Object furnaceField(String what, org.domi.furnace.api.internal.ChunkInternals.EntityField field) {
+        Detached d = detached;
+        if (d != null) {
+            synchronized (d) { return d.session().field(field); }
+        }
+        if (f() instanceof org.domi.furnace.api.entity.Player) throw playerFieldNotYet(what);
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.GetField(field));
+    }
+
+    /** 호환 모듈 전용: 바닐라 인스턴스 필드 하나 쓰기(스레드·월드 밖 규칙은 {@link #furnaceField}, 월드 밖은 기록했다가 넣을 때 재생). */
+    public void furnaceSetField(String what, org.domi.furnace.api.internal.ChunkInternals.EntityField field, Object value) {
+        if (detached == null && f() instanceof org.domi.furnace.api.entity.Player) throw playerFieldNotYet(what);
+        furnaceSet(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetField(field, value));
+    }
+
+    private static UnsupportedNmsCall playerFieldNotYet(String what) {
+        return new UnsupportedNmsCall(what, "this field of a connected player is not connected yet - the server's player velocity and hurt-marked"
+                + " sending are being matched to vanilla first; use the Bukkit API (setVelocity, damage) for players");
+    }
+
+    /** 바닐라 {@code Entity#getDeltaMovement}: 엔티티의 지금 속도(사본). */
+    public net.minecraft.world.phys.Vec3 getDeltaMovement() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getDeltaMovement");
+        double[] v = (double[]) furnaceField("Entity#getDeltaMovement", org.domi.furnace.api.internal.ChunkInternals.EntityField.DELTA_MOVEMENT);
+        return new net.minecraft.world.phys.Vec3(v[0], v[1], v[2]);
+    }
+
+    /** 바닐라 {@code Entity#setDeltaMovement(Vec3)}. */
+    public void setDeltaMovement(net.minecraft.world.phys.Vec3 velocity) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setDeltaMovement");
+        furnaceSetField("Entity#setDeltaMovement", org.domi.furnace.api.internal.ChunkInternals.EntityField.DELTA_MOVEMENT,
+                new double[] {velocity.x, velocity.y, velocity.z});
+    }
+
+    /** 바닐라 {@code Entity#setDeltaMovement(x, y, z)}: {@code setDeltaMovement(new Vec3(x, y, z))}. */
+    public void setDeltaMovement(double x, double y, double z) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setDeltaMovement");
+        setDeltaMovement(new net.minecraft.world.phys.Vec3(x, y, z));
+    }
+
+    /** 바닐라 {@code Entity#addDeltaMovement(Vec3)}: {@code setDeltaMovement(getDeltaMovement().add(v))}. */
+    public void addDeltaMovement(net.minecraft.world.phys.Vec3 v) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#addDeltaMovement");
+        setDeltaMovement(getDeltaMovement().add(v));
+    }
+
     /** 바닐라 {@code Entity#getTicksRequiredToFreeze}: 140. */
     public int getTicksRequiredToFreeze() { return 140; }
 

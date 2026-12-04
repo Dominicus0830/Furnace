@@ -6,6 +6,7 @@
 # read=owner·write 는 몸통 첫 호출이 NmsEntityOwner 검사인지 빌드 시험이 본다. 몸통이 Bukkit API 를 거치는 멤버(체력·속성·손 아이템, 월드 엔티티 moveTo,
 # Player 의 게임 모드·프로필 읽기)는 그 API 의 스레드 규칙(주인에게 넘기기)을 따르므로 여기 적지 않는다 — 소유 검사를 앞에 두면 동작이 바뀐다.
 import org.domi.furnace.compat.nms.NmsEntityOps
+import org.domi.furnace.compat.nms.NmsEntityFields
 class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
@@ -83,6 +84,12 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   setCustomNameVisible -> @hand write
   setCustomName -> @hand write
   setTicksFrozen -> @hand write
+  # 필드 리다이렉트·속도(PR E1): 서버 엔티티의 바닐라 필드, 월드 밖은 재생 상태. 접속한 플레이어는 아직 UnsupportedNmsCall(E2).
+  hurtMarked => NmsEntityFields.hurtMarked read=owner write
+  getDeltaMovement -> @hand read=owner
+  setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V -> @hand write
+  setDeltaMovement(DDD)V -> @hand write
+  addDeltaMovement -> @hand write
   getTicksRequiredToFreeze -> @hand pure
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
@@ -98,6 +105,8 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   startUsingItem(Lnet/minecraft/world/InteractionHand;Z)V -> @hand write
   stopUsingItem -> @hand write
   animateHurt -> @hand write
+  hurtTime => NmsEntityFields.hurtTime read=owner write
+  hurtDuration => NmsEntityFields.hurtDuration read=owner write
 class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_PLAYER_MAIN_HAND = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MAIN_HAND")
