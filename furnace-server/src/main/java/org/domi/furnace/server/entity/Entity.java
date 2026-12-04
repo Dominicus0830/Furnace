@@ -1741,7 +1741,10 @@ public abstract non-sealed class Entity implements Rider {
 
     public Pos getOnPos() { return getOnPos(1.0E-5F); }
 
-    protected Pos getOnPos(float below) {
+    protected Pos getOnPos(float below) { return onPos(level, supportingBlock, x, y, z, below); }
+
+    /** getOnPos(below) 본문: 받침 블록이 있으면 그것(울타리·담장·문은 below 가 작을 때만), 아니면 발 아래 칸. 플레이어 물리 그림자도 쓴다. */
+    public static Pos onPos(ChunkLevel level, Pos supportingBlock, double x, double y, double z, float below) {
         if (supportingBlock != null) {
             if (!(below > 1.0E-5F)) return supportingBlock;
             int s = level.getBlockState(supportingBlock);
@@ -1786,10 +1789,15 @@ public abstract non-sealed class Entity implements Rider {
 
     /** getBlockSpeedFactor: 발 칸(물·거품 기둥이 아니고 1.0 이면 아래 칸)의 속도 계수. */
     protected float getBlockSpeedFactor() {
-        int s = level.getBlockState(blockPosition());
+        return blockSpeedFactor(level, blockPosition(), getBlockPosBelowThatAffectsMyMovement());
+    }
+
+    /** getBlockSpeedFactor 본문: 발 칸 계수(물·거품 기둥이 아니고 1.0 이면 아래 칸의 계수). 몹·플레이어 물리 그림자가 함께 쓴다. */
+    public static float blockSpeedFactor(ChunkLevel level, Pos feet, Pos below) {
+        int s = level.getBlockState(feet);
         float f = BlockInfo.get().speedFactor(B.block(s));
         if (!B.is(s, WATER) && !B.is(s, BUBBLE_COLUMN)) {
-            return (double) f == 1.0 ? BlockInfo.get().speedFactor(B.block(level.getBlockState(getBlockPosBelowThatAffectsMyMovement()))) : f;
+            return (double) f == 1.0 ? BlockInfo.get().speedFactor(B.block(level.getBlockState(below))) : f;
         }
         return f;
     }
@@ -1952,10 +1960,22 @@ public abstract non-sealed class Entity implements Rider {
     /** updateFluidHeightAndDoFluidPushing(tag, speed): 걸친 유체 칸의 높이를 재고 흐름 쪽으로 민다. */
     public boolean updateFluidHeightAndDoFluidPushing(boolean water, double speed) {
         if (touchingUnloadedChunk()) return false;
+        double[] out = new double[4];
+        boolean found = scanFluid(level, bb, water, isPushedByFluid(), isPlayer(), vx, vz, speed, out);
+        if (out[0] != 0.0 || out[1] != 0.0 || out[2] != 0.0) setDeltaMovement(vx + out[0], vy + out[1], vz + out[2]);
+        if (water) waterHeight = out[3];
+        else lavaHeight = out[3];
+        return found;
+    }
+
+    /**
+     * Entity.updateFluidHeightAndDoFluidPushing 의 계산(touchingUnloadedChunk 검사는 부른 쪽): 몸통을 0.001 줄여 걸친 유체 칸의 가장 높은 표면(높이)과
+     * 흐름 평균을 잰다. out = {속도에 더할 dx, dy, dz, 유체 높이}. 반환 = 유체에 닿았는가. 몹·플레이어(서버 물리 그림자)가 함께 쓴다.
+     */
+    public static boolean scanFluid(ChunkLevel level, AABB bb, boolean water, boolean pushed, boolean player, double vx, double vz, double speed, double[] out) {
         AABB box = bb.deflate(0.001);
         int x0 = floor(box.minX()), x1 = ceil(box.maxX()), y0 = floor(box.minY()), y1 = ceil(box.maxY()), z0 = floor(box.minZ()), z1 = ceil(box.maxZ());
         double height = 0.0;
-        boolean pushed = isPushedByFluid();
         boolean found = false;
         double fx = 0, fy = 0, fz = 0;
         int count = 0;
@@ -1985,13 +2005,14 @@ public abstract non-sealed class Entity implements Rider {
                 }
             }
         }
+        out[0] = out[1] = out[2] = 0.0;
         if (Math.sqrt(fx * fx + fy * fy + fz * fz) > 0.0) {
             if (count > 0) {
                 fx *= 1.0 / count;
                 fy *= 1.0 / count;
                 fz *= 1.0 / count;
             }
-            if (!isPlayer()) {
+            if (!player) {
                 double len = Math.sqrt(fx * fx + fy * fy + fz * fz);
                 if (len < 1.0E-4) {
                     fx = fy = fz = 0.0;
@@ -2014,10 +2035,11 @@ public abstract non-sealed class Entity implements Rider {
                     fz = fz / len * 0.0045000000000000005;
                 }
             }
-            setDeltaMovement(vx + fx, vy + fy, vz + fz);
+            out[0] = fx;
+            out[1] = fy;
+            out[2] = fz;
         }
-        if (water) waterHeight = height;
-        else lavaHeight = height;
+        out[3] = height;
         return found;
     }
 
