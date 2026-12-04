@@ -732,6 +732,16 @@ C	net/minecraft/world/entity/ai/goal/target/OwnerHurtByTargetGoal	33	net/minecra
 C	net/minecraft/world/entity/ai/goal/target/OwnerHurtTargetGoal	33	net/minecraft/world/entity/ai/goal/target/TargetGoal	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/goal/target/ResetUniversalAngerTargetGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	<T:Lnet/minecraft/world/entity/Mob;:Lnet/minecraft/world/entity/NeutralMob;>Lnet/minecraft/world/entity/ai/goal/Goal;	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/goal/target/TargetGoal	1057	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/entity/ai/memory/ExpirableValue	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+M	net/minecraft/world/entity/ai/memory/ExpirableValue	<init>	(Ljava/lang/Object;J)V	1	(TT;J)V
+M	net/minecraft/world/entity/ai/memory/ExpirableValue	canExpire	()Z	1	-
+M	net/minecraft/world/entity/ai/memory/ExpirableValue	getTimeToLive	()J	1	-
+M	net/minecraft/world/entity/ai/memory/ExpirableValue	getValue	()Ljava/lang/Object;	1	()TT;
+M	net/minecraft/world/entity/ai/memory/ExpirableValue	hasExpired	()Z	1	-
+M	net/minecraft/world/entity/ai/memory/ExpirableValue	of	(Ljava/lang/Object;)Lnet/minecraft/world/entity/ai/memory/ExpirableValue;	9	<T:Ljava/lang/Object;>(TT;)Lnet/minecraft/world/entity/ai/memory/ExpirableValue<TT;>;
+M	net/minecraft/world/entity/ai/memory/ExpirableValue	of	(Ljava/lang/Object;J)Lnet/minecraft/world/entity/ai/memory/ExpirableValue;	9	<T:Ljava/lang/Object;>(TT;J)Lnet/minecraft/world/entity/ai/memory/ExpirableValue<TT;>;
+M	net/minecraft/world/entity/ai/memory/ExpirableValue	tick	()V	1	-
+M	net/minecraft/world/entity/ai/memory/ExpirableValue	toString	()Ljava/lang/String;	1	-
 C	net/minecraft/world/entity/ai/village/poi/PoiType	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/entity/ai/village/poi/PoiType	matchingStates	Ljava/util/Set;	Ljava/util/Set<Lnet/minecraft/world/level/block/state/BlockState;>;
 R	net/minecraft/world/entity/ai/village/poi/PoiType	maxTickets	I	-

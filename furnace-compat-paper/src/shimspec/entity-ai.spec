@@ -6,3 +6,14 @@ class net.minecraft.world.entity.ai.attributes.AttributeMap
 class net.minecraft.world.entity.ai.attributes.AttributeInstance
 class net.minecraft.world.entity.ai.village.poi.PoiTypes
 # PoiManager 는 바닐라 상위 SectionStorage(영역 5 사슬)가 생기면 옮긴다 — 지금 옮기면 생성 상위의 ShimCtor 생성자·close 가 필요하다
+# 순수 값 클래스(서버 상태 없음, 바닐라 몸통은 javap 로 확인) — 몸통은 조각, 대조는 vanilla-diff-targets.txt
+class net.minecraft.world.entity.ai.memory.ExpirableValue
+  <init> -> @hand
+  of(Ljava/lang/Object;)Lnet/minecraft/world/entity/ai/memory/ExpirableValue; -> @hand pure
+  of(Ljava/lang/Object;J)Lnet/minecraft/world/entity/ai/memory/ExpirableValue; -> @hand pure
+  tick -> @hand read=any
+  getTimeToLive -> @hand read=any
+  getValue -> @hand read=any
+  hasExpired -> @hand read=any
+  canExpire -> @hand read=any
+  toString -> @hand read=any
