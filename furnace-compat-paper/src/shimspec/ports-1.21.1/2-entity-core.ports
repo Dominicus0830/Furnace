@@ -3,6 +3,14 @@
 # 근거(2026-12-04): 바닐라·Paper 1.21.1 javap 와 서버 메서드 몸통을 줄마다 견줬다 — isDeadOrDying(health<=0), hasRestriction(restrictRadius != -1), setAggressive(몹 깃발 4).
 class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
   isDeadOrDying()Z -> isDeadOrDying check=entity
+  isSleeping()Z -> isSleeping check=entity
+  canBeSeenAsEnemy()Z -> canBeSeenAsEnemy check=entity
+  getAgeScale()F -> getAgeScale check=entity
 class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   hasRestriction()Z -> hasRestriction check=entity
+  clearRestriction()V -> clearRestriction check=entity
+  setLeftHanded(Z)V -> setLeftHanded check=entity
+  setSpeed(F)V -> setSpeed check=entity
   setAggressive(Z)V -> setAggressive check=entity
+# 2차(2026-12-04): isSleeping(침대 위치 있음)·canBeSeenAsEnemy(!무적 && canBeSeenByAnyone)·getAgeScale(아기 0.5)·clearRestriction(-1)·setLeftHanded(깃발 2)·setSpeed(super + zza) 를 javap 와 서버 몸통으로 견줘 같음을 확인.
+# 견줬으나 뺀 것: isPickable(서버에 collides 없음), getMaxFallDistance·stopInPlace(내비게이션 접근자 차이), isImmobile(protected).

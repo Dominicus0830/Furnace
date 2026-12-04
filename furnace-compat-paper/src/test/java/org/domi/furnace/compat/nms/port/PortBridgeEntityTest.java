@@ -129,6 +129,36 @@ class PortBridgeEntityTest {
         }
     }
 
+    /** 2차 줄: 값 읽기는 서버 엔티티와 같고, 쓰기는 서버 엔티티에 닿는다. */
+    @Test
+    void secondBatchMatchesTheServerEntity() {
+        Mob s = serverPig();
+        assertEquals(on(((LivingEntity) s)::isSleeping), on(() -> EntityCorePorts.LivingEntity$isSleeping(pig)));
+        assertEquals(on(((LivingEntity) s)::canBeSeenAsEnemy), on(() -> EntityCorePorts.LivingEntity$canBeSeenAsEnemy(pig)));
+        assertEquals(on(((LivingEntity) s)::getAgeScale), on(() -> EntityCorePorts.LivingEntity$getAgeScale(pig)));
+        on(() -> {
+            EntityCorePorts.Mob$setLeftHanded(pig, true);
+            return null;
+        });
+        assertTrue(on(s::isLeftHanded));
+        on(() -> {
+            EntityCorePorts.Mob$setLeftHanded(pig, false);
+            return null;
+        });
+        assertFalse(on(s::isLeftHanded));
+        on(() -> {
+            EntityCorePorts.Mob$setSpeed(pig, 0.25F);
+            return null;
+        });
+        assertEquals(0.25F, on(s::getSpeed), 0.0F);
+        on(() -> {
+            s.restrictTo(new org.domi.furnace.server.block.Pos(at.x(), at.y(), at.z()), 8);
+            EntityCorePorts.Mob$clearRestriction(pig);
+            return null;
+        });
+        assertFalse(on(s::hasRestriction));
+    }
+
     /** 월드에서 빠진(죽은) 몹도 Paper 처럼 마지막 값으로 답한다(예외 아님) — 소유 스레드가 없으니 어느 스레드에서나. */
     @Test
     void removedMobAnswersWithItsLastValues() {
