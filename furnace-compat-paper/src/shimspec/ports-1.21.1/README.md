@@ -53,6 +53,8 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
   hasWanted()Z -> hasWanted check=entity
 ```
 - 서버: 몹 서버 엔티티를 `PortGuards.onEntity` 로 받고(스레드 규칙은 kind=entity 와 같다) `via` 접근자로 서버 객체를 찾아 `PortKinds.child` 가 그 클래스인지 확인한다.
-- 호환: `Peers.child` 가 껍데기의 `mob` 필드(바닐라 제어·내비게이션이 다 이 이름)로 몹 핸들을 찾는다. **몹 껍데기가 접근자로 돌려준 것만**(`Peers.bindChild` 가 적은 것) 받는다 —
-  `new` 로 만든 제어·내비게이션은 몹의 것이 아니므로 서버 값으로 답하면 바닐라와 달라진다. 안 묶인 것은 UnsupportedNmsCall.
+- 호환: `Peers.child` 가 껍데기의 `mob` 필드(바닐라 제어·내비게이션이 다 이 이름)로 몹 핸들을 찾는다. 몹 껍데기가 접근자로 돌려준(`Peers.bindChild`) 것만 받고,
+  `new` 로 만든 것은 UnsupportedNmsCall — **이 kind 로 잇는 멤버는 지금 던지는 몸통(채우지 않은 것)뿐이다.** 이미 채운 필드 읽기(wanted*·speedModifier 등)는
+  플러그인이 `new` 한 제어가 자기 필드로 답하고 있으므로 잇지 않는다(바닐라와 같은 동작을 깨지 않게). 묶인 껍데기를 돌려주는 PR 에서 "묶였으면 서버, 아니면 자기 필드"
+  가드와 함께 열고, 묶음 표시도 그때 껍데기 안 숨은 칸으로 옮긴다.
 - 아직 없는 것: 몹 껍데기의 접근자(`getNavigation()` 등)가 묶인 껍데기를 돌려주는 줄(돌려주는 kind) — 다음 PR. 그 전에는 껍데기가 묶이지 않아 줄이 열리지 않는다(지금과 같은 거절).

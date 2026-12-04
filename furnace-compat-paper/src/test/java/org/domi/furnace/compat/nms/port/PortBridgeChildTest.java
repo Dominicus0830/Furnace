@@ -87,8 +87,6 @@ class PortBridgeChildTest {
         });
         assertEquals(on(() -> s.getMoveControl().hasWanted()), on(() -> EntityAiPorts.MoveControl$hasWanted(shell)));
         assertTrue(on(() -> EntityAiPorts.MoveControl$hasWanted(shell)));
-        assertEquals(at.x() + 3.5, on(() -> EntityAiPorts.MoveControl$getWantedX(shell)), 0.0);
-        assertEquals(1.25, on(() -> EntityAiPorts.MoveControl$getSpeedModifier(shell)), 0.0);
         var nav = Peers.bindChild(new FakeControl(pig));
         on(() -> {
             EntityAiPorts.PathNavigation$setSpeedModifier(nav, 0.75);
@@ -103,7 +101,6 @@ class PortBridgeChildTest {
             return null;
         });
         assertTrue(on(() -> EntityAiPorts.PathNavigation$isDone(nav)));
-        assertEquals(on(() -> s.getNavigation().getMaxDistanceToWaypoint()), on(() -> EntityAiPorts.PathNavigation$getMaxDistanceToWaypoint(nav)), 0.0F);
     }
 
     /** new 로 만든(몹이 돌려준 것이 아닌) 제어 객체는 서버 객체와 짝이 없다 — 서버 값으로 대신 답하지 않고 정직하게 거절. */
