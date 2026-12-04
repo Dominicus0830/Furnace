@@ -418,6 +418,7 @@ public final class WorldBorder {
 
     /** 원본의 보간을 시작 시각까지 그대로 따른다(Delegate 가 같은 순간 받은 lerpSizeBetween 과 같다). */
     private synchronized void followLerp(MovingExtent m) {
+        extentWriter = Thread.currentThread();
         this.extent = new MovingExtent(m.from, m.to, m.lerpBegin, (long) m.lerpDuration);
         staticBounds = null;
     }
