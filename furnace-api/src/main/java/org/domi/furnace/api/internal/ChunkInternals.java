@@ -751,6 +751,20 @@ public interface ChunkInternals {
      * {@link #detachedPlayer} 로 만든 플레이어의 자리·방향(바닐라 {@code Entity#absMoveTo} 가 고른 값 그대로). 어느 region 에도 없는 객체라 부른 스레드가
      * 바로 쓴다. 그런 플레이어가 아니면 IllegalArgumentException.
      */
+    /**
+     * 필드 리다이렉트(설계 shell-refs-and-field-redirect-2026-11-27 4.7): 플레이어(접속했거나 월드 밖 가짜 플레이어)의 바닐라 인스턴스 필드 하나.
+     * 어느 스레드에서든 부를 수 있다(서버 플레이어가 스스로 잠근다). 지금은 {@link EntityField#HURT_TIME}·{@link EntityField#HURT_DURATION} 만 —
+     * 속도·hurtMarked 는 서버가 플레이어 속도를 바닐라처럼 계산한 뒤({@link UnsupportedOperationException}).
+     */
+    default Object playerField(org.domi.furnace.api.entity.Player player, EntityField field) {
+        throw new UnsupportedOperationException("playerField");
+    }
+
+    /** {@link #playerField} 의 쓰기. */
+    default void setPlayerField(org.domi.furnace.api.entity.Player player, EntityField field, Object value) {
+        throw new UnsupportedOperationException("setPlayerField");
+    }
+
     default void moveDetachedPlayer(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yRot, float xRot) {
         throw new UnsupportedOperationException("moveDetachedPlayer");
     }

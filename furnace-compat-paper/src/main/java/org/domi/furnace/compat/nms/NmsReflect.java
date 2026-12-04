@@ -135,6 +135,11 @@ public final class NmsReflect {
 
     public static void afterFieldSetFloat(Field f, Object t, float v, boolean barrier) { afterFieldSet(f, t, (Object) v, barrier); }
 
+    /** Field.setLong — long·float·double 필드에 닿는다(넓히기는 거울이 필드 형식으로). */
+    public static void afterFieldSetLong(Field f, Object t, long v, boolean barrier) { afterFieldSet(f, t, (Object) v, barrier); }
+
+    public static void afterFieldSetDouble(Field f, Object t, double v, boolean barrier) { afterFieldSet(f, t, (Object) v, barrier); }
+
     /** 전체 껍데기의 동작 없는 필드면 던진다(클래스 파일 표지 — {@link NmsSymbols#isShellField}). */
     private static void shellField(Field field) {
         String owner = field.getDeclaringClass().getName().replace('.', '/');

@@ -153,10 +153,20 @@ public final class PlayerVitals {
     private double[] impulsePos;
     /** 지금 처리 중인 이동 표본의 y(위치 패킷이 쌓여 있어도 그 시점 높이로 비교). NaN 이면 플레이어 현재 y. */
     private double moveY = Double.NaN;
-    private int invulnerableTime, hurtTime, deathTime, tickCount;
+    private int invulnerableTime, hurtTime, hurtDuration, deathTime, tickCount;
 
     /** 틱마다 올라가는 시계(같은 틱 안의 밀침을 쌓는 기준). */
     public synchronized int tickCount() { return tickCount; }
+
+    /** 바닐라 LivingEntity.hurtTime(플러그인 필드 리다이렉트 — 어느 스레드에서든, 이 잠금으로). */
+    public synchronized int hurtTime() { return hurtTime; }
+
+    public synchronized void hurtTime(int v) { hurtTime = v; }
+
+    /** 바닐라 LivingEntity.hurtDuration: 맞을 때 10(저장하지 않는다). */
+    public synchronized int hurtDuration() { return hurtDuration; }
+
+    public synchronized void hurtDuration(int v) { hurtDuration = v; }
     private int spawnInvulnerableTime = SPAWN_INVULNERABLE_TICKS;
     private float lastHurt;
     private boolean invulnerableFlag;          // 엔티티 NBT "Invulnerable"
@@ -784,7 +794,8 @@ public final class PlayerVitals {
                 lastHurt = amount;
                 invulnerableTime = 20;
                 actuallyHurt(type, amount, causing, direct);
-                hurtTime = 10;
+                hurtDuration = 10;   // LivingEntity.hurt: hurtDuration = 10; hurtTime = hurtDuration (저장하지 않는다)
+                hurtTime = hurtDuration;
                 newHurt = true;
             }
             died = health <= 0.0f;
@@ -1770,6 +1781,7 @@ public final class PlayerVitals {
         fallDistance = 0;
         invulnerableTime = 0;
         hurtTime = 0;
+        hurtDuration = 0;
         deathTime = 0;
         lastHurt = 0;
         spawnInvulnerableTime = SPAWN_INVULNERABLE_TICKS;

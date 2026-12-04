@@ -16,6 +16,9 @@ public final class ShimGenFixtures {
 
     public static void setX(Object self, double v) { calls.add("setX"); x = v; }
 
+    /** 넓은 필드 리다이렉트(PR F) 대상: x(self) 의 쓰기 짝. */
+    public static void x(Object self, double v) { calls.add("x= " + v); x = v; }
+
     public static int peek(Object self) { calls.add("peek"); return 42; }
 
     public static int twice(int v) { return v * 2; }

@@ -53,6 +53,7 @@ class FieldRedirectGenTest {
         ShimGenFixtures.calls.clear();
         ShimGenFixtures.owner = null;
         ShimGenFixtures.hurt = 0;
+        ShimGenFixtures.x = 1.5;
     }
 
     record Built(ShimGenerator.Result result, URLClassLoader loader, Path classes) {}
@@ -218,11 +219,18 @@ class FieldRedirectGenTest {
     }
 
     @Test
-    void wideFieldTypesWaitForTheirReflectionHooks() throws Exception {
-        for (String d : List.of("J", "D", "F")) {
-            String e = genError(SPEC, LOCK.replace("hurt\tI\t1\t-", "hurt\t" + d + "\t1\t-"));
-            assertTrue(e.contains("t.spec:4") && e.contains("reflection hooks handle"), d + ": " + e);
-        }
+    void wideFieldTypesGetAccessorsToo() throws Throwable {
+        // PR F: long·double·float 필드도 리다이렉트된다(리플렉션 setLong·setDouble 걸개는 NmsFieldReflectTest)
+        String spec = SPEC + "  x      => ShimGenFixtures.x read=owner write\n";
+        String lock = LOCK.replace("F\tnet/minecraft/zz/Thing\tseen", "F\tnet/minecraft/zz/Thing\tx\tD\t1\t-\nF\tnet/minecraft/zz/Thing\tseen");
+        Built b = build(spec, lock);
+        Class<?> thing = b.loader().loadClass("net.minecraft.zz.Thing");
+        Class<?> acc = b.loader().loadClass(ShimGenerator.FIELD_REDIRECTS.replace('/', '.'));
+        assertEquals(double.class, thing.getDeclaredField("x").getType());
+        Object t = thing.getConstructor().newInstance();
+        call(acc.getMethod("set$Thing$x", thing, double.class), t, 2.5);
+        assertEquals(2.5, call(acc.getMethod("get$Thing$x", thing), t));
+        assertEquals(List.of("write Thing#x", "x= 2.5", "read Thing#x", "x"), ShimGenFixtures.calls);
     }
 
     @Test

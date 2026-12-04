@@ -2188,6 +2188,32 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return new BlockDestroy(destroyed, ApiConvert.item(actor.itemInHand(0), items), ApiConvert.item(actor.itemInHand(1), items));
     }
 
+    @Override
+    public Object playerField(org.domi.furnace.api.entity.Player player, EntityField field) {
+        var v = anyServerPlayer(player, "playerField").vitals();
+        return switch (field) {
+            case HURT_TIME -> v.hurtTime();
+            case HURT_DURATION -> v.hurtDuration();
+            default -> throw new UnsupportedOperationException("player field " + field + " is not connected yet");
+        };
+    }
+
+    @Override
+    public void setPlayerField(org.domi.furnace.api.entity.Player player, EntityField field, Object value) {
+        var v = anyServerPlayer(player, "setPlayerField").vitals();
+        switch (field) {
+            case HURT_TIME -> v.hurtTime((Integer) value);
+            case HURT_DURATION -> v.hurtDuration((Integer) value);
+            default -> throw new UnsupportedOperationException("player field " + field + " is not connected yet");
+        }
+    }
+
+    /** 접속했거나 월드 밖(가짜) 서버 플레이어. */
+    private static org.domi.furnace.server.entity.Player anyServerPlayer(org.domi.furnace.api.entity.Player player, String what) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException(what + ": not a server player: " + player);
+        return ph.handle();
+    }
+
     private static org.domi.furnace.server.entity.Player serverPlayer(org.domi.furnace.api.entity.Player player, String what) {
         if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException(what + ": not a server player: " + player);
         var p = ph.handle();

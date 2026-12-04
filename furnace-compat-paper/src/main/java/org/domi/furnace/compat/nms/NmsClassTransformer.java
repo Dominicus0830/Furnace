@@ -4,6 +4,7 @@ import org.domi.furnace.compat.i18n.CompatLang;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.domi.furnace.api.plugin.ClassTransformer;
@@ -198,7 +199,9 @@ public final class NmsClassTransformer implements ClassTransformer {
             reader.accept(new ClassRemapper(pre, remapper), 0);
             missingCtor = NmsLinker.missingCraftSuperConstructor(pre, craftSuper, symbols);
         }
-        ClassVisitor chain = new ReflectionRewriter(writer, changed, plugin, members, names, symbols.hasRedirects());
+        // Field.setLong·setDouble 걸개는 값(범주 2)을 지역 변수 하나에 잠시 둔다 — 그 메서드의 원래 maxLocals 뒤 칸(이름·서술자는 이름을 바꾼 뒤)
+        Map<String, Integer> wideLocals = symbols.hasRedirects() && callsWideFieldSet(bytes) ? maxLocals(reader, remapper) : null;
+        ClassVisitor chain = new ReflectionRewriter(writer, changed, plugin, members, names, symbols.hasRedirects(), wideLocals);
         chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads.with(files));
         if (pre != null) pre.accept(chain);
         else reader.accept(new ClassRemapper(chain, remapper), 0);
@@ -234,6 +237,39 @@ public final class NmsClassTransformer implements ClassTransformer {
     }
 
     private static final String[] REFLECT_OWNERS = utf8("java/lang/reflect/Field", "java/lang/invoke/MethodHandles$Lookup");
+
+    /** 상수 풀에 Field.setLong·setDouble 참조가 있는가(넓은 쓰기 걸개를 다는 클래스만 maxLocals 를 미리 읽는다). */
+    static boolean callsWideFieldSet(byte[] bytes) {
+        ClassReader r;
+        try {
+            r = new ClassReader(bytes);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        char[] buf = new char[r.getMaxStringLength()];
+        for (int i = 1, n = r.getItemCount(); i < n; i++) {
+            int off = r.getItem(i);
+            if (off == 0 || bytes[off - 1] != 10 || !r.readClass(off, buf).equals("java/lang/reflect/Field")) continue;
+            String name = r.readUTF8(r.getItem(r.readUnsignedShort(off + 2)), buf);
+            if (name.equals("setLong") || name.equals("setDouble")) return true;
+        }
+        return false;
+    }
+
+    /** 메서드(이름 + 서술자, 이름을 바꾼 뒤)마다 원래 maxLocals. */
+    private static Map<String, Integer> maxLocals(ClassReader reader, Remapper remapper) {
+        Map<String, Integer> out = new java.util.HashMap<>();
+        reader.accept(new ClassRemapper(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitMaxs(int maxStack, int maxLocal) { out.put(name + descriptor, maxLocal); }
+                };
+            }
+        }, remapper), ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return out;
+    }
 
     /** 상수 풀에 ReflectionRewriter 가 바꾸는 메서드 참조(소유 + 이름)가 있는가(INVOKEVIRTUAL 은 반드시 그 참조를 둔다). 못 읽는 클래스는 연다(예전과 같게). */
     static boolean callsRewrittenReflection(byte[] bytes) {
@@ -363,6 +399,10 @@ public final class NmsClassTransformer implements ClassTransformer {
     }
 
     /** 리플렉션·이름 읽기 호출을 다리로 돌린다. 이름은 이미 ClassRemapper 를 거친 것이다. */
+    /**
+     * 리플렉션 호출 바꾸기. <b>새 갈래(바꾸는 호출)를 넣을 때는 아래 목록 상수에 이름을 두고 그 상수로 판정한다</b> — 리다이렉트 문턱
+     * ({@link #callsRewrittenReflection})이 {@link #REWRITTEN_CALLS} 로 열 클래스를 거르므로, 목록 밖 이름으로 판정하면 그 호출만 있는 클래스는 열리지 않는다.
+     */
     private static final class ReflectionRewriter extends ClassVisitor {
         private static final String S = "Ljava/lang/String;";
         /** 알림을 다는 Field 쓰기(이름 + 서술자) — 값이 범주 1(참조·int 이하·float)인 것만. */
@@ -370,6 +410,8 @@ public final class NmsClassTransformer implements ClassTransformer {
                 "setInt(Ljava/lang/Object;I)V", "setByte(Ljava/lang/Object;B)V", "setChar(Ljava/lang/Object;C)V", "setBoolean(Ljava/lang/Object;Z)V",
                 "setFloat(Ljava/lang/Object;F)V");
         /** 리다이렉트 읽기 걸개를 다는 Field 읽기(이름 + 서술자). 걸개 이름은 "afterField" + 메서드 이름(첫 글자 대문자). */
+        /** 리다이렉트 쓰기 걸개를 다는 Field 쓰기 중 값이 범주 2 인 것(지역 변수 한 칸에 값을 둔다). setLong 은 long·float·double 필드에 닿는다. */
+        static final Set<String> FIELD_WIDE_SETS = Set.of("setLong(Ljava/lang/Object;J)V", "setDouble(Ljava/lang/Object;D)V");
         private static final Set<String> FIELD_GETS = Set.of("get(Ljava/lang/Object;)Ljava/lang/Object;", "getBoolean(Ljava/lang/Object;)Z",
                 "getByte(Ljava/lang/Object;)B", "getChar(Ljava/lang/Object;)C", "getShort(Ljava/lang/Object;)S", "getInt(Ljava/lang/Object;)I",
                 "getLong(Ljava/lang/Object;)J", "getFloat(Ljava/lang/Object;)F", "getDouble(Ljava/lang/Object;)D");
@@ -395,7 +437,7 @@ public final class NmsClassTransformer implements ClassTransformer {
          * 이것으로 거른다. 서술자는 여기서 보지 않는다(넉넉히). findClass 는 문턱 조각에도 있지만 같은 소유라 함께 둔다.
          */
         static final java.util.Map<String, Set<String>> REWRITTEN_CALLS = java.util.Map.of(
-                "java/lang/reflect/Field", names(FIELD_GETS, FIELD_SETS),
+                "java/lang/reflect/Field", names(FIELD_GETS, FIELD_SETS, FIELD_WIDE_SETS),
                 "java/lang/invoke/MethodHandles$Lookup", names(Set.of("findClass"), LOOKUP_MEMBER_BRIDGES, LOOKUP_REDIRECT_FINDS, LOOKUP_REDIRECT_HANDLES),
                 "java/lang/Class", names(CLASS_MEMBER_BRIDGES));
 
@@ -417,13 +459,18 @@ public final class NmsClassTransformer implements ClassTransformer {
         private String self;
         private boolean canLdcClass;
 
-        ReflectionRewriter(ClassVisitor next, boolean[] changed, String plugin, boolean members, boolean names, boolean redirect) {
+        /** Field.setLong·setDouble 이 있는 클래스의 메서드별 원래 maxLocals(없으면 null — 그 호출이 없다). */
+        private final Map<String, Integer> wideLocals;
+
+        ReflectionRewriter(ClassVisitor next, boolean[] changed, String plugin, boolean members, boolean names, boolean redirect,
+                Map<String, Integer> wideLocals) {
             super(Opcodes.ASM9, next);
             this.changed = changed;
             this.plugin = plugin;
             this.members = members;
             this.names = names;
             this.redirect = redirect;
+            this.wideLocals = wideLocals;
         }
 
         @Override
@@ -436,6 +483,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         @Override
         public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
             MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
+            Integer spare = wideLocals == null ? null : wideLocals.get(name + descriptor);
             return mv == null ? null : new MethodVisitor(Opcodes.ASM9, mv) {
                 @Override
                 public void visitFieldInsn(int opcode, String owner, String fname, String desc) {
@@ -490,6 +538,23 @@ public final class NmsClassTransformer implements ClassTransformer {
                             super.visitInsn(members ? Opcodes.ICONST_1 : Opcodes.ICONST_0);
                             String value = desc.substring("(Ljava/lang/Object;".length(), desc.indexOf(')'));
                             super.visitMethodInsn(Opcodes.INVOKESTATIC, REFLECT, hook(mname), "(Ljava/lang/reflect/Field;Ljava/lang/Object;" + value + "Z)V", false);
+                            changed[1] = true;
+                            return;
+                        }
+                        if (FIELD_WIDE_SETS.contains(mname + desc)) {
+                            // 미리 읽은 칸 수가 없으면 변환 버그다 — 걸개 없이 지나가면 거울에만 써지고 접근자는 못 본다(조용히 틀리지 않게 던진다)
+                            if (spare == null) throw new IllegalStateException("no maxLocals for " + name + descriptor + " (wide Field set needs a spare local)");
+                            // 범주 2 값은 스택만으로 [f, t, v, f, t, v] 를 만들 수 없다 — 원래 maxLocals 뒤 한 칸(두 슬롯)에 잠시 둔다. 이 두 명령 사이에는 분기 대상이
+                            // 없어 기존 스택 맵 프레임이 이 칸을 몰라도 검증된다(이 칸은 걸개 호출 뒤 다시 읽지 않는다)
+                            boolean isLong = mname.equals("setLong");
+                            int store = isLong ? Opcodes.LSTORE : Opcodes.DSTORE, load = isLong ? Opcodes.LLOAD : Opcodes.DLOAD;
+                            super.visitVarInsn(store, spare);                 // [f, t]
+                            super.visitInsn(Opcodes.DUP2);                    // [f, t, f, t]
+                            super.visitVarInsn(load, spare);                  // [f, t, f, t, v]
+                            super.visitMethodInsn(opcode, owner, mname, desc, itf);   // 원래 쓰기(플러그인 메서드에서 — 호출자 민감 검사 그대로) → [f, t]
+                            super.visitVarInsn(load, spare);                  // [f, t, v]
+                            super.visitInsn(members ? Opcodes.ICONST_1 : Opcodes.ICONST_0);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, REFLECT, hook(mname), "(Ljava/lang/reflect/Field;Ljava/lang/Object;" + (isLong ? "J" : "D") + "Z)V", false);
                             changed[1] = true;
                             return;
                         }
