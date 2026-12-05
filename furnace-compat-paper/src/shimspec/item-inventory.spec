@@ -28,6 +28,15 @@ class net.minecraft.world.item.BucketItem
   content:Lnet/minecraft/world/level/material/Fluid; => NmsItemFields.bucketContent pure
 class net.minecraft.world.item.MobBucketItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.mobBucketType pure
+class net.minecraft.world.item.ArmorItem
+  material:Lnet/minecraft/core/Holder; => NmsItemFields.armorMaterial pure   # 갑옷 재질(Items 등록 이름 규칙)
+  type:Lnet/minecraft/world/item/ArmorItem$Type; => NmsItemFields.armorType pure
+ref net.minecraft.world.item.ArmorItem$Type
+  HELMET
+  CHESTPLATE
+  LEGGINGS
+  BOOTS
+  BODY
 class net.minecraft.world.item.HangingEntityItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.hangingType pure
 

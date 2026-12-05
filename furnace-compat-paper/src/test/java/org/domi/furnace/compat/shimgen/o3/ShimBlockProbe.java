@@ -389,6 +389,28 @@ public final class ShimBlockProbe {
         return out.toString();
     }
 
+    /**
+     * 갑옷 아이템 되짚기(ArmorItem.material·type, 2026-12-05): 아이템 레지스트리(등록 순)에서 ArmorItem 인 것마다 getMaterial() 손잡이 이름과
+     * getType() 이름. 줄마다 "아이템\t재질 종류".
+     */
+    public static String armorItems() throws Exception {
+        Class<?> armor = Class.forName("net.minecraft.world.item.ArmorItem", true, LOADER);
+        StringBuilder out = new StringBuilder();
+        for (Object item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (!armor.isInstance(item)) continue;
+            out.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey((net.minecraft.world.item.Item) item)).append('\t').append(cell(() -> {
+                try {
+                    Object h = armor.getMethod("getMaterial").invoke(item);
+                    Object key = ((java.util.Optional<?>) h.getClass().getMethod("unwrapKey").invoke(h)).orElseThrow();
+                    return key.getClass().getMethod("location").invoke(key) + " " + armor.getMethod("getType").invoke(item);
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    return "THREW:" + e.getCause();
+                }
+            })).append('\n');
+        }
+        return out.toString();
+    }
+
     static String cell(java.util.concurrent.Callable<Object> c) {
         try {
             return String.valueOf(c.call());
