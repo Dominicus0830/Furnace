@@ -18,6 +18,8 @@ class net.minecraft.world.level.Level = world.World kind=level
 # Level.isRaining = getRainLevel(1.0F) > 0.2, isThundering = 하늘빛 있고 천장 없는 차원에서 getThunderLevel(1.0F) > 0.9. 서버 날씨 시계(WorldClock)가 같은 식(lerp 1.0 포함)을 스스로 잠그고 돌려줘 any
 # Level.getRainLevel(delta) = Mth.lerp(delta, oRainLevel, rainLevel), getThunderLevel(delta) = lerp(delta, oThunderLevel, thunderLevel) * getRainLevel(delta)(Paper 1.21.1 소스와 같은 식).
 # 서버 WorldClock 이 같은 식을 스스로 잠그고 돌려주며 하늘빛 없는 차원은 0(바닐라 advanceWeatherCycle 이 hasSkyLight 일 때만 바꾼다)
+# Level.getSunAngle(delta) = getTimeOfDay(delta) * 6.2831855F, getTimeOfDay = dimensionType().timeOfDay(dayTime)(delta 는 안 쓴다 — Paper 소스)
+  getSunAngle(F)F -> getSunAngle check=any
   getRainLevel(F)F -> getRainLevel check=any
   getThunderLevel(F)F -> getThunderLevel check=any
   isRaining()Z -> isRaining check=any
@@ -85,3 +87,7 @@ class net.minecraft.world.level.biome.Climate = world.gen.BiomeSampler kind=valu
 # LightEngine.isEmptyShape(state) = !canOcclude || !useShapeForLightOcclusion (서버 LightTables 가 같은 표를 읽음)
 class net.minecraft.world.level.lighting.LightEngine = light.LightTables kind=value
   static isEmptyShape(Lnet/minecraft/world/level/block/state/BlockState;)Z -> isEmptyShape check=pure
+# MapColor.getColorFromPackedId(b): byIdUnsafe(b>>2).calculateRGBColor(Brightness.byIdUnsafe(b&3)) — NONE 은 0, 아니면 0xFF000000 | 파랑<<16 | 초록<<8 | 빨강 (각 성분 × modifier / 255, modifier 180·220·255·135).
+# 서버 MapColor.colorFromPackedId 는 blocks/mapcolors 표(바닐라 MapColor 값)로 새로 채움
+class net.minecraft.world.level.material.MapColor = map.MapColor kind=value
+  static getColorFromPackedId(I)I -> colorFromPackedId check=pure
