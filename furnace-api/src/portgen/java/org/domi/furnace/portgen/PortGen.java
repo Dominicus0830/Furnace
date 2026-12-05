@@ -145,10 +145,12 @@ public final class PortGen {
             case VALUE -> List.of(new Arg("Object", "self"));   // 짝 열쇠(서버 객체 또는 그것을 가진 api 월드)
             case RECORD -> List.of(new Arg(c.value().neutral(), "self"));   // 값 레코드 복사본
             case MENU -> List.of(new Arg(PLAYER, "selfP"), new Arg("int", "selfId"));   // 창의 주인 플레이어 핸들 + 창 번호
+            case ITEM -> List.of(new Arg(API_ITEM, "self"));   // 그 순간 값의 복사본
         };
     }
 
     static String retType(Member m) {
+        if (m.flags().contains("write")) return API_ITEM;   // kind=item 되쓰기: 서버가 돌려준 새 스택(호환이 NMS 스택에 되쓴다)
         return switch (m.rk()) {
             case VALUE -> m.rval().neutral();
             case VOID, PRIM -> PortSpec.primName(m.ret());
@@ -338,7 +340,7 @@ public final class PortGen {
                 .append(entity ? (recv == Recv.PLAYER ? SERVER_PLAYER : "org.domi.furnace.server.entity.Entity") + " e" + (runArgs.isEmpty() ? "" : ", ")
                         : menu ? "org.domi.furnace.server.menu.AbstractContainerMenu mn" + (runArgs.isEmpty() ? "" : ", ") : "").append(params(runArgs)).append(") {\n        ");
         // 반환 바꾸기(서버 형식 → 중립): 값 레코드, 열거형 이름, 벡터·자리·NBT·아이템(겹친 PortKinds — 서버 형식이 여럿이어도 javac 가 고른다). dir·state 는 서버도 int
-        String retOpen = switch (m.rk()) {
+        String retOpen = m.flags().contains("write") ? "PortKinds.itemOut(" : switch (m.rk()) {
             case VALUE -> "fromServer$" + m.rval().neutralSimple() + "(";
             case ENUM -> "PortKinds.enumName(";
             case VEC3 -> "PortKinds.vec3Out(";
@@ -351,7 +353,9 @@ public final class PortGen {
         };
         StringBuilder call = new StringBuilder(retOpen);
         String srv = c.serverFqcn() + ".class";
-        if (m.isStatic()) call.append(c.serverFqcn());
+        // kind=item: 서버 ItemStack 은 행동 없는 불변 레코드 — 서버 클래스의 정적 메서드가 첫 인자로 받는다
+        boolean itemRecv = recv == Recv.ITEM;
+        if (m.isStatic() || itemRecv) call.append(c.serverFqcn());
         else call.append(switch (recv) {
             case RECORD -> "toServer$" + c.value().neutralSimple() + "(self)";
             case ENTITY -> "PortKinds.entity(e, " + srv + ", " + w + ")";
@@ -365,8 +369,10 @@ public final class PortGen {
             case BLOCKENTITY -> "PortKinds.blockEntity(lv, self, selfX, selfY, selfZ, " + srv + ", " + w + ")";
             case VALUE -> "PortKinds.value(self, " + srv + ", " + w + ")";   // 스스로 잠그는 값 객체(any)
             case MENU -> "PortKinds.menu(mn, " + srv + ", " + w + ")";   // 메뉴 잠금 안에서 찾은 서버 창이 그 줄의 서버 클래스인가
+            case ITEM -> throw new IllegalStateException(m.where());
         });
         call.append('.').append(m.serverName()).append('(');
+        if (itemRecv) call.append("PortKinds.item(self, ").append(w).append(')').append(m.params().isEmpty() ? "" : ", ");
         List<Integer> inout = inoutArgs(m);
         StringBuilder pre = new StringBuilder(), post = new StringBuilder();
         for (int i = 0; i < m.params().size(); i++) {
@@ -513,7 +519,7 @@ public final class PortGen {
                 default -> "Object a" + i;   // 받는 쪽·NMS 형식은 Object — 껍데기에만 있는 형식을 이름으로 쓰지 않는다(Peers 가 바꾼다)
             });
         }
-        String ret = switch (m.rk()) {
+        String ret = m.flags().contains("write") ? "void" : switch (m.rk()) {
             case VALUE -> m.rval().nms();
             case DIR, ENUM, VEC3, STATE, POS, NBT, ITEM, TEXT, SOUND, RANDOM, ENTITY_ARG -> srcName(m.ret());   // NMS 형식 그대로(손 shim — 컴파일 때 보인다)
             default -> retType(m);
@@ -544,6 +550,7 @@ public final class PortGen {
                 call.add("self$.player()");
                 call.add("self$.containerId()");
             }
+            case ITEM -> call.add("Peers.itemSelf(self, " + w + ")");
         }
         for (int i = 0; i < m.params().size(); i++) {
             String a = "a" + i;
@@ -594,6 +601,7 @@ public final class PortGen {
             case ENTITY_ARG -> "Peers.entityOf(" + ret + ".class, " + inner + ", " + w + ")";   // api 핸들 → 그 엔티티의 NMS 껍데기
             default -> inner;
         };
+        if (m.flags().contains("write")) inner = "Peers.itemBack(self, " + inner + ")";   // 새 값을 그 NMS 스택에 되쓴다(void)
         if (inout.isEmpty()) b.append("            ").append(ret.equals("void") ? "" : "return ").append(inner).append(";\n");
         else {
             b.append("            ").append(ret.equals("void") ? "" : ret + " r = ").append(inner).append(";\n");

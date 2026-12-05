@@ -65,7 +65,13 @@ public final class PortSpec {
         VALUE("value:v2", Set.of(Check.ANY)),
         /** 값 레코드(V1) 자신 — 중립 레코드로 복사해 넘기고 서버가 서버 레코드로 바꿔 부른다. 검사 pure(복사 값이라 스레드 소유가 없다). */
         RECORD("value", Set.of(Check.PURE)),
-        MENU("menu", Set.of(Check.MENU));
+        MENU("menu", Set.of(Check.MENU)),
+        /**
+         * NMS ItemStack 자신(설계 kinds/item.md) — 그 순간 값(종류·개수·컴포넌트)을 api ItemStack 으로 복사해 넘기고 서버는 정적 메서드
+         * {@code 서버클래스.메서드(서버 ItemStack, 인자…)} 를 부른다. 검사 pure(복사 값이라 스레드 소유가 없다). 줄 표지 write: 서버가 돌려준 새 서버
+         * ItemStack 을 그 NMS 스택에 되쓴다(바닐라가 제 스택을 고치는 void 멤버).
+         */
+        ITEM("item", Set.of(Check.PURE));
 
         public final String kind;
         public final Set<Check> checks;
@@ -441,7 +447,7 @@ public final class PortSpec {
                     problems.add(where + ": unknown check " + w.substring(6) + " (pure, pos, any, menu, entity, detached)");
                     return null;
                 }
-            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
+            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
             else {
                 problems.add(where + ": unknown word " + w);
                 return null;
@@ -499,6 +505,9 @@ public final class PortSpec {
             problems.add(w + ": check=entity needs an instance line on a kind=entity, kind=child or kind=player class");
         }
         if (recv == Recv.PLAYER && !PLAYER_SERVER.equals(cls.server())) problems.add(w + ": kind=player needs server class " + PLAYER_SERVER + ", not " + cls.server());
+        // kind=item 되쓰기: 서버 정적 메서드가 새 서버 ItemStack 을 돌려주고 호환이 그 NMS 스택에 되쓴다 — 바닐라 반환이 없는(void) 멤버만
+        if (m.flags().contains("write") && recv != Recv.ITEM) problems.add(w + ": write only goes on kind=item instance lines (the new server stack is written back to the NMS stack)");
+        if (m.flags().contains("write") && !"V".equals(m.ret())) problems.add(w + ": write lines must return void in vanilla (the server method returns the new stack instead)");
         if (m.flags().contains("menulock") && recv != Recv.PLAYER) problems.add(w + ": menulock only goes on kind=player lines (the player's menu lock is held on its owning thread)");
         if (recv == Recv.RECORD && cls.value() == null) {
             problems.add(w + ": instance lines on kind=value need a 'value " + cls.nms() + " = ...' declaration (the neutral record the bridge copies it into)");
@@ -606,6 +615,7 @@ public final class PortSpec {
             case VALUE -> "O";
             case RECORD -> "V" + c.value().nms();
             case MENU -> "PI";
+            case ITEM -> "ApiItemStack";
             default -> "I";
         });
         for (int i = 0; i < m.params().size(); i++) b.append(switch (m.pk(i)) {
