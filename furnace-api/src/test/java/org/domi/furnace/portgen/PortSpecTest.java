@@ -268,6 +268,22 @@ class PortSpecTest {
     }
 
     @Test
+    void nestedValueRecordsConvertThroughHelpers() {
+        PortSpec s = spec5(H5, "value net.minecraft.network.chat.MessageSignature = chat.MessageSignature bytes:bytes",
+                "value net.minecraft.network.chat.LastSeenMessages = chat.LastSeenMessages entries:list:net.minecraft.network.chat.MessageSignature",
+                "value net.minecraft.network.chat.SignedMessageBody = chat.SignedMessageBody content:String lastSeen:value:net.minecraft.network.chat.LastSeenMessages",
+                "class net.minecraft.network.chat.SignedMessageBody = chat.SignedMessageBody kind=value",
+                "  static unsigned(Ljava/lang/String;)Lnet/minecraft/network/chat/SignedMessageBody; -> unsigned check=pure");
+        assertEquals(List.of(), s.problems);
+        String api = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/LevelChunkStoragePort.java");
+        assertTrue(api.contains("java.util.List<org.domi.furnace.api.internal.port.LevelChunkStoragePort.MessageSignature> entries"), api);
+        String impl = PortGen.generate("server", List.of(s)).get("org/domi/furnace/server/port/gen/LevelChunkStoragePortImpl.java");
+        assertTrue(impl.contains("n.entries().stream().map(e -> toServer$MessageSignature(e)).toList()"), impl);
+        assertTrue(impl.contains("toServer$LastSeenMessages(n.lastSeen())"), impl);
+        problem5("refers to value record net.minecraft.x.Gone that has no 'value' line", H5, "value net.minecraft.network.chat.LastSeenMessages = chat.LastSeenMessages entries:list:net.minecraft.x.Gone");
+    }
+
+    @Test
     void valueRecordV1Refusals() {
         problem5("need a 'value net.minecraft.network.chat.SignedMessageLink = ...' declaration", H5, LINK_CLASS, "  advance()" + LD + " -> advance check=pure");
         problem5("only passed on check=pure lines", H5, LINK_VALUE, LINK_CLASS, "  advance()" + LD + " -> advance check=pos");
