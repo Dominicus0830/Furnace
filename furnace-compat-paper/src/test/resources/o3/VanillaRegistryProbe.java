@@ -21,6 +21,25 @@ public final class VanillaRegistryProbe {
         return r == null ? "-" : lines(r);
     }
 
+    /** 아이템마다 기본 컴포넌트의 저장 꼴 SNBT 줄 "아이템 컴포넌트 SNBT"(코덱 없는 종류는 뺀다, 쓰기 실패는 "!error"). */
+    public static String components() {
+        var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE,
+                net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+        StringBuilder sb = new StringBuilder();
+        for (net.minecraft.world.item.Item item : BuiltInRegistries.ITEM) {
+            for (net.minecraft.core.component.TypedDataComponent<?> c : item.components()) line(sb, item, c, ops);
+        }
+        return sb.toString();
+    }
+
+    private static <T> void line(StringBuilder sb, net.minecraft.world.item.Item item, net.minecraft.core.component.TypedDataComponent<T> c,
+                                 com.mojang.serialization.DynamicOps<net.minecraft.nbt.Tag> ops) {
+        var codec = c.type().codec();
+        if (codec == null) return;
+        String v = codec.encodeStart(ops, c.value()).result().map(Object::toString).orElse("!error");
+        sb.append(BuiltInRegistries.ITEM.getKey(item)).append(' ').append(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(c.type())).append(' ').append(v).append('\n');
+    }
+
     static <T> String lines(Registry<T> r) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < r.size(); i++) {

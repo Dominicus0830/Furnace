@@ -96,6 +96,14 @@ public final class DataComponents {
         return t;
     }
 
+    /**
+     * 호환 모듈 전용: Paper 몸통(이 클래스의 정적 초기화 조각)이 만든 종류를 그 키에 잇는다 — 값은 받은 종류의 코덱으로 저장 꼴과 주고받는
+     * {@link Type} 이다. 손 상수가 이미 있는 키는 그 상수를 돌려준다.
+     */
+    public static DataComponentType<?> furnaceConnect(String key, DataComponentType<?> built) {
+        return BY_KEY.compute(key, (k, old) -> old instanceof Type<?, ?> ? old : Type.coded(k, built.codec()));
+    }
+
     /** 호환 모듈 전용: 레지스트리를 만들 때 서버 목록의 키를 등록한다(상수가 아니면 값 없는 종류). */
     public static DataComponentType<?> furnaceRegister(String key) { return BY_KEY.computeIfAbsent(key, Raw::new); }
 
@@ -116,6 +124,11 @@ public final class DataComponents {
         public net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, RawComponentValue> streamCodec() { return wire; }
 
         @Override
+        public com.mojang.serialization.Codec<RawComponentValue> codec() {
+            return org.domi.furnace.compat.nms.NmsComponentCodecs.snbt(RawComponentValue::snbt, RawComponentValue::new);
+        }
+
+        @Override
         public String toString() { return key; }
     }
 
@@ -133,11 +146,41 @@ public final class DataComponents {
         private final Function<F, T> toNms;
         private final Function<T, F> toFurnace;
 
+        /** Paper 몸통이 만든 종류의 코덱(없으면 null — 손 종류는 SNBT 변환 코덱, 저장하지 않는 종류는 코덱 없음). */
+        private final com.mojang.serialization.Codec<T> paperCodec;
+        private final boolean saved;
+
         Type(String key, ItemComponent<F> furnace, Function<F, T> toNms, Function<T, F> toFurnace) {
+            this(key, furnace, toNms, toFurnace, null, true);
+        }
+
+        private Type(String key, ItemComponent<F> furnace, Function<F, T> toNms, Function<T, F> toFurnace, com.mojang.serialization.Codec<T> paperCodec, boolean saved) {
             this.key = key;
             this.furnace = furnace;
             this.toNms = toNms;
             this.toFurnace = toFurnace;
+            this.paperCodec = paperCodec;
+            this.saved = saved;
+        }
+
+        /** Paper 몸통이 만든 종류: 값은 저장 꼴 SNBT 로 서버 컴포넌트와 주고받고, 변환은 그 종류의 코덱이 한다(코덱 없으면 저장하지 않는 종류). */
+        static <T> Type<String, T> coded(String key, com.mojang.serialization.Codec<T> codec) {
+            return new Type<>(key, ItemComponent.raw(key), snbt -> org.domi.furnace.compat.nms.NmsComponentCodecs.decode(codec, key, snbt),
+                    v -> org.domi.furnace.compat.nms.NmsComponentCodecs.encode(codec, key, v), codec, codec != null);
+        }
+
+        private volatile com.mojang.serialization.Codec<T> codec;
+
+        /** 호환 모듈 전용: Paper 몸통이 만든 종류(값 변환이 그 종류의 코덱)인가. */
+        public boolean furnacePaperBuilt() { return paperCodec != null || !saved; }
+
+        @Override
+        public com.mojang.serialization.Codec<T> codec() {
+            if (!saved) return null;
+            if (paperCodec != null) return paperCodec;
+            var c = codec;
+            if (c == null) codec = c = org.domi.furnace.compat.nms.NmsComponentCodecs.snbt(this::toSnbt, this::fromSnbt);
+            return c;
         }
 
         @Override

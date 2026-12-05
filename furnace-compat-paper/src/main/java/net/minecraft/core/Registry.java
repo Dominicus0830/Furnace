@@ -136,6 +136,12 @@ public interface Registry<T> extends IdMap<T> {
      * 이 레지스트리의 조회기(바닐라 {@code asLookup()}). 목록·키 조회·태그 조회가 이 레지스트리를 그대로 본다 —
      * 키로 꺼낸 손잡이는 {@link #getHolder(ResourceKey)} 와 같은 객체다.
      */
+    /**
+     * 바닐라 createIntrusiveHolder(값을 품은 채 이름을 기다리는 손잡이 — 블록·아이템·엔티티 종류 생성자가 부른다). 얼린 레지스트리는 바닐라처럼
+     * "This registry can't create intrusive holders"(Furnace 레지스트리는 서버 시작 때 얼어 있다 — 바닐라 클래스 초기화 자리는 shim 레지스트리가 받는다).
+     */
+    default Holder.Reference<T> createIntrusiveHolder(T value) { throw new IllegalStateException("This registry can't create intrusive holders"); }
+
     default HolderLookup.RegistryLookup<T> asLookup() {
         Registry<T> self = this;
         return new HolderLookup.RegistryLookup<>() {
