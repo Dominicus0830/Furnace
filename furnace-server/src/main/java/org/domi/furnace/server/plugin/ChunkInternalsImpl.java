@@ -945,6 +945,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.AnimateHurt h -> applySetter(e, h);
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), e.level().gameTime());   // 월드 안: 그 월드의 지금 시간
             case EntityEdit.SitPose sp -> sitPose(e, sp);
+            case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> {
                 return setData(e, e.type().name(), d);   // 바뀌었는가(같은 값이면 바닐라처럼 아무것도 안 하고 거짓)
             }
@@ -1692,6 +1693,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), c.gameTime());   // 재생: 부른 때 월드의 시간(샌드박스 시간은 0)
             case EntityEdit.SitPose sp -> sitPose(e, sp);
+            case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> setData(e, id, d);
             case EntityOp.GoalPin g -> goalOp(e, g);
             case EntityOp.GoalCreate g -> goalOp(e, g);

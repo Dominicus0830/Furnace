@@ -144,13 +144,26 @@ public interface Entity {
     /**
      * 자세를 바꾼다. 소유 region 스레드에서 실행되고, 데이터 동기화 값이 바뀌어 보는 플레이어 화면에 반영된다.
      *
-     * <p>몹은 AI 가 자기 자세를 다시 정하면 덮인다(바닐라와 같다).
+     * <p>몹은 AI 가 자기 자세를 다시 정하면 덮인다(바닐라와 같다). 고정된 자세({@link #setPose(Pose, boolean)})는 풀고 바꾼다(Paper setPose(pose)).
      * <p>플레이어는 pose 로 자세를 고정하며, 다른 플레이어가 보는 모습만 바뀐다(판정 상자와 자기 화면은 그대로). null 이면 고정을 푼다.
      * <p>몹에 null 을 주면 서 있는 자세로 돌린다. 엔티티가 사라졌으면 false.
      */
     default CompletableFuture<Boolean> setPose(Pose pose) {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("setPose"));
     }
+
+    /**
+     * Paper setPose(pose, fixed): 고정을 풀고 자세를 바꾼 뒤(자세가 바뀌면 {@link org.domi.furnace.api.event.entity.EntityPoseChangeEvent}),
+     * fixed 면 다시 고정한다 — 고정된 동안은 AI·서버도 자세를 못 바꾼다. 고정은 저장하지 않는다.
+     * <p>플레이어는 fixed 면 {@link #setPose(Pose)} 처럼 보이는 자세를 고정하고, 아니면 고정을 푼다(플레이어 자세는 서버가 매 틱 다시 계산한다).
+     * 엔티티가 사라졌으면 false.
+     */
+    default CompletableFuture<Boolean> setPose(Pose pose, boolean fixed) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("setPose"));
+    }
+
+    /** 핸들을 만든 시점에 자세가 고정돼 있었는지(Paper hasFixedPose). */
+    default boolean fixedPose() { return false; }
 
     /**
      * 핸들을 만든 시점의 충돌 상자(바닐라 Entity.getBoundingBox, 월드 좌표). 플레이어는 지금 값이며 위치와 자세로 계산한다.

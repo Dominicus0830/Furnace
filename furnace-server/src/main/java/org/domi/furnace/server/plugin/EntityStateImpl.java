@@ -169,6 +169,27 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (writable()) e.noPhysics = noPhysics;
     }
 
+    @Override
+    public org.domi.furnace.api.entity.Pose pose() {
+        check();
+        return org.domi.furnace.api.entity.Pose.byId(e.getPose());
+    }
+
+    @Override
+    public void setPose(org.domi.furnace.api.entity.Pose pose, boolean fixed) {
+        if (!writable()) return;
+        // Paper CraftEntity#setPose(pose, fixed)
+        e.fixedPose = false;
+        e.setPose(pose == null ? org.domi.furnace.api.entity.Pose.STANDING.id() : pose.id());
+        e.fixedPose = fixed;
+    }
+
+    @Override
+    public boolean fixedPose() {
+        check();
+        return e.fixedPose;
+    }
+
     // ------------------------------------------------------------------ 탑승
 
     private org.domi.furnace.api.entity.Entity handle(Rider r) {

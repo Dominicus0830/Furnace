@@ -1065,7 +1065,20 @@ public abstract non-sealed class Entity implements Rider {
 
     public int getPose() { return (Integer) entityData.get(DATA_POSE); }
 
-    public void setPose(int pose) { entityData.set(DATA_POSE, pose); }
+    /**
+     * Paper {@code Entity.fixedPose}: 참이면 {@link #setPose} 가 자세를 바꾸지 않는다(플러그인 setPose(pose, true) — AI·서버도 못 바꾼다). 저장하지 않는다.
+     */
+    public boolean fixedPose;
+
+    /**
+     * Paper setPose: 고정 자세면 그대로, 같은 자세면 아무것도 하지 않고, 아니면 플러그인 EntityPoseChangeEvent(취소 없음)를 낸 뒤 바꾼다.
+     * 구조물 생성 중 몹(DetachedMobLevel — Paper {@code generation})은 이벤트가 없다.
+     */
+    public void setPose(int pose) {
+        if (fixedPose || pose == getPose()) return;
+        if (level != null) level.gameEvents().entityPoseChange(this, pose);
+        entityData.set(DATA_POSE, pose);
+    }
 
     private static final int FLAG_SPRINTING = 3;
 

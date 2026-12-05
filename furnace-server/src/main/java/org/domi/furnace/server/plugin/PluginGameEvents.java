@@ -16,6 +16,7 @@ import org.domi.furnace.api.event.entity.EntityBreedEvent;
 import org.domi.furnace.api.event.entity.EntityExplodeEvent;
 import org.domi.furnace.api.event.entity.EntitySpawnEvent;
 import org.domi.furnace.api.event.entity.EntityTameEvent;
+import org.domi.furnace.api.event.entity.EntityPoseChangeEvent;
 import org.domi.furnace.api.event.entity.EntityToggleSitEvent;
 import org.domi.furnace.api.event.entity.EntityTargetEvent;
 import org.domi.furnace.api.event.entity.ItemSpawnEvent;
@@ -127,6 +128,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wProjectileHit;
     private final EventBusImpl.Flag wEntityTame;
     private final EventBusImpl.Flag wEntityToggleSit;
+    private final EventBusImpl.Flag wEntityPoseChange;
     private final EventBusImpl.Flag wPotionEffect;
     private final EventBusImpl.Flag wEntityRemove;
     private final EventBusImpl.Flag wEntityBreed;
@@ -212,6 +214,7 @@ public final class PluginGameEvents implements GameEvents {
         wProjectileHit = b.flag(ProjectileHitEvent.class);
         wEntityTame = b.flag(EntityTameEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
+        wEntityPoseChange = b.flag(EntityPoseChangeEvent.class);
         wPotionEffect = b.flag(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class);
         wEntityRemove = b.flag(org.domi.furnace.api.event.entity.EntityRemoveEvent.class);
         wEntityBreed = b.flag(EntityBreedEvent.class);
@@ -729,6 +732,12 @@ public final class PluginGameEvents implements GameEvents {
                 cause, action, override));
         if (ev.isCancelled()) return POTION_CANCEL;
         return ev.override() ? 1 : 0;
+    }
+
+    @Override
+    public void entityPoseChange(Entity e, int pose) {
+        if (!wEntityPoseChange.on()) return;
+        bus().call(new EntityPoseChangeEvent(EntityHandle.of(host, e), org.domi.furnace.api.entity.Pose.byId(pose)));
     }
 
     @Override

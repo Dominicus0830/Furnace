@@ -72,6 +72,15 @@ public interface EntityState {
     /** {@link Entity#setNoPhysics} 의 동기판(저장되지 않는다). */
     void setNoPhysics(boolean noPhysics);
 
+    /** 지금 자세. */
+    default Pose pose() { throw new UnsupportedOperationException("pose"); }
+
+    /** {@link Entity#setPose(Pose, boolean)} 의 동기판(Paper setPose(pose, fixed) — 자세가 바뀌면 EntityPoseChangeEvent). null 이면 서 있는 자세. */
+    default void setPose(Pose pose, boolean fixed) { throw new UnsupportedOperationException("setPose"); }
+
+    /** 지금 자세가 고정돼 있는가(Paper hasFixedPose). */
+    default boolean fixedPose() { throw new UnsupportedOperationException("fixedPose"); }
+
     // ------------------------------------------------------------------ 탑승
 
     /** 지금 탄 승객(타는 순서). 각 항목은 지금 만든 스냅샷 핸들이다. */

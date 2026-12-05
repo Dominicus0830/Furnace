@@ -16,6 +16,7 @@ import org.domi.furnace.api.event.entity.EntityBreedEvent;
 import org.domi.furnace.api.event.entity.EntityExplodeEvent;
 import org.domi.furnace.api.event.entity.EntitySpawnEvent;
 import org.domi.furnace.api.event.entity.EntityTameEvent;
+import org.domi.furnace.api.event.entity.EntityPoseChangeEvent;
 import org.domi.furnace.api.event.entity.EntityToggleSitEvent;
 import org.domi.furnace.api.event.entity.EntityTargetEvent;
 import org.domi.furnace.api.event.entity.ItemSpawnEvent;
@@ -296,6 +297,28 @@ class PluginApiStage3Test {
         assertTrue(res[2], "불러온 늑대는 저장된 앉음 그대로");
         assertFalse(res[3], "취소하면 여우가 앉지 않는다");
         assertTrue(res[4], "이벤트 없는 꼴은 여우도 앉는다");
+    }
+
+    @Test
+    void poseChangeEventAndFixedPose() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(EntityPoseChangeEvent.class, e -> log.add(e.entity().pose() + ">" + e.pose()));
+        int[] res = at(r -> {
+            Cow c = new Cow(r.level(), r.level().nextEntityId());
+            c.moveTo(11, -60, 11, 0, 0);
+            r.level().addFreshEntity(c);
+            c.setPose(org.domi.furnace.server.entity.Entity.POSE_SITTING);       // 이벤트 → 바뀜
+            c.setPose(org.domi.furnace.server.entity.Entity.POSE_SITTING);       // 같은 자세: 이벤트 없음
+            c.fixedPose = true;
+            c.setPose(org.domi.furnace.server.entity.Entity.POSE_STANDING);      // 고정: 그대로, 이벤트 없음
+            int fixed = c.getPose();
+            c.fixedPose = false;
+            c.setPose(org.domi.furnace.server.entity.Entity.POSE_STANDING);
+            return new int[] {fixed, c.getPose()};
+        });
+        assertEquals(List.of("STANDING>SITTING", "SITTING>STANDING"), log, "바뀔 때만, 고정이면 내지 않는다(엔티티는 바뀌기 전 자세)");
+        assertEquals(org.domi.furnace.server.entity.Entity.POSE_SITTING, res[0], "고정된 자세는 setPose 로 안 바뀐다");
+        assertEquals(org.domi.furnace.server.entity.Entity.POSE_STANDING, res[1]);
     }
 
     @Test
