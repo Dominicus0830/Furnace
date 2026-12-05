@@ -247,6 +247,11 @@ tools/compat/sig-tables.sh                                          # 서명표 
 ./gradlew -PskipOracle=true :furnace-compat-paper:fullShellsTest    # 전부 올리기 + 바닐라 대조(FillParityTest)
 ```
 
+## 몸통 복사 (2026-12-05 완화)
+
+남은 던지는 껍데기 메서드 가운데 부르는 것·읽는 필드가 전부 살아 있는 것은 빌드 때 캐시의 Mojang 이름 Paper 서버 jar 몸통을 그대로 옮긴다(`BodyCopies`, 커밋 없음, 끄기 `-PnoBodyCopies=true`).
+연결 줄·채움·손 shim 이 언제나 먼저다(이미 산 멤버는 건드리지 않는다). 규칙·숫자: `docs/feature-parity/context-notes/2026-12-05-body-copies.md`.
+
 ## 연결 파일 — 동작 없는 껍데기 멤버를 있는 기능에 잇기 (T-263 S1, 2026-11-24)
 
 설계: `docs/roadmap/link-inferrer-t263-2026-11-23.md` 3.5. 파일은 `links-<판>/<영역 번호>-<이름>.links`(영역은 `fill-areas.txt`). 줄이 있는 멤버는 `generateFullShells`(껍데기 클래스)와 합치기(T-261, 손 shim 에 덧붙이는 멤버)가 던지는 몸통 대신 **연결 몸통**을 쓴다: [소유 검사] → [인자 변환] → 대상 → [반환 변환] → 반환. 리플렉션·invokedynamic 없음, `@NmsShellMember` 표지 없음(연결기가 "있음"으로 본다).

@@ -75,6 +75,10 @@ class FillParityTest {
                 for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) if (!l.isBlank()) valueList.add(l.trim());
             }
             valueEntries.addAll(valueList);
+            JarEntry ce = jf.getJarEntry(BodyCopies.INDEX);
+            if (ce != null) try (var in = jf.getInputStream(ce)) {
+                for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) if (!l.isBlank()) COPIED.add(l.trim());
+            }
             try (URLClassLoader shell = new URLClassLoader("shells", shellUrls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader());
                  URLClassLoader van = new URLClassLoader("vanilla", vanUrls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
                 bootstrap(van);
@@ -282,8 +286,12 @@ class FillParityTest {
         return false;
     }
 
+    /** 몸통 복사(BodyCopies)로 채운 멤버 — Paper 몸통 그대로라 채움 대조 대상이 아니다(검사는 BodyCopiesTest·전부 올리기). */
+    static final java.util.Set<String> COPIED = new java.util.HashSet<>();
+
     static boolean isFilledMethod(ClassNode cn, MethodNode m) {
         if ((m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0) return false;
+        if (m.name.startsWith(BodyCopies.COPY_LAMBDA_PREFIX) || COPIED.contains(cn.name + "#" + m.name + m.desc)) return false;
         if (m.name.equals("<clinit>") || marked(m.invisibleAnnotations)) return false;
         boolean en = (cn.access & Opcodes.ACC_ENUM) != 0;
         if (en && (m.name.equals("values") || m.name.equals("valueOf")) && (m.access & Opcodes.ACC_STATIC) != 0) return false;

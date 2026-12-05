@@ -192,11 +192,20 @@ public final class FullShells {
 
     /** T-261 합치기(인자 15 가 있으면): 합친 클래스를 classes 에 더하고 합치기를 돌려준다. 없으면 null. */
     ShellMerge mergeFromArgs(String[] args, Map<String, byte[]> classes) throws IOException {
-        if (args.length <= 15 || args[15].isBlank()) return null;
-        Set<String> overlay = new HashSet<>();
-        for (String p : args[15].split(java.io.File.pathSeparator)) if (!p.isBlank()) overlay.addAll(Existing.classesIn(Path.of(p)));
-        return mergeWith(overlay, classes);
+        ShellMerge merge = null;
+        if (args.length > 15 && !args[15].isBlank()) {
+            Set<String> overlay = new HashSet<>();
+            for (String p : args[15].split(java.io.File.pathSeparator)) if (!p.isBlank()) overlay.addAll(Existing.classesIn(Path.of(p)));
+            merge = mergeWith(overlay, classes);
+        }
+        // 몸통 복사(12-05 완화): 껍데기·합치기가 끝난 세계에서 Paper 몸통으로 채울 수 있는 던지는 메서드를 채운다(설정 없으면 안 함)
+        copies = BodyCopies.apply(this, classes);
+        if (copies != null) System.out.println("[full-shells] " + copies.summary());
+        return merge;
     }
+
+    /** 몸통 복사 결과(안 돌았으면 null). */
+    BodyCopies copies;
 
     /** 합칠 대상 클래스들(호환 클래스 폴더의 것)로 합치고 결과를 classes 에 더한다. 껍데기 참조 틀은 합치지 않는다 — 껍데기를 그대로 만든다. */
     ShellMerge mergeWith(Set<String> overlay, Map<String, byte[]> classes) {
@@ -226,12 +235,14 @@ public final class FullShells {
             write(out.resolve(ShellMerge.MERGED), String.join("\n", merged) + "\n");
             write(out.resolve(VALUE_BODIES), String.join("\n", g.valueFilled) + "\n");
         }
+        if (g.copies != null) write(out.resolve(BodyCopies.INDEX), g.copies.index());
         CraftRoles roles = new CraftRoles(g);
         write(out.resolve(CraftRoles.PATH), roles.build(merge == null ? Set.of() : merge.bridges, g.conversions.converted));
         System.out.println("[full-shells] " + roles.summary());
         Files.createDirectories(report.toAbsolutePath().getParent());
         StringBuilder rep = new StringBuilder(g.report());
         if (merge != null) merge.report(rep);
+        if (g.copies != null) g.copies.report(rep, report.toAbsolutePath().getParent());
         g.conversions.report(rep);
         Files.writeString(report, rep.toString(), StandardCharsets.UTF_8);
         System.out.println("[full-shells] " + g.summary());
