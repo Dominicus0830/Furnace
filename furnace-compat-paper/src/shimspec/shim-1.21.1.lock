@@ -68,6 +68,10 @@ X	net/minecraft/network/chat/MessageSignature	equals,hashCode,toString
 C	net/minecraft/network/chat/RemoteChatSession	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/network/chat/RemoteChatSession	sessionId	Ljava/util/UUID;	-
 R	net/minecraft/network/chat/RemoteChatSession	profilePublicKey	Lnet/minecraft/world/entity/player/ProfilePublicKey;	-
+C	net/minecraft/network/chat/SignedMessageLink	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/network/chat/SignedMessageLink	index	I	-
+R	net/minecraft/network/chat/SignedMessageLink	sender	Ljava/util/UUID;	-
+R	net/minecraft/network/chat/SignedMessageLink	sessionId	Ljava/util/UUID;	-
 C	net/minecraft/network/chat/Style	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/TextColor	49	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/numbers/BlankFormat	33	java/lang/Object	net/minecraft/network/chat/numbers/NumberFormat	-	-	paper-server-1.21.1
