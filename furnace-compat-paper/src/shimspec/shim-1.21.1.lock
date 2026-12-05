@@ -273,6 +273,13 @@ C	net/minecraft/server/packs/repository/RepositorySource	1537	java/lang/Object	-
 A	net/minecraft/server/packs/repository/RepositorySource	Ljava/lang/FunctionalInterface;
 C	net/minecraft/server/players/PlayerList	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/stats/Stat	33	net/minecraft/world/scores/criteria/ObjectiveCriteria	-	<T:Ljava/lang/Object;>Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;	-	paper-server-1.21.1
+C	net/minecraft/stats/StatFormatter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/stats/StatFormatter
+M	net/minecraft/stats/StatFormatter	format	(I)Ljava/lang/String;	1025	-
+C	net/minecraft/stats/StatType	33	java/lang/Object	java/lang/Iterable	<T:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/Iterable<Lnet/minecraft/stats/Stat<TT;>;>;	-	paper-server-1.21.1
+Q	net/minecraft/stats/StatType
+M	net/minecraft/stats/StatType	getRegistry	()Lnet/minecraft/core/Registry;	1	()Lnet/minecraft/core/Registry<TT;>;
+M	net/minecraft/stats/StatType	iterator	()Ljava/util/Iterator;	1	()Ljava/util/Iterator<Lnet/minecraft/stats/Stat<TT;>;>;
 C	net/minecraft/tags/TagKey	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
 R	net/minecraft/tags/TagKey	registry	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<TT;>;>;
 R	net/minecraft/tags/TagKey	location	Lnet/minecraft/resources/ResourceLocation;	-
