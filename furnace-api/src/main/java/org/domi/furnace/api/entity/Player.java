@@ -287,6 +287,12 @@ public interface Player extends CommandSender, LivingEntity {
      */
     default CompletableFuture<Void> setHeldSlot(int slot) { return CompletableFuture.failedFuture(new UnsupportedOperationException("setHeldSlot")); }
 
+    /**
+     * 이 서명된 책의 화면을 연다. 주 손 칸을 잠깐 이 책으로 보이고 열기 패킷을 보낸 뒤 원래 칸으로 되돌린다 — 인벤토리는 바뀌지 않는다
+     * (Paper Player.openBook(ItemStack) 과 같은 결과). 소유 스레드에서 보내며, 접속이 없으면 아무 일도 없다.
+     */
+    default void openBook(org.domi.furnace.api.item.ItemStack book) { throw new UnsupportedOperationException("openBook"); }
+
     @Override
     default String type() { return "minecraft:player"; }
 
