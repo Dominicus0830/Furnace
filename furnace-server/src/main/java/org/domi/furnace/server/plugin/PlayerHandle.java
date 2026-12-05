@@ -802,6 +802,14 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public org.domi.furnace.api.entity.Pose pose() { return org.domi.furnace.api.entity.Pose.byId(p.pose()); }
 
     @Override
+    public java.util.concurrent.CompletableFuture<Boolean> setPose(org.domi.furnace.api.entity.Pose pose, boolean fixed) {
+        return setPose(fixed ? pose : null);
+    }
+
+    @Override
+    public boolean fixedPose() { return p.poseOverride() != -1; }
+
+    @Override
     public java.util.concurrent.CompletableFuture<Boolean> setPose(org.domi.furnace.api.entity.Pose pose) {
         if (p.isDisconnected()) return RegionFuture.wrap(java.util.concurrent.CompletableFuture.completedFuture(false));
         RegionFuture<Boolean> f = new RegionFuture<>();

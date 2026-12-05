@@ -67,6 +67,9 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   setPosRaw(DDD)V -> @hand write
   teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z -> @hand write
   setYHeadRot -> @hand write
+  # 자세(Paper setPose: 고정 자세·같은 자세 무시, EntityPoseChangeEvent). fixedPose 는 서버 같은 이름 필드
+  setPose(Lnet/minecraft/world/entity/Pose;)V -> @hand write
+  fixedPose:Z => server read=owner write
   startRiding(Lnet/minecraft/world/entity/Entity;)Z -> @hand write
   startRiding(Lnet/minecraft/world/entity/Entity;Z)Z -> @hand write
   stopRiding() -> @hand write

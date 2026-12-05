@@ -515,6 +515,11 @@ class Entity {
         }
     }
 
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedNavigation}): 서버 몹 길찾기의 조작 하나. 월드 밖이면 UnsupportedNmsCall, 스레드 규칙은 다른 조작과 같다. */
+    public Object furnaceNavEdit(String what, org.domi.furnace.api.internal.ChunkInternals.NavEdit edit) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnNav(edit));
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedBrain}): 서버 몹 두뇌의 조작 하나. 월드 밖이면 UnsupportedNmsCall, 스레드 규칙은 다른 조작과 같다. */
     public Object furnaceBrainEdit(String what, org.domi.furnace.api.internal.ChunkInternals.BrainEdit edit) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBrain(edit));
@@ -618,6 +623,15 @@ class Entity {
     public final void setPos(net.minecraft.world.phys.Vec3 pos) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setPos");
         setPos(pos.x, pos.y, pos.z);
+    }
+
+    /**
+     * Paper {@code Entity#setPose}: 고정 자세({@code fixedPose})면 그대로, 같은 자세면 아무것도 안 하고, 아니면 플러그인 EntityPoseChangeEvent 뒤 바꾼다.
+     * 서버 엔티티의 setPose 를 그대로 부른다(월드 밖 엔티티는 기록했다가 넣을 때 재생). 접속한 플레이어는 UnsupportedNmsCall(플레이어 자세는 서버가 매 틱 계산).
+     */
+    public void setPose(Pose pose) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setPose");
+        furnaceSet("Entity#setPose", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPose(pose.ordinal()));
     }
 
     /** 바닐라 {@code Entity#setRot(yRot, xRot)}: 각각 360 으로 나눈 나머지. */

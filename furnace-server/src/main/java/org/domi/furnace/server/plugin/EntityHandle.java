@@ -53,6 +53,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     /** 원인 사슬(만든 순간 — 불변이라 참조만 복사). */
     private final org.domi.furnace.api.event.cause.CauseChain origin;
     private final org.domi.furnace.api.entity.Pose pose;
+    private final boolean fixedPose;
     private final boolean noPhysics;
     /** 충돌 상자(만든 순간 값). */
     private final org.domi.furnace.api.world.Aabb boundingBox;
@@ -77,6 +78,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         this.persistentData = NbtPersistentData.snapshot(e.persistentData(false));
         this.origin = e.origin();
         this.pose = org.domi.furnace.api.entity.Pose.byId(e.getPose());
+        this.fixedPose = e.fixedPose;
         this.noPhysics = e.noPhysics;
         this.boundingBox = ApiBoxes.of(e.boundingBox());
         if (e instanceof org.domi.furnace.server.entity.ItemEntity ie) {
@@ -369,13 +371,22 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     public org.domi.furnace.api.entity.Pose pose() { return pose; }
 
     @Override
-    public CompletableFuture<Boolean> setPose(org.domi.furnace.api.entity.Pose p) {
+    public CompletableFuture<Boolean> setPose(org.domi.furnace.api.entity.Pose p) { return setPose(p, false); }
+
+    @Override
+    public CompletableFuture<Boolean> setPose(org.domi.furnace.api.entity.Pose p, boolean fixed) {
         int id = p == null ? org.domi.furnace.api.entity.Pose.STANDING.id() : p.id();
         return onEntity(e -> {
+            // Paper CraftEntity#setPose(pose, fixed)
+            e.fixedPose = false;
             e.setPose(id);
+            e.fixedPose = fixed;
             return true;
         }, false, false);
     }
+
+    @Override
+    public boolean fixedPose() { return fixedPose; }
 
     @Override
     public boolean noPhysics() { return noPhysics; }

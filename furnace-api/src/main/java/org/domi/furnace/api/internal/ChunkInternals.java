@@ -1110,6 +1110,16 @@ public interface ChunkInternals {
         record SitPose(boolean sit, boolean fireEvent) implements EntityEdit, EntityOp {}
 
         /**
+         * 바닐라·Paper {@code Entity#setPose}(pose 는 바닐라 Pose 번호): 고정 자세({@code fixedPose})면 그대로, 같은 자세면 아무것도 안 하고,
+         * 아니면 플러그인 EntityPoseChangeEvent 를 낸 뒤 바꾼다. 돌려줌: null.
+         */
+        record SetPose(int pose) implements EntityEdit, EntityOp {
+            public SetPose {
+                if (pose < 0 || pose >= org.domi.furnace.api.entity.Pose.values().length) throw new IllegalArgumentException("pose " + pose);
+            }
+        }
+
+        /**
          * 바이트 칸의 깃발 하나 켜고 끄기(엔티티 데이터 설계 D5): 주인 스레드에서 한 번에 읽고 {@code b | mask} 또는 {@code b & ~mask} 를 쓴다
          * (바닐라 {@code set(accessor, value)} 와 같은 훅). 칸이 바이트가 아니면 IllegalArgumentException. 돌려줌: null.
          */
@@ -1136,6 +1146,11 @@ public interface ChunkInternals {
         /** 몹 두뇌 조작({@link BrainEdit} — 바닐라 {@code Brain} 의 같은 이름 메서드, 호환 {@code LivingEntity.brain}). 서버 몹(두뇌가 있는 엔티티)만, 아니면 IllegalArgumentException. 돌려줌: 조작마다 다르다. */
         record OnBrain(BrainEdit edit) implements EntityEdit {
             public OnBrain { java.util.Objects.requireNonNull(edit, "edit"); }
+        }
+
+        /** 몹 길찾기 조작({@link NavEdit} — 바닐라 {@code PathNavigation} 의 같은 이름 메서드, 호환 {@code Mob.navigation}). 서버 몹의 지금 길찾기에. 몹이 아니면 IllegalArgumentException. */
+        record OnNav(NavEdit edit) implements EntityEdit {
+            public OnNav { java.util.Objects.requireNonNull(edit, "edit"); }
         }
 
         /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
@@ -1166,6 +1181,53 @@ public interface ChunkInternals {
      * 몹 두뇌 조작 하나({@link EntityEdit.OnBrain}). 기억·활동 이름은 레지스트리 이름({@code "minecraft:walk_target"}). 기억 값은 {@link BrainValue} 의 중립 꼴
      * (상자 원시값·UUID·{@code List<UUID>} 는 그대로).
      */
+    /**
+     * 몹 길찾기 조작 하나(바닐라 {@code PathNavigation} 의 같은 이름 메서드 — 서버 몹의 지금 길찾기 객체에서). 길은 {@link PathValue}, 칸은 API BlockPos.
+     * 돌려줌은 조작마다 적었다.
+     */
+    sealed interface NavEdit {
+        /** 길찾기 종류: "ground"·"wall_climber"·"flying"·"water"·"amphibious". */
+        record Kind() implements NavEdit {}
+        /** {@code moveTo(x, y, z, accuracy, speed)}. 돌려줌: Boolean. */
+        record MoveTo(double x, double y, double z, int accuracy, double speed) implements NavEdit {}
+        /** {@code moveTo(entity, speed)} — 같은 레벨의 엔티티·플레이어(없으면 IllegalArgumentException). 돌려줌: Boolean. */
+        record MoveToEntity(java.util.UUID target, double speed) implements NavEdit {}
+        /** {@code moveTo(path, speed)}(null 이면 길을 버리고 false). 돌려줌: Boolean. */
+        record MoveToPath(PathValue path, double speed) implements NavEdit {}
+        /**
+         * {@code createPath}: form 0 = (칸 하나, accuracy) — 종류별 재정의(땅은 칸을 땅 높이로), 1 = (칸 하나, range, accuracy), 2 = (칸 모음, accuracy).
+         * 돌려줌: PathValue 또는 null.
+         */
+        record CreatePath(int form, java.util.List<org.domi.furnace.api.world.BlockPos> targets, int range, int accuracy) implements NavEdit {}
+        /** {@code createPath(entity, accuracy)}. 돌려줌: PathValue 또는 null. */
+        record CreatePathToEntity(java.util.UUID target, int accuracy) implements NavEdit {}
+        /** {@code getPath}. 돌려줌: PathValue 또는 null. */
+        record GetPath() implements NavEdit {}
+        /** {@code stop}·{@code tick}·{@code recomputePath}·{@code resetMaxVisitedNodesMultiplier}. 돌려줌: null. */
+        record Run(String what) implements NavEdit {}
+        /** {@code isDone}·{@code isInProgress}·{@code canFloat}·{@code isStuck}·땅의 {@code canOpenDoors}·{@code canPassDoors}. 돌려줌: Boolean. */
+        record Test(String what) implements NavEdit {}
+        /** {@code setCanFloat}·땅의 {@code setCanOpenDoors}·{@code setCanPassDoors}·{@code setAvoidSun}·{@code setCanWalkOverFences}. 돌려줌: null. */
+        record SetFlag(String what, boolean value) implements NavEdit {}
+        /** {@code setSpeedModifier}·{@code setMaxVisitedNodesMultiplier}. 돌려줌: null. */
+        record SetNumber(String what, double value) implements NavEdit {}
+        /** {@code getTargetPos}(BlockPos 또는 null)·{@code getMaxDistanceToWaypoint}(Float)·"controlledMobVehicle"(몹이 조종하는 탈것 몹의 UUID 또는 null — 바닐라 getNavigation). */
+        record Get(String what) implements NavEdit {}
+        /** {@code isStableDestination(pos)}·{@code shouldRecomputePath(pos)}. 돌려줌: Boolean. */
+        record TestPos(String what, org.domi.furnace.api.world.BlockPos pos) implements NavEdit {}
+    }
+
+    /** 길찾기 노드 하나(바닐라 {@code Node} 의 값 — type 은 바닐라 PathType 순서). */
+    record PathNode(int x, int y, int z, float walkedDistance, float costMalus, boolean closed, int type, float g, float h, float f) {}
+
+    /**
+     * 길 하나(바닐라 {@code Path} 의 값). token 은 서버 길 객체 — 서버가 준 값을 그대로 돌려주면(moveTo) 그 객체를 쓴다(바닐라처럼 같은 길).
+     * token 이 null 이면 노드로 새 길을 만든다.
+     */
+    record PathValue(Object token, java.util.List<PathNode> nodes, org.domi.furnace.api.world.BlockPos target, boolean reached, int nextNodeIndex) {
+        public PathValue { nodes = java.util.List.copyOf(nodes); java.util.Objects.requireNonNull(target, "target"); }
+    }
+
     sealed interface BrainEdit {
         /** 바닐라 {@code getMemory}. 돌려줌: 등록 안 된 기억이면 null, 아니면 {@link BrainSlot}. */
         record GetMemory(String memory) implements BrainEdit {
@@ -1515,6 +1577,13 @@ public interface ChunkInternals {
         boolean isNoAi();
 
         void setNoAi(boolean noAi);
+
+        /**
+         * 공격 대상 바꾸기: plain 이면 바닐라 {@code Mob#setTarget(target)}(종류별 재정의 — 크리퍼는 염소를 안 받는다), 아니면 Paper
+         * {@code setTarget(target, reason, fireEvent)}(fireEvent 가 거짓이면 EntityTargetEvent 를 묻지 않는다). target 은 같은 레벨의 엔티티·플레이어 UUID,
+         * null 이면 대상을 없앤다. 그런 대상이 이 레벨에 없으면 IllegalArgumentException. 돌려줌: 바꿨는가(이벤트 취소·거절이면 false).
+         */
+        default boolean setTarget(java.util.UUID target, boolean plain, boolean fireEvent) { throw new UnsupportedOperationException("setTarget"); }
 
         void tick(boolean targets);
 

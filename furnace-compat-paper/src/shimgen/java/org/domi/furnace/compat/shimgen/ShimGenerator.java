@@ -313,6 +313,8 @@ public final class ShimGenerator {
             ShimLock.Cls c = lock.classes.get(e.getKey());
             if ((e.getValue() != Origin.GEN && e.getValue() != Origin.REF) || c.isInterface() || c.isEnum() || isRecord(e.getKey())) continue;
             if (!hasCtorSpec(e.getKey())) work.add(e.getKey());
+            // ref 틀의 생성자 몸통은 super(ShimCtor) 뒤 던진다 — 상위가 생성 클래스면 그 생성자가 있어야 한다(ref 하위 ref: WallClimberNavigation)
+            else if (e.getValue() == Origin.REF && isShim(c.superName())) work.add(c.superName());
             for (Bound b : bound.getOrDefault(e.getKey(), List.of())) {
                 if (b.lock().name().equals("<init>") && b.spec().body() == ShimSpec.Body.EMPTY && isShim(c.superName())) work.add(c.superName());
             }

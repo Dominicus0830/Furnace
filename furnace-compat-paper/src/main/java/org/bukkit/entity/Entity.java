@@ -56,6 +56,18 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
      */
     default boolean isSneaking() { return false; }
 
+    /** 자세(Paper Entity#getPose). 핸들을 만든 시점 값(플레이어는 최근 값). */
+    default Pose getPose() { return Pose.STANDING; }
+
+    /** Paper Entity#setPose(pose): {@code setPose(pose, false)}. */
+    default void setPose(Pose pose) { setPose(pose, false); }
+
+    /** Paper Entity#setPose(pose, fixed): 고정을 풀고 바꾼 뒤 fixed 면 다시 고정(고정된 동안 AI·서버도 못 바꾼다). */
+    default void setPose(Pose pose, boolean fixed) { throw new UnsupportedOperationException("setPose"); }
+
+    /** Paper Entity#hasFixedPose. 핸들을 만든 시점 값. */
+    default boolean hasFixedPose() { return false; }
+
     String getCustomName();
 
     /** 마인크래프트 종류 키(예: "minecraft:zombie"). */

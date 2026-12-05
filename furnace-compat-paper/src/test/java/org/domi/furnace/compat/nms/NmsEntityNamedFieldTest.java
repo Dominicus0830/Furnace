@@ -54,6 +54,8 @@ class NmsEntityNamedFieldTest {
                 public static void body(LivingEntity e, float v) { e.yBodyRot = v; }
                 public static float fall(Entity e) { return e.fallDistance; }
                 public static void fall(Entity e, float v) { e.fallDistance = v; }
+                public static boolean fixed(Entity e) { return e.fixedPose; }
+                public static void fixed(Entity e, boolean v) { e.fixedPose = v; }
             }
             """;
 
@@ -124,6 +126,25 @@ class NmsEntityNamedFieldTest {
     }
 
     Object serverField(org.domi.furnace.server.entity.Entity s, String key) { return on(() -> NamedEntityFields.read(s, key)); }
+
+    /** Paper {@code fixedPose}(서버 같은 이름 필드): 플러그인이 켜면 setPose 가 자세를 못 바꾼다. */
+    @Test
+    void fixedPoseReachesTheServerAndPinsThePose() {
+        Entity z = EntityType.ZOMBIE.create(level);
+        z.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
+        assertTrue(on(() -> level.addFreshEntity(z, SpawnReason.CUSTOM)));
+        var s = serverOf(z);
+        assertEquals(false, onCall("fixed", z));
+        onCall("fixed", z, true);
+        assertEquals(true, serverField(s, "Entity#fixedPose"));
+        assertEquals(true, onCall("fixed", z));
+        on(() -> { z.setPose(net.minecraft.world.entity.Pose.SITTING); return null; });
+        assertEquals(net.minecraft.world.entity.Pose.STANDING, on(() -> NmsEntityLookTest.poseOf(z)), "고정된 동안 setPose 는 그대로");
+        onCall("fixed", z, false);
+        on(() -> { z.setPose(net.minecraft.world.entity.Pose.SITTING); return null; });
+        assertEquals(net.minecraft.world.entity.Pose.SITTING, on(() -> NmsEntityLookTest.poseOf(z)));
+        on(() -> { z.discard(); return null; });
+    }
 
     @Test
     void liveZombieFieldsReachTheServer() {

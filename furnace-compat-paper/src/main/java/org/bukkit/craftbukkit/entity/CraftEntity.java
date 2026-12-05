@@ -364,6 +364,30 @@ public class CraftEntity implements Entity {
     @Override
     public void setSilent(boolean flag) { EntityStates.write(handle, EntityState.class, s -> s.setSilent(flag), "Entity#setSilent"); }
 
+    // ---- 자세(Paper getPose·setPose(pose, fixed)·hasFixedPose — 바닐라 Pose 번호 = Bukkit 순서)
+
+    /** 소유 스레드면 지금 값, 아니면 핸들 시점 값(플레이어는 최근 값). */
+    @Override
+    public org.bukkit.entity.Pose getPose() {
+        org.domi.furnace.api.entity.Pose p = EntityStates.live(handle) ? EntityStates.read(handle, EntityState.class, EntityState::pose, handle.pose(), "Entity#getPose") : handle.pose();
+        return org.bukkit.entity.Pose.values()[p.id()];
+    }
+
+    /** 소유 스레드면 곧바로(Paper 와 같다), 아니면 소유 스레드로 예약. 플레이어는 보이는 자세 고정·풀기. */
+    @Override
+    public void setPose(org.bukkit.entity.Pose pose, boolean fixed) {
+        java.util.Objects.requireNonNull(pose, "Pose cannot be null");
+        var p = org.domi.furnace.api.entity.Pose.byId(pose.ordinal());
+        if (handle instanceof org.domi.furnace.api.entity.Player) handle.setPose(p, fixed);
+        else EntityStates.write(handle, EntityState.class, s -> s.setPose(p, fixed), "Entity#setPose");
+    }
+
+    /** 소유 스레드면 지금 값, 아니면 핸들 시점 값. */
+    @Override
+    public boolean hasFixedPose() {
+        return EntityStates.live(handle) ? EntityStates.read(handle, EntityState.class, EntityState::fixedPose, handle.fixedPose(), "Entity#hasFixedPose") : handle.fixedPose();
+    }
+
     /** Paper isCurrentlyGlowing: 발광 태그, 살아 있으면 발광 효과도. */
     @Override
     public boolean isGlowing() {

@@ -249,6 +249,9 @@ public interface GameEvents {
 
     int POTION_CANCEL = -1;
 
+    /** 엔티티 자세가 바뀌기 직전(Paper Entity#setPose 의 EntityPoseChangeEvent, 취소 없음). pose 는 바닐라 Pose 번호. */
+    default void entityPoseChange(Entity e, int pose) {}
+
     /** 길들인 동물·여우가 앉거나 일어서기 직전(Paper EntityToggleSitEvent). false 면 취소(자세 그대로). */
     default boolean entityToggleSit(Entity e, boolean sitting) { return true; }
 

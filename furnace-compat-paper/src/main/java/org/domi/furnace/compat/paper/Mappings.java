@@ -121,6 +121,12 @@ final class Mappings {
                     var cur = Compat.location(f.to());
                     if (!java.util.Objects.equals(cur, b.getTo() == null ? null : Compat.location(b.getTo()))) b.setTo(cur);
                 });
+        // Paper Entity#setPose 의 EntityPoseChangeEvent(취소 없음)
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityPoseChangeEvent.class, org.bukkit.event.entity.EntityPoseChangeEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    return e == null ? null : new org.bukkit.event.entity.EntityPoseChangeEvent(e, org.bukkit.entity.Pose.values()[f.pose().id()]);
+                }, (f, b) -> {});
         // Paper TamableAnimal#setInSittingPose·Fox#setSitting 의 EntityToggleSitEvent: 취소만 돌려준다
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityToggleSitEvent.class, io.papermc.paper.event.entity.EntityToggleSitEvent.class,
                 f -> {
