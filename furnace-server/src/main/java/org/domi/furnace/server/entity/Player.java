@@ -976,6 +976,18 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public org.domi.furnace.server.block.Pos raidOmenPosition() { return vitals().raidOmenPosition(); }
 
     public void setRaidOmenPosition(org.domi.furnace.server.block.Pos p) { vitals().raidOmenPosition(p); }
+    /** ServerPlayer.clearRaidOmenPosition: raidOmenPosition = null. */
+    public void clearRaidOmenPosition() { vitals().raidOmenPosition(null); }
+
+    /** ServerPlayer.getRespawnPosition: 리스폰 자리(없으면 null). 저장은 PlayerVitals 정수 세 칸. */
+    public org.domi.furnace.server.block.Pos getRespawnPosition() {
+        int[] p = vitals().respawnPos();
+        return p == null ? null : new org.domi.furnace.server.block.Pos(p[0], p[1], p[2]);
+    }
+    /** ServerPlayer.getRespawnAngle. */
+    public float getRespawnAngle() { return vitals().respawnAngle(); }
+    /** ServerPlayer.isRespawnForced. */
+    public boolean isRespawnForced() { return vitals().respawnForced(); }
 
     public boolean isSpectator() { return gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR; }
 
@@ -2354,7 +2366,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 바닐라 ServerPlayer.getIpAddress — 포트 없는 IP 문자열. */
     public String ipAddress() {
         java.net.SocketAddress a = remoteAddress();
-        if (a instanceof java.net.InetSocketAddress isa && isa.getAddress() != null) return isa.getAddress().getHostAddress();
+        if (a instanceof java.net.InetSocketAddress isa && isa.getAddress() != null) return org.domi.furnace.server.net.InetText.toAddrString(isa.getAddress());
         return "<unknown>";
     }
 
