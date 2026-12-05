@@ -72,7 +72,7 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
 ## 엔티티 인자 (영역 5 스레드, 2026-12-05 — 블록·아이템 영역 공용)
 - 인자 타입 `Entity`·`LivingEntity`·`Mob`(NMS)을 `check=pos` 줄에서 받는다(받는 쪽은 `kind=block` 등 무엇이든). 호환: `Peers.entity`(월드에 있는 엔티티의 api 핸들 — 아직 월드에 없으면 UnsupportedNmsCall).
 - 서버: 줄이 칸의 주인 region 스레드로 옮겨진 뒤 `PortGuards.entityArg` 가 **그 스레드가 주인인** 서버 엔티티를 준다. 다른 region 의 엔티티는 기다리지 않고 `ThreadOwnershipException`(region 끼리 서로 기다리면 교착). 월드에서 빠진 몹은 마지막 값 그대로. **플레이어 인자는 아직 거절**(서버 핸들이 달라 다음 PR).
-- check=pos 가 아닌 줄(pure·any·entity)에서는 엔티티 인자를 막는다(스레드 규칙을 정할 수 없다).
+- K5(2026-12-05)부터 `check=entity` 줄·반환·플레이어·다른 region(빌림)도 된다 — [kinds/entity.md](kinds/entity.md). pure·any 줄은 여전히 막는다.
 - 줄 예: `1-block.ports` — `HayBlock#fallOn`, `SlimeBlock#stepOn`. 시험: `PortBridgeEntityArgTest`, `PortSpecTest#entityArgumentRules`.
 
 ## kind=value + `value` 줄 — 값 레코드 V1 (네트워크 영역, 2026-12-05)
@@ -123,7 +123,7 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
   끊긴 플레이어는 남은 객체로 바로(Paper 는 ServerPlayer 객체가 남아 마지막 값으로 답한다).
 - 줄 표지 `menulock`(`check=entity menulock`): 플레이어 메뉴(remote·stateId·커서·인벤토리)를 고치는 줄. 주인 스레드로 먼저 넘긴 뒤 생성 몸통이 `menuLock().hold()` 를 쥐고 부른다(설계 6.1 R1). 창(kind=menu)을 받는 `check=menu` 와 다르다.
 - 메뉴 잠금을 쥔 스레드는 주인 region 을 기다리지 않고 `ThreadOwnershipException`(엔티티 줄도 같다) — 그 region 이 같은 잠금을 기다릴 수 있다.
-- 인자: 값 kind 와 레벨 없는 `BlockPos`(서버 `block.Pos`). 레벨·다른 엔티티 인자는 아직(K5).
+- 인자: 값 kind, 레벨 없는 `BlockPos`(서버 `block.Pos`), 엔티티([kinds/entity.md](kinds/entity.md)). 레벨 인자는 아직.
 - 먼 region(다른 region 틱 스레드에서 부름)은 지금 엔티티와 같이 거절 — "영역 넘는 엔티티 접근" 결과가 바뀌면 `PortGuards.awaitOwner` 한 곳을 고친다.
 - 줄 예: `8-server-commands-stats.ports` `ServerPlayer#getRaidOmenPosition`·`setRaidOmenPosition`·`allowsListing`. 시험: `PortSpecTest`(`playerReceiverRules`·`playerGeneratedShapes`), `PortBridgePlayerTest`.
 

@@ -164,6 +164,7 @@ public final class PortGen {
             case ITEM -> API_ITEM;
             case TEXT -> API_TEXT;
             case SOUND -> "String";
+            case ENTITY_ARG -> ENTITY;   // K5: api 핸들(플레이어면 api Player)
             default -> throw new IllegalStateException(m.where() + ": return kind not handled " + m.ret());
         };
     }
@@ -345,6 +346,7 @@ public final class PortGen {
             case NBT -> "PortKinds.nbtOut(";
             case ITEM -> "PortKinds.itemOut(";
             case RANDOM -> "PortKinds.randomOut(" + w + ", ";   // 서버 옛 LCG 난수 → 48비트 상태(호환이 같은 상태의 shim 난수로)
+            case ENTITY_ARG -> "PortKinds.entityOut(";   // 서버 엔티티·플레이어 → api 핸들(다른 region 이면 빌린다)
             default -> "";
         };
         StringBuilder call = new StringBuilder(retOpen);
@@ -389,11 +391,11 @@ public final class PortGen {
                 case POS -> "new org.domi.furnace.server.block.Pos(" + a + "x, " + a + "y, " + a + "z)";
                 case LEVEL -> "lv";   // check=pos 가 찾은 첫 자리 칸의 주인 region 레벨
                 case RANDOM -> "PortKinds.random(" + a + ")";
-                case ENTITY_ARG -> "PortGuards.entityArg(" + a + ", " + w + ")";   // check=pos 가 region 스레드로 옮긴 뒤: 그 스레드가 주인인 서버 엔티티
+                case ENTITY_ARG -> "PortGuards.entityArg(" + a + ", " + w + ")";   // region 스레드로 옮긴 뒤: 서버 엔티티·플레이어(다른 region 이면 빌림), 서버 메서드가 받는 형식으로 추론
                 default -> throw new IllegalStateException(m.where());
             });
         }
-        call.append(')').append(retOpen.isEmpty() ? "" : ")");
+        call.append(')').append(retOpen.isEmpty() ? "" : m.rk() == Kind.ENTITY_ARG ? ", " + w + ")" : ")");
         b.setLength(b.length() - 8);   // 머리 뒤 들여쓰기("        ")를 되돌리고 줄마다 쓴다
         StringBuilder body = new StringBuilder();
         if (inout.isEmpty()) {
@@ -505,7 +507,7 @@ public final class PortGen {
         }
         String ret = switch (m.rk()) {
             case VALUE -> m.rval().nms();
-            case DIR, ENUM, VEC3, STATE, POS, NBT, ITEM, TEXT, SOUND, RANDOM -> srcName(m.ret());   // NMS 형식 그대로(손 shim — 컴파일 때 보인다)
+            case DIR, ENUM, VEC3, STATE, POS, NBT, ITEM, TEXT, SOUND, RANDOM, ENTITY_ARG -> srcName(m.ret());   // NMS 형식 그대로(손 shim — 컴파일 때 보인다)
             default -> retType(m);
         };
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
@@ -581,6 +583,7 @@ public final class PortGen {
             case TEXT -> "Peers.textOf(" + inner + ")";
             case SOUND -> "Peers.soundOf(" + inner + ", " + w + ")";
             case RANDOM -> "Peers.legacyRandom(" + inner + ")";
+            case ENTITY_ARG -> "Peers.entityOf(" + ret + ".class, " + inner + ", " + w + ")";   // api 핸들 → 그 엔티티의 NMS 껍데기
             default -> inner;
         };
         if (inout.isEmpty()) b.append("            ").append(ret.equals("void") ? "" : "return ").append(inner).append(";\n");

@@ -22,9 +22,9 @@ public final class PortSpec {
     public static final int FORMAT = 1;
 
     /**
-     * 인자·반환의 kind(설계 3.2). 다루는 것: PRIM·STRING·STATE·BLOCK(종류 객체 — 기본 상태 번호)·POS·LEVEL·RANDOM·ENTITY_ARG(월드에 있는 엔티티 인자 — check=pos 줄에서만), 값 kind(설계 port-kinds-batch-2026-12-05):
+     * 인자·반환의 kind(설계 3.2). 다루는 것: PRIM·STRING·STATE·BLOCK(종류 객체 — 기본 상태 번호)·POS·LEVEL·RANDOM·ENTITY_ARG(월드에 있는 엔티티·플레이어 인자·반환 — check=pos·entity 줄에서만, K5), 값 kind(설계 port-kinds-batch-2026-12-05):
      * DIR(Direction ↔ int 서수)·ENUM(선언한 열거형 ↔ 상수 이름)·VEC3(Vec3 ↔ api Vector3d)·NBT(CompoundTag ↔ api NbtCompound 깊은 사본, 써 넣는 줄은 inout)·
-     * ITEM(ItemStack ↔ api ItemStack 값 복사)·TEXT(Component ↔ api Text)·SOUND(SoundEvent ↔ 소리 이름). 반환은 VOID·PRIM·STRING·UUID·VALUE·DIR·ENUM·VEC3·STATE·POS·NBT·ITEM(copy).
+     * ITEM(ItemStack ↔ api ItemStack 값 복사)·TEXT(Component ↔ api Text)·SOUND(SoundEvent ↔ 소리 이름). 반환은 VOID·PRIM·STRING·UUID·VALUE·DIR·ENUM·VEC3·STATE·POS·NBT·ITEM(copy)·TEXT·SOUND·ENTITY_ARG.
      * 나머지는 알아보기만 하고 거절한다.
      */
     public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ENTITY_ARG, ITEM, VALUE, UUID, DIR, ENUM, VEC3, NBT, TEXT, SOUND, OTHER }
@@ -33,7 +33,7 @@ public final class PortSpec {
     static final Set<Kind> PLAIN_VALUE_KINDS = Set.of(Kind.PRIM, Kind.STRING, Kind.UUID, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.NBT, Kind.ITEM, Kind.TEXT, Kind.SOUND);
 
     /** 반환으로 받는 kind. */
-    static final Set<Kind> RETURN_KINDS = Set.of(Kind.VOID, Kind.PRIM, Kind.STRING, Kind.UUID, Kind.VALUE, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.STATE, Kind.POS, Kind.NBT, Kind.ITEM, Kind.TEXT, Kind.SOUND, Kind.RANDOM);
+    static final Set<Kind> RETURN_KINDS = Set.of(Kind.VOID, Kind.PRIM, Kind.STRING, Kind.UUID, Kind.VALUE, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.STATE, Kind.POS, Kind.NBT, Kind.ITEM, Kind.TEXT, Kind.SOUND, Kind.RANDOM, Kind.ENTITY_ARG);
 
     /**
      * 인스턴스 줄의 받는 쪽(머리줄 kind=)과 그 받는 쪽이 받는 검사. 중립 형식으로 건너는 self 칸과 서버 쪽 찾기는 PortGen 이 이 표로 만든다.
@@ -83,7 +83,9 @@ public final class PortSpec {
     }
 
     /** 엔티티 인자로 받는 NMS 형식(플레이어는 아직 아님 — 서버 핸들이 달라 PortGuards 가 거절한다). */
-    static final Set<String> ENTITY_ARG_TYPES = Set.of("net/minecraft/world/entity/Entity", "net/minecraft/world/entity/LivingEntity", "net/minecraft/world/entity/Mob");
+    // K5: 플레이어 형식도 같은 kind(api 핸들 하나 — 서버 쪽은 받는 형식에 맞는지 PortGuards.entityArg 가 본다)
+    static final Set<String> ENTITY_ARG_TYPES = Set.of("net/minecraft/world/entity/Entity", "net/minecraft/world/entity/LivingEntity", "net/minecraft/world/entity/Mob",
+            "net/minecraft/world/entity/player/Player", "net/minecraft/server/level/ServerPlayer");
 
     /** check=any 를 받는 level 줄의 서버 클래스(모든 스레드에서 읽어도 되는 월드 값을 든 것). */
     static final Set<String> LEVEL_ANY_SERVER = Set.of("world.World", "block.LevelServices");
@@ -514,11 +516,13 @@ public final class PortSpec {
             Kind k = m.pk(i);
             if (k == Kind.LEVEL) levels++;
             if (k == Kind.POS) poses++;
-            if (k == Kind.ENTITY_ARG && m.check() != Check.POS) problems.add(w + ": an entity argument needs check=pos (the entity must belong to the same region as the block position; other checks take only value arguments)");
+            // K5: 엔티티 인자는 region 스레드에서 도는 줄(pos·entity)에서만 — 다른 region 의 엔티티는 빌린다(RegionBorrow)
+            if (k == Kind.ENTITY_ARG && m.check() != Check.POS && m.check() != Check.ENTITY) problems.add(w + ": an entity argument needs check=pos or check=entity (the line must run on a region thread)");
             if (k == Kind.OTHER) problems.add(w + ": no port kind for argument type " + m.params().get(i) + " yet");
         }
         Kind rk = m.rk();
         if (!RETURN_KINDS.contains(rk)) problems.add(w + ": no port kind for return type " + m.ret() + " yet");
+        if (rk == Kind.ENTITY_ARG && m.check() != Check.POS && m.check() != Check.ENTITY) problems.add(w + ": an entity return needs check=pos or check=entity (the handle is made on a region thread)");
         // 값 레코드는 복사 값이라 스레드 소유가 없다 — pure 줄에서만(소유가 필요한 줄에 섞이면 그 kind 를 처음 쓰는 PR 에서)
         boolean usesValue = rk == Kind.VALUE;
         for (int i = 0; i < m.params().size(); i++) usesValue |= m.pk(i) == Kind.VALUE;
@@ -548,8 +552,8 @@ public final class PortSpec {
             case ENTITY -> {
                 // 인자는 값뿐(다른 엔티티·레벨을 받는 줄은 그 kind 를 처음 쓰는 PR 에서). 레벨 없는 BlockPos 는 좌표 값이라 받는다(서버 block.Pos)
                 for (int i = 0; i < m.params().size(); i++) {
-                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i)) && m.pk(i) != Kind.POS) {
-                        problems.add(w + ": check=" + m.check().text + " takes only primitive and String arguments and value kinds (UUID, dir, enum, vec3, nbt, item, text, sound, BlockPos) for now, not " + m.params().get(i));
+                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i)) && m.pk(i) != Kind.POS && m.pk(i) != Kind.ENTITY_ARG) {
+                        problems.add(w + ": check=" + m.check().text + " takes only primitive and String arguments, value kinds (UUID, dir, enum, vec3, nbt, item, text, sound, BlockPos) and entities for now, not " + m.params().get(i));
                     }
                 }
             }
