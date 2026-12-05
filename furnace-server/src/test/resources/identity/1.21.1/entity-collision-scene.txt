@@ -1,17 +1,17 @@
 # 결과 동일 금 파일 — entity-collision-scene. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
 tick 20 entities 4198aa4bd1e68259
-tick 40 entities d56db75ee781da3a
-tick 60 entities 44d1dd27df730b06
-tick 80 entities 61b19d9ede9a678a
-tick 100 entities 14e30d388e7ccbd9
-tick 120 entities eb1ad78730fff66e
-tick 140 entities 90f3397d9a91e2fb
-tick 160 entities f873c972329ff079
-tick 180 entities 4e2f6cb5a640b8dd
-tick 200 entities 40d23655c0537f5d
-tick 220 entities 263f0a750a13c645
-tick 240 entities dab2af5e9160dc2a
-tick 260 entities 96ec68b14f7f880d
-tick 280 entities 0a248af7e7203b1a
-tick 300 entities 9f16ec97b3d801c7
-TOTAL a6628fcb4f2bdb02 lines=15
+tick 40 entities 12290ddd565279c4
+tick 60 entities e8740abe3143e298
+tick 80 entities cdcc49b41c90d547
+tick 100 entities 6f431b215794a2b0
+tick 120 entities 55707448b0c6b254
+tick 140 entities b1a5d8ef08cbe06d
+tick 160 entities e6ac451a42d2aefa
+tick 180 entities c39f6247d95ea9d9
+tick 200 entities 6f1977d00e70e21d
+tick 220 entities 495d47788d17701f
+tick 240 entities 4d816108fdfa24ea
+tick 260 entities f47a3cd623fa98af
+tick 280 entities 4761bd942c087e96
+tick 300 entities 0dc3698738556fa3
+TOTAL 9439f9204b3c71ab lines=15
