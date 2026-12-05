@@ -44,6 +44,16 @@ public final class NmsBlockFields {
     /** 바닐라 BlockBehaviour.properties: 블록 속성 묶음 — 서버 블록 표로 다시 짠 Properties(블록마다 한 객체, {@link NmsBlockBehaviourProperties}). */
     public static BlockBehaviour.Properties properties(BlockBehaviour self) { return NmsBlockBehaviourProperties.of((Block) self); }
 
+    /** 바닐라 BlockBehaviour.requiredFeatures = 블록 속성의 requiredFeatures(속성 묶음과 같은 객체). */
+    public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(BlockBehaviour self) {
+        return (net.minecraft.world.flag.FeatureFlagSet) NmsBlockBehaviourProperties.field(properties(self), "requiredFeatures");
+    }
+
+    /** 바닐라 BlockStateBase.offsetFunction = 블록 속성의 offsetFunction(없으면 null — 속성 묶음과 같은 객체). */
+    public static BlockBehaviour.OffsetFunction stateOffsetFunction(BlockBehaviour.BlockStateBase self) {
+        return (BlockBehaviour.OffsetFunction) NmsBlockBehaviourProperties.field(properties(self.getBlock()), "offsetFunction");
+    }
+
     /** 바닐라 BlockBehaviour.drops: 드롭 표 열쇠(서버가 바닐라에서 뽑은 위치 — noLootTable 은 minecraft:empty = BuiltInLootTables.EMPTY). */
     public static net.minecraft.resources.ResourceKey<?> drops(BlockBehaviour self) {
         String id = NmsBlockStates.bridge().blockLootTable(stateId(self));

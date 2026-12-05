@@ -2324,12 +2324,17 @@ F	net/minecraft/world/level/block/state/BlockBehaviour	hasCollision	Z	17	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	isRandomlyTicking	Z	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	jumpFactor	F	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	properties	Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	20	-
+F	net/minecraft/world/level/block/state/BlockBehaviour	requiredFeatures	Lnet/minecraft/world/flag/FeatureFlagSet;	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	soundType	Lnet/minecraft/world/level/block/SoundType;	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	speedFactor	F	20	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	1057	net/minecraft/world/level/block/state/StateHolder	-	Lnet/minecraft/world/level/block/state/StateHolder<Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;>;	1033	paper-server-1.21.1
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	ignitedByLava	Z	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isRandomlyTicking	Z	2	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	liquid	Z	131090	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	offsetFunction	Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction;	18	-
+C	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+Q	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction
+M	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction	evaluate	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;	1025	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$OffsetType	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetType;>;	16409	paper-server-1.21.1
 Q	net/minecraft/world/level/block/state/BlockBehaviour$OffsetType
 E	net/minecraft/world/level/block/state/BlockBehaviour$OffsetType	3

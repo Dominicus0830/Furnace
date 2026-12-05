@@ -10,10 +10,12 @@ class net.minecraft.world.level.block.state.BlockBehaviour
   drops:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.drops pure
   soundType:Lnet/minecraft/world/level/block/SoundType; => NmsBlockFields.soundType pure   # 블록 속성의 sound(서버 블록 소리 표 → 바닐라 상수)
   properties:Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties; => NmsBlockFields.properties pure   # 블록 속성 묶음(서버 블록 표로 다시 짠 Properties)
+  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsBlockFields.requiredFeatures pure   # 블록 속성의 requiredFeatures
 class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
   ignitedByLava:Z => NmsBlockFields.ignitedByLava pure
   liquid:Z => NmsBlockFields.stateLiquid pure
   isRandomlyTicking:Z => NmsBlockFields.stateRandomlyTicking pure
+  offsetFunction:Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction; => NmsBlockFields.stateOffsetFunction pure   # 블록 속성의 어긋남 함수(없으면 null)
 class net.minecraft.world.level.block.state.BlockState
 
 # 받침 종류(바닐라 SupportType — 상수마다 몸통이 있는 추상 열거형): 손 BlockStateBase#isFaceSturdy 가 이름으로 받는다. 실행 때는 껍데기(몸통 복사)가 이긴다(12-05).
@@ -184,6 +186,8 @@ ref net.minecraft.world.level.block.state.BlockBehaviour$StatePredicate
   test
 ref net.minecraft.world.level.block.state.BlockBehaviour$StateArgumentPredicate
   test
+ref net.minecraft.world.level.block.state.BlockBehaviour$OffsetFunction
+  evaluate
 ref net.minecraft.world.level.block.state.BlockBehaviour$OffsetType
   NONE
   XZ
