@@ -134,4 +134,10 @@ public class BambooStalkBlock extends BlockBehavior implements BonemealableBlock
         while (i < 16 && B.is(level.getBlockState(pos.below(i + 1)), BAMBOO)) i++;
         return i;
     }
+
+    /** 바닐라: 충돌 모양을 칸마다 정해진 가로 어긋남(OffsetType.XZ, 최대 0.25)만큼 옮긴다. */
+    @Override
+    public org.domi.furnace.server.block.Shape getCollisionShape(int state, BlockLevel level, Pos pos, org.domi.furnace.server.block.CollisionContext ctx) {
+        return INFO.collisionShape(state).move(offsetXZ(pos, 0.25F, false), 0, offsetXZ(pos, 0.25F, true));
+    }
 }

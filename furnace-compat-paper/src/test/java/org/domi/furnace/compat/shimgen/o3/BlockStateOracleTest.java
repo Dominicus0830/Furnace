@@ -117,6 +117,27 @@ class BlockStateOracleTest {
                 // 상수 모양의 값: 정준 글은 같은 객체인지만 적으니(shape:EMPTY/BLOCK) 그 객체의 상자 값도 두 쪽이 같은지 한 번 견준다
                 assertEquals("|0.0,0.0,0.0,1.0,1.0,1.0", v.call("constantBoxes"), "vanilla empty/full shape boxes");
                 assertEquals(v.call("constantBoxes"), s.call("constantBoxes"), "shim empty/full shape boxes");
+                // 블록 상태 캐시 값(충돌 모양·꽉 찬 충돌·면 지지·레드스톤 전도·칸마다 다른 어긋남): 모든 상태에서 두 쪽이 같아야 한다(지도 밖을 읽는 칸만 뺀다)
+                List<String> vCache = List.of(v.call("cacheValues").split("\n")), sCache = List.of(s.call("cacheValues").split("\n"));
+                assertEquals(vCache.size(), sCache.size(), "cache value lines");
+                int cacheCells = 0, cacheUnmodeled = 0;
+                List<String> cacheDiff = new ArrayList<>();
+                for (int i = 0; i < vCache.size(); i++) {
+                    String[] a = vCache.get(i).split("\t", 2), b = sCache.get(i).split("\t", 2);
+                    assertEquals(a[0], b[0], "cache value state order");
+                    String[] ac = a[1].split(";", -1), bc = b[1].split(";", -1);
+                    for (int c = 0; c < ac.length; c++) {
+                        if (ac[c].startsWith(UNMODELED) || bc[c].startsWith(UNMODELED)) {
+                            cacheUnmodeled++;
+                            continue;
+                        }
+                        cacheCells++;
+                        if (!ac[c].equals(bc[c]) && cacheDiff.size() < 20) cacheDiff.add(a[0] + " #" + c + ": vanilla=" + ac[c] + " shim=" + bc[c]);
+                    }
+                }
+                System.out.println("[block-state-oracle] cache values: states=" + vCache.size() + " cells=" + cacheCells + " unmodeled=" + cacheUnmodeled + " differ=" + cacheDiff.size());
+                assertEquals(List.of(), cacheDiff, "block state cache values that differ between vanilla and shim");
+                assertTrue(vCache.size() > 20_000 && cacheCells > 5 * 20_000, "cache value coverage: " + vCache.size() + " states, " + cacheCells + " cells");
                 // 블록 태그: 바닐라 쪽은 바닐라 팩 태그를 묶었고 shim 쪽은 시험 서버의 태그다 — 태그마다 드는 블록이 같아야 태그 읽는 몸통을 견줄 수 있다
                 List<String> vTags = List.of(v.call("blockTags").split("\n")), sTags = List.of(s.call("blockTags").split("\n"));
                 assertTrue(vTags.size() >= 150, "vanilla block tags: " + vTags.size());

@@ -1645,6 +1645,10 @@ C	net/minecraft/world/level/block/StonecutterBlock	33	net/minecraft/world/level/
 C	net/minecraft/world/level/block/StructureBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/GameMasterBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/StructureVoidBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SugarCaneBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/block/SupportType	17441	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/block/SupportType;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/SupportType
+E	net/minecraft/world/level/block/SupportType	3
+F	net/minecraft/world/level/block/SupportType	FULL	Lnet/minecraft/world/level/block/SupportType;	16409	-
 C	net/minecraft/world/level/block/SuspiciousEffectHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SweetBerryBushBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TallFlowerBlock	33	net/minecraft/world/level/block/DoublePlantBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1

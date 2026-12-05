@@ -52,6 +52,9 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
             if (org.domi.furnace.server.world.gen.feature.BlockStates.hasPostProcess(blocks.name(b))) f |= POST_PROCESS;
             if (LightTables.useShapeForLightOcclusion(s)) f |= USE_SHAPE_FOR_LIGHT;
             if (info.legacySolid(s)) f |= LEGACY_SOLID;
+            if (info.dynamicShape(b)) f |= DYNAMIC_SHAPE;
+            if (!Shape.differs(Shape.BLOCK, info.collisionShape(s))) f |= COLLISION_FULL_BLOCK;
+            if (info.redstoneConductor(s)) f |= REDSTONE_CONDUCTOR;
             flags[s] = (short) f;
             destroy[s] = info.destroyTime(b);
             resistance[s] = info.explosionResistance(b);
@@ -92,9 +95,27 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
     }
 
     @Override
+    public double[] collisionBoxes(int stateId) {
+        if (stateId < 0 || stateId >= Blocks.get().stateCount()) return new double[0];
+        return boxes(BlockInfo.get().collisionShape(stateId));
+    }
+
+    @Override
+    public int faceSturdyBits(int stateId) {
+        if (stateId < 0 || stateId >= Blocks.get().stateCount()) return 0;
+        BlockInfo info = BlockInfo.get();
+        int bits = 0;
+        for (int type = 0; type < 3; type++) for (int d = 0; d < 6; d++) if (info.faceSturdy(stateId, d, type)) bits |= 1 << (type * 6 + d);
+        return bits;
+    }
+
+    @Override
     public double[] outlineBoxes(int stateId) {
         if (stateId < 0 || stateId >= Blocks.get().stateCount()) return new double[0];
-        Shape s = BlockInfo.get().shape(stateId);
+        return boxes(BlockInfo.get().shape(stateId));
+    }
+
+    static double[] boxes(Shape s) {
         int c = s.boxCount();
         double[] out = new double[c * 6];
         for (int i = 0; i < c; i++) System.arraycopy(s.box(i), 0, out, i * 6, 6);
