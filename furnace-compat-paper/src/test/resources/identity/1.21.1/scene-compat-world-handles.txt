@@ -7,8 +7,8 @@ threads 2 distinct-world-objects 1 same-as-main true
 threads 4 distinct-world-objects 1 same-as-main true
 same-world block=true location=true entity=true entity-loc=true player=true player-loc=true relative=true chunk=true
 owner-region stone=STONE stairs=minecraft:oak_stairs[facing=east,half=top,shape=straight,waterlogged=false] world-getBlockAt=STONE pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
-other-region stone=!ThreadOwnershipException stairs=!ThreadOwnershipException world-getBlockAt=!ThreadOwnershipException pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
+other-region stone=STONE stairs=minecraft:oak_stairs[facing=east,half=top,shape=straight,waterlogged=false] world-getBlockAt=STONE pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
 global stone=!ThreadOwnershipException stairs=!ThreadOwnershipException world-getBlockAt=!ThreadOwnershipException pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
 test-thread stone=!ThreadOwnershipException stairs=!ThreadOwnershipException world-getBlockAt=!ThreadOwnershipException pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
 async stone=!ThreadOwnershipException stairs=!ThreadOwnershipException world-getBlockAt=!ThreadOwnershipException pig-loc=-49.0 pig-type=PIG player-loc-world=world player-world=world
-TOTAL 7d4ed2d3d868f330 lines=12
+TOTAL af20af88bd5f8c3c lines=12
