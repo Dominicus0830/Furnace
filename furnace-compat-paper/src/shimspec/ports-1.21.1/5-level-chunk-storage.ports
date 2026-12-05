@@ -117,3 +117,10 @@ class net.minecraft.world.level.dimension.DimensionType = world.DimensionType ki
   respawnAnchorWorks()Z -> respawnAnchorWorks check=any
   hasFixedTime()Z -> hasFixedTime check=any
   timeOfDay(J)F -> timeOfDay check=any
+# LevelReader.hasChunksAt(minX, minZ, maxX, maxZ) = 블록 범위 → 청크 좌표(>>4)의 모든 칸이 hasChunk(=ServerChunkCache.getChunkNow != null, 로드된 FULL 청크)이면 참 (Paper 1.21.1 소스와 같음).
+# 여섯 인자 꼴과 BlockPos 두 개 꼴은 높이가 [minBuildHeight, maxBuildHeight) 와 겹치는지 먼저 본다. 서버 World 가 월드 전체 청크 표를 읽는다(어느 스레드든, 최근 값)
+class net.minecraft.world.level.LevelReader = world.World kind=level
+  hasChunksAt(IIII)Z -> hasChunksAt check=any
+  hasChunksAt(IIIIII)Z -> hasChunksAt check=any
+  hasChunksAt(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Z -> hasChunksAtPos check=any
+
