@@ -248,7 +248,7 @@ public abstract class AbstractContainerMenu {
         return type == 1 || type == 2 && player.isCreative();
     }
 
-    protected void resetQuickCraft() {
+    public void resetQuickCraft() {
         quickcraftStatus = 0;
         quickcraftSlots.clear();
     }
