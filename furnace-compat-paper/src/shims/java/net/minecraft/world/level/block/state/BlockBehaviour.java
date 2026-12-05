@@ -23,6 +23,9 @@ class BlockBehaviour {
         /** Paper 필드 거울(값 없음 — 읽기는 NmsBlockFields 로 이어진다, block-core2.spec 의 {@code =>} 줄). */
         private final boolean ignitedByLava;
         { ignitedByLava = false; }
+        /** Paper 필드 거울(값 없음 — 읽기는 NmsBlockFields.stateLiquid, block-core2.spec). */
+        private final boolean liquid;
+        { liquid = false; }
         private boolean isRandomlyTicking;
         private byte randomlyTicking;   // 0 = 아직 모름, 1 = 아니오, 2 = 예(경합해도 결과가 같다)
         private net.minecraft.world.phys.shapes.VoxelShape shape;   // 처음 물을 때 채운다(경합해도 값이 같다)
