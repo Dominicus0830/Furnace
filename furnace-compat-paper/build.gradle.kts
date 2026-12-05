@@ -78,6 +78,7 @@ the<SourceSetContainer>()["main"].java.srcDir(generateNmsProtocolShims)
 dependencies {
     "shimgenImplementation"(project(":vanilla-extract"))   // 잠금 파일 만들 때 서명표 읽개(SigTable)
     "shimgenImplementation"("org.ow2.asm:asm:9.8")            // 제네릭 서명 읽기
+    "shimgenImplementation"("org.ow2.asm:asm-tree:9.8")       // 몸통 복사(BodyCopies): Paper 메서드 몸통을 트리로 읽어 껍데기에 옮긴다
 }
 val mcVersion: String = (rootProject.extra["mc"] as java.util.Properties).getProperty("mc.version")
 val shimSpecDir = layout.projectDirectory.dir("src/shimspec")
@@ -482,6 +483,12 @@ val fullShellsBaseline = layout.projectDirectory.dir("src/shimspec/fills-baselin
 val fullShellsAreas = layout.projectDirectory.file("src/shimspec/fill-areas.txt")
 val fullShellsLinks = layout.projectDirectory.dir("src/shimspec/links-$mcVersion")   // T-263: 연결 줄(영역 파일마다 <영역>.links) — 없으면 연결 없음
 val fullShellsDataSlots = rootProject.layout.projectDirectory.file("furnace-server/src/main/resources/entity_data/ids-$mcVersion.txt")   // 엔티티 데이터 D3: 칸 번호표(A 줄)
+val fullShellsPaperJar = file("$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar")
+val noBodyCopies = providers.gradleProperty("noBodyCopies").map { it != "false" }.orElse(false)
+val bodyCopiesArgs = CommandLineArgumentProvider {
+    if (noBodyCopies.get()) listOf("-Dfurnace.copies.off=true")
+    else listOf("-Dfurnace.copies.paperJar=" + fullShellsPaperJar.absolutePath)
+}
 val generateFullShells by tasks.registering(JavaExec::class) {
     group = "build"
     description = "서명표에서 호환 계층에 없는 Paper 내부 클래스 전부의 껍데기를 만든다(T-260)"
@@ -490,7 +497,7 @@ val generateFullShells by tasks.registering(JavaExec::class) {
     classpath = shimgen.runtimeClasspath
     mainClass.set("org.domi.furnace.compat.shimgen.FullShells")
     jvmArgs("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
-    maxHeapSize = "2g"
+    maxHeapSize = "3g"
     inputs.files(shimgen.runtimeClasspath).withNormalizer(ClasspathNormalizer::class)
     inputs.files(fullShellsTables).withPathSensitivity(PathSensitivity.NONE)
     inputs.files(fullShellsFill, fullShellsPaperFill).optional().withPathSensitivity(PathSensitivity.NONE)
@@ -505,6 +512,10 @@ val generateFullShells by tasks.registering(JavaExec::class) {
     inputs.file(fullShellsDataSlots).withPathSensitivity(PathSensitivity.NONE)
     outputs.dir(fullShellsDir)
     outputs.file(fullShellsReport)
+    // 몸통 복사(BodyCopies, 12-05 완화): 캐시의 Mojang 이름 Paper 서버 jar 몸통을 빌드 때 옮긴다. -PnoBodyCopies=true 로 끈다.
+    inputs.files(fullShellsPaperJar).optional().withPathSensitivity(PathSensitivity.NONE)
+    inputs.property("noBodyCopies", noBodyCopies)
+    jvmArgumentProviders.add(bodyCopiesArgs)
     val writeFp = providers.gradleProperty("fullShellsFpWrite").isPresent
     argumentProviders.add(CommandLineArgumentProvider {
         listOf(fullShellsDir.get().asFile.absolutePath, fullShellsReport.get().asFile.absolutePath, fullShellsFp.asFile.absolutePath, writeFp.toString(),
@@ -534,6 +545,7 @@ tasks.register<JavaExec>("inferLinks") {
     jvmArgs("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
     maxHeapSize = "3g"
     argumentProviders.addAll(gen.argumentProviders)
+    jvmArgumentProviders.add(bodyCopiesArgs)
     argumentProviders.add(CommandLineArgumentProvider {
         listOf("$fullShellsCache/$mcVersion/work/server-mojmap.jar", "$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar",
             layout.buildDirectory.dir("reports/link-infer").get().asFile.absolutePath)
@@ -565,6 +577,7 @@ tasks.register<JavaExec>("adoptLinks") {
     jvmArgs("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
     maxHeapSize = "3g"
     argumentProviders.addAll(gen.argumentProviders)
+    jvmArgumentProviders.add(bodyCopiesArgs)
     argumentProviders.add(CommandLineArgumentProvider {
         listOf("$fullShellsCache/$mcVersion/work/server-mojmap.jar", "$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar",
             layout.buildDirectory.dir("reports/link-infer").get().asFile.absolutePath, fullShellsLinks.asFile.absolutePath)
