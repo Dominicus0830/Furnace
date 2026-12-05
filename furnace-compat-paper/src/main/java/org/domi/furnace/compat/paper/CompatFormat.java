@@ -261,6 +261,7 @@ public final class CompatFormat implements PluginFormat {
         }
         createdPlugin = true;
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
+        PaperChat.install(org.domi.furnace.api.Furnace.server());   // Paper 채팅 단계(꾸밈·새 AsyncChatEvent)
         PluginDescription d = context.description();
         PluginDescriptionFile pdf = descriptors.get(key(d.name(), d.main()));
         if (pdf == null) pdf = new PluginDescriptionFile(d.name(), d.version(), d.main());

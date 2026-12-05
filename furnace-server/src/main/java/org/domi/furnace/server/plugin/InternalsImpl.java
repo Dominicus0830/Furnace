@@ -37,6 +37,7 @@ public final class InternalsImpl implements Internals {
         this.chunks = new ChunkInternalsImpl(host);
         this.scoreboards = new ScoreboardInternalsImpl(host);
         this.stats = new StatsInternalsImpl(host);
+        this.chat = new ChatInternalsImpl(host);
     }
 
     /** 청크 거울 훅을 꽂는다 — 다리를 거치지 않고 청크에 거울을 붙이는 시험·벤치용(서버는 다리가 올라올 때 스스로 꽂는다). */
@@ -256,6 +257,11 @@ public final class InternalsImpl implements Internals {
 
     @Override
     public org.domi.furnace.api.internal.StatsInternals stats() { return stats; }
+
+    private final ChatInternalsImpl chat;
+
+    @Override
+    public ChatInternalsImpl chat() { return chat; }
 
     @Override
     public org.domi.furnace.api.world.World wrapWorld(Object internalWorld) {

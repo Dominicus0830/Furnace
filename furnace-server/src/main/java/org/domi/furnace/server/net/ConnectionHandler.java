@@ -595,14 +595,18 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     detectRateSpam();
                 });
             }
-            msg = msg.withUnsignedContent(msg.decoratedContent()); // 채팅 꾸밈(decorator)은 없다
+            var chatBridge = core.plugins().internals().chat();
+            msg = msg.withUnsignedContent(chatBridge.decorate(p, msg.decoratedContent()));   // 채팅 꾸밈(Paper AsyncChatDecorateEvent 자리)
             var events = core.events();
             org.domi.furnace.api.event.player.ChatRenderer renderer = null;
             java.util.Set<java.util.UUID> recipients = null;
-            if (events.hasSubscribers(org.domi.furnace.api.event.player.AsyncChatEvent.class)) {
+            boolean latePhase = chatBridge.phaseActive();
+            if (latePhase || events.hasSubscribers(org.domi.furnace.api.event.player.AsyncChatEvent.class)) {
                 Text original = msg.decoratedContent();
                 var ev = events.call(new org.domi.furnace.api.event.player.AsyncChatEvent(core.plugins().player(p), message, original,
                         msg.signature() == null ? null : msg.signature().bytes(), () -> core.plugins().onlinePlayers()));
+                // Paper: 옛 AsyncPlayerChatEvent 처리기가 모두 끝난 뒤 새 AsyncChatEvent(취소 상태를 이어받아)
+                if (latePhase) chatBridge.runPhase(ev, msg);
                 if (ev.isCancelled()) {
                     detectRateSpam();
                     return null;

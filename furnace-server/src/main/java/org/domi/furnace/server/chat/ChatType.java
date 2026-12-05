@@ -38,6 +38,13 @@ public enum ChatType {
     /** 레지스트리 동기화 순서상의 번호(클라가 RegistryData 로 받은 순서). */
     public int registryIndex() { return REGISTRIES.indexOf("minecraft:chat_type", "minecraft:" + id); }
 
+    /** 레지스트리 키("minecraft:chat", 이름공간 없으면 minecraft)로 찾기. 없으면 null. */
+    public static ChatType byKey(String key) {
+        String k = key.indexOf(':') < 0 ? "minecraft:" + key : key;
+        for (ChatType t : values()) if (k.equals("minecraft:" + t.id)) return t;
+        return null;
+    }
+
     public Bound bind(Text name) { return new Bound(this, name, null); }
 
     public record Bound(ChatType type, Text name, Text targetName) {

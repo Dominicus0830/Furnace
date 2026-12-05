@@ -42,6 +42,7 @@ class AdapterBoundaryStaticTest {
             Map.entry("org/domi/furnace/server/plugin/FeatureInternalsImpl", "api.internal.FeatureInternals 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/ScoreboardInternalsImpl", "api.internal.ScoreboardInternals 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/StatsInternalsImpl", "api.internal.StatsInternals 서버 쪽 구현(다리)"),
+            Map.entry("org/domi/furnace/server/plugin/ChatInternalsImpl", "api.internal.ChatInternals 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/InternalsImpl", "api.internal.Internals 진입점 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/ScratchWorldsImpl", "api.internal.ScratchWorlds 서버 쪽 구현(다리)"),
             Map.entry("org/domi/furnace/server/plugin/PluginHost", "서버가 다리 진입점(InternalsImpl)을 하나 들고 호환 어댑터에게 internals() 로 내준다"),
