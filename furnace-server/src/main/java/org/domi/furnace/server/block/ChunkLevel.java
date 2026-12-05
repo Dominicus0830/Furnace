@@ -2722,6 +2722,30 @@ public abstract class ChunkLevel implements BlockLevel {
     /** LevelReader.canSeeSky(pos): 그 칸 위로 움직임을 막는 블록이 없다. */
     public boolean canSeeSky(Pos pos) { return getMotionBlockingHeight(pos.x(), pos.z()) <= pos.y(); }
 
+    /**
+     * LevelReader.canSeeSkyFromBelowWater(pos)(Paper 1.21.1 소스): 바다 높이 위면 canSeeSky, 아래면 바다 높이 칸에서 하늘이 보이고 그 사이 칸마다
+     * 빛을 막는(lightBlock &gt; 0) 블록이 액체(물·용암·거품 기둥 — 바닐라 .liquid() 속성)일 때만 지나간다.
+     */
+    public boolean canSeeSkyFromBelowWater(Pos pos) {
+        int sea = seaLevel();
+        if (pos.y() >= sea) return canSeeSky(pos);
+        Pos top = new Pos(pos.x(), sea, pos.z());
+        if (!canSeeSky(top)) return false;
+        for (int y = sea - 1; y > pos.y(); y--) {
+            int st = getBlockState(new Pos(pos.x(), y, pos.z()));
+            if (org.domi.furnace.server.light.LightTables.lightBlock(st) > 0 && !isLiquidProperty(st)) return false;
+        }
+        return true;
+    }
+
+    /** 바닐라 BlockState.liquid(): Blocks 에서 .liquid() 를 단 블록 — 물·용암·거품 기둥. */
+    private static boolean isLiquidProperty(int state) {
+        int b = B.block(state);
+        return b == LIQUID_WATER || b == LIQUID_LAVA || b == LIQUID_BUBBLE_COLUMN;
+    }
+
+    private static final int LIQUID_WATER = B.id("water"), LIQUID_LAVA = B.id("lava"), LIQUID_BUBBLE_COLUMN = B.id("bubble_column");
+
     /** Level.isDay(): 낮(skyDarken < 4)이고 고정 시간 차원이 아니다. */
     public boolean isDay() { return dimensionType().fixedTime() < 0 && skyDarken() < 4; }
 
