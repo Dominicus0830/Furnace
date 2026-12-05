@@ -10,6 +10,11 @@ M	net/minecraft/commands/CommandSource	acceptsSuccess	()Z	1025	-
 M	net/minecraft/commands/CommandSource	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V	1025	-
 M	net/minecraft/commands/CommandSource	shouldInformAdmins	()Z	1025	-
 C	net/minecraft/commands/CommandSourceStack	33	java/lang/Object	net/minecraft/commands/ExecutionCommandSource,net/minecraft/commands/SharedSuggestionProvider,io/papermc/paper/command/brigadier/PaperCommandSourceStack	Ljava/lang/Object;Lnet/minecraft/commands/ExecutionCommandSource<Lnet/minecraft/commands/CommandSourceStack;>;Lnet/minecraft/commands/SharedSuggestionProvider;Lio/papermc/paper/command/brigadier/PaperCommandSourceStack;	-	paper-server-1.21.1
+F	net/minecraft/commands/CommandSourceStack	permissionLevel	I	18	-
+F	net/minecraft/commands/CommandSourceStack	server	Lnet/minecraft/server/MinecraftServer;	18	-
+F	net/minecraft/commands/CommandSourceStack	silent	Z	18	-
+F	net/minecraft/commands/CommandSourceStack	source	Lnet/minecraft/commands/CommandSource;	17	-
+F	net/minecraft/commands/CommandSourceStack	textName	Ljava/lang/String;	18	-
 C	net/minecraft/commands/ExecutionCommandSource	1537	java/lang/Object	-	<T::Lnet/minecraft/commands/ExecutionCommandSource<TT;>;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/commands/SharedSuggestionProvider	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/ArgumentSignatures	65585	java/lang/Record	-	-	-	paper-server-1.21.1
@@ -143,6 +148,8 @@ M	net/minecraft/network/syncher/SyncedDataHolder	onSyncedDataUpdated	(Ljava/util
 M	net/minecraft/network/syncher/SyncedDataHolder	onSyncedDataUpdated	(Lnet/minecraft/network/syncher/EntityDataAccessor;)V	1025	(Lnet/minecraft/network/syncher/EntityDataAccessor<*>;)V
 C	net/minecraft/network/syncher/SynchedEntityData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/MinecraftServer	1057	net/minecraft/util/thread/ReentrantBlockableEventLoop	net/minecraft/server/ServerInfo,net/minecraft/world/level/chunk/storage/ChunkIOErrorReporter,net/minecraft/commands/CommandSource,java/lang/AutoCloseable	Lnet/minecraft/util/thread/ReentrantBlockableEventLoop<Lnet/minecraft/server/TickTask;>;Lnet/minecraft/server/ServerInfo;Lnet/minecraft/world/level/chunk/storage/ChunkIOErrorReporter;Lnet/minecraft/commands/CommandSource;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
+F	net/minecraft/server/MinecraftServer	console	Lorg/bukkit/command/ConsoleCommandSender;	1	-
+F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
 C	net/minecraft/server/ServerInfo	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/ServerInterface	1537	java/lang/Object	net/minecraft/server/ServerInfo	-	-	paper-server-1.21.1
 C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper-server-1.21.1
@@ -173,10 +180,12 @@ C	net/minecraft/server/level/ServerChunkCache	33	net/minecraft/world/level/chunk
 C	net/minecraft/server/level/ServerLevel	33	net/minecraft/world/level/Level	net/minecraft/world/level/WorldGenLevel	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ServerPlayer	33	net/minecraft/world/entity/player/Player	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ServerPlayerGameMode	33	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/server/level/ServerPlayerGameMode	level	Lnet/minecraft/server/level/ServerLevel;	1	-
 C	net/minecraft/server/level/ThreadedLevelLightEngine	33	net/minecraft/world/level/lighting/LevelLightEngine	java/lang/AutoCloseable	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/TicketType	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/server/level/progress/ChunkProgressListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/ServerCommonPacketListenerImpl	1057	java/lang/Object	net/minecraft/network/protocol/common/ServerCommonPacketListener,org/bukkit/craftbukkit/entity/CraftPlayer$TransferCookieConnection	-	-	paper-server-1.21.1
+F	net/minecraft/server/network/ServerCommonPacketListenerImpl	server	Lnet/minecraft/server/MinecraftServer;	20	-
 C	net/minecraft/server/network/ServerConnectionListener	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/ServerGamePacketListenerImpl	33	net/minecraft/server/network/ServerCommonPacketListenerImpl	net/minecraft/network/protocol/game/ServerGamePacketListener,net/minecraft/server/network/ServerPlayerConnection,net/minecraft/network/TickablePacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/ServerPlayerConnection	1537	java/lang/Object	-	-	-	paper-server-1.21.1
