@@ -130,4 +130,27 @@ class NmsServerFieldTest {
         assertSame(handle.serverLevel(), call("level", handle.gameMode));
         assertSame(mc, NmsServerFields.packetListenerServer(handle.connection));
     }
+
+    @Test
+    void stackPositionLevelEntityAndConsoleDisplayName() {
+        var player = Compat.player(tp.player());
+        var stack = CommandSourceStack.furnaceOf(player);
+        var console = CommandSourceStack.furnaceOf(CraftServer.INSTANCE.getConsoleSender());
+        assertSame(stack.getEntity(), NmsServerFields.stackEntity(stack));
+        assertSame(stack.getLevel(), NmsServerFields.stackLevel(stack));
+        assertEquals(stack.getPosition().x, NmsServerFields.stackWorldPosition(stack).x);
+        assertEquals(null, NmsServerFields.stackEntity(console));
+        assertEquals("Server", NmsServerFields.stackDisplayName(console).getString(), "바닐라 콘솔 출처의 표시 이름");
+        org.junit.jupiter.api.Assertions.assertThrows(UnsupportedNmsCall.class, () -> NmsServerFields.stackDisplayName(stack));
+    }
+
+    @Test
+    void spigotConfigDefaults() {
+        // spigot.yml 기본값(Paper 1.21.1 SpigotConfig 기본값 인자)
+        assertFalse(org.spigotmc.SpigotConfig.silentCommandBlocks);
+        assertEquals(true, org.spigotmc.SpigotConfig.logCommands);
+        assertEquals(12, org.spigotmc.SpigotConfig.playerSample);
+        assertEquals("Server is restarting", org.spigotmc.SpigotConfig.restartMessage);
+        assertEquals(java.util.List.of("/skill"), org.spigotmc.SpigotConfig.spamExclusions);
+    }
 }

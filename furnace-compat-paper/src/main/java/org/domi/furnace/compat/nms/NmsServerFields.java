@@ -65,4 +65,26 @@ public final class NmsServerFields {
 
     /** {@code ServerPlayerGameMode.level}: 그 플레이어가 있는 월드(바닐라는 월드를 옮길 때 이 필드를 맞춘다). */
     public static ServerLevel gameModeLevel(ServerPlayerGameMode self) { return self.compatPlayer().serverLevel(); }
+
+    /** {@code CommandSourceStack.worldPosition}: 손 getPosition 과 같은 값(출처의 위치). */
+    public static net.minecraft.world.phys.Vec3 stackWorldPosition(CommandSourceStack self) { return self.getPosition(); }
+
+    /** {@code CommandSourceStack.level}: 손 getLevel 과 같은 값. */
+    public static ServerLevel stackLevel(CommandSourceStack self) { return self.getLevel(); }
+
+    /** {@code CommandSourceStack.entity}: 손 getEntity 와 같은 값(엔티티 출처가 아니면 null). */
+    public static net.minecraft.world.entity.Entity stackEntity(CommandSourceStack self) { return self.getEntity(); }
+
+    /** {@code CommandSourceStack.rotation}: 손 getRotation 과 같은 값. */
+    public static net.minecraft.world.phys.Vec2 stackRotation(CommandSourceStack self) { return self.getRotation(); }
+
+    /**
+     * {@code CommandSourceStack.displayName}: 콘솔은 바닐라 {@code MinecraftServer#createCommandSourceStack} 처럼 글자 "Server".
+     * 엔티티 출처는 바닐라 {@code Entity#getDisplayName}(팀 꾸밈·마우스 올림 글)이 여기 없어 거절한다.
+     */
+    public static net.minecraft.network.chat.Component stackDisplayName(CommandSourceStack self) {
+        var sender = self.getBukkitSender();
+        if (sender instanceof org.bukkit.command.ConsoleCommandSender) return net.minecraft.network.chat.Component.literal("Server");
+        throw new UnsupportedNmsCall("CommandSourceStack.displayName", "the display name of a " + sender.getClass().getSimpleName() + " source is not linked here (only the console)");
+    }
 }

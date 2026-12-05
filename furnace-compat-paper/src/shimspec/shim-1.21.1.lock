@@ -10,11 +10,16 @@ M	net/minecraft/commands/CommandSource	acceptsSuccess	()Z	1025	-
 M	net/minecraft/commands/CommandSource	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V	1025	-
 M	net/minecraft/commands/CommandSource	shouldInformAdmins	()Z	1025	-
 C	net/minecraft/commands/CommandSourceStack	33	java/lang/Object	net/minecraft/commands/ExecutionCommandSource,net/minecraft/commands/SharedSuggestionProvider,io/papermc/paper/command/brigadier/PaperCommandSourceStack	Ljava/lang/Object;Lnet/minecraft/commands/ExecutionCommandSource<Lnet/minecraft/commands/CommandSourceStack;>;Lnet/minecraft/commands/SharedSuggestionProvider;Lio/papermc/paper/command/brigadier/PaperCommandSourceStack;	-	paper-server-1.21.1
+F	net/minecraft/commands/CommandSourceStack	displayName	Lnet/minecraft/network/chat/Component;	18	-
+F	net/minecraft/commands/CommandSourceStack	entity	Lnet/minecraft/world/entity/Entity;	18	-
+F	net/minecraft/commands/CommandSourceStack	level	Lnet/minecraft/server/level/ServerLevel;	18	-
 F	net/minecraft/commands/CommandSourceStack	permissionLevel	I	18	-
+F	net/minecraft/commands/CommandSourceStack	rotation	Lnet/minecraft/world/phys/Vec2;	18	-
 F	net/minecraft/commands/CommandSourceStack	server	Lnet/minecraft/server/MinecraftServer;	18	-
 F	net/minecraft/commands/CommandSourceStack	silent	Z	18	-
 F	net/minecraft/commands/CommandSourceStack	source	Lnet/minecraft/commands/CommandSource;	17	-
 F	net/minecraft/commands/CommandSourceStack	textName	Ljava/lang/String;	18	-
+F	net/minecraft/commands/CommandSourceStack	worldPosition	Lnet/minecraft/world/phys/Vec3;	18	-
 C	net/minecraft/commands/ExecutionCommandSource	1537	java/lang/Object	-	<T::Lnet/minecraft/commands/ExecutionCommandSource<TT;>;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/commands/SharedSuggestionProvider	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/ArgumentSignatures	65585	java/lang/Record	-	-	-	paper-server-1.21.1
