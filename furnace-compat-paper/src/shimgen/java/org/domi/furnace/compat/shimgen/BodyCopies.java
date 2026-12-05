@@ -6,6 +6,8 @@
 // - 필드: 정적은 값이 있는 것만. 인스턴스 필드는 객체가 바닐라 생성자로만 만들어지는 클래스의 것만(손 shim 이 ShimCtor 로 감싸 만드는
 //   클래스·그 조상의 필드는 비어 있으므로 안 된다). 필드 리다이렉트 거울은 안 된다.
 // - 다른 클래스의 private 은 Paper 에서 같은 nest(바깥·안쪽 클래스)이고 셋 다 순수 껍데기일 때만 — 쓸 때 nest 속성을 Paper 와 같게 붙인다(3차).
+// - 손 shim 에 없는(또는 비어 있는) 인스턴스 필드는 Paper 의 단순 접근자(몸통이 그 필드 읽기·쓰기 하나뿐, 하위가 덮지 않음)가 shim 에서 살아 있으면
+//   그 호출로 바꿔 옮긴다(4차) — getfield X.random → invokevirtual X.getRandom().
 // - 람다는 같은 클래스의 합성 몸통(lambda$…)도 같이 옮기되 손 shim 의 javac 람다와 이름이 겹치지 않게 lambda$copy$… 로 바꾼다.
 // - 한 번 걸러진 메서드에 기대는 메서드도 걸러진다(가장 큰 고정점: 서로 부르는 메서드도 함께 살아남는다).
 // - 값 없는 정적 필드(2차): Paper <clinit> 을 스택이 빈 자리마다 잘라, 그 필드만 넣는 곧은 조각(분기·지역 변수·try 없음)을 메서드처럼
@@ -101,6 +103,7 @@ final class BodyCopies {
         final Set<Key> needs = new LinkedHashSet<>();    // 살아 남아야 하는 다른 후보(복사될 메서드)
         final Set<String> needCtorsOf = new LinkedHashSet<>();   // 생성자가 전부 살아 있어야 하는 클래스(인스턴스 필드)
         final Set<Key> lambdas = new LinkedHashSet<>();  // 같이 옮길 합성 람다 몸통
+        final Map<String, String[]> acc = new HashMap<>();   // 이 몸통에서 접근자로 바꿀 필드 접근("소유.이름:서술자|op" → {이름, 서술자})
 
         void dead(String why, String on) {
             if (dead == null) {
@@ -236,15 +239,8 @@ final class BodyCopies {
      */
     private String overrideHole(Key k, int acc) {
         if (k.name().equals("<init>") || (acc & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) != 0) return null;
-        if (paperSubs == null) {
-            paperSubs = new HashMap<>();
-            for (var c : g.paper.classes().values()) {
-                if (c.superName() != null) paperSubs.computeIfAbsent(c.superName(), x -> new ArrayList<>()).add(c.name());
-                for (String i : c.interfaces()) paperSubs.computeIfAbsent(i, x -> new ArrayList<>()).add(c.name());
-            }
-        }
         String key = k.name() + k.desc();
-        ArrayDeque<String> todo = new ArrayDeque<>(paperSubs.getOrDefault(k.owner(), List.of()));
+        ArrayDeque<String> todo = new ArrayDeque<>(subs().getOrDefault(k.owner(), List.of()));
         Set<String> seen = new HashSet<>();
         while (!todo.isEmpty()) {
             String sub = todo.poll();
@@ -258,12 +254,23 @@ final class BodyCopies {
                 if (sm != null && !sm.methods.containsKey(key)) return sub;
                 continue;   // 그 아래는 S 가 정한다
             }
-            todo.addAll(paperSubs.getOrDefault(sub, List.of()));
+            todo.addAll(subs().getOrDefault(sub, List.of()));
         }
         return null;
     }
 
     private Map<String, List<String>> paperSubs;
+
+    private Map<String, List<String>> subs() {
+        if (paperSubs == null) {
+            paperSubs = new HashMap<>();
+            for (var c : g.paper.classes().values()) {
+                if (c.superName() != null) paperSubs.computeIfAbsent(c.superName(), x -> new ArrayList<>()).add(c.name());
+                for (String i : c.interfaces()) paperSubs.computeIfAbsent(i, x -> new ArrayList<>()).add(c.name());
+            }
+        }
+        return paperSubs;
+    }
 
     /** 복사 범위: NMS 와 바닐라 jar 의 Mojang 수학. CraftBukkit 은 T-264 계층 규칙(살아 있는 API 기록 등)을 따로 거치므로 넣지 않는다. */
     private static boolean copyScope(String n) {
@@ -757,7 +764,111 @@ final class BodyCopies {
         d.needs.add(t);
     }
 
+    /** 필드 접근: 바로 읽고 쓸 수 없으면(손 shim 에 없는 필드 등) Paper 의 단순 접근자(getX/setX — 몸통이 그 필드 읽기·쓰기 하나뿐)로 바꿔 본다. */
     private void field(Deps d, Key self, int op, String owner, String name, String desc) {
+        Deps t = new Deps();
+        fieldDirect(t, self, op, owner, name, desc);
+        if (t.dead == null || op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC || self.name().equals("<init>") || isSlice(self)
+                || !(t.dead.startsWith("field missing") || t.dead.startsWith("instance field") || t.dead.startsWith("field redirect mirror"))) {
+            merge(d, t);
+            return;
+        }
+        String[] acc = accessor(self, op, owner, name, desc);
+        if (acc == null) {
+            merge(d, t);
+            return;
+        }
+        Deps a = new Deps();
+        method(a, self, Opcodes.INVOKEVIRTUAL, owner, acc[0], acc[1]);
+        // 접근자는 이미 shim 에 살아 있어야 한다(손·연결·라이브러리). 복사 후보면 같은 필드 길이 죽었거나 자기 자신을 부른다.
+        if (a.dead != null || !a.needs.isEmpty() || !a.needCtorsOf.isEmpty()) {
+            merge(d, t);
+            return;
+        }
+        merge(d, a);
+        d.acc.put(owner + "." + name + ":" + desc + "|" + op, acc);
+        viaAccessorCount++;
+    }
+
+    private static void merge(Deps d, Deps t) {
+        if (t.dead != null) d.dead(t.dead, t.deadOn);
+        d.needs.addAll(t.needs);
+        d.needCtorsOf.addAll(t.needCtorsOf);
+        d.lambdas.addAll(t.lambdas);
+        d.acc.putAll(t.acc);
+    }
+
+    int viaAccessorCount;
+    private final Map<String, String[]> accessorMemo = new HashMap<>();
+
+    /**
+     * Paper 에서 이 인스턴스 필드를 선언한 클래스의 단순 접근자: 읽기는 {@code aload0; getfield; xreturn} 만인 ()X, 쓰기는
+     * {@code aload0; xload1; putfield; return} 만인 (X)V. 어느 Paper 하위 클래스도 덮지 않고, 부르는 쪽에서 접근할 수 있어야 한다(public 또는 같은 패키지).
+     */
+    private String[] accessor(Key self, int op, String owner, String name, String desc) {
+        String memo = owner + "." + name + ":" + desc + "|" + op;
+        String[] r;
+        if (accessorMemo.containsKey(memo)) r = accessorMemo.get(memo);
+        else {
+            r = findAccessor(owner, name, desc, op == Opcodes.GETFIELD);
+            accessorMemo.put(memo, r);
+        }
+        if (r == null) return null;
+        boolean pub = (Integer.parseInt(r[2]) & Opcodes.ACC_PUBLIC) != 0;
+        if (!pub && !pkg(r[3]).equals(pkg(self.owner()))) return null;
+        return r;
+    }
+
+    private static String pkg(String n) { return n.lastIndexOf('/') < 0 ? "" : n.substring(0, n.lastIndexOf('/')); }
+
+    private String[] findAccessor(String owner, String name, String desc, boolean get) {
+        for (String s = owner; s != null; ) {
+            ClassNode cn = paperNode(s);
+            if (cn == null) return null;
+            boolean declares = false;
+            for (var f : cn.fields) if (f.name.equals(name) && f.desc.equals(desc) && (f.access & Opcodes.ACC_STATIC) == 0) declares = true;
+            if (!declares) {
+                s = cn.superName;
+                continue;
+            }
+            Type ft = Type.getType(desc);
+            for (MethodNode m : cn.methods) {
+                if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_ABSTRACT)) != 0) continue;
+                if (!m.desc.equals(get ? "()" + desc : "(" + desc + ")V")) continue;
+                List<AbstractInsnNode> real = new ArrayList<>();
+                for (AbstractInsnNode in : m.instructions) if (in.getOpcode() >= 0) real.add(in);
+                boolean ok = get
+                        ? real.size() == 3 && isThis(real.get(0)) && fieldIs(real.get(1), Opcodes.GETFIELD, cn.name, name, desc) && real.get(2).getOpcode() == ft.getOpcode(Opcodes.IRETURN)
+                        : real.size() == 4 && isThis(real.get(0)) && real.get(1) instanceof VarInsnNode v && v.var == 1 && v.getOpcode() == ft.getOpcode(Opcodes.ILOAD)
+                                && fieldIs(real.get(2), Opcodes.PUTFIELD, cn.name, name, desc) && real.get(3).getOpcode() == Opcodes.RETURN;
+                if (!ok || overriddenBelow(cn.name, m.name + m.desc)) continue;
+                return new String[] {m.name, m.desc, Integer.toString(m.access), cn.name};
+            }
+            return null;
+        }
+        return null;
+    }
+
+    private static boolean isThis(AbstractInsnNode in) { return in instanceof VarInsnNode v && v.getOpcode() == Opcodes.ALOAD && v.var == 0; }
+
+    private static boolean fieldIs(AbstractInsnNode in, int op, String owner, String name, String desc) {
+        return in instanceof FieldInsnNode f && f.getOpcode() == op && f.owner.equals(owner) && f.name.equals(name) && f.desc.equals(desc);
+    }
+
+    /** Paper 의 어느 하위 클래스(인터페이스 구현 포함)가 이 메서드를 다시 선언하는가. */
+    private boolean overriddenBelow(String cls, String key) {
+        ArrayDeque<String> todo = new ArrayDeque<>(subs().getOrDefault(cls, List.of()));
+        Set<String> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            String sub = todo.poll();
+            if (!seen.add(sub)) continue;
+            for (var m : g.paper.members(sub)) if (m.kind() == 'M' && (m.name() + m.desc()).equals(key) && (m.access() & Opcodes.ACC_STATIC) == 0) return true;
+            todo.addAll(subs().getOrDefault(sub, List.of()));
+        }
+        return false;
+    }
+
+    private void fieldDirect(Deps d, Key self, int op, String owner, String name, String desc) {
         if (!needClass(d, owner) || !needType(d, Type.getType(desc))) return;
         boolean isStatic = op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC;
         if (isSlice(self) && op == Opcodes.PUTSTATIC) {
@@ -1218,7 +1329,7 @@ final class BodyCopies {
                     Key k = want.get(name + descriptor);
                     if (k == null) return super.visitMethod(access, name, descriptor, signature, exceptions);
                     MethodVisitor mv = cv.visitMethod(access, name, descriptor, signature, exceptions);
-                    emit(mv, n, paperMethod(k));
+                    emit(mv, n, paperMethod(k), deps.get(k).acc);
                     return null;   // 던지는 몸통·@NmsShellMember 는 버린다
                 }
 
@@ -1227,7 +1338,7 @@ final class BodyCopies {
                     for (Key l : lambdas) {
                         MethodNode mn = paperMethod(l);
                         MethodVisitor mv = cv.visitMethod(mn.access, rename(l.name()), mn.desc, mn.signature, null);
-                        emit(mv, n, mn);
+                        emit(mv, n, mn, deps.get(l).acc);
                     }
                     if (!sl.isEmpty() && !hadClinit[0]) {
                         MethodVisitor mv = cv.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
@@ -1278,7 +1389,7 @@ final class BodyCopies {
     // (필드는 옮기기 전처럼 빈 채). 프레임은 펼친 꼴(F_NEW, 지역 변수 없음): 클래스를 EXPAND_FRAMES 로 읽어 다시 쓴다.
     private InsnList sliceCode(String owner, List<Key> sl, List<TryCatchBlockNode> handlers) {
         MethodNode tmp = new MethodNode(Opcodes.ASM9, Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
-        MethodVisitor r = renamer(owner, tmp);
+        MethodVisitor r = renamer(owner, tmp, Map.of());
         for (Key k : sl) {
             org.objectweb.asm.tree.LabelNode start = new org.objectweb.asm.tree.LabelNode(), end = new org.objectweb.asm.tree.LabelNode(),
                     handler = new org.objectweb.asm.tree.LabelNode(), next = new org.objectweb.asm.tree.LabelNode();
@@ -1308,9 +1419,9 @@ final class BodyCopies {
     }
 
     /** Paper 몸통을 그대로(프레임 포함, 디버그 정보 없이) 쓴다. 같은 클래스의 합성 람다 이름만 바꾼다. */
-    private static void emit(MethodVisitor mv, String owner, MethodNode mn) {
+    private static void emit(MethodVisitor mv, String owner, MethodNode mn, Map<String, String[]> acc) {
         MethodNode copy = new MethodNode(Opcodes.ASM9, mn.access, mn.name, mn.desc, mn.signature, null);
-        mn.accept(renamer(owner, copy));
+        mn.accept(renamer(owner, copy, acc));
         mv.visitCode();
         copy.instructions.accept(mv);
         for (TryCatchBlockNode tc : copy.tryCatchBlocks) tc.accept(mv);
@@ -1318,8 +1429,15 @@ final class BodyCopies {
         mv.visitEnd();
     }
 
-    private static MethodVisitor renamer(String owner, MethodVisitor copy) {
+    private static MethodVisitor renamer(String owner, MethodVisitor copy, Map<String, String[]> viaAccessor) {
         return new MethodVisitor(Opcodes.ASM9, copy) {
+            @Override
+            public void visitFieldInsn(int opcode, String o, String name, String descriptor) {
+                String[] acc = viaAccessor.get(o + "." + name + ":" + descriptor + "|" + opcode);
+                if (acc != null) super.visitMethodInsn(Opcodes.INVOKEVIRTUAL, o, acc[0], acc[1], false);   // 같은 스택 효과(받는 객체 → 값 / 받는 객체·값 → 없음)
+                else super.visitFieldInsn(opcode, o, name, descriptor);
+            }
+
             @Override
             public void visitMethodInsn(int opcode, String o, String name, String descriptor, boolean isInterface) {
                 super.visitMethodInsn(opcode, o, o.equals(owner) && name.startsWith(LAMBDA_PREFIX) ? rename(name) : name, descriptor, isInterface);
@@ -1343,7 +1461,7 @@ final class BodyCopies {
     String summary() {
         return "body copies: " + (copiedShells + copiedMerged) + " methods (" + copiedShells + " in shells, " + copiedMerged + " merged into hand shims, "
                 + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + copiedStatics + " static field values of " + staticCandidates
-                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + paperDiffers + " analysed bodies use Paper-only API";
+                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + viaAccessorCount + " field accesses via accessors; " + paperDiffers + " analysed bodies use Paper-only API";
     }
 
     /** 보고서 절 + 빌드 폴더의 목록(이름 들어감 — 커밋하지 않는다). */
