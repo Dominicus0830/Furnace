@@ -19,7 +19,7 @@ public class MangrovePropaguleBlock extends SaplingBlock {
     public MangrovePropaguleBlock(int block) { super(block); }
 
     @Override
-    protected boolean mayPlaceOn(int state, BlockLevel level, Pos pos) { return super.mayPlaceOn(state, level, pos) || B.is(state, CLAY); }
+    public boolean mayPlaceOn(int state, BlockLevel level, Pos pos) { return super.mayPlaceOn(state, level, pos) || B.is(state, CLAY); }
 
     @Override
     public int getStateForPlacement(PlaceContext ctx) {

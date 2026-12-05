@@ -59,4 +59,7 @@ public class LecternMenu extends AbstractContainerMenu {
     @Override public ItemStack quickMoveStack(MenuPlayer player, int index) { return ItemStack.EMPTY; }
 
     @Override public boolean stillValid(MenuPlayer player) { return lectern.stillValid(player); }
+
+    /** 바닐라 {@code LecternMenu#getPage}: 데이터 칸 0. */
+    public int getPage() { return dataValue(0); }
 }

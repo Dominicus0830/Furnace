@@ -344,6 +344,38 @@ public abstract non-sealed class Entity implements Rider {
 
     public double eyeY() { return y + dimEye; }
 
+    /** getEyePosition(): 눈 위치. */
+    public final Vec3 getEyePosition() { return new Vec3(x, eyeY(), z); }
+
+    /** getEyePosition(partialTick): 이전 틱과 지금 위치를 섞고 눈높이를 더한다(Mth.lerp 는 a + t*(b-a)). */
+    public final Vec3 getEyePosition(float partialTick) {
+        double t = partialTick;
+        return new Vec3(xo + t * (x - xo), yo + t * (y - yo) + (double) dimEye, zo + t * (z - zo));
+    }
+
+    /** getPosition(partialTick). */
+    public final Vec3 getPosition(float partialTick) {
+        double t = partialTick;
+        return new Vec3(xo + t * (x - xo), yo + t * (y - yo), zo + t * (z - zo));
+    }
+
+    /** getViewXRot(partialTick): 1 이면 지금 값, 아니면 이전 틱과 섞는다. */
+    public float getViewXRot(float partialTick) { return partialTick == 1.0F ? xRot : xRotO + partialTick * (xRot - xRotO); }
+
+    /** getViewYRot(partialTick). */
+    public float getViewYRot(float partialTick) { return partialTick == 1.0F ? yRot : yRotO + partialTick * (yRot - yRotO); }
+
+    /** calculateViewVector(xRot, yRot). */
+    public final Vec3 calculateViewVector(float xRot, float yRot) {
+        float f = xRot * (float) (Math.PI / 180.0), g = -yRot * (float) (Math.PI / 180.0);
+        float h = org.domi.furnace.server.block.Dir.cos(g), i = org.domi.furnace.server.block.Dir.sin(g);
+        float j = org.domi.furnace.server.block.Dir.cos(f), k = org.domi.furnace.server.block.Dir.sin(f);
+        return new Vec3(i * j, -k, h * j);
+    }
+
+    /** getViewVector(partialTick). */
+    public final Vec3 getViewVector(float partialTick) { return calculateViewVector(getViewXRot(partialTick), getViewYRot(partialTick)); }
+
     /** 바닐라 getEyeHeight: 지금 몸 크기의 눈높이. */
     public float eyeHeight() { return dimEye; }
 

@@ -284,6 +284,8 @@ class PortBridgeEntityCoreTest {
         Entity wither = spawn(EntityType.WITHER);
         var sWither = serverOf(wither, org.domi.furnace.server.entity.WitherBoss.class);
         assertEquals(on(sWither::isPowered), on(() -> EntityCorePorts.WitherBoss$isPowered(wither)));
+        // 위더는 소환 뒤 220틱에 폭발한다 — 같은 서버를 쓰는 다른 시험의 엔티티를 날리지 않게 바로 치운다.
+        run(() -> sWither.remove(org.domi.furnace.server.entity.Entity.RemovalReason.DISCARDED));
 
         Entity cod = spawn(EntityType.COD);
         var sCod = serverOf(cod, org.domi.furnace.server.entity.AbstractSchoolingFish.class);
@@ -520,6 +522,7 @@ class PortBridgeEntityCoreTest {
         run(() -> EntityCorePorts.WitherBoss$setAlternativeTarget(wither, 1, 42));
         assertEquals(42, (int) on(() -> sW.getAlternativeTarget(1)));
         assertEquals(42, (int) on(() -> EntityCorePorts.WitherBoss$getAlternativeTarget(wither, 1)));
+        run(() -> sW.remove(org.domi.furnace.server.entity.Entity.RemovalReason.DISCARDED));
 
         Entity boat = spawn(EntityType.BOAT);
         var sB = serverOf(boat, org.domi.furnace.server.entity.Boat.class);
@@ -533,7 +536,7 @@ class PortBridgeEntityCoreTest {
         Entity arm = spawn(EntityType.ARMADILLO);
         var sA = serverOf(arm, org.domi.furnace.server.entity.Armadillo.class);
         assertEquals(on(sA::isScared), on(() -> EntityCorePorts.Armadillo$isScared(arm)));
-        Entity creeper = spawn(EntityType.CREEPER);
+        Entity creeper = spawnNoTick(EntityType.CREEPER);   // 틱 돌면 곁의 시험 플레이어 옆에서 터져 다른 시험 엔티티를 지운다
         var sC = serverOf(creeper, org.domi.furnace.server.entity.Creeper.class);
         assertEquals(on(sC::canDropMobsSkull), on(() -> EntityCorePorts.Creeper$canDropMobsSkull(creeper)));
         Entity slime = spawn(EntityType.SLIME);
@@ -710,5 +713,23 @@ class PortBridgeEntityCoreTest {
         int viaServer = on(() -> sP.portalCooldown);
         run(() -> EntityCorePorts.Entity$setPortalCooldown(pig));
         assertEquals(viaServer, (int) on(() -> sP.portalCooldown));
+    }
+
+    /** 10차: 새로 채운 서버 메서드와 읽기 줄 — 스텁과 서버 직접 호출이 같다. */
+    @Test
+    void batchTenLines() {
+        Entity zombie = spawnNoTick(EntityType.ZOMBIE);
+        var sZ = serverOf(zombie, org.domi.furnace.server.entity.LivingEntity.class);
+        assertEquals((float) on(sZ::getAbsorptionAmount), (float) on(() -> EntityCorePorts.LivingEntity$getAbsorptionAmount(zombie)));
+        assertEquals((int) on(() -> (int) Math.floor(sZ.attributeValue(org.domi.furnace.server.attribute.Attribute.ARMOR))),
+                (int) on(() -> EntityCorePorts.LivingEntity$getArmorValue(zombie)));
+        Entity ar = spawnNoTick(EntityType.ARMADILLO);
+        var sAr = serverOf(ar, org.domi.furnace.server.entity.Armadillo.class);
+        assertEquals(on(sAr::shouldHideInShell), on(() -> EntityCorePorts.Armadillo$shouldHideInShell(ar)));
+        assertEquals(on(sAr::shouldSwitchToScaredState), on(() -> EntityCorePorts.Armadillo$shouldSwitchToScaredState(ar)));
+        Entity vi = spawnNoTick(EntityType.VILLAGER);
+        var sVi = serverOf(vi, org.domi.furnace.server.entity.Villager.class);
+        assertEquals(on(() -> sVi.wantsToSpawnGolem(0L)), on(() -> EntityCorePorts.Villager$wantsToSpawnGolem(vi, 0L)));
+        assertEquals(on(() -> sVi.isInWater()), on(() -> EntityCorePorts.Entity$isInWater(vi)));
     }
 }

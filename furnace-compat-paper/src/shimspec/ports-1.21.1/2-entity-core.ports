@@ -444,3 +444,17 @@ class net.minecraft.world.entity.Entity = entity.Entity kind=entity
   isInWaterRainOrBubble()Z -> isInWaterRainOrBubble check=entity
   isInWaterOrBubble()Z -> isInWaterOrBubble check=entity
   setPortalCooldown()V -> setPortalCooldown check=entity
+# 10차(12-05): 읽기 줄 + 서버가 같은 일을 하는 메서드가 없던 것을 바닐라 식으로 채움(LivingEntity.getAbsorptionAmount·getArmorValue, ItemEntity.hasPickUpDelay — Paper 바이트코드 확인).
+#   Armadillo·Villager·Entity 읽기 줄은 Paper 와 같음을 javap 로 확인. 뺀 것: Entity.isPushable(Paper 는 isCollidable(false) — 서버 몸통 다름), Villager.shouldRestock(재설정 부작용 몸통 따로 확인).
+class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
+  getAbsorptionAmount()F -> getAbsorptionAmount check=entity
+  getArmorValue()I -> getArmorValue check=entity
+class net.minecraft.world.entity.item.ItemEntity = entity.ItemEntity kind=entity
+  hasPickUpDelay()Z -> hasPickUpDelay check=entity
+class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
+  shouldHideInShell()Z -> shouldHideInShell check=entity
+  shouldSwitchToScaredState()Z -> shouldSwitchToScaredState check=entity
+class net.minecraft.world.entity.npc.Villager = entity.Villager kind=entity
+  wantsToSpawnGolem(J)Z -> wantsToSpawnGolem check=entity
+class net.minecraft.world.entity.Entity = entity.Entity kind=entity
+  isInWater()Z -> isInWater check=entity

@@ -15,6 +15,10 @@ public class MerchantMenu extends AbstractContainerMenu {
     private final Merchant trader;
     private final TradeContainer tradeContainer;
     private final MenuPlayer owner;
+    // 바닐라처럼 서버 쪽 창은 이 셋을 직접 쓰지 않는다(클라이언트 표시용 — 플러그인이 설정자로만 바꾼다). 처음 값은 바닐라와 같은 0·false.
+    private volatile int merchantLevel;
+    private volatile boolean showProgressBar;
+    private volatile boolean canRestock;
 
     public MerchantMenu(int containerId, Container playerInventory, MenuPlayer owner, Merchant trader) {
         super("minecraft:merchant", containerId);
@@ -291,4 +295,31 @@ public class MerchantMenu extends AbstractContainerMenu {
 
         private static ItemStack[] swap(ItemStack[] t) { return t == null ? null : new ItemStack[]{t[1], t[0]}; }
     }
+
+    /** 바닐라 {@code MerchantMenu#getTraderLevel}. */
+    public int getTraderLevel() { return merchantLevel; }
+
+    /** 바닐라 {@code MerchantMenu#setMerchantLevel}. */
+    public void setMerchantLevel(int level) { this.merchantLevel = level; }
+
+    /** 바닐라 {@code MerchantMenu#showProgressBar}. */
+    public boolean showProgressBar() { return showProgressBar; }
+
+    /** 바닐라 {@code MerchantMenu#setShowProgressBar}. */
+    public void setShowProgressBar(boolean show) { this.showProgressBar = show; }
+
+    /** 바닐라 {@code MerchantMenu#canRestock}. */
+    public boolean canRestock() { return canRestock; }
+
+    /** 바닐라 {@code MerchantMenu#setCanRestock}. */
+    public void setCanRestock(boolean canRestock) { this.canRestock = canRestock; }
+
+    /** 바닐라 {@code MerchantMenu#getTraderXp}: 상대 상인의 경험치. */
+    public int getTraderXp() { return trader.villagerXp(); }
+
+    /** 바닐라 {@code MerchantMenu#setXp}: 상대 상인의 경험치를 덮어쓴다. */
+    public void setXp(int xp) { trader.overrideXp(xp); }
+
+    /** 바닐라 {@code MerchantMenu#getFutureTraderXp}: 지금 고른 거래가 주게 될 경험치. */
+    public int getFutureTraderXp() { return tradeContainer.futureXp(); }
 }

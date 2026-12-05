@@ -27,4 +27,7 @@ public class ChestMenu extends ContainerBackedMenu {
     }
 
     public int rows() { return rows; }
+
+    /** 바닐라 {@code ChestMenu#getRowCount}. */
+    public int getRowCount() { return rows; }
 }

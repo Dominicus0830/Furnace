@@ -152,9 +152,10 @@ public final class PortGen {
         return switch (m.rk()) {
             case VALUE -> m.rval().neutral();
             case VOID, PRIM -> PortSpec.primName(m.ret());
+            case STATE -> "int";   // 상태 번호(호환 쪽이 Block.stateById 로 shim BlockState 로 바꾼다)
             case STRING -> "String";
             case UUID -> "java.util.UUID";
-            case DIR, STATE -> "int";
+            case DIR -> "int";
             case ENUM -> "String";
             case VEC3 -> VEC3;
             case POS -> API_POS;

@@ -12,3 +12,30 @@ class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContain
   setData(II)V -> setData check=menu
   suppressRemoteUpdates()V -> suppressRemoteUpdates check=menu
   resumeRemoteUpdates()V -> resumeRemoteUpdates check=menu
+# 창 getter(2026-12-05): 서버 창 클래스에 바닐라 몸통(데이터 칸 읽기 등)을 채워 두고 거울 객체가 메뉴 잠금 안에서 부른다
+class net.minecraft.world.inventory.ChestMenu = menu.ChestMenu kind=menu
+  getRowCount()I -> getRowCount check=menu
+class net.minecraft.world.inventory.BeaconMenu = menu.BeaconMenu kind=menu
+  getLevels()I -> getLevels check=menu
+class net.minecraft.world.inventory.BrewingStandMenu = menu.BrewingStandMenu kind=menu
+  getBrewingTicks()I -> getBrewingTicks check=menu
+  getFuel()I -> getFuel check=menu
+class net.minecraft.world.inventory.LecternMenu = menu.LecternMenu kind=menu
+  getPage()I -> getPage check=menu
+class net.minecraft.world.inventory.EnchantmentMenu = menu.EnchantmentMenu kind=menu
+  getEnchantmentSeed()I -> getEnchantmentSeed check=menu
+class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
+  getNumRecipes()I -> getNumRecipes check=menu
+  hasInputItem()Z -> hasInputItem check=menu
+class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
+  getTraderLevel()I -> getTraderLevel check=menu
+  setMerchantLevel(I)V -> setMerchantLevel check=menu
+  showProgressBar()Z -> showProgressBar check=menu
+  setShowProgressBar(Z)V -> setShowProgressBar check=menu
+  canRestock()Z -> canRestock check=menu
+  setCanRestock(Z)V -> setCanRestock check=menu
+  getTraderXp()I -> getTraderXp check=menu
+  setXp(I)V -> setXp check=menu
+  getFutureTraderXp()I -> getFutureTraderXp check=menu
+class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
+  setSlotState(IZ)V -> setSlotState check=menu

@@ -1,0 +1,8 @@
+#furnace-ports 1 1.21.1 area=9
+# 이식 줄 — NBT·자원·코어·유틸 영역. 형식: src/shimspec/ports-<판>/README.md
+# UUIDUtil.createOfflinePlayerUUID(name): 바닐라 = UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(UTF_8)) — 서버 GameProfile.offlineUuid 가 같은 식(javap 확인)
+class net.minecraft.core.UUIDUtil = players.GameProfile kind=value
+  static createOfflinePlayerUUID(Ljava/lang/String;)Ljava/util/UUID; -> offlineUuid check=pure
+# Mth.createInsecureUUID(): 바닐라 = createInsecureUUID(RANDOM)(RANDOM=RandomSource.create()) — 첫 nextLong & -61441 | 0x4000, 둘째 & (2^62-1) | MIN. 서버 InsecureUuid 가 같은 식(공용 난수는 잠금)
+class net.minecraft.util.Mth = players.InsecureUuid kind=value
+  static createInsecureUUID()Ljava/util/UUID; -> createInsecureUUID check=pure
