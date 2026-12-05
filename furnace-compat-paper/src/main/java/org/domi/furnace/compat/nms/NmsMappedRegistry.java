@@ -81,6 +81,24 @@ public class NmsMappedRegistry<T> implements net.minecraft.core.WritableRegistry
         return h;
     }
 
+    /**
+     * 만든 뒤 한 번 — 이름의 값을 바꾼다(번호·키는 그대로, 손잡이는 새것). Paper 몸통이 만든 값으로 자리 값을 갈아 끼울 때만 쓴다.
+     */
+    protected final void replaceValue(ResourceLocation location, T value) {
+        Holder.Reference<T> old = byLocation.get(location);
+        if (old == null || old.value() == value) return;
+        Integer id = idOf.remove(old.value());
+        holderOf.remove(old.value());
+        Holder.Reference<T> h = new Holder.Reference<>(old.key(), value);
+        if (id != null) {
+            byId.set(id, h);
+            idOf.put(value, id);
+        }
+        byLocation.put(location, h);
+        holderOf.put(value, h);
+        if (old == defaultValue) defaultValue = h;
+    }
+
     /** 읽기 고리({@link #beforeRead()}) 없이 이름으로 손잡이. */
     protected final Holder.Reference<T> getHolderRaw(ResourceLocation location) { return byLocation.get(location); }
 
@@ -135,6 +153,19 @@ public class NmsMappedRegistry<T> implements net.minecraft.core.WritableRegistry
     public Holder.Reference<T> register(ResourceKey<T> k, T value, net.minecraft.core.RegistrationInfo info) {
         throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
     }
+
+    /**
+     * 바닐라 클래스 초기화가 값을 만들며 부르면(블록·아이템 생성자) 묶이지 않은 손잡이를 준다 — 그 값은 등록 때 서버 값으로 바뀌어 버려진다.
+     * 그 밖(서버가 뜬 뒤 플러그인이 값을 만듦)은 바닐라 얼린 레지스트리처럼 "This registry can't create intrusive holders".
+     */
+    @Override
+    public Holder.Reference<T> createIntrusiveHolder(T value) {
+        if (!NmsRegistryWrites.bootstrapping()) throw new IllegalStateException("This registry can't create intrusive holders");
+        return Holder.Reference.furnaceIntrusive(value);
+    }
+
+    /** {@code Registry.register} 꼴(값을 돌려받는 등록)의 부트스트랩 등록 — 기본은 {@link #bootstrapRegister} 의 값. */
+    protected T bootstrapValue(ResourceKey<T> k, T value) { return bootstrapRegister(k, value).value(); }
 
     /**
      * 바닐라 클래스 초기화가 이 레지스트리에 등록할 때({@link NmsRegistryWrites}) — 서버 값으로 만든 이 레지스트리는 같은 이름의 값이 이미 있으므로

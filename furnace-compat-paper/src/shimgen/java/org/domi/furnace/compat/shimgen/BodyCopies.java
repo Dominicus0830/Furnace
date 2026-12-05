@@ -798,11 +798,11 @@ final class BodyCopies {
 
     /**
      * 12-05 레지스트리 연결: 서버 값으로 만든 손 레지스트리 가운데 같은 이름이면 서버 값을 돌려주는 것(BuiltInRegistries 필드 이름).
-     * 데이터 컴포넌트 종류는 뺀다 — 서버에 이어지지 않은 종류(Raw)는 Paper 가 만든 코덱 있는 종류와 값 형식이 달라 실행 때 거절된다.
+     * 데이터 컴포넌트 종류는 Paper 가 만든 종류를 그 이름 자리에 잇는다(값은 그 종류의 코덱으로 저장 꼴과 주고받음 — NmsDataComponentTypes).
      */
     static final Set<String> CONNECTED_REGISTRIES = Set.of("BLOCK", "ITEM", "ENTITY_TYPE", "FLUID", "BLOCK_ENTITY_TYPE", "SOUND_EVENT", "MOB_EFFECT",
             "ATTRIBUTE", "PARTICLE_TYPE", "POINT_OF_INTEREST_TYPE", "VILLAGER_TYPE", "VILLAGER_PROFESSION", "CAT_VARIANT", "FROG_VARIANT",
-            "MAP_DECORATION_TYPE", "CHUNK_STATUS");
+            "MAP_DECORATION_TYPE", "CHUNK_STATUS", "DATA_COMPONENT_TYPE");
     private static final String BUILT_IN_REGISTRIES = "net/minecraft/core/registries/BuiltInRegistries";
 
     /** 분석 중인 몸통(조각이 Registry.register 를 곧바로 부를 때 어느 레지스트리인지 본다). */
@@ -1681,6 +1681,33 @@ final class BodyCopies {
         out.put(n, cw.toByteArray());
     }
 
+    int copiedBridges;
+
+    /** Paper 클래스 n 의 다리 메서드(합성 인스턴스 메서드, 인자 싣기·형 맞추기·부르기·돌려주기뿐) 가운데 같은 클래스의 옮긴 메서드 하나만 부르는 것. */
+    private List<MethodNode> bridgesTo(String n, Set<String> targets) {
+        List<MethodNode> out = new ArrayList<>();
+        ClassNode pc = paperNode(n);
+        if (pc == null) return out;
+        for (MethodNode m : pc.methods) {
+            // Paper 의 Mojang 이름 jar 는 다리 표시(ACC_BRIDGE)를 잃고 합성(ACC_SYNTHETIC)만 남는다 — 몸통 꼴로 다리를 알아본다
+            if ((m.access & (Opcodes.ACC_BRIDGE | Opcodes.ACC_SYNTHETIC)) == 0 || (m.access & Opcodes.ACC_STATIC) != 0 || m.name.startsWith("<")) continue;
+            MethodInsnNode call = null;
+            int calls = 0;
+            for (AbstractInsnNode in : m.instructions) {
+                if (in instanceof MethodInsnNode mi) {
+                    calls++;
+                    call = mi;
+                } else if (in.getOpcode() >= 0 && !(in instanceof VarInsnNode) && !(in instanceof TypeInsnNode && in.getOpcode() == Opcodes.CHECKCAST)
+                        && !(in.getOpcode() >= Opcodes.IRETURN && in.getOpcode() <= Opcodes.RETURN)) {
+                    calls = -1;   // 다리 꼴(인자 싣기·형 맞추기·부르기·돌려주기)이 아니다
+                    break;
+                }
+            }
+            if (calls == 1 && call.owner.equals(n) && targets.contains(call.name + call.desc)) out.add(m);
+        }
+        return out;
+    }
+
     private void rewrite() {
         writeNests();
         for (var e : copied.entrySet()) {
@@ -1699,6 +1726,7 @@ final class BodyCopies {
             sl.sort(java.util.Comparator.comparingInt(k -> Integer.parseInt(k.desc().substring(1))));
             int sliceMax = sl.isEmpty() ? 0 : Math.max(2, clinitStack.getOrDefault(n, 0) + 1);
             boolean[] hadClinit = {false};
+            Set<String> present = new HashSet<>();
             ClassReader cr = new ClassReader(out.get(n));
             ClassWriter cw = new ClassWriter(cr, 0);
             cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
@@ -1716,6 +1744,7 @@ final class BodyCopies {
 
                 @Override
                 public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                    present.add(name + descriptor);
                     if (!sl.isEmpty() && name.equals("<clinit>") && descriptor.equals("()V")) {
                         hadClinit[0] = true;
                         MethodVisitor target = cv.visitMethod(access, name, descriptor, signature, exceptions);
@@ -1737,6 +1766,15 @@ final class BodyCopies {
 
                 @Override
                 public void visitEnd() {
+                    // javac 의 형 지움 다리(예: CacheLoader.load(Object) → load(Key)): 껍데기에는 없으니, 다리가 부르는 메서드가 이 클래스에 있으면(옮긴 몸통이든
+                    // 던지는 껍데기든) 다리도 옮긴다 — 없으면 상위 형(Guava·JDK·DFU)으로 부르는 곳이 껍데기 오류 대신 AbstractMethodError
+                    Set<String> targets = new HashSet<>(present);
+                    targets.addAll(want.keySet());
+                    for (MethodNode b : bridgesTo(n, targets)) {
+                        if (!present.add(b.name + b.desc)) continue;
+                        b.accept(cv);
+                        copiedBridges++;
+                    }
                     for (Key l : lambdas) {
                         MethodNode mn = paperMethod(l);
                         MethodVisitor mv = cv.visitMethod(mn.access, rename(l.name()), mn.desc, mn.signature, null);
@@ -1863,7 +1901,7 @@ final class BodyCopies {
     String summary() {
         return "body copies: " + (copiedShells + copiedMerged) + " methods (" + copiedShells + " in shells, " + copiedMerged + " merged into hand shims, "
                 + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + copiedStatics + " static field values of " + staticCandidates
-                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer; " + viaAccessorCount + " field accesses via accessors; " + paperDiffers + " analysed bodies use Paper-only API";
+                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer; " + viaAccessorCount + " field accesses via accessors; " + paperDiffers + " analysed bodies use Paper-only API; " + copiedBridges + " erasure bridges copied";
     }
 
     private Set<String> rootsOf(Key k, Map<Key, Set<String>> memo, Set<Key> stack) {

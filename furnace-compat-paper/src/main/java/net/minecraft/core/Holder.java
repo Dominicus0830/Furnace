@@ -84,34 +84,43 @@ public interface Holder<T> {
             this.value = value;
         }
 
-        public ResourceKey<T> key() { return key; }
+        /**
+         * 호환 모듈 전용 — 바닐라 클래스 초기화가 만든 값의 묶이지 않은 손잡이(바닐라 intrusive 손잡이). Furnace 의 내장 레지스트리는 서버 값에 이어져
+         * 그 값을 받지 않으므로 이름에 묶이지 않는다.
+         */
+        public static <T> Reference<T> furnaceIntrusive(T value) { return new Reference<>(null, value); }
+
+        public ResourceKey<T> key() {
+            if (key == null) throw new IllegalStateException("Trying to access unbound value '" + value + "' from registry");
+            return key;
+        }
 
         @Override
         public T value() { return value; }
 
         @Override
-        public boolean isBound() { return true; }
+        public boolean isBound() { return key != null; }
 
         @Override
-        public boolean is(ResourceLocation location) { return key.location().equals(location); }
+        public boolean is(ResourceLocation location) { return key().location().equals(location); }
 
         @Override
-        public boolean is(ResourceKey<T> other) { return key == other; }
+        public boolean is(ResourceKey<T> other) { return key() == other; }
 
         @Override
-        public boolean is(Predicate<ResourceKey<T>> predicate) { return predicate.test(key); }
+        public boolean is(Predicate<ResourceKey<T>> predicate) { return predicate.test(key()); }
 
         @Override
-        public boolean is(Holder<T> other) { return other.is(key); }
+        public boolean is(Holder<T> other) { return other.is(key()); }
 
         @Override
-        public boolean is(TagKey<T> tag) { return org.domi.furnace.compat.nms.NmsTags.isTagged(key, tag); }
+        public boolean is(TagKey<T> tag) { return key != null && org.domi.furnace.compat.nms.NmsTags.isTagged(key, tag); }
 
         @Override
-        public Stream<TagKey<T>> tags() { return org.domi.furnace.compat.nms.NmsTags.tagsOf(key); }
+        public Stream<TagKey<T>> tags() { return key == null ? Stream.of() : org.domi.furnace.compat.nms.NmsTags.tagsOf(key); }
 
         @Override
-        public Optional<ResourceKey<T>> unwrapKey() { return Optional.of(key); }
+        public Optional<ResourceKey<T>> unwrapKey() { return Optional.ofNullable(key); }
 
         @Override
         public Kind kind() { return Kind.REFERENCE; }

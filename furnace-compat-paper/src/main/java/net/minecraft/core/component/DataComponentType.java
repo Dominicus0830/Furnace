@@ -14,4 +14,10 @@ public interface DataComponentType<T> {
      * 바닐라 streamCodec(): 이 종류 값 하나의 네트워크 꼴 코덱(종류 번호는 붙이지 않는다). 읽고 쓰는 규칙은 서버의 바닐라 컴포넌트 코덱이다.
      */
     net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, T> streamCodec();
+
+    /**
+     * 바닐라 codec(): 값 하나의 저장 꼴 코덱, 저장하지 않는 종류(transient)는 null. Paper 몸통이 만든 종류는 그 코덱이고, shim 종류는 저장 꼴 SNBT
+     * 변환으로 만든 코덱이다.
+     */
+    com.mojang.serialization.Codec<T> codec();
 }
