@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * 블록 속성 추출. 두 파일:
  *  <출력1> 블록별: 이름 hasCollision explosionResistance requiresCorrectTool randomlyTicking friction speedFactor jumpFactor
  *          canOcclude ignitedByLava pushReaction replaceableProp dynamicShape offset soundType(volume,pitch,break,step,place,hit,fall) lootTable
+ *          forceSolidOn forceSolidOff spawnTerrainParticles offsetType(none·xz·xyz — 어긋남 함수가 세로 값을 내는가, 탐침 위치 넷)
  *  <출력2>(gzip) 상태별: id FULL CENTER RIGID(DUNSWE 비트 6자리씩) replaceable legacySolid blocksMotion hasBlockEntity hasAnalogOutput
  *          redstoneConductor suffocating viewBlocking hasPostProcess emissive lightEmission mapColorId
  * BlockBehaviour.Properties 의 필드를 직접 읽는다(패키지 비공개 필드라 리플렉션으로 읽는다).
@@ -34,7 +35,7 @@ public class ExportBlockProps {
         Registry<Block> reg = BuiltInRegistries.BLOCK;
         try (PrintWriter w = new PrintWriter(new OutputStreamWriter(new FileOutputStream(a[0]), "UTF-8"));
              PrintWriter s = new PrintWriter(new OutputStreamWriter(new GZIPOutputStream(new FileOutputStream(a[1])), "UTF-8"))) {
-            w.println("# 자동 생성: " + Vanilla.generator("ExportBlockProps") + ". 블록 hasCollision explosionResistance requiresCorrectTool randomlyTicking friction speedFactor jumpFactor canOcclude ignitedByLava pushReaction replaceable dynamicShape offset volume pitch break step place hit fall lootTable");
+            w.println("# 자동 생성: " + Vanilla.generator("ExportBlockProps") + ". 블록 hasCollision explosionResistance requiresCorrectTool randomlyTicking friction speedFactor jumpFactor canOcclude ignitedByLava pushReaction replaceable dynamicShape offset volume pitch break step place hit fall lootTable forceSolidOn forceSolidOff spawnTerrainParticles offsetType");
             s.println("# 자동 생성: " + Vanilla.generator("ExportBlockProps") + ". id FULL CENTER RIGID replaceable legacySolid blocksMotion hasBlockEntity hasAnalogOutput redstoneConductor suffocating viewBlocking hasPostProcess emissive light mapColor");
             for (Block block : reg) {
                 BlockBehaviour.Properties p = block.properties();
@@ -42,7 +43,8 @@ public class ExportBlockProps {
                 String[] snd = sounds(st);
                 w.println(reg.getKey(block) + " " + b((boolean) g(p, "hasCollision")) + " " + g(p, "explosionResistance") + " " + b((boolean) g(p, "requiresCorrectToolForDrops")) + " " + b((boolean) g(p, "isRandomlyTicking")) + " " + g(p, "friction") + " " + g(p, "speedFactor") + " " + g(p, "jumpFactor") + " " + b((boolean) g(p, "canOcclude"))
                         + " " + b((boolean) g(p, "ignitedByLava")) + " " + ((Enum<?>) g(p, "pushReaction")).name().toLowerCase() + " " + b((boolean) g(p, "replaceable")) + " " + b((boolean) g(p, "dynamicShape")) + " " + (g(p, "offsetFunction") != null ? 1 : 0)
-                        + " " + st.getVolume() + " " + st.getPitch() + " " + String.join(" ", snd) + " " + block.getLootTable().location());
+                        + " " + st.getVolume() + " " + st.getPitch() + " " + String.join(" ", snd) + " " + block.getLootTable().location()
+                        + " " + b((boolean) g(p, "forceSolidOn")) + " " + b((boolean) g(p, "forceSolidOff")) + " " + b((boolean) g(p, "spawnTerrainParticles")) + " " + offsetType(block, g(p, "offsetFunction")));
                 for (BlockState t : block.getStateDefinition().getPossibleStates()) {
                     StringBuilder sb = new StringBuilder().append(Block.getId(t));
                     for (SupportType type : SupportType.values()) {
@@ -69,6 +71,15 @@ public class ExportBlockProps {
     }
 
     static String b(boolean v) { return v ? "1" : "0"; }
+    /** 어긋남 함수의 꼴: 없으면 none, 탐침 위치 넷 중 세로 값이 0 아닌 것이 있으면 xyz, 아니면 xz. */
+    static String offsetType(Block block, Object f) {
+        if (f == null) return "none";
+        BlockBehaviour.OffsetFunction o = (BlockBehaviour.OffsetFunction) f;
+        for (BlockPos pos : new BlockPos[] {BlockPos.ZERO, new BlockPos(3, 64, 7), new BlockPos(-11, 70, 5), new BlockPos(29, 64, -17)}) {
+            if (o.evaluate(block.defaultBlockState(), EmptyBlockGetter.INSTANCE, pos).y != 0.0) return "xyz";
+        }
+        return "xz";
+    }
 
     /** SoundType 의 소리 이벤트 5개(break step place hit fall) — 레코드 접근자 중 SoundEvent 를 돌려주는 것들을 선언 순서로. */
     static String[] sounds(SoundType st) throws Exception {

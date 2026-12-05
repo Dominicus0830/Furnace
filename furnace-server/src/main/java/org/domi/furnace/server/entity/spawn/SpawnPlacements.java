@@ -85,15 +85,26 @@ public final class SpawnPlacements {
 
     /** BlockState.isValidSpawn(level, pos, type): 위쪽 면이 단단하고 빛 14 미만(예외 블록은 목록). */
     public static boolean isValidSpawn(int state, ChunkLevel level, Pos pos, String type) {
+        return switch (spawnRule(Blocks.get().blockOf(state))) {
+            case "ocelot_parrot" -> type.equals("minecraft:ocelot") || type.equals("minecraft:parrot");
+            case "polar_bear" -> type.equals("minecraft:polar_bear");
+            case "fire_immune" -> EntityMeta.of(type).fireImmune();
+            case "never" -> false;
+            case "always" -> true;
+            default -> B.isFaceSturdy(state, level, pos, Dir.UP) && BlockInfo.get().lightEmission(state) < 14;
+        };
+    }
+
+    /** 블록의 isValidSpawn 술어 꼴(나뭇잎·얼음·마그마·never·always·기본) — 호환 계층의 블록 속성 묶음도 이 이름을 읽는다. */
+    public static String spawnRule(int block) {
         initSets();
-        int b = Blocks.get().blockOf(state);
-        String n = Blocks.get().name(b);
-        if (n.endsWith("_leaves")) return type.equals("minecraft:ocelot") || type.equals("minecraft:parrot");
-        if (n.equals("minecraft:ice") || n.equals("minecraft:frosted_ice")) return type.equals("minecraft:polar_bear");
-        if (n.equals("minecraft:magma_block")) return EntityMeta.of(type).fireImmune();
-        if (NEVER.contains(b)) return false;
-        if (ALWAYS.contains(b)) return true;
-        return B.isFaceSturdy(state, level, pos, Dir.UP) && BlockInfo.get().lightEmission(state) < 14;
+        String n = Blocks.get().name(block);
+        if (n.endsWith("_leaves")) return "ocelot_parrot";
+        if (n.equals("minecraft:ice") || n.equals("minecraft:frosted_ice")) return "polar_bear";
+        if (n.equals("minecraft:magma_block")) return "fire_immune";
+        if (NEVER.contains(block)) return "never";
+        if (ALWAYS.contains(block)) return "always";
+        return "default";
     }
 
     /** EntityType.isBlockDangerous: 불·마그마·켜진 모닥불 또는 시든 장미·달콤한 열매 덤불·선인장·가루눈(종류별 면역 제외). */

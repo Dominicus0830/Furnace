@@ -20,7 +20,9 @@ public interface BlockStateInternals {
             /** 바닐라 캐시 isCollisionShapeFullBlock(빈 세계 충돌 모양이 꽉 찬 블록). */
             COLLISION_FULL_BLOCK = 2048,
             /** 바닐라 isRedstoneConductor(빈 세계, 원점). */
-            REDSTONE_CONDUCTOR = 4096;
+            REDSTONE_CONDUCTOR = 4096,
+            /** 블록 속성 술어 isSuffocating·isViewBlocking·emissiveRendering(빈 세계, 원점 — 서버 질식 판정과 같은 값, 12-05). */
+            SUFFOCATING = 8192, VIEW_BLOCKING = 16384, EMISSIVE = 32768;
 
     /**
      * 상태 번호를 인덱스로 하는 표다(배열 길이는 상태 수).
@@ -97,6 +99,24 @@ public interface BlockStateInternals {
      * (소리 이름은 minecraft: 포함). 모르는 번호면 null. 고정 표.
      */
     default String blockSoundType(int stateId) { return null; }
+
+    /**
+     * 그 상태 블록의 생성 가능 판정 꼴(바닐라 Properties.isValidSpawn 술어): {@code never}·{@code always}·{@code ocelot_parrot}(나뭇잎)·
+     * {@code polar_bear}(얼음)·{@code fire_immune}(마그마)·{@code default}(위 면이 단단하고 빛 14 미만). 모르는 번호면 null. 고정 표.
+     */
+    default String blockSpawnRule(int stateId) { return null; }
+
+    /** 그 상태 블록의 소리 블록 악기(바닐라 Properties.instrument — NoteBlockInstrument 이름, 대문자). 모르는 번호면 null. 고정 표. */
+    default String blockInstrument(int stateId) { return null; }
+
+    /** 그 상태 블록의 어긋남 꼴(바닐라 Properties.offsetType — 꽃·풀·대나무 …): {@code none}·{@code xz}·{@code xyz}. 모르는 번호면 null. 고정 표. */
+    default String blockOffsetType(int stateId) { return null; }
+
+    /** 그 상태 블록의 바닐라 Properties 힘줌: 비트 1 = forceSolidOn, 비트 2 = forceSolidOff. 모르는 번호면 0. 고정 표. */
+    default int blockForceSolid(int stateId) { return 0; }
+
+    /** 그 상태 블록의 바닐라 Properties.spawnTerrainParticles. 모르는 번호면 참. 고정 표. */
+    default boolean blockTerrainParticles(int stateId) { return true; }
 
     /** 바닐라 FireBlock.igniteOdds(ignite)·burnOdds 의 그 블록 값(표에 없으면 0). 모르는 번호면 0. 고정 표. */
     int blockFireOdds(int stateId, boolean ignite);

@@ -44,6 +44,24 @@ class Block {
     private Block(org.domi.furnace.compat.nms.NmsBlocks.Kind kind) { this(kind.type(), kind.types()); }
 
     /**
+     * 바닐라·Paper 생성자 Block(Properties). 서버가 뜬 뒤에는 BLOCK 레지스트리가 얼어 있어 Paper 도 createIntrusiveHolder 에서
+     * "This registry can't create intrusive holders" 로 던진다 — 같은 길(같은 레지스트리 호출)로 같은 예외. 클래스 초기화 중(Paper 는 만드는 때)에도
+     * 블록 종류는 서버 블록 표가 정하므로 표 밖 새 블록은 만들 수 없다고 던진다. 하위 블록 생성자(Paper 몸통 복사)가 여기로 올라온다.
+     */
+    public Block(BlockBehaviour.Properties properties) { this(furnaceNewBlock(properties)); }
+
+    private static org.domi.furnace.compat.nms.NmsBlocks.Kind furnaceNewBlock(BlockBehaviour.Properties properties) {
+        java.util.Objects.requireNonNull(properties);   // Paper 는 BlockBehaviour 생성자에서 먼저 속성을 읽는다
+        BuiltInRegistries.BLOCK.createIntrusiveHolder(null);
+        throw new IllegalStateException("blocks come from the server block table; a new block type cannot be made");
+    }
+
+    /** 바닐라 registerDefaultState — 하위 블록 생성자만 부르고, 그 생성자는 위에서 늘 던지므로 닿지 않는다(기본 상태는 서버 블록 표). */
+    protected final void registerDefaultState(BlockState state) {
+        throw new IllegalStateException("the default block state comes from the server block table");
+    }
+
+    /**
      * 상태는 바닐라 StateDefinition 순서(속성 이름순, 뒤 속성이 빨리 바뀜)로 만들고
      * {@code baseStateId + 순번} 이 서버의 상태 번호와 같은지 확인한다(어긋나면 IllegalStateException).
      */
