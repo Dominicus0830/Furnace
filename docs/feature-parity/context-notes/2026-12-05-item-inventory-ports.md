@@ -8,3 +8,9 @@ G4 영역 4 짝 목록(265줄)을 줄마다 서버 메서드 서명으로 훑은
   - `MerchantOffer`·`Enchantment`: 호환 쪽 shim 이 거의 없다(`Enchantment` 는 이름만 든 껍데기, `MerchantOffer` 는 껍데기 생성 전). 데이터 팩으로 바뀌는 값이라 "이름으로 서버 등록부에서 찾는" 값 kind 가 필요.
 - **ItemStack·Player·Container 를 받는 줄(나머지 약 190개)**: 아이템 값 변환(V1/V3)·`MenuPlayer`·컨테이너 kind 가 필요 — P2b.
 - 결론: 이 영역의 큰 몫은 P2b(메뉴 거울 + player/item/container kind) 뒤에 한꺼번에 생성할 수 있다. 줄 생성 도구는 그때 이 짝 목록에서 서명 모양이 같은 것끼리 묶어 만든다.
+
+## 창 거울(종류 클래스 객체) — 12-05
+- 서버가 연 창의 보기는 이제 종류 표(`shimspec/kind-menus-1.21.1.txt`, M 줄 — 바닐라 MenuType 등록 순서·생성자 참조에서 옮김)의 바닐라 창 클래스(ChestMenu·AnvilMenu …)의 객체다. `NmsMenus.view` 가 `NmsKinds.create(클래스, …, new Mirror(…))` 로 만들고, `AbstractContainerMenu(ShimCtor)` 가 표지의 Mirror 를 받아 번호·종류·칸을 채운다. 거울 동작(getCarried·getStateId·getBukkitView 등)은 손 shim 의 AbstractContainerMenu 가 쥔다.
+- 표에 없는 창은 예전 `View`(일반 창)로 남는다. 레시피 책 창 4종(crafting·furnace·blast_furnace·smoker)은 RecipeBookMenu#recipeMatches 가 형식 변수라 생성기가 던지는 몸통을 못 만든다 — 빠짐(손 몸통 필요).
+- 손 shim 의 stillValid·quickMoveStack 은 추상이 아니라 던지는 몸통(생성기가 손 shim 상위의 추상 메서드를 모른다).
+- 다음: 종류별 이식 줄은 서버에 ChestMenu 같은 클래스가 없어 `PortKinds.menu(…)` 로는 안 된다 — 바닐라 몸통을 채움(fill)으로 넣어야 한다(getRowCount 는 칸 수에서 (칸-36)/9).

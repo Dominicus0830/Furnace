@@ -129,6 +129,12 @@ final class ShimSpec {
         }
         if (kindFiles.size() > 1) throw new IllegalArgumentException("more than one kind table (keep only the current version's): " + kindFiles);
         for (Path p : kindFiles) s.parseKinds(dir.relativize(p).toString(), Files.readString(p, StandardCharsets.UTF_8));
+        // 창 종류 표(M 줄, kind-menus-<판>.txt): 바닐라 MenuType 등록 순서에서 손으로 옮긴 표 — 서버가 연 창의 보기를 바닐라 창 클래스로 만든다
+        try (Stream<Path> st = Files.list(dir)) {
+            for (Path p : st.filter(x -> { String f = x.getFileName().toString(); return f.startsWith("kind-menus-") && f.endsWith(".txt"); }).sorted().toList()) {
+                s.parseKinds(dir.relativize(p).toString(), Files.readString(p, StandardCharsets.UTF_8));
+            }
+        }
         return s;
     }
 
@@ -139,7 +145,7 @@ final class ShimSpec {
             String t = lines[n].strip();
             if (t.isEmpty() || t.startsWith("#")) continue;
             String[] w = t.split("\\s+");
-            if (w.length != 3 || !(w[0].equals("B") || w[0].equals("I") || w[0].equals("E"))) throw err(file, n + 1, "kind table lines are 'B|I|E <registry name> <class>': " + t);
+            if (w.length != 3 || !(w[0].equals("B") || w[0].equals("I") || w[0].equals("E") || w[0].equals("M"))) throw err(file, n + 1, "kind table lines are 'B|I|E|M <registry name> <class>': " + t);
             if (!w[2].startsWith("net.minecraft.")) throw err(file, n + 1, "kind classes are net.minecraft classes: " + w[2]);
             kinds.add(w);
             firstLine.putIfAbsent(w[2], n + 1);

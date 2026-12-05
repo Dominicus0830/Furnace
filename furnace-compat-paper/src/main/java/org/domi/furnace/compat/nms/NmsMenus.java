@@ -147,7 +147,7 @@ public final class NmsMenus {
     }
 
     /** 칸 목록: 플레이어 인벤토리 칸은 그 플레이어의 {@link Inventory} 의 칸, 나머지는 창의 컨테이너 칸. */
-    static List<Slot> slots(Live live, Inventory inventory, int[] playerIndex) {
+    public static List<Slot> slots(Live live, Inventory inventory, int[] playerIndex) {
         List<Integer> owned = new ArrayList<>();
         for (int i = 0; i < playerIndex.length; i++) if (playerIndex[i] < 0) owned.add(i);
         int[] ownedIndex = owned.stream().mapToInt(Integer::intValue).toArray();
@@ -160,8 +160,13 @@ public final class NmsMenus {
 
     /** 열린 창(인벤토리 창이 아닌)의 보기. */
     public static AbstractContainerMenu view(Live live, Inventory inventory, ChunkInternals.MenuLook look) {
-        return new View(live, inventory, look);
+        String cls = look.type() == null ? null : NmsKinds.menuClass(look.type());
+        if (cls == null) return new View(live, inventory, look);   // 종류 표에 없는 창(데이터 팩·플러그인 종류): 바닐라에도 정답 클래스가 없다
+        return NmsKinds.create(cls, AbstractContainerMenu.class, new Mirror(live, inventory, look));
     }
+
+    /** 서버 창 보기를 바닐라 종류 클래스의 객체로 만들 때 생성기 전용 생성자 표지에 싣는 재료. */
+    public record Mirror(Live live, Inventory inventory, ChunkInternals.MenuLook look) {}
 
     /** 서버가 연 창(상자·제작대·플러그인 메뉴 …)의 보기 — 칸 클릭·시동 같은 서버 창의 동작은 없다. */
     private static final class View extends AbstractContainerMenu implements org.domi.furnace.compat.nms.port.PortMenuPeer {
