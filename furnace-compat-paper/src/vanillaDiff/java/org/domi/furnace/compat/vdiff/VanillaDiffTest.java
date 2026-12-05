@@ -32,6 +32,7 @@ import org.junit.jupiter.api.TestFactory;
  *   ./gradlew -PskipOracle=true :furnace-compat-paper:vanillaDiffTest                       전부
  *   ./gradlew -PskipOracle=true :furnace-compat-paper:vanillaDiffTest -PvdiffClasses=net.minecraft.util.Mth   일부(쉼표)
  *   -PvdiffIterations=200000   멤버마다 입력 수(기본 20000)
+ *   -PvdiffQuick=true          PR 빠른 모드: 틀 점검(HarnessCanaryTest)·시간 예산(budget=) 클래스를 뺀다
  * </pre>
  */
 class VanillaDiffTest {
@@ -60,8 +61,14 @@ class VanillaDiffTest {
         }
         runner = new DiffRunner(rt.loader(), VanillaDiffTest.class.getClassLoader(), seed);
         List<DynamicTest> tests = new ArrayList<>();
+        boolean quick = Boolean.getBoolean("furnace.vdiff.quick");
         for (Target t : targets) {
             if (!only.isEmpty() && !only.contains(t.cls)) continue;
+            // 빠른 모드: 시간 예산 클래스는 이름으로 부른 것만 돈다(기준 브랜치 push 는 빠른 모드를 쓰지 않는다)
+            if (quick && t.budgetSeconds > 0 && !only.contains(t.cls)) {
+                System.out.println("[vanilla-diff] quick mode: skipped budget class " + t.cls);
+                continue;
+            }
             int n = forced != null ? forced : t.iterations;
             tests.add(DynamicTest.dynamicTest(t.cls, () -> check(record(runClass(rt, t.cls, null, t.excludes, t.paper, true, n, budgetOf(t))))));
         }
