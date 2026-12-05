@@ -32,6 +32,12 @@ extra["furnaceBuildVersion"] = furnaceBuildVersion
 // `./gradlew build` 는 테스트를 돌리지 않는다(테스트는 약 13분). 테스트는 따로 부른다:
 //   ./gradlew -PskipOracle=true :furnace-server:test   (또는 check)
 subprojects {
+    // 빌드 캐시(gradle.properties)는 컴파일·생성 결과만 나눈다. 시험 결과는 기본으로 캐시하지 않는다:
+    // 많은 시험이 docs/·gradle/·명세 파일을 작업 입력으로 선언하지 않고 직접 읽어서, 캐시가 "통과"를 거짓으로 되살릴 수 있다.
+    // 시험 입력을 모두 선언한 뒤(또는 시험 영향 도구로 검증한 뒤) -PcacheTests 로 켠다.
+    tasks.withType<Test>().configureEach {
+        outputs.cacheIf("시험 캐시는 -PcacheTests 일 때만") { providers.gradleProperty("cacheTests").isPresent }
+    }
     // T-160: 시험이 실패하면 단언 메시지·기대값/실제값·스택을 콘솔(=CI 로그)에 그대로 남긴다.
     // 기본값(SHORT)은 "AssertionFailedError at X.java:227" 한 줄뿐이라 CI 에서만 가끔 실패하는 시험의 원인을 볼 수 없었다.
     tasks.withType<Test>().configureEach {
