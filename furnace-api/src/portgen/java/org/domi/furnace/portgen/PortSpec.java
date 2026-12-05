@@ -439,7 +439,7 @@ public final class PortSpec {
             if (k == Kind.ITEM || k == Kind.OTHER) problems.add(w + ": no port kind for argument type " + m.params().get(i) + " yet");
         }
         Kind rk = m.rk();
-        if (rk != Kind.VOID && rk != Kind.PRIM && rk != Kind.STRING && rk != Kind.VALUE && rk != Kind.UUID && rk != Kind.STATE && rk != Kind.RANDOM) problems.add(w + ": no port kind for return type " + m.ret() + " yet");
+        if (rk != Kind.VOID && rk != Kind.PRIM && rk != Kind.STRING && rk != Kind.VALUE && rk != Kind.UUID && rk != Kind.STATE && rk != Kind.RANDOM && rk != Kind.POS) problems.add(w + ": no port kind for return type " + m.ret() + " yet");
         // 값 레코드는 복사 값이라 스레드 소유가 없다 — pure 줄에서만(소유가 필요한 줄에 섞이면 그 kind 를 처음 쓰는 PR 에서)
         boolean usesValue = rk == Kind.VALUE;
         for (int i = 0; i < m.params().size(); i++) usesValue |= m.pk(i) == Kind.VALUE;
@@ -464,7 +464,7 @@ public final class PortSpec {
                 }
                 for (String t : m.params()) {
                     Kind k = kindOf(t);
-                    if (k != Kind.PRIM && k != Kind.STRING) problems.add(w + ": check=any takes only primitive and String arguments, not " + t);
+                    if (k != Kind.PRIM && k != Kind.STRING && k != Kind.POS) problems.add(w + ": check=any takes only primitive, String and pos (data only) arguments, not " + t);
                 }
             }
             case ENTITY -> {

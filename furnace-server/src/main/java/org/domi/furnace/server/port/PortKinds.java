@@ -123,6 +123,12 @@ public final class PortKinds {
         return new CallbackRandom(r);
     }
 
+    /** pos 반환(서버 → 플러그인): 칸을 BlockPos.asLong 으로 넘기고 호환 쪽이 BlockPos.of 로 되살린다(바닐라 BlockPos 와 같은 비트 폭). */
+    public static long posOut(Pos p) {
+        java.util.Objects.requireNonNull(p, "pos");
+        return p.asLong();
+    }
+
     /**
      * random 반환(서버 → 플러그인): 새로 만든 바닐라 옛 LCG 난수(RandomSource.create(seed))를 48비트 내부 상태로 넘긴다 — 호환 쪽이 같은 상태의 shim 난수를 만든다.
      * 가우스 값이 대기 중인(이미 nextGaussian 을 쓴) 난수나 다른 종류(Xoroshiro 등)는 상태 하나로 못 옮겨 정직하게 거절한다.
