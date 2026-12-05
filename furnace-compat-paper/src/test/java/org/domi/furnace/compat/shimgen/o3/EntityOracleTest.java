@@ -68,9 +68,7 @@ class EntityOracleTest {
         compileVanillaProbe(tmp, vanPaths);
         vanUrls.add(0, tmp.toUri().toURL());
         // shim: 실행 때처럼 껍데기 jar 가 앞, 그 뒤 시험 실행 클래스패스(호환 계층·서버·시험 서버) — 이 클래스도 그 로더에서 따로 올린다
-        List<URL> shimUrls = new ArrayList<>();
-        shimUrls.add(Path.of(System.getProperty("furnace.fullShells.jar")).toUri().toURL());
-        for (String p : System.getProperty("java.class.path").split(File.pathSeparator)) if (!p.isBlank()) shimUrls.add(Path.of(p).toUri().toURL());
+        List<URL> shimUrls = ShimLoaderUrls.urls();
 
         Map<String, Member> members = members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", "1.21.1")));
         int opaque = 0;

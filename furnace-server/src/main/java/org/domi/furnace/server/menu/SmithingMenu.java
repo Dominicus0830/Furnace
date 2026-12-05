@@ -25,13 +25,13 @@ public class SmithingMenu extends ItemCombinerMenu {
 
     @Override protected boolean isValidBlock() { return access.stillBlock(); }
 
-    @Override protected boolean mayPickup(MenuPlayer p, boolean hasStack) {
+    @Override public boolean mayPickup(MenuPlayer p, boolean hasStack) {
         RecipeManager rm = player.recipes();
         return selectedRecipe != null && rm != null
                 && selectedRecipe.recipe().matches(inputSlots.get(0), inputSlots.get(1), inputSlots.get(2), rm.context());
     }
 
-    @Override protected void onTake(MenuPlayer p, ItemStack stack) {
+    @Override public void onTake(MenuPlayer p, ItemStack stack) {
         p.onItemCrafted(stack, stack.count());
         if (recipeUsed != null) {
             p.triggerRecipeCrafted(recipeUsed, List.of(inputSlots.get(0), inputSlots.get(1), inputSlots.get(2)));

@@ -53,3 +53,17 @@
 - 한 번에 가장 큰 고정점까지 가므로 생성기를 다시 돌려도 더 늘지 않는다 — 더 늘리려면 막는 멤버(보고서 순위)를 손·연결 줄로 살려야 한다.
 - 시험: `BodyCopiesStaticsTest`(옮김·기댐·바뀌는 모음 제외·던진 조각은 빈 채·분기 조각 제외), `FullShellsLoadTest` 보고에 던진 조각 수.
 - 남은 것: 다른 클래스 private 접근(껍데기에 Paper nest 속성 옮기기, 약 200), shim 에 없는 인스턴스 필드(`Entity.random`·`entityData` 등 — 손 리다이렉트 몫).
+
+## 3차: 같은 nest 의 private, 호환 핵심 라이브러리(12-05)
+- 다른 클래스의 private 멤버: Paper 에서 같은 nest(바깥 클래스·안쪽 클래스)이고 바깥·둘 다 순수 껍데기(손 shim·합친 것·이미 nest 속성 있는 것 아님)면 허용,
+  쓸 때 바깥에 NestMembers·안쪽에 NestHost 를 Paper 와 같게 붙인다. 실제 JVM 접근은 `BodyCopiesStaticsTest.privateAccessInsideTheSameNest`.
+- 정적 조각의 라이브러리 허용을 "호환 핵심"으로 넓혔다: 호환 jar 자신이 닿는 묶음(DFU·Brigadier·authlib·Guava·fastutil·JOML·Adventure)은 서버가 Bukkit 플러그인이
+  있으면 늘 붙인다(`PluginBootstrapper.compatCore` — 호환 jar 를 `ServerLibraries` 표지로 훑음). 생성기는 손 클래스 바이트에서 같은 표지를 찾아 같은 묶음을 허용한다.
+  Mojang logging·jopt 처럼 묶음이 없는 것은 여전히 막는다.
+- 정답기(o3) 시험의 shim 로더는 시험 경로의 손 대역 DFU 보다 진짜 DFU·Brigadier·authlib 을 앞에 둔다(`ShimLoaderUrls`) — 대역에 없는 `kinds/App` 을 검증이
+  찾다가 클래스 전체가 깨졌다(실행 때는 진짜 jar 라 생기지 않는 일).
+- 숫자: 정적 값 3,216 → 3,894, 메서드 10,863 → 11,270, 람다 2,627. 껍데기 jar NMS 살아 있음 29,618 → 30,078.
+- 배포: 도미니코 결정(12-05) — 공개 배포판도 복사 껍데기를 그대로 싣는다(`docs/user-todo/entries/2026-12-05-body-copies.md`).
+- 합성 인스턴스 필드: 서명표에 없는 Paper 합성 필드(안쪽 클래스의 `this$0`, 지역·익명 클래스의 `val$…`)를 순수 껍데기에 더한다(604개) — 복사한 생성자가
+  넣고 복사한 메서드가 읽는다. "shim 에 없는 필드" 막힘 가운데 껍데기 몫이 거의 이것이었다(나머지 2,500여 건은 손 shim 의 필드 — 리다이렉트 몫).
+- 합성 필드까지: 메서드 12,875, 정적 값 4,033, 껍데기 jar NMS 살아 있음 31,689(같은 셈법).

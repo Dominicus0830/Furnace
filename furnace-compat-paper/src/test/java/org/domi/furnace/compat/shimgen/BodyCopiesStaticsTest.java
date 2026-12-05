@@ -87,6 +87,74 @@ class BodyCopiesStaticsTest {
         assertEquals(failedBefore + 1, org.domi.furnace.compat.nms.NmsShell.staticValueFailures());
     }
 
+    static final String O = "net/minecraft/zz/O";
+    static final String OI = O + "$I";
+
+    /** 3차: 안쪽 클래스의 복사 몸통이 바깥의 private 필드를 읽는다 — Paper 와 같은 nest 속성을 붙여 실제 JVM 에서 돈다. */
+    @Test
+    void privateAccessInsideTheSameNest() throws Exception {
+        String table = String.join("\n",
+                "#furnace-sig-table\t2\tpaper-server-test",
+                "C\t33\t" + O + "\tjava/lang/Object\t-\t-\t-",
+                "F\t2\t" + O + "\tp\tI\t-",
+                "M\t1\t" + O + "\t<init>\t()V\t-",
+                "C\t33\t" + OI + "\tjava/lang/Object\t-\t-\t-",
+                "M\t9\t" + OI + "\tread\t(L" + O + ";)I\t-",
+                "");
+        Path compat = tmp.resolve("compat");
+        Files.createDirectories(compat);
+        FullShells g = new FullShells(table(table), table(EMPTY), table(EMPTY), new FullShells.Existing(List.of(compat)));
+        Map<String, byte[]> out = g.generate();
+        ClassWriter o = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        o.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, O, null, "java/lang/Object", null);
+        o.visitNestMember(OI);
+        o.visitField(Opcodes.ACC_PRIVATE, "p", "I", null, null).visitEnd();
+        MethodVisitor mv = o.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitInsn(Opcodes.ICONST_3);
+        mv.visitFieldInsn(Opcodes.PUTFIELD, O, "p", "I");
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        o.visitEnd();
+        ClassWriter i = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        i.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, OI, null, "java/lang/Object", null);
+        i.visitNestHost(O);
+        mv = i.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "read", "(L" + O + ";)I", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitFieldInsn(Opcodes.GETFIELD, O, "p", "I");
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        i.visitEnd();
+        Path jar = tmp.resolve("paper-nest.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(jar))) {
+            for (var e : Map.of(O, o.toByteArray(), OI, i.toByteArray()).entrySet()) {
+                z.putNextEntry(new ZipEntry(e.getKey() + ".class"));
+                z.write(e.getValue());
+                z.closeEntry();
+            }
+        }
+        BodyCopies c = BodyCopies.apply(g, out, jar);
+        assertTrue(c.index().contains(OI + "#read(L" + O + ";)I"), c.index());
+        Path dir = tmp.resolve("shells-nest");
+        for (var e : out.entrySet()) {
+            Path p = dir.resolve(e.getKey() + ".class");
+            Files.createDirectories(p.getParent());
+            Files.write(p, e.getValue());
+        }
+        try (URLClassLoader cl = new URLClassLoader(new URL[]{dir.toUri().toURL()}, getClass().getClassLoader())) {
+            Class<?> oc = Class.forName("net.minecraft.zz.O", true, cl);
+            Class<?> ic = Class.forName("net.minecraft.zz.O$I", true, cl);
+            assertEquals(oc, ic.getNestHost());
+            assertEquals(3, ic.getMethod("read", oc).invoke(null, oc.getConstructor().newInstance()));
+        }
+    }
+
     private Path paperJar() throws Exception {
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
         cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, T, null, "java/lang/Object", null);

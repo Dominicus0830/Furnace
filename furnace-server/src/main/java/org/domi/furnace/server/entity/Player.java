@@ -2407,6 +2407,22 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public boolean allowsListing() { return allowsListing; }
 
+    // ClientInformation 원값(바닐라 ServerPlayer.requestedViewDistance·canChatColor·textFilteringEnabled): 시야는 클램프 전 값 그대로
+    private volatile int requestedViewDistance = 2;
+    private volatile boolean canChatColor = true;
+    private volatile boolean textFilteringEnabled = false;
+
+    public int requestedViewDistance() { return requestedViewDistance; }
+    public boolean canChatInColor() { return canChatColor; }
+    public boolean isTextFilteringEnabled() { return textFilteringEnabled; }
+
+    /** 접속·client_information 처리가 받은 원값을 넣는다. */
+    public void clientInfoRaw(int viewDistance, boolean chatColors, boolean textFiltering) {
+        this.requestedViewDistance = viewDistance;
+        this.canChatColor = chatColors;
+        this.textFilteringEnabled = textFiltering;
+    }
+
     public void allowsListing(boolean v) { this.allowsListing = v; }
 
     /** 접속 처리 전용: 로그인 때 받은 속성을 프로필에 넣는다(접속자 목록에 오르기 전, 세대는 그대로). */

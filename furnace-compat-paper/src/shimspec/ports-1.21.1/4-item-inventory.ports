@@ -74,9 +74,47 @@ class net.minecraft.world.inventory.AbstractFurnaceMenu = menu.FurnaceMenu kind=
   canSmelt(Lnet/minecraft/world/item/ItemStack;)Z -> canSmelt check=menu
 class net.minecraft.world.item.enchantment.EnchantmentHelper = item.EnchantTools kind=value
   static hasAnyEnchantments(Lnet/minecraft/world/item/ItemStack;)Z -> hasAny check=pure
+# 창 묶음 4(2026-12-05, 777 의 플레이어 인자): 창 메서드가 플레이어를 받는다 — 서버 메서드에는 그 플레이어 연결의 MenuPlayer 가 넘어간다
+class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.LecternMenu = menu.LecternMenu kind=menu
+  clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z -> clickMenuButton check=menu
+class net.minecraft.world.inventory.LoomMenu = menu.LoomMenu kind=menu
+  clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z -> clickMenuButton check=menu
+class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
+  clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z -> clickMenuButton check=menu
+class net.minecraft.world.inventory.EnchantmentMenu = menu.EnchantmentMenu kind=menu
+  clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z -> clickMenuButton check=menu
+class net.minecraft.world.inventory.CraftingMenu = menu.CraftingMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.BeaconMenu = menu.BeaconMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.CartographyTableMenu = menu.CartographyMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.GrindstoneMenu = menu.GrindstoneMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.LoomMenu = menu.LoomMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.EnchantmentMenu = menu.EnchantmentMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.ItemCombinerMenu = menu.ItemCombinerMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.SmithingMenu = menu.SmithingMenu kind=menu
+  onTake(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V -> onTake check=menu
+  mayPickup(Lnet/minecraft/world/entity/player/Player;Z)Z -> mayPickup check=menu
+class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu
+  onTake(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V -> onTake check=menu
+  mayPickup(Lnet/minecraft/world/entity/player/Player;Z)Z -> mayPickup check=menu
 # ItemStack 받는 쪽(2026-12-05, kinds/item.md): 그 순간 값의 복사본을 서버 정적 메서드(서버 ItemStack 첫 인자)에 넘긴다. 스택을 고치는 void 멤버는 표지 write
 class net.minecraft.world.item.ItemStack = item.ItemTools kind=item
   isDamageableItem()Z -> isDamageable check=pure
+  isDamaged()Z -> isDamaged check=pure
+  isStackable()Z -> isStackable check=pure
+  isEnchanted()Z -> isEnchanted check=pure
   getDestroySpeed(Lnet/minecraft/world/level/block/state/BlockState;)F -> destroySpeed check=pure
 # 서버가 연 창의 컨테이너 거울(2026-12-05, kinds/container.md): 손 거울 NmsMenus.OwnedContainer 가 이 스텁을 부른다(연결 줄 없음 — NMS Container 는 인터페이스)
 class net.minecraft.world.Container = menu.Container kind=container
