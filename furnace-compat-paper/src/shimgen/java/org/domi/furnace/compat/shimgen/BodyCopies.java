@@ -170,6 +170,7 @@ final class BodyCopies {
     // ───────────────────────── 계획 ─────────────────────────
 
     private void run() {
+        addSyntheticFields();
         markHandAncestors();
         // 후보: 생성 결과에서 던지는 몸통을 가진 메서드(범위 NMS·Mojang 수학, 초기화 덫 없음, Paper 몸통 있음)
         for (String n : out.keySet()) {
@@ -272,6 +273,41 @@ final class BodyCopies {
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 
     private static boolean isSlice(Key k) { return k.name().equals("<clinit>"); }
+
+    int syntheticFields;
+
+    /**
+     * 서명표에 없는 Paper 합성 인스턴스 필드(안쪽 클래스의 바깥 참조 this$0, 지역·익명 클래스가 잡은 값 val$…)를 순수 껍데기에 더한다 —
+     * 복사한 생성자가 거기에 넣고 복사한 메서드가 읽는다. 값은 생성자가 채우므로 인스턴스 필드 규칙(생성자가 전부 옮겨져야 산다)을 그대로 따른다.
+     */
+    private void addSyntheticFields() {
+        for (String n : List.copyOf(out.keySet())) {
+            if (!copyScope(n) || !g.shells.contains(n) || g.existing.has(n) || n.indexOf('$') < 0) continue;
+            ClassNode pc = paperNode(n);
+            if (pc == null) continue;
+            ClassNode sc = new ClassNode();
+            new ClassReader(out.get(n)).accept(sc, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            Set<String> have = new HashSet<>();
+            for (var f : sc.fields) have.add(f.name + ":" + f.desc);
+            List<org.objectweb.asm.tree.FieldNode> add = new ArrayList<>();
+            for (var f : pc.fields) {
+                if ((f.access & Opcodes.ACC_SYNTHETIC) == 0 || (f.access & Opcodes.ACC_STATIC) != 0) continue;
+                if (!have.contains(f.name + ":" + f.desc)) add.add(f);
+            }
+            if (add.isEmpty()) continue;
+            ClassReader cr = new ClassReader(out.get(n));
+            ClassWriter cw = new ClassWriter(cr, 0);
+            cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
+                @Override
+                public void visitEnd() {
+                    for (var f : add) super.visitField(f.access, f.name, f.desc, null, null).visitEnd();
+                    super.visitEnd();
+                }
+            }, 0);
+            out.put(n, cw.toByteArray());
+            syntheticFields += add.size();
+        }
+    }
 
     /**
      * Paper <clinit> 을 스택이 빈 자리마다 잘라 값 없는 정적 필드를 넣는 조각을 후보로 올린다. 조각은 곧아야 하고(분기·지역 변수·try·throw 없음),
@@ -1307,7 +1343,7 @@ final class BodyCopies {
     String summary() {
         return "body copies: " + (copiedShells + copiedMerged) + " methods (" + copiedShells + " in shells, " + copiedMerged + " merged into hand shims, "
                 + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + copiedStatics + " static field values of " + staticCandidates
-                + " sliced from Paper static initializers; " + paperDiffers + " analysed bodies use Paper-only API";
+                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + paperDiffers + " analysed bodies use Paper-only API";
     }
 
     /** 보고서 절 + 빌드 폴더의 목록(이름 들어감 — 커밋하지 않는다). */
