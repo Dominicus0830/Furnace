@@ -54,6 +54,12 @@ public interface Audience {
 
     default void hideBossBar(org.domi.furnace.api.bossbar.BossBar bar) {}
 
+    /**
+     * 서명된 책 화면을 연다. 주 손 칸을 잠깐 이 책으로 보이고 열기 패킷을 보낸 뒤 원래 칸으로 되돌린다 — 인벤토리는 바뀌지 않는다
+     * (Paper Player.openBook(Book) 과 같은 패킷 3개). 쪽 글은 그대로 보낸다(번역은 부르는 쪽 몫). 접속이 없으면 아무 일도 없다.
+     */
+    default void openBook(String title, String author, java.util.List<Text> pages) {}
+
     /** 화면 오른쪽 점수판을 보여 준다(이미 다른 사이드바가 보이면 바뀐다). 사이드바를 바꾸면 보는 사람 화면이 따라온다. */
     default void showSidebar(org.domi.furnace.api.scoreboard.Sidebar sidebar) {}
 
@@ -70,6 +76,7 @@ public interface Audience {
             public void resetTitle() { for (Audience a : members) a.resetTitle(); }
             public void showBossBar(org.domi.furnace.api.bossbar.BossBar b) { for (Audience a : members) a.showBossBar(b); }
             public void hideBossBar(org.domi.furnace.api.bossbar.BossBar b) { for (Audience a : members) a.hideBossBar(b); }
+            public void openBook(String t, String au, java.util.List<Text> p) { for (Audience a : members) a.openBook(t, au, p); }
             public void showSidebar(org.domi.furnace.api.scoreboard.Sidebar s) { for (Audience a : members) a.showSidebar(s); }
             public void hideSidebar(org.domi.furnace.api.scoreboard.Sidebar s) { for (Audience a : members) a.hideSidebar(s); }
             public void playSound(Sound s) { for (Audience a : members) a.playSound(s); }

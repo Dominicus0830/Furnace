@@ -372,6 +372,35 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         if (b != null) b.hide();
     }
 
+    /** Paper CraftPlayer.openBook(Book): 열린 창의 상태 번호로 주 손 칸(인벤토리 창 36+선택)에 책 → open_book(주 손) → 원래 칸. 소유 스레드에서. */
+    @Override
+    public void openBook(String title, String author, java.util.List<org.domi.furnace.api.text.Text> pages) {
+        java.util.Objects.requireNonNull(title, "title");
+        java.util.Objects.requireNonNull(author, "author");
+        java.util.List<org.domi.furnace.api.text.Text> copy = java.util.List.copyOf(pages);
+        showBook(() -> org.domi.furnace.server.entity.BookEditing.shownBook(title, author, copy));
+    }
+
+    /** Paper CraftPlayer.openBook(ItemStack): 손을 잠깐 그 책으로 바꿔 연 뒤 되돌린다 — 보이는 결과(칸 → 열기 → 칸)는 위와 같다. */
+    @Override
+    public void openBook(org.domi.furnace.api.item.ItemStack book) {
+        java.util.Objects.requireNonNull(book, "book");
+        showBook(() -> ApiConvert.item(book));
+    }
+
+    private void showBook(java.util.function.Supplier<org.domi.furnace.server.entity.ItemStack> book) {
+        if (p.isDisconnected()) return;
+        p.runOnOwner(() -> {
+            if (p.isDisconnected()) return;
+            int slot = 36 + p.inventory().selected();
+            var menu = p.containerMenu();
+            int stateId = menu == null ? 0 : menu.getStateId();
+            p.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(0, stateId, slot, book.get()));
+            p.send(new org.domi.furnace.server.net.protocol.play.OpenBook(0));
+            p.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(0, stateId, slot, p.inventory().get(p.inventory().heldWindowSlot())));
+        });
+    }
+
     @Override
     public synchronized void showSidebar(org.domi.furnace.api.scoreboard.Sidebar s) {
         java.util.Objects.requireNonNull(s, "sidebar");

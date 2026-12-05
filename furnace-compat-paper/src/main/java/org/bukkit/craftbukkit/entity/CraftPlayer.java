@@ -405,6 +405,62 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     // ---- Adventure Audience(Paper CraftPlayer 와 같은 몸통·같은 패킷 순서). 접속이 없으면 아무 일도 없다
 
+    /** Paper: showBossBar 로 보인 Adventure 보스바(없으면 null). */
+    private java.util.Set<net.kyori.adventure.bossbar.BossBar> activeBossBars;
+
+    @Override
+    public Iterable<? extends net.kyori.adventure.bossbar.BossBar> activeBossBars() {
+        return activeBossBars != null ? java.util.Collections.unmodifiableSet(activeBossBars) : java.util.Set.of();
+    }
+
+    @Override
+    public void showBossBar(net.kyori.adventure.bossbar.BossBar bar) {
+        org.domi.furnace.compat.paper.AdventureBossBars.of(bar).playerShow(this);
+        if (activeBossBars == null) activeBossBars = new java.util.HashSet<>();
+        activeBossBars.add(bar);
+    }
+
+    @Override
+    public void hideBossBar(net.kyori.adventure.bossbar.BossBar bar) {
+        org.domi.furnace.compat.paper.AdventureBossBars.of(bar).playerHide(this);
+        if (activeBossBars != null) {
+            activeBossBars.remove(bar);
+            if (activeBossBars.isEmpty()) activeBossBars = null;
+        }
+    }
+
+    /**
+     * Paper openBook(Book): 제목(32자까지 — 넘으면 IllegalArgumentException)·저자는 그 사람 언어로 번역한 평문, 쪽은 번역한 글로 서명된 책을 만들어
+     * 주 손 칸에 잠깐 보이고 연다. 인벤토리는 바뀌지 않는다.
+     */
+    @Override
+    public void openBook(net.kyori.adventure.inventory.Book book) {
+        String title = plain(book.title());
+        if (title.length() > 32) {
+            throw new IllegalArgumentException("Field 'title' has a maximum length of 32 but was passed '" + title + "', which was " + title.length() + " characters long.");
+        }
+        String author = plain(book.author());
+        java.util.List<org.domi.furnace.api.text.Text> pages = new java.util.ArrayList<>(book.pages().size());
+        for (net.kyori.adventure.text.Component page : book.pages()) pages.add(local(AdventureBridge.text(page)));
+        handle.openBook(title, author, pages);
+    }
+
+    /** Paper openBook(ItemStack): 서명된 책만(아니면 Paper 메시지로 IllegalArgumentException). 주 손 칸에 잠깐 보이고 연 뒤 되돌린다. */
+    @Override
+    public void openBook(org.bukkit.inventory.ItemStack book) {
+        if (book == null) throw new IllegalArgumentException("ItemStack cannot be null");
+        if (book.getType() != org.bukkit.Material.WRITTEN_BOOK) {
+            throw new IllegalArgumentException("ItemStack Material (" + book.getType() + ") must be Material.WRITTEN_BOOK");
+        }
+        handle.openBook(org.domi.furnace.compat.paper.CompatItems.toFurnace(book));
+    }
+
+    /** Paper PaperAdventure.asPlain: 그 사람 언어로 번역한 뒤 Adventure 평문. */
+    private String plain(net.kyori.adventure.text.Component c) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                .serialize(AdventureBridge.component(local(AdventureBridge.text(c))));
+    }
+
     /** 서버 번역(GlobalTranslator 자리)을 그 사람 언어로 입힌 글 — Paper 의 Adventure 패킷 글이 보낼 때 그렇게 한다. */
     private org.domi.furnace.api.text.Text local(org.domi.furnace.api.text.Text t) {
         return org.domi.furnace.api.text.translation.GlobalRenderer.render(t, handle.locale());

@@ -183,6 +183,77 @@ class BukkitAdventureAudienceTest {
         }
     }
 
+    /** Paper BossBarImplementationImpl: 처음 보일 때 ADD, 바꾸면 보는 사람에게 갱신, 마지막 사람이 숨기면 REMOVE·듣는 이 뗌. */
+    @Test
+    void adventureBossBarFollowsPaper() {
+        net.kyori.adventure.bossbar.BossBar bar = net.kyori.adventure.bossbar.BossBar.bossBar(Component.text("boss"), 0.5f,
+                net.kyori.adventure.bossbar.BossBar.Color.RED, net.kyori.adventure.bossbar.BossBar.Overlay.NOTCHED_10);
+        tp.clearReceived();
+        player.showBossBar(bar);
+        assertEquals("ADD", op(tp.awaitPacket(PacketTypes.Clientbound.BOSS_EVENT, g -> "ADD".equals(op(g)))));
+        assertTrue(toList(player.activeBossBars()).contains(bar));
+        assertEquals(List.of(player), toList(bar.viewers()));
+
+        bar.progress(0.25f);
+        var upd = tp.awaitPacket(PacketTypes.Clientbound.BOSS_EVENT, g -> "UPDATE_PROGRESS".equals(op(g)));
+        assertEquals(0.25f, ((org.domi.furnace.api.packet.PacketStruct) upd.get("operation")).get("progress"));
+        bar.name(Component.text("renamed"));
+        tp.awaitPacket(PacketTypes.Clientbound.BOSS_EVENT, g -> "UPDATE_NAME".equals(op(g)));
+
+        player.hideBossBar(bar);
+        tp.awaitPacket(PacketTypes.Clientbound.BOSS_EVENT, g -> "REMOVE".equals(op(g)));
+        assertTrue(toList(player.activeBossBars()).isEmpty());
+        assertTrue(toList(bar.viewers()).isEmpty());
+        tp.clearReceived();
+        bar.progress(0.75f);   // 아무도 안 보면 듣는 이가 떨어져 있다 — 패킷 없음
+        player.sendMessage(Component.text("bar-end"));
+        tp.awaitPacket(PacketTypes.Clientbound.SYSTEM_CHAT, x -> x.message().plainText().equals("bar-end"));
+        assertTrue(tp.received(PacketTypes.Clientbound.BOSS_EVENT).isEmpty());
+    }
+
+    private static String op(GenericPacket g) {
+        return String.valueOf(((org.domi.furnace.api.packet.PacketStruct) g.get("operation")).get("type"));
+    }
+
+    /** Paper openBook(Book): 주 손 칸(36+선택)에 서명된 책 → open_book → 원래 칸, 인벤토리는 그대로. 제목 32자 넘으면 Paper 메시지로 IAE. */
+    @Test
+    void openAdventureBook() {
+        int slot = 36 + player.getInventory().getHeldItemSlot();
+        tp.clearReceived();
+        player.openBook(net.kyori.adventure.inventory.Book.book(Component.text("Title"), Component.text("Me"),
+                Component.text("page one", NamedTextColor.RED), Component.text("page two")));
+        server.tick();   // 패킷은 플레이어 소유 스레드에서 나간다
+        var shown = tp.awaitPacket(PacketTypes.Clientbound.CONTAINER_SET_SLOT, g -> Integer.valueOf(slot).equals(g.get("slot"))
+                && "minecraft:written_book".equals(((org.domi.furnace.api.item.ItemStack) g.get("item_stack")).type()));
+        assertEquals(0, shown.get("container_id"));
+        String content = ((org.domi.furnace.api.item.ItemStack) shown.get("item_stack")).components().get("minecraft:written_book_content");
+        assertNotNull(content);
+        assertTrue(content.contains("Title") && content.contains("Me") && content.contains("page one") && content.contains("page two"), content);
+        tp.awaitPacket(PacketTypes.Clientbound.OPEN_BOOK, g -> true);
+        tp.awaitPacket(PacketTypes.Clientbound.CONTAINER_SET_SLOT, g -> Integer.valueOf(slot).equals(g.get("slot"))
+                && !"minecraft:written_book".equals(((org.domi.furnace.api.item.ItemStack) g.get("item_stack")).type()));
+        assertNotEquals(org.bukkit.Material.WRITTEN_BOOK, player.getInventory().getItemInMainHand().getType());
+
+        var e = assertThrows(IllegalArgumentException.class, () -> player.openBook(net.kyori.adventure.inventory.Book.book(
+                Component.text("x".repeat(33)), Component.text("a"))));
+        assertEquals("Field 'title' has a maximum length of 32 but was passed '" + "x".repeat(33) + "', which was 33 characters long.", e.getMessage());
+    }
+
+    /** Paper openBook(ItemStack): 서명된 책만 받고, 칸 → open_book → 원래 칸. */
+    @Test
+    void openItemStackBook() {
+        var e = assertThrows(IllegalArgumentException.class, () -> player.openBook(new org.bukkit.inventory.ItemStack(org.bukkit.Material.STONE)));
+        assertEquals("ItemStack Material (STONE) must be Material.WRITTEN_BOOK", e.getMessage());
+        assertEquals("ItemStack cannot be null", assertThrows(IllegalArgumentException.class, () -> player.openBook((org.bukkit.inventory.ItemStack) null)).getMessage());
+        int slot = 36 + player.getInventory().getHeldItemSlot();
+        tp.clearReceived();
+        player.openBook(new org.bukkit.inventory.ItemStack(org.bukkit.Material.WRITTEN_BOOK));
+        server.tick();
+        tp.awaitPacket(PacketTypes.Clientbound.CONTAINER_SET_SLOT, g -> Integer.valueOf(slot).equals(g.get("slot"))
+                && "minecraft:written_book".equals(((org.domi.furnace.api.item.ItemStack) g.get("item_stack")).type()));
+        tp.awaitPacket(PacketTypes.Clientbound.OPEN_BOOK, g -> true);
+    }
+
     private static <T> List<T> toList(Iterable<T> it) {
         List<T> out = new java.util.ArrayList<>();
         it.forEach(out::add);

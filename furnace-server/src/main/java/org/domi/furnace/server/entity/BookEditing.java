@@ -71,4 +71,20 @@ public final class BookEditing {
         content.put("resolved", true);
         return ItemTools.with(written, "minecraft:written_book_content", content);
     }
+
+    /**
+     * Paper PaperAdventure.asItemStack(Book): 서명된 책 1개 — 제목·저자 그대로, 세대 0, 쪽은 글 그대로(개수 제한 없음), resolved=false.
+     */
+    public static ItemStack shownBook(String title, String author, List<org.domi.furnace.api.text.Text> pages) {
+        ItemStack written = new ItemStack(ItemContext.id("minecraft:item", "written_book"), 1, ComponentPatch.ofNormalized(new LinkedHashMap<>()));
+        List<Object> list = new ArrayList<>();
+        for (org.domi.furnace.api.text.Text page : pages) list.add(filterable(page.toJson()));
+        Map<String, Object> content = new LinkedHashMap<>();
+        content.put("title", filterable(title));
+        content.put("author", author);
+        content.put("generation", 0);
+        content.put("pages", list);
+        content.put("resolved", false);
+        return ItemTools.with(written, "minecraft:written_book_content", content);
+    }
 }
