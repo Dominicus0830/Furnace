@@ -86,12 +86,24 @@ class NmsEntityPassengersTest {
 
     <T> T on(java.util.function.Supplier<T> task) { return server.onRegion(at, task); }
 
+    /** 좀비 하나. 바닐라 finalizeSpawn 은 아기 좀비를 가끔(5%×5%) 닭에 태운다(닭 기수) — 그 탑승이 시험이 세는 탑승 이벤트에 섞이지 않게 닭에서 내리고 닭을 없앤다. */
+    CraftEntity zombie(Location l) {
+        CraftEntity zombie = (CraftEntity) world.spawnEntity(l, org.bukkit.entity.EntityType.ZOMBIE);
+        org.bukkit.entity.Entity chicken = zombie.getVehicle();
+        if (chicken != null) {
+            zombie.leaveVehicle();
+            chicken.remove();
+            mountEvents.clear();
+        }
+        return zombie;
+    }
+
     /** 좀비가 탄 돼지. */
     CraftEntity[] pigWithZombie() {
         return on(() -> {
             Location l = new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5);
             CraftEntity pig = (CraftEntity) world.spawnEntity(l, org.bukkit.entity.EntityType.PIG);
-            CraftEntity zombie = (CraftEntity) world.spawnEntity(l, org.bukkit.entity.EntityType.ZOMBIE);
+            CraftEntity zombie = zombie(l);
             assertTrue(pig.addPassenger(zombie));
             spawnEvents.clear();   // 원본을 만든 스폰·탑승은 세지 않는다
             mountEvents.clear();
@@ -188,7 +200,7 @@ class NmsEntityPassengersTest {
         CraftEntity[] again = on(() -> {
             Location l = new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5);
             CraftEntity pig = (CraftEntity) world.spawnEntity(l, org.bukkit.entity.EntityType.PIG);
-            CraftEntity zombie = (CraftEntity) world.spawnEntity(l, org.bukkit.entity.EntityType.ZOMBIE);
+            CraftEntity zombie = zombie(l);
             assertFalse(pig.addPassenger(zombie), "취소됐다");
             return new CraftEntity[] {pig, zombie};
         });
