@@ -387,7 +387,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public synchronized void hideSidebar(org.domi.furnace.api.scoreboard.Sidebar s) {
         if (sidebar == null || sidebar.sidebar() != s) return;
-        var real = host.core().scoreboard().getDisplayObjective(org.domi.furnace.server.scores.DisplaySlot.SIDEBAR);
+        var real = host.core().scoreboards().boardOf(p.uuid()).getDisplayObjective(org.domi.furnace.server.scores.DisplaySlot.SIDEBAR);
         sidebar.hide(real);
         sidebar = null;
     }

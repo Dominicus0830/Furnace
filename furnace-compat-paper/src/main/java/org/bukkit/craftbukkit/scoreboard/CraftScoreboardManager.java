@@ -1,0 +1,40 @@
+package org.bukkit.craftbukkit.scoreboard;
+
+import com.google.common.base.Preconditions;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.ScoreboardManager;
+import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.api.internal.ScoreboardInternals;
+
+/**
+ * Paper CraftScoreboardManager 와 같은 동작. 플레이어별 점수판·통계 기준 갱신·점수판 패킷 대상은 서버가 Paper 와 같게 맡는다
+ * (서버 PlayerScoreboards): 플레이어 점수판은 화면 전용이고 팀 밀기·같은 팀 공격·명령은 늘 주 점수판, 퇴장하면 주 점수판으로 돌아간다.
+ */
+public final class CraftScoreboardManager implements ScoreboardManager {
+
+    private static final CraftScoreboardManager INSTANCE = new CraftScoreboardManager();
+
+    private CraftScoreboardManager() {}
+
+    public static CraftScoreboardManager get() { return INSTANCE; }
+
+    private static ScoreboardInternals bridge() { return Internals.get().scoreboards(); }
+
+    @Override
+    public CraftScoreboard getMainScoreboard() { return CraftScoreboard.of(bridge().main()); }
+
+    @Override
+    public CraftScoreboard getNewScoreboard() {
+        org.spigotmc.AsyncCatcher.catchOp("scoreboard creation");
+        return CraftScoreboard.of(bridge().newBoard());
+    }
+
+    /** 플레이어가 보는 점수판(따로 단 것이 없으면 주 점수판). */
+    public CraftScoreboard getPlayerBoard(org.bukkit.craftbukkit.entity.CraftPlayer player) { return CraftScoreboard.of(bridge().playerBoard(player.getUniqueId())); }
+
+    /** Paper setPlayerBoard: 예전 점수판 표시(목록·사이드바·이름 아래)·팀을 지우고 새 점수판 전부를 보낸다. */
+    public void setPlayerBoard(org.bukkit.craftbukkit.entity.CraftPlayer player, Scoreboard scoreboard) {
+        Preconditions.checkArgument(scoreboard instanceof CraftScoreboard, "Cannot set player scoreboard to an unregistered Scoreboard");
+        bridge().setPlayerBoard(player.getUniqueId(), ((CraftScoreboard) scoreboard).board);
+    }
+}

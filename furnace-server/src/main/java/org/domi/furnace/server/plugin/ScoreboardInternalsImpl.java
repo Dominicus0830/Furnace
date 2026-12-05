@@ -25,12 +25,25 @@ import org.domi.furnace.server.scores.ServerScoreboard;
 final class ScoreboardInternalsImpl {
 
     private final PluginHost host;
-    private volatile MainBoard main;
 
     ScoreboardInternalsImpl(PluginHost host) { this.host = host; }
 
     private final ScoreboardInternals bridge = new ScoreboardInternals() {
         @Override public Board main() { return ScoreboardInternalsImpl.this.main(); }
+
+        @Override public Board newBoard() { return wrap(host.core().scoreboards().newBoard()); }
+
+        @Override
+        public Board playerBoard(java.util.UUID player) { return wrap(host.core().scoreboards().boardOf(player)); }
+
+        @Override
+        public void setPlayerBoard(java.util.UUID player, Board board) {
+            java.util.Objects.requireNonNull(board, "board");
+            var p = host.core().playerByUuid(player);
+            if (p == null) throw new IllegalStateException("Cannot set scoreboard yet (invalid player connection)");
+            if (p.isDisconnected()) return;   // 끊기는 중(Paper 도 이 경합은 조용히 넘긴다 — 퇴장 정리 뒤 남는 칸을 막는다)
+            host.core().scoreboards().setBoard(p, ((MainBoard) board).board);
+        }
 
         @Override
         public Criteria criteria(String name) {
@@ -41,11 +54,16 @@ final class ScoreboardInternalsImpl {
 
     ScoreboardInternals bridge() { return bridge; }
 
-    ScoreboardInternals.Board main() {
-        ServerScoreboard sb = host.core().scoreboard();
-        MainBoard m = main;
-        if (m == null || m.board != sb) main = m = new MainBoard(sb);
-        return m;
+    ScoreboardInternals.Board main() { return wrap(host.core().scoreboard()); }
+
+    /** 서버 점수판마다 손잡이 하나(점수판에 붙여 두어 함께 사라진다). */
+    private static MainBoard wrap(ServerScoreboard sb) {
+        synchronized (sb) {
+            if (sb.apiHandle() instanceof MainBoard m) return m;
+            MainBoard m = new MainBoard(sb);
+            sb.apiHandle(m);
+            return m;
+        }
     }
 
     // ------------------------------------------------------------------ 값 바꾸기
@@ -117,7 +135,11 @@ final class ScoreboardInternalsImpl {
         private final Map<Objective, Obj> objectives = new WeakHashMap<>();
         private final Map<PlayerTeam, Tm> teams = new WeakHashMap<>();
 
+        private final java.util.concurrent.ConcurrentMap<Object, Object> attachments = new java.util.concurrent.ConcurrentHashMap<>();
+
         MainBoard(ServerScoreboard board) { this.board = board; }
+
+        @Override public java.util.concurrent.ConcurrentMap<Object, Object> attachments() { return attachments; }
 
         Obj wrap(Objective o) {
             if (o == null) return null;
@@ -228,6 +250,12 @@ final class ScoreboardInternalsImpl {
         @Override public boolean addPlayerToTeam(String player, ScoreboardInternals.Team team) { return board.addPlayerToTeam(player, unwrap(team)); }
 
         @Override public boolean removePlayerFromTeam(String player) { return board.removePlayerFromTeam(player); }
+
+        @Override
+        public boolean addPlayersToTeam(java.util.Collection<String> players, ScoreboardInternals.Team team) { return board.addPlayersToTeam(players, unwrap(team)); }
+
+        @Override
+        public void removePlayersFromTeam(java.util.Collection<String> players, ScoreboardInternals.Team team) { board.removePlayersFromTeam(players, unwrap(team)); }
 
         @Override public void removePlayerFromTeam(String player, ScoreboardInternals.Team team) { board.removePlayerFromTeam(player, unwrap(team)); }
 
