@@ -71,4 +71,25 @@ class PortBridgeLevelgenTest {
         // 칸 (3,1) 은 상태 번호 width(두 번째 줄 첫 칸)
         assertEquals(width, LevelgenPorts.DebugLevelSource$getBlockStateFor(3, 1).furnaceStateId());
     }
+
+    @Test
+    void seedSlimeChunkReturnsTheVanillaLegacyRandomState() {
+        SplittableRandom r = new SplittableRandom(3L);
+        for (int n = 0; n < 500; n++) {
+            int cx = r.nextInt(-2000, 2000), cz = r.nextInt(-2000, 2000);
+            long seed = r.nextLong(), salt = r.nextLong();
+            long expect = seed + (long) (cx * cx * 4987142) + (long) (cx * 5947611) + (long) (cz * cz) * 4392871L + (long) (cz * 389711) ^ salt;
+            net.minecraft.util.RandomSource got = LevelgenPorts.WorldgenRandom$seedSlimeChunk(cx, cz, seed, salt);
+            java.util.Random ref = new java.util.Random(expect);   // 바닐라 옛 LCG 는 java.util.Random 과 같은 수열
+            assertEquals(ref.nextInt(10), got.nextInt(10), "slime chunk " + cx + "," + cz);
+            assertEquals(ref.nextLong(), got.nextLong());
+            assertEquals(ref.nextInt(), got.nextInt());
+            assertEquals(ref.nextDouble(), got.nextDouble());
+            assertEquals(ref.nextBoolean(), got.nextBoolean());
+        }
+        // 돌려받은 난수는 shim 그대로 — 씨앗을 다시 심고 갈라 쓸 수 있다
+        net.minecraft.util.RandomSource a = LevelgenPorts.WorldgenRandom$seedSlimeChunk(1, 2, 3L, 4L);
+        a.setSeed(99L);
+        assertEquals(new java.util.Random(99L).nextInt(1000), a.nextInt(1000));
+    }
 }
