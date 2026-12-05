@@ -76,6 +76,18 @@ final class CraftScore implements Score {
     }
 
     @Override
+    public io.papermc.paper.scoreboard.numbers.NumberFormat numberFormat() {
+        ScoreboardInternals.ScoreInfo s = board().scoreInfo(entry, objective.handle());
+        if (s == null || s.numberFormat() == null) return null;
+        return CraftScoreboard.toPaper(s.numberFormat());
+    }
+
+    @Override
+    public void numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat format) {
+        access(board()).numberFormatOverride(format == null ? null : CraftScoreboard.toServer(format));
+    }
+
+    @Override
     public void customName(Component customName) {
         access(board()).display(CraftScoreboard.text(customName));
     }
