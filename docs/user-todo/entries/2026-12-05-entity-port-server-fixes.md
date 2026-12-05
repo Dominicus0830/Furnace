@@ -8,6 +8,4 @@
    - **결정 필요(코디네이터가 "늘 쓰기"를 요청했으나 금 파일 규칙과 충돌)**: 늘 쓰려면 금 파일 5개 bless + 독립 검토가 따로 필요하다. 추천: 지금처럼 거짓일 때만. 안 하면? Paper 서버가 이 월드를 읽을 때 키가 없으면 기본 참으로 읽으므로 동작은 같다.
 3. **화살 noPhysics**(`AbstractArrow.setNoPhysics/isNoPhysics`): 서버는 깃발 비트만 쓰고 읽었는데 바닐라 서버 쪽은 `Entity.noPhysics` 필드를 함께 쓰고 읽는다. 충성 삼지창 귀환 중에 밀침·충돌 검사가 바닐라처럼 바뀐다.
 
-4. **몹 햇빛에 타는 판정**(`Mob.isSunBurnTick`): 바닐라 바이트코드는 `isInPowderSnow` 뿐 아니라 `wasInPowderSnow`(방금 가루눈에서 나옴)도 젖은 것으로 본다. 서버는 앞의 것만 봤다. 카드 시범(`research-2026-12-05/pair-cards.md` 카드 B)이 찾았고 바이트코드로 확인했다.
-
 시험: `VanillaDivergenceFixesTest`.
