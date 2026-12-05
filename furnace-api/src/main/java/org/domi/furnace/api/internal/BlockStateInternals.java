@@ -67,4 +67,13 @@ public interface BlockStateInternals {
 
     /** 바닐라 BlockStateBase.ignitedByLava(블록 속성). 모르는 번호면 거짓. */
     boolean blockIgnitedByLava(int stateId);
+
+    /** 바닐라 BlockStateBase 캐시 collisionShape(빈 세계·원점) 상자 목록(꼴은 {@link #outlineBoxes} 와 같다). 모르는 번호면 길이 0. 고정 표. */
+    double[] collisionBoxes(int stateId);
+
+    /** 바닐라 캐시 isFaceSturdy(dir, type): dir 은 바닐라 Direction 서수(아래·위·북·남·서·동), type 은 SupportType 서수(FULL·CENTER·RIGID). 모르는 번호면 거짓. */
+    boolean faceSturdy(int stateId, int dir, int type);
+
+    /** 바닐라 캐시 isCollisionShapeFullBlock(충돌 모양이 꽉 찬 블록인가). 모르는 번호면 거짓. */
+    boolean collisionShapeFullBlock(int stateId);
 }

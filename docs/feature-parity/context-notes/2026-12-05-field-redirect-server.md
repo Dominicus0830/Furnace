@@ -26,3 +26,9 @@
   - 함정: 서버 `Player` 는 서버 `Entity` 의 하위 클래스가 아니다 — 플레이어 길(`entityEditNow` 의 PlayerHandle 분기)을 따로 둬야 한다.
 - 숫자: 몸통 복사 13,773 → 13,909, NMS 살아 있음 32,616 → 32,737.
 - 남은 큰 뿌리(이식 필요라 건너뜀): `BlockStateBase.cache`(89, Cache 생성자가 바닐라 모양·빛 계산), `VoxelShape.shape`(24, 격자 없음), `AttributeInstance.modifiersByOperation`(83, 막힘이 필드가 아니라 떨어진 속성 생성자), Paper `WorldConfiguration` 구역들(설정 트리 이식 필요).
+
+## 블록 상태 캐시(같은 날)
+- Paper `BlockStateBase.cache` 를 읽는 메서드 중 `getCollisionShape`·`isCollisionShapeFullBlock`·`isFaceSturdy` 를 손 BlockStateBase 에서 서버 표(바닐라에서 뽑은 상태별 충돌 모양·면 단단함)로 준다 — 바닐라 캐시값(빈 세계·원점)과 같다. 동적 모양 블록(캐시 없음 — Paper 는 위치마다 블록에 다시 묻는다)은 UnsupportedNmsCall.
+- `SupportType` 은 상수마다 몸통이 있는 **추상** 열거형이라 `class` 줄로 만들면 접근 플래그(ABSTRACT)가 잠금과 달라 `ShimSpecBuildTest` 가 막는다 → `ref` 줄(컴파일용 틀, 실행 때 껍데기가 이김). 첫 실제 `ref` 줄이라 `ShellRefTest` 가 부모 로더의 진짜 틀 목록까지 보던 것을 시험 자기 틀만 보게 고쳤다.
+- 남음: `propagatesSkylightDown`(서버에 상태별 값이 없다 — 서버 NetherrackBlock 도 근사), `getFaceOcclusionShape`(면 모양 계산 = VoxelShape 격자 필요).
+- 몸통 복사 13,977 → 14,098.

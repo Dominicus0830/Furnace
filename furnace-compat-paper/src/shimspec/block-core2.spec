@@ -11,3 +11,9 @@ class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
   ignitedByLava:Z => NmsBlockFields.ignitedByLava pure
   isRandomlyTicking:Z => NmsBlockFields.stateRandomlyTicking pure
 class net.minecraft.world.level.block.state.BlockState
+
+# 받침 종류(바닐라 SupportType — 상수마다 몸통이 있는 추상 열거형): 손 BlockStateBase#isFaceSturdy 가 이름으로 받는다. 실행 때는 껍데기(몸통 복사)가 이긴다(12-05).
+ref net.minecraft.world.level.block.SupportType
+  FULL
+  CENTER
+  RIGID

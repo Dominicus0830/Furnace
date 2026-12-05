@@ -131,6 +131,33 @@ class BlockBehaviour {
             return s;
         }
 
+        /** 충돌 모양(처음 물을 때 채운다 — 경합해도 값이 같다). */
+        private net.minecraft.world.phys.shapes.VoxelShape furnaceCollisionShape;
+
+        /** 바닐라 hasDynamicShape 블록은 캐시가 없어 Paper 가 위치마다 블록에 다시 묻는다 — 그 값은 서버 표에 없다. */
+        private boolean furnaceCached() { return !org.domi.furnace.compat.nms.NmsBlockStates.bridge().blockDynamicShape(furnaceStateId); }
+
+        /** 바닐라 캐시 collisionShape(빈 세계·원점 — 서버가 바닐라에서 뽑은 상자들). 동적 모양 블록은 위치마다 다시 셈하므로 이 길로는 못 준다. */
+        public net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+            if (!furnaceCached()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("BlockState#getCollisionShape", "a block with a dynamic shape needs the world at that position");
+            var s = furnaceCollisionShape;
+            if (s == null) furnaceCollisionShape = s = net.minecraft.world.phys.shapes.VoxelShape.furnaceOf(org.domi.furnace.compat.nms.NmsBlockStates.bridge().collisionBoxes(furnaceStateId));
+            return s;
+        }
+
+        /** 바닐라 캐시 isCollisionShapeFullBlock. */
+        public boolean isCollisionShapeFullBlock(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+            if (!furnaceCached()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("BlockState#isCollisionShapeFullBlock", "a block with a dynamic shape needs the world at that position");
+            return org.domi.furnace.compat.nms.NmsBlockStates.bridge().collisionShapeFullBlock(furnaceStateId);
+        }
+
+        /** 바닐라 캐시 isFaceSturdy(동적 모양이 아니면 빈 세계 표 — 바닐라 캐시와 같다). 동적 모양 블록은 위치마다 다시 셈하므로 이 길로는 못 준다. */
+        public boolean isFaceSturdy(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction direction,
+                net.minecraft.world.level.block.SupportType type) {
+            if (!furnaceCached()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("BlockState#isFaceSturdy", "a block with a dynamic shape needs the world at that position");
+            return org.domi.furnace.compat.nms.NmsBlockStates.bridge().faceSturdy(furnaceStateId, direction.ordinal(), type.ordinal());
+        }
+
         /** 바닐라 isSolid(): 상태가 만들어질 때 정해진 legacySolid(힘줌 속성이나 충돌 모양 크기) — 서버 상태 표의 같은 값. 플러그인(Dynmap 등)이 부른다. */
         public boolean isSolid() { return (flagBits() & org.domi.furnace.api.internal.BlockStateInternals.LEGACY_SOLID) != 0; }
 
