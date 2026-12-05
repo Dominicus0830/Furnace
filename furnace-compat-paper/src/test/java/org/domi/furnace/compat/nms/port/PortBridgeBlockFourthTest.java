@@ -120,4 +120,18 @@ class PortBridgeBlockFourthTest {
         });
         assertEquals(7, on(p, () -> BlockPorts.ScaffoldingBlock$getDistance(level, p)), "nothing around");
     }
+
+    @Test
+    void stateOnlyLinesFollowTheBlockKind() {
+        assertTrue(BlockPorts.StairBlock$isStairs(named("minecraft:oak_stairs")));
+        assertFalse(BlockPorts.StairBlock$isStairs(Blocks.STONE.defaultBlockState()));
+        assertTrue(BlockPorts.DiodeBlock$isDiode(named("minecraft:repeater")));
+        assertFalse(BlockPorts.DiodeBlock$isDiode(Blocks.STONE.defaultBlockState()));
+        assertTrue(BlockPorts.BaseRailBlock$isRail$2(named("minecraft:rail")));
+        assertFalse(BlockPorts.BaseRailBlock$isRail$2(Blocks.STONE.defaultBlockState()));
+        assertTrue(BlockPorts.AbstractCandleBlock$isLit(named("minecraft:candle", "lit", "true")));
+        assertFalse(BlockPorts.AbstractCandleBlock$isLit(named("minecraft:candle", "lit", "false")));
+        assertTrue(BlockPorts.FallingBlock$isFree(Blocks.AIR.defaultBlockState()));
+        assertFalse(BlockPorts.FallingBlock$isFree(Blocks.STONE.defaultBlockState()));
+    }
 }
