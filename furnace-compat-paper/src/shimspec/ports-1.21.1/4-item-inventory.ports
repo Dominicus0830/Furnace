@@ -74,3 +74,7 @@ class net.minecraft.world.inventory.AbstractFurnaceMenu = menu.FurnaceMenu kind=
   canSmelt(Lnet/minecraft/world/item/ItemStack;)Z -> canSmelt check=menu
 class net.minecraft.world.item.enchantment.EnchantmentHelper = item.EnchantTools kind=value
   static hasAnyEnchantments(Lnet/minecraft/world/item/ItemStack;)Z -> hasAny check=pure
+# ItemStack 받는 쪽(2026-12-05, kinds/item.md): 그 순간 값의 복사본을 서버 정적 메서드(서버 ItemStack 첫 인자)에 넘긴다. 스택을 고치는 void 멤버는 표지 write
+class net.minecraft.world.item.ItemStack = item.ItemTools kind=item
+  isDamageableItem()Z -> isDamageable check=pure
+  getDestroySpeed(Lnet/minecraft/world/level/block/state/BlockState;)F -> destroySpeed check=pure

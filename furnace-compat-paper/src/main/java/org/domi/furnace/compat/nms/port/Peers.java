@@ -270,6 +270,25 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "not an ItemStack: " + typeOf(s));
     }
 
+    /** kind=item 받는 쪽: 그 NMS 스택의 그 순간 값(비었으면 api EMPTY). null 이면 바닐라처럼 NullPointerException(인스턴스 호출). */
+    public static org.domi.furnace.api.item.ItemStack itemSelf(Object self, String what) {
+        if (self instanceof net.minecraft.world.item.ItemStack i) return i.furnaceValue();
+        if (self == null) throw new NullPointerException(what + ": receiver is null");
+        throw new UnsupportedNmsCall(what, "not an ItemStack: " + typeOf(self));
+    }
+
+    /**
+     * kind=item write 줄: 서버가 돌려준 새 값을 그 NMS 스택에 되쓴다(칸에 든 스택이면 칸 변경도 알린다 — furnaceSet). 값이 같으면 건드리지 않는다.
+     * ItemStack.EMPTY 는 고치지 않는다(바닐라 EMPTY 는 비어 있어 결과가 보이지 않는다 — 손 shim 의 EMPTY 는 고칠 수 없는 객체).
+     */
+    public static void itemBack(Object self, org.domi.furnace.api.item.ItemStack v) {
+        var s = (net.minecraft.world.item.ItemStack) self;
+        if (s == net.minecraft.world.item.ItemStack.EMPTY) return;
+        var now = v == null ? org.domi.furnace.api.item.ItemStack.EMPTY : v;
+        if (now.equals(s.furnaceValue())) return;
+        s.furnaceSet(now);
+    }
+
     /** item 반환(copy): 새 NMS 스택. 비었으면 바닐라 ItemStack.EMPTY(바닐라 몸통이 빈 결과로 돌려주는 그 객체). */
     public static net.minecraft.world.item.ItemStack itemOf(org.domi.furnace.api.item.ItemStack v) {
         if (v == null || v.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
