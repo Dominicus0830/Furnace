@@ -87,6 +87,17 @@ public final class PortKinds {
         return true;
     }
 
+    /**
+     * live=<설정자> 줄의 되쓰기(창의 커서 칸 등): 지금 값이 expect 와 같을 때만 next 를 설정자로 둔다. 호출하는 쪽이 창 잠금(PortGuards.onMenu) 안에서 부른다.
+     */
+    public static boolean replaceVia(org.domi.furnace.server.entity.ItemStack now, java.util.function.Consumer<org.domi.furnace.server.entity.ItemStack> set,
+                                     org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next, String what) {
+        var want = expect == null ? org.domi.furnace.api.item.ItemStack.EMPTY : expect;
+        if (!itemOut(now).equals(want)) return false;
+        set.accept(item(next, what));
+        return true;
+    }
+
     /** block 인자: 종류 객체의 첫 상태 번호(껍데기 Block.furnaceBaseStateId) → 서버 블록 번호(서버 동작 코드가 scheduleTick·blockEvent 에 넘기는 그 번호). */
     public static int block(int baseState, String what) {
         if (baseState < 0 || baseState >= Blocks.get().stateCount()) throw new PortRefused(what, "unknown block state number " + baseState);
