@@ -20,6 +20,18 @@ public interface ScoreboardInternals {
     /** 서버 주 점수판(바닐라 {@code MinecraftServer#getScoreboard}). */
     Board main();
 
+    /** Paper {@code getNewScoreboard}: 저장하지 않는 새 점수판. 통계·기준 점수는 주 점수판처럼 오르고, 패킷은 이 점수판을 보는 플레이어에게만 간다. */
+    Board newBoard();
+
+    /** 플레이어가 보는 점수판(Paper {@code getPlayerBoard} — 따로 단 것이 없으면 주 점수판). */
+    Board playerBoard(java.util.UUID player);
+
+    /**
+     * Paper {@code CraftPlayer#setScoreboard}: 예전 점수판 표시(목록·사이드바·이름 아래)와 팀을 지우고 새 점수판 전부를 보낸다. 화면 전용이다(팀 밀기·같은 팀 공격·명령은
+     * 주 점수판). 접속해 있지 않으면 IllegalStateException, 끊기는 중이면 아무것도 안 한다.
+     */
+    void setPlayerBoard(java.util.UUID player, Board board);
+
     /** 바닐라 {@code ObjectiveCriteria#byName}: 이름 있는 기준 또는 통계 기준({@code 종류:값}, 점 구분). 모르면 null. */
     Criteria criteria(String name);
 
@@ -42,6 +54,9 @@ public interface ScoreboardInternals {
     record ScoreInfo(int value, boolean locked, Text display, NumberFormat numberFormat) {}
 
     interface Board {
+
+        /** 호환 계층이 이 점수판에 붙여 두는 손잡이(NMS·Bukkit 객체 — 점수판과 함께 사라진다). */
+        java.util.concurrent.ConcurrentMap<Object, Object> attachments();
 
         /** 없으면 null. */
         Objective objective(String name);
@@ -103,6 +118,12 @@ public interface ScoreboardInternals {
 
         /** 그 팀에 없으면 IllegalStateException(바닐라와 같은 글). */
         void removePlayerFromTeam(String player, Team team);
+
+        /** Paper {@code ServerScoreboard#addPlayersToTeam}: 하나라도 새로 들어갔으면 넘긴 이름 전부를 한 패킷으로 보내고 참. */
+        boolean addPlayersToTeam(java.util.Collection<String> players, Team team);
+
+        /** Paper {@code ServerScoreboard#removePlayersFromTeam}: 하나라도 그 팀에 없으면 IllegalStateException. */
+        void removePlayersFromTeam(java.util.Collection<String> players, Team team);
 
         List<Team> teams();
 

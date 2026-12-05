@@ -37,6 +37,12 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 접속 상태 안에서만 쓸 수 있다. */
     InetSocketAddress getAddress();
 
+    /** 이 플레이어가 보는 점수판(따로 단 것이 없으면 주 점수판). */
+    org.bukkit.scoreboard.Scoreboard getScoreboard();
+
+    /** 이 플레이어에게만 보일 점수판을 단다(화면 전용 — Paper 와 같다). 퇴장하면 주 점수판으로 돌아간다. */
+    void setScoreboard(org.bukkit.scoreboard.Scoreboard scoreboard);
+
     /** 이유와 함께 내보낸다(Bukkit 의 kickPlayer). */
     void kickPlayer(String message);
 

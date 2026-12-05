@@ -45,19 +45,12 @@ import org.domi.furnace.api.text.Text;
  */
 public final class NmsLinkedScoreboard extends ServerScoreboard {
 
-    private static volatile NmsLinkedScoreboard main;
-
     /** 서버 주 점수판(같은 서버 점수판이면 같은 객체). */
-    public static NmsLinkedScoreboard main() {
-        ScoreboardInternals.Board b = Internals.get().scoreboards().main();
-        NmsLinkedScoreboard m = main;
-        if (m == null || m.board != b) {
-            synchronized (NmsLinkedScoreboard.class) {
-                m = main;
-                if (m == null || m.board != b) main = m = new NmsLinkedScoreboard(b);
-            }
-        }
-        return m;
+    public static NmsLinkedScoreboard main() { return of(Internals.get().scoreboards().main()); }
+
+    /** 서버 점수판 하나에 잇는 NMS 점수판(Paper CraftScoreboard#getHandle — 같은 점수판이면 같은 객체). */
+    public static NmsLinkedScoreboard of(ScoreboardInternals.Board b) {
+        return (NmsLinkedScoreboard) b.attachments().computeIfAbsent(NmsLinkedScoreboard.class, k -> new NmsLinkedScoreboard(b));
     }
 
     final ScoreboardInternals.Board board;
@@ -158,7 +151,8 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
 
     // ------------------------------------------------------------------ 서버 손잡이 ↔ NMS 객체
 
-    LinkedObjective wrap(ScoreboardInternals.Objective o) {
+    /** 서버 목표의 NMS 목표(같은 목표면 같은 객체). */
+    public LinkedObjective wrap(ScoreboardInternals.Objective o) {
         if (o == null) return null;
         synchronized (objectives) {
             LinkedObjective x = objectives.get(o);
@@ -289,14 +283,9 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
     @Override
     public boolean addPlayerToTeam(String player, PlayerTeam team) { return board.addPlayerToTeam(player, unwrap(team)); }
 
-    /** Paper 가 더한 묶음판(Paper 는 패킷 하나 — 서버는 이름마다 보낸다, 클라이언트 결과는 같다). */
+    /** Paper 가 더한 묶음판(패킷 하나 — 서버도 Paper 와 같다). */
     @Override
-    public boolean addPlayersToTeam(Collection<String> players, PlayerTeam team) {
-        ScoreboardInternals.Team t = unwrap(team);
-        boolean any = false;
-        for (String p : players) any |= board.addPlayerToTeam(p, t);
-        return any;
-    }
+    public boolean addPlayersToTeam(Collection<String> players, PlayerTeam team) { return board.addPlayersToTeam(players, unwrap(team)); }
 
     @Override
     public boolean removePlayerFromTeam(String player) { return board.removePlayerFromTeam(player); }
@@ -305,10 +294,7 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
     public void removePlayerFromTeam(String player, PlayerTeam team) { board.removePlayerFromTeam(player, unwrap(team)); }
 
     @Override
-    public void removePlayersFromTeam(Collection<String> players, PlayerTeam team) {
-        ScoreboardInternals.Team t = unwrap(team);
-        for (String p : players) board.removePlayerFromTeam(p, t);
-    }
+    public void removePlayersFromTeam(Collection<String> players, PlayerTeam team) { board.removePlayersFromTeam(players, unwrap(team)); }
 
     @Override
     public Collection<String> getTeamNames() {
