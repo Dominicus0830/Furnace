@@ -305,3 +305,39 @@ class net.minecraft.world.level.block.entity.StructureBlockEntity = block.entity
   setShowBoundingBox(Z)V -> setShowBoundingBox check=pos
 class net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity = block.entity.EndGatewayBlockEntity kind=blockentity
   isCoolingDown()Z -> isCoolingDown check=pos
+# 블록 9차: 서버 메서드를 public 으로 넓혀 잇는다
+class net.minecraft.world.level.block.AzaleaBlock = block.types.AzaleaBlock kind=block
+  mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos
+class net.minecraft.world.level.block.CandleBlock = block.types.CandleBlock kind=block
+  canBeLit(Lnet/minecraft/world/level/block/state/BlockState;)Z -> canBeLit check=pure
+class net.minecraft.world.level.block.ComparatorBlock = block.types.ComparatorBlock kind=block
+  shouldTurnOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> shouldTurnOn check=pos
+  getOutputSignal(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)I -> getOutputSignal check=pos
+class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block
+  mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos
+class net.minecraft.world.level.block.DiodeBlock = block.types.DiodeBlock kind=block
+  getInputSignal(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)I -> getInputSignal check=pos
+  canSurviveOn(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> canSurviveOn check=pos
+  shouldTurnOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> shouldTurnOn check=pos
+  updateNeighborsInFront(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> updateNeighborsInFront check=pos
+  getAlternateSignal(Lnet/minecraft/world/level/SignalGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)I -> getAlternateSignal check=pos
+class net.minecraft.world.level.block.FungusBlock = block.types.FungusBlock kind=block
+  mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos
+class net.minecraft.world.level.block.MangrovePropaguleBlock = block.types.MangrovePropaguleBlock kind=block
+  mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos
+class net.minecraft.world.level.block.MushroomBlock = block.types.MushroomBlock kind=block
+  mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos
+class net.minecraft.world.level.block.NetherWartBlock = block.types.NetherWartBlock kind=block
+  mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos
+class net.minecraft.world.level.block.ObserverBlock = block.types.ObserverBlock kind=block
+  updateNeighborsInFront(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> updateNeighborsInFront check=pos
+class net.minecraft.world.level.block.PitcherCropBlock = block.types.PitcherCropBlock kind=block
+  mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos
+class net.minecraft.world.level.block.RepeaterBlock = block.types.RepeaterBlock kind=block
+  getDelay(Lnet/minecraft/world/level/block/state/BlockState;)I -> getDelay check=pure
+class net.minecraft.world.level.block.SeaPickleBlock = block.types.SeaPickleBlock kind=block
+  mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos
+class net.minecraft.world.level.block.SmallDripleafBlock = block.types.SmallDripleafBlock kind=block
+  mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos
+class net.minecraft.world.level.block.TallSeagrassBlock = block.types.TallSeagrassBlock kind=block
+  mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> mayPlaceOn check=pos

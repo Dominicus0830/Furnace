@@ -18,7 +18,7 @@ public class CropBlock extends BushBlock implements BonemealableBlock {
     public CropBlock(int block) { super(block); }
 
     @Override
-    protected boolean mayPlaceOn(int state, BlockLevel level, Pos pos) { return B.is(state, FARMLAND); }
+    public boolean mayPlaceOn(int state, BlockLevel level, Pos pos) { return B.is(state, FARMLAND); }
 
     /** getMaxAge. */
     public int maxAge() { return AGE.size(defaultState()) - 1; }

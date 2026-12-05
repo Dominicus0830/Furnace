@@ -39,7 +39,7 @@ public class MushroomBlock extends BushBlock implements BonemealableBlock {
     }
 
     @Override
-    protected boolean mayPlaceOn(int state, BlockLevel level, Pos pos) { return B.isFullOcclusion(state); }
+    public boolean mayPlaceOn(int state, BlockLevel level, Pos pos) { return B.isFullOcclusion(state); }
 
     @Override
     public boolean canSurvive(int state, BlockLevel level, Pos pos) {

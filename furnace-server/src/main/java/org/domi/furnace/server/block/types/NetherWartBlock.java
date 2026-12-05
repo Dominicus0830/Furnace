@@ -17,7 +17,7 @@ public class NetherWartBlock extends BushBlock {
     public NetherWartBlock(int block) { super(block); }
 
     @Override
-    protected boolean mayPlaceOn(int state, BlockLevel level, Pos pos) { return B.is(state, SOUL_SAND); }
+    public boolean mayPlaceOn(int state, BlockLevel level, Pos pos) { return B.is(state, SOUL_SAND); }
 
     @Override
     public boolean isRandomlyTicking(int state) { return AGE.intValue(state) < 3; }

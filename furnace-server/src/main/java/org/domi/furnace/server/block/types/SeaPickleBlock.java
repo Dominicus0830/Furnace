@@ -29,7 +29,7 @@ public class SeaPickleBlock extends BushBlock implements BonemealableBlock {
     public static boolean isDead(int state) { return !WATERLOGGED.is(state); }
 
     @Override
-    protected boolean mayPlaceOn(int state, BlockLevel level, Pos pos) {
+    public boolean mayPlaceOn(int state, BlockLevel level, Pos pos) {
         return !B.behavior(state).getCollisionShape(state, level, pos, org.domi.furnace.server.block.CollisionContext.EMPTY).isFaceEmpty(Dir.UP) || B.isFaceSturdy(state, level, pos, Dir.UP);
     }
 
