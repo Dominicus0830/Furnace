@@ -1197,6 +1197,55 @@ public interface ChunkInternals {
             }
         }
 
+        /**
+         * 바닐라 {@code addActivityAndRemoveMemoriesWhenStopped}(다른 addActivity* 도 이 꼴로 온다): 활동 조건(기억 이름 → MemoryStatus 이름)을 바꾸고,
+         * 멈출 때 지울 기억(비면 바꾸지 않음)을 정하고, 행동을 우선순위 자리에 더한다. 행동은 서버 두뇌가 바닐라 순서로 부른다. 돌려줌: null.
+         * 두뇌 틱 도중이면 틱 끝에 반영된다.
+         */
+        record AddActivity(String activity, java.util.List<BehaviorEntry> behaviors, java.util.Map<String, String> conditions,
+                           java.util.List<String> eraseWhenStopped) implements BrainEdit {
+            public AddActivity {
+                java.util.Objects.requireNonNull(activity, "activity");
+                behaviors = java.util.List.copyOf(behaviors);
+                conditions = java.util.Map.copyOf(conditions);
+                eraseWhenStopped = java.util.List.copyOf(eraseWhenStopped);
+            }
+        }
+
+        /** 바닐라 {@code removeAllBehaviors}: 모든 행동을 뺀다(돌고 있어도 멈추지 않는다 — 바닐라와 같다). 돌려줌: null. */
+        record RemoveAllBehaviors() implements BrainEdit {}
+
+        /** 바닐라 {@code getRunningBehaviors}. 돌려줌: 목록 — 플러그인이 넣은 행동은 그 {@link ForeignBehavior}, 서버 행동은 {@link ServerBehavior}. */
+        record RunningBehaviors() implements BrainEdit {}
+
+        /** 서버 행동 하나 다루기({@link ServerBehavior#token()}). 돌려줌: STATUS·TRY_START 는 Boolean(돌고 있는가·시작했는가), 나머지 null. */
+        record OnServerBehavior(Object token, BehaviorOp op, long gameTime) implements BrainEdit {
+            public OnServerBehavior {
+                java.util.Objects.requireNonNull(token, "token");
+                java.util.Objects.requireNonNull(op, "op");
+            }
+        }
+
+        /** 바닐라 {@code tick(level, entity)}: 감지기·행동을 한 번 더 돌린다. 돌려줌: null. */
+        record Tick() implements BrainEdit {}
+
+        /** 바닐라 {@code stopAll(level, entity)}: 돌고 있는 행동을 모두 멈춘다. 돌려줌: null. */
+        record StopAll() implements BrainEdit {}
+
+        /** 바닐라 {@code getSchedule}. 돌려줌: {@link ScheduleValue}. */
+        record GetSchedule() implements BrainEdit {}
+
+        /** 바닐라 {@code setSchedule}. 돌려줌: null. 이 판에 없는 활동 이름은 IllegalArgumentException. */
+        record SetSchedule(ScheduleValue schedule) implements BrainEdit {
+            public SetSchedule { java.util.Objects.requireNonNull(schedule, "schedule"); }
+        }
+
+        /** 두뇌 저장 꼴(바닐라 {@code Brain.codec} 이 내는 것과 같은 NBT, 엔티티 저장의 "Brain"). 돌려줌: {@link org.domi.furnace.api.nbt.NbtCompound}. */
+        record Save() implements BrainEdit {}
+
+        /** 감지기 이름 목록(바닐라 SensorType 등록 이름, 두뇌를 만든 순서). 돌려줌: {@code List<String>}. */
+        record SensorNames() implements BrainEdit {}
+
         /** 활동 바꾸기(바닐라 같은 이름 메서드). 돌려줌: null. 이 판에 없는 활동 이름은 IllegalArgumentException. */
         record SetActivity(ActivityOp op, java.util.List<String> activities, long dayTime, long gameTime) implements BrainEdit {
             public SetActivity {
@@ -1204,6 +1253,51 @@ public interface ChunkInternals {
                 activities = java.util.List.copyOf(activities);
             }
         }
+    }
+
+    /**
+     * 플러그인이 NMS 두뇌에 넣은 행동(바닐라 {@code BehaviorControl}): 서버 두뇌가 바닐라 행동과 같은 자리·순서로 부른다(소유 region 스레드, 두뇌 틱 안).
+     * 예외를 던지면 서버가 그 행동을 두뇌에서 뗀다. 같은 객체를 여러 활동에 넣으면 같은 행동이다(상태를 함께 쓴다).
+     */
+    interface ForeignBehavior {
+        /** 바닐라 {@code getStatus() == RUNNING}. */
+        boolean running();
+
+        boolean tryStart(long gameTime);
+
+        void tickOrStop(long gameTime);
+
+        void doStop(long gameTime);
+
+        String debugString();
+    }
+
+    /** 우선순위 자리 하나의 행동. */
+    record BehaviorEntry(int priority, ForeignBehavior behavior) {
+        public BehaviorEntry { java.util.Objects.requireNonNull(behavior, "behavior"); }
+    }
+
+    /** 서버가 돌리는 행동 하나(바닐라 행동의 서버 판): 다룰 때 token 을 그대로 돌려준다. */
+    record ServerBehavior(Object token, String debugString) {
+        public ServerBehavior { java.util.Objects.requireNonNull(token, "token"); }
+    }
+
+    /** {@link BrainEdit.OnServerBehavior} 의 바닐라 메서드: getStatus·tryStart·tickOrStop·doStop. */
+    enum BehaviorOp { STATUS, TRY_START, TICK_OR_STOP, DO_STOP }
+
+    /**
+     * 일정: 바닐라 등록 일정이면 key(empty·simple·villager_baby·villager_default), 아니면 하루 중 활동이 바뀌는 틱과 그 활동(틱 0 부터, 오름차순) —
+     * 바닐라 {@code getActivityAt(틱)} 이 그 틱 이하 마지막 바뀜의 활동인 일정과 같다.
+     */
+    record ScheduleValue(String key, java.util.List<ScheduleChange> changes) {
+        public ScheduleValue {
+            if ((key == null) == (changes == null)) throw new IllegalArgumentException("a schedule is a key or a change list");
+            if (changes != null) changes = java.util.List.copyOf(changes);
+        }
+    }
+
+    record ScheduleChange(int tick, String activity) {
+        public ScheduleChange { java.util.Objects.requireNonNull(activity, "activity"); }
     }
 
     /** 감지 판정(바닐라 {@code Sensor} 정적 메서드)의 종류: isEntityTargetable·isEntityAttackable·isEntityAttackableIgnoringLineOfSight. */

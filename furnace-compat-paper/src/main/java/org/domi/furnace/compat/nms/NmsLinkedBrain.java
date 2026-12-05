@@ -8,6 +8,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
@@ -32,22 +34,29 @@ import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.phys.Vec3;
 import org.domi.furnace.api.internal.ChunkInternals.ActivityOp;
+import org.domi.furnace.api.internal.ChunkInternals.BehaviorEntry;
+import org.domi.furnace.api.internal.ChunkInternals.BehaviorOp;
 import org.domi.furnace.api.internal.ChunkInternals.BrainActivities;
 import org.domi.furnace.api.internal.ChunkInternals.BrainEdit;
 import org.domi.furnace.api.internal.ChunkInternals.BrainSlot;
 import org.domi.furnace.api.internal.ChunkInternals.BrainValue;
+import org.domi.furnace.api.internal.ChunkInternals.ForeignBehavior;
+import org.domi.furnace.api.internal.ChunkInternals.ScheduleChange;
+import org.domi.furnace.api.internal.ChunkInternals.ScheduleValue;
+import org.domi.furnace.api.internal.ChunkInternals.ServerBehavior;
 
 /**
  * 월드에 있는 몹의 NMS 두뇌(바닐라 {@code LivingEntity.brain}, 2026-12-05): 기억·활동은 서버 몹 두뇌의 같은 이름 메서드로 간다(값은 중립 꼴로 오간다).
  * 껍데기 {@code Brain} 의 진짜 생성자로 빈 두뇌를 만든 뒤, 두뇌 상태를 읽고 쓰는 공개 멤버를 전부 덮는다 — 껍데기의 비공개 몸통은 덮은 멤버에서만 닿으므로
- * 빈 필드를 보지 않는다. 행동 목록·일정·직렬화는 서버가 돌리므로 UnsupportedNmsCall. 스레드 규칙은 다른 엔티티 조작과 같다(주인 region 스레드).
+ * 빈 필드를 보지 않는다. 플러그인이 넣은 행동(바닐라 BehaviorControl)은 서버 두뇌가 바닐라 행동과 같은 자리·순서로 돌린다. 일정·직렬화도 서버 두뇌.
+ * 스레드 규칙은 다른 엔티티 조작과 같다(주인 region 스레드).
  */
 public final class NmsLinkedBrain extends Brain<LivingEntity> {
 
     private final LivingEntity self;
 
     public NmsLinkedBrain(LivingEntity self) {
-        super(List.of(), List.of(), ImmutableList.of(), () -> { throw behaviors("Brain#serializeStart"); });
+        super(List.of(), List.of(), ImmutableList.of(), () -> Brain.codec(List.of(), List.of()));
         this.self = self;
     }
 
@@ -56,9 +65,6 @@ public final class NmsLinkedBrain extends Brain<LivingEntity> {
         return new Brain<LivingEntity>(List.of(), List.of(), ImmutableList.of(), () -> Brain.codec(List.of(), List.of()));
     }
 
-    private static UnsupportedNmsCall behaviors(String what) {
-        return new UnsupportedNmsCall(what, "the server runs this mob's behaviors, schedule and saving - use the Furnace MobAi.brain() API to add behaviors");
-    }
 
     private Object edit(String what, BrainEdit e) { return self.furnaceBrainEdit(what, e); }
 
@@ -192,62 +198,208 @@ public final class NmsLinkedBrain extends Brain<LivingEntity> {
         activity("Brain#updateActivityFromSchedule", ActivityOp.FROM_SCHEDULE, List.of(), dayTime, gameTime);
     }
 
-    // ------------------------------------------------------------------ 서버가 돌리는 것
+    // ------------------------------------------------------------------ 행동·일정: 서버 두뇌가 돌린다
 
-    @Override
-    public net.minecraft.world.entity.schedule.Schedule getSchedule() { throw behaviors("Brain#getSchedule"); }
+    /** 넣은 행동 객체마다 하나(같은 객체를 여러 활동에 넣으면 같은 행동 — 바닐라처럼 상태를 함께 쓴다). 주인 스레드에서만 만진다. */
+    private final Map<net.minecraft.world.entity.ai.behavior.BehaviorControl<?>, Foreign> foreign = new IdentityHashMap<>();
+    /** 서버 행동을 NMS 로 보이는 대역(getRunningBehaviors) — 같은 서버 행동은 같은 대역. */
+    private final Map<Object, ServerSide> serverSide = new WeakHashMap<>();
+    /** 플러그인이 마지막으로 넣은 바닐라 밖 일정(getSchedule 이 같은 일정이면 그 객체를 돌려준다). */
+    private net.minecraft.world.entity.schedule.Schedule customSchedule;
+    private List<ScheduleChange> customChanges;
 
-    @Override
-    public void setSchedule(net.minecraft.world.entity.schedule.Schedule schedule) { throw behaviors("Brain#setSchedule"); }
+    /** 플러그인 행동을 서버 두뇌 자리로: 서버가 두뇌 틱 안에서(주인 스레드) 바닐라 순서로 부른다. */
+    private final class Foreign implements ForeignBehavior {
+        final net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity> behavior;
+
+        Foreign(net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity> behavior) { this.behavior = behavior; }
+
+        @Override
+        public boolean running() { return behavior.getStatus() == net.minecraft.world.entity.ai.behavior.Behavior.Status.RUNNING; }
+
+        @Override
+        public boolean tryStart(long gameTime) { return behavior.tryStart(level("BehaviorControl#tryStart"), self, gameTime); }
+
+        @Override
+        public void tickOrStop(long gameTime) { behavior.tickOrStop(level("BehaviorControl#tickOrStop"), self, gameTime); }
+
+        @Override
+        public void doStop(long gameTime) { behavior.doStop(level("BehaviorControl#doStop"), self, gameTime); }
+
+        @Override
+        public String debugString() { return behavior.debugString(); }
+    }
+
+    /** 서버가 돌리는 행동의 NMS 대역: 상태·시작·틱·멈춤은 서버 행동 그대로(받은 레벨·엔티티 대신 이 몹). */
+    private final class ServerSide implements net.minecraft.world.entity.ai.behavior.BehaviorControl<LivingEntity> {
+        final Object token;
+        final String name;
+
+        ServerSide(Object token, String name) {
+            this.token = token;
+            this.name = name;
+        }
+
+        private Object op(String what, BehaviorOp op, long time) { return edit(what, new BrainEdit.OnServerBehavior(token, op, time)); }
+
+        @Override
+        public net.minecraft.world.entity.ai.behavior.Behavior.Status getStatus() {
+            return (Boolean) op("BehaviorControl#getStatus", BehaviorOp.STATUS, 0L)
+                    ? net.minecraft.world.entity.ai.behavior.Behavior.Status.RUNNING : net.minecraft.world.entity.ai.behavior.Behavior.Status.STOPPED;
+        }
+
+        @Override
+        public boolean tryStart(ServerLevel level, LivingEntity entity, long time) { return (Boolean) op("BehaviorControl#tryStart", BehaviorOp.TRY_START, time); }
+
+        @Override
+        public void tickOrStop(ServerLevel level, LivingEntity entity, long time) { op("BehaviorControl#tickOrStop", BehaviorOp.TICK_OR_STOP, time); }
+
+        @Override
+        public void doStop(ServerLevel level, LivingEntity entity, long time) { op("BehaviorControl#doStop", BehaviorOp.DO_STOP, time); }
+
+        @Override
+        public String debugString() { return name; }
+    }
+
+    private Foreign foreign(net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity> b) {
+        return foreign.computeIfAbsent(java.util.Objects.requireNonNull(b, "behavior"), k -> new Foreign(b));
+    }
+
+    /** 바닐라 addActivityAndRemoveMemoriesWhenStopped 와 같은 뜻으로 서버 두뇌에(다른 addActivity* 도 바닐라처럼 이리 모인다). */
+    private void addActivity(String what, Activity activity,
+            List<? extends com.mojang.datafixers.util.Pair<Integer, ? extends net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>>> list,
+            Set<com.mojang.datafixers.util.Pair<MemoryModuleType<?>, MemoryStatus>> requirements, Set<MemoryModuleType<?>> forgetOnStop) {
+        List<BehaviorEntry> entries = new ArrayList<>(list.size());
+        for (var p : list) entries.add(new BehaviorEntry(p.getFirst(), foreign(p.getSecond())));
+        Map<String, String> cond = new LinkedHashMap<>();
+        for (var p : requirements) cond.put(p.getFirst().toString(), p.getSecond().name());
+        List<String> erase = new ArrayList<>();
+        for (MemoryModuleType<?> m : forgetOnStop) erase.add(m.toString());
+        edit(what, new BrainEdit.AddActivity(Names.key(activity), entries, cond, erase));
+    }
+
+    /** 바닐라 createPriorityPairs: begin 부터 하나씩 늘린 우선순위. */
+    private static List<com.mojang.datafixers.util.Pair<Integer, net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>>> pairs(int begin,
+            List<? extends net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>> list) {
+        List<com.mojang.datafixers.util.Pair<Integer, net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>>> out = new ArrayList<>();
+        int i = begin;
+        for (var b : list) out.add(com.mojang.datafixers.util.Pair.of(i++, b));
+        return out;
+    }
 
     @Override
     public void addActivity(Activity activity, int begin, ImmutableList<? extends net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>> list) {
-        throw behaviors("Brain#addActivity");
+        addActivity("Brain#addActivity", activity, pairs(begin, list), Set.of(), Set.of());
     }
 
     @Override
     public void addActivity(Activity activity,
             ImmutableList<? extends com.mojang.datafixers.util.Pair<Integer, ? extends net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>>> list) {
-        throw behaviors("Brain#addActivity");
+        addActivity("Brain#addActivity", activity, list, Set.of(), Set.of());
     }
 
     @Override
     public void addActivityAndRemoveMemoriesWhenStopped(Activity activity,
             ImmutableList<? extends com.mojang.datafixers.util.Pair<Integer, ? extends net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>>> list,
             Set<com.mojang.datafixers.util.Pair<MemoryModuleType<?>, MemoryStatus>> requirements, Set<MemoryModuleType<?>> forgetOnStop) {
-        throw behaviors("Brain#addActivityAndRemoveMemoriesWhenStopped");
+        addActivity("Brain#addActivityAndRemoveMemoriesWhenStopped", activity, list, requirements, forgetOnStop);
     }
 
     @Override
     public void addActivityAndRemoveMemoryWhenStopped(Activity activity, int begin,
             ImmutableList<? extends net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>> list, MemoryModuleType<?> memory) {
-        throw behaviors("Brain#addActivityAndRemoveMemoryWhenStopped");
+        addActivity("Brain#addActivityAndRemoveMemoryWhenStopped", activity, pairs(begin, list),
+                Set.of(com.mojang.datafixers.util.Pair.of(memory, MemoryStatus.VALUE_PRESENT)), Set.of(memory));
     }
 
     @Override
     public void addActivityWithConditions(Activity activity,
             ImmutableList<? extends com.mojang.datafixers.util.Pair<Integer, ? extends net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>>> list,
             Set<com.mojang.datafixers.util.Pair<MemoryModuleType<?>, MemoryStatus>> requirements) {
-        throw behaviors("Brain#addActivityWithConditions");
+        addActivity("Brain#addActivityWithConditions", activity, list, requirements, Set.of());
+    }
+
+    /** 바닐라 tick(level, entity): 서버 두뇌를 한 번 더 돌린다(받은 레벨·엔티티 대신 이 몹의 것). */
+    @Override
+    public void tick(ServerLevel level, LivingEntity entity) { edit("Brain#tick", new BrainEdit.Tick()); }
+
+    @Override
+    public void stopAll(ServerLevel level, LivingEntity entity) { edit("Brain#stopAll", new BrainEdit.StopAll()); }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>> getRunningBehaviors() {
+        List<net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>> out = new ArrayList<>();
+        for (Object o : (List<Object>) edit("Brain#getRunningBehaviors", new BrainEdit.RunningBehaviors())) {
+            if (o instanceof Foreign f) out.add(f.behavior);
+            else if (o instanceof ServerBehavior sb) out.add(serverSide.computeIfAbsent(sb.token(), t -> new ServerSide(t, sb.debugString())));
+        }
+        return out;
     }
 
     @Override
-    public void tick(ServerLevel level, LivingEntity entity) { throw behaviors("Brain#tick"); }
+    public void removeAllBehaviors() { edit("Brain#removeAllBehaviors", new BrainEdit.RemoveAllBehaviors()); }
 
     @Override
-    public void stopAll(ServerLevel level, LivingEntity entity) { throw behaviors("Brain#stopAll"); }
+    public net.minecraft.world.entity.schedule.Schedule getSchedule() {
+        ScheduleValue v = (ScheduleValue) edit("Brain#getSchedule", new BrainEdit.GetSchedule());
+        if (v.key() != null) return (net.minecraft.world.entity.schedule.Schedule) Names.constant(net.minecraft.world.entity.schedule.Schedule.class, v.key());
+        if (customSchedule != null && v.changes().equals(customChanges)) return customSchedule;
+        var b = new net.minecraft.world.entity.schedule.ScheduleBuilder(new net.minecraft.world.entity.schedule.Schedule());
+        for (ScheduleChange c : v.changes()) b.changeActivityAt(c.tick(), Names.activity(c.activity()));
+        return b.build();
+    }
 
+    /** 바닐라 등록 일정은 이름으로, 아니면 하루 24000 틱의 활동이 바뀌는 자리로(서버 일정의 getActivityAt 이 틱마다 같다). */
     @Override
-    public List<net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>> getRunningBehaviors() { throw behaviors("Brain#getRunningBehaviors"); }
+    public void setSchedule(net.minecraft.world.entity.schedule.Schedule schedule) {
+        String key = Names.constantKey(net.minecraft.world.entity.schedule.Schedule.class, schedule);
+        if (key != null) {
+            edit("Brain#setSchedule", new BrainEdit.SetSchedule(new ScheduleValue(key, null)));
+            return;
+        }
+        List<ScheduleChange> changes = new ArrayList<>();
+        Activity last = null;
+        for (int t = 0; t < 24000; t++) {
+            Activity a = schedule.getActivityAt(t);
+            if (a != last) changes.add(new ScheduleChange(t, Names.key(a)));
+            last = a;
+        }
+        edit("Brain#setSchedule", new BrainEdit.SetSchedule(new ScheduleValue(null, changes)));
+        customSchedule = schedule;
+        customChanges = List.copyOf(changes);
+    }
 
+    /**
+     * 바닐라 copyWithoutBehaviors: 같은 기억·감지기 종류로 새 두뇌를 만들고 기억 값을 옮긴다(행동 없음). 새 두뇌는 몹에 붙지 않은 바닐라 두뇌다
+     * (껍데기 Brain 몸통 — 바닐라처럼 따로 돈다).
+     */
     @Override
-    public void removeAllBehaviors() { throw behaviors("Brain#removeAllBehaviors"); }
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public Brain<LivingEntity> copyWithoutBehaviors() {
+        Map<MemoryModuleType<?>, Optional<? extends ExpirableValue<?>>> mems = getMemories();
+        List<net.minecraft.world.entity.ai.sensing.SensorType<? extends net.minecraft.world.entity.ai.sensing.Sensor<? super LivingEntity>>> sensors = new ArrayList<>();
+        for (String k : (List<String>) edit("Brain#copyWithoutBehaviors", new BrainEdit.SensorNames())) {
+            Object t = Names.constant(net.minecraft.world.entity.ai.sensing.SensorType.class, k);
+            if (t != null) sensors.add((net.minecraft.world.entity.ai.sensing.SensorType) t);
+        }
+        List<MemoryModuleType<?>> types = List.copyOf(mems.keySet());
+        Brain<LivingEntity> copy = new Brain<>(types, sensors, ImmutableList.of(), () -> Brain.codec(types, sensors));
+        for (var e : mems.entrySet()) {
+            if (e.getValue().isEmpty()) continue;
+            ExpirableValue<?> v = e.getValue().get();
+            if (v.canExpire()) ((Brain) copy).setMemoryWithExpiry(e.getKey(), v.getValue(), v.getTimeToLive());
+            else ((Brain) copy).setMemory(e.getKey(), v.getValue());
+        }
+        return copy;
+    }
 
+    /** 바닐라 serializeStart: 두뇌 코덱이 내는 꼴(기억 "memories")을 받은 ops 로 — 서버 두뇌 저장 NBT 를 바꿔 낸다. */
     @Override
-    public Brain<LivingEntity> copyWithoutBehaviors() { throw behaviors("Brain#copyWithoutBehaviors"); }
-
-    @Override
-    public <T> com.mojang.serialization.DataResult<T> serializeStart(com.mojang.serialization.DynamicOps<T> ops) { throw behaviors("Brain#serializeStart"); }
+    public <T> com.mojang.serialization.DataResult<T> serializeStart(com.mojang.serialization.DynamicOps<T> ops) {
+        var saved = (org.domi.furnace.api.nbt.NbtCompound) edit("Brain#serializeStart", new BrainEdit.Save());
+        return com.mojang.serialization.DataResult.success(net.minecraft.nbt.NbtOps.INSTANCE.convertTo(ops, net.minecraft.nbt.CompoundTag.fromFurnace(saved)));
+    }
 
     // ------------------------------------------------------------------ 값 ↔ 중립 꼴
 
@@ -403,6 +555,32 @@ public final class NmsLinkedBrain extends Brain<LivingEntity> {
             Activity a = m.get(key);
             if (a == null) throw new UnsupportedNmsCall("Brain#getActiveActivities", "the activity " + key + " is not a vanilla activity");
             return a;
+        }
+
+        /** 등록 이름(minecraft:a_b 또는 a_b) → 같은 이름의 바닐라 상수 필드(A_B). 없으면 null. */
+        static Object constant(Class<?> type, String key) {
+            String n = (key.startsWith("minecraft:") ? key.substring("minecraft:".length()) : key).toUpperCase(java.util.Locale.ROOT);
+            try {
+                Field f = type.getField(n);
+                return Modifier.isStatic(f.getModifiers()) && f.getType() == type ? f.get(null) : null;
+            } catch (NoSuchFieldException e) {
+                return null;
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        /** 바닐라 상수 필드면 그 등록 이름(a_b), 아니면 null. */
+        static String constantKey(Class<?> type, Object value) {
+            for (Field f : type.getFields()) {
+                if (!Modifier.isStatic(f.getModifiers()) || f.getType() != type) continue;
+                try {
+                    if (f.get(null) == value) return f.getName().toLowerCase(java.util.Locale.ROOT);
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            return null;
         }
 
         private static List<Object> constants(Class<?> type) {

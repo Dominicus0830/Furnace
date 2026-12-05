@@ -24,7 +24,8 @@ public final class ShimLockTool {
         List<Path> roots = new ArrayList<>();
         for (String r : args[5].split(java.io.File.pathSeparator)) if (!r.isBlank()) roots.add(Path.of(r));
         List<SigTable> tables = new ArrayList<>();
-        for (String f : List.of("sig-table-paper-server.tsv.gz", "sig-table.tsv.gz", "sig-table-libs.tsv.gz")) {
+        // paper-api 표: ref 줄이 Paper 시간 측정 형식(co.aikar.timings)을 틀로 받는다
+        for (String f : List.of("sig-table-paper-server.tsv.gz", "sig-table.tsv.gz", "sig-table-libs.tsv.gz", "sig-table-paper-api.tsv.gz")) {
             Path p = cache.resolve(f);
             if (!Files.isRegularFile(p)) {
                 System.err.println("[shimLock] missing signature table: " + p + " (tools/compat/sig-tables.sh " + mc + ") - failing instead of skipping");

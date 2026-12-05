@@ -138,6 +138,7 @@ class net.minecraft.world.entity.EntityType
   loadEntityRecursive -> @hand read=any
   getKey -> @hand pure
   create(Lnet/minecraft/world/level/Level;) -> @hand read=any
+  is(Lnet/minecraft/tags/TagKey;) -> @hand read=any
 # 쓰기 메서드(setItem·removeItem·add·clearContent 등)는 서버 인벤토리의 잠금 안에서 아무 스레드에서나 되므로(조각 머리 주석) 검사 종류가 맞지 않아 적지 않는다.
 # Bukkit 쪽 메서드(getLocation·getOwner·getViewers·onOpen·onClose·setMaxStackSize)는 CraftInventory 가 맡아 줄이 없다.
 class net.minecraft.world.entity.player.Inventory
