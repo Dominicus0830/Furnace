@@ -455,7 +455,7 @@ public final class PortSpec {
                     problems.add(where + ": unknown check " + w.substring(6) + " (pure, pos, any, menu, entity, detached)");
                     return null;
                 }
-            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.equals("hand") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
+            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.equals("hand") || w.startsWith("live=") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
             else {
                 problems.add(where + ": unknown word " + w);
                 return null;
@@ -481,7 +481,8 @@ public final class PortSpec {
         String w = m.where();
         // [검토 5] ItemStack 을 돌려주면 live(바닐라가 든 객체) 또는 copy(새 객체)를 반드시 적는다
         boolean retItem = m.rk() == Kind.ITEM;
-        boolean live = m.flags().contains("live"), copy = m.flags().contains("copy");
+        String setter = liveSetter(m);
+        boolean live = m.flags().contains("live") || setter != null, copy = m.flags().contains("copy");
         if (retItem && !live && !copy) problems.add(w + ": a line returning ItemStack must say live (vanilla returns the object it holds) or copy (a new object)");
         if (live && copy) problems.add(w + ": live and copy together");
         if ((live || copy) && !retItem) problems.add(w + ": live/copy only go on lines returning ItemStack");
@@ -493,7 +494,14 @@ public final class PortSpec {
         }
         // [설계 port-kinds K2] live(바닐라가 든 객체를 돌려줌)는 메뉴 거울(P2b)과 함께 — 지금은 copy 만
         Recv lrecv = m.isStatic() ? null : Recv.of(cls.kind());
-        if (live && retItem && !(lrecv == Recv.CONTAINER && m.params().equals(List.of("I")))) {
+        if (setter != null) {
+            // live=<서버 설정자>: 창이 든 칸 하나(커서 칸 getCarried 등) — 돌려준 스택을 고치면 그 값이 아직 expect 일 때 설정자로 되쓴다
+            if (m.flags().contains("live")) problems.add(w + ": live and live=<setter> together");
+            if (!(lrecv == Recv.MENU && m.params().isEmpty() && m.check() == Check.MENU) || !retItem)
+                problems.add(w + ": live=<setter> only goes on kind=menu check=menu lines taking no arguments and returning ItemStack (the window's own held stack, like getCarried)");
+            if (setter.isEmpty() || !Character.isJavaIdentifierStart(setter.charAt(0)) || !setter.chars().allMatch(Character::isJavaIdentifierPart))
+                problems.add(w + ": live=<setter> needs a server method name");
+        } else if (live && retItem && !(lrecv == Recv.CONTAINER && m.params().equals(List.of("I")))) {
             problems.add(w + ": 'live' item returns are only available on kind=container lines taking the slot number (I) - the stack writes back to that container slot;"
                     + " use copy only if vanilla returns a new stack");
         }
@@ -613,6 +621,12 @@ public final class PortSpec {
     }
 
     /** api 인터페이스 메서드 이름: 서버 클래스 이름(첫 글자 소문자) + $ + 서버 메서드 이름. */
+    /** 표지 live=<서버 설정자> 의 설정자 이름(없으면 null). */
+    public static String liveSetter(Member m) {
+        for (String f : m.flags()) if (f.startsWith("live=")) return f.substring(5);
+        return null;
+    }
+
     public static String bridgeName(Cls c, Member m) {
         String s = c.serverSimple().replace('$', '_');
         return Character.toLowerCase(s.charAt(0)) + s.substring(1) + "$" + m.serverName();

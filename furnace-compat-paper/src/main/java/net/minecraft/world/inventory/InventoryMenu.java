@@ -68,13 +68,14 @@ public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.craft
     @Override
     public ItemStack getCarried() {
         if (live == null) return super.getCarried();
-        return NmsMenus.carriedCopy(live.look().carried());
+        return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried(this);   // 커서 칸에 묶인 스택
     }
 
     @Override
     public void setCarried(ItemStack stack) {
         if (live != null) {   // 서버 인벤토리 창의 커서 칸(이식 줄, 표지 hand)
             org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$setCarried(this, java.util.Objects.requireNonNull(stack, "stack"));
+            stack.furnaceBindLive((e, n) -> org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried$replace(this, e, n));
             return;
         }
         super.setCarried(stack);

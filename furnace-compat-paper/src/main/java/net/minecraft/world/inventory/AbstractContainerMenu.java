@@ -82,12 +82,14 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
     }
 
     public ItemStack getCarried() {
-        return mirror != null ? org.domi.furnace.compat.nms.NmsMenus.carriedCopy(mirror.live().look().carried()) : carried;
+        // 서버가 연 창: 커서 칸에 묶인 스택(바닐라처럼 고치면 그 칸이 바뀐다 — 이식 줄 live=setCarried)
+        return mirror != null ? org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried(this) : carried;
     }
 
     public void setCarried(ItemStack stack) {
-        if (mirror != null) {   // 서버가 연 창: 서버 창의 커서 칸에 그 순간 값의 복사본을 둔다(바닐라처럼 다음 broadcastChanges 가 알림)
+        if (mirror != null) {   // 서버가 연 창: 서버 창의 커서 칸에 둔다(바닐라처럼 다음 broadcastChanges 가 알림)
             org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$setCarried(this, java.util.Objects.requireNonNull(stack, "stack"));
+            stack.furnaceBindLive((e, n) -> org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried$replace(this, e, n));   // 바닐라는 넘긴 객체를 그대로 든다
             return;
         }
         this.carried = java.util.Objects.requireNonNull(stack, "stack");
