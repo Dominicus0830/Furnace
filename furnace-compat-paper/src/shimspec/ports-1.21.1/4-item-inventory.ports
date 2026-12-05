@@ -112,4 +112,7 @@ class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu
 # ItemStack 받는 쪽(2026-12-05, kinds/item.md): 그 순간 값의 복사본을 서버 정적 메서드(서버 ItemStack 첫 인자)에 넘긴다. 스택을 고치는 void 멤버는 표지 write
 class net.minecraft.world.item.ItemStack = item.ItemTools kind=item
   isDamageableItem()Z -> isDamageable check=pure
+  isDamaged()Z -> isDamaged check=pure
+  isStackable()Z -> isStackable check=pure
+  isEnchanted()Z -> isEnchanted check=pure
   getDestroySpeed(Lnet/minecraft/world/level/block/state/BlockState;)F -> destroySpeed check=pure
