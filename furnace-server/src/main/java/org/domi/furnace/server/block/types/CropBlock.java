@@ -38,7 +38,7 @@ public class CropBlock extends BushBlock implements BonemealableBlock {
             int age = age(state);
             if (age < maxAge()) {
                 float speed = getGrowthSpeed(block, level, pos);
-                if (random.nextInt((int) (25.0F / speed) + 1) == 0) B.grow(level, pos, stateForAge(age + 1), 2);
+                if (random.nextFloat() < (100 / (100.0f * (Math.floor((25.0F / speed) + 1))))) B.grow(level, pos, stateForAge(age + 1), 2);
             }
         }
     }

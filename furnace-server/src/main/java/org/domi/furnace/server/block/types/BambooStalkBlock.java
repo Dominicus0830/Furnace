@@ -45,7 +45,7 @@ public class BambooStalkBlock extends BlockBehavior implements BonemealableBlock
     @Override
     public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
         if (STAGE.intValue(state) != 0) return;
-        if (random.nextInt(3) == 0 && level.isEmptyBlock(pos.above()) && level.getRawBrightness(pos.above(), 0) >= 9) {
+        if (random.nextFloat() < (100 / (100.0f * 3)) && level.isEmptyBlock(pos.above()) && level.getRawBrightness(pos.above(), 0) >= 9) {
             int height = heightBelow(level, pos) + 1;
             if (height < 16) growBamboo(state, level, pos, random, height);
         }

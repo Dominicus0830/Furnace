@@ -55,7 +55,7 @@ public class PitcherCropBlock extends DoublePlantBlock implements BonemealableBl
     @Override
     public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
         float speed = CropBlock.getGrowthSpeed(block, level, pos);
-        if (random.nextInt((int) (25.0F / speed) + 1) == 0) grow(level, state, pos, 1);
+        if (random.nextFloat() < (100 / (100.0F * (Math.floor(25.0F / speed) + 1)))) grow(level, state, pos, 1);
     }
 
     private void grow(BlockLevel level, int state, Pos pos, int n) {
