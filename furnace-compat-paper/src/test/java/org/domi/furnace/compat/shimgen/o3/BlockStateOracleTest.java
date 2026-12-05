@@ -193,6 +193,11 @@ class BlockStateOracleTest {
                 System.out.println("[block-state-oracle] state offsets: " + vOff.split("\n").length + " same=" + vOff.equals(sOff));
                 assertTrue(vOff.split("\n").length > 1000 && !vOff.contains("THREW") && vOff.contains("true "), "vanilla offsets coverage");
                 assertEquals(vOff, sOff, "state offsets and block required features");
+                // 엔티티 종류 고정 값(NmsEntityTypeFields 리다이렉트 위로 복사된 Paper 몸통 + 손 설명·전리품 표): 종류마다 같아야 한다
+                String vType = v.call("entityTypes"), sType = s.call("entityTypes");
+                System.out.println("[block-state-oracle] entity types: " + vType.split("\n").length + " same=" + vType.equals(sType));
+                assertTrue(vType.split("\n").length >= 130 && !vType.contains("THREW"), "vanilla entity type coverage");
+                assertEquals(vType, sType, "entity type values");
                 // 블록 코덱(손 Block(Properties) 생성자 위로 복사된 하위 블록 생성자·정적 CODEC): 블록마다 codec() 필드 이름이 같아야 한다
                 // 아직 복사되지 않은 코덱(shim 쪽 THREW — 정적 CODEC 이 손 shim 에 없는 필드 등에 막힘)은 세기만 하고, 나온 코덱은 모두 같아야 한다
                 List<String> vCodec = List.of(v.call("codecKeys").split("\n")), sCodec = List.of(s.call("codecKeys").split("\n"));

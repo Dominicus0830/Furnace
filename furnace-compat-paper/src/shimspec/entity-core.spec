@@ -1,6 +1,7 @@
 # 엔티티 핵심 영역(영역 2) 손 shim 이전 2묶음(2026-11-24): EntityType·Inventory. 몸통은 손 조각(원래 손 shim 그대로), 머리는 잠금 파일.
 # of·furnaceKey 류는 Furnace 전용이라 줄이 없다.
 import org.domi.furnace.compat.nms.NmsRegistryHolders
+import org.domi.furnace.compat.nms.NmsEntityTypeFields
 
 class net.minecraft.world.entity.EntityType
   PLAYER = @hand
@@ -142,6 +143,16 @@ class net.minecraft.world.entity.EntityType
   create(Lnet/minecraft/world/level/Level;) -> @hand read=any
   is(Lnet/minecraft/tags/TagKey;) -> @hand read=any
   builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.entityType pure   # 바닐라 등록 손잡이 — ENTITY_TYPE 레지스트리의 같은 이름
+  # 바닐라 생성자 고정 값 — 서버 종류 표(바닐라 jar 추출). Paper 몸통(getDimensions·getWidth·getSpawnAABB·isBlockDangerous 등)이 이 값을 읽는다
+  dimensions:Lnet/minecraft/world/entity/EntityDimensions; => NmsEntityTypeFields.dimensions pure
+  spawnDimensionsScale:F => NmsEntityTypeFields.spawnDimensionsScale pure
+  immuneTo:Lcom/google/common/collect/ImmutableSet; => NmsEntityTypeFields.immuneTo pure
+  clientTrackingRange:I => NmsEntityTypeFields.clientTrackingRange pure
+  updateInterval:I => NmsEntityTypeFields.updateInterval pure
+  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsEntityTypeFields.requiredFeatures pure
+  getDescriptionId -> @hand pure
+  getDescription -> @hand pure
+  getDefaultLootTable -> @hand pure
 # 쓰기 메서드(setItem·removeItem·add·clearContent 등)는 서버 인벤토리의 잠금 안에서 아무 스레드에서나 되므로(조각 머리 주석) 검사 종류가 맞지 않아 적지 않는다.
 # Bukkit 쪽 메서드(getLocation·getOwner·getViewers·onOpen·onClose·setMaxStackSize)는 CraftInventory 가 맡아 줄이 없다.
 class net.minecraft.world.entity.player.Inventory
@@ -173,3 +184,19 @@ class net.minecraft.world.entity.player.Inventory
   getName -> @hand pure
   getContents -> @hand read=any
   getMaxStackSize -> @hand pure
+
+# 손 EntityType.dimensions 를 바닐라 Builder.build 처럼 짓는 데 쓰는 껍데기(몸통 복사로 살아 있음)
+ref net.minecraft.world.entity.EntityDimensions
+  fixed(FF)Lnet/minecraft/world/entity/EntityDimensions;
+  scalable
+  withEyeHeight
+  withAttachments
+ref net.minecraft.world.entity.EntityAttachments
+  builder
+ref net.minecraft.world.entity.EntityAttachments$Builder
+  attach(Lnet/minecraft/world/entity/EntityAttachment;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/entity/EntityAttachments$Builder;
+ref net.minecraft.world.entity.EntityAttachment
+  PASSENGER
+  VEHICLE
+  NAME_TAG
+  WARDEN_CHEST
