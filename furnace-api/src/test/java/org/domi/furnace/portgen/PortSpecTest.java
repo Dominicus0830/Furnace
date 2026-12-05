@@ -115,8 +115,8 @@ class PortSpecTest {
         String h = "#furnace-ports 1 1.21.1 area=1";
         String ok = "  stepOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/Entity;)V -> stepOn check=pos";
         assertEquals(List.of(), spec(h, BLK, ok).problems);
-        problem("an entity argument needs check=pos", h, BLK, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=pure");
-        problem("an entity argument needs check=pos", h, BLK, "  a(Lnet/minecraft/world/entity/LivingEntity;)V -> a check=any");
+        problem("an entity argument needs check=pos or check=entity", h, BLK, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=pure");
+        problem("an entity argument needs check=pos or check=entity", h, BLK, "  a(Lnet/minecraft/world/entity/LivingEntity;)V -> a check=any");
     }
 
     static final String MOB = "class net.minecraft.world.entity.Mob = entity.Mob kind=entity";
@@ -129,9 +129,8 @@ class PortSpecTest {
         problem("needs an instance line on a kind=entity", h, MOB, "  static a()V -> a check=entity");
         problem("needs an instance line on a kind=entity", h, "class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block", "  a()V -> a check=entity");
         problem("takes only primitive and String arguments", h, MOB, "  a(Lnet/minecraft/world/level/Level;)V -> a check=entity");
-        problem("an entity argument needs check=pos", h, MOB, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=entity");
         problem("no port kind for argument type", h, MOB, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=entity");
-        problem("no port kind for return type", h, MOB, "  a()Lnet/minecraft/world/entity/Entity; -> a check=entity");
+        problem("no port kind for return type", h, MOB, "  a()Lnet/minecraft/world/entity/ai/goal/Goal; -> a check=entity");
     }
 
     @Test
@@ -419,7 +418,6 @@ class PortSpecTest {
         problem("menulock only goes on kind=player lines", h, MOB, "  a()V -> a check=entity menulock");
         problem("use check=entity", h, SP, "  a()V -> a check=menu");
         problem("check=entity takes only primitive", h, SP, "  a(Lnet/minecraft/world/level/Level;)V -> a check=entity menulock");
-        problem("an entity argument needs check=pos", h, SP, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=entity");
     }
 
     @Test
