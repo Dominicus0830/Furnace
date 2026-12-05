@@ -316,6 +316,22 @@ final class BodyCopies {
         return null;
     }
 
+    /**
+     * 블록 생성자의 거울 쓰기(12-05): 블록 하위 클래스가 자기 생성자에서 자기 리다이렉트 필드를 넣는 PUTFIELD 는 그대로 둔다. 블록 생성자는
+     * 맨 앞 상위 생성자 사슬이 손 Block(Properties) 에 닿아 늘 던진다(Paper 도 얼린 레지스트리의 createIntrusiveHolder 에서 던진다) — 그 뒤 쓰기는
+     * 닿지 않는다. 서버 블록 표의 블록은 ShimCtor 생성자로 만들어져 이 생성자를 거치지 않는다. 검사 RedirectFieldChecks 도 선언 클래스 생성자 쓰기는 받는다.
+     */
+    private boolean blockConstructorWrite(Key self, String fieldOwner) {
+        if (!self.name().equals("<init>") || !self.owner().equals(fieldOwner)) return false;
+        Set<String> seen = new HashSet<>();
+        for (String c = fieldOwner; c != null && seen.add(c); ) {
+            if (c.equals("net/minecraft/world/level/block/Block")) return true;
+            var pc = g.paper.classes().get(c);
+            c = pc == null ? null : pc.superName();
+        }
+        return false;
+    }
+
     private Map<String, List<String>> paperSubs;
 
     private Map<String, List<String>> subs() {
@@ -1483,6 +1499,7 @@ final class BodyCopies {
             return;
         }
         if (mirrors.contains(f.owner + "." + name + ":" + desc)) {
+            if (op == Opcodes.PUTFIELD && blockConstructorWrite(self, f.owner)) return;
             d.dead("field redirect mirror (the value lives on the server object)", f.owner + "." + name + ":" + desc);
             return;
         }

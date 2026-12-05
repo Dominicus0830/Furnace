@@ -41,6 +41,9 @@ public final class NmsBlockFields {
                 || b == net.minecraft.world.level.block.Blocks.BUBBLE_COLUMN;
     }
 
+    /** 바닐라 BlockBehaviour.properties: 블록 속성 묶음 — 서버 블록 표로 다시 짠 Properties(블록마다 한 객체, {@link NmsBlockBehaviourProperties}). */
+    public static BlockBehaviour.Properties properties(BlockBehaviour self) { return NmsBlockBehaviourProperties.of((Block) self); }
+
     /** 바닐라 BlockBehaviour.drops: 드롭 표 열쇠(서버가 바닐라에서 뽑은 위치 — noLootTable 은 minecraft:empty = BuiltInLootTables.EMPTY). */
     public static net.minecraft.resources.ResourceKey<?> drops(BlockBehaviour self) {
         String id = NmsBlockStates.bridge().blockLootTable(stateId(self));
@@ -112,6 +115,14 @@ public final class NmsBlockFields {
 
     /** 계단의 base: 정의 인자 base_state 의 블록(바닐라 생성자는 baseState.getBlock()). */
     public static Block stairBase(Block self) { return blockParam(self, "base_state/Name"); }
+
+    /** 계단의 baseState: 정의 인자 base_state(1.21.1 계단 56개 모두 이름만 — 바닐라 Blocks 가 기본 상태를 넘긴다). 상태 속성이 붙은 정의는 아직 모른다고 던진다. */
+    public static net.minecraft.world.level.block.state.BlockState stairBaseState(Block self) {
+        if (NmsBlockStates.bridge().blockParam(stateId(self), "base_state/Properties") != null) {
+            throw new IllegalStateException("stair base_state with properties is not modelled: " + self);
+        }
+        return stairBase(self).defaultBlockState();
+    }
 
     public static int ticksToStayPressed(Block self) { return Integer.parseInt(param(self, "ticks_to_stay_pressed")); }
 

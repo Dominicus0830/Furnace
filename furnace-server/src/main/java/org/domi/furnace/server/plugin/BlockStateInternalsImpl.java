@@ -55,6 +55,9 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
             if (info.dynamicShape(b)) f |= DYNAMIC_SHAPE;
             if (!Shape.differs(Shape.BLOCK, info.collisionShape(s))) f |= COLLISION_FULL_BLOCK;
             if (info.redstoneConductor(s)) f |= REDSTONE_CONDUCTOR;
+            if (info.suffocating(s)) f |= SUFFOCATING;
+            if (info.viewBlocking(s)) f |= VIEW_BLOCKING;
+            if (info.emissive(s)) f |= EMISSIVE;
             flags[s] = (short) f;
             destroy[s] = info.destroyTime(b);
             resistance[s] = info.explosionResistance(b);
@@ -135,9 +138,34 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
     @Override
     public String blockSoundType(int stateId) {
         int b = blockOf(stateId);
-        var t = b < 0 ? null : org.domi.furnace.server.block.BlockSounds.get().ofBlock(b);
-        return t == null ? null : t.volume() + " " + t.pitch() + " " + t.breakSound() + " " + t.stepSound() + " " + t.placeSound() + " " + t.hitSound() + " " + t.fallSound();
+        if (b < 0) return null;
+        // 블록 속성의 sound(블록 표 blockprops) — 상태별 getSoundType 재정의(장식 항아리 등)는 넣지 않는다
+        BlockInfo i = BlockInfo.get();
+        return i.soundVolume(b) + " " + i.soundPitch(b) + " " + i.breakSound(b) + " " + i.stepSound(b) + " " + i.placeSound(b) + " " + i.hitSound(b) + " " + i.fallSound(b);
     }
+
+    @Override
+    public String blockSpawnRule(int stateId) {
+        int b = blockOf(stateId);
+        return b < 0 ? null : org.domi.furnace.server.entity.spawn.SpawnPlacements.spawnRule(b);
+    }
+
+    @Override
+    public String blockInstrument(int stateId) {
+        return blockOf(stateId) < 0 ? null : org.domi.furnace.server.block.types.NoteBlock.instrumentName(stateId);
+    }
+
+    @Override
+    public String blockOffsetType(int stateId) { int b = blockOf(stateId); return b < 0 ? null : BlockInfo.get().offsetType(b); }
+
+    @Override
+    public int blockForceSolid(int stateId) {
+        int b = blockOf(stateId);
+        return b < 0 ? 0 : (BlockInfo.get().forceSolidOn(b) ? 1 : 0) | (BlockInfo.get().forceSolidOff(b) ? 2 : 0);
+    }
+
+    @Override
+    public boolean blockTerrainParticles(int stateId) { int b = blockOf(stateId); return b < 0 || BlockInfo.get().terrainParticles(b); }
 
     @Override
     public int blockFireOdds(int stateId, boolean ignite) {

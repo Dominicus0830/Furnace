@@ -83,6 +83,9 @@ public class NoteBlock extends BlockBehavior {
     /** BlockState.instrument(). */
     static Instrument instrumentOf(int state) { return BY_BLOCK[B.block(state)]; }
 
+    /** 그 상태 블록의 악기 이름(바닐라 NoteBlockInstrument 상수 이름, 대문자) — 호환 계층의 블록 속성 묶음이 읽는다. */
+    public static String instrumentName(int state) { return instrumentOf(state).name(); }
+
     public NoteBlock(int block) { super(block); }
 
     private static Instrument instrument(int state) { return Instrument.byName(INSTRUMENT.valueName(state)); }
