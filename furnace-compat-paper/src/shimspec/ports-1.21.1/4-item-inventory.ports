@@ -67,8 +67,10 @@ class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
   isSlotDisabled(I)Z -> isSlotDisabled check=menu
 class net.minecraft.world.inventory.ItemCombinerMenu = menu.ItemCombinerMenu kind=menu
   getResultSlot()I -> resultSlot check=menu
-# 창 줄의 플레이어 인자(2026-12-05, kinds/menu-player.md): 서버는 MenuPlayer(연결의 것)를 받는다. 다른 플레이어여도 그 메뉴 잠금을 쥐고 부른다(Paper 처럼 된다).
-#   stillValid·clickMenuButton: 서버 AbstractContainerMenu 의 가상 메서드 — 열린 창 클래스의 몸통이 돈다(바닐라 기본 clickMenuButton = false)
+# 창 묶음 3(2026-12-05, 738 의 item 인자): 아이템 복사본을 넘기는 줄
 class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu
-  stillValid(Lnet/minecraft/world/entity/player/Player;)Z -> stillValid check=menu
-  clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z -> clickMenuButton check=menu
+  setItem(IILnet/minecraft/world/item/ItemStack;)V -> setItem check=menu
+class net.minecraft.world.inventory.AbstractFurnaceMenu = menu.FurnaceMenu kind=menu
+  canSmelt(Lnet/minecraft/world/item/ItemStack;)Z -> canSmelt check=menu
+class net.minecraft.world.item.enchantment.EnchantmentHelper = item.EnchantTools kind=value
+  static hasAnyEnchantments(Lnet/minecraft/world/item/ItemStack;)Z -> hasAny check=pure

@@ -9,4 +9,4 @@
   있어야 하고(빌림 포함) 아니면 ThreadOwnershipException(서로 반대 순서로 기다리는 고리를 막는다 — 유일한 거절).
 - 접속이 끊긴 플레이어는 MenuPlayer 가 없어 PortRefused. 서버 메서드가 `MenuPlayer` 가 아닌 형식(Entity·Player…)을 받으면 K5 엔티티 인자 규칙([entity.md](entity.md)).
 - 정적 줄의 플레이어 인자(`isValidQuickcraftType(I, Player)`)는 아직 — 받는 쪽이 없어 잠금·스레드를 정할 곳이 없다.
-- 줄 예: `4-item-inventory.ports` `AbstractContainerMenu#stillValid`·`clickMenuButton`. 시험: `PortSpecMenuPlayerTest`, `PortBridgeMenuPlayerArgTest`.
+- 줄 예: 아이템 스레드가 넣는다(`AbstractContainerMenu#stillValid`·`clickMenuButton`·창마다 `removed`·`quickMoveStack` 등). 시험: `PortSpecMenuPlayerTest`(생성 몸통 모양), `PortBridgeMenuPlayerArgTest`(잠금 쥐고 풀기).
