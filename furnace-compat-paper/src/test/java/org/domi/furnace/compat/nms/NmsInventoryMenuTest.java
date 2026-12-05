@@ -197,6 +197,8 @@ class NmsInventoryMenuTest {
         // 서버 인벤토리 창의 동작(이식 줄, 표지 hand): 커서 칸·상태 번호·시프트 클릭·제작 칸 비우기
         menu.setCarried(new ItemStack(Items.STICK, 3));
         assertEquals(3, menu.getCarried().getCount());
+        menu.getCarried().shrink(1);
+        assertEquals(2, menu.getCarried().getCount(), "인벤토리 창의 커서 칸도 묶인 스택");
         menu.setCarried(ItemStack.EMPTY);
         assertTrue(menu.getCarried().isEmpty());
         int state = menu.getStateId();
@@ -248,9 +250,19 @@ class NmsInventoryMenuTest {
         m.getSlot(5).set(new ItemStack(Items.GOLD_BLOCK, 3));
         assertTrue(m.getCarried().isEmpty());
         // 커서 칸·상태 번호·유효성은 서버 창의 것(이식 줄, 표지 hand)
-        m.setCarried(new ItemStack(Items.DIRT, 2));
+        ItemStack cursor = new ItemStack(Items.DIRT, 2);
+        m.setCarried(cursor);
         assertEquals(Items.DIRT, m.getCarried().getItem());
         assertEquals(2, m.getCarried().getCount());
+        // 바닐라: 커서 칸은 객체를 그대로 든다 — 넘긴 객체도, 돌려받은 객체도 고치면 커서 칸이 바뀐다
+        cursor.grow(3);
+        assertEquals(5, m.getCarried().getCount());
+        ItemStack got = m.getCarried();
+        got.shrink(4);
+        assertEquals(1, m.getCarried().getCount());
+        m.setCarried(new ItemStack(Items.STONE));
+        got.shrink(1);   // 칸이 바뀐 뒤의 옛 객체는 떨어져서 칸을 안 바꾼다
+        assertEquals(Items.STONE, m.getCarried().getItem());
         m.setCarried(ItemStack.EMPTY);
         assertTrue(m.getCarried().isEmpty());
         int state = m.getStateId();

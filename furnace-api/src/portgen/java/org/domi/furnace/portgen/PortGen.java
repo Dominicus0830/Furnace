@@ -210,6 +210,11 @@ public final class PortGen {
             for (Member m : c.members()) {
                 b.append("\n    /** ").append(c.server()).append('#').append(m.serverName()).append(" — check=").append(m.check().text).append(" */\n");
                 b.append("    ").append(retType(m)).append(' ').append(PortSpec.bridgeName(c, m)).append('(').append(params(neutralArgs(c, m))).append(");\n");
+                if (PortSpec.liveSetter(m) != null) {
+                    b.append("\n    /** live 짝: 창이 든 그 칸이 아직 expect 면 next 로(아니면 false). */\n");
+                    b.append("    boolean ").append(PortSpec.bridgeName(c, m)).append("$replace(").append(PLAYER).append(" selfP, int selfId, ").append(API_ITEM)
+                            .append(" expect, ").append(API_ITEM).append(" next);\n");
+                }
                 if (m.flags().contains("live")) {
                     b.append("\n    /** live 짝: 그 칸이 아직 expect 면 next 로(아니면 false). */\n");
                     b.append("    boolean ").append(PortSpec.bridgeName(c, m)).append("$replace(").append(PLAYER).append(" selfP, int selfId, int selfSlot, int a0, ").append(API_ITEM)
@@ -239,6 +244,7 @@ public final class PortGen {
                 consts.append("    private static final String ").append(w).append(" = \"").append(what(c, m)).append("\";\n");
                 serverMember(body, c, m, w);
                 if (m.flags().contains("live")) liveReplaceServer(body, c, m, w);
+                if (PortSpec.liveSetter(m) != null) liveSetterServer(body, c, m, w);
             }
         }
         b.append(consts).append(body);
@@ -255,6 +261,17 @@ public final class PortGen {
                 .append(API_ITEM).append(" next) {\n");
         b.append("        return PortGuards.onMenu(selfP, selfId, ").append(w).append(", mn -> PortKinds.replaceIn(PortKinds.container(mn, selfSlot, ").append(c.serverFqcn())
                 .append(".class, ").append(w).append("), a0, expect, next, ").append(w).append("));\n    }\n");
+    }
+
+    /** live=<설정자> 줄(창의 getCarried 등): 창이 든 그 칸이 아직 expect 일 때만 next 를 설정자로 둔다(같은 창 검사·잠금 안에서 한 번에). */
+    private static void liveSetterServer(StringBuilder b, Cls c, Member m, String w) {
+        String bn = PortSpec.bridgeName(c, m) + "$replace";
+        b.append("\n    @Override\n    public boolean ").append(bn).append('(').append(PLAYER).append(" selfP, int selfId, ").append(API_ITEM).append(" expect, ")
+                .append(API_ITEM).append(" next) {\n");
+        b.append("        return PortGuards.onMenu(selfP, selfId, ").append(w).append(", mn -> {\n");
+        b.append("            var t$ = PortKinds.menu(mn, ").append(c.serverFqcn()).append(".class, ").append(w).append(");\n");
+        b.append("            return PortKinds.replaceVia(t$.").append(m.serverName()).append("(), t$::").append(PortSpec.liveSetter(m)).append(", expect, next, ").append(w).append(");\n");
+        b.append("        });\n    }\n");
     }
 
     /** 중립 레코드 ↔ 서버 레코드 변환(null 은 null). byte[] 는 복사. */
@@ -625,7 +642,10 @@ public final class PortGen {
             case STATE -> "Peers.stateOf(" + inner + ", " + w + ")";
             case POS -> "Peers.posOf(" + inner + ")";
             case NBT -> "Peers.nbtOf(" + inner + ")";
-            case ITEM -> m.flags().contains("live")
+            case ITEM -> PortSpec.liveSetter(m) != null
+                    // live=<설정자>: 창이 든 칸(커서 칸)에 묶인 스택 — 고치면 그 값이 아직 같을 때 되쓴다
+                    ? "Peers.liveItem(" + inner + ", (e$, n$) -> " + stub + "$replace(self, e$, n$))"
+                    : m.flags().contains("live")
                     // live: 칸에 묶인 스택 — 고치면 그 칸이 아직 같은 값일 때 되쓴다(바닐라 Container#getItem 은 칸이 든 객체)
                     ? "Peers.liveItem(" + inner + ", (e$, n$) -> " + stub + "$replace(self, a0, e$, n$))"
                     : "Peers.itemOf(" + inner + ")";
@@ -643,6 +663,13 @@ public final class PortGen {
             if (!ret.equals("void")) b.append("            return r;\n");
         }
         b.append("        } catch (PortRefused e) {\n            throw Peers.refused(e);\n        }\n    }\n");
+        if (PortSpec.liveSetter(m) != null) {
+            b.append("\n    /** live 짝: 창이 든 그 칸이 아직 expect 면 next 로 바꾼다(아니면 false — 스택이 칸에서 떨어진다). */\n");
+            b.append("    public static boolean ").append(stub).append("$replace(Object self, ").append(API_ITEM).append(" expect, ").append(API_ITEM).append(" next) {\n");
+            b.append("        try {\n            Peers.MenuRef self$ = Peers.menu(self, ").append(w).append(");\n");
+            b.append("            return b().").append(PortSpec.bridgeName(c, m)).append("$replace(self$.player(), self$.containerId(), expect, next);\n");
+            b.append("        } catch (PortRefused e) {\n            throw Peers.refused(e);\n        }\n    }\n");
+        }
         if (m.flags().contains("live")) {
             // 짝 되쓰기(손 거울이 setItem 뒤 넘긴 스택을 칸에 묶을 때도 쓴다)
             b.append("\n    /** live 짝: 그 칸이 아직 expect 면 next 로 바꾼다(아니면 false — 스택이 칸에서 떨어진다). */\n");

@@ -32,3 +32,9 @@ class net.minecraft.world.Container = menu.Container kind=container
 (관문 "line not used"). 이런 줄에는 표지 `hand` 를 단다: 생성기는 서버 몸통·api 메서드·호환 스텁은 그대로 만들고 `.ports.links` 에는 줄을 쓰지 않는다.
 손 멤버는 서버가 연 창(거울)일 때 `ItemInventoryPorts.<클래스>$<멤버>(this, …)` 를 부르고, 플러그인이 만든 창은 제 필드나 바닐라 규칙(추상 멤버는 재정의
 필요)을 따른다. 아무 kind 의 줄에나 달 수 있다.
+
+## 표지 live=<서버 설정자> (2026-12-05)
+
+창이 든 칸 하나를 돌려주는 kind=menu 인자 없는 줄(`getCarried` → 커서 칸)은 `live=setCarried` 로 적는다. 호환은 돌려준 스택을 그 칸에 묶고(`Peers.liveItem`),
+고치면 `<스텁>$replace(self, expect, next)` → 서버 `PortKinds.replaceVia(지금 값, 설정자, …)` 가 창 잠금 안에서 지금 값이 expect 일 때만 설정자로 둔다(그새 바뀌었으면
+스택이 칸에서 떨어진다 — 바닐라에서 칸에서 빠진 객체와 같다). 손 `setCarried` 도 넘긴 객체를 같은 짝으로 묶는다(바닐라는 넘긴 객체를 그대로 든다).
