@@ -66,6 +66,7 @@ class net.minecraft.world.level.block.StairBlock
   base:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.stairBase pure
 class net.minecraft.world.level.block.ButtonBlock
   ticksToStayPressed:I => NmsBlockFields.ticksToStayPressed pure
+  type:Lnet/minecraft/world/level/block/state/properties/BlockSetType; => NmsBlockFields.blockSetType pure
 class net.minecraft.world.level.block.WeightedPressurePlateBlock
   maxWeight:I => NmsBlockFields.maxWeight pure
 class net.minecraft.world.level.block.CommandBlock
@@ -93,3 +94,45 @@ class net.minecraft.world.level.block.FireBlock
   burnOdds:Lit/unimi/dsi/fastutil/objects/Object2IntMap; => NmsBlockFields.burnOdds pure
 class net.minecraft.world.level.block.AbstractChestBlock
   blockEntityType:Ljava/util/function/Supplier; => NmsBlockFields.chestEntityType pure
+# 4차(12-05): 블록 묶음·나무·녹 단계·머리 종류 — 정의 인자 이름으로 바닐라 값(껍데기 상수)을 찾는다
+class net.minecraft.world.level.block.DoorBlock
+  type:Lnet/minecraft/world/level/block/state/properties/BlockSetType; => NmsBlockFields.blockSetType pure
+class net.minecraft.world.level.block.TrapDoorBlock
+  type:Lnet/minecraft/world/level/block/state/properties/BlockSetType; => NmsBlockFields.blockSetType pure
+class net.minecraft.world.level.block.BasePressurePlateBlock
+  type:Lnet/minecraft/world/level/block/state/properties/BlockSetType; => NmsBlockFields.blockSetType pure
+class net.minecraft.world.level.block.FenceGateBlock
+  type:Lnet/minecraft/world/level/block/state/properties/WoodType; => NmsBlockFields.woodType pure
+class net.minecraft.world.level.block.SignBlock
+  type:Lnet/minecraft/world/level/block/state/properties/WoodType; => NmsBlockFields.woodType pure
+class net.minecraft.world.level.block.AbstractSkullBlock
+  type:Lnet/minecraft/world/level/block/SkullBlock$Type; => NmsBlockFields.skullType pure
+class net.minecraft.world.level.block.WeatheringCopperBulbBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperDoorBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperFullBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperGrateBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperSlabBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperStairBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperTrapDoorBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+ref net.minecraft.world.level.block.state.properties.BlockSetType
+  values
+  name()Ljava/lang/String;
+ref net.minecraft.world.level.block.state.properties.WoodType
+  values
+  name()Ljava/lang/String;
+ref net.minecraft.world.level.block.WeatheringCopper$WeatherState
+  values
+  getSerializedName
+ref net.minecraft.world.level.block.SkullBlock$Type
+ref net.minecraft.world.level.block.SkullBlock$Types
+  values
+  getSerializedName
+ref net.minecraft.world.level.block.SoundType
+ref net.minecraft.world.level.block.state.properties.BlockSetType$PressurePlateSensitivity
