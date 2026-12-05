@@ -45,4 +45,12 @@ class LinkG4CardsClientBranchTest {
         assertFalse(d.fieldReads.contains("Level.isClientSide"));
         assertEquals(0, d.branches);
     }
+
+    @Test
+    void clientOnlyFieldsAreRecognised() {
+        assertTrue(LinkG4Cards.clientOnlyField("Slime.squish"));
+        assertTrue(LinkG4Cards.clientOnlyField("Vec3.x"));
+        assertTrue(LinkG4Cards.clientOnlyField("Slime.oSquish"));
+        assertFalse(LinkG4Cards.clientOnlyField("Goat.lowerHeadTick"));
+    }
 }

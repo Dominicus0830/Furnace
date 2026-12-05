@@ -79,6 +79,11 @@ final class LinkG4Cards {
             "net/minecraft/world/level/block/Block", "block");
     /** 서버에서 늘 거짓·무의미해 차이로 세지 않는 이름. */
     static final Set<String> IGNORABLE = Set.of("isclientside", "level", "getlevel", "getx", "gety", "getz", "random", "getrandom");
+    /** 난수를 안쪽에서 부르는 바닐라 도우미 — 서버가 풀어 쓰면 난수 호출 이름이 달라 보인다(값·순서는 같다). */
+    static final Set<String> RANDOM_HELPERS = Set.of("randombetween", "nextint", "nextfloat", "nextdouble", "randomelement",
+            "rangeuniform", "sample", "randombetweeninclusive", "normal");
+    /** 클라이언트 전용(보간·애니메이션) 필드 이름 — 서버에서 관측되지 않는다. */
+    static final Set<String> CLIENT_ONLY_FIELDS = Set.of("squish", "targetSquish", "interestedAngle", "flapSpeed", "flyDist", "nextFlap");
     static final Pattern CLASS_LINE = Pattern.compile("^class\\s+(\\S+)\\s*=.*");
     static final Pattern MEMBER_LINE = Pattern.compile("^\\s+(static\\s+)?(\\S+?)\\s*->.*");
 
@@ -268,12 +273,24 @@ final class LinkG4Cards {
         return r.isEmpty() ? null : r;
     }
 
+    static boolean clientOnlyField(String f) {
+        String n = last(f);
+        return f.startsWith("Vec3.") || CLIENT_ONLY_FIELDS.contains(n) || n.matches("o[A-Z]\\w*") || n.contains("Anim");
+    }
+
     void diff(LinkInfer.Shell m, LinkG4Ports.Pair p, Detail v, Detail s, List<String> strong, List<String> weak, List<String> notes) {
-        if (!v.randoms.equals(s.randoms)) strong.add(T.t("k010") + v.randoms + T.t("k011") + s.randoms);
+        if (!v.randoms.equals(s.randoms)) {
+            String msg = T.t("k010") + v.randoms + T.t("k011") + s.randoms;
+            boolean helper = v.calls.stream().anyMatch(c -> RANDOM_HELPERS.contains(norm(last(c))));
+            if (helper) weak.add(msg + T.t("k074"));
+            else strong.add(msg);
+        }
         Set<String> sConst = new HashSet<>();
         s.consts.forEach(c -> sConst.add(String.valueOf(c)));
         List<String> vOnlyConst = new ArrayList<>();
         for (Object c : new LinkedHashSet<>(v.consts)) if (!sConst.contains(String.valueOf(c))) vOnlyConst.add(String.valueOf(c));
+        // 프로파일러 구간 이름("goatBrain", "mob tick" …)은 서버 결과에 영향이 없다.
+        if (v.calls.stream().anyMatch(c -> c.startsWith("ProfilerFiller."))) vOnlyConst.removeIf(c -> c.matches("[a-z][A-Za-z0-9 ]*"));
         if (!vOnlyConst.isEmpty()) strong.add(T.t("k012") + vOnlyConst);
         Set<String> sFields = new HashSet<>();
         s.fieldReads.forEach(f -> sFields.add(norm(last(f))));
@@ -281,11 +298,11 @@ final class LinkG4Cards {
         List<String> vOnlyFields = new ArrayList<>();
         List<String> vOnlyConstRefs = new ArrayList<>();   // 바닐라 static final 상수 이름(ALL_CAPS) — 서버는 값을 직접 쓰기도 해서 약한 차이로만 센다
         for (String f : v.fieldReads) {
-            if (sFields.contains(norm(last(f))) || IGNORABLE.contains(norm(last(f)))) continue;
+            if (sFields.contains(norm(last(f))) || IGNORABLE.contains(norm(last(f))) || clientOnlyField(f)) continue;
             if (last(f).matches("[A-Z][A-Z0-9_]*")) vOnlyConstRefs.add(f);
             else vOnlyFields.add(T.t("k013") + f);
         }
-        for (String f : v.fieldWrites) if (!sFields.contains(norm(last(f))) && !IGNORABLE.contains(norm(last(f)))) vOnlyFields.add(T.t("k014") + f);
+        for (String f : v.fieldWrites) if (!sFields.contains(norm(last(f))) && !IGNORABLE.contains(norm(last(f))) && !clientOnlyField(f)) vOnlyFields.add(T.t("k014") + f);
         if (!vOnlyConstRefs.isEmpty()) weak.add(T.t("k015") + vOnlyConstRefs + T.t("k016"));
         if (!vOnlyFields.isEmpty()) strong.add(T.t("k017") + vOnlyFields + T.t("k018"));
         Set<String> sCalls = new HashSet<>();
