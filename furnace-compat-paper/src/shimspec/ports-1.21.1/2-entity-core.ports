@@ -233,6 +233,106 @@ class net.minecraft.world.entity.monster.Creeper = entity.Creeper kind=entity
   canDropMobsSkull()Z -> canDropMobsSkull check=entity
 class net.minecraft.world.entity.monster.Slime = entity.Slime kind=entity
   isTiny()Z -> isTiny check=entity
+# 값 kind 첫 줄(2026-12-05, 설계 docs/roadmap/port-kinds-batch-2026-12-05.md): pos·dir 반환. 바닐라·서버 몸통 — getOnPos() = getOnPos(1.0E-5F),
+#   getMotionDirection = flipped ? 방향.반대.시계 : 방향.시계(방향 = fromYRot(yRot)), getRestrictCenter = restrictCenter 필드(처음 값 ZERO 같음).
+class net.minecraft.world.entity.Entity = entity.Entity kind=entity
+  getOnPos()Lnet/minecraft/core/BlockPos; -> getOnPos check=entity
+class net.minecraft.world.entity.vehicle.AbstractMinecart = entity.AbstractMinecart kind=entity
+  getMotionDirection()Lnet/minecraft/core/Direction; -> getMotionDirection check=entity
+class net.minecraft.world.entity.Mob = entity.Mob kind=entity
+  getRestrictCenter()Lnet/minecraft/core/BlockPos; -> getRestrictCenter check=entity
+# 아이템·NBT kind 첫 줄(2026-12-05, K2·K3): isFood = 그 동물의 먹이 태그(바닐라 1.21.1 ItemTags.<동물>_FOOD, 서버 ItemTags.is 같은 태그 이름),
+#   getBucketItemStack = 새 양동이 스택(copy), Tadpole.loadFromBucketTag = 공통 양동이 데이터(NoAI·Silent·NoGravity·Glowing·Invulnerable·Health 숫자) + Age(읽기만 — inout 없음).
+class net.minecraft.world.entity.animal.Cow = entity.Cow kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Pig = entity.Pig kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Chicken = entity.Chicken kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Sheep = entity.Sheep kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Wolf = entity.Wolf kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Cat = entity.Cat kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Rabbit = entity.Rabbit kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Turtle = entity.Turtle kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Fox = entity.Fox kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Bee = entity.Bee kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.frog.Frog = entity.Frog kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.camel.Camel = entity.Camel kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Ocelot = entity.Ocelot kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Panda = entity.Panda kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Cod = entity.Cod kind=entity
+  getBucketItemStack()Lnet/minecraft/world/item/ItemStack; -> getBucketItemStack check=entity copy
+class net.minecraft.world.entity.animal.Salmon = entity.Salmon kind=entity
+  getBucketItemStack()Lnet/minecraft/world/item/ItemStack; -> getBucketItemStack check=entity copy
+class net.minecraft.world.entity.animal.Pufferfish = entity.Pufferfish kind=entity
+  getBucketItemStack()Lnet/minecraft/world/item/ItemStack; -> getBucketItemStack check=entity copy
+class net.minecraft.world.entity.animal.frog.Tadpole = entity.Tadpole kind=entity
+  loadFromBucketTag(Lnet/minecraft/nbt/CompoundTag;)V -> loadFromBucketTag check=entity
+# 소리 kind 첫 줄(2026-12-05, K4): 울음소리 getAmbientSound — 바닐라(Paper 1.21.1 소스) 갈래·난수 소비가 서버 몸통과 같은 것만(같은 조건·같은 소리 이름).
+# 뺀 것: 서버 쪽이 protected(죽음·첨벙·미끄럼 소리 등), Parrot(바닐라는 레벨 난수, 서버는 엔티티 난수), Breeze(서버에 대상 조건이 더 있음), Allay(손 확인 다름 — 확인 뒤).
+class net.minecraft.world.entity.animal.Wolf = entity.Wolf kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.animal.Fox = entity.Fox kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.ambient.Bat = entity.Bat kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.animal.Cat = entity.Cat kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.animal.Dolphin = entity.Dolphin kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.animal.Panda = entity.Panda kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.animal.PolarBear = entity.PolarBear kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.animal.axolotl.Axolotl = entity.Axolotl kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.animal.goat.Goat = entity.Goat kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.animal.sniffer.Sniffer = entity.Sniffer kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.monster.Drowned = entity.Drowned kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.monster.ElderGuardian = entity.ElderGuardian kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.monster.EnderMan = entity.Enderman kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.monster.Guardian = entity.Guardian kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.monster.Strider = entity.Strider kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.monster.ZombifiedPiglin = entity.ZombifiedPiglin kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.npc.WanderingTrader = entity.WanderingTrader kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.monster.hoglin.Hoglin = entity.Hoglin kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.monster.piglin.Piglin = entity.Piglin kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.animal.Turtle = entity.Turtle kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.animal.horse.SkeletonHorse = entity.SkeletonHorse kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+class net.minecraft.world.entity.monster.Zoglin = entity.Zoglin kind=entity
+  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
+# 글 kind 첫 줄(2026-12-05, K4): 플레이어 표시 이름 — 바닐라 Player.getDisplayName = formatNameForTeam(팀, 프로필 이름 글) + decorateDisplayNameComponent
+# (클릭 SUGGEST_COMMAND "/tell <이름> ", 호버 show_entity, 삽입 이름) = 서버 Player.displayName 같은 식. Entity.getName·getDisplayName 은 서버가 removeAction·팀 꾸밈을 안 해서 뺌.
+class net.minecraft.world.entity.player.Player = entity.Player kind=player
+  getDisplayName()Lnet/minecraft/network/chat/Component; -> displayName check=entity
 # 8차(2026-12-05, 카드 "바로 씀" 중 공개 한 줄짜리): 불·플래그·잔여 필드 읽기·쓰기, 구름 효과, 번개, 습격, 늑대·거북 등 — Paper 1.21.1 javap 와 서버 몸통이 같은 필드·같은 한 줄 계산(줄마다 견줌).
 #   견줬으나 뺀 것(서버를 바닐라·Paper 대로 맞출 후보 — docs/user-todo/entries/2026-12-05-entity-port-server-fixes.md): LivingEntity.shouldDiscardFriction(Paper frictionState TriState),
 #   Entity.setSwimming(Paper 는 valid 확인·EntityToggleSwimEvent), Entity.getMaxAirSupply·Dolphin.getMaxAirSupply(Paper maxAirTicks 필드, 서버는 상수), AbstractHorse.getMaxTemper(Paper maxDomestication 필드).

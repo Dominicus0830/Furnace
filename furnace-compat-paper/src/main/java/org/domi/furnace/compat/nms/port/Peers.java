@@ -58,6 +58,12 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not an entity: " + typeOf(self));
     }
 
+    /** player 받는 쪽: 플레이어 껍데기의 api 플레이어 핸들(서버 PortGuards.onPlayer 가 서버 플레이어를 찾는다). */
+    public static org.domi.furnace.api.entity.Player player(Object self, String what) {
+        if (entity(self, what) instanceof org.domi.furnace.api.entity.Player p) return p;
+        throw new UnsupportedNmsCall(what, "the receiver is not a player on this server: " + typeOf(self));
+    }
+
     /** value:v2 받는 쪽: shim 이 내는 짝 열쇠(서버 객체, 또는 그것을 가진 api 월드 — 서버 PortKinds.value 가 찾는다). */
     public static Object value(Object self, String what) {
         if (self instanceof PortPeer p) {
@@ -166,6 +172,130 @@ public final class Peers {
         if (r instanceof RandomSource s) return new NmsRandom(s);
         if (r == null) throw new NullPointerException(what + ": random is null");
         throw new UnsupportedNmsCall(what, "not a RandomSource: " + typeOf(r));
+    }
+
+    // ───── 값 kind(설계 docs/roadmap/port-kinds-batch-2026-12-05.md) — 스레드 소유 없음, null 은 그대로 건넌다 ─────
+
+    private static final net.minecraft.core.Direction[] DIRS = net.minecraft.core.Direction.values();
+
+    /** dir 인자: 바닐라 서수(서버 Dir 번호와 같다 — 0 DOWN … 5 EAST). null 은 −1. */
+    public static int dir(Object d, String what) {
+        if (d instanceof net.minecraft.core.Direction x) return x.ordinal();
+        if (d == null) return -1;
+        throw new UnsupportedNmsCall(what, "not a Direction: " + typeOf(d));
+    }
+
+    /** dir 반환: 서수 → Direction(−1 은 null). */
+    public static net.minecraft.core.Direction dirOf(int d) {
+        if (d == -1) return null;
+        if (d < 0 || d >= DIRS.length) throw new IllegalStateException("not a direction number: " + d);
+        return DIRS[d];
+    }
+
+    /** enum 인자: 상수 이름(null 은 null). */
+    public static <E extends Enum<E>> String enumName(Object e, Class<E> type, String what) {
+        if (e == null) return null;
+        if (type.isInstance(e)) return type.cast(e).name();
+        throw new UnsupportedNmsCall(what, "not a " + type.getName() + ": " + typeOf(e));
+    }
+
+    /** enum 반환: 상수 이름 → NMS 열거형(null 은 null). 이름이 없으면 양쪽 열거형이 어긋남 — PortEnumNamesTest 가 빌드에서 먼저 잡는다. */
+    public static <E extends Enum<E>> E enumOf(Class<E> type, String name, String what) {
+        if (name == null) return null;
+        try {
+            return Enum.valueOf(type, name);
+        } catch (IllegalArgumentException e) {
+            throw new UnsupportedNmsCall(what, type.getName() + " has no constant " + name);
+        }
+    }
+
+    /** vec3 인자: 그 순간 성분(바닐라 Vec3 는 불변). null 은 null. */
+    public static org.domi.furnace.api.math.Vector3d vec3(Object v, String what) {
+        if (v instanceof net.minecraft.world.phys.Vec3 x) return new org.domi.furnace.api.math.Vector3d(x.x, x.y, x.z);
+        if (v == null) return null;
+        throw new UnsupportedNmsCall(what, "not a Vec3: " + typeOf(v));
+    }
+
+    /** vec3 반환: 새 Vec3(null 은 null). */
+    public static net.minecraft.world.phys.Vec3 vec3Of(org.domi.furnace.api.math.Vector3d v) { return v == null ? null : new net.minecraft.world.phys.Vec3(v.x(), v.y(), v.z()); }
+
+    /** state 반환: 상태 번호 → 블록 상태(바닐라와 같은 공유 객체). 모르는 번호면 거절. */
+    public static net.minecraft.world.level.block.state.BlockState stateOf(int id, String what) {
+        var s = org.domi.furnace.compat.nms.NmsBlocks.state(id);
+        if (s == null) throw new UnsupportedNmsCall(what, "the server returned an unknown block state number " + id);
+        return s;
+    }
+
+    /** pos 반환: 새 BlockPos(null 은 null). */
+    public static BlockPos posOf(org.domi.furnace.api.world.BlockPos p) { return p == null ? null : new BlockPos(p.x(), p.y(), p.z()); }
+
+    /** nbt 인자: 그 순간 값의 깊은 사본(null 은 null). */
+    public static org.domi.furnace.api.nbt.NbtCompound nbt(Object t, String what) {
+        if (t instanceof net.minecraft.nbt.CompoundTag c) return c.furnace();
+        if (t == null) return null;
+        throw new UnsupportedNmsCall(what, "not a CompoundTag: " + typeOf(t));
+    }
+
+    /**
+     * nbt inout(V3): 서버가 되쓴 사본을 플러그인의 NMS 묶음에 되쓴다 — 비우고 사본의 항목을 넣는다(사본에는 들어올 때 있던 키도 실려 있어
+     * 바닐라처럼 "있던 키는 남고 새 키는 덮어씀" 과 같은 결과). 한계: 안쪽 묶음·리스트 객체는 새 사본으로 바뀐다(플러그인이 안쪽 태그 참조를 쥐고 있었다면 그 참조는 떨어진다).
+     */
+    public static void nbtBack(org.domi.furnace.api.nbt.NbtCompound n, Object t) {
+        if (n == null || !(t instanceof net.minecraft.nbt.CompoundTag c)) return;
+        net.minecraft.nbt.CompoundTag fresh = net.minecraft.nbt.CompoundTag.fromFurnace(n);
+        c.getAllKeys().clear();
+        for (String k : fresh.getAllKeys()) c.put(k, fresh.get(k));
+    }
+
+    /** nbt 반환: 새 NMS 묶음(null 은 null). */
+    public static net.minecraft.nbt.CompoundTag nbtOf(org.domi.furnace.api.nbt.NbtCompound n) { return n == null ? null : net.minecraft.nbt.CompoundTag.fromFurnace(n); }
+
+    /** item 인자: 그 순간 값(종류·개수·컴포넌트). null 은 null(서버가 빈 스택으로 본다). */
+    public static org.domi.furnace.api.item.ItemStack item(Object s, String what) {
+        if (s instanceof net.minecraft.world.item.ItemStack i) return i.furnaceValue();
+        if (s == null) return null;
+        throw new UnsupportedNmsCall(what, "not an ItemStack: " + typeOf(s));
+    }
+
+    /** item 반환(copy): 새 NMS 스택. 비었으면 바닐라 ItemStack.EMPTY(바닐라 몸통이 빈 결과로 돌려주는 그 객체). */
+    public static net.minecraft.world.item.ItemStack itemOf(org.domi.furnace.api.item.ItemStack v) {
+        if (v == null || v.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
+        return net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
+    }
+
+    /** text 인자: NMS 글 → api Text(MutableComponent 만 — 플러그인이 직접 구현한 Component 는 Component.furnace 가 정직하게 거절). null 은 null. */
+    public static org.domi.furnace.api.text.Text text(Object v, String what) {
+        if (v == null) return null;
+        if (v instanceof net.minecraft.network.chat.Component c) return net.minecraft.network.chat.Component.furnace(c);
+        throw new UnsupportedNmsCall(what, "expected a Component, got " + typeOf(v));
+    }
+
+    /** text 반환: api Text → 새 NMS 글(MutableComponent). null 은 null. */
+    public static net.minecraft.network.chat.MutableComponent textOf(org.domi.furnace.api.text.Text t) {
+        return t == null ? null : net.minecraft.network.chat.Component.fromFurnace(t);
+    }
+
+    /** sound 인자: 소리 → 이름(minecraft 이름공간이면 경로만 — 서버 소리 문자열 꼴). null 은 null. */
+    public static String soundName(Object v, String what) {
+        if (v == null) return null;
+        if (v instanceof net.minecraft.sounds.SoundEvent e) {
+            net.minecraft.resources.ResourceLocation l = e.getLocation();
+            return "minecraft".equals(l.getNamespace()) ? l.getPath() : l.toString();
+        }
+        throw new UnsupportedNmsCall(what, "expected a SoundEvent, got " + typeOf(v));
+    }
+
+    /** sound 반환: 서버 소리 이름 → 등록된 소리(SoundEvents 상수와 같은 객체). 등록 안 된 이름은 바닐라처럼 범위 고정 없는 새 소리. null 은 null. */
+    public static net.minecraft.sounds.SoundEvent soundOf(String name, String what) {
+        if (name == null) return null;
+        net.minecraft.resources.ResourceLocation l;
+        try {
+            l = net.minecraft.resources.ResourceLocation.parse(name);
+        } catch (RuntimeException e) {
+            throw new UnsupportedNmsCall(what, "the server returned a sound name that is not a resource location: " + name);
+        }
+        net.minecraft.sounds.SoundEvent e = org.domi.furnace.compat.nms.NmsSounds.byLocation(l);
+        return e != null ? e : net.minecraft.sounds.SoundEvent.createVariableRangeEvent(l);
     }
 
     /** random 반환: 서버 옛 LCG 난수의 48비트 상태 → 같은 상태의 shim LegacyRandomSource(setSeed 가 씨앗에 0x5DEECE66D 를 섞으므로 미리 같은 수로 풀어 넣는다). */

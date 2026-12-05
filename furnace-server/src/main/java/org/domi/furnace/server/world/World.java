@@ -1137,6 +1137,34 @@ public final class World {
     /** 저장 칸 그대로. 서버 레벨은 이 값을 읽는다(저장 칸이 없는 시험용 서비스만 그때그때 계산). */
     public int skyDarkenCached() { return skyDarken; }
 
+    /**
+     * 바닐라 LevelReader.hasChunksAt(minX, minZ, maxX, maxZ): 블록 범위가 걸친 청크가 모두 로드(FULL)돼 있는가 — 한 칸이라도 없으면 거짓.
+     * 지역 하나가 아니라 월드 전체 청크 표를 읽으므로 어느 스레드에서든 부른다(로드 표는 아무 스레드가 읽는 최근 값 — {@link #isChunkLoaded}).
+     */
+    @org.domi.furnace.server.port.PortAnyThread
+    public boolean hasChunksAt(int minX, int minZ, int maxX, int maxZ) {
+        int i = minX >> 4, j = maxX >> 4, k = minZ >> 4, l = maxZ >> 4;
+        for (int cx = i; cx <= j; cx++) {
+            for (int cz = k; cz <= l; cz++) {
+                if (!isChunkLoaded(cx, cz)) return false;
+            }
+        }
+        return true;
+    }
+
+    /** 바닐라 LevelReader.hasChunksAt(minX, minY, minZ, maxX, maxY, maxZ): 높이가 월드 높이 밖이면 거짓, 아니면 위 판정. */
+    @org.domi.furnace.server.port.PortAnyThread
+    public boolean hasChunksAt(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        DimensionType t = dimensionType();
+        return maxY >= t.minY() && minY < t.minY() + t.height() && hasChunksAt(minX, minZ, maxX, maxZ);
+    }
+
+    /** 바닐라 LevelReader.hasChunksAt(BlockPos min, BlockPos max) = 여섯 인자 꼴. */
+    @org.domi.furnace.server.port.PortAnyThread
+    public boolean hasChunksAtPos(org.domi.furnace.server.block.Pos min, org.domi.furnace.server.block.Pos max) {
+        return hasChunksAt(min.x(), min.y(), min.z(), max.x(), max.y(), max.z());
+    }
+
     /** 바닐라 Level.getSkyDarken(): 저장 칸 값. */
     @org.domi.furnace.server.port.PortAnyThread
     public int getSkyDarken() { return skyDarken; }

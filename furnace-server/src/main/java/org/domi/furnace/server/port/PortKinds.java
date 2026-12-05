@@ -117,16 +117,77 @@ public final class PortKinds {
         throw new PortRefused(what, "cannot find a " + type.getSimpleName() + " from " + (key == null ? "null" : key.getClass().getSimpleName()));
     }
 
+    // ───── 값 kind(설계 docs/roadmap/port-kinds-batch-2026-12-05.md) — 스레드 소유 없음 ─────
+
+    /** enum 인자: 상수 이름 → 서버 열거형(null 은 null). 이름이 없으면(양쪽 열거형이 어긋남 — PortEnumNamesTest 가 빌드에서 먼저 잡는다) PortRefused. */
+    public static <E extends Enum<E>> E enumValue(Class<E> type, String name, String what) {
+        if (name == null) return null;
+        try {
+            return Enum.valueOf(type, name);
+        } catch (IllegalArgumentException e) {
+            throw new PortRefused(what, type.getSimpleName() + " has no constant " + name + " on this server");
+        }
+    }
+
+    /** enum 반환: 서버 열거형 → 상수 이름(null 은 null). */
+    public static String enumName(Enum<?> e) { return e == null ? null : e.name(); }
+
+    /** vec3 인자: 서버는 새 double[3](x, y, z). null 은 null. */
+    public static double[] vec3(org.domi.furnace.api.math.Vector3d v) { return v == null ? null : new double[] {v.x(), v.y(), v.z()}; }
+
+    /** vec3 반환(서버가 double[3] 로 돌려주는 메서드). 배열을 복사해 둔다 — 서버가 든 배열이어도 플러그인 객체와 갈라진다(바닐라 Vec3 는 불변). */
+    public static org.domi.furnace.api.math.Vector3d vec3Out(double[] v) {
+        if (v == null) return null;
+        if (v.length != 3) throw new IllegalStateException("a Vec3 array must have 3 elements, got " + v.length);
+        return new org.domi.furnace.api.math.Vector3d(v[0], v[1], v[2]);
+    }
+
+    /** vec3 반환(서버 Vec3 레코드). */
+    public static org.domi.furnace.api.math.Vector3d vec3Out(org.domi.furnace.server.entity.Vec3 v) {
+        return v == null ? null : new org.domi.furnace.api.math.Vector3d(v.x(), v.y(), v.z());
+    }
+
+    /** pos 반환: 서버 Pos → api BlockPos(null 은 null). */
+    public static org.domi.furnace.api.world.BlockPos posOut(Pos p) { return p == null ? null : new org.domi.furnace.api.world.BlockPos(p.x(), p.y(), p.z()); }
+
+    /** nbt 인자: api 묶음(호환이 만든 깊은 사본) → 서버 묶음(깊은 사본). null 은 null. */
+    public static org.domi.furnace.server.net.io.nbt.NbtCompound nbt(org.domi.furnace.api.nbt.NbtCompound c) {
+        return c == null ? null : org.domi.furnace.server.plugin.ApiNbt.toServer(c);
+    }
+
+    /** nbt inout(V3): 서버가 써 넣은 서버 묶음을 중립 사본에 되쓴다(비우고 전부 — 들어올 때 있던 키도 서버 묶음에 실려 왕복한다). */
+    public static void nbtBack(org.domi.furnace.server.net.io.nbt.NbtCompound t, org.domi.furnace.api.nbt.NbtCompound into) {
+        if (t == null || into == null) return;
+        into.clear();
+        for (var e : org.domi.furnace.server.plugin.ApiNbt.toApi(t).entries()) into.put(e.getKey(), e.getValue());
+    }
+
+    /** nbt 반환: 서버 묶음 → api 깊은 사본(null 은 null). */
+    public static org.domi.furnace.api.nbt.NbtCompound nbtOut(org.domi.furnace.server.net.io.nbt.NbtCompound t) {
+        return t == null ? null : org.domi.furnace.server.plugin.ApiNbt.toApi(t);
+    }
+
+    /** item 인자: api 값 → 서버 스택(깔린 아이템 문맥의 번호). 모르는 아이템·컴포넌트면 PortRefused. null 은 빈 스택(바닐라 인자에 null 스택은 없다 — 넘겨도 비었다로 본다). */
+    public static org.domi.furnace.server.entity.ItemStack item(org.domi.furnace.api.item.ItemStack a, String what) {
+        if (a == null) return org.domi.furnace.server.entity.ItemStack.EMPTY;
+        try {
+            return org.domi.furnace.server.plugin.ApiConvert.item(a);
+        } catch (IllegalArgumentException e) {
+            throw new PortRefused(what, e.getMessage());
+        }
+    }
+
+    /** item 반환(copy): 서버 스택 → api 값. 비었으면 api EMPTY(호환이 바닐라 ItemStack.EMPTY 로 바꾼다). */
+    public static org.domi.furnace.api.item.ItemStack itemOut(org.domi.furnace.server.entity.ItemStack s) {
+        if (s == null || s.isEmpty()) return org.domi.furnace.api.item.ItemStack.EMPTY;
+        var form = s.patch().apiForm();
+        return new org.domi.furnace.api.item.ItemStack(org.domi.furnace.server.item.ItemTools.itemName(s), s.count(), form.components(), form.removed());
+    }
+
     /** random kind(V4, 설계 4.4): 플러그인 난수 콜백을 서버 난수로. 부를 때마다 그 객체로 간다(복사하지 않는다 — 수열·호출 순서가 바닐라와 같다). */
     public static RandomSource random(PortRandom r) {
         java.util.Objects.requireNonNull(r, "random");
         return new CallbackRandom(r);
-    }
-
-    /** pos 반환(서버 → 플러그인): 칸을 BlockPos.asLong 으로 넘기고 호환 쪽이 BlockPos.of 로 되살린다(바닐라 BlockPos 와 같은 비트 폭). */
-    public static long posOut(Pos p) {
-        java.util.Objects.requireNonNull(p, "pos");
-        return p.asLong();
     }
 
     /**
