@@ -727,6 +727,27 @@ public final class PlayerVitals {
         return r;
     }
 
+    /**
+     * 몹·투사체가 때린 피해 + 바닐라 LivingEntity.hurt 의 기본 넉백 0.4(새 피해이고 no_knockback 이 아닐 때).
+     * 방향: 직접 엔티티가 투사체면 -hurtKnockbackDirection, 아니면 (직접 엔티티 또는 원인) 위치 − 자기 위치, 둘 다 없으면 (0, 0).
+     */
+    public boolean hurtWithBaseKnockback(DamageType type, float amount, Targetable attacker, Shields.Source shield, Entity direct) {
+        boolean r = hurt(type, amount, attacker, shield);
+        if (lastHurtFresh && !type.noKnockback()) {
+            if (direct instanceof Projectile pr) {
+                double[] d = pr.hurtKnockbackDirection(player);
+                player.knockback(0.4, -d[0], -d[1]);
+                indicateDamage(-d[0], -d[1]);
+            } else {
+                Targetable src = direct instanceof Targetable dt ? dt : attacker;
+                double dx = src == null ? 0.0 : src.x() - player.x(), dz = src == null ? 0.0 : src.z() - player.z();
+                player.knockback(0.4, dx, dz);
+                indicateDamage(dx, dz);
+            }
+        }
+        return r;
+    }
+
     /** 바닐라 ServerPlayer.indicateDamage: 방패로 막지 않았으면 피격 방향(도)을 hurt_animation 으로 보낸다(화면 기울임). */
     private void indicateDamage(double dx, double dz) {
         if (lastHurtBlocked) return;

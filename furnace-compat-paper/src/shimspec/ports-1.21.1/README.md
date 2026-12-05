@@ -68,3 +68,18 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
   플러그인이 `new` 한 제어가 자기 필드로 답하고 있으므로 잇지 않는다(바닐라와 같은 동작을 깨지 않게). 묶인 껍데기를 돌려주는 PR 에서 "묶였으면 서버, 아니면 자기 필드"
   가드와 함께 열고, 묶음 표시도 그때 껍데기 안 숨은 칸으로 옮긴다.
 - 아직 없는 것: 몹 껍데기의 접근자(`getNavigation()` 등)가 묶인 껍데기를 돌려주는 줄(돌려주는 kind) — 다음 PR. 그 전에는 껍데기가 묶이지 않아 줄이 열리지 않는다(지금과 같은 거절).
+
+## 엔티티 인자 (영역 5 스레드, 2026-12-05 — 블록·아이템 영역 공용)
+- 인자 타입 `Entity`·`LivingEntity`·`Mob`(NMS)을 `check=pos` 줄에서 받는다(받는 쪽은 `kind=block` 등 무엇이든). 호환: `Peers.entity`(월드에 있는 엔티티의 api 핸들 — 아직 월드에 없으면 UnsupportedNmsCall).
+- 서버: 줄이 칸의 주인 region 스레드로 옮겨진 뒤 `PortGuards.entityArg` 가 **그 스레드가 주인인** 서버 엔티티를 준다. 다른 region 의 엔티티는 기다리지 않고 `ThreadOwnershipException`(region 끼리 서로 기다리면 교착). 월드에서 빠진 몹은 마지막 값 그대로. **플레이어 인자는 아직 거절**(서버 핸들이 달라 다음 PR).
+- check=pos 가 아닌 줄(pure·any·entity)에서는 엔티티 인자를 막는다(스레드 규칙을 정할 수 없다).
+- 줄 예: `1-block.ports` — `HayBlock#fallOn`, `SlimeBlock#stepOn`. 시험: `PortBridgeEntityArgTest`, `PortSpecTest#entityArgumentRules`.
+
+## kind=value + `value` 줄 — 값 레코드 V1 (네트워크 영역, 2026-12-05)
+
+- 선언: `value <NMS 레코드> = <서버 레코드> <성분>:<형식> …`(형식: 원시형, `String`, `UUID`, `Instant`, `bytes`=byte[] 복사). 성분 이름은 NMS·서버 레코드가 같아야 한다(서버 표준 생성자·접근자를 그대로 쓴다).
+  NMS 레코드는 호환 계층이 컴파일 때 아는 껍데기여야 한다(`records.spec` 에 `class …` 한 줄 + `shimLock` 으로 잠금 파일에 성분 R 줄).
+- 머리줄 `class <NMS 레코드> = <서버 레코드> kind=value`: 그 레코드를 받는 쪽(인스턴스 줄)·정적 줄. 인자·반환이 선언된 값 레코드이면 호환 스텁이 NMS 레코드 ↔ api 중립 복사본(`<Area>Port.<이름>`)으로,
+  서버 구현이 중립 복사본 ↔ 서버 레코드로 바꾼다(null 은 null). 복사 값이라 스레드 소유가 없다 → `check=pure` 줄에서만. `UUID` 인자·반환은 그대로 건넨다.
+- 줄 예: `7-network.ports` — `SignedMessageLink#root`·`unsigned`(정적)·`advance`(인스턴스, MAX 면 null). 시험: `PortBridgeNetworkTest`, `PortSpecTest`.
+- 아직: 성분이 다른 값 레코드·리스트인 레코드(`LastSeenMessages`)·`PlayerChatMessage`(Component·FilterMask)·`SignedMessageBody`(지금 껍데기에 성분이 없다 — 잠금에 R 줄이 먼저 필요).

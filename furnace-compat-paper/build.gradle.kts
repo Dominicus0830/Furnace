@@ -651,6 +651,12 @@ tasks.register<Test>("vanillaDiffTest") {
     systemProperty("furnace.vdiff.shimDirs", mainSources.output.classesDirs.files.joinToString(File.pathSeparator) { it.absolutePath })
     systemProperty("furnace.vdiff.report", layout.buildDirectory.file("reports/vanilla-diff/shim-proof-report.md").get().asFile.absolutePath)
     (findProperty("vdiffClasses") as String?)?.let { systemProperty("furnace.vdiff.classes", it) }
+    // PR 빠른 모드(CI changes 작업의 vquick): 틀 자체 점검(HarnessCanaryTest, NBT 경로라 약 3분 반)과 시간 예산(budget=) 클래스(NbtIo, 약 3분)를 뺀다.
+    // 틀·NBT shim·빌드가 바뀐 PR 과 기준 브랜치 push 는 언제나 전부 돈다(ci.yml changes 작업).
+    if ((findProperty("vdiffQuick") as String?) == "true") {
+        systemProperty("furnace.vdiff.quick", "true")
+        filter { excludeTestsMatching("*HarnessCanaryTest") }
+    }
     (findProperty("vdiffIterations") as String?)?.let { systemProperty("furnace.vdiff.iterations", it) }
     (findProperty("vdiffSeed") as String?)?.let { systemProperty("furnace.vdiff.seed", it) }
     // 대상 파일에서 budget= 으로 시간 예산을 켠 클래스의 예산(초)을 바꾼다(DiffRunner.HARD_WATCHDOG_SECONDS 설명)

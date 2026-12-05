@@ -2,3 +2,8 @@
 # 이식 줄 — 아이템·인벤토리 영역. 형식: src/shimspec/ports-<판>/README.md
 class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu
   static calculateIncreasedRepairCost(I)I -> calculateIncreasedRepairCost check=pure
+# AbstractContainerMenu 끌어 나누기 번호 셋: 서버 몸통 button>>2&3 / button&3 / header&3 | (type&3)<<2 = 바닐라 1.21.1 같음(비트 식뿐, 상태 없음)
+class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu
+  static getQuickcraftType(I)I -> getQuickcraftType check=pure
+  static getQuickcraftHeader(I)I -> getQuickcraftHeader check=pure
+  static getQuickcraftMask(II)I -> getQuickcraftMask check=pure
