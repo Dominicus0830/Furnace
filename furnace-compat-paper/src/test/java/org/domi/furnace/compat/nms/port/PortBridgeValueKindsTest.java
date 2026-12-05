@@ -125,6 +125,33 @@ class PortBridgeValueKindsTest {
         assertThrows(UnsupportedNmsCall.class, () -> on(() -> BlockPorts.LeverBlock$getDirectSignal(off.getBlock(), off, level, p, "east")));
     }
 
+    @Test
+    void soundAndTextLinesMatchTheServer() {
+        // 소리 반환: 서버 이름 → 등록된 소리(SoundEvents 상수와 같은 객체). 물 밖 돌고래는 바닐라처럼 entity.dolphin.ambient(난수 없음)
+        Entity dolphin = spawn(EntityType.DOLPHIN);
+        net.minecraft.sounds.SoundEvent s = on(() -> EntityCorePorts.Dolphin$getAmbientSound(dolphin));
+        assertSame(net.minecraft.sounds.SoundEvents.DOLPHIN_AMBIENT, s);
+        var sd = serverOf(dolphin, org.domi.furnace.server.entity.Dolphin.class);
+        assertEquals(on(() -> sd.getAmbientSound()), s.getLocation().getPath());
+        assertEquals("entity.dolphin.ambient", Peers.soundName(s, "t"), "minecraft sounds cross as their path, like the server's names");
+        assertNull(Peers.soundOf(null, "t"));
+        // 등록 안 된 이름은 범위 고정 없는 새 소리
+        assertEquals("plugin:custom", Peers.soundOf("plugin:custom", "t").getLocation().toString());
+        // 블록 소리: 수상한 모래의 솔질 소리 = 서버 블록 정의 값
+        BlockState sand = named("minecraft:suspicious_sand");
+        assertEquals("item.brush.brushing.sand", BlockPorts.BrushableBlock$getBrushSound(sand.getBlock()).getLocation().getPath());
+        assertEquals("item.brush.brushing.sand.complete", BlockPorts.BrushableBlock$getBrushCompletedSound(sand.getBlock()).getLocation().getPath());
+        // 글: 상자 이름(사용자 이름 없음) = 서버 번역 키, 왕복
+        BlockPos p = new BlockPos(at.x(), at.y() + 2, at.z());
+        on(() -> level.setBlock(p, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 2 | 16));
+        var be = on(() -> level.getBlockEntity(p));
+        net.minecraft.network.chat.Component name = on(() -> BlockPorts.BaseContainerBlockEntity$getDisplayName(be));
+        assertEquals(org.domi.furnace.api.text.Text.translatable("container.chest"), net.minecraft.network.chat.Component.furnace(name));
+        var t = org.domi.furnace.api.text.Text.translatable("container.chest");
+        assertEquals(t, Peers.text(Peers.textOf(t), "t"));
+        assertNull(Peers.text(null, "t"));
+    }
+
     Entity spawn(EntityType<?> type) {
         Entity e = type.create(level);
         e.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));

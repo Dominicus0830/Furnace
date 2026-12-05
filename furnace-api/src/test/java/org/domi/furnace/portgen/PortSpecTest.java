@@ -368,6 +368,26 @@ class PortSpecTest {
         assertTrue(stubs.contains("return Peers.posOf(b().leverBlock$e());"), stubs);
     }
 
+    static final String TEXT = "Lnet/minecraft/network/chat/Component;";
+    static final String SOUND = "Lnet/minecraft/sounds/SoundEvent;";
+
+    @Test
+    void textAndSoundGeneratedShapes() {
+        PortSpec s = spec("#furnace-ports 1 1.21.1 area=2", MOB, "  a(" + TEXT + ")" + SOUND + " -> a check=entity",
+                "  b(" + SOUND + ")Lnet/minecraft/network/chat/MutableComponent; -> b check=entity");
+        assertEquals(List.of(), s.problems);
+        String api = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/EntityCorePort.java");
+        assertTrue(api.contains("String mob$a(org.domi.furnace.api.entity.Entity self, org.domi.furnace.api.text.Text a0);"), api);
+        assertTrue(api.contains("org.domi.furnace.api.text.Text mob$b(org.domi.furnace.api.entity.Entity self, String a0);"), api);
+        String impl = PortGen.generate("server", List.of(s)).get("org/domi/furnace/server/port/gen/EntityCorePortImpl.java");
+        assertTrue(impl.contains("return PortKinds.entity(e, org.domi.furnace.server.entity.Mob.class, W0).a(a0);"), impl);
+        String stubs = PortGen.generate("compat", List.of(s)).get("org/domi/furnace/compat/nms/port/gen/EntityCorePorts.java");
+        assertTrue(stubs.contains("public static net.minecraft.sounds.SoundEvent Mob$a(Object self, Object a0)"), stubs);
+        assertTrue(stubs.contains("return Peers.soundOf(b().mob$a(Peers.entity(self, W0), Peers.text(a0, W0)), W0);"), stubs);
+        assertTrue(stubs.contains("public static net.minecraft.network.chat.MutableComponent Mob$b(Object self, Object a0)"), stubs);
+        assertTrue(stubs.contains("return Peers.textOf(b().mob$b(Peers.entity(self, W1), Peers.soundName(a0, W1)));"), stubs);
+    }
+
     static final String SP = "class net.minecraft.server.level.ServerPlayer = entity.Player kind=player";
     static final String BPOS = "Lnet/minecraft/core/BlockPos;";
 

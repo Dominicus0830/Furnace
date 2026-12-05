@@ -126,3 +126,15 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
 - 인자: 값 kind 와 레벨 없는 `BlockPos`(서버 `block.Pos`). 레벨·다른 엔티티 인자는 아직(K5).
 - 먼 region(다른 region 틱 스레드에서 부름)은 지금 엔티티와 같이 거절 — "영역 넘는 엔티티 접근" 결과가 바뀌면 `PortGuards.awaitOwner` 한 곳을 고친다.
 - 줄 예: `8-server-commands-stats.ports` `ServerPlayer#getRaidOmenPosition`·`setRaidOmenPosition`·`allowsListing`. 시험: `PortSpecTest`(`playerReceiverRules`·`playerGeneratedShapes`), `PortBridgePlayerTest`.
+
+## 값 kind — text·sound (K4, 2026-12-05)
+
+| kind | NMS | 경계(중립) | 서버 | null |
+|---|---|---|---|---|
+| `text` | `Component` 인자·반환, `MutableComponent` 반환 | api `text.Text` | api `Text` 그대로 | null |
+| `sound` | `SoundEvent` 인자·반환 | `String` 이름 | `String`(서버 소리 이름, minecraft 이름공간은 경로만) | null |
+
+- 글 인자는 `MutableComponent` 만 바꿀 수 있다(플러그인이 직접 구현한 Component 는 `Component.furnace` 가 정직하게 거절). 반환은 새 `MutableComponent`.
+- 소리 반환은 등록된 소리면 `SoundEvents` 상수와 같은 객체, 아니면 바닐라처럼 범위 고정 없는 새 소리.
+- 줄 예: `2-entity-core.ports` 울음소리 `getAmbientSound` 23종·`Player#getDisplayName`(kind=player), `1-block.ports` `BrushableBlock` 솔질 소리 2·`BaseContainerBlockEntity#getDisplayName`.
+- 시험: `PortSpecTest.textAndSoundGeneratedShapes`, `PortBridgeValueKindsTest.soundAndTextLinesMatchTheServer`, `PortBridgePlayerTest.displayNameIsTheServersDecoratedName`.

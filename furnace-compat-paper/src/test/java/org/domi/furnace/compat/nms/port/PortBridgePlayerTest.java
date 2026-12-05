@@ -15,6 +15,7 @@ import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.domi.furnace.api.concurrent.ThreadOwnershipException;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.CompatTestPlugin;
+import org.domi.furnace.compat.nms.port.gen.EntityCorePorts;
 import org.domi.furnace.compat.nms.port.gen.ServerCommandsStatsPorts;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.domi.furnace.test.TestPlayer;
@@ -65,6 +66,13 @@ class PortBridgePlayerTest {
         assertNull(onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$getRaidOmenPosition(handle)), "no raid omen position is null like vanilla");
         boolean listing = onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$allowsListing(handle));
         assertEquals(sp.allowsListing(), listing);
+    }
+
+    @Test
+    void displayNameIsTheServersDecoratedName() {
+        // 글 반환(K4): 바닐라 Player.getDisplayName(팀 꾸밈 + /tell 클릭 + show_entity 호버 + 삽입) = 서버 displayName
+        net.minecraft.network.chat.Component c = onOwner(() -> EntityCorePorts.Player$getDisplayName(handle));
+        assertEquals(onOwner(() -> sp.displayName()), net.minecraft.network.chat.Component.furnace(c));
     }
 
     @Test

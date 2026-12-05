@@ -243,6 +243,41 @@ public final class Peers {
         return net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
     }
 
+    /** text 인자: NMS 글 → api Text(MutableComponent 만 — 플러그인이 직접 구현한 Component 는 Component.furnace 가 정직하게 거절). null 은 null. */
+    public static org.domi.furnace.api.text.Text text(Object v, String what) {
+        if (v == null) return null;
+        if (v instanceof net.minecraft.network.chat.Component c) return net.minecraft.network.chat.Component.furnace(c);
+        throw new UnsupportedNmsCall(what, "expected a Component, got " + typeOf(v));
+    }
+
+    /** text 반환: api Text → 새 NMS 글(MutableComponent). null 은 null. */
+    public static net.minecraft.network.chat.MutableComponent textOf(org.domi.furnace.api.text.Text t) {
+        return t == null ? null : net.minecraft.network.chat.Component.fromFurnace(t);
+    }
+
+    /** sound 인자: 소리 → 이름(minecraft 이름공간이면 경로만 — 서버 소리 문자열 꼴). null 은 null. */
+    public static String soundName(Object v, String what) {
+        if (v == null) return null;
+        if (v instanceof net.minecraft.sounds.SoundEvent e) {
+            net.minecraft.resources.ResourceLocation l = e.getLocation();
+            return "minecraft".equals(l.getNamespace()) ? l.getPath() : l.toString();
+        }
+        throw new UnsupportedNmsCall(what, "expected a SoundEvent, got " + typeOf(v));
+    }
+
+    /** sound 반환: 서버 소리 이름 → 등록된 소리(SoundEvents 상수와 같은 객체). 등록 안 된 이름은 바닐라처럼 범위 고정 없는 새 소리. null 은 null. */
+    public static net.minecraft.sounds.SoundEvent soundOf(String name, String what) {
+        if (name == null) return null;
+        net.minecraft.resources.ResourceLocation l;
+        try {
+            l = net.minecraft.resources.ResourceLocation.parse(name);
+        } catch (RuntimeException e) {
+            throw new UnsupportedNmsCall(what, "the server returned a sound name that is not a resource location: " + name);
+        }
+        net.minecraft.sounds.SoundEvent e = org.domi.furnace.compat.nms.NmsSounds.byLocation(l);
+        return e != null ? e : net.minecraft.sounds.SoundEvent.createVariableRangeEvent(l);
+    }
+
     /** 서버 쪽 거절 → 플러그인에게 보이는 예외. */
     public static UnsupportedNmsCall refused(PortRefused e) {
         UnsupportedNmsCall u = new UnsupportedNmsCall(e.what(), e.reason());

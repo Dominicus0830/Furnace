@@ -42,6 +42,9 @@ public final class NmsSounds {
     /** SoundEvents 상수용: 이름("entity.pig.ambient")의 등록된 소리. 없으면 IllegalStateException(서버 표와 shim 이 어긋남). */
     public static SoundEvent event(String path) { return reference(path).value(); }
 
+    /** 이식 다리용: 그 위치의 등록된 소리(SoundEvents 상수와 같은 객체), 없으면 null. */
+    public static SoundEvent byLocation(ResourceLocation loc) { return mapped().getHolder(loc).map(Holder.Reference::value).orElse(null); }
+
     /** SoundEvents 상수용: 이름의 등록된 손잡이. */
     public static Holder.Reference<SoundEvent> reference(String path) {
         return mapped().getHolder(ResourceLocation.withDefaultNamespace(path))

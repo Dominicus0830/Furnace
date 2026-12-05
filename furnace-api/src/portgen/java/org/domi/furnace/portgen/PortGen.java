@@ -31,6 +31,7 @@ public final class PortGen {
     static final String VEC3 = "org.domi.furnace.api.math.Vector3d";
     static final String API_POS = "org.domi.furnace.api.world.BlockPos";
     static final String API_NBT = "org.domi.furnace.api.nbt.NbtCompound";
+    static final String API_TEXT = "org.domi.furnace.api.text.Text";
     static final String API_ITEM = "org.domi.furnace.api.item.ItemStack";
 
     private PortGen() {}
@@ -117,6 +118,8 @@ public final class PortGen {
                 case VEC3 -> a.add(new Arg(VEC3, "a" + i));
                 case NBT -> a.add(new Arg(API_NBT, "a" + i));
                 case ITEM -> a.add(new Arg(API_ITEM, "a" + i));
+                case TEXT -> a.add(new Arg(API_TEXT, "a" + i));
+                case SOUND -> a.add(new Arg("String", "a" + i));   // 소리 이름(서버 소리 문자열과 같은 꼴)
                 case POS -> {
                     a.add(new Arg("int", "a" + i + "x"));
                     a.add(new Arg("int", "a" + i + "y"));
@@ -156,6 +159,8 @@ public final class PortGen {
             case POS -> API_POS;
             case NBT -> API_NBT;
             case ITEM -> API_ITEM;
+            case TEXT -> API_TEXT;
+            case SOUND -> "String";
             default -> throw new IllegalStateException(m.where() + ": return kind not handled " + m.ret());
         };
     }
@@ -353,6 +358,7 @@ public final class PortGen {
                 case VEC3 -> "PortKinds.vec3(" + a + ")";   // 서버는 새 double[3](바닐라 Vec3 는 불변 — 서버가 고쳐도 플러그인 객체는 그대로)
                 case NBT -> "PortKinds.nbt(" + a + ")";   // 깊은 사본(바닐라가 읽기만 하는 줄 — 써 넣는 줄은 inout)
                 case ITEM -> "PortKinds.item(" + a + ", " + w + ")";   // 값 복사(서버 ItemStack 은 불변)
+                case TEXT, SOUND -> a;   // 서버도 api Text·소리 이름 문자열
                 case BLOCK -> "PortKinds.block(" + a + ", " + w + ")";   // 종류 객체 → 서버 블록 번호
                 case POS -> "new org.domi.furnace.server.block.Pos(" + a + "x, " + a + "y, " + a + "z)";
                 case LEVEL -> "lv";   // check=pos 가 찾은 첫 자리 칸의 주인 region 레벨
@@ -471,7 +477,7 @@ public final class PortGen {
         }
         String ret = switch (m.rk()) {
             case VALUE -> m.rval().nms();
-            case DIR, ENUM, VEC3, STATE, POS, NBT, ITEM -> srcName(m.ret());   // NMS 형식 그대로(손 shim — 컴파일 때 보인다)
+            case DIR, ENUM, VEC3, STATE, POS, NBT, ITEM, TEXT, SOUND -> srcName(m.ret());   // NMS 형식 그대로(손 shim — 컴파일 때 보인다)
             default -> retType(m);
         };
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
@@ -522,6 +528,8 @@ public final class PortGen {
                     } else call.add("Peers.nbt(" + a + ", " + w + ")");
                 }
                 case ITEM -> call.add("Peers.item(" + a + ", " + w + ")");
+                case TEXT -> call.add("Peers.text(" + a + ", " + w + ")");
+                case SOUND -> call.add("Peers.soundName(" + a + ", " + w + ")");
                 case ENTITY_ARG -> call.add("Peers.entity(" + a + ", " + w + ")");
                 default -> throw new IllegalStateException(m.where());
             }
@@ -536,6 +544,8 @@ public final class PortGen {
             case POS -> "Peers.posOf(" + inner + ")";
             case NBT -> "Peers.nbtOf(" + inner + ")";
             case ITEM -> "Peers.itemOf(" + inner + ")";
+            case TEXT -> "Peers.textOf(" + inner + ")";
+            case SOUND -> "Peers.soundOf(" + inner + ", " + w + ")";
             default -> inner;
         };
         if (inout.isEmpty()) b.append("            ").append(ret.equals("void") ? "" : "return ").append(inner).append(";\n");
