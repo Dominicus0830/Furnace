@@ -63,7 +63,7 @@ class PortSpecTest {
 
     @Test
     void notYetKindsAreRefusedNotGuessed() {
-        problem("no port kind for argument type", HEAD, CROP, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=pure");
+        problem("no port kind for argument type", HEAD, CROP, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=pure");
         problem("no port kind for return type", HEAD, CROP, "  a()Lnet/minecraft/world/level/block/state/BlockState; -> a check=pure");
         problem("instance lines on kind=menu", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu", "  a()V -> a check=pure");
         problem("not available yet", HEAD, CROP + " hook");
@@ -106,6 +106,17 @@ class PortSpecTest {
     }
 
 
+    static final String BLK = "class net.minecraft.world.level.block.SlimeBlock = block.types.SlimeBlock kind=block";
+
+    @Test
+    void entityArgumentRules() {
+        String h = "#furnace-ports 1 1.21.1 area=1";
+        String ok = "  stepOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/Entity;)V -> stepOn check=pos";
+        assertEquals(List.of(), spec(h, BLK, ok).problems);
+        problem("an entity argument needs check=pos", h, BLK, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=pure");
+        problem("an entity argument needs check=pos", h, BLK, "  a(Lnet/minecraft/world/entity/LivingEntity;)V -> a check=any");
+    }
+
     static final String MOB = "class net.minecraft.world.entity.Mob = entity.Mob kind=entity";
 
     @Test
@@ -116,7 +127,8 @@ class PortSpecTest {
         problem("needs an instance line on a kind=entity", h, MOB, "  static a()V -> a check=entity");
         problem("needs an instance line on a kind=entity", h, "class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block", "  a()V -> a check=entity");
         problem("takes only primitive and String arguments", h, MOB, "  a(Lnet/minecraft/core/BlockPos;)V -> a check=entity");
-        problem("no port kind for argument type", h, MOB, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=entity");
+        problem("an entity argument needs check=pos", h, MOB, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=entity");
+        problem("no port kind for argument type", h, MOB, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=entity");
         problem("no port kind for return type", h, MOB, "  a()Lnet/minecraft/world/entity/Entity; -> a check=entity");
     }
 

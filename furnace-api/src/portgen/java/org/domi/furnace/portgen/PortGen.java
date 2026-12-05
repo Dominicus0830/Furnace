@@ -114,6 +114,7 @@ public final class PortGen {
                 }
                 case LEVEL -> a.add(new Arg(WORLD, "a" + i));
                 case RANDOM -> a.add(new Arg(RANDOM, "a" + i));
+                case ENTITY_ARG -> a.add(new Arg(ENTITY, "a" + i));
                 default -> throw new IllegalStateException(m.where() + ": kind not handled " + t);
             }
         }
@@ -313,6 +314,7 @@ public final class PortGen {
                 case POS -> "new org.domi.furnace.server.block.Pos(" + a + "x, " + a + "y, " + a + "z)";
                 case LEVEL -> "lv";   // check=pos 가 찾은 첫 자리 칸의 주인 region 레벨
                 case RANDOM -> "PortKinds.random(" + a + ")";
+                case ENTITY_ARG -> "PortGuards.entityArg(" + a + ", " + w + ")";   // check=pos 가 region 스레드로 옮긴 뒤: 그 스레드가 주인인 서버 엔티티
                 default -> throw new IllegalStateException(m.where());
             });
         }
@@ -436,6 +438,7 @@ public final class PortGen {
                 }
                 case LEVEL -> call.add("Peers.world(" + a + ", " + w + ")");
                 case RANDOM -> call.add("Peers.random(" + a + ", " + w + ")");
+                case ENTITY_ARG -> call.add("Peers.entity(" + a + ", " + w + ")");
                 default -> throw new IllegalStateException(m.where());
             }
         }
