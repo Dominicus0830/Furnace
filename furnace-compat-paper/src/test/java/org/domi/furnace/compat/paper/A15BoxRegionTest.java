@@ -23,7 +23,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
-/** 긴 광선·큰 상자에서의 엔티티 탐색 region 규칙: region 스레드는 자기 region, 전역 빌림 구간은 겹치는 region 을 모두 빌려 합친다(PR #258 검토 R1). */
+/** 긴 광선·큰 상자에서의 엔티티 탐색 region 규칙: region 스레드도 전역 빌림 구간도 겹치는 region 을 모두 빌려 합친다(Paper 처럼 다 보인다, PR #258 검토 R1 → 12-05 다른 region 빌리기). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 /** (엔티티는 AI 가 없는 갑옷 거치대 — 몹은 느린 실행기에서 틱 사이에 움직여 광선에서 벗어날 수 있다) */
 class A15BoxRegionTest {
@@ -100,7 +100,7 @@ class A15BoxRegionTest {
         Entity near = spawn(origin, at(1, 0, 0), EntityType.ARMOR_STAND);
         Location farLoc = new Location(world, far.x() + 0.5, far.y(), far.z() + 0.5);
         Entity farPig = spawn(far, farLoc, EntityType.ARMOR_STAND);
-        // 가운데가 origin 쪽인 큰 상자(x 로 ±700) — region 스레드는 자기 region 의 갑옷 거치대만 본다(Folia 처럼 남의 region 은 못 만진다)
+        // 가운데가 origin 쪽인 큰 상자(x 로 ±700) — region 스레드도 남의 region 을 빌려 두 갑옷 거치대를 다 본다(Paper 와 같다)
         BoundingBox box = new BoundingBox(origin.x() - 700, origin.y() - 2, origin.z() - 2, origin.x() + 700, origin.y() + 4, origin.z() + 3);
         String a = owner(() -> run(() -> world.getNearbyEntities(box, e -> e.getType() == EntityType.ARMOR_STAND).size()));
         // 가운데가 far 쪽 region 인 상자를 origin 스레드에서
@@ -109,8 +109,8 @@ class A15BoxRegionTest {
         System.out.println("centerOrigin=" + a + " centerFarSide=" + b);
         owner(() -> { near.remove(); return null; });
         server.onRegion(far, () -> { farPig.remove(); return null; });
-        assertEquals("OK 1", a, "자기 region 의 갑옷 거치대만");
-        assertEquals("OK 1", b, "상자 가운데가 남의 region 이어도 자기 region 의 갑옷 거치대는 보인다 — 예외·누락 없음");
+        assertEquals("OK 2", a, "남의 region 의 갑옷 거치대도 보인다(Paper 와 같다)");
+        assertEquals("OK 2", b, "상자 가운데가 남의 region 이어도 둘 다 보인다 — 예외·누락 없음");
     }
 
     /** 옛 Bukkit 동기 작업(전역 스레드 + region 빌림 구간)에서: Paper 의 "주 스레드" 호출에 해당. */

@@ -239,10 +239,9 @@ class InternalsApiTest {
         CompletableFuture<Cow> now = new CompletableFuture<>();
         handle.entityScheduler().execute(() -> now.complete(in.entityNow(handle, Cow.class)), null, 0);
         assertSame(c[0], settle(now));
-        // 다른 region 스레드에서도 거부
+        // 다른 region 스레드에서는 그 region 을 빌려 준다(12-05 다른 region 빌리기 — 예전: 거부)
         at(FAR, r -> r.chunkAtBlocking(FAR));
-        var farEx = assertThrows(ExecutionException.class, () -> at(FAR, r -> in.entityNow(handle, Cow.class)));
-        assertInstanceOf(ThreadOwnershipException.class, farEx.getCause());
+        assertSame(c[0], at(FAR, r -> in.entityNow(handle, Cow.class)));
 
         // wrapEntity: 내부 → API (소유 스레드에서만)
         var wrapped = at(C00, r -> in.wrapEntity(c[0]));
