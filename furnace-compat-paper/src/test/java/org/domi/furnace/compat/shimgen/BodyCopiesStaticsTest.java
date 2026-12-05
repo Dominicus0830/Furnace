@@ -297,13 +297,107 @@ class BodyCopiesStaticsTest {
             mv.visitEnd();
         }
         cw.visitEnd();
-        Path jar = tmp.resolve("paper.jar");
+        // 다른 클래스 U 가 M 을 건드린다 → 서버 쪽이 채우는 모음일 수 있어 옮기지 않는다
+        ClassWriter u = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        u.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "net/minecraft/zz/U", null, "java/lang/Object", null);
+        mv = u.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "touch", "()V", null, null);
+        mv.visitCode();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, T, "M", "Ljava/util/List;");
+        mv.visitLdcInsn("x");
+        mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/List", "add", "(Ljava/lang/Object;)Z", true);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        u.visitEnd();
+        return jar("paper.jar", Map.of(T, cw.toByteArray(), "net/minecraft/zz/U", u.toByteArray()));
+    }
+
+    private Path jar(String name, Map<String, byte[]> classes) throws Exception {
+        Path jar = tmp.resolve(name);
         try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(jar))) {
-            z.putNextEntry(new ZipEntry(T + ".class"));
-            z.write(cw.toByteArray());
-            z.closeEntry();
+            for (var e : classes.entrySet()) {
+                z.putNextEntry(new ZipEntry(e.getKey() + ".class"));
+                z.write(e.getValue());
+                z.closeEntry();
+            }
         }
         return jar;
+    }
+
+    static final String G = "net/minecraft/zz/G";
+
+    /**
+     * 5차: 클래스 초기화만 채우는 바뀌는 모음. L = new ArrayList(), X = reg("a"), Y = reg("b") (reg 는 L 에 더하고 돌려줌), count() = L.size().
+     * L 에 닿는 것은 G 뿐이고 reg 는 G 초기화에서만 불리니 L·X·Y·reg·count 를 모두 옮기고, 실행하면 Paper 처럼 L = [a, b].
+     */
+    @Test
+    void collectionFilledOnlyByItsStaticInitializer() throws Exception {
+        String table = String.join("\n",
+                "#furnace-sig-table\t2\tpaper-server-test",
+                "C\t33\t" + G + "\tjava/lang/Object\t-\t-\t-",
+                "F\t9\t" + G + "\tL\tLjava/util/List;\t-",
+                "F\t9\t" + G + "\tX\tLjava/lang/String;\t-",
+                "F\t9\t" + G + "\tY\tLjava/lang/String;\t-",
+                "M\t10\t" + G + "\treg\t(Ljava/lang/String;)Ljava/lang/String;\t-",
+                "M\t9\t" + G + "\tcount\t()I\t-",
+                "");
+        Path compat = tmp.resolve("compat-g");
+        Files.createDirectories(compat);
+        FullShells g = new FullShells(table(table), table(EMPTY), table(EMPTY), new FullShells.Existing(List.of(compat)));
+        Map<String, byte[]> out = g.generate();
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, G, null, "java/lang/Object", null);
+        cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "L", "Ljava/util/List;", null, null).visitEnd();
+        cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "X", "Ljava/lang/String;", null, null).visitEnd();
+        cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "Y", "Ljava/lang/String;", null, null).visitEnd();
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(Opcodes.NEW, "java/util/ArrayList");
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/util/ArrayList", "<init>", "()V", false);
+        mv.visitFieldInsn(Opcodes.PUTSTATIC, G, "L", "Ljava/util/List;");
+        for (String[] f : new String[][] {{"X", "a"}, {"Y", "b"}}) {
+            mv.visitLdcInsn(f[1]);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, G, "reg", "(Ljava/lang/String;)Ljava/lang/String;", false);
+            mv.visitFieldInsn(Opcodes.PUTSTATIC, G, f[0], "Ljava/lang/String;");
+        }
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        mv = cw.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "reg", "(Ljava/lang/String;)Ljava/lang/String;", null, null);
+        mv.visitCode();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, G, "L", "Ljava/util/List;");
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/List", "add", "(Ljava/lang/Object;)Z", true);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "count", "()I", null, null);
+        mv.visitCode();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, G, "L", "Ljava/util/List;");
+        mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/List", "size", "()I", true);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        BodyCopies c = BodyCopies.apply(g, out, jar("paper-g.jar", Map.of(G, cw.toByteArray())));
+        assertEquals(1, c.mutableGroups, c.index());
+        assertEquals(3, c.copiedStatics, c.index());
+        Path dir = tmp.resolve("shells-g");
+        for (var e : out.entrySet()) {
+            Path p = dir.resolve(e.getKey() + ".class");
+            Files.createDirectories(p.getParent());
+            Files.write(p, e.getValue());
+        }
+        try (URLClassLoader cl = new URLClassLoader(new URL[]{dir.toUri().toURL()}, getClass().getClassLoader())) {
+            Class<?> gc = Class.forName("net.minecraft.zz.G", true, cl);
+            assertEquals(List.of("a", "b"), gc.getField("L").get(null));
+            assertEquals("b", gc.getField("Y").get(null));
+            assertEquals(2, gc.getMethod("count").invoke(null));
+        }
     }
 
     static SigTable table(String text) throws Exception {
