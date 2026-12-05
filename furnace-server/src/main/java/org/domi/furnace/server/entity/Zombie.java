@@ -418,8 +418,7 @@ public class Zombie extends Monster {
         tag.putBoolean("CanBreakDoors", canBreakDoors);
         tag.putInt("InWaterTime", isInWater() ? inWaterTime : -1);
         tag.putInt("DrownedConversionTime", isUnderWaterConverting() ? conversionTime : -1);
-        // Paper 는 늘 쓰지만 바닐라 저장 데이터와 같게 기본(참)이 아닐 때만 쓴다 — 읽기는 Paper 와 같다
-        if (!shouldBurnInDay) tag.putBoolean("Paper.ShouldBurnInDay", false);
+        tag.putBoolean("Paper.ShouldBurnInDay", shouldBurnInDay);   // Paper 와 같게 늘 쓴다(코디네이터 확정)
     }
 
     @Override
