@@ -9,7 +9,7 @@ import net.minecraft.tags.TagKey;
 
 /**
  * 레지스트리 값 손잡이(Mojang 이름 shim, N0). 태그({@code is(TagKey)}·{@code tags()})는 지금 걸린 태그(데이터 팩 리로드 뒤 값)를 서버에 묻는다.
- * {@code unwrap()}(Either)·{@code canSerializeIn} 은 DataFixerUpper shim 이 없어 두지 않았다. toString 꼴 {@code Reference{ResourceKey[…]=…}}·{@code Direct{…}} 은 바닐라와 같다.
+ * toString 꼴 {@code Reference{ResourceKey[…]=…}}·{@code Direct{…}} 은 바닐라와 같다.
  */
 public interface Holder<T> {
 
@@ -32,6 +32,18 @@ public interface Holder<T> {
     Optional<ResourceKey<T>> unwrapKey();
 
     Kind kind();
+
+    /**
+     * 바닐라 canSerializeIn: 이 손잡이를 그 소유자(레지스트리 묶음)의 이름으로 쓸 수 있는가. Furnace 의 내장·데이터 팩 레지스트리는 서버 하나의 묶음이라
+     * 늘 참이다(바닐라도 같은 서버 레지스트리 문맥이면 참).
+     */
+    default boolean canSerializeIn(HolderOwner<T> owner) { return true; }
+
+    /** 바닐라 unwrap: 이름에 매인 손잡이는 왼쪽(이름), 직접 값은 오른쪽(값). */
+    default com.mojang.datafixers.util.Either<ResourceKey<T>, T> unwrap() {
+        Optional<ResourceKey<T>> k = unwrapKey();
+        return k.isPresent() ? com.mojang.datafixers.util.Either.left(k.get()) : com.mojang.datafixers.util.Either.right(value());
+    }
 
     default String getRegisteredName() { return unwrapKey().map(k -> k.location().toString()).orElse("[unregistered]"); }
 
