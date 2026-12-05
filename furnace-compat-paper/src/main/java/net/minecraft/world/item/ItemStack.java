@@ -86,6 +86,12 @@ public final class ItemStack {
     // ------------------------------------------------------------------ Furnace 다리(호환 모듈 전용)
 
     /** 호환 모듈 전용 — Furnace 값과 개수로(개수 0·음수도 그대로 — 비었나는 바닐라 규칙으로 본다). 빈 값이면 EMPTY 가 아닌 새 빈 스택. */
+    /** 바닐라 ItemStack(Holder, count, patch): 종류 기본값 위에 패치를 얹는다(기본값과 같은 값은 패치에서 뗀다 — 바닐라 fromPatch 와 같다). */
+    public ItemStack(net.minecraft.core.Holder<Item> item, int count, net.minecraft.core.component.DataComponentPatch patch) {
+        this(item.value(), count);
+        applyComponents(patch);
+    }
+
     public static ItemStack fromFurnace(org.domi.furnace.api.item.ItemStack value, int count) {
         return new ItemStack(Item.byKey(value.type()), count, value.components(), value.removedComponents());
     }
@@ -178,6 +184,14 @@ public final class ItemStack {
      * 바닐라 getComponentsPatch: 비었으면 EMPTY, 아니면 기본값에서 바뀐 것(값·지움). 지금 값의 사본이라 이 스택을 고쳐도 따라가지 않는다. 값은 Furnace 가
      * 들고 있는 SNBT 꼴 그대로이고(바닐라는 타입 값), {@code DataComponentPatch.CODEC} 이 컴포넌트 규칙으로 정규화해 쓴다.
      */
+    /**
+     * 바닐라 getComponents(): 이 스택의 살아 있는 컴포넌트 지도({@link org.domi.furnace.compat.nms.NmsStackComponents}). 바닐라는 빈 스택이면
+     * DataComponentMap.EMPTY 를 준다 — 여기는 빈 스택이면 늘 빈 보기를 준다(내용은 같고 객체만 다르다. 인터페이스 정적 필드는 틀로 이름 지을 수 없다).
+     */
+    public net.minecraft.core.component.DataComponentMap getComponents() {
+        return org.domi.furnace.compat.nms.NmsStackComponents.of(this);
+    }
+
     public net.minecraft.core.component.DataComponentPatch getComponentsPatch() {
         return isEmpty() ? net.minecraft.core.component.DataComponentPatch.EMPTY : net.minecraft.core.component.DataComponentPatch.furnaceOf(components, removed);
     }

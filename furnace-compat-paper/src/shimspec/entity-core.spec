@@ -1,5 +1,7 @@
 # 엔티티 핵심 영역(영역 2) 손 shim 이전 2묶음(2026-11-24): EntityType·Inventory. 몸통은 손 조각(원래 손 shim 그대로), 머리는 잠금 파일.
 # of·furnaceKey 류는 Furnace 전용이라 줄이 없다.
+import org.domi.furnace.compat.nms.NmsRegistryHolders
+
 class net.minecraft.world.entity.EntityType
   PLAYER = @hand
   ALLAY = @hand
@@ -139,6 +141,7 @@ class net.minecraft.world.entity.EntityType
   getKey -> @hand pure
   create(Lnet/minecraft/world/level/Level;) -> @hand read=any
   is(Lnet/minecraft/tags/TagKey;) -> @hand read=any
+  builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.entityType pure   # 바닐라 등록 손잡이 — ENTITY_TYPE 레지스트리의 같은 이름
 # 쓰기 메서드(setItem·removeItem·add·clearContent 등)는 서버 인벤토리의 잠금 안에서 아무 스레드에서나 되므로(조각 머리 주석) 검사 종류가 맞지 않아 적지 않는다.
 # Bukkit 쪽 메서드(getLocation·getOwner·getViewers·onOpen·onClose·setMaxStackSize)는 CraftInventory 가 맡아 줄이 없다.
 class net.minecraft.world.entity.player.Inventory

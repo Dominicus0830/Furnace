@@ -56,6 +56,11 @@ F	net/minecraft/core/AxisCycle	NONE	Lnet/minecraft/core/AxisCycle;	16409	-
 C	net/minecraft/core/HolderGetter	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup	1537	java/lang/Object	net/minecraft/core/HolderGetter	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/core/HolderGetter<TT;>;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup$Provider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+C	net/minecraft/core/component/DataComponentMap	1537	java/lang/Object	java/lang/Iterable	-	-	paper-server-1.21.1
+Q	net/minecraft/core/component/DataComponentMap
+M	net/minecraft/core/component/DataComponentMap	get	(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object;	1025	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<+TT;>;)TT;
+M	net/minecraft/core/component/DataComponentMap	iterator	()Ljava/util/Iterator;	1	-
+M	net/minecraft/core/component/DataComponentMap	keySet	()Ljava/util/Set;	1025	()Ljava/util/Set<Lnet/minecraft/core/component/DataComponentType<*>;>;
 C	net/minecraft/network/ConnectionProtocol	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/network/ConnectionProtocol;>;	-	paper-server-1.21.1
 E	net/minecraft/network/ConnectionProtocol	5
 F	net/minecraft/network/ConnectionProtocol	CONFIGURATION	Lnet/minecraft/network/ConnectionProtocol;	16409	-
@@ -544,6 +549,7 @@ F	net/minecraft/world/entity/EntityType	ZOMBIE	Lnet/minecraft/world/entity/Entit
 F	net/minecraft/world/entity/EntityType	ZOMBIE_HORSE	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/horse/ZombieHorse;>;
 F	net/minecraft/world/entity/EntityType	ZOMBIE_VILLAGER	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/ZombieVillager;>;
 F	net/minecraft/world/entity/EntityType	ZOMBIFIED_PIGLIN	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/ZombifiedPiglin;>;
+F	net/minecraft/world/entity/EntityType	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/entity/EntityType<*>;>;
 M	net/minecraft/world/entity/EntityType	by	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional;	9	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional<Lnet/minecraft/world/entity/EntityType<*>;>;
 M	net/minecraft/world/entity/EntityType	byString	(Ljava/lang/String;)Ljava/util/Optional;	9	(Ljava/lang/String;)Ljava/util/Optional<Lnet/minecraft/world/entity/EntityType<*>;>;
 M	net/minecraft/world/entity/EntityType	canSerialize	()Z	1	-

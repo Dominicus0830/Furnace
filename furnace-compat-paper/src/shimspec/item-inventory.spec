@@ -27,3 +27,9 @@ class net.minecraft.world.item.MobBucketItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.mobBucketType pure
 class net.minecraft.world.item.HangingEntityItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.hangingType pure
+
+# 아이템 스택 컴포넌트 지도(12-05): 손 ItemStack#getComponents 가 돌려주는 살아 있는 보기(NmsStackComponents)의 형식
+ref net.minecraft.core.component.DataComponentMap
+  iterator
+  get
+  keySet
