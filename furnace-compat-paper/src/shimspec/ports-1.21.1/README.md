@@ -152,3 +152,4 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
 - value:v2 서버 클래스 DimensionType(월드 열쇠): [kinds/value-v2-dimension-type.md](kinds/value-v2-dimension-type.md)
 - 반환 BlockPos(Pos → asLong → BlockPos.of)·check=any 자리 인자: [kinds/pos-return.md](kinds/pos-return.md)
 - 받는 쪽 ItemStack(복사본 → 서버 정적 메서드, write 되쓰기): [kinds/item.md](kinds/item.md)
+- 창 컨테이너 거울(kind=container, live getItem)·창 줄의 Slot/Container 인자: [kinds/container.md](kinds/container.md)

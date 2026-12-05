@@ -48,7 +48,7 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
             this.mirror = m;
             this.menuType = MenuType.furnaceOf(m.look().type());
             this.containerId = m.look().containerId();
-            for (Slot s : org.domi.furnace.compat.nms.NmsMenus.slots(m.live(), m.inventory(), m.look().playerIndex())) addSlot(s);
+            for (Slot s : org.domi.furnace.compat.nms.NmsMenus.slots(m.live(), m.inventory(), m.look())) addSlot(s);
         } else {
             this.mirror = null;
             this.menuType = null;

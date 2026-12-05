@@ -1,0 +1,27 @@
+# kind=container·Slot/Container 인자 — 서버가 연 창의 컨테이너 거울 (2026-12-05, 설계 8.1 P2b)
+
+## 거울
+- `player.containerMenu`·`inventoryMenu` 거울(NmsMenus)의 칸 중 창이 가진 컨테이너 칸은 **서버 컨테이너마다 거울 하나**(`NmsMenus.OwnedContainer`)다. 칸 번호는 서버 컨테이너 안 번호와 같다. 모루 재료 칸과 결과 칸처럼 컨테이너가 여럿인 창도 바닐라처럼 따로 본다. 서버가 `ChunkInternals.MenuLook` 의 `containerGroup`·`containerIndex` 로 알려 준다.
+- 거울의 읽기·쓰기는 아래 이식 줄로 서버 컨테이너에 바로 간다(Paper 처럼 쓰기도 된다). 검사는 `menu` 라서 창 줄과 같은 메뉴 잠금·스레드 규칙을 따른다. 블록에 매인 창은 그 칸 region 에서 처리한다.
+- `getItem` 은 칸에 묶인 스택(`live`)이다. 고치면 그 칸이 아직 같은 값일 때 서버가 한 번에 바꾼다(`PortKinds.replaceIn` → 서버 `replaceInPlace`). 그새 칸이 바뀌었으면 스택은 칸에서 떨어진다. `setItem` 은 넘긴 객체를 칸에 묶는다(바닐라는 그 객체를 든다).
+- 플러그인 보관함 창(Bukkit `createInventory`, `Menu#storage`)은 클릭 밖에서 바뀐 칸을 곧바로 `Menu` 에 되쓴다(`MenuSession.SessionContainer`). 보관함이 아닌 메뉴는 보는 사람마다 사본이라 되쓰지 않는다.
+- 옛 길 `ChunkInternals.menuSlotNow`·`replaceMenuSlotNow`(클라이언트에 알린 값, 고치면 던짐)는 지웠다.
+
+## 줄
+```
+class net.minecraft.world.Container = menu.Container kind=container
+  getItem(I)Lnet/minecraft/world/item/ItemStack; -> get check=menu live
+  setItem(ILnet/minecraft/world/item/ItemStack;)V -> set check=menu
+```
+- 받는 쪽은 `PortContainerPeer`(주인 플레이어, 창 번호, 그 컨테이너를 쓰는 칸 하나)다. 서버는 `PortKinds.container(창, 칸, 서버 클래스)` 로 그 칸의 컨테이너를 받는다.
+- NMS `Container` 는 인터페이스라 **연결 줄을 만들지 않는다**. 손 거울이 생성 스텁(`ItemInventoryPorts.Container$…`)을 부른다.
+- `live` 는 kind=container 의 `(I)ItemStack` 줄에만 쓸 수 있다. 생성기가 짝 `…$replace` 를 함께 만든다.
+
+## 창 줄의 Slot·Container 인자
+- `check=menu`(kind=menu) 줄의 `Slot`·`Container` 인자는 받는 창의 칸 번호로 건넌다.
+  - Slot: 그 객체의 칸 번호(`Peers.menuSlot`) → 서버 `PortKinds.slot(창, 번호)`.
+  - Container: 그 컨테이너를 쓰는 첫 칸 번호(`Peers.menuContainer`) → 서버 `PortKinds.container(창, 번호, menu.Container)`.
+- 같은 창의 것만 받는다. 다른 창이나 플러그인이 만든 칸·컨테이너는 `UnsupportedNmsCall` 이다.
+- 줄 예: `AbstractContainerMenu#slotsChanged(Container)`·`canTakeItemForPickAll(ItemStack, Slot)`·`canDragTo(Slot)`.
+- 아직 안 되는 것: 정적 줄의 칸 인자(`canItemQuickReplace` 등 받는 창이 없음), 플러그인이 만든 컨테이너(P2c), `Slot` 받는 쪽 줄, 창의 `getCarried` live.
+- 시험: `PortSpecContainerTest`(규칙·생성 몸통), `PortBridgeContainerMirrorTest`(실행), `NmsInventoryMenuTest`(상자 창 칸 쓰기).

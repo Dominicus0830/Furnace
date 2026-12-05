@@ -2322,10 +2322,27 @@ final class ChunkInternalsImpl implements ChunkInternals {
         try (var menuHeld = p.menuLock().hold()) {
             var m = containerId == -1 ? p.containerMenu() : openMenu(p, containerId);
             if (m == null) throw new IllegalArgumentException("containerMenu: the player has no menu yet: " + p.name());
-            int[] idx = new int[m.slots.size()];
-            for (int i = 0; i < idx.length; i++) idx[i] = playerInventoryIndex(m.slots.get(i));
+            int n = m.slots.size();
+            int[] idx = new int[n], group = new int[n], inGroup = new int[n];
+            var seen = new java.util.ArrayList<org.domi.furnace.server.menu.Container>();
+            for (int i = 0; i < n; i++) {
+                var s = m.slots.get(i);
+                idx[i] = playerInventoryIndex(s);
+                if (idx[i] >= 0) {
+                    group[i] = inGroup[i] = -1;
+                    continue;
+                }
+                int g = -1;
+                for (int k = 0; k < seen.size() && g < 0; k++) if (seen.get(k) == s.container) g = k;   // 같은 객체(바닐라 Container 는 equals 를 재정의하지 않는다)
+                if (g < 0) {
+                    g = seen.size();
+                    seen.add(s.container);
+                }
+                group[i] = g;
+                inGroup[i] = s.containerIndex();
+            }
             String type = m instanceof org.domi.furnace.server.menu.InventoryMenu ? null : m.menuType();
-            return new MenuLook(m.containerId, type, m.getStateId(), apiItem(m.getCarried()), idx);
+            return new MenuLook(m.containerId, type, m.getStateId(), apiItem(m.getCarried()), idx, group, inGroup);
         }
     }
 
@@ -2338,31 +2355,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var m = containerId == 0 ? p.inventoryMenu() : p.containerMenu();   // 인벤토리 창은 다른 창이 열려 있어도 있다
         if (m == null || m.containerId != containerId) throw new IllegalStateException("the window " + containerId + " is no longer open");
         return m;
-    }
-
-    @Override
-    public org.domi.furnace.api.item.ItemStack menuSlotNow(org.domi.furnace.api.entity.Player player, int containerId, int slot) {
-        var p = serverPlayer(player, "AbstractContainerMenu#getSlot");
-        try (var menuHeld = p.menuLock().hold()) {
-            var m = openMenu(p, containerId);
-            var s = m.slots.get(slot);   // 범위 밖이면 IndexOutOfBoundsException
-            return apiItem(playerInventoryIndex(s) >= 0 ? s.getItem() : m.remoteSlot(slot));
-        }
-    }
-
-    @Override
-    public boolean replaceMenuSlotNow(org.domi.furnace.api.entity.Player player, int containerId, int slot, org.domi.furnace.api.item.ItemStack expect,
-                                      org.domi.furnace.api.item.ItemStack now) {
-        var p = serverPlayer(player, "Slot#set");
-        int ws;
-        try (var menuHeld = p.menuLock().hold()) {
-            var s = openMenu(p, containerId).slots.get(slot);
-            int idx = playerInventoryIndex(s);
-            if (idx < 0) throw new UnsupportedOperationException("slot " + slot + " of window " + containerId
-                    + " belongs to the container of the window, which only the thread that owns it may change");
-            ws = org.domi.furnace.server.entity.PlayerInventory.windowSlot(idx);
-        }
-        return replaceSlotNow(player, ws, expect, now);
     }
 
     @Override

@@ -128,6 +128,7 @@ public final class PortGen {
                 case LEVEL -> a.add(new Arg(WORLD, "a" + i));
                 case RANDOM -> a.add(new Arg(RANDOM, "a" + i));
                 case ENTITY_ARG -> a.add(new Arg(ENTITY, "a" + i));
+                case SLOT, CONTAINER -> a.add(new Arg("int", "a" + i));   // 받는 창의 칸 번호(컨테이너는 그것을 쓰는 칸 하나)
                 default -> throw new IllegalStateException(m.where() + ": kind not handled " + t);
             }
         }
@@ -146,6 +147,7 @@ public final class PortGen {
             case RECORD -> List.of(new Arg(c.value().neutral(), "self"));   // 값 레코드 복사본
             case MENU -> List.of(new Arg(PLAYER, "selfP"), new Arg("int", "selfId"));   // 창의 주인 플레이어 핸들 + 창 번호
             case ITEM -> List.of(new Arg(API_ITEM, "self"));   // 그 순간 값의 복사본
+            case CONTAINER -> List.of(new Arg(PLAYER, "selfP"), new Arg("int", "selfId"), new Arg("int", "selfSlot"));   // 창의 주인 + 창 번호 + 그 컨테이너를 쓰는 칸
         };
     }
 
@@ -208,6 +210,11 @@ public final class PortGen {
             for (Member m : c.members()) {
                 b.append("\n    /** ").append(c.server()).append('#').append(m.serverName()).append(" — check=").append(m.check().text).append(" */\n");
                 b.append("    ").append(retType(m)).append(' ').append(PortSpec.bridgeName(c, m)).append('(').append(params(neutralArgs(c, m))).append(");\n");
+                if (m.flags().contains("live")) {
+                    b.append("\n    /** live 짝: 그 칸이 아직 expect 면 next 로(아니면 false). */\n");
+                    b.append("    boolean ").append(PortSpec.bridgeName(c, m)).append("$replace(").append(PLAYER).append(" selfP, int selfId, int selfSlot, int a0, ").append(API_ITEM)
+                            .append(" expect, ").append(API_ITEM).append(" next);\n");
+                }
             }
         }
         return b.append("}\n").toString();
@@ -231,11 +238,23 @@ public final class PortGen {
                 String w = "W" + n++;
                 consts.append("    private static final String ").append(w).append(" = \"").append(what(c, m)).append("\";\n");
                 serverMember(body, c, m, w);
+                if (m.flags().contains("live")) liveReplaceServer(body, c, m, w);
             }
         }
         b.append(consts).append(body);
         for (ValueDef v : s.values.values()) valueHelpersServer(b, s, v);
         return b.append("}\n").toString();
+    }
+
+    /**
+     * live 줄(kind=container 의 getItem(I)): 호환이 돌려준 스택을 고치면 그 칸이 아직 expect 일 때만 next 로 바꾸는 짝 메서드(같은 창 검사·잠금 안에서 한 번에).
+     */
+    private static void liveReplaceServer(StringBuilder b, Cls c, Member m, String w) {
+        String bn = PortSpec.bridgeName(c, m) + "$replace";
+        b.append("\n    @Override\n    public boolean ").append(bn).append('(').append(PLAYER).append(" selfP, int selfId, int selfSlot, int a0, ").append(API_ITEM).append(" expect, ")
+                .append(API_ITEM).append(" next) {\n");
+        b.append("        return PortGuards.onMenu(selfP, selfId, ").append(w).append(", mn -> PortKinds.replaceIn(PortKinds.container(mn, selfSlot, ").append(c.serverFqcn())
+                .append(".class, ").append(w).append("), a0, expect, next, ").append(w).append("));\n    }\n");
     }
 
     /** 중립 레코드 ↔ 서버 레코드 변환(null 은 null). byte[] 는 복사. */
@@ -370,6 +389,7 @@ public final class PortGen {
             case VALUE -> "PortKinds.value(self, " + srv + ", " + w + ")";   // 스스로 잠그는 값 객체(any)
             case MENU -> "PortKinds.menu(mn, " + srv + ", " + w + ")";   // 메뉴 잠금 안에서 찾은 서버 창이 그 줄의 서버 클래스인가
             case ITEM -> throw new IllegalStateException(m.where());
+            case CONTAINER -> "PortKinds.container(mn, selfSlot, " + srv + ", " + w + ")";   // 메뉴 잠금 안에서 그 칸의 컨테이너가 줄의 서버 클래스인가
         });
         call.append('.').append(m.serverName()).append('(');
         if (itemRecv) call.append("PortKinds.item(self, ").append(w).append(')').append(m.params().isEmpty() ? "" : ", ");
@@ -397,7 +417,9 @@ public final class PortGen {
                 case POS -> "new org.domi.furnace.server.block.Pos(" + a + "x, " + a + "y, " + a + "z)";
                 case LEVEL -> "lv";   // check=pos 가 찾은 첫 자리 칸의 주인 region 레벨
                 case RANDOM -> "PortKinds.random(" + a + ")";
-                case ENTITY_ARG -> "PortGuards.entityArg(" + a + ", " + w + ")";   // region 스레드로 옮긴 뒤: 서버 엔티티·플레이어(다른 region 이면 빌림), 서버 메서드가 받는 형식으로 추론
+                case ENTITY_ARG -> "PortGuards.entityArg(" + a + ", " + w + ")";
+                case SLOT -> "PortKinds.slot(mn, " + a + ", " + w + ")";   // 받는 창의 그 번호 칸
+                case CONTAINER -> "PortKinds.container(mn, " + a + ", org.domi.furnace.server.menu.Container.class, " + w + ")";   // 그 칸의 컨테이너   // region 스레드로 옮긴 뒤: 서버 엔티티·플레이어(다른 region 이면 빌림), 서버 메서드가 받는 형식으로 추론
                 default -> throw new IllegalStateException(m.where());
             });
         }
@@ -551,6 +573,13 @@ public final class PortGen {
                 call.add("self$.containerId()");
             }
             case ITEM -> call.add("Peers.itemSelf(self, " + w + ")");
+            case CONTAINER -> {
+                // 서버가 연 창의 컨테이너 거울: 주인 플레이어 + 창 번호 + 그 컨테이너를 쓰는 칸(그 순간 값)
+                b.append("            Peers.ContainerRef self$ = Peers.container(self, ").append(w).append(");\n");
+                call.add("self$.player()");
+                call.add("self$.containerId()");
+                call.add("self$.menuSlot()");
+            }
         }
         for (int i = 0; i < m.params().size(); i++) {
             String a = "a" + i;
@@ -582,6 +611,8 @@ public final class PortGen {
                 case TEXT -> call.add("Peers.text(" + a + ", " + w + ")");
                 case SOUND -> call.add("Peers.soundName(" + a + ", " + w + ")");
                 case ENTITY_ARG -> call.add("Peers.entity(" + a + ", " + w + ")");
+                case SLOT -> call.add("Peers.menuSlot(self, " + a + ", " + w + ")");   // 받는 창(self)의 칸 번호 — 다른 창의 칸이면 거절
+                case CONTAINER -> call.add("Peers.menuContainer(self, " + a + ", " + w + ")");   // 받는 창에서 그 컨테이너를 쓰는 칸 번호
                 default -> throw new IllegalStateException(m.where());
             }
         }
@@ -594,7 +625,10 @@ public final class PortGen {
             case STATE -> "Peers.stateOf(" + inner + ", " + w + ")";
             case POS -> "Peers.posOf(" + inner + ")";
             case NBT -> "Peers.nbtOf(" + inner + ")";
-            case ITEM -> "Peers.itemOf(" + inner + ")";
+            case ITEM -> m.flags().contains("live")
+                    // live: 칸에 묶인 스택 — 고치면 그 칸이 아직 같은 값일 때 되쓴다(바닐라 Container#getItem 은 칸이 든 객체)
+                    ? "Peers.liveItem(" + inner + ", (e$, n$) -> " + stub + "$replace(self, a0, e$, n$))"
+                    : "Peers.itemOf(" + inner + ")";
             case TEXT -> "Peers.textOf(" + inner + ")";
             case SOUND -> "Peers.soundOf(" + inner + ", " + w + ")";
             case RANDOM -> "Peers.legacyRandom(" + inner + ")";
@@ -609,6 +643,14 @@ public final class PortGen {
             if (!ret.equals("void")) b.append("            return r;\n");
         }
         b.append("        } catch (PortRefused e) {\n            throw Peers.refused(e);\n        }\n    }\n");
+        if (m.flags().contains("live")) {
+            // 짝 되쓰기(손 거울이 setItem 뒤 넘긴 스택을 칸에 묶을 때도 쓴다)
+            b.append("\n    /** live 짝: 그 칸이 아직 expect 면 next 로 바꾼다(아니면 false — 스택이 칸에서 떨어진다). */\n");
+            b.append("    public static boolean ").append(stub).append("$replace(Object self, int a0, ").append(API_ITEM).append(" expect, ").append(API_ITEM).append(" next) {\n");
+            b.append("        try {\n            Peers.ContainerRef self$ = Peers.container(self, ").append(w).append(");\n");
+            b.append("            return b().").append(PortSpec.bridgeName(c, m)).append("$replace(self$.player(), self$.containerId(), self$.menuSlot(), a0, expect, next);\n");
+            b.append("        } catch (PortRefused e) {\n            throw Peers.refused(e);\n        }\n    }\n");
+        }
     }
 
     /** 서술자 한 칸(Lnet/…/A$B;)의 소스 이름(net.….A.B). */
@@ -621,6 +663,7 @@ public final class PortGen {
         b.append("# 자동 생성 — ").append(s.file).append(" (portgen). 손으로 고치지 않는다. 이식 줄은 대상이 서버 쪽에서 스스로 소유 검사를 한다(check=port).\n");
         for (Cls c : s.classes) {
             if (c.members().isEmpty()) continue;
+            if (PortSpec.Recv.of(c.kind()) == PortSpec.Recv.CONTAINER) continue;   // NMS Container 는 인터페이스 — 손 거울(NmsMenus)이 스텁을 부른다
             b.append("class ").append(c.nms()).append('\n');
             Map<Member, String> names = stubNames(c);
             for (Member m : c.members()) {

@@ -62,6 +62,31 @@ public final class PortKinds {
         return type.cast(m);
     }
 
+    /** Slot 인자(kinds/container.md): 받는 창의 그 번호 칸(호환이 같은 창의 칸인지 이미 봤다). 범위 밖이면 거절. */
+    public static org.domi.furnace.server.menu.Slot slot(org.domi.furnace.server.menu.AbstractContainerMenu m, int index, String what) {
+        if (index < 0 || index >= m.slots.size()) throw new PortRefused(what, "the window has no slot " + index + " on this server (it has " + m.slots.size() + ")");
+        return m.slots.get(index);
+    }
+
+    /** Container 인자·받는 쪽(kinds/container.md): 받는 창 index 번 칸의 컨테이너가 그 줄의 서버 형식인가. */
+    public static <T> T container(org.domi.furnace.server.menu.AbstractContainerMenu m, int index, Class<T> type, String what) {
+        var c = slot(m, index, what).container;
+        if (!type.isInstance(c)) throw new PortRefused(what, "the container is a " + c.getClass().getSimpleName() + " on this server, not a " + type.getSimpleName());
+        return type.cast(c);
+    }
+
+    /**
+     * live 컨테이너 칸 되쓰기: 칸이 아직 expect(호환 스택이 마지막으로 본 값)이면 next 로 바꾼다 — 바닐라에서 칸이 든 스택 객체를 고친 것과 같다(서버
+     * replaceInPlace — setItem 의 부작용 없이 내용만, 서버 ItemStack 이 불변이라 바닐라의 "그 자리에서 고치기"를 이것으로 나타낸다). 그새 다른 스택이 들어왔으면 false(호환 스택이 칸에서 떨어진다).
+     */
+    public static boolean replaceIn(org.domi.furnace.server.menu.Container c, int index, org.domi.furnace.api.item.ItemStack expect,
+                                    org.domi.furnace.api.item.ItemStack next, String what) {
+        var want = expect == null ? org.domi.furnace.api.item.ItemStack.EMPTY : expect;
+        if (!itemOut(c.get(index)).equals(want)) return false;
+        c.replaceInPlace(index, item(next, what));
+        return true;
+    }
+
     /** block 인자: 종류 객체의 첫 상태 번호(껍데기 Block.furnaceBaseStateId) → 서버 블록 번호(서버 동작 코드가 scheduleTick·blockEvent 에 넘기는 그 번호). */
     public static int block(int baseState, String what) {
         if (baseState < 0 || baseState >= Blocks.get().stateCount()) throw new PortRefused(what, "unknown block state number " + baseState);
