@@ -233,3 +233,11 @@ class net.minecraft.world.entity.monster.Creeper = entity.Creeper kind=entity
   canDropMobsSkull()Z -> canDropMobsSkull check=entity
 class net.minecraft.world.entity.monster.Slime = entity.Slime kind=entity
   isTiny()Z -> isTiny check=entity
+# 값 kind 첫 줄(2026-12-05, 설계 docs/roadmap/port-kinds-batch-2026-12-05.md): pos·dir 반환. 바닐라·서버 몸통 — getOnPos() = getOnPos(1.0E-5F),
+#   getMotionDirection = flipped ? 방향.반대.시계 : 방향.시계(방향 = fromYRot(yRot)), getRestrictCenter = restrictCenter 필드(처음 값 ZERO 같음).
+class net.minecraft.world.entity.Entity = entity.Entity kind=entity
+  getOnPos()Lnet/minecraft/core/BlockPos; -> getOnPos check=entity
+class net.minecraft.world.entity.vehicle.AbstractMinecart = entity.AbstractMinecart kind=entity
+  getMotionDirection()Lnet/minecraft/core/Direction; -> getMotionDirection check=entity
+class net.minecraft.world.entity.Mob = entity.Mob kind=entity
+  getRestrictCenter()Lnet/minecraft/core/BlockPos; -> getRestrictCenter check=entity

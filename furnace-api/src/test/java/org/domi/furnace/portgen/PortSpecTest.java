@@ -64,7 +64,7 @@ class PortSpecTest {
     @Test
     void notYetKindsAreRefusedNotGuessed() {
         problem("no port kind for argument type", HEAD, CROP, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=pure");
-        problem("no port kind for return type", HEAD, CROP, "  a()Lnet/minecraft/world/level/block/state/BlockState; -> a check=pure");
+        problem("no port kind for return type", HEAD, CROP, "  a()Lnet/minecraft/world/level/material/FluidState; -> a check=pure");
         problem("instance lines on kind=menu", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu", "  a()V -> a check=pure");
         problem("not available yet", HEAD, CROP + " hook");
         problem("constructor lines", HEAD, CROP, "  <init>()V -> new() check=pure");
@@ -290,6 +290,70 @@ class PortSpecTest {
         assertTrue(stubs.contains("return b().worldBorder$getSize(Peers.value(self, W0));"), stubs);
         assertTrue(stubs.contains("b().worldBorder$setCenter(Peers.value(self, W1), a0, a1);"), stubs);
         assertTrue(!stubs.contains("org.domi.furnace.server."), stubs);
+    }
+
+    static final String DIR = "Lnet/minecraft/core/Direction;";
+    static final String IR = "Lnet/minecraft/world/InteractionResult;";
+    static final String V3 = "Lnet/minecraft/world/phys/Vec3;";
+    static final String IR_ENUM = "enum net.minecraft.world.InteractionResult = block.InteractionResult";
+    static final String LEVER = "class net.minecraft.world.level.block.LeverBlock = block.types.LeverBlock kind=block";
+    static final String SIGNAL = "  getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;" + DIR + ")I -> getSignal check=pos";
+
+    /** 값 kind(설계 port-kinds-batch-2026-12-05): dir·enum·vec3 인자·반환, state·pos 반환 — 어느 검사 줄에서도. */
+    @Test
+    void valueKindRules() {
+        PortSpec s = spec(HEAD, IR_ENUM, LEVER, SIGNAL,
+                "  static a(" + IR + V3 + ")" + DIR + " -> a check=pure",
+                "  static b(" + DIR + ")" + IR + " -> b check=pure",
+                "  static c()" + V3 + " -> c check=pure",
+                "  static d(I)Lnet/minecraft/world/level/block/state/BlockState; -> d check=pure",
+                "  static e()Lnet/minecraft/core/BlockPos; -> e check=pure");
+        assertEquals(List.of(), s.problems);
+        var m = s.classes.get(0).members();
+        assertEquals(PortSpec.Kind.DIR, m.get(0).pk(3));
+        assertEquals(PortSpec.Kind.ENUM, m.get(1).pk(0));
+        assertEquals(PortSpec.Kind.VEC3, m.get(1).pk(1));
+        assertEquals(PortSpec.Kind.ENUM, m.get(2).rk());
+        // 엔티티 줄도 값 kind 인자를 받는다
+        assertEquals(List.of(), spec("#furnace-ports 1 1.21.1 area=2", "class net.minecraft.world.entity.Mob = entity.Mob kind=entity",
+                "  a(" + DIR + V3 + ")" + DIR + " -> a check=entity").problems);
+        // 선언하지 않은 열거형은 거절, Direction 은 열거형으로 선언하지 않는다(따로 dir kind)
+        problem("no port kind for argument type", HEAD, CROP, "  static a(" + IR + ")V -> a check=pure");
+        problem("has its own kind", HEAD, "enum net.minecraft.core.Direction = block.Dir");
+        problem("enum line must be", HEAD, "enum InteractionResult");
+        problem("duplicate enum", HEAD, IR_ENUM, IR_ENUM);
+    }
+
+    @Test
+    void valueKindGeneratedShapes() {
+        PortSpec s = spec(HEAD, IR_ENUM, LEVER, SIGNAL,
+                "  static a(" + IR + V3 + ")" + DIR + " -> a check=pure",
+                "  static b(" + DIR + ")" + IR + " -> b check=pure",
+                "  static c()" + V3 + " -> c check=pure",
+                "  static d(I)Lnet/minecraft/world/level/block/state/BlockState; -> d check=pure",
+                "  static e()Lnet/minecraft/core/BlockPos; -> e check=pure");
+        String api = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/BlockPort.java");
+        assertTrue(api.contains("int leverBlock$getSignal(int self, int a0, org.domi.furnace.api.world.World a1, int a2x, int a2y, int a2z, int a3);"), api);
+        assertTrue(api.contains("int leverBlock$a(String a0, org.domi.furnace.api.math.Vector3d a1);"), api);
+        assertTrue(api.contains("String leverBlock$b(int a0);"), api);
+        assertTrue(api.contains("org.domi.furnace.api.math.Vector3d leverBlock$c();"), api);
+        assertTrue(api.contains("org.domi.furnace.api.world.BlockPos leverBlock$e();"), api);
+        String impl = PortGen.generate("server", List.of(s)).get("org/domi/furnace/server/port/gen/BlockPortImpl.java");
+        assertTrue(impl.contains(".getSignal(a0, lv, new org.domi.furnace.server.block.Pos(a2x, a2y, a2z), a3);"), impl);
+        assertTrue(impl.contains("org.domi.furnace.server.block.types.LeverBlock.a(PortKinds.enumValue(org.domi.furnace.server.block.InteractionResult.class, a0, W1), PortKinds.vec3(a1));"), impl);
+        assertTrue(impl.contains("return PortKinds.enumName(org.domi.furnace.server.block.types.LeverBlock.b(a0));"), impl);
+        assertTrue(impl.contains("return PortKinds.vec3Out(org.domi.furnace.server.block.types.LeverBlock.c());"), impl);
+        assertTrue(impl.contains("return PortKinds.posOut(org.domi.furnace.server.block.types.LeverBlock.e());"), impl);
+        String stubs = PortGen.generate("compat", List.of(s)).get("org/domi/furnace/compat/nms/port/gen/BlockPorts.java");
+        assertTrue(stubs.contains("public static int LeverBlock$getSignal(Object self, Object a0, Object a1, Object a2, Object a3)"), stubs);
+        assertTrue(stubs.contains("Peers.dir(a3, W0)"), stubs);
+        assertTrue(stubs.contains("public static net.minecraft.core.Direction LeverBlock$a(Object a0, Object a1)"), stubs);
+        assertTrue(stubs.contains("return Peers.dirOf(b().leverBlock$a(Peers.enumName(a0, net.minecraft.world.InteractionResult.class, W1), Peers.vec3(a1, W1)));"), stubs);
+        assertTrue(stubs.contains("return Peers.enumOf(net.minecraft.world.InteractionResult.class, b().leverBlock$b(Peers.dir(a0, W2)), W2);"), stubs);
+        assertTrue(stubs.contains("return Peers.vec3Of(b().leverBlock$c());"), stubs);
+        assertTrue(stubs.contains("return Peers.stateOf(b().leverBlock$d(a0), W4);"), stubs);
+        assertTrue(stubs.contains("public static net.minecraft.core.BlockPos LeverBlock$e()"), stubs);
+        assertTrue(stubs.contains("return Peers.posOf(b().leverBlock$e());"), stubs);
     }
 
     @Test

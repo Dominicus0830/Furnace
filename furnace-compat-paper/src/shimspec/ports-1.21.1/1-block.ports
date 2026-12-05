@@ -2,6 +2,23 @@
 # 이식 줄(설계 docs/roadmap/port-bridge-2026-11-27.md 5장) — 블록 영역. 형식: src/shimspec/ports-<판>/README.md
 # 머리줄: class <NMS 클래스> = <서버 클래스(org.domi.furnace.server. 뒤)> kind=<kind>
 # 멤버줄: [static ]<NMS 이름><서술자> -> <서버 메서드> check=<pure|pos|…> [live|copy]
+# 값 kind 첫 줄(2026-12-05, 설계 docs/roadmap/port-kinds-batch-2026-12-05.md): dir 인자 — 레드스톤 신호. 바닐라·서버 몸통이 같은 속성·같은 방향 비교
+#   (레버·버튼 POWERED ? 15 : 0 과 getConnectedDirection == 방향, 횃불 LIT && 방향 != UP·벽 횃불 FACING != 방향·아래로만 직접 신호, 걸쇠 FACING == 방향).
+enum net.minecraft.world.InteractionResult = block.InteractionResult
+class net.minecraft.world.level.block.LeverBlock = block.types.LeverBlock kind=block
+  getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
+  getDirectSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getDirectSignal check=pos
+class net.minecraft.world.level.block.ButtonBlock = block.types.ButtonBlock kind=block
+  getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
+  getDirectSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getDirectSignal check=pos
+class net.minecraft.world.level.block.RedstoneTorchBlock = block.types.RedstoneTorchBlock kind=block
+  getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
+  getDirectSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getDirectSignal check=pos
+class net.minecraft.world.level.block.RedstoneWallTorchBlock = block.types.RedstoneWallTorchBlock kind=block
+  getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
+class net.minecraft.world.level.block.TripWireHookBlock = block.types.TripWireHookBlock kind=block
+  getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
+  getDirectSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getDirectSignal check=pos
 class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block
   randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
   isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> isValidBonemealTarget check=pos

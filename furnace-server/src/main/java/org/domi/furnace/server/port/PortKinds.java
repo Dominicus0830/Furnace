@@ -108,6 +108,39 @@ public final class PortKinds {
         throw new PortRefused(what, "cannot find a " + type.getSimpleName() + " from " + (key == null ? "null" : key.getClass().getSimpleName()));
     }
 
+    // ───── 값 kind(설계 docs/roadmap/port-kinds-batch-2026-12-05.md) — 스레드 소유 없음 ─────
+
+    /** enum 인자: 상수 이름 → 서버 열거형(null 은 null). 이름이 없으면(양쪽 열거형이 어긋남 — PortEnumNamesTest 가 빌드에서 먼저 잡는다) PortRefused. */
+    public static <E extends Enum<E>> E enumValue(Class<E> type, String name, String what) {
+        if (name == null) return null;
+        try {
+            return Enum.valueOf(type, name);
+        } catch (IllegalArgumentException e) {
+            throw new PortRefused(what, type.getSimpleName() + " has no constant " + name + " on this server");
+        }
+    }
+
+    /** enum 반환: 서버 열거형 → 상수 이름(null 은 null). */
+    public static String enumName(Enum<?> e) { return e == null ? null : e.name(); }
+
+    /** vec3 인자: 서버는 새 double[3](x, y, z). null 은 null. */
+    public static double[] vec3(org.domi.furnace.api.math.Vector3d v) { return v == null ? null : new double[] {v.x(), v.y(), v.z()}; }
+
+    /** vec3 반환(서버가 double[3] 로 돌려주는 메서드). 배열을 복사해 둔다 — 서버가 든 배열이어도 플러그인 객체와 갈라진다(바닐라 Vec3 는 불변). */
+    public static org.domi.furnace.api.math.Vector3d vec3Out(double[] v) {
+        if (v == null) return null;
+        if (v.length != 3) throw new IllegalStateException("a Vec3 array must have 3 elements, got " + v.length);
+        return new org.domi.furnace.api.math.Vector3d(v[0], v[1], v[2]);
+    }
+
+    /** vec3 반환(서버 Vec3 레코드). */
+    public static org.domi.furnace.api.math.Vector3d vec3Out(org.domi.furnace.server.entity.Vec3 v) {
+        return v == null ? null : new org.domi.furnace.api.math.Vector3d(v.x(), v.y(), v.z());
+    }
+
+    /** pos 반환: 서버 Pos → api BlockPos(null 은 null). */
+    public static org.domi.furnace.api.world.BlockPos posOut(Pos p) { return p == null ? null : new org.domi.furnace.api.world.BlockPos(p.x(), p.y(), p.z()); }
+
     /** random kind(V4, 설계 4.4): 플러그인 난수 콜백을 서버 난수로. 부를 때마다 그 객체로 간다(복사하지 않는다 — 수열·호출 순서가 바닐라와 같다). */
     public static RandomSource random(PortRandom r) {
         java.util.Objects.requireNonNull(r, "random");

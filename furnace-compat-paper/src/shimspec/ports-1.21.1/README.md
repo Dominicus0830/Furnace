@@ -77,3 +77,21 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
   서버 구현이 중립 복사본 ↔ 서버 레코드로 바꾼다(null 은 null). 복사 값이라 스레드 소유가 없다 → `check=pure` 줄에서만. `UUID` 인자·반환은 그대로 건넨다.
 - 줄 예: `7-network.ports` — `SignedMessageLink#root`·`unsigned`(정적)·`advance`(인스턴스, MAX 면 null). 시험: `PortBridgeNetworkTest`, `PortSpecTest`.
 - 아직: 성분이 다른 값 레코드·리스트인 레코드(`LastSeenMessages`)·`PlayerChatMessage`(Component·FilterMask)·`SignedMessageBody`(지금 껍데기에 성분이 없다 — 잠금에 R 줄이 먼저 필요).
+
+## 값 kind — dir·enum·vec3, state·pos 반환 (K1, 2026-12-05)
+
+설계: `docs/roadmap/port-kinds-batch-2026-12-05.md`. 스레드 소유가 없는 값이라 어느 `check=` 줄(pure·pos·entity·any …)에서도 인자로 받는다.
+
+| kind | NMS | 경계(중립) | 서버 | null |
+|---|---|---|---|---|
+| `dir` | `Direction` 인자·반환 | `int` 서수 | `int`(`block.Dir` 번호 = 바닐라 서수) | −1 |
+| `enum` | 선언한 열거형 인자·반환 | `String` 상수 이름 | 서버 열거형(`valueOf`) | null |
+| `vec3` | `Vec3` 인자·반환 | api `math.Vector3d` | 인자 새 `double[3]`, 반환 `double[]`·`entity.Vec3`(겹친 `PortKinds.vec3Out`) | null |
+| `state` 반환 | `BlockState` | `int` | `int` | 모르는 번호는 거절 |
+| `pos` 반환 | `BlockPos` | api `world.BlockPos` | `block.Pos` | null |
+
+- 열거형 선언: `enum <NMS 열거형> = <서버 열거형(org.domi.furnace.server. 뒤)>` 한 줄(그 파일 어디서나 쓴다). NMS 열거형은 호환 컴파일 때 보이는 손 shim 이어야 한다.
+  양쪽 상수 이름·순서는 `PortEnumNamesTest` 가 본다. `Direction` 은 선언하지 않는다(따로 `dir` — 서버가 int).
+- 인자 kind 의 서버 형식은 하나다(생성기는 서버 서술자를 모른다). 서버 메서드가 다른 형식(예: `entity.Vec3` 인자)을 받으면 생성 코드 컴파일이 멈춘다 — 그 줄은 쓰지 않거나 서버에 겹치기를 더한다.
+- 줄 예: `1-block.ports` 레드스톤 신호 9줄(dir 인자), `2-entity-core.ports` `Entity#getOnPos`·`Mob#getRestrictCenter`(pos 반환)·`AbstractMinecart#getMotionDirection`(dir 반환).
+- 시험: `PortSpecTest`(`valueKindRules`·`valueKindGeneratedShapes`), `PortBridgeValueKindsTest`(서버 직접 호출과 같은 값·왕복), `PortEnumNamesTest`.

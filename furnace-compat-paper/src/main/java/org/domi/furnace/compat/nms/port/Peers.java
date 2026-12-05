@@ -148,6 +148,61 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "not a RandomSource: " + typeOf(r));
     }
 
+    // ───── 값 kind(설계 docs/roadmap/port-kinds-batch-2026-12-05.md) — 스레드 소유 없음, null 은 그대로 건넌다 ─────
+
+    private static final net.minecraft.core.Direction[] DIRS = net.minecraft.core.Direction.values();
+
+    /** dir 인자: 바닐라 서수(서버 Dir 번호와 같다 — 0 DOWN … 5 EAST). null 은 −1. */
+    public static int dir(Object d, String what) {
+        if (d instanceof net.minecraft.core.Direction x) return x.ordinal();
+        if (d == null) return -1;
+        throw new UnsupportedNmsCall(what, "not a Direction: " + typeOf(d));
+    }
+
+    /** dir 반환: 서수 → Direction(−1 은 null). */
+    public static net.minecraft.core.Direction dirOf(int d) {
+        if (d == -1) return null;
+        if (d < 0 || d >= DIRS.length) throw new IllegalStateException("not a direction number: " + d);
+        return DIRS[d];
+    }
+
+    /** enum 인자: 상수 이름(null 은 null). */
+    public static <E extends Enum<E>> String enumName(Object e, Class<E> type, String what) {
+        if (e == null) return null;
+        if (type.isInstance(e)) return type.cast(e).name();
+        throw new UnsupportedNmsCall(what, "not a " + type.getName() + ": " + typeOf(e));
+    }
+
+    /** enum 반환: 상수 이름 → NMS 열거형(null 은 null). 이름이 없으면 양쪽 열거형이 어긋남 — PortEnumNamesTest 가 빌드에서 먼저 잡는다. */
+    public static <E extends Enum<E>> E enumOf(Class<E> type, String name, String what) {
+        if (name == null) return null;
+        try {
+            return Enum.valueOf(type, name);
+        } catch (IllegalArgumentException e) {
+            throw new UnsupportedNmsCall(what, type.getName() + " has no constant " + name);
+        }
+    }
+
+    /** vec3 인자: 그 순간 성분(바닐라 Vec3 는 불변). null 은 null. */
+    public static org.domi.furnace.api.math.Vector3d vec3(Object v, String what) {
+        if (v instanceof net.minecraft.world.phys.Vec3 x) return new org.domi.furnace.api.math.Vector3d(x.x, x.y, x.z);
+        if (v == null) return null;
+        throw new UnsupportedNmsCall(what, "not a Vec3: " + typeOf(v));
+    }
+
+    /** vec3 반환: 새 Vec3(null 은 null). */
+    public static net.minecraft.world.phys.Vec3 vec3Of(org.domi.furnace.api.math.Vector3d v) { return v == null ? null : new net.minecraft.world.phys.Vec3(v.x(), v.y(), v.z()); }
+
+    /** state 반환: 상태 번호 → 블록 상태(바닐라와 같은 공유 객체). 모르는 번호면 거절. */
+    public static net.minecraft.world.level.block.state.BlockState stateOf(int id, String what) {
+        var s = org.domi.furnace.compat.nms.NmsBlocks.state(id);
+        if (s == null) throw new UnsupportedNmsCall(what, "the server returned an unknown block state number " + id);
+        return s;
+    }
+
+    /** pos 반환: 새 BlockPos(null 은 null). */
+    public static BlockPos posOf(org.domi.furnace.api.world.BlockPos p) { return p == null ? null : new BlockPos(p.x(), p.y(), p.z()); }
+
     /** 서버 쪽 거절 → 플러그인에게 보이는 예외. */
     public static UnsupportedNmsCall refused(PortRefused e) {
         UnsupportedNmsCall u = new UnsupportedNmsCall(e.what(), e.reason());
