@@ -694,6 +694,8 @@ public final class ShimGenerator {
                 continue;
             }
             sb.append(in).append(mark).append(methodHead(c, m, simple)).append(" {\n");
+            // 생성자(손 하위 클래스가 껍데기의 진짜 생성자를 부르게 — 실행 때는 껍데기 몸통, 검사 2 가 살아 있는지 본다): 틀 상위가 shim 이면 생성기 전용 생성자로 잇는다
+            if (m.name().equals("<init>") && isShim(c.superName())) sb.append(in).append("    super(").append(SHIM_CTOR).append(".TAG);\n");
             sb.append(in).append("    throw org.domi.furnace.compat.nms.NmsShell.unsupported(\"").append(n.replace('/', '.')).append('#').append(m.name()).append(m.desc()).append("\");\n");
             sb.append(in).append("}\n");
         }

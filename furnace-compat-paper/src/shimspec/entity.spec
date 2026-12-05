@@ -131,6 +131,9 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   # <<< 엔티티 데이터 칸 상수
   yya:F => server read=owner write
   swingTime:I => server read=owner write
+  # 몹 두뇌(2026-12-05, entity-brain.spec): 몹은 서버 두뇌에 잇는 보기, 아니면 바닐라 빈 두뇌
+  brain => NmsEntityFields.brain read=owner
+  getBrain -> @hand read=owner
   isAlive -> @hand read=snapshot
   isFallFlying -> @hand read=owner
   isUsingItem -> @hand read=owner

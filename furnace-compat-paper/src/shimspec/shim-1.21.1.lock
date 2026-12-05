@@ -588,6 +588,7 @@ F	net/minecraft/world/entity/LivingEntity	DATA_HEALTH_ID	Lnet/minecraft/network/
 F	net/minecraft/world/entity/LivingEntity	DATA_LIVING_ENTITY_FLAGS	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
 F	net/minecraft/world/entity/LivingEntity	absorptionAmount	F	2	-
 F	net/minecraft/world/entity/LivingEntity	attackAnim	F	1	-
+F	net/minecraft/world/entity/LivingEntity	brain	Lnet/minecraft/world/entity/ai/Brain;	4	Lnet/minecraft/world/entity/ai/Brain<*>;
 F	net/minecraft/world/entity/LivingEntity	collides	Z	1	-
 F	net/minecraft/world/entity/LivingEntity	dead	Z	4	-
 F	net/minecraft/world/entity/LivingEntity	deathTime	I	1	-
@@ -609,6 +610,7 @@ F	net/minecraft/world/entity/LivingEntity	yHeadRotO	F	1	-
 F	net/minecraft/world/entity/LivingEntity	yya	F	1	-
 F	net/minecraft/world/entity/LivingEntity	zza	F	1	-
 M	net/minecraft/world/entity/LivingEntity	animateHurt	(F)V	1	-
+M	net/minecraft/world/entity/LivingEntity	getBrain	()Lnet/minecraft/world/entity/ai/Brain;	1	()Lnet/minecraft/world/entity/ai/Brain<*>;
 M	net/minecraft/world/entity/LivingEntity	getUsedItemHand	()Lnet/minecraft/world/InteractionHand;	1	-
 M	net/minecraft/world/entity/LivingEntity	isAlive	()Z	1	-
 M	net/minecraft/world/entity/LivingEntity	isFallFlying	()Z	1	-
@@ -679,6 +681,46 @@ M	net/minecraft/world/entity/TamableAnimal	setInSittingPose	(ZZ)V	1	-
 C	net/minecraft/world/entity/Targeting	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/TraceableEntity	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/VariantHolder	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+C	net/minecraft/world/entity/ai/Brain	33	java/lang/Object	-	<E:Lnet/minecraft/world/entity/LivingEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/Brain
+M	net/minecraft/world/entity/ai/Brain	<init>	(Ljava/util/Collection;Ljava/util/Collection;Lcom/google/common/collect/ImmutableList;Ljava/util/function/Supplier;)V	1	(Ljava/util/Collection<+Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<*>;>;Ljava/util/Collection<+Lnet/minecraft/world/entity/ai/sensing/SensorType<+Lnet/minecraft/world/entity/ai/sensing/Sensor<-TE;>;>;>;Lcom/google/common/collect/ImmutableList<Lnet/minecraft/world/entity/ai/Brain$MemoryValue<*>;>;Ljava/util/function/Supplier<Lcom/mojang/serialization/Codec<Lnet/minecraft/world/entity/ai/Brain<TE;>;>;>;)V
+M	net/minecraft/world/entity/ai/Brain	addActivity	(Lnet/minecraft/world/entity/schedule/Activity;ILcom/google/common/collect/ImmutableList;)V	1	(Lnet/minecraft/world/entity/schedule/Activity;ILcom/google/common/collect/ImmutableList<+Lnet/minecraft/world/entity/ai/behavior/BehaviorControl<-TE;>;>;)V
+M	net/minecraft/world/entity/ai/Brain	addActivity	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;)V	1	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList<+Lcom/mojang/datafixers/util/Pair<Ljava/lang/Integer;+Lnet/minecraft/world/entity/ai/behavior/BehaviorControl<-TE;>;>;>;)V
+M	net/minecraft/world/entity/ai/Brain	addActivityAndRemoveMemoriesWhenStopped	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;Ljava/util/Set;Ljava/util/Set;)V	1	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList<+Lcom/mojang/datafixers/util/Pair<Ljava/lang/Integer;+Lnet/minecraft/world/entity/ai/behavior/BehaviorControl<-TE;>;>;>;Ljava/util/Set<Lcom/mojang/datafixers/util/Pair<Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<*>;Lnet/minecraft/world/entity/ai/memory/MemoryStatus;>;>;Ljava/util/Set<Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<*>;>;)V
+M	net/minecraft/world/entity/ai/Brain	addActivityAndRemoveMemoryWhenStopped	(Lnet/minecraft/world/entity/schedule/Activity;ILcom/google/common/collect/ImmutableList;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)V	1	(Lnet/minecraft/world/entity/schedule/Activity;ILcom/google/common/collect/ImmutableList<+Lnet/minecraft/world/entity/ai/behavior/BehaviorControl<-TE;>;>;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<*>;)V
+M	net/minecraft/world/entity/ai/Brain	addActivityWithConditions	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;Ljava/util/Set;)V	1	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList<+Lcom/mojang/datafixers/util/Pair<Ljava/lang/Integer;+Lnet/minecraft/world/entity/ai/behavior/BehaviorControl<-TE;>;>;>;Ljava/util/Set<Lcom/mojang/datafixers/util/Pair<Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<*>;Lnet/minecraft/world/entity/ai/memory/MemoryStatus;>;>;)V
+M	net/minecraft/world/entity/ai/Brain	checkMemory	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Lnet/minecraft/world/entity/ai/memory/MemoryStatus;)Z	1	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<*>;Lnet/minecraft/world/entity/ai/memory/MemoryStatus;)Z
+M	net/minecraft/world/entity/ai/Brain	clearMemories	()V	1	-
+M	net/minecraft/world/entity/ai/Brain	codec	(Ljava/util/Collection;Ljava/util/Collection;)Lcom/mojang/serialization/Codec;	9	<E:Lnet/minecraft/world/entity/LivingEntity;>(Ljava/util/Collection<+Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<*>;>;Ljava/util/Collection<+Lnet/minecraft/world/entity/ai/sensing/SensorType<+Lnet/minecraft/world/entity/ai/sensing/Sensor<-TE;>;>;>;)Lcom/mojang/serialization/Codec<Lnet/minecraft/world/entity/ai/Brain<TE;>;>;
+M	net/minecraft/world/entity/ai/Brain	copyWithoutBehaviors	()Lnet/minecraft/world/entity/ai/Brain;	1	()Lnet/minecraft/world/entity/ai/Brain<TE;>;
+M	net/minecraft/world/entity/ai/Brain	eraseMemory	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)V	1	<U:Ljava/lang/Object;>(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<TU;>;)V
+M	net/minecraft/world/entity/ai/Brain	getActiveActivities	()Ljava/util/Set;	131073	()Ljava/util/Set<Lnet/minecraft/world/entity/schedule/Activity;>;
+M	net/minecraft/world/entity/ai/Brain	getActiveNonCoreActivity	()Ljava/util/Optional;	1	()Ljava/util/Optional<Lnet/minecraft/world/entity/schedule/Activity;>;
+M	net/minecraft/world/entity/ai/Brain	getMemories	()Ljava/util/Map;	131073	()Ljava/util/Map<Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<*>;Ljava/util/Optional<+Lnet/minecraft/world/entity/ai/memory/ExpirableValue<*>;>;>;
+M	net/minecraft/world/entity/ai/Brain	getMemory	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)Ljava/util/Optional;	1	<U:Ljava/lang/Object;>(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<TU;>;)Ljava/util/Optional<TU;>;
+M	net/minecraft/world/entity/ai/Brain	getMemoryInternal	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)Ljava/util/Optional;	1	<U:Ljava/lang/Object;>(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<TU;>;)Ljava/util/Optional<TU;>;
+M	net/minecraft/world/entity/ai/Brain	getRunningBehaviors	()Ljava/util/List;	131073	()Ljava/util/List<Lnet/minecraft/world/entity/ai/behavior/BehaviorControl<-TE;>;>;
+M	net/minecraft/world/entity/ai/Brain	getSchedule	()Lnet/minecraft/world/entity/schedule/Schedule;	1	-
+M	net/minecraft/world/entity/ai/Brain	getTimeUntilExpiry	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)J	1	<U:Ljava/lang/Object;>(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<TU;>;)J
+M	net/minecraft/world/entity/ai/Brain	hasMemoryValue	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)Z	1	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<*>;)Z
+M	net/minecraft/world/entity/ai/Brain	isActive	(Lnet/minecraft/world/entity/schedule/Activity;)Z	1	-
+M	net/minecraft/world/entity/ai/Brain	isMemoryValue	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;)Z	1	<U:Ljava/lang/Object;>(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<TU;>;TU;)Z
+M	net/minecraft/world/entity/ai/Brain	removeAllBehaviors	()V	1	-
+M	net/minecraft/world/entity/ai/Brain	serializeStart	(Lcom/mojang/serialization/DynamicOps;)Lcom/mojang/serialization/DataResult;	1	<T:Ljava/lang/Object;>(Lcom/mojang/serialization/DynamicOps<TT;>;)Lcom/mojang/serialization/DataResult<TT;>;
+M	net/minecraft/world/entity/ai/Brain	setActiveActivityIfPossible	(Lnet/minecraft/world/entity/schedule/Activity;)V	1	-
+M	net/minecraft/world/entity/ai/Brain	setActiveActivityToFirstValid	(Ljava/util/List;)V	1	(Ljava/util/List<Lnet/minecraft/world/entity/schedule/Activity;>;)V
+M	net/minecraft/world/entity/ai/Brain	setCoreActivities	(Ljava/util/Set;)V	1	(Ljava/util/Set<Lnet/minecraft/world/entity/schedule/Activity;>;)V
+M	net/minecraft/world/entity/ai/Brain	setDefaultActivity	(Lnet/minecraft/world/entity/schedule/Activity;)V	1	-
+M	net/minecraft/world/entity/ai/Brain	setMemory	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;)V	1	<U:Ljava/lang/Object;>(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<TU;>;TU;)V
+M	net/minecraft/world/entity/ai/Brain	setMemory	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/util/Optional;)V	1	<U:Ljava/lang/Object;>(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<TU;>;Ljava/util/Optional<+TU;>;)V
+M	net/minecraft/world/entity/ai/Brain	setMemoryWithExpiry	(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;Ljava/lang/Object;J)V	1	<U:Ljava/lang/Object;>(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType<TU;>;TU;J)V
+M	net/minecraft/world/entity/ai/Brain	setSchedule	(Lnet/minecraft/world/entity/schedule/Schedule;)V	1	-
+M	net/minecraft/world/entity/ai/Brain	stopAll	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V	1	(Lnet/minecraft/server/level/ServerLevel;TE;)V
+M	net/minecraft/world/entity/ai/Brain	tick	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V	1	(Lnet/minecraft/server/level/ServerLevel;TE;)V
+M	net/minecraft/world/entity/ai/Brain	updateActivityFromSchedule	(JJ)V	1	-
+M	net/minecraft/world/entity/ai/Brain	useDefaultActivity	()V	1	-
+C	net/minecraft/world/entity/ai/Brain$MemoryValue	48	java/lang/Object	-	<U:Ljava/lang/Object;>Ljava/lang/Object;	24	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/Brain$MemoryValue
 C	net/minecraft/world/entity/ai/attributes/Attribute	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/attributes/AttributeInstance	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/attributes/AttributeMap	33	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -688,6 +730,20 @@ R	net/minecraft/world/entity/ai/attributes/AttributeModifier	amount	D	-
 R	net/minecraft/world/entity/ai/attributes/AttributeModifier	operation	Lnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;	-
 C	net/minecraft/world/entity/ai/attributes/Attributes	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/attributes/RangedAttribute	33	net/minecraft/world/entity/ai/attributes/Attribute	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/entity/ai/behavior/BehaviorControl	1537	java/lang/Object	-	<E:Lnet/minecraft/world/entity/LivingEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/BehaviorControl
+C	net/minecraft/world/entity/ai/behavior/BlockPosTracker	33	java/lang/Object	net/minecraft/world/entity/ai/behavior/PositionTracker	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/BlockPosTracker
+M	net/minecraft/world/entity/ai/behavior/BlockPosTracker	<init>	(Lnet/minecraft/core/BlockPos;)V	1	-
+M	net/minecraft/world/entity/ai/behavior/BlockPosTracker	<init>	(Lnet/minecraft/world/phys/Vec3;)V	1	-
+C	net/minecraft/world/entity/ai/behavior/EntityTracker	33	java/lang/Object	net/minecraft/world/entity/ai/behavior/PositionTracker	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/EntityTracker
+M	net/minecraft/world/entity/ai/behavior/EntityTracker	<init>	(Lnet/minecraft/world/entity/Entity;Z)V	1	-
+M	net/minecraft/world/entity/ai/behavior/EntityTracker	getEntity	()Lnet/minecraft/world/entity/Entity;	1	-
+C	net/minecraft/world/entity/ai/behavior/PositionTracker	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/PositionTracker
+M	net/minecraft/world/entity/ai/behavior/PositionTracker	currentBlockPosition	()Lnet/minecraft/core/BlockPos;	1025	-
+M	net/minecraft/world/entity/ai/behavior/PositionTracker	currentPosition	()Lnet/minecraft/world/phys/Vec3;	1025	-
 C	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	<T:Lnet/minecraft/world/entity/LivingEntity;>Lnet/minecraft/world/entity/ai/goal/Goal;	-	paper-server-1.21.1
 M	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class;FDD)V	1	(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class<TT;>;FDD)V
 M	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class;FDDLjava/util/function/Predicate;)V	1	(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class<TT;>;FDDLjava/util/function/Predicate<Lnet/minecraft/world/entity/LivingEntity;>;)V
@@ -851,6 +907,27 @@ M	net/minecraft/world/entity/ai/memory/ExpirableValue	of	(Ljava/lang/Object;)Lne
 M	net/minecraft/world/entity/ai/memory/ExpirableValue	of	(Ljava/lang/Object;J)Lnet/minecraft/world/entity/ai/memory/ExpirableValue;	9	<T:Ljava/lang/Object;>(TT;J)Lnet/minecraft/world/entity/ai/memory/ExpirableValue<TT;>;
 M	net/minecraft/world/entity/ai/memory/ExpirableValue	tick	()V	1	-
 M	net/minecraft/world/entity/ai/memory/ExpirableValue	toString	()Ljava/lang/String;	1	-
+C	net/minecraft/world/entity/ai/memory/MemoryModuleType	33	java/lang/Object	-	<U:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/memory/MemoryModuleType
+C	net/minecraft/world/entity/ai/memory/MemoryStatus	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/ai/memory/MemoryStatus;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/memory/MemoryStatus
+E	net/minecraft/world/entity/ai/memory/MemoryStatus	3
+F	net/minecraft/world/entity/ai/memory/MemoryStatus	REGISTERED	Lnet/minecraft/world/entity/ai/memory/MemoryStatus;	16409	-
+F	net/minecraft/world/entity/ai/memory/MemoryStatus	VALUE_ABSENT	Lnet/minecraft/world/entity/ai/memory/MemoryStatus;	16409	-
+F	net/minecraft/world/entity/ai/memory/MemoryStatus	VALUE_PRESENT	Lnet/minecraft/world/entity/ai/memory/MemoryStatus;	16409	-
+C	net/minecraft/world/entity/ai/memory/WalkTarget	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/memory/WalkTarget
+M	net/minecraft/world/entity/ai/memory/WalkTarget	<init>	(Lnet/minecraft/world/entity/ai/behavior/PositionTracker;FI)V	1	-
+M	net/minecraft/world/entity/ai/memory/WalkTarget	getCloseEnoughDist	()I	1	-
+M	net/minecraft/world/entity/ai/memory/WalkTarget	getSpeedModifier	()F	1	-
+M	net/minecraft/world/entity/ai/memory/WalkTarget	getTarget	()Lnet/minecraft/world/entity/ai/behavior/PositionTracker;	1	-
+C	net/minecraft/world/entity/ai/sensing/Sensor	1057	java/lang/Object	-	<E:Lnet/minecraft/world/entity/LivingEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/sensing/Sensor
+M	net/minecraft/world/entity/ai/sensing/Sensor	isEntityAttackable	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z	9	-
+M	net/minecraft/world/entity/ai/sensing/Sensor	isEntityAttackableIgnoringLineOfSight	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z	9	-
+M	net/minecraft/world/entity/ai/sensing/Sensor	isEntityTargetable	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z	9	-
+C	net/minecraft/world/entity/ai/sensing/SensorType	33	java/lang/Object	-	<U:Lnet/minecraft/world/entity/ai/sensing/Sensor<*>;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/sensing/SensorType
 C	net/minecraft/world/entity/ai/village/poi/PoiType	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/entity/ai/village/poi/PoiType	matchingStates	Ljava/util/Set;	Ljava/util/Set<Lnet/minecraft/world/level/block/state/BlockState;>;
 R	net/minecraft/world/entity/ai/village/poi/PoiType	maxTickets	I	-
@@ -1364,6 +1441,11 @@ F	net/minecraft/world/entity/projectile/windcharge/WindCharge	noDeflectTicks	I	2
 M	net/minecraft/world/entity/projectile/windcharge/WindCharge	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/windcharge/AbstractWindCharge;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/raid/Raider	1057	net/minecraft/world/entity/monster/PatrollingMonster	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/raid/Raider	IS_CELEBRATING	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
+C	net/minecraft/world/entity/schedule/Activity	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/schedule/Activity
+M	net/minecraft/world/entity/schedule/Activity	getName	()Ljava/lang/String;	1	-
+C	net/minecraft/world/entity/schedule/Schedule	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/schedule/Schedule
 C	net/minecraft/world/entity/vehicle/AbstractMinecart	1057	net/minecraft/world/entity/vehicle/VehicleEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	1057	net/minecraft/world/entity/vehicle/AbstractMinecart	net/minecraft/world/entity/vehicle/ContainerEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	lootTableSeed	J	1	-
