@@ -8,15 +8,15 @@
 import org.domi.furnace.compat.nms.NmsEntityOps
 import org.domi.furnace.compat.nms.NmsEntityFields
 class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
+  DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
+  DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
+  # <<< 엔티티 데이터 칸 상수
   yo:D => server read=owner write
   zo:D => server read=owner write
   lastCrystalSoundPlayTick:I => server read=owner write
   wasInPowderSnow:Z => server read=owner write
   wasTouchingWater:Z => server read=owner write
-  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
-  DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
-  DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
-  # <<< 엔티티 데이터 칸 상수
   # 스냅샷 값(핸들을 만든 때·아직 월드에 없으면 기록한 값)
   getUUID -> @hand read=snapshot
   getStringUUID -> @hand read=snapshot
@@ -124,13 +124,13 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   yRot:F => server read=owner write
   yRotO:F => server read=owner write
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  yya:F => server read=owner write
-  swingTime:I => server read=owner write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ARROW_COUNT_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_ARROW_COUNT_ID")
   DATA_HEALTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_HEALTH_ID")
   DATA_LIVING_ENTITY_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_LIVING_ENTITY_FLAGS")
   # <<< 엔티티 데이터 칸 상수
+  yya:F => server read=owner write
+  swingTime:I => server read=owner write
   isAlive -> @hand read=snapshot
   isFallFlying -> @hand read=owner
   isUsingItem -> @hand read=owner
@@ -161,13 +161,13 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   yHeadRotO:F => server read=owner write
   zza:F => server read=owner write
 class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  abilities:Lnet/minecraft/world/entity/player/Abilities; => NmsEntityFields.abilities read=any
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_PLAYER_MAIN_HAND = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MAIN_HAND")
   DATA_PLAYER_MODE_CUSTOMISATION = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MODE_CUSTOMISATION")
   DATA_SHOULDER_LEFT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_LEFT")
   DATA_SHOULDER_RIGHT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_RIGHT")
   # <<< 엔티티 데이터 칸 상수
+  abilities:Lnet/minecraft/world/entity/player/Abilities; => NmsEntityFields.abilities read=any
   isSwimming -> @hand read=owner
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   age:I => server read=owner write
