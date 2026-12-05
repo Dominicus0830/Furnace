@@ -493,19 +493,47 @@ public final class CraftServer implements Server {
         return f().onlinePlayers().size();
     }
 
-    /**
-     * CraftBukkit 처럼 그 권한을 구독한 대상(=값이 정해진 대상) 가운데 권한이 참인 발신자에게만 보낸다 — 그래서 등록되지 않은 권한이면
-     * OP·콘솔도 받지 않는다(Bukkit 과 같다). Paper 의 BroadcastMessageEvent 는 아직 없다.
-     */
+    /** Paper: § 글을 컴포넌트로 풀어(주소 링크 없음) {@link #broadcast(net.kyori.adventure.text.Component, String)} 로. */
     @Override
     public int broadcast(String message, String permission) {
-        java.util.Set<CommandSender> recipients = new java.util.LinkedHashSet<>();
+        return broadcast(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(message), permission);
+    }
+
+    /**
+     * 모두에게 알린다. Paper 는 broadcast(message, "bukkit.broadcast.user") 인데 Furnace 에는 Bukkit 기본 권한(bukkit.broadcast.*)이 아직 없어
+     * {@link #broadcastMessage(String)} 와 같은 길(접속자 전원 + 콘솔 기록)로 보낸다.
+     */
+    @Override
+    public int broadcast(net.kyori.adventure.text.Component message) {
+        f().broadcast(org.domi.furnace.compat.paper.AdventureBridge.textOrEmpty(message));
+        return f().onlinePlayers().size();
+    }
+
+    /**
+     * CraftBukkit 처럼 그 권한을 구독한 대상(=값이 정해진 대상) 가운데 권한이 참인 발신자(명령 블록 제외)에게만 보낸다 — 그래서 등록되지 않은 권한이면
+     * OP·콘솔도 받지 않는다(Bukkit 과 같다). 보내기 전에 BroadcastMessageEvent(주 스레드 밖이면 비동기 표시)를 부른다.
+     */
+    @Override
+    public int broadcast(net.kyori.adventure.text.Component message, String permission) {
+        java.util.Set<CommandSender> recipients = new java.util.HashSet<>();
         for (org.bukkit.permissions.Permissible p : getPluginManager().getPermissionSubscriptions(permission)) {
-            if (p instanceof CommandSender s && p.hasPermission(permission)) recipients.add(s);
+            if (p instanceof CommandSender s && !(p instanceof org.bukkit.command.BlockCommandSender) && p.hasPermission(permission)) recipients.add(s);
         }
+        var event = new org.bukkit.event.server.BroadcastMessageEvent(!org.bukkit.Bukkit.isPrimaryThread(), message, recipients);
+        getPluginManager().callEvent(event);
+        if (event.isCancelled()) return 0;
+        message = event.message();
         for (CommandSender s : recipients) s.sendMessage(message);
         return recipients.size();
     }
+
+    /** Paper ForwardingAudience: 콘솔 + 접속자 전원(살아 있는 보기). */
+    private final Iterable<? extends net.kyori.adventure.audience.Audience> audiences =
+            () -> java.util.stream.Stream.<net.kyori.adventure.audience.Audience>concat(java.util.stream.Stream.of(getConsoleSender()),
+                    getOnlinePlayers().stream()).iterator();
+
+    @Override
+    public Iterable<? extends net.kyori.adventure.audience.Audience> audiences() { return audiences; }
 
     @Override
     public ConsoleCommandSender getConsoleSender() { return org.domi.furnace.compat.paper.Compat.CONSOLE; }

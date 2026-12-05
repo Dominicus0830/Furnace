@@ -9,10 +9,9 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Entity;
 
 /**
- * Bukkit 팀(Paper 와 같은 공개 서명). Paper 의 팀은 Adventure {@code ForwardingAudience} 이기도 하지만, 상위 형식은 클래스를 불러올 때 바로 풀려
- * Adventure 없는 서버에서 팀 자체가 깨지므로 두지 않았다.
+ * Bukkit 팀(Paper 와 같은 공개 서명). Paper 처럼 Adventure {@code ForwardingAudience} 다 — 팀에 보내면 지금 접속한 팀원에게 간다.
  */
-public interface Team {
+public interface Team extends net.kyori.adventure.audience.ForwardingAudience {
 
     String getName();
 

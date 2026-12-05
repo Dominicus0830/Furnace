@@ -3,8 +3,7 @@ package org.bukkit.scoreboard;
 import org.bukkit.Bukkit;
 
 /**
- * 점수판 기준(Paper 와 같은 상수 — 서버에서 이름으로 찾는다). 통계 기준 만들기({@code statistic(Statistic…)})는 Bukkit {@code Statistic} 이 아직 없어
- * 두지 않았다 — 같은 이름({@code minecraft.custom:minecraft.jump} 등)을 {@link #create(String)} 로 넘기면 같은 기준이다.
+ * 점수판 기준(Paper 와 같은 상수 — 서버에서 이름으로 찾는다). 통계 기준은 {@link #statistic(org.bukkit.Statistic)} 등(Paper 와 같은 이름 규칙).
  */
 public interface Criteria {
     Criteria DUMMY = Bukkit.getScoreboardCriteria("dummy");
@@ -60,4 +59,51 @@ public interface Criteria {
 
     /** Paper {@code create}: 모르는 이름이면 dummy 처럼 동작하는 그 이름의 기준. */
     static Criteria create(String name) { return Bukkit.getScoreboardCriteria(name); }
+
+    /** Paper: 블록·아이템 통계 기준(캔 블록·부순·만든·쓴·주운·버린 수). 그 밖 통계면 {@link #statistic(org.bukkit.Statistic)} 로. */
+    static Criteria statistic(org.bukkit.Statistic statistic, org.bukkit.Material material) {
+        check(statistic != null, "statistic must not be null");
+        check(material != null, "material must not be null");
+        org.bukkit.Statistic.Type type = statistic.getType();
+        check(type == org.bukkit.Statistic.Type.BLOCK || type == org.bukkit.Statistic.Type.ITEM, "statistic type must be either BLOCK or ITEM, given %s", type);
+        check(type != org.bukkit.Statistic.Type.BLOCK || material.isBlock(), "statistic type is BLOCK but got non-block Material, %s", material);
+        check(type != org.bukkit.Statistic.Type.ITEM || material.isItem(), "statistic type is ITEM but got non-item Material, %s", material);
+        String key = material.getKey().getKey();
+        if (type == org.bukkit.Statistic.Type.BLOCK) {
+            if (statistic == org.bukkit.Statistic.MINE_BLOCK) return Bukkit.getScoreboardCriteria("minecraft.mined:minecraft." + key);
+        } else {
+            if (statistic == org.bukkit.Statistic.BREAK_ITEM) return Bukkit.getScoreboardCriteria("minecraft.broken:minecraft." + key);
+            if (statistic == org.bukkit.Statistic.CRAFT_ITEM) return Bukkit.getScoreboardCriteria("minecraft.crafted:minecraft." + key);
+            if (statistic == org.bukkit.Statistic.USE_ITEM) return Bukkit.getScoreboardCriteria("minecraft.used:minecraft." + key);
+            if (statistic == org.bukkit.Statistic.PICKUP) return Bukkit.getScoreboardCriteria("minecraft.picked_up:minecraft." + key);
+            if (statistic == org.bukkit.Statistic.DROP) return Bukkit.getScoreboardCriteria("minecraft.dropped:minecraft." + key);
+        }
+        return statistic(statistic);
+    }
+
+    /** Paper: 엔티티 통계 기준(죽인·죽은 수). */
+    static Criteria statistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType) {
+        check(statistic != null, "statistic must not be null");
+        check(entityType != null, "entityType must not be null");
+        check(statistic.getType() == org.bukkit.Statistic.Type.ENTITY, "statistic type must be ENTITY, given %s", statistic.getType());
+        String key = entityType.getKey().getKey();
+        if (statistic == org.bukkit.Statistic.KILL_ENTITY) return Bukkit.getScoreboardCriteria("minecraft.killed:minecraft." + key);
+        if (statistic == org.bukkit.Statistic.ENTITY_KILLED_BY) return Bukkit.getScoreboardCriteria("minecraft.killed_by:minecraft." + key);
+        return statistic(statistic);
+    }
+
+    /** Paper: 통계 기준(서버가 정한 이름 — UnsafeValues.getStatisticCriteriaKey). */
+    static Criteria statistic(org.bukkit.Statistic statistic) {
+        check(statistic != null, "statistic must not be null");
+        return Bukkit.getScoreboardCriteria(Bukkit.getUnsafe().getStatisticCriteriaKey(statistic));
+    }
+
+    /** Guava Preconditions.checkArgument 과 같은 예외·문구. */
+    private static void check(boolean ok, String message) {
+        if (!ok) throw new IllegalArgumentException(message);
+    }
+
+    private static void check(boolean ok, String template, Object arg) {
+        if (!ok) throw new IllegalArgumentException(template.replace("%s", String.valueOf(arg)));
+    }
 }

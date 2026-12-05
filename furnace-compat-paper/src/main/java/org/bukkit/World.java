@@ -13,7 +13,11 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
 /** 월드(차원 하나). Paper 1.21.1 World 의 일부(T-141 로 물결마다 넓힌다). */
-public interface World extends Keyed, org.bukkit.metadata.Metadatable, org.bukkit.generator.WorldInfo {
+public interface World extends Keyed, org.bukkit.metadata.Metadatable, org.bukkit.generator.WorldInfo, net.kyori.adventure.audience.ForwardingAudience {
+
+    /** Paper: 이 월드에 있는 플레이어들(부를 때의 목록). */
+    @Override
+    default Iterable<? extends net.kyori.adventure.audience.Audience> audiences() { return getPlayers(); }
 
     String getName();
 
