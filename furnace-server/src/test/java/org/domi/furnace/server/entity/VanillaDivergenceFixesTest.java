@@ -29,13 +29,13 @@ class VanillaDivergenceFixesTest {
         assertEquals(10, cart.portalCooldown);
     }
 
-    /** Paper Zombie.isSunSensitive = shouldBurnInDay 필드(기본 참, 허스크 거짓), 저장은 Paper 처럼 늘 Paper.ShouldBurnInDay. */
+    /** Paper Zombie.isSunSensitive = shouldBurnInDay 필드(기본 참, 허스크 거짓), 저장은 기본이 아닐 때만 Paper.ShouldBurnInDay. */
     @Test
     void zombieSunSensitive_followsShouldBurnInDay() {
         var level = new SkeletonCombatTest.ArenaLevel();
         var zb = new Zombie(level, level.nextEntityId());
         assertTrue(zb.isSunSensitive());
-        assertTrue(zb.saveWithoutId(new NbtCompound()).getBoolean("Paper.ShouldBurnInDay"), "Paper 처럼 기본값(참)도 쓴다");
+        assertFalse(zb.saveWithoutId(new NbtCompound()).contains("Paper.ShouldBurnInDay"), "기본값은 바닐라 저장 데이터와 같게 쓰지 않는다");
         zb.setShouldBurnInDay(false);
         assertFalse(zb.isSunSensitive());
         NbtCompound tag = zb.saveWithoutId(new NbtCompound());
