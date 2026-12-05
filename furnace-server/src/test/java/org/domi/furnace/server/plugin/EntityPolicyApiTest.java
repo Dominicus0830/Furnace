@@ -220,6 +220,20 @@ class EntityPolicyApiTest {
         assertEquals(Pose.STANDING, run(fresh.refresh()).pose());
         assertTrue(run(fresh.setNoPhysics(false)));
         assertFalse(run(fresh.refresh()).noPhysics());
+        // Paper setPose(pose, fixed): 고정하면 서버도 못 바꾸고, setPose(pose) 는 고정을 푼다
+        assertTrue(run(fresh.setPose(Pose.SITTING, true)));
+        var pinned = run(fresh.refresh());
+        assertTrue(pinned.fixedPose());
+        assertEquals(Pose.SITTING, pinned.pose());
+        assertEquals(Pose.SITTING.id(), (int) onRegion(r -> {
+            var e = r.level().entities().get(cow.uniqueId());
+            e.setPose(Pose.STANDING.id());
+            return e.getPose();
+        }));
+        assertTrue(run(pinned.setPose(Pose.STANDING)));
+        var unpinned = run(pinned.refresh());
+        assertFalse(unpinned.fixedPose());
+        assertEquals(Pose.STANDING, unpinned.pose());
         // 사라진 엔티티는 false
         assertTrue(cow.remove().get(10, TimeUnit.SECONDS));
         assertFalse(run(cow.setPose(Pose.SITTING)));
@@ -241,6 +255,15 @@ class EntityPolicyApiTest {
         p.drainOwnerTasks();
         assertTrue(g.get(5, TimeUnit.SECONDS));
         assertEquals(Pose.STANDING, h.pose());
+        assertFalse(h.fixedPose());
+        var k = h.setPose(Pose.SWIMMING, true);
+        p.drainOwnerTasks();
+        assertTrue(k.get(5, TimeUnit.SECONDS));
+        assertTrue(h.fixedPose(), "플레이어 고정 = 보이는 자세 고정");
+        var u = h.setPose(Pose.SWIMMING, false);
+        p.drainOwnerTasks();
+        assertTrue(u.get(5, TimeUnit.SECONDS));
+        assertFalse(h.fixedPose(), "고정 안 함 = 고정 풀기(플레이어 자세는 서버가 계산)");
         var ex = assertThrows(java.util.concurrent.ExecutionException.class, () -> h.setNoPhysics(true).get(5, TimeUnit.SECONDS));
         assertInstanceOf(UnsupportedOperationException.class, ex.getCause(), "플레이어는 noPhysics 를 못 바꾼다");
     }

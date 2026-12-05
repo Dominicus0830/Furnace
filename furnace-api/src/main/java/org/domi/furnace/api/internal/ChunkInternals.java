@@ -1110,6 +1110,16 @@ public interface ChunkInternals {
         record SitPose(boolean sit, boolean fireEvent) implements EntityEdit, EntityOp {}
 
         /**
+         * 바닐라·Paper {@code Entity#setPose}(pose 는 바닐라 Pose 번호): 고정 자세({@code fixedPose})면 그대로, 같은 자세면 아무것도 안 하고,
+         * 아니면 플러그인 EntityPoseChangeEvent 를 낸 뒤 바꾼다. 돌려줌: null.
+         */
+        record SetPose(int pose) implements EntityEdit, EntityOp {
+            public SetPose {
+                if (pose < 0 || pose >= org.domi.furnace.api.entity.Pose.values().length) throw new IllegalArgumentException("pose " + pose);
+            }
+        }
+
+        /**
          * 바이트 칸의 깃발 하나 켜고 끄기(엔티티 데이터 설계 D5): 주인 스레드에서 한 번에 읽고 {@code b | mask} 또는 {@code b & ~mask} 를 쓴다
          * (바닐라 {@code set(accessor, value)} 와 같은 훅). 칸이 바이트가 아니면 IllegalArgumentException. 돌려줌: null.
          */

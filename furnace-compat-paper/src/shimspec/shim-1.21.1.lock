@@ -320,6 +320,7 @@ F	net/minecraft/world/entity/Entity	boardingCooldown	I	4	-
 F	net/minecraft/world/entity/Entity	crystalSoundIntensity	F	2	-
 F	net/minecraft/world/entity/Entity	fallDistance	F	1	-
 F	net/minecraft/world/entity/Entity	firstTick	Z	4	-
+F	net/minecraft/world/entity/Entity	fixedPose	Z	1	-
 F	net/minecraft/world/entity/Entity	flyDist	F	1	-
 F	net/minecraft/world/entity/Entity	hasImpulse	Z	1	-
 F	net/minecraft/world/entity/Entity	horizontalCollision	Z	1	-
@@ -405,6 +406,7 @@ M	net/minecraft/world/entity/Entity	setOnGround	(Z)V	1	-
 M	net/minecraft/world/entity/Entity	setPos	(DDD)V	1	-
 M	net/minecraft/world/entity/Entity	setPos	(Lnet/minecraft/world/phys/Vec3;)V	17	-
 M	net/minecraft/world/entity/Entity	setPosRaw	(DDD)V	17	-
+M	net/minecraft/world/entity/Entity	setPose	(Lnet/minecraft/world/entity/Pose;)V	1	-
 M	net/minecraft/world/entity/Entity	setRot	(FF)V	1	-
 M	net/minecraft/world/entity/Entity	setSharedFlagOnFire	(Z)V	1	-
 M	net/minecraft/world/entity/Entity	setSilent	(Z)V	1	-
