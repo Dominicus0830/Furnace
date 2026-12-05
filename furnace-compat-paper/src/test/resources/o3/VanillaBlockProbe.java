@@ -250,6 +250,51 @@ public final class VanillaBlockProbe {
     }
 
     /**
+     * 블록 상태 캐시 값 되짚기(감싸개 필드, 2026-12-05): 모든 블록의 모든 상태(등록 순)마다 getCollisionShape(level, pos) 상자·isCollisionShapeFullBlock·
+     * isFaceSturdy(지지 종류×방향 비트)·isRedstoneConductor·다른 세 칸의 충돌 모양을 중립 지도(판 0)에서 읽는다. 지도 밖을 읽으면 그 칸만 "UNMODELED:…". 줄마다 "상태\t값;값;값;값;값".
+     */
+    public static String cacheValues() throws Exception {
+        Class<?> g = Class.forName("net.minecraft.world.level.BlockGetter", false, LOADER);
+        StringBuilder out = new StringBuilder();
+        for (String key : allBlocks().split(",")) {
+            for (BlockState s : block(key).getStateDefinition().getPossibleStates()) {
+                net.minecraft.world.level.BlockGetter level = (net.minecraft.world.level.BlockGetter) neutral(g, s, 0);
+                out.append(canon(s)).append('\t')
+                        .append(cell(() -> boxes(s.getCollisionShape(level, HERE)))).append(';')
+                        .append(cell(() -> s.isCollisionShapeFullBlock(level, HERE))).append(';')
+                        .append(cell(() -> {
+                            int bits = 0;
+                            for (net.minecraft.world.level.block.SupportType t : net.minecraft.world.level.block.SupportType.values()) {
+                                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                                    if (s.isFaceSturdy(level, HERE, d, t)) bits |= 1 << (t.ordinal() * 6 + d.ordinal());
+                                }
+                            }
+                            return bits;
+                        })).append(';')
+                        .append(cell(() -> s.isRedstoneConductor(level, HERE))).append(';')
+                        .append(cell(() -> {   // 칸마다 다른 어긋남(대나무·뾰족한 점적석): 원점과 씨앗이 다른 세 칸의 충돌 모양
+                            StringBuilder b = new StringBuilder();
+                            for (BlockPos at : OFFSET_PROBES) b.append(boxes(s.getCollisionShape(level, at))).append('|');
+                            return b.toString();
+                        })).append('\n');
+            }
+        }
+        return out.toString();
+    }
+
+    static final BlockPos[] OFFSET_PROBES = {new BlockPos(3, 64, 7), new BlockPos(-11, 70, 5), new BlockPos(29, 64, -17)};
+
+    static String cell(java.util.concurrent.Callable<Object> c) {
+        try {
+            return String.valueOf(c.call());
+        } catch (Unmodeled u) {
+            return "UNMODELED:" + u.getMessage();
+        } catch (Throwable t) {
+            return "THREW:" + t.getClass().getName();
+        }
+    }
+
+    /**
      * 블록 태그 되짚기: BlockTags 의 공개 태그마다(필드 이름 순 — 반사의 필드 순서는 정해져 있지 않다) 그 태그에 드는 블록(등록 순, 기본 상태의
      * is(태그)). 줄마다 "필드\t블록,…".
      * 바닐라 쪽은 바닐라 jar 의 데이터 팩 태그를 묶은 뒤, shim 쪽은 시험 서버의 태그 — 태그를 읽는 몸통을 견주기 전에 두 쪽 태그가 같은지 본다.

@@ -11,8 +11,7 @@ import net.minecraft.tags.TagKey;
 
 /**
  * 손잡이 묶음(Mojang 이름 shim, N0). 바닐라 1.21.1 {@code jq}: 직접 묶음({@code DirectSet[…]})과 태그 묶음({@code NamedSet(TagKey[…])[…]}).
- * 태그 묶음의 내용은 지금 걸린 태그(데이터 팩 리로드 뒤 값)를 읽을 때마다 서버에서 가져온다. {@code unwrap}(Either)·{@code getRandomElement}·
- * {@code canSerializeIn} 은 DataFixerUpper·RandomSource shim 이 없어 두지 않았다.
+ * 태그 묶음의 내용은 지금 걸린 태그(데이터 팩 리로드 뒤 값)를 읽을 때마다 서버에서 가져온다. {@code getRandomElement} 는 두지 않았다.
  */
 public interface HolderSet<T> extends Iterable<Holder<T>> {
 
@@ -25,6 +24,18 @@ public interface HolderSet<T> extends Iterable<Holder<T>> {
     boolean contains(Holder<T> holder);
 
     Optional<TagKey<T>> unwrapKey();
+
+    /** 바닐라 canSerializeIn: Furnace 레지스트리는 서버 하나의 묶음이라 늘 참({@link Holder#canSerializeIn} 과 같은 까닭). */
+    default boolean canSerializeIn(HolderOwner<T> owner) { return true; }
+
+    /** 바닐라 unwrap: 태그 묶음은 왼쪽(태그 키), 직접 묶음은 오른쪽(내용 목록). */
+    default com.mojang.datafixers.util.Either<TagKey<T>, List<Holder<T>>> unwrap() {
+        Optional<TagKey<T>> k = unwrapKey();
+        if (k.isPresent()) return com.mojang.datafixers.util.Either.left(k.get());
+        List<Holder<T>> out = new ArrayList<>(size());
+        for (Holder<T> h : this) out.add(h);
+        return com.mojang.datafixers.util.Either.right(java.util.Collections.unmodifiableList(out));
+    }
 
     /** 바닐라처럼 상수 하나. */
     @SuppressWarnings("unchecked")

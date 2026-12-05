@@ -12,3 +12,4 @@ class net.minecraft.world.level.block.state.properties.BooleanProperty
 class net.minecraft.world.level.block.state.StateHolder
 class net.minecraft.world.level.block.entity.BlockEntity
 class net.minecraft.world.level.block.entity.BlockEntityType
+

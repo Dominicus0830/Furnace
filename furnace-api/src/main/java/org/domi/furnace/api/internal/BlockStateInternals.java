@@ -14,7 +14,13 @@ public interface BlockStateInternals {
             /** 바닐라 useShapeForLightOcclusion(빛 가림에 모양을 쓰는 상태 — 반 블록·계단 등, NMS shim 5d). */
             USE_SHAPE_FOR_LIGHT = 256,
             /** 바닐라 isSolid()(legacySolid — 힘줌 속성이나 충돌 모양 크기로 정해진 값, 서버 상태 표와 같다). */
-            LEGACY_SOLID = 512;
+            LEGACY_SOLID = 512,
+            /** 바닐라 hasDynamicShape — 이 상태는 캐시(BlockStateBase.Cache)가 없어 모양·지지·충돌을 세계에 물어 정한다(셜커 상자·움직이는 피스톤 등). */
+            DYNAMIC_SHAPE = 1024,
+            /** 바닐라 캐시 isCollisionShapeFullBlock(빈 세계 충돌 모양이 꽉 찬 블록). */
+            COLLISION_FULL_BLOCK = 2048,
+            /** 바닐라 isRedstoneConductor(빈 세계, 원점). */
+            REDSTONE_CONDUCTOR = 4096;
 
     /**
      * 상태 번호를 인덱스로 하는 표다(배열 길이는 상태 수).
@@ -31,6 +37,15 @@ public interface BlockStateInternals {
 
     /** 그 상태의 바닐라 getShape(빈 세계, 원점) 상자 목록이다. 상자마다 minX,minY,minZ,maxX,maxY,maxZ 를 담는다. 빈 모양이거나 모르는 번호면 길이 0. */
     double[] outlineBoxes(int stateId);
+
+    /** 그 상태의 바닐라 캐시 충돌 모양(빈 세계, 원점, 빈 충돌 문맥) 상자 목록이다. 꼴은 {@link #outlineBoxes} 와 같다. */
+    double[] collisionBoxes(int stateId);
+
+    /**
+     * 그 상태의 바닐라 캐시 isFaceSturdy(빈 세계) 비트: {@code 1 << (지지 종류 서수 * 6 + 방향 서수)} — 지지 종류는 FULL·CENTER·RIGID,
+     * 방향은 Direction.values() 순서.
+     */
+    int faceSturdyBits(int stateId);
 
     /** 그 상태의 블록이 바닐라 EntityBlock 이면 블록 엔티티 종류(예 "minecraft:chest"), 아니면 null. 움직이는 피스톤은 종류는 있으나 newBlockEntity 가 null 이다. */
     String blockEntityType(int stateId);
@@ -67,9 +82,6 @@ public interface BlockStateInternals {
 
     /** 바닐라 BlockStateBase.ignitedByLava(블록 속성). 모르는 번호면 거짓. */
     boolean blockIgnitedByLava(int stateId);
-
-    /** 바닐라 BlockStateBase 캐시 collisionShape(빈 세계·원점) 상자 목록(꼴은 {@link #outlineBoxes} 와 같다). 모르는 번호면 길이 0. 고정 표. */
-    double[] collisionBoxes(int stateId);
 
     /** 바닐라 캐시 isFaceSturdy(dir, type): dir 은 바닐라 Direction 서수(아래·위·북·남·서·동), type 은 SupportType 서수(FULL·CENTER·RIGID). 모르는 번호면 거짓. */
     boolean faceSturdy(int stateId, int dir, int type);
