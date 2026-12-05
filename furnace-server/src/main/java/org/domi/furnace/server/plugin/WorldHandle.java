@@ -361,6 +361,21 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public void playSound(org.domi.furnace.api.audience.Sound sound, double x, double y, double z, long seed, double range,
+                          org.domi.furnace.api.entity.Player except) {
+        java.util.Objects.requireNonNull(sound, "sound");
+        var pkt = ApiEffects.soundAt(sound, x, y, z, seed);
+        java.util.UUID exId = except == null ? null : except.uniqueId();
+        // Paper PlayerList.broadcast: except 를 못 보는 사람·except 자신은 빼고, 같은 차원에서 거리 제곱 < range²
+        world.forEachConnectedPlayerHere(p -> {
+            if (p.isDisconnected()) return;
+            if (exId != null && (p.uuid().equals(exId) || !org.domi.furnace.server.entity.view.EntityViewRules.canSee(p, exId))) return;
+            double dx = x - p.x(), dy = y - p.y(), dz = z - p.z();
+            if (dx * dx + dy * dy + dz * dz < range * range) p.send(pkt);
+        });
+    }
+
+    @Override
     public void playSound(org.domi.furnace.api.audience.Sound sound, Entity entity, long seed) {
         java.util.Objects.requireNonNull(sound, "sound");
         java.util.Objects.requireNonNull(entity, "entity");

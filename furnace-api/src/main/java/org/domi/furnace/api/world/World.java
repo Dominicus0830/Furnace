@@ -283,6 +283,15 @@ public interface World {
         throw new UnsupportedOperationException("playSound");
     }
 
+    /**
+     * 제외할 플레이어가 있는 소리(바닐라 ServerLevel.playSeededSound(except, …) → PlayerList.broadcast): 이 차원 접속자 중 거리 제곱 &lt; range² 인 사람.
+     * except 는 받지 않고, CraftBukkit 처럼 except 를 못 보는(숨긴) 플레이어도 받지 않는다. range 는 소리의 SoundEvent.getRange(크기). 아무 스레드.
+     */
+    default void playSound(org.domi.furnace.api.audience.Sound sound, double x, double y, double z, long seed, double range,
+                           org.domi.furnace.api.entity.Player except) {
+        throw new UnsupportedOperationException("playSound");
+    }
+
     /** 씨앗을 서버 난수로 정한다. */
     default void playSound(org.domi.furnace.api.audience.Sound sound, double x, double y, double z) {
         playSound(sound, x, y, z, java.util.concurrent.ThreadLocalRandom.current().nextLong());

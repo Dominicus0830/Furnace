@@ -2098,6 +2098,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
 
         @Override
+        public synchronized org.domi.furnace.api.world.Aabb boundingBox() {
+            rethrowIfFailed();
+            return ApiBoxes.of(entity.boundingBox());
+        }
+
+        @Override
         public synchronized Object goalRef(Object ref) {
             return entity instanceof org.domi.furnace.server.entity.Mob m && m.compatGoalRefs != null ? m.compatGoalRefs.get(ref) : null;
         }

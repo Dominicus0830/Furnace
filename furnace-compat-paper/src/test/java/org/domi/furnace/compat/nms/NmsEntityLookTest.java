@@ -167,6 +167,40 @@ class NmsEntityLookTest {
         assertEquals(0.325F * 3, slime.getEyeHeight());
     }
 
+    /** 충돌 상자(바닐라 getBoundingBox — EntityDimensions.makeBoundingBox: 발 가운데에서 너비 반씩·키만큼): 플레이어, 월드의 좀비, 월드 밖 좀비(자리·아기 재생). */
+    @Test
+    void boundingBoxFollowsPositionAndSize() {
+        ServerPlayer p = bukkit.getHandle();
+        assertBox(p.getBoundingBox(), p.getX(), p.getY(), p.getZ(), 0.6F, p.getBbHeight());
+
+        CraftEntity zombie = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.ZOMBIE));
+        Entity z = zombie.getHandle();
+        on(() -> {
+            org.domi.furnace.api.internal.Internals.get().entityNow(zombie.furnaceHandle(), org.domi.furnace.server.entity.Zombie.class).setBaby(false);
+            assertBox(z.getBoundingBox(), at.x() + 0.5, at.y(), at.z() + 0.5, 0.6F, 1.95F);
+            z.setPos(at.x() + 1.25, at.y() + 2, at.z() - 0.5);
+            assertBox(z.getBoundingBox(), at.x() + 1.25, at.y() + 2, at.z() - 0.5, 0.6F, 1.95F);
+            zombie.remove();
+            return null;
+        });
+
+        Entity fresh = EntityType.ZOMBIE.create(world.getHandle());
+        assertBox(fresh.getBoundingBox(), 0, 0, 0, 0.6F, 1.95F);
+        fresh.setPos(10.5, 64, -3.25);
+        assertBox(fresh.getBoundingBox(), 10.5, 64, -3.25, 0.6F, 1.95F);
+        var baby = new net.minecraft.nbt.CompoundTag();
+        baby.putBoolean("IsBaby", true);
+        fresh.load(baby);
+        // 바닐라 load 는 Pos 가 없으면 자리를 0 으로 되돌린다(빈 목록의 getDouble = 0)
+        assertEquals(0.0, fresh.getX());
+        assertBox(fresh.getBoundingBox(), 0, 0, 0, 0.3F, 0.975F);
+    }
+
+    private static void assertBox(net.minecraft.world.phys.AABB b, double x, double y, double z, float width, float height) {
+        float f = width / 2.0F;
+        assertEquals(new net.minecraft.world.phys.AABB(x - f, y, z - f, x + f, y + height, z + f), b);
+    }
+
     /** 아이템 사용(바닐라 isUsingItem·getUsedItemHand·Paper startUsingItem(hand, force)·stopUsingItem)과 맞은 흔들림(animateHurt): 플레이어·월드 좀비·월드 밖 좀비. */
     @Test
     void useItemAndHurtAnimation() {
