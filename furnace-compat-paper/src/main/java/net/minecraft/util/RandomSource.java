@@ -9,6 +9,10 @@ public interface RandomSource {
 
     static RandomSource create() { return create(net.minecraft.world.level.levelgen.RandomSupport.generateUniqueSeed()); }
 
+    static RandomSource createThreadSafe() {
+        return new net.minecraft.world.level.levelgen.ThreadSafeLegacyRandomSource(net.minecraft.world.level.levelgen.RandomSupport.generateUniqueSeed());
+    }
+
     static RandomSource create(long seed) { return new net.minecraft.world.level.levelgen.LegacyRandomSource(seed); }
 
     static RandomSource createNewThreadLocalInstance() {

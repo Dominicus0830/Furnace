@@ -73,6 +73,9 @@ class Level {
     /** 바닐라 Level#random: 월드마다 하나인 난수원(씨앗 없는 {@code RandomSource.create()} — 바닐라 1.21.1 생성자와 같다, 2026-11-17 점검에서 {@code javap -c} 로 확인). */
     public final net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create();
 
+    /** Paper Level#threadSafeRandom: 월드마다 하나인 씨앗 없는 스레드 안전 난수원(Paper 1.21.1 {@code RandomSource.createThreadSafe()} 와 같다). */
+    public final net.minecraft.util.RandomSource threadSafeRandom = net.minecraft.util.RandomSource.createThreadSafe();
+
     /** 바닐라 Level#getRandom. */
     public net.minecraft.util.RandomSource getRandom() { return random; }
 

@@ -1529,6 +1529,7 @@ F	net/minecraft/world/level/GameType	SPECTATOR	Lnet/minecraft/world/level/GameTy
 F	net/minecraft/world/level/GameType	SURVIVAL	Lnet/minecraft/world/level/GameType;	16409	-
 C	net/minecraft/world/level/ItemLike	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/Level	1057	java/lang/Object	net/minecraft/world/level/LevelAccessor,java/lang/AutoCloseable	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/Level	levelData	Lnet/minecraft/world/level/storage/WritableLevelData;	17	-
 C	net/minecraft/world/level/LevelAccessor	1537	java/lang/Object	net/minecraft/world/level/CommonLevelAccessor,net/minecraft/world/level/LevelTimeAccess	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LevelHeightAccessor	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LevelReader	1537	java/lang/Object	net/minecraft/world/level/BlockAndTintGetter,net/minecraft/world/level/CollisionGetter,net/minecraft/world/level/SignalGetter,net/minecraft/world/level/biome/BiomeManager$NoiseBiomeSource	-	-	paper-server-1.21.1
@@ -1928,7 +1929,14 @@ C	net/minecraft/world/level/block/piston/PistonBaseBlock	33	net/minecraft/world/
 C	net/minecraft/world/level/block/piston/PistonHeadBlock	33	net/minecraft/world/level/block/DirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/state/BlockBehaviour	1057	java/lang/Object	net/minecraft/world/flag/FeatureElement	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/state/BlockBehaviour	dynamicShape	Z	20	-
+F	net/minecraft/world/level/block/state/BlockBehaviour	hasCollision	Z	17	-
+F	net/minecraft/world/level/block/state/BlockBehaviour	isRandomlyTicking	Z	20	-
+F	net/minecraft/world/level/block/state/BlockBehaviour	jumpFactor	F	20	-
+F	net/minecraft/world/level/block/state/BlockBehaviour	speedFactor	F	20	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	1057	net/minecraft/world/level/block/state/StateHolder	-	Lnet/minecraft/world/level/block/state/StateHolder<Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;>;	1033	paper-server-1.21.1
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	ignitedByLava	Z	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isRandomlyTicking	Z	2	-
 C	net/minecraft/world/level/block/state/BlockState	33	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/state/StateDefinition	33	java/lang/Object	-	<O:Ljava/lang/Object;S:Lnet/minecraft/world/level/block/state/StateHolder<TO;TS;>;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/state/StateHolder	1057	java/lang/Object	-	<O:Ljava/lang/Object;S:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1

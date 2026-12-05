@@ -91,6 +91,29 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
         return cols;
     }
 
+    private static int blockOf(int stateId) {
+        Blocks blocks = Blocks.get();
+        return stateId < 0 || stateId >= blocks.stateCount() ? -1 : blocks.blockOf(stateId);
+    }
+
+    @Override
+    public boolean blockHasCollision(int stateId) { int b = blockOf(stateId); return b >= 0 && BlockInfo.get().hasCollision(b); }
+
+    @Override
+    public float blockSpeedFactor(int stateId) { int b = blockOf(stateId); return b < 0 ? 1f : BlockInfo.get().speedFactor(b); }
+
+    @Override
+    public float blockJumpFactor(int stateId) { int b = blockOf(stateId); return b < 0 ? 1f : BlockInfo.get().jumpFactor(b); }
+
+    @Override
+    public boolean blockDynamicShape(int stateId) { int b = blockOf(stateId); return b >= 0 && BlockInfo.get().dynamicShape(b); }
+
+    @Override
+    public boolean blockRandomTicksProperty(int stateId) { int b = blockOf(stateId); return b >= 0 && BlockInfo.get().randomlyTicking(b); }
+
+    @Override
+    public boolean blockIgnitedByLava(int stateId) { int b = blockOf(stateId); return b >= 0 && BlockInfo.get().ignitedByLava(b); }
+
     @Override
     public double[] outlineBoxes(int stateId) {
         if (stateId < 0 || stateId >= Blocks.get().stateCount()) return new double[0];
