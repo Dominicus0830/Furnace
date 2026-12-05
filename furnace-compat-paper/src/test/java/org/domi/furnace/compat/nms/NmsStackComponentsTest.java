@@ -68,4 +68,24 @@ class NmsStackComponentsTest {
         assertEquals(2, s.getCount());
         assertEquals(net.minecraft.core.component.DataComponentPatch.EMPTY, s.getComponentsPatch());
     }
+
+    @Test
+    void itemEnchantmentsHaveTheVanillaShape() {
+        var e = net.minecraft.world.item.enchantment.ItemEnchantments.fromFurnace(
+                new org.domi.furnace.api.item.ItemEnchantments(java.util.Map.of("minecraft:sharpness", 3, "minecraft:unbreaking", 1), false));
+        assertFalse(e.showInTooltip);
+        var sharp = e.keySet().iterator().next();
+        assertEquals("minecraft:sharpness", sharp.getRegisteredName(), "바닐라 ENCHANTMENT_ORDER — 등록 이름순");
+        assertEquals(3, e.getLevel(sharp));
+        var m = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(e);
+        m.upgrade(sharp, 2);
+        assertEquals(3, m.getLevel(sharp), "upgrade 는 더 높을 때만");
+        m.upgrade(sharp, 300);
+        assertEquals(255, m.getLevel(sharp));
+        m.set(sharp, 0);
+        var out = m.toImmutable();
+        assertEquals(1, out.size());
+        assertFalse(out.showInTooltip);
+        org.junit.jupiter.api.Assertions.assertNotEquals(e, out);
+    }
 }
