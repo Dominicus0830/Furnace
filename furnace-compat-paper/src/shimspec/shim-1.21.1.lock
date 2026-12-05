@@ -2126,6 +2126,13 @@ C	net/minecraft/world/level/block/SoulFireBlock	33	net/minecraft/world/level/blo
 C	net/minecraft/world/level/block/SoulSandBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SoundType	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/block/SoundType
+M	net/minecraft/world/level/block/SoundType	getBreakSound	()Lnet/minecraft/sounds/SoundEvent;	1	-
+M	net/minecraft/world/level/block/SoundType	getFallSound	()Lnet/minecraft/sounds/SoundEvent;	1	-
+M	net/minecraft/world/level/block/SoundType	getHitSound	()Lnet/minecraft/sounds/SoundEvent;	1	-
+M	net/minecraft/world/level/block/SoundType	getPitch	()F	1	-
+M	net/minecraft/world/level/block/SoundType	getPlaceSound	()Lnet/minecraft/sounds/SoundEvent;	1	-
+M	net/minecraft/world/level/block/SoundType	getStepSound	()Lnet/minecraft/sounds/SoundEvent;	1	-
+M	net/minecraft/world/level/block/SoundType	getVolume	()F	1	-
 C	net/minecraft/world/level/block/SpawnerBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SpongeBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SporeBlossomBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -2305,6 +2312,7 @@ F	net/minecraft/world/level/block/state/BlockBehaviour	dynamicShape	Z	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	hasCollision	Z	17	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	isRandomlyTicking	Z	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	jumpFactor	F	20	-
+F	net/minecraft/world/level/block/state/BlockBehaviour	soundType	Lnet/minecraft/world/level/block/SoundType;	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	speedFactor	F	20	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	1057	net/minecraft/world/level/block/state/StateHolder	-	Lnet/minecraft/world/level/block/state/StateHolder<Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;>;	1033	paper-server-1.21.1
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	ignitedByLava	Z	18	-

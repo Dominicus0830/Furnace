@@ -250,6 +250,39 @@ public final class NmsBlockFields {
         throw new IllegalStateException("unknown skull kind " + n);
     }
 
+    private static volatile java.util.Map<String, net.minecraft.world.level.block.SoundType> soundTypes;
+
+    /**
+     * 바닐라 BlockBehaviour.soundType(블록 속성의 sound): 서버 블록 소리 표의 크기·높이·다섯 소리와 같은 바닐라 SoundType 상수(껍데기 정적 값).
+     * 바닐라 몸통이 {@code == SoundType.WOOD} 처럼 신원으로 견주므로 새 객체가 아니라 상수를 준다.
+     */
+    public static net.minecraft.world.level.block.SoundType soundType(net.minecraft.world.level.block.state.BlockBehaviour self) {
+        String t = NmsBlockStates.bridge().blockSoundType(stateId(self));
+        if (t == null) throw new IllegalStateException("block " + self + " has no sound type");
+        var m = soundTypes;
+        if (m == null) soundTypes = m = soundTypeConstants();
+        var c = m.get(t);
+        if (c == null) throw new IllegalStateException("no vanilla sound type " + t);
+        return c;
+    }
+
+    private static java.util.Map<String, net.minecraft.world.level.block.SoundType> soundTypeConstants() {
+        java.util.Map<String, net.minecraft.world.level.block.SoundType> m = new java.util.HashMap<>();
+        for (java.lang.reflect.Field f : net.minecraft.world.level.block.SoundType.class.getFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != net.minecraft.world.level.block.SoundType.class) continue;
+            try {
+                var c = (net.minecraft.world.level.block.SoundType) f.get(null);
+                if (c == null) continue;
+                // 서버 표와 같은 꼴(float 의 문자열 + 소리 이름). 같은 꼴 상수가 둘이면 앞 선언(바닐라 블록이 쓰는 쪽은 정답기가 확인)
+                m.putIfAbsent(c.getVolume() + " " + c.getPitch() + " " + c.getBreakSound().getLocation() + " " + c.getStepSound().getLocation() + " "
+                        + c.getPlaceSound().getLocation() + " " + c.getHitSound().getLocation() + " " + c.getFallSound().getLocation(), c);
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return java.util.Map.copyOf(m);
+    }
+
     private static String param(Block self, String name) {
         String v = NmsBlockStates.bridge().blockParam(stateId(self), name);
         if (v == null) throw new IllegalStateException("block " + self + " has no definition parameter " + name);

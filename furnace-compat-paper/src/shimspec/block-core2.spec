@@ -8,6 +8,7 @@ class net.minecraft.world.level.block.state.BlockBehaviour
   dynamicShape:Z => NmsBlockFields.dynamicShape pure
   isRandomlyTicking:Z => NmsBlockFields.isRandomlyTicking pure
   drops:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.drops pure
+  soundType:Lnet/minecraft/world/level/block/SoundType; => NmsBlockFields.soundType pure   # 블록 속성의 sound(서버 블록 소리 표 → 바닐라 상수)
 class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
   ignitedByLava:Z => NmsBlockFields.ignitedByLava pure
   liquid:Z => NmsBlockFields.stateLiquid pure
@@ -135,4 +136,11 @@ ref net.minecraft.world.level.block.SkullBlock$Types
   values
   getSerializedName
 ref net.minecraft.world.level.block.SoundType
+  getVolume
+  getPitch
+  getBreakSound
+  getStepSound
+  getPlaceSound
+  getHitSound
+  getFallSound
 ref net.minecraft.world.level.block.state.properties.BlockSetType$PressurePlateSensitivity
