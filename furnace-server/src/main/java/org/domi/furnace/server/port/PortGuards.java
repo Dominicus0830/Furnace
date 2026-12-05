@@ -139,6 +139,92 @@ public final class PortGuards {
         }
     }
 
+    /**
+     * check=menu: 그 플레이어의 열린 창(번호가 같은 것)에 task 를 메뉴 잠금 안에서 돌린다(설계 6.1).
+     * <ul>
+     *   <li><b>R1</b> 잠금을 쥔 채 다른 스레드를 기다리지 않는다. 블록에 매이지 않은 창은 지금 스레드에서 바로 잠그고 돈다. 블록에 매인 창(상자·제작대)은
+     *       그 칸의 주인 region 스레드에서 잠그고 돈다 — 지금 스레드가 주인이면 바로, 틱 스레드(전역·다른 region)면 교착을 피해 {@link ThreadOwnershipException},
+     *       틱 스레드가 아니면 잠금 없이 그 region 에 넘기고 최대 {@value #WAIT_SECONDS}초 기다린다(서버 클릭 처리의 runOnBlockRegion 과 같은 순서:
+     *       region 스레드 위에서 메뉴 잠금).</li>
+     *   <li><b>R2</b> 다른 플레이어 잠금을 겹쳐 잡는 조건은 {@code MenuLock.hold()} 가 본다.</li>
+     *   <li>그 사이 창이 닫히거나 바뀌었으면, 블록 매인 창의 청크가 내려갔으면 {@link PortRefused}(정직하게 — 서버 클릭 처리처럼 닫지는 않는다).</li>
+     * </ul>
+     */
+    public static <T> T onMenu(org.domi.furnace.api.entity.Player handle, int containerId, String what,
+                               Function<org.domi.furnace.server.menu.AbstractContainerMenu, T> task) {
+        java.util.Objects.requireNonNull(handle, "player");
+        if (!(handle instanceof org.domi.furnace.server.plugin.PlayerHandle ph)) {
+            throw new PortRefused(what, "not a player of this Furnace server: " + handle);
+        }
+        var p = ph.handle();
+        if (p.isDetached() || p.inventoryHost() == null) throw new PortRefused(what, "the player is not connected: " + p.name());
+        var first = openMenu(p, containerId, what);
+        int[] bp = first.containerBlockPos();
+        if (bp == null) {
+            try (var held = p.menuLock().hold()) {
+                return task.apply(openMenu(p, containerId, what));
+            }
+        }
+        var world = ph.serverWorldNow();
+        if (world == null) throw new PortRefused(what, "the world of " + p.name() + " is not loaded");
+        int cx = bp[0] >> 4, cz = bp[2] >> 4;
+        var owner = world.regionizer().ownerOf(cx, cz);
+        if (owner != null && owner.isOwnerThread()) return onBlockRegion(owner, p, containerId, bp, what, task);
+        if (isTickThread()) {
+            throw new ThreadOwnershipException(what + ": the window of " + p.name() + " belongs to the block at " + bp[0] + ", " + bp[1] + ", " + bp[2]
+                    + ", which another region owns - a region or global thread cannot wait for another region (deadlock); call it on that region (current thread: "
+                    + Thread.currentThread().getName() + ")");
+        }
+        CompletableFuture<Object> f = new CompletableFuture<>();
+        CommandDrainGate.enterScope();   // 기다리는 왕복이 명령 배수 예산을 쓴다(atPos 와 같다)
+        try {
+            world.runAt(bp[0], bp[2], region -> {
+                try {
+                    f.complete(onBlockRegion(region, p, containerId, bp, what, task));
+                } catch (Throwable t) {
+                    f.completeExceptionally(t);
+                }
+            });
+        } finally {
+            CommandDrainGate.exitScope();
+        }
+        try {
+            @SuppressWarnings("unchecked") T t = (T) f.get(WAIT_SECONDS, TimeUnit.SECONDS);
+            return t;
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new PortRefused(what, "interrupted while waiting for the region of the window of " + p.name());
+        } catch (ExecutionException ex) {
+            if (ex.getCause() instanceof RuntimeException re) throw re;
+            if (ex.getCause() instanceof Error e) throw e;
+            throw new PortRefused(what, "failed on the region thread of the window of " + p.name() + ": " + ex.getCause());
+        } catch (TimeoutException ex) {
+            throw new PortRefused(what, "the region of the window of " + p.name() + " did not answer within " + WAIT_SECONDS + " seconds");
+        }
+    }
+
+    /** 블록 매인 창: 그 칸의 주인 region 스레드에서 메뉴 잠금을 잡고(R1) 창이 그대로·청크가 올라와 있을 때만 task 를 문맥 안에서 돌린다. */
+    private static <T> T onBlockRegion(Region region, org.domi.furnace.server.entity.Player p, int containerId, int[] bp, String what,
+                                       Function<org.domi.furnace.server.menu.AbstractContainerMenu, T> task) {
+        try (var held = p.menuLock().hold()) {
+            var m = openMenu(p, containerId, what);
+            if (!region.chunkLoaded(org.domi.furnace.server.world.ChunkPos.ofBlock(bp[0], bp[2]))) {
+                throw new PortRefused(what, "the chunk of the block of this window is not loaded (" + bp[0] + ", " + bp[1] + ", " + bp[2] + ")");
+            }
+            Object[] out = new Object[1];
+            org.domi.furnace.server.world.MenuBlockContext.runIn(region, () -> out[0] = task.apply(m));
+            @SuppressWarnings("unchecked") T t = (T) out[0];
+            return t;
+        }
+    }
+
+    /** 그 플레이어의 열린 창(번호가 같은 것). 인벤토리 창(0)은 다른 창이 열려 있어도 있다. 닫혔거나 바뀌었으면 PortRefused. */
+    private static org.domi.furnace.server.menu.AbstractContainerMenu openMenu(org.domi.furnace.server.entity.Player p, int containerId, String what) {
+        var m = containerId == 0 ? p.inventoryMenu() : p.containerMenu();
+        if (m == null || m.containerId != containerId) throw new PortRefused(what, "the window " + containerId + " of " + p.name() + " is no longer open");
+        return m;
+    }
+
     /** 전역·region 틱 스레드인가(서로 기다리면 교착인 스레드). */
     static boolean isTickThread() {
         return GlobalThread.isGlobalThread() || RegionThread.isRegionThread() || Regionizer.isRegionWorkerThread();

@@ -36,6 +36,8 @@ public final class PortSpec {
      *   <li>blockentity — 월드에 있는 블록 엔티티(짝 + 월드 + 제 자리). 검사 pos: 제 자리 칸의 주인 region 에서 서버 블록 엔티티를 받는다.</li>
      *   <li>value:v2 — 숨은 상태를 서버 객체 하나가 들고 스스로 잠그는 값 객체(설계 4.2 V2, 첫 줄은 월드 경계). shim 이 짝 열쇠(서버 객체, 또는 그 객체를
      *       가진 api 월드)를 내고 서버가 그 객체를 찾는다. 검사 any 만(서버 클래스는 {@link #VALUE_SERVER}, 부르는 서버 메서드는 {@code @PortAnyThread}).</li>
+     *   <li>menu — 서버가 연 창의 보기(shim 이 플레이어 핸들 + 창 번호를 낸다). 서버가 그 플레이어의 창을 찾아 줄의 서버 클래스인지 확인한다. 검사 menu(첫 판은
+     *       원시형·String 인자만 — 아이템·플레이어·컨테이너 kind 는 다음 PR).</li>
      * </ul>
      */
     public enum Recv {
@@ -46,7 +48,8 @@ public final class PortSpec {
         BLOCKENTITY("blockentity", Set.of(Check.POS)),
         VALUE("value:v2", Set.of(Check.ANY)),
         /** 값 레코드(V1) 자신 — 중립 레코드로 복사해 넘기고 서버가 서버 레코드로 바꿔 부른다. 검사 pure(복사 값이라 스레드 소유가 없다). */
-        RECORD("value", Set.of(Check.PURE));
+        RECORD("value", Set.of(Check.PURE)),
+        MENU("menu", Set.of(Check.MENU));
 
         public final String kind;
         public final Set<Check> checks;
@@ -403,6 +406,7 @@ public final class PortSpec {
         if (recv != null && !recv.checks.contains(m.check())) {
             problems.add(w + ": instance lines on kind=" + cls.kind() + " use check=" + String.join("|", recv.checks.stream().map(c -> c.text).sorted().toList()));
         }
+        if (m.check() == Check.MENU && recv != Recv.MENU) problems.add(w + ": check=menu needs an instance line on a kind=menu class");
         if (m.check() == Check.ENTITY && recv != Recv.ENTITY && recv != Recv.CHILD) problems.add(w + ": check=entity needs an instance line on a kind=entity or kind=child class");
         if (recv == Recv.RECORD && cls.value() == null) {
             problems.add(w + ": instance lines on kind=value need a 'value " + cls.nms() + " = ...' declaration (the neutral record the bridge copies it into)");
@@ -458,6 +462,13 @@ public final class PortSpec {
                     if (k != Kind.PRIM && k != Kind.STRING) problems.add(w + ": check=entity takes only primitive and String arguments for now, not " + t);
                 }
             }
+            case MENU -> {
+                // 첫 판: 인자는 원시형·String 뿐(ItemStack·Player·Container 를 받는 줄은 그 kind 를 처음 쓰는 PR 에서)
+                for (String t : m.params()) {
+                    Kind k = kindOf(t);
+                    if (k != Kind.PRIM && k != Kind.STRING) problems.add(w + ": check=menu takes only primitive and String arguments for now, not " + t);
+                }
+            }
             default -> problems.add(w + ": check=" + m.check().text + " is not available yet - port bridge P2");
         }
         if (levels > 0 && m.check() != Check.POS) problems.add(w + ": a level argument needs check=pos");
@@ -496,6 +507,7 @@ public final class PortSpec {
             case BLOCKENTITY -> "OWIII";
             case VALUE -> "O";
             case RECORD -> "V" + c.value().nms();
+            case MENU -> "PI";
             default -> "I";
         });
         for (int i = 0; i < m.params().size(); i++) b.append(switch (m.pk(i)) {

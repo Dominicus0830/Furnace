@@ -54,6 +54,14 @@ public final class PortKinds {
         return type.cast(child);
     }
 
+    /** menu 받는 쪽(메뉴 잠금 안에서): 찾은 서버 창이 그 줄의 서버 클래스인가. 아니면(그 shim 이 말하는 창 종류가 이 서버의 창과 다름) PortRefused. */
+    public static <T> T menu(org.domi.furnace.server.menu.AbstractContainerMenu m, Class<T> type, String what) {
+        if (!type.isInstance(m)) {
+            throw new PortRefused(what, "the window is a " + m.getClass().getSimpleName() + " on this server, not a " + type.getSimpleName());
+        }
+        return type.cast(m);
+    }
+
     /** block 인자: 종류 객체의 첫 상태 번호(껍데기 Block.furnaceBaseStateId) → 서버 블록 번호(서버 동작 코드가 scheduleTick·blockEvent 에 넘기는 그 번호). */
     public static int block(int baseState, String what) {
         if (baseState < 0 || baseState >= Blocks.get().stateCount()) throw new PortRefused(what, "unknown block state number " + baseState);
