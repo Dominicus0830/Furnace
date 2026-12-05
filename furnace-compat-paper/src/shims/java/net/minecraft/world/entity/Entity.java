@@ -356,9 +356,9 @@ class Entity {
 
     /**
      * 바닐라 getBoundingBox: 지금 충돌 상자(사본). 월드의 엔티티는 주인 스레드에서 서버 값, 플레이어는 아무 스레드에서 최근 값(Paper 처럼 경쟁 읽기),
-     * 아직 월드에 없는 엔티티는 기록을 재생한 서버 엔티티의 값.
+     * 아직 월드에 없는 엔티티는 기록을 재생한 서버 엔티티의 값. Paper 는 final 이지만 상속 가능 shim 이라 바닐라처럼 final 이 아니다.
      */
-    public final net.minecraft.world.phys.AABB getBoundingBox() {
+    public net.minecraft.world.phys.AABB getBoundingBox() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getBoundingBox");
         org.domi.furnace.api.world.Aabb b;
         Detached d = detached;
