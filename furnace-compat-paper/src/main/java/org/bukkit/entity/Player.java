@@ -4,7 +4,20 @@ import java.net.InetSocketAddress;
 import org.bukkit.OfflinePlayer;
 
 /** 접속 중인 플레이어. 소리·입자는 H4 묶음 C. */
-public interface Player extends HumanEntity, org.bukkit.conversations.Conversable, OfflinePlayer, org.bukkit.plugin.messaging.PluginMessageRecipient {
+public interface Player extends HumanEntity, org.bukkit.conversations.Conversable, OfflinePlayer, org.bukkit.plugin.messaging.PluginMessageRecipient,
+        net.kyori.adventure.identity.Identified, net.kyori.adventure.bossbar.BossBarViewer {
+
+    /** Paper: 이 플레이어 UUID 의 Adventure 신원. */
+    @Override
+    default net.kyori.adventure.identity.Identity identity() { return net.kyori.adventure.identity.Identity.identity(getUniqueId()); }
+
+    /** Paper: 이 플레이어에게 {@code showBossBar} 로 보인 Adventure 보스바(바꿀 수 없는 보기). */
+    @Override
+    Iterable<? extends net.kyori.adventure.bossbar.BossBar> activeBossBars();
+
+    /** Paper: 서명된 책(WRITTEN_BOOK) 화면을 연다. 인벤토리는 바뀌지 않는다. */
+    void openBook(org.bukkit.inventory.ItemStack book);
+
 
     /** 이 플레이어의 프로필(Paper 형). 접속 때 받은 속성(스킨)을 복사해 담은 값 복사본이다 — 고쳐도 접속한 플레이어의 프로필은 바뀌지 않는다. */
     @Override
