@@ -294,6 +294,31 @@ class PortBridgeLevelReadsTest {
     }
 
     @Test
+    void hasChunksAtFollowsTheLoadedChunkTableFromAnyThread() {
+        // baseX/baseZ 칸의 청크는 forceload 로 로드됨, 아주 먼 곳은 로드되지 않음
+        int far = baseX + 16 * 5000;
+        for (boolean global : new boolean[] {false, true}) {
+            java.util.function.Supplier<boolean[]> read = () -> new boolean[] {
+                    LevelChunkStoragePorts.LevelReader$hasChunksAt(level, baseX, baseZ, baseX + 15, baseZ + 15),
+                    LevelChunkStoragePorts.LevelReader$hasChunksAt(level, baseX, baseZ, baseX + 16, baseZ + 15),   // 옆 청크가 걸치면(로드 안 됨) 거짓일 수 있다 — 아래서 서버 값과 견준다
+                    LevelChunkStoragePorts.LevelReader$hasChunksAt(level, far, baseZ, far + 3, baseZ + 3),
+                    LevelChunkStoragePorts.LevelReader$hasChunksAt$2(level, baseX, 0, baseZ, baseX + 15, 10, baseZ + 15),
+                    LevelChunkStoragePorts.LevelReader$hasChunksAt$2(level, baseX, 5000, baseZ, baseX + 15, 6000, baseZ + 15),   // 월드 높이 위 → 거짓
+                    LevelChunkStoragePorts.LevelReader$hasChunksAt$2(level, baseX, -5000, baseZ, baseX + 15, -4000, baseZ + 15),   // 월드 높이 아래 → 거짓
+                    LevelChunkStoragePorts.LevelReader$hasChunksAt$3(level, new BlockPos(baseX, 0, baseZ), new BlockPos(baseX + 15, 10, baseZ + 15))};
+            boolean[] got = global ? server.onGlobal(read::get) : read.get();
+            org.domi.furnace.server.world.World w = server.internals().world().regionizer().ownerOf(baseX >> 4, baseZ >> 4).level().world();
+            assertTrue(got[0], "loaded chunk");
+            assertEquals(w.isChunkLoaded((baseX + 16) >> 4, baseZ >> 4) && w.isChunkLoaded(baseX >> 4, baseZ >> 4), got[1], "neighbour chunk follows the table");
+            assertFalse(got[2], "far chunk is not loaded");
+            assertTrue(got[3], "loaded chunk within the height range");
+            assertFalse(got[4], "above the build height");
+            assertFalse(got[5], "below the build height");
+            assertTrue(got[6], "BlockPos form");
+        }
+    }
+
+    @Test
     void isDebugFollowsTheWorldKindFromAnyThread() {
         org.domi.furnace.server.world.World w = server.internals().world().regionizer().ownerOf(baseX >> 4, baseZ >> 4).level().world();
         assertEquals(w.isDebugLevel(), LevelChunkStoragePorts.Level$isDebug(level), "test thread");

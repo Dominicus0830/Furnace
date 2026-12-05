@@ -25,3 +25,7 @@
 - `StructurePiece.reorient(BlockGetter, BlockPos, BlockState)`: 서버 `block.StructureRules.reorient`(BlockLevel 위 — 기존 `world.gen.structure.StructurePiece.reorientChest` 는 생성기 PostCtx 판이라 따로 둠). Paper 1.21.1 소스 줄 대조(이웃 4칸 상자면 그대로·꽉 찬 가림 블록이 하나면 반대쪽·아니면 반대→시계→반대). `isSolidRender` 는 `B.isFullOcclusion`(가림 + 꽉 찬 모양). facing 없는 상태는 바닐라처럼 IllegalArgumentException. 시험: 이웃 조합 7가지(상자·돌 하나/둘/없음 포함).
 - `WorldBorder.clampToBounds(DDD)`·`(BlockPos)`: 서버 `WorldBorder.clampToBounds`(containing = floor, 상한은 max-1, @PortAnyThread). 이를 잇느라 **반환 kind pos**(asLong)와 any 줄의 자리 인자를 더함(`kinds/pos-return.md`).
 - 못 연 것: `Level#getBlockRandomPos`(레벨마다 `randValue` 상태를 올리는데 서버에 그 값이 없다 — 칸 인자도 없어 region 을 못 정함), `Level#tickBlockEntities`·`prepareWeather`·`setSpawnSettings`(서버 월드가 틱 루프 안에서 스스로 함).
+
+## 8차(LevelReader.hasChunksAt 세 꼴)
+- `hasChunksAt(IIII)`·`(IIIIII)`·`(BlockPos, BlockPos)`: 바닐라(Paper 1.21.1 소스와 같음)는 블록 범위 → 청크 좌표(>>4)의 모든 칸이 `hasChunk`(= `ServerChunkCache.getChunkNow != null`, 로드된 FULL 청크)여야 참, 여섯 인자·BlockPos 꼴은 먼저 높이가 월드 높이와 겹치는지 본다. 앞서 "다중 region 이라 못 연다"고 했으나 서버 `World.isChunkLoaded` 가 월드 전체 로드 표를 어느 스레드에서든 읽으므로(최근 값) 지역 소유와 무관하게 `check=any` 로 열린다 — 정정. 서버 `World.hasChunksAt`·`hasChunksAtPos`(@PortAnyThread). BlockPos 꼴은 인자 모양이 여섯 인자 꼴과 같아 다리 이름이 겹쳐 서버 이름만 다르게 했다.
+- 여전히 못 연 것: `shouldTickBlocksAt`(청크 틱 범위 — 서버 수명 규칙), `getChunkForCollisions`(청크 객체 반환 kind 없음), `LightEngine#getState`·`getDebugData`(빛 엔진 내부).
