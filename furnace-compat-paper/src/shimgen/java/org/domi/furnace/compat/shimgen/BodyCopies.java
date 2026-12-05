@@ -7,6 +7,9 @@
 //   클래스·그 조상의 필드는 비어 있으므로 안 된다). 필드 리다이렉트 거울은 안 된다.
 // - 람다는 같은 클래스의 합성 몸통(lambda$…)도 같이 옮기되 손 shim 의 javac 람다와 이름이 겹치지 않게 lambda$copy$… 로 바꾼다.
 // - 한 번 걸러진 메서드에 기대는 메서드도 걸러진다(가장 큰 고정점: 서로 부르는 메서드도 함께 살아남는다).
+// - 값 없는 정적 필드(2차): Paper <clinit> 을 스택이 빈 자리마다 잘라, 그 필드만 넣는 곧은 조각(분기·지역 변수·try 없음)을 메서드처럼
+//   같은 고정점에 넣는다. 살아남은 조각은 Paper 순서대로 껍데기 <clinit> 끝(return 앞)에 붙는다. 클래스 초기화 때 도는 코드라
+//   게임 레지스트리 등록(Registry.register*)·스레드·실행기를 (Paper 몸통을 따라가며) 닿는 조각은 넣지 않는다 — 그런 값은 서버 객체에 잇는 연결 줄 몫.
 // 설계·규칙: docs/feature-parity/context-notes/2026-12-05-body-copies.md
 package org.domi.furnace.compat.shimgen;
 
@@ -46,6 +49,18 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.MultiANewArrayInsnNode;
 import org.objectweb.asm.tree.TryCatchBlockNode;
 import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.IincInsnNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LookupSwitchInsnNode;
+import org.objectweb.asm.tree.TableSwitchInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
+import org.objectweb.asm.tree.analysis.Analyzer;
+import org.objectweb.asm.tree.analysis.AnalyzerException;
+import org.objectweb.asm.tree.analysis.BasicInterpreter;
+import org.objectweb.asm.tree.analysis.BasicValue;
+import org.objectweb.asm.tree.analysis.Frame;
 
 final class BodyCopies {
     /** Paper 서버 jar(캐시 work/paper-server-mojmap.jar) 경로 — 없으면 복사하지 않는다. */
@@ -105,6 +120,16 @@ final class BodyCopies {
     private final Set<Key> alive = new LinkedHashSet<>();
     private final Map<Key, String> removedWhy = new HashMap<>();
     private final Map<Key, String> removedOn = new HashMap<>();
+    /** 정적 초기화 조각: 키(이름 "<clinit>", 서술자 "#번호") → 곧은 몸통(끝에 return). */
+    private final Map<Key, MethodNode> slices = new HashMap<>();
+    /** 조각이 넣는 필드(이름:서술자). */
+    private final Map<Key, List<String>> sliceFields = new HashMap<>();
+    /** "클래스.이름:서술자" → 그 필드를 넣는 조각. */
+    private final Map<String, Key> fieldSlice = new HashMap<>();
+    /** 조각을 붙일 클래스의 Paper <clinit> 최대 스택(조각 하나의 상한). */
+    private final Map<String, Integer> clinitStack = new HashMap<>();
+    int copiedStatics;
+    int staticCandidates;
     /** 결과: 클래스 → 옮긴 메서드(람다 포함). */
     final Map<String, List<Key>> copied = new TreeMap<>();
     int copiedShells;
@@ -151,6 +176,7 @@ final class BodyCopies {
             Model m = model(n);
             if (m == null || m.initTrap || hierarchyDiffers(n)) continue;
             boolean isEnum = (m.access & Opcodes.ACC_ENUM) != 0;
+            if (!isEnum) planSlices(n, m);
             for (String k : m.shellMethods) {
                 int acc = m.methods.get(k);
                 if ((acc & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) continue;
@@ -169,7 +195,7 @@ final class BodyCopies {
                 alive.add(key);
             }
         }
-        candidates = alive.size();
+        candidates = alive.size() - slices.size();
         // 몸통 분석(람다는 발견되는 대로 후보에 더한다)
         ArrayDeque<Key> todo = new ArrayDeque<>(alive);
         while (!todo.isEmpty()) {
@@ -195,6 +221,7 @@ final class BodyCopies {
         for (Key k : emit) {
             copied.computeIfAbsent(k.owner(), x -> new ArrayList<>()).add(k);
             if (isLambda(k)) copiedLambdas++;
+            else if (isSlice(k)) copiedStatics += sliceFields.get(k).size();
             else if (g.shells.contains(k.owner())) copiedShells++;
             else copiedMerged++;
         }
@@ -242,6 +269,271 @@ final class BodyCopies {
     }
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
+
+    private static boolean isSlice(Key k) { return k.name().equals("<clinit>"); }
+
+    /**
+     * Paper <clinit> 을 스택이 빈 자리마다 잘라 값 없는 정적 필드를 넣는 조각을 후보로 올린다. 조각은 곧아야 하고(분기·지역 변수·try·throw 없음),
+     * 자기 클래스 필드에 넣는 것이 전부 값 없는 껍데기 필드여야 하며, 그 필드는 Paper <clinit> 에서 한 번만 넣어져야 한다.
+     */
+    private void planSlices(String n, Model m) {
+        Set<String> want = new HashSet<>();
+        for (String f : m.shellFields) if ((m.fields.get(f) & Opcodes.ACC_STATIC) != 0) want.add(f);
+        if (want.isEmpty()) return;
+        ClassNode pc = paperNode(n);
+        MethodNode cl = null;
+        if (pc != null) for (MethodNode mn : pc.methods) if (mn.name.equals("<clinit>")) cl = mn;
+        if (cl == null || !singleExit(n)) return;
+        Frame<BasicValue>[] fr;
+        try {
+            fr = new Analyzer<>(new BasicInterpreter()).analyze(n, cl);
+        } catch (AnalyzerException e) {
+            return;
+        }
+        AbstractInsnNode[] ins = cl.instructions.toArray();
+        boolean[] inTry = new boolean[ins.length];
+        for (TryCatchBlockNode tc : cl.tryCatchBlocks) {
+            for (int i = cl.instructions.indexOf(tc.start); i < cl.instructions.indexOf(tc.end); i++) inTry[i] = true;
+        }
+        // 분기가 건너가는 자리는 경계가 아니다(스택이 비어 있어도 — 삼항 연산의 한쪽 가지만 잘리지 않게)
+        boolean[] crossed = new boolean[ins.length + 1];
+        for (int j = 0; j < ins.length; j++) {
+            List<org.objectweb.asm.tree.LabelNode> targets = new ArrayList<>();
+            switch (ins[j]) {
+                case JumpInsnNode ji -> targets.add(ji.label);
+                case TableSwitchInsnNode ts -> { targets.add(ts.dflt); targets.addAll(ts.labels); }
+                case LookupSwitchInsnNode ls -> { targets.add(ls.dflt); targets.addAll(ls.labels); }
+                default -> { }
+            }
+            for (var t : targets) {
+                int ti = cl.instructions.indexOf(t);
+                for (int x = Math.min(j, ti) + 1; x <= Math.max(j, ti); x++) crossed[x] = true;
+            }
+        }
+        for (TryCatchBlockNode tc : cl.tryCatchBlocks) {
+            int h = cl.instructions.indexOf(tc.handler);
+            for (int x = cl.instructions.indexOf(tc.start) + 1; x <= Math.max(h, cl.instructions.indexOf(tc.end)); x++) crossed[x] = true;
+        }
+        Map<String, Integer> puts = new HashMap<>();
+        for (AbstractInsnNode in : ins) {
+            if (in instanceof FieldInsnNode fi && fi.getOpcode() == Opcodes.PUTSTATIC && fi.owner.equals(n)) puts.merge(fi.name + ":" + fi.desc, 1, Integer::sum);
+        }
+        List<AbstractInsnNode> cur = new ArrayList<>();
+        boolean bad = false;
+        int idx = 0;
+        for (int i = 0; i <= ins.length; i++) {
+            AbstractInsnNode in = i < ins.length ? ins[i] : null;
+            boolean real = in != null && in.getOpcode() >= 0;
+            if (in == null || (real && !crossed[i] && fr[i] != null && fr[i].getStackSize() == 0)) {
+                if (!cur.isEmpty() && !bad) addSlice(n, idx++, cur, want, puts, cl.maxStack);
+                cur = new ArrayList<>();
+                bad = false;
+            }
+            if (!real) continue;
+            int op = in.getOpcode();
+            if (fr[i] == null || inTry[i] || in instanceof JumpInsnNode || in instanceof TableSwitchInsnNode || in instanceof LookupSwitchInsnNode
+                    || in instanceof VarInsnNode || in instanceof IincInsnNode || op == Opcodes.ATHROW || (op >= Opcodes.IRETURN && op <= Opcodes.RETURN)) {
+                bad = true;
+            }
+            cur.add(in);
+        }
+    }
+
+    private void addSlice(String n, int idx, List<AbstractInsnNode> code, Set<String> want, Map<String, Integer> puts, int maxStack) {
+        List<String> fields = new ArrayList<>();
+        for (AbstractInsnNode in : code) {
+            if (in instanceof FieldInsnNode fi && fi.getOpcode() == Opcodes.PUTSTATIC && fi.owner.equals(n)) {
+                String f = fi.name + ":" + fi.desc;
+                if (!want.contains(f) || puts.getOrDefault(f, 0) != 1) return;   // 값 있는 필드를 덮거나 여러 번 넣는 조각은 안 된다
+                // 바닐라가 초기화 뒤에 바꾸는 상태(캐시·모음·카운터, 다른 곳에서 다시 넣는 필드)는 처음 값이 지금 값이 아니다 — 서버 쪽 객체에 잇는 몫
+                if (mutableState(fi.desc) || writtenOutsideClinit().contains(n + "." + f)) return;
+                fields.add(f);
+            }
+        }
+        if (fields.isEmpty()) return;   // 필드에 넣지 않는 조각(부수 효과만)은 옮기지 않는다
+        Key k = new Key(n, "<clinit>", "#" + idx);
+        MethodNode mn = new MethodNode(Opcodes.ASM9, Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        for (AbstractInsnNode in : code) mn.instructions.add(in.clone(Map.of()));
+        mn.instructions.add(new InsnNode(Opcodes.RETURN));
+        mn.maxStack = maxStack;
+        slices.put(k, mn);
+        sliceFields.put(k, fields);
+        for (String f : fields) fieldSlice.put(n + "." + f, k);
+        clinitStack.merge(n, maxStack, Math::max);
+        alive.add(k);
+        staticCandidates += fields.size();
+    }
+
+    /** 담긴 것이 바뀌는 형식(모음·동시성·원자 카운터·ThreadLocal·StringBuilder). */
+    static boolean mutableState(String desc) {
+        if (!desc.startsWith("L")) return false;
+        String n = desc.substring(1, desc.length() - 1);
+        return MUTABLE.contains(n) || n.startsWith("java/util/concurrent/");
+    }
+
+    static final Set<String> MUTABLE = Set.of(
+            "java/util/Map", "java/util/HashMap", "java/util/LinkedHashMap", "java/util/TreeMap", "java/util/IdentityHashMap", "java/util/WeakHashMap", "java/util/EnumMap",
+            "java/util/SortedMap", "java/util/NavigableMap", "java/util/List", "java/util/ArrayList", "java/util/LinkedList", "java/util/Set", "java/util/HashSet",
+            "java/util/LinkedHashSet", "java/util/TreeSet", "java/util/EnumSet", "java/util/SortedSet", "java/util/NavigableSet", "java/util/Collection", "java/util/Queue",
+            "java/util/Deque", "java/util/ArrayDeque", "java/util/PriorityQueue", "java/util/Vector", "java/util/Stack", "java/util/Hashtable", "java/util/BitSet",
+            "java/lang/ThreadLocal", "java/lang/InheritableThreadLocal", "java/lang/StringBuilder", "java/lang/StringBuffer");
+
+    private Set<String> putOutside;
+
+    /** Paper jar 에서 <clinit> 밖(다른 메서드)이 PUTSTATIC 하는 필드 "클래스.이름:서술자" — 한 번 훑는다. */
+    private Set<String> writtenOutsideClinit() {
+        if (putOutside != null) return putOutside;
+        putOutside = new HashSet<>();
+        var en = paper.entries();
+        while (en.hasMoreElements()) {
+            ZipEntry e = en.nextElement();
+            String name = e.getName();
+            if (!name.endsWith(".class") || !(name.startsWith("net/minecraft/") || name.startsWith("com/mojang/"))) continue;
+            try (InputStream in = paper.getInputStream(e)) {
+                new ClassReader(in.readAllBytes()).accept(new ClassVisitor(Opcodes.ASM9) {
+                    @Override
+                    public MethodVisitor visitMethod(int access, String mName, String descriptor, String signature, String[] exceptions) {
+                        if (mName.equals("<clinit>")) return null;
+                        return new MethodVisitor(Opcodes.ASM9) {
+                            @Override
+                            public void visitFieldInsn(int opcode, String owner, String fName, String fDesc) {
+                                if (opcode == Opcodes.PUTSTATIC) putOutside.add(owner + "." + fName + ":" + fDesc);
+                            }
+                        };
+                    }
+                }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            } catch (IOException x) {
+                throw new java.io.UncheckedIOException(x);
+            }
+        }
+        return putOutside;
+    }
+
+    /** 생성 결과의 <clinit> 이 없거나 return 이 하나뿐이다(조각을 그 앞에 붙인다). */
+    private boolean singleExit(String n) {
+        ClassNode cn = new ClassNode();
+        new ClassReader(out.get(n)).accept(cn, ClassReader.SKIP_DEBUG);
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("<clinit>")) continue;
+            int r = 0;
+            for (AbstractInsnNode in : mn.instructions) if (in.getOpcode() == Opcodes.RETURN) r++;
+            return r == 1;
+        }
+        return true;
+    }
+
+    /** 클래스 초기화 때 돌면 안 되는 JDK 호출(스레드·실행기 — 서버가 직접 다룬다). "#*" 는 그 클래스 전부. */
+    static final Set<String> INIT_DENIED = Set.of(
+            "java/lang/Thread#<init>", "java/lang/Thread#start", "java/lang/Thread#ofPlatform", "java/lang/Thread#ofVirtual", "java/util/concurrent/Executors#*",
+            "java/util/concurrent/ForkJoinPool#<init>", "java/util/concurrent/ThreadPoolExecutor#<init>", "java/util/concurrent/ScheduledThreadPoolExecutor#<init>",
+            "java/util/Timer#<init>");
+
+    private final Map<String, String> effectMemo = new HashMap<>();
+    private final Set<String> effectStack = new HashSet<>();
+    private boolean effectHitStack;
+
+    /**
+     * 이 호출이 (Paper 몸통을 따라가면) 게임 레지스트리에 등록하거나 스레드·실행기를 만드는가 — 그 이유(아니면 null).
+     * 되부름 고리에 걸린 중간 결과는 기억하지 않는다(나쁜 결과는 언제나 기억).
+     */
+    private String effects(String owner, String name, String desc) {
+        if (owner.equals("net/minecraft/core/Registry") && name.startsWith("register")) return "registers into a game registry at class initialization";
+        if (INIT_DENIED.contains(owner + "#" + name) || INIT_DENIED.contains(owner + "#*")) return "starts threads or executors at class initialization";
+        if (!copyScope(owner)) return null;
+        String id = owner + "#" + name + desc;
+        if (effectMemo.containsKey(id)) return effectMemo.get(id);
+        if (!effectStack.add(id)) {
+            effectHitStack = true;
+            return null;
+        }
+        boolean outer = effectHitStack;
+        effectHitStack = false;
+        String r = null;
+        MethodNode mn = paperBody(owner, name, desc);
+        Model om = model(owner);
+        if (mn != null && om != null && om.shellMethods.contains(name + desc)) {
+            String lib = missingLib(mn);   // 복사될(또는 던지는) 몸통이 실행 때 없을 수 있는 라이브러리를 쓴다
+            if (lib != null) r = "uses a library that may be missing at runtime (class initialization)";
+        }
+        if (mn != null && r == null) {
+            for (AbstractInsnNode in : mn.instructions) {
+                if (in instanceof MethodInsnNode mi) r = effects(mi.owner, mi.name, mi.desc);
+                if (r != null) break;
+            }
+        }
+        effectStack.remove(id);
+        if (r != null || !effectHitStack) effectMemo.put(id, r);
+        effectHitStack |= outer;
+        return r;
+    }
+
+    /**
+     * 서버가 늘 싣는 라이브러리(JDK·slf4j·Gson·Netty)인가. 바닐라 라이브러리(Guava·fastutil·DFU·Brigadier·Mojang logging 등)는 그것을 쓰는
+     * 플러그인이 있을 때만 붙으므로(ServerLibraries) 클래스 초기화에서 닿으면 클래스 전체가 깨질 수 있다.
+     */
+    static boolean runtimeLib(String n) {
+        return n.startsWith("java/") || n.startsWith("javax/") || n.startsWith("jdk/") || n.startsWith("org/slf4j/") || n.startsWith("com/google/gson/") || n.startsWith("io/netty/");
+    }
+
+    static boolean isLogUtils(String owner, String name, String desc) {
+        return owner.equals("com/mojang/logging/LogUtils") && name.equals("getLogger") && desc.equals("()Lorg/slf4j/Logger;");
+    }
+
+    /** 몸통이 닿는 라이브러리 클래스 가운데 실행 때 없을 수 있는 것(없으면 null). LogUtils.getLogger() 는 바꿔 쓰므로 뺀다. */
+    private String missingLib(MethodNode mn) {
+        for (AbstractInsnNode in : mn.instructions) {
+            List<String> names = new ArrayList<>();
+            switch (in) {
+                case MethodInsnNode mi -> {
+                    if (isLogUtils(mi.owner, mi.name, mi.desc)) continue;
+                    names.add(mi.owner);
+                    descNames(mi.desc, names);
+                }
+                case FieldInsnNode fi -> {
+                    names.add(fi.owner);
+                    descNames(fi.desc, names);
+                }
+                case TypeInsnNode ti -> descNames(ti.desc.startsWith("[") ? ti.desc : "L" + ti.desc + ";", names);
+                case MultiANewArrayInsnNode ma -> descNames(ma.desc, names);
+                case LdcInsnNode ld -> {
+                    if (ld.cst instanceof Type t) descNames(t.getDescriptor(), names);
+                }
+                case InvokeDynamicInsnNode id -> {
+                    descNames(id.desc, names);
+                    for (Object a : id.bsmArgs) if (a instanceof Handle h) names.add(h.getOwner());
+                }
+                default -> { }
+            }
+            for (String n : names) {
+                Model m = model(n);
+                if (m != null && m.library && !runtimeLib(n)) return n;
+            }
+        }
+        return null;
+    }
+
+    private static void descNames(String desc, List<String> out) {
+        Type t = Type.getType(desc);
+        if (t.getSort() == Type.METHOD) {
+            for (Type a : t.getArgumentTypes()) descNames(a.getDescriptor(), out);
+            descNames(t.getReturnType().getDescriptor(), out);
+            return;
+        }
+        if (t.getSort() == Type.ARRAY) t = t.getElementType();
+        if (t.getSort() == Type.OBJECT) out.add(t.getInternalName());
+    }
+
+    /** Paper 클래스 사슬을 따라 몸통을 찾는다(정적·특수 호출은 선언 클래스, 가상 호출은 받는 쪽의 위쪽 몸통). */
+    private MethodNode paperBody(String owner, String name, String desc) {
+        for (String s = owner; s != null; ) {
+            ClassNode cn = paperNode(s);
+            if (cn == null) return null;
+            for (MethodNode mn : cn.methods) if (mn.name.equals(name) && mn.desc.equals(desc)) return mn;
+            if (name.equals("<init>")) return null;
+            s = cn.superName;
+        }
+        return null;
+    }
 
     /** 손 shim(호환 계층의 범위 클래스)이 상위로 두는 생성 클래스 — 그 객체는 ShimCtor 로 만들어져 필드가 비어 있을 수 있다. */
     private void markHandAncestors() {
@@ -303,6 +595,13 @@ final class BodyCopies {
             return d;
         }
         if (!sameAsVanilla(k, mn)) paperDiffers++;
+        if (isSlice(k)) {
+            String lib = missingLib(mn);
+            if (lib != null) {
+                d.dead("uses a library that may be missing at runtime (class initialization)", lib);
+                return d;
+            }
+        }
         for (TryCatchBlockNode tc : mn.tryCatchBlocks) if (tc.type != null) needClass(d, tc.type);
         for (AbstractInsnNode in : mn.instructions) {
             if (d.dead != null) break;
@@ -357,6 +656,14 @@ final class BodyCopies {
             else d.lambdas.add(l);
             return;
         }
+        if (isSlice(self) && isLogUtils(owner, name, desc)) return;   // sliceCode 가 LoggerFactory.getLogger(자기 클래스) 로 바꾼다
+        if (isSlice(self)) {
+            String e = effects(owner, name, desc);
+            if (e != null) {
+                d.dead(e, owner + "#" + name + desc);
+                return;
+            }
+        }
         Found f = resolveMethod(owner, name, desc, op == Opcodes.INVOKESPECIAL && !name.equals("<init>") ? false : op != Opcodes.INVOKESPECIAL);
         if (f == null) {
             d.dead("calls a member missing from the shim world", owner + "#" + name + desc);
@@ -388,6 +695,10 @@ final class BodyCopies {
     private void field(Deps d, Key self, int op, String owner, String name, String desc) {
         if (!needClass(d, owner) || !needType(d, Type.getType(desc))) return;
         boolean isStatic = op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC;
+        if (isSlice(self) && op == Opcodes.PUTSTATIC) {
+            if (!owner.equals(self.owner()) || !sliceFields.get(self).contains(name + ":" + desc)) d.dead("a static initializer slice writes another field", owner + "." + name + ":" + desc);
+            return;
+        }
         FoundField f = resolveField(owner, name, desc);
         String what = owner + "." + name + ":" + desc;
         if (f == null) {
@@ -406,7 +717,11 @@ final class BodyCopies {
         if (m.library) return;
         if (isStatic) {
             if (m.initTrap) d.dead("class initialization throws", f.owner);
-            else if (m.shellFields.contains(name + ":" + desc)) d.dead("static field without a value", f.owner + "." + name + ":" + desc);
+            else if (m.shellFields.contains(name + ":" + desc)) {
+                Key s = fieldSlice.get(f.owner + "." + name + ":" + desc);
+                if (s == null || !(alive.contains(s) || deps.containsKey(s))) d.dead("static field without a value", f.owner + "." + name + ":" + desc);
+                else if (!s.equals(self)) d.needs.add(s);
+            }
             return;
         }
         if (mirrors.contains(f.owner + "." + name + ":" + desc)) {
@@ -680,6 +995,7 @@ final class BodyCopies {
     // ───────────────────────── Paper 몸통 ─────────────────────────
 
     private MethodNode paperMethod(Key k) {
+        if (isSlice(k)) return slices.get(k);
         ClassNode cn = paperNode(k.owner());
         if (cn == null) return null;
         for (MethodNode mn : cn.methods) {
@@ -725,15 +1041,47 @@ final class BodyCopies {
             String n = e.getKey();
             Map<String, Key> want = new HashMap<>();
             List<Key> lambdas = new ArrayList<>();
+            List<Key> sl = new ArrayList<>();
+            Set<String> assigned = new HashSet<>();
             for (Key k : e.getValue()) {
                 if (isLambda(k)) lambdas.add(k);
-                else want.put(k.name() + k.desc(), k);
+                else if (isSlice(k)) {
+                    sl.add(k);
+                    assigned.addAll(sliceFields.get(k));
+                } else want.put(k.name() + k.desc(), k);
             }
+            sl.sort(java.util.Comparator.comparingInt(k -> Integer.parseInt(k.desc().substring(1))));
+            int sliceMax = sl.isEmpty() ? 0 : Math.max(2, clinitStack.getOrDefault(n, 0) + 1);
+            boolean[] hadClinit = {false};
             ClassReader cr = new ClassReader(out.get(n));
             ClassWriter cw = new ClassWriter(cr, 0);
             cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
                 @Override
+                public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                    FieldVisitor fv = super.visitField(access, name, descriptor, signature, value);
+                    if (!assigned.contains(name + ":" + descriptor)) return fv;
+                    return new FieldVisitor(Opcodes.ASM9, fv) {
+                        @Override
+                        public AnnotationVisitor visitAnnotation(String desc, boolean visible) {
+                            return desc.equals(FullShells.SHELL_MEMBER) ? null : super.visitAnnotation(desc, visible);   // 이제 값이 있다
+                        }
+                    };
+                }
+
+                @Override
                 public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                    if (!sl.isEmpty() && name.equals("<clinit>") && descriptor.equals("()V")) {
+                        hadClinit[0] = true;
+                        MethodVisitor target = cv.visitMethod(access, name, descriptor, signature, exceptions);
+                        return new MethodNode(Opcodes.ASM9, access, name, descriptor, signature, exceptions) {
+                            @Override
+                            public void visitEnd() {
+                                for (AbstractInsnNode in : instructions.toArray()) if (in.getOpcode() == Opcodes.RETURN) instructions.insertBefore(in, sliceCode(n, sl, tryCatchBlocks));
+                                maxStack = Math.max(maxStack, sliceMax);
+                                accept(target);
+                            }
+                        };
+                    }
                     Key k = want.get(name + descriptor);
                     if (k == null) return super.visitMethod(access, name, descriptor, signature, exceptions);
                     MethodVisitor mv = cv.visitMethod(access, name, descriptor, signature, exceptions);
@@ -748,12 +1096,23 @@ final class BodyCopies {
                         MethodVisitor mv = cv.visitMethod(mn.access, rename(l.name()), mn.desc, mn.signature, null);
                         emit(mv, n, mn);
                     }
+                    if (!sl.isEmpty() && !hadClinit[0]) {
+                        MethodVisitor mv = cv.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+                        mv.visitCode();
+                        List<TryCatchBlockNode> h = new ArrayList<>();
+                        InsnList code = sliceCode(n, sl, h);
+                        for (TryCatchBlockNode tc : h) tc.accept(mv);
+                        code.accept(mv);
+                        mv.visitInsn(Opcodes.RETURN);
+                        mv.visitMaxs(sliceMax, 0);
+                        mv.visitEnd();
+                    }
                     super.visitEnd();
                 }
-            }, 0);
+            }, sl.isEmpty() ? 0 : ClassReader.EXPAND_FRAMES);
             out.put(n, cw.toByteArray());
             int[] st = g.classStats.get(n);
-            int roots = want.size();
+            int roots = want.size() + assigned.size();
             if (st != null) {
                 st[0] -= roots;
                 st[1] += roots;
@@ -770,16 +1129,64 @@ final class BodyCopies {
 
     String index() {
         StringBuilder sb = new StringBuilder();
-        for (var e : copied.entrySet()) for (Key k : e.getValue()) if (!isLambda(k)) sb.append(k.id()).append('\n');
+        for (var e : copied.entrySet()) {
+            for (Key k : e.getValue()) {
+                if (isSlice(k)) for (String f : sliceFields.get(k)) sb.append(k.owner()).append('.').append(f).append('\n');
+                else if (!isLambda(k)) sb.append(k.id()).append('\n');
+            }
+        }
         return sb.toString();
     }
 
     static String rename(String lambda) { return COPY_LAMBDA_PREFIX + lambda.substring(LAMBDA_PREFIX.length()); }
 
+    /** 정적 초기화 조각들을 Paper 순서대로 이은 코드(각 조각 끝의 return 은 뺀다, 람다 이름 바꿈). */
+    // 조각마다 try { 조각 } catch (Throwable t) { NmsShell.staticValueFailed(자기 클래스, t); } — 한 조각이 던져도 클래스 초기화는 이어진다
+    // (필드는 옮기기 전처럼 빈 채). 프레임은 펼친 꼴(F_NEW, 지역 변수 없음): 클래스를 EXPAND_FRAMES 로 읽어 다시 쓴다.
+    private InsnList sliceCode(String owner, List<Key> sl, List<TryCatchBlockNode> handlers) {
+        MethodNode tmp = new MethodNode(Opcodes.ASM9, Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        MethodVisitor r = renamer(owner, tmp);
+        for (Key k : sl) {
+            org.objectweb.asm.tree.LabelNode start = new org.objectweb.asm.tree.LabelNode(), end = new org.objectweb.asm.tree.LabelNode(),
+                    handler = new org.objectweb.asm.tree.LabelNode(), next = new org.objectweb.asm.tree.LabelNode();
+            tmp.instructions.add(start);
+            for (AbstractInsnNode in : slices.get(k).instructions) {
+                if (in.getOpcode() == Opcodes.RETURN) continue;
+                if (in instanceof MethodInsnNode mi && isLogUtils(mi.owner, mi.name, mi.desc)) {
+                    // LogUtils.getLogger() = LoggerFactory.getLogger(부른 클래스) — 부른 클래스가 곧 자기 클래스다
+                    tmp.visitLdcInsn(Type.getObjectType(owner));
+                    tmp.visitMethodInsn(Opcodes.INVOKESTATIC, "org/slf4j/LoggerFactory", "getLogger", "(Ljava/lang/Class;)Lorg/slf4j/Logger;", false);
+                    continue;
+                }
+                in.accept(r);
+            }
+            tmp.instructions.add(end);
+            tmp.instructions.add(new JumpInsnNode(Opcodes.GOTO, next));
+            tmp.instructions.add(handler);
+            tmp.instructions.add(new FrameNode(Opcodes.F_NEW, 0, new Object[0], 1, new Object[] {"java/lang/Throwable"}));
+            tmp.visitLdcInsn(Type.getObjectType(owner));
+            tmp.visitInsn(Opcodes.SWAP);
+            tmp.visitMethodInsn(Opcodes.INVOKESTATIC, "org/domi/furnace/compat/nms/NmsShell", "staticValueFailed", "(Ljava/lang/Class;Ljava/lang/Throwable;)V", false);
+            tmp.instructions.add(next);
+            tmp.instructions.add(new FrameNode(Opcodes.F_NEW, 0, new Object[0], 0, new Object[0]));
+            handlers.add(new TryCatchBlockNode(start, end, handler, "java/lang/Throwable"));
+        }
+        return tmp.instructions;
+    }
+
     /** Paper 몸통을 그대로(프레임 포함, 디버그 정보 없이) 쓴다. 같은 클래스의 합성 람다 이름만 바꾼다. */
     private static void emit(MethodVisitor mv, String owner, MethodNode mn) {
         MethodNode copy = new MethodNode(Opcodes.ASM9, mn.access, mn.name, mn.desc, mn.signature, null);
-        mn.accept(new MethodVisitor(Opcodes.ASM9, copy) {
+        mn.accept(renamer(owner, copy));
+        mv.visitCode();
+        copy.instructions.accept(mv);
+        for (TryCatchBlockNode tc : copy.tryCatchBlocks) tc.accept(mv);
+        mv.visitMaxs(copy.maxStack, copy.maxLocals);
+        mv.visitEnd();
+    }
+
+    private static MethodVisitor renamer(String owner, MethodVisitor copy) {
+        return new MethodVisitor(Opcodes.ASM9, copy) {
             @Override
             public void visitMethodInsn(int opcode, String o, String name, String descriptor, boolean isInterface) {
                 super.visitMethodInsn(opcode, o, o.equals(owner) && name.startsWith(LAMBDA_PREFIX) ? rename(name) : name, descriptor, isInterface);
@@ -795,19 +1202,15 @@ final class BodyCopies {
                 }
                 super.visitInvokeDynamicInsn(name, descriptor, bsm, a);
             }
-        });
-        mv.visitCode();
-        copy.instructions.accept(mv);
-        for (TryCatchBlockNode tc : copy.tryCatchBlocks) tc.accept(mv);
-        mv.visitMaxs(copy.maxStack, copy.maxLocals);
-        mv.visitEnd();
+        };
     }
 
     // ───────────────────────── 보고 ─────────────────────────
 
     String summary() {
         return "body copies: " + (copiedShells + copiedMerged) + " methods (" + copiedShells + " in shells, " + copiedMerged + " merged into hand shims, "
-                + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + paperDiffers + " analysed bodies use Paper-only API";
+                + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + copiedStatics + " static field values of " + staticCandidates
+                + " sliced from Paper static initializers; " + paperDiffers + " analysed bodies use Paper-only API";
     }
 
     /** 보고서 절 + 빌드 폴더의 목록(이름 들어감 — 커밋하지 않는다). */
@@ -816,9 +1219,10 @@ final class BodyCopies {
         Map<String, Integer> blockers = new HashMap<>();
         for (var e : removedWhy.entrySet()) {
             if (isLambda(e.getKey())) continue;
-            why.merge(e.getValue(), 1, Integer::sum);
+            String w = (isSlice(e.getKey()) ? "static value: " : "") + e.getValue();
+            why.merge(w, 1, Integer::sum);
             String on = removedOn.get(e.getKey());
-            if (on != null) blockers.merge(e.getValue() + "\t" + on, 1, Integer::sum);
+            if (on != null) blockers.merge(w + "\t" + on, 1, Integer::sum);
         }
         rep.append("\n## body copies (Paper bodies copied at build time)\n").append(summary()).append("\n\n| reason a candidate was not copied | count |\n|---|---:|\n");
         why.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(x -> rep.append("| ").append(x.getKey()).append(" | ").append(x.getValue()).append(" |\n"));

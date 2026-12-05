@@ -251,6 +251,7 @@ tools/compat/sig-tables.sh                                          # 서명표 
 
 남은 던지는 껍데기 메서드 가운데 부르는 것·읽는 필드가 전부 살아 있는 것은 빌드 때 캐시의 Mojang 이름 Paper 서버 jar 몸통을 그대로 옮긴다(`BodyCopies`, 커밋 없음, 끄기 `-PnoBodyCopies=true`).
 연결 줄·채움·손 shim 이 언제나 먼저다(이미 산 멤버는 건드리지 않는다). 규칙·숫자: `docs/feature-parity/context-notes/2026-12-05-body-copies.md`.
+값 없는 정적 필드는 Paper `<clinit>` 의 곧은 조각을 껍데기 `<clinit>` 끝에 옮긴다(조각마다 잡아서 실패해도 클래스는 산다, 레지스트리 등록·바뀌는 모음·늘 없는 라이브러리는 제외).
 
 ## 연결 파일 — 동작 없는 껍데기 멤버를 있는 기능에 잇기 (T-263 S1, 2026-11-24)
 

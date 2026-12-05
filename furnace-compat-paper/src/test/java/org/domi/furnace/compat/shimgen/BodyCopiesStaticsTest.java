@@ -1,0 +1,150 @@
+package org.domi.furnace.compat.shimgen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.BufferedReader;
+import java.io.StringReader;
+import java.lang.reflect.InvocationTargetException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.domi.furnace.compat.nms.UnsupportedNmsCall;
+import org.domi.furnace.tools.extract.SigTable;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Label;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+
+/**
+ * 몸통 복사 2차(값 없는 정적 필드): 가짜 Paper {@code <clinit>} 을 필드 조각으로 잘라 옮긴다.
+ * A = 5(옮김), C = A + 1(앞 조각에 기댐, 옮김), M = new ArrayList()(바뀌는 모음 — 안 옮김), Bad = boom()(옮기지만 실행 때 던짐 → 잡혀서 빈 채,
+ * 클래스 초기화는 이어짐), D = A > 0 ? 1 : 2(분기 — 안 옮김). get() 은 C 를 읽어 옮겨지고, readD() 는 D 가 비어 던지는 몸통으로 남는다.
+ */
+class BodyCopiesStaticsTest {
+
+    @TempDir
+    Path tmp;
+
+    static final String T = "net/minecraft/zz/T";
+
+    static final String PAPER = String.join("\n",
+            "#furnace-sig-table\t2\tpaper-server-test",
+            "C\t33\t" + T + "\tjava/lang/Object\t-\t-\t-",
+            "F\t9\t" + T + "\tA\tI\t-",
+            "F\t9\t" + T + "\tC\tI\t-",
+            "F\t9\t" + T + "\tM\tLjava/util/List;\t-",
+            "F\t9\t" + T + "\tBad\tI\t-",
+            "F\t9\t" + T + "\tD\tI\t-",
+            "M\t9\t" + T + "\tboom\t()I\t-",
+            "M\t9\t" + T + "\tget\t()I\t-",
+            "M\t9\t" + T + "\treadD\t()I\t-",
+            "");
+
+    static final String EMPTY = "#furnace-sig-table\t2\tempty\n";
+
+    @Test
+    void slicesStaticInitializerPerField() throws Exception {
+        Path compat = tmp.resolve("compat");
+        Files.createDirectories(compat);
+        FullShells g = new FullShells(table(PAPER), table(EMPTY), table(EMPTY), new FullShells.Existing(List.of(compat)));
+        Map<String, byte[]> out = g.generate();
+        BodyCopies c = BodyCopies.apply(g, out, paperJar());
+
+        assertEquals(3, c.copiedStatics, "A·C·Bad\n" + c.index());
+        assertTrue(c.index().contains(T + ".A:I"));
+        assertTrue(c.index().contains(T + "#get()I"));
+        assertTrue(!c.index().contains(T + "#readD()I"), "D 는 분기 조각이라 비어 있고 readD 는 던지는 몸통으로 남는다");
+
+        Path dir = tmp.resolve("shells");
+        for (var e : out.entrySet()) {
+            Path p = dir.resolve(e.getKey() + ".class");
+            Files.createDirectories(p.getParent());
+            Files.write(p, e.getValue());
+        }
+        int failedBefore = org.domi.furnace.compat.nms.NmsShell.staticValueFailures();
+        try (URLClassLoader cl = new URLClassLoader(new URL[]{dir.toUri().toURL()}, getClass().getClassLoader())) {
+            Class<?> t = Class.forName("net.minecraft.zz.T", true, cl);   // Bad 조각이 던져도 초기화는 이어진다
+            assertEquals(5, t.getField("A").get(null));
+            assertEquals(6, t.getField("C").get(null));
+            assertEquals(0, t.getField("Bad").get(null), "던진 조각의 필드는 빈 채");
+            assertNull(t.getField("M").get(null), "바뀌는 모음은 옮기지 않는다");
+            assertEquals(0, t.getField("D").get(null));
+            assertEquals(6, t.getMethod("get").invoke(null));
+            InvocationTargetException ite = assertThrows(InvocationTargetException.class, () -> t.getMethod("readD").invoke(null));
+            assertInstanceOf(UnsupportedNmsCall.class, ite.getCause());
+        }
+        assertEquals(failedBefore + 1, org.domi.furnace.compat.nms.NmsShell.staticValueFailures());
+    }
+
+    private Path paperJar() throws Exception {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, T, null, "java/lang/Object", null);
+        for (String f : List.of("A", "C", "Bad", "D")) cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, f, "I", null, null).visitEnd();
+        cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "M", "Ljava/util/List;", null, null).visitEnd();
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ICONST_5);
+        mv.visitFieldInsn(Opcodes.PUTSTATIC, T, "A", "I");
+        mv.visitFieldInsn(Opcodes.GETSTATIC, T, "A", "I");
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IADD);
+        mv.visitFieldInsn(Opcodes.PUTSTATIC, T, "C", "I");
+        mv.visitTypeInsn(Opcodes.NEW, "java/util/ArrayList");
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/util/ArrayList", "<init>", "()V", false);
+        mv.visitFieldInsn(Opcodes.PUTSTATIC, T, "M", "Ljava/util/List;");
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, T, "boom", "()I", false);
+        mv.visitFieldInsn(Opcodes.PUTSTATIC, T, "Bad", "I");
+        Label two = new Label(), set = new Label();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, T, "A", "I");
+        mv.visitJumpInsn(Opcodes.IFLE, two);
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitJumpInsn(Opcodes.GOTO, set);
+        mv.visitLabel(two);
+        mv.visitInsn(Opcodes.ICONST_2);
+        mv.visitLabel(set);
+        mv.visitFieldInsn(Opcodes.PUTSTATIC, T, "D", "I");
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "boom", "()I", null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(Opcodes.NEW, "java/lang/IllegalStateException");
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/IllegalStateException", "<init>", "()V", false);
+        mv.visitInsn(Opcodes.ATHROW);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        for (String[] m : new String[][] {{"get", "C"}, {"readD", "D"}}) {
+            mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, m[0], "()I", null, null);
+            mv.visitCode();
+            mv.visitFieldInsn(Opcodes.GETSTATIC, T, m[1], "I");
+            mv.visitInsn(Opcodes.IRETURN);
+            mv.visitMaxs(0, 0);
+            mv.visitEnd();
+        }
+        cw.visitEnd();
+        Path jar = tmp.resolve("paper.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(jar))) {
+            z.putNextEntry(new ZipEntry(T + ".class"));
+            z.write(cw.toByteArray());
+            z.closeEntry();
+        }
+        return jar;
+    }
+
+    static SigTable table(String text) throws Exception {
+        return SigTable.read(new BufferedReader(new StringReader(text)));
+    }
+}
