@@ -98,6 +98,14 @@ final class ConnectionInfo implements PlayerConnection {
     public void removeAllResourcePacks() { handler.apiRemoveResourcePack(null); }
 
     @Override
+    public ResourcePackStatus lastResourcePackStatus() { return handler.lastPackStatus(); }
+
+    @Override
+    public void onResourcePackStatus(UUID id, java.util.function.Consumer<ResourcePackStatus> callback) {
+        handler.packCallback(java.util.Objects.requireNonNull(id, "id"), java.util.Objects.requireNonNull(callback, "callback"));
+    }
+
+    @Override
     public CompletableFuture<byte[]> requestCookie(String key) { return handler.apiRequestCookie(key); }
 
     @Override

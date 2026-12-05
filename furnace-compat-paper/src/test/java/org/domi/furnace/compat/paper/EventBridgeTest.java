@@ -230,6 +230,9 @@ class EventBridgeTest {
             fire.put(io.papermc.paper.event.entity.EntityToggleSitEvent.class, () -> new org.domi.furnace.api.event.entity.EntityToggleSitEvent(pig, true));
             // 자세 바뀜(Paper Entity#setPose 의 EntityPoseChangeEvent)
             fire.put(org.bukkit.event.entity.EntityPoseChangeEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPoseChangeEvent(pig, org.domi.furnace.api.entity.Pose.SITTING));
+            // 리소스 팩 응답(Paper PlayerResourcePackStatusEvent)
+            fire.put(org.bukkit.event.player.PlayerResourcePackStatusEvent.class, () -> new org.domi.furnace.api.event.player.PlayerResourcePackStatusEvent(p,
+                    java.util.UUID.randomUUID(), org.domi.furnace.api.net.ResourcePackStatus.DOWNLOADED));
             // 지우기 알림(Paper EntityRemoveEvent)
             fire.put(org.bukkit.event.entity.EntityRemoveEvent.class, () -> new org.domi.furnace.api.event.entity.EntityRemoveEvent(pig,
                     org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN));

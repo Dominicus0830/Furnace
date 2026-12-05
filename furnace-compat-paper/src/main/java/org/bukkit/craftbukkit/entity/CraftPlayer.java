@@ -455,6 +455,157 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         handle.openBook(org.domi.furnace.compat.paper.CompatItems.toFurnace(book));
     }
 
+    // ---- 리소스 팩(Paper CraftPlayer 와 같은 검사 메시지·패킷 순서). 접속이 없으면 아무 일도 없다
+
+    @Override
+    public void setResourcePack(String url) { setResourcePack(url, (byte[]) null); }
+
+    @Override
+    public void setResourcePack(String url, byte[] hash) { setResourcePack(url, hash, false); }
+
+    @Override
+    public void setResourcePack(String url, byte[] hash, String prompt) { setResourcePack(url, hash, prompt, false); }
+
+    @Override
+    public void setResourcePack(String url, byte[] hash, boolean force) { setResourcePack(url, hash, (String) null, force); }
+
+    @Override
+    public void setResourcePack(String url, byte[] hash, String prompt, boolean force) {
+        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
+        setResourcePack(java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)), url, hash, prompt, force);
+    }
+
+    /** 다른 팩을 모두 뺀 뒤 보낸다. 안내 문구는 § 글(주소 링크 살림). */
+    @Override
+    public void setResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force) {
+        if (id == null) throw new IllegalArgumentException("Resource pack ID cannot be null");
+        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
+        pushPack(packPush(id, url, packHash(hash), force, legacyPrompt(prompt)), true);
+    }
+
+    /** 다른 팩을 빼지 않고 더한다. */
+    @Override
+    public void addResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force) {
+        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
+        pushPack(packPush(id, url, packHash(hash), force, legacyPrompt(prompt)), false);
+    }
+
+    @Override
+    public void setResourcePack(java.util.UUID uuid, String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) {
+        if (uuid == null) throw new IllegalArgumentException("Resource pack UUID cannot be null");
+        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
+        String h = packHash(hash);
+        if (!handle.isOnline()) return;
+        handle.sendPacket(packPop(null));
+        handle.sendPacket(packPush(uuid, url, h, force, prompt == null ? null : local(AdventureBridge.text(prompt))));
+    }
+
+    /**
+     * Adventure 요청: replace 면 먼저 모두 빼고, 팩마다 push(안내 문구는 마지막 팩에만)를 번들 하나로 보낸다. 콜백이 있으면 팩마다 응답을 받을 때마다
+     * (끝 상태까지) 전역 스레드에서 부른다.
+     */
+    @Override
+    public void sendResourcePacks(net.kyori.adventure.resource.ResourcePackRequest request) {
+        if (!handle.isOnline()) return;
+        java.util.List<org.domi.furnace.api.packet.ClientboundPacket> packs = new java.util.ArrayList<>(request.packs().size());
+        if (request.replace()) clearResourcePacks();
+        org.domi.furnace.api.text.Text prompt = request.prompt() == null ? null : local(AdventureBridge.text(request.prompt()));
+        var callback = request.callback();
+        for (var it = request.packs().iterator(); it.hasNext(); ) {
+            net.kyori.adventure.resource.ResourcePackInfo pack = it.next();
+            packs.add(packPush(pack.id(), pack.uri().toASCIIString(), pack.hash(), request.required(), it.hasNext() ? null : prompt));
+            if (callback != net.kyori.adventure.resource.ResourcePackCallback.noOp()) {
+                java.util.UUID id = pack.id();
+                handle.connection().onResourcePackStatus(id, status -> Compat.furnace().scheduler().global().execute(() ->
+                        callback.packEventReceived(id, net.kyori.adventure.resource.ResourcePackStatus.valueOf(status.name()), this)));
+            }
+        }
+        handle.sendPacketBundle(packs.toArray(org.domi.furnace.api.packet.ClientboundPacket[]::new));
+    }
+
+    @Override
+    public void removeResourcePacks(java.util.UUID id, java.util.UUID... others) {
+        if (!handle.isOnline()) return;
+        org.domi.furnace.api.packet.ClientboundPacket[] pops = new org.domi.furnace.api.packet.ClientboundPacket[others.length + 1];
+        pops[0] = packPop(id);
+        for (int i = 0; i < others.length; i++) pops[i + 1] = packPop(others[i]);
+        handle.sendPacketBundle(pops);
+    }
+
+    @Override
+    public void clearResourcePacks() {
+        if (handle.isOnline()) handle.sendPacket(packPop(null));
+    }
+
+    /** 마지막으로 받은 응답 상태(어느 팩이든, 없으면 null). */
+    @Override
+    public org.bukkit.event.player.PlayerResourcePackStatusEvent.Status getResourcePackStatus() {
+        var s = handle.isOnline() ? handle.connection().lastResourcePackStatus() : null;
+        return s == null ? null : org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.valueOf(s.name());
+    }
+
+    @Override
+    public void removeResourcePack(java.util.UUID id) {
+        if (id == null) throw new IllegalArgumentException("Resource pack id cannot be null");
+        if (handle.isOnline()) handle.sendPacket(packPop(id));
+    }
+
+    @Override
+    public void removeResourcePacks() {
+        if (handle.isOnline()) handle.sendPacket(packPop(null));
+    }
+
+    /** Paper handlePushResourcePack. */
+    private void pushPack(org.domi.furnace.api.packet.GenericPacket push, boolean replace) {
+        if (!handle.isOnline()) return;
+        if (replace) removeResourcePacks();
+        handle.sendPacket(push);
+    }
+
+    /** 20바이트 해시 → 소문자 16진수(없으면 빈 글). */
+    private static String packHash(byte[] hash) {
+        if (hash == null) return "";
+        if (hash.length != 20) throw new IllegalArgumentException("Resource pack hash should be 20 bytes long but was " + hash.length);
+        return java.util.HexFormat.of().formatHex(hash);
+    }
+
+    private static org.domi.furnace.api.text.Text legacyPrompt(String prompt) {
+        return org.bukkit.craftbukkit.util.CraftChatMessage.fromStringOrOptional(prompt, true).map(net.minecraft.network.chat.Component::furnace).orElse(null);
+    }
+
+    private static org.domi.furnace.api.packet.GenericPacket packPush(java.util.UUID id, String url, String hash, boolean required, org.domi.furnace.api.text.Text prompt) {
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("id", id);
+        m.put("url", url);
+        m.put("hash", hash);
+        m.put("required", required);
+        m.put("prompt", java.util.Optional.ofNullable(prompt));
+        return org.domi.furnace.api.packet.GenericPacket.of(org.domi.furnace.api.packet.PacketTypes.Clientbound.RESOURCE_PACK_PUSH,
+                org.domi.furnace.api.packet.PacketStruct.of(m));
+    }
+
+    private static org.domi.furnace.api.packet.GenericPacket packPop(java.util.UUID id) {
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("id", java.util.Optional.ofNullable(id));
+        return org.domi.furnace.api.packet.GenericPacket.of(org.domi.furnace.api.packet.PacketTypes.Clientbound.RESOURCE_PACK_POP,
+                org.domi.furnace.api.packet.PacketStruct.of(m));
+    }
+
+    /** Paper: 표시 이름·이름·UUID·권한 검사·언어 포인터. */
+    @Override
+    public net.kyori.adventure.pointer.Pointers pointers() {
+        if (adventure$pointers == null) {
+            adventure$pointers = net.kyori.adventure.pointer.Pointers.builder()
+                    .withDynamic(net.kyori.adventure.identity.Identity.DISPLAY_NAME, this::displayName)
+                    .withDynamic(net.kyori.adventure.identity.Identity.NAME, this::getName)
+                    .withDynamic(net.kyori.adventure.identity.Identity.UUID, this::getUniqueId)
+                    .withStatic(net.kyori.adventure.permission.PermissionChecker.POINTER, this::permissionValue)
+                    .withDynamic(net.kyori.adventure.identity.Identity.LOCALE, this::locale)
+                    .build();
+        }
+        return adventure$pointers;
+    }
+
     /** Paper PaperAdventure.asPlain: 그 사람 언어로 번역한 뒤 Adventure 평문. */
     private String plain(net.kyori.adventure.text.Component c) {
         return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
