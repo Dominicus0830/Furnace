@@ -2743,6 +2743,25 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public double[] collisionBoxes(int state, PlacementLevel level, int x, int y, int z) {
+        checkState(state);
+        return BlockStateInternalsImpl.boxes(PlacementBridge.collisionShape(state, level, x, y, z));
+    }
+
+    @Override
+    public boolean collisionFullBlock(int state, PlacementLevel level, int x, int y, int z) {
+        checkState(state);
+        return !org.domi.furnace.server.block.Shape.differs(org.domi.furnace.server.block.Shape.BLOCK, PlacementBridge.collisionShape(state, level, x, y, z));
+    }
+
+    @Override
+    public boolean isFaceSturdy(int state, PlacementLevel level, int x, int y, int z, int dir, int type) {
+        checkState(state);
+        if (dir < 0 || dir > 5 || type < 0 || type > 2) throw new IllegalArgumentException("direction " + dir + ", support type " + type);
+        return PlacementBridge.isFaceSturdy(state, level, x, y, z, dir, type);
+    }
+
+    @Override
     public org.domi.furnace.api.nbt.NbtCompound normalizeBlockEntityNbt(int stateId, org.domi.furnace.api.nbt.NbtCompound tag) {
         checkState(stateId);
         var be = detachedBlockEntity(stateId, new Pos(0, 0, 0), tag);

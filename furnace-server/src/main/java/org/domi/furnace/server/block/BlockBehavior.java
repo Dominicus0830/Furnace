@@ -267,6 +267,16 @@ public class BlockBehavior {
      */
     public Shape getCollisionShape(int state, BlockLevel level, Pos pos, CollisionContext ctx) { return INFO.collisionShape(state); }
 
+    /**
+     * 바닐라 OffsetType.XZ 의 한 축 어긋남(BlockBehaviour.Properties 의 offsetType 람다): Mth.getSeed(x, 0, z) 의 낮은 4비트가 x 축, 8비트 위 4비트가 z 축,
+     * ((비트 / 15f) - 0.5) * 0.5 를 ±maxHorizontal(블록 getMaxHorizontalOffset — 기본 0.25, 뾰족한 점적석 0.125)로 자른다.
+     */
+    protected static double offsetXZ(Pos pos, float maxHorizontal, boolean zAxis) {
+        long seed = org.domi.furnace.server.world.gen.MathHelper.getSeed(pos.x(), 0, pos.z());
+        long bits = (zAxis ? seed >> 8 : seed) & 15L;
+        return org.domi.furnace.server.world.gen.MathHelper.clamp(((double) ((float) bits / 15.0F) - 0.5) * 0.5, -maxHorizontal, maxHorizontal);
+    }
+
     public boolean isFaceSturdy(int state, BlockLevel level, Pos pos, int dir, int supportType) {
         return INFO.faceSturdy(state, dir, supportType);
     }

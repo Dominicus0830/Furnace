@@ -273,6 +273,18 @@ public interface ChunkInternals {
     /** BlockState.canSurvive(level, pos). */
     boolean canSurvive(int state, PlacementLevel level, int x, int y, int z);
 
+    /**
+     * 캐시 없는(hasDynamicShape) 상태의 BlockState.getCollisionShape(level, pos) — 빈 충돌 문맥으로 서버 블록 동작에 묻는다.
+     * 상자 목록 꼴은 {@link BlockStateInternals#outlineBoxes} 와 같다.
+     */
+    default double[] collisionBoxes(int state, PlacementLevel level, int x, int y, int z) { throw new UnsupportedOperationException("collisionBoxes"); }
+
+    /** 같은 충돌 모양이 꽉 찬 블록인가(바닐라 Block.isShapeFullBlock). */
+    default boolean collisionFullBlock(int state, PlacementLevel level, int x, int y, int z) { throw new UnsupportedOperationException("collisionFullBlock"); }
+
+    /** 캐시 없는 상태의 isFaceSturdy(level, pos, dir, type) — type 은 SupportType 서수(FULL 0·CENTER 1·RIGID 2), dir 은 Direction 서수. */
+    default boolean isFaceSturdy(int state, PlacementLevel level, int x, int y, int z, int dir, int type) { throw new UnsupportedOperationException("isFaceSturdy"); }
+
     // ------------------------------------------------------------------ 원시 쓰기(N2b-2): 바닐라처럼 그 값만 바꾸고 부수 효과가 없다
 
     /**

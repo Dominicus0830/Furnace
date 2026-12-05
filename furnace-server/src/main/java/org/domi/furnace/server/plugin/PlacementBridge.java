@@ -41,6 +41,15 @@ final class PlacementBridge {
         return BlockBehaviors.of(state).canSurvive(state, level(pl, x, z), new Pos(x, y, z));
     }
 
+    /** 빈 충돌 문맥의 충돌 모양(바닐라 getCollisionShape(level, pos) — 캐시 없는 상태). */
+    static Shape collisionShape(int state, PlacementLevel pl, int x, int y, int z) {
+        return BlockBehaviors.of(state).getCollisionShape(state, level(pl, x, z), new Pos(x, y, z), org.domi.furnace.server.block.CollisionContext.EMPTY);
+    }
+
+    static boolean isFaceSturdy(int state, PlacementLevel pl, int x, int y, int z, int dir, int type) {
+        return BlockBehaviors.of(state).isFaceSturdy(state, level(pl, x, z), new Pos(x, y, z), dir, type);
+    }
+
     /**
      * NMS BlockPlaceContext 의 가상 메서드로 답하는 서버 문맥. 놓는 플레이어는 없다(호환 계층이 막는다). 값은 쓰일 때 묻는다 — 바닐라 블록 코드가 묻는 것만
      * 문맥에 닿아야 한다(FAWE 문맥은 생성자 안에서 canBeReplaced 가 불릴 때 클릭 칸 등이 아직 비어 있다). 레벨도 처음 쓰일 때 고른다.

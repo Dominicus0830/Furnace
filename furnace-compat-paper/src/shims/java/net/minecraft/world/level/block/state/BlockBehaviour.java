@@ -131,31 +131,56 @@ class BlockBehaviour {
             return s;
         }
 
-        /** 충돌 모양(처음 물을 때 채운다 — 경합해도 값이 같다). */
-        private net.minecraft.world.phys.shapes.VoxelShape furnaceCollisionShape;
+        private net.minecraft.world.phys.shapes.VoxelShape collisionShape;   // 캐시 있는 상태만, 처음 물을 때 채운다(경합해도 값이 같다)
+        private int sturdyBits = -1;   // 캐시 있는 상태만, 바닐라 Cache.faceSturdy(-1 = 아직 모름)
 
-        /** 바닐라 hasDynamicShape 블록은 캐시가 없어 Paper 가 위치마다 블록에 다시 묻는다 — 그 값은 서버 표에 없다. */
-        private boolean furnaceCached() { return !org.domi.furnace.compat.nms.NmsBlockStates.bridge().blockDynamicShape(furnaceStateId); }
+        /** 바닐라: 캐시(BlockStateBase.Cache)가 있는 상태인가 — 블록이 hasDynamicShape 이 아니면 있다. 캐시 값은 서버가 바닐라에서 뽑은 빈 세계 값이다. */
+        private boolean furnaceCached() { return (flagBits() & org.domi.furnace.api.internal.BlockStateInternals.DYNAMIC_SHAPE) == 0; }
 
-        /** 바닐라 캐시 collisionShape(빈 세계·원점 — 서버가 바닐라에서 뽑은 상자들). 동적 모양 블록은 위치마다 다시 셈하므로 이 길로는 못 준다. */
+        /** 바닐라 getCollisionShape(level, pos): 캐시 있으면 캐시 충돌 모양, 없으면 빈 충돌 문맥으로 블록에 묻는다(서버 블록 동작이 레벨 객체를 읽는다). */
         public net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
-            if (!furnaceCached()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("BlockState#getCollisionShape", "a block with a dynamic shape needs the world at that position");
-            var s = furnaceCollisionShape;
-            if (s == null) furnaceCollisionShape = s = net.minecraft.world.phys.shapes.VoxelShape.furnaceOf(org.domi.furnace.compat.nms.NmsBlockStates.bridge().collisionBoxes(furnaceStateId));
+            if (!furnaceCached()) return net.minecraft.world.phys.shapes.VoxelShape.furnaceOf(org.domi.furnace.compat.nms.NmsPlacement.collisionBoxes(asState(), level, pos));
+            var s = collisionShape;
+            if (s == null) collisionShape = s = net.minecraft.world.phys.shapes.VoxelShape.furnaceOf(org.domi.furnace.compat.nms.NmsBlockStates.bridge().collisionBoxes(furnaceStateId));
             return s;
         }
 
-        /** 바닐라 캐시 isCollisionShapeFullBlock. */
+        /**
+         * 바닐라 isCollisionShapeFullBlock(level, pos): 캐시 있으면 캐시 값, 없으면 블록의 판정 — 기본은 그 칸 충돌 모양이 꽉 찼는가,
+         * 뾰족한 점적석·대나무만 늘 거짓(재정의).
+         */
         public boolean isCollisionShapeFullBlock(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
-            if (!furnaceCached()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("BlockState#isCollisionShapeFullBlock", "a block with a dynamic shape needs the world at that position");
-            return org.domi.furnace.compat.nms.NmsBlockStates.bridge().collisionShapeFullBlock(furnaceStateId);
+            if (furnaceCached()) return (flagBits() & org.domi.furnace.api.internal.BlockStateInternals.COLLISION_FULL_BLOCK) != 0;
+            if (owner == net.minecraft.world.level.block.Blocks.POINTED_DRIPSTONE || owner == net.minecraft.world.level.block.Blocks.BAMBOO) return false;
+            return org.domi.furnace.compat.nms.NmsPlacement.collisionFullBlock(asState(), level, pos);
         }
 
-        /** 바닐라 캐시 isFaceSturdy(동적 모양이 아니면 빈 세계 표 — 바닐라 캐시와 같다). 동적 모양 블록은 위치마다 다시 셈하므로 이 길로는 못 준다. */
+        /** 바닐라 isFaceSturdy(level, pos, direction) = 꽉 찬 지지(SupportType.FULL, 서수 0). */
+        public boolean isFaceSturdy(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction direction) {
+            return furnaceFaceSturdy(level, pos, direction, 0);
+        }
+
+        /** 바닐라 isFaceSturdy(level, pos, direction, type): 캐시 있으면 캐시 값, 없으면 지지 종류가 그 칸에 묻는다. */
         public boolean isFaceSturdy(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction direction,
-                net.minecraft.world.level.block.SupportType type) {
-            if (!furnaceCached()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("BlockState#isFaceSturdy", "a block with a dynamic shape needs the world at that position");
-            return org.domi.furnace.compat.nms.NmsBlockStates.bridge().faceSturdy(furnaceStateId, direction.ordinal(), type.ordinal());
+                                    net.minecraft.world.level.block.SupportType type) {
+            return furnaceFaceSturdy(level, pos, direction, type.ordinal());
+        }
+
+        private boolean furnaceFaceSturdy(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction direction, int type) {
+            if (!furnaceCached()) return org.domi.furnace.compat.nms.NmsPlacement.isFaceSturdy(asState(), level, pos, direction, type);
+            int b = sturdyBits;
+            if (b < 0) sturdyBits = b = org.domi.furnace.compat.nms.NmsBlockStates.bridge().faceSturdyBits(furnaceStateId);
+            return (b >> (type * 6 + direction.ordinal()) & 1) != 0;
+        }
+
+        /**
+         * 바닐라 isRedstoneConductor(level, pos): 블록 속성의 판정. 캐시 있는 상태는 서버가 바닐라에서 뽑은 값(판정이 상태만 보거나 캐시 값을 본다),
+         * 없는 상태는 기본 판정(isCollisionShapeFullBlock)을 그 칸에 묻는다 — 움직이는 피스톤만 늘 거짓(Blocks::never).
+         */
+        public boolean isRedstoneConductor(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+            if (furnaceCached()) return (flagBits() & org.domi.furnace.api.internal.BlockStateInternals.REDSTONE_CONDUCTOR) != 0;
+            if (owner == net.minecraft.world.level.block.Blocks.MOVING_PISTON) return false;
+            return isCollisionShapeFullBlock(level, pos);
         }
 
         /** 바닐라 isSolid(): 상태가 만들어질 때 정해진 legacySolid(힘줌 속성이나 충돌 모양 크기) — 서버 상태 표의 같은 값. 플러그인(Dynmap 등)이 부른다. */

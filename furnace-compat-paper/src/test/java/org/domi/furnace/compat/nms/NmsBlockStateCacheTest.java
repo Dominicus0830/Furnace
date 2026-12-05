@@ -3,7 +3,6 @@ package org.domi.furnace.compat.nms;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.core.BlockPos;
@@ -24,7 +23,7 @@ import org.junit.jupiter.api.TestInstance;
 /**
  * 블록 상태 캐시 값(12-05): 바닐라 BlockStateBase.Cache 의 collisionShape·isCollisionShapeFullBlock·isFaceSturdy 를 서버가 바닐라에서 뽑은 표로 준다.
  * 값은 바닐라 1.21.1 그대로(돌: 꽉 찬 충돌·여섯 면 단단함, 아래 반 블록: 아랫면만 단단함·충돌 높이 0.5, 울타리: 충돌 1.5 높이·윗면 가운데 받침).
- * 동적 모양 블록(움직이는 피스톤)은 캐시가 없어 이 길로는 거절.
+ * 동적 모양 블록(움직이는 피스톤)은 캐시가 없어 그 칸에 묻는다(서버 블록 동작).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NmsBlockStateCacheTest {
@@ -72,9 +71,12 @@ class NmsBlockStateCacheTest {
     }
 
     @Test
-    void dynamicShapeBlocksAreRefused() {
+    void dynamicShapeBlocksAskTheWorld() {
+        // 동적 모양 블록(움직이는 피스톤)은 캐시가 없어 바닐라처럼 그 칸에 묻는다 — 블록 엔티티가 없으면 빈 충돌·지지 없음
         var s = Blocks.MOVING_PISTON.defaultBlockState();
-        assertThrows(UnsupportedNmsCall.class, () -> s.getCollisionShape(level, BlockPos.ZERO));
-        assertThrows(UnsupportedNmsCall.class, () -> s.isFaceSturdy(level, BlockPos.ZERO, Direction.UP, SupportType.FULL));
+        assertArrayEquals(new double[0], s.getCollisionShape(level, BlockPos.ZERO).furnaceBoxes());
+        assertFalse(s.isCollisionShapeFullBlock(level, BlockPos.ZERO));
+        assertFalse(s.isFaceSturdy(level, BlockPos.ZERO, Direction.UP, SupportType.FULL));
+        assertFalse(s.isRedstoneConductor(level, BlockPos.ZERO));
     }
 }
