@@ -25,6 +25,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     private final PluginHost host;
     private final PermissibleBase perms;
 
+    /** 이식 다리(PortGuards.onMenu)용: 이 플레이어가 지금 있는 서버 월드(없으면 null). */
+    public org.domi.furnace.server.world.World serverWorldNow() { return host.core().world(p.dimension()); }
+
     PlayerHandle(Player p, PluginHost host) {
         this.p = p;
         this.host = host;

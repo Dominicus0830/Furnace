@@ -7,3 +7,8 @@ class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContain
   static getQuickcraftType(I)I -> getQuickcraftType check=pure
   static getQuickcraftHeader(I)I -> getQuickcraftHeader check=pure
   static getQuickcraftMask(II)I -> getQuickcraftMask check=pure
+# AbstractContainerMenu 인스턴스 줄(서버가 연 창의 보기, check=menu) — 서버 몸통이 바닐라와 같은 한 줄짜리 상태 식:
+#   setData: dataSlots.get(id).set(value) / suppressRemoteUpdates·resumeRemoteUpdates: suppressRemoteUpdates 플래그 true/false (가정: 바닐라 1.21.1 — 러너 javap 로 확정)
+  setData(II)V -> setData check=menu
+  suppressRemoteUpdates()V -> suppressRemoteUpdates check=menu
+  resumeRemoteUpdates()V -> resumeRemoteUpdates check=menu

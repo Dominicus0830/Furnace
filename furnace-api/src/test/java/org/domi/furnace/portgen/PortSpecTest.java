@@ -56,7 +56,7 @@ class PortSpecTest {
         problem("cannot take a level argument", HEAD, CROP, "  static a(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pure");
         problem("needs exactly one level", HEAD, CROP, "  a(Lnet/minecraft/core/BlockPos;)V -> a check=pos");
         problem("needs exactly one level", HEAD, CROP, "  a(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pos");
-        problem("not available yet", HEAD, CROP, "  a()V -> a check=menu");
+        problem("check=menu needs an instance line on a kind=menu class", HEAD, CROP, "  a()V -> a check=menu");
         problem("unknown check", HEAD, CROP, "  a()V -> a check=owner");
         problem("needs check=", HEAD, CROP, "  a()V -> a");
     }
@@ -65,7 +65,9 @@ class PortSpecTest {
     void notYetKindsAreRefusedNotGuessed() {
         problem("no port kind for argument type", HEAD, CROP, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=pure");
         problem("no port kind for return type", HEAD, CROP, "  a()Lnet/minecraft/world/level/block/state/BlockState; -> a check=pure");
-        problem("instance lines on kind=menu", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu", "  a()V -> a check=pure");
+        problem("instance lines on kind=menu use check=menu", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu", "  a()V -> a check=pure");
+        problem("check=menu takes only primitive and String arguments", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu",
+                "  a(Lnet/minecraft/world/item/ItemStack;)V -> a check=menu");
         problem("not available yet", HEAD, CROP + " hook");
         problem("constructor lines", HEAD, CROP, "  <init>()V -> new() check=pure");
         problem("not available yet", HEAD, CROP, "  static a(I)V -> a check=pure inout=0");

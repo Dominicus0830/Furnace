@@ -83,3 +83,10 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
   서버 구현이 중립 복사본 ↔ 서버 레코드로 바꾼다(null 은 null). 복사 값이라 스레드 소유가 없다 → `check=pure` 줄에서만. `UUID` 인자·반환은 그대로 건넨다.
 - 줄 예: `7-network.ports` — `SignedMessageLink#root`·`unsigned`(정적)·`advance`(인스턴스, MAX 면 null). 시험: `PortBridgeNetworkTest`, `PortSpecTest`.
 - 아직: 성분이 다른 값 레코드·리스트인 레코드(`LastSeenMessages`)·`PlayerChatMessage`(Component·FilterMask)·`SignedMessageBody`(지금 껍데기에 성분이 없다 — 잠금에 R 줄이 먼저 필요).
+
+## kind=menu / check=menu (영역 4 스레드, 2026-12-05)
+
+- 받는 쪽: 서버가 연 창의 보기(`NmsMenus.View`·`InventoryMenu`, 둘 다 `PortMenuPeer`)가 (주인 플레이어 핸들, 창 번호)를 낸다(`Peers.menu`). 서버 `PortGuards.onMenu` 가 그 플레이어의 열린 창(번호가 같은 것, 인벤토리 창은 0)을 찾아 줄의 서버 클래스인지 확인한다(`PortKinds.menu`).
+- 스레드(설계 6.1): 블록에 매이지 않은 창은 지금 스레드에서 메뉴 잠금(`MenuLock.hold`, R2 포함)을 잡고 돈다. 블록에 매인 창은 그 칸 주인 region 스레드에서 잠그고 돈다 — 주인이면 바로, 틱 스레드(전역·다른 region)는 `ThreadOwnershipException`, 아니면 잠금 없이 그 region 에 넘겨 최대 10초 기다린다(R1). 그 사이 창이 닫혔거나 청크가 내려갔으면 `PortRefused`(서버 클릭 처리처럼 닫지는 않는다).
+- 거절(정직하게): `new` 로 만든 창(서버 창과 짝 없음 — 다음 PR, 설계 8.2), 닫힌 창.
+- 첫 판 인자: 원시형·`String` 만(아이템·플레이어·컨테이너 kind 는 다음 PR). 줄 예: `4-item-inventory.ports` — `AbstractContainerMenu#setData`·`suppressRemoteUpdates`·`resumeRemoteUpdates`. 시험: `PortBridgeMenuTest`, `PortSpecTest`.
