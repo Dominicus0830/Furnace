@@ -197,7 +197,7 @@ class PortSpecTest {
         assertEquals(List.of(), spec5(H5, LEVEL_W, "  getGameTime()J -> gameTime check=any", ACCESSOR, SCHEDULE).problems);
         problem5("use check=", H5, LEVEL_W, "  a()V -> a check=pure");
         problem5("needs server class", H5, "class net.minecraft.world.level.Level = block.ChunkLevel kind=level", "  isRaining()Z -> isRaining check=any");
-        problem5("check=any takes only primitive and String", H5, LEVEL_W, "  a(Lnet/minecraft/core/BlockPos;)Z -> a check=any");
+        problem5("check=any takes only primitive", H5, LEVEL_W, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)Z -> a check=any");
         problem5("check=any is only for instance lines on kind=level", H5, CROP, "  a()Z -> a check=any");
         problem5("needs a BlockPos and no other level argument", H5, ACCESSOR, "  a()V -> a check=pos");
         problem5("needs a BlockPos and no other level argument", H5, ACCESSOR, "  a(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pos");
@@ -252,7 +252,7 @@ class PortSpecTest {
         assertEquals(List.of(), spec5(H5, BORDER, "  getSize()D -> getSize check=any", "  setCenter(DD)V -> setCenter check=any").problems);
         problem5("use check=any", H5, BORDER, "  getSize()D -> getSize check=pure");
         problem5("needs a server class the bridge can find", H5, "class net.minecraft.world.level.border.WorldBorder = world.World kind=value:v2", "  a()D -> a check=any");
-        problem5("check=any takes only primitive and String", H5, BORDER, "  a(Lnet/minecraft/core/BlockPos;)Z -> a check=any");
+        problem5("check=any takes only primitive", H5, BORDER, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)Z -> a check=any");
         problem5("use check=pure", H5, "class net.minecraft.network.chat.MessageSignature = chat.MessageSignature kind=value", "  a()I -> a check=any");
     }
 

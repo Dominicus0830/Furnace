@@ -108,6 +108,8 @@ class PortImplOwnerFirstTest {
                 collectCalls(cn, m, calls, new java.util.HashSet<>());
                 for (MethodInsnNode c : calls) {
                     if (c.getOpcode() == Opcodes.INVOKESTATIC || !c.owner.startsWith("org/domi/furnace/server/")) continue;
+                    // 자리 인자(데이터)로 만드는 불변 레코드 Pos 의 생성자는 공유 상태가 없다
+                    if (c.name.equals("<init>") && c.owner.equals("org/domi/furnace/server/block/Pos")) continue;
                     if (!markedAnyThread(c)) bad.add(cn.name + "#" + m.name + " calls " + c.owner + "#" + c.name + c.desc);
                 }
             }

@@ -10,6 +10,10 @@ class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContain
 # AbstractContainerMenu 인스턴스 줄(서버가 연 창의 보기, check=menu) — 서버 몸통이 바닐라와 같은 한 줄짜리 상태 식:
 #   setData: dataSlots.get(id).set(value) / suppressRemoteUpdates·resumeRemoteUpdates: suppressRemoteUpdates 플래그 true/false (가정: 바닐라 1.21.1 — 러너 javap 로 확정)
   setData(II)V -> setData check=menu
+  broadcastChanges()V -> broadcastChanges check=menu
+  sendAllDataToRemote()V -> sendAllDataToRemote check=menu
+  broadcastFullState()V -> broadcastFullState check=menu
+  resetQuickCraft()V -> resetQuickCraft check=menu
   suppressRemoteUpdates()V -> suppressRemoteUpdates check=menu
   resumeRemoteUpdates()V -> resumeRemoteUpdates check=menu
 # 창 getter(2026-12-05): 서버 창 클래스에 바닐라 몸통(데이터 칸 읽기 등)을 채워 두고 거울 객체가 메뉴 잠금 안에서 부른다
@@ -43,3 +47,23 @@ class net.minecraft.world.inventory.AbstractFurnaceMenu = menu.FurnaceMenu kind=
   isLit()Z -> isLit check=menu
   getBurnProgress()F -> getBurnProgress check=menu
   getLitProgress()F -> getLitProgress check=menu
+# 창 묶음 2(2026-12-05): 짝 카드 바로 씀·서버 이름만 다른 것 — 원시형·String 인자
+class net.minecraft.world.inventory.BeaconMenu = menu.BeaconMenu kind=menu
+  setData(II)V -> setData check=menu
+  hasPayment()Z -> hasPayment check=menu
+class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
+  setSelectionHint(I)V -> setSelectionHint check=menu
+class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu
+  getCost()I -> cost check=menu
+  setItemName(Ljava/lang/String;)Z -> setItemName check=menu
+class net.minecraft.world.inventory.CraftingMenu = menu.CraftingMenu kind=menu
+  beginPlacingRecipe()V -> beginPlacingRecipe check=menu
+class net.minecraft.world.inventory.LoomMenu = menu.LoomMenu kind=menu
+  getSelectedBannerPatternIndex()I -> selectedBannerPatternIndex check=menu
+class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
+  getSelectedRecipeIndex()I -> selectedRecipeIndex check=menu
+class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
+  isPowered()Z -> isPowered check=menu
+  isSlotDisabled(I)Z -> isSlotDisabled check=menu
+class net.minecraft.world.inventory.ItemCombinerMenu = menu.ItemCombinerMenu kind=menu
+  getResultSlot()I -> resultSlot check=menu

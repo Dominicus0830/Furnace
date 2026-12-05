@@ -736,4 +736,49 @@ class PortBridgeEntityCoreTest {
         assertEquals(on(() -> sVi.wantsToSpawnGolem(0L)), on(() -> EntityCorePorts.Villager$wantsToSpawnGolem(vi, 0L)));
         assertEquals(on(() -> sVi.isInWater()), on(() -> EntityCorePorts.Entity$isInWater(vi)));
     }
+
+    /** 11차: 새로 채운 Entity 접근자와 읽기 줄 — 스텁과 서버 직접 호출이 같다(난수를 쓰는 것은 같은 씨앗으로 맞춘다). */
+    @Test
+    void batchElevenLines() {
+        Entity pig = spawnNoTick(EntityType.PIG);
+        var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
+        assertEquals(on(sP::canBeHitByProjectile), on(() -> EntityCorePorts.Entity$canBeHitByProjectile(pig)));
+        assertEquals(on(() -> sP.distanceToSqr(1.0, 2.0, 3.0)), on(() -> EntityCorePorts.Entity$distanceToSqr(pig, 1.0, 2.0, 3.0)));
+        assertEquals(on(sP::getFluidJumpThreshold), on(() -> EntityCorePorts.Entity$getFluidJumpThreshold(pig)));
+        assertEquals(on(sP::getGravity), on(() -> EntityCorePorts.Entity$getGravity(pig)));
+        assertEquals(on(sP::isDescending), on(() -> EntityCorePorts.Entity$isDescending(pig)));
+        assertEquals(on(sP::isDiscrete), on(() -> EntityCorePorts.Entity$isDiscrete(pig)));
+        assertEquals(on(sP::isInLiquid), on(() -> EntityCorePorts.Entity$isInLiquid(pig)));
+        assertEquals(on(sP::isUnderWater), on(() -> EntityCorePorts.Entity$isUnderWater(pig)));
+        assertTrue(on(() -> EntityCorePorts.Entity$showVehicleHealth(pig)));
+        assertEquals(on(sP::shouldShowName), on(() -> EntityCorePorts.Entity$shouldShowName(pig)));
+        assertEquals(on(sP::hasCustomName), on(() -> EntityCorePorts.Entity$hasCustomName(pig)));
+        assertEquals(on(sP::isVehicle), on(() -> EntityCorePorts.Entity$isVehicle(pig)));
+        assertEquals(on(sP::isCurrentlyGlowing), on(() -> EntityCorePorts.Entity$isCurrentlyGlowing(pig)));
+        assertEquals(0.08, on(() -> EntityCorePorts.Entity$getGravity(pig)), 1e-12, "돼지는 중력 속성 0.08");
+        long seed = 12345L;
+        run(() -> seed(sP, seed));
+        double viaStub = on(() -> EntityCorePorts.Entity$getRandomX(pig, 2.0));
+        run(() -> seed(sP, seed));
+        assertEquals(on(() -> sP.getRandomX(2.0)), viaStub);
+        run(() -> seed(sP, seed));
+        double y1 = on(() -> EntityCorePorts.Entity$getRandomY(pig));
+        run(() -> seed(sP, seed));
+        assertEquals(on(sP::getRandomY), y1);
+        run(() -> seed(sP, seed));
+        double z1 = on(() -> EntityCorePorts.Entity$getRandomZ(pig, 1.5));
+        run(() -> seed(sP, seed));
+        assertEquals(on(() -> sP.getRandomZ(1.5)), z1);
+
+        var sM = serverOf(pig, org.domi.furnace.server.entity.Mob.class);
+        assertEquals(on(sM::isPersistenceRequired), on(() -> EntityCorePorts.Mob$isPersistenceRequired(pig)));
+        run(() -> EntityCorePorts.Mob$setPersistenceRequired(pig));
+        assertTrue(on(sM::isPersistenceRequired));
+        run(() -> EntityCorePorts.Mob$setXxa(pig, 0.25F));
+        run(() -> EntityCorePorts.Mob$setYya(pig, 0.5F));
+        run(() -> EntityCorePorts.Mob$setZza(pig, 0.75F));
+        Entity bee = spawnNoTick(EntityType.BEE);
+        var sB = serverOf(bee, org.domi.furnace.server.entity.Bee.class);
+        assertEquals(on(sB::hasSavedFlowerPos), on(() -> EntityCorePorts.Bee$hasSavedFlowerPos(bee)));
+    }
 }

@@ -203,6 +203,8 @@ class PortBridgeMenuTest {
         shimPlayer.furnaceRefreshMenus();
         var view = (net.minecraft.world.inventory.ChestMenu) shimPlayer.containerMenu;
         assertEquals(3, ItemInventoryPorts.ChestMenu$getRowCount(view), "rows come from the server window");
+        ItemInventoryPorts.AbstractContainerMenu$broadcastChanges(view);   // 서버 창의 바뀐 것 알리기가 메뉴 잠금 안에서 돈다
+        ItemInventoryPorts.AbstractContainerMenu$resetQuickCraft(view);
         // 종류가 다른 서버 창(여기선 시험 창)에는 거절한다
         on(() -> {
             sp.setContainerMenu(menu);

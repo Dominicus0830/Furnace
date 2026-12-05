@@ -542,7 +542,7 @@ public final class PortSpec {
                             + " (values every thread may read), not " + cls.server());
                 }
                 for (int i = 0; i < m.params().size(); i++) {
-                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i))) problems.add(w + ": check=any takes only primitive and String arguments and value kinds (UUID, dir, enum, vec3, nbt, item, text, sound), not " + m.params().get(i));
+                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i)) && m.pk(i) != Kind.POS) problems.add(w + ": check=any takes only primitive and String arguments, value kinds (UUID, dir, enum, vec3, nbt, item, text, sound) and pos (data only), not " + m.params().get(i));
                 }
             }
             case ENTITY -> {

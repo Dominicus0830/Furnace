@@ -20,3 +20,8 @@
 - **레벨 인자 kind**: 이미 있었다 — `LEVEL_TYPES` 에 `LevelSimulatedReader`·`BlockGetter` 포함. 못 열던 이유는 틀이 아니라 서버 몸통이 없던 것: `block.TreeRules.isAirOrLeaves/validTreePos` 새로 채움(Paper 1.21.1 소스 줄 대조: 공기 || #leaves / #replaceable_by_trees). 월드 자신의 ServerLevel 만 받는다(플러그인 레벨은 정직하게 거절).
 - **DimensionType**: value:v2(월드 열쇠)로 11개 읽기(`kinds/value-v2-dimension-type.md`). 서버 레코드에 `hasFixedTime`·`timeOfDay` 와 `@PortAnyThread` 접근자를 더했다.
 - 간헐 실패 후보: `PortBridgeEntityCoreTest#raiderAdultChickenMinecartLines`("MinecartHopper: the entity is gone") — 전체 실행에서 한 번 실패, 단독 재실행 통과.
+
+## 7차(StructurePiece.reorient·WorldBorder.clampToBounds, 반환 kind pos)
+- `StructurePiece.reorient(BlockGetter, BlockPos, BlockState)`: 서버 `block.StructureRules.reorient`(BlockLevel 위 — 기존 `world.gen.structure.StructurePiece.reorientChest` 는 생성기 PostCtx 판이라 따로 둠). Paper 1.21.1 소스 줄 대조(이웃 4칸 상자면 그대로·꽉 찬 가림 블록이 하나면 반대쪽·아니면 반대→시계→반대). `isSolidRender` 는 `B.isFullOcclusion`(가림 + 꽉 찬 모양). facing 없는 상태는 바닐라처럼 IllegalArgumentException. 시험: 이웃 조합 7가지(상자·돌 하나/둘/없음 포함).
+- `WorldBorder.clampToBounds(DDD)`·`(BlockPos)`: 서버 `WorldBorder.clampToBounds`(containing = floor, 상한은 max-1, @PortAnyThread). 이를 잇느라 **반환 kind pos**(asLong)와 any 줄의 자리 인자를 더함(`kinds/pos-return.md`).
+- 못 연 것: `Level#getBlockRandomPos`(레벨마다 `randValue` 상태를 올리는데 서버에 그 값이 없다 — 칸 인자도 없어 region 을 못 정함), `Level#tickBlockEntities`·`prepareWeather`·`setSpawnSettings`(서버 월드가 틱 루프 안에서 스스로 함).
