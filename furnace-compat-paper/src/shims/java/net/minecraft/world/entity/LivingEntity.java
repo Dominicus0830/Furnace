@@ -204,10 +204,18 @@ class LivingEntity {
     public LivingEntity getLastHurtByMob() {
         String what = "LivingEntity#getLastHurtByMob";
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, what);
-        Object id = furnaceNamedField(what, "LivingEntity#lastHurtByMob");
+        return furnaceLivingField(what, "LivingEntity#lastHurtByMob");
+    }
+
+    /**
+     * 호환 모듈 전용: 서버 엔티티의 엔티티 참조 필드(예 {@code Mob#target}) — 같은 월드에서 UUID 로 찾은 바닐라 엔티티(없으면 null).
+     * 그 엔티티가 이 월드에 더는 없으면 UnsupportedNmsCall(바닐라는 지워진 객체도 돌려준다 — 서버는 그 객체를 내보내지 않는다).
+     */
+    protected LivingEntity furnaceLivingField(String what, String key) {
+        Object id = furnaceNamedField(what, key);
         if (id == null) return null;
         if (!(level() instanceof net.minecraft.server.level.ServerLevel l)) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the entity is not in a server level");
-        if (!(l.getEntity((java.util.UUID) id) instanceof LivingEntity le)) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the last attacker " + id + " is no longer a living entity in this level");
+        if (!(l.getEntity((java.util.UUID) id) instanceof LivingEntity le)) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the entity " + id + " is no longer a living entity in this level");
         return le;
     }
 

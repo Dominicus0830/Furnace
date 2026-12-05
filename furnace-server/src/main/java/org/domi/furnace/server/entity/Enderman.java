@@ -57,8 +57,8 @@ public class Enderman extends Monster implements NeutralMob {
     }
 
     @Override
-    public boolean setTarget(Targetable t) {
-        if (!super.setTarget(t)) return false;
+    public boolean setTarget(Targetable t, boolean fireEvent) {
+        if (!super.setTarget(t, fireEvent)) return false;
         var speed = attributes().get(Attribute.MOVEMENT_SPEED);
         if (t == null) {
             targetChangeTime = 0;

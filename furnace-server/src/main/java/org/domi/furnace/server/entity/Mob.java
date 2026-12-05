@@ -67,6 +67,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
     protected PathNavigation createNavigation(ChunkLevel level) { return new GroundPathNavigation(this, level); }
 
     /** getNavigation: 내가 조종하는 탈것이 몹이면 그 탈것의 길찾기. */
+    /** 바닐라 {@code Mob.navigation} 필드 그대로(탄 탈것 것이 아니라 이 몹의 것 — 호환 필드 리다이렉트). */
+    public PathNavigation navigationField() { return navigation; }
+
     public PathNavigation getNavigation() { return getControlledVehicle() instanceof Mob m ? m.getNavigation() : navigation; }
 
     /** Mob.getControllingPassenger: AI 가 있고 첫 승객이 조종할 수 있는 몹이면 그 몹. */
@@ -706,8 +709,14 @@ public abstract class Mob extends LivingEntity implements Leashable {
      * 공격 대상을 정한다. 대상이 바뀌면 플러그인 EntityTargetEvent 를 먼저 묻고, 취소되면 그대로 두고 false(CraftBukkit 처럼 하위 클래스는
      * super 가 false 면 부수 효과를 건너뛴다). 같은 대상이면 묻지 않는다.
      */
-    public boolean setTarget(Targetable t) {
-        if (t != target && !level.gameEvents().entityTarget(this, t instanceof Entity e ? e : null, t instanceof Player p ? p : null)) return false;
+    public boolean setTarget(Targetable t) { return setTarget(t, true); }
+
+    /**
+     * Paper setTarget(target, reason, fireEvent): fireEvent 가 거짓이면 EntityTargetEvent 를 묻지 않는다. 바닐라 setTarget 을 재정의하는 몹(크리퍼·여우)은
+     * 한 인자 꼴을, Paper 가 세 인자 꼴을 재정의한 몹(엔더맨·좀비 피글린)은 이 꼴을 재정의한다.
+     */
+    public boolean setTarget(Targetable t, boolean fireEvent) {
+        if (fireEvent && t != target && !level.gameEvents().entityTarget(this, t instanceof Entity e ? e : null, t instanceof Player p ? p : null)) return false;
         target = t;
         return true;
     }

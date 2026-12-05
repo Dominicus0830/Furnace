@@ -164,6 +164,49 @@ class NmsMobGoalsTest {
         }
     }
 
+    /**
+     * 공격 대상(바닐라 getTarget·setTarget, Paper setTarget(target, reason, fireEvent)): 서버 몹의 target 을 읽고 쓴다. 한 인자 꼴은 종류별 재정의를 따르고
+     * (크리퍼는 염소를 안 받는다) 대상이 바뀌면 EntityTargetEvent, fireEvent 가 거짓이면 묻지 않는다.
+     */
+    @Test
+    void targetReadsAndWritesTheServerMob() {
+        Mob a = spawnChicken(2.5), b = spawnChicken(4.5);
+        Mob creeper = (Mob) EntityType.CREEPER.create(level);
+        creeper.moveTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        assertTrue(on(() -> level.addFreshEntity(creeper, SpawnReason.CUSTOM)));
+        Mob goat = (Mob) EntityType.GOAT.create(level);
+        goat.moveTo(at.x() + 8.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        assertTrue(on(() -> level.addFreshEntity(goat, SpawnReason.CUSTOM)));
+        List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var sub = server.api().events().subscribe(server.plugin(CompatTestPlugin.class), org.domi.furnace.api.event.entity.EntityTargetEvent.class,
+                org.domi.furnace.api.event.EventPriority.NORMAL, false, e -> seen.add(e.entity().type() + ">" + (e.target() == null ? null : e.target().type())));
+        try {
+            on(() -> {
+                var s = org.domi.furnace.api.internal.Internals.get().entityNow(((CraftEntity) a.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Mob.class);
+                org.junit.jupiter.api.Assertions.assertNull(a.getTarget());
+                a.setTarget(b);
+                assertSame(b, a.getTarget(), "서버 몹의 대상이 그 NMS 엔티티로 보인다");
+                assertTrue(s.getTarget() instanceof org.domi.furnace.server.entity.Entity e && e.uuid().equals(b.getUUID()));
+                assertTrue(a.setTarget(null, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CUSTOM, false));
+                org.junit.jupiter.api.Assertions.assertNull(a.getTarget());
+                creeper.setTarget(goat);
+                org.junit.jupiter.api.Assertions.assertNull(creeper.getTarget(), "크리퍼는 염소를 대상으로 삼지 않는다(한 인자 꼴 재정의)");
+                assertTrue(creeper.setTarget(goat, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CUSTOM, true), "Paper 세 인자 꼴은 재정의를 건너뛴다");
+                assertSame(goat, creeper.getTarget());
+                creeper.setTarget(null);
+                return null;
+            });
+            assertEquals(List.of("minecraft:chicken>minecraft:chicken", "minecraft:creeper>minecraft:goat", "minecraft:creeper>null"), seen,
+                    "바뀔 때만, fireEvent 가 거짓이면 묻지 않는다");
+        } finally {
+            sub.unsubscribe();
+            remove(a);
+            remove(b);
+            remove(creeper);
+            remove(goat);
+        }
+    }
+
     @Test
     void controlFlagsNoAiAndThreadRules() {
         Mob m = spawnChicken(2.5);

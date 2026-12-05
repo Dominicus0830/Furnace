@@ -650,11 +650,16 @@ M	net/minecraft/world/entity/Marker	<init>	(Lnet/minecraft/world/entity/EntityTy
 C	net/minecraft/world/entity/Mob	1057	net/minecraft/world/entity/LivingEntity	net/minecraft/world/entity/EquipmentUser,net/minecraft/world/entity/Leashable,net/minecraft/world/entity/Targeting	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/Mob	ambientSoundTime	I	1	-
 F	net/minecraft/world/entity/Mob	goalSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;	1	-
+F	net/minecraft/world/entity/Mob	navigation	Lnet/minecraft/world/entity/ai/navigation/PathNavigation;	4	-
 F	net/minecraft/world/entity/Mob	persistenceRequired	Z	2	-
 F	net/minecraft/world/entity/Mob	targetSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;	1	-
 F	net/minecraft/world/entity/Mob	xpReward	I	4	-
+M	net/minecraft/world/entity/Mob	getNavigation	()Lnet/minecraft/world/entity/ai/navigation/PathNavigation;	1	-
+M	net/minecraft/world/entity/Mob	getTarget	()Lnet/minecraft/world/entity/LivingEntity;	1	-
 M	net/minecraft/world/entity/Mob	isNoAi	()Z	1	-
 M	net/minecraft/world/entity/Mob	setNoAi	(Z)V	1	-
+M	net/minecraft/world/entity/Mob	setTarget	(Lnet/minecraft/world/entity/LivingEntity;)V	1	-
+M	net/minecraft/world/entity/Mob	setTarget	(Lnet/minecraft/world/entity/LivingEntity;Lorg/bukkit/event/entity/EntityTargetEvent$TargetReason;Z)Z	1	-
 C	net/minecraft/world/entity/NeutralMob	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/OminousItemSpawner	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/OminousItemSpawner	spawnItemAfterTicks	J	1	-
@@ -960,6 +965,71 @@ M	net/minecraft/world/entity/ai/memory/WalkTarget	<init>	(Lnet/minecraft/world/e
 M	net/minecraft/world/entity/ai/memory/WalkTarget	getCloseEnoughDist	()I	1	-
 M	net/minecraft/world/entity/ai/memory/WalkTarget	getSpeedModifier	()F	1	-
 M	net/minecraft/world/entity/ai/memory/WalkTarget	getTarget	()Lnet/minecraft/world/entity/ai/behavior/PositionTracker;	1	-
+C	net/minecraft/world/entity/ai/navigation/AmphibiousPathNavigation	33	net/minecraft/world/entity/ai/navigation/PathNavigation	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/navigation/AmphibiousPathNavigation
+M	net/minecraft/world/entity/ai/navigation/AmphibiousPathNavigation	<init>	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/Level;)V	1	-
+M	net/minecraft/world/entity/ai/navigation/AmphibiousPathNavigation	isStableDestination	(Lnet/minecraft/core/BlockPos;)Z	1	-
+M	net/minecraft/world/entity/ai/navigation/AmphibiousPathNavigation	setCanFloat	(Z)V	1	-
+C	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation	33	net/minecraft/world/entity/ai/navigation/PathNavigation	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation
+M	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation	<init>	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/Level;)V	1	-
+M	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation	canOpenDoors	()Z	1	-
+M	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation	canPassDoors	()Z	1	-
+M	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation	createPath	(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;	1	-
+M	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation	isStableDestination	(Lnet/minecraft/core/BlockPos;)Z	1	-
+M	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation	setCanOpenDoors	(Z)V	1	-
+M	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation	setCanPassDoors	(Z)V	1	-
+M	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation	tick	()V	1	-
+C	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	33	net/minecraft/world/entity/ai/navigation/PathNavigation	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/navigation/GroundPathNavigation
+M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	<init>	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/Level;)V	1	-
+M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	canOpenDoors	()Z	1	-
+M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	canPassDoors	()Z	1	-
+M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	createPath	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;	1	-
+M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	createPath	(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;	1	-
+M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	setAvoidSun	(Z)V	1	-
+M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	setCanOpenDoors	(Z)V	1	-
+M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	setCanPassDoors	(Z)V	1	-
+M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	setCanWalkOverFences	(Z)V	1	-
+C	net/minecraft/world/entity/ai/navigation/PathNavigation	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/navigation/PathNavigation
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	canFloat	()Z	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Ljava/util/Set;I)Lnet/minecraft/world/level/pathfinder/Path;	1	(Ljava/util/Set<Lnet/minecraft/core/BlockPos;>;I)Lnet/minecraft/world/level/pathfinder/Path;
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Ljava/util/stream/Stream;I)Lnet/minecraft/world/level/pathfinder/Path;	1	(Ljava/util/stream/Stream<Lnet/minecraft/core/BlockPos;>;I)Lnet/minecraft/world/level/pathfinder/Path;
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/pathfinder/Path;	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Lnet/minecraft/core/BlockPos;II)Lnet/minecraft/world/level/pathfinder/Path;	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	getMaxDistanceToWaypoint	()F	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	getPath	()Lnet/minecraft/world/level/pathfinder/Path;	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	getTargetPos	()Lnet/minecraft/core/BlockPos;	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	isDone	()Z	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	isInProgress	()Z	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	isStableDestination	(Lnet/minecraft/core/BlockPos;)Z	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	isStuck	()Z	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	moveTo	(DDDD)Z	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	moveTo	(DDDID)Z	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	moveTo	(Lnet/minecraft/world/entity/Entity;D)Z	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	moveTo	(Lnet/minecraft/world/level/pathfinder/Path;D)Z	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	recomputePath	()V	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	resetMaxVisitedNodesMultiplier	()V	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	setCanFloat	(Z)V	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	setMaxVisitedNodesMultiplier	(F)V	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	setSpeedModifier	(D)V	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	shouldRecomputePath	(Lnet/minecraft/core/BlockPos;)Z	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	stop	()V	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	tick	()V	1	-
+C	net/minecraft/world/entity/ai/navigation/WallClimberNavigation	33	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/navigation/WallClimberNavigation
+M	net/minecraft/world/entity/ai/navigation/WallClimberNavigation	<init>	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/Level;)V	1	-
+M	net/minecraft/world/entity/ai/navigation/WallClimberNavigation	createPath	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;	1	-
+M	net/minecraft/world/entity/ai/navigation/WallClimberNavigation	createPath	(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;	1	-
+M	net/minecraft/world/entity/ai/navigation/WallClimberNavigation	moveTo	(Lnet/minecraft/world/entity/Entity;D)Z	1	-
+M	net/minecraft/world/entity/ai/navigation/WallClimberNavigation	tick	()V	1	-
+C	net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation	33	net/minecraft/world/entity/ai/navigation/PathNavigation	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation
+M	net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation	<init>	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/Level;)V	1	-
+M	net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation	isStableDestination	(Lnet/minecraft/core/BlockPos;)Z	1	-
 C	net/minecraft/world/entity/ai/sensing/Sensor	1057	java/lang/Object	-	<E:Lnet/minecraft/world/entity/LivingEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/sensing/Sensor
 M	net/minecraft/world/entity/ai/sensing/Sensor	isEntityAttackable	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z	9	-
@@ -2552,6 +2622,18 @@ F	net/minecraft/world/level/material/PushReaction	IGNORE	Lnet/minecraft/world/le
 F	net/minecraft/world/level/material/PushReaction	NORMAL	Lnet/minecraft/world/level/material/PushReaction;	16409	-
 F	net/minecraft/world/level/material/PushReaction	PUSH_ONLY	Lnet/minecraft/world/level/material/PushReaction;	16409	-
 C	net/minecraft/world/level/material/WaterFluid	1057	net/minecraft/world/level/material/FlowingFluid	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/pathfinder/Node	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/pathfinder/Node
+M	net/minecraft/world/level/pathfinder/Node	<init>	(III)V	1	-
+C	net/minecraft/world/level/pathfinder/Path	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/pathfinder/Path
+M	net/minecraft/world/level/pathfinder/Path	<init>	(Ljava/util/List;Lnet/minecraft/core/BlockPos;Z)V	1	(Ljava/util/List<Lnet/minecraft/world/level/pathfinder/Node;>;Lnet/minecraft/core/BlockPos;Z)V
+M	net/minecraft/world/level/pathfinder/Path	canReach	()Z	1	-
+M	net/minecraft/world/level/pathfinder/Path	getNextNodeIndex	()I	1	-
+M	net/minecraft/world/level/pathfinder/Path	getNode	(I)Lnet/minecraft/world/level/pathfinder/Node;	1	-
+M	net/minecraft/world/level/pathfinder/Path	getNodeCount	()I	1	-
+M	net/minecraft/world/level/pathfinder/Path	getTarget	()Lnet/minecraft/core/BlockPos;	1	-
+M	net/minecraft/world/level/pathfinder/Path	setNextNodeIndex	(I)V	1	-
 C	net/minecraft/world/level/saveddata/maps/MapDecoration	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/level/saveddata/maps/MapDecoration	type	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/saveddata/maps/MapDecorationType;>;
 R	net/minecraft/world/level/saveddata/maps/MapDecoration	x	B	-
