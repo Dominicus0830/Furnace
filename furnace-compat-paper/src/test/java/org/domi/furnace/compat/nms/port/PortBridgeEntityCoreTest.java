@@ -372,6 +372,7 @@ class PortBridgeEntityCoreTest {
         Entity ghast = spawn(EntityType.GHAST);
         var sG = serverOf(ghast, org.domi.furnace.server.entity.Ghast.class);
         assertEquals(on(sG::getExplosionPower), on(() -> EntityCorePorts.Ghast$getExplosionPower(ghast)));
+        run(() -> sG.remove(org.domi.furnace.server.entity.Entity.RemovalReason.DISCARDED));   // 플레이어에게 쏜 불덩이가 터져 곁의 시험 엔티티를 지우지 않게
 
         Entity vex = spawn(EntityType.VEX);
         var sV = serverOf(vex, org.domi.furnace.server.entity.Vex.class);
@@ -536,9 +537,10 @@ class PortBridgeEntityCoreTest {
         Entity arm = spawn(EntityType.ARMADILLO);
         var sA = serverOf(arm, org.domi.furnace.server.entity.Armadillo.class);
         assertEquals(on(sA::isScared), on(() -> EntityCorePorts.Armadillo$isScared(arm)));
-        Entity creeper = spawn(EntityType.CREEPER);
+        Entity creeper = spawnNoTick(EntityType.CREEPER);   // 틱 돌면 곁의 시험 플레이어 옆에서 터져 다른 시험 엔티티를 지운다 — 읽고 바로 치운다
         var sC = serverOf(creeper, org.domi.furnace.server.entity.Creeper.class);
         assertEquals(on(sC::canDropMobsSkull), on(() -> EntityCorePorts.Creeper$canDropMobsSkull(creeper)));
+        run(() -> sC.remove(org.domi.furnace.server.entity.Entity.RemovalReason.DISCARDED));   // 다음 틱에 플레이어 옆에서 터지지 않게 바로 치운다
         Entity slime = spawn(EntityType.SLIME);
         var sS = serverOf(slime, org.domi.furnace.server.entity.Slime.class);
         assertEquals(on(sS::isTiny), on(() -> EntityCorePorts.Slime$isTiny(slime)));
@@ -619,10 +621,12 @@ class PortBridgeEntityCoreTest {
         var sCr = serverOf(creeper, org.domi.furnace.server.entity.Creeper.class);
         run(() -> EntityCorePorts.Creeper$increaseDroppedSkulls(creeper));
         assertEquals(on(sCr::canDropMobsSkull), on(() -> EntityCorePorts.Creeper$canDropMobsSkull(creeper)));
+        run(() -> sCr.remove(org.domi.furnace.server.entity.Entity.RemovalReason.DISCARDED));
 
         Entity blaze = spawnNoTick(EntityType.BLAZE);
         var sBl = serverOf(blaze, org.domi.furnace.server.entity.Blaze.class);
         assertEquals(on(sBl::isOnFire), on(() -> EntityCorePorts.Blaze$isOnFire(blaze)));
+        run(() -> sBl.remove(org.domi.furnace.server.entity.Entity.RemovalReason.DISCARDED));   // 불덩이가 곁의 TNT 광차를 터뜨리지 않게
 
         Entity pillager = spawnNoTick(EntityType.PILLAGER);
         var sPi = serverOf(pillager, org.domi.furnace.server.entity.Raider.class);

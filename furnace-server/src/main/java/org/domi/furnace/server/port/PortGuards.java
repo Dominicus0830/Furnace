@@ -104,7 +104,7 @@ public final class PortGuards {
     public static <T> T onEntity(org.domi.furnace.api.entity.Entity handle, String what, Function<org.domi.furnace.server.entity.Entity, T> task) {
         java.util.Objects.requireNonNull(handle, "entity");
         if (handle instanceof org.domi.furnace.server.plugin.PlayerHandle) {
-            throw new PortRefused(what, "the receiver is a player - player receivers are not available through the port bridge yet");
+            throw new PortRefused(what, "the receiver is a player - player lines use kind=player (PortGuards.onPlayer)");
         }
         if (!(handle instanceof org.domi.furnace.server.plugin.EntityHandle)) {
             throw new PortRefused(what, "not an entity of this Furnace server (a detached or foreign handle): " + handle);
@@ -114,14 +114,45 @@ public final class PortGuards {
         if (gone != null) return task.apply(gone);
         var internals = org.domi.furnace.api.Furnace.server().internals();
         if (handle.isOwnedByCurrentThread()) return task.apply(internals.entityNow(handle, org.domi.furnace.server.entity.Entity.class));
+        return awaitOwner(handle, "entity", what, org.domi.furnace.server.entity.Entity.class, task);
+    }
+
+    /**
+     * kind=player(check=entity·menu): 그 플레이어 주인 region 스레드면 바로, 아니면 {@link #onEntity} 와 같은 규칙(틱 스레드는 거절, 아니면 넘겨 기다림 —
+     * 플레이어 대기열이라 기다리는 사이 다른 region 으로 옮겨 가도 따라간다). 끊긴 플레이어: Paper 는 ServerPlayer 객체가 남아 마지막 값으로 답한다 — 소유
+     * 스레드가 없으니 그 객체로 바로 돌린다(월드에서 빠진 몹과 같다). 메뉴 잠금은 생성 몸통이 주인 스레드에 온 뒤에 잡는다.
+     */
+    public static <T> T onPlayer(org.domi.furnace.api.entity.Player handle, String what, Function<org.domi.furnace.server.entity.Player, T> task) {
+        java.util.Objects.requireNonNull(handle, "player");
+        if (!(handle instanceof org.domi.furnace.server.plugin.PlayerHandle ph)) {
+            throw new PortRefused(what, "not a player of this Furnace server (a detached or foreign handle): " + handle);
+        }
+        org.domi.furnace.server.entity.Player p = ph.handle();
+        if (p.isDisconnected()) return task.apply(p);
+        RegionBorrow.claim(() -> p.ownerRegion);   // 전역 빌림 구간이면 그 플레이어의 region 을 빌린다(Internals#entityNow 와 같다)
+        if (p.isOnOwnerThread()) return task.apply(p);
+        return awaitOwner(handle, "player " + p.name(), what, org.domi.furnace.server.entity.Player.class, task);
+    }
+
+    /**
+     * 주인이 아닌 스레드: 틱 스레드면 교착을 피해 거절, 메뉴 잠금을 쥔 스레드도 거절(설계 6.1 R1 — 잠근 채 다른 스레드를 기다리면 그 스레드가 이 잠금을
+     * 기다릴 수 있다), 아니면 주인 대기열에 넘겨 최대 {@value #WAIT_SECONDS}초 기다린다.
+     */
+    private static <H, T> T awaitOwner(org.domi.furnace.api.entity.Entity handle, String who, String what, Class<H> type, Function<H, T> task) {
         if (isTickThread()) {
-            throw new ThreadOwnershipException(what + ": entity " + handle.uniqueId() + " belongs to another region - a region or global thread cannot wait for another region"
+            throw new ThreadOwnershipException(what + ": " + who + " " + handle.uniqueId() + " belongs to another region - a region or global thread cannot wait for another region"
                     + " (deadlock); call it on its owning region (current thread: " + Thread.currentThread().getName() + ")");
         }
+        if (org.domi.furnace.server.menu.MenuLock.anyHeldByCurrentThread()) {
+            throw new ThreadOwnershipException(what + ": this thread holds a player's menu lock and cannot wait for the owning region of " + who + " " + handle.uniqueId()
+                    + " (that region may be waiting for the same lock); schedule it on its own scheduler (current thread: "
+                    + Thread.currentThread().getName() + ")");
+        }
+        var internals = org.domi.furnace.api.Furnace.server().internals();
         CompletableFuture<T> f;
         CommandDrainGate.enterScope();   // 기다리는 왕복이 명령 배수 예산을 쓴다(atPos 와 같다)
         try {
-            f = internals.withEntity(handle, org.domi.furnace.server.entity.Entity.class, task);
+            f = internals.withEntity(handle, type, task);
         } finally {
             CommandDrainGate.exitScope();
         }
@@ -129,13 +160,13 @@ public final class PortGuards {
             return f.get(WAIT_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
-            throw new PortRefused(what, "interrupted while waiting for the owning region of entity " + handle.uniqueId());
+            throw new PortRefused(what, "interrupted while waiting for the owning region of " + who + " " + handle.uniqueId());
         } catch (ExecutionException ex) {
             if (ex.getCause() instanceof RuntimeException re) throw re;
             if (ex.getCause() instanceof Error e) throw e;
-            throw new PortRefused(what, "failed on the owning region thread (entity " + handle.uniqueId() + "): " + ex.getCause());
+            throw new PortRefused(what, "failed on the owning region thread (" + who + " " + handle.uniqueId() + "): " + ex.getCause());
         } catch (TimeoutException ex) {
-            throw new PortRefused(what, "the owning region did not answer within " + WAIT_SECONDS + " seconds (entity " + handle.uniqueId() + ")");
+            throw new PortRefused(what, "the owning region did not answer within " + WAIT_SECONDS + " seconds (" + who + " " + handle.uniqueId() + ")");
         }
     }
 

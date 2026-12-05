@@ -84,6 +84,60 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
 - 줄 예: `7-network.ports` — `SignedMessageLink#root`·`unsigned`(정적)·`advance`(인스턴스, MAX 면 null). 시험: `PortBridgeNetworkTest`, `PortSpecTest`.
 - 아직: 성분이 다른 값 레코드·리스트인 레코드(`LastSeenMessages`)·`PlayerChatMessage`(Component·FilterMask)·`SignedMessageBody`(지금 껍데기에 성분이 없다 — 잠금에 R 줄이 먼저 필요).
 
+## 값 kind — dir·enum·vec3, state·pos 반환 (K1, 2026-12-05)
+
+설계: `docs/roadmap/port-kinds-batch-2026-12-05.md`. 스레드 소유가 없는 값이라 어느 `check=` 줄(pure·pos·entity·any …)에서도 인자로 받는다.
+
+| kind | NMS | 경계(중립) | 서버 | null |
+|---|---|---|---|---|
+| `dir` | `Direction` 인자·반환 | `int` 서수 | `int`(`block.Dir` 번호 = 바닐라 서수) | −1 |
+| `enum` | 선언한 열거형 인자·반환 | `String` 상수 이름 | 서버 열거형(`valueOf`) | null |
+| `vec3` | `Vec3` 인자·반환 | api `math.Vector3d` | 인자 새 `double[3]`, 반환 `double[]`·`entity.Vec3`(겹친 `PortKinds.vec3Out`) | null |
+| `state` 반환 | `BlockState` | `int` | `int` | 모르는 번호는 거절 |
+| `pos` 반환 | `BlockPos` | api `world.BlockPos` | `block.Pos` | null |
+
+- 열거형 선언: `enum <NMS 열거형> = <서버 열거형(org.domi.furnace.server. 뒤)>` 한 줄(그 파일 어디서나 쓴다). NMS 열거형은 호환 컴파일 때 보이는 손 shim 이어야 한다.
+  양쪽 상수 이름·순서는 `PortEnumNamesTest` 가 본다. `Direction` 은 선언하지 않는다(따로 `dir` — 서버가 int).
+- 인자 kind 의 서버 형식은 하나다(생성기는 서버 서술자를 모른다). 서버 메서드가 다른 형식(예: `entity.Vec3` 인자)을 받으면 생성 코드 컴파일이 멈춘다 — 그 줄은 쓰지 않거나 서버에 겹치기를 더한다.
+- 줄 예: `1-block.ports` 레드스톤 신호 6줄(dir 인자 — 레버·버튼·걸쇠 getSignal 은 이미 `@idiom` 자동 연결이 있어 줄을 두면 겹침으로 멈춘다), `2-entity-core.ports` `Entity#getOnPos`·`Mob#getRestrictCenter`(pos 반환)·`AbstractMinecart#getMotionDirection`(dir 반환).
+- 시험: `PortSpecTest`(`valueKindRules`·`valueKindGeneratedShapes`), `PortBridgeValueKindsTest`(서버 직접 호출과 같은 값·왕복), `PortEnumNamesTest`.
+
+## 값 kind — nbt·item (K2·K3, 2026-12-05)
+
+| kind | NMS | 경계(중립) | 서버 | null |
+|---|---|---|---|---|
+| `nbt` | `CompoundTag` 인자·반환 | api `NbtCompound`(깊은 복사) | `net.io.nbt.NbtCompound`(`ApiNbt`) | null |
+| `item` | `ItemStack` 인자·반환 | api `ItemStack`(값 복사) | `entity.ItemStack`(`ApiConvert.item`) | 빈 스택 ↔ `EMPTY` |
+
+- 둘 다 복사 값이라 스레드 소유가 없다 → 어느 `check=` 에서도 인자로 받는다.
+- `inout=<n>`: n 번째(0부터) `CompoundTag` 인자를 서버가 채우는 줄(V3 되쓰기, 바닐라 `saveToBucketTag`·`addAdditionalSaveData` 처럼 넘긴 태그에 쓰는 메서드). 서버가 쓴 내용을 호출 뒤 원래 NMS 태그에 그대로 되쓴다(태그를 비우고 다시 채움).
+- 아이템 반환은 `copy` 만 된다. `live`(서버 스택과 같은 객체)는 메뉴 거울(P2b, 아이템 스레드) 뒤. 모르는 아이템 이름은 정직하게 거절.
+- 줄 예: `2-entity-core.ports` 동물 15종 `isFood(ItemStack)`(item 인자), 물고기 3종 `getBucketItemStack`(item 반환), `Tadpole#loadFromBucketTag`(nbt 인자).
+- 시험: `PortSpecTest`(`nbtAndItemRules`·`nbtAndItemGeneratedShapes`), `PortBridgeValueKindsTest`(`itemAndNbtLinesMatchTheServer`·`nbtInoutWritesBackLikeVanilla`).
+
+## 받는 쪽 kind=player (2026-12-05)
+
+- 머리줄 `class <NMS 플레이어 클래스> = entity.Player kind=player`(서버 클래스는 늘 `entity.Player`). 스텁은 껍데기의 api 플레이어 핸들(`Peers.player`)을 넘기고,
+  서버는 `PortGuards.onPlayer` 로 서버 플레이어를 받는다.
+- `check=entity`: 플레이어 주인 region 스레드면 바로, 아니면 엔티티와 같은 규칙(틱 스레드는 거절, 아니면 플레이어 대기열로 넘겨 최대 10초 기다림).
+  끊긴 플레이어는 남은 객체로 바로(Paper 는 ServerPlayer 객체가 남아 마지막 값으로 답한다).
+- 줄 표지 `menulock`(`check=entity menulock`): 플레이어 메뉴(remote·stateId·커서·인벤토리)를 고치는 줄. 주인 스레드로 먼저 넘긴 뒤 생성 몸통이 `menuLock().hold()` 를 쥐고 부른다(설계 6.1 R1). 창(kind=menu)을 받는 `check=menu` 와 다르다.
+- 메뉴 잠금을 쥔 스레드는 주인 region 을 기다리지 않고 `ThreadOwnershipException`(엔티티 줄도 같다) — 그 region 이 같은 잠금을 기다릴 수 있다.
+- 인자: 값 kind 와 레벨 없는 `BlockPos`(서버 `block.Pos`). 레벨·다른 엔티티 인자는 아직(K5).
+- 먼 region(다른 region 틱 스레드에서 부름)은 지금 엔티티와 같이 거절 — "영역 넘는 엔티티 접근" 결과가 바뀌면 `PortGuards.awaitOwner` 한 곳을 고친다.
+- 줄 예: `8-server-commands-stats.ports` `ServerPlayer#getRaidOmenPosition`·`setRaidOmenPosition`·`allowsListing`. 시험: `PortSpecTest`(`playerReceiverRules`·`playerGeneratedShapes`), `PortBridgePlayerTest`.
+
+## 값 kind — text·sound (K4, 2026-12-05)
+
+| kind | NMS | 경계(중립) | 서버 | null |
+|---|---|---|---|---|
+| `text` | `Component` 인자·반환, `MutableComponent` 반환 | api `text.Text` | api `Text` 그대로 | null |
+| `sound` | `SoundEvent` 인자·반환 | `String` 이름 | `String`(서버 소리 이름, minecraft 이름공간은 경로만) | null |
+
+- 글 인자는 `MutableComponent` 만 바꿀 수 있다(플러그인이 직접 구현한 Component 는 `Component.furnace` 가 정직하게 거절). 반환은 새 `MutableComponent`.
+- 소리 반환은 등록된 소리면 `SoundEvents` 상수와 같은 객체, 아니면 바닐라처럼 범위 고정 없는 새 소리.
+- 줄 예: `2-entity-core.ports` 울음소리 `getAmbientSound` 23종·`Player#getDisplayName`(kind=player), `1-block.ports` `BrushableBlock` 솔질 소리 2·`BaseContainerBlockEntity#getDisplayName`.
+- 시험: `PortSpecTest.textAndSoundGeneratedShapes`, `PortBridgeValueKindsTest.soundAndTextLinesMatchTheServer`, `PortBridgePlayerTest.displayNameIsTheServersDecoratedName`.
 ## kind=menu / check=menu (영역 4 스레드, 2026-12-05)
 
 - 받는 쪽: 서버가 연 창의 보기(`NmsMenus.View`·`InventoryMenu`, 둘 다 `PortMenuPeer`)가 (주인 플레이어 핸들, 창 번호)를 낸다(`Peers.menu`). 서버 `PortGuards.onMenu` 가 그 플레이어의 열린 창(번호가 같은 것, 인벤토리 창은 0)을 찾아 줄의 서버 클래스인지 확인한다(`PortKinds.menu`).
