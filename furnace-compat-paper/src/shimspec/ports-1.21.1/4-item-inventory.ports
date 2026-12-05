@@ -39,3 +39,10 @@ class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
   getFutureTraderXp()I -> getFutureTraderXp check=menu
 class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
   setSlotState(IZ)V -> setSlotState check=menu
+class net.minecraft.world.inventory.AbstractFurnaceMenu = menu.FurnaceMenu kind=menu
+  isLit()Z -> isLit check=menu
+  getBurnProgress()F -> getBurnProgress check=menu
+  getLitProgress()F -> getLitProgress check=menu
+  shouldMoveToInventory(I)Z -> shouldMoveToInventory check=menu
+class net.minecraft.world.inventory.CraftingMenu = menu.CraftingMenu kind=menu
+  shouldMoveToInventory(I)Z -> shouldMoveToInventory check=menu

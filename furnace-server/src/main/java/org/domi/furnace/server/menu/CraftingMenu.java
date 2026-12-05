@@ -123,4 +123,7 @@ public class CraftingMenu extends AbstractContainerMenu implements RecipeBookMen
         placingRecipe = false;
         CraftingLogic.slotChangedCraftingGrid(this, owner, craftSlots, resultSlots, recipe);
     }
+
+    /** 바닐라 {@code CraftingMenu#shouldMoveToInventory}: 결과 칸(0)만 빼고 인벤토리로 옮긴다. */
+    public boolean shouldMoveToInventory(int slot) { return slot != 0; }
 }

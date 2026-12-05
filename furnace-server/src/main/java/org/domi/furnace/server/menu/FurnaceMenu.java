@@ -119,4 +119,24 @@ public class FurnaceMenu extends ContainerBackedMenu {
         slot.onTake(player, stack);
         return result;
     }
+
+    /** 바닐라 {@code AbstractFurnaceMenu#isLit}: 태우는 시간(데이터 0)이 남았다. */
+    public boolean isLit() { return dataValue(0) > 0; }
+
+    /** 바닐라 {@code AbstractFurnaceMenu#getBurnProgress}: 굽는 진행(데이터 2) / 굽는 시간(데이터 3), 0..1. */
+    public float getBurnProgress() {
+        int progress = dataValue(2);
+        int total = dataValue(3);
+        return total != 0 && progress != 0 ? Math.max(0.0F, Math.min(1.0F, (float) progress / (float) total)) : 0.0F;
+    }
+
+    /** 바닐라 {@code AbstractFurnaceMenu#getLitProgress}: 태우는 시간(데이터 0) / 연료 총 틱(데이터 1, 0 이면 200), 0..1. */
+    public float getLitProgress() {
+        int duration = dataValue(1);
+        if (duration == 0) duration = 200;
+        return Math.max(0.0F, Math.min(1.0F, (float) dataValue(0) / (float) duration));
+    }
+
+    /** 바닐라 {@code AbstractFurnaceMenu#shouldMoveToInventory}: 연료 칸(1)만 빼고 인벤토리로 옮긴다. */
+    public boolean shouldMoveToInventory(int slot) { return slot != 1; }
 }

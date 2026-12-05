@@ -14,3 +14,8 @@ G4 영역 4 짝 목록(265줄)을 줄마다 서버 메서드 서명으로 훑은
 - 표에 없는 창은 예전 `View`(일반 창)로 남는다. 레시피 책 창 4종(crafting·furnace·blast_furnace·smoker)은 RecipeBookMenu#recipeMatches 가 형식 변수라 생성기가 던지는 몸통을 못 만든다 — 빠짐(손 몸통 필요).
 - 손 shim 의 stillValid·quickMoveStack 은 추상이 아니라 던지는 몸통(생성기가 손 shim 상위의 추상 메서드를 모른다).
 - 다음: 종류별 이식 줄은 서버에 ChestMenu 같은 클래스가 없어 `PortKinds.menu(…)` 로는 안 된다 — 바닐라 몸통을 채움(fill)으로 넣어야 한다(getRowCount 는 칸 수에서 (칸-36)/9).
+
+## 레시피 책 창 4종·화로 getter — 12-05
+- RecipeBookMenu#recipeMatches 를 추상에서 던지는 몸통(조각 RecipeBookMenu.java)으로 바꿔 crafting·furnace·blast_furnace·smoker 가 M 표에 들어갔다(25종 전부). 시험 NmsMenuKindsTest.
+- 화로(isLit·getBurnProgress·getLitProgress·shouldMoveToInventory)와 제작대(shouldMoveToInventory)는 서버 창에 바닐라 몸통을 채워 줄로 연결.
+- 초안(PR 738 의 item 인자가 병합되면 넣는다): AbstractContainerMenu#setItem(IILItemStack;)V, AbstractFurnaceMenu#isFuel, EnchantmentHelper 정적 6줄(ItemStack·ServerLevel 인자), ElytraItem#isFlyEnabled, ItemStack#hashItemAndComponents, MapItem#lockMap. AnvilMenu·SmithingMenu#isValidBlock 은 블록 상태 인자.
