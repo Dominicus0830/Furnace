@@ -1158,7 +1158,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     @Override
     public boolean hurtByMob(Entity.Damage source, float amount, Mob attacker) {
-        return vitals.hurt(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, null));
+        return vitals.hurtWithBaseKnockback(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, null), null);
     }
 
     /**
@@ -2059,7 +2059,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 직접 원인 엔티티(투사체)가 따로 있는 피해: 막기 방향·관통은 그 엔티티로 본다. */
     public boolean hurtByVia(Entity.Damage source, float amount, Targetable attacker, Entity direct) {
-        return vitals.hurt(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, direct));
+        return vitals.hurtWithBaseKnockback(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, direct), direct);
     }
 
     /** 피해 원인 위치: 직접 원인 엔티티(없으면 때린 몹) 위치. */
