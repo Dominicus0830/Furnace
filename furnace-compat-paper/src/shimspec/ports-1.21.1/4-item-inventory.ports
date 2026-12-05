@@ -27,3 +27,15 @@ class net.minecraft.world.inventory.EnchantmentMenu = menu.EnchantmentMenu kind=
 class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
   getNumRecipes()I -> getNumRecipes check=menu
   hasInputItem()Z -> hasInputItem check=menu
+class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
+  getTraderLevel()I -> getTraderLevel check=menu
+  setMerchantLevel(I)V -> setMerchantLevel check=menu
+  showProgressBar()Z -> showProgressBar check=menu
+  setShowProgressBar(Z)V -> setShowProgressBar check=menu
+  canRestock()Z -> canRestock check=menu
+  setCanRestock(Z)V -> setCanRestock check=menu
+  getTraderXp()I -> getTraderXp check=menu
+  setXp(I)V -> setXp check=menu
+  getFutureTraderXp()I -> getFutureTraderXp check=menu
+class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
+  setSlotState(IZ)V -> setSlotState check=menu
