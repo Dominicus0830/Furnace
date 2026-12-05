@@ -354,6 +354,25 @@ class Entity {
         return new float[] {l.bbWidth(), l.bbHeight(), l.eyeHeight()};
     }
 
+    /**
+     * 바닐라 getBoundingBox: 지금 충돌 상자(사본). 월드의 엔티티는 주인 스레드에서 서버 값, 플레이어는 아무 스레드에서 최근 값(Paper 처럼 경쟁 읽기),
+     * 아직 월드에 없는 엔티티는 기록을 재생한 서버 엔티티의 값. Paper 는 final 이지만 상속 가능 shim 이라 바닐라처럼 final 이 아니다.
+     */
+    public net.minecraft.world.phys.AABB getBoundingBox() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getBoundingBox");
+        org.domi.furnace.api.world.Aabb b;
+        Detached d = detached;
+        if (d != null) {
+            synchronized (d) { b = d.session().boundingBox(); }
+        } else {
+            var h = f();
+            b = h instanceof org.domi.furnace.api.entity.Player p ? p.boundingBox()
+                    : org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#getBoundingBox", () -> h.stateNow().orElseThrow(
+                            () -> new IllegalStateException("entity was removed")).boundingBox());
+        }
+        return new net.minecraft.world.phys.AABB(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
+    }
+
     /** 바닐라 getBbWidth: 지금 몸 너비. */
     public final float getBbWidth() { org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getBbWidth"); return furnaceDims("Entity#getBbWidth")[0]; }
 
