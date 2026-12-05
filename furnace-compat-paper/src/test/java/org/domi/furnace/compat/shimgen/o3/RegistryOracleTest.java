@@ -117,6 +117,13 @@ class RegistryOracleTest {
                         table.append("- ").append(p[0]).append(' ').append(p[1]).append(": vanilla=").append(p[2]).append(" shim=").append(sv).append('\n');
                     }
                 }
+                // 아이템 스택 저장·읽기: Paper 몸통 CODEC(components 는 필드 사슬로 손 스택의 패치) — 바닐라가 쓴 SNBT 와 같고, 바닐라 SNBT 를 읽어 다시 써도 같다
+                String vs = (String) vp.getMethod("stacks").invoke(null);
+                String ss = (String) sp.getMethod("stacks").invoke(null);
+                assertEquals(vs, ss, "ItemStack.saveOptional differs");
+                assertEquals(vs, sp.getMethod("reparse", String.class).invoke(null, vs), "ItemStack.parseOptional of vanilla SNBT differs");
+                assertEquals(vs, vp.getMethod("reparse", String.class).invoke(null, vs));
+                System.out.printf("[registry oracle] item stack save/parse same=%d%n", vs.split("\n").length);
             } finally {
                 sp.getMethod("close").invoke(null);
             }

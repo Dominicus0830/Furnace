@@ -85,6 +85,7 @@ final class BodyCopies {
     private static final String SHIM_CTOR = "Lorg/domi/furnace/compat/nms/ShimCtor;";
     /** 감싸개 손 shim 의 연결 객체 필드 표지(읽기만 복사해도 된다). */
     private static final String LINKED_FIELD = "Lorg/domi/furnace/compat/nms/NmsLinkedField;";
+    private static final String FIELD_CHAIN = "Lorg/domi/furnace/compat/nms/NmsFieldChain;";
 
     record Key(String owner, String name, String desc) {
         String id() { return owner + "#" + name + desc; }
@@ -107,6 +108,7 @@ final class BodyCopies {
         final Map<String, Integer> fields = new HashMap<>();       // 이름:서술자 → 접근
         final Set<String> shellFields = new HashSet<>();
         final Set<String> linkedFields = new HashSet<>();          // @NmsLinkedField(감싸개의 연결 객체 필드)
+        final Map<String, String> fieldChains = new HashMap<>();   // @NmsFieldChain: "필드:서술자|부름이름서술자" → 손 메서드 이름+서술자
     }
 
     /** 몸통 하나를 읽어 얻은 조건. */
@@ -1180,8 +1182,17 @@ final class BodyCopies {
             }
         }
         for (TryCatchBlockNode tc : mn.tryCatchBlocks) if (tc.type != null) needClass(d, tc.type);
+        AbstractInsnNode skip = null;
         for (AbstractInsnNode in : mn.instructions) {
             if (d.dead != null) break;
+            if (in == skip) continue;   // 필드 사슬(@NmsFieldChain)로 손 메서드가 맡은 부름
+            if (in instanceof FieldInsnNode f0) {
+                AbstractInsnNode c = fieldChain(d, k, f0);
+                if (c != null) {
+                    skip = c;
+                    continue;
+                }
+            }
             switch (in) {
                 case MethodInsnNode mi -> method(d, k, mi.getOpcode(), mi.owner, mi.name, mi.desc);
                 case FieldInsnNode fi -> field(d, k, fi.getOpcode(), fi.owner, fi.name, fi.desc);
@@ -1207,6 +1218,32 @@ final class BodyCopies {
         }
         return d;
     }
+
+    /**
+     * 필드 사슬: 손 shim 에 없는 필드를 읽고 곧바로 그 값의 메서드 하나를 부르는 꼴({@code this.components.asPatch()})을, 손 shim 이
+     * {@code @NmsFieldChain("필드:서술자|이름서술자")} 로 적은 같은 뜻의 손 메서드 하나로 바꾼다. 바꿀 수 있으면 건너뛸 부름 명령, 아니면 null.
+     */
+    private AbstractInsnNode fieldChain(Deps d, Key self, FieldInsnNode fi) {
+        if (fi.getOpcode() != Opcodes.GETFIELD) return null;
+        Model m = model(fi.owner);
+        if (m == null || m.fieldChains.isEmpty() || m.fields.containsKey(fi.name + ":" + fi.desc)) return null;
+        AbstractInsnNode next = fi.getNext();
+        while (next != null && next.getOpcode() < 0) {
+            if (next instanceof FrameNode) return null;
+            next = next.getNext();
+        }
+        if (!(next instanceof MethodInsnNode mi) || mi.getOpcode() == Opcodes.INVOKESTATIC || !("L" + mi.owner + ";").equals(fi.desc)) return null;
+        String hand = m.fieldChains.get(fi.name + ":" + fi.desc + "|" + mi.name + mi.desc);
+        if (hand == null) return null;
+        String hn = hand.substring(0, hand.indexOf('(')), hd = hand.substring(hand.indexOf('('));
+        if (!Type.getReturnType(hd).equals(Type.getReturnType(mi.desc)) || Type.getArgumentTypes(hd).length != 0 || Type.getArgumentTypes(mi.desc).length != 0) return null;
+        method(d, self, Opcodes.INVOKEVIRTUAL, fi.owner, hn, hd);
+        d.acc.put(fi.owner + "." + fi.name + ":" + fi.desc + "|" + fi.getOpcode(), new String[] {hn, hd, "chain", mi.owner + "." + mi.name + mi.desc});
+        viaChainCount++;
+        return mi;
+    }
+
+    int viaChainCount;
 
     /** 프로세스·JVM 전역을 바꾸는 JDK 호출(복사 몸통이 서버를 끄거나 전역 상태를 바꾸지 않게 — Furnace 가 직접 다룬다). */
     static final Set<String> DENIED = Set.of(
@@ -1745,7 +1782,13 @@ final class BodyCopies {
                     @Override
                     public AnnotationVisitor visitAnnotation(String desc, boolean visible) {
                         if (desc.equals(FullShells.SHELL_MEMBER)) m.shellMethods.add(k);
-                        return null;
+                        if (!desc.equals(FIELD_CHAIN)) return null;
+                        return new AnnotationVisitor(Opcodes.ASM9) {
+                            @Override
+                            public void visit(String n, Object value) {
+                                if (n.equals("value") && value instanceof String v) m.fieldChains.put(v, k);
+                            }
+                        };
                     }
                 };
             }
@@ -2122,16 +2165,26 @@ final class BodyCopies {
 
     private static MethodVisitor renamer(String owner, MethodVisitor copy, Map<String, String[]> viaAccessor) {
         return new MethodVisitor(Opcodes.ASM9, copy) {
+            String chained;   // 필드 사슬: 손 메서드가 맡아 건너뛸 다음 부름
+
             @Override
             public void visitFieldInsn(int opcode, String o, String name, String descriptor) {
                 String[] acc = viaAccessor.get(o + "." + name + ":" + descriptor + "|" + opcode);
-                if (acc != null && acc.length > 3 && "static".equals(acc[2])) super.visitMethodInsn(Opcodes.INVOKESTATIC, acc[3], acc[0], acc[1], false);   // 리다이렉트 접근자(같은 스택 효과)
+                if (acc != null && acc.length > 3 && "chain".equals(acc[2])) {
+                    super.visitMethodInsn(Opcodes.INVOKEVIRTUAL, o, acc[0], acc[1], false);   // 받는 객체 → 사슬 끝 값
+                    chained = acc[3];
+                } else if (acc != null && acc.length > 3 && "static".equals(acc[2])) super.visitMethodInsn(Opcodes.INVOKESTATIC, acc[3], acc[0], acc[1], false);   // 리다이렉트 접근자(같은 스택 효과)
                 else if (acc != null) super.visitMethodInsn(Opcodes.INVOKEVIRTUAL, o, acc[0], acc[1], false);   // 같은 스택 효과(받는 객체 → 값 / 받는 객체·값 → 없음)
                 else super.visitFieldInsn(opcode, o, name, descriptor);
             }
 
             @Override
             public void visitMethodInsn(int opcode, String o, String name, String descriptor, boolean isInterface) {
+                if (chained != null) {
+                    if (!chained.equals(o + "." + name + descriptor)) throw new IllegalStateException("field chain broken: expected " + chained + ", got " + o + "." + name + descriptor);
+                    chained = null;
+                    return;
+                }
                 super.visitMethodInsn(opcode, o, o.equals(owner) && name.startsWith(LAMBDA_PREFIX) ? rename(name) : name, descriptor, isInterface);
             }
 
@@ -2153,7 +2206,7 @@ final class BodyCopies {
     String summary() {
         return "body copies: " + (copiedShells + copiedMerged) + " methods (" + copiedShells + " in shells, " + copiedMerged + " merged into hand shims, "
                 + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + copiedStatics + " static field values of " + staticCandidates
-                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer; " + viaAccessorCount + " field accesses via accessors; " + viaRedirectCount + " via field redirects; " + paperDiffers + " analysed bodies use Paper-only API; " + copiedBridges + " erasure bridges copied; " + copiedEnumConsts + " enum constants built by Paper constructors";
+                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer; " + viaAccessorCount + " field accesses via accessors; " + viaRedirectCount + " via field redirects; " + viaChainCount + " via field chains; " + paperDiffers + " analysed bodies use Paper-only API; " + copiedBridges + " erasure bridges copied; " + copiedEnumConsts + " enum constants built by Paper constructors";
     }
 
     private Set<String> rootsOf(Key k, Map<Key, Set<String>> memo, Set<Key> stack) {
