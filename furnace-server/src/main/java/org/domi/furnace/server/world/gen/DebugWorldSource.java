@@ -56,12 +56,27 @@ public final class DebugWorldSource implements WorldSource {
 
     /** 바닐라 DebugLevelSource.getBlockStateFor(x, z): 상태 id(공기면 air 의 상태 id). */
     public int stateFor(int x, int z) {
+        return stateFor(totalStates, gridWidth, gridHeight, air, x, z);
+    }
+
+    /**
+     * 바닐라 DebugLevelSource 의 정적 getBlockStateFor(x, z)(플러그인이 이식 줄로 부른다): 바닐라는 클래스 정적 표(ALL_BLOCKS·GRID_WIDTH·GRID_HEIGHT)를 쓴다.
+     * 서버의 블록 표(바닐라 레지스트리 순서 = 상태 id 순서)로 같은 값을 낸다.
+     */
+    public static int vanillaStateFor(int x, int z) {
+        int total = org.domi.furnace.server.block.Blocks.get().stateCount();
+        int width = ceil((float) Math.sqrt((float) total));
+        int height = ceil((float) total / (float) width);
+        return stateFor(total, width, height, org.domi.furnace.server.world.StateIds.AIR, x, z);
+    }
+
+    private static int stateFor(int total, int width, int height, int air, int x, int z) {
         if (x > 0 && z > 0 && x % 2 != 0 && z % 2 != 0) {
             x /= 2;
             z /= 2;
-            if (x <= gridWidth && z <= gridHeight) {
-                int i = Math.abs(x * gridWidth + z);
-                if (i < totalStates) return i;
+            if (x <= width && z <= height) {
+                int i = Math.abs(x * width + z);
+                if (i < total) return i;
             }
         }
         return air;

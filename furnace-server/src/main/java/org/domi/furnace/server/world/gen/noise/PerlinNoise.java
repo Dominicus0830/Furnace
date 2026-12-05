@@ -166,11 +166,16 @@ public final class PerlinNoise {
         // |value| < 2^23 이면 floor(value/2^25 + 0.5) = 0 이라 바닐라 식의 결과가 value 그대로다(value - 0.0, -0.0 도 유지).
         if (Math.abs(value) < 8388608.0) return value;
         // 2^25 로 나누기 = 2^-25 곱하기(둘 다 같은 실수값을 한 번 반올림 — 결과 비트가 같다)
-        return value - MathHelper.floor(value * 2.9802322387695312E-8 + 0.5) * 3.3554432E7;
+        // 바닐라 Mth.lfloor: long 바닥(2^56 이상 값도 같게 — int 바닥은 거기서 넘친다)
+        double q = value * 2.9802322387695312E-8 + 0.5;
+        long l = (long) q;
+        return value - (double) (q < (double) l ? l - 1L : l) * 3.3554432E7;
     }
 
     /** 시험용: 바닐라 식 그대로의 wrap. */
     static double wrapReference(double value) {
-        return value - MathHelper.floor(value / 3.3554432E7 + 0.5) * 3.3554432E7;
+        double d = value / 3.3554432E7 + 0.5;
+        long l = (long) d;
+        return value - (double) (d < (double) l ? l - 1L : l) * 3.3554432E7;   // 바닐라 PerlinNoise.wrap(Mth.lfloor)
     }
 }

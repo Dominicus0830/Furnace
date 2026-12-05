@@ -55,7 +55,8 @@ class NoiseFastPathParityTest {
         SplittableRandom r = new SplittableRandom(7L);
         double[] edges = {0.0, -0.0, 8388608.0, -8388608.0, Math.nextDown(8388608.0), -Math.nextDown(8388608.0),
                 16777216.0, -16777216.0, Math.nextDown(16777216.0), Math.nextUp(16777216.0), 33554432.0, -33554432.0,
-                Double.MIN_VALUE, -Double.MIN_VALUE, 1e300, -1e300, 5e15, -5e15, 0.5, -0.5};
+                Double.MIN_VALUE, -Double.MIN_VALUE, 1e300, -1e300, 5e15, -5e15, 0.5, -0.5,
+                7.3e16, -7.3e16, 1e17, -1e17, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NaN};
         for (double e : edges) same(PerlinNoise.wrapReference(e), PerlinNoise.wrap(e), "wrap " + e);
         for (int i = 0; i < 2_000_000; i++) {
             double mag = Math.pow(2, r.nextInt(-30, 60));

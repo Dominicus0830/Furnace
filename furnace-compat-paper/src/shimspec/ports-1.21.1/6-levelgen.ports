@@ -1,0 +1,9 @@
+#furnace-ports 1 1.21.1 area=6
+# 이식 줄 — 월드젠(levelgen) 영역. 형식: src/shimspec/ports-<판>/README.md. 값 계산(공유 상태 없음)만 pure 로 잇는다.
+# PerlinNoise.wrap(d) = d - lfloor(d / 3.3554432E7 + 0.5) * 3.3554432E7 (바닐라·Paper 같음). 서버 몸통은 작은 값 지름길 + 2^-25 곱하기 + long 바닥이라 같은 비트(NoiseFastPathParityTest)
+class net.minecraft.world.level.levelgen.synth.PerlinNoise = world.gen.noise.PerlinNoise kind=value
+  static wrap(D)D -> wrap check=pure
+# DebugLevelSource.getBlockStateFor(x, z): 바닐라 정적 표(ALL_BLOCKS=레지스트리 상태 순서, GRID_WIDTH=ceil(sqrt(n)), GRID_HEIGHT=ceil(n/width))로 칸마다 한 상태.
+# 서버 DebugWorldSource.vanillaStateFor 는 같은 식을 서버 블록 표(상태 id 순서)로 계산
+class net.minecraft.world.level.levelgen.DebugLevelSource = world.gen.DebugWorldSource kind=value
+  static getBlockStateFor(II)Lnet/minecraft/world/level/block/state/BlockState; -> vanillaStateFor check=pure
