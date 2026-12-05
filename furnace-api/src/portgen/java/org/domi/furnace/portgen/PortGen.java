@@ -410,7 +410,15 @@ public final class PortGen {
             b.append(ind).append("try (var held$ = e.menuLock().hold()) {\n");
             ind += "    ";
         }
+        // 엔티티 인자: 인자 바꾸기가 잡은 다른 플레이어 메뉴 잠금(창 줄의 MenuPlayer)을 줄 끝에 푼다 — 바꾸기가 이 구간 안에서 일어나게 몸통 전체를 감싼다
+        boolean argScope = false;
+        for (int i = 0; i < m.params().size(); i++) argScope |= m.pk(i) == Kind.ENTITY_ARG;
+        if (argScope) {
+            b.append(ind).append("try (var args$ = PortGuards.argScope()) {\n");
+            ind += "    ";
+        }
         for (String line : body.toString().split("\n")) b.append(ind).append(line).append('\n');
+        if (argScope) b.append(ind, 0, ind.length() - 4).append("}\n");
         if (menuLock) b.append("        }\n");
         b.append("    }\n");
     }
