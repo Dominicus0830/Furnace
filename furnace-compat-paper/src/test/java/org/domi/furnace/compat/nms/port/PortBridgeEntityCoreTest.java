@@ -662,4 +662,53 @@ class PortBridgeEntityCoreTest {
         var sX = serverOf(xp, org.domi.furnace.server.entity.ExperienceOrb.class);
         assertEquals(on(sX::value), on(() -> EntityCorePorts.ExperienceOrb$getValue(xp)));
     }
+
+    /** 9차(카드 "바로 씀"): 읽기 한 줄들 — 스텁과 서버 직접 호출이 같고, Ocelot 은 이름이 붙으면 먼 곳에서도 남는다. */
+    @Test
+    void batchNineLines() {
+        Entity oc = spawnNoTick(EntityType.OCELOT);
+        var sOc = serverOf(oc, org.domi.furnace.server.entity.Ocelot.class);
+        run(() -> sOc.tickCount = 5000);
+        assertEquals(on(() -> sOc.removeWhenFarAway(1.0e6)), on(() -> EntityCorePorts.Ocelot$removeWhenFarAway(oc, 1.0e6)));
+        assertTrue(on(() -> sOc.removeWhenFarAway(1.0e6)), "이름 없고 묶이지 않은 오래된 오셀롯은 먼 곳에서 사라진다");
+        run(() -> sOc.setCustomName(org.domi.furnace.api.text.Text.text("x")));
+        assertFalse(on(() -> EntityCorePorts.Ocelot$removeWhenFarAway(oc, 1.0e6)), "이름이 붙으면 남는다");
+
+        Entity cod = spawnNoTick(EntityType.COD);
+        var sCod = serverOf(cod, org.domi.furnace.server.entity.AbstractFish.class);
+        assertEquals(on(() -> sCod.removeWhenFarAway(4.0)), on(() -> EntityCorePorts.AbstractFish$removeWhenFarAway(cod, 4.0)));
+        Entity ch = spawnNoTick(EntityType.CHICKEN);
+        var sCh = serverOf(ch, org.domi.furnace.server.entity.Chicken.class);
+        assertEquals(on(() -> sCh.removeWhenFarAway(4.0)), on(() -> EntityCorePorts.Chicken$removeWhenFarAway(ch, 4.0)));
+        Entity mc = spawnNoTick(EntityType.MOOSHROOM);
+        var sMc = serverOf(mc, org.domi.furnace.server.entity.Mooshroom.class);
+        assertEquals(on(sMc::readyForShearing), on(() -> EntityCorePorts.MushroomCow$readyForShearing(mc)));
+        Entity sg = spawnNoTick(EntityType.SNOW_GOLEM);
+        var sSg = serverOf(sg, org.domi.furnace.server.entity.SnowGolem.class);
+        assertEquals(on(sSg::readyForShearing), on(() -> EntityCorePorts.SnowGolem$readyForShearing(sg)));
+        Entity ar = spawnNoTick(EntityType.ARMADILLO);
+        var sAr = serverOf(ar, org.domi.furnace.server.entity.Armadillo.class);
+        assertEquals(on(sAr::canStayRolledUp), on(() -> EntityCorePorts.Armadillo$canStayRolledUp(ar)));
+        Entity hs = spawnNoTick(EntityType.HORSE);
+        var sHs = serverOf(hs, org.domi.furnace.server.entity.AbstractHorse.class);
+        assertEquals(on(sHs::canJump), on(() -> EntityCorePorts.AbstractHorse$canJump(hs)));
+        assertEquals(on(sHs::isImmobile), on(() -> EntityCorePorts.AbstractHorse$isImmobile(hs)));
+        Entity ax = spawnNoTick(EntityType.AXOLOTL);
+        var sAx = serverOf(ax, org.domi.furnace.server.entity.Axolotl.class);
+        assertEquals(on(sAx::canBeSeenAsEnemy), on(() -> EntityCorePorts.Axolotl$canBeSeenAsEnemy(ax)));
+        Entity cm = spawnNoTick(EntityType.CAMEL);
+        var sCm = serverOf(cm, org.domi.furnace.server.entity.Camel.class);
+        assertEquals(on(sCm::refuseToMove), on(() -> EntityCorePorts.Camel$refuseToMove(cm)));
+        Entity pig = spawnNoTick(EntityType.PIG);
+        var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
+        assertEquals(on(sP::isFreezing), on(() -> EntityCorePorts.Entity$isFreezing(pig)));
+        assertEquals(on(sP::isInBubbleColumn), on(() -> EntityCorePorts.Entity$isInBubbleColumn(pig)));
+        assertEquals(on(sP::isInWaterOrRain), on(() -> EntityCorePorts.Entity$isInWaterOrRain(pig)));
+        assertEquals(on(sP::isInWaterRainOrBubble), on(() -> EntityCorePorts.Entity$isInWaterRainOrBubble(pig)));
+        assertEquals(on(sP::isInWaterOrBubble), on(() -> EntityCorePorts.Entity$isInWaterOrBubble(pig)));
+        run(() -> sP.setPortalCooldown());
+        int viaServer = on(() -> sP.portalCooldown);
+        run(() -> EntityCorePorts.Entity$setPortalCooldown(pig));
+        assertEquals(viaServer, (int) on(() -> sP.portalCooldown));
+    }
 }
