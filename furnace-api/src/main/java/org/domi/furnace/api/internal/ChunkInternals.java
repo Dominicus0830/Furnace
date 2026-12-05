@@ -678,6 +678,9 @@ public interface ChunkInternals {
         /** 샌드박스 엔티티의 바닐라 필드 하나({@link EntityEdit.GetField} 와 같은 값 꼴). 이 객체의 잠금 안에서 읽는다(아무 스레드). */
         default Object field(EntityField field) { throw new UnsupportedOperationException("field"); }
 
+        /** 샌드박스 엔티티의 같은 이름 필드({@link EntityEdit.GetNamedField} 와 같은 값 꼴). 이 객체의 잠금 안에서 읽는다(아무 스레드). */
+        default Object namedField(String key) { throw new UnsupportedOperationException("namedField"); }
+
         /**
          * 영속 데이터를 고친다. 콜백은 사본에 돌려 성공해야 샌드박스 엔티티에 반영한다(콜백이 던지면 아무것도 바뀌지 않고 그 예외를 던진다 — 샌드박스와
          * 호출 기록이 어긋나지 않게). 돌려줌: 고친 뒤의 영속 데이터 전체({@link EntityOp.SetPersistentData} 로 기록해 넣을 때 재생). 이 객체의 잠금 안에서 부른다.
@@ -1087,6 +1090,26 @@ public interface ChunkInternals {
          * ({@code Integer}·{@code Boolean}·{@code double[3]} 사본). 그 필드가 없는 엔티티(생물이 아닌데 hurtTime)는 IllegalArgumentException.
          */
         record GetField(EntityField field) implements EntityEdit {}
+
+        /**
+         * 서버 엔티티 클래스의 같은 이름 원시형 인스턴스 필드 하나 읽기(필드 리다이렉트의 {@code server} 대상). key 는 {@code "단순클래스이름#필드"}
+         * (예: {@code "LivingEntity#yBodyRot"}) — 서버 엔티티 패키지의 그 이름 클래스가 그 필드를 선언해야 한다. 돌려줌: 상자 값({@code Integer}·{@code Float}…).
+         * 그 클래스가 아닌 엔티티·없는 필드는 IllegalArgumentException.
+         */
+        record GetNamedField(String key) implements EntityEdit {
+            public GetNamedField { java.util.Objects.requireNonNull(key, "key"); }
+        }
+
+        /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
+        record SetNamedField(String key, Object value) implements EntityEdit, EntityOp {
+            public SetNamedField {
+                java.util.Objects.requireNonNull(key, "key");
+                if (!(value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
+                        || value instanceof Long || value instanceof Float || value instanceof Double)) {
+                    throw new IllegalArgumentException(key + " takes a primitive value: " + value);
+                }
+            }
+        }
 
         /** 바닐라 인스턴스 필드 하나 쓰기(값 꼴은 {@link GetField} 와 같다). 월드 밖 엔티티는 기록했다가 넣을 때 재생한다. 돌려줌: null. */
         record SetField(EntityField field, Object value) implements EntityEdit, EntityOp {

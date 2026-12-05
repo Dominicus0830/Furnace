@@ -120,6 +120,7 @@ final class BodyCopies {
     private final Map<String, Model> models = new HashMap<>();
     private final Map<String, ClassNode> paperNodes = new HashMap<>();
     private final Set<String> mirrors = new HashSet<>();
+    private final Map<String, RedirectFieldChecks.Redirect> redirectOf = new HashMap<>();
     private final Set<String> handAncestors = new HashSet<>();
     private final Map<Key, Deps> deps = new HashMap<>();
     private final Set<Key> alive = new LinkedHashSet<>();
@@ -147,7 +148,10 @@ final class BodyCopies {
         this.g = g;
         this.out = out;
         this.paper = paper;
-        for (RedirectFieldChecks.Redirect r : g.existing.redirects()) mirrors.add(r.decl() + "." + r.name() + ":" + r.desc());
+        for (RedirectFieldChecks.Redirect r : g.existing.redirects()) {
+            mirrors.add(r.decl() + "." + r.name() + ":" + r.desc());
+            redirectOf.put(r.decl() + "." + r.name() + ":" + r.desc(), r);
+        }
     }
 
     /** 설정이 있으면 out 의 껍데기 몸통을 Paper 몸통으로 바꾼다. 돌려준 것은 보고용(안 돌았으면 null). */
@@ -1099,6 +1103,17 @@ final class BodyCopies {
             merge(d, t);
             return;
         }
+        // 리다이렉트 필드: 플러그인 바이트코드처럼 생성 접근자(FieldRedirects)로 — 서버 객체의 값(소유 검사 포함)
+        if (t.dead.startsWith("field redirect mirror")) {
+            RedirectFieldChecks.Redirect r = redirectOf.get(t.deadOn);
+            String m = r == null ? null : op == Opcodes.GETFIELD ? r.getter() : r.setter();
+            if (m != null && r.accessors() != null && !(op == Opcodes.PUTFIELD && self.name().equals("<init>"))) {
+                String md = op == Opcodes.GETFIELD ? "(L" + r.decl() + ";)" + r.desc() : "(L" + r.decl() + ";" + r.desc() + ")V";
+                d.acc.put(owner + "." + name + ":" + desc + "|" + op, new String[] {m, md, "static", r.accessors()});
+                viaRedirectCount++;
+                return;
+            }
+        }
         String[] acc = accessor(self, op, owner, name, desc);
         if (acc == null) {
             merge(d, t);
@@ -1125,6 +1140,7 @@ final class BodyCopies {
     }
 
     int viaAccessorCount;
+    int viaRedirectCount;
     private final Map<String, String[]> accessorMemo = new HashMap<>();
 
     /**
@@ -1773,7 +1789,8 @@ final class BodyCopies {
             @Override
             public void visitFieldInsn(int opcode, String o, String name, String descriptor) {
                 String[] acc = viaAccessor.get(o + "." + name + ":" + descriptor + "|" + opcode);
-                if (acc != null) super.visitMethodInsn(Opcodes.INVOKEVIRTUAL, o, acc[0], acc[1], false);   // 같은 스택 효과(받는 객체 → 값 / 받는 객체·값 → 없음)
+                if (acc != null && acc.length > 3 && "static".equals(acc[2])) super.visitMethodInsn(Opcodes.INVOKESTATIC, acc[3], acc[0], acc[1], false);   // 리다이렉트 접근자(같은 스택 효과)
+                else if (acc != null) super.visitMethodInsn(Opcodes.INVOKEVIRTUAL, o, acc[0], acc[1], false);   // 같은 스택 효과(받는 객체 → 값 / 받는 객체·값 → 없음)
                 else super.visitFieldInsn(opcode, o, name, descriptor);
             }
 
@@ -1800,7 +1817,7 @@ final class BodyCopies {
     String summary() {
         return "body copies: " + (copiedShells + copiedMerged) + " methods (" + copiedShells + " in shells, " + copiedMerged + " merged into hand shims, "
                 + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + copiedStatics + " static field values of " + staticCandidates
-                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer; " + viaAccessorCount + " field accesses via accessors; " + paperDiffers + " analysed bodies use Paper-only API";
+                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer; " + viaAccessorCount + " field accesses via accessors; " + viaRedirectCount + " via field redirects; " + paperDiffers + " analysed bodies use Paper-only API";
     }
 
     private Set<String> rootsOf(Key k, Map<Key, Set<String>> memo, Set<Key> stack) {

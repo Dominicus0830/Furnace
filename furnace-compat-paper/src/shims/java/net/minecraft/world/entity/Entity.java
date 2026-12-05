@@ -707,6 +707,25 @@ class Entity {
         furnaceSet(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetField(field, value));
     }
 
+    /**
+     * 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsEntityFields#named}): 서버 엔티티 클래스의 같은 이름 원시형 필드 읽기(명세 {@code => server} 줄).
+     * 스레드·월드 밖 규칙은 {@link #furnaceField} 와 같다. 접속한 플레이어는 아직 UnsupportedNmsCall(플레이어 필드는 서버가 잠금으로 따로 다룬다 — E2).
+     */
+    public Object furnaceNamedField(String what, String key) {
+        Detached d = detached;
+        if (d != null) {
+            synchronized (d) { return d.session().namedField(key); }
+        }
+        if (f() instanceof org.domi.furnace.api.entity.Player) throw new UnsupportedNmsCall(what, "this field of a connected player is not linked yet");
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.GetNamedField(key));
+    }
+
+    /** 호환 모듈 전용: {@link #furnaceNamedField} 의 쓰기(월드 밖은 기록했다가 넣을 때 재생). */
+    public void furnaceSetNamedField(String what, String key, Object value) {
+        if (detached == null && f() instanceof org.domi.furnace.api.entity.Player) throw new UnsupportedNmsCall(what, "this field of a connected player is not linked yet");
+        furnaceSet(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetNamedField(key, value));
+    }
+
     /** 바닐라 {@code Entity#getDeltaMovement}: 엔티티의 지금 속도(사본). */
     public net.minecraft.world.phys.Vec3 getDeltaMovement() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getDeltaMovement");

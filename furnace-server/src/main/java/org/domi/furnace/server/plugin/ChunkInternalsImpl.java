@@ -948,6 +948,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.GetField g -> {
                 return readField(e, g.field());
             }
+            case EntityEdit.GetNamedField g -> {
+                return NamedEntityFields.read(e, g.key());
+            }
+            case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.SetField f -> applySetter(e, f);
             case EntityEdit.SetDataFlag f -> {
                 var d = e.entityData();
@@ -1409,6 +1413,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.StopUsingItem u -> living(e, "stopUsingItem").stopUsingItem();
             case EntityEdit.AnimateHurt h -> living(e, "animateHurt").animateHurt();
             case EntityEdit.SetField f -> writeField(e, f);
+            case EntityEdit.SetNamedField f -> NamedEntityFields.write(e, f.key(), f.value());
             default -> throw new IllegalArgumentException("not a setter: " + op);
         }
     }
@@ -1673,6 +1678,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.StopUsingItem u -> applySetter(e, u);
             case EntityEdit.AnimateHurt h -> applySetter(e, h);
             case EntityEdit.SetField f -> applySetter(e, f);
+            case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), c.gameTime());   // 재생: 부른 때 월드의 시간(샌드박스 시간은 0)
             case EntityEdit.SitPose sp -> sitPose(e, sp);
             case EntityOp.SetData d -> setData(e, id, d);
@@ -1943,6 +1949,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public synchronized Object field(org.domi.furnace.api.internal.ChunkInternals.EntityField field) {
             rethrowIfFailed();
             return readField(entity, field);
+        }
+
+        @Override
+        public synchronized Object namedField(String key) {
+            rethrowIfFailed();
+            return NamedEntityFields.read(entity, key);
         }
 
         @Override

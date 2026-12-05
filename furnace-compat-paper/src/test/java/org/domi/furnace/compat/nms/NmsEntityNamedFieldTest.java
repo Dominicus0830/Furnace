@@ -1,0 +1,188 @@
+package org.domi.furnace.compat.nms;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
+import org.bukkit.Bukkit;
+import org.bukkit.craftbukkit.CraftServer;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.entity.CraftEntity;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
+import org.domi.furnace.api.world.BlockPos;
+import org.domi.furnace.compat.paper.Compat;
+import org.domi.furnace.compat.paper.fixtures.JarCompiler;
+import org.domi.furnace.server.plugin.NamedEntityFields;
+import org.domi.furnace.test.FurnaceTestServer;
+import org.domi.furnace.test.TestPlayer;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * 필드 리다이렉트 {@code => server} 줄(2026-12-05): 서버 엔티티 클래스의 같은 이름 원시형 필드로 잇는다. 플러그인 바이트코드의
+ * {@code e.tickCount}·{@code living.yBodyRot = …}·{@code e.fallDistance} 가 변환 뒤 서버 엔티티 필드에 닿는지, 월드 밖 엔티티는 쓴 값을 넣을 때 재생하는지,
+ * 명세의 모든 {@code => server} 줄이 서버 필드로 풀리는지 본다.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class NmsEntityNamedFieldTest {
+
+    static final String USE = """
+            package named;
+            import net.minecraft.world.entity.Entity;
+            import net.minecraft.world.entity.LivingEntity;
+            public final class Use {
+                public static int ticks(Entity e) { return e.tickCount; }
+                public static void ticks(Entity e, int v) { e.tickCount = v; }
+                public static float body(LivingEntity e) { return e.yBodyRot; }
+                public static void body(LivingEntity e, float v) { e.yBodyRot = v; }
+                public static float fall(Entity e) { return e.fallDistance; }
+                public static void fall(Entity e, float v) { e.fallDistance = v; }
+            }
+            """;
+
+    @TempDir
+    static Path tmp;
+
+    FurnaceTestServer server;
+    TestPlayer tp;
+    ServerLevel level;
+    BlockPos at;
+    Class<?> use;
+
+    @BeforeAll
+    void start() throws Exception {
+        server = FurnaceTestServer.builder().failFast(false).start();
+        Bukkit.setServer(CraftServer.INSTANCE);
+        tp = server.join("Named");
+        server.tick(3);
+        var loc = tp.player().location();
+        at = new BlockPos((int) Math.floor(loc.x()) + 3, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 3);
+        level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
+        Path jar = JarCompiler.jar(tmp.resolve("named.jar"), "name: Named\nversion: '1'\nmain: named.Use\n", Map.of("named.Use", USE));
+        Map<String, byte[]> classes = NmsLinkerTest.read(jar);
+        NmsClassTransformer t = new NmsClassTransformer("Named", Set.of(), NmsClassTransformer.Options.DEFAULT, NmsSymbols.RUNTIME);
+        ClassLoader loader = new ClassLoader(NmsEntityNamedFieldTest.class.getClassLoader()) {
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                synchronized (getClassLoadingLock(name)) {
+                    Class<?> c = findLoadedClass(name);
+                    if (c == null && classes.containsKey(name)) {
+                        byte[] b = classes.get(name);
+                        byte[] x = t.transform(name, b);
+                        if (x != null) b = x;
+                        c = defineClass(name, b, 0, b.length);
+                    }
+                    return c != null ? c : super.loadClass(name, resolve);
+                }
+            }
+        };
+        use = loader.loadClass("named.Use");
+    }
+
+    @AfterAll
+    void stop() { server.close(); }
+
+    <T> T on(Supplier<T> task) { return server.onRegion(at, task); }
+
+    Object call(String name, Object... args) {
+        for (Method m : use.getMethods()) {
+            if (!m.getName().equals(name) || m.getParameterCount() != args.length) continue;
+            try {
+                return m.invoke(null, args);
+            } catch (InvocationTargetException e) {
+                if (e.getCause() instanceof RuntimeException r) throw r;
+                throw new AssertionError(e.getCause());
+            } catch (IllegalAccessException e) {
+                throw new AssertionError(e);
+            }
+        }
+        throw new AssertionError("no method " + name + "/" + args.length);
+    }
+
+    Object onCall(String name, Object... args) { return on(() -> call(name, args)); }
+
+    org.domi.furnace.server.entity.Entity serverOf(Entity e) {
+        return on(() -> org.domi.furnace.api.internal.Internals.get().entityNow(((CraftEntity) e.getBukkitEntity()).furnaceHandle(),
+                org.domi.furnace.server.entity.Entity.class));
+    }
+
+    Object serverField(org.domi.furnace.server.entity.Entity s, String key) { return on(() -> NamedEntityFields.read(s, key)); }
+
+    @Test
+    void liveZombieFieldsReachTheServer() {
+        Entity z = EntityType.ZOMBIE.create(level);
+        z.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
+        assertTrue(on(() -> level.addFreshEntity(z, SpawnReason.CUSTOM)));
+        server.tick(1);
+        var s = serverOf(z);
+        assertEquals(serverField(s, "Entity#tickCount"), onCall("ticks", z), "서버가 센 틱 수를 읽는다");
+        onCall("ticks", z, 1234);
+        assertEquals(1234, serverField(s, "Entity#tickCount"));
+        onCall("body", z, 42.5f);
+        assertEquals(42.5f, serverField(s, "LivingEntity#yBodyRot"));
+        on(() -> { NamedEntityFields.write(s, "Entity#fallDistance", 3.25f); return null; });
+        assertEquals(3.25f, onCall("fall", z));
+        z.discard();
+    }
+
+    @Test
+    void detachedWritesReplayWhenAdded() {
+        Entity z = EntityType.ZOMBIE.create(level);
+        z.setPos(new Vec3(at.x() + 1.5, at.y(), at.z() + 0.5));
+        call("fall", z, 2.5f);
+        assertEquals(2.5f, call("fall", z), "월드 밖: 쓴 값을 곧바로 읽는다");
+        assertTrue(on(() -> level.addFreshEntity(z, SpawnReason.CUSTOM)));
+        var s = serverOf(z);
+        assertEquals(2.5f, serverField(s, "Entity#fallDistance"), "넣을 때 재생");
+        z.discard();
+    }
+
+    @Test
+    void everyServerLineResolvesToAServerField() throws IOException {
+        // 명세의 => server 줄 전부: 단순클래스이름#필드 가 서버 엔티티 클래스의 원시형 인스턴스 필드로 풀린다(없으면 실행 때 UnsupportedNmsCall 이 된다).
+        List<String> bad = new ArrayList<>();
+        int n = 0;
+        try (Stream<Path> specs = Files.list(Path.of(System.getProperty("furnace.vdiff.specDir", "src/shimspec")))) {
+            for (Path p : specs.filter(x -> x.toString().endsWith(".spec")).toList()) {
+                String cls = null;
+                for (String l : Files.readAllLines(p)) {
+                    String t = l.strip();
+                    if (l.startsWith("class ")) {
+                        String c = t.split("\\s+")[1];
+                        cls = c.substring(c.lastIndexOf('.') + 1);
+                        continue;
+                    }
+                    int a = t.indexOf("=> server");
+                    if (a < 0 || t.startsWith("#")) continue;
+                    String name = t.substring(0, a).strip();
+                    if (name.indexOf(':') > 0) name = name.substring(0, name.indexOf(':'));
+                    n++;
+                    try {
+                        NamedEntityFields.resolvable(cls + "#" + name);
+                    } catch (IllegalArgumentException e) {
+                        bad.add(p.getFileName() + ": " + cls + "#" + name + " - " + e.getMessage());
+                    }
+                }
+            }
+        }
+        assertTrue(n > 100, "=> server 줄 " + n);
+        assertEquals(List.of(), bad);
+    }
+}
