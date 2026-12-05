@@ -69,9 +69,14 @@ public abstract class AbstractArrow extends Projectile {
 
     public void setCritArrow(boolean v) { setFlag(1, v); }
 
-    public boolean isNoPhysics() { return level == null ? false : ((Byte) entityData.get(DATA_ID_FLAGS) & 2) != 0; }
+    /** 바닐라 서버 쪽은 noPhysics 필드(깃발 비트는 클라이언트 동기화용 사본). */
+    public boolean isNoPhysics() { return noPhysics; }
 
-    public void setNoPhysics(boolean v) { setFlag(2, v); }
+    /** 바닐라 setNoPhysics: 필드와 깃발 비트를 함께 쓴다(다른 엔티티와의 밀침·충돌이 필드를 본다). */
+    public void setNoPhysics(boolean v) {
+        noPhysics = v;
+        setFlag(2, v);
+    }
 
     private void setFlag(int f, boolean v) {
         byte b = (Byte) entityData.get(DATA_ID_FLAGS);
