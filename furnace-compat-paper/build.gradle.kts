@@ -79,6 +79,7 @@ dependencies {
     "shimgenImplementation"(project(":vanilla-extract"))   // 잠금 파일 만들 때 서명표 읽개(SigTable)
     "shimgenImplementation"("org.ow2.asm:asm:9.8")            // 제네릭 서명 읽기
     "shimgenImplementation"("org.ow2.asm:asm-tree:9.8")       // 몸통 복사(BodyCopies): Paper 메서드 몸통을 트리로 읽어 껍데기에 옮긴다
+    "shimgenImplementation"("org.ow2.asm:asm-analysis:9.8")   // 몸통 복사: 정적 초기화를 필드 하나씩 자를 때 스택 깊이 분석
 }
 val mcVersion: String = (rootProject.extra["mc"] as java.util.Properties).getProperty("mc.version")
 val shimSpecDir = layout.projectDirectory.dir("src/shimspec")
@@ -114,6 +115,7 @@ val generateNmsShims by tasks.registering(JavaExec::class) {
 dependencies {
     testImplementation(shimgen.output)
     testImplementation(project(":vanilla-extract"))
+    testImplementation("org.ow2.asm:asm-analysis:9.7.1")   // 몸통 복사 시험(BodyCopies 가 정적 초기화를 자를 때 쓴다) — 시험 경로의 asm 9.7.1 과 맞춘다
 }
 the<SourceSetContainer>()["main"].java.srcDir(files(nmsShimOut).builtBy(generateNmsShims))
 

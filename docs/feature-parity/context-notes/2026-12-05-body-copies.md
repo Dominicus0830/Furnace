@@ -37,3 +37,19 @@
 - `LOGGER = LogUtils.getLogger()` 꼴 정적 필드 채우기 — 값 없는 정적 필드 6천여 건의 대부분이라 복사가 크게 늘 것(가정).
 - 복사 멤버 대조 시험(같은 입력을 바닐라 jar 와 shim 에 넣어 견줌) — 지금은 바이트코드가 Paper 와 같다는 것과 부르는 멤버가 살아 있다는 것에 기댄다.
 - CraftBukkit 범위로 넓히기(T-264 살아 있는 API 기록을 함께 갱신).
+
+## 2차: 값 없는 정적 필드(정적 초기화 조각, 12-05)
+- Paper `<clinit>` 을 스택이 빈 자리마다 자른다(asm-analysis 로 깊이를 잼). 분기가 건너가는 자리·try 안은 경계가 아니다(삼항 연산의 한 가지만 잘리던 것을 시험이 잡았다).
+- 조각을 옮기는 조건: 곧다(분기·지역 변수·throw·return 없음), 자기 클래스에 넣는 필드가 전부 값 없는 껍데기 필드이고 Paper `<clinit>` 에서 한 번만 넣어진다,
+  필드 형식이 바뀌는 상태가 아니다(모음·`java.util.concurrent`·ThreadLocal·StringBuilder — 바닐라는 초기화 뒤에 채우거나 바꾼다. `RedStoneWireBlock.SHAPES_CACHE`
+  가 빈 지도로 들어가 모양 정적 필드 정답기가 잡았다), Paper 의 다른 메서드가 그 필드에 다시 넣지 않는다.
+- 클래스 초기화 때 도는 코드라 더 막는다(Paper 몸통을 따라가며): 게임 레지스트리 등록(`Registry.register*` — 그런 값은 서버 객체에 잇는 연결 줄 몫),
+  스레드·실행기, **서버가 늘 싣지 않는 라이브러리**(Guava·fastutil·DFU·Brigadier 등은 쓰는 플러그인이 있을 때만 붙는다 — JDK·slf4j·Gson·Netty 만 허용).
+  `LogUtils.getLogger()` 는 같은 뜻인 `LoggerFactory.getLogger(자기 클래스)` 로 바꿔 쓴다.
+- 조각마다 `try { … } catch (Throwable t) { NmsShell.staticValueFailed(클래스, t); }` 로 감싼다 — 한 조각이 던져도(서버 준비 전 등) 클래스 초기화는 이어지고 그 필드만
+  옮기기 전처럼 빈 채다(클래스마다 한 번 경고, 말 `compat.nms-static-value-failed`). 서버 없는 시험 로더에서는 447 조각이 던진다(소리·레지스트리 등 서버 값을 읽음).
+  주의: 플러그인이 서버 준비 전(`onLoad`)에 그 클래스를 처음 건드리면 그 필드는 이번 실행 내내 비어 있다.
+- 숫자: 정적 값 3,213(후보 6,317), 메서드 8,997 → 10,894, 람다 1,683. 껍데기 jar NMS 메서드 살아 있음 27,632 → 29,618(같은 셈법).
+- 한 번에 가장 큰 고정점까지 가므로 생성기를 다시 돌려도 더 늘지 않는다 — 더 늘리려면 막는 멤버(보고서 순위)를 손·연결 줄로 살려야 한다.
+- 시험: `BodyCopiesStaticsTest`(옮김·기댐·바뀌는 모음 제외·던진 조각은 빈 채·분기 조각 제외), `FullShellsLoadTest` 보고에 던진 조각 수.
+- 남은 것: 다른 클래스 private 접근(껍데기에 Paper nest 속성 옮기기, 약 200), shim 에 없는 인스턴스 필드(`Entity.random`·`entityData` 등 — 손 리다이렉트 몫).

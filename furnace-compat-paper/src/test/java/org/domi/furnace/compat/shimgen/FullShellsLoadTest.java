@@ -70,6 +70,7 @@ class FullShellsLoadTest {
         int mergedInitNeedsServer = 0;
         int mergedNotWinning = 0;
         int initTrapped = 0;
+        int staticValueFailures = -1;
         long t0, loadNanos, initNanos;
         try (URLClassLoader cl = new URLClassLoader(urls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
             t0 = System.nanoTime();
@@ -103,6 +104,12 @@ class FullShellsLoadTest {
                 }
             }
             initNanos = System.nanoTime() - t0;
+            // 몸통 복사가 옮긴 정적 값 조각 가운데 이 시험 로더(서버 없음)에서 던진 것 — 클래스 초기화는 잡아서 이어 가므로 오류가 아니라 보고만
+            try {
+                staticValueFailures = (int) Class.forName("org.domi.furnace.compat.nms.NmsShell", true, cl).getMethod("staticValueFailures").invoke(null);
+            } catch (ReflectiveOperationException e) {
+                staticValueFailures = -1;
+            }
         }
 
         StringBuilder sb = new StringBuilder("# T-260 full shells load report (generated; contains names - do not commit)\n\n");
@@ -114,6 +121,7 @@ class FullShellsLoadTest {
         sb.append("merged hand shims (T-261): ").append(merged.size()).append(", own static init needs a running server: ").append(mergedInitNeedsServer)
                 .append(", not served from the shells jar: ").append(mergedNotWinning).append('\n');
         sb.append("intended init traps (non-NMS shells with fields that have no value): ").append(initTrapped).append('\n');
+        sb.append("copied static value slices that threw here (no server; field left empty): ").append(staticValueFailures).append('\n');
         // 표준 출력(CI 로그)에는 숫자만 — 클래스 이름은 보고서 파일에만 둔다
         System.out.println("[full-shells] " + sb.substring(head0).replace('\n', ';') + " load errors=" + loadErrors.size() + " init errors=" + initErrors.size());
         dump(sb, "load errors", loadErrors);

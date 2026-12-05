@@ -299,7 +299,8 @@ class FillParityTest {
     }
 
     static boolean isFilledStatic(ClassNode cn, FieldNode f) {
-        return (f.access & Opcodes.ACC_STATIC) != 0 && f.value == null && (f.access & (Opcodes.ACC_ENUM | Opcodes.ACC_SYNTHETIC)) == 0 && !marked(f.invisibleAnnotations);
+        return (f.access & Opcodes.ACC_STATIC) != 0 && f.value == null && (f.access & (Opcodes.ACC_ENUM | Opcodes.ACC_SYNTHETIC)) == 0 && !marked(f.invisibleAnnotations)
+                && !COPIED.contains(cn.name + "." + f.name + ":" + f.desc);   // Paper 정적 초기화에서 옮긴 값(몸통 복사)은 채움 대조 대상이 아니다
     }
 
     void checkClass(ClassNode cn, Class<?> sc, Class<?> vc) throws Exception {
