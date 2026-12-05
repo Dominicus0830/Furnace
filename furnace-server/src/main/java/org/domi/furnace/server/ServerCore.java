@@ -1489,6 +1489,8 @@ public final class ServerCore {
         public boolean isRaining() { return clock.isRaining(); }
         public boolean isThundering() { return clock.isThundering(); }
         public float rainLevel() { return clock.rainLevel(); }
+        public float rainLevel(float delta) { return clock.rainLevel(delta); }
+        public float thunderLevel(float delta) { return clock.thunderLevel(delta); }
         public float thunderLevel() { return clock.thunderLevel(); }
         public long dayTime() { return clock.dayTime(); }
         public long gameTime() { return clock.gameTime(); }
@@ -1761,6 +1763,8 @@ public final class ServerCore {
         @Override public boolean isRaining() { return sky() && super.isRaining(); }
         @Override public boolean isThundering() { return sky() && !w.dimensionType().hasCeiling() && super.isThundering(); }
         @Override public float rainLevel() { return sky() ? super.rainLevel() : 0f; }
+        @Override public float rainLevel(float delta) { return sky() ? super.rainLevel(delta) : 0f; }
+        @Override public float thunderLevel(float delta) { return sky() ? super.thunderLevel(delta) : 0f; }
         @Override public float thunderLevel() { return sky() ? super.thunderLevel() : 0f; }
         @Override public void forEachPlayer(java.util.function.Consumer<Player> c) { w.forEachPlayerHere(c); }
         @Override public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { w.forEachConnectedPlayerHere(c); }

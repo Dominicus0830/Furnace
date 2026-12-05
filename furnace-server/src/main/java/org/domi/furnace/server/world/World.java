@@ -1159,6 +1159,14 @@ public final class World {
         skyDarken = org.domi.furnace.server.block.BlockLevel.skyDarkenOf(rain, thunder, org.domi.furnace.server.block.B.timeOfDay(d.fixedTime(), weather.dayTime()));
     }
 
+    /** 바닐라 Level.getRainLevel(delta): 틱 사이 보간(하늘빛 없는 차원은 0). 날씨 시계가 스스로 잠그는 값(이식 다리 check=any). */
+    @org.domi.furnace.server.port.PortAnyThread
+    public float getRainLevel(float delta) { return levelServices.rainLevel(delta); }
+
+    /** 바닐라 Level.getThunderLevel(delta) = 천둥 세기 보간 × 비 세기 보간(이식 다리 check=any). */
+    @org.domi.furnace.server.port.PortAnyThread
+    public float getThunderLevel(float delta) { return levelServices.thunderLevel(delta); }
+
     /**
      * 바닐라 Level.isRaining(): getRainLevel(1.0F) > 0.2(하늘빛 없는 차원은 비 세기 0). 날씨 시계가 스스로 잠그는 값이라 아무 스레드가 읽어도 된다(이식 다리 check=any).
      */

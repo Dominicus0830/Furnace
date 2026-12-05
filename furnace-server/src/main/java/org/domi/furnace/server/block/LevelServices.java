@@ -36,6 +36,12 @@ public interface LevelServices {
     /** Level.getRainLevel(1.0F)(0..1, 날씨가 바뀔 때 서서히 변한다). */
     default float rainLevel() { return isRaining() ? 1f : 0f; }
 
+    /** Level.getRainLevel(delta)(틱 사이 보간). 하늘빛 없는 차원은 0. 시계가 없는 서비스는 delta 를 무시한다. */
+    default float rainLevel(float delta) { return rainLevel(); }
+
+    /** Level.getThunderLevel(delta) = 천둥 세기 보간 × 비 세기 보간. */
+    default float thunderLevel(float delta) { return thunderLevel(); }
+
     /** 천둥 세기(비 세기를 곱하기 전, 0..1). */
     default float thunderLevel() { return isThundering() ? 1f : 0f; }
 
@@ -323,6 +329,8 @@ public interface LevelServices {
         public boolean isRaining() { return d.isRaining(); }
         public boolean isThundering() { return d.isThundering(); }
         public float rainLevel() { return d.rainLevel(); }
+        public float rainLevel(float delta) { return d.rainLevel(delta); }
+        public float thunderLevel(float delta) { return d.thunderLevel(delta); }
         public float thunderLevel() { return d.thunderLevel(); }
         public long dayTime() { return d.dayTime(); }
         public long gameTime() { return d.gameTime(); }
