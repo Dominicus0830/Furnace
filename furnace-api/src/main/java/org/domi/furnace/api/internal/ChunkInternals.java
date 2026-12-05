@@ -639,6 +639,9 @@ public interface ChunkInternals {
          */
         default float[] dimensions() { throw new UnsupportedOperationException("dimensions"); }
 
+        /** 샌드박스 엔티티의 지금 충돌 상자(바닐라 getBoundingBox — 재생한 자리·몸 크기, 걸린 엔티티 같은 종류별 상자 규칙 그대로). 이 객체의 잠금 안에서 읽는다(아무 스레드). */
+        default org.domi.furnace.api.world.Aabb boundingBox() { throw new UnsupportedOperationException("boundingBox"); }
+
         /** 이 엔티티의 UUID(바닐라 생성자의 난수 선택 또는 {@link EntityOp.SetUuid}) — 넣은 엔티티와 같다(같은 씨앗). 이 객체의 잠금 안에서 읽는다. */
         default java.util.UUID entityUuid() { throw new UnsupportedOperationException("entityUuid"); }
 

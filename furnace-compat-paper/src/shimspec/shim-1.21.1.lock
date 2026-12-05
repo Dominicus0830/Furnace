@@ -2563,6 +2563,7 @@ H	net/minecraft/world/entity/npc/VillagerDataHolder	getVillagerData	()Lnet/minec
 H	net/minecraft/world/entity/npc/VillagerDataHolder	setVillagerData	(Lnet/minecraft/world/entity/npc/VillagerData;)V	1025	-
 H	net/minecraft/world/entity/projectile/ItemSupplier	getItem	()Lnet/minecraft/world/item/ItemStack;	1025	-
 H	net/minecraft/world/entity/vehicle/ContainerEntity	clearItemStacks	()V	1025	-
+H	net/minecraft/world/entity/vehicle/ContainerEntity	getBoundingBox	()Lnet/minecraft/world/phys/AABB;	1025	-
 H	net/minecraft/world/entity/vehicle/ContainerEntity	getItemStacks	()Lnet/minecraft/core/NonNullList;	1025	()Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 H	net/minecraft/world/entity/vehicle/ContainerEntity	getLootTable	()Lnet/minecraft/resources/ResourceKey;	1025	()Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;
 H	net/minecraft/world/entity/vehicle/ContainerEntity	getLootTableSeed	()J	1025	-
@@ -2599,7 +2600,10 @@ H	net/minecraft/world/item/trading/Merchant	showProgressBar	()Z	1025	-
 H	net/minecraft/world/level/BlockAndTintGetter	getLightEngine	()Lnet/minecraft/world/level/lighting/LevelLightEngine;	1025	-
 H	net/minecraft/world/level/BlockAndTintGetter	getShade	(Lnet/minecraft/core/Direction;Z)F	1025	-
 H	net/minecraft/world/level/CollisionGetter	getChunkForCollisions	(II)Lnet/minecraft/world/level/BlockGetter;	1025	-
+H	net/minecraft/world/level/CollisionGetter	getEntityCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;	1025	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List<Lnet/minecraft/world/phys/shapes/VoxelShape;>;
 H	net/minecraft/world/level/CollisionGetter	getWorldBorder	()Lnet/minecraft/world/level/border/WorldBorder;	1025	-
+H	net/minecraft/world/level/EntityGetter	getEntities	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;	1025	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate<-Lnet/minecraft/world/entity/Entity;>;)Ljava/util/List<Lnet/minecraft/world/entity/Entity;>;
+H	net/minecraft/world/level/EntityGetter	getEntities	(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;	1025	<T:Lnet/minecraft/world/entity/Entity;>(Lnet/minecraft/world/level/entity/EntityTypeTest<Lnet/minecraft/world/entity/Entity;TT;>;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate<-TT;>;)Ljava/util/List<TT;>;
 H	net/minecraft/world/level/EntityGetter	players	()Ljava/util/List;	1025	()Ljava/util/List<+Lnet/minecraft/world/entity/player/Player;>;
 H	net/minecraft/world/level/LevelSimulatedReader	getBlockEntity	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntityType;)Ljava/util/Optional;	1025	<T:Lnet/minecraft/world/level/block/entity/BlockEntity;>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntityType<TT;>;)Ljava/util/Optional<TT;>;
 H	net/minecraft/world/level/LevelSimulatedReader	getHeightmapPos	(Lnet/minecraft/world/level/levelgen/Heightmap$Types;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/BlockPos;	1025	-
