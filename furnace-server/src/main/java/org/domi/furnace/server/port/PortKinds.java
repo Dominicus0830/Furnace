@@ -141,6 +141,40 @@ public final class PortKinds {
     /** pos 반환: 서버 Pos → api BlockPos(null 은 null). */
     public static org.domi.furnace.api.world.BlockPos posOut(Pos p) { return p == null ? null : new org.domi.furnace.api.world.BlockPos(p.x(), p.y(), p.z()); }
 
+    /** nbt 인자: api 묶음(호환이 만든 깊은 사본) → 서버 묶음(깊은 사본). null 은 null. */
+    public static org.domi.furnace.server.net.io.nbt.NbtCompound nbt(org.domi.furnace.api.nbt.NbtCompound c) {
+        return c == null ? null : org.domi.furnace.server.plugin.ApiNbt.toServer(c);
+    }
+
+    /** nbt inout(V3): 서버가 써 넣은 서버 묶음을 중립 사본에 되쓴다(비우고 전부 — 들어올 때 있던 키도 서버 묶음에 실려 왕복한다). */
+    public static void nbtBack(org.domi.furnace.server.net.io.nbt.NbtCompound t, org.domi.furnace.api.nbt.NbtCompound into) {
+        if (t == null || into == null) return;
+        into.clear();
+        for (var e : org.domi.furnace.server.plugin.ApiNbt.toApi(t).entries()) into.put(e.getKey(), e.getValue());
+    }
+
+    /** nbt 반환: 서버 묶음 → api 깊은 사본(null 은 null). */
+    public static org.domi.furnace.api.nbt.NbtCompound nbtOut(org.domi.furnace.server.net.io.nbt.NbtCompound t) {
+        return t == null ? null : org.domi.furnace.server.plugin.ApiNbt.toApi(t);
+    }
+
+    /** item 인자: api 값 → 서버 스택(깔린 아이템 문맥의 번호). 모르는 아이템·컴포넌트면 PortRefused. null 은 빈 스택(바닐라 인자에 null 스택은 없다 — 넘겨도 비었다로 본다). */
+    public static org.domi.furnace.server.entity.ItemStack item(org.domi.furnace.api.item.ItemStack a, String what) {
+        if (a == null) return org.domi.furnace.server.entity.ItemStack.EMPTY;
+        try {
+            return org.domi.furnace.server.plugin.ApiConvert.item(a);
+        } catch (IllegalArgumentException e) {
+            throw new PortRefused(what, e.getMessage());
+        }
+    }
+
+    /** item 반환(copy): 서버 스택 → api 값. 비었으면 api EMPTY(호환이 바닐라 ItemStack.EMPTY 로 바꾼다). */
+    public static org.domi.furnace.api.item.ItemStack itemOut(org.domi.furnace.server.entity.ItemStack s) {
+        if (s == null || s.isEmpty()) return org.domi.furnace.api.item.ItemStack.EMPTY;
+        var form = s.patch().apiForm();
+        return new org.domi.furnace.api.item.ItemStack(org.domi.furnace.server.item.ItemTools.itemName(s), s.count(), form.components(), form.removed());
+    }
+
     /** random kind(V4, 설계 4.4): 플러그인 난수 콜백을 서버 난수로. 부를 때마다 그 객체로 간다(복사하지 않는다 — 수열·호출 순서가 바닐라와 같다). */
     public static RandomSource random(PortRandom r) {
         java.util.Objects.requireNonNull(r, "random");

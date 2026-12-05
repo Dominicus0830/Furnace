@@ -30,6 +30,8 @@ public final class PortGen {
     static final String LEVEL_TYPE = "org.domi.furnace.server.block.BlockLevel";
     static final String VEC3 = "org.domi.furnace.api.math.Vector3d";
     static final String API_POS = "org.domi.furnace.api.world.BlockPos";
+    static final String API_NBT = "org.domi.furnace.api.nbt.NbtCompound";
+    static final String API_ITEM = "org.domi.furnace.api.item.ItemStack";
 
     private PortGen() {}
 
@@ -111,6 +113,8 @@ public final class PortGen {
                 case STATE, BLOCK, DIR -> a.add(new Arg("int", "a" + i));
                 case ENUM -> a.add(new Arg("String", "a" + i));
                 case VEC3 -> a.add(new Arg(VEC3, "a" + i));
+                case NBT -> a.add(new Arg(API_NBT, "a" + i));
+                case ITEM -> a.add(new Arg(API_ITEM, "a" + i));
                 case POS -> {
                     a.add(new Arg("int", "a" + i + "x"));
                     a.add(new Arg("int", "a" + i + "y"));
@@ -146,6 +150,8 @@ public final class PortGen {
             case ENUM -> "String";
             case VEC3 -> VEC3;
             case POS -> API_POS;
+            case NBT -> API_NBT;
+            case ITEM -> API_ITEM;
             default -> throw new IllegalStateException(m.where() + ": return kind not handled " + m.ret());
         };
     }
@@ -294,30 +300,20 @@ public final class PortGen {
         List<Arg> runArgs = entity ? new ArrayList<>(args.subList(1, args.size())) : args;
         b.append("\n    private static ").append(ret).append(' ').append(run).append('(').append(pos ? LEVEL_TYPE + " lv, " : "")
                 .append(entity ? "org.domi.furnace.server.entity.Entity e" + (runArgs.isEmpty() ? "" : ", ") : "").append(params(runArgs)).append(") {\n        ");
-        if (!isVoid) b.append("return ");
-        // 반환 바꾸기(서버 형식 → 중립): 값 레코드, 열거형 이름, 벡터·자리(겹친 PortKinds — 서버 형식이 여럿이어도 javac 가 고른다). dir·state 는 서버도 int
-        String retClose = switch (m.rk()) {
-            case VALUE -> {
-                b.append("fromServer$").append(m.rval().neutralSimple()).append('(');
-                yield ")";
-            }
-            case ENUM -> {
-                b.append("PortKinds.enumName(");
-                yield ")";
-            }
-            case VEC3 -> {
-                b.append("PortKinds.vec3Out(");
-                yield ")";
-            }
-            case POS -> {
-                b.append("PortKinds.posOut(");
-                yield ")";
-            }
+        // 반환 바꾸기(서버 형식 → 중립): 값 레코드, 열거형 이름, 벡터·자리·NBT·아이템(겹친 PortKinds — 서버 형식이 여럿이어도 javac 가 고른다). dir·state 는 서버도 int
+        String retOpen = switch (m.rk()) {
+            case VALUE -> "fromServer$" + m.rval().neutralSimple() + "(";
+            case ENUM -> "PortKinds.enumName(";
+            case VEC3 -> "PortKinds.vec3Out(";
+            case POS -> "PortKinds.posOut(";
+            case NBT -> "PortKinds.nbtOut(";
+            case ITEM -> "PortKinds.itemOut(";
             default -> "";
         };
+        StringBuilder call = new StringBuilder(retOpen);
         String srv = c.serverFqcn() + ".class";
-        if (m.isStatic()) b.append(c.serverFqcn());
-        else b.append(switch (recv) {
+        if (m.isStatic()) call.append(c.serverFqcn());
+        else call.append(switch (recv) {
             case RECORD -> "toServer$" + c.value().neutralSimple() + "(self)";
             case ENTITY -> "PortKinds.entity(e, " + srv + ", " + w + ")";
             // child: 몹의 서버 엔티티 → via 접근자 → 서버 딸린 객체(그 클래스인지 확인)
@@ -329,15 +325,26 @@ public final class PortGen {
             case BLOCKENTITY -> "PortKinds.blockEntity(lv, self, selfX, selfY, selfZ, " + srv + ", " + w + ")";
             case VALUE -> "PortKinds.value(self, " + srv + ", " + w + ")";   // 스스로 잠그는 값 객체(any)
         });
-        b.append('.').append(m.serverName()).append('(');
+        call.append('.').append(m.serverName()).append('(');
+        List<Integer> inout = inoutArgs(m);
+        StringBuilder pre = new StringBuilder(), post = new StringBuilder();
         for (int i = 0; i < m.params().size(); i++) {
-            if (i > 0) b.append(", ");
+            if (i > 0) call.append(", ");
             String a = "a" + i;
-            b.append(switch (m.pk(i)) {
+            if (inout.contains(i)) {
+                // inout(V3, NBT): 서버 태그를 한 번 만들어 넘기고, 부른 뒤 그 태그를 중립 사본에 되쓴다(호환 스텁이 NMS 태그로 다시 되쓴다)
+                pre.append("        org.domi.furnace.server.net.io.nbt.NbtCompound t").append(i).append(" = PortKinds.nbt(").append(a).append(");\n");
+                post.append("        PortKinds.nbtBack(t").append(i).append(", ").append(a).append(");\n");
+                call.append('t').append(i);
+                continue;
+            }
+            call.append(switch (m.pk(i)) {
                 case VALUE -> "toServer$" + m.pvals().get(i).neutralSimple() + "(" + a + ")";
                 case PRIM, STRING, STATE, UUID, DIR -> a;   // dir: 서버 Dir 번호 = 바닐라 서수
                 case ENUM -> "PortKinds.enumValue(" + m.penums().get(i).serverFqcn() + ".class, " + a + ", " + w + ")";
                 case VEC3 -> "PortKinds.vec3(" + a + ")";   // 서버는 새 double[3](바닐라 Vec3 는 불변 — 서버가 고쳐도 플러그인 객체는 그대로)
+                case NBT -> "PortKinds.nbt(" + a + ")";   // 깊은 사본(바닐라가 읽기만 하는 줄 — 써 넣는 줄은 inout)
+                case ITEM -> "PortKinds.item(" + a + ", " + w + ")";   // 값 복사(서버 ItemStack 은 불변)
                 case BLOCK -> "PortKinds.block(" + a + ", " + w + ")";   // 종류 객체 → 서버 블록 번호
                 case POS -> "new org.domi.furnace.server.block.Pos(" + a + "x, " + a + "y, " + a + "z)";
                 case LEVEL -> "lv";   // check=pos 가 찾은 첫 자리 칸의 주인 region 레벨
@@ -345,7 +352,22 @@ public final class PortGen {
                 default -> throw new IllegalStateException(m.where());
             });
         }
-        b.append(')').append(retClose).append(";\n    }\n");
+        call.append(')').append(retOpen.isEmpty() ? "" : ")");
+        if (inout.isEmpty()) {
+            b.append(isVoid ? "" : "return ").append(call).append(";\n    }\n");
+        } else {
+            b.setLength(b.length() - 8);   // 머리 뒤 들여쓰기("        ")를 되돌리고 줄마다 쓴다
+            b.append(pre).append("        ").append(isVoid ? "" : ret + " r = ").append(call).append(";\n").append(post);
+            if (!isVoid) b.append("        return r;\n");
+            b.append("    }\n");
+        }
+    }
+
+    /** inout=<번호> 단 인자 번호들(NBT 인자만 — PortSpec 이 확인). */
+    static List<Integer> inoutArgs(Member m) {
+        List<Integer> out = new ArrayList<>();
+        for (String f : m.flags()) if (f.startsWith("inout=")) out.add(Integer.parseInt(f.substring(6)));
+        return out;
     }
 
     static int indexOf(Member m, Kind k) {
@@ -416,6 +438,7 @@ public final class PortGen {
     }
 
     private static void compatMember(StringBuilder b, Cls c, Member m, String stub, String w) {
+        List<Integer> inout = inoutArgs(m);
         List<String> ps = new ArrayList<>();
         Recv recv = m.isStatic() ? null : Recv.of(c.kind());
         if (!m.isStatic()) ps.add("Object self");
@@ -430,7 +453,7 @@ public final class PortGen {
         }
         String ret = switch (m.rk()) {
             case VALUE -> m.rval().nms();
-            case DIR, ENUM, VEC3, STATE, POS -> srcName(m.ret());   // NMS 형식 그대로(손 shim — 컴파일 때 보인다)
+            case DIR, ENUM, VEC3, STATE, POS, NBT, ITEM -> srcName(m.ret());   // NMS 형식 그대로(손 shim — 컴파일 때 보인다)
             default -> retType(m);
         };
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
@@ -472,6 +495,14 @@ public final class PortGen {
                 case DIR -> call.add("Peers.dir(" + a + ", " + w + ")");
                 case ENUM -> call.add("Peers.enumName(" + a + ", " + srcName(m.params().get(i)) + ".class, " + w + ")");
                 case VEC3 -> call.add("Peers.vec3(" + a + ", " + w + ")");
+                case NBT -> {
+                    if (inout.contains(i)) {
+                        // inout: 사본을 넘기고 서버가 되쓴 사본을 NMS 태그에 되쓴다
+                        b.append("            ").append(API_NBT).append(" n").append(i).append(" = Peers.nbt(").append(a).append(", ").append(w).append(");\n");
+                        call.add("n" + i);
+                    } else call.add("Peers.nbt(" + a + ", " + w + ")");
+                }
+                case ITEM -> call.add("Peers.item(" + a + ", " + w + ")");
                 default -> throw new IllegalStateException(m.where());
             }
         }
@@ -483,9 +514,16 @@ public final class PortGen {
             case VEC3 -> "Peers.vec3Of(" + inner + ")";
             case STATE -> "Peers.stateOf(" + inner + ", " + w + ")";
             case POS -> "Peers.posOf(" + inner + ")";
+            case NBT -> "Peers.nbtOf(" + inner + ")";
+            case ITEM -> "Peers.itemOf(" + inner + ")";
             default -> inner;
         };
-        b.append("            ").append(ret.equals("void") ? "" : "return ").append(inner).append(";\n");
+        if (inout.isEmpty()) b.append("            ").append(ret.equals("void") ? "" : "return ").append(inner).append(";\n");
+        else {
+            b.append("            ").append(ret.equals("void") ? "" : ret + " r = ").append(inner).append(";\n");
+            for (int i : inout) b.append("            Peers.nbtBack(n").append(i).append(", a").append(i).append(");\n");
+            if (!ret.equals("void")) b.append("            return r;\n");
+        }
         b.append("        } catch (PortRefused e) {\n            throw Peers.refused(e);\n        }\n    }\n");
     }
 

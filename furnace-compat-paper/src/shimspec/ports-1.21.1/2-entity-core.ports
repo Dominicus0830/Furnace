@@ -241,3 +241,43 @@ class net.minecraft.world.entity.vehicle.AbstractMinecart = entity.AbstractMinec
   getMotionDirection()Lnet/minecraft/core/Direction; -> getMotionDirection check=entity
 class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   getRestrictCenter()Lnet/minecraft/core/BlockPos; -> getRestrictCenter check=entity
+# 아이템·NBT kind 첫 줄(2026-12-05, K2·K3): isFood = 그 동물의 먹이 태그(바닐라 1.21.1 ItemTags.<동물>_FOOD, 서버 ItemTags.is 같은 태그 이름),
+#   getBucketItemStack = 새 양동이 스택(copy), Tadpole.loadFromBucketTag = 공통 양동이 데이터(NoAI·Silent·NoGravity·Glowing·Invulnerable·Health 숫자) + Age(읽기만 — inout 없음).
+class net.minecraft.world.entity.animal.Cow = entity.Cow kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Pig = entity.Pig kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Chicken = entity.Chicken kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Sheep = entity.Sheep kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Wolf = entity.Wolf kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Cat = entity.Cat kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Rabbit = entity.Rabbit kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Turtle = entity.Turtle kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Fox = entity.Fox kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Bee = entity.Bee kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.frog.Frog = entity.Frog kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.camel.Camel = entity.Camel kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Ocelot = entity.Ocelot kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Panda = entity.Panda kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
+class net.minecraft.world.entity.animal.Cod = entity.Cod kind=entity
+  getBucketItemStack()Lnet/minecraft/world/item/ItemStack; -> getBucketItemStack check=entity copy
+class net.minecraft.world.entity.animal.Salmon = entity.Salmon kind=entity
+  getBucketItemStack()Lnet/minecraft/world/item/ItemStack; -> getBucketItemStack check=entity copy
+class net.minecraft.world.entity.animal.Pufferfish = entity.Pufferfish kind=entity
+  getBucketItemStack()Lnet/minecraft/world/item/ItemStack; -> getBucketItemStack check=entity copy
+class net.minecraft.world.entity.animal.frog.Tadpole = entity.Tadpole kind=entity
+  loadFromBucketTag(Lnet/minecraft/nbt/CompoundTag;)V -> loadFromBucketTag check=entity

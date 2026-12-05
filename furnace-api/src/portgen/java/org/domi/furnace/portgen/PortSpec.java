@@ -23,16 +23,17 @@ public final class PortSpec {
 
     /**
      * 인자·반환의 kind(설계 3.2). 다루는 것: PRIM·STRING·STATE·BLOCK(종류 객체 — 기본 상태 번호)·POS·LEVEL·RANDOM, 값 kind(설계 port-kinds-batch-2026-12-05):
-     * DIR(Direction ↔ int 서수)·ENUM(선언한 열거형 ↔ 상수 이름)·VEC3(Vec3 ↔ api Vector3d). 반환은 VOID·PRIM·STRING·UUID·VALUE·DIR·ENUM·VEC3·STATE·POS.
+     * DIR(Direction ↔ int 서수)·ENUM(선언한 열거형 ↔ 상수 이름)·VEC3(Vec3 ↔ api Vector3d)·NBT(CompoundTag ↔ api NbtCompound 깊은 사본, 써 넣는 줄은 inout)·
+     * ITEM(ItemStack ↔ api ItemStack 값 복사). 반환은 VOID·PRIM·STRING·UUID·VALUE·DIR·ENUM·VEC3·STATE·POS·NBT·ITEM(copy).
      * 나머지는 알아보기만 하고 거절한다.
      */
-    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ITEM, VALUE, UUID, DIR, ENUM, VEC3, OTHER }
+    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ITEM, VALUE, UUID, DIR, ENUM, VEC3, NBT, OTHER }
 
     /** 스레드 소유가 없는 값 kind — 어느 검사 줄에서도 인자로 받는다(값 레코드 VALUE 는 따로, 지금 pure 줄만). */
-    static final Set<Kind> PLAIN_VALUE_KINDS = Set.of(Kind.PRIM, Kind.STRING, Kind.UUID, Kind.DIR, Kind.ENUM, Kind.VEC3);
+    static final Set<Kind> PLAIN_VALUE_KINDS = Set.of(Kind.PRIM, Kind.STRING, Kind.UUID, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.NBT, Kind.ITEM);
 
     /** 반환으로 받는 kind. */
-    static final Set<Kind> RETURN_KINDS = Set.of(Kind.VOID, Kind.PRIM, Kind.STRING, Kind.UUID, Kind.VALUE, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.STATE, Kind.POS);
+    static final Set<Kind> RETURN_KINDS = Set.of(Kind.VOID, Kind.PRIM, Kind.STRING, Kind.UUID, Kind.VALUE, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.STATE, Kind.POS, Kind.NBT, Kind.ITEM);
 
     /**
      * 인스턴스 줄의 받는 쪽(머리줄 kind=)과 그 받는 쪽이 받는 검사. 중립 형식으로 건너는 self 칸과 서버 쪽 찾기는 PortGen 이 이 표로 만든다.
@@ -106,6 +107,7 @@ public final class PortSpec {
     static final String BLOCK_TYPE = "net/minecraft/world/level/block/Block";
     static final String DIR_TYPE = "net/minecraft/core/Direction";
     static final String VEC3_TYPE = "net/minecraft/world/phys/Vec3";
+    static final String NBT_TYPE = "net/minecraft/nbt/CompoundTag";
 
     /** 받는 쪽 kind(머리줄 kind=). 인스턴스 줄을 받는 것은 {@link Recv} 의 것뿐. */
     static final Set<String> CLASS_KINDS = Set.of("block", "state", "menu", "slot", "container", "data", "blockentity", "entity", "child", "level", "player", "item", "value");
@@ -448,8 +450,17 @@ public final class PortSpec {
             if (m.check() != Check.POS || !"I".equals(m.ret())) problems.add(w + ": outside=<int> only goes on check=pos lines returning int");
             try { Integer.parseInt(f.substring(8)); } catch (NumberFormatException e) { problems.add(w + ": outside= needs an int"); }
         }
+        // [설계 port-kinds K2] live(바닐라가 든 객체를 돌려줌)는 메뉴 거울(P2b)과 함께 — 지금은 copy 만
+        if (live && retItem) problems.add(w + ": 'live' item returns are not available yet - they come with the menu mirror (port bridge P2b); use copy only if vanilla returns a new stack");
+        Set<Integer> inouts = new java.util.HashSet<>();
         for (String f : m.flags()) {
-            if (f.equals("same") || f.startsWith("inout=")) problems.add(w + ": '" + f + "' is not available yet - port bridge P2/P4");
+            if (f.equals("same")) problems.add(w + ": '" + f + "' is not available yet - port bridge P2/P4");
+            if (!f.startsWith("inout=")) continue;
+            int i;
+            try { i = Integer.parseInt(f.substring(6)); } catch (NumberFormatException e) { i = -1; }
+            // V3 되쓰기는 NBT 인자만(바닐라가 넘겨받은 묶음 태그에 써 넣는 멤버 — addAdditionalSaveData 류)
+            if (i < 0 || i >= m.params().size() || m.pk(i) != Kind.NBT) problems.add(w + ": inout=<n> needs the number of a CompoundTag argument (0-based): " + f);
+            else if (!inouts.add(i)) problems.add(w + ": duplicate " + f);
         }
         Recv recv = m.isStatic() ? null : Recv.of(cls.kind());
         if (!m.isStatic() && recv == null) problems.add(w + ": instance lines on kind=" + cls.kind() + " are not available yet - port bridge P2/P4");
@@ -473,7 +484,7 @@ public final class PortSpec {
             Kind k = m.pk(i);
             if (k == Kind.LEVEL) levels++;
             if (k == Kind.POS) poses++;
-            if (k == Kind.ITEM || k == Kind.OTHER) problems.add(w + ": no port kind for argument type " + m.params().get(i) + " yet");
+            if (k == Kind.OTHER) problems.add(w + ": no port kind for argument type " + m.params().get(i) + " yet");
         }
         Kind rk = m.rk();
         if (!RETURN_KINDS.contains(rk)) problems.add(w + ": no port kind for return type " + m.ret() + " yet");
@@ -500,13 +511,13 @@ public final class PortSpec {
                             + " (values every thread may read), not " + cls.server());
                 }
                 for (int i = 0; i < m.params().size(); i++) {
-                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i))) problems.add(w + ": check=any takes only primitive and String arguments and value kinds (UUID, dir, enum, vec3), not " + m.params().get(i));
+                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i))) problems.add(w + ": check=any takes only primitive and String arguments and value kinds (UUID, dir, enum, vec3, nbt, item), not " + m.params().get(i));
                 }
             }
             case ENTITY -> {
                 // 첫 판: 인자는 원시형·String 뿐(다른 엔티티·레벨·자리를 받는 줄은 그 kind 를 처음 쓰는 PR 에서)
                 for (int i = 0; i < m.params().size(); i++) {
-                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i))) problems.add(w + ": check=entity takes only primitive and String arguments and value kinds (UUID, dir, enum, vec3) for now, not " + m.params().get(i));
+                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i))) problems.add(w + ": check=entity takes only primitive and String arguments and value kinds (UUID, dir, enum, vec3, nbt, item) for now, not " + m.params().get(i));
                 }
             }
             default -> problems.add(w + ": check=" + m.check().text + " is not available yet - port bridge P2");
@@ -554,6 +565,8 @@ public final class PortSpec {
             case DIR -> "I";
             case ENUM -> "Ljava/lang/String;";
             case VEC3 -> "Vector3d";
+            case NBT -> "NbtCompound";
+            case ITEM -> "ApiItemStack";
             case POS -> "III";
             case STATE, BLOCK -> "I";
             case LEVEL -> "W";
@@ -577,6 +590,7 @@ public final class PortSpec {
         if (n.equals(BLOCK_TYPE)) return Kind.BLOCK;
         if (n.equals(DIR_TYPE)) return Kind.DIR;
         if (n.equals(VEC3_TYPE)) return Kind.VEC3;
+        if (n.equals(NBT_TYPE)) return Kind.NBT;
         if (LEVEL_TYPES.contains(n)) return Kind.LEVEL;
         return Kind.OTHER;
     }

@@ -96,14 +96,11 @@ class PortBridgeValueKindsTest {
         Block b = s.getBlock();
         String n = b.getClass().getSimpleName();
         return switch (n + (direct ? "#direct" : "")) {
-            case "LeverBlock" -> BlockPorts.LeverBlock$getSignal(b, s, level, p, d);
             case "LeverBlock#direct" -> BlockPorts.LeverBlock$getDirectSignal(b, s, level, p, d);
-            case "ButtonBlock" -> BlockPorts.ButtonBlock$getSignal(b, s, level, p, d);
             case "ButtonBlock#direct" -> BlockPorts.ButtonBlock$getDirectSignal(b, s, level, p, d);
             case "RedstoneTorchBlock" -> BlockPorts.RedstoneTorchBlock$getSignal(b, s, level, p, d);
             case "RedstoneTorchBlock#direct", "RedstoneWallTorchBlock#direct" -> BlockPorts.RedstoneTorchBlock$getDirectSignal(b, s, level, p, d);
             case "RedstoneWallTorchBlock" -> BlockPorts.RedstoneWallTorchBlock$getSignal(b, s, level, p, d);
-            case "TripWireHookBlock" -> BlockPorts.TripWireHookBlock$getSignal(b, s, level, p, d);
             case "TripWireHookBlock#direct" -> BlockPorts.TripWireHookBlock$getDirectSignal(b, s, level, p, d);
             default -> throw new AssertionError("no line for " + n);
         };
@@ -111,21 +108,21 @@ class PortBridgeValueKindsTest {
 
     @Test
     void redstoneSignalsWithDirectionArgumentsMatchTheServer() {
-        sameSignals(named("minecraft:lever", "face", "wall", "facing", "east", "powered", "true"), false);
+        // 레버·버튼·걸쇠 getSignal 은 상태만 보는 자동 연결(@idiom, 1-block.auto.links)이 이미 있어 이식 줄은 방향 쓰는 getDirectSignal 만
+        sameSignals(named("minecraft:lever", "face", "wall", "facing", "east", "powered", "true"), true);
         sameSignals(named("minecraft:lever", "face", "floor", "facing", "north", "powered", "true"), true);
         sameSignals(named("minecraft:stone_button", "face", "ceiling", "facing", "south", "powered", "true"), true);
-        sameSignals(named("minecraft:oak_button", "face", "wall", "facing", "west", "powered", "true"), false);
+        sameSignals(named("minecraft:oak_button", "face", "wall", "facing", "west", "powered", "true"), true);
         sameSignals(named("minecraft:redstone_torch", "lit", "true"), false);
         sameSignals(named("minecraft:redstone_torch", "lit", "true"), true);
         sameSignals(named("minecraft:redstone_wall_torch", "facing", "north", "lit", "true"), false);
         sameSignals(named("minecraft:redstone_wall_torch", "facing", "north", "lit", "true"), true);
-        sameSignals(named("minecraft:tripwire_hook", "facing", "south", "powered", "true", "attached", "true"), false);
         sameSignals(named("minecraft:tripwire_hook", "facing", "south", "powered", "true", "attached", "true"), true);
         // 꺼진 것은 0, 방향 인자가 Direction 이 아니면 정직하게 거절
         BlockState off = named("minecraft:lever", "face", "wall", "facing", "east", "powered", "false");
         BlockPos p = new BlockPos(at.x(), at.y(), at.z());
-        assertEquals(0, (int) on(() -> BlockPorts.LeverBlock$getSignal(off.getBlock(), off, level, p, Direction.EAST)));
-        assertThrows(UnsupportedNmsCall.class, () -> on(() -> BlockPorts.LeverBlock$getSignal(off.getBlock(), off, level, p, "east")));
+        assertEquals(0, (int) on(() -> BlockPorts.LeverBlock$getDirectSignal(off.getBlock(), off, level, p, Direction.EAST)));
+        assertThrows(UnsupportedNmsCall.class, () -> on(() -> BlockPorts.LeverBlock$getDirectSignal(off.getBlock(), off, level, p, "east")));
     }
 
     Entity spawn(EntityType<?> type) {
@@ -165,6 +162,107 @@ class PortBridgeValueKindsTest {
             int n = on(sCart::getMotionDirection);
             assertSame(Direction.values()[n], d, "yaw " + yaw);
         }
+    }
+
+    static net.minecraft.world.item.ItemStack stack(String item) {
+        return net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack(item, 1), 1);
+    }
+
+    /** 아이템 인자(K3): 동물 먹이 판정이 서버 직접 호출과 같다(먹이 태그). 아이템 반환은 새 스택, NBT 인자(K2)는 읽어 적용. */
+    @Test
+    void itemAndNbtLinesMatchTheServer() {
+        String[][] foods = {{"COW", "minecraft:wheat"}, {"PIG", "minecraft:carrot"}, {"CHICKEN", "minecraft:wheat_seeds"}, {"SHEEP", "minecraft:wheat"},
+                {"WOLF", "minecraft:beef"}, {"CAT", "minecraft:cod"}, {"RABBIT", "minecraft:dandelion"}, {"TURTLE", "minecraft:seagrass"}, {"FOX", "minecraft:sweet_berries"},
+                {"BEE", "minecraft:poppy"}, {"FROG", "minecraft:slime_ball"}, {"CAMEL", "minecraft:cactus"}, {"ARMADILLO", "minecraft:spider_eye"},
+                {"OCELOT", "minecraft:salmon"}, {"PANDA", "minecraft:bamboo"}};
+        for (String[] f : foods) {
+            EntityType<?> type = (EntityType<?>) readStatic(EntityType.class, f[0]);
+            Entity e = spawn(type);
+            var se = serverOf(e, org.domi.furnace.server.entity.Animal.class);
+            for (String item : new String[] {f[1], "minecraft:stone"}) {
+                var nms = stack(item);
+                boolean port = on(() -> isFood(e, nms));
+                boolean srv = on(() -> se.isFood(org.domi.furnace.server.plugin.ApiConvert.item(nms.furnaceValue())));
+                assertEquals(srv, port, f[0] + " eats " + item);
+                assertEquals(!item.equals("minecraft:stone"), port, f[0] + " food tag for " + item);
+                assertEquals(1, nms.getCount(), "the argument stack is not changed");
+            }
+            on(() -> {
+                e.discard();
+                return null;
+            });
+        }
+        Entity cod = spawn(EntityType.COD);
+        var bucket = on(() -> EntityCorePorts.Cod$getBucketItemStack(cod));
+        assertEquals(net.minecraft.world.item.Items.COD_BUCKET, bucket.getItem());
+        assertEquals(1, bucket.getCount());
+        assertTrue(bucket != on(() -> EntityCorePorts.Cod$getBucketItemStack(cod)), "copy: a new stack each call");
+
+        Entity tadpole = spawn(EntityType.TADPOLE);
+        var sTadpole = serverOf(tadpole, org.domi.furnace.server.entity.Tadpole.class);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putBoolean("Silent", true);
+        tag.putFloat("Health", 3F);
+        on(() -> {
+            EntityCorePorts.Tadpole$loadFromBucketTag(tadpole, tag);
+            return null;
+        });
+        assertTrue(on(sTadpole::isSilent));
+        assertEquals(3F, (float) on(sTadpole::health));
+        assertEquals(2, tag.getAllKeys().size(), "a read-only line leaves the tag as it was");
+    }
+
+    static boolean isFood(Entity e, Object stack) {
+        return switch (e.getClass().getSimpleName()) {
+            case "Cow" -> EntityCorePorts.Cow$isFood(e, stack);
+            case "Pig" -> EntityCorePorts.Pig$isFood(e, stack);
+            case "Chicken" -> EntityCorePorts.Chicken$isFood(e, stack);
+            case "Sheep" -> EntityCorePorts.Sheep$isFood(e, stack);
+            case "Wolf" -> EntityCorePorts.Wolf$isFood(e, stack);
+            case "Cat" -> EntityCorePorts.Cat$isFood(e, stack);
+            case "Rabbit" -> EntityCorePorts.Rabbit$isFood(e, stack);
+            case "Turtle" -> EntityCorePorts.Turtle$isFood(e, stack);
+            case "Fox" -> EntityCorePorts.Fox$isFood(e, stack);
+            case "Bee" -> EntityCorePorts.Bee$isFood(e, stack);
+            case "Frog" -> EntityCorePorts.Frog$isFood(e, stack);
+            case "Camel" -> EntityCorePorts.Camel$isFood(e, stack);
+            case "Armadillo" -> EntityCorePorts.Armadillo$isFood(e, stack);
+            case "Ocelot" -> EntityCorePorts.Ocelot$isFood(e, stack);
+            case "Panda" -> EntityCorePorts.Panda$isFood(e, stack);
+            default -> throw new AssertionError(e.getClass().getName());
+        };
+    }
+
+    static Object readStatic(Class<?> c, String field) {
+        try {
+            return c.getField(field).get(null);
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError(ex);
+        }
+    }
+
+    @Test
+    void nbtInoutWritesBackLikeVanilla() {
+        // 바닐라 addAdditionalSaveData 처럼: 있던 키는 남고, 서버가 쓴 키는 더해지거나 덮어쓴다
+        net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+        t.putInt("Keep", 7);
+        t.putInt("Over", 1);
+        var neutral = Peers.nbt(t, "t");
+        var server = PortKinds.nbt(neutral);
+        server.putInt("Over", 2);
+        server.putString("New", "x");
+        PortKinds.nbtBack(server, neutral);
+        Peers.nbtBack(neutral, t);
+        assertEquals(7, t.getInt("Keep"));
+        assertEquals(2, t.getInt("Over"));
+        assertEquals("x", t.getString("New"));
+        assertEquals(3, t.getAllKeys().size());
+        assertNull(Peers.nbtOf(PortKinds.nbtOut(null)));
+        assertNull(Peers.nbt(null, "t"));
+        assertThrows(UnsupportedNmsCall.class, () -> Peers.nbt("tag", "t"));
+        // 아이템: 빈 값은 바닐라 EMPTY, 모르는 아이템은 거절
+        assertSame(net.minecraft.world.item.ItemStack.EMPTY, Peers.itemOf(PortKinds.itemOut(org.domi.furnace.server.entity.ItemStack.EMPTY)));
+        assertThrows(PortRefused.class, () -> PortKinds.item(new org.domi.furnace.api.item.ItemStack("minecraft:no_such_item", 1), "t"));
     }
 
     @Test

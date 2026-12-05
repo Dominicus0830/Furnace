@@ -203,6 +203,40 @@ public final class Peers {
     /** pos 반환: 새 BlockPos(null 은 null). */
     public static BlockPos posOf(org.domi.furnace.api.world.BlockPos p) { return p == null ? null : new BlockPos(p.x(), p.y(), p.z()); }
 
+    /** nbt 인자: 그 순간 값의 깊은 사본(null 은 null). */
+    public static org.domi.furnace.api.nbt.NbtCompound nbt(Object t, String what) {
+        if (t instanceof net.minecraft.nbt.CompoundTag c) return c.furnace();
+        if (t == null) return null;
+        throw new UnsupportedNmsCall(what, "not a CompoundTag: " + typeOf(t));
+    }
+
+    /**
+     * nbt inout(V3): 서버가 되쓴 사본을 플러그인의 NMS 묶음에 되쓴다 — 비우고 사본의 항목을 넣는다(사본에는 들어올 때 있던 키도 실려 있어
+     * 바닐라처럼 "있던 키는 남고 새 키는 덮어씀" 과 같은 결과). 한계: 안쪽 묶음·리스트 객체는 새 사본으로 바뀐다(플러그인이 안쪽 태그 참조를 쥐고 있었다면 그 참조는 떨어진다).
+     */
+    public static void nbtBack(org.domi.furnace.api.nbt.NbtCompound n, Object t) {
+        if (n == null || !(t instanceof net.minecraft.nbt.CompoundTag c)) return;
+        net.minecraft.nbt.CompoundTag fresh = net.minecraft.nbt.CompoundTag.fromFurnace(n);
+        c.getAllKeys().clear();
+        for (String k : fresh.getAllKeys()) c.put(k, fresh.get(k));
+    }
+
+    /** nbt 반환: 새 NMS 묶음(null 은 null). */
+    public static net.minecraft.nbt.CompoundTag nbtOf(org.domi.furnace.api.nbt.NbtCompound n) { return n == null ? null : net.minecraft.nbt.CompoundTag.fromFurnace(n); }
+
+    /** item 인자: 그 순간 값(종류·개수·컴포넌트). null 은 null(서버가 빈 스택으로 본다). */
+    public static org.domi.furnace.api.item.ItemStack item(Object s, String what) {
+        if (s instanceof net.minecraft.world.item.ItemStack i) return i.furnaceValue();
+        if (s == null) return null;
+        throw new UnsupportedNmsCall(what, "not an ItemStack: " + typeOf(s));
+    }
+
+    /** item 반환(copy): 새 NMS 스택. 비었으면 바닐라 ItemStack.EMPTY(바닐라 몸통이 빈 결과로 돌려주는 그 객체). */
+    public static net.minecraft.world.item.ItemStack itemOf(org.domi.furnace.api.item.ItemStack v) {
+        if (v == null || v.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
+        return net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
+    }
+
     /** 서버 쪽 거절 → 플러그인에게 보이는 예외. */
     public static UnsupportedNmsCall refused(PortRefused e) {
         UnsupportedNmsCall u = new UnsupportedNmsCall(e.what(), e.reason());

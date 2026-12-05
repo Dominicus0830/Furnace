@@ -68,7 +68,7 @@ class PortSpecTest {
         problem("instance lines on kind=menu", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu", "  a()V -> a check=pure");
         problem("not available yet", HEAD, CROP + " hook");
         problem("constructor lines", HEAD, CROP, "  <init>()V -> new() check=pure");
-        problem("not available yet", HEAD, CROP, "  static a(I)V -> a check=pure inout=0");
+        problem("needs the number of a CompoundTag argument", HEAD, CROP, "  static a(I)V -> a check=pure inout=0");
     }
 
     @Test
@@ -354,6 +354,50 @@ class PortSpecTest {
         assertTrue(stubs.contains("return Peers.stateOf(b().leverBlock$d(a0), W4);"), stubs);
         assertTrue(stubs.contains("public static net.minecraft.core.BlockPos LeverBlock$e()"), stubs);
         assertTrue(stubs.contains("return Peers.posOf(b().leverBlock$e());"), stubs);
+    }
+
+    static final String TAG = "Lnet/minecraft/nbt/CompoundTag;";
+    static final String STACK = "Lnet/minecraft/world/item/ItemStack;";
+
+    /** NBT·아이템 kind(K2·K3): 값 복사, NBT 써 넣는 줄은 inout=<번호>, 아이템 반환은 copy 만. */
+    @Test
+    void nbtAndItemRules() {
+        PortSpec s = spec("#furnace-ports 1 1.21.1 area=2", MOB,
+                "  addAdditionalSaveData(" + TAG + ")V -> addAdditionalSaveData check=entity inout=0",
+                "  readAdditionalSaveData(" + TAG + ")V -> readAdditionalSaveData check=entity",
+                "  a(" + STACK + ")" + STACK + " -> a check=entity copy",
+                "  b()" + TAG + " -> b check=entity");
+        assertEquals(List.of(), s.problems);
+        String h = "#furnace-ports 1 1.21.1 area=2";
+        problem("needs the number of a CompoundTag argument", h, MOB, "  a(I" + TAG + ")V -> a check=entity inout=0");
+        problem("needs the number of a CompoundTag argument", h, MOB, "  a(" + TAG + ")V -> a check=entity inout=1");
+        problem("'live' item returns are not available yet", h, MOB, "  a()" + STACK + " -> a check=entity live");
+        problem("must say live", h, MOB, "  a()" + STACK + " -> a check=entity");
+    }
+
+    @Test
+    void nbtAndItemGeneratedShapes() {
+        PortSpec s = spec("#furnace-ports 1 1.21.1 area=2", MOB,
+                "  addAdditionalSaveData(" + TAG + ")V -> addAdditionalSaveData check=entity inout=0",
+                "  a(" + STACK + TAG + ")" + STACK + " -> a check=entity copy",
+                "  b(" + TAG + ")" + TAG + " -> b check=entity inout=0");
+        String api = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/EntityCorePort.java");
+        assertTrue(api.contains("void mob$addAdditionalSaveData(org.domi.furnace.api.entity.Entity self, org.domi.furnace.api.nbt.NbtCompound a0);"), api);
+        assertTrue(api.contains("org.domi.furnace.api.item.ItemStack mob$a(org.domi.furnace.api.entity.Entity self, org.domi.furnace.api.item.ItemStack a0, org.domi.furnace.api.nbt.NbtCompound a1);"), api);
+        String impl = PortGen.generate("server", List.of(s)).get("org/domi/furnace/server/port/gen/EntityCorePortImpl.java");
+        assertTrue(impl.contains("        org.domi.furnace.server.net.io.nbt.NbtCompound t0 = PortKinds.nbt(a0);\n"
+                + "        PortKinds.entity(e, org.domi.furnace.server.entity.Mob.class, W0).addAdditionalSaveData(t0);\n"
+                + "        PortKinds.nbtBack(t0, a0);\n    }"), impl);
+        assertTrue(impl.contains("return PortKinds.itemOut(PortKinds.entity(e, org.domi.furnace.server.entity.Mob.class, W1).a(PortKinds.item(a0, W1), PortKinds.nbt(a1)));"), impl);
+        assertTrue(impl.contains("org.domi.furnace.api.nbt.NbtCompound r = PortKinds.nbtOut(PortKinds.entity(e, org.domi.furnace.server.entity.Mob.class, W2).b(t0));\n"
+                + "        PortKinds.nbtBack(t0, a0);\n        return r;"), impl);
+        String stubs = PortGen.generate("compat", List.of(s)).get("org/domi/furnace/compat/nms/port/gen/EntityCorePorts.java");
+        assertTrue(stubs.contains("org.domi.furnace.api.nbt.NbtCompound n0 = Peers.nbt(a0, W0);\n"
+                + "            b().mob$addAdditionalSaveData(Peers.entity(self, W0), n0);\n            Peers.nbtBack(n0, a0);"), stubs);
+        assertTrue(stubs.contains("public static net.minecraft.world.item.ItemStack Mob$a(Object self, Object a0, Object a1)"), stubs);
+        assertTrue(stubs.contains("return Peers.itemOf(b().mob$a(Peers.entity(self, W1), Peers.item(a0, W1), Peers.nbt(a1, W1)));"), stubs);
+        assertTrue(stubs.contains("net.minecraft.nbt.CompoundTag r = Peers.nbtOf(b().mob$b(Peers.entity(self, W2), n0));\n"
+                + "            Peers.nbtBack(n0, a0);\n            return r;"), stubs);
     }
 
     @Test

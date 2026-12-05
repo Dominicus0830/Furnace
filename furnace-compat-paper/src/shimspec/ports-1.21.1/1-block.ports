@@ -6,10 +6,8 @@
 #   (레버·버튼 POWERED ? 15 : 0 과 getConnectedDirection == 방향, 횃불 LIT && 방향 != UP·벽 횃불 FACING != 방향·아래로만 직접 신호, 걸쇠 FACING == 방향).
 enum net.minecraft.world.InteractionResult = block.InteractionResult
 class net.minecraft.world.level.block.LeverBlock = block.types.LeverBlock kind=block
-  getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
   getDirectSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getDirectSignal check=pos
 class net.minecraft.world.level.block.ButtonBlock = block.types.ButtonBlock kind=block
-  getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
   getDirectSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getDirectSignal check=pos
 class net.minecraft.world.level.block.RedstoneTorchBlock = block.types.RedstoneTorchBlock kind=block
   getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
@@ -17,7 +15,6 @@ class net.minecraft.world.level.block.RedstoneTorchBlock = block.types.RedstoneT
 class net.minecraft.world.level.block.RedstoneWallTorchBlock = block.types.RedstoneWallTorchBlock kind=block
   getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
 class net.minecraft.world.level.block.TripWireHookBlock = block.types.TripWireHookBlock kind=block
-  getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
   getDirectSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getDirectSignal check=pos
 class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block
   randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
