@@ -17,3 +17,8 @@
 - 서버 블록 소리 표(`blocks/soundtypes_1.21.1.txt`, BlockSounds)를 API `BlockStateInternals.blockSoundType`(크기·높이·다섯 소리 글)로 내고,
   `NmsBlockFields.soundType` 이 같은 꼴의 바닐라 SoundType 상수(껍데기 정적 값, 반사로 한 번 모음)를 준다 — 바닐라 몸통이 `==` 로 견주므로 새 객체가 아니라 상수.
 - 정답기 `BlockStateOracleTest.soundTypes`: 블록 1,060개 기본 상태의 getSoundType() 상수 이름이 바닐라와 같음. 복사 18,163 → 18,177.
+
+## 6차: 갑옷 아이템(ArmorItem.material·type)
+- 아이템 표가 ShimCtor 로 만든 갑옷 아이템의 재질·종류를 Items 등록 이름 규칙으로: 재질 = 이름 앞(golden_→gold, turtle_helmet→turtle,
+  wolf_armor→armadillo), 손잡이는 armor_material 부트스트랩 레지스트리(RegistryAccess.SERVER), 종류 = 이름 끝(늑대·말 갑옷은 BODY).
+- 정답기 `BlockStateOracleTest.armorItems`: 갑옷 아이템 30개 getMaterial()·getType() 바닐라와 같음. 복사 18,177 → 18,191.
