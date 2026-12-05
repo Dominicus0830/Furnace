@@ -54,6 +54,22 @@ public final class PortKinds {
         return type.cast(child);
     }
 
+    /**
+     * child 돌려주기: 몹의 접근자가 돌려준 서버 딸린 객체의 서버 클래스 단순 이름. 호환 쪽이 같은 이름의 껍데기를 만든다. 몹이 탈것 몹을 조종하면 바닐라는 탈것의
+     * 객체를 돌려주므로(바닐라 getNavigation/getMoveControl) 그 객체의 주인이 몇 번째 탈것인지를 이름 앞 '^' 개수로 알린다 — 호환 쪽이 그만큼 탈것 껍데기를 따라간다.
+     */
+    public static String childClass(org.domi.furnace.server.entity.Entity owner, Object child, String what) {
+        if (child == null) throw new PortRefused(what, "the mob has no such object on this server");
+        StringBuilder hops = new StringBuilder();
+        org.domi.furnace.server.entity.Entity cur = owner;
+        while (cur instanceof org.domi.furnace.server.entity.Mob m) {
+            if (m.ownNavigation() == child || m.ownMoveControl() == child || m.getLookControl() == child) return hops + child.getClass().getSimpleName();
+            cur = m.getControlledVehicle();
+            hops.append('^');
+        }
+        throw new PortRefused(what, "the object does not belong to the mob or a vehicle it steers");
+    }
+
     /** block 인자: 종류 객체의 첫 상태 번호(껍데기 Block.furnaceBaseStateId) → 서버 블록 번호(서버 동작 코드가 scheduleTick·blockEvent 에 넘기는 그 번호). */
     public static int block(int baseState, String what) {
         if (baseState < 0 || baseState >= Blocks.get().stateCount()) throw new PortRefused(what, "unknown block state number " + baseState);

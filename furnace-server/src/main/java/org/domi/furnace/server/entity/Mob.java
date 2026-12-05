@@ -67,6 +67,12 @@ public abstract class Mob extends LivingEntity implements Leashable {
     protected PathNavigation createNavigation(ChunkLevel level) { return new GroundPathNavigation(this, level); }
 
     /** getNavigation: 내가 조종하는 탈것이 몹이면 그 탈것의 길찾기. */
+    /** 몹 자신의 내비게이션(탈것 우회 없음) — 이식 다리가 껍데기와 짝을 짓는 데 쓴다. */
+    public PathNavigation ownNavigation() { return navigation; }
+
+    /** 몹 자신의 이동 제어(탈것 우회 없음). */
+    public MoveControl ownMoveControl() { return moveControl; }
+
     public PathNavigation getNavigation() { return getControlledVehicle() instanceof Mob m ? m.getNavigation() : navigation; }
 
     /** Mob.getControllingPassenger: AI 가 있고 첫 승객이 조종할 수 있는 몹이면 그 몹. */
@@ -823,7 +829,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public int getMaxHeadYRot() { return 75; }
 
     /** 길찾기가 진행 중인가 — 아직 내비게이션이 없다. */
-    public boolean navigationIsInProgress() { return navigation.isInProgress(); }
+    public boolean navigationIsInProgress() { return getNavigation().isInProgress(); }
 
     @Override
     public void setSpeed(float v) {

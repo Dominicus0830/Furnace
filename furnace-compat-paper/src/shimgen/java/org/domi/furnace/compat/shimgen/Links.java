@@ -398,6 +398,34 @@ final class Links {
      * 대상이 안 맞으면 problems 에 적고 던지는 몸통 대신 쓸 수 없으므로 false — 생성 끝에 problems 가 있으면 멈춘다.
      */
     boolean emit(MethodVisitor mv, String owner, int access, String name, String desc) {
+        return emit(mv, owner, access, name, desc, false);
+    }
+
+    /** 가드 연결 줄(attrs guard=bound): 묶인 껍데기면 서버, 아니면 채운 자기 몸통 — FullShells 가 채운 몸통을 따로 내고 가른다. */
+    boolean isGuarded(String owner, String nameDesc) {
+        Line ln = lineFor(owner, nameDesc);
+        return ln != null && "bound".equals(ln.attrs().get("guard"));
+    }
+
+    /**
+     * 가드 줄의 연결 몸통 명령(visitCode·visitMaxs 는 부르는 쪽): 연결 호출 + 반환. 최대 스택은 maxOut[0] 에 적는다.
+     */
+    boolean emitGuardedInsns(MethodVisitor mv, String owner, int access, String name, String desc, int[] maxOut) {
+        Line ln = lineFor(owner, name + desc);
+        if (ln == null) return false;
+        boolean isStatic = (access & Opcodes.ACC_STATIC) != 0;
+        Plan plan = plan(ln, owner, isStatic, name, desc);
+        if (plan == null) {
+            failed.add(ln);
+            return false;
+        }
+        consumed.add(ln);
+        linkedMembers++;
+        maxOut[0] = writeInsns(mv, ln, plan, owner, name, desc, isStatic);
+        return true;
+    }
+
+    private boolean emit(MethodVisitor mv, String owner, int access, String name, String desc, boolean unused) {
         Line ln = lineFor(owner, name + desc);
         if (ln == null) return false;
         boolean isStatic = (access & Opcodes.ACC_STATIC) != 0;
@@ -409,6 +437,14 @@ final class Links {
         consumed.add(ln);
         linkedMembers++;
         mv.visitCode();
+        int maxStack = writeInsns(mv, ln, plan, owner, name, desc, isStatic);
+        int locals = (Type.getArgumentsAndReturnSizes(desc) >> 2) - (isStatic ? 1 : 0);
+        mv.visitMaxs(maxStack + 2, locals);   // 변환 중 잠깐 더 큰 값(long→객체)·대상 반환값 몫으로 넉넉히 — 큰 쪽은 해가 없다
+        mv.visitEnd();
+        return true;
+    }
+
+    private int writeInsns(MethodVisitor mv, Line ln, Plan plan, String owner, String name, String desc, boolean isStatic) {
         int stack = 0, maxStack = 2;
         if (ln.check().owned()) {
             mv.visitVarInsn(Opcodes.ALOAD, 0);
@@ -424,10 +460,7 @@ final class Links {
         Type ret = Type.getReturnType(desc);
         if (plan.retConvert != null) plan.retConvert.accept(mv);
         mv.visitInsn(ret.getOpcode(Opcodes.IRETURN));
-        int locals = (Type.getArgumentsAndReturnSizes(desc) >> 2) - (isStatic ? 1 : 0);
-        mv.visitMaxs(maxStack + 2, locals);   // 변환 중 잠깐 더 큰 값(long→객체)·대상 반환값 몫으로 넉넉히 — 큰 쪽은 해가 없다
-        mv.visitEnd();
-        return true;
+        return maxStack;
     }
 
     /** 스택에 올릴 것 하나(받는 쪽·값·인자 — 변환 포함). size 는 변환 뒤 슬롯 수. */
@@ -674,6 +707,9 @@ final class Links {
         } else if (!assignable(tret, ret)) {
             if (idiom && tret.getDescriptor().equals("Ljava/lang/Object;")) {
                 p.retConvert = unbox(ret);
+            } else if (ln.check() == Check.PORT && tret.getDescriptor().equals("Ljava/lang/Object;") && ret.getSort() == Type.OBJECT) {
+                // 이식 스텁이 껍데기에만 있는 형식(딸린 객체 껍데기)을 Object 로 돌려준다 — 껍데기 형식으로 받는다(스텁이 그 클래스의 객체만 만든다)
+                p.retConvert = mv -> mv.visitTypeInsn(Opcodes.CHECKCAST, ret.getInternalName());
             } else {
                 String[] conv = converter(tret, ret);
                 if (conv == null) return null;

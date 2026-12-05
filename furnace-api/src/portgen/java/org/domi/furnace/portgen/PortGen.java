@@ -289,6 +289,7 @@ public final class PortGen {
                 .append(entity ? "org.domi.furnace.server.entity.Entity e" + (runArgs.isEmpty() ? "" : ", ") : "").append(params(runArgs)).append(") {\n        ");
         if (!isVoid) b.append("return ");
         if (m.rk() == Kind.VALUE) b.append("fromServer$").append(m.rval().neutralSimple()).append('(');
+        if (m.returnsChild()) b.append("PortKinds.childClass(e, ");
         String srv = c.serverFqcn() + ".class";
         if (m.isStatic()) b.append(c.serverFqcn());
         else b.append(switch (recv) {
@@ -318,7 +319,7 @@ public final class PortGen {
                 default -> throw new IllegalStateException(m.where());
             });
         }
-        b.append(m.rk() == Kind.VALUE ? "));\n    }\n" : ");\n    }\n");
+        b.append(m.rk() == Kind.VALUE ? "));\n    }\n" : m.returnsChild() ? "), " + w + ");\n    }\n" : ");\n    }\n");
     }
 
     static int indexOf(Member m, Kind k) {
@@ -401,7 +402,7 @@ public final class PortGen {
                 default -> "Object a" + i;   // 받는 쪽·NMS 형식은 Object — 껍데기에만 있는 형식을 이름으로 쓰지 않는다(Peers 가 바꾼다)
             });
         }
-        String ret = m.rk() == Kind.VALUE ? m.rval().nms() : retType(m);
+        String ret = m.rk() == Kind.VALUE ? m.rval().nms() : m.returnsChild() ? "Object" : retType(m);
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
         b.append("        try {\n");
         List<String> call = new ArrayList<>();
@@ -444,6 +445,7 @@ public final class PortGen {
         }
         String inner = "b()." + PortSpec.bridgeName(c, m) + "(" + String.join(", ", call) + ")";
         if (m.rk() == Kind.VALUE) inner = "nms$" + m.rval().neutralSimple() + "(" + inner + ")";
+        if (m.returnsChild()) inner = "Peers.childShell(self, " + w + ", \"" + m.ret().substring(1, m.ret().length() - 1).replace('/', '.') + "\", " + inner + ")";
         b.append("            ").append(ret.equals("void") ? "" : "return ").append(inner).append(";\n");
         b.append("        } catch (PortRefused e) {\n            throw Peers.refused(e);\n        }\n    }\n");
     }
@@ -459,7 +461,7 @@ public final class PortGen {
             Map<Member, String> names = stubNames(c);
             for (Member m : c.members()) {
                 b.append("  ").append(m.name()).append(m.desc()).append(" -> ").append(COMPAT_PKG).append('.').append(s.camel()).append("Ports.")
-                        .append(names.get(m)).append(" port\n");
+                        .append(names.get(m)).append(m.guarded() ? " port guard=bound" : " port").append('\n');
             }
         }
         return b.toString();
