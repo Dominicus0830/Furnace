@@ -80,7 +80,6 @@ descriptor	net/minecraft/network/Connection	<init>()V	기준=#919097418d2a	미�
 descriptor	net/minecraft/network/Connection	<init>(Lnet/minecraft/network/PacketListener;)V	기준=#919097418d2a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/chat/ChatType	<init>()V	기준=#fd7c6f267f0d	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/chat/ChatType$Bound	<init>()V	기준=#a238be55558c	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/network/chat/SignedMessageBody	<init>()V	기준=#86e132ae6a75	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/chat/SignedMessageBody$Packed	<init>()V	기준=#714721b5fab7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/protocol/game/ClientboundAwardStatsPacket	<init>(Ljava/lang/Object;)V	기준=#f93ff3df5fce	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/protocol/game/ClientboundAwardStatsPacket	stats()Ljava/lang/Object;	기준=#5c52ff39e261	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다

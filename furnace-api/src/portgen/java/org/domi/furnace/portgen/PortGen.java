@@ -175,7 +175,7 @@ public final class PortGen {
             // 값 레코드의 중립 복사본(설계 4.2 V1): 성분은 중립 형식뿐. byte[] 는 복사해서 넘긴다
             b.append("\n    /** ").append(v.nms()).append(" 의 복사본 — 서버 ").append(v.server()).append(" 와 같은 성분. */\n");
             b.append("    record ").append(v.neutralSimple()).append('(');
-            for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(v.comps().get(i).type()).append(' ').append(v.comps().get(i).name());
+            for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(javaType(s, v.comps().get(i))).append(' ').append(v.comps().get(i).name());
             b.append(") {}\n");
         }
         for (Cls c : s.classes) {
@@ -208,22 +208,35 @@ public final class PortGen {
             }
         }
         b.append(consts).append(body);
-        for (ValueDef v : s.values.values()) valueHelpersServer(b, v);
+        for (ValueDef v : s.values.values()) valueHelpersServer(b, s, v);
         return b.append("}\n").toString();
     }
 
     /** 중립 레코드 ↔ 서버 레코드 변환(null 은 null). byte[] 는 복사. */
-    private static void valueHelpersServer(StringBuilder b, ValueDef v) {
+    private static void valueHelpersServer(StringBuilder b, PortSpec s, ValueDef v) {
         String n = v.neutral(), sv = v.serverFqcn(), simple = v.neutralSimple();
         b.append("\n    private static ").append(sv).append(" toServer$").append(simple).append('(').append(n).append(" n) {\n        if (n == null) return null;\n        return new ").append(sv).append('(');
-        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(copy("n." + v.comps().get(i).name() + "()", v.comps().get(i)));
+        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(conv(s, "n." + v.comps().get(i).name() + "()", v.comps().get(i), "toServer$"));
         b.append(");\n    }\n");
         b.append("\n    private static ").append(n).append(" fromServer$").append(simple).append('(').append(sv).append(" v) {\n        if (v == null) return null;\n        return new ").append(n).append('(');
-        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(copy("v." + v.comps().get(i).name() + "()", v.comps().get(i)));
+        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(conv(s, "v." + v.comps().get(i).name() + "()", v.comps().get(i), "fromServer$"));
         b.append(");\n    }\n");
     }
 
-    private static String copy(String expr, Comp c) { return c.type().equals("byte[]") ? "(" + expr + " == null ? null : " + expr + ".clone())" : expr; }
+    /** 성분의 중립 자바 형식(value:/list: 는 그 레코드의 중립 복사본). */
+    static String javaType(PortSpec s, Comp c) {
+        if (c.type().startsWith("value:")) return s.values.get(c.type().substring(6)).neutral();
+        if (c.type().startsWith("list:")) return "java.util.List<" + s.values.get(c.type().substring(5)).neutral() + ">";
+        return c.type();
+    }
+
+    /** 성분 바꾸기 식: 배열은 복사, 값 레코드·목록은 변환 함수(prefix + 중립 이름)로. prefix 는 변환 방향의 함수 앞붙이. */
+    private static String conv(PortSpec s, String expr, Comp c, String prefix) {
+        if (c.type().equals("byte[]")) return "(" + expr + " == null ? null : " + expr + ".clone())";
+        if (c.type().startsWith("value:")) return prefix + s.values.get(c.type().substring(6)).neutralSimple() + "(" + expr + ")";
+        if (c.type().startsWith("list:")) return "(" + expr + " == null ? null : " + expr + ".stream().map(e -> " + prefix + s.values.get(c.type().substring(5)).neutralSimple() + "(e)).toList())";
+        return expr;
+    }
 
     private static void serverMember(StringBuilder b, Cls c, Member m, String w) {
         List<Arg> args = neutralArgs(c, m);
@@ -380,22 +393,24 @@ public final class PortGen {
                 compatMember(body, c, m, names.get(m), w);
             }
         }
-        for (ValueDef v : s.values.values()) valueHelpersCompat(body, v);
+        for (ValueDef v : s.values.values()) valueHelpersCompat(body, s, v);
         b.append('\n').append(consts).append(body);
         return b.append("}\n").toString();
     }
 
     /** NMS 레코드 ↔ 중립 레코드(null 은 null). NMS 레코드는 호환 계층이 컴파일 때 아는 껍데기(records.spec)여야 한다. 다른 형식이 오면 거절. */
-    private static void valueHelpersCompat(StringBuilder b, ValueDef v) {
+    private static void valueHelpersCompat(StringBuilder b, PortSpec s, ValueDef v) {
         String n = v.neutral(), nms = v.nms(), simple = v.neutralSimple();
         b.append("\n    private static ").append(n).append(" neutral$").append(simple).append("(Object o, String w) {\n");
         b.append("        if (o == null) return null;\n");
         b.append("        if (!(o instanceof ").append(nms).append(" r)) throw new PortRefused(w, \"expected ").append(nms).append(" but got \" + o.getClass().getName());\n");
+        b.append("        return fromNms$").append(simple).append("(r);\n    }\n");
+        b.append("\n    private static ").append(n).append(" fromNms$").append(simple).append('(').append(nms).append(" r) {\n        if (r == null) return null;\n");
         b.append("        return new ").append(n).append('(');
-        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(copy("r." + v.comps().get(i).name() + "()", v.comps().get(i)));
+        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(conv(s, "r." + v.comps().get(i).name() + "()", v.comps().get(i), "fromNms$"));
         b.append(");\n    }\n");
         b.append("\n    private static ").append(nms).append(" nms$").append(simple).append('(').append(n).append(" n) {\n        if (n == null) return null;\n        return new ").append(nms).append('(');
-        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(copy("n." + v.comps().get(i).name() + "()", v.comps().get(i)));
+        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(conv(s, "n." + v.comps().get(i).name() + "()", v.comps().get(i), "nms$"));
         b.append(");\n    }\n");
     }
 

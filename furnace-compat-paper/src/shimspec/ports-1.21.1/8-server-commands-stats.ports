@@ -7,3 +7,8 @@ class net.minecraft.commands.SharedSuggestionProvider = command.SharedSuggestion
 # ChunkTrackingView.isWithinDistance(cx, cz, viewDistance, x, z, includeOuter): 바닐라 바이트코드와 같은 식(제곱은 int 곱셈 뒤 long 비교)
 class net.minecraft.server.level.ChunkTrackingView = world.ChunkTrackingView kind=value
   static isWithinDistance(IIIIIZ)Z -> isWithinDistance check=pure
+# ChunkTrackingView.isInViewDistance(cx, cz, viewDistance, x, z): 바닐라 = isWithinDistance(…, false) — 서버 containsInner 가 같은 식
+  static isInViewDistance(IIIII)Z -> containsInner check=pure
+# ServerGamePacketListenerImpl.isChatMessageIllegal: 앞에서부터 StringUtil.isAllowedChatCharacter(167·32 미만·127 거절)가 아닌 글자가 있으면 참 — 서버 ChatCharacters 가 같은 식
+class net.minecraft.server.network.ServerGamePacketListenerImpl = chat.ChatCharacters kind=value
+  static isChatMessageIllegal(Ljava/lang/String;)Z -> isChatMessageIllegal check=pure
