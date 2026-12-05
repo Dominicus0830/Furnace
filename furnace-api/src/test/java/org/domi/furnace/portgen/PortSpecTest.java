@@ -64,7 +64,7 @@ class PortSpecTest {
     @Test
     void notYetKindsAreRefusedNotGuessed() {
         problem("no port kind for argument type", HEAD, CROP, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=pure");
-        problem("no port kind for return type", HEAD, CROP, "  a()Lnet/minecraft/world/level/block/state/BlockState; -> a check=pure");
+        problem("no port kind for return type", HEAD, CROP, "  a()Lnet/minecraft/world/entity/ai/goal/Goal; -> a check=pure");
         problem("instance lines on kind=menu use check=menu", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu", "  a()V -> a check=pure");
         problem("check=menu takes only primitive and String arguments", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu",
                 "  a(Lnet/minecraft/world/item/ItemStack;)V -> a check=menu");
