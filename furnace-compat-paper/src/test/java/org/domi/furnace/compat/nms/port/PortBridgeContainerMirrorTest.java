@@ -50,7 +50,6 @@ class PortBridgeContainerMirrorTest {
     /** 서버 쪽 시험 창: 상자 9칸 + 결과 1칸(서로 다른 컨테이너). 받은 칸·컨테이너를 적는다. */
     final class Probe extends org.domi.furnace.server.menu.AbstractContainerMenu {
         volatile Object seenContainer;
-        volatile Slot seenSlot;
 
         Probe() {
             super("minecraft:generic_9x1", ID);
@@ -64,10 +63,6 @@ class PortBridgeContainerMirrorTest {
 
         @Override public void slotsChanged(org.domi.furnace.server.menu.Container c) { seenContainer = c; }
 
-        @Override public boolean canDragTo(Slot slot) {
-            seenSlot = slot;
-            return slot.container == result;
-        }
     }
 
     @BeforeAll
@@ -135,12 +130,12 @@ class PortBridgeContainerMirrorTest {
         var m = mirror();
         ItemInventoryPorts.AbstractContainerMenu$slotsChanged(m, m.slots.get(4).container);
         assertSame(box, menu.seenContainer);
-        assertTrue(ItemInventoryPorts.AbstractContainerMenu$canDragTo(m, m.slots.get(9)));
-        assertSame(menu.slots.get(9), menu.seenSlot);
-        assertFalse(ItemInventoryPorts.AbstractContainerMenu$canDragTo(m, m.slots.get(3)));
-        assertTrue(ItemInventoryPorts.AbstractContainerMenu$canTakeItemForPickAll(m, ItemStack.EMPTY, m.slots.get(1)));
+        // Slot 인자: 받는 창의 칸 번호로 건넌다(서버는 PortKinds.slot 으로 그 칸을 받는다)
+        assertEquals(9, Peers.menuSlot(m, m.slots.get(9), "t"));
+        assertSame(menu.slots.get(9), PortKinds.slot(menu, Peers.menuSlot(m, m.slots.get(9), "t"), "t"));
+        assertSame(result, PortKinds.container(menu, Peers.menuContainer(m, m.slots.get(9).container, "t"), org.domi.furnace.server.menu.Container.class, "t"));
         var stranger = new net.minecraft.world.inventory.Slot(new org.domi.furnace.compat.nms.NmsLocalContainer(1), 0, 0, 0);
-        assertThrows(UnsupportedNmsCall.class, () -> ItemInventoryPorts.AbstractContainerMenu$canDragTo(m, stranger));
+        assertThrows(UnsupportedNmsCall.class, () -> Peers.menuSlot(m, stranger, "t"));
         assertThrows(UnsupportedNmsCall.class, () -> ItemInventoryPorts.AbstractContainerMenu$slotsChanged(m, stranger.container));
     }
 }

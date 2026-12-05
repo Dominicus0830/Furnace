@@ -125,8 +125,6 @@ class net.minecraft.world.Container = menu.Container kind=container
   removeItem(II)Lnet/minecraft/world/item/ItemStack; -> remove check=menu copy
   removeItemNoUpdate(I)Lnet/minecraft/world/item/ItemStack; -> removeNoUpdate check=menu copy
   setChanged()V -> setChanged check=menu
-# 창 줄의 칸·컨테이너 인자(2026-12-05, kinds/container.md): 받는 창의 칸 번호로 건넌다(같은 창의 것만)
+# 창 줄의 칸·컨테이너 인자(2026-12-05, kinds/container.md): 받는 창의 칸 번호로 건넌다(같은 창의 것만). canDragTo·canTakeItemForPickAll 은 몸통 복사가 이미 채운다
 class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu
   slotsChanged(Lnet/minecraft/world/Container;)V -> slotsChanged check=menu
-  canTakeItemForPickAll(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/inventory/Slot;)Z -> canTakeItemForPickAll check=menu
-  canDragTo(Lnet/minecraft/world/inventory/Slot;)Z -> canDragTo check=menu

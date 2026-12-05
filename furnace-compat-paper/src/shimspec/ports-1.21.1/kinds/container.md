@@ -22,6 +22,6 @@ class net.minecraft.world.Container = menu.Container kind=container
   - Slot: 그 객체의 칸 번호(`Peers.menuSlot`) → 서버 `PortKinds.slot(창, 번호)`.
   - Container: 그 컨테이너를 쓰는 첫 칸 번호(`Peers.menuContainer`) → 서버 `PortKinds.container(창, 번호, menu.Container)`.
 - 같은 창의 것만 받는다. 다른 창이나 플러그인이 만든 칸·컨테이너는 `UnsupportedNmsCall` 이다.
-- 줄 예: `AbstractContainerMenu#slotsChanged(Container)`·`canTakeItemForPickAll(ItemStack, Slot)`·`canDragTo(Slot)`.
+- 줄 예: `AbstractContainerMenu#slotsChanged(Container)`. 몸통 복사가 이미 채운 멤버(`canDragTo`·`canTakeItemForPickAll` 의 `return true`)에 줄을 두면 생성이 "line not used" 로 멈춘다 — 하위 창 줄(서버 짝이 다른 몸통)은 러너 관문으로 확인.
 - 아직 안 되는 것: 정적 줄의 칸 인자(`canItemQuickReplace` 등 받는 창이 없음), 플러그인이 만든 컨테이너(P2c), `Slot` 받는 쪽 줄, 창의 `getCarried` live.
 - 시험: `PortSpecContainerTest`(규칙·생성 몸통), `PortBridgeContainerMirrorTest`(실행), `NmsInventoryMenuTest`(상자 창 칸 쓰기).
