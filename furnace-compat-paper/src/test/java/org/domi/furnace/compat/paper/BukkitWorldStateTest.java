@@ -180,7 +180,8 @@ class BukkitWorldStateTest {
             Chunk farChunk = world.getChunkAt(far.chunkX(), far.chunkZ());
             Entity[] onOwner = server.onRegion(far, farChunk::getEntities);
             assertTrue(Arrays.stream(onOwner).anyMatch(e -> e.getUniqueId().equals(pig.getUniqueId())));
-            assertThrows(ThreadOwnershipException.class, () -> owner(farChunk::getEntities), "다른 region 스레드면 빈 배열이 아니라 예외");
+            Entity[] fromOther = owner(farChunk::getEntities);   // 다른 region 스레드도 그 region 을 빌려 본다(12-05 — 예전: 예외)
+            assertTrue(Arrays.stream(fromOther).anyMatch(e -> e.getUniqueId().equals(pig.getUniqueId())), "다른 region 스레드도 빈 배열이 아니라 그 돼지를 본다");
         } finally {
             server.onRegion(far, () -> { pig.remove(); return null; });
         }

@@ -179,6 +179,15 @@ class PortBridgeLevelReadsTest {
         assertTrue(LevelChunkStoragePorts.Level$getRainLevel(level, 1.0F) > 0.9F);
         server.execute("weather clear");
         server.tick(120);
+        // 해의 각도 = 서버 시계로 같은 식
+        server.execute("time set 18000");
+        server.tick(2);
+        assertEquals(world.getSunAngle(1.0F), LevelChunkStoragePorts.Level$getSunAngle(level, 1.0F));
+        assertEquals(0.5F * 6.2831855F, LevelChunkStoragePorts.Level$getSunAngle(level, 0.0F), 0.01F, "한밤(18000)의 timeOfDay 는 0.5");
+        // 지도 색(바닐라 MapColor 표): 번호 0 은 0, 돌(11)의 NORMAL(220) 밝기는 alpha 255
+        assertEquals(0, LevelChunkStoragePorts.MapColor$getColorFromPackedId(0));
+        assertEquals(0xFF, LevelChunkStoragePorts.MapColor$getColorFromPackedId((11 << 2) | 1) >>> 24);
+        assertEquals(org.domi.furnace.server.map.MapColor.colorFromPackedId((12 << 2) | 2), LevelChunkStoragePorts.MapColor$getColorFromPackedId((12 << 2) | 2));
         // 월드 경계·밝기 값
         BlockPos in = new BlockPos(baseX + 3, Y, baseZ + 3);
         BlockPos high = new BlockPos(baseX + 3, 5000, baseZ + 3);
@@ -191,6 +200,23 @@ class PortBridgeLevelReadsTest {
         // 바닐라 Climate.quantizeCoord/unquantizeCoord
         assertEquals((long) (0.3F * 10000.0F), LevelChunkStoragePorts.Climate$quantizeCoord(0.3F));
         assertEquals(1234L / 10000.0F, LevelChunkStoragePorts.Climate$unquantizeCoord(1234L));
+    }
+
+    @Test
+    void canSeeSkyFromBelowWaterPassesLiquidButNotStone() {
+        int x = baseX + 10, z = baseZ + 10;
+        BlockPos stone = new BlockPos(x, 62, z), below = new BlockPos(x, 50, z), above = new BlockPos(x, 80, z);
+        // 바다 높이 위는 canSeeSky 와 같고, 아래는 사이의 돌(빛을 막음)이 막고 물은 지나간다
+        for (int y = 51; y <= 63; y++) {
+            BlockPos p = new BlockPos(x, y, z);
+            on(p, () -> level.setBlock(p, Blocks.WATER.defaultBlockState(), 2 | 16));
+        }
+        boolean[] r = on(below, () -> new boolean[] {LevelChunkStoragePorts.LevelReader$canSeeSkyFromBelowWater(level, below), serverLevel(below).canSeeSkyFromBelowWater(pos(below)),
+                LevelChunkStoragePorts.LevelReader$canSeeSkyFromBelowWater(level, above), serverLevel(above).canSeeSkyFromBelowWater(pos(above))});
+        assertEquals(r[1], r[0]);
+        assertEquals(r[3], r[2]);
+        on(stone, () -> level.setBlock(stone, Blocks.STONE.defaultBlockState(), 2 | 16));
+        assertFalse(on(below, () -> LevelChunkStoragePorts.LevelReader$canSeeSkyFromBelowWater(level, below)), "stone between the sea level and the position blocks the light");
     }
 
     @Test

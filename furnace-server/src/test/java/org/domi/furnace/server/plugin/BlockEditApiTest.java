@@ -285,14 +285,15 @@ class BlockEditApiTest {
                 w.editBlocksNow(BlockEditOptions.DEFAULT, ed -> ed.fill(new BlockPos(0, -60, 0), new BlockPos(3, -60, 3), BlockData.of("stone"))))
                 .get(10, TimeUnit.SECONDS);
         assertEquals(16, res.changed());
-        // 남의 region 칸이 하나라도 섞이면 아무것도 바꾸지 않는다
-        var ex = assertThrows(ExecutionException.class, () -> w.scheduler(new BlockPos(1, -60, 1)).submit(() ->
+        // 남의 region 칸이 섞이면 그 region 을 빌려 함께 바꾼다(12-05 다른 region 빌리기 — 예전: 아무것도 안 바꾸고 ThreadOwnershipException)
+        var mixed = w.scheduler(new BlockPos(1, -60, 1)).submit(() ->
                 w.editBlocksNow(BlockEditOptions.DEFAULT, ed -> {
                     ed.set(7, -60, 7, BlockData.of("stone"));
                     ed.set(B_OFF + 1, -60, 1, BlockData.of("stone"));
-                })).get(10, TimeUnit.SECONDS));
-        assertInstanceOf(ThreadOwnershipException.class, ex.getCause());
-        assertTrue(w.blockAt(new BlockPos(7, -60, 7)).get().orElseThrow().data().isAir());
+                })).get(10, TimeUnit.SECONDS);
+        assertEquals(2, mixed.changed());
+        assertFalse(w.blockAt(new BlockPos(7, -60, 7)).get().orElseThrow().data().isAir());
+        assertFalse(w.blockAt(new BlockPos(B_OFF + 1, -60, 1)).get().orElseThrow().data().isAir());
     }
 
     // ------------------------------------------------------------------ 클라이언트

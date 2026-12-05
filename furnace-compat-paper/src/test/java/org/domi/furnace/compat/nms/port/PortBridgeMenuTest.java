@@ -171,4 +171,22 @@ class PortBridgeMenuTest {
         assertThrows(NullPointerException.class, () -> ItemInventoryPorts.AbstractContainerMenu$setData(null, 0, 1));
         assertSame(menu, sp.containerMenu(), "refusals left the window as it was");
     }
+
+    @Test
+    void windowTheServerOpenedIsAnObjectOfTheVanillaWindowClass() {
+        menu.blockPos = null;
+        on(() -> {
+            sp.setContainerMenu(menu);   // 앞 시험이 창을 닫았을 수 있다
+            return null;
+        });
+        var shimPlayer = (net.minecraft.server.level.ServerPlayer) ((org.bukkit.craftbukkit.entity.CraftPlayer) org.domi.furnace.compat.paper.Compat.player(handle)).getHandle();
+        shimPlayer.furnaceRefreshMenus();
+        var view = shimPlayer.containerMenu;
+        assertTrue(view instanceof net.minecraft.world.inventory.ChestMenu, "generic_9x1 is a ChestMenu in vanilla: " + view.getClass());
+        assertEquals(TEST_ID, view.containerId);
+        assertSame(handle, ((PortMenuPeer) view).furnacePortPlayer());
+        assertEquals(TEST_ID, ((PortMenuPeer) view).furnacePortContainerId());
+        ItemInventoryPorts.AbstractContainerMenu$setData(view, 0, 5);
+        assertEquals(5, menu.data, "the window object ties to the server window by itself");
+    }
 }

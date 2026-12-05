@@ -247,6 +247,12 @@ public final class PortSpec {
             if (s.startsWith("value ")) spec.parseValue(file + ":" + (i + 1), s.substring(6).strip());
             if (s.startsWith("enum ")) spec.parseEnum(file + ":" + (i + 1), s.substring(5).strip());
         }
+        for (ValueDef v : spec.values.values()) {
+            for (Comp c : v.comps()) {
+                String ref = c.type().startsWith("value:") ? c.type().substring(6) : c.type().startsWith("list:") ? c.type().substring(5) : null;
+                if (ref != null && !spec.values.containsKey(ref)) spec.problems.add(v.where() + ": component " + c.name() + " refers to value record " + ref + " that has no 'value' line in this file");
+            }
+        }
         Cls cls = null;
         for (int i = 1; i < text.size(); i++) {
             String where = file + ":" + (i + 1);
@@ -290,7 +296,9 @@ public final class PortSpec {
         List<Comp> comps = new ArrayList<>();
         for (int k = 1; k < rest.length; k++) {
             int c = rest[k].indexOf(':');
-            String t = c < 0 ? null : COMP_TYPES.get(rest[k].substring(c + 1));
+            String raw = c < 0 ? "" : rest[k].substring(c + 1);
+            // value:<NMS 레코드>·list:<NMS 레코드> — 다른 값 레코드를 성분으로(그 선언이 이 영역 파일에 있어야 한다 — parse 가 뒤에 확인)
+            String t = raw.startsWith("value:") || raw.startsWith("list:") ? raw : c < 0 ? null : COMP_TYPES.get(raw);
             if (c <= 0 || t == null || !IDENT.matcher(rest[k].substring(0, c)).matches()) {
                 problems.add(where + ": bad component '" + rest[k] + "' (name:type, types: " + String.join(", ", new java.util.TreeSet<>(COMP_TYPES.keySet())) + ")");
                 return;

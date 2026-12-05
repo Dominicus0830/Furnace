@@ -5,6 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.UUID;
+import java.time.Instant;
+import java.util.List;
+import net.minecraft.network.chat.LastSeenMessages;
+import net.minecraft.network.chat.SignedMessageBody;
 import net.minecraft.network.chat.SignedMessageLink;
 import org.domi.furnace.compat.nms.UnsupportedNmsCall;
 import org.domi.furnace.compat.nms.port.gen.NetworkPorts;
@@ -34,5 +38,16 @@ class PortBridgeNetworkTest {
     @Test
     void wrongReceiverTypeIsRefusedHonestly() {
         assertThrows(UnsupportedNmsCall.class, () -> NetworkPorts.SignedMessageLink$advance("not a link"));
+    }
+
+    @Test
+    void unsignedBodyMatchesVanilla() {
+        Instant before = Instant.now();
+        SignedMessageBody b = NetworkPorts.SignedMessageBody$unsigned("hello");
+        Instant after = Instant.now();
+        assertEquals("hello", b.content());
+        assertEquals(0L, b.salt());
+        assertEquals(new LastSeenMessages(List.of()), b.lastSeen());
+        assertEquals(true, !b.timeStamp().isBefore(before) && !b.timeStamp().isAfter(after), "timestamp is the call time");
     }
 }
