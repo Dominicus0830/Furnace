@@ -343,6 +343,7 @@ public final class FullShells {
         for (String n : paper.classes().keySet()) {
             Scope s = null;
             if (startsWithAny(n, NMS_PREFIXES)) s = Scope.NMS;
+            else if (BodyCopies.PAPER_PURE.contains(n)) s = Scope.NMS;   // NMS 가 상속하는 Paper 순수 계산 클래스 — 초기화 덫 없이 몸통 복사(BodyCopies.PAPER_PURE)
             else if (n.startsWith("com/mojang/") && vanilla.classes().containsKey(n)) s = Scope.MOJANG;   // 바닐라 jar 의 com/mojang(수학 등) — 라이브러리는 뺀다
             else if (startsWithAny(n, PAPER_INTERNAL_PREFIXES) && !apiClasses.contains(n)) s = Scope.PAPER_INTERNAL;
             if (s != null) scope.put(n, s);
