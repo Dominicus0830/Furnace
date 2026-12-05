@@ -54,6 +54,9 @@ class net.minecraft.world.level.border.WorldBorder = world.WorldBorder kind=valu
   getAbsoluteMaxSize()I -> getAbsoluteMaxSize check=any
   getDistanceToBorder(DD)D -> getDistanceToBorder check=any
   isWithinBounds(DD)Z -> isWithinBounds check=any
+# clampToBounds(x, y, z) = BlockPos.containing(Mth.clamp(x, minX, maxX - 1.0), y, Mth.clamp(z, minZ, maxZ - 1.0)) (Paper 1.21.1 소스와 같음, containing = floor). BlockPos 인자 꼴은 같은 식에 (double) 좌표. 반환 kind pos(asLong)
+  clampToBounds(DDD)Lnet/minecraft/core/BlockPos; -> clampToBounds check=any
+  clampToBounds(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/BlockPos; -> clampToBounds check=any
   isWithinBounds(DDD)Z -> isWithinBounds check=any
   setCenter(DD)V -> setCenter check=any
   setSize(D)V -> setSize check=any

@@ -95,3 +95,4 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
 - 반환 BlockState(서버 상태 번호 → shim 상태): [kinds/state-return.md](kinds/state-return.md)
 - 반환 RandomSource(옛 LCG 48비트 상태 → shim 난수): [kinds/random-return.md](kinds/random-return.md)
 - value:v2 서버 클래스 DimensionType(월드 열쇠): [kinds/value-v2-dimension-type.md](kinds/value-v2-dimension-type.md)
+- 반환 BlockPos(Pos → asLong → BlockPos.of)·check=any 자리 인자: [kinds/pos-return.md](kinds/pos-return.md)

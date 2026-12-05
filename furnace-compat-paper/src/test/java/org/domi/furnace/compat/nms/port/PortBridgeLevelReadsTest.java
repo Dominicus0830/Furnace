@@ -251,6 +251,49 @@ class PortBridgeLevelReadsTest {
     }
 
     @Test
+    void structurePieceReorientFollowsTheVanillaNeighbourRules() {
+        BlockPos c = new BlockPos(baseX + 8, Y, baseZ + 8);
+        int[][] around = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};   // north, east, south, west
+        String[] names = {"north", "east", "south", "west"};
+        net.minecraft.world.level.block.state.BlockState chestNorth = net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState();
+        // {주변 칸 네 개(s=돌, c=상자, .=공기), 기대 방향}: 상자가 하나라도 있으면 그대로(north), 돌이 하나면 그 반대쪽, 둘 이상이면 원래 방향(north)에서 막힌 만큼
+        String[][] cases = {{"....", "north"}, {".s..", "west"}, {"..s.", "north"}, {"s...", "south"}, {".s.s", "north"}, {"c.s.", "north"}, {"s.s.", "west"}};
+        for (String[] k : cases) {
+            for (int d = 0; d < 4; d++) {
+                String block = switch (k[0].charAt(d)) { case 's' -> "minecraft:stone"; case 'c' -> "minecraft:chest"; default -> "minecraft:air"; };
+                server.execute("setblock " + (c.getX() + around[d][0]) + " " + c.getY() + " " + (c.getZ() + around[d][1]) + " " + block);
+            }
+            server.tick(2);
+            var got = LevelgenPorts.StructurePiece$reorient(level, c, chestNorth);
+            assertEquals(k[1], org.domi.furnace.server.block.B.prop("facing").valueName(got.furnaceStateId()), "neighbours " + k[0]);
+        }
+        // 북·남이 모두 돌("s.s."): 돌이 둘이라 이웃 방식을 버리고 원래 north 에서 시작 — 막힘 → 반대 south 도 막힘 → 시계 방향 west(열림) → west
+    }
+
+    @Test
+    void worldBorderClampToBoundsMatchesTheVanillaFormula() {
+        org.domi.furnace.server.world.World w = server.internals().world().regionizer().ownerOf(baseX >> 4, baseZ >> 4).level().world();
+        server.execute("worldborder center 100 -50");
+        server.execute("worldborder set 200");
+        server.tick(3);
+        var border = level.getWorldBorder();
+        double minX = w.border().getMinX(), maxX = w.border().getMaxX(), minZ = w.border().getMinZ(), maxZ = w.border().getMaxZ();
+        double[][] probes = {{0, 64.5, 0}, {1e9, -3.2, -1e9}, {-1e9, 400.9, 1e9}, {100.5, 70.0, -50.5}, {minX - 0.5, 0, maxZ}, {maxX, 5.75, minZ}};
+        for (double[] p : probes) {
+            int ex = (int) Math.floor(Math.min(Math.max(p[0], minX), maxX - 1.0D)), ez = (int) Math.floor(Math.min(Math.max(p[2], minZ), maxZ - 1.0D));
+            BlockPos got = LevelChunkStoragePorts.WorldBorder$clampToBounds(border, p[0], p[1], p[2]);
+            assertEquals(new BlockPos(ex, (int) Math.floor(p[1]), ez), got, "clamp " + java.util.Arrays.toString(p));
+        }
+        // BlockPos 인자 꼴은 같은 식에 (double) 좌표
+        BlockPos in = new BlockPos(1000000, 70, -1000000);
+        assertEquals(new BlockPos((int) Math.floor(Math.min(Math.max(1000000.0, minX), maxX - 1.0D)), 70, (int) Math.floor(Math.min(Math.max(-1000000.0, minZ), maxZ - 1.0D))),
+                LevelChunkStoragePorts.WorldBorder$clampToBounds$2(border, in));
+        server.execute("worldborder set 59999968");
+        server.execute("worldborder center 0 0");
+        server.tick(2);
+    }
+
+    @Test
     void isDebugFollowsTheWorldKindFromAnyThread() {
         org.domi.furnace.server.world.World w = server.internals().world().regionizer().ownerOf(baseX >> 4, baseZ >> 4).level().world();
         assertEquals(w.isDebugLevel(), LevelChunkStoragePorts.Level$isDebug(level), "test thread");

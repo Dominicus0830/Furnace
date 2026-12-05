@@ -163,6 +163,22 @@ public final class WorldBorder {
     /** 바닐라 Mth.lerp(delta, start, end). */
     private static double lerp(double delta, double start, double end) { return start + delta * (end - start); }
 
+    /** WorldBorder.clampToBounds(x, y, z) = BlockPos.containing(clamp(x, minX, maxX - 1), y, clamp(z, minZ, maxZ - 1)). */
+    @PortAnyThread
+    public synchronized org.domi.furnace.server.block.Pos clampToBounds(double x, double y, double z) {
+        return new org.domi.furnace.server.block.Pos(floor(clampTo(x, getMinX(), getMaxX() - 1.0D)), floor(y), floor(clampTo(z, getMinZ(), getMaxZ() - 1.0D)));
+    }
+
+    /** WorldBorder.clampToBounds(BlockPos). */
+    @PortAnyThread
+    public synchronized org.domi.furnace.server.block.Pos clampToBounds(org.domi.furnace.server.block.Pos pos) {
+        return clampToBounds((double) pos.x(), (double) pos.y(), (double) pos.z());
+    }
+
+    private static double clampTo(double v, double min, double max) { return v < min ? min : (v > max ? max : v); }
+
+    private static int floor(double d) { int i = (int) d; return d < (double) i ? i - 1 : i; }
+
     @PortAnyThread
     public synchronized double getMinX() { return clamp(getCenterX() - extent.size() / 2.0, -absoluteMaxSize, absoluteMaxSize); }
 
