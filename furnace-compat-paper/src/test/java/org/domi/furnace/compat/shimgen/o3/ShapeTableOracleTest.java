@@ -56,9 +56,7 @@ class ShapeTableOracleTest {
         }
         assertTrue(vanillaJar != null, "no vanilla server jar in the classpath list");
         List<Fld> fields = shapeStatics(vanillaJar);
-        List<URL> shimUrls = new ArrayList<>();
-        shimUrls.add(Path.of(System.getProperty("furnace.fullShells.jar")).toUri().toURL());
-        for (String p : System.getProperty("java.class.path").split(File.pathSeparator)) if (!p.isBlank()) shimUrls.add(Path.of(p).toUri().toURL());
+        List<URL> shimUrls = ShimLoaderUrls.urls();
 
         Map<String, Integer> notFilled = new TreeMap<>();
         List<String> failures = new ArrayList<>();

@@ -5,6 +5,7 @@
 // - "살아 있다" = 던지는 껍데기(@NmsShellMember)가 아님: 손 shim·T-262 채움·연결 줄·JDK·라이브러리, 그리고 이번에 복사되는 다른 메서드(고정점).
 // - 필드: 정적은 값이 있는 것만. 인스턴스 필드는 객체가 바닐라 생성자로만 만들어지는 클래스의 것만(손 shim 이 ShimCtor 로 감싸 만드는
 //   클래스·그 조상의 필드는 비어 있으므로 안 된다). 필드 리다이렉트 거울은 안 된다.
+// - 다른 클래스의 private 은 Paper 에서 같은 nest(바깥·안쪽 클래스)이고 셋 다 순수 껍데기일 때만 — 쓸 때 nest 속성을 Paper 와 같게 붙인다(3차).
 // - 람다는 같은 클래스의 합성 몸통(lambda$…)도 같이 옮기되 손 shim 의 javac 람다와 이름이 겹치지 않게 lambda$copy$… 로 바꾼다.
 // - 한 번 걸러진 메서드에 기대는 메서드도 걸러진다(가장 큰 고정점: 서로 부르는 메서드도 함께 살아남는다).
 // - 값 없는 정적 필드(2차): Paper <clinit> 을 스택이 빈 자리마다 잘라, 그 필드만 넣는 곧은 조각(분기·지역 변수·try 없음)을 메서드처럼
@@ -169,6 +170,7 @@ final class BodyCopies {
     // ───────────────────────── 계획 ─────────────────────────
 
     private void run() {
+        addSyntheticFields();
         markHandAncestors();
         // 후보: 생성 결과에서 던지는 몸통을 가진 메서드(범위 NMS·Mojang 수학, 초기화 덫 없음, Paper 몸통 있음)
         for (String n : out.keySet()) {
@@ -271,6 +273,41 @@ final class BodyCopies {
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 
     private static boolean isSlice(Key k) { return k.name().equals("<clinit>"); }
+
+    int syntheticFields;
+
+    /**
+     * 서명표에 없는 Paper 합성 인스턴스 필드(안쪽 클래스의 바깥 참조 this$0, 지역·익명 클래스가 잡은 값 val$…)를 순수 껍데기에 더한다 —
+     * 복사한 생성자가 거기에 넣고 복사한 메서드가 읽는다. 값은 생성자가 채우므로 인스턴스 필드 규칙(생성자가 전부 옮겨져야 산다)을 그대로 따른다.
+     */
+    private void addSyntheticFields() {
+        for (String n : List.copyOf(out.keySet())) {
+            if (!copyScope(n) || !g.shells.contains(n) || g.existing.has(n) || n.indexOf('$') < 0) continue;
+            ClassNode pc = paperNode(n);
+            if (pc == null) continue;
+            ClassNode sc = new ClassNode();
+            new ClassReader(out.get(n)).accept(sc, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            Set<String> have = new HashSet<>();
+            for (var f : sc.fields) have.add(f.name + ":" + f.desc);
+            List<org.objectweb.asm.tree.FieldNode> add = new ArrayList<>();
+            for (var f : pc.fields) {
+                if ((f.access & Opcodes.ACC_SYNTHETIC) == 0 || (f.access & Opcodes.ACC_STATIC) != 0) continue;
+                if (!have.contains(f.name + ":" + f.desc)) add.add(f);
+            }
+            if (add.isEmpty()) continue;
+            ClassReader cr = new ClassReader(out.get(n));
+            ClassWriter cw = new ClassWriter(cr, 0);
+            cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
+                @Override
+                public void visitEnd() {
+                    for (var f : add) super.visitField(f.access, f.name, f.desc, null, null).visitEnd();
+                    super.visitEnd();
+                }
+            }, 0);
+            out.put(n, cw.toByteArray());
+            syntheticFields += add.size();
+        }
+    }
 
     /**
      * Paper <clinit> 을 스택이 빈 자리마다 잘라 값 없는 정적 필드를 넣는 조각을 후보로 올린다. 조각은 곧아야 하고(분기·지역 변수·try·throw 없음),
@@ -468,11 +505,39 @@ final class BodyCopies {
     }
 
     /**
-     * 서버가 늘 싣는 라이브러리(JDK·slf4j·Gson·Netty)인가. 바닐라 라이브러리(Guava·fastutil·DFU·Brigadier·Mojang logging 등)는 그것을 쓰는
-     * 플러그인이 있을 때만 붙으므로(ServerLibraries) 클래스 초기화에서 닿으면 클래스 전체가 깨질 수 있다.
+     * 실행 때 shim 세계에 늘 있는 라이브러리인가: JDK·서버 의존(slf4j·Gson·Netty), 그리고 호환 계층 jar 자신이 닿는 라이브러리 묶음 —
+     * 서버는 그 묶음을 "호환 핵심"으로 Bukkit 플러그인이 있으면 늘 붙인다(PluginBootstrapper.compatCore, 묶음·표지는 ServerLibraries).
+     * 그 밖(Mojang logging·jopt 등)은 붙지 않을 수 있어 클래스 초기화에서 닿으면 안 된다.
      */
-    static boolean runtimeLib(String n) {
-        return n.startsWith("java/") || n.startsWith("javax/") || n.startsWith("jdk/") || n.startsWith("org/slf4j/") || n.startsWith("com/google/gson/") || n.startsWith("io/netty/");
+    boolean runtimeLib(String n) {
+        if (n.startsWith("java/") || n.startsWith("javax/") || n.startsWith("jdk/") || n.startsWith("org/slf4j/") || n.startsWith("com/google/gson/") || n.startsWith("io/netty/")) return true;
+        for (String p : corePrefixes()) if (n.startsWith(p)) return true;
+        return false;
+    }
+
+    /** ServerLibraries 의 묶음: 표지 접두 → 함께 붙는 접두(requires 포함). */
+    static final Map<String, List<String>> LIB_GROUPS = Map.of(
+            "com/google/common/", List.of("com/google/common/"),
+            "it/unimi/dsi/fastutil/", List.of("it/unimi/dsi/fastutil/"),
+            "org/joml/", List.of("org/joml/"),
+            "com/mojang/brigadier/", List.of("com/mojang/brigadier/"),
+            "com/mojang/authlib/", List.of("com/mojang/authlib/", "com/google/common/", "org/apache/commons/io/", "org/apache/commons/lang3/"),
+            "com/mojang/serialization/", List.of("com/mojang/serialization/", "com/mojang/datafixers/", "com/google/common/", "it/unimi/dsi/fastutil/"),
+            "com/mojang/datafixers/", List.of("com/mojang/serialization/", "com/mojang/datafixers/", "com/google/common/", "it/unimi/dsi/fastutil/"));
+
+    private Set<String> corePrefixes;
+
+    /** 호환 계층 손 클래스(폴더)가 닿는 묶음의 접두들 — 클래스 바이트에 표지 문자열이 있으면 닿는다고 본다(ServerLibraries.scan 과 같은 방식). */
+    private Set<String> corePrefixes() {
+        if (corePrefixes != null) return corePrefixes;
+        corePrefixes = new HashSet<>();
+        for (String c : g.existing.dirClasses()) {
+            byte[] b = g.existing.bytesOf(c);
+            if (b == null) continue;
+            String text = new String(b, StandardCharsets.ISO_8859_1);
+            for (var e : LIB_GROUPS.entrySet()) if (text.contains(e.getKey())) corePrefixes.addAll(e.getValue());
+        }
+        return corePrefixes;
     }
 
     static boolean isLogUtils(String owner, String name, String desc) {
@@ -669,7 +734,7 @@ final class BodyCopies {
             d.dead("calls a member missing from the shim world", owner + "#" + name + desc);
             return;
         }
-        if ((f.access & Opcodes.ACC_PRIVATE) != 0 && !f.owner.equals(self.owner())) {
+        if ((f.access & Opcodes.ACC_PRIVATE) != 0 && !f.owner.equals(self.owner()) && !sameNest(self.owner(), f.owner)) {
             d.dead("private member of another class (no nest attributes in shells)", f.owner + "#" + name + desc);
             return;
         }
@@ -705,7 +770,7 @@ final class BodyCopies {
             d.dead("field missing from the shim world", what);
             return;
         }
-        if ((f.access & Opcodes.ACC_PRIVATE) != 0 && !f.owner.equals(self.owner())) {
+        if ((f.access & Opcodes.ACC_PRIVATE) != 0 && !f.owner.equals(self.owner()) && !sameNest(self.owner(), f.owner)) {
             d.dead("private field of another class (no nest attributes in shells)", what);
             return;
         }
@@ -1036,7 +1101,75 @@ final class BodyCopies {
 
     // ───────────────────────── 쓰기 ─────────────────────────
 
+    // ───────────────────────── nest(같은 바깥 클래스의 private 접근) ─────────────────────────
+
+    /** 쓴 nest: 바깥(host) 이름. 쓰기 전에 host 에 NestMembers, 구성원에 NestHost 를 Paper 와 같게 붙인다. */
+    private final Set<String> usedNests = new java.util.TreeSet<>();
+
+    /**
+     * Paper 에서 같은 nest(바깥 클래스와 그 안쪽 클래스들)이고, 바깥·둘 다 생성 껍데기(손 shim 아님 — 손 클래스의 nest 속성은 javac 몫)면
+     * 복사 몸통의 private 접근을 허용한다(쓰기 때 nest 속성을 붙인다).
+     */
+    private boolean sameNest(String a, String b) {
+        String ha = nestHost(a), hb = nestHost(b);
+        if (ha == null || !ha.equals(hb)) return false;
+        usedNests.add(ha);
+        return true;
+    }
+
+    private String nestHost(String n) {
+        if (!pureShell(n)) return null;
+        ClassNode cn = paperNode(n);
+        if (cn == null) return null;
+        String h = cn.nestHostClass == null ? n : cn.nestHostClass;
+        if (!h.equals(n)) {
+            ClassNode hn = paperNode(h);
+            if (hn == null || hn.nestMembers == null || !hn.nestMembers.contains(n) || !pureShell(h)) return null;
+        }
+        return h;
+    }
+
+    /** 생성 껍데기이고 손 shim 과 합쳐지지 않았으며 이미 nest 속성을 갖지 않았다(껍데기 참조 틀로 손 바깥에 적힌 것). */
+    private boolean pureShell(String n) {
+        if (!g.shells.contains(n) || g.existing.has(n)) return false;
+        ClassNode cn = new ClassNode();
+        byte[] b = out.get(n);
+        if (b == null) return false;
+        new ClassReader(b).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return cn.nestHostClass == null && (cn.nestMembers == null || cn.nestMembers.isEmpty());
+    }
+
+    private void writeNests() {
+        for (String h : usedNests) {
+            List<String> members = new ArrayList<>();
+            for (String m : paperNode(h).nestMembers == null ? List.<String>of() : paperNode(h).nestMembers) if (pureShell(m)) members.add(m);
+            if (members.isEmpty()) continue;
+            nestAttr(h, null, members);
+            for (String m : members) nestAttr(m, h, List.of());
+        }
+    }
+
+    private void nestAttr(String n, String host, List<String> members) {
+        ClassReader cr = new ClassReader(out.get(n));
+        ClassWriter cw = new ClassWriter(cr, 0);
+        cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
+            @Override
+            public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                super.visit(version, access, name, signature, superName, interfaces);
+                if (host != null) super.visitNestHost(host);
+            }
+
+            @Override
+            public void visitEnd() {
+                for (String m : members) super.visitNestMember(m);
+                super.visitEnd();
+            }
+        }, 0);
+        out.put(n, cw.toByteArray());
+    }
+
     private void rewrite() {
+        writeNests();
         for (var e : copied.entrySet()) {
             String n = e.getKey();
             Map<String, Key> want = new HashMap<>();
@@ -1210,7 +1343,7 @@ final class BodyCopies {
     String summary() {
         return "body copies: " + (copiedShells + copiedMerged) + " methods (" + copiedShells + " in shells, " + copiedMerged + " merged into hand shims, "
                 + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + copiedStatics + " static field values of " + staticCandidates
-                + " sliced from Paper static initializers; " + paperDiffers + " analysed bodies use Paper-only API";
+                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + paperDiffers + " analysed bodies use Paper-only API";
     }
 
     /** 보고서 절 + 빌드 폴더의 목록(이름 들어감 — 커밋하지 않는다). */
