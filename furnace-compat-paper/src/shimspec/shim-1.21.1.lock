@@ -1681,6 +1681,16 @@ C	net/minecraft/world/item/AirItem	33	net/minecraft/world/item/Item	-	-	-	paper-
 F	net/minecraft/world/item/AirItem	block	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/item/AnimalArmorItem	33	net/minecraft/world/item/ArmorItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ArmorItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/ArmorItem	material	Lnet/minecraft/core/Holder;	20	-
+F	net/minecraft/world/item/ArmorItem	type	Lnet/minecraft/world/item/ArmorItem$Type;	20	-
+C	net/minecraft/world/item/ArmorItem$Type	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/item/ArmorItem$Type;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
+Q	net/minecraft/world/item/ArmorItem$Type
+E	net/minecraft/world/item/ArmorItem$Type	5
+F	net/minecraft/world/item/ArmorItem$Type	BODY	Lnet/minecraft/world/item/ArmorItem$Type;	16409	-
+F	net/minecraft/world/item/ArmorItem$Type	BOOTS	Lnet/minecraft/world/item/ArmorItem$Type;	16409	-
+F	net/minecraft/world/item/ArmorItem$Type	CHESTPLATE	Lnet/minecraft/world/item/ArmorItem$Type;	16409	-
+F	net/minecraft/world/item/ArmorItem$Type	HELMET	Lnet/minecraft/world/item/ArmorItem$Type;	16409	-
+F	net/minecraft/world/item/ArmorItem$Type	LEGGINGS	Lnet/minecraft/world/item/ArmorItem$Type;	16409	-
 C	net/minecraft/world/item/ArmorStandItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ArrowItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/AxeItem	33	net/minecraft/world/item/DiggerItem	-	-	-	paper-server-1.21.1
