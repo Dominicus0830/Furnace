@@ -160,3 +160,6 @@ class net.minecraft.world.level.block.SweetBerryBushBlock = block.types.SweetBer
   randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
 class net.minecraft.world.level.block.TorchflowerCropBlock = block.types.TorchflowerCropBlock kind=block
   randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
+# --- 블록 7차: Paper 의 타입 검사에 서버를 맞춘 뒤 잇는다(도미니코 확정 Paper 대로) ---
+class net.minecraft.world.level.block.SculkSensorBlock = block.types.SculkSensorBlock kind=block
+  static canActivate(Lnet/minecraft/world/level/block/state/BlockState;)Z -> canActivate check=pure

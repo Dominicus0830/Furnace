@@ -108,7 +108,8 @@ public class SculkSensorBlock extends BaseEntityBlock {
         return dir == Dir.UP ? B.behavior(state).getSignal(state, level, pos, dir) : 0;
     }
 
-    public static boolean canActivate(int state) { return "inactive".equals(PHASE.valueName(state)); }
+    /** Paper: 감지기 블록 종류일 때만(타입 검사) 단계가 inactive 인지 본다. */
+    public static boolean canActivate(int state) { return B.behavior(state) instanceof SculkSensorBlock && "inactive".equals(PHASE.valueName(state)); }
 
     /** deactivate: 쿨다운으로, 10틱 뒤 틱. */
     public static void deactivate(BlockLevel level, Pos pos, int state) {
