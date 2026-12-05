@@ -19,8 +19,10 @@
   - 통계·기준 점수(체력·죽음 수·팀 처치 등)는 모든 점수판에 오른다. Paper 는 dummy 가 아닌 목표를 처음 만든 점수판만 모음에 넣지만, 기준이 맞는 목표가 없으면
     아무 일도 없으므로 결과가 같다(NMS getHandle 로 바로 목표를 더한 점수판만 다를 수 있다).
   - 서버 `ServerScoreboard.addPlayersToTeam`·`removePlayersFromTeam`(Paper 묶음판, 패킷 하나). NMS 연결 점수판도 이걸 쓴다.
-  - 남은 차이: 숫자 형식(`Objective#numberFormat`·`Score#numberFormat`, Paper `io.papermc.paper.scoreboard.numbers`)은 Paper API 쪽 형식이 아직 손 클래스가
-    아니라 메서드를 두지 않았다. 팀의 Adventure `ForwardingAudience`, `DisplaySlot.NAMES`, 통계 기준 `Criteria.statistic(…)` 도 같은 이유로 없다
+  - 숫자 모양(뒤이은 PR): Paper `io.papermc.paper.scoreboard.numbers` 6개를 Paper API 몸통 그대로 손 클래스로, `Objective/Score#numberFormat` 은
+    Paper PaperScoreboardFormat 꼴(모양은 빈 글에 입혀 JSON 으로 옮김, 모르는 종류는 "Unknown format type …"). Adventure 대역에 Style·StyleBuilderApplicable·
+    ComponentLike·TextComponent·Component.style 추가(서술자는 진짜 4.17 과 같아야 한다).
+  - 남은 차이: 팀의 Adventure `ForwardingAudience`(Bukkit 플레이어가 아직 Adventure Audience 가 아니라 — 그 층이 먼저), `DisplaySlot.NAMES`, 통계 기준 `Criteria.statistic(…)` 도 같은 이유로 없다
     (상위 형식·정적 초기화가 Adventure·Statistic 을 바로 부르면 그 형식이 없는 서버에서 클래스 자체가 깨진다). 엔티티 점수 주인의 표시 이름은 비워 둔다
     (자동 갱신 목표의 표시 이름이 이름만 보인다). Adventure 색 대역 `TextColor`·`NamedTextColor` 는 컴파일 전용.
   - 시험: 호환 `BukkitScoreboardTest`(값·예외·패킷이 보는 사람에게만·퇴장 뒤 주 점수판), 서버 `PlayerScoreboardsTest`.
