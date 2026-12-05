@@ -412,6 +412,7 @@ public final class World {
     public boolean isFlatLevel() { return flatLevel; }
 
     /** 오버월드 생성기가 디버그(모든 블록 상태 격자)인가 — 클라이언트는 저장된 블록 대신 격자 식으로 그린다. */
+    @org.domi.furnace.server.port.PortAnyThread
     public boolean isDebugLevel() { return debugLevel; }
 
     public void levelKind(boolean flat, boolean debug) {

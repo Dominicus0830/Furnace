@@ -220,6 +220,13 @@ class PortBridgeLevelReadsTest {
     }
 
     @Test
+    void isDebugFollowsTheWorldKindFromAnyThread() {
+        org.domi.furnace.server.world.World w = server.internals().world().regionizer().ownerOf(baseX >> 4, baseZ >> 4).level().world();
+        assertEquals(w.isDebugLevel(), LevelChunkStoragePorts.Level$isDebug(level), "test thread");
+        assertEquals(w.isDebugLevel(), (boolean) server.onGlobal(() -> LevelChunkStoragePorts.Level$isDebug(level)), "global thread");
+    }
+
+    @Test
     void getMaxLocalRawBrightnessMatchesTheRegionLevel() {
         server.execute("time set 6000");
         server.tick(2);

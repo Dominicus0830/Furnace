@@ -9,3 +9,8 @@
 - `PerlinNoise.wrap(D)D`: 바닐라는 `Mth.lfloor`(long 바닥)인데 서버는 int 바닥이라 2^56(≈7.2e16) 이상 값에서 달랐다. 서버를 long 바닥으로 고쳤다(좌표 범위에서는 같은 값 — NoiseFastPathParityTest 2M 표본 + 경계·무한·NaN 추가).
 - `DebugLevelSource.getBlockStateFor(II)`: 서버 `DebugWorldSource.vanillaStateFor` 새로 채움(바닐라 정적 표와 같은 식, 서버 블록 표 사용). 이를 잇느라 **반환 kind BlockState** 를 더했다(`kinds/state-return.md`).
 - 못 연 것: `WorldgenRandom#seedSlimeChunk`(RandomSource 반환 kind 없음), `TreeFeature#isAirOrLeaves/validTreePos`·`StructurePiece#reorient`(LevelSimulatedReader·BlockGetter 인자 — 레벨 인자 kind 가 ServerLevel 만), `DimensionType` 받는 쪽(껍데기 record 는 서버 객체 짝 열쇠가 없다 — 성분 복사 값 kind 필요).
+
+## 5차(Level#isDebug)
+- `Level#isDebug` 는 "서버에 대응 값이 없다"고 했던 판단이 틀렸다: 서버 `World.isDebugLevel()`(volatile, `levelKind` 로 한 월드 모든 차원에 같은 값)이 바닐라 `ServerLevel.isDebug`(levelData.isDebugWorld)와 같다. `@PortAnyThread` 표지 + `check=any` 줄. 시험은 시험·전역 스레드에서 서버 값과 같음.
+- 여전히 못 연 것: `nextSubTickCount`(레벨마다 카운터를 쓰며 올리는데 서버는 region 별 ChunkLevel 카운터 — 칸 인자 없이는 어느 region 인지 정할 수 없음), `getSharedSpawnAngle`(서버에 스폰 각도 값 없음), `updateSkyBrightness`(바닐라는 필드에 저장, 서버는 요청 때 계산 — 이을 대상이 없다).
+- 남은 level·levelgen 틀 기다림 카드는 플러그인 호출 수가 거의 0~1(점수 0)이라 새 틀을 더 만들 값이 작다 — 코디네이터에 우선순위 재검토 요청.
