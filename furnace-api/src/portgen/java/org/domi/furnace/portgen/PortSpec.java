@@ -455,7 +455,7 @@ public final class PortSpec {
                     problems.add(where + ": unknown check " + w.substring(6) + " (pure, pos, any, menu, entity, detached)");
                     return null;
                 }
-            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
+            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.equals("hand") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
             else {
                 problems.add(where + ": unknown word " + w);
                 return null;

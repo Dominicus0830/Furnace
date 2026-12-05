@@ -203,9 +203,8 @@ public final class NmsMenus {
         public ItemStack getCarried() { return carriedCopy(live.look().carried()); }
 
         @Override
-        public void setCarried(ItemStack stack) {
-            throw new UnsupportedNmsCall("AbstractContainerMenu#setCarried", "the item on the cursor of a window the server opened belongs to the player's connection;"
-                    + " it cannot be set from here");
+        public void setCarried(ItemStack stack) {   // 서버 창의 커서 칸에 그 순간 값의 복사본(이식 줄, 표지 hand)
+            org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$setCarried(this, java.util.Objects.requireNonNull(stack, "stack"));
         }
 
         @Override
@@ -215,19 +214,13 @@ public final class NmsMenus {
         public org.bukkit.inventory.InventoryView getBukkitView() { return bukkitView(owner, live); }
 
         @Override
-        public int incrementStateId() {
-            throw new UnsupportedNmsCall("AbstractContainerMenu#incrementStateId", "the state number of a window the server opened is kept by the server");
-        }
+        public int incrementStateId() { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$incrementStateId(this); }
 
         @Override
-        public boolean stillValid(Player player) {
-            throw new UnsupportedNmsCall("AbstractContainerMenu#stillValid", "the view of a window the server opened has no validity rule of its own");
-        }
+        public boolean stillValid(Player player) { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$stillValid(this, player); }
 
         @Override
-        public ItemStack quickMoveStack(Player player, int slot) {
-            throw new UnsupportedNmsCall("AbstractContainerMenu#quickMoveStack", "shift-clicking is handled by the server's own window");
-        }
+        public ItemStack quickMoveStack(Player player, int slot) { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$quickMoveStack(this, player, slot); }
     }
 
     /** 그 창의 Bukkit 보기: 지금 열려 있는 창이 이 창일 때만(닫힌 창은 Bukkit 에 보기가 없다). */

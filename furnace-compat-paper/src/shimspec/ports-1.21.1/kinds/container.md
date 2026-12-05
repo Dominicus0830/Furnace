@@ -25,3 +25,10 @@ class net.minecraft.world.Container = menu.Container kind=container
 - 줄 예: `AbstractContainerMenu#slotsChanged(Container)`. 몸통 복사가 이미 채운 멤버(`canDragTo`·`canTakeItemForPickAll` 의 `return true`)에 줄을 두면 생성이 "line not used" 로 멈춘다 — 하위 창 줄(서버 짝이 다른 몸통)은 러너 관문으로 확인.
 - 아직 안 되는 것: 정적 줄의 칸 인자(`canItemQuickReplace` 등 받는 창이 없음), 플러그인이 만든 컨테이너(P2c), `Slot` 받는 쪽 줄, 창의 `getCarried` live.
 - 시험: `PortSpecContainerTest`(규칙·생성 몸통), `PortBridgeContainerMirrorTest`(실행), `NmsInventoryMenuTest`(상자 창 칸 쓰기).
+
+## 표지 hand (2026-12-05)
+
+손 shim 이 이미 몸통을 가진 멤버(손 `AbstractContainerMenu` 의 `setCarried`·`incrementStateId`·`stillValid`·`quickMoveStack`)는 연결 줄로 채울 수 없다
+(관문 "line not used"). 이런 줄에는 표지 `hand` 를 단다: 생성기는 서버 몸통·api 메서드·호환 스텁은 그대로 만들고 `.ports.links` 에는 줄을 쓰지 않는다.
+손 멤버는 서버가 연 창(거울)일 때 `ItemInventoryPorts.<클래스>$<멤버>(this, …)` 를 부르고, 플러그인이 만든 창은 제 필드나 바닐라 규칙(추상 멤버는 재정의
+필요)을 따른다. 아무 kind 의 줄에나 달 수 있다.

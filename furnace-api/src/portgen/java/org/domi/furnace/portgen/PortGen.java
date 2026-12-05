@@ -664,9 +664,11 @@ public final class PortGen {
         for (Cls c : s.classes) {
             if (c.members().isEmpty()) continue;
             if (PortSpec.Recv.of(c.kind()) == PortSpec.Recv.CONTAINER) continue;   // NMS Container 는 인터페이스 — 손 거울(NmsMenus)이 스텁을 부른다
+            if (c.members().stream().allMatch(m -> m.flags().contains("hand"))) continue;
             b.append("class ").append(c.nms()).append('\n');
             Map<Member, String> names = stubNames(c);
             for (Member m : c.members()) {
+                if (m.flags().contains("hand")) continue;   // 표지 hand: 손 shim 멤버가 이 스텁을 부른다(연결 줄 없음)
                 b.append("  ").append(m.name()).append(m.desc()).append(" -> ").append(COMPAT_PKG).append('.').append(s.camel()).append("Ports.")
                         .append(names.get(m)).append(" port\n");
             }
