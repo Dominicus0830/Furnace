@@ -68,3 +68,9 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
   플러그인이 `new` 한 제어가 자기 필드로 답하고 있으므로 잇지 않는다(바닐라와 같은 동작을 깨지 않게). 묶인 껍데기를 돌려주는 PR 에서 "묶였으면 서버, 아니면 자기 필드"
   가드와 함께 열고, 묶음 표시도 그때 껍데기 안 숨은 칸으로 옮긴다.
 - 아직 없는 것: 몹 껍데기의 접근자(`getNavigation()` 등)가 묶인 껍데기를 돌려주는 줄(돌려주는 kind) — 다음 PR. 그 전에는 껍데기가 묶이지 않아 줄이 열리지 않는다(지금과 같은 거절).
+
+## 엔티티 인자 (영역 5 스레드, 2026-12-05 — 블록·아이템 영역 공용)
+- 인자 타입 `Entity`·`LivingEntity`·`Mob`(NMS)을 `check=pos` 줄에서 받는다(받는 쪽은 `kind=block` 등 무엇이든). 호환: `Peers.entity`(월드에 있는 엔티티의 api 핸들 — 아직 월드에 없으면 UnsupportedNmsCall).
+- 서버: 줄이 칸의 주인 region 스레드로 옮겨진 뒤 `PortGuards.entityArg` 가 **그 스레드가 주인인** 서버 엔티티를 준다. 다른 region 의 엔티티는 기다리지 않고 `ThreadOwnershipException`(region 끼리 서로 기다리면 교착). 월드에서 빠진 몹은 마지막 값 그대로. **플레이어 인자는 아직 거절**(서버 핸들이 달라 다음 PR).
+- check=pos 가 아닌 줄(pure·any·entity)에서는 엔티티 인자를 막는다(스레드 규칙을 정할 수 없다).
+- 줄 예: `1-block.ports` — `HayBlock#fallOn`, `SlimeBlock#stepOn`. 시험: `PortBridgeEntityArgTest`, `PortSpecTest#entityArgumentRules`.

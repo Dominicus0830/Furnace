@@ -21,8 +21,8 @@ public final class PortSpec {
     public static final String MAGIC = "#furnace-ports";
     public static final int FORMAT = 1;
 
-    /** 인자·반환의 kind(설계 3.2). 다루는 것: PRIM·STRING·STATE·BLOCK(종류 객체 — 기본 상태 번호)·POS·LEVEL·RANDOM. 나머지는 알아보기만 하고 거절한다. */
-    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ITEM, OTHER }
+    /** 인자·반환의 kind(설계 3.2). 다루는 것: PRIM·STRING·STATE·BLOCK(종류 객체 — 기본 상태 번호)·POS·LEVEL·RANDOM·ENTITY_ARG(월드에 있는 엔티티 인자 — check=pos 줄에서만). 나머지는 알아보기만 하고 거절한다. */
+    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ENTITY_ARG, ITEM, OTHER }
 
     /**
      * 인스턴스 줄의 받는 쪽(머리줄 kind=)과 그 받는 쪽이 받는 검사. 중립 형식으로 건너는 self 칸과 서버 쪽 찾기는 PortGen 이 이 표로 만든다.
@@ -60,6 +60,9 @@ public final class PortSpec {
             return null;
         }
     }
+
+    /** 엔티티 인자로 받는 NMS 형식(플레이어는 아직 아님 — 서버 핸들이 달라 PortGuards 가 거절한다). */
+    static final Set<String> ENTITY_ARG_TYPES = Set.of("net/minecraft/world/entity/Entity", "net/minecraft/world/entity/LivingEntity", "net/minecraft/world/entity/Mob");
 
     /** check=any 를 받는 level 줄의 서버 클래스(모든 스레드에서 읽어도 되는 월드 값을 든 것). */
     static final Set<String> LEVEL_ANY_SERVER = Set.of("world.World", "block.LevelServices");
@@ -335,6 +338,7 @@ public final class PortSpec {
             Kind k = kindOf(t);
             if (k == Kind.LEVEL) levels++;
             if (k == Kind.POS) poses++;
+            if (k == Kind.ENTITY_ARG && m.check() != Check.POS) problems.add(w + ": an entity argument needs check=pos (the entity must belong to the same region as the block position; other checks take only primitive and String arguments)");
             if (k == Kind.ITEM || k == Kind.OTHER) problems.add(w + ": no port kind for argument type " + t + " yet");
         }
         Kind rk = kindOf(m.ret());
@@ -411,6 +415,7 @@ public final class PortSpec {
         for (String t : m.params()) b.append(switch (kindOf(t)) {
             case POS -> "III";
             case STATE, BLOCK -> "I";
+            case ENTITY_ARG -> "E";
             case LEVEL -> "W";
             case RANDOM -> "R";
             default -> t;
@@ -430,6 +435,7 @@ public final class PortSpec {
         if (n.equals(ITEM_TYPE)) return Kind.ITEM;
         if (n.equals(BLOCK_TYPE)) return Kind.BLOCK;
         if (LEVEL_TYPES.contains(n)) return Kind.LEVEL;
+        if (ENTITY_ARG_TYPES.contains(n)) return Kind.ENTITY_ARG;
         return Kind.OTHER;
     }
 

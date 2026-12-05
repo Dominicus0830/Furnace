@@ -139,6 +139,28 @@ public final class PortGuards {
         }
     }
 
+    /**
+     * 엔티티 인자(check=pos 줄): 이 줄은 이미 그 칸의 주인 region 스레드에서 돈다. 인자 엔티티도 이 스레드가 주인이어야 한다 — 다른 region 의 엔티티를 기다리면
+     * region 끼리 서로 기다려 교착이 되므로 {@link ThreadOwnershipException}(바닐라는 한 스레드라 이 경우가 없다). 월드에서 빠진(죽은) 몹은 마지막 값 그대로
+     * 그 객체를 쓴다({@link #onEntity} 와 같다). 플레이어·월드 밖·남의 핸들은 거절(PortRefused).
+     */
+    public static org.domi.furnace.server.entity.Entity entityArg(org.domi.furnace.api.entity.Entity handle, String what) {
+        java.util.Objects.requireNonNull(handle, "entity");
+        if (handle instanceof org.domi.furnace.server.plugin.PlayerHandle) {
+            throw new PortRefused(what, "an entity argument that is a player is not available through the port bridge yet");
+        }
+        if (!(handle instanceof org.domi.furnace.server.plugin.EntityHandle eh)) {
+            throw new PortRefused(what, "not an entity of this Furnace server (a detached or foreign handle): " + handle);
+        }
+        var gone = eh.removedServerEntity();
+        if (gone != null) return gone;
+        if (!handle.isOwnedByCurrentThread()) {
+            throw new ThreadOwnershipException(what + ": entity " + handle.uniqueId() + " belongs to another region than the block position - a region thread cannot wait for"
+                    + " another region (deadlock); call it with an entity of the block's region (current thread: " + Thread.currentThread().getName() + ")");
+        }
+        return org.domi.furnace.api.Furnace.server().internals().entityNow(handle, org.domi.furnace.server.entity.Entity.class);
+    }
+
     /** 전역·region 틱 스레드인가(서로 기다리면 교착인 스레드). */
     static boolean isTickThread() {
         return GlobalThread.isGlobalThread() || RegionThread.isRegionThread() || Regionizer.isRegionWorkerThread();
