@@ -66,8 +66,8 @@ class PortSpecTest {
         problem("no port kind for argument type", HEAD, CROP, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=pure");
         problem("no port kind for return type", HEAD, CROP, "  a()Lnet/minecraft/world/level/material/FluidState; -> a check=pure");
         problem("instance lines on kind=menu use check=menu", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu", "  a()V -> a check=pure");
-        problem("check=menu takes only primitive and String arguments and value kinds", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu",
-                "  a(Lnet/minecraft/server/level/ServerPlayer;)V -> a check=menu");
+        problem("check=menu takes only primitive", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu",
+                "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=menu");
         problem("not available yet", HEAD, CROP + " hook");
         problem("constructor lines", HEAD, CROP, "  <init>()V -> new() check=pure");
         problem("needs the number of a CompoundTag argument", HEAD, CROP, "  static a(I)V -> a check=pure inout=0");
@@ -115,8 +115,8 @@ class PortSpecTest {
         String h = "#furnace-ports 1 1.21.1 area=1";
         String ok = "  stepOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/Entity;)V -> stepOn check=pos";
         assertEquals(List.of(), spec(h, BLK, ok).problems);
-        problem("an entity argument needs check=pos or check=entity", h, BLK, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=pure");
-        problem("an entity argument needs check=pos or check=entity", h, BLK, "  a(Lnet/minecraft/world/entity/LivingEntity;)V -> a check=any");
+        problem("an entity argument needs check=pos, check=entity or check=menu", h, BLK, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=pure");
+        problem("an entity argument needs check=pos, check=entity or check=menu", h, BLK, "  a(Lnet/minecraft/world/entity/LivingEntity;)V -> a check=any");
     }
 
     static final String MOB = "class net.minecraft.world.entity.Mob = entity.Mob kind=entity";

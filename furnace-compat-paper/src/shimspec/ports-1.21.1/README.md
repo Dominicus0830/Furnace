@@ -139,6 +139,7 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
 - 줄 예: `2-entity-core.ports` 울음소리 `getAmbientSound` 23종·`Player#getDisplayName`(kind=player), `1-block.ports` `BrushableBlock` 솔질 소리 2·`BaseContainerBlockEntity#getDisplayName`.
 - 시험: `PortSpecTest.textAndSoundGeneratedShapes`, `PortBridgeValueKindsTest.soundAndTextLinesMatchTheServer`, `PortBridgePlayerTest.displayNameIsTheServersDecoratedName`.
 ## kind=menu / check=menu (영역 4 스레드, 2026-12-05)
+- 인자: 값 kind·BlockPos·플레이어(다른 플레이어도 그 메뉴 잠금을 쥐고 된다) — [kinds/menu-player.md](kinds/menu-player.md).
 
 - 받는 쪽: 서버가 연 창의 보기(`NmsMenus.View`·`InventoryMenu`, 둘 다 `PortMenuPeer`)가 (주인 플레이어 핸들, 창 번호)를 낸다(`Peers.menu`). 서버 `PortGuards.onMenu` 가 그 플레이어의 열린 창(번호가 같은 것, 인벤토리 창은 0)을 찾아 줄의 서버 클래스인지 확인한다(`PortKinds.menu`).
 - 스레드(설계 6.1): 블록에 매이지 않은 창은 지금 스레드에서 메뉴 잠금(`MenuLock.hold`, R2 포함)을 잡고 돈다. 블록에 매인 창은 그 칸 주인 region 스레드에서 잠그고 돈다 — 주인이면 바로, 틱 스레드(전역·다른 region)는 `ThreadOwnershipException`, 아니면 잠금 없이 그 region 에 넘겨 최대 10초 기다린다(R1). 그 사이 창이 닫혔거나 청크가 내려갔으면 `PortRefused`(서버 클릭 처리처럼 닫지는 않는다).

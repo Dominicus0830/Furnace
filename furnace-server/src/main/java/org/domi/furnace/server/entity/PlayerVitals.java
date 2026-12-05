@@ -1723,6 +1723,7 @@ public final class PlayerVitals {
             giveLevelsLocked(1);
             xpProgress = xpProgress / (float) xpNeeded(xpLevel);
         }
+        lastSentExp = -1;   // 바닐라 ServerPlayer.giveExperiencePoints: Player 몸통 뒤 lastSentExp = -1
     }
 
     /** 바닐라 ServerPlayer.giveExperienceLevels(Player.giveExperienceLevels + lastSentExp = -1). */
@@ -1754,9 +1755,23 @@ public final class PlayerVitals {
         lastSentExp = -1;
     }
 
+    /** 바닐라 ServerPlayer.resetSentInfo: lastSentHealth = -1.0E8f, lastSentExp = -1 (다음 틱에 체력·경험치 패킷을 다시 보낸다). */
+    public synchronized void resetSentInfoVanilla() {
+        lastSentHealth = -1.0e8f;
+        lastSentExp = -1;
+    }
+
     /** 바닐라 ServerPlayer.setExperienceLevels. */
     public synchronized void setExperienceLevels(int level) {
         xpLevel = level;
+        lastSentExp = -1;
+    }
+
+    /** 바닐라 ServerPlayer.setExperiencePoints 그대로(거부 없음): 진행도 = clamp(points/필요량, 0, (필요량-1)/필요량), lastSentExp = -1. */
+    public synchronized void setExperiencePointsClamped(int points) {
+        float needed = (float) xpNeeded(xpLevel);
+        float max = (needed - 1.0f) / needed;
+        xpProgress = Math.clamp((float) points / needed, 0.0f, max);
         lastSentExp = -1;
     }
 

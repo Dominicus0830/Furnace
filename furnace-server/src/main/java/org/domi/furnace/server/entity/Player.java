@@ -115,6 +115,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 창 칸(0 결과, 5..8 머리·가슴·다리·발, 9..35 주, 36..44 핫바, 45 왼손)의 지금 스택. */
         ItemStack slot(int windowSlot);
 
+        /** 메뉴가 이 플레이어에게 바라는 것(연결의 MenuPlayer — 이식 다리 창 줄의 플레이어 인자). 연결이 없으면 null. 메뉴 잠금 안에서 쓴다. */
+        default org.domi.furnace.server.menu.MenuPlayer menuPlayer() { return null; }
+
         /** 손에 든 핫바 칸(0..8). */
         int selected();
 
@@ -976,6 +979,26 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public org.domi.furnace.server.block.Pos raidOmenPosition() { return vitals().raidOmenPosition(); }
 
     public void setRaidOmenPosition(org.domi.furnace.server.block.Pos p) { vitals().raidOmenPosition(p); }
+    /** ServerPlayer.clearRaidOmenPosition: raidOmenPosition = null. */
+    public void clearRaidOmenPosition() { vitals().raidOmenPosition(null); }
+
+    /** ServerPlayer.getRespawnPosition: 리스폰 자리(없으면 null). 저장은 PlayerVitals 정수 세 칸. */
+    public org.domi.furnace.server.block.Pos getRespawnPosition() {
+        int[] p = vitals().respawnPos();
+        return p == null ? null : new org.domi.furnace.server.block.Pos(p[0], p[1], p[2]);
+    }
+    /** ServerPlayer.giveExperiencePoints / giveExperienceLevels / setExperienceLevels / setExperiencePoints(거부 없는 바닐라 몸통). */
+    public void giveExperiencePoints(int amount) { vitals().giveExperiencePoints(amount); }
+    public void giveExperienceLevels(int levels) { vitals().giveExperienceLevels(levels); }
+    public void setExperienceLevels(int level) { vitals().setExperienceLevels(level); }
+    public void setExperiencePointsVanilla(int points) { vitals().setExperiencePointsClamped(points); }
+    /** ServerPlayer.resetSentInfo / setSpawnExtraParticlesOnFall. */
+    public void resetSentInfoVanilla() { vitals().resetSentInfoVanilla(); }
+    public void setSpawnExtraParticlesOnFall(boolean v) { vitals().setSpawnExtraParticlesOnFall(v); }
+    /** ServerPlayer.getRespawnAngle. */
+    public float getRespawnAngle() { return vitals().respawnAngle(); }
+    /** ServerPlayer.isRespawnForced. */
+    public boolean isRespawnForced() { return vitals().respawnForced(); }
 
     public boolean isSpectator() { return gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR; }
 
@@ -2354,7 +2377,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 바닐라 ServerPlayer.getIpAddress — 포트 없는 IP 문자열. */
     public String ipAddress() {
         java.net.SocketAddress a = remoteAddress();
-        if (a instanceof java.net.InetSocketAddress isa && isa.getAddress() != null) return isa.getAddress().getHostAddress();
+        if (a instanceof java.net.InetSocketAddress isa && isa.getAddress() != null) return org.domi.furnace.server.net.InetText.toAddrString(isa.getAddress());
         return "<unknown>";
     }
 
