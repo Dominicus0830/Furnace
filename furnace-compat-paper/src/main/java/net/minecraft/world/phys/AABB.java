@@ -1,7 +1,7 @@
 package net.minecraft.world.phys;
 
 /**
- * 축 정렬 상자(Mojang 이름 shim). 손 코드가 서버 값(엔티티 충돌 상자)을 이 형식으로 돌려줄 수 있게 필드·기본 생성자만 둔다(바닐라 1.21.1 그대로 —
+ * 축 정렬 상자(Mojang 이름 shim). 손 코드가 서버 값(엔티티 충돌 상자)을 이 형식으로 돌려줄 수 있게 필드·기본 생성자와 축별 최소·최대(NmsShapes 가 읽는다)만 둔다(바닐라 1.21.1 그대로 —
  * 최소·최대를 축마다 정렬). 나머지 메서드는 전체 껍데기 빌드가 Paper 몸통 복사로 채운다.
  */
 public class AABB {
@@ -44,6 +44,12 @@ public class AABB {
         l = Double.doubleToLongBits(maxZ);
         return 31 * i + (int) (l ^ l >>> 32);
     }
+
+    /** 바닐라 min(축): 그 축의 최소. */
+    public double min(net.minecraft.core.Direction.Axis axis) { return axis.choose(minX, minY, minZ); }
+
+    /** 바닐라 max(축): 그 축의 최대. */
+    public double max(net.minecraft.core.Direction.Axis axis) { return axis.choose(maxX, maxY, maxZ); }
 
     @Override
     public String toString() { return "AABB[" + minX + ", " + minY + ", " + minZ + "] -> [" + maxX + ", " + maxY + ", " + maxZ + "]"; }
