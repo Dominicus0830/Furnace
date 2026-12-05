@@ -55,31 +55,37 @@ public final class Enchantment {
         if (e != null) return e;
         String json = Furnace.server().gameRegistries().definitionJson("minecraft:enchantment", id.toString())
                 .orElseThrow(() -> new IllegalStateException("the server has no definition for enchantment " + id));
-        JsonElement raw = JsonParser.parseString(json).getAsJsonObject().get("effects");
-        Tag tag = raw == null ? new CompoundTag() : toTag(raw);
-        var ops = RegistryOps.create(NbtOps.INSTANCE, RegistryAccess.SERVER);
-        e = NmsEnchantments.effectsCodec().parse(ops, tag)
-                .getOrThrow(msg -> new IllegalStateException("enchantment " + id + " effects: " + msg));
+        e = Lib.effects(id, JsonParser.parseString(json).getAsJsonObject().get("effects"));
         effects = e;
         return e;
     }
 
-    /** 서버 정의 JSON 을 NBT 값으로(바닐라 코덱은 어느 꼴에서도 같은 값을 읽는다). */
-    private static Tag toTag(JsonElement j) {
-        if (j.isJsonObject()) {
-            CompoundTag c = new CompoundTag();
-            for (var en : j.getAsJsonObject().entrySet()) c.put(en.getKey(), toTag(en.getValue()));
-            return c;
+    /** DataFixerUpper 를 읽는 몸(이름 {@code $Lib} — CompatLinkTest 규칙): 그 묶음이 없는 서버에서도 이 클래스는 검증·로드된다. */
+    private static final class Lib {
+        static DataComponentMap effects(ResourceLocation id, JsonElement raw) {
+            Tag tag = raw == null ? new CompoundTag() : toTag(raw);
+            var ops = RegistryOps.create(NbtOps.INSTANCE, RegistryAccess.SERVER);
+            return NmsEnchantments.effectsCodec().parse(ops, tag)
+                    .getOrThrow(msg -> new IllegalStateException("enchantment " + id + " effects: " + msg));
         }
-        if (j.isJsonArray()) {
-            List<Tag> list = new ArrayList<>();
-            for (JsonElement x : j.getAsJsonArray()) list.add(toTag(x));
-            return NbtOps.INSTANCE.createList(list.stream());
+
+        /** 서버 정의 JSON 을 NBT 값으로(바닐라 코덱은 어느 꼴에서도 같은 값을 읽는다). */
+        static Tag toTag(JsonElement j) {
+            if (j.isJsonObject()) {
+                CompoundTag c = new CompoundTag();
+                for (var en : j.getAsJsonObject().entrySet()) c.put(en.getKey(), toTag(en.getValue()));
+                return c;
+            }
+            if (j.isJsonArray()) {
+                List<Tag> list = new ArrayList<>();
+                for (JsonElement x : j.getAsJsonArray()) list.add(toTag(x));
+                return NbtOps.INSTANCE.createList(list.stream());
+            }
+            JsonPrimitive p = j.getAsJsonPrimitive();
+            if (p.isBoolean()) return NbtOps.INSTANCE.createBoolean(p.getAsBoolean());
+            if (p.isNumber()) return NbtOps.INSTANCE.createNumeric(p.getAsNumber());
+            return NbtOps.INSTANCE.createString(p.getAsString());
         }
-        JsonPrimitive p = j.getAsJsonPrimitive();
-        if (p.isBoolean()) return NbtOps.INSTANCE.createBoolean(p.getAsBoolean());
-        if (p.isNumber()) return NbtOps.INSTANCE.createNumeric(p.getAsNumber());
-        return NbtOps.INSTANCE.createString(p.getAsString());
     }
 
     private Resolved resolve() {
