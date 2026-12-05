@@ -62,6 +62,21 @@ public interface Internals {
      */
     default String compatOption(String key) { return null; }
 
+    /**
+     * <b>호환 어댑터 전용</b>: 서버 자동 저장 주기(틱, 설정 {@code autosave-ticks}). Paper 월드 설정의 {@code chunks.auto-save-interval} 기본값이
+     * 서버 자동 저장 주기를 따르는 것을 옮길 때 쓴다(불안정).
+     */
+    default int autosavePeriodTicks() { return 6000; }
+
+    /**
+     * <b>호환 어댑터 전용</b>: 엔티티 종류의 바닐라 고정 정보(바닐라 {@code EntityType} 의 몹 분류·소환 가능·멀리서 스폰 가능·불 면역). typeKey 는
+     * "minecraft:zombie" 꼴. 모르는 종류는 바닐라 기본(MISC·소환 가능·멀리서 스폰 가능·불 면역 아님). 불안정.
+     */
+    default EntityTypeMeta entityTypeMeta(String typeKey) { throw new UnsupportedOperationException("entityTypeMeta"); }
+
+    /** {@link #entityTypeMeta} 의 답. category 는 바닐라 몹 분류의 직렬화 이름("monster"·"creature"·…·"misc"). */
+    record EntityTypeMeta(String category, boolean canSummon, boolean canSpawnFarFromPlayer, boolean fireImmune) {}
+
     // ------------------------------------------------------------------ 엔티티
 
     /**

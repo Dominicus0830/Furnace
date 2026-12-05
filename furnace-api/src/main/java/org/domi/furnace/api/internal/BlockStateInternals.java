@@ -64,4 +64,28 @@ public interface BlockStateInternals {
 
     /** 그 상태가 속한 관심 지점 종류의 번호({@link #poiTypes()} 의 인덱스), 없으면 -1(바닐라 PoiTypes.forState). */
     int poiType(int stateId);
+
+    /** 그 상태의 블록 속성(바닐라 BlockBehaviour 필드 hasCollision — Properties.noCollision 이 아니면 참). 모르는 번호면 거짓. 고정 표. */
+    boolean blockHasCollision(int stateId);
+
+    /** 바닐라 BlockBehaviour.speedFactor(블록 속성). 모르는 번호면 1. */
+    float blockSpeedFactor(int stateId);
+
+    /** 바닐라 BlockBehaviour.jumpFactor(블록 속성). 모르는 번호면 1. */
+    float blockJumpFactor(int stateId);
+
+    /** 바닐라 BlockBehaviour.dynamicShape(블록 속성). 모르는 번호면 거짓. */
+    boolean blockDynamicShape(int stateId);
+
+    /** 바닐라 BlockBehaviour.isRandomlyTicking(블록 속성 randomTicks 로 정한 필드). 모르는 번호면 거짓. */
+    boolean blockRandomTicksProperty(int stateId);
+
+    /** 바닐라 BlockStateBase.ignitedByLava(블록 속성). 모르는 번호면 거짓. */
+    boolean blockIgnitedByLava(int stateId);
+
+    /** 바닐라 캐시 isFaceSturdy(dir, type): dir 은 바닐라 Direction 서수(아래·위·북·남·서·동), type 은 SupportType 서수(FULL·CENTER·RIGID). 모르는 번호면 거짓. */
+    boolean faceSturdy(int stateId, int dir, int type);
+
+    /** 바닐라 캐시 isCollisionShapeFullBlock(충돌 모양이 꽉 찬 블록인가). 모르는 번호면 거짓. */
+    boolean collisionShapeFullBlock(int stateId);
 }

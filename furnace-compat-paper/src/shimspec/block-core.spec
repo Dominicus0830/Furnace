@@ -13,6 +13,3 @@ class net.minecraft.world.level.block.state.StateHolder
 class net.minecraft.world.level.block.entity.BlockEntity
 class net.minecraft.world.level.block.entity.BlockEntityType
 
-# 지지 종류(전체 껍데기에만 있는 열거형): 손 BlockStateBase.isFaceSturdy(…, SupportType) 가 형식 이름과 서수만 쓴다
-ref net.minecraft.world.level.block.SupportType
-  FULL

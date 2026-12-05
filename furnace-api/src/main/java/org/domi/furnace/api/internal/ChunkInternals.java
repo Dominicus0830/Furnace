@@ -617,6 +617,18 @@ public interface ChunkInternals {
      * 월드 밖 엔티티 하나의 칸 재생 상태({@link #openDetachedEntityData}). 아무 스레드(안에서 동기화한다). 어떤 조작이 실패하면 그 뒤로는 늘 그 예외를
      * 다시 던진다 — 처음부터 재생할 때도 그 조작에서 늘 실패하는 것과 같다.
      */
+    /**
+     * 서버 엔티티 난수 보기(호환 {@code Entity.random}). 바닐라처럼 같은 난수 객체를 돌려 호출 순서·수열이 같다. 주인 스레드(월드 밖이면 그 세션 잠금 안)에서만 부른다.
+     * 이름이 {@link EntityOp.EntityRandom}(씨앗 조작)과 겹쳐 보기 꼴은 {@code EntityRandomView} 다.
+     */
+    interface EntityRandomView extends org.domi.furnace.api.internal.port.PortRandom {
+        /** 바닐라 {@code LegacyRandomSource#setSeed}(가우스 보관값도 지운다). */
+        void setSeed(long seed);
+
+        /** 지금 상태. */
+        EntityOp.RandomState state();
+    }
+
     interface DetachedEntityData {
         /** 지금 칸, 칸 번호 순. */
         java.util.List<EntityDataSlot> slots();
@@ -689,6 +701,12 @@ public interface ChunkInternals {
 
         /** 샌드박스 엔티티의 바닐라 필드 하나({@link EntityEdit.GetField} 와 같은 값 꼴). 이 객체의 잠금 안에서 읽는다(아무 스레드). */
         default Object field(EntityField field) { throw new UnsupportedOperationException("field"); }
+
+        /** 샌드박스 엔티티의 같은 이름 필드({@link EntityEdit.GetNamedField} 와 같은 값 꼴). 이 객체의 잠금 안에서 읽는다(아무 스레드). */
+        default Object namedField(String key) { throw new UnsupportedOperationException("namedField"); }
+
+        /** 샌드박스 엔티티의 난수({@link EntityEdit.GetRandom} 과 같은 보기). 이 객체의 잠금 안에서 부르고, 부른 뒤 {@link EntityRandomView#state()} 를 기록한다. */
+        default EntityRandomView random() { throw new UnsupportedOperationException("random"); }
 
         /**
          * 영속 데이터를 고친다. 콜백은 사본에 돌려 성공해야 샌드박스 엔티티에 반영한다(콜백이 던지면 아무것도 바뀌지 않고 그 예외를 던진다 — 샌드박스와
@@ -1100,6 +1118,29 @@ public interface ChunkInternals {
          */
         record GetField(EntityField field) implements EntityEdit {}
 
+        /**
+         * 서버 엔티티 클래스의 같은 이름 원시형 인스턴스 필드 하나 읽기(필드 리다이렉트의 {@code server} 대상). key 는 {@code "단순클래스이름#필드"}
+         * (예: {@code "LivingEntity#yBodyRot"}) — 서버 엔티티 패키지의 그 이름 클래스가 그 필드를 선언해야 한다. 돌려줌: 상자 값({@code Integer}·{@code Float}…).
+         * 그 클래스가 아닌 엔티티·없는 필드는 IllegalArgumentException.
+         */
+        record GetNamedField(String key) implements EntityEdit {
+            public GetNamedField { java.util.Objects.requireNonNull(key, "key"); }
+        }
+
+        /** 엔티티 난수 보기(바닐라 {@code Entity.random} — 호환 필드 리다이렉트). 돌려줌: {@link EntityRandomView}(서버 엔티티의 난수 그 자체, 사본 아님). */
+        record GetRandom() implements EntityEdit {}
+
+        /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
+        record SetNamedField(String key, Object value) implements EntityEdit, EntityOp {
+            public SetNamedField {
+                java.util.Objects.requireNonNull(key, "key");
+                if (!(value == null || value instanceof java.util.UUID || value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
+                        || value instanceof Long || value instanceof Float || value instanceof Double)) {
+                    throw new IllegalArgumentException(key + " takes a primitive or UUID value: " + value);
+                }
+            }
+        }
+
         /** 바닐라 인스턴스 필드 하나 쓰기(값 꼴은 {@link GetField} 와 같다). 월드 밖 엔티티는 기록했다가 넣을 때 재생한다. 돌려줌: null. */
         record SetField(EntityField field, Object value) implements EntityEdit, EntityOp {
             public SetField {
@@ -1353,6 +1394,9 @@ public interface ChunkInternals {
          * 맨 앞이 아니면 IllegalArgumentException.
          */
         record EntityRandom(long seed) implements EntityOp {}
+
+        /** 엔티티 난수 상태(월드 밖 엔티티의 난수를 호환 쪽이 돌린 뒤 기록 — 넣을 때 그 자리에서 같은 상태로 맞춘다). */
+        record RandomState(long raw, boolean haveGaussian, double gaussian) implements EntityOp {}
 
         /**
          * 엔티티 번호(조작 목록의 맨 앞 묶음에만 — {@link EntityRandom} 과 같은 자리 규칙): 서버가 그 번호로 엔티티를 만든다. 바닐라는 생성자에서 번호를 받아

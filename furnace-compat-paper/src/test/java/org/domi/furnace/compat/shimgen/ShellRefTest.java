@@ -199,11 +199,6 @@ class ShellRefTest {
         assertThrows(IllegalArgumentException.class, () -> new ShimSpec().parse("r.spec", "class net.minecraft.A\nref net.minecraft.A\n"));
     }
 
-    /** 이 시험의 틀만(부모 로더에 실린 진짜 호환 jar 의 명세 ref 줄은 시험 껍데기에 없으니 뺀다). */
-    private static List<String> zz(List<String> winning) {
-        return winning.stream().filter(n -> n.startsWith("net.minecraft.zz.")).toList();
-    }
-
     @Test
     void fullShellsBuildRefsInsteadOfMergingThemAndTheShellWinsAtRunTime() throws Exception {
         Built b = build(USER_LIVE);
@@ -221,9 +216,13 @@ class ShellRefTest {
             Files.write(p, e.getValue());
         }
         write(shells.resolve("META-INF/furnace/full-shells/merged-classes.txt"), "");   // 껍데기 jar 표지
+        // 부모(시험 클래스 경로)의 진짜 호환 jar 틀 목록도 보이지만 이 로더들엔 진짜 껍데기 jar 가 없다 — 이 시험의 틀만 본다
+        Set<String> fixture = new java.util.HashSet<>();
+        for (String n : s.g().existing.refs()) fixture.add(n.replace('/', '.'));
+        java.util.function.Predicate<String> mine = w -> fixture.contains(w.contains(" ") ? w.substring(0, w.indexOf(' ')) : w);
         // 껍데기가 앞(서버 순서): 진짜 껍데기가 이긴다 — 바닐라 순서·개수, 반사가 바깥·안쪽 관계를 그대로 본다
         try (URLClassLoader cl = new URLClassLoader(new URL[]{shells.toUri().toURL(), b.compat().toUri().toURL()}, getClass().getClassLoader())) {
-            assertEquals(List.of(), zz(NmsShellRefCheck.templatesWinning(cl)), "기동 자기 점검 통과");
+            assertEquals(List.of(), NmsShellRefCheck.templatesWinning(cl).stream().filter(mine).toList(), "기동 자기 점검 통과");
             Class<?> user = cl.loadClass("org.domi.furnace.compat.zz.RefUser");
             assertEquals(2, user.getMethod("count").invoke(null), "values() 는 껍데기의 상수 둘(틀은 하나만 적었다)");
             Enum<?> red = (Enum<?>) user.getMethod("red").invoke(null);
@@ -240,7 +239,7 @@ class ShellRefTest {
         }
         // 틀이 앞인 로더(순서가 깨진 실행): 기동 자기 점검이 틀을 잡는다
         try (URLClassLoader bad = new URLClassLoader(new URL[]{b.compat().toUri().toURL(), shells.toUri().toURL()}, getClass().getClassLoader())) {
-            assertEquals(List.of("net.minecraft.zz.Host$Color", "net.minecraft.zz.Lone", "net.minecraft.zz.Shaper"), zz(NmsShellRefCheck.templatesWinning(bad)).stream().sorted().toList());
+            assertEquals(List.of("net.minecraft.zz.Host$Color", "net.minecraft.zz.Lone", "net.minecraft.zz.Shaper"), NmsShellRefCheck.templatesWinning(bad).stream().filter(mine).sorted().toList());
         }
         // 안쪽 껍데기와 바깥 클래스를 다른 로더가 정의하면(바깥만 부모 로더에 보임) nestmate·안쪽 관계가 깨진다 — 기동 점검이 잡는다
         Path outerOnly = tmp.resolve("outer-only");
@@ -248,7 +247,7 @@ class ShellRefTest {
         Files.write(outerOnly.resolve("net/minecraft/zz/Host.class"), Files.readAllBytes(b.compat().resolve("net/minecraft/zz/Host.class")));
         try (URLClassLoader parent = new URLClassLoader(new URL[]{outerOnly.toUri().toURL()}, getClass().getClassLoader());
              URLClassLoader split = new URLClassLoader(new URL[]{shells.toUri().toURL(), b.compat().toUri().toURL()}, parent)) {
-            assertEquals(List.of("net.minecraft.zz.Host$Color (outer class from another class loader)"), zz(NmsShellRefCheck.templatesWinning(split)));
+            assertEquals(List.of("net.minecraft.zz.Host$Color (outer class from another class loader)"), NmsShellRefCheck.templatesWinning(split).stream().filter(mine).toList());
         }
         // 껍데기 jar 가 없는 축소 빌드: 틀이 대체물로 쓰이는 것이 정상 — 점검하지 않는다
         try (URLClassLoader small = new URLClassLoader(new URL[]{b.compat().toUri().toURL()}, getClass().getClassLoader())) {

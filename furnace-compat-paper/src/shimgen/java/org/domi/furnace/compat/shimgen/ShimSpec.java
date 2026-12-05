@@ -319,6 +319,9 @@ final class ShimSpec {
      * 리다이렉트 줄: {@code 이름[:서술자] => 대상클래스.메서드 읽기검사 [write]}. 읽기검사는 pure·read=any·read=snapshot·read=owner·port 중 하나(반드시),
      * {@code write} 는 쓰기 허용(없으면 읽기 전용 — PUTFIELD 는 덫). port 면 쓰기 검사도 대상(서버 쪽)이 한다.
      */
+    /** 리다이렉트 대상 낱말 {@code server}: 서버 엔티티 클래스(같은 단순 이름)의 같은 이름 원시형 인스턴스 필드. */
+    static final String SERVER_FIELD = "server";
+
     private static Member redirect(Map<String, String> imports, String t, String name, String desc, String rest, String file, int no) {
         if (name.startsWith("<")) throw err(file, no, "=> redirects instance fields, not constructors: " + t);
         if (desc != null && desc.startsWith("(")) throw err(file, no, "=> redirects fields; write a field descriptor as name:D, not a method descriptor: " + t);
@@ -326,12 +329,16 @@ final class ShimSpec {
         if (w.length == 0) throw err(file, no, "no target after =>: " + t);
         String target = w[0];
         int dot = target.lastIndexOf('.');
-        if (target.startsWith("@") || target.startsWith("this.") || dot <= 0) throw err(file, no, "write the redirect target as Class.method (a static read/write pair): " + target);
         String tgt;
-        try {
-            tgt = resolve(imports, target.substring(0, dot)) + "." + target.substring(dot + 1);
-        } catch (IllegalArgumentException e) {
-            throw err(file, no, e.getMessage());
+        if (target.equals(SERVER_FIELD)) {
+            tgt = SERVER_FIELD;   // 서버 엔티티 클래스의 같은 이름 원시형 필드(NmsEntityFields.named — 생성기가 몸통을 낸다)
+        } else {
+            if (target.startsWith("@") || target.startsWith("this.") || dot <= 0) throw err(file, no, "write the redirect target as Class.method (a static read/write pair) or server: " + target);
+            try {
+                tgt = resolve(imports, target.substring(0, dot)) + "." + target.substring(dot + 1);
+            } catch (IllegalArgumentException e) {
+                throw err(file, no, e.getMessage());
+            }
         }
         Kind read = null;
         boolean write = false;

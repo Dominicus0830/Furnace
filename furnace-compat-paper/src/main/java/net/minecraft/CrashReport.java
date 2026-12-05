@@ -8,6 +8,9 @@ public class CrashReport {
 
     private final String title;
     private final Throwable exception;
+    private java.nio.file.Path saveFile;
+    private boolean trackingStackTrace = true;   // 바닐라 기본값(몸통 복사가 읽는다)
+    private StackTraceElement[] uncategorizedStackTrace = new StackTraceElement[0];
 
     public CrashReport(String title, Throwable exception) {
         this.title = title;
