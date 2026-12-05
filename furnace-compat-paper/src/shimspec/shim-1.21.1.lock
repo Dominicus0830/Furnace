@@ -1448,6 +1448,7 @@ C	net/minecraft/world/inventory/SmokerMenu	33	net/minecraft/world/inventory/Abst
 C	net/minecraft/world/inventory/StackedContentsCompatible	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/StonecutterMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/AirItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/AirItem	block	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/item/AnimalArmorItem	33	net/minecraft/world/item/ArmorItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ArmorItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ArmorStandItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -1457,6 +1458,7 @@ C	net/minecraft/world/item/BannerItem	33	net/minecraft/world/item/StandingAndWal
 C	net/minecraft/world/item/BannerPatternItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BedItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BlockItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/BlockItem	block	Lnet/minecraft/world/level/block/Block;	131090	-
 M	net/minecraft/world/item/BlockItem	getBlock	()Lnet/minecraft/world/level/block/Block;	1	-
 M	net/minecraft/world/item/BlockItem	updateCustomBlockEntityTag	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)Z	9	-
 C	net/minecraft/world/item/BoatItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -1466,6 +1468,7 @@ C	net/minecraft/world/item/BottleItem	33	net/minecraft/world/item/Item	-	-	-	pap
 C	net/minecraft/world/item/BowItem	33	net/minecraft/world/item/ProjectileWeaponItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BrushItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BucketItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/DispensibleContainerItem	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/BucketItem	content	Lnet/minecraft/world/level/material/Fluid;	17	-
 C	net/minecraft/world/item/BundleItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ChorusFruitItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/CompassItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -1477,6 +1480,7 @@ C	net/minecraft/world/item/DiscFragmentItem	33	net/minecraft/world/item/Item	-	-
 C	net/minecraft/world/item/DispensibleContainerItem	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/DoubleHighBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/DyeItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/SignApplicator	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/DyeItem	dyeColor	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/item/EggItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ElytraItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/EmptyMapItem	33	net/minecraft/world/item/ComplexItem	-	-	-	paper-server-1.21.1
@@ -1495,6 +1499,7 @@ C	net/minecraft/world/item/FoodOnAStickItem	33	net/minecraft/world/item/Item	-	<
 C	net/minecraft/world/item/GameMasterBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/GlowInkSacItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/SignApplicator	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/HangingEntityItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/HangingEntityItem	type	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/decoration/HangingEntity;>;
 C	net/minecraft/world/item/HangingSignItem	33	net/minecraft/world/item/SignItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/HoeItem	33	net/minecraft/world/item/DiggerItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/HoneyBottleItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -1512,6 +1517,7 @@ C	net/minecraft/world/item/MapItem	33	net/minecraft/world/item/ComplexItem	-	-	-
 C	net/minecraft/world/item/MilkBucketItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/MinecartItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/MobBucketItem	33	net/minecraft/world/item/BucketItem	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/MobBucketItem	type	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
 C	net/minecraft/world/item/NameTagItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/OminousBottleItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/PickaxeItem	33	net/minecraft/world/item/DiggerItem	-	-	-	paper-server-1.21.1
@@ -1531,10 +1537,12 @@ C	net/minecraft/world/item/SmithingTemplateItem	33	net/minecraft/world/item/Item
 C	net/minecraft/world/item/SnowballItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SolidBucketItem	33	net/minecraft/world/item/BlockItem	net/minecraft/world/item/DispensibleContainerItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SpawnEggItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/SpawnEggItem	defaultType	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
 C	net/minecraft/world/item/SpectralArrowItem	33	net/minecraft/world/item/ArrowItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SplashPotionItem	33	net/minecraft/world/item/ThrowablePotionItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SpyglassItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/StandingAndWallBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/StandingAndWallBlockItem	wallBlock	Lnet/minecraft/world/level/block/Block;	17	-
 C	net/minecraft/world/item/SuspiciousStewItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SwordItem	33	net/minecraft/world/item/TieredItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ThrowablePotionItem	33	net/minecraft/world/item/PotionItem	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1

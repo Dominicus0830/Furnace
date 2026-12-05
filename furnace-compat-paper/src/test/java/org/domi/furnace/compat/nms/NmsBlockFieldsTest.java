@@ -122,4 +122,21 @@ class NmsBlockFieldsTest {
         assertEquals(0, ignite.getInt(b("stone")));
         org.junit.jupiter.api.Assertions.assertThrows(UnsupportedOperationException.class, () -> ignite.put(b("stone"), 1), "읽기 전용");
     }
+
+    private static net.minecraft.world.item.Item item(String id) { return NmsItems.get("minecraft:" + id); }
+
+    @Test
+    void itemFieldsFollowVanillaItemsRegistration() {
+        assertSame(b("wall_torch"), NmsItemFields.wallBlock(item("torch")));
+        assertSame(b("dead_tube_coral_wall_fan"), NmsItemFields.wallBlock(item("dead_tube_coral_fan")));
+        assertSame(b("oak_wall_hanging_sign"), NmsItemFields.wallBlock(item("oak_hanging_sign")));
+        assertSame(b("redstone_wire"), NmsItemFields.block(item("redstone")));
+        assertEquals(net.minecraft.world.item.DyeColor.LIGHT_BLUE, NmsItemFields.dyeColor(item("light_blue_dye")));
+        assertEquals("minecraft:mooshroom", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(NmsItemFields.spawnEggType(item("mooshroom_spawn_egg"))).toString());
+        assertEquals("minecraft:tropical_fish", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(NmsItemFields.mobBucketType(item("tropical_fish_bucket"))).toString());
+        assertEquals("minecraft:glow_item_frame", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(NmsItemFields.hangingType(item("glow_item_frame"))).toString());
+        assertSame(net.minecraft.world.level.material.Fluids.EMPTY, NmsItemFields.bucketContent(item("bucket")));
+        assertSame(net.minecraft.world.level.material.Fluids.WATER, NmsItemFields.bucketContent(item("axolotl_bucket")));
+        assertSame(net.minecraft.world.level.material.Fluids.LAVA, NmsItemFields.bucketContent(item("lava_bucket")));
+    }
 }
