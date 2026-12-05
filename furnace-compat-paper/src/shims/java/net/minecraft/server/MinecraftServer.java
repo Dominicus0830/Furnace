@@ -86,6 +86,9 @@ class MinecraftServer {
         org.domi.furnace.api.Furnace.server().console().sendMessage(net.minecraft.network.chat.Component.furnace(message));
     }
 
+    /** 바닐라 getScoreboard: 서버 주 점수판에 잇는 점수판(같은 서버 점수판이면 같은 객체). */
+    public net.minecraft.server.ServerScoreboard getScoreboard() { return org.domi.furnace.compat.nms.NmsLinkedScoreboard.main(); }
+
     /** CraftBukkit 이 더한 정적 입구: 지금 서버. */
     public static MinecraftServer getServer() { return DedicatedServer.INSTANCE; }
 
