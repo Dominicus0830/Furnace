@@ -422,6 +422,19 @@ public final class Brain<E extends Mob> {
     }
 
     /** 센서 이름표("minecraft:이름" 다음 플러그인 "ns:name"), 도는 순서. */
+    /** 바닐라 감지기 이름(두뇌를 만든 순서, 플러그인 감지기 빼고) — 바닐라 copyWithoutBehaviors 가 옮기는 것. */
+    public List<String> vanillaSensorKeys() {
+        List<String> out = new ArrayList<>();
+        for (SensorType<?> t : sensors.keySet()) out.add("minecraft:" + t.name());
+        return out;
+    }
+
+    /** 바닐라 removeAllBehaviors: 행동 목록만 비운다(돌던 행동을 멈추지 않는다 — 바닐라와 같다). 틱 도중이면 틱 끝에. */
+    public void removeAllBehaviors() { mutate(availableBehaviorsByPriority::clear); }
+
+    /** 두뇌 틱 밖에서 바꾸기(틱 도중이면 틱 끝에) — 플러그인 NMS 호출이 두뇌 순회를 깨지 않게. */
+    public void outsideTick(Runnable r) { mutate(r); }
+
     public List<String> sensorKeys() {
         List<String> out = new ArrayList<>();
         for (SensorType<?> t : sensors.keySet()) out.add("minecraft:" + t.name());

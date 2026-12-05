@@ -50,7 +50,10 @@ public final class ShimBrainProbe {
 
     static Activity act(String name) { return (Activity) constant(Activity.class, name); }
 
-    static Object constant(Class<?> c, String name) {
+    @SuppressWarnings("unchecked")
+    static <T> T constant(Class<T> c, String name) { return (T) field(c, name); }
+
+    static Object field(Class<?> c, String name) {
         try {
             return c.getField(name).get(null);
         } catch (ReflectiveOperationException e) {
@@ -77,11 +80,99 @@ public final class ShimBrainProbe {
             pig.setPos(new Vec3(at.x() + 2.5, at.y(), at.z() + 0.5));
             on(() -> level.addFreshEntity(villager, SpawnReason.CUSTOM) && level.addFreshEntity(pig, SpawnReason.CUSTOM));
             server.tick(2);
-            return on(() -> probe(villager, pig, (LivingEntity) ((CraftEntity) Compat.player(tp.player())).getHandle()));
+            List<String> out = new ArrayList<>(on(() -> probe(villager, pig, (LivingEntity) ((CraftEntity) Compat.player(tp.player())).getHandle())));
+            behaviors(villager, out);
+            return out;
         } finally {
             server.close();
             server = null;
         }
+    }
+
+    /** 플러그인이 넣는 행동(BehaviorControl 을 직접 구현한 것): 시작하면 멈추지 않고 틱을 센다. */
+    static final class Counter implements net.minecraft.world.entity.ai.behavior.BehaviorControl<LivingEntity> {
+        volatile boolean running;
+        volatile int ticks;
+
+        @Override
+        public net.minecraft.world.entity.ai.behavior.Behavior.Status getStatus() {
+            return running ? net.minecraft.world.entity.ai.behavior.Behavior.Status.RUNNING : net.minecraft.world.entity.ai.behavior.Behavior.Status.STOPPED;
+        }
+
+        @Override
+        public boolean tryStart(ServerLevel level, LivingEntity e, long time) {
+            running = true;
+            return true;
+        }
+
+        @Override
+        public void tickOrStop(ServerLevel level, LivingEntity e, long time) { ticks++; }
+
+        @Override
+        public void doStop(ServerLevel level, LivingEntity e, long time) { running = false; }
+
+        @Override
+        public String debugString() { return "Counter"; }
+    }
+
+    /** 행동·일정·저장·복사: 플러그인이 넣은 행동이 서버 두뇌에서 바닐라처럼 돈다(Paper 처럼 성공). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void behaviors(Mob villager, List<String> out) {
+        Counter counter = new Counter();
+        on(() -> {
+            Brain b = villager.getBrain();
+            b.setMemory(mem("ITEM_PICKUP_COOLDOWN_TICKS"), 50);
+            try {
+                // 바닐라 행동(Paper 몸통 복사로 사는 Behavior 하위 클래스): 기억 값을 틱마다 하나씩 줄인다
+                Object countDown = Class.forName("net.minecraft.world.entity.ai.behavior.CountDownCooldownTicks")
+                        .getConstructor(MemoryModuleType.class).newInstance(mem("ITEM_PICKUP_COOLDOWN_TICKS"));
+                b.addActivity(act("CORE"), com.google.common.collect.ImmutableList.of(com.mojang.datafixers.util.Pair.of(98, countDown), com.mojang.datafixers.util.Pair.of(99, counter)));
+            } catch (ReflectiveOperationException e) {
+                out.add("vanilla behavior could not be made: " + e);
+            }
+            return null;
+        });
+        server.tick(3);
+        on(() -> {
+            Brain b = villager.getBrain();
+            check(out, "plugin behavior started", true, counter.running);
+            if (counter.ticks < 2) out.add("plugin behavior ticked " + counter.ticks + " times in 3 server ticks");
+            check(out, "running list has the plugin behavior", true, ((List<Object>) b.getRunningBehaviors()).contains(counter));
+            Optional<Integer> left = b.getMemory(mem("ITEM_PICKUP_COOLDOWN_TICKS"));
+            if (left.isEmpty() || left.get() >= 50) out.add("vanilla CountDownCooldownTicks did not count down: " + left);
+            check(out, "server sees the count down", left.orElse(-1),
+                    serverMob(villager).getBrain().getMemory(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.ITEM_PICKUP_COOLDOWN_TICKS).orElse(-2));
+            // 서버 행동도 NMS 대역으로 보인다
+            boolean serverOne = false;
+            for (Object o : (List<Object>) b.getRunningBehaviors()) if (o != counter && !o.getClass().getName().endsWith("CountDownCooldownTicks")) serverOne = true;
+            check(out, "running list also shows server behaviors", true, serverOne);
+            // 일정: 바닐라 등록 일정은 그 상수, 플러그인 일정은 서버 일정에 같은 시각표로
+            check(out, "villager schedule", constant(net.minecraft.world.entity.schedule.Schedule.class, "VILLAGER_DEFAULT"), b.getSchedule());
+            var custom = new net.minecraft.world.entity.schedule.ScheduleBuilder(new net.minecraft.world.entity.schedule.Schedule())
+                    .changeActivityAt(0, act("REST")).changeActivityAt(6000, act("WORK")).build();
+            b.setSchedule(custom);
+            check(out, "custom schedule comes back", custom, b.getSchedule());
+            check(out, "server schedule at 100", org.domi.furnace.server.entity.ai.brain.Activity.REST, serverMob(villager).getBrain().getSchedule().getActivityAt(100));
+            check(out, "server schedule at 7000", org.domi.furnace.server.entity.ai.brain.Activity.WORK, serverMob(villager).getBrain().getSchedule().getActivityAt(7000));
+            b.setSchedule(constant(net.minecraft.world.entity.schedule.Schedule.class, "VILLAGER_DEFAULT"));
+            check(out, "server schedule back", org.domi.furnace.server.entity.ai.brain.Schedule.VILLAGER_DEFAULT, serverMob(villager).getBrain().getSchedule());
+            // 저장 꼴과 복사
+            b.setMemory(mem("LAST_SLEPT"), 77L);
+            Object saved = b.serializeStart(net.minecraft.nbt.NbtOps.INSTANCE).result().orElse(null);
+            check(out, "serializeStart has memories", true, saved instanceof net.minecraft.nbt.CompoundTag t && t.getCompound("memories").contains("minecraft:last_slept"));
+            // 서버 안쪽 값(길 PATH·다친 원인 HURT_BY)은 아직 NMS 값으로 못 옮긴다 — 이 순간 비워 두고 복사한다(같은 주인 스레드 호출이라 사이에 틱 없음)
+            b.eraseMemory(mem("PATH"));
+            b.eraseMemory(mem("HURT_BY"));
+            Brain copy = b.copyWithoutBehaviors();
+            check(out, "copy is not linked", false, copy instanceof NmsLinkedBrain);
+            check(out, "copy keeps memories", Optional.of(77L), copy.getMemory(mem("LAST_SLEPT")));
+            // removeAllBehaviors: 행동 목록을 비운다(바닐라: 돌던 행동을 멈추지 않는다)
+            b.removeAllBehaviors();
+            return null;
+        });
+        int before = counter.ticks;
+        server.tick(2);
+        if (counter.ticks != before) out.add("plugin behavior still ticked after removeAllBehaviors: " + before + " -> " + counter.ticks);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

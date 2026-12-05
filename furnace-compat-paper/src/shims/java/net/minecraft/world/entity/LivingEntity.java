@@ -197,6 +197,20 @@ class LivingEntity {
         return furnaceBrainField();
     }
 
+    /**
+     * 바닐라 {@code getLastHurtByMob} — 서버 {@code LivingEntity.lastHurtByMob} 이 가리키는 엔티티(같은 월드에서 UUID 로 찾는다).
+     * 그 엔티티가 이 월드에 더는 없으면 UnsupportedNmsCall(바닐라는 지워진 객체도 그대로 돌려준다 — 서버는 그 객체를 내보내지 않는다).
+     */
+    public LivingEntity getLastHurtByMob() {
+        String what = "LivingEntity#getLastHurtByMob";
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, what);
+        Object id = furnaceNamedField(what, "LivingEntity#lastHurtByMob");
+        if (id == null) return null;
+        if (!(level() instanceof net.minecraft.server.level.ServerLevel l)) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the entity is not in a server level");
+        if (!(l.getEntity((java.util.UUID) id) instanceof LivingEntity le)) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the last attacker " + id + " is no longer a living entity in this level");
+        return le;
+    }
+
     /** 호환 모듈 전용: 필드 리다이렉트 {@code LivingEntity.brain} 의 값({@link #getBrain} 과 같은 객체, 검사는 접근자가). */
     public net.minecraft.world.entity.ai.Brain<?> furnaceBrainField() {
         var b = furnaceBrain;

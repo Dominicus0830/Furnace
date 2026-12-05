@@ -183,6 +183,7 @@ final class ShellRefChecks {
         Set<String> refs = g.existing.refs();
         if (refs.isEmpty()) return problems;
         World w = new World(classes, g.existing);
+        Set<String> initialized = initialized(g.existing, refs);
         for (String r : refs) {
             // 3) 만들 수 없는 껍데기
             if (!g.shells.contains(r)) {
@@ -191,7 +192,8 @@ final class ShellRefChecks {
                 continue;
             }
             Shape shell = w.shape(r);
-            if (shell.initTrap()) problems.add("ref " + r + ": the full shell is a class-initialization trap (value-less fields outside net.minecraft)");
+            // 초기화 덫은 호환 클래스가 그 클래스를 초기화할 때만 문제다(멤버 사용·상속·new) — 형식 이름으로만 쓰면(반환형 등) 초기화하지 않는다
+            if (shell.initTrap() && initialized.contains(r)) problems.add("ref " + r + ": the full shell is a class-initialization trap (value-less fields outside net.minecraft)");
             // 1) 틀 = 껍데기 모양
             Shape tpl = read(g.existing.refBytes(r));
             if (!java.util.Objects.equals(tpl.superName(), shell.superName()) || !new TreeSet<>(tpl.interfaces()).equals(new TreeSet<>(shell.interfaces()))) {
@@ -246,6 +248,34 @@ final class ShellRefChecks {
     }
 
     /** 호환 클래스(틀 빼고)의 바이트코드에서 틀 클래스를 소유로 부르는 멤버를 모은다. 메서드 명령·필드 명령·핸들 상수·부트스트랩 핸들과 인자. */
+    /** 호환 클래스가 초기화할 수 있는 틀 클래스: 멤버를 쓰거나(정적·인스턴스), 상속하거나, new 로 만든다. */
+    static Set<String> initialized(FullShells.Existing existing, Set<String> refs) {
+        Set<String> out = new java.util.HashSet<>();
+        for (Use u : uses(existing, refs)) out.add(u.owner());
+        for (String n : existing.dirClasses()) {
+            if (refs.contains(n)) continue;
+            byte[] b = existing.bytesOf(n);
+            if (b == null) continue;
+            new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                    if (superName != null && refs.contains(superName)) out.add(superName);
+                }
+
+                @Override
+                public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                    return new MethodVisitor(Opcodes.ASM9) {
+                        @Override
+                        public void visitTypeInsn(int op, String type) {
+                            if (op == Opcodes.NEW && refs.contains(type)) out.add(type);
+                        }
+                    };
+                }
+            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        }
+        return out;
+    }
+
     static List<Use> uses(FullShells.Existing existing, Set<String> refs) {
         Set<Use> out = new java.util.LinkedHashSet<>();
         for (String n : new TreeSet<>(existing.dirClasses())) {
