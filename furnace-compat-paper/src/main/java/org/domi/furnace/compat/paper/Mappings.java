@@ -56,6 +56,11 @@ final class Mappings {
                             : new org.bukkit.event.player.PlayerUnregisterChannelEvent(p(f.player()), name);
                 },
                 (f, b) -> {});
+        // Paper handleResourcePackResponse: 응답마다(중간 상태 포함). 상태 이름은 바닐라 Action 과 같다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerResourcePackStatusEvent.class, org.bukkit.event.player.PlayerResourcePackStatusEvent.class,
+                f -> new org.bukkit.event.player.PlayerResourcePackStatusEvent(p(f.player()), f.id(),
+                        org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.valueOf(f.status().name())),
+                (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerJoinEvent.class, org.bukkit.event.player.PlayerJoinEvent.class,
                 f -> new org.bukkit.event.player.PlayerJoinEvent(p(f.player()), Compat.legacy(f.joinMessage())),
                 (f, b) -> pushText(b.getJoinMessage(), f.joinMessage(), t -> f.joinMessage(t)),

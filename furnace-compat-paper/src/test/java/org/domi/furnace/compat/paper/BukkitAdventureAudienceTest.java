@@ -254,6 +254,88 @@ class BukkitAdventureAudienceTest {
         tp.awaitPacket(PacketTypes.Clientbound.OPEN_BOOK, g -> true);
     }
 
+    /** Paper setResourcePack(id, url, hash, String, force): 모두 빼고(pop 빈 칸) push. 응답은 getResourcePackStatus·hasResourcePack 에 남는다. */
+    @Test
+    void bukkitResourcePackFollowsPaper() {
+        byte[] hash = new byte[20];
+        hash[0] = (byte) 0xab;
+        String url = "https://example.invalid/pack.zip";
+        java.util.UUID id = java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        tp.clearReceived();
+        player.setResourcePack(url, hash, "\u00a7aplease", true);
+        var pop = tp.awaitPacket(PacketTypes.Clientbound.RESOURCE_PACK_POP, g -> true);
+        assertEquals(java.util.Optional.empty(), pop.get("id"));
+        var push = tp.awaitPacket(PacketTypes.Clientbound.RESOURCE_PACK_PUSH, g -> id.equals(g.get("id")));
+        assertEquals(url, push.get("url"));
+        assertEquals("ab" + "00".repeat(19), push.get("hash"));
+        assertEquals(true, push.get("required"));
+        assertEquals("please", ((java.util.Optional<?>) push.get("prompt")).map(t -> ((org.domi.furnace.api.text.Text) t).plainText()).orElse(null));
+
+        assertEquals("Resource pack hash should be 20 bytes long but was 19",
+                assertThrows(IllegalArgumentException.class, () -> player.setResourcePack(url, new byte[19])).getMessage());
+        assertEquals("Resource pack URL cannot be null",
+                assertThrows(IllegalArgumentException.class, () -> player.setResourcePack((String) null)).getMessage());
+
+        respond(id, 3);   // ACCEPTED
+        assertEquals(org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.ACCEPTED, player.getResourcePackStatus());
+        assertFalse(player.hasResourcePack());
+        respond(id, 0);   // SUCCESSFULLY_LOADED
+        assertTrue(player.hasResourcePack());
+
+        tp.clearReceived();
+        java.util.UUID other = java.util.UUID.randomUUID();
+        player.removeResourcePacks(id, other);
+        tp.awaitPacket(PacketTypes.Clientbound.RESOURCE_PACK_POP, g -> java.util.Optional.of(id).equals(g.get("id")));
+        tp.awaitPacket(PacketTypes.Clientbound.RESOURCE_PACK_POP, g -> java.util.Optional.of(other).equals(g.get("id")));
+    }
+
+    /** Adventure 요청: 안내 문구는 마지막 팩에만, 콜백은 응답마다(끝 상태 뒤엔 떨어짐) 전역 스레드에서. */
+    @Test
+    void adventureResourcePackRequestAndCallback() {
+        java.util.UUID a = java.util.UUID.randomUUID(), b = java.util.UUID.randomUUID();
+        List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        tp.clearReceived();
+        player.sendResourcePacks(net.kyori.adventure.resource.ResourcePackRequest.resourcePackRequest()
+                .packs(net.kyori.adventure.resource.ResourcePackInfo.resourcePackInfo(a, java.net.URI.create("https://example.invalid/a.zip"), ""),
+                        net.kyori.adventure.resource.ResourcePackInfo.resourcePackInfo(b, java.net.URI.create("https://example.invalid/b.zip"), ""))
+                .prompt(Component.text("hi"))
+                .replace(false)
+                .callback((id, status, audience) -> seen.add(id.equals(a) + ":" + status + ":" + (audience == player)))
+                .build());
+        var pa = tp.awaitPacket(PacketTypes.Clientbound.RESOURCE_PACK_PUSH, g -> a.equals(g.get("id")));
+        var pb = tp.awaitPacket(PacketTypes.Clientbound.RESOURCE_PACK_PUSH, g -> b.equals(g.get("id")));
+        assertEquals(java.util.Optional.empty(), pa.get("prompt"));
+        assertTrue(((java.util.Optional<?>) pb.get("prompt")).isPresent());
+        assertTrue(tp.received(PacketTypes.Clientbound.RESOURCE_PACK_POP).isEmpty(), "replace=false 면 빼지 않는다");
+
+        respond(a, 3);
+        respond(a, 0);
+        respond(a, 7);   // 끝 상태 뒤엔 콜백이 떨어져 있다
+        server.tick(2);
+        assertEquals(List.of("true:ACCEPTED:true", "true:SUCCESSFULLY_LOADED:true"), seen);
+    }
+
+    /** serverbound resource_pack(play 0x2B): UUID, VarInt 상태. */
+    private void respond(java.util.UUID id, int action) {
+        tp.sendPacket(0x2B, buf -> {
+            buf.writeLong(id.getMostSignificantBits());
+            buf.writeLong(id.getLeastSignificantBits());
+            buf.writeByte(action);
+        });
+    }
+
+    /** Paper pointers(): 플레이어 이름·UUID·언어·권한 검사, 콘솔 표시 이름. */
+    @Test
+    void pointersFollowPaper() {
+        assertEquals(java.util.Optional.of("Aud"), player.get(net.kyori.adventure.identity.Identity.NAME));
+        assertEquals(java.util.Optional.of(player.getUniqueId()), player.get(net.kyori.adventure.identity.Identity.UUID));
+        assertEquals(java.util.Optional.of(player.locale()), player.get(net.kyori.adventure.identity.Identity.LOCALE));
+        var checker = player.get(net.kyori.adventure.permission.PermissionChecker.POINTER).orElseThrow();
+        assertEquals(net.kyori.adventure.util.TriState.NOT_SET, checker.value("furnace.test.unset.node"));
+        assertEquals(player.identity(), net.kyori.adventure.identity.Identity.identity(player.getUniqueId()));
+        assertTrue(Bukkit.getConsoleSender().get(net.kyori.adventure.identity.Identity.DISPLAY_NAME).isPresent());
+    }
+
     private static <T> List<T> toList(Iterable<T> it) {
         List<T> out = new java.util.ArrayList<>();
         it.forEach(out::add);

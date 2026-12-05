@@ -18,6 +18,58 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** Paper: 서명된 책(WRITTEN_BOOK) 화면을 연다. 인벤토리는 바뀌지 않는다. */
     void openBook(org.bukkit.inventory.ItemStack book);
 
+    // ---- 리소스 팩(Paper 1.21.1 과 같은 모양 — 기본 메서드 몸통도 Paper 그대로)
+
+    void setResourcePack(String url);
+
+    void setResourcePack(String url, byte[] hash);
+
+    void setResourcePack(String url, byte[] hash, String prompt);
+
+    default void setResourcePack(String url, byte[] hash, net.kyori.adventure.text.Component prompt) { setResourcePack(url, hash, prompt, false); }
+
+    void setResourcePack(String url, byte[] hash, boolean force);
+
+    void setResourcePack(String url, byte[] hash, String prompt, boolean force);
+
+    default void setResourcePack(String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) {
+        setResourcePack(java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)), url, hash, prompt, force);
+    }
+
+    void setResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force);
+
+    void setResourcePack(java.util.UUID uuid, String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force);
+
+    default void setResourcePack(String url, String hash) { setResourcePack(url, hash, false); }
+
+    default void setResourcePack(String url, String hash, boolean required) { setResourcePack(url, hash, required, null); }
+
+    default void setResourcePack(String url, String hash, boolean required, net.kyori.adventure.text.Component resourcePackPrompt) {
+        setResourcePack(java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)), url, hash, resourcePackPrompt, required);
+    }
+
+    default void setResourcePack(java.util.UUID uuid, String url, String hash, net.kyori.adventure.text.Component resourcePackPrompt, boolean required) {
+        sendResourcePacks(net.kyori.adventure.resource.ResourcePackRequest.resourcePackRequest()
+                .required(required)
+                .replace(true)
+                .prompt(resourcePackPrompt)
+                .packs(net.kyori.adventure.resource.ResourcePackInfo.resourcePackInfo(uuid, java.net.URI.create(url), hash)));
+    }
+
+    org.bukkit.event.player.PlayerResourcePackStatusEvent.Status getResourcePackStatus();
+
+    /** Paper: 늘 null(옛 API). */
+    @Deprecated
+    default String getResourcePackHash() { return null; }
+
+    default boolean hasResourcePack() { return getResourcePackStatus() == org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED; }
+
+    void addResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force);
+
+    void removeResourcePack(java.util.UUID id);
+
+    void removeResourcePacks();
+
 
     /** 이 플레이어의 프로필(Paper 형). 접속 때 받은 속성(스킨)을 복사해 담은 값 복사본이다 — 고쳐도 접속한 플레이어의 프로필은 바뀌지 않는다. */
     @Override

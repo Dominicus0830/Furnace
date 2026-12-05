@@ -2482,26 +2482,52 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             return -1;
         }
         if (action < 0 || action >= ResourcePackResponses.ACTION_COUNT) { closeFlushed(ctx); return -1; }
+        var status = org.domi.furnace.api.net.ResourcePackStatus.values()[action];
+        lastPackStatus = status;
         // 플러그인이 sendResourcePack 으로 보낸 팩의 응답: 끝 상태면 Future 를 끝내고, 필수 팩 거절이면 쫓아낸다
         PendingPack mine = pluginPacks.get(id);
         lastPackResponseWasPlugin = mine != null;
+        boolean kick;
         if (mine != null) {
-            var status = org.domi.furnace.api.net.ResourcePackStatus.values()[action];
             if (status.isTerminal() && pluginPacks.remove(id, mine)) completeAsync(mine.future(), status, null);
-            if (ResourcePackResponses.kicksRequired(action, mine.required())) {
-                log.info("Disconnecting {} due to resource pack {} rejection", playerName, id);
-                kickWithCause(ctx, Text.translatable("multiplayer.requiredTexturePrompt.disconnect"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.RESOURCE_PACK_REJECTION);
-                return -1;
-            }
-            return action;
+            kick = ResourcePackResponses.kicksRequired(action, mine.required());
+        } else {
+            var pack = serverPack();
+            kick = pack != null && ResourcePackResponses.kicksRequired(action, pack.isRequired());
         }
-        var pack = serverPack();
-        if (pack != null && ResourcePackResponses.kicksRequired(action, pack.isRequired())) {
+        if (kick) {
             log.info("Disconnecting {} due to resource pack {} rejection", playerName, id);
             kickWithCause(ctx, Text.translatable("multiplayer.requiredTexturePrompt.disconnect"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.RESOURCE_PACK_REJECTION);
-            return -1;
         }
-        return action;
+        packResponded(id, status);   // Paper: 내보내기 뒤에도 콜백·상태 이벤트는 간다
+        return kick ? -1 : action;
+    }
+
+    /** 마지막 리소스 팩 응답 상태(없으면 null). */
+    org.domi.furnace.api.net.ResourcePackStatus lastPackStatus() { return lastPackStatus; }
+
+    void packCallback(UUID id, java.util.function.Consumer<org.domi.furnace.api.net.ResourcePackStatus> callback) { packCallbacks.put(id, callback); }
+
+    private volatile org.domi.furnace.api.net.ResourcePackStatus lastPackStatus;
+    /** Paper packCallbacks: 팩 번호별 응답 처리기. 끝 상태에서 뗀다. */
+    private final java.util.concurrent.ConcurrentHashMap<UUID, java.util.function.Consumer<org.domi.furnace.api.net.ResourcePackStatus>> packCallbacks =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Paper handleResourcePackResponse 뒷부분: 팩 콜백 → (플레이 중이면) 상태 이벤트. 연결 스레드. */
+    private void packResponded(UUID id, org.domi.furnace.api.net.ResourcePackStatus status) {
+        var cb = status.isTerminal() ? packCallbacks.remove(id) : packCallbacks.get(id);
+        if (cb != null) {
+            try {
+                cb.accept(status);
+            } catch (RuntimeException e) {
+                log.warn(Lang.t("net.resource-pack-callback-failed", playerName, id), e);
+            }
+        }
+        Player p = player;
+        org.domi.furnace.server.ServerCore c = login.core;
+        if (state != ConnectionState.PLAY || p == null || c == null
+                || !c.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerResourcePackStatusEvent.class)) return;
+        c.events().call(new org.domi.furnace.api.event.player.PlayerResourcePackStatusEvent(c.plugins().player(p), id, status));
     }
 
     /** 바닐라 ServerPlayer.resetLastActionTime — player-idle-timeout 의 기준. 이동 패킷은 갱신하지 않는다. */
