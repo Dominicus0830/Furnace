@@ -2951,6 +2951,94 @@ final class ChunkInternalsImpl implements ChunkInternals {
      * 호환 {@code LivingEntity.brain}(NMS {@code Brain}) 의 서버 쪽: 서버 몹 두뇌의 같은 이름 메서드를 중립 값({@link ChunkInternals.BrainValue})으로 부른다.
      * 주인 스레드에서만(entityEditNow 가 검사한 뒤).
      */
+    // 플러그인이 NMS 두뇌에 넣은 행동(바닐라 BehaviorControl)을 서버 두뇌 자리에 끼우는 어댑터. 두뇌 틱(소유 region 스레드)에서 바닐라 행동과 같은 순서로 불린다.
+    // 같은 플러그인 객체는 같은 행동(equals 가 그 객체의 정체성) — 여러 활동에 넣어도 상태를 함께 쓴다. 예외를 던지면 로그 한 번 남기고 두뇌에서 뗀다.
+    static final class ForeignBehaviorAdapter implements org.domi.furnace.server.entity.ai.behavior.BehaviorControl<org.domi.furnace.server.entity.Mob> {
+        final ChunkInternals.ForeignBehavior behavior;
+        private boolean broken;
+
+        ForeignBehaviorAdapter(ChunkInternals.ForeignBehavior behavior) { this.behavior = behavior; }
+
+        private void fail(String where, Throwable t, org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Mob mob) {
+            if (broken) return;
+            broken = true;
+            org.slf4j.LoggerFactory.getLogger(ForeignBehaviorAdapter.class).warn(org.domi.furnace.server.i18n.Lang.t("plugin.nms-brain-behavior-threw", name(), where), t);
+            @SuppressWarnings("unchecked") org.domi.furnace.server.entity.ai.brain.Brain<org.domi.furnace.server.entity.Mob> b = (org.domi.furnace.server.entity.ai.brain.Brain<org.domi.furnace.server.entity.Mob>) mob.getBrain();
+            b.removeBehaviors((a, x) -> x.equals(this), level, mob);
+        }
+
+        private String name() {
+            try {
+                return behavior.debugString();
+            } catch (Throwable t) {
+                return behavior.getClass().getName();
+            }
+        }
+
+        @Override
+        public Status getStatus() {
+            if (broken) return Status.STOPPED;
+            try {
+                return behavior.running() ? Status.RUNNING : Status.STOPPED;
+            } catch (Throwable t) {
+                broken = true;   // 두뇌 순회 중이라 여기서 떼지 않는다 — 다음 tryStart·tickOrStop 이 뗀다
+                org.slf4j.LoggerFactory.getLogger(ForeignBehaviorAdapter.class).warn(org.domi.furnace.server.i18n.Lang.t("plugin.nms-brain-behavior-threw", name(), "getStatus"), t);
+                return Status.STOPPED;
+            }
+        }
+
+        @Override
+        public boolean tryStart(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Mob entity, long gameTime) {
+            if (broken) {
+                detach(level, entity);
+                return false;
+            }
+            try {
+                return behavior.tryStart(gameTime);
+            } catch (Throwable t) {
+                fail("tryStart", t, level, entity);
+                return false;
+            }
+        }
+
+        @Override
+        public void tickOrStop(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Mob entity, long gameTime) {
+            if (broken) {
+                detach(level, entity);
+                return;
+            }
+            try {
+                behavior.tickOrStop(gameTime);
+            } catch (Throwable t) {
+                fail("tickOrStop", t, level, entity);
+            }
+        }
+
+        @Override
+        public void doStop(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Mob entity, long gameTime) {
+            if (broken) return;
+            try {
+                behavior.doStop(gameTime);
+            } catch (Throwable t) {
+                fail("doStop", t, level, entity);
+            }
+        }
+
+        private void detach(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Mob mob) {
+            @SuppressWarnings("unchecked") org.domi.furnace.server.entity.ai.brain.Brain<org.domi.furnace.server.entity.Mob> b = (org.domi.furnace.server.entity.ai.brain.Brain<org.domi.furnace.server.entity.Mob>) mob.getBrain();
+            b.removeBehaviors((a, x) -> x.equals(this), level, mob);
+        }
+
+        @Override
+        public String debugString() { return name(); }
+
+        @Override
+        public boolean equals(Object o) { return o instanceof ForeignBehaviorAdapter f && f.behavior == behavior; }
+
+        @Override
+        public int hashCode() { return System.identityHashCode(behavior); }
+    }
+
     static final class BrainBridge {
         private BrainBridge() {}
 
@@ -2983,6 +3071,68 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 case ChunkInternals.BrainEdit.GetActivities a -> {
                     return new ChunkInternals.BrainActivities(keys(brain.getActiveActivities()), keys(brain.coreActivities()), brain.defaultActivity().key());
                 }
+                case ChunkInternals.BrainEdit.AddActivity a -> {
+                    var act = activity(a.activity());
+                    java.util.Set<java.util.Map.Entry<org.domi.furnace.server.entity.ai.brain.MemoryModuleType<?>, org.domi.furnace.server.entity.ai.brain.MemoryStatus>> cond =
+                            new java.util.HashSet<>();
+                    for (var e : a.conditions().entrySet()) {
+                        cond.add(java.util.Map.entry(knownMemory(e.getKey()), org.domi.furnace.server.entity.ai.brain.MemoryStatus.valueOf(e.getValue())));
+                    }
+                    java.util.Set<org.domi.furnace.server.entity.ai.brain.MemoryModuleType<?>> erase = new java.util.HashSet<>();
+                    for (String m : a.eraseWhenStopped()) erase.add(knownMemory(m));
+                    List<java.util.Map.Entry<Integer, org.domi.furnace.server.entity.ai.behavior.BehaviorControl<? super org.domi.furnace.server.entity.Mob>>> list =
+                            new java.util.ArrayList<>();
+                    for (var b : a.behaviors()) list.add(java.util.Map.entry(b.priority(), new ForeignBehaviorAdapter(b.behavior())));
+                    brain.outsideTick(() -> brain.addActivityAndRemoveMemoriesWhenStopped(act, list, cond, erase));
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.RemoveAllBehaviors r -> {
+                    brain.removeAllBehaviors();
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.RunningBehaviors r -> {
+                    List<Object> out = new java.util.ArrayList<>();
+                    for (var b : brain.getRunningBehaviors()) {
+                        out.add(b instanceof ForeignBehaviorAdapter f ? f.behavior : new ChunkInternals.ServerBehavior(b, b.debugString()));
+                    }
+                    return out;
+                }
+                case ChunkInternals.BrainEdit.OnServerBehavior o -> {
+                    var b = (org.domi.furnace.server.entity.ai.behavior.BehaviorControl<org.domi.furnace.server.entity.Mob>) o.token();
+                    return switch (o.op()) {
+                        case STATUS -> b.getStatus() == org.domi.furnace.server.entity.ai.behavior.BehaviorControl.Status.RUNNING;
+                        case TRY_START -> b.tryStart(mob.level(), mob, o.gameTime());
+                        case TICK_OR_STOP -> {
+                            b.tickOrStop(mob.level(), mob, o.gameTime());
+                            yield null;
+                        }
+                        case DO_STOP -> {
+                            b.doStop(mob.level(), mob, o.gameTime());
+                            yield null;
+                        }
+                    };
+                }
+                case ChunkInternals.BrainEdit.Tick t -> {
+                    brain.tick(mob.level(), mob);
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.StopAll t -> {
+                    brain.stopAll(mob.level(), mob);
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.GetSchedule g -> {
+                    return scheduleValue(brain.getSchedule());
+                }
+                case ChunkInternals.BrainEdit.SetSchedule ss -> {
+                    brain.setSchedule(schedule(ss.schedule()));
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.Save sv -> {
+                    return ApiNbt.toApi(brain.save());
+                }
+                case ChunkInternals.BrainEdit.SensorNames sn -> {
+                    return List.copyOf(brain.vanillaSensorKeys());
+                }
                 case ChunkInternals.BrainEdit.Targetable t -> {
                     if (!(BrainValues.find(mob, t.target()) instanceof org.domi.furnace.server.entity.Targetable target)) return false;
                     return switch (t.test()) {
@@ -3005,6 +3155,42 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     return null;
                 }
             }
+        }
+
+        private static org.domi.furnace.server.entity.ai.brain.MemoryModuleType<?> knownMemory(String key) {
+            var t = memory(key);
+            if (t == null) throw new IllegalArgumentException("no such memory in this version: " + key);
+            return t;
+        }
+
+        /** 바닐라 등록 일정 네 개(Schedule.EMPTY·SIMPLE·VILLAGER_BABY·VILLAGER_DEFAULT)와 그 등록 이름. */
+        private static final List<java.util.Map.Entry<String, org.domi.furnace.server.entity.ai.brain.Schedule>> SCHEDULES = List.of(
+                java.util.Map.entry("empty", org.domi.furnace.server.entity.ai.brain.Schedule.EMPTY),
+                java.util.Map.entry("simple", org.domi.furnace.server.entity.ai.brain.Schedule.SIMPLE),
+                java.util.Map.entry("villager_baby", org.domi.furnace.server.entity.ai.brain.Schedule.VILLAGER_BABY),
+                java.util.Map.entry("villager_default", org.domi.furnace.server.entity.ai.brain.Schedule.VILLAGER_DEFAULT));
+
+        /** 서버 일정 → 중립: 등록 일정이면 이름, 아니면 하루 24000 틱의 활동이 바뀌는 자리(getActivityAt 과 같은 일정). */
+        static ChunkInternals.ScheduleValue scheduleValue(org.domi.furnace.server.entity.ai.brain.Schedule s) {
+            for (var e : SCHEDULES) if (e.getValue() == s) return new ChunkInternals.ScheduleValue(e.getKey(), null);
+            List<ChunkInternals.ScheduleChange> out = new java.util.ArrayList<>();
+            org.domi.furnace.server.entity.ai.brain.Activity last = null;
+            for (int t = 0; t < 24000; t++) {
+                var a = s.getActivityAt(t);
+                if (a != last) out.add(new ChunkInternals.ScheduleChange(t, a.key()));
+                last = a;
+            }
+            return new ChunkInternals.ScheduleValue(null, out);
+        }
+
+        static org.domi.furnace.server.entity.ai.brain.Schedule schedule(ChunkInternals.ScheduleValue v) {
+            if (v.key() != null) {
+                for (var e : SCHEDULES) if (e.getKey().equals(v.key())) return e.getValue();
+                throw new IllegalArgumentException("no such schedule in this version: " + v.key());
+            }
+            var b = org.domi.furnace.server.entity.ai.brain.Schedule.builder();
+            for (var c : v.changes()) b.changeActivityAt(c.tick(), activity(c.activity()));
+            return b.build();
         }
 
         private static org.domi.furnace.server.entity.ai.brain.Activity one(List<org.domi.furnace.server.entity.ai.brain.Activity> acts) {

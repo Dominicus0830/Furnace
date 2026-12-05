@@ -209,6 +209,11 @@ class EntityType {
         return e;
     }
 
+    /** 바닐라 {@code is(tag)}(내장 등록 손잡이의 태그): 서버 엔티티 종류 태그(데이터 팩 그대로, 다시 불러오면 새 값). */
+    public boolean is(net.minecraft.tags.TagKey<EntityType<?>> tag) {
+        return org.domi.furnace.api.Furnace.server().gameRegistries().isTagged("minecraft:entity_type", tag.location().toString(), key.toString());
+    }
+
     /** 바닐라 {@code EntityType.getKey}. */
     public static ResourceLocation getKey(EntityType<?> type) { return type.key; }
 
