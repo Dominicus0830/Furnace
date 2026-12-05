@@ -341,6 +341,8 @@ class BodyCopiesStaticsTest {
                 "F\t9\t" + G + "\tY\tLjava/lang/String;\t-",
                 "M\t10\t" + G + "\treg\t(Ljava/lang/String;)Ljava/lang/String;\t-",
                 "M\t9\t" + G + "\tcount\t()I\t-",
+                "F\t9\t" + G + "\tZ\tI\t-",
+                "M\t9\t" + G + "\treadZ\t()I\t-",
                 "");
         Path compat = tmp.resolve("compat-g");
         Files.createDirectories(compat);
@@ -382,8 +384,17 @@ class BodyCopiesStaticsTest {
         mv.visitInsn(Opcodes.IRETURN);
         mv.visitMaxs(0, 0);
         mv.visitEnd();
+        // Z: Paper 어디서도 넣지 않는 정적 필드 — 값은 늘 0 이라 껍데기 기본값과 같아 읽는 readZ 도 옮긴다
+        cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "Z", "I", null, null).visitEnd();
+        mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "readZ", "()I", null, null);
+        mv.visitCode();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, G, "Z", "I");
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
         cw.visitEnd();
         BodyCopies c = BodyCopies.apply(g, out, jar("paper-g.jar", Map.of(G, cw.toByteArray())));
+        assertTrue(c.index().contains(G + "#readZ()I"), c.index());
         assertEquals(1, c.mutableGroups, c.index());
         assertEquals(3, c.copiedStatics, c.index());
         Path dir = tmp.resolve("shells-g");
@@ -397,6 +408,7 @@ class BodyCopiesStaticsTest {
             assertEquals(List.of("a", "b"), gc.getField("L").get(null));
             assertEquals("b", gc.getField("Y").get(null));
             assertEquals(2, gc.getMethod("count").invoke(null));
+            assertEquals(0, gc.getMethod("readZ").invoke(null));
         }
     }
 

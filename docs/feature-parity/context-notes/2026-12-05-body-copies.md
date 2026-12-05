@@ -88,3 +88,14 @@
   그 조각들·쓰는 쪽 메서드와 함께 살거나 함께 죽는다(덜 찬 모음 방지). 읽기 판정은 값이 꺼내지는 명령의 받는 쪽 이름(get·values·stream…)과 `F::get` 꼴.
   63개 통과. 시험 `BodyCopiesStaticsTest.collectionFilledOnlyByItsStaticInitializer`.
 - 숫자: 메서드 13,082 → 13,513, 정적 값 4,041 → 4,584. 껍데기 jar NMS 살아 있음 31,901 → 32,353.
+
+## 6차: 생성자 안 접근자, 넣는 곳 없는 정적 필드, 레코드 메서드(12-05)
+- 빌드 폴더 `body-copies-sole-roots.tsv`: 뿌리가 하나뿐인 후보만 센다(그 뿌리를 풀면 실제로 풀리는 수). roots.tsv 는 여러 뿌리에 걸린 것도 세어 부풀었다.
+- 생성자 안 GETFIELD 도 접근자 호출로 바꾼다(검증기상 GETFIELD 는 상위 생성자 호출 뒤라 안전, PUTFIELD 는 여전히 안 됨). 손 shim 의 private 필드
+  (예: 손 Block 의 stateDefinition)도 같은 접근자 길로 — 블록 하위 클래스 생성자들이 풀렸다.
+- Paper 어디서도(초기화 포함) 넣지 않고 상수 값도 없는 정적 필드는 Paper 값이 늘 JVM 기본값이라 껍데기 필드 그대로 읽어도 같다(예: SharedConstants.IS_RUNNING_IN_IDE).
+- 레코드 equals·hashCode·toString 의 `ObjectMethods` 부트스트랩: 자기 클래스·자기 필드 읽기 핸들만이면 허용(핸들은 접근자로 못 바꾸니 필드가 곧바로 살아 있어야).
+- 숫자: 메서드 13,513 → 13,600, 껍데기 jar NMS 살아 있음 32,353 → 32,440.
+- 남은 뿌리(뿌리 하나뿐 기준): shim 에 없는 필드 ~5,100(Entity.random·BlockStateBase.cache·AttributeInstance — 손 감싸개 몫), 레지스트리 등록 값 ~1,700
+  (DataComponents·CriteriaTriggers·StructurePieceType — 손 BuiltInRegistries 에 그 레지스트리가 없음, 레지스트리 연결 설계 몫), 던지는 껍데기 호출 ~1,550
+  (Registry.createIntrusiveHolder·LevelAccessor.getFluidTicks).

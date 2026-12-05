@@ -205,6 +205,14 @@ class BodyCopiesTest {
                 mv.visitInsn(Opcodes.IRETURN);
                 mv.visitMaxs(1, 1);
                 mv.visitEnd();
+                // S 는 Paper 에서 다른 곳(서버 기동 같은)이 넣는다 → 초기값이 Paper 값이 아니라 껍데기 값 없음
+                mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "setS", "()V", null, null);
+                mv.visitCode();
+                mv.visitInsn(Opcodes.ICONST_1);
+                mv.visitFieldInsn(Opcodes.PUTSTATIC, V, "S", "I");
+                mv.visitInsn(Opcodes.RETURN);
+                mv.visitMaxs(1, 0);
+                mv.visitEnd();
                 mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "worse", "()I", null, null);
                 mv.visitCode();
                 mv.visitVarInsn(Opcodes.ALOAD, 0);

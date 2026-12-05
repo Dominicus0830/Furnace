@@ -661,13 +661,23 @@ final class BodyCopies {
         return -1;
     }
 
-    private record JarIndex(Map<String, Set<String>> fieldUsers, Map<String, Set<String>> callers) {}
+    private record JarIndex(Map<String, Set<String>> fieldUsers, Map<String, Set<String>> callers, Set<String> staticPuts) {}
+
+    /** Paper 어디서도(초기화 포함) 넣지 않고 상수 값도 없는 정적 필드 — Paper 의 값은 늘 JVM 기본값(0·false·null)이라 껍데기 필드와 같다. */
+    private boolean neverWritten(String owner, String name, String desc) {
+        if (jarIndex().staticPuts.contains(owner + "." + name + ":" + desc)) return false;
+        ClassNode pc = paperNode(owner);
+        if (pc == null) return false;
+        for (var f : pc.fields) if (f.name.equals(name) && f.desc.equals(desc)) return f.value == null && (f.access & Opcodes.ACC_STATIC) != 0;
+        return false;
+    }
     private JarIndex jarIndex;
 
     /** Paper jar 전체: 필드 "클래스.이름:서술자" → 닿는 클래스, 메서드 "클래스#이름서술자" → 부르는(또는 핸들로 가리키는) "클래스#이름서술자". */
     private JarIndex jarIndex() {
         if (jarIndex != null) return jarIndex;
         Map<String, Set<String>> fu = new HashMap<>(), ca = new HashMap<>();
+        Set<String> sp = new HashSet<>();
         var en = paper.entries();
         while (en.hasMoreElements()) {
             ZipEntry e = en.nextElement();
@@ -688,6 +698,7 @@ final class BodyCopies {
                             @Override
                             public void visitFieldInsn(int opcode, String owner, String name, String desc) {
                                 fu.computeIfAbsent(owner + "." + name + ":" + desc, x -> new HashSet<>()).add(cls);
+                                if (opcode == Opcodes.PUTSTATIC) sp.add(owner + "." + name + ":" + desc);
                             }
 
                             @Override
@@ -708,6 +719,7 @@ final class BodyCopies {
                             private void handle(Object a) {
                                 if (!(a instanceof org.objectweb.asm.Handle h)) return;
                                 if (h.getTag() <= Opcodes.H_PUTSTATIC) fu.computeIfAbsent(h.getOwner() + "." + h.getName() + ":" + h.getDesc(), x -> new HashSet<>()).add(cls);
+                                if (h.getTag() == Opcodes.H_PUTSTATIC) sp.add(h.getOwner() + "." + h.getName() + ":" + h.getDesc());
                                 else ca.computeIfAbsent(h.getOwner() + "#" + h.getName() + h.getDesc(), x -> new HashSet<>()).add(site);
                             }
                         };
@@ -717,7 +729,7 @@ final class BodyCopies {
                 throw new java.io.UncheckedIOException(x);
             }
         }
-        return jarIndex = new JarIndex(fu, ca);
+        return jarIndex = new JarIndex(fu, ca, sp);
     }
 
     /** 담긴 것이 바뀌는 형식(모음·동시성·원자 카운터·ThreadLocal·StringBuilder). */
@@ -1080,8 +1092,10 @@ final class BodyCopies {
     private void field(Deps d, Key self, int op, String owner, String name, String desc) {
         Deps t = new Deps();
         fieldDirect(t, self, op, owner, name, desc);
-        if (t.dead == null || op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC || self.name().equals("<init>") || isSlice(self)
-                || !(t.dead.startsWith("field missing") || t.dead.startsWith("instance field") || t.dead.startsWith("field redirect mirror"))) {
+        // 생성자 안 GETFIELD 는 검증기상 상위 생성자 호출 뒤일 수밖에 없어 접근자 호출로 바꿔도 된다(PUTFIELD 는 앞일 수 있어 안 됨)
+        if (t.dead == null || op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC || (self.name().equals("<init>") && op != Opcodes.GETFIELD) || isSlice(self)
+                || !(t.dead.startsWith("field missing") || t.dead.startsWith("instance field") || t.dead.startsWith("field redirect mirror")
+                        || t.dead.startsWith("private field of another class"))) {
             merge(d, t);
             return;
         }
@@ -1207,7 +1221,9 @@ final class BodyCopies {
             if (m.initTrap) d.dead("class initialization throws", f.owner);
             else if (m.shellFields.contains(name + ":" + desc)) {
                 Key s = fieldSlice.get(f.owner + "." + name + ":" + desc);
-                if (s == null || !(alive.contains(s) || deps.containsKey(s))) d.dead("static field without a value", f.owner + "." + name + ":" + desc);
+                if (s == null || !(alive.contains(s) || deps.containsKey(s))) {
+                    if (!neverWritten(f.owner, name, desc)) d.dead("static field without a value", f.owner + "." + name + ":" + desc);
+                }
                 else if (!s.equals(self)) d.needs.add(s);
             }
             return;
@@ -1259,6 +1275,17 @@ final class BodyCopies {
                 for (Object a : id.bsmArgs) {
                     if (a instanceof Type t) needClass(d, t.getDescriptor());
                     else if (!(a instanceof String || a instanceof Integer)) d.dead("switch bootstrap argument kind", self.id());
+                }
+            }
+            case "java/lang/runtime/ObjectMethods" -> {
+                // 레코드 equals·hashCode·toString: 자기 클래스와 자기 필드 읽기 핸들만(접근자로 바꿀 수 없으니 필드가 곧바로 살아 있어야)
+                for (Object a : id.bsmArgs) {
+                    if (a instanceof Type t) {
+                        if (!t.getInternalName().equals(self.owner())) d.dead("record bootstrap for another class", t.getInternalName());
+                    } else if (a instanceof Handle h) {
+                        if (h.getTag() != Opcodes.H_GETFIELD || !h.getOwner().equals(self.owner())) d.dead("record bootstrap handle kind", h.getOwner() + "." + h.getName());
+                        else fieldDirect(d, self, Opcodes.GETFIELD, h.getOwner(), h.getName(), h.getDesc());
+                    } else if (!(a instanceof String)) d.dead("record bootstrap argument kind", self.id());
                 }
             }
             default -> d.dead("invokedynamic bootstrap not supported", bsm + "#" + id.bsm.getName());
@@ -1776,6 +1803,30 @@ final class BodyCopies {
                 + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer; " + viaAccessorCount + " field accesses via accessors; " + paperDiffers + " analysed bodies use Paper-only API";
     }
 
+    private Set<String> rootsOf(Key k, Map<Key, Set<String>> memo, Set<Key> stack) {
+        Set<String> m = memo.get(k);
+        if (m != null) return m;
+        if (!stack.add(k)) return Set.of();
+        Set<String> r = new LinkedHashSet<>();
+        String why = removedWhy.get(k);
+        if (why == null) {
+            // 살아 있음 — 뿌리 없음
+        } else if (!why.equals("needs a member that was not copied") && !why.startsWith("reads an instance field of a class whose constructor")) {
+            r.add(why + "\t" + (removedOn.get(k) == null ? k.id() : removedOn.get(k)));
+        } else {
+            Deps d = deps.get(k);
+            if (d != null) for (Key n : d.needs) {
+                if (alive.contains(n)) continue;
+                r.addAll(rootsOf(n, memo, stack));
+                if (r.size() > 2) break;
+            }
+            if (r.isEmpty()) r.add(why + "\t" + removedOn.get(k));
+        }
+        stack.remove(k);
+        memo.put(k, r);
+        return r;
+    }
+
     /** 보고서 절 + 빌드 폴더의 목록(이름 들어감 — 커밋하지 않는다). */
     void report(StringBuilder rep, Path dir) throws IOException {
         Map<String, Integer> why = new TreeMap<>();
@@ -1816,5 +1867,17 @@ final class BodyCopies {
         roots.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(3000)
                 .forEach(x -> rt.append(x.getValue()).append('\t').append(x.getKey()).append('\n'));
         Files.writeString(dir.resolve("body-copies-roots.tsv"), rt.toString(), StandardCharsets.UTF_8);
+        // 뿌리가 하나뿐인 것만: 그 뿌리 하나를 풀면 실제로 풀리는 수(여러 뿌리에 걸린 것은 안 셈)
+        Map<Key, Set<String>> memo = new HashMap<>();
+        Map<String, Integer> sole = new HashMap<>();
+        for (Key k : removedWhy.keySet()) {
+            if (isLambda(k)) continue;
+            Set<String> r = rootsOf(k, memo, new HashSet<>());
+            if (r.size() == 1) sole.merge(r.iterator().next(), 1, Integer::sum);
+        }
+        StringBuilder so = new StringBuilder("# count\tsole root reason\troot blocking member — build output only, never commit\n");
+        sole.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(3000)
+                .forEach(x -> so.append(x.getValue()).append('\t').append(x.getKey()).append('\n'));
+        Files.writeString(dir.resolve("body-copies-sole-roots.tsv"), so.toString(), StandardCharsets.UTF_8);
     }
 }
