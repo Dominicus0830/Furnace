@@ -1343,6 +1343,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.inventoryHost(new Player.InventoryHost() {
             public ItemStack slot(int windowSlot) { return inv.get(windowSlot); }
 
+            public org.domi.furnace.server.menu.MenuPlayer menuPlayer() { return menus; }
+
             public int selected() { return inv.selected(); }
 
             public void replace(int windowSlot, ItemStack expect, ItemStack now) {
