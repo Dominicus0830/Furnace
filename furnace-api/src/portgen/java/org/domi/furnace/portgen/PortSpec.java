@@ -22,7 +22,7 @@ public final class PortSpec {
     public static final int FORMAT = 1;
 
     /** 인자·반환의 kind(설계 3.2). 다루는 것: PRIM·STRING·STATE·BLOCK(종류 객체 — 기본 상태 번호)·POS·LEVEL·RANDOM. 나머지는 알아보기만 하고 거절한다. */
-    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ITEM, OTHER }
+    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ITEM, VALUE, UUID, OTHER }
 
     /**
      * 인스턴스 줄의 받는 쪽(머리줄 kind=)과 그 받는 쪽이 받는 검사. 중립 형식으로 건너는 self 칸과 서버 쪽 찾기는 PortGen 이 이 표로 만든다.
@@ -44,7 +44,9 @@ public final class PortSpec {
         CHILD("child", Set.of(Check.ENTITY)),
         LEVEL("level", Set.of(Check.POS, Check.ANY)),
         BLOCKENTITY("blockentity", Set.of(Check.POS)),
-        VALUE("value:v2", Set.of(Check.ANY));
+        VALUE("value:v2", Set.of(Check.ANY)),
+        /** 값 레코드(V1) 자신 — 중립 레코드로 복사해 넘기고 서버가 서버 레코드로 바꿔 부른다. 검사 pure(복사 값이라 스레드 소유가 없다). */
+        RECORD("value", Set.of(Check.PURE));
 
         public final String kind;
         public final Set<Check> checks;
@@ -97,7 +99,7 @@ public final class PortSpec {
     static final Set<String> CLASS_KINDS = Set.of("block", "state", "menu", "slot", "container", "data", "blockentity", "entity", "child", "level", "player", "item", "value");
 
     /** 머리줄 하나. nms·server 는 점 이름(server 는 org.domi.furnace.server. 뒤). */
-    public record Cls(String where, String nms, String server, String kind, Set<String> flags, List<Member> members, String via) {
+    public record Cls(String where, String nms, String server, String kind, Set<String> flags, List<Member> members, String via, ValueDef value) {
         public String nmsSimple() { return nms.substring(nms.lastIndexOf('.') + 1); }
 
         public String serverSimple() { return server.substring(server.lastIndexOf('.') + 1); }
@@ -110,9 +112,35 @@ public final class PortSpec {
         public String viaAccessor() { return via.substring(via.indexOf('#') + 1); }
     }
 
+    /**
+     * 값 레코드(설계 4.2 V1) 선언. 성분 형식: 원시형(boolean·int·long …), String, UUID, Instant, bytes(byte[], 복사). 성분 이름은 NMS·서버 레코드가 같다
+     * (접근자 이름 = 성분 이름 — 서버 레코드의 표준 생성자·접근자를 그대로 쓴다). neutral 은 api 중립 레코드의 전체 이름.
+     */
+    public record ValueDef(String where, String nms, String server, List<Comp> comps, String neutral) {
+        public String nmsSimple() { return nms.substring(nms.lastIndexOf('.') + 1); }
+
+        public String serverFqcn() { return "org.domi.furnace.server." + server; }
+
+        public String neutralSimple() { return neutral.substring(neutral.lastIndexOf('.') + 1); }
+    }
+
+    /** 값 레코드 성분 하나(java 형식 이름 그대로: int, String, java.util.UUID, java.time.Instant, byte[]). */
+    public record Comp(String name, String type) {}
+
+    static final Map<String, String> COMP_TYPES = Map.ofEntries(
+            Map.entry("boolean", "boolean"), Map.entry("byte", "byte"), Map.entry("short", "short"), Map.entry("int", "int"), Map.entry("long", "long"),
+            Map.entry("float", "float"), Map.entry("double", "double"), Map.entry("char", "char"), Map.entry("String", "String"),
+            Map.entry("UUID", "java.util.UUID"), Map.entry("Instant", "java.time.Instant"), Map.entry("bytes", "byte[]"));
+
     /** 멤버 줄 하나. name 은 평문 이름 또는 #지문, desc 는 NMS 서술자. */
     public record Member(String where, boolean isStatic, String name, String desc, String serverName, Check check, Set<String> flags,
-            List<String> params, String ret) {
+            List<String> params, String ret, List<ValueDef> pvals, ValueDef rval) {
+        /** 인자 i 의 kind(값 레코드면 VALUE). */
+        public Kind pk(int i) { return pvals.get(i) != null ? Kind.VALUE : kindOf(params.get(i)); }
+
+        /** 반환 kind(값 레코드면 VALUE). */
+        public Kind rk() { return rval != null ? Kind.VALUE : kindOf(ret); }
+
         public String text() { return (isStatic ? "static " : "") + name + desc; }
     }
 
@@ -121,6 +149,8 @@ public final class PortSpec {
     public final String areaName;
     public final String version;
     public final List<Cls> classes = new ArrayList<>();
+    /** 값 레코드 선언(NMS 점 이름 → 정의). 줄 `value <NMS 클래스> = <서버 클래스> 성분:형식 …`. */
+    public final Map<String, ValueDef> values = new java.util.LinkedHashMap<>();
     public final List<String> problems = new ArrayList<>();
 
     private PortSpec(String file, int area, String areaName, String version) {
@@ -169,6 +199,11 @@ public final class PortSpec {
             spec.problems.add(file + ":1: first line must be '" + MAGIC + " " + FORMAT + " <version> area=" + spec.area + "'");
             return spec;
         }
+        // 값 레코드 선언을 먼저 읽는다(줄의 인자·반환 형식이 어디서든 그 선언을 쓴다)
+        for (int i = 1; i < text.size(); i++) {
+            String s = text.get(i).replace("\r", "").strip();
+            if (s.startsWith("value ")) spec.parseValue(file + ":" + (i + 1), s.substring(6).strip());
+        }
         Cls cls = null;
         for (int i = 1; i < text.size(); i++) {
             String where = file + ":" + (i + 1);
@@ -177,6 +212,10 @@ public final class PortSpec {
             int hash = s.indexOf(" # ");
             if (hash >= 0) s = s.substring(0, hash).strip();
             if (s.isEmpty()) continue;
+            if (s.startsWith("value ")) {
+                cls = null;
+                continue;
+            }
             if (s.startsWith("class ")) {
                 cls = spec.parseClass(where, s.substring(6).strip());
                 if (cls != null) spec.classes.add(cls);
@@ -191,6 +230,42 @@ public final class PortSpec {
         }
         spec.checkNames();
         return spec;
+    }
+
+    private void parseValue(String where, String s) {
+        int eq = s.indexOf('=');
+        String[] rest = eq <= 0 ? new String[0] : s.substring(eq + 1).strip().split("\\s+");
+        if (eq <= 0 || rest.length < 2) {
+            problems.add(where + ": value line must be 'value <NMS record> = <server record> <component>:<type> ...' (types: " + String.join(", ", new java.util.TreeSet<>(COMP_TYPES.keySet())) + ")");
+            return;
+        }
+        String nms = s.substring(0, eq).strip(), server = rest[0];
+        if (!nms.matches("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*\\.[A-Z][A-Za-z0-9]*") || !server.matches("[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9]*")) {
+            problems.add(where + ": bad record names (NMS dotted name, server name written after org.domi.furnace.server.): " + s);
+            return;
+        }
+        List<Comp> comps = new ArrayList<>();
+        for (int k = 1; k < rest.length; k++) {
+            int c = rest[k].indexOf(':');
+            String t = c < 0 ? null : COMP_TYPES.get(rest[k].substring(c + 1));
+            if (c <= 0 || t == null || !IDENT.matcher(rest[k].substring(0, c)).matches()) {
+                problems.add(where + ": bad component '" + rest[k] + "' (name:type, types: " + String.join(", ", new java.util.TreeSet<>(COMP_TYPES.keySet())) + ")");
+                return;
+            }
+            comps.add(new Comp(rest[k].substring(0, c), t));
+        }
+        if (values.containsKey(nms)) {
+            problems.add(where + ": duplicate value record " + nms);
+            return;
+        }
+        String simple = nms.substring(nms.lastIndexOf('.') + 1);
+        values.put(nms, new ValueDef(where, nms, server, List.copyOf(comps), "org.domi.furnace.api.internal.port." + camel() + "Port." + simple));
+    }
+
+    /** 서술자 한 칸(Lnet/minecraft/…/X;)이 선언된 값 레코드면 그 정의, 아니면 null. */
+    private ValueDef valueOf(String t) {
+        if (t.length() < 3 || !t.startsWith("L") || !t.endsWith(";")) return null;
+        return values.get(t.substring(1, t.length() - 1).replace('/', '.'));
     }
 
     private Cls parseClass(String where, String s) {
@@ -235,7 +310,12 @@ public final class PortSpec {
             problems.add(where + ": via= is only for kind=child");
             return null;
         }
-        return new Cls(where, nms, server, kind, flags, new ArrayList<>(), via);
+        ValueDef self = values.get(nms);
+        if (kind.equals("value") && self != null && !self.server().equals(server)) {
+            problems.add(where + ": class " + nms + " is declared as a value record of " + self.server() + ", not " + server);
+            return null;
+        }
+        return new Cls(where, nms, server, kind, flags, new ArrayList<>(), via, self);
     }
 
     private Member parseMember(String where, Cls cls, String s) {
@@ -293,7 +373,9 @@ public final class PortSpec {
             problems.add(where + ": member line needs check=<pure|pos|any|menu|entity|detached>");
             return null;
         }
-        Member m = new Member(where, isStatic, name, desc, serverName, check, flags, List.copyOf(params), ret);
+        List<ValueDef> pvals = new ArrayList<>();
+        for (String t : params) pvals.add(valueOf(t));
+        Member m = new Member(where, isStatic, name, desc, serverName, check, flags, List.copyOf(params), ret, pvals, valueOf(ret));
         return validate(cls, m) ? m : null;
     }
 
@@ -302,7 +384,7 @@ public final class PortSpec {
         int before = problems.size();
         String w = m.where();
         // [검토 5] ItemStack 을 돌려주면 live(바닐라가 든 객체) 또는 copy(새 객체)를 반드시 적는다
-        boolean retItem = kindOf(m.ret()) == Kind.ITEM;
+        boolean retItem = m.rk() == Kind.ITEM;
         boolean live = m.flags().contains("live"), copy = m.flags().contains("copy");
         if (retItem && !live && !copy) problems.add(w + ": a line returning ItemStack must say live (vanilla returns the object it holds) or copy (a new object)");
         if (live && copy) problems.add(w + ": live and copy together");
@@ -322,6 +404,9 @@ public final class PortSpec {
             problems.add(w + ": instance lines on kind=" + cls.kind() + " use check=" + String.join("|", recv.checks.stream().map(c -> c.text).sorted().toList()));
         }
         if (m.check() == Check.ENTITY && recv != Recv.ENTITY && recv != Recv.CHILD) problems.add(w + ": check=entity needs an instance line on a kind=entity or kind=child class");
+        if (recv == Recv.RECORD && cls.value() == null) {
+            problems.add(w + ": instance lines on kind=value need a 'value " + cls.nms() + " = ...' declaration (the neutral record the bridge copies it into)");
+        }
         if (m.check() == Check.ANY && recv != Recv.LEVEL && recv != Recv.VALUE) {
             problems.add(w + ": check=any is only for instance lines on kind=level (thread-safe world values) or kind=value:v2 (self-locking value objects)");
         }
@@ -331,14 +416,18 @@ public final class PortSpec {
         }
         // kind 들
         int levels = 0, poses = 0;
-        for (String t : m.params()) {
-            Kind k = kindOf(t);
+        for (int i = 0; i < m.params().size(); i++) {
+            Kind k = m.pk(i);
             if (k == Kind.LEVEL) levels++;
             if (k == Kind.POS) poses++;
-            if (k == Kind.ITEM || k == Kind.OTHER) problems.add(w + ": no port kind for argument type " + t + " yet");
+            if (k == Kind.ITEM || k == Kind.OTHER) problems.add(w + ": no port kind for argument type " + m.params().get(i) + " yet");
         }
-        Kind rk = kindOf(m.ret());
-        if (rk != Kind.VOID && rk != Kind.PRIM && rk != Kind.STRING) problems.add(w + ": no port kind for return type " + m.ret() + " yet");
+        Kind rk = m.rk();
+        if (rk != Kind.VOID && rk != Kind.PRIM && rk != Kind.STRING && rk != Kind.VALUE && rk != Kind.UUID) problems.add(w + ": no port kind for return type " + m.ret() + " yet");
+        // 값 레코드는 복사 값이라 스레드 소유가 없다 — pure 줄에서만(소유가 필요한 줄에 섞이면 그 kind 를 처음 쓰는 PR 에서)
+        boolean usesValue = rk == Kind.VALUE;
+        for (int i = 0; i < m.params().size(); i++) usesValue |= m.pk(i) == Kind.VALUE;
+        if (usesValue && m.check() != Check.PURE) problems.add(w + ": value records are only passed on check=pure lines for now");
         switch (m.check()) {
             case PURE -> { if (levels > 0) problems.add(w + ": check=pure cannot take a level argument (it is not pure)"); }
             case POS -> {
@@ -406,14 +495,16 @@ public final class PortSpec {
             case LEVEL -> "W";
             case BLOCKENTITY -> "OWIII";
             case VALUE -> "O";
+            case RECORD -> "V" + c.value().nms();
             default -> "I";
         });
-        for (String t : m.params()) b.append(switch (kindOf(t)) {
+        for (int i = 0; i < m.params().size(); i++) b.append(switch (m.pk(i)) {
+            case VALUE -> "V" + m.pvals().get(i).nms();
             case POS -> "III";
             case STATE, BLOCK -> "I";
             case LEVEL -> "W";
             case RANDOM -> "R";
-            default -> t;
+            default -> m.params().get(i);
         });
         return b.append(')').toString();
     }
@@ -422,6 +513,7 @@ public final class PortSpec {
         if (t.equals("V")) return Kind.VOID;
         if (t.length() == 1) return Kind.PRIM;
         if (t.equals("Ljava/lang/String;")) return Kind.STRING;
+        if (t.equals("Ljava/util/UUID;")) return Kind.UUID;
         if (!t.startsWith("L")) return Kind.OTHER;
         String n = t.substring(1, t.length() - 1);
         if (n.equals(STATE_TYPE)) return Kind.STATE;

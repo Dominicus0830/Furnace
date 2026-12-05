@@ -199,4 +199,14 @@ class PortBridgeCropTest {
             assertEquals((int) Math.min(c * 2L + 1L, Integer.MAX_VALUE), ItemInventoryPorts.AnvilMenu$calculateIncreasedRepairCost(c), "cost " + c);
         }
     }
+
+    @Test
+    void quickcraftNumberLinesGiveTheVanillaValues() {
+        for (int button : new int[] {0, 1, 2, 5, 6, 9, 10, 14, -1, -999, Integer.MAX_VALUE}) {
+            assertEquals(button >> 2 & 3, ItemInventoryPorts.AbstractContainerMenu$getQuickcraftType(button), "type " + button);
+            assertEquals(button & 3, ItemInventoryPorts.AbstractContainerMenu$getQuickcraftHeader(button), "header " + button);
+        }
+        assertEquals(2 | 1 << 2, ItemInventoryPorts.AbstractContainerMenu$getQuickcraftMask(2, 1));
+        assertEquals(1 | 2 << 2, ItemInventoryPorts.AbstractContainerMenu$getQuickcraftMask(1, 2));
+    }
 }

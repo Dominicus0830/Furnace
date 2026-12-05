@@ -54,12 +54,13 @@ public final class PortKinds {
         return type.cast(child);
     }
 
-    /** block 인자: 종류 객체의 기본 상태 번호 → 서버 블록 번호(서버 동작 코드가 scheduleTick·blockEvent 에 넘기는 그 번호). */
+    /** block 인자: 종류 객체의 첫 상태 번호(껍데기 Block.furnaceBaseStateId) → 서버 블록 번호(서버 동작 코드가 scheduleTick·blockEvent 에 넘기는 그 번호). */
     public static int block(int baseState, String what) {
         if (baseState < 0 || baseState >= Blocks.get().stateCount()) throw new PortRefused(what, "unknown block state number " + baseState);
         int block = Blocks.get().blockOf(baseState);
-        // 호환 쪽은 블록의 기본 상태 번호만 넘긴다(Peers.block) — 다른 길로 상태 번호가 들어오면 여기서 잡힌다(PR #694 검토 권장)
-        assert Blocks.get().defaultState(block) == baseState : what + ": " + baseState + " is not the base state of its block";
+        // 호환 쪽은 블록의 첫 상태 번호만 넘긴다(Peers.block) — 다른 길로 상태 번호가 들어오면 여기서 잡힌다(PR #694 검토 권장).
+        // 바닐라 기본 상태(defaultState)와는 다르다(음표 블록처럼 여러 상태인 블록은 기본 상태가 첫 상태가 아니다)
+        assert Blocks.get().firstState(block) == baseState : what + ": " + baseState + " is not the first state of its block";
         return block;
     }
 

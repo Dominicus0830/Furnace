@@ -15,6 +15,9 @@ class net.minecraft.world.level.Level = world.World kind=level
   getSkyDarken()I -> getSkyDarken check=any
   isDay()Z -> isDay check=any
   isNight()Z -> isNight check=any
+# Level.isRaining = getRainLevel(1.0F) > 0.2, isThundering = 하늘빛 있고 천장 없는 차원에서 getThunderLevel(1.0F) > 0.9. 서버 날씨 시계(WorldClock)가 같은 식(lerp 1.0 포함)을 스스로 잠그고 돌려줘 any
+  isRaining()Z -> isRaining check=any
+  isThundering()Z -> isThundering check=any
 # LevelAccessor.scheduleTick(pos, block, delay): 바닐라·Paper getBlockTicks().schedule(createTick(pos, block, delay)) — 우선순위 NORMAL(0), 순번(subTickCount)을 먼저 하나 쓰고
 # 청크가 없으면 버림. 서버 BlockLevel.scheduleTick(pos, 블록 번호, delay) → ChunkLevel.scheduleTick(pos, block, delay, 0) 이 같은 순서로 한다
 class net.minecraft.world.level.LevelAccessor = block.BlockLevel kind=level
@@ -56,6 +59,9 @@ class net.minecraft.world.level.border.WorldBorder = world.WorldBorder kind=valu
 # 서버 ChunkLevel.isRainingAt 이 같은 순서(region 레벨은 ChunkLevel 이라 BlockLevel 의 기본(거짓)이 아니라 이 구현이 불린다)
 class net.minecraft.world.level.Level = block.BlockLevel kind=level
   isRainingAt(Lnet/minecraft/core/BlockPos;)Z -> isRainingAt check=pos
+# Level.blockEvent(pos, block, type, data): 바닐라 ServerLevel 은 BlockEventData(레코드) 를 순서 있는 집합 blockEvents 에 넣는다(같은 것 중복 없음, 틱 끝 runBlockEvents 가 처리).
+# 서버 ChunkLevel.blockEvent 도 같은 모양의 LinkedHashSet 에 넣는다
+  blockEvent(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;II)V -> blockEvent check=pos
 # Level.blockEntityChanged: hasChunkAt(pos) 이면 그 청크를 저장 표시(setUnsaved(true)) = 서버 markDirty(청크 자체를 dirty 로 + region 저장 목록에 올림)
   blockEntityChanged(Lnet/minecraft/core/BlockPos;)V -> blockEntityChanged check=pos
 # LevelReader.isWaterAt: getFluidState(pos).is(FluidTags.WATER) = 서버 Fluids.isWater(물·흐르는 물)

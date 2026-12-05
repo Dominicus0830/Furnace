@@ -27,3 +27,4 @@ class net.minecraft.commands.arguments.ArgumentSignatures
 class net.minecraft.network.protocol.PacketType
 class net.minecraft.network.chat.LastSeenMessages
 class net.minecraft.network.chat.MessageSignature
+class net.minecraft.network.chat.SignedMessageLink

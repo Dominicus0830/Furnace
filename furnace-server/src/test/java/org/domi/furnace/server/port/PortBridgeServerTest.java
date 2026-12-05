@@ -39,6 +39,21 @@ class PortBridgeServerTest {
     }
 
     @Test
+    void quickcraftNumbersMatchVanillaBitFormulas() {
+        ItemInventoryPort p = PortBridges.get(ItemInventoryPort.class);
+        for (int button : new int[] {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 31, -1, -999, Integer.MIN_VALUE, Integer.MAX_VALUE}) {
+            // 바닐라 AbstractContainerMenu: type = button >> 2 & 3, header = button & 3
+            assertEquals(button >> 2 & 3, p.abstractContainerMenu$getQuickcraftType(button), "type " + button);
+            assertEquals(button & 3, p.abstractContainerMenu$getQuickcraftHeader(button), "header " + button);
+        }
+        for (int header = -2; header <= 5; header++) {
+            for (int type = -2; type <= 5; type++) {
+                assertEquals(header & 3 | (type & 3) << 2, p.abstractContainerMenu$getQuickcraftMask(header, type), "mask " + header + "," + type);
+            }
+        }
+    }
+
+    @Test
     void behaviorRefusesAnotherBlockKind() {
         Blocks b = Blocks.get();
         int wheat = b.defaultState("minecraft:wheat");

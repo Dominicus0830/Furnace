@@ -121,6 +121,50 @@ class PortBridgeLevelReadsTest {
     }
 
     @Test
+    void rainAndThunderFollowTheWeatherClockFromAnyThread() throws Exception {
+        var world = server.internals().world();
+        server.execute("weather clear");
+        server.tick(100);
+        assertFalse(LevelChunkStoragePorts.Level$isRaining(level));
+        assertFalse(LevelChunkStoragePorts.Level$isThundering(level));
+        server.execute("weather thunder");
+        server.tick(120);
+        assertTrue(LevelChunkStoragePorts.Level$isRaining(level), "비 세기 > 0.2");
+        assertTrue(LevelChunkStoragePorts.Level$isThundering(level), "천둥 세기 > 0.9");
+        assertEquals(world.isRaining(), LevelChunkStoragePorts.Level$isRaining(level));
+        assertEquals(world.isThundering(), LevelChunkStoragePorts.Level$isThundering(level));
+        // 테스트 스레드(틱 스레드가 아님)에서도 부른다 = check=any
+        boolean[] other = new boolean[2];
+        Thread t = new Thread(() -> {
+            other[0] = LevelChunkStoragePorts.Level$isRaining(level);
+            other[1] = LevelChunkStoragePorts.Level$isThundering(level);
+        });
+        t.start();
+        t.join();
+        assertTrue(other[0] && other[1]);
+        server.execute("weather clear");
+        server.tick(120);
+        assertFalse(LevelChunkStoragePorts.Level$isRaining(level));
+    }
+
+    @Test
+    void blockEventIsQueuedAndBroadcastAtTickEndOnce() {
+        var loc = tp.player().location();
+        BlockPos p = new BlockPos((int) Math.floor(loc.x()) + 1, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()));
+        on(p, () -> level.setBlock(p, Blocks.NOTE_BLOCK.defaultBlockState(), 2 | 16));
+        server.tick(2);
+        tp.clearReceived();
+        on(p, () -> {
+            LevelChunkStoragePorts.Level$blockEvent(level, p, Blocks.NOTE_BLOCK, 0, 0);
+            LevelChunkStoragePorts.Level$blockEvent(level, p, Blocks.NOTE_BLOCK, 0, 0);   // 같은 이벤트는 집합이라 한 번
+            return null;
+        });
+        server.tick(2);
+        long n = tp.received().stream().filter(x -> x.type() == org.domi.furnace.api.packet.PacketTypes.Clientbound.BLOCK_EVENT).count();
+        assertEquals(1, n, "block event packet sent once");
+    }
+
+    @Test
     void getMaxLocalRawBrightnessMatchesTheRegionLevel() {
         server.execute("time set 6000");
         server.tick(2);
