@@ -41,7 +41,7 @@ public final class Registries {
     public static final ResourceKey<Registry<Object>> CHAT_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("chat_type"));
     public static final ResourceKey<Registry<net.minecraft.world.damagesource.DamageType>> DAMAGE_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("damage_type"));
     public static final ResourceKey<Registry<Object>> DIMENSION_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("dimension_type"));
-    public static final ResourceKey<Registry<Object>> ENCHANTMENT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("enchantment"));
+    public static final ResourceKey<Registry<net.minecraft.world.item.enchantment.Enchantment>> ENCHANTMENT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("enchantment"));
     public static final ResourceKey<Registry<Object>> JUKEBOX_SONG = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("jukebox_song"));
     public static final ResourceKey<Registry<net.minecraft.world.entity.decoration.PaintingVariant>> PAINTING_VARIANT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("painting_variant"));
     public static final ResourceKey<Registry<Object>> TRIM_MATERIAL = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("trim_material"));

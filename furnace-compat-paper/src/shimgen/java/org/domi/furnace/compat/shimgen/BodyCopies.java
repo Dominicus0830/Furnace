@@ -76,8 +76,11 @@ final class BodyCopies {
      * 몸통을 바닐라 jar 에서 읽는 꾸러미(2026-12-05 완화 — 서버 몸통이 바닐라와 다르면 바닐라 동작을 옮겨도 된다).
      * 모양 격자(VoxelShape·Shapes·DiscreteVoxelShape …): Paper 판은 moonrise 충돌 라이브러리(ca/spottedleaf — shim 세계 밖)에 묶여 몸통을 옮길 수 없다.
      * 클래스 단위로 통째 바닐라 몸통이라 한 클래스 안에서 Paper·바닐라 몸통이 섞이지 않는다(Paper 만의 캐시 필드는 쓰지 않는다 — 그 필드를 읽는 Paper 만의 메서드는 껍데기로 남는다).
+     * "/" 로 끝나면 꾸러미, 아니면 그 클래스와 안쪽 클래스($).
+     * GameEvent: Paper 는 등록을 PaperRegistryListenerManager(플러그인 레지스트리 이벤트 — shim 세계 밖)로 돌리는 것만 다르다(멤버 같음). 듣는 플러그인이 없을 때
+     * Paper 결과는 바닐라 Registry.registerForHolder 와 같다.
      */
-    static final List<String> VANILLA_BODIED = List.of("net/minecraft/world/phys/shapes/");
+    static final List<String> VANILLA_BODIED = List.of("net/minecraft/world/phys/shapes/", "net/minecraft/world/level/gameevent/GameEvent");
     /** true 면 복사를 끈다(-PnoBodyCopies). */
     static final String OFF_PROP = "furnace.copies.off";
     static final String LAMBDA_PREFIX = "lambda$";
@@ -204,7 +207,7 @@ final class BodyCopies {
     }
 
     static boolean vanillaBodied(String n) {
-        for (String p : VANILLA_BODIED) if (n.startsWith(p)) return true;
+        for (String p : VANILLA_BODIED) if (p.endsWith("/") ? n.startsWith(p) : n.equals(p) || n.startsWith(p + "$")) return true;
         return false;
     }
 
@@ -328,8 +331,14 @@ final class BodyCopies {
 
     /** 복사 범위: NMS 와 바닐라 jar 의 Mojang 수학. CraftBukkit 은 T-264 계층 규칙(살아 있는 API 기록 등)을 따로 거치므로 넣지 않는다. */
     private static boolean copyScope(String n) {
-        return n.startsWith("net/minecraft/") || n.startsWith("com/mojang/math/");
+        return n.startsWith("net/minecraft/") || n.startsWith("com/mojang/math/") || PAPER_PURE.contains(n);
     }
+
+    /**
+     * NMS 클래스가 상속하는 Paper 클래스 가운데 서버·Bukkit 에 닿지 않는 순수 계산(필드·NMS 호출뿐)이라 몸통을 그대로 옮겨도 되는 것.
+     * RecipeBookExactChoiceRecipe: 조합법(ShapedRecipe·ShapelessRecipe·AbstractCookingRecipe …)의 상위 — 생성자가 던지면 조합법 생성자가 다 막힌다.
+     */
+    static final Set<String> PAPER_PURE = Set.of("io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 
