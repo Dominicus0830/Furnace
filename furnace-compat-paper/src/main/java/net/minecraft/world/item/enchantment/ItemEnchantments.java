@@ -5,9 +5,6 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.Comparator;
 import java.util.Set;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 
 /**
  * 아이템에 붙은 마법 부여와 레벨(Mojang 이름 shim, 불변). {@code ItemStack#getEnchantments()} 가 그 순간의 사본을 준다 — 고쳐도 아이템은 안 바뀐다
@@ -41,14 +38,8 @@ public class ItemEnchantments {
         return new ItemEnchantments(m, e.showInTooltip());
     }
 
-    /** 이름의 마법 부여 손잡이(값은 이름만 든 Enchantment). */
-    static Holder<Enchantment> holder(String id) {
-        ResourceKey<Enchantment> key = castKey(ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.parse(id)));
-        return new Holder.Reference<>(key, new Enchantment(key.location()));
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static ResourceKey<Enchantment> castKey(ResourceKey<?> key) { return (ResourceKey) key; }
+    /** 이름의 마법 부여 손잡이(서버 레지스트리의 것, 정의는 값이 처음 읽힐 때). */
+    static Holder<Enchantment> holder(String id) { return org.domi.furnace.compat.nms.NmsEnchantments.holder(id); }
 
     public int getLevel(Holder<Enchantment> enchantment) { return enchantments.getInt(enchantment); }
 

@@ -575,6 +575,11 @@ M	net/minecraft/world/entity/EquipmentSlot	getName	()Ljava/lang/String;	1	-
 M	net/minecraft/world/entity/EquipmentSlot	getSerializedName	()Ljava/lang/String;	1	-
 M	net/minecraft/world/entity/EquipmentSlot	getType	()Lnet/minecraft/world/entity/EquipmentSlot$Type;	1	-
 M	net/minecraft/world/entity/EquipmentSlot	isArmor	()Z	1	-
+C	net/minecraft/world/entity/EquipmentSlotGroup	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/entity/EquipmentSlotGroup;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/EquipmentSlotGroup
+E	net/minecraft/world/entity/EquipmentSlotGroup	10
+M	net/minecraft/world/entity/EquipmentSlotGroup	getSerializedName	()Ljava/lang/String;	1	-
+M	net/minecraft/world/entity/EquipmentSlotGroup	values	()[Lnet/minecraft/world/entity/EquipmentSlotGroup;	9	-
 C	net/minecraft/world/entity/EquipmentUser	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ExperienceOrb	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ExperienceOrb	age	I	2	-
