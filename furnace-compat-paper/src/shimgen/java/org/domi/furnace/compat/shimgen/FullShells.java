@@ -587,26 +587,35 @@ public final class FullShells {
         if (!filledBody(cw, new MethodVisitor(Opcodes.ASM9) {}, owner, m, cf)) return false;
         MethodVisitor own = cw.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC, "furnace$own$" + m.name(), m.desc(), null, null);
         filledBody(cw, own, owner, m, cf);
+        int[] max = new int[1];
+        guardedShape(mv, owner, m.name(), m.desc(), v -> {
+            if (!links.emitGuardedInsns(v, owner, acc, m.name(), m.desc(), max)) throw new IllegalStateException("guarded link line did not plan: " + owner + "#" + m.name() + m.desc());
+        }, () -> max[0]);
+        return true;
+    }
+
+    /**
+     * 가드 몸통의 모양(시험도 이 줄을 쓴다): {@code if (Peers.isBound(this)) { <link> } return this.furnace$own$name(args)}. link 는 visitCode 없이 연결 호출 + 반환 명령을 낸다.
+     */
+    static void guardedShape(MethodVisitor mv, String owner, String name, String desc, java.util.function.Consumer<MethodVisitor> link, java.util.function.IntSupplier linkMax) {
         org.objectweb.asm.Label ownLabel = new org.objectweb.asm.Label();
         mv.visitCode();
         mv.visitVarInsn(Opcodes.ALOAD, 0);
         mv.visitMethodInsn(Opcodes.INVOKESTATIC, "org/domi/furnace/compat/nms/port/Peers", "isBound", "(Ljava/lang/Object;)Z", false);
         mv.visitJumpInsn(Opcodes.IFEQ, ownLabel);
-        int[] max = new int[1];
-        if (!links.emitGuardedInsns(mv, owner, acc, m.name(), m.desc(), max)) throw new IllegalStateException("guarded link line did not plan: " + owner + "#" + m.name() + m.desc());
+        link.accept(mv);
         mv.visitLabel(ownLabel);
         mv.visitFrame(Opcodes.F_SAME, 0, null, 0, null);
         mv.visitVarInsn(Opcodes.ALOAD, 0);
         int slot = 1;
-        for (Type t : Type.getArgumentTypes(m.desc())) {
+        for (Type t : Type.getArgumentTypes(desc)) {
             mv.visitVarInsn(t.getOpcode(Opcodes.ILOAD), slot);
             slot += t.getSize();
         }
-        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, "furnace$own$" + m.name(), m.desc(), false);
-        mv.visitInsn(Type.getReturnType(m.desc()).getOpcode(Opcodes.IRETURN));
-        mv.visitMaxs(Math.max(max[0] + 2, slot + 1), slot);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, "furnace$own$" + name, desc, false);
+        mv.visitInsn(Type.getReturnType(desc).getOpcode(Opcodes.IRETURN));
+        mv.visitMaxs(Math.max(linkMax.getAsInt() + 2, slot + 1), slot);
         mv.visitEnd();
-        return true;
     }
 
     /** 열거형: 상수 만들기(<clinit>), values(), valueOf(String). 바닐라와 같은 이름·서수·순서. */

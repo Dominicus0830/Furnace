@@ -22,8 +22,8 @@ class net.minecraft.world.entity.ai.navigation.PathNavigation = entity.ai.naviga
   setSpeedModifier(D)V -> setSpeedModifier check=entity
   getMaxDistanceToWaypoint()F -> getMaxDistanceToWaypoint check=entity guard
   isStuck()Z -> isStuck check=entity guard
-# 몹이 딸린 객체 껍데기를 돌려주는 줄(child): 서버는 own 접근자(탈것 우회 없음)의 클래스 이름만 건네고, 호환 쪽이 껍데기를 만들어 몹 껍데기에 쥔다.
+# 몹이 딸린 객체 껍데기를 돌려주는 줄(child): 서버는 바닐라 접근자가 돌려준 객체의 클래스 이름(탈것 객체면 앞에 '^')만 건네고, 호환 쪽이 껍데기를 만들어 몹 껍데기에 쥔다.
 class net.minecraft.world.entity.Mob = entity.Mob kind=entity
-  getNavigation()Lnet/minecraft/world/entity/ai/navigation/PathNavigation; -> ownNavigation check=entity child
-  getMoveControl()Lnet/minecraft/world/entity/ai/control/MoveControl; -> ownMoveControl check=entity child
+  getNavigation()Lnet/minecraft/world/entity/ai/navigation/PathNavigation; -> getNavigation check=entity child
+  getMoveControl()Lnet/minecraft/world/entity/ai/control/MoveControl; -> getMoveControl check=entity child
   getLookControl()Lnet/minecraft/world/entity/ai/control/LookControl; -> getLookControl check=entity child

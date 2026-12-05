@@ -108,6 +108,12 @@ public final class Peers {
             if (mobShell == null) throw new NullPointerException(what + ": mob is null");
             throw new UnsupportedNmsCall(what, "the receiver is not a mob: " + typeOf(mobShell));
         }
+        // 앞의 '^' 개수만큼 조종하는 탈것 껍데기를 따라간다(바닐라는 탈것 몹의 객체를 돌려준다)
+        while (serverSimple.startsWith("^")) {
+            serverSimple = serverSimple.substring(1);
+            if (!(mob.getVehicle() instanceof net.minecraft.world.entity.Mob v)) throw new UnsupportedNmsCall(what, "the steered vehicle is not a mob any more");
+            mob = v;
+        }
         String key = nmsClass + "|" + serverSimple;
         Object have = mob.furnaceChildShells.get(key);
         if (have != null) return have;

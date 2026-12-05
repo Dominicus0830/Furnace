@@ -80,7 +80,7 @@ class PortBridgeChildTest {
 
     @Test
     void serverNamesTheChildAndTheShellIsCachedAndBound() {
-        assertEquals("GroundPathNavigation", on(() -> bridge().mob$ownNavigation(handle())));
+        assertEquals("GroundPathNavigation", on(() -> bridge().mob$getNavigation(handle())));
         var a = shell("PathNavigation", "GroundPathNavigation");
         assertSame(a, shell("PathNavigation", "GroundPathNavigation"));
         assertTrue(Peers.isBound(a));

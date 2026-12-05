@@ -66,8 +66,8 @@ class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   getMoveControl()Lnet/minecraft/world/entity/ai/control/MoveControl; -> ownMoveControl check=entity child
 ```
 - 서버: 몹 서버 엔티티를 `PortGuards.onEntity` 로 받고 `via` 접근자로 서버 객체를 찾아 `PortKinds.child` 가 그 클래스인지 확인한다. `via` 는 탈것 우회가 없는 몹 자신의 것
-  (`ownNavigation`·`ownMoveControl`)을 쓴다 — 바닐라 `getNavigation()`/`getMoveControl()` 은 몹이 탈것 몹을 조종하면 탈것의 객체를 돌려주기 때문이다.
-- 돌려주기(`child` 플래그, 몹 줄): 서버는 그 객체의 서버 클래스 단순 이름(String)만 건넨다(`PortKinds.childClass`; 몹이 탈것 몹을 조종하는 중이면 거절).
+  (`ownNavigation`·`ownMoveControl`)을 쓴다 — 받는 쪽 껍데기가 쥔 `mob` 이 곧 그 객체의 주인이어야 하기 때문이다.
+- 돌려주기(`child` 플래그, 몹 줄): 서버는 바닐라 접근자(`getNavigation` 등)가 돌려준 객체의 서버 클래스 단순 이름(String)만 건넨다. 몹이 탈것 몹을 조종하면 바닐라는 탈것의 객체를 돌려주므로 이름 앞에 `^` 를 탈것 단계 수만큼 붙이고, 호환 쪽이 그만큼 `getVehicle()` 껍데기를 따라가 그 탈것의 껍데기를 돌려준다(`PortKinds.childClass`).
   호환 쪽 `Peers.childShell` 이 같은 꾸러미의 껍데기 클래스를 `Unsafe.allocateInstance` 로 할당하고 `mob` 필드만 채워 몹 껍데기의 숨은 칸(`furnaceChildShells`)에 쥔다
   — 같은 몹은 늘 같은 껍데기(바닐라 필드와 같음). 이렇게 쥔 것만 서버 객체와 짝이다.
 - 받는 쪽: `Peers.child` 가 껍데기의 `mob` 필드로 몹 핸들을 찾는다. 몹이 돌려주지 않은(`new` 한) 것은 UnsupportedNmsCall("not handed out").

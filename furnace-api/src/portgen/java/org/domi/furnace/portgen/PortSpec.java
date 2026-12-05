@@ -481,9 +481,10 @@ public final class PortSpec {
             return;
         }
         String nms = m.ret().substring(1, m.ret().length() - 1).replace('/', '.');
-        String want = c.server() + "#" + m.serverName();
+        // 돌려주는 접근자(getNavigation: 탈것 우회 있음)와 받는 쪽 via(ownNavigation: 우회 없음)는 다르다 — 같은 서버 몹 클래스의 child 줄만 있으면 된다
+        String want = c.server() + "#...";
         boolean ok = false;
-        for (Cls k : classes) if (k.kind().equals("child") && k.nms().equals(nms) && want.equals(k.via())) ok = true;
+        for (Cls k : classes) if (k.kind().equals("child") && k.nms().equals(nms) && k.via() != null && k.via().startsWith(c.server() + "#")) ok = true;
         if (!ok) problems.add(w + ": no 'class " + nms + " = ... kind=child via=" + want + "' line in this file for the returned class");
     }
 
