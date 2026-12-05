@@ -1,0 +1,10 @@
+#furnace-ports 1 1.21.1 area=7
+# 이식 줄 — 네트워크 영역. 형식: src/shimspec/ports-<판>/README.md. 값 레코드(V1)는 `value` 줄이 중립 복사본의 성분을 정한다.
+# 짝은 G4 짝 목록(furnace/plans/g4-port-pairs-2026-11-27/7-network.md)에서 서버 몸통이 바닐라(Paper 같음) 바이트코드와 같은 일을 하는지 읽어 확인한 것만 적는다.
+value net.minecraft.network.chat.SignedMessageLink = chat.SignedMessageLink index:int sender:UUID sessionId:UUID
+# SignedMessageLink: 바닐라·Paper root = new(0, sender, sessionId), unsigned = root(sender, Util.NIL_UUID), advance = index==MAX ? null : new(index+1, sender, sessionId)
+# — 서버 레코드가 같은 식(NIL_UUID 는 0,0)
+class net.minecraft.network.chat.SignedMessageLink = chat.SignedMessageLink kind=value
+  static root(Ljava/util/UUID;Ljava/util/UUID;)Lnet/minecraft/network/chat/SignedMessageLink; -> root check=pure
+  static unsigned(Ljava/util/UUID;)Lnet/minecraft/network/chat/SignedMessageLink; -> unsigned check=pure
+  advance()Lnet/minecraft/network/chat/SignedMessageLink; -> advance check=pure

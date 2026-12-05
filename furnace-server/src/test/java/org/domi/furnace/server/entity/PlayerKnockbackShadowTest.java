@@ -175,4 +175,23 @@ class PlayerKnockbackShadowTest {
         assertEquals(1, motionPackets(ch));
         assertArrayEquals(new double[] {0.0, -0.3, 0.0}, p.motion().velocity(), 1e-12, "보낸 뒤 맞기 전 속도로 되돌림");
     }
+
+    /** 좀비 같은 몹이 때리면 바닐라 LivingEntity.hurt 의 기본 넉백 0.4 가 원인 위치 반대로 붙는다(수평 속도가 생긴다). */
+    @Test
+    void mobHitAppliesTheBaseHurtKnockbackAwayFromTheAttacker() {
+        var level = new ZombieCombatTest.ArenaLevel();
+        var p = player(-60, true, new ConcurrentEmbeddedChannel());
+        for (int i = 0; i < 100; i++) p.vitals().tick(new PlayerVitals.Surroundings(true, false, false, false, null, false, -64));   // 접속 직후 무적 끝내기
+        level.dayTime = 18000;
+        var z = new Zombie(level, level.nextEntityId());
+        z.moveTo(0.5, -60, 2.5, 0, 0);   // 플레이어(0.5, 0.5) 의 +z 쪽
+        p.motion().tick(new PlayerMoveValidatorTest.Level());
+        p.motion().tick(new PlayerMoveValidatorTest.Level());
+        double stand = -0.08 * (double) 0.98F;
+        assertTrue(p.hurtByMob(new Entity.Damage("mob_attack", false, false, false), 3.0F, z));
+        var v = p.motion().velocity();
+        assertEquals(0.0, v[0], 1e-12);
+        assertEquals(Math.min(0.4, stand / 2.0 + 0.4), v[1], 1e-12);
+        assertEquals(-0.4, v[2], 1e-12, "원인(+z) 반대(-z)로 0.4");
+    }
 }
