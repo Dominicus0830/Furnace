@@ -282,7 +282,7 @@ final class LinkG4Cards {
         if (!v.randoms.equals(s.randoms)) {
             String msg = T.t("k010") + v.randoms + T.t("k011") + s.randoms;
             boolean helper = v.calls.stream().anyMatch(c -> RANDOM_HELPERS.contains(norm(last(c))));
-            if (helper) weak.add(msg + " (바닐라가 난수 도우미를 부름 — 서버가 풀어 쓴 같은 호출인지 확인)");
+            if (helper) weak.add(msg + T.t("k074"));
             else strong.add(msg);
         }
         Set<String> sConst = new HashSet<>();
