@@ -2,6 +2,7 @@ package org.domi.furnace.compat.nms.port;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,6 +21,8 @@ import org.domi.furnace.api.world.BlockPos;
 import org.domi.furnace.compat.CompatTestPlugin;
 import org.domi.furnace.compat.nms.UnsupportedNmsCall;
 import org.domi.furnace.compat.nms.port.Peers;
+import org.domi.furnace.api.internal.port.PortBridges;
+import org.domi.furnace.api.internal.port.EntityAiPort;
 import org.domi.furnace.compat.nms.port.gen.EntityAiPorts;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.test.FurnaceTestServer;
@@ -51,6 +54,7 @@ class PortBridgeChildTest {
         at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
         level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
         pig = EntityType.PIG.create(level);
+        pigStatic = pig;
         pig.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
         server.tick(2);
@@ -65,29 +69,27 @@ class PortBridgeChildTest {
         return on(() -> org.domi.furnace.api.internal.Internals.get().entityNow(((CraftEntity) pig.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Mob.class));
     }
 
-    /**
-     * 껍데기 제어·내비게이션 클래스는 전체 껍데기 jar(서명표 필요)에만 있어 일반 시험 클래스패스에 없다. 받는 쪽 짝 찾기는 바닐라 제어·내비게이션이 다 쓰는
-     * {@code mob} 필드만 읽으므로 같은 모양의 시험 객체로 규칙(묶임·몹 찾기·서버 객체 라우팅)을 시험한다. 실제 껍데기에서의 모양은 fullShellsTest 가 올려 본다.
-     */
-    static final class FakeControl {
-        protected final net.minecraft.world.entity.Mob mob;
+    static final String FAKE = "org.domi.furnace.compat.nms.port.fake.";
 
-        FakeControl(Entity mob) { this.mob = (net.minecraft.world.entity.Mob) mob; }
+    EntityAiPort bridge() { return PortBridges.get(EntityAiPort.class); }
+
+    org.domi.furnace.api.entity.Entity handle() { return ((CraftEntity) pig.getBukkitEntity()).furnaceHandle(); }
+
+    /** 전체 껍데기 jar 가 없는 시험 클래스패스라 같은 모양의 시험 클래스(fake 꾸러미)로 규칙을 본다. 실제 껍데기 모양은 fullShellsTest 가 본다. */
+    Object shell(String nms, String serverSimple) { return Peers.childShell(pig, "test", FAKE + nms, serverSimple); }
+
+    @Test
+    void serverNamesTheChildAndTheShellIsCachedAndBound() {
+        assertEquals("GroundPathNavigation", on(() -> bridge().mob$ownNavigation(handle())));
+        var a = shell("PathNavigation", "GroundPathNavigation");
+        assertSame(a, shell("PathNavigation", "GroundPathNavigation"));
+        assertTrue(Peers.isBound(a));
     }
-
-    FakeControl moveControl() { return new FakeControl(pig); }
 
     @Test
     void boundChildReadsAndWritesTheServerObject() {
         var s = serverPig();
-        var shell = Peers.bindChild(moveControl());
-        on(() -> {
-            s.getMoveControl().setWantedPosition(at.x() + 3.5, at.y(), at.z() + 0.5, 1.25);
-            return null;
-        });
-        assertEquals(on(() -> s.getMoveControl().hasWanted()), on(() -> EntityAiPorts.MoveControl$hasWanted(shell)));
-        assertTrue(on(() -> EntityAiPorts.MoveControl$hasWanted(shell)));
-        var nav = Peers.bindChild(new FakeControl(pig));
+        var nav = shell("PathNavigation", "GroundPathNavigation");
         on(() -> {
             EntityAiPorts.PathNavigation$setSpeedModifier(nav, 0.75);
             EntityAiPorts.PathNavigation$setCanFloat(nav, true);
@@ -103,19 +105,34 @@ class PortBridgeChildTest {
         assertTrue(on(() -> EntityAiPorts.PathNavigation$isDone(nav)));
     }
 
-    /** new 로 만든(몹이 돌려준 것이 아닌) 제어 객체는 서버 객체와 짝이 없다 — 서버 값으로 대신 답하지 않고 정직하게 거절. */
+    /** 몹이 돌려준 것이 아닌(할당만 한) 제어 객체는 서버 객체와 짝이 없다 — 서버 값으로 대신 답하지 않고 정직하게 거절. */
     @Test
-    void unboundChildIsALoudError() {
-        var fresh = moveControl();
+    void unboundChildIsALoudError() throws Exception {
+        var fresh = unsafeAllocate(Class.forName(FAKE + "MoveControl"));
+        assertFalse(Peers.isBound(fresh));
         UnsupportedNmsCall e = assertThrows(UnsupportedNmsCall.class, () -> on(() -> EntityAiPorts.MoveControl$hasWanted(fresh)));
         assertTrue(e.getMessage().contains("not handed out"), e.getMessage());
     }
 
+    static Object unsafeAllocate(Class<?> k) throws Exception {
+        var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        f.setAccessible(true);
+        var u = (sun.misc.Unsafe) f.get(null);
+        var o = u.allocateInstance(k);
+        var m = k.getDeclaredField("mob");
+        m.setAccessible(true);
+        m.set(o, pig0());
+        return o;
+    }
+
+    static Entity pigStatic;
+
+    static Entity pig0() { return pigStatic; }
+
     @Test
-    void childOfAMobNotInAWorldIsALoudError() {
+    void shellForAMobNotInAWorldIsALoudError() {
         Entity loose = EntityType.PIG.create(level);
-        var shell = Peers.bindChild(new FakeControl(loose));
-        assertThrows(UnsupportedNmsCall.class, () -> EntityAiPorts.MoveControl$hasWanted(shell));
+        assertThrows(UnsupportedNmsCall.class, () -> EntityAiPorts.Mob$getNavigation(loose));
     }
 
     @Test
@@ -126,10 +143,10 @@ class PortBridgeChildTest {
 
     @Test
     void tickThreadOfAnotherRegionIsRefused() {
-        var shell = Peers.bindChild(moveControl());
+        var shell = shell("PathNavigation", "GroundPathNavigation");
         RuntimeException e = server.onGlobal(() -> {
             try {
-                EntityAiPorts.MoveControl$hasWanted(shell);
+                EntityAiPorts.PathNavigation$isDone(shell);
                 return null;
             } catch (RuntimeException x) {
                 return x;

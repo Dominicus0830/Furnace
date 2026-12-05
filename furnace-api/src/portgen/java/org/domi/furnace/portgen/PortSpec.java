@@ -139,7 +139,13 @@ public final class PortSpec {
         public Kind pk(int i) { return pvals.get(i) != null ? Kind.VALUE : kindOf(params.get(i)); }
 
         /** 반환 kind(값 레코드면 VALUE). */
-        public Kind rk() { return rval != null ? Kind.VALUE : kindOf(ret); }
+        public Kind rk() { return flags.contains("child") ? Kind.STRING : rval != null ? Kind.VALUE : kindOf(ret); }
+
+        /** 몹이 딸린 객체 껍데기를 돌려주는 줄(서버는 그 객체의 클래스 이름만 건넨다). */
+        public boolean returnsChild() { return flags.contains("child"); }
+
+        /** 묶인 껍데기면 서버, 아니면 껍데기 자기 몸통(kind=child 줄). */
+        public boolean guarded() { return flags.contains("guard"); }
 
         public String text() { return (isStatic ? "static " : "") + name + desc; }
     }
@@ -363,7 +369,7 @@ public final class PortSpec {
                     problems.add(where + ": unknown check " + w.substring(6) + " (pure, pos, any, menu, entity, detached)");
                     return null;
                 }
-            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
+            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("child") || w.equals("guard") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
             else {
                 problems.add(where + ": unknown word " + w);
                 return null;
@@ -465,6 +471,22 @@ public final class PortSpec {
     }
 
     /** 같은 클래스 줄 겹침, 다리 이름 겹침. */
+    /** child 줄: 몹(kind=entity)의 인자 없는 줄이고, 반환 클래스가 이 파일의 kind=child 머리줄(via 가 이 줄의 서버 클래스#서버 메서드)이어야 한다. */
+    private void checkChildLine(Cls c, Member m) {
+        String w = m.where();
+        if (m.isStatic() || !c.kind().equals("entity") || m.check() != Check.ENTITY) problems.add(w + ": child lines are instance check=entity lines on a kind=entity class");
+        if (!m.params().isEmpty()) problems.add(w + ": child lines take no arguments");
+        if (!m.ret().startsWith("L") || !m.ret().endsWith(";")) {
+            problems.add(w + ": child lines return an object type");
+            return;
+        }
+        String nms = m.ret().substring(1, m.ret().length() - 1).replace('/', '.');
+        String want = c.server() + "#" + m.serverName();
+        boolean ok = false;
+        for (Cls k : classes) if (k.kind().equals("child") && k.nms().equals(nms) && want.equals(k.via())) ok = true;
+        if (!ok) problems.add(w + ": no 'class " + nms + " = ... kind=child via=" + want + "' line in this file for the returned class");
+    }
+
     private void checkNames() {
         Map<String, String> bridge = new HashMap<>();
         Map<String, String> serverOwner = new HashMap<>();
@@ -473,6 +495,8 @@ public final class PortSpec {
             if (prevOwner != null && !prevOwner.equals(c.server())) problems.add(c.where() + ": two server classes named " + c.serverSimple() + " in one area - bridge names would clash");
             Set<String> seen = new java.util.HashSet<>();
             for (Member m : c.members()) {
+                if (m.guarded() && !c.kind().equals("child")) problems.add(m.where() + ": guard only goes on lines of a kind=child class");
+                if (m.returnsChild()) checkChildLine(c, m);
                 if (!seen.add(m.name() + m.desc())) problems.add(m.where() + ": duplicate line for " + c.nms() + "#" + m.name() + m.desc());
                 String key = bridgeName(c, m) + neutralDesc(c, m);
                 String prev = bridge.put(key, m.where());

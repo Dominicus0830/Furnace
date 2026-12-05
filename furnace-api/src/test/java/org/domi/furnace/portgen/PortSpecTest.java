@@ -165,6 +165,27 @@ class PortSpecTest {
         assertTrue(!stubs.contains("org.domi.furnace.server."), stubs);
     }
 
+    static final String NAV = "  getNavigation()Lnet/minecraft/world/entity/ai/navigation/PathNavigation; -> ownNavigation check=entity child";
+
+    @Test
+    void childReturnShapes() {
+        String h = "#furnace-ports 1 1.21.1 area=3";
+        PortSpec s = spec(h, MOB, NAV, "class net.minecraft.world.entity.ai.navigation.PathNavigation = entity.ai.navigation.PathNavigation kind=child via=entity.Mob#ownNavigation", "  isDone()Z -> isDone check=entity");
+        assertEquals(List.of(), s.problems);
+        String iface = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/EntityAiPort.java");
+        assertTrue(iface.contains("String mob$ownNavigation(org.domi.furnace.api.entity.Entity self);"), iface);
+        String impl = PortGen.generate("server", List.of(s)).get("org/domi/furnace/server/port/gen/EntityAiPortImpl.java");
+        assertTrue(impl.contains("PortKinds.childClass(e, PortKinds.entity(e, org.domi.furnace.server.entity.Mob.class, W0).ownNavigation(), W0)"), impl);
+        String stubs = PortGen.generate("compat", List.of(s)).get("org/domi/furnace/compat/nms/port/gen/EntityAiPorts.java");
+        assertTrue(stubs.contains("Peers.childShell(self, W0, \"net.minecraft.world.entity.ai.navigation.PathNavigation\", b().mob$ownNavigation(Peers.entity(self, W0)))"), stubs);
+    }
+
+    @Test
+    void guardOnlyOnChildKind() {
+        String h = "#furnace-ports 1 1.21.1 area=3";
+        problem("guard", h, MOB, "  getY()D -> getY check=entity guard");
+    }
+
     static final String H5 = "#furnace-ports 1 1.21.1 area=5";
     static final String LEVEL_W = "class net.minecraft.world.level.Level = world.World kind=level";
     static final String ACCESSOR = "class net.minecraft.world.level.LevelAccessor = block.BlockLevel kind=level";

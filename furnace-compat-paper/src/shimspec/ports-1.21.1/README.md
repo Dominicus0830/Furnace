@@ -56,18 +56,23 @@
 - 다음: 몹에 딸린 객체(내비게이션·이동/시선 컨트롤·두뇌)는 "딸린 객체" kind 로 따로 더한다 — 받는 쪽 shim 이 몹 핸들을 쥐고, 서버 객체는 `몹.getNavigation()` 식으로 찾는다.
 - `outside=<int>` (P3a 뒤): `check=pos` 이고 `int` 를 돌려주는 줄에만. 첫 `BlockPos` 가 월드 가로 ±3천만 밖이면 지역 검사 없이 그 값을 돌려준다(예: `LevelReader.getMaxLocalRawBrightness` 의 15). 생성 구현의 첫 호출은 `PortGuards.outsideWorld`(월드 손잡이 확인).
 
-## kind=child — 몹에 딸린 객체 (영역 3 스레드, 2026-12-04)
+## kind=child — 몹에 딸린 객체 (영역 3 스레드, 2026-12-04·05)
 내비게이션·이동/시선 제어처럼 몹이 접근자로 돌려주는 객체. 머리줄에 `via=<서버 몹 클래스>#<접근자>` 가 필요하다.
 ```
-class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.MoveControl kind=child via=entity.Mob#getMoveControl
+class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.MoveControl kind=child via=entity.Mob#ownMoveControl
   hasWanted()Z -> hasWanted check=entity
+  getWantedX()D -> getWantedX check=entity guard
+class net.minecraft.world.entity.Mob = entity.Mob kind=entity
+  getMoveControl()Lnet/minecraft/world/entity/ai/control/MoveControl; -> ownMoveControl check=entity child
 ```
-- 서버: 몹 서버 엔티티를 `PortGuards.onEntity` 로 받고(스레드 규칙은 kind=entity 와 같다) `via` 접근자로 서버 객체를 찾아 `PortKinds.child` 가 그 클래스인지 확인한다.
-- 호환: `Peers.child` 가 껍데기의 `mob` 필드(바닐라 제어·내비게이션이 다 이 이름)로 몹 핸들을 찾는다. 몹 껍데기가 접근자로 돌려준(`Peers.bindChild`) 것만 받고,
-  `new` 로 만든 것은 UnsupportedNmsCall — **이 kind 로 잇는 멤버는 지금 던지는 몸통(채우지 않은 것)뿐이다.** 이미 채운 필드 읽기(wanted*·speedModifier 등)는
-  플러그인이 `new` 한 제어가 자기 필드로 답하고 있으므로 잇지 않는다(바닐라와 같은 동작을 깨지 않게). 묶인 껍데기를 돌려주는 PR 에서 "묶였으면 서버, 아니면 자기 필드"
-  가드와 함께 열고, 묶음 표시도 그때 껍데기 안 숨은 칸으로 옮긴다.
-- 아직 없는 것: 몹 껍데기의 접근자(`getNavigation()` 등)가 묶인 껍데기를 돌려주는 줄(돌려주는 kind) — 다음 PR. 그 전에는 껍데기가 묶이지 않아 줄이 열리지 않는다(지금과 같은 거절).
+- 서버: 몹 서버 엔티티를 `PortGuards.onEntity` 로 받고 `via` 접근자로 서버 객체를 찾아 `PortKinds.child` 가 그 클래스인지 확인한다. `via` 는 탈것 우회가 없는 몹 자신의 것
+  (`ownNavigation`·`ownMoveControl`)을 쓴다 — 바닐라 `getNavigation()`/`getMoveControl()` 은 몹이 탈것 몹을 조종하면 탈것의 객체를 돌려주기 때문이다.
+- 돌려주기(`child` 플래그, 몹 줄): 서버는 그 객체의 서버 클래스 단순 이름(String)만 건넨다(`PortKinds.childClass`; 몹이 탈것 몹을 조종하는 중이면 거절).
+  호환 쪽 `Peers.childShell` 이 같은 꾸러미의 껍데기 클래스를 `Unsafe.allocateInstance` 로 할당하고 `mob` 필드만 채워 몹 껍데기의 숨은 칸(`furnaceChildShells`)에 쥔다
+  — 같은 몹은 늘 같은 껍데기(바닐라 필드와 같음). 이렇게 쥔 것만 서버 객체와 짝이다.
+- 받는 쪽: `Peers.child` 가 껍데기의 `mob` 필드로 몹 핸들을 찾는다. 몹이 돌려주지 않은(`new` 한) 것은 UnsupportedNmsCall("not handed out").
+- `guard` 플래그(kind=child 만): 껍데기에 채운 몸통(필드 읽기 등)이 있는 멤버는 "묶였으면(`Peers.isBound`) 서버, 아니면 자기 몸통" 으로 낸다(`furnace$own$<이름>` 합성 메서드).
+  채운 몸통이 없으면 보통 연결 줄과 같다(지금 영역 3 은 채운 몸통이 없어 모두 이 경우).
 
 ## kind=value + `value` 줄 — 값 레코드 V1 (네트워크 영역, 2026-12-05)
 

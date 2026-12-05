@@ -271,6 +271,7 @@ class FillParityTest {
     static boolean callsPortStub(MethodNode m) {
         if (m.instructions == null) return false;
         for (org.objectweb.asm.tree.AbstractInsnNode i : m.instructions) {
+            if (i instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals("org/domi/furnace/compat/nms/port/Peers") && mi.name.equals("isBound")) return false;   // 가드 줄: 안 묶인 껍데기는 채운 몸통 그대로(대조한다)
             if (i instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.startsWith("org/domi/furnace/compat/nms/port/gen/")) return true;
         }
         return false;

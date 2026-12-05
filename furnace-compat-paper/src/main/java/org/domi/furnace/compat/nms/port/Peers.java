@@ -69,45 +69,99 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not a server-backed value object: " + typeOf(self));
     }
 
-    /** 몹 껍데기가 접근자(getNavigation 등)로 돌려준 딸린 객체 껍데기 — 서버의 그 객체와 짝이다. 약한 목록이라 껍데기가 버려지면 같이 빠진다(바닐라 제어·내비게이션은 equals 를 재정의하지 않는다). */
-    private static final java.util.Set<Object> BOUND_CHILDREN = java.util.Collections.newSetFromMap(java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>()));
     private static final java.util.Map<Class<?>, java.lang.reflect.Field> MOB_FIELDS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    private static java.lang.reflect.Field mobField(Class<?> c) {
+        return MOB_FIELDS.computeIfAbsent(c, k -> {
+            for (Class<?> x = k; x != null; x = x.getSuperclass()) {
+                try {
+                    java.lang.reflect.Field f = x.getDeclaredField("mob");
+                    f.setAccessible(true);
+                    return f;
+                } catch (NoSuchFieldException ignored) {
+                    // 상위 클래스에서 찾는다
+                } catch (RuntimeException e) {
+                    return null;
+                }
+            }
+            return null;
+        });
+    }
+
+    private static sun.misc.Unsafe unsafe() {
+        try {
+            java.lang.reflect.Field f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+            f.setAccessible(true);
+            return (sun.misc.Unsafe) f.get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /**
-     * child: 몹 껍데기가 딸린 객체 껍데기를 돌려주기 직전에 부른다 — 이 껍데기가 서버 몹의 그 객체와 짝임을 적는다. 플러그인이 {@code new} 로 만든 것은
-     * 적히지 않아 서버 객체로 바뀌지 않는다(바닐라에서 new 한 제어·내비게이션은 몹에 끼우기 전에는 몹의 것이 아니다).
+     * child 돌려주기: 몹 껍데기의 접근자(getNavigation 등)가 돌려줄 딸린 객체 껍데기. 서버가 알려 준 클래스 이름(같은 꾸러미의 껍데기 클래스)으로 만들고
+     * 몹 껍데기의 숨은 칸(furnaceChildShells)에 쥐어 같은 몹이 같은 껍데기를 돌려준다(바닐라는 필드라 늘 같은 객체). 이렇게 쥔 것만 서버 객체와 짝이다 —
+     * 플러그인이 {@code new} 로 만든 제어·내비게이션은 몹의 것이 아니다. 껍데기는 진짜 생성자 없이(그 몸통은 던진다) 할당하고 {@code mob} 필드만 채운다.
      */
-    public static <T> T bindChild(T child) {
-        BOUND_CHILDREN.add(java.util.Objects.requireNonNull(child, "child"));
-        return child;
+    public static Object childShell(Object mobShell, String what, String nmsClass, String serverSimple) {
+        if (!(mobShell instanceof net.minecraft.world.entity.Mob mob)) {
+            if (mobShell == null) throw new NullPointerException(what + ": mob is null");
+            throw new UnsupportedNmsCall(what, "the receiver is not a mob: " + typeOf(mobShell));
+        }
+        String key = nmsClass + "|" + serverSimple;
+        Object have = mob.furnaceChildShells.get(key);
+        if (have != null) return have;
+        ClassLoader cl = Peers.class.getClassLoader();
+        Class<?> k;
+        try {
+            k = Class.forName(nmsClass.substring(0, nmsClass.lastIndexOf('.') + 1) + serverSimple, false, cl);
+        } catch (ClassNotFoundException e) {
+            try {
+                k = Class.forName(nmsClass, false, cl);
+            } catch (ClassNotFoundException e2) {
+                throw new UnsupportedNmsCall(what, "no shell class for " + serverSimple + " / " + nmsClass);
+            }
+        }
+        if (java.lang.reflect.Modifier.isAbstract(k.getModifiers())) throw new UnsupportedNmsCall(what, "shell class is abstract: " + k.getName());
+        java.lang.reflect.Field mf = mobField(k);
+        if (mf == null) throw new UnsupportedNmsCall(what, k.getName() + " has no owning mob field");
+        Object shell;
+        try {
+            shell = unsafe().allocateInstance(k);
+            mf.set(shell, mob);
+        } catch (ReflectiveOperationException e) {
+            throw new UnsupportedNmsCall(what, "cannot build " + k.getName() + ": " + e);
+        }
+        Object prev = mob.furnaceChildShells.putIfAbsent(key, shell);
+        return prev != null ? prev : shell;
+    }
+
+    /** 이 껍데기가 몹이 접근자로 돌려준(서버 객체와 짝인) 것인가 — 가드 연결 줄이 "묶였으면 서버, 아니면 자기 몸통"을 가른다. */
+    public static boolean isBound(Object self) {
+        if (self == null) return false;
+        java.lang.reflect.Field f = mobField(self.getClass());
+        if (f == null) return false;
+        try {
+            if (!(f.get(self) instanceof net.minecraft.world.entity.Mob mob)) return false;
+            for (Object v : mob.furnaceChildShells.values()) if (v == self) return true;
+            return false;
+        } catch (IllegalAccessException e) {
+            return false;
+        }
     }
 
     /**
      * child 받는 쪽: 묶인 딸린 객체 껍데기가 쥔 몹({@code mob} 필드 — 바닐라 제어·내비게이션이 다 이 이름) 의 Furnace 핸들. 묶이지 않은 것(new 로 만든 것)은
-     * 서버 객체와 짝이 없어 정직하게 UnsupportedNmsCall.
+     * 서버 객체와 짝이 없어 정직하게 UnsupportedNmsCall(가드 줄은 이 앞에서 자기 몸통으로 가므로 여기 오지 않는다).
      */
     public static org.domi.furnace.api.entity.Entity child(Object self, String what) {
         if (self == null) throw new NullPointerException(what + ": receiver is null");
-        if (!BOUND_CHILDREN.contains(self)) {
+        if (!isBound(self)) {
             throw new UnsupportedNmsCall(what, "this " + typeOf(self) + " was not handed out by a mob's getter (created with new?) - only the mob's own"
                     + " navigation/control objects are connected to the server");
         }
-        java.lang.reflect.Field f = MOB_FIELDS.computeIfAbsent(self.getClass(), c -> {
-            for (Class<?> k = c; k != null; k = k.getSuperclass()) {
-                try {
-                    java.lang.reflect.Field x = k.getDeclaredField("mob");
-                    x.setAccessible(true);
-                    return x;
-                } catch (NoSuchFieldException ignored) {
-                    // 상위 클래스에서 찾는다
-                } catch (RuntimeException e) {
-                    throw new UnsupportedNmsCall(what, "cannot read the owning mob of " + c.getName() + ": " + e);
-                }
-            }
-            throw new UnsupportedNmsCall(what, typeOf(self) + " has no owning mob field");
-        });
         try {
-            return entity(f.get(self), what);
+            return entity(mobField(self.getClass()).get(self), what);
         } catch (IllegalAccessException e) {
             throw new UnsupportedNmsCall(what, "cannot read the owning mob of " + typeOf(self) + ": " + e);
         }

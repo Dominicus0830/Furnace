@@ -546,6 +546,10 @@ public final class FullShells {
             liveMembers++;
             return;
         }
+        if (cf != null && !curTrap && links.isGuarded(owner, m.name() + m.desc()) && guardedBody(cw, mv, owner, acc, m, cf)) {
+            liveMembers++;
+            return;
+        }
         if (cf != null && filledBody(cw, mv, owner, m, cf)) {
             liveMembers++;
             return;
@@ -571,6 +575,38 @@ public final class FullShells {
         }
         mv.visitMaxs(0, 0);
         mv.visitEnd();
+    }
+
+    /**
+     * 가드 연결 줄: 채운 몸통은 비공개 합성 메서드 furnace$own$<이름> 으로 내고, 공개 메서드는 {@code Peers.isBound(this)} 면 이식 연결, 아니면 그 자기 몸통을 부른다
+     * (몹이 접근자로 돌려준 껍데기만 서버 객체와 짝이고, 플러그인이 new 로 만든 것은 바닐라처럼 자기 필드로 답한다). 채운 몸통이 없으면 false(보통 몸통 경로로).
+     */
+    private boolean guardedBody(ClassWriter cw, MethodVisitor mv, String owner, int acc, SigTable.Member m, Fills.ClassFill cf) {
+        if ((acc & Opcodes.ACC_STATIC) != 0) return false;
+        // 채운 몸통이 있는지 먼저 빈 방문자로 본다(있을 때만 비공개 합성 메서드를 낸다)
+        if (!filledBody(cw, new MethodVisitor(Opcodes.ASM9) {}, owner, m, cf)) return false;
+        MethodVisitor own = cw.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC, "furnace$own$" + m.name(), m.desc(), null, null);
+        filledBody(cw, own, owner, m, cf);
+        org.objectweb.asm.Label ownLabel = new org.objectweb.asm.Label();
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, "org/domi/furnace/compat/nms/port/Peers", "isBound", "(Ljava/lang/Object;)Z", false);
+        mv.visitJumpInsn(Opcodes.IFEQ, ownLabel);
+        int[] max = new int[1];
+        if (!links.emitGuardedInsns(mv, owner, acc, m.name(), m.desc(), max)) throw new IllegalStateException("guarded link line did not plan: " + owner + "#" + m.name() + m.desc());
+        mv.visitLabel(ownLabel);
+        mv.visitFrame(Opcodes.F_SAME, 0, null, 0, null);
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        int slot = 1;
+        for (Type t : Type.getArgumentTypes(m.desc())) {
+            mv.visitVarInsn(t.getOpcode(Opcodes.ILOAD), slot);
+            slot += t.getSize();
+        }
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, "furnace$own$" + m.name(), m.desc(), false);
+        mv.visitInsn(Type.getReturnType(m.desc()).getOpcode(Opcodes.IRETURN));
+        mv.visitMaxs(Math.max(max[0] + 2, slot + 1), slot);
+        mv.visitEnd();
+        return true;
     }
 
     /** 열거형: 상수 만들기(<clinit>), values(), valueOf(String). 바닐라와 같은 이름·서수·순서. */
