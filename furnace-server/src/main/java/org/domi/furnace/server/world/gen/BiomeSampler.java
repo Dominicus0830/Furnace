@@ -85,7 +85,10 @@ public final class BiomeSampler {
     // -- Climate 수학 (vanilla Climate.java 비트일치) --
 
     /** double → float 캐스트 후 quantize. 바닐라 Climate.quantizeCoord(float) = (long)(f * 10000.0F). */
-    static long quantize(float f) { return (long)(f * 10000.0F); }
+    public static long quantize(float f) { return (long)(f * 10000.0F); }
+
+    /** 바닐라 Climate.unquantizeCoord(long) = (float) l / 10000.0F. */
+    public static float unquantize(long l) { return (float) l / 10000.0F; }
 
     /** 바닐라 Climate.Parameter.distance(long point): 0=범위 내, else 거리. */
     static long paramDistance(long min, long max, long v) {

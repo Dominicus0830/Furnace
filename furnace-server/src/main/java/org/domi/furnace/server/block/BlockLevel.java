@@ -274,6 +274,16 @@ public interface BlockLevel {
         return spawnMobFromEgg(entityType, pos, snapToGround, extendDown, reason);
     }
 
+    /** LevelReader.getLightLevelDependentMagicValue(pos): f=밝기/15, g=f/(4-3f), lerp(ambientLight, g, 1.0F). */
+    default float getLightLevelDependentMagicValue(Pos pos) {
+        float f = (float) getMaxLocalRawBrightness(pos) / 15.0F;
+        float g = f / (4.0F - 3.0F * f);
+        return org.domi.furnace.server.entity.ai.control.Mth.lerp(dimensionType().ambientLight(), g, 1.0F);
+    }
+
+    /** LevelReader.getPathfindingCostFromLightLevels(pos) = getLightLevelDependentMagicValue(pos) - 0.5F. */
+    default float getPathfindingCostFromLightLevels(Pos pos) { return getLightLevelDependentMagicValue(pos) - 0.5F; }
+
     /** LevelReader.getMaxLocalRawBrightness(pos) = getRawBrightness(pos, skyDarken). */
     default int getMaxLocalRawBrightness(Pos pos) { return getMaxLocalRawBrightness(pos, skyDarken()); }
 
