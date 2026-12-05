@@ -10,3 +10,9 @@ class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=blo
 class net.minecraft.world.level.block.entity.ComparatorBlockEntity = block.entity.ComparatorBlockEntity kind=blockentity
   getOutputSignal()I -> getOutputSignal check=pos
   setOutputSignal(I)V -> setOutputSignal check=pos
+# 엔티티 인자(check=pos, 엔티티는 그 칸과 같은 region 소유여야 함). 서버 몸통을 바닐라(소스 기억 — javap 는 러너 대조 필요)와 줄마다 견줌.
+# HayBlock.fallOn = entity.causeFallDamage(fall, 0.2F, fall()), SlimeBlock.stepOn = |vy|<0.1 이고 조심스럽게 걷지 않으면 수평 속도 × (0.4+|vy|*0.2) 뒤 super.stepOn(Block 은 빈 몸통)
+class net.minecraft.world.level.block.HayBlock = block.types.HayBlock kind=block
+  fallOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;F)V -> fallOn check=pos
+class net.minecraft.world.level.block.SlimeBlock = block.types.SlimeBlock kind=block
+  stepOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/Entity;)V -> stepOn check=pos
