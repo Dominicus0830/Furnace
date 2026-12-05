@@ -152,7 +152,7 @@ class BlockBehaviour {
         }
 
         /** 바닐라 isFaceSturdy(level, pos, direction) = 꽉 찬 지지(SupportType.FULL, 서수 0). */
-        public final boolean isFaceSturdy(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction direction) {
+        public boolean isFaceSturdy(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction direction) {
             return furnaceFaceSturdy(level, pos, direction, 0);
         }
 
