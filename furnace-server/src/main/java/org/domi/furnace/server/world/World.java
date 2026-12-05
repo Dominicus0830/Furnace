@@ -1159,6 +1159,10 @@ public final class World {
         skyDarken = org.domi.furnace.server.block.BlockLevel.skyDarkenOf(rain, thunder, org.domi.furnace.server.block.B.timeOfDay(d.fixedTime(), weather.dayTime()));
     }
 
+    /** 바닐라 Level.getSunAngle(delta) = getTimeOfDay(delta) × 6.2831855F(DimensionType.timeOfDay — 고정 시각 차원은 그 시각). 시계 칸은 volatile(이식 다리 check=any). */
+    @org.domi.furnace.server.port.PortAnyThread
+    public float getSunAngle(float delta) { return org.domi.furnace.server.block.B.timeOfDay(dimensionType().fixedTime(), dayTime()) * 6.2831855F; }
+
     /** 바닐라 Level.getRainLevel(delta): 틱 사이 보간(하늘빛 없는 차원은 0). 날씨 시계가 스스로 잠그는 값(이식 다리 check=any). */
     @org.domi.furnace.server.port.PortAnyThread
     public float getRainLevel(float delta) { return levelServices.rainLevel(delta); }
