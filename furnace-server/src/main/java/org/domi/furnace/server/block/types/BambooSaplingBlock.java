@@ -20,7 +20,7 @@ public class BambooSaplingBlock extends BlockBehavior implements BonemealableBlo
 
     @Override
     public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
-        if (random.nextInt(3) == 0 && level.isEmptyBlock(pos.above()) && level.getRawBrightness(pos.above(), 0) >= 9) growBamboo(level, pos);
+        if (random.nextFloat() < (100 / (100.0f * 3)) && level.isEmptyBlock(pos.above()) && level.getRawBrightness(pos.above(), 0) >= 9) growBamboo(level, pos);
     }
 
     @Override

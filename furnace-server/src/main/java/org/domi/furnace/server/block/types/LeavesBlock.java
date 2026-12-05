@@ -30,7 +30,7 @@ public class LeavesBlock extends BlockBehavior {
         }
     }
 
-    protected boolean decaying(int state) { return !PERSISTENT.is(state) && DISTANCE.intValue(state) == 7; }
+    public boolean decaying(int state) { return !PERSISTENT.is(state) && DISTANCE.intValue(state) == 7; }
 
     @Override
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) { level.setBlock(pos, updateDistance(state, level, pos), 3); }

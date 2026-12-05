@@ -64,6 +64,6 @@ ServerPlayer 채움 카드 56장(네트워크 스레드)이 기다린다. 서버
 - 받는 쪽: api 플레이어 핸들(`PlayerHandle`) → 서버 `entity.Player`. 주인 = `ownerRegion` 스레드(`isOnOwnerThread`), 전역 빌림 구간은 `RegionBorrow.claim`.
 - 검사 `entity`: 주인이면 바로 / 틱 스레드면 거절(엔티티와 같음, 먼 region 결정 따름) / 아니면 `Internals#withEntity`(플레이어 대기열 `runOnOwner`)로 넘겨 기다림.
   끊긴 플레이어는 남은 객체로 바로(Paper 의 남은 ServerPlayer 와 같음).
-- 검사 `menu`: 위와 같이 주인 스레드로 간 뒤 생성 몸통이 `menuLock().hold()`(MenuLock 도우미만 — 맨 synchronized 없음). 잠금 → 기다림 순서가 생기지 않는다(R1).
+- 줄 표지 `menulock`(check=entity 위, 창 받는 쪽 check=menu 와 다름): 위와 같이 주인 스레드로 간 뒤 생성 몸통이 `menuLock().hold()`(MenuLock 도우미만 — 맨 synchronized 없음). 잠금 → 기다림 순서가 생기지 않는다(R1).
 - 공통: 메뉴 잠금을 쥔 스레드는 기다리지 않고 거절(클릭 처리 중 플러그인 코드가 다른 region 을 기다리면 그 region 이 같은 잠금을 기다릴 수 있다).
 - 인자: 값 kind + 레벨 없는 BlockPos. `mayInteract(Level, BlockPos)` 같은 레벨 인자 줄은 K5 와 함께.

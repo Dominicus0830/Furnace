@@ -121,7 +121,7 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
   서버는 `PortGuards.onPlayer` 로 서버 플레이어를 받는다.
 - `check=entity`: 플레이어 주인 region 스레드면 바로, 아니면 엔티티와 같은 규칙(틱 스레드는 거절, 아니면 플레이어 대기열로 넘겨 최대 10초 기다림).
   끊긴 플레이어는 남은 객체로 바로(Paper 는 ServerPlayer 객체가 남아 마지막 값으로 답한다).
-- `check=menu`: 메뉴(remote·stateId·커서·인벤토리)를 고치는 줄. 주인 스레드로 먼저 넘긴 뒤 생성 몸통이 `menuLock().hold()` 를 쥐고 부른다(설계 6.1 R1).
+- 줄 표지 `menulock`(`check=entity menulock`): 플레이어 메뉴(remote·stateId·커서·인벤토리)를 고치는 줄. 주인 스레드로 먼저 넘긴 뒤 생성 몸통이 `menuLock().hold()` 를 쥐고 부른다(설계 6.1 R1). 창(kind=menu)을 받는 `check=menu` 와 다르다.
 - 메뉴 잠금을 쥔 스레드는 주인 region 을 기다리지 않고 `ThreadOwnershipException`(엔티티 줄도 같다) — 그 region 이 같은 잠금을 기다릴 수 있다.
 - 인자: 값 kind 와 레벨 없는 `BlockPos`(서버 `block.Pos`). 레벨·다른 엔티티 인자는 아직(K5).
 - 먼 region(다른 region 틱 스레드에서 부름)은 지금 엔티티와 같이 거절 — "영역 넘는 엔티티 접근" 결과가 바뀌면 `PortGuards.awaitOwner` 한 곳을 고친다.
@@ -138,3 +138,9 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
 - 소리 반환은 등록된 소리면 `SoundEvents` 상수와 같은 객체, 아니면 바닐라처럼 범위 고정 없는 새 소리.
 - 줄 예: `2-entity-core.ports` 울음소리 `getAmbientSound` 23종·`Player#getDisplayName`(kind=player), `1-block.ports` `BrushableBlock` 솔질 소리 2·`BaseContainerBlockEntity#getDisplayName`.
 - 시험: `PortSpecTest.textAndSoundGeneratedShapes`, `PortBridgeValueKindsTest.soundAndTextLinesMatchTheServer`, `PortBridgePlayerTest.displayNameIsTheServersDecoratedName`.
+## kind=menu / check=menu (영역 4 스레드, 2026-12-05)
+
+- 받는 쪽: 서버가 연 창의 보기(`NmsMenus.View`·`InventoryMenu`, 둘 다 `PortMenuPeer`)가 (주인 플레이어 핸들, 창 번호)를 낸다(`Peers.menu`). 서버 `PortGuards.onMenu` 가 그 플레이어의 열린 창(번호가 같은 것, 인벤토리 창은 0)을 찾아 줄의 서버 클래스인지 확인한다(`PortKinds.menu`).
+- 스레드(설계 6.1): 블록에 매이지 않은 창은 지금 스레드에서 메뉴 잠금(`MenuLock.hold`, R2 포함)을 잡고 돈다. 블록에 매인 창은 그 칸 주인 region 스레드에서 잠그고 돈다 — 주인이면 바로, 틱 스레드(전역·다른 region)는 `ThreadOwnershipException`, 아니면 잠금 없이 그 region 에 넘겨 최대 10초 기다린다(R1). 그 사이 창이 닫혔거나 청크가 내려갔으면 `PortRefused`(서버 클릭 처리처럼 닫지는 않는다).
+- 거절(정직하게): `new` 로 만든 창(서버 창과 짝 없음 — 다음 PR, 설계 8.2), 닫힌 창.
+- 첫 판 인자: 원시형·`String` 만(아이템·플레이어·컨테이너 kind 는 다음 PR). 줄 예: `4-item-inventory.ports` — `AbstractContainerMenu#setData`·`suppressRemoteUpdates`·`resumeRemoteUpdates`. 시험: `PortBridgeMenuTest`, `PortSpecTest`.

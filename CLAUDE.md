@@ -19,6 +19,7 @@ Furnace 는 처음부터 새로 쓰는 멀티스레드 Minecraft 1.21.1 서버(J
 - 커밋 메시지·코드·PR 에 모델 ID 를 넣지 않는다.
 - **콘솔 메시지(2026-11-16):** 운영자가 콘솔에서 보는 `log.info/warn/error` 문장은 한글·영어를 코드에 직접 적지 않고 `furnace-lang/{en,ko}.properties` 에 키를 넣어 `Lang.t("키", 인자…)` 로 쓴다(호환 계층은 `CompatLang.t` + `furnace-compat-lang/`; 바닐라·Paper 와 같은 문구·예외 메시지·DEBUG 는 영어로 코드에 둔다). 안 옮긴 파일은 `lang-migration-pending.txt` 에 있고 옮기면 줄을 지운다. 상세·예외 전부: `docs/ops/console-lang.md`.
 - **태그(2026-11-16):** 병합 묶음·마일스톤에 깃 태그(`base/<MC>/<UTC 날짜>-<N>`, `ms/<MC>/<슬러그>`)를 단다. 판 완성 태그 `<MC>` 는 도미니코의 판단 때만. 태그는 옮기거나 지우지 않고 기준 브랜치가 초록인 커밋에만 찍는다. 도구 `tools/release/furnace-tag.sh`, 규칙 전문 `docs/ops/version-tags.md`.
+- **짝 카드(2026-12-05):** G4 짝 하나마다 바닐라·서버 요약·차이·필요한 틀·플러그인 호출 수·판정을 모은 카드가 있다. 이식 줄을 쓰기 전에 javap 를 열지 말고 해당 클래스 카드(`cards/<영역>/<클래스>.md`, 러너가 공유 폴더에 올림)를 먼저 읽는다. 판정 **바로 씀**→`.ports` 줄, **서버 먼저 고침**→서버 고침, **틀 기다림**→건드리지 않음. 카드는 읽을 곳만 알려 주고 채택은 정답기가 한다. 만들기·읽기: `docs/ops/pair-cards.md`.
 - **문서 충돌 방지(2026-11-07):** 사용자 확인·결정 항목은 `docs/user-todo.md` 를 고치지 말고 `docs/user-todo/entries/<날짜>-<묶음 id>.md` 새 파일로, 바닐라 대조·함정 기록은 `docs/feature-parity/context-notes.md` 끝에 붙이지 말고 `docs/feature-parity/context-notes/<날짜>-<묶음 id>.md` 새 파일로 쓴다(`README.md` 참고). 새 절을 같은 파일 같은 자리에 붙이면 PR 마다 병합 충돌이 난다.
 
 ## graphify (코드 구조 지도)

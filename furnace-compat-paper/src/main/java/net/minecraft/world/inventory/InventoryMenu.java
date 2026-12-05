@@ -11,7 +11,8 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
  * 접속한 플레이어의 것({@code player.inventoryMenu})은 서버의 인벤토리 창을 비춘다 — 제작 결과·격자 5칸은 창의 컨테이너 칸(읽기만), 나머지는 그 플레이어의
  * {@link Inventory} 의 칸이다. 바닐라 생성자로 만든 것은 서버와 이어지지 않은 제 제작 칸을 든다. 클릭·옮기기(quickMoveStack)·제작 레시피는 없다.
  */
-public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.crafting.CraftingInput, net.minecraft.world.item.crafting.CraftingRecipe> {
+public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.crafting.CraftingInput, net.minecraft.world.item.crafting.CraftingRecipe>
+        implements org.domi.furnace.compat.nms.port.PortMenuPeer {
 
     public static final int CONTAINER_ID = 0;
     public static final int RESULT_SLOT = 0;
@@ -56,6 +57,13 @@ public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.craft
     public static InventoryMenu furnaceLive(Inventory inventory, Player owner, org.domi.furnace.api.entity.Player handle) {
         return new InventoryMenu(inventory, owner, NmsMenus.inventoryMenuLive(handle));
     }
+
+    /** 이식 다리 menu 받는 쪽: 서버의 인벤토리 창에 묶인 것만 주인을 낸다(바닐라 생성자로 만든 것은 null — 서버 창이 아니다). */
+    @Override
+    public org.domi.furnace.api.entity.Player furnacePortPlayer() { return live == null ? null : live.handle(); }
+
+    @Override
+    public int furnacePortContainerId() { return CONTAINER_ID; }
 
     @Override
     public ItemStack getCarried() {

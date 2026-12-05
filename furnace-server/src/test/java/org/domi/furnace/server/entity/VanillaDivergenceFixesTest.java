@@ -60,4 +60,22 @@ class VanillaDivergenceFixesTest {
         assertFalse(arrow.noPhysics);
         assertFalse(arrow.isNoPhysics());
     }
+
+    /** 바닐라 Mob.isSunBurnTick: isInPowderSnow 뿐 아니라 wasInPowderSnow(방금 가루눈에서 나옴)도 젖은 것으로 본다. */
+    @Test
+    void sunBurnTick_notWhileOrJustAfterPowderSnow() {
+        var level = new SkeletonCombatTest.ArenaLevel();
+        level.dayTime = 6000;
+        var zb = new Zombie(level, level.nextEntityId());
+        zb.moveTo(0.5, -60, 0.5, 0, 0);
+        level.addFreshEntity(zb);
+        boolean burnsDry = false;
+        for (int i = 0; i < 400 && !burnsDry; i++) burnsDry = zb.isSunBurnTick();
+        assertTrue(burnsDry, "하늘이 뚫린 낮에 마른 몹은 언젠가 탄다(시험 전제)");
+        zb.setIsInPowderSnow(true);
+        zb.baseTick();   // wasInPowderSnow 로 넘어가고 isInPowderSnow 는 꺼진다
+        assertTrue(zb.wasInPowderSnow());
+        assertFalse(zb.isInPowderSnow());
+        for (int i = 0; i < 400; i++) assertFalse(zb.isSunBurnTick(), "방금 가루눈에서 나온 틱은 타지 않는다");
+    }
 }

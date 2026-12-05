@@ -29,7 +29,7 @@ public class LayeredCauldronBlock extends AbstractCauldronBlock {
     protected boolean canReceiveStalactiteDrip(int fluid) { return fluid == Fluids.T_WATER && precipitation.equals("rain"); }
 
     @Override
-    protected double getContentHeight(int state) { return (6.0 + LEVEL.intValue(state) * 3.0) / 16.0; }
+    public double getContentHeight(int state) { return (6.0 + LEVEL.intValue(state) * 3.0) / 16.0; }
 
     /** entityInside: 불붙은 엔티티가 내용물에 들어오면 불을 끄고, 만질 수 있으면 handleEntityOnFireInside. */
     @Override

@@ -16,11 +16,11 @@ public abstract class BaseCoralPlantTypeBlock extends BlockBehavior {
     protected BaseCoralPlantTypeBlock(int block) { super(block); }
 
     /** tryScheduleDieTick: 물이 없으면 60~99틱 뒤 틱. */
-    protected void tryScheduleDieTick(int state, BlockLevel level, Pos pos) {
+    public void tryScheduleDieTick(int state, BlockLevel level, Pos pos) {
         if (!scanForWater(state, level, pos)) level.scheduleTick(pos, block, 60 + level.random().nextInt(40));
     }
 
-    protected static boolean scanForWater(int state, BlockLevel level, Pos pos) {
+    public static boolean scanForWater(int state, BlockLevel level, Pos pos) {
         if (WATERLOGGED.is(state)) return true;
         for (int d : Dir.ALL) if (Fluids.isWater(level.getFluidState(pos.relative(d)))) return true;
         return false;

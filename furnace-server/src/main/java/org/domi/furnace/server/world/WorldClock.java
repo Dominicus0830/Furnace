@@ -59,6 +59,14 @@ public final class WorldClock {
 
     public synchronized float thunderLevel() { return thunderLevel; }
 
+    /** Level.getRainLevel(delta) = Mth.lerp(delta, oRainLevel, rainLevel). */
+    public synchronized float rainLevel(float delta) { return org.domi.furnace.server.entity.ai.control.Mth.lerp(delta, oRainLevel, rainLevel); }
+
+    /** Level.getThunderLevel(delta) = lerp(delta, oThunderLevel, thunderLevel) × getRainLevel(delta). */
+    public synchronized float thunderLevel(float delta) {
+        return org.domi.furnace.server.entity.ai.control.Mth.lerp(delta, oThunderLevel, thunderLevel) * org.domi.furnace.server.entity.ai.control.Mth.lerp(delta, oRainLevel, rainLevel);
+    }
+
     /** Level.getRainLevel(1.0F) = Mth.lerp(1, oRainLevel, rainLevel)(실수 오차까지 바닐라 식 그대로). */
     public synchronized float rainLevelLerp() { return org.domi.furnace.server.entity.ai.control.Mth.lerp(1.0F, oRainLevel, rainLevel); }
 

@@ -1996,8 +1996,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected boolean isSuppressingSlidingDownLadder() { return isShiftKeyDown(); }
 
-    public boolean isShiftKeyDown() { return false; }
-
     /** Entity.moveRelative(speed, input): 입력을 바라보는 방향으로 돌려 속도에 더한다(길이가 1을 넘으면 정규화). */
     public void moveRelative(float speed, float ix, float iy, float iz) {
         org.domi.furnace.server.entity.motion.Travel.moveRelative(motionBody, speed, ix, iy, iz);

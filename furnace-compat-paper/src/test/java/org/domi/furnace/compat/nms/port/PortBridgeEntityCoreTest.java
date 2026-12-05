@@ -540,4 +540,126 @@ class PortBridgeEntityCoreTest {
         var sS = serverOf(slime, org.domi.furnace.server.entity.Slime.class);
         assertEquals(on(sS::isTiny), on(() -> EntityCorePorts.Slime$isTiny(slime)));
     }
+
+    Entity spawnNoTick(EntityType<?> type) {
+        Entity e = type.create(level);
+        e.setPos(new Vec3(at.x() + 0.5, at.y() + 3, at.z() + 0.5));
+        assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
+        return e;
+    }
+
+    /** 8차(카드 "바로 씀"): 구름·번개·불·플래그·사랑·습격·늑대 등 공개 한 줄짜리 — 스텁과 서버 직접 호출이 같다. */
+    @Test
+    void batchEightLines() {
+        Entity cloud = spawnNoTick(EntityType.AREA_EFFECT_CLOUD);
+        var sCl = serverOf(cloud, org.domi.furnace.server.entity.AreaEffectCloud.class);
+        run(() -> {
+            EntityCorePorts.AreaEffectCloud$setDuration(cloud, 321);
+            EntityCorePorts.AreaEffectCloud$setDurationOnUse(cloud, -7);
+            EntityCorePorts.AreaEffectCloud$setRadiusOnUse(cloud, -0.25F);
+            EntityCorePorts.AreaEffectCloud$setRadiusPerTick(cloud, -0.5F);
+            EntityCorePorts.AreaEffectCloud$setWaitTime(cloud, 11);
+        });
+        assertEquals(321, (int) on(() -> sCl.durationTicks()));
+
+        Entity pig = spawnNoTick(EntityType.PIG);
+        var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
+        run(() -> EntityCorePorts.Entity$setRemainingFireTicks(pig, 0));
+        run(() -> EntityCorePorts.Entity$igniteForTicks(pig, 40));
+        assertEquals(40, (int) on(sP::remainingFireTicks));
+        assertEquals(40, (int) on(() -> EntityCorePorts.Entity$getRemainingFireTicks(pig)));
+        run(() -> EntityCorePorts.Entity$igniteForTicks(pig, 10));
+        assertEquals(40, (int) on(sP::remainingFireTicks), "더 짧으면 바꾸지 않는다");
+        run(() -> EntityCorePorts.Entity$clearFire(pig));
+        assertEquals(0, (int) on(sP::remainingFireTicks));
+        run(() -> EntityCorePorts.Entity$setSprinting(pig, true));
+        assertTrue(on(sP::isSprinting));
+        run(() -> EntityCorePorts.Entity$setShiftKeyDown(pig, true));
+        assertTrue(on(sP::isShiftKeyDown));
+        run(() -> EntityCorePorts.Entity$setIsInPowderSnow(pig, true));
+        assertEquals(on(sP::hasGlowingTag), on(() -> EntityCorePorts.Entity$hasGlowingTag(pig)));
+        assertEquals(on(sP::onGround), on(() -> EntityCorePorts.Entity$onGround(pig)));
+        assertEquals(on(sP::fireImmune), on(() -> EntityCorePorts.Entity$fireImmune(pig)));
+        assertEquals(on(sP::hasControllingPassenger), on(() -> EntityCorePorts.Entity$hasControllingPassenger(pig)));
+        run(() -> sP.fallDistance = 9.0F);
+        run(() -> EntityCorePorts.Entity$resetFallDistance(pig));
+        assertEquals(0.0F, on(() -> sP.fallDistance));
+
+        var sL = serverOf(pig, org.domi.furnace.server.entity.LivingEntity.class);
+        run(() -> EntityCorePorts.LivingEntity$setNoActionTime(pig, 12));
+        assertEquals(12, (int) on(sL::getNoActionTime));
+        assertEquals(12, (int) on(() -> EntityCorePorts.LivingEntity$getNoActionTime(pig)));
+        assertEquals(on(sL::getSpeed), on(() -> EntityCorePorts.LivingEntity$getSpeed(pig)));
+        run(() -> EntityCorePorts.LivingEntity$skipDropExperience(pig));
+        assertTrue(on(sL::wasExperienceConsumed));
+        assertTrue(on(() -> EntityCorePorts.LivingEntity$wasExperienceConsumed(pig)));
+        run(() -> EntityCorePorts.LivingEntity$setDiscardFriction(pig, true));
+
+        var sM = serverOf(pig, org.domi.furnace.server.entity.Mob.class);
+        assertEquals(on(sM::getRestrictRadius), on(() -> EntityCorePorts.Mob$getRestrictRadius(pig)));
+        assertEquals(on(sM::canBeLeashed), on(() -> EntityCorePorts.Mob$canBeLeashed(pig)));
+
+        var sA = serverOf(pig, org.domi.furnace.server.entity.Animal.class);
+        run(() -> EntityCorePorts.Animal$resetLove(pig));
+        assertEquals(0, (int) on(sA::inLoveTime));
+        assertTrue(on(() -> EntityCorePorts.Animal$canFallInLove(pig)));
+        assertEquals(on(sA::inLoveTime), on(() -> EntityCorePorts.Animal$getInLoveTime(pig)));
+
+        Entity bee = spawnNoTick(EntityType.BEE);
+        run(() -> EntityCorePorts.Bee$resetTicksWithoutNectarSinceExitingHive(bee));
+
+        Entity camel = spawnNoTick(EntityType.CAMEL);
+        var sCa = serverOf(camel, org.domi.furnace.server.entity.Camel.class);
+        assertEquals(on(sCa::getJumpCooldown), on(() -> EntityCorePorts.Camel$getJumpCooldown(camel)));
+
+        Entity creeper = spawnNoTick(EntityType.CREEPER);
+        var sCr = serverOf(creeper, org.domi.furnace.server.entity.Creeper.class);
+        run(() -> EntityCorePorts.Creeper$increaseDroppedSkulls(creeper));
+        assertEquals(on(sCr::canDropMobsSkull), on(() -> EntityCorePorts.Creeper$canDropMobsSkull(creeper)));
+
+        Entity blaze = spawnNoTick(EntityType.BLAZE);
+        var sBl = serverOf(blaze, org.domi.furnace.server.entity.Blaze.class);
+        assertEquals(on(sBl::isOnFire), on(() -> EntityCorePorts.Blaze$isOnFire(blaze)));
+
+        Entity pillager = spawnNoTick(EntityType.PILLAGER);
+        var sPi = serverOf(pillager, org.domi.furnace.server.entity.Raider.class);
+        assertEquals(on(sPi::canJoinPatrol), on(() -> EntityCorePorts.Raider$canJoinPatrol(pillager)));
+        assertEquals(on(sPi::hasActiveRaid), on(() -> EntityCorePorts.Raider$hasActiveRaid(pillager)));
+        run(() -> EntityCorePorts.Pillager$onCrossbowAttackPerformed(pillager));
+
+        Entity villager = spawnNoTick(EntityType.VILLAGER);
+        var sVi = serverOf(villager, org.domi.furnace.server.entity.Villager.class);
+        assertEquals(on(sVi::assignProfessionWhenSpawned), on(() -> EntityCorePorts.Villager$assignProfessionWhenSpawned(villager)));
+
+        Entity trader = spawnNoTick(EntityType.WANDERING_TRADER);
+        var sTr = serverOf(trader, org.domi.furnace.server.entity.WanderingTrader.class);
+        assertEquals(on(sTr::despawnDelay), on(() -> EntityCorePorts.WanderingTrader$getDespawnDelay(trader)));
+
+        Entity llama = spawnNoTick(EntityType.LLAMA);
+        var sLl = serverOf(llama, org.domi.furnace.server.entity.Llama.class);
+        assertEquals(on(sLl::inCaravan), on(() -> EntityCorePorts.Llama$inCaravan(llama)));
+
+        Entity cod = spawnNoTick(EntityType.COD);
+        var sCo = serverOf(cod, org.domi.furnace.server.entity.AbstractSchoolingFish.class);
+        assertEquals(on(sCo::hasFollowers), on(() -> EntityCorePorts.AbstractSchoolingFish$hasFollowers(cod)));
+
+        Entity turtle = spawnNoTick(EntityType.TURTLE);
+        var sTu = serverOf(turtle, org.domi.furnace.server.entity.Turtle.class);
+        assertEquals(on(sTu::canFallInLove), on(() -> EntityCorePorts.Turtle$canFallInLove(turtle)));
+
+        Entity wolf = spawnNoTick(EntityType.WOLF);
+        var sW = serverOf(wolf, org.domi.furnace.server.entity.Wolf.class);
+        assertEquals(on(sW::canBeLeashed), on(() -> EntityCorePorts.Wolf$canBeLeashed(wolf)));
+
+        Entity arrow = EntityType.ARROW.create(level);
+        arrow.setPos(new Vec3(at.x() + 0.5, at.y() + 5, at.z() + 0.5));
+        assertTrue(on(() -> level.addFreshEntity(arrow, SpawnReason.CUSTOM)));
+        var sAr = serverOf(arrow, org.domi.furnace.server.entity.AbstractArrow.class);
+        run(() -> EntityCorePorts.AbstractArrow$setCritArrow(arrow, true));
+        assertTrue(on(sAr::isCritArrow));
+
+        Entity xp = spawnNoTick(EntityType.EXPERIENCE_ORB);
+        var sX = serverOf(xp, org.domi.furnace.server.entity.ExperienceOrb.class);
+        assertEquals(on(sX::value), on(() -> EntityCorePorts.ExperienceOrb$getValue(xp)));
+    }
 }

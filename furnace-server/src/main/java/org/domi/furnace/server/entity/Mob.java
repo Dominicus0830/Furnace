@@ -566,7 +566,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (!level.isDay()) return false;
         float f = getLightLevelDependentMagicValue();
         Pos pos = new Pos((int) Math.floor(x()), (int) Math.floor(eyeY()), (int) Math.floor(z()));
-        boolean wet = isInWaterRainOrBubble() || isInPowderSnow();
+        boolean wet = isInWaterRainOrBubble() || isInPowderSnow() || wasInPowderSnow();   // 바닐라: 가루눈에서 막 나온 틱도 젖은 것으로 본다
         return f > 0.5F && random.nextFloat() * 30.0F < (f - 0.4F) * 2.0F && !wet && level.canSeeSky(pos);
     }
 

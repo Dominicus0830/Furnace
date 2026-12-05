@@ -164,7 +164,7 @@ public final class NmsMenus {
     }
 
     /** 서버가 연 창(상자·제작대·플러그인 메뉴 …)의 보기 — 칸 클릭·시동 같은 서버 창의 동작은 없다. */
-    private static final class View extends AbstractContainerMenu {
+    private static final class View extends AbstractContainerMenu implements org.domi.furnace.compat.nms.port.PortMenuPeer {
         private final Live live;
         private final Player owner;
 
@@ -174,6 +174,12 @@ public final class NmsMenus {
             this.owner = inventory.player;
             for (Slot s : slots(live, inventory, look.playerIndex())) addSlot(s);
         }
+
+        @Override
+        public org.domi.furnace.api.entity.Player furnacePortPlayer() { return live.handle(); }
+
+        @Override
+        public int furnacePortContainerId() { return live.containerId(); }
 
         @Override
         public ItemStack getCarried() { return carriedCopy(live.look().carried()); }

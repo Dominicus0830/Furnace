@@ -144,6 +144,7 @@ public final class PortGen {
             case BLOCKENTITY -> List.of(new Arg("Object", "self"), new Arg(WORLD, "selfW"), new Arg("int", "selfX"), new Arg("int", "selfY"), new Arg("int", "selfZ"));
             case VALUE -> List.of(new Arg("Object", "self"));   // 짝 열쇠(서버 객체 또는 그것을 가진 api 월드)
             case RECORD -> List.of(new Arg(c.value().neutral(), "self"));   // 값 레코드 복사본
+            case MENU -> List.of(new Arg(PLAYER, "selfP"), new Arg("int", "selfId"));   // 창의 주인 플레이어 핸들 + 창 번호
         };
     }
 
@@ -264,13 +265,19 @@ public final class PortGen {
                 b.append("        PortGuards.any();\n");
                 b.append("        ").append(isVoid ? "" : "return ").append(run).append('(').append(names(args)).append(");\n");
             }
-            case ENTITY, MENU -> {
+            case ENTITY -> {
                 // 주인 스레드면 바로, 틱 스레드가 아니면 주인에게 넘겨 기다림, 다른 region 틱 스레드는 거절(PortGuards.onEntity·onPlayer) — 몸통은 서버 엔티티(플레이어)를 받아 부른다.
-                // menu: 주인 스레드에 온 뒤 몸통이 그 플레이어 메뉴 잠금을 쥔다(잠근 채 기다리지 않는다 — 설계 6.1 R1)
+                // menulock 줄: 주인 스레드에 온 뒤 몸통이 그 플레이어 메뉴 잠금을 쥔다(잠근 채 기다리지 않는다 — 설계 6.1 R1)
                 String call = run + "(e, " + names(args.subList(1, args.size())) + ")";
                 if (args.size() == 1) call = run + "(e)";
                 String guard = recv == Recv.PLAYER ? "PortGuards.onPlayer" : "PortGuards.onEntity";
                 b.append("        ").append(isVoid ? "" : "return ").append(guard).append("(self, ").append(w).append(", e -> ")
+                        .append(isVoid ? "{ " + call + "; return null; }" : call).append(");\n");
+            }
+            case MENU -> {
+                // 그 플레이어의 창을 찾아 PortGuards.onMenu 가 메뉴 잠금 규칙(블록 매인 창은 그 칸 region)으로 돌린다 — 몸통은 서버 창을 받아 부른다
+                String call = run + "(mn" + (args.size() > 2 ? ", " + names(args.subList(2, args.size())) : "") + ")";
+                b.append("        ").append(isVoid ? "" : "return ").append("PortGuards.onMenu(selfP, selfId, ").append(w).append(", mn -> ")
                         .append(isVoid ? "{ " + call + "; return null; }" : call).append(");\n");
             }
             case POS -> {
@@ -306,12 +313,14 @@ public final class PortGen {
         }
         b.append("    }\n");
         // 몸통: kind 바꾸기 → 서버 메서드
-        boolean entity = m.check() == PortSpec.Check.ENTITY || m.check() == PortSpec.Check.MENU;
-        boolean menu = m.check() == PortSpec.Check.MENU;
+        boolean entity = m.check() == PortSpec.Check.ENTITY;
+        boolean menuLock = m.flags().contains("menulock");   // kind=player: 주인 스레드에 온 뒤 그 플레이어 메뉴 잠금
         // entity: 받는 쪽은 서버 엔티티(self 칸을 e 로 바꿔 받는다 — 주인 스레드에서만 불린다)
-        List<Arg> runArgs = entity ? new ArrayList<>(args.subList(1, args.size())) : args;
+        boolean menu = m.check() == PortSpec.Check.MENU;
+        List<Arg> runArgs = entity ? new ArrayList<>(args.subList(1, args.size())) : menu ? new ArrayList<>(args.subList(2, args.size())) : args;
         b.append("\n    private static ").append(ret).append(' ').append(run).append('(').append(pos ? LEVEL_TYPE + " lv, " : "")
-                .append(entity ? (recv == Recv.PLAYER ? SERVER_PLAYER : "org.domi.furnace.server.entity.Entity") + " e" + (runArgs.isEmpty() ? "" : ", ") : "").append(params(runArgs)).append(") {\n        ");
+                .append(entity ? (recv == Recv.PLAYER ? SERVER_PLAYER : "org.domi.furnace.server.entity.Entity") + " e" + (runArgs.isEmpty() ? "" : ", ")
+                        : menu ? "org.domi.furnace.server.menu.AbstractContainerMenu mn" + (runArgs.isEmpty() ? "" : ", ") : "").append(params(runArgs)).append(") {\n        ");
         // 반환 바꾸기(서버 형식 → 중립): 값 레코드, 열거형 이름, 벡터·자리·NBT·아이템(겹친 PortKinds — 서버 형식이 여럿이어도 javac 가 고른다). dir·state 는 서버도 int
         String retOpen = switch (m.rk()) {
             case VALUE -> "fromServer$" + m.rval().neutralSimple() + "(";
@@ -337,6 +346,7 @@ public final class PortGen {
                     : c.server().equals("block.LevelServices") ? "PortKinds.serverWorld(self, " + w + ").levelServices()" : "PortKinds.serverWorld(self, " + w + ")";
             case BLOCKENTITY -> "PortKinds.blockEntity(lv, self, selfX, selfY, selfZ, " + srv + ", " + w + ")";
             case VALUE -> "PortKinds.value(self, " + srv + ", " + w + ")";   // 스스로 잠그는 값 객체(any)
+            case MENU -> "PortKinds.menu(mn, " + srv + ", " + w + ")";   // 메뉴 잠금 안에서 찾은 서버 창이 그 줄의 서버 클래스인가
         });
         call.append('.').append(m.serverName()).append('(');
         List<Integer> inout = inoutArgs(m);
@@ -377,13 +387,13 @@ public final class PortGen {
             if (!isVoid) body.append("return r;\n");
         }
         String ind = "        ";
-        if (menu) {
+        if (menuLock) {
             // 메뉴 잠금은 MenuLock 도우미 하나로만(맨 synchronized 금지 — MenuLockStaticTest). 주인 스레드에 온 뒤에 잡는다
             b.append(ind).append("try (var held$ = e.menuLock().hold()) {\n");
             ind += "    ";
         }
         for (String line : body.toString().split("\n")) b.append(ind).append(line).append('\n');
-        if (menu) b.append("        }\n");
+        if (menuLock) b.append("        }\n");
         b.append("    }\n");
     }
 
@@ -500,6 +510,12 @@ public final class PortGen {
             }
             case VALUE -> call.add("Peers.value(self, " + w + ")");
             case RECORD -> call.add("neutral$" + c.value().neutralSimple() + "(self, " + w + ")");
+            case MENU -> {
+                // 서버가 연 창의 보기: 주인 플레이어 핸들 + 창 번호(그 순간 값) — 서버가 그 플레이어의 창을 찾는다
+                b.append("            Peers.MenuRef self$ = Peers.menu(self, ").append(w).append(");\n");
+                call.add("self$.player()");
+                call.add("self$.containerId()");
+            }
         }
         for (int i = 0; i < m.params().size(); i++) {
             String a = "a" + i;

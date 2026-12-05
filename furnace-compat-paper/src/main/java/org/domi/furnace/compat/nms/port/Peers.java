@@ -75,6 +75,26 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not a server-backed value object: " + typeOf(self));
     }
 
+    /** menu 받는 쪽: 서버가 연 창의 주인 플레이어 핸들과 창 번호(그 창이 열려 있는 동안 서버가 그 창을 찾는다). */
+    public record MenuRef(org.domi.furnace.api.entity.Player player, int containerId) {}
+
+    /**
+     * menu 받는 쪽: 서버가 연 창의 보기({@link PortMenuPeer})만. 플러그인이 {@code new} 로 만든 창은 서버의 창이 아니라 서버 창과 짝이 없어 정직하게
+     * UnsupportedNmsCall(플러그인 창은 설계 8.2, 다음 PR).
+     */
+    public static MenuRef menu(Object self, String what) {
+        if (self instanceof PortMenuPeer p) {
+            org.domi.furnace.api.entity.Player owner = p.furnacePortPlayer();
+            if (owner != null) return new MenuRef(owner, p.furnacePortContainerId());
+        }
+        if (self instanceof PortMenuPeer) {
+            throw new UnsupportedNmsCall(what, "this " + typeOf(self) + " is not tied to a window of the server (created with new) - not available through the port bridge");
+        }
+        if (self == null) throw new NullPointerException(what + ": menu is null");
+        throw new UnsupportedNmsCall(what, "this " + typeOf(self) + " is not a window the server opened (created with new?) - windows a plugin created are not"
+                + " available through the port bridge yet");
+    }
+
     /** 몹 껍데기가 접근자(getNavigation 등)로 돌려준 딸린 객체 껍데기 — 서버의 그 객체와 짝이다. 약한 목록이라 껍데기가 버려지면 같이 빠진다(바닐라 제어·내비게이션은 equals 를 재정의하지 않는다). */
     private static final java.util.Set<Object> BOUND_CHILDREN = java.util.Collections.newSetFromMap(java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>()));
     private static final java.util.Map<Class<?>, java.lang.reflect.Field> MOB_FIELDS = new java.util.concurrent.ConcurrentHashMap<>();

@@ -38,7 +38,7 @@ public class CropBlock extends BushBlock implements BonemealableBlock {
             int age = age(state);
             if (age < maxAge()) {
                 float speed = getGrowthSpeed(block, level, pos);
-                if (random.nextInt((int) (25.0F / speed) + 1) == 0) B.grow(level, pos, stateForAge(age + 1), 2);
+                if (random.nextFloat() < (100 / (100.0f * (Math.floor((25.0F / speed) + 1))))) B.grow(level, pos, stateForAge(age + 1), 2);
             }
         }
     }
@@ -83,7 +83,7 @@ public class CropBlock extends BushBlock implements BonemealableBlock {
     @Override
     public boolean canSurvive(int state, BlockLevel level, Pos pos) { return hasSufficientLight(level, pos) && super.canSurvive(state, level, pos); }
 
-    protected static boolean hasSufficientLight(BlockLevel level, Pos pos) { return level.getRawBrightness(pos, 0) >= 8; }
+    public static boolean hasSufficientLight(BlockLevel level, Pos pos) { return level.getRawBrightness(pos, 0) >= 8; }
 
     /** entityInside: 파괴수가 지나가고 mobGriefing 이면 부순다(떨굼, 부순 엔티티 = 파괴수). */
     @Override

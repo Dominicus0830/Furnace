@@ -165,6 +165,35 @@ class PortBridgeLevelReadsTest {
     }
 
     @Test
+    void fillVanillaLevelReadsMatchTheServer() {
+        var world = server.internals().world();
+        // 날씨 보간: 맑음이면 0, 폭풍이면 1 쪽, 스텁 값 = 서버 월드 값
+        server.execute("weather clear");
+        server.tick(120);
+        assertEquals(0.0F, LevelChunkStoragePorts.Level$getRainLevel(level, 1.0F));
+        assertEquals(0.0F, LevelChunkStoragePorts.Level$getThunderLevel(level, 1.0F));
+        server.execute("weather thunder");
+        server.tick(120);
+        assertEquals(world.getRainLevel(0.5F), LevelChunkStoragePorts.Level$getRainLevel(level, 0.5F));
+        assertEquals(world.getThunderLevel(1.0F), LevelChunkStoragePorts.Level$getThunderLevel(level, 1.0F));
+        assertTrue(LevelChunkStoragePorts.Level$getRainLevel(level, 1.0F) > 0.9F);
+        server.execute("weather clear");
+        server.tick(120);
+        // 월드 경계·밝기 값
+        BlockPos in = new BlockPos(baseX + 3, Y, baseZ + 3);
+        BlockPos high = new BlockPos(baseX + 3, 5000, baseZ + 3);
+        BlockPos far = new BlockPos(30000000, Y, baseZ);
+        assertTrue(on(in, () -> LevelChunkStoragePorts.Level$isInWorldBounds(level, in)));
+        assertFalse(on(in, () -> LevelChunkStoragePorts.Level$isInWorldBounds(level, high)));
+        float[] light = on(in, () -> new float[] {LevelChunkStoragePorts.LevelReader$getLightLevelDependentMagicValue(level, in), LevelChunkStoragePorts.LevelReader$getPathfindingCostFromLightLevels(level, in), serverLevel(in).getLightLevelDependentMagicValue(pos(in))});
+        assertEquals(light[2], light[0]);
+        assertEquals(light[2] - 0.5F, light[1]);
+        // 바닐라 Climate.quantizeCoord/unquantizeCoord
+        assertEquals((long) (0.3F * 10000.0F), LevelChunkStoragePorts.Climate$quantizeCoord(0.3F));
+        assertEquals(1234L / 10000.0F, LevelChunkStoragePorts.Climate$unquantizeCoord(1234L));
+    }
+
+    @Test
     void getMaxLocalRawBrightnessMatchesTheRegionLevel() {
         server.execute("time set 6000");
         server.tick(2);

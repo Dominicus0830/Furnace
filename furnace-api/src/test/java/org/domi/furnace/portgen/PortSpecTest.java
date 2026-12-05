@@ -56,7 +56,7 @@ class PortSpecTest {
         problem("cannot take a level argument", HEAD, CROP, "  static a(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pure");
         problem("needs exactly one level", HEAD, CROP, "  a(Lnet/minecraft/core/BlockPos;)V -> a check=pos");
         problem("needs exactly one level", HEAD, CROP, "  a(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pos");
-        problem("check=menu needs an instance line on a kind=player class", HEAD, CROP, "  a()V -> a check=menu");
+        problem("check=menu needs an instance line on a kind=menu class", HEAD, CROP, "  a()V -> a check=menu");
         problem("unknown check", HEAD, CROP, "  a()V -> a check=owner");
         problem("needs check=", HEAD, CROP, "  a()V -> a");
     }
@@ -65,7 +65,9 @@ class PortSpecTest {
     void notYetKindsAreRefusedNotGuessed() {
         problem("no port kind for argument type", HEAD, CROP, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=pure");
         problem("no port kind for return type", HEAD, CROP, "  a()Lnet/minecraft/world/level/material/FluidState; -> a check=pure");
-        problem("instance lines on kind=menu", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu", "  a()V -> a check=pure");
+        problem("instance lines on kind=menu use check=menu", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu", "  a()V -> a check=pure");
+        problem("check=menu takes only primitive and String arguments", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu",
+                "  a(Lnet/minecraft/world/item/ItemStack;)V -> a check=menu");
         problem("not available yet", HEAD, CROP + " hook");
         problem("constructor lines", HEAD, CROP, "  <init>()V -> new() check=pure");
         problem("needs the number of a CompoundTag argument", HEAD, CROP, "  static a(I)V -> a check=pure inout=0");
@@ -395,11 +397,12 @@ class PortSpecTest {
     void playerReceiverRules() {
         String h = "#furnace-ports 1 1.21.1 area=8";
         assertEquals(List.of(), spec(h, SP, "  allowsListing()Z -> allowsListing check=entity", "  setRaidOmenPosition(" + BPOS + ")V -> setRaidOmenPosition check=entity",
-                "  closeContainer()V -> closeContainer check=menu").problems);
-        problem("use check=entity|menu", h, SP, "  a()V -> a check=pure");
+                "  closeContainer()V -> closeContainer check=entity menulock").problems);
+        problem("use check=entity", h, SP, "  a()V -> a check=pure");
         problem("kind=player needs server class entity.Player", h, "class net.minecraft.server.level.ServerPlayer = entity.Mob kind=player", "  a()V -> a check=entity");
-        problem("check=menu needs an instance line on a kind=player class", h, MOB, "  a()V -> a check=menu");
-        problem("check=menu takes only primitive", h, SP, "  a(Lnet/minecraft/world/level/Level;)V -> a check=menu");
+        problem("menulock only goes on kind=player lines", h, MOB, "  a()V -> a check=entity menulock");
+        problem("use check=entity", h, SP, "  a()V -> a check=menu");
+        problem("check=entity takes only primitive", h, SP, "  a(Lnet/minecraft/world/level/Level;)V -> a check=entity menulock");
         problem("an entity argument needs check=pos", h, SP, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=entity");
     }
 
@@ -407,7 +410,7 @@ class PortSpecTest {
     void playerGeneratedShapes() {
         PortSpec s = spec("#furnace-ports 1 1.21.1 area=8", SP, "  allowsListing()Z -> allowsListing check=entity",
                 "  setRaidOmenPosition(" + BPOS + ")V -> setRaidOmenPosition check=entity", "  getRaidOmenPosition()" + BPOS + " -> raidOmenPosition check=entity",
-                "  closeContainer()V -> closeContainer check=menu", "  drop(Z)Z -> drop check=menu");
+                "  closeContainer()V -> closeContainer check=entity menulock", "  drop(Z)Z -> drop check=entity menulock");
         assertEquals(List.of(), s.problems);
         String api = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/ServerCommandsStatsPort.java");
         assertTrue(api.contains("boolean player$allowsListing(org.domi.furnace.api.entity.Player self);"), api);
@@ -417,7 +420,7 @@ class PortSpecTest {
         assertTrue(impl.contains("private static boolean run$player$allowsListing(org.domi.furnace.server.entity.Player e) {\n        return e.allowsListing();\n    }"), impl);
         assertTrue(impl.contains("e.setRaidOmenPosition(new org.domi.furnace.server.block.Pos(a0x, a0y, a0z));"), impl);
         assertTrue(impl.contains("return PortKinds.posOut(e.raidOmenPosition());"), impl);
-        // menu: 주인 스레드에 온 뒤(onPlayer 안) 몸통이 메뉴 잠금을 쥔다 — MenuLock 도우미로만
+        // menulock: 주인 스레드에 온 뒤(onPlayer 안) 몸통이 메뉴 잠금을 쥔다 — MenuLock 도우미로만
         assertTrue(impl.contains("PortGuards.onPlayer(self, W3, e -> { run$player$closeContainer(e); return null; });"), impl);
         assertTrue(impl.contains("        try (var held$ = e.menuLock().hold()) {\n            e.closeContainer();\n        }\n    }"), impl);
         assertTrue(impl.contains("        try (var held$ = e.menuLock().hold()) {\n            return e.drop(a0);\n        }\n    }"), impl);
