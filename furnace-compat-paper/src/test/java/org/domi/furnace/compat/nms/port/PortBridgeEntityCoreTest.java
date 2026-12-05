@@ -737,6 +737,23 @@ class PortBridgeEntityCoreTest {
         assertEquals(on(() -> sVi.isInWater()), on(() -> EntityCorePorts.Entity$isInWater(vi)));
     }
 
+    /** 12차: Vec3 반환 줄 — 스텁 결과의 성분이 서버 직접 호출과 같다. */
+    @Test
+    void batchTwelveVec3Lines() {
+        Entity pig = spawnNoTick(EntityType.PIG);
+        var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
+        assertVec(on(sP::getEyePosition), on(() -> EntityCorePorts.Entity$getEyePosition(pig)));
+        assertVec(on(() -> sP.getEyePosition(0.5f)), on(() -> EntityCorePorts.Entity$getEyePosition$2(pig, 0.5f)));
+        assertVec(on(() -> sP.getPosition(0.25f)), on(() -> EntityCorePorts.Entity$getPosition(pig, 0.25f)));
+        assertVec(on(() -> sP.getViewVector(1.0f)), on(() -> EntityCorePorts.Entity$getViewVector(pig, 1.0f)));
+    }
+
+    private static void assertVec(org.domi.furnace.server.entity.Vec3 want, net.minecraft.world.phys.Vec3 got) {
+        assertEquals(want.x(), got.x, 0.0);
+        assertEquals(want.y(), got.y, 0.0);
+        assertEquals(want.z(), got.z, 0.0);
+    }
+
     /** 11차: 새로 채운 Entity 접근자와 읽기 줄 — 스텁과 서버 직접 호출이 같다(난수를 쓰는 것은 같은 씨앗으로 맞춘다). */
     @Test
     void batchElevenLines() {

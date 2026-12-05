@@ -486,3 +486,8 @@ class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   setZza(F)V -> setZza check=entity
 class net.minecraft.world.entity.animal.Bee = entity.Bee kind=entity
   hasSavedFlowerPos()Z -> hasSavedFlowerPos check=entity
+class net.minecraft.world.entity.Entity = entity.Entity kind=entity
+  getEyePosition()Lnet/minecraft/world/phys/Vec3; -> getEyePosition check=entity
+  getEyePosition(F)Lnet/minecraft/world/phys/Vec3; -> getEyePosition check=entity
+  getPosition(F)Lnet/minecraft/world/phys/Vec3; -> getPosition check=entity
+  getViewVector(F)Lnet/minecraft/world/phys/Vec3; -> getViewVector check=entity
