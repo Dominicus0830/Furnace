@@ -229,4 +229,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
         super.removed(player);
         clearContainer(player, enchantSlots);
     }
+
+    /** 바닐라 {@code EnchantmentMenu#getEnchantmentSeed}. */
+    public int getEnchantmentSeed() { return enchantmentSeed.get(); }
 }

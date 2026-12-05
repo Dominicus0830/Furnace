@@ -119,4 +119,10 @@ public class BrewingStandMenu extends ContainerBackedMenu {
     }
 
     private ItemStack finishWithoutMove() { return ItemStack.EMPTY; }
+
+    /** 바닐라 {@code BrewingStandMenu#getBrewingTicks}: 데이터 칸 0. */
+    public int getBrewingTicks() { return dataValue(0); }
+
+    /** 바닐라 {@code BrewingStandMenu#getFuel}: 데이터 칸 1. */
+    public int getFuel() { return dataValue(1); }
 }
