@@ -160,6 +160,17 @@ public final class ItemTools {
                 && component(s, "minecraft:unbreakable") == null;
     }
 
+    /** isDamaged: 부술 수 있는 아이템이고 피해를 입었다. */
+    public static boolean isDamaged(ItemStack s) { return isDamageable(s) && damage(s) > 0; }
+
+    /** isStackable: 최대 개수가 1 보다 크고, 부술 수 있는 아이템이면 멀쩡할 때만. */
+    public static boolean isStackable(ItemStack s) {
+        return ItemStackCodecs.maxStackSize(s) > 1 && (!isDamageable(s) || !isDamaged(s));
+    }
+
+    /** isEnchanted: 마법 부여 목록(저장된 마법 부여 아님)이 비어 있지 않다. */
+    public static boolean isEnchanted(ItemStack s) { return !EnchantTools.levels(s, ENCHANTMENTS).isEmpty(); }
+
     public static int maxDamage(ItemStack s) { return component(s, "minecraft:max_damage") instanceof Number n ? n.intValue() : 0; }
 
     public static int damage(ItemStack s) {
