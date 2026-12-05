@@ -16,3 +16,7 @@ BlockGrowEvent·BlockFadeEvent·BlockSpreadEvent·BlockRedstoneEvent 를 Paper �
 
 ## 뺀 이유 3 — Paper 설정으로 줄이 달라지는 몸통
 농지(`tickRates`)·서리 얼음 `tick`(설정 간격)·피스톤(`allowPermanentBlockBreakExploits`)·압력판(플레이어 상호작용 이벤트).
+
+## 진행 (2026-12-05 후속 PR)
+- 뺀 이유 1 처리: 서버 성장 난수 9곳(작물 공통·대나무 싹/줄기·묘목·맹그로브 싹·버섯·네더 사마귀·주머니 식물·달콤한 열매)을 Paper 식(스피곳 modifier 기본 100, `nextFloat` 한 번)으로 고침 → 줄 잇기. 농장 장면 금 파일 `scene-farm`(3줄)이 의도대로 바뀜.
+- 남음: 이벤트 취소 처리 차이(뺀 이유 2)·감지기 타입 검사·바닐라 식 채움 18장은 다음 PR.

@@ -21,6 +21,7 @@ class net.minecraft.world.level.block.entity.ComparatorBlockEntity = block.entit
 class net.minecraft.world.level.block.AzaleaBlock = block.types.AzaleaBlock kind=block
   isBonemealSuccess(Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> isBonemealSuccess check=pos
 class net.minecraft.world.level.block.BambooStalkBlock = block.types.BambooStalkBlock kind=block
+  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
   isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> isValidBonemealTarget check=pos
 class net.minecraft.world.level.block.BaseCoralPlantTypeBlock = block.types.BaseCoralPlantTypeBlock kind=block
   tryScheduleDieTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V -> tryScheduleDieTick check=pos
@@ -51,6 +52,7 @@ class net.minecraft.world.level.block.LightningRodBlock = block.types.LightningR
 class net.minecraft.world.level.block.MagmaBlock = block.types.MagmaBlock kind=block
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
 class net.minecraft.world.level.block.MushroomBlock = block.types.MushroomBlock kind=block
+  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
   isBonemealSuccess(Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> isBonemealSuccess check=pos
 class net.minecraft.world.level.block.NoteBlock = block.types.NoteBlock kind=block
   static getPitchFromNote(I)F -> getPitchFromNote check=pure
@@ -63,6 +65,7 @@ class net.minecraft.world.level.block.PointedDripstoneBlock = block.types.Pointe
 class net.minecraft.world.level.block.RespawnAnchorBlock = block.types.RespawnAnchorBlock kind=block
   getAnalogOutputSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I -> getAnalogOutputSignal check=pos
 class net.minecraft.world.level.block.SaplingBlock = block.types.SaplingBlock kind=block
+  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
   isBonemealSuccess(Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> isBonemealSuccess check=pos
 class net.minecraft.world.level.block.ScaffoldingBlock = block.types.ScaffoldingBlock kind=block
   canSurvive(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z -> canSurvive check=pos
@@ -141,3 +144,19 @@ class net.minecraft.world.level.block.HayBlock = block.types.HayBlock kind=block
   fallOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;F)V -> fallOn check=pos
 class net.minecraft.world.level.block.SlimeBlock = block.types.SlimeBlock kind=block
   stepOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/Entity;)V -> stepOn check=pos
+
+# --- 블록 6차(2026-12-05): 성장 난수를 Paper 식(스피곳 modifier 100 의 nextFloat)으로 서버를 고친 뒤 잇는다. 도미니코 확정 Paper 대로 ---
+class net.minecraft.world.level.block.BambooSaplingBlock = block.types.BambooSaplingBlock kind=block
+  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
+class net.minecraft.world.level.block.BeetrootBlock = block.types.BeetrootBlock kind=block
+  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
+class net.minecraft.world.level.block.MangrovePropaguleBlock = block.types.MangrovePropaguleBlock kind=block
+  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
+class net.minecraft.world.level.block.NetherWartBlock = block.types.NetherWartBlock kind=block
+  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
+class net.minecraft.world.level.block.PitcherCropBlock = block.types.PitcherCropBlock kind=block
+  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
+class net.minecraft.world.level.block.SweetBerryBushBlock = block.types.SweetBerryBushBlock kind=block
+  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
+class net.minecraft.world.level.block.TorchflowerCropBlock = block.types.TorchflowerCropBlock kind=block
+  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos

@@ -40,7 +40,7 @@ public class MangrovePropaguleBlock extends SaplingBlock {
     @Override
     public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
         if (!isHanging(state)) {
-            if (random.nextInt(7) == 0) advanceTree(level, pos, state, random);
+            if (random.nextFloat() < (100 / (100.0f * 7))) advanceTree(level, pos, state, random);
         } else if (!isFullyGrown(state)) {
             level.setBlock(pos, AGE.cycle(state), 2);
         }

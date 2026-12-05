@@ -26,7 +26,7 @@ public class SaplingBlock extends BushBlock implements BonemealableBlock {
 
     @Override
     public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
-        if (level.getMaxLocalRawBrightness(pos.above()) >= 9 && random.nextInt(7) == 0) advanceTree(level, pos, state, random);
+        if (level.getMaxLocalRawBrightness(pos.above()) >= 9 && random.nextFloat() < (100 / (100.0f * 7))) advanceTree(level, pos, state, random);
     }
 
     /** advanceTree: 0 단계면 1 로(플래그 4), 아니면 나무를 키운다. */

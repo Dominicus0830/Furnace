@@ -26,7 +26,7 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
     @Override
     public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
         int age = AGE.intValue(state);
-        if (age < 3 && random.nextInt(5) == 0 && level.getRawBrightness(pos.above(), 0) >= 9) {
+        if (age < 3 && random.nextFloat() < (100 / (100.0f * 5)) && level.getRawBrightness(pos.above(), 0) >= 9) {
             int s = AGE.withInt(state, age + 1);
             if (!B.grow(level, pos, s, 2)) return;
             level.gameEvent("minecraft:block_change", pos, null, s);

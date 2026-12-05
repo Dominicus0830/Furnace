@@ -20,7 +20,7 @@ public class MushroomBlock extends BushBlock implements BonemealableBlock {
 
     @Override
     public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
-        if (random.nextInt(25) != 0) return;
+        if (!(random.nextFloat() < (100 / (100.0f * 25)))) return;
         int left = 5;
         for (int x = -4; x <= 4; x++) {
             for (int y = -1; y <= 1; y++) {
