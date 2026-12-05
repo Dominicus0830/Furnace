@@ -2171,6 +2171,14 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         apiTasks.tick();   // 플러그인 EntityScheduler 작업
     }
 
+    /** Paper CraftStatistic.setStatistic: 통계 값을 정하고(사건 없음) 그 통계 기준 점수를 모든 점수판에서 같은 값으로. */
+    public void setStatFromApi(String stat, int value) {
+        var s = stats;
+        if (s != null) s.set(stat, value);
+        var b = scoreboard;
+        if (b != null) b.onStatSet(this, stat, value);
+    }
+
     /** 바닐라 ServerPlayer.resetStat: 통계를 0 으로, 그 통계 기준 점수도 0. */
     public void resetStat(String stat) {
         var s = stats;

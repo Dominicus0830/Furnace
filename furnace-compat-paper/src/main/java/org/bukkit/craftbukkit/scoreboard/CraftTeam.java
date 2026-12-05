@@ -244,6 +244,18 @@ final class CraftTeam extends CraftScoreboardComponent implements Team {
         return ImmutableSet.copyOf(team.players());
     }
 
+    /** Paper ForwardingAudience: 이 팀 항목 중 지금 접속한 플레이어(이름이 정확히 같은 사람)에게 보낸다 — 부를 때의 목록. */
+    @Override
+    public Iterable<? extends net.kyori.adventure.audience.Audience> audiences() {
+        checkState();
+        java.util.List<net.kyori.adventure.audience.Audience> out = new java.util.ArrayList<>();
+        for (String entry : team.players()) {
+            org.bukkit.entity.Player p = org.bukkit.Bukkit.getPlayerExact(entry);
+            if (p != null) out.add(p);
+        }
+        return out;
+    }
+
     @Override
     public int getSize() {
         checkState();

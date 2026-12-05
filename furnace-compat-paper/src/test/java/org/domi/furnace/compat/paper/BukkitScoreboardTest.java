@@ -59,6 +59,28 @@ class BukkitScoreboardTest {
     }
 
     @Test
+    void statisticCriteriaFollowPaperNames() {
+        // 더 받는 것 없는 통계: 바닐라 사용자 통계 이름(Bukkit 이름과 다를 수 있다)
+        assertEquals("minecraft.custom:minecraft.jump", Criteria.statistic(org.bukkit.Statistic.JUMP).getName());
+        assertEquals("minecraft.custom:minecraft.play_time", Criteria.statistic(org.bukkit.Statistic.PLAY_ONE_MINUTE).getName());
+        assertEquals("minecraft.custom:minecraft.eat_cake_slice", Criteria.statistic(org.bukkit.Statistic.CAKE_SLICES_EATEN).getName());
+        assertSame(Criteria.statistic(org.bukkit.Statistic.JUMP), Criteria.statistic(org.bukkit.Statistic.JUMP), "아는 기준은 같은 객체");
+        assertFalse(Criteria.statistic(org.bukkit.Statistic.JUMP).isReadOnly());
+        // 블록·아이템·엔티티
+        assertEquals("minecraft.mined:minecraft.stone", Criteria.statistic(org.bukkit.Statistic.MINE_BLOCK, org.bukkit.Material.STONE).getName());
+        assertEquals("minecraft.picked_up:minecraft.diamond", Criteria.statistic(org.bukkit.Statistic.PICKUP, org.bukkit.Material.DIAMOND).getName());
+        assertEquals("minecraft.killed_by:minecraft.zombie",
+                Criteria.statistic(org.bukkit.Statistic.ENTITY_KILLED_BY, org.bukkit.entity.EntityType.ZOMBIE).getName());
+        // Paper 그대로: 짝 없는 블록·아이템 통계로 하나 인자 판을 부르면 "minecraft.custom:minecraft.<Bukkit 키>"
+        assertEquals("minecraft.custom:minecraft.mine_block", Criteria.statistic(org.bukkit.Statistic.MINE_BLOCK).getName());
+        var e = assertThrows(IllegalArgumentException.class, () -> Criteria.statistic(org.bukkit.Statistic.JUMP, org.bukkit.Material.STONE));
+        assertEquals("statistic type must be either BLOCK or ITEM, given UNTYPED", e.getMessage());
+        var e2 = assertThrows(IllegalArgumentException.class, () -> Criteria.statistic(org.bukkit.Statistic.MINE_BLOCK, org.bukkit.Material.DIAMOND));
+        assertEquals("statistic type is BLOCK but got non-block Material, DIAMOND", e2.getMessage());
+        assertEquals(org.bukkit.NamespacedKey.minecraft("play_one_minute"), org.bukkit.Statistic.PLAY_ONE_MINUTE.getKey(), "Paper 키는 상수 이름 소문자");
+    }
+
+    @Test
     void objectivesTeamsAndErrorsMatchPaper() {
         ScoreboardManager m = Bukkit.getScoreboardManager();
         Scoreboard b = server.onGlobal(m::getNewScoreboard);   // Paper: 주 스레드 전용

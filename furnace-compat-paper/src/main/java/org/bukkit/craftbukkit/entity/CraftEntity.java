@@ -196,6 +196,41 @@ public class CraftEntity implements Entity {
 
     private static String liveCustomName(EntityState s) { return Compat.legacy(s.customName()); }
 
+    /** Paper customName(): 붙인 이름 글(서식 그대로), 없으면 null. 읽는 때는 {@link #getCustomName()} 과 같다. */
+    @Override
+    public net.kyori.adventure.text.Component customName() { return org.domi.furnace.compat.paper.AdventureBridge.component(customNameText()); }
+
+    /** Paper customName(Component): 길이를 자르지 않는다(Paper 와 같다 — 256 자 제한은 문자열 판만). */
+    @Override
+    public void customName(net.kyori.adventure.text.Component customName) {
+        Text text = org.domi.furnace.compat.paper.AdventureBridge.text(customName);
+        EntityStates.write(handle, EntityState.class, s -> s.setCustomName(text), "Entity#customName");
+    }
+
+    /** 지금 붙은 이름 글 — 소유 스레드면 지금 값, 아니면 핸들 시점 값. */
+    private Text customNameText() {
+        var h = handle;
+        if (EntityStates.live(h)) {
+            try {
+                Object now = EntityStates.read(h, EntityState.class, s -> (Object) s.customName(), GONE, "Entity#customName");
+                if (now != GONE) return (Text) now;
+            } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException | UnsupportedFeature notNow) {
+                // 핸들 시점 이름으로
+            }
+        }
+        return h.customName();
+    }
+
+    /** Paper name(): 붙인 이름이 있으면 그 글, 없으면 종류 번역 글(바닐라 Entity.getName — entity.&lt;이름공간&gt;.&lt;이름&gt;). */
+    @Override
+    public net.kyori.adventure.text.Component name() {
+        Text custom = customNameText();
+        if (custom != null) return org.domi.furnace.compat.paper.AdventureBridge.component(custom);
+        String type = handle.type();
+        int c = type.indexOf(':');
+        return net.kyori.adventure.text.Component.translatable("entity." + type.substring(0, c) + "." + type.substring(c + 1));
+    }
+
     @Override
     public String getTypeKey() { return handle.type(); }
 

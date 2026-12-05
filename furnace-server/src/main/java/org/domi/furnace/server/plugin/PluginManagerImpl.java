@@ -294,11 +294,13 @@ public final class PluginManagerImpl implements PluginManager {
     /** 서버 시작의 뒤 절반: 형식 어댑터가 월드를 드러내고(WorldInitEvent·WorldLoadEvent), 나머지 플러그인을 켠다. */
     public void enableAfterWorlds() {
         PluginBootstrapper b = boot;
-        if (b != null && worldsPending) {
+        boolean startup = b != null && worldsPending;
+        if (startup) {
             worldsPending = false;
             b.worldsPhase(host, false);
         }
         for (Loaded l : plugins) enable(l);   // 이미 켠 것은 건너뛴다
+        if (startup) b.pluginsEnabled(host);   // 형식 어댑터의 "다 켠 뒤" 몫(Bukkit 기본 권한)
         failFastCheck("plugin.stage-enable");
     }
 

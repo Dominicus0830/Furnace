@@ -171,4 +171,7 @@ public interface Internals {
 
     /** 서버 주 점수판(호환 계층의 NMS 점수판 다리). */
     default ScoreboardInternals scoreboards() { throw new UnsupportedOperationException("scoreboards"); }
+
+    /** 플레이어 통계 다리(호환 계층 전용). */
+    default StatsInternals stats() { throw new UnsupportedOperationException("stats"); }
 }

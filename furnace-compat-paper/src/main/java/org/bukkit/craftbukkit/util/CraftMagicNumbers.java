@@ -103,4 +103,14 @@ public final class CraftMagicNumbers implements UnsafeValues {
      * 값은 Paper 1.21.1 서버 바이트코드의 상수 그대로(T-264 덫 계측 11-23 에서 잡힘).
      */
     public String getMappingsVersion() { return "7092ff1ff9352ad7e2260dc150e6a3ec"; }
+
+    /**
+     * Paper: 더 받는 것이 있는 통계는 "minecraft.custom:minecraft.&lt;Bukkit 키&gt;"(Paper 그대로 — 바닐라 기준 이름이 아니다), 없는 통계는 바닐라 사용자 통계 이름
+     * (CraftStatistic 대응표: Stat.getName = "minecraft.custom:minecraft.&lt;바닐라 이름&gt;").
+     */
+    @Override
+    public String getStatisticCriteriaKey(org.bukkit.Statistic statistic) {
+        if (statistic.getType() != org.bukkit.Statistic.Type.UNTYPED) return "minecraft.custom:minecraft." + statistic.getKey().getKey();
+        return "minecraft.custom:minecraft." + org.domi.furnace.compat.paper.BukkitStatistics.vanillaCustomStat(statistic);
+    }
 }

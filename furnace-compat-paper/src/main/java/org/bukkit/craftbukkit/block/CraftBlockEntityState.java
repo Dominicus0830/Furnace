@@ -154,6 +154,29 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
                 .serialize(org.domi.furnace.api.text.serializer.LegacyTextSerializer.section().deserialize(name)));
     }
 
+    /** Nameable#customName() 의 몸: 사본 CustomName(JSON) 을 Adventure 글로(읽지 못한 이름은 null). */
+    public net.kyori.adventure.text.Component customName() {
+        if (!(snapshot.get("CustomName") instanceof String json)) return null;
+        try {
+            return org.domi.furnace.compat.paper.AdventureBridge.component(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json));
+        } catch (RuntimeException badJson) {
+            return null;
+        }
+    }
+
+    /** Nameable#customName(Component) 의 몸: null 이면 뗀다. update 때 실린다. */
+    public void customName(net.kyori.adventure.text.Component customName) {
+        if (live) {
+            org.domi.furnace.compat.nms.NmsCaller.warnOnce("TileState.live.setCustomName", "compat.tilestate-live-name");
+        }
+        if (customName == null) {
+            snapshot.remove("CustomName");
+            return;
+        }
+        snapshot.putString("CustomName", org.domi.furnace.api.text.serializer.JsonTextSerializer.json()
+                .serialize(org.domi.furnace.compat.paper.AdventureBridge.text(customName)));
+    }
+
     /** Lockable#isLocked 의 몸(용기·신호기만 그 인터페이스를 단다). Paper CraftContainer: !lockKey.key().isEmpty(). */
     public boolean isLocked() { return !getLock().isEmpty(); }
 

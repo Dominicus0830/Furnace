@@ -16,7 +16,14 @@ import org.bukkit.plugin.ServicesManager;
 import org.bukkit.scheduler.BukkitScheduler;
 
 /** 서버. 호환 범위는 docs/api/compat-paper.md. */
-public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipient {
+public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipient, net.kyori.adventure.audience.ForwardingAudience {
+
+    /** Paper: 관리자 방송을 받는 권한. */
+    String BROADCAST_CHANNEL_ADMINISTRATIVE = "bukkit.broadcast.admin";
+
+    /** Paper: 일반 방송을 받는 권한(기본값 참). */
+    String BROADCAST_CHANNEL_USERS = "bukkit.broadcast.user";
+
 
     String getName();
 
@@ -109,6 +116,12 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     /** 그 권한을 가진(값이 정해져 참인) 접속자·콘솔에게 보낸다. 받은 수를 돌려준다. */
     int broadcast(String message, String permission);
+
+    /** Paper: 모두에게 알린다(broadcastMessage 의 컴포넌트 판). 받은 수를 돌려준다. */
+    int broadcast(net.kyori.adventure.text.Component message);
+
+    /** Paper: 그 권한을 가진 발신자(명령 블록 제외)에게 BroadcastMessageEvent 를 거쳐 보낸다. 받은 수를 돌려준다(취소면 0). */
+    int broadcast(net.kyori.adventure.text.Component message, String permission);
 
     ConsoleCommandSender getConsoleSender();
 
