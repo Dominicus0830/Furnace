@@ -13,14 +13,13 @@ import org.domi.furnace.api.internal.ScoreboardInternals;
 import org.domi.furnace.api.text.Text;
 
 /** Paper CraftObjective 와 같은 동작. 지워진 목표는 "Unregistered scoreboard component"(IllegalStateException). */
-final class CraftObjective implements Objective {
+final class CraftObjective extends CraftScoreboardComponent implements Objective {
 
-    private final CraftScoreboard scoreboard;
     private final ScoreboardInternals.Objective objective;
     private final CraftCriteria criteria;
 
     CraftObjective(CraftScoreboard scoreboard, ScoreboardInternals.Objective objective) {
-        this.scoreboard = scoreboard;
+        super(scoreboard);
         this.objective = objective;
         this.criteria = CraftCriteria.getFromNMS(objective);
     }
@@ -28,15 +27,13 @@ final class CraftObjective implements Objective {
     ScoreboardInternals.Objective handle() { return objective; }
 
     /** Paper getHandle: 같은 서버 목표에 잇는 NMS 목표. */
-    net.minecraft.world.scores.Objective getHandle() { return org.domi.furnace.compat.nms.NmsLinkedScoreboard.of(scoreboard.board).wrap(objective); }
-
-    CraftScoreboard checkState() {
-        Preconditions.checkState(scoreboard.board.objective(objective.name()) != null, "Unregistered scoreboard component");
-        return scoreboard;
-    }
+    net.minecraft.world.scores.Objective getHandle() { return org.domi.furnace.compat.nms.NmsLinkedScoreboard.of(getScoreboard().board).wrap(objective); }
 
     @Override
-    public CraftScoreboard getScoreboard() { return scoreboard; }
+    CraftScoreboard checkState() {
+        Preconditions.checkState(getScoreboard().board.objective(objective.name()) != null, "Unregistered scoreboard component");
+        return getScoreboard();
+    }
 
     @Override
     public String getName() {

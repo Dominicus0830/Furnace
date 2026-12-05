@@ -1,7 +1,6 @@
 package org.bukkit.craftbukkit.scoreboard;
 
 import com.google.common.base.Preconditions;
-import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
 import org.domi.furnace.api.internal.Internals;
@@ -31,10 +30,10 @@ public final class CraftScoreboardManager implements ScoreboardManager {
     }
 
     /** 플레이어가 보는 점수판(따로 단 것이 없으면 주 점수판). */
-    public CraftScoreboard getPlayerBoard(Player player) { return CraftScoreboard.of(bridge().playerBoard(player.getUniqueId())); }
+    public CraftScoreboard getPlayerBoard(org.bukkit.craftbukkit.entity.CraftPlayer player) { return CraftScoreboard.of(bridge().playerBoard(player.getUniqueId())); }
 
     /** Paper setPlayerBoard: 예전 점수판 표시(목록·사이드바·이름 아래)·팀을 지우고 새 점수판 전부를 보낸다. */
-    public void setPlayerBoard(Player player, Scoreboard scoreboard) {
+    public void setPlayerBoard(org.bukkit.craftbukkit.entity.CraftPlayer player, Scoreboard scoreboard) {
         Preconditions.checkArgument(scoreboard instanceof CraftScoreboard, "Cannot set player scoreboard to an unregistered Scoreboard");
         bridge().setPlayerBoard(player.getUniqueId(), ((CraftScoreboard) scoreboard).board);
     }

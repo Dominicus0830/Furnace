@@ -176,7 +176,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public void kickPlayer(String message) { handle.kick(message == null ? org.domi.furnace.api.text.Text.empty() : Compat.text(message)); }
 
     @Override
-    public org.bukkit.scoreboard.Scoreboard getScoreboard() { return org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get().getPlayerBoard(this); }
+    public org.bukkit.craftbukkit.scoreboard.CraftScoreboard getScoreboard() { return org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get().getPlayerBoard(this); }
 
     /** Paper setScoreboard: 접속이 끊기는 중이면(경합) 조용히 넘어간다 — Paper 도 그 검사를 뺐다. */
     @Override

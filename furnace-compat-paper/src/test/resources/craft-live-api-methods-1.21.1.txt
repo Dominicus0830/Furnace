@@ -480,7 +480,7 @@ org/bukkit/craftbukkit/entity/CraftPiglin 87 91c6d6100f641f85
 org/bukkit/craftbukkit/entity/CraftPiglinAbstract 87 91c6d6100f641f85
 org/bukkit/craftbukkit/entity/CraftPiglinBrute 87 91c6d6100f641f85
 org/bukkit/craftbukkit/entity/CraftPillager 87 91c6d6100f641f85
-org/bukkit/craftbukkit/entity/CraftPlayer 186 4c4327a41b2615d1
+org/bukkit/craftbukkit/entity/CraftPlayer 187 7f4ee26f7e5b8b00
 org/bukkit/craftbukkit/entity/CraftPlayer$2 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftPolarBear 87 91c6d6100f641f85
 org/bukkit/craftbukkit/entity/CraftProjectile 81 2fcf949fce968118

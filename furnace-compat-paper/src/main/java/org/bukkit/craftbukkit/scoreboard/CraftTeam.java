@@ -18,27 +18,24 @@ import org.domi.furnace.api.internal.ScoreboardInternals;
 import org.domi.furnace.api.text.Text;
 
 /** Paper CraftTeam 와 같은 동작. 지워진 팀은 "Unregistered scoreboard component"(IllegalStateException). */
-final class CraftTeam implements Team {
+final class CraftTeam extends CraftScoreboardComponent implements Team {
 
     /** 바닐라 Team.Visibility·CollisionRule 직렬화 이름(서수 = Bukkit OptionStatus·NameTagVisibility 서수). */
     private static final String[] VISIBILITY = {"always", "never", "hideForOtherTeams", "hideForOwnTeam"};
     private static final String[] COLLISION = {"always", "never", "pushOtherTeams", "pushOwnTeam"};
 
-    private final CraftScoreboard scoreboard;
     private final ScoreboardInternals.Team team;
 
     CraftTeam(CraftScoreboard scoreboard, ScoreboardInternals.Team team) {
-        this.scoreboard = scoreboard;
+        super(scoreboard);
         this.team = team;
     }
 
-    CraftScoreboard checkState() {
-        Preconditions.checkState(scoreboard.board.team(team.name()) != null, "Unregistered scoreboard component");
-        return scoreboard;
-    }
-
     @Override
-    public CraftScoreboard getScoreboard() { return scoreboard; }
+    CraftScoreboard checkState() {
+        Preconditions.checkState(getScoreboard().board.team(team.name()) != null, "Unregistered scoreboard component");
+        return getScoreboard();
+    }
 
     @Override
     public String getName() {
