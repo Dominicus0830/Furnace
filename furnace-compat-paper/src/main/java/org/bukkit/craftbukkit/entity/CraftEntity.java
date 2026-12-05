@@ -192,6 +192,22 @@ public class CraftEntity implements Entity {
 
     /** "사라졌다"를 뜻하는 표지(null 은 이름 없음이라 값과 구별해야 한다). 문자열 내용이 아니라 동일성으로만 비교한다. */
     @SuppressWarnings("StringOperationCanBeSimplified")
+
+    /** Paper: 이름(표시)·UUID·권한 검사 포인터(처음 물을 때 만든다). */
+    protected net.kyori.adventure.pointer.Pointers adventure$pointers;
+
+    @Override
+    public net.kyori.adventure.pointer.Pointers pointers() {
+        if (adventure$pointers == null) {
+            adventure$pointers = net.kyori.adventure.pointer.Pointers.builder()
+                    .withDynamic(net.kyori.adventure.identity.Identity.DISPLAY_NAME, this::name)
+                    .withDynamic(net.kyori.adventure.identity.Identity.UUID, this::getUniqueId)
+                    .withStatic(net.kyori.adventure.permission.PermissionChecker.POINTER, this::permissionValue)
+                    .build();
+        }
+        return adventure$pointers;
+    }
+
     private static final String GONE = new String("\0gone");
 
     private static String liveCustomName(EntityState s) { return Compat.legacy(s.customName()); }
