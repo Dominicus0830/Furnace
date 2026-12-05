@@ -139,6 +139,11 @@ public final class LinkInfer {
                 LinkG4Ports g4 = new LinkG4Ports(inf, jar, Path.of(g4Src), Path.of(g4Classes), areas);
                 g4.run();
                 g4.write(out);
+                // 짝 카드(클래스 하나에 파일 하나) — 받는 틀 목록(.ports 폴더)과 nmsShimAudit .tsv(호출 수)는 선택
+                String ports = System.getProperty("furnace.cards.portsDir"), calls = System.getProperty("furnace.cards.calls");
+                LinkG4Cards cards = new LinkG4Cards(g4, jar, ports == null ? null : Path.of(ports), calls == null ? null : Path.of(calls));
+                cards.run();
+                cards.write(out);
             }
         }
         if (adoptDir != null) {
@@ -1213,7 +1218,10 @@ public final class LinkInfer {
             if (cs.isEmpty()) throw new IllegalStateException("a candidates-file problem matches no candidate: " + p);
             for (Candidate c : cs) bad.putIfAbsent(c, p.substring(z + 1).trim());
         }
-        if (!other.isEmpty()) throw new IllegalStateException("the committed links have problems - fix them first:\n" + String.join("\n", other));
+        // -Dfurnace.infer.warnCommitted=true: 서명표가 CI 와 다른 환경(카드만 만들 때)에서 손 줄 불일치를 경고로만 남긴다(기본은 멈춤)
+        if (!other.isEmpty() && Boolean.getBoolean("furnace.infer.warnCommitted")) {
+            System.out.println("[link-infer] WARNING: " + other.size() + " committed link problems ignored (furnace.infer.warnCommitted)");
+        } else if (!other.isEmpty()) throw new IllegalStateException("the committed links have problems - fix them first:\n" + String.join("\n", other));
         if (merge == null) System.out.println("[link-infer] note: merging is off - members of hand shims are not checked");
         return bad;
     }
