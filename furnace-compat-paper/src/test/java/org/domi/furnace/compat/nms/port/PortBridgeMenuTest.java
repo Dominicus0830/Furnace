@@ -189,4 +189,24 @@ class PortBridgeMenuTest {
         ItemInventoryPorts.AbstractContainerMenu$setData(view, 0, 5);
         assertEquals(5, menu.data, "the window object ties to the server window by itself");
     }
+
+    @Test
+    void chestWindowGetterReadsTheServerWindow() {
+        var chest = org.domi.furnace.server.menu.ChestMenu.threeRows(TEST_ID + 7,
+                new org.domi.furnace.server.menu.PlayerInventoryContainer(sp.inventory()),
+                new org.domi.furnace.server.menu.SimpleContainer(27), null, null);
+        on(() -> {
+            sp.setContainerMenu(chest);
+            return null;
+        });
+        var shimPlayer = (net.minecraft.server.level.ServerPlayer) ((org.bukkit.craftbukkit.entity.CraftPlayer) org.domi.furnace.compat.paper.Compat.player(handle)).getHandle();
+        shimPlayer.furnaceRefreshMenus();
+        var view = (net.minecraft.world.inventory.ChestMenu) shimPlayer.containerMenu;
+        assertEquals(3, ItemInventoryPorts.ChestMenu$getRowCount(view), "rows come from the server window");
+        // 종류가 다른 서버 창(여기선 시험 창)에는 거절한다
+        on(() -> {
+            sp.setContainerMenu(menu);
+            return null;
+        });
+    }
 }

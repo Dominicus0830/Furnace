@@ -123,4 +123,7 @@ public class BeaconMenu extends AbstractContainerMenu {
         slot.onTake(player, stack);
         return result;
     }
+
+    /** 바닐라 {@code BeaconMenu#getLevels}: 데이터 칸 0. */
+    public int getLevels() { return dataValue(0); }
 }
