@@ -150,6 +150,18 @@ class BlockStateOracleTest {
                 System.out.println("[block-state-oracle] typed fields: blocks=" + vTyped.size() + " with accessor=" + typed + " differ=" + typedDiff.size());
                 assertEquals(List.of(), typedDiff, "block definition fields that differ between vanilla and shim");
                 assertTrue(typed > 100, "typed field coverage: " + typed);
+                // 블록 소리 종류(BlockBehaviour.soundType 리다이렉트 → 바닐라 SoundType 상수): 모든 블록에서 같은 상수여야 한다
+                List<String> vSound = List.of(v.call("soundTypes").split("\n")), sSound = List.of(s.call("soundTypes").split("\n"));
+                List<String> soundDiff = new ArrayList<>();
+                for (int i = 0; i < vSound.size(); i++) if (!vSound.get(i).equals(i < sSound.size() ? sSound.get(i) : "-") && soundDiff.size() < 20) soundDiff.add("vanilla=" + vSound.get(i) + " shim=" + (i < sSound.size() ? sSound.get(i) : "-"));
+                System.out.println("[block-state-oracle] sound types: blocks=" + vSound.size() + " differ=" + soundDiff.size());
+                assertEquals(List.of(), soundDiff, "block sound types that differ between vanilla and shim");
+                assertTrue(vSound.stream().noneMatch(l -> l.contains("THREW") || l.endsWith("?")), "vanilla sound types resolve");
+                // 통계 계층(Stat 손 조각 + 껍데기 StatType·Stats): 맞춤 통계 이름·값·표시 형식·통계 종류 레지스트리가 두 쪽 같아야 한다
+                String vStats = v.call("stats"), sStats = s.call("stats");
+                System.out.println("[block-state-oracle] stats: fields=" + vStats.split("\n").length + " same=" + vStats.equals(sStats));
+                assertEquals(vStats, sStats, "Stats fields (custom stat names, formats, stat type registries)");
+                assertTrue(vStats.split("\n").length > 80 && !vStats.contains("THREW") && vStats.contains("minecraft.custom:minecraft.jump"), "stat coverage: " + vStats);
                 // 블록 태그: 바닐라 쪽은 바닐라 팩 태그를 묶었고 shim 쪽은 시험 서버의 태그다 — 태그마다 드는 블록이 같아야 태그 읽는 몸통을 견줄 수 있다
                 List<String> vTags = List.of(v.call("blockTags").split("\n")), sTags = List.of(s.call("blockTags").split("\n"));
                 assertTrue(vTags.size() >= 150, "vanilla block tags: " + vTags.size());

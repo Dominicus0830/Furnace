@@ -273,6 +273,13 @@ C	net/minecraft/server/packs/repository/RepositorySource	1537	java/lang/Object	-
 A	net/minecraft/server/packs/repository/RepositorySource	Ljava/lang/FunctionalInterface;
 C	net/minecraft/server/players/PlayerList	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/stats/Stat	33	net/minecraft/world/scores/criteria/ObjectiveCriteria	-	<T:Ljava/lang/Object;>Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;	-	paper-server-1.21.1
+C	net/minecraft/stats/StatFormatter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/stats/StatFormatter
+M	net/minecraft/stats/StatFormatter	format	(I)Ljava/lang/String;	1025	-
+C	net/minecraft/stats/StatType	33	java/lang/Object	java/lang/Iterable	<T:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/Iterable<Lnet/minecraft/stats/Stat<TT;>;>;	-	paper-server-1.21.1
+Q	net/minecraft/stats/StatType
+M	net/minecraft/stats/StatType	getRegistry	()Lnet/minecraft/core/Registry;	1	()Lnet/minecraft/core/Registry<TT;>;
+M	net/minecraft/stats/StatType	iterator	()Ljava/util/Iterator;	1	()Ljava/util/Iterator<Lnet/minecraft/stats/Stat<TT;>;>;
 C	net/minecraft/tags/TagKey	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
 R	net/minecraft/tags/TagKey	registry	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<TT;>;>;
 R	net/minecraft/tags/TagKey	location	Lnet/minecraft/resources/ResourceLocation;	-
@@ -2119,6 +2126,13 @@ C	net/minecraft/world/level/block/SoulFireBlock	33	net/minecraft/world/level/blo
 C	net/minecraft/world/level/block/SoulSandBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SoundType	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/block/SoundType
+M	net/minecraft/world/level/block/SoundType	getBreakSound	()Lnet/minecraft/sounds/SoundEvent;	1	-
+M	net/minecraft/world/level/block/SoundType	getFallSound	()Lnet/minecraft/sounds/SoundEvent;	1	-
+M	net/minecraft/world/level/block/SoundType	getHitSound	()Lnet/minecraft/sounds/SoundEvent;	1	-
+M	net/minecraft/world/level/block/SoundType	getPitch	()F	1	-
+M	net/minecraft/world/level/block/SoundType	getPlaceSound	()Lnet/minecraft/sounds/SoundEvent;	1	-
+M	net/minecraft/world/level/block/SoundType	getStepSound	()Lnet/minecraft/sounds/SoundEvent;	1	-
+M	net/minecraft/world/level/block/SoundType	getVolume	()F	1	-
 C	net/minecraft/world/level/block/SpawnerBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SpongeBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SporeBlossomBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -2298,6 +2312,7 @@ F	net/minecraft/world/level/block/state/BlockBehaviour	dynamicShape	Z	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	hasCollision	Z	17	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	isRandomlyTicking	Z	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	jumpFactor	F	20	-
+F	net/minecraft/world/level/block/state/BlockBehaviour	soundType	Lnet/minecraft/world/level/block/SoundType;	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	speedFactor	F	20	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	1057	net/minecraft/world/level/block/state/StateHolder	-	Lnet/minecraft/world/level/block/state/StateHolder<Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;>;	1033	paper-server-1.21.1
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	ignitedByLava	Z	18	-

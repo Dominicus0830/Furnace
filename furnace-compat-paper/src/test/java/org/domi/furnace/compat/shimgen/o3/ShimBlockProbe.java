@@ -331,6 +331,64 @@ public final class ShimBlockProbe {
         return out.toString();
     }
 
+    /**
+     * 통계 되짚기(통계 계층, 2026-12-05): Stats 의 공개 정적 필드(이름 순)마다 — 이름 열쇠면 CUSTOM 통계의 이름·값·format(123456)·같음(다시 꺼낸 것과),
+     * 통계 종류면 그 종류가 쓰는 레지스트리 이름. 컴파일 쪽에 Stats 가 없을 수 있어 모두 반사로. 줄마다 "필드\t값".
+     */
+    public static String stats() throws Exception {
+        Class<?> stats = Class.forName("net.minecraft.stats.Stats", true, LOADER);
+        Object custom = stats.getField("CUSTOM").get(null);
+        java.lang.reflect.Method get = null;
+        for (java.lang.reflect.Method m : custom.getClass().getMethods()) if (m.getName().equals("get") && m.getParameterCount() == 1) get = m;
+        java.util.List<java.lang.reflect.Field> fields = new java.util.ArrayList<>();
+        for (java.lang.reflect.Field f : stats.getFields()) if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) fields.add(f);
+        fields.sort(java.util.Comparator.comparing(java.lang.reflect.Field::getName));
+        StringBuilder out = new StringBuilder();
+        for (java.lang.reflect.Field f : fields) {
+            final java.lang.reflect.Method g = get;
+            out.append(f.getName()).append('\t').append(cell(() -> {
+                try {
+                    Object v = f.get(null);
+                    if (v instanceof net.minecraft.resources.ResourceLocation rl) {
+                        Object stat = g.invoke(custom, rl);
+                        Class<?> sc = stat.getClass();
+                        return rl + " " + sc.getMethod("getName").invoke(stat) + " " + sc.getMethod("getValue").invoke(stat) + " "
+                                + sc.getMethod("format", int.class).invoke(stat, 123456) + " " + stat.equals(g.invoke(custom, rl));
+                    }
+                    Object reg = v.getClass().getMethod("getRegistry").invoke(v);
+                    Object key = reg.getClass().getMethod("key").invoke(reg);
+                    return "type " + key.getClass().getMethod("location").invoke(key);
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    return "THREW:" + e.getCause();
+                }
+            })).append('\n');
+        }
+        return out.toString();
+    }
+
+    /**
+     * 블록 소리 종류 되짚기(BlockBehaviour.soundType, 2026-12-05): 블록마다(등록 순) 기본 상태의 getSoundType() 이 가리키는 SoundType 상수 이름
+     * (신원으로 찾는다 — 바닐라 몸통이 == 로 견준다). 줄마다 "블록\t상수".
+     */
+    public static String soundTypes() throws Exception {
+        Class<?> st = Class.forName("net.minecraft.world.level.block.SoundType", true, LOADER);
+        java.util.Map<Object, String> names = new java.util.IdentityHashMap<>();
+        for (java.lang.reflect.Field f : st.getFields()) if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) && f.getType() == st) names.putIfAbsent(f.get(null), f.getName());
+        StringBuilder out = new StringBuilder();
+        for (String key : allBlocks().split(",")) {
+            Block b = block(key);
+            out.append(key).append('\t').append(cell(() -> {
+                try {
+                    java.lang.reflect.Method m = b.defaultBlockState().getClass().getMethod("getSoundType");
+                    return names.getOrDefault(m.invoke(b.defaultBlockState()), "?");
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    return "THREW:" + e.getCause();
+                }
+            })).append('\n');
+        }
+        return out.toString();
+    }
+
     static String cell(java.util.concurrent.Callable<Object> c) {
         try {
             return String.valueOf(c.call());

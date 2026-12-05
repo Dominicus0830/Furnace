@@ -41,3 +41,10 @@ ref net.minecraft.core.component.DataComponentMap
 ref net.minecraft.world.entity.EquipmentSlotGroup
   values
   getSerializedName
+
+# 통계(12-05): 손 조각 Stat 이 통계 종류·표시 형식을 이름으로 쓴다(몸통은 껍데기 복사)
+ref net.minecraft.stats.StatType
+  iterator
+  getRegistry
+ref net.minecraft.stats.StatFormatter
+  format
