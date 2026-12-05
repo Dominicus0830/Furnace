@@ -138,6 +138,9 @@ class GameRegistryApiTest {
                 .supportedItems("#minecraft:enchantable/sword").weight(5).maxLevel(3)
                 .minCost(5, 8).maxCost(55, 8).anvilCost(2).slots("mainhand").build(), api.enchantment("game:zap").orElseThrow());
         assertTrue(api.enchantment("minecraft:nope").isEmpty());
+        assertEquals("#minecraft:enchantable/sword", com.google.gson.JsonParser.parseString(api.definitionJson("enchantment", "game:zap").orElseThrow())
+                .getAsJsonObject().get("supported_items").getAsString());
+        assertTrue(api.definitionJson("minecraft:enchantment", "minecraft:nope").isEmpty());
         for (String id : regs.entries("minecraft:wolf_variant")) assertTrue(api.wolfVariant(id).isPresent(), id);
         for (String id : regs.entries("minecraft:painting_variant")) assertTrue(api.paintingVariant(id).isPresent(), id);
 

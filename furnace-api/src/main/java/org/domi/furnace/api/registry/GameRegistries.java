@@ -78,6 +78,12 @@ public interface GameRegistries {
      */
     default java.util.Optional<EnchantmentDefinition> enchantment(String key) { throw new UnsupportedOperationException("enchantment"); }
 
+    /**
+     * 데이터 팩 레지스트리 항목의 정의 JSON 그대로(바닐라 내장 팩·데이터 팩·플러그인이 낸 것, 예: 마법부여의 "effects" 까지). 레지스트리에 없는 키·정의 없는
+     * 레지스트리면 empty. 바닐라 코덱으로 다시 읽는 NMS 호환용이다 — 플러그인은 형식이 정해진 메서드(enchantment 등)를 쓴다.
+     */
+    default java.util.Optional<String> definitionJson(String registry, String key) { throw new UnsupportedOperationException("definitionJson"); }
+
     /** 항목을 낸 곳: "vanilla", 데이터 팩 id(예: "file/mypack"), "plugin:<이름>". 없거나 내장 목록이면 empty. */
     java.util.Optional<String> source(String registry, String key);
 

@@ -78,7 +78,7 @@ class EnchantmentOracleTest {
         String[] wantBukkit = expected(defs, itemTags, enchTags, ids, true).split("\n");
 
         ClassLoader old = Thread.currentThread().getContextClassLoader();
-        String nms, bukkit;
+        String nms, bukkit, effects;
         try (URLClassLoader shim = new URLClassLoader("shim", ShimLoaderUrls.urls().toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
             Class<?> sp = Class.forName(ShimEnchantmentProbe.class.getName(), true, shim);
             assertTrue(sp.getClassLoader() == shim, "shim probe must come from the isolated loader");
@@ -87,6 +87,7 @@ class EnchantmentOracleTest {
             try {
                 nms = (String) sp.getMethod("nms", List.class, List.class).invoke(null, ids, ITEMS);
                 bukkit = (String) sp.getMethod("bukkit", List.class, List.class).invoke(null, ids, ITEMS);
+                effects = (String) sp.getMethod("effects", List.class).invoke(null, ids);
             } finally {
                 sp.getMethod("close").invoke(null);
             }
@@ -97,14 +98,48 @@ class EnchantmentOracleTest {
         StringBuilder table = new StringBuilder("# enchantment oracle (names - build output only)\n\n");
         compare("nms", wantNms, canonical(nms).split("\n"), differ, table);
         compare("bukkit", wantBukkit, bukkit.split("\n"), differ, table);
+        // 효과: 바닐라 JSON 과 shim 효과 지도를 같은 코덱으로 다시 쓴 JSON 을 값으로 견준다(키 순서·숫자 꼴 무관).
+        String[] gotEffects = effects.split("\n");
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i), line = i < gotEffects.length ? gotEffects[i] : "-";
+            JsonElement want = defs.get(id).has("effects") ? defs.get(id).get("effects") : new JsonObject();
+            boolean same = line.startsWith(id + " {") && sameJson(want, JsonParser.parseString(line.substring(id.length() + 1)));
+            if (!same) {
+                differ.add("effects " + id);
+                table.append("- effects\n  vanilla: ").append(id).append(' ').append(want).append("\n  shim:    ").append(line).append('\n');
+            }
+        }
         Path report = Path.of("build/reports/enchantment-oracle.md");
         Files.createDirectories(report.getParent());
         Files.writeString(report, table);
-        System.out.printf("[enchantment oracle] enchantments=%d nms same=%d bukkit same=%d differ=%d%n", ids.size(),
+        System.out.printf("[enchantment oracle] enchantments=%d nms same=%d bukkit same=%d effects same=%d differ=%d%n", ids.size(),
                 wantNms.length - differ.stream().filter(s -> s.startsWith("nms")).count(),
-                wantBukkit.length - differ.stream().filter(s -> s.startsWith("bukkit")).count(), differ.size());
+                wantBukkit.length - differ.stream().filter(s -> s.startsWith("bukkit")).count(),
+                ids.size() - differ.stream().filter(s -> s.startsWith("effects")).count(), differ.size());
         assertTrue(ids.size() >= 42, "vanilla 1.21.1 has 42 enchantments: " + ids.size());
         assertEquals(List.of(), differ, "see build/reports/enchantment-oracle.md");
+    }
+
+    /** JSON 값 같음: 숫자는 값으로(1 과 1.0 같음), 객체는 키 순서 무관. */
+    static boolean sameJson(JsonElement a, JsonElement b) {
+        if (a.isJsonObject() && b.isJsonObject()) {
+            var x = a.getAsJsonObject();
+            var y = b.getAsJsonObject();
+            if (!x.keySet().equals(y.keySet())) return false;
+            for (String k : x.keySet()) if (!sameJson(x.get(k), y.get(k))) return false;
+            return true;
+        }
+        if (a.isJsonArray() && b.isJsonArray()) {
+            var x = a.getAsJsonArray();
+            var y = b.getAsJsonArray();
+            if (x.size() != y.size()) return false;
+            for (int i = 0; i < x.size(); i++) if (!sameJson(x.get(i), y.get(i))) return false;
+            return true;
+        }
+        if (a.isJsonPrimitive() && b.isJsonPrimitive() && a.getAsJsonPrimitive().isNumber() && b.getAsJsonPrimitive().isNumber()) {
+            return a.getAsBigDecimal().compareTo(b.getAsBigDecimal()) == 0;
+        }
+        return a.equals(b);
     }
 
     private static void compare(String side, String[] want, String[] got, List<String> differ, StringBuilder table) {
