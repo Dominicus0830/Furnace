@@ -987,6 +987,14 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         int[] p = vitals().respawnPos();
         return p == null ? null : new org.domi.furnace.server.block.Pos(p[0], p[1], p[2]);
     }
+    /** ServerPlayer.giveExperiencePoints / giveExperienceLevels / setExperienceLevels / setExperiencePoints(거부 없는 바닐라 몸통). */
+    public void giveExperiencePoints(int amount) { vitals().giveExperiencePoints(amount); }
+    public void giveExperienceLevels(int levels) { vitals().giveExperienceLevels(levels); }
+    public void setExperienceLevels(int level) { vitals().setExperienceLevels(level); }
+    public void setExperiencePointsVanilla(int points) { vitals().setExperiencePointsClamped(points); }
+    /** ServerPlayer.resetSentInfo / setSpawnExtraParticlesOnFall. */
+    public void resetSentInfoVanilla() { vitals().resetSentInfoVanilla(); }
+    public void setSpawnExtraParticlesOnFall(boolean v) { vitals().setSpawnExtraParticlesOnFall(v); }
     /** ServerPlayer.getRespawnAngle. */
     public float getRespawnAngle() { return vitals().respawnAngle(); }
     /** ServerPlayer.isRespawnForced. */
