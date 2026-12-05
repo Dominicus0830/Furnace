@@ -96,6 +96,12 @@ public abstract class AbstractContainerMenu {
 
     public int getStateId() { return stateId; }
 
+    /** 바닐라 {@code AbstractContainerMenu#setItem}: 그 칸에 스택을 놓고 상태 번호를 맞춘다. */
+    public void setItem(int slot, int stateId, ItemStack stack) {
+        getSlot(slot).set(stack);
+        this.stateId = stateId;
+    }
+
     public int incrementStateId() {
         stateId = stateId + 1 & 32767;
         return stateId;

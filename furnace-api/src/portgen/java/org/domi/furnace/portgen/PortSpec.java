@@ -558,10 +558,11 @@ public final class PortSpec {
                 }
             }
             case MENU -> {
-                // 첫 판: 인자는 원시형·String 뿐(ItemStack·Player·Container 를 받는 줄은 그 kind 를 처음 쓰는 PR 에서)
-                for (String t : m.params()) {
-                    Kind k = kindOf(t);
-                    if (k != Kind.PRIM && k != Kind.STRING) problems.add(w + ": check=menu takes only primitive and String arguments for now, not " + t);
+                // 인자는 값뿐(원시형·String·값 kind — item 복사본 등). 다른 창·플레이어·컨테이너를 받는 줄은 그 kind 를 처음 쓰는 PR 에서
+                for (int i = 0; i < m.params().size(); i++) {
+                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i))) {
+                        problems.add(w + ": check=menu takes only primitive and String arguments and value kinds (UUID, dir, enum, vec3, nbt, item, text, sound) for now, not " + m.params().get(i));
+                    }
                 }
             }
             default -> problems.add(w + ": check=" + m.check().text + " is not available yet - port bridge P2");
