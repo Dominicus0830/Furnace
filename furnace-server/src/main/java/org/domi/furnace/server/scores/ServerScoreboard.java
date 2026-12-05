@@ -275,6 +275,12 @@ public final class ServerScoreboard extends Scoreboard {
         if (c != null) forAllBoards(c, ScoreHolder.of(p), s -> s.add(amount));
     }
 
+    /** Paper CraftStatistic.setStatistic 의 forAllObjectives(stat, …, score.set(value)). */
+    public void onStatSet(Player p, String stat, int value) {
+        ObjectiveCriteria c = ObjectiveCriteria.forStat(stat);
+        if (c != null) forAllBoards(c, ScoreHolder.of(p), s -> s.set(value));
+    }
+
     /** 바닐라 ServerPlayer.resetStat 의 forAllObjectives(stat, …, ScoreAccess::reset). */
     public void onStatReset(Player p, String stat) {
         ObjectiveCriteria c = ObjectiveCriteria.forStat(stat);

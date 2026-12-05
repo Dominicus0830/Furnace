@@ -111,36 +111,6 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @Override
     public String getStatisticCriteriaKey(org.bukkit.Statistic statistic) {
         if (statistic.getType() != org.bukkit.Statistic.Type.UNTYPED) return "minecraft.custom:minecraft." + statistic.getKey().getKey();
-        return "minecraft.custom:minecraft." + vanillaCustomStat(statistic);
-    }
-
-    /** Bukkit 이름이 바닐라 사용자 통계 이름과 다른 것만 적는다(나머지는 소문자 이름 그대로). 열거형 switch 는 합성 $1 이 Paper 익명 클래스와 겹쳐 문자열로. */
-    private static String vanillaCustomStat(org.bukkit.Statistic statistic) {
-        return switch (statistic.name()) {
-            case "DROP_COUNT" -> "drop";
-            case "PLAY_ONE_MINUTE" -> "play_time";
-            case "CAKE_SLICES_EATEN" -> "eat_cake_slice";
-            case "CAULDRON_FILLED" -> "fill_cauldron";
-            case "CAULDRON_USED" -> "use_cauldron";
-            case "ARMOR_CLEANED" -> "clean_armor";
-            case "BANNER_CLEANED" -> "clean_banner";
-            case "BREWINGSTAND_INTERACTION" -> "interact_with_brewingstand";
-            case "BEACON_INTERACTION" -> "interact_with_beacon";
-            case "DROPPER_INSPECTED" -> "inspect_dropper";
-            case "HOPPER_INSPECTED" -> "inspect_hopper";
-            case "DISPENSER_INSPECTED" -> "inspect_dispenser";
-            case "NOTEBLOCK_PLAYED" -> "play_noteblock";
-            case "NOTEBLOCK_TUNED" -> "tune_noteblock";
-            case "FLOWER_POTTED" -> "pot_flower";
-            case "TRAPPED_CHEST_TRIGGERED" -> "trigger_trapped_chest";
-            case "ENDERCHEST_OPENED" -> "open_enderchest";
-            case "ITEM_ENCHANTED" -> "enchant_item";
-            case "RECORD_PLAYED" -> "play_record";
-            case "FURNACE_INTERACTION" -> "interact_with_furnace";
-            case "CRAFTING_TABLE_INTERACTION" -> "interact_with_crafting_table";
-            case "CHEST_OPENED" -> "open_chest";
-            case "SHULKER_BOX_OPENED" -> "open_shulker_box";
-            default -> statistic.getKey().getKey();
-        };
+        return "minecraft.custom:minecraft." + org.domi.furnace.compat.paper.BukkitStatistics.vanillaCustomStat(statistic);
     }
 }

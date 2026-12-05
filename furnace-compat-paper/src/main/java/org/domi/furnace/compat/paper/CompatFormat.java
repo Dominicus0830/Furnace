@@ -80,6 +80,13 @@ public final class CompatFormat implements PluginFormat {
     @Override
     public void worldsReady(org.domi.furnace.api.Furnace server) { Compat.revealWorldsAfterStartup(server); }
 
+    /** Paper CraftServer.enablePlugins(POSTWORLD): 플러그인을 다 켠 뒤 Bukkit·바닐라 기본 권한(bukkit.*·minecraft.*)을 올린다. 플러그인이 먼저 올린 같은 이름은 그대로 둔다. */
+    @Override
+    public void pluginsEnabled(org.domi.furnace.api.Furnace server) {
+        org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
+        org.bukkit.craftbukkit.util.permissions.CraftDefaultPermissions.registerCorePermissions();
+    }
+
     /** 기본 월드의 Bukkit 생성기·공급자(T-219, bukkit.yml worlds.<이름>.generator 자리). */
     @Override
     public org.domi.furnace.api.worldgen.DefaultWorldGeneration defaultWorldGeneration(org.domi.furnace.api.Furnace server,

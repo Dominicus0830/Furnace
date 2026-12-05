@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.bukkit.Bukkit;
+import org.bukkit.Server;
 import org.bukkit.command.CommandMap;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -63,6 +64,7 @@ class SimplePluginManagerTest {
             import java.lang.reflect.*;
             import java.util.Map;
             import org.bukkit.Bukkit;
+import org.bukkit.Server;
             import org.bukkit.command.*;
             import org.bukkit.plugin.*;
             import org.bukkit.plugin.java.JavaPlugin;
@@ -402,6 +404,46 @@ class SimplePluginManagerTest {
             assertTrue(got(tp, "hello-use"));
             assertFalse(got(tp, "hello-admin"));
             assertFalse(got(tp, "hello-none"));
+        }
+    }
+    /** Paper CraftServer.enablePlugins(POSTWORLD): 플러그인을 다 켠 뒤 bukkit.*·minecraft.* 기본 권한을 같은 이름·기본값·자식으로 올리고, broadcastMessage 는 bukkit.broadcast.user 로 간다. */
+    @Test
+    void corePermissionsFollowPaper() throws Exception {
+        try (FurnaceTestServer server = start(); TestPlayer tp = server.join("Dana")) {
+            PluginManager pm = Bukkit.getPluginManager();
+            Permission craft = pm.getPermission("craftbukkit");
+            assertNotNull(craft);
+            assertEquals(PermissionDefault.OP, craft.getDefault());
+            assertEquals(Set.of("bukkit.command", "bukkit.broadcast"), craft.getChildren().keySet());
+            assertEquals(Set.of("bukkit.broadcast.admin", "bukkit.broadcast.user"), pm.getPermission("bukkit.broadcast").getChildren().keySet());
+            assertEquals(PermissionDefault.TRUE, pm.getPermission("bukkit.broadcast.user").getDefault());
+            assertEquals(PermissionDefault.OP, pm.getPermission("bukkit.command.reload").getDefault());
+            assertNull(pm.getPermission("craftcraftbukkit"), "Bukkit 은 legacy 권한을 만들기만 하고 올리지 않는다");
+            Permission mc = pm.getPermission("minecraft");
+            assertEquals(Set.of("minecraft.command", "minecraft.nbt.place", "minecraft.nbt.copy", "minecraft.debugstick", "minecraft.commandblock"),
+                    mc.getChildren().keySet(), "debugstick.always 는 부모 없이 올린다");
+            Map<String, Boolean> cmds = pm.getPermission("minecraft.command").getChildren();
+            assertEquals(79, cmds.size());
+            assertTrue(cmds.containsKey("minecraft.admin.command_feedback"));
+            assertEquals(PermissionDefault.TRUE, pm.getPermission("minecraft.command.me").getDefault());
+            assertEquals(PermissionDefault.FALSE, pm.getPermission("minecraft.debugstick.always").getDefault());
+
+            Player dana = Bukkit.getPlayerExact("Dana");
+            assertFalse(dana.isOp());
+            assertTrue(dana.hasPermission("bukkit.command.version"));
+            assertTrue(dana.hasPermission("minecraft.command.trigger"));
+            assertFalse(dana.hasPermission("minecraft.command.gamemode"));
+            var console = Bukkit.getConsoleSender();
+            assertTrue(console.hasPermission("minecraft.command.gamemode"));
+            assertTrue(console.hasPermission("bukkit.broadcast.admin"));
+            assertFalse(console.hasPermission("minecraft.debugstick.always"));
+
+            assertEquals(2, Bukkit.broadcastMessage("hello-everyone"), "Dana + 콘솔(bukkit.broadcast.user 기본값 참)");
+            assertEquals(1, Bukkit.broadcast("hello-admins", Server.BROADCAST_CHANNEL_ADMINISTRATIVE), "콘솔만");
+            dana.sendMessage("core-perm-end");
+            tp.awaitMessage(m -> m.contains("core-perm-end"));
+            assertTrue(got(tp, "hello-everyone"));
+            assertFalse(got(tp, "hello-admins"));
         }
     }
 }
