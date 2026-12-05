@@ -39,6 +39,21 @@ public final class NmsEntityFields {
     /** 바닐라 {@code Entity.random}: 서버 엔티티 난수를 그대로 돌리는 보기(엔티티마다 같은 객체). 호출마다 주인 스레드 검사. */
     public static net.minecraft.util.RandomSource random(net.minecraft.world.entity.Entity self) { return self.furnaceRandomField(); }
 
+    /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
+    public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
+
+    /** 바닐라 {@code Entity.vehicle}: 탄 탈것(없으면 null). */
+    public static net.minecraft.world.entity.Entity vehicle(net.minecraft.world.entity.Entity self) { return self.getVehicle(); }
+
+    /** 바닐라 {@code Entity.passengers}: 지금 바로 탄 승객의 변경 불가 목록(읽을 때마다 새 사본). */
+    public static com.google.common.collect.ImmutableList passengers(net.minecraft.world.entity.Entity self) { return self.furnacePassengersField(); }
+
+    /** 바닐라 {@code Player.abilities}: 서버 값을 비춘 능력 보기(손 getAbilities 와 같은 객체). 접속한 플레이어(서버 플레이어)만. */
+    public static net.minecraft.world.entity.player.Abilities abilities(net.minecraft.world.entity.player.Player self) {
+        if (self instanceof net.minecraft.server.level.ServerPlayer sp) return sp.getAbilities();
+        throw new UnsupportedNmsCall("Player.abilities", "only server players have abilities here");
+    }
+
     public static Object named(net.minecraft.world.entity.Entity self, String key) {
         return self.furnaceNamedField(key, key);
     }

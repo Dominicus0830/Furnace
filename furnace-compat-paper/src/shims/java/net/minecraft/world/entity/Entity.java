@@ -400,6 +400,13 @@ class Entity {
         return v == null ? null : byUuid(v, "Entity#getVehicle");
     }
 
+    /** 호환 모듈 전용: 바닐라 {@code passengers} 필드 값(필드 리다이렉트) — 지금 바로 탄 승객의 변경 불가 목록 사본(탄 순서). */
+    public com.google.common.collect.ImmutableList<Entity> furnacePassengersField() {
+        Detached d = detached;
+        if (d != null) return com.google.common.collect.ImmutableList.copyOf(d.passengersCopy());
+        return com.google.common.collect.ImmutableList.copyOf(passengersNow("Entity.passengers"));
+    }
+
     /** 바닐라 isPassenger: 탈것이 있는가. */
     public boolean isPassenger() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#isPassenger");

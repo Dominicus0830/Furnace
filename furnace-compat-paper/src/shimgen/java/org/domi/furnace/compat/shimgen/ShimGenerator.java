@@ -897,9 +897,9 @@ public final class ShimGenerator {
                 sb.append("    public static ").append(type).append(" get$").append(stem).append('(').append(self).append(" self) {\n");
                 sb.append("        if (self == null) throw new NullPointerException(\"Cannot read field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
                 boolean server = s.target().equals(ShimSpec.SERVER_FIELD);
-                String boxed = server ? BOXES.get(f.desc()) : null;
+                String boxed = server ? (f.desc().equals("Ljava/util/UUID;") ? "java.util.UUID" : BOXES.get(f.desc())) : null;
                 if (server && (boxed == null || n.indexOf('$') >= 0)) {
-                    problems.add(s.where() + ": => server links primitive fields of top-level entity classes only: " + n + "#" + f.name() + ":" + f.desc());
+                    problems.add(s.where() + ": => server links primitive (or UUID) fields of top-level entity classes only: " + n + "#" + f.name() + ":" + f.desc());
                     continue;
                 }
                 String key = JavaTypes.simple(n) + "#" + f.name();

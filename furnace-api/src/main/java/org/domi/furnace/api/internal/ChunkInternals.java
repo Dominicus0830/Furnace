@@ -1118,13 +1118,13 @@ public interface ChunkInternals {
         /** 엔티티 난수 보기(바닐라 {@code Entity.random} — 호환 필드 리다이렉트). 돌려줌: {@link EntityRandomView}(서버 엔티티의 난수 그 자체, 사본 아님). */
         record GetRandom() implements EntityEdit {}
 
-        /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
+        /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
         record SetNamedField(String key, Object value) implements EntityEdit, EntityOp {
             public SetNamedField {
                 java.util.Objects.requireNonNull(key, "key");
-                if (!(value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
+                if (!(value == null || value instanceof java.util.UUID || value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
                         || value instanceof Long || value instanceof Float || value instanceof Double)) {
-                    throw new IllegalArgumentException(key + " takes a primitive value: " + value);
+                    throw new IllegalArgumentException(key + " takes a primitive or UUID value: " + value);
                 }
             }
         }

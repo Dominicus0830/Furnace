@@ -9,7 +9,7 @@ import org.domi.furnace.server.entity.Entity;
 
 /**
  * 필드 리다이렉트의 {@code server} 대상: 호환 명세가 고른 바닐라 원시형 인스턴스 필드를 서버 엔티티 클래스의 같은 이름 필드로 읽고 쓴다.
- * key {@code "단순클래스이름#필드"} → {@code org.domi.furnace.server.entity.<단순클래스이름>} 이 선언한 같은 이름 원시형 인스턴스 필드.
+ * key {@code "단순클래스이름#필드"} → {@code org.domi.furnace.server.entity.<단순클래스이름>} 이 선언한 같은 이름 원시형(또는 불변 UUID) 인스턴스 필드.
  * 쓰기는 바닐라 필드 대입처럼 값만 바꾼다(부수 효과 없음). 스레드 규칙은 부르는 쪽({@link ChunkInternalsImpl} 의 엔티티 편집 — 주인 스레드)이 지킨다.
  */
 public final class NamedEntityFields {
@@ -34,7 +34,7 @@ public final class NamedEntityFields {
         Slot s = slot(key);
         check(e, s, key);
         if (!s.writable) throw new IllegalArgumentException(key + " is final");
-        if (value == null || s.boxed != value.getClass()) {
+        if (value == null ? s.type.isPrimitive() : s.boxed != value.getClass()) {
             throw new IllegalArgumentException(key + " takes " + s.type + ": " + value);
         }
         s.handle.set(e, value);
@@ -60,7 +60,7 @@ public final class NamedEntityFields {
             Class<?> c = Class.forName(PKG + key.substring(0, h), false, NamedEntityFields.class.getClassLoader());
             if (!Entity.class.isAssignableFrom(c)) throw new IllegalArgumentException("not a server entity class: " + key);
             Field f = c.getDeclaredField(key.substring(h + 1));
-            if (Modifier.isStatic(f.getModifiers()) || !f.getType().isPrimitive()) throw new IllegalArgumentException("not a primitive instance field: " + key);
+            if (Modifier.isStatic(f.getModifiers()) || !(f.getType().isPrimitive() || f.getType() == java.util.UUID.class)) throw new IllegalArgumentException("not a primitive or UUID instance field: " + key);
             VarHandle vh = MethodHandles.privateLookupIn(c, MethodHandles.lookup()).unreflectVarHandle(f);
             return new Slot(c, vh, f.getType(), java.lang.invoke.MethodType.methodType(f.getType()).wrap().returnType(), !Modifier.isFinal(f.getModifiers()));
         } catch (ClassNotFoundException | NoSuchFieldException | IllegalAccessException x) {
