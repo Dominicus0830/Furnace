@@ -117,8 +117,16 @@ public final class ShimScoreboardProbe {
             check(out, "formatted name", "[R] alice", t.getFormattedName(Component.literal("alice")).getString());
             throwsA(out, "leave the wrong team", IllegalStateException.class, () -> sb.removePlayerFromTeam("alice", sb.addPlayerTeam("blue")));
             check(out, "leave", true, sb.removePlayerFromTeam("alice"));
+            check(out, "bulk join", true, sb.addPlayersToTeam(List.of("x", "y"), t));
+            check(out, "server bulk members", List.of("x", "y"), real.team("red").players().stream().sorted().toList());
+            sb.removePlayersFromTeam(List.of("x", "y"), t);
+            check(out, "bulk leave", null, sb.getPlayersTeam("x"));
             sb.removePlayerTeam(t);
             check(out, "team removed", null, sb.getPlayerTeam("red"));
+
+            // Bukkit 점수판의 NMS 손잡이(Paper CraftScoreboard#getHandle)
+            var manager = org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get();
+            check(out, "bukkit main handle", true, manager.getMainScoreboard().getHandle() == sb);
 
             sb.removeObjective(o);
             sb.removeObjective(hp);

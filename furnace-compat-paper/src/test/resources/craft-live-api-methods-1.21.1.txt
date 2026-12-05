@@ -21,7 +21,7 @@ org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$9 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftRaid 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftRegionAccessor 38 14d53f5c3e0dc376
 org/bukkit/craftbukkit/CraftRegistry 6 2561a56062a208ed
-org/bukkit/craftbukkit/CraftServer 60 7ba9df046393f9e2
+org/bukkit/craftbukkit/CraftServer 62 222f9a21e79f568b
 org/bukkit/craftbukkit/CraftServer$5 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 0 e3b0c44298fc1c14
@@ -480,7 +480,7 @@ org/bukkit/craftbukkit/entity/CraftPiglin 87 91c6d6100f641f85
 org/bukkit/craftbukkit/entity/CraftPiglinAbstract 87 91c6d6100f641f85
 org/bukkit/craftbukkit/entity/CraftPiglinBrute 87 91c6d6100f641f85
 org/bukkit/craftbukkit/entity/CraftPillager 87 91c6d6100f641f85
-org/bukkit/craftbukkit/entity/CraftPlayer 185 cc3c9db9713d3730
+org/bukkit/craftbukkit/entity/CraftPlayer 186 4c4327a41b2615d1
 org/bukkit/craftbukkit/entity/CraftPlayer$2 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftPolarBear 87 91c6d6100f641f85
 org/bukkit/craftbukkit/entity/CraftProjectile 81 2fcf949fce968118
@@ -685,12 +685,12 @@ org/bukkit/craftbukkit/scheduler/CraftScheduler 35 859fc6fa40ac0815
 org/bukkit/craftbukkit/scheduler/CraftScheduler$3 5 0d40f38ceba5134a
 org/bukkit/craftbukkit/scheduler/CraftScheduler$5 5 0d40f38ceba5134a
 org/bukkit/craftbukkit/scheduler/CraftTask 5 0d40f38ceba5134a
-org/bukkit/craftbukkit/scoreboard/CraftCriteria 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/scoreboard/CraftObjective 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/scoreboard/CraftScore 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/scoreboard/CraftScoreboard 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/scoreboard/CraftScoreboardManager 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/scoreboard/CraftTeam 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/scoreboard/CraftCriteria 3 a3ef360ad331bf3e
+org/bukkit/craftbukkit/scoreboard/CraftObjective 19 7f9882b9cb18ab62
+org/bukkit/craftbukkit/scoreboard/CraftScore 12 26fc1f97511c2dab
+org/bukkit/craftbukkit/scoreboard/CraftScoreboard 29 f91ec2e2f9606927
+org/bukkit/craftbukkit/scoreboard/CraftScoreboardManager 2 51cf11d61cfa2c12
+org/bukkit/craftbukkit/scoreboard/CraftTeam 48 8e2981681eca12aa
 org/bukkit/craftbukkit/structure/CraftPalette 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/structure/CraftStructure 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/structure/CraftStructureManager 0 e3b0c44298fc1c14

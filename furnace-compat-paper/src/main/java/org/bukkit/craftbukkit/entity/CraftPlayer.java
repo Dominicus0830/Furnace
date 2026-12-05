@@ -175,6 +175,16 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void kickPlayer(String message) { handle.kick(message == null ? org.domi.furnace.api.text.Text.empty() : Compat.text(message)); }
 
+    @Override
+    public org.bukkit.scoreboard.Scoreboard getScoreboard() { return org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get().getPlayerBoard(this); }
+
+    /** Paper setScoreboard: 접속이 끊기는 중이면(경합) 조용히 넘어간다 — Paper 도 그 검사를 뺐다. */
+    @Override
+    public void setScoreboard(org.bukkit.scoreboard.Scoreboard scoreboard) {
+        com.google.common.base.Preconditions.checkArgument(scoreboard != null, "Scoreboard cannot be null");
+        org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get().setPlayerBoard(this, scoreboard);
+    }
+
     /** Paper kick(Component)(NMS shim 5e-3 — Axiom 이 쓴다): Adventure 글을 JSON 으로 옮겨 그대로 이유로 보낸다. */
     @Override
     public void kick(net.kyori.adventure.text.Component message) {

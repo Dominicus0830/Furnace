@@ -192,4 +192,10 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     /** 보스 막대(처음엔 보이고 보는 사람이 없다). Furnace 보스 막대(org.domi.furnace.api.bossbar.BossBar) 위에 있다. */
     org.bukkit.boss.BossBar createBossBar(String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags);
+
+    /** 점수판 관리자(주 점수판·새 점수판). 서버 점수판(바닐라 명령·저장과 같은 것) 위에 있다. */
+    org.bukkit.scoreboard.ScoreboardManager getScoreboardManager();
+
+    /** 이름으로 점수판 기준(모르는 이름은 dummy 처럼 동작). */
+    org.bukkit.scoreboard.Criteria getScoreboardCriteria(String name);
 }

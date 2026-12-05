@@ -4784,6 +4784,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     msg = core.events().call(new org.domi.furnace.api.event.player.PlayerQuitEvent(core.plugins().player(p), msg, quit)).quitMessage();
                 }
                 core.customBossEvents().onPlayerDisconnect(p);
+                core.scoreboards().playerLeft(p.uuid());   // Paper PlayerList.remove 의 getScoreboardManager().removePlayer
                 if (p.apiHandle() instanceof org.domi.furnace.server.plugin.PlayerHandle ph) ph.dispose();   // 플러그인 보스바·사이드바 구독 정리
                 world.playerOffline(p.entityId());   // 방송 대상에서 먼저 뺀다(바닐라: 퇴장자는 자기 퇴장 메시지를 받지 않는다)
                 p.markDisconnected();

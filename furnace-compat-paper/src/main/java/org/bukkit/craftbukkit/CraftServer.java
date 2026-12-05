@@ -153,6 +153,12 @@ public final class CraftServer implements Server {
     }
 
     @Override
+    public org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager getScoreboardManager() { return org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get(); }
+
+    @Override
+    public org.bukkit.scoreboard.Criteria getScoreboardCriteria(String name) { return org.bukkit.craftbukkit.scoreboard.CraftCriteria.getFromBukkit(name); }
+
+    @Override
     public String getName() { return "Furnace"; }
 
     @Override

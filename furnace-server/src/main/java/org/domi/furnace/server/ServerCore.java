@@ -97,7 +97,9 @@ public final class ServerCore {
         this.customBossEvents = new org.domi.furnace.server.bossbar.CustomBossEvents(this::playerByUuid);
         this.customBossEvents.load(levelData.customBossEventsData());
         this.scheduledEvents.load(levelData.scheduledEventsData());
-        this.scoreboard = org.domi.furnace.server.scores.ServerScoreboard.open(this::players, world.worldDir());
+        this.scoreboards = new org.domi.furnace.server.scores.PlayerScoreboards(this::players);
+        this.scoreboard = org.domi.furnace.server.scores.ServerScoreboard.open(scoreboards::mainViewers, world.worldDir());   // 주 점수판 패킷은 주 점수판을 보는 플레이어에게만
+        scoreboards.main(scoreboard);
         this.commands = new Commands(this);
         this.functions = new org.domi.furnace.server.function.FunctionManager(this,
                 (org.domi.furnace.api.concurrent.ThreadOwner) scheduler.global(), org.domi.furnace.server.function.FunctionLibrary.EMPTY);
@@ -118,6 +120,10 @@ public final class ServerCore {
 
     /** 서버 점수판(모든 차원이 함께 쓴다). */
     public org.domi.furnace.server.scores.ServerScoreboard scoreboard() { return scoreboard; }
+    private final org.domi.furnace.server.scores.PlayerScoreboards scoreboards;
+
+    /** 플러그인 점수판·플레이어별 점수판(Paper CraftScoreboardManager). */
+    public org.domi.furnace.server.scores.PlayerScoreboards scoreboards() { return scoreboards; }
     private final org.domi.furnace.server.bossbar.CustomBossEvents customBossEvents;
 
     /** /bossbar 로 만든 커스텀 보스바. */
