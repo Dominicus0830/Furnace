@@ -358,3 +358,31 @@ class net.minecraft.world.entity.npc.Villager = entity.Villager kind=entity
   wantsToSpawnGolem(J)Z -> wantsToSpawnGolem check=entity
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
   isInWater()Z -> isInWater check=entity
+# 11차(12-05): 서버에 같은 일을 하는 메서드가 없던 Entity 접근자를 Paper 바이트코드 그대로 채워(getX/Y/Z(scale)·getRandomX/Y/Z·canBeHitByProjectile·distanceToSqr·getFluidJumpThreshold·getGravity·isDescending·isDiscrete·isInLiquid·isUnderWater·showVehicleHealth·shouldShowName, LivingEntity.getDefaultGravity) 줄로 잇고,
+#   이미 있던 읽기(hasCustomName·isVehicle·isCurrentlyGlowing·Mob.isPersistenceRequired·setPersistenceRequired·setXxa/Yya/Zza·Bee.hasSavedFlowerPos)도 잇는다.
+#   뺀 것: Entity.isEffectiveAi(서버 LivingEntity·Mob 가 protected 로 따로 정의), Entity.isInWall·shouldBeSaved(충돌 도우미·청크 시스템 의존), isVisuallyCrawling(isVisuallySwimming 없음).
+class net.minecraft.world.entity.Entity = entity.Entity kind=entity
+  canBeHitByProjectile()Z -> canBeHitByProjectile check=entity
+  distanceToSqr(DDD)D -> distanceToSqr check=entity
+  getFluidJumpThreshold()D -> getFluidJumpThreshold check=entity
+  getGravity()D -> getGravity check=entity
+  getRandomX(D)D -> getRandomX check=entity
+  getRandomY()D -> getRandomY check=entity
+  getRandomZ(D)D -> getRandomZ check=entity
+  isDescending()Z -> isDescending check=entity
+  isDiscrete()Z -> isDiscrete check=entity
+  isInLiquid()Z -> isInLiquid check=entity
+  isUnderWater()Z -> isUnderWater check=entity
+  showVehicleHealth()Z -> showVehicleHealth check=entity
+  shouldShowName()Z -> shouldShowName check=entity
+  hasCustomName()Z -> hasCustomName check=entity
+  isVehicle()Z -> isVehicle check=entity
+  isCurrentlyGlowing()Z -> isCurrentlyGlowing check=entity
+class net.minecraft.world.entity.Mob = entity.Mob kind=entity
+  isPersistenceRequired()Z -> isPersistenceRequired check=entity
+  setPersistenceRequired()V -> setPersistenceRequired check=entity
+  setXxa(F)V -> setXxa check=entity
+  setYya(F)V -> setYya check=entity
+  setZza(F)V -> setZza check=entity
+class net.minecraft.world.entity.animal.Bee = entity.Bee kind=entity
+  hasSavedFlowerPos()Z -> hasSavedFlowerPos check=entity
