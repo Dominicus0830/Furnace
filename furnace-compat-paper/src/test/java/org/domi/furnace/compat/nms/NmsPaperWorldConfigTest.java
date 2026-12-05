@@ -45,6 +45,53 @@ class NmsPaperWorldConfigTest {
         return level.paperConfig();
     }
 
+    /** Paper 전역 설정: 기본값은 Paper jar 그대로, 서버 설정과 같은 뜻의 칸(프록시·아이템 길이 제한)은 서버 값. */
+    @Test
+    void globalConfigurationMirrorsTheServer() {
+        var g = io.papermc.paper.configuration.GlobalConfiguration.get();
+        assertSame(g, io.papermc.paper.configuration.GlobalConfiguration.get());
+        assertFalse(g.proxies.velocity.enabled);
+        assertEquals("", g.proxies.velocity.secret);
+        assertFalse(g.proxies.proxyProtocol);
+        assertEquals(Integer.MAX_VALUE, g.itemValidation.displayName, "Furnace 기본은 길이 제한 없음(바닐라)");
+        assertEquals(Integer.MAX_VALUE, g.itemValidation.book.title);
+        assertSame(IntOr.Disabled.DISABLED, g.itemValidation.bookSize.pageMax);
+        assertEquals(29, g.version);
+        assertEquals(5, g.misc.maxJoinsPerTick);
+        assertEquals(20, g.playerAutoSave.maxPerTick(), "rate -1·maxPerTick -1 → 20");
+        assertTrue(g.packetLimiter.allPackets.isEnabled());
+        var recipe = g.packetLimiter.overrides.get(net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket.class);
+        assertEquals(io.papermc.paper.configuration.GlobalConfiguration.PacketLimiter.PacketLimit.ViolateAction.DROP, recipe.action());
+        assertEquals(5.0, recipe.maxPacketRate());
+        assertFalse(g.blockUpdates.disableNoteblockUpdates);
+        var gson = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson();
+        assertEquals("{\"translate\":\"multiplayer.disconnect.flying\"}", gson.serialize(g.messages.kick.flyingPlayer));
+        assertEquals("{\"color\":\"red\",\"translate\":\"disconnect.exceeded_packet_rate\"}", gson.serialize(g.packetLimiter.kickMessage));
+
+        var core = server.internals();
+        String secretBefore = core.velocitySecret();
+        var limitsBefore = core.connectionLimits();
+        var props = new java.util.Properties();
+        props.setProperty("proxy-protocol", "true");
+        props.setProperty("limits.item.display-name", "100");
+        props.setProperty("limits.item.book-page", "2000");
+        props.setProperty("limits.item.book-author", "16");
+        core.proxyAndLimits("s3cret", org.domi.furnace.server.net.ConnectionLimits.fromProperties(props, w -> { }));
+        try {
+            var c = io.papermc.paper.configuration.GlobalConfiguration.furnaceCurrent();
+            assertTrue(c.proxies.velocity.enabled);
+            assertEquals("s3cret", c.proxies.velocity.secret);
+            assertTrue(c.proxies.proxyProtocol);
+            assertEquals(100, c.itemValidation.displayName);
+            assertEquals(Integer.MAX_VALUE, c.itemValidation.loreLine);
+            assertEquals(2000, c.itemValidation.book.page);
+            assertEquals(16, c.itemValidation.book.author);
+            assertEquals(Bukkit.getOnlineMode() || true, c.proxies.isProxyOnlineMode(), "Velocity 켜짐 + 프록시 정품 인증(기본 참)");
+        } finally {
+            core.proxyAndLimits(secretBefore, limitsBefore);
+        }
+    }
+
     @Test
     void sectionsHavePaperDefaults() {
         WorldConfiguration c = config();
