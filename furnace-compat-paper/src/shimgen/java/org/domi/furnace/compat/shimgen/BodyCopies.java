@@ -331,8 +331,14 @@ final class BodyCopies {
 
     /** 복사 범위: NMS 와 바닐라 jar 의 Mojang 수학. CraftBukkit 은 T-264 계층 규칙(살아 있는 API 기록 등)을 따로 거치므로 넣지 않는다. */
     private static boolean copyScope(String n) {
-        return n.startsWith("net/minecraft/") || n.startsWith("com/mojang/math/");
+        return n.startsWith("net/minecraft/") || n.startsWith("com/mojang/math/") || PAPER_PURE.contains(n);
     }
+
+    /**
+     * NMS 클래스가 상속하는 Paper 클래스 가운데 서버·Bukkit 에 닿지 않는 순수 계산(필드·NMS 호출뿐)이라 몸통을 그대로 옮겨도 되는 것.
+     * RecipeBookExactChoiceRecipe: 조합법(ShapedRecipe·ShapelessRecipe·AbstractCookingRecipe …)의 상위 — 생성자가 던지면 조합법 생성자가 다 막힌다.
+     */
+    static final Set<String> PAPER_PURE = Set.of("io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 
