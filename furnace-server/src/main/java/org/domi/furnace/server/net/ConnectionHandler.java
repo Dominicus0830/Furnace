@@ -484,13 +484,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     // ------------------------------------------------------------------ 채팅(바닐라 ServerGamePacketListenerImpl)
 
-    private static boolean isChatMessageIllegal(String s) {
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\u00a7' || c < ' ' || c == 127) return true;
-        }
-        return false;
-    }
+    private static boolean isChatMessageIllegal(String s) { return org.domi.furnace.server.chat.ChatCharacters.isChatMessageIllegal(s); }
 
     /**
      * 바닐라 tryHandleChat: 금지 문자면 끊고, 채팅을 숨긴 설정이면 알리고, 아니면 이 연결의 채팅 사슬(T-035)에 넣는다.
