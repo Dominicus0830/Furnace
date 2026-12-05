@@ -191,6 +191,9 @@ class ServerLevel {
 
     public MinecraftServer getServer() { return MinecraftServer.getServer(); }
 
+    /** 바닐라 getScoreboard: 서버의 주 점수판. */
+    public net.minecraft.server.ServerScoreboard getScoreboard() { return getServer().getScoreboard(); }
+
     // ------------------------------------------------------------------ 시간·날씨·규칙 (NMS shim 5c — Axiom 월드 속성)
 
     /** 바닐라 날씨 순환 범위(맑음·비 기다림, 비 길이, 천둥 길이 — 틱). */
