@@ -168,4 +168,7 @@ public interface Internals {
 
     /** 지형지물 배치 다리(T-211). 호환 계층의 NMS ConfiguredFeature·PlacedFeature#place 용이다(불안정). */
     default FeatureInternals features() { throw new UnsupportedOperationException("features"); }
+
+    /** 서버 주 점수판(호환 계층의 NMS 점수판 다리). */
+    default ScoreboardInternals scoreboards() { throw new UnsupportedOperationException("scoreboards"); }
 }

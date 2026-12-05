@@ -187,6 +187,25 @@ F	net/minecraft/server/MinecraftServer	console	Lorg/bukkit/command/ConsoleComman
 F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
 C	net/minecraft/server/ServerInfo	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/ServerInterface	1537	java/lang/Object	net/minecraft/server/ServerInfo	-	-	paper-server-1.21.1
+C	net/minecraft/server/ServerScoreboard	33	net/minecraft/world/scores/Scoreboard	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/ServerScoreboard
+M	net/minecraft/server/ServerScoreboard	<init>	(Lnet/minecraft/server/MinecraftServer;)V	1	-
+M	net/minecraft/server/ServerScoreboard	addPlayerToTeam	(Ljava/lang/String;Lnet/minecraft/world/scores/PlayerTeam;)Z	1	-
+M	net/minecraft/server/ServerScoreboard	addPlayersToTeam	(Ljava/util/Collection;Lnet/minecraft/world/scores/PlayerTeam;)Z	1	(Ljava/util/Collection<Ljava/lang/String;>;Lnet/minecraft/world/scores/PlayerTeam;)Z
+M	net/minecraft/server/ServerScoreboard	getObjectiveDisplaySlotCount	(Lnet/minecraft/world/scores/Objective;)I	1	-
+M	net/minecraft/server/ServerScoreboard	onObjectiveAdded	(Lnet/minecraft/world/scores/Objective;)V	1	-
+M	net/minecraft/server/ServerScoreboard	onObjectiveChanged	(Lnet/minecraft/world/scores/Objective;)V	1	-
+M	net/minecraft/server/ServerScoreboard	onObjectiveRemoved	(Lnet/minecraft/world/scores/Objective;)V	1	-
+M	net/minecraft/server/ServerScoreboard	onPlayerRemoved	(Lnet/minecraft/world/scores/ScoreHolder;)V	1	-
+M	net/minecraft/server/ServerScoreboard	onPlayerScoreRemoved	(Lnet/minecraft/world/scores/ScoreHolder;Lnet/minecraft/world/scores/Objective;)V	1	-
+M	net/minecraft/server/ServerScoreboard	onScoreChanged	(Lnet/minecraft/world/scores/ScoreHolder;Lnet/minecraft/world/scores/Objective;Lnet/minecraft/world/scores/Score;)V	4	-
+M	net/minecraft/server/ServerScoreboard	onScoreLockChanged	(Lnet/minecraft/world/scores/ScoreHolder;Lnet/minecraft/world/scores/Objective;)V	4	-
+M	net/minecraft/server/ServerScoreboard	onTeamAdded	(Lnet/minecraft/world/scores/PlayerTeam;)V	1	-
+M	net/minecraft/server/ServerScoreboard	onTeamChanged	(Lnet/minecraft/world/scores/PlayerTeam;)V	1	-
+M	net/minecraft/server/ServerScoreboard	onTeamRemoved	(Lnet/minecraft/world/scores/PlayerTeam;)V	1	-
+M	net/minecraft/server/ServerScoreboard	removePlayerFromTeam	(Ljava/lang/String;Lnet/minecraft/world/scores/PlayerTeam;)V	1	-
+M	net/minecraft/server/ServerScoreboard	removePlayersFromTeam	(Ljava/util/Collection;Lnet/minecraft/world/scores/PlayerTeam;)V	1	(Ljava/util/Collection<Ljava/lang/String;>;Lnet/minecraft/world/scores/PlayerTeam;)V
+M	net/minecraft/server/ServerScoreboard	setDisplayObjective	(Lnet/minecraft/world/scores/DisplaySlot;Lnet/minecraft/world/scores/Objective;)V	1	-
 C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedPlayerList	33	net/minecraft/server/players/PlayerList	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedServer	33	net/minecraft/server/MinecraftServer	net/minecraft/server/ServerInterface	-	-	paper-server-1.21.1
@@ -2666,7 +2685,156 @@ C	net/minecraft/world/level/storage/loot/parameters/LootContextParams	33	java/la
 C	net/minecraft/world/phys/shapes/DiscreteVoxelShape	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/phys/shapes/DiscreteVoxelShape
 M	net/minecraft/world/phys/shapes/DiscreteVoxelShape	isEmpty	()Z	1	-
+C	net/minecraft/world/scores/DisplaySlot	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/scores/DisplaySlot;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
+E	net/minecraft/world/scores/DisplaySlot	19
+F	net/minecraft/world/scores/DisplaySlot	BELOW_NAME	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	LIST	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	SIDEBAR	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_AQUA	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_BLACK	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_BLUE	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_DARK_AQUA	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_DARK_BLUE	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_DARK_GRAY	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_DARK_GREEN	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_DARK_PURPLE	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_DARK_RED	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_GOLD	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_GRAY	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_GREEN	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_LIGHT_PURPLE	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_RED	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_WHITE	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+F	net/minecraft/world/scores/DisplaySlot	TEAM_YELLOW	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
+C	net/minecraft/world/scores/Objective	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/scores/Objective
+M	net/minecraft/world/scores/Objective	<init>	(Lnet/minecraft/world/scores/Scoreboard;Ljava/lang/String;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria$RenderType;ZLnet/minecraft/network/chat/numbers/NumberFormat;)V	1	-
+M	net/minecraft/world/scores/Objective	displayAutoUpdate	()Z	1	-
+M	net/minecraft/world/scores/Objective	getCriteria	()Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;	1	-
+M	net/minecraft/world/scores/Objective	getDisplayName	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/scores/Objective	getFormattedDisplayName	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/scores/Objective	getName	()Ljava/lang/String;	1	-
+M	net/minecraft/world/scores/Objective	getRenderType	()Lnet/minecraft/world/scores/criteria/ObjectiveCriteria$RenderType;	1	-
+M	net/minecraft/world/scores/Objective	getScoreboard	()Lnet/minecraft/world/scores/Scoreboard;	1	-
+M	net/minecraft/world/scores/Objective	numberFormat	()Lnet/minecraft/network/chat/numbers/NumberFormat;	1	-
+M	net/minecraft/world/scores/Objective	numberFormatOrDefault	(Lnet/minecraft/network/chat/numbers/NumberFormat;)Lnet/minecraft/network/chat/numbers/NumberFormat;	1	-
+M	net/minecraft/world/scores/Objective	setDisplayAutoUpdate	(Z)V	1	-
+M	net/minecraft/world/scores/Objective	setDisplayName	(Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/world/scores/Objective	setNumberFormat	(Lnet/minecraft/network/chat/numbers/NumberFormat;)V	1	-
+M	net/minecraft/world/scores/Objective	setRenderType	(Lnet/minecraft/world/scores/criteria/ObjectiveCriteria$RenderType;)V	1	-
+C	net/minecraft/world/scores/PlayerScoreEntry	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/world/scores/PlayerScoreEntry	owner	Ljava/lang/String;	-
+R	net/minecraft/world/scores/PlayerScoreEntry	value	I	-
+R	net/minecraft/world/scores/PlayerScoreEntry	display	Lnet/minecraft/network/chat/Component;	-
+R	net/minecraft/world/scores/PlayerScoreEntry	numberFormatOverride	Lnet/minecraft/network/chat/numbers/NumberFormat;	-
+C	net/minecraft/world/scores/PlayerTeam	33	net/minecraft/world/scores/Team	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/scores/PlayerTeam
+M	net/minecraft/world/scores/PlayerTeam	<init>	(Lnet/minecraft/world/scores/Scoreboard;Ljava/lang/String;)V	1	-
+M	net/minecraft/world/scores/PlayerTeam	canSeeFriendlyInvisibles	()Z	1	-
+M	net/minecraft/world/scores/PlayerTeam	getCollisionRule	()Lnet/minecraft/world/scores/Team$CollisionRule;	1	-
+M	net/minecraft/world/scores/PlayerTeam	getColor	()Lnet/minecraft/ChatFormatting;	1	-
+M	net/minecraft/world/scores/PlayerTeam	getDeathMessageVisibility	()Lnet/minecraft/world/scores/Team$Visibility;	1	-
+M	net/minecraft/world/scores/PlayerTeam	getDisplayName	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/scores/PlayerTeam	getFormattedDisplayName	()Lnet/minecraft/network/chat/MutableComponent;	1	-
+M	net/minecraft/world/scores/PlayerTeam	getFormattedName	(Lnet/minecraft/network/chat/Component;)Lnet/minecraft/network/chat/MutableComponent;	1	-
+M	net/minecraft/world/scores/PlayerTeam	getName	()Ljava/lang/String;	1	-
+M	net/minecraft/world/scores/PlayerTeam	getNameTagVisibility	()Lnet/minecraft/world/scores/Team$Visibility;	1	-
+M	net/minecraft/world/scores/PlayerTeam	getPlayerPrefix	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/scores/PlayerTeam	getPlayerSuffix	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/scores/PlayerTeam	getPlayers	()Ljava/util/Collection;	1	()Ljava/util/Collection<Ljava/lang/String;>;
+M	net/minecraft/world/scores/PlayerTeam	getScoreboard	()Lnet/minecraft/world/scores/Scoreboard;	1	-
+M	net/minecraft/world/scores/PlayerTeam	isAllowFriendlyFire	()Z	1	-
+M	net/minecraft/world/scores/PlayerTeam	packOptions	()I	1	-
+M	net/minecraft/world/scores/PlayerTeam	setAllowFriendlyFire	(Z)V	1	-
+M	net/minecraft/world/scores/PlayerTeam	setCollisionRule	(Lnet/minecraft/world/scores/Team$CollisionRule;)V	1	-
+M	net/minecraft/world/scores/PlayerTeam	setColor	(Lnet/minecraft/ChatFormatting;)V	1	-
+M	net/minecraft/world/scores/PlayerTeam	setDeathMessageVisibility	(Lnet/minecraft/world/scores/Team$Visibility;)V	1	-
+M	net/minecraft/world/scores/PlayerTeam	setDisplayName	(Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/world/scores/PlayerTeam	setNameTagVisibility	(Lnet/minecraft/world/scores/Team$Visibility;)V	1	-
+M	net/minecraft/world/scores/PlayerTeam	setPlayerPrefix	(Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/world/scores/PlayerTeam	setPlayerSuffix	(Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/world/scores/PlayerTeam	setSeeFriendlyInvisibles	(Z)V	1	-
+M	net/minecraft/world/scores/PlayerTeam	unpackOptions	(I)V	1	-
+C	net/minecraft/world/scores/ReadOnlyScoreInfo	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/scores/ReadOnlyScoreInfo
+M	net/minecraft/world/scores/ReadOnlyScoreInfo	isLocked	()Z	1025	-
+M	net/minecraft/world/scores/ReadOnlyScoreInfo	numberFormat	()Lnet/minecraft/network/chat/numbers/NumberFormat;	1025	-
+M	net/minecraft/world/scores/ReadOnlyScoreInfo	value	()I	1025	-
+C	net/minecraft/world/scores/Score	33	java/lang/Object	net/minecraft/world/scores/ReadOnlyScoreInfo	-	-	paper-server-1.21.1
+Q	net/minecraft/world/scores/Score
+M	net/minecraft/world/scores/Score	<init>	()V	1	-
+M	net/minecraft/world/scores/Score	display	(Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/world/scores/Score	numberFormat	(Lnet/minecraft/network/chat/numbers/NumberFormat;)V	1	-
+M	net/minecraft/world/scores/Score	setLocked	(Z)V	1	-
+M	net/minecraft/world/scores/Score	value	(I)V	1	-
+C	net/minecraft/world/scores/ScoreAccess	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/scores/ScoreAccess
+M	net/minecraft/world/scores/ScoreAccess	add	(I)I	1	-
+M	net/minecraft/world/scores/ScoreAccess	display	()Lnet/minecraft/network/chat/Component;	1025	-
+M	net/minecraft/world/scores/ScoreAccess	display	(Lnet/minecraft/network/chat/Component;)V	1025	-
+M	net/minecraft/world/scores/ScoreAccess	get	()I	1025	-
+M	net/minecraft/world/scores/ScoreAccess	increment	()I	1	-
+M	net/minecraft/world/scores/ScoreAccess	lock	()V	1025	-
+M	net/minecraft/world/scores/ScoreAccess	locked	()Z	1025	-
+M	net/minecraft/world/scores/ScoreAccess	numberFormatOverride	(Lnet/minecraft/network/chat/numbers/NumberFormat;)V	1025	-
+M	net/minecraft/world/scores/ScoreAccess	reset	()V	1	-
+M	net/minecraft/world/scores/ScoreAccess	set	(I)V	1025	-
+M	net/minecraft/world/scores/ScoreAccess	unlock	()V	1025	-
 C	net/minecraft/world/scores/ScoreHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/scores/Scoreboard	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/scores/Scoreboard
+M	net/minecraft/world/scores/Scoreboard	<init>	()V	1	-
+M	net/minecraft/world/scores/Scoreboard	addObjective	(Ljava/lang/String;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria$RenderType;ZLnet/minecraft/network/chat/numbers/NumberFormat;)Lnet/minecraft/world/scores/Objective;	1	-
+M	net/minecraft/world/scores/Scoreboard	addPlayerTeam	(Ljava/lang/String;)Lnet/minecraft/world/scores/PlayerTeam;	1	-
+M	net/minecraft/world/scores/Scoreboard	addPlayerToTeam	(Ljava/lang/String;Lnet/minecraft/world/scores/PlayerTeam;)Z	1	-
+M	net/minecraft/world/scores/Scoreboard	getDisplayObjective	(Lnet/minecraft/world/scores/DisplaySlot;)Lnet/minecraft/world/scores/Objective;	1	-
+M	net/minecraft/world/scores/Scoreboard	getObjective	(Ljava/lang/String;)Lnet/minecraft/world/scores/Objective;	1	-
+M	net/minecraft/world/scores/Scoreboard	getObjectiveNames	()Ljava/util/Collection;	1	()Ljava/util/Collection<Ljava/lang/String;>;
+M	net/minecraft/world/scores/Scoreboard	getObjectives	()Ljava/util/Collection;	1	()Ljava/util/Collection<Lnet/minecraft/world/scores/Objective;>;
+M	net/minecraft/world/scores/Scoreboard	getOrCreatePlayerScore	(Lnet/minecraft/world/scores/ScoreHolder;Lnet/minecraft/world/scores/Objective;)Lnet/minecraft/world/scores/ScoreAccess;	1	-
+M	net/minecraft/world/scores/Scoreboard	getOrCreatePlayerScore	(Lnet/minecraft/world/scores/ScoreHolder;Lnet/minecraft/world/scores/Objective;Z)Lnet/minecraft/world/scores/ScoreAccess;	1	-
+M	net/minecraft/world/scores/Scoreboard	getPlayerScoreInfo	(Lnet/minecraft/world/scores/ScoreHolder;Lnet/minecraft/world/scores/Objective;)Lnet/minecraft/world/scores/ReadOnlyScoreInfo;	1	-
+M	net/minecraft/world/scores/Scoreboard	getPlayerTeam	(Ljava/lang/String;)Lnet/minecraft/world/scores/PlayerTeam;	1	-
+M	net/minecraft/world/scores/Scoreboard	getPlayerTeams	()Ljava/util/Collection;	1	()Ljava/util/Collection<Lnet/minecraft/world/scores/PlayerTeam;>;
+M	net/minecraft/world/scores/Scoreboard	getPlayersTeam	(Ljava/lang/String;)Lnet/minecraft/world/scores/PlayerTeam;	1	-
+M	net/minecraft/world/scores/Scoreboard	getTeamNames	()Ljava/util/Collection;	1	()Ljava/util/Collection<Ljava/lang/String;>;
+M	net/minecraft/world/scores/Scoreboard	getTrackedPlayers	()Ljava/util/Collection;	1	()Ljava/util/Collection<Lnet/minecraft/world/scores/ScoreHolder;>;
+M	net/minecraft/world/scores/Scoreboard	listPlayerScores	(Lnet/minecraft/world/scores/Objective;)Ljava/util/Collection;	1	(Lnet/minecraft/world/scores/Objective;)Ljava/util/Collection<Lnet/minecraft/world/scores/PlayerScoreEntry;>;
+M	net/minecraft/world/scores/Scoreboard	listPlayerScores	(Lnet/minecraft/world/scores/ScoreHolder;)Lit/unimi/dsi/fastutil/objects/Object2IntMap;	1	(Lnet/minecraft/world/scores/ScoreHolder;)Lit/unimi/dsi/fastutil/objects/Object2IntMap<Lnet/minecraft/world/scores/Objective;>;
+M	net/minecraft/world/scores/Scoreboard	onObjectiveAdded	(Lnet/minecraft/world/scores/Objective;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	onObjectiveChanged	(Lnet/minecraft/world/scores/Objective;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	onObjectiveRemoved	(Lnet/minecraft/world/scores/Objective;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	onPlayerRemoved	(Lnet/minecraft/world/scores/ScoreHolder;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	onPlayerScoreRemoved	(Lnet/minecraft/world/scores/ScoreHolder;Lnet/minecraft/world/scores/Objective;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	onScoreChanged	(Lnet/minecraft/world/scores/ScoreHolder;Lnet/minecraft/world/scores/Objective;Lnet/minecraft/world/scores/Score;)V	4	-
+M	net/minecraft/world/scores/Scoreboard	onScoreLockChanged	(Lnet/minecraft/world/scores/ScoreHolder;Lnet/minecraft/world/scores/Objective;)V	4	-
+M	net/minecraft/world/scores/Scoreboard	onTeamAdded	(Lnet/minecraft/world/scores/PlayerTeam;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	onTeamChanged	(Lnet/minecraft/world/scores/PlayerTeam;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	onTeamRemoved	(Lnet/minecraft/world/scores/PlayerTeam;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	removeObjective	(Lnet/minecraft/world/scores/Objective;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	removePlayerFromTeam	(Ljava/lang/String;)Z	1	-
+M	net/minecraft/world/scores/Scoreboard	removePlayerFromTeam	(Ljava/lang/String;Lnet/minecraft/world/scores/PlayerTeam;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	removePlayerTeam	(Lnet/minecraft/world/scores/PlayerTeam;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	resetAllPlayerScores	(Lnet/minecraft/world/scores/ScoreHolder;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	resetSinglePlayerScore	(Lnet/minecraft/world/scores/ScoreHolder;Lnet/minecraft/world/scores/Objective;)V	1	-
+M	net/minecraft/world/scores/Scoreboard	setDisplayObjective	(Lnet/minecraft/world/scores/DisplaySlot;Lnet/minecraft/world/scores/Objective;)V	1	-
+C	net/minecraft/world/scores/Team	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/scores/Team
+M	net/minecraft/world/scores/Team	isAlliedTo	(Lnet/minecraft/world/scores/Team;)Z	1	-
+C	net/minecraft/world/scores/Team$CollisionRule	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/scores/Team$CollisionRule;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/scores/Team$CollisionRule
+E	net/minecraft/world/scores/Team$CollisionRule	4
+F	net/minecraft/world/scores/Team$CollisionRule	ALWAYS	Lnet/minecraft/world/scores/Team$CollisionRule;	16409	-
+F	net/minecraft/world/scores/Team$CollisionRule	NEVER	Lnet/minecraft/world/scores/Team$CollisionRule;	16409	-
+F	net/minecraft/world/scores/Team$CollisionRule	PUSH_OTHER_TEAMS	Lnet/minecraft/world/scores/Team$CollisionRule;	16409	-
+F	net/minecraft/world/scores/Team$CollisionRule	PUSH_OWN_TEAM	Lnet/minecraft/world/scores/Team$CollisionRule;	16409	-
+C	net/minecraft/world/scores/Team$Visibility	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/scores/Team$Visibility;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/scores/Team$Visibility
+E	net/minecraft/world/scores/Team$Visibility	4
+F	net/minecraft/world/scores/Team$Visibility	ALWAYS	Lnet/minecraft/world/scores/Team$Visibility;	16409	-
+F	net/minecraft/world/scores/Team$Visibility	HIDE_FOR_OTHER_TEAMS	Lnet/minecraft/world/scores/Team$Visibility;	16409	-
+F	net/minecraft/world/scores/Team$Visibility	HIDE_FOR_OWN_TEAM	Lnet/minecraft/world/scores/Team$Visibility;	16409	-
+F	net/minecraft/world/scores/Team$Visibility	NEVER	Lnet/minecraft/world/scores/Team$Visibility;	16409	-
 C	net/minecraft/world/scores/criteria/ObjectiveCriteria	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem$BlockContainerSingleItem	1537	java/lang/Object	net/minecraft/world/ticks/ContainerSingleItem	-	1545	paper-server-1.21.1
