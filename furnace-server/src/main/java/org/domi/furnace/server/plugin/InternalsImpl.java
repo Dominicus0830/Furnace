@@ -79,6 +79,13 @@ public final class InternalsImpl implements Internals {
     public int autosavePeriodTicks() { return host.core().world().autosaveTicks(); }
 
     @Override
+    public ServerGlobals serverGlobals() {
+        var core = host.core();
+        var l = core.connectionLimits();
+        return new ServerGlobals(core.velocitySecret(), l.proxyProtocol(), l.displayNameLength(), l.loreLineLength(), l.bookPageLength(), l.bookAuthorLength());
+    }
+
+    @Override
     public EntityTypeMeta entityTypeMeta(String typeKey) {
         var i = org.domi.furnace.server.entity.spawn.EntityMeta.of(typeKey);
         return new EntityTypeMeta(i.category().key(), i.canSummon(), i.canSpawnFarFromPlayer(), i.fireImmune());

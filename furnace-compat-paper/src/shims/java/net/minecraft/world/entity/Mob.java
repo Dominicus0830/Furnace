@@ -6,7 +6,9 @@ package net.minecraft.world.entity;
  */
 class Mob {
 
+    @org.domi.furnace.compat.nms.NmsLinkedField
     public net.minecraft.world.entity.ai.goal.GoalSelector goalSelector;
+    @org.domi.furnace.compat.nms.NmsLinkedField
     public net.minecraft.world.entity.ai.goal.GoalSelector targetSelector;
 
     protected Mob(org.domi.furnace.compat.nms.ShimCtor tag) {
