@@ -217,6 +217,31 @@ class EntityType {
 
     public ResourceLocation furnaceKey() { return key; }
 
+    /** 서버의 이 종류 고정 정보(바닐라 EntityType 의 category·canSummon·canSpawnFarFromPlayer·fireImmune 필드 값). 처음 물을 때 한 번. */
+    private volatile org.domi.furnace.api.internal.Internals.EntityTypeMeta furnaceMeta;
+
+    private org.domi.furnace.api.internal.Internals.EntityTypeMeta furnaceMeta() {
+        var m = furnaceMeta;
+        if (m == null) furnaceMeta = m = org.domi.furnace.api.internal.Internals.get().entityTypeMeta(key.toString());
+        return m;
+    }
+
+    /** 바닐라 getCategory: 이 종류의 몹 분류(자연 스폰 한도·사라짐 거리). */
+    public MobCategory getCategory() {
+        String c = furnaceMeta().category();
+        for (MobCategory m : MobCategory.values()) if (m.getSerializedName().equals(c)) return m;
+        throw new IllegalStateException("unknown mob category from the server: " + c);
+    }
+
+    /** 바닐라 canSummon: /summon 으로 만들 수 있는가. */
+    public boolean canSummon() { return furnaceMeta().canSummon(); }
+
+    /** 바닐라 fireImmune: 불·용암 피해를 받지 않는가. */
+    public boolean fireImmune() { return furnaceMeta().fireImmune(); }
+
+    /** 바닐라 canSpawnFarFromPlayer: 플레이어에게서 먼 곳(사라짐 거리 밖)에도 자연 스폰되는가. */
+    public boolean canSpawnFarFromPlayer() { return furnaceMeta().canSpawnFarFromPlayer(); }
+
     /**
      * 바닐라 {@code EntityType#create(Level)}(T-212): 아직 월드에 없는 새 엔티티. 플레이어·낚시찌처럼 따로 만들 수 없는 종류는 null(바닐라 공장이 null).
      * 돌려준 엔티티는 {@code load}·{@code absMoveTo}·{@code setUUID} 를 기록했다가 {@code ServerLevel#addFreshEntity} 때 서버 엔티티로 만든다

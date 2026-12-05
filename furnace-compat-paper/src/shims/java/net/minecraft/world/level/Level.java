@@ -37,6 +37,21 @@ class Level {
     public final com.destroystokyo.paper.antixray.ChunkPacketBlockController chunkPacketBlockController =
             com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
 
+    private volatile io.papermc.paper.configuration.WorldConfiguration furnacePaperConfig;
+
+    /**
+     * Paper Level#paperConfig: 이 월드의 Paper 월드 설정. Furnace 는 Paper 설정 파일을 읽지 않아 모든 값이 Paper 기본값이고 엑스레이 막기는 꺼짐이다
+     * ({@link io.papermc.paper.configuration.WorldConfiguration}). 아무 스레드.
+     */
+    public io.papermc.paper.configuration.WorldConfiguration paperConfig() {
+        var c = furnacePaperConfig;
+        if (c != null) return c;
+        synchronized (this) {   // 처음 동시에 불러도 한 객체만(Paper 는 월드마다 하나)
+            if (furnacePaperConfig == null) furnacePaperConfig = io.papermc.paper.configuration.WorldConfiguration.furnaceDefaults();
+            return furnacePaperConfig;
+        }
+    }
+
     protected Level(CraftWorld world) {
         this.world = java.util.Objects.requireNonNull(world, "world");
         this.isClientSide = false;

@@ -75,6 +75,15 @@ public final class InternalsImpl implements Internals {
     @Override
     public String compatOption(String key) { return host.compatOption(key); }
 
+    @Override
+    public int autosavePeriodTicks() { return host.core().world().autosaveTicks(); }
+
+    @Override
+    public EntityTypeMeta entityTypeMeta(String typeKey) {
+        var i = org.domi.furnace.server.entity.spawn.EntityMeta.of(typeKey);
+        return new EntityTypeMeta(i.category().key(), i.canSummon(), i.canSpawnFarFromPlayer(), i.fireImmune());
+    }
+
     // ------------------------------------------------------------------ 공용
 
     static <H> H cast(Object o, Class<H> type, String what) {
