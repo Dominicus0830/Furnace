@@ -13,7 +13,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Paper 이벤트 공장의 자리(NMS shim 5d — Axiom 블록 놓기). 플러그인이 직접 부르는 것만 있다. 이벤트는 Bukkit 처리기에게 그대로 보낸다(Paper 와 같다 —
+ * Paper 이벤트 공장의 자리(NMS shim 5d — Axiom 블록 놓기; 12-05 블록 변화 이벤트 — NMS 블록 몸통이 부르는 것). 플러그인이 직접 부르거나 Paper 몸통 복사가 부르는 것만 있다. 이벤트는 Bukkit 처리기에게 그대로 보낸다(Paper 와 같다 —
  * 이 길은 서버의 블록 놓기가 아니므로 Furnace 처리기에는 가지 않는다).
  */
 public class CraftEventFactory {
@@ -57,6 +57,133 @@ public class CraftEventFactory {
         }
         EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.HAND : EquipmentSlot.OFF_HAND;
         BlockMultiPlaceEvent event = new BlockMultiPlaceEvent(blockStates, blockClicked, hand(player, hand), player, canBuild, slot);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    /** Paper: 퍼짐 이벤트의 출발 칸을 덮어쓰는 자리(불·덩굴 퍼짐이 잠깐 넣는다). null 이면 부른 쪽이 준 칸. */
+    public static net.minecraft.core.BlockPos sourceBlockOverride = null;
+
+    /** Paper: 엔티티가 칸을 바꿈 — 취소되지 않았으면 참. */
+    public static boolean callEntityChangeBlockEvent(net.minecraft.world.entity.Entity entity, net.minecraft.core.BlockPos position,
+                                                     net.minecraft.world.level.block.state.BlockState newBlock) {
+        return callEntityChangeBlockEvent(entity, position, newBlock, false);
+    }
+
+    public static boolean callEntityChangeBlockEvent(net.minecraft.world.entity.Entity entity, net.minecraft.core.BlockPos position,
+                                                     net.minecraft.world.level.block.state.BlockState newBlock, boolean cancelled) {
+        Block block = entity.level().getWorld().getBlockAt(position.getX(), position.getY(), position.getZ());
+        var event = new org.bukkit.event.entity.EntityChangeBlockEvent(entity.getBukkitEntity(), block,
+                org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(newBlock));
+        event.setCancelled(cancelled);
+        event.getEntity().getServer().getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    /** Paper: 칸이 사라짐(얼음 녹음·산호 죽음 등). 바뀔 상태를 든 사본으로 이벤트를 부르고 돌려준다(바꿔 넣기는 부른 쪽). */
+    public static org.bukkit.event.block.BlockFadeEvent callBlockFadeEvent(net.minecraft.world.level.LevelAccessor world, net.minecraft.core.BlockPos pos,
+                                                                         net.minecraft.world.level.block.state.BlockState newBlock) {
+        var state = org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(world, pos);
+        state.setData(newBlock);
+        var event = new org.bukkit.event.block.BlockFadeEvent(state.getBlock(), state);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static boolean handleBlockSpreadEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos source, net.minecraft.core.BlockPos target,
+                                                 net.minecraft.world.level.block.state.BlockState block) {
+        return handleBlockSpreadEvent(world, source, target, block, 2);
+    }
+
+    /** Paper: 퍼짐(불·균사·덩굴). 서버 월드가 아니면 이벤트 없이 바로 놓는다. 취소되지 않았으면 놓고 참. */
+    public static boolean handleBlockSpreadEvent(net.minecraft.world.level.LevelAccessor world, net.minecraft.core.BlockPos source, net.minecraft.core.BlockPos target,
+                                                 net.minecraft.world.level.block.state.BlockState block, int flag) {
+        if (!(world instanceof net.minecraft.world.level.Level)) {
+            world.setBlock(target, block, flag);
+            return true;
+        }
+        var state = org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(world, target, flag);
+        state.setData(block);
+        var event = new org.bukkit.event.block.BlockSpreadEvent(state.getBlock(),
+                org.bukkit.craftbukkit.block.CraftBlock.at(world, sourceBlockOverride != null ? sourceBlockOverride : source), state);
+        Bukkit.getPluginManager().callEvent(event);
+        if (!event.isCancelled()) state.update(true);
+        return !event.isCancelled();
+    }
+
+    public static boolean handleBlockGrowEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState newData) {
+        return handleBlockGrowEvent(world, pos, newData, 3);
+    }
+
+    /** Paper: 자람(작물·사탕수수 등). 취소되지 않았으면 놓고 참. Paper 도 flag 를 쓰지 않는다(사본 기본 플래그로 놓음). */
+    public static boolean handleBlockGrowEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState newData, int flag) {
+        Block block = world.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ());
+        var state = (org.bukkit.craftbukkit.block.CraftBlockState) block.getState();
+        state.setData(newData);
+        var event = new org.bukkit.event.block.BlockGrowEvent(block, state);
+        Bukkit.getPluginManager().callEvent(event);
+        if (!event.isCancelled()) state.update(true);
+        return !event.isCancelled();
+    }
+
+    public static boolean handleBlockFormEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState block) {
+        return handleBlockFormEvent(world, pos, block, 3);
+    }
+
+    /** Paper: 생김(눈 쌓임·얼음 얼기·콘크리트 굳기) — 엔티티 없는 꼴. 취소되지 않았으면 놓고 참. */
+    public static boolean handleBlockFormEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState block, int flag) {
+        var state = org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(world, pos, flag);
+        state.setData(block);
+        var event = new org.bukkit.event.block.BlockFormEvent(state.getBlock(), state);
+        Bukkit.getPluginManager().callEvent(event);
+        if (!event.isCancelled()) state.update(true);
+        return !event.isCancelled();
+    }
+
+    /** Paper: 레드스톤 세기 바뀜. 이벤트를 부르고 돌려준다(새 세기는 getNewCurrent). */
+    public static org.bukkit.event.block.BlockRedstoneEvent callRedstoneChange(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, int oldCurrent, int newCurrent) {
+        var event = new org.bukkit.event.block.BlockRedstoneEvent(world.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()), oldCurrent, newCurrent);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    /** Paper: 칸이 다른 칸 때문에 불붙음 — 원인은 붙인 칸 종류(용암 LAVA, 디스펜서 FLINT_AND_STEEL, 그 밖·불 SPREAD). */
+    public static org.bukkit.event.block.BlockIgniteEvent callBlockIgniteEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos,
+                                                                             net.minecraft.core.BlockPos source) {
+        org.bukkit.World bukkitWorld = world.getWorld();
+        Block igniter = bukkitWorld.getBlockAt(source.getX(), source.getY(), source.getZ());
+        // 열거형 switch 는 합성 $1 클래스를 만들어 Paper 의 CraftEventFactory$1 과 겹친다 — if 로
+        org.bukkit.Material type = igniter.getType();
+        var cause = type == org.bukkit.Material.LAVA ? org.bukkit.event.block.BlockIgniteEvent.IgniteCause.LAVA
+                : type == org.bukkit.Material.DISPENSER ? org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL
+                : org.bukkit.event.block.BlockIgniteEvent.IgniteCause.SPREAD;
+        var event = new org.bukkit.event.block.BlockIgniteEvent(bukkitWorld.getBlockAt(pos.getX(), pos.getY(), pos.getZ()), cause, igniter);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    /** Paper: 엔티티 때문에 불붙음 — 원인은 엔티티 종류, 발사체면 붙인 쪽을 쏜 엔티티로. */
+    public static org.bukkit.event.block.BlockIgniteEvent callBlockIgniteEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos,
+                                                                             net.minecraft.world.entity.Entity igniter) {
+        org.bukkit.World bukkitWorld = world.getWorld();
+        org.bukkit.entity.Entity bukkitIgniter = igniter.getBukkitEntity();
+        org.bukkit.entity.EntityType et = bukkitIgniter.getType();
+        var cause = et == org.bukkit.entity.EntityType.END_CRYSTAL ? org.bukkit.event.block.BlockIgniteEvent.IgniteCause.ENDER_CRYSTAL
+                : et == org.bukkit.entity.EntityType.LIGHTNING_BOLT ? org.bukkit.event.block.BlockIgniteEvent.IgniteCause.LIGHTNING
+                : et == org.bukkit.entity.EntityType.SMALL_FIREBALL || et == org.bukkit.entity.EntityType.FIREBALL ? org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL
+                : et == org.bukkit.entity.EntityType.ARROW ? org.bukkit.event.block.BlockIgniteEvent.IgniteCause.ARROW
+                : org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL;
+        // Paper: Projectile.getOwner() — 쏜 엔티티(없으면 그대로)
+        if (bukkitIgniter instanceof org.bukkit.entity.Projectile p && p.getShooter() instanceof org.bukkit.entity.Entity shooter) bukkitIgniter = shooter;
+        var event = new org.bukkit.event.block.BlockIgniteEvent(bukkitWorld.getBlockAt(pos.getX(), pos.getY(), pos.getZ()), cause, bukkitIgniter);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    /** Paper: 원인을 정해 준 불붙음. */
+    public static org.bukkit.event.block.BlockIgniteEvent callBlockIgniteEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos,
+                                                                             org.bukkit.event.block.BlockIgniteEvent.IgniteCause cause, net.minecraft.world.entity.Entity igniter) {
+        var event = new org.bukkit.event.block.BlockIgniteEvent(world.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()), cause, igniter.getBukkitEntity());
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
