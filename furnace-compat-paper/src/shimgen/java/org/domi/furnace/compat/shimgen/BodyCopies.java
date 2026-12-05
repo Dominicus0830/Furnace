@@ -69,6 +69,14 @@ import org.objectweb.asm.tree.analysis.Frame;
 final class BodyCopies {
     /** Paper 서버 jar(캐시 work/paper-server-mojmap.jar) 경로 — 없으면 복사하지 않는다. */
     static final String PAPER_JAR_PROP = "furnace.copies.paperJar";
+    /** 바닐라 서버 jar(캐시 work/server-mojmap.jar) 경로 — {@link #VANILLA_BODIED} 꾸러미의 몸통을 여기서 읽는다. */
+    static final String VANILLA_JAR_PROP = "furnace.copies.vanillaJar";
+    /**
+     * 몸통을 바닐라 jar 에서 읽는 꾸러미(2026-12-05 완화 — 서버 몸통이 바닐라와 다르면 바닐라 동작을 옮겨도 된다).
+     * 모양 격자(VoxelShape·Shapes·DiscreteVoxelShape …): Paper 판은 moonrise 충돌 라이브러리(ca/spottedleaf — shim 세계 밖)에 묶여 몸통을 옮길 수 없다.
+     * 클래스 단위로 통째 바닐라 몸통이라 한 클래스 안에서 Paper·바닐라 몸통이 섞이지 않는다(Paper 만의 캐시 필드는 쓰지 않는다 — 그 필드를 읽는 Paper 만의 메서드는 껍데기로 남는다).
+     */
+    static final List<String> VANILLA_BODIED = List.of("net/minecraft/world/phys/shapes/");
     /** true 면 복사를 끈다(-PnoBodyCopies). */
     static final String OFF_PROP = "furnace.copies.off";
     static final String LAMBDA_PREFIX = "lambda$";
@@ -117,6 +125,7 @@ final class BodyCopies {
     private final FullShells g;
     private final Map<String, byte[]> out;
     private final ZipFile paper;
+    private ZipFile vanilla;   // null 이면 VANILLA_BODIED 꾸러미는 옮기지 않는다
     private final Map<String, Model> models = new HashMap<>();
     private final Map<String, ClassNode> paperNodes = new HashMap<>();
     private final Set<String> mirrors = new HashSet<>();
@@ -163,7 +172,27 @@ final class BodyCopies {
         if (!Files.isRegularFile(p)) {
             throw new IllegalStateException("body copies need the Mojang-named Paper server jar " + p + " - run tools/compat/sig-tables.sh (or build with -PnoBodyCopies=true)");
         }
-        return apply(g, out, p);
+        String vjar = System.getProperty(VANILLA_JAR_PROP, "");
+        Path v = vjar.isBlank() ? null : Path.of(vjar);
+        if (v != null && !Files.isRegularFile(v)) {
+            throw new IllegalStateException("body copies need the Mojang-named vanilla server jar " + v + " - run tools/compat/sig-tables.sh (or build with -PnoBodyCopies=true)");
+        }
+        return apply(g, out, p, v);
+    }
+
+    static BodyCopies apply(FullShells g, Map<String, byte[]> out, Path paperJar, Path vanillaJar) throws IOException {
+        if (vanillaJar == null) return apply(g, out, paperJar);
+        try (ZipFile z = new ZipFile(paperJar.toFile()); ZipFile vz = new ZipFile(vanillaJar.toFile())) {
+            BodyCopies c = new BodyCopies(g, out, z);
+            c.vanilla = vz;
+            c.run();
+            return c;
+        }
+    }
+
+    static boolean vanillaBodied(String n) {
+        for (String p : VANILLA_BODIED) if (n.startsWith(p)) return true;
+        return false;
     }
 
     /** Paper 서버 jar 를 직접 주는 꼴(시험용). */
@@ -1147,6 +1176,8 @@ final class BodyCopies {
         if (f.model.library) return;
         if ((f.access & Opcodes.ACC_ABSTRACT) != 0) return;   // 받는 쪽 구현이 정한다(껍데기면 그쪽이 던진다)
         if (!f.model.shellMethods.contains(name + desc)) return;
+        // Paper 에서 추상인데 생성 shim 이 던지는 몸통으로 채운 것(예: 레일 모양 속성) — 추상처럼 받는 쪽 구현이 정한다
+        if (paperAbstract(f.owner, name, desc)) return;
         Key t = new Key(f.owner, name, desc);
         if (!deps.containsKey(t) && !alive.contains(t)) {
             d.dead("calls a throwing shell member", t.id());
@@ -1448,6 +1479,16 @@ final class BodyCopies {
 
     // ───────────────────────── 해석(JVM 규칙을 줄인 것) ─────────────────────────
 
+    /** Paper 서명표에서 그 메서드가 추상인가. */
+    private boolean paperAbstract(String owner, String name, String desc) {
+        org.domi.furnace.tools.extract.SigTable t = g.table(owner);
+        if (t == null || t.classes().get(owner) == null) return false;
+        for (org.domi.furnace.tools.extract.SigTable.Member m : t.members(owner)) {
+            if (m.kind() == 'M' && m.name().equals(name) && m.desc().equals(desc)) return (m.access() & Opcodes.ACC_ABSTRACT) != 0;
+        }
+        return false;
+    }
+
     private record Found(String owner, int access, Model model) {}
 
     private record FoundField(String owner, int access, Model model) {}
@@ -1601,9 +1642,10 @@ final class BodyCopies {
     private ClassNode paperNode(String n) {
         if (paperNodes.containsKey(n)) return paperNodes.get(n);
         ClassNode cn = null;
-        ZipEntry e = paper.getEntry(n + ".class");
+        ZipFile src = vanillaBodied(n) ? vanilla : paper;
+        ZipEntry e = src == null ? null : src.getEntry(n + ".class");
         if (e != null) {
-            try (InputStream in = paper.getInputStream(e)) {
+            try (InputStream in = src.getInputStream(e)) {
                 cn = new ClassNode();
                 new ClassReader(in.readAllBytes()).accept(cn, ClassReader.SKIP_DEBUG);
             } catch (IOException x) {

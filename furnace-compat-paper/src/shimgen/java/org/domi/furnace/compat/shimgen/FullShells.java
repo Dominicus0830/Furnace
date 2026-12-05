@@ -536,7 +536,16 @@ public final class FullShells {
     private void method(ClassWriter cw, String owner, SigTable.Member m, boolean isEnum, int classAccess, boolean madeConcrete, Fills.ClassFill cf) {
         int acc = m.access() & 0xFFFF & ~Opcodes.ACC_NATIVE;
         if (madeConcrete && (acc & Opcodes.ACC_ABSTRACT) != 0) {
-            // 상수가 이 클래스의 진짜 객체이므로 추상 메서드가 실제로 불린다 — 추상으로 두면 AbstractMethodError(덫·계측 없음)
+            // 상수가 이 클래스의 진짜 객체이므로 추상 메서드가 실제로 불린다 — 추상으로 두면 AbstractMethodError(덫·계측 없음).
+            // 연결 줄이 있으면 상수별 동작을 그 대상이 준다(예: AxisCycle)
+            if (!curTrap && links.lineFor(owner, m.name() + m.desc()) != null) {
+                MethodVisitor lv = cw.visitMethod(acc & ~Opcodes.ACC_ABSTRACT, m.name(), m.desc(), m.signature(), null);
+                if (!links.emit(lv, owner, acc & ~Opcodes.ACC_ABSTRACT, m.name(), m.desc())) {
+                    throw new IllegalStateException("link line could not be planned for an abstract enum method: " + owner + "#" + m.name() + m.desc());
+                }
+                liveMembers++;
+                return;
+            }
             shellBody(cw, owner, acc & ~Opcodes.ACC_ABSTRACT, m.name(), m.desc(), m.signature());
             return;
         }

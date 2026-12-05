@@ -1,0 +1,4 @@
+#furnace-links 1 1.21.1 area=0
+# 손 줄(2026-12-05, 모양 격자): 바닐라 Util.pauseInIde 는 개발 환경이 아니면 받은 것을 그대로 돌려준다(VoxelShape.bounds 등의 빈 모양 예외 길).
+class net.minecraft.Util
+  pauseInIde(Ljava/lang/Throwable;)Ljava/lang/Throwable; -> org.domi.furnace.compat.nms.NmsShapeLinks.pauseInIde pure via=hand proof=review
