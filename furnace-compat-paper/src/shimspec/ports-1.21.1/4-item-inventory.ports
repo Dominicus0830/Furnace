@@ -67,3 +67,10 @@ class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
   isSlotDisabled(I)Z -> isSlotDisabled check=menu
 class net.minecraft.world.inventory.ItemCombinerMenu = menu.ItemCombinerMenu kind=menu
   getResultSlot()I -> resultSlot check=menu
+# 창 묶음 3(2026-12-05, 738 의 item 인자): 아이템 복사본을 넘기는 줄
+class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu
+  setItem(IILnet/minecraft/world/item/ItemStack;)V -> setItem check=menu
+class net.minecraft.world.inventory.AbstractFurnaceMenu = menu.FurnaceMenu kind=menu
+  canSmelt(Lnet/minecraft/world/item/ItemStack;)Z -> canSmelt check=menu
+class net.minecraft.world.item.enchantment.EnchantmentHelper = item.EnchantTools kind=value
+  static hasAnyEnchantments(Lnet/minecraft/world/item/ItemStack;)Z -> hasAny check=pure

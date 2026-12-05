@@ -66,8 +66,8 @@ class PortSpecTest {
         problem("no port kind for argument type", HEAD, CROP, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=pure");
         problem("no port kind for return type", HEAD, CROP, "  a()Lnet/minecraft/world/level/material/FluidState; -> a check=pure");
         problem("instance lines on kind=menu use check=menu", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu", "  a()V -> a check=pure");
-        problem("check=menu takes only primitive and String arguments", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu",
-                "  a(Lnet/minecraft/world/item/ItemStack;)V -> a check=menu");
+        problem("check=menu takes only primitive and String arguments and value kinds", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu",
+                "  a(Lnet/minecraft/server/level/ServerPlayer;)V -> a check=menu");
         problem("not available yet", HEAD, CROP + " hook");
         problem("constructor lines", HEAD, CROP, "  <init>()V -> new() check=pure");
         problem("needs the number of a CompoundTag argument", HEAD, CROP, "  static a(I)V -> a check=pure inout=0");

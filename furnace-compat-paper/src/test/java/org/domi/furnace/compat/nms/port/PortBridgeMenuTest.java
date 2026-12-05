@@ -211,4 +211,10 @@ class PortBridgeMenuTest {
             return null;
         });
     }
+
+    @Test
+    void itemArgumentLinesReachTheServer() {
+        // 아이템 복사본을 넘기는 정적 줄(EnchantmentHelper#hasAnyEnchantments): 빈 스택에는 마법 부여가 없다
+        assertFalse(ItemInventoryPorts.EnchantmentHelper$hasAnyEnchantments(ItemStack.EMPTY));
+    }
 }
