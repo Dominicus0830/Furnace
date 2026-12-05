@@ -194,6 +194,22 @@ class NmsInventoryMenuTest {
         assertSame(p.getInventory(), menu.getSlot(36 + 7).container, "플레이어 인벤토리 칸의 컨테이너는 그 플레이어의 Inventory");
         assertEquals(7, menu.getSlot(36 + 7).getContainerSlot());
         assertEquals(38, menu.getSlot(6).getContainerSlot(), "가슴 갑옷(창 6)은 Inventory 38");
+        // 서버 인벤토리 창의 동작(이식 줄, 표지 hand): 커서 칸·상태 번호·시프트 클릭·제작 칸 비우기
+        menu.setCarried(new ItemStack(Items.STICK, 3));
+        assertEquals(3, menu.getCarried().getCount());
+        menu.setCarried(ItemStack.EMPTY);
+        assertTrue(menu.getCarried().isEmpty());
+        int state = menu.getStateId();
+        assertEquals((state + 1) & 32767, menu.incrementStateId());
+        assertTrue(menu.stillValid(p));
+        ItemStack moved = menu.quickMoveStack(p, 36 + 7);   // 핫바 → 주 칸 9..35 의 첫 빈 칸(바닐라 InventoryMenu.quickMoveStack)
+        assertEquals(Items.APPLE, moved.getItem());
+        assertEquals(Material.APPLE, bukkit.getInventory().getItem(9).getType());
+        assertTrue(bukkit.getInventory().getItem(7) == null || bukkit.getInventory().getItem(7).getType() == Material.AIR);
+        menu.getSlot(1).set(new ItemStack(Items.OAK_PLANKS, 2));   // 제작 칸 0
+        assertEquals(Items.OAK_PLANKS, menu.getSlot(1).getItem().getItem());
+        menu.clearCraftingContent();
+        assertTrue(menu.getSlot(1).getItem().isEmpty());
     }
 
     @Test
@@ -230,8 +246,17 @@ class NmsInventoryMenuTest {
         m.getSlot(5).set(new ItemStack(Items.DIRT));
         assertEquals(Material.DIRT, chest.getItem(5).getType());
         m.getSlot(5).set(new ItemStack(Items.GOLD_BLOCK, 3));
-        assertThrows(UnsupportedNmsCall.class, () -> m.setCarried(new ItemStack(Items.DIRT)));
-        assertSame(ItemStack.EMPTY, m.getCarried().isEmpty() ? ItemStack.EMPTY : m.getCarried());
+        assertTrue(m.getCarried().isEmpty());
+        // 커서 칸·상태 번호·유효성은 서버 창의 것(이식 줄, 표지 hand)
+        m.setCarried(new ItemStack(Items.DIRT, 2));
+        assertEquals(Items.DIRT, m.getCarried().getItem());
+        assertEquals(2, m.getCarried().getCount());
+        m.setCarried(ItemStack.EMPTY);
+        assertTrue(m.getCarried().isEmpty());
+        int state = m.getStateId();
+        assertEquals((state + 1) & 32767, m.incrementStateId());
+        assertEquals((state + 1) & 32767, m.getStateId());
+        assertTrue(m.stillValid(p), "Bukkit 이 만든 창은 거리 검사 없음");
         assertEquals(m.containerId, bukkit.getHandle().containerMenu.containerId);
         // Bukkit 쪽 같은 창
         assertSame(bukkit.getOpenInventory().getTopInventory(), m.getBukkitView().getTopInventory());
@@ -247,6 +272,12 @@ class NmsInventoryMenuTest {
         t.start();
         t.join(10_000);
         assertSame(Items.GOLD_BLOCK, seen.get());
+        // 시프트 클릭: 서버 창 규칙으로 상자 칸 5 → 플레이어 핫바 끝부터(바닐라 ChestMenu.quickMoveStack)
+        ItemStack moved = m.quickMoveStack(p, 5);
+        assertEquals(Items.GOLD_BLOCK, moved.getItem());
+        assertEquals(3, moved.getCount());
+        assertTrue(chest.getItem(5) == null || chest.getItem(5).getType() == Material.AIR);
+        assertEquals(Material.GOLD_BLOCK, bukkit.getInventory().getItem(8).getType());
         // 창을 닫으면 containerMenu 는 다시 inventoryMenu
         ItemStack held = mine.getItem();   // 닫기 전에 쥔 플레이어 칸의 스택
         bukkit.closeInventory();
