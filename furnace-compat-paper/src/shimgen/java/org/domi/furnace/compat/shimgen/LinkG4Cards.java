@@ -32,8 +32,23 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
 final class LinkG4Cards {
+    /** 카드 문구(한글) — 소스에 한글 문자열을 두지 않으려고 cards-ko.properties 에서 읽는다(LangBundlesTest 규칙). */
+    static final class T {
+        static final java.util.Properties P = new java.util.Properties();
+
+        static {
+            try (java.io.Reader r = new java.io.InputStreamReader(LinkG4Cards.class.getResourceAsStream("cards-ko.properties"), StandardCharsets.UTF_8)) {
+                P.load(r);
+            } catch (IOException | NullPointerException e) {
+                throw new IllegalStateException("cards-ko.properties not readable", e);
+            }
+        }
+
+        static String t(String key) { return P.getProperty(key); }
+    }
+
     enum Verdict {
-        READY("바로 씀"), CHECK("읽고 확인"), FIX("서버 먼저 고침"), WAIT("틀 기다림"), DONE("이미 줄 있음"), FILL("바닐라 식으로 서버 채움");
+        READY(T.t("k000")), CHECK(T.t("k001")), FIX(T.t("k002")), WAIT(T.t("k003")), DONE(T.t("k004")), FILL(T.t("k005"));
         final String label;
 
         Verdict(String label) { this.label = label; }
@@ -107,7 +122,7 @@ final class LinkG4Cards {
         if (tsv == null || !Files.isRegularFile(tsv)) return;
         for (String line : Files.readAllLines(tsv, StandardCharsets.UTF_8)) {
             String[] c = line.split("\t", -1);
-            if (c.length < 7 || c[0].equals("분류")) continue;
+            if (c.length < 7 || c[0].equals(T.t("k006"))) continue;
             try {
                 pluginCalls.merge(c[2].replace('.', '/') + "#" + c[3] + c[4], Integer.parseInt(c[6].strip()), Math::max);
             } catch (NumberFormatException ignored) {
@@ -213,7 +228,7 @@ final class LinkG4Cards {
 
     String receiverKind(String owner) {
         for (String c = owner; c != null; c = superOf(c)) {
-            if (portClasses.containsKey(c)) return c.equals(owner) ? "있음" : "상위 " + simple(c) + " 에 틀 있음(가정)";
+            if (portClasses.containsKey(c)) return c.equals(owner) ? T.t("k007") : T.t("k008") + simple(c) + T.t("k009");
         }
         return null;
     }
@@ -231,12 +246,12 @@ final class LinkG4Cards {
     }
 
     void diff(LinkInfer.Shell m, LinkG4Ports.Pair p, Detail v, Detail s, List<String> strong, List<String> weak, List<String> notes) {
-        if (!v.randoms.equals(s.randoms)) strong.add("난수 호출 순서 다름: 바닐라 " + v.randoms + " / 서버 " + s.randoms);
+        if (!v.randoms.equals(s.randoms)) strong.add(T.t("k010") + v.randoms + T.t("k011") + s.randoms);
         Set<String> sConst = new HashSet<>();
         s.consts.forEach(c -> sConst.add(String.valueOf(c)));
         List<String> vOnlyConst = new ArrayList<>();
         for (Object c : new LinkedHashSet<>(v.consts)) if (!sConst.contains(String.valueOf(c))) vOnlyConst.add(String.valueOf(c));
-        if (!vOnlyConst.isEmpty()) strong.add("바닐라에만 있는 상수 " + vOnlyConst);
+        if (!vOnlyConst.isEmpty()) strong.add(T.t("k012") + vOnlyConst);
         Set<String> sFields = new HashSet<>();
         s.fieldReads.forEach(f -> sFields.add(norm(last(f))));
         s.fieldWrites.forEach(f -> sFields.add(norm(last(f))));
@@ -245,27 +260,27 @@ final class LinkG4Cards {
         for (String f : v.fieldReads) {
             if (sFields.contains(norm(last(f))) || IGNORABLE.contains(norm(last(f)))) continue;
             if (last(f).matches("[A-Z][A-Z0-9_]*")) vOnlyConstRefs.add(f);
-            else vOnlyFields.add("읽기 " + f);
+            else vOnlyFields.add(T.t("k013") + f);
         }
-        for (String f : v.fieldWrites) if (!sFields.contains(norm(last(f))) && !IGNORABLE.contains(norm(last(f)))) vOnlyFields.add("쓰기 " + f);
-        if (!vOnlyConstRefs.isEmpty()) weak.add("바닐라에만 있는 상수 이름 참조 " + vOnlyConstRefs + " (서버가 값을 직접 쓰는지 확인)");
-        if (!vOnlyFields.isEmpty()) strong.add("바닐라에만 있는 필드 접근 " + vOnlyFields + " (서버에서 다른 이름·메서드로 했을 수 있음)");
+        for (String f : v.fieldWrites) if (!sFields.contains(norm(last(f))) && !IGNORABLE.contains(norm(last(f)))) vOnlyFields.add(T.t("k014") + f);
+        if (!vOnlyConstRefs.isEmpty()) weak.add(T.t("k015") + vOnlyConstRefs + T.t("k016"));
+        if (!vOnlyFields.isEmpty()) strong.add(T.t("k017") + vOnlyFields + T.t("k018"));
         Set<String> sCalls = new HashSet<>();
         s.calls.forEach(c -> sCalls.add(norm(last(c))));
         s.fieldReads.forEach(f -> sCalls.add(norm(last(f))));
         List<String> vOnlyCalls = new ArrayList<>();
         for (String c : new LinkedHashSet<>(v.calls)) if (!sCalls.contains(norm(last(c))) && !IGNORABLE.contains(norm(last(c)))) vOnlyCalls.add(c);
-        if (!vOnlyCalls.isEmpty()) weak.add("바닐라에만 있는 부름 " + vOnlyCalls);
+        if (!vOnlyCalls.isEmpty()) weak.add(T.t("k019") + vOnlyCalls);
         Set<String> vCalls = new HashSet<>();
         v.calls.forEach(c -> vCalls.add(norm(last(c))));
         v.fieldReads.forEach(f -> vCalls.add(norm(last(f))));
         List<String> sOnlyCalls = new ArrayList<>();
         for (String c : new LinkedHashSet<>(s.calls)) if (!vCalls.contains(norm(last(c))) && !IGNORABLE.contains(norm(last(c)))) sOnlyCalls.add(c);
-        if (!sOnlyCalls.isEmpty()) weak.add("서버에만 있는 부름 " + sOnlyCalls);
-        if (v.branches != s.branches) weak.add("분기 수 다름 " + v.branches + " / " + s.branches);
-        if (p.why().contains("ARITY DIFFERS")) weak.add("인자 수 다름(겹치기일 수 있음)");
-        if (!LinkG2Census.norm(m.name()).equals(LinkG2Census.norm(p.target().name))) weak.add("이름이 다른 짝(" + m.name() + " ↔ " + p.target().name + ") — 틀린 짝일 수 있음");
-        if (p.score() < 8) notes.add("점수 낮음 " + String.format(Locale.ROOT, "%.1f", p.score()) + " — 짝 자체를 먼저 확인");
+        if (!sOnlyCalls.isEmpty()) weak.add(T.t("k020") + sOnlyCalls);
+        if (v.branches != s.branches) weak.add(T.t("k021") + v.branches + " / " + s.branches);
+        if (p.why().contains("ARITY DIFFERS")) weak.add(T.t("k022"));
+        if (!LinkG2Census.norm(m.name()).equals(LinkG2Census.norm(p.target().name))) weak.add(T.t("k023") + m.name() + " ↔ " + p.target().name + T.t("k024"));
+        if (p.score() < 8) notes.add(T.t("k025") + String.format(Locale.ROOT, "%.1f", p.score()) + T.t("k026"));
     }
 
     Card build(LinkInfer.Shell m, LinkG4Ports.Pair p, Detail v, Detail s) {
@@ -273,25 +288,25 @@ final class LinkG4Cards {
         List<String> argKinds = new ArrayList<>();
         for (Type a : Type.getArgumentTypes(m.desc())) {
             String k = kindOf(a);
-            argKinds.add(k != null ? k : "없음(" + simple(a.getInternalName()) + ")");
-            if (k == null) missing.add(a.getSort() == Type.ARRAY ? "배열" : simple(a.getInternalName()));
+            argKinds.add(k != null ? k : T.t("k027") + simple(a.getInternalName()) + ")");
+            if (k == null) missing.add(a.getSort() == Type.ARRAY ? T.t("k028") : simple(a.getInternalName()));
         }
         Type rt = Type.getReturnType(m.desc());
         String rk = kindOf(rt);
-        if (rk == null) missing.add(rt.getSort() == Type.ARRAY ? "배열" : simple(rt.getInternalName()));
-        String retKind = rk != null ? rk : "없음(" + simple(rt.getInternalName()) + ")";
+        if (rk == null) missing.add(rt.getSort() == Type.ARRAY ? T.t("k029") : simple(rt.getInternalName()));
+        String retKind = rk != null ? rk : T.t("k030") + simple(rt.getInternalName()) + ")";
         boolean isStatic = (m.access() & Opcodes.ACC_STATIC) != 0;
         String recv;
-        if (isStatic) recv = "정적(받는 쪽 없음)";
+        if (isStatic) recv = T.t("k031");
         else {
             String r = receiverKind(m.owner());
-            recv = r != null ? r : "없음(" + simple(m.owner()) + ")";
-            if (r == null) missing.add("받는 쪽 " + simple(m.owner()));
+            recv = r != null ? r : T.t("k032") + simple(m.owner()) + ")";
+            if (r == null) missing.add(T.t("k033") + simple(m.owner()));
         }
         // 차이
         List<String> strong = new ArrayList<>(), weak = new ArrayList<>(), notes = new ArrayList<>();
         if (p != null) diff(m, p, v, s, strong, weak, notes);
-        else notes.add("서버에 같은 일을 하는 메서드가 없음(짝 없음·애매) — 바닐라 몸통을 읽고 서버에 채운다(허용: 2026-12-05 원칙 완화)");
+        else notes.add(T.t("k034"));
 
         int calls = pluginCalls.getOrDefault(m.owner() + "#" + m.name() + m.desc(), 0);
         Verdict verdict;
@@ -306,7 +321,7 @@ final class LinkG4Cards {
     }
 
     static String list(Detail d) {
-        return "명령어 " + d.insns + ", 분기 " + d.branches + ", 난수 " + d.randoms.size();
+        return T.t("k035") + d.insns + T.t("k036") + d.branches + T.t("k037") + d.randoms.size();
     }
 
     static String clip(Object o, int max) {
@@ -322,7 +337,7 @@ final class LinkG4Cards {
         Map<String, int[]> demand = new TreeMap<>();   // 틀 이름 → {짝 수, 플러그인 호출 합}
         Map<Verdict, Integer> total = new LinkedHashMap<>();
         for (Verdict v : Verdict.values()) total.put(v, 0);
-        StringBuilder queue = new StringBuilder("판정\t플러그인수\t점수\t영역\tNMS 클래스\t멤버\t서버 메서드\t필요한 틀\n");
+        StringBuilder queue = new StringBuilder(T.t("k038"));
         List<Card> all = new ArrayList<>(cards);
         all.sort(Comparator.comparingInt((Card c) -> -c.calls()).thenComparingDouble(c -> -c.score()));
         for (Card c : all) {
@@ -339,16 +354,16 @@ final class LinkG4Cards {
         }
         Files.writeString(dir.resolve("queue.tsv"), queue.toString(), StandardCharsets.UTF_8);
 
-        StringBuilder idx = new StringBuilder("# 짝 카드 색인\n\n")
-                .append("카드 = G4 짝 하나의 요약. **어디를 읽을지**만 알려 준다 — 채택은 바닐라 대조 시험(정답기)이 최종이고, \"차이 없음\"은 증명이 아니다.\n")
-                .append("판정: **바로 씀**(차이 없음·틀 있음) / **읽고 확인**(부름·분기·이름 차이만 — 몸통을 읽고 결정) / **서버 먼저 고침**(난수·상수·필드 차이) / **틀 기다림**(필요한 받는 틀 없음) / **이미 줄 있음** / **바닐라 식으로 서버 채움**(서버에 같은 일을 하는 메서드가 없는 멤버 — 2026-12-05 원칙 완화로 바닐라 동작을 그대로 옮겨 채운다, 틀 필요 없는 것만).\n")
-                .append("호출 수 = 표본 플러그인 중 그 멤버를 부르는 jar 수(-Dfurnace.cards.calls 로 nmsShimAudit .tsv 를 줬을 때만, 아니면 0). 대기열 전체: `queue.tsv`(호출 수 순).\n\n")
-                .append("## 판정별 개수\n\n| 판정 | 짝 수 |\n|---|---:|\n");
+        StringBuilder idx = new StringBuilder(T.t("k039"))
+                .append(T.t("k040"))
+                .append(T.t("k041"))
+                .append(T.t("k042"))
+                .append(T.t("k043"));
         total.forEach((k, v) -> idx.append("| ").append(k.label).append(" | ").append(v).append(" |\n"));
-        idx.append("\n## 틀 수요(틀 기다림 짝이 기다리는 형식, 짝 수 순)\n\n| 필요한 틀 | 짝 수 | 플러그인 호출 합 |\n|---|---:|---:|\n");
+        idx.append(T.t("k044"));
         demand.entrySet().stream().sorted((a, b) -> b.getValue()[0] - a.getValue()[0]).limit(60)
                 .forEach(e -> idx.append("| ").append(e.getKey()).append(" | ").append(e.getValue()[0]).append(" | ").append(e.getValue()[1]).append(" |\n"));
-        idx.append("\n## 클래스별(호출 수 합 순, 위 40개)\n\n| 영역 | 클래스 | 바로 씀 | 읽고 확인 | 서버 먼저 고침 | 틀 기다림 | 바닐라 식 채움 | 호출 합 |\n|---|---|---:|---:|---:|---:|---:|---:|\n");
+        idx.append(T.t("k045"));
         record Row(String area, String cls, int[] n, int calls) {}
         List<Row> rows = new ArrayList<>();
 
@@ -360,32 +375,32 @@ final class LinkG4Cards {
                 cs.sort(Comparator.comparingInt((Card c) -> -c.calls()).thenComparingDouble(c -> -c.score()));
                 int[] n = new int[5];
                 int calls = 0;
-                StringBuilder sb = new StringBuilder("# 카드 — ").append(ce.getKey().replace('/', '.')).append("\n\n서버 클래스: `")
-                        .append(cs.stream().filter(x -> x.pair() != null).map(x -> x.pair().server().replace('/', '.')).findFirst().orElse("(서버 클래스 없음)")).append("` · 카드 ").append(cs.size()).append("개 · 호출 수 순. 읽는 법은 색인(`../INDEX.md`).\n");
+                StringBuilder sb = new StringBuilder(T.t("k046")).append(ce.getKey().replace('/', '.')).append(T.t("k047"))
+                        .append(cs.stream().filter(x -> x.pair() != null).map(x -> x.pair().server().replace('/', '.')).findFirst().orElse(T.t("k048"))).append(T.t("k049")).append(cs.size()).append(T.t("k050"));
                 for (Card c : cs) {
                     calls += c.calls();
                     if (c.verdict() == Verdict.FILL) n[4]++;
                     else if (c.verdict().ordinal() < 4) n[c.verdict().ordinal()]++;
                     LinkG4Ports.Pair p = c.pair();
                     sb.append("\n## `").append(c.shell().name()).append(c.shell().desc()).append("` — ").append(c.verdict().label).append("\n\n");
-                    if (p != null) sb.append("- 서버: `").append(p.target().name).append(p.target().desc).append("` (점수 ").append(String.format(Locale.ROOT, "%.1f", p.score()))
-                            .append(", 둘째 ").append(String.format(Locale.ROOT, "%.1f", p.second())).append("; ").append(p.why()).append(")\n");
-                    sb.append("- 플러그인 호출: ").append(c.calls()).append("\n")
-                            .append("- 바닐라: ").append(list(c.vanilla())).append("; 부름 ").append(clip(new LinkedHashSet<>(c.vanilla().calls), 300))
-                            .append("; 필드 읽기 ").append(clip(c.vanilla().fieldReads, 200)).append(" 쓰기 ").append(clip(c.vanilla().fieldWrites, 200))
-                            .append("; 상수 ").append(clip(new LinkedHashSet<>(c.vanilla().consts), 200)).append("; 난수 순서 ").append(c.vanilla().randoms).append('\n');
-                    if (c.server() != null) sb.append("- 서버: ").append(list(c.server())).append("; 부름 ").append(clip(new LinkedHashSet<>(c.server().calls), 300))
-                            .append("; 상수 ").append(clip(new LinkedHashSet<>(c.server().consts), 200)).append("; 난수 순서 ").append(c.server().randoms).append('\n');
-                    sb.append("- 차이: ");
-                    if (c.strong().isEmpty() && c.weak().isEmpty()) sb.append("없음\n");
+                    if (p != null) sb.append(T.t("k051")).append(p.target().name).append(p.target().desc).append(T.t("k052")).append(String.format(Locale.ROOT, "%.1f", p.score()))
+                            .append(T.t("k053")).append(String.format(Locale.ROOT, "%.1f", p.second())).append("; ").append(p.why()).append(")\n");
+                    sb.append(T.t("k054")).append(c.calls()).append("\n")
+                            .append(T.t("k055")).append(list(c.vanilla())).append(T.t("k056")).append(clip(new LinkedHashSet<>(c.vanilla().calls), 300))
+                            .append(T.t("k057")).append(clip(c.vanilla().fieldReads, 200)).append(T.t("k058")).append(clip(c.vanilla().fieldWrites, 200))
+                            .append(T.t("k059")).append(clip(new LinkedHashSet<>(c.vanilla().consts), 200)).append(T.t("k060")).append(c.vanilla().randoms).append('\n');
+                    if (c.server() != null) sb.append(T.t("k061")).append(list(c.server())).append(T.t("k062")).append(clip(new LinkedHashSet<>(c.server().calls), 300))
+                            .append(T.t("k063")).append(clip(new LinkedHashSet<>(c.server().consts), 200)).append(T.t("k064")).append(c.server().randoms).append('\n');
+                    sb.append(T.t("k065"));
+                    if (c.strong().isEmpty() && c.weak().isEmpty()) sb.append(T.t("k066"));
                     else {
                         sb.append('\n');
-                        for (String s : c.strong()) sb.append("  - [강] ").append(s).append('\n');
-                        for (String s : c.weak()) sb.append("  - [약] ").append(s).append('\n');
+                        for (String s : c.strong()) sb.append(T.t("k067")).append(s).append('\n');
+                        for (String s : c.weak()) sb.append(T.t("k068")).append(s).append('\n');
                     }
-                    for (String s : c.notes()) sb.append("- 주의: ").append(s).append('\n');
-                    sb.append("- 틀: 받는 쪽 ").append(c.recvKind()).append(", 인자 ").append(c.argKinds()).append(", 반환 ").append(c.retKind())
-                            .append(c.missing().isEmpty() ? "" : " → 없는 틀 " + c.missing()).append('\n');
+                    for (String s : c.notes()) sb.append(T.t("k069")).append(s).append('\n');
+                    sb.append(T.t("k070")).append(c.recvKind()).append(T.t("k071")).append(c.argKinds()).append(T.t("k072")).append(c.retKind())
+                            .append(c.missing().isEmpty() ? "" : T.t("k073") + c.missing()).append('\n');
                 }
                 Files.writeString(adir.resolve(simple(ce.getKey()) + ".md"), sb.toString(), StandardCharsets.UTF_8);
                 rows.add(new Row(ae.getKey(), ce.getKey().replace('/', '.'), n, calls));
