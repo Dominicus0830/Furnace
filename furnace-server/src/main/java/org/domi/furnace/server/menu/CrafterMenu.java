@@ -113,4 +113,11 @@ public class CrafterMenu extends ContainerBackedMenu implements MenuListener {
 
         @Override public void onTake(MenuPlayer player, ItemStack stack) { }
     }
+
+    /** 바닐라 {@code CrafterMenu#setSlotState}: 그 칸(제작기 칸이어야 한다)을 켜거나(0) 끄고(1) 바뀐 것을 알린다. */
+    public void setSlotState(int slot, boolean enabled) {
+        if (!(getSlot(slot) instanceof CrafterSlot crafterSlot)) throw new ClassCastException("the slot " + slot + " is not a crafter slot");
+        setDataValue(crafterSlot.containerIndex(), enabled ? 0 : 1);
+        broadcastChanges();
+    }
 }
