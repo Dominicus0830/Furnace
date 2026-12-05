@@ -25,7 +25,6 @@ class net.minecraft.world.inventory.RecipeBookMenu
   getRecipeBookType
   fillCraftSlotsStackedContents
   clearCraftingContent
-  recipeMatches
   getResultSlotIndex
   getGridWidth
   getGridHeight
