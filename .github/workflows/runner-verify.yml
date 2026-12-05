@@ -1,0 +1,44 @@
+# 러너 대조 관문: 도미니코 서버의 자체 호스팅 러너(furnace-runner)에서 껍데기 생성·서명 관문·shim 잠금·바뀐 모듈 시험·표본 감사를 돌린다.
+# PR 에 라벨을 붙이면 걸린다: runner-verify(대조만), runner-generate(shimLock 다시 쓰기·연결 추론 + 생성 결과를 PR 브랜치에 커밋),
+# runner-links(연결 추론 G1~G4 요약). 같은 저장소 브랜치의 PR 만 돈다(포크 PR 은 건너뜀). 러너 쪽 스크립트·설치: tools/runner/README.md
+name: runner-verify
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: PR 번호 또는 브랜치
+        required: true
+      mode:
+        description: verify | generate | links
+        default: verify
+permissions:
+  contents: write
+  pull-requests: write
+  statuses: write
+concurrency:
+  group: furnace-runner-${{ github.event.pull_request.number || github.event.inputs.ref }}
+  cancel-in-progress: true
+jobs:
+  gate:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       (contains(github.event.pull_request.labels.*.name, 'runner-verify') ||
+        contains(github.event.pull_request.labels.*.name, 'runner-generate') ||
+        contains(github.event.pull_request.labels.*.name, 'runner-links')))
+    runs-on: [self-hosted, furnace-runner]
+    timeout-minutes: 240
+    steps:
+      - name: 대조 관문
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          IN_REF: ${{ github.event.inputs.ref }}
+          IN_MODE: ${{ github.event.inputs.mode }}
+        run: |
+          REF=${PR:-$IN_REF}; MODE=${IN_MODE:-verify}
+          case ",$LABELS," in *,runner-generate,*) MODE=generate;; *,runner-links,*) MODE=links;; esac
+          /work/gate/gate.sh "$REF" "$MODE"
