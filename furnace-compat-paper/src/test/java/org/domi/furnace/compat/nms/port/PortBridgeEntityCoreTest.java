@@ -711,4 +711,22 @@ class PortBridgeEntityCoreTest {
         run(() -> EntityCorePorts.Entity$setPortalCooldown(pig));
         assertEquals(viaServer, (int) on(() -> sP.portalCooldown));
     }
+
+    /** 10차: 새로 채운 서버 메서드와 읽기 줄 — 스텁과 서버 직접 호출이 같다. */
+    @Test
+    void batchTenLines() {
+        Entity zombie = spawnNoTick(EntityType.ZOMBIE);
+        var sZ = serverOf(zombie, org.domi.furnace.server.entity.LivingEntity.class);
+        assertEquals((float) on(sZ::getAbsorptionAmount), (float) on(() -> EntityCorePorts.LivingEntity$getAbsorptionAmount(zombie)));
+        assertEquals((int) on(() -> (int) Math.floor(sZ.attributeValue(org.domi.furnace.server.attribute.Attribute.ARMOR))),
+                (int) on(() -> EntityCorePorts.LivingEntity$getArmorValue(zombie)));
+        Entity ar = spawnNoTick(EntityType.ARMADILLO);
+        var sAr = serverOf(ar, org.domi.furnace.server.entity.Armadillo.class);
+        assertEquals(on(sAr::shouldHideInShell), on(() -> EntityCorePorts.Armadillo$shouldHideInShell(ar)));
+        assertEquals(on(sAr::shouldSwitchToScaredState), on(() -> EntityCorePorts.Armadillo$shouldSwitchToScaredState(ar)));
+        Entity vi = spawnNoTick(EntityType.VILLAGER);
+        var sVi = serverOf(vi, org.domi.furnace.server.entity.Villager.class);
+        assertEquals(on(() -> sVi.wantsToSpawnGolem(0L)), on(() -> EntityCorePorts.Villager$wantsToSpawnGolem(vi, 0L)));
+        assertEquals(on(() -> sVi.isInWater()), on(() -> EntityCorePorts.Entity$isInWater(vi)));
+    }
 }
