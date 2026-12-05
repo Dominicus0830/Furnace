@@ -120,10 +120,12 @@ class ShellRefTest {
     record Built(ShimGenerator.Result result, Path compat) {}
 
     /** 명세 + 잠금 → 생성 소스 + 손 코드 → javac → 호환 클래스 폴더(틀 목록 자원 포함). */
-    Built build(String userSource) throws Exception {
+    Built build(String userSource) throws Exception { return build(SPEC, LOCK, userSource); }
+
+    Built build(String specText, String lockText, String userSource) throws Exception {
         ShimSpec spec = new ShimSpec();
-        spec.parse("t.spec", SPEC);
-        ShimLock lock = ShimLock.parse(LOCK);
+        spec.parse("t.spec", specText);
+        ShimLock lock = ShimLock.parse(lockText);
         ShimGenerator g = new ShimGenerator(spec, lock, Files.createDirectories(tmp.resolve("frag")), List.of(Files.createDirectories(tmp.resolve("hand"))), List.of());
         ShimGenerator.Result r = g.generate();
         Path src = Files.createDirectories(tmp.resolve("gen"));
@@ -185,6 +187,38 @@ class ShellRefTest {
             InvocationTargetException e = assertThrows(InvocationTargetException.class, () -> lone.getMethod("make").invoke(null));
             assertInstanceOf(UnsupportedNmsCall.class, e.getCause(), "틀만 있으면(껍데기 jar 없는 축소 빌드) 정직하게 던진다");
             assertTrue(Modifier.isPublic(lone.getField("ZERO").getModifiers()));
+        }
+    }
+
+    /** 레코드 틀(2026-12-05): 성분 목록 머리로 쓰고 javac 가 만드는 성분 필드·접근자·표준 생성자는 다시 적지 않는다(적으면 겹침). */
+    @Test
+    void recordRefsAreRecordTemplates() throws Exception {
+        String spec = "ref net.minecraft.zz.Kind\n  values\n  name()Ljava/lang/String;\n";
+        String lock = String.join("\n",
+                "#furnace-shim-lock\t1\ttest",
+                "C\tnet/minecraft/zz/Kind\t49\tjava/lang/Record\t-\t-\t-\tt",
+                "Q\tnet/minecraft/zz/Kind",
+                "R\tnet/minecraft/zz/Kind\tname\tLjava/lang/String;\t-",
+                "R\tnet/minecraft/zz/Kind\tsize\tI\t-",
+                "M\tnet/minecraft/zz/Kind\tname\t()Ljava/lang/String;\t1\t-",
+                "M\tnet/minecraft/zz/Kind\tvalues\t()Ljava/util/stream/Stream;\t9\t()Ljava/util/stream/Stream<Lnet/minecraft/zz/Kind;>;",
+                "");
+        String user = """
+                package org.domi.furnace.compat.zz;
+                import net.minecraft.zz.Kind;
+                public final class RefUser {
+                    public static String first() { return Kind.values().map(Kind::name).findFirst().orElse(null); }
+                }
+                """;
+        Built b = build(spec, lock, user);
+        assertEquals(List.of("net/minecraft/zz/Kind"), b.result().refs());
+        assertTrue(NmsShellRefCheck.isTemplate(Files.readAllBytes(b.compat().resolve("net/minecraft/zz/Kind.class"))));
+        try (URLClassLoader cl = new URLClassLoader(new URL[]{b.compat().toUri().toURL()}, getClass().getClassLoader())) {
+            Class<?> kind = cl.loadClass("net.minecraft.zz.Kind");
+            assertTrue(kind.isRecord(), "레코드 틀은 레코드");
+            assertEquals(List.of("name", "size"), java.util.Arrays.stream(kind.getRecordComponents()).map(java.lang.reflect.RecordComponent::getName).toList());
+            InvocationTargetException e = assertThrows(InvocationTargetException.class, () -> kind.getMethod("values").invoke(null));
+            assertInstanceOf(UnsupportedNmsCall.class, e.getCause(), "틀의 정적 멤버는 던진다(실행 때는 껍데기가 이긴다)");
         }
     }
 

@@ -138,6 +138,18 @@ class BlockStateOracleTest {
                 System.out.println("[block-state-oracle] cache values: states=" + vCache.size() + " cells=" + cacheCells + " unmodeled=" + cacheUnmodeled + " differ=" + cacheDiff.size());
                 assertEquals(List.of(), cacheDiff, "block state cache values that differ between vanilla and shim");
                 assertTrue(vCache.size() > 20_000 && cacheCells > 5 * 20_000, "cache value coverage: " + vCache.size() + " states, " + cacheCells + " cells");
+                // 블록 정의 인자 필드(묶음·나무 종류·녹 단계·머리 종류 — 생성자 필드 리다이렉트): 그 필드를 읽는 바닐라 접근자 값이 두 쪽 같아야 한다
+                List<String> vTyped = List.of(v.call("typedFields").split("\n")), sTyped = List.of(s.call("typedFields").split("\n"));
+                assertEquals(vTyped.size(), sTyped.size(), "typed field lines");
+                int typed = 0;
+                List<String> typedDiff = new ArrayList<>();
+                for (int i = 0; i < vTyped.size(); i++) {
+                    if (!vTyped.get(i).endsWith("\t-")) typed++;
+                    if (!vTyped.get(i).equals(sTyped.get(i)) && typedDiff.size() < 20) typedDiff.add("vanilla=" + vTyped.get(i) + " shim=" + sTyped.get(i));
+                }
+                System.out.println("[block-state-oracle] typed fields: blocks=" + vTyped.size() + " with accessor=" + typed + " differ=" + typedDiff.size());
+                assertEquals(List.of(), typedDiff, "block definition fields that differ between vanilla and shim");
+                assertTrue(typed > 100, "typed field coverage: " + typed);
                 // 블록 태그: 바닐라 쪽은 바닐라 팩 태그를 묶었고 shim 쪽은 시험 서버의 태그다 — 태그마다 드는 블록이 같아야 태그 읽는 몸통을 견줄 수 있다
                 List<String> vTags = List.of(v.call("blockTags").split("\n")), sTags = List.of(s.call("blockTags").split("\n"));
                 assertTrue(vTags.size() >= 150, "vanilla block tags: " + vTags.size());

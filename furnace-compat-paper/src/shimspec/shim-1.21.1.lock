@@ -1730,6 +1730,7 @@ C	net/minecraft/world/item/HoneycombItem	33	net/minecraft/world/item/Item	net/mi
 C	net/minecraft/world/item/InkSacItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/SignApplicator	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/InstrumentItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/Item	33	java/lang/Object	net/minecraft/world/flag/FeatureElement,net/minecraft/world/level/ItemLike	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/Item	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/item/Item;>;
 C	net/minecraft/world/item/ItemFrameItem	33	net/minecraft/world/item/HangingEntityItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ItemNameBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/KnowledgeBookItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -1846,6 +1847,7 @@ C	net/minecraft/world/level/block/AbstractChestBlock	1057	net/minecraft/world/le
 F	net/minecraft/world/level/block/AbstractChestBlock	blockEntityType	Ljava/util/function/Supplier;	20	Ljava/util/function/Supplier<Lnet/minecraft/world/level/block/entity/BlockEntityType<+TE;>;>;
 C	net/minecraft/world/level/block/AbstractFurnaceBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AbstractSkullBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/AbstractSkullBlock	type	Lnet/minecraft/world/level/block/SkullBlock$Type;	18	-
 C	net/minecraft/world/level/block/AirBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AmethystBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AmethystClusterBlock	33	net/minecraft/world/level/block/AmethystBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
@@ -1868,6 +1870,7 @@ C	net/minecraft/world/level/block/BaseEntityBlock	1057	net/minecraft/world/level
 C	net/minecraft/world/level/block/BaseFireBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/BaseFireBlock	fireDamage	F	18	-
 C	net/minecraft/world/level/block/BasePressurePlateBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/BasePressurePlateBlock	type	Lnet/minecraft/world/level/block/state/properties/BlockSetType;	20	-
 C	net/minecraft/world/level/block/BaseRailBlock	1057	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/BaseRailBlock	isStraight	Z	18	-
 C	net/minecraft/world/level/block/BaseTorchBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -1883,6 +1886,7 @@ C	net/minecraft/world/level/block/BigDripleafBlock	33	net/minecraft/world/level/
 C	net/minecraft/world/level/block/BigDripleafStemBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	net/minecraft/world/level/block/BonemealableBlock,net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BlastFurnaceBlock	33	net/minecraft/world/level/block/AbstractFurnaceBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/Block	33	net/minecraft/world/level/block/state/BlockBehaviour	net/minecraft/world/level/ItemLike	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/Block	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/level/block/Block;>;
 F	net/minecraft/world/level/block/Block	defaultBlockState	Lnet/minecraft/world/level/block/state/BlockState;	2	-
 C	net/minecraft/world/level/block/Blocks	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BonemealableBlock	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -1895,6 +1899,7 @@ C	net/minecraft/world/level/block/BuddingAmethystBlock	33	net/minecraft/world/le
 C	net/minecraft/world/level/block/BushBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/ButtonBlock	33	net/minecraft/world/level/block/FaceAttachedHorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/ButtonBlock	ticksToStayPressed	I	18	-
+F	net/minecraft/world/level/block/ButtonBlock	type	Lnet/minecraft/world/level/block/state/properties/BlockSetType;	18	-
 C	net/minecraft/world/level/block/CactusBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CakeBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CalibratedSculkSensorBlock	33	net/minecraft/world/level/block/SculkSensorBlock	-	-	-	paper-server-1.21.1
@@ -1954,6 +1959,7 @@ C	net/minecraft/world/level/block/DirectionalBlock	1057	net/minecraft/world/leve
 C	net/minecraft/world/level/block/DirtPathBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DispenserBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DoorBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/DoorBlock	type	Lnet/minecraft/world/level/block/state/properties/BlockSetType;	18	-
 C	net/minecraft/world/level/block/DoublePlantBlock	33	net/minecraft/world/level/block/BushBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DragonEggBlock	33	net/minecraft/world/level/block/FallingBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/DropExperienceBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -1973,6 +1979,7 @@ C	net/minecraft/world/level/block/FallingBlock	1057	net/minecraft/world/level/bl
 C	net/minecraft/world/level/block/FarmBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FenceBlock	33	net/minecraft/world/level/block/CrossCollisionBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FenceGateBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/FenceGateBlock	type	Lnet/minecraft/world/level/block/state/properties/WoodType;	18	-
 C	net/minecraft/world/level/block/FireBlock	33	net/minecraft/world/level/block/BaseFireBlock	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/FireBlock	burnOdds	Lit/unimi/dsi/fastutil/objects/Object2IntMap;	18	Lit/unimi/dsi/fastutil/objects/Object2IntMap<Lnet/minecraft/world/level/block/Block;>;
 F	net/minecraft/world/level/block/FireBlock	igniteOdds	Lit/unimi/dsi/fastutil/objects/Object2IntMap;	17	Lit/unimi/dsi/fastutil/objects/Object2IntMap<Lnet/minecraft/world/level/block/Block;>;
@@ -2090,8 +2097,16 @@ C	net/minecraft/world/level/block/SeagrassBlock	33	net/minecraft/world/level/blo
 C	net/minecraft/world/level/block/ShulkerBoxBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/ShulkerBoxBlock	color	Lnet/minecraft/world/item/DyeColor;	17	-
 C	net/minecraft/world/level/block/SignBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/SignBlock	type	Lnet/minecraft/world/level/block/state/properties/WoodType;	18	-
 C	net/minecraft/world/level/block/SimpleWaterloggedBlock	1537	java/lang/Object	net/minecraft/world/level/block/BucketPickup,net/minecraft/world/level/block/LiquidBlockContainer	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SkullBlock	33	net/minecraft/world/level/block/AbstractSkullBlock	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/block/SkullBlock$Type	1537	java/lang/Object	net/minecraft/util/StringRepresentable	-	1545	paper-server-1.21.1
+Q	net/minecraft/world/level/block/SkullBlock$Type
+C	net/minecraft/world/level/block/SkullBlock$Types	16433	java/lang/Enum	net/minecraft/world/level/block/SkullBlock$Type	Ljava/lang/Enum<Lnet/minecraft/world/level/block/SkullBlock$Types;>;Lnet/minecraft/world/level/block/SkullBlock$Type;	16409	paper-server-1.21.1
+Q	net/minecraft/world/level/block/SkullBlock$Types
+E	net/minecraft/world/level/block/SkullBlock$Types	7
+M	net/minecraft/world/level/block/SkullBlock$Types	getSerializedName	()Ljava/lang/String;	1	-
+M	net/minecraft/world/level/block/SkullBlock$Types	values	()[Lnet/minecraft/world/level/block/SkullBlock$Types;	9	-
 C	net/minecraft/world/level/block/SlabBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SlimeBlock	33	net/minecraft/world/level/block/HalfTransparentBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SmallDripleafBlock	33	net/minecraft/world/level/block/DoublePlantBlock	net/minecraft/world/level/block/BonemealableBlock,net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
@@ -2102,6 +2117,8 @@ C	net/minecraft/world/level/block/SnowLayerBlock	33	net/minecraft/world/level/bl
 C	net/minecraft/world/level/block/SnowyDirtBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SoulFireBlock	33	net/minecraft/world/level/block/BaseFireBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SoulSandBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/block/SoundType	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/SoundType
 C	net/minecraft/world/level/block/SpawnerBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SpongeBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SporeBlossomBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -2142,6 +2159,7 @@ F	net/minecraft/world/level/block/TorchBlock	flameParticle	Lnet/minecraft/core/p
 C	net/minecraft/world/level/block/TorchflowerCropBlock	33	net/minecraft/world/level/block/CropBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TransparentBlock	33	net/minecraft/world/level/block/HalfTransparentBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TrapDoorBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/TrapDoorBlock	type	Lnet/minecraft/world/level/block/state/properties/BlockSetType;	18	-
 C	net/minecraft/world/level/block/TrappedChestBlock	33	net/minecraft/world/level/block/ChestBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TrialSpawnerBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TripWireBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -2160,14 +2178,26 @@ C	net/minecraft/world/level/block/WallSkullBlock	33	net/minecraft/world/level/bl
 C	net/minecraft/world/level/block/WallTorchBlock	33	net/minecraft/world/level/block/TorchBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WaterlilyBlock	33	net/minecraft/world/level/block/BushBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WaterloggedTransparentBlock	33	net/minecraft/world/level/block/TransparentBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
-C	net/minecraft/world/level/block/WeatheringCopper	1537	java/lang/Object	net/minecraft/world/level/block/ChangeOverTimeBlock	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/block/WeatheringCopper	1537	java/lang/Object	net/minecraft/world/level/block/ChangeOverTimeBlock	Ljava/lang/Object;Lnet/minecraft/world/level/block/ChangeOverTimeBlock<Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState;>;	-	paper-server-1.21.1
+C	net/minecraft/world/level/block/WeatheringCopper$WeatherState	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
+Q	net/minecraft/world/level/block/WeatheringCopper$WeatherState
+E	net/minecraft/world/level/block/WeatheringCopper$WeatherState	4
+M	net/minecraft/world/level/block/WeatheringCopper$WeatherState	getSerializedName	()Ljava/lang/String;	1	-
+M	net/minecraft/world/level/block/WeatheringCopper$WeatherState	values	()[Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState;	9	-
 C	net/minecraft/world/level/block/WeatheringCopperBulbBlock	33	net/minecraft/world/level/block/CopperBulbBlock	net/minecraft/world/level/block/WeatheringCopper	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/WeatheringCopperBulbBlock	weatherState	Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState;	18	-
 C	net/minecraft/world/level/block/WeatheringCopperDoorBlock	33	net/minecraft/world/level/block/DoorBlock	net/minecraft/world/level/block/WeatheringCopper	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/WeatheringCopperDoorBlock	weatherState	Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState;	18	-
 C	net/minecraft/world/level/block/WeatheringCopperFullBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/WeatheringCopper	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/WeatheringCopperFullBlock	weatherState	Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState;	18	-
 C	net/minecraft/world/level/block/WeatheringCopperGrateBlock	33	net/minecraft/world/level/block/WaterloggedTransparentBlock	net/minecraft/world/level/block/WeatheringCopper	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/WeatheringCopperGrateBlock	weatherState	Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState;	18	-
 C	net/minecraft/world/level/block/WeatheringCopperSlabBlock	33	net/minecraft/world/level/block/SlabBlock	net/minecraft/world/level/block/WeatheringCopper	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/WeatheringCopperSlabBlock	weatherState	Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState;	18	-
 C	net/minecraft/world/level/block/WeatheringCopperStairBlock	33	net/minecraft/world/level/block/StairBlock	net/minecraft/world/level/block/WeatheringCopper	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/WeatheringCopperStairBlock	weatherState	Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState;	18	-
 C	net/minecraft/world/level/block/WeatheringCopperTrapDoorBlock	33	net/minecraft/world/level/block/TrapDoorBlock	net/minecraft/world/level/block/WeatheringCopper	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/WeatheringCopperTrapDoorBlock	weatherState	Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState;	18	-
 C	net/minecraft/world/level/block/WebBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WeepingVinesBlock	33	net/minecraft/world/level/block/GrowingPlantHeadBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WeepingVinesPlantBlock	33	net/minecraft/world/level/block/GrowingPlantBodyBlock	-	-	-	paper-server-1.21.1
@@ -2190,6 +2220,7 @@ C	net/minecraft/world/level/block/entity/BellBlockEntity	33	net/minecraft/world/
 C	net/minecraft/world/level/block/entity/BlastFurnaceBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BlockEntity	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BlockEntityType	33	java/lang/Object	-	<T:Lnet/minecraft/world/level/block/entity/BlockEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/BlockEntityType	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/level/block/entity/BlockEntityType<*>;>;
 C	net/minecraft/world/level/block/entity/BrewingStandBlockEntity	33	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/WorldlyContainer	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BrushableBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/CalibratedSculkSensorBlockEntity	33	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	-	-	-	paper-server-1.21.1
@@ -2302,6 +2333,27 @@ F	net/minecraft/world/level/block/state/properties/BellAttachType	DOUBLE_WALL	Ln
 F	net/minecraft/world/level/block/state/properties/BellAttachType	FLOOR	Lnet/minecraft/world/level/block/state/properties/BellAttachType;	16409	-
 F	net/minecraft/world/level/block/state/properties/BellAttachType	SINGLE_WALL	Lnet/minecraft/world/level/block/state/properties/BellAttachType;	16409	-
 M	net/minecraft/world/level/block/state/properties/BellAttachType	getSerializedName	()Ljava/lang/String;	1	-
+C	net/minecraft/world/level/block/state/properties/BlockSetType	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/state/properties/BlockSetType
+R	net/minecraft/world/level/block/state/properties/BlockSetType	name	Ljava/lang/String;	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	canOpenByHand	Z	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	canOpenByWindCharge	Z	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	canButtonBeActivatedByArrows	Z	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	pressurePlateSensitivity	Lnet/minecraft/world/level/block/state/properties/BlockSetType$PressurePlateSensitivity;	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	soundType	Lnet/minecraft/world/level/block/SoundType;	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	doorClose	Lnet/minecraft/sounds/SoundEvent;	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	doorOpen	Lnet/minecraft/sounds/SoundEvent;	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	trapdoorClose	Lnet/minecraft/sounds/SoundEvent;	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	trapdoorOpen	Lnet/minecraft/sounds/SoundEvent;	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	pressurePlateClickOff	Lnet/minecraft/sounds/SoundEvent;	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	pressurePlateClickOn	Lnet/minecraft/sounds/SoundEvent;	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	buttonClickOff	Lnet/minecraft/sounds/SoundEvent;	-
+R	net/minecraft/world/level/block/state/properties/BlockSetType	buttonClickOn	Lnet/minecraft/sounds/SoundEvent;	-
+M	net/minecraft/world/level/block/state/properties/BlockSetType	name	()Ljava/lang/String;	1	-
+M	net/minecraft/world/level/block/state/properties/BlockSetType	values	()Ljava/util/stream/Stream;	9	()Ljava/util/stream/Stream<Lnet/minecraft/world/level/block/state/properties/BlockSetType;>;
+C	net/minecraft/world/level/block/state/properties/BlockSetType$PressurePlateSensitivity	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/block/state/properties/BlockSetType$PressurePlateSensitivity;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/level/block/state/properties/BlockSetType$PressurePlateSensitivity
+E	net/minecraft/world/level/block/state/properties/BlockSetType$PressurePlateSensitivity	2
 C	net/minecraft/world/level/block/state/properties/BlockStateProperties	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/state/properties/BooleanProperty	33	net/minecraft/world/level/block/state/properties/Property	-	Lnet/minecraft/world/level/block/state/properties/Property<Ljava/lang/Boolean;>;	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/state/properties/ChestType	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/state/properties/ChestType;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
@@ -2443,6 +2495,16 @@ F	net/minecraft/world/level/block/state/properties/WallSide	NONE	Lnet/minecraft/
 F	net/minecraft/world/level/block/state/properties/WallSide	TALL	Lnet/minecraft/world/level/block/state/properties/WallSide;	16409	-
 M	net/minecraft/world/level/block/state/properties/WallSide	getSerializedName	()Ljava/lang/String;	1	-
 M	net/minecraft/world/level/block/state/properties/WallSide	toString	()Ljava/lang/String;	1	-
+C	net/minecraft/world/level/block/state/properties/WoodType	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/state/properties/WoodType
+R	net/minecraft/world/level/block/state/properties/WoodType	name	Ljava/lang/String;	-
+R	net/minecraft/world/level/block/state/properties/WoodType	setType	Lnet/minecraft/world/level/block/state/properties/BlockSetType;	-
+R	net/minecraft/world/level/block/state/properties/WoodType	soundType	Lnet/minecraft/world/level/block/SoundType;	-
+R	net/minecraft/world/level/block/state/properties/WoodType	hangingSignSoundType	Lnet/minecraft/world/level/block/SoundType;	-
+R	net/minecraft/world/level/block/state/properties/WoodType	fenceGateClose	Lnet/minecraft/sounds/SoundEvent;	-
+R	net/minecraft/world/level/block/state/properties/WoodType	fenceGateOpen	Lnet/minecraft/sounds/SoundEvent;	-
+M	net/minecraft/world/level/block/state/properties/WoodType	name	()Ljava/lang/String;	1	-
+M	net/minecraft/world/level/block/state/properties/WoodType	values	()Ljava/util/stream/Stream;	9	()Ljava/util/stream/Stream<Lnet/minecraft/world/level/block/state/properties/WoodType;>;
 C	net/minecraft/world/level/border/BorderStatus	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/border/BorderStatus;>;	-	paper-server-1.21.1
 E	net/minecraft/world/level/border/BorderStatus	3
 F	net/minecraft/world/level/border/BorderStatus	GROWING	Lnet/minecraft/world/level/border/BorderStatus;	16409	-
