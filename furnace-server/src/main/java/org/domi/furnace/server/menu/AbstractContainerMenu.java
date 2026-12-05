@@ -82,6 +82,9 @@ public abstract class AbstractContainerMenu {
     /** 데이터 칸 {@code i} 의 지금 값(바닐라 창의 {@code ContainerData.get(i)} 를 읽는 getter 들이 쓴다). */
     protected final int dataValue(int i) { return dataSlots.get(i).get(); }
 
+    /** 데이터 칸 {@code i} 에 값을 쓴다(바닐라 {@code ContainerData.set(i, v)}). */
+    protected final void setDataValue(int i, int value) { dataSlots.get(i).set(value); }
+
     /** 이 메뉴가 블록에 매인 컨테이너면 그 블록 좌표 {x,y,z}, 아니면 null — 클릭을 그 블록의 region 에서 처리하고 블록이 사라지면 닫는다. */
     public int[] containerBlockPos() { return null; }
 
