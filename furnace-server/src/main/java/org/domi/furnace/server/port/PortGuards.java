@@ -266,14 +266,19 @@ public final class PortGuards {
     @SafeVarargs
     public static <T> T entityArg(org.domi.furnace.api.entity.Entity handle, String what, T... want) {
         java.util.Objects.requireNonNull(handle, "entity");
+        Class<?> type = want.getClass().getComponentType();
         Object v;
         if (handle instanceof org.domi.furnace.server.plugin.PlayerHandle ph) {
             org.domi.furnace.server.entity.Player p = ph.handle();
-            if (!p.isDisconnected()) {
-                RegionBorrow.claim(() -> p.ownerRegion);   // 다른 region 의 플레이어면 빌린다(틱 스레드·전역 빌림 구간)
-                if (!p.isOnOwnerThread()) throw notOwnerArg(what, "player " + p.name(), handle);
+            if (type == org.domi.furnace.server.menu.MenuPlayer.class) {
+                v = menuPlayerArg(p, what);   // 창 줄: 연결의 MenuPlayer(메뉴 잠금이 지킨다 — region 소유가 아니다)
+            } else {
+                if (!p.isDisconnected()) {
+                    RegionBorrow.claim(() -> p.ownerRegion);   // 다른 region 의 플레이어면 빌린다(틱 스레드·전역 빌림 구간)
+                    if (!p.isOnOwnerThread()) throw notOwnerArg(what, "player " + p.name(), handle);
+                }
+                v = p;
             }
-            v = p;
         } else if (handle instanceof org.domi.furnace.server.plugin.EntityHandle eh) {
             var gone = eh.removedServerEntity();
             if (gone != null) v = gone;
@@ -284,13 +289,60 @@ public final class PortGuards {
         } else {
             throw new PortRefused(what, "not an entity of this Furnace server (a detached or foreign handle): " + handle);
         }
-        Class<?> type = want.getClass().getComponentType();
         if (!type.isInstance(v)) {
             throw new PortRefused(what, "this server method takes a " + type.getSimpleName() + " here, not a " + v.getClass().getSimpleName()
                     + (v instanceof org.domi.furnace.server.entity.Player ? " (players are not accepted by this line yet)" : ""));
         }
         @SuppressWarnings("unchecked") T t = (T) v;
         return t;
+    }
+
+    /**
+     * 창 줄의 플레이어 인자(서버 메서드가 {@code MenuPlayer} 를 받는다): 그 플레이어 연결의 MenuPlayer. 창 주인이면 이미 쥔 메뉴 잠금 안이다. 다른 플레이어여도
+     * Paper 처럼 된다 — 그 플레이어의 메뉴 잠금을 이 줄이 끝날 때까지 쥔다({@link #argScope}, 잡는 규칙은 MenuLock R2: 바로 잡히면 통과, 기다려야 하면 두 플레이어가
+     * 이 스레드 region 에 있어야 하고 아니면 ThreadOwnershipException). 접속이 끊긴 플레이어는 거절(연결이 없어 MenuPlayer 가 없다).
+     */
+    static org.domi.furnace.server.menu.MenuPlayer menuPlayerArg(org.domi.furnace.server.entity.Player p, String what) {
+        var host = p.inventoryHost();
+        var mp = host == null ? null : host.menuPlayer();
+        if (mp == null || p.isDisconnected()) throw new PortRefused(what, "the player " + p.name() + " is not connected (no menu player)");
+        if (!p.menuLock().isHeldByCurrentThread()) {
+            ArgLocks scope = ARG_LOCKS.get();
+            if (scope.depth == 0) throw new IllegalStateException(what + ": a menu player argument outside PortGuards.argScope (generator bug)");
+            scope.held.push(p.menuLock().hold());
+        }
+        return mp;
+    }
+
+    /** 인자 바꾸기가 잡은 메뉴 잠금(다른 플레이어)을 줄이 끝날 때 푸는 구간. 생성 몸통이 엔티티 인자가 있는 줄을 감싼다. */
+    public static ArgScope argScope() {
+        ArgLocks s = ARG_LOCKS.get();
+        s.depth++;
+        s.marks.push(s.held.size());
+        return s.scope;
+    }
+
+    private static final ThreadLocal<ArgLocks> ARG_LOCKS = ThreadLocal.withInitial(ArgLocks::new);
+
+    private static final class ArgLocks {
+        int depth;
+        final java.util.ArrayDeque<org.domi.furnace.server.menu.MenuLock.Held> held = new java.util.ArrayDeque<>();
+        final java.util.ArrayDeque<Integer> marks = new java.util.ArrayDeque<>();
+        final ArgScope scope = new ArgScope(this);
+    }
+
+    /** {@link #argScope} 의 손잡이 — 닫으면 이 구간에서 잡은 잠금을 잡은 반대 순서로 푼다. */
+    public static final class ArgScope implements AutoCloseable {
+        private final ArgLocks s;
+
+        private ArgScope(ArgLocks s) { this.s = s; }
+
+        @Override
+        public void close() {
+            int mark = s.marks.pop();
+            s.depth--;
+            while (s.held.size() > mark) s.held.pop().close();
+        }
     }
 
     private static ThreadOwnershipException notOwnerArg(String what, String who, org.domi.furnace.api.entity.Entity handle) {

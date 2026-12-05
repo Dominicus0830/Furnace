@@ -24,7 +24,7 @@ class PortSpecEntityArgTest {
         assertEquals(List.of(), spec("#furnace-ports 1 1.21.1 area=8", SP, "  c(Lnet/minecraft/world/entity/Entity;)Z -> c check=entity menulock").problems);
         problem("an entity return needs check=pos or check=entity", "#furnace-ports 1 1.21.1 area=1",
                 "class net.minecraft.world.level.block.SlimeBlock = block.types.SlimeBlock kind=block", "  static a()Lnet/minecraft/world/entity/Entity; -> a check=pure");
-        problem("an entity argument needs check=pos or check=entity", "#furnace-ports 1 1.21.1 area=1",
+        problem("an entity argument needs check=pos, check=entity or check=menu", "#furnace-ports 1 1.21.1 area=1",
                 "class net.minecraft.world.level.block.SlimeBlock = block.types.SlimeBlock kind=block", "  static a(Lnet/minecraft/world/entity/player/Player;)V -> a check=pure");
     }
 

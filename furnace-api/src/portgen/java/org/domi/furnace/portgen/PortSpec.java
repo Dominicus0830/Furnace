@@ -517,7 +517,7 @@ public final class PortSpec {
             if (k == Kind.LEVEL) levels++;
             if (k == Kind.POS) poses++;
             // K5: 엔티티 인자는 region 스레드에서 도는 줄(pos·entity)에서만 — 다른 region 의 엔티티는 빌린다(RegionBorrow)
-            if (k == Kind.ENTITY_ARG && m.check() != Check.POS && m.check() != Check.ENTITY) problems.add(w + ": an entity argument needs check=pos or check=entity (the line must run on a region thread)");
+            if (k == Kind.ENTITY_ARG && m.check() != Check.POS && m.check() != Check.ENTITY && m.check() != Check.MENU) problems.add(w + ": an entity argument needs check=pos, check=entity or check=menu (the line must run on an owner thread or under the menu lock)");
             if (k == Kind.OTHER) problems.add(w + ": no port kind for argument type " + m.params().get(i) + " yet");
         }
         Kind rk = m.rk();
@@ -558,10 +558,12 @@ public final class PortSpec {
                 }
             }
             case MENU -> {
-                // 첫 판: 인자는 원시형·String 뿐(ItemStack·Player·Container 를 받는 줄은 그 kind 를 처음 쓰는 PR 에서)
-                for (String t : m.params()) {
-                    Kind k = kindOf(t);
-                    if (k != Kind.PRIM && k != Kind.STRING) problems.add(w + ": check=menu takes only primitive and String arguments for now, not " + t);
+                // 값 kind·레벨 없는 BlockPos·엔티티(플레이어 — 서버 MenuPlayer 면 연결의 것, 다른 플레이어는 그 메뉴 잠금도 쥔다, PortGuards.menuPlayerArg)
+                for (int i = 0; i < m.params().size(); i++) {
+                    Kind k = m.pk(i);
+                    if (!PLAIN_VALUE_KINDS.contains(k) && k != Kind.POS && k != Kind.ENTITY_ARG) {
+                        problems.add(w + ": check=menu takes only primitive and String arguments, value kinds, BlockPos and players/entities for now, not " + m.params().get(i));
+                    }
                 }
             }
             default -> problems.add(w + ": check=" + m.check().text + " is not available yet - port bridge P2");
