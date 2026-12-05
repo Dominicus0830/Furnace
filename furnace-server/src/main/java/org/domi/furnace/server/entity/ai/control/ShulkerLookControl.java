@@ -25,7 +25,7 @@ public class ShulkerLookControl extends LookControl {
         float dx = (float) (wantedX - mob.x()), dy = (float) (wantedY - mob.eyeY()), dz = (float) (wantedZ - mob.z());
         float a = cx * dx + cy * dy + cz * dz;
         float b = rx * dx + ry * dy + rz * dz;
-        return !(Math.abs(a) > 1.0E-5F) && !(Math.abs(b) > 1.0E-5F) ? OptionalDouble.empty() : OptionalDouble.of((float) (Mth.atan2(-a, b) * 180.0F / (float) Math.PI));
+        return !(Math.abs(a) > 1.0E-5F) && !(Math.abs(b) > 1.0E-5F) ? OptionalDouble.empty() : OptionalDouble.of((float) (Mth.atan2(-a, b) * 57.2957763671875));
     }
 
     @Override protected OptionalDouble getXRotD() { return OptionalDouble.of(0.0F); }

@@ -823,7 +823,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public int getMaxHeadYRot() { return 75; }
 
     /** 길찾기가 진행 중인가 — 아직 내비게이션이 없다. */
-    public boolean navigationIsInProgress() { return navigation.isInProgress(); }
+    public boolean navigationIsInProgress() { return getNavigation().isInProgress(); }
 
     @Override
     public void setSpeed(float v) {
