@@ -6,3 +6,5 @@ class net.minecraft.core.UUIDUtil = players.GameProfile kind=value
 # Mth.createInsecureUUID(): 바닐라 = createInsecureUUID(RANDOM)(RANDOM=RandomSource.create()) — 첫 nextLong & -61441 | 0x4000, 둘째 & (2^62-1) | MIN. 서버 InsecureUuid 가 같은 식(공용 난수는 잠금)
 class net.minecraft.util.Mth = players.InsecureUuid kind=value
   static createInsecureUUID()Ljava/util/UUID; -> createInsecureUUID check=pure
+# Mth.lerp3: 바닐라 = lerp(d3, lerp2(앞 넷), lerp2(뒤 넷)) 바이트코드 — 서버 MathHelper.lerp3 가 같은 식(인자 순서도 같음)
+  static lerp3(DDDDDDDDDDD)D -> lerp3 check=pure
