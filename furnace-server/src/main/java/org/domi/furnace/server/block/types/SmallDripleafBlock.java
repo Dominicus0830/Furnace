@@ -21,7 +21,7 @@ public class SmallDripleafBlock extends DoublePlantBlock implements Bonemealable
     public SmallDripleafBlock(int block) { super(block); }
 
     @Override
-    protected boolean mayPlaceOn(int state, BlockLevel level, Pos pos) {
+    public boolean mayPlaceOn(int state, BlockLevel level, Pos pos) {
         return B.isTag(state, "minecraft:small_dripleaf_placeable")
                 || Fluids.isWaterSource(level.getFluidState(pos.above())) && super.mayPlaceOn(state, level, pos);
     }

@@ -64,7 +64,7 @@ public class CandleBlock extends AbstractCandleBlock {
     }
 
     @Override
-    protected boolean canBeLit(int state) { return !WATERLOGGED.is(state) && super.canBeLit(state); }
+    public boolean canBeLit(int state) { return !WATERLOGGED.is(state) && super.canBeLit(state); }
 
     @Override
     public boolean canSurvive(int state, BlockLevel level, Pos pos) { return B.canSupportCenter(level, pos.below(), Dir.UP); }

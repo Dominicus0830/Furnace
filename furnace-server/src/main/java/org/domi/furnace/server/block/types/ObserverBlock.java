@@ -39,7 +39,7 @@ public class ObserverBlock extends DirectionalBlock {
     }
 
     /** updateNeighborsInFront: 등 뒤 칸에 알리고, 그 칸의 이웃(이 관측기 쪽 제외)에도. */
-    protected void updateNeighborsInFront(BlockLevel level, Pos pos, int state) {
+    public void updateNeighborsInFront(BlockLevel level, Pos pos, int state) {
         int f = facing(state);
         Pos behind = pos.relative(Dir.opposite(f));
         level.neighborChanged(behind, block, pos);

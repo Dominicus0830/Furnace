@@ -27,7 +27,7 @@ public class RepeaterBlock extends DiodeBlock {
     }
 
     @Override
-    protected int getDelay(int state) { return DELAY.intValue(state) * 2; }
+    public int getDelay(int state) { return DELAY.intValue(state) * 2; }
 
     @Override
     public int getStateForPlacement(PlaceContext ctx) {
