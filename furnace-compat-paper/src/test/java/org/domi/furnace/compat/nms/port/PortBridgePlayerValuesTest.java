@@ -32,9 +32,18 @@ class PortBridgePlayerValuesTest {
         server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
         Bukkit.setServer(CraftServer.INSTANCE);
         tp = server.join("Porter");
-        server.tick(40);
+        server.tick(1);
         handle = ((CraftPlayer) Compat.player(tp.player())).getHandle();
         sp = ((org.domi.furnace.server.plugin.PlayerHandle) tp.player()).handle();
+        // 플레이어가 region 에 편입될 때까지 틱을 돌린다(편입 전엔 위치 칸의 region 과 주인 region 이 달라 줄이 거절한다) — 시각이 아니라 조건으로 기다린다
+        for (int i = 0; i < 400; i++) {
+            try {
+                onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$allowsListing(handle));
+                break;
+            } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException e) {
+                server.tick(1);
+            }
+        }
     }
 
     @AfterAll
