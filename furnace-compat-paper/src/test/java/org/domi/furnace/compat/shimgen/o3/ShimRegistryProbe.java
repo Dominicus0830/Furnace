@@ -83,6 +83,29 @@ public final class ShimRegistryProbe {
         }
     }
 
+    /**
+     * 아이템 기본 컴포넌트 값 하나를 Paper 몸통이 만든 종류의 코덱으로 쓴 저장 꼴 SNBT(서버 값 → 코덱 읽기 → 코덱 쓰기). 그 종류가 Paper 몸통이
+     * 만든 것이 아니면 "-", 스택에 값이 없으면 "absent", 던지면 "!" + 예외 클래스.
+     */
+    public static String component(String itemId, String componentId) {
+        var type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(ResourceLocation.parse(componentId));
+        if (!(type instanceof net.minecraft.core.component.DataComponents.Type<?, ?> t) || !t.furnacePaperBuilt()) return "-";
+        try {
+            var stack = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId)));
+            return encode(t, stack);
+        } catch (VirtualMachineError e) {
+            throw e;
+        } catch (Throwable e) {
+            return "!" + e.getClass().getName() + ": " + e.getMessage();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> String encode(net.minecraft.core.component.DataComponents.Type<?, T> t, net.minecraft.world.item.ItemStack stack) {
+        T v = stack.get((net.minecraft.core.component.DataComponentType<T>) t);
+        return v == null ? "absent" : org.domi.furnace.compat.nms.NmsComponentCodecs.encode(t.codec(), t.furnaceKey(), v);
+    }
+
     private static NmsBootstrapRegistry<?> find(String registry) throws Exception {
         for (Field f : BuiltInRegistries.class.getDeclaredFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || !Registry.class.isAssignableFrom(f.getType())) continue;

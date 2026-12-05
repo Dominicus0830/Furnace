@@ -35,7 +35,7 @@ public final class NmsRegistryWrites {
                 && (f.getClassName().startsWith("net.minecraft.") || f.getClassName().startsWith("com.mojang."))));
     }
 
-    private static boolean bootstrapping() { return BOOTSTRAP.get()[0] > 0 || inVanillaClassInit(); }
+    static boolean bootstrapping() { return BOOTSTRAP.get()[0] > 0 || inVanillaClassInit(); }
 
     @SuppressWarnings("unchecked")
     public static <V, T extends V> Holder.Reference<V> registerForHolder(Registry<V> registry, ResourceKey<V> key, T value) {
@@ -46,6 +46,7 @@ public final class NmsRegistryWrites {
     /** 바닐라는 넘긴 값을 돌려준다 — 서버 값에 이었으면 그 서버 값이다. */
     @SuppressWarnings("unchecked")
     public static <V, T extends V> T register(Registry<V> registry, ResourceKey<V> key, T value) {
-        return (T) registerForHolder(registry, key, value).value();
+        if (registry instanceof NmsMappedRegistry<?> m && bootstrapping()) return (T) ((NmsMappedRegistry<V>) m).bootstrapValue(key, value);
+        return (T) ((WritableRegistry<V>) registry).register(key, value, net.minecraft.core.RegistrationInfo.BUILT_IN).value();
     }
 }

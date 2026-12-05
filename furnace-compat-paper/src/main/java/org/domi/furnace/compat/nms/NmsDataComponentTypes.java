@@ -1,9 +1,11 @@
 package org.domi.furnace.compat.nms;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import org.domi.furnace.api.Furnace;
 
@@ -24,12 +26,33 @@ public final class NmsDataComponentTypes {
                 r = registry;
                 if (r == null) {
                     r = new NmsMappedRegistry<>(Registries.DATA_COMPONENT_TYPE) {
-                        // 서버에 이어지지 않은 종류(Raw)는 Paper 가 만든 코덱 있는 종류와 값 형식이 달라 잇지 않는다 — 바닐라 얼린 레지스트리처럼 거절
+                        // Paper 몸통(DataComponents 정적 초기화)이 만든 종류는 그 이름 자리에 잇는다 — 값은 받은 종류의 코덱으로 저장 꼴과 주고받는다.
+                        // 서버 목록에 없는 이름은 바닐라 얼린 레지스트리처럼 거절한다.
                         @Override
-                        protected net.minecraft.core.Holder.Reference<DataComponentType<?>> bootstrapRegister(net.minecraft.resources.ResourceKey<DataComponentType<?>> k, DataComponentType<?> value) {
+                        protected DataComponentType<?> bootstrapValue(ResourceKey<DataComponentType<?>> k, DataComponentType<?> value) {
+                            if (!paperBuilt(k, value)) return super.bootstrapRegister(k, value).value();
+                            String id = k.location().toString();
+                            if (!Furnace.server().gameRegistries().builtIn("minecraft:data_component_type").contains(id)) {
+                                throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
+                            }
+                            DataComponentType<?> t = DataComponents.furnaceConnect(id, value);
+                            replaceValue(k.location(), t);   // 이미 채운 뒤면(같은 스레드의 초기화 도중 읽힘) 값 없는 종류 자리를 갈아 끼운다
+                            return t;
+                        }
+
+                        @Override
+                        protected Holder.Reference<DataComponentType<?>> bootstrapRegister(ResourceKey<DataComponentType<?>> k, DataComponentType<?> value) {
+                            if (!paperBuilt(k, value)) return super.bootstrapRegister(k, value);
+                            DataComponentType<?> t = bootstrapValue(k, value);
+                            beforeRead();
                             var h = super.bootstrapRegister(k, value);
-                            if (h.value() instanceof DataComponents.Raw) throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
+                            if (h.value() != t) throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
                             return h;
+                        }
+
+                        private boolean paperBuilt(ResourceKey<DataComponentType<?>> k, DataComponentType<?> value) {
+                            return !(value instanceof DataComponents.Raw) && !(value instanceof DataComponents.Type<?, ?>) && k != null
+                                    && k.registry().equals(key().location());
                         }
                     };
                     // 레지스트리 객체를 먼저 두고 값은 처음 읽을 때 만든다 — 값 클래스의 초기화가 BuiltInRegistries 필드를 읽어도 빈 값이 아니게(바닐라 부트스트랩 순서)
