@@ -51,6 +51,13 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public Optional<String> definitionJson(String registry, String key) {
+        DynamicRegistries d = DynamicRegistries.current();
+        var json = d == null ? null : d.definition(normalize(registry), normalize(key));
+        return json == null ? Optional.empty() : Optional.of(json.toString());
+    }
+
+    @Override
     public Set<String> tags(String registry) {
         var byTag = TagView.current().names.get(normalize(registry));
         return byTag == null ? Set.of() : byTag.keySet();

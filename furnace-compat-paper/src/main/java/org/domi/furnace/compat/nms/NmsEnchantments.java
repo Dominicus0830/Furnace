@@ -65,4 +65,24 @@ public final class NmsEnchantments {
         for (String id : set) registry.getHolder(ResourceLocation.parse(id)).ifPresent(out::add);
         return HolderSet.direct(out);
     }
+
+    private static volatile com.mojang.serialization.Codec<net.minecraft.core.component.DataComponentMap> effectsCodec;
+
+    /**
+     * 바닐라 {@code EnchantmentEffectComponents.CODEC}(껍데기 jar 의 Paper 몸통). 인터페이스 정적 필드라 ref 틀로 이름을 못 쓰므로 한 번 반사로 읽는다.
+     */
+    @SuppressWarnings("unchecked")
+    public static com.mojang.serialization.Codec<net.minecraft.core.component.DataComponentMap> effectsCodec() {
+        var c = effectsCodec;
+        if (c != null) return c;
+        try {
+            c = (com.mojang.serialization.Codec<net.minecraft.core.component.DataComponentMap>) Class.forName(
+                    "net.minecraft.world.item.enchantment.EnchantmentEffectComponents", true, NmsEnchantments.class.getClassLoader())
+                    .getField("CODEC").get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("enchantment effect codec is not in the shell jar", e);
+        }
+        effectsCodec = c;
+        return c;
+    }
 }
