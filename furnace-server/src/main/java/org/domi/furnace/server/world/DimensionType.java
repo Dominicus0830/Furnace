@@ -20,6 +20,12 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
                             String infiniburn, boolean hasRaids, int monsterSpawnLightMin, int monsterSpawnLightMax,
                             int monsterSpawnBlockLightLimit) {
 
+    /**
+     * 바닐라 ambient_light: 네더 0.1, 그 밖(오버월드·엔드·동굴) 0. 서버 DimensionType 은 이 값을 따로 들지 않아 typeKey 로 정한다 —
+     * 플러그인이 정의한 차원 타입의 ambientLight 는 아직 여기까지 오지 않는다(한계, context-notes 2026-12-05-level-fill-vanilla).
+     */
+    public float ambientLight() { return "minecraft:the_nether".equals(typeKey) ? 0.1F : 0.0F; }
+
     /** 바닐라 세 타입의 나머지 값은 typeKey 로 채운다(네더: 습격 없음·몬스터 빛 7 고정·블록 빛 15, 그 밖: 습격·0~7·0). */
     public DimensionType(String levelKey, String typeKey, int minY, int height, int logicalHeight, boolean hasSkyLight,
                          boolean hasCeiling, boolean ultraWarm, boolean natural, double coordinateScale, long fixedTime,
