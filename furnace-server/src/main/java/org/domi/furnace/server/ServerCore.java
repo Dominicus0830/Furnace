@@ -1716,6 +1716,13 @@ public final class ServerCore {
 
     public boolean bungeeCordForwarding() { return bungeeCordForwarding; }
 
+    /** 플러그인 호환 계층의 Paper 전역 설정에 비칠 서버 설정 값. 기동 때 한 번 정한다. */
+    private volatile org.domi.furnace.api.internal.Internals.ServerGlobals serverGlobals = org.domi.furnace.api.internal.Internals.ServerGlobals.DEFAULT;
+
+    public void serverGlobals(org.domi.furnace.api.internal.Internals.ServerGlobals g) { this.serverGlobals = java.util.Objects.requireNonNull(g, "serverGlobals"); }
+
+    public org.domi.furnace.api.internal.Internals.ServerGlobals serverGlobals() { return serverGlobals; }
+
     public List<World> worlds() {
         var d = dimensions;
         return d == null ? List.of(world) : d.all();

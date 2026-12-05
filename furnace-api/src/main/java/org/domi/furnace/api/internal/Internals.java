@@ -68,6 +68,20 @@ public interface Internals {
      */
     default int autosavePeriodTicks() { return 6000; }
 
+    /** Paper 전역 설정(GlobalConfiguration)에 비치는 서버 설정 값(furnace.properties). */
+    default ServerGlobals serverGlobals() { return ServerGlobals.DEFAULT; }
+
+    /**
+     * velocitySecret: Velocity 모던 포워딩 비밀(빈 값이면 꺼짐). proxyProtocol: HAProxy PROXY 머리 받기. 길이 제한(limits.item.*)은 0 이면 제한 없음(바닐라).
+     */
+    record ServerGlobals(String velocitySecret, boolean proxyProtocol, int displayNameLength, int loreLineLength, int bookPageLength, int bookAuthorLength) {
+        public static final ServerGlobals DEFAULT = new ServerGlobals("", false, 0, 0, 0, 0);
+
+        public ServerGlobals {
+            java.util.Objects.requireNonNull(velocitySecret, "velocitySecret");
+        }
+    }
+
     /**
      * <b>호환 어댑터 전용</b>: 엔티티 종류의 바닐라 고정 정보(바닐라 {@code EntityType} 의 몹 분류·소환 가능·멀리서 스폰 가능·불 면역). typeKey 는
      * "minecraft:zombie" 꼴. 모르는 종류는 바닐라 기본(MISC·소환 가능·멀리서 스폰 가능·불 면역 아님). 불안정.
