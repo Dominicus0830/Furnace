@@ -165,19 +165,37 @@ final class LinkG4Cards {
                 Detail d = new Detail();
                 out.put(name + desc, d);
                 return new MethodVisitor(Opcodes.ASM9) {
-                    @Override public void visitInsn(int op) { d.insns++; }
+                    // isClientSide 가 참일 때만 도는 분기(클라이언트 전용)는 서버가 비워 두는 게 맞으니 요약에서 뺀다.
+                    // `if (level.isClientSide) {…}` 는 IFEQ 로 컴파일되어 빠뜨릴 구간이 다음 레이블까지다.
+                    Label skipUntil;
+                    boolean armed;
+
+                    boolean skip() {
+                        armed = false;
+                        return skipUntil != null;
+                    }
+
+                    @Override
+                    public void visitLabel(Label l) {
+                        if (l == skipUntil) skipUntil = null;
+                    }
+
+                    @Override public void visitInsn(int op) { if (skip()) return; d.insns++; }
 
                     @Override
                     public void visitIntInsn(int op, int v) {
+                        if (skip()) return;
                         d.insns++;
                         if (op != Opcodes.NEWARRAY) d.consts.add(v);
                     }
 
-                    @Override public void visitVarInsn(int op, int v) { d.insns++; }
-                    @Override public void visitTypeInsn(int op, String t) { d.insns++; }
+                    @Override public void visitVarInsn(int op, int v) { if (skip()) return; d.insns++; }
+                    @Override public void visitTypeInsn(int op, String t) { if (skip()) return; d.insns++; }
 
                     @Override
                     public void visitFieldInsn(int op, String o, String n, String dd) {
+                        if (skip()) return;
+                        if (op == Opcodes.GETFIELD && n.equals("isClientSide")) { armed = true; return; }
                         d.insns++;
                         if (o.startsWith("java/")) return;
                         String f = simple(o) + "." + n;
@@ -187,6 +205,7 @@ final class LinkG4Cards {
 
                     @Override
                     public void visitMethodInsn(int op, String o, String n, String dd, boolean itf) {
+                        if (skip()) return;
                         d.insns++;
                         if (LinkG4Ports.RANDOM.contains(n)) d.randoms.add(n);
                         if (!o.startsWith("java/") && !n.startsWith("<")) d.calls.add(simple(o) + "." + n);
@@ -194,17 +213,21 @@ final class LinkG4Cards {
 
                     @Override
                     public void visitJumpInsn(int op, Label l) {
+                        boolean wasArmed = armed;
+                        if (skip()) return;
+                        if (wasArmed && op == Opcodes.IFEQ) { skipUntil = l; return; }
                         d.insns++;
                         if (op != Opcodes.GOTO) d.branches++;
                     }
 
                     @Override
                     public void visitLdcInsn(Object v) {
+                        if (skip()) return;
                         d.insns++;
                         if (v instanceof Number || v instanceof String) d.consts.add(v instanceof Float x ? (Object) x.doubleValue() : v);
                     }
 
-                    @Override public void visitIincInsn(int v, int inc) { d.insns++; }
+                    @Override public void visitIincInsn(int v, int inc) { if (skip()) return; d.insns++; }
                 };
             }
         }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
