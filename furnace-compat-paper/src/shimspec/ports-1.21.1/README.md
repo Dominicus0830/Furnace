@@ -108,3 +108,15 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
 - 아이템 반환은 `copy` 만 된다. `live`(서버 스택과 같은 객체)는 메뉴 거울(P2b, 아이템 스레드) 뒤. 모르는 아이템 이름은 정직하게 거절.
 - 줄 예: `2-entity-core.ports` 동물 15종 `isFood(ItemStack)`(item 인자), 물고기 3종 `getBucketItemStack`(item 반환), `Tadpole#loadFromBucketTag`(nbt 인자).
 - 시험: `PortSpecTest`(`nbtAndItemRules`·`nbtAndItemGeneratedShapes`), `PortBridgeValueKindsTest`(`itemAndNbtLinesMatchTheServer`·`nbtInoutWritesBackLikeVanilla`).
+
+## 받는 쪽 kind=player (2026-12-05)
+
+- 머리줄 `class <NMS 플레이어 클래스> = entity.Player kind=player`(서버 클래스는 늘 `entity.Player`). 스텁은 껍데기의 api 플레이어 핸들(`Peers.player`)을 넘기고,
+  서버는 `PortGuards.onPlayer` 로 서버 플레이어를 받는다.
+- `check=entity`: 플레이어 주인 region 스레드면 바로, 아니면 엔티티와 같은 규칙(틱 스레드는 거절, 아니면 플레이어 대기열로 넘겨 최대 10초 기다림).
+  끊긴 플레이어는 남은 객체로 바로(Paper 는 ServerPlayer 객체가 남아 마지막 값으로 답한다).
+- `check=menu`: 메뉴(remote·stateId·커서·인벤토리)를 고치는 줄. 주인 스레드로 먼저 넘긴 뒤 생성 몸통이 `menuLock().hold()` 를 쥐고 부른다(설계 6.1 R1).
+- 메뉴 잠금을 쥔 스레드는 주인 region 을 기다리지 않고 `ThreadOwnershipException`(엔티티 줄도 같다) — 그 region 이 같은 잠금을 기다릴 수 있다.
+- 인자: 값 kind 와 레벨 없는 `BlockPos`(서버 `block.Pos`). 레벨·다른 엔티티 인자는 아직(K5).
+- 먼 region(다른 region 틱 스레드에서 부름)은 지금 엔티티와 같이 거절 — "영역 넘는 엔티티 접근" 결과가 바뀌면 `PortGuards.awaitOwner` 한 곳을 고친다.
+- 줄 예: `8-server-commands-stats.ports` `ServerPlayer#getRaidOmenPosition`·`setRaidOmenPosition`·`allowsListing`. 시험: `PortSpecTest`(`playerReceiverRules`·`playerGeneratedShapes`), `PortBridgePlayerTest`.

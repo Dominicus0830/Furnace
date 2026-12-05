@@ -19,7 +19,7 @@ class PortSpecTest {
     static final String RANDOM_TICK = "  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos";
 
     static PortSpec spec(String... lines) {
-        return PortSpec.parse(lines[0].endsWith("area=3") ? "3-entity-ai.ports" : lines[0].endsWith("area=2") ? "2-entity-core.ports" : "1-block.ports", List.of(lines));
+        return PortSpec.parse(lines[0].endsWith("area=8") ? "8-server-commands-stats.ports" : lines[0].endsWith("area=3") ? "3-entity-ai.ports" : lines[0].endsWith("area=2") ? "2-entity-core.ports" : "1-block.ports", List.of(lines));
     }
 
     static void problem(String expect, String... lines) {
@@ -56,7 +56,7 @@ class PortSpecTest {
         problem("cannot take a level argument", HEAD, CROP, "  static a(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pure");
         problem("needs exactly one level", HEAD, CROP, "  a(Lnet/minecraft/core/BlockPos;)V -> a check=pos");
         problem("needs exactly one level", HEAD, CROP, "  a(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pos");
-        problem("not available yet", HEAD, CROP, "  a()V -> a check=menu");
+        problem("check=menu needs an instance line on a kind=player class", HEAD, CROP, "  a()V -> a check=menu");
         problem("unknown check", HEAD, CROP, "  a()V -> a check=owner");
         problem("needs check=", HEAD, CROP, "  a()V -> a");
     }
@@ -115,7 +115,7 @@ class PortSpecTest {
         problem("use check=entity", h, MOB, "  a()V -> a check=pure");
         problem("needs an instance line on a kind=entity", h, MOB, "  static a()V -> a check=entity");
         problem("needs an instance line on a kind=entity", h, "class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block", "  a()V -> a check=entity");
-        problem("takes only primitive and String arguments", h, MOB, "  a(Lnet/minecraft/core/BlockPos;)V -> a check=entity");
+        problem("takes only primitive and String arguments", h, MOB, "  a(Lnet/minecraft/world/level/Level;)V -> a check=entity");
         problem("no port kind for argument type", h, MOB, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=entity");
         problem("no port kind for return type", h, MOB, "  a()Lnet/minecraft/world/entity/Entity; -> a check=entity");
     }
@@ -147,7 +147,7 @@ class PortSpecTest {
         problem("kind=child needs via=", h, "class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.MoveControl kind=child via=getMoveControl", "  a()V -> a check=entity");
         problem("via= is only for kind=child", h, "class net.minecraft.world.entity.Mob = entity.Mob kind=entity via=entity.Mob#getNavigation", "  a()V -> a check=entity");
         problem("use check=entity", h, MOVE, "  a()V -> a check=pure");
-        problem("takes only primitive and String arguments", h, MOVE, "  a(Lnet/minecraft/core/BlockPos;)V -> a check=entity");
+        problem("takes only primitive and String arguments", h, MOVE, "  a(Lnet/minecraft/world/level/Level;)V -> a check=entity");
     }
 
     @Test
@@ -354,6 +354,44 @@ class PortSpecTest {
         assertTrue(stubs.contains("return Peers.stateOf(b().leverBlock$d(a0), W4);"), stubs);
         assertTrue(stubs.contains("public static net.minecraft.core.BlockPos LeverBlock$e()"), stubs);
         assertTrue(stubs.contains("return Peers.posOf(b().leverBlock$e());"), stubs);
+    }
+
+    static final String SP = "class net.minecraft.server.level.ServerPlayer = entity.Player kind=player";
+    static final String BPOS = "Lnet/minecraft/core/BlockPos;";
+
+    @Test
+    void playerReceiverRules() {
+        String h = "#furnace-ports 1 1.21.1 area=8";
+        assertEquals(List.of(), spec(h, SP, "  allowsListing()Z -> allowsListing check=entity", "  setRaidOmenPosition(" + BPOS + ")V -> setRaidOmenPosition check=entity",
+                "  closeContainer()V -> closeContainer check=menu").problems);
+        problem("use check=entity|menu", h, SP, "  a()V -> a check=pure");
+        problem("kind=player needs server class entity.Player", h, "class net.minecraft.server.level.ServerPlayer = entity.Mob kind=player", "  a()V -> a check=entity");
+        problem("check=menu needs an instance line on a kind=player class", h, MOB, "  a()V -> a check=menu");
+        problem("check=menu takes only primitive", h, SP, "  a(Lnet/minecraft/world/level/Level;)V -> a check=menu");
+        problem("no port kind for argument type", h, SP, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=entity");
+    }
+
+    @Test
+    void playerGeneratedShapes() {
+        PortSpec s = spec("#furnace-ports 1 1.21.1 area=8", SP, "  allowsListing()Z -> allowsListing check=entity",
+                "  setRaidOmenPosition(" + BPOS + ")V -> setRaidOmenPosition check=entity", "  getRaidOmenPosition()" + BPOS + " -> raidOmenPosition check=entity",
+                "  closeContainer()V -> closeContainer check=menu", "  drop(Z)Z -> drop check=menu");
+        assertEquals(List.of(), s.problems);
+        String api = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/ServerCommandsStatsPort.java");
+        assertTrue(api.contains("boolean player$allowsListing(org.domi.furnace.api.entity.Player self);"), api);
+        assertTrue(api.contains("void player$setRaidOmenPosition(org.domi.furnace.api.entity.Player self, int a0x, int a0y, int a0z);"), api);
+        String impl = PortGen.generate("server", List.of(s)).get("org/domi/furnace/server/port/gen/ServerCommandsStatsPortImpl.java");
+        assertTrue(impl.contains("return PortGuards.onPlayer(self, W0, e -> run$player$allowsListing(e));"), impl);
+        assertTrue(impl.contains("private static boolean run$player$allowsListing(org.domi.furnace.server.entity.Player e) {\n        return e.allowsListing();\n    }"), impl);
+        assertTrue(impl.contains("e.setRaidOmenPosition(new org.domi.furnace.server.block.Pos(a0x, a0y, a0z));"), impl);
+        assertTrue(impl.contains("return PortKinds.posOut(e.raidOmenPosition());"), impl);
+        // menu: 주인 스레드에 온 뒤(onPlayer 안) 몸통이 메뉴 잠금을 쥔다 — MenuLock 도우미로만
+        assertTrue(impl.contains("PortGuards.onPlayer(self, W3, e -> { run$player$closeContainer(e); return null; });"), impl);
+        assertTrue(impl.contains("        try (var held$ = e.menuLock().hold()) {\n            e.closeContainer();\n        }\n    }"), impl);
+        assertTrue(impl.contains("        try (var held$ = e.menuLock().hold()) {\n            return e.drop(a0);\n        }\n    }"), impl);
+        assertTrue(!impl.contains("synchronized"), impl);
+        String stubs = PortGen.generate("compat", List.of(s)).get("org/domi/furnace/compat/nms/port/gen/ServerCommandsStatsPorts.java");
+        assertTrue(stubs.contains("b().player$allowsListing(Peers.player(self, W0))"), stubs);
     }
 
     static final String TAG = "Lnet/minecraft/nbt/CompoundTag;";

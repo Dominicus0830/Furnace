@@ -7,3 +7,10 @@ class net.minecraft.commands.SharedSuggestionProvider = command.SharedSuggestion
 # ChunkTrackingView.isWithinDistance(cx, cz, viewDistance, x, z, includeOuter): 바닐라 바이트코드와 같은 식(제곱은 int 곱셈 뒤 long 비교)
 class net.minecraft.server.level.ChunkTrackingView = world.ChunkTrackingView kind=value
   static isWithinDistance(IIIIIZ)Z -> isWithinDistance check=pure
+# 플레이어 받는 쪽(kind=player, 2026-12-05 — 설계 docs/roadmap/port-kinds-batch-2026-12-05.md 플레이어 절). 주인 region 스레드에서 서버 플레이어를 받는다(check=entity),
+# 메뉴를 고치는 줄은 check=menu(주인 스레드로 넘긴 뒤 메뉴 잠금). 바닐라 ServerPlayer: raidOmenPosition 필드 읽기·쓰기(null 가능, 서버 PlayerVitals 같은 필드·같은 저장 키),
+# allowsListing 필드 읽기(클라이언트 정보 allowsListing 에서 받은 값 — 서버 Player 같은 필드)
+class net.minecraft.server.level.ServerPlayer = entity.Player kind=player
+  getRaidOmenPosition()Lnet/minecraft/core/BlockPos; -> raidOmenPosition check=entity
+  setRaidOmenPosition(Lnet/minecraft/core/BlockPos;)V -> setRaidOmenPosition check=entity
+  allowsListing()Z -> allowsListing check=entity

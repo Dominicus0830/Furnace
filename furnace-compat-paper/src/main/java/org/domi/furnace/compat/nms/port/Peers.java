@@ -58,6 +58,12 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not an entity: " + typeOf(self));
     }
 
+    /** player 받는 쪽: 플레이어 껍데기의 api 플레이어 핸들(서버 PortGuards.onPlayer 가 서버 플레이어를 찾는다). */
+    public static org.domi.furnace.api.entity.Player player(Object self, String what) {
+        if (entity(self, what) instanceof org.domi.furnace.api.entity.Player p) return p;
+        throw new UnsupportedNmsCall(what, "the receiver is not a player on this server: " + typeOf(self));
+    }
+
     /** value:v2 받는 쪽: shim 이 내는 짝 열쇠(서버 객체, 또는 그것을 가진 api 월드 — 서버 PortKinds.value 가 찾는다). */
     public static Object value(Object self, String what) {
         if (self instanceof PortPeer p) {

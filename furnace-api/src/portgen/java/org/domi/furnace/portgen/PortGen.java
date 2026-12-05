@@ -99,6 +99,8 @@ public final class PortGen {
     record Arg(String type, String name) {}
 
     static final String ENTITY = "org.domi.furnace.api.entity.Entity";
+    static final String PLAYER = "org.domi.furnace.api.entity.Player";
+    static final String SERVER_PLAYER = "org.domi.furnace.server.entity.Player";
 
     static List<Arg> neutralArgs(Cls c, Member m) {
         List<Arg> a = new ArrayList<>();
@@ -133,6 +135,7 @@ public final class PortGen {
         return switch (Recv.of(c.kind())) {
             case BLOCK -> List.of(new Arg("int", "self"));
             case ENTITY, CHILD -> List.of(new Arg(ENTITY, "self"));   // child: 몹 핸들(껍데기가 쥔 몹)
+            case PLAYER -> List.of(new Arg(PLAYER, "self"));
             case LEVEL -> List.of(new Arg(WORLD, "self"));
             case BLOCKENTITY -> List.of(new Arg("Object", "self"), new Arg(WORLD, "selfW"), new Arg("int", "selfX"), new Arg("int", "selfY"), new Arg("int", "selfZ"));
             case VALUE -> List.of(new Arg("Object", "self"));   // 짝 열쇠(서버 객체 또는 그것을 가진 api 월드)
@@ -255,11 +258,13 @@ public final class PortGen {
                 b.append("        PortGuards.any();\n");
                 b.append("        ").append(isVoid ? "" : "return ").append(run).append('(').append(names(args)).append(");\n");
             }
-            case ENTITY -> {
-                // 주인 스레드면 바로, 틱 스레드가 아니면 주인에게 넘겨 기다림, 다른 region 틱 스레드는 거절(PortGuards.onEntity) — 몸통은 서버 엔티티를 받아 부른다
+            case ENTITY, MENU -> {
+                // 주인 스레드면 바로, 틱 스레드가 아니면 주인에게 넘겨 기다림, 다른 region 틱 스레드는 거절(PortGuards.onEntity·onPlayer) — 몸통은 서버 엔티티(플레이어)를 받아 부른다.
+                // menu: 주인 스레드에 온 뒤 몸통이 그 플레이어 메뉴 잠금을 쥔다(잠근 채 기다리지 않는다 — 설계 6.1 R1)
                 String call = run + "(e, " + names(args.subList(1, args.size())) + ")";
                 if (args.size() == 1) call = run + "(e)";
-                b.append("        ").append(isVoid ? "" : "return ").append("PortGuards.onEntity(self, ").append(w).append(", e -> ")
+                String guard = recv == Recv.PLAYER ? "PortGuards.onPlayer" : "PortGuards.onEntity";
+                b.append("        ").append(isVoid ? "" : "return ").append(guard).append("(self, ").append(w).append(", e -> ")
                         .append(isVoid ? "{ " + call + "; return null; }" : call).append(");\n");
             }
             case POS -> {
@@ -295,11 +300,12 @@ public final class PortGen {
         }
         b.append("    }\n");
         // 몸통: kind 바꾸기 → 서버 메서드
-        boolean entity = m.check() == PortSpec.Check.ENTITY;
+        boolean entity = m.check() == PortSpec.Check.ENTITY || m.check() == PortSpec.Check.MENU;
+        boolean menu = m.check() == PortSpec.Check.MENU;
         // entity: 받는 쪽은 서버 엔티티(self 칸을 e 로 바꿔 받는다 — 주인 스레드에서만 불린다)
         List<Arg> runArgs = entity ? new ArrayList<>(args.subList(1, args.size())) : args;
         b.append("\n    private static ").append(ret).append(' ').append(run).append('(').append(pos ? LEVEL_TYPE + " lv, " : "")
-                .append(entity ? "org.domi.furnace.server.entity.Entity e" + (runArgs.isEmpty() ? "" : ", ") : "").append(params(runArgs)).append(") {\n        ");
+                .append(entity ? (recv == Recv.PLAYER ? SERVER_PLAYER : "org.domi.furnace.server.entity.Entity") + " e" + (runArgs.isEmpty() ? "" : ", ") : "").append(params(runArgs)).append(") {\n        ");
         // 반환 바꾸기(서버 형식 → 중립): 값 레코드, 열거형 이름, 벡터·자리·NBT·아이템(겹친 PortKinds — 서버 형식이 여럿이어도 javac 가 고른다). dir·state 는 서버도 int
         String retOpen = switch (m.rk()) {
             case VALUE -> "fromServer$" + m.rval().neutralSimple() + "(";
@@ -316,6 +322,7 @@ public final class PortGen {
         else call.append(switch (recv) {
             case RECORD -> "toServer$" + c.value().neutralSimple() + "(self)";
             case ENTITY -> "PortKinds.entity(e, " + srv + ", " + w + ")";
+            case PLAYER -> "e";   // 서버 클래스는 늘 entity.Player(PortSpec)
             // child: 몹의 서버 엔티티 → via 접근자 → 서버 딸린 객체(그 클래스인지 확인)
             case CHILD -> "PortKinds.child(((" + c.viaOwnerFqcn() + ") PortKinds.entity(e, " + c.viaOwnerFqcn() + ".class, " + w + "))." + c.viaAccessor() + "(), " + srv + ", " + w + ")";
             case BLOCK -> "PortKinds.behavior(self, " + srv + ", " + w + ")";
@@ -353,14 +360,23 @@ public final class PortGen {
             });
         }
         call.append(')').append(retOpen.isEmpty() ? "" : ")");
+        b.setLength(b.length() - 8);   // 머리 뒤 들여쓰기("        ")를 되돌리고 줄마다 쓴다
+        StringBuilder body = new StringBuilder();
         if (inout.isEmpty()) {
-            b.append(isVoid ? "" : "return ").append(call).append(";\n    }\n");
+            body.append(isVoid ? "" : "return ").append(call).append(";\n");
         } else {
-            b.setLength(b.length() - 8);   // 머리 뒤 들여쓰기("        ")를 되돌리고 줄마다 쓴다
-            b.append(pre).append("        ").append(isVoid ? "" : ret + " r = ").append(call).append(";\n").append(post);
-            if (!isVoid) b.append("        return r;\n");
-            b.append("    }\n");
+            body.append(pre.toString().replace("        ", "")).append(isVoid ? "" : ret + " r = ").append(call).append(";\n").append(post.toString().replace("        ", ""));
+            if (!isVoid) body.append("return r;\n");
         }
+        String ind = "        ";
+        if (menu) {
+            // 메뉴 잠금은 MenuLock 도우미 하나로만(맨 synchronized 금지 — MenuLockStaticTest). 주인 스레드에 온 뒤에 잡는다
+            b.append(ind).append("try (var held$ = e.menuLock().hold()) {\n");
+            ind += "    ";
+        }
+        for (String line : body.toString().split("\n")) b.append(ind).append(line).append('\n');
+        if (menu) b.append("        }\n");
+        b.append("    }\n");
     }
 
     /** inout=<번호> 단 인자 번호들(NBT 인자만 — PortSpec 이 확인). */
@@ -462,6 +478,7 @@ public final class PortGen {
         if (recv != null) switch (recv) {
             case BLOCK -> call.add("Peers.block(self, " + w + ")");
             case ENTITY -> call.add("Peers.entity(self, " + w + ")");
+            case PLAYER -> call.add("Peers.player(self, " + w + ")");
             case CHILD -> call.add("Peers.child(self, " + w + ")");
             case LEVEL -> call.add("Peers.world(self, " + w + ")");
             case BLOCKENTITY -> {

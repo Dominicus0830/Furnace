@@ -55,6 +55,11 @@ public final class PortSpec {
         CHILD("child", Set.of(Check.ENTITY)),
         LEVEL("level", Set.of(Check.POS, Check.ANY)),
         BLOCKENTITY("blockentity", Set.of(Check.POS)),
+        /**
+         * 플레이어(api Player 핸들 → 서버 {@code entity.Player}). 검사 entity: 플레이어 주인 region 스레드에서(엔티티와 같은 규칙, 끊긴 플레이어는 남은 객체로 바로).
+         * 검사 menu: 주인 스레드로 먼저 넘긴 뒤 그 플레이어 메뉴 잠금을 쥐고 부른다(설계 6.1 R1 — 잠근 채 다른 스레드를 기다리지 않는다).
+         */
+        PLAYER("player", Set.of(Check.ENTITY, Check.MENU)),
         VALUE("value:v2", Set.of(Check.ANY)),
         /** 값 레코드(V1) 자신 — 중립 레코드로 복사해 넘기고 서버가 서버 레코드로 바꿔 부른다. 검사 pure(복사 값이라 스레드 소유가 없다). */
         RECORD("value", Set.of(Check.PURE));
@@ -79,6 +84,9 @@ public final class PortSpec {
 
     /** kind=value:v2 의 서버 클래스 — 서버가 짝 열쇠에서 찾을 줄 아는 것(PortKinds.value). 늘릴 때는 그 찾기와 함께. */
     static final Set<String> VALUE_SERVER = Set.of("world.WorldBorder");
+
+    /** kind=player 의 서버 클래스 — 플레이어 핸들이 감싼 서버 플레이어(PortGuards.onPlayer 가 넘기는 것). */
+    static final String PLAYER_SERVER = "entity.Player";
 
     /** 검사 종류(설계 6장). 만드는 것: pure·pos(P1), entity(받는 쪽 kind=entity), any(받는 쪽 kind=level 의 스레드 안전 월드 값). */
     public enum Check {
@@ -467,7 +475,11 @@ public final class PortSpec {
         if (recv != null && !recv.checks.contains(m.check())) {
             problems.add(w + ": instance lines on kind=" + cls.kind() + " use check=" + String.join("|", recv.checks.stream().map(c -> c.text).sorted().toList()));
         }
-        if (m.check() == Check.ENTITY && recv != Recv.ENTITY && recv != Recv.CHILD) problems.add(w + ": check=entity needs an instance line on a kind=entity or kind=child class");
+        if (m.check() == Check.ENTITY && recv != Recv.ENTITY && recv != Recv.CHILD && recv != Recv.PLAYER) {
+            problems.add(w + ": check=entity needs an instance line on a kind=entity, kind=child or kind=player class");
+        }
+        if (m.check() == Check.MENU && recv != Recv.PLAYER) problems.add(w + ": check=menu needs an instance line on a kind=player class (the player's menu lock is held)");
+        if (recv == Recv.PLAYER && !PLAYER_SERVER.equals(cls.server())) problems.add(w + ": kind=player needs server class " + PLAYER_SERVER + ", not " + cls.server());
         if (recv == Recv.RECORD && cls.value() == null) {
             problems.add(w + ": instance lines on kind=value need a 'value " + cls.nms() + " = ...' declaration (the neutral record the bridge copies it into)");
         }
@@ -514,10 +526,12 @@ public final class PortSpec {
                     if (!PLAIN_VALUE_KINDS.contains(m.pk(i))) problems.add(w + ": check=any takes only primitive and String arguments and value kinds (UUID, dir, enum, vec3, nbt, item), not " + m.params().get(i));
                 }
             }
-            case ENTITY -> {
-                // 첫 판: 인자는 원시형·String 뿐(다른 엔티티·레벨·자리를 받는 줄은 그 kind 를 처음 쓰는 PR 에서)
+            case ENTITY, MENU -> {
+                // 인자는 값뿐(다른 엔티티·레벨을 받는 줄은 그 kind 를 처음 쓰는 PR 에서). 레벨 없는 BlockPos 는 좌표 값이라 받는다(서버 block.Pos)
                 for (int i = 0; i < m.params().size(); i++) {
-                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i))) problems.add(w + ": check=entity takes only primitive and String arguments and value kinds (UUID, dir, enum, vec3, nbt, item) for now, not " + m.params().get(i));
+                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i)) && m.pk(i) != Kind.POS) {
+                        problems.add(w + ": check=" + m.check().text + " takes only primitive and String arguments and value kinds (UUID, dir, enum, vec3, nbt, item, BlockPos) for now, not " + m.params().get(i));
+                    }
                 }
             }
             default -> problems.add(w + ": check=" + m.check().text + " is not available yet - port bridge P2");
@@ -554,6 +568,7 @@ public final class PortSpec {
         StringBuilder b = new StringBuilder("(");
         if (!m.isStatic()) b.append(switch (Recv.of(c.kind())) {
             case ENTITY, CHILD -> "E";
+            case PLAYER -> "P";
             case LEVEL -> "W";
             case BLOCKENTITY -> "OWIII";
             case VALUE -> "O";

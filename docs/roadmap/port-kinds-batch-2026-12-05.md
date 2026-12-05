@@ -56,3 +56,14 @@ BlockState 반환 → `int`(148), BlockPos 반환 → `block.Pos`(31), Component
 ## 4. PR
 
 K1 방향·열거형·state/pos 반환·벡터 → K2 NBT(+inout) → K3 아이템 → K4 글·소리 → K5 엔티티(결정·PR 734 뒤). 각 PR 에 그 kind 를 쓰는 실제 줄 몇 개를 같이 넣는다(바닐라 javap·서버 몸통을 줄마다 견줌).
+
+## 플레이어 절 — 받는 쪽 kind=player (추가 범위, 2026-12-05)
+
+ServerPlayer 채움 카드 56장(네트워크 스레드)이 기다린다. 서버 플레이어(`entity.Player`)는 서버 `Entity` 하위가 아니라 따로 있어 entity kind 로 받을 수 없다.
+
+- 받는 쪽: api 플레이어 핸들(`PlayerHandle`) → 서버 `entity.Player`. 주인 = `ownerRegion` 스레드(`isOnOwnerThread`), 전역 빌림 구간은 `RegionBorrow.claim`.
+- 검사 `entity`: 주인이면 바로 / 틱 스레드면 거절(엔티티와 같음, 먼 region 결정 따름) / 아니면 `Internals#withEntity`(플레이어 대기열 `runOnOwner`)로 넘겨 기다림.
+  끊긴 플레이어는 남은 객체로 바로(Paper 의 남은 ServerPlayer 와 같음).
+- 검사 `menu`: 위와 같이 주인 스레드로 간 뒤 생성 몸통이 `menuLock().hold()`(MenuLock 도우미만 — 맨 synchronized 없음). 잠금 → 기다림 순서가 생기지 않는다(R1).
+- 공통: 메뉴 잠금을 쥔 스레드는 기다리지 않고 거절(클릭 처리 중 플러그인 코드가 다른 region 을 기다리면 그 region 이 같은 잠금을 기다릴 수 있다).
+- 인자: 값 kind + 레벨 없는 BlockPos. `mayInteract(Level, BlockPos)` 같은 레벨 인자 줄은 K5 와 함께.
