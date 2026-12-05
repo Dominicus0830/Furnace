@@ -1,0 +1,23 @@
+# 창 종류 → 바닐라 창 클래스(M 줄). 정답: 바닐라 MenuType 정적 초기화의 등록 순서와 생성자 참조(1.21.1, javap 로 확인). 클래스는 shell 을 가진 것만.
+M minecraft:generic_9x1 net.minecraft.world.inventory.ChestMenu
+M minecraft:generic_9x2 net.minecraft.world.inventory.ChestMenu
+M minecraft:generic_9x3 net.minecraft.world.inventory.ChestMenu
+M minecraft:generic_9x4 net.minecraft.world.inventory.ChestMenu
+M minecraft:generic_9x5 net.minecraft.world.inventory.ChestMenu
+M minecraft:generic_9x6 net.minecraft.world.inventory.ChestMenu
+M minecraft:generic_3x3 net.minecraft.world.inventory.DispenserMenu
+M minecraft:crafter_3x3 net.minecraft.world.inventory.CrafterMenu
+M minecraft:anvil net.minecraft.world.inventory.AnvilMenu
+M minecraft:beacon net.minecraft.world.inventory.BeaconMenu
+M minecraft:brewing_stand net.minecraft.world.inventory.BrewingStandMenu
+M minecraft:enchantment net.minecraft.world.inventory.EnchantmentMenu
+M minecraft:grindstone net.minecraft.world.inventory.GrindstoneMenu
+M minecraft:hopper net.minecraft.world.inventory.HopperMenu
+M minecraft:lectern net.minecraft.world.inventory.LecternMenu
+M minecraft:loom net.minecraft.world.inventory.LoomMenu
+M minecraft:merchant net.minecraft.world.inventory.MerchantMenu
+M minecraft:shulker_box net.minecraft.world.inventory.ShulkerBoxMenu
+M minecraft:smithing net.minecraft.world.inventory.SmithingMenu
+M minecraft:cartography_table net.minecraft.world.inventory.CartographyTableMenu
+M minecraft:stonecutter net.minecraft.world.inventory.StonecutterMenu
+# 빠진 4종(crafting·furnace·blast_furnace·smoker)은 레시피 책 창(RecipeBookMenu 의 recipeMatches 가 형식 변수라 생성기가 던지는 몸통을 못 만든다) — 손 몸통이 생기면 더한다
