@@ -203,6 +203,23 @@ class PortBridgeLevelReadsTest {
     }
 
     @Test
+    void canSeeSkyFromBelowWaterPassesLiquidButNotStone() {
+        int x = baseX + 10, z = baseZ + 10;
+        BlockPos stone = new BlockPos(x, 62, z), below = new BlockPos(x, 50, z), above = new BlockPos(x, 80, z);
+        // 바다 높이 위는 canSeeSky 와 같고, 아래는 사이의 돌(빛을 막음)이 막고 물은 지나간다
+        for (int y = 51; y <= 63; y++) {
+            BlockPos p = new BlockPos(x, y, z);
+            on(p, () -> level.setBlock(p, Blocks.WATER.defaultBlockState(), 2 | 16));
+        }
+        boolean[] r = on(below, () -> new boolean[] {LevelChunkStoragePorts.LevelReader$canSeeSkyFromBelowWater(level, below), serverLevel(below).canSeeSkyFromBelowWater(pos(below)),
+                LevelChunkStoragePorts.LevelReader$canSeeSkyFromBelowWater(level, above), serverLevel(above).canSeeSkyFromBelowWater(pos(above))});
+        assertEquals(r[1], r[0]);
+        assertEquals(r[3], r[2]);
+        on(stone, () -> level.setBlock(stone, Blocks.STONE.defaultBlockState(), 2 | 16));
+        assertFalse(on(below, () -> LevelChunkStoragePorts.LevelReader$canSeeSkyFromBelowWater(level, below)), "stone between the sea level and the position blocks the light");
+    }
+
+    @Test
     void getMaxLocalRawBrightnessMatchesTheRegionLevel() {
         server.execute("time set 6000");
         server.tick(2);

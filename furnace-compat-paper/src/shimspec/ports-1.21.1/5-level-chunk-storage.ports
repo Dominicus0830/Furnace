@@ -87,6 +87,11 @@ class net.minecraft.world.level.biome.Climate = world.gen.BiomeSampler kind=valu
 # LightEngine.isEmptyShape(state) = !canOcclude || !useShapeForLightOcclusion (서버 LightTables 가 같은 표를 읽음)
 class net.minecraft.world.level.lighting.LightEngine = light.LightTables kind=value
   static isEmptyShape(Lnet/minecraft/world/level/block/state/BlockState;)Z -> isEmptyShape check=pure
+# LevelReader.canSeeSkyFromBelowWater(pos)(Paper 1.21.1 소스): pos.y >= getSeaLevel(63) 이면 canSeeSky, 아니면 바다 높이 칸이 canSeeSky 이고 그 아래 칸들이
+# lightBlock>0 이면서 liquid() 가 아닌 블록이 없을 때 참. 서버 ChunkLevel 에 같은 순서로 새로 채움(1.21.1 Level.getSeaLevel 은 63 고정)
+class net.minecraft.world.level.LevelReader = block.ChunkLevel kind=level
+  canSeeSkyFromBelowWater(Lnet/minecraft/core/BlockPos;)Z -> canSeeSkyFromBelowWater check=pos
+
 # MapColor.getColorFromPackedId(b): byIdUnsafe(b>>2).calculateRGBColor(Brightness.byIdUnsafe(b&3)) — NONE 은 0, 아니면 0xFF000000 | 파랑<<16 | 초록<<8 | 빨강 (각 성분 × modifier / 255, modifier 180·220·255·135).
 # 서버 MapColor.colorFromPackedId 는 blocks/mapcolors 표(바닐라 MapColor 값)로 새로 채움
 class net.minecraft.world.level.material.MapColor = map.MapColor kind=value
