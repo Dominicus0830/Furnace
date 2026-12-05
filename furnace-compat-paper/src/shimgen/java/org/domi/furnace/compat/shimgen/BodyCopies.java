@@ -56,6 +56,7 @@ import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LookupSwitchInsnNode;
 import org.objectweb.asm.tree.TableSwitchInsnNode;
@@ -148,6 +149,11 @@ final class BodyCopies {
     private final Map<String, Key> fieldSlice = new HashMap<>();
     /** 조각을 붙일 클래스의 Paper <clinit> 최대 스택(조각 하나의 상한). */
     private final Map<String, Integer> clinitStack = new HashMap<>();
+    /** 껍데기 열거형의 상수 만들기 조각(서술자 "#e<서수>", 서수 순) — Paper 정적 초기화가 넘기던 인자 그대로 Paper 생성자로 만든다. */
+    private final Map<String, List<Key>> enumConstSlices = new HashMap<>();
+    /** 상수 조각이 다 있는 껍데기 열거형의 생성자(복사 후보). */
+    private final Set<Key> enumCtors = new HashSet<>();
+    int copiedEnumConsts;
     int copiedStatics;
     int staticCandidates;
     /** 결과: 클래스 → 옮긴 메서드(람다 포함). */
@@ -228,8 +234,9 @@ final class BodyCopies {
                 int p = k.indexOf('(');
                 String name = k.substring(0, p);
                 if (name.equals("<clinit>")) continue;
-                if (isEnum && name.equals("<init>")) continue;   // 열거형 생성자는 상수 만들기 전용(FullShells.enumSupport)
                 Key key = new Key(n, name, k.substring(p));
+                // 열거형 생성자는 상수 만들기 전용(FullShells.enumSupport) — 상수 조각을 다 옮길 수 있는 열거형만 Paper 몸통으로
+                if (isEnum && name.equals("<init>") && !enumCtors.contains(key)) continue;
                 if (paperMethod(key) == null) continue;
                 String sub = overrideHole(key, acc);
                 if (sub != null) {
@@ -250,6 +257,7 @@ final class BodyCopies {
             Deps d = analyze(k);
             Set<Key> g2 = mutableGroup.get(k);
             if (g2 != null) d.needs.addAll(g2);
+            if (enumCtors.contains(k)) d.needs.addAll(enumConstSlices.get(k.owner()));   // 상수 하나라도 못 옮기면 생성자도(빈 필드 상수가 섞이지 않게)
             deps.put(k, d);
             for (Key l : d.lambdas) {
                 if (!deps.containsKey(l)) {
@@ -269,6 +277,7 @@ final class BodyCopies {
         for (Key k : emit) {
             copied.computeIfAbsent(k.owner(), x -> new ArrayList<>()).add(k);
             if (isLambda(k)) copiedLambdas++;
+            else if (isEnumConst(k)) copiedEnumConsts++;
             else if (isSlice(k)) copiedStatics += sliceFields.get(k).size();
             else if (g.shells.contains(k.owner())) copiedShells++;
             else copiedMerged++;
@@ -323,6 +332,8 @@ final class BodyCopies {
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 
     private static boolean isSlice(Key k) { return k.name().equals("<clinit>"); }
+
+    private static boolean isEnumConst(Key k) { return isSlice(k) && k.desc().startsWith("#e"); }
 
     int syntheticFields;
     int switchMapClasses;
@@ -433,7 +444,8 @@ final class BodyCopies {
     private void planSlices(String n, Model m) {
         Set<String> want = new HashSet<>();
         for (String f : m.shellFields) if ((m.fields.get(f) & Opcodes.ACC_STATIC) != 0) want.add(f);
-        if (want.isEmpty()) return;
+        Set<String> enumCtor = shellEnumCtors(m);
+        if (want.isEmpty() && enumCtor == null) return;
         ClassNode pc = paperNode(n);
         MethodNode cl = null;
         if (pc != null) for (MethodNode mn : pc.methods) if (mn.name.equals("<clinit>")) cl = mn;
@@ -475,13 +487,15 @@ final class BodyCopies {
         List<AbstractInsnNode> cur = new ArrayList<>();
         boolean bad = false;
         int idx = 0;
+        Map<Integer, Object[]> consts = new TreeMap<>();   // 서수 → {상수 이름, 곧은 몸통}
         for (int i = 0; i <= ins.length; i++) {
             AbstractInsnNode in = i < ins.length ? ins[i] : null;
             boolean real = in != null && in.getOpcode() >= 0;
             if (in == null || (real && !crossed[i] && fr[i] != null && fr[i].getStackSize() == 0)) {
                 if (!cur.isEmpty() && !bad) {
-                    Key sk = addSlice(n, idx++, cur, want, puts, cl.maxStack);
+                    Key sk = want.isEmpty() ? null : addSlice(n, idx++, cur, want, puts, cl.maxStack);
                     if (sk != null) for (AbstractInsnNode c : cur) clinitSliceOf.put(c, sk);
+                    else if (enumCtor != null) enumConstSlice(n, enumCtor, cur, consts);
                 }
                 cur = new ArrayList<>();
                 bad = false;
@@ -494,6 +508,75 @@ final class BodyCopies {
             }
             cur.add(in);
         }
+        if (enumCtor != null) enumConstGroup(n, m, enumCtor, consts, cl.maxStack);
+    }
+
+    /** 생성 열거형 껍데기의 (String,int…) 생성자 서술자들(전부 던지는 껍데기일 때). 손 열거형·채운 열거형(FillTable 리터럴 인자)은 null. */
+    private static Set<String> shellEnumCtors(Model m) {
+        if ((m.access & Opcodes.ACC_ENUM) == 0 || !m.generated || !"java/lang/Enum".equals(m.superName)) return null;
+        Set<String> ctors = new HashSet<>();
+        for (String k : m.methods.keySet()) {
+            if (!k.startsWith("<init>(")) continue;
+            if (!k.startsWith("<init>(Ljava/lang/String;I") || !m.shellMethods.contains(k)) return null;
+            ctors.add(k.substring(6));
+        }
+        return ctors.isEmpty() ? null : ctors;
+    }
+
+    /** Paper 상수 하나 만들기: new 자기(이름, 서수, 인자…) → putstatic 자기.상수. 인자 코드는 곧은 조각 규칙 그대로. */
+    private void enumConstSlice(String n, Set<String> ctors, List<AbstractInsnNode> code, Map<Integer, Object[]> consts) {
+        List<AbstractInsnNode> real = new ArrayList<>();
+        for (AbstractInsnNode in : code) if (in.getOpcode() >= 0) real.add(in);
+        if (real.size() < 6) return;
+        if (!(real.get(0) instanceof TypeInsnNode t0 && t0.getOpcode() == Opcodes.NEW && t0.desc.equals(n))) return;
+        if (real.get(1).getOpcode() != Opcodes.DUP || !(real.get(2) instanceof LdcInsnNode l2 && l2.cst instanceof String name)) return;
+        Integer ord = intConst(real.get(3));
+        AbstractInsnNode last = real.get(real.size() - 1), call = real.get(real.size() - 2);
+        if (ord == null || !fieldIs(last, Opcodes.PUTSTATIC, n, name, "L" + n + ";")) return;
+        if (!(call instanceof MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKESPECIAL && mi.owner.equals(n) && mi.name.equals("<init>") && ctors.contains(mi.desc))) return;
+        for (int i = 0; i < real.size() - 1; i++) if (real.get(i).getOpcode() == Opcodes.PUTSTATIC) return;
+        MethodNode mn = new MethodNode(Opcodes.ASM9, Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        for (AbstractInsnNode in : code) mn.instructions.add(in.clone(Map.of()));
+        mn.instructions.add(new InsnNode(Opcodes.RETURN));
+        consts.put(ord, new Object[] {name, mn});
+    }
+
+    private static Integer intConst(AbstractInsnNode in) {
+        int op = in.getOpcode();
+        if (op >= Opcodes.ICONST_M1 && op <= Opcodes.ICONST_5) return op - Opcodes.ICONST_0;
+        if (in instanceof IntInsnNode ii && (op == Opcodes.BIPUSH || op == Opcodes.SIPUSH)) return ii.operand;
+        if (in instanceof LdcInsnNode l && l.cst instanceof Integer v) return v;
+        return null;
+    }
+
+    /** 상수 조각이 껍데기 상수와 이름·서수까지 하나씩 맞을 때만 생성자·조각을 후보로(하나라도 빠지면 아무것도 안 옮긴다). */
+    private void enumConstGroup(String n, Model m, Set<String> ctors, Map<Integer, Object[]> consts, int maxStack) {
+        List<String> gen = new ArrayList<>();
+        ClassNode cn = new ClassNode();
+        new ClassReader(out.get(n)).accept(cn, ClassReader.SKIP_DEBUG);
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("<clinit>")) continue;
+            for (AbstractInsnNode in : mn.instructions) {
+                if (in instanceof FieldInsnNode fi && fi.getOpcode() == Opcodes.PUTSTATIC && fi.owner.equals(n) && fi.desc.equals("L" + n + ";")
+                        && (m.fields.getOrDefault(fi.name + ":" + fi.desc, 0) & Opcodes.ACC_ENUM) != 0) gen.add(fi.name);
+            }
+        }
+        if (gen.isEmpty() || gen.size() != consts.size()) return;
+        for (int i = 0; i < gen.size(); i++) {
+            Object[] c = consts.get(i);
+            if (c == null || !gen.get(i).equals(c[0])) return;
+        }
+        List<Key> keys = new ArrayList<>();
+        for (int i = 0; i < gen.size(); i++) {
+            Key k = new Key(n, "<clinit>", "#e" + i);
+            slices.put(k, (MethodNode) consts.get(i)[1]);
+            sliceFields.put(k, List.of(gen.get(i) + ":L" + n + ";"));
+            keys.add(k);
+            alive.add(k);
+        }
+        clinitStack.merge(n, maxStack, Math::max);
+        enumConstSlices.put(n, keys);
+        for (String c : ctors) enumCtors.add(new Key(n, "<init>", c));
     }
 
     private Key addSlice(String n, int idx, List<AbstractInsnNode> code, Set<String> want, Map<String, Integer> puts, int maxStack) {
@@ -1816,16 +1899,19 @@ final class BodyCopies {
             Map<String, Key> want = new HashMap<>();
             List<Key> lambdas = new ArrayList<>();
             List<Key> sl = new ArrayList<>();
+            List<Key> ec = new ArrayList<>();
             Set<String> assigned = new HashSet<>();
             for (Key k : e.getValue()) {
                 if (isLambda(k)) lambdas.add(k);
+                else if (isEnumConst(k)) ec.add(k);
                 else if (isSlice(k)) {
                     sl.add(k);
                     assigned.addAll(sliceFields.get(k));
                 } else want.put(k.name() + k.desc(), k);
             }
             sl.sort(java.util.Comparator.comparingInt(k -> Integer.parseInt(k.desc().substring(1))));
-            int sliceMax = sl.isEmpty() ? 0 : Math.max(2, clinitStack.getOrDefault(n, 0) + 1);
+            int sliceMax = sl.isEmpty() && ec.isEmpty() ? 0 : Math.max(2, clinitStack.getOrDefault(n, 0) + 1);
+            boolean clinitEdit = !sl.isEmpty() || !ec.isEmpty();
             boolean[] hadClinit = {false};
             Set<String> present = new HashSet<>();
             ClassReader cr = new ClassReader(out.get(n));
@@ -1846,13 +1932,14 @@ final class BodyCopies {
                 @Override
                 public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
                     present.add(name + descriptor);
-                    if (!sl.isEmpty() && name.equals("<clinit>") && descriptor.equals("()V")) {
+                    if (clinitEdit && name.equals("<clinit>") && descriptor.equals("()V")) {
                         hadClinit[0] = true;
                         MethodVisitor target = cv.visitMethod(access, name, descriptor, signature, exceptions);
                         return new MethodNode(Opcodes.ASM9, access, name, descriptor, signature, exceptions) {
                             @Override
                             public void visitEnd() {
-                                for (AbstractInsnNode in : instructions.toArray()) if (in.getOpcode() == Opcodes.RETURN) instructions.insertBefore(in, sliceCode(n, sl, tryCatchBlocks));
+                                for (Key k : ec) enumConstCode(n, k, this);
+                                if (!sl.isEmpty()) for (AbstractInsnNode in : instructions.toArray()) if (in.getOpcode() == Opcodes.RETURN) instructions.insertBefore(in, sliceCode(n, sl, tryCatchBlocks));
                                 maxStack = Math.max(maxStack, sliceMax);
                                 accept(target);
                             }
@@ -1881,6 +1968,18 @@ final class BodyCopies {
                         MethodVisitor mv = cv.visitMethod(mn.access, rename(l.name()), mn.desc, mn.signature, null);
                         emit(mv, n, mn, deps.get(l).acc);
                     }
+                    if (!ec.isEmpty()) {
+                        // 상수 비상용 생성자: Enum(이름, 서수)만 — 필드는 빈 채(옮기기 전 생성 생성자와 같은 몸통)
+                        MethodVisitor mv = cv.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC, "<init>", ENUM_FALLBACK_CTOR, null, null);
+                        mv.visitCode();
+                        mv.visitVarInsn(Opcodes.ALOAD, 0);
+                        mv.visitVarInsn(Opcodes.ALOAD, 1);
+                        mv.visitVarInsn(Opcodes.ILOAD, 2);
+                        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Enum", "<init>", "(Ljava/lang/String;I)V", false);
+                        mv.visitInsn(Opcodes.RETURN);
+                        mv.visitMaxs(3, 4);
+                        mv.visitEnd();
+                    }
                     if (!sl.isEmpty() && !hadClinit[0]) {
                         MethodVisitor mv = cv.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
                         mv.visitCode();
@@ -1894,7 +1993,7 @@ final class BodyCopies {
                     }
                     super.visitEnd();
                 }
-            }, sl.isEmpty() ? 0 : ClassReader.EXPAND_FRAMES);
+            }, clinitEdit ? ClassReader.EXPAND_FRAMES : 0);
             out.put(n, cw.toByteArray());
             int[] st = g.classStats.get(n);
             int roots = want.size() + assigned.size();
@@ -1916,6 +2015,7 @@ final class BodyCopies {
         StringBuilder sb = new StringBuilder();
         for (var e : copied.entrySet()) {
             for (Key k : e.getValue()) {
+                if (isEnumConst(k)) continue;   // 상수는 전에도 값이 있었다(생성자가 목록에 오른다)
                 if (isSlice(k)) for (String f : sliceFields.get(k)) sb.append(k.owner()).append('.').append(f).append('\n');
                 else if (!isLambda(k)) sb.append(k.id()).append('\n');
             }
@@ -1957,6 +2057,56 @@ final class BodyCopies {
             handlers.add(new TryCatchBlockNode(start, end, handler, "java/lang/Throwable"));
         }
         return tmp.instructions;
+    }
+
+    /**
+     * 생성 <clinit> 의 상수 하나 만들기(new 자기(이름, 서수, 빈 인자…) → putstatic)를 Paper 조각으로 바꾼다:
+     * try { Paper 조각 } catch (Throwable t) { NmsShell.staticValueFailed(자기 클래스, t); new 자기(이름, 서수, (ShimCtor) null) } — 인자 계산이나
+     * Paper 생성자가 던져도 상수는 있다(필드만 빈 채). 비상용 생성자는 이름·서수만 넣는 private 합성 생성자({@link #ENUM_FALLBACK_CTOR}).
+     */
+    static final String ENUM_FALLBACK_CTOR = "(Ljava/lang/String;I" + SHIM_CTOR + ")V";
+
+    private void enumConstCode(String n, Key k, MethodNode cl) {
+        String field = sliceFields.get(k).get(0);
+        String fname = field.substring(0, field.indexOf(':'));
+        AbstractInsnNode put = null;
+        for (AbstractInsnNode in : cl.instructions) if (fieldIs(in, Opcodes.PUTSTATIC, n, fname, "L" + n + ";")) { put = in; break; }
+        if (put == null) throw new IllegalStateException("generated enum constant missing: " + n + "." + fname);
+        AbstractInsnNode first = put;
+        while (first != null && !(first instanceof TypeInsnNode t && t.getOpcode() == Opcodes.NEW && t.desc.equals(n))) first = first.getPrevious();
+        if (first == null) throw new IllegalStateException("generated enum constant without new: " + n + "." + fname);
+        AbstractInsnNode at = put.getNext();   // 원래 자리: 옮길 코드 바로 뒤 명령 앞
+        List<AbstractInsnNode> orig = new ArrayList<>();
+        for (AbstractInsnNode in = first; ; in = in.getNext()) {
+            orig.add(in);
+            if (in == put) break;
+        }
+        MethodNode tmp = new MethodNode(Opcodes.ASM9, Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        MethodVisitor r = renamer(n, tmp, Map.of());
+        org.objectweb.asm.tree.LabelNode start = new org.objectweb.asm.tree.LabelNode(), end = new org.objectweb.asm.tree.LabelNode(),
+                handler = new org.objectweb.asm.tree.LabelNode(), next = new org.objectweb.asm.tree.LabelNode();
+        tmp.instructions.add(start);
+        for (AbstractInsnNode in : slices.get(k).instructions) if (in.getOpcode() != Opcodes.RETURN) in.accept(r);
+        tmp.instructions.add(end);
+        tmp.instructions.add(new JumpInsnNode(Opcodes.GOTO, next));
+        tmp.instructions.add(handler);
+        tmp.instructions.add(new FrameNode(Opcodes.F_NEW, 0, new Object[0], 1, new Object[] {"java/lang/Throwable"}));
+        tmp.visitLdcInsn(Type.getObjectType(n));
+        tmp.visitInsn(Opcodes.SWAP);
+        tmp.visitMethodInsn(Opcodes.INVOKESTATIC, "org/domi/furnace/compat/nms/NmsShell", "staticValueFailed", "(Ljava/lang/Class;Ljava/lang/Throwable;)V", false);
+        for (AbstractInsnNode in : orig) cl.instructions.remove(in);
+        tmp.visitTypeInsn(Opcodes.NEW, n);
+        tmp.visitInsn(Opcodes.DUP);
+        tmp.visitLdcInsn(fname);
+        tmp.visitLdcInsn(Integer.parseInt(k.desc().substring(2)));
+        tmp.visitInsn(Opcodes.ACONST_NULL);
+        tmp.visitMethodInsn(Opcodes.INVOKESPECIAL, n, "<init>", ENUM_FALLBACK_CTOR, false);
+        tmp.visitFieldInsn(Opcodes.PUTSTATIC, n, fname, "L" + n + ";");
+        tmp.instructions.add(next);
+        tmp.instructions.add(new FrameNode(Opcodes.F_NEW, 0, new Object[0], 0, new Object[0]));
+        cl.tryCatchBlocks.add(new TryCatchBlockNode(start, end, handler, "java/lang/Throwable"));
+        if (at == null) cl.instructions.add(tmp.instructions);
+        else cl.instructions.insertBefore(at, tmp.instructions);
     }
 
     /** Paper 몸통을 그대로(프레임 포함, 디버그 정보 없이) 쓴다. 같은 클래스의 합성 람다 이름만 바꾼다. */
@@ -2003,7 +2153,7 @@ final class BodyCopies {
     String summary() {
         return "body copies: " + (copiedShells + copiedMerged) + " methods (" + copiedShells + " in shells, " + copiedMerged + " merged into hand shims, "
                 + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + copiedStatics + " static field values of " + staticCandidates
-                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer; " + viaAccessorCount + " field accesses via accessors; " + viaRedirectCount + " via field redirects; " + paperDiffers + " analysed bodies use Paper-only API; " + copiedBridges + " erasure bridges copied";
+                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer; " + viaAccessorCount + " field accesses via accessors; " + viaRedirectCount + " via field redirects; " + paperDiffers + " analysed bodies use Paper-only API; " + copiedBridges + " erasure bridges copied; " + copiedEnumConsts + " enum constants built by Paper constructors";
     }
 
     private Set<String> rootsOf(Key k, Map<Key, Set<String>> memo, Set<Key> stack) {
