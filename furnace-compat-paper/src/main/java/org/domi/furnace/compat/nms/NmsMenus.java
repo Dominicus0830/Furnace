@@ -200,11 +200,12 @@ public final class NmsMenus {
         public int furnacePortContainerId() { return live.containerId(); }
 
         @Override
-        public ItemStack getCarried() { return carriedCopy(live.look().carried()); }
+        public ItemStack getCarried() { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried(this); }   // 커서 칸에 묶인 스택
 
         @Override
-        public void setCarried(ItemStack stack) {   // 서버 창의 커서 칸에 그 순간 값의 복사본(이식 줄, 표지 hand)
+        public void setCarried(ItemStack stack) {   // 서버 창의 커서 칸(이식 줄, 표지 hand) — 넘긴 객체를 그 칸에 묶는다
             org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$setCarried(this, java.util.Objects.requireNonNull(stack, "stack"));
+            stack.furnaceBindLive((e, n) -> org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried$replace(this, e, n));
         }
 
         @Override
@@ -237,11 +238,6 @@ public final class NmsMenus {
             throw new UnsupportedNmsCall("AbstractContainerMenu#getBukkitView", "the window " + live.containerId() + " is no longer open");
         }
         return view;
-    }
-
-    /** 커서에 든 스택의 사본(서버의 커서는 연결이 쥐고 있어 사본을 고쳐도 커서는 안 바뀐다). */
-    public static ItemStack carriedCopy(org.domi.furnace.api.item.ItemStack carried) {
-        return carried.isEmpty() ? ItemStack.EMPTY : ItemStack.fromFurnace(carried, carried.amount());
     }
 
     /** 인벤토리 창(번호 0)의 칸 → 플레이어 Inventory 번호(제작 결과·격자 5칸은 -1). 서버의 InventoryMenu 와 같은 배치. */
