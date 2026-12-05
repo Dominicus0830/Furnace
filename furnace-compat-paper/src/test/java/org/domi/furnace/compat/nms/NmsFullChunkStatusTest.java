@@ -155,8 +155,8 @@ class NmsFullChunkStatusTest {
         if (err[0] != null) throw new AssertionError(err[0]);
         assertEquals(FullChunkStatus.ENTITY_TICKING, holder[0]);
         LevelChunk far = server.onRegion(new BlockPos(fx << 4, 64, fz << 4), () -> level.getChunk(fx, fz));
-        assertThrows(ThreadOwnershipException.class,
-                () -> server.onRegion(new BlockPos(pcx << 4, 64, pcz << 4), () -> far.getFullStatus()), "다른 region 스레드");
+        assertEquals(FullChunkStatus.ENTITY_TICKING, server.onRegion(new BlockPos(pcx << 4, 64, pcz << 4), () -> far.getFullStatus()),
+                "다른 region 스레드도 그 region 을 빌려 읽는다(12-05)");
         server.execute("forceload remove " + (fx << 4) + " " + (fz << 4));
         server.tick(2);
     }

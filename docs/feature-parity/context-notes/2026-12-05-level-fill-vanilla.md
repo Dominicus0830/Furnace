@@ -9,3 +9,7 @@ Paper 1.21.1 소스(paperweight 캐시의 sources.jar, 커밋 금지)로 줄마�
 ## 3차(canSeeSkyFromBelowWater)
 - Paper 1.21.1 `Level.getSeaLevel()` 은 63 고정(생성기 해수면은 1.21.2+) — 서버 `ChunkLevel.seaLevel()` 63 이 맞다(앞 노트의 "생성기에서 읽게" 는 틀렸다, 바로잡음). `ChunkLevel.canSeeSkyFromBelowWater` 새로 채움: 바다 높이 위는 canSeeSky, 아래는 바다 높이 칸이 보이고 사이 칸에 `lightBlock>0 && !liquid()` 블록이 없을 때. `liquid()` 속성 블록은 물·용암·거품 기둥(Paper `Blocks.java` 의 `.liquid()` 세 곳).
 - `setRainLevel`·`setThunderLevel` 은 열지 않았다: 바닐라는 레벨마다 값을 따로 들지만 서버 날씨 시계는 차원이 공유해 한 레벨만 바꿀 수 없다(정직하게 못 함).
+
+## 2차 묶음
+- `Level#getSunAngle`(any, `World.getSunAngle`), `MapColor#getColorFromPackedId`(pure, 서버 `MapColor.colorFromPackedId` 새로 채움 — blocks/mapcolors 표 + modifier 180·220·255·135, 정수 나눗셈). Paper 소스와 줄마다 견줌.
+- 못 연 것(이유): `nextSubTickCount`·`getSharedSpawnAngle`·`isDebug` — 칸 인자가 없어 check=pos 로 못 잇고 서버 월드에 대응 값이 없다.

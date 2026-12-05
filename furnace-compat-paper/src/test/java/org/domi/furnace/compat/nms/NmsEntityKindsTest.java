@@ -165,17 +165,18 @@ class NmsEntityKindsTest {
     }
 
     @Test
-    void writesFromAnotherRegionThreadThrow() {
-        // 소유 규칙(NmsEntityOwner): 다른 region 스레드의 쓰기는 몸통 전에 ThreadOwnershipException
-        // (몸통의 NmsEntities.call 도 같은 예외를 던져 이 시험만으로는 검사 줄을 붙잡지 못한다 — 검사가 몸통 첫 줄인지는 ShimSpecBuildTest 가 구조로 본다)
+    void writesFromAnotherRegionThreadBorrowThatRegion() {
+        // 소유 규칙(NmsEntityOwner): 다른 region 스레드의 쓰기는 그 엔티티의 region 을 빌려 성공한다(12-05 — 예전: ThreadOwnershipException).
+        // 검사가 몸통 첫 줄인지는 ShimSpecBuildTest 가 구조로 본다
         CraftEntity pig = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.PIG));
         BlockPos far = new BlockPos(at.x() + 4000, at.y(), at.z());
         server.loadChunk(far.x() >> 4, far.z() >> 4);
         Entity h = on(pig::getHandle);
-        assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> server.onRegion(far, () -> {
-            h.setYHeadRot(10.0F);
+        server.onRegion(far, () -> {
+            h.setSilent(true);   // 머리 방향은 돼지 AI 가 다음 틱에 되돌려 놓아 확인용으로 못 쓴다
             return null;
-        }));
+        });
+        assertTrue(on(pig::isSilent), "남의 region 스레드에서 쓴 값이 주인 region 에서 보인다");
         on(() -> {
             pig.remove();
             return null;

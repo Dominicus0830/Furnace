@@ -570,11 +570,13 @@ public final class Regionizer {
 
     /** drain 차례(워커, 잠금 밖): 급한 작업만 돌리고 원래 다음 틱 시각으로 돌려 놓는다. 틱 수·계측·나누기는 건드리지 않는다. */
     private void runDrainPass(Region r) {
+        boolean hadScope = RegionBorrow.active();   // helpDrainAny 로 남의 틱 안에서 돌면 그 틱의 구간이 있다 — 그때는 바깥 틱 끝에 닫는다
         try {
             r.runUrgentDrain();
         } catch (Throwable t) {
             log.error(Lang.t("world.urgent-failed", r.id), t);
         }
+        if (!hadScope) RegionBorrow.endTick();
         lock.lock();
         try {
             r.ticking = false;
@@ -765,6 +767,7 @@ public final class Regionizer {
             return;
         }
         long t0 = STATS ? System.nanoTime() : 0L;
+        boolean hadScope = RegionBorrow.active();   // 워커 틱이면 늘 거짓 — 이 틱에서 연 빌림 구간은 아래에서 닫는다
         try {
             // 수동 시계: 목표에 닿은 region 은 작업 큐만 비운다(manualPass 는 tryTake 가 잠금 안에서 정했다)
             boolean hold = manualClock && !r.manualPass;
@@ -783,6 +786,7 @@ public final class Regionizer {
             log.error(Lang.t("world.region-tick-failed", r.id), t);
         }
         if (STATS) recordTick(r, t0, System.nanoTime());
+        if (!hadScope) RegionBorrow.endTick();   // 이 틱에서 빌리거나 빌려 받은 region 을 돌려준다(없으면 volatile 읽기 하나)
         finishTick(r);
     }
 
@@ -1222,74 +1226,174 @@ public final class Regionizer {
     // ------------------------------------------------------------------ 빌림(RegionBorrow — 전역 스레드의 옛 "주 스레드" 코드)
 
     /**
-     * 빌리기(전역 스레드, 잠금 밖에서 부른다): r(합쳐졌으면 흡수한 쪽)이 틱 사이가 되기를 기다려 이 스레드가 쥔다 — 워커가 틱을 꺼낼 때처럼
-     * ticking·tickThread 를 세우고 대기열에서 뺀다. 기다리는 동안 워커는 그 region 의 새 틱을 꺼내지 않는다(틱을 마친 그 자리에서 넘겨받는다).
-     * 쥔 region 을, 못 쥐면(죽음·닫힘·한도 초과·인터럽트·서로 기다림) null — 서로 기다림·한도 초과면 why[0] 에 까닭을 적는다.
-     * 그 region 스레드가 이 스레드를 기다리는 중이면(전역 결과를 막고 기다림 = GlobalWait, 이 스레드가 쥔 잠금을 기다림) 한도까지 기다리지 않고 곧바로 포기한다.
+     * 빌리기(빌림 구간을 가진 스레드 — 전역 스레드, 또는 틱 중인 region 스레드 — 가 잠금 밖에서 부른다): r(합쳐졌으면 흡수한 쪽)이 틱 사이가 되기를
+     * 기다려 이 스레드가 쥔다 — 워커가 틱을 꺼낼 때처럼 ticking·tickThread 를 세우고 대기열에서 뺀다. 기다리는 동안 워커는 그 region 의 새 틱을
+     * 꺼내지 않는다(틱을 마친 그 자리에서 넘겨받는다).
+     * 그 region 의 주인이 이 장치 안에서 다른 region 을 기다리며 서 있으면(빌려 줄 수 있음) 기다리지 않고 잠깐 넘겨받는다(빌려 주기, {@link RegionBorrow}).
+     * 쥔 region 을, 못 쥐면(죽음·닫힘·한도 초과·인터럽트·풀 수 없는 서로 기다림) null — 까닭이 있으면 why[0] 에 적는다.
+     * 이 스레드가 남에게 빌려 준 region 이 있으면 그것이 다 돌아올 때까지는 (성공이든 실패든) 돌아가지 않는다.
      */
-    Region borrow(Region r, long waitNanos, String[] why) {
+    Region borrow(Region r, long waitNanos, String[] why, RegionBorrow.Party me) {
         if (lock.isHeldByCurrentThread()) return null;   // 잠금을 쥔 채 기다리면 틱을 마치는 워커가 잠금을 못 잡는다
-        Thread me = Thread.currentThread();
+        Thread meT = me.thread();
+        boolean onGlobal = org.domi.furnace.server.sched.GlobalThread.isGlobalThread();
         long start = System.nanoTime();
         long deadline = start + waitNanos;
         long nextLockCheck = start + LOCK_CHECK_NANOS;
-        Region wanted = null;
+        Region wanted = null, got = null;
+        long cycleSince = 0L;   // 풀 수 없는 서로 기다림을 처음 본 시각(0 = 안 봄)
+        int lockSeen = 0;
+        boolean interrupted = false;
         lock.lock();
         borrowWaiters++;
         try {
             while (true) {
                 Region cur = resolve(r);
-                if (closed || cur == null || !cur.alive) return null;
-                if (cur.tickThread == me) return cur;   // 이미 쥐었다
-                if (cur != wanted) {
-                    if (wanted != null) unwant(wanted);
-                    wanted = cur;
-                    cur.borrowWanted++;
-                }
-                if (!cur.ticking && !cur.yielded) {
-                    cur.borrowWanted--;
-                    wanted = null;
-                    if (cur.queued) {
-                        queue.remove(cur);
-                        cur.queued = false;
-                        publishHead();
+                if (closed || cur == null || !cur.alive) break;
+                if (cur.tickThread == meT) {   // 이미 쥐었다(빌려 준 것이 돌아오면 그대로 돌아간다)
+                    if (me.tryResume()) {
+                        got = cur;
+                        break;
                     }
-                    cur.ticking = true;
-                    cur.borrowed = true;
-                    cur.tickThread = me;
-                    if (cur.level() != null) cur.level().chunkUnloaded();   // 지난 틱 뒤 합치기·나누기가 있었을 수 있다(drain 차례와 같다)
-                    return cur;
-                }
-                // 이 스레드가 쥔 region 에 양보하고 기다리는 중이면 쥔 쪽이 지금 흡수한다(쥔 region 은 틱 사이다) — 아니면 돌려줄 때까지 서로 기다린다
-                if (cur.yielded && absorbIntoBorrowed(me)) continue;
-                Thread other = cur.tickThread;
-                if (other != null && org.domi.furnace.api.concurrent.GlobalWait.isWaiting(other)) {
-                    why[0] = Lang.t("watchdog.wait-global", other.getName());
-                    return null;
-                }
-                long now = System.nanoTime();
-                if (other != null && now - nextLockCheck >= 0) {   // 잠금 주인 확인은 비싸서 가끔만
-                    nextLockCheck = now + LOCK_CHECK_NANOS;
-                    if (waitsOnLockOf(other, me)) {
-                        why[0] = Lang.t("watchdog.wait-lock", other.getName());
-                        return null;
+                } else {
+                    if (cur != wanted) {
+                        if (wanted != null) unwant(wanted);
+                        wanted = cur;
+                        cur.borrowWanted++;
+                    }
+                    if (!cur.ticking && !cur.yielded) {
+                        if (me.tryResume()) {   // 빌려 준 것이 아직 안 돌아왔으면 쥐지 않고 더 기다린다
+                            cur.borrowWanted--;
+                            wanted = null;
+                            if (cur.queued) {
+                                queue.remove(cur);
+                                cur.queued = false;
+                                publishHead();
+                            }
+                            cur.ticking = true;
+                            cur.borrowed = true;
+                            cur.tickThread = meT;
+                            if (cur.level() != null) cur.level().chunkUnloaded();   // 지난 틱 뒤 합치기·나누기가 있었을 수 있다(drain 차례와 같다)
+                            got = cur;
+                            break;
+                        }
+                    } else {
+                        // 이 스레드가 쥔 region 에 양보하고 기다리는 중이면 쥔 쪽이 지금 흡수한다(쥔 region 은 틱 사이다) — 아니면 돌려줄 때까지 서로 기다린다
+                        if (cur.yielded && absorbIntoBorrowed(meT)) continue;
+                        Thread other = cur.tickThread;
+                        // 주인이 이 장치 안에서 기다리며 서 있다 — 그 사이 잠깐 넘겨받는다(주인은 돌려받을 때까지 서 있다).
+                        // 주인이 모니터를 쥔 채 서 있는지는 처음 넘겨받으려 할 때 한 번 잰다(비싸다 — 이 Regionizer 잠금을 놓고 잰 뒤 다시 본다)
+                        if (other != null && cur.ticking && me.needsHolderCheck(other)) {
+                            lock.unlock();
+                            try {
+                                me.measureHolder(other);
+                            } finally {
+                                lock.lock();
+                            }
+                            continue;
+                        }
+                        if (other != null && cur.ticking && me.tryLoan(cur, other)) {
+                            cur.borrowWanted--;
+                            wanted = null;
+                            got = cur;
+                            break;
+                        }
+                        if (onGlobal && other != null && org.domi.furnace.api.concurrent.GlobalWait.isWaiting(other)) {
+                            why[0] = Lang.t("watchdog.wait-global", other.getName());
+                            break;
+                        }
+                        long now = System.nanoTime();
+                        if (other != null && now - nextLockCheck >= 0) {   // 잠금 주인 확인은 비싸서 가끔만
+                            nextLockCheck = now + LOCK_CHECK_NANOS;
+                            // 이 Regionizer 잠금을 놓고 본다(그 잠금을 잠깐 기다리는 것은 서로 기다림이 아니다). 엇갈린 관측을 거르려 두 번 연달아(10ms 간격) 맞을 때만
+                            boolean onMyLock;
+                            lock.unlock();
+                            try {
+                                onMyLock = waitsOnLockOf(other, meT);
+                            } finally {
+                                lock.lock();
+                            }
+                            if (onMyLock) {
+                                if (++lockSeen >= 2) {
+                                    why[0] = Lang.t("watchdog.wait-lock", other.getName());
+                                    break;
+                                }
+                            } else {
+                                lockSeen = 0;
+                            }
+                        }
+                        me.park(cur);
+                        // 빌려 주기로 풀 수 없는 서로 기다림(누군가 잠금을 쥔 채 기다린다 등) — 엇갈린 관측이 아니게 CYCLE_CONFIRM 동안 줄곧 볼 때만
+                        if (other != null && me.deadlocked(other)) {
+                            long now2 = System.nanoTime();
+                            if (cycleSince == 0L) cycleSince = now2;
+                            else if (now2 - cycleSince >= CYCLE_CONFIRM_NANOS) {
+                                why[0] = Lang.t("borrow.cycle", other.getName());
+                                break;
+                            }
+                        } else {
+                            cycleSince = 0L;
+                        }
                     }
                 }
-                long left = deadline - now;
+                long left = deadline - System.nanoTime();
                 if (left <= 0) {
+                    Thread other = cur.tickThread;
                     why[0] = Lang.t(other == null ? "watchdog.tick-timeout" : "watchdog.tick-timeout-at", waitNanos / 1_000_000L, other == null ? "" : other.getName(), other == null ? "" : topFrame(other));
-                    return null;
+                    break;
                 }
+                me.park(cur);
                 try {
                     borrowable.awaitNanos(Math.min(left, 1_000_000L));
                 } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    return null;
+                    interrupted = true;
+                    break;
                 }
             }
+            // 빌려 준 것이 다 돌아올 때까지는 돌아가지 않는다 — 그 사이 다른 스레드가 이 스레드의 region 을 쓰고 있다(돌려주는 쪽은 자기 차례 끝에 돌려준다)
+            long since = System.nanoTime();
+            while (!me.tryResume()) {
+                me.park(null);
+                try {
+                    borrowable.awaitNanos(1_000_000L);
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
+                if (System.nanoTime() - since > LOAN_WARN_NANOS) {
+                    since = System.nanoTime();
+                    log.warn(Lang.t("borrow.loan-slow", meT.getName(), LOAN_WARN_NANOS / 1_000_000L));
+                }
+            }
+            return got;
         } finally {
             if (wanted != null) unwant(wanted);
             borrowWaiters--;
+            lock.unlock();
+            if (interrupted) Thread.currentThread().interrupt();
+        }
+    }
+
+    /** 풀 수 없는 서로 기다림을 이만큼 줄곧 보면 포기한다(남이 빌려 줄 수 있는지 재는 사이의 엇갈린 관측을 거른다). */
+    private static final long CYCLE_CONFIRM_NANOS = 20_000_000L;
+
+    /** 빌려 준 region 이 이만큼 넘게 안 돌아오면 경고한다(돌려받을 때까지 기다리는 것은 그대로). */
+    private static final long LOAN_WARN_NANOS = 5_000_000_000L;
+
+    /** 지금 스레드가 (어느 차원이든) 틱·drain 중인 region 을 쥐고 있는가 — 느린 길(빌림 구간을 처음 열 때)에서만 부른다. */
+    static boolean ownsRunningRegion() {
+        for (Regionizer rz : LIVE) if (rz.ownedByCurrentThread() != null) return true;
+        return false;
+    }
+
+    /** 빌려 받은 region 을 빌려 준 스레드에게 돌려준다(빌려 받은 스레드, 잠금 밖에서). */
+    void returnLoan(Region r, Thread lender, Runnable lenderRelease) {
+        lock.lock();
+        try {
+            if (r.tickThread == Thread.currentThread()) r.tickThread = lender;
+            if (r.loanDepth > 0) r.loanDepth--;
+            lenderRelease.run();
+        } finally {
+            if (borrowWaiters > 0) borrowable.signalAll();
             lock.unlock();
         }
     }
@@ -1326,7 +1430,7 @@ public final class Regionizer {
     private boolean absorbIntoBorrowed(Thread me) {
         boolean any = false;
         for (Region h : new ArrayList<>(regions)) {
-            if (!h.borrowed || h.tickThread != me || !h.alive || h.pendingMerges.isEmpty()) continue;
+            if (!h.borrowed || h.tickThread != me || !h.alive || h.loanDepth > 0 || h.pendingMerges.isEmpty()) continue;   // 빌려 받은 region 은 주인 것이라 키우지 않는다
             for (Region p : new ArrayList<>(h.pendingMerges)) {
                 Region o = resolve(p);
                 if (o == null || o == h || !o.alive) {

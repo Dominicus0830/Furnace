@@ -179,6 +179,15 @@ class PortBridgeLevelReadsTest {
         assertTrue(LevelChunkStoragePorts.Level$getRainLevel(level, 1.0F) > 0.9F);
         server.execute("weather clear");
         server.tick(120);
+        // 해의 각도 = 서버 시계로 같은 식
+        server.execute("time set 18000");
+        server.tick(2);
+        assertEquals(world.getSunAngle(1.0F), LevelChunkStoragePorts.Level$getSunAngle(level, 1.0F));
+        assertEquals(0.5F * 6.2831855F, LevelChunkStoragePorts.Level$getSunAngle(level, 0.0F), 0.01F, "한밤(18000)의 timeOfDay 는 0.5");
+        // 지도 색(바닐라 MapColor 표): 번호 0 은 0, 돌(11)의 NORMAL(220) 밝기는 alpha 255
+        assertEquals(0, LevelChunkStoragePorts.MapColor$getColorFromPackedId(0));
+        assertEquals(0xFF, LevelChunkStoragePorts.MapColor$getColorFromPackedId((11 << 2) | 1) >>> 24);
+        assertEquals(org.domi.furnace.server.map.MapColor.colorFromPackedId((12 << 2) | 2), LevelChunkStoragePorts.MapColor$getColorFromPackedId((12 << 2) | 2));
         // 월드 경계·밝기 값
         BlockPos in = new BlockPos(baseX + 3, Y, baseZ + 3);
         BlockPos high = new BlockPos(baseX + 3, 5000, baseZ + 3);
