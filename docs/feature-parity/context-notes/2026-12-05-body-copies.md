@@ -75,3 +75,16 @@
   패키지, 생성자·정적 조각 안이 아님. 시험 `BodyCopiesStaticsTest.missingHandFieldReadThroughTheTrivialGetter`.
 - 함정: 처음엔 접근자가 복사 후보여도 받아서 `readF` 처럼 자기 자신이 getter 인 메서드가 자기를 부르는 몸통으로 복사됐다(BodyCopiesTest 가 잡음).
 - 숫자: 접근자로 바꾼 필드 접근 456, 메서드 12,875 → 13,082, 정적 값 4,041. 껍데기 jar NMS 살아 있음 31,689 → 31,901.
+
+## 5차: 열거형 정적 값, switch 표, 불변·초기화만 채우는 모음(12-05)
+- 뿌리 원인 보고서: 빌드 폴더 `build/full-shells/body-copies-roots.tsv`(커밋 안 함) — "복사 안 된 멤버 의존" 사슬을 거슬러 처음 막힌 멤버로 모은다.
+  직접 원인 표(blockers)보다 무엇을 풀면 몇 개가 함께 풀리는지 잘 보인다.
+- 열거형도 정적 조각을 고른다: 상수·`$VALUES` 는 이미 값이 있어 그 조각은 안 고르고 뒤의 CODEC·찾기표만(정적 값 +173).
+- 열거형 switch 표 클래스(`X$1` 의 `$SwitchMap$…`)는 서명표에 없어 빈 껍데기였다. Paper 초기화가 values()·상수·ordinal()·배열 쓰기뿐이고
+  values() 가 살아 있으면 클래스째 채운다(98개). 상수가 없으면 원래대로 NoSuchFieldError 를 받아 건너뛴다.
+- 모음 형식 필드라도 값이 불변 모음(Guava Immutable*·List/Set/Map.of·unmodifiable·Stream.toList)이거나 다른 클래스 정적 필드를 그대로 옮기는 조각이면 옮긴다.
+- 바뀌는 모음(register 가 채우는 HashMap 등)은 Paper 에서 채우는 곳이 전부 자기 클래스 초기화일 때만: 그 필드에 닿는 클래스가 자기뿐, 바꾸거나 내보내는
+  메서드(쓰는 쪽)는 자기 초기화(나 다른 쓰는 쪽)에서만 불림, 인스턴스 메서드가 바꾸지 않음, 초기화 안 바꾸는 자리가 전부 조각 안. 그러면 모음 조각은
+  그 조각들·쓰는 쪽 메서드와 함께 살거나 함께 죽는다(덜 찬 모음 방지). 읽기 판정은 값이 꺼내지는 명령의 받는 쪽 이름(get·values·stream…)과 `F::get` 꼴.
+  63개 통과. 시험 `BodyCopiesStaticsTest.collectionFilledOnlyByItsStaticInitializer`.
+- 숫자: 메서드 13,082 → 13,513, 정적 값 4,041 → 4,584. 껍데기 jar NMS 살아 있음 31,901 → 32,353.
