@@ -168,6 +168,11 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "not a RandomSource: " + typeOf(r));
     }
 
+    /** random 반환: 서버 옛 LCG 난수의 48비트 상태 → 같은 상태의 shim LegacyRandomSource(setSeed 가 씨앗에 0x5DEECE66D 를 섞으므로 미리 같은 수로 풀어 넣는다). */
+    public static RandomSource legacyRandom(long rawState) {
+        return new net.minecraft.world.level.levelgen.LegacyRandomSource(rawState ^ 0x5DEECE66DL);
+    }
+
     /** 서버 쪽 거절 → 플러그인에게 보이는 예외. */
     public static UnsupportedNmsCall refused(PortRefused e) {
         UnsupportedNmsCall u = new UnsupportedNmsCall(e.what(), e.reason());

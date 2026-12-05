@@ -13,6 +13,11 @@ public final class LegacyRandomSource implements RandomSource {
 
     public LegacyRandomSource(long seed) { setSeed(seed); }
 
+    /** 바닐라 WorldgenRandom.seedSlimeChunk(정적): 슬라임 청크 난수 — RandomSource.create(씨앗 식 ^ salt) = 옛 LCG. */
+    public static LegacyRandomSource seedSlimeChunk(int chunkX, int chunkZ, long seed, long salt) {
+        return new LegacyRandomSource(seed + (long) (chunkX * chunkX * 4987142) + (long) (chunkX * 5947611) + (long) (chunkZ * chunkZ) * 4392871L + (long) (chunkZ * 389711) ^ salt);
+    }
+
     public void setSeed(long s) {
         seed = (s ^ MULT) & MASK;
         haveNextNextGaussian = false;

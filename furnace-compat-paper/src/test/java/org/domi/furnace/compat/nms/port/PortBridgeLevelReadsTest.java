@@ -12,6 +12,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts;
+import org.domi.furnace.compat.nms.port.gen.LevelgenPorts;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.test.FurnaceTestServer;
@@ -217,6 +218,36 @@ class PortBridgeLevelReadsTest {
         assertEquals(r[3], r[2]);
         on(stone, () -> level.setBlock(stone, Blocks.STONE.defaultBlockState(), 2 | 16));
         assertFalse(on(below, () -> LevelChunkStoragePorts.LevelReader$canSeeSkyFromBelowWater(level, below)), "stone between the sea level and the position blocks the light");
+    }
+
+    @Test
+    void treeFeatureCellRulesFollowTheVanillaTags() {
+        String[][] cases = {{"minecraft:air", "true", "true"}, {"minecraft:oak_leaves", "true", "true"}, {"minecraft:short_grass", "false", "true"},
+                {"minecraft:stone", "false", "false"}, {"minecraft:water", "false", "true"}, {"minecraft:vine", "false", "true"}};
+        for (int i = 0; i < cases.length; i++) {
+            BlockPos p = new BlockPos(baseX + 2 + i, Y, baseZ + 5);
+            server.execute("setblock " + p.getX() + " " + p.getY() + " " + p.getZ() + " " + cases[i][0]);
+            server.tick(2);
+            assertEquals(Boolean.parseBoolean(cases[i][1]), LevelgenPorts.TreeFeature$isAirOrLeaves(level, p), "isAirOrLeaves " + cases[i][0]);
+            assertEquals(Boolean.parseBoolean(cases[i][2]), LevelgenPorts.TreeFeature$validTreePos(level, p), "validTreePos " + cases[i][0]);
+        }
+    }
+
+    @Test
+    void dimensionTypeReadsMatchTheServerRecordFromAnyThread() {
+        org.domi.furnace.server.world.World w = server.internals().world().regionizer().ownerOf(baseX >> 4, baseZ >> 4).level().world();
+        org.domi.furnace.server.world.DimensionType s = w.dimensionType();
+        net.minecraft.world.level.dimension.DimensionType d = level.dimensionType();
+        for (boolean global : new boolean[] {false, true}) {
+            java.util.function.Supplier<Object[]> read = () -> new Object[] {d.ambientLight(), d.bedWorks(), d.coordinateScale(), d.hasRaids(), d.logicalHeight(), d.monsterSpawnBlockLightLimit(),
+                    d.natural(), d.piglinSafe(), d.respawnAnchorWorks(), d.hasFixedTime(), d.timeOfDay(6000L), d.timeOfDay(18000L), d.timeOfDay(0L)};
+            Object[] got = global ? server.onGlobal(read::get) : read.get();
+            Object[] want = {s.ambientLight(), s.bedWorks(), s.coordinateScale(), s.hasRaids(), s.logicalHeight(), s.monsterSpawnBlockLightLimit(),
+                    s.natural(), s.piglinSafe(), s.respawnAnchorWorks(), s.hasFixedTime(), s.timeOfDay(6000L), s.timeOfDay(18000L), s.timeOfDay(0L)};
+            org.junit.jupiter.api.Assertions.assertArrayEquals(want, got, global ? "global thread" : "test thread");
+        }
+        // 바닐라 식 기준: 고정 시각이 없으면 정오(6000)는 0, 자정(18000)은 0.5 부근 — 서버 값과 같은 식
+        assertEquals(s.hasFixedTime() ? s.timeOfDay(0L) : 0.0F, d.timeOfDay(6000L), 0.001F);
     }
 
     @Test

@@ -90,3 +90,8 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
 - 스레드(설계 6.1): 블록에 매이지 않은 창은 지금 스레드에서 메뉴 잠금(`MenuLock.hold`, R2 포함)을 잡고 돈다. 블록에 매인 창은 그 칸 주인 region 스레드에서 잠그고 돈다 — 주인이면 바로, 틱 스레드(전역·다른 region)는 `ThreadOwnershipException`, 아니면 잠금 없이 그 region 에 넘겨 최대 10초 기다린다(R1). 그 사이 창이 닫혔거나 청크가 내려갔으면 `PortRefused`(서버 클릭 처리처럼 닫지는 않는다).
 - 거절(정직하게): `new` 로 만든 창(서버 창과 짝 없음 — 다음 PR, 설계 8.2), 닫힌 창.
 - 첫 판 인자: 원시형·`String` 만(아이템·플레이어·컨테이너 kind 는 다음 PR). 줄 예: `4-item-inventory.ports` — `AbstractContainerMenu#setData`·`suppressRemoteUpdates`·`resumeRemoteUpdates`. 시험: `PortBridgeMenuTest`, `PortSpecTest`.
+
+## 새 반환·받는 쪽 (영역 5·6 스레드, 2026-12-05 — 설명은 `kinds/` 폴더)
+- 반환 BlockState(서버 상태 번호 → shim 상태): [kinds/state-return.md](kinds/state-return.md)
+- 반환 RandomSource(옛 LCG 48비트 상태 → shim 난수): [kinds/random-return.md](kinds/random-return.md)
+- value:v2 서버 클래스 DimensionType(월드 열쇠): [kinds/value-v2-dimension-type.md](kinds/value-v2-dimension-type.md)

@@ -100,3 +100,17 @@ class net.minecraft.world.level.LevelReader = block.ChunkLevel kind=level
 # 서버 MapColor.colorFromPackedId 는 blocks/mapcolors 표(바닐라 MapColor 값)로 새로 채움
 class net.minecraft.world.level.material.MapColor = map.MapColor kind=value
   static getColorFromPackedId(I)I -> colorFromPackedId check=pure
+# DimensionType(값 복사가 아니라 월드가 든 서버 차원 타입 레코드 — value:v2, 짝 열쇠 = 그 월드): 불변 레코드의 읽기라 어느 스레드든(any). 바닐라 record 접근자와 같다.
+# hasFixedTime = fixedTime.isPresent(), timeOfDay(dayTime) = (frac(fixed||day /24000 - 0.25)*2 + 0.5 - cos(...)/2)/3 (서버 B.timeOfDay 와 같은 식). 손 shim(main DimensionType) 멤버가 스텁을 부른다
+class net.minecraft.world.level.dimension.DimensionType = world.DimensionType kind=value:v2
+  ambientLight()F -> ambientLight check=any
+  bedWorks()Z -> bedWorks check=any
+  coordinateScale()D -> coordinateScale check=any
+  hasRaids()Z -> hasRaids check=any
+  logicalHeight()I -> logicalHeight check=any
+  monsterSpawnBlockLightLimit()I -> monsterSpawnBlockLightLimit check=any
+  natural()Z -> natural check=any
+  piglinSafe()Z -> piglinSafe check=any
+  respawnAnchorWorks()Z -> respawnAnchorWorks check=any
+  hasFixedTime()Z -> hasFixedTime check=any
+  timeOfDay(J)F -> timeOfDay check=any

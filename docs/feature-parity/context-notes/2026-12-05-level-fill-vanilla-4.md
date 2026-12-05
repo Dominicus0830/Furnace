@@ -8,9 +8,15 @@
 - 전체 껍데기(T-260)에 있는 클래스는 shim 소스 없이도 이식 줄로 멤버를 이을 수 있다(PerlinNoise 껍데기·DebugLevelSource). 앞의 "shim 이 없어 못 연다"는 판단은 틀렸다 — 정정.
 - `PerlinNoise.wrap(D)D`: 바닐라는 `Mth.lfloor`(long 바닥)인데 서버는 int 바닥이라 2^56(≈7.2e16) 이상 값에서 달랐다. 서버를 long 바닥으로 고쳤다(좌표 범위에서는 같은 값 — NoiseFastPathParityTest 2M 표본 + 경계·무한·NaN 추가).
 - `DebugLevelSource.getBlockStateFor(II)`: 서버 `DebugWorldSource.vanillaStateFor` 새로 채움(바닐라 정적 표와 같은 식, 서버 블록 표 사용). 이를 잇느라 **반환 kind BlockState** 를 더했다(`kinds/state-return.md`).
-- 못 연 것: `WorldgenRandom#seedSlimeChunk`(RandomSource 반환 kind 없음), `TreeFeature#isAirOrLeaves/validTreePos`·`StructurePiece#reorient`(LevelSimulatedReader·BlockGetter 인자 — 레벨 인자 kind 가 ServerLevel 만), `DimensionType` 받는 쪽(껍데기 record 는 서버 객체 짝 열쇠가 없다 — 성분 복사 값 kind 필요).
+- (정정, 아래 6차에서 모두 열었다: seedSlimeChunk·TreeFeature·DimensionType.) 못 연 것: `StructurePiece#reorient`(바닐라는 BlockGetter 로 이웃 4칸의 isSolidRender 를 읽고 상자 방향 속성을 바꾼다 — 서버는 PostCtx 위에 `reorientChest` 만 있어 BlockLevel 위로 일반화해야 한다).
 
 ## 5차(Level#isDebug)
 - `Level#isDebug` 는 "서버에 대응 값이 없다"고 했던 판단이 틀렸다: 서버 `World.isDebugLevel()`(volatile, `levelKind` 로 한 월드 모든 차원에 같은 값)이 바닐라 `ServerLevel.isDebug`(levelData.isDebugWorld)와 같다. `@PortAnyThread` 표지 + `check=any` 줄. 시험은 시험·전역 스레드에서 서버 값과 같음.
 - 여전히 못 연 것: `nextSubTickCount`(레벨마다 카운터를 쓰며 올리는데 서버는 region 별 ChunkLevel 카운터 — 칸 인자 없이는 어느 region 인지 정할 수 없음), `getSharedSpawnAngle`(서버에 스폰 각도 값 없음), `updateSkyBrightness`(바닐라는 필드에 저장, 서버는 요청 때 계산 — 이을 대상이 없다).
 - 남은 level·levelgen 틀 기다림 카드는 플러그인 호출 수가 거의 0~1(점수 0)이라 새 틀을 더 만들 값이 작다 — 코디네이터에 우선순위 재검토 요청.
+
+## 6차(새 틀 3종)
+- **RandomSource 반환 kind**: 서버 옛 LCG 난수를 48비트 상태로 넘기고 호환이 shim LegacyRandomSource 로 되살린다(`kinds/random-return.md`). 서버 `LegacyRandomSource.seedSlimeChunk` 새로 채움(바닐라 `RandomSource.create(식 ^ salt)`) → `WorldgenRandom.seedSlimeChunk`.
+- **레벨 인자 kind**: 이미 있었다 — `LEVEL_TYPES` 에 `LevelSimulatedReader`·`BlockGetter` 포함. 못 열던 이유는 틀이 아니라 서버 몸통이 없던 것: `block.TreeRules.isAirOrLeaves/validTreePos` 새로 채움(Paper 1.21.1 소스 줄 대조: 공기 || #leaves / #replaceable_by_trees). 월드 자신의 ServerLevel 만 받는다(플러그인 레벨은 정직하게 거절).
+- **DimensionType**: value:v2(월드 열쇠)로 11개 읽기(`kinds/value-v2-dimension-type.md`). 서버 레코드에 `hasFixedTime`·`timeOfDay` 와 `@PortAnyThread` 접근자를 더했다.
+- 간헐 실패 후보: `PortBridgeEntityCoreTest#raiderAdultChickenMinecartLines`("MinecartHopper: the entity is gone") — 전체 실행에서 한 번 실패, 단독 재실행 통과.

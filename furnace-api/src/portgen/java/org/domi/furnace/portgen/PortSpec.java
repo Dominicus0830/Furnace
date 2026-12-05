@@ -73,7 +73,7 @@ public final class PortSpec {
     static final Set<String> LEVEL_ANY_SERVER = Set.of("world.World", "block.LevelServices");
 
     /** kind=value:v2 의 서버 클래스 — 서버가 짝 열쇠에서 찾을 줄 아는 것(PortKinds.value). 늘릴 때는 그 찾기와 함께. */
-    static final Set<String> VALUE_SERVER = Set.of("world.WorldBorder");
+    static final Set<String> VALUE_SERVER = Set.of("world.WorldBorder", "world.DimensionType");
 
     /** 검사 종류(설계 6장). 만드는 것: pure·pos(P1), entity(받는 쪽 kind=entity), any(받는 쪽 kind=level 의 스레드 안전 월드 값). */
     public enum Check {
@@ -439,7 +439,7 @@ public final class PortSpec {
             if (k == Kind.ITEM || k == Kind.OTHER) problems.add(w + ": no port kind for argument type " + m.params().get(i) + " yet");
         }
         Kind rk = m.rk();
-        if (rk != Kind.VOID && rk != Kind.PRIM && rk != Kind.STRING && rk != Kind.VALUE && rk != Kind.UUID && rk != Kind.STATE) problems.add(w + ": no port kind for return type " + m.ret() + " yet");
+        if (rk != Kind.VOID && rk != Kind.PRIM && rk != Kind.STRING && rk != Kind.VALUE && rk != Kind.UUID && rk != Kind.STATE && rk != Kind.RANDOM) problems.add(w + ": no port kind for return type " + m.ret() + " yet");
         // 값 레코드는 복사 값이라 스레드 소유가 없다 — pure 줄에서만(소유가 필요한 줄에 섞이면 그 kind 를 처음 쓰는 PR 에서)
         boolean usesValue = rk == Kind.VALUE;
         for (int i = 0; i < m.params().size(); i++) usesValue |= m.pk(i) == Kind.VALUE;
