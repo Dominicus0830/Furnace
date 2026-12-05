@@ -4,8 +4,10 @@
 #   generate: 껍데기 잠금(shimLock)을 다시 써서 바뀐 생성 파일을 패치로 남긴다(토큰이 있으면 PR 브랜치에 커밋·푸시).
 # 저장소 사본은 /work/gate/repo(작업용 /work/Furnace 와 따로). 서명표는 /sigcache. 다른 서비스는 건드리지 않는다.
 set -uo pipefail
-G=/work/gate; R=$G/repo; BASE=claude/quirky-wright-lra834; REPO=Dominicus0830/Furnace
+G=/work/gate; SLOT=${GATE_SLOT:-1}; R=$G/repo; [ "$SLOT" != 1 ] && R=$G/repo-$SLOT; BASE=claude/quirky-wright-lra834; REPO=Dominicus0830/Furnace
 REF=$1; MODE=${2:-verify}
+# 러너 작업·수동 실행이 같은 사본을 동시에 쓰지 않게 하나씩(먼저 온 것이 끝날 때까지 기다린다)
+exec 9>$G/state/gate-$SLOT.lock; flock 9
 export JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8 ORG_GRADLE_PROJECT_skipOracle=true
 cd "$R" || exit 2
 git fetch -q origin "$BASE" && BASE_SHA=$(git rev-parse FETCH_HEAD)
@@ -44,13 +46,58 @@ if [ "$MODE" = generate ]; then
   step "shim 잠금 다시 쓰기(shimLock)" shimlock gw :furnace-compat-paper:shimLock
   if ! git diff --quiet; then PATCH=$G/results/$ID-generated.patch; git diff > "$PATCH"; fi
 fi
+# 2c. 자동 증명 모드(안 E): 이식 줄(.ports)만 바꾼 PR 이면 줄 확인 시험 + 같은꼴 증명 → 모두 통과하면 자동 병합
+AUTO=""; PROOF=""
+if [ "$MODE" = autoproof ]; then
+  if grep -qvE '^furnace-compat-paper/src/shimspec/ports-[^/]+/[^/]+\.ports$' <<< "$CHANGED"; then
+    AUTO="제외 — 이식 줄(.ports) 밖의 파일이 바뀌었다(손 코드·금 파일 섞임)"
+  fi
+  step "이식 줄 확인 시험(port-check.sh)" portcheck bash tools/ci/port-check.sh
+  MB=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+  : > "$LOG/new-lines.txt"
+  for f in $(grep -E '\.ports$' <<< "$CHANGED"); do
+    if git cat-file -e "$MB:$f" 2>/dev/null; then git show "$MB:$f" > "$LOG/base.ports"; B="$LOG/base.ports"; else B=-; fi
+    [ -f "$f" ] && python3 -I $G/proof/new-lines.py "$(basename "$f")" "$B" "$f" >> "$LOG/new-lines.txt"
+  done
+  ASM=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.7.1/*/asm-9.7.1.jar):$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.7.1/*/asm-tree-9.7.1.jar)
+  PORTS=$(dirname "$(grep -m1 -E '\.ports$' <<< "$CHANGED")")
+  if [ -s "$LOG/new-lines.txt" ]; then
+    step "같은꼴 증명($(wc -l < "$LOG/new-lines.txt")줄)" proof java -cp "$ASM" $G/proof/PortProof.java /sigcache/1.21.1/work/paper-server-mojmap.jar \
+      furnace-server/build/classes/java/main "$PORTS" "$LOG/new-lines.txt" "$LOG/proof.tsv"
+    NOK=$(grep -c '^못함' "$LOG/proof.tsv"); YES=$(grep -c '^증명' "$LOG/proof.tsv")
+    PROOF="같은꼴 증명: 증명 $YES줄, 못함 $NOK줄(Paper 1.21.1 몸통과 비교)."
+    if [ "$NOK" -gt 0 ]; then
+      PROOF+=$'\n\n<details><summary>증명 못 한 줄</summary>\n\n| 파일 | 줄 | 이유 |\n|---|---|---|\n'
+      PROOF+=$(grep '^못함' "$LOG/proof.tsv" | awk -F'\t' '{printf "| %s | `%s` | %s |\n", $2, $3, $4}')
+      PROOF+=$'\n</details>'
+      [ -z "$AUTO" ] && AUTO="보류 — 증명 못 한 줄이 있다(스레드가 확인한 뒤 손으로 병합)"
+    fi
+  else
+    [ -z "$AUTO" ] && AUTO="보류 — 새 이식 줄이 없다"
+  fi
+fi
 # 3. 바뀐 모듈의 시험(문서만 바뀌었으면 건너뜀)
 TASKS=()
 grep -q '^furnace-api/' <<< "$CHANGED" && TASKS+=(:furnace-api:test)
 grep -q '^furnace-server/\|^furnace-lang\|^gradle/' <<< "$CHANGED" && TASKS+=(:furnace-server:test)
 grep -q '^furnace-compat-paper/' <<< "$CHANGED" && TASKS+=(:furnace-compat-paper:test)
 grep -q '^tools/vanilla-extract/' <<< "$CHANGED" && TASKS+=(:vanilla-extract:test)
-if [ ${#TASKS[@]} -gt 0 ]; then step "시험 ${TASKS[*]}" tests gw --continue "${TASKS[@]}"; fi
+# 서버 시험은 CI 와 같은 영향 표(V-08)로 "바뀐 코드를 실행한 시험"만 고른다(토큰 있을 때만, 못 고르면 전체)
+SKIP=(); SEL="전체"
+TOKEN0=${GH_TOKEN:-}; [ -z "$TOKEN0" ] && [ -s $G/.token ] && TOKEN0=$(cat $G/.token)
+if [ -n "$TOKEN0" ] && [[ " ${TASKS[*]} " == *" :furnace-server:test "* ]]; then
+  mkdir -p "$LOG/impact" "$LOG/selection"
+  URL=$(curl -s -H "Authorization: Bearer $TOKEN0" "https://api.github.com/repos/$REPO/actions/artifacts?name=test-impact-map&per_page=30" | python3 -I -c "
+import json,sys
+a=[x for x in json.load(sys.stdin).get('artifacts',[]) if not x['expired'] and x['workflow_run'].get('head_branch')=='$BASE']
+a.sort(key=lambda x:x['created_at']); print(a[-1]['archive_download_url'] if a else '')")
+  if [ -n "$URL" ] && curl -sL -H "Authorization: Bearer $TOKEN0" -o "$LOG/impact/map.zip" "$URL" && (cd "$LOG/impact" && python3 -I -m zipfile -e map.zip .); then
+    MC=$(grep -m1 '^#commit' "$LOG/impact/test-impact.tsv" | cut -f2); [ -n "$MC" ] && git fetch -q origin "$MC" 2>/dev/null
+    if python3 -I tools/ci/test-impact.py select --map "$LOG/impact/test-impact.tsv" --event pull_request --max-shards 1 --out-dir "$LOG/selection" --github-output "$LOG/select.out" --github-summary "" > "$LOG/select.log" 2>&1 \
+       && grep -q "^mode=selected" "$LOG/select.out"; then SKIP=(-PtestSkip="$LOG/selection/skip-tests.txt"); SEL="영향 선택(건너뜀 $(wc -l < "$LOG/selection/skip-tests.txt")클래스)"; fi
+  fi
+fi
+if [ ${#TASKS[@]} -gt 0 ]; then step "시험 ${TASKS[*]} — 서버 시험 $SEL" tests gw --continue "${SKIP[@]}" "${TASKS[@]}"; fi
 # 4. 표본 100개 지원율(Mojang 이름만 / Spigot 포함)
 AUD=""
 if [ -s $G/sample/sample-manifest.tsv ] && { grep -q '^furnace-compat-paper/' <<< "$CHANGED" || [ "$MODE" != verify ]; }; then
@@ -88,6 +135,7 @@ TOTAL=$(( $(date +%s) - T0 ))
   printf '%s\n' "${ROWS[@]}"
   [ -n "$AUD" ] && { echo; echo "표본 100개 지원율:"; echo "$AUD"; }
   [ -n "$PATCH" ] && { echo; echo "생성으로 바뀐 파일: $(git diff --stat | tail -1)"; }
+  [ -n "$PROOF" ] && { echo; echo "$PROOF"; }
   [ -n "$CARDS" ] && { echo; echo "$CARDS"; }
   [ -n "$LINKS" ] && { echo; echo "<details><summary>연결 추론 요약(숫자)</summary>"; echo; echo "$LINKS"; echo; echo "</details>"; }
   for f in "$LOG"/*.log; do
@@ -115,6 +163,15 @@ import json, sys; print(json.dumps({"body": open(sys.argv[1], encoding="utf-8").
 EOF
   curl -s -o /dev/null -w "comment %{http_code}\n" -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
     -d @$LOG/comment.json https://api.github.com/repos/$REPO/issues/$REF/comments
+  if [ "$MODE" = autoproof ]; then
+    if [ $FAIL = 0 ] && [ -z "$AUTO" ]; then
+      M=$(curl -s -o $LOG/merge.json -w "%{http_code}" -X PUT -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+        -d "{\"sha\":\"$HEAD_SHA\",\"merge_method\":\"merge\"}" https://api.github.com/repos/$REPO/pulls/$REF/merge)
+      AUTO=$([ "$M" = 200 ] && echo "자동 병합함" || echo "자동 병합 실패(HTTP $M: $(python3 -I -c "import json;print(json.load(open('$LOG/merge.json')).get('message',''))" 2>/dev/null))")
+    elif [ -z "$AUTO" ]; then AUTO="보류 — 관문 실패"; fi
+    python3 -I -c "import json,sys;print(json.dumps({'body':'러너 자동 증명: '+sys.argv[1]}))" "$AUTO" > $LOG/auto.json
+    curl -s -o /dev/null -w "auto-comment %{http_code}\n" -H "Authorization: Bearer $TOKEN" -d @$LOG/auto.json https://api.github.com/repos/$REPO/issues/$REF/comments
+  fi
   STATE=$([ $FAIL = 0 ] && echo success || echo failure)
   curl -s -o /dev/null -w "status %{http_code}\n" -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
     -d "{\"state\":\"$STATE\",\"context\":\"runner-verify\",\"description\":\"러너 대조 관문 ${TOTAL}s\"}" \
