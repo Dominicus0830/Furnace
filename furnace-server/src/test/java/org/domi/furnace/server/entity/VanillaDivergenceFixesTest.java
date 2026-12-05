@@ -78,4 +78,23 @@ class VanillaDivergenceFixesTest {
         assertFalse(zb.isInPowderSnow());
         for (int i = 0; i < 400; i++) assertFalse(zb.isSunBurnTick(), "방금 가루눈에서 나온 틱은 타지 않는다");
     }
+
+    /** 바닐라 Entity.getEyePosition·getPosition(partial)·getViewVector: 눈 위치, 이전 틱과 섞기, 피치·요에서 나온 방향. */
+    @Test
+    void viewVectorAndInterpolatedPositions() {
+        var level = new SkeletonCombatTest.ArenaLevel();
+        var zb = new Zombie(level, level.nextEntityId());
+        zb.setPos(1.0, 2.0, 3.0);
+        zb.xo = 0.0; zb.yo = 0.0; zb.zo = 0.0;
+        assertEquals(1.0, zb.getPosition(1.0F).x(), 1e-9);
+        assertEquals(0.5, zb.getPosition(0.5F).x(), 1e-9);
+        assertEquals(zb.eyeY(), zb.getEyePosition().y(), 1e-9);
+        assertEquals(zb.getPosition(1.0F).y() + zb.eyeY() - 2.0, zb.getEyePosition(1.0F).y(), 1e-9);
+        var v = zb.calculateViewVector(0.0F, 0.0F);
+        assertEquals(0.0, v.x(), 1e-6);
+        assertEquals(0.0, v.y(), 1e-6);
+        assertEquals(1.0, v.z(), 1e-6);
+        var down = zb.calculateViewVector(90.0F, 0.0F);
+        assertEquals(-1.0, down.y(), 1e-4);
+    }
 }

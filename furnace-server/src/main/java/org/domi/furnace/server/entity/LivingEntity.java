@@ -170,6 +170,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** getAbsorptionAmount. */
     public float getAbsorptionAmount() { return absorptionAmount; }
 
+    /** LivingEntity.getViewYRot: 고개(yHeadRot) 기준. */
+    @Override public float getViewYRot(float partialTick) { return partialTick == 1.0F ? yHeadRot : yHeadRotO + partialTick * (yHeadRot - yHeadRotO); }
+
     /** getArmorValue: 방어 속성 값을 내림(Mth.floor). */
     public int getArmorValue() { return (int) Math.floor(attributeValue(Attribute.ARMOR)); }
 
