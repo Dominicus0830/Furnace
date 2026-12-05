@@ -530,8 +530,10 @@ public abstract non-sealed class Entity implements Rider {
         return level.getBlockEntity(at) instanceof org.domi.furnace.server.block.entity.EndGatewayBlockEntity ? at : null;
     }
 
-    /** getDimensionChangingDelay: 넘어간 뒤 포털을 다시 못 쓰는 틱. */
-    public int getDimensionChangingDelay() { return 300; }
+    /** getDimensionChangingDelay: 넘어간 뒤 포털을 다시 못 쓰는 틱. 첫 승객이 플레이어면 플레이어 값(10). */
+    public int getDimensionChangingDelay() {
+        return !passengers.isEmpty() && passengers.get(0) instanceof Player ? Player.DIMENSION_CHANGING_DELAY : 300;
+    }
 
     public void setPortalCooldown() { portalCooldown = getDimensionChangingDelay(); }
 

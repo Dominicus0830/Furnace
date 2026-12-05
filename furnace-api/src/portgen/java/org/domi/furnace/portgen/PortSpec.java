@@ -22,12 +22,12 @@ public final class PortSpec {
     public static final int FORMAT = 1;
 
     /**
-     * 인자·반환의 kind(설계 3.2). 다루는 것: PRIM·STRING·STATE·BLOCK(종류 객체 — 기본 상태 번호)·POS·LEVEL·RANDOM, 값 kind(설계 port-kinds-batch-2026-12-05):
+     * 인자·반환의 kind(설계 3.2). 다루는 것: PRIM·STRING·STATE·BLOCK(종류 객체 — 기본 상태 번호)·POS·LEVEL·RANDOM·ENTITY_ARG(월드에 있는 엔티티 인자 — check=pos 줄에서만), 값 kind(설계 port-kinds-batch-2026-12-05):
      * DIR(Direction ↔ int 서수)·ENUM(선언한 열거형 ↔ 상수 이름)·VEC3(Vec3 ↔ api Vector3d)·NBT(CompoundTag ↔ api NbtCompound 깊은 사본, 써 넣는 줄은 inout)·
      * ITEM(ItemStack ↔ api ItemStack 값 복사). 반환은 VOID·PRIM·STRING·UUID·VALUE·DIR·ENUM·VEC3·STATE·POS·NBT·ITEM(copy).
      * 나머지는 알아보기만 하고 거절한다.
      */
-    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ITEM, VALUE, UUID, DIR, ENUM, VEC3, NBT, OTHER }
+    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ENTITY_ARG, ITEM, VALUE, UUID, DIR, ENUM, VEC3, NBT, OTHER }
 
     /** 스레드 소유가 없는 값 kind — 어느 검사 줄에서도 인자로 받는다(값 레코드 VALUE 는 따로, 지금 pure 줄만). */
     static final Set<Kind> PLAIN_VALUE_KINDS = Set.of(Kind.PRIM, Kind.STRING, Kind.UUID, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.NBT, Kind.ITEM);
@@ -78,6 +78,9 @@ public final class PortSpec {
             return null;
         }
     }
+
+    /** 엔티티 인자로 받는 NMS 형식(플레이어는 아직 아님 — 서버 핸들이 달라 PortGuards 가 거절한다). */
+    static final Set<String> ENTITY_ARG_TYPES = Set.of("net/minecraft/world/entity/Entity", "net/minecraft/world/entity/LivingEntity", "net/minecraft/world/entity/Mob");
 
     /** check=any 를 받는 level 줄의 서버 클래스(모든 스레드에서 읽어도 되는 월드 값을 든 것). */
     static final Set<String> LEVEL_ANY_SERVER = Set.of("world.World", "block.LevelServices");
@@ -496,6 +499,7 @@ public final class PortSpec {
             Kind k = m.pk(i);
             if (k == Kind.LEVEL) levels++;
             if (k == Kind.POS) poses++;
+            if (k == Kind.ENTITY_ARG && m.check() != Check.POS) problems.add(w + ": an entity argument needs check=pos (the entity must belong to the same region as the block position; other checks take only value arguments)");
             if (k == Kind.OTHER) problems.add(w + ": no port kind for argument type " + m.params().get(i) + " yet");
         }
         Kind rk = m.rk();
@@ -584,6 +588,7 @@ public final class PortSpec {
             case ITEM -> "ApiItemStack";
             case POS -> "III";
             case STATE, BLOCK -> "I";
+            case ENTITY_ARG -> "E";
             case LEVEL -> "W";
             case RANDOM -> "R";
             default -> m.params().get(i);
@@ -607,6 +612,7 @@ public final class PortSpec {
         if (n.equals(VEC3_TYPE)) return Kind.VEC3;
         if (n.equals(NBT_TYPE)) return Kind.NBT;
         if (LEVEL_TYPES.contains(n)) return Kind.LEVEL;
+        if (ENTITY_ARG_TYPES.contains(n)) return Kind.ENTITY_ARG;
         return Kind.OTHER;
     }
 
