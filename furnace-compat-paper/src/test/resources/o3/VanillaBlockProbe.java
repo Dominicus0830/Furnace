@@ -402,6 +402,117 @@ public final class VanillaBlockProbe {
         return out.toString();
     }
 
+    /**
+     * 블록 코덱 되짚기(12-05): 블록마다 codec()(가장 가까운 선언을 찾아 부른다 — protected) 의 필드 이름(MapCodec.keys, JsonOps, 정렬).
+     * 하위 블록 생성자를 참조하는 정적 CODEC 값이 두 쪽 같은지 본다.
+     */
+    public static String codecKeys() throws Exception {
+        Class<?> opsType = Class.forName("com.mojang.serialization.DynamicOps", true, LOADER);
+        Object json = Class.forName("com.mojang.serialization.JsonOps", true, LOADER).getField("INSTANCE").get(null);
+        java.lang.reflect.Method keys = Class.forName("com.mojang.serialization.MapCodec", true, LOADER).getMethod("keys", opsType);
+        StringBuilder out = new StringBuilder();
+        for (Object b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            out.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((Block) b)).append('\t').append(cell(() -> {
+                java.lang.reflect.Method codec = null;
+                for (Class<?> c = b.getClass(); c != null && codec == null; c = c.getSuperclass()) {
+                    for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                        if (m.getName().equals("codec") && m.getParameterCount() == 0 && !java.lang.reflect.Modifier.isAbstract(m.getModifiers()) && !m.isBridge()) codec = m;
+                    }
+                }
+                if (codec == null) return "NO-CODEC";
+                codec.setAccessible(true);
+                try {
+                    Object c = codec.invoke(b);
+                    return ((java.util.stream.Stream<?>) keys.invoke(c, json)).map(String::valueOf).sorted().collect(java.util.stream.Collectors.joining(","));
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    return "THREW:" + e.getCause();
+                }
+            })).append('\n');
+        }
+        return out.toString();
+    }
+
+    /**
+     * 블록 속성 묶음 되짚기(12-05): 블록마다 properties() 의 필드(이름 순, 반사) — 값 필드는 글로(소리 종류는 SoundType 상수 이름, 기능 집합은 바닐라 집합인가),
+     * 함수 필드는 상태마다 적용한 값(지도 색 번호, 빛, 술어는 빈 세계 원점, 생성 가능은 몹 다섯, 어긋남은 탐침 위치 셋). 줄마다 "블록\t필드=값;…".
+     */
+    public static String blockProperties() throws Exception {
+        Class<?> props = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour$Properties", true, LOADER);
+        Class<?> getterType = Class.forName("net.minecraft.world.level.BlockGetter", true, LOADER);
+        Object empty = Class.forName("net.minecraft.world.level.EmptyBlockGetter", true, LOADER).getField("INSTANCE").get(null);
+        Class<?> sound = Class.forName("net.minecraft.world.level.block.SoundType", true, LOADER);
+        Class<?> entityType = Class.forName("net.minecraft.world.entity.EntityType", true, LOADER);
+        Object vanillaSet = Class.forName("net.minecraft.world.flag.FeatureFlags", true, LOADER).getField("VANILLA_SET").get(null);
+        java.util.List<Object> mobs = new java.util.ArrayList<>();
+        for (String m : new String[] {"ZOMBIE", "OCELOT", "PARROT", "POLAR_BEAR", "BLAZE"}) mobs.add(entityType.getField(m).get(null));
+        java.util.List<java.lang.reflect.Field> fields = new java.util.ArrayList<>();
+        for (java.lang.reflect.Field f : props.getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            f.setAccessible(true);
+            fields.add(f);
+        }
+        fields.sort(java.util.Comparator.comparing(java.lang.reflect.Field::getName));
+        java.lang.reflect.Method getProps = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour", true, LOADER).getMethod("properties");
+        StringBuilder out = new StringBuilder();
+        for (Object b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            out.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((Block) b)).append('\t').append(cell(() -> {
+                Object p;
+                try {
+                    p = getProps.invoke(b);
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    return "THREW:" + e.getCause();
+                }
+                java.util.List<?> states = states((Block) b);
+                StringBuilder line = new StringBuilder();
+                for (java.lang.reflect.Field f : fields) {
+                    Object v = f.get(p);
+                    line.append(f.getName()).append('=').append(cell(() -> propertyValue(v, states, empty, getterType, sound, mobs, vanillaSet))).append(';');
+                }
+                return line;
+            })).append('\n');
+        }
+        return out.toString();
+    }
+
+    static String propertyValue(Object v, java.util.List<?> states, Object empty, Class<?> getterType, Class<?> sound, java.util.List<Object> mobs, Object vanillaSet) throws Exception {
+        if (v == null) return "null";
+        if (v instanceof Enum<?> e) return e.name();
+        if (v instanceof Number || v instanceof Boolean) return String.valueOf(v);
+        if (sound.isInstance(v)) {
+            for (java.lang.reflect.Field c : sound.getFields()) {
+                if (java.lang.reflect.Modifier.isStatic(c.getModifiers()) && c.get(null) == v) return c.getName();
+            }
+            return "SOUND?";
+        }
+        if (v.getClass().getName().equals("net.minecraft.world.flag.FeatureFlagSet")) return v.equals(vanillaSet) ? "VANILLA_SET" : "OTHER";
+        if (v.getClass().getName().equals("net.minecraft.resources.ResourceKey")) return String.valueOf(v);
+        Class<?> fn = null;
+        for (Class<?> i : v.getClass().getInterfaces()) if (i.getName().startsWith("java.util.function.") || i.getName().startsWith("net.minecraft.")) fn = i;
+        if (fn == null) return "?" + v.getClass().getName();
+        java.lang.reflect.Method sam = null;
+        for (java.lang.reflect.Method m : fn.getMethods()) if (java.lang.reflect.Modifier.isAbstract(m.getModifiers())) sam = m;
+        sam.setAccessible(true);
+        String fnName = fn.getName();   // 껍데기 중첩 클래스는 getSimpleName 이 바깥 이름을 달고 나온다 — 마지막 $ 뒤로 견준다
+        StringBuilder s = new StringBuilder(fnName.substring(Math.max(fnName.lastIndexOf('.'), fnName.lastIndexOf('$')) + 1)).append(':');
+        for (Object st : states) {
+            int n = sam.getParameterCount();
+            if (n == 1) {
+                Object r = sam.invoke(v, st);
+                if (r != null && r.getClass().getName().equals("net.minecraft.world.level.material.MapColor")) r = r.getClass().getField("id").get(r);
+                s.append(r);
+            } else if (n == 3 && sam.getReturnType() == boolean.class) {
+                Object r = sam.invoke(v, st, empty, BlockPos.ZERO);
+                s.append(r instanceof Boolean x ? (x ? '1' : '0') : String.valueOf(r));
+            } else if (n == 3) {
+                for (BlockPos q : OFFSET_PROBES) s.append(sam.invoke(v, st, empty, q)).append('/');
+            } else {
+                for (Object mob : mobs) s.append((Boolean) sam.invoke(v, st, empty, BlockPos.ZERO, mob) ? '1' : '0');
+            }
+            s.append(',');
+        }
+        return s.toString();
+    }
+
     static String cell(java.util.concurrent.Callable<Object> c) {
         try {
             return String.valueOf(c.call());

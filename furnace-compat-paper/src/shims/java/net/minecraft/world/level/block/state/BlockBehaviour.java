@@ -8,12 +8,21 @@ import net.minecraft.world.level.block.state.properties.Property;
 /**
  * 블록 동작의 바탕(Mojang 이름 shim, N0). 바닐라의 동작 메서드(모양·충돌·틱·상호작용)는 Furnace 블록 동작이 서버 안에 있어
  * 대부분 두지 않았다 — 부르면 H7 덫. 쪼갠 setBlock 조각(onPlace·handleNeighborChanged·updateNeighbourShapes·updateIndirectNeighbourShapes·triggerEvent,
- * T-204)은 서버 블록 동작을 그 칸의 주인 region 에서 부른다. 블록 속성 묶음({@code Properties}) 도 플러그인이 블록을 만들 수 없어 두지 않았다.
+ * T-204)은 서버 블록 동작을 그 칸의 주인 region 에서 부른다. 블록 속성 묶음({@code Properties})은 서버 블록 표로 다시 짠다(properties 필드 리다이렉트, 12-05).
  */
 class BlockBehaviour {
 
     /** 손 shim 시절의 기본 생성자(생성기가 ShimCtor 생성자만 더하면 사라지므로 명시한다). */
     public BlockBehaviour() {}
+
+    /**
+     * 바닐라 getLootTable: 드롭 표 열쇠. 바닐라는 drops 가 비었으면 blocks/<이름> 으로 채워 두는데, 그 값과 noLootTable·dropsLike 결과는
+     * 서버 블록 표의 드롭 표(drops 필드 리다이렉트)와 같다 — 그 값을 그대로 돌려준다.
+     */
+    @SuppressWarnings("unchecked")
+    public final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> getLootTable() {
+        return (net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>) org.domi.furnace.compat.nms.NmsBlockFields.drops(this);
+    }
 
     /** 블록 상태의 바탕. 값은 같은 블록의 상태 표에서 찾는다. */
     public abstract static class BlockStateBase extends StateHolder<Block, BlockState> {

@@ -69,6 +69,22 @@ class BlockStateOracleTest {
 
     record Proved(Member m, String name, String receiver) {}
 
+    /** 블록 속성 줄 둘의 차이: 블록 이름과 다른 필드 이름(값은 앞 80자). */
+    static String propertyDiff(String a, String b) {
+        String[] x = a.split("\t", 2), y = b.split("\t", 2);
+        if (x.length < 2 || y.length < 2) return a + " <> " + b;
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+        for (String kv : x[1].split(";")) if (kv.contains("=")) m.put(kv.substring(0, kv.indexOf('=')), kv.substring(kv.indexOf('=') + 1));
+        StringBuilder out = new StringBuilder(x[0]);
+        if (!y[1].contains("=")) return out.append(" ").append(y[1].length() > 160 ? y[1].substring(0, 160) : y[1]).toString();
+        for (String kv : y[1].split(";")) {
+            if (!kv.contains("=")) continue;
+            String k = kv.substring(0, kv.indexOf('=')), w = kv.substring(kv.indexOf('=') + 1), u = m.get(k);
+            if (!w.equals(u)) out.append(" ").append(k).append(": ").append(u == null ? "-" : u.length() > 80 ? u.substring(0, 80) : u).append(" <> ").append(w.length() > 80 ? w.substring(0, 80) : w);
+        }
+        return out.toString();
+    }
+
     @Test
     void linkedBlockStateMembersMatchVanilla() throws Exception {
         Path tmp = Files.createTempDirectory("o2-vanilla");
@@ -162,6 +178,31 @@ class BlockStateOracleTest {
                 System.out.println("[block-state-oracle] armor items: " + vArmor.split("\n").length + " same=" + vArmor.equals(sArmor));
                 assertEquals(vArmor, sArmor, "armor item materials and types");
                 assertTrue(vArmor.split("\n").length >= 30 && !vArmor.contains("THREW"), "armor coverage: " + vArmor);
+                // 블록 속성 묶음(properties() 리다이렉트 — 서버 블록 표로 다시 짠 Properties): 블록마다 필드 값·함수 적용 값이 같아야 한다
+                List<String> vProps = List.of(v.call("blockProperties").split("\n")), sProps = List.of(s.call("blockProperties").split("\n"));
+                List<String> propDiff = new ArrayList<>();
+                for (int i = 0; i < Math.max(vProps.size(), sProps.size()); i++) {
+                    String a = i < vProps.size() ? vProps.get(i) : "", b = i < sProps.size() ? sProps.get(i) : "";
+                    if (!a.equals(b)) propDiff.add(propertyDiff(a, b));
+                }
+                System.out.println("[block-state-oracle] block properties: " + vProps.size() + " differ=" + propDiff.size());
+                assertTrue(vProps.size() > 1000 && vProps.stream().noneMatch(l -> l.contains("THREW")), "vanilla properties coverage");
+                assertEquals(List.of(), propDiff.subList(0, Math.min(40, propDiff.size())), "block properties that differ");
+                // 블록 코덱(손 Block(Properties) 생성자 위로 복사된 하위 블록 생성자·정적 CODEC): 블록마다 codec() 필드 이름이 같아야 한다
+                // 아직 복사되지 않은 코덱(shim 쪽 THREW — 정적 CODEC 이 손 shim 에 없는 필드 등에 막힘)은 세기만 하고, 나온 코덱은 모두 같아야 한다
+                List<String> vCodec = List.of(v.call("codecKeys").split("\n")), sCodec = List.of(s.call("codecKeys").split("\n"));
+                assertTrue(vCodec.size() > 1000 && vCodec.stream().noneMatch(l -> l.contains("THREW") || l.contains("NO-CODEC")), "vanilla codec coverage");
+                assertEquals(vCodec.size(), sCodec.size(), "codec rows");
+                List<String> codecDiff = new ArrayList<>();
+                int codecSame = 0, codecMissing = 0;
+                for (int i = 0; i < vCodec.size(); i++) {
+                    if (sCodec.get(i).contains("\tTHREW:")) codecMissing++;
+                    else if (vCodec.get(i).equals(sCodec.get(i))) codecSame++;
+                    else codecDiff.add(vCodec.get(i) + " <> " + sCodec.get(i));
+                }
+                System.out.println("[block-state-oracle] block codecs: " + vCodec.size() + " same=" + codecSame + " not copied yet=" + codecMissing + " differ=" + codecDiff.size());
+                assertEquals(List.of(), codecDiff, "block codec field names that differ");
+                assertTrue(codecSame >= 850, "block codecs copied: " + codecSame);
                 // 통계 계층(Stat 손 조각 + 껍데기 StatType·Stats): 맞춤 통계 이름·값·표시 형식·통계 종류 레지스트리가 두 쪽 같아야 한다
                 String vStats = v.call("stats"), sStats = s.call("stats");
                 System.out.println("[block-state-oracle] stats: fields=" + vStats.split("\n").length + " same=" + vStats.equals(sStats));

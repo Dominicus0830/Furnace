@@ -9,6 +9,7 @@ class net.minecraft.world.level.block.state.BlockBehaviour
   isRandomlyTicking:Z => NmsBlockFields.isRandomlyTicking pure
   drops:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.drops pure
   soundType:Lnet/minecraft/world/level/block/SoundType; => NmsBlockFields.soundType pure   # 블록 속성의 sound(서버 블록 소리 표 → 바닐라 상수)
+  properties:Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties; => NmsBlockFields.properties pure   # 블록 속성 묶음(서버 블록 표로 다시 짠 Properties)
 class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
   ignitedByLava:Z => NmsBlockFields.ignitedByLava pure
   liquid:Z => NmsBlockFields.stateLiquid pure
@@ -65,6 +66,7 @@ class net.minecraft.world.level.block.BrushableBlock
   turnsInto:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.turnsInto pure
 class net.minecraft.world.level.block.StairBlock
   base:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.stairBase pure
+  baseState:Lnet/minecraft/world/level/block/state/BlockState; => NmsBlockFields.stairBaseState pure
 class net.minecraft.world.level.block.ButtonBlock
   ticksToStayPressed:I => NmsBlockFields.ticksToStayPressed pure
   type:Lnet/minecraft/world/level/block/state/properties/BlockSetType; => NmsBlockFields.blockSetType pure
@@ -144,3 +146,45 @@ ref net.minecraft.world.level.block.SoundType
   getHitSound
   getFallSound
 ref net.minecraft.world.level.block.state.properties.BlockSetType$PressurePlateSensitivity
+# 블록 속성 묶음(12-05): 손 Block(Properties) 생성자가 이름으로 받고, NmsBlockFields.properties 가 서버 블록 표로 다시 짠다(빌더는 Paper 몸통)
+ref net.minecraft.world.level.block.state.BlockBehaviour$Properties
+  of
+  mapColor(Ljava/util/function/Function;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  noCollission
+  noOcclusion
+  friction(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  speedFactor(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  jumpFactor(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  sound
+  lightLevel
+  destroyTime(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  explosionResistance(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  requiresCorrectToolForDrops()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  randomTicks
+  dynamicShape()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  noLootTable
+  dropsLike
+  ignitedByLava()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  liquid()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  forceSolidOn()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  forceSolidOff()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  pushReaction(Lnet/minecraft/world/level/material/PushReaction;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  air
+  isValidSpawn(Lnet/minecraft/world/level/block/state/BlockBehaviour$StateArgumentPredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  isRedstoneConductor(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  isSuffocating(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  isViewBlocking(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  hasPostProcess(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  emissiveRendering(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  offsetType
+  noTerrainParticles
+  instrument(Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  replaceable()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+ref net.minecraft.world.level.block.state.BlockBehaviour$StatePredicate
+  test
+ref net.minecraft.world.level.block.state.BlockBehaviour$StateArgumentPredicate
+  test
+ref net.minecraft.world.level.block.state.BlockBehaviour$OffsetType
+  NONE
+  XZ
+  XYZ
