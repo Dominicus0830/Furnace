@@ -38,6 +38,11 @@ F	net/minecraft/core/AxisCycle	NONE	Lnet/minecraft/core/AxisCycle;	16409	-
 C	net/minecraft/core/HolderGetter	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup	1537	java/lang/Object	net/minecraft/core/HolderGetter	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/core/HolderGetter<TT;>;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup$Provider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+C	net/minecraft/core/component/DataComponentMap	1537	java/lang/Object	java/lang/Iterable	-	-	paper-server-1.21.1
+Q	net/minecraft/core/component/DataComponentMap
+M	net/minecraft/core/component/DataComponentMap	get	(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object;	1025	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<+TT;>;)TT;
+M	net/minecraft/core/component/DataComponentMap	iterator	()Ljava/util/Iterator;	1	-
+M	net/minecraft/core/component/DataComponentMap	keySet	()Ljava/util/Set;	1025	()Ljava/util/Set<Lnet/minecraft/core/component/DataComponentType<*>;>;
 C	net/minecraft/network/ConnectionProtocol	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/network/ConnectionProtocol;>;	-	paper-server-1.21.1
 E	net/minecraft/network/ConnectionProtocol	5
 F	net/minecraft/network/ConnectionProtocol	CONFIGURATION	Lnet/minecraft/network/ConnectionProtocol;	16409	-
