@@ -89,6 +89,10 @@ class NmsEntityFieldRedirectTest {
         var loc = tp.player().location();
         at = new BlockPos((int) Math.floor(loc.x()) + 3, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 3);
         level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
+        // 밤으로: 낮이면 하늘 아래 좀비가 가끔(바닐라 isSunBurnTick 난수) 불붙어 불 피해의 markHurt 가 hurtMarked 를 다시 세운다 —
+        // 시험이 보는 표시가 플러그인·서버 쓰기의 것만 되게 한다(60번 중 4번 실패하던 원인).
+        level.setDayTime(18_000L);
+        server.tick(1);
         Path jar = JarCompiler.jar(tmp.resolve("hurty.jar"), "name: Hurty\nversion: '1'\nmain: hurty.Use\n", Map.of("hurty.Use", USE));
         Map<String, byte[]> classes = NmsLinkerTest.read(jar);
         NmsClassTransformer t = new NmsClassTransformer("Hurty", Set.of(), NmsClassTransformer.Options.DEFAULT, NmsSymbols.RUNTIME);
