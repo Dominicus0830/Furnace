@@ -284,6 +284,8 @@ class PortBridgeEntityCoreTest {
         Entity wither = spawn(EntityType.WITHER);
         var sWither = serverOf(wither, org.domi.furnace.server.entity.WitherBoss.class);
         assertEquals(on(sWither::isPowered), on(() -> EntityCorePorts.WitherBoss$isPowered(wither)));
+        // 위더는 소환 뒤 220틱에 폭발한다 — 같은 서버를 쓰는 다른 시험의 엔티티를 날리지 않게 바로 치운다.
+        run(() -> sWither.remove(org.domi.furnace.server.entity.Entity.RemovalReason.DISCARDED));
 
         Entity cod = spawn(EntityType.COD);
         var sCod = serverOf(cod, org.domi.furnace.server.entity.AbstractSchoolingFish.class);
@@ -520,6 +522,7 @@ class PortBridgeEntityCoreTest {
         run(() -> EntityCorePorts.WitherBoss$setAlternativeTarget(wither, 1, 42));
         assertEquals(42, (int) on(() -> sW.getAlternativeTarget(1)));
         assertEquals(42, (int) on(() -> EntityCorePorts.WitherBoss$getAlternativeTarget(wither, 1)));
+        run(() -> sW.remove(org.domi.furnace.server.entity.Entity.RemovalReason.DISCARDED));
 
         Entity boat = spawn(EntityType.BOAT);
         var sB = serverOf(boat, org.domi.furnace.server.entity.Boat.class);
