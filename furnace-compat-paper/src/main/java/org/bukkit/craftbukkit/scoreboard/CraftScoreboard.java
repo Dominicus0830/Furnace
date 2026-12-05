@@ -49,6 +49,29 @@ public final class CraftScoreboard implements Scoreboard {
     /** CraftChatMessage.fromComponent. */
     static String legacy(Text t) { return t == null ? "" : LegacyTextSerializer.section().serialize(t); }
 
+    /** Adventure 모양 → 서버 모양(빈 글에 입혀 JSON 으로 옮긴다). */
+    static org.domi.furnace.api.text.Style style(net.kyori.adventure.text.format.Style s) { return text(Component.empty().style(s)).style(); }
+
+    static net.kyori.adventure.text.format.Style style(org.domi.furnace.api.text.Style s) { return adventure(Text.empty().style(s)).style(); }
+
+    /** Paper PaperScoreboardFormat.asVanilla. */
+    static ScoreboardInternals.NumberFormat toServer(io.papermc.paper.scoreboard.numbers.NumberFormat f) {
+        if (f instanceof io.papermc.paper.scoreboard.numbers.StyledFormat s) return ScoreboardInternals.NumberFormat.styled(style(s.style()));
+        if (f instanceof io.papermc.paper.scoreboard.numbers.FixedFormat x) return ScoreboardInternals.NumberFormat.fixed(text(x.component()));
+        if (io.papermc.paper.scoreboard.numbers.NumberFormat.blank().equals(f)) return ScoreboardInternals.NumberFormat.BLANK;
+        throw new IllegalArgumentException("Unknown format type " + f.getClass());
+    }
+
+    /** Paper PaperScoreboardFormat.asPaper. */
+    static io.papermc.paper.scoreboard.numbers.NumberFormat toPaper(ScoreboardInternals.NumberFormat f) {
+        return switch (f.type()) {
+            case 1 -> io.papermc.paper.scoreboard.numbers.NumberFormat.styled(style(f.style()));
+            case 2 -> io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(adventure(f.fixed()));
+            case 0 -> io.papermc.paper.scoreboard.numbers.NumberFormat.blank();
+            default -> throw new IllegalArgumentException("Unknown format type " + f.type());
+        };
+    }
+
     // ------------------------------------------------------------------ 표시 칸·주인 이름
 
     /** Paper CraftScoreboardTranslations.fromBukkitSlot: 바닐라 칸 번호(0 목록·1 사이드바·2 이름 아래·3~18 팀 색). */

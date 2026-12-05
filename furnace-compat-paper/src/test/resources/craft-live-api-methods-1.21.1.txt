@@ -686,8 +686,8 @@ org/bukkit/craftbukkit/scheduler/CraftScheduler$3 5 0d40f38ceba5134a
 org/bukkit/craftbukkit/scheduler/CraftScheduler$5 5 0d40f38ceba5134a
 org/bukkit/craftbukkit/scheduler/CraftTask 5 0d40f38ceba5134a
 org/bukkit/craftbukkit/scoreboard/CraftCriteria 3 a3ef360ad331bf3e
-org/bukkit/craftbukkit/scoreboard/CraftObjective 19 7f9882b9cb18ab62
-org/bukkit/craftbukkit/scoreboard/CraftScore 12 26fc1f97511c2dab
+org/bukkit/craftbukkit/scoreboard/CraftObjective 21 0c2c29e50c5bd3f7
+org/bukkit/craftbukkit/scoreboard/CraftScore 14 aee9de3e95a29f99
 org/bukkit/craftbukkit/scoreboard/CraftScoreboard 29 f91ec2e2f9606927
 org/bukkit/craftbukkit/scoreboard/CraftScoreboardManager 2 51cf11d61cfa2c12
 org/bukkit/craftbukkit/scoreboard/CraftTeam 48 8e2981681eca12aa

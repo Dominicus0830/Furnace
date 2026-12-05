@@ -160,6 +160,19 @@ final class CraftObjective extends CraftScoreboardComponent implements Objective
     }
 
     @Override
+    public io.papermc.paper.scoreboard.numbers.NumberFormat numberFormat() {
+        checkState();
+        ScoreboardInternals.NumberFormat f = objective.numberFormat();
+        return f == null ? null : CraftScoreboard.toPaper(f);
+    }
+
+    @Override
+    public void numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat format) {
+        checkState();
+        objective.numberFormat(format == null ? null : CraftScoreboard.toServer(format));
+    }
+
+    @Override
     public int hashCode() { return 31 * 7 + objective.hashCode(); }
 
     @Override
