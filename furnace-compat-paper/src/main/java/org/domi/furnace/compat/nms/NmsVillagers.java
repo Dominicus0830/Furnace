@@ -38,6 +38,12 @@ public final class NmsVillagers {
             new NmsDefaultedRegistry<>(Registries.VILLAGER_PROFESSION, ResourceLocation.withDefaultNamespace("none"));
     private static volatile boolean checked;
 
+    static {
+        // 처음 읽을 때 두 클래스를 초기화시켜(상수마다 등록) 서버 목록과 견준다 — BuiltInRegistries 필드는 그 전에 생긴다
+        TYPES.fillUntil(r -> check(), NmsVillagers.class);
+        PROFESSIONS.fillUntil(r -> check(), NmsVillagers.class);
+    }
+
     /** VillagerType 클래스 초기화가 상수마다 부른다(바닐라 Registry.register). */
     public static VillagerType registerType(VillagerType t) {
         TYPES.add(ResourceLocation.withDefaultNamespace(t.toString()), t);
@@ -51,15 +57,9 @@ public final class NmsVillagers {
         return p;
     }
 
-    public static DefaultedRegistry<VillagerType> typeRegistry() {
-        check();
-        return TYPES;
-    }
+    public static DefaultedRegistry<VillagerType> typeRegistry() { return TYPES; }
 
-    public static DefaultedRegistry<VillagerProfession> professionRegistry() {
-        check();
-        return PROFESSIONS;
-    }
+    public static DefaultedRegistry<VillagerProfession> professionRegistry() { return PROFESSIONS; }
 
     /** 이름(경로)의 등록된 종류. */
     public static VillagerType type(String path) {
@@ -71,17 +71,18 @@ public final class NmsVillagers {
      * 두 클래스의 상수를 다 등록시키고(클래스 초기화를 일으킨다), 번호 순서가 서버 내장 레지스트리 목록과 같은지 한 번 본다 — 다르면 조용히 틀린 번호를
      * 주지 않는다. 클래스 초기화 안에서 다시 불리면(같은 스레드) 아직 다 등록되지 않았으므로 보지 않고 지나간다.
      */
-    private static void check() {
-        if (checked) return;
+    private static boolean check() {
+        if (checked) return true;
         VillagerType plains = VillagerType.PLAINS;
         VillagerProfession none = VillagerProfession.NONE;
-        if (plains == null || none == null) return;   // 클래스 초기화 도중
+        if (plains == null || none == null) return false;   // 클래스 초기화 도중
         synchronized (NmsVillagers.class) {
-            if (checked) return;
+            if (checked) return true;
             same("minecraft:villager_type", TYPES);
             same("minecraft:villager_profession", PROFESSIONS);
             checked = true;
         }
+        return true;
     }
 
     private static void same(String registry, NmsDefaultedRegistry<?> r) {

@@ -16,7 +16,10 @@ public final class NmsChunkStatuses {
 
     private static NmsDefaultedRegistry<ChunkStatus> build() {
         NmsDefaultedRegistry<ChunkStatus> r = new NmsDefaultedRegistry<>(Registries.CHUNK_STATUS, ResourceLocation.withDefaultNamespace("empty"));
-        for (ChunkStatus s : ChunkStatus.getStatusList()) r.add(ResourceLocation.parse(s.getName()), s);
+        // 값(ChunkStatus 초기화)은 처음 읽을 때 — 그 초기화가 BuiltInRegistries 필드를 읽어도 비어 있지 않게
+        r.fillOnFirstRead(reg -> {
+            for (ChunkStatus s : ChunkStatus.getStatusList()) reg.add(ResourceLocation.parse(s.getName()), s);
+        });
         return r;
     }
 }

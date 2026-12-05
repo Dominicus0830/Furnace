@@ -80,15 +80,18 @@ public final class NmsMobEffects {
                 r = registry;
                 if (r == null) {
                     r = new NmsMappedRegistry<>(Registries.MOB_EFFECT);
-                    var ids = Furnace.server().gameRegistries().builtIn("minecraft:mob_effect");
-                    if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the effect registry list");
-                    for (String id : ids) {
-                        Row row = ROWS.get(id);
-                        if (row == null) throw new IllegalStateException("server effect without a definition: " + id);
-                        r.add(ResourceLocation.parse(id), row.instant()
-                                ? new InstantenousMobEffect(row.category(), row.color())
-                                : new MobEffect(row.category(), row.color()) {});
-                    }
+                    // 레지스트리 객체를 먼저 두고 값은 처음 읽을 때 만든다 — 값 클래스의 초기화가 BuiltInRegistries 필드를 읽어도 빈 값이 아니게(바닐라 부트스트랩 순서)
+                    r.fillOnFirstRead(reg -> {
+                        var ids = Furnace.server().gameRegistries().builtIn("minecraft:mob_effect");
+                        if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the effect registry list");
+                        for (String id : ids) {
+                            Row row = ROWS.get(id);
+                            if (row == null) throw new IllegalStateException("server effect without a definition: " + id);
+                            reg.add(ResourceLocation.parse(id), row.instant()
+                                    ? new InstantenousMobEffect(row.category(), row.color())
+                                    : new MobEffect(row.category(), row.color()) {});
+                        }
+                    });
                     registry = r;
                 }
             }

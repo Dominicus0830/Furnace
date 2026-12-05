@@ -33,15 +33,18 @@ public final class NmsAttributes {
                 r = registry;
                 if (r == null) {
                     r = new NmsMappedRegistry<>(Registries.ATTRIBUTE);
-                    var ids = Furnace.server().gameRegistries().builtIn("minecraft:attribute");
-                    if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the attribute registry list");
-                    for (String id : ids) {
-                        var a = org.domi.furnace.api.entity.attribute.Attribute.find(id)
-                                .orElseThrow(() -> new IllegalStateException("server attribute without a definition: " + id));
-                        String path = id.substring(id.indexOf(':') + 1);
-                        r.add(ResourceLocation.parse(id), new RangedAttribute("attribute.name." + path, a.defaultValue(), a.minValue(), a.maxValue())
-                                .setSyncable(!NOT_SYNCED.contains(id)));
-                    }
+                    // 레지스트리 객체를 먼저 두고 값은 처음 읽을 때 만든다 — 값 클래스의 초기화가 BuiltInRegistries 필드를 읽어도 빈 값이 아니게(바닐라 부트스트랩 순서)
+                    r.fillOnFirstRead(reg -> {
+                        var ids = Furnace.server().gameRegistries().builtIn("minecraft:attribute");
+                        if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the attribute registry list");
+                        for (String id : ids) {
+                            var a = org.domi.furnace.api.entity.attribute.Attribute.find(id)
+                                    .orElseThrow(() -> new IllegalStateException("server attribute without a definition: " + id));
+                            String path = id.substring(id.indexOf(':') + 1);
+                            reg.add(ResourceLocation.parse(id), new RangedAttribute("attribute.name." + path, a.defaultValue(), a.minValue(), a.maxValue())
+                                    .setSyncable(!NOT_SYNCED.contains(id)));
+                        }
+                    });
                     registry = r;
                 }
             }
