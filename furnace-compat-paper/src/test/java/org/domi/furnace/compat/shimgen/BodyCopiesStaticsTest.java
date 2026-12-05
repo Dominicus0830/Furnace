@@ -155,6 +155,100 @@ class BodyCopiesStaticsTest {
         }
     }
 
+    static final String H = "net/minecraft/zz/H";
+    static final String S = "net/minecraft/zz/S";
+
+    /** 4차: 손 shim H 에 없는 필드 r 를 읽는 껍데기 S 의 Paper 몸통은 Paper H 의 단순 접근자 getR() 호출로 바뀌어 옮겨진다(손 getR 이 값을 준다). */
+    @Test
+    void missingHandFieldReadThroughTheTrivialGetter() throws Exception {
+        String table = String.join("\n",
+                "#furnace-sig-table\t2\tpaper-server-test",
+                "C\t33\t" + H + "\tjava/lang/Object\t-\t-\t-",
+                "F\t2\t" + H + "\tr\tI\t-",
+                "M\t1\t" + H + "\t<init>\t()V\t-",
+                "M\t1\t" + H + "\tgetR\t()I\t-",
+                "C\t33\t" + S + "\t" + H + "\t-\t-\t-",
+                "M\t1\t" + S + "\t<init>\t()V\t-",
+                "M\t1\t" + S + "\tuseR\t()I\t-",
+                "");
+        Path compat = tmp.resolve("compat-h");
+        // 손 shim H: 필드 r 없이 getR() 가 7 을 준다(서버 객체에서 읽는 꼴)
+        ClassWriter h = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        h.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, H, null, "java/lang/Object", null);
+        MethodVisitor mv = h.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        mv = h.visitMethod(Opcodes.ACC_PUBLIC, "getR", "()I", null, null);
+        mv.visitCode();
+        mv.visitIntInsn(Opcodes.BIPUSH, 7);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        h.visitEnd();
+        Path hp = compat.resolve(H + ".class");
+        Files.createDirectories(hp.getParent());
+        Files.write(hp, h.toByteArray());
+        FullShells g = new FullShells(table(table), table(EMPTY), table(EMPTY), new FullShells.Existing(List.of(compat)));
+        Map<String, byte[]> out = g.generate();
+
+        // Paper: H 에 필드 r 와 단순 getR, S.useR() = this.r * 2
+        ClassWriter ph = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        ph.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, H, null, "java/lang/Object", null);
+        ph.visitField(Opcodes.ACC_PROTECTED, "r", "I", null, null).visitEnd();
+        mv = ph.visitMethod(Opcodes.ACC_PUBLIC, "getR", "()I", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitFieldInsn(Opcodes.GETFIELD, H, "r", "I");
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        ph.visitEnd();
+        ClassWriter ps = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        ps.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, S, null, H, null);
+        mv = ps.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, H, "<init>", "()V", false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        mv = ps.visitMethod(Opcodes.ACC_PUBLIC, "useR", "()I", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitFieldInsn(Opcodes.GETFIELD, S, "r", "I");
+        mv.visitInsn(Opcodes.ICONST_2);
+        mv.visitInsn(Opcodes.IMUL);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        ps.visitEnd();
+        Path jar = tmp.resolve("paper-h.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(jar))) {
+            for (var e : Map.of(H, ph.toByteArray(), S, ps.toByteArray()).entrySet()) {
+                z.putNextEntry(new ZipEntry(e.getKey() + ".class"));
+                z.write(e.getValue());
+                z.closeEntry();
+            }
+        }
+        BodyCopies c = BodyCopies.apply(g, out, jar);
+        assertTrue(c.index().contains(S + "#useR()I"), c.index());
+        assertEquals(1, c.viaAccessorCount);
+        Path dir = tmp.resolve("shells-h");
+        for (var e : out.entrySet()) {
+            Path p = dir.resolve(e.getKey() + ".class");
+            Files.createDirectories(p.getParent());
+            Files.write(p, e.getValue());
+        }
+        try (URLClassLoader cl = new URLClassLoader(new URL[]{dir.toUri().toURL(), compat.toUri().toURL()}, getClass().getClassLoader())) {
+            Class<?> sc = Class.forName("net.minecraft.zz.S", true, cl);
+            assertEquals(14, sc.getMethod("useR").invoke(sc.getConstructor().newInstance()));
+        }
+    }
+
     private Path paperJar() throws Exception {
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
         cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, T, null, "java/lang/Object", null);
