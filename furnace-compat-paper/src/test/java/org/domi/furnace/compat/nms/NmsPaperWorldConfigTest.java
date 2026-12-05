@@ -69,8 +69,14 @@ class NmsPaperWorldConfigTest {
         assertEquals("{\"color\":\"red\",\"translate\":\"disconnect.exceeded_packet_rate\"}", gson.serialize(g.packetLimiter.kickMessage));
 
         var core = server.internals();
-        var before = core.serverGlobals();
-        core.serverGlobals(new org.domi.furnace.api.internal.Internals.ServerGlobals("s3cret", true, 100, 0, 2000, 16));
+        String secretBefore = core.velocitySecret();
+        var limitsBefore = core.connectionLimits();
+        var props = new java.util.Properties();
+        props.setProperty("proxy-protocol", "true");
+        props.setProperty("limits.item.display-name", "100");
+        props.setProperty("limits.item.book-page", "2000");
+        props.setProperty("limits.item.book-author", "16");
+        core.proxyAndLimits("s3cret", org.domi.furnace.server.net.ConnectionLimits.fromProperties(props, w -> { }));
         try {
             var c = io.papermc.paper.configuration.GlobalConfiguration.furnaceCurrent();
             assertTrue(c.proxies.velocity.enabled);
@@ -82,7 +88,7 @@ class NmsPaperWorldConfigTest {
             assertEquals(16, c.itemValidation.book.author);
             assertEquals(Bukkit.getOnlineMode() || true, c.proxies.isProxyOnlineMode(), "Velocity 켜짐 + 프록시 정품 인증(기본 참)");
         } finally {
-            core.serverGlobals(before);
+            core.proxyAndLimits(secretBefore, limitsBefore);
         }
     }
 

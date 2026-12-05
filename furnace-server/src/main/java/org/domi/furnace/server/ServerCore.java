@@ -1716,12 +1716,19 @@ public final class ServerCore {
 
     public boolean bungeeCordForwarding() { return bungeeCordForwarding; }
 
-    /** 플러그인 호환 계층의 Paper 전역 설정에 비칠 서버 설정 값. 기동 때 한 번 정한다. */
-    private volatile org.domi.furnace.api.internal.Internals.ServerGlobals serverGlobals = org.domi.furnace.api.internal.Internals.ServerGlobals.DEFAULT;
+    /** furnace.properties velocity-secret(빈 값이면 꺼짐) — 플러그인 호환 계층의 Paper 전역 설정이 비춘다. 기동 때 한 번 정한다. */
+    private volatile String velocitySecret = "";
+    /** furnace.properties 접속 방어·길이 제한 — 위와 같다. */
+    private volatile org.domi.furnace.server.net.ConnectionLimits connectionLimits = org.domi.furnace.server.net.ConnectionLimits.DEFAULT;
 
-    public void serverGlobals(org.domi.furnace.api.internal.Internals.ServerGlobals g) { this.serverGlobals = java.util.Objects.requireNonNull(g, "serverGlobals"); }
+    public void proxyAndLimits(String velocitySecret, org.domi.furnace.server.net.ConnectionLimits limits) {
+        this.velocitySecret = java.util.Objects.requireNonNull(velocitySecret, "velocitySecret");
+        this.connectionLimits = java.util.Objects.requireNonNull(limits, "limits");
+    }
 
-    public org.domi.furnace.api.internal.Internals.ServerGlobals serverGlobals() { return serverGlobals; }
+    public String velocitySecret() { return velocitySecret; }
+
+    public org.domi.furnace.server.net.ConnectionLimits connectionLimits() { return connectionLimits; }
 
     public List<World> worlds() {
         var d = dimensions;
