@@ -133,6 +133,13 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
     }
 
     @Override
+    public String blockSoundType(int stateId) {
+        int b = blockOf(stateId);
+        var t = b < 0 ? null : org.domi.furnace.server.block.BlockSounds.get().ofBlock(b);
+        return t == null ? null : t.volume() + " " + t.pitch() + " " + t.breakSound() + " " + t.stepSound() + " " + t.placeSound() + " " + t.hitSound() + " " + t.fallSound();
+    }
+
+    @Override
     public int blockFireOdds(int stateId, boolean ignite) {
         int b = blockOf(stateId);
         return b < 0 ? 0 : org.domi.furnace.server.block.types.FireBlock.odds(b, ignite);
