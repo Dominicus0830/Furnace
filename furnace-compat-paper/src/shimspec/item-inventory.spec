@@ -1,4 +1,5 @@
 # 아이템·인벤토리·음식 영역(4번) — 손 shim 을 명세 형식으로 옮긴 것(T-263 영역 스레드, 2026-11-24).
+import org.domi.furnace.compat.nms.NmsItemFields
 # 머리(접근·상속·제네릭)는 서명표 잠금이 붙이고, 몸통은 src/shims/java 조각이 가진다. 빠진 바닐라·Paper 멤버는 합치기(T-261)가 던지는 몸통으로 덧붙인다.
 # 연결 줄(->)은 아직 쓰지 않는다 — T-263 S2(정답기 자동 채택) 뒤.
 class net.minecraft.world.food.FoodData
@@ -10,3 +11,19 @@ class net.minecraft.world.inventory.MenuType
 class net.minecraft.world.item.trading.MerchantOffers
 class net.minecraft.world.scores.criteria.ObjectiveCriteria
 class net.minecraft.stats.Stat
+
+# 아이템 하위 클래스 필드(12-05): 아이템 객체는 아이템 표가 ShimCtor 로 만들어 Paper 생성자 필드가 비어 있다 — 바닐라 Items 등록 인자로 잇는다
+class net.minecraft.world.item.AirItem
+  block:Lnet/minecraft/world/level/block/Block; => NmsItemFields.block pure
+class net.minecraft.world.item.StandingAndWallBlockItem
+  wallBlock:Lnet/minecraft/world/level/block/Block; => NmsItemFields.wallBlock pure
+class net.minecraft.world.item.DyeItem
+  dyeColor:Lnet/minecraft/world/item/DyeColor; => NmsItemFields.dyeColor pure
+class net.minecraft.world.item.SpawnEggItem
+  defaultType:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.spawnEggType pure
+class net.minecraft.world.item.BucketItem
+  content:Lnet/minecraft/world/level/material/Fluid; => NmsItemFields.bucketContent pure
+class net.minecraft.world.item.MobBucketItem
+  type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.mobBucketType pure
+class net.minecraft.world.item.HangingEntityItem
+  type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.hangingType pure

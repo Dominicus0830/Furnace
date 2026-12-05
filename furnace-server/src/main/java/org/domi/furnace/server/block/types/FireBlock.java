@@ -150,6 +150,9 @@ public class FireBlock extends BaseFireBlock {
                 || level.isRainingAt(pos.north()) || level.isRainingAt(pos.south());
     }
 
+    /** 표의 블록 값(바닐라 igniteOdds·burnOdds 맵 값, 물 잠김 무시) — 호환 계층 FireBlock 필드용. */
+    public static int odds(int block, boolean ignite) { return block < 0 || block >= IGNITE.length ? 0 : ignite ? IGNITE[block] : BURN[block]; }
+
     private static int burnOdds(int state) { return WATERLOGGED.has(state) && WATERLOGGED.is(state) ? 0 : BURN[B.block(state)]; }
 
     private static int igniteOdds(int state) { return WATERLOGGED.has(state) && WATERLOGGED.is(state) ? 0 : IGNITE[B.block(state)]; }

@@ -124,8 +124,18 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
     public String blockParam(int stateId, String name) {
         int b = blockOf(stateId);
         if (b < 0) return null;
-        var v = org.domi.furnace.server.block.Blocks.get().params(b).get(name);
+        com.google.gson.JsonElement v = org.domi.furnace.server.block.Blocks.get().params(b);
+        for (String part : name.split("/")) {
+            if (v == null || !v.isJsonObject()) return null;
+            v = v.getAsJsonObject().get(part);
+        }
         return v == null || !v.isJsonPrimitive() ? null : v.getAsString();
+    }
+
+    @Override
+    public int blockFireOdds(int stateId, boolean ignite) {
+        int b = blockOf(stateId);
+        return b < 0 ? 0 : org.domi.furnace.server.block.types.FireBlock.odds(b, ignite);
     }
 
     @Override

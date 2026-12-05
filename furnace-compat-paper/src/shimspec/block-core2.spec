@@ -28,3 +28,68 @@ class net.minecraft.world.level.block.LiquidBlock
 class net.minecraft.world.level.block.GrowingPlantBlock
   growthDirection:Lnet/minecraft/core/Direction; => NmsBlockFields.growthDirection pure
   shape:Lnet/minecraft/world/phys/shapes/VoxelShape; => NmsBlockFields.growingShape pure
+  scheduleFluidTicks:Z => NmsBlockFields.scheduleFluidTicks pure
+# 3차(12-05): 블록 정의 인자(서버 블록 정의 보고서)·생성자 상수(Paper 바이트코드로 확인)
+class net.minecraft.world.level.block.GrowingPlantHeadBlock
+  growPerTickProbability:D => NmsBlockFields.growPerTickProbability pure
+class net.minecraft.world.level.block.AbstractBannerBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.ShulkerBoxBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.WoolCarpetBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.BedBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.StainedGlassBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.StainedGlassPaneBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.InfestedBlock
+  hostBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.hostBlock pure
+class net.minecraft.world.level.block.ConcretePowderBlock
+  concrete:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.concrete pure
+class net.minecraft.world.level.block.CoralBlock
+  deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
+class net.minecraft.world.level.block.CoralFanBlock
+  deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
+class net.minecraft.world.level.block.CoralPlantBlock
+  deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
+class net.minecraft.world.level.block.CoralWallFanBlock
+  deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
+class net.minecraft.world.level.block.TripWireBlock
+  hook:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.hook pure
+class net.minecraft.world.level.block.ChorusFlowerBlock
+  plant:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.plant pure
+class net.minecraft.world.level.block.BrushableBlock
+  turnsInto:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.turnsInto pure
+class net.minecraft.world.level.block.StairBlock
+  base:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.stairBase pure
+class net.minecraft.world.level.block.ButtonBlock
+  ticksToStayPressed:I => NmsBlockFields.ticksToStayPressed pure
+class net.minecraft.world.level.block.WeightedPressurePlateBlock
+  maxWeight:I => NmsBlockFields.maxWeight pure
+class net.minecraft.world.level.block.CommandBlock
+  automatic:Z => NmsBlockFields.automatic pure
+class net.minecraft.world.level.block.CampfireBlock
+  spawnParticles:Z => NmsBlockFields.spawnParticles pure
+  fireDamage:I => NmsBlockFields.campfireDamage pure
+class net.minecraft.world.level.block.TorchBlock
+  flameParticle:Lnet/minecraft/core/particles/SimpleParticleType; => NmsBlockFields.flameParticle pure
+class net.minecraft.world.level.block.FungusBlock
+  requiredBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.requiredBlock pure
+  feature:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.feature pure
+class net.minecraft.world.level.block.MushroomBlock
+  feature:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.feature pure
+class net.minecraft.world.level.block.AttachedStemBlock
+  fruit:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.fruit pure
+  stem:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.stem pure
+  seed:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.seed pure
+class net.minecraft.world.level.block.BaseRailBlock
+  isStraight:Z => NmsBlockFields.railStraight pure
+class net.minecraft.world.level.block.BaseFireBlock
+  fireDamage:F => NmsBlockFields.fireDamage pure
+class net.minecraft.world.level.block.FireBlock
+  igniteOdds:Lit/unimi/dsi/fastutil/objects/Object2IntMap; => NmsBlockFields.igniteOdds pure
+  burnOdds:Lit/unimi/dsi/fastutil/objects/Object2IntMap; => NmsBlockFields.burnOdds pure
+class net.minecraft.world.level.block.AbstractChestBlock
+  blockEntityType:Ljava/util/function/Supplier; => NmsBlockFields.chestEntityType pure
