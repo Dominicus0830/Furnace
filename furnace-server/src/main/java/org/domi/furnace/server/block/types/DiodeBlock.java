@@ -31,7 +31,7 @@ public abstract class DiodeBlock extends HorizontalDirectionalBlock {
         return canSurviveOn(level, below, level.getBlockState(below));
     }
 
-    protected boolean canSurviveOn(BlockLevel level, Pos pos, int state) { return B.isFaceSturdy(state, level, pos, Dir.UP, BlockInfo.RIGID); }
+    public boolean canSurviveOn(BlockLevel level, Pos pos, int state) { return B.isFaceSturdy(state, level, pos, Dir.UP, BlockInfo.RIGID); }
 
     @Override
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {
@@ -80,10 +80,10 @@ public abstract class DiodeBlock extends HorizontalDirectionalBlock {
 
     public boolean isLocked(BlockLevel level, Pos pos, int state) { return false; }
 
-    protected boolean shouldTurnOn(BlockLevel level, Pos pos, int state) { return getInputSignal(level, pos, state) > 0; }
+    public boolean shouldTurnOn(BlockLevel level, Pos pos, int state) { return getInputSignal(level, pos, state) > 0; }
 
     /** getInputSignal: 뒤 칸이 이쪽으로 내는 신호(레드스톤 가루면 그 세기와 큰 쪽). */
-    protected int getInputSignal(BlockLevel level, Pos pos, int state) {
+    public int getInputSignal(BlockLevel level, Pos pos, int state) {
         int dir = facing(state);
         Pos p = pos.relative(dir);
         int i = level.getSignal(p, dir);
@@ -93,7 +93,7 @@ public abstract class DiodeBlock extends HorizontalDirectionalBlock {
     }
 
     /** getAlternateSignal: 양옆 제어 입력의 큰 쪽. */
-    protected int getAlternateSignal(BlockLevel level, Pos pos, int state) {
+    public int getAlternateSignal(BlockLevel level, Pos pos, int state) {
         int dir = facing(state);
         int cw = Dir.clockWise(dir), ccw = Dir.counterClockWise(dir);
         boolean diodesOnly = sideInputDiodesOnly();
@@ -133,7 +133,7 @@ public abstract class DiodeBlock extends HorizontalDirectionalBlock {
         }
     }
 
-    protected void updateNeighborsInFront(BlockLevel level, Pos pos, int state) {
+    public void updateNeighborsInFront(BlockLevel level, Pos pos, int state) {
         int dir = facing(state);
         Pos front = pos.relative(Dir.opposite(dir));
         level.neighborChanged(front, block, pos);

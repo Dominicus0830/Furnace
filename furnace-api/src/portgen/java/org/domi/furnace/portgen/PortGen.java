@@ -139,6 +139,7 @@ public final class PortGen {
         return switch (m.rk()) {
             case VALUE -> m.rval().neutral();
             case VOID, PRIM -> PortSpec.primName(m.ret());
+            case STATE -> "int";   // 상태 번호(호환 쪽이 Block.stateById 로 shim BlockState 로 바꾼다)
             case STRING -> "String";
             case UUID -> "java.util.UUID";
             default -> throw new IllegalStateException(m.where() + ": return kind not handled " + m.ret());
@@ -427,7 +428,7 @@ public final class PortGen {
                 default -> "Object a" + i;   // 받는 쪽·NMS 형식은 Object — 껍데기에만 있는 형식을 이름으로 쓰지 않는다(Peers 가 바꾼다)
             });
         }
-        String ret = m.rk() == Kind.VALUE ? m.rval().nms() : retType(m);
+        String ret = m.rk() == Kind.VALUE ? m.rval().nms() : m.rk() == Kind.STATE ? "net.minecraft.world.level.block.state.BlockState" : retType(m);
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
         b.append("        try {\n");
         List<String> call = new ArrayList<>();
@@ -476,6 +477,7 @@ public final class PortGen {
         }
         String inner = "b()." + PortSpec.bridgeName(c, m) + "(" + String.join(", ", call) + ")";
         if (m.rk() == Kind.VALUE) inner = "nms$" + m.rval().neutralSimple() + "(" + inner + ")";
+        else if (m.rk() == Kind.STATE) inner = "net.minecraft.world.level.block.Block.stateById(" + inner + ")";
         b.append("            ").append(ret.equals("void") ? "" : "return ").append(inner).append(";\n");
         b.append("        } catch (PortRefused e) {\n            throw Peers.refused(e);\n        }\n    }\n");
     }

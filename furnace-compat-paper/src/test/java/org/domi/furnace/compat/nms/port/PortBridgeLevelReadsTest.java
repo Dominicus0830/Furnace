@@ -227,6 +227,12 @@ class PortBridgeLevelReadsTest {
         int[] both = on(p, () -> new int[] {LevelChunkStoragePorts.LevelReader$getMaxLocalRawBrightness(level, p), serverLevel(p).getMaxLocalRawBrightness(pos(p))});
         assertEquals(both[1], both[0]);
         assertTrue(both[0] >= 0 && both[0] <= 15);
+        // 두 인자 꼴(amount): 서버 BlockLevel 과 같고, 월드 밖은 amount 와 상관없이 15
+        for (int amount : new int[] {0, 4, 15}) {
+            int[] two = on(p, () -> new int[] {LevelChunkStoragePorts.LevelReader$getMaxLocalRawBrightness$2(level, p, amount), serverLevel(p).getMaxLocalRawBrightness(pos(p), amount)});
+            assertEquals(two[1], two[0], "amount " + amount);
+        }
+        assertEquals(15, LevelChunkStoragePorts.LevelReader$getMaxLocalRawBrightness$2(level, new BlockPos(30000000, Y, 0), 15));
         // 월드 밖(가로 ±3천만): 바닐라처럼 지역 검사 없이 바로 15 — 시험 스레드·틱 스레드 어느 쪽에서도
         for (int[] c : new int[][] {{30000000, 0}, {-30000001, 5}, {7, 30000000}, {0, -30000001}}) {
             BlockPos far = new BlockPos(c[0], Y, c[1]);

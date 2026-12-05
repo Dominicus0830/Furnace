@@ -43,7 +43,7 @@ public class ComparatorBlock extends DiodeBlock {
     public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) { return new ComparatorBlockEntity(pos, state); }
 
     @Override
-    protected int getOutputSignal(BlockLevel level, Pos pos, int state) { return storedOutput(level, pos); }
+    public int getOutputSignal(BlockLevel level, Pos pos, int state) { return storedOutput(level, pos); }
 
     private int calculateOutputSignal(BlockLevel level, Pos pos, int state) {
         int in = getInputSignal(level, pos, state);
@@ -54,7 +54,7 @@ public class ComparatorBlock extends DiodeBlock {
     }
 
     @Override
-    protected boolean shouldTurnOn(BlockLevel level, Pos pos, int state) {
+    public boolean shouldTurnOn(BlockLevel level, Pos pos, int state) {
         int in = getInputSignal(level, pos, state);
         if (in == 0) return false;
         int alt = getAlternateSignal(level, pos, state);
@@ -62,7 +62,7 @@ public class ComparatorBlock extends DiodeBlock {
     }
 
     @Override
-    protected int getInputSignal(BlockLevel level, Pos pos, int state) {
+    public int getInputSignal(BlockLevel level, Pos pos, int state) {
         int i = super.getInputSignal(level, pos, state);
         int dir = facing(state);
         Pos p = pos.relative(dir);

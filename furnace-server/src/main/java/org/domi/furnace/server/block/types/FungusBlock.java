@@ -22,7 +22,7 @@ public class FungusBlock extends BushBlock implements BonemealableBlock {
     }
 
     @Override
-    protected boolean mayPlaceOn(int state, BlockLevel level, Pos pos) {
+    public boolean mayPlaceOn(int state, BlockLevel level, Pos pos) {
         return B.isTag(state, "minecraft:nylium") || B.is(state, MYCELIUM) || B.is(state, SOUL_SOIL) || super.mayPlaceOn(state, level, pos);
     }
 

@@ -16,7 +16,7 @@ public class AzaleaBlock extends BushBlock implements BonemealableBlock {
     public AzaleaBlock(int block) { super(block); }
 
     @Override
-    protected boolean mayPlaceOn(int state, BlockLevel level, Pos pos) { return B.is(state, CLAY) || super.mayPlaceOn(state, level, pos); }
+    public boolean mayPlaceOn(int state, BlockLevel level, Pos pos) { return B.is(state, CLAY) || super.mayPlaceOn(state, level, pos); }
 
     @Override
     public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) { return Fluids.isEmpty(level.getFluidState(pos.above())); }

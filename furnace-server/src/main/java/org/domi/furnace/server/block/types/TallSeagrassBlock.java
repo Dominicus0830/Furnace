@@ -17,7 +17,7 @@ public class TallSeagrassBlock extends DoublePlantBlock {
     public TallSeagrassBlock(int block) { super(block); }
 
     @Override
-    protected boolean mayPlaceOn(int state, BlockLevel level, Pos pos) {
+    public boolean mayPlaceOn(int state, BlockLevel level, Pos pos) {
         return B.isFaceSturdy(state, level, pos, Dir.UP) && !B.is(state, MAGMA_BLOCK);
     }
 

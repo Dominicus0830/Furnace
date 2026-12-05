@@ -77,6 +77,8 @@ class net.minecraft.world.level.LevelReader = block.BlockLevel kind=level
   isWaterAt(Lnet/minecraft/core/BlockPos;)Z -> isWaterAt check=pos
 # LevelReader.getMaxLocalRawBrightness(pos) = getMaxLocalRawBrightness(pos, getSkyDarken()), 가로 ±3천만 밖은 지역 검사 없이 바로 15(outside=15), 안은 getRawBrightness
   getMaxLocalRawBrightness(Lnet/minecraft/core/BlockPos;)I -> getMaxLocalRawBrightness check=pos outside=15
+# 두 인자 꼴: 바닐라 LevelReader.getMaxLocalRawBrightness(pos, amount) = 가로 ±3천만 밖 15, 안 getRawBrightness(pos, amount) — 서버 BlockLevel 같은 본문(위 한 인자 꼴과 같은 outside=15)
+  getMaxLocalRawBrightness(Lnet/minecraft/core/BlockPos;I)I -> getMaxLocalRawBrightness check=pos outside=15
 # LevelReader.getLightLevelDependentMagicValue(pos): f=getMaxLocalRawBrightness/15, g=f/(4-3f), lerp(ambientLight, g, 1.0F). getPathfindingCostFromLightLevels = 그 값 - 0.5F (Paper 소스와 같음, 서버에 새로 채움)
   getLightLevelDependentMagicValue(Lnet/minecraft/core/BlockPos;)F -> getLightLevelDependentMagicValue check=pos
   getPathfindingCostFromLightLevels(Lnet/minecraft/core/BlockPos;)F -> getPathfindingCostFromLightLevels check=pos

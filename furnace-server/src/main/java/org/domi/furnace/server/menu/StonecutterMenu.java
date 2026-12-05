@@ -158,4 +158,10 @@ public class StonecutterMenu extends AbstractContainerMenu {
         resultContainer.removeNoUpdate(0);   // resultContainer.removeItemNoUpdate(1) — 결과는 돌려주지 않고 버린다
         clearContainer(player, inputContainer);
     }
+
+    /** 바닐라 {@code StonecutterMenu#getNumRecipes}. */
+    public int getNumRecipes() { return recipes.size(); }
+
+    /** 바닐라 {@code StonecutterMenu#hasInputItem}: 입력 칸에 아이템이 있고 레시피 목록이 비지 않았다. */
+    public boolean hasInputItem() { return inputSlot.hasItem() && !recipes.isEmpty(); }
 }
