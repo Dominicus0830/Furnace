@@ -153,9 +153,9 @@ class NmsSnapshotReadTest {
         assertFalse(ch.getBlockEntitiesPos().isEmpty(), "돌려준 집합은 새 집합(고쳐도 청크에 안 닿음)");
     }
 
-    /** D4: 다른 region 의 스레드도 비동기 스레드와 같은 규칙 — 공개본을 읽고, 기다리는 조회는 기다리지 않는다(교착). */
+    /** 다른 region 의 스레드는 그 region 을 빌려 지금 청크를 읽는다(12-05 — 예전 D4: 공개본만, 없으면 null·예외). */
     @Test
-    void otherRegionThreadReadsSnapshotWithoutWaiting() {
+    void otherRegionThreadBorrowsAndReadsTheLiveChunk() {
         int fx = cx + 64, fz = cz;
         server.loadChunk(fx, fz);
         var rz = server.internals().world().regionizer();
@@ -169,14 +169,15 @@ class NmsSnapshotReadTest {
         String r = server.onRegion(far, () -> {
             assertSame(Block.stateById(want), ch.getBlockState(p), "남의 청크 shim 읽기 = 공개 스냅샷");
             assertSame(ch, level.getChunkIfLoaded(c[0], c[1]));
-            assertNull(level.getChunkIfLoaded(bare[0], bare[1]), "공개본 없으면 null");
-            assertThrows(IllegalStateException.class, () -> level.getChunk(bare[0], bare[1]), "다른 region 스레드는 기다리지 않는다");
-            assertNull(level.getChunkSource().getChunk(bare[0], bare[1], false));
+            LevelChunk b = level.getChunkIfLoaded(bare[0], bare[1]);
+            assertNotNull(b, "공개본 없어도 그 region 을 빌려 지금 청크를 준다");
+            assertSame(b, level.getChunk(bare[0], bare[1]));
+            assertSame(b, level.getChunkSource().getChunk(bare[0], bare[1], false));
             return "ok";
         });
         assertEquals("ok", r);
         server.tick(1);
-        assertNotNull(level.getChunkSource().getChunkNow(bare[0], bare[1]), "앞서 남긴 부탁으로 다음 틱부터 보인다");
+        assertNotNull(level.getChunkSource().getChunkNow(bare[0], bare[1]));
     }
 
     /**

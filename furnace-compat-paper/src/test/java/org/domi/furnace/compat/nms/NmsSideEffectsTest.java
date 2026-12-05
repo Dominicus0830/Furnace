@@ -245,10 +245,10 @@ class NmsSideEffectsTest {
         t.join(5_000);
         assertEquals(shaped, got[0]);
 
-        // 다른 region 스레드: 교착을 피해 예외. 값 없는 조각은 넘기고 돌아온다
+        // 다른 region 스레드: 그 region 을 빌려 그 자리에서 돈다(12-05 — 예전: 교착을 피해 예외)
         BlockPos far = new BlockPos((baseX + 4000), Y, baseZ);
         server.loadChunk(far.getX() >> 4, far.getZ() >> 4);
-        assertThrows(ThreadOwnershipException.class, () -> on(far, () -> Blocks.NOTE_BLOCK.defaultBlockState().triggerEvent(level, note, 0, 0)));
+        on(far, () -> Blocks.NOTE_BLOCK.defaultBlockState().triggerEvent(level, note, 0, 0));
         assertThrows(IllegalStateException.class, () -> on(note, () -> Blocks.NOTE_BLOCK.defaultBlockState().triggerEvent(level, new BlockPos(baseX + 90_000, Y, baseZ), 0, 0)),
                 "로드 안 된 원점은 부르는 순간 예외");
     }

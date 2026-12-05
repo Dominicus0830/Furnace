@@ -589,16 +589,13 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     /**
-     * 상자를 읽을 수 있는 region 들. region 스레드: 지금 스레드가 돌리는 region 하나(소유 구역 밖은 이 스레드가 만질 수 없다 — 상자 가운데가 어디든).
-     * 전역 스레드의 빌림 구간: 상자와 겹치는 region 을 모두 빌려 합친다. 그 밖의 스레드는 ThreadOwnershipException.
+     * 상자를 읽을 수 있는 region 들. region 스레드와 전역 스레드의 빌림 구간: 상자와 겹치는 region 을 모두 빌려 합친다(Paper 처럼 상자 안 엔티티가 다 보인다 —
+     * 남의 region 은 그 틱이 끝나기를 기다려 빌린다, RegionBorrow). 못 빌린 region(한도 초과 등)은 빠진다. 그 밖의 스레드는 ThreadOwnershipException.
      */
     private List<Region> regionsForBox(org.domi.furnace.api.world.Aabb box, String what) {
         var rz = world.regionizer();
         List<Region> regions;
-        Region own;
-        if (!org.domi.furnace.server.world.RegionBorrow.active() && (own = rz.ownedByCurrentThread()) != null) {
-            regions = List.of(own);
-        } else if (org.domi.furnace.server.world.RegionBorrow.active()) {
+        if (org.domi.furnace.server.world.RegionBorrow.active() || rz.ownedByCurrentThread() != null) {
             regions = new ArrayList<>();
             for (Region r : rz.ownersOverlapping((int) Math.floor(box.minX()) >> 4, (int) Math.floor(box.maxX()) >> 4,
                     (int) Math.floor(box.minZ()) >> 4, (int) Math.floor(box.maxZ()) >> 4)) {

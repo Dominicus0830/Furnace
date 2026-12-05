@@ -101,6 +101,8 @@ public final class Region {
     /** 빌림(RegionBorrow): 이 region 을 빌리려고 기다리는 스레드 수(있으면 워커가 새 틱을 꺼내지 않는다), 지금 빌려 간 상태인가. Regionizer 잠금 안. */
     int borrowWanted;
     boolean borrowed;
+    /** 빌려 주기(RegionBorrow): 기다리는 주인이 이 region 을 잠깐 넘겨준 깊이(0 이면 주인이 쥐고 있다). Regionizer 잠금 안. */
+    int loanDepth;
     long savedNextTickNanos;
     /** 이번 틱에 기다린 시간(ns, 이 region 스레드만). */
     private long urgentWaitUsed;
@@ -426,10 +428,13 @@ public final class Region {
     }
 
     private void runTask(Consumer<Region> task) {
+        boolean hadScope = RegionBorrow.active();   // 작업 하나에서 연 빌림 구간은 그 작업 끝에 닫는다 — 빌린 region 을 틱 끝까지 붙잡지 않게
         try {
             task.accept(this);
         } catch (Throwable e) {
             org.slf4j.LoggerFactory.getLogger(Region.class).error(Lang.t("world.task-failed", id), e);
+        } finally {
+            if (!hadScope) RegionBorrow.endTick();
         }
     }
 
