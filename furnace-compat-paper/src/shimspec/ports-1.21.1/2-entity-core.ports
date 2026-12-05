@@ -306,3 +306,41 @@ class net.minecraft.world.entity.animal.Turtle = entity.Turtle kind=entity
   canFallInLove()Z -> canFallInLove check=entity
 class net.minecraft.world.entity.animal.Wolf = entity.Wolf kind=entity
   canBeLeashed()Z -> canBeLeashed check=entity
+# 9차(12-05): 카드 d판 "바로 씀" 중 Paper 바이트코드와 서버 몸통이 같은 읽기 줄. 서버 고침 1건: Ocelot.removeWhenFarAway 에 !hasCustomName && !isLeashed 추가(바닐라·Paper).
+#   견줬으나 뺀 것: Entity.igniteForSeconds(Paper 는 EntityCombustEvent 를 부른다), Entity.tick(쓰기), Pig/Strider.boost(쓰기·난수), AgeableMob.isBaby(Paper 에 자기 몸통 없음).
+class net.minecraft.world.entity.animal.Ocelot = entity.Ocelot kind=entity
+  removeWhenFarAway(D)Z -> removeWhenFarAway check=entity
+class net.minecraft.world.entity.animal.AbstractFish = entity.AbstractFish kind=entity
+  removeWhenFarAway(D)Z -> removeWhenFarAway check=entity
+class net.minecraft.world.entity.monster.ZombieVillager = entity.ZombieVillager kind=entity
+  removeWhenFarAway(D)Z -> removeWhenFarAway check=entity
+class net.minecraft.world.entity.animal.Chicken = entity.Chicken kind=entity
+  removeWhenFarAway(D)Z -> removeWhenFarAway check=entity
+class net.minecraft.world.entity.animal.MushroomCow = entity.Mooshroom kind=entity
+  readyForShearing()Z -> readyForShearing check=entity
+class net.minecraft.world.entity.animal.SnowGolem = entity.SnowGolem kind=entity
+  readyForShearing()Z -> readyForShearing check=entity
+class net.minecraft.world.entity.monster.Bogged = entity.Bogged kind=entity
+  readyForShearing()Z -> readyForShearing check=entity
+class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
+  canStayRolledUp()Z -> canStayRolledUp check=entity
+class net.minecraft.world.entity.animal.sniffer.Sniffer = entity.Sniffer kind=entity
+  canSniff()Z -> canSniff check=entity
+class net.minecraft.world.entity.animal.horse.AbstractHorse = entity.AbstractHorse kind=entity
+  canJump()Z -> canJump check=entity
+  isImmobile()Z -> isImmobile check=entity
+class net.minecraft.world.entity.animal.axolotl.Axolotl = entity.Axolotl kind=entity
+  canBeSeenAsEnemy()Z -> canBeSeenAsEnemy check=entity
+class net.minecraft.world.entity.animal.camel.Camel = entity.Camel kind=entity
+  refuseToMove()Z -> refuseToMove check=entity
+class net.minecraft.world.entity.animal.TropicalFish = entity.TropicalFish kind=entity
+  isMaxGroupSizeReached(I)Z -> isMaxGroupSizeReached check=entity
+class net.minecraft.world.entity.vehicle.Boat = entity.Boat kind=entity
+  isUnderWater()Z -> isUnderWater check=entity
+class net.minecraft.world.entity.Entity = entity.Entity kind=entity
+  isFreezing()Z -> isFreezing check=entity
+  isInBubbleColumn()Z -> isInBubbleColumn check=entity
+  isInWaterOrRain()Z -> isInWaterOrRain check=entity
+  isInWaterRainOrBubble()Z -> isInWaterRainOrBubble check=entity
+  isInWaterOrBubble()Z -> isInWaterOrBubble check=entity
+  setPortalCooldown()V -> setPortalCooldown check=entity

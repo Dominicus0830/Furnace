@@ -80,7 +80,7 @@ public class Ocelot extends Animal {
     }
 
     @Override
-    public boolean removeWhenFarAway(double distSqr) { return !isTrusting() && tickCount > 2400; }
+    public boolean removeWhenFarAway(double distSqr) { return !isTrusting() && tickCount > 2400 && !hasCustomName() && !isLeashed(); }
 
     @Override
     protected void createAttributes(AttributeMap map) {
