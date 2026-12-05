@@ -192,6 +192,15 @@ public final class ItemStack {
         return org.domi.furnace.compat.nms.NmsStackComponents.of(this);
     }
 
+    /**
+     * 바닐라 {@code this.components.asPatch()}: 기본값에서 바뀐 값·지운 종류(빈 스택도 들고 있는 그대로 — getComponentsPatch 는 빈 스택이면 EMPTY).
+     * Paper 몸통(CODEC·OPTIONAL_CODEC 의 components 읽기 등)이 필드 사슬로 부른다.
+     */
+    @org.domi.furnace.compat.nms.NmsFieldChain("components:Lnet/minecraft/core/component/PatchedDataComponentMap;|asPatch()Lnet/minecraft/core/component/DataComponentPatch;")
+    public net.minecraft.core.component.DataComponentPatch furnaceComponentsAsPatch() {
+        return this == EMPTY ? net.minecraft.core.component.DataComponentPatch.EMPTY : net.minecraft.core.component.DataComponentPatch.furnaceOf(components, removed);
+    }
+
     public net.minecraft.core.component.DataComponentPatch getComponentsPatch() {
         return isEmpty() ? net.minecraft.core.component.DataComponentPatch.EMPTY : net.minecraft.core.component.DataComponentPatch.furnaceOf(components, removed);
     }
