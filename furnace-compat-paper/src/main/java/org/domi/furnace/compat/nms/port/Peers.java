@@ -58,6 +58,19 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not an entity: " + typeOf(self));
     }
 
+    /**
+     * 엔티티 반환(K5): 서버가 준 api 핸들 → 그 엔티티의 NMS 껍데기(Paper 처럼 같은 엔티티는 같은 객체 — CraftEntity#getHandle). null 은 null.
+     * 스텁이 돌려주는 NMS 형식(LivingEntity·Mob·ServerPlayer…)이 아닌 엔티티면 바닐라는 생길 수 없는 경우라 UnsupportedNmsCall.
+     */
+    public static <T> T entityOf(Class<T> type, org.domi.furnace.api.entity.Entity h, String what) {
+        if (h == null) return null;
+        org.bukkit.entity.Entity b = org.domi.furnace.compat.paper.Compat.entity(h);
+        if (!(b instanceof org.bukkit.craftbukkit.entity.CraftEntity c)) throw new UnsupportedNmsCall(what, "no NMS entity for " + h);
+        Object n = c.getHandle();
+        if (!type.isInstance(n)) throw new UnsupportedNmsCall(what, "the server returned a " + typeOf(n) + ", not a " + type.getSimpleName());
+        return type.cast(n);
+    }
+
     /** player 받는 쪽: 플레이어 껍데기의 api 플레이어 핸들(서버 PortGuards.onPlayer 가 서버 플레이어를 찾는다). */
     public static org.domi.furnace.api.entity.Player player(Object self, String what) {
         if (entity(self, what) instanceof org.domi.furnace.api.entity.Player p) return p;

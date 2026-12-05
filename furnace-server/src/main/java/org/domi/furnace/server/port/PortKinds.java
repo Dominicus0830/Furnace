@@ -184,6 +184,21 @@ public final class PortKinds {
         return new org.domi.furnace.api.item.ItemStack(org.domi.furnace.server.item.ItemTools.itemName(s), s.count(), form.components(), form.removed());
     }
 
+    /**
+     * 엔티티 반환(설계 port-kinds K5): 서버 엔티티·플레이어(서버 메서드는 Entity·Targetable·Rider 등으로 돌려준다) → api 핸들. null 은 null. 다른 region 의
+     * 엔티티면 소유 검사가 빌린다(Internals#wrapEntity). 월드에서 빠진 엔티티는 핸들을 새로 만들 수 없어 거절(Paper 는 남은 NMS 객체를 준다 — 정직한 거절).
+     */
+    public static org.domi.furnace.api.entity.Entity entityOut(Object e, String what) {
+        if (e == null) return null;
+        if (e instanceof org.domi.furnace.server.entity.Entity se && se.isRemoved()) {
+            throw new PortRefused(what, "the returned entity is no longer in a world (" + se.type().name() + ") - not available through the port bridge");
+        }
+        if (!(e instanceof org.domi.furnace.server.entity.Entity) && !(e instanceof org.domi.furnace.server.entity.Player)) {
+            throw new PortRefused(what, "the server returned a " + e.getClass().getSimpleName() + ", not an entity");
+        }
+        return org.domi.furnace.api.Furnace.server().internals().wrapEntity(e);
+    }
+
     /** random kind(V4, 설계 4.4): 플러그인 난수 콜백을 서버 난수로. 부를 때마다 그 객체로 간다(복사하지 않는다 — 수열·호출 순서가 바닐라와 같다). */
     public static RandomSource random(PortRandom r) {
         java.util.Objects.requireNonNull(r, "random");
