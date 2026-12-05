@@ -91,6 +91,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   setDeltaMovement(DDD)V -> @hand write
   addDeltaMovement -> @hand write
   getTicksRequiredToFreeze -> @hand pure
+  # 엔티티 난수: 서버 엔티티 난수 그대로(사본 아님), 검사는 호출마다(12-05)
+  random => NmsEntityFields.random read=any
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   activatedImmunityTick:J => server read=owner write
   boardingCooldown:I => server read=owner write

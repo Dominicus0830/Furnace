@@ -17,3 +17,12 @@
 - spec 멤버를 더하면 `:furnace-compat-paper:shimLock` 을 다시 돌려야 한다.
 - 서버 필드 이름이 Paper 와 같다는 것은 "같은 이름·같은 원시형"으로만 맞춘다. 줄은 이름·형식으로 기계 짝지었다(가정: 같은 이름이면 같은 뜻). 의미가 다른 같은 이름 필드가 드러나면 그 줄을 빼야 한다.
 - `NmsEntityNamedFieldTest` 가 모든 `=> server` 줄이 서버에서 풀리는지(`NamedEntityFields.resolvable`) 확인한다 — 서버 필드 이름을 바꾸면 이 시험이 잡는다.
+
+## 2묶음(같은 날): 영역 필드와 엔티티 난수
+- 서버·명령(`NmsServerFields`, server-commands.spec 9줄), 블록·레벨(`NmsBlockFields`·`NmsLevelFields`, `Level.threadSafeRandom` 손 필드) — 영역 워커 둘이 나눠 함.
+- `Entity.random => NmsEntityFields.random read=any`: 엔티티마다 하나인 보기 `NmsEntityRandom` 이 서버 엔티티 난수(`LegacyRandomSource`)를 그대로 돌린다(사본 아님 — 수열·순서 같음).
+  - 붙은 엔티티·접속한 플레이어: 호출마다 주인 검사 후 `NmsEntities.call` 로 주인 스레드에서(작업 스레드면 맡겨 기다림). 서버 쪽 `EntityEdit.GetRandom` → `ServerEntityRandom`.
+  - 월드 밖 엔티티: 세션 잠금 안에서 샌드박스 난수로 돌리고 `EntityOp.RandomState` 를 기록 → 넣을 때 그 자리에서 같은 상태로 맞춘다.
+  - 함정: 서버 `Player` 는 서버 `Entity` 의 하위 클래스가 아니다 — 플레이어 길(`entityEditNow` 의 PlayerHandle 분기)을 따로 둬야 한다.
+- 숫자: 몸통 복사 13,773 → 13,909, NMS 살아 있음 32,616 → 32,737.
+- 남은 큰 뿌리(이식 필요라 건너뜀): `BlockStateBase.cache`(89, Cache 생성자가 바닐라 모양·빛 계산), `VoxelShape.shape`(24, 격자 없음), `AttributeInstance.modifiersByOperation`(83, 막힘이 필드가 아니라 떨어진 속성 생성자), Paper `WorldConfiguration` 구역들(설정 트리 이식 필요).

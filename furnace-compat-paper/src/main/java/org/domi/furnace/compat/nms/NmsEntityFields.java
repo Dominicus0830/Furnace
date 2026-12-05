@@ -36,6 +36,9 @@ public final class NmsEntityFields {
     }
 
     /** 명세 {@code 필드 => server} 줄의 읽기: 서버 엔티티 클래스의 같은 이름 원시형 필드(key {@code "단순클래스이름#필드"}). 상자 값. */
+    /** 바닐라 {@code Entity.random}: 서버 엔티티 난수를 그대로 돌리는 보기(엔티티마다 같은 객체). 호출마다 주인 스레드 검사. */
+    public static net.minecraft.util.RandomSource random(net.minecraft.world.entity.Entity self) { return self.furnaceRandomField(); }
+
     public static Object named(net.minecraft.world.entity.Entity self, String key) {
         return self.furnaceNamedField(key, key);
     }

@@ -882,6 +882,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public Object entityEditNow(org.domi.furnace.api.entity.Entity entity, EntityEdit edit) {
         if (entity instanceof PlayerHandle ph) {
+            if (edit instanceof EntityEdit.GetRandom) {   // 주인 검사(entityNow) 뒤 서버 플레이어 난수 그대로
+                return new ServerEntityRandom(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class).random());
+            }
             if (!(edit instanceof EntityEdit.SaveWithoutId)) throw new IllegalArgumentException("not supported for a player: " + edit);
             var tag = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
             tag.tags().remove("SelectedItem");   // /data 비교용으로 붙이는 키 — 바닐라 Player#saveWithoutId 에는 없다
@@ -950,6 +953,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case EntityEdit.GetNamedField g -> {
                 return NamedEntityFields.read(e, g.key());
+            }
+            case EntityEdit.GetRandom g -> {
+                return new ServerEntityRandom(e.random());
             }
             case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.SetField f -> applySetter(e, f);
@@ -1660,6 +1666,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityOp.EntityId r -> {
                 if (!first) throw new IllegalArgumentException("EntityId must be in the leading ops");
             }
+            case EntityOp.RandomState r -> ServerEntityRandom.restore(e, r);
             case EntityOp.SetPersistentData p -> e.replacePersistentData(ApiNbt.toServer(p.values()));
             case EntityOp.Load l -> e.load((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(l.tag())));
             case EntityOp.AbsMoveTo m -> e.absMoveTo(m.x(), m.y(), m.z(), m.yRot(), m.xRot());
@@ -1955,6 +1962,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public synchronized Object namedField(String key) {
             rethrowIfFailed();
             return NamedEntityFields.read(entity, key);
+        }
+
+        @Override
+        public synchronized ChunkInternals.EntityRandomView random() {
+            rethrowIfFailed();
+            return new ServerEntityRandom(entity.random());
         }
 
         @Override

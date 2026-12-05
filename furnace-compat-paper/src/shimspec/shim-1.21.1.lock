@@ -294,6 +294,7 @@ F	net/minecraft/world/entity/Entity	onGround	Z	1	-
 F	net/minecraft/world/entity/Entity	onGroundNoBlocks	Z	2	-
 F	net/minecraft/world/entity/Entity	pistonDeltasGameTime	J	2	-
 F	net/minecraft/world/entity/Entity	portalCooldown	I	1	-
+F	net/minecraft/world/entity/Entity	random	Lnet/minecraft/util/RandomSource;	17	-
 F	net/minecraft/world/entity/Entity	tickCount	I	1	-
 F	net/minecraft/world/entity/Entity	verticalCollision	Z	1	-
 F	net/minecraft/world/entity/Entity	xRotO	F	1	-

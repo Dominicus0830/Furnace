@@ -720,6 +720,48 @@ class Entity {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.GetNamedField(key));
     }
 
+    /** 이 엔티티의 {@code random} 보기(한 번 만든다 — 바닐라처럼 같은 객체). */
+    private volatile net.minecraft.util.RandomSource furnaceRandomView;
+
+    /** 호환 모듈 전용: 바닐라 {@code Entity.random} 필드 값(필드 리다이렉트). 서버 엔티티 난수를 그대로 돌리는 보기. */
+    public net.minecraft.util.RandomSource furnaceRandomField() {
+        net.minecraft.util.RandomSource v = furnaceRandomView;
+        if (v == null) {
+            synchronized (this) {
+                v = furnaceRandomView;
+                if (v == null) furnaceRandomView = v = new org.domi.furnace.compat.nms.NmsEntityRandom(this);
+            }
+        }
+        return v;
+    }
+
+    /** 서버 난수 보기 위의 호출 한 번(월드 밖이면 세션 잠금 안에서 샌드박스 난수로 돌리고 상태를 기록해 넣을 때 잇는다). */
+    private volatile org.domi.furnace.api.internal.ChunkInternals.EntityRandomView furnaceAttachedRandom;
+
+    public <T> T furnaceRandomCall(String what, java.util.function.Function<org.domi.furnace.api.internal.ChunkInternals.EntityRandomView, T> call) {
+        Detached d = detached;
+        if (d != null) {
+            synchronized (d) {
+                var r = d.session().random();
+                T v = call.apply(r);
+                d.add(r.state());
+                return v;
+            }
+        }
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, what);
+        var h = f();
+        var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
+        // 주인 스레드에서 돌린다(작업 스레드면 주인 region 에 맡겨 기다린다 — 플레이어도 같은 길)
+        return org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, what, () -> {
+            var r = furnaceAttachedRandom;
+            if (r == null) {
+                furnaceAttachedRandom = r = (org.domi.furnace.api.internal.ChunkInternals.EntityRandomView)
+                        b.entityEditNow(h, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.GetRandom());
+            }
+            return call.apply(r);
+        });
+    }
+
     /** 호환 모듈 전용: {@link #furnaceNamedField} 의 쓰기(월드 밖은 기록했다가 넣을 때 재생). */
     public void furnaceSetNamedField(String what, String key, Object value) {
         if (detached == null && f() instanceof org.domi.furnace.api.entity.Player) throw new UnsupportedNmsCall(what, "this field of a connected player is not linked yet");
