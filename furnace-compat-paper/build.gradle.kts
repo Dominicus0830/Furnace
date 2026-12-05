@@ -545,6 +545,12 @@ tasks.register<JavaExec>("inferLinks") {
         listOf("-Dfurnace.g4.serverSrc=" + server.file("src/main/java").absolutePath,
             "-Dfurnace.g4.serverClasses=" + server.layout.buildDirectory.dir("classes/java/main").get().asFile.absolutePath)
     })
+    // 짝 카드(build/reports/link-infer/cards): 받는 틀 목록과, -PcardCalls=<nms-shim-audit.tsv>(플러그인 호출 수, 없으면 0)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOfNotNull("-Dfurnace.cards.portsDir=" + file("src/shimspec/ports-$mcVersion").absolutePath,
+            if (providers.gradleProperty("cardsWarnOnly").isPresent) "-Dfurnace.infer.warnCommitted=true" else null,
+            providers.gradleProperty("cardCalls").orNull?.let { "-Dfurnace.cards.calls=$it" })
+    })
     outputs.upToDateWhen { false }
 }
 // T-263 S2: 모양 증명 줄 채택 — inferLinks 와 같은 일 + 엔티티 데이터 관용구 줄을 src/shimspec/links-<판>/<영역>.auto.links 로 다시 쓴다(손 줄 파일은 그대로).

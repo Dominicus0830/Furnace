@@ -60,6 +60,8 @@ final class LinkG4Ports {
     /** 바닐라 클래스(내부 이름) → 이식한 서버 클래스들(내부 이름). */
     final Map<String, List<String>> ports = new TreeMap<>();
     final List<Pair> pairs = new ArrayList<>();
+    /** 짝 없음·애매한 멤버(이식 클래스는 있으나 서버에 같은 일을 하는 메서드가 없다고 본 것) — 카드가 "바닐라 식으로 서버 채움" 후보로 쓴다. */
+    final List<LinkInfer.Shell> unpaired = new ArrayList<>();
     final Map<String, int[]> byArea = new TreeMap<>();   // 0 동작 없음(바닐라 몸통 있음), 1 이식 클래스 있음, 2 짝, 3 애매, 4 짝 없음
     int portLines, unresolvedPorts;
 
@@ -100,10 +102,12 @@ final class LinkG4Ports {
             }
             if (best == null || top < MIN_SCORE) {
                 a[4]++;
+                unpaired.add(s);
                 continue;
             }
             if (top - second < MIN_MARGIN) {
                 a[3]++;
+                unpaired.add(s);
                 continue;
             }
             a[2]++;
