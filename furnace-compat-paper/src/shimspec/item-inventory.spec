@@ -33,3 +33,8 @@ ref net.minecraft.core.component.DataComponentMap
   iterator
   get
   keySet
+
+# 마법 부여 정의의 장비 칸 묶음(12-05): 손 Enchantment 가 서버 정의의 칸 이름을 바닐라 열거형으로 바꾼다
+ref net.minecraft.world.entity.EquipmentSlotGroup
+  values
+  getSerializedName

@@ -137,6 +137,30 @@ final class GameRegistryHooks {
         return o;
     }
 
+    /** {@link #enchantmentJson} 의 반대: 데이터 팩·플러그인 정의 JSON(효과는 버림) → 정의. 묶음은 적힌 꼴 그대로(태그면 "#…" 하나). */
+    static EnchantmentDefinition enchantmentDefinition(JsonObject o) {
+        var description = org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(o.get("description").toString());
+        List<String> slots = new ArrayList<>();
+        for (JsonElement e : o.getAsJsonArray("slots")) slots.add(e.getAsString());
+        return new EnchantmentDefinition(description, holderSet(o.get("supported_items")),
+                o.has("primary_items") ? holderSet(o.get("primary_items")) : null,
+                o.has("exclusive_set") ? holderSet(o.get("exclusive_set")) : List.of(),
+                o.get("weight").getAsInt(), o.get("max_level").getAsInt(), cost(o.getAsJsonObject("min_cost")), cost(o.getAsJsonObject("max_cost")),
+                o.get("anvil_cost").getAsInt(), slots);
+    }
+
+    /** 바닐라 HolderSet 꼴(문자열 하나 또는 id 목록) → 문자열 목록. */
+    private static List<String> holderSet(JsonElement e) {
+        if (e.isJsonPrimitive()) return List.of(e.getAsString());
+        List<String> out = new ArrayList<>();
+        for (JsonElement x : e.getAsJsonArray()) out.add(x.getAsString());
+        return out;
+    }
+
+    private static EnchantmentDefinition.Cost cost(JsonObject o) {
+        return new EnchantmentDefinition.Cost(o.get("base").getAsInt(), o.get("per_level_above_first").getAsInt());
+    }
+
     private static JsonObject cost(EnchantmentDefinition.Cost c) {
         JsonObject o = new JsonObject();
         o.addProperty("base", c.base());

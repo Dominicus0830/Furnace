@@ -44,6 +44,13 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public Optional<org.domi.furnace.api.registry.EnchantmentDefinition> enchantment(String key) {
+        DynamicRegistries d = DynamicRegistries.current();
+        var json = d == null ? null : d.definition(ENCHANTMENT, normalize(key));
+        return json == null ? Optional.empty() : Optional.of(GameRegistryHooks.enchantmentDefinition(json));
+    }
+
+    @Override
     public Set<String> tags(String registry) {
         var byTag = TagView.current().names.get(normalize(registry));
         return byTag == null ? Set.of() : byTag.keySet();

@@ -72,6 +72,12 @@ public interface GameRegistries {
     /** 피해 형식(minecraft:damage_type) 항목의 정의. 레지스트리에 없는 키면 empty. NMS 호환용. */
     default java.util.Optional<DamageType> damageType(String key) { throw new UnsupportedOperationException("damageType"); }
 
+    /**
+     * 마법부여(minecraft:enchantment) 항목의 정의(효과 빼고). 데이터 팩·플러그인이 낸 정의, 바닐라 항목은 바닐라 내장 팩 값. 레지스트리에 없는 키면 empty.
+     * 항목 묶음은 정의에 적힌 꼴 그대로다(태그면 "#…" 하나). 앞 항목이 없으면 primaryItems 는 null. NMS·Bukkit 호환용.
+     */
+    default java.util.Optional<EnchantmentDefinition> enchantment(String key) { throw new UnsupportedOperationException("enchantment"); }
+
     /** 항목을 낸 곳: "vanilla", 데이터 팩 id(예: "file/mypack"), "plugin:<이름>". 없거나 내장 목록이면 empty. */
     java.util.Optional<String> source(String registry, String key);
 
