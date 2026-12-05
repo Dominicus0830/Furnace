@@ -21,6 +21,8 @@ public class Zombie extends Monster {
     private static final String BABY_MODIFIER_ID = "minecraft:baby";
 
     private boolean canBreakDoors;
+    /** Paper Zombie.shouldBurnInDay(Bukkit setShouldBurnInDay): 기본 참 — 바닐라와 같다. */
+    private boolean shouldBurnInDay = true;
 
     public Zombie(ChunkLevel level, int id) { this(EntityType.ZOMBIE, level, id); }
 
@@ -78,8 +80,11 @@ public class Zombie extends Monster {
         targetSelector.addGoal(5, new NearestAttackableTargetGoal(this, Turtle.class, 10, true, false, Turtle.BABY_ON_LAND_SELECTOR));
     }
 
-    /** 햇빛에 타는 몹인가(Zombie.isSunSensitive). 허스크는 거짓. */
-    protected boolean isSunSensitive() { return true; }
+    /** 햇빛에 타는 몹인가(Paper Zombie.isSunSensitive = shouldBurnInDay 필드). 허스크·드라운드는 거짓으로 재정의. */
+    protected boolean isSunSensitive() { return shouldBurnInDay; }
+
+    /** Paper Zombie.setShouldBurnInDay. */
+    public void setShouldBurnInDay(boolean v) { shouldBurnInDay = v; }
 
     /** Zombie.aiStep: 낮에 하늘이 뚫린 곳이면 머리 방어구를 깎거나(0~1) 없으면 8초간 불이 붙는다. */
     @Override
@@ -413,6 +418,8 @@ public class Zombie extends Monster {
         tag.putBoolean("CanBreakDoors", canBreakDoors);
         tag.putInt("InWaterTime", isInWater() ? inWaterTime : -1);
         tag.putInt("DrownedConversionTime", isUnderWaterConverting() ? conversionTime : -1);
+        // Paper 는 늘 쓰지만 늘 쓰면 모든 좀비 저장 데이터가 바닐라와 달라져 금 파일 5개가 바뀐다 — 기본(참)이 아닐 때만 쓴다. 읽기는 Paper 와 같다
+        if (!shouldBurnInDay) tag.putBoolean("Paper.ShouldBurnInDay", false);
     }
 
     @Override
@@ -422,6 +429,7 @@ public class Zombie extends Monster {
         canBreakDoors = tag.getBoolean("CanBreakDoors");
         inWaterTime = tag.getIntOr0("InWaterTime");   // 바닐라 getInt: 없으면 0(구조물이 남긴 좀비 주민 NBT 등)
         if (tag.contains("DrownedConversionTime") && tag.getInt("DrownedConversionTime") > -1) startUnderWaterConversion(tag.getInt("DrownedConversionTime"));
+        if (tag.contains("Paper.ShouldBurnInDay")) shouldBurnInDay = tag.getBoolean("Paper.ShouldBurnInDay");
     }
 
     /** 충전 크리퍼 폭발에 죽으면 머리를 한 번 떨군다(바닐라 dropCustomDeathLoot). */
