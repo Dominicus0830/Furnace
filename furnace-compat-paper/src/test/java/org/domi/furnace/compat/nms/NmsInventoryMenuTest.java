@@ -224,9 +224,12 @@ class NmsInventoryMenuTest {
         assertTrue(m.isValidSlotIndex(-999));
         assertTrue(m.isValidSlotIndex(62));
         assertFalse(m.isValidSlotIndex(63));
-        // 창이 가진 컨테이너 칸은 주인 스레드가 아니면 못 고친다 — 조용히 틀리지 않는다
-        assertThrows(UnsupportedNmsCall.class, () -> m.getSlot(5).getItem().shrink(1));
-        assertThrows(UnsupportedNmsCall.class, () -> m.getSlot(5).set(new ItemStack(Items.DIRT)));
+        // 창이 가진 컨테이너 칸도 Paper 처럼 고치면 서버 컨테이너에 되쓴다(창 줄과 같은 잠금·스레드 규칙 — kinds/container.md)
+        m.getSlot(5).getItem().shrink(1);
+        assertEquals(2, chest.getItem(5).getAmount());
+        m.getSlot(5).set(new ItemStack(Items.DIRT));
+        assertEquals(Material.DIRT, chest.getItem(5).getType());
+        m.getSlot(5).set(new ItemStack(Items.GOLD_BLOCK, 3));
         assertThrows(UnsupportedNmsCall.class, () -> m.setCarried(new ItemStack(Items.DIRT)));
         assertSame(ItemStack.EMPTY, m.getCarried().isEmpty() ? ItemStack.EMPTY : m.getCarried());
         assertEquals(m.containerId, bukkit.getHandle().containerMenu.containerId);

@@ -285,33 +285,6 @@ public final class ItemStack {
     }
 
     /**
-     * 호환 모듈 전용 — 열린 창(번호 containerId)의 slot 번 칸을 살아 있는 보기로 준다(바닐라 {@code Slot#getItem}). 플레이어 인벤토리 칸은 {@link #liveSlot} 과 같은
-     * 규칙으로 고치면 그 칸에 되쓰고, 창의 컨테이너 칸(상자·제작 결과 …)은 클라이언트에 마지막으로 알린 값의 사본이며 고치면 {@code UnsupportedNmsCall} 이다
-     * (그 컨테이너를 쥔 스레드에서만 바꿀 수 있다). 빈 칸은 EMPTY.
-     */
-    public static ItemStack liveMenuSlot(org.domi.furnace.api.entity.Player player, int containerId, int slot, boolean playerSlot,
-                                         int inventoryIndex, org.domi.furnace.api.item.ItemStack now) {
-        if (now.isEmpty()) return EMPTY;
-        ItemStack s = fromFurnace(now, now.amount());
-        s.live = new LiveSlot(playerSlot
-                ? (expect, next) -> {
-                    var bridge = org.domi.furnace.compat.nms.NmsChunks.bridge();
-                    try {
-                        return bridge.replaceMenuSlotNow(player, containerId, slot, expect, next);
-                    } catch (IllegalStateException closed) {
-                        // 창이 닫힌 뒤: 바닐라의 Slot 은 여전히 인벤토리 칸을 가리키므로 같은 인벤토리 칸에 되쓴다.
-                        if (inventoryIndex < 0) throw closed;
-                        return bridge.replaceSlotNow(player, net.minecraft.world.entity.player.Inventory.windowSlot(inventoryIndex), expect, next);
-                    }
-                }
-                : (expect, next) -> {
-                    throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Slot#getItem", "slot " + slot + " of the open window belongs to the container of the window;"
-                            + " only the thread that owns that container may change it (use the Bukkit InventoryView of the window)");
-                }, now);
-        return s;
-    }
-
-    /**
      * 호환 모듈 전용 — 컨테이너 칸(블록 엔티티 칸 등)을 살아 있는 보기로 준다: 이 객체를 고치면 writer 가 그 칸에 되쓴다(칸이 expect 가 아니면 false — 칸에서 떨어진다).
      * 바닐라는 칸이 스택 객체를 그대로 들어서 {@code container.getItem(i).shrink(1)} 이 칸을 바꾼다. 빈 칸은 EMPTY.
      */

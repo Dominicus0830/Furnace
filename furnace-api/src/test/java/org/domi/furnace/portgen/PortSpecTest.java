@@ -56,7 +56,7 @@ class PortSpecTest {
         problem("cannot take a level argument", HEAD, CROP, "  static a(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pure");
         problem("needs exactly one level", HEAD, CROP, "  a(Lnet/minecraft/core/BlockPos;)V -> a check=pos");
         problem("needs exactly one level", HEAD, CROP, "  a(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pos");
-        problem("check=menu needs an instance line on a kind=menu class", HEAD, CROP, "  a()V -> a check=menu");
+        problem("check=menu needs an instance line on a kind=menu or kind=container class", HEAD, CROP, "  a()V -> a check=menu");
         problem("unknown check", HEAD, CROP, "  a()V -> a check=owner");
         problem("needs check=", HEAD, CROP, "  a()V -> a");
     }
@@ -458,7 +458,7 @@ class PortSpecTest {
         String h = "#furnace-ports 1 1.21.1 area=2";
         problem("needs the number of a CompoundTag argument", h, MOB, "  a(I" + TAG + ")V -> a check=entity inout=0");
         problem("needs the number of a CompoundTag argument", h, MOB, "  a(" + TAG + ")V -> a check=entity inout=1");
-        problem("'live' item returns are not available yet", h, MOB, "  a()" + STACK + " -> a check=entity live");
+        problem("'live' item returns are only available on kind=container lines", h, MOB, "  a()" + STACK + " -> a check=entity live");
         problem("must say live", h, MOB, "  a()" + STACK + " -> a check=entity");
     }
 
