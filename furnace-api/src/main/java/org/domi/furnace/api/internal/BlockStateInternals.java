@@ -86,8 +86,14 @@ public interface BlockStateInternals {
     /** 그 상태의 블록 드롭 표 이름(바닐라 BlockBehaviour.drops 의 위치, 없음은 minecraft:empty). 모르는 번호면 null. 고정 표. */
     String blockLootTable(int stateId);
 
-    /** 그 상태의 블록 정의 인자(바닐라 블록 정의 보고서의 값 — potted·fluid 등). 없거나 모르는 번호면 null. 고정 표. */
+    /**
+     * 그 상태의 블록 정의 인자(바닐라 블록 정의 보고서의 값 — potted·fluid 등). 없거나 모르는 번호면 null. 고정 표.
+     * 이름에 {@code /} 가 있으면 묶음 안으로 들어간다({@code base_state/Name}).
+     */
     String blockParam(int stateId, String name);
+
+    /** 바닐라 FireBlock.igniteOdds(ignite)·burnOdds 의 그 블록 값(표에 없으면 0). 모르는 번호면 0. 고정 표. */
+    int blockFireOdds(int stateId, boolean ignite);
 
     /** 바닐라 캐시 isFaceSturdy(dir, type): dir 은 바닐라 Direction 서수(아래·위·북·남·서·동), type 은 SupportType 서수(FULL·CENTER·RIGID). 모르는 번호면 거짓. */
     boolean faceSturdy(int stateId, int dir, int type);

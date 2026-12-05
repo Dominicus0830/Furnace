@@ -113,6 +113,8 @@ final class BodyCopies {
         final Set<String> needCtorsOf = new LinkedHashSet<>();   // 생성자가 전부 살아 있어야 하는 클래스(인스턴스 필드)
         final Set<Key> lambdas = new LinkedHashSet<>();  // 같이 옮길 합성 람다 몸통
         final Map<String, String[]> acc = new HashMap<>();   // 이 몸통에서 접근자로 바꿀 필드 접근("소유.이름:서술자|op" → {이름, 서술자})
+        boolean namesRecord;                             // 몸통이 java/lang/Record 를 형식으로 적는다(상위 생성자 호출 제외)
+        String namesLooseRecord;                         // 몸통이 적는 "Record 를 상속 안 한 레코드 shim"(하나만 기억)
 
         void dead(String why, String on) {
             if (dead == null) {
@@ -1136,6 +1138,12 @@ final class BodyCopies {
             needClass(d, owner);   // 배열의 clone 등 — Object 멤버
             return;
         }
+        if (op == Opcodes.INVOKESPECIAL && owner.equals(RECORD) && name.equals("<init>")) {
+            // 레코드 생성자의 상위 호출 — shim 이 정말 Record 를 상속할 때만 검증기가 받는다
+            Model sm = model(self.owner());
+            if (sm == null || !RECORD.equals(sm.superName)) d.dead("record shim does not extend java.lang.Record (super constructor call)", self.owner());
+            return;
+        }
         if (!needClass(d, owner)) return;
         for (Type t : Type.getArgumentTypes(desc)) if (!needType(d, t)) return;
         if (!needType(d, Type.getReturnType(desc))) return;
@@ -1452,10 +1460,29 @@ final class BodyCopies {
             d.dead("class hierarchy differs from Paper (the verifier would reject the copy)", n);
             return false;
         }
-        return true;
+        recordMention(d, n);
+        return d.dead == null;
     }
 
     private final Map<String, Boolean> hierarchyDiff = new HashMap<>();
+
+    private static final String RECORD = "java/lang/Record";
+    private static final String OBJECT = "java/lang/Object";
+
+    /** Paper 에선 레코드인데 shim 은 Object 를 상속하는 클래스(hierarchyDiffers 가 채운다). */
+    private final Set<String> looseRecords = new HashSet<>();
+
+    /**
+     * 검증기가 "느슨한 레코드" 형식을 java/lang/Record 와 견주는 것은 한 몸통에 두 이름이 함께 적힐 때뿐이다(형식은 서술자·프레임·
+     * 형 변환에서만 온다). 그러면 그 몸통은 버린다.
+     */
+    private void recordMention(Deps d, String n) {
+        if (n.equals(RECORD)) d.namesRecord = true;
+        else if (looseRecords.contains(n)) d.namesLooseRecord = n;
+        else return;
+        if (d.namesRecord && d.namesLooseRecord != null)
+            d.dead("record shim does not extend java.lang.Record and the body uses Record as a type", d.namesLooseRecord);
+    }
 
     /**
      * shim 의 상위 클래스 사슬이 Paper 와 다른가(손 shim 이 상위를 바꾼 곳). 복사 몸통의 프레임·생성자 호출은 Paper 사슬을 가정하므로
@@ -1472,6 +1499,12 @@ final class BodyCopies {
             var pc = g.paper.classes().get(s);
             if (pc == null) break;   // Paper 표 밖(호환 계층 전용 등) — 그 위는 비교할 것이 없다
             if (!java.util.Objects.equals(pc.superName(), m.superName)) {
+                // 손 shim 이 레코드를 평범한 final 클래스로 쓴 곳(Paper 상위 Record, shim 상위 Object): Record 형식과 만나는
+                // 몸통만 검증기가 거절하므로 클래스 전체를 막지 않고 몸통마다 본다(needClass·method 의 Record 검사).
+                if (s.equals(n) && RECORD.equals(pc.superName()) && OBJECT.equals(m.superName)) {
+                    looseRecords.add(n);
+                    break;
+                }
                 diff = true;
                 break;
             }
