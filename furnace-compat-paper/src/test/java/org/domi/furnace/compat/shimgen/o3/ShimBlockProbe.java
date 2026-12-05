@@ -293,6 +293,44 @@ public final class ShimBlockProbe {
 
     static final BlockPos[] OFFSET_PROBES = {new BlockPos(3, 64, 7), new BlockPos(-11, 70, 5), new BlockPos(29, 64, -17)};
 
+    /**
+     * 블록 정의 인자 필드 되짚기(2026-12-05): 블록마다(등록 순) 그 필드를 읽는 바닐라 접근자 type()·getType()·getAge() 가 있으면 값의 이름
+     * (레코드 name()·StringRepresentable getSerializedName()). 접근자 없는 블록은 줄에 "-". 줄마다 "블록\t클래스\t값".
+     */
+    public static String typedFields() throws Exception {
+        StringBuilder out = new StringBuilder();
+        for (String key : allBlocks().split(",")) {
+            Block b = block(key);
+            java.lang.reflect.Method get = null;
+            for (Class<?> c = b.getClass(); get == null && c != null && c != Block.class; c = c.getSuperclass()) {
+                for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                    if (m.getParameterCount() == 0 && !java.lang.reflect.Modifier.isStatic(m.getModifiers()) && !m.isSynthetic()
+                            && (m.getName().equals("type") || m.getName().equals("getType") || m.getName().equals("getAge"))) get = m;
+                }
+            }
+            final java.lang.reflect.Method g = get;
+            out.append(key).append('\t').append(b.getClass().getSimpleName()).append('\t').append(g == null ? "-" : cell(() -> {
+                try {
+                    g.setAccessible(true);
+                    Object v = g.invoke(b);
+                    for (String n : new String[] {"getSerializedName", "name"}) {
+                        try {
+                            java.lang.reflect.Method m = v.getClass().getMethod(n);
+                            m.setAccessible(true);
+                            return g.getName() + "=" + m.invoke(v);
+                        } catch (NoSuchMethodException next) {
+                            // 다음 이름
+                        }
+                    }
+                    return g.getName() + "=" + v;
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    return "THREW:" + e.getCause();
+                }
+            })).append('\n');
+        }
+        return out.toString();
+    }
+
     static String cell(java.util.concurrent.Callable<Object> c) {
         try {
             return String.valueOf(c.call());

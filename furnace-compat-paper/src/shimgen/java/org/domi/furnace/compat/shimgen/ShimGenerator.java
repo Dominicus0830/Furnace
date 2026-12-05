@@ -237,7 +237,7 @@ public final class ShimGenerator {
             else o = Origin.GEN;
             origin.put(n, o);
             ShimLock.Cls c = lock.classes.get(n);
-            if (o == Origin.REF && (c.isAnnotation() || c.isRecord())) problems.add("annotation and record types cannot be ref lines yet: " + n);
+            if (o == Origin.REF && c.isAnnotation()) problems.add("annotation types cannot be ref lines yet: " + n);
             if ((o == Origin.GEN || o == Origin.FRAGMENT) && c.isAnnotation()) {
                 problems.add("annotation types are not generated yet (T-230): " + n + " - keep it as a hand shim");
             }
@@ -676,6 +676,7 @@ public final class ShimGenerator {
         for (Bound b : bs) {
             ShimLock.Member m = b.lock();
             if (m.kind() != 'F' || (m.access() & 0x4000) != 0) continue;
+            if (c.isRecord() && isComponentField(n, m)) continue;   // 레코드 성분 필드는 머리(성분 목록)가 만든다
             if (c.isInterface()) { problems.add(b.spec().where() + ": ref interface fields are not supported (an interface field needs a value): " + n + "#" + m.name()); continue; }
             ShimLock.Member open = new ShimLock.Member('F', m.owner(), m.name(), m.desc(), m.access() & ~0x0010, m.signature());
             sb.append(in).append(mark).append(fieldMods(c, open)).append(fieldType(m)).append(' ').append(m.name()).append(";\n");
@@ -691,6 +692,8 @@ public final class ShimGenerator {
             if (m.kind() != 'M') continue;
             // 열거형의 values()·valueOf(String) 은 javac 가 만든다(적으면 겹침) — 실행 때는 껍데기의 진짜 몸통
             if (c.isEnum() && (m.name().equals("values") && m.desc().equals("()[L" + n + ";") || m.name().equals("valueOf") && m.desc().equals("(Ljava/lang/String;)L" + n + ";"))) continue;
+            // 레코드의 표준 생성자·성분 접근자·equals·hashCode·toString 은 javac 가 만든다(적으면 겹침) — 실행 때는 껍데기의 진짜 몸통
+            if (c.isRecord() && isRecordAuto(n, m)) continue;
             if (m.isAbstract()) {
                 sb.append(in).append(mark).append(methodHead(c, m, simple)).append(";\n");   // 표지: 검사 1 이 추상 멤버도 껍데기와 견준다
                 continue;

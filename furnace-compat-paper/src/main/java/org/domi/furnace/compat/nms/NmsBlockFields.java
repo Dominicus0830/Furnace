@@ -214,6 +214,42 @@ public final class NmsBlockFields {
         return it.unimi.dsi.fastutil.objects.Object2IntMaps.unmodifiable(m);
     }
 
+    /** 바닐라 Door·TrapDoor·Button·PressurePlate 블록의 type: 정의 인자 block_set_type 이름의 바닐라 블록 묶음 종류. */
+    public static net.minecraft.world.level.block.state.properties.BlockSetType blockSetType(Block self) {
+        String n = param(self, "block_set_type");
+        return net.minecraft.world.level.block.state.properties.BlockSetType.values().filter(t -> t.name().equals(n)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("unknown block set type " + n));
+    }
+
+    /** 바닐라 FenceGate·Sign 블록의 type: 정의 인자 wood_type 이름의 바닐라 나무 종류. */
+    public static net.minecraft.world.level.block.state.properties.WoodType woodType(Block self) {
+        String n = param(self, "wood_type");
+        return net.minecraft.world.level.block.state.properties.WoodType.values().filter(t -> t.name().equals(n)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("unknown wood type " + n));
+    }
+
+    /** 바닐라 WeatheringCopper* 블록의 weatherState: 정의 인자 weathering_state. */
+    public static net.minecraft.world.level.block.WeatheringCopper.WeatherState weatherState(Block self) {
+        String n = param(self, "weathering_state");
+        for (var w : net.minecraft.world.level.block.WeatheringCopper.WeatherState.values()) if (w.getSerializedName().equals(n)) return w;
+        throw new IllegalStateException("unknown weathering state " + n);
+    }
+
+    /**
+     * 바닐라 AbstractSkullBlock.type: 정의 인자 kind 이름의 바닐라 머리 종류(SkullBlock.Types). 코덱에 kind 가 없는 블록(위더 해골·플레이어 머리·
+     * 피글린 벽 머리)은 하위 클래스 생성자가 상수를 넘긴다(Paper 바이트코드로 확인) — 블록 이름의 머리 종류.
+     */
+    public static net.minecraft.world.level.block.SkullBlock.Type skullType(Block self) {
+        String n = NmsBlockStates.bridge().blockParam(stateId(self), "kind");
+        if (n == null) {
+            String id = self.furnaceKey().getPath();
+            n = id.startsWith("wither_skeleton_") ? "wither_skeleton" : id.startsWith("player_") ? "player" : id.startsWith("piglin_") ? "piglin" : null;
+            if (n == null) throw new IllegalStateException("block " + self + " has no skull kind");
+        }
+        for (var t : net.minecraft.world.level.block.SkullBlock.Types.values()) if (t.getSerializedName().equals(n)) return t;
+        throw new IllegalStateException("unknown skull kind " + n);
+    }
+
     private static String param(Block self, String name) {
         String v = NmsBlockStates.bridge().blockParam(stateId(self), name);
         if (v == null) throw new IllegalStateException("block " + self + " has no definition parameter " + name);
