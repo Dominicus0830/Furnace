@@ -16,6 +16,9 @@ public final class NmsBlockFields {
 
     private static int stateId(BlockBehaviour self) { return ((Block) self).defaultBlockState().furnaceStateId(); }
 
+    /** 바닐라 Block.defaultBlockState 필드: 블록 표가 정한 기본 상태(손 Block.defaultBlockState() 와 같은 객체). */
+    public static net.minecraft.world.level.block.state.BlockState defaultState(Block self) { return self.defaultBlockState(); }
+
     public static boolean hasCollision(BlockBehaviour self) { return NmsBlockStates.bridge().blockHasCollision(stateId(self)); }
 
     public static float speedFactor(BlockBehaviour self) { return NmsBlockStates.bridge().blockSpeedFactor(stateId(self)); }

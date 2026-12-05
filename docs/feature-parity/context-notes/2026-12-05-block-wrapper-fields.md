@@ -13,10 +13,14 @@
 - 패킷 생성기의 빈 채움 shim(Stat·MerchantOffers·ObjectiveCriteria)은 Object 를 상속해 Paper 와 상속 사슬이 달랐다 — 명세 줄로 옮겨
   Paper 머리를 받는다. 중첩 열거형(ObjectiveCriteria$RenderType)은 바깥 클래스 조각 안에 손으로 쓴다(명세 줄로는 못 만든다).
 
+- `Block.defaultBlockState` 필드 → 손 `defaultBlockState()`(같은 객체).
+- 몸통 복사 정적 조각: `ThreadLocal.withInitial`·`new ThreadLocal` 값은 "바뀌는 형식"이 아니라 그릇 하나로 본다(CustomData.SERIALIZE_CUSTOM_AS_SNBT —
+  아이템 기본 컴포넌트 대조 같음 83→91).
+
 ## 함정
 - 명세에 새 클래스를 넣을 때 그 클래스가 패킷 빈 채움 shim 이면 잠금을 먼저 만들어야 한다: 잠금이 바깥 클래스만 갖고 중첩 형식이 없으면
   패킷 생성기가 "outer class of a nested type is not generated" 로 멈춘다 → 잠금을 커밋 판으로 되돌리고 `shimLock` 부터.
 - 블록 하위 클래스 필드는 긴 꼬리다(이 묶음 +52 메서드). 남은 큰 뿌리는 아이템 스택 components 지도·마법 부여 레코드·블록 상태 Cache 객체.
 
 ## 숫자(실측)
-- 몸통 복사 메서드 16,255 → 16,307. 정답기(블록 상태·모양·레지스트리·상태 정의·엔티티) 다름 0. NmsBlockFieldsTest 5개 통과.
+- 몸통 복사 메서드 16,255 → 16,307 → 16,341(기본 상태·ThreadLocal). 정답기(블록 상태·모양·레지스트리·상태 정의·엔티티) 다름 0. NmsBlockFieldsTest 5개 통과.
