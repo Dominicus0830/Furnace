@@ -112,6 +112,7 @@ public final class PortKinds {
         if (type.isInstance(key)) return type.cast(key);
         if (key instanceof World w) {
             if (type == org.domi.furnace.server.world.WorldBorder.class) return type.cast(serverWorld(w, what).border());
+            if (type == org.domi.furnace.server.world.DimensionType.class) return type.cast(serverWorld(w, what).dimensionType());
         }
         throw new PortRefused(what, "cannot find a " + type.getSimpleName() + " from " + (key == null ? "null" : key.getClass().getSimpleName()));
     }
@@ -120,6 +121,18 @@ public final class PortKinds {
     public static RandomSource random(PortRandom r) {
         java.util.Objects.requireNonNull(r, "random");
         return new CallbackRandom(r);
+    }
+
+    /**
+     * random 반환(서버 → 플러그인): 새로 만든 바닐라 옛 LCG 난수(RandomSource.create(seed))를 48비트 내부 상태로 넘긴다 — 호환 쪽이 같은 상태의 shim 난수를 만든다.
+     * 가우스 값이 대기 중인(이미 nextGaussian 을 쓴) 난수나 다른 종류(Xoroshiro 등)는 상태 하나로 못 옮겨 정직하게 거절한다.
+     */
+    public static long randomOut(String what, RandomSource r) {
+        if (r instanceof org.domi.furnace.server.block.LegacyRandomSource l) {
+            if (l.gaussianPending()) throw new PortRefused(what, "a random with a pending gaussian value cannot be handed over");
+            return l.rawState();
+        }
+        throw new PortRefused(what, "only a legacy LCG random can be returned through the port bridge, not " + (r == null ? "null" : r.getClass().getSimpleName()));
     }
 
     /** 플러그인 난수로 돌아가는 서버 난수. 기본 메서드(nextIntBetweenInclusive·triangle)는 서버 인터페이스의 바닐라 기본 몸통 그대로 이 객체의 nextInt·nextDouble 을 부른다. */

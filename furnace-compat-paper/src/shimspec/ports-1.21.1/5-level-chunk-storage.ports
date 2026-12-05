@@ -24,6 +24,8 @@ class net.minecraft.world.level.Level = world.World kind=level
   getThunderLevel(F)F -> getThunderLevel check=any
   isRaining()Z -> isRaining check=any
   isThundering()Z -> isThundering check=any
+# Level.isDebug = 생성 때 정한 불리언(ServerLevel: levelData.isDebugWorld — 한 월드의 모든 차원이 같은 값). 서버 World.isDebugLevel(volatile) 같은 값
+  isDebug()Z -> isDebugLevel check=any
 # LevelAccessor.scheduleTick(pos, block, delay): 바닐라·Paper getBlockTicks().schedule(createTick(pos, block, delay)) — 우선순위 NORMAL(0), 순번(subTickCount)을 먼저 하나 쓰고
 # 청크가 없으면 버림. 서버 BlockLevel.scheduleTick(pos, 블록 번호, delay) → ChunkLevel.scheduleTick(pos, block, delay, 0) 이 같은 순서로 한다
 class net.minecraft.world.level.LevelAccessor = block.BlockLevel kind=level
@@ -98,3 +100,17 @@ class net.minecraft.world.level.LevelReader = block.ChunkLevel kind=level
 # 서버 MapColor.colorFromPackedId 는 blocks/mapcolors 표(바닐라 MapColor 값)로 새로 채움
 class net.minecraft.world.level.material.MapColor = map.MapColor kind=value
   static getColorFromPackedId(I)I -> colorFromPackedId check=pure
+# DimensionType(값 복사가 아니라 월드가 든 서버 차원 타입 레코드 — value:v2, 짝 열쇠 = 그 월드): 불변 레코드의 읽기라 어느 스레드든(any). 바닐라 record 접근자와 같다.
+# hasFixedTime = fixedTime.isPresent(), timeOfDay(dayTime) = (frac(fixed||day /24000 - 0.25)*2 + 0.5 - cos(...)/2)/3 (서버 B.timeOfDay 와 같은 식). 손 shim(main DimensionType) 멤버가 스텁을 부른다
+class net.minecraft.world.level.dimension.DimensionType = world.DimensionType kind=value:v2
+  ambientLight()F -> ambientLight check=any
+  bedWorks()Z -> bedWorks check=any
+  coordinateScale()D -> coordinateScale check=any
+  hasRaids()Z -> hasRaids check=any
+  logicalHeight()I -> logicalHeight check=any
+  monsterSpawnBlockLightLimit()I -> monsterSpawnBlockLightLimit check=any
+  natural()Z -> natural check=any
+  piglinSafe()Z -> piglinSafe check=any
+  respawnAnchorWorks()Z -> respawnAnchorWorks check=any
+  hasFixedTime()Z -> hasFixedTime check=any
+  timeOfDay(J)F -> timeOfDay check=any

@@ -139,6 +139,7 @@ public final class PortGen {
         return switch (m.rk()) {
             case VALUE -> m.rval().neutral();
             case VOID, PRIM -> PortSpec.primName(m.ret());
+            case RANDOM -> "long";   // 바닐라 옛 LCG 난수의 48비트 내부 상태(호환 쪽이 같은 상태의 shim LegacyRandomSource 로 만든다)
             case STATE -> "int";   // 상태 번호(호환 쪽이 Block.stateById 로 shim BlockState 로 바꾼다)
             case STRING -> "String";
             case UUID -> "java.util.UUID";
@@ -313,6 +314,7 @@ public final class PortGen {
                         : menu ? "org.domi.furnace.server.menu.AbstractContainerMenu mn" + (runArgs.isEmpty() ? "" : ", ") : "").append(params(runArgs)).append(") {\n        ");
         if (!isVoid) b.append("return ");
         if (m.rk() == Kind.VALUE) b.append("fromServer$").append(m.rval().neutralSimple()).append('(');
+        if (m.rk() == Kind.RANDOM) b.append("PortKinds.randomOut(").append(w).append(", ");
         String srv = c.serverFqcn() + ".class";
         if (m.isStatic()) b.append(c.serverFqcn());
         else b.append(switch (recv) {
@@ -343,7 +345,7 @@ public final class PortGen {
                 default -> throw new IllegalStateException(m.where());
             });
         }
-        b.append(m.rk() == Kind.VALUE ? "));\n    }\n" : ");\n    }\n");
+        b.append(m.rk() == Kind.VALUE ? "));\n    }\n" : m.rk() == Kind.RANDOM ? "));\n    }\n" : ");\n    }\n");
     }
 
     static int indexOf(Member m, Kind k) {
@@ -428,7 +430,7 @@ public final class PortGen {
                 default -> "Object a" + i;   // 받는 쪽·NMS 형식은 Object — 껍데기에만 있는 형식을 이름으로 쓰지 않는다(Peers 가 바꾼다)
             });
         }
-        String ret = m.rk() == Kind.VALUE ? m.rval().nms() : m.rk() == Kind.STATE ? "net.minecraft.world.level.block.state.BlockState" : retType(m);
+        String ret = m.rk() == Kind.VALUE ? m.rval().nms() : m.rk() == Kind.STATE ? "net.minecraft.world.level.block.state.BlockState" : m.rk() == Kind.RANDOM ? "net.minecraft.util.RandomSource" : retType(m);
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
         b.append("        try {\n");
         List<String> call = new ArrayList<>();
@@ -478,6 +480,7 @@ public final class PortGen {
         String inner = "b()." + PortSpec.bridgeName(c, m) + "(" + String.join(", ", call) + ")";
         if (m.rk() == Kind.VALUE) inner = "nms$" + m.rval().neutralSimple() + "(" + inner + ")";
         else if (m.rk() == Kind.STATE) inner = "net.minecraft.world.level.block.Block.stateById(" + inner + ")";
+        else if (m.rk() == Kind.RANDOM) inner = "Peers.legacyRandom(" + inner + ")";
         b.append("            ").append(ret.equals("void") ? "" : "return ").append(inner).append(";\n");
         b.append("        } catch (PortRefused e) {\n            throw Peers.refused(e);\n        }\n    }\n");
     }

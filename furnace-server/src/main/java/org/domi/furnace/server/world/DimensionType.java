@@ -50,6 +50,42 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
                 "minecraft:the_nether".equals(typeKey) ? 15 : 0);
     }
 
+    // 이식 줄(value:v2, check=any)이 부르는 읽기 — 불변 레코드라 어느 스레드에서든 안전(PortAnyThread)
+    @org.domi.furnace.server.port.PortAnyThread
+    public boolean natural() { return natural; }
+
+    @org.domi.furnace.server.port.PortAnyThread
+    public double coordinateScale() { return coordinateScale; }
+
+    @org.domi.furnace.server.port.PortAnyThread
+    public boolean bedWorks() { return bedWorks; }
+
+    @org.domi.furnace.server.port.PortAnyThread
+    public boolean respawnAnchorWorks() { return respawnAnchorWorks; }
+
+    @org.domi.furnace.server.port.PortAnyThread
+    public boolean piglinSafe() { return piglinSafe; }
+
+    @org.domi.furnace.server.port.PortAnyThread
+    public boolean hasRaids() { return hasRaids; }
+
+    @org.domi.furnace.server.port.PortAnyThread
+    public int logicalHeight() { return logicalHeight; }
+
+    @org.domi.furnace.server.port.PortAnyThread
+    public int monsterSpawnBlockLightLimit() { return monsterSpawnBlockLightLimit; }
+
+    @org.domi.furnace.server.port.PortAnyThread
+    public float ambientLight() { return ambientLight; }
+
+    /** DimensionType.hasFixedTime. */
+    @org.domi.furnace.server.port.PortAnyThread
+    public boolean hasFixedTime() { return fixedTime >= 0L; }
+
+    /** DimensionType.timeOfDay(dayTime) — 고정 시각이 있으면 그 값(바닐라 Level.getTimeOfDay 와 같은 식). */
+    @org.domi.furnace.server.port.PortAnyThread
+    public float timeOfDay(long dayTime) { return org.domi.furnace.server.block.B.timeOfDay(fixedTime, dayTime); }
+
     public static final DimensionType OVERWORLD = new DimensionType("minecraft:overworld", "minecraft:overworld", -64, 384, 384,
             true, false, false, true, 1.0, -1L, true, false, false, NoiseWorldSource.Dimension.OVERWORLD);
     public static final DimensionType NETHER = new DimensionType("minecraft:the_nether", "minecraft:the_nether", 0, 256, 128,
