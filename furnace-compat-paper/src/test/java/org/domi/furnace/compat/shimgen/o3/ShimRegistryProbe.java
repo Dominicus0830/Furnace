@@ -106,6 +106,42 @@ public final class ShimRegistryProbe {
         return v == null ? "absent" : org.domi.furnace.compat.nms.NmsComponentCodecs.encode(t.codec(), t.furnaceKey(), v);
     }
 
+    /** 바닐라 VanillaRegistryProbe.stacks 와 같은 스택을 Paper 몸통 ItemStack.saveOptional(CODEC) 로. */
+    public static String stacks() throws Exception {
+        var provider = net.minecraft.core.RegistryAccess.SERVER;
+        StringBuilder sb = new StringBuilder();
+        var stone = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("stone")), 32);
+        var sword = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("diamond_sword")));
+        sword.set(net.minecraft.core.component.DataComponents.DAMAGE, 5);
+        sword.set(net.minecraft.core.component.DataComponents.REPAIR_COST, 3);
+        var pick = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("iron_pickaxe")));
+        pick.remove(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE);
+        for (var s : List.of(stone, sword, pick, net.minecraft.world.item.ItemStack.EMPTY)) sb.append(shellCall(s, "saveOptional", provider)).append('\n');
+        return sb.toString();
+    }
+
+    /** 껍데기에만 있는 멤버(복사 몸통): 이름으로 찾아 부른다(컴파일 때 손 shim 에는 없다). */
+    private static Object shellCall(Object target, String name, Object... args) throws Exception {
+        Class<?> c = target instanceof Class<?> k ? k : target.getClass();
+        for (java.lang.reflect.Method m : c.getMethods()) {
+            if (m.getName().equals(name) && m.getParameterCount() == args.length) return m.invoke(target instanceof Class<?> ? null : target, args);
+        }
+        throw new NoSuchMethodException(c.getName() + "." + name);
+    }
+
+    /** SNBT 줄마다 Paper 몸통 ItemStack.parseOptional → saveOptional. */
+    public static String reparse(String lines) throws Exception {
+        var provider = net.minecraft.core.RegistryAccess.SERVER;
+        StringBuilder sb = new StringBuilder();
+        for (String l : lines.split("\n")) {
+            if (l.isBlank()) continue;
+            Object tag = shellCall(Class.forName("net.minecraft.nbt.TagParser"), "parseTag", l);
+            Object stack = shellCall(net.minecraft.world.item.ItemStack.class, "parseOptional", provider, tag);
+            sb.append(shellCall(stack, "saveOptional", provider)).append('\n');
+        }
+        return sb.toString();
+    }
+
     private static NmsBootstrapRegistry<?> find(String registry) throws Exception {
         for (Field f : BuiltInRegistries.class.getDeclaredFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || !Registry.class.isAssignableFrom(f.getType())) continue;
