@@ -46,9 +46,7 @@ class StateDefinitionOracleTest {
         }
         EntityOracleTest.compileVanillaProbe(tmp, vanPaths, "VanillaBlockProbe");
         vanUrls.add(0, tmp.toUri().toURL());
-        List<URL> shimUrls = new ArrayList<>();
-        shimUrls.add(Path.of(System.getProperty("furnace.fullShells.jar")).toUri().toURL());
-        for (String p : System.getProperty("java.class.path").split(File.pathSeparator)) if (!p.isBlank()) shimUrls.add(Path.of(p).toUri().toURL());
+        List<URL> shimUrls = ShimLoaderUrls.urls();
 
         List<BlockStateOracleTest.Member> members = BlockStateOracleTest.members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", "1.21.1")),
                 idiom -> BlockStateOracleTest.idiomName(idiom).equals("block-state-define"));
