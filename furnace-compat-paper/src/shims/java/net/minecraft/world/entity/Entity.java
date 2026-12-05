@@ -515,6 +515,11 @@ class Entity {
         }
     }
 
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedBrain}): 서버 몹 두뇌의 조작 하나. 월드 밖이면 UnsupportedNmsCall, 스레드 규칙은 다른 조작과 같다. */
+    public Object furnaceBrainEdit(String what, org.domi.furnace.api.internal.ChunkInternals.BrainEdit edit) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBrain(edit));
+    }
+
     /** 호환 모듈 전용(소유 규칙 {@link org.domi.furnace.compat.nms.NmsEntityOwner}): 월드에 있는 엔티티의 Furnace 핸들, 아직 월드에 없으면 null. */
     public org.domi.furnace.api.entity.Entity furnaceHandleOrNull() { return detached != null ? null : f(); }
 

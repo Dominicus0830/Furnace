@@ -16,6 +16,9 @@ public final class ItemEntityTracker implements PositionTracker {
 
     public Entity getEntity() { return entity; }
 
+    /** 눈높이(가운데)를 따라가는가(호환 두뇌 다리). */
+    public boolean tracksEyeHeight() { return trackEyeHeight; }
+
     @Override public double[] currentPosition() { return new double[] {entity.x(), trackEyeHeight ? entity.y() + entity.bbHeight() * 0.5 : entity.y(), entity.z()}; }
 
     @Override public Pos currentBlockPosition() { return entity.blockPosition(); }

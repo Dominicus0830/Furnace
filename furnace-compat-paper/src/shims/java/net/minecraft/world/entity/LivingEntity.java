@@ -183,4 +183,29 @@ class LivingEntity {
         if (furnaceNotInWorld()) furnaceDetachedOp(what, op);
         else furnaceEditOf(what, op);
     }
+
+    // ------------------------------------------------------------------ 두뇌(2026-12-05)
+
+    private volatile net.minecraft.world.entity.ai.Brain<?> furnaceBrain;
+
+    /**
+     * 바닐라 {@code LivingEntity#getBrain}: 몹은 서버 몹 두뇌에 잇는 보기(기억·활동이 서버 값 — {@link org.domi.furnace.compat.nms.NmsLinkedBrain}),
+     * 몹이 아닌 생물·플레이어는 바닐라처럼 기억·센서 없는 빈 두뇌. 엔티티마다 같은 객체.
+     */
+    public net.minecraft.world.entity.ai.Brain<?> getBrain() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "LivingEntity#getBrain");
+        return furnaceBrainField();
+    }
+
+    /** 호환 모듈 전용: 필드 리다이렉트 {@code LivingEntity.brain} 의 값({@link #getBrain} 과 같은 객체, 검사는 접근자가). */
+    public net.minecraft.world.entity.ai.Brain<?> furnaceBrainField() {
+        var b = furnaceBrain;
+        if (b == null) {
+            synchronized (this) {
+                b = furnaceBrain;
+                if (b == null) furnaceBrain = b = this instanceof Mob ? new org.domi.furnace.compat.nms.NmsLinkedBrain(this) : org.domi.furnace.compat.nms.NmsLinkedBrain.empty();
+            }
+        }
+        return b;
+    }
 }

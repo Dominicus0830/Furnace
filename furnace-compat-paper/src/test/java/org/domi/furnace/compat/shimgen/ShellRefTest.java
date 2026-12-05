@@ -192,8 +192,8 @@ class ShellRefTest {
     void specRefMistakesAreRefused() {
         assertTrue(assertThrows(IllegalArgumentException.class, () -> new ShimSpec().parse("r.spec", "ref net.minecraft.A\n  getX -> org.example.X.y pure\n"))
                 .getMessage().contains("ref members are names only"));
-        assertTrue(assertThrows(IllegalArgumentException.class, () -> new ShimSpec().parse("r.spec", "ref net.minecraft.A\n  <init>\n"))
-                .getMessage().contains("ref lines do not list constructors"));
+        // 생성자는 적을 수 있다(2026-12-05: 손 하위 클래스가 껍데기의 진짜 생성자를 부른다 — 몹 두뇌)
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> new ShimSpec().parse("r.spec", "ref net.minecraft.A\n  <init>\n"));
         assertTrue(assertThrows(IllegalArgumentException.class, () -> new ShimSpec().parse("r.spec", "ref net.minecraft.A owner=org.example.O\n"))
                 .getMessage().contains("a ref line takes no owner="));
         assertThrows(IllegalArgumentException.class, () -> new ShimSpec().parse("r.spec", "class net.minecraft.A\nref net.minecraft.A\n"));
