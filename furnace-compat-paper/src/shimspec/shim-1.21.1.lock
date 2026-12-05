@@ -1530,6 +1530,7 @@ C	net/minecraft/world/inventory/SmokerMenu	33	net/minecraft/world/inventory/Abst
 C	net/minecraft/world/inventory/StackedContentsCompatible	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/StonecutterMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/AirItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/AirItem	block	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/item/AnimalArmorItem	33	net/minecraft/world/item/ArmorItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ArmorItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ArmorStandItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -1539,6 +1540,7 @@ C	net/minecraft/world/item/BannerItem	33	net/minecraft/world/item/StandingAndWal
 C	net/minecraft/world/item/BannerPatternItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BedItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BlockItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/BlockItem	block	Lnet/minecraft/world/level/block/Block;	131090	-
 M	net/minecraft/world/item/BlockItem	getBlock	()Lnet/minecraft/world/level/block/Block;	1	-
 M	net/minecraft/world/item/BlockItem	updateCustomBlockEntityTag	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)Z	9	-
 C	net/minecraft/world/item/BoatItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -1548,6 +1550,7 @@ C	net/minecraft/world/item/BottleItem	33	net/minecraft/world/item/Item	-	-	-	pap
 C	net/minecraft/world/item/BowItem	33	net/minecraft/world/item/ProjectileWeaponItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BrushItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BucketItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/DispensibleContainerItem	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/BucketItem	content	Lnet/minecraft/world/level/material/Fluid;	17	-
 C	net/minecraft/world/item/BundleItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ChorusFruitItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/CompassItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -1559,6 +1562,7 @@ C	net/minecraft/world/item/DiscFragmentItem	33	net/minecraft/world/item/Item	-	-
 C	net/minecraft/world/item/DispensibleContainerItem	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/DoubleHighBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/DyeItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/SignApplicator	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/DyeItem	dyeColor	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/item/EggItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ElytraItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/EmptyMapItem	33	net/minecraft/world/item/ComplexItem	-	-	-	paper-server-1.21.1
@@ -1577,6 +1581,7 @@ C	net/minecraft/world/item/FoodOnAStickItem	33	net/minecraft/world/item/Item	-	<
 C	net/minecraft/world/item/GameMasterBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/GlowInkSacItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/SignApplicator	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/HangingEntityItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/HangingEntityItem	type	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/decoration/HangingEntity;>;
 C	net/minecraft/world/item/HangingSignItem	33	net/minecraft/world/item/SignItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/HoeItem	33	net/minecraft/world/item/DiggerItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/HoneyBottleItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -1594,6 +1599,7 @@ C	net/minecraft/world/item/MapItem	33	net/minecraft/world/item/ComplexItem	-	-	-
 C	net/minecraft/world/item/MilkBucketItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/MinecartItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/MobBucketItem	33	net/minecraft/world/item/BucketItem	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/MobBucketItem	type	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
 C	net/minecraft/world/item/NameTagItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/OminousBottleItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/PickaxeItem	33	net/minecraft/world/item/DiggerItem	-	-	-	paper-server-1.21.1
@@ -1613,10 +1619,12 @@ C	net/minecraft/world/item/SmithingTemplateItem	33	net/minecraft/world/item/Item
 C	net/minecraft/world/item/SnowballItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SolidBucketItem	33	net/minecraft/world/item/BlockItem	net/minecraft/world/item/DispensibleContainerItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SpawnEggItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/SpawnEggItem	defaultType	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
 C	net/minecraft/world/item/SpectralArrowItem	33	net/minecraft/world/item/ArrowItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SplashPotionItem	33	net/minecraft/world/item/ThrowablePotionItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SpyglassItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/StandingAndWallBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/StandingAndWallBlockItem	wallBlock	Lnet/minecraft/world/level/block/Block;	17	-
 C	net/minecraft/world/item/SuspiciousStewItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SwordItem	33	net/minecraft/world/item/TieredItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ThrowablePotionItem	33	net/minecraft/world/item/PotionItem	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
@@ -1690,9 +1698,11 @@ C	net/minecraft/world/level/biome/BiomeSource	1057	java/lang/Object	net/minecraf
 C	net/minecraft/world/level/biome/BiomeSpecialEffects	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/biome/Biomes	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AbstractBannerBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/AbstractBannerBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/AbstractCandleBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AbstractCauldronBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AbstractChestBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	-	<E:Lnet/minecraft/world/level/block/entity/BlockEntity;>Lnet/minecraft/world/level/block/BaseEntityBlock;	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/AbstractChestBlock	blockEntityType	Ljava/util/function/Supplier;	20	Ljava/util/function/Supplier<Lnet/minecraft/world/level/block/entity/BlockEntityType<+TE;>;>;
 C	net/minecraft/world/level/block/AbstractFurnaceBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AbstractSkullBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AirBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -1700,6 +1710,9 @@ C	net/minecraft/world/level/block/AmethystBlock	33	net/minecraft/world/level/blo
 C	net/minecraft/world/level/block/AmethystClusterBlock	33	net/minecraft/world/level/block/AmethystBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AnvilBlock	33	net/minecraft/world/level/block/FallingBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AttachedStemBlock	33	net/minecraft/world/level/block/BushBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/AttachedStemBlock	fruit	Lnet/minecraft/resources/ResourceKey;	18	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/block/Block;>;
+F	net/minecraft/world/level/block/AttachedStemBlock	seed	Lnet/minecraft/resources/ResourceKey;	18	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/item/Item;>;
+F	net/minecraft/world/level/block/AttachedStemBlock	stem	Lnet/minecraft/resources/ResourceKey;	18	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/block/Block;>;
 C	net/minecraft/world/level/block/AzaleaBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BambooSaplingBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BambooStalkBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
@@ -1712,13 +1725,16 @@ C	net/minecraft/world/level/block/BaseCoralPlantTypeBlock	1057	net/minecraft/wor
 C	net/minecraft/world/level/block/BaseCoralWallFanBlock	33	net/minecraft/world/level/block/BaseCoralFanBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BaseEntityBlock	1057	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/EntityBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BaseFireBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/BaseFireBlock	fireDamage	F	18	-
 C	net/minecraft/world/level/block/BasePressurePlateBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BaseRailBlock	1057	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/BaseRailBlock	isStraight	Z	18	-
 C	net/minecraft/world/level/block/BaseTorchBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BeaconBeamBlock	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/block/BeaconBeamBlock	getColor	()Lnet/minecraft/world/item/DyeColor;	1025	-
 C	net/minecraft/world/level/block/BeaconBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/BeaconBeamBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BedBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	net/minecraft/world/level/block/EntityBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/BedBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/BeehiveBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BeetrootBlock	33	net/minecraft/world/level/block/CropBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BellBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
@@ -1731,15 +1747,19 @@ C	net/minecraft/world/level/block/Blocks	33	java/lang/Object	-	-	-	paper-server-
 C	net/minecraft/world/level/block/BonemealableBlock	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BrewingStandBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BrushableBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/Fallable	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/BrushableBlock	turnsInto	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/BubbleColumnBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/BucketPickup	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BucketPickup	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BuddingAmethystBlock	33	net/minecraft/world/level/block/AmethystBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BushBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/ButtonBlock	33	net/minecraft/world/level/block/FaceAttachedHorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/ButtonBlock	ticksToStayPressed	I	18	-
 C	net/minecraft/world/level/block/CactusBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CakeBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CalibratedSculkSensorBlock	33	net/minecraft/world/level/block/SculkSensorBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CampfireBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/CampfireBlock	fireDamage	I	18	-
+F	net/minecraft/world/level/block/CampfireBlock	spawnParticles	Z	18	-
 C	net/minecraft/world/level/block/CandleBlock	33	net/minecraft/world/level/block/AbstractCandleBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CandleCakeBlock	33	net/minecraft/world/level/block/AbstractCandleBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CarpetBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -1757,19 +1777,26 @@ C	net/minecraft/world/level/block/CherryLeavesBlock	33	net/minecraft/world/level
 C	net/minecraft/world/level/block/ChestBlock	33	net/minecraft/world/level/block/AbstractChestBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	Lnet/minecraft/world/level/block/AbstractChestBlock<Lnet/minecraft/world/level/block/entity/ChestBlockEntity;>;Lnet/minecraft/world/level/block/SimpleWaterloggedBlock;	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/ChiseledBookShelfBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/ChorusFlowerBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/ChorusFlowerBlock	plant	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/ChorusPlantBlock	33	net/minecraft/world/level/block/PipeBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CocoaBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/ColoredFallingBlock	33	net/minecraft/world/level/block/FallingBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CommandBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/GameMasterBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/CommandBlock	automatic	Z	18	-
 C	net/minecraft/world/level/block/ComparatorBlock	33	net/minecraft/world/level/block/DiodeBlock	net/minecraft/world/level/block/EntityBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/ComposterBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/WorldlyContainerHolder	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/ConcretePowderBlock	33	net/minecraft/world/level/block/FallingBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/ConcretePowderBlock	concrete	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/ConduitBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CopperBulbBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CoralBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/CoralBlock	deadBlock	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/CoralFanBlock	33	net/minecraft/world/level/block/BaseCoralFanBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/CoralFanBlock	deadBlock	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/CoralPlantBlock	33	net/minecraft/world/level/block/BaseCoralPlantTypeBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/CoralPlantBlock	deadBlock	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/CoralWallFanBlock	33	net/minecraft/world/level/block/BaseCoralWallFanBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/CoralWallFanBlock	deadBlock	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/CrafterBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CraftingTableBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CropBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
@@ -1806,6 +1833,8 @@ C	net/minecraft/world/level/block/FarmBlock	33	net/minecraft/world/level/block/B
 C	net/minecraft/world/level/block/FenceBlock	33	net/minecraft/world/level/block/CrossCollisionBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FenceGateBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FireBlock	33	net/minecraft/world/level/block/BaseFireBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/FireBlock	burnOdds	Lit/unimi/dsi/fastutil/objects/Object2IntMap;	18	Lit/unimi/dsi/fastutil/objects/Object2IntMap<Lnet/minecraft/world/level/block/Block;>;
+F	net/minecraft/world/level/block/FireBlock	igniteOdds	Lit/unimi/dsi/fastutil/objects/Object2IntMap;	17	Lit/unimi/dsi/fastutil/objects/Object2IntMap<Lnet/minecraft/world/level/block/Block;>;
 C	net/minecraft/world/level/block/FletchingTableBlock	33	net/minecraft/world/level/block/CraftingTableBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FlowerBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/SuspiciousEffectHolder	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FlowerPotBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -1813,6 +1842,8 @@ F	net/minecraft/world/level/block/FlowerPotBlock	potted	Lnet/minecraft/world/lev
 C	net/minecraft/world/level/block/FrogspawnBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FrostedIceBlock	33	net/minecraft/world/level/block/IceBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FungusBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/FungusBlock	feature	Lnet/minecraft/resources/ResourceKey;	18	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature<**>;>;
+F	net/minecraft/world/level/block/FungusBlock	requiredBlock	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/FurnaceBlock	33	net/minecraft/world/level/block/AbstractFurnaceBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/GameMasterBlock	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/GlazedTerracottaBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
@@ -1821,9 +1852,11 @@ C	net/minecraft/world/level/block/GrassBlock	33	net/minecraft/world/level/block/
 C	net/minecraft/world/level/block/GrindstoneBlock	33	net/minecraft/world/level/block/FaceAttachedHorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/GrowingPlantBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/GrowingPlantBlock	growthDirection	Lnet/minecraft/core/Direction;	20	-
+F	net/minecraft/world/level/block/GrowingPlantBlock	scheduleFluidTicks	Z	20	-
 F	net/minecraft/world/level/block/GrowingPlantBlock	shape	Lnet/minecraft/world/phys/shapes/VoxelShape;	20	-
 C	net/minecraft/world/level/block/GrowingPlantBodyBlock	1057	net/minecraft/world/level/block/GrowingPlantBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/GrowingPlantHeadBlock	1057	net/minecraft/world/level/block/GrowingPlantBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/GrowingPlantHeadBlock	growPerTickProbability	D	18	-
 C	net/minecraft/world/level/block/HalfTransparentBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/HangingRootsBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/HayBlock	33	net/minecraft/world/level/block/RotatedPillarBlock	-	-	-	paper-server-1.21.1
@@ -1834,6 +1867,7 @@ C	net/minecraft/world/level/block/HorizontalDirectionalBlock	1057	net/minecraft/
 C	net/minecraft/world/level/block/HugeMushroomBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/IceBlock	33	net/minecraft/world/level/block/HalfTransparentBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/InfestedBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/InfestedBlock	hostBlock	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/InfestedRotatedPillarBlock	33	net/minecraft/world/level/block/InfestedBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/IronBarsBlock	33	net/minecraft/world/level/block/CrossCollisionBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/JigsawBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/EntityBlock,net/minecraft/world/level/block/GameMasterBlock	-	-	paper-server-1.21.1
@@ -1861,6 +1895,7 @@ C	net/minecraft/world/level/block/MossBlock	33	net/minecraft/world/level/block/B
 C	net/minecraft/world/level/block/MudBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MultifaceBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MushroomBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/MushroomBlock	feature	Lnet/minecraft/resources/ResourceKey;	18	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature<**>;>;
 C	net/minecraft/world/level/block/MyceliumBlock	33	net/minecraft/world/level/block/SpreadingSnowyDirtBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/NetherPortalBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/Portal	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/NetherSproutsBlock	33	net/minecraft/world/level/block/BushBlock	-	-	-	paper-server-1.21.1
@@ -1912,6 +1947,7 @@ C	net/minecraft/world/level/block/SculkVeinBlock	33	net/minecraft/world/level/bl
 C	net/minecraft/world/level/block/SeaPickleBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock,net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SeagrassBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock,net/minecraft/world/level/block/LiquidBlockContainer	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/ShulkerBoxBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/ShulkerBoxBlock	color	Lnet/minecraft/world/item/DyeColor;	17	-
 C	net/minecraft/world/level/block/SignBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SimpleWaterloggedBlock	1537	java/lang/Object	net/minecraft/world/level/block/BucketPickup,net/minecraft/world/level/block/LiquidBlockContainer	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SkullBlock	33	net/minecraft/world/level/block/AbstractSkullBlock	-	-	-	paper-server-1.21.1
@@ -1930,12 +1966,18 @@ C	net/minecraft/world/level/block/SpongeBlock	33	net/minecraft/world/level/block
 C	net/minecraft/world/level/block/SporeBlossomBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SpreadingSnowyDirtBlock	1057	net/minecraft/world/level/block/SnowyDirtBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/StainedGlassBlock	33	net/minecraft/world/level/block/TransparentBlock	net/minecraft/world/level/block/BeaconBeamBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/StainedGlassBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/StainedGlassPaneBlock	33	net/minecraft/world/level/block/IronBarsBlock	net/minecraft/world/level/block/BeaconBeamBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/StainedGlassPaneBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/StairBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/StairBlock	base	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/StandingSignBlock	33	net/minecraft/world/level/block/SignBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/StemBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/StemBlock	AGE	Lnet/minecraft/world/level/block/state/properties/IntegerProperty;	25	-
 F	net/minecraft/world/level/block/StemBlock	MAX_AGE	I	25	-
+F	net/minecraft/world/level/block/StemBlock	attachedStem	Lnet/minecraft/resources/ResourceKey;	18	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/block/Block;>;
+F	net/minecraft/world/level/block/StemBlock	fruit	Lnet/minecraft/resources/ResourceKey;	18	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/block/Block;>;
+F	net/minecraft/world/level/block/StemBlock	seed	Lnet/minecraft/resources/ResourceKey;	18	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/item/Item;>;
 C	net/minecraft/world/level/block/StonecutterBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/StructureBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/GameMasterBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/StructureVoidBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -1955,12 +1997,14 @@ C	net/minecraft/world/level/block/TargetBlock	33	net/minecraft/world/level/block
 C	net/minecraft/world/level/block/TintedGlassBlock	33	net/minecraft/world/level/block/TransparentBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TntBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TorchBlock	33	net/minecraft/world/level/block/BaseTorchBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/TorchBlock	flameParticle	Lnet/minecraft/core/particles/SimpleParticleType;	20	-
 C	net/minecraft/world/level/block/TorchflowerCropBlock	33	net/minecraft/world/level/block/CropBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TransparentBlock	33	net/minecraft/world/level/block/HalfTransparentBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TrapDoorBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TrappedChestBlock	33	net/minecraft/world/level/block/ChestBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TrialSpawnerBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TripWireBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/TripWireBlock	hook	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/TripWireHookBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TurtleEggBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TwistingVinesBlock	33	net/minecraft/world/level/block/GrowingPlantHeadBlock	-	-	-	paper-server-1.21.1
@@ -1987,11 +2031,13 @@ C	net/minecraft/world/level/block/WebBlock	33	net/minecraft/world/level/block/Bl
 C	net/minecraft/world/level/block/WeepingVinesBlock	33	net/minecraft/world/level/block/GrowingPlantHeadBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WeepingVinesPlantBlock	33	net/minecraft/world/level/block/GrowingPlantBodyBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WeightedPressurePlateBlock	33	net/minecraft/world/level/block/BasePressurePlateBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/WeightedPressurePlateBlock	maxWeight	I	18	-
 C	net/minecraft/world/level/block/WetSpongeBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WitherRoseBlock	33	net/minecraft/world/level/block/FlowerBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WitherSkullBlock	33	net/minecraft/world/level/block/SkullBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WitherWallSkullBlock	33	net/minecraft/world/level/block/WallSkullBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/WoolCarpetBlock	33	net/minecraft/world/level/block/CarpetBlock	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/WoolCarpetBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	1057	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/WorldlyContainer,net/minecraft/world/inventory/RecipeCraftingHolder,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BannerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Nameable	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BarrelBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	-	-	-	paper-server-1.21.1

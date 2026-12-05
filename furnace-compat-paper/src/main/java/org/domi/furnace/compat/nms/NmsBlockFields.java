@@ -82,6 +82,138 @@ public final class NmsBlockFields {
         return ((Block) self).defaultBlockState().getShape(null, net.minecraft.core.BlockPos.ZERO);
     }
 
+    // ───────────── 블록 정의 인자로 정해지는 하위 클래스 필드(12-05 3차) ─────────────
+
+    /** 색 블록(깃발·침대·카펫·색유리·셜커 상자)의 color: 블록 정의 인자 color. 색 없는 셜커 상자는 바닐라처럼 null. */
+    public static net.minecraft.world.item.DyeColor color(Block self) {
+        String c = NmsBlockStates.bridge().blockParam(stateId(self), "color");
+        if (c == null) return null;
+        net.minecraft.world.item.DyeColor d = net.minecraft.world.item.DyeColor.byName(c, null);
+        if (d == null) throw new IllegalStateException("unknown dye color " + c + " of " + self);
+        return d;
+    }
+
+    /** 인자가 가리키는 블록(감염 블록의 숙주·콘크리트 가루의 굳은 블록·죽은 산호·덫줄 갈고리·후렴 줄기·솔질 뒤 블록 등). */
+    private static Block blockParam(Block self, String name) { return NmsBlocks.get(param(self, name)); }
+
+    public static Block hostBlock(Block self) { return blockParam(self, "host"); }
+
+    public static Block concrete(Block self) { return blockParam(self, "concrete"); }
+
+    public static Block deadBlock(Block self) { return blockParam(self, "dead"); }
+
+    public static Block hook(Block self) { return blockParam(self, "hook"); }
+
+    public static Block plant(Block self) { return blockParam(self, "plant"); }
+
+    public static Block turnsInto(Block self) { return blockParam(self, "turns_into"); }
+
+    public static Block requiredBlock(Block self) { return blockParam(self, "grows_on"); }
+
+    /** 계단의 base: 정의 인자 base_state 의 블록(바닐라 생성자는 baseState.getBlock()). */
+    public static Block stairBase(Block self) { return blockParam(self, "base_state/Name"); }
+
+    public static int ticksToStayPressed(Block self) { return Integer.parseInt(param(self, "ticks_to_stay_pressed")); }
+
+    public static int maxWeight(Block self) { return Integer.parseInt(param(self, "max_weight")); }
+
+    public static boolean automatic(Block self) { return Boolean.parseBoolean(param(self, "automatic")); }
+
+    public static boolean spawnParticles(Block self) { return Boolean.parseBoolean(param(self, "spawn_particles")); }
+
+    public static int campfireDamage(Block self) { return Integer.parseInt(param(self, "fire_damage")); }
+
+    /** 횃불 불꽃 입자: 정의 인자 particle_options(1.21.1 은 불꽃·영혼 불꽃 둘). */
+    public static net.minecraft.core.particles.SimpleParticleType flameParticle(Block self) {
+        return switch (param(self, "particle_options")) {
+            case "minecraft:flame" -> net.minecraft.core.particles.ParticleTypes.FLAME;
+            case "minecraft:soul_fire_flame" -> net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME;
+            default -> throw new IllegalStateException("unknown torch particle of " + self);
+        };
+    }
+
+    private static <T> net.minecraft.resources.ResourceKey<T> key(String registry, String id) {
+        net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<T>> r =
+                net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace(registry));
+        return net.minecraft.resources.ResourceKey.create(r, net.minecraft.resources.ResourceLocation.parse(id));
+    }
+
+    /** 균류·거대 버섯의 지형지물 열쇠(정의 인자 feature, worldgen/configured_feature 레지스트리). */
+    public static net.minecraft.resources.ResourceKey<?> feature(Block self) { return key("worldgen/configured_feature", param(self, "feature")); }
+
+    /** 줄기·붙은 줄기의 열매·붙은 줄기·줄기(block 레지스트리)·씨앗(item 레지스트리) 열쇠. */
+    public static net.minecraft.resources.ResourceKey<?> fruit(Block self) { return key("block", param(self, "fruit")); }
+
+    public static net.minecraft.resources.ResourceKey<?> attachedStem(Block self) { return key("block", param(self, "attached_stem")); }
+
+    public static net.minecraft.resources.ResourceKey<?> stem(Block self) { return key("block", param(self, "stem")); }
+
+    public static net.minecraft.resources.ResourceKey<?> seed(Block self) { return key("item", param(self, "seed")); }
+
+    /** 레일 isStraight: 바닐라 생성자 상수(RailBlock 만 거짓 — 전동·감지·활성 레일은 참, Paper 바이트코드로 확인). */
+    public static boolean railStraight(Block self) { return !self.furnaceKey().toString().equals("minecraft:rail"); }
+
+    /** 불 피해(BaseFireBlock 생성자 상수): 불 1, 영혼 불 2(Paper 바이트코드). */
+    public static float fireDamage(Block self) {
+        return switch (self.furnaceKey().toString()) {
+            case "minecraft:fire" -> 1.0F;
+            case "minecraft:soul_fire" -> 2.0F;
+            default -> throw new IllegalStateException("unknown fire block: " + self);
+        };
+    }
+
+    /** GrowingPlantHeadBlock.growPerTickProbability(생성자 상수): 다시마 0.14, 늘어진·뒤틀린·동굴 덩굴 0.1. */
+    public static double growPerTickProbability(Block self) {
+        return switch (self.furnaceKey().toString()) {
+            case "minecraft:kelp" -> 0.14;
+            case "minecraft:weeping_vines", "minecraft:twisting_vines", "minecraft:cave_vines" -> 0.1;
+            default -> throw new IllegalStateException("unknown growing plant head: " + self);
+        };
+    }
+
+    /** GrowingPlantBlock.scheduleFluidTicks(생성자 상수): 다시마·다시마 줄기만 참. */
+    public static boolean scheduleFluidTicks(Block self) {
+        String id = self.furnaceKey().toString();
+        return id.equals("minecraft:kelp") || id.equals("minecraft:kelp_plant");
+    }
+
+    /** 상자 블록의 블록 엔티티 종류 공급자(바닐라 생성자 람다): 그 블록의 서버 블록 엔티티 종류. */
+    public static java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<?>> chestEntityType(Block self) {
+        String id = NmsBlockStates.bridge().blockEntityType(stateId(self));
+        if (id == null) throw new IllegalStateException("chest block without a block entity: " + self);
+        net.minecraft.world.level.block.entity.BlockEntityType<?> t =
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse(id));
+        return () -> t;
+    }
+
+    private static volatile it.unimi.dsi.fastutil.objects.Object2IntMap<Block> igniteOdds, burnOdds;
+
+    /**
+     * 바닐라 FireBlock.igniteOdds·burnOdds: bootStrap 의 setFlammable 표(서버 fire 표). 읽기 전용 — 플러그인의 setFlammable 은 서버 불에
+     * 닿지 않으므로 조용히 따로 적히지 않게 던진다.
+     */
+    public static it.unimi.dsi.fastutil.objects.Object2IntMap<Block> igniteOdds(Block self) {
+        var m = igniteOdds;
+        if (m == null) igniteOdds = m = fireOdds(true);
+        return m;
+    }
+
+    public static it.unimi.dsi.fastutil.objects.Object2IntMap<Block> burnOdds(Block self) {
+        var m = burnOdds;
+        if (m == null) burnOdds = m = fireOdds(false);
+        return m;
+    }
+
+    private static it.unimi.dsi.fastutil.objects.Object2IntMap<Block> fireOdds(boolean ignite) {
+        it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<Block> m = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
+        var bridge = NmsBlockStates.bridge();
+        for (Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            int ig = bridge.blockFireOdds(b.defaultBlockState().furnaceStateId(), true), bu = bridge.blockFireOdds(b.defaultBlockState().furnaceStateId(), false);
+            if (ig != 0 || bu != 0) m.put(b, ignite ? ig : bu);
+        }
+        return it.unimi.dsi.fastutil.objects.Object2IntMaps.unmodifiable(m);
+    }
+
     private static String param(Block self, String name) {
         String v = NmsBlockStates.bridge().blockParam(stateId(self), name);
         if (v == null) throw new IllegalStateException("block " + self + " has no definition parameter " + name);
