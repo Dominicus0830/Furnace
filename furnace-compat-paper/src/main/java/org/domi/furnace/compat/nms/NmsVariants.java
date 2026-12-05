@@ -120,10 +120,13 @@ public final class NmsVariants {
     }
 
     private static <T> NmsMappedRegistry<T> build(ResourceKey<? extends Registry<T>> key, String name, Function<String, T> make) {
-        var ids = Furnace.server().gameRegistries().builtIn(name);
-        if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the " + name + " registry list");
         NmsMappedRegistry<T> r = new NmsMappedRegistry<>(key);
-        for (String id : ids) r.add(ResourceLocation.parse(id), make.apply(id.substring(id.indexOf(':') + 1)));
+        // 값은 처음 읽을 때 — 값 클래스의 초기화가 BuiltInRegistries 필드를 읽어도 비어 있지 않게
+        r.fillOnFirstRead(reg -> {
+            var ids = Furnace.server().gameRegistries().builtIn(name);
+            if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the " + name + " registry list");
+            for (String id : ids) reg.add(ResourceLocation.parse(id), make.apply(id.substring(id.indexOf(':') + 1)));
+        });
         return r;
     }
 

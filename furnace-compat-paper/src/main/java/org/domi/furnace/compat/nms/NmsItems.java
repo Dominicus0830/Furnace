@@ -23,9 +23,12 @@ public final class NmsItems {
                 r = registry;
                 if (r == null) {
                     r = new NmsDefaultedRegistry<>(Registries.ITEM, ResourceLocation.withDefaultNamespace("air"));
-                    var ids = Furnace.server().gameRegistries().builtIn("minecraft:item");
-                    if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the item registry list");
-                    for (String id : ids) r.add(ResourceLocation.parse(id), Item.byKey(id));
+                    // 레지스트리 객체를 먼저 두고 값은 처음 읽을 때 만든다 — 값 클래스의 초기화가 BuiltInRegistries 필드를 읽어도 빈 값이 아니게(바닐라 부트스트랩 순서)
+                    r.fillOnFirstRead(reg -> {
+                        var ids = Furnace.server().gameRegistries().builtIn("minecraft:item");
+                        if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the item registry list");
+                        for (String id : ids) reg.add(ResourceLocation.parse(id), Item.byKey(id));
+                    });
                     registry = r;
                 }
             }

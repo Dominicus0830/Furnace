@@ -65,14 +65,89 @@ public class NmsMappedRegistry<T> implements net.minecraft.core.WritableRegistry
         return h;
     }
 
+    /**
+     * 만들 때만 — 정해진 번호(바닐라 번호)에 넣는다. 사이에 빈 번호가 남을 수 있다(빈 번호는 {@code byId} 가 기본값·null, 목록에서 빠진다).
+     */
+    protected final Holder.Reference<T> put(int id, ResourceLocation location, T value) {
+        @SuppressWarnings("unchecked")
+        ResourceKey<T> k = ResourceKey.create((ResourceKey<Registry<T>>) (ResourceKey<?>) key, location);
+        Holder.Reference<T> h = new Holder.Reference<>(k, value);
+        while (byId.size() <= id) byId.add(null);
+        byId.set(id, h);
+        idOf.put(value, id);
+        byLocation.put(location, h);
+        holderOf.put(value, h);
+        if (location.equals(defaultKey)) defaultValue = h;
+        return h;
+    }
+
+    /** 읽기 고리({@link #beforeRead()}) 없이 이름으로 손잡이. */
+    protected final Holder.Reference<T> getHolderRaw(ResourceLocation location) { return byLocation.get(location); }
+
+    /** 번호 순서의 손잡이(빈 번호는 건너뛴다). */
+    private Stream<Holder.Reference<T>> holderStream() { return byId.stream().filter(java.util.Objects::nonNull); }
+
+    private volatile java.util.function.Predicate<NmsMappedRegistry<T>> filler;
+    private Thread filling;
+    private Object fillLock = this;
+
+    /**
+     * 만들 때만 — 값은 처음 읽을 때 채운다. 바닐라처럼 레지스트리 객체가 값보다 먼저 있어야, 값 클래스의 정적 초기화(Paper 조각)가
+     * {@code BuiltInRegistries} 필드를 읽을 때 그 필드가 아직 비어 있지 않다. 채우는 스레드가 채우는 동안 다시 읽으면 그때까지 넣은 것만 보이고,
+     * 다른 스레드는 다 채울 때까지 기다린다. 채우다 던지면 다음 읽기에서 다시 채운다.
+     */
+    public final void fillOnFirstRead(java.util.function.Consumer<NmsMappedRegistry<T>> f) {
+        fillUntil(r -> {
+            f.accept(r);
+            return true;
+        });
+    }
+
+    /** {@link #fillOnFirstRead} 와 같되 채우는 이가 false 를 돌려주면(아직 다 못 채움 — 같은 스레드의 클래스 초기화 도중) 다음 읽기에서 다시 부른다. */
+    public final void fillUntil(java.util.function.Predicate<NmsMappedRegistry<T>> f) { fillUntil(f, this); }
+
+    /** 채우기 잠금을 함께 쓴다(서로를 읽으며 채우는 레지스트리 둘이 엇갈린 순서로 잠그지 않게). */
+    public final void fillUntil(java.util.function.Predicate<NmsMappedRegistry<T>> f, Object lock) {
+        fillLock = lock;
+        filler = f;
+    }
+
+    /** 읽기 전에 부른다 — 처음 읽을 때 채우는 레지스트리({@link #fillOnFirstRead}, {@link NmsBootstrapRegistry}). */
+    protected void beforeRead() {
+        if (filler != null) fill();
+    }
+
+    private void fill() {
+        synchronized (fillLock) {
+            java.util.function.Predicate<NmsMappedRegistry<T>> f = filler;
+            if (f == null || filling == Thread.currentThread()) return;
+            filling = Thread.currentThread();
+            try {
+                if (f.test(this)) filler = null;
+            } finally {
+                filling = null;
+            }
+        }
+    }
+
     /** 바닐라 얼린 레지스트리처럼 거절한다(Furnace 레지스트리는 서버 시작 때 얼어 있다). */
     @Override
     public Holder.Reference<T> register(ResourceKey<T> k, T value, net.minecraft.core.RegistrationInfo info) {
         throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
     }
 
+    /**
+     * 바닐라 클래스 초기화가 이 레지스트리에 등록할 때({@link NmsRegistryWrites}) — 서버 값으로 만든 이 레지스트리는 같은 이름의 값이 이미 있으므로
+     * 그 손잡이를 돌려준다(Paper 몸통이 새로 만든 값 대신 서버에 이어진 값을 쓴다). 없는 이름은 얼린 레지스트리처럼 거절한다.
+     */
+    protected Holder.Reference<T> bootstrapRegister(ResourceKey<T> k, T value) {
+        Holder.Reference<T> h = k != null && k.registry().equals(key.location()) ? byLocation.get(k.location()) : null;
+        if (h == null) throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
+        return h;
+    }
+
     @Override
-    public boolean isEmpty() { return byId.isEmpty(); }
+    public boolean isEmpty() { beforeRead(); return byLocation.isEmpty(); }
 
     @Override
     public net.minecraft.core.HolderGetter<T> createRegistrationLookup() { return asLookup(); }
@@ -87,97 +162,110 @@ public class NmsMappedRegistry<T> implements net.minecraft.core.WritableRegistry
 
     @Override
     public ResourceLocation getKey(T value) {
+        beforeRead();
         Holder.Reference<T> h = holderOf.get(value);
         return h == null ? defaultKey : h.key().location();
     }
 
     @Override
-    public Optional<ResourceKey<T>> getResourceKey(T value) { return Optional.ofNullable(holderOf.get(value)).map(Holder.Reference::key); }
+    public Optional<ResourceKey<T>> getResourceKey(T value) { beforeRead(); return Optional.ofNullable(holderOf.get(value)).map(Holder.Reference::key); }
 
     @Override
     public int getId(T value) {
+        beforeRead();
         Integer id = idOf.get(value);
         return id != null ? id : defaultValue == null ? -1 : idOf.get(defaultValue.value());
     }
 
     @Override
-    public T byId(int id) { return id >= 0 && id < byId.size() ? byId.get(id).value() : defaultValue(); }
+    public T byId(int id) {
+        beforeRead();
+        Holder.Reference<T> h = id >= 0 && id < byId.size() ? byId.get(id) : null;
+        return h != null ? h.value() : defaultValue();
+    }
 
     @Override
-    public int size() { return byId.size(); }
+    public int size() { beforeRead(); return byLocation.size(); }
 
     @Override
     public T get(ResourceKey<T> k) {
+        beforeRead();
         if (k == null || !k.registry().equals(key.location())) return defaultValue();
         return get(k.location());
     }
 
     @Override
     public T get(ResourceLocation location) {
+        beforeRead();
         Holder.Reference<T> h = location == null ? null : byLocation.get(location);
         return h == null ? defaultValue() : h.value();
     }
 
     @Override
-    public Optional<T> getOptional(ResourceLocation location) { return Optional.ofNullable(byLocation.get(location)).map(Holder.Reference::value); }
+    public Optional<T> getOptional(ResourceLocation location) { beforeRead(); return Optional.ofNullable(byLocation.get(location)).map(Holder.Reference::value); }
 
     @Override
     public Optional<T> getOptional(ResourceKey<T> k) {
+        beforeRead();
         return k != null && k.registry().equals(key.location()) ? getOptional(k.location()) : Optional.empty();
     }
 
     @Override
-    public Optional<Holder.Reference<T>> getAny() { return byId.isEmpty() ? Optional.empty() : Optional.of(byId.get(0)); }
+    public Optional<Holder.Reference<T>> getAny() { beforeRead(); return holderStream().findFirst(); }
 
     @Override
-    public Set<ResourceLocation> keySet() { return Collections.unmodifiableSet(byLocation.keySet()); }
+    public Set<ResourceLocation> keySet() { beforeRead(); return Collections.unmodifiableSet(byLocation.keySet()); }
 
     @Override
     public Set<Map.Entry<ResourceKey<T>, T>> entrySet() {
+        beforeRead();
         Set<Map.Entry<ResourceKey<T>, T>> out = new LinkedHashSet<>();
-        for (var h : byId) out.add(new AbstractMap.SimpleImmutableEntry<>(h.key(), h.value()));
+        for (var h : (Iterable<Holder.Reference<T>>) holderStream()::iterator) out.add(new AbstractMap.SimpleImmutableEntry<>(h.key(), h.value()));
         return Collections.unmodifiableSet(out);
     }
 
     @Override
     public Set<ResourceKey<T>> registryKeySet() {
+        beforeRead();
         Set<ResourceKey<T>> out = new LinkedHashSet<>();
-        for (var h : byId) out.add(h.key());
+        for (var h : (Iterable<Holder.Reference<T>>) holderStream()::iterator) out.add(h.key());
         return Collections.unmodifiableSet(out);
     }
 
     @Override
-    public boolean containsKey(ResourceLocation location) { return byLocation.containsKey(location); }
+    public boolean containsKey(ResourceLocation location) { beforeRead(); return byLocation.containsKey(location); }
 
     @Override
-    public boolean containsKey(ResourceKey<T> k) { return k != null && k.registry().equals(key.location()) && byLocation.containsKey(k.location()); }
+    public boolean containsKey(ResourceKey<T> k) { beforeRead(); return k != null && k.registry().equals(key.location()) && byLocation.containsKey(k.location()); }
 
     /** Furnace 내장 레지스트리는 서버 시작 때 이미 얼어 있다. */
     @Override
     public Registry<T> freeze() { return this; }
 
     @Override
-    public Optional<Holder.Reference<T>> getHolder(int id) { return id >= 0 && id < byId.size() ? Optional.of(byId.get(id)) : Optional.empty(); }
+    public Optional<Holder.Reference<T>> getHolder(int id) { beforeRead(); return id >= 0 && id < byId.size() ? Optional.ofNullable(byId.get(id)) : Optional.empty(); }
 
     @Override
-    public Optional<Holder.Reference<T>> getHolder(ResourceLocation location) { return Optional.ofNullable(byLocation.get(location)); }
+    public Optional<Holder.Reference<T>> getHolder(ResourceLocation location) { beforeRead(); return Optional.ofNullable(byLocation.get(location)); }
 
     @Override
     public Optional<Holder.Reference<T>> getHolder(ResourceKey<T> k) {
+        beforeRead();
         return k != null && k.registry().equals(key.location()) ? getHolder(k.location()) : Optional.empty();
     }
 
     @Override
     public Holder<T> wrapAsHolder(T value) {
+        beforeRead();
         Holder.Reference<T> h = holderOf.get(value);
         return h != null ? h : Holder.direct(value);
     }
 
     @Override
-    public Stream<Holder.Reference<T>> holders() { return byId.stream(); }
+    public Stream<Holder.Reference<T>> holders() { beforeRead(); return holderStream(); }
 
     @Override
-    public Iterator<T> iterator() { return byId.stream().map(Holder.Reference::value).iterator(); }
+    public Iterator<T> iterator() { beforeRead(); return holderStream().map(Holder.Reference::value).iterator(); }
 
     private final java.util.concurrent.ConcurrentHashMap<net.minecraft.tags.TagKey<T>, net.minecraft.core.HolderSet.Named<T>> named = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -187,6 +275,7 @@ public class NmsMappedRegistry<T> implements net.minecraft.core.WritableRegistry
      */
     @Override
     public Optional<net.minecraft.core.HolderSet.Named<T>> getTag(net.minecraft.tags.TagKey<T> tag) {
+        beforeRead();
         if (tag == null || !tag.isFor(key)) return Optional.empty();
         if (!named.containsKey(tag) && !NmsTags.exists(key, tag)) return Optional.empty();
         return Optional.of(getOrCreateTag(tag));
@@ -194,6 +283,7 @@ public class NmsMappedRegistry<T> implements net.minecraft.core.WritableRegistry
 
     @Override
     public net.minecraft.core.HolderSet.Named<T> getOrCreateTag(net.minecraft.tags.TagKey<T> tag) {
+        beforeRead();
         return named.computeIfAbsent(tag, t -> new net.minecraft.core.HolderSet.Named<>(t, new TagContents(t)));
     }
 
@@ -224,6 +314,7 @@ public class NmsMappedRegistry<T> implements net.minecraft.core.WritableRegistry
     /** 서버의 태그 이름 뒤에 여기서 만든 빈 묶음의 이름(바닐라처럼 getOrCreateTag 로 만든 것도 나온다). */
     @Override
     public Stream<net.minecraft.tags.TagKey<T>> getTagNames() {
+        beforeRead();
         java.util.LinkedHashSet<net.minecraft.tags.TagKey<T>> all = new java.util.LinkedHashSet<>();
         NmsTags.names(key).forEach(all::add);
         all.addAll(named.keySet());

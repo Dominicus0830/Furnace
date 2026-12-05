@@ -28,6 +28,11 @@ public final class NmsParticles {
     private NmsParticles() {}
 
     private static final NmsMappedRegistry<ParticleType<?>> REGISTRY = new NmsMappedRegistry<>(Registries.PARTICLE_TYPE);
+
+    static {
+        // 처음 읽을 때 ParticleTypes 를 초기화시켜(상수마다 register) 서버 목록과 견준다 — BuiltInRegistries 필드는 그 전에 생긴다
+        REGISTRY.fillUntil(r -> check());
+    }
     private static volatile boolean checked;
 
     /** ParticleTypes 초기화가 상수마다 부른다(바닐라 Registry.register). */
@@ -37,18 +42,21 @@ public final class NmsParticles {
     }
 
     /** 내장 입자 종류 레지스트리. 처음 꺼낼 때 상수를 다 등록시키고 번호 순서가 서버 목록과 같은지 본다(다르면 조용히 틀린 번호를 주지 않는다). */
-    public static Registry<ParticleType<?>> registry() {
-        if (checked) return REGISTRY;
-        if (ParticleTypes.OMINOUS_SPAWNING == null) return REGISTRY;   // 클래스 초기화 도중(마지막 상수가 아직 없다)
+    public static Registry<ParticleType<?>> registry() { return REGISTRY; }
+
+    /** 상수를 다 등록시키고 번호 순서가 서버 목록과 같은지 본다. 클래스 초기화 도중(마지막 상수가 아직 없다)이면 false. */
+    private static boolean check() {
+        if (checked) return true;
+        if (ParticleTypes.OMINOUS_SPAWNING == null) return false;
         synchronized (NmsParticles.class) {
-            if (checked) return REGISTRY;
+            if (checked) return true;
             List<String> have = new java.util.ArrayList<>();
             REGISTRY.holders().forEach(h -> have.add(h.key().location().toString()));
             List<String> want = Furnace.server().gameRegistries().builtIn("minecraft:particle_type");
             if (!have.equals(want)) throw new IllegalStateException("minecraft:particle_type differs from the server list: " + have + " vs " + want);
             checked = true;
         }
-        return REGISTRY;
+        return true;
     }
 
     /** 종류 → "minecraft:…" 이름. 등록되지 않은 종류(플러그인이 만든 하위 클래스)면 IllegalArgumentException(바닐라 레지스트리 코덱과 같다). */

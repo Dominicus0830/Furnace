@@ -41,7 +41,7 @@ public final class NmsBlocks {
     }
 
     private static final class Table {
-        final NmsDefaultedRegistry<Block> registry = new NmsDefaultedRegistry<>(Registries.BLOCK, ResourceLocation.withDefaultNamespace("air"));
+        final NmsDefaultedRegistry<Block> registry = REGISTRY;
         final Block[] byBase;
         final int[] baseIds;
         final int stateCount;
@@ -77,6 +77,18 @@ public final class NmsBlocks {
         }
     }
 
+    /** 블록 레지스트리 객체 — 값(블록 표)은 처음 읽을 때 만든다. 블록 클래스의 초기화가 BuiltInRegistries.BLOCK 을 읽어도 비어 있지 않게(바닐라 부트스트랩 순서). */
+    private static final NmsDefaultedRegistry<Block> REGISTRY = new NmsDefaultedRegistry<>(Registries.BLOCK, ResourceLocation.withDefaultNamespace("air"));
+    private static volatile Thread building;
+
+    static {
+        REGISTRY.fillUntil(r -> {
+            if (building == Thread.currentThread()) return false;   // 블록 표를 만드는 도중(블록 클래스 초기화가 레지스트리를 읽음) — 그때까지 넣은 것만
+            table();
+            return true;
+        }, NmsBlocks.class);   // 표 만들기와 같은 잠금(엇갈린 잠금 순서 없게)
+    }
+
     private static volatile Table table;
 
     private static Table table() {
@@ -84,14 +96,21 @@ public final class NmsBlocks {
         if (t == null) {
             synchronized (NmsBlocks.class) {
                 t = table;
-                if (t == null) table = t = new Table(Furnace.server().blockTypes());
+                if (t == null) {
+                    building = Thread.currentThread();
+                    try {
+                        table = t = new Table(Furnace.server().blockTypes());
+                    } finally {
+                        building = null;
+                    }
+                }
             }
         }
         return t;
     }
 
     /** 블록 레지스트리(기본값 minecraft:air). */
-    public static DefaultedRegistry<Block> registry() { return table().registry; }
+    public static DefaultedRegistry<Block> registry() { return REGISTRY; }
 
     /** 상태 번호의 상태. 범위 밖이면 null. */
     public static BlockState state(int id) {
