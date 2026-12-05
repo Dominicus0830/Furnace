@@ -796,6 +796,57 @@ final class BodyCopies {
             "java/util/concurrent/ForkJoinPool#<init>", "java/util/concurrent/ThreadPoolExecutor#<init>", "java/util/concurrent/ScheduledThreadPoolExecutor#<init>",
             "java/util/Timer#<init>");
 
+    /**
+     * 12-05 레지스트리 연결: 서버 값으로 만든 손 레지스트리 가운데 같은 이름이면 서버 값을 돌려주는 것(BuiltInRegistries 필드 이름).
+     * 데이터 컴포넌트 종류는 뺀다 — 서버에 이어지지 않은 종류(Raw)는 Paper 가 만든 코덱 있는 종류와 값 형식이 달라 실행 때 거절된다.
+     */
+    static final Set<String> CONNECTED_REGISTRIES = Set.of("BLOCK", "ITEM", "ENTITY_TYPE", "FLUID", "BLOCK_ENTITY_TYPE", "SOUND_EVENT", "MOB_EFFECT",
+            "ATTRIBUTE", "PARTICLE_TYPE", "POINT_OF_INTEREST_TYPE", "VILLAGER_TYPE", "VILLAGER_PROFESSION", "CAT_VARIANT", "FROG_VARIANT",
+            "MAP_DECORATION_TYPE", "CHUNK_STATUS");
+    private static final String BUILT_IN_REGISTRIES = "net/minecraft/core/registries/BuiltInRegistries";
+
+    /** 분석 중인 몸통(조각이 Registry.register 를 곧바로 부를 때 어느 레지스트리인지 본다). */
+    private MethodNode sliceBody;
+
+    /**
+     * 내장 레지스트리 부트스트랩 람다(BuiltInRegistries 의 {@code registry -> X.FIRST}): 그 GETSTATIC 은 값을 쓰려는 것이 아니라 X 의 클래스 초기화
+     * (등록)를 일으키려는 것이다 — 그 필드가 비어 있어도(조각이 안 옮겨짐) 람다는 옮긴다. 아니면 클래스의 첫 상수 하나 때문에 레지스트리 전체가 빠진다.
+     */
+    private static boolean bootstrapTrigger(Key self) {
+        return self.owner().equals(BUILT_IN_REGISTRIES) && isLambda(self) && self.desc().equals("(Lnet/minecraft/core/Registry;)Ljava/lang/Object;");
+    }
+
+    private static boolean registryWrite(String owner, String name) { return owner.equals("net/minecraft/core/Registry") && name.startsWith("register"); }
+
+    /**
+     * 몸통 mn 이 부르는 Registry.register* 가 클래스 초기화에서 돌아도 되는가(되면 null). 그 몸통이 읽는 BuiltInRegistries 필드가 모두
+     * shim 이 Paper 조각으로 만드는 레지스트리(껍데기 필드 — NmsBootstrapRegistry, 바닐라 번호에 넣는다)이거나 서버 값에 잇는 손 레지스트리여야 한다.
+     * 레지스트리를 인자로 받는 몸통(어느 레지스트리인지 모름)은 막는다.
+     */
+    private String registryWriteDenied(MethodNode mn) {
+        Model bm = model(BUILT_IN_REGISTRIES);
+        boolean any = false;
+        for (AbstractInsnNode in : mn.instructions) {
+            if (!(in instanceof FieldInsnNode fi) || fi.getOpcode() != Opcodes.GETSTATIC || !fi.owner.equals(BUILT_IN_REGISTRIES)) continue;
+            any = true;
+            boolean shell = bm != null && bm.shellFields.contains(fi.name + ":" + fi.desc);
+            if (!shell && !CONNECTED_REGISTRIES.contains(fi.name)) return "registers into a game registry at class initialization";
+        }
+        if (any || registryBootstrap(mn)) return null;
+        return "registers into a game registry at class initialization";
+    }
+
+    /** 바닐라 레지스트리 부트스트랩 꼴 static bootstrap(Registry): BuiltInRegistries 조각이 부트스트랩으로 넘기고, shim 은 처음 읽을 때 그 레지스트리로 부른다. */
+    private static boolean registryBootstrap(MethodNode mn) {
+        return (mn.access & Opcodes.ACC_STATIC) != 0 && mn.name.equals("bootstrap") && mn.desc.startsWith("(Lnet/minecraft/core/Registry;)");
+    }
+
+    /** shim 에 던지는 껍데기가 아닌 몸통이 있는 메서드인가(손 shim·채움·연결 — 몸통 복사 후보는 아니다). */
+    private boolean liveInShim(String owner, String nameDesc) {
+        Model m = model(owner);
+        return m != null && (m.inOut || m.hand) && m.methods.containsKey(nameDesc) && !m.shellMethods.contains(nameDesc);
+    }
+
     private final Map<String, String> effectMemo = new HashMap<>();
     private final Set<String> effectStack = new HashSet<>();
     private boolean effectHitStack;
@@ -804,11 +855,14 @@ final class BodyCopies {
      * 이 호출이 (Paper 몸통을 따라가면) 게임 레지스트리에 등록하거나 스레드·실행기를 만드는가 — 그 이유(아니면 null).
      * 되부름 고리에 걸린 중간 결과는 기억하지 않는다(나쁜 결과는 언제나 기억).
      */
-    private String effects(String owner, String name, String desc) {
-        if (owner.equals("net/minecraft/core/Registry") && name.startsWith("register")) return "registers into a game registry at class initialization";
+    private String effects(String owner, String name, String desc) { return effects(owner, name, desc, false); }
+
+    /** boot: 레지스트리 부트스트랩({@code static bootstrap(Registry)}) 안 — 거기서의 등록은 shim 이 처음 읽을 때 부트스트랩 문맥으로 받는다. */
+    private String effects(String owner, String name, String desc, boolean boot) {
         if (INIT_DENIED.contains(owner + "#" + name) || INIT_DENIED.contains(owner + "#*")) return "starts threads or executors at class initialization";
         if (!copyScope(owner)) return null;
-        String id = owner + "#" + name + desc;
+        if (liveInShim(owner, name + desc)) return null;   // shim 에 몸통이 있다(손·채움·연결) — 실행 때 도는 것은 그 몸통이지 Paper 몸통이 아니다
+        String id = owner + "#" + name + desc + (boot ? "#boot" : "");
         if (effectMemo.containsKey(id)) return effectMemo.get(id);
         if (!effectStack.add(id)) {
             effectHitStack = true;
@@ -824,8 +878,9 @@ final class BodyCopies {
             if (lib != null) r = "uses a library that may be missing at runtime (class initialization)";
         }
         if (mn != null && r == null) {
+            boot |= registryBootstrap(mn);
             for (AbstractInsnNode in : mn.instructions) {
-                if (in instanceof MethodInsnNode mi) r = effects(mi.owner, mi.name, mi.desc);
+                if (in instanceof MethodInsnNode mi) r = registryWrite(mi.owner, mi.name) ? (boot ? null : registryWriteDenied(mn)) : effects(mi.owner, mi.name, mi.desc, boot);
                 if (r != null) break;
             }
         }
@@ -991,6 +1046,7 @@ final class BodyCopies {
             return d;
         }
         if (!sameAsVanilla(k, mn)) paperDiffers++;
+        sliceBody = mn;
         if (isSlice(k)) {
             String lib = missingLib(mn);
             if (lib != null) {
@@ -1053,6 +1109,13 @@ final class BodyCopies {
             return;
         }
         if (isSlice(self) && isLogUtils(owner, name, desc)) return;   // sliceCode 가 LoggerFactory.getLogger(자기 클래스) 로 바꾼다
+        if (isSlice(self) && registryWrite(owner, name)) {
+            String e = registryWriteDenied(sliceBody);
+            if (e != null) {
+                d.dead(e, owner + "#" + name + desc);
+                return;
+            }
+        }
         if (isSlice(self)) {
             String e = effects(owner, name, desc);
             if (e != null) {
@@ -1219,7 +1282,7 @@ final class BodyCopies {
         if (m.library) return;
         if (isStatic) {
             if (m.initTrap) d.dead("class initialization throws", f.owner);
-            else if (m.shellFields.contains(name + ":" + desc)) {
+            else if (m.shellFields.contains(name + ":" + desc) && !bootstrapTrigger(self)) {
                 Key s = fieldSlice.get(f.owner + "." + name + ":" + desc);
                 if (s == null || !(alive.contains(s) || deps.containsKey(s))) {
                     if (!neverWritten(f.owner, name, desc)) d.dead("static field without a value", f.owner + "." + name + ":" + desc);
@@ -1848,6 +1911,11 @@ final class BodyCopies {
         blockers.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(2000)
                 .forEach(x -> bl.append(x.getValue()).append('\t').append(x.getKey()).append('\n'));
         Files.writeString(dir.resolve("body-copies-blockers.tsv"), bl.toString(), StandardCharsets.UTF_8);
+        // 멤버마다 빠진 까닭(직접 원인) — 한 클래스·레지스트리가 왜 안 옮겨졌는지 거슬러 볼 때
+        StringBuilder rm = new StringBuilder("# member\treason\tblocking member — build output only, never commit\n");
+        removedWhy.entrySet().stream().sorted(Map.Entry.comparingByKey(java.util.Comparator.comparing(Key::id)))
+                .forEach(x -> rm.append(x.getKey().id()).append('\t').append(x.getValue()).append('\t').append(removedOn.getOrDefault(x.getKey(), "-")).append('\n'));
+        Files.writeString(dir.resolve("body-copies-removed.tsv"), rm.toString(), StandardCharsets.UTF_8);
         // 뿌리 원인: "복사 안 된 멤버 의존" 사슬을 거슬러 처음 막힌 멤버와 그 이유로 모은다(무엇을 풀면 몇 개가 함께 풀리나).
         Map<String, Key> byId = new HashMap<>();
         for (Key k : removedWhy.keySet()) byId.put(k.id(), k);

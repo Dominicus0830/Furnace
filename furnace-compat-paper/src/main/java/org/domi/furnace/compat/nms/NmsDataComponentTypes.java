@@ -23,10 +23,21 @@ public final class NmsDataComponentTypes {
             synchronized (NmsDataComponentTypes.class) {
                 r = registry;
                 if (r == null) {
-                    r = new NmsMappedRegistry<>(Registries.DATA_COMPONENT_TYPE);
-                    var ids = Furnace.server().gameRegistries().builtIn("minecraft:data_component_type");
-                    if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the data component type registry list");
-                    for (String id : ids) r.add(ResourceLocation.parse(id), DataComponents.furnaceRegister(id));
+                    r = new NmsMappedRegistry<>(Registries.DATA_COMPONENT_TYPE) {
+                        // 서버에 이어지지 않은 종류(Raw)는 Paper 가 만든 코덱 있는 종류와 값 형식이 달라 잇지 않는다 — 바닐라 얼린 레지스트리처럼 거절
+                        @Override
+                        protected net.minecraft.core.Holder.Reference<DataComponentType<?>> bootstrapRegister(net.minecraft.resources.ResourceKey<DataComponentType<?>> k, DataComponentType<?> value) {
+                            var h = super.bootstrapRegister(k, value);
+                            if (h.value() instanceof DataComponents.Raw) throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
+                            return h;
+                        }
+                    };
+                    // 레지스트리 객체를 먼저 두고 값은 처음 읽을 때 만든다 — 값 클래스의 초기화가 BuiltInRegistries 필드를 읽어도 빈 값이 아니게(바닐라 부트스트랩 순서)
+                    r.fillOnFirstRead(reg -> {
+                        var ids = Furnace.server().gameRegistries().builtIn("minecraft:data_component_type");
+                        if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the data component type registry list");
+                        for (String id : ids) reg.add(ResourceLocation.parse(id), DataComponents.furnaceRegister(id));
+                    });
                     registry = r;
                 }
             }

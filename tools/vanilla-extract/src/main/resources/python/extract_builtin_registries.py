@@ -21,6 +21,8 @@ REGS = ['minecraft:block', 'minecraft:item', 'minecraft:entity_type', 'minecraft
         # 입자 종류(엔티티 데이터 칸 particle·particles)
         'minecraft:particle_type']
 reports = json.load(open(sys.argv[1]))
+# 나머지 내장 레지스트리 전부(이름순) — 호환 계층이 Paper 몸통으로 만든 등록 값을 바닐라 번호로 넣는다(레지스트리 등록 연결)
+REGS += sorted(k for k in reports if k not in REGS and k != 'minecraft:block_entity_type')   # 블록 엔티티 종류는 서버 코드 표(GameRegistriesImpl)
 with open(sys.argv[2], 'w', encoding='utf-8') as out:
     out.write('# 자동 생성: tools/vanilla-data/extract_builtin_registries.py (바닐라 %s reports/registries.json). 직접 수정하지 말 것.\n' % sys.argv[3])
     for reg in REGS:

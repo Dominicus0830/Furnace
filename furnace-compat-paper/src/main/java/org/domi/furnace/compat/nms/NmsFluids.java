@@ -27,10 +27,13 @@ public final class NmsFluids {
                 r = registry;
                 if (r == null) {
                     r = new NmsDefaultedRegistry<>(Registries.FLUID, ResourceLocation.withDefaultNamespace("empty"));
-                    List<String> ids = Furnace.server().gameRegistries().builtIn("minecraft:fluid");
-                    List<String> want = List.of("minecraft:empty", "minecraft:flowing_water", "minecraft:water", "minecraft:flowing_lava", "minecraft:lava");
-                    if (!ids.equals(want)) throw new IllegalStateException("the fluid registry differs from vanilla 1.21.1: " + ids);
-                    for (String id : ids) r.add(ResourceLocation.parse(id), byKey(id));
+                    // 레지스트리 객체를 먼저 두고 값은 처음 읽을 때 만든다 — 값 클래스의 초기화가 BuiltInRegistries 필드를 읽어도 빈 값이 아니게(바닐라 부트스트랩 순서)
+                    r.fillOnFirstRead(reg -> {
+                        List<String> ids = Furnace.server().gameRegistries().builtIn("minecraft:fluid");
+                        List<String> want = List.of("minecraft:empty", "minecraft:flowing_water", "minecraft:water", "minecraft:flowing_lava", "minecraft:lava");
+                        if (!ids.equals(want)) throw new IllegalStateException("the fluid registry differs from vanilla 1.21.1: " + ids);
+                        for (String id : ids) reg.add(ResourceLocation.parse(id), byKey(id));
+                    });
                     registry = r;
                 }
             }
