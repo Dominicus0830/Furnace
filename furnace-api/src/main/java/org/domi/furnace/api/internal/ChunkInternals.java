@@ -1133,6 +1133,11 @@ public interface ChunkInternals {
         /** 엔티티 난수 보기(바닐라 {@code Entity.random} — 호환 필드 리다이렉트). 돌려줌: {@link EntityRandomView}(서버 엔티티의 난수 그 자체, 사본 아님). */
         record GetRandom() implements EntityEdit {}
 
+        /** 몹 두뇌 조작({@link BrainEdit} — 바닐라 {@code Brain} 의 같은 이름 메서드, 호환 {@code LivingEntity.brain}). 서버 몹(두뇌가 있는 엔티티)만, 아니면 IllegalArgumentException. 돌려줌: 조작마다 다르다. */
+        record OnBrain(BrainEdit edit) implements EntityEdit {
+            public OnBrain { java.util.Objects.requireNonNull(edit, "edit"); }
+        }
+
         /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
         record SetNamedField(String key, Object value) implements EntityEdit, EntityOp {
             public SetNamedField {
@@ -1154,6 +1159,103 @@ public interface ChunkInternals {
                     value = v.clone();
                 }
             }
+        }
+    }
+
+    /**
+     * 몹 두뇌 조작 하나({@link EntityEdit.OnBrain}). 기억·활동 이름은 레지스트리 이름({@code "minecraft:walk_target"}). 기억 값은 {@link BrainValue} 의 중립 꼴
+     * (상자 원시값·UUID·{@code List<UUID>} 는 그대로).
+     */
+    sealed interface BrainEdit {
+        /** 바닐라 {@code getMemory}. 돌려줌: 등록 안 된 기억이면 null, 아니면 {@link BrainSlot}. */
+        record GetMemory(String memory) implements BrainEdit {
+            public GetMemory { java.util.Objects.requireNonNull(memory, "memory"); }
+        }
+
+        /**
+         * 바닐라 {@code setMemoryInternal}: 등록 안 된 기억이면 아무 일도 없고, 값이 빈 모음이면 지운다. value null 은 지우기, ttl {@code Long.MAX_VALUE} 는 만료 없음
+         * ({@code ExpirableValue.of(v)}). 서버에서 찾을 수 없는 엔티티·서버 안쪽 값은 IllegalArgumentException. 돌려줌: null.
+         */
+        record SetMemory(String memory, Object value, long ttl) implements BrainEdit {
+            public SetMemory { java.util.Objects.requireNonNull(memory, "memory"); }
+        }
+
+        /** 바닐라 {@code clearMemories}(등록은 남기고 값만 비운다). 돌려줌: null. */
+        record ClearMemories() implements BrainEdit {}
+
+        /** 돌려줌: 등록된 기억 이름 목록({@code List<String>}). */
+        record MemoryNames() implements BrainEdit {}
+
+        /** 돌려줌: {@link BrainActivities}. */
+        record GetActivities() implements BrainEdit {}
+
+        /** 바닐라 {@code Sensor.<판정>(이 몹, 대상)}: 공격 목표 기억이 대상이면 투명 무시 조건. 돌려줌: Boolean. 대상이 월드에 없으면 거짓. */
+        record Targetable(java.util.UUID target, TargetTest test) implements BrainEdit {
+            public Targetable {
+                java.util.Objects.requireNonNull(target, "target");
+                java.util.Objects.requireNonNull(test, "test");
+            }
+        }
+
+        /** 활동 바꾸기(바닐라 같은 이름 메서드). 돌려줌: null. 이 판에 없는 활동 이름은 IllegalArgumentException. */
+        record SetActivity(ActivityOp op, java.util.List<String> activities, long dayTime, long gameTime) implements BrainEdit {
+            public SetActivity {
+                java.util.Objects.requireNonNull(op, "op");
+                activities = java.util.List.copyOf(activities);
+            }
+        }
+    }
+
+    /** 감지 판정(바닐라 {@code Sensor} 정적 메서드)의 종류: isEntityTargetable·isEntityAttackable·isEntityAttackableIgnoringLineOfSight. */
+    enum TargetTest { TARGETABLE, ATTACKABLE, ATTACKABLE_IGNORING_LINE_OF_SIGHT }
+
+    /** {@link BrainEdit.SetActivity} 의 바닐라 메서드: setActiveActivityIfPossible(활동 하나)·setActiveActivityToFirstValid·useDefaultActivity·setDefaultActivity(하나)·setCoreActivities·updateActivityFromSchedule(시간 둘). */
+    enum ActivityOp { IF_POSSIBLE, FIRST_VALID, USE_DEFAULT, SET_DEFAULT, SET_CORE, FROM_SCHEDULE }
+
+    /** 등록된 기억 하나: 값이 있는가, 중립 값(없으면 null), 남은 틱(바닐라 {@code getTimeUntilExpiry} — 값 없으면 0). */
+    record BrainSlot(boolean present, Object value, long timeToLive) {}
+
+    /** 두뇌 활동 상태: 켜진 활동(서버 순서)·핵심 활동·기본 활동. */
+    record BrainActivities(java.util.List<String> active, java.util.List<String> core, String defaultActivity) {}
+
+    /** 두뇌 기억 값의 중립 꼴(서버 값 ↔ NMS 값). Boolean·Integer·Long·UUID·{@code List<UUID>} 는 이 꼴 없이 그대로 오간다. */
+    sealed interface BrainValue {
+        /** {@code Unit} 값(표시만 하는 기억). */
+        record Flag() implements BrainValue {}
+
+        /** API 로 옮기지 않는 서버 안쪽 값(길·피해 원인 등). 읽기만 — 값이 "있다"는 것은 알 수 있다. */
+        record Opaque(String kind) implements BrainValue {}
+
+        /** 엔티티 하나(같은 레벨). */
+        record EntityRef(java.util.UUID id) implements BrainValue {
+            public EntityRef { java.util.Objects.requireNonNull(id, "id"); }
+        }
+
+        /** 엔티티 목록. visible 이 null 이 아니면 바닐라 {@code NearestVisibleLivingEntities}(가까운 것 전부와 그 가운데 보이는 것). */
+        record Entities(java.util.List<java.util.UUID> nearby, java.util.List<java.util.UUID> visible) implements BrainValue {
+            public Entities {
+                nearby = java.util.List.copyOf(nearby);
+                visible = visible == null ? null : java.util.List.copyOf(visible);
+            }
+        }
+
+        record Pos(int x, int y, int z) implements BrainValue {}
+
+        record GlobalPos(String dimension, int x, int y, int z) implements BrainValue {
+            public GlobalPos { java.util.Objects.requireNonNull(dimension, "dimension"); }
+        }
+
+        /** {@code List<GlobalPos>}(set 거짓) 또는 {@code Set<GlobalPos>}(set 참, 넣은 순서). */
+        record GlobalPositions(java.util.List<GlobalPos> positions, boolean set) implements BrainValue {
+            public GlobalPositions { positions = java.util.List.copyOf(positions); }
+        }
+
+        /** 바닐라 {@code PositionTracker}: entity 가 있으면 {@code EntityTracker(entity, eyes)}, 없으면 그 자리의 {@code BlockPosTracker}(x·y·z 는 currentPosition). */
+        record Tracker(java.util.UUID entity, boolean eyes, double x, double y, double z) implements BrainValue {}
+
+        /** 바닐라 {@code WalkTarget}. */
+        record Walk(Tracker target, float speed, int closeEnough) implements BrainValue {
+            public Walk { java.util.Objects.requireNonNull(target, "target"); }
         }
     }
 

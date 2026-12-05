@@ -18,6 +18,9 @@ public final class EntityTracker implements PositionTracker {
 
     public Targetable getEntity() { return entity; }
 
+    /** 눈높이를 따라가는가(호환 두뇌 다리가 NMS EntityTracker 를 같게 만든다). */
+    public boolean tracksEyeHeight() { return trackEyeHeight; }
+
     @Override
     public double[] currentPosition() { return new double[] {entity.x(), trackEyeHeight ? entity.eyeY() : entity.y(), entity.z()}; }
 

@@ -216,7 +216,6 @@ final class ShimSpec {
             if (cur == null) throw err(file, no, "member line before any class line: " + t);
             Member m = member(imports, t, file, no);
             if (curRef && m.body() != Body.DECLARE) throw err(file, no, "ref members are names only (the full shell, fills and links decide the bodies): " + t);
-            if (curRef && m.name().equals("<init>")) throw err(file, no, "ref lines do not list constructors (hand code cannot build a full-shell object): " + t);
             cur.add(m);
         }
         if (cur != null) put(new Cls(curName, curOwner, List.copyOf(cur), file, curLine, curRef));
