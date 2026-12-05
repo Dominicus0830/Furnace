@@ -1191,10 +1191,25 @@ F	net/minecraft/world/entity/vehicle/VehicleEntity	DATA_ID_HURTDIR	Lnet/minecraf
 C	net/minecraft/world/flag/FeatureElement	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/food/FoodData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/AbstractContainerMenu	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/AnvilMenu	33	net/minecraft/world/inventory/ItemCombinerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/BeaconMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/BrewingStandMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/CartographyTableMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/ChestMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/ContainerListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/CrafterMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	net/minecraft/world/inventory/ContainerListener	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CraftingContainer	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/DispenserMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/EnchantmentMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/GrindstoneMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/HopperMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/ItemCombinerMenu	1057	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/LecternMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/LoomMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/MenuConstructor	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/world/inventory/MenuConstructor	Ljava/lang/FunctionalInterface;
 C	net/minecraft/world/inventory/MenuType	33	java/lang/Object	net/minecraft/world/flag/FeatureElement	<T:Lnet/minecraft/world/inventory/AbstractContainerMenu;>Ljava/lang/Object;Lnet/minecraft/world/flag/FeatureElement;	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/MerchantMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/RecipeBookMenu	1057	net/minecraft/world/inventory/AbstractContainerMenu	-	<I::Lnet/minecraft/world/item/crafting/RecipeInput;R::Lnet/minecraft/world/item/crafting/Recipe<TI;>;>Lnet/minecraft/world/inventory/AbstractContainerMenu;	-	paper-server-1.21.1
 M	net/minecraft/world/inventory/RecipeBookMenu	clearCraftingContent	()V	1025	-
 M	net/minecraft/world/inventory/RecipeBookMenu	fillCraftSlotsStackedContents	(Lnet/minecraft/world/entity/player/StackedContents;)V	1025	-
@@ -1212,8 +1227,11 @@ F	net/minecraft/world/inventory/RecipeBookType	CRAFTING	Lnet/minecraft/world/inv
 F	net/minecraft/world/inventory/RecipeBookType	FURNACE	Lnet/minecraft/world/inventory/RecipeBookType;	16409	-
 F	net/minecraft/world/inventory/RecipeBookType	SMOKER	Lnet/minecraft/world/inventory/RecipeBookType;	16409	-
 C	net/minecraft/world/inventory/RecipeCraftingHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/ShulkerBoxMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/Slot	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/SmithingMenu	33	net/minecraft/world/inventory/ItemCombinerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/StackedContentsCompatible	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/StonecutterMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/AirItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/AnimalArmorItem	33	net/minecraft/world/item/ArmorItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ArmorItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
@@ -2333,6 +2351,8 @@ H	net/minecraft/world/entity/vehicle/ContainerEntity	position	()Lnet/minecraft/w
 H	net/minecraft/world/entity/vehicle/ContainerEntity	setLootTable	(Lnet/minecraft/resources/ResourceKey;)V	1025	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;)V
 H	net/minecraft/world/entity/vehicle/ContainerEntity	setLootTableSeed	(J)V	1025	-
 H	net/minecraft/world/flag/FeatureElement	requiredFeatures	()Lnet/minecraft/world/flag/FeatureFlagSet;	1025	-
+H	net/minecraft/world/inventory/ContainerListener	dataChanged	(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V	1025	-
+H	net/minecraft/world/inventory/ContainerListener	slotChanged	(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;)V	1025	-
 H	net/minecraft/world/inventory/CraftingContainer	getHeight	()I	1025	-
 H	net/minecraft/world/inventory/CraftingContainer	getItems	()Ljava/util/List;	1025	()Ljava/util/List<Lnet/minecraft/world/item/ItemStack;>;
 H	net/minecraft/world/inventory/CraftingContainer	getWidth	()I	1025	-

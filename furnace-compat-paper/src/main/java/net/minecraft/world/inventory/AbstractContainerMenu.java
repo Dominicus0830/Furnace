@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
  * </ul>
  */
 @org.domi.furnace.compat.nms.NmsInheritable
-public abstract class AbstractContainerMenu {
+public abstract class AbstractContainerMenu implements org.domi.furnace.compat.nms.port.PortMenuPeer {
 
     public static final int SLOT_CLICKED_OUTSIDE = -999;
     public static final int QUICKCRAFT_TYPE_CHARITABLE = 0;
@@ -30,17 +30,37 @@ public abstract class AbstractContainerMenu {
     private final MenuType<?> menuType;
     private ItemStack carried = ItemStack.EMPTY;
     private int stateId;
+    /** 서버가 연 창의 보기면 그 끈(번호 0 인벤토리 창은 하위 클래스가 따로 쥔다), 아니면 null. */
+    private final org.domi.furnace.compat.nms.NmsMenus.Mirror mirror;
 
     protected AbstractContainerMenu(MenuType<?> menuType, int containerId) {
         this.menuType = menuType;
         this.containerId = containerId;
+        this.mirror = null;
     }
 
-    /** 생성기 전용 생성자: 생성 하위 클래스(RecipeBookMenu 등)가 부른다. 창 상태는 쓰지 않는다. */
+    /**
+     * 생성기 전용 생성자: 생성 하위 클래스(RecipeBookMenu·ChestMenu 등)가 부른다. 표지에 {@code NmsMenus.Mirror} 가 실려 있으면 서버가 연 창의 보기다 —
+     * 번호·종류·칸 수가 서버 창과 같고, 바닐라 종류 클래스(상자 창은 ChestMenu)의 객체라 {@code instanceof} 가 바닐라와 같다.
+     */
     protected AbstractContainerMenu(org.domi.furnace.compat.nms.ShimCtor tag) {
-        this.menuType = null;
-        this.containerId = 0;
+        if (tag.payload() instanceof org.domi.furnace.compat.nms.NmsMenus.Mirror m) {
+            this.mirror = m;
+            this.menuType = MenuType.furnaceOf(m.look().type());
+            this.containerId = m.look().containerId();
+            for (Slot s : org.domi.furnace.compat.nms.NmsMenus.slots(m.live(), m.inventory(), m.look().playerIndex())) addSlot(s);
+        } else {
+            this.mirror = null;
+            this.menuType = null;
+            this.containerId = 0;
+        }
     }
+
+    @Override
+    public org.domi.furnace.api.entity.Player furnacePortPlayer() { return mirror == null ? null : mirror.live().handle(); }
+
+    @Override
+    public int furnacePortContainerId() { return mirror == null ? containerId : mirror.live().containerId(); }
 
     protected Slot addSlot(Slot slot) {
         slot.index = slots.size();
@@ -61,13 +81,24 @@ public abstract class AbstractContainerMenu {
         return out;
     }
 
-    public ItemStack getCarried() { return carried; }
+    public ItemStack getCarried() {
+        return mirror != null ? org.domi.furnace.compat.nms.NmsMenus.carriedCopy(mirror.live().look().carried()) : carried;
+    }
 
-    public void setCarried(ItemStack stack) { this.carried = java.util.Objects.requireNonNull(stack, "stack"); }
+    public void setCarried(ItemStack stack) {
+        if (mirror != null) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#setCarried", "the item on the cursor of a window the server opened belongs to the player's connection;"
+                    + " it cannot be set from here");
+        }
+        this.carried = java.util.Objects.requireNonNull(stack, "stack");
+    }
 
-    public int getStateId() { return stateId; }
+    public int getStateId() { return mirror != null ? mirror.live().look().stateId() : stateId; }
 
     public int incrementStateId() {
+        if (mirror != null) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#incrementStateId", "the state number of a window the server opened is kept by the server");
+        }
         stateId = stateId + 1 & 32767;
         return stateId;
     }
@@ -79,10 +110,20 @@ public abstract class AbstractContainerMenu {
      * 창은 {@code UnsupportedNmsCall}(서버의 창이 아니라 Bukkit 창이 없다).
      */
     public org.bukkit.inventory.InventoryView getBukkitView() {
+        if (mirror != null) return org.domi.furnace.compat.nms.NmsMenus.bukkitView(mirror.inventory().player, mirror.live());
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#getBukkitView", "a menu object a plugin created is not a window of the server");
     }
 
-    public abstract boolean stillValid(Player player);
+    /**
+     * 바닐라에서는 추상이다. 서버가 연 창을 바닐라 창 클래스(ChestMenu 등)의 객체로 만들 때 그 생성 하위 클래스가 이 메서드를 그대로 물려받을 수 있게
+     * (생성기는 손 shim 상위의 추상 메서드를 모른다) 던지는 몸통을 둔다 — 서버 창의 유효성 판정은 서버가 쥔다.
+     */
+    public boolean stillValid(Player player) {
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#stillValid", "the validity rule of a window the server opened is kept by the server");
+    }
 
-    public abstract ItemStack quickMoveStack(Player player, int slot);
+    /** {@link #stillValid} 와 같은 까닭의 던지는 몸통: 칸을 시프트 클릭하는 규칙은 서버 창이 쥔다. */
+    public ItemStack quickMoveStack(Player player, int slot) {
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#quickMoveStack", "shift-clicking is handled by the server's own window");
+    }
 }
