@@ -97,4 +97,20 @@ class VanillaDivergenceFixesTest {
         var down = zb.calculateViewVector(90.0F, 0.0F);
         assertEquals(-1.0, down.y(), 1e-4);
     }
+
+    /** 바닐라 Entity 접근자: 거리 제곱·중력·눈높이 문턱·위치 배율(getX(scale)). */
+    @Test
+    void entityAccessors_matchVanillaFormulas() {
+        var level = new SkeletonCombatTest.ArenaLevel();
+        var zb = new Zombie(level, level.nextEntityId());
+        zb.setPos(1.0, 2.0, 3.0);
+        assertEquals(9.0 + 4.0 + 1.0, zb.distanceToSqr(4.0, 4.0, 4.0), 1e-9);
+        assertEquals(0.08, zb.getGravity(), 1e-12);
+        assertEquals(0.4, zb.getFluidJumpThreshold(), 1e-12, "눈높이가 0.4 이상이면 0.4");
+        assertEquals(1.0 + zb.bbWidth() * 0.5, zb.getX(0.5), 1e-6);
+        assertTrue(zb.canBeHitByProjectile());
+        assertTrue(zb.showVehicleHealth());
+        assertFalse(zb.isUnderWater());
+        assertFalse(zb.isInLiquid());
+    }
 }

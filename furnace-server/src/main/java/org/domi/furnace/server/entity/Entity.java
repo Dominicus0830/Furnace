@@ -376,6 +376,54 @@ public abstract non-sealed class Entity implements Rider {
     /** getViewVector(partialTick). */
     public final Vec3 getViewVector(float partialTick) { return calculateViewVector(getViewXRot(partialTick), getViewYRot(partialTick)); }
 
+    /** getX(scale)/getY(scale)/getZ(scale): 위치에서 몸 너비·높이의 scale 배만큼. */
+    public final double getX(double scale) { return x + (double) dimW * scale; }
+
+    public final double getY(double scale) { return y + (double) dimH * scale; }
+
+    public final double getZ(double scale) { return z + (double) dimW * scale; }
+
+    /** getRandomX(scale): 난수 호출 한 번(nextDouble), 바닐라와 같은 순서. */
+    public double getRandomX(double scale) { return getX((2.0 * random.nextDouble() - 1.0) * scale); }
+
+    public double getRandomY() { return getY(random.nextDouble()); }
+
+    public double getRandomZ(double scale) { return getZ((2.0 * random.nextDouble() - 1.0) * scale); }
+
+    /** canBeHitByProjectile: 살아 있고 부딪힐 수 있는가. */
+    public boolean canBeHitByProjectile() { return isAlive() && isPickable(); }
+
+    /** distanceToSqr(x, y, z). */
+    public double distanceToSqr(double px, double py, double pz) {
+        double dx = x - px, dy = y - py, dz = z - pz;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /** getFluidJumpThreshold: 눈높이가 0.4 보다 낮으면 0, 아니면 0.4. */
+    public double getFluidJumpThreshold() { return (double) dimEye < 0.4 ? 0.0 : 0.4; }
+
+    /** getDefaultGravity(기본 0)·getGravity(중력 없음이면 0). */
+    public double getDefaultGravity() { return 0.0; }
+
+    public final double getGravity() { return isNoGravity() ? 0.0 : getDefaultGravity(); }
+
+    /** isDescending·isDiscrete: 웅크리는 중인가. */
+    public boolean isDescending() { return isShiftKeyDown(); }
+
+    public boolean isDiscrete() { return isShiftKeyDown(); }
+
+    /** isInLiquid: 물·거품 기둥 또는 용암 속. */
+    public boolean isInLiquid() { return isInWaterOrBubble() || isInLava(); }
+
+    /** isUnderWater: 눈이 물에 잠겼고 물 속인가. */
+    public boolean isUnderWater() { return wasEyeInWater && isInWater(); }
+
+    /** showVehicleHealth: 살아 있는 개체(LivingEntity)면 참. */
+    public boolean showVehicleHealth() { return this instanceof LivingEntity; }
+
+    /** shouldShowName: 이름표가 늘 보이게 설정됐는가. */
+    public boolean shouldShowName() { return isCustomNameVisible(); }
+
     /** 바닐라 getEyeHeight: 지금 몸 크기의 눈높이. */
     public float eyeHeight() { return dimEye; }
 
