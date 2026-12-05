@@ -18,6 +18,13 @@ import org.bukkit.scheduler.BukkitScheduler;
 /** 서버. 호환 범위는 docs/api/compat-paper.md. */
 public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipient, net.kyori.adventure.audience.ForwardingAudience {
 
+    /** Paper: 관리자 방송을 받는 권한. */
+    String BROADCAST_CHANNEL_ADMINISTRATIVE = "bukkit.broadcast.admin";
+
+    /** Paper: 일반 방송을 받는 권한(기본값 참). */
+    String BROADCAST_CHANNEL_USERS = "bukkit.broadcast.user";
+
+
     String getName();
 
     /** 서버 버전 문자열(예: "Furnace 1.0 (MC: 1.21.1)"). */

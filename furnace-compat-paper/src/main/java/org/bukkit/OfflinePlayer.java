@@ -31,4 +31,42 @@ public interface OfflinePlayer extends ServerOperator, org.bukkit.entity.AnimalT
      */
     @Override
     io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer();
+
+    // ---- 통계(Paper OfflinePlayer — 접속 중이면 지금 통계, 아니면 저장 파일을 읽고 쓴다)
+
+    void incrementStatistic(org.bukkit.Statistic statistic);
+
+    void decrementStatistic(org.bukkit.Statistic statistic);
+
+    void incrementStatistic(org.bukkit.Statistic statistic, int amount);
+
+    void decrementStatistic(org.bukkit.Statistic statistic, int amount);
+
+    void setStatistic(org.bukkit.Statistic statistic, int newValue);
+
+    int getStatistic(org.bukkit.Statistic statistic);
+
+    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material);
+
+    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material);
+
+    int getStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material);
+
+    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount);
+
+    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount);
+
+    void setStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int newValue);
+
+    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType);
+
+    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType);
+
+    int getStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType);
+
+    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount);
+
+    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount);
+
+    void setStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int newValue);
 }

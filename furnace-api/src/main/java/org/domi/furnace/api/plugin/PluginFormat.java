@@ -93,6 +93,13 @@ public interface PluginFormat {
     default void worldsReady(org.domi.furnace.api.Furnace server) {}
 
     /**
+     * 서버 시작에서 모든 플러그인을 다 켠 직후 한 번 불린다(핫 리로드에서는 불리지 않는다). 어댑터가 자기 형식의 기본 권한 같은
+     * "플러그인을 다 켠 뒤 올리는 것"을 올리는 자리다 — Paper 는 POSTWORLD 플러그인을 다 켠 뒤 기본 권한을 올린다.
+     * 어댑터를 아직 만들지 않았으면 불리지 않는다.
+     */
+    default void pluginsEnabled(org.domi.furnace.api.Furnace server) {}
+
+    /**
      * 기본 월드 하나의 생성기·바이옴 공급자를 고른다(T-219 — Bukkit {@code bukkit.yml} {@code worlds.<이름>.generator}·{@code biome-provider}).
      * 서버 시작에서 {@link #enablesBeforeWorlds} 가 참인 플러그인을 다 켠 뒤, {@link #worldsReady} 전에, 설정이 있는 기본 월드마다 전역 스레드에서
      * 한 번 불린다. 요청에 적힌 플러그인이 이 형식의 것이면 그 몫을 맡아(claimed) 답하고, 실패 이유(플러그인이 아직 꺼져 있다 등)는 이 형식이 알린다.

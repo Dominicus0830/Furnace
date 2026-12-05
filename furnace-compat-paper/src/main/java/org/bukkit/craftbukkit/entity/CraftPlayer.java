@@ -678,4 +678,60 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
         void kickPlayer(net.minecraft.network.chat.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause);
     }
+
+    // ---- 통계(Paper CraftStatistic 과 같은 검사·문구, 서버 통계 다리)
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, 1); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, 1); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, amount); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, amount); }
+
+    @Override
+    public void setStatistic(org.bukkit.Statistic statistic, int newValue) { org.domi.furnace.compat.paper.BukkitStatistics.set(getUniqueId(), statistic, newValue); }
+
+    @Override
+    public int getStatistic(org.bukkit.Statistic statistic) { return org.domi.furnace.compat.paper.BukkitStatistics.get(getUniqueId(), statistic); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, material, 1); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, material, 1); }
+
+    @Override
+    public int getStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material) { return org.domi.furnace.compat.paper.BukkitStatistics.get(getUniqueId(), statistic, material); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, material, amount); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, material, amount); }
+
+    @Override
+    public void setStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int newValue) { org.domi.furnace.compat.paper.BukkitStatistics.set(getUniqueId(), statistic, material, newValue); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, entityType, 1); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, entityType, 1); }
+
+    @Override
+    public int getStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType) { return org.domi.furnace.compat.paper.BukkitStatistics.get(getUniqueId(), statistic, entityType); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, entityType, amount); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, entityType, amount); }
+
+    @Override
+    public void setStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int newValue) { org.domi.furnace.compat.paper.BukkitStatistics.set(getUniqueId(), statistic, entityType, newValue); }
 }

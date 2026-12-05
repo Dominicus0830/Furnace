@@ -487,11 +487,9 @@ public final class CraftServer implements Server {
         return null;
     }
 
+    /** Paper: {@code broadcast(message, "bukkit.broadcast.user")} — 기본값 참인 Bukkit 기본 권한이라 접속자 전원과 콘솔이 받는다. */
     @Override
-    public int broadcastMessage(String message) {
-        f().broadcast(Compat.text(message));   // Paper: legacySection().deserialize — 주소 링크 없음
-        return f().onlinePlayers().size();
-    }
+    public int broadcastMessage(String message) { return broadcast(message, BROADCAST_CHANNEL_USERS); }
 
     /** Paper: § 글을 컴포넌트로 풀어(주소 링크 없음) {@link #broadcast(net.kyori.adventure.text.Component, String)} 로. */
     @Override
@@ -499,15 +497,9 @@ public final class CraftServer implements Server {
         return broadcast(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(message), permission);
     }
 
-    /**
-     * 모두에게 알린다. Paper 는 broadcast(message, "bukkit.broadcast.user") 인데 Furnace 에는 Bukkit 기본 권한(bukkit.broadcast.*)이 아직 없어
-     * {@link #broadcastMessage(String)} 와 같은 길(접속자 전원 + 콘솔 기록)로 보낸다.
-     */
+    /** Paper: {@code broadcast(message, "bukkit.broadcast.user")}. */
     @Override
-    public int broadcast(net.kyori.adventure.text.Component message) {
-        f().broadcast(org.domi.furnace.compat.paper.AdventureBridge.textOrEmpty(message));
-        return f().onlinePlayers().size();
-    }
+    public int broadcast(net.kyori.adventure.text.Component message) { return broadcast(message, BROADCAST_CHANNEL_USERS); }
 
     /**
      * CraftBukkit 처럼 그 권한을 구독한 대상(=값이 정해진 대상) 가운데 권한이 참인 발신자(명령 블록 제외)에게만 보낸다 — 그래서 등록되지 않은 권한이면
