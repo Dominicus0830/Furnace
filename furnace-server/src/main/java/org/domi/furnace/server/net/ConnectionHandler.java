@@ -127,6 +127,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private final byte[] verifyToken = java.nio.ByteBuffer.allocate(4).putInt(new java.security.SecureRandom().nextInt()).array();
     private boolean statusHandled;
     private boolean clientAllowsListing = true;
+    // 바닐라 ClientInformation 기본값(createDefault): 요청 시야 2·채팅 색 켬·텍스트 필터 끔 — 클라 정보를 받기 전에도 같은 값
+    private int clientRawViewDistance = 2;
+    private boolean clientChatColors = true;
+    private boolean clientTextFiltering = false;
     private volatile String clientLocale = "en_us";
     private volatile int clientSkinParts, clientMainArm = 1;   // ClientInformation 의 스킨 부위·주 손(플레이어 생성 전에도 받는다)
     private int chatVisibility = org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_FULL;
@@ -1153,23 +1157,26 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void readClientInformation(ChannelHandlerContext ctx, ByteBuf frame) {
         String locale;
         int vd, chatMode, skinParts, mainArm;
-        boolean listing;
+        boolean listing, colors, filtering;
         try {
             locale = Types.readString(frame, 16);                 // locale(en_us 등)
             vd = frame.readByte();                                // view distance (chunks)
             chatMode = Types.readVarInt(frame);                   // chat mode: 0 전부, 1 시스템만, 2 숨김
             if (chatMode < 0 || chatMode > 2) throw new IndexOutOfBoundsException("chat visibility " + chatMode);
-            frame.readBoolean();                                  // chat colors
+            colors = frame.readBoolean();                         // chat colors
             skinParts = frame.readUnsignedByte();                 // displayed skin parts(겉옷·겉머리 등 비트)
             mainArm = Types.readVarInt(frame);                    // main hand: 0 왼손, 1 오른손
             if (mainArm < 0 || mainArm > 1) throw new IndexOutOfBoundsException("main hand " + mainArm);
-            frame.readBoolean();                                  // text filtering
+            filtering = frame.readBoolean();                      // text filtering
             listing = frame.readBoolean();                        // 서버 목록(상태 응답 sample)에 이름 공개 허용
         } catch (RuntimeException e) {
             protocolError(ctx, "Client Information", e);
             return;
         }
         this.clientLocale = locale;
+        this.clientRawViewDistance = vd;
+        this.clientChatColors = colors;
+        this.clientTextFiltering = filtering;
         this.clientViewDistance = Math.max(Config.MIN_VIEW_DISTANCE, Math.min(Config.MAX_VIEW_DISTANCE, vd));
         this.chatVisibility = chatMode;
         this.clientSkinParts = skinParts;
@@ -1183,6 +1190,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             p.chat().visibility(chatVisibility);
             p.clientOptions(clientSkinParts, clientMainArm);
             p.allowsListing(clientAllowsListing);
+            p.clientInfoRaw(clientRawViewDistance, clientChatColors, clientTextFiltering);
         }
     }
 
@@ -1539,6 +1547,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // 바닐라 placeNewPlayer 처럼 레벨 정보(보더·시간·인벤토리)를 보내기 전에 접속자 목록에 올린다 — 명령·방송이 곧바로 이 플레이어를 본다.
         p.profileProperties(profileProperties);
         p.allowsListing(clientAllowsListing);
+        p.clientInfoRaw(clientRawViewDistance, clientChatColors, clientTextFiltering);
         if (login.core != null) {
             org.domi.furnace.server.ServerCore core0 = login.core;
             p.chat(new org.domi.furnace.server.chat.PlayerChatState(playerUuid, core0::enforceSecureProfile));
