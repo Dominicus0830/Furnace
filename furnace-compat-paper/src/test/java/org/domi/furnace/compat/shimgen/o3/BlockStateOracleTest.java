@@ -188,6 +188,11 @@ class BlockStateOracleTest {
                 System.out.println("[block-state-oracle] block properties: " + vProps.size() + " differ=" + propDiff.size());
                 assertTrue(vProps.size() > 1000 && vProps.stream().noneMatch(l -> l.contains("THREW")), "vanilla properties coverage");
                 assertEquals(List.of(), propDiff.subList(0, Math.min(40, propDiff.size())), "block properties that differ");
+                // 상태 어긋남(BlockStateBase.offsetFunction 리다이렉트)·블록 requiredFeatures: 블록마다 같아야 한다
+                String vOff = v.call("stateOffsets"), sOff = s.call("stateOffsets");
+                System.out.println("[block-state-oracle] state offsets: " + vOff.split("\n").length + " same=" + vOff.equals(sOff));
+                assertTrue(vOff.split("\n").length > 1000 && !vOff.contains("THREW") && vOff.contains("true "), "vanilla offsets coverage");
+                assertEquals(vOff, sOff, "state offsets and block required features");
                 // 블록 코덱(손 Block(Properties) 생성자 위로 복사된 하위 블록 생성자·정적 CODEC): 블록마다 codec() 필드 이름이 같아야 한다
                 // 아직 복사되지 않은 코덱(shim 쪽 THREW — 정적 CODEC 이 손 shim 에 없는 필드 등에 막힘)은 세기만 하고, 나온 코덱은 모두 같아야 한다
                 List<String> vCodec = List.of(v.call("codecKeys").split("\n")), sCodec = List.of(s.call("codecKeys").split("\n"));
