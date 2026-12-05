@@ -162,6 +162,13 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   targetSelector = @hand
   isNoAi -> @hand read=owner
   setNoAi -> @hand write
+  # 길찾기(entity-navigation.spec): 서버 몹 길찾기에 잇는 보기
+  navigation => org.domi.furnace.compat.nms.NmsEntityFields.navigation read=owner
+  getNavigation -> @hand read=owner
+  # 공격 대상(서버 몹의 target — 월드 밖 몹은 setTarget 이 UnsupportedNmsCall)
+  getTarget -> @hand read=owner
+  setTarget(Lnet/minecraft/world/entity/LivingEntity;)V -> @hand write
+  setTarget(Lnet/minecraft/world/entity/LivingEntity;Lorg/bukkit/event/entity/EntityTargetEvent$TargetReason;Z)Z -> @hand write
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   ambientSoundTime:I => server read=owner write
   persistenceRequired:Z => server read=owner write

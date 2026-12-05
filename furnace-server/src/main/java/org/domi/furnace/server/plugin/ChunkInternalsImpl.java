@@ -962,6 +962,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob with a brain: " + e);
                 return BrainBridge.apply(mob, b.edit());
             }
+            case EntityEdit.OnNav n -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
+                return NavBridge.apply(mob, n.edit());
+            }
             case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.SetField f -> applySetter(e, f);
             case EntityEdit.SetDataFlag f -> {
@@ -1103,6 +1107,19 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public void setNoAi(boolean noAi) {
             check();
             mob.setNoAi(noAi);
+        }
+
+        @Override
+        public boolean setTarget(java.util.UUID target, boolean plain, boolean fireEvent) {
+            check();
+            org.domi.furnace.server.entity.Targetable t = null;
+            if (target != null) {
+                var e = mob.level().entities().get(target);
+                if (e instanceof org.domi.furnace.server.entity.Targetable te && !e.isRemoved()) t = te;
+                else t = mob.level().playerByUuid(target);
+                if (t == null) throw new IllegalArgumentException("no living entity " + target + " in the mob's level");
+            }
+            return plain ? mob.setTarget(t) : mob.setTarget(t, fireEvent);
         }
 
         @Override
@@ -3039,6 +3056,153 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
         @Override
         public int hashCode() { return System.identityHashCode(behavior); }
+    }
+
+    /** 몹 길찾기 조작(NavEdit — 호환 {@code Mob.navigation}): 서버 몹의 지금 길찾기 객체(바닐라 navigation 필드)에서. */
+    static final class NavBridge {
+        private NavBridge() {}
+
+        static Object apply(org.domi.furnace.server.entity.Mob mob, ChunkInternals.NavEdit edit) {
+            var nav = mob.navigationField();
+            if (nav == null) throw new IllegalArgumentException("mob has no navigation: " + mob.type().name());
+            var ground = nav instanceof org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation g ? g : null;
+            switch (edit) {
+                case ChunkInternals.NavEdit.Kind k -> {
+                    return switch (nav) {
+                        case org.domi.furnace.server.entity.ai.navigation.WallClimberNavigation w -> "wall_climber";
+                        case org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation g -> "ground";
+                        case org.domi.furnace.server.entity.ai.navigation.FlyingPathNavigation f -> "flying";
+                        case org.domi.furnace.server.entity.ai.navigation.WaterBoundPathNavigation w -> "water";
+                        case org.domi.furnace.server.entity.ai.navigation.AmphibiousPathNavigation a -> "amphibious";
+                        default -> throw new IllegalArgumentException("navigation kind " + nav.getClass().getSimpleName());
+                    };
+                }
+                case ChunkInternals.NavEdit.MoveTo m -> { return nav.moveTo(m.x(), m.y(), m.z(), m.accuracy(), m.speed()); }
+                case ChunkInternals.NavEdit.MoveToEntity m -> { return nav.moveTo(target(mob, m.target()), m.speed()); }
+                case ChunkInternals.NavEdit.MoveToPath m -> { return nav.moveTo(fromValue(m.path()), m.speed()); }
+                case ChunkInternals.NavEdit.CreatePath c -> {
+                    var targets = c.targets().stream().map(p -> new org.domi.furnace.server.block.Pos(p.x(), p.y(), p.z())).toList();
+                    return toValue(switch (c.form()) {
+                        case 0 -> nav.createPath(targets.get(0), c.accuracy());
+                        case 1 -> nav.createPath(targets.get(0), c.range(), c.accuracy());
+                        case 2 -> nav.createPath(new java.util.LinkedHashSet<>(targets), c.accuracy());
+                        default -> throw new IllegalArgumentException("createPath form " + c.form());
+                    });
+                }
+                case ChunkInternals.NavEdit.CreatePathToEntity c -> { return toValue(nav.createPath(target(mob, c.target()), c.accuracy())); }
+                case ChunkInternals.NavEdit.GetPath g -> { return toValue(nav.getPath()); }
+                case ChunkInternals.NavEdit.Run r -> {
+                    switch (r.what()) {
+                        case "stop" -> nav.stop();
+                        case "tick" -> nav.tick();
+                        case "recomputePath" -> nav.recomputePath();
+                        case "resetMaxVisitedNodesMultiplier" -> nav.resetMaxVisitedNodesMultiplier();
+                        default -> throw new IllegalArgumentException("navigation run " + r.what());
+                    }
+                    return null;
+                }
+                case ChunkInternals.NavEdit.Test t -> {
+                    return switch (t.what()) {
+                        case "isDone" -> nav.isDone();
+                        case "isInProgress" -> nav.isInProgress();
+                        case "canFloat" -> nav.canFloat();
+                        case "isStuck" -> nav.isStuck();
+                        case "canOpenDoors" -> nav.getNodeEvaluator().canOpenDoors();   // 땅·날기(바닐라는 둘 다 길찾기 평가기의 값)
+                        case "canPassDoors" -> nav.getNodeEvaluator().canPassDoors();
+                        default -> throw new IllegalArgumentException("navigation test " + t.what());
+                    };
+                }
+                case ChunkInternals.NavEdit.SetFlag f -> {
+                    switch (f.what()) {
+                        case "setCanFloat" -> nav.setCanFloat(f.value());
+                        case "setCanOpenDoors" -> nav.getNodeEvaluator().setCanOpenDoors(f.value());
+                        case "setCanPassDoors" -> nav.getNodeEvaluator().setCanPassDoors(f.value());
+                        case "setAvoidSun" -> groundOnly(ground, f.what()).setAvoidSun(f.value());
+                        case "setCanWalkOverFences" -> groundOnly(ground, f.what()).setCanWalkOverFences(f.value());
+                        default -> throw new IllegalArgumentException("navigation flag " + f.what());
+                    }
+                    return null;
+                }
+                case ChunkInternals.NavEdit.SetNumber n -> {
+                    switch (n.what()) {
+                        case "setSpeedModifier" -> nav.setSpeedModifier(n.value());
+                        case "setMaxVisitedNodesMultiplier" -> nav.setMaxVisitedNodesMultiplier((float) n.value());
+                        default -> throw new IllegalArgumentException("navigation number " + n.what());
+                    }
+                    return null;
+                }
+                case ChunkInternals.NavEdit.Get g -> {
+                    return switch (g.what()) {
+                        case "getTargetPos" -> {
+                            var p = nav.getTargetPos();
+                            yield p == null ? null : new org.domi.furnace.api.world.BlockPos(p.x(), p.y(), p.z());
+                        }
+                        case "getMaxDistanceToWaypoint" -> nav.getMaxDistanceToWaypoint();
+                        // 바닐라 getNavigation 의 첫 줄: 조종하는 탈것이 몹이면 그 몹의 길찾기
+                        case "controlledMobVehicle" -> mob.getControlledVehicle() instanceof org.domi.furnace.server.entity.Mob v ? v.uuid() : null;
+                        default -> throw new IllegalArgumentException("navigation get " + g.what());
+                    };
+                }
+                case ChunkInternals.NavEdit.TestPos t -> {
+                    var p = new org.domi.furnace.server.block.Pos(t.pos().x(), t.pos().y(), t.pos().z());
+                    return switch (t.what()) {
+                        case "isStableDestination" -> nav.isStableDestination(p);
+                        case "shouldRecomputePath" -> nav.shouldRecomputePath(p);
+                        default -> throw new IllegalArgumentException("navigation test " + t.what());
+                    };
+                }
+            }
+        }
+
+        private static org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation groundOnly(org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation g, String what) {
+            if (g == null) throw new IllegalArgumentException(what + " needs a ground navigation");
+            return g;
+        }
+
+        private static org.domi.furnace.server.entity.Targetable target(org.domi.furnace.server.entity.Mob mob, java.util.UUID id) {
+            var e = mob.level().entities().get(id);
+            if (e instanceof org.domi.furnace.server.entity.Targetable t && !e.isRemoved()) return t;
+            var p = mob.level().playerByUuid(id);
+            if (p == null) throw new IllegalArgumentException("no entity " + id + " in the mob's level");
+            return p;
+        }
+
+        /** 서버 길 → 값(노드는 사본, token 은 그 길 객체). */
+        static ChunkInternals.PathValue toValue(org.domi.furnace.server.entity.ai.navigation.Path p) {
+            if (p == null) return null;
+            var nodes = new java.util.ArrayList<ChunkInternals.PathNode>(p.getNodeCount());
+            for (int i = 0; i < p.getNodeCount(); i++) {
+                var n = p.getNode(i);
+                nodes.add(new ChunkInternals.PathNode(n.x, n.y, n.z, n.walkedDistance, n.costMalus, n.closed, n.type.ordinal(), n.g, n.h, n.f));
+            }
+            var t = p.getTarget();
+            return new ChunkInternals.PathValue(p, nodes, new org.domi.furnace.api.world.BlockPos(t.x(), t.y(), t.z()), p.canReach(), p.getNextNodeIndex());
+        }
+
+        /** 값 → 서버 길: 서버가 준 길(token)이면 그 객체(다음 노드 번호만 맞춘다), 아니면 노드로 새 길. */
+        static org.domi.furnace.server.entity.ai.navigation.Path fromValue(ChunkInternals.PathValue v) {
+            if (v == null) return null;
+            if (v.token() instanceof org.domi.furnace.server.entity.ai.navigation.Path p && p.getNodeCount() == v.nodes().size()) {
+                p.setNextNodeIndex(v.nextNodeIndex());
+                return p;
+            }
+            var types = org.domi.furnace.server.entity.ai.navigation.PathType.values();
+            var nodes = new java.util.ArrayList<org.domi.furnace.server.entity.ai.navigation.Node>(v.nodes().size());
+            for (var n : v.nodes()) {
+                var s = new org.domi.furnace.server.entity.ai.navigation.Node(n.x(), n.y(), n.z());
+                s.walkedDistance = n.walkedDistance();
+                s.costMalus = n.costMalus();
+                s.closed = n.closed();
+                s.type = types[n.type()];
+                s.g = n.g();
+                s.h = n.h();
+                s.f = n.f();
+                nodes.add(s);
+            }
+            var p = new org.domi.furnace.server.entity.ai.navigation.Path(nodes, new org.domi.furnace.server.block.Pos(v.target().x(), v.target().y(), v.target().z()), v.reached());
+            p.setNextNodeIndex(v.nextNodeIndex());
+            return p;
+        }
     }
 
     static final class BrainBridge {
