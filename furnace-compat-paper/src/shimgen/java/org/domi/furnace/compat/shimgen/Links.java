@@ -317,7 +317,10 @@ final class Links {
             boolean isStatic = (found.access() & Opcodes.ACC_STATIC) != 0;
             if (isStatic && ln.check().owned()) problems.add(ln.where() + ": static member cannot take " + ln.check().text + " (the target checks itself)");
             if (found.name().equals("<init>")) problems.add(ln.where() + ": constructors cannot be linked");
-            if ((found.access() & Opcodes.ACC_ABSTRACT) != 0) problems.add(ln.where() + ": abstract member cannot be linked");
+            // 추상 열거형(상수마다 몸통)은 껍데기가 상수를 평범한 객체로 만들어 추상 메서드를 구체로 바꾼다(FullShells.method madeConcrete) — 그 몸통만 이을 수 있다
+            SigTable.Cls lc = w.paperClass(ln.cls());
+            boolean concreteEnum = lc != null && (lc.access() & Opcodes.ACC_ENUM) != 0 && (lc.access() & Opcodes.ACC_ABSTRACT) != 0;
+            if ((found.access() & Opcodes.ACC_ABSTRACT) != 0 && !concreteEnum) problems.add(ln.where() + ": abstract member cannot be linked");
             Line prev = resolved.computeIfAbsent(ln.cls(), k -> new TreeMap<>()).put(found.name() + found.desc(), ln);
             if (prev != null) problems.add(ln.where() + ": duplicate line for " + ln.text() + " (also " + prev.where() + ")");
         }

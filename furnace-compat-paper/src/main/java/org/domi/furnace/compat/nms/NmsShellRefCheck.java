@@ -27,6 +27,15 @@ public final class NmsShellRefCheck {
 
     private NmsShellRefCheck() {}
 
+    private static volatile Boolean shellsLoaded;
+
+    /** 전체 껍데기 jar 가 실렸는가(축소 빌드면 거짓). 한 번 보고 기억한다. */
+    public static boolean shellsLoaded() {
+        Boolean b = shellsLoaded;
+        if (b == null) shellsLoaded = b = NmsShellRefCheck.class.getClassLoader().getResource(SHELLS_MARK) != null;
+        return b;
+    }
+
     /** 한 번만 보고 결과를 기억한다. 틀이 이긴 클래스가 있으면 {@link IllegalStateException}(호환 계층 시작 거부). */
     public static void verify() {
         List<String> r = result;

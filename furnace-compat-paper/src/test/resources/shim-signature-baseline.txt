@@ -2,6 +2,7 @@
 # 기준 쪽 이름·서술자는 #지문(SHA-256 앞 12자리)으로만 적는다(Mojang 이름은 커밋하지 않는다). 원문은 CI 보고서 signature-gate.md 에 나온다.
 # 줄: 코드<TAB>소유 클래스<TAB>멤버<TAB>자세히<TAB>이유. 새 차이는 여기에 없으면 CI 가 실패하고, 이제 같아진 줄이 남아 있어도 실패한다.
 # 의도한 차이는 이유에 Furnace 가 그렇게 한 까닭을 쓴다. 이 파일에는 shim 에 이미 있는 이름과 지문만 들어간다.
+class-access	net/minecraft/core/AxisCycle	-	shim 만 final	명세 ref 틀 열거형(컴파일 전용) — 상수 몸통 없는 틀이라 final, 실행 때는 껍데기 jar 의 진짜 클래스가 이긴다
 class-access	net/minecraft/core/Rotations	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/core/component/DataComponents	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/core/registries/BuiltInRegistries	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다

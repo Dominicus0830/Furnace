@@ -28,6 +28,13 @@ C	net/minecraft/commands/arguments/DimensionArgument	33	java/lang/Object	com/moj
 C	net/minecraft/commands/arguments/blocks/BlockPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/blocks/BlockStateParser	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/item/ItemPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;>;	-	paper-server-1.21.1
+C	net/minecraft/core/AxisCycle	17441	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/core/AxisCycle;>;	-	paper-server-1.21.1
+Q	net/minecraft/core/AxisCycle
+E	net/minecraft/core/AxisCycle	3
+F	net/minecraft/core/AxisCycle	AXIS_VALUES	[Lnet/minecraft/core/Direction$Axis;	25	-
+F	net/minecraft/core/AxisCycle	BACKWARD	Lnet/minecraft/core/AxisCycle;	16409	-
+F	net/minecraft/core/AxisCycle	FORWARD	Lnet/minecraft/core/AxisCycle;	16409	-
+F	net/minecraft/core/AxisCycle	NONE	Lnet/minecraft/core/AxisCycle;	16409	-
 C	net/minecraft/core/HolderGetter	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup	1537	java/lang/Object	net/minecraft/core/HolderGetter	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/core/HolderGetter<TT;>;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup$Provider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
@@ -2385,6 +2392,13 @@ C	net/minecraft/world/level/storage/loot/parameters/LootContextParam	33	java/lan
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/loot/parameters/LootContextParams	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/phys/AABB	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/phys/AABB
+M	net/minecraft/world/phys/AABB	max	(Lnet/minecraft/core/Direction$Axis;)D	1	-
+M	net/minecraft/world/phys/AABB	min	(Lnet/minecraft/core/Direction$Axis;)D	1	-
+C	net/minecraft/world/phys/shapes/DiscreteVoxelShape	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/phys/shapes/DiscreteVoxelShape
+M	net/minecraft/world/phys/shapes/DiscreteVoxelShape	isEmpty	()Z	1	-
 C	net/minecraft/world/scores/ScoreHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem$BlockContainerSingleItem	1537	java/lang/Object	net/minecraft/world/ticks/ContainerSingleItem	-	1545	paper-server-1.21.1
