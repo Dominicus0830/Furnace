@@ -17,5 +17,6 @@ G4 영역 4 짝 목록(265줄)을 줄마다 서버 메서드 서명으로 훑은
 
 ## 레시피 책 창 4종·화로 getter — 12-05
 - RecipeBookMenu#recipeMatches 를 추상에서 던지는 몸통(조각 RecipeBookMenu.java)으로 바꿔 crafting·furnace·blast_furnace·smoker 가 M 표에 들어갔다(25종 전부). 시험 NmsMenuKindsTest.
-- 화로(isLit·getBurnProgress·getLitProgress·shouldMoveToInventory)와 제작대(shouldMoveToInventory)는 서버 창에 바닐라 몸통을 채워 줄로 연결.
+- 화로(isLit·getBurnProgress·getLitProgress)는 서버 창에 바닐라 몸통을 채워 줄로 연결.
 - 초안(PR 738 의 item 인자가 병합되면 넣는다): AbstractContainerMenu#setItem(IILItemStack;)V, AbstractFurnaceMenu#isFuel, EnchantmentHelper 정적 6줄(ItemStack·ServerLevel 인자), ElytraItem#isFlyEnabled, ItemStack#hashItemAndComponents, MapItem#lockMap. AnvilMenu·SmithingMenu#isValidBlock 은 블록 상태 인자.
+- shouldMoveToInventory 는 RecipeBookMenu(명세 추상)가 가진 멤버라 하위 껍데기에 줄이 안 붙는다("line not used") — RecipeBookMenu 줄로 클래스별 값을 가르는 방법이 필요해 뒤로 미뤘다. 교훈: 줄을 넣으면 port-check 말고 :furnace-compat-paper:generateFullShells 도 로컬에서 돌려 "line not used" 를 먼저 잡는다.

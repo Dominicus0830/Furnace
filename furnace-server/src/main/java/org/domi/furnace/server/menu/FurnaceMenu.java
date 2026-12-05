@@ -136,7 +136,4 @@ public class FurnaceMenu extends ContainerBackedMenu {
         if (duration == 0) duration = 200;
         return Math.max(0.0F, Math.min(1.0F, (float) dataValue(0) / (float) duration));
     }
-
-    /** 바닐라 {@code AbstractFurnaceMenu#shouldMoveToInventory}: 연료 칸(1)만 빼고 인벤토리로 옮긴다. */
-    public boolean shouldMoveToInventory(int slot) { return slot != 1; }
 }

@@ -43,6 +43,3 @@ class net.minecraft.world.inventory.AbstractFurnaceMenu = menu.FurnaceMenu kind=
   isLit()Z -> isLit check=menu
   getBurnProgress()F -> getBurnProgress check=menu
   getLitProgress()F -> getLitProgress check=menu
-  shouldMoveToInventory(I)Z -> shouldMoveToInventory check=menu
-class net.minecraft.world.inventory.CraftingMenu = menu.CraftingMenu kind=menu
-  shouldMoveToInventory(I)Z -> shouldMoveToInventory check=menu
