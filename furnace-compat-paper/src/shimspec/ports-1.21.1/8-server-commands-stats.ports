@@ -19,3 +19,6 @@ class net.minecraft.server.level.ServerPlayer = entity.Player kind=player
   getRaidOmenPosition()Lnet/minecraft/core/BlockPos; -> raidOmenPosition check=entity
   setRaidOmenPosition(Lnet/minecraft/core/BlockPos;)V -> setRaidOmenPosition check=entity
   allowsListing()Z -> allowsListing check=entity
+# CombatRules.getDamageAfterMagicAbsorb: 바닐라 = damage * (1 - clamp(protection,0,20)/25) — 서버 CombatRules 가 같은 식
+class net.minecraft.world.damagesource.CombatRules = entity.damage.CombatRules kind=value
+  static getDamageAfterMagicAbsorb(FF)F -> getDamageAfterMagicAbsorb check=pure

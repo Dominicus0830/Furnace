@@ -33,7 +33,7 @@ public final class PortSpec {
     static final Set<Kind> PLAIN_VALUE_KINDS = Set.of(Kind.PRIM, Kind.STRING, Kind.UUID, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.NBT, Kind.ITEM, Kind.TEXT, Kind.SOUND);
 
     /** 반환으로 받는 kind. */
-    static final Set<Kind> RETURN_KINDS = Set.of(Kind.VOID, Kind.PRIM, Kind.STRING, Kind.UUID, Kind.VALUE, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.STATE, Kind.POS, Kind.NBT, Kind.ITEM, Kind.TEXT, Kind.SOUND);
+    static final Set<Kind> RETURN_KINDS = Set.of(Kind.VOID, Kind.PRIM, Kind.STRING, Kind.UUID, Kind.VALUE, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.STATE, Kind.POS, Kind.NBT, Kind.ITEM, Kind.TEXT, Kind.SOUND, Kind.RANDOM);
 
     /**
      * 인스턴스 줄의 받는 쪽(머리줄 kind=)과 그 받는 쪽이 받는 검사. 중립 형식으로 건너는 self 칸과 서버 쪽 찾기는 PortGen 이 이 표로 만든다.
@@ -89,7 +89,7 @@ public final class PortSpec {
     static final Set<String> LEVEL_ANY_SERVER = Set.of("world.World", "block.LevelServices");
 
     /** kind=value:v2 의 서버 클래스 — 서버가 짝 열쇠에서 찾을 줄 아는 것(PortKinds.value). 늘릴 때는 그 찾기와 함께. */
-    static final Set<String> VALUE_SERVER = Set.of("world.WorldBorder");
+    static final Set<String> VALUE_SERVER = Set.of("world.WorldBorder", "world.DimensionType");
 
     /** kind=player 의 서버 클래스 — 플레이어 핸들이 감싼 서버 플레이어(PortGuards.onPlayer 가 넘기는 것). */
     static final String PLAYER_SERVER = "entity.Player";

@@ -20,4 +20,7 @@ M minecraft:shulker_box net.minecraft.world.inventory.ShulkerBoxMenu
 M minecraft:smithing net.minecraft.world.inventory.SmithingMenu
 M minecraft:cartography_table net.minecraft.world.inventory.CartographyTableMenu
 M minecraft:stonecutter net.minecraft.world.inventory.StonecutterMenu
-# 빠진 4종(crafting·furnace·blast_furnace·smoker)은 레시피 책 창(RecipeBookMenu 의 recipeMatches 가 형식 변수라 생성기가 던지는 몸통을 못 만든다) — 손 몸통이 생기면 더한다
+M minecraft:crafting net.minecraft.world.inventory.CraftingMenu
+M minecraft:furnace net.minecraft.world.inventory.FurnaceMenu
+M minecraft:blast_furnace net.minecraft.world.inventory.BlastFurnaceMenu
+M minecraft:smoker net.minecraft.world.inventory.SmokerMenu

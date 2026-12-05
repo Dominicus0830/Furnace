@@ -152,6 +152,7 @@ public final class PortGen {
         return switch (m.rk()) {
             case VALUE -> m.rval().neutral();
             case VOID, PRIM -> PortSpec.primName(m.ret());
+            case RANDOM -> "long";   // 바닐라 옛 LCG 난수의 48비트 내부 상태(호환 쪽이 같은 상태의 shim LegacyRandomSource 로 만든다)
             case STATE -> "int";   // 상태 번호(호환 쪽이 Block.stateById 로 shim BlockState 로 바꾼다)
             case STRING -> "String";
             case UUID -> "java.util.UUID";
@@ -343,6 +344,7 @@ public final class PortGen {
             case POS -> "PortKinds.posOut(";
             case NBT -> "PortKinds.nbtOut(";
             case ITEM -> "PortKinds.itemOut(";
+            case RANDOM -> "PortKinds.randomOut(" + w + ", ";   // 서버 옛 LCG 난수 → 48비트 상태(호환이 같은 상태의 shim 난수로)
             default -> "";
         };
         StringBuilder call = new StringBuilder(retOpen);
@@ -503,7 +505,7 @@ public final class PortGen {
         }
         String ret = switch (m.rk()) {
             case VALUE -> m.rval().nms();
-            case DIR, ENUM, VEC3, STATE, POS, NBT, ITEM, TEXT, SOUND -> srcName(m.ret());   // NMS 형식 그대로(손 shim — 컴파일 때 보인다)
+            case DIR, ENUM, VEC3, STATE, POS, NBT, ITEM, TEXT, SOUND, RANDOM -> srcName(m.ret());   // NMS 형식 그대로(손 shim — 컴파일 때 보인다)
             default -> retType(m);
         };
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
@@ -578,6 +580,7 @@ public final class PortGen {
             case ITEM -> "Peers.itemOf(" + inner + ")";
             case TEXT -> "Peers.textOf(" + inner + ")";
             case SOUND -> "Peers.soundOf(" + inner + ", " + w + ")";
+            case RANDOM -> "Peers.legacyRandom(" + inner + ")";
             default -> inner;
         };
         if (inout.isEmpty()) b.append("            ").append(ret.equals("void") ? "" : "return ").append(inner).append(";\n");
