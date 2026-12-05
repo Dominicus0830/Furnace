@@ -1,0 +1,9 @@
+#furnace-ports 1 1.21.1 area=8
+# 이식 줄 — 서버·명령·통계 영역. 형식: src/shimspec/ports-<판>/README.md
+# 짝은 G4 짝 목록(furnace/plans/g4-port-pairs-2026-11-27/8-server-commands-stats.md)에서 서버 몸통이 바닐라(Paper 같음) 바이트코드와 같은 일을 하는지 읽어 확인한 것만 적는다.
+# SharedSuggestionProvider.matchesSubStr(input, substring): 바닐라 루프(startsWith(input,i) 아니면 '.'·'_' 다음 칸으로) = 서버 같은 식
+class net.minecraft.commands.SharedSuggestionProvider = command.SharedSuggestions kind=value
+  static matchesSubStr(Ljava/lang/String;Ljava/lang/String;)Z -> matchesSubStr check=pure
+# ChunkTrackingView.isWithinDistance(cx, cz, viewDistance, x, z, includeOuter): 바닐라 바이트코드와 같은 식(제곱은 int 곱셈 뒤 long 비교)
+class net.minecraft.server.level.ChunkTrackingView = world.ChunkTrackingView kind=value
+  static isWithinDistance(IIIIIZ)Z -> isWithinDistance check=pure

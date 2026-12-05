@@ -251,7 +251,40 @@ class PortSpecTest {
         problem5("use check=any", H5, BORDER, "  getSize()D -> getSize check=pure");
         problem5("needs a server class the bridge can find", H5, "class net.minecraft.world.level.border.WorldBorder = world.World kind=value:v2", "  a()D -> a check=any");
         problem5("check=any takes only primitive and String", H5, BORDER, "  a(Lnet/minecraft/core/BlockPos;)Z -> a check=any");
-        problem5("not available yet", H5, "class net.minecraft.network.chat.MessageSignature = chat.MessageSignature kind=value", "  a()I -> a check=any");
+        problem5("use check=pure", H5, "class net.minecraft.network.chat.MessageSignature = chat.MessageSignature kind=value", "  a()I -> a check=any");
+    }
+
+    static final String LINK_VALUE = "value net.minecraft.network.chat.SignedMessageLink = chat.SignedMessageLink index:int sender:UUID sessionId:UUID";
+    static final String LINK_CLASS = "class net.minecraft.network.chat.SignedMessageLink = chat.SignedMessageLink kind=value";
+    static final String LD = "Lnet/minecraft/network/chat/SignedMessageLink;";
+
+    @Test
+    void valueRecordV1Rules() {
+        PortSpec s = spec5(H5, LINK_VALUE, LINK_CLASS, "  advance()" + LD + " -> advance check=pure",
+                "  static root(Ljava/util/UUID;Ljava/util/UUID;)" + LD + " -> root check=pure");
+        assertEquals(List.of(), s.problems);
+        String api = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/LevelChunkStoragePort.java");
+        assertTrue(api.contains("record SignedMessageLink(int index, java.util.UUID sender, java.util.UUID sessionId) {}"), api);
+        assertTrue(api.contains("SignedMessageLink signedMessageLink$advance(org.domi.furnace.api.internal.port.LevelChunkStoragePort.SignedMessageLink self);"), api);
+        String impl = PortGen.generate("server", List.of(s)).get("org/domi/furnace/server/port/gen/LevelChunkStoragePortImpl.java");
+        assertTrue(impl.contains("fromServer$SignedMessageLink(toServer$SignedMessageLink(self).advance())"), impl);
+        assertTrue(impl.contains("new org.domi.furnace.server.chat.SignedMessageLink(n.index(), n.sender(), n.sessionId())"), impl);
+        String compat = PortGen.generate("compat", List.of(s)).get("org/domi/furnace/compat/nms/port/gen/LevelChunkStoragePorts.java");
+        assertTrue(compat.contains("neutral$SignedMessageLink(self, W0)"), compat);
+        assertTrue(compat.contains("nms$SignedMessageLink(b().signedMessageLink$root(a0, a1))"), compat);
+        // 바이트 배열 성분은 복사
+        PortSpec bytes = spec5(H5, "value net.minecraft.network.chat.MessageSignature = chat.MessageSignature bytes:bytes", "class net.minecraft.network.chat.MessageSignature = chat.MessageSignature kind=value",
+                "  static of()Lnet/minecraft/network/chat/MessageSignature; -> of check=pure");
+        assertEquals(List.of(), bytes.problems);
+        assertTrue(PortGen.generate("server", List.of(bytes)).get("org/domi/furnace/server/port/gen/LevelChunkStoragePortImpl.java").contains("v.bytes() == null ? null : v.bytes().clone()"));
+    }
+
+    @Test
+    void valueRecordV1Refusals() {
+        problem5("need a 'value net.minecraft.network.chat.SignedMessageLink = ...' declaration", H5, LINK_CLASS, "  advance()" + LD + " -> advance check=pure");
+        problem5("only passed on check=pure lines", H5, LINK_VALUE, LINK_CLASS, "  advance()" + LD + " -> advance check=pos");
+        problem5("bad component", H5, "value net.minecraft.network.chat.SignedMessageLink = chat.SignedMessageLink index:Object");
+        problem5("is declared as a value record of", H5, LINK_VALUE, "class net.minecraft.network.chat.SignedMessageLink = chat.Other kind=value", "  advance()" + LD + " -> advance check=pure");
     }
 
     @Test

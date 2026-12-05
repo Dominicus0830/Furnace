@@ -14,7 +14,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.domi.furnace.portgen.PortSpec.Cls;
+import org.domi.furnace.portgen.PortSpec.Comp;
 import org.domi.furnace.portgen.PortSpec.Kind;
+import org.domi.furnace.portgen.PortSpec.ValueDef;
 import org.domi.furnace.portgen.PortSpec.Member;
 import org.domi.furnace.portgen.PortSpec.Recv;
 
@@ -99,9 +101,11 @@ public final class PortGen {
         if (!m.isStatic()) a.addAll(selfArgs(c));
         for (int i = 0; i < m.params().size(); i++) {
             String t = m.params().get(i);
-            switch (PortSpec.kindOf(t)) {
+            switch (m.pk(i)) {
+                case VALUE -> a.add(new Arg(m.pvals().get(i).neutral(), "a" + i));
                 case PRIM -> a.add(new Arg(PortSpec.primName(t), "a" + i));
                 case STRING -> a.add(new Arg("String", "a" + i));
+                case UUID -> a.add(new Arg("java.util.UUID", "a" + i));
                 case STATE, BLOCK -> a.add(new Arg("int", "a" + i));
                 case POS -> {
                     a.add(new Arg("int", "a" + i + "x"));
@@ -125,13 +129,16 @@ public final class PortGen {
             case LEVEL -> List.of(new Arg(WORLD, "self"));
             case BLOCKENTITY -> List.of(new Arg("Object", "self"), new Arg(WORLD, "selfW"), new Arg("int", "selfX"), new Arg("int", "selfY"), new Arg("int", "selfZ"));
             case VALUE -> List.of(new Arg("Object", "self"));   // 짝 열쇠(서버 객체 또는 그것을 가진 api 월드)
+            case RECORD -> List.of(new Arg(c.value().neutral(), "self"));   // 값 레코드 복사본
         };
     }
 
     static String retType(Member m) {
-        return switch (PortSpec.kindOf(m.ret())) {
+        return switch (m.rk()) {
+            case VALUE -> m.rval().neutral();
             case VOID, PRIM -> PortSpec.primName(m.ret());
             case STRING -> "String";
+            case UUID -> "java.util.UUID";
             default -> throw new IllegalStateException(m.where() + ": return kind not handled " + m.ret());
         };
     }
@@ -162,6 +169,13 @@ public final class PortGen {
         b.append("package ").append(API_PKG).append(";\n\n");
         b.append("/** 이식 줄 영역 ").append(s.area).append("(").append(s.areaName).append(")의 다리. 서버 구현은 {@link PortBridges#get} 으로 찾는다. */\n");
         b.append("public interface ").append(s.camel()).append("Port {\n");
+        for (ValueDef v : s.values.values()) {
+            // 값 레코드의 중립 복사본(설계 4.2 V1): 성분은 중립 형식뿐. byte[] 는 복사해서 넘긴다
+            b.append("\n    /** ").append(v.nms()).append(" 의 복사본 — 서버 ").append(v.server()).append(" 와 같은 성분. */\n");
+            b.append("    record ").append(v.neutralSimple()).append('(');
+            for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(v.comps().get(i).type()).append(' ').append(v.comps().get(i).name());
+            b.append(") {}\n");
+        }
         for (Cls c : s.classes) {
             for (Member m : c.members()) {
                 b.append("\n    /** ").append(c.server()).append('#').append(m.serverName()).append(" — check=").append(m.check().text).append(" */\n");
@@ -192,8 +206,22 @@ public final class PortGen {
             }
         }
         b.append(consts).append(body);
+        for (ValueDef v : s.values.values()) valueHelpersServer(b, v);
         return b.append("}\n").toString();
     }
+
+    /** 중립 레코드 ↔ 서버 레코드 변환(null 은 null). byte[] 는 복사. */
+    private static void valueHelpersServer(StringBuilder b, ValueDef v) {
+        String n = v.neutral(), sv = v.serverFqcn(), simple = v.neutralSimple();
+        b.append("\n    private static ").append(sv).append(" toServer$").append(simple).append('(').append(n).append(" n) {\n        if (n == null) return null;\n        return new ").append(sv).append('(');
+        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(copy("n." + v.comps().get(i).name() + "()", v.comps().get(i)));
+        b.append(");\n    }\n");
+        b.append("\n    private static ").append(n).append(" fromServer$").append(simple).append('(').append(sv).append(" v) {\n        if (v == null) return null;\n        return new ").append(n).append('(');
+        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(copy("v." + v.comps().get(i).name() + "()", v.comps().get(i)));
+        b.append(");\n    }\n");
+    }
+
+    private static String copy(String expr, Comp c) { return c.type().equals("byte[]") ? "(" + expr + " == null ? null : " + expr + ".clone())" : expr; }
 
     private static void serverMember(StringBuilder b, Cls c, Member m, String w) {
         List<Arg> args = neutralArgs(c, m);
@@ -260,9 +288,11 @@ public final class PortGen {
         b.append("\n    private static ").append(ret).append(' ').append(run).append('(').append(pos ? LEVEL_TYPE + " lv, " : "")
                 .append(entity ? "org.domi.furnace.server.entity.Entity e" + (runArgs.isEmpty() ? "" : ", ") : "").append(params(runArgs)).append(") {\n        ");
         if (!isVoid) b.append("return ");
+        if (m.rk() == Kind.VALUE) b.append("fromServer$").append(m.rval().neutralSimple()).append('(');
         String srv = c.serverFqcn() + ".class";
         if (m.isStatic()) b.append(c.serverFqcn());
         else b.append(switch (recv) {
+            case RECORD -> "toServer$" + c.value().neutralSimple() + "(self)";
             case ENTITY -> "PortKinds.entity(e, " + srv + ", " + w + ")";
             // child: 몹의 서버 엔티티 → via 접근자 → 서버 딸린 객체(그 클래스인지 확인)
             case CHILD -> "PortKinds.child(((" + c.viaOwnerFqcn() + ") PortKinds.entity(e, " + c.viaOwnerFqcn() + ".class, " + w + "))." + c.viaAccessor() + "(), " + srv + ", " + w + ")";
@@ -277,8 +307,9 @@ public final class PortGen {
         for (int i = 0; i < m.params().size(); i++) {
             if (i > 0) b.append(", ");
             String a = "a" + i;
-            b.append(switch (PortSpec.kindOf(m.params().get(i))) {
-                case PRIM, STRING, STATE -> a;
+            b.append(switch (m.pk(i)) {
+                case VALUE -> "toServer$" + m.pvals().get(i).neutralSimple() + "(" + a + ")";
+                case PRIM, STRING, STATE, UUID -> a;
                 case BLOCK -> "PortKinds.block(" + a + ", " + w + ")";   // 종류 객체 → 서버 블록 번호
                 case POS -> "new org.domi.furnace.server.block.Pos(" + a + "x, " + a + "y, " + a + "z)";
                 case LEVEL -> "lv";   // check=pos 가 찾은 첫 자리 칸의 주인 region 레벨
@@ -287,11 +318,11 @@ public final class PortGen {
                 default -> throw new IllegalStateException(m.where());
             });
         }
-        b.append(");\n    }\n");
+        b.append(m.rk() == Kind.VALUE ? "));\n    }\n" : ");\n    }\n");
     }
 
     static int indexOf(Member m, Kind k) {
-        for (int i = 0; i < m.params().size(); i++) if (PortSpec.kindOf(m.params().get(i)) == k) return i;
+        for (int i = 0; i < m.params().size(); i++) if (m.pk(i) == k) return i;
         return -1;
     }
 
@@ -338,8 +369,23 @@ public final class PortGen {
                 compatMember(body, c, m, names.get(m), w);
             }
         }
+        for (ValueDef v : s.values.values()) valueHelpersCompat(body, v);
         b.append('\n').append(consts).append(body);
         return b.append("}\n").toString();
+    }
+
+    /** NMS 레코드 ↔ 중립 레코드(null 은 null). NMS 레코드는 호환 계층이 컴파일 때 아는 껍데기(records.spec)여야 한다. 다른 형식이 오면 거절. */
+    private static void valueHelpersCompat(StringBuilder b, ValueDef v) {
+        String n = v.neutral(), nms = v.nms(), simple = v.neutralSimple();
+        b.append("\n    private static ").append(n).append(" neutral$").append(simple).append("(Object o, String w) {\n");
+        b.append("        if (o == null) return null;\n");
+        b.append("        if (!(o instanceof ").append(nms).append(" r)) throw new PortRefused(w, \"expected ").append(nms).append(" but got \" + o.getClass().getName());\n");
+        b.append("        return new ").append(n).append('(');
+        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(copy("r." + v.comps().get(i).name() + "()", v.comps().get(i)));
+        b.append(");\n    }\n");
+        b.append("\n    private static ").append(nms).append(" nms$").append(simple).append('(').append(n).append(" n) {\n        if (n == null) return null;\n        return new ").append(nms).append('(');
+        for (int i = 0; i < v.comps().size(); i++) b.append(i > 0 ? ", " : "").append(copy("n." + v.comps().get(i).name() + "()", v.comps().get(i)));
+        b.append(");\n    }\n");
     }
 
     private static void compatMember(StringBuilder b, Cls c, Member m, String stub, String w) {
@@ -348,13 +394,14 @@ public final class PortGen {
         if (!m.isStatic()) ps.add("Object self");
         for (int i = 0; i < m.params().size(); i++) {
             String t = m.params().get(i);
-            ps.add(switch (PortSpec.kindOf(t)) {
+            ps.add(switch (m.pk(i)) {
                 case PRIM -> PortSpec.primName(t) + " a" + i;
                 case STRING -> "String a" + i;
+                case UUID -> "java.util.UUID a" + i;
                 default -> "Object a" + i;   // 받는 쪽·NMS 형식은 Object — 껍데기에만 있는 형식을 이름으로 쓰지 않는다(Peers 가 바꾼다)
             });
         }
-        String ret = retType(m);
+        String ret = m.rk() == Kind.VALUE ? m.rval().nms() : retType(m);
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
         b.append("        try {\n");
         List<String> call = new ArrayList<>();
@@ -373,11 +420,13 @@ public final class PortGen {
                 call.add("self$.z()");
             }
             case VALUE -> call.add("Peers.value(self, " + w + ")");
+            case RECORD -> call.add("neutral$" + c.value().neutralSimple() + "(self, " + w + ")");
         }
         for (int i = 0; i < m.params().size(); i++) {
             String a = "a" + i;
-            switch (PortSpec.kindOf(m.params().get(i))) {
-                case PRIM, STRING -> call.add(a);
+            switch (m.pk(i)) {
+                case VALUE -> call.add("neutral$" + m.pvals().get(i).neutralSimple() + "(" + a + ", " + w + ")");
+                case PRIM, STRING, UUID -> call.add(a);
                 case STATE -> call.add("Peers.state(" + a + ", " + w + ")");
                 case BLOCK -> call.add("Peers.block(" + a + ", " + w + ")");
                 case POS -> {
@@ -393,7 +442,9 @@ public final class PortGen {
                 default -> throw new IllegalStateException(m.where());
             }
         }
-        b.append("            ").append(ret.equals("void") ? "" : "return ").append("b().").append(PortSpec.bridgeName(c, m)).append('(').append(String.join(", ", call)).append(");\n");
+        String inner = "b()." + PortSpec.bridgeName(c, m) + "(" + String.join(", ", call) + ")";
+        if (m.rk() == Kind.VALUE) inner = "nms$" + m.rval().neutralSimple() + "(" + inner + ")";
+        b.append("            ").append(ret.equals("void") ? "" : "return ").append(inner).append(";\n");
         b.append("        } catch (PortRefused e) {\n            throw Peers.refused(e);\n        }\n    }\n");
     }
 

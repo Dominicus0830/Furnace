@@ -24,12 +24,12 @@ public final class ChunkTrackingView {
         return isWithinDistance(centerX, centerZ, viewDistance, x, z, false);
     }
 
-    /** 바닐라 ChunkTrackingView.isWithinDistance 그대로(원문 변수 이름만 풀었다). */
-    static boolean isWithinDistance(int centerX, int centerZ, int viewDistance, int x, int z, boolean includeOuter) {
+    /** 바닐라 ChunkTrackingView.isWithinDistance 그대로(원문 변수 이름만 풀었다 — 반지름 제곱은 int 곱셈 뒤 long 으로 넓힌다, 바닐라 바이트코드 imul·i2l). */
+    public static boolean isWithinDistance(int centerX, int centerZ, int viewDistance, int x, int z, boolean includeOuter) {
         int dx = Math.max(0, Math.abs(x - centerX) - 1);
         int dz = Math.max(0, Math.abs(z - centerZ) - 1);
         long major = Math.max(0, Math.max(dx, dz) - (includeOuter ? 1 : 0));
         long minor = Math.min(dx, dz);
-        return minor * minor + major * major < (long) viewDistance * viewDistance;
+        return minor * minor + major * major < (long) (viewDistance * viewDistance);
     }
 }
