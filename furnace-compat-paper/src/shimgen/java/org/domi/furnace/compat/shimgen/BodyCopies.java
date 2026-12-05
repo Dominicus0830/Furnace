@@ -82,6 +82,8 @@ final class BodyCopies {
     static final String LAMBDA_PREFIX = "lambda$";
     static final String COPY_LAMBDA_PREFIX = "lambda$copy$";
     private static final String SHIM_CTOR = "Lorg/domi/furnace/compat/nms/ShimCtor;";
+    /** 감싸개 손 shim 의 연결 객체 필드 표지(읽기만 복사해도 된다). */
+    private static final String LINKED_FIELD = "Lorg/domi/furnace/compat/nms/NmsLinkedField;";
 
     record Key(String owner, String name, String desc) {
         String id() { return owner + "#" + name + desc; }
@@ -103,6 +105,7 @@ final class BodyCopies {
         final Set<String> shellMethods = new HashSet<>();          // @NmsShellMember 메서드
         final Map<String, Integer> fields = new HashMap<>();       // 이름:서술자 → 접근
         final Set<String> shellFields = new HashSet<>();
+        final Set<String> linkedFields = new HashSet<>();          // @NmsLinkedField(감싸개의 연결 객체 필드)
     }
 
     /** 몸통 하나를 읽어 얻은 조건. */
@@ -1359,8 +1362,10 @@ final class BodyCopies {
             }
             return;
         }
-        // 손 shim: 손으로 선언한 필드만(합치기는 인스턴스 필드를 더하지 않는다), 감싸개 클래스(ShimCtor) 는 안 된다
-        if (m.shimCtor) d.dead("instance field of a wrapper hand shim", f.owner + "." + name + ":" + desc);
+        // 손 shim: 손으로 선언한 필드만(합치기는 인스턴스 필드를 더하지 않는다), 감싸개 클래스(ShimCtor) 는 연결 객체 필드 읽기만
+        if (m.shimCtor) {
+            if (op != Opcodes.GETFIELD || !m.linkedFields.contains(name + ":" + desc)) d.dead("instance field of a wrapper hand shim", f.owner + "." + name + ":" + desc);
+        }
         else if (m.shellFields.contains(name + ":" + desc)) d.dead("instance field without a value", f.owner + "." + name + ":" + desc);
     }
 
@@ -1605,6 +1610,7 @@ final class BodyCopies {
                     @Override
                     public AnnotationVisitor visitAnnotation(String desc, boolean visible) {
                         if (desc.equals(FullShells.SHELL_MEMBER)) m.shellFields.add(k);
+                        if (desc.equals(LINKED_FIELD)) m.linkedFields.add(k);
                         return null;
                     }
                 };
