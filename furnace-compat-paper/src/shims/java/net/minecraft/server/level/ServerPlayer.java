@@ -160,19 +160,19 @@ class ServerPlayer {
         return getBukkitEntity().furnaceHandle().setGameMode(org.domi.furnace.api.entity.GameMode.valueOf(gameMode.name()));
     }
 
-    private volatile net.minecraft.world.entity.player.Abilities abilities;
+    private volatile net.minecraft.world.entity.player.Abilities furnaceAbilities;
 
     /**
      * 바닐라 getAbilities: 이 플레이어의 능력({@link net.minecraft.world.entity.player.Abilities} — 서버 값을 비춘 보기, 플레이어마다 같은 객체).
      * 월드에 없는 플레이어는 바닐라처럼 값만 드는 객체(처음엔 서바이벌 기본값 — 바닐라 생성자는 능력을 모드에 맞추지 않는다)다.
      */
     public net.minecraft.world.entity.player.Abilities getAbilities() {
-        net.minecraft.world.entity.player.Abilities a = abilities;
+        net.minecraft.world.entity.player.Abilities a = furnaceAbilities;
         if (a == null) {
             synchronized (this) {
-                if (abilities == null) abilities = furnaceDetached ? new net.minecraft.world.entity.player.Abilities()
+                if (furnaceAbilities == null) furnaceAbilities = furnaceDetached ? new net.minecraft.world.entity.player.Abilities()
                         : net.minecraft.world.entity.player.Abilities.furnaceOf(getBukkitEntity().furnaceHandle());
-                return abilities;
+                return furnaceAbilities;
             }
         }
         a.furnaceRefresh();

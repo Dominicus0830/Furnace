@@ -11,6 +11,8 @@ class net.minecraft.commands.arguments.blocks.BlockPredicateArgument
 class net.minecraft.commands.arguments.blocks.BlockStateParser
 class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
+  console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
+  isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
 class net.minecraft.server.ServerInfo
 class net.minecraft.server.TickTask
 class net.minecraft.server.dedicated.DedicatedPlayerList
@@ -25,9 +27,11 @@ class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
 class net.minecraft.server.level.ServerPlayer
 class net.minecraft.server.level.ServerPlayerGameMode
+  level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.gameModeLevel read=any
 class net.minecraft.server.level.TicketType
 class net.minecraft.server.level.progress.ChunkProgressListener
 class net.minecraft.server.network.ServerCommonPacketListenerImpl
+  server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.packetListenerServer pure
 class net.minecraft.server.network.ServerConnectionListener
 class net.minecraft.server.network.ServerGamePacketListenerImpl
 class net.minecraft.server.packs.PackResources
@@ -49,3 +53,13 @@ class net.minecraft.server.level.ThreadedLevelLightEngine
 class net.minecraft.world.level.chunk.storage.ChunkStorage
   close -> @empty pure
 class net.minecraft.commands.CommandSourceStack
+  source:Lnet/minecraft/commands/CommandSource; => org.domi.furnace.compat.nms.NmsServerFields.stackSource read=any
+  server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.stackServer pure
+  textName:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.stackTextName read=any
+  silent:Z => org.domi.furnace.compat.nms.NmsServerFields.stackSilent pure
+  permissionLevel:I => org.domi.furnace.compat.nms.NmsServerFields.stackPermissionLevel read=any
+  worldPosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsServerFields.stackWorldPosition read=any
+  level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.stackLevel read=any
+  entity:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsServerFields.stackEntity read=any
+  rotation:Lnet/minecraft/world/phys/Vec2; => org.domi.furnace.compat.nms.NmsServerFields.stackRotation read=any
+  displayName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsServerFields.stackDisplayName read=any

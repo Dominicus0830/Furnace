@@ -162,3 +162,7 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   targetSelector = @hand
   isNoAi -> @hand read=owner
   setNoAi -> @hand write
+  # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
+  ambientSoundTime:I => server read=owner write
+  persistenceRequired:Z => server read=owner write
+  xpReward:I => server read=owner write

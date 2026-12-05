@@ -1,4 +1,5 @@
 # 레벨·청크·저장 영역(5번) — 손 shim 을 명세 형식으로 옮긴 것(영역 스레드, 2026-11-27). 머리는 잠금, 몸통은 src/shims/java 조각. 멤버 줄은 아직 없다
+import org.domi.furnace.compat.nms.NmsLevelFields
 class net.minecraft.world.level.BlockGetter
 class net.minecraft.world.level.ChunkPos
 class net.minecraft.world.level.GameRules
@@ -81,6 +82,7 @@ class net.minecraft.world.level.LevelReader
 class net.minecraft.world.level.ServerLevelAccessor
 class net.minecraft.world.level.WorldGenLevel
 class net.minecraft.world.level.Level
+  levelData:Lnet/minecraft/world/level/storage/WritableLevelData; => NmsLevelFields.levelData read=any
 class net.minecraft.world.level.chunk.ChunkSource
 class net.minecraft.world.level.storage.loot.parameters.LootContextParam
 class net.minecraft.world.level.storage.loot.parameters.LootContextParams

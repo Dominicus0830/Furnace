@@ -91,6 +91,49 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
         return cols;
     }
 
+    private static int blockOf(int stateId) {
+        Blocks blocks = Blocks.get();
+        return stateId < 0 || stateId >= blocks.stateCount() ? -1 : blocks.blockOf(stateId);
+    }
+
+    @Override
+    public boolean blockHasCollision(int stateId) { int b = blockOf(stateId); return b >= 0 && BlockInfo.get().hasCollision(b); }
+
+    @Override
+    public float blockSpeedFactor(int stateId) { int b = blockOf(stateId); return b < 0 ? 1f : BlockInfo.get().speedFactor(b); }
+
+    @Override
+    public float blockJumpFactor(int stateId) { int b = blockOf(stateId); return b < 0 ? 1f : BlockInfo.get().jumpFactor(b); }
+
+    @Override
+    public boolean blockDynamicShape(int stateId) { int b = blockOf(stateId); return b >= 0 && BlockInfo.get().dynamicShape(b); }
+
+    @Override
+    public boolean blockRandomTicksProperty(int stateId) { int b = blockOf(stateId); return b >= 0 && BlockInfo.get().randomlyTicking(b); }
+
+    @Override
+    public boolean blockIgnitedByLava(int stateId) { int b = blockOf(stateId); return b >= 0 && BlockInfo.get().ignitedByLava(b); }
+
+    @Override
+    public double[] collisionBoxes(int stateId) {
+        if (stateId < 0 || stateId >= Blocks.get().stateCount()) return new double[0];
+        Shape s = BlockInfo.get().collisionShape(stateId);
+        int c = s.boxCount();
+        double[] out = new double[c * 6];
+        for (int i = 0; i < c; i++) System.arraycopy(s.box(i), 0, out, i * 6, 6);
+        return out;
+    }
+
+    @Override
+    public boolean faceSturdy(int stateId, int dir, int type) {
+        return stateId >= 0 && stateId < Blocks.get().stateCount() && dir >= 0 && dir < 6 && type >= 0 && type < 3 && BlockInfo.get().faceSturdy(stateId, dir, type);
+    }
+
+    @Override
+    public boolean collisionShapeFullBlock(int stateId) {
+        return stateId >= 0 && stateId < Blocks.get().stateCount() && org.domi.furnace.server.block.B.isCollisionShapeFullBlock(stateId);
+    }
+
     @Override
     public double[] outlineBoxes(int stateId) {
         if (stateId < 0 || stateId >= Blocks.get().stateCount()) return new double[0];

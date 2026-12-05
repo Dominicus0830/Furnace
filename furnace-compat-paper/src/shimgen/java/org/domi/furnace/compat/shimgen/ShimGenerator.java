@@ -873,6 +873,8 @@ public final class ShimGenerator {
      * 접근자 클래스 소스와 색인 줄. 몸통: 소유 검사(read=owner 읽기·write 쓰기, port 는 없음) → 대상 정적 메서드. 리플렉션·invokedynamic 없음
      * (빌드 시험이 바이트코드로 본다). 리다이렉트가 없으면 null.
      */
+    private static final Map<String, String> BOXES = Map.of("Z", "Boolean", "B", "Byte", "S", "Short", "C", "Character", "I", "Integer", "J", "Long", "F", "Float", "D", "Double");
+
     String fieldRedirects(List<String> index) {
         StringBuilder sb = new StringBuilder();
         Map<String, String> stems = new TreeMap<>();
@@ -894,13 +896,22 @@ public final class ShimGenerator {
                 sb.append("    /** ").append(s.where()).append(" (").append(s.kind().token).append(s.write() ? " write" : "").append("). */\n");
                 sb.append("    public static ").append(type).append(" get$").append(stem).append('(').append(self).append(" self) {\n");
                 sb.append("        if (self == null) throw new NullPointerException(\"Cannot read field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
+                boolean server = s.target().equals(ShimSpec.SERVER_FIELD);
+                String boxed = server ? (f.desc().equals("Ljava/util/UUID;") ? "java.util.UUID" : BOXES.get(f.desc())) : null;
+                if (server && (boxed == null || n.indexOf('$') >= 0)) {
+                    problems.add(s.where() + ": => server links primitive (or UUID) fields of top-level entity classes only: " + n + "#" + f.name() + ":" + f.desc());
+                    continue;
+                }
+                String key = JavaTypes.simple(n) + "#" + f.name();
                 if (s.kind() == ShimSpec.Kind.READ_OWNER) sb.append("        ").append(sc.owner().replace('$', '.')).append(".read(self, \"").append(what).append("\");\n");
-                sb.append("        return ").append(target).append("(self);\n    }\n");
+                if (server) sb.append("        return (").append(boxed).append(") org.domi.furnace.compat.nms.NmsEntityFields.named(self, \"").append(key).append("\");\n    }\n");
+                else sb.append("        return ").append(target).append("(self);\n    }\n");
                 if (s.write()) {
                     sb.append("    public static void set$").append(stem).append('(').append(self).append(" self, ").append(type).append(" v) {\n");
                     sb.append("        if (self == null) throw new NullPointerException(\"Cannot assign field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
                     if (!port) sb.append("        ").append(sc.owner().replace('$', '.')).append(".write(self, \"").append(what).append("\");\n");
-                    sb.append("        ").append(target).append("(self, v);\n    }\n");
+                    if (server) sb.append("        org.domi.furnace.compat.nms.NmsEntityFields.setNamed(self, \"").append(key).append("\", v);\n    }\n");
+                    else sb.append("        ").append(target).append("(self, v);\n    }\n");
                 }
                 index.add(String.join("\t", n, f.name(), f.desc(), Integer.toString(f.access() & 0xFFFF), FIELD_REDIRECTS, "get$" + stem, s.write() ? "set$" + stem : "-",
                         s.kind().token, s.write() ? (port ? "port" : "write") : "-"));

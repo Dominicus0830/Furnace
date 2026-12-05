@@ -12,6 +12,11 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
   DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
   # <<< 엔티티 데이터 칸 상수
+  yo:D => server read=owner write
+  zo:D => server read=owner write
+  lastCrystalSoundPlayTick:I => server read=owner write
+  wasInPowderSnow:Z => server read=owner write
+  wasTouchingWater:Z => server read=owner write
   # 스냅샷 값(핸들을 만든 때·아직 월드에 없으면 기록한 값)
   getUUID -> @hand read=snapshot
   getStringUUID -> @hand read=snapshot
@@ -91,12 +96,41 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   setDeltaMovement(DDD)V -> @hand write
   addDeltaMovement -> @hand write
   getTicksRequiredToFreeze -> @hand pure
+  # 엔티티 난수: 서버 엔티티 난수 그대로(사본 아님), 검사는 호출마다(12-05)
+  random => NmsEntityFields.random read=any
+  type:Lnet/minecraft/world/entity/EntityType; => NmsEntityFields.type read=any
+  vehicle:Lnet/minecraft/world/entity/Entity; => NmsEntityFields.vehicle read=owner
+  passengers:Lcom/google/common/collect/ImmutableList; => NmsEntityFields.passengers read=owner
+  # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
+  activatedImmunityTick:J => server read=owner write
+  boardingCooldown:I => server read=owner write
+  crystalSoundIntensity:F => server read=owner write
+  fallDistance:F => server read=owner write
+  firstTick:Z => server read=owner write
+  flyDist:F => server read=owner write
+  hasImpulse:Z => server read=owner write
+  horizontalCollision:Z => server read=owner write
+  isInPowderSnow:Z => server read=owner write
+  moveDist:F => server read=owner write
+  noPhysics:Z => server read=owner write
+  onGround:Z => server read=owner write
+  onGroundNoBlocks:Z => server read=owner write
+  pistonDeltasGameTime:J => server read=owner write
+  portalCooldown:I => server read=owner write
+  tickCount:I => server read=owner write
+  verticalCollision:Z => server read=owner write
+  xRotO:F => server read=owner write
+  xo:D => server read=owner write
+  yRot:F => server read=owner write
+  yRotO:F => server read=owner write
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ARROW_COUNT_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_ARROW_COUNT_ID")
   DATA_HEALTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_HEALTH_ID")
   DATA_LIVING_ENTITY_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_LIVING_ENTITY_FLAGS")
   # <<< 엔티티 데이터 칸 상수
+  yya:F => server read=owner write
+  swingTime:I => server read=owner write
   isAlive -> @hand read=snapshot
   isFallFlying -> @hand read=owner
   isUsingItem -> @hand read=owner
@@ -107,6 +141,25 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   animateHurt -> @hand write
   hurtTime => NmsEntityFields.hurtTime read=owner write
   hurtDuration => NmsEntityFields.hurtDuration read=owner write
+  # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
+  absorptionAmount:F => server read=owner write
+  attackAnim:F => server read=owner write
+  collides:Z => server read=owner write
+  dead:Z => server read=owner write
+  deathTime:I => server read=owner write
+  isTickingEffects:Z => server read=owner write
+  jumping:Z => server read=owner write
+  lastHurtByMobTimestamp:I => server read=owner write
+  lastHurtByPlayerTime:I => server read=owner write
+  lastHurtMobTimestamp:I => server read=owner write
+  speed:F => server read=owner write
+  swinging:Z => server read=owner write
+  xxa:F => server read=owner write
+  yBodyRot:F => server read=owner write
+  yBodyRotO:F => server read=owner write
+  yHeadRot:F => server read=owner write
+  yHeadRotO:F => server read=owner write
+  zza:F => server read=owner write
 class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_PLAYER_MAIN_HAND = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MAIN_HAND")
@@ -114,15 +167,25 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   DATA_SHOULDER_LEFT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_LEFT")
   DATA_SHOULDER_RIGHT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_RIGHT")
   # <<< 엔티티 데이터 칸 상수
+  abilities:Lnet/minecraft/world/entity/player/Abilities; => NmsEntityFields.abilities read=any
   isSwimming -> @hand read=owner
-class net.minecraft.world.entity.item.ItemEntity
+class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  age:I => server read=owner write
+  health:I => server read=owner write
   getItem -> @hand read=snapshot
+  # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
+  bobOffs:F => server read=owner
+  pickupDelay:I => server read=owner write
 # 담는 탈것(상자 배·상자/깔때기 수레): 손 shim Clearable 의 추상 메서드를 바닐라처럼 이 둘이 갖는다
 import org.domi.furnace.compat.nms.NmsEntityOps
 class net.minecraft.world.entity.vehicle.AbstractMinecartContainer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   clearContent -> NmsEntityOps.clearContent write
+  # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
+  lootTableSeed:J => server read=owner write
 class net.minecraft.world.entity.vehicle.ChestBoat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   clearContent -> NmsEntityOps.clearContent write
+  # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
+  lootTableSeed:J => server read=owner write
 # 걸이 엔티티(Axiom 이 소환·조작 때 돌린다): 방향·돌림. 월드 밖 엔티티는 조각이 태그대로 들고 조작을 기록한다
 class net.minecraft.world.entity.decoration.HangingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   getDirection -> @hand read=owner
@@ -134,6 +197,9 @@ class net.minecraft.world.entity.decoration.ItemFrame  owner=org.domi.furnace.co
   # <<< 엔티티 데이터 칸 상수
   getRotation -> @hand read=owner
   setRotation(I)V -> @hand write
+  # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
+  dropChance:F => server read=owner write
+  fixed:Z => server read=owner write
 # 돌림(걸이 엔티티 rotate 의 인자). 패킷 생성기가 빈 열거형으로 채우던 것을 명세로 옮겼다
 class net.minecraft.world.level.block.Rotation
   NONE
@@ -158,7 +224,7 @@ class net.minecraft.world.entity.EquipmentSlot
   isArmor -> @hand pure
   byName -> @hand pure
 # 자리를 받는 바닐라 생성자(GSit 이 앉는 자리로 만든다). (EntityType, Level) 생성자는 종류 표의 클래스마다 생성기가 붙인다(몸통 종류 FRESH, 명세에 쓰지 않음)
-class net.minecraft.world.entity.decoration.ArmorStand
+class net.minecraft.world.entity.decoration.ArmorStand  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_BODY_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ArmorStand.class, "DATA_BODY_POSE")
   DATA_CLIENT_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ArmorStand.class, "DATA_CLIENT_FLAGS")
@@ -169,8 +235,15 @@ class net.minecraft.world.entity.decoration.ArmorStand
   DATA_RIGHT_LEG_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ArmorStand.class, "DATA_RIGHT_LEG_POSE")
   # <<< 엔티티 데이터 칸 상수
   <init>(Lnet/minecraft/world/level/Level;DDD)V -> @hand
-class net.minecraft.world.entity.AreaEffectCloud
+  # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
+  disabledSlots:I => server read=owner write
+class net.minecraft.world.entity.AreaEffectCloud  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  duration:I => server read=owner write
   <init>(Lnet/minecraft/world/level/Level;DDD)V -> @hand
+  # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
+  durationOnUse:I => server read=owner write
+  radiusPerTick:F => server read=owner write
+  waitTime:I => server read=owner write
 # 낙타 앉기·서기(FancyNpcs): 서버 낙타가 바닐라 규칙으로, 월드 밖 낙타는 기록·재생
 class net.minecraft.world.entity.animal.camel.Camel  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
@@ -180,6 +253,8 @@ class net.minecraft.world.entity.animal.camel.Camel  owner=org.domi.furnace.comp
   sitDown -> @hand write
   standUp -> @hand write
   standUpInstantly -> @hand write
+  # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
+  dashCooldown:I => server read=owner write
 # 염소 뿔 달기·떼기(FancyNpcs): 반응 없는 칸 두 번 쓰기
 class net.minecraft.world.entity.animal.goat.Goat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
@@ -203,3 +278,9 @@ class net.minecraft.world.entity.animal.Fox  owner=org.domi.furnace.compat.nms.N
   # <<< 엔티티 데이터 칸 상수
   setSitting(Z)V -> @hand write
   setSitting(ZZ)V -> @hand write
+  # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
+  crouchAmount:F => server read=owner write
+  crouchAmountO:F => server read=owner write
+  interestedAngle:F => server read=owner write
+  interestedAngleO:F => server read=owner write
+  ticksSinceEaten:I => server read=owner write

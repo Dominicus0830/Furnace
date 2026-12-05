@@ -882,6 +882,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public Object entityEditNow(org.domi.furnace.api.entity.Entity entity, EntityEdit edit) {
         if (entity instanceof PlayerHandle ph) {
+            if (edit instanceof EntityEdit.GetRandom) {   // 주인 검사(entityNow) 뒤 서버 플레이어 난수 그대로
+                return new ServerEntityRandom(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class).random());
+            }
             if (!(edit instanceof EntityEdit.SaveWithoutId)) throw new IllegalArgumentException("not supported for a player: " + edit);
             var tag = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
             tag.tags().remove("SelectedItem");   // /data 비교용으로 붙이는 키 — 바닐라 Player#saveWithoutId 에는 없다
@@ -948,6 +951,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.GetField g -> {
                 return readField(e, g.field());
             }
+            case EntityEdit.GetNamedField g -> {
+                return NamedEntityFields.read(e, g.key());
+            }
+            case EntityEdit.GetRandom g -> {
+                return new ServerEntityRandom(e.random());
+            }
+            case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.SetField f -> applySetter(e, f);
             case EntityEdit.SetDataFlag f -> {
                 var d = e.entityData();
@@ -1409,6 +1419,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.StopUsingItem u -> living(e, "stopUsingItem").stopUsingItem();
             case EntityEdit.AnimateHurt h -> living(e, "animateHurt").animateHurt();
             case EntityEdit.SetField f -> writeField(e, f);
+            case EntityEdit.SetNamedField f -> NamedEntityFields.write(e, f.key(), f.value());
             default -> throw new IllegalArgumentException("not a setter: " + op);
         }
     }
@@ -1655,6 +1666,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityOp.EntityId r -> {
                 if (!first) throw new IllegalArgumentException("EntityId must be in the leading ops");
             }
+            case EntityOp.RandomState r -> ServerEntityRandom.restore(e, r);
             case EntityOp.SetPersistentData p -> e.replacePersistentData(ApiNbt.toServer(p.values()));
             case EntityOp.Load l -> e.load((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(l.tag())));
             case EntityOp.AbsMoveTo m -> e.absMoveTo(m.x(), m.y(), m.z(), m.yRot(), m.xRot());
@@ -1673,6 +1685,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.StopUsingItem u -> applySetter(e, u);
             case EntityEdit.AnimateHurt h -> applySetter(e, h);
             case EntityEdit.SetField f -> applySetter(e, f);
+            case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), c.gameTime());   // 재생: 부른 때 월드의 시간(샌드박스 시간은 0)
             case EntityEdit.SitPose sp -> sitPose(e, sp);
             case EntityOp.SetData d -> setData(e, id, d);
@@ -1943,6 +1956,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public synchronized Object field(org.domi.furnace.api.internal.ChunkInternals.EntityField field) {
             rethrowIfFailed();
             return readField(entity, field);
+        }
+
+        @Override
+        public synchronized Object namedField(String key) {
+            rethrowIfFailed();
+            return NamedEntityFields.read(entity, key);
+        }
+
+        @Override
+        public synchronized ChunkInternals.EntityRandomView random() {
+            rethrowIfFailed();
+            return new ServerEntityRandom(entity.random());
         }
 
         @Override
@@ -2855,6 +2880,41 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return new UnsupportedOperationException(prefix + ": the entity is not in a world yet (it was made with EntityType#create and not added) - add it to a world first: " + e.type());
             }
             return new IllegalArgumentException(prefix + ": " + e);
+        }
+    }
+
+    /**
+     * 호환 {@code Entity.random} 보기: 서버 엔티티의 난수 객체를 그대로 돌린다(사본이 아니라 호출 순서·수열이 바닐라와 같다).
+     * 엔티티 난수는 바닐라처럼 {@code org.domi.furnace.server.block.LegacyRandomSource} 다(씨앗 있는 생성·플레이어 포함). 부르는 쪽(호환)이 주인 스레드·세션 잠금을 지킨다.
+     */
+    static final class ServerEntityRandom implements ChunkInternals.EntityRandomView {
+        private final org.domi.furnace.server.block.RandomSource r;
+
+        ServerEntityRandom(org.domi.furnace.server.block.RandomSource r) { this.r = r; }
+
+        @Override public int nextInt() { return r.nextInt(); }
+        @Override public int nextInt(int bound) { return r.nextInt(bound); }
+        @Override public long nextLong() { return r.nextLong(); }
+        @Override public float nextFloat() { return r.nextFloat(); }
+        @Override public double nextDouble() { return r.nextDouble(); }
+        @Override public boolean nextBoolean() { return r.nextBoolean(); }
+        @Override public double nextGaussian() { return r.nextGaussian(); }
+
+        @Override
+        public void setSeed(long seed) { legacy(r).setSeed(seed); }
+
+        @Override
+        public ChunkInternals.EntityOp.RandomState state() {
+            org.domi.furnace.server.block.LegacyRandomSource l = legacy(r);
+            return new ChunkInternals.EntityOp.RandomState(l.rawState(), l.gaussianPending(), l.pendingGaussian());
+        }
+
+        /** 기록한 상태로 맞춘다(월드 밖에서 돌린 난수를 넣은 엔티티에 잇는다). */
+        static void restore(org.domi.furnace.server.entity.Entity e, ChunkInternals.EntityOp.RandomState s) { legacy(e.random()).restoreState(s.raw(), s.haveGaussian(), s.gaussian()); }
+
+        private static org.domi.furnace.server.block.LegacyRandomSource legacy(org.domi.furnace.server.block.RandomSource r) {
+            if (r instanceof org.domi.furnace.server.block.LegacyRandomSource l) return l;
+            throw new IllegalStateException("entity random is not a legacy random source: " + r.getClass().getName());
         }
     }
 }
