@@ -118,6 +118,17 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
     public boolean blockIgnitedByLava(int stateId) { int b = blockOf(stateId); return b >= 0 && BlockInfo.get().ignitedByLava(b); }
 
     @Override
+    public String blockLootTable(int stateId) { int b = blockOf(stateId); return b < 0 ? null : BlockInfo.get().lootTable(b); }
+
+    @Override
+    public String blockParam(int stateId, String name) {
+        int b = blockOf(stateId);
+        if (b < 0) return null;
+        var v = org.domi.furnace.server.block.Blocks.get().params(b).get(name);
+        return v == null || !v.isJsonPrimitive() ? null : v.getAsString();
+    }
+
+    @Override
     public boolean faceSturdy(int stateId, int dir, int type) {
         return stateId >= 0 && stateId < Blocks.get().stateCount() && dir >= 0 && dir < 6 && type >= 0 && type < 3 && BlockInfo.get().faceSturdy(stateId, dir, type);
     }

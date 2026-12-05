@@ -230,6 +230,7 @@ C	net/minecraft/server/packs/repository/PackSource	1537	java/lang/Object	-	-	-	p
 C	net/minecraft/server/packs/repository/RepositorySource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/server/packs/repository/RepositorySource	Ljava/lang/FunctionalInterface;
 C	net/minecraft/server/players/PlayerList	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/stats/Stat	33	net/minecraft/world/scores/criteria/ObjectiveCriteria	-	<T:Ljava/lang/Object;>Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;	-	paper-server-1.21.1
 C	net/minecraft/tags/TagKey	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
 R	net/minecraft/tags/TagKey	registry	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<TT;>;>;
 R	net/minecraft/tags/TagKey	location	Lnet/minecraft/resources/ResourceLocation;	-
@@ -1562,6 +1563,7 @@ R	net/minecraft/world/item/crafting/RecipeHolder	value	Lnet/minecraft/world/item
 X	net/minecraft/world/item/crafting/RecipeHolder	equals,hashCode,toString
 C	net/minecraft/world/item/crafting/RecipeInput	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/trading/Merchant	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/trading/MerchantOffers	33	java/util/ArrayList	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/BlockAndTintGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/BlockGetter	1537	java/lang/Object	net/minecraft/world/level/LevelHeightAccessor	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/ChunkPos	33	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -1642,6 +1644,7 @@ C	net/minecraft/world/level/block/BigDripleafBlock	33	net/minecraft/world/level/
 C	net/minecraft/world/level/block/BigDripleafStemBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	net/minecraft/world/level/block/BonemealableBlock,net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BlastFurnaceBlock	33	net/minecraft/world/level/block/AbstractFurnaceBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/Block	33	net/minecraft/world/level/block/state/BlockBehaviour	net/minecraft/world/level/ItemLike	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/Block	defaultBlockState	Lnet/minecraft/world/level/block/state/BlockState;	2	-
 C	net/minecraft/world/level/block/Blocks	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BonemealableBlock	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/BrewingStandBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
@@ -1724,6 +1727,7 @@ C	net/minecraft/world/level/block/FireBlock	33	net/minecraft/world/level/block/B
 C	net/minecraft/world/level/block/FletchingTableBlock	33	net/minecraft/world/level/block/CraftingTableBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FlowerBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/SuspiciousEffectHolder	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FlowerPotBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/FlowerPotBlock	potted	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/FrogspawnBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FrostedIceBlock	33	net/minecraft/world/level/block/IceBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/FungusBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
@@ -1734,6 +1738,8 @@ C	net/minecraft/world/level/block/GlowLichenBlock	33	net/minecraft/world/level/b
 C	net/minecraft/world/level/block/GrassBlock	33	net/minecraft/world/level/block/SpreadingSnowyDirtBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/GrindstoneBlock	33	net/minecraft/world/level/block/FaceAttachedHorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/GrowingPlantBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/GrowingPlantBlock	growthDirection	Lnet/minecraft/core/Direction;	20	-
+F	net/minecraft/world/level/block/GrowingPlantBlock	shape	Lnet/minecraft/world/phys/shapes/VoxelShape;	20	-
 C	net/minecraft/world/level/block/GrowingPlantBodyBlock	1057	net/minecraft/world/level/block/GrowingPlantBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/GrowingPlantHeadBlock	1057	net/minecraft/world/level/block/GrowingPlantBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/HalfTransparentBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -1762,6 +1768,7 @@ C	net/minecraft/world/level/block/LeverBlock	33	net/minecraft/world/level/block/
 C	net/minecraft/world/level/block/LightBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/LightningRodBlock	33	net/minecraft/world/level/block/RodBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/LiquidBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/BucketPickup	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/LiquidBlock	fluid	Lnet/minecraft/world/level/material/FlowingFluid;	20	-
 C	net/minecraft/world/level/block/LiquidBlockContainer	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/LoomBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MagmaBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -1986,6 +1993,7 @@ C	net/minecraft/world/level/block/piston/PistonBaseBlock	33	net/minecraft/world/
 C	net/minecraft/world/level/block/piston/PistonHeadBlock	33	net/minecraft/world/level/block/DirectionalBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/state/BlockBehaviour	1057	java/lang/Object	net/minecraft/world/flag/FeatureElement	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/state/BlockBehaviour	drops	Lnet/minecraft/resources/ResourceKey;	4	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;
 F	net/minecraft/world/level/block/state/BlockBehaviour	dynamicShape	Z	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	hasCollision	Z	17	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	isRandomlyTicking	Z	20	-
@@ -1994,6 +2002,7 @@ F	net/minecraft/world/level/block/state/BlockBehaviour	speedFactor	F	20	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	1057	net/minecraft/world/level/block/state/StateHolder	-	Lnet/minecraft/world/level/block/state/StateHolder<Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;>;	1033	paper-server-1.21.1
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	ignitedByLava	Z	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isRandomlyTicking	Z	2	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	liquid	Z	131090	-
 C	net/minecraft/world/level/block/state/BlockState	33	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/state/StateDefinition	33	java/lang/Object	-	<O:Ljava/lang/Object;S:Lnet/minecraft/world/level/block/state/StateHolder<TO;TS;>;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/state/StateHolder	1057	java/lang/Object	-	<O:Ljava/lang/Object;S:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
@@ -2396,6 +2405,7 @@ C	net/minecraft/world/phys/shapes/DiscreteVoxelShape	1057	java/lang/Object	-	-	-
 Q	net/minecraft/world/phys/shapes/DiscreteVoxelShape
 M	net/minecraft/world/phys/shapes/DiscreteVoxelShape	isEmpty	()Z	1	-
 C	net/minecraft/world/scores/ScoreHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/scores/criteria/ObjectiveCriteria	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem$BlockContainerSingleItem	1537	java/lang/Object	net/minecraft/world/ticks/ContainerSingleItem	-	1545	paper-server-1.21.1
 C	org/bukkit/craftbukkit/entity/CraftEntity	1057	java/lang/Object	org/bukkit/entity/Entity	-	-	paper-server-1.21.1

@@ -7,8 +7,10 @@ class net.minecraft.world.level.block.state.BlockBehaviour
   jumpFactor:F => NmsBlockFields.jumpFactor pure
   dynamicShape:Z => NmsBlockFields.dynamicShape pure
   isRandomlyTicking:Z => NmsBlockFields.isRandomlyTicking pure
+  drops:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.drops pure
 class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
   ignitedByLava:Z => NmsBlockFields.ignitedByLava pure
+  liquid:Z => NmsBlockFields.stateLiquid pure
   isRandomlyTicking:Z => NmsBlockFields.stateRandomlyTicking pure
 class net.minecraft.world.level.block.state.BlockState
 
@@ -17,3 +19,12 @@ ref net.minecraft.world.level.block.SupportType
   FULL
   CENTER
   RIGID
+
+# 블록 하위 클래스 필드(12-05): 블록 객체는 블록 표가 ShimCtor 로 만들어 Paper 생성자가 채우는 필드가 비어 있다 — 서버 블록 정의 값으로 잇는다
+class net.minecraft.world.level.block.FlowerPotBlock
+  potted:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.potted pure
+class net.minecraft.world.level.block.LiquidBlock
+  fluid:Lnet/minecraft/world/level/material/FlowingFluid; => NmsBlockFields.fluid pure
+class net.minecraft.world.level.block.GrowingPlantBlock
+  growthDirection:Lnet/minecraft/core/Direction; => NmsBlockFields.growthDirection pure
+  shape:Lnet/minecraft/world/phys/shapes/VoxelShape; => NmsBlockFields.growingShape pure

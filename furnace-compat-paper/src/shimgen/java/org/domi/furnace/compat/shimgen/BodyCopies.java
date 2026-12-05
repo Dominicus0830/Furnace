@@ -546,6 +546,10 @@ final class BodyCopies {
         if ((o.equals("java/util/List") || o.equals("java/util/Set") || o.equals("java/util/Map")) && mi.getOpcode() == Opcodes.INVOKESTATIC) {
             return nm.equals("of") || nm.equals("copyOf") || nm.equals("ofEntries");
         }
+        // ThreadLocal 은 담는 값이 스레드마다 호출 안에서만 바뀐다(설정→쓰기→되돌리기) — 정적 값은 그릇 객체 하나뿐이라 처음 값이 곧 지금 값이다
+        if (o.equals("java/lang/ThreadLocal") || o.equals("java/lang/InheritableThreadLocal")) {
+            return nm.equals("withInitial") || nm.equals("<init>") && mi.getOpcode() == Opcodes.INVOKESPECIAL;
+        }
         if (o.equals("java/util/Collections")) return nm.startsWith("unmodifiable") || nm.startsWith("empty") || nm.equals("singleton") || nm.equals("singletonList") || nm.equals("singletonMap");
         return o.equals("java/util/stream/Stream") && nm.equals("toList");
     }
