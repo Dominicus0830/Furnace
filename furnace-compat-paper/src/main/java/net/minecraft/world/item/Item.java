@@ -115,6 +115,9 @@ public class Item implements net.minecraft.world.flag.FeatureElement, ItemLike {
         return path;
     }
 
+    /** 바닐라 components(): 이 종류의 기본 컴포넌트(서버 아이템 기본값 표). */
+    public net.minecraft.core.component.DataComponentMap components() { return org.domi.furnace.compat.nms.NmsStackComponents.prototype(this); }
+
     /** 이 종류의 기본 최대 쌓기 개수(컴포넌트가 없을 때). Bukkit Material 표를 쓴다 — 표에 없는 종류는 UnsupportedNmsCall. */
     public int getDefaultMaxStackSize() {
         Material m = Material.matchMaterial(key);
