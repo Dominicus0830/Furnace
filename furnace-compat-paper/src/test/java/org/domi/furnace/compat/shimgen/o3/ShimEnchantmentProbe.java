@@ -128,4 +128,23 @@ public final class ShimEnchantmentProbe {
         }
         throw new NoSuchMethodException(c.getName() + "." + name);
     }
+
+    /** 손 Enchantment#effects(서버 정의 → 바닐라 코덱) 를 같은 코덱으로 JSON 에 다시 쓴 줄들: "id <json>" 또는 "id !<오류>". */
+    @SuppressWarnings("unchecked")
+    public static String effects(List<String> ids) throws Exception {
+        var registry = NmsEnchantments.registry();
+        var json = (com.mojang.serialization.DynamicOps<Object>) Class.forName("com.mojang.serialization.JsonOps").getField("INSTANCE").get(null);
+        var ops = net.minecraft.resources.RegistryOps.create(json, net.minecraft.core.RegistryAccess.SERVER);
+        StringBuilder sb = new StringBuilder();
+        for (String id : ids) {
+            try {
+                Enchantment e = registry.getHolder(ResourceLocation.parse(id)).orElseThrow().value();
+                var back = NmsEnchantments.effectsCodec().encodeStart(ops, e.effects());
+                sb.append(id).append(String.valueOf(back.error().isPresent() ? " !encode " + back.error().get().message().replace('\n', ' ') : " " + back.result().orElseThrow())).append('\n');
+            } catch (Throwable t) {
+                sb.append(id).append(" !throw ").append(String.valueOf(t).replace('\n', ' ')).append('\n');
+            }
+        }
+        return sb.toString();
+    }
 }

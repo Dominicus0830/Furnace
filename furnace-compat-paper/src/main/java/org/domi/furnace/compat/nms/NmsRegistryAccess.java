@@ -52,9 +52,32 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:block_entity_type" -> BuiltInRegistries.BLOCK_ENTITY_TYPE;
             case "minecraft:chunk_status" -> BuiltInRegistries.CHUNK_STATUS;
             case "minecraft:point_of_interest_type" -> BuiltInRegistries.POINT_OF_INTEREST_TYPE;
-            default -> null;
+            default -> builtIn().get(key.location().toString());
         };
         return Optional.ofNullable((Registry<E>) r);
+    }
+
+    private static volatile java.util.Map<String, Registry<?>> builtIn;
+
+    /**
+     * 위에 없는 내장 레지스트리(바닐라 서버 묶음의 STATIC 층 = BuiltInRegistries 전부): BuiltInRegistries 의 레지스트리 정적 필드를 이름으로.
+     * 손 shim 에 없는 필드(게임 이벤트 등)는 전체 껍데기가 Paper 부트스트랩으로 채운 것이라 이름으로 찾는다. 값이 빈 필드는 건너뛴다.
+     */
+    private static java.util.Map<String, Registry<?>> builtIn() {
+        var m = builtIn;
+        if (m != null) return m;
+        java.util.Map<String, Registry<?>> out = new java.util.HashMap<>();
+        for (java.lang.reflect.Field f : net.minecraft.core.registries.BuiltInRegistries.class.getFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !Registry.class.isAssignableFrom(f.getType())) continue;
+            try {
+                Registry<?> r = (Registry<?>) f.get(null);
+                if (r != null) out.putIfAbsent(r.key().location().toString(), r);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                // 필드 값이 없거나(조각이 던짐) 읽기 실패 — 그 레지스트리는 없는 것으로
+            }
+        }
+        builtIn = m = java.util.Map.copyOf(out);
+        return m;
     }
 
     @Override
