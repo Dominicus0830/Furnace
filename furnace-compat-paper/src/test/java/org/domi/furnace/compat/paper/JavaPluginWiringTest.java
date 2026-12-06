@@ -155,6 +155,7 @@ class JavaPluginWiringTest {
         try (FurnaceTestServer server = start()) {
             PluginCommand wire = plugin() instanceof JavaPlugin jp ? jp.getCommand("wire") : null;
             assertNotNull(wire);
+            assertSame(((JavaPlugin) plugin()).getDescription(), plugin().getPluginMeta(), "Paper: plugin.yml 플러그인의 PluginMeta 는 설명 파일");
             assertEquals("Wire things", wire.getDescription());
             assertEquals("Usage: /<command> <x>", wire.getUsage());
             assertEquals("wiring.use", wire.getPermission());

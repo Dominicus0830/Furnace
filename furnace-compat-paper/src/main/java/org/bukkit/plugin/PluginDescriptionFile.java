@@ -15,7 +15,7 @@ import org.domi.furnace.api.config.ConfigFormat;
 import org.domi.furnace.api.config.ConfigSection;
 
 /** plugin.yml 한 개의 내용. */
-public final class PluginDescriptionFile {
+public final class PluginDescriptionFile implements io.papermc.paper.plugin.configuration.PluginMeta {
 
     private static final Pattern VALID_NAME = Pattern.compile("^[A-Za-z0-9 _.-]+$");
 
@@ -173,6 +173,22 @@ public final class PluginDescriptionFile {
     public Map<String, Map<String, Object>> getCommands() { return commands; }
 
     public String getFullName() { return name + " v" + version; }
+
+    // ---- Paper PluginMeta(같은 필드를 Paper 이름으로)
+
+    @Override public String getMainClass() { return main; }
+
+    @Override public PluginLoadOrder getLoadOrder() { return order; }
+
+    @Override public String getLoggerPrefix() { return prefix; }
+
+    @Override public List<String> getPluginDependencies() { return depend; }
+
+    @Override public List<String> getPluginSoftDependencies() { return softDepend; }
+
+    @Override public List<String> getLoadBeforePlugins() { return loadBefore; }
+
+    @Override public List<String> getProvidedPlugins() { return provides; }
 
     /** Paper: plugin.yml permissions 를 처음 부를 때 읽어 고정한다(잘못된 노드는 IllegalArgumentException). */
     public List<org.bukkit.permissions.Permission> getPermissions() {

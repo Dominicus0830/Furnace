@@ -47,6 +47,10 @@ public abstract class JavaPlugin extends PluginBase {
     @Override
     public final PluginDescriptionFile getDescription() { return init.description(); }
 
+    /** Paper: plugin.yml 플러그인의 pluginMeta 는 설명 파일 그 자체. */
+    @Override
+    public final io.papermc.paper.plugin.configuration.PluginMeta getPluginMeta() { return init.description(); }
+
     @Override
     public FileConfiguration getConfig() {
         if (newConfig == null) reloadConfig();

@@ -334,8 +334,34 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
         String key = ench.getKey().toString();
         if (cur.level(key) == 0) return false;
         ItemEnchantments next = cur.without(key);
-        work = next.isEmpty() && next.showInTooltip() ? work.without(ItemComponents.ENCHANTMENTS) : work.with(ItemComponents.ENCHANTMENTS, next);
+        work = next.isEmpty() && next.showInTooltip() ? unpatched("minecraft:enchantments") : work.with(ItemComponents.ENCHANTMENTS, next);
         return true;
+    }
+
+    /** Paper: 마법 부여 칸을 비운다(패치에서 뺀다 — 종류 기본값의 빈 목록으로 돌아간다). */
+    @Override
+    public void removeEnchantments() {
+        if (hasEnchants()) work = unpatched("minecraft:enchantments");
+    }
+
+    /** Paper checkConflictingEnchants: 들고 있는 마법 부여 중 하나라도 ench 와 충돌하면(같은 것 포함) 참. */
+    @Override
+    public boolean hasConflictingEnchant(Enchantment ench) {
+        for (Enchantment e : getEnchants().keySet()) if (e.conflictsWith(ench)) return true;
+        return false;
+    }
+
+    /** 패치에 그 컴포넌트가 있는가(Paper 메타 칸은 아이템 패치에서만 읽는다 — 종류 기본값은 "없음"). */
+    final boolean patched(String id) { return work.components().containsKey(id); }
+
+    /** 패치에서 그 컴포넌트의 값·지움 표시를 뗀 사본(Paper 메타 칸이 null 이면 적용 때 그 컴포넌트를 쓰지 않는 것과 같다). */
+    final ItemStack unpatched(String id) {
+        if (!work.components().containsKey(id) && !work.removedComponents().contains(id)) return work;
+        java.util.TreeMap<String, String> m = new java.util.TreeMap<>(work.components());
+        m.remove(id);
+        java.util.TreeSet<String> r = new java.util.TreeSet<>(work.removedComponents());
+        r.remove(id);
+        return new ItemStack(work.type(), work.amount(), m, r);
     }
 
     // ------------------------------------------------------------------ 표시 항목
@@ -388,11 +414,12 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
     }
 
     @Override
-    public boolean isFireResistant() { return work.has(ItemComponents.FIRE_RESISTANT); }
+    public boolean isFireResistant() { return patched("minecraft:fire_resistant"); }
 
+    /** Paper: 거짓이면 칸을 비운다(종류 기본값 — 네더라이트 등 — 은 남는다). */
     @Override
     public void setFireResistant(boolean fireResistant) {
-        work = fireResistant ? work.with(ItemComponents.FIRE_RESISTANT) : work.without(ItemComponents.FIRE_RESISTANT);
+        work = fireResistant ? work.with(ItemComponents.FIRE_RESISTANT) : unpatched("minecraft:fire_resistant");
     }
 
     @Override
@@ -404,18 +431,210 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
     }
 
     @Override
-    public boolean hasEnchantmentGlintOverride() { return work.get(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE) != null; }
+    public boolean hasEnchantmentGlintOverride() { return patched("minecraft:enchantment_glint_override"); }
 
     @Override
     public Boolean getEnchantmentGlintOverride() {
-        Boolean v = work.get(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE);
+        Boolean v = hasEnchantmentGlintOverride() ? work.get(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE) : null;
         if (v == null) throw new IllegalStateException("We don't have an enchantment_glint_override! Check hasEnchantmentGlintOverride first!");
         return v;
     }
 
     @Override
     public void setEnchantmentGlintOverride(Boolean override) {
-        work = override == null ? work.without(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE) : work.with(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE, override);
+        work = override == null ? unpatched("minecraft:enchantment_glint_override") : work.with(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE, override);
+    }
+
+    // ---- 최대 묶음 수·희귀도(Paper: 패치 칸만)
+
+    @Override
+    public boolean hasMaxStackSize() { return patched("minecraft:max_stack_size"); }
+
+    @Override
+    public int getMaxStackSize() {
+        if (!hasMaxStackSize()) throw new IllegalStateException("We don't have max_stack_size! Check hasMaxStackSize first!");
+        return work.get(ItemComponents.MAX_STACK_SIZE);
+    }
+
+    @Override
+    public void setMaxStackSize(Integer max) {
+        if (max != null && max <= 0) throw new IllegalArgumentException("max_stack_size must be > 0");
+        if (max != null && max > 99) throw new IllegalArgumentException("max_stack_size must be <= 99");
+        work = max == null ? unpatched("minecraft:max_stack_size") : work.with(ItemComponents.MAX_STACK_SIZE, max);
+    }
+
+    @Override
+    public boolean hasRarity() { return patched("minecraft:rarity"); }
+
+    @Override
+    public org.bukkit.inventory.ItemRarity getRarity() {
+        if (!hasRarity()) throw new IllegalStateException("We don't have rarity! Check hasRarity first!");
+        return org.bukkit.inventory.ItemRarity.valueOf(work.get(ItemComponents.RARITY).name());
+    }
+
+    @Override
+    public void setRarity(org.bukkit.inventory.ItemRarity rarity) {
+        work = rarity == null ? unpatched("minecraft:rarity") : work.with(ItemComponents.RARITY, org.domi.furnace.api.item.Rarity.valueOf(rarity.name()));
+    }
+
+    // ---- 옛 지역 이름(Paper 1.21.1: 칸이 없어 표시 이름을 돌려준다)
+
+    @Override
+    public boolean hasLocalizedName() { return false; }
+
+    @Override
+    public String getLocalizedName() { return getDisplayName(); }
+
+    @Override
+    public void setLocalizedName(String name) {}
+
+    /** Paper: 되읽기 때 쓰는 데이터 버전 칸 — 이 계층은 늘 현재 판으로 읽으므로 쓰지 않는다. */
+    @Override
+    public void setVersion(int version) {}
+
+    // ------------------------------------------------------------------ 속성 수정자
+    // Paper: 아이템 패치에 attribute_modifiers 가 있을 때만 칸이 있다(없으면 null — 종류 기본값은 들지 않는다). 순서는 LinkedHashMultimap.
+
+    private com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> modifiers() {
+        if (!patched("minecraft:attribute_modifiers")) return null;
+        com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> out =
+                com.google.common.collect.LinkedHashMultimap.create();
+        AttributeModifiers attrs = work.get(ItemComponents.ATTRIBUTE_MODIFIERS);
+        for (AttributeModifiers.Entry e : attrs.modifiers()) {
+            org.bukkit.attribute.Attribute a = org.bukkit.attribute.Attribute.byKey(org.bukkit.NamespacedKey.fromString(e.attribute()));
+            if (a == null) continue;
+            out.put(a, new org.bukkit.attribute.AttributeModifier(org.bukkit.NamespacedKey.fromString(e.id()), e.amount(),
+                    org.bukkit.attribute.AttributeModifier.Operation.values()[e.operation().ordinal()],
+                    org.bukkit.inventory.EquipmentSlotGroup.getByName(e.slot())));
+        }
+        return out;
+    }
+
+    private void modifiers(com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> m) {
+        if (m == null) {
+            work = unpatched("minecraft:attribute_modifiers");
+            return;
+        }
+        List<AttributeModifiers.Entry> l = new ArrayList<>(m.size());
+        for (Map.Entry<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> e : m.entries()) {
+            org.bukkit.attribute.AttributeModifier mod = e.getValue();
+            l.add(new AttributeModifiers.Entry(e.getKey().getKey().toString(), mod.getKey().toString(), mod.getAmount(),
+                    AttributeModifiers.Operation.values()[mod.getOperation().ordinal()], mod.getSlotGroup().toString()));
+        }
+        AttributeModifiers cur = patched("minecraft:attribute_modifiers") ? work.get(ItemComponents.ATTRIBUTE_MODIFIERS) : null;
+        // 종류 기본값과 같으면 패치에서 빠진다(바닐라 패치 규칙 — Paper 도 적용 때 같다)
+        work = work.with(ItemComponents.ATTRIBUTE_MODIFIERS, new AttributeModifiers(l, cur == null || cur.showInTooltip()));
+    }
+
+    @Override
+    public boolean hasAttributeModifiers() {
+        var m = modifiers();
+        return m != null && !m.isEmpty();
+    }
+
+    @Override
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getAttributeModifiers() {
+        var m = modifiers();
+        return m != null && !m.isEmpty() ? com.google.common.collect.ImmutableMultimap.copyOf(m) : null;
+    }
+
+    @Override
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getAttributeModifiers(org.bukkit.inventory.EquipmentSlot slot) {
+        com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> out = com.google.common.collect.LinkedHashMultimap.create();
+        var m = modifiers();
+        if (m == null) return out;
+        for (var e : m.entries()) if (e.getValue().getSlotGroup().test(slot)) out.put(e.getKey(), e.getValue());
+        return out;
+    }
+
+    @Override
+    public java.util.Collection<org.bukkit.attribute.AttributeModifier> getAttributeModifiers(org.bukkit.attribute.Attribute attribute) {
+        Objects.requireNonNull(attribute, "Attribute cannot be null");
+        var m = modifiers();
+        if (m == null) return null;
+        return m.containsKey(attribute) ? com.google.common.collect.ImmutableList.copyOf(m.get(attribute)) : null;
+    }
+
+    @Override
+    public boolean addAttributeModifier(org.bukkit.attribute.Attribute attribute, org.bukkit.attribute.AttributeModifier modifier) {
+        Objects.requireNonNull(attribute, "Attribute cannot be null");
+        Objects.requireNonNull(modifier, "AttributeModifier cannot be null");
+        var m = modifiers();
+        if (m != null) {
+            for (var e : m.entries()) {
+                if (e.getValue().getKey().equals(modifier.getKey()) && e.getKey() == attribute) {
+                    throw new IllegalArgumentException(String.format("Cannot register AttributeModifier. Modifier is already applied! %s", modifier));
+                }
+            }
+        } else {
+            m = com.google.common.collect.LinkedHashMultimap.create();
+        }
+        boolean r = m.put(attribute, modifier);
+        modifiers(m);
+        return r;
+    }
+
+    @Override
+    public void setAttributeModifiers(com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> attributeModifiers) {
+        if (attributeModifiers == null) {
+            modifiers(null);
+            return;
+        }
+        com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> m = com.google.common.collect.LinkedHashMultimap.create();
+        // Paper: 키나 값이 null 인 짝은 넘겨준 모음에서 지우고(iterator.remove) 건너뛴다
+        var it = attributeModifiers.entries().iterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            if (e.getKey() == null || e.getValue() == null) {
+                it.remove();
+                continue;
+            }
+            m.put(e.getKey(), e.getValue());
+        }
+        modifiers(m);
+    }
+
+    @Override
+    public boolean removeAttributeModifier(org.bukkit.attribute.Attribute attribute) {
+        Objects.requireNonNull(attribute, "Attribute cannot be null");
+        var m = modifiers();
+        if (m == null) return false;
+        boolean r = !m.removeAll(attribute).isEmpty();
+        if (r) modifiers(m);
+        return r;
+    }
+
+    @Override
+    public boolean removeAttributeModifier(org.bukkit.inventory.EquipmentSlot slot) {
+        var m = modifiers();
+        if (m == null) return false;
+        int removed = 0;
+        for (var it = m.entries().iterator(); it.hasNext(); ) {
+            if (it.next().getValue().getSlotGroup().test(slot)) {
+                it.remove();
+                removed++;
+            }
+        }
+        if (removed > 0) modifiers(m);
+        return removed > 0;
+    }
+
+    @Override
+    public boolean removeAttributeModifier(org.bukkit.attribute.Attribute attribute, org.bukkit.attribute.AttributeModifier modifier) {
+        Objects.requireNonNull(attribute, "Attribute cannot be null");
+        Objects.requireNonNull(modifier, "AttributeModifier cannot be null");
+        var m = modifiers();
+        if (m == null) return false;
+        int removed = 0;
+        for (var it = m.entries().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            if (e.getKey() == attribute && e.getValue().getKey().equals(modifier.getKey())) {
+                it.remove();
+                removed++;
+            }
+        }
+        if (removed > 0) modifiers(m);
+        return removed > 0;
     }
 
     // ------------------------------------------------------------------ Damageable·Repairable

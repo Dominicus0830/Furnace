@@ -179,6 +179,38 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         return loc;
     }
 
+    /** Paper: 만들 때 한 번 만든 장비 손잡이(사람 엔티티는 CraftHumanEntity 가 인벤토리를 돌려준다). */
+    private org.bukkit.craftbukkit.inventory.CraftEntityEquipment equipment;
+
+    @Override
+    public org.bukkit.inventory.EntityEquipment getEquipment() {
+        var e = equipment;
+        if (e == null) equipment = e = new org.bukkit.craftbukkit.inventory.CraftEntityEquipment(this);
+        return e;
+    }
+
+    // ---- 속성(Paper CraftAttributeMap: 없는 속성이면 null)
+
+    @Override
+    public org.bukkit.attribute.AttributeInstance getAttribute(org.bukkit.attribute.Attribute attribute) {
+        if (attribute == null) throw new IllegalArgumentException("attribute");
+        var h = (org.domi.furnace.api.entity.LivingEntity) furnaceHandle();
+        return org.bukkit.craftbukkit.attribute.CraftAttributeInstance.has(h, attribute)
+                ? org.bukkit.craftbukkit.attribute.CraftAttributeInstance.of(h, attribute) : null;
+    }
+
+    @Override
+    public void registerAttribute(org.bukkit.attribute.Attribute attribute) {
+        if (attribute == null) throw new IllegalArgumentException("attribute");
+        var a = org.domi.furnace.compat.paper.BukkitAttributes.api(attribute);
+        var h = (org.domi.furnace.api.entity.LivingEntity) furnaceHandle();
+        if (h instanceof org.domi.furnace.api.entity.Player) {
+            h.registerAttribute(a);   // 소유 스레드면 바로, 아니면 소유 스레드에서
+            return;
+        }
+        EntityStates.write(h, LivingEntityState.class, s -> s.registerAttribute(a), "LivingEntity#registerAttribute");
+    }
+
     /** Paper: 몹이고 PersistenceRequired 가 아닐 때만 true(플레이어·갑옷 거치대 등은 false). */
     @Override
     public boolean getRemoveWhenFarAway() {

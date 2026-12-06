@@ -419,6 +419,39 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             if (writable() && le instanceof org.domi.furnace.server.entity.Mob m) m.setPersistenceRequired(!remove);
         }
 
+        private static org.domi.furnace.server.entity.EquipmentSlot slot(String name) {
+            for (var s : org.domi.furnace.server.entity.EquipmentSlot.values()) if (s.slotName().equals(name)) return s;
+            throw new IllegalArgumentException("unknown equipment slot: " + name);
+        }
+
+        @Override
+        public org.domi.furnace.api.item.ItemStack equipment(String slot) {
+            check();
+            return ApiConvert.item(le.getItemBySlot(slot(slot)), host.core().world().itemRegistry());
+        }
+
+        @Override
+        public void setEquipment(String slot, org.domi.furnace.api.item.ItemStack stack, boolean silent) {
+            var s = slot(slot);
+            var item = stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry());
+            if (!writable()) return;
+            if (silent) le.updateItemSlot(s, item);   // Paper onEquipItem(…, silent): 조용하면 장착 소리·게임 이벤트 모두 없음
+            else le.setItemSlot(s, item);
+        }
+
+        @Override
+        public float equipmentDropChance(String slot) {
+            check();
+            return le instanceof org.domi.furnace.server.entity.Mob m ? m.getEquipmentDropChance(slot(slot)) : 1.0F;
+        }
+
+        @Override
+        public void setEquipmentDropChance(String slot, float chance) {
+            if (!(le instanceof org.domi.furnace.server.entity.Mob m)) throw new IllegalArgumentException("Cannot set drop chance for non-Mob entity");
+            var s = slot(slot);
+            if (writable()) m.setDropChance(s, chance);
+        }
+
         @Override
         public void setCollidable(boolean collidable) {
             if (writable()) le.collides = collidable;

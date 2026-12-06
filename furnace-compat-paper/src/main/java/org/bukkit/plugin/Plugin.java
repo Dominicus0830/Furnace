@@ -14,6 +14,9 @@ public interface Plugin extends TabExecutor {
 
     PluginDescriptionFile getDescription();
 
+    /** Paper: 플러그인 설명(plugin.yml 플러그인은 PluginDescriptionFile 그대로). */
+    io.papermc.paper.plugin.configuration.PluginMeta getPluginMeta();
+
     FileConfiguration getConfig();
 
     /** jar 안의 파일(없으면 null). */

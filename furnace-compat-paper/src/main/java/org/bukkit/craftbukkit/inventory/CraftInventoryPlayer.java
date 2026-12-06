@@ -10,7 +10,7 @@ import org.bukkit.inventory.PlayerInventory;
 import org.domi.furnace.compat.paper.CompatItems;
 import org.domi.furnace.compat.paper.Owned;
 
-public class CraftInventoryPlayer extends CraftInventory implements PlayerInventory {
+public class CraftInventoryPlayer extends CraftInventory implements PlayerInventory, org.bukkit.inventory.EntityEquipment {
 
     private static final int BOOTS = 36, LEGGINGS = 37, CHESTPLATE = 38, HELMET = 39, OFF_HAND = 40, STORAGE = 36;
 
@@ -146,4 +146,52 @@ public class CraftInventoryPlayer extends CraftInventory implements PlayerInvent
 
     @Override
     public HumanEntity getHolder() { return player; }
+
+    // ---- Paper EntityEquipment(플레이어: silent 는 무시, 떨굼 확률은 1 이고 정할 수 없다)
+
+    @Override public void setItem(EquipmentSlot slot, ItemStack item, boolean silent) { setItem(slot, item); }
+
+    @Override public void setItemInMainHand(ItemStack item, boolean silent) { setItemInMainHand(item); }
+
+    @Override public void setItemInOffHand(ItemStack item, boolean silent) { setItemInOffHand(item); }
+
+    @Override public void setHelmet(ItemStack helmet, boolean silent) { setHelmet(helmet); }
+
+    @Override public void setChestplate(ItemStack chestplate, boolean silent) { setChestplate(chestplate); }
+
+    @Override public void setLeggings(ItemStack leggings, boolean silent) { setLeggings(leggings); }
+
+    @Override public void setBoots(ItemStack boots, boolean silent) { setBoots(boots); }
+
+    @Override public float getItemInHandDropChance() { return getItemInMainHandDropChance(); }
+
+    @Override public void setItemInHandDropChance(float chance) { setItemInMainHandDropChance(chance); }
+
+    @Override public float getItemInMainHandDropChance() { return 1.0F; }
+
+    @Override public void setItemInMainHandDropChance(float chance) { throw new UnsupportedOperationException("Cannot set drop chance for PlayerInventory"); }
+
+    @Override public float getItemInOffHandDropChance() { return 1.0F; }
+
+    @Override public void setItemInOffHandDropChance(float chance) { throw new UnsupportedOperationException("Cannot set drop chance for PlayerInventory"); }
+
+    @Override public float getHelmetDropChance() { return 1.0F; }
+
+    @Override public void setHelmetDropChance(float chance) { throw new UnsupportedOperationException("Cannot set drop chance for PlayerInventory"); }
+
+    @Override public float getChestplateDropChance() { return 1.0F; }
+
+    @Override public void setChestplateDropChance(float chance) { throw new UnsupportedOperationException("Cannot set drop chance for PlayerInventory"); }
+
+    @Override public float getLeggingsDropChance() { return 1.0F; }
+
+    @Override public void setLeggingsDropChance(float chance) { throw new UnsupportedOperationException("Cannot set drop chance for PlayerInventory"); }
+
+    @Override public float getBootsDropChance() { return 1.0F; }
+
+    @Override public void setBootsDropChance(float chance) { throw new UnsupportedOperationException("Cannot set drop chance for PlayerInventory"); }
+
+    @Override public float getDropChance(EquipmentSlot slot) { return 1.0F; }
+
+    @Override public void setDropChance(EquipmentSlot slot, float chance) { throw new UnsupportedOperationException("Cannot set drop chance for PlayerInventory"); }
 }

@@ -110,6 +110,29 @@ class TabCompleteAndCommandSendTest {
     }
 
     @Test
+    void completionTooltipsReachTheClient() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
+            TestPlayer tp = server.join("Tip");
+            server.tick(2);
+            RecorderPlugin.ACTIONS.put("AsyncTabCompleteEvent", e -> {
+                var t = (com.destroystokyo.paper.event.server.AsyncTabCompleteEvent) e;
+                t.completions(List.of(com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion.completion("alpha",
+                        net.kyori.adventure.text.Component.text("first")), com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion.completion("beta")));
+                assertEquals(List.of("alpha", "beta"), t.getCompletions(), "문자열 보기는 후보 목록을 비춘다");
+                t.getCompletions().add("gamma");
+                assertEquals(3, t.completions().size());
+                assertEquals(null, t.completions().get(2).tooltip());
+            });
+            suggest(tp, 9, "/foo ");
+            GenericPacket r = tp.awaitPacket(PacketTypes.Clientbound.COMMAND_SUGGESTIONS, p -> idIs(p, 9));
+            assertEquals(List.of("alpha", "beta", "gamma"), texts(r));
+            @SuppressWarnings("unchecked")
+            var first = ((List<PacketStruct>) (List<?>) r.get("suggestions")).get(0);
+            assertTrue(String.valueOf(first.get("tooltip")).contains("first"), "설명 글이 패킷에 실린다: " + first.get("tooltip"));
+        }
+    }
+
+    @Test
     void unhandledEventFallsBackToTheServerAndCancelledSendsNothing() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer tp = server.join("Dana");
