@@ -397,13 +397,13 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     /** Paper: Difficulty.getByValue(ordinal). */
     @Override
     public org.bukkit.Difficulty getDifficulty() {
-        return org.bukkit.Difficulty.getByValue(Furnace.server().difficulty().difficulty().ordinal());
+        return org.bukkit.Difficulty.getByValue(handle.difficulty().ordinal());
     }
 
     /** Paper: MinecraftServer.setDifficulty(level, Difficulty.byId(value), true) — 잠금을 무시하고, 하드코어면 HARD. */
     @Override
     public void setDifficulty(org.bukkit.Difficulty difficulty) {
-        Furnace.server().difficulty().setDifficulty(org.domi.furnace.api.world.Difficulty.values()[difficulty.getValue()]);
+        handle.setDifficulty(org.domi.furnace.api.world.Difficulty.values()[difficulty.getValue()]);
     }
 
     /** Paper CraftWorld#save: AsyncCatcher("world save")·checkSaveState 뒤 이 월드만 저장(기록 줄에 넣는 일은 저장 스레드가 한다). */

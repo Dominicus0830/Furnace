@@ -1501,12 +1501,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var props = coreJ.settings().get();
             var rules = coreJ.gameRules();
             var level = coreJ.levelData();
-            send(ctx, new LoginPlay(eid, level.hardcore, loginLevelKeys(coreJ),
+            send(ctx, new LoginPlay(eid, coreJ.difficultyOf(world).hardcore(), loginLevelKeys(coreJ),
                     props.maxPlayers, world.viewDistance(), coreJ.simulationDistance(), rules.getBoolean("reducedDebugInfo"),
                     !rules.getBoolean("doImmediateRespawn"), rules.getBoolean("doLimitedCrafting"), dimIndex, world.dimension(),
                     coreJ.biomeZoomSeed(world), vitals.gameMode().id(), prevMode == null ? -1 : prevMode.id(),
                     world.isDebugLevel(), world.isFlatLevel(), vitals.lastDeathDimension(), vitals.lastDeathPos(), coreJ.enforceSecureProfile()));
-            send(ctx, new ChangeDifficulty(level.difficulty.id(), level.difficultyLocked));
+            send(ctx, coreJ.difficultyPacket(world));   // Paper PlayerList.placeNewPlayer: 들어간 월드의 level.dat 값
         } else {
             send(ctx, new LoginPlay(eid, "minecraft:overworld", dimIndex, world.viewDistance()));
             send(ctx, new ChangeDifficulty(1, false));          // 바닐라 기본 easy
@@ -2409,10 +2409,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player p = player;
                 if (p != null && hasPermission(p, 2)) handleEntityTagQuery(p, tx, eid);
             }
-            case PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY -> { // change_difficulty: 난이도 번호(바닐라 WRAP) — op(2)만, 잠금은 무시하지 않는다
-                int id = Types.readVarInt(frame);
-                Player p = player;
-                if (p != null && login.core != null && hasPermission(p, 2)) login.core.setDifficulty(org.domi.furnace.server.world.Difficulty.byId(id), false);
+            case PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY -> { // change_difficulty: Paper(CraftBukkit) 는 읽고 버린다 — 난이도는 월드마다라 /difficulty·플러그인만 바꾼다
+                Types.readVarInt(frame);
             }
             case PacketIds.PLAY_SERVERBOUND_LOCK_DIFFICULTY -> { // lock_difficulty: boolean — op(2)만
                 boolean locked = frame.readBoolean();
@@ -3997,7 +3995,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), portalCooldown,
                 org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ALL));
         if (core != null) {
-            send(ctx, new ChangeDifficulty(core.levelData().difficulty.id(), core.levelData().difficultyLocked));
+            send(ctx, core.difficultyPacket(target));   // Paper ServerPlayer.changeDimension: 도착 월드 값
             core.sendPlayerPermissionLevel(p);
         } else {
             send(ctx, new ChangeDifficulty(1, false));   // 서버 핸들 없이(시험): 접속 때와 같은 바닐라 기본 easy
@@ -4111,7 +4109,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         SpawnPoint spawn = target.defaultSpawn();
         send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
         if (core != null) {
-            send(ctx, new ChangeDifficulty(core.levelData().difficulty.id(), core.levelData().difficultyLocked));
+            send(ctx, core.difficultyPacket(target));   // Paper PlayerList.respawn: 되살아난 월드 값
         } else {
             send(ctx, new ChangeDifficulty(1, false));
         }
@@ -4247,7 +4245,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         SpawnPoint spawn = (core != null ? core.world() : world).defaultSpawn();   // 공유 스폰(DerivedLevelData — 오버월드 것)
         send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
         if (core != null) {
-            send(ctx, new ChangeDifficulty(core.levelData().difficulty.id(), core.levelData().difficultyLocked));
+            send(ctx, core.difficultyPacket(world));   // Paper PlayerList.respawn: 되살아난 월드 값
         }
         send(ctx, vitals.experiencePacket());
         for (var pk : vitals.effectPackets()) send(ctx, pk);   // PlayerList.sendActivePlayerEffects(남은 효과는 Paper 에서 취소된 것뿐)
@@ -4310,7 +4308,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         placeAfterDimensionChange(ctx, p, target, t.x(), t.y(), t.z(), t.yRot(), t.xRot());
         SpawnPoint spawn = target.defaultSpawn();
         send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
-        if (core != null) send(ctx, new ChangeDifficulty(core.levelData().difficulty.id(), core.levelData().difficultyLocked));
+        if (core != null) send(ctx, core.difficultyPacket(target));
         send(ctx, vitals.experiencePacket());
         sendLevelInfo(ctx, target);
         if (core != null) core.sendPlayerPermissionLevel(p);

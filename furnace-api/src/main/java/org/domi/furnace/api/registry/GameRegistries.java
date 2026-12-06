@@ -53,6 +53,9 @@ public interface GameRegistries {
     /** 그 아이템("minecraft:coal")을 화로 연료로 넣었을 때 타는 틱(연료가 아니면 0). 바닐라 AbstractFurnaceBlockEntity 연료 표와 같다. */
     default int fuelBurnTime(String item) { throw new UnsupportedOperationException("fuelBurnTime"); }
 
+    /** 그 아이템을 퇴비통에 넣었을 때 단계가 오를 확률(0~1). 퇴비가 안 되는 아이템·모르는 아이템이면 -1. 바닐라 ComposterBlock 표와 같다. */
+    default float compostChance(String item) { throw new UnsupportedOperationException("compostChance"); }
+
     /**
      * 월드젠 레지스트리(minecraft:worldgen/configured_feature · placed_feature · structure)의 항목 id 별 연결 정보(id 순). NMS 호환용.
      * configured_feature·structure 는 그 항목의 "type"(예: minecraft:tree), placed_feature 는 가리키는 configured_feature id(안에 직접 적었으면 빈 문자열).

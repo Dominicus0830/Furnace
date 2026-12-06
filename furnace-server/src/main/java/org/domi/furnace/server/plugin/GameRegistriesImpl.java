@@ -181,6 +181,12 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public float compostChance(String item) {
+        int id = idOf("minecraft:item", normalize(item));
+        return id <= 0 ? -1F : org.domi.furnace.server.block.types.ComposterBlock.compostChance(id);
+    }
+
+    @Override
     public String blockEntityType(String block) {
         var blocks = org.domi.furnace.server.block.Blocks.get();
         int b = blocks.block(normalize(block));

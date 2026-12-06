@@ -73,6 +73,55 @@ with open(os.path.join(root, "blocks/definitions_1.21.1.txt"), encoding="utf-8")
         p = line.split()
         if p and not p[0].startswith("#"):
             block_type[p[0][len("minecraft:"):]] = p[1]
+here = os.path.dirname(os.path.abspath(__file__))
+
+
+def name_list(fname):
+    with open(os.path.join(here, fname), encoding="utf-8") as f:
+        return [l.strip() for l in f if l.strip() and not l.startswith("#")]
+
+
+interactable = {n.lower() for n in name_list("bukkit-interactable-1.21.1.txt")}
+desc_asitem = {n.lower() for n in name_list("bukkit-block-desc-asitem-1.21.1.txt")}
+equip_slot = {l.split()[0]: l.split()[1] for l in name_list("bukkit-equipment-slot-1.21.1.txt")}
+item_block, block_item = {}, {}   # 블록 아이템 → (종류, 블록), 블록 → asItem
+with open(os.path.join(root, "items/itemblocks_1.21.1.txt"), encoding="utf-8") as f:
+    for line in f:
+        p = line.split()
+        if not p or p[0].startswith("#"):
+            continue
+        if p[0] == "I":
+            item_block[p[1][len("minecraft:"):]] = (p[2], p[3][len("minecraft:"):])
+        elif p[0] == "B":
+            block_item[p[1][len("minecraft:"):]] = p[2][len("minecraft:"):]
+remainders = {}
+with open(os.path.join(root, "items/craft_remainders_1.21.1.txt"), encoding="utf-8") as f:
+    for line in f:
+        p = line.split()
+        if p and not p[0].startswith("#"):
+            remainders[p[0][len("minecraft:"):]] = p[1][len("minecraft:"):]
+import json
+with gzip.open(os.path.join(root, "items/components_1.21.1.json.gz"), "rt", encoding="utf-8") as f:
+    edible = {k[len("minecraft:"):] for k, v in json.load(f).items() if "minecraft:food" in v}
+
+
+def item_desc(i):
+    """바닐라 Item.getDescriptionId: 공기는 블록 키, 블록 아이템은 블록 키(이름 붙은 블록 아이템·가루눈 양동이는 아이템 키)."""
+    if i == "air":
+        return block_desc("air")
+    k = item_block.get(i)
+    if k and k[0] not in ("item_name", "solid_bucket"):
+        return block_desc(k[1])
+    return "item.minecraft." + i
+
+
+def block_desc(b):
+    """바닐라 Block.getDescriptionId: 벽 횃불·벽 깃발·벽 머리 등은 asItem() 아이템의 키."""
+    if b in desc_asitem:
+        return item_desc(block_item[b])
+    return "block.minecraft." + b
+
+
 transparent = set()
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bukkit-transparent-1.21.1.txt"), encoding="utf-8") as f:
     for line in f:
@@ -89,7 +138,7 @@ def fmt_float(v):
 def block_args(n):
     """플래그(SOLID 1·FLAMMABLE 2·BURNABLE 4·OCCLUDING 8·GRAVITY 16·TRANSPARENT 32·COLLISION 64), 단단함, 폭발 저항, 미끄러움."""
     if n not in default_state:
-        return "0, 0F, 0F, 0F"
+        return "%d, 0F, 0F, 0F" % item_flags(n)
     bits = state_bits[default_state[n]]
     bp = bprops[n]
     flags = 0
@@ -100,7 +149,18 @@ def block_args(n):
     if block_type.get(n) in FALLABLE_TYPES: flags |= 16
     if n in transparent: flags |= 32
     if bp[0] == "1": flags |= 64           # hasCollision
-    return "%d, %s, %s, %s" % (flags, fmt_float(hardness[n]), fmt_float(bp[1]), fmt_float(bp[4]))
+    if n in interactable: flags |= 128
+    return "%d, %s, %s, %s" % (flags | item_flags(n), fmt_float(hardness[n]), fmt_float(bp[1]), fmt_float(bp[4]))
+
+
+def item_flags(n):
+    """EDIBLE 256(음식 구성 요소), ITEM_KEY_BLOCK 512(아이템 번역 키가 block.minecraft.<이름>)."""
+    if n not in iset:
+        return 0
+    f = 0
+    if n in edible: f |= 256
+    if item_desc(n) == "block.minecraft." + n: f |= 512
+    return f
 
 
 blocks = read("blocks/1.21.1.txt")
@@ -117,7 +177,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-public enum Material implements Keyed {""")
+public enum Material implements Keyed, Translatable, net.kyori.adventure.translation.Translatable {""")
 lines = []
 for n in allnames:
     st, dur = props.get(n, (64, 0))
@@ -140,7 +200,8 @@ out.append("""
     private final int flags;
     private final float hardness, blastResistance, slipperiness;
 
-    private static final int SOLID = 1, FLAMMABLE = 2, BURNABLE = 4, OCCLUDING = 8, GRAVITY = 16, TRANSPARENT = 32, COLLISION = 64;
+    private static final int SOLID = 1, FLAMMABLE = 2, BURNABLE = 4, OCCLUDING = 8, GRAVITY = 16, TRANSPARENT = 32, COLLISION = 64,
+            INTERACTABLE = 128, EDIBLE = 256, ITEM_KEY_BLOCK = 512;
 
     Material(boolean block, boolean item, int maxStack, int maxDurability, int flags, float hardness, float blastResistance, float slipperiness) {
         this.block = block;
@@ -246,6 +307,106 @@ out.append("""
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+""")
+
+
+def cases(pairs, indent="            "):
+    """값별로 묶은 switch 줄."""
+    by = {}
+    for k, v in pairs:
+        by.setdefault(v, []).append(k)
+    rows = []
+    for v in sorted(by):
+        names = sorted(by[v])
+        rows.append(indent + "case " + ", ".join(names) + " -> " + v + ";")
+    return "\n".join(rows)
+
+
+item_over = [(n.upper(), '"%s"' % item_desc(n)) for n in sorted(iset)
+             if item_desc(n) not in ("item.minecraft." + n, "block.minecraft." + n)]
+block_over = [(n.upper(), '"%s"' % block_desc(n)) for n in sorted(bset) if block_desc(n) != "block.minecraft." + n]
+remain = [(n.upper(), m.upper()) for n, m in sorted(remainders.items())]
+slots = [(n, "org.bukkit.inventory.EquipmentSlot." + v) for n, v in sorted(equip_slot.items())]
+out.append("""    /** Paper: 옛(LEGACY_) 상수만 번호가 있다 — 지금 상수는 IllegalArgumentException("Cannot get ID of Modern Material"). */
+    @Deprecated
+    public int getId() { throw new IllegalArgumentException("Cannot get ID of Modern Material"); }
+
+    /** 손에 들고 쓰면 반응하는 블록인가(Paper CraftBlockType: 블록 클래스가 useWithoutItem·useItemOn 을 재정의). 블록이 아니면 거짓. */
+    public boolean isInteractable() { return (flags & INTERACTABLE) != 0; }
+
+    /** Paper: AIR·CAVE_AIR·VOID_AIR. */
+    public boolean isEmpty() { return isAir(); }
+
+    /** 음식 구성 요소가 있는 아이템인가. */
+    public boolean isEdible() { return (flags & EDIBLE) != 0; }
+
+    /** 화로 연료인가(바닐라 AbstractFurnaceBlockEntity.isFuel). 아이템이 아니면 거짓. */
+    public boolean isFuel() { return item && org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().fuelBurnTime(getKey().toString()) > 0; }
+
+    /** 퇴비통에 넣을 수 있는가(바닐라 ComposterBlock.COMPOSTABLES). */
+    public boolean isCompostable() { return item && org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().compostChance(getKey().toString()) >= 0F; }
+
+    /** 퇴비통 단계가 오를 확률(0~1). 아이템이 아니거나 퇴비가 안 되면 IllegalArgumentException(Paper 문구). */
+    public float getCompostChance() {
+        if (!item) throw new IllegalArgumentException("The Material is not an item!");
+        float c = org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().compostChance(getKey().toString());
+        if (c < 0F) throw new IllegalArgumentException("The item type " + getKey() + " is not compostable");
+        return c;
+    }
+
+    /** 제작에 쓰면 남는 아이템(양동이·유리병, 없으면 null). 아이템이 아니면 IllegalArgumentException. */
+    public Material getCraftingRemainingItem() {
+        if (!item) throw new IllegalArgumentException("The Material is not an item!");
+        return switch (this) {
+""" + cases(remain) + """
+            default -> null;
+        };
+    }
+
+    /** 착용 칸(Paper 손 표 — 갑옷·머리·겉날개·방패·말 갑옷·양탄자, 그 밖은 HAND). 아이템이 아니면 IllegalArgumentException. */
+    public org.bukkit.inventory.EquipmentSlot getEquipmentSlot() {
+        if (!item) throw new IllegalArgumentException("The Material is not an item!");
+        return switch (this) {
+""" + cases(slots) + """
+            default -> org.bukkit.inventory.EquipmentSlot.HAND;
+        };
+    }
+
+    /** 번역 키(아이템이면 아이템 키, 아니면 블록 키). */
+    @Override
+    public String getTranslationKey() { return item ? itemKey() : blockKey(); }
+
+    @Override
+    public String translationKey() { return getTranslationKey(); }
+
+    /** 아이템 번역 키(바닐라 Item.getDescriptionId, 아이템이 아니면 null). */
+    public String getItemTranslationKey() { return item ? itemKey() : null; }
+
+    /** 블록 번역 키(바닐라 Block.getDescriptionId, 블록이 아니면 null). */
+    public String getBlockTranslationKey() { return block ? blockKey() : null; }
+
+    private String itemKey() {""" + ("" if not item_over else """
+        String o = switch (this) {
+""" + cases(item_over) + """
+            default -> null;
+        };
+        if (o != null) return o;""") + """
+        return ((flags & ITEM_KEY_BLOCK) != 0 ? "block.minecraft." : "item.minecraft.") + name().toLowerCase(Locale.ROOT);
+    }
+
+    private String blockKey() {
+        return switch (this) {
+""" + cases(block_over) + """
+            default -> "block.minecraft." + name().toLowerCase(Locale.ROOT);
+        };
+    }
+
+    /** 기본 상태 블록 데이터를 만들고 consumer 에 넘긴 뒤 돌려준다(Paper CraftServer.createBlockData). consumer 는 null 이어도 된다. */
+    public org.bukkit.block.data.BlockData createBlockData(java.util.function.Consumer<? super org.bukkit.block.data.BlockData> consumer) {
+        org.bukkit.block.data.BlockData data = createBlockData();
+        if (consumer != null) consumer.accept(data);
+        return data;
     }
 }""")
 sys.stdout.write("\n".join(out) + "\n")

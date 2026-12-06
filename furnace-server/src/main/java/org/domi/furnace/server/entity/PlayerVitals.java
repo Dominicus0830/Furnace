@@ -37,6 +37,9 @@ public final class PlayerVitals {
     public interface Env {
         Difficulty difficulty();
 
+        /** 그 차원 월드의 난이도(Paper: 플레이어가 있는 레벨의 level.dat). */
+        default Difficulty difficulty(String dimension) { return difficulty(); }
+
         boolean gameRule(String name);
 
         /** 서버 설정 pvp(전용 서버에서 스폰 무적이 낙하 피해를 막지 않는 조건). */
@@ -762,7 +765,7 @@ public final class PlayerVitals {
     /** Player.hurt: 난이도 배율(scaling)과 난이도 프로필. */
     private float scaleForDifficulty(DamageType type, Rider causing, float amount) {
         if (type.scalesWithDifficulty(causing instanceof LivingEntity)) {
-            Difficulty d = env.difficulty();
+            Difficulty d = env.difficulty(player.dimension());
             if (d == Difficulty.PEACEFUL) amount = 0.0f;
             if (d == Difficulty.EASY) amount = Math.min(amount / 2.0f + 1.0f, amount);
             if (d == Difficulty.HARD) amount = amount * 3.0f / 2.0f;
@@ -1691,7 +1694,7 @@ public final class PlayerVitals {
     }
 
     private final FoodData.Owner foodOwner = new FoodData.Owner() {
-        public Difficulty difficulty() { return env.difficulty(); }
+        public Difficulty difficulty() { return env.difficulty(player.dimension()); }
         public boolean naturalRegeneration() { return env.gameRule("naturalRegeneration"); }
         public boolean isHurt() { return health > 0.0f && health < maxHealthLocked(); }
         public float health() { return health; }
@@ -2150,7 +2153,7 @@ public final class PlayerVitals {
                 toTrackers.add(new EntityEvent(player.entityId(), (byte) 60));
             }
         } else {
-            Difficulty difficulty = env.difficulty();
+            Difficulty difficulty = env.difficulty(player.dimension());
             if (difficulty == Difficulty.PEACEFUL && env.gameRule("naturalRegeneration")) {
                 if (health < maxHealthLocked() && tickCount % 20 == 0) heal(1.0f);
                 if (food.saturationLevel() < 20.0f && tickCount % 20 == 0) food.saturationLevel(food.saturationLevel() + 1.0f);

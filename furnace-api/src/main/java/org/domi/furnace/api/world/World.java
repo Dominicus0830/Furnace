@@ -120,6 +120,18 @@ public interface World {
     /** 이 월드의 주기 저장을 켜거나 끈다. */
     default void setAutoSave(boolean value) { throw new UnsupportedOperationException("setAutoSave"); }
 
+    /** 이 월드의 난이도(월드마다 따로 — level.dat). 아무 스레드. */
+    default Difficulty difficulty() { throw new UnsupportedOperationException("difficulty"); }
+
+    /**
+     * 이 월드만 그 난이도로(/difficulty 를 이 월드에서 친 것과 같다 — 잠금은 무시, 하드코어 월드는 HARD). 접속자에게는 다음 접속·리스폰·
+     * 월드 이동 때 보인다(Paper 와 같다). 플러그인 난이도 프로필은 내린다. 아무 스레드.
+     */
+    default void setDifficulty(Difficulty difficulty) { throw new UnsupportedOperationException("setDifficulty"); }
+
+    /** 이 월드 level.dat 의 난이도 잠금(주 월드는 클라이언트의 잠금 단추, 다른 월드는 늘 거짓). */
+    default boolean difficultyLocked() { throw new UnsupportedOperationException("difficultyLocked"); }
+
     /**
      * 그 청크를 올린다(Paper World#getChunkAtAsync). 이미 올라와 있으면 그대로 둔다.
      * generate 가 거짓이면 디스크에 저장된 청크만 올리고, 없으면 새로 만들지 않고 false 로 끝난다.

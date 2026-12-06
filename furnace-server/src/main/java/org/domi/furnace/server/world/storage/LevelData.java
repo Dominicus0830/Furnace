@@ -33,8 +33,14 @@ public final class LevelData {
     public int spawnX, spawnY, spawnZ;
     public float spawnAngle;
     public GameMode gameType;
-    public Difficulty difficulty;
-    public boolean difficultyLocked;
+    public volatile Difficulty difficulty;
+    public volatile boolean difficultyLocked;
+    /**
+     * 주 월드의 다른 차원(네더·엔드) 난이도. Paper 는 world_nether·world_the_end 의 level.dat 마다 따로 두지만 바닐라 배치에는 그 파일이 없어
+     * 주 level.dat 의 furnace:dimension_difficulty {차원: 번호} 에 둔다(바닐라·Paper 는 모르는 키라 무시).
+     */
+    public final java.util.concurrent.ConcurrentHashMap<String, Difficulty> dimensionDifficulty = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final String DIMENSION_DIFFICULTY = "furnace:dimension_difficulty";
     public boolean hardcore;
     public boolean allowCommands;
     public boolean initialized;
@@ -123,6 +129,11 @@ public final class LevelData {
         d.gameType = GameMode.byId(num(data, "GameType", 0).intValue());
         d.difficulty = data.contains("Difficulty") ? Difficulty.byId(num(data, "Difficulty", 2).intValue()) : Difficulty.NORMAL;
         d.difficultyLocked = bool(data, "DifficultyLocked", false);
+        if (data.contains(DIMENSION_DIFFICULTY)) {
+            for (var e : data.getCompound(DIMENSION_DIFFICULTY).tags().entrySet()) {
+                if (e.getValue() instanceof Number n) d.dimensionDifficulty.put(e.getKey(), Difficulty.byId(n.intValue()));
+            }
+        }
         d.hardcore = bool(data, "hardcore", false);
         d.allowCommands = bool(data, "allowCommands", d.gameType == GameMode.CREATIVE);
         d.initialized = bool(data, "initialized", true);
@@ -288,6 +299,11 @@ public final class LevelData {
         d.put("initialized", b(initialized));
         d.put("Difficulty", (byte) difficulty.id());
         d.put("DifficultyLocked", b(difficultyLocked));
+        if (!dimensionDifficulty.isEmpty()) {
+            NbtCompound dims = new NbtCompound();
+            new java.util.TreeMap<>(dimensionDifficulty).forEach((k, v) -> dims.put(k, (byte) v.id()));
+            d.putCompound(DIMENSION_DIFFICULTY, dims);
+        }
         NbtCompound version = new NbtCompound();
         version.putString("Name", VERSION_NAME);
         version.putInt("Id", DATA_VERSION);
