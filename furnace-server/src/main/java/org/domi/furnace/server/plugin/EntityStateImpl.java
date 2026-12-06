@@ -35,7 +35,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof ArmorStand a) return new Stand(host, a);
         if (e instanceof org.domi.furnace.server.entity.Mob m) return new MobImpl(host, m);
         if (e instanceof LivingEntity le) return new Living(host, le);
+        if (e instanceof org.domi.furnace.server.entity.AbstractHurtingProjectile p) return new Hurting(host, p);
         if (e instanceof org.domi.furnace.server.entity.Projectile p) return new Proj(host, p);
+        if (e instanceof org.domi.furnace.server.entity.PrimedTnt t) return new Tnt(host, t);
         if (e instanceof org.domi.furnace.server.entity.ExperienceOrb o) return new Orb(host, o);
         return new EntityStateImpl(host, e);
     }
@@ -692,7 +694,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     /** 갑옷 거치대. */
-    static final class Proj extends EntityStateImpl implements org.domi.furnace.api.entity.ProjectileState {
+    static class Proj extends EntityStateImpl implements org.domi.furnace.api.entity.ProjectileState {
 
         private final org.domi.furnace.server.entity.Projectile p;
 
@@ -707,6 +709,49 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             Rider r = rider(target);
             return r != null && p.canHitEntity(r);
         }
+    }
+
+    /** 가속 투사체(불덩이·위더 해골·바람 돌격): Paper bukkitYield·isIncendiary. */
+    static final class Hurting extends Proj implements org.domi.furnace.api.entity.ExplosiveState {
+
+        private final org.domi.furnace.server.entity.AbstractHurtingProjectile h;
+
+        Hurting(PluginHost host, org.domi.furnace.server.entity.AbstractHurtingProjectile h) {
+            super(host, h);
+            this.h = h;
+        }
+
+        @Override public float yield() { check(); return h.bukkitYield; }
+
+        @Override
+        public void setYield(float yield) {
+            if (!writable()) return;
+            h.bukkitYield = yield;
+            if (h instanceof org.domi.furnace.server.entity.LargeFireball f) f.setExplosionPower((int) yield);
+        }
+
+        @Override public boolean incendiary() { check(); return h.isIncendiary; }
+
+        @Override public void setIncendiary(boolean incendiary) { if (writable()) h.isIncendiary = incendiary; }
+    }
+
+    /** 점화된 TNT: Paper yield·isIncendiary. */
+    static final class Tnt extends EntityStateImpl implements org.domi.furnace.api.entity.ExplosiveState {
+
+        private final org.domi.furnace.server.entity.PrimedTnt t;
+
+        Tnt(PluginHost host, org.domi.furnace.server.entity.PrimedTnt t) {
+            super(host, t);
+            this.t = t;
+        }
+
+        @Override public float yield() { check(); return t.yield; }
+
+        @Override public void setYield(float yield) { if (writable()) t.yield = yield; }
+
+        @Override public boolean incendiary() { check(); return t.isIncendiary; }
+
+        @Override public void setIncendiary(boolean incendiary) { if (writable()) t.isIncendiary = incendiary; }
     }
 
     /** 경험치 구슬. */
@@ -859,6 +904,60 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
                 default -> { }   // 바닐라 Mob.setBaby 는 빈 몸통
             }
         }
+
+        private org.domi.furnace.server.entity.Creeper creeper() {
+            if (!(m instanceof org.domi.furnace.server.entity.Creeper c)) throw new IllegalStateException(m.type().name() + " is not a creeper");
+            return c;
+        }
+
+        @Override public boolean creeperPowered() { check(); return creeper().isPowered(); }
+
+        @Override
+        public void setCreeperPowered(boolean powered) {
+            if (!writable()) return;
+            var c = creeper();
+            var level = c.level();
+            var cause = powered ? org.domi.furnace.api.event.entity.CreeperPowerEvent.PowerCause.SET_ON : org.domi.furnace.api.event.entity.CreeperPowerEvent.PowerCause.SET_OFF;
+            if (level == null || level.gameEvents().creeperPower(c, null, cause)) c.setPowered(powered);
+        }
+
+        @Override public int creeperMaxFuse() { check(); return creeper().maxSwell(); }
+
+        @Override public void setCreeperMaxFuse(int ticks) { if (writable()) creeper().setMaxSwell(ticks); }
+
+        @Override public int creeperFuse() { check(); return creeper().swell(); }
+
+        @Override public void setCreeperFuse(int ticks) { if (writable()) creeper().setSwell(ticks); }
+
+        @Override public int creeperExplosionRadius() { check(); return creeper().explosionRadius(); }
+
+        @Override public void setCreeperExplosionRadius(int radius) { if (writable()) creeper().setExplosionRadius(radius); }
+
+        @Override
+        public void creeperExplode() {
+            if (!writable()) return;
+            var c = creeper();
+            if (c.level() != null && !c.isRemoved()) c.explodeCreeper();   // 월드 밖 크리퍼는 터질 곳이 없다
+        }
+
+        @Override
+        public void creeperIgnite(UUID igniter) {
+            if (!writable()) return;
+            var c = creeper();
+            if (igniter != null) {
+                var level = c.level();
+                Object e = level == null ? null : level.entities().get(igniter);
+                c.entityIgniter = e != null ? e : level == null ? null : level.getTargetableByUuid(igniter);
+            }
+            c.ignite();
+        }
+
+        @Override
+        public UUID creeperIgniter() { check(); return creeper().igniterUuid(); }
+
+        @Override public boolean creeperIgnited() { check(); return creeper().isIgnited(); }
+
+        @Override public void setCreeperIgnited(boolean ignited) { if (writable()) creeper().setIgnited(ignited); }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {

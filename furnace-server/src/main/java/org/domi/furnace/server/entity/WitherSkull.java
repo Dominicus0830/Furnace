@@ -59,7 +59,8 @@ public class WitherSkull extends AbstractHurtingProjectile {
     @Override
     protected void onHit(Hit hit) {
         super.onHit(hit);
-        level.explode(this, x(), y(), z(), 1.0F, false, level.destroyType("MOB"));
+        var prime = level.gameEvents().explosionPrime(this, 1.0F, false);   // Paper: 취소해도 해골은 사라진다
+        if (prime != null) level.explode(this, x(), y(), z(), prime.radius(), prime.fire(), level.destroyType("MOB"));
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 

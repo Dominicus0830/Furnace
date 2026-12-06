@@ -75,4 +75,41 @@ public interface MobState extends LivingEntityState {
 
     /** 바닐라 Mob.setBaby(좀비·조글린·피글린의 깃발, 나이 있는 몹은 나이 -24000/0, 나머지는 아무 일도 없음). */
     default void setBaby(boolean baby) { throw new UnsupportedOperationException("setBaby"); }
+
+    // 크리퍼(그 밖의 몹이면 IllegalStateException)
+
+    /** 충전됐는가. */
+    default boolean creeperPowered() { throw new UnsupportedOperationException("creeperPowered"); }
+
+    /** 충전을 바꾼다: 구조물 생성 중이 아니면 CreeperPowerEvent(SET_ON·SET_OFF)를 내고 취소면 그대로(Paper CraftCreeper.setPowered). */
+    default void setCreeperPowered(boolean powered) { throw new UnsupportedOperationException("setCreeperPowered"); }
+
+    /** 도화선 길이(바닐라 maxSwell, 기본 30틱). */
+    default int creeperMaxFuse() { throw new UnsupportedOperationException("creeperMaxFuse"); }
+
+    default void setCreeperMaxFuse(int ticks) { throw new UnsupportedOperationException("setCreeperMaxFuse"); }
+
+    /** 지금까지 탄 도화선(바닐라 swell). */
+    default int creeperFuse() { throw new UnsupportedOperationException("creeperFuse"); }
+
+    default void setCreeperFuse(int ticks) { throw new UnsupportedOperationException("setCreeperFuse"); }
+
+    /** 폭발 세기(충전이면 두 배로 터진다, 기본 3). */
+    default int creeperExplosionRadius() { throw new UnsupportedOperationException("creeperExplosionRadius"); }
+
+    default void setCreeperExplosionRadius(int radius) { throw new UnsupportedOperationException("setCreeperExplosionRadius"); }
+
+    /** 바로 터뜨린다(바닐라 explodeCreeper — ExplosionPrimeEvent 를 낸다). */
+    default void creeperExplode() { throw new UnsupportedOperationException("creeperExplode"); }
+
+    /** 점화한다(igniter 가 null 이 아니면 그 엔티티를 점화한 쪽으로 남긴다 — Paper entityIgniter). */
+    default void creeperIgnite(java.util.UUID igniter) { throw new UnsupportedOperationException("creeperIgnite"); }
+
+    /** 점화한 엔티티 UUID(없으면 null). */
+    default java.util.UUID creeperIgniter() { throw new UnsupportedOperationException("creeperIgniter"); }
+
+    default boolean creeperIgnited() { throw new UnsupportedOperationException("creeperIgnited"); }
+
+    /** 점화 상태를 바꾼다(바뀔 때 CreeperIgniteEvent). */
+    default void setCreeperIgnited(boolean ignited) { throw new UnsupportedOperationException("setCreeperIgnited"); }
 }

@@ -371,9 +371,14 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         for (String n : new String[] {"hurt", "heal", "setAbsorption", "swing", "playHurtAnimation", "attack"}) POLICY.put(lvk + n, Policy.WRITE);
         String ms = "MobState#";
         for (String n : new String[] {"aware", "aggressive", "leftHanded", "sunBurnTick", "headRotSpeed", "maxHeadXRot", "experienceReward", "ageable", "age",
-                "ageLocked", "baby", "loveTicks", "loveCause", "breedItem", "ownerUuid"}) POLICY.put(ms + n, Policy.READ);
+                "ageLocked", "baby", "loveTicks", "loveCause", "breedItem", "ownerUuid", "creeperPowered", "creeperMaxFuse", "creeperFuse",
+                "creeperExplosionRadius", "creeperIgniter", "creeperIgnited"}) POLICY.put(ms + n, Policy.READ);
+        String xs = "ExplosiveState#";
+        for (String n : new String[] {"yield", "incendiary"}) POLICY.put(xs + n, Policy.READ);
+        for (String n : new String[] {"setYield", "setIncendiary"}) POLICY.put(xs + n, Policy.WRITE);
         for (String n : new String[] {"setAware", "setAggressive", "setLeftHanded", "lookAt", "lookAtEntity", "setAge", "setAgeLocked", "setBaby", "setLoveTicks",
-                "setLoveCause", "setOwnerUuid", "setTamed"}) {
+                "setLoveCause", "setOwnerUuid", "setTamed", "setCreeperPowered", "setCreeperMaxFuse", "setCreeperFuse", "setCreeperExplosionRadius",
+                "creeperExplode", "creeperIgnite", "setCreeperIgnited"}) {
             POLICY.put(ms + n, Policy.WRITE);
         }
         for (String n : new String[] {"attribute", "defaultValue", "baseValue", "value", "modifiers", "modifier", "hasModifier"}) POLICY.put(ai + n, Policy.READ);

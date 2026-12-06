@@ -724,7 +724,7 @@ class NmsDetachedBukkitEntityTest {
     void everyStateMethodHasExactlyOnePolicy() {
         List<String> missing = new ArrayList<>();
         List<String> known = new ArrayList<>();
-        for (Class<?> c : new Class<?>[] {EntityState.class, org.domi.furnace.api.entity.EntityValues.class, LivingEntityState.class, org.domi.furnace.api.entity.LivingValues.class, ArmorStandState.class, org.domi.furnace.api.entity.MobState.class, AttributeInstance.class}) {
+        for (Class<?> c : new Class<?>[] {EntityState.class, org.domi.furnace.api.entity.EntityValues.class, LivingEntityState.class, org.domi.furnace.api.entity.LivingValues.class, ArmorStandState.class, org.domi.furnace.api.entity.MobState.class, org.domi.furnace.api.entity.ExplosiveState.class, AttributeInstance.class}) {
             for (Method m : c.getDeclaredMethods()) {
                 if (Modifier.isStatic(m.getModifiers())) continue;
                 String k = DetachedEntityHandle.key(m);

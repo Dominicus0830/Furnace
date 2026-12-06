@@ -42,8 +42,16 @@ public class EndCrystal extends Entity {
         if (isInvulnerableTo(source)) return false;
         if (attacker instanceof EnderDragon) return false;
         if (!isRemoved()) {
-            remove(RemovalReason.KILLED, source.explosion() ? org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH : org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);   // Paper
-            if (!source.explosion()) level.explode(this, x(), y(), z(), 6.0F, false, level.destroyType("BLOCK"));
+            if (!source.explosion()) {
+                // Paper: ExplosionPrimeEvent 를 취소하면 수정이 남는다(false). 피해 원인은 때린 엔티티(바닐라 explosion(this, 공격자))
+                var prime = level.gameEvents().explosionPrime(this, 6.0F, false);
+                if (prime == null) return false;
+                remove(RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
+                if (attacker != null) level.explode(this, attacker, x(), y(), z(), prime.radius(), prime.fire(), level.destroyType("BLOCK"));
+                else level.explode(this, x(), y(), z(), prime.radius(), prime.fire(), level.destroyType("BLOCK"));
+            } else {
+                remove(RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
+            }
             onDestroyedBy(source, attacker);
         }
         return true;

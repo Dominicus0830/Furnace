@@ -131,6 +131,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityToggleSit;
     private final EventBusImpl.Flag wEntityPoseChange;
     private final EventBusImpl.Flag wRegainHealth;
+    private final EventBusImpl.Flag wExplosionPrime, wCreeperPower, wCreeperIgnite;
     private final EventBusImpl.Flag wPotionEffect;
     private final EventBusImpl.Flag wEntityRemove;
     private final EventBusImpl.Flag wEntityBreed;
@@ -220,6 +221,9 @@ public final class PluginGameEvents implements GameEvents {
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
         wEntityPoseChange = b.flag(EntityPoseChangeEvent.class);
         wRegainHealth = b.flag(org.domi.furnace.api.event.entity.EntityRegainHealthEvent.class);
+        wExplosionPrime = b.flag(org.domi.furnace.api.event.entity.ExplosionPrimeEvent.class);
+        wCreeperPower = b.flag(org.domi.furnace.api.event.entity.CreeperPowerEvent.class);
+        wCreeperIgnite = b.flag(org.domi.furnace.api.event.entity.CreeperIgniteEvent.class);
         wPotionEffect = b.flag(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class);
         wEntityRemove = b.flag(org.domi.furnace.api.event.entity.EntityRemoveEvent.class);
         wEntityBreed = b.flag(EntityBreedEvent.class);
@@ -762,6 +766,27 @@ public final class PluginGameEvents implements GameEvents {
         if (!wRegainHealth.on()) return amount;
         var ev = bus().call(new org.domi.furnace.api.event.entity.EntityRegainHealthEvent(riderHandle(who), amount, reason, fastRegen));
         return ev.isCancelled() ? Double.NaN : ev.amount();
+    }
+
+    @Override
+    public Prime explosionPrime(Entity source, float radius, boolean fire) {
+        if (!wExplosionPrime.on()) return new Prime(radius, fire);
+        var ev = bus().call(new org.domi.furnace.api.event.entity.ExplosionPrimeEvent(EntityHandle.of(host, source), radius, fire));
+        return ev.isCancelled() ? null : new Prime(ev.radius(), ev.fire());
+    }
+
+    @Override
+    public boolean creeperPower(Entity creeper, Entity lightning, org.domi.furnace.api.event.entity.CreeperPowerEvent.PowerCause cause) {
+        if (!wCreeperPower.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.CreeperPowerEvent(EntityHandle.of(host, creeper),
+                lightning == null ? null : EntityHandle.of(host, lightning), cause)).isCancelled();
+    }
+
+    @Override
+    public Boolean creeperIgnite(Entity creeper, boolean ignited) {
+        if (!wCreeperIgnite.on()) return ignited;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.CreeperIgniteEvent(EntityHandle.of(host, creeper), ignited));
+        return ev.isCancelled() ? null : ev.ignited();
     }
 
     @Override

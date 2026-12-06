@@ -187,6 +187,32 @@ final class Mappings {
                 },
                 (f, b) -> { if (Double.compare(b.getAmount(), f.amount()) != 0) f.amount(b.getAmount()); },
                 (f, b) -> { if (Double.compare(b.getAmount(), f.amount()) != 0) b.setAmount(f.amount()); });
+        // Paper 크리퍼·TNT·불덩이·위더·엔드 수정의 ExplosionPrimeEvent: 취소와 바꾼 세기·불을 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.entity.ExplosionPrimeEvent.class, org.bukkit.event.entity.ExplosionPrimeEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    return e == null ? null : new org.bukkit.event.entity.ExplosionPrimeEvent(e, f.radius(), f.fire());
+                },
+                (f, b) -> {
+                    if (Float.compare(b.getRadius(), f.radius()) != 0) f.radius(b.getRadius());
+                    if (b.getFire() != f.fire()) f.fire(b.getFire());
+                }, (f, b) -> {
+                    if (Float.compare(b.getRadius(), f.radius()) != 0) b.setRadius(f.radius());
+                    if (b.getFire() != f.fire()) b.setFire(f.fire());
+                });
+        // Paper Creeper#thunderHit·CraftCreeper#setPowered 의 CreeperPowerEvent: 취소만 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.entity.CreeperPowerEvent.class, org.bukkit.event.entity.CreeperPowerEvent.class,
+                f -> {
+                    if (!(Compat.entity(f.entity()) instanceof org.bukkit.entity.Creeper c)) return null;
+                    var cause = org.bukkit.event.entity.CreeperPowerEvent.PowerCause.valueOf(f.cause().name());
+                    return f.lightning() != null && Compat.entity(f.lightning()) instanceof org.bukkit.entity.LightningStrike bolt
+                            ? new org.bukkit.event.entity.CreeperPowerEvent(c, bolt, cause) : new org.bukkit.event.entity.CreeperPowerEvent(c, cause);
+                }, (f, b) -> {});
+        // Paper Creeper#setIgnited 의 CreeperIgniteEvent: 취소와 바꾼 점화 값을 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.entity.CreeperIgniteEvent.class, com.destroystokyo.paper.event.entity.CreeperIgniteEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Creeper c ? new com.destroystokyo.paper.event.entity.CreeperIgniteEvent(c, f.ignited()) : null,
+                (f, b) -> { if (b.isIgnited() != f.ignited()) f.ignited(b.isIgnited()); },
+                (f, b) -> { if (f.ignited() != b.isIgnited()) b.setIgnited(f.ignited()); });
         // Paper Entity#setPose 의 EntityPoseChangeEvent(취소 없음)
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPoseChangeEvent.class, org.bukkit.event.entity.EntityPoseChangeEvent.class,
                 f -> {
