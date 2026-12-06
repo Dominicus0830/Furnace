@@ -1138,7 +1138,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     // 소유 region 스레드가 쓰고, 전역 스레드(밤 건너뛰기)와 연결 스레드(이동 패킷 무시)가 읽는다.
 
     private volatile org.domi.furnace.server.block.Pos sleepingPos;
-    public volatile int sleepCounter;
+    private volatile int sleepCounter;
     /** 이 플레이어를 가진 region 의 블록 레벨(소유 region 이 매 틱 넣는다 — 피해로 깰 때 침대를 고친다). */
     public volatile org.domi.furnace.server.block.ChunkLevel currentLevel;
 

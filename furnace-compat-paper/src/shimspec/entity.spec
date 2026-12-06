@@ -179,8 +179,6 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   DATA_SHOULDER_LEFT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_LEFT")
   DATA_SHOULDER_RIGHT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_RIGHT")
   # <<< 엔티티 데이터 칸 상수
-  takeXpDelay:I => server read=owner write
-  sleepCounter:I => server read=owner write
   abilities:Lnet/minecraft/world/entity/player/Abilities; => NmsEntityFields.abilities read=any
   isSwimming -> @hand read=owner
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
