@@ -94,7 +94,11 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
-    public EntityTypeProps entityTypeProps(String typeKey) { return org.domi.furnace.server.entity.EntityTypeProps.of(typeKey); }
+    public EntityTypeProps entityTypeProps(String typeKey) {
+        var i = org.domi.furnace.server.entity.EntityTypeProps.of(typeKey);
+        return i == null ? null : new EntityTypeProps(i.width(), i.height(), i.eyeHeight(), i.fixed(), i.clientTrackingRange(), i.updateInterval(),
+                i.spawnDimensionsScale(), i.features(), i.immuneTo(), i.attachments());
+    }
 
     // ------------------------------------------------------------------ 공용
 
