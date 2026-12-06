@@ -8,7 +8,7 @@ import org.bukkit.plugin.PluginDescriptionFile;
  * {@code org.bukkit.craftbukkit.util.CraftMagicNumbers}. 이름·서명은 Paper 1.21.1 API 와 같다.
  *
  * <p>여기 있는 것만 지원한다. 레거시 Material 변환(toLegacy·fromLegacy)·{@code modifyItemStack}·{@code processClass}·
- * 번역 키·아이템 바이트 직렬화 같은 나머지 멤버는 아직 없어서, 부르면 JVM 이 {@code NoSuchMethodError} 를 낸다
+ * 아이템 바이트 직렬화 같은 나머지 멤버는 아직 없어서, 부르면 JVM 이 {@code NoSuchMethodError} 를 낸다
  * (조용히 틀린 값을 주지 않는다).
  */
 @Deprecated
@@ -37,4 +37,37 @@ public interface UnsafeValues {
 
     /** 서버 엔티티와 겹치지 않는 새 엔티티 번호(패킷으로만 보이는 엔티티용). Paper API. */
     int nextEntityId();
+
+    /** 스택의 번역 키(바닐라 Item.getDescriptionId(stack) — 자석 나침반·물약·물약 화살·바탕색 방패는 스택에 따라 다르다). */
+    String getTranslationKey(org.bukkit.inventory.ItemStack itemStack);
+
+    /** 엔티티 종류의 번역 키(entity.minecraft.&lt;이름&gt;). 이름이 없는 종류(UNKNOWN)는 IllegalArgumentException. */
+    String getTranslationKey(org.bukkit.entity.EntityType type);
+
+    /** 속성의 번역 키(바닐라 Attribute.getDescriptionId). */
+    String getTranslationKey(org.bukkit.attribute.Attribute attribute);
+
+    /** 아이템 번역 키(아이템이 아니면 null) = {@link Material#getItemTranslationKey()}. */
+    String getItemTranslationKey(Material material);
+
+    /** 블록 번역 키(블록이 아니면 null) = {@link Material#getBlockTranslationKey()}. */
+    String getBlockTranslationKey(Material material);
+
+    /** 빈 스택(공기, 개수 0). */
+    org.bukkit.inventory.ItemStack createEmptyStack();
+
+    /** 이 재료로 이 아이템을 모루에서 고칠 수 있는가(바닐라 Item.isValidRepairItem). 둘 중 하나가 아이템이 아니면 false. */
+    boolean isValidRepairItemStack(org.bukkit.inventory.ItemStack itemToBeRepaired, org.bukkit.inventory.ItemStack repairMaterial);
+
+    /** Adventure 기본 JSON 직렬기(GsonComponentSerializer.gson()). */
+    net.kyori.adventure.text.serializer.gson.GsonComponentSerializer gsonComponentSerializer();
+
+    /** 1.16 이전 클라이언트용 색 줄임 JSON 직렬기(GsonComponentSerializer.colorDownsamplingGson()). */
+    net.kyori.adventure.text.serializer.gson.GsonComponentSerializer colorDownsamplingGsonComponentSerializer();
+
+    /** § 색 코드 직렬기(LegacyComponentSerializer.legacySection()). */
+    net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer legacyComponentSerializer();
+
+    /** 글자만 뽑는 직렬기(PlainTextComponentSerializer.plainText()). */
+    net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer plainTextSerializer();
 }

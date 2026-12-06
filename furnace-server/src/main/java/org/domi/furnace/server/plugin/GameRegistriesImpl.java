@@ -187,6 +187,20 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public boolean isValidRepairItem(String tool, String repair) {
+        int t = idOf("minecraft:item", normalize(tool)), r = idOf("minecraft:item", normalize(repair));
+        if (t <= 0 || r <= 0) return false;
+        return org.domi.furnace.server.item.RepairMaterials.isValidRepairItem(
+                new org.domi.furnace.server.entity.ItemStack(t, 1), new org.domi.furnace.server.entity.ItemStack(r, 1));
+    }
+
+    @Override
+    public int itemUseDuration(org.domi.furnace.api.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return 0;
+        return org.domi.furnace.server.entity.MobItemUse.duration(ApiConvert.item(stack));
+    }
+
+    @Override
     public String blockEntityType(String block) {
         var blocks = org.domi.furnace.server.block.Blocks.get();
         int b = blocks.block(normalize(block));

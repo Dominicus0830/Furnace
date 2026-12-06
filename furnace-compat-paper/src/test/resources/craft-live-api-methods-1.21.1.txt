@@ -590,7 +590,7 @@ org/bukkit/craftbukkit/inventory/CraftInventoryStonecutter 32 91cfa654d1a95120
 org/bukkit/craftbukkit/inventory/CraftInventoryView 17 f423d398a0e46213
 org/bukkit/craftbukkit/inventory/CraftItemCraftResult 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftItemFactory 15 ee3bb2bfe7e49aa2
-org/bukkit/craftbukkit/inventory/CraftItemStack 2 ba48c668b4176600
+org/bukkit/craftbukkit/inventory/CraftItemStack 3 8ffa4ffc38420e7f
 org/bukkit/craftbukkit/inventory/CraftItemStack$3 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftItemType 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftMenuType 0 e3b0c44298fc1c14
@@ -701,7 +701,7 @@ org/bukkit/craftbukkit/tag/CraftItemTag 3 61b2985f67f3a22e
 org/bukkit/craftbukkit/tag/CraftTag 1 057209589aa0aaed
 org/bukkit/craftbukkit/util/CraftBiomeSearchResult 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/util/CraftIconCache 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/util/CraftMagicNumbers 7 538d5c9e6168e35c
+org/bukkit/craftbukkit/util/CraftMagicNumbers 18 9910b7ec2c37cae0
 org/bukkit/craftbukkit/util/CraftStructureSearchResult 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/util/CraftStructureTransformer$CraftTransformationState 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/util/CraftVoxelShape 0 e3b0c44298fc1c14

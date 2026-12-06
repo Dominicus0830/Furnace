@@ -13,13 +13,15 @@ import org.domi.furnace.compat.paper.ItemMetaBridge;
 import org.domi.furnace.compat.paper.CompatItems;
 import org.domi.furnace.compat.paper.ItemMetaSerialization;
 import org.domi.furnace.compat.paper.ItemSlot;
+import org.domi.furnace.compat.paper.PlainSlot;
 
 /**
  * 아이템 스택. 직접 만든 것은 값을 스스로 들고 있고, 인벤토리에서 꺼낸 것은 그 칸을 비추는 "거울"이라
  * 바꾸면 칸에 곧바로 반영된다(Bukkit 과 같다). 종류·개수·내구도·메타(이름·설명·마법 부여·영속 데이터)를 다룬다.
  * Material 로 나타낼 수 없는 아이템(데이터 팩·플러그인 아이템)의 getType 은 UnsupportedFeature 다.
  */
-public class ItemStack implements Cloneable, ConfigurationSerializable, io.papermc.paper.persistence.PersistentDataViewHolder {
+public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukkit.Translatable, net.kyori.adventure.translation.Translatable,
+        io.papermc.paper.persistence.PersistentDataViewHolder {
 
     private final ItemSlot slot;
     private volatile io.papermc.paper.persistence.PersistentDataContainerView pdcView;
@@ -27,9 +29,49 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, io.paper
     /** 호환 모듈 전용 — 칸에 붙은 스택. */
     public ItemStack(ItemSlot slot) { this.slot = Objects.requireNonNull(slot, "slot"); }
 
+    /** 하위 클래스용(Paper 와 같은 protected 생성자) — 공기, 개수 0. */
+    protected ItemStack() { this(CompatItems.plainSlot(Material.AIR, 0)); }
+
     public ItemStack(Material type) { this(type, 1); }
 
+    /**
+     * 그 종류·개수의 스택. Paper 1.21.1 은 아이템이 아닌 종류와 0 이하 개수를 IllegalArgumentException 으로 거절하지만(of 경유),
+     * Spigot·옛 Bukkit 은 받아들이고 인벤토리에 넣을 때 빈 칸으로 본다 — 플러그인이 실패하지 않도록 옛 쪽을 따른다(of 는 Paper 그대로 거절).
+     */
     public ItemStack(Material type, int amount) { this(CompatItems.plainSlot(type, amount)); }
+
+    /** 내구도(손상 값)까지 정한 스택(옛 API). 0 이 아니면 {@link #setDurability} 한다. */
+    @Deprecated
+    public ItemStack(Material type, int amount, short damage) { this(type, amount, damage, null); }
+
+    /**
+     * 옛 데이터 값(byte)까지 받는 생성자. 데이터 값은 레거시 Material 에만 뜻이 있어(Paper: Material.getNewData) 지금 Material 이면
+     * IllegalArgumentException("Cannot get new data of Modern Material") — Paper·Spigot 과 같다.
+     */
+    @Deprecated
+    public ItemStack(Material type, int amount, short damage, Byte data) {
+        this(checkType(type), amount);
+        if (damage != 0) setDurability(damage);
+        if (data != null) throw new IllegalArgumentException("Cannot get new data of Modern Material");
+    }
+
+    private static Material checkType(Material type) {
+        if (type == null) throw new IllegalArgumentException("Material cannot be null");
+        return type;
+    }
+
+    /** 그 종류 한 개(Paper). 아이템이 아니면 IllegalArgumentException. */
+    public static ItemStack of(Material type) { return of(type, 1); }
+
+    /** 그 종류·개수의 스택(Paper). 아이템이 아닌 종류("X isn't an item")와 0 이하 개수("amount must be greater than 0")는 IllegalArgumentException. */
+    public static ItemStack of(Material type, int amount) {
+        if (!type.isItem()) throw new IllegalArgumentException(type + " isn't an item");
+        if (amount <= 0) throw new IllegalArgumentException("amount must be greater than 0");
+        return type.isAir() ? empty() : new ItemStack(CompatItems.plainSlot(type, amount));
+    }
+
+    /** 빈 스택(공기, 개수 0) — Paper {@code Bukkit.getUnsafe().createEmptyStack()}. */
+    public static ItemStack empty() { return org.bukkit.Bukkit.getUnsafe().createEmptyStack(); }
 
     public ItemStack(ItemStack stack) {
         this(CompatItems.copySlot(Objects.requireNonNull(stack, "Cannot copy null stack")));
@@ -66,6 +108,45 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, io.paper
         if (!m.isItem()) return m.getMaxStackSize();
         Integer v = slot.get().get(ItemComponents.MAX_STACK_SIZE);
         return v != null ? v : m.getMaxStackSize();
+    }
+
+    /**
+     * 종류만 바꾼 새 스택(Paper CraftItemStack#withType): 개수·컴포넌트를 옮기고, 새 종류에 맞지 않는 메타는 메타 다시 넣기로 걸러진다. 공기면 빈 스택.
+     */
+    public ItemStack withType(Material type) {
+        if (type == Material.AIR) return empty();
+        var cur = slot.get();
+        int amount = getAmount();
+        ItemStack out = new ItemStack(new PlainSlot(new org.domi.furnace.api.item.ItemStack(type.getKey().toString(), Math.max(0, amount),
+                cur.components(), cur.removedComponents()), amount));
+        out.setItemMeta(out.getItemMeta());
+        return out;
+    }
+
+    /** 한 개짜리 사본(Paper). */
+    public ItemStack asOne() { return asQuantity(1); }
+
+    /** 개수만 바꾼 사본(Paper). */
+    public ItemStack asQuantity(int qty) {
+        ItemStack c = clone();
+        c.setAmount(qty);
+        return c;
+    }
+
+    /** 하나 더한다(Paper) — 최대 쌓기 개수를 넘지 않는다. 이 스택을 돌려준다. */
+    public ItemStack add() { return add(1); }
+
+    public ItemStack add(int qty) {
+        setAmount(Math.min(getMaxStackSize(), getAmount() + qty));
+        return this;
+    }
+
+    /** 하나 뺀다(Paper) — 0 아래로 내려가지 않는다. 이 스택을 돌려준다. */
+    public ItemStack subtract() { return subtract(1); }
+
+    public ItemStack subtract(int qty) {
+        setAmount(Math.max(0, getAmount() - qty));
+        return this;
     }
 
     public short getDurability() { return (short) slot.get().damage(); }
@@ -107,6 +188,105 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, io.paper
         if (next == null) return false;
         slot.set(next);
         return true;
+    }
+
+    /** 메타를 꺼내 고치고 다시 넣는다(Paper). 메타가 그 형이 아니면(공기 포함) 아무것도 안 하고 false. */
+    public boolean editMeta(java.util.function.Consumer<? super ItemMeta> consumer) { return editMeta(ItemMeta.class, consumer); }
+
+    public <M extends ItemMeta> boolean editMeta(Class<M> metaClass, java.util.function.Consumer<? super M> consumer) {
+        ItemMeta meta = getItemMeta();
+        if (metaClass.isInstance(meta)) {
+            consumer.accept(metaClass.cast(meta));
+            setItemMeta(meta);
+            return true;
+        }
+        return false;
+    }
+
+    /** 설명 줄(옛 문자열). 메타나 설명이 없으면 null(Paper). */
+    @Deprecated
+    public java.util.List<String> getLore() {
+        if (!hasItemMeta()) return null;
+        ItemMeta meta = getItemMeta();
+        return meta.hasLore() ? meta.getLore() : null;
+    }
+
+    /** 설명 줄(Adventure). 메타나 설명이 없으면 null(Paper). */
+    public java.util.List<net.kyori.adventure.text.Component> lore() {
+        if (!hasItemMeta()) return null;
+        ItemMeta meta = getItemMeta();
+        return meta.hasLore() ? meta.lore() : null;
+    }
+
+    /** 설명 줄을 넣는다(Paper). 메타가 없는 종류(공기)면 IllegalStateException("Cannot set lore on X"). */
+    @Deprecated
+    public void setLore(java.util.List<String> lore) {
+        ItemMeta meta = getItemMeta();
+        if (meta == null) throw new IllegalStateException("Cannot set lore on " + getType());
+        meta.setLore(lore);
+        setItemMeta(meta);
+    }
+
+    public void lore(java.util.List<? extends net.kyori.adventure.text.Component> lore) {
+        ItemMeta meta = getItemMeta();
+        if (meta == null) throw new IllegalStateException("Cannot set lore on " + getType());
+        meta.lore(lore);
+        setItemMeta(meta);
+    }
+
+    /** 표시 숨김 깃발을 붙인다(Paper). 메타가 없는 종류면 IllegalStateException("Cannot add flags on X"). */
+    public void addItemFlags(ItemFlag... itemFlags) {
+        ItemMeta meta = getItemMeta();
+        if (meta == null) throw new IllegalStateException("Cannot add flags on " + getType());
+        meta.addItemFlags(itemFlags);
+        setItemMeta(meta);
+    }
+
+    public void removeItemFlags(ItemFlag... itemFlags) {
+        ItemMeta meta = getItemMeta();
+        if (meta == null) throw new IllegalStateException("Cannot remove flags on " + getType());
+        meta.removeItemFlags(itemFlags);
+        setItemMeta(meta);
+    }
+
+    /** 붙은 깃발(메타가 없으면 빈 집합). */
+    public java.util.Set<ItemFlag> getItemFlags() {
+        ItemMeta meta = getItemMeta();
+        return meta == null ? java.util.Collections.emptySet() : meta.getItemFlags();
+    }
+
+    public boolean hasItemFlag(ItemFlag flag) {
+        ItemMeta meta = getItemMeta();
+        return meta != null && meta.hasItemFlag(flag);
+    }
+
+    // ------------------------------------------------------------------ 번역 키·수리·사용 시간(Paper)
+
+    /** 번역 키(바닐라 Item.getDescriptionId(stack) — 물약·자석 나침반·바탕색 방패는 스택에 따라 다르다). */
+    @Override
+    public String getTranslationKey() { return org.bukkit.Bukkit.getUnsafe().getTranslationKey(this); }
+
+    @Override
+    public String translationKey() { return org.bukkit.Bukkit.getUnsafe().getTranslationKey(this); }
+
+    /** 이 스택을 재료 repairMaterial 로 모루에서 고칠 수 있는가(Paper UnsafeValues#isValidRepairItemStack). */
+    public boolean isRepairableBy(ItemStack repairMaterial) { return org.bukkit.Bukkit.getUnsafe().isValidRepairItemStack(this, repairMaterial); }
+
+    /** 이 스택(재료)으로 toBeRepaired 를 고칠 수 있는가. */
+    public boolean canRepair(ItemStack toBeRepaired) { return org.bukkit.Bukkit.getUnsafe().isValidRepairItemStack(toBeRepaired, this); }
+
+    /** 최대 사용 틱(엔티티 없이). 쇠뇌는 엔티티가 있어야 해 UnsupportedOperationException(Paper). */
+    @Deprecated
+    public int getMaxItemUseDuration() { return getMaxItemUseDuration(null); }
+
+    /** 최대 사용 틱(바닐라 ItemStack.getUseDuration(entity)). 빈 스택은 0. 엔티티 없이 쇠뇌면 UnsupportedOperationException(Paper). */
+    public int getMaxItemUseDuration(org.bukkit.entity.LivingEntity entity) {
+        var s = slot.get();
+        if (isEmpty() || !getType().isItem()) return 0;   // 바닐라 빈 스택(공기·개수 0·아이템 아닌 종류)의 아이템은 공기 — 쇠뇌도 0
+        if (entity == null && "minecraft:crossbow".equals(s.type())) {
+            throw new UnsupportedOperationException("This item requires an entity to determine the max use duration");
+        }
+        return org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().itemUseDuration(s);
     }
 
     // ------------------------------------------------------------------ 마법 부여
@@ -158,6 +338,12 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, io.paper
         int old = cur == null ? 0 : cur.level(ench.getKey().toString());
         if (old > 0) slot.set(slot.get().with(ItemComponents.ENCHANTMENTS, cur.without(ench.getKey().toString())));
         return old;
+    }
+
+    /** 마법 부여를 모두 지운다(Paper: enchantments 컴포넌트를 빈 값으로 — 아이템 기본값이면 패치에서 빠진다). 공기는 그대로. */
+    public void removeEnchantments() {
+        if (getType() == Material.AIR) return;
+        slot.set(slot.get().with(ItemComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
     }
 
     // ------------------------------------------------------------------ 직렬화
