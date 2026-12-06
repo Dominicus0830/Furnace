@@ -77,6 +77,9 @@ public final class PluginManagerImpl implements PluginManager {
     /** 플러그인 폴더를 바꾼다(시험 하니스가 임시 폴더를 쓸 때 — 부트스트랩에 준 경로와 맞춘다). 불러오기 전에만 부른다. */
     public void directory(Path dir) { this.dir = dir; }
 
+    /** 플러그인 jar 폴더(Paper DedicatedServer.getPluginsFolder). */
+    public Path directory() { return dir; }
+
     // ------------------------------------------------------------------ 불러오기
 
     /** 부트스트랩부터 onLoad 까지 한 번에(서버가 부트스트랩을 따로 돌리지 않았을 때 — 시험 등). */

@@ -92,6 +92,31 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public ServerSettings serverSettings() {
+        var core = host.core();
+        var p = core.settings().get();
+        ResourcePack pack = p.serverResourcePackInfo.map(i -> new ResourcePack(i.url(), i.hash(), i.isRequired(), i.prompt())).orElse(null);
+        return new ServerSettings(core.port(), p.serverIp, p.levelType, p.maxWorldSize, p.allowNether, p.allowFlight, p.hardcore,
+                p.enforceWhitelist, p.playerIdleTimeout.get(), p.spawnProtection, p.logIps, p.enforceSecureProfile, p.acceptsTransfers,
+                p.hideOnlinePlayers, p.maxChainedNeighborUpdates, pack, java.util.List.copyOf(p.initialEnabledPacks),
+                java.util.List.copyOf(p.initialDisabledPacks), core.defaultGameMode().key(), host.pluginsImpl().directory());
+    }
+
+    @Override
+    public void setIdleTimeout(int minutes) { host.core().settings().update(p -> p.playerIdleTimeout.with(minutes)); }
+
+    @Override
+    public void setDefaultGameMode(String mode) {
+        for (var m : org.domi.furnace.server.world.GameMode.values()) {
+            if (m.key().equals(mode)) {
+                host.core().setDefaultGameMode(m);
+                return;
+            }
+        }
+        throw new IllegalArgumentException("unknown game mode " + mode);
+    }
+
+    @Override
     public EntityTypeMeta entityTypeMeta(String typeKey) {
         var i = org.domi.furnace.server.entity.spawn.EntityMeta.of(typeKey);
         return new EntityTypeMeta(i.category().key(), i.canSummon(), i.canSpawnFarFromPlayer(), i.fireImmune());

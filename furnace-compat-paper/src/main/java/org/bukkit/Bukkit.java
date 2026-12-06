@@ -173,4 +173,122 @@ public final class Bukkit {
     public static org.bukkit.scoreboard.ScoreboardManager getScoreboardManager() { return s().getScoreboardManager(); }
 
     public static org.bukkit.scoreboard.Criteria getScoreboardCriteria(String name) { return s().getScoreboardCriteria(name); }
+
+    // ---- 서버 설정 조회·이름 키 월드·지역 소유(Server 의 같은 메서드)
+
+    public static int getPort() { return s().getPort(); }
+
+    public static String getIp() { return s().getIp(); }
+
+    public static String getWorldType() { return s().getWorldType(); }
+
+    public static boolean getGenerateStructures() { return s().getGenerateStructures(); }
+
+    public static int getMaxWorldSize() { return s().getMaxWorldSize(); }
+
+    public static boolean getAllowEnd() { return s().getAllowEnd(); }
+
+    public static boolean getAllowNether() { return s().getAllowNether(); }
+
+    public static boolean getAllowFlight() { return s().getAllowFlight(); }
+
+    public static boolean isHardcore() { return s().isHardcore(); }
+
+    public static boolean hasWhitelist() { return s().hasWhitelist(); }
+
+    public static void setWhitelist(boolean value) { s().setWhitelist(value); }
+
+    public static boolean isWhitelistEnforced() { return s().isWhitelistEnforced(); }
+
+    public static int getIdleTimeout() { return s().getIdleTimeout(); }
+
+    public static void setIdleTimeout(int threshold) { s().setIdleTimeout(threshold); }
+
+    public static int getSpawnRadius() { return s().getSpawnRadius(); }
+
+    public static void setSpawnRadius(int value) { s().setSpawnRadius(value); }
+
+    public static GameMode getDefaultGameMode() { return s().getDefaultGameMode(); }
+
+    public static void setDefaultGameMode(GameMode mode) { s().setDefaultGameMode(mode); }
+
+    public static boolean isLoggingIPs() { return s().isLoggingIPs(); }
+
+    public static boolean isEnforcingSecureProfiles() { return s().isEnforcingSecureProfiles(); }
+
+    public static boolean isAcceptingTransfers() { return s().isAcceptingTransfers(); }
+
+    public static boolean getHideOnlinePlayers() { return s().getHideOnlinePlayers(); }
+
+    public static int getMaxChainedNeighborUpdates() { return s().getMaxChainedNeighborUpdates(); }
+
+    public static java.io.File getWorldContainer() { return s().getWorldContainer(); }
+
+    public static java.io.File getPluginsFolder() { return s().getPluginsFolder(); }
+
+    public static String getResourcePack() { return s().getResourcePack(); }
+
+    public static String getResourcePackHash() { return s().getResourcePackHash(); }
+
+    public static String getResourcePackPrompt() { return s().getResourcePackPrompt(); }
+
+    public static boolean isResourcePackRequired() { return s().isResourcePackRequired(); }
+
+    public static List<String> getInitialEnabledPacks() { return s().getInitialEnabledPacks(); }
+
+    public static List<String> getInitialDisabledPacks() { return s().getInitialDisabledPacks(); }
+
+    public static boolean isStopping() { return s().isStopping(); }
+
+    public static double[] getTPS() { return s().getTPS(); }
+
+    public static net.kyori.adventure.text.Component motd() { return s().motd(); }
+
+    public static String getPermissionMessage() { return s().getPermissionMessage(); }
+
+    public static net.kyori.adventure.text.Component permissionMessage() { return s().permissionMessage(); }
+
+    public static int getMonsterSpawnLimit() { return s().getMonsterSpawnLimit(); }
+
+    public static int getAnimalSpawnLimit() { return s().getAnimalSpawnLimit(); }
+
+    public static int getWaterAnimalSpawnLimit() { return s().getWaterAnimalSpawnLimit(); }
+
+    public static int getWaterAmbientSpawnLimit() { return s().getWaterAmbientSpawnLimit(); }
+
+    public static int getWaterUndergroundCreatureSpawnLimit() { return s().getWaterUndergroundCreatureSpawnLimit(); }
+
+    public static int getAmbientSpawnLimit() { return s().getAmbientSpawnLimit(); }
+
+    public static int getTicksPerAnimalSpawns() { return s().getTicksPerAnimalSpawns(); }
+
+    public static int getTicksPerMonsterSpawns() { return s().getTicksPerMonsterSpawns(); }
+
+    public static int getTicksPerWaterSpawns() { return s().getTicksPerWaterSpawns(); }
+
+    public static int getTicksPerWaterAmbientSpawns() { return s().getTicksPerWaterAmbientSpawns(); }
+
+    public static int getTicksPerWaterUndergroundCreatureSpawns() { return s().getTicksPerWaterUndergroundCreatureSpawns(); }
+
+    public static int getTicksPerAmbientSpawns() { return s().getTicksPerAmbientSpawns(); }
+
+    public static World getWorld(NamespacedKey worldKey) { return s().getWorld(worldKey); }
+
+    public static World getWorld(net.kyori.adventure.key.Key worldKey) { return s().getWorld(worldKey); }
+
+    public static boolean isOwnedByCurrentRegion(Location location) { return s().isOwnedByCurrentRegion(location); }
+
+    public static boolean isOwnedByCurrentRegion(Location location, int squareRadiusChunks) { return s().isOwnedByCurrentRegion(location, squareRadiusChunks); }
+
+    public static boolean isOwnedByCurrentRegion(org.bukkit.block.Block block) { return s().isOwnedByCurrentRegion(block); }
+
+    public static boolean isOwnedByCurrentRegion(World world, int chunkX, int chunkZ) { return s().isOwnedByCurrentRegion(world, chunkX, chunkZ); }
+
+    public static boolean isOwnedByCurrentRegion(World world, int chunkX, int chunkZ, int squareRadiusChunks) { return s().isOwnedByCurrentRegion(world, chunkX, chunkZ, squareRadiusChunks); }
+
+    public static boolean isOwnedByCurrentRegion(World world, io.papermc.paper.math.Position position) { return s().isOwnedByCurrentRegion(world, position); }
+
+    public static boolean isOwnedByCurrentRegion(World world, io.papermc.paper.math.Position position, int squareRadiusChunks) { return s().isOwnedByCurrentRegion(world, position, squareRadiusChunks); }
+
+    public static boolean isOwnedByCurrentRegion(org.bukkit.entity.Entity entity) { return s().isOwnedByCurrentRegion(entity); }
 }
