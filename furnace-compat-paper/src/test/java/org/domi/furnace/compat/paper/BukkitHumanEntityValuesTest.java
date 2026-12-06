@@ -79,8 +79,12 @@ class BukkitHumanEntityValuesTest {
         p.setCooldown(Material.ENDER_PEARL, 20);
         assertTrue(p.hasCooldown(Material.ENDER_PEARL));
         assertEquals(20, p.getCooldown(Material.ENDER_PEARL));
-        // 대기는 플레이어 틱마다 준다 — 서버 틱이 그 플레이어 region 에 닿을 때까지(부하 걸린 CI 에선 첫 몇 틱이 안 닿을 수 있다)
-        for (int i = 0; i < 100 && p.getCooldown(Material.ENDER_PEARL) == 20; i++) server.tick();
+        // 대기는 플레이어 틱마다 준다 — 접속한 플레이어가 region 에 들어가기까지는 벽시계로 걸린다(부하 걸린 CI 에선 틱 100 번으로도 모자랐다)
+        long until = System.nanoTime() + 15_000_000_000L;
+        while (p.getCooldown(Material.ENDER_PEARL) == 20 && System.nanoTime() < until) {
+            server.tick();
+            java.util.concurrent.locks.LockSupport.parkNanos(10_000_000L);
+        }
         int left = p.getCooldown(Material.ENDER_PEARL);
         assertTrue(left > 0 && left < 20, "틱마다 줄어든다: " + left);
         p.setCooldown(Material.ENDER_PEARL, 0);
