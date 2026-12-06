@@ -13,6 +13,7 @@ import org.domi.furnace.compat.paper.EntityStates;
 import org.bukkit.metadata.MetadataValue;
 import org.bukkit.plugin.Plugin;
 import org.domi.furnace.api.entity.EntityState;
+import org.domi.furnace.api.entity.EntityValues;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.compat.paper.UnsupportedFeature;
 
@@ -514,6 +515,210 @@ public class CraftEntity implements Entity {
 
     @Override
     public boolean leaveVehicle() { return EntityStates.read(handle, EntityState.class, EntityState::leaveVehicle, false, "Entity#leaveVehicle"); }
+
+    // ---- Paper Entity 값(바닐라·Paper 필드 — 소유 스레드면 지금 값, 쓰기는 소유 스레드로)
+
+    /** 값 읽기: 플레이어는 핸들이 곧 값, 그 밖은 소유 스레드의 상태 손잡이. */
+    private <T> T st(java.util.function.Function<org.domi.furnace.api.entity.EntityValues, T> f, T dflt, String what) {
+        if (handle instanceof org.domi.furnace.api.entity.Player p) return f.apply(p);
+        return EntityStates.read(handle, EntityState.class, f, dflt, what);
+    }
+
+    private void stWrite(java.util.function.Consumer<org.domi.furnace.api.entity.EntityValues> f, String what) {
+        if (handle instanceof org.domi.furnace.api.entity.Player p) f.accept(p);
+        else EntityStates.write(handle, EntityState.class, f, what);
+    }
+
+    @Override
+    public double getX() { return getLocation().getX(); }
+
+    @Override
+    public double getY() { return getLocation().getY(); }
+
+    @Override
+    public double getZ() { return getLocation().getZ(); }
+
+    @Override
+    public float getYaw() { return getLocation().getYaw(); }
+
+    @Override
+    public float getPitch() { return getLocation().getPitch(); }
+
+    /** Paper: 유한한지 보고 정규화한 뒤 몸·지난 방향·머리 방향. */
+    @Override
+    public void setRotation(float yaw, float pitch) {
+        org.bukkit.util.NumberConversions.checkFinite(pitch, "pitch not finite");
+        org.bukkit.util.NumberConversions.checkFinite(yaw, "yaw not finite");
+        float y = Location.normalizeYaw(yaw), x = Location.normalizePitch(pitch);
+        stWrite(s -> s.setRotation(y, x), "Entity#setRotation");
+    }
+
+    @Override
+    public double getHeight() { return st(EntityValues::bbHeight, 0.0F, "Entity#getHeight"); }
+
+    @Override
+    public double getWidth() { return st(EntityValues::bbWidth, 0.0F, "Entity#getWidth"); }
+
+    /** Paper: CraftBlock.notchToBlockFace(getMotionDirection()). */
+    @Override
+    public org.bukkit.block.BlockFace getFacing() {
+        int d = st(EntityValues::motionDirection, 3, "Entity#getFacing");
+        return switch (d) {
+            case 0 -> org.bukkit.block.BlockFace.DOWN;
+            case 1 -> org.bukkit.block.BlockFace.UP;
+            case 2 -> org.bukkit.block.BlockFace.NORTH;
+            case 3 -> org.bukkit.block.BlockFace.SOUTH;
+            case 4 -> org.bukkit.block.BlockFace.WEST;
+            case 5 -> org.bukkit.block.BlockFace.EAST;
+            default -> org.bukkit.block.BlockFace.SELF;
+        };
+    }
+
+    /** Paper: PistonMoveReaction.getById(바닐라 PushReaction 순서) — 엔티티는 NORMAL(MOVE) 아니면 IGNORE. */
+    @Override
+    public org.bukkit.block.PistonMoveReaction getPistonMoveReaction() {
+        return st(EntityValues::ignoresPistonPush, false, "Entity#getPistonMoveReaction") ? org.bukkit.block.PistonMoveReaction.IGNORE : org.bukkit.block.PistonMoveReaction.MOVE;
+    }
+
+    @Override
+    public boolean isOnGround() { return st(EntityValues::onGround, false, "Entity#isOnGround"); }
+
+    @Override
+    public boolean isInWater() { return st(EntityValues::inWater, false, "Entity#isInWater"); }
+
+    @Override
+    public boolean isInRain() { return st(EntityValues::inRain, false, "Entity#isInRain"); }
+
+    @Override
+    public boolean isInBubbleColumn() { return st(EntityValues::inBubbleColumn, false, "Entity#isInBubbleColumn"); }
+
+    @Override
+    public boolean isInWaterOrRain() { return st(s -> s.inWater() || s.inRain(), false, "Entity#isInWaterOrRain"); }
+
+    @Override
+    public boolean isInWaterOrBubbleColumn() { return st(s -> s.inWater() || s.inBubbleColumn(), false, "Entity#isInWaterOrBubbleColumn"); }
+
+    @Override
+    public boolean isInWaterOrRainOrBubbleColumn() { return st(s -> s.inWater() || s.inRain() || s.inBubbleColumn(), false, "Entity#isInWaterOrRainOrBubbleColumn"); }
+
+    @Override
+    public boolean isInLava() { return st(EntityValues::inLava, false, "Entity#isInLava"); }
+
+    @Override
+    public boolean isUnderWater() { return st(EntityValues::underWater, false, "Entity#isUnderWater"); }
+
+    @Override
+    public boolean isInPowderedSnow() { return st(EntityValues::inPowderSnow, false, "Entity#isInPowderedSnow"); }
+
+    @Override
+    public int getTicksLived() { return st(EntityValues::ticksLived, 0, "Entity#getTicksLived"); }
+
+    @Override
+    public void setTicksLived(int value) {
+        if (value <= 0) throw new IllegalArgumentException(String.format("Age value (%s) must be greater than 0", value));
+        stWrite(s -> s.setTicksLived(value), "Entity#setTicksLived");
+    }
+
+    @Override
+    public float getFallDistance() { return st(EntityValues::fallDistance, 0.0F, "Entity#getFallDistance"); }
+
+    @Override
+    public void setFallDistance(float distance) { stWrite(s -> s.setFallDistance(distance), "Entity#setFallDistance"); }
+
+    @Override
+    public int getPortalCooldown() { return st(EntityValues::portalCooldown, 0, "Entity#getPortalCooldown"); }
+
+    @Override
+    public void setPortalCooldown(int cooldown) { stWrite(s -> s.setPortalCooldown(cooldown), "Entity#setPortalCooldown"); }
+
+    @Override
+    public int getFreezeTicks() { return st(EntityValues::ticksFrozen, 0, "Entity#getFreezeTicks"); }
+
+    @Override
+    public void setFreezeTicks(int ticks) {
+        if (ticks < 0) throw new IllegalArgumentException(String.format("Ticks (%s) cannot be less than 0", ticks));
+        stWrite(s -> s.setTicksFrozen(ticks), "Entity#setFreezeTicks");
+    }
+
+    /** 바닐라 getTicksRequiredToFreeze = 140. */
+    @Override
+    public int getMaxFreezeTicks() { return 140; }
+
+    @Override
+    public boolean isFrozen() { return getFreezeTicks() >= getMaxFreezeTicks(); }
+
+    @Override
+    public void lockFreezeTicks(boolean locked) { stWrite(s -> s.setFreezeLocked(locked), "Entity#lockFreezeTicks"); }
+
+    @Override
+    public boolean isFreezeTickingLocked() { return st(EntityValues::freezeLocked, false, "Entity#isFreezeTickingLocked"); }
+
+    @Override
+    public int getMaxFireTicks() { return st(EntityValues::fireImmuneTicks, 1, "Entity#getMaxFireTicks"); }
+
+    @Override
+    public boolean isVisualFire() { return st(EntityValues::visualFire, false, "Entity#isVisualFire"); }
+
+    @Override
+    public void setVisualFire(boolean fire) { stWrite(s -> s.setVisualFire(fire), "Entity#setVisualFire"); }
+
+    @Override
+    public boolean isInvisible() { return st(EntityValues::isInvisible, false, "Entity#isInvisible"); }
+
+    @Override
+    public void setInvisible(boolean invisible) { stWrite(s -> s.setInvisible(invisible), "Entity#setInvisible"); }
+
+    @Override
+    public boolean isPersistent() { return st(EntityValues::persistent, true, "Entity#isPersistent"); }
+
+    @Override
+    public void setPersistent(boolean persistent) { stWrite(s -> s.setPersistent(persistent), "Entity#setPersistent"); }
+
+    @Override
+    public boolean hasNoPhysics() {
+        var h = handle;
+        if (h instanceof org.domi.furnace.api.entity.Player) return h.noPhysics();
+        return EntityStates.read(h, EntityState.class, EntityState::noPhysics, false, "Entity#hasNoPhysics");
+    }
+
+    @Override
+    public void setNoPhysics(boolean noPhysics) {
+        var h = handle;
+        if (h instanceof org.domi.furnace.api.entity.Player) h.setNoPhysics(noPhysics);
+        else EntityStates.write(h, EntityState.class, s -> s.setNoPhysics(noPhysics), "Entity#setNoPhysics");
+    }
+
+    @Override
+    public boolean isSneaking() { return st(EntityValues::sneaking, false, "Entity#isSneaking"); }
+
+    @Override
+    public void setSneaking(boolean sneak) { stWrite(s -> s.setSneaking(sneak), "Entity#setSneaking"); }
+
+    @Override
+    @Deprecated
+    public org.bukkit.entity.Entity getPassenger() {
+        var list = getPassengers();
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    /** Paper: 자기 자신은 안 되고, 있던 승객을 내린 뒤 강제 없이 태운다(바닐라 startRiding(vehicle)). 플레이어 승객은 서버 탑승 길(강제)로. */
+    @Override
+    @Deprecated
+    public boolean setPassenger(org.bukkit.entity.Entity passenger) {
+        if (this.equals(passenger)) throw new IllegalArgumentException("Entity cannot ride itself.");
+        if (!isEmpty()) eject();
+        CraftEntity c = (CraftEntity) passenger;
+        if (c instanceof CraftPlayer || this instanceof CraftPlayer) return addPassenger(passenger);
+        return c.getHandle().startRiding(getHandle());
+    }
+
+    @Override
+    public boolean teleport(org.bukkit.entity.Entity destination) { return teleport(destination.getLocation()); }
+
+    @Override
+    public boolean teleport(org.bukkit.entity.Entity destination, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
+        return teleport(destination.getLocation(), cause);
+    }
 
     static org.domi.furnace.api.entity.Entity furnace(org.bukkit.entity.Entity e) {
         if (e instanceof CraftEntity c) return c.furnaceHandle();

@@ -961,4 +961,108 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public boolean removeTag(String tag) { return p.removeTag(tag); }
+
+    // ------------------------------------------------------------------ 바닐라·Paper 엔티티 값(플레이어 쪽 — 서버 플레이어는 따로 된 클래스)
+
+    /** 블록을 읽는 값: 플레이어를 가진 region 스레드에서만(Paper 도 주 스레드). */
+    private org.domi.furnace.server.block.ChunkLevel ownedLevel(String what) {
+        var lv = p.currentLevel;
+        if (lv == null || !p.isOnOwnerThread()) {
+            throw new org.domi.furnace.api.concurrent.ThreadOwnershipException(what + " of a player can only be read from the region thread that owns the player (current thread: "
+                    + Thread.currentThread().getName() + ")");
+        }
+        return lv;
+    }
+
+    @Override
+    public boolean isInvisible() { return p.isInvisible(); }
+
+    @Override
+    public boolean onGround() { return p.onGround(); }
+
+    @Override
+    public boolean inWater() { return p.motion().isInWater(); }
+
+    @Override
+    public boolean inRain() { return org.domi.furnace.server.entity.PlayerFire.isInRain(ownedLevel("isInRain"), p); }
+
+    @Override
+    public boolean inBubbleColumn() { return org.domi.furnace.server.entity.PlayerFire.isInBubbleColumn(ownedLevel("isInBubbleColumn"), p); }
+
+    @Override
+    public boolean inLava() { return p.motion().isInLava(); }
+
+    @Override
+    public boolean underWater() { return p.underWaterTick; }
+
+    @Override
+    public boolean inPowderSnow() { return p.inPowderSnowThisTick(); }
+
+    @Override
+    public int ticksLived() { return p.vitals().tickCount(); }
+
+    @Override
+    public void setTicksLived(int ticks) { p.vitals().setTickCount(ticks); }
+
+    @Override
+    public float fallDistance() { return p.vitals().fallDistance(); }
+
+    @Override
+    public void setFallDistance(float distance) { p.vitals().setFallDistance(distance); }
+
+    @Override
+    public int portalCooldown() { return p.portalCooldown; }
+
+    @Override
+    public void setPortalCooldown(int ticks) { p.portalCooldown = ticks; }
+
+    @Override
+    public int ticksFrozen() { return p.vitals().ticksFrozen(); }
+
+    @Override
+    public void setTicksFrozen(int ticks) { p.vitals().setTicksFrozen(ticks); }
+
+    @Override
+    public boolean freezeLocked() { return p.vitals().freezeLocked(); }
+
+    @Override
+    public void setFreezeLocked(boolean locked) { p.vitals().setFreezeLocked(locked); }
+
+    /** 바닐라 Player.getFireImmuneTicks = 20. */
+    @Override
+    public int fireImmuneTicks() { return org.domi.furnace.server.entity.Player.FIRE_IMMUNE_TICKS; }
+
+    @Override
+    public boolean visualFire() { return p.vitals().visualFire(); }
+
+    @Override
+    public void setVisualFire(boolean fire) { p.vitals().setVisualFire(fire); }
+
+    @Override
+    public void setInvisible(boolean invisible) { p.vitals().setPersistentInvisibility(invisible); }
+
+    @Override
+    public boolean persistent() { return p.vitals().persist(); }
+
+    @Override
+    public void setPersistent(boolean persistent) { p.vitals().setPersist(persistent); }
+
+    @Override
+    public float bbWidth() { return p.bbWidth(); }
+
+    @Override
+    public float bbHeight() { return p.bbHeight(); }
+
+    @Override
+    public int motionDirection() { return org.domi.furnace.server.block.Dir.fromYRot(p.yaw()); }
+
+    @Override
+    public void setSneaking(boolean sneaking) { p.sneaking(sneaking); }
+
+    @Override
+    public boolean sneaking() { return p.sneaking(); }
+
+    /** 바닐라 Player 는 getPistonPushReaction 을 바꾸지 않는다(NORMAL). */
+    @Override
+    public boolean ignoresPistonPush() { return false; }
 }

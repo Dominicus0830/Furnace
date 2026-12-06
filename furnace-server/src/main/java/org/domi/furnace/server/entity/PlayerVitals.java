@@ -258,6 +258,10 @@ public final class PlayerVitals {
         if (tag.containsNumber("Air")) air = tag.getShort("Air");
         ticksFrozen = tag.getIntOr0("TicksFrozen");
         fallDistance = tag.getFloat("FallDistance");
+        visualFire = tag.getBoolean("HasVisualFire");
+        persist = !tag.contains("Bukkit.persist") || tag.getBoolean("Bukkit.persist");
+        if (tag.contains("Bukkit.invisible")) persistentInvisibility = tag.getBoolean("Bukkit.invisible");
+        if (tag.contains("Paper.FreezeLock")) freezeLocked = tag.getBoolean("Paper.FreezeLock");
         ignoreFallFromImpulse = tag.getBoolean("ignore_fall_damage_from_current_explosion");
         impulseGrace = tag.getIntOr0("current_impulse_context_reset_grace_time");
         spawnExtraParticlesOnFall = tag.getBoolean("spawn_extra_particles_on_fall");
@@ -335,6 +339,11 @@ public final class PlayerVitals {
         if (ticksFrozen > 0) tag.putInt("TicksFrozen", ticksFrozen);
         else tag.tags().remove("TicksFrozen");
         tag.putFloat("FallDistance", fallDistance);
+        flag(tag, "HasVisualFire", visualFire);
+        if (!persist) tag.putBoolean("Bukkit.persist", false);
+        else tag.tags().remove("Bukkit.persist");
+        flag(tag, "Bukkit.invisible", persistentInvisibility);
+        flag(tag, "Paper.FreezeLock", freezeLocked);
         tag.putBoolean("ignore_fall_damage_from_current_explosion", ignoreFallFromImpulse);
         tag.putInt("current_impulse_context_reset_grace_time", impulseGrace);
         tag.putBoolean("spawn_extra_particles_on_fall", spawnExtraParticlesOnFall);
@@ -1596,7 +1605,7 @@ public final class PlayerVitals {
     /** 냉각 피해(freeze 1)를 줄 틱이면 참 — 호출자가 효과 피해 뒤에 입힌다. */
     private boolean tickFreezingLocked(Surroundings s, boolean freezeImmuneWear) {
         boolean canFreeze = gameMode != GameMode.SPECTATOR && !freezeImmuneWear;   // LivingEntity.canFreeze(플레이어 종류는 면역 태그에 없다)
-        if (health > 0.0f) {
+        if (health > 0.0f && !freezeLocked) {   // Paper: 잠근 언 틱
             if (s.inPowderSnow() && canFreeze) ticksFrozen = Math.min(Entity.TICKS_REQUIRED_TO_FREEZE, ticksFrozen + 1);
             else ticksFrozen = Math.max(0, ticksFrozen - 2);
         }
@@ -1621,12 +1630,37 @@ public final class PlayerVitals {
     /** 얼음 틱(DATA_TICKS_FROZEN). */
     public synchronized int ticksFrozen() { return ticksFrozen; }
 
+    /** 바닐라 setTicksFrozen(플러그인). */
+    public synchronized void setTicksFrozen(int ticks) { ticksFrozen = ticks; }
+
+    /** 바닐라 tickCount 를 그대로 넣는다(플러그인 setTicksLived). */
+    public synchronized void setTickCount(int ticks) { tickCount = ticks; }
+
+    // Paper 가 엔티티에 더한 값(NBT Paper.FreezeLock·Bukkit.invisible·Bukkit.persist)과 바닐라 HasVisualFire — 플레이어 쪽
+    private boolean freezeLocked, visualFire, persistentInvisibility, persist = true;
+
+    public synchronized boolean freezeLocked() { return freezeLocked; }
+
+    public synchronized void setFreezeLocked(boolean v) { freezeLocked = v; }
+
+    public synchronized boolean visualFire() { return visualFire; }
+
+    public synchronized void setVisualFire(boolean v) { visualFire = v; }
+
+    public synchronized boolean persistentInvisibility() { return persistentInvisibility; }
+
+    public synchronized void setPersistentInvisibility(boolean v) { persistentInvisibility = v; }
+
+    public synchronized boolean persist() { return persist; }
+
+    public synchronized void setPersist(boolean v) { persist = v; }
+
     /** 지금 이동 속도에 달아야 할 얼음 수정자(없으면 null). */
     public org.domi.furnace.server.attribute.AttributeModifier frostModifier() { return frostModifier; }
 
     /** Entity.baseTick: 불이 붙어 있는 동안 얼음 틱이 있으면 0 으로 녹인다. 녹였으면 참(호출자가 레벨 이벤트 1009 를 낸다). */
     public synchronized boolean thawByFire() {
-        if (ticksFrozen <= 0) return false;
+        if (ticksFrozen <= 0 || freezeLocked) return false;
         ticksFrozen = 0;
         return true;
     }
@@ -2249,5 +2283,11 @@ public final class PlayerVitals {
             pendingEffectHurts.clear();
         }
         for (Object[] h : hurts) hurt(DamageType.byKey((String) h[0]), (Float) h[1]);
+    }
+
+    /** 참일 때만 적고 아니면 지운다(바닐라·Paper 의 "켜졌을 때만 저장" 키). */
+    private static void flag(org.domi.furnace.server.net.io.nbt.NbtCompound tag, String key, boolean v) {
+        if (v) tag.putBoolean(key, true);
+        else tag.tags().remove(key);
     }
 }

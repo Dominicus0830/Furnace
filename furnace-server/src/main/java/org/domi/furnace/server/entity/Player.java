@@ -1172,7 +1172,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     /** 투명 효과가 있는가(LivingEntity.updateInvisibilityStatus: 공유 플래그 5). */
-    public boolean isInvisible() { return vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
+    public boolean isInvisible() { return vitals.persistentInvisibility() || vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
+
+    /** 이번 틱 눈이 물속인가(바닐라 wasEyeInWater && isInWater — 자세 계산이 매 틱 넣는다). */
+    public volatile boolean underWaterTick;
 
     /** 발광 효과가 있는가(LivingEntity.isCurrentlyGlowing 의 서버 쪽: 공유 플래그 6). */
     public boolean isCurrentlyGlowing() { return vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.GLOWING); }
@@ -1544,7 +1547,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** Entity.DATA_SHARED_FLAGS(0): 불(1)·웅크림(2)·질주(8)·수영(0x10)·투명(0x20)·발광(0x40)·겉날개 비행(0x80). */
     public byte sharedFlags() {
-        return (byte) ((isOnFire() ? 1 : 0) | (sneaking ? 2 : 0) | (sprinting ? 8 : 0) | (swimming ? 0x10 : 0)
+        return (byte) ((isOnFire() || vitals.visualFire() ? 1 : 0) | (sneaking ? 2 : 0) | (sprinting ? 8 : 0) | (swimming ? 0x10 : 0)
                 | (isInvisible() ? 0x20 : 0) | (isCurrentlyGlowing() ? 0x40 : 0) | (fallFlying ? 0x80 : 0));
     }
 

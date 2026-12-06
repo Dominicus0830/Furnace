@@ -1521,7 +1521,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * = min(140, +1), 아니면 max(0, −2). 얼음 속도 수정자를 지우고 다시 단다. 40틱마다 완전히 얼었고 얼 수 있으면 freeze 1 피해.
      */
     protected void tickFreezing() {
-        if (!isDeadOrDying()) {
+        if (!isDeadOrDying() && !freezeLocked) {   // Paper: 잠근 언 틱
             int i = getTicksFrozen();
             if (isInPowderSnow() && canFreeze()) setTicksFrozen(Math.min(TICKS_REQUIRED_TO_FREEZE, i + 1));
             else setTicksFrozen(Math.max(0, i - 2));

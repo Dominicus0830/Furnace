@@ -25,6 +25,7 @@ public final class PlayerPose {
         boolean riding = p.vehicle() != null;
         boolean inWater = probe.inWater(blocks, p.x(), p.y(), p.z(), p.bbHeight());
         boolean underWater = inWater && probe.eyeInWater(blocks, p.x(), p.y(), p.z(), p.eyeY() - p.y());
+        p.underWaterTick = underWater;
         // Entity.updateSwimming
         p.swimming = p.swimming ? p.sprinting() && inWater && !riding : p.sprinting() && underWater && !riding;
         if (p.isSleeping() || !canFit(level, p, SWIMMING)) return;   // 수영 크기도 못 들어가면 자세를 그대로 둔다

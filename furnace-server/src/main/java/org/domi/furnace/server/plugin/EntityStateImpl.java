@@ -288,6 +288,113 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     @Override
     public boolean removeTag(String tag) { return writable() && e.removeTag(tag); }
 
+    // ------------------------------------------------------------------ 바닐라·Paper 엔티티 값
+
+    @Override
+    public boolean onGround() { check(); return e.onGround(); }
+
+    @Override
+    public boolean inWater() { check(); return e.isInWater(); }
+
+    @Override
+    public boolean inRain() { check(); return e.isInRain(); }
+
+    @Override
+    public boolean inBubbleColumn() { check(); return e.isInBubbleColumn(); }
+
+    @Override
+    public boolean inLava() { check(); return e.isInLava(); }
+
+    @Override
+    public boolean underWater() { check(); return e.isUnderWater(); }
+
+    @Override
+    public boolean inPowderSnow() { check(); return e.isInPowderSnow() || e.wasInPowderSnow(); }
+
+    @Override
+    public int ticksLived() { check(); return e.tickCount; }
+
+    @Override
+    public void setTicksLived(int ticks) { if (writable()) e.tickCount = ticks; }
+
+    @Override
+    public float fallDistance() { check(); return e.fallDistance; }
+
+    @Override
+    public void setFallDistance(float distance) { if (writable()) e.fallDistance = distance; }
+
+    @Override
+    public int portalCooldown() { check(); return e.portalCooldown; }
+
+    @Override
+    public void setPortalCooldown(int ticks) { if (writable()) e.portalCooldown = ticks; }
+
+    @Override
+    public int ticksFrozen() { check(); return e.getTicksFrozen(); }
+
+    @Override
+    public void setTicksFrozen(int ticks) { if (writable()) e.setTicksFrozen(ticks); }
+
+    @Override
+    public boolean freezeLocked() { check(); return e.freezeLocked; }
+
+    @Override
+    public void setFreezeLocked(boolean locked) { if (writable()) e.freezeLocked = locked; }
+
+    /** 바닐라 Entity.getFireImmuneTicks = 1(플레이어만 20). */
+    @Override
+    public int fireImmuneTicks() { check(); return 1; }
+
+    @Override
+    public boolean visualFire() { check(); return e.hasVisualFire(); }
+
+    @Override
+    public void setVisualFire(boolean fire) { if (writable()) e.setHasVisualFire(fire); }
+
+    @Override
+    public void setInvisible(boolean invisible) { if (writable()) e.setInvisibleFixed(invisible); }
+
+    @Override
+    public boolean persistent() { check(); return e.persist; }
+
+    @Override
+    public void setPersistent(boolean persistent) { if (writable()) e.persist = persistent; }
+
+    @Override
+    public float bbWidth() { check(); return e.bbWidth(); }
+
+    @Override
+    public float bbHeight() { check(); return e.bbHeight(); }
+
+    /** Paper setRotation: setYRot·setXRot, 지난 방향도 같게, 머리 방향(생물만 — 바닐라 Entity.setYHeadRot 은 빈 몸통). */
+    @Override
+    public void setRotation(float yaw, float pitch) {
+        if (!writable()) return;
+        e.setYRot(yaw);
+        e.setXRot(pitch);
+        e.yRotO = yaw;
+        e.xRotO = pitch;
+        if (e instanceof LivingEntity le) le.setYHeadRot(yaw);
+    }
+
+    /** 바닐라 getMotionDirection: 수레는 자기 규칙, 걸린 엔티티는 붙은 방향(getDirection 재정의), 나머지는 몸 방향. */
+    @Override
+    public int motionDirection() {
+        check();
+        if (e instanceof org.domi.furnace.server.entity.AbstractMinecart m) return m.getMotionDirection();
+        if (e instanceof org.domi.furnace.server.entity.HangingEntity h) return h.direction();
+        return org.domi.furnace.server.block.Dir.fromYRot(e.yRot());
+    }
+
+    @Override
+    public void setSneaking(boolean sneaking) { if (writable()) e.setShiftKeyDown(sneaking); }
+
+    @Override
+    public boolean sneaking() { check(); return e.isShiftKeyDown(); }
+
+    @Override
+    public boolean ignoresPistonPush() { check(); return e.ignoresPistonPush(); }
+
     static class Living extends EntityStateImpl implements org.domi.furnace.api.entity.LivingEntityState {
 
         final LivingEntity le;

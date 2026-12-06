@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.domi.furnace.api.text.Text;
 
-public interface EntityState {
+public interface EntityState extends EntityValues {
 
     UUID uniqueId();
 

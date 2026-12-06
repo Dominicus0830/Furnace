@@ -573,7 +573,7 @@ public abstract non-sealed class Entity implements Rider {
                 if (remainingFireTicks % 20 == 0 && !isInLava()) hurt(Damage.ON_FIRE, 1.0F);
                 setRemainingFireTicks(remainingFireTicks - 1);
             }
-            if ((Integer) entityData.get(DATA_TICKS_FROZEN) > 0) {
+            if ((Integer) entityData.get(DATA_TICKS_FROZEN) > 0 && !freezeLocked) {   // Paper: 잠근 언 틱은 불이 녹이지 않는다
                 entityData.set(DATA_TICKS_FROZEN, 0);
                 level.levelEvent(null, 1009, blockPosition(), 1);
             }
@@ -1090,7 +1090,22 @@ public abstract non-sealed class Entity implements Rider {
 
     public boolean isInvisible() { return ((Byte) entityData.get(DATA_SHARED_FLAGS) & 1 << FLAG_INVISIBLE) != 0; }
 
-    public void setInvisible(boolean v) { setSharedFlag(FLAG_INVISIBLE, v); }
+    public void setInvisible(boolean v) { if (!persistentInvisibility) setSharedFlag(FLAG_INVISIBLE, v); }
+
+    /** Paper Entity.persistentInvisibility(NBT Bukkit.invisible): 플러그인이 정한 투명 — 켜져 있으면 setInvisible(상태 효과 갱신)이 비트를 바꾸지 않는다. */
+    public boolean persistentInvisibility;
+
+    /** Paper Entity.persist(NBT Bukkit.persist): false 면 청크와 함께 저장하지 않는다. */
+    public boolean persist = true;
+
+    /** Paper Entity.freezeLocked(NBT Paper.FreezeLock): 언 틱을 가루눈·불·시간이 바꾸지 않는다. */
+    public boolean freezeLocked;
+
+    /** Paper CraftEntity#setInvisible: 고정 값을 바꾸고 비트를 그대로 넣는다. */
+    public void setInvisibleFixed(boolean v) {
+        persistentInvisibility = v;
+        setSharedFlag(FLAG_INVISIBLE, v);
+    }
 
     private static final int FLAG_SWIMMING = 4;
 
@@ -2205,6 +2220,9 @@ public abstract non-sealed class Entity implements Rider {
         int frozen = (Integer) entityData.get(DATA_TICKS_FROZEN);
         if (frozen > 0) tag.putInt("TicksFrozen", frozen);
         if (hasVisualFire) tag.putBoolean("HasVisualFire", true);
+        if (!persist) tag.putBoolean("Bukkit.persist", false);   // Paper 더한 키: 기본값이 아닐 때만
+        if (persistentInvisibility) tag.putBoolean("Bukkit.invisible", true);
+        if (freezeLocked) tag.putBoolean("Paper.FreezeLock", true);
         if (!commandTags.isEmpty()) {
             NbtList tagList = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
             for (String t : commandTags) tagList.add(t);
@@ -2280,6 +2298,13 @@ public abstract non-sealed class Entity implements Rider {
         setGlowingTag(tag.getBoolean("Glowing"));
         entityData.set(DATA_TICKS_FROZEN, tag.getIntOr0("TicksFrozen"));
         hasVisualFire = tag.getBoolean("HasVisualFire");
+        persist = !tag.contains("Bukkit.persist") || tag.getBoolean("Bukkit.persist");
+        if (tag.contains("Bukkit.invisible")) {
+            boolean inv = tag.getBoolean("Bukkit.invisible");
+            setInvisible(inv);
+            persistentInvisibility = inv;
+        }
+        if (tag.contains("Paper.FreezeLock")) freezeLocked = tag.getBoolean("Paper.FreezeLock");
         commandTags.clear();
         if (tag.tags().get("Tags") instanceof NbtList tagList) {
             int n = Math.min(tagList.size(), 1024);
@@ -2687,7 +2712,7 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 승객을 저장할 묶음(saveAsPassenger): 저장하지 않는 상태면 null. */
     public NbtCompound saveAsPassenger() {
-        if (!shouldSave()) return null;
+        if (!shouldSave() || !persist) return null;   // Paper: persist 가 꺼졌으면 저장하지 않는다
         if (isRemoved() && !removalReason.shouldSave()) return null;
         NbtCompound tag = new NbtCompound();
         tag.putString("id", type.name());

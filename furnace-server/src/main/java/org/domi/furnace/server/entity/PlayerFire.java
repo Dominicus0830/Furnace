@@ -93,7 +93,12 @@ public final class PlayerFire {
     }
 
     /** Entity.isInRain: 발 칸이나 머리 위 칸에 비가 내린다. */
-    static boolean isInRain(ChunkLevel level, Player p) { return isInRain(level, p, p.x(), p.y(), p.z()); }
+    public static boolean isInRain(ChunkLevel level, Player p) { return isInRain(level, p, p.x(), p.y(), p.z()); }
+
+    /** Entity.isInBubbleColumn: 발 칸(inBlockState)이 거품 기둥. */
+    public static boolean isInBubbleColumn(ChunkLevel level, Player p) {
+        return B.is(level.getBlockState(new Pos(Entity.floor(p.x()), Entity.floor(p.y()), Entity.floor(p.z()))), BUBBLE_COLUMN);
+    }
 
     static boolean isInRain(ChunkLevel level, Player p, double px, double py, double pz) {
         return level.isRainingAt(new Pos(Entity.floor(px), Entity.floor(py), Entity.floor(pz)))
