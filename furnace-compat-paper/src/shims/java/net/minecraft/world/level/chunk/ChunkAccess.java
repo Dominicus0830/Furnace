@@ -382,6 +382,52 @@ class ChunkAccess {
         }, false);
     }
 
+    /**
+     * 호환 모듈 전용 — 필드 리다이렉트 {@code => server}(블록 엔티티): 보기에 묶인 서버 블록 엔티티의 같은 이름 필드 값. 스레드 규칙은
+     * {@link #furnaceBlockEntitySave} 와 같다. 다른 스레드가 지운 것(저장 꼴만 남음)·서버에 그 필드가 없는 것은 UnsupportedNmsCall.
+     */
+    public Object furnaceBlockEntityNamedField(net.minecraft.world.level.block.entity.BlockEntity view, String what, String key) {
+        return furnaceBlockEntityField(view, what, h -> NmsChunks.bridge().blockEntityNamedFieldNow(h, key));
+    }
+
+    /** 호환 모듈 전용 — {@link #furnaceBlockEntityNamedField} 의 쓰기(값만 바꾼다, 저장 표시·패킷 없음 — 바닐라 필드 대입). */
+    public void furnaceBlockEntitySetNamedField(net.minecraft.world.level.block.entity.BlockEntity view, String what, String key, Object value) {
+        furnaceBlockEntityField(view, what, h -> {
+            NmsChunks.bridge().blockEntitySetNamedFieldNow(h, key, value);
+            return null;
+        });
+    }
+
+    private Object furnaceBlockEntityField(net.minecraft.world.level.block.entity.BlockEntity view, String what,
+                                           java.util.function.Function<Object, Object> op) {
+        var p = view.getBlockPos();
+        if (view.furnaceSnapshot() != null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "this block entity was removed by another thread");
+        java.util.function.Function<Object, Object> safe = h -> {
+            try {
+                return op.apply(h);
+            } catch (IllegalArgumentException e) {
+                throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, e.getMessage());
+            }
+        };
+        if (furnaceMirror.dead()) {   // 내린 청크: 묶인 객체는 월드에서 떨어졌다 — 그 객체 그대로
+            Object h = view.furnaceHandle();
+            if (h == null) throw new IllegalStateException("the chunk of this block entity was unloaded: " + p);
+            return safe.apply(h);
+        }
+        return org.domi.furnace.compat.nms.NmsOwner.call(furnaceWorld, p.getX(), p.getY(), p.getZ(), what, () -> {
+            Object h;
+            if (furnaceMirror.dead() || !furnaceOwner()) {
+                h = view.furnaceHandle();
+                if (h == null) throw new IllegalStateException("the chunk of this block entity was unloaded: " + p);
+            } else {
+                furnaceMirror.ownerSyncIfDirty();
+                h = furnaceBindNow(furnaceWorld, view);
+                if (h == null) throw new IllegalStateException("no block entity at that position (removed, or its chunk was unloaded): " + p);
+            }
+            return safe.apply(h);
+        }, false);
+    }
+
     private org.domi.furnace.api.nbt.NbtCompound furnaceSaveOwned(net.minecraft.world.level.block.entity.BlockEntity view) {
         furnaceMirror.ownerSyncIfDirty();   // 이 스레드·다른 스레드의 앞선 블록 엔티티 일지(지우기·싣기)를 먼저
         Object h = furnaceBindNow(furnaceWorld, view);

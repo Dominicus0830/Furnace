@@ -69,6 +69,20 @@ class BlockEntity {
     /** 호환 모듈 전용: 월드의 보기인가(청크 shim 이 준 것). */
     public final boolean furnaceIsView() { return furnaceChunk != null; }
 
+    /** 호환 모듈 전용: 필드 리다이렉트 {@code => server}(NmsBlockEntityFields) — 서버 블록 엔티티의 같은 이름 필드 값. */
+    public final Object furnaceNamedField(String what, String key) {
+        ChunkAccess c = furnaceChunk;
+        if (c == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "this field of a block entity outside a world is not linked yet");
+        return c.furnaceBlockEntityNamedField(this, what, key);
+    }
+
+    /** 호환 모듈 전용: {@link #furnaceNamedField} 의 쓰기(값만 바꾼다 — 바닐라 필드 대입). */
+    public final void furnaceSetNamedField(String what, String key, Object value) {
+        ChunkAccess c = furnaceChunk;
+        if (c == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "this field of a block entity outside a world is not linked yet");
+        c.furnaceBlockEntitySetNamedField(this, what, key, value);
+    }
+
     /** 호환 모듈 전용: 묶인 서버 손잡이(없으면 null). */
     public final Object furnaceHandle() { return furnaceHandle; }
 

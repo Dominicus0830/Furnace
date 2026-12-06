@@ -321,7 +321,7 @@ final class ShimSpec {
      * 리다이렉트 줄: {@code 이름[:서술자] => 대상클래스.메서드 읽기검사 [write]}. 읽기검사는 pure·read=any·read=snapshot·read=owner·port 중 하나(반드시),
      * {@code write} 는 쓰기 허용(없으면 읽기 전용 — PUTFIELD 는 덫). port 면 쓰기 검사도 대상(서버 쪽)이 한다.
      */
-    /** 리다이렉트 대상 낱말 {@code server}: 서버 엔티티 클래스(같은 단순 이름)의 같은 이름 원시형 인스턴스 필드. */
+    /** 리다이렉트 대상 낱말 {@code server}: 서버 엔티티 클래스(같은 단순 이름)의 같은 이름 원시형 인스턴스 필드. 블록 엔티티 클래스면 서버 블록 엔티티 객체의 같은 이름 필드(port 만 — NmsBlockEntityFields). */
     static final String SERVER_FIELD = "server";
 
     private static Member redirect(Map<String, String> imports, String t, String name, String desc, String rest, String file, int no) {

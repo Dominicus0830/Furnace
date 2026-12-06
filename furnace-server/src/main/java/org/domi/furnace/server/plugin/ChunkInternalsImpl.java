@@ -727,6 +727,21 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public Object blockEntityNamedFieldNow(Object blockEntity, String key) { return NamedBlockEntityFields.read(serverBlockEntity(blockEntity, key), key); }
+
+    @Override
+    public void blockEntitySetNamedFieldNow(Object blockEntity, String key, Object value) {
+        NamedBlockEntityFields.write(serverBlockEntity(blockEntity, key), key, value);
+    }
+
+    /** 필드 리다이렉트 대상: 해석한 서버 블록 엔티티만(생성 NBT 손잡이는 필드가 없다). */
+    private static org.domi.furnace.server.block.entity.BlockEntity serverBlockEntity(Object blockEntity, String key) {
+        if (blockEntity instanceof org.domi.furnace.server.block.entity.BlockEntity be) return be;
+        if (blockEntity instanceof GeneratedBlockEntityRef) throw new IllegalArgumentException("a generated block entity that is not loaded yet has no field " + key);
+        throw new IllegalArgumentException("not a block entity handle: " + blockEntity);
+    }
+
+    @Override
     public org.domi.furnace.api.nbt.NbtCompound blockEntitySaveNow(Object blockEntity) {
         org.domi.furnace.server.net.io.nbt.NbtCompound tag;
         if (blockEntity instanceof org.domi.furnace.server.block.entity.BlockEntity be) {

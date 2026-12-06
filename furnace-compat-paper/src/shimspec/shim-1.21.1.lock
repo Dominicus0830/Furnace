@@ -2268,6 +2268,10 @@ C	net/minecraft/world/level/block/WitherWallSkullBlock	33	net/minecraft/world/le
 C	net/minecraft/world/level/block/WoolCarpetBlock	33	net/minecraft/world/level/block/CarpetBlock	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/WoolCarpetBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	1057	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/WorldlyContainer,net/minecraft/world/inventory/RecipeCraftingHolder,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	cookingProgress	I	1	-
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	cookingTotalTime	I	1	-
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	litDuration	I	0	-
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	litTime	I	1	-
 C	net/minecraft/world/level/block/entity/BannerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Nameable	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BarrelBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	1057	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Container,net/minecraft/world/MenuProvider,net/minecraft/world/Nameable	-	-	paper-server-1.21.1
@@ -2312,6 +2316,7 @@ C	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	1057	n
 C	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider,net/minecraft/world/level/gameevent/vibrations/VibrationSystem	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SculkShriekerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider,net/minecraft/world/level/gameevent/vibrations/VibrationSystem	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/SculkShriekerBlockEntity	warningLevel	I	1	-
 C	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/WorldlyContainer	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SignBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/commands/CommandSource	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SkullBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1

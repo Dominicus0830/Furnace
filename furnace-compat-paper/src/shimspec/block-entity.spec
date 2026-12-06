@@ -1,7 +1,12 @@
-# 블록 엔티티 종류 계층(영역 1 손 shim 이전). 생성 파일 — tools/compat/gen-nms-block-entities.py. 머리는 잠금 파일, 몸통은 src/shims/java 조각
+# 블록 엔티티 종류 계층(영역 1 손 shim 이전). 처음 생성 tools/compat/gen-nms-block-entities.py(옮김 끝 — 이제 손으로 고친다, => server 줄 포함). 머리는 잠금 파일, 몸통은 src/shims/java 조각
 class net.minecraft.world.level.block.entity.BaseContainerBlockEntity
 class net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity
 class net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
+  # => server(블록 엔티티, 2026-12-06): 서버 블록 엔티티 객체의 같은 이름 원시형 필드. port — 접근자가 저장처럼 그 칸 주인 region 에서 읽고 쓴다
+  litTime:I => server port write
+  litDuration:I => server port write
+  cookingProgress:I => server port write
+  cookingTotalTime:I => server port write
 class net.minecraft.world.level.block.entity.BannerBlockEntity
 class net.minecraft.world.level.block.entity.BarrelBlockEntity
 class net.minecraft.world.level.block.entity.BeaconBlockEntity
@@ -43,6 +48,7 @@ class net.minecraft.world.level.block.entity.LecternBlockEntity
 class net.minecraft.world.level.block.piston.PistonMovingBlockEntity
 class net.minecraft.world.level.block.entity.SculkCatalystBlockEntity
 class net.minecraft.world.level.block.entity.SculkShriekerBlockEntity
+  warningLevel:I => server port write
 class net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity
 class net.minecraft.world.level.block.entity.SkullBlockEntity
 class net.minecraft.world.level.block.entity.SpawnerBlockEntity

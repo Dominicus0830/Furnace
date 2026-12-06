@@ -438,6 +438,20 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("blockEntityUpdateTagNow");
     }
 
+    /**
+     * 필드 리다이렉트 {@code => server}(블록 엔티티): 손잡이의 서버 블록 엔티티가 가진 같은 이름 원시형(또는 UUID) 인스턴스 필드 값. key 는
+     * {@code "바닐라단순클래스이름#필드"}. 살아 있는 것은 그 칸의 주인 스레드에서, 떨어진 것은 아무 스레드. 그런 필드가 없거나 아직 해석하지 않은 생성 블록
+     * 엔티티면 IllegalArgumentException.
+     */
+    default Object blockEntityNamedFieldNow(Object blockEntity, String key) {
+        throw new UnsupportedOperationException("blockEntityNamedFieldNow");
+    }
+
+    /** {@link #blockEntityNamedFieldNow} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(저장 표시·패킷 없음). final 필드·형이 다른 값은 IllegalArgumentException. */
+    default void blockEntitySetNamedFieldNow(Object blockEntity, String key, Object value) {
+        throw new UnsupportedOperationException("blockEntitySetNamedFieldNow");
+    }
+
     /** 아무 스레드: 레벨에 놓이지 않은 블록 엔티티(그 상태, tag 내용)의 클라이언트 갱신 태그. 갱신 패킷을 보내지 않는 종류·블록 엔티티가 없는 상태면 null. */
     default org.domi.furnace.api.nbt.NbtCompound detachedBlockEntityUpdateTag(int stateId, org.domi.furnace.api.nbt.NbtCompound tag) {
         throw new UnsupportedOperationException("detachedBlockEntityUpdateTag");
