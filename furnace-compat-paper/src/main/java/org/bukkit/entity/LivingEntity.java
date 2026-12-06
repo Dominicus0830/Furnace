@@ -40,4 +40,13 @@ public interface LivingEntity extends Entity, Damageable, org.bukkit.projectiles
     void setCollidable(boolean collidable);
 
     boolean isCollidable();
+
+    /** 지금 자세의 눈 높이(웅크리면 낮다). */
+    double getEyeHeight();
+
+    /** Paper 와 같이 ignorePose 는 보지 않는다. */
+    double getEyeHeight(boolean ignorePose);
+
+    /** 발 위치에 눈 높이를 더한 위치(바라보는 방향 그대로). */
+    org.bukkit.Location getEyeLocation();
 }

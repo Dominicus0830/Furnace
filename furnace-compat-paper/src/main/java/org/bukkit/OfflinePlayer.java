@@ -32,6 +32,23 @@ public interface OfflinePlayer extends ServerOperator, org.bukkit.entity.AnimalT
     @Override
     io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer();
 
+    // ---- 접속 기록(밀리초, Paper 와 같다 — 접속 중이면 지금 값, 아니면 저장 파일의 "bukkit"·"Paper" 묶음, 없으면 파일을 고친 때, 파일이 없으면 0)
+
+    /** 접속 중인 플레이어 객체면 지금 연결이 살아 있는가. 그 밖의 OfflinePlayer 는 늘 false(Paper 와 같다). */
+    boolean isConnected();
+
+    /** 저장 데이터가 있는가(Player 는 들어올 때 있었는가). */
+    boolean hasPlayedBefore();
+
+    long getFirstPlayed();
+
+    @Deprecated
+    long getLastPlayed();
+
+    long getLastLogin();
+
+    long getLastSeen();
+
     // ---- 통계(Paper OfflinePlayer — 접속 중이면 지금 통계, 아니면 저장 파일을 읽고 쓴다)
 
     void incrementStatistic(org.bukkit.Statistic statistic);

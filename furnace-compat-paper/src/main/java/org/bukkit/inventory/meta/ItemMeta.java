@@ -35,6 +35,32 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
 
     void setLore(List<String> lore);
 
+    // ---- Adventure·BungeeCord 판(Paper — 같은 칸)
+
+    net.kyori.adventure.text.Component displayName();
+
+    void displayName(net.kyori.adventure.text.Component displayName);
+
+    net.kyori.adventure.text.Component itemName();
+
+    void itemName(net.kyori.adventure.text.Component name);
+
+    List<net.kyori.adventure.text.Component> lore();
+
+    void lore(List<? extends net.kyori.adventure.text.Component> lore);
+
+    @Deprecated
+    net.md_5.bungee.api.chat.BaseComponent[] getDisplayNameComponent();
+
+    @Deprecated
+    void setDisplayNameComponent(net.md_5.bungee.api.chat.BaseComponent[] component);
+
+    @Deprecated
+    List<net.md_5.bungee.api.chat.BaseComponent[]> getLoreComponents();
+
+    @Deprecated
+    void setLoreComponents(List<net.md_5.bungee.api.chat.BaseComponent[]> lore);
+
     boolean hasCustomModelData();
 
     int getCustomModelData();

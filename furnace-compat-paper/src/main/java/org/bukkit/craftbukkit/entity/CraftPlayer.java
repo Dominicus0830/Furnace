@@ -55,6 +55,26 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     /** 시험용: "한 번만" 기록을 비운다. */
     public static void resetUuidChangeWarning() { UUID_CHANGE_WARNED.set(false); }
 
+    // ---- 접속 기록(Paper CraftPlayer firstPlayed·lastPlayed·hasPlayedBefore 필드, ServerPlayer.loginTime, lastSaveTime)
+
+    @Override
+    public boolean isConnected() { return handle.isOnline(); }
+
+    @Override
+    public boolean hasPlayedBefore() { return handle.hasPlayedBefore(); }
+
+    @Override
+    public long getFirstPlayed() { return handle.firstPlayed(); }
+
+    @Override
+    public long getLastPlayed() { return handle.lastPlayed(); }
+
+    @Override
+    public long getLastLogin() { return handle.lastLogin(); }
+
+    @Override
+    public long getLastSeen() { return handle.lastSeen(); }
+
     /** 호환 모듈 전용 — 이 플레이어의 Furnace 핸들(접속 동안 같다). */
     @Override
     public org.domi.furnace.api.entity.Player furnaceHandle() { return handle; }
@@ -403,6 +423,107 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void resetTitle() { handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundClearTitlesPacket(true)); }
 
+    // ---- 낡은 BungeeCord·Paper Title 제목: Paper 처럼 JSON 을 바닐라 글로 읽어 패킷을 바로 보낸다(번역은 클라이언트가)
+
+    @Override
+    public void setTitleTimes(int fadeInTicks, int stayTicks, int fadeOutTicks) {
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetTitlesAnimationPacket(fadeInTicks, stayTicks, fadeOutTicks));
+    }
+
+    @Override
+    public void setSubtitle(net.md_5.bungee.api.chat.BaseComponent[] subtitle) {
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetSubtitleTextPacket(org.domi.furnace.compat.paper.BungeeChat.toText(subtitle)));
+    }
+
+    @Override
+    public void setSubtitle(net.md_5.bungee.api.chat.BaseComponent subtitle) { setSubtitle(new net.md_5.bungee.api.chat.BaseComponent[] {subtitle}); }
+
+    @Override
+    public void showTitle(net.md_5.bungee.api.chat.BaseComponent[] title) {
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetTitleTextPacket(org.domi.furnace.compat.paper.BungeeChat.toText(title)));
+    }
+
+    @Override
+    public void showTitle(net.md_5.bungee.api.chat.BaseComponent title) { showTitle(new net.md_5.bungee.api.chat.BaseComponent[] {title}); }
+
+    @Override
+    public void showTitle(net.md_5.bungee.api.chat.BaseComponent[] title, net.md_5.bungee.api.chat.BaseComponent[] subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks) {
+        setTitleTimes(fadeInTicks, stayTicks, fadeOutTicks);
+        setSubtitle(subtitle);
+        showTitle(title);
+    }
+
+    @Override
+    public void showTitle(net.md_5.bungee.api.chat.BaseComponent title, net.md_5.bungee.api.chat.BaseComponent subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks) {
+        setTitleTimes(fadeInTicks, stayTicks, fadeOutTicks);
+        setSubtitle(subtitle);
+        showTitle(title);
+    }
+
+    @Override
+    public void sendTitle(com.destroystokyo.paper.Title title) {
+        if (title == null) throw new NullPointerException("Title is null");
+        setTitleTimes(title.getFadeIn(), title.getStay(), title.getFadeOut());
+        setSubtitle(title.getSubtitle() == null ? new net.md_5.bungee.api.chat.BaseComponent[0] : title.getSubtitle());
+        showTitle(title.getTitle());
+    }
+
+    @Override
+    public void updateTitle(com.destroystokyo.paper.Title title) {
+        if (title == null) throw new NullPointerException("Title is null");
+        setTitleTimes(title.getFadeIn(), title.getStay(), title.getFadeOut());
+        if (title.getSubtitle() != null) setSubtitle(title.getSubtitle());
+        showTitle(title.getTitle());
+    }
+
+    @Override
+    public void hideTitle() { handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundClearTitlesPacket(false)); }
+
+    // ---- 보이기·숨기기(Paper CraftPlayer hideEntity0·showEntity0 — 규칙·사건은 서버 EntityViews 가 맡는다)
+
+    @Override
+    public void hidePlayer(Player player) { hideEntity0(null, player); }
+
+    @Override
+    public void hidePlayer(org.bukkit.plugin.Plugin plugin, Player player) { hideEntity(plugin, player); }
+
+    @Override
+    public void hideEntity(org.bukkit.plugin.Plugin plugin, org.bukkit.entity.Entity entity) {
+        if (plugin == null) throw new IllegalArgumentException("Plugin cannot be null");
+        if (!plugin.isEnabled()) throw new IllegalArgumentException("Plugin (" + plugin.getName() + ") cannot be disabled");
+        hideEntity0(plugin, entity);
+    }
+
+    private void hideEntity0(org.bukkit.plugin.Plugin plugin, org.bukkit.entity.Entity entity) {
+        if (entity == null) throw new IllegalArgumentException("Entity hidden cannot be null");
+        if (!handle.isOnline() || equals(entity)) return;
+        handle.hideEntity(plugin == null ? null : org.domi.furnace.compat.paper.CompatPluginManager.adapter(plugin), furnace(entity));
+    }
+
+    @Override
+    public void showPlayer(Player player) { showEntity0(null, player); }
+
+    @Override
+    public void showPlayer(org.bukkit.plugin.Plugin plugin, Player player) { showEntity(plugin, player); }
+
+    @Override
+    public void showEntity(org.bukkit.plugin.Plugin plugin, org.bukkit.entity.Entity entity) {
+        if (plugin == null) throw new IllegalArgumentException("Plugin cannot be null");
+        showEntity0(plugin, entity);   // Paper: 보이기는 꺼진 플러그인도 된다
+    }
+
+    private void showEntity0(org.bukkit.plugin.Plugin plugin, org.bukkit.entity.Entity entity) {
+        if (entity == null) throw new IllegalArgumentException("Entity show cannot be null");
+        if (!handle.isOnline() || equals(entity)) return;
+        handle.showEntity(plugin == null ? null : org.domi.furnace.compat.paper.CompatPluginManager.adapter(plugin), furnace(entity));
+    }
+
+    @Override
+    public boolean canSee(Player player) { return canSee((org.bukkit.entity.Entity) player); }
+
+    @Override
+    public boolean canSee(org.bukkit.entity.Entity entity) { return equals(entity) || handle.canSee(furnace(entity)); }
+
     // ---- Adventure Audience(Paper CraftPlayer 와 같은 몸통·같은 패킷 순서). 접속이 없으면 아무 일도 없다
 
     /** Paper: showBossBar 로 보인 Adventure 보스바(없으면 null). */
@@ -678,9 +799,60 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     private volatile net.kyori.adventure.text.Component playerListHeader;
     private volatile net.kyori.adventure.text.Component playerListFooter;
 
+    @Override
     public net.kyori.adventure.text.Component playerListHeader() { return playerListHeader; }
 
+    @Override
     public net.kyori.adventure.text.Component playerListFooter() { return playerListFooter; }
+
+    @Override
+    public String getPlayerListHeader() {
+        var h = playerListHeader;
+        return h == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(h);
+    }
+
+    @Override
+    public String getPlayerListFooter() {
+        var f = playerListFooter;
+        return f == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(f);
+    }
+
+    @Override
+    public void setPlayerListHeader(String header) {
+        playerListHeader = legacyOrNull(header);
+        sendPlayerListHeaderAndFooter();
+    }
+
+    @Override
+    public void setPlayerListFooter(String footer) {
+        playerListFooter = legacyOrNull(footer);
+        sendPlayerListHeaderAndFooter();
+    }
+
+    @Override
+    public void setPlayerListHeaderFooter(String header, String footer) {
+        playerListHeader = legacyOrNull(header);
+        playerListFooter = legacyOrNull(footer);
+        sendPlayerListHeaderAndFooter();
+    }
+
+    /** Paper: BungeeCord JSON 을 Adventure Gson 으로 읽어 담는다(null 은 지움). */
+    @Override
+    public void setPlayerListHeaderFooter(net.md_5.bungee.api.chat.BaseComponent[] header, net.md_5.bungee.api.chat.BaseComponent[] footer) {
+        playerListHeader = header == null ? null : net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(net.md_5.bungee.chat.ComponentSerializer.toString(header));
+        playerListFooter = footer == null ? null : net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(net.md_5.bungee.chat.ComponentSerializer.toString(footer));
+        sendPlayerListHeaderAndFooter();
+    }
+
+    @Override
+    public void setPlayerListHeaderFooter(net.md_5.bungee.api.chat.BaseComponent header, net.md_5.bungee.api.chat.BaseComponent footer) {
+        setPlayerListHeaderFooter(header == null ? null : new net.md_5.bungee.api.chat.BaseComponent[] {header},
+                footer == null ? null : new net.md_5.bungee.api.chat.BaseComponent[] {footer});
+    }
+
+    private static net.kyori.adventure.text.Component legacyOrNull(String s) {
+        return s == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(s);
+    }
 
     @Override
     public void sendPlayerListHeader(net.kyori.adventure.text.Component header) {

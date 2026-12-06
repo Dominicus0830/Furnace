@@ -96,7 +96,11 @@ public class CraftMetaBanner extends CraftMetaItem implements BannerMeta {
     public int numberOfPatterns() { return load().size(); }
 
     @Override
-    public CraftMetaBanner clone() { return new CraftMetaBanner(work, EnumSet.copyOf(flags), pdc.copy(), false); }
+    public CraftMetaBanner clone() {
+        CraftMetaBanner c = new CraftMetaBanner(work, EnumSet.copyOf(flags), pdc.copy(), false);
+        c.emptyLore = emptyLore;
+        return c;
+    }
 
     @Override
     void serializeKind(Map<String, Object> out) {

@@ -14,10 +14,11 @@ public interface EntityViews {
     /**
      * viewer 에게서 target 을 숨긴다(Bukkit hideEntity). 플레이어를 숨기면 탭 목록에서도 빠진다(Bukkit hidePlayer 와 같다).
      * 여러 플러그인이 숨겼다면 모두가 다시 보여야 보인다. 자기 자신은 숨길 수 없으며 무시한다.
+     * plugin 이 null 이면 플러그인 없는 숨김(Bukkit 의 낡은 hidePlayer(Player))이라 null 로 다시 보여야 풀리고, 플러그인이 꺼져도 남는다.
      */
     void hide(FurnacePlugin plugin, Player viewer, Entity target);
 
-    /** plugin 이 건 숨김을 거둔다. target 이 기본 숨김이면 plugin 이름으로 viewer 에게 보여 준다. */
+    /** plugin 이 건 숨김을 거둔다. target 이 기본 숨김이면 plugin 이름으로 viewer 에게 보여 준다. plugin 이 null 이면 플러그인 없는 쪽({@link #hide} 참고). */
     void show(FurnacePlugin plugin, Player viewer, Entity target);
 
     /** viewer 가 지금 규칙상 target 을 볼 수 있는가. 거리와 청크는 따지지 않고 규칙만 본다. */

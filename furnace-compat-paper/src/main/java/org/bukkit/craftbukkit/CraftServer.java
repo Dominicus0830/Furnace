@@ -358,6 +358,15 @@ public final class CraftServer implements Server {
         return online != null ? online : new CraftOfflinePlayer(id, null);
     }
 
+    /** Paper: playerdata 의 .dat 파일 UUID 마다 getOfflinePlayer(접속자는 Player) + 접속자 전부(집합이라 겹치지 않는다). */
+    @Override
+    public org.bukkit.OfflinePlayer[] getOfflinePlayers() {
+        java.util.Set<org.bukkit.OfflinePlayer> players = new java.util.HashSet<>();
+        for (UUID id : org.domi.furnace.compat.paper.Compat.furnace().savedPlayerIdsNow()) players.add(getOfflinePlayer(id));
+        players.addAll(getOnlinePlayers());
+        return players.toArray(new org.bukkit.OfflinePlayer[0]);
+    }
+
     @Override
     public org.bukkit.OfflinePlayer getOfflinePlayer(String name) {
         if (name == null) throw new IllegalArgumentException("name cannot be null");

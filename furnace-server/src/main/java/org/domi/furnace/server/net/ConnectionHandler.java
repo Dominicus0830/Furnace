@@ -1602,7 +1602,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         });
         joinSavedRoot = saved != null ? saved.root() : null;   // RootVehicle 은 region 에 들어간 뒤 태운다
+        p.loginTime = System.currentTimeMillis();   // Paper placeNewPlayer 첫 줄
         if (saved != null && saved.root() != null) {
+            p.loadPlayHistory(saved.root());
             p.seenCredits = saved.root().getBoolean("seenCredits");
             p.loadTags(saved.root());
             p.loadPersistentData(saved.root());
@@ -4910,6 +4912,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.saveShoulders(extra);
         p.saveFire(extra);
         p.saveAttributes(extra);
+        p.savePlayHistory(extra);
         final var advancements = p.advancements();
         final var statsToSave = p.stats();
         try {

@@ -198,6 +198,91 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 제목을 지우고 시간을 기본값으로 되돌린다. */
     void resetTitle();
 
+    // ---- 낡은 BungeeCord·Paper Title 제목(Paper CraftPlayer 와 같은 패킷)
+
+    /** 제목 시간 패킷만 보낸다. */
+    @Deprecated
+    void setTitleTimes(int fadeInTicks, int stayTicks, int fadeOutTicks);
+
+    @Deprecated
+    void setSubtitle(net.md_5.bungee.api.chat.BaseComponent[] subtitle);
+
+    @Deprecated
+    void setSubtitle(net.md_5.bungee.api.chat.BaseComponent subtitle);
+
+    @Deprecated
+    void showTitle(net.md_5.bungee.api.chat.BaseComponent[] title);
+
+    @Deprecated
+    void showTitle(net.md_5.bungee.api.chat.BaseComponent title);
+
+    @Deprecated
+    void showTitle(net.md_5.bungee.api.chat.BaseComponent[] title, net.md_5.bungee.api.chat.BaseComponent[] subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks);
+
+    @Deprecated
+    void showTitle(net.md_5.bungee.api.chat.BaseComponent title, net.md_5.bungee.api.chat.BaseComponent subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks);
+
+    /** 시간 → 부제(없으면 빈 글) → 제목. */
+    @Deprecated
+    void sendTitle(com.destroystokyo.paper.Title title);
+
+    /** 시간 → 부제(있을 때만) → 제목. */
+    @Deprecated
+    void updateTitle(com.destroystokyo.paper.Title title);
+
+    /** 제목을 지운다(시간은 그대로). */
+    @Deprecated
+    void hideTitle();
+
+    // ---- 탭 목록 머리말·꼬리말(Paper — 한쪽만 바꾸면 다른 쪽은 그대로 다시 보낸다)
+
+    net.kyori.adventure.text.Component playerListHeader();
+
+    net.kyori.adventure.text.Component playerListFooter();
+
+    @Deprecated
+    String getPlayerListHeader();
+
+    @Deprecated
+    String getPlayerListFooter();
+
+    @Deprecated
+    void setPlayerListHeader(String header);
+
+    @Deprecated
+    void setPlayerListFooter(String footer);
+
+    @Deprecated
+    void setPlayerListHeaderFooter(String header, String footer);
+
+    @Deprecated
+    void setPlayerListHeaderFooter(net.md_5.bungee.api.chat.BaseComponent[] header, net.md_5.bungee.api.chat.BaseComponent[] footer);
+
+    @Deprecated
+    void setPlayerListHeaderFooter(net.md_5.bungee.api.chat.BaseComponent header, net.md_5.bungee.api.chat.BaseComponent footer);
+
+    // ---- 보이기·숨기기(Paper: 접속이 없거나 자기 자신이면 아무 일도 없다, 실제로 바뀌면 PlayerHideEntityEvent·PlayerShowEntityEvent)
+
+    /** 플러그인 없는 숨김 — 같은 꼴의 {@link #showPlayer(Player)} 로만 풀린다. */
+    @Deprecated
+    void hidePlayer(Player player);
+
+    void hidePlayer(org.bukkit.plugin.Plugin plugin, Player player);
+
+    @Deprecated
+    void showPlayer(Player player);
+
+    void showPlayer(org.bukkit.plugin.Plugin plugin, Player player);
+
+    boolean canSee(Player player);
+
+    /** 켜진 플러그인만 숨길 수 있다(Paper 와 같은 IllegalArgumentException). */
+    void hideEntity(org.bukkit.plugin.Plugin plugin, Entity entity);
+
+    void showEntity(org.bukkit.plugin.Plugin plugin, Entity entity);
+
+    boolean canSee(Entity entity);
+
     /** 이 플레이어에게만 레벨 이벤트(Paper Player#playEffect(Location, Effect, int)). */
     void playEffect(org.bukkit.Location loc, org.bukkit.Effect effect, int data);
 

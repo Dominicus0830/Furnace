@@ -129,6 +129,26 @@ final class OfflinePlayerImpl implements OfflinePlayer {
     }
 
     @Override
+    public PlayHistory playHistoryNow() {
+        java.nio.file.Path dir = core().world().worldDir();
+        org.domi.furnace.server.net.io.nbt.NbtCompound root;
+        try {
+            root = PlayerData.readRoot(dir, id);
+        } catch (RuntimeException e) {
+            root = null;   // Paper PlayerDataStorage.load: 읽지 못하면 빈 값
+        }
+        if (root == null) return new PlayHistory(false, 0, 0, 0, 0);
+        long mtime = PlayerData.fileLastModified(dir, id);
+        var bukkit = root.tags().get("bukkit") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound c ? c : new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        var paper = root.tags().get("Paper") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound c ? c : new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        return new PlayHistory(true,
+                bukkit.contains("firstPlayed") ? bukkit.getLong("firstPlayed") : mtime,
+                bukkit.contains("lastPlayed") ? bukkit.getLong("lastPlayed") : mtime,
+                paper.contains("LastLogin") ? paper.getLong("LastLogin") : mtime,
+                paper.contains("LastSeen") ? paper.getLong("LastSeen") : mtime);
+    }
+
+    @Override
     public CompletableFuture<Boolean> editPersistentData(Consumer<PersistentDataContainer> edit) {
         java.util.Objects.requireNonNull(edit, "edit");
         Player p = online();

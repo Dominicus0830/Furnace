@@ -1082,6 +1082,8 @@ public final class PlayerVitals {
             newExp = outcome.newExp();
             newLevel = outcome.newLevel();
             newTotalExp = outcome.newTotalExp();
+            // Paper: expToDrop = getDroppedExp, shouldDropExperience 면 dropExperience 가 구슬로 내고 0 — 남은 값은 저장 "bukkit".expToDrop
+            expToDrop = outcome.dropExperience() ? 0 : outcome.droppedExp();
         }
         if (outcome.message() != null) {
             player.send(new PlayerCombatKill(player.entityId(), player.localize(outcome.message())));
@@ -1111,6 +1113,30 @@ public final class PlayerVitals {
 
     private boolean keepLevelOnRespawn;
     private int newExp, newLevel, newTotalExp;
+    /** Paper LivingEntity.expToDrop(플레이어): 죽을 때 내지 않은 경험치. 다음 죽음이 덮어쓴다. */
+    private int expToDrop;
+
+    /**
+     * Paper CraftPlayer.setExtraData 의 경험치 부분 — 죽은 뒤 되살아나기 전 상태도 저장해 다시 들어와 되살아날 때 같다.
+     * 키 순서도 Paper 와 같다(newExp, newTotalExp, newLevel, expToDrop, keepLevel).
+     */
+    public synchronized void saveDeathExperience(NbtCompound bukkit) {
+        bukkit.putInt("newExp", newExp);
+        bukkit.putInt("newTotalExp", newTotalExp);
+        bukkit.putInt("newLevel", newLevel);
+        bukkit.putInt("expToDrop", expToDrop);
+        bukkit.putBoolean("keepLevel", keepLevelOnRespawn);
+    }
+
+    /** Paper CraftPlayer.readExtraData: "bukkit" 에 newExp 가 있으면 다섯 값을 읽는다. */
+    public synchronized void loadDeathExperience(NbtCompound bukkit) {
+        if (!bukkit.contains("newExp")) return;
+        newExp = bukkit.getInt("newExp");
+        newTotalExp = bukkit.getInt("newTotalExp");
+        newLevel = bukkit.getInt("newLevel");
+        expToDrop = bukkit.getInt("expToDrop");
+        keepLevelOnRespawn = bukkit.getBoolean("keepLevel");
+    }
 
     /**
      * Inventory.getContents 순서(주 인벤토리 → 갑옷 발·다리·가슴·머리 → 왼손)의 비어 있지 않은 칸 — 소멸 저주 아이템(PREVENT_EQUIPMENT_DROP)은 뺀다.
@@ -1880,10 +1906,11 @@ public final class PlayerVitals {
             xpProgress = 0;
             score = 0;
             if (newExp != 0) giveExperiencePoints(newExp);
+        } else {
+            // Paper reset: keepLevel 이면 지금 레벨·총량을 new* 에 옮겨 둔다(다음 저장 "bukkit" 값도 같다). new* 는 지우지 않는다.
+            newTotalExp = xpTotal;
+            newLevel = xpLevel;
         }
-        newExp = 0;
-        newLevel = 0;
-        newTotalExp = 0;
         lastSentHealth = -1.0e8f;
         lastSentFood = -99999999;
         lastFoodSaturationZero = true;

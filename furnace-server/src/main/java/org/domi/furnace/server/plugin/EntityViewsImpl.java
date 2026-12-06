@@ -61,24 +61,28 @@ public final class EntityViewsImpl implements EntityViews {
 
     // ------------------------------------------------------------------ 보이기·숨기기
 
+    /** 플러그인 없이 건 숨김·보임(Bukkit 의 낡은 hidePlayer(Player)·showPlayer(Player))의 주인 — 플러그인이 꺼져도 거두지 않는다(Paper 와 같다). */
+    private static final Object NO_PLUGIN = new Object() {
+        @Override
+        public String toString() { return "no plugin"; }
+    };
+
     @Override
     public void hide(FurnacePlugin plugin, Player viewer, Entity target) {
-        Objects.requireNonNull(plugin, "plugin");
         var v = viewer(viewer);
         Target t = target(target);
         if (t.uuid.equals(v.uuid())) return;
-        Change c = EntityViewRules.hide(plugin, v, t.uuid, t.tasks, t.player != null);
+        Change c = EntityViewRules.hide(plugin == null ? NO_PLUGIN : plugin, v, t.uuid, t.tasks, t.player != null);
         refresh(c, v, false);
         if (c.hidFrom(v)) fireHide(viewer, target);   // Bukkit untrackAndHideEntity
     }
 
     @Override
     public void show(FurnacePlugin plugin, Player viewer, Entity target) {
-        Objects.requireNonNull(plugin, "plugin");
         var v = viewer(viewer);
         Target t = target(target);
         if (t.uuid.equals(v.uuid())) return;
-        Change c = EntityViewRules.show(plugin, v, t.uuid, t.tasks, t.player != null);
+        Change c = EntityViewRules.show(plugin == null ? NO_PLUGIN : plugin, v, t.uuid, t.tasks, t.player != null);
         refresh(c, v, false);
         if (c.shownTo(v)) fireShow(viewer, target);   // Bukkit trackAndShowEntity
     }

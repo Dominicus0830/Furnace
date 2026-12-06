@@ -253,6 +253,12 @@ public final class PlayerData {
             NbtCompound root = readExisting(worldDir, id);
             if (extra != null) {
                 for (String k : VITALS_KEYS) root.tags().remove(k);   // 없어진 선택 필드(이전 게임 모드·스폰 지점 등)를 지운다
+                for (String k : MERGED_KEYS) {   // Paper 는 파일의 묶음에 덧쓴다 — 다른 서버가 남긴 키를 지우지 않는다
+                    if (extra.tags().get(k) instanceof NbtCompound add && root.tags().get(k) instanceof NbtCompound old) old.tags().putAll(add.tags());
+                    else continue;
+                    extra = extra.copy();
+                    extra.tags().remove(k);
+                }
                 root.tags().putAll(extra.tags());
             }
             fill(root, id, x, y, z, yaw, pitch, onGround, slots);
@@ -281,6 +287,24 @@ public final class PlayerData {
     public static boolean exists(Path worldDir, UUID id) {
         return Files.exists(file(worldDir, id)) || Files.exists(oldFile(worldDir, id));
     }
+
+    /** &lt;uuid&gt;.dat 파일의 UUID(Paper getOfflinePlayers: DatFileFilter, 이름이 UUID 가 아니면 건너뜀). 디렉터리가 없으면 빈 목록. */
+    public static java.util.List<UUID> datIds(Path worldDir) {
+        String[] names = worldDir.resolve("playerdata").toFile().list((d, n) -> n.endsWith(".dat"));
+        java.util.List<UUID> out = new java.util.ArrayList<>();
+        if (names == null) return out;
+        for (String n : names) {
+            try {
+                out.add(UUID.fromString(n.substring(0, n.length() - 4)));
+            } catch (IllegalArgumentException ignored) {
+                // Paper 도 건너뛴다
+            }
+        }
+        return out;
+    }
+
+    /** &lt;uuid&gt;.dat 을 마지막으로 고친 때(밀리초, 없으면 0 — java.io.File.lastModified 와 같다). */
+    public static long fileLastModified(Path worldDir, UUID id) { return file(worldDir, id).toFile().lastModified(); }
 
     /** playerdata 에 파일이 있는 UUID 모두(디렉터리 읽기). .dat_old 만 남은 플레이어도 넣는다({@link #exists} 와 같은 기준). */
     public static java.util.List<UUID> knownIds(Path worldDir) {
@@ -350,6 +374,9 @@ public final class PlayerData {
     }
 
     /** PlayerVitals.save 가 쓰는 선택 필드 — 값이 없어지면 파일에서도 지워야 하는 것. */
+    /** 덧쓰는 묶음(Paper CraftPlayer.setExtraData 의 "bukkit"·"Paper"). */
+    private static final String[] MERGED_KEYS = {"bukkit", "Paper"};
+
     private static final String[] VITALS_KEYS = {"previousPlayerGameType", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
             "SpawnAngle", "SpawnDimension", "LastDeathLocation", "raid_omen_position", "Tags", "BukkitValues"};
 

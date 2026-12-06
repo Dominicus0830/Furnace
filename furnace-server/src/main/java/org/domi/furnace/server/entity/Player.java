@@ -2748,6 +2748,51 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public boolean seenCredits;
     public volatile boolean wonGame;
 
+    // ------------------------------------------------------------------ 접속 기록(Paper CraftPlayer firstPlayed·lastPlayed·hasPlayedBefore·lastSaveTime,
+    // ServerPlayer.loginTime — 저장 NBT 의 "bukkit"·"Paper" 묶음. 어느 스레드에서나 읽는다)
+
+    /** 처음 들어온 때(밀리초). 저장 데이터가 없으면 이 객체를 만든 때(Paper CraftPlayer 생성자와 같다). */
+    public volatile long firstPlayed = System.currentTimeMillis();
+    /** 지난번 저장 때 적힌 마지막 접속 시각(이번 접속 동안은 그대로). 기록이 없으면 0. */
+    public volatile long lastPlayed;
+    /** 들어올 때 저장 데이터가 있었는가. */
+    public volatile boolean hasPlayedBefore;
+    /** 이번에 들어온 때(Paper placeNewPlayer 첫 줄). */
+    public volatile long loginTime;
+    /** 마지막으로 저장한 때(나간 뒤 Paper getLastSeen). */
+    public volatile long lastSaveTime;
+
+    /** Paper CraftPlayer.readExtraData: 저장 데이터가 있으면 불린다. firstPlayed 가 있을 때만 두 시각을, newExp 가 있으면 죽은 뒤 경험치를 읽는다. */
+    public void loadPlayHistory(org.domi.furnace.server.net.io.nbt.NbtCompound root) {
+        hasPlayedBefore = true;
+        if (root.tags().get("bukkit") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound b) {
+            if (b.contains("firstPlayed")) {
+                firstPlayed = b.getLong("firstPlayed");
+                lastPlayed = b.getLong("lastPlayed");
+            }
+            vitals().loadDeathExperience(b);
+        }
+    }
+
+    /**
+     * Paper CraftPlayer.setExtraData: bukkit{죽은 뒤 경험치 다섯 값, firstPlayed, lastPlayed=지금, lastKnownName}, Paper{LastLogin, LastSeen=지금}.
+     * 파일의 같은 묶음에 덧쓴다({@link PlayerData} 가 다른 키는 남긴다).
+     */
+    public void savePlayHistory(org.domi.furnace.server.net.io.nbt.NbtCompound extra) {
+        long now = System.currentTimeMillis();
+        lastSaveTime = now;
+        var bukkit = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        vitals().saveDeathExperience(bukkit);
+        bukkit.putLong("firstPlayed", firstPlayed);
+        bukkit.putLong("lastPlayed", now);
+        bukkit.putString("lastKnownName", name());
+        extra.putCompound("bukkit", bukkit);
+        var paper = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        paper.putLong("LastLogin", loginTime);
+        paper.putLong("LastSeen", now);
+        extra.putCompound("Paper", paper);
+    }
+
     public PortalProcessor portalProcess() { return portalProcess; }
 
     public void portalProcess(PortalProcessor p) { this.portalProcess = p; }

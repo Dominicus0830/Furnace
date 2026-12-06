@@ -50,6 +50,38 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
     @Override
     public UUID getUniqueId() { return id; }
 
+    // ---- 접속 기록(Paper CraftOfflinePlayer — 접속 중이면 Player 값, 아니면 저장 파일. hasPlayedBefore·isConnected 는 접속과 무관)
+
+    @Override
+    public boolean isConnected() { return false; }
+
+    @Override
+    public boolean hasPlayedBefore() { return furnace().playHistoryNow().saved(); }
+
+    @Override
+    public long getFirstPlayed() {
+        Player p = getPlayer();
+        return p != null ? p.getFirstPlayed() : furnace().playHistoryNow().firstPlayed();
+    }
+
+    @Override
+    public long getLastPlayed() {
+        Player p = getPlayer();
+        return p != null ? p.getLastPlayed() : furnace().playHistoryNow().lastPlayed();
+    }
+
+    @Override
+    public long getLastLogin() {
+        Player p = getPlayer();
+        return p != null ? p.getLastLogin() : furnace().playHistoryNow().lastLogin();
+    }
+
+    @Override
+    public long getLastSeen() {
+        Player p = getPlayer();
+        return p != null ? p.getLastSeen() : furnace().playHistoryNow().lastSeen();
+    }
+
     @Override
     public Player getPlayer() { return Compat.player(Compat.furnace().player(id)); }
 
