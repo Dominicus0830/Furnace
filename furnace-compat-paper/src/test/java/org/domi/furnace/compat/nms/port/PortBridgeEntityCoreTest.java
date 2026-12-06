@@ -757,7 +757,6 @@ class PortBridgeEntityCoreTest {
         var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
         assertEquals(on(() -> sW.isOwnedBy((org.domi.furnace.server.entity.Targetable) sP)), on(() -> EntityCorePorts.TamableAnimal$isOwnedBy(wolf, pig)));
         assertTrue(on(() -> EntityCorePorts.LivingEntity$getKillCredit(wolf)) == null);
-        assertTrue(on(() -> EntityCorePorts.LivingEntity$getLastHurtByMob(wolf)) == null);
     }
 
     private static void assertVec(org.domi.furnace.server.entity.Vec3 want, net.minecraft.world.phys.Vec3 got) {

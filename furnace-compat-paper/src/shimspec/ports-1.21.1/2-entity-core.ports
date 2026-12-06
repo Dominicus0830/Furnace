@@ -516,7 +516,7 @@ class net.minecraft.world.entity.Entity = entity.Entity kind=entity
   getDismountLocationForPassenger(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/phys/Vec3; -> getDismountLocationForPassenger check=entity
 class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
   getKillCredit()Lnet/minecraft/world/entity/LivingEntity; -> getKillCredit check=entity
-  getLastHurtByMob()Lnet/minecraft/world/entity/LivingEntity; -> getLastHurtByMob check=entity
+  # getLastHurtByMob: 손 shim 이 이미 갖고 있어 줄을 두지 않는다(손 몸통이 스텁을 부르지 않음)
   getLastHurtMob()Lnet/minecraft/world/entity/LivingEntity; -> getLastHurtMob check=entity
   setLastHurtByMob(Lnet/minecraft/world/entity/LivingEntity;)V -> setLastHurtByMob check=entity
   setLastHurtByPlayer(Lnet/minecraft/world/entity/player/Player;)V -> setLastHurtByPlayer check=entity
