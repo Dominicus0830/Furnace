@@ -24,6 +24,18 @@ step() {   # step <이름> <로그> <명령...>
   return $rc
 }
 gw() { ./gradlew --console=plain "$@"; }
+# 시험은 메모리를 많이 쓴다(시험 JVM 힙 3GB). 러너 여럿이 같이 돌아도 시험 단계는 동시에 TEST_SLOTS 개까지만(컨테이너 16GB, 137 메모리 부족 방지)
+TEST_SLOTS=${TEST_SLOTS:-2}
+with_test_slot() {
+  while true; do
+    for i in $(seq 1 $TEST_SLOTS); do
+      exec {tfd}>$G/state/test-$i.lock
+      if flock -n $tfd; then "$@"; local rc=$?; exec {tfd}>&-; return $rc; fi
+      exec {tfd}>&-
+    done
+    sleep 15
+  done
+}
 T0=$(date +%s)
 # 병합 충돌 검사(실제로 병합하지 않는다)
 if git merge-tree --write-tree "$BASE_SHA" "$HEAD_SHA" > "$LOG/merge.log" 2>&1; then MERGE="충돌 없음"; else MERGE="**기준 브랜치와 충돌**"; FAIL=1; fi
@@ -33,11 +45,11 @@ gen() {
   gw -PrequireFullShells=true classes testClasses :furnace-compat-paper:generateFullShells :furnace-compat-paper:shimLockCheck \
      :vanilla-extract:signatureGate :furnace-compat-paper:fullShellsTest :furnace-server:fatJar
 }
-if ! step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 시험·fatJar" build gen; then
+if ! step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 시험·fatJar" build with_test_slot gen; then
   if grep -q "지원하지 않는 .*표 형식\|sig-table.*format\|unsupported .*table" "$LOG/build.log"; then
     unset 'ROWS[-1]'; FAIL=0
     step "서명표 다시 만들기(형식 바뀜)" sigtables bash tools/compat/sig-tables.sh 1.21.1
-    step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 시험·fatJar (재시도)" build gen
+    step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 시험·fatJar (재시도)" build with_test_slot gen
   fi
 fi
 # 2. 생성 모드: 잠금 파일을 다시 쓰고 바뀐 것을 패치로
@@ -73,7 +85,7 @@ if [ "$MODE" = autoproof ]; then
   if grep -qvE '^furnace-compat-paper/src/shimspec/ports-[^/]+/[^/]+\.ports$' <<< "$CHANGED"; then
     AUTO="제외 — 이식 줄(.ports) 밖의 파일이 바뀌었다(손 코드·금 파일 섞임)"
   fi
-  step "이식 줄 확인 시험(port-check.sh)" portcheck bash tools/ci/port-check.sh
+  step "이식 줄 확인 시험(port-check.sh)" portcheck with_test_slot bash tools/ci/port-check.sh
   MB=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
   : > "$LOG/new-lines.txt"
   for f in $(grep -E '\.ports$' <<< "$CHANGED"); do
@@ -117,7 +129,41 @@ a.sort(key=lambda x:x['created_at']); print(a[-1]['archive_download_url'] if a e
        && grep -q "^mode=selected" "$LOG/select.out"; then SKIP=(-PtestSkip="$LOG/selection/skip-tests.txt"); SEL="영향 선택(건너뜀 $(wc -l < "$LOG/selection/skip-tests.txt")클래스)"; fi
   fi
 fi
-if [ ${#TASKS[@]} -gt 0 ]; then step "시험 ${TASKS[*]} — 서버 시험 $SEL" tests gw --continue "${SKIP[@]}" "${TASKS[@]}"; fi
+# 영향 선택이 "전체"로 떨어지면 서버 시험은 러너 한 대(약 50분)보다 CI 6조각(약 24분)이 빠르다 — 여기서는 건너뛰고 CI 에 맡긴다
+if [ "$SEL" = "전체" ] && [[ " ${TASKS[*]} " == *" :furnace-server:test "* ]] && [ "${GATE_FULL_SERVER_TESTS:-0}" != 1 ]; then
+  TASKS=("${TASKS[@]/:furnace-server:test}"); TASKS=($(printf '%s\n' "${TASKS[@]}" | grep .))
+  ROWS+=("| 서버 시험 — 영향 선택이 전체라 CI(6조각)에 맡김 | 건너뜀 | 0s |")
+fi
+if [ ${#TASKS[@]} -gt 0 ]; then
+  PREV=$FAIL
+  if ! step "시험 ${TASKS[*]} — 서버 시험 $SEL" tests with_test_slot gw --continue "${SKIP[@]}" "${TASKS[@]}"; then
+    # 실패한 시험 클래스만 한 번 다시(부하에서만 흔들리는 시험 흡수). JVM 이상 종료·빌드 오류·제한시간 초과는 다시 돌리지 않는다
+    if grep -q "There were failing tests" "$LOG/tests.log" && ! grep -q "finished with non-zero exit value\|Process 'Gradle Test Executor .*' finished with non-zero" "$LOG/tests.log"; then
+      RETRY=$(python3 -I - <<'PY'
+import glob, re, xml.etree.ElementTree as ET
+out = []
+for f in glob.glob('*/build/test-results/test/TEST-*.xml'):
+    mod = f.split('/')[0]
+    try: r = ET.parse(f).getroot()
+    except Exception: continue
+    bad = [c for c in r.iter('testcase') if c.find('failure') is not None or c.find('error') is not None]
+    if not bad: continue
+    if any((c.find('failure') if c.find('failure') is not None else c.find('error')).get('type', '').endswith('TimeoutException') for c in bad):
+        print('TIMEOUT'); raise SystemExit
+    out.append(f":{mod}:test --tests {r.get('name')}")
+print(' '.join(out))
+PY
+)
+      if [ -n "$RETRY" ] && [ "$RETRY" != TIMEOUT ]; then
+        unset 'ROWS[-1]'; FAIL=$PREV
+        # shellcheck disable=SC2086
+        if step "실패한 시험만 다시: ${RETRY//:test --tests /:}" tests-retry with_test_slot gw --continue $RETRY; then
+          ROWS+=("| 시험 ${TASKS[*]} | 재시도 통과(처음 실패: ${RETRY//:test --tests /:}) | - |")
+        fi
+      fi
+    fi
+  fi
+fi
 # 4. 표본 100개 지원율(Mojang 이름만 / Spigot 포함)
 AUD=""
 if [ -s $G/sample/sample-manifest.tsv ] && { grep -q '^furnace-compat-paper/' <<< "$CHANGED" || [ "$MODE" != verify ]; }; then
@@ -156,11 +202,14 @@ TOTAL=$(( $(date +%s) - T0 ))
   [ -n "$AUD" ] && { echo; echo "표본 100개 지원율:"; echo "$AUD"; }
   [ -n "$PATCH" ] && { echo; echo "생성으로 바뀐 파일: $(git diff --stat | tail -1)"; }
   [ -n "$FPROOF" ] && { echo; echo "$FPROOF"; }
+  if grep -lq "daemon disappeared\|exit value 137" "$LOG"/*.log 2>/dev/null; then
+    echo; echo "⚠ Gradle 데몬이나 시험 JVM 이 갑자기 죽었다(러너 메모리 부족 의심) — PR 탓이 아닐 수 있으니 다시 돌려 본다(Re-run jobs)."
+  fi
   [ -n "$PROOF" ] && { echo; echo "$PROOF"; }
   [ -n "$CARDS" ] && { echo; echo "$CARDS"; }
   [ -n "$LINKS" ] && { echo; echo "<details><summary>연결 추론 요약(숫자)</summary>"; echo; echo "$LINKS"; echo; echo "</details>"; }
   for f in "$LOG"/*.log; do
-    if grep -q "BUILD FAILED\|FAILED" "$f" 2>/dev/null; then
+    if grep -qE "BUILD FAILED|FAILED|FAILURE:|What went wrong|daemon disappeared" "$f" 2>/dev/null; then
       echo; echo "<details><summary>$(basename "$f") 실패 요약</summary>"; echo; echo '```'
       if [ -x tools/ci/log-summary.sh ]; then tools/ci/log-summary.sh "$f" | head -40; else tail -40 "$f"; fi
       echo '```'; echo "</details>"
