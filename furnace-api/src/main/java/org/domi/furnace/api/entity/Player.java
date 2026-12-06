@@ -12,7 +12,7 @@ import org.domi.furnace.api.inventory.Inventory;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.api.world.Location;
 
-public interface Player extends CommandSender, LivingEntity {
+public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /** 리스폰 지점(저장된 그대로 — 침대·정박기가 아직 있는지는 보지 않는다). angle 은 리스폰 때 바라볼 방향. */
     record RespawnPoint(String dimension, int x, int y, int z, float angle, boolean forced) {}
@@ -112,6 +112,9 @@ public interface Player extends CommandSender, LivingEntity {
 
     GameMode gameMode();
 
+    /** 바로 전 게임 모드(바닐라 previousPlayerGameType — 바뀐 적 없으면 빈 값). */
+    default java.util.Optional<GameMode> previousGameMode() { throw new UnsupportedOperationException("previousGameMode"); }
+
     /** 웅크리기 키를 누르고 있는가(바닐라 isShiftKeyDown). 클라이언트 player_command 로 바뀌며 자세 CROUCHING 과는 다르다. 아무 스레드. */
     default boolean isSneaking() { return false; }
 
@@ -149,6 +152,143 @@ public interface Player extends CommandSender, LivingEntity {
 
     /** 경험치 점수를 더한다(바닐라 giveExperiencePoints). */
     void giveExperience(int points);
+
+    /** 다음 레벨까지 진행도(0~1, 바닐라 experienceProgress). */
+    default float expProgress() { throw new UnsupportedOperationException("expProgress"); }
+
+    /** 진행도만 바꾼다(Paper setExp — 다음 틱에 경험치 패킷). */
+    default void setExpProgress(float progress) { throw new UnsupportedOperationException("setExpProgress"); }
+
+    /** 총 경험치(바닐라 totalExperience — 점수판 xp 기준). */
+    default int totalExperience() { throw new UnsupportedOperationException("totalExperience"); }
+
+    /** 총 경험치 필드만 바꾼다(Paper setTotalExperience). */
+    default void setTotalExperience(int total) { throw new UnsupportedOperationException("setTotalExperience"); }
+
+    /** 바닐라 giveExperienceLevels(0 미만이면 0·진행도·총합 0). */
+    default void giveExperienceLevels(int levels) { throw new UnsupportedOperationException("giveExperienceLevels"); }
+
+    /** 레벨과 남은 점수(다음 레벨까지 필요한 점수로 나눠 진행도)를 함께 정한다(Paper setExperienceLevelAndProgress). */
+    default void setLevelAndProgress(int level, int remainderPoints) { throw new UnsupportedOperationException("setLevelAndProgress"); }
+
+    /** 지금 레벨에서 다음 레벨까지 필요한 점수(바닐라 getXpNeededForNextLevel). */
+    default int xpNeededForNextLevel() { throw new UnsupportedOperationException("xpNeededForNextLevel"); }
+
+    /** 질주 상태를 바꾼다(바닐라 setSprinting — 질주 속도 수정자 포함). */
+    default void setSprinting(boolean sprinting) { throw new UnsupportedOperationException("setSprinting"); }
+
+    // ---- 허기 값(바닐라 FoodData 필드 + Paper 회복·굶주림 주기 — 범위 검사 없음)
+
+    default float saturation() { throw new UnsupportedOperationException("saturation"); }
+
+    default void setSaturation(float value) { throw new UnsupportedOperationException("setSaturation"); }
+
+    default float exhaustion() { throw new UnsupportedOperationException("exhaustion"); }
+
+    default void setExhaustion(float value) { throw new UnsupportedOperationException("setExhaustion"); }
+
+    /** 포화가 있을 때 회복 주기(틱, 기본 10). */
+    default int saturatedRegenRate() { throw new UnsupportedOperationException("saturatedRegenRate"); }
+
+    default void setSaturatedRegenRate(int ticks) { throw new UnsupportedOperationException("setSaturatedRegenRate"); }
+
+    /** 포화 없이 허기 18 이상일 때 회복 주기(틱, 기본 80). */
+    default int unsaturatedRegenRate() { throw new UnsupportedOperationException("unsaturatedRegenRate"); }
+
+    default void setUnsaturatedRegenRate(int ticks) { throw new UnsupportedOperationException("setUnsaturatedRegenRate"); }
+
+    /** 허기 0 일 때 굶주림 피해 주기(틱, 기본 80). */
+    default int starvationRate() { throw new UnsupportedOperationException("starvationRate"); }
+
+    default void setStarvationRate(int ticks) { throw new UnsupportedOperationException("setStarvationRate"); }
+
+    // ---- 그 밖의 플레이어 필드
+
+    /** 마법 부여대 씨앗(바닐라 enchantmentSeed). */
+    default int enchantmentSeed() { throw new UnsupportedOperationException("enchantmentSeed"); }
+
+    default void setEnchantmentSeed(int seed) { throw new UnsupportedOperationException("setEnchantmentSeed"); }
+
+    /** 잠든 틱 수(바닐라 sleepCounter). */
+    default int sleepTicks() { throw new UnsupportedOperationException("sleepTicks"); }
+
+    /** 침대 칸(자고 있지 않으면 빈 값). */
+    default java.util.Optional<org.domi.furnace.api.world.BlockPos> sleepingPos() { throw new UnsupportedOperationException("sleepingPos"); }
+
+    /** 공격 충전(바닐라 getAttackStrengthScale(a) — 0~1). */
+    default float attackStrengthScale(float partialTicks) { throw new UnsupportedOperationException("attackStrengthScale"); }
+
+    /** 완전 충전까지 틱(바닐라 getCurrentItemAttackStrengthDelay). */
+    default float attackStrengthDelay() { throw new UnsupportedOperationException("attackStrengthDelay"); }
+
+    /** 공격 충전을 0 으로(바닐라 resetAttackStrengthTicker). */
+    default void resetAttackStrength() { throw new UnsupportedOperationException("resetAttackStrength"); }
+
+    /** 주 손이 왼손인가(클라이언트 설정). */
+    default boolean leftHanded() { throw new UnsupportedOperationException("leftHanded"); }
+
+    /** 그 아이템의 남은 재사용 대기 틱(없으면 0). itemKey 는 "minecraft:ender_pearl" 꼴. */
+    default int itemCooldown(String itemKey) { throw new UnsupportedOperationException("itemCooldown"); }
+
+    /** 재사용 대기를 건다(바닐라 ItemCooldowns.addCooldown — 클라이언트에 알림). 0 이면 지금 틱에 끝난다. */
+    default void setItemCooldown(String itemKey, int ticks) { throw new UnsupportedOperationException("setItemCooldown"); }
+
+    /** 마지막으로 죽은 곳(칸 좌표, 월드는 차원 키). */
+    default java.util.Optional<org.domi.furnace.api.world.Location> lastDeathLocation() { throw new UnsupportedOperationException("lastDeathLocation"); }
+
+    /** null 이면 지운다. 좌표는 칸으로 내림. */
+    default void setLastDeathLocation(org.domi.furnace.api.world.Location at) { throw new UnsupportedOperationException("setLastDeathLocation"); }
+
+    /** 엔드 크레딧을 본 적 있는가(바닐라 seenCredits — 저장). */
+    default boolean seenCredits() { throw new UnsupportedOperationException("seenCredits"); }
+
+    default void setSeenCredits(boolean seen) { throw new UnsupportedOperationException("setSeenCredits"); }
+
+    /** 워든 경고 추적(바닐라 WardenSpawnTracker): 단계 증가 대기 틱. */
+    default int wardenWarningCooldown() { throw new UnsupportedOperationException("wardenWarningCooldown"); }
+
+    default void setWardenWarningCooldown(int ticks) { throw new UnsupportedOperationException("setWardenWarningCooldown"); }
+
+    default int wardenTicksSinceLastWarning() { throw new UnsupportedOperationException("wardenTicksSinceLastWarning"); }
+
+    default void setWardenTicksSinceLastWarning(int ticks) { throw new UnsupportedOperationException("setWardenTicksSinceLastWarning"); }
+
+    /** 0~4. */
+    default int wardenWarningLevel() { throw new UnsupportedOperationException("wardenWarningLevel"); }
+
+    /** 0~4 로 자른다(바닐라 setWarningLevel). */
+    default void setWardenWarningLevel(int level) { throw new UnsupportedOperationException("setWardenWarningLevel"); }
+
+    /** 바닐라 increaseWarningLevel: 대기 0 이면 단계 +1, 경고 뒤 틱 0, 대기 200. */
+    default void increaseWardenWarningLevel() { throw new UnsupportedOperationException("increaseWardenWarningLevel"); }
+
+    /** 게임 이벤트 패킷 하나를 이 플레이어에게(event 번호·값은 바닐라 ClientboundGameEventPacket). */
+    default void sendGameEvent(int event, float value) { throw new UnsupportedOperationException("sendGameEvent"); }
+
+    /** 마지막 행동(명령·채팅·사용·클릭 등) 시각(ms, System.currentTimeMillis 기준 — 바닐라 lastActionTime). */
+    default long lastActionTime() { throw new UnsupportedOperationException("lastActionTime"); }
+
+    default void resetLastActionTime() { throw new UnsupportedOperationException("resetLastActionTime"); }
+
+    /** 클라이언트가 서버 목록 표시를 허락했는가(client_information). */
+    default boolean allowsServerListings() { throw new UnsupportedOperationException("allowsServerListings"); }
+
+    /** 마지막으로 보낸 기본 스폰 위치(Paper compassTarget — 칸 좌표, 월드는 그때 차원). 아직 없으면 빈 값. */
+    default java.util.Optional<org.domi.furnace.api.world.Location> compassTarget() { throw new UnsupportedOperationException("compassTarget"); }
+
+    /** 기본 스폰 위치 패킷을 보낸다(나침반이 가리키는 곳 — 서버 스폰은 그대로). 좌표는 칸으로 내림, 각도는 yaw. */
+    default void sendCompassTarget(int x, int y, int z, float angle) { throw new UnsupportedOperationException("sendCompassTarget"); }
+
+    /** Paper flyingFallDamage: null(정하지 않음 — 비행 가능이면 낙하 피해 없음), true(있음), false(없음). */
+    default Boolean flyingFallDamage() { throw new UnsupportedOperationException("flyingFallDamage"); }
+
+    default void setFlyingFallDamage(Boolean value) { throw new UnsupportedOperationException("setFlyingFallDamage"); }
+
+    /** 체력 패킷을 지금 값으로 다시 보낸다(바닐라 ClientboundSetHealthPacket). */
+    default void sendHealthUpdate(float health, int food, float saturation) { throw new UnsupportedOperationException("sendHealthUpdate"); }
+
+    /** 경험치 패킷만 보낸다(서버 값은 그대로 — 다음에 바뀌면 덮인다). */
+    default void sendExperience(float progress, int total, int level) { throw new UnsupportedOperationException("sendExperience"); }
 
     boolean isDead();
 

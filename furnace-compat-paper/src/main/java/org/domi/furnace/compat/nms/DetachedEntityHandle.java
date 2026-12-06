@@ -341,21 +341,32 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
     static final Map<String, Policy> POLICY = new HashMap<>();
 
     static {
-        String es = "EntityState#", ls = "LivingEntityState#", as = "ArmorStandState#", ai = "AttributeInstance#";
+        String es = "EntityState#", ev = "EntityValues#", ls = "LivingEntityState#", as = "ArmorStandState#", ai = "AttributeInstance#";
         for (String n : new String[] {"uniqueId", "type", "isValid", "remove", "location"}) POLICY.put(es + n, Policy.OVERRIDE);
         for (String n : new String[] {"headYaw", "customName", "isCustomNameVisible", "isSilent", "isNoGravity", "isInvulnerable", "hasGlowingTag", "isInvisible", "boundingBox",
                 "noPhysics", "pose", "fixedPose", "fireTicks", "tags"}) POLICY.put(es + n, Policy.READ);
         for (String n : new String[] {"setCustomName", "setCustomNameVisible", "setSilent", "setNoGravity", "setInvulnerable", "setGlowingTag", "setNoPhysics", "setPose", "setFireTicks", "addTag", "removeTag"}) {
             POLICY.put(es + n, Policy.WRITE);
         }
+        for (String n : new String[] {"onGround", "inWater", "inRain", "inBubbleColumn", "inLava", "underWater", "inPowderSnow", "ticksLived", "fallDistance", "portalCooldown",
+                "ticksFrozen", "freezeLocked", "fireImmuneTicks", "visualFire", "persistent", "bbWidth", "bbHeight", "motionDirection", "sneaking", "ignoresPistonPush", "isInvisible"}) POLICY.put(ev + n, Policy.READ);
+        for (String n : new String[] {"setTicksLived", "setFallDistance", "setPortalCooldown", "setTicksFrozen", "setFreezeLocked", "setVisualFire", "setInvisible", "setPersistent",
+                "setRotation", "setSneaking"}) POLICY.put(ev + n, Policy.WRITE);
+        String lvk = "LivingValues#";
+        for (String n : new String[] {"air", "maxAir", "noDamageTicks", "maxNoDamageTicks", "lastDamage", "killer", "gliding", "swimming", "sleeping", "climbing", "jumping",
+                "canPickupItems", "canBreatheUnderwater", "shieldBlockingDelay", "usingItem", "blocking"}) POLICY.put(lvk + n, Policy.READ);
+        for (String n : new String[] {"setAir", "setMaxAir", "setNoDamageTicks", "setMaxNoDamageTicks", "setLastDamage", "setKiller", "setGliding", "setSwimming", "setJumping",
+                "setCanPickupItems", "setShieldBlockingDelay"}) POLICY.put(lvk + n, Policy.WRITE);
         for (String n : new String[] {"passengers", "vehicle"}) POLICY.put(es + n, Policy.LINKS);
         for (String n : new String[] {"addPassenger", "removePassenger", "ejectPassengers", "leaveVehicle"}) POLICY.put(es + n, Policy.RIDE);
         for (String n : new String[] {"health", "maxHealth", "tamed", "effects", "effect", "isCollidable", "attribute", "attributes", "removeWhenFarAway",
                 "equipment", "equipmentDropChance"}) POLICY.put(ls + n, Policy.READ);
         for (String n : new String[] {"setHealth", "addEffect", "removeEffect", "clearEffects", "setCollidable", "registerAttribute", "setRemoveWhenFarAway",
                 "setEquipment", "setEquipmentDropChance"}) POLICY.put(ls + n, Policy.WRITE);
-        for (String n : new String[] {"isSmall", "isMarker", "hasArms", "hasBasePlate"}) POLICY.put(as + n, Policy.READ);
-        for (String n : new String[] {"setSmall", "setMarker", "setArms", "setBasePlate", "setInvisible"}) POLICY.put(as + n, Policy.WRITE);
+        for (String n : new String[] {"isSmall", "isMarker", "hasArms", "hasBasePlate", "pose", "disabledSlots", "canMove", "canTick"}) POLICY.put(as + n, Policy.READ);
+        for (String n : new String[] {"setSmall", "setMarker", "setArms", "setBasePlate", "setInvisible", "setPose", "setDisabledSlots", "setCanMove", "setCanTick"}) {
+            POLICY.put(as + n, Policy.WRITE);
+        }
         for (String n : new String[] {"attribute", "defaultValue", "baseValue", "value", "modifiers", "modifier", "hasModifier"}) POLICY.put(ai + n, Policy.READ);
         for (String n : new String[] {"setBaseValue", "addModifier", "addTransientModifier", "setModifier", "removeModifier", "clearModifiers"}) POLICY.put(ai + n, Policy.WRITE);
     }

@@ -58,4 +58,94 @@ public interface LivingEntity extends Entity, org.bukkit.attribute.Attributable,
 
     /** 멀리 떨어지면 사라질 수 있게 한다(몹만 — 다른 엔티티는 아무 일도 없다). */
     void setRemoveWhenFarAway(boolean remove);
+
+    // ---- 공기·무적·피해(Paper)
+
+    int getRemainingAir();
+
+    void setRemainingAir(int ticks);
+
+    int getMaximumAir();
+
+    void setMaximumAir(int ticks);
+
+    int getNoDamageTicks();
+
+    void setNoDamageTicks(int ticks);
+
+    int getMaximumNoDamageTicks();
+
+    void setMaximumNoDamageTicks(int ticks);
+
+    double getLastDamage();
+
+    void setLastDamage(double damage);
+
+    /** 처치 공로를 가진 플레이어(없으면 null). */
+    Player getKiller();
+
+    void setKiller(Player killer);
+
+    // ---- 움직임 상태
+
+    boolean isGliding();
+
+    void setGliding(boolean gliding);
+
+    boolean isSwimming();
+
+    void setSwimming(boolean swimming);
+
+    boolean isSleeping();
+
+    /** 아이템을 쓰는 중인가(Paper CraftLivingEntity: getHandle().isUsingItem()). */
+    boolean isHandRaised();
+
+    boolean isClimbing();
+
+    boolean isJumping();
+
+    void setJumping(boolean jumping);
+
+    boolean getCanPickupItems();
+
+    void setCanPickupItems(boolean pickup);
+
+    boolean canBreatheUnderwater();
+
+    int getShieldBlockingDelay();
+
+    void setShieldBlockingDelay(int delay);
+
+    // ---- 시선(Paper)
+
+    /** 눈에서 바라보는 쪽으로 블록 광선(유체 무시). */
+    org.bukkit.util.RayTraceResult rayTraceBlocks(double maxDistance);
+
+    org.bukkit.util.RayTraceResult rayTraceBlocks(double maxDistance, org.bukkit.FluidCollisionMode fluidCollisionMode);
+
+    org.bukkit.block.Block getTargetBlockExact(int maxDistance);
+
+    org.bukkit.block.Block getTargetBlockExact(int maxDistance, org.bukkit.FluidCollisionMode fluidCollisionMode);
+
+    default org.bukkit.block.Block getTargetBlock(int maxDistance) { return getTargetBlock(maxDistance, com.destroystokyo.paper.block.TargetBlockInfo.FluidMode.NEVER); }
+
+    org.bukkit.block.Block getTargetBlock(int maxDistance, com.destroystokyo.paper.block.TargetBlockInfo.FluidMode fluidMode);
+
+    default org.bukkit.block.BlockFace getTargetBlockFace(int maxDistance) { return getTargetBlockFace(maxDistance, org.bukkit.FluidCollisionMode.NEVER); }
+
+    org.bukkit.block.BlockFace getTargetBlockFace(int maxDistance, com.destroystokyo.paper.block.TargetBlockInfo.FluidMode fluidMode);
+
+    org.bukkit.block.BlockFace getTargetBlockFace(int maxDistance, org.bukkit.FluidCollisionMode fluidMode);
+
+    default com.destroystokyo.paper.block.TargetBlockInfo getTargetBlockInfo(int maxDistance) {
+        return getTargetBlockInfo(maxDistance, com.destroystokyo.paper.block.TargetBlockInfo.FluidMode.NEVER);
+    }
+
+    com.destroystokyo.paper.block.TargetBlockInfo getTargetBlockInfo(int maxDistance, com.destroystokyo.paper.block.TargetBlockInfo.FluidMode fluidMode);
+
+    /** 눈과 그 엔티티의 눈 사이가 충돌 모양으로 막히지 않았는가(바닐라 hasLineOfSight — 128 블록 넘거나 다른 월드면 false). */
+    boolean hasLineOfSight(Entity other);
+
+    boolean hasLineOfSight(org.bukkit.Location location);
 }

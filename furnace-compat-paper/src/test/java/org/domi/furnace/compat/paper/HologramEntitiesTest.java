@@ -218,7 +218,7 @@ class HologramEntitiesTest {
             server.execute("holo build " + x + " " + y + " " + z + " §aLine_one");
             server.tick(3);
             ok();
-            assertEquals(List.of("setCanTick:NoSuchMethodException"), HoloProbe.log("setCanTick"), "Paper 전용 setCanTick 은 없다(helper 는 null 이면 건너뛴다)");
+            assertEquals(List.of(), HoloProbe.log("setCanTick"), "Paper 전용 setCanTick 이 있다(helper 가 반사로 찾아 부른다)");
             assertEquals(List.of("effect:true", "ride:true"), HoloProbe.LOG.stream().filter(s -> s.startsWith("effect") || s.startsWith("ride")).toList());
             assertInstanceOf(ArmorStand.class, HoloProbe.stand);
             assertInstanceOf(Pig.class, HoloProbe.pig);

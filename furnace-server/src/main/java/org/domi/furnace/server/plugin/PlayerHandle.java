@@ -204,6 +204,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public GameMode gameMode() { return GameMode.byId(p.gameMode().id()); }
 
+    @Override
+    public java.util.Optional<GameMode> previousGameMode() {
+        var prev = p.vitals().previousGameMode();
+        return prev == null ? java.util.Optional.empty() : java.util.Optional.of(GameMode.byId(prev.id()));
+    }
+
     /** 웅크리기 키 상태(volatile — 연결 스레드가 쓴다). 바닐라 ServerPlayer.isShiftKeyDown. */
     @Override
     public boolean isSneaking() { return p.sneaking(); }
@@ -248,6 +254,186 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public void giveExperience(int points) { p.vitals().giveExperiencePoints(points); }
+
+    @Override
+    public float expProgress() { return p.vitals().xpProgress(); }
+
+    @Override
+    public void setExpProgress(float progress) { p.vitals().setXpProgress(progress); }
+
+    @Override
+    public int totalExperience() { return p.vitals().xpTotal(); }
+
+    @Override
+    public void setTotalExperience(int total) { p.vitals().setXpTotal(total); }
+
+    @Override
+    public void giveExperienceLevels(int levels) { p.vitals().giveExperienceLevels(levels); }
+
+    @Override
+    public void setLevelAndProgress(int level, int remainderPoints) { p.vitals().setXpLevelAndProgress(level, remainderPoints); }
+
+    @Override
+    public int xpNeededForNextLevel() { return p.vitals().xpNeededForNextLevel(); }
+
+    @Override
+    public void setSprinting(boolean sprinting) { p.sprinting(sprinting); }
+
+    @Override
+    public float saturation() { return p.vitals().saturation(); }
+
+    @Override
+    public void setSaturation(float value) { p.vitals().setSaturation(value); }
+
+    @Override
+    public float exhaustion() { return p.vitals().exhaustion(); }
+
+    @Override
+    public void setExhaustion(float value) { p.vitals().setExhaustion(value); }
+
+    @Override
+    public int saturatedRegenRate() { return p.vitals().saturatedRegenRate(); }
+
+    @Override
+    public void setSaturatedRegenRate(int ticks) { p.vitals().setSaturatedRegenRate(ticks); }
+
+    @Override
+    public int unsaturatedRegenRate() { return p.vitals().unsaturatedRegenRate(); }
+
+    @Override
+    public void setUnsaturatedRegenRate(int ticks) { p.vitals().setUnsaturatedRegenRate(ticks); }
+
+    @Override
+    public int starvationRate() { return p.vitals().starvationRate(); }
+
+    @Override
+    public void setStarvationRate(int ticks) { p.vitals().setStarvationRate(ticks); }
+
+    @Override
+    public int enchantmentSeed() { return p.vitals().enchantmentSeed(); }
+
+    @Override
+    public void setEnchantmentSeed(int seed) { p.vitals().setEnchantmentSeed(seed); }
+
+    @Override
+    public int sleepTicks() { return p.sleepCounter(); }
+
+    @Override
+    public java.util.Optional<org.domi.furnace.api.world.BlockPos> sleepingPos() {
+        return p.getSleepingPos().map(b -> new org.domi.furnace.api.world.BlockPos(b.x(), b.y(), b.z()));
+    }
+
+    @Override
+    public float attackStrengthScale(float partialTicks) { return p.attackStrengthScale(partialTicks); }
+
+    @Override
+    public float attackStrengthDelay() { return p.attackStrengthDelay(); }
+
+    @Override
+    public void resetAttackStrength() { p.attackStrengthTicker = 0; }
+
+    @Override
+    public boolean leftHanded() { return p.mainArm() == 0; }
+
+    @Override
+    public int itemCooldown(String itemKey) {
+        int id = itemId(itemKey);
+        return id < 0 ? 0 : p.cooldownRemaining(id);
+    }
+
+    @Override
+    public void setItemCooldown(String itemKey, int ticks) {
+        int id = itemId(itemKey);
+        if (id < 0) throw new IllegalArgumentException("unknown item " + itemKey);
+        p.addCooldown(id, ticks);
+    }
+
+    private int itemId(String itemKey) {
+        var w = core().world(p.dimension());
+        return (w != null ? w.itemRegistry() : core().world().itemRegistry()).idOf(itemKey);
+    }
+
+    @Override
+    public java.util.Optional<Location> lastDeathLocation() {
+        int[] pos = p.vitals().lastDeathPos();
+        String dim = p.vitals().lastDeathDimension();
+        return pos == null || dim == null ? java.util.Optional.empty() : java.util.Optional.of(new Location(dim, pos[0], pos[1], pos[2]));
+    }
+
+    @Override
+    public void setLastDeathLocation(Location at) {
+        if (at == null) {
+            p.vitals().setLastDeath(null, null);
+            return;
+        }
+        p.vitals().setLastDeath(at.world(), new int[] {(int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())});
+    }
+
+    @Override
+    public boolean seenCredits() { return p.seenCredits; }
+
+    @Override
+    public void setSeenCredits(boolean seen) { p.seenCredits = seen; }
+
+    @Override
+    public int wardenWarningCooldown() { return p.wardenSpawnTracker().cooldownTicks(); }
+
+    @Override
+    public void setWardenWarningCooldown(int ticks) { p.wardenSpawnTracker().cooldownTicks(ticks); }
+
+    @Override
+    public int wardenTicksSinceLastWarning() { return p.wardenSpawnTracker().ticksSinceLastWarning(); }
+
+    @Override
+    public void setWardenTicksSinceLastWarning(int ticks) { p.wardenSpawnTracker().ticksSinceLastWarning(ticks); }
+
+    @Override
+    public int wardenWarningLevel() { return p.wardenSpawnTracker().getWarningLevel(); }
+
+    @Override
+    public void setWardenWarningLevel(int level) { p.wardenSpawnTracker().setWarningLevel(level); }
+
+    @Override
+    public void increaseWardenWarningLevel() { p.wardenSpawnTracker().increaseWarningLevel(); }
+
+    @Override
+    public void sendGameEvent(int event, float value) { p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(event, value)); }
+
+    @Override
+    public long lastActionTime() { return p.lastActionTime(); }
+
+    @Override
+    public void resetLastActionTime() { p.resetLastActionTime(); }
+
+    @Override
+    public boolean allowsServerListings() { return p.allowsListing(); }
+
+    @Override
+    public java.util.Optional<Location> compassTarget() {
+        var t = p.compassTarget();
+        return t == null ? java.util.Optional.empty() : java.util.Optional.of(new Location(t.dimension(), t.x(), t.y(), t.z()));
+    }
+
+    @Override
+    public void sendCompassTarget(int x, int y, int z, float angle) { p.send(new org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition(x, y, z, angle)); }
+
+    @Override
+    public Boolean flyingFallDamage() { return p.vitals().flyingFallDamage(); }
+
+    @Override
+    public void setFlyingFallDamage(Boolean value) { p.vitals().setFlyingFallDamage(value); }
+
+    @Override
+    public void sendHealthUpdate(float health, int food, float saturation) { p.send(new org.domi.furnace.server.net.protocol.play.SetHealth(health, food, saturation)); }
+
+    @Override
+    public void sendExperience(float progress, int total, int level) { p.send(new org.domi.furnace.server.net.protocol.play.SetExperience(progress, level, total)); }
+
+    @Override
+    public boolean usingItem() { return p.usingHand >= 0; }
+
+    @Override
+    public boolean blocking() { return p.isBlocking(); }
 
     @Override
     public boolean isDead() { return p.vitals().isDeadOrDying(); }
@@ -961,4 +1147,186 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public boolean removeTag(String tag) { return p.removeTag(tag); }
+
+    // ------------------------------------------------------------------ 바닐라·Paper 엔티티 값(플레이어 쪽 — 서버 플레이어는 따로 된 클래스)
+
+    /** 블록을 읽는 값: 플레이어를 가진 region 스레드에서만(Paper 도 주 스레드). */
+    private org.domi.furnace.server.block.ChunkLevel ownedLevel(String what) {
+        var lv = p.currentLevel;
+        if (lv == null || !p.isOnOwnerThread()) {
+            throw new org.domi.furnace.api.concurrent.ThreadOwnershipException(what + " of a player can only be read from the region thread that owns the player (current thread: "
+                    + Thread.currentThread().getName() + ")");
+        }
+        return lv;
+    }
+
+    @Override
+    public boolean isInvisible() { return p.isInvisible(); }
+
+    @Override
+    public boolean onGround() { return p.onGround(); }
+
+    @Override
+    public boolean inWater() { return p.motion().isInWater(); }
+
+    @Override
+    public boolean inRain() { return org.domi.furnace.server.entity.PlayerFire.isInRain(ownedLevel("isInRain"), p); }
+
+    @Override
+    public boolean inBubbleColumn() { return org.domi.furnace.server.entity.PlayerFire.isInBubbleColumn(ownedLevel("isInBubbleColumn"), p); }
+
+    @Override
+    public boolean inLava() { return p.motion().isInLava(); }
+
+    @Override
+    public boolean underWater() { return p.underWaterTick; }
+
+    @Override
+    public boolean inPowderSnow() { return p.inPowderSnowThisTick(); }
+
+    @Override
+    public int ticksLived() { return p.vitals().tickCount(); }
+
+    @Override
+    public void setTicksLived(int ticks) { p.vitals().setTickCount(ticks); }
+
+    @Override
+    public float fallDistance() { return p.vitals().fallDistance(); }
+
+    @Override
+    public void setFallDistance(float distance) { p.vitals().setFallDistance(distance); }
+
+    @Override
+    public int portalCooldown() { return p.portalCooldown; }
+
+    @Override
+    public void setPortalCooldown(int ticks) { p.portalCooldown = ticks; }
+
+    @Override
+    public int ticksFrozen() { return p.vitals().ticksFrozen(); }
+
+    @Override
+    public void setTicksFrozen(int ticks) { p.vitals().setTicksFrozen(ticks); }
+
+    @Override
+    public boolean freezeLocked() { return p.vitals().freezeLocked(); }
+
+    @Override
+    public void setFreezeLocked(boolean locked) { p.vitals().setFreezeLocked(locked); }
+
+    /** 바닐라 Player.getFireImmuneTicks = 20. */
+    @Override
+    public int fireImmuneTicks() { return org.domi.furnace.server.entity.Player.FIRE_IMMUNE_TICKS; }
+
+    @Override
+    public boolean visualFire() { return p.vitals().visualFire(); }
+
+    @Override
+    public void setVisualFire(boolean fire) { p.vitals().setVisualFire(fire); }
+
+    @Override
+    public void setInvisible(boolean invisible) { p.vitals().setPersistentInvisibility(invisible); }
+
+    @Override
+    public boolean persistent() { return p.vitals().persist(); }
+
+    @Override
+    public void setPersistent(boolean persistent) { p.vitals().setPersist(persistent); }
+
+    @Override
+    public float bbWidth() { return p.bbWidth(); }
+
+    @Override
+    public float bbHeight() { return p.bbHeight(); }
+
+    @Override
+    public int motionDirection() { return org.domi.furnace.server.block.Dir.fromYRot(p.yaw()); }
+
+    @Override
+    public void setSneaking(boolean sneaking) { p.sneaking(sneaking); }
+
+    @Override
+    public boolean sneaking() { return p.sneaking(); }
+
+    // ---- 생물 값(플레이어)
+
+    @Override
+    public int air() { return p.vitals().air(); }
+
+    @Override
+    public void setAir(int ticks) { p.vitals().setAir(ticks); }
+
+    @Override
+    public int maxAir() { return p.vitals().maxAir(); }
+
+    @Override
+    public void setMaxAir(int ticks) { p.vitals().setMaxAir(ticks); }
+
+    @Override
+    public int noDamageTicks() { return p.vitals().invulnerableTime(); }
+
+    @Override
+    public void setNoDamageTicks(int ticks) { p.vitals().setInvulnerableTime(ticks); }
+
+    @Override
+    public int maxNoDamageTicks() { return p.vitals().invulnerableDuration(); }
+
+    @Override
+    public void setMaxNoDamageTicks(int ticks) { p.vitals().setInvulnerableDuration(ticks); }
+
+    @Override
+    public float lastDamage() { return p.vitals().lastHurt(); }
+
+    @Override
+    public void setLastDamage(float damage) { p.vitals().setLastHurt(damage); }
+
+    @Override
+    public java.util.Optional<java.util.UUID> killer() {
+        var k = p.lastHurtByPlayer();
+        return k == null ? java.util.Optional.empty() : java.util.Optional.of(k.uuid());
+    }
+
+    @Override
+    public void setKiller(java.util.UUID player) { p.setKillerPlayer(player == null ? null : host.core().playerByUuid(player)); }
+
+    @Override
+    public boolean gliding() { return p.isFallFlying(); }
+
+    @Override
+    public void setGliding(boolean gliding) { p.setFallFlying(gliding); }
+
+    @Override
+    public boolean swimming() { return p.swimming; }
+
+    @Override
+    public void setSwimming(boolean swimming) { p.swimming = swimming; }
+
+    @Override
+    public boolean sleeping() { return p.isSleeping(); }
+
+    @Override
+    public boolean climbing() { return p.onClimbable; }
+
+    @Override
+    public boolean jumping() { return p.inputJumping(); }
+
+    @Override
+    public boolean canPickupItems() { return p.vitals().pickUpLoot(); }
+
+    @Override
+    public void setCanPickupItems(boolean pickup) { p.vitals().setPickUpLoot(pickup); }
+
+    /** 플레이어 종류는 #can_breathe_under_water 에 없다. */
+    @Override
+    public boolean canBreatheUnderwater() { return false; }
+
+    @Override
+    public int shieldBlockingDelay() { return p.vitals().shieldBlockingDelay(); }
+
+    @Override
+    public void setShieldBlockingDelay(int ticks) { p.vitals().setShieldBlockingDelay(ticks); }
+
+    /** 바닐라 Player 는 getPistonPushReaction 을 바꾸지 않는다(NORMAL). */
+    @Override
+    public boolean ignoresPistonPush() { return false; }
 }

@@ -288,6 +288,113 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     @Override
     public boolean removeTag(String tag) { return writable() && e.removeTag(tag); }
 
+    // ------------------------------------------------------------------ 바닐라·Paper 엔티티 값
+
+    @Override
+    public boolean onGround() { check(); return e.onGround(); }
+
+    @Override
+    public boolean inWater() { check(); return e.isInWater(); }
+
+    @Override
+    public boolean inRain() { check(); return e.isInRain(); }
+
+    @Override
+    public boolean inBubbleColumn() { check(); return e.isInBubbleColumn(); }
+
+    @Override
+    public boolean inLava() { check(); return e.isInLava(); }
+
+    @Override
+    public boolean underWater() { check(); return e.isUnderWater(); }
+
+    @Override
+    public boolean inPowderSnow() { check(); return e.isInPowderSnow() || e.wasInPowderSnow(); }
+
+    @Override
+    public int ticksLived() { check(); return e.tickCount; }
+
+    @Override
+    public void setTicksLived(int ticks) { if (writable()) e.tickCount = ticks; }
+
+    @Override
+    public float fallDistance() { check(); return e.fallDistance; }
+
+    @Override
+    public void setFallDistance(float distance) { if (writable()) e.fallDistance = distance; }
+
+    @Override
+    public int portalCooldown() { check(); return e.portalCooldown; }
+
+    @Override
+    public void setPortalCooldown(int ticks) { if (writable()) e.portalCooldown = ticks; }
+
+    @Override
+    public int ticksFrozen() { check(); return e.getTicksFrozen(); }
+
+    @Override
+    public void setTicksFrozen(int ticks) { if (writable()) e.setTicksFrozen(ticks); }
+
+    @Override
+    public boolean freezeLocked() { check(); return e.freezeLocked; }
+
+    @Override
+    public void setFreezeLocked(boolean locked) { if (writable()) e.freezeLocked = locked; }
+
+    /** 바닐라 Entity.getFireImmuneTicks = 1(플레이어만 20). */
+    @Override
+    public int fireImmuneTicks() { check(); return 1; }
+
+    @Override
+    public boolean visualFire() { check(); return e.hasVisualFire(); }
+
+    @Override
+    public void setVisualFire(boolean fire) { if (writable()) e.setHasVisualFire(fire); }
+
+    @Override
+    public void setInvisible(boolean invisible) { if (writable()) e.setInvisibleFixed(invisible); }
+
+    @Override
+    public boolean persistent() { check(); return e.persist; }
+
+    @Override
+    public void setPersistent(boolean persistent) { if (writable()) e.persist = persistent; }
+
+    @Override
+    public float bbWidth() { check(); return e.bbWidth(); }
+
+    @Override
+    public float bbHeight() { check(); return e.bbHeight(); }
+
+    /** Paper setRotation: setYRot·setXRot, 지난 방향도 같게, 머리 방향(생물만 — 바닐라 Entity.setYHeadRot 은 빈 몸통). */
+    @Override
+    public void setRotation(float yaw, float pitch) {
+        if (!writable()) return;
+        e.setYRot(yaw);
+        e.setXRot(pitch);
+        e.yRotO = yaw;
+        e.xRotO = pitch;
+        if (e instanceof LivingEntity le) le.setYHeadRot(yaw);
+    }
+
+    /** 바닐라 getMotionDirection: 수레는 자기 규칙, 걸린 엔티티는 붙은 방향(getDirection 재정의), 나머지는 몸 방향. */
+    @Override
+    public int motionDirection() {
+        check();
+        if (e instanceof org.domi.furnace.server.entity.AbstractMinecart m) return m.getMotionDirection();
+        if (e instanceof org.domi.furnace.server.entity.HangingEntity h) return h.direction();
+        return org.domi.furnace.server.block.Dir.fromYRot(e.yRot());
+    }
+
+    @Override
+    public void setSneaking(boolean sneaking) { if (writable()) e.setShiftKeyDown(sneaking); }
+
+    @Override
+    public boolean sneaking() { check(); return e.isShiftKeyDown(); }
+
+    @Override
+    public boolean ignoresPistonPush() { check(); return e.ignoresPistonPush(); }
+
     static class Living extends EntityStateImpl implements org.domi.furnace.api.entity.LivingEntityState {
 
         final LivingEntity le;
@@ -296,6 +403,105 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             super(host, le);
             this.le = le;
         }
+
+        // ---- 바닐라·Paper 생물 값
+
+        @Override
+        public int air() { check(); return le.getAirSupply(); }
+
+        @Override
+        public void setAir(int ticks) { if (writable()) le.setAirSupply(ticks); }
+
+        @Override
+        public int maxAir() { check(); return le.maxAirSupplyNow(); }
+
+        @Override
+        public void setMaxAir(int ticks) { if (writable()) le.maxAirTicks = ticks; }
+
+        @Override
+        public int noDamageTicks() { check(); return le.invulnerableTime; }
+
+        @Override
+        public void setNoDamageTicks(int ticks) { if (writable()) le.invulnerableTime = ticks; }
+
+        @Override
+        public int maxNoDamageTicks() { check(); return le.invulnerableDuration; }
+
+        @Override
+        public void setMaxNoDamageTicks(int ticks) { if (writable()) le.invulnerableDuration = ticks; }
+
+        @Override
+        public float lastDamage() { check(); return le.lastHurt(); }
+
+        @Override
+        public void setLastDamage(float damage) { if (writable()) le.setLastHurt(damage); }
+
+        @Override
+        public java.util.Optional<java.util.UUID> killer() {
+            check();
+            var p = le.lastHurtByPlayer();
+            return p == null ? java.util.Optional.empty() : java.util.Optional.of(p.uuid());
+        }
+
+        @Override
+        public void setKiller(java.util.UUID player) {
+            if (!writable()) return;
+            le.setKillerPlayer(player == null ? null : host.core().playerByUuid(player));
+        }
+
+        @Override
+        public boolean gliding() { check(); return le.isFallFlyingFlag(); }
+
+        @Override
+        public void setGliding(boolean gliding) { if (writable()) le.setFallFlyingFlag(gliding); }
+
+        @Override
+        public boolean swimming() { check(); return le.isSwimming(); }
+
+        @Override
+        public void setSwimming(boolean swimming) { if (writable()) le.setSwimming(swimming); }
+
+        @Override
+        public boolean usingItem() { check(); return le.isUsingItem(); }
+
+        @Override
+        public boolean blocking() { check(); return le.isBlocking(); }
+
+        @Override
+        public boolean sleeping() { check(); return le.isSleeping(); }
+
+        @Override
+        public boolean climbing() { check(); return le.onClimbable(); }
+
+        @Override
+        public boolean jumping() { check(); return le.isJumping(); }
+
+        /** Paper: 점프 입력을 정하고, 몹이고 참이면 점프 조종도 켠다. */
+        @Override
+        public void setJumping(boolean jumping) {
+            if (!writable()) return;
+            le.setJumping(jumping);
+            if (jumping && le instanceof org.domi.furnace.server.entity.Mob m) m.getJumpControl().jump();
+        }
+
+        @Override
+        public boolean canPickupItems() { check(); return le instanceof org.domi.furnace.server.entity.Mob m ? m.canPickUpLoot() : le.bukkitPickUpLoot; }
+
+        @Override
+        public void setCanPickupItems(boolean pickup) {
+            if (!writable()) return;
+            if (le instanceof org.domi.furnace.server.entity.Mob m) m.setCanPickUpLoot(pickup);
+            else le.bukkitPickUpLoot = pickup;
+        }
+
+        @Override
+        public boolean canBreatheUnderwater() { check(); return le.canBreatheUnderwater(); }
+
+        @Override
+        public int shieldBlockingDelay() { check(); return le.shieldBlockingDelay; }
+
+        @Override
+        public void setShieldBlockingDelay(int ticks) { if (writable()) le.shieldBlockingDelay = ticks; }
 
         private static org.domi.furnace.server.effect.MobEffect effectType(String key) {
             String k = key.indexOf(':') < 0 ? "minecraft:" + key : key;
@@ -557,6 +763,50 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public void setInvisible(boolean invisible) {
             if (writable()) a.setInvisible(invisible);
+        }
+
+        @Override
+        public float[] pose(int index) {
+            check();
+            return a.pose(index).clone();
+        }
+
+        @Override
+        public void setPose(int index, float x, float y, float z) {
+            if (writable()) a.setPose(index, ArmorStand.rotations(x, y, z));
+        }
+
+        @Override
+        public int disabledSlots() {
+            check();
+            return a.disabledSlots();
+        }
+
+        @Override
+        public void setDisabledSlots(int bits) {
+            if (writable()) a.setDisabledSlots(bits);
+        }
+
+        @Override
+        public boolean canMove() {
+            check();
+            return a.canMove;
+        }
+
+        @Override
+        public void setCanMove(boolean canMove) {
+            if (writable()) a.canMove = canMove;
+        }
+
+        @Override
+        public boolean canTick() {
+            check();
+            return a.canTick();
+        }
+
+        @Override
+        public void setCanTick(boolean canTick) {
+            if (writable()) a.setCanTickByApi(canTick);
         }
     }
 }

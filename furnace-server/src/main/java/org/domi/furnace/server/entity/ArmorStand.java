@@ -91,6 +91,7 @@ public class ArmorStand extends LivingEntity {
             case HUMANOID_ARMOR -> { old = armorItems[slot.index()]; armorItems[slot.index()] = stack; }
             default -> { return; }
         }
+        noTickEquipmentDirty = true;   // Paper setItemSlot
         onEquipItem(slot, old, stack);
     }
 
@@ -155,6 +156,34 @@ public class ArmorStand extends LivingEntity {
 
     public void setPose(int index, float[] rot) { entityData.set(POSE_IDS[index], rot); }
 
+    /** 바닐라 Rotations 생성자: 무한·NaN 은 0, 나머지는 % 360. */
+    public static float[] rotations(float x, float y, float z) {
+        return new float[] {norm(x), norm(y), norm(z)};
+    }
+
+    private static float norm(float v) { return !Float.isInfinite(v) && !Float.isNaN(v) ? v % 360.0F : 0.0F; }
+
+    public int disabledSlots() { return disabledSlots; }
+
+    public void setDisabledSlots(int bits) { disabledSlots = bits; }
+
+    // Paper ArmorStand.canMove·canTick(설정 entities.armor-stands.tick 기본 참 — 서버에 그 설정이 없어 참)·canTickSetByAPI·noTickEquipmentDirty
+    public boolean canMove = true;
+    private boolean canTick = true, canTickSetByApi, noTickEquipmentDirty;
+
+    public boolean canTick() { return canTick; }
+
+    public void setCanTickByApi(boolean v) {
+        canTick = v;
+        canTickSetByApi = true;
+    }
+
+    /** Paper ArmorStand.move: canMove 가 거짓이면 움직이지 않는다. */
+    @Override
+    public void move(int mover, double dx, double dy, double dz) {
+        if (canMove) super.move(mover, dx, dy, dz);
+    }
+
     @Override public boolean isPickable() { return !isMarker(); }
 
     /** ArmorStand.canBeSeenByAnyone: 투명하지 않고 마커가 아니다(살아 있는지는 보지 않는다). */
@@ -164,6 +193,13 @@ public class ArmorStand extends LivingEntity {
 
     @Override
     public void tick() {
+        if (!canTick) {   // Paper: 틱을 건너뛰고 바뀐 장비만 알린다(자세는 동기 데이터라 따로 할 일 없음)
+            if (noTickEquipmentDirty) {
+                noTickEquipmentDirty = false;
+                detectEquipmentUpdates();
+            }
+            return;
+        }
         super.tick();
         yBodyRotO = yBodyRot = yRot();
         yHeadRotO = yHeadRot = yRot();
@@ -370,6 +406,7 @@ public class ArmorStand extends LivingEntity {
             }
         }
         tag.putCompound("Pose", pose);
+        if (canTickSetByApi) tag.putBoolean("Paper.CanTickOverride", canTick);
     }
 
     @Override
@@ -385,6 +422,10 @@ public class ArmorStand extends LivingEntity {
         setSmall(tag.getBoolean("Small"));
         setShowArms(tag.getBoolean("ShowArms"));
         disabledSlots = tag.getIntOr0("DisabledSlots");
+        if (tag.tags().containsKey("Paper.CanTickOverride")) {
+            canTick = tag.getBoolean("Paper.CanTickOverride");
+            canTickSetByApi = true;
+        }
         setNoBasePlate(tag.getBoolean("NoBasePlate"));
         setMarker(tag.getBoolean("Marker"));
         if (tag.tags().get("Pose") instanceof NbtCompound pose) {

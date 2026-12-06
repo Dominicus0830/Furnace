@@ -258,6 +258,11 @@ public final class PlayerVitals {
         if (tag.containsNumber("Air")) air = tag.getShort("Air");
         ticksFrozen = tag.getIntOr0("TicksFrozen");
         fallDistance = tag.getFloat("FallDistance");
+        visualFire = tag.getBoolean("HasVisualFire");
+        persist = !tag.contains("Bukkit.persist") || tag.getBoolean("Bukkit.persist");
+        if (tag.contains("Bukkit.invisible")) persistentInvisibility = tag.getBoolean("Bukkit.invisible");
+        if (tag.contains("Paper.FreezeLock")) freezeLocked = tag.getBoolean("Paper.FreezeLock");
+        if (tag.contains("Bukkit.MaxAirSupply")) maxAir = tag.getIntOr0("Bukkit.MaxAirSupply");
         ignoreFallFromImpulse = tag.getBoolean("ignore_fall_damage_from_current_explosion");
         impulseGrace = tag.getIntOr0("current_impulse_context_reset_grace_time");
         spawnExtraParticlesOnFall = tag.getBoolean("spawn_extra_particles_on_fall");
@@ -335,6 +340,13 @@ public final class PlayerVitals {
         if (ticksFrozen > 0) tag.putInt("TicksFrozen", ticksFrozen);
         else tag.tags().remove("TicksFrozen");
         tag.putFloat("FallDistance", fallDistance);
+        flag(tag, "HasVisualFire", visualFire);
+        if (!persist) tag.putBoolean("Bukkit.persist", false);
+        else tag.tags().remove("Bukkit.persist");
+        flag(tag, "Bukkit.invisible", persistentInvisibility);
+        flag(tag, "Paper.FreezeLock", freezeLocked);
+        if (maxAir != MAX_AIR) tag.putInt("Bukkit.MaxAirSupply", maxAir);
+        else tag.tags().remove("Bukkit.MaxAirSupply");
         tag.putBoolean("ignore_fall_damage_from_current_explosion", ignoreFallFromImpulse);
         tag.putInt("current_impulse_context_reset_grace_time", impulseGrace);
         tag.putBoolean("spawn_extra_particles_on_fall", spawnExtraParticlesOnFall);
@@ -494,6 +506,30 @@ public final class PlayerVitals {
     public synchronized float saturation() { return food.saturationLevel(); }
 
     public synchronized float exhaustion() { return food.exhaustionLevel(); }
+
+    /** Paper Player.flyingFallDamage(TriState — null 은 NOT_SET, 저장 안 함). */
+    private Boolean flyingFallDamage;
+
+    public synchronized Boolean flyingFallDamage() { return flyingFallDamage; }
+
+    public synchronized void setFlyingFallDamage(Boolean v) { flyingFallDamage = v; }
+
+    /** Paper setSaturation·setExhaustion·회복 주기: FoodData 필드 그대로(범위 검사 없음 — Paper 와 같다). */
+    public synchronized void setSaturation(float v) { food.saturationLevel(v); }
+
+    public synchronized void setExhaustion(float v) { food.exhaustionLevel(v); }
+
+    public synchronized int saturatedRegenRate() { return food.saturatedRegenRate(); }
+
+    public synchronized void setSaturatedRegenRate(int v) { food.saturatedRegenRate(v); }
+
+    public synchronized int unsaturatedRegenRate() { return food.unsaturatedRegenRate(); }
+
+    public synchronized void setUnsaturatedRegenRate(int v) { food.unsaturatedRegenRate(v); }
+
+    public synchronized int starvationRate() { return food.starvationRate(); }
+
+    public synchronized void setStarvationRate(int v) { food.starvationRate(v); }
 
     public synchronized int air() { return air; }
 
@@ -785,7 +821,7 @@ public final class PlayerVitals {
         if (health <= 0.0f) return null;
         float scaled = scaleForDifficulty(type, causing, amount);   // 난이도 배율은 한 번만(이벤트가 받는 값)
         if (scaled == 0.0f) return null;
-        boolean cooldown = invulnerableTime > 10;
+        boolean cooldown = invulnerableTime > invulnerableDuration / 2.0F;
         if (cooldown && scaled <= lastHurt) return null;
         // Paper: 쿨다운 갈래의 이벤트 값은 "차이", lastHurt 에는 이벤트 전 값
         return new Gate(scaled, cooldown ? scaled - lastHurt : scaled, cooldown);
@@ -845,7 +881,7 @@ public final class PlayerVitals {
                 newHurt = false;
             } else {
                 lastHurt = gate.base();
-                invulnerableTime = 20;
+                invulnerableTime = invulnerableDuration;
                 actuallyHurt(type, amount, causing, direct);
                 hurtDuration = 10;   // LivingEntity.hurt: hurtDuration = 10; hurtTime = hurtDuration (저장하지 않는다)
                 hurtTime = hurtDuration;
@@ -1457,7 +1493,7 @@ public final class PlayerVitals {
 
     /** Player/ServerPlayer.causeFallDamage + LivingEntity.calculateFallDamage: 비행 가능이면 0, 충격 높이 규칙, 점프 강화로 안전 거리가 는다. */
     private float fallDamage(float distance, float multiplier) {
-        if (abilities.mayfly) return 0;
+        if (abilities.mayfly && !Boolean.TRUE.equals(flyingFallDamage)) return 0;   // Paper: flyingFallDamage 가 참이면 비행 가능이어도 피해
         // Player.causeFallDamage: 충격 높이 규칙보다 먼저, 잘리지 않은 낙하 거리로(비행 가능이면 안 오른다)
         if (distance >= 2.0f) queueStat("minecraft:fall_one_cm", (int) Math.round((double) distance * 100.0));
         boolean impulse = false;
@@ -1549,8 +1585,8 @@ public final class PlayerVitals {
                             after.add(() -> hurt(DamageType.DROWN, 2.0f));
                         }
                     }
-                } else if (air < MAX_AIR) {
-                    air = Math.min(air + 4, MAX_AIR);
+                } else if (air < maxAir) {
+                    air = Math.min(air + 4, maxAir);
                 }
             }
             if (hurtTime > 0) hurtTime--;
@@ -1596,7 +1632,7 @@ public final class PlayerVitals {
     /** 냉각 피해(freeze 1)를 줄 틱이면 참 — 호출자가 효과 피해 뒤에 입힌다. */
     private boolean tickFreezingLocked(Surroundings s, boolean freezeImmuneWear) {
         boolean canFreeze = gameMode != GameMode.SPECTATOR && !freezeImmuneWear;   // LivingEntity.canFreeze(플레이어 종류는 면역 태그에 없다)
-        if (health > 0.0f) {
+        if (health > 0.0f && !freezeLocked) {   // Paper: 잠근 언 틱
             if (s.inPowderSnow() && canFreeze) ticksFrozen = Math.min(Entity.TICKS_REQUIRED_TO_FREEZE, ticksFrozen + 1);
             else ticksFrozen = Math.max(0, ticksFrozen - 2);
         }
@@ -1621,12 +1657,67 @@ public final class PlayerVitals {
     /** 얼음 틱(DATA_TICKS_FROZEN). */
     public synchronized int ticksFrozen() { return ticksFrozen; }
 
+    /** 바닐라 setTicksFrozen(플러그인). */
+    public synchronized void setTicksFrozen(int ticks) { ticksFrozen = ticks; }
+
+    /** 바닐라 tickCount 를 그대로 넣는다(플러그인 setTicksLived). */
+    public synchronized void setTickCount(int ticks) { tickCount = ticks; }
+
+    // Paper 가 엔티티에 더한 값(NBT Paper.FreezeLock·Bukkit.invisible·Bukkit.persist)과 바닐라 HasVisualFire — 플레이어 쪽
+    private boolean freezeLocked, visualFire, persistentInvisibility, persist = true;
+
+    // Paper LivingEntity 값(플레이어): 최대 공기(Bukkit.MaxAirSupply)·무적 시간·방패 지연·줍기 깃발(ServerPlayer 는 true)
+    private int maxAir = MAX_AIR, invulnerableDuration = 20, shieldBlockingDelay = Shields.BLOCK_DELAY;
+    private boolean pickUpLoot = true;
+
+    public synchronized int maxAir() { return maxAir; }
+
+    public synchronized void setMaxAir(int v) { maxAir = v; }
+
+    public synchronized void setAir(int v) { air = v; }
+
+    public synchronized int invulnerableTime() { return invulnerableTime; }
+
+    public synchronized void setInvulnerableTime(int v) { invulnerableTime = v; }
+
+    public synchronized int invulnerableDuration() { return invulnerableDuration; }
+
+    public synchronized void setInvulnerableDuration(int v) { invulnerableDuration = v; }
+
+    public synchronized float lastHurt() { return lastHurt; }
+
+    public synchronized void setLastHurt(float v) { lastHurt = v; }
+
+    public synchronized int shieldBlockingDelay() { return shieldBlockingDelay; }
+
+    public synchronized void setShieldBlockingDelay(int v) { shieldBlockingDelay = v; }
+
+    public synchronized boolean pickUpLoot() { return pickUpLoot; }
+
+    public synchronized void setPickUpLoot(boolean v) { pickUpLoot = v; }
+
+    public synchronized boolean freezeLocked() { return freezeLocked; }
+
+    public synchronized void setFreezeLocked(boolean v) { freezeLocked = v; }
+
+    public synchronized boolean visualFire() { return visualFire; }
+
+    public synchronized void setVisualFire(boolean v) { visualFire = v; }
+
+    public synchronized boolean persistentInvisibility() { return persistentInvisibility; }
+
+    public synchronized void setPersistentInvisibility(boolean v) { persistentInvisibility = v; }
+
+    public synchronized boolean persist() { return persist; }
+
+    public synchronized void setPersist(boolean v) { persist = v; }
+
     /** 지금 이동 속도에 달아야 할 얼음 수정자(없으면 null). */
     public org.domi.furnace.server.attribute.AttributeModifier frostModifier() { return frostModifier; }
 
     /** Entity.baseTick: 불이 붙어 있는 동안 얼음 틱이 있으면 0 으로 녹인다. 녹였으면 참(호출자가 레벨 이벤트 1009 를 낸다). */
     public synchronized boolean thawByFire() {
-        if (ticksFrozen <= 0) return false;
+        if (ticksFrozen <= 0 || freezeLocked) return false;
         ticksFrozen = 0;
         return true;
     }
@@ -1755,6 +1846,22 @@ public final class PlayerVitals {
         lastSentExp = -1;   // 바닐라 ServerPlayer.giveExperiencePoints: Player 몸통 뒤 lastSentExp = -1
     }
 
+    /** Paper setExp: 진행도만 바꾸고 다음 틱에 경험치 패킷을 다시 보낸다(lastSentExp = -1). */
+    public synchronized void setXpProgress(float progress) {
+        xpProgress = progress;
+        lastSentExp = -1;
+    }
+
+    /** Paper setTotalExperience: 총 경험치 필드만(레벨·진행도는 그대로). */
+    public synchronized void setXpTotal(int total) { xpTotal = total; }
+
+    /** Paper setExperienceLevelAndProgress: 레벨과 진행도를 함께, 다시 보낸다. */
+    public synchronized void setXpLevelAndProgress(int level, float progressPoints) {
+        xpLevel = level;
+        xpProgress = progressPoints / (float) xpNeeded(xpLevel);
+        lastSentExp = -1;
+    }
+
     /** 바닐라 ServerPlayer.giveExperienceLevels(Player.giveExperienceLevels + lastSentExp = -1). */
     public synchronized void giveExperienceLevels(int levels) {
         giveLevelsLocked(levels);
@@ -1771,6 +1878,9 @@ public final class PlayerVitals {
     }
 
     public synchronized int enchantmentSeed() { return xpSeed; }
+
+    /** Paper setEnchantmentSeed: 필드만(다음 마법 부여대 열 때 쓰인다). */
+    public synchronized void setEnchantmentSeed(int seed) { xpSeed = seed; }
 
     /** 바닐라 Player.onEnchantmentPerformed: 레벨을 깎고(0 미만이면 0) 새 마법 부여 시드. */
     public synchronized void onEnchantmentPerformed(int levels) {
@@ -1874,6 +1984,12 @@ public final class PlayerVitals {
 
     public synchronized int[] lastDeathPos() { return lastDeathPos == null ? null : lastDeathPos.clone(); }
 
+    /** Paper setLastDeathLocation: dimension 이 null 이면 지운다. */
+    public synchronized void setLastDeath(String dimension, int[] pos) {
+        lastDeathDimension = dimension == null ? null : dimension;
+        lastDeathPos = dimension == null ? null : pos.clone();
+    }
+
     /**
      * 바닐라 PlayerList.respawn 의 새 ServerPlayer + copyFrom(keepEverything=false): 체력·허기·공기·낙하·전투 기록 초기화,
      * 사망 때 정한 경험치 유지(keepInventory 게임룰 또는 PlayerDeathEvent.keepLevel)이거나 관전자였으면 경험치·점수 유지,
@@ -1888,7 +2004,7 @@ public final class PlayerVitals {
         health = MAX_HEALTH;
         absorption = 0;
         food = new FoodData();
-        air = MAX_AIR;
+        air = maxAir;
         ticksFrozen = 0;
         frostModifier = null;
         fallDistance = 0;
@@ -2249,5 +2365,11 @@ public final class PlayerVitals {
             pendingEffectHurts.clear();
         }
         for (Object[] h : hurts) hurt(DamageType.byKey((String) h[0]), (Float) h[1]);
+    }
+
+    /** 참일 때만 적고 아니면 지운다(바닐라·Paper 의 "켜졌을 때만 저장" 키). */
+    private static void flag(org.domi.furnace.server.net.io.nbt.NbtCompound tag, String key, boolean v) {
+        if (v) tag.putBoolean(key, true);
+        else tag.tags().remove(key);
     }
 }

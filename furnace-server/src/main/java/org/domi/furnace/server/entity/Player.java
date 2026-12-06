@@ -44,6 +44,16 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         lastHurtByPlayerTime = 100;
     }
 
+    /** 마지막으로 때린 플레이어(없으면 null). */
+    public Player lastHurtByPlayer() { return lastHurtByPlayer; }
+
+    /** Paper setKiller: 그 플레이어(null 이면 지운다), 몹 기록도 같게, 100 틱. */
+    public void setKillerPlayer(Player p) {
+        lastHurtByPlayer = p;
+        setLastHurtByMob(p);
+        lastHurtByPlayerTime = p == null ? 0 : 100;
+    }
+
     /** 바닐라 getKillCredit: lastHurtByPlayer, 없으면 lastHurtByMob. */
     public Targetable getKillCredit() { return lastHurtByPlayer != null ? lastHurtByPlayer : lastHurtByMob; }
 
@@ -871,7 +881,20 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     /** 이벤트 루프에서: 변장을 거쳐 쓴다. 쓴 패킷 수(취소·변장으로 안 보내면 0). */
+    /** Paper ServerPlayer.compassTarget: 마지막으로 보낸 기본 스폰 위치 패킷의 칸(그때 플레이어 차원). 아직 없으면 null. */
+    public record CompassTarget(String dimension, int x, int y, int z) {}
+
+    private volatile CompassTarget compassTarget;
+
+    public CompassTarget compassTarget() { return compassTarget; }
+
+    /** 나가는 패킷을 본다(Paper ServerCommonPacketListenerImpl.send 의 기본 스폰 위치 → compassTarget). 연결 처리기의 직접 쓰기도 부른다. */
+    public void observeOutgoing(Packet packet) {
+        if (packet instanceof org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition s) compassTarget = new CompassTarget(dimension(), s.x(), s.y(), s.z());
+    }
+
     private int writeViewed(Packet packet) {
+        observeOutgoing(packet);
         Object view = viewRewriter.rewrite(this, packet);   // 플레이어별 변장(규칙이 없으면 그대로)
         if (view == packet) return writeOne(packet) ? 1 : 0;
         if (view instanceof Packet[] many) {
@@ -1172,7 +1195,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     /** 투명 효과가 있는가(LivingEntity.updateInvisibilityStatus: 공유 플래그 5). */
-    public boolean isInvisible() { return vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
+    public boolean isInvisible() { return vitals.persistentInvisibility() || vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
+
+    /** 이번 틱 눈이 물속인가(바닐라 wasEyeInWater && isInWater — 자세 계산이 매 틱 넣는다). */
+    public volatile boolean underWaterTick;
 
     /** 발광 효과가 있는가(LivingEntity.isCurrentlyGlowing 의 서버 쪽: 공유 플래그 6). */
     public boolean isCurrentlyGlowing() { return vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.GLOWING); }
@@ -1544,7 +1570,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** Entity.DATA_SHARED_FLAGS(0): 불(1)·웅크림(2)·질주(8)·수영(0x10)·투명(0x20)·발광(0x40)·겉날개 비행(0x80). */
     public byte sharedFlags() {
-        return (byte) ((isOnFire() ? 1 : 0) | (sneaking ? 2 : 0) | (sprinting ? 8 : 0) | (swimming ? 0x10 : 0)
+        return (byte) ((isOnFire() || vitals.visualFire() ? 1 : 0) | (sneaking ? 2 : 0) | (sprinting ? 8 : 0) | (swimming ? 0x10 : 0)
                 | (isInvisible() ? 0x20 : 0) | (isCurrentlyGlowing() ? 0x40 : 0) | (fallFlying ? 0x80 : 0));
     }
 
@@ -2961,6 +2987,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public void addCooldown(int itemId, int ticks) {
         cooldowns.put(itemId, new int[] {cooldownTick, cooldownTick + ticks});
         send(new org.domi.furnace.server.net.protocol.play.Cooldown(itemId, ticks));
+    }
+
+    /** Paper getCooldown(Material): 남은 틱(끝 − 지금, 0 미만이면 0). 없으면 0. */
+    public int cooldownRemaining(int itemId) {
+        int[] c = cooldowns.get(itemId);
+        return c == null ? 0 : Math.max(0, c[1] - cooldownTick);
     }
 
     /** ItemCooldowns.tick: 틱마다 한 칸 가고, 끝난 것은 지우며 끝났다고 알린다. */

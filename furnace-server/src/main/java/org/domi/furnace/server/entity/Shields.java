@@ -75,7 +75,7 @@ public final class Shields {
     public static boolean isBlocking(Player p) {
         int ws = usingWindowSlot(p);
         if (ws < 0 || !isShield(p.inventory().get(ws))) return false;
-        return USE_DURATION - p.usingTicks >= BLOCK_DELAY;
+        return USE_DURATION - p.usingTicks >= p.vitals().shieldBlockingDelay();   // Paper: 플러그인이 바꿀 수 있는 지연
     }
 
     /** ShieldItem.use: 재사용 대기가 아니면 사용 시작(72000). */

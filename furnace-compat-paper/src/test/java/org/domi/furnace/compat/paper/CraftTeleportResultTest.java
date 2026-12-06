@@ -53,7 +53,7 @@ class CraftTeleportResultTest {
             assertTrue(owner(() -> pig.teleport(far)), "다른 region 으로도 옮기고 true(Paper 처럼 같은 월드면 moveTo, 틱 끝에 새 region 으로 넘어간다)");
             server.tick(2);
             assertTrue(owner(() -> world.getNearbyEntities(near, 1, 1, 1).stream().noneMatch(e -> e.getUniqueId().equals(pig.getUniqueId()))), "제자리에 남지 않는다");
-            assertThrows(IllegalArgumentException.class, () -> pig.teleport(null));
+            assertThrows(IllegalArgumentException.class, () -> pig.teleport((org.bukkit.Location) null));
         } finally {
             owner(() -> { pig.remove(); return null; });
         }
