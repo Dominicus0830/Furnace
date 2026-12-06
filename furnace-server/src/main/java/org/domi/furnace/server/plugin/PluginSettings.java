@@ -152,6 +152,10 @@ public record PluginSettings(boolean failFast, Path dataRoot, Map<String, Level>
         }
         // A15-05(R6 "둘 다 지원"): addDefault 기본값 트리의 구분자 — 켠 것만 남는다
         if (org.domi.furnace.server.config.OptionKeys.strictBool(p, PAPER_DEFAULT_SEPARATOR_KEY, false)) out.put(PAPER_DEFAULT_SEPARATOR_KEY, "true");
+        // Paper 서버 권한 파일(bukkit.yml settings.permissions-file · paper-global misc.load-permissions-yml-before-plugins) — 기본과 다른 것만
+        String permFile = p.getProperty(PERMISSIONS_FILE_KEY);
+        if (permFile != null && !permFile.strip().isEmpty() && !permFile.strip().equals("permissions.yml")) out.put(PERMISSIONS_FILE_KEY, permFile.strip());
+        if (!org.domi.furnace.server.config.OptionKeys.strictBool(p, PERMISSIONS_BEFORE_PLUGINS_KEY, true)) out.put(PERMISSIONS_BEFORE_PLUGINS_KEY, "false");
         // H7: NMS 변환 옵션(PluginFormat#transformer 의 settings 로도 넘어간다)
         if (org.domi.furnace.server.config.OptionKeys.strictBool(p, NMS_STRICT_KEY, false)) out.put(NMS_STRICT_KEY, "true");
         String vp = p.getProperty(NMS_VERSION_PACKAGE_KEY);
@@ -187,6 +191,11 @@ public record PluginSettings(boolean failFast, Path dataRoot, Map<String, Level>
         }
         return out;
     }
+
+    /** 호환 계층 서버 권한 파일 이름(Paper bukkit.yml settings.permissions-file, 기본 permissions.yml). */
+    public static final String PERMISSIONS_FILE_KEY = "plugins.compat.permissions-file";
+    /** permissions.yml 을 플러그인 권한보다 먼저 올리는가(Paper paper-global misc.load-permissions-yml-before-plugins, 기본 true). */
+    public static final String PERMISSIONS_BEFORE_PLUGINS_KEY = "plugins.compat.permissions-before-plugins";
 
     /** Spigot 이름 NMS 플러그인의 대응표: download(기본) | files | off (H7d). */
     public static final String SPIGOT_MAPPINGS_KEY = "plugins.compat.nms.spigot-mappings";

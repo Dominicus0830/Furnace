@@ -101,6 +101,46 @@ class PaperChatEventTest {
         }
     }
 
+    /**
+     * 낡은 동기 PlayerChatEvent: 옛 비동기 이벤트 결과(서식·내용)를 받아 주 스레드에서 불리고, 바꾼 서식·내용·받는 사람이 새 이벤트와 보내는 줄로 이어진다.
+     */
+    @Test
+    @SuppressWarnings("deprecation")
+    void legacySyncChatEventSitsBetweenLegacyAsyncAndModern() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            TestPlayer dana = server.join("Dana"), lee = server.join("Lee");
+            server.tick(2);
+            List<String> log = new CopyOnWriteArrayList<>();
+            listen(new Listener() {
+                @EventHandler
+                public void legacy(AsyncPlayerChatEvent e) {
+                    e.setFormat("[A] %1$s: %2$s");
+                    log.add("async");
+                }
+
+                @EventHandler
+                public void sync(org.bukkit.event.player.PlayerChatEvent e) {
+                    log.add("sync:" + e.getFormat() + ":" + e.getMessage() + ":" + Bukkit.isPrimaryThread() + ":" + e.getRecipients().size());
+                    e.setFormat("[S] %1$s: %2$s");
+                    e.setMessage(e.getMessage() + "?");
+                    e.getRecipients().removeIf(p -> p.getName().equals("Lee"));
+                }
+
+                @EventHandler
+                public void modern(AsyncChatEvent e) {
+                    log.add("modern:" + plain(e.message()) + ":" + e.viewers().size());
+                }
+            });
+            dana.chat("hey");
+            server.tick(2);
+            dana.sync();
+            lee.sync();
+            assertEquals(List.of("async", "sync:[A] %1$s: %2$s:hey:true:2", "modern:hey?:2"), log);
+            assertTrue(saw(dana, "[S] Dana: hey?"), dana.messageLines().toString());
+            assertFalse(saw(lee, "hey"), lee.messageLines().toString());
+        }
+    }
+
     /** 새 이벤트의 받는 사람마다 렌더러 — 뺀 사람은 받지 않고, 렌더러는 받는 사람을 안다. */
     @Test
     void viewerAwareRendererAndViewers() throws Exception {

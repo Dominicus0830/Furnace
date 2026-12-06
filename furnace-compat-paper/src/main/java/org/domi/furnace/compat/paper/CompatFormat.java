@@ -80,11 +80,21 @@ public final class CompatFormat implements PluginFormat {
     @Override
     public void worldsReady(org.domi.furnace.api.Furnace server) { Compat.revealWorldsAfterStartup(server); }
 
-    /** Paper CraftServer.enablePlugins(POSTWORLD): 플러그인을 다 켠 뒤 Bukkit·바닐라 기본 권한(bukkit.*·minecraft.*)을 올린다. 플러그인이 먼저 올린 같은 이름은 그대로 둔다. */
+    /** Paper CraftServer.enablePlugins(STARTUP): 설정이 켜져 있으면(기본) 플러그인을 켜기 전에 서버 권한 파일을 읽는다. */
+    @Override
+    public void beforePluginsEnable(org.domi.furnace.api.Furnace server) {
+        if (createdPlugin && CustomPermissions.beforePlugins()) CustomPermissions.load(org.bukkit.Bukkit.getServer());
+    }
+
+    /**
+     * Paper CraftServer.enablePlugins(POSTWORLD): 플러그인을 다 켠 뒤 Bukkit·바닐라 기본 권한(bukkit.*·minecraft.*)을 올리고, 설정이 꺼져 있으면
+     * 그다음 서버 권한 파일을 읽는다. 플러그인이 먼저 올린 같은 이름은 그대로 둔다.
+     */
     @Override
     public void pluginsEnabled(org.domi.furnace.api.Furnace server) {
         org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
         org.bukkit.craftbukkit.util.permissions.CraftDefaultPermissions.registerCorePermissions();
+        if (createdPlugin && !CustomPermissions.beforePlugins()) CustomPermissions.load(org.bukkit.Bukkit.getServer());
     }
 
     /** 기본 월드의 Bukkit 생성기·공급자(T-219, bukkit.yml worlds.<이름>.generator 자리). */

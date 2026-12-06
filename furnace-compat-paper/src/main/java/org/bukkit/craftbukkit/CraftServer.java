@@ -180,6 +180,44 @@ public final class CraftServer implements Server {
     @Override
     public PluginManager getPluginManager() { return Compat.pluginManager(); }
 
+    /** Paper reloadPermissions: 모두 지우고 permissions.yml(앞 또는 뒤)·플러그인 권한·Bukkit 기본 권한 순으로 다시 올린다. */
+    @Override
+    public void reloadPermissions() {
+        org.bukkit.plugin.SimplePluginManager pm = (org.bukkit.plugin.SimplePluginManager) getPluginManager();
+        pm.clearPermissions();
+        boolean before = org.domi.furnace.compat.paper.CustomPermissions.beforePlugins();
+        if (before) loadCustomPermissions();
+        for (org.bukkit.plugin.Plugin plugin : pm.getPlugins()) {
+            for (org.bukkit.permissions.Permission perm : plugin.getDescription().getPermissions()) {
+                try {
+                    pm.addPermission(perm);
+                } catch (IllegalArgumentException ex) {
+                    getLogger().log(java.util.logging.Level.WARNING, "Plugin " + plugin.getDescription().getFullName() + " tried to register permission '"
+                            + perm.getName() + "' but it's already registered", ex);
+                }
+            }
+        }
+        // Furnace 고유 플러그인의 권한도 지워졌으니 같은 자리에서 다시 올린다(Paper 에는 없는 종류 — 지운 채 두면 그 플러그인이 깨진다)
+        org.domi.furnace.api.Furnace furnace = org.domi.furnace.api.Furnace.server();
+        for (org.domi.furnace.api.plugin.FurnacePlugin fp : furnace.plugins().plugins()) {
+            if (fp instanceof org.domi.furnace.compat.paper.BukkitPluginAdapter) continue;
+            for (org.domi.furnace.api.permission.Permission perm : fp.description().permissions()) {
+                try {
+                    furnace.permissions().register(perm);
+                } catch (IllegalArgumentException ex) {
+                    getLogger().log(java.util.logging.Level.WARNING, "Plugin " + fp.description().fullName() + " tried to register permission '"
+                            + perm.name() + "' but it's already registered", ex);
+                }
+            }
+        }
+        if (!before) loadCustomPermissions();
+        org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
+        org.bukkit.craftbukkit.util.permissions.CraftDefaultPermissions.registerCorePermissions();
+    }
+
+    /** Paper loadCustomPermissions: 서버 권한 파일(bukkit.yml settings.permissions-file 자리, 기본 permissions.yml). 없으면 빈 파일을 만든다. */
+    private void loadCustomPermissions() { org.domi.furnace.compat.paper.CustomPermissions.load(this); }
+
     /**
      * Paper 의 playerView 처럼 고칠 수 없는 살아 있는 보기(A15-08): 받아 둔 컬렉션도 지금 접속자를 보이고, add·remove·clear 는
      * UnsupportedOperationException. 순회는 그때의 접속자 목록을 하나씩 어댑터로 바꾼다(목록을 미리 복사하지 않는다).

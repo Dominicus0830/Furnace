@@ -311,6 +311,7 @@ public final class PaperConfigImport {
             chunkUnload();
             ioThreads();
             itemValidation();
+            permissions();
             activationRange();
             entityHandles();
             worldGenerators();
@@ -439,6 +440,30 @@ public final class PaperConfigImport {
         }
 
         private static final int MAX_ITEM_LIMIT = 1_000_000;
+
+        /** bukkit.yml settings.permissions-file · paper-global misc.load-permissions-yml-before-plugins → 호환 계층 같은 뜻 키. */
+        private void permissions() {
+            Object file = val(BUKKIT, "settings.permissions-file");
+            if (file != null) {
+                String f = String.valueOf(file).strip();
+                if (f.isEmpty() || f.equals("permissions.yml")) {
+                    keptDefault(BUKKIT, "settings.permissions-file", file, "plugins.compat.permissions-file", "permissions.yml", Lang.t("paperimport.same-as-furnace-default"));
+                } else {
+                    imp(BUKKIT, "settings.permissions-file", file, "plugins.compat.permissions-file", f, Lang.t("paperimport.permissions-file-label"));
+                }
+            }
+            Object before = val(PAPER_GLOBAL, "misc.load-permissions-yml-before-plugins");
+            if (before != null) {
+                Boolean b = asBool(before);
+                if (b == null) {
+                    manual(PAPER_GLOBAL, "misc.load-permissions-yml-before-plugins", before, "plugins.compat.permissions-before-plugins", Lang.t("paperimport.not-a-bool"));
+                } else if (b) {
+                    keptDefault(PAPER_GLOBAL, "misc.load-permissions-yml-before-plugins", before, "plugins.compat.permissions-before-plugins", "true", Lang.t("paperimport.same-as-furnace-default"));
+                } else {
+                    imp(PAPER_GLOBAL, "misc.load-permissions-yml-before-plugins", before, "plugins.compat.permissions-before-plugins", "false", Lang.t("paperimport.permissions-before-plugins-label"));
+                }
+            }
+        }
 
         private void itemValidation() {
             itemLimit("item-validation.display-name", "limits.item.display-name", 8192, Lang.t("paperimport.limits-item-display-name"));

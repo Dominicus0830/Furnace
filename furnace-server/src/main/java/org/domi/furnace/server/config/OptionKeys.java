@@ -134,6 +134,8 @@ public final class OptionKeys {
             new Option("plugins.compat.nms.spigot-mappings.files", "text", ""),
             new Option("plugins.chunk-tickets.max-per-plugin", "number", "16384"),
             new Option("plugins.compat.config.paper-default-separator", "ON/OFF", "false"),
+            new Option("plugins.compat.permissions-file", "text", "permissions.yml"),
+            new Option("plugins.compat.permissions-before-plugins", "ON/OFF", "true"),
             new Option("plugins.async-threads", "text", "platform"),
             new Option("plugins.compat.scheduler.async-threads", "text", "platform"),
             new Option("plugins.compat.libraries", "text", "needed"),

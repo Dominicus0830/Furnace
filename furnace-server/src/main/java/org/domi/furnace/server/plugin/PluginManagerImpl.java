@@ -111,6 +111,7 @@ public final class PluginManagerImpl implements PluginManager {
         failures.addAll(boot.failures());   // 찾기·순서·api-version·부트스트랩 단계 실패
         boot.worldsPhase(host, true);       // 형식 어댑터가 onLoad·STARTUP 동안 월드를 감춘다(Paper 는 그때 월드가 없다) — enableAll 이 드러낸다
         worldsPending = true;
+        enablePending = true;
         for (PluginBootstrapper.Prepared p : List.copyOf(boot.prepared())) load(p);
         failFastCheck("plugin.stage-load");
     }
@@ -270,6 +271,9 @@ public final class PluginManagerImpl implements PluginManager {
     /** loadAll 이 형식 어댑터에게 월드를 감추라고 알렸고 아직 드러내라고 알리지 않았다. */
     private volatile boolean worldsPending;
 
+    /** loadAll 뒤 아직 시작 켜기를 시작하지 않았다(형식 어댑터의 "켜기 직전" 몫을 한 번만 부른다). */
+    private volatile boolean enablePending;
+
     /**
      * 불러온 플러그인을 순서대로 켠다. 형식 어댑터가 "기본 월드 전에 켠다"고 한 플러그인(Bukkit {@code load: STARTUP})을 Bukkit 처럼 먼저
      * 순서대로 켜고, {@link org.domi.furnace.api.plugin.PluginFormat#worldsReady} 를 알린 뒤 나머지를 켠다.
@@ -288,6 +292,10 @@ public final class PluginManagerImpl implements PluginManager {
      */
     public void enableBeforeWorlds() {
         PluginBootstrapper b = boot;
+        if (b != null && enablePending) {
+            enablePending = false;
+            b.beforePluginsEnable(host);   // 형식 어댑터의 "켜기 직전" 몫(Paper permissions.yml 먼저 읽기)
+        }
         if (b != null) for (Loaded l : plugins) if (b.enablesBeforeWorlds(l.description())) enable(l);
     }
 
