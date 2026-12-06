@@ -13,6 +13,8 @@ public final class CommandProbe {
     public static volatile String rewriteSign;
     /** 채팅으로 친 명령을 PlayerCommandPreprocessEvent 에서 취소할지. */
     public static volatile boolean cancelChat;
+    /** 플러그인이 시험에 건네는 객체 하나(예: 사건이 끝난 뒤의 등록기). */
+    public static volatile Object handle;
 
     private CommandProbe() {}
 
@@ -21,5 +23,6 @@ public final class CommandProbe {
         cancelSign = false;
         rewriteSign = null;
         cancelChat = false;
+        handle = null;
     }
 }

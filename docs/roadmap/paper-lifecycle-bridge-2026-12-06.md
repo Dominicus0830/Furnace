@@ -1,0 +1,106 @@
+# Paper 수명주기 API 다리 설계 (2026-12-06)
+
+상태: 1단계 구현(이 문서와 같은 PR). 2~4단계는 계획.
+
+## 0. 왜
+
+러너 호환 보고서(`compat-h4-report-c0008f807`)에서 Paper 수명주기 API 를 가리키는 표본 jar 가 약 20개다
+(`LifecycleEventManager` 20개, `Commands` 19개, `BootstrapContext` 13개, `PluginBootstrap` 8개, `PluginLoader` 7개).
+그중 ClickMobs·ClickVillagers·CustomPlayerModels·SmartSpawner 4개는 `onEnable` 에서
+`getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, …)` 를 부르다 `LifecycleEventType` 클래스가 없어 아예 안 켜진다.
+네 jar 를 바이트코드로 보면 모두 같은 틀이다: COMMANDS 처리기 안에서 `event.registrar().register(Commands.literal(…)…build())`.
+기본 인자(`StringArgumentType`·`IntegerArgumentType`·`BoolArgumentType`·`FloatArgumentType`·`DoubleArgumentType`)를 쓰고,
+뒤의 두 jar 는 `ArgumentTypes.player()` 도 쓴다. CustomPlayerModels 는 `registrar().getDispatcher().register(…)` 로도 올린다.
+
+## 1. Paper 1.21.1 동작(원문: Paper `33ff3dff` 의 `Add-Lifecycle-Event-system`·`Brigadier-based-command-API` 패치)
+
+### 1.1 수명주기 사건
+- `LifecycleEventOwner` = `Plugin`(모든 JavaPlugin) 또는 `BootstrapContext`(paper-plugin.yml 부트스트래퍼). `getPluginMeta()` 만 있다.
+- `JavaPlugin` 은 만들 때 `Bukkit.getUnsafe().createPluginLifecycleEventManager(this, () -> allowsLifecycleRegistration)` 로 관리자를 갖는다.
+  `allowsLifecycleRegistration` 은 처음 true, `setEnabled(true)` 가 `onEnable()` 을 부른 뒤 **finally 에서 false**. 그 뒤 등록하면
+  `IllegalStateException("Cannot register lifecycle event handlers")`. 부트스트랩 문맥도 `bootstrap()` 이 끝나면 잠긴다.
+- 사건 종류 두 가지: `Monitorable`(감시 처리기는 맨 뒤, 나머지는 등록 순) · `Prioritizable`(정수 우선순위 오름차순, 같으면 등록 순, 감시는 맨 뒤).
+  처리기 설정은 `newHandler(h)` 로 만든 뒤 `.priority(n)`·`.monitor()`.
+- 주인 검사: 사건 종류마다 받는 주인 클래스가 있다. 다른 주인으로 등록하면 `IllegalArgumentException("You cannot register the lifecycle event '<이름>' on <주인>")`.
+- 부르기: 주인 조건(예: `Plugin.class::isInstance`)을 통과한 처리기만 차례로. 처리기가 던지면
+  `RuntimeException("Could not run '<이름>' lifecycle event handler from <표시 이름>")` 으로 감싸 **던진다**(남은 처리기는 안 돈다).
+  다 돌고 나면 `invalidate()` — 등록기를 그 뒤에 쓰면 오류.
+- 플러그인을 끄면 그 플러그인의 처리기를 모두 지운다(`unregisterAllEventHandlersFor`).
+- 부트스트랩 문맥에서 다시 불리는 사건(COMMANDS 등)을 등록하면 `/reload`(Bukkit 플러그인 리로드)가 막힌다.
+
+### 1.2 COMMANDS 와 `Commands` 등록기
+- `LifecycleEvents.COMMANDS` = `Prioritizable<LifecycleEventOwner, ReloadableRegistrarEvent<Commands>>`, 이름 `"commands"`.
+- 언제 불리나:
+  - 일반 플러그인(`Plugin` 주인): `enablePlugins(POSTWORLD)` 직후, `ServerLoadEvent` 직전. 원인 `INITIAL`. Bukkit `/reload` 때도(원인 `RELOAD`).
+  - 데이터 팩 `/reload`(minecraft:reload): 바닐라가 명령 트리를 새로 만들고 Bukkit 명령을 옮긴 뒤 다시 부른다(원인 `RELOAD`).
+  - 부트스트랩 주인: 바닐라 `Commands` 를 만들 때(첫 데이터 팩 읽기) 먼저. 원인은 서버가 없으면 `INITIAL`.
+- 처리기가 돌 때 등록기의 "지금 주인"이 그 처리기의 주인이다. `register(node, 설명, 별칭)` 은 그 주인의 `PluginMeta` 로 올린다.
+- 올리는 규칙(`PaperCommands.registerWithFlags`):
+  1. 이름공간 = 플러그인 이름 소문자(공백 그대로). 루트 노드 `"<ns>:<label>"` 에 플러그인 트리를 그대로(자식·실행·요구 조건) 단다 — 이것이 본체.
+  2. `<label>` 은 본체로 가는 **리다이렉트 노드**(본체가 자식이 없거나 `FLATTEN_ALIASES` 면 자식을 복사한 노드). 덮어쓰기=true.
+  3. 별칭 `<a>`·`<ns>:<a>` 도 같은 방식, 덮어쓰기=false(단 바닐라 명령은 늘 덮어쓴다).
+  4. 같은 이름이 이미 있으면: 바닐라 명령이면 지우고 올림, 다른 플러그인 명령이면 덮어쓰기일 때만 올림.
+  5. 돌려주는 값 = 실제로 올라간 이름 집합.
+- `register(label, 설명, 별칭, BasicCommand)` = `literal(label).requires(canUse(sender)).executes(빈 인자).then(argument("args", greedyString()).suggests(…).executes(…))`.
+  인자는 `StringUtils.split(args, ' ')`(빈 칸 버림), 자동완성은 끝 빈 칸이면 빈 인자를 하나 더한다. 오프셋은 마지막 빈 칸 다음.
+- 인자 타입 변환(`ApiMirrorRootNode`): Brigadier 기본 6종은 그대로, `CustomArgumentType` 은 클라이언트에 `getNativeType()` 를 보이고 읽기는 사용자 타입,
+  `ArgumentTypes.*` 은 바닐라 타입, 그 밖은 `IllegalArgumentException("Custom unknown argument type was passed, should be wrapped inside an CustomArgumentType.")`.
+  사용자 타입이 `listSuggestions` 를 덮어쓰면 그 노드는 서버에 자동완성을 묻는다(ask_server).
+- `getDispatcher()` 는 무효 상태(사건 밖)면 `IllegalStateException("cannot access the dispatcher in this context")`. 돌려주는 디스패처의 루트에 `addChild` 하면
+  바닐라 트리로 변환돼 올라간다(이 길은 별칭·이름공간 없이 그 이름 하나만).
+- 실행 출처: 바닐라 `CommandSourceStack`(= Paper `CommandSourceStack`). `getSender()` 는 원래 보낸 쪽, `getExecutor()` 는 `execute as` 로 바뀐 엔티티, `getLocation()` 은 위치·시선·월드.
+
+## 2. Furnace 구조
+
+### 2.1 원칙
+- 플러그인이 만든 Brigadier 트리(진짜 `com.mojang.brigadier`, 공유 라이브러리 묶음)를 **서버 명령 트리의 진짜 노드로 변환**한다 — Paper 의 `ApiMirrorRootNode` 와 같은 방식.
+  그래서 `/execute as @a run <플러그인 명령>`, 리다이렉트, 클라이언트 쪽 구문 강조·자동완성이 바닐라 명령과 같은 길을 탄다.
+- 어댑터 경계: 서버는 호환 계층을 모른다. 호환 계층은 `furnace-api` 의 `CommandBuilder`(중립 트리 명세)로 서버에 올린다. 그래서 API 를 넓힌다(2.2).
+- 읽기(parse)는 플러그인 쪽 진짜 Brigadier 가 한다(`ArgumentType.parse(StringReader)`). 서버는 같은 입력·커서를 넘겨 받고 결과 값과 커서를 돌려받는다.
+  오류 문구는 플러그인 Brigadier 의 기본 예외(이미 `BrigadierExceptions.furnaceInstall()` 로 바닐라 번역 키로 바뀜)를 그대로 Text 로 옮긴다.
+
+### 2.2 API 확장(`org.domi.furnace.api.command`)
+- `CommandBuilder.ArgType`: `longInt`·`floating` 추가(Brigadier long·float), `custom(client, parser)` — 클라이언트에 보일 타입 + 서버 밖 읽개.
+- `CommandBuilder`: `redirect(target)`·`redirect(target, modifier)`·`fork(target, modifier)`, `requiresSource(Predicate<CommandSourceView>)`,
+  `suggests(ContextSuggester)`(문맥·범위 있는 자동완성, 클라이언트는 서버에 묻는다).
+- `CommandBuilder.Context`: `source()`(위치·시선·월드·실행 엔티티), `argument(name)` 원값, `nodes()`(지나온 노드와 범위), `range()`, `child()`.
+- `CommandSourceView`: 보낸 쪽·월드·좌표·시선·실행 엔티티. 리다이렉트 수정자가 돌려준 출처를 서버가 다시 알아본다.
+- `CommandParseException`(RuntimeException): 문구(Text)·입력·커서. 서버는 자기 `CommandSyntaxException` 으로 바꿔 바닐라와 같은 빨간 오류·"<--[HERE]" 줄을 낸다.
+- `CommandRegistry.rootKind(name)`·`addRoot(plugin, root)`·`removeRoot(plugin, name)`: 호환 계층이 Paper `registerIntoDispatcher` 규칙(바닐라는 늘 덮어씀, 플러그인 명령은 덮어쓰기일 때만)을
+  그대로 돌리고, 서버는 Brigadier `addChild` 합치기만 한다. 같은 명세는 같은 노드(정체 캐시)라 리다이렉트 대상이 하나로 모인다.
+
+### 2.3 호환 계층
+- `io.papermc.paper.plugin.lifecycle.event.**`, `Plugin#getLifecycleManager`,
+  `JavaPlugin` 잠금, `UnsafeValues#createPluginLifecycleEventManager`.
+- `PaperCommands`(등록기): 플러그인 쪽 진짜 `CommandDispatcher` 의 루트를 거울 루트로 둔다. 거울 루트 `addChild` → 변환 → `registerRoot`.
+- 변환기: 플러그인 노드 → `CommandBuilder`(정체 지도로 리다이렉트·순환 처리). 실행 때 서버 문맥 → 플러그인 `CommandContext`(인자·노드·범위·자식) 를 다시 지어
+  플러그인 `Command.run` 을 부른다. 출처는 NMS shim `CommandSourceStack`(= Paper `PaperCommandSourceStack`)에 위치·시선·월드·실행 엔티티를 실은 것.
+- 스레드: 실행은 서버 명령 큐(전역 스레드)에서 `PrimaryThread` 표시 안. 자동완성은 옛 명령처럼 전역으로 넘겨 기다린다(시간 제한, 넘으면 빈 목록).
+- 플러그인 읽개가 `RuntimeException` 을 던지면 서버는 오류를 남기고 바닐라 `command.failed` 구문 오류로 바꾼다(서버 명령 스레드를 깨지 않음).
+- 공유 라이브러리: `io/papermc/paper/command/brigadier/` 를 쓰는 jar 도 brigadier 묶음을 받게 한다(등록기는 Brigadier 를 늘 쓴다).
+
+### 2.4 의도한 차이(Paper 와 다름)
+- **처리기 예외에 서버를 멈추지 않는다.** Paper 는 COMMANDS 처리기가 던지면 서버 시작이 실패한다. Furnace 는 같은 문구로 오류를 남기고 다음 처리기를 돈다
+  (도미니코 기본 방침 "플러그인을 실패시키지 않는 쪽". 결정 기록 `docs/user-todo/entries/2026-12-06-paper-lifecycle-handler-errors.md`).
+- 플러그인을 끄면 그 명령을 트리에서 뺀다(Furnace 다른 명령과 같다, 개발 모드 핫 리로드). Paper 는 남겨 둔다.
+
+## 3. 단계
+
+| 단계 | 내용 | 표본에서 풀리는 것 |
+|---|---|---|
+| 1 (이 PR) | 수명주기 코어 전부, COMMANDS(INITIAL), `Commands` 등록기(노드·BasicCommand·getDispatcher·플래그), 기본 6타입, `CustomArgumentType`(기본 타입 위), 리다이렉트·포크 | ClickMobs·ClickVillagers 켜짐, 나머지 둘은 플레이어 인자 명령만 빠짐 |
+| 2 | `ArgumentTypes`(바닐라 인자: 엔티티·플레이어 선택자, 좌표, 월드, 아이템, 블록 상태, 글 …)·`*Resolver`, `MessageComponentSerializer`, `CommandRegisteredEvent`, Bukkit 명령 지도에 보이기(`PluginVanillaCommandWrapper`), 데이터 팩 `/reload` 때 RELOAD 다시 부르기 | SmartSpawner·CustomPlayerModels 전체 |
+| 3 | paper-plugin.yml `bootstrapper`·`loader`: `PluginBootstrap`·`BootstrapContext`·`PluginProviderContext`·`PluginLoader`·`PluginClasspathBuilder`·`MavenLibraryResolver`·`JarLibrary`, 부트스트랩 주인 COMMANDS | PlasmoVoice 등 |
+| 4 | `LifecycleEvents.TAGS`(태그 등록기), `RegistryEvents`(레지스트리 고치기·얼리기 사건) | 마법 부여 추가 플러그인 등 |
+
+1단계에서 `LifecycleEvents` 에는 COMMANDS 만 둔다. TAGS 는 실제로 태그를 고치는 길이 생기는 4단계에서 넣는다(부르지 않는 껍데기 상수는 만들지 않는다).
+바닐라 루트(`getDispatcher().getRoot().getChild("tp")`)를 플러그인 쪽에서 보는 그림자 노드도 2단계 — 1단계 거울 루트의 `getChildren`·`getChild` 는 그 등록기로 넣은 노드만 보인다.
+`BootstrapContext`·`PluginBootstrap` 형식은 3단계에서 실행과 함께 넣는다(부르는 길 없는 형식만 먼저 두지 않음).
+서버가 다 켜진 뒤 늦게 켜진 플러그인(핫 리로드)은 COMMANDS 를 받지 못한다 — Paper 도 같고, RELOAD 원인으로 다시 부르는 것은 2단계.
+
+구현 메모: 처리기를 지울 때(플러그인 끄기) 비감시 삽입 위치(`nonMonitorIdx`)를 같이 줄인다 — 줄이지 않으면 다시 넣는 처리기가 감시 뒤에 붙는다.
+
+## 4. 시험
+- 수명주기: 우선순위·감시 순서, 주인 검사, 잠금(onEnable 뒤), 끄면 지움, 처리기 예외.
+- 명령: 진짜 Brigadier 모양의 대역(시험 전용 `src/brigadier`)으로 트리를 만들어 서버 디스패처로 실행·오류·자동완성·트리 패킷(이름·리다이렉트·ask_server)·`execute run` 까지.
+- 실제 jar: 러너 `runner-verify`(호환 보고서 0절) — ClickMobs·ClickVillagers 가 ENABLED 로 바뀌는지.
