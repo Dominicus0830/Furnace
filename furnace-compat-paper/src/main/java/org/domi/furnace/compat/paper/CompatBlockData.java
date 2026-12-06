@@ -9,9 +9,9 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
 
 /** Furnace BlockData(종류 + 이름 기반 속성) 위의 Bukkit BlockData. NMS 상태와는 상태 번호로 오간다({@link CraftBlockData}). */
-public final class CompatBlockData extends CraftBlockData {
+public class CompatBlockData extends CraftBlockData {
 
-    private final org.domi.furnace.api.world.BlockData data;
+    private org.domi.furnace.api.world.BlockData data;
     /** 문자열에서 만들었으면 사용자가 적은 속성 이름, 세상에서 읽었으면 null(모두 적힘). */
     private final Set<String> specified;
 
@@ -22,6 +22,105 @@ public final class CompatBlockData extends CraftBlockData {
 
     public org.domi.furnace.api.world.BlockData furnace() { return data; }
 
+    // ---- 종류별 하위 인터페이스(Ageable·Directional 등)가 쓰는 속성 접근. 속성 이름은 바닐라 이름이다. ----
+
+    private static final java.util.Map<String, Class<? extends CompatBlockData>> SUBCLASSES = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.atomic.AtomicInteger GENERATED = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** 속성 이름 → 붙일 Bukkit 인터페이스. 속성이 있는 블록만 그 인터페이스가 된다(instanceof 로 종류를 가르는 플러그인이 맞게). */
+    private static final java.util.Map<String, Class<?>> ROLE = java.util.Map.ofEntries(
+            java.util.Map.entry("age", org.bukkit.block.data.Ageable.class),
+            java.util.Map.entry("facing", org.bukkit.block.data.Directional.class),
+            java.util.Map.entry("level", org.bukkit.block.data.Levelled.class),
+            java.util.Map.entry("lit", org.bukkit.block.data.Lightable.class),
+            java.util.Map.entry("powered", org.bukkit.block.data.Powerable.class),
+            java.util.Map.entry("waterlogged", org.bukkit.block.data.Waterlogged.class),
+            java.util.Map.entry("half", org.bukkit.block.data.Bisected.class),
+            java.util.Map.entry("open", org.bukkit.block.data.Openable.class),
+            java.util.Map.entry("rotation", org.bukkit.block.data.Rotatable.class),
+            java.util.Map.entry("axis", org.bukkit.block.data.Orientable.class),
+            java.util.Map.entry("snowy", org.bukkit.block.data.Snowable.class));
+
+    /** 종류에 맞는 하위 클래스로 만든다(없으면 이 클래스 그대로). */
+    static CompatBlockData make(org.domi.furnace.api.world.BlockData data, Set<String> specified) {
+        Class<? extends CompatBlockData> c = SUBCLASSES.computeIfAbsent(data.type(), t -> subclassFor(t, data));
+        if (c == CompatBlockData.class) return new CompatBlockData(data, specified);
+        try {
+            return c.getDeclaredConstructor(org.domi.furnace.api.world.BlockData.class, Set.class).newInstance(data, specified);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("BlockData subclass " + c, e);
+        }
+    }
+
+    private static Class<? extends CompatBlockData> subclassFor(String type, org.domi.furnace.api.world.BlockData sample) {
+        java.util.TreeSet<String> ifaces = new java.util.TreeSet<>();
+        var info = Compat.furnace().blockTypes().get(type);
+        for (var e : ROLE.entrySet()) {
+            if (!sample.properties().containsKey(e.getKey())) continue;
+            if (e.getKey().equals("half")) {
+                var vals = info.flatMap(t -> t.property("half")).map(pi -> pi.values()).orElse(java.util.List.of());
+                if (!(vals.contains("top") || vals.contains("upper"))) continue;
+            }
+            ifaces.add(e.getValue().getName().replace('.', '/'));
+        }
+        if (ifaces.isEmpty()) return CompatBlockData.class;
+        String self = "org/domi/furnace/compat/paper/CompatBlockData$G" + GENERATED.incrementAndGet();
+        String sup = "org/domi/furnace/compat/paper/CompatBlockData";
+        org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
+        cw.visit(org.objectweb.asm.Opcodes.V21, org.objectweb.asm.Opcodes.ACC_FINAL | org.objectweb.asm.Opcodes.ACC_SYNTHETIC, self, null, sup, ifaces.toArray(new String[0]));
+        String desc = "(Lorg/domi/furnace/api/world/BlockData;Ljava/util/Set;)V";
+        var mv = cw.visitMethod(0, "<init>", desc, null, null);
+        mv.visitCode();
+        mv.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
+        mv.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 1);
+        mv.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 2);
+        mv.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL, sup, "<init>", desc, false);
+        mv.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+        mv.visitMaxs(3, 3);
+        mv.visitEnd();
+        cw.visitEnd();
+        try {
+            @SuppressWarnings("unchecked")
+            Class<? extends CompatBlockData> c = (Class<? extends CompatBlockData>) java.lang.invoke.MethodHandles.lookup().defineClass(cw.toByteArray());
+            return c;
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("BlockData subclass " + self, e);
+        }
+    }
+
+    /** 속성 값 문자열. 이 블록에 없으면 IllegalStateException. */
+    public String rawProp(String name) {
+        String v = data.properties().get(name);
+        if (v == null) throw new IllegalStateException(data.type() + " has no property " + name);
+        return v;
+    }
+
+    public java.util.List<String> propValues(String name) {
+        return Compat.furnace().blockTypes().get(data.type()).flatMap(t -> t.property(name)).map(pi -> pi.values()).orElse(java.util.List.of());
+    }
+
+    public void setRawProp(String name, String value) {
+        var pi = Compat.furnace().blockTypes().get(data.type()).flatMap(t -> t.property(name));
+        if (pi.isEmpty() || !pi.get().accepts(value)) throw new IllegalArgumentException("Cannot set property " + name + " of " + data.type() + " to " + value);
+        Map<String, String> all = new TreeMap<>(data.properties());
+        all.put(name, value);
+        data = new org.domi.furnace.api.world.BlockData(data.type(), all);
+    }
+
+    public int intProp(String name) { return Integer.parseInt(rawProp(name)); }
+
+    public void setIntProp(String name, int value) { setRawProp(name, Integer.toString(value)); }
+
+    public int maxProp(String name) {
+        int max = Integer.MIN_VALUE;
+        for (String v : propValues(name)) max = Math.max(max, Integer.parseInt(v));
+        return max;
+    }
+
+    public boolean boolProp(String name) { return Boolean.parseBoolean(rawProp(name)); }
+
+    public void setBoolProp(String name, boolean value) { setRawProp(name, Boolean.toString(value)); }
+
     @Override
     public org.bukkit.block.BlockState createBlockState() {
         return CompatBlockStates.create(null, new org.domi.furnace.api.world.BlockPos(0, 0, 0), of(data));
@@ -30,7 +129,7 @@ public final class CompatBlockData extends CraftBlockData {
     /** Material 의 기본 상태. 블록이 아니면 IllegalArgumentException. */
     public static BlockData create(Material material) {
         Objects.requireNonNull(material, "Material cannot be null");
-        return new CompatBlockData(defaultOf(material), Set.of());
+        return make(defaultOf(material), Set.of());
     }
 
     /** "oak_stairs[facing=north]" 같은 문자열(종류 앞 minecraft: 는 생략 가능) — 적지 않은 속성은 기본값. 잘못이면 IllegalArgumentException. */
@@ -72,17 +171,17 @@ public final class CompatBlockData extends CraftBlockData {
             if (!info.get().accepts(e.getValue())) throw new IllegalArgumentException("Could not parse data: " + e.getValue() + " is not a value of " + type + "[" + e.getKey() + "]");
             all.put(e.getKey(), e.getValue());
         }
-        return new CompatBlockData(new org.domi.furnace.api.world.BlockData(type, all), Set.copyOf(given.keySet()));
+        return make(new org.domi.furnace.api.world.BlockData(type, all), Set.copyOf(given.keySet()));
     }
 
-    public static BlockData of(org.domi.furnace.api.world.BlockData data) { return new CompatBlockData(data, null); }
+    public static BlockData of(org.domi.furnace.api.world.BlockData data) { return make(data, null); }
 
     /** NMS 상태 → 모든 속성이 적힌 BlockData. */
     public static CompatBlockData ofState(net.minecraft.world.level.block.state.BlockState state) {
         Objects.requireNonNull(state, "state");
         int id = state.furnaceStateId();
         var d = Compat.furnace().blockTypes().byStateId(id).orElseThrow(() -> new IllegalStateException("state id unknown to the server " + id));
-        return new CompatBlockData(d, null);
+        return make(d, null);
     }
 
     @Override
@@ -117,7 +216,7 @@ public final class CompatBlockData extends CraftBlockData {
     }
 
     @Override
-    public CompatBlockData clone() { return new CompatBlockData(data, specified); }
+    public CompatBlockData clone() { return make(data, specified); }
 
     @Override
     public boolean equals(Object o) { return o instanceof CompatBlockData b && b.data.equals(data); }
