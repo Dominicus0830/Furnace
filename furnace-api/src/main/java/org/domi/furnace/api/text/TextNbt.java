@@ -131,6 +131,8 @@ final class TextNbt {
                     Map<String, Object> it = new HashMap<>();
                     it.put("id", si.item());
                     if (si.count() != 1) it.put("count", si.count());
+                    Object comps = componentsTag(si.components());
+                    if (comps != null) it.put("components", comps);   // HoverEvent.ItemStackInfo: 빈 패치면 빠진다
                     h.put("contents", it);
                 }
                 case HoverEvent.ShowEntity se -> {
@@ -179,6 +181,38 @@ final class TextNbt {
             }
         }
         return new ListTag(COMPOUND, wrapped);
+    }
+
+    /** show_item 의 컴포넌트 패치(SNBT) → 태그 트리. 없거나 빈 묶음·읽을 수 없는 글이면 null. */
+    static Object componentsTag(String snbt) {
+        if (snbt == null || snbt.isBlank()) return null;
+        Object v;
+        try {
+            v = org.domi.furnace.api.nbt.Snbt.parse(snbt);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (!(v instanceof org.domi.furnace.api.nbt.NbtCompound c) || c.keys().isEmpty()) return null;
+        return fromNbt(c);
+    }
+
+    /** API NBT 값 → 이 인코더의 태그 트리(묶음은 HashMap, 리스트는 ListTag, 배열은 배열 태그). */
+    private static Object fromNbt(Object v) {
+        return switch (v) {
+            case org.domi.furnace.api.nbt.NbtCompound c -> {
+                Map<String, Object> m = new HashMap<>();
+                for (var e : c.entries()) m.put(e.getKey(), fromNbt(e.getValue()));
+                yield m;
+            }
+            case org.domi.furnace.api.nbt.NbtList l -> {
+                List<Object> items = new ArrayList<>(l.size());
+                for (Object o : l.values()) items.add(fromNbt(o));
+                yield new ListTag((byte) l.elementType().id(), items);
+            }
+            case byte[] a -> new ListTag(BYTE_ARRAY, List.of(a));
+            case long[] a -> new ListTag(LONG_ARRAY, List.of(a));
+            default -> v;   // 수·문자열·int[]
+        };
     }
 
     private static boolean isWrapper(Map<?, ?> c) { return c.size() == 1 && c.containsKey(""); }

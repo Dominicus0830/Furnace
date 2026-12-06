@@ -581,7 +581,10 @@ public class Fox extends Animal {
                 fox.level.addFreshEntity(child);
                 fox.broadcastEntityEvent((byte) 18);
                 if (fox.level.gameRule("doMobLoot")) {
-                    fox.level.addFreshEntity(new ExperienceOrb(fox.level, fox.level.nextEntityId(), fox.x(), fox.y(), fox.z(), fox.random.nextInt(7) + 1));
+                    Player cause = fox.loveCausePlayer();   // Paper: 내 사랑 원인, 없으면 짝의 — 출처는 새끼
+                    if (cause == null) cause = other.loveCausePlayer();
+                    fox.level.addFreshEntity(new ExperienceOrb(fox.level, fox.level.nextEntityId(), fox.x(), fox.y(), fox.z(), fox.random.nextInt(7) + 1,
+                            ExperienceOrb.BREED, ExperienceOrb.uuidOf(cause), child.uuid()));
                 }
             }
         }

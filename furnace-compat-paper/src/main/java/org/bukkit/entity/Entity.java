@@ -143,6 +143,21 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     boolean isSilent();
 
+    /** 남은 불 틱(Paper: 바닐라 Entity.getRemainingFireTicks). */
+    int getFireTicks();
+
+    /** 남은 불 틱을 그대로 넣는다(Paper: setRemainingFireTicks — 불 면역·이벤트를 보지 않는다). */
+    void setFireTicks(int ticks);
+
+    /** 명령 태그(/tag). Paper 처럼 이 집합에 더하고 빼면 엔티티 태그가 바뀐다. */
+    java.util.Set<String> getScoreboardTags();
+
+    /** 태그를 붙인다(이미 있거나 1024 개면 false). */
+    boolean addScoreboardTag(String tag);
+
+    /** 태그를 뗀다. 있었으면 true. */
+    boolean removeScoreboardTag(String tag);
+
     void setSilent(boolean flag);
 
     /** 발광(NBT Glowing 태그 또는 발광 효과). */

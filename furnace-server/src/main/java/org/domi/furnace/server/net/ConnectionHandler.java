@@ -3244,7 +3244,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         /** 숫돌 등: 블록 가운데에 경험치 구슬. */
                         @Override public void awardExperience(int amount) {
                             var region = org.domi.furnace.server.world.MenuBlockContext.current();
-                            if (region != null) region.level().awardExperience(x + 0.5, y + 0.5, z + 0.5, amount);
+                            if (region != null) region.level().awardExperience(x + 0.5, y + 0.5, z + 0.5, amount,
+                                    org.domi.furnace.server.entity.ExperienceOrb.GRINDSTONE, p.uuid(), null);
                         }
 
                         @Override public int nextInt(int bound) {
@@ -3473,7 +3474,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         /** 경험치 구슬을 플레이어 자리에 낸다(화로 꺼내기 — 바닐라 createExperience(player.position())). */
         @Override public void awardExperience(int amount) {
             double px = p.x(), py = p.y(), pz = p.z();
-            world.runAt(px, pz, region -> region.level().awardExperience(px, py, pz, amount));
+            java.util.UUID who = p.uuid();
+            world.runAt(px, pz, region -> region.level().awardExperience(px, py, pz, amount, org.domi.furnace.server.entity.ExperienceOrb.FURNACE, who, null));
         }
 
         /** Bundle 소리: 본인은 빼고(클라이언트가 직접 낸다), 높이는 0.8 + 레벨 난수 × 0.4. */

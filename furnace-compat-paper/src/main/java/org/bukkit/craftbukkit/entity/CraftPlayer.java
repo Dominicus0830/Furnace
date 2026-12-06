@@ -1176,4 +1176,21 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public void setStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int newValue) { org.domi.furnace.compat.paper.BukkitStatistics.set(getUniqueId(), statistic, entityType, newValue); }
+
+    // ---- 불·명령 태그(플레이어는 상태 손잡이가 없어 Furnace Player 로)
+
+    @Override
+    public int getFireTicks() { return handle.fireTicks(); }
+
+    @Override
+    public void setFireTicks(int ticks) { handle.setFireTicks(ticks); }
+
+    @Override
+    public boolean addScoreboardTag(String tag) { return handle.addTag(tag); }
+
+    @Override
+    public boolean removeScoreboardTag(String tag) { return handle.removeTag(tag); }
+
+    @Override
+    protected java.util.Set<String> scoreboardTagsNow() { return handle.tags(); }
 }

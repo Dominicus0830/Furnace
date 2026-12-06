@@ -1097,7 +1097,7 @@ public final class PlayerVitals {
         player.removeEntitiesOnShoulder();   // ServerPlayer.die: 어깨의 몹을 내려놓는다
         DeathListener l = deathListener;
         if (l != null) l.onDeath(outcome.keepInventory(), outcome.drops(), loot, outcome.itemsToKeep());
-        onOwnerThread(() -> dropDeathExperience(death));   // dropAllDeathLoot 의 dropExperience(전리품 다음). 관전자는 기본 0 이라 구슬이 없다.
+        onOwnerThread(() -> dropDeathExperience(death, player.uuid()));   // dropAllDeathLoot 의 dropExperience(전리품 다음). 관전자는 기본 0 이라 구슬이 없다.
         var board = player.scoreboard();   // 바닐라 ServerPlayer.die: deathCount 기준 +1
         if (board != null) board.incrementCriteria(player, org.domi.furnace.server.scores.ObjectiveCriteria.DEATH_COUNT);
         Targetable killer = player.getKillCredit();
@@ -1222,9 +1222,9 @@ public final class PlayerVitals {
     }
 
     /** LivingEntity.dropExperience(isAlwaysExperienceDropper = true): 이미 촉매가 가져가지 않았으면 죽은 자리에 구슬로 낸다. */
-    private static void dropDeathExperience(Death d) {
+    private static void dropDeathExperience(Death d, java.util.UUID self) {
         if (d.consumed || d.level == null || d.experience <= 0) return;
-        ExperienceOrb.award(d.level, d.x, d.y, d.z, d.experience);
+        ExperienceOrb.award(d.level, d.x, d.y, d.z, d.experience, ExperienceOrb.PLAYER_DEATH, ExperienceOrb.uuidOf(d.causing), self);
     }
 
     /** 플레이어 소유 스레드에서 실행(region 에 붙은 적 없는 시험 플레이어는 바로). 순서는 보존된다. */

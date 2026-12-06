@@ -20,7 +20,8 @@ import org.domi.furnace.compat.paper.PlainSlot;
  * 바꾸면 칸에 곧바로 반영된다(Bukkit 과 같다). 종류·개수·내구도·메타(이름·설명·마법 부여·영속 데이터)를 다룬다.
  * Material 로 나타낼 수 없는 아이템(데이터 팩·플러그인 아이템)의 getType 은 UnsupportedFeature 다.
  */
-public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukkit.Translatable, net.kyori.adventure.translation.Translatable,
+public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukkit.Translatable,
+        net.kyori.adventure.text.event.HoverEventSource<net.kyori.adventure.text.event.HoverEvent.ShowItem>, net.kyori.adventure.translation.Translatable,
         io.papermc.paper.persistence.PersistentDataViewHolder {
 
     private final ItemSlot slot;
@@ -271,6 +272,13 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     /** 채팅용 표시 이름(Paper: ItemFactory#displayName — [이름], 희귀도 색, show_item 호버). */
     public net.kyori.adventure.text.Component displayName() { return org.bukkit.Bukkit.getServer().getItemFactory().displayName(this); }
+
+    /** show_item 호버(Paper: ItemFactory#asHoverEvent). */
+    @Override
+    public net.kyori.adventure.text.event.HoverEvent<net.kyori.adventure.text.event.HoverEvent.ShowItem> asHoverEvent(
+            java.util.function.UnaryOperator<net.kyori.adventure.text.event.HoverEvent.ShowItem> op) {
+        return org.bukkit.Bukkit.getServer().getItemFactory().asHoverEvent(this, op);
+    }
 
     /** 서버 언어로 편 이름(Paper: ItemFactory#getI18NDisplayName — 붙인 이름은 보지 않는다). */
     @Deprecated

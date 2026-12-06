@@ -198,7 +198,14 @@ public final class BlockBreaking {
         ItemStack tool = player.itemInHand(BlockActor.MAIN_HAND);
         boolean correct = player.hasCorrectToolForDrops(willState);
         mineBlock(level, player, willState, pos, tool);
-        if (removed && correct) block.playerDestroy(level, player, pos, willState, blockEntity, tool);
+        if (removed && correct) {
+            java.util.UUID prev = level.setExperienceTrigger(player.uuid());   // Paper popExperience(…, player): 구슬 원인은 부순 플레이어
+            try {
+                block.playerDestroy(level, player, pos, willState, blockEntity, tool);
+            } finally {
+                level.setExperienceTrigger(prev);
+            }
+        }
         return true;
     }
 

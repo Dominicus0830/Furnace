@@ -482,6 +482,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** Mob.setPersistenceRequired. */
     public void setPersistenceRequired() { persistenceRequired = true; }
 
+    /** Paper Mob.setPersistenceRequired(boolean) — Bukkit setRemoveWhenFarAway 가 쓴다. */
+    public void setPersistenceRequired(boolean required) { persistenceRequired = required; }
+
     /** Mob.dropPreservedEquipment(): 드롭 확률이 1 초과인(반드시 떨구는) 장비를 칸에서 빼 바닥에 떨군다. 시련 생성기가 몹을 치울 때 쓴다. */
     public void dropPreservedEquipment() {
         for (EquipmentSlot slot : EquipmentSlot.values()) {

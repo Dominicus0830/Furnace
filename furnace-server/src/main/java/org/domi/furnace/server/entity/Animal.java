@@ -137,7 +137,7 @@ public abstract class Animal extends AgeableMob {
         partner.resetLove();
         broadcastEntityEvent((byte) 18);
         if (level.gameRule("doMobLoot")) {
-            level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), x(), y(), z(), random.nextInt(7) + 1));   // 구슬 하나(합치지 않는다)
+            level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), x(), y(), z(), random.nextInt(7) + 1, ExperienceOrb.BREED, ExperienceOrb.uuidOf(cause), child.uuid()));   // 구슬 하나(합치지 않는다)
         }
     }
 

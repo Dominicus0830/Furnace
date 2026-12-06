@@ -43,18 +43,45 @@ public class CraftInventoryCustom extends CraftInventory {
         return create(MenuType.chest(size / 9), InventoryType.CHEST, owner, title);
     }
 
+    /** Paper Bukkit.createInventory(owner, size, Component): 제목은 Adventure 글 그대로, 옛 문자열 제목(getTitle)은 § 서식으로 편 것. */
+    public static CraftInventoryCustom chest(InventoryHolder owner, int size, net.kyori.adventure.text.Component title) {
+        if (size < 9 || size > 54 || size % 9 != 0) {
+            throw new IllegalArgumentException("Size for custom inventory must be a multiple of 9 between 9 and 54 slots (got " + size + ")");
+        }
+        return create(MenuType.chest(size / 9), InventoryType.CHEST, owner, title);
+    }
+
+    /** Paper Bukkit.createInventory(owner, type, Component). */
+    public static CraftInventoryCustom ofType(InventoryHolder owner, InventoryType type, net.kyori.adventure.text.Component title) {
+        java.util.Objects.requireNonNull(type, "type");
+        if (!type.isCreatable()) throw new IllegalArgumentException("Inventory Type '" + type + "' is not creatable");
+        return create(menuType(type), type, owner, title);
+    }
+
+    private static CraftInventoryCustom create(MenuType mt, InventoryType type, InventoryHolder owner, net.kyori.adventure.text.Component title) {
+        if (title == null) return create(mt, type, owner, type.getDefaultTitle());
+        String raw = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(title);
+        Menu menu = Menu.of(mt, org.domi.furnace.compat.paper.AdventureBridge.text(title)).storage(true).onClick(c -> c.allow());
+        CraftInventoryCustom inv = new CraftInventoryCustom(menu, type, owner, raw);
+        synchronized (BY_MENU) { BY_MENU.put(menu, new WeakReference<>(inv)); }
+        return inv;
+    }
+
     /** Bukkit.createInventory(owner, type[, title]): Furnace 메뉴 모양이 있는 종류만. */
     public static CraftInventoryCustom ofType(InventoryHolder owner, InventoryType type, String title) {
         java.util.Objects.requireNonNull(type, "type");
         if (!type.isCreatable()) throw new IllegalArgumentException("Inventory Type '" + type + "' is not creatable");
-        MenuType mt = switch (type) {
+        return create(menuType(type), type, owner, title == null ? type.getDefaultTitle() : title);
+    }
+
+    private static MenuType menuType(InventoryType type) {
+        return switch (type) {
             case CHEST, ENDER_CHEST, BARREL, SHULKER_BOX -> MenuType.CHEST_3;
             case DISPENSER, DROPPER -> MenuType.DISPENSER;
             case HOPPER -> MenuType.HOPPER;
             default -> throw new UnsupportedFeature("Bukkit.createInventory(" + type + ")",
                     "the Furnace menu framework does not have that screen shape yet (only chest, dispenser and hopper shapes work)");
         };
-        return create(mt, type, owner, title == null ? type.getDefaultTitle() : title);
     }
 
     private static CraftInventoryCustom create(MenuType mt, InventoryType type, InventoryHolder owner, String title) {

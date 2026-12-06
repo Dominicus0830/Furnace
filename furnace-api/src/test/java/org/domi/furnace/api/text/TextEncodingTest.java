@@ -73,6 +73,28 @@ class TextEncodingTest {
                 + "\"italic\":true,\"underlined\":true,\"strikethrough\":true,\"color\":\"red\",\"bold\":true}", t.toJson());
     }
 
+    /** HoverEvent.ItemStackInfo: 컴포넌트 패치가 있으면 contents.components 로 보낸다(빈 패치·개수 1 은 빠진다). */
+    @Test
+    void showItemCarriesComponents() {
+        Text t = Text.text("x").hoverEvent(new HoverEvent.ShowItem("minecraft:diamond_sword", 1,
+                "{\"minecraft:damage\":5,\"minecraft:enchantments\":{levels:{\"minecraft:sharpness\":2}}}"));
+        String json = t.toJson();
+        assertTrue(json.contains("\"contents\":{\"id\":\"minecraft:diamond_sword\",\"components\":{"), json);
+        assertTrue(json.contains("\"minecraft:damage\":5"), json);
+        assertTrue(json.contains("\"levels\":{\"minecraft:sharpness\":2}"), json);
+        var back = (HoverEvent.ShowItem) org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json).hoverEvent();
+        assertEquals(org.domi.furnace.api.nbt.Snbt.parse(t.hoverEvent() instanceof HoverEvent.ShowItem si ? si.components() : null),
+                org.domi.furnace.api.nbt.Snbt.parse(back.components()), "JSON 을 거쳐도 같은 패치");
+
+        String nbt = hex(t.networkNbt());
+        assertTrue(nbt.contains(hex("components".getBytes(StandardCharsets.UTF_8))), "NBT 에도 components 묶음");
+        assertTrue(nbt.contains("03" + "0010" + hex("minecraft:damage".getBytes(StandardCharsets.UTF_8)) + "00000005"), "damage 는 int 태그 5");
+
+        Text empty = Text.text("x").hoverEvent(new HoverEvent.ShowItem("minecraft:stone", 1, "{}"));
+        assertFalse(empty.toJson().contains("components"), "빈 패치는 빠진다");
+        assertFalse(hex(empty.networkNbt()).contains(hex("components".getBytes(StandardCharsets.UTF_8))));
+    }
+
     @Test
     void encodingIsCachedAndTextIsImmutable() {
         Text a = Text.text("x");

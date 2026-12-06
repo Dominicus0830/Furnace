@@ -944,4 +944,21 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         var id = org.domi.furnace.server.data.ResourceId.tryParse(key);
         return id != null && p.recipeBook().contains(id);
     }
+
+    // ------------------------------------------------------------------ 불·명령 태그(바닐라 Entity 필드 — 플레이어 쪽은 volatile·동기화 집합)
+
+    @Override
+    public int fireTicks() { return p.remainingFireTicks(); }
+
+    @Override
+    public void setFireTicks(int ticks) { p.setRemainingFireTicks(ticks); }
+
+    @Override
+    public java.util.Set<String> tags() { return new java.util.LinkedHashSet<>(p.getTags()); }
+
+    @Override
+    public boolean addTag(String tag) { return p.addTag(tag); }
+
+    @Override
+    public boolean removeTag(String tag) { return p.removeTag(tag); }
 }

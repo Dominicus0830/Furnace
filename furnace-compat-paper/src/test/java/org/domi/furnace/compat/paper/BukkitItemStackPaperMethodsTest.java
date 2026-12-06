@@ -197,6 +197,24 @@ class BukkitItemStackPaperMethodsTest {
         assertNotSame(sword, sword.ensureServerConversions());
     }
 
+    @Test
+    void hoverEventsCarryComponents() {
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD, 2);
+        sword.setDurability((short) 5);
+        var hover = sword.asHoverEvent();
+        var show = hover.value();
+        assertEquals("minecraft:diamond_sword", show.item().asString());
+        assertEquals(2, show.count());
+        var damage = show.dataComponents().get(net.kyori.adventure.key.Key.key("minecraft:damage"));
+        assertTrue(damage instanceof net.kyori.adventure.text.serializer.gson.GsonDataComponentValue g && g.element().getAsInt() == 5, String.valueOf(damage));
+        assertEquals(7, sword.asHoverEvent(s -> s.count(7)).value().count(), "op 로 고친다");
+
+        var shown = sword.displayName().hoverEvent();
+        assertNotNull(shown);
+        var item = (net.kyori.adventure.text.event.HoverEvent.ShowItem) shown.value();
+        assertTrue(item.dataComponents().containsKey(net.kyori.adventure.key.Key.key("minecraft:damage")), "표시 이름 호버도 컴포넌트를 싣는다");
+    }
+
     private static ItemStack withComponent(String item, String component, String snbt) {
         return CompatItems.copyOf(new org.domi.furnace.api.item.ItemStack(item, 1, Map.of(component, snbt), Set.of()));
     }

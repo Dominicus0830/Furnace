@@ -308,7 +308,10 @@ public class Turtle extends Animal {
             partner.resetLove();
             ChunkLevel level = turtle.level();
             if (level.gameRule("doMobLoot")) {
-                level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), turtle.x(), turtle.y(), turtle.z(), turtle.random().nextInt(7) + 1));
+                Player cause = turtle.loveCausePlayer();   // Paper: 내 사랑 원인, 없으면 짝의
+                if (cause == null) cause = partner.loveCausePlayer();
+                level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), turtle.x(), turtle.y(), turtle.z(), turtle.random().nextInt(7) + 1,
+                        ExperienceOrb.BREED, ExperienceOrb.uuidOf(cause), null));
             }
         }
     }

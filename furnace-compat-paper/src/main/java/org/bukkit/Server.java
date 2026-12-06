@@ -211,6 +211,12 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     Inventory createInventory(InventoryHolder owner, InventoryType type, String title);
 
+    /** Paper: Adventure 제목의 상자 인벤토리(9..54 의 9 배수). */
+    Inventory createInventory(InventoryHolder owner, int size, net.kyori.adventure.text.Component title);
+
+    /** Paper: Adventure 제목의 그 종류 인벤토리. */
+    Inventory createInventory(InventoryHolder owner, InventoryType type, net.kyori.adventure.text.Component title);
+
     /** 보스 막대(처음엔 보이고 보는 사람이 없다). Furnace 보스 막대(org.domi.furnace.api.bossbar.BossBar) 위에 있다. */
     org.bukkit.boss.BossBar createBossBar(String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags);
 

@@ -410,6 +410,27 @@ public class CraftEntity implements Entity {
     public void setInvulnerable(boolean flag) { EntityStates.write(handle, EntityState.class, s -> s.setInvulnerable(flag), "Entity#setInvulnerable"); }
 
     @Override
+    public int getFireTicks() { return EntityStates.read(handle, EntityState.class, EntityState::fireTicks, 0, "Entity#getFireTicks"); }
+
+    @Override
+    public void setFireTicks(int ticks) { EntityStates.write(handle, EntityState.class, s -> s.setFireTicks(ticks), "Entity#setFireTicks"); }
+
+    /** Paper 는 바닐라 Entity.tags 집합 그 자체를 준다 — 여기서는 더하기·빼기가 엔티티로 가는 보기(읽기는 그때의 태그). */
+    @Override
+    public java.util.Set<String> getScoreboardTags() { return new org.domi.furnace.compat.paper.ScoreboardTagView(this::scoreboardTagsNow, this::addScoreboardTag, this::removeScoreboardTag); }
+
+    @Override
+    public boolean addScoreboardTag(String tag) { return EntityStates.read(handle, EntityState.class, s -> s.addTag(tag), false, "Entity#addScoreboardTag"); }
+
+    @Override
+    public boolean removeScoreboardTag(String tag) { return EntityStates.read(handle, EntityState.class, s -> s.removeTag(tag), false, "Entity#removeScoreboardTag"); }
+
+    /** 지금 태그 사본(사라졌으면 빈 집합). 플레이어는 CraftPlayer 가 덮는다. */
+    protected java.util.Set<String> scoreboardTagsNow() {
+        return EntityStates.read(handle, EntityState.class, EntityState::tags, java.util.Set.of(), "Entity#getScoreboardTags");
+    }
+
+    @Override
     public boolean isSilent() { return EntityStates.read(handle, EntityState.class, EntityState::isSilent, false, "Entity#isSilent"); }
 
     @Override

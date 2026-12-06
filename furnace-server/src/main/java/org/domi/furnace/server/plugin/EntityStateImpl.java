@@ -35,6 +35,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof ArmorStand a) return new Stand(host, a);
         if (e instanceof LivingEntity le) return new Living(host, le);
         if (e instanceof org.domi.furnace.server.entity.Projectile p) return new Proj(host, p);
+        if (e instanceof org.domi.furnace.server.entity.ExperienceOrb o) return new Orb(host, o);
         return new EntityStateImpl(host, e);
     }
 
@@ -264,6 +265,29 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     /** 살아 있는 엔티티: 상태 효과·밀림. */
+    @Override
+    public int fireTicks() {
+        check();
+        return e.remainingFireTicks();
+    }
+
+    @Override
+    public void setFireTicks(int ticks) {
+        if (writable()) e.setRemainingFireTicks(ticks);
+    }
+
+    @Override
+    public java.util.Set<String> tags() {
+        check();
+        return new java.util.LinkedHashSet<>(e.getTags());   // HashSet 순서 그대로
+    }
+
+    @Override
+    public boolean addTag(String tag) { return writable() && e.addTag(tag); }
+
+    @Override
+    public boolean removeTag(String tag) { return writable() && e.removeTag(tag); }
+
     static class Living extends EntityStateImpl implements org.domi.furnace.api.entity.LivingEntityState {
 
         final LivingEntity le;
@@ -385,6 +409,17 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         }
 
         @Override
+        public boolean removeWhenFarAway() {
+            check();
+            return le instanceof org.domi.furnace.server.entity.Mob m && !m.isPersistenceRequired();
+        }
+
+        @Override
+        public void setRemoveWhenFarAway(boolean remove) {
+            if (writable() && le instanceof org.domi.furnace.server.entity.Mob m) m.setPersistenceRequired(!remove);
+        }
+
+        @Override
         public void setCollidable(boolean collidable) {
             if (writable()) le.collides = collidable;
         }
@@ -406,6 +441,31 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             Rider r = rider(target);
             return r != null && p.canHitEntity(r);
         }
+    }
+
+    /** 경험치 구슬. */
+    static final class Orb extends EntityStateImpl implements org.domi.furnace.api.entity.ExperienceOrbState {
+
+        private final org.domi.furnace.server.entity.ExperienceOrb o;
+
+        Orb(PluginHost host, org.domi.furnace.server.entity.ExperienceOrb o) {
+            super(host, o);
+            this.o = o;
+        }
+
+        @Override public int value() { check(); return o.value(); }
+
+        @Override public void setValue(int value) { if (writable()) o.setValue(value); }
+
+        @Override public int count() { check(); return o.count(); }
+
+        @Override public void setCount(int count) { if (writable()) o.setCount(count); }
+
+        @Override public String spawnReason() { check(); return o.spawnReason(); }
+
+        @Override public UUID triggerEntityId() { check(); return o.triggerEntityId(); }
+
+        @Override public UUID sourceEntityId() { check(); return o.sourceEntityId(); }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {

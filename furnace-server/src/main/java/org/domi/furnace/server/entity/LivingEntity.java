@@ -1215,7 +1215,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                     level.addFreshEntity(fresh);
                 }
             }
-            if (!wasExperienceConsumed() && out.droppedExp() > 0) ExperienceOrb.award(level, x(), y(), z(), out.droppedExp());
+            if (!wasExperienceConsumed() && out.droppedExp() > 0) ExperienceOrb.award(level, x(), y(), z(), out.droppedExp(), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(damageSourceEntity()), uuid());
         }
         if (tracker != null) tracker.broadcast(new EntityEvent(id(), (byte) 3));
     }
@@ -1269,7 +1269,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 경험치: 마지막으로 플레이어에게 맞았고 mob loot 규칙이 켜져 있으면 구슬로 낸다. */
     protected void dropExperience() {
         if (!wasExperienceConsumed() && experienceDropAllowed()) {
-            ExperienceOrb.award(level, x(), y(), z(), getExperienceReward());
+            ExperienceOrb.award(level, x(), y(), z(), getExperienceReward(), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(damageSourceEntity()), uuid());   // Paper: 까닭·원인(죽인 엔티티)·출처(자기)
         }
     }
 

@@ -70,4 +70,10 @@ public interface LivingEntityState extends EntityState {
 
     /** 없는 속성을 단다(Paper registerAttribute). 기본값은 속성 기본값이고 클라이언트로는 보내지 않는다. 이미 있으면 false. */
     boolean registerAttribute(Attribute attribute);
+
+    /** 멀어지면 사라질 수 있는가: 몹이고 PersistenceRequired 가 아닐 때만 true(Paper getRemoveWhenFarAway). */
+    default boolean removeWhenFarAway() { return false; }
+
+    /** 몹의 PersistenceRequired 를 !remove 로(Paper setRemoveWhenFarAway). 몹이 아니면 아무 일도 없다. */
+    default void setRemoveWhenFarAway(boolean remove) {}
 }

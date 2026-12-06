@@ -128,6 +128,15 @@ public final class CraftItemFactory implements ItemFactory {
         return s != null ? s : key;
     }
 
+    /** Paper: show_item 호버(종류 키·개수·컴포넌트 패치)를 op 로 고친 것. */
+    @Override
+    public net.kyori.adventure.text.event.HoverEvent<net.kyori.adventure.text.event.HoverEvent.ShowItem> asHoverEvent(ItemStack item,
+            java.util.function.UnaryOperator<net.kyori.adventure.text.event.HoverEvent.ShowItem> op) {
+        var patch = item.getType() == org.bukkit.Material.AIR ? org.domi.furnace.api.item.ItemStack.EMPTY : item.asFurnace();
+        return net.kyori.adventure.text.event.HoverEvent.showItem(op.apply(net.kyori.adventure.text.event.HoverEvent.ShowItem.showItem(
+                item.getType().getKey(), item.getAmount(), org.domi.furnace.compat.paper.AdventureBridge.dataComponents(patch))));
+    }
+
     /** Paper: 바닐라 ItemStack.getDisplayName([이름], 희귀도 색, show_item 호버)을 Adventure 로. */
     @Override
     public net.kyori.adventure.text.Component displayName(ItemStack itemStack) {
