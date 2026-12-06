@@ -43,7 +43,7 @@ class AbstractRestoreTest {
     void reportListsWhatStaysReachable() throws Exception {
         Path jar = Path.of(System.getProperty("furnace.fullShells.jar"));
         String report = Files.readString(jar.resolveSibling("report.md"));
-        assertTrue(report.contains("## Paper 추상 되돌리기(AbstractRestore)"), "보고서에 되돌리기 절이 있어야 한다");
+        assertTrue(report.contains("## Paper abstract restore (AbstractRestore)"), "보고서에 되돌리기 절이 있어야 한다");
         assertTrue(report.contains("- reachable net/minecraft/core/Registry#bindTags(Ljava/util/Map;)V <- "), "닿는 몸통은 고르는 클래스와 함께 보고된다");
     }
 

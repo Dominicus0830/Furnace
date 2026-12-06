@@ -32,7 +32,7 @@ final class AbstractRestore {
 
     private final Map<String, Cls> world = new HashMap<>();
     private final Map<String, List<String>> subs = new HashMap<>();
-    private final Set<String> specialCalls = new HashSet<>();   // invokespecial 대상 "소유#이름서술자"(자기 클래스 안 호출 빼고)
+    private final Set<String> specialCalls = new HashSet<>();   // invokespecial 대상 소유#이름서술자(자기 클래스 안 호출 빼고)
     final List<String> restored = new ArrayList<>();
     final Map<String, String> reached = new TreeMap<>();      // 닿는 것 → 고르는 클래스(또는 이유)
 
@@ -73,7 +73,7 @@ final class AbstractRestore {
 
     /** 보고서: 되돌린 것과 닿아서 남긴 것. */
     void report(StringBuilder rep) {
-        rep.append("\n## Paper 추상 되돌리기(AbstractRestore)\n\n").append(summary()).append("\n\n");
+        rep.append("\n## Paper abstract restore (AbstractRestore)\n\n").append(summary()).append("\n\n");
         for (Map.Entry<String, String> e : reached.entrySet()) rep.append("- reachable ").append(e.getKey()).append(" <- ").append(e.getValue()).append('\n');
     }
 
