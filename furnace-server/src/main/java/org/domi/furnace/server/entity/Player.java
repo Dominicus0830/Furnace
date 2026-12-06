@@ -1985,6 +1985,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         var hp = map.get(org.domi.furnace.server.attribute.Attribute.MAX_HEALTH);
         vitals.attributeInputs(hp.baseValue(), java.util.List.copyOf(hp.modifiers().values()),
                 map.value(org.domi.furnace.server.attribute.Attribute.OXYGEN_BONUS));
+        var ab = map.get(org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION);
+        if (ab != null) vitals.absorptionInputs(ab.baseValue(), nonEffectModifiers(ab, org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION, java.util.List.of()));
     }
 
     /** 최대 체력(기본값 + 효과 밖 수정자)과 산소 보너스를 PlayerVitals 가 쓰도록 넘기고, 최대 체력이 줄었으면 체력을 자른다. */
@@ -1994,6 +1996,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         java.util.List<org.domi.furnace.server.attribute.AttributeModifier> extra = new java.util.ArrayList<>();
         for (var m : hp.modifiers().values()) if (!fromEffects.contains(m.id())) extra.add(m);
         vitals.attributeInputs(hp.baseValue(), extra, map.value(org.domi.furnace.server.attribute.Attribute.OXYGEN_BONUS));
+        var ab = map.get(org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION);
+        if (ab != null) vitals.absorptionInputs(ab.baseValue(), nonEffectModifiers(ab, org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION, effects));
         pushFallInputs(map, effects);
     }
 

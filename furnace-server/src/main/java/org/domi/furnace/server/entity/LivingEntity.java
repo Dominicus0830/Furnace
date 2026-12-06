@@ -64,7 +64,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** NBT "HurtByTimestamp", "FallFlying": 아직 동작에 쓰지 않고 값만 보존한다. */
     protected int hurtByTimestamp;
     protected boolean fallFlyingSaved;
-    /** LivingEntity.absorptionAmount. 몹 쪽 흡수 소비는 아직 없어 값만 보존한다. */
+    /** LivingEntity.absorptionAmount(흡수 효과가 채우고 피해가 먼저 깎는다). */
     protected float absorptionAmount;
     protected String lastDamageType = "generic";
     private long lastDamageStamp = Long.MIN_VALUE / 2;
@@ -193,6 +193,16 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** getAbsorptionAmount. */
     public float getAbsorptionAmount() { return absorptionAmount; }
+
+    /** setAbsorptionAmount: NaN 이면 0, 아니면 0 ~ getMaxAbsorption(generic.max_absorption 값) 으로 자른다. */
+    public final void setAbsorptionAmount(float amount) {
+        absorptionAmount = Float.isNaN(amount) ? 0.0F : Math.clamp(amount, 0.0F, (float) attributeValue(Attribute.MAX_ABSORPTION));
+    }
+
+    /** Paper CraftLivingEntity.playHurtAnimation: 보는 플레이어에게 ClientboundHurtAnimationPacket(id, yaw + 90). */
+    public void broadcastHurtAnimation(float yaw) {
+        if (tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.HurtAnimation(id(), yaw + 90.0F));
+    }
 
     /** LivingEntity.getViewYRot: 고개(yHeadRot) 기준. */
     /** LivingEntity.getDefaultGravity: 중력 속성 값. */
@@ -579,9 +589,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
         public void eat(int nutrition, float saturationModifier) {}
 
-        public float absorption() { return 0.0F; }
+        public float absorption() { return absorptionAmount; }
 
-        public void setAbsorption(float amount) {}
+        public void setAbsorption(float amount) { setAbsorptionAmount(amount); }
 
         public boolean invertedHealAndHarm() { return type.is("minecraft:inverted_healing_and_harm"); }
     };

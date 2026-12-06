@@ -504,6 +504,30 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public void setShieldBlockingDelay(int ticks) { if (writable()) le.shieldBlockingDelay = ticks; }
 
+        @Override
+        public void hurt(String type, float amount, java.util.UUID attacker) {
+            var level = le.level();
+            if (!writable() || level == null) return;   // 월드 밖 생물은 피해 처리(죽음·이벤트)를 할 월드가 없다
+            var by = attacker == null ? null : level.getTargetableByUuid(attacker);
+            le.hurtBy(ApiDamage.of(type, by), amount, by);
+        }
+
+        @Override public float absorption() { check(); return le.getAbsorptionAmount(); }
+
+        @Override public void setAbsorption(float amount) { if (writable()) le.setAbsorptionAmount(amount); }
+
+        @Override public void swing(boolean offHand) { if (writable()) le.swing(offHand ? 1 : 0); }
+
+        @Override public void playHurtAnimation(float yaw) { if (writable()) le.broadcastHurtAnimation(yaw); }
+
+        /** Paper: 플레이어가 아닌 생물은 doHurtTarget(Mob 만 때린다 — 바닐라 LivingEntity.doHurtTarget 은 false). */
+        @Override
+        public void attack(java.util.UUID target) {
+            if (!writable() || !(le instanceof org.domi.furnace.server.entity.Mob m) || le.level() == null) return;
+            var t = le.level().getTargetableByUuid(target);
+            if (t != null) m.doHurtTarget(t);
+        }
+
         private static org.domi.furnace.server.effect.MobEffect effectType(String key) {
             String k = key.indexOf(':') < 0 ? "minecraft:" + key : key;
             var t = org.domi.furnace.server.effect.MobEffect.byName(k);

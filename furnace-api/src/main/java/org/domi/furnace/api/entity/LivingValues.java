@@ -77,4 +77,25 @@ public interface LivingValues extends EntityValues {
     default int shieldBlockingDelay() { throw new UnsupportedOperationException("shieldBlockingDelay"); }
 
     default void setShieldBlockingDelay(int ticks) { throw new UnsupportedOperationException("setShieldBlockingDelay"); }
+
+    /**
+     * 바닐라 hurt(source, amount): type 은 피해 종류 경로(generic·player_attack·mob_attack 등), attacker 는 원인 엔티티(없으면 null — 못 찾으면 원인 없이).
+     * 피해 이벤트·무적 시간·방어·흡수는 보통 피해와 같다. 플레이어는 소유 스레드가 아니면 그 스레드로 넘긴다.
+     */
+    default void hurt(String type, float amount, java.util.UUID attacker) { throw new UnsupportedOperationException("hurt"); }
+
+    /** 흡수량(바닐라 getAbsorptionAmount). */
+    default float absorption() { throw new UnsupportedOperationException("absorption"); }
+
+    /** 바닐라 setAbsorptionAmount: NaN 이면 0, 0 ~ 최대 흡수(generic.max_absorption) 로 자른다. */
+    default void setAbsorption(float amount) { throw new UnsupportedOperationException("setAbsorption"); }
+
+    /** 바닐라 swing(손, true): 휘두르고 보는 플레이어(플레이어면 본인도)에게 animate. */
+    default void swing(boolean offHand) { throw new UnsupportedOperationException("swing"); }
+
+    /** Paper playHurtAnimation: 맞는 흔들림 패킷(방향 yaw + 90)을 보는 플레이어와 본인에게. */
+    default void playHurtAnimation(float yaw) { throw new UnsupportedOperationException("playHurtAnimation"); }
+
+    /** Paper attack(Entity): 플레이어는 근접 공격(Player.attack), 몹은 doHurtTarget, 그 밖은 아무 일도 없다. 같은 월드에서 못 찾으면 아무 일도 없다. */
+    default void attack(java.util.UUID target) { throw new UnsupportedOperationException("attack"); }
 }
