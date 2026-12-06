@@ -35,6 +35,39 @@ final class Mappings {
 
     private static Player p(org.domi.furnace.api.entity.Player f) { return Compat.player(f); }
 
+    /** Bukkit 기본 채팅 서식(Paper ChatProcessor.DEFAULT_LEGACY_FORMAT). */
+    static final String DEFAULT_LEGACY_FORMAT = "<%1$s> %2$s";
+
+    /** 옛 서식으로 만든 Furnace 렌더러 → 그 서식(낡은 동기 PlayerChatEvent 가 이어받는다). */
+    private static final java.util.Map<org.domi.furnace.api.event.player.ChatRenderer, String> LEGACY_FORMATS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 옛 서식을 채팅 이벤트 렌더러로(Paper modernRenderer: 기본 서식이면 기본 렌더러). */
+    static void applyLegacyFormat(org.domi.furnace.api.event.player.AsyncChatEvent f, String fmt) {
+        if (DEFAULT_LEGACY_FORMAT.equals(fmt)) {
+            f.renderer(null);
+            return;
+        }
+        org.domi.furnace.api.event.player.ChatRenderer r =
+                (source, name, message, viewer) -> Compat.text(String.format(fmt, p(source).getDisplayName(), Compat.legacy(message)));
+        LEGACY_FORMATS.put(r, fmt);
+        f.renderer(r);
+    }
+
+    /** 지금 채팅 이벤트의 옛 서식: 렌더러가 없으면 기본, 옛 서식으로 만든 것이면 그 서식, 다른 렌더러(Furnace·Paper 플러그인)면 null. */
+    static String legacyFormat(org.domi.furnace.api.event.player.AsyncChatEvent f) {
+        var r = f.renderer();
+        return r == null ? DEFAULT_LEGACY_FORMAT : LEGACY_FORMATS.get(r);
+    }
+
+    /** 채팅 받는 사람을 Bukkit Player 로 보이는 변경 가능한 뷰(옛 비동기 이벤트와 같은 것). */
+    static Set<Player> chatRecipients(org.domi.furnace.api.event.player.AsyncChatEvent f) { return new MappedPlayers(f::recipients); }
+
+    /** 옛 문자열 내용이 바뀌었을 때만 채팅 내용을 바꾼다(그대로면 원래 글 모양 유지 — Paper readLegacyModifications). */
+    static void pushChatMessage(org.domi.furnace.api.event.player.AsyncChatEvent f, String legacy) {
+        pushText(legacy, f.message(), t -> f.message(t == null ? Text.empty() : t));
+    }
+
     /** 전달 직전: Furnace 의 현재 문구가 Bukkit 이벤트의 것과 다르면 Bukkit 쪽을 맞춘다. */
     private static void pullText(Text current, String bukkitLegacy, Consumer<String> setter) {
         String cur = Compat.legacy(current);
@@ -85,9 +118,7 @@ final class Mappings {
                 (f, b) -> {
                     pushText(b.getMessage(), f.message(), t -> f.message(t == null ? Text.empty() : t));
                     String fmt = b.getFormat();
-                    if (!Objects.equals(fmt, FORMAT_BASE.get(b))) {
-                        f.renderer((source, name, message, viewer) -> Compat.text(String.format(fmt, p(source).getDisplayName(), Compat.legacy(message))));
-                    }
+                    if (!Objects.equals(fmt, FORMAT_BASE.get(b))) applyLegacyFormat(f, fmt);
                 }, (f, b) -> {
                     pullText(f.message(), b.getMessage(), b::setMessage);
                     FORMAT_BASE.put(b, b.getFormat());   // 이 전달에서 서식이 바뀌었는지는 이 값과 견준다(다른 처리기가 정한 renderer 를 낡은 서식으로 덮지 않게)

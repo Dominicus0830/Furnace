@@ -55,7 +55,8 @@ public final class PaperChat implements ChatInternals.Phase, ChatInternals.Decor
 
     @Override
     public boolean active() {
-        return heard(AsyncChatEvent.getHandlerList()) || heard(ChatEvent.getHandlerList()) || heard(AsyncChatDecorateEvent.getHandlerList());
+        return heard(AsyncChatEvent.getHandlerList()) || heard(ChatEvent.getHandlerList()) || heard(AsyncChatDecorateEvent.getHandlerList())
+                || heard(org.bukkit.event.player.PlayerChatEvent.getHandlerList());
     }
 
     // ---- 꾸밈 ----
@@ -74,6 +75,7 @@ public final class PaperChat implements ChatInternals.Phase, ChatInternals.Decor
     public void run(org.domi.furnace.api.event.player.AsyncChatEvent f, ChatInternals.Signed signed) {
         boolean async = heard(AsyncChatEvent.getHandlerList());
         boolean sync = heard(ChatEvent.getHandlerList());
+        if (heard(org.bukkit.event.player.PlayerChatEvent.getHandlerList())) legacySync(f);
         if (!async && !sync) return;
         CraftPlayer player = (CraftPlayer) Compat.player(f.player());
         View view = new View(signed, signed.handle());
@@ -114,6 +116,24 @@ public final class PaperChat implements ChatInternals.Phase, ChatInternals.Decor
             for (var p : Furnace.server().onlinePlayers()) if (after.contains(p.uniqueId())) recipients.add(p);
         }
         if (!result.isCancelled() && !foreign.isEmpty()) sendForeign(player, result, f.renderer() != null, foreign, view);
+    }
+
+    /**
+     * Paper ChatProcessor: 낡은 동기 PlayerChatEvent 처리기가 있으면 옛 비동기 이벤트 결과(내용·서식·받는 사람·취소)로 만들어 주 스레드(전역)에서 내고
+     * 기다린 뒤, 그 결과가 새 채팅 이벤트의 입력이 된다. Furnace·Paper 플러그인이 정한 렌더러는 옛 서식이 없으니 기본 서식으로 보이고,
+     * 처리기가 서식을 안 바꾸면 그 렌더러가 남는다.
+     */
+    @SuppressWarnings("deprecation")
+    private static void legacySync(org.domi.furnace.api.event.player.AsyncChatEvent f) {
+        String known = Mappings.legacyFormat(f);
+        String format = known == null ? Mappings.DEFAULT_LEGACY_FORMAT : known;
+        String message = Compat.legacy(f.message());
+        var se = new org.bukkit.event.player.PlayerChatEvent(Compat.player(f.player()), message, format, Mappings.chatRecipients(f));
+        se.setCancelled(f.isCancelled());
+        Furnace.server().scheduler().global().execute(() -> Bukkit.getPluginManager().callEvent(se)).join();
+        f.setCancelled(se.isCancelled());
+        if (!se.getMessage().equals(message)) Mappings.pushChatMessage(f, se.getMessage());
+        if (!se.getFormat().equals(format)) Mappings.applyLegacyFormat(f, se.getFormat());
     }
 
     /** Paper ViewersOutgoingChat: 플레이어·콘솔이 아닌 받는 사람에게 서명 메시지 보기(렌더러가 바뀌면 그 줄을 서명 안 된 내용으로, 채팅 타입 paper:raw). */
