@@ -1,8 +1,44 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.entity;
 
-/** ENDERMAN 의 감싸개(Paper CraftEnderman 이름·상위). */
+import com.google.common.base.Preconditions;
+import org.domi.furnace.api.entity.MobState;
+import org.domi.furnace.compat.paper.EntityStates;
+
+/** ENDERMAN 의 감싸개(Paper CraftEnderman). */
 public class CraftEnderman extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.Enderman {
 
+    private static final Class<MobState> M = MobState.class;
+
     public CraftEnderman(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    @Override
+    public org.bukkit.block.data.BlockData getCarriedBlock() {
+        org.domi.furnace.api.world.BlockData d = EntityStates.read(furnaceHandle(), M, MobState::endermanCarried, null, "Enderman#getCarriedBlock");
+        return d == null ? null : org.domi.furnace.compat.paper.CompatBlockData.of(d);
+    }
+
+    @Override
+    public void setCarriedBlock(org.bukkit.block.data.BlockData blockData) {
+        org.domi.furnace.api.world.BlockData d = blockData == null ? null : ((org.domi.furnace.compat.paper.CompatBlockData) blockData).furnace();
+        EntityStates.write(furnaceHandle(), M, s -> s.setEndermanCarried(d), "Enderman#setCarriedBlock");
+    }
+
+    @Override public boolean isScreaming() { return EntityStates.read(furnaceHandle(), M, MobState::endermanScreaming, false, "Enderman#isScreaming"); }
+
+    @Override public void setScreaming(boolean screaming) { EntityStates.write(furnaceHandle(), M, s -> s.setEndermanScreaming(screaming), "Enderman#setScreaming"); }
+
+    @Override public boolean hasBeenStaredAt() { return EntityStates.read(furnaceHandle(), M, MobState::endermanStaredAt, false, "Enderman#hasBeenStaredAt"); }
+
+    @Override public void setHasBeenStaredAt(boolean hasBeenStaredAt) { EntityStates.write(furnaceHandle(), M, s -> s.setEndermanStaredAt(hasBeenStaredAt), "Enderman#setHasBeenStaredAt"); }
+
+    @Override public boolean teleportRandomly() { return teleport(); }
+
+    @Override public boolean teleport() { return EntityStates.read(furnaceHandle(), M, MobState::endermanTeleport, false, "Enderman#teleport"); }
+
+    @Override
+    public boolean teleportTowards(org.bukkit.entity.Entity entity) {
+        Preconditions.checkArgument(entity != null, "entity cannot be null");
+        java.util.UUID id = entity.getUniqueId();
+        return EntityStates.read(furnaceHandle(), M, s -> s.endermanTeleportTowards(id), false, "Enderman#teleportTowards");
+    }
 }

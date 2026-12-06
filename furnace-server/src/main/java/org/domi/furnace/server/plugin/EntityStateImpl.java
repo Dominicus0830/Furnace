@@ -1168,6 +1168,136 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
                 else c.standUp();
             } else throw new IllegalStateException(m.type().name() + " cannot sit");
         }
+
+        private org.domi.furnace.server.entity.Panda panda() {
+            if (!(m instanceof org.domi.furnace.server.entity.Panda p)) throw new IllegalStateException(m.type().name() + " is not a panda");
+            return p;
+        }
+
+        private static org.domi.furnace.server.entity.Panda.Gene gene(int i) {
+            if (i < 0 || i >= org.domi.furnace.server.entity.Panda.Gene.values().length) throw new IllegalArgumentException("gene " + i);
+            return org.domi.furnace.server.entity.Panda.Gene.values()[i];
+        }
+
+        @Override public int pandaMainGene() { check(); return panda().getMainGene().ordinal(); }
+        @Override public void setPandaMainGene(int g) { var v = gene(g); if (writable()) panda().setMainGene(v); }
+        @Override public int pandaHiddenGene() { check(); return panda().getHiddenGene().ordinal(); }
+        @Override public void setPandaHiddenGene(int g) { var v = gene(g); if (writable()) panda().setHiddenGene(v); }
+        @Override public int pandaCombinedGene() { check(); return panda().getVariant().ordinal(); }
+        @Override public int pandaSneezeTicks() { check(); return panda().getSneezeCounter(); }
+        @Override public void setPandaSneezeTicks(int t) { if (writable()) panda().setSneezeCounter(t); }
+        @Override public int pandaEatTicks() { check(); return panda().getEatCounter(); }
+        @Override public void setPandaEatTicks(int t) { if (writable()) panda().setEatCounter(t); }
+        @Override public int pandaUnhappyTicks() { check(); return panda().getUnhappyCounter(); }
+        @Override public void setPandaUnhappyTicks(int t) { if (writable()) panda().setUnhappyCounter(t); }
+        @Override public boolean pandaRolling() { check(); return panda().isRolling(); }
+        @Override public void setPandaRolling(boolean b) { if (writable()) panda().roll(b); }
+        @Override public boolean pandaSneezing() { check(); return panda().isSneezing(); }
+        @Override public void setPandaSneezing(boolean b) { if (writable()) panda().sneeze(b); }
+        @Override public boolean pandaOnBack() { check(); return panda().isOnBack(); }
+        @Override public void setPandaOnBack(boolean b) { if (writable()) panda().setOnBack(b); }
+        @Override public boolean pandaEating() { check(); return panda().isEating(); }
+        @Override public void setPandaEating(boolean b) { if (writable()) panda().eat(b); }
+        @Override public boolean pandaScared() { check(); return panda().level() != null && panda().isScared(); }
+
+        private org.domi.furnace.server.entity.Bee bee() {
+            if (!(m instanceof org.domi.furnace.server.entity.Bee b)) throw new IllegalStateException(m.type().name() + " is not a bee");
+            return b;
+        }
+
+        private static org.domi.furnace.api.world.BlockPos api(org.domi.furnace.server.block.Pos p) {
+            return p == null ? null : new org.domi.furnace.api.world.BlockPos(p.x(), p.y(), p.z());
+        }
+
+        private static org.domi.furnace.server.block.Pos pos(org.domi.furnace.api.world.BlockPos p) {
+            return p == null ? null : new org.domi.furnace.server.block.Pos(p.x(), p.y(), p.z());
+        }
+
+        @Override public org.domi.furnace.api.world.BlockPos beeHive() { check(); return api(bee().getHivePos()); }
+        @Override public void setBeeHive(org.domi.furnace.api.world.BlockPos p) { if (writable()) bee().setHivePos(pos(p)); }
+        @Override public org.domi.furnace.api.world.BlockPos beeFlower() { check(); return api(bee().getSavedFlowerPos()); }
+        @Override public void setBeeFlower(org.domi.furnace.api.world.BlockPos p) { if (writable()) bee().setSavedFlowerPos(pos(p)); }
+        @Override public boolean beeNectar() { check(); return bee().hasNectar(); }
+        @Override public void setBeeNectar(boolean b) { if (writable()) bee().setHasNectar(b); }
+        @Override public boolean beeStung() { check(); return bee().hasStung(); }
+        @Override public void setBeeStung(boolean b) { if (writable()) bee().setHasStung(b); }
+        @Override public int beeHiveCooldown() { check(); return bee().getStayOutOfHiveCountdown(); }
+        @Override public void setBeeHiveCooldown(int t) { if (writable()) bee().setStayOutOfHiveCountdown(t); }
+        @Override public Boolean beeRollingOverride() { check(); return bee().rollingOverride(); }
+        @Override public void setBeeRollingOverride(Boolean v) { if (writable()) bee().setRollingOverride(v); }
+        @Override public boolean beeRolling() { check(); return bee().isRolling(); }
+        @Override public int beeCropsGrown() { check(); return bee().getCropsGrownSincePollination(); }
+        @Override public void setBeeCropsGrown(int n) { if (writable()) bee().setCropsGrownSincePollination(n); }
+        @Override public int beeTicksSincePollination() { check(); return bee().ticksWithoutNectarSinceExitingHive(); }
+        @Override public void setBeeTicksSincePollination(int t) { if (writable()) bee().setTicksWithoutNectarSinceExitingHive(t); }
+
+        private org.domi.furnace.server.entity.Fox fox() {
+            if (!(m instanceof org.domi.furnace.server.entity.Fox f)) throw new IllegalStateException(m.type().name() + " is not a fox");
+            return f;
+        }
+
+        @Override public int foxType() { check(); return fox().foxTypeId(); }
+        @Override
+        public void setFoxType(int t) {
+            if (t != 0 && t != 1) throw new IllegalArgumentException("fox type " + t);
+            if (writable()) fox().setFoxType(t);
+        }
+        @Override public boolean foxCrouching() { check(); return fox().isCrouching(); }
+        @Override public void setFoxCrouching(boolean b) { if (writable()) fox().setIsCrouching(b); }
+        @Override public boolean foxSleeping() { check(); return fox().isSleeping(); }
+        @Override public void setFoxSleeping(boolean b) { if (writable()) fox().setSleeping(b); }
+        @Override public UUID foxTrusted(int slot) { check(); return fox().trustedSlot(slot); }
+        @Override public void setFoxTrusted(int slot, UUID id) { if (writable()) fox().setTrustedSlot(slot, id); }
+        @Override public boolean foxFaceplanted() { check(); return fox().isFaceplanted(); }
+        @Override public void setFoxFaceplanted(boolean b) { if (writable()) fox().setFaceplanted(b); }
+        @Override public boolean foxInterested() { check(); return fox().isInterested(); }
+        @Override public void setFoxInterested(boolean b) { if (writable()) fox().setIsInterested(b); }
+        @Override public boolean foxLeaping() { check(); return fox().isPouncing(); }
+        @Override public void setFoxLeaping(boolean b) { if (writable()) fox().setPouncing(b); }
+        @Override public boolean foxDefending() { check(); return fox().isDefending(); }
+        @Override public void setFoxDefending(boolean b) { if (writable()) fox().setDefending(b); }
+
+        private org.domi.furnace.server.entity.Enderman enderman() {
+            if (!(m instanceof org.domi.furnace.server.entity.Enderman e)) throw new IllegalStateException(m.type().name() + " is not an enderman");
+            return e;
+        }
+
+        @Override
+        public org.domi.furnace.api.world.BlockData endermanCarried() {
+            check();
+            Integer state = enderman().getCarriedBlock();
+            return state == null ? null : ApiConvert.block(state, host.core().world().blockRegistry());
+        }
+
+        @Override
+        public void setEndermanCarried(org.domi.furnace.api.world.BlockData data) {
+            Integer state = data == null ? null : ApiConvert.stateId(data, host.core().world().blockRegistry());
+            if (writable()) enderman().setCarriedBlock(state);
+        }
+
+        @Override public boolean endermanScreaming() { check(); return enderman().isCreepy(); }
+        @Override public void setEndermanScreaming(boolean b) { if (writable()) enderman().setCreepy(b); }
+        @Override public boolean endermanStaredAt() { check(); return enderman().hasBeenStaredAt(); }
+        @Override public void setEndermanStaredAt(boolean b) { if (writable()) enderman().setHasBeenStaredAt(b); }
+
+        /** 바닐라 teleport — 월드 밖 엔더맨은 순간이동하지 않는다(false). */
+        @Override
+        public boolean endermanTeleport() {
+            check();
+            if (m.level() == null || !writable()) return false;
+            return enderman().teleport();
+        }
+
+        @Override
+        public boolean endermanTeleportTowards(UUID target) {
+            check();
+            var level = m.level();
+            if (level == null || !writable()) return false;
+            var t = level.getTargetableByUuid(target);
+            if (t instanceof Entity e) return enderman().teleportTowardsEntity(e);
+            if (t instanceof org.domi.furnace.server.entity.Player p) return enderman().teleportTowardsPlayer(p);
+            return false;
+        }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {

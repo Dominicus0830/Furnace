@@ -230,4 +230,160 @@ public interface MobState extends LivingEntityState {
      * 낙타는 sitDown·standUp(이벤트, 이미 그 상태면 아무것도 안 함).
      */
     default void setSitting(boolean sitting) { throw new UnsupportedOperationException("setSitting"); }
+
+    /** 판다 주 유전자(Paper Panda.Gene 차례 0~6). */
+    default int pandaMainGene() { throw new UnsupportedOperationException("pandaMainGene"); }
+
+    default void setPandaMainGene(int gene) { throw new UnsupportedOperationException("setPandaMainGene"); }
+
+    /** 판다 숨은 유전자. */
+    default int pandaHiddenGene() { throw new UnsupportedOperationException("pandaHiddenGene"); }
+
+    default void setPandaHiddenGene(int gene) { throw new UnsupportedOperationException("setPandaHiddenGene"); }
+
+    /** 판다 겉 유전자(두 유전자로 정해진 것). */
+    default int pandaCombinedGene() { throw new UnsupportedOperationException("pandaCombinedGene"); }
+
+    /** 판다 재채기 틱. */
+    default int pandaSneezeTicks() { throw new UnsupportedOperationException("pandaSneezeTicks"); }
+
+    default void setPandaSneezeTicks(int ticks) { throw new UnsupportedOperationException("setPandaSneezeTicks"); }
+
+    /** 판다 먹기 틱. */
+    default int pandaEatTicks() { throw new UnsupportedOperationException("pandaEatTicks"); }
+
+    default void setPandaEatTicks(int ticks) { throw new UnsupportedOperationException("setPandaEatTicks"); }
+
+    /** 판다 언짢음 틱. */
+    default int pandaUnhappyTicks() { throw new UnsupportedOperationException("pandaUnhappyTicks"); }
+
+    default void setPandaUnhappyTicks(int ticks) { throw new UnsupportedOperationException("setPandaUnhappyTicks"); }
+
+    /** 판다 구르기. */
+    default boolean pandaRolling() { throw new UnsupportedOperationException("pandaRolling"); }
+
+    default void setPandaRolling(boolean on) { throw new UnsupportedOperationException("setPandaRolling"); }
+
+    /** 판다 재채기 중. */
+    default boolean pandaSneezing() { throw new UnsupportedOperationException("pandaSneezing"); }
+
+    default void setPandaSneezing(boolean on) { throw new UnsupportedOperationException("setPandaSneezing"); }
+
+    /** 판다 등 대고 눕기. */
+    default boolean pandaOnBack() { throw new UnsupportedOperationException("pandaOnBack"); }
+
+    default void setPandaOnBack(boolean on) { throw new UnsupportedOperationException("setPandaOnBack"); }
+
+    /** 판다 먹는 중. */
+    default boolean pandaEating() { throw new UnsupportedOperationException("pandaEating"); }
+
+    default void setPandaEating(boolean on) { throw new UnsupportedOperationException("setPandaEating"); }
+
+    /** 판다 겁먹음(걱정 유전자 + 천둥). */
+    default boolean pandaScared() { throw new UnsupportedOperationException("pandaScared"); }
+
+    /** 벌집 위치(없으면 null). */
+    default org.domi.furnace.api.world.BlockPos beeHive() { throw new UnsupportedOperationException("beeHive"); }
+
+    default void setBeeHive(org.domi.furnace.api.world.BlockPos pos) { throw new UnsupportedOperationException("setBeeHive"); }
+
+    /** 기억한 꽃 위치(없으면 null). */
+    default org.domi.furnace.api.world.BlockPos beeFlower() { throw new UnsupportedOperationException("beeFlower"); }
+
+    default void setBeeFlower(org.domi.furnace.api.world.BlockPos pos) { throw new UnsupportedOperationException("setBeeFlower"); }
+
+    /** 꿀가루. */
+    default boolean beeNectar() { throw new UnsupportedOperationException("beeNectar"); }
+
+    default void setBeeNectar(boolean on) { throw new UnsupportedOperationException("setBeeNectar"); }
+
+    /** 쏜 적 있음. */
+    default boolean beeStung() { throw new UnsupportedOperationException("beeStung"); }
+
+    default void setBeeStung(boolean on) { throw new UnsupportedOperationException("setBeeStung"); }
+
+    /** 벌집에 못 들어가는 남은 틱. */
+    default int beeHiveCooldown() { throw new UnsupportedOperationException("beeHiveCooldown"); }
+
+    default void setBeeHiveCooldown(int ticks) { throw new UnsupportedOperationException("setBeeHiveCooldown"); }
+
+    /** 구르기 고정(Paper rollingOverride — null 이면 바닐라대로). */
+    default Boolean beeRollingOverride() { throw new UnsupportedOperationException("beeRollingOverride"); }
+
+    default void setBeeRollingOverride(Boolean value) { throw new UnsupportedOperationException("setBeeRollingOverride"); }
+
+    /** 구르기 표시. */
+    default boolean beeRolling() { throw new UnsupportedOperationException("beeRolling"); }
+
+    /** 수분 뒤 자란 작물 수. */
+    default int beeCropsGrown() { throw new UnsupportedOperationException("beeCropsGrown"); }
+
+    default void setBeeCropsGrown(int n) { throw new UnsupportedOperationException("setBeeCropsGrown"); }
+
+    /** 꿀가루 없이 벌집 밖에서 지난 틱. */
+    default int beeTicksSincePollination() { throw new UnsupportedOperationException("beeTicksSincePollination"); }
+
+    default void setBeeTicksSincePollination(int ticks) { throw new UnsupportedOperationException("setBeeTicksSincePollination"); }
+
+    /** 여우 종류(0 빨강, 1 눈). */
+    default int foxType() { throw new UnsupportedOperationException("foxType"); }
+
+    default void setFoxType(int type) { throw new UnsupportedOperationException("setFoxType"); }
+
+    /** 여우 웅크림. */
+    default boolean foxCrouching() { throw new UnsupportedOperationException("foxCrouching"); }
+
+    default void setFoxCrouching(boolean on) { throw new UnsupportedOperationException("setFoxCrouching"); }
+
+    /** 여우 잠. */
+    default boolean foxSleeping() { throw new UnsupportedOperationException("foxSleeping"); }
+
+    default void setFoxSleeping(boolean on) { throw new UnsupportedOperationException("setFoxSleeping"); }
+
+    /** 여우가 믿는 플레이어 칸 i(0·1, 없으면 null). */
+    default java.util.UUID foxTrusted(int slot) { throw new UnsupportedOperationException("foxTrusted"); }
+
+    /** 믿는 플레이어 칸 쓰기(Paper 순서 검사는 호출 쪽). */
+    default void setFoxTrusted(int slot, java.util.UUID id) { throw new UnsupportedOperationException("setFoxTrusted"); }
+
+    /** 여우 얼굴 박기. */
+    default boolean foxFaceplanted() { throw new UnsupportedOperationException("foxFaceplanted"); }
+
+    default void setFoxFaceplanted(boolean on) { throw new UnsupportedOperationException("setFoxFaceplanted"); }
+
+    /** 여우 관심. */
+    default boolean foxInterested() { throw new UnsupportedOperationException("foxInterested"); }
+
+    default void setFoxInterested(boolean on) { throw new UnsupportedOperationException("setFoxInterested"); }
+
+    /** 여우 덮치기. */
+    default boolean foxLeaping() { throw new UnsupportedOperationException("foxLeaping"); }
+
+    default void setFoxLeaping(boolean on) { throw new UnsupportedOperationException("setFoxLeaping"); }
+
+    /** 여우 지키기. */
+    default boolean foxDefending() { throw new UnsupportedOperationException("foxDefending"); }
+
+    default void setFoxDefending(boolean on) { throw new UnsupportedOperationException("setFoxDefending"); }
+
+    /** 엔더맨이 든 블록(없으면 null). */
+    default org.domi.furnace.api.world.BlockData endermanCarried() { throw new UnsupportedOperationException("endermanCarried"); }
+
+    default void setEndermanCarried(org.domi.furnace.api.world.BlockData data) { throw new UnsupportedOperationException("setEndermanCarried"); }
+
+    /** 엔더맨 비명 표시. */
+    default boolean endermanScreaming() { throw new UnsupportedOperationException("endermanScreaming"); }
+
+    default void setEndermanScreaming(boolean on) { throw new UnsupportedOperationException("setEndermanScreaming"); }
+
+    /** 엔더맨이 쳐다봄을 당함. */
+    default boolean endermanStaredAt() { throw new UnsupportedOperationException("endermanStaredAt"); }
+
+    default void setEndermanStaredAt(boolean on) { throw new UnsupportedOperationException("setEndermanStaredAt"); }
+
+    /** 엔더맨 아무 데로 순간이동(바닐라 teleport). */
+    default boolean endermanTeleport() { throw new UnsupportedOperationException("endermanTeleport"); }
+
+    /** 엔더맨이 엔티티 쪽으로 순간이동(바닐라 teleportTowards). */
+    default boolean endermanTeleportTowards(java.util.UUID target) { throw new UnsupportedOperationException("endermanTeleportTowards"); }
 }

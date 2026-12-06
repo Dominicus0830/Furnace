@@ -274,7 +274,13 @@ public class Bee extends Animal implements NeutralMob {
 
     private boolean doesHiveHaveSpace(Pos p) { return level.getBlockEntity(p) instanceof BeehiveBlockEntity hive && !hive.isFull(); }
 
-    int getCropsGrownSincePollination() { return numCropsGrownSincePollination; }
+    public int getCropsGrownSincePollination() { return numCropsGrownSincePollination; }
+
+    /** Paper Bee#setCropsGrownSincePollination(필드 직접). */
+    public void setCropsGrownSincePollination(int n) { numCropsGrownSincePollination = n; }
+
+    /** Paper Bee#setTicksSincePollination(필드 직접). */
+    public void setTicksWithoutNectarSinceExitingHive(int t) { ticksWithoutNectarSinceExitingHive = t; }
 
     private void resetNumCropsGrownSincePollination() { numCropsGrownSincePollination = 0; }
 
@@ -295,11 +301,22 @@ public class Bee extends Animal implements NeutralMob {
 
     public boolean hasStung() { return getFlag(FLAG_HAS_STUNG); }
 
-    private void setHasStung(boolean v) { setFlag(FLAG_HAS_STUNG, v); }
+    public void setHasStung(boolean v) { setFlag(FLAG_HAS_STUNG, v); }
 
     public boolean isRolling() { return getFlag(FLAG_ROLL); }
 
-    private void setRolling(boolean v) { setFlag(FLAG_ROLL, v); }
+    /** Paper rollingOverride: null 이면 바닐라대로, 아니면 구르기 표시를 그 값으로 고정(저장하지 않는다). */
+    private Boolean rollingOverride;
+
+    public Boolean rollingOverride() { return rollingOverride; }
+
+    /** Paper CraftBee#setRollingOverride: 값을 바꾸고 지금 표시를 다시 맞춘다. */
+    public void setRollingOverride(Boolean v) {
+        rollingOverride = v;
+        setRolling(isRolling());
+    }
+
+    private void setRolling(boolean v) { setFlag(FLAG_ROLL, rollingOverride != null ? rollingOverride : v); }
 
     boolean isTooFarAway(Pos p) { return !closerThan(p, TOO_FAR_DISTANCE); }
 

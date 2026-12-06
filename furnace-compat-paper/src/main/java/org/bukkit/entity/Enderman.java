@@ -1,6 +1,23 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Enderman 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 Enderman — 든 블록·비명·쳐다봄·순간이동. 옛 MaterialData 멤버는 MaterialData 형이 아직 없어 없다. */
 public interface Enderman extends Monster {
+
+    boolean teleportRandomly();
+
+    org.bukkit.block.data.BlockData getCarriedBlock();
+
+    void setCarriedBlock(org.bukkit.block.data.BlockData blockData);
+
+    boolean teleport();
+
+    boolean teleportTowards(Entity entity);
+
+    boolean isScreaming();
+
+    void setScreaming(boolean screaming);
+
+    boolean hasBeenStaredAt();
+
+    void setHasBeenStaredAt(boolean hasBeenStaredAt);
 }
