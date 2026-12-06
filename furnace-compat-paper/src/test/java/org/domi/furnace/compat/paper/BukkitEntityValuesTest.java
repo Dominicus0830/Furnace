@@ -153,4 +153,78 @@ class BukkitEntityValuesTest {
         assertFalse(p.isInvisible());
         assertEquals(PistonMoveReaction.MOVE, p.getPistonMoveReaction());
     }
+
+    @Test
+    void livingValuesFollowPaperFields() {
+        org.bukkit.entity.LivingEntity z = (org.bukkit.entity.LivingEntity) spawn(EntityType.ZOMBIE);
+        org.bukkit.entity.LivingEntity stand = (org.bukkit.entity.LivingEntity) spawn(EntityType.ARMOR_STAND);
+        org.bukkit.entity.LivingEntity axolotl = (org.bukkit.entity.LivingEntity) spawn(EntityType.AXOLOTL);
+        Player killer = Compat.player(tp.player());
+        try {
+            owner(() -> {
+                assertEquals(300, z.getMaximumAir());
+                assertEquals(6000, axolotl.getMaximumAir(), "종류 기본값(아홀로틀)");
+                assertTrue(axolotl.canBreatheUnderwater());
+                assertTrue(z.canBreatheUnderwater(), "#can_breathe_under_water 는 언데드를 담는다");
+                z.setMaximumAir(100);
+                assertEquals(100, z.getMaximumAir());
+                z.setRemainingAir(50);
+                assertEquals(50, z.getRemainingAir());
+
+                assertEquals(20, z.getMaximumNoDamageTicks());
+                z.setMaximumNoDamageTicks(40);
+                assertEquals(40, z.getMaximumNoDamageTicks());
+                z.setNoDamageTicks(7);
+                assertEquals(7, z.getNoDamageTicks());
+                z.setLastDamage(3.0);
+                assertEquals(3.0, z.getLastDamage(), 1e-6);
+
+                assertNull(z.getKiller());
+                z.setKiller(killer);
+                assertEquals(killer, z.getKiller());
+                z.setKiller(null);
+                assertNull(z.getKiller());
+
+                assertFalse(z.isGliding());
+                z.setGliding(true);
+                assertTrue(z.isGliding());
+                z.setGliding(false);
+                z.setSwimming(true);
+                assertTrue(z.isSwimming());
+                assertFalse(z.isSleeping());
+                assertFalse(z.isClimbing());
+                z.setJumping(true);
+                assertTrue(z.isJumping());
+
+                z.setCanPickupItems(true);
+                assertTrue(z.getCanPickupItems());
+                assertFalse(stand.getCanPickupItems(), "몹이 아니면 Paper bukkitPickUpLoot(기본 false)");
+                stand.setCanPickupItems(true);
+                assertTrue(stand.getCanPickupItems());
+
+                assertEquals(5, z.getShieldBlockingDelay());
+                z.setShieldBlockingDelay(9);
+                assertEquals(9, z.getShieldBlockingDelay());
+                return null;
+            });
+        } finally {
+            owner(() -> { z.remove(); stand.remove(); axolotl.remove(); return null; });
+        }
+    }
+
+    @Test
+    void livingValuesOnPlayer() {
+        Player p = Compat.player(tp.player());
+        assertEquals(300, p.getMaximumAir());
+        p.setMaximumAir(200);
+        assertEquals(200, p.getMaximumAir());
+        p.setMaximumAir(300);
+        assertEquals(20, p.getMaximumNoDamageTicks());
+        assertTrue(p.getCanPickupItems(), "ServerPlayer 는 bukkitPickUpLoot = true");
+        assertFalse(p.isGliding());
+        assertFalse(p.isSleeping());
+        assertFalse(p.canBreatheUnderwater());
+        assertNull(p.getKiller());
+        assertEquals(5, p.getShieldBlockingDelay());
+    }
 }

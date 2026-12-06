@@ -1062,6 +1062,84 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public boolean sneaking() { return p.sneaking(); }
 
+    // ---- 생물 값(플레이어)
+
+    @Override
+    public int air() { return p.vitals().air(); }
+
+    @Override
+    public void setAir(int ticks) { p.vitals().setAir(ticks); }
+
+    @Override
+    public int maxAir() { return p.vitals().maxAir(); }
+
+    @Override
+    public void setMaxAir(int ticks) { p.vitals().setMaxAir(ticks); }
+
+    @Override
+    public int noDamageTicks() { return p.vitals().invulnerableTime(); }
+
+    @Override
+    public void setNoDamageTicks(int ticks) { p.vitals().setInvulnerableTime(ticks); }
+
+    @Override
+    public int maxNoDamageTicks() { return p.vitals().invulnerableDuration(); }
+
+    @Override
+    public void setMaxNoDamageTicks(int ticks) { p.vitals().setInvulnerableDuration(ticks); }
+
+    @Override
+    public float lastDamage() { return p.vitals().lastHurt(); }
+
+    @Override
+    public void setLastDamage(float damage) { p.vitals().setLastHurt(damage); }
+
+    @Override
+    public java.util.Optional<java.util.UUID> killer() {
+        var k = p.lastHurtByPlayer();
+        return k == null ? java.util.Optional.empty() : java.util.Optional.of(k.uuid());
+    }
+
+    @Override
+    public void setKiller(java.util.UUID player) { p.setKillerPlayer(player == null ? null : host.core().playerByUuid(player)); }
+
+    @Override
+    public boolean gliding() { return p.isFallFlying(); }
+
+    @Override
+    public void setGliding(boolean gliding) { p.setFallFlying(gliding); }
+
+    @Override
+    public boolean swimming() { return p.swimming; }
+
+    @Override
+    public void setSwimming(boolean swimming) { p.swimming = swimming; }
+
+    @Override
+    public boolean sleeping() { return p.isSleeping(); }
+
+    @Override
+    public boolean climbing() { return p.onClimbable; }
+
+    @Override
+    public boolean jumping() { return p.inputJumping(); }
+
+    @Override
+    public boolean canPickupItems() { return p.vitals().pickUpLoot(); }
+
+    @Override
+    public void setCanPickupItems(boolean pickup) { p.vitals().setPickUpLoot(pickup); }
+
+    /** 플레이어 종류는 #can_breathe_under_water 에 없다. */
+    @Override
+    public boolean canBreatheUnderwater() { return false; }
+
+    @Override
+    public int shieldBlockingDelay() { return p.vitals().shieldBlockingDelay(); }
+
+    @Override
+    public void setShieldBlockingDelay(int ticks) { p.vitals().setShieldBlockingDelay(ticks); }
+
     /** 바닐라 Player 는 getPistonPushReaction 을 바꾸지 않는다(NORMAL). */
     @Override
     public boolean ignoresPistonPush() { return false; }

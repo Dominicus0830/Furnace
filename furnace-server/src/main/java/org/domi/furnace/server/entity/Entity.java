@@ -1113,6 +1113,13 @@ public abstract non-sealed class Entity implements Rider {
 
     public void setSwimming(boolean v) { setSharedFlag(FLAG_SWIMMING, v); }
 
+    private static final int FLAG_FALL_FLYING = 7;
+
+    /** 공유 깃발 7(겉날개 활공 — Paper LivingEntity#isGliding). */
+    public boolean isFallFlyingFlag() { return ((Byte) entityData.get(DATA_SHARED_FLAGS) & 1 << FLAG_FALL_FLYING) != 0; }
+
+    public void setFallFlyingFlag(boolean v) { setSharedFlag(FLAG_FALL_FLYING, v); }
+
     /**
      * Entity.updateSwimming: 헤엄 중이면 질주·물에 닿음·탈것 없음이 이어지는 동안, 아니면 질주하며 물속(눈이 물 아래)이고
      * 탈것이 없고 발 칸이 물일 때 시작한다(몹은 대개 질주하지 않아 항상 거짓). 헤엄 자세 전환은 몹에게 없다(Player 쪽 PlayerPose).
@@ -1939,6 +1946,12 @@ public abstract non-sealed class Entity implements Rider {
 
     public int getMaxAirSupply() { return 300; }
 
+    /** Paper Entity.maxAirTicks(NBT Bukkit.MaxAirSupply): 플러그인이 바꾼 최대 공기. -1 이면 종류 기본값(getMaxAirSupply — Paper getDefaultMaxAirSupply). */
+    public int maxAirTicks = -1;
+
+    /** Paper getMaxAirSupply = maxAirTicks: 숨 쉬기·물속 공기 계산이 보는 최대 공기. */
+    public final int maxAirSupplyNow() { return maxAirTicks >= 0 ? maxAirTicks : getMaxAirSupply(); }
+
     /** 불러온 CustomName JSON 원문. 이름을 안 바꾸면 그대로 다시 쓴다(서식 손실 없음). */
     private String customNameJson;
 
@@ -2223,6 +2236,7 @@ public abstract non-sealed class Entity implements Rider {
         if (!persist) tag.putBoolean("Bukkit.persist", false);   // Paper 더한 키: 기본값이 아닐 때만
         if (persistentInvisibility) tag.putBoolean("Bukkit.invisible", true);
         if (freezeLocked) tag.putBoolean("Paper.FreezeLock", true);
+        if (maxAirSupplyNow() != getMaxAirSupply()) tag.putInt("Bukkit.MaxAirSupply", maxAirSupplyNow());
         if (!commandTags.isEmpty()) {
             NbtList tagList = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
             for (String t : commandTags) tagList.add(t);
@@ -2305,6 +2319,7 @@ public abstract non-sealed class Entity implements Rider {
             persistentInvisibility = inv;
         }
         if (tag.contains("Paper.FreezeLock")) freezeLocked = tag.getBoolean("Paper.FreezeLock");
+        if (tag.contains("Bukkit.MaxAirSupply")) maxAirTicks = tag.getIntOr0("Bukkit.MaxAirSupply");
         commandTags.clear();
         if (tag.tags().get("Tags") instanceof NbtList tagList) {
             int n = Math.min(tagList.size(), 1024);

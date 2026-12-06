@@ -262,6 +262,7 @@ public final class PlayerVitals {
         persist = !tag.contains("Bukkit.persist") || tag.getBoolean("Bukkit.persist");
         if (tag.contains("Bukkit.invisible")) persistentInvisibility = tag.getBoolean("Bukkit.invisible");
         if (tag.contains("Paper.FreezeLock")) freezeLocked = tag.getBoolean("Paper.FreezeLock");
+        if (tag.contains("Bukkit.MaxAirSupply")) maxAir = tag.getIntOr0("Bukkit.MaxAirSupply");
         ignoreFallFromImpulse = tag.getBoolean("ignore_fall_damage_from_current_explosion");
         impulseGrace = tag.getIntOr0("current_impulse_context_reset_grace_time");
         spawnExtraParticlesOnFall = tag.getBoolean("spawn_extra_particles_on_fall");
@@ -344,6 +345,8 @@ public final class PlayerVitals {
         else tag.tags().remove("Bukkit.persist");
         flag(tag, "Bukkit.invisible", persistentInvisibility);
         flag(tag, "Paper.FreezeLock", freezeLocked);
+        if (maxAir != MAX_AIR) tag.putInt("Bukkit.MaxAirSupply", maxAir);
+        else tag.tags().remove("Bukkit.MaxAirSupply");
         tag.putBoolean("ignore_fall_damage_from_current_explosion", ignoreFallFromImpulse);
         tag.putInt("current_impulse_context_reset_grace_time", impulseGrace);
         tag.putBoolean("spawn_extra_particles_on_fall", spawnExtraParticlesOnFall);
@@ -794,7 +797,7 @@ public final class PlayerVitals {
         if (health <= 0.0f) return null;
         float scaled = scaleForDifficulty(type, causing, amount);   // 난이도 배율은 한 번만(이벤트가 받는 값)
         if (scaled == 0.0f) return null;
-        boolean cooldown = invulnerableTime > 10;
+        boolean cooldown = invulnerableTime > invulnerableDuration / 2.0F;
         if (cooldown && scaled <= lastHurt) return null;
         // Paper: 쿨다운 갈래의 이벤트 값은 "차이", lastHurt 에는 이벤트 전 값
         return new Gate(scaled, cooldown ? scaled - lastHurt : scaled, cooldown);
@@ -854,7 +857,7 @@ public final class PlayerVitals {
                 newHurt = false;
             } else {
                 lastHurt = gate.base();
-                invulnerableTime = 20;
+                invulnerableTime = invulnerableDuration;
                 actuallyHurt(type, amount, causing, direct);
                 hurtDuration = 10;   // LivingEntity.hurt: hurtDuration = 10; hurtTime = hurtDuration (저장하지 않는다)
                 hurtTime = hurtDuration;
@@ -1558,8 +1561,8 @@ public final class PlayerVitals {
                             after.add(() -> hurt(DamageType.DROWN, 2.0f));
                         }
                     }
-                } else if (air < MAX_AIR) {
-                    air = Math.min(air + 4, MAX_AIR);
+                } else if (air < maxAir) {
+                    air = Math.min(air + 4, maxAir);
                 }
             }
             if (hurtTime > 0) hurtTime--;
@@ -1638,6 +1641,36 @@ public final class PlayerVitals {
 
     // Paper 가 엔티티에 더한 값(NBT Paper.FreezeLock·Bukkit.invisible·Bukkit.persist)과 바닐라 HasVisualFire — 플레이어 쪽
     private boolean freezeLocked, visualFire, persistentInvisibility, persist = true;
+
+    // Paper LivingEntity 값(플레이어): 최대 공기(Bukkit.MaxAirSupply)·무적 시간·방패 지연·줍기 깃발(ServerPlayer 는 true)
+    private int maxAir = MAX_AIR, invulnerableDuration = 20, shieldBlockingDelay = Shields.BLOCK_DELAY;
+    private boolean pickUpLoot = true;
+
+    public synchronized int maxAir() { return maxAir; }
+
+    public synchronized void setMaxAir(int v) { maxAir = v; }
+
+    public synchronized void setAir(int v) { air = v; }
+
+    public synchronized int invulnerableTime() { return invulnerableTime; }
+
+    public synchronized void setInvulnerableTime(int v) { invulnerableTime = v; }
+
+    public synchronized int invulnerableDuration() { return invulnerableDuration; }
+
+    public synchronized void setInvulnerableDuration(int v) { invulnerableDuration = v; }
+
+    public synchronized float lastHurt() { return lastHurt; }
+
+    public synchronized void setLastHurt(float v) { lastHurt = v; }
+
+    public synchronized int shieldBlockingDelay() { return shieldBlockingDelay; }
+
+    public synchronized void setShieldBlockingDelay(int v) { shieldBlockingDelay = v; }
+
+    public synchronized boolean pickUpLoot() { return pickUpLoot; }
+
+    public synchronized void setPickUpLoot(boolean v) { pickUpLoot = v; }
 
     public synchronized boolean freezeLocked() { return freezeLocked; }
 
@@ -1922,7 +1955,7 @@ public final class PlayerVitals {
         health = MAX_HEALTH;
         absorption = 0;
         food = new FoodData();
-        air = MAX_AIR;
+        air = maxAir;
         ticksFrozen = 0;
         frostModifier = null;
         fallDistance = 0;

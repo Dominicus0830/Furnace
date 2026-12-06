@@ -6,7 +6,7 @@ import java.util.Optional;
 import org.domi.furnace.api.entity.attribute.Attribute;
 import org.domi.furnace.api.entity.attribute.AttributeInstance;
 
-public interface LivingEntityState extends EntityState {
+public interface LivingEntityState extends EntityState, LivingValues {
 
     /** 지금 체력. LivingEntity.health() 는 핸들을 만든 시점 값이고, 이것은 소유 스레드에서 읽는 지금 값이다. */
     float health();

@@ -352,6 +352,11 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 "ticksFrozen", "freezeLocked", "fireImmuneTicks", "visualFire", "persistent", "bbWidth", "bbHeight", "motionDirection", "sneaking", "ignoresPistonPush", "isInvisible"}) POLICY.put(ev + n, Policy.READ);
         for (String n : new String[] {"setTicksLived", "setFallDistance", "setPortalCooldown", "setTicksFrozen", "setFreezeLocked", "setVisualFire", "setInvisible", "setPersistent",
                 "setRotation", "setSneaking"}) POLICY.put(ev + n, Policy.WRITE);
+        String lvk = "LivingValues#";
+        for (String n : new String[] {"air", "maxAir", "noDamageTicks", "maxNoDamageTicks", "lastDamage", "killer", "gliding", "swimming", "sleeping", "climbing", "jumping",
+                "canPickupItems", "canBreatheUnderwater", "shieldBlockingDelay"}) POLICY.put(lvk + n, Policy.READ);
+        for (String n : new String[] {"setAir", "setMaxAir", "setNoDamageTicks", "setMaxNoDamageTicks", "setLastDamage", "setKiller", "setGliding", "setSwimming", "setJumping",
+                "setCanPickupItems", "setShieldBlockingDelay"}) POLICY.put(lvk + n, Policy.WRITE);
         for (String n : new String[] {"passengers", "vehicle"}) POLICY.put(es + n, Policy.LINKS);
         for (String n : new String[] {"addPassenger", "removePassenger", "ejectPassengers", "leaveVehicle"}) POLICY.put(es + n, Policy.RIDE);
         for (String n : new String[] {"health", "maxHealth", "tamed", "effects", "effect", "isCollidable", "attribute", "attributes", "removeWhenFarAway",

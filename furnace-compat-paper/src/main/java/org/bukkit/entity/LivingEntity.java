@@ -58,4 +58,59 @@ public interface LivingEntity extends Entity, org.bukkit.attribute.Attributable,
 
     /** 멀리 떨어지면 사라질 수 있게 한다(몹만 — 다른 엔티티는 아무 일도 없다). */
     void setRemoveWhenFarAway(boolean remove);
+
+    // ---- 공기·무적·피해(Paper)
+
+    int getRemainingAir();
+
+    void setRemainingAir(int ticks);
+
+    int getMaximumAir();
+
+    void setMaximumAir(int ticks);
+
+    int getNoDamageTicks();
+
+    void setNoDamageTicks(int ticks);
+
+    int getMaximumNoDamageTicks();
+
+    void setMaximumNoDamageTicks(int ticks);
+
+    double getLastDamage();
+
+    void setLastDamage(double damage);
+
+    /** 처치 공로를 가진 플레이어(없으면 null). */
+    Player getKiller();
+
+    void setKiller(Player killer);
+
+    // ---- 움직임 상태
+
+    boolean isGliding();
+
+    void setGliding(boolean gliding);
+
+    boolean isSwimming();
+
+    void setSwimming(boolean swimming);
+
+    boolean isSleeping();
+
+    boolean isClimbing();
+
+    boolean isJumping();
+
+    void setJumping(boolean jumping);
+
+    boolean getCanPickupItems();
+
+    void setCanPickupItems(boolean pickup);
+
+    boolean canBreatheUnderwater();
+
+    int getShieldBlockingDelay();
+
+    void setShieldBlockingDelay(int delay);
 }

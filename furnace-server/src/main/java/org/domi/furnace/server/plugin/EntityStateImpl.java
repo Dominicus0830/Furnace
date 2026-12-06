@@ -404,6 +404,99 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             this.le = le;
         }
 
+        // ---- 바닐라·Paper 생물 값
+
+        @Override
+        public int air() { check(); return le.getAirSupply(); }
+
+        @Override
+        public void setAir(int ticks) { if (writable()) le.setAirSupply(ticks); }
+
+        @Override
+        public int maxAir() { check(); return le.maxAirSupplyNow(); }
+
+        @Override
+        public void setMaxAir(int ticks) { if (writable()) le.maxAirTicks = ticks; }
+
+        @Override
+        public int noDamageTicks() { check(); return le.invulnerableTime; }
+
+        @Override
+        public void setNoDamageTicks(int ticks) { if (writable()) le.invulnerableTime = ticks; }
+
+        @Override
+        public int maxNoDamageTicks() { check(); return le.invulnerableDuration; }
+
+        @Override
+        public void setMaxNoDamageTicks(int ticks) { if (writable()) le.invulnerableDuration = ticks; }
+
+        @Override
+        public float lastDamage() { check(); return le.lastHurt(); }
+
+        @Override
+        public void setLastDamage(float damage) { if (writable()) le.setLastHurt(damage); }
+
+        @Override
+        public java.util.Optional<java.util.UUID> killer() {
+            check();
+            var p = le.lastHurtByPlayer();
+            return p == null ? java.util.Optional.empty() : java.util.Optional.of(p.uuid());
+        }
+
+        @Override
+        public void setKiller(java.util.UUID player) {
+            if (!writable()) return;
+            le.setKillerPlayer(player == null ? null : host.core().playerByUuid(player));
+        }
+
+        @Override
+        public boolean gliding() { check(); return le.isFallFlyingFlag(); }
+
+        @Override
+        public void setGliding(boolean gliding) { if (writable()) le.setFallFlyingFlag(gliding); }
+
+        @Override
+        public boolean swimming() { check(); return le.isSwimming(); }
+
+        @Override
+        public void setSwimming(boolean swimming) { if (writable()) le.setSwimming(swimming); }
+
+        @Override
+        public boolean sleeping() { check(); return le.isSleeping(); }
+
+        @Override
+        public boolean climbing() { check(); return le.onClimbable(); }
+
+        @Override
+        public boolean jumping() { check(); return le.isJumping(); }
+
+        /** Paper: 점프 입력을 정하고, 몹이고 참이면 점프 조종도 켠다. */
+        @Override
+        public void setJumping(boolean jumping) {
+            if (!writable()) return;
+            le.setJumping(jumping);
+            if (jumping && le instanceof org.domi.furnace.server.entity.Mob m) m.getJumpControl().jump();
+        }
+
+        @Override
+        public boolean canPickupItems() { check(); return le instanceof org.domi.furnace.server.entity.Mob m ? m.canPickUpLoot() : le.bukkitPickUpLoot; }
+
+        @Override
+        public void setCanPickupItems(boolean pickup) {
+            if (!writable()) return;
+            if (le instanceof org.domi.furnace.server.entity.Mob m) m.setCanPickUpLoot(pickup);
+            else le.bukkitPickUpLoot = pickup;
+        }
+
+        @Override
+        public boolean canBreatheUnderwater() { check(); return le.canBreatheUnderwater(); }
+
+        @Override
+        public int shieldBlockingDelay() { check(); return le.shieldBlockingDelay; }
+
+        @Override
+        public void setShieldBlockingDelay(int ticks) { if (writable()) le.shieldBlockingDelay = ticks; }
+
         private static org.domi.furnace.server.effect.MobEffect effectType(String key) {
             String k = key.indexOf(':') < 0 ? "minecraft:" + key : key;
             var t = org.domi.furnace.server.effect.MobEffect.byName(k);

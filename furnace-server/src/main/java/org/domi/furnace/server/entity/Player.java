@@ -44,6 +44,16 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         lastHurtByPlayerTime = 100;
     }
 
+    /** 마지막으로 때린 플레이어(없으면 null). */
+    public Player lastHurtByPlayer() { return lastHurtByPlayer; }
+
+    /** Paper setKiller: 그 플레이어(null 이면 지운다), 몹 기록도 같게, 100 틱. */
+    public void setKillerPlayer(Player p) {
+        lastHurtByPlayer = p;
+        setLastHurtByMob(p);
+        lastHurtByPlayerTime = p == null ? 0 : 100;
+    }
+
     /** 바닐라 getKillCredit: lastHurtByPlayer, 없으면 lastHurtByMob. */
     public Targetable getKillCredit() { return lastHurtByPlayer != null ? lastHurtByPlayer : lastHurtByMob; }
 

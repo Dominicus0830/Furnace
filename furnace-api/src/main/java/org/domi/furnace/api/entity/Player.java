@@ -12,7 +12,7 @@ import org.domi.furnace.api.inventory.Inventory;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.api.world.Location;
 
-public interface Player extends CommandSender, LivingEntity, EntityValues {
+public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /** 리스폰 지점(저장된 그대로 — 침대·정박기가 아직 있는지는 보지 않는다). angle 은 리스폰 때 바라볼 방향. */
     record RespawnPoint(String dimension, int x, int y, int z, float angle, boolean forced) {}

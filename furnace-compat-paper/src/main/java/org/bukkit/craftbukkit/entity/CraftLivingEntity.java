@@ -224,4 +224,99 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return;
         EntityStates.write(furnaceHandle(), LivingEntityState.class, s -> s.setRemoveWhenFarAway(remove), "LivingEntity#setRemoveWhenFarAway");
     }
+
+    // ---- Paper 생물 값(플레이어는 핸들이 곧 값, 그 밖은 소유 스레드의 상태 손잡이)
+
+    private <T> T lv(java.util.function.Function<org.domi.furnace.api.entity.LivingValues, T> f, T dflt, String what) {
+        var h = furnaceHandle();
+        if (h instanceof org.domi.furnace.api.entity.Player p) return f.apply(p);
+        return EntityStates.read(h, LivingEntityState.class, f, dflt, what);
+    }
+
+    private void lvWrite(java.util.function.Consumer<org.domi.furnace.api.entity.LivingValues> f, String what) {
+        var h = furnaceHandle();
+        if (h instanceof org.domi.furnace.api.entity.Player p) f.accept(p);
+        else EntityStates.write(h, LivingEntityState.class, f, what);
+    }
+
+    @Override
+    public int getRemainingAir() { return lv(org.domi.furnace.api.entity.LivingValues::air, 0, "LivingEntity#getRemainingAir"); }
+
+    @Override
+    public void setRemainingAir(int ticks) { lvWrite(s -> s.setAir(ticks), "LivingEntity#setRemainingAir"); }
+
+    @Override
+    public int getMaximumAir() { return lv(org.domi.furnace.api.entity.LivingValues::maxAir, 300, "LivingEntity#getMaximumAir"); }
+
+    @Override
+    public void setMaximumAir(int ticks) { lvWrite(s -> s.setMaxAir(ticks), "LivingEntity#setMaximumAir"); }
+
+    @Override
+    public int getNoDamageTicks() { return lv(org.domi.furnace.api.entity.LivingValues::noDamageTicks, 0, "LivingEntity#getNoDamageTicks"); }
+
+    @Override
+    public void setNoDamageTicks(int ticks) { lvWrite(s -> s.setNoDamageTicks(ticks), "LivingEntity#setNoDamageTicks"); }
+
+    @Override
+    public int getMaximumNoDamageTicks() { return lv(org.domi.furnace.api.entity.LivingValues::maxNoDamageTicks, 20, "LivingEntity#getMaximumNoDamageTicks"); }
+
+    @Override
+    public void setMaximumNoDamageTicks(int ticks) { lvWrite(s -> s.setMaxNoDamageTicks(ticks), "LivingEntity#setMaximumNoDamageTicks"); }
+
+    @Override
+    public double getLastDamage() { return lv(org.domi.furnace.api.entity.LivingValues::lastDamage, 0.0F, "LivingEntity#getLastDamage"); }
+
+    @Override
+    public void setLastDamage(double damage) { lvWrite(s -> s.setLastDamage((float) damage), "LivingEntity#setLastDamage"); }
+
+    @Override
+    public org.bukkit.entity.Player getKiller() {
+        java.util.Optional<java.util.UUID> k = lv(org.domi.furnace.api.entity.LivingValues::killer, java.util.Optional.empty(), "LivingEntity#getKiller");
+        return k.map(org.bukkit.Bukkit::getPlayer).orElse(null);
+    }
+
+    @Override
+    public void setKiller(org.bukkit.entity.Player killer) {
+        java.util.UUID id = killer == null ? null : killer.getUniqueId();
+        lvWrite(s -> s.setKiller(id), "LivingEntity#setKiller");
+    }
+
+    @Override
+    public boolean isGliding() { return lv(org.domi.furnace.api.entity.LivingValues::gliding, false, "LivingEntity#isGliding"); }
+
+    @Override
+    public void setGliding(boolean gliding) { lvWrite(s -> s.setGliding(gliding), "LivingEntity#setGliding"); }
+
+    @Override
+    public boolean isSwimming() { return lv(org.domi.furnace.api.entity.LivingValues::swimming, false, "LivingEntity#isSwimming"); }
+
+    @Override
+    public void setSwimming(boolean swimming) { lvWrite(s -> s.setSwimming(swimming), "LivingEntity#setSwimming"); }
+
+    @Override
+    public boolean isSleeping() { return lv(org.domi.furnace.api.entity.LivingValues::sleeping, false, "LivingEntity#isSleeping"); }
+
+    @Override
+    public boolean isClimbing() { return lv(org.domi.furnace.api.entity.LivingValues::climbing, false, "LivingEntity#isClimbing"); }
+
+    @Override
+    public boolean isJumping() { return lv(org.domi.furnace.api.entity.LivingValues::jumping, false, "LivingEntity#isJumping"); }
+
+    @Override
+    public void setJumping(boolean jumping) { lvWrite(s -> s.setJumping(jumping), "LivingEntity#setJumping"); }
+
+    @Override
+    public boolean getCanPickupItems() { return lv(org.domi.furnace.api.entity.LivingValues::canPickupItems, false, "LivingEntity#getCanPickupItems"); }
+
+    @Override
+    public void setCanPickupItems(boolean pickup) { lvWrite(s -> s.setCanPickupItems(pickup), "LivingEntity#setCanPickupItems"); }
+
+    @Override
+    public boolean canBreatheUnderwater() { return lv(org.domi.furnace.api.entity.LivingValues::canBreatheUnderwater, false, "LivingEntity#canBreatheUnderwater"); }
+
+    @Override
+    public int getShieldBlockingDelay() { return lv(org.domi.furnace.api.entity.LivingValues::shieldBlockingDelay, 5, "LivingEntity#getShieldBlockingDelay"); }
+
+    @Override
+    public void setShieldBlockingDelay(int delay) { lvWrite(s -> s.setShieldBlockingDelay(delay), "LivingEntity#setShieldBlockingDelay"); }
 }

@@ -29,6 +29,30 @@ public abstract class LivingEntity extends Entity implements Targetable {
             DATA_STINGER_COUNT = EntityDataIds.LivingEntity_DATA_STINGER_COUNT_ID, DATA_SLEEPING_POS = EntityDataIds.LivingEntity_SLEEPING_POS_ID;
 
     public int invulnerableTime, hurtTime, hurtDuration, deathTime;
+
+    /** Paper LivingEntity.invulnerableDuration(기본 20): 맞은 뒤 무적 틱 — 절반이 넘는 동안은 더 큰 피해만 차이로 들어간다. */
+    public int invulnerableDuration = 20;
+
+    /** Paper LivingEntity.shieldBlockingDelay(기본 world misc.shield-blocking-delay = 5): 방패를 든 뒤 막기 시작까지 틱. */
+    public int shieldBlockingDelay = Shields.BLOCK_DELAY;
+
+    /** Paper LivingEntity.bukkitPickUpLoot: 몹이 아닌 생물의 줍기 허용(플러그인 값만 — 몹은 Mob.canPickUpLoot). */
+    public boolean bukkitPickUpLoot;
+
+    /** 마지막 피해량(바닐라 lastHurt). */
+    public float lastHurt() { return lastHurt; }
+
+    public void setLastHurt(float v) { lastHurt = v; }
+
+    /** Paper setKiller: 마지막으로 때린 플레이어(null 이면 지운다), 몹 기록도 같게, 100 틱 동안 처치 공로. */
+    public void setKillerPlayer(Player p) {
+        lastHurtByPlayer = p;
+        lastHurtByMob = p;
+        lastHurtByPlayerTime = p == null ? 0 : 100;
+    }
+
+    /** 마지막으로 때린 플레이어(바닐라 lastHurtByPlayer, 없으면 null). */
+    public Player lastHurtByPlayer() { return lastHurtByPlayer; }
     protected float lastHurt;
     protected boolean dead;
     /** 마지막으로 플레이어에게 맞은 뒤 남은 틱(맞으면 100)과 그 플레이어 — 경험치·전리품을 줄지 정한다. */
@@ -286,14 +310,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
         boolean fresh = true;
         // 오프셋 229~: 무적 시간 창 우회는 #bypasses_cooldown 태그(1.21.1 데이터에는 항목이 없다 — 월드 밖·/kill 도 창을 거친다)
-        if (invulnerableTime > 10.0F && !DamageType.keyHasTag(source.type(), "bypasses_cooldown")) {
+        if (invulnerableTime > invulnerableDuration / 2.0F && !DamageType.keyHasTag(source.type(), "bypasses_cooldown")) {
             if (amount <= lastHurt) return false;
             actuallyHurt(source, amount - lastHurt);
             lastHurt = amount;
             fresh = false;
         } else {
             lastHurt = amount;
-            invulnerableTime = 20;
+            invulnerableTime = invulnerableDuration;   // Paper: 플러그인이 바꿀 수 있는 무적 시간(기본 20)
             actuallyHurt(source, amount);
             hurtDuration = 10;
             hurtTime = hurtDuration;
@@ -377,7 +401,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public boolean isBlocking() {
         if (!isUsingItem()) return false;
         ItemStack s = getItemBySlot(getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
-        return Shields.isShield(s) && Shields.USE_DURATION - useItemRemaining >= Shields.BLOCK_DELAY;
+        return Shields.isShield(s) && Shields.USE_DURATION - useItemRemaining >= shieldBlockingDelay;
     }
 
     /** LivingEntity.onBelowWorld(btn.aE): 월드 아래 64 칸을 벗어나면 discard 가 아니라 out_of_world 4 피해(죽음 처리·무적 시간 창을 거친다). */
@@ -1384,7 +1408,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                         hurt(new Damage("drown", false, false, false), 2.0F);
                     }
                 }
-            } else if (getAirSupply() < getMaxAirSupply()) {
+            } else if (getAirSupply() < maxAirSupplyNow()) {
                 setAirSupply(increaseAirSupply(getAirSupply()));
             }
         }
@@ -1885,7 +1909,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected int decreaseAirSupply(int air) { return air - 1; }
 
-    protected int increaseAirSupply(int air) { return Math.min(air + 4, getMaxAirSupply()); }
+    protected int increaseAirSupply(int air) { return Math.min(air + 4, maxAirSupplyNow()); }
 
     /** Entity.isInWall: 눈 높이 칸이 질식시키는 블록 안이다. */
     public boolean isInWall() {
