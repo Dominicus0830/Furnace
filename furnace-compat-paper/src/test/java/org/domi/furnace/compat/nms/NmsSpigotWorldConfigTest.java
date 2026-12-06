@@ -67,4 +67,27 @@ class NmsSpigotWorldConfigTest {
         assertSame(lookup, cs.moonrise$getEntityLookup());
         cs.moonrise$midTickTasks();
     }
+
+    @Test
+    void moonriseCollisionLevelSectionsFollowTheBuildHeight() {
+        ServerLevel level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
+        ca.spottedleaf.moonrise.patches.collisions.world.CollisionLevel cl = level;
+        assertEquals(level.getMinBuildHeight() >> 4, cl.moonrise$getMinSection());
+        assertEquals(((level.getMaxBuildHeight() - 1) >> 4) + 1, cl.moonrise$getMaxSection());
+    }
+
+    @Test
+    void moonriseTickThreadChecksSeparateTickThreadsFromOthers() {
+        ServerLevel level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
+        var tt = ca.spottedleaf.moonrise.common.util.TickThread.class;
+        assertFalse(ca.spottedleaf.moonrise.common.util.TickThread.isTickThread(), "시험 스레드는 틱 스레드가 아니다");
+        assertFalse(ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, 0, 0));
+        assertNull(ca.spottedleaf.moonrise.common.util.TickThread.getCurrentTickThread());
+        assertThrows(IllegalStateException.class, () -> ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread("test"));
+        assertThrows(IllegalStateException.class, () -> ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(level, 0, 0, "test"));
+        boolean onGlobal = server.onGlobal(() -> ca.spottedleaf.moonrise.common.util.TickThread.isTickThread());
+        assertTrue(onGlobal, "전역 스레드는 틱 스레드");
+        assertFalse(ca.spottedleaf.moonrise.common.util.TickThread.isShutdownThread());
+        assertNotNull(tt);
+    }
 }

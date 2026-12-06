@@ -23,7 +23,8 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
  * 아니면 ThreadOwnershipException 이다(Paper 는 주 스레드 하나). Paper 와 다른 점: 로드돼 있지 않은 청크를 동기로 불러오지 않는다 —
  * 그런 칸을 읽거나 쓰면 IllegalStateException(로드 여부는 {@link #hasChunk}·{@link #getBlockStateIfLoaded} 로 본다).
  */
-class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel {
+class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel,
+        ca.spottedleaf.moonrise.patches.collisions.world.CollisionLevel {
     public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("overworld"));
     public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether"));
     public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_end"));
@@ -262,6 +263,14 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
         if (l == null) furnaceEntityLookup = l = new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup((net.minecraft.server.level.ServerLevel) this);
         return l;
     }
+
+    /** Moonrise CollisionLevel: 가장 낮은 구역 번호(minY >> 4). */
+    @Override
+    public int moonrise$getMinSection() { return getMinSection(); }
+
+    /** Moonrise CollisionLevel: 가장 높은 구역 번호 + 1. */
+    @Override
+    public int moonrise$getMaxSection() { return getMaxSection(); }
 
     /** Moonrise ChunkSystemLevel: 엔티티 찾기를 바꾼다(Paper 는 월드 로드 때 한 번 정한다). */
     @Override
