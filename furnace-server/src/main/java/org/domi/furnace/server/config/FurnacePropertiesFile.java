@@ -181,6 +181,8 @@ public final class FurnacePropertiesFile {
                 opt("plugins.compat.nms.spigot-mappings.files", "", "cfg.help.plugins.compat.nms.spigot-mappings.files"),
                 opt("plugins.chunk-tickets.max-per-plugin", org.domi.furnace.api.world.ChunkTickets.MAX_CHUNKS_PER_OWNER, "cfg.help.plugins.chunk-tickets.max-per-plugin"),
                 opt("plugins.compat.config.paper-default-separator", false, "cfg.help.plugins.compat.config.paper-default-separator"),
+                opt("plugins.compat.permissions-file", "permissions.yml", "cfg.help.plugins.compat.permissions-file"),
+                opt("plugins.compat.permissions-before-plugins", true, "cfg.help.plugins.compat.permissions-before-plugins"),
                 opt("plugins.async-threads", "platform", "cfg.help.plugins.async-threads"),
                 opt("plugins.compat.scheduler.async-threads", "platform", "cfg.help.plugins.compat.scheduler.async-threads"),
                 opt("plugins.compat.libraries", "needed", "cfg.help.plugins.compat.libraries"),

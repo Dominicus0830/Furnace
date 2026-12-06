@@ -93,6 +93,13 @@ public interface PluginFormat {
     default void worldsReady(org.domi.furnace.api.Furnace server) {}
 
     /**
+     * 서버 시작에서 플러그인을 하나라도 켜기 직전(월드 전 플러그인보다 앞) 한 번 불린다(핫 리로드에서는 불리지 않는다). 어댑터가 자기 형식의
+     * "플러그인보다 먼저 올리는 것"을 올리는 자리다 — Paper 는 STARTUP 플러그인을 켜기 전에 서버 권한 파일을 읽는다(설정이 켜져 있으면).
+     * 어댑터를 아직 만들지 않았으면 불리지 않는다.
+     */
+    default void beforePluginsEnable(org.domi.furnace.api.Furnace server) {}
+
+    /**
      * 서버 시작에서 모든 플러그인을 다 켠 직후 한 번 불린다(핫 리로드에서는 불리지 않는다). 어댑터가 자기 형식의 기본 권한 같은
      * "플러그인을 다 켠 뒤 올리는 것"을 올리는 자리다 — Paper 는 POSTWORLD 플러그인을 다 켠 뒤 기본 권한을 올린다.
      * 어댑터를 아직 만들지 않았으면 불리지 않는다.

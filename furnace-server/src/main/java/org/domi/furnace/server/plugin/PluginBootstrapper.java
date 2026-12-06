@@ -239,6 +239,18 @@ public final class PluginBootstrapper {
         return false;
     }
 
+    /** 서버 시작에서 플러그인을 켜기 직전을 만들어 둔 형식 어댑터에게 알린다. 어댑터 하나가 던져도 나머지는 계속된다. */
+    void beforePluginsEnable(org.domi.furnace.api.Furnace server) {
+        if (!formats.loaded()) return;
+        for (PluginFormat f : formats.get()) {
+            try {
+                f.beforePluginsEnable(server);
+            } catch (Throwable t) {
+                log.warn(Lang.t("plugin.format-before-enable-failed", f.id()), t);
+            }
+        }
+    }
+
     /** 서버 시작에서 플러그인을 다 켠 직후를 만들어 둔 형식 어댑터에게 알린다. 어댑터 하나가 던져도 나머지는 계속된다. */
     void pluginsEnabled(org.domi.furnace.api.Furnace server) {
         if (!formats.loaded()) return;

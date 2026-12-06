@@ -62,6 +62,9 @@ public interface Internals {
      */
     default String compatOption(String key) { return null; }
 
+    /** <b>호환 어댑터 전용</b>: 서버 작업 디렉터리(ops.json·server.properties 가 있는 곳 — Paper 의 현재 디렉터리 자리). */
+    default java.nio.file.Path serverDirectory() { return java.nio.file.Path.of(""); }
+
     /**
      * <b>호환 어댑터 전용</b>: 서버 자동 저장 주기(틱, 설정 {@code autosave-ticks}). Paper 월드 설정의 {@code chunks.auto-save-interval} 기본값이
      * 서버 자동 저장 주기를 따르는 것을 옮길 때 쓴다(불안정).

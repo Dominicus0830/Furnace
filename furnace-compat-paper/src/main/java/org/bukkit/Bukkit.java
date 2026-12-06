@@ -60,6 +60,8 @@ public final class Bukkit {
 
     public static PluginManager getPluginManager() { return s().getPluginManager(); }
 
+    public static void reloadPermissions() { s().reloadPermissions(); }
+
     public static Collection<? extends Player> getOnlinePlayers() { return s().getOnlinePlayers(); }
 
     public static void shutdown() { s().shutdown(); }

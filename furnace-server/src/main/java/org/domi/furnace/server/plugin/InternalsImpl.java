@@ -79,6 +79,9 @@ public final class InternalsImpl implements Internals {
     public String compatOption(String key) { return host.compatOption(key); }
 
     @Override
+    public java.nio.file.Path serverDirectory() { return host.core().lists().directory(); }
+
+    @Override
     public int autosavePeriodTicks() { return host.core().world().autosaveTicks(); }
 
     @Override

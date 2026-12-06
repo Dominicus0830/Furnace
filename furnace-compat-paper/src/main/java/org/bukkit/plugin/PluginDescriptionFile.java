@@ -35,6 +35,9 @@ public final class PluginDescriptionFile {
     private List<String> provides = List.of();
     private List<String> libraries = List.of();
     private Map<String, Map<String, Object>> commands = Map.of();
+    private org.bukkit.permissions.PermissionDefault defaultPerm = org.bukkit.permissions.PermissionDefault.OP;
+    private Map<?, ?> lazyPermissions;
+    private List<org.bukkit.permissions.Permission> permissions;
 
     public PluginDescriptionFile(InputStream stream) throws InvalidDescriptionException {
         this(new InputStreamReader(stream, StandardCharsets.UTF_8));
@@ -110,6 +113,14 @@ public final class PluginDescriptionFile {
             }
             commands = Collections.unmodifiableMap(out);
         }
+        // Paper: default-permission·permissions(권한 노드는 getPermissions 때 늦게 읽는다)
+        Object dp = map.get("default-permission");
+        if (dp != null) defaultPerm = org.bukkit.permissions.PermissionDefault.getByName(dp.toString());
+        Object perms = map.get("permissions");
+        if (perms != null && !(perms instanceof Map<?, ?>)) {
+            throw new InvalidDescriptionException(new ClassCastException(perms.getClass().getName() + " cannot be cast to java.util.Map"), "permissions are of the wrong type");
+        }
+        lazyPermissions = (Map<?, ?>) perms;
     }
 
     private static String str(Map<?, ?> map, String key) {
@@ -162,4 +173,21 @@ public final class PluginDescriptionFile {
     public Map<String, Map<String, Object>> getCommands() { return commands; }
 
     public String getFullName() { return name + " v" + version; }
+
+    /** Paper: plugin.yml permissions 를 처음 부를 때 읽어 고정한다(잘못된 노드는 IllegalArgumentException). */
+    public List<org.bukkit.permissions.Permission> getPermissions() {
+        if (permissions == null) {
+            if (lazyPermissions == null) {
+                permissions = List.of();
+            } else {
+                permissions = List.copyOf(org.bukkit.permissions.Permission.loadPermissions(lazyPermissions,
+                        "Permission node '%s' in plugin description file for " + getFullName() + " is invalid", defaultPerm));
+                lazyPermissions = null;
+            }
+        }
+        return permissions;
+    }
+
+    /** Paper: plugin.yml default-permission(기본 OP, 모르는 값이면 null). */
+    public org.bukkit.permissions.PermissionDefault getPermissionDefault() { return defaultPerm; }
 }

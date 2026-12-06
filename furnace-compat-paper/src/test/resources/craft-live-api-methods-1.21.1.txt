@@ -21,7 +21,7 @@ org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$9 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftRaid 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftRegionAccessor 38 14d53f5c3e0dc376
 org/bukkit/craftbukkit/CraftRegistry 6 2561a56062a208ed
-org/bukkit/craftbukkit/CraftServer 64 eaa064d164034800
+org/bukkit/craftbukkit/CraftServer 65 15e5d3206e1b095a
 org/bukkit/craftbukkit/CraftServer$5 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 0 e3b0c44298fc1c14

@@ -212,6 +212,36 @@ class PaperConfigImportTest {
                 r.toWrite().keySet().stream().sorted().toList());
     }
 
+    /** bukkit.yml settings.permissions-file · paper-global misc.load-permissions-yml-before-plugins → 호환 계층 권한 파일 키. 기본과 같으면 옮기지 않는다. */
+    @Test
+    void importsPermissionsFileSettings(@TempDir Path dir) throws Exception {
+        write(dir, "bukkit.yml", """
+                settings:
+                  permissions-file: perms/server.yml
+                """);
+        write(dir, "config/paper-global.yml", """
+                misc:
+                  load-permissions-yml-before-plugins: false
+                """);
+        Result r = run(dir, new Properties());
+        assertEquals("perms/server.yml", r.toWrite().get("plugins.compat.permissions-file"));
+        assertEquals("false", r.toWrite().get("plugins.compat.permissions-before-plugins"));
+
+        write(dir, "bukkit.yml", """
+                settings:
+                  permissions-file: permissions.yml
+                """);
+        write(dir, "config/paper-global.yml", """
+                misc:
+                  load-permissions-yml-before-plugins: true
+                """);
+        Result d = run(dir, new Properties());
+        assertFalse(d.toWrite().containsKey("plugins.compat.permissions-file"));
+        assertFalse(d.toWrite().containsKey("plugins.compat.permissions-before-plugins"));
+        assertTrue(has(d, Kind.DEFAULT, "bukkit.yml", "settings.permissions-file"));
+        assertTrue(has(d, Kind.DEFAULT, "paper-global.yml", "misc.load-permissions-yml-before-plugins"));
+    }
+
     @Test
     void importsSpigotActivationRange(@TempDir Path dir) throws Exception {
         write(dir, "spigot.yml", """

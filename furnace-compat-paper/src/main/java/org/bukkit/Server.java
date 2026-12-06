@@ -56,6 +56,11 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     PluginManager getPluginManager();
 
+
+    /** 권한 노드를 다시 읽는다(Paper): 모두 지운 뒤 permissions.yml·플러그인 설명 파일의 권한·Bukkit 기본 권한을 다시 올린다. */
+
+    void reloadPermissions();
+
     Collection<? extends Player> getOnlinePlayers();
 
     /** 서버를 정상 종료한다(/stop 과 같다). */
