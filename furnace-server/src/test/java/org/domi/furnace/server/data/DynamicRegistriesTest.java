@@ -104,10 +104,21 @@ class DynamicRegistriesTest {
         try (ResourceManager rm = repo.openResourceManager()) {
             DynamicRegistries d = DynamicRegistries.load(BUILTIN, rm, List.of());
             for (String r : DynamicRegistries.DATA_DRIVEN) {
+                if (r.equals("minecraft:chat_type")) continue;
                 assertEquals(BUILTIN.entries(r), d.registries().entries(r), r + " 순서");
                 assertFalse(d.registries().hasData(r), r + " 는 바닐라 그대로라 데이터 없이");
                 assertEquals(BUILTIN.entries(r).size(), d.definitions(r).size(), r + " 정의");
             }
+            // 채팅 유형: 바닐라 7개(데이터 없이) + Paper 내장 팩의 paper:raw(데이터 실음). 순서는 ResourceLocation 순(경로 먼저) —
+            // "raw" 가 msg_command_outgoing 과 say_command 사이(Paper 1.21.1 과 같다)
+            String ct = "minecraft:chat_type";
+            List<String> expected = new java.util.ArrayList<>(BUILTIN.entries(ct));
+            expected.add(expected.indexOf("minecraft:say_command"), "paper:raw");
+            assertEquals(expected, d.registries().entries(ct));
+            for (String e : BUILTIN.entries(ct)) assertEquals(null, d.registries().data(ct, e), e);
+            NbtCompound raw = d.registries().data(ct, "paper:raw");
+            assertEquals("%s", raw.getCompound("chat").getString("translation_key"));
+            assertEquals("paper", d.source(ct, "paper:raw"));
             assertEquals(BUILTIN.registryKeys(), d.registries().registryKeys(), "레지스트리 순서도 그대로");
             assertEquals("vanilla", d.source("minecraft:enchantment", "minecraft:sharpness"));
         }

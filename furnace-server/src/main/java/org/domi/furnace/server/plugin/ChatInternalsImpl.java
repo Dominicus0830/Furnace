@@ -56,46 +56,43 @@ public final class ChatInternalsImpl implements ChatInternals {
     @Override
     public void sendSigned(org.domi.furnace.api.entity.Player receiver, Object handle, String chatType, Text name, Text target) {
         PlayerChatMessage m = (PlayerChatMessage) handle;
-        if (PAPER_RAW.equals(chatType)) {
+        var bound = bound(chatType, name, target);
+        if (bound == null) {
             raw(receiver, m.decoratedContent());
             return;
         }
-        var bound = bound(chatType, name, target);
         var p = live(receiver);
         if (p != null) host.core().sendChatMessage(p, m, false, bound);
     }
 
     @Override
     public void sendDisguised(org.domi.furnace.api.entity.Player receiver, Text message, String chatType, Text name, Text target) {
-        if (PAPER_RAW.equals(chatType)) {
+        var bound = bound(chatType, name, target);
+        if (bound == null) {
             raw(receiver, message);
             return;
         }
-        var bound = bound(chatType, name, target);
         var p = live(receiver);
         if (p == null || !p.chat().acceptsChatMessages()) return;   // 바닐라 sendChatMessage: 채팅을 모두 보는 설정일 때만
         p.send(new org.domi.furnace.server.net.protocol.play.DisguisedChatPacket(message, bound));
     }
 
-    /**
-     * Paper 의 paper:raw 채팅 타입(내용만 "%s", Paper 내장 데이터팩)은 서버 레지스트리에 없다 — 화면에 같은 줄(내용 그대로)을 채팅 시스템 메시지로 보낸다.
-     * 서명 표시만 다르다.
-     */
+    /** paper:raw 가 레지스트리에 없을 때(Paper 내장 팩이 꺼진 데이터 팩 없는 서버·시험) — 같은 줄(내용 그대로)을 채팅 시스템 메시지로. */
     private void raw(org.domi.furnace.api.entity.Player receiver, Text content) {
         var p = live(receiver);
         if (p != null && p.chat().acceptsChatMessages()) p.sendSystemMessage(content, false);
     }
 
-    static final String PAPER_RAW = "paper:raw";
 
     private org.domi.furnace.server.entity.Player live(org.domi.furnace.api.entity.Player receiver) {
         return host.core().playerByUuid(receiver.uniqueId());
     }
 
-    /** Paper toHandle: 레지스트리에 없는 채팅 타입이면 getHolderOrThrow 와 같은 예외. */
+    /** Paper toHandle: 레지스트리에 없는 채팅 타입이면 getHolderOrThrow 와 같은 예외. paper:raw 가 없을 때만 null(내용 그대로 보냄). */
     static ChatType.Bound bound(String key, Text name, Text target) {
         ChatType type = ChatType.byKey(key);
-        if (type == null) {
+        if (type == ChatType.PAPER_RAW && !type.registered()) return null;
+        if (type == null || !type.registered()) {
             throw new IllegalStateException("Missing key in ResourceKey[minecraft:root / minecraft:chat_type]: ResourceKey[minecraft:chat_type / " + key + "]");
         }
         return new ChatType.Bound(type, name, target);

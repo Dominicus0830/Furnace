@@ -220,6 +220,43 @@ class PaperChatEventTest {
         }
     }
 
+    /**
+     * Paper 내장 팩의 paper:raw 가 레지스트리에 있으면(실서버) 렌더러를 바꾼 채팅은 Paper 처럼 받는 사람마다 그 줄을 서명 안 된 내용으로 실은 서명 채팅이다
+     * — 시스템 메시지가 아니다. 시험 서버는 데이터 팩을 읽지 않으므로 그 항목을 직접 단다.
+     */
+    @Test
+    void renderedChatIsSignedChatWithPaperRaw() throws Exception {
+        var nbt = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        var chat = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        chat.putString("translation_key", "%s");
+        nbt.put("chat", chat);
+        nbt.put("narration", chat);
+        try (FurnaceTestServer server = start()) {
+            var base = org.domi.furnace.server.net.registry.RegistrySet.current();   // 서버 시작이 거는 것 위에
+            org.domi.furnace.server.net.registry.RegistrySet.install(base.withExtras(List.of(
+                    new org.domi.furnace.server.net.registry.RegistrySet.Extra("minecraft:chat_type", "paper:raw", nbt))));
+            TestPlayer dana = server.join("Dana"), lee = server.join("Lee");
+            server.tick(2);
+            var got = signedChatRecipients(server);
+            dana.clearMessages();
+            lee.clearMessages();
+            listen(new Listener() {
+                @EventHandler
+                public void on(AsyncChatEvent e) {
+                    e.renderer((source, name, message, viewer) -> Component.text("[x] ").append(name).append(Component.text(": ")).append(message));
+                }
+            });
+            dana.chat("signed");
+            server.tick(2);
+            dana.sync();
+            lee.sync();
+            assertTrue(got.containsAll(List.of("Dana", "Lee")), "서명 채팅으로 간다: " + got + " " + dana.messageLines());
+            assertFalse(saw(dana, "signed") || saw(lee, "signed"), "시스템 메시지로는 가지 않는다");
+        } finally {
+            org.domi.furnace.server.net.registry.RegistrySet.install(null);
+        }
+    }
+
     /** CraftPlayer: 위장 채팅(채팅 타입 장식), 모르는 채팅 타입은 Paper 처럼 던짐, 메시지 지우기는 256바이트 서명만. */
     @Test
     void disguisedChatAndDeleteMessage() throws Exception {

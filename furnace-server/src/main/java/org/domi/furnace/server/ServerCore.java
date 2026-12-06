@@ -2215,6 +2215,18 @@ public final class ServerCore {
 
     public void broadcastRenderedChat(Player sender, Text senderName, Text content, org.domi.furnace.api.event.player.ChatRenderer renderer,
                                       java.util.Set<UUID> recipients) {
+        broadcastRenderedChat(sender, null, senderName, content, renderer, recipients);
+    }
+
+    /**
+     * Paper ChatProcessor(렌더러가 바뀐 채팅): 받는 사람마다 렌더러 줄을 서명 안 된 내용으로 실은 서명 채팅, 채팅 타입 paper:raw(내용만).
+     * message 가 null 이거나 paper:raw 가 레지스트리에 없거나 chat.unsigned-as-system 이면 서명 없는 시스템 메시지로 보낸다.
+     */
+    public void broadcastRenderedChat(Player sender, org.domi.furnace.server.chat.PlayerChatMessage message, Text senderName, Text content,
+                                      org.domi.furnace.api.event.player.ChatRenderer renderer, java.util.Set<UUID> recipients) {
+        var raw = org.domi.furnace.server.chat.ChatType.PAPER_RAW;
+        boolean signed = message != null && raw.registered() && !org.domi.furnace.server.config.OperatorOptions.current().unsignedChatAsSystem();
+        var bound = signed ? raw.bind(senderName) : null;
         var host = plugins();
         var source = host.player(sender);
         Text consoleLine;
@@ -2236,7 +2248,8 @@ public final class ServerCore {
                 log.warn(Lang.t("core.chat-renderer-player", p.name()), e);
                 line = org.domi.furnace.api.event.player.ChatRenderer.vanilla().render(source, senderName, content, host.player(p));
             }
-            p.sendSystemMessage(line, false);
+            if (signed) sendChatMessage(p, message.withUnsignedContent(line), false, bound);
+            else p.sendSystemMessage(line, false);
         }
     }
 
