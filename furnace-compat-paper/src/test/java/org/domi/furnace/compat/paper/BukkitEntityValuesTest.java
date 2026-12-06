@@ -227,4 +227,28 @@ class BukkitEntityValuesTest {
         assertNull(p.getKiller());
         assertEquals(5, p.getShieldBlockingDelay());
     }
+
+    @Test
+    void lookingDownHitsTheFloor() {
+        org.bukkit.entity.LivingEntity z = (org.bukkit.entity.LivingEntity) owner(() -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y() + 1, origin.z() + 0.5, 0.0F, 90.0F), EntityType.ZOMBIE));
+        try {
+            owner(() -> {
+                for (int dy = 1; dy <= 4; dy++) world.getBlockAt(origin.x(), origin.y() + dy, origin.z()).setType(org.bukkit.Material.AIR);
+                world.getBlockAt(origin.x(), origin.y(), origin.z()).setType(org.bukkit.Material.STONE);
+                z.setRotation(0.0F, 90.0F);
+                var b = z.getTargetBlockExact(5);
+                assertNotNull(b);
+                assertEquals(origin.y(), b.getY());
+                assertEquals(org.bukkit.block.BlockFace.UP, z.getTargetBlockFace(5));
+                var info = z.getTargetBlockInfo(5);
+                assertEquals(origin.y() + 1, info.getRelativeBlock().getY());
+                assertNull(z.getTargetBlockExact(1), "눈에서 바닥까지 1 블록보다 멀다");
+                assertTrue(z.hasLineOfSight(new Location(world, origin.x() + 0.5, origin.y() + 1.5, origin.z() + 0.5)));
+                assertFalse(z.hasLineOfSight(new Location(world, origin.x() + 0.5, origin.y() - 1.5, origin.z() + 0.5)), "돌에 막힌다");
+                return null;
+            });
+        } finally {
+            owner(() -> { z.remove(); return null; });
+        }
+    }
 }

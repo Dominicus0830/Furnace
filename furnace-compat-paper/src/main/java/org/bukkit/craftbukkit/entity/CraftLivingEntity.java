@@ -319,4 +319,66 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     @Override
     public void setShieldBlockingDelay(int delay) { lvWrite(s -> s.setShieldBlockingDelay(delay), "LivingEntity#setShieldBlockingDelay"); }
+
+    // ---- 시선(Paper CraftLivingEntity)
+
+    @Override
+    public org.bukkit.util.RayTraceResult rayTraceBlocks(double maxDistance) { return rayTraceBlocks(maxDistance, org.bukkit.FluidCollisionMode.NEVER); }
+
+    @Override
+    public org.bukkit.util.RayTraceResult rayTraceBlocks(double maxDistance, org.bukkit.FluidCollisionMode fluidCollisionMode) {
+        org.bukkit.Location eye = getEyeLocation();
+        return getWorld().rayTraceBlocks(eye, eye.getDirection(), maxDistance, fluidCollisionMode, false);
+    }
+
+    @Override
+    public org.bukkit.block.Block getTargetBlockExact(int maxDistance) { return getTargetBlockExact(maxDistance, org.bukkit.FluidCollisionMode.NEVER); }
+
+    @Override
+    public org.bukkit.block.Block getTargetBlockExact(int maxDistance, org.bukkit.FluidCollisionMode fluidCollisionMode) {
+        org.bukkit.util.RayTraceResult r = rayTraceBlocks(maxDistance, fluidCollisionMode);
+        return r != null ? r.getHitBlock() : null;
+    }
+
+    @Override
+    public org.bukkit.block.Block getTargetBlock(int maxDistance, com.destroystokyo.paper.block.TargetBlockInfo.FluidMode fluidMode) {
+        return getTargetBlockExact(maxDistance, fluidMode.bukkit);
+    }
+
+    @Override
+    public org.bukkit.block.BlockFace getTargetBlockFace(int maxDistance, com.destroystokyo.paper.block.TargetBlockInfo.FluidMode fluidMode) {
+        return getTargetBlockFace(maxDistance, fluidMode.bukkit);
+    }
+
+    @Override
+    public org.bukkit.block.BlockFace getTargetBlockFace(int maxDistance, org.bukkit.FluidCollisionMode fluidMode) {
+        org.bukkit.util.RayTraceResult r = rayTraceBlocks(maxDistance, fluidMode);
+        return r != null ? r.getHitBlockFace() : null;
+    }
+
+    @Override
+    public com.destroystokyo.paper.block.TargetBlockInfo getTargetBlockInfo(int maxDistance, com.destroystokyo.paper.block.TargetBlockInfo.FluidMode fluidMode) {
+        org.bukkit.util.RayTraceResult r = rayTraceBlocks(maxDistance, fluidMode.bukkit);
+        return r != null && r.getHitBlock() != null ? new com.destroystokyo.paper.block.TargetBlockInfo(r.getHitBlock(), r.getHitBlockFace()) : null;
+    }
+
+    @Override
+    public boolean hasLineOfSight(org.bukkit.entity.Entity other) {
+        if (other == null) throw new NullPointerException("other");
+        org.bukkit.Location to = other.getLocation();
+        to.setY(to.getY() + ((CraftEntity) other).getHandle().getEyeHeight());
+        return hasLineOfSight(to);
+    }
+
+    /** 바닐라 hasLineOfSight: 다른 월드·128 블록 넘음 → false, 아니면 눈에서 그 점까지 충돌 모양 광선(유체 무시)이 빗나가야 참. */
+    @Override
+    public boolean hasLineOfSight(org.bukkit.Location location) {
+        if (location.getWorld() != getWorld()) return false;
+        org.bukkit.Location eye = getEyeLocation();
+        org.bukkit.util.Vector dir = location.toVector().subtract(eye.toVector());
+        double d = dir.length();
+        if (d > 128.0) return false;
+        if (d == 0.0) return true;
+        return getWorld().rayTraceBlocks(eye, dir, d, org.bukkit.FluidCollisionMode.NEVER, true) == null;
+    }
 }
