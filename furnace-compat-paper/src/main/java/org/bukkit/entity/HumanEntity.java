@@ -13,6 +13,9 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
     @Override
     PlayerInventory getInventory();
 
+    /** 엔더 상자(27칸). 어느 엔더 상자를 열든 같은 칸이다. */
+    org.bukkit.inventory.Inventory getEnderChest();
+
     /** Paper: 사람 엔티티의 장비는 인벤토리 그 자체. */
     @Override
     org.bukkit.inventory.EntityEquipment getEquipment();
