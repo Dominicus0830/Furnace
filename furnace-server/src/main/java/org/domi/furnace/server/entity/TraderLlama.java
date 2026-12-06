@@ -2,6 +2,7 @@
 // DespawnDelay(47999)틱이 줄어 0 이면 끈을 풀고 사라진다. 상인에게 매인 동안은 상인의 남은 시간 - 1 을 따른다. 상인을 때린 상대를 공격한다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import org.domi.furnace.server.block.ChunkLevel;
 import java.util.EnumSet;
 import org.domi.furnace.server.entity.ai.goal.PanicGoal;
@@ -97,7 +98,7 @@ public class TraderLlama extends Llama {
 
         @Override
         public void start() {
-            mob.setTarget(ownerLastHurtBy);
+            mob.setTarget(ownerLastHurtBy, TargetReason.TARGET_ATTACKED_OWNER, true);
             if (llama.getLeashHolder() instanceof WanderingTrader trader) timestamp = trader.getLastHurtByMobTimestamp();
             super.start();
         }

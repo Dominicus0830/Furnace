@@ -1580,10 +1580,13 @@ public interface ChunkInternals {
 
         /**
          * 공격 대상 바꾸기: plain 이면 바닐라 {@code Mob#setTarget(target)}(종류별 재정의 — 크리퍼는 염소를 안 받는다), 아니면 Paper
-         * {@code setTarget(target, reason, fireEvent)}(fireEvent 가 거짓이면 EntityTargetEvent 를 묻지 않는다). target 은 같은 레벨의 엔티티·플레이어 UUID,
+         * {@code setTarget(target, reason, fireEvent)}(fireEvent 가 거짓이면 EntityTargetEvent 를 묻지 않는다, reason null 은 UNKNOWN 과 같다). target 은 같은 레벨의 엔티티·플레이어 UUID,
          * null 이면 대상을 없앤다. 그런 대상이 이 레벨에 없으면 IllegalArgumentException. 돌려줌: 바꿨는가(이벤트 취소·거절이면 false).
          */
-        default boolean setTarget(java.util.UUID target, boolean plain, boolean fireEvent) { throw new UnsupportedOperationException("setTarget"); }
+        default boolean setTarget(java.util.UUID target, boolean plain, org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason reason,
+                                  boolean fireEvent) {
+            throw new UnsupportedOperationException("setTarget");
+        }
 
         void tick(boolean targets);
 

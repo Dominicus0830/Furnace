@@ -2,6 +2,7 @@
 // TODO: 낮에 움직이지 않을 때의 텔레포트 외 입자, 장비 드롭 외 소지 블록 전리품 문맥 일부.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.EnumSet;
 import java.util.UUID;
 import org.domi.furnace.server.attribute.Attribute;
@@ -57,8 +58,8 @@ public class Enderman extends Monster implements NeutralMob {
     }
 
     @Override
-    public boolean setTarget(Targetable t, boolean fireEvent) {
-        if (!super.setTarget(t, fireEvent)) return false;
+    public boolean setTarget(Targetable t, TargetReason reason, boolean fireEvent) {
+        if (!super.setTarget(t, reason, fireEvent)) return false;
         var speed = attributes().get(Attribute.MOVEMENT_SPEED);
         if (t == null) {
             targetChangeTime = 0;

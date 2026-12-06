@@ -351,9 +351,11 @@ class PluginApiStage3Test {
     void targetEventFiresOnChangeOnlyAndCancelKeepsOldTarget() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         boolean[] cancel = {false};
+        org.domi.furnace.api.entity.Entity[] redirect = {null};
         on(EntityTargetEvent.class, e -> {
-            log.add(e.entity().type() + "->" + (e.target() == null ? "null" : e.target().type()));
+            log.add(e.entity().type() + "->" + (e.target() == null ? "null" : e.target().type()) + ":" + e.reason());
             e.setCancelled(cancel[0]);
+            if (redirect[0] != null) e.target(redirect[0]);
         });
         Object[] res = at(r -> {
             var level = r.level();
@@ -361,19 +363,35 @@ class PluginApiStage3Test {
             z.moveTo(8, -60, 8, 0, 0);
             Cow c = new Cow(level, level.nextEntityId());
             c.moveTo(10, -60, 8, 0, 0);
+            Cow c2 = new Cow(level, level.nextEntityId());
+            c2.moveTo(12, -60, 8, 0, 0);
             level.addFreshEntity(z);
             level.addFreshEntity(c);
+            level.addFreshEntity(c2);
             boolean first = z.setTarget(c);
-            boolean same = z.setTarget(c);   // 같은 대상: 묻지 않는다
+            boolean same = z.setTarget(c);   // 같은 대상: 묻지 않고 false(Paper)
             cancel[0] = true;
             boolean cleared = z.setTarget(null);
-            return new Object[] {first, same, cleared, z.getTarget() == c};
+            boolean keptOld = z.getTarget() == c;
+            cancel[0] = false;
+            boolean reason = z.setTarget(null, EntityTargetEvent.TargetReason.CUSTOM, true);
+            redirect[0] = EntityHandle.of(core.plugins(), c2);
+            boolean redirected = z.setTarget(c, EntityTargetEvent.TargetReason.CLOSEST_ENTITY, true);
+            String now = z.getTarget() == c2 ? "c2" : "?";
+            boolean silent = z.setTarget(c, EntityTargetEvent.TargetReason.CUSTOM, false);
+            return new Object[] {first, same, cleared, keptOld, reason, redirected, now, silent, z.getTarget() == c};
         });
-        assertEquals(List.of("minecraft:zombie->minecraft:cow", "minecraft:zombie->null"), log);
+        assertEquals(List.of("minecraft:zombie->minecraft:cow:UNKNOWN", "minecraft:zombie->null:FORGOT_TARGET", "minecraft:zombie->null:CUSTOM",
+                "minecraft:zombie->minecraft:cow:CLOSEST_ENTITY"), log, "같은 대상·이벤트 없이 정하기는 묻지 않는다. 대상을 잃으면 UNKNOWN 대신 FORGOT_TARGET");
         assertEquals(true, res[0]);
-        assertEquals(true, res[1]);
+        assertEquals(false, res[1], "같은 대상이면 false(Paper)");
         assertEquals(false, res[2], "취소되면 false");
         assertEquals(true, res[3], "취소되면 이전 대상이 남는다");
+        assertEquals(true, res[4]);
+        assertEquals(true, res[5]);
+        assertEquals("c2", res[6], "처리기가 바꾼 대상");
+        assertEquals(true, res[7]);
+        assertEquals(true, res[8], "fireEvent 거짓이면 이벤트 없이 바로");
     }
 
     // ------------------------------------------------------------------ 플레이어

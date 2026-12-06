@@ -3,6 +3,7 @@
 // 저장: bees[{entity_data, ticks_in_hive, min_ticks_in_hive}], flower_pos(int[3]).
 package org.domi.furnace.server.block.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -152,7 +153,7 @@ public class BeehiveBlockEntity extends BlockEntity {
                 if (e instanceof Bee bee) {
                     double dx = player.x() - bee.x(), dy = player.y() - bee.y(), dz = player.z() - bee.z();
                     if (dx * dx + dy * dy + dz * dz <= 16.0) {
-                        if (!isSedated(level)) bee.setTarget(player);
+                        if (!isSedated(level)) bee.setTarget(player, TargetReason.CLOSEST_PLAYER, true);
                         else bee.setStayOutOfHiveCountdown(MIN_TICKS_BEFORE_REENTERING_HIVE);
                     }
                 }

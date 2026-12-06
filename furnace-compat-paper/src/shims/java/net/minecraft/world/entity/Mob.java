@@ -57,17 +57,18 @@ class Mob {
     public void setTarget(LivingEntity target) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#setTarget");
         java.util.UUID id = target == null ? null : target.getUUID();
-        org.domi.furnace.compat.nms.NmsGoals.on(this, "Mob#setTarget", g -> g.setTarget(id, true, true));
+        org.domi.furnace.compat.nms.NmsGoals.on(this, "Mob#setTarget", g -> g.setTarget(id, true, null, true));
     }
 
     /**
-     * Paper {@code setTarget(target, reason, fireEvent)}: fireEvent 가 거짓이면 EntityTargetEvent 를 묻지 않는다. 돌려줌: 바꿨는가(취소면 false).
-     * 까닭(reason)은 아직 서버 이벤트에 실리지 않는다.
+     * Paper {@code setTarget(target, reason, fireEvent)}: fireEvent 가 거짓이면 EntityTargetEvent 를 묻지 않는다. 돌려줌: 바꿨는가(같은 대상·취소면 false).
+     * 까닭은 서버 이벤트에 같은 이름으로 실린다(null 은 UNKNOWN).
      */
     public boolean setTarget(LivingEntity target, org.bukkit.event.entity.EntityTargetEvent.TargetReason reason, boolean fireEvent) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#setTarget");
         java.util.UUID id = target == null ? null : target.getUUID();
-        return org.domi.furnace.compat.nms.NmsGoals.on(this, "Mob#setTarget", g -> g.setTarget(id, false, fireEvent));
+        return org.domi.furnace.compat.nms.NmsGoals.on(this, "Mob#setTarget", g -> g.setTarget(id, false,
+                reason == null ? null : org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason.valueOf(reason.name()), fireEvent));
     }
 
     public void setNoAi(boolean noAi) {

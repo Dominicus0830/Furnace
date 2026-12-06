@@ -1,6 +1,7 @@
 // 바닐라 Vex: 소환사가 부르는 날아다니는 작은 몹. 벽을 통과하고(noPhysics), 수명이 다하면 굶주림 피해를 받는다. 소환주와 같은 목표를 쫓는다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.EnumSet;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
@@ -215,7 +216,7 @@ public class Vex extends Monster {
 
         @Override
         public void start() {
-            vex.setTarget(vex.owner.getTarget());
+            vex.setTarget(vex.owner.getTarget(), TargetReason.OWNER_ATTACKED_TARGET, true);
             super.start();
         }
     }

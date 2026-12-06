@@ -1,6 +1,7 @@
 // 바닐라 IronGolem: 마을을 지키는 철 골렘(체력 100, 공격력 15, 넉백 저항 1). 적대 몹과 화난 대상을 공격하고, 때리면 상대를 공중으로 띄운다. 철 주괴로 25 회복.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.UUID;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
@@ -67,7 +68,7 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
     /** IronGolem.doPush(cfq): 민 대상이 크리퍼가 아닌 적대 몹이면 1/20 확률로 공격 대상으로 삼는다. */
     @Override
     protected void doPush(Entity e) {
-        if (e instanceof Enemy && !(e instanceof Creeper) && random.nextInt(20) == 0) setTarget((LivingEntity) e);
+        if (e instanceof Enemy && !(e instanceof Creeper) && random.nextInt(20) == 0) setTarget((LivingEntity) e, TargetReason.COLLISION, true);
         super.doPush(e);
     }
 
@@ -330,7 +331,7 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
 
         @Override
         public void start() {
-            golem.setTarget(potentialTarget);
+            golem.setTarget(potentialTarget, TargetReason.DEFEND_VILLAGE, true);
             super.start();
         }
     }

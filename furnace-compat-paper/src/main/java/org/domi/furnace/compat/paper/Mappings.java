@@ -35,6 +35,10 @@ final class Mappings {
 
     private static Player p(org.domi.furnace.api.entity.Player f) { return Compat.player(f); }
 
+    private static boolean sameEntity(org.domi.furnace.api.entity.Entity a, org.domi.furnace.api.entity.Entity b) {
+        return a == null ? b == null : b != null && a.uniqueId().equals(b.uniqueId());
+    }
+
     /** Bukkit 기본 채팅 서식(Paper ChatProcessor.DEFAULT_LEGACY_FORMAT). */
     static final String DEFAULT_LEGACY_FORMAT = "<%1$s> %2$s";
 
@@ -156,6 +160,23 @@ final class Mappings {
                 }, (f, b) -> {
                     var cur = Compat.location(f.to());
                     if (!java.util.Objects.equals(cur, b.getTo() == null ? null : Compat.location(b.getTo()))) b.setTo(cur);
+                });
+        // Paper Mob#setTarget(target, reason, fireEvent) 의 EntityTargetLivingEntityEvent: 취소·바꾼 대상(살아 있는 것·null)을 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityTargetEvent.class, org.bukkit.event.entity.EntityTargetEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    if (e == null) return null;
+                    var t = f.target() == null ? null : Compat.entity(f.target());
+                    return new org.bukkit.event.entity.EntityTargetLivingEntityEvent(e, t instanceof org.bukkit.entity.LivingEntity l ? l : null,
+                            org.bukkit.event.entity.EntityTargetEvent.TargetReason.valueOf(f.reason().name()));
+                },
+                (f, b) -> {
+                    var now = b.getTarget() instanceof org.bukkit.craftbukkit.entity.CraftEntity c ? c.furnaceHandle() : null;
+                    if (!sameEntity(now, f.target())) f.target(now);
+                }, (f, b) -> {
+                    if (!sameEntity(b.getTarget() instanceof org.bukkit.craftbukkit.entity.CraftEntity c ? c.furnaceHandle() : null, f.target())) {
+                        b.setTarget(f.target() == null ? null : Compat.entity(f.target()));
+                    }
                 });
         // Paper Entity#setPose 의 EntityPoseChangeEvent(취소 없음)
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPoseChangeEvent.class, org.bukkit.event.entity.EntityPoseChangeEvent.class,
