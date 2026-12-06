@@ -23,10 +23,15 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
     private final Attribute attribute;
     private final org.domi.furnace.api.entity.attribute.Attribute api;
 
-    public CraftAttributeInstance(org.domi.furnace.api.entity.LivingEntity handle, Attribute attribute) {
+    private CraftAttributeInstance(org.domi.furnace.api.entity.LivingEntity handle, Attribute attribute) {
         this.handle = handle;
         this.attribute = attribute;
         this.api = BukkitAttributes.api(attribute);
+    }
+
+    /** 엔티티 손잡이 위의 속성 보기(Paper 생성자는 NMS AttributeInstance 를 받아 서명이 달라 정적 함수로 만든다). */
+    public static CraftAttributeInstance of(org.domi.furnace.api.entity.LivingEntity handle, Attribute attribute) {
+        return new CraftAttributeInstance(handle, attribute);
     }
 
     private boolean player() { return handle instanceof org.domi.furnace.api.entity.Player; }

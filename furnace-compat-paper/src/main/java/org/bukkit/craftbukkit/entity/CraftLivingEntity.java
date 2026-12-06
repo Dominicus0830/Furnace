@@ -196,7 +196,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         if (attribute == null) throw new IllegalArgumentException("attribute");
         var h = (org.domi.furnace.api.entity.LivingEntity) furnaceHandle();
         return org.bukkit.craftbukkit.attribute.CraftAttributeInstance.has(h, attribute)
-                ? new org.bukkit.craftbukkit.attribute.CraftAttributeInstance(h, attribute) : null;
+                ? org.bukkit.craftbukkit.attribute.CraftAttributeInstance.of(h, attribute) : null;
     }
 
     @Override
