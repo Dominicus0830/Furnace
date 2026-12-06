@@ -295,4 +295,8 @@ public final class Bukkit {
     public static boolean isOwnedByCurrentRegion(World world, io.papermc.paper.math.Position position, int squareRadiusChunks) { return s().isOwnedByCurrentRegion(world, position, squareRadiusChunks); }
 
     public static boolean isOwnedByCurrentRegion(org.bukkit.entity.Entity entity) { return s().isOwnedByCurrentRegion(entity); }
+
+    public static boolean isGlobalTickThread() { return s().isGlobalTickThread(); }
+
+    public static Server.Spigot spigot() { return s().spigot(); }
 }

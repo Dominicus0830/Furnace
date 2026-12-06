@@ -111,6 +111,20 @@ public interface World {
     /** 생성기의 해수면 높이(바닐라 ChunkGenerator#getSeaLevel). */
     default int seaLevel() { throw new UnsupportedOperationException("seaLevel"); }
 
+    /** 차원 타입 값(바닐라 DimensionType)·낮 여부. 값은 바뀌지 않거나 최근 값이라 아무 스레드. */
+    default boolean hasSkyLight() { throw new UnsupportedOperationException("hasSkyLight"); }
+    default boolean hasCeiling() { throw new UnsupportedOperationException("hasCeiling"); }
+    default boolean isUltraWarm() { throw new UnsupportedOperationException("isUltraWarm"); }
+    default boolean isNatural() { throw new UnsupportedOperationException("isNatural"); }
+    default boolean isBedWorks() { throw new UnsupportedOperationException("isBedWorks"); }
+    default boolean isRespawnAnchorWorks() { throw new UnsupportedOperationException("isRespawnAnchorWorks"); }
+    default boolean isPiglinSafe() { throw new UnsupportedOperationException("isPiglinSafe"); }
+    default boolean hasRaids() { throw new UnsupportedOperationException("hasRaids"); }
+    default double coordinateScale() { throw new UnsupportedOperationException("coordinateScale"); }
+    default int logicalHeight() { throw new UnsupportedOperationException("logicalHeight"); }
+    default boolean hasFixedTime() { throw new UnsupportedOperationException("hasFixedTime"); }
+    default boolean isDayTime() { throw new UnsupportedOperationException("isDayTime"); }
+
     /** 이 월드만 저장을 시작한다(청크를 디스크 기록 줄에 넣고 level.dat). 플레이어는 저장하지 않는다. 기록 줄에 다 넣으면 완료. */
     default CompletableFuture<Void> save() { throw new UnsupportedOperationException("save"); }
 
