@@ -178,6 +178,15 @@ final class Mappings {
                         b.setTarget(f.target() == null ? null : Compat.entity(f.target()));
                     }
                 });
+        // Paper LivingEntity.heal 의 EntityRegainHealthEvent: 취소와 바꾼 양을 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityRegainHealthEvent.class, org.bukkit.event.entity.EntityRegainHealthEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    return e == null ? null : new org.bukkit.event.entity.EntityRegainHealthEvent(e, f.amount(),
+                            f.reason() == null ? null : org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.valueOf(f.reason().name()), f.fastRegen());
+                },
+                (f, b) -> { if (Double.compare(b.getAmount(), f.amount()) != 0) f.amount(b.getAmount()); },
+                (f, b) -> { if (Double.compare(b.getAmount(), f.amount()) != 0) b.setAmount(f.amount()); });
         // Paper Entity#setPose 의 EntityPoseChangeEvent(취소 없음)
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPoseChangeEvent.class, org.bukkit.event.entity.EntityPoseChangeEvent.class,
                 f -> {

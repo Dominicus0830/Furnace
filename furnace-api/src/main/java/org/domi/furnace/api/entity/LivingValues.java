@@ -84,6 +84,9 @@ public interface LivingValues extends EntityValues {
      */
     default void hurt(String type, float amount, java.util.UUID attacker) { throw new UnsupportedOperationException("hurt"); }
 
+    /** Paper heal(amount, reason): 살아 있으면 EntityRegainHealthEvent 를 내고, 취소 아니면 지금 체력 + 양(최대 체력으로 자름). */
+    default void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { throw new UnsupportedOperationException("heal"); }
+
     /** 흡수량(바닐라 getAbsorptionAmount). */
     default float absorption() { throw new UnsupportedOperationException("absorption"); }
 

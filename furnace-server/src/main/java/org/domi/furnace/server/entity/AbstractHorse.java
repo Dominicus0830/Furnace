@@ -441,7 +441,7 @@ public abstract class AbstractHorse extends Animal {
         if (random.nextInt(200) == 0) moveTail();
         super.aiStep();
         if (isAlive()) {
-            if (random.nextInt(900) == 0 && deathTime == 0) heal(1.0F);
+            if (random.nextInt(900) == 0 && deathTime == 0) heal(1.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
             if (canEatGrass()) {
                 if (!isEating() && random.nextInt(300) == 0 && B.is(level.getBlockState(blockPosition().below()), "minecraft:grass_block")) setEating(true);
                 if (isEating() && ++eatingCounter > 50) {
@@ -561,7 +561,7 @@ public abstract class AbstractHorse extends Animal {
             default -> { }
         }
         if (health() < maxHealth() && heal > 0.0F) {
-            heal(heal);
+            heal(heal, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
             used = true;
         }
         if (isBaby() && age > 0) {

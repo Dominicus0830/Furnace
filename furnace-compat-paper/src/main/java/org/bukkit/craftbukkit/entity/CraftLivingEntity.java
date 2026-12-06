@@ -426,6 +426,13 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         lvWrite(s -> s.hurt(type, (float) amount, attacker), "Damageable#damage");
     }
 
+    /** Paper: getHandle().heal((float) amount, reason). */
+    @Override
+    public void heal(double amount, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason reason) {
+        var r = reason == null ? null : org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.valueOf(reason.name());   // Paper 도 null 을 그대로 넘긴다
+        lvWrite(s -> s.heal((float) amount, r), "Damageable#heal");
+    }
+
     @Override
     public double getAbsorptionAmount() { return lv(org.domi.furnace.api.entity.LivingValues::absorption, 0.0F, "Damageable#getAbsorptionAmount"); }
 

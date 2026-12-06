@@ -216,7 +216,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
                 if (!isSilent()) level.globalLevelEvent(1023, blockPosition(), 0);
             }
             setInvulnerableTicks(i);
-            if (tickCount % 10 == 0) heal(10.0F);
+            if (tickCount % 10 == 0) heal(10.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.WITHER_SPAWN);
         } else {
             super.customServerAiStep();
             for (int i = 1; i < 3; i++) {
@@ -272,7 +272,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
                     if (any) level.levelEvent(null, 1022, blockPosition(), 0);
                 }
             }
-            if (tickCount % 20 == 0) heal(1.0F);
+            if (tickCount % 20 == 0) heal(1.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
             broadcastBossProgress(health() / maxHealth());
         }
     }

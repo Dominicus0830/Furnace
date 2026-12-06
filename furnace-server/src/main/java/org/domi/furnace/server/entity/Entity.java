@@ -433,6 +433,9 @@ public abstract non-sealed class Entity implements Rider {
 
     public boolean isAlive() { return !isRemoved(); }
 
+    /** Paper Entity.valid: 레벨에 들어가 있고 빠지지 않았다(들어가기 전 생성·구조물 배치 중이면 거짓). */
+    public final boolean addedToLevel() { return !isRemoved() && level != null && (tracker != null || store != null); }
+
     public boolean isInvulnerable() { return invulnerable; }
 
     public void setInvulnerable(boolean v) { invulnerable = v; }

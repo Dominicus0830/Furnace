@@ -512,6 +512,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             le.hurtBy(ApiDamage.of(type, by), amount, by);
         }
 
+        @Override public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { if (writable()) le.heal(amount, reason); }
+
         @Override public float absorption() { check(); return le.getAbsorptionAmount(); }
 
         @Override public void setAbsorption(float amount) { if (writable()) le.setAbsorptionAmount(amount); }

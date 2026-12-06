@@ -15,6 +15,8 @@ public final class FoodData {
         boolean isHurt();
         float health();
         void heal(float amount);
+        /** Paper heal(amount, SATIATED, 빠른 회복). */
+        default void heal(float amount, boolean fastRegen) { heal(amount); }
         void starve();
     }
 
@@ -53,13 +55,13 @@ public final class FoodData {
         if (regen && saturationLevel > 0.0f && p.isHurt() && foodLevel >= 20) {
             if (++tickTimer >= saturatedRegenRate) {
                 float amount = Math.min(saturationLevel, 6.0f);
-                p.heal(amount / 6.0f);
+                p.heal(amount / 6.0f, true);
                 addExhaustion(amount);
                 tickTimer = 0;
             }
         } else if (regen && foodLevel >= 18 && p.isHurt()) {
             if (++tickTimer >= unsaturatedRegenRate) {
-                p.heal(1.0f);
+                p.heal(1.0f, false);
                 addExhaustion(6.0f);
                 tickTimer = 0;
             }
