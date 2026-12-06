@@ -17,7 +17,7 @@ public final class ExperienceOrb extends Entity {
 
     private int age;
     private int health = 5;
-    private int value;
+    public int value;
     private int count = 1;
     private Player followingPlayer;
     /** Paper: 구슬을 낸 엔티티·원인 엔티티(플레이어 등)의 UUID 와 생성 까닭(Bukkit ExperienceOrb.SpawnReason 이름, 기본 UNKNOWN). */

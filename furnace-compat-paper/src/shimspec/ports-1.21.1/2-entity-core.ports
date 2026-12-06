@@ -486,6 +486,11 @@ class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   setZza(F)V -> setZza check=entity
 class net.minecraft.world.entity.animal.Bee = entity.Bee kind=entity
   hasSavedFlowerPos()Z -> hasSavedFlowerPos check=entity
+class net.minecraft.world.entity.Entity = entity.Entity kind=entity
+  getEyePosition()Lnet/minecraft/world/phys/Vec3; -> getEyePosition check=entity
+  getEyePosition(F)Lnet/minecraft/world/phys/Vec3; -> getEyePosition check=entity
+  getPosition(F)Lnet/minecraft/world/phys/Vec3; -> getPosition check=entity
+  getViewVector(F)Lnet/minecraft/world/phys/Vec3; -> getViewVector check=entity
 # K5 엔티티 인자·반환(2026-12-05, 설계 docs/roadmap/port-kinds-batch-2026-12-05.md): 탈것·승객 읽기. 서버가 Rider(엔티티·플레이어)·Entity 로 받고 돌려준다 —
 # 인자 엔티티가 다른 region 이면 빌린다(PortGuards.entityArg), 반환은 api 핸들 → 같은 NMS 껍데기(Peers.entityOf). 카드 차이 없음·약한 차이(상수 이름)만.
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
@@ -507,3 +512,32 @@ class net.minecraft.world.entity.monster.Strider = entity.Strider kind=entity
   getControllingPassenger()Lnet/minecraft/world/entity/LivingEntity; -> getControllingPassenger check=entity
 class net.minecraft.world.entity.TamableAnimal = entity.TamableAnimal kind=entity
   isAlliedTo(Lnet/minecraft/world/entity/Entity;)Z -> isAlliedTo check=entity
+class net.minecraft.world.entity.Entity = entity.Entity kind=entity
+  getDismountLocationForPassenger(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/phys/Vec3; -> getDismountLocationForPassenger check=entity
+class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
+  getKillCredit()Lnet/minecraft/world/entity/LivingEntity; -> getKillCredit check=entity
+  # getLastHurtByMob: 손 shim 이 이미 갖고 있어 줄을 두지 않는다(손 몸통이 스텁을 부르지 않음)
+  getLastHurtMob()Lnet/minecraft/world/entity/LivingEntity; -> getLastHurtMob check=entity
+  setLastHurtByMob(Lnet/minecraft/world/entity/LivingEntity;)V -> setLastHurtByMob check=entity
+  setLastHurtByPlayer(Lnet/minecraft/world/entity/player/Player;)V -> setLastHurtByPlayer check=entity
+  setLastHurtMob(Lnet/minecraft/world/entity/Entity;)V -> setLastHurtMob check=entity
+class net.minecraft.world.entity.LightningBolt = entity.LightningBolt kind=entity
+  setCause(Lnet/minecraft/server/level/ServerPlayer;)V -> setCause check=entity
+class net.minecraft.world.entity.monster.Vex = entity.Vex kind=entity
+  getOwner()Lnet/minecraft/world/entity/Mob; -> getOwner check=entity
+  setOwner(Lnet/minecraft/world/entity/Mob;)V -> setOwner check=entity
+class net.minecraft.world.entity.monster.warden.Warden = entity.Warden kind=entity
+  increaseAngerAt(Lnet/minecraft/world/entity/Entity;)V -> increaseAngerAt check=entity
+  clearAnger(Lnet/minecraft/world/entity/Entity;)V -> clearAnger check=entity
+class net.minecraft.world.entity.monster.ZombifiedPiglin = entity.ZombifiedPiglin kind=entity
+  isPreventingPlayerRest(Lnet/minecraft/world/entity/player/Player;)Z -> isPreventingPlayerRest check=entity
+class net.minecraft.world.entity.npc.Villager = entity.Villager kind=entity
+  getPlayerReputation(Lnet/minecraft/world/entity/player/Player;)I -> getPlayerReputation check=entity
+class net.minecraft.world.entity.TamableAnimal = entity.TamableAnimal kind=entity
+  isOwnedBy(Lnet/minecraft/world/entity/LivingEntity;)Z -> isOwnedBy check=entity
+class net.minecraft.world.entity.projectile.FishingHook = entity.FishingHook kind=entity
+  getPlayerOwner()Lnet/minecraft/world/entity/player/Player; -> getPlayerOwner check=entity
+class net.minecraft.world.entity.monster.Ravager = entity.Ravager kind=entity
+  hasLineOfSight(Lnet/minecraft/world/entity/Entity;)Z -> hasLineOfSight check=entity
+class net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge = entity.AbstractWindCharge kind=entity
+  canCollideWith(Lnet/minecraft/world/entity/Entity;)Z -> canCollideWith check=entity

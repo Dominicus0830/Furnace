@@ -130,7 +130,7 @@ public abstract class TamableAnimal extends Animal {
         return super.isAlliedTo(other);
     }
 
-    public boolean isOwnedBy(Targetable t) { return t != null && t == getOwner(); }
+    public boolean isOwnedBy(Targetable t) { return t == getOwner(); }
 
     public boolean wantsToAttack(Targetable target, Targetable owner) { return true; }
 

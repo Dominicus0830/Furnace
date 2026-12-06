@@ -123,7 +123,7 @@ public abstract non-sealed class Entity implements Rider {
     final boolean alwaysActiveKind = EntityActivation.alwaysActiveKind(this);
     long activatedTick = Integer.MIN_VALUE, activatedImmunityTick = Integer.MIN_VALUE;
     /** Paper Cap Entity Collisions(T-122): 밀었거나 밀린 횟수. 상한이 꺼져 있으면(-1, 바닐라) 읽지도 쓰지도 않는다. 저장하지 않는다. */
-    int numCollisions;
+    public int numCollisions;
     /** 비활성인데 20틱 면역 검사로 이번 틱만 돈다 — 제 속도로 움직이는 이동(move SELF)은 건너뛴다(Paper). */
     boolean isTemporarilyActive;
     private boolean invulnerable;
