@@ -10,11 +10,17 @@
 
 서버는 `api.internal.ChatInternals`(뒷단계·꾸밈 훅)로 3단계를 2단계 뒤에 끼운다 — Furnace 버스 우선순위만으로는 "옛 처리기 전부 뒤"를 만들 수 없다.
 
+## 렌더러를 바꾼 채팅 = Paper 처럼 서명 채팅 (paper:raw)
+- Paper 는 내장 데이터 팩 `paper`(늘 켜짐·맨 위 고정, 제목 "paper", pack_format 41)에 채팅 타입 `paper:raw`(내용만 "%s")를 둔다. Furnace 도 같은 팩을 코드로 싣는다(`PackRepository.paperPack`).
+  그래서 `/datapack list`·level.dat 의 켜진 팩에 `paper` 가 보이고, 채팅 타입 레지스트리가 데이터 팩에서 읽힌다(`DynamicRegistries.DATA_DRIVEN` 에 chat_type).
+  순서는 ResourceLocation 순(경로 먼저)이라 `paper:raw` 가 `msg_command_outgoing` 과 `say_command` 사이 — Paper 와 같다(클라이언트는 받은 순서로 번호를 매긴다).
+- 렌더러가 있으면 받는 사람마다 그 줄을 서명 안 된 내용으로 실은 서명 채팅(채팅 타입 paper:raw)을 보낸다. `chat.unsigned-as-system` 이 켜졌거나 paper:raw 가 없으면(데이터 팩 없는 시험 서버) 예전처럼 시스템 메시지.
+- 함정: 시험 서버는 데이터 팩을 읽지 않는다 — 시험은 서버를 띄운 뒤 `RegistrySet.install(current().withExtras(paper:raw))`(시작이 RegistrySet 을 다시 건다).
+
 ## Paper 와 다른 점 (남은 것)
-- 렌더러를 바꾼 채팅: Paper 는 서명 채팅(채팅 타입 `paper:raw`, Paper 내장 데이터팩)에 줄을 서명 안 된 내용으로 싣는다. Furnace 는 그 줄을 시스템 메시지로 보낸다(기존 Furnace 렌더러 경로). 화면 글은 같고 서명 표시·신고·"이 사람 숨기기"가 다르다. 같게 하려면 `paper:raw` 를 레지스트리 동기화에 넣어야 한다(모든 접속에 보이는 변화).
-- 같은 이유로 `paper:raw` 를 채팅 타입으로 넘긴 `sendMessage(…, ChatType.Bound)` 는 내용 그대로 시스템 메시지.
 - viewers 에서 콘솔을 빼도 콘솔 로그는 남는다(Paper 는 안 남김).
 - `AsyncChatCommandDecorateEvent` 는 클래스만 있고 서버가 명령 인자를 꾸미지 않아 불리지 않는다. Bukkit 동기 `PlayerChatEvent` 도 아직 없다.
+- 데이터 팩이 더한 다른 채팅 타입은 레지스트리에는 오르지만 서버 장식(`ChatType`)은 바닐라 7개+paper:raw 만 안다 — 플러그인이 그 타입으로 보내면 "Missing key" 예외.
 
 ## CraftPlayer
 - `sendMessage(Component, ChatType.Bound)` = disguised_chat(채팅 모두 보기 설정일 때만), 모르는 채팅 타입은 Paper getHolderOrThrow 와 같은 IllegalStateException.

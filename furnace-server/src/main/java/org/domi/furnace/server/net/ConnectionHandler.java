@@ -621,7 +621,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             // 이름은 플러그인이 setDisplayName 으로 정했으면 그것, 아니면 바닐라 getDisplayName(팀 서식)
             var bound = org.domi.furnace.server.chat.ChatType.CHAT.bind(p.chatDisplayName());
             if (renderer != null) {
-                core.broadcastRenderedChat(p, bound.name(), msg.decoratedContent(), renderer, recipients);
+                core.broadcastRenderedChat(p, msg, bound.name(), msg.decoratedContent(), renderer, recipients);
                 detectRateSpam();
                 return null;
             }
