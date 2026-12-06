@@ -139,9 +139,9 @@ public class Panda extends Animal {
 
     public void setSneezeCounter(int v) { entityData.set(DATA_SNEEZE_COUNTER, v); }
 
-    private int getEatCounter() { return (Integer) entityData.get(DATA_EAT_COUNTER); }
+    public int getEatCounter() { return (Integer) entityData.get(DATA_EAT_COUNTER); }
 
-    private void setEatCounter(int v) { entityData.set(DATA_EAT_COUNTER, v); }
+    public void setEatCounter(int v) { entityData.set(DATA_EAT_COUNTER, v); }
 
     private boolean getFlag(int f) { return ((Byte) entityData.get(DATA_ID_FLAGS) & f) != 0; }
 

@@ -375,7 +375,7 @@ org/bukkit/craftbukkit/entity/CraftArmorStand 269 5b378327d359d5b8
 org/bukkit/craftbukkit/entity/CraftArrow 145 921715b6ee73ca4e
 org/bukkit/craftbukkit/entity/CraftAxolotl 245 0a0bc7534eea1ecd
 org/bukkit/craftbukkit/entity/CraftBat 229 e970b73141403c0a
-org/bukkit/craftbukkit/entity/CraftBee 245 0a0bc7534eea1ecd
+org/bukkit/craftbukkit/entity/CraftBee 264 81d3bf8e285cf2fb
 org/bukkit/craftbukkit/entity/CraftBlaze 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftBlockAttachedEntity 133 b21a817ac56f552d
 org/bukkit/craftbukkit/entity/CraftBlockDisplay 133 b21a817ac56f552d
@@ -407,7 +407,7 @@ org/bukkit/craftbukkit/entity/CraftEnderDragon 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftEnderDragonPart 133 150a40a9da7cc5a8
 org/bukkit/craftbukkit/entity/CraftEnderPearl 145 921715b6ee73ca4e
 org/bukkit/craftbukkit/entity/CraftEnderSignal 133 b21a817ac56f552d
-org/bukkit/craftbukkit/entity/CraftEnderman 229 e970b73141403c0a
+org/bukkit/craftbukkit/entity/CraftEnderman 238 e63c51c60d1e45b3
 org/bukkit/craftbukkit/entity/CraftEndermite 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftEntity 133 b21a817ac56f552d
 org/bukkit/craftbukkit/entity/CraftEntity$1 0 e3b0c44298fc1c14
@@ -423,7 +423,7 @@ org/bukkit/craftbukkit/entity/CraftFirework 145 921715b6ee73ca4e
 org/bukkit/craftbukkit/entity/CraftFish 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftFishHook 145 921715b6ee73ca4e
 org/bukkit/craftbukkit/entity/CraftFlying 229 e970b73141403c0a
-org/bukkit/craftbukkit/entity/CraftFox 247 e1ece87307c06b3c
+org/bukkit/craftbukkit/entity/CraftFox 264 9558c9464b08046e
 org/bukkit/craftbukkit/entity/CraftFrog 245 0a0bc7534eea1ecd
 org/bukkit/craftbukkit/entity/CraftFrog$CraftVariant 1 be9dae042c314ffc
 org/bukkit/craftbukkit/entity/CraftGhast 229 e970b73141403c0a
@@ -471,7 +471,7 @@ org/bukkit/craftbukkit/entity/CraftMushroomCow 245 0a0bc7534eea1ecd
 org/bukkit/craftbukkit/entity/CraftOcelot 245 0a0bc7534eea1ecd
 org/bukkit/craftbukkit/entity/CraftOminousItemSpawner 133 b21a817ac56f552d
 org/bukkit/craftbukkit/entity/CraftPainting 133 b21a817ac56f552d
-org/bukkit/craftbukkit/entity/CraftPanda 247 e1ece87307c06b3c
+org/bukkit/craftbukkit/entity/CraftPanda 269 a6f335e5fea57fdc
 org/bukkit/craftbukkit/entity/CraftParrot 252 798079b314fe2f90
 org/bukkit/craftbukkit/entity/CraftPhantom 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftPig 245 0a0bc7534eea1ecd

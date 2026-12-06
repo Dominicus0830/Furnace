@@ -375,7 +375,11 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 "creeperExplosionRadius", "creeperIgniter", "creeperIgnited", "zombieCanBreakDoors", "zombieSupportsBreakingDoors", "zombieDrowning",
                 "zombieConversionTime", "zombieBurnsInDay", "villagerCureConverting", "villagerCureTime", "villagerCurePlayer", "angerTime", "villagerProfession", "villagerType",
                 "villagerLevel", "villagerXp", "collarColor", "catVariant", "catLying", "catHeadUp", "wolfVariant", "wolfWet", "wolfTailAngle",
-                "wolfInterested", "sitting"}) POLICY.put(ms + n, Policy.READ);
+                "wolfInterested", "sitting",
+                "pandaMainGene", "pandaHiddenGene", "pandaCombinedGene", "pandaSneezeTicks", "pandaEatTicks", "pandaUnhappyTicks", "pandaRolling", "pandaSneezing",
+                "pandaOnBack", "pandaEating", "pandaScared", "beeHive", "beeFlower", "beeNectar", "beeStung", "beeHiveCooldown", "beeRollingOverride", "beeRolling",
+                "beeCropsGrown", "beeTicksSincePollination", "foxType", "foxCrouching", "foxSleeping", "foxTrusted", "foxFaceplanted", "foxInterested", "foxLeaping",
+                "foxDefending", "endermanCarried", "endermanScreaming", "endermanStaredAt"}) POLICY.put(ms + n, Policy.READ);
         String xs = "ExplosiveState#";
         for (String n : new String[] {"yield", "incendiary"}) POLICY.put(xs + n, Policy.READ);
         for (String n : new String[] {"setYield", "setIncendiary"}) POLICY.put(xs + n, Policy.WRITE);
@@ -384,7 +388,12 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 "creeperExplode", "creeperIgnite", "setCreeperIgnited", "setZombieCanBreakDoors", "startZombieDrowning", "stopZombieDrowning",
                 "setZombieBurnsInDay", "setVillagerCureTime", "setVillagerCurePlayer", "setAngerTime", "setAngry", "setVillagerProfession",
                 "setVillagerType", "setVillagerLevel", "setVillagerXp", "setCollarColor", "setCatVariant", "setCatLying", "setCatHeadUp", "setWolfVariant",
-                "setWolfInterested", "setSitting"}) {
+                "setWolfInterested", "setSitting",
+                "setPandaMainGene", "setPandaHiddenGene", "setPandaSneezeTicks", "setPandaEatTicks", "setPandaUnhappyTicks", "setPandaRolling", "setPandaSneezing",
+                "setPandaOnBack", "setPandaEating", "setBeeHive", "setBeeFlower", "setBeeNectar", "setBeeStung", "setBeeHiveCooldown", "setBeeRollingOverride",
+                "setBeeCropsGrown", "setBeeTicksSincePollination", "setFoxType", "setFoxCrouching", "setFoxSleeping", "setFoxTrusted", "setFoxFaceplanted",
+                "setFoxInterested", "setFoxLeaping", "setFoxDefending", "setEndermanCarried", "setEndermanScreaming", "setEndermanStaredAt", "endermanTeleport",
+                "endermanTeleportTowards"}) {
             POLICY.put(ms + n, Policy.WRITE);
         }
         for (String n : new String[] {"attribute", "defaultValue", "baseValue", "value", "modifiers", "modifier", "hasModifier"}) POLICY.put(ai + n, Policy.READ);

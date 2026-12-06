@@ -126,7 +126,7 @@ public class Fox extends Animal {
 
     public boolean isSleeping() { return flag(FLAG_SLEEPING); }
 
-    void setSleeping(boolean v) { setFlag(FLAG_SLEEPING, v); }
+    public void setSleeping(boolean v) { setFlag(FLAG_SLEEPING, v); }
 
     public boolean isPouncing() { return flag(FLAG_POUNCING); }
 
@@ -157,7 +157,14 @@ public class Fox extends Animal {
 
     public String foxType() { return (Integer) entityData.get(DATA_TYPE_ID) == 1 ? "snow" : "red"; }
 
-    private void setFoxType(int t) { entityData.set(DATA_TYPE_ID, t); }
+    public int foxTypeId() { return (Integer) entityData.get(DATA_TYPE_ID); }
+
+    public void setFoxType(int t) { entityData.set(DATA_TYPE_ID, t); }
+
+    /** 믿는 플레이어 칸 i(0·1) — Paper CraftFox 가 칸을 직접 읽고 쓴다. */
+    public UUID trustedSlot(int i) { return (UUID) entityData.get(i == 0 ? DATA_TRUSTED_0 : DATA_TRUSTED_1); }
+
+    public void setTrustedSlot(int i, UUID u) { entityData.set(i == 0 ? DATA_TRUSTED_0 : DATA_TRUSTED_1, u); }
 
     List<UUID> trustedUuids() {
         List<UUID> l = new ArrayList<>();

@@ -179,12 +179,12 @@ public class Enderman extends Monster implements NeutralMob {
         return false;
     }
 
-    boolean teleportTowardsEntity(Entity e) {
+    public boolean teleportTowardsEntity(Entity e) {
         double dx = x() - e.x(), dy = y() + bbHeight() * 0.5 - (e.y() + e.bbHeight() * 0.5), dz = z() - e.z();
         return teleportTowardsVec(dx, dy, dz);
     }
 
-    boolean teleportTowardsPlayer(Player p) {
+    public boolean teleportTowardsPlayer(Player p) {
         double dx = x() - p.x(), dy = y() + bbHeight() * 0.5 - (p.y() + p.bbHeight() * 0.5), dz = z() - p.z();
         return teleportTowardsVec(dx, dy, dz);
     }
@@ -261,6 +261,12 @@ public class Enderman extends Monster implements NeutralMob {
     public boolean hasBeenStaredAt() { return (Boolean) entityData.get(DATA_STARED_AT); }
 
     public void setBeingStaredAt() { entityData.set(DATA_STARED_AT, true); }
+
+    /** Paper EnderMan#setHasBeenStaredAt. */
+    public void setHasBeenStaredAt(boolean v) { entityData.set(DATA_STARED_AT, v); }
+
+    /** Paper EnderMan#setCreepy(비명 표시). */
+    public void setCreepy(boolean v) { entityData.set(DATA_CREEPY, v); }
 
     // ------------------------------------------------------------------ 목표
 
