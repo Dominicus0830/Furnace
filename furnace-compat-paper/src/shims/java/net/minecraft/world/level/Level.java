@@ -265,32 +265,32 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
 
     /** Moonrise ChunkSystemLevel: 엔티티 찾기를 바꾼다(Paper 는 월드 로드 때 한 번 정한다). */
     @Override
-    public final void moonrise$setEntityLookup(ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup entityLookup) {
+    public void moonrise$setEntityLookup(ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup entityLookup) {
         this.furnaceEntityLookup = java.util.Objects.requireNonNull(entityLookup, "entityLookup");
     }
 
     /** Moonrise: 로드돼 있고 FULL 인 청크, 아니면 null. 읽기 규칙은 {@link #getChunk}(그 청크의 region 스레드). */
     @Override
-    public final LevelChunk moonrise$getFullChunkIfLoaded(int chunkX, int chunkZ) {
+    public LevelChunk moonrise$getFullChunkIfLoaded(int chunkX, int chunkZ) {
         return hasChunk(chunkX, chunkZ) ? getChunk(chunkX, chunkZ) : null;
     }
 
     /** Moonrise: 로드돼 있는 청크(Furnace 에서 로드된 청크는 늘 FULL), 아니면 null. */
     @Override
-    public final ChunkAccess moonrise$getAnyChunkIfLoaded(int chunkX, int chunkZ) {
+    public ChunkAccess moonrise$getAnyChunkIfLoaded(int chunkX, int chunkZ) {
         return moonrise$getFullChunkIfLoaded(chunkX, chunkZ);
     }
 
     /** Moonrise: 로드돼 있고 상태가 leastStatus 이상인 청크, 아니면 null. */
     @Override
-    public final ChunkAccess moonrise$getSpecificChunkIfLoaded(int chunkX, int chunkZ, ChunkStatus leastStatus) {
+    public ChunkAccess moonrise$getSpecificChunkIfLoaded(int chunkX, int chunkZ, ChunkStatus leastStatus) {
         LevelChunk c = moonrise$getFullChunkIfLoaded(chunkX, chunkZ);
         return c != null && c.getPersistedStatus().isOrAfter(leastStatus) ? c : null;
     }
 
     /** Moonrise: 틱 중간에 청크 시스템 일을 돌린다. Furnace 에는 그 줄이 없다(청크 일은 region 스레드가 직접 한다) — 할 일 없음. */
     @Override
-    public final void moonrise$midTickTasks() {}
+    public void moonrise$midTickTasks() {}
 
     public LevelChunk getChunk(int x, int z) { return (LevelChunk) getChunk(x, z, ChunkStatus.FULL, true); }
 
