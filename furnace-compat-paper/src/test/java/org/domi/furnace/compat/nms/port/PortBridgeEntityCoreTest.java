@@ -748,6 +748,18 @@ class PortBridgeEntityCoreTest {
         assertVec(on(() -> sP.getViewVector(1.0f)), on(() -> EntityCorePorts.Entity$getViewVector(pig, 1.0f)));
     }
 
+    /** 13차: 엔티티 인자·반환 읽기 줄 — 서버 직접 호출과 같다(null 인자는 틀이 아직 거절한다 — 틀 스레드에 보고). */
+    @Test
+    void batchThirteenEntityArgLines() {
+        Entity wolf = spawnNoTick(EntityType.WOLF);
+        Entity pig = spawnNoTick(EntityType.PIG);
+        var sW = serverOf(wolf, org.domi.furnace.server.entity.TamableAnimal.class);
+        var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
+        assertEquals(on(() -> sW.isOwnedBy((org.domi.furnace.server.entity.Targetable) sP)), on(() -> EntityCorePorts.TamableAnimal$isOwnedBy(wolf, pig)));
+        assertTrue(on(() -> EntityCorePorts.LivingEntity$getKillCredit(wolf)) == null);
+        assertTrue(on(() -> EntityCorePorts.LivingEntity$getLastHurtByMob(wolf)) == null);
+    }
+
     private static void assertVec(org.domi.furnace.server.entity.Vec3 want, net.minecraft.world.phys.Vec3 got) {
         assertEquals(want.x(), got.x, 0.0);
         assertEquals(want.y(), got.y, 0.0);

@@ -512,3 +512,32 @@ class net.minecraft.world.entity.monster.Strider = entity.Strider kind=entity
   getControllingPassenger()Lnet/minecraft/world/entity/LivingEntity; -> getControllingPassenger check=entity
 class net.minecraft.world.entity.TamableAnimal = entity.TamableAnimal kind=entity
   isAlliedTo(Lnet/minecraft/world/entity/Entity;)Z -> isAlliedTo check=entity
+class net.minecraft.world.entity.Entity = entity.Entity kind=entity
+  getDismountLocationForPassenger(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/phys/Vec3; -> getDismountLocationForPassenger check=entity
+class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
+  getKillCredit()Lnet/minecraft/world/entity/LivingEntity; -> getKillCredit check=entity
+  getLastHurtByMob()Lnet/minecraft/world/entity/LivingEntity; -> getLastHurtByMob check=entity
+  getLastHurtMob()Lnet/minecraft/world/entity/LivingEntity; -> getLastHurtMob check=entity
+  setLastHurtByMob(Lnet/minecraft/world/entity/LivingEntity;)V -> setLastHurtByMob check=entity
+  setLastHurtByPlayer(Lnet/minecraft/world/entity/player/Player;)V -> setLastHurtByPlayer check=entity
+  setLastHurtMob(Lnet/minecraft/world/entity/Entity;)V -> setLastHurtMob check=entity
+class net.minecraft.world.entity.LightningBolt = entity.LightningBolt kind=entity
+  setCause(Lnet/minecraft/server/level/ServerPlayer;)V -> setCause check=entity
+class net.minecraft.world.entity.monster.Vex = entity.Vex kind=entity
+  getOwner()Lnet/minecraft/world/entity/Mob; -> getOwner check=entity
+  setOwner(Lnet/minecraft/world/entity/Mob;)V -> setOwner check=entity
+class net.minecraft.world.entity.monster.warden.Warden = entity.Warden kind=entity
+  increaseAngerAt(Lnet/minecraft/world/entity/Entity;)V -> increaseAngerAt check=entity
+  clearAnger(Lnet/minecraft/world/entity/Entity;)V -> clearAnger check=entity
+class net.minecraft.world.entity.monster.ZombifiedPiglin = entity.ZombifiedPiglin kind=entity
+  isPreventingPlayerRest(Lnet/minecraft/world/entity/player/Player;)Z -> isPreventingPlayerRest check=entity
+class net.minecraft.world.entity.npc.Villager = entity.Villager kind=entity
+  getPlayerReputation(Lnet/minecraft/world/entity/player/Player;)I -> getPlayerReputation check=entity
+class net.minecraft.world.entity.TamableAnimal = entity.TamableAnimal kind=entity
+  isOwnedBy(Lnet/minecraft/world/entity/LivingEntity;)Z -> isOwnedBy check=entity
+class net.minecraft.world.entity.projectile.FishingHook = entity.FishingHook kind=entity
+  getPlayerOwner()Lnet/minecraft/world/entity/player/Player; -> getPlayerOwner check=entity
+class net.minecraft.world.entity.monster.Ravager = entity.Ravager kind=entity
+  hasLineOfSight(Lnet/minecraft/world/entity/Entity;)Z -> hasLineOfSight check=entity
+class net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge = entity.AbstractWindCharge kind=entity
+  canCollideWith(Lnet/minecraft/world/entity/Entity;)Z -> canCollideWith check=entity
