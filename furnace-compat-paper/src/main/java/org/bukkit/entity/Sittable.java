@@ -1,6 +1,9 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Sittable 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 Sittable — 앉기(길든 동물·여우·판다·낙타). */
 public interface Sittable {
+
+    boolean isSitting();
+
+    void setSitting(boolean sitting);
 }

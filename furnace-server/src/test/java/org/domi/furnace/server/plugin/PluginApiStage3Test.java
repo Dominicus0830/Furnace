@@ -472,6 +472,96 @@ class PluginApiStage3Test {
         assertEquals(9.0F, res[1], "처리기가 바꾼 양만큼");
     }
 
+    @Test
+    void explosionPrimeCancelKeepsCreeperAndTntIsStillRemoved() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.entity.ExplosionPrimeEvent.class, e -> {
+            log.add(e.entity().type() + ":" + e.radius() + ":" + e.fire());
+            e.setCancelled(true);
+        });
+        boolean[] res = at(r -> {
+            var c = new org.domi.furnace.server.entity.Creeper(r.level(), r.level().nextEntityId());
+            c.moveTo(13, -60, 13, 0, 0);
+            r.level().addFreshEntity(c);
+            c.setIgnited(true);
+            c.setSwell(20);
+            c.explodeCreeper();
+            var t = new org.domi.furnace.server.entity.PrimedTnt(r.level(), r.level().nextEntityId(), 14.5, -60, 14.5, null);
+            r.level().addFreshEntity(t);
+            t.setFuse(1);
+            t.tick();
+            return new boolean[] {c.isRemoved(), c.isIgnited(), c.swell() == 0, t.isRemoved()};
+        });
+        assertEquals(List.of("minecraft:creeper:3.0:false", "minecraft:tnt:4.0:false"), log);
+        assertFalse(res[0], "취소하면 크리퍼가 남는다");
+        assertFalse(res[1], "취소하면 점화가 꺼진다");
+        assertTrue(res[2], "취소하면 도화선이 처음으로");
+        assertTrue(res[3], "취소해도 TNT 는 사라진다(Paper)");
+    }
+
+    @Test
+    void creeperPowerAndIgniteCancelKeepState() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.entity.CreeperPowerEvent.class, e -> {
+            log.add("power:" + e.cause() + ":" + (e.lightning() != null));
+            e.setCancelled(true);
+        });
+        on(org.domi.furnace.api.event.entity.CreeperIgniteEvent.class, e -> {
+            log.add("ignite:" + e.ignited());
+            e.setCancelled(true);
+        });
+        boolean[] res = at(r -> {
+            var c = new org.domi.furnace.server.entity.Creeper(r.level(), r.level().nextEntityId());
+            c.moveTo(15, -60, 15, 0, 0);
+            r.level().addFreshEntity(c);
+            var bolt = new org.domi.furnace.server.entity.LightningBolt(r.level(), r.level().nextEntityId());
+            bolt.moveTo(15, -60, 15, 0, 0);
+            c.thunderHit(r.level(), bolt);
+            boolean powered = c.isPowered();
+            c.ignite();
+            boolean ignited = c.isIgnited();
+            var tag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+            tag.putBoolean("ignited", true);
+            var loaded = new org.domi.furnace.server.entity.Creeper(r.level(), r.level().nextEntityId());
+            loaded.load(tag);                         // 불러오기는 이벤트를 내지 않는다
+            return new boolean[] {powered, ignited, loaded.isIgnited()};
+        });
+        assertEquals(List.of("power:LIGHTNING:true", "ignite:true"), log);
+        assertFalse(res[0], "취소하면 충전되지 않는다");
+        assertFalse(res[1], "취소하면 점화되지 않는다");
+        assertTrue(res[2], "불러온 크리퍼는 저장된 점화 그대로");
+    }
+
+    @Test
+    void pigZombieAngerCancelClearsTargetAndSetsTime() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        java.util.concurrent.atomic.AtomicBoolean cancel = new java.util.concurrent.atomic.AtomicBoolean();
+        on(org.domi.furnace.api.event.entity.PigZombieAngerEvent.class, e -> {
+            log.add("anger:" + (e.newAnger() >= 400 && e.newAnger() <= 780) + ":" + (e.target() != null));
+            if (cancel.get()) e.setCancelled(true);
+            else e.newAnger(1234);
+        });
+        Object[] res = at(r -> {
+            var z = new org.domi.furnace.server.entity.ZombifiedPiglin(r.level(), r.level().nextEntityId());
+            z.moveTo(15, -60, 15, 0, 0);
+            r.level().addFreshEntity(z);
+            var cow = new org.domi.furnace.server.entity.Cow(r.level(), r.level().nextEntityId());
+            cow.moveTo(16, -60, 15, 0, 0);
+            r.level().addFreshEntity(cow);
+            z.setPersistentAngerTarget(cow.uuid());
+            z.startPersistentAngerTimer();
+            int time = z.getRemainingPersistentAngerTime();
+            cancel.set(true);
+            z.setRemainingPersistentAngerTime(0);
+            z.startPersistentAngerTimer();
+            return new Object[] {time, z.getPersistentAngerTarget(), z.getRemainingPersistentAngerTime()};
+        });
+        assertEquals(List.of("anger:true:true", "anger:true:true"), log);
+        assertEquals(1234, res[0], "처리기가 정한 화남 시간");
+        assertEquals(null, res[1], "취소하면 화난 대상을 지운다");
+        assertEquals(0, res[2], "취소하면 화남 시간은 그대로");
+    }
+
     // ------------------------------------------------------------------ 서버 목록
 
     @Test

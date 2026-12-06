@@ -74,9 +74,13 @@ public class MinecartTNT extends AbstractMinecart {
     protected void explode(Targetable causing, double power) {
         double d = Math.sqrt(power);
         if (d > 5.0) d = 5.0;
-        float radius = (float) (4.0 + random.nextDouble() * 1.5 * d);
-        if (causing != null) level.explode(this, causing, x(), y(), z(), radius, false, level.destroyType("TNT"));
-        else level.explode(this, x(), y(), z(), radius, false, level.destroyType("TNT"));
+        var prime = level.gameEvents().explosionPrime(this, (float) (4.0 + random.nextDouble() * 1.5 * d), false);
+        if (prime == null) {   // Paper: 취소하면 불이 꺼지고 수레는 남는다
+            fuse = -1;
+            return;
+        }
+        if (causing != null) level.explode(this, causing, x(), y(), z(), prime.radius(), prime.fire(), level.destroyType("TNT"));
+        else level.explode(this, x(), y(), z(), prime.radius(), prime.fire(), level.destroyType("TNT"));
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
     }
 

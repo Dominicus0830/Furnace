@@ -220,9 +220,23 @@ public class Wolf extends TamableAnimal implements NeutralMob {
 
     public DyeColor getCollarColor() { return DyeColor.byId((Integer) entityData.get(DATA_COLLAR_COLOR)); }
 
-    private void setCollarColor(DyeColor c) { entityData.set(DATA_COLLAR_COLOR, c.id()); }
+    public void setCollarColor(DyeColor c) { entityData.set(DATA_COLLAR_COLOR, c.id()); }
 
     public boolean isInterested() { return (Boolean) entityData.get(DATA_INTERESTED_ID); }
+
+    /** 바닐라 Wolf.isWet: 물·비에 젖었다가 아직 털지 않았다. */
+    public boolean isWet() { return isWet; }
+
+    /** 바닐라 Wolf.getTailAngle: 화나면 1.5393804, 길들였으면 (0.55 - 잃은 체력 비율 * 0.4) * π, 아니면 π/5. */
+    public float getTailAngle() {
+        if (isAngry()) return 1.5393804F;
+        if (isTame()) {
+            float max = maxHealth();
+            float lost = (max - health()) / max;
+            return (0.55F - lost * 0.4F) * (float) Math.PI;
+        }
+        return (float) Math.PI / 5F;
+    }
 
     public void setIsInterested(boolean v) { entityData.set(DATA_INTERESTED_ID, v); }
 
@@ -442,7 +456,10 @@ public class Wolf extends TamableAnimal implements NeutralMob {
 
     @Override public void setPersistentAngerTarget(UUID u) { persistentAngerTarget = u; }
 
-    @Override public void startPersistentAngerTimer() { setRemainingPersistentAngerTime(20 + random.nextInt(20)); }
+    /** 바닐라 PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39) — 초가 아니라 틱 400~780. */
+    private static final org.domi.furnace.server.entity.ai.behavior.UniformInt PERSISTENT_ANGER_TIME = org.domi.furnace.server.entity.ai.behavior.UniformInt.of(400, 780);
+
+    @Override public void startPersistentAngerTimer() { setRemainingPersistentAngerTime(PERSISTENT_ANGER_TIME.sample(random)); }
 
     @Override
     public String getAmbientSound() {

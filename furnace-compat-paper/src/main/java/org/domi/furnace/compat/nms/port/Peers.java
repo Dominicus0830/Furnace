@@ -58,6 +58,9 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not an entity: " + typeOf(self));
     }
 
+    /** 엔티티 인자 + {@code null=<n>} 표지(바닐라가 null 을 받는 멤버): null 은 그대로 null, 나머지는 {@link #entity}. */
+    public static org.domi.furnace.api.entity.Entity entityOrNull(Object self, String what) { return self == null ? null : entity(self, what); }
+
     /**
      * 엔티티 반환(K5): 서버가 준 api 핸들 → 그 엔티티의 NMS 껍데기(Paper 처럼 같은 엔티티는 같은 객체 — CraftEntity#getHandle). null 은 null.
      * 스텁이 돌려주는 NMS 형식(LivingEntity·Mob·ServerPlayer…)이 아닌 엔티티면 바닐라는 생길 수 없는 경우라 UnsupportedNmsCall.

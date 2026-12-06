@@ -86,14 +86,32 @@ public class ZombieVillager extends Zombie {
         return super.interact(p, hand, held, region);
     }
 
-    private void startConverting(UUID starter, int time) {
+    private void startConverting(UUID starter, int time) { startConverting(starter, time, true); }
+
+    /** Paper ZombieVillager.startConverting(starter, time, broadcast): broadcast 가 거짓이면 치료 소리(엔티티 사건 16)를 내지 않는다. */
+    public void startConverting(UUID starter, int time, boolean broadcast) {
         conversionStarter = starter;
         villagerConversionTime = time;
         entityData.set(DATA_CONVERTING_ID, true);
         removeEffect(MobEffect.WEAKNESS, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
         addEffect(new MobEffectInstance(MobEffect.STRENGTH, time, Math.min(level.difficulty() - 1, 0)), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
-        broadcastEntityEvent((byte) 16);
+        if (broadcast) broadcastEntityEvent((byte) 16);
     }
+
+    /** Paper CraftVillagerZombie.setConversionTime(음수): 치료를 멈추고 힘 효과를 지운다. */
+    public void stopConverting() {
+        villagerConversionTime = -1;
+        entityData.set(DATA_CONVERTING_ID, false);
+        conversionStarter = null;
+        removeEffect(MobEffect.STRENGTH, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
+    }
+
+    public int villagerConversionTime() { return villagerConversionTime; }
+
+    /** 치료를 시작한 플레이어(Paper conversionStarter, 없으면 null). */
+    public UUID conversionStarter() { return conversionStarter; }
+
+    public void setConversionStarter(UUID starter) { conversionStarter = starter; }
 
     private void finishConversion() {
         Villager v = convertTo(new Villager(level, level.nextEntityId()), false, "CURED");

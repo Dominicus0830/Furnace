@@ -433,7 +433,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     // ------------------------------------------------------------------ 아이템 사용(활 당기기 등)
 
-    private int useItemRemaining;
+    public int useItemRemaining;
     private int usingHandIndex;
 
     public boolean isUsingItem() { return ((Byte) entityData.get(DATA_LIVING_FLAGS) & 1) != 0; }
@@ -1446,7 +1446,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         yHeadRotO = yHeadRot;
     }
 
-    private int removeArrowTime;
+    public int removeArrowTime;
 
     /** 몸에 박힌 화살 수(DATA_ARROW_COUNT). */
     public int getArrowCount() { return (Integer) entityData.get(DATA_ARROW_COUNT); }

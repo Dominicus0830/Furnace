@@ -8,11 +8,11 @@ class net.minecraft.world.entity.AgeableMob  owner=org.domi.furnace.compat.nms.N
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   forcedAgeTimer:I => server read=owner write
 class net.minecraft.world.entity.projectile.Projectile  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  hasBeenShot:Z => server read=owner write
+  leftOwner:Z => server read=owner write
   hitCancelled:Z => server read=owner write
   ownerUUID:Ljava/util/UUID; => server read=owner
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
-  hasBeenShot:Z => server read=owner write
-  leftOwner:Z => server read=owner write
 class net.minecraft.world.entity.projectile.AbstractHurtingProjectile  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   accelerationPower:D => server read=owner write
 class net.minecraft.world.entity.monster.SpellcasterIllager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -103,6 +103,7 @@ class net.minecraft.world.entity.animal.horse.SkeletonHorse  owner=org.domi.furn
   isTrap:Z => server read=owner write
   trapTime:I => server read=owner write
 class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  sprintCounter:I => server read=owner write
   tailCounter:I => server read=owner write
   standAnim:F => server read=owner write
   allowStandSliding:Z => server read=owner write
@@ -113,7 +114,6 @@ class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furn
   standCounter:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   eatingCounter:I => server read=owner write
-  sprintCounter:I => server read=owner write
   temper:I => server read=owner write
 class net.minecraft.world.entity.animal.Wolf  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   shakeAnim:F => server read=owner write
@@ -217,6 +217,7 @@ class net.minecraft.world.entity.monster.Blaze  owner=org.domi.furnace.compat.nm
   allowedHeightOffset:F => server read=owner write
 class net.minecraft.world.entity.animal.Animal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   loveCause:Ljava/util/UUID; => server read=owner write
+class net.minecraft.world.entity.animal.horse.Llama  owner=org.domi.furnace.compat.nms.NmsEntityOwner
 class net.minecraft.world.entity.animal.IronGolem  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.animal.IronGolem.class, "DATA_FLAGS_ID")

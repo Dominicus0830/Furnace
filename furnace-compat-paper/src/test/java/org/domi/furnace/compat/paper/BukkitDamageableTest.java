@@ -100,6 +100,8 @@ class BukkitDamageableTest {
         LivingEntity s = skeleton(0);
         try {
             owner(() -> {
+                // 낮이면 해골이 햇빛에 타서 흡수가 깎인다(CI 에서 간헐 실패) — 불 저항으로 막는다
+                s.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 200, 0));
                 s.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 200, 0));
                 assertEquals(4.0, s.getAbsorptionAmount(), 1e-6, "흡수 I = 4");
                 return null;

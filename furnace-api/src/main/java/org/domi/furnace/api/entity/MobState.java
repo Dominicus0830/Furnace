@@ -75,4 +75,159 @@ public interface MobState extends LivingEntityState {
 
     /** 바닐라 Mob.setBaby(좀비·조글린·피글린의 깃발, 나이 있는 몹은 나이 -24000/0, 나머지는 아무 일도 없음). */
     default void setBaby(boolean baby) { throw new UnsupportedOperationException("setBaby"); }
+
+    // 크리퍼(그 밖의 몹이면 IllegalStateException)
+
+    /** 충전됐는가. */
+    default boolean creeperPowered() { throw new UnsupportedOperationException("creeperPowered"); }
+
+    /** 충전을 바꾼다: 구조물 생성 중이 아니면 CreeperPowerEvent(SET_ON·SET_OFF)를 내고 취소면 그대로(Paper CraftCreeper.setPowered). */
+    default void setCreeperPowered(boolean powered) { throw new UnsupportedOperationException("setCreeperPowered"); }
+
+    /** 도화선 길이(바닐라 maxSwell, 기본 30틱). */
+    default int creeperMaxFuse() { throw new UnsupportedOperationException("creeperMaxFuse"); }
+
+    default void setCreeperMaxFuse(int ticks) { throw new UnsupportedOperationException("setCreeperMaxFuse"); }
+
+    /** 지금까지 탄 도화선(바닐라 swell). */
+    default int creeperFuse() { throw new UnsupportedOperationException("creeperFuse"); }
+
+    default void setCreeperFuse(int ticks) { throw new UnsupportedOperationException("setCreeperFuse"); }
+
+    /** 폭발 세기(충전이면 두 배로 터진다, 기본 3). */
+    default int creeperExplosionRadius() { throw new UnsupportedOperationException("creeperExplosionRadius"); }
+
+    default void setCreeperExplosionRadius(int radius) { throw new UnsupportedOperationException("setCreeperExplosionRadius"); }
+
+    /** 바로 터뜨린다(바닐라 explodeCreeper — ExplosionPrimeEvent 를 낸다). */
+    default void creeperExplode() { throw new UnsupportedOperationException("creeperExplode"); }
+
+    /** 점화한다(igniter 가 null 이 아니면 그 엔티티를 점화한 쪽으로 남긴다 — Paper entityIgniter). */
+    default void creeperIgnite(java.util.UUID igniter) { throw new UnsupportedOperationException("creeperIgnite"); }
+
+    /** 점화한 엔티티 UUID(없으면 null). */
+    default java.util.UUID creeperIgniter() { throw new UnsupportedOperationException("creeperIgniter"); }
+
+    default boolean creeperIgnited() { throw new UnsupportedOperationException("creeperIgnited"); }
+
+    /** 점화 상태를 바꾼다(바뀔 때 CreeperIgniteEvent). */
+    default void setCreeperIgnited(boolean ignited) { throw new UnsupportedOperationException("setCreeperIgnited"); }
+
+    // 좀비 계열(그 밖의 몹이면 IllegalStateException)
+
+    /** 문을 부술 수 있는가(바닐라 canBreakDoors). */
+    default boolean zombieCanBreakDoors() { throw new UnsupportedOperationException("zombieCanBreakDoors"); }
+
+    /** 바닐라 setCanBreakDoors(문 부수기를 지원하고 땅 길찾기일 때만 켜진다). */
+    default void setZombieCanBreakDoors(boolean flag) { throw new UnsupportedOperationException("setZombieCanBreakDoors"); }
+
+    /** 문 부수기 목표를 지원하는 종류인가(드라운드만 거짓). */
+    default boolean zombieSupportsBreakingDoors() { throw new UnsupportedOperationException("zombieSupportsBreakingDoors"); }
+
+    /** 물속 변환 중인가(드라운드·좀비로). */
+    default boolean zombieDrowning() { throw new UnsupportedOperationException("zombieDrowning"); }
+
+    /** 물속 변환까지 남은 틱. */
+    default int zombieConversionTime() { throw new UnsupportedOperationException("zombieConversionTime"); }
+
+    /** 물속 변환을 그 틱으로 시작한다. */
+    default void startZombieDrowning(int ticks) { throw new UnsupportedOperationException("startZombieDrowning"); }
+
+    /** 물속 변환을 멈춘다. */
+    default void stopZombieDrowning() { throw new UnsupportedOperationException("stopZombieDrowning"); }
+
+    /** 낮에 타는가(Paper shouldBurnInDay, 허스크는 늘 거짓). */
+    default boolean zombieBurnsInDay() { throw new UnsupportedOperationException("zombieBurnsInDay"); }
+
+    default void setZombieBurnsInDay(boolean burn) { throw new UnsupportedOperationException("setZombieBurnsInDay"); }
+
+    /** 좀비 주민이 치료 중인가. */
+    default boolean villagerCureConverting() { throw new UnsupportedOperationException("villagerCureConverting"); }
+
+    /** 좀비 주민 치료까지 남은 틱. */
+    default int villagerCureTime() { throw new UnsupportedOperationException("villagerCureTime"); }
+
+    /** 음수면 치료를 멈추고(힘 효과 지움), 아니면 그 틱으로 치료를 시작한다(broadcast 가 거짓이면 소리 없이). */
+    default void setVillagerCureTime(int ticks, boolean broadcast) { throw new UnsupportedOperationException("setVillagerCureTime"); }
+
+    /** 치료를 시작한 플레이어 UUID(없으면 null). */
+    default java.util.UUID villagerCurePlayer() { throw new UnsupportedOperationException("villagerCurePlayer"); }
+
+    default void setVillagerCurePlayer(java.util.UUID player) { throw new UnsupportedOperationException("setVillagerCurePlayer"); }
+
+    /** 중립 몹의 남은 화남 틱(바닐라 remainingPersistentAngerTime — 좀비 피글린·늑대·벌·엔더맨 등). */
+    default int angerTime() { throw new UnsupportedOperationException("angerTime"); }
+
+    default void setAngerTime(int ticks) { throw new UnsupportedOperationException("setAngerTime"); }
+
+    /** 화를 낸다(바닐라 startPersistentAngerTimer — 시간은 바닐라 범위에서 뽑는다) 또는 푼다(stopBeingAngry — 대상도 지움). 중립 몹. */
+    default void setAngry(boolean angry) { throw new UnsupportedOperationException("setAngry"); }
+
+    /** 주민·좀비 주민의 직업 키(예: minecraft:farmer). */
+    default String villagerProfession() { throw new UnsupportedOperationException("villagerProfession"); }
+
+    default void setVillagerProfession(String key) { throw new UnsupportedOperationException("setVillagerProfession"); }
+
+    /** 주민·좀비 주민의 종류 키(예: minecraft:plains). */
+    default String villagerType() { throw new UnsupportedOperationException("villagerType"); }
+
+    default void setVillagerType(String key) { throw new UnsupportedOperationException("setVillagerType"); }
+
+    /** 주민 단계(1~5). */
+    default int villagerLevel() { throw new UnsupportedOperationException("villagerLevel"); }
+
+    default void setVillagerLevel(int level) { throw new UnsupportedOperationException("setVillagerLevel"); }
+
+    /** 주민 경험치. */
+    default int villagerXp() { throw new UnsupportedOperationException("villagerXp"); }
+
+    default void setVillagerXp(int xp) { throw new UnsupportedOperationException("setVillagerXp"); }
+
+    /** 늑대·고양이 목걸이 색 번호(바닐라 DyeColor id). */
+    default int collarColor() { throw new UnsupportedOperationException("collarColor"); }
+
+    default void setCollarColor(int color) { throw new UnsupportedOperationException("setCollarColor"); }
+
+    /** 고양이 변종 키(예: minecraft:tabby). */
+    default String catVariant() { throw new UnsupportedOperationException("catVariant"); }
+
+    default void setCatVariant(String key) { throw new UnsupportedOperationException("setCatVariant"); }
+
+    /** 고양이가 누워 있는가. */
+    default boolean catLying() { throw new UnsupportedOperationException("catLying"); }
+
+    default void setCatLying(boolean lying) { throw new UnsupportedOperationException("setCatLying"); }
+
+    /** 고양이 머리 듦(바닐라 relaxStateOne). */
+    default boolean catHeadUp() { throw new UnsupportedOperationException("catHeadUp"); }
+
+    default void setCatHeadUp(boolean up) { throw new UnsupportedOperationException("setCatHeadUp"); }
+
+    /** 늑대 변종 키(wolf_variant 레지스트리, 예: minecraft:pale). */
+    default String wolfVariant() { throw new UnsupportedOperationException("wolfVariant"); }
+
+    /** 레지스트리에 없는 키면 IllegalArgumentException. */
+    default void setWolfVariant(String key) { throw new UnsupportedOperationException("setWolfVariant"); }
+
+    /** 늑대가 젖었는가. */
+    default boolean wolfWet() { throw new UnsupportedOperationException("wolfWet"); }
+
+    /** 늑대 꼬리 각도(바닐라 getTailAngle). */
+    default float wolfTailAngle() { throw new UnsupportedOperationException("wolfTailAngle"); }
+
+    /** 늑대가 고개를 갸웃하는가(바닐라 isInterested). */
+    default boolean wolfInterested() { throw new UnsupportedOperationException("wolfInterested"); }
+
+    default void setWolfInterested(boolean interested) { throw new UnsupportedOperationException("setWolfInterested"); }
+
+    /**
+     * 앉아 있는가: 길들인 동물은 앉은 자세(isInSittingPose), 여우·판다는 앉음 표시, 낙타는 SITTING 자세.
+     */
+    default boolean sitting() { throw new UnsupportedOperationException("sitting"); }
+
+    /**
+     * 앉히거나 일으킨다(Paper Sittable#setSitting): 길들인 동물은 앉은 자세 + 앉으라는 명령(EntityToggleSitEvent), 여우·판다는 앉음 표시(이벤트),
+     * 낙타는 sitDown·standUp(이벤트, 이미 그 상태면 아무것도 안 함).
+     */
+    default void setSitting(boolean sitting) { throw new UnsupportedOperationException("setSitting"); }
 }

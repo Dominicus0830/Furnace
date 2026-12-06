@@ -73,6 +73,7 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
 - 인자 타입 `Entity`·`LivingEntity`·`Mob`(NMS)을 `check=pos` 줄에서 받는다(받는 쪽은 `kind=block` 등 무엇이든). 호환: `Peers.entity`(월드에 있는 엔티티의 api 핸들 — 아직 월드에 없으면 UnsupportedNmsCall).
 - 서버: 줄이 칸의 주인 region 스레드로 옮겨진 뒤 `PortGuards.entityArg` 가 **그 스레드가 주인인** 서버 엔티티를 준다. 다른 region 의 엔티티는 기다리지 않고 `ThreadOwnershipException`(region 끼리 서로 기다리면 교착). 월드에서 빠진 몹은 마지막 값 그대로. **플레이어 인자는 아직 거절**(서버 핸들이 달라 다음 PR).
 - K5(2026-12-05)부터 `check=entity` 줄·반환·플레이어·다른 region(빌림)도 된다 — [kinds/entity.md](kinds/entity.md). pure·any 줄은 여전히 막는다.
+- 엔티티 인자 null 허용 표지 `null=<n>`(2026-12-06) — [kinds/null-entity-arg.md](kinds/null-entity-arg.md).
 - 줄 예: `1-block.ports` — `HayBlock#fallOn`, `SlimeBlock#stepOn`. 시험: `PortBridgeEntityArgTest`, `PortSpecTest#entityArgumentRules`.
 
 ## kind=value + `value` 줄 — 값 레코드 V1 (네트워크 영역, 2026-12-05)

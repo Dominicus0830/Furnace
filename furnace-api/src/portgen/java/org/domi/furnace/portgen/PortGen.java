@@ -434,7 +434,7 @@ public final class PortGen {
                 case POS -> "new org.domi.furnace.server.block.Pos(" + a + "x, " + a + "y, " + a + "z)";
                 case LEVEL -> "lv";   // check=pos 가 찾은 첫 자리 칸의 주인 region 레벨
                 case RANDOM -> "PortKinds.random(" + a + ")";
-                case ENTITY_ARG -> "PortGuards.entityArg(" + a + ", " + w + ")";
+                case ENTITY_ARG -> (PortSpec.nullable(m, i) ? "PortGuards.entityArgOrNull(" : "PortGuards.entityArg(") + a + ", " + w + ")";
                 case SLOT -> "PortKinds.slot(mn, " + a + ", " + w + ")";   // 받는 창의 그 번호 칸
                 case CONTAINER -> "PortKinds.container(mn, " + a + ", org.domi.furnace.server.menu.Container.class, " + w + ")";   // 그 칸의 컨테이너   // region 스레드로 옮긴 뒤: 서버 엔티티·플레이어(다른 region 이면 빌림), 서버 메서드가 받는 형식으로 추론
                 default -> throw new IllegalStateException(m.where());
@@ -627,7 +627,7 @@ public final class PortGen {
                 case ITEM -> call.add("Peers.item(" + a + ", " + w + ")");
                 case TEXT -> call.add("Peers.text(" + a + ", " + w + ")");
                 case SOUND -> call.add("Peers.soundName(" + a + ", " + w + ")");
-                case ENTITY_ARG -> call.add("Peers.entity(" + a + ", " + w + ")");
+                case ENTITY_ARG -> call.add((PortSpec.nullable(m, i) ? "Peers.entityOrNull(" : "Peers.entity(") + a + ", " + w + ")");
                 case SLOT -> call.add("Peers.menuSlot(self, " + a + ", " + w + ")");   // 받는 창(self)의 칸 번호 — 다른 창의 칸이면 거절
                 case CONTAINER -> call.add("Peers.menuContainer(self, " + a + ", " + w + ")");   // 받는 창에서 그 컨테이너를 쓰는 칸 번호
                 default -> throw new IllegalStateException(m.where());

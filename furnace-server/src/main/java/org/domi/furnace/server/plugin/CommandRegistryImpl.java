@@ -7,6 +7,8 @@ import static org.domi.furnace.server.command.Commands.literal;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +30,7 @@ import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.brigadier.Arguments;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandDispatcher;
+import org.domi.furnace.server.command.brigadier.CommandNode;
 import org.domi.furnace.server.command.brigadier.LiteralArgumentBuilder;
 import org.domi.furnace.server.command.brigadier.Suggestions;
 import org.domi.furnace.server.command.brigadier.SuggestionsBuilder;
@@ -56,7 +59,7 @@ final class CommandRegistryImpl implements CommandRegistry {
         String name = normalize(label);
         PluginDescription.CommandInfo info = plugin.description().commands().get(name);
         BasicCommand effective = info != null && info.permission() != null && command.permission() == null ? withPermission(command, info.permission()) : command;
-        return registerNames(plugin, name, aliases, (n, ns) -> node(plugin, ns, n, effective));
+        return registerNames(plugin, name, aliases, (n, ns) -> node(plugin, ns, n, effective).build());
     }
 
     @Override
@@ -68,7 +71,7 @@ final class CommandRegistryImpl implements CommandRegistry {
 
     /** 이름·별칭·"플러그인:이름" 을 트리에 붙이고 접속자에게 다시 보낸다. build(짧은 이름, 트리에 붙는 이름). */
     private Collection<String> registerNames(FurnacePlugin plugin, String name, List<String> aliases,
-                                             java.util.function.BiFunction<String, String, LiteralArgumentBuilder<CommandSource>> build) {
+                                             java.util.function.BiFunction<String, String, CommandNode<CommandSource>> build) {
         Set<String> names = new LinkedHashSet<>();   // plugin.yml 의 별칭과 인자로 받은 별칭이 겹쳐도 한 번만(겹침 경고를 헛으로 내지 않는다)
         names.add(name);
         List<String> extra = new ArrayList<>(aliases);
@@ -81,11 +84,11 @@ final class CommandRegistryImpl implements CommandRegistry {
             String ns = namespace + ":" + n;
             boolean nsFree = dispatcher().getRoot().getChild(ns) == null;
             if (nsFree) {
-                dispatcher().register(build.apply(n, ns));
+                dispatcher().getRoot().addChild(build.apply(n, ns));
                 registered.add(ns);
             }
             if (dispatcher().getRoot().getChild(n) == null) {
-                dispatcher().register(build.apply(n, n));
+                dispatcher().getRoot().addChild(build.apply(n, n));
                 registered.add(n);
             } else if (nsFree) {
                 log.warn(Lang.t("cmd.only-namespaced", plugin.name(), n, ns));
@@ -101,88 +104,57 @@ final class CommandRegistryImpl implements CommandRegistry {
 
     // ---- API 트리 → 서버 Brigadier 노드
 
-    private LiteralArgumentBuilder<CommandSource> treeNode(FurnacePlugin plugin, String name, String label, CommandBuilder spec) {
+    /** 플러그인 → 그 플러그인 명세의 서버 노드 지도(같은 명세 객체 = 같은 노드). 꺼지면 비운다. */
+    private final Map<FurnacePlugin, Map<CommandBuilder, CommandNode<CommandSource>>> built = new ConcurrentHashMap<>();
+    private final Map<FurnacePlugin, Map<CommandNode<CommandSource>, CommandBuilder>> specs = new ConcurrentHashMap<>();
+
+    private PluginCommandNodes nodes(FurnacePlugin plugin, String label) {
         Timing exec = host.profiler().timing(plugin, PluginProfiler.Kind.COMMAND, "/" + label);
         Timing tab = host.profiler().timing(plugin, PluginProfiler.Kind.COMMAND, "/" + label + " " + Lang.t("plugin.tab-completion-timing"));
-        LiteralArgumentBuilder<CommandSource> b = literal(name);
-        fill(plugin, b, spec, exec, tab);
-        return b;
+        return new PluginCommandNodes(host, plugin, exec, tab,
+                built.computeIfAbsent(plugin, k -> Collections.synchronizedMap(new IdentityHashMap<>())),
+                specs.computeIfAbsent(plugin, k -> Collections.synchronizedMap(new IdentityHashMap<>())));
     }
 
-    private void fill(FurnacePlugin plugin, org.domi.furnace.server.command.brigadier.ArgumentBuilder<CommandSource, ?> b, CommandBuilder spec, Timing exec, Timing tab) {
-        if (spec.requirement() != null) b.requires(src -> spec.requirement().test(host.sender(src)));
-        if (spec.executor() != null) b.executes(ctx -> runTree(plugin, spec.executor(), exec, ctx));
-        for (CommandBuilder child : spec.children()) {
-            org.domi.furnace.server.command.brigadier.ArgumentBuilder<CommandSource, ?> cb;
-            if (child.isLiteral()) {
-                cb = literal(child.name());
-            } else {
-                org.domi.furnace.server.command.brigadier.RequiredArgumentBuilder<CommandSource, ?> rb = argument(child.name(), argType(child.type()));
-                if (child.suggester() != null) {
-                    CommandBuilder.Suggester sg = child.suggester();
-                    rb.suggests((ctx, sb) -> {
-                        if (!plugin.isEnabled()) return sb.buildFuture();
-                        long t0 = tab.start();
-                        try {
-                            for (String c : sg.suggest(host.sender(ctx.getSource()), sb.getRemaining())) {
-                                if (c.toLowerCase(Locale.ROOT).startsWith(sb.getRemainingLowerCase())) sb.suggest(c);
-                            }
-                        } catch (Throwable t) {
-                            log.error(Lang.t("cmd.complete-failed", ctx.getInput()), t);
-                        } finally {
-                            tab.stop(t0);
-                        }
-                        return sb.buildFuture();
-                    });
-                }
-                cb = rb;
-            }
-            fill(plugin, cb, child, exec, tab);
-            b.then(cb);
-        }
+    /** name 은 트리에 붙는 이름, label 은 /timings 에 보일 이름. */
+    private CommandNode<CommandSource> treeNode(FurnacePlugin plugin, String name, String label, CommandBuilder spec) {
+        return nodes(plugin, label).build(spec, name);
     }
 
-    private static org.domi.furnace.server.command.brigadier.ArgumentType<?> argType(CommandBuilder.ArgType t) {
-        return switch (t) {
-            case CommandBuilder.ArgType.Bool b -> Arguments.bool();
-            case CommandBuilder.ArgType.Int i -> Arguments.integer(i.min(), i.max());
-            case CommandBuilder.ArgType.Dbl d -> Arguments.doubleArg(d.min(), d.max());
-            case CommandBuilder.ArgType.Str s -> switch (s.kind()) {
-                case WORD -> Arguments.word();
-                case QUOTABLE -> Arguments.string();
-                case GREEDY -> Arguments.greedyString();
-            };
-        };
+    @Override
+    public RootKind rootKind(String name) {
+        if (dispatcher().getRoot().getChild(name) == null) return RootKind.NONE;
+        for (Set<String> names : owned.values()) if (names.contains(name)) return RootKind.PLUGIN;
+        return RootKind.VANILLA;
     }
 
-    private int runTree(FurnacePlugin plugin, CommandBuilder.Executor ex, Timing timing, CommandContext<CommandSource> ctx) {
-        CommandSender sender = host.sender(ctx.getSource());
-        if (refuseDisabled(plugin, ctx, sender)) return 0;
-        CommandBuilder.Context c = new CommandBuilder.Context() {
-            public CommandSender sender() { return sender; }
-            public String input() { return ctx.getInput(); }
-            public int getInt(String n) { return ctx.getArgument(n, Integer.class); }
-            public double getDouble(String n) { return ctx.getArgument(n, Double.class); }
-            public boolean getBoolean(String n) { return ctx.getArgument(n, Boolean.class); }
-            public String getString(String n) { return ctx.getArgument(n, String.class); }
-        };
-        long t0 = timing.start();
-        try {
-            return ex.run(c);
-        } catch (Throwable t) {
-            log.error("Command exception: /{}", ctx.getInput(), t);
-            sender.sendMessage(Text.translatable("command.failed").color(org.domi.furnace.api.text.NamedTextColor.RED));
-            return 0;
-        } finally {
-            timing.stop(t0);
-        }
+    @Override
+    public synchronized void addRoot(FurnacePlugin plugin, CommandBuilder node) {
+        if (!node.isLiteral()) throw new IllegalArgumentException("the root of a command tree must be a literal");
+        String name = node.name();
+        if (name.isEmpty() || name.indexOf(' ') >= 0) throw new IllegalArgumentException("invalid command name: '" + name + "'");
+        String label = name.indexOf(':') >= 0 ? name.substring(name.indexOf(':') + 1) : name;
+        CommandNode<CommandSource> converted = nodes(plugin, label).build(node, null);
+        boolean existed = dispatcher().getRoot().getChild(name) != null;
+        dispatcher().getRoot().addChild(converted);   // 있으면 Brigadier 처럼 합친다
+        if (!existed) owned.computeIfAbsent(plugin, k -> ConcurrentHashMap.newKeySet()).add(name);
+        resendTrees();
+    }
+
+    @Override
+    public synchronized boolean removeRoot(FurnacePlugin plugin, String name) {
+        if (dispatcher().getRoot().getChild(name) == null) return false;
+        dispatcher().getRoot().removeChild(name);
+        for (Set<String> names : owned.values()) names.remove(name);
+        resendTrees();
+        return true;
     }
 
     /**
      * 꺼진 플러그인의 명령은 돌리지 않는다(A14-08) — Bukkit PluginCommand.execute 의 CommandException 과 같은 문구를 로그에 남기고,
      * 보낸 쪽에는 명령 예외 때와 같은 실패 문구를 보낸다. 보통은 꺼질 때 명령이 내려가므로 내리기 전 틈에서만 걸린다.
      */
-    private static boolean refuseDisabled(FurnacePlugin plugin, CommandContext<CommandSource> ctx, CommandSender sender) {
+    static boolean refuseDisabled(FurnacePlugin plugin, CommandContext<CommandSource> ctx, CommandSender sender) {
         if (plugin.isEnabled()) return false;
         String label = ctx.getInput().split(" ", 2)[0];
         String who;
@@ -291,6 +263,8 @@ final class CommandRegistryImpl implements CommandRegistry {
 
     @Override
     public synchronized void unregisterAll(FurnacePlugin plugin) {
+        built.remove(plugin);
+        specs.remove(plugin);
         Set<String> names = owned.remove(plugin);
         if (names == null || names.isEmpty()) return;
         for (String n : names) dispatcher().getRoot().removeChild(n);

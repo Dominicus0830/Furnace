@@ -164,4 +164,10 @@ public final class CraftMagicNumbers implements UnsafeValues {
     public net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer plainTextSerializer() {
         return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
     }
+
+    @Override
+    public io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> createPluginLifecycleEventManager(
+            org.bukkit.plugin.java.JavaPlugin plugin, java.util.function.BooleanSupplier registrationCheck) {
+        return new org.domi.furnace.compat.lifecycle.PluginLifecycleManager<>(plugin, registrationCheck);
+    }
 }

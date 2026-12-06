@@ -12,8 +12,8 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 public abstract class Projectile extends Entity {
     private UUID ownerUUID;
     private Targetable owner;
-    private boolean leftOwner;
-    private boolean hasBeenShot;
+    public boolean leftOwner;
+    public boolean hasBeenShot;
 
     /** 맞은 대상: 블록이면 pos·face, 엔티티/플레이어면 target. 빗나감은 null. */
     public record Hit(Targetable target, Pos blockPos, int face, double x, double y, double z) {

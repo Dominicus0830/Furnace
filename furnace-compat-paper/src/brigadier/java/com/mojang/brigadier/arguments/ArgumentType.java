@@ -13,7 +13,7 @@ import java.util.concurrent.CompletableFuture;
 public interface ArgumentType<T> {
     T parse(StringReader reader) throws CommandSyntaxException;
 
-    default <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) { return CompletableFuture.completedFuture(new Suggestions()); }
+    default <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) { return Suggestions.empty(); }
 
     default Collection<String> getExamples() { return Collections.emptyList(); }
 }

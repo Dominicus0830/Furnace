@@ -212,7 +212,8 @@ public class WitherBoss extends Monster implements RangedAttackMob {
             int i = getInvulnerableTicks() - 1;
             broadcastBossProgress(1.0F - i / 220.0F);
             if (i <= 0) {
-                level.explode(this, x(), y() + bbHeight() * 0.85F, z(), 7.0F, false, level.destroyType("MOB"));
+                var prime = level.gameEvents().explosionPrime(this, 7.0F, false);   // Paper: 취소해도 소리·탄생은 그대로
+                if (prime != null) level.explode(this, x(), y() + bbHeight() * 0.85F, z(), prime.radius(), prime.fire(), level.destroyType("MOB"));
                 if (!isSilent()) level.globalLevelEvent(1023, blockPosition(), 0);
             }
             setInvulnerableTicks(i);

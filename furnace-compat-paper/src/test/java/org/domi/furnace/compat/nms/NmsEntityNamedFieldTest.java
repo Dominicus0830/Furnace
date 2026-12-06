@@ -194,6 +194,28 @@ class NmsEntityNamedFieldTest {
         z.discard();
     }
 
+    /** 바닐라 블록 엔티티 단순 이름 → 그것을 @VanillaPort 로 적은 서버 클래스(서버 소스에서 찾는다, 없으면 null). */
+    @SuppressWarnings("unchecked")
+    static Class<? extends org.domi.furnace.server.block.entity.BlockEntity> serverBlockEntity(String vanillaSimple) throws IOException {
+        Path root = Path.of(System.getProperty("furnace.serverSrc", "../furnace-server/src/main/java"));
+        String needle = "\"net.minecraft.world.level.block.entity." + vanillaSimple + "\"";
+        try (Stream<Path> files = Files.walk(root)) {
+            for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
+                String src = Files.readString(f);
+                if (!src.contains(needle) || !src.contains("@VanillaPort")) continue;
+                String fq = root.relativize(f).toString().replace('/', '.').replace('\\', '.');
+                fq = fq.substring(0, fq.length() - ".java".length());
+                try {
+                    Class<?> c = Class.forName(fq, false, NmsEntityNamedFieldTest.class.getClassLoader());
+                    if (org.domi.furnace.server.block.entity.BlockEntity.class.isAssignableFrom(c)) return (Class<? extends org.domi.furnace.server.block.entity.BlockEntity>) c;
+                } catch (ClassNotFoundException e) {
+                    throw new AssertionError(e);
+                }
+            }
+        }
+        return null;
+    }
+
     @Test
     void everyServerLineResolvesToAServerField() throws IOException {
         // 명세의 => server 줄 전부: 단순클래스이름#필드 가 서버 엔티티 클래스의 원시형 인스턴스 필드로 풀린다(없으면 실행 때 UnsupportedNmsCall 이 된다).
@@ -202,11 +224,13 @@ class NmsEntityNamedFieldTest {
         try (Stream<Path> specs = Files.list(Path.of(System.getProperty("furnace.vdiff.specDir", "src/shimspec")))) {
             for (Path p : specs.filter(x -> x.toString().endsWith(".spec")).toList()) {
                 String cls = null;
+                boolean blockEntity = false;
                 for (String l : Files.readAllLines(p)) {
                     String t = l.strip();
                     if (l.startsWith("class ")) {
                         String c = t.split("\\s+")[1];
                         cls = c.substring(c.lastIndexOf('.') + 1);
+                        blockEntity = c.startsWith("net.minecraft.world.level.block.entity.");   // 생성기와 같은 판정(FallingBlockEntity 는 엔티티)
                         continue;
                     }
                     int a = t.indexOf("=> server");
@@ -214,6 +238,13 @@ class NmsEntityNamedFieldTest {
                     String name = t.substring(0, a).strip();
                     if (name.indexOf(':') > 0) name = name.substring(0, name.indexOf(':'));
                     n++;
+                    if (blockEntity) {   // 블록 엔티티: 그 바닐라 클래스를 이식한 서버 클래스(@VanillaPort)가 같은 이름 필드를 가진다
+                        Class<? extends org.domi.furnace.server.block.entity.BlockEntity> sc = serverBlockEntity(cls);
+                        if (sc == null || !org.domi.furnace.server.plugin.NamedBlockEntityFields.resolvable(sc, cls + "#" + name)) {
+                            bad.add(p.getFileName() + ": " + cls + "#" + name + " - no server block entity field (server class " + sc + ")");
+                        }
+                        continue;
+                    }
                     String rest = t.substring(a + "=> server".length());
                     String sc = rest.startsWith("=") ? rest.substring(1).split("\\s+")[0] : cls;   // server=<서버 단순 이름> 별칭
                     try {

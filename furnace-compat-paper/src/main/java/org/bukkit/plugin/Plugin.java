@@ -8,14 +8,18 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.file.FileConfiguration;
 
 /** Bukkit 플러그인. 본체는 명령의 기본 실행기·완성기이기도 하다({@link TabExecutor}) — {@code JavaPlugin#getCommand} 의 기본 실행기. */
-public interface Plugin extends TabExecutor {
+public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.event.LifecycleEventOwner {
 
     File getDataFolder();
 
     PluginDescriptionFile getDescription();
 
     /** Paper: 플러그인 설명(plugin.yml 플러그인은 PluginDescriptionFile 그대로). */
+    @Override
     io.papermc.paper.plugin.configuration.PluginMeta getPluginMeta();
+
+    /** Paper: 이 플러그인의 수명주기 처리기 등록 창구(onEnable 이 끝나기 전까지만 걸 수 있다). */
+    io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<Plugin> getLifecycleManager();
 
     FileConfiguration getConfig();
 

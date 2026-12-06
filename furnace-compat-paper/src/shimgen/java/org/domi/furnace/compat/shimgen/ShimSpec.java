@@ -324,6 +324,7 @@ final class ShimSpec {
     /**
      * 리다이렉트 대상 낱말 {@code server}: 서버 엔티티 클래스(같은 단순 이름)의 같은 이름 원시형 인스턴스 필드.
      * 서버 클래스 이름이 바닐라와 다르면 {@code server=<서버 단순 이름>}(예: EnderMan → {@code server=Enderman}).
+     * 블록 엔티티 클래스면 서버 블록 엔티티 객체의 같은 이름 필드(port 만 — NmsBlockEntityFields).
      */
     static final String SERVER_FIELD = "server";
 

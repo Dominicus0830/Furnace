@@ -54,7 +54,7 @@ public class ArmorStand extends LivingEntity {
     private final ItemStack[] handItems = {ItemStack.EMPTY, ItemStack.EMPTY};
     private final ItemStack[] armorItems = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
     private int disabledSlots;
-    private long lastHit = Long.MIN_VALUE / 2;
+    public long lastHit = Long.MIN_VALUE / 2;
 
     public ArmorStand(ChunkLevel level, int id) { super(EntityType.ARMOR_STAND, level, id); }
 
@@ -169,7 +169,7 @@ public class ArmorStand extends LivingEntity {
 
     // Paper ArmorStand.canMove·canTick(설정 entities.armor-stands.tick 기본 참 — 서버에 그 설정이 없어 참)·canTickSetByAPI·noTickEquipmentDirty
     public boolean canMove = true;
-    private boolean canTick = true, canTickSetByApi, noTickEquipmentDirty;
+    public boolean canTick = true, canTickSetByApi, noTickEquipmentDirty;
 
     public boolean canTick() { return canTick; }
 
