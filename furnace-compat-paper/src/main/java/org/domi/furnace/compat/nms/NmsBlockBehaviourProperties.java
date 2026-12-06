@@ -62,6 +62,21 @@ final class NmsBlockBehaviourProperties {
         return p;
     }
 
+    private static final ConcurrentHashMap<String, java.lang.invoke.VarHandle> FIELDS = new ConcurrentHashMap<>();
+
+    /** Properties 의 패키지 비공개 필드 읽기(바닐라 BlockBehaviour·BlockStateBase 생성자가 옮겨 담는 값 — 같은 객체를 돌려준다). */
+    static Object field(BlockBehaviour.Properties p, String name) {
+        return FIELDS.computeIfAbsent(name, n -> {
+            try {
+                java.lang.reflect.Field f = BlockBehaviour.Properties.class.getDeclaredField(n);
+                return java.lang.invoke.MethodHandles.privateLookupIn(BlockBehaviour.Properties.class, java.lang.invoke.MethodHandles.lookup())
+                        .unreflectVarHandle(f);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Properties." + n, e);
+            }
+        }).get(p);
+    }
+
     private static boolean flag(BlockState s, int bit) { return (NmsBlockStates.table().flags()[s.furnaceStateId()] & bit) != 0; }
 
     /** 드롭 표: 자기 이름 표(blocks/<이름>)면 바닐라 기본(null — BlockBehaviour 가 처음 물을 때 만든다), 빈 표면 noLootTable, 아니면 그 표 주인 블록으로 dropsLike. */

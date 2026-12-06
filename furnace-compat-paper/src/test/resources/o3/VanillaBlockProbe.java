@@ -513,6 +513,30 @@ public final class VanillaBlockProbe {
         return s.toString();
     }
 
+    /** 상태 어긋남·블록 기능 집합 되짚기(12-05): 블록마다 기본 상태의 hasOffsetFunction·getOffset(빈 세계, 탐침 위치 셋)과 requiredFeatures 가 바닐라 집합인가. */
+    public static String stateOffsets() throws Exception {
+        Object empty = Class.forName("net.minecraft.world.level.EmptyBlockGetter", true, LOADER).getField("INSTANCE").get(null);
+        Object vanillaSet = Class.forName("net.minecraft.world.flag.FeatureFlags", true, LOADER).getField("VANILLA_SET").get(null);
+        Class<?> base = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase", true, LOADER);
+        java.lang.reflect.Method has = base.getMethod("hasOffsetFunction");
+        java.lang.reflect.Method off = base.getMethod("getOffset", Class.forName("net.minecraft.world.level.BlockGetter", true, LOADER), BlockPos.class);
+        java.lang.reflect.Method feats = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour", true, LOADER).getMethod("requiredFeatures");
+        StringBuilder out = new StringBuilder();
+        for (Object b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            Object st = ((Block) b).defaultBlockState();
+            out.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((Block) b)).append('\t').append(cell(() -> {
+                try {
+                    StringBuilder s = new StringBuilder().append(has.invoke(st)).append(' ');
+                    for (BlockPos q : OFFSET_PROBES) s.append(off.invoke(st, empty, q)).append('/');
+                    return s.append(' ').append(feats.invoke(b).equals(vanillaSet) ? "VANILLA_SET" : "OTHER");
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    return "THREW:" + e.getCause();
+                }
+            })).append('\n');
+        }
+        return out.toString();
+    }
+
     static String cell(java.util.concurrent.Callable<Object> c) {
         try {
             return String.valueOf(c.call());
