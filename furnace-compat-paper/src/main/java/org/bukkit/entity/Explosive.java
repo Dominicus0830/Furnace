@@ -1,6 +1,13 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Explosive 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** 터지는 엔티티(점화된 TNT·불덩이 계열, Paper Explosive): 폭발 세기·불. */
 public interface Explosive extends Entity {
+
+    void setYield(float yield);
+
+    float getYield();
+
+    void setIsIncendiary(boolean isIncendiary);
+
+    boolean isIncendiary();
 }

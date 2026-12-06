@@ -882,6 +882,16 @@ public final class ShimGenerator {
      */
     private static final Map<String, String> BOXES = Map.of("Z", "Boolean", "B", "Byte", "S", "Short", "C", "Character", "I", "Integer", "J", "Long", "F", "Float", "D", "Double");
 
+    /** 잠금의 상위 사슬에 바닐라 BlockEntity 가 있는가(=> server 대상 고르기). */
+    boolean isBlockEntity(String n) {
+        for (String c = n; c != null; ) {
+            if (c.equals("net/minecraft/world/level/block/entity/BlockEntity")) return true;
+            ShimLock.Cls lc = lock.classes.get(c);
+            c = lc == null ? null : lc.superName();
+        }
+        return false;
+    }
+
     String fieldRedirects(List<String> index) {
         StringBuilder sb = new StringBuilder();
         Map<String, String> stems = new TreeMap<>();
@@ -906,18 +916,25 @@ public final class ShimGenerator {
                 boolean server = ShimSpec.isServerField(s.target());
                 String boxed = server ? (f.desc().equals("Ljava/util/UUID;") ? "java.util.UUID" : BOXES.get(f.desc())) : null;
                 if (server && (boxed == null || n.indexOf('$') >= 0)) {
-                    problems.add(s.where() + ": => server links primitive (or UUID) fields of top-level entity classes only: " + n + "#" + f.name() + ":" + f.desc());
+                    problems.add(s.where() + ": => server links primitive (or UUID) fields of top-level entity or block entity classes only: " + n + "#" + f.name() + ":" + f.desc());
                     continue;
                 }
-                String key = (server ? ShimSpec.serverClassName(s.target(), JavaTypes.simple(n)) : JavaTypes.simple(n)) + "#" + f.name();
+                // 블록 엔티티(2026-12-06): 서버 블록 엔티티의 같은 이름 필드 — 스레드 규칙은 저장과 같아 대상이 스스로 지킨다(port 만)
+                boolean blockEntity = server && isBlockEntity(n);
+                if (blockEntity && s.kind() != ShimSpec.Kind.PORT) {
+                    problems.add(s.where() + ": => server on a block entity takes port (the accessor goes to the owner region like a save): " + n + "#" + f.name());
+                    continue;
+                }
+                String fields = blockEntity ? "org.domi.furnace.compat.nms.NmsBlockEntityFields" : "org.domi.furnace.compat.nms.NmsEntityFields";
+                String key = (server && !blockEntity ? ShimSpec.serverClassName(s.target(), JavaTypes.simple(n)) : JavaTypes.simple(n)) + "#" + f.name();
                 if (s.kind() == ShimSpec.Kind.READ_OWNER) sb.append("        ").append(sc.owner().replace('$', '.')).append(".read(self, \"").append(what).append("\");\n");
-                if (server) sb.append("        return (").append(boxed).append(") org.domi.furnace.compat.nms.NmsEntityFields.named(self, \"").append(key).append("\");\n    }\n");
+                if (server) sb.append("        return (").append(boxed).append(") ").append(fields).append(".named(self, \"").append(key).append("\");\n    }\n");
                 else sb.append("        return ").append(target).append("(self);\n    }\n");
                 if (s.write()) {
                     sb.append("    public static void set$").append(stem).append('(').append(self).append(" self, ").append(type).append(" v) {\n");
                     sb.append("        if (self == null) throw new NullPointerException(\"Cannot assign field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
                     if (!port) sb.append("        ").append(sc.owner().replace('$', '.')).append(".write(self, \"").append(what).append("\");\n");
-                    if (server) sb.append("        org.domi.furnace.compat.nms.NmsEntityFields.setNamed(self, \"").append(key).append("\", v);\n    }\n");
+                    if (server) sb.append("        ").append(fields).append(".setNamed(self, \"").append(key).append("\", v);\n    }\n");
                     else sb.append("        ").append(target).append("(self, v);\n    }\n");
                 }
                 index.add(String.join("\t", n, f.name(), f.desc(), Integer.toString(f.access() & 0xFFFF), FIELD_REDIRECTS, "get$" + stem, s.write() ? "set$" + stem : "-",

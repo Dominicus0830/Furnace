@@ -1,8 +1,11 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.entity;
 
 /** FIREBALL 의 감싸개(Paper CraftLargeFireball 이름·상위). */
 public class CraftLargeFireball extends org.bukkit.craftbukkit.entity.CraftSizedFireball implements org.bukkit.entity.LargeFireball {
 
     public CraftLargeFireball(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper: 세기와 함께 ExplosionPower 도 정수로 바꾼다(서버 상태 손잡이가 둘 다 쓴다). */
+    @Override
+    public void setYield(float yield) { super.setYield(yield); }
 }

@@ -68,8 +68,6 @@ public class Drowned extends Zombie implements RangedAttackMob {
         }
     }
 
-    @Override protected boolean isSunSensitive() { return false; }
-
     @Override protected boolean supportsBreakDoorGoal() { return false; }
 
     @Override protected boolean convertsInWater() { return false; }

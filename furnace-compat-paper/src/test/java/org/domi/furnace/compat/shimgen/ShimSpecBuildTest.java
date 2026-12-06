@@ -149,7 +149,10 @@ class ShimSpecBuildTest {
     static String redirectAccessorProblem(Compiled acc, String idx, String n, ShimLock.Member f, ShimSpec.Cls sc, ShimSpec.Member sm) {
         String stem = ShimGenerator.redirectStem(n, f.name());
         boolean server = ShimSpec.isServerField(sm.target());   // => server(=별칭): 몸통이 NmsEntityFields.named/setNamed 를 부른다
-        String target = server ? "org/domi/furnace/compat/nms/NmsEntityFields" : sm.target().substring(0, sm.target().lastIndexOf('.')).replace('.', '/');
+        // 블록 엔티티(2026-12-06)는 NmsBlockEntityFields(port 만 — 쓰기 첫 호출도 setNamed)
+        boolean blockEntity = server && n.startsWith("net/minecraft/world/level/block/entity/");
+        String target = server ? (blockEntity ? "org/domi/furnace/compat/nms/NmsBlockEntityFields" : "org/domi/furnace/compat/nms/NmsEntityFields")
+                : sm.target().substring(0, sm.target().lastIndexOf('.')).replace('.', '/');
         String tName = server ? "named" : sm.target().substring(sm.target().lastIndexOf('.') + 1);
         List<String> out = new ArrayList<>();
         String gk = "M get$" + stem + " (L" + n + ";)" + f.desc();
@@ -157,7 +160,7 @@ class ShimSpecBuildTest {
         String owner = sc.owner() == null ? null : sc.owner().replace('.', '/');
         boolean port = sm.kind() == ShimSpec.Kind.PORT;
         checkAccessor(acc, gk, sm.kind() == ShimSpec.Kind.READ_OWNER ? owner + ".read" : resolvedTarget(target, tName), out);
-        if (sm.write()) checkAccessor(acc, sk, port ? resolvedTarget(target, tName) : owner + ".write", out);
+        if (sm.write()) checkAccessor(acc, sk, port ? resolvedTarget(target, server ? "setNamed" : tName) : owner + ".write", out);
         else if (acc.members().containsKey(sk)) out.add("읽기 전용인데 쓰기 접근자가 있다 " + sk);
         if (idx.lines().noneMatch(l -> l.startsWith(n + "\t" + f.name() + "\t" + f.desc() + "\t"))) out.add("색인 줄이 없다");
         return out.isEmpty() ? null : n + "#" + f.name() + " 접근자: " + out;
@@ -188,7 +191,9 @@ class ShimSpecBuildTest {
         if (a == null) { out.add("없다 " + key); return; }
         if ((a & (Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC)) != (Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC)) out.add("공개 정적이 아니다 " + key);
         if (!acc.badInsns().get(key).isEmpty()) out.add("리플렉션·invokedynamic " + key + " " + acc.badInsns().get(key));
-        List<String> calls = acc.firstCalls().get(key).stream().filter(c -> !c.equals("java/lang/NullPointerException.<init>")).toList();
+        // 원시형 상자 씌우기(Integer.valueOf 등)는 호출로 치지 않는다
+        List<String> calls = acc.firstCalls().get(key).stream().filter(c -> !c.equals("java/lang/NullPointerException.<init>")
+                && !(c.startsWith("java/lang/") && c.endsWith(".valueOf"))).toList();
         if (calls.isEmpty() || !calls.get(0).equals(first)) out.add(key + " 의 첫 호출이 " + first + " 가 아니다: " + calls);
     }
 

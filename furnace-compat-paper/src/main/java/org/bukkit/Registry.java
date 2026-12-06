@@ -31,12 +31,27 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<org.bukkit.block.banner.PatternType> BANNER_PATTERN = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.BannerPatternRegistry());
     /** 바닐라 바이옴(CUSTOM 은 없다). */
     Registry<Biome> BIOME = new SimpleRegistry<>(Biome.class, b -> b != Biome.CUSTOM);
+    /** 고양이 무늬 종류(바닐라 고정 목록). */
+    Registry<org.bukkit.entity.Cat.Type> CAT_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.entity.Cat.Type.class, org.domi.furnace.compat.paper.EntityVariantValues.CAT, null, k -> new org.bukkit.craftbukkit.entity.CraftCat.CraftType(k, null)));
     /** 마법부여. */
     Registry<Enchantment> ENCHANTMENT = org.domi.furnace.compat.paper.CompatRegistries.fixedWritable(Enchantment.class, Enchantment.all());
     /** 엔티티 종류(UNKNOWN 은 없다). */
     Registry<EntityType> ENTITY_TYPE = new SimpleRegistry<>(EntityType.class, t -> t != EntityType.UNKNOWN);
     /** 재료(블록·아이템). */
     Registry<Material> MATERIAL = new SimpleRegistry<>(Material.class);
+    /** 주민 직업(바닐라 고정 목록). */
+    Registry<org.bukkit.entity.Villager.Profession> VILLAGER_PROFESSION = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.entity.Villager.Profession.class, org.domi.furnace.compat.paper.EntityVariantValues.VILLAGER_PROFESSION, null,
+            k -> new org.bukkit.craftbukkit.entity.CraftVillager.CraftProfession(k, null)));
+    /** 주민 종류(바닐라 고정 목록). */
+    Registry<org.bukkit.entity.Villager.Type> VILLAGER_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.entity.Villager.Type.class, org.domi.furnace.compat.paper.EntityVariantValues.VILLAGER_TYPE, null,
+            k -> new org.bukkit.craftbukkit.entity.CraftVillager.CraftType(k, null)));
+    /** 늑대 변종(데이터 팩이 더한 것까지). */
+    Registry<org.bukkit.entity.Wolf.Variant> WOLF_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.entity.Wolf.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.WOLF, org.domi.furnace.api.registry.GameRegistries.WOLF_VARIANT,
+            k -> new org.bukkit.craftbukkit.entity.CraftWolf.CraftVariant(k, null)));
     /** 상태 효과 종류. */
     Registry<PotionEffectType> EFFECT = org.domi.furnace.compat.paper.CompatRegistries.fixed(PotionEffectType.class, PotionEffectType.all());
     /** 입자 종류. */

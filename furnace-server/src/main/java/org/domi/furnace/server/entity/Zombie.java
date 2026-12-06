@@ -81,8 +81,11 @@ public class Zombie extends Monster {
         targetSelector.addGoal(5, new NearestAttackableTargetGoal(this, Turtle.class, 10, true, false, Turtle.BABY_ON_LAND_SELECTOR));
     }
 
-    /** 햇빛에 타는 몹인가(Paper Zombie.isSunSensitive = shouldBurnInDay 필드). 허스크·드라운드는 거짓으로 재정의. */
+    /** 햇빛에 타는 몹인가(Paper Zombie.isSunSensitive = shouldBurnInDay 필드). 허스크는 거짓으로 재정의(드라운드는 바닐라도 탄다). */
     protected boolean isSunSensitive() { return shouldBurnInDay; }
+
+    /** Paper CraftZombie.shouldBurnInDay(isSunSensitive). */
+    public boolean sunSensitive() { return isSunSensitive(); }
 
     /** Paper Zombie.setShouldBurnInDay. */
     public void setShouldBurnInDay(boolean v) { shouldBurnInDay = v; }
@@ -225,6 +228,9 @@ public class Zombie extends Monster {
 
     protected boolean supportsBreakDoorGoal() { return true; }
 
+    /** Paper CraftZombie.supportsBreakingDoors. */
+    public boolean supportsBreakingDoors() { return supportsBreakDoorGoal(); }
+
     // ---- 물속 변환 (Zombie.tick / startUnderWaterConversion / doUnderWaterConversion)
     private int inWaterTime;
     private int conversionTime;
@@ -234,10 +240,19 @@ public class Zombie extends Monster {
 
     public boolean isUnderWaterConverting() { return (Boolean) entityData.get(DATA_DROWNED_CONVERSION); }
 
-    private void startUnderWaterConversion(int ticks) {
+    public void startUnderWaterConversion(int ticks) {
         conversionTime = ticks;
         entityData.set(DATA_DROWNED_CONVERSION, true);
     }
+
+    /** Paper Zombie.stopDrowning: 물속 변환을 멈춘다(시간 -1). */
+    public void stopDrowning() {
+        conversionTime = -1;
+        entityData.set(DATA_DROWNED_CONVERSION, false);
+    }
+
+    /** 물속 변환까지 남은 틱(Paper Zombie.conversionTime). */
+    public int conversionTime() { return conversionTime; }
 
     /** 변환 결과 몹을 만들어 돌려준다(없으면 null). 좀비 → 드라운드, 허스크 → 좀비. */
     protected Zombie createConversionTarget() { return new Drowned(level, level.nextEntityId()); }

@@ -305,7 +305,8 @@ public class Camel extends AbstractHorse {
 
     /** 게임 시간을 받는 판: 월드 밖 낙타(플러그인 NPC)를 샌드박스에서 재생할 때 호출한 월드의 시간을 쓴다(바닐라는 엔티티의 level 시간). */
     public void sitDown(long gameTime) {
-        if (!isCamelSitting()) {
+        // Paper: 서 있을 때만 EntityToggleSitEvent(취소면 그대로)
+        if (!isCamelSitting() && (level == null || level.gameEvents().entityToggleSit(this, true))) {
             makeSound("entity.camel.sit");
             setPose(POSE_SITTING);
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_ACTION);
@@ -314,7 +315,7 @@ public class Camel extends AbstractHorse {
     }
 
     public void standUp(long gameTime) {
-        if (isCamelSitting()) {
+        if (isCamelSitting() && (level == null || level.gameEvents().entityToggleSit(this, false))) {
             makeSound("entity.camel.stand");
             setPose(POSE_STANDING);
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_ACTION);

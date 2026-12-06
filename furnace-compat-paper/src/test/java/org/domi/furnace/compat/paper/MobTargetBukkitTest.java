@@ -56,6 +56,7 @@ class MobTargetBukkitTest {
         return new BlockPos((int) Math.floor(loc.x()), (int) Math.floor(loc.y()), (int) Math.floor(loc.z()));
     }
 
+    // 대상 찾기 목표는 틱마다 1/10 확률로 돈다(바닐라 randomInterval 10) — 40틱이면 약 1.5% 로 한 번도 안 돌아 간헐 실패, 200틱까지 기다린다.
     private static Mob spawnZombie(FurnaceTestServer server, BlockPos pos, Location loc) {
         return server.onRegion(pos, () -> (Mob) loc.getWorld().spawnEntity(loc, EntityType.ZOMBIE));
     }
@@ -78,7 +79,7 @@ class MobTargetBukkitTest {
             Player dana = Bukkit.getPlayerExact("Dana");
             Location loc = dana.getLocation().add(3, 0, 0);
             Mob zombie = spawnZombie(server, pos, loc);
-            for (int i = 0; i < 40 && log.isEmpty(); i++) server.tick();
+            for (int i = 0; i < 200 && log.isEmpty(); i++) server.tick();
             assertTrue(log.contains("EntityTargetLivingEntityEvent:CLOSEST_PLAYER:Dana"), log.toString());
             assertNull(server.onRegion(pos, zombie::getTarget), "취소한 대상은 남지 않는다");
 
@@ -109,7 +110,7 @@ class MobTargetBukkitTest {
                     if (e.getEntity().equals(other)) e.setCancelled(true);
                 }
             });
-            for (int i = 0; i < 40 && server.onRegion(pos, zombie::getTarget) == null; i++) server.tick();
+            for (int i = 0; i < 200 && server.onRegion(pos, zombie::getTarget) == null; i++) server.tick();
             assertSame(other, server.onRegion(pos, zombie::getTarget));
         }
     }

@@ -226,6 +226,7 @@ public class Ghast extends FlyingMob implements Enemy {
                         if (!ghast.isSilent()) level.levelEvent(null, 1016, ghast.blockPosition(), 0);
                         LargeFireball fireball = new LargeFireball(level, level.nextEntityId());
                         fireball.setExplosionPower(ghast.getExplosionPower());
+                        fireball.bukkitYield = ghast.getExplosionPower();   // Paper
                         fireball.launchFrom(ghast, dx, dy, dz);
                         fireball.setPos(ghast.x() + v[0] * 4.0, ghast.y() + ghast.bbHeight() * 0.5 + 0.5, fireball.z() + v[2] * 4.0);
                         level.addFreshEntity(fireball);

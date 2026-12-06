@@ -35,7 +35,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof ArmorStand a) return new Stand(host, a);
         if (e instanceof org.domi.furnace.server.entity.Mob m) return new MobImpl(host, m);
         if (e instanceof LivingEntity le) return new Living(host, le);
+        if (e instanceof org.domi.furnace.server.entity.AbstractHurtingProjectile p) return new Hurting(host, p);
         if (e instanceof org.domi.furnace.server.entity.Projectile p) return new Proj(host, p);
+        if (e instanceof org.domi.furnace.server.entity.PrimedTnt t) return new Tnt(host, t);
         if (e instanceof org.domi.furnace.server.entity.ExperienceOrb o) return new Orb(host, o);
         return new EntityStateImpl(host, e);
     }
@@ -692,7 +694,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     /** 갑옷 거치대. */
-    static final class Proj extends EntityStateImpl implements org.domi.furnace.api.entity.ProjectileState {
+    static class Proj extends EntityStateImpl implements org.domi.furnace.api.entity.ProjectileState {
 
         private final org.domi.furnace.server.entity.Projectile p;
 
@@ -707,6 +709,49 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             Rider r = rider(target);
             return r != null && p.canHitEntity(r);
         }
+    }
+
+    /** 가속 투사체(불덩이·위더 해골·바람 돌격): Paper bukkitYield·isIncendiary. */
+    static final class Hurting extends Proj implements org.domi.furnace.api.entity.ExplosiveState {
+
+        private final org.domi.furnace.server.entity.AbstractHurtingProjectile h;
+
+        Hurting(PluginHost host, org.domi.furnace.server.entity.AbstractHurtingProjectile h) {
+            super(host, h);
+            this.h = h;
+        }
+
+        @Override public float yield() { check(); return h.bukkitYield; }
+
+        @Override
+        public void setYield(float yield) {
+            if (!writable()) return;
+            h.bukkitYield = yield;
+            if (h instanceof org.domi.furnace.server.entity.LargeFireball f) f.setExplosionPower((int) yield);
+        }
+
+        @Override public boolean incendiary() { check(); return h.isIncendiary; }
+
+        @Override public void setIncendiary(boolean incendiary) { if (writable()) h.isIncendiary = incendiary; }
+    }
+
+    /** 점화된 TNT: Paper yield·isIncendiary. */
+    static final class Tnt extends EntityStateImpl implements org.domi.furnace.api.entity.ExplosiveState {
+
+        private final org.domi.furnace.server.entity.PrimedTnt t;
+
+        Tnt(PluginHost host, org.domi.furnace.server.entity.PrimedTnt t) {
+            super(host, t);
+            this.t = t;
+        }
+
+        @Override public float yield() { check(); return t.yield; }
+
+        @Override public void setYield(float yield) { if (writable()) t.yield = yield; }
+
+        @Override public boolean incendiary() { check(); return t.isIncendiary; }
+
+        @Override public void setIncendiary(boolean incendiary) { if (writable()) t.isIncendiary = incendiary; }
     }
 
     /** 경험치 구슬. */
@@ -858,6 +903,270 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
                 case org.domi.furnace.server.entity.Piglin p -> p.setBaby(baby);
                 default -> { }   // 바닐라 Mob.setBaby 는 빈 몸통
             }
+        }
+
+        private org.domi.furnace.server.entity.Creeper creeper() {
+            if (!(m instanceof org.domi.furnace.server.entity.Creeper c)) throw new IllegalStateException(m.type().name() + " is not a creeper");
+            return c;
+        }
+
+        @Override public boolean creeperPowered() { check(); return creeper().isPowered(); }
+
+        @Override
+        public void setCreeperPowered(boolean powered) {
+            if (!writable()) return;
+            var c = creeper();
+            var level = c.level();
+            var cause = powered ? org.domi.furnace.api.event.entity.CreeperPowerEvent.PowerCause.SET_ON : org.domi.furnace.api.event.entity.CreeperPowerEvent.PowerCause.SET_OFF;
+            if (level == null || level.gameEvents().creeperPower(c, null, cause)) c.setPowered(powered);
+        }
+
+        @Override public int creeperMaxFuse() { check(); return creeper().maxSwell(); }
+
+        @Override public void setCreeperMaxFuse(int ticks) { if (writable()) creeper().setMaxSwell(ticks); }
+
+        @Override public int creeperFuse() { check(); return creeper().swell(); }
+
+        @Override public void setCreeperFuse(int ticks) { if (writable()) creeper().setSwell(ticks); }
+
+        @Override public int creeperExplosionRadius() { check(); return creeper().explosionRadius(); }
+
+        @Override public void setCreeperExplosionRadius(int radius) { if (writable()) creeper().setExplosionRadius(radius); }
+
+        @Override
+        public void creeperExplode() {
+            if (!writable()) return;
+            var c = creeper();
+            if (c.level() != null && !c.isRemoved()) c.explodeCreeper();   // 월드 밖 크리퍼는 터질 곳이 없다
+        }
+
+        @Override
+        public void creeperIgnite(UUID igniter) {
+            if (!writable()) return;
+            var c = creeper();
+            if (igniter != null) {
+                var level = c.level();
+                Object e = level == null ? null : level.entities().get(igniter);
+                c.entityIgniter = e != null ? e : level == null ? null : level.getTargetableByUuid(igniter);
+            }
+            c.ignite();
+        }
+
+        @Override
+        public UUID creeperIgniter() { check(); return creeper().igniterUuid(); }
+
+        @Override public boolean creeperIgnited() { check(); return creeper().isIgnited(); }
+
+        @Override public void setCreeperIgnited(boolean ignited) { if (writable()) creeper().setIgnited(ignited); }
+
+        private org.domi.furnace.server.entity.Zombie zombie() {
+            if (!(m instanceof org.domi.furnace.server.entity.Zombie z)) throw new IllegalStateException(m.type().name() + " is not a zombie");
+            return z;
+        }
+
+        @Override public boolean zombieCanBreakDoors() { check(); return zombie().canBreakDoors(); }
+
+        @Override public void setZombieCanBreakDoors(boolean flag) { if (writable()) zombie().setCanBreakDoors(flag); }
+
+        @Override public boolean zombieSupportsBreakingDoors() { check(); return zombie().supportsBreakingDoors(); }
+
+        @Override public boolean zombieDrowning() { check(); return zombie().isUnderWaterConverting(); }
+
+        @Override public int zombieConversionTime() { check(); return zombie().conversionTime(); }
+
+        @Override public void startZombieDrowning(int ticks) { if (writable()) zombie().startUnderWaterConversion(ticks); }
+
+        @Override public void stopZombieDrowning() { if (writable()) zombie().stopDrowning(); }
+
+        @Override public boolean zombieBurnsInDay() { check(); return zombie().sunSensitive(); }
+
+        @Override public void setZombieBurnsInDay(boolean burn) { if (writable()) zombie().setShouldBurnInDay(burn); }
+
+        private org.domi.furnace.server.entity.ZombieVillager zombieVillager() {
+            if (!(m instanceof org.domi.furnace.server.entity.ZombieVillager z)) throw new IllegalStateException(m.type().name() + " is not a zombie villager");
+            return z;
+        }
+
+        @Override public boolean villagerCureConverting() { check(); return zombieVillager().isConverting(); }
+
+        @Override public int villagerCureTime() { check(); return zombieVillager().villagerConversionTime(); }
+
+        @Override
+        public void setVillagerCureTime(int ticks, boolean broadcast) {
+            if (!writable()) return;
+            var z = zombieVillager();
+            if (ticks < 0) z.stopConverting();
+            else z.startConverting(null, ticks, broadcast);
+        }
+
+        @Override public UUID villagerCurePlayer() { check(); return zombieVillager().conversionStarter(); }
+
+        @Override public void setVillagerCurePlayer(UUID player) { if (writable()) zombieVillager().setConversionStarter(player); }
+
+        private org.domi.furnace.server.entity.NeutralMob neutral() {
+            if (!(m instanceof org.domi.furnace.server.entity.NeutralMob n)) throw new IllegalStateException(m.type().name() + " is not a neutral mob");
+            return n;
+        }
+
+        @Override public int angerTime() { check(); return neutral().getRemainingPersistentAngerTime(); }
+
+        @Override public void setAngerTime(int ticks) { if (writable()) neutral().setRemainingPersistentAngerTime(ticks); }
+
+        @Override
+        public void setAngry(boolean angry) {
+            if (!writable()) return;
+            if (angry) neutral().startPersistentAngerTimer();
+            else neutral().stopBeingAngry();
+        }
+
+        private static String mc(String k) { return k.indexOf(':') < 0 ? "minecraft:" + k : k; }
+
+        private static String bare(String key) {
+            if (!key.startsWith("minecraft:")) throw new IllegalArgumentException("unknown key " + key);
+            return key.substring("minecraft:".length());
+        }
+
+        private int[] villagerData() {
+            if (m instanceof org.domi.furnace.server.entity.Villager v) return v.villagerData();
+            if (m instanceof org.domi.furnace.server.entity.ZombieVillager z) return z.villagerData();
+            throw new IllegalStateException(m.type().name() + " has no villager data");
+        }
+
+        /** 주민 자료 바꾸기(바닐라 setVillagerData — 직업이 바뀌면 거래표를 지운다). */
+        private void setVillagerData(int type, int profession, int level) {
+            String t = org.domi.furnace.server.entity.Villager.TYPES.get(type), p = org.domi.furnace.server.entity.Villager.PROFESSIONS.get(profession);
+            if (m instanceof org.domi.furnace.server.entity.Villager v) v.setVillagerData(t, p, level);
+            else if (m instanceof org.domi.furnace.server.entity.ZombieVillager z) z.setVillagerData(t, p, level);
+            else throw new IllegalStateException(m.type().name() + " has no villager data");
+        }
+
+        private static int index(java.util.List<String> names, String key) {
+            int i = names.indexOf(bare(key));
+            if (i < 0) throw new IllegalArgumentException("unknown key " + key);
+            return i;
+        }
+
+        @Override public String villagerProfession() { check(); return mc(org.domi.furnace.server.entity.Villager.PROFESSIONS.get(villagerData()[1])); }
+
+        @Override
+        public void setVillagerProfession(String key) {
+            int p = index(org.domi.furnace.server.entity.Villager.PROFESSIONS, key);
+            if (!writable()) return;
+            int[] d = villagerData();
+            setVillagerData(d[0], p, d[2]);
+        }
+
+        @Override public String villagerType() { check(); return mc(org.domi.furnace.server.entity.Villager.TYPES.get(villagerData()[0])); }
+
+        @Override
+        public void setVillagerType(String key) {
+            int t = index(org.domi.furnace.server.entity.Villager.TYPES, key);
+            if (!writable()) return;
+            int[] d = villagerData();
+            setVillagerData(t, d[1], d[2]);
+        }
+
+        @Override public int villagerLevel() { check(); return villagerData()[2]; }
+
+        @Override
+        public void setVillagerLevel(int level) {
+            if (!writable()) return;
+            int[] d = villagerData();
+            setVillagerData(d[0], d[1], level);
+        }
+
+        private org.domi.furnace.server.entity.Villager villager() {
+            if (!(m instanceof org.domi.furnace.server.entity.Villager v)) throw new IllegalStateException(m.type().name() + " is not a villager");
+            return v;
+        }
+
+        @Override public int villagerXp() { check(); return villager().villagerXp(); }
+
+        @Override public void setVillagerXp(int xp) { if (writable()) villager().overrideXp(xp); }
+
+        @Override
+        public int collarColor() {
+            check();
+            if (m instanceof org.domi.furnace.server.entity.Wolf w) return w.getCollarColor().id();
+            if (m instanceof org.domi.furnace.server.entity.Cat c) return c.getCollarColor().id();
+            throw new IllegalStateException(m.type().name() + " has no collar");
+        }
+
+        @Override
+        public void setCollarColor(int color) {
+            if (!writable()) return;
+            var d = org.domi.furnace.server.entity.DyeColor.byId(color);
+            if (m instanceof org.domi.furnace.server.entity.Wolf w) w.setCollarColor(d);
+            else if (m instanceof org.domi.furnace.server.entity.Cat c) c.setCollarColor(d);
+            else throw new IllegalStateException(m.type().name() + " has no collar");
+        }
+
+        private org.domi.furnace.server.entity.Cat cat() {
+            if (!(m instanceof org.domi.furnace.server.entity.Cat c)) throw new IllegalStateException(m.type().name() + " is not a cat");
+            return c;
+        }
+
+        @Override public String catVariant() { check(); return mc(org.domi.furnace.server.entity.Cat.variantName(cat().variant())); }
+
+        @Override
+        public void setCatVariant(String key) {
+            int i = org.domi.furnace.server.entity.Cat.variantIndex(bare(key));
+            if (i < 0) throw new IllegalArgumentException("unknown key " + key);
+            if (writable()) cat().setVariant(i);
+        }
+
+        @Override public boolean catLying() { check(); return cat().isLying(); }
+
+        @Override public void setCatLying(boolean lying) { if (writable()) cat().setLying(lying); }
+
+        @Override public boolean catHeadUp() { check(); return cat().isRelaxStateOne(); }
+
+        @Override public void setCatHeadUp(boolean up) { if (writable()) cat().setRelaxStateOne(up); }
+
+        private org.domi.furnace.server.entity.Wolf wolf() {
+            if (!(m instanceof org.domi.furnace.server.entity.Wolf w)) throw new IllegalStateException(m.type().name() + " is not a wolf");
+            return w;
+        }
+
+        @Override public String wolfVariant() { check(); return org.domi.furnace.server.entity.Wolf.variantName(wolf().getVariant()); }
+
+        @Override
+        public void setWolfVariant(String key) {
+            int i = org.domi.furnace.server.entity.Wolf.variantIndex(key);
+            if (i < 0) throw new IllegalArgumentException("unknown wolf variant " + key);
+            if (writable()) wolf().setVariant(i);
+        }
+
+        @Override public boolean wolfWet() { check(); return wolf().isWet(); }
+
+        @Override public float wolfTailAngle() { check(); return wolf().getTailAngle(); }
+
+        @Override public boolean wolfInterested() { check(); return wolf().isInterested(); }
+
+        @Override public void setWolfInterested(boolean interested) { if (writable()) wolf().setIsInterested(interested); }
+
+        @Override
+        public boolean sitting() {
+            check();
+            if (m instanceof org.domi.furnace.server.entity.TamableAnimal t) return t.isInSittingPose();
+            if (m instanceof org.domi.furnace.server.entity.Fox f) return f.isSitting();
+            if (m instanceof org.domi.furnace.server.entity.Panda p) return p.isSitting();
+            if (m instanceof org.domi.furnace.server.entity.Camel c) return c.getPose() == org.domi.furnace.server.entity.Entity.POSE_SITTING;
+            throw new IllegalStateException(m.type().name() + " cannot sit");
+        }
+
+        @Override
+        public void setSitting(boolean sitting) {
+            if (!writable()) return;
+            if (m instanceof org.domi.furnace.server.entity.TamableAnimal t) {   // Paper CraftTameableAnimal: 자세(이벤트) 뒤 명령
+                t.setInSittingPose(sitting);
+                t.setOrderedToSit(sitting);
+            } else if (m instanceof org.domi.furnace.server.entity.Fox f) f.setSitting(sitting);
+            else if (m instanceof org.domi.furnace.server.entity.Panda p) p.sit(sitting);
+            else if (m instanceof org.domi.furnace.server.entity.Camel c) {
+                if (sitting) c.sitDown();
+                else c.standUp();
+            } else throw new IllegalStateException(m.type().name() + " cannot sit");
         }
     }
 

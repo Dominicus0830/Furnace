@@ -1,4 +1,4 @@
-// 바닐라 LargeFireball: 가스트가 쏘는 큰 불덩이. 맞으면 폭발(explosionPower, mobGriefing 이 켜졌을 때만 블록을 부수고 불을 낸다)하고 맞은 대상에 6 피해.
+// 바닐라 LargeFireball: 가스트가 쏘는 큰 불덩이. 맞으면 폭발(Paper: 세기 bukkitYield, 불 isIncendiary = 만들 때 mobGriefing)하고 맞은 대상에 6 피해.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
@@ -8,18 +8,24 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 public class LargeFireball extends Fireball {
     private int explosionPower = 1;
 
-    public LargeFireball(ChunkLevel level, int id) { super(EntityType.FIREBALL, level, id); }
+    public LargeFireball(ChunkLevel level, int id) {
+        super(EntityType.FIREBALL, level, id);
+        isIncendiary = level != null && level.gameRule("mobGriefing");   // Paper: 만들 때의 mobGriefing
+    }
 
     /** redirectable_projectile 태그(fireball): 플레이어가 때릴 수 있다. */
     @Override public boolean isPickable() { return true; }
 
     public void setExplosionPower(int p) { explosionPower = p; }
 
+    public int explosionPower() { return explosionPower; }
+
     @Override
     protected void onHit(Hit hit) {
         super.onHit(hit);
-        boolean griefing = level.gameRule("mobGriefing");
-        level.explode(this, x(), y(), z(), explosionPower, griefing, level.destroyType("MOB"));
+        // Paper: ExplosionPrimeEvent(세기 bukkitYield, 불 isIncendiary). 취소해도 불덩이는 사라진다
+        var prime = level.gameEvents().explosionPrime(this, bukkitYield, isIncendiary);
+        if (prime != null) level.explode(this, x(), y(), z(), prime.radius(), prime.fire(), level.destroyType("MOB"));
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 
@@ -41,6 +47,9 @@ public class LargeFireball extends Fireball {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("ExplosionPower")) explosionPower = tag.getByte("ExplosionPower");
+        if (tag.contains("ExplosionPower")) {
+            explosionPower = tag.getByte("ExplosionPower");
+            bukkitYield = explosionPower;
+        }
     }
 }

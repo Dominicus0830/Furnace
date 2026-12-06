@@ -82,7 +82,10 @@ public class Enderman extends Monster implements NeutralMob {
         entityData.define(DATA_STARED_AT, SetEntityData.SERIALIZER_BOOLEAN, false);
     }
 
-    @Override public void startPersistentAngerTimer() { setRemainingPersistentAngerTime(20 + random.nextInt(20)); }
+    /** 바닐라 PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39) — 초가 아니라 틱 400~780. */
+    private static final org.domi.furnace.server.entity.ai.behavior.UniformInt PERSISTENT_ANGER_TIME = org.domi.furnace.server.entity.ai.behavior.UniformInt.of(400, 780);
+
+    @Override public void startPersistentAngerTimer() { setRemainingPersistentAngerTime(PERSISTENT_ANGER_TIME.sample(random)); }
 
     @Override public void setRemainingPersistentAngerTime(int t) { remainingPersistentAngerTime = t; }
 

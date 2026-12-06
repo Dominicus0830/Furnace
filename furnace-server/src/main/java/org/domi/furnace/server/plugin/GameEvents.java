@@ -267,6 +267,21 @@ public interface GameEvents {
      */
     default double regainHealth(org.domi.furnace.server.entity.Rider who, double amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason, boolean fastRegen) { return amount; }
 
+    /** 터지기 직전 세기·불(Paper ExplosionPrimeEvent). */
+    record Prime(float radius, boolean fire) {}
+
+    /** 엔티티가 터지기 직전(Paper ExplosionPrimeEvent). 처리기가 정한 세기·불, 취소면 null. */
+    default Prime explosionPrime(Entity source, float radius, boolean fire) { return new Prime(radius, fire); }
+
+    /** 크리퍼 충전·풀림 직전(Paper CreeperPowerEvent, lightning 은 LIGHTNING 일 때만). false 면 취소. */
+    default boolean creeperPower(Entity creeper, Entity lightning, org.domi.furnace.api.event.entity.CreeperPowerEvent.PowerCause cause) { return true; }
+
+    /** 크리퍼 점화 상태가 바뀌기 직전(Paper CreeperIgniteEvent). 처리기가 정한 값, 취소면 null. */
+    default Boolean creeperIgnite(Entity creeper, boolean ignited) { return ignited; }
+
+    /** 좀비 피글린이 화낼 시간을 정한 직후(Paper PigZombieAngerEvent, target 은 화난 대상·없으면 null). 처리기가 정한 시간, 취소면 null. */
+    default Integer pigZombieAnger(Entity pigZombie, org.domi.furnace.server.entity.Targetable target, int newAnger) { return newAnger; }
+
     /** 길들인 동물·여우가 앉거나 일어서기 직전(Paper EntityToggleSitEvent). false 면 취소(자세 그대로). */
     default boolean entityToggleSit(Entity e, boolean sitting) { return true; }
 

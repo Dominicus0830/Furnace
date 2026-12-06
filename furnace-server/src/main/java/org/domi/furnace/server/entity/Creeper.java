@@ -1,5 +1,6 @@
 // 바닐라 Creeper: 대상이 가까우면 멈춰 부풀어(도화선 30틱) 폭발한다. 부싯돌·화염구로 점화, 떨어지면 도화선이 빨리 탄다.
-// 충전된 다른 크리퍼 폭발로 죽은 몹의 머리 떨구기는 canDropMobsSkull/dropSkullIfCharged 로 구현됨. 남은 것: 폭발 직후 triggerOnDeathMobEffects.
+// 충전된 다른 크리퍼 폭발로 죽은 몹의 머리 떨구기는 canDropMobsSkull/dropSkullIfCharged 로 구현됨.
+// Paper: 번개 충전 CreeperPowerEvent, 점화 CreeperIgniteEvent, 터지기 전 ExplosionPrimeEvent(취소면 도화선이 꺼진다), 점화한 엔티티 entityIgniter.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.attribute.Attribute;
@@ -17,6 +18,13 @@ public class Creeper extends Monster {
     private int oldSwell, swell;
     private int maxSwell = 30;
     private int explosionRadius = 3;
+    /** Paper Creeper.entityIgniter: 점화한 엔티티(부싯돌·화염구를 쓴 {@link Player}, 플러그인 ignite(entity) 의 {@link Entity}). 저장하지 않는다. */
+    public Object entityIgniter;
+
+    /** 점화한 엔티티의 UUID(없으면 null). */
+    public java.util.UUID igniterUuid() {
+        return entityIgniter instanceof Entity e ? e.uuid() : entityIgniter instanceof Player p ? p.uuid() : null;
+    }
 
     public Creeper(ChunkLevel level, int id) { super(EntityType.CREEPER, level, id); }
 
@@ -71,7 +79,7 @@ public class Creeper extends Monster {
         entityData.set(DATA_IS_POWERED, tag.getBoolean("powered"));
         if (tag.contains("Fuse")) maxSwell = tag.getIntOr0("Fuse");
         if (tag.contains("ExplosionRadius")) explosionRadius = tag.getIntOr0("ExplosionRadius");
-        if (tag.getBoolean("ignited")) ignite();
+        if (tag.getBoolean("ignited")) entityData.set(DATA_IS_IGNITED, true);   // Paper: 읽기는 이벤트 없이
     }
 
     @Override
@@ -97,10 +105,26 @@ public class Creeper extends Monster {
     @Override
     public void thunderHit(org.domi.furnace.server.block.ChunkLevel level, LightningBolt bolt) {
         super.thunderHit(level, bolt);
+        if (!level.gameEvents().creeperPower(this, bolt, org.domi.furnace.api.event.entity.CreeperPowerEvent.PowerCause.LIGHTNING)) return;
         entityData.set(DATA_IS_POWERED, true);
     }
 
     public boolean isPowered() { return (Boolean) entityData.get(DATA_IS_POWERED); }
+
+    /** Paper Creeper.setPowered: 이벤트 없이 바꾼다(플러그인 이벤트는 부르는 쪽). */
+    public void setPowered(boolean powered) { entityData.set(DATA_IS_POWERED, powered); }
+
+    public int maxSwell() { return maxSwell; }
+
+    public void setMaxSwell(int ticks) { maxSwell = ticks; }
+
+    public int swell() { return swell; }
+
+    public void setSwell(int ticks) { swell = ticks; }
+
+    public int explosionRadius() { return explosionRadius; }
+
+    public void setExplosionRadius(int radius) { explosionRadius = radius; }
 
     @Override
     protected String getHurtSound(Damage source) { return "entity.creeper.hurt"; }
@@ -113,6 +137,7 @@ public class Creeper extends Monster {
         if (!held.isEmpty() && ItemTags.is(held, "minecraft:creeper_igniters")) {
             String sound = ItemTools.itemName(held).equals("minecraft:fire_charge") ? "item.firecharge.use" : "item.flintandsteel.use";
             level.playSound(null, x(), y(), z(), sound, soundSource(), 1.0F, random.nextFloat() * 0.4F + 0.8F);
+            entityIgniter = p;
             ignite();
             if (ItemTools.isDamageable(held)) {
                 var inv = p.inventory();
@@ -149,11 +174,19 @@ public class Creeper extends Monster {
         dropSkullIfCharged(this, damageSourceEntity(), "creeper_head");
     }
 
-    private void explodeCreeper() {
+    /** Creeper.explodeCreeper(Paper): ExplosionPrimeEvent 를 취소하면 도화선(swell)과 점화가 꺼지고, 아니면 정한 세기·불로 터진다. */
+    public void explodeCreeper() {
         float f = isPowered() ? 2.0F : 1.0F;
+        var prime = level.gameEvents().explosionPrime(this, explosionRadius * f, false);
+        if (prime == null) {
+            swell = 0;
+            entityData.set(DATA_IS_IGNITED, false);
+            return;
+        }
         dead = true;
-        level.explode(this, x(), y(), z(), explosionRadius * f, false, level.destroyType("MOB"));
+        level.explode(this, x(), y(), z(), prime.radius(), prime.fire(), level.destroyType("MOB"));
         spawnLingeringCloud();
+        triggerOnDeathMobEffects(RemovalReason.KILLED);
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
     }
 
@@ -205,5 +238,12 @@ public class Creeper extends Monster {
 
     public boolean isIgnited() { return (Boolean) entityData.get(DATA_IS_IGNITED); }
 
-    public void ignite() { entityData.set(DATA_IS_IGNITED, true); }
+    public void ignite() { setIgnited(true); }
+
+    /** Paper Creeper.setIgnited: 값이 바뀔 때만 CreeperIgniteEvent 를 내고, 취소가 아니면 처리기가 정한 값으로 둔다. */
+    public void setIgnited(boolean ignited) {
+        if (isIgnited() == ignited) return;
+        Boolean v = level == null ? Boolean.valueOf(ignited) : level.gameEvents().creeperIgnite(this, ignited);
+        if (v != null) entityData.set(DATA_IS_IGNITED, v);
+    }
 }

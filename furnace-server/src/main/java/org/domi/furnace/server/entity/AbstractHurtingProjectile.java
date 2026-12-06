@@ -13,6 +13,9 @@ public abstract class AbstractHurtingProjectile extends Projectile {
     protected boolean canHit(Object t) { return super.canHit(t) && !targetNoPhysics(t); }
     public static final double INITIAL_ACCELERATION_POWER = 0.1;
     public double accelerationPower = INITIAL_ACCELERATION_POWER;
+    /** Paper bukkitYield·isIncendiary(Bukkit Explosive): 큰 불덩이 폭발 세기·불. 큰 불덩이는 저장된 ExplosionPower·가스트 세기를 따른다. */
+    public float bukkitYield = 1.0F;
+    public boolean isIncendiary = true;
 
     protected AbstractHurtingProjectile(EntityType type, ChunkLevel level, int id) { super(type, level, id); }
 
