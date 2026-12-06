@@ -221,6 +221,14 @@ public interface World {
     }
 
     /**
+     * 칸 하나만 광선 판정(Paper Block#rayTrace — BlockGetter.clip(ClipContext, pos)): 그 칸의 윤곽 모양(상호작용 모양이 더 가까우면 그 면)과 유체 모양 중
+     * 가까운 것. 공기거나 안 맞으면 empty. 소유 스레드 전용, 청크가 없으면 IllegalStateException.
+     */
+    default Optional<BlockHit> rayTraceBlockNow(BlockPos pos, double fx, double fy, double fz, double tx, double ty, double tz, FluidPick fluid) {
+        throw new UnsupportedOperationException("rayTraceBlockNow");
+    }
+
+    /**
      * 네트워크 엔티티 id({@link Entity#entityId()}, 패킷이 엔티티를 가리키는 번호)로 이 월드의 엔티티나 플레이어를 찾는다(Paper 의
      * ServerLevel#getEntity(int)). 그 엔티티를 가진 region 에서 읽은 새 핸들로 완료하고, 없거나 다른 월드에 있거나 사라졌으면 empty 다.
      * 엔티티가 region 을 옮겨 가는 도중이면 몇 번 다시 찾는다. 아무 스레드.

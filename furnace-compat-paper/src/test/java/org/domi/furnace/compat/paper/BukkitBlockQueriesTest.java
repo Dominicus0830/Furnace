@@ -80,6 +80,21 @@ class BukkitBlockQueriesTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
+    void soundGroupsComeFromTheBlockSoundTable() {
+        Block b = fresh();
+        set(b, "minecraft:oak_planks");
+        var g = owner(b::getBlockSoundGroup);
+        assertEquals(1.0F, g.getVolume());
+        assertEquals(1.0F, g.getPitch());
+        assertEquals(org.bukkit.Sound.BLOCK_WOOD_BREAK, g.getBreakSound());
+        assertEquals(org.bukkit.Sound.BLOCK_WOOD_STEP, g.getStepSound());
+        assertSame(g, owner(b::getBlockSoundGroup));   // Paper 처럼 같은 소리 종류는 같은 객체
+        assertEquals(org.bukkit.Sound.BLOCK_WOOD_PLACE, owner(b::getSoundGroup).getPlaceSound());
+        set(b, "minecraft:air");
+    }
+
+    @Test
     void shapesAreInWorldCoordinates() {
         Block b = fresh();
         set(b, "minecraft:oak_slab[type=bottom]");
@@ -93,6 +108,24 @@ class BukkitBlockQueriesTest {
         set(b, "minecraft:air");
         assertEquals(new BoundingBox(), owner(b::getBoundingBox));
         assertTrue(owner(b::getCollisionShape).getBoundingBoxes().isEmpty());
+    }
+
+    @Test
+    void rayTraceHitsOnlyThisBlock() {
+        Block b = fresh();
+        set(b, "minecraft:oak_slab[type=bottom]");
+        var start = new org.bukkit.Location(world, b.getX() + 0.5, b.getY() + 2, b.getZ() + 0.5);
+        var down = new org.bukkit.util.Vector(0, -1, 0);
+        var r = owner(() -> b.rayTrace(start, down, 5, org.bukkit.FluidCollisionMode.NEVER));
+        assertNotNull(r);
+        assertEquals(BlockFace.UP, r.getHitBlockFace());
+        assertEquals(b, r.getHitBlock());
+        assertEquals(b.getY() + 0.5, r.getHitPosition().getY(), 1e-9);
+        assertNull(owner(() -> b.rayTrace(start, down, 1, org.bukkit.FluidCollisionMode.NEVER)));   // 모자라는 거리
+        assertNull(owner(() -> b.rayTrace(start, down, -1, org.bukkit.FluidCollisionMode.NEVER)));
+        assertNull(owner(() -> b.getRelative(BlockFace.UP).rayTrace(start, down, 5, org.bukkit.FluidCollisionMode.NEVER)));   // 공기
+        assertThrows(IllegalArgumentException.class, () -> owner(() -> b.rayTrace(start, new org.bukkit.util.Vector(), 5, org.bukkit.FluidCollisionMode.NEVER)));
+        set(b, "minecraft:air");
     }
 
     @Test

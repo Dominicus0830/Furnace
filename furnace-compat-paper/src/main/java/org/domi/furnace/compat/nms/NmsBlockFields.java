@@ -280,6 +280,11 @@ public final class NmsBlockFields {
     public static net.minecraft.world.level.block.SoundType soundType(net.minecraft.world.level.block.state.BlockBehaviour self) {
         String t = NmsBlockStates.bridge().blockSoundType(stateId(self));
         if (t == null) throw new IllegalStateException("block " + self + " has no sound type");
+        return soundTypeConstant(t);
+    }
+
+    /** 서버 블록 소리 표 한 줄("크기 높이 부서짐 걸음 놓음 침 떨어짐")과 같은 바닐라 SoundType 상수. */
+    public static net.minecraft.world.level.block.SoundType soundTypeConstant(String t) {
         var m = soundTypes;
         if (m == null) soundTypes = m = soundTypeConstants();
         var c = m.get(t);

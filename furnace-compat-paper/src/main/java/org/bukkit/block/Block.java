@@ -150,6 +150,10 @@ public interface Block extends org.bukkit.metadata.Metadatable {
 
     org.bukkit.util.VoxelShape getCollisionShape();
 
+    /** 이 칸 하나만 광선 판정(윤곽 모양). 안 맞으면 null. */
+    org.bukkit.util.RayTraceResult rayTrace(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance,
+            org.bukkit.FluidCollisionMode fluidCollisionMode);
+
     boolean canPlace(BlockData data);
 
     float getBreakSpeed(org.bukkit.entity.Player player);
@@ -169,6 +173,13 @@ public interface Block extends org.bukkit.metadata.Metadatable {
     boolean isCollidable();
 
     String getTranslationKey();
+
+    /** 이 상태의 소리 묶음. */
+    org.bukkit.SoundGroup getBlockSoundGroup();
+
+    /** @deprecated 블록 기본 상태의 소리 묶음(Paper 옛 API). */
+    @Deprecated
+    com.destroystokyo.paper.block.BlockSoundGroup getSoundGroup();
 
     void tick();
 

@@ -680,6 +680,21 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public java.util.Optional<org.domi.furnace.api.world.BlockHit> rayTraceBlockNow(BlockPos pos, double fx, double fy, double fz, double tx, double ty, double tz,
+            org.domi.furnace.api.world.FluidPick fluid) {
+        var level = loadedLevel(pos, "rayTraceBlockNow");
+        var mode = switch (fluid) {
+            case NONE -> org.domi.furnace.server.block.Clip.FluidMode.NONE;
+            case SOURCE_ONLY -> org.domi.furnace.server.block.Clip.FluidMode.SOURCE_ONLY;
+            case ANY -> org.domi.furnace.server.block.Clip.FluidMode.ANY;
+        };
+        var hit = org.domi.furnace.server.block.Clip.clipAt(level, new Pos(pos.x(), pos.y(), pos.z()), fx, fy, fz, tx, ty, tz, mode);
+        if (hit == null || hit.miss()) return java.util.Optional.empty();
+        return java.util.Optional.of(new org.domi.furnace.api.world.BlockHit(new BlockPos(hit.pos().x(), hit.pos().y(), hit.pos().z()),
+                org.domi.furnace.api.world.Direction.values()[hit.face()], hit.x(), hit.y(), hit.z(), hit.inside()));
+    }
+
+    @Override
     public CompletableFuture<List<Entity>> nearbyEntities(Location center, double radius) {
         if (!(radius >= 0 && radius <= 128)) return RegionFuture.wrap(CompletableFuture.failedFuture(new IllegalArgumentException("radius must be 0..128: " + radius)));
         if (!center.world().equals(world.dimension())) return RegionFuture.wrap(CompletableFuture.completedFuture(List.of()));

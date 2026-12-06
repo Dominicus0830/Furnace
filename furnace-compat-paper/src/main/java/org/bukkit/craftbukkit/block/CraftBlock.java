@@ -205,6 +205,25 @@ public class CraftBlock implements Block {
     @Override
     public String getTranslationKey() { return getType().getBlockTranslationKey(); }
 
+    /** Paper: BlockState.getSoundType()(서버 블록 소리 표). */
+    @Override
+    public org.bukkit.SoundGroup getBlockSoundGroup() { return soundGroup(stateId()); }
+
+    /** Paper: 블록 기본 상태의 소리(옛 API). */
+    @Override
+    @SuppressWarnings("deprecation")
+    public com.destroystokyo.paper.block.BlockSoundGroup getSoundGroup() {
+        var types = Compat.furnace().blockTypes();
+        int def = types.stateId(new org.domi.furnace.api.world.BlockData(currentData().type(), java.util.Map.of()));
+        return com.destroystokyo.paper.block.CraftBlockSoundGroup.of(soundGroup(def));
+    }
+
+    private static org.bukkit.SoundGroup soundGroup(int stateId) {
+        String row = states().blockSoundType(stateId);
+        if (row == null) throw new IllegalStateException("no sound type for state " + stateId);
+        return org.bukkit.craftbukkit.CraftSoundGroup.of(row);
+    }
+
     // ---- 모양(월드 문맥 — 소유 스레드)
 
     /** Paper: 빈 충돌 문맥의 충돌 모양이 비었는가. */
@@ -227,6 +246,31 @@ public class CraftBlock implements Block {
 
     @Override
     public org.bukkit.util.VoxelShape getCollisionShape() { return org.bukkit.craftbukkit.util.CraftVoxelShape.of(furnaceWorld().blockShapeNow(pos, true)); }
+
+    /** Paper CraftBlock.rayTrace 그대로의 검사·순서(이 칸 하나만). */
+    @Override
+    public org.bukkit.util.RayTraceResult rayTrace(Location start, org.bukkit.util.Vector direction, double maxDistance, org.bukkit.FluidCollisionMode fluidCollisionMode) {
+        if (start == null) throw new IllegalArgumentException("Location start cannot be null");
+        if (!getWorld().equals(start.getWorld())) throw new IllegalArgumentException("Location start cannot be a different world");
+        start.checkFinite();
+        if (direction == null) throw new IllegalArgumentException("Vector direction cannot be null");
+        direction.checkFinite();
+        if (!(direction.lengthSquared() > 0)) throw new IllegalArgumentException(String.format("Direction's magnitude (%s) must be greater than 0", direction.lengthSquared()));
+        if (fluidCollisionMode == null) throw new IllegalArgumentException("FluidCollisionMode cannot be null");
+        if (maxDistance < 0.0D) return null;
+        org.bukkit.util.Vector dir = direction.clone().normalize().multiply(maxDistance);
+        var fluid = switch (fluidCollisionMode) {
+            case ALWAYS -> org.domi.furnace.api.world.FluidPick.ANY;
+            case SOURCE_ONLY -> org.domi.furnace.api.world.FluidPick.SOURCE_ONLY;
+            case NEVER -> org.domi.furnace.api.world.FluidPick.NONE;
+        };
+        var hit = furnaceWorld().rayTraceBlockNow(pos, start.getX(), start.getY(), start.getZ(), start.getX() + dir.getX(), start.getY() + dir.getY(),
+                start.getZ() + dir.getZ(), fluid);
+        if (hit.isEmpty()) return null;
+        var h = hit.get();
+        return new org.bukkit.util.RayTraceResult(new org.bukkit.util.Vector(h.x(), h.y(), h.z()), getWorld().getBlockAt(h.pos().x(), h.pos().y(), h.pos().z()),
+                org.bukkit.block.BlockFace.valueOf(h.face().name()));
+    }
 
     /** Paper: data 상태가 이 칸에 버틸 수 있는가(BlockState.canSurvive). */
     @Override
