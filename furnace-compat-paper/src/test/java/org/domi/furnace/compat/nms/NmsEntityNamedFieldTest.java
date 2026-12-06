@@ -1,6 +1,7 @@
 package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -161,6 +162,24 @@ class NmsEntityNamedFieldTest {
         on(() -> { NamedEntityFields.write(s, "Entity#fallDistance", 3.25f); return null; });
         assertEquals(3.25f, onCall("fall", z));
         z.discard();
+    }
+
+    /**
+     * 열거형 필드(12-06): 서버 쪽은 상수 이름(String)으로 오간다(null 은 null) — 호환 접근자가 같은 이름의 바닐라 상수로 바꾼다.
+     * 바닐라 열거형은 여기(껍데기 없는 일반 시험)서는 컴파일용 틀이라 상수가 없다 — 접근자 모양은 ShimSpecBuildTest 가 본다.
+     */
+    @Test
+    void enumFieldGoesByConstantName() {
+        Entity boat = EntityType.BOAT.create(level);
+        boat.setPos(new Vec3(at.x() + 2.5, at.y(), at.z() + 2.5));
+        assertTrue(on(() -> level.addFreshEntity(boat, SpawnReason.CUSTOM)));
+        var s = serverOf(boat);
+        on(() -> { NamedEntityFields.write(s, "Boat#status", "UNDER_WATER"); return null; });
+        assertEquals("UNDER_WATER", serverField(s, "Boat#status"));
+        on(() -> { NamedEntityFields.write(s, "Boat#status", null); return null; });
+        assertEquals(null, serverField(s, "Boat#status"));
+        assertThrows(IllegalArgumentException.class, () -> on(() -> { NamedEntityFields.write(s, "Boat#status", "NOT_A_STATUS"); return null; }));
+        on(() -> { boat.discard(); return null; });
     }
 
     @Test

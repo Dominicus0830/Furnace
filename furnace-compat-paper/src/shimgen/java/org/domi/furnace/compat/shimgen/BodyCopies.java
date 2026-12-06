@@ -368,6 +368,9 @@ final class BodyCopies {
     private final List<String[]> pendingMutable = new ArrayList<>();
     private final Map<AbstractInsnNode, Key> clinitSliceOf = new IdentityHashMap<>();
     private final Map<Key, Set<Key>> mutableGroup = new HashMap<>();
+    /** 쓰는 쪽 호출만 하는 정적 초기화 문장(아직 조각 아님): 명령 → {서수, 명령들, 최대 스택}. 바뀌는 모음 묶음이 고르면 조각이 된다. */
+    private final Map<AbstractInsnNode, Object[]> effectSliceOf = new IdentityHashMap<>();
+    private int effectSlices;
 
     /**
      * 서명표에 없는 Paper 합성 인스턴스 필드(안쪽 클래스의 바깥 참조 this$0, 지역·익명 클래스가 잡은 값 val$…)를 순수 껍데기에 더한다 —
@@ -523,6 +526,11 @@ final class BodyCopies {
                     Key sk = want.isEmpty() ? null : addSlice(n, idx++, cur, want, puts, cl.maxStack);
                     if (sk != null) for (AbstractInsnNode c : cur) clinitSliceOf.put(c, sk);
                     else if (enumCtor != null) enumConstSlice(n, enumCtor, cur, consts);
+                    else if (!want.isEmpty() && writerCallOnly(n, cur)) {
+                        // 필드에 넣지 않고 자기 클래스 정적 메서드 하나만 부르는 문장(register(…)) — 바뀌는 모음의 쓰는 쪽이면 그 모음 묶음이 옮긴다(checkMutableGroup)
+                        Object[] e = {idx - 1, new ArrayList<>(cur), cl.maxStack};
+                        for (AbstractInsnNode c : cur) effectSliceOf.put(c, e);
+                    }
                 }
                 cur = new ArrayList<>();
                 bad = false;
@@ -714,6 +722,7 @@ final class BodyCopies {
                 if (in instanceof InvokeDynamicInsnNode id) for (Object a : id.bsmArgs) if (a instanceof org.objectweb.asm.Handle hd && hd.getOwner().equals(n) && writers.contains(hd.getName() + hd.getDesc())) w = true;
                 if (!w) continue;
                 Key sk = clinitSliceOf.get(in);
+                if (sk == null && effectSliceOf.containsKey(in)) sk = effectSlice(n, effectSliceOf.get(in), slice);
                 if (sk == null) { ok = false; why = "changed outside a copyable slice of the static initializer"; break; }
                 if (!sk.equals(slice)) group.add(sk);
             }
@@ -734,6 +743,46 @@ final class BodyCopies {
         }
         mutableGroup.put(slice, group);
         mutableGroups++;
+    }
+
+    /**
+     * 정적 초기화 문장이 자기 클래스 정적 메서드 하나를 부르는 것뿐인가: 마지막 명령이 그 호출(void)이고, 앞은 인자 만들기뿐
+     * (다른 클래스 정적 값 읽기·상수·람다 메타팩토리·new/dup/생성자) — 다른 부수 효과가 없다. 정적 필드에 넣지 않는다.
+     */
+    private static boolean writerCallOnly(String n, List<AbstractInsnNode> code) {
+        List<AbstractInsnNode> real = code.stream().filter(x -> x.getOpcode() >= 0).toList();
+        if (real.isEmpty() || !(real.get(real.size() - 1) instanceof MethodInsnNode last) || last.getOpcode() != Opcodes.INVOKESTATIC
+                || !last.owner.equals(n) || !last.desc.endsWith(")V")) return false;
+        for (AbstractInsnNode x : real.subList(0, real.size() - 1)) {
+            int op = x.getOpcode();
+            if (x instanceof FieldInsnNode fi && op == Opcodes.GETSTATIC) continue;
+            if (x instanceof org.objectweb.asm.tree.LdcInsnNode || (op >= Opcodes.ACONST_NULL && op <= Opcodes.SIPUSH) || op == Opcodes.DUP) continue;
+            if (x instanceof TypeInsnNode t && (op == Opcodes.NEW || op == Opcodes.ANEWARRAY)) continue;
+            if (op >= Opcodes.IASTORE && op <= Opcodes.SASTORE) continue;
+            if (x instanceof MethodInsnNode mi && op == Opcodes.INVOKESPECIAL && mi.name.equals("<init>")) continue;
+            if (x instanceof InvokeDynamicInsnNode id && id.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")) continue;
+            return false;
+        }
+        return true;
+    }
+
+    /** 쓰는 쪽 호출 문장을 조각으로 만든다(모음을 만드는 조각 main 이 살아야 산다). 이미 만들었으면 그 조각. */
+    private Key effectSlice(String n, Object[] e, Key main) {
+        @SuppressWarnings("unchecked") List<AbstractInsnNode> code = (List<AbstractInsnNode>) e[1];
+        Key k = new Key(n, "<clinit>", "#" + e[0]);
+        if (slices.containsKey(k)) return k;
+        MethodNode mn = new MethodNode(Opcodes.ASM9, Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        for (AbstractInsnNode in : code) mn.instructions.add(in.clone(Map.of()));
+        mn.instructions.add(new InsnNode(Opcodes.RETURN));
+        mn.maxStack = (Integer) e[2];
+        slices.put(k, mn);
+        sliceFields.put(k, List.of());
+        for (AbstractInsnNode c : code) clinitSliceOf.put(c, k);
+        clinitStack.merge(n, mn.maxStack, Math::max);
+        alive.add(k);
+        mutableGroup.put(k, Set.of(main));
+        effectSlices++;
+        return k;
     }
 
     static final Set<String> COLLECTION_READS = Set.of("get", "getOrDefault", "containsKey", "containsValue", "contains", "size", "isEmpty", "stream", "forEach",
@@ -768,9 +817,13 @@ final class BodyCopies {
                     if (x instanceof org.objectweb.asm.tree.LabelNode && j + 1 < ins.length && fr[j + 1] != null) continue;
                     continue;
                 }
-                if (x instanceof JumpInsnNode || x instanceof TableSwitchInsnNode || x instanceof LookupSwitchInsnNode
-                        || (x.getOpcode() >= Opcodes.DUP && x.getOpcode() <= Opcodes.SWAP)) return null;
+                if (x instanceof JumpInsnNode || x instanceof TableSwitchInsnNode || x instanceof LookupSwitchInsnNode) return null;
                 if (fr[j] == null) return null;
+                // 복제·맞바꿈은 스택 위 몇 칸만 건드린다 — F 보다 위 칸만 건드리면(예: F.put(k, new V(..)) 의 new;dup) F 는 그대로 남는다
+                if (x.getOpcode() >= Opcodes.DUP && x.getOpcode() <= Opcodes.SWAP) {
+                    if (fr[j].getStackSize() - stackTouched(x.getOpcode()) < d) return null;
+                    continue;
+                }
                 int pops = pops(x);
                 Frame<BasicValue> after = j + 1 < ins.length ? fr[j + 1] : null;
                 if (pops >= 0 ? fr[j].getStackSize() - pops < d : (after == null || after.getStackSize() < d)) { consumer = x; at = j; break; }
@@ -800,6 +853,16 @@ final class BodyCopies {
         if (!id.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || Type.getArgumentTypes(id.desc).length != 1 || id.bsmArgs.length < 2) return false;
         return id.bsmArgs[1] instanceof org.objectweb.asm.Handle h && (h.getTag() == Opcodes.H_INVOKEINTERFACE || h.getTag() == Opcodes.H_INVOKEVIRTUAL)
                 && COLLECTION_READS.contains(h.getName());
+    }
+
+    /** 복제·맞바꿈 명령이 건드리는 스택 위 값 수의 상한(ASM 프레임은 long·double 도 한 값으로 센다 — DUP2 계열은 넉넉히 잡는다). */
+    private static int stackTouched(int op) {
+        return switch (op) {
+            case Opcodes.DUP -> 1;
+            case Opcodes.DUP_X1, Opcodes.DUP2, Opcodes.SWAP -> 2;
+            case Opcodes.DUP_X2, Opcodes.DUP2_X1 -> 3;
+            default -> 4;   // DUP2_X2
+        };
     }
 
     /** 값을 가져가는 명령이 스택에서 꺼내는 수(메서드·필드·배열 넣기·반환). 그 밖은 -1(뒤 스택 크기로 판단). */
@@ -2232,7 +2295,7 @@ final class BodyCopies {
     String summary() {
         return "body copies: " + (copiedShells + copiedMerged) + " methods (" + copiedShells + " in shells, " + copiedMerged + " merged into hand shims, "
                 + copiedLambdas + " lambda bodies) of " + candidates + " throwing candidates; " + copiedStatics + " static field values of " + staticCandidates
-                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer; " + viaAccessorCount + " field accesses via accessors; " + viaRedirectCount + " via field redirects; " + viaChainCount + " via field chains; " + paperDiffers + " analysed bodies use Paper-only API; " + copiedBridges + " erasure bridges copied; " + copiedEnumConsts + " enum constants built by Paper constructors";
+                + " sliced from Paper static initializers; " + syntheticFields + " synthetic fields added; " + switchMapClasses + " enum switch map classes; " + mutableGroups + " collections filled only by their static initializer (" + effectSlices + " writer-call statements); " + viaAccessorCount + " field accesses via accessors; " + viaRedirectCount + " via field redirects; " + viaChainCount + " via field chains; " + paperDiffers + " analysed bodies use Paper-only API; " + copiedBridges + " erasure bridges copied; " + copiedEnumConsts + " enum constants built by Paper constructors";
     }
 
     private Set<String> rootsOf(Key k, Map<Key, Set<String>> memo, Set<Key> stack) {

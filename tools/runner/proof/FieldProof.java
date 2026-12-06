@@ -30,6 +30,7 @@ public class FieldProof {
         final Map<String, String> fieldDesc = new HashMap<>();
         final Map<String, List<Acc>> methods = new LinkedHashMap<>();   // 이름서술자 → 접근 순서
         final Set<String> handles = new HashSet<>();                    // LDC 필드 핸들 "소유.이름"
+        final List<String> enumConsts = new ArrayList<>();             // 열거형 상수 이름(선언 순서)
     }
 
     static final Map<String, Cls> P = new HashMap<>(), S = new HashMap<>();
@@ -85,7 +86,9 @@ public class FieldProof {
         new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
             @Override public void visit(int v, int acc, String n, String s, String sup, String[] itf) { c.name = n; c.sup = sup; c.access = acc; }
             @Override public FieldVisitor visitField(int acc, String n, String d, String s, Object v) {
-                c.fields.put(n, new int[] {acc}); c.fieldDesc.put(n, d); return null;
+                c.fields.put(n, new int[] {acc}); c.fieldDesc.put(n, d);
+                if ((acc & Opcodes.ACC_ENUM) != 0) c.enumConsts.add(n);
+                return null;
             }
             @Override public MethodVisitor visitMethod(int acc, String mn, String md, String s, String[] x) {
                 List<Acc> seq = new ArrayList<>();
@@ -113,7 +116,7 @@ public class FieldProof {
                     }
                     @Override public void visitFieldInsn(int op, String o, String n, String d) {
                         if (op == Opcodes.GETFIELD || op == Opcodes.PUTFIELD) seq.add(new Acc(op == Opcodes.GETFIELD ? 'G' : 'P', o, n, d, op == Opcodes.PUTFIELD ? last : ""));
-                        last = "?";
+                        last = op == Opcodes.GETSTATIC && d.equals("L" + o + ";") ? "e" + n : "?";   // 열거형 상수(이름으로 견준다 — 서버·Paper 열거형 클래스가 달라도)
                     }
                     @Override public void visitVarInsn(int op, int v) { last = "?"; }
                     @Override public void visitTypeInsn(int op, String t) { last = "?"; }
@@ -286,7 +289,7 @@ public class FieldProof {
         String pd = pc.fieldDesc.get(fname);
         if (!desc.isEmpty() && !desc.equals(pd)) return no("서술자 다름 " + desc + " / Paper " + pd);
         if ((pa[0] & Opcodes.ACC_STATIC) != 0) return no("정적 필드");
-        if (!VALUE.contains(pd)) return no("원시형·UUID 아님(" + pd + ") — kind 변환이 필요한 필드");
+        if (!VALUE.contains(pd) && !isEnum(P, pd)) return no("원시형·UUID·열거형 아님(" + pd + ") — kind 변환이 필요한 필드");
         String sn = SERVER_ENTITY + (alias.isEmpty() ? simple(nms) : alias);
         Cls sc = S.get(sn);
         if (sc == null) return no("서버 엔티티 클래스 없음 " + sn);
@@ -295,7 +298,13 @@ public class FieldProof {
         int[] sa = sc.fields.get(fname);
         if (sa == null) return no("서버 " + simple(sn) + " 이 " + fname + " 을 선언하지 않음");
         if ((sa[0] & Opcodes.ACC_STATIC) != 0) return no("서버 필드가 정적");
-        if (!sc.fieldDesc.get(fname).equals(pd)) return no("형식 다름 Paper " + pd + " / 서버 " + sc.fieldDesc.get(fname));
+        String sd = sc.fieldDesc.get(fname);
+        if (isEnum(P, pd)) {
+            if (!isEnum(S, sd)) return no("Paper 는 열거형인데 서버 " + sd + " 는 아님");
+            if (!P.get(pd.substring(1, pd.length() - 1)).enumConsts.equals(S.get(sd.substring(1, sd.length() - 1)).enumConsts)) {
+                return no("열거형 상수 이름·순서가 다름 Paper " + pd + " / 서버 " + sd);
+            }
+        } else if (!sd.equals(pd)) return no("형식 다름 Paper " + pd + " / 서버 " + sd);
         boolean pFinal = (pa[0] & Opcodes.ACC_FINAL) != 0, sFinal = (sa[0] & Opcodes.ACC_FINAL) != 0;
         if (write && (pFinal || sFinal)) return no("쓰기 줄인데 final(Paper " + pFinal + ", 서버 " + sFinal + ")");
         String pf = nms + "." + fname, sf = sn + "." + fname;
@@ -349,6 +358,13 @@ public class FieldProof {
         return false;
     }
 
+    /** 서술자가 그 클래스 모음의 열거형인가. */
+    static boolean isEnum(Map<String, Cls> m, String desc) {
+        if (desc == null || !desc.startsWith("L")) return false;
+        Cls c = m.get(desc.substring(1, desc.length() - 1));
+        return c != null && (c.access & Opcodes.ACC_ENUM) != 0;
+    }
+
     static String[] no(String why) { return new String[] {"못함", why, ""}; }
 
     /** 생성자 밖에서 그 필드를 쓰는 메서드 → 쓰는 상수 목록. */
@@ -392,7 +408,7 @@ public class FieldProof {
                 String alias = simple(nms).equals(simple(sn)) ? "" : simple(sn);
                 for (String f : new TreeSet<>(pc.fields.keySet())) {
                     String d = pc.fieldDesc.get(f);
-                    if ((pc.fields.get(f)[0] & Opcodes.ACC_STATIC) != 0 || !VALUE.contains(d) || !sc.fields.containsKey(f)) continue;
+                    if ((pc.fields.get(f)[0] & Opcodes.ACC_STATIC) != 0 || !(VALUE.contains(d) || isEnum(P, d)) || !sc.fields.containsKey(f)) continue;
                     r.add(new String[] {nms, f, d, alias});
                 }
             }

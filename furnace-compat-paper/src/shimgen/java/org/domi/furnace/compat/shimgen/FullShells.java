@@ -201,11 +201,17 @@ public final class FullShells {
         // 몸통 복사(12-05 완화): 껍데기·합치기가 끝난 세계에서 Paper 몸통으로 채울 수 있는 던지는 메서드를 채운다(설정 없으면 안 함)
         copies = BodyCopies.apply(this, classes);
         if (copies != null) System.out.println("[full-shells] " + copies.summary());
+        // Paper 추상 되돌리기(12-06): 닿지 않음이 증명된 던지는 몸통을 Paper 처럼 추상 선언으로
+        abstracts = AbstractRestore.apply(this, classes);
+        System.out.println("[full-shells] " + abstracts.summary());
         return merge;
     }
 
     /** 몸통 복사 결과(안 돌았으면 null). */
     BodyCopies copies;
+
+    /** Paper 추상 되돌리기 결과(합치기 전이면 null). */
+    AbstractRestore abstracts;
 
     /** 합칠 대상 클래스들(호환 클래스 폴더의 것)로 합치고 결과를 classes 에 더한다. 껍데기 참조 틀은 합치지 않는다 — 껍데기를 그대로 만든다. */
     ShellMerge mergeWith(Set<String> overlay, Map<String, byte[]> classes) {
@@ -243,6 +249,7 @@ public final class FullShells {
         StringBuilder rep = new StringBuilder(g.report());
         if (merge != null) merge.report(rep);
         if (g.copies != null) g.copies.report(rep, report.toAbsolutePath().getParent());
+        if (g.abstracts != null) g.abstracts.report(rep);
         g.conversions.report(rep);
         Files.writeString(report, rep.toString(), StandardCharsets.UTF_8);
         System.out.println("[full-shells] " + g.summary());
