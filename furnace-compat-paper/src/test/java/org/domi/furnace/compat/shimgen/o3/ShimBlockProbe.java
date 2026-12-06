@@ -546,6 +546,52 @@ public final class ShimBlockProbe {
         return out.toString();
     }
 
+    /**
+     * 엔티티 종류 고정 값(12-05, NmsEntityTypeFields 리다이렉트·손 설명 메서드): 종류마다 크기·붙는 점·추적·스폰 상자·위험 블록·설명·전리품 표·기능 집합.
+     * 두 쪽 다 반사로 불러 같은 몸통을 쓴다.
+     */
+    public static String entityTypes() throws Exception {
+        Class<?> type = Class.forName("net.minecraft.world.entity.EntityType", true, LOADER);
+        Class<?> kindType = Class.forName("net.minecraft.world.entity.EntityAttachment", true, LOADER);
+        Object vanillaSet = Class.forName("net.minecraft.world.flag.FeatureFlags", true, LOADER).getField("VANILLA_SET").get(null);
+        String[] blocks = {"wither_rose", "powder_snow", "sweet_berry_bush", "cactus", "fire", "magma_block", "lava", "stone"};
+        StringBuilder out = new StringBuilder();
+        for (Object t : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+            out.append(type.getMethod("getKey", type).invoke(null, t)).append('\t').append(cell(() -> {
+                try {
+                    Object d = type.getMethod("getDimensions").invoke(t);
+                    Class<?> dc = d.getClass();
+                    StringBuilder s = new StringBuilder();
+                    for (String m : new String[] {"width", "height", "eyeHeight", "fixed"}) s.append(dc.getMethod(m).invoke(d)).append(' ');
+                    s.append(type.getMethod("getWidth").invoke(t)).append(' ').append(type.getMethod("getHeight").invoke(t)).append(" att");
+                    Object att = dc.getMethod("attachments").invoke(d);
+                    java.lang.reflect.Method get = att.getClass().getMethod("getNullable", kindType, int.class, float.class);
+                    for (Object k : kindType.getEnumConstants()) {
+                        for (int i = 0; i < 4; i++) s.append(' ').append(get.invoke(att, k, i, 0f)).append(get.invoke(att, k, i, 90f));
+                    }
+                    s.append(" track ").append(type.getMethod("clientTrackingRange").invoke(t)).append(' ').append(type.getMethod("updateInterval").invoke(t));
+                    s.append(" spawn ").append(type.getMethod("getSpawnAABB", double.class, double.class, double.class).invoke(t, 1.5, 2.0, -3.25));
+                    s.append(" danger");
+                    java.lang.reflect.Method danger = type.getMethod("isBlockDangerous", BlockState.class);
+                    for (String b : blocks) {
+                        Object st = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(b)).defaultBlockState();
+                        s.append(' ').append(cell(() -> danger.invoke(t, st)));
+                    }
+                    s.append(' ').append(type.getMethod("getDescriptionId").invoke(t)).append(' ').append(type.getMethod("toShortString").invoke(t));
+                    Object desc = type.getMethod("getDescription").invoke(t);
+                    Object contents = desc.getClass().getMethod("getContents").invoke(desc);
+                    s.append(' ').append(contents.getClass().getMethod("getKey").invoke(contents));
+                    Object loot = type.getMethod("getDefaultLootTable").invoke(t);
+                    s.append(' ').append(loot.getClass().getMethod("location").invoke(loot));
+                    return s.append(' ').append(type.getMethod("requiredFeatures").invoke(t).equals(vanillaSet) ? "VANILLA_SET" : "OTHER");
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    return "THREW:" + e.getCause();
+                }
+            })).append('\n');
+        }
+        return out.toString();
+    }
+
     static String cell(java.util.concurrent.Callable<Object> c) {
         try {
             return String.valueOf(c.call());

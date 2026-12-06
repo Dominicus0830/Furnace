@@ -94,6 +94,20 @@ public interface Internals {
     /** {@link #entityTypeMeta} 의 답. category 는 바닐라 몹 분류의 직렬화 이름("monster"·"creature"·…·"misc"). */
     record EntityTypeMeta(String category, boolean canSummon, boolean canSpawnFarFromPlayer, boolean fireImmune) {}
 
+    /**
+     * <b>호환 어댑터 전용</b>: 엔티티 종류의 바닐라 생성자 고정 값(크기·눈높이·고정 크기·추적 거리·갱신 주기·스폰 크기 배율·기능 집합·면역 블록·붙는 점).
+     * typeKey 는 "minecraft:zombie" 꼴. 모르는 종류는 null. 불안정.
+     */
+    default EntityTypeProps entityTypeProps(String typeKey) { throw new UnsupportedOperationException("entityTypeProps"); }
+
+    /**
+     * {@link #entityTypeProps} 의 답. features·immuneTo 는 이름("minecraft:vanilla"·"minecraft:wither_rose"),
+     * attachments 는 붙는 점 종류(바닐라 EntityAttachment 소문자 이름)마다 점 목록 — 점은 {x, y, z}.
+     */
+    record EntityTypeProps(float width, float height, float eyeHeight, boolean fixed, int clientTrackingRange, int updateInterval,
+                           float spawnDimensionsScale, java.util.List<String> features, java.util.List<String> immuneTo,
+                           java.util.Map<String, java.util.List<double[]>> attachments) {}
+
     // ------------------------------------------------------------------ 엔티티
 
     /**
