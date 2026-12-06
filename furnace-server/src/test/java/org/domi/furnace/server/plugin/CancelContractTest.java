@@ -70,6 +70,7 @@ class CancelContractTest {
                 "plugin.PotionEffectEventTest#mobRemoveClearAndCancelledClearKeepsEffect", "plugin.PotionEffectEventTest#playerAddCancelClearAndExpiration"));
         TABLE.put("EntityToggleSitEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "toggleSitCancelKeepsPoseAndLoadDoesNotFire"));
         TABLE.put("EntityTargetEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "targetEventFiresOnChangeOnlyAndCancelKeepsOldTarget"));
+        TABLE.put("EntityRegainHealthEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "regainHealthCancelKeepsHealthAndAmountIsUsed"));
         TABLE.put("ProjectileHitEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "projectileHitCancelLetsSnowballFlyOn"));
         // --- 인벤토리
         TABLE.put("InventoryClickEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "inventoryClickCancelResendsWholeMenu"));
