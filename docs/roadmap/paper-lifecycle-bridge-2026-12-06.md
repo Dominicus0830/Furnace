@@ -104,3 +104,24 @@
 - 수명주기: 우선순위·감시 순서, 주인 검사, 잠금(onEnable 뒤), 끄면 지움, 처리기 예외.
 - 명령: 진짜 Brigadier 모양의 대역(시험 전용 `src/brigadier`)으로 트리를 만들어 서버 디스패처로 실행·오류·자동완성·트리 패킷(이름·리다이렉트·ask_server)·`execute run` 까지.
 - 실제 jar: 러너 `runner-verify`(호환 보고서 0절) — ClickMobs·ClickVillagers 가 ENABLED 로 바뀌는지.
+
+## 5. 멈춘 자리와 남은 일 (2026-12-06, 도미니코 지시로 1단계 병합 뒤 멈춤)
+
+1단계(PR 849)만 병합한다. 2단계는 일부를 만들어 시험까지 통과시켰지만 PR 로 내지 않았다. 그 작업은 공유 폴더에 남겨 두었다.
+- `furnace/wip/paper-lifecycle-phase2-2026-12-06.bundle`: git 묶음(1단계 머리 위 커밋 2개 + 합치기). `git fetch <bundle> claude/paper-lifecycle-args` 로 받는다.
+- 같은 내용의 차분: `furnace/wip/paper-lifecycle-phase2-2026-12-06.patch`.
+
+**2단계에서 끝낸 것 (묶음 안, 시험 `PaperArgumentTypesTest` 5개 통과)**
+- API `VanillaArg`·`ArgType.Vanilla`, `CommandRegistry.parseVanilla·suggestVanilla·vanillaExamples`, `ChatInternals.commandMessage`.
+- 서버 `VanillaArgs`(바닐라 인자 → API 값, 선택자는 영역 빌리기로 동기 해석), `UuidArgument`·`FloatRangeArgument`, `EntitySelector.findRidersNow`, `MessageArgument` 동기 해석, `SignableCommand` 가 감싼 메시지 인자도 알아봄.
+- 호환 `ArgumentTypes`(resource·resourceKey 빼고 전부)·`VanillaArgumentProviderImpl`·`*Resolver`·`RangeProvider`·`SignedMessageResolver`, `LookAnchor`·`Mirror`·`StructureRotation`.
+- 컴파일 전 초안: `MessageComponentSerializer`(+Holder·Impl), `PaperBrigadier`, `BukkitBrigadierCommand`, `CommandRegisteredEvent`, `org.bukkit.Warning`.
+
+**2단계에서 남은 것**
+- 위 초안 컴파일·시험(`CompatLinkTest` 제외 목록에 새 Brigadier 클래스 추가 필요할 수 있음).
+- `CommandRegisteredEvent` 는 Paper 1.21.1 이 부르지 않는다(Bukkit 명령을 `BukkitCommandNode` 로 바로 넣음) — 클래스만 두고 부르지 않는 것이 Paper 와 같다.
+- `AsyncPlayerSendCommandsEvent`(명령 트리를 보내기 전 비동기·동기 두 번, 플러그인이 Brigadier 루트를 고침 → 고친 트리를 보냄), `AsyncPlayerSendSuggestionsEvent`(자동완성 응답, 빈 결과면 취소된 채로 부름) — 서버 트리 보내기 자리에 걸이 필요.
+- 데이터 팩 `/reload` 때 COMMANDS 를 RELOAD 원인으로 다시 부르기, 바닐라 루트 그림자 노드(`getRoot().getChild("tp")`), Bukkit 명령 지도에 보이기(`PluginVanillaCommandWrapper`).
+- 지울 예정 이벤트를 구독할 때 Paper 가 내는 경고(`Warning`·`Server.getWarningState`, bukkit.yml `deprecated-verbose`)는 호환 `registerEvents` 에 아직 없다 — `Server` 멤버라 네트워크 스레드 몫과 겹친다.
+
+**3단계·4단계**: 위 3절 표 그대로, 시작하지 않았다. `ArgumentTypes.resource·resourceKey` 는 `RegistryKey` 가 생기는 4단계로 옮겼다.
