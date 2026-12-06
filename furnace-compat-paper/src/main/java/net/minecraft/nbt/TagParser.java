@@ -7,6 +7,7 @@ package net.minecraft.nbt;
  */
 public final class TagParser {
 
+    int depth;   // 바닐라 필드(중첩 깊이, 기본 0 — 몸통 복사가 읽고 쓴다)
     private final com.mojang.brigadier.StringReader reader;
 
     private TagParser() { this.reader = null; }
