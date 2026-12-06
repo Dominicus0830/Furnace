@@ -428,6 +428,42 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public int seaLevel() { return world.seaLevel(); }
 
     @Override
+    public boolean hasSkyLight() { return world.dimensionType().hasSkyLight(); }
+
+    @Override
+    public boolean hasCeiling() { return world.dimensionType().hasCeiling(); }
+
+    @Override
+    public boolean isUltraWarm() { return world.dimensionType().ultraWarm(); }
+
+    @Override
+    public boolean isNatural() { return world.dimensionType().natural(); }
+
+    @Override
+    public boolean isBedWorks() { return world.dimensionType().bedWorks(); }
+
+    @Override
+    public boolean isRespawnAnchorWorks() { return world.dimensionType().respawnAnchorWorks(); }
+
+    @Override
+    public boolean isPiglinSafe() { return world.dimensionType().piglinSafe(); }
+
+    @Override
+    public boolean hasRaids() { return world.dimensionType().hasRaids(); }
+
+    @Override
+    public double coordinateScale() { return world.dimensionType().coordinateScale(); }
+
+    @Override
+    public int logicalHeight() { return world.dimensionType().logicalHeight(); }
+
+    @Override
+    public boolean hasFixedTime() { return world.dimensionType().hasFixedTime(); }
+
+    @Override
+    public boolean isDayTime() { return world.isDay(); }
+
+    @Override
     public CompletableFuture<Void> save() { return core().saveWorldAsync(world); }
 
     @Override
