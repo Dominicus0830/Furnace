@@ -128,6 +128,10 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   xo:D => server read=owner write
   yRot:F => server read=owner write
   yRotO:F => server read=owner write
+  # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
+  hasGlowingTag:Z => server read=owner write
+  invulnerable:Z => server read=owner write
+  wasEyeInWater:Z => server read=owner write
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ARROW_COUNT_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_ARROW_COUNT_ID")
@@ -172,6 +176,8 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   yHeadRot:F => server read=owner write
   yHeadRotO:F => server read=owner write
   zza:F => server read=owner write
+  # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
+  noJumpDelay:I => server read=owner write
 class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_PLAYER_MAIN_HAND = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MAIN_HAND")
@@ -188,6 +194,8 @@ class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   bobOffs:F => server read=owner
   pickupDelay:I => server read=owner write
+  # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
+  target:Ljava/util/UUID; => server read=owner write
 # 담는 탈것(상자 배·상자/깔때기 수레): 손 shim Clearable 의 추상 메서드를 바닐라처럼 이 둘이 갖는다
 import org.domi.furnace.compat.nms.NmsEntityOps
 class net.minecraft.world.entity.vehicle.AbstractMinecartContainer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -259,6 +267,10 @@ class net.minecraft.world.entity.AreaEffectCloud  owner=org.domi.furnace.compat.
   durationOnUse:I => server read=owner write
   radiusPerTick:F => server read=owner write
   waitTime:I => server read=owner write
+  # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
+  ownerUUID:Ljava/util/UUID; => server read=owner write
+  radiusOnUse:F => server read=owner write
+  reapplicationDelay:I => server read=owner write
 # 낙타 앉기·서기(FancyNpcs): 서버 낙타가 바닐라 규칙으로, 월드 밖 낙타는 기록·재생
 class net.minecraft.world.entity.animal.camel.Camel  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
@@ -286,6 +298,8 @@ class net.minecraft.world.entity.TamableAnimal  owner=org.domi.furnace.compat.nm
   # <<< 엔티티 데이터 칸 상수
   setInSittingPose(Z)V -> @hand write
   setInSittingPose(ZZ)V -> @hand write
+  # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
+  orderedToSit:Z => server read=owner write
 class net.minecraft.world.entity.animal.Fox  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_TRUSTED_ID_0 = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.animal.Fox.class, "DATA_TRUSTED_ID_0")

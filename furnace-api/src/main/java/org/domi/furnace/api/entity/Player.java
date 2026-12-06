@@ -454,6 +454,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 플레이어 인벤토리 핸들(비동기 접근). */
     Inventory inventory();
 
+    /** 엔더 상자 인벤토리 핸들(27칸, 어느 엔더 상자를 열든 같은 칸). 지원하지 않는 구현은 UnsupportedOperationException. */
+    default Inventory enderChest() { throw new UnsupportedOperationException("enderChest"); }
+
     /** 지금 고른 단축 칸(0..8). 어느 스레드에서든 읽을 수 있다. 구현이 없으면 UnsupportedOperationException 을 던진다. */
     default int heldSlot() { throw new UnsupportedOperationException("heldSlot"); }
 

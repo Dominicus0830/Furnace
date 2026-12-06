@@ -62,6 +62,8 @@ public class Item implements net.minecraft.world.flag.FeatureElement, ItemLike {
     /** 필드 리다이렉트 거울(명세 => 줄, 손 shim 이라 직접 선언): 반사 신원뿐 — 값은 늘 FieldRedirects 접근자(NmsRegistryHolders.item)로. */
     private final net.minecraft.core.Holder.Reference<Item> builtInRegistryHolder;
     { builtInRegistryHolder = null; }
+    private final Item craftingRemainingItem;   // 필드 리다이렉트 거울(값은 늘 NmsItemFields.craftingRemainingItem)
+    { craftingRemainingItem = null; }
 
     public net.minecraft.core.Holder.Reference<Item> builtInRegistryHolder() {
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.getHolder(net.minecraft.resources.ResourceLocation.parse(key)).orElseThrow();

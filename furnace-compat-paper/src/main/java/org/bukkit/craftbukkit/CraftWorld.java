@@ -394,6 +394,32 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public int getSeaLevel() { return handle.seaLevel(); }
 
+    /** Paper CraftWorld: 차원 타입 값을 그대로 돌려준다(isFixedTime=hasFixedTime, isDayTime=Level.isDay). */
+    @Override
+    public boolean hasSkyLight() { return handle.hasSkyLight(); }
+    @Override
+    public boolean hasCeiling() { return handle.hasCeiling(); }
+    @Override
+    public boolean isUltraWarm() { return handle.isUltraWarm(); }
+    @Override
+    public boolean isNatural() { return handle.isNatural(); }
+    @Override
+    public boolean isBedWorks() { return handle.isBedWorks(); }
+    @Override
+    public boolean isRespawnAnchorWorks() { return handle.isRespawnAnchorWorks(); }
+    @Override
+    public boolean isPiglinSafe() { return handle.isPiglinSafe(); }
+    @Override
+    public boolean hasRaids() { return handle.hasRaids(); }
+    @Override
+    public double getCoordinateScale() { return handle.coordinateScale(); }
+    @Override
+    public int getLogicalHeight() { return handle.logicalHeight(); }
+    @Override
+    public boolean isFixedTime() { return handle.hasFixedTime(); }
+    @Override
+    public boolean isDayTime() { return handle.isDayTime(); }
+
     /** Paper: Difficulty.getByValue(ordinal). */
     @Override
     public org.bukkit.Difficulty getDifficulty() {

@@ -23,7 +23,7 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
  * 아니면 ThreadOwnershipException 이다(Paper 는 주 스레드 하나). Paper 와 다른 점: 로드돼 있지 않은 청크를 동기로 불러오지 않는다 —
  * 그런 칸을 읽거나 쓰면 IllegalStateException(로드 여부는 {@link #hasChunk}·{@link #getBlockStateIfLoaded} 로 본다).
  */
-class Level {
+class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel {
     public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("overworld"));
     public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether"));
     public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_end"));
@@ -36,6 +36,9 @@ class Level {
     /** Paper 엑스레이 막기 조절기 필드(Axiom 이 읽는다). Furnace 에는 엑스레이 막기가 없어 늘 "아무것도 안 함" 조절기다. */
     public final com.destroystokyo.paper.antixray.ChunkPacketBlockController chunkPacketBlockController =
             com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+
+    /** Paper Level#spigotConfig: 이 월드의 Spigot 월드 설정. Furnace 는 spigot.yml 을 읽지 않아 모든 값이 기본값이다. */
+    public final org.spigotmc.SpigotWorldConfig spigotConfig;
 
     private volatile io.papermc.paper.configuration.WorldConfiguration furnacePaperConfig;
 
@@ -55,6 +58,7 @@ class Level {
     protected Level(CraftWorld world) {
         this.world = java.util.Objects.requireNonNull(world, "world");
         this.isClientSide = false;
+        this.spigotConfig = new org.spigotmc.SpigotWorldConfig(world.getName());
     }
 
     /** CraftBukkit 이 더한 메서드: 이 월드의 Bukkit 객체. */
@@ -258,6 +262,35 @@ class Level {
         if (l == null) furnaceEntityLookup = l = new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup((net.minecraft.server.level.ServerLevel) this);
         return l;
     }
+
+    /** Moonrise ChunkSystemLevel: 엔티티 찾기를 바꾼다(Paper 는 월드 로드 때 한 번 정한다). */
+    @Override
+    public void moonrise$setEntityLookup(ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup entityLookup) {
+        this.furnaceEntityLookup = java.util.Objects.requireNonNull(entityLookup, "entityLookup");
+    }
+
+    /** Moonrise: 로드돼 있고 FULL 인 청크, 아니면 null. 읽기 규칙은 {@link #getChunk}(그 청크의 region 스레드). */
+    @Override
+    public LevelChunk moonrise$getFullChunkIfLoaded(int chunkX, int chunkZ) {
+        return hasChunk(chunkX, chunkZ) ? getChunk(chunkX, chunkZ) : null;
+    }
+
+    /** Moonrise: 로드돼 있는 청크(Furnace 에서 로드된 청크는 늘 FULL), 아니면 null. */
+    @Override
+    public ChunkAccess moonrise$getAnyChunkIfLoaded(int chunkX, int chunkZ) {
+        return moonrise$getFullChunkIfLoaded(chunkX, chunkZ);
+    }
+
+    /** Moonrise: 로드돼 있고 상태가 leastStatus 이상인 청크, 아니면 null. */
+    @Override
+    public ChunkAccess moonrise$getSpecificChunkIfLoaded(int chunkX, int chunkZ, ChunkStatus leastStatus) {
+        LevelChunk c = moonrise$getFullChunkIfLoaded(chunkX, chunkZ);
+        return c != null && c.getPersistedStatus().isOrAfter(leastStatus) ? c : null;
+    }
+
+    /** Moonrise: 틱 중간에 청크 시스템 일을 돌린다. Furnace 에는 그 줄이 없다(청크 일은 region 스레드가 직접 한다) — 할 일 없음. */
+    @Override
+    public void moonrise$midTickTasks() {}
 
     public LevelChunk getChunk(int x, int z) { return (LevelChunk) getChunk(x, z, ChunkStatus.FULL, true); }
 

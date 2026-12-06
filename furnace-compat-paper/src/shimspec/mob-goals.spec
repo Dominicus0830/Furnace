@@ -174,3 +174,5 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   ambientSoundTime:I => server read=owner write
   persistenceRequired:Z => server read=owner write
   xpReward:I => server read=owner write
+  # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
+  restrictRadius:F => server read=owner write

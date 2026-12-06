@@ -163,6 +163,18 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     /** 생성기의 해수면 높이(평지 -63, 오버월드 63, 네더 32). */
     int getSeaLevel();
+    boolean hasSkyLight();
+    boolean hasCeiling();
+    boolean isUltraWarm();
+    boolean isNatural();
+    boolean isBedWorks();
+    boolean isRespawnAnchorWorks();
+    boolean isPiglinSafe();
+    boolean hasRaids();
+    double getCoordinateScale();
+    int getLogicalHeight();
+    boolean isFixedTime();
+    boolean isDayTime();
 
     /** 난이도. Furnace 난이도는 서버 전체에 하나다(어느 월드로 읽고 바꿔도 같은 값). */
     Difficulty getDifficulty();

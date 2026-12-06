@@ -665,6 +665,11 @@ public final class CraftServer implements Server {
     @Override
     public boolean isPrimaryThread() { return org.domi.furnace.compat.thread.PrimaryThread.isPrimary(); }
 
+    private final org.bukkit.Server.Spigot spigot = new org.bukkit.Server.Spigot();
+
+    @Override
+    public org.bukkit.Server.Spigot spigot() { return spigot; }
+
     @Override
     /** Paper 처럼 좁은 반환형(SimpleCommandMap — Paper 는 그 하위 CraftCommandMap). 넓게 두면 합친 껍데기 getCommandMap()SimpleCommandMap 이 리플렉션 getMethod 에 먼저 잡혀 던진다(T-264 덫 계측 11-23, 9개 플러그인). */
     public org.bukkit.command.SimpleCommandMap getCommandMap() { return Compat.commandMap(); }

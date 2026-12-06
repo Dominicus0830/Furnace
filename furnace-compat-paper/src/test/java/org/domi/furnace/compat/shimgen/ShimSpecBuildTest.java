@@ -86,7 +86,9 @@ class ShimSpecBuildTest {
                 for (String c : lock.classes.keySet()) {
                     if (c.equals(n) || !subclassInLock(lock, c, n)) continue;
                     if (ShimSpecBuildTest.class.getClassLoader().getResource(c + ".class") == null) continue;
-                    if (read(c).members().containsKey("F " + f.name() + " " + f.desc())) problems.add(c + ": 리다이렉트 필드 " + n + "#" + f.name() + " 를 가린다");
+                    // 하위 필드도 리다이렉트면 해석이 하위 접근자에서 멈춘다 — Paper 에서도 하위 클래스로 부른 GETFIELD 는 하위 필드다(Squid.speed)
+                    if (read(c).members().containsKey("F " + f.name() + " " + f.desc()) && !redirectsField(spec, c, f.name(), f.desc()))
+                        problems.add(c + ": 리다이렉트 필드 " + n + "#" + f.name() + " 를 가린다");
                 }
             }
         }
@@ -146,7 +148,7 @@ class ShimSpecBuildTest {
     /** 위와 같고 컴파일 결과·색인 글을 받는다(생성기 시험이 합성 명세로 돌린다). */
     static String redirectAccessorProblem(Compiled acc, String idx, String n, ShimLock.Member f, ShimSpec.Cls sc, ShimSpec.Member sm) {
         String stem = ShimGenerator.redirectStem(n, f.name());
-        boolean server = sm.target().equals(ShimSpec.SERVER_FIELD);   // => server: 몸통이 NmsEntityFields.named/setNamed 를 부른다
+        boolean server = ShimSpec.isServerField(sm.target());   // => server(=별칭): 몸통이 NmsEntityFields.named/setNamed 를 부른다
         String target = server ? "org/domi/furnace/compat/nms/NmsEntityFields" : sm.target().substring(0, sm.target().lastIndexOf('.')).replace('.', '/');
         String tName = server ? "named" : sm.target().substring(sm.target().lastIndexOf('.') + 1);
         List<String> out = new ArrayList<>();
@@ -162,6 +164,13 @@ class ShimSpecBuildTest {
     }
 
     private static String resolvedTarget(String cls, String name) { return cls + "." + name; }
+
+    /** 명세가 c 의 (name, desc) 필드를 리다이렉트하나. */
+    static boolean redirectsField(ShimSpec spec, String c, String name, String desc) {
+        ShimSpec.Cls sc = spec.classes.get(c.replace('/', '.'));
+        return sc != null && sc.members().stream().anyMatch(m -> m.body() == ShimSpec.Body.REDIRECT && m.name().equals(name)
+                && (m.desc() == null || m.desc().equals(desc)));
+    }
 
     /** 잠금의 상위 사슬로 c 가 sup 의 하위인가(잠금 밖 상위에서 멈춘다). */
     static boolean subclassInLock(ShimLock lock, String c, String sup) {
@@ -267,10 +276,10 @@ class ShimSpecBuildTest {
             if ((got.access() & CLASS_MASK) != (want.access() & CLASS_MASK)) problems.add(n + ": 클래스 접근 " + got.access() + " != " + want.access());
             if (want.innerAccess() >= 0 && (got.innerAccess() & INNER_MASK) != (want.innerAccess() & INNER_MASK)) problems.add(n + ": 안쪽 접근 " + got.innerAccess() + " != " + want.innerAccess());
             if (!java.util.Objects.equals(got.superName(), want.superName())) problems.add(n + ": 상위 " + got.superName() + " != " + want.superName());
-            // 조각 머리가 더한 Furnace 전용 인터페이스(org/domi/furnace/…, 예: NmsPacket)는 잠금에 없는 것이 맞다 — 견줄 때 뺀다(서명에서는 인터페이스 자리만 지운다: 제네릭 Furnace 인터페이스도, 형식 인자 자리는 건드리지 않는다)
-            List<String> gotIfaces = got.interfaces().stream().filter(i -> !i.startsWith("org/domi/furnace/")).toList();
+            // 조각 머리가 더한 Furnace 전용 인터페이스(org/domi/furnace/…, 예: NmsPacket)와 Paper(Moonrise) 전용 인터페이스(ca/spottedleaf/…, 예: ChunkSystemLevel — 바닐라 잠금에 없다)는 잠금에 없는 것이 맞다 — 견줄 때 뺀다(서명에서는 인터페이스 자리만 지운다: 제네릭 Furnace 인터페이스도, 형식 인자 자리는 건드리지 않는다)
+            List<String> gotIfaces = got.interfaces().stream().filter(i -> !i.startsWith("org/domi/furnace/") && !i.startsWith("ca/spottedleaf/")).toList();
             if (!gotIfaces.equals(want.interfaces())) problems.add(n + ": 인터페이스 " + got.interfaces() + " != " + want.interfaces());
-            String gotSig = got.signature() == null ? null : JavaTypes.dropInterfaces(got.signature(), i -> i.startsWith("org/domi/furnace/"));
+            String gotSig = got.signature() == null ? null : JavaTypes.dropInterfaces(got.signature(), i -> i.startsWith("org/domi/furnace/") || i.startsWith("ca/spottedleaf/"));
             if (!java.util.Objects.equals(gotSig, want.signature())) problems.add(n + ": 제네릭 서명 " + got.signature() + " != " + want.signature());
             ShimSpec.Cls sc = spec.classes.get(n.replace('/', '.'));
             for (ShimLock.Member m : lock.members(n)) {
