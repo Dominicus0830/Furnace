@@ -274,6 +274,102 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void setSprinting(boolean sprinting) { p.sprinting(sprinting); }
 
     @Override
+    public float saturation() { return p.vitals().saturation(); }
+
+    @Override
+    public void setSaturation(float value) { p.vitals().setSaturation(value); }
+
+    @Override
+    public float exhaustion() { return p.vitals().exhaustion(); }
+
+    @Override
+    public void setExhaustion(float value) { p.vitals().setExhaustion(value); }
+
+    @Override
+    public int saturatedRegenRate() { return p.vitals().saturatedRegenRate(); }
+
+    @Override
+    public void setSaturatedRegenRate(int ticks) { p.vitals().setSaturatedRegenRate(ticks); }
+
+    @Override
+    public int unsaturatedRegenRate() { return p.vitals().unsaturatedRegenRate(); }
+
+    @Override
+    public void setUnsaturatedRegenRate(int ticks) { p.vitals().setUnsaturatedRegenRate(ticks); }
+
+    @Override
+    public int starvationRate() { return p.vitals().starvationRate(); }
+
+    @Override
+    public void setStarvationRate(int ticks) { p.vitals().setStarvationRate(ticks); }
+
+    @Override
+    public int enchantmentSeed() { return p.vitals().enchantmentSeed(); }
+
+    @Override
+    public void setEnchantmentSeed(int seed) { p.vitals().setEnchantmentSeed(seed); }
+
+    @Override
+    public int sleepTicks() { return p.sleepCounter(); }
+
+    @Override
+    public java.util.Optional<org.domi.furnace.api.world.BlockPos> sleepingPos() {
+        return p.getSleepingPos().map(b -> new org.domi.furnace.api.world.BlockPos(b.x(), b.y(), b.z()));
+    }
+
+    @Override
+    public float attackStrengthScale(float partialTicks) { return p.attackStrengthScale(partialTicks); }
+
+    @Override
+    public float attackStrengthDelay() { return p.attackStrengthDelay(); }
+
+    @Override
+    public void resetAttackStrength() { p.attackStrengthTicker = 0; }
+
+    @Override
+    public boolean leftHanded() { return p.mainArm() == 0; }
+
+    @Override
+    public int itemCooldown(String itemKey) {
+        int id = itemId(itemKey);
+        return id < 0 ? 0 : p.cooldownRemaining(id);
+    }
+
+    @Override
+    public void setItemCooldown(String itemKey, int ticks) {
+        int id = itemId(itemKey);
+        if (id < 0) throw new IllegalArgumentException("unknown item " + itemKey);
+        p.addCooldown(id, ticks);
+    }
+
+    private int itemId(String itemKey) {
+        var w = core().world(p.dimension());
+        return (w != null ? w.itemRegistry() : core().world().itemRegistry()).idOf(itemKey);
+    }
+
+    @Override
+    public java.util.Optional<Location> lastDeathLocation() {
+        int[] pos = p.vitals().lastDeathPos();
+        String dim = p.vitals().lastDeathDimension();
+        return pos == null || dim == null ? java.util.Optional.empty() : java.util.Optional.of(new Location(dim, pos[0], pos[1], pos[2]));
+    }
+
+    @Override
+    public void setLastDeathLocation(Location at) {
+        if (at == null) {
+            p.vitals().setLastDeath(null, null);
+            return;
+        }
+        p.vitals().setLastDeath(at.world(), new int[] {(int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())});
+    }
+
+    @Override
+    public boolean usingItem() { return p.usingHand >= 0; }
+
+    @Override
+    public boolean blocking() { return p.isBlocking(); }
+
+    @Override
     public boolean isDead() { return p.vitals().isDeadOrDying(); }
 
     @Override

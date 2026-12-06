@@ -2976,6 +2976,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         send(new org.domi.furnace.server.net.protocol.play.Cooldown(itemId, ticks));
     }
 
+    /** Paper getCooldown(Material): 남은 틱(끝 − 지금, 0 미만이면 0). 없으면 0. */
+    public int cooldownRemaining(int itemId) {
+        int[] c = cooldowns.get(itemId);
+        return c == null ? 0 : Math.max(0, c[1] - cooldownTick);
+    }
+
     /** ItemCooldowns.tick: 틱마다 한 칸 가고, 끝난 것은 지우며 끝났다고 알린다. */
     public void tickCooldowns() {
         int now = ++cooldownTick;

@@ -47,6 +47,12 @@ public interface LivingValues extends EntityValues {
 
     default void setSwimming(boolean swimming) { throw new UnsupportedOperationException("setSwimming"); }
 
+    /** 아이템을 쓰는 중인가(바닐라 isUsingItem — Bukkit isHandRaised). */
+    default boolean usingItem() { throw new UnsupportedOperationException("usingItem"); }
+
+    /** 방패로 막는 중인가(바닐라 isBlocking — Paper 방패 지연 포함). */
+    default boolean blocking() { throw new UnsupportedOperationException("blocking"); }
+
     /** 자고 있는가(바닐라 isSleeping). */
     default boolean sleeping() { throw new UnsupportedOperationException("sleeping"); }
 

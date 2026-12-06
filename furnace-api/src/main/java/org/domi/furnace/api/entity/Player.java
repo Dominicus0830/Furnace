@@ -174,6 +174,68 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 질주 상태를 바꾼다(바닐라 setSprinting — 질주 속도 수정자 포함). */
     default void setSprinting(boolean sprinting) { throw new UnsupportedOperationException("setSprinting"); }
 
+    // ---- 허기 값(바닐라 FoodData 필드 + Paper 회복·굶주림 주기 — 범위 검사 없음)
+
+    default float saturation() { throw new UnsupportedOperationException("saturation"); }
+
+    default void setSaturation(float value) { throw new UnsupportedOperationException("setSaturation"); }
+
+    default float exhaustion() { throw new UnsupportedOperationException("exhaustion"); }
+
+    default void setExhaustion(float value) { throw new UnsupportedOperationException("setExhaustion"); }
+
+    /** 포화가 있을 때 회복 주기(틱, 기본 10). */
+    default int saturatedRegenRate() { throw new UnsupportedOperationException("saturatedRegenRate"); }
+
+    default void setSaturatedRegenRate(int ticks) { throw new UnsupportedOperationException("setSaturatedRegenRate"); }
+
+    /** 포화 없이 허기 18 이상일 때 회복 주기(틱, 기본 80). */
+    default int unsaturatedRegenRate() { throw new UnsupportedOperationException("unsaturatedRegenRate"); }
+
+    default void setUnsaturatedRegenRate(int ticks) { throw new UnsupportedOperationException("setUnsaturatedRegenRate"); }
+
+    /** 허기 0 일 때 굶주림 피해 주기(틱, 기본 80). */
+    default int starvationRate() { throw new UnsupportedOperationException("starvationRate"); }
+
+    default void setStarvationRate(int ticks) { throw new UnsupportedOperationException("setStarvationRate"); }
+
+    // ---- 그 밖의 플레이어 필드
+
+    /** 마법 부여대 씨앗(바닐라 enchantmentSeed). */
+    default int enchantmentSeed() { throw new UnsupportedOperationException("enchantmentSeed"); }
+
+    default void setEnchantmentSeed(int seed) { throw new UnsupportedOperationException("setEnchantmentSeed"); }
+
+    /** 잠든 틱 수(바닐라 sleepCounter). */
+    default int sleepTicks() { throw new UnsupportedOperationException("sleepTicks"); }
+
+    /** 침대 칸(자고 있지 않으면 빈 값). */
+    default java.util.Optional<org.domi.furnace.api.world.BlockPos> sleepingPos() { throw new UnsupportedOperationException("sleepingPos"); }
+
+    /** 공격 충전(바닐라 getAttackStrengthScale(a) — 0~1). */
+    default float attackStrengthScale(float partialTicks) { throw new UnsupportedOperationException("attackStrengthScale"); }
+
+    /** 완전 충전까지 틱(바닐라 getCurrentItemAttackStrengthDelay). */
+    default float attackStrengthDelay() { throw new UnsupportedOperationException("attackStrengthDelay"); }
+
+    /** 공격 충전을 0 으로(바닐라 resetAttackStrengthTicker). */
+    default void resetAttackStrength() { throw new UnsupportedOperationException("resetAttackStrength"); }
+
+    /** 주 손이 왼손인가(클라이언트 설정). */
+    default boolean leftHanded() { throw new UnsupportedOperationException("leftHanded"); }
+
+    /** 그 아이템의 남은 재사용 대기 틱(없으면 0). itemKey 는 "minecraft:ender_pearl" 꼴. */
+    default int itemCooldown(String itemKey) { throw new UnsupportedOperationException("itemCooldown"); }
+
+    /** 재사용 대기를 건다(바닐라 ItemCooldowns.addCooldown — 클라이언트에 알림). 0 이면 지금 틱에 끝난다. */
+    default void setItemCooldown(String itemKey, int ticks) { throw new UnsupportedOperationException("setItemCooldown"); }
+
+    /** 마지막으로 죽은 곳(칸 좌표, 월드는 차원 키). */
+    default java.util.Optional<org.domi.furnace.api.world.Location> lastDeathLocation() { throw new UnsupportedOperationException("lastDeathLocation"); }
+
+    /** null 이면 지운다. 좌표는 칸으로 내림. */
+    default void setLastDeathLocation(org.domi.furnace.api.world.Location at) { throw new UnsupportedOperationException("setLastDeathLocation"); }
+
     boolean isDead();
 
     /** 클라이언트 언어(client_information). */

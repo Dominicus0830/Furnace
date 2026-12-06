@@ -462,6 +462,12 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public void setSwimming(boolean swimming) { if (writable()) le.setSwimming(swimming); }
 
         @Override
+        public boolean usingItem() { check(); return le.isUsingItem(); }
+
+        @Override
+        public boolean blocking() { check(); return le.isBlocking(); }
+
+        @Override
         public boolean sleeping() { check(); return le.isSleeping(); }
 
         @Override

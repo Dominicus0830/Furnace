@@ -231,6 +231,15 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     }
 
     @Override
+    public float getCooldownPeriod() { return handle.attackStrengthDelay(); }
+
+    @Override
+    public float getCooledAttackStrength(float adjustTicks) { return handle.attackStrengthScale(adjustTicks); }
+
+    @Override
+    public void resetCooldown() { handle.resetAttackStrength(); }
+
+    @Override
     public void kick() { kick(net.kyori.adventure.text.Component.translatable("multiplayer.disconnect.kicked")); }
 
     /** Paper kick(Component)(NMS shim 5e-3 — Axiom 이 쓴다): Adventure 글을 JSON 으로 옮겨 그대로 이유로 보낸다. */

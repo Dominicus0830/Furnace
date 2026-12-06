@@ -507,6 +507,23 @@ public final class PlayerVitals {
 
     public synchronized float exhaustion() { return food.exhaustionLevel(); }
 
+    /** Paper setSaturation·setExhaustion·회복 주기: FoodData 필드 그대로(범위 검사 없음 — Paper 와 같다). */
+    public synchronized void setSaturation(float v) { food.saturationLevel(v); }
+
+    public synchronized void setExhaustion(float v) { food.exhaustionLevel(v); }
+
+    public synchronized int saturatedRegenRate() { return food.saturatedRegenRate(); }
+
+    public synchronized void setSaturatedRegenRate(int v) { food.saturatedRegenRate(v); }
+
+    public synchronized int unsaturatedRegenRate() { return food.unsaturatedRegenRate(); }
+
+    public synchronized void setUnsaturatedRegenRate(int v) { food.unsaturatedRegenRate(v); }
+
+    public synchronized int starvationRate() { return food.starvationRate(); }
+
+    public synchronized void setStarvationRate(int v) { food.starvationRate(v); }
+
     public synchronized int air() { return air; }
 
     public synchronized float fallDistance() { return fallDistance; }
@@ -1855,6 +1872,9 @@ public final class PlayerVitals {
 
     public synchronized int enchantmentSeed() { return xpSeed; }
 
+    /** Paper setEnchantmentSeed: 필드만(다음 마법 부여대 열 때 쓰인다). */
+    public synchronized void setEnchantmentSeed(int seed) { xpSeed = seed; }
+
     /** 바닐라 Player.onEnchantmentPerformed: 레벨을 깎고(0 미만이면 0) 새 마법 부여 시드. */
     public synchronized void onEnchantmentPerformed(int levels) {
         xpLevel -= levels;
@@ -1956,6 +1976,12 @@ public final class PlayerVitals {
     public synchronized String lastDeathDimension() { return lastDeathDimension; }
 
     public synchronized int[] lastDeathPos() { return lastDeathPos == null ? null : lastDeathPos.clone(); }
+
+    /** Paper setLastDeathLocation: dimension 이 null 이면 지운다. */
+    public synchronized void setLastDeath(String dimension, int[] pos) {
+        lastDeathDimension = dimension == null ? null : dimension;
+        lastDeathPos = dimension == null ? null : pos.clone();
+    }
 
     /**
      * 바닐라 PlayerList.respawn 의 새 ServerPlayer + copyFrom(keepEverything=false): 체력·허기·공기·낙하·전투 기록 초기화,

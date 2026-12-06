@@ -229,8 +229,9 @@ class BukkitEntityValuesTest {
     }
 
     @Test
+    // 좀비는 스폰 때 5% 로 아기(눈 높이 0.93)라 1 블록 판정이 흔들린다 — 아기가 없는 스켈레톤(눈 1.74)
     void lookingDownHitsTheFloor() {
-        org.bukkit.entity.LivingEntity z = (org.bukkit.entity.LivingEntity) owner(() -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y() + 1, origin.z() + 0.5, 0.0F, 90.0F), EntityType.ZOMBIE));
+        org.bukkit.entity.LivingEntity z = (org.bukkit.entity.LivingEntity) owner(() -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y() + 1, origin.z() + 0.5, 0.0F, 90.0F), EntityType.SKELETON));
         try {
             owner(() -> {
                 for (int dy = 1; dy <= 4; dy++) world.getBlockAt(origin.x(), origin.y() + dy, origin.z()).setType(org.bukkit.Material.AIR);

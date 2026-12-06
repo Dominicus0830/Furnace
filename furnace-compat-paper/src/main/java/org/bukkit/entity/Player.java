@@ -182,6 +182,15 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     void sendActionBar(char alternateChar, String message);
 
+    /** 완전 충전까지 틱(바닐라 getCurrentItemAttackStrengthDelay). */
+    float getCooldownPeriod();
+
+    /** 공격 충전(바닐라 getAttackStrengthScale(adjustTicks)). */
+    float getCooledAttackStrength(float adjustTicks);
+
+    /** 공격 충전을 0 으로(바닐라 resetAttackStrengthTicker). */
+    void resetCooldown();
+
     /** 이 플레이어가 명령을 친 것처럼 실행한다. Furnace 는 결과를 알려 주지 않아 실행을 맡기면 true. */
     boolean performCommand(String command);
 

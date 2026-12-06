@@ -98,6 +98,9 @@ public interface LivingEntity extends Entity, org.bukkit.attribute.Attributable,
 
     boolean isSleeping();
 
+    /** 아이템을 쓰는 중인가(Paper CraftLivingEntity: getHandle().isUsingItem()). */
+    boolean isHandRaised();
+
     boolean isClimbing();
 
     boolean isJumping();

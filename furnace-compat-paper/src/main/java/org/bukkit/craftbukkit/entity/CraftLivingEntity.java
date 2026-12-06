@@ -297,6 +297,9 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     public boolean isSleeping() { return lv(org.domi.furnace.api.entity.LivingValues::sleeping, false, "LivingEntity#isSleeping"); }
 
     @Override
+    public boolean isHandRaised() { return lv(org.domi.furnace.api.entity.LivingValues::usingItem, false, "LivingEntity#isHandRaised"); }
+
+    @Override
     public boolean isClimbing() { return lv(org.domi.furnace.api.entity.LivingValues::climbing, false, "LivingEntity#isClimbing"); }
 
     @Override
