@@ -1440,7 +1440,11 @@ C	net/minecraft/world/entity/monster/Slime	33	net/minecraft/world/entity/Mob	net
 F	net/minecraft/world/entity/monster/Slime	wasOnGround	Z	2	-
 M	net/minecraft/world/entity/monster/Slime	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Slime;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/SpellcasterIllager	1057	net/minecraft/world/entity/monster/AbstractIllager	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/monster/SpellcasterIllager	currentSpell	Lnet/minecraft/world/entity/monster/SpellcasterIllager$IllagerSpell;	2	-
 F	net/minecraft/world/entity/monster/SpellcasterIllager	spellCastingTickCount	I	4	-
+C	net/minecraft/world/entity/monster/SpellcasterIllager$IllagerSpell	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/monster/SpellcasterIllager$IllagerSpell;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/entity/monster/SpellcasterIllager$IllagerSpell
+E	net/minecraft/world/entity/monster/SpellcasterIllager$IllagerSpell	6
 C	net/minecraft/world/entity/monster/Spider	33	net/minecraft/world/entity/monster/Monster	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/monster/Spider	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Spider;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Stray	33	net/minecraft/world/entity/monster/AbstractSkeleton	-	-	-	paper-server-1.21.1
@@ -1630,12 +1634,16 @@ M	net/minecraft/world/entity/projectile/FireworkRocketEntity	<init>	(Lnet/minecr
 C	net/minecraft/world/entity/projectile/FishingHook	33	net/minecraft/world/entity/projectile/Projectile	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/projectile/FishingHook	DATA_HOOKED_ENTITY	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
 F	net/minecraft/world/entity/projectile/FishingHook	biting	Z	2	-
+F	net/minecraft/world/entity/projectile/FishingHook	currentState	Lnet/minecraft/world/entity/projectile/FishingHook$FishHookState;	1	-
 F	net/minecraft/world/entity/projectile/FishingHook	fishAngle	F	1	-
 F	net/minecraft/world/entity/projectile/FishingHook	life	I	2	-
 F	net/minecraft/world/entity/projectile/FishingHook	nibble	I	2	-
 F	net/minecraft/world/entity/projectile/FishingHook	openWater	Z	2	-
 F	net/minecraft/world/entity/projectile/FishingHook	outOfWaterTime	I	1	-
 M	net/minecraft/world/entity/projectile/FishingHook	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/FishingHook;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/projectile/FishingHook$FishHookState	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/projectile/FishingHook$FishHookState;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/entity/projectile/FishingHook$FishHookState
+E	net/minecraft/world/entity/projectile/FishingHook$FishHookState	3
 C	net/minecraft/world/entity/projectile/ItemSupplier	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/projectile/LargeFireball	33	net/minecraft/world/entity/projectile/Fireball	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/projectile/LargeFireball	explosionPower	I	1	-
@@ -1708,9 +1716,14 @@ F	net/minecraft/world/entity/vehicle/Boat	deltaRotation	F	2	-
 F	net/minecraft/world/entity/vehicle/Boat	invFriction	F	2	-
 F	net/minecraft/world/entity/vehicle/Boat	landFriction	F	2	-
 F	net/minecraft/world/entity/vehicle/Boat	lastYd	D	2	-
+F	net/minecraft/world/entity/vehicle/Boat	oldStatus	Lnet/minecraft/world/entity/vehicle/Boat$Status;	2	-
 F	net/minecraft/world/entity/vehicle/Boat	outOfControlTicks	F	2	-
+F	net/minecraft/world/entity/vehicle/Boat	status	Lnet/minecraft/world/entity/vehicle/Boat$Status;	1	-
 F	net/minecraft/world/entity/vehicle/Boat	waterLevel	D	2	-
 M	net/minecraft/world/entity/vehicle/Boat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/Boat;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/vehicle/Boat$Status	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/vehicle/Boat$Status;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/entity/vehicle/Boat$Status
+E	net/minecraft/world/entity/vehicle/Boat$Status	5
 C	net/minecraft/world/entity/vehicle/ChestBoat	33	net/minecraft/world/entity/vehicle/Boat	net/minecraft/world/entity/HasCustomInventoryScreen,net/minecraft/world/entity/vehicle/ContainerEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/vehicle/ChestBoat	lootTableSeed	J	2	-
 M	net/minecraft/world/entity/vehicle/ChestBoat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/Boat;>;Lnet/minecraft/world/level/Level;)V

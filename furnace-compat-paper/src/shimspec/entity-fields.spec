@@ -17,6 +17,8 @@ class net.minecraft.world.entity.projectile.AbstractHurtingProjectile  owner=org
   accelerationPower:D => server read=owner write
 class net.minecraft.world.entity.monster.SpellcasterIllager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   spellCastingTickCount:I => server read=owner write
+  # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 열거형 — 서버 상수 이름으로 오감, 12-06)
+  currentSpell:Lnet/minecraft/world/entity/monster/SpellcasterIllager$IllagerSpell; => server read=owner write
 class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   shakeTime:I => server read=owner write
   inGround:Z => server read=owner write
@@ -82,6 +84,9 @@ class net.minecraft.world.entity.vehicle.Boat  owner=org.domi.furnace.compat.nms
   waterLevel:D => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   bubbleColumnDirectionIsDown:Z => server read=owner write
+  # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 열거형 — 서버 상수 이름으로 오감, 12-06)
+  oldStatus:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
+  status:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
 class net.minecraft.world.entity.projectile.EvokerFangs  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   warmupDelayTicks:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -305,6 +310,8 @@ class net.minecraft.world.entity.projectile.FishingHook  owner=org.domi.furnace.
   nibble:I => server read=owner write
   openWater:Z => server read=owner write
   outOfWaterTime:I => server read=owner write
+  # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 열거형 — 서버 상수 이름으로 오감, 12-06)
+  currentState:Lnet/minecraft/world/entity/projectile/FishingHook$FishHookState; => server read=owner write
 class net.minecraft.world.entity.raid.Raider  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   IS_CELEBRATING = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.raid.Raider.class, "IS_CELEBRATING")
@@ -323,3 +330,8 @@ class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.fu
   # <<< 엔티티 데이터 칸 상수
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lastActivated:I => server read=owner write
+
+# 열거형 필드 => server 의 형식(컴파일용 틀 — 실행 때는 진짜 껍데기, 12-06)
+ref net.minecraft.world.entity.monster.SpellcasterIllager$IllagerSpell
+ref net.minecraft.world.entity.projectile.FishingHook$FishHookState
+ref net.minecraft.world.entity.vehicle.Boat$Status

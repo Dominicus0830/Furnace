@@ -905,19 +905,24 @@ public final class ShimGenerator {
                 sb.append("        if (self == null) throw new NullPointerException(\"Cannot read field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
                 boolean server = ShimSpec.isServerField(s.target());
                 String boxed = server ? (f.desc().equals("Ljava/util/UUID;") ? "java.util.UUID" : BOXES.get(f.desc())) : null;
-                if (server && (boxed == null || n.indexOf('$') >= 0)) {
-                    problems.add(s.where() + ": => server links primitive (or UUID) fields of top-level entity classes only: " + n + "#" + f.name() + ":" + f.desc());
+                // 열거형 필드(12-06): 서버 상수 이름으로 오간다(NmsEntityFields.namedEnum/setNamedEnum)
+                boolean enumField = server && boxed == null && f.desc().startsWith("L") && lock.classes.containsKey(f.desc().substring(1, f.desc().length() - 1))
+                        && lock.classes.get(f.desc().substring(1, f.desc().length() - 1)).isEnum();
+                if (server && ((boxed == null && !enumField) || n.indexOf('$') >= 0)) {
+                    problems.add(s.where() + ": => server links primitive, UUID or enum fields of top-level entity classes only: " + n + "#" + f.name() + ":" + f.desc());
                     continue;
                 }
                 String key = (server ? ShimSpec.serverClassName(s.target(), JavaTypes.simple(n)) : JavaTypes.simple(n)) + "#" + f.name();
                 if (s.kind() == ShimSpec.Kind.READ_OWNER) sb.append("        ").append(sc.owner().replace('$', '.')).append(".read(self, \"").append(what).append("\");\n");
-                if (server) sb.append("        return (").append(boxed).append(") org.domi.furnace.compat.nms.NmsEntityFields.named(self, \"").append(key).append("\");\n    }\n");
+                if (enumField) sb.append("        return org.domi.furnace.compat.nms.NmsEntityFields.namedEnum(self, \"").append(key).append("\", ").append(type).append(".class);\n    }\n");
+                else if (server) sb.append("        return (").append(boxed).append(") org.domi.furnace.compat.nms.NmsEntityFields.named(self, \"").append(key).append("\");\n    }\n");
                 else sb.append("        return ").append(target).append("(self);\n    }\n");
                 if (s.write()) {
                     sb.append("    public static void set$").append(stem).append('(').append(self).append(" self, ").append(type).append(" v) {\n");
                     sb.append("        if (self == null) throw new NullPointerException(\"Cannot assign field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
                     if (!port) sb.append("        ").append(sc.owner().replace('$', '.')).append(".write(self, \"").append(what).append("\");\n");
-                    if (server) sb.append("        org.domi.furnace.compat.nms.NmsEntityFields.setNamed(self, \"").append(key).append("\", v);\n    }\n");
+                    if (enumField) sb.append("        org.domi.furnace.compat.nms.NmsEntityFields.setNamedEnum(self, \"").append(key).append("\", v);\n    }\n");
+                    else if (server) sb.append("        org.domi.furnace.compat.nms.NmsEntityFields.setNamed(self, \"").append(key).append("\", v);\n    }\n");
                     else sb.append("        ").append(target).append("(self, v);\n    }\n");
                 }
                 index.add(String.join("\t", n, f.name(), f.desc(), Integer.toString(f.access() & 0xFFFF), FIELD_REDIRECTS, "get$" + stem, s.write() ? "set$" + stem : "-",

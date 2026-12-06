@@ -64,6 +64,17 @@ public final class NmsEntityFields {
         return self.furnaceNamedField(key, key);
     }
 
+    /** 명세 {@code 열거형 필드 => server} 줄의 읽기: 서버 상수 이름 → 같은 이름의 바닐라 상수(null 이면 null). */
+    public static <E extends Enum<E>> E namedEnum(net.minecraft.world.entity.Entity self, String key, Class<E> type) {
+        Object v = self.furnaceNamedField(key, key);
+        return v == null ? null : Enum.valueOf(type, (String) v);
+    }
+
+    /** 명세 {@code 열거형 필드 => server ... write} 줄의 쓰기: 바닐라 상수 → 이름. */
+    public static void setNamedEnum(net.minecraft.world.entity.Entity self, String key, Enum<?> value) {
+        self.furnaceSetNamedField(key, key, value == null ? null : value.name());
+    }
+
     /** 명세 {@code 필드 => server ... write} 줄의 쓰기. */
     public static void setNamed(net.minecraft.world.entity.Entity self, String key, Object value) {
         self.furnaceSetNamedField(key, key, value);
