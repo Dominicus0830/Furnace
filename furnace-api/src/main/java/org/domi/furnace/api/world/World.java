@@ -560,12 +560,55 @@ public interface World {
     /** 그 칸의 블록빛(0..15). 소유 스레드 전용. */
     default int blockLightNow(BlockPos pos) { throw new UnsupportedOperationException("blockLightNow"); }
 
+    // ---- 레드스톤(바닐라 SignalGetter). 소유 스레드 전용, 청크가 없으면 IllegalStateException.
+
+    /** 여섯 이웃이 이 칸으로 내는 직접 신호의 최댓값(바닐라 getDirectSignalTo). */
+    default int directSignalToNow(BlockPos pos) { throw new UnsupportedOperationException("directSignalToNow"); }
+
+    /** 그 칸이 dir 쪽으로 내는 신호(전도체면 직접 신호 최댓값과 견준다 — 바닐라 getSignal(pos, dir)). */
+    default int signalNow(BlockPos pos, Direction dir) { throw new UnsupportedOperationException("signalNow"); }
+
+    /** 여섯 이웃 중 하나라도 이 칸 쪽으로 신호를 내는가(바닐라 hasNeighborSignal). */
+    default boolean hasNeighborSignalNow(BlockPos pos) { throw new UnsupportedOperationException("hasNeighborSignalNow"); }
+
+    // ---- 블록 질의(Paper CraftBlock). 소유 스레드 전용, 청크가 없으면 IllegalStateException.
+
+    /**
+     * 그 칸 블록의 모양 상자(칸 원점 기준 minX,minY,minZ,maxX,maxY,maxZ 반복). collision 이면 빈 충돌 문맥의 getCollisionShape(level, pos),
+     * 아니면 getShape(level, pos)(외곽선). 빈 모양이면 길이 0.
+     */
+    default double[] blockShapeNow(BlockPos pos, boolean collision) { throw new UnsupportedOperationException("blockShapeNow"); }
+
+    /** 그 플레이어가 이 칸을 한 틱에 부수는 정도(바닐라 BlockState.getDestroyProgress — 손 도구·효과·물속·공중 반영). */
+    default float destroyProgressNow(BlockPos pos, org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("destroyProgressNow"); }
+
+    /** data 상태가 이 칸에 버틸 수 있는가(바닐라 BlockState.canSurvive(level, pos)). */
+    default boolean canSurviveNow(BlockPos pos, BlockData data) { throw new UnsupportedOperationException("canSurviveNow"); }
+
+    /** 그 칸의 지금 블록 상태로 예약 틱(바닐라 BlockState.tick, 레벨 난수)을 한 번 돌린다. */
+    default void blockTickNow(BlockPos pos) { throw new UnsupportedOperationException("blockTickNow"); }
+
+    /** 그 칸의 지금 블록 상태로 무작위 틱(바닐라 BlockState.randomTick, 레벨 난수)을 한 번 돌린다. */
+    default void randomTickNow(BlockPos pos) { throw new UnsupportedOperationException("randomTickNow"); }
+
+    /** 그 칸의 지금 유체로 유체 틱(바닐라 FluidState.tick)을 한 번 돌린다. 유체가 없으면 아무 일도 없다. */
+    default void fluidTickNow(BlockPos pos) { throw new UnsupportedOperationException("fluidTickNow"); }
+
+    /** 그 칸의 바이옴(바닐라 Level.getBiome(pos) — 확대 지터 포함, {@link #biomeNow} 는 지터 없는 저장 칸). */
+    default Optional<String> computedBiomeNow(BlockPos pos) { throw new UnsupportedOperationException("computedBiomeNow"); }
+
     /**
      * 그 칸을 이 도구로 부수면 나올 드롭(전리품 표를 굴리므로 월드 난수를 쓴다). tool 이 null 이면 도구 검사 없이 빈손으로 굴린다.
      * 도구가 있는데 맞는 도구가 아니면(도구가 필요한 블록) 빈 목록. 소유 스레드 전용.
      */
     default List<org.domi.furnace.api.item.ItemStack> dropsNow(BlockPos pos, org.domi.furnace.api.item.ItemStack tool) {
         throw new UnsupportedOperationException("dropsNow");
+    }
+
+    /** {@link #dropsNow(BlockPos, org.domi.furnace.api.item.ItemStack)} 에 전리품 문맥의 엔티티(this_entity)까지. entity 가 null 이면 같다. */
+    default List<org.domi.furnace.api.item.ItemStack> dropsNow(BlockPos pos, org.domi.furnace.api.item.ItemStack tool, Entity entity) {
+        if (entity == null) return dropsNow(pos, tool);
+        throw new UnsupportedOperationException("dropsNow(entity)");
     }
 
     /**

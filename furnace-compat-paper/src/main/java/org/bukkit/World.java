@@ -13,7 +13,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
 /** 월드(차원 하나). Paper 1.21.1 World 의 일부(T-141 로 물결마다 넓힌다). */
-public interface World extends Keyed, org.bukkit.metadata.Metadatable, org.bukkit.generator.WorldInfo, net.kyori.adventure.audience.ForwardingAudience {
+public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metadatable, org.bukkit.generator.WorldInfo, net.kyori.adventure.audience.ForwardingAudience {
 
     /** Paper: 이 월드에 있는 플레이어들(부를 때의 목록). */
     @Override
@@ -559,6 +559,20 @@ public interface World extends Keyed, org.bukkit.metadata.Metadatable, org.bukki
     /** @deprecated 높이 0 의 바이옴. */
     @Deprecated
     default Biome getBiome(int x, int z) { return getBiome(x, 0, z); }
+
+    /** 그 칸 바이옴(지터 없는 저장 칸)의 온도(바닐라 Biome.getTemperature — 높이 보정 포함). getBiome 과 같은 스레드·로드 규칙. */
+    double getTemperature(int x, int y, int z);
+
+    /** @deprecated 높이 0 의 온도. */
+    @Deprecated
+    double getTemperature(int x, int z);
+
+    /** 그 칸 바이옴(지터 없는 저장 칸)의 강수량(바닐라 ClimateSettings.downfall). */
+    double getHumidity(int x, int y, int z);
+
+    /** @deprecated 높이 0 의 강수량. */
+    @Deprecated
+    double getHumidity(int x, int z);
 
     /** 그 칸이 든 4×4×4 바이옴 칸을 바꾼다. 클라이언트에 다시 보내지 않는다(Paper 와 같다). CUSTOM 이면 IllegalArgumentException, 청크가 로드돼 있지 않으면 아무 일도 없다. */
     void setBiome(int x, int y, int z, Biome biome);

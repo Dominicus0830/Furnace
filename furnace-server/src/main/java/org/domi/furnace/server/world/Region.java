@@ -2480,6 +2480,13 @@ public final class Region {
         return r;
     }
 
+    /** BlockState.getDestroyProgress(player, level, pos)(Paper Block#getBreakSpeed): 부수기와 같은 행위자(손·머리 장비 사본, 눈 물속). */
+    public float destroyProgress(Player p, org.domi.furnace.server.block.Pos pos) {
+        world.assertOwns(this);
+        int state = level().getBlockState(pos);
+        return org.domi.furnace.server.block.BlockBehaviors.of(state).getDestroyProgress(state, breakerActor(p), level(), pos);
+    }
+
     private void tickBreaking(Player p) {
         var holder = new org.domi.furnace.server.block.BreakerActor[1];
         p.breaking().tick(level(), () -> holder[0] = breakerActor(p), breakHost(p));

@@ -181,6 +181,14 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public float biomeTemperature(String biome, int x, int y, int z) {
+        return org.domi.furnace.server.world.BiomeWeather.of(biome == null ? null : normalize(biome)).temperatureAt(x, y, z);
+    }
+
+    @Override
+    public float biomeDownfall(String biome) { return org.domi.furnace.server.world.BiomeWeather.of(biome == null ? null : normalize(biome)).downfall(); }
+
+    @Override
     public float compostChance(String item) {
         int id = idOf("minecraft:item", normalize(item));
         return id <= 0 ? -1F : org.domi.furnace.server.block.types.ComposterBlock.compostChance(id);

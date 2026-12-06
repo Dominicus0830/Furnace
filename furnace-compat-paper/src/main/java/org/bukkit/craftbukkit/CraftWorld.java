@@ -862,6 +862,41 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return b != null ? b : org.bukkit.block.Biome.CUSTOM;   // CraftBlock.biomeBaseToBiome: 레지스트리에 없는 바이옴은 CUSTOM
     }
 
+    /** Paper: 바이옴 관리자가 흔든 칸(Level.getBiome(pos)). 로드되지 않은 청크는 getBiome 과 같은 규칙. */
+    @Override
+    public org.bukkit.block.Biome getComputedBiome(int x, int y, int z) { return bukkitBiome(computedBiomeKey(x, y, z)); }
+
+    /** 흔든 바이옴 키(CraftBlock 도 쓴다). */
+    public String computedBiomeKey(int x, int y, int z) {
+        return handle.computedBiomeNow(new BlockPos(x, y, z))
+                .orElseThrow(() -> new UnsupportedFeature("World#getComputedBiome(unloaded chunk)", "Furnace does not load a chunk synchronously to read a biome - call it on a loaded chunk"));
+    }
+
+    private static org.bukkit.block.Biome bukkitBiome(String key) {
+        NamespacedKey k = NamespacedKey.fromString(key);
+        org.bukkit.block.Biome b = k == null ? null : org.bukkit.block.Biome.byKey(k);
+        return b != null ? b : org.bukkit.block.Biome.CUSTOM;
+    }
+
+    private String biomeKey(int x, int y, int z) {
+        return handle.biomeNow(new BlockPos(x, y, z))
+                .orElseThrow(() -> new UnsupportedFeature("World#getBiome(unloaded chunk)", "Furnace does not load a chunk synchronously to read a biome - call it on a loaded chunk"));
+    }
+
+    @Override
+    public double getTemperature(int x, int y, int z) {
+        return org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().biomeTemperature(biomeKey(x, y, z), x, y, z);
+    }
+
+    @Override
+    public double getTemperature(int x, int z) { return getTemperature(x, 0, z); }
+
+    @Override
+    public double getHumidity(int x, int y, int z) { return org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().biomeDownfall(biomeKey(x, y, z)); }
+
+    @Override
+    public double getHumidity(int x, int z) { return getHumidity(x, 0, z); }
+
     @Override
     public void setBiome(int x, int y, int z, org.bukkit.block.Biome biome) {
         if (biome == null) throw new IllegalArgumentException("Biome cannot be null");

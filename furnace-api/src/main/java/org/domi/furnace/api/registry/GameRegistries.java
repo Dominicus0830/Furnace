@@ -50,6 +50,12 @@ public interface GameRegistries {
      */
     default String blockEntityType(String block) { throw new UnsupportedOperationException("blockEntityType"); }
 
+    /** 바이옴의 그 칸 온도(바닐라 Biome.getTemperature(pos) — 높이 보정·frozen 잡음 포함). 모르는 바이옴은 평원 같은 기본값. 아무 스레드. */
+    default float biomeTemperature(String biome, int x, int y, int z) { throw new UnsupportedOperationException("biomeTemperature"); }
+
+    /** 바이옴의 강수량(바닐라 Biome.ClimateSettings.downfall). 모르는 바이옴은 평원 같은 기본값. 아무 스레드. */
+    default float biomeDownfall(String biome) { throw new UnsupportedOperationException("biomeDownfall"); }
+
     /** 그 아이템("minecraft:coal")을 화로 연료로 넣었을 때 타는 틱(연료가 아니면 0). 바닐라 AbstractFurnaceBlockEntity 연료 표와 같다. */
     default int fuelBurnTime(String item) { throw new UnsupportedOperationException("fuelBurnTime"); }
 
