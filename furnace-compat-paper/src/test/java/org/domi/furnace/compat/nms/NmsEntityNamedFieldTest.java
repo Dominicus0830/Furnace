@@ -205,11 +205,13 @@ class NmsEntityNamedFieldTest {
         try (Stream<Path> specs = Files.list(Path.of(System.getProperty("furnace.vdiff.specDir", "src/shimspec")))) {
             for (Path p : specs.filter(x -> x.toString().endsWith(".spec")).toList()) {
                 String cls = null;
+                boolean blockEntity = false;
                 for (String l : Files.readAllLines(p)) {
                     String t = l.strip();
                     if (l.startsWith("class ")) {
                         String c = t.split("\\s+")[1];
                         cls = c.substring(c.lastIndexOf('.') + 1);
+                        blockEntity = c.startsWith("net.minecraft.world.level.block.entity.");   // 생성기와 같은 판정(FallingBlockEntity 는 엔티티)
                         continue;
                     }
                     int a = t.indexOf("=> server");
@@ -217,7 +219,7 @@ class NmsEntityNamedFieldTest {
                     String name = t.substring(0, a).strip();
                     if (name.indexOf(':') > 0) name = name.substring(0, name.indexOf(':'));
                     n++;
-                    if (cls.endsWith("BlockEntity")) {   // 블록 엔티티: 그 바닐라 클래스를 이식한 서버 클래스(@VanillaPort)가 같은 이름 필드를 가진다
+                    if (blockEntity) {   // 블록 엔티티: 그 바닐라 클래스를 이식한 서버 클래스(@VanillaPort)가 같은 이름 필드를 가진다
                         Class<? extends org.domi.furnace.server.block.entity.BlockEntity> sc = serverBlockEntity(cls);
                         if (sc == null || !org.domi.furnace.server.plugin.NamedBlockEntityFields.resolvable(sc, cls + "#" + name)) {
                             bad.add(p.getFileName() + ": " + cls + "#" + name + " - no server block entity field (server class " + sc + ")");
