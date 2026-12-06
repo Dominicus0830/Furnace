@@ -321,8 +321,20 @@ final class ShimSpec {
      * 리다이렉트 줄: {@code 이름[:서술자] => 대상클래스.메서드 읽기검사 [write]}. 읽기검사는 pure·read=any·read=snapshot·read=owner·port 중 하나(반드시),
      * {@code write} 는 쓰기 허용(없으면 읽기 전용 — PUTFIELD 는 덫). port 면 쓰기 검사도 대상(서버 쪽)이 한다.
      */
-    /** 리다이렉트 대상 낱말 {@code server}: 서버 엔티티 클래스(같은 단순 이름)의 같은 이름 원시형 인스턴스 필드. 블록 엔티티 클래스면 서버 블록 엔티티 객체의 같은 이름 필드(port 만 — NmsBlockEntityFields). */
+    /**
+     * 리다이렉트 대상 낱말 {@code server}: 서버 엔티티 클래스(같은 단순 이름)의 같은 이름 원시형 인스턴스 필드.
+     * 서버 클래스 이름이 바닐라와 다르면 {@code server=<서버 단순 이름>}(예: EnderMan → {@code server=Enderman}).
+     * 블록 엔티티 클래스면 서버 블록 엔티티 객체의 같은 이름 필드(port 만 — NmsBlockEntityFields).
+     */
     static final String SERVER_FIELD = "server";
+
+    /** {@code server} 또는 {@code server=<이름>} 대상인가. */
+    static boolean isServerField(String target) { return target.equals(SERVER_FIELD) || target.startsWith(SERVER_FIELD + "="); }
+
+    /** 서버 필드 열쇠의 클래스 이름: 별칭이 있으면 그것, 아니면 바닐라 단순 이름. */
+    static String serverClassName(String target, String nmsSimple) {
+        return target.startsWith(SERVER_FIELD + "=") ? target.substring(SERVER_FIELD.length() + 1) : nmsSimple;
+    }
 
     private static Member redirect(Map<String, String> imports, String t, String name, String desc, String rest, String file, int no) {
         if (name.startsWith("<")) throw err(file, no, "=> redirects instance fields, not constructors: " + t);
@@ -332,8 +344,9 @@ final class ShimSpec {
         String target = w[0];
         int dot = target.lastIndexOf('.');
         String tgt;
-        if (target.equals(SERVER_FIELD)) {
-            tgt = SERVER_FIELD;   // 서버 엔티티 클래스의 같은 이름 원시형 필드(NmsEntityFields.named — 생성기가 몸통을 낸다)
+        if (isServerField(target)) {
+            if (!target.matches("server(=[A-Z][A-Za-z0-9]*)?")) throw err(file, no, "write the server class as server=SimpleName (a top-level class of org.domi.furnace.server.entity): " + target);
+            tgt = target;   // 서버 엔티티 클래스의 같은 이름 원시형 필드(NmsEntityFields.named — 생성기가 몸통을 낸다)
         } else {
             if (target.startsWith("@") || target.startsWith("this.") || dot <= 0) throw err(file, no, "write the redirect target as Class.method (a static read/write pair) or server: " + target);
             try {

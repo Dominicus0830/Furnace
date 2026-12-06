@@ -19,6 +19,13 @@ public final class NmsItemFields {
         return id.substring("minecraft:".length());
     }
 
+    /** 바닐라 Item.craftingRemainingItem: Material#getCraftingRemainingItem 과 같은 표(양동이·유리병), 없으면 null. */
+    public static Item craftingRemainingItem(Item self) {
+        org.bukkit.Material m = org.bukkit.Material.matchMaterial(self.furnaceKey());
+        org.bukkit.Material r = m == null ? null : m.getCraftingRemainingItem();
+        return r == null ? null : Item.byKey(r.getKey().toString());
+    }
+
     /** 바닐라 BlockItem.block(AirItem.block 도): 그 아이템을 놓는 블록 — 손 getBlock 연결과 같은 블록 표. */
     public static Block block(Item self) { return NmsBlocks.byItem(self); }
 

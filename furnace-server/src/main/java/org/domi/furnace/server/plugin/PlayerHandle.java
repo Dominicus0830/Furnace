@@ -1031,6 +1031,15 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
                 new UnsupportedOperationException("player NBT cannot be written (same as vanilla /data) - use the Player API or Internals")));
     }
 
+    private EnderChestHandle enderChest;
+
+    @Override
+    public org.domi.furnace.api.inventory.Inventory enderChest() {
+        EnderChestHandle e = enderChest;
+        if (e == null) enderChest = e = new EnderChestHandle(host, p);
+        return e;
+    }
+
     private PlayerInventoryHandle inventory;
 
     @Override

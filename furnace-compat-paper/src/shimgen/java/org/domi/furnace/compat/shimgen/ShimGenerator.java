@@ -913,7 +913,7 @@ public final class ShimGenerator {
                 sb.append("    /** ").append(s.where()).append(" (").append(s.kind().token).append(s.write() ? " write" : "").append("). */\n");
                 sb.append("    public static ").append(type).append(" get$").append(stem).append('(').append(self).append(" self) {\n");
                 sb.append("        if (self == null) throw new NullPointerException(\"Cannot read field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
-                boolean server = s.target().equals(ShimSpec.SERVER_FIELD);
+                boolean server = ShimSpec.isServerField(s.target());
                 String boxed = server ? (f.desc().equals("Ljava/util/UUID;") ? "java.util.UUID" : BOXES.get(f.desc())) : null;
                 if (server && (boxed == null || n.indexOf('$') >= 0)) {
                     problems.add(s.where() + ": => server links primitive (or UUID) fields of top-level entity or block entity classes only: " + n + "#" + f.name() + ":" + f.desc());
@@ -926,7 +926,7 @@ public final class ShimGenerator {
                     continue;
                 }
                 String fields = blockEntity ? "org.domi.furnace.compat.nms.NmsBlockEntityFields" : "org.domi.furnace.compat.nms.NmsEntityFields";
-                String key = JavaTypes.simple(n) + "#" + f.name();
+                String key = (server && !blockEntity ? ShimSpec.serverClassName(s.target(), JavaTypes.simple(n)) : JavaTypes.simple(n)) + "#" + f.name();
                 if (s.kind() == ShimSpec.Kind.READ_OWNER) sb.append("        ").append(sc.owner().replace('$', '.')).append(".read(self, \"").append(what).append("\");\n");
                 if (server) sb.append("        return (").append(boxed).append(") ").append(fields).append(".named(self, \"").append(key).append("\");\n    }\n");
                 else sb.append("        return ").append(target).append("(self);\n    }\n");
