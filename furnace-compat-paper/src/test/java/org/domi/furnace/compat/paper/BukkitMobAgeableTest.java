@@ -151,4 +151,56 @@ class BukkitMobAgeableTest {
             remove(z);
         }
     }
+
+    @Test
+    void animalsLoveAndBreedItems() {
+        org.bukkit.entity.Animals cow = spawn(EntityType.COW, org.bukkit.entity.Animals.class);
+        try {
+            owner(() -> {
+                assertFalse(cow.isLoveMode());
+                assertTrue(cow.isBreedItem(org.bukkit.Material.WHEAT));
+                assertFalse(cow.isBreedItem(org.bukkit.Material.CARROT));
+                cow.setLoveModeTicks(100);
+                assertTrue(cow.isLoveMode());
+                assertEquals(100, cow.getLoveModeTicks());
+                var id = java.util.UUID.randomUUID();
+                cow.setBreedCause(id);
+                assertEquals(id, cow.getBreedCause());
+                var e = assertThrows(IllegalArgumentException.class, () -> cow.setLoveModeTicks(-1));
+                assertEquals("Love mode ticks must be positive or 0", e.getMessage());
+                return null;
+            });
+        } finally {
+            remove(cow);
+        }
+    }
+
+    @Test
+    void tameableOwner() {
+        org.bukkit.entity.Tameable wolf = spawn(EntityType.WOLF, org.bukkit.entity.Tameable.class);
+        org.bukkit.entity.Tameable horse = spawn(EntityType.HORSE, org.bukkit.entity.Tameable.class);
+        try {
+            var p = Compat.player(tp.player());
+            owner(() -> {
+                assertFalse(wolf.isTamed());
+                assertNull(wolf.getOwner());
+                wolf.setOwner(p);
+                assertTrue(wolf.isTamed());
+                assertEquals(p.getUniqueId(), wolf.getOwnerUniqueId());
+                assertSame(p, wolf.getOwner(), "접속한 주인은 그 플레이어");
+                wolf.setTamed(false);
+                assertNull(wolf.getOwnerUniqueId(), "길들이는 동물은 길들임을 풀면 주인도 지운다");
+                horse.setOwner(p);
+                assertTrue(horse.isTamed());
+                assertEquals(p.getUniqueId(), horse.getOwnerUniqueId());
+                assertEquals(p.getUniqueId(), ((org.bukkit.OfflinePlayer) horse.getOwner()).getUniqueId());
+                horse.setTamed(false);
+                assertEquals(p.getUniqueId(), horse.getOwnerUniqueId(), "말은 주인을 남긴다");
+                return null;
+            });
+        } finally {
+            remove(wolf);
+            remove(horse);
+        }
+    }
 }

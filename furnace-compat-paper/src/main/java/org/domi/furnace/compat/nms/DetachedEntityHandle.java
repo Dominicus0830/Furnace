@@ -371,8 +371,9 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         for (String n : new String[] {"hurt", "heal", "setAbsorption", "swing", "playHurtAnimation", "attack"}) POLICY.put(lvk + n, Policy.WRITE);
         String ms = "MobState#";
         for (String n : new String[] {"aware", "aggressive", "leftHanded", "sunBurnTick", "headRotSpeed", "maxHeadXRot", "experienceReward", "ageable", "age",
-                "ageLocked", "baby"}) POLICY.put(ms + n, Policy.READ);
-        for (String n : new String[] {"setAware", "setAggressive", "setLeftHanded", "lookAt", "lookAtEntity", "setAge", "setAgeLocked", "setBaby"}) {
+                "ageLocked", "baby", "loveTicks", "loveCause", "breedItem", "ownerUuid"}) POLICY.put(ms + n, Policy.READ);
+        for (String n : new String[] {"setAware", "setAggressive", "setLeftHanded", "lookAt", "lookAtEntity", "setAge", "setAgeLocked", "setBaby", "setLoveTicks",
+                "setLoveCause", "setOwnerUuid", "setTamed"}) {
             POLICY.put(ms + n, Policy.WRITE);
         }
         for (String n : new String[] {"attribute", "defaultValue", "baseValue", "value", "modifiers", "modifier", "hasModifier"}) POLICY.put(ai + n, Policy.READ);

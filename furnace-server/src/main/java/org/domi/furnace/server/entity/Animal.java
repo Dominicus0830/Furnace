@@ -72,6 +72,9 @@ public abstract class Animal extends AgeableMob {
 
     public UUID getLoveCauseUuid() { return loveCause; }
 
+    /** Paper CraftAnimals.setBreedCause: loveCause 필드를 그대로. */
+    public void setLoveCauseUuid(UUID u) { loveCause = u; }
+
     /** 바닐라 getLoveCause: 원인 UUID 의 플레이어(이 레벨에 없으면 null). */
     public Player loveCausePlayer() {
         return loveCause == null ? null : level.getTargetableByUuid(loveCause) instanceof Player p ? p : null;
