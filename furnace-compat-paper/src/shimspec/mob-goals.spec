@@ -158,6 +158,7 @@ class net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal
 class net.minecraft.world.entity.ai.goal.target.TargetGoal
 # 몹: 두 선택기 필드(플러그인이 바로 읽는다 — 생성기 전용 생성자에서 채운다)와 AI 끄기
 class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  aware:Z => server read=owner write
   goalSelector = @hand
   targetSelector = @hand
   isNoAi -> @hand read=owner

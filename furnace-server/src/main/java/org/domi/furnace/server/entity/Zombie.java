@@ -227,7 +227,7 @@ public class Zombie extends Monster {
 
     // ---- 물속 변환 (Zombie.tick / startUnderWaterConversion / doUnderWaterConversion)
     private int inWaterTime;
-    private int conversionTime;
+    public int conversionTime;
 
     /** 물속에 600틱 있으면 변환을 시작하는 몹인가(Zombie.convertsInWater). 좀비·허스크 참, 드라운드·좀비 피글린 거짓. */
     protected boolean convertsInWater() { return true; }

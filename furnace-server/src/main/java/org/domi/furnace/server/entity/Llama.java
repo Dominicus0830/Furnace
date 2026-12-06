@@ -14,7 +14,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.horse.Llama")
 public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     public static final int DATA_STRENGTH_ID = EntityDataIds.Llama_DATA_STRENGTH_ID, DATA_VARIANT_ID = EntityDataIds.Llama_DATA_VARIANT_ID;
-    private boolean didSpit;
+    public boolean didSpit;
     private Llama caravanHead, caravanTail;
 
     public Llama(ChunkLevel level, int id) { this(EntityType.LLAMA, level, id); }

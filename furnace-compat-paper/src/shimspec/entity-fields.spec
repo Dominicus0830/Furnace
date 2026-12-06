@@ -3,9 +3,12 @@
 # 같은 이름·같은 형식으로 선언한 것. 값은 서버 엔티티의 그 필드(주인 스레드, 월드 밖은 재생 상태), 쓰기는 바닐라 대입처럼 값만. final 은 읽기 전용.
 # 다른 명세 파일에 class 줄이 있는 클래스는 그 블록에 적는다(같은 클래스 두 번 금지).
 class net.minecraft.world.entity.AgeableMob  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  ageLocked:Z => server read=owner write
   age:I => server read=owner write
   forcedAge:I => server read=owner write
 class net.minecraft.world.entity.projectile.Projectile  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  hasBeenShot:Z => server read=owner write
+  leftOwner:Z => server read=owner write
   hitCancelled:Z => server read=owner write
   ownerUUID:Ljava/util/UUID; => server read=owner
 class net.minecraft.world.entity.projectile.AbstractHurtingProjectile  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -80,6 +83,7 @@ class net.minecraft.world.entity.animal.horse.SkeletonHorse  owner=org.domi.furn
   isTrap:Z => server read=owner write
   trapTime:I => server read=owner write
 class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  sprintCounter:I => server read=owner write
   tailCounter:I => server read=owner write
   standAnim:F => server read=owner write
   allowStandSliding:Z => server read=owner write
@@ -101,6 +105,7 @@ class net.minecraft.world.entity.animal.Rabbit  owner=org.domi.furnace.compat.nm
   jumpDuration:I => server read=owner write
   moreCarrotTicks:I => server read=owner write
 class net.minecraft.world.entity.animal.Pufferfish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  deflateTimer:I => server read=owner write
   inflateCounter:I => server read=owner write
 class net.minecraft.world.entity.animal.Panda  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   onBackAmountO:F => server read=owner write
@@ -113,6 +118,7 @@ class net.minecraft.world.entity.animal.Panda  owner=org.domi.furnace.compat.nms
 class net.minecraft.world.entity.OminousItemSpawner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   spawnItemAfterTicks:J => server read=owner write
 class net.minecraft.world.entity.ExperienceOrb  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  value:I => server read=owner write
   age:I => server read=owner write
   count:I => server read=owner write
   health:I => server read=owner write
@@ -164,3 +170,5 @@ class net.minecraft.world.entity.monster.Blaze  owner=org.domi.furnace.compat.nm
   nextHeightOffsetChangeTick:I => server read=owner write
 class net.minecraft.world.entity.animal.Animal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   loveCause:Ljava/util/UUID; => server read=owner write
+class net.minecraft.world.entity.animal.horse.Llama  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  didSpit:Z => server read=owner write

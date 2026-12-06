@@ -22,7 +22,7 @@ public class Pufferfish extends AbstractFish {
     static final TargetingConditions TARGETING_CONDITIONS = TargetingConditions.forNonCombat().ignoreInvisibilityTesting().ignoreLineOfSight().selector(SCARY_MOB);
 
     int inflateCounter;
-    int deflateTimer;
+    public int deflateTimer;
 
     public Pufferfish(ChunkLevel level, int id) {
         super(EntityType.PUFFERFISH, level, id);

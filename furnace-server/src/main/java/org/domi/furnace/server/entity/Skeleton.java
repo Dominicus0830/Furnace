@@ -9,7 +9,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class Skeleton extends AbstractSkeleton {
     public static final int DATA_STRAY_CONVERSION = EntityDataIds.Skeleton_DATA_STRAY_CONVERSION_ID;
     private int inPowderSnowTime;
-    private int conversionTime;
+    public int conversionTime;
 
     public Skeleton(ChunkLevel level, int id) { super(EntityType.SKELETON, level, id); }
 
