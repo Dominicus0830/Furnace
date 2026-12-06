@@ -428,8 +428,9 @@ public final class WorldManager {
             boolean fresh = ld == null;
             if (fresh) {
                 long seed = spec.seed().orElse(mainLevel.seed);
+                // Paper CraftServer.createWorld: 새 level.dat 은 LevelSettings(…, Difficulty.EASY, …) — 주 월드 난이도를 따르지 않는다
                 ld = LevelData.create(spec.name(), seed, spec.generateStructures(), false, mainLevel.gameType, mainLevel.hardcore,
-                        mainLevel.difficulty, mainLevel.enabledPacks, mainLevel.disabledPacks);
+                        Difficulty.EASY, mainLevel.enabledPacks, mainLevel.disabledPacks);
                 switch (spec.generator()) {
                     case FLAT -> ld.useFlatOverworld(spec.flatGeneratorSettings().isEmpty() ? flatSettings(spec) : flatSettingsJson(spec));
                     case LARGE_BIOMES -> ld.useNoiseOverworld("minecraft:large_biomes");
@@ -488,6 +489,7 @@ public final class WorldManager {
                 w.dragonFightSaver(d -> level.dragonFight = d);
             }
             storage.saveLevelData(ld);
+            w.difficultyState(WorldDifficulty.own(ld));   // Paper: 추가 월드는 자기 level.dat 난이도
             dimensions.register(w);
             try {
                 if (hooksObject != null) hooksObject.attached(spec.key());   // Bukkit: 기본 BlockPopulator 넣기(initWorld)

@@ -57,7 +57,7 @@ class LevelSettings {
 
     public Difficulty difficulty() {
         if (live == null) return difficulty;
-        return Difficulty.byName(org.domi.furnace.api.Furnace.server().difficulty().difficulty().name().toLowerCase(java.util.Locale.ROOT));
+        return Difficulty.byId(live.getDifficulty().getValue());   // 월드마다(Paper level.dat)
     }
 
     /** 데디케이티드 서버의 레벨은 거짓(바닐라 DedicatedServer 가 만드는 LevelSettings). */

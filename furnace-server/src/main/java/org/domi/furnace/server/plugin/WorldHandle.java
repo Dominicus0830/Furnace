@@ -1152,12 +1152,25 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public boolean generatesStructures() { return world.generatesStructures(); }
 
-    /** 추가 월드도 주 월드 level.dat 값을 쓴다(WorldManager 가 그 값으로 만든다). */
+    /** Paper CraftWorld#isHardcore: 이 월드 level.dat 의 hardcore(추가 월드는 만들 때 주 월드 값을 옮겨 둔다). */
     @Override
     public boolean isHardcore() {
         var ld = core().levelData();
-        return ld != null && ld.hardcore;
+        return ld != null && core().difficultyOf(world).hardcore();
     }
+
+    @Override
+    public org.domi.furnace.api.world.Difficulty difficulty() {
+        return org.domi.furnace.api.world.Difficulty.valueOf(core().difficultyOf(world).get().name());
+    }
+
+    @Override
+    public void setDifficulty(org.domi.furnace.api.world.Difficulty difficulty) {
+        core().setDifficulty(world, org.domi.furnace.server.world.Difficulty.valueOf(difficulty.name()), true);
+    }
+
+    @Override
+    public boolean difficultyLocked() { return core().difficultyOf(world).locked(); }
 
     @Override
     public long dayTime() { return world.clock().dayTime(); }

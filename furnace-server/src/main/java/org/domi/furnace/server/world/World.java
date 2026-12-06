@@ -1327,6 +1327,13 @@ public final class World {
 
     public void levelServices(org.domi.furnace.server.block.LevelServices s) { this.levelServices = s; }
 
+    private volatile WorldDifficulty difficultyState;
+
+    /** 이 월드의 난이도 칸(Paper: 월드마다 level.dat). 서버가 붙이기 전(서버 없는 시험)은 null. */
+    public WorldDifficulty difficultyState() { return difficultyState; }
+
+    public void difficultyState(WorldDifficulty d) { this.difficultyState = d; }
+
     // ------------------------------------------------------------------ 잠(바닐라 ServerLevel.sleepStatus)
 
     private final SleepStatus sleepStatus = new SleepStatus();

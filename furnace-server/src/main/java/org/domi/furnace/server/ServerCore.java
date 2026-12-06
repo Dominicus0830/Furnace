@@ -1297,15 +1297,65 @@ public final class ServerCore {
         }
     }
 
-    /** 바닐라 MinecraftServer.setDifficulty: 하드코어면 HARD 고정, 바뀐 값을 모두에게 알린다. 플러그인 난이도 프로필은 내린다. */
-    public void setDifficulty(org.domi.furnace.server.world.Difficulty difficulty, boolean ignoreLock) {
-        if (!ignoreLock && levelData.difficultyLocked) return;
+    /** 그 월드의 난이도 칸(Paper ServerLevel.serverLevelData). 서버가 아직 안 붙인 월드는 오버월드 level.dat 칸. */
+    public org.domi.furnace.server.world.WorldDifficulty difficultyOf(World w) {
+        var d = w == null ? null : w.difficultyState();
+        if (d != null) return d;
+        if (w == null || w == world) return overworldDifficulty();
+        d = org.domi.furnace.server.world.WorldDifficulty.derived(levelData, w.dimension());
+        w.difficultyState(d);
+        return d;
+    }
+
+    private org.domi.furnace.server.world.WorldDifficulty overworldDifficulty() {
+        var d = world.difficultyState();
+        if (d == null) {
+            d = org.domi.furnace.server.world.WorldDifficulty.own(levelData);
+            world.difficultyState(d);
+        }
+        return d;
+    }
+
+    /** 그 차원 월드의 난이도(모르는 차원은 오버월드 것). */
+    public org.domi.furnace.server.world.Difficulty difficulty(String dimension) {
+        return difficultyOf(dimension == null ? world : world(dimension)).get();
+    }
+
+    /** Paper MinecraftServer.sendDifficultyUpdate: 플레이어가 있는 월드의 level.dat 값. */
+    public org.domi.furnace.server.net.protocol.play.ChangeDifficulty difficultyPacket(World w) {
+        var d = difficultyOf(w);
+        return new org.domi.furnace.server.net.protocol.play.ChangeDifficulty(d.get().id(), d.locked());
+    }
+
+    /**
+     * Paper MinecraftServer.setDifficulty(level, difficulty, ignoreLock): 그 월드 level.dat 만 바꾼다(하드코어면 HARD, 잠겼고 ignoreLock 이
+     * 아니면 그대로). Paper 는 접속자에게 ChangeDifficulty 를 보내지 않는다 — 다음 접속·리스폰·차원 이동 때 보인다. 플러그인 난이도 프로필은 내린다.
+     */
+    public void setDifficulty(World w, org.domi.furnace.server.world.Difficulty difficulty, boolean ignoreLock) {
+        var d = difficultyOf(w);
+        if (!ignoreLock && d.locked()) return;
         synchronized (difficultyLock) {
             clearProfileState();
-            levelData.difficulty = levelData.hardcore ? org.domi.furnace.server.world.Difficulty.HARD : difficulty;
+            d.set(d.hardcore() ? org.domi.furnace.server.world.Difficulty.HARD : difficulty);
         }
-        var packet = new org.domi.furnace.server.net.protocol.play.ChangeDifficulty(levelData.difficulty.id(), levelData.difficultyLocked);
-        for (Player p : players()) p.send(packet);
+    }
+
+    /** 모든 월드를 한 난이도로(Furnace API DifficultySettings.setDifficulty) — 하드코어 월드는 HARD, 접속자에게 자기 월드 값을 알린다. 프로필은 내린다. */
+    public void setDifficulty(org.domi.furnace.server.world.Difficulty difficulty, boolean ignoreLock) {
+        synchronized (difficultyLock) {
+            clearProfileState();
+            for (World w : worlds()) {
+                var d = difficultyOf(w);
+                if (!ignoreLock && d.locked()) continue;
+                d.set(d.hardcore() ? org.domi.furnace.server.world.Difficulty.HARD : difficulty);
+            }
+        }
+        sendDifficultyToAll();
+    }
+
+    /** 접속자마다 자기 월드의 난이도·잠금(Paper sendDifficultyUpdate). */
+    private void sendDifficultyToAll() {
+        for (Player p : players()) p.send(difficultyPacket(world(p.dimension())));
     }
 
     // ------------------------------------------------------------------ 난이도 프로필(불만 표 37번, 플러그인 전용·저장 안 함)
@@ -1326,13 +1376,12 @@ public final class ServerCore {
             throw new IllegalStateException("a hardcore world can only use the HARD difficulty");
         }
         synchronized (difficultyLock) {
-            levelData.difficulty = base;
+            for (World w : worlds()) difficultyOf(w).set(base);   // 프로필은 서버 전체(모든 월드)
             difficultyProfile = profile;
             difficultyProfileOwner = owner;
             org.domi.furnace.server.world.DifficultyModifiers.set(profile.playerDamageMultiplier(), profile.localDifficultyMultiplier());
         }
-        var packet = new org.domi.furnace.server.net.protocol.play.ChangeDifficulty(levelData.difficulty.id(), levelData.difficultyLocked);
-        for (Player p : players()) p.send(packet);
+        sendDifficultyToAll();
     }
 
     /** 프로필을 내린다(owner 가 null 이면 누구 것이든, 아니면 그 주인 것일 때만). 난이도(base)는 그대로. 내렸으면 true. */
@@ -1350,11 +1399,10 @@ public final class ServerCore {
         org.domi.furnace.server.world.DifficultyModifiers.reset();
     }
 
-    /** 바닐라 MinecraftServer.setDifficultyLocked: 잠금 상태를 바꾸고 모두에게 알린다. */
+    /** Paper MinecraftServer.setDifficultyLocked: 주 level.dat(오버월드)의 잠금을 바꾸고, 접속자마다 자기 월드의 값을 알린다. */
     public void setDifficultyLocked(boolean locked) {
         levelData.difficultyLocked = locked;
-        var packet = new org.domi.furnace.server.net.protocol.play.ChangeDifficulty(levelData.difficulty.id(), levelData.difficultyLocked);
-        for (Player p : players()) p.send(packet);
+        sendDifficultyToAll();
     }
 
     /**
@@ -1420,6 +1468,7 @@ public final class ServerCore {
     private final org.domi.furnace.server.entity.PlayerVitals.Env vitalsEnv = new org.domi.furnace.server.entity.PlayerVitals.Env() {
         public org.domi.furnace.server.plugin.GameEvents gameEvents() { return pluginHost.gameEvents(); }
         public org.domi.furnace.server.world.Difficulty difficulty() { return levelData.difficulty; }
+        public org.domi.furnace.server.world.Difficulty difficulty(String dimension) { return ServerCore.this.difficulty(dimension); }
         public boolean gameRule(String name) { return gameRules.getBoolean(name); }
         public boolean pvp() { return settings.get().pvp; }
         public void broadcastSystemMessage(Text message) { ServerCore.this.broadcastSystemMessage(message, false); }
@@ -1483,7 +1532,7 @@ public final class ServerCore {
         public boolean gameRule(String name) { return gameRules.getBoolean(name); }
         public int gameRuleInt(String name) { return gameRules.getInt(name); }
         public org.domi.furnace.server.plugin.GameEvents gameEvents() { return pluginHost == null ? org.domi.furnace.server.plugin.GameEvents.NONE : pluginHost.gameEvents(); }
-        public int difficulty() { return levelData.difficulty.id(); }
+        public int difficulty() { return overworldDifficulty().get().id(); }
         public boolean pvp() { return settings.get().pvp; }
         public org.domi.furnace.server.scores.Scoreboard scoreboard() { return scoreboard; }
         public boolean worldAdventure() { return levelData.gameType == org.domi.furnace.server.world.GameMode.ADVENTURE; }
@@ -1585,6 +1634,7 @@ public final class ServerCore {
     /** 오버월드가 아닌 월드에 그 차원의 레벨 서비스와 공용 /tick 상태를 단다(시작 때 기본 차원, 실행 중 추가 월드). */
     public void attachWorld(World w) {
         bindBorderEvents(w);
+        difficultyOf(w);   // 난이도 칸: 오버월드·추가 월드(WorldManager 가 단 것)는 자기 level.dat, 주 월드의 다른 차원은 주 level.dat 의 차원 표
         if (w == world) return;
         // 바닐라 ServerLevel 생성자 setAbsoluteMaxSize + createLevels 의 DelegateBorderChangeListener(오버월드 보더 변경을 따라간다)
         w.border().setAbsoluteMaxSize(settings.get().maxWorldSize);
@@ -1756,7 +1806,7 @@ public final class ServerCore {
 
     /**
      * 오버월드가 아닌 차원의 블록 레벨 서비스: 차원 타입(높이·하늘빛·초고온), 그 차원의 접속자, 날씨 없음(하늘빛이 없으면 비 세기가
-     * 늘 0 — 바닐라 advanceWeatherCycle), 그 차원의 바이옴·전리품 월드. 나머지(게임룰·난이도·보더·시간·시드·스폰)는 오버월드와 같다
+     * 늘 0 — 바닐라 advanceWeatherCycle), 그 차원의 바이옴·전리품 월드. 나머지(게임룰·보더·시간·시드·스폰)는 오버월드와 같다 — 난이도는 월드마다(Paper level.dat)
      * (바닐라 DerivedLevelData).
      */
     private final class DimensionServices extends org.domi.furnace.server.block.LevelServices.Delegating {
@@ -1788,6 +1838,7 @@ public final class ServerCore {
             ServerCore.this.runBlockCommand(w, sink, command, done);
         }
         @Override public boolean ultraWarm() { return w.dimensionType().ultraWarm(); }
+        @Override public int difficulty() { return difficultyOf(w).get().id(); }   // Paper: 월드마다 level.dat 난이도
         @Override public boolean withinBorder(int x, int z) { return w.border().isWithinBounds(x, z); }   // 이 차원의 보더(네더는 중심 1/8)
         @Override public double[] borderBounds() { return bounds(w.border()); }
         @Override public boolean hasSkyLight() { return sky(); }
