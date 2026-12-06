@@ -118,6 +118,16 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     protected net.minecraft.world.entity.Entity createHandle() { return new net.minecraft.server.level.ServerPlayer(this); }
 
+    private org.bukkit.craftbukkit.inventory.CraftInventory enderChest;
+
+    @Override
+    public org.bukkit.inventory.Inventory getEnderChest() {
+        var e = enderChest;
+        if (e == null) enderChest = e = new org.bukkit.craftbukkit.inventory.CraftInventory(furnaceHandle().enderChest(),
+                org.bukkit.event.inventory.InventoryType.ENDER_CHEST, () -> this);
+        return e;
+    }
+
     private CraftInventoryPlayer inventory;
 
     @Override
