@@ -250,6 +250,30 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void giveExperience(int points) { p.vitals().giveExperiencePoints(points); }
 
     @Override
+    public float expProgress() { return p.vitals().xpProgress(); }
+
+    @Override
+    public void setExpProgress(float progress) { p.vitals().setXpProgress(progress); }
+
+    @Override
+    public int totalExperience() { return p.vitals().xpTotal(); }
+
+    @Override
+    public void setTotalExperience(int total) { p.vitals().setXpTotal(total); }
+
+    @Override
+    public void giveExperienceLevels(int levels) { p.vitals().giveExperienceLevels(levels); }
+
+    @Override
+    public void setLevelAndProgress(int level, int remainderPoints) { p.vitals().setXpLevelAndProgress(level, remainderPoints); }
+
+    @Override
+    public int xpNeededForNextLevel() { return p.vitals().xpNeededForNextLevel(); }
+
+    @Override
+    public void setSprinting(boolean sprinting) { p.sprinting(sprinting); }
+
+    @Override
     public boolean isDead() { return p.vitals().isDeadOrDying(); }
 
     @Override

@@ -127,15 +127,60 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** Paper kick(Component): Adventure 글을 이유로 내보낸다. null 이면 빈 글. */
     void kick(net.kyori.adventure.text.Component message);
 
+    /** Paper kick(): "multiplayer.disconnect.kicked" 번역 글로 내보낸다. */
+    void kick();
+
+    org.bukkit.Location getBedSpawnLocation();
+
+    org.bukkit.Location getRespawnLocation();
+
+    void sendRawMessage(String message);
+
     int getLevel();
 
+    /** 음수면 IllegalArgumentException(Paper 문구). */
     void setLevel(int level);
 
     void giveExp(int amount);
 
-    int getFoodLevel();
+    /** 다음 레벨까지 진행도(0~1). */
+    float getExp();
 
-    void setFoodLevel(int value);
+    /** 0~1 밖이면 IllegalArgumentException. 레벨·총 경험치는 그대로. */
+    void setExp(float exp);
+
+    /** 바닐라 totalExperience(점수판 xp 기준 — 레벨과 따로 논다). */
+    int getTotalExperience();
+
+    void setTotalExperience(int exp);
+
+    void giveExpLevels(int amount);
+
+    /** 총 점수를 바닐라 레벨 공식으로 레벨과 진행도로 나눠 넣는다(Paper). totalExperience 필드는 그대로. */
+    void setExperienceLevelAndProgress(int totalExperience);
+
+    /** 지금 레벨·진행도를 총 점수로(Paper — 레벨 공식 합 + 다음 레벨 필요 점수 × 진행도 반올림). */
+    int calculateTotalExperiencePoints();
+
+    int getExperiencePointsNeededForNextLevel();
+
+    /** 걷기 속도(Paper 값 = 능력 값 × 2, 기본 0.2). */
+    float getWalkSpeed();
+
+    /** -1~1 밖이면 IllegalArgumentException. 능력 패킷을 보내고 이동 속도 속성 기본값도 바꾼다. */
+    void setWalkSpeed(float value);
+
+    /** 날기 속도(Paper 값 = 능력 값 × 2, 기본 0.1). */
+    float getFlySpeed();
+
+    void setFlySpeed(float value);
+
+    void setSprinting(boolean sprinting);
+
+    /** 옛 색 부호 글을 액션 바에. 비었거나 null 이면 보내지 않는다. */
+    void sendActionBar(String message);
+
+    void sendActionBar(char alternateChar, String message);
 
     /** 이 플레이어가 명령을 친 것처럼 실행한다. Furnace 는 결과를 알려 주지 않아 실행을 맡기면 true. */
     boolean performCommand(String command);

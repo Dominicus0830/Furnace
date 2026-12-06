@@ -230,6 +230,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get().setPlayerBoard(this, scoreboard);
     }
 
+    @Override
+    public void kick() { kick(net.kyori.adventure.text.Component.translatable("multiplayer.disconnect.kicked")); }
+
     /** Paper kick(Component)(NMS shim 5e-3 — Axiom 이 쓴다): Adventure 글을 JSON 으로 옮겨 그대로 이유로 보낸다. */
     @Override
     public void kick(net.kyori.adventure.text.Component message) {
@@ -242,10 +245,102 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public int getLevel() { return handle.level(); }
 
     @Override
-    public void setLevel(int level) { handle.setLevel(level); }
+    public void setLevel(int level) {
+        if (level < 0) throw new IllegalArgumentException("Experience level must not be negative (" + level + ")");
+        handle.setLevel(level);
+    }
 
     @Override
     public void giveExp(int amount) { handle.giveExperience(amount); }
+
+    // ---- 경험치(Paper CraftPlayer — 필드를 바꾸고 lastSentExp = -1 로 다음 틱에 다시 보낸다)
+
+    @Override
+    public float getExp() { return handle.expProgress(); }
+
+    @Override
+    public void setExp(float exp) {
+        if (!(exp >= 0.0 && exp <= 1.0)) throw new IllegalArgumentException("Experience progress must be between 0.0 and 1.0 (" + exp + ")");
+        handle.setExpProgress(exp);
+    }
+
+    @Override
+    public int getTotalExperience() { return handle.totalExperience(); }
+
+    @Override
+    public void setTotalExperience(int exp) {
+        if (exp < 0) throw new IllegalArgumentException("Total experience points must not be negative (" + exp + ")");
+        handle.setTotalExperience(exp);
+    }
+
+    @Override
+    public void giveExpLevels(int amount) { handle.giveExperienceLevels(amount); }
+
+    @Override
+    public void setExperienceLevelAndProgress(int totalExperience) {
+        if (totalExperience < 0) throw new IllegalArgumentException("Total experience points must not be negative (" + totalExperience + ")");
+        int level = calculateLevelsForExperiencePoints(totalExperience);
+        handle.setLevelAndProgress(level, totalExperience - calculateTotalExperiencePoints(level));
+    }
+
+    @Override
+    public int calculateTotalExperiencePoints() {
+        return calculateTotalExperiencePoints(getLevel()) + Math.round(getExperiencePointsNeededForNextLevel() * getExp());
+    }
+
+    @Override
+    public int getExperiencePointsNeededForNextLevel() { return handle.xpNeededForNextLevel(); }
+
+    @Override
+    public int getExpToLevel() { return handle.xpNeededForNextLevel(); }
+
+    /** Paper CraftPlayer.calculateTotalExperiencePoints(int): 그 레벨까지 모인 점수(바닐라 레벨 공식의 합). */
+    private int calculateTotalExperiencePoints(int level) {
+        if (level <= 16) return (int) (Math.pow(level, 2) + 6 * level);
+        if (level <= 31) return (int) (2.5 * Math.pow(level, 2) - 40.5 * level + 360.0);
+        return (int) (4.5 * Math.pow(level, 2) - 162.5 * level + 2220.0);
+    }
+
+    /** Paper CraftPlayer.calculateLevelsForExperiencePoints(int): 위 공식의 역. */
+    private int calculateLevelsForExperiencePoints(int points) {
+        if (points <= 352) return (int) Math.floor(Math.sqrt(points + 9) - 3);
+        if (points <= 1507) return (int) Math.floor(8.1 + Math.sqrt(0.4 * (points - 7839.0 / 40.0)));
+        return (int) Math.floor(325.0 / 18.0 + Math.sqrt(2.0 / 9.0 * (points - 54215.0 / 72.0)));
+    }
+
+    // ---- 걷기·날기 속도(Paper: 능력 값의 두 배, 바꾸면 능력 패킷 + 걷기는 이동 속도 속성 기본값도)
+
+    @Override
+    public float getWalkSpeed() { return abilities().walkingSpeed() * 2; }
+
+    @Override
+    public void setWalkSpeed(float value) {
+        validateSpeed(value);
+        var a = abilities();
+        float walking = value / 2;
+        internals().setPlayerAbilities(handle, new org.domi.furnace.api.internal.ChunkInternals.PlayerAbilities(a.invulnerable(), a.flying(), a.mayfly(),
+                a.instabuild(), a.mayBuild(), a.flyingSpeed(), walking), true);
+        getAttribute(org.bukkit.attribute.Attribute.GENERIC_MOVEMENT_SPEED).setBaseValue(walking);
+    }
+
+    @Override
+    public float getFlySpeed() { return abilities().flyingSpeed() * 2; }
+
+    @Override
+    public void setFlySpeed(float value) {
+        validateSpeed(value);
+        var a = abilities();
+        internals().setPlayerAbilities(handle, new org.domi.furnace.api.internal.ChunkInternals.PlayerAbilities(a.invulnerable(), a.flying(), a.mayfly(),
+                a.instabuild(), a.mayBuild(), value / 2, a.walkingSpeed()), true);
+    }
+
+    private static void validateSpeed(float value) {
+        if (!(value <= 1.0F && value >= -1.0F)) throw new IllegalArgumentException("Speed value (" + value + ") need to be between -1f and 1f");
+    }
+
+    private org.domi.furnace.api.internal.ChunkInternals.PlayerAbilities abilities() { return internals().playerAbilities(handle); }
+
+    private static org.domi.furnace.api.internal.ChunkInternals internals() { return org.domi.furnace.compat.nms.NmsChunks.bridge(); }
 
     @Override
     public int getFoodLevel() { return handle.foodLevel(); }
@@ -349,6 +444,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public boolean isSprinting() { return handle.isSprinting(); }
+
+    @Override
+    public void setSprinting(boolean sprinting) { handle.setSprinting(sprinting); }
 
     /** category 가 null 이면 MASTER(CraftPlayer 와 같다 — 모든 분류가 아니다). */
     @Override
@@ -811,6 +909,19 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         byte[] bytes = signature.bytes();
         if (bytes.length != 256) throw new IllegalStateException("Invalid message signature size");
         handle.deleteChatMessage(bytes);
+    }
+
+    /** Paper sendActionBar(String): 옛 색 부호 글. 비었거나 null 이면 보내지 않는다. */
+    @Override
+    public void sendActionBar(String message) {
+        if (!handle.isOnline() || message == null || message.isEmpty()) return;
+        handle.sendActionBar(Compat.text(message));
+    }
+
+    @Override
+    public void sendActionBar(char alternateChar, String message) {
+        if (message == null || message.isEmpty()) return;
+        sendActionBar(org.bukkit.ChatColor.translateAlternateColorCodes(alternateChar, message));
     }
 
     @Override

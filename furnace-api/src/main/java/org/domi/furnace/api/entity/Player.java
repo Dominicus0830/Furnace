@@ -150,6 +150,30 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 경험치 점수를 더한다(바닐라 giveExperiencePoints). */
     void giveExperience(int points);
 
+    /** 다음 레벨까지 진행도(0~1, 바닐라 experienceProgress). */
+    default float expProgress() { throw new UnsupportedOperationException("expProgress"); }
+
+    /** 진행도만 바꾼다(Paper setExp — 다음 틱에 경험치 패킷). */
+    default void setExpProgress(float progress) { throw new UnsupportedOperationException("setExpProgress"); }
+
+    /** 총 경험치(바닐라 totalExperience — 점수판 xp 기준). */
+    default int totalExperience() { throw new UnsupportedOperationException("totalExperience"); }
+
+    /** 총 경험치 필드만 바꾼다(Paper setTotalExperience). */
+    default void setTotalExperience(int total) { throw new UnsupportedOperationException("setTotalExperience"); }
+
+    /** 바닐라 giveExperienceLevels(0 미만이면 0·진행도·총합 0). */
+    default void giveExperienceLevels(int levels) { throw new UnsupportedOperationException("giveExperienceLevels"); }
+
+    /** 레벨과 남은 점수(다음 레벨까지 필요한 점수로 나눠 진행도)를 함께 정한다(Paper setExperienceLevelAndProgress). */
+    default void setLevelAndProgress(int level, int remainderPoints) { throw new UnsupportedOperationException("setLevelAndProgress"); }
+
+    /** 지금 레벨에서 다음 레벨까지 필요한 점수(바닐라 getXpNeededForNextLevel). */
+    default int xpNeededForNextLevel() { throw new UnsupportedOperationException("xpNeededForNextLevel"); }
+
+    /** 질주 상태를 바꾼다(바닐라 setSprinting — 질주 속도 수정자 포함). */
+    default void setSprinting(boolean sprinting) { throw new UnsupportedOperationException("setSprinting"); }
+
     boolean isDead();
 
     /** 클라이언트 언어(client_information). */

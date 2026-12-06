@@ -1822,6 +1822,22 @@ public final class PlayerVitals {
         lastSentExp = -1;   // 바닐라 ServerPlayer.giveExperiencePoints: Player 몸통 뒤 lastSentExp = -1
     }
 
+    /** Paper setExp: 진행도만 바꾸고 다음 틱에 경험치 패킷을 다시 보낸다(lastSentExp = -1). */
+    public synchronized void setXpProgress(float progress) {
+        xpProgress = progress;
+        lastSentExp = -1;
+    }
+
+    /** Paper setTotalExperience: 총 경험치 필드만(레벨·진행도는 그대로). */
+    public synchronized void setXpTotal(int total) { xpTotal = total; }
+
+    /** Paper setExperienceLevelAndProgress: 레벨과 진행도를 함께, 다시 보낸다. */
+    public synchronized void setXpLevelAndProgress(int level, float progressPoints) {
+        xpLevel = level;
+        xpProgress = progressPoints / (float) xpNeeded(xpLevel);
+        lastSentExp = -1;
+    }
+
     /** 바닐라 ServerPlayer.giveExperienceLevels(Player.giveExperienceLevels + lastSentExp = -1). */
     public synchronized void giveExperienceLevels(int levels) {
         giveLevelsLocked(levels);

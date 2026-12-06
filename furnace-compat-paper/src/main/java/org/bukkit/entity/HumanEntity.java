@@ -40,4 +40,11 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
 
     /** 지금 열린 창(아무것도 없으면 플레이어 인벤토리 창). */
     org.bukkit.inventory.InventoryView getOpenInventory();
+
+    /** 다음 레벨까지 필요한 경험치 점수(바닐라 getXpNeededForNextLevel). */
+    int getExpToLevel();
+
+    int getFoodLevel();
+
+    void setFoodLevel(int value);
 }
