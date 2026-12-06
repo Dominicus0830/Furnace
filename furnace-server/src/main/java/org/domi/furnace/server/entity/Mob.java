@@ -569,6 +569,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
     }
 
     /** Mob.isSunBurnTick: 낮에 하늘이 뚫린 곳에서 비·물에 젖지 않았을 때 가끔 참. */
+    /** Paper CraftMob.isInDaylight 가 부른다(몹 난수를 쓴다). */
+    public boolean sunBurnTick() { return isSunBurnTick(); }
+
     protected boolean isSunBurnTick() {
         if (!level.isDay()) return false;
         float f = getLightLevelDependentMagicValue();
@@ -884,10 +887,17 @@ public abstract class Mob extends LivingEntity implements Leashable {
     @Override
     protected boolean isEffectiveAi() { return !isNoAi(); }
 
+    /** Paper Mob.aware: 거짓이면 AI(감지·목표·길찾기·이동·시선)를 건너뛰고 점프 제어만 돈다(Bukkit.Aware — 기본 참, 거짓일 때만 저장). */
+    public boolean aware = true;
+
     /** Mob.customServerAiStep(vanilla fm — serverAiStep): 감지 → 목표 선택(2틱에 한 번만 전체) → 내비게이션 → 몹 틱 → 제어 순. */
     @Override
     protected final void serverAiStep() {
         noActionTime++;
+        if (!aware) {   // Paper: goalFloat(스포너 몹 점프 설정)은 서버에 그 설정이 없어 늘 없다
+            jumpControl.tick();
+            return;
+        }
         seenTargets.clear();
         unseenTargets.clear();
         int i = tickCount + id();
@@ -1129,6 +1139,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
             if (deathLootTableSeed != 0L) tag.putLong("DeathLootTableSeed", deathLootTableSeed);
         }
         if (isNoAi()) tag.putBoolean("NoAI", true);
+        if (!aware) tag.putBoolean("Bukkit.Aware", false);
     }
 
     @Override
@@ -1170,5 +1181,6 @@ public abstract class Mob extends LivingEntity implements Leashable {
         byte b = (byte) ((tag.getBoolean("LeftHanded") ? 2 : 0));
         entityData.set(DATA_MOB_FLAGS, b);
         setNoAi(tag.getBoolean("NoAI"));
+        if (tag.tags().containsKey("Bukkit.Aware")) aware = tag.getBoolean("Bukkit.Aware");
     }
 }
