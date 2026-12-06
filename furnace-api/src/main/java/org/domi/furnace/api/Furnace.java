@@ -299,6 +299,12 @@ public interface Furnace {
      */
     default boolean verifyProfileProperty(String name, String value, String signature) { return false; }
 
+    /**
+     * playerdata 의 &lt;uuid&gt;.dat 파일 이름에서 읽은 UUID(.dat_old 만 남은 것과 이름이 UUID 가 아닌 파일은 뺀다 — Paper getOfflinePlayers 와 같은 기준).
+     * **이 스레드에서 디렉터리를 읽는다(블로킹 IO).**
+     */
+    default java.util.List<java.util.UUID> savedPlayerIdsNow() { throw new UnsupportedOperationException("savedPlayerIdsNow"); }
+
     /** 플레이어 데이터 파일이 있는 모든 플레이어(디렉터리를 읽으니 비동기). */
     default java.util.concurrent.CompletableFuture<java.util.List<org.domi.furnace.api.entity.OfflinePlayer>> knownPlayers() {
         throw new UnsupportedOperationException("knownPlayers");

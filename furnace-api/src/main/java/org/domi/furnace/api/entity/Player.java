@@ -67,6 +67,23 @@ public interface Player extends CommandSender, LivingEntity {
 
     boolean isOnline();
 
+    // ---- 접속 기록(밀리초, Paper Player 와 같은 뜻 — 저장 데이터의 "bukkit"·"Paper" 묶음)
+
+    /** 처음 들어온 때. 저장 데이터에 기록이 없으면 이번에 들어온 때. */
+    default long firstPlayed() { throw new UnsupportedOperationException("firstPlayed"); }
+
+    /** 지난번 저장 때 적힌 마지막 접속 시각(이번 접속 동안은 바뀌지 않는다). 기록이 없으면 0. */
+    default long lastPlayed() { throw new UnsupportedOperationException("lastPlayed"); }
+
+    /** 들어올 때 저장 데이터가 있었는가. */
+    default boolean hasPlayedBefore() { throw new UnsupportedOperationException("hasPlayedBefore"); }
+
+    /** 이번에 들어온 때. */
+    default long lastLogin() { throw new UnsupportedOperationException("lastLogin"); }
+
+    /** 접속 중이면 지금, 나갔으면 마지막으로 저장한 때. */
+    default long lastSeen() { throw new UnsupportedOperationException("lastSeen"); }
+
     /** 마지막으로 알려진 위치. */
     @Override
     Location location();

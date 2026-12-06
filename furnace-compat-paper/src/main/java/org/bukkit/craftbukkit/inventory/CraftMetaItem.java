@@ -3,6 +3,8 @@
 // T-264 P2b: Paper 와 같은 이름·접근(패키지 전용). 꾸러미 밖(Bukkit ItemStack 등)은 ItemMetaBridge → CraftAccess 핸들로만 들어온다.
 package org.bukkit.craftbukkit.inventory;
 
+import org.domi.furnace.compat.paper.AdventureBridge;
+
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -165,12 +167,112 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
 
     @Override
     public void setLore(List<String> lore) {
+        checkLoreLines(lore);
+        emptyLore = false;
         if (lore == null || lore.isEmpty()) {
             work = work.without(ItemComponents.LORE);
             return;
         }
         List<Text> l = new ArrayList<>(lore.size());
         for (String s : lore) l.add(Compat.text(s == null ? "" : s));
+        work = work.with(ItemComponents.LORE, l);
+    }
+
+    /** Paper 메타의 lore 칸: 아이템 패치에 설명이 있을 때만(종류 기본값의 빈 설명은 없음 = null). */
+    private List<Text> loreSlot() {
+        if (work.components().containsKey("minecraft:lore")) return work.get(ItemComponents.LORE);
+        return emptyLore ? List.of() : null;
+    }
+
+    /**
+     * Paper 메타는 lore([])·setLoreComponents([]) 뒤 빈 목록을 들고 있다(스택에 넣으면 종류 기본값과 같아 사라진다). 스택 컴포넌트로는 구별되지 않아
+     * 따로 든다 — 다른 설명 쓰기가 지운다. 같음·직렬화는 hasLore 로 보므로 Paper 처럼 null 과 같다.
+     */
+    boolean emptyLore;
+
+    /** Paper: 설명은 256 줄까지. */
+    private static void checkLoreLines(List<?> lore) {
+        if (lore != null && lore.size() > 256) throw new IllegalArgumentException("lore cannot have more than 256 lines");
+    }
+
+    // ---- Adventure·BungeeCord 판(Paper CraftMetaItem — 같은 칸을 읽고 쓴다)
+
+    /** 붙인 이름(없으면 null). */
+    @Override
+    public net.kyori.adventure.text.Component displayName() { return AdventureBridge.component(work.get(ItemComponents.CUSTOM_NAME)); }
+
+    @Override
+    public void displayName(net.kyori.adventure.text.Component displayName) {
+        work = displayName == null ? work.without(ItemComponents.CUSTOM_NAME) : work.with(ItemComponents.CUSTOM_NAME, AdventureBridge.text(displayName));
+    }
+
+    /** 기본 아이템 이름(없으면 빈 글 — Paper asAdventure(null)). */
+    @Override
+    public net.kyori.adventure.text.Component itemName() {
+        Text t = hasItemName() ? work.get(ItemComponents.ITEM_NAME) : null;
+        return t == null ? net.kyori.adventure.text.Component.empty() : AdventureBridge.component(t);
+    }
+
+    @Override
+    public void itemName(net.kyori.adventure.text.Component name) {
+        work = name == null ? work.without(ItemComponents.ITEM_NAME) : work.with(ItemComponents.ITEM_NAME, AdventureBridge.text(name));
+    }
+
+    /** 설명 줄(없으면 null). 빈 목록으로 둔 설명은 빈 목록. */
+    @Override
+    public List<net.kyori.adventure.text.Component> lore() {
+        List<Text> l = loreSlot();
+        if (l == null) return null;
+        List<net.kyori.adventure.text.Component> out = new ArrayList<>(l.size());
+        for (Text t : l) out.add(AdventureBridge.component(t));
+        return out;
+    }
+
+    /** Paper: null 이면 지우고, 빈 목록이면 빈 설명 칸을 둔다(문자열 판 setLore 와 다르다). */
+    @Override
+    public void lore(List<? extends net.kyori.adventure.text.Component> lore) {
+        checkLoreLines(lore);
+        emptyLore = lore != null && lore.isEmpty();
+        if (lore == null) {
+            work = work.without(ItemComponents.LORE);
+            return;
+        }
+        List<Text> l = new ArrayList<>(lore.size());
+        for (net.kyori.adventure.text.Component c : lore) l.add(AdventureBridge.text(c));
+        work = work.with(ItemComponents.LORE, l);
+    }
+
+    @Override
+    public net.md_5.bungee.api.chat.BaseComponent[] getDisplayNameComponent() {
+        Text t = work.get(ItemComponents.CUSTOM_NAME);
+        return t == null ? new net.md_5.bungee.api.chat.BaseComponent[0] : net.md_5.bungee.chat.ComponentSerializer.parse(t.toJson());
+    }
+
+    @Override
+    public void setDisplayNameComponent(net.md_5.bungee.api.chat.BaseComponent[] component) {
+        work = work.with(ItemComponents.CUSTOM_NAME, org.domi.furnace.compat.paper.BungeeChat.toText(component));
+    }
+
+    @Override
+    public List<net.md_5.bungee.api.chat.BaseComponent[]> getLoreComponents() {
+        List<Text> l = loreSlot();
+        if (l == null) return null;
+        List<net.md_5.bungee.api.chat.BaseComponent[]> out = new ArrayList<>(l.size());
+        for (Text t : l) out.add(net.md_5.bungee.chat.ComponentSerializer.parse(t.toJson()));
+        return out;
+    }
+
+    /** Paper: null 이면 지우고, 빈 목록이면 빈 설명 칸(null 줄은 빈 글). */
+    @Override
+    public void setLoreComponents(List<net.md_5.bungee.api.chat.BaseComponent[]> lore) {
+        checkLoreLines(lore);
+        emptyLore = lore != null && lore.isEmpty();
+        if (lore == null) {
+            work = work.without(ItemComponents.LORE);
+            return;
+        }
+        List<Text> l = new ArrayList<>(lore.size());
+        for (net.md_5.bungee.api.chat.BaseComponent[] line : lore) l.add(line == null ? Text.empty() : org.domi.furnace.compat.paper.BungeeChat.toText(line));
         work = work.with(ItemComponents.LORE, l);
     }
 
@@ -370,7 +472,11 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
     }
 
     @Override
-    public CraftMetaItem clone() { return create(kind(), work, EnumSet.copyOf(flags), pdc.copy()); }
+    public CraftMetaItem clone() {
+        CraftMetaItem c = create(kind(), work, EnumSet.copyOf(flags), pdc.copy());
+        c.emptyLore = emptyLore;
+        return c;
+    }
 
     /**
      * 다른 종류의 메타로 옮긴다(Paper CraftItemFactory#asMetaFor). 같은 종류면 자기 자신. 일반 메타로 옮길 때는 지금 종류가 맡던 값을 버리고,

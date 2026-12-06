@@ -363,6 +363,9 @@ public final class PluginHost implements Furnace {
     }
 
     @Override
+    public List<UUID> savedPlayerIdsNow() { return org.domi.furnace.server.entity.PlayerData.datIds(core.world().worldDir()); }
+
+    @Override
     public java.util.concurrent.CompletableFuture<List<org.domi.furnace.api.entity.OfflinePlayer>> knownPlayers() {
         RegionFuture<List<org.domi.furnace.api.entity.OfflinePlayer>> out = new RegionFuture<>();
         org.domi.furnace.server.entity.PlayerData.io().execute(() -> {

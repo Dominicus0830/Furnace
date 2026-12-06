@@ -83,6 +83,8 @@ public final class Bukkit {
     @Deprecated
     public static OfflinePlayer getOfflinePlayer(String name) { return s().getOfflinePlayer(name); }
 
+    public static OfflinePlayer[] getOfflinePlayers() { return s().getOfflinePlayers(); }
+
     public static java.util.Set<OfflinePlayer> getOperators() { return s().getOperators(); }
 
     public static boolean getOnlineMode() { return s().getOnlineMode(); }

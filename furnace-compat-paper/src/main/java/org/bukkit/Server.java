@@ -92,6 +92,9 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     @Deprecated
     org.bukkit.OfflinePlayer getOfflinePlayer(String name);
 
+    /** 저장 데이터(&lt;uuid&gt;.dat)가 있는 모든 플레이어와 접속자(Paper — 디렉터리를 이 스레드에서 읽는다). */
+    org.bukkit.OfflinePlayer[] getOfflinePlayers();
+
     /** ops.json 의 모든 플레이어. */
     java.util.Set<org.bukkit.OfflinePlayer> getOperators();
 

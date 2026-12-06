@@ -55,6 +55,26 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     /** 시험용: "한 번만" 기록을 비운다. */
     public static void resetUuidChangeWarning() { UUID_CHANGE_WARNED.set(false); }
 
+    // ---- 접속 기록(Paper CraftPlayer firstPlayed·lastPlayed·hasPlayedBefore 필드, ServerPlayer.loginTime, lastSaveTime)
+
+    @Override
+    public boolean isConnected() { return handle.isOnline(); }
+
+    @Override
+    public boolean hasPlayedBefore() { return handle.hasPlayedBefore(); }
+
+    @Override
+    public long getFirstPlayed() { return handle.firstPlayed(); }
+
+    @Override
+    public long getLastPlayed() { return handle.lastPlayed(); }
+
+    @Override
+    public long getLastLogin() { return handle.lastLogin(); }
+
+    @Override
+    public long getLastSeen() { return handle.lastSeen(); }
+
     /** 호환 모듈 전용 — 이 플레이어의 Furnace 핸들(접속 동안 같다). */
     @Override
     public org.domi.furnace.api.entity.Player furnaceHandle() { return handle; }

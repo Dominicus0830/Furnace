@@ -106,6 +106,21 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public boolean isOnline() { return !p.isDisconnected(); }
 
     @Override
+    public long firstPlayed() { return p.firstPlayed; }
+
+    @Override
+    public long lastPlayed() { return p.lastPlayed; }
+
+    @Override
+    public boolean hasPlayedBefore() { return p.hasPlayedBefore; }
+
+    @Override
+    public long lastLogin() { return p.loginTime; }
+
+    @Override
+    public long lastSeen() { return isOnline() ? System.currentTimeMillis() : p.lastSaveTime; }
+
+    @Override
     public Location location() { return new Location(p.dimension(), p.x(), p.y(), p.z(), p.yaw(), p.pitch()); }
 
     @Override

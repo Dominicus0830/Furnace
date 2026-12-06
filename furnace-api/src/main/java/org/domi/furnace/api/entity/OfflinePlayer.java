@@ -48,6 +48,16 @@ public interface OfflinePlayer {
     default PersistentDataView persistentDataNow() { throw new UnsupportedOperationException("persistentDataNow"); }
 
     /**
+     * 저장 파일의 접속 기록(Paper CraftOfflinePlayer 와 같은 규칙). 접속 중이어도 파일을 본다 — 지금 값은 {@link Player} 쪽에 있다.
+     * 파일이 없거나 읽지 못하면 {@code saved} 가 false 이고 시각은 모두 0. 묶음에 시각이 없으면 파일(&lt;uuid&gt;.dat)을 마지막으로 고친 때.
+     * <p>**이 스레드에서 파일을 읽는다(블로킹 IO)** — Paper 도 같다.
+     */
+    default PlayHistory playHistoryNow() { throw new UnsupportedOperationException("playHistoryNow"); }
+
+    /** {@link #playHistoryNow()} 결과(밀리초). */
+    record PlayHistory(boolean saved, long firstPlayed, long lastPlayed, long lastLogin, long lastSeen) {}
+
+    /**
      * 영속 데이터를 고친다. 접속 중이면 그 플레이어를 가진 스레드에서 고치고, 아니면 파일을 읽고 고쳐 쓴다(이전 파일은 .dat_old).
      *
      * <p>데이터 파일이 없는 플레이어는 파일을 만들면 손상 파일이 되므로 만들지 않고 false 로 끝난다.
