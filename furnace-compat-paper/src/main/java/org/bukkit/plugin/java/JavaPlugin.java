@@ -31,6 +31,9 @@ import org.domi.furnace.compat.paper.PluginLoaders;
 public abstract class JavaPlugin extends PluginBase {
 
     private final PluginInit init;
+    /** Paper: 수명주기 관리자 — onEnable 이 끝나면 등록이 닫힌다. */
+    private final io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> lifecycleEventManager =
+            org.domi.furnace.compat.lifecycle.PluginLifecycleManager.forPlugin(this);
     private FileConfiguration newConfig;
     private File configFile;
 
@@ -50,6 +53,9 @@ public abstract class JavaPlugin extends PluginBase {
     /** Paper: plugin.yml 플러그인의 pluginMeta 는 설명 파일 그 자체. */
     @Override
     public final io.papermc.paper.plugin.configuration.PluginMeta getPluginMeta() { return init.description(); }
+
+    @Override
+    public final io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> getLifecycleManager() { return lifecycleEventManager; }
 
     @Override
     public FileConfiguration getConfig() {

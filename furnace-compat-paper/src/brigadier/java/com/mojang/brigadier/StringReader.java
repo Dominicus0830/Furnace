@@ -99,4 +99,68 @@ public class StringReader implements ImmutableStringReader {
         if (!canRead() || peek() != c) throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerExpectedSymbol().createWithContext(this, String.valueOf(c));
         skip();
     }
+
+    private String readNumber() {
+        int start = cursor;
+        while (canRead() && isAllowedNumber(peek())) skip();
+        return string.substring(start, cursor);
+    }
+
+    public int readInt() throws CommandSyntaxException {
+        int start = cursor;
+        String n = readNumber();
+        if (n.isEmpty()) throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerExpectedInt().createWithContext(this);
+        try {
+            return Integer.parseInt(n);
+        } catch (NumberFormatException e) {
+            cursor = start;
+            throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerInvalidInt().createWithContext(this, n);
+        }
+    }
+
+    public long readLong() throws CommandSyntaxException {
+        int start = cursor;
+        String n = readNumber();
+        if (n.isEmpty()) throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerExpectedLong().createWithContext(this);
+        try {
+            return Long.parseLong(n);
+        } catch (NumberFormatException e) {
+            cursor = start;
+            throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerInvalidLong().createWithContext(this, n);
+        }
+    }
+
+    public double readDouble() throws CommandSyntaxException {
+        int start = cursor;
+        String n = readNumber();
+        if (n.isEmpty()) throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerExpectedDouble().createWithContext(this);
+        try {
+            return Double.parseDouble(n);
+        } catch (NumberFormatException e) {
+            cursor = start;
+            throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerInvalidDouble().createWithContext(this, n);
+        }
+    }
+
+    public float readFloat() throws CommandSyntaxException {
+        int start = cursor;
+        String n = readNumber();
+        if (n.isEmpty()) throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerExpectedFloat().createWithContext(this);
+        try {
+            return Float.parseFloat(n);
+        } catch (NumberFormatException e) {
+            cursor = start;
+            throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerInvalidFloat().createWithContext(this, n);
+        }
+    }
+
+    public boolean readBoolean() throws CommandSyntaxException {
+        int start = cursor;
+        String value = readString();
+        if (value.isEmpty()) throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerExpectedBool().createWithContext(this);
+        if (value.equals("true")) return true;
+        if (value.equals("false")) return false;
+        cursor = start;
+        throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.readerInvalidBool().createWithContext(this, value);
+    }
 }

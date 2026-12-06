@@ -65,6 +65,16 @@ public final class CompatFormat implements PluginFormat {
         if (groups.contains("brigadier")) net.minecraft.commands.BrigadierExceptions.furnaceInstall();
     }
 
+    /** 호환 계층에서 Brigadier 가 보이는가(묶음이 공유 로더에 붙었거나 시험 classpath). */
+    private static boolean brigadierVisible() {
+        try {
+            Class.forName("com.mojang.brigadier.CommandDispatcher", false, CompatFormat.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
     /** Bukkit {@code load: STARTUP} — Paper 는 월드를 만들기 전에 켠다(paper-plugin.yml 의 {@code load} 도 같은 값). */
     @Override
     public boolean enablesBeforeWorlds(PluginDescription description) {
@@ -95,6 +105,24 @@ public final class CompatFormat implements PluginFormat {
         org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
         org.bukkit.craftbukkit.util.permissions.CraftDefaultPermissions.registerCorePermissions();
         if (createdPlugin && !CustomPermissions.beforePlugins()) CustomPermissions.load(org.bukkit.Bukkit.getServer());
+        if (createdPlugin) fireCommandsEvent(server);
+    }
+
+    /**
+     * Paper MinecraftServer: 플러그인을 다 켠 뒤(도움말 목록·ServerLoadEvent 앞) 일반 플러그인 주인의 LifecycleEvents.COMMANDS 를 INITIAL 로 부른다.
+     * 처리기가 없으면 Brigadier 를 건드리지 않는다. Brigadier 묶음이 없으면(플러그인이 Brigadier 를 참조하지 않음) 건너뛰고 알린다.
+     */
+    private void fireCommandsEvent(org.domi.furnace.api.Furnace server) {
+        var type = io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS;
+        if (!org.domi.furnace.compat.lifecycle.LifecycleRunner.hasHandlers(type)) return;
+        if (!brigadierVisible()) {
+            LOG.warn(CompatLang.t("compat.brigadier-missing", type.name(), org.domi.furnace.compat.lifecycle.LifecycleRunner.ownerNames(type)));
+            return;
+        }
+        try (var ignored = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
+            org.domi.furnace.compat.lifecycle.LifecycleRunner.callReloadableRegistrarEvent(type, new org.domi.furnace.compat.command.BrigadierCommands(server),
+                    org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL);
+        }
     }
 
     /** 기본 월드의 Bukkit 생성기·공급자(T-219, bukkit.yml worlds.<이름>.generator 자리). */
