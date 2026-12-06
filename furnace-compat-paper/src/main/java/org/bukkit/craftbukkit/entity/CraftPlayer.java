@@ -79,6 +79,30 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public org.domi.furnace.api.entity.Player furnaceHandle() { return handle; }
 
+    // ---- 리스폰 지점(Paper CraftPlayer)
+
+    @Override
+    @Deprecated
+    public org.bukkit.Location getBedSpawnLocation() { return getRespawnLocation(); }
+
+    /** Paper: 지금 되살아날 자리(침대·정박기 둘레, 충전은 쓰지 않는다). 지점이 없거나 블록이 없어졌으면 null. */
+    @Override
+    public org.bukkit.Location getRespawnLocation() { return handle.respawnLocationNow().map(Compat::location).orElse(null); }
+
+    @Override
+    @Deprecated
+    public void setBedSpawnLocation(org.bukkit.Location location) { setBedSpawnLocation(location, false); }
+
+    @Override
+    @Deprecated
+    public void setBedSpawnLocation(org.bukkit.Location location, boolean override) { setRespawnLocation(location, override); }
+
+    @Override
+    public void setRespawnLocation(org.bukkit.Location location) { setRespawnLocation(location, false); }
+
+    @Override
+    public void setRespawnLocation(org.bukkit.Location location, boolean force) { handle.setRespawnPoint(Compat.location(location), force); }
+
     @Override
     public void furnaceHandle(org.domi.furnace.api.entity.Entity fresh) {
         if (fresh != handle) throw new IllegalArgumentException("the player handle does not change while connected");

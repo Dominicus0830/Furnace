@@ -124,6 +124,81 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public Location location() { return new Location(p.dimension(), p.x(), p.y(), p.z(), p.yaw(), p.pitch()); }
 
     @Override
+    public RespawnPoint respawnPoint() {
+        var v = p.vitals();
+        int[] rp = v.respawnPos();
+        return rp == null ? null : new RespawnPoint(v.respawnDimension(), rp[0], rp[1], rp[2], v.respawnAngle(), v.respawnForced());
+    }
+
+    @Override
+    public boolean setRespawnPoint(Location at, boolean forced) {
+        // Paper CraftPlayer#setRespawnLocation: null 이면 지우기(강제 아님), 아니면 그 월드·칸·yaw, 알림 없음, 까닭 PLUGIN
+        var cause = org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLUGIN;
+        if (at == null) return p.vitals().setRespawnPosition(null, null, 0.0F, forced, false, cause);
+        return p.vitals().setRespawnPosition(at.world(), new int[] {at.blockX(), at.blockY(), at.blockZ()}, at.yaw(), forced, false, cause);
+    }
+
+    /** 리스폰 자리를 보는 동기 대기 한도(주인 region 이 멈췄거나 서버가 멈출 때 영원히 서 있지 않게). */
+    private static final long RESPAWN_LOOKUP_SECONDS = 30;
+
+    @Override
+    public java.util.Optional<Location> respawnLocationNow() {
+        RespawnPoint rp = respawnPoint();
+        if (rp == null) return java.util.Optional.empty();
+        var target = host.core().world(rp.dimension());
+        if (target == null) return java.util.Optional.empty();
+        var pos = new org.domi.furnace.server.block.Pos(rp.x(), rp.y(), rp.z());
+        java.util.function.Function<org.domi.furnace.server.block.ChunkLevel, org.domi.furnace.server.world.RespawnFinder.Spot> find =
+                level -> org.domi.furnace.server.world.RespawnFinder.findRespawnAndUseSpawnBlock(level, pos, rp.angle(), rp.forced(), true);
+        org.domi.furnace.server.world.RespawnFinder.Spot spot;
+        if (org.domi.furnace.server.world.Regionizer.isRegionWorkerThread() || org.domi.furnace.server.sched.GlobalThread.isGlobalThread()) {
+            // region·전역 스레드는 남을 기다리면 서로 기다릴 수 있다 — 둘레 3×3 청크를 빌려 이 스레드에서 본다. 전역 스레드는 빌림 구간을 열고
+            // (이미 열렸으면 겹쳐) 끝나면 돌려준다.
+            try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
+                spot = borrowedRespawnSpot(target, rp, find);
+            }
+        } else {
+            java.util.concurrent.CompletableFuture<org.domi.furnace.server.world.RespawnFinder.Spot> f = new java.util.concurrent.CompletableFuture<>();
+            org.domi.furnace.server.world.RespawnFinder.Spot[] out = new org.domi.furnace.server.world.RespawnFinder.Spot[1];
+            target.completeTravel(new org.domi.furnace.server.entity.PortalTravel(target.dimension(), rp.x(), rp.z(), 0, 2, level -> {
+                out[0] = find.apply(level);
+                return null;
+            }), (level, t) -> f.complete(out[0]));
+            try {
+                spot = f.get(RESPAWN_LOOKUP_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (java.util.concurrent.TimeoutException | java.util.concurrent.ExecutionException e) {
+                throw new IllegalStateException("could not read the respawn point " + rp, e);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("interrupted while reading the respawn point", e);
+            }
+        }
+        return spot == null ? java.util.Optional.empty() : java.util.Optional.of(new Location(rp.dimension(), spot.x(), spot.y(), spot.z(), spot.yaw(), 0.0F));
+    }
+
+    /** 둘레 3×3 청크를 이 스레드로 빌려 리스폰 자리를 본다. 한 region 이어야 한 레벨로 읽힌다 — 빌릴 수 없거나 올라와 있지 않은 둘레(주인 없음)는 IllegalStateException. */
+    private static org.domi.furnace.server.world.RespawnFinder.Spot borrowedRespawnSpot(org.domi.furnace.server.world.World target, RespawnPoint rp,
+            java.util.function.Function<org.domi.furnace.server.block.ChunkLevel, org.domi.furnace.server.world.RespawnFinder.Spot> find) {
+        int cx = rp.x() >> 4, cz = rp.z() >> 4;
+        org.domi.furnace.server.world.Region owner = null;
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                org.domi.furnace.server.world.Region r = org.domi.furnace.server.world.RegionBorrow.claimChunk(target, cx + dx, cz + dz)
+                        ? target.regionizer().ownerOf(cx + dx, cz + dz) : null;
+                if (r == null || (owner != null && r != owner)) {
+                    throw new IllegalStateException("the respawn point " + rp + " is not loaded or is in another region that this thread cannot borrow now - "
+                            + "read it from a thread outside the server ticks or from that region");
+                }
+                owner = r;
+            }
+        }
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) owner.chunkAtBlocking(new org.domi.furnace.server.world.ChunkPos(cx + dx, cz + dz));
+        }
+        return find.apply(owner.level());
+    }
+
+    @Override
     public org.domi.furnace.api.world.Aabb boundingBox() { return ApiBoxes.of(p.boundingBox()); }
 
     @Override

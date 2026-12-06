@@ -267,6 +267,36 @@ final class Mappings {
                 }, (f, b) -> {
                     if (!b.getMessage().equals(f.message())) b.setMessage(f.message());
                 });
+        // 리스폰 지점 바뀜(Paper ServerPlayer.setRespawnPosition): Bukkit PlayerSpawnChangeEvent 가 다 돈 뒤 Paper PlayerSetSpawnEvent — 서버가 두 이벤트를 차례로 낸다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.class, org.bukkit.event.player.PlayerSpawnChangeEvent.class,
+                f -> new org.bukkit.event.player.PlayerSpawnChangeEvent(p(f.player()), Compat.location(f.newSpawn()), f.isForced(),
+                        org.bukkit.event.player.PlayerSpawnChangeEvent.Cause.valueOf(f.cause().name())),
+                (f, b) -> {
+                    var l = spawnLocation(b.getNewSpawn(), f.newSpawn());
+                    if (!java.util.Objects.equals(l, f.newSpawn())) f.setNewSpawn(l);
+                    if (b.isForced() != f.isForced()) f.setForced(b.isForced());
+                }, (f, b) -> {
+                    if (!java.util.Objects.equals(spawnLocation(b.getNewSpawn(), f.newSpawn()), f.newSpawn())) b.setNewSpawn(Compat.location(f.newSpawn()));
+                    if (b.isForced() != f.isForced()) b.setForced(f.isForced());
+                });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerSetSpawnEvent.class, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerSetSpawnEvent(p(f.player()),
+                        com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.valueOf(f.cause().name()), Compat.location(f.location()), f.isForced(),
+                        f.notifyPlayer(), f.notification() == null ? null : AdventureBridge.component(f.notification())),
+                (f, b) -> {
+                    var l = spawnLocation(b.getLocation(), f.location());
+                    if (!java.util.Objects.equals(l, f.location())) f.setLocation(l);
+                    if (b.isForced() != f.isForced()) f.setForced(b.isForced());
+                    if (b.willNotifyPlayer() != f.notifyPlayer()) f.setNotifyPlayer(b.willNotifyPlayer());
+                    var n = b.getNotification() == null ? null : AdventureBridge.text(b.getNotification());
+                    if (!java.util.Objects.equals(n, f.notification())) f.setNotification(n);
+                }, (f, b) -> {
+                    if (!java.util.Objects.equals(spawnLocation(b.getLocation(), f.location()), f.location())) b.setLocation(Compat.location(f.location()));
+                    if (b.isForced() != f.isForced()) b.setForced(f.isForced());
+                    if (b.willNotifyPlayer() != f.notifyPlayer()) b.setNotifyPlayer(f.notifyPlayer());
+                    var n = b.getNotification() == null ? null : AdventureBridge.text(b.getNotification());
+                    if (!java.util.Objects.equals(n, f.notification())) b.setNotification(f.notification() == null ? null : AdventureBridge.component(f.notification()));
+                });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerLevelChangeEvent.class, org.bukkit.event.player.PlayerLevelChangeEvent.class,
                 f -> new org.bukkit.event.player.PlayerLevelChangeEvent(p(f.player()), f.oldLevel(), f.newLevel()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerExpChangeEvent.class, org.bukkit.event.player.PlayerExpChangeEvent.class,
@@ -276,6 +306,14 @@ final class Mappings {
                 }, (f, b) -> {
                     if (b.getAmount() != f.amount()) b.setAmount(f.amount());
                 });
+    }
+
+    /** 리스폰 지점 Bukkit 위치 → Furnace 위치. 월드가 없으면 Paper 처럼 원래 차원에 그 좌표. null 이면 null. */
+    private static org.domi.furnace.api.world.Location spawnLocation(org.bukkit.Location b, org.domi.furnace.api.world.Location before) {
+        if (b == null) return null;
+        if (b.getWorld() != null) return Compat.location(b);
+        String dim = before != null ? before.world() : "minecraft:overworld";
+        return new org.domi.furnace.api.world.Location(dim, b.getX(), b.getY(), b.getZ(), b.getYaw(), b.getPitch());
     }
 
     private static void registerWorld() {

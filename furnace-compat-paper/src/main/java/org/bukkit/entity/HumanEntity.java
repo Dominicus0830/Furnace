@@ -7,6 +7,9 @@ import org.bukkit.inventory.PlayerInventory;
 
 public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder {
 
+    /** 리스폰 지점 칸(블록이 있는지는 보지 않는다). 없거나 그 차원이 없으면 null. */
+    org.bukkit.Location getPotentialBedLocation();
+
     @Override
     PlayerInventory getInventory();
 

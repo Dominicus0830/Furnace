@@ -249,6 +249,15 @@ public interface GameEvents {
 
     int POTION_CANCEL = -1;
 
+    /**
+     * 리스폰 지점이 바뀌기 직전(Paper ServerPlayer.setRespawnPosition): PlayerSpawnChangeEvent 를 다 돈 뒤 그 결과로 PlayerSetSpawnEvent.
+     * 취소면 null, 아니면 적용할 최종 값(dimension·pos 가 null 이면 지운다).
+     */
+    default SpawnChange playerSetSpawn(Player p, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause, SpawnChange change) { return change; }
+
+    /** 리스폰 지점 변경 값. pos 가 null 이면 지운다. notification 이 null 이면 알리지 않는다. */
+    record SpawnChange(String dimension, int[] pos, float angle, boolean forced, boolean notifyPlayer, org.domi.furnace.api.text.Text notification) {}
+
     /** 엔티티 자세가 바뀌기 직전(Paper Entity#setPose 의 EntityPoseChangeEvent, 취소 없음). pose 는 바닐라 Pose 번호. */
     default void entityPoseChange(Entity e, int pose) {}
 

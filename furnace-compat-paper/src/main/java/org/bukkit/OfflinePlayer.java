@@ -49,6 +49,13 @@ public interface OfflinePlayer extends ServerOperator, org.bukkit.entity.AnimalT
 
     long getLastSeen();
 
+    /** 옛 이름 — {@link #getRespawnLocation()} 와 같다. */
+    @Deprecated
+    Location getBedSpawnLocation();
+
+    /** 저장 파일의 리스폰 지점(블록이 있는지는 보지 않는다). 없으면 null. 접속 중인 플레이어는 지금 되살아날 자리. */
+    Location getRespawnLocation();
+
     // ---- 통계(Paper OfflinePlayer — 접속 중이면 지금 통계, 아니면 저장 파일을 읽고 쓴다)
 
     void incrementStatistic(org.bukkit.Statistic statistic);

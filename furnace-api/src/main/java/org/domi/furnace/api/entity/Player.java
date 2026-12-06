@@ -14,6 +14,25 @@ import org.domi.furnace.api.world.Location;
 
 public interface Player extends CommandSender, LivingEntity {
 
+    /** 리스폰 지점(저장된 그대로 — 침대·정박기가 아직 있는지는 보지 않는다). angle 은 리스폰 때 바라볼 방향. */
+    record RespawnPoint(String dimension, int x, int y, int z, float angle, boolean forced) {}
+
+    /** 지금 리스폰 지점. 없으면 null(월드 스폰에서 되살아난다). 아무 스레드. */
+    default RespawnPoint respawnPoint() { throw new UnsupportedOperationException("respawnPoint"); }
+
+    /**
+     * 지금 죽으면 되살아날 자리(Paper getRespawnLocation): 리스폰 지점의 침대·충전된 정박기 둘레의 설 자리, 강제 지점이면 그 칸 — 정박기 충전은 쓰지 않는다.
+     * 리스폰 지점이 없거나 그 블록이 없어졌으면 empty. 그 둘레 청크를 동기로 본다(없으면 불러온다). region·전역 스레드에서는 그 region 을 빌려 보고,
+     * 빌릴 수 없으면 IllegalStateException.
+     */
+    default java.util.Optional<org.domi.furnace.api.world.Location> respawnLocationNow() { throw new UnsupportedOperationException("respawnLocationNow"); }
+
+    /**
+     * 리스폰 지점을 바꾼다(Paper setRespawnLocation — 까닭 PLUGIN 으로 PlayerSpawnChangeEvent·PlayerSetSpawnEvent, 알림 없음). at 의 칸 좌표·yaw 를 쓴다.
+     * null 이면 지운다. 처리기가 취소하면 false.
+     */
+    default boolean setRespawnPoint(org.domi.furnace.api.world.Location at, boolean forced) { throw new UnsupportedOperationException("setRespawnPoint"); }
+
     @Override
     UUID uniqueId();
 

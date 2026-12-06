@@ -25,6 +25,16 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
     /** 호환 모듈 전용 — 지금 끼워진 권한 계산 객체(권한 플러그인이 바꿨을 수 있다). */
     public PermissibleBase permissible() { return perm; }
 
+    /** Paper CraftHumanEntity#getPotentialBedLocation: 리스폰 지점 칸 그대로(블록은 보지 않는다), 그 차원이 없으면 null. */
+    @Override
+    public org.bukkit.Location getPotentialBedLocation() {
+        if (!(furnaceHandle() instanceof org.domi.furnace.api.entity.Player fp)) return null;
+        var rp = fp.respawnPoint();
+        if (rp == null) return null;
+        org.bukkit.World w = org.domi.furnace.compat.paper.Compat.world(rp.dimension());
+        return w == null ? null : new org.bukkit.Location(w, rp.x(), rp.y(), rp.z());
+    }
+
     @Override
     public net.minecraft.world.entity.player.Player getHandle() { return (net.minecraft.world.entity.player.Player) super.getHandle(); }
 

@@ -43,9 +43,9 @@ public class RespawnAnchorBlock extends org.domi.furnace.server.block.BlockBehav
             explode(level, pos, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.of(player.handle(), org.domi.furnace.api.event.cause.CauseEntry.USE) : null);
             return InteractionResult.CONSUME;
         }
-        // 리스폰 지점이 이 칸이 아니면 정하고(메시지) set_spawn 소리
+        // 리스폰 지점이 이 칸이 아니면 정하고(메시지) set_spawn 소리. 플러그인이 취소하면 FAIL(Paper)
         if (!player.respawnPointIs(level.dimension(), pos)) {
-            player.setRespawnPosition(level.dimension(), pos, 0.0F, false, true);
+            if (!player.setRespawnPosition(level.dimension(), pos, 0.0F, false, true, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.RESPAWN_ANCHOR)) return InteractionResult.FAIL;
             level.playSound(null, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, "minecraft:block.respawn_anchor.set_spawn", "blocks", 1.0F, 1.0F);
             return InteractionResult.SUCCESS;
         }

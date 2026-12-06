@@ -5,7 +5,7 @@ org/bukkit/craftbukkit/CraftChunkSnapshot 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftJukeboxSong 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftLootTable 3 f194764577ad1c53
 org/bukkit/craftbukkit/CraftMusicInstrument 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/CraftOfflinePlayer 33 2cb4d0f745e210e8
+org/bukkit/craftbukkit/CraftOfflinePlayer 35 f199d9f258a57d3c
 org/bukkit/craftbukkit/CraftOfflinePlayer$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftParticle 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry 6 2561a56062a208ed
@@ -436,7 +436,7 @@ org/bukkit/craftbukkit/entity/CraftGuardian 104 b06e97e9970d76e9
 org/bukkit/craftbukkit/entity/CraftHanging 81 76915100b2ef3a70
 org/bukkit/craftbukkit/entity/CraftHoglin 104 b06e97e9970d76e9
 org/bukkit/craftbukkit/entity/CraftHorse 105 01b7921d24729bca
-org/bukkit/craftbukkit/entity/CraftHumanEntity 103 f682a8979df0040e
+org/bukkit/craftbukkit/entity/CraftHumanEntity 104 3231112acf3d00ce
 org/bukkit/craftbukkit/entity/CraftHusk 104 b06e97e9970d76e9
 org/bukkit/craftbukkit/entity/CraftIllager 104 b06e97e9970d76e9
 org/bukkit/craftbukkit/entity/CraftIllusioner 104 b06e97e9970d76e9
@@ -480,7 +480,7 @@ org/bukkit/craftbukkit/entity/CraftPiglin 104 b06e97e9970d76e9
 org/bukkit/craftbukkit/entity/CraftPiglinAbstract 104 b06e97e9970d76e9
 org/bukkit/craftbukkit/entity/CraftPiglinBrute 104 b06e97e9970d76e9
 org/bukkit/craftbukkit/entity/CraftPillager 104 b06e97e9970d76e9
-org/bukkit/craftbukkit/entity/CraftPlayer 275 eb71819e6215ab06
+org/bukkit/craftbukkit/entity/CraftPlayer 282 fc1ff8ff5b909824
 org/bukkit/craftbukkit/entity/CraftPlayer$2 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftPolarBear 104 b06e97e9970d76e9
 org/bukkit/craftbukkit/entity/CraftProjectile 93 5b6045bc1d945255
