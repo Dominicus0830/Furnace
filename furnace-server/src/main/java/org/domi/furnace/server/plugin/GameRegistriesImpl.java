@@ -201,6 +201,11 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public org.domi.furnace.api.text.Text itemDisplayName(org.domi.furnace.api.item.ItemStack stack) {
+        return org.domi.furnace.server.item.ItemNames.displayName(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack));
+    }
+
+    @Override
     public String blockEntityType(String block) {
         var blocks = org.domi.furnace.server.block.Blocks.get();
         int b = blocks.block(normalize(block));

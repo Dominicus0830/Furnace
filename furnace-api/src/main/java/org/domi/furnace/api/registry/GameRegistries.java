@@ -63,6 +63,12 @@ public interface GameRegistries {
     default int itemUseDuration(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemUseDuration"); }
 
     /**
+     * 스택의 표시 이름(바닐라 ItemStack.getDisplayName): 대괄호로 감싼 이름(붙인 이름이면 기울임), 빈 스택이 아니면 희귀도 색과 show_item 호버.
+     * 이름은 custom_name → item_name → 아이템 이름(이름 있는 플레이어 머리·제목 있는 다 쓴 책·스택에 따라 다른 번역 키).
+     */
+    default org.domi.furnace.api.text.Text itemDisplayName(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemDisplayName"); }
+
+    /**
      * 월드젠 레지스트리(minecraft:worldgen/configured_feature · placed_feature · structure)의 항목 id 별 연결 정보(id 순). NMS 호환용.
      * configured_feature·structure 는 그 항목의 "type"(예: minecraft:tree), placed_feature 는 가리키는 configured_feature id(안에 직접 적었으면 빈 문자열).
      * 모르는 레지스트리면 빈 맵.

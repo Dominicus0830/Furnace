@@ -120,9 +120,19 @@ public final class CraftItemFactory implements ItemFactory {
         return new UnsupportedFeature("ItemFactory#enchantItem / enchantWithLevels", "the compat adapter cannot call the server's enchanting logic yet");
     }
 
+    /** Paper: 서버 언어(en_us)로 편 번역 키(Language.getOrDefault(Item.getDescriptionId(stack))) — 붙인 이름은 보지 않는다. */
     @Override
     public String getI18NDisplayName(ItemStack item) {
-        throw new UnsupportedFeature("ItemFactory#getI18NDisplayName", "the compat adapter has no translation table");
+        String key = org.domi.furnace.compat.paper.ItemTranslationKeys.of(item.asFurnace());
+        String s = org.domi.furnace.api.text.Translators.translate(key, org.domi.furnace.api.text.Translators.SERVER_LOCALE);
+        return s != null ? s : key;
+    }
+
+    /** Paper: 바닐라 ItemStack.getDisplayName([이름], 희귀도 색, show_item 호버)을 Adventure 로. */
+    @Override
+    public net.kyori.adventure.text.Component displayName(ItemStack itemStack) {
+        return org.domi.furnace.compat.paper.AdventureBridge.component(
+                org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().itemDisplayName(itemStack.isEmpty() ? org.domi.furnace.api.item.ItemStack.EMPTY : itemStack.asFurnace()));
     }
 
     @Override

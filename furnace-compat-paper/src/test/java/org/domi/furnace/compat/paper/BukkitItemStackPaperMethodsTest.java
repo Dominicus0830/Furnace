@@ -177,6 +177,26 @@ class BukkitItemStackPaperMethodsTest {
         assertNotNull(unsafe.colorDownsamplingGsonComponentSerializer());
     }
 
+    @Test
+    void displayNames() {
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+        var d = sword.displayName();
+        assertTrue(d instanceof net.kyori.adventure.text.TranslatableComponent t && t.key().equals("chat.square_brackets"));
+        assertEquals(net.kyori.adventure.text.format.NamedTextColor.WHITE, d.color());
+        assertNotNull(d.hoverEvent(), "빈 스택이 아니면 show_item 호버");
+        sword.addUnsafeEnchantment(Enchantment.SHARPNESS, 1);
+        assertEquals(net.kyori.adventure.text.format.NamedTextColor.AQUA, sword.displayName().color());
+
+        assertEquals("Diamond Sword", sword.getI18NDisplayName());
+        sword.editMeta(m -> m.setDisplayName("Blade"));
+        assertEquals("Diamond Sword", sword.getI18NDisplayName(), "붙인 이름은 보지 않는다");
+        assertEquals("Lingering Potion of Swiftness",
+                withComponent("minecraft:lingering_potion", "minecraft:potion_contents", "{potion:\"minecraft:strong_swiftness\"}").getI18NDisplayName());
+        assertEquals("Air", ItemStack.empty().getI18NDisplayName());
+        assertNull(ItemStack.empty().displayName().hoverEvent());
+        assertNotSame(sword, sword.ensureServerConversions());
+    }
+
     private static ItemStack withComponent(String item, String component, String snbt) {
         return CompatItems.copyOf(new org.domi.furnace.api.item.ItemStack(item, 1, Map.of(component, snbt), Set.of()));
     }
