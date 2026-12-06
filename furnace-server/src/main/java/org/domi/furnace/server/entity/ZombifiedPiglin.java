@@ -1,6 +1,7 @@
 // 바닐라 ZombifiedPiglin: 불에 면역인 중립 좀비. 맞으면 화나서(속도 +0.05) 같은 종류에게 알리고 함께 쫓는다. 황금 검을 든다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.UUID;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
@@ -79,20 +80,20 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
         double d = attributeValue(Attribute.FOLLOW_RANGE);
         var box = boundingBox().inflate(d, 10.0, d);
         for (var other : level.getEntitiesOfClass(ZombifiedPiglin.class, box, e -> e != this && e.getTarget() == null)) {
-            if (!other.isAlliedTo(getTarget())) other.setTarget(getTarget());
+            if (!other.isAlliedTo(getTarget())) other.setTarget(getTarget(), TargetReason.TARGET_ATTACKED_NEARBY_ENTITY, true);
         }
     }
 
     private void playAngerSound() { playSound("entity.zombified_piglin.angry", getSoundVolume() * 2.0F, getVoicePitch() * 1.8F); }
 
     @Override
-    public boolean setTarget(Targetable t) {
+    public boolean setTarget(Targetable t, TargetReason reason, boolean fireEvent) {
         if (getTarget() == null && t != null) {
             playFirstAngerSoundIn = 0 + random.nextInt(2);   // UniformInt.of(0, 1)
             ticksUntilNextAlert = 4 + random.nextInt(3);
         }
         if (t instanceof Player p) setLastHurtByPlayer(p);
-        return super.setTarget(t);
+        return super.setTarget(t, reason, fireEvent);
     }
 
     @Override public void startPersistentAngerTimer() { setRemainingPersistentAngerTime(20 + random.nextInt(20)); }

@@ -9,7 +9,7 @@ import net.minecraft.tags.TagKey;
 
 /**
  * 레지스트리 값 손잡이(Mojang 이름 shim, N0). 태그({@code is(TagKey)}·{@code tags()})는 지금 걸린 태그(데이터 팩 리로드 뒤 값)를 서버에 묻는다.
- * {@code unwrap()}(Either)·{@code canSerializeIn} 은 DataFixerUpper shim 이 없어 두지 않았다. toString 꼴 {@code Reference{ResourceKey[…]=…}}·{@code Direct{…}} 은 바닐라와 같다.
+ * toString 꼴 {@code Reference{ResourceKey[…]=…}}·{@code Direct{…}} 은 바닐라와 같다.
  */
 public interface Holder<T> {
 
@@ -32,6 +32,18 @@ public interface Holder<T> {
     Optional<ResourceKey<T>> unwrapKey();
 
     Kind kind();
+
+    /**
+     * 바닐라 canSerializeIn: 이 손잡이를 그 소유자(레지스트리 묶음)의 이름으로 쓸 수 있는가. Furnace 의 내장·데이터 팩 레지스트리는 서버 하나의 묶음이라
+     * 늘 참이다(바닐라도 같은 서버 레지스트리 문맥이면 참).
+     */
+    default boolean canSerializeIn(HolderOwner<T> owner) { return true; }
+
+    /** 바닐라 unwrap: 이름에 매인 손잡이는 왼쪽(이름), 직접 값은 오른쪽(값). */
+    default com.mojang.datafixers.util.Either<ResourceKey<T>, T> unwrap() {
+        Optional<ResourceKey<T>> k = unwrapKey();
+        return k.isPresent() ? com.mojang.datafixers.util.Either.left(k.get()) : com.mojang.datafixers.util.Either.right(value());
+    }
 
     default String getRegisteredName() { return unwrapKey().map(k -> k.location().toString()).orElse("[unregistered]"); }
 
@@ -84,34 +96,43 @@ public interface Holder<T> {
             this.value = value;
         }
 
-        public ResourceKey<T> key() { return key; }
+        /**
+         * 호환 모듈 전용 — 바닐라 클래스 초기화가 만든 값의 묶이지 않은 손잡이(바닐라 intrusive 손잡이). Furnace 의 내장 레지스트리는 서버 값에 이어져
+         * 그 값을 받지 않으므로 이름에 묶이지 않는다.
+         */
+        public static <T> Reference<T> furnaceIntrusive(T value) { return new Reference<>(null, value); }
+
+        public ResourceKey<T> key() {
+            if (key == null) throw new IllegalStateException("Trying to access unbound value '" + value + "' from registry");
+            return key;
+        }
 
         @Override
         public T value() { return value; }
 
         @Override
-        public boolean isBound() { return true; }
+        public boolean isBound() { return key != null; }
 
         @Override
-        public boolean is(ResourceLocation location) { return key.location().equals(location); }
+        public boolean is(ResourceLocation location) { return key().location().equals(location); }
 
         @Override
-        public boolean is(ResourceKey<T> other) { return key == other; }
+        public boolean is(ResourceKey<T> other) { return key() == other; }
 
         @Override
-        public boolean is(Predicate<ResourceKey<T>> predicate) { return predicate.test(key); }
+        public boolean is(Predicate<ResourceKey<T>> predicate) { return predicate.test(key()); }
 
         @Override
-        public boolean is(Holder<T> other) { return other.is(key); }
+        public boolean is(Holder<T> other) { return other.is(key()); }
 
         @Override
-        public boolean is(TagKey<T> tag) { return org.domi.furnace.compat.nms.NmsTags.isTagged(key, tag); }
+        public boolean is(TagKey<T> tag) { return key != null && org.domi.furnace.compat.nms.NmsTags.isTagged(key, tag); }
 
         @Override
-        public Stream<TagKey<T>> tags() { return org.domi.furnace.compat.nms.NmsTags.tagsOf(key); }
+        public Stream<TagKey<T>> tags() { return key == null ? Stream.of() : org.domi.furnace.compat.nms.NmsTags.tagsOf(key); }
 
         @Override
-        public Optional<ResourceKey<T>> unwrapKey() { return Optional.of(key); }
+        public Optional<ResourceKey<T>> unwrapKey() { return Optional.ofNullable(key); }
 
         @Override
         public Kind kind() { return Kind.REFERENCE; }

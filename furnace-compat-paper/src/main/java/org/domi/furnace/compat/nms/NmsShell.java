@@ -3,6 +3,7 @@ package org.domi.furnace.compat.nms;
 import org.domi.furnace.compat.i18n.CompatLang;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -14,6 +15,7 @@ import org.slf4j.LoggerFactory;
 public final class NmsShell {
     private static final Logger LOG = LoggerFactory.getLogger("Furnace");
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
+    private static final AtomicInteger STATIC_VALUE_FAILURES = new AtomicInteger();
     static final String WHY = "only the shape exists in Furnace yet (full shell, T-260)";
 
     private NmsShell() {}
@@ -41,6 +43,19 @@ public final class NmsShell {
      * 않으므로, 필드가 조용히 null/0 을 주는 대신 클래스 초기화를 실패시킨다. Error 를 돌려주므로 JVM 이 싸지 않고 그대로 낸다(JVMS 5.5) —
      * 첫 번부터 {@link NoClassDefFoundError}(덫 계측 포함 {@link UnsupportedNmsLink.Klass})라 껍데기가 없던 때의 "클래스 없음"과 같은 종류다.
      */
+    /**
+     * 몸통 복사(BodyCopies)가 Paper 정적 초기화에서 옮긴 값 조각 하나가 던졌을 때 껍데기 {@code <clinit>} 의 잡는 곳이 부른다. 클래스 초기화 전체를
+     * 실패시키지 않고(그러면 클래스의 다른 멤버까지 못 쓴다) 그 조각의 필드만 옮기기 전처럼 빈 채로 둔다. 클래스마다 한 번 경고한다.
+     */
+    public static void staticValueFailed(Class<?> owner, Throwable t) {
+        STATIC_VALUE_FAILURES.incrementAndGet();
+        if (WARNED.add("static-value\0" + owner.getName())) LOG.warn(CompatLang.t("compat.nms-static-value-failed", owner.getName(), t.getClass().getName(), t.getMessage()));
+        else LOG.debug("static value of {} failed", owner.getName(), t);
+    }
+
+    /** 지금까지 실패한 정적 값 조각 수(시험·진단용). */
+    public static int staticValueFailures() { return STATIC_VALUE_FAILURES.get(); }
+
     public static Error unsupportedClass(String className) {
         String plugin = NmsCaller.pluginName();
         String who = plugin == null ? "?" : plugin;

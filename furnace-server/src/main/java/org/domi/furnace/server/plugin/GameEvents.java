@@ -249,14 +249,38 @@ public interface GameEvents {
 
     int POTION_CANCEL = -1;
 
+    /**
+     * 리스폰 지점이 바뀌기 직전(Paper ServerPlayer.setRespawnPosition): PlayerSpawnChangeEvent 를 다 돈 뒤 그 결과로 PlayerSetSpawnEvent.
+     * 취소면 null, 아니면 적용할 최종 값(dimension·pos 가 null 이면 지운다).
+     */
+    default SpawnChange playerSetSpawn(Player p, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause, SpawnChange change) { return change; }
+
+    /** 리스폰 지점 변경 값. pos 가 null 이면 지운다. notification 이 null 이면 알리지 않는다. */
+    record SpawnChange(String dimension, int[] pos, float angle, boolean forced, boolean notifyPlayer, org.domi.furnace.api.text.Text notification) {}
+
+    /** 엔티티 자세가 바뀌기 직전(Paper Entity#setPose 의 EntityPoseChangeEvent, 취소 없음). pose 는 바닐라 Pose 번호. */
+    default void entityPoseChange(Entity e, int pose) {}
+
+    /**
+     * 생물·플레이어가 체력을 되찾기 직전(Paper LivingEntity.heal 의 EntityRegainHealthEvent). 돌려주는 값은 플러그인이 정한 양,
+     * 취소면 NaN. who 는 서버 LivingEntity 나 Player.
+     */
+    default double regainHealth(org.domi.furnace.server.entity.Rider who, double amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason, boolean fastRegen) { return amount; }
+
     /** 길들인 동물·여우가 앉거나 일어서기 직전(Paper EntityToggleSitEvent). false 면 취소(자세 그대로). */
     default boolean entityToggleSit(Entity e, boolean sitting) { return true; }
 
     /** 번식 직전(child 는 아직 월드 밖). false 면 취소. */
     default boolean entityBreed(Entity child, LivingEntity mother, LivingEntity father, Player breeder) { return true; }
 
-    /** 공격 대상 변경 직전(targetEntity·targetPlayer 둘 다 null 이면 대상 잃음). false 면 그대로. */
-    default boolean entityTarget(Entity e, Entity targetEntity, Player targetPlayer) { return true; }
+    /** 공격 대상 변경 결과: 취소가 아니면 정할 대상(처리기가 바꿨을 수 있다, null = 대상 없음). */
+    record TargetOutcome(boolean cancelled, org.domi.furnace.server.entity.Targetable target) {}
+
+    /** 공격 대상 변경 직전(target null 이면 대상 잃음, Paper EntityTargetLivingEntityEvent). 처리기가 없으면 그대로. */
+    default TargetOutcome entityTarget(Entity e, org.domi.furnace.server.entity.Targetable target,
+                                       org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason reason) {
+        return new TargetOutcome(false, target);
+    }
 
     /** 서버 목록 응답: 바꿀 값, null 이면 그대로. 네트워크 스레드에서. */
     default StatusOverride serverListPing(java.net.InetAddress address, String motd, int online, int max, boolean hidePlayers) { return null; }

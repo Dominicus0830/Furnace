@@ -4,7 +4,85 @@ import java.net.InetSocketAddress;
 import org.bukkit.OfflinePlayer;
 
 /** 접속 중인 플레이어. 소리·입자는 H4 묶음 C. */
-public interface Player extends HumanEntity, org.bukkit.conversations.Conversable, OfflinePlayer, org.bukkit.plugin.messaging.PluginMessageRecipient {
+public interface Player extends HumanEntity, org.bukkit.conversations.Conversable, OfflinePlayer, org.bukkit.plugin.messaging.PluginMessageRecipient,
+        net.kyori.adventure.identity.Identified, net.kyori.adventure.bossbar.BossBarViewer {
+
+    /** 옛 이름 — {@link #setRespawnLocation(org.bukkit.Location)} 와 같다. */
+    @Deprecated
+    void setBedSpawnLocation(org.bukkit.Location location);
+
+    /** 옛 이름 — {@link #setRespawnLocation(org.bukkit.Location, boolean)} 와 같다. */
+    @Deprecated
+    void setBedSpawnLocation(org.bukkit.Location location, boolean force);
+
+    void setRespawnLocation(org.bukkit.Location location);
+
+    /** 리스폰 지점을 바꾼다(PlayerSpawnChangeEvent·PlayerSetSpawnEvent 까닭 PLUGIN). null 이면 지운다. force 면 침대·정박기가 없어도 그 칸에서 되살아난다. */
+    void setRespawnLocation(org.bukkit.Location location, boolean force);
+
+    /** Paper: 이 플레이어 UUID 의 Adventure 신원. */
+    @Override
+    default net.kyori.adventure.identity.Identity identity() { return net.kyori.adventure.identity.Identity.identity(getUniqueId()); }
+
+    /** Paper: 이 플레이어에게 {@code showBossBar} 로 보인 Adventure 보스바(바꿀 수 없는 보기). */
+    @Override
+    Iterable<? extends net.kyori.adventure.bossbar.BossBar> activeBossBars();
+
+    /** Paper: 서명된 책(WRITTEN_BOOK) 화면을 연다. 인벤토리는 바뀌지 않는다. */
+    void openBook(org.bukkit.inventory.ItemStack book);
+
+    // ---- 리소스 팩(Paper 1.21.1 과 같은 모양 — 기본 메서드 몸통도 Paper 그대로)
+
+    void setResourcePack(String url);
+
+    void setResourcePack(String url, byte[] hash);
+
+    void setResourcePack(String url, byte[] hash, String prompt);
+
+    default void setResourcePack(String url, byte[] hash, net.kyori.adventure.text.Component prompt) { setResourcePack(url, hash, prompt, false); }
+
+    void setResourcePack(String url, byte[] hash, boolean force);
+
+    void setResourcePack(String url, byte[] hash, String prompt, boolean force);
+
+    default void setResourcePack(String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) {
+        setResourcePack(java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)), url, hash, prompt, force);
+    }
+
+    void setResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force);
+
+    void setResourcePack(java.util.UUID uuid, String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force);
+
+    default void setResourcePack(String url, String hash) { setResourcePack(url, hash, false); }
+
+    default void setResourcePack(String url, String hash, boolean required) { setResourcePack(url, hash, required, null); }
+
+    default void setResourcePack(String url, String hash, boolean required, net.kyori.adventure.text.Component resourcePackPrompt) {
+        setResourcePack(java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)), url, hash, resourcePackPrompt, required);
+    }
+
+    default void setResourcePack(java.util.UUID uuid, String url, String hash, net.kyori.adventure.text.Component resourcePackPrompt, boolean required) {
+        sendResourcePacks(net.kyori.adventure.resource.ResourcePackRequest.resourcePackRequest()
+                .required(required)
+                .replace(true)
+                .prompt(resourcePackPrompt)
+                .packs(net.kyori.adventure.resource.ResourcePackInfo.resourcePackInfo(uuid, java.net.URI.create(url), hash)));
+    }
+
+    org.bukkit.event.player.PlayerResourcePackStatusEvent.Status getResourcePackStatus();
+
+    /** Paper: 늘 null(옛 API). */
+    @Deprecated
+    default String getResourcePackHash() { return null; }
+
+    default boolean hasResourcePack() { return getResourcePackStatus() == org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED; }
+
+    void addResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force);
+
+    void removeResourcePack(java.util.UUID id);
+
+    void removeResourcePacks();
+
 
     /** 이 플레이어의 프로필(Paper 형). 접속 때 받은 속성(스킨)을 복사해 담은 값 복사본이다 — 고쳐도 접속한 플레이어의 프로필은 바뀌지 않는다. */
     @Override
@@ -37,21 +115,146 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 접속 상태 안에서만 쓸 수 있다. */
     InetSocketAddress getAddress();
 
+    /** 이 플레이어가 보는 점수판(따로 단 것이 없으면 주 점수판). */
+    org.bukkit.scoreboard.Scoreboard getScoreboard();
+
+    /** 이 플레이어에게만 보일 점수판을 단다(화면 전용 — Paper 와 같다). 퇴장하면 주 점수판으로 돌아간다. */
+    void setScoreboard(org.bukkit.scoreboard.Scoreboard scoreboard);
+
     /** 이유와 함께 내보낸다(Bukkit 의 kickPlayer). */
     void kickPlayer(String message);
 
     /** Paper kick(Component): Adventure 글을 이유로 내보낸다. null 이면 빈 글. */
     void kick(net.kyori.adventure.text.Component message);
 
+    /** Paper kick(): "multiplayer.disconnect.kicked" 번역 글로 내보낸다. */
+    void kick();
+
+    org.bukkit.Location getBedSpawnLocation();
+
+    org.bukkit.Location getRespawnLocation();
+
+    void sendRawMessage(String message);
+
     int getLevel();
 
+    /** 음수면 IllegalArgumentException(Paper 문구). */
     void setLevel(int level);
 
     void giveExp(int amount);
 
-    int getFoodLevel();
+    /** 다음 레벨까지 진행도(0~1). */
+    float getExp();
 
-    void setFoodLevel(int value);
+    /** 0~1 밖이면 IllegalArgumentException. 레벨·총 경험치는 그대로. */
+    void setExp(float exp);
+
+    /** 바닐라 totalExperience(점수판 xp 기준 — 레벨과 따로 논다). */
+    int getTotalExperience();
+
+    void setTotalExperience(int exp);
+
+    void giveExpLevels(int amount);
+
+    /** 총 점수를 바닐라 레벨 공식으로 레벨과 진행도로 나눠 넣는다(Paper). totalExperience 필드는 그대로. */
+    void setExperienceLevelAndProgress(int totalExperience);
+
+    /** 지금 레벨·진행도를 총 점수로(Paper — 레벨 공식 합 + 다음 레벨 필요 점수 × 진행도 반올림). */
+    int calculateTotalExperiencePoints();
+
+    int getExperiencePointsNeededForNextLevel();
+
+    /** 걷기 속도(Paper 값 = 능력 값 × 2, 기본 0.2). */
+    float getWalkSpeed();
+
+    /** -1~1 밖이면 IllegalArgumentException. 능력 패킷을 보내고 이동 속도 속성 기본값도 바꾼다. */
+    void setWalkSpeed(float value);
+
+    /** 날기 속도(Paper 값 = 능력 값 × 2, 기본 0.1). */
+    float getFlySpeed();
+
+    void setFlySpeed(float value);
+
+    void setSprinting(boolean sprinting);
+
+    /** 옛 색 부호 글을 액션 바에. 비었거나 null 이면 보내지 않는다. */
+    void sendActionBar(String message);
+
+    void sendActionBar(char alternateChar, String message);
+
+    /** 완전 충전까지 틱(바닐라 getCurrentItemAttackStrengthDelay). */
+    float getCooldownPeriod();
+
+    /** 공격 충전(바닐라 getAttackStrengthScale(adjustTicks)). */
+    float getCooledAttackStrength(float adjustTicks);
+
+    /** 공격 충전을 0 으로(바닐라 resetAttackStrengthTicker). */
+    void resetCooldown();
+
+    /** 바로 전 게임 모드(없으면 null). */
+    org.bukkit.GameMode getPreviousGameMode();
+
+    /** 클라이언트 브랜드(minecraft:brand — 아직 안 보냈으면 null). */
+    String getClientBrandName();
+
+    boolean hasSeenWinScreen();
+
+    void setHasSeenWinScreen(boolean hasSeenWinScreen);
+
+    int getWardenWarningCooldown();
+
+    /** 음수는 0. */
+    void setWardenWarningCooldown(int cooldown);
+
+    int getWardenTimeSinceLastWarning();
+
+    void setWardenTimeSinceLastWarning(int time);
+
+    int getWardenWarningLevel();
+
+    void setWardenWarningLevel(int warningLevel);
+
+    void increaseWardenWarningLevel();
+
+    /** 엔드 크레딧 화면을 띄운다. */
+    void showWinScreen();
+
+    /** 체험판 안내 화면을 띄운다. */
+    void showDemoScreen();
+
+    /** 엘더 가디언 저주 효과(소리 포함). */
+    default void showElderGuardian() { showElderGuardian(false); }
+
+    void showElderGuardian(boolean silent);
+
+    /** 마지막 행동 뒤 지난 시간(바닐라 lastActionTime). */
+    java.time.Duration getIdleDuration();
+
+    void resetIdleDuration();
+
+    boolean isAllowingServerListings();
+
+    /** 마지막으로 보낸 기본 스폰 위치(나침반이 가리키는 곳). */
+    org.bukkit.Location getCompassTarget();
+
+    /** 기본 스폰 위치 패킷만 보낸다(서버 스폰은 그대로). null 이면 IllegalArgumentException. */
+    void setCompassTarget(org.bukkit.Location loc);
+
+    /** Paper: 비행 가능일 때 낙하 피해(NOT_SET 이면 없음). */
+    net.kyori.adventure.util.TriState hasFlyingFallDamage();
+
+    void setFlyingFallDamage(net.kyori.adventure.util.TriState flyingFallDamage);
+
+    /** 체력·허기·포화 패킷을 지금 값으로 다시 보낸다. */
+    void sendHealthUpdate();
+
+    /** 체력 패킷만 보낸다(서버 값은 그대로). */
+    void sendHealthUpdate(double health, int foodLevel, float saturation);
+
+    /** 경험치 패킷만 보낸다(레벨은 지금 값). */
+    default void sendExperienceChange(float progress) { sendExperienceChange(progress, getLevel()); }
+
+    void sendExperienceChange(float progress, int level);
 
     /** 이 플레이어가 명령을 친 것처럼 실행한다. Furnace 는 결과를 알려 주지 않아 실행을 맡기면 true. */
     boolean performCommand(String command);
@@ -126,6 +329,91 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     /** 제목을 지우고 시간을 기본값으로 되돌린다. */
     void resetTitle();
+
+    // ---- 낡은 BungeeCord·Paper Title 제목(Paper CraftPlayer 와 같은 패킷)
+
+    /** 제목 시간 패킷만 보낸다. */
+    @Deprecated
+    void setTitleTimes(int fadeInTicks, int stayTicks, int fadeOutTicks);
+
+    @Deprecated
+    void setSubtitle(net.md_5.bungee.api.chat.BaseComponent[] subtitle);
+
+    @Deprecated
+    void setSubtitle(net.md_5.bungee.api.chat.BaseComponent subtitle);
+
+    @Deprecated
+    void showTitle(net.md_5.bungee.api.chat.BaseComponent[] title);
+
+    @Deprecated
+    void showTitle(net.md_5.bungee.api.chat.BaseComponent title);
+
+    @Deprecated
+    void showTitle(net.md_5.bungee.api.chat.BaseComponent[] title, net.md_5.bungee.api.chat.BaseComponent[] subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks);
+
+    @Deprecated
+    void showTitle(net.md_5.bungee.api.chat.BaseComponent title, net.md_5.bungee.api.chat.BaseComponent subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks);
+
+    /** 시간 → 부제(없으면 빈 글) → 제목. */
+    @Deprecated
+    void sendTitle(com.destroystokyo.paper.Title title);
+
+    /** 시간 → 부제(있을 때만) → 제목. */
+    @Deprecated
+    void updateTitle(com.destroystokyo.paper.Title title);
+
+    /** 제목을 지운다(시간은 그대로). */
+    @Deprecated
+    void hideTitle();
+
+    // ---- 탭 목록 머리말·꼬리말(Paper — 한쪽만 바꾸면 다른 쪽은 그대로 다시 보낸다)
+
+    net.kyori.adventure.text.Component playerListHeader();
+
+    net.kyori.adventure.text.Component playerListFooter();
+
+    @Deprecated
+    String getPlayerListHeader();
+
+    @Deprecated
+    String getPlayerListFooter();
+
+    @Deprecated
+    void setPlayerListHeader(String header);
+
+    @Deprecated
+    void setPlayerListFooter(String footer);
+
+    @Deprecated
+    void setPlayerListHeaderFooter(String header, String footer);
+
+    @Deprecated
+    void setPlayerListHeaderFooter(net.md_5.bungee.api.chat.BaseComponent[] header, net.md_5.bungee.api.chat.BaseComponent[] footer);
+
+    @Deprecated
+    void setPlayerListHeaderFooter(net.md_5.bungee.api.chat.BaseComponent header, net.md_5.bungee.api.chat.BaseComponent footer);
+
+    // ---- 보이기·숨기기(Paper: 접속이 없거나 자기 자신이면 아무 일도 없다, 실제로 바뀌면 PlayerHideEntityEvent·PlayerShowEntityEvent)
+
+    /** 플러그인 없는 숨김 — 같은 꼴의 {@link #showPlayer(Player)} 로만 풀린다. */
+    @Deprecated
+    void hidePlayer(Player player);
+
+    void hidePlayer(org.bukkit.plugin.Plugin plugin, Player player);
+
+    @Deprecated
+    void showPlayer(Player player);
+
+    void showPlayer(org.bukkit.plugin.Plugin plugin, Player player);
+
+    boolean canSee(Player player);
+
+    /** 켜진 플러그인만 숨길 수 있다(Paper 와 같은 IllegalArgumentException). */
+    void hideEntity(org.bukkit.plugin.Plugin plugin, Entity entity);
+
+    void showEntity(org.bukkit.plugin.Plugin plugin, Entity entity);
+
+    boolean canSee(Entity entity);
 
     /** 이 플레이어에게만 레벨 이벤트(Paper Player#playEffect(Location, Effect, int)). */
     void playEffect(org.bukkit.Location loc, org.bukkit.Effect effect, int data);

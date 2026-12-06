@@ -37,6 +37,21 @@ class Level {
     public final com.destroystokyo.paper.antixray.ChunkPacketBlockController chunkPacketBlockController =
             com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
 
+    private volatile io.papermc.paper.configuration.WorldConfiguration furnacePaperConfig;
+
+    /**
+     * Paper Level#paperConfig: 이 월드의 Paper 월드 설정. Furnace 는 Paper 설정 파일을 읽지 않아 모든 값이 Paper 기본값이고 엑스레이 막기는 꺼짐이다
+     * ({@link io.papermc.paper.configuration.WorldConfiguration}). 아무 스레드.
+     */
+    public io.papermc.paper.configuration.WorldConfiguration paperConfig() {
+        var c = furnacePaperConfig;
+        if (c != null) return c;
+        synchronized (this) {   // 처음 동시에 불러도 한 객체만(Paper 는 월드마다 하나)
+            if (furnacePaperConfig == null) furnacePaperConfig = io.papermc.paper.configuration.WorldConfiguration.furnaceDefaults();
+            return furnacePaperConfig;
+        }
+    }
+
     protected Level(CraftWorld world) {
         this.world = java.util.Objects.requireNonNull(world, "world");
         this.isClientSide = false;
@@ -72,6 +87,9 @@ class Level {
 
     /** 바닐라 Level#random: 월드마다 하나인 난수원(씨앗 없는 {@code RandomSource.create()} — 바닐라 1.21.1 생성자와 같다, 2026-11-17 점검에서 {@code javap -c} 로 확인). */
     public final net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create();
+
+    /** Paper Level#threadSafeRandom: 월드마다 하나인 씨앗 없는 스레드 안전 난수원(Paper 1.21.1 {@code RandomSource.createThreadSafe()} 와 같다). */
+    public final net.minecraft.util.RandomSource threadSafeRandom = net.minecraft.util.RandomSource.createThreadSafe();
 
     /** 바닐라 Level#getRandom. */
     public net.minecraft.util.RandomSource getRandom() { return random; }
@@ -339,14 +357,47 @@ class Level {
     }
 
     /**
-     * 바닐라 Level#playSound(제외할 플레이어, 칸, 소리, 분류, 크기, 높이): 칸 가운데(+0.5)에서 그 소리 — 근처 플레이어가 듣는다(바닐라 ServerLevel 처럼 난수 씨앗은
-     * 스레드 안전 난수). 특정 플레이어를 빼는 것(except 가 null 이 아님)은 아직 없다(UnsupportedNmsCall).
+     * 바닐라 Level#playSound(제외할 플레이어, 칸, 소리, 분류, 크기, 높이): 칸 가운데(+0.5)에서 {@link #playSeededSound} (씨앗은 바닐라 ServerLevel 처럼
+     * 스레드 안전 난수).
      */
     public void playSound(net.minecraft.world.entity.player.Player except, BlockPos pos, net.minecraft.sounds.SoundEvent sound,
                           net.minecraft.sounds.SoundSource source, float volume, float pitch) {
-        if (except != null) throw new UnsupportedNmsCall("Level#playSound(except a player)", "playing a sound to everyone except one player does not exist yet");
-        world.playSound(new org.bukkit.Location(world, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), sound.getLocation().toString(),
-                org.bukkit.SoundCategory.valueOf(source.name()), volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
+        furnacePlaySound(except, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound, source, volume, pitch,
+                java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
+    /**
+     * Paper ServerLevel#playSeededSound(제외할 플레이어, x, y, z, 소리, 분류, 크기, 높이, 씨앗): PlayerList.broadcast — 이 차원 접속자 중 소리 거리
+     * (SoundEvent.getRange(크기)) 안의 사람에게 보낸다. except 와, except 를 못 보는(숨긴) 플레이어는 빼고(CraftBukkit canSee). 아무 스레드.
+     */
+    public void playSeededSound(net.minecraft.world.entity.player.Player except, double x, double y, double z,
+                                net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound, net.minecraft.sounds.SoundSource source,
+                                float volume, float pitch, long seed) {
+        furnacePlaySound(except, x, y, z, sound.value(), source, volume, pitch, seed);
+    }
+
+    /** 바닐라 Level#playSeededSound(…, SoundEvent, …): 소리 객체 그대로 {@link #playSeededSound}. */
+    public void playSeededSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.sounds.SoundEvent sound,
+                                net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {
+        furnacePlaySound(except, x, y, z, sound, source, volume, pitch, seed);
+    }
+
+    /** 바닐라 Level#playSound(except, x, y, z, 소리, 분류, 크기, 높이): 씨앗은 스레드 안전 난수. */
+    public void playSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.sounds.SoundEvent sound,
+                          net.minecraft.sounds.SoundSource source, float volume, float pitch) {
+        furnacePlaySound(except, x, y, z, sound, source, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
+    private void furnacePlaySound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.sounds.SoundEvent sound,
+                                  net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {
+        org.domi.furnace.api.entity.Player ex = null;
+        if (except != null) {
+            if (!(except.getBukkitEntity() instanceof org.bukkit.craftbukkit.entity.CraftPlayer cp))
+                throw new UnsupportedNmsCall("Level#playSeededSound(except)", "the excluded player is not a connected player");
+            ex = cp.furnaceHandle();
+        }
+        world.furnaceHandle().playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound.getLocation().toString(),
+                org.bukkit.SoundCategory.valueOf(source.name()), volume, pitch), x, y, z, seed, sound.getRange(volume), ex);
     }
 
     /** 바닐라 {@code LevelAccessor#levelEvent(type, pos, data)}: 제외할 플레이어 없이 {@link #levelEvent(net.minecraft.world.entity.player.Player, int, BlockPos, int)}. */

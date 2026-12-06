@@ -13,7 +13,16 @@ import org.bukkit.persistence.PersistentDataHolder;
  * 엔티티. 위치는 이벤트가 만든 시점의 값일 수 있다(Furnace 엔티티 핸들 규칙). 이름·플래그·탑승은 엔티티를 가진 region 스레드에서
  * 지금 값을 읽고 쓴다 — 다른 스레드에서는 읽기가 ThreadOwnershipException, 쓰기는 소유 스레드로 예약된다.
  */
-public interface Entity extends Metadatable, CommandSender, PersistentDataHolder, org.bukkit.Nameable {
+public interface Entity extends Metadatable, CommandSender, PersistentDataHolder, org.bukkit.Nameable,
+        net.kyori.adventure.text.event.HoverEventSource<net.kyori.adventure.text.event.HoverEvent.ShowEntity>, net.kyori.adventure.sound.Sound.Emitter {
+
+    /** Paper: 이 엔티티를 가리키는 마우스 올림 글(종류 키·UUID·붙인 이름). */
+    @Override
+    default net.kyori.adventure.text.event.HoverEvent<net.kyori.adventure.text.event.HoverEvent.ShowEntity> asHoverEvent(
+            java.util.function.UnaryOperator<net.kyori.adventure.text.event.HoverEvent.ShowEntity> op) {
+        return net.kyori.adventure.text.event.HoverEvent.showEntity(op.apply(net.kyori.adventure.text.event.HoverEvent.ShowEntity.showEntity(
+                net.kyori.adventure.key.Key.key(getType().getKey().toString()), getUniqueId(), customName())));
+    }
 
     UUID getUniqueId();
 
@@ -50,11 +59,20 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     boolean isDead();
 
-    /**
-     * 웅크리기 키를 누르고 있는가(Paper Entity#isSneaking = 바닐라 isShiftKeyDown). 몹은 이 플래그를 스스로 켜지 않아 늘 false 다
-     * (Furnace 는 setSneaking 이 아직 없다). 플레이어는 CraftPlayer 가 덮는다.
-     */
-    default boolean isSneaking() { return false; }
+    /** 웅크리기 키를 누르고 있는가(Paper Entity#isSneaking = 바닐라 isShiftKeyDown). 몹은 setSneaking 으로만 켜진다. */
+    boolean isSneaking();
+
+    /** 자세(Paper Entity#getPose). 핸들을 만든 시점 값(플레이어는 최근 값). */
+    default Pose getPose() { return Pose.STANDING; }
+
+    /** Paper Entity#setPose(pose): {@code setPose(pose, false)}. */
+    default void setPose(Pose pose) { setPose(pose, false); }
+
+    /** Paper Entity#setPose(pose, fixed): 고정을 풀고 바꾼 뒤 fixed 면 다시 고정(고정된 동안 AI·서버도 못 바꾼다). */
+    default void setPose(Pose pose, boolean fixed) { throw new UnsupportedOperationException("setPose"); }
+
+    /** Paper Entity#hasFixedPose. 핸들을 만든 시점 값. */
+    default boolean hasFixedPose() { return false; }
 
     String getCustomName();
 
@@ -122,6 +140,21 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     boolean isSilent();
 
+    /** 남은 불 틱(Paper: 바닐라 Entity.getRemainingFireTicks). */
+    int getFireTicks();
+
+    /** 남은 불 틱을 그대로 넣는다(Paper: setRemainingFireTicks — 불 면역·이벤트를 보지 않는다). */
+    void setFireTicks(int ticks);
+
+    /** 명령 태그(/tag). Paper 처럼 이 집합에 더하고 빼면 엔티티 태그가 바뀐다. */
+    java.util.Set<String> getScoreboardTags();
+
+    /** 태그를 붙인다(이미 있거나 1024 개면 false). */
+    boolean addScoreboardTag(String tag);
+
+    /** 태그를 뗀다. 있었으면 true. */
+    boolean removeScoreboardTag(String tag);
+
     void setSilent(boolean flag);
 
     /** 발광(NBT Glowing 태그 또는 발광 효과). */
@@ -157,6 +190,122 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     /** 탈것에서 내린다. 타고 있었으면 true. */
     boolean leaveVehicle();
+
+    // ---- 위치·크기(Paper)
+
+    double getX();
+
+    double getY();
+
+    double getZ();
+
+    /** 몸(생물은 머리) 방향(Paper getBukkitYaw). */
+    float getYaw();
+
+    float getPitch();
+
+    /** 방향만 바꾼다(정규화, 생물은 머리도 — Paper). 플레이어는 보는 곳을 돌린다. */
+    void setRotation(float yaw, float pitch);
+
+    /** 충돌 상자 높이·너비. */
+    double getHeight();
+
+    double getWidth();
+
+    /** 움직이는 수평 방향(바닐라 getMotionDirection). */
+    org.bukkit.block.BlockFace getFacing();
+
+    /** 이 엔티티가 서 있는 청크(Paper: getLocation().getChunk()). */
+    default org.bukkit.Chunk getChunk() { return getLocation().getChunk(); }
+
+    org.bukkit.Server getServer();
+
+    /** 피스톤에 밀릴 때의 반응. */
+    org.bukkit.block.PistonMoveReaction getPistonMoveReaction();
+
+    // ---- 바닥·물·눈(바닐라 값)
+
+    boolean isOnGround();
+
+    boolean isInWater();
+
+    boolean isInRain();
+
+    boolean isInBubbleColumn();
+
+    boolean isInWaterOrRain();
+
+    boolean isInWaterOrBubbleColumn();
+
+    boolean isInWaterOrRainOrBubbleColumn();
+
+    boolean isInLava();
+
+    boolean isUnderWater();
+
+    boolean isInPowderedSnow();
+
+    // ---- 틱·낙하·차원문·얼음·불
+
+    int getTicksLived();
+
+    void setTicksLived(int value);
+
+    float getFallDistance();
+
+    void setFallDistance(float distance);
+
+    int getPortalCooldown();
+
+    void setPortalCooldown(int cooldown);
+
+    int getFreezeTicks();
+
+    void setFreezeTicks(int ticks);
+
+    int getMaxFreezeTicks();
+
+    boolean isFrozen();
+
+    void lockFreezeTicks(boolean locked);
+
+    boolean isFreezeTickingLocked();
+
+    int getMaxFireTicks();
+
+    boolean isVisualFire();
+
+    void setVisualFire(boolean fire);
+
+    // ---- 모습·저장·물리
+
+    boolean isInvisible();
+
+    void setInvisible(boolean invisible);
+
+    boolean isPersistent();
+
+    void setPersistent(boolean persistent);
+
+    boolean hasNoPhysics();
+
+    void setNoPhysics(boolean noPhysics);
+
+    void setSneaking(boolean sneak);
+
+    // ---- 옛 탑승·이동
+
+    /** @deprecated 승객이 여럿일 수 있다 — {@link #getPassengers()}. */
+    @Deprecated
+    Entity getPassenger();
+
+    /** @deprecated {@link #addPassenger(Entity)}. 있던 승객을 내리고 태운다. */
+    @Deprecated
+    boolean setPassenger(Entity passenger);
+
+    boolean teleport(Entity destination);
+
+    boolean teleport(Entity destination, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause);
 
     /** Paper 1.21.1 Entity.Spigot(더한 것 없음). */
     class Spigot extends CommandSender.Spigot {

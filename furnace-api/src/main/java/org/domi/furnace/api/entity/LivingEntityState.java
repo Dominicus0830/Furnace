@@ -6,7 +6,7 @@ import java.util.Optional;
 import org.domi.furnace.api.entity.attribute.Attribute;
 import org.domi.furnace.api.entity.attribute.AttributeInstance;
 
-public interface LivingEntityState extends EntityState {
+public interface LivingEntityState extends EntityState, LivingValues {
 
     /** 지금 체력. LivingEntity.health() 는 핸들을 만든 시점 값이고, 이것은 소유 스레드에서 읽는 지금 값이다. */
     float health();
@@ -70,4 +70,25 @@ public interface LivingEntityState extends EntityState {
 
     /** 없는 속성을 단다(Paper registerAttribute). 기본값은 속성 기본값이고 클라이언트로는 보내지 않는다. 이미 있으면 false. */
     boolean registerAttribute(Attribute attribute);
+
+    /** 멀어지면 사라질 수 있는가: 몹이고 PersistenceRequired 가 아닐 때만 true(Paper getRemoveWhenFarAway). */
+    default boolean removeWhenFarAway() { return false; }
+
+    /** 몹의 PersistenceRequired 를 !remove 로(Paper setRemoveWhenFarAway). 몹이 아니면 아무 일도 없다. */
+    default void setRemoveWhenFarAway(boolean remove) {}
+
+    /** 장비 칸의 아이템(칸 이름은 바닐라 mainhand·offhand·feet·legs·chest·head·body, 바닐라 getItemBySlot). */
+    default org.domi.furnace.api.item.ItemStack equipment(String slot) { throw new UnsupportedOperationException("equipment"); }
+
+    /**
+     * 장비 칸을 바꾼다(바닐라 setItemSlot). silent 면 장착 소리·게임 이벤트 없이(Paper setItemSlot(slot, item, silent)).
+     * 모르는 칸 이름이면 IllegalArgumentException.
+     */
+    default void setEquipment(String slot, org.domi.furnace.api.item.ItemStack stack, boolean silent) { throw new UnsupportedOperationException("setEquipment"); }
+
+    /** 죽을 때 그 칸을 떨어뜨릴 확률(몹이 아니면 1 — Paper CraftEntityEquipment). */
+    default float equipmentDropChance(String slot) { return 1.0F; }
+
+    /** 떨어뜨릴 확률을 정한다. 몹이 아니면 IllegalArgumentException("Cannot set drop chance for non-Mob entity"). */
+    default void setEquipmentDropChance(String slot, float chance) { throw new IllegalArgumentException("Cannot set drop chance for non-Mob entity"); }
 }

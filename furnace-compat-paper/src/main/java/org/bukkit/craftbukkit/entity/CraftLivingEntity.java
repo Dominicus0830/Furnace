@@ -74,6 +74,12 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         return new MobEffect(e.getType().getKey().toString(), e.getDuration(), e.getAmplifier(), e.isAmbient(), e.hasParticles(), e.hasIcon());
     }
 
+    /** 플레이어의 지금 효과 중 그 종류(없으면 null) — 플레이어 효과 목록은 어느 스레드에서나 읽힌다. */
+    private static MobEffect playerEffect(org.domi.furnace.api.entity.Player p, String key) {
+        for (MobEffect m : p.effects()) if (m.type().equals(key)) return m;
+        return null;
+    }
+
     public static PotionEffect toBukkit(MobEffect e) {
         PotionEffectType t = PotionEffectType.fromKey(e.type());
         if (t == null) throw new UnsupportedFeature("PotionEffectType " + e.type(), "kind is not in the Bukkit effect list (data pack or plugin effect)");
@@ -85,7 +91,8 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     public boolean addPotionEffect(PotionEffect effect) {
         if (effect == null) throw new IllegalArgumentException("effect cannot be null");
         MobEffect m = toFurnace(effect);
-        EntityStates.write(furnaceHandle(), LivingEntityState.class, s -> s.addEffect(m), "LivingEntity#addPotionEffect");
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player p) p.addEffect(m);   // 플레이어: 소유 스레드면 곧바로, 아니면 그 스레드로
+        else EntityStates.write(furnaceHandle(), LivingEntityState.class, s -> s.addEffect(m), "LivingEntity#addPotionEffect");
         return true;
     }
 
@@ -103,12 +110,17 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public boolean hasPotionEffect(PotionEffectType type) {
         String k = type.getKey().toString();
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player p) return playerEffect(p, k) != null;
         return EntityStates.read(furnaceHandle(), LivingEntityState.class, s -> s.effect(k).isPresent(), false, "LivingEntity#hasPotionEffect");
     }
 
     @Override
     public PotionEffect getPotionEffect(PotionEffectType type) {
         String k = type.getKey().toString();
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player p) {
+            MobEffect m = playerEffect(p, k);
+            return m == null ? null : toBukkit(m);
+        }
         return EntityStates.read(furnaceHandle(), LivingEntityState.class, s -> s.effect(k).map(CraftLivingEntity::toBukkit).orElse(null), null,
                 "LivingEntity#getPotionEffect");
     }
@@ -116,11 +128,17 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public void removePotionEffect(PotionEffectType type) {
         String k = type.getKey().toString();
-        EntityStates.write(furnaceHandle(), LivingEntityState.class, s -> s.removeEffect(k), "LivingEntity#removePotionEffect");
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player p) p.removeEffect(k);
+        else EntityStates.write(furnaceHandle(), LivingEntityState.class, s -> s.removeEffect(k), "LivingEntity#removePotionEffect");
     }
 
     @Override
     public Collection<PotionEffect> getActivePotionEffects() {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player p) {
+            List<PotionEffect> out = new ArrayList<>();
+            for (MobEffect m : p.effects()) out.add(toBukkit(m));
+            return out;
+        }
         return EntityStates.read(furnaceHandle(), LivingEntityState.class, s -> {
             List<PotionEffect> out = new ArrayList<>();
             for (MobEffect m : s.effects()) out.add(toBukkit(m));
@@ -130,6 +148,12 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     @Override
     public boolean clearActivePotionEffects() {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player p) {
+            // 소유 스레드면 곧바로 걷은 결과, 아니면 그 스레드로 넘기고 지금 걸린 효과가 있었는지(이벤트로 취소될 몫은 모른다)
+            boolean had = !p.effects().isEmpty();
+            var f = p.clearEffects();
+            return f.isDone() && !f.isCompletedExceptionally() ? f.join() > 0 : had;
+        }
         return EntityStates.read(furnaceHandle(), LivingEntityState.class, s -> s.clearEffects() > 0, false, "LivingEntity#clearActivePotionEffects");
     }
 
@@ -162,4 +186,288 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     @Override
     public boolean isCollidable() { return EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::isCollidable, true, "LivingEntity#isCollidable"); }
+
+    // ---- 눈 높이(Paper CraftLivingEntity — 지금 자세의 눈높이)
+
+    @Override
+    public double getEyeHeight() { return getHandle().getEyeHeight(); }
+
+    /** Paper 도 ignorePose 를 보지 않는다. */
+    @Override
+    public double getEyeHeight(boolean ignorePose) { return getEyeHeight(); }
+
+    @Override
+    public org.bukkit.Location getEyeLocation() {
+        org.bukkit.Location loc = getLocation();
+        loc.setY(loc.getY() + getEyeHeight());
+        return loc;
+    }
+
+    /** Paper: 만들 때 한 번 만든 장비 손잡이(사람 엔티티는 CraftHumanEntity 가 인벤토리를 돌려준다). */
+    private org.bukkit.craftbukkit.inventory.CraftEntityEquipment equipment;
+
+    @Override
+    public org.bukkit.inventory.EntityEquipment getEquipment() {
+        var e = equipment;
+        if (e == null) equipment = e = new org.bukkit.craftbukkit.inventory.CraftEntityEquipment(this);
+        return e;
+    }
+
+    // ---- 속성(Paper CraftAttributeMap: 없는 속성이면 null)
+
+    @Override
+    public org.bukkit.attribute.AttributeInstance getAttribute(org.bukkit.attribute.Attribute attribute) {
+        if (attribute == null) throw new IllegalArgumentException("attribute");
+        var h = (org.domi.furnace.api.entity.LivingEntity) furnaceHandle();
+        return org.bukkit.craftbukkit.attribute.CraftAttributeInstance.has(h, attribute)
+                ? org.bukkit.craftbukkit.attribute.CraftAttributeInstance.of(h, attribute) : null;
+    }
+
+    @Override
+    public void registerAttribute(org.bukkit.attribute.Attribute attribute) {
+        if (attribute == null) throw new IllegalArgumentException("attribute");
+        var a = org.domi.furnace.compat.paper.BukkitAttributes.api(attribute);
+        var h = (org.domi.furnace.api.entity.LivingEntity) furnaceHandle();
+        if (h instanceof org.domi.furnace.api.entity.Player) {
+            h.registerAttribute(a);   // 소유 스레드면 바로, 아니면 소유 스레드에서
+            return;
+        }
+        EntityStates.write(h, LivingEntityState.class, s -> s.registerAttribute(a), "LivingEntity#registerAttribute");
+    }
+
+    /** Paper: 몹이고 PersistenceRequired 가 아닐 때만 true(플레이어·갑옷 거치대 등은 false). */
+    @Override
+    public boolean getRemoveWhenFarAway() {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return false;
+        return EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::removeWhenFarAway, false, "LivingEntity#getRemoveWhenFarAway");
+    }
+
+    /** Paper: 몹이면 PersistenceRequired = !remove, 아니면 아무 일도 없다. */
+    @Override
+    public void setRemoveWhenFarAway(boolean remove) {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return;
+        EntityStates.write(furnaceHandle(), LivingEntityState.class, s -> s.setRemoveWhenFarAway(remove), "LivingEntity#setRemoveWhenFarAway");
+    }
+
+    // ---- Paper 생물 값(플레이어는 핸들이 곧 값, 그 밖은 소유 스레드의 상태 손잡이)
+
+    private <T> T lv(java.util.function.Function<org.domi.furnace.api.entity.LivingValues, T> f, T dflt, String what) {
+        var h = furnaceHandle();
+        if (h instanceof org.domi.furnace.api.entity.Player p) return f.apply(p);
+        return EntityStates.read(h, LivingEntityState.class, f, dflt, what);
+    }
+
+    private void lvWrite(java.util.function.Consumer<org.domi.furnace.api.entity.LivingValues> f, String what) {
+        var h = furnaceHandle();
+        if (h instanceof org.domi.furnace.api.entity.Player p) f.accept(p);
+        else EntityStates.write(h, LivingEntityState.class, f, what);
+    }
+
+    @Override
+    public int getRemainingAir() { return lv(org.domi.furnace.api.entity.LivingValues::air, 0, "LivingEntity#getRemainingAir"); }
+
+    @Override
+    public void setRemainingAir(int ticks) { lvWrite(s -> s.setAir(ticks), "LivingEntity#setRemainingAir"); }
+
+    @Override
+    public int getMaximumAir() { return lv(org.domi.furnace.api.entity.LivingValues::maxAir, 300, "LivingEntity#getMaximumAir"); }
+
+    @Override
+    public void setMaximumAir(int ticks) { lvWrite(s -> s.setMaxAir(ticks), "LivingEntity#setMaximumAir"); }
+
+    @Override
+    public int getNoDamageTicks() { return lv(org.domi.furnace.api.entity.LivingValues::noDamageTicks, 0, "LivingEntity#getNoDamageTicks"); }
+
+    @Override
+    public void setNoDamageTicks(int ticks) { lvWrite(s -> s.setNoDamageTicks(ticks), "LivingEntity#setNoDamageTicks"); }
+
+    @Override
+    public int getMaximumNoDamageTicks() { return lv(org.domi.furnace.api.entity.LivingValues::maxNoDamageTicks, 20, "LivingEntity#getMaximumNoDamageTicks"); }
+
+    @Override
+    public void setMaximumNoDamageTicks(int ticks) { lvWrite(s -> s.setMaxNoDamageTicks(ticks), "LivingEntity#setMaximumNoDamageTicks"); }
+
+    @Override
+    public double getLastDamage() { return lv(org.domi.furnace.api.entity.LivingValues::lastDamage, 0.0F, "LivingEntity#getLastDamage"); }
+
+    @Override
+    public void setLastDamage(double damage) { lvWrite(s -> s.setLastDamage((float) damage), "LivingEntity#setLastDamage"); }
+
+    @Override
+    public org.bukkit.entity.Player getKiller() {
+        java.util.Optional<java.util.UUID> k = lv(org.domi.furnace.api.entity.LivingValues::killer, java.util.Optional.empty(), "LivingEntity#getKiller");
+        return k.map(org.bukkit.Bukkit::getPlayer).orElse(null);
+    }
+
+    @Override
+    public void setKiller(org.bukkit.entity.Player killer) {
+        java.util.UUID id = killer == null ? null : killer.getUniqueId();
+        lvWrite(s -> s.setKiller(id), "LivingEntity#setKiller");
+    }
+
+    @Override
+    public boolean isGliding() { return lv(org.domi.furnace.api.entity.LivingValues::gliding, false, "LivingEntity#isGliding"); }
+
+    @Override
+    public void setGliding(boolean gliding) { lvWrite(s -> s.setGliding(gliding), "LivingEntity#setGliding"); }
+
+    @Override
+    public boolean isSwimming() { return lv(org.domi.furnace.api.entity.LivingValues::swimming, false, "LivingEntity#isSwimming"); }
+
+    @Override
+    public void setSwimming(boolean swimming) { lvWrite(s -> s.setSwimming(swimming), "LivingEntity#setSwimming"); }
+
+    @Override
+    public boolean isSleeping() { return lv(org.domi.furnace.api.entity.LivingValues::sleeping, false, "LivingEntity#isSleeping"); }
+
+    @Override
+    public boolean isHandRaised() { return lv(org.domi.furnace.api.entity.LivingValues::usingItem, false, "LivingEntity#isHandRaised"); }
+
+    @Override
+    public boolean isClimbing() { return lv(org.domi.furnace.api.entity.LivingValues::climbing, false, "LivingEntity#isClimbing"); }
+
+    @Override
+    public boolean isJumping() { return lv(org.domi.furnace.api.entity.LivingValues::jumping, false, "LivingEntity#isJumping"); }
+
+    @Override
+    public void setJumping(boolean jumping) { lvWrite(s -> s.setJumping(jumping), "LivingEntity#setJumping"); }
+
+    @Override
+    public boolean getCanPickupItems() { return lv(org.domi.furnace.api.entity.LivingValues::canPickupItems, false, "LivingEntity#getCanPickupItems"); }
+
+    @Override
+    public void setCanPickupItems(boolean pickup) { lvWrite(s -> s.setCanPickupItems(pickup), "LivingEntity#setCanPickupItems"); }
+
+    @Override
+    public boolean canBreatheUnderwater() { return lv(org.domi.furnace.api.entity.LivingValues::canBreatheUnderwater, false, "LivingEntity#canBreatheUnderwater"); }
+
+    @Override
+    public int getShieldBlockingDelay() { return lv(org.domi.furnace.api.entity.LivingValues::shieldBlockingDelay, 5, "LivingEntity#getShieldBlockingDelay"); }
+
+    @Override
+    public void setShieldBlockingDelay(int delay) { lvWrite(s -> s.setShieldBlockingDelay(delay), "LivingEntity#setShieldBlockingDelay"); }
+
+    // ---- 시선(Paper CraftLivingEntity)
+
+    @Override
+    public org.bukkit.util.RayTraceResult rayTraceBlocks(double maxDistance) { return rayTraceBlocks(maxDistance, org.bukkit.FluidCollisionMode.NEVER); }
+
+    @Override
+    public org.bukkit.util.RayTraceResult rayTraceBlocks(double maxDistance, org.bukkit.FluidCollisionMode fluidCollisionMode) {
+        org.bukkit.Location eye = getEyeLocation();
+        return getWorld().rayTraceBlocks(eye, eye.getDirection(), maxDistance, fluidCollisionMode, false);
+    }
+
+    @Override
+    public org.bukkit.block.Block getTargetBlockExact(int maxDistance) { return getTargetBlockExact(maxDistance, org.bukkit.FluidCollisionMode.NEVER); }
+
+    @Override
+    public org.bukkit.block.Block getTargetBlockExact(int maxDistance, org.bukkit.FluidCollisionMode fluidCollisionMode) {
+        org.bukkit.util.RayTraceResult r = rayTraceBlocks(maxDistance, fluidCollisionMode);
+        return r != null ? r.getHitBlock() : null;
+    }
+
+    @Override
+    public org.bukkit.block.Block getTargetBlock(int maxDistance, com.destroystokyo.paper.block.TargetBlockInfo.FluidMode fluidMode) {
+        return getTargetBlockExact(maxDistance, fluidMode.bukkit);
+    }
+
+    @Override
+    public org.bukkit.block.BlockFace getTargetBlockFace(int maxDistance, com.destroystokyo.paper.block.TargetBlockInfo.FluidMode fluidMode) {
+        return getTargetBlockFace(maxDistance, fluidMode.bukkit);
+    }
+
+    @Override
+    public org.bukkit.block.BlockFace getTargetBlockFace(int maxDistance, org.bukkit.FluidCollisionMode fluidMode) {
+        org.bukkit.util.RayTraceResult r = rayTraceBlocks(maxDistance, fluidMode);
+        return r != null ? r.getHitBlockFace() : null;
+    }
+
+    @Override
+    public com.destroystokyo.paper.block.TargetBlockInfo getTargetBlockInfo(int maxDistance, com.destroystokyo.paper.block.TargetBlockInfo.FluidMode fluidMode) {
+        org.bukkit.util.RayTraceResult r = rayTraceBlocks(maxDistance, fluidMode.bukkit);
+        return r != null && r.getHitBlock() != null ? new com.destroystokyo.paper.block.TargetBlockInfo(r.getHitBlock(), r.getHitBlockFace()) : null;
+    }
+
+    @Override
+    public boolean hasLineOfSight(org.bukkit.entity.Entity other) {
+        if (other == null) throw new NullPointerException("other");
+        org.bukkit.Location to = other.getLocation();
+        to.setY(to.getY() + ((CraftEntity) other).getHandle().getEyeHeight());
+        return hasLineOfSight(to);
+    }
+
+    /** 바닐라 hasLineOfSight: 다른 월드·128 블록 넘음 → false, 아니면 눈에서 그 점까지 충돌 모양 광선(유체 무시)이 빗나가야 참. */
+    @Override
+    public boolean hasLineOfSight(org.bukkit.Location location) {
+        if (location.getWorld() != getWorld()) return false;
+        org.bukkit.Location eye = getEyeLocation();
+        org.bukkit.util.Vector dir = location.toVector().subtract(eye.toVector());
+        double d = dir.length();
+        if (d > 128.0) return false;
+        if (d == 0.0) return true;
+        return getWorld().rayTraceBlocks(eye, dir, d, org.bukkit.FluidCollisionMode.NEVER, true) == null;
+    }
+
+    // ---- 피해·흡수·최대 체력(Paper CraftLivingEntity)
+
+    @Override
+    public void damage(double amount) { hurt(amount, "generic", null); }
+
+    /** Paper: 사람이면 playerAttack, 생물이면 mobAttack, 아니면 generic(원인 없음). */
+    @Override
+    public void damage(double amount, org.bukkit.entity.Entity source) {
+        if (source instanceof org.bukkit.entity.HumanEntity) hurt(amount, "player_attack", source.getUniqueId());
+        else if (source instanceof org.bukkit.entity.LivingEntity) hurt(amount, "mob_attack", source.getUniqueId());
+        else hurt(amount, "generic", null);
+    }
+
+    private void hurt(double amount, String type, java.util.UUID attacker) {
+        lvWrite(s -> s.hurt(type, (float) amount, attacker), "Damageable#damage");
+    }
+
+    /** Paper: getHandle().heal((float) amount, reason). */
+    @Override
+    public void heal(double amount, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason reason) {
+        var r = reason == null ? null : org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.valueOf(reason.name());   // Paper 도 null 을 그대로 넘긴다
+        lvWrite(s -> s.heal((float) amount, r), "Damageable#heal");
+    }
+
+    @Override
+    public double getAbsorptionAmount() { return lv(org.domi.furnace.api.entity.LivingValues::absorption, 0.0F, "Damageable#getAbsorptionAmount"); }
+
+    @Override
+    public void setAbsorptionAmount(double amount) {
+        if (!(amount >= 0 && Double.isFinite(amount))) throw new IllegalArgumentException("amount < 0 or non-finite");
+        lvWrite(s -> s.setAbsorption((float) amount), "Damageable#setAbsorptionAmount");
+    }
+
+    @Override
+    public void setMaxHealth(double amount) {
+        if (!(amount > 0)) throw new IllegalArgumentException("Max health amount (" + amount + ") must be greater than 0");
+        getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).setBaseValue(amount);
+        if (getHealth() > amount) setHealth(amount);
+    }
+
+    /** Paper: 속성 자체의 기본값(20 — 종류별 기본값이 아니다). */
+    @Override
+    public void resetMaxHealth() { setMaxHealth(org.domi.furnace.api.entity.attribute.Attribute.MAX_HEALTH.defaultValue()); }
+
+    // ---- 휘두르기·흔들림·공격
+
+    @Override
+    public void swingMainHand() { lvWrite(s -> s.swing(false), "LivingEntity#swingMainHand"); }
+
+    @Override
+    public void swingOffHand() { lvWrite(s -> s.swing(true), "LivingEntity#swingOffHand"); }
+
+    @Override
+    public void playHurtAnimation(float yaw) { lvWrite(s -> s.playHurtAnimation(yaw), "LivingEntity#playHurtAnimation"); }
+
+    @Override
+    public void attack(org.bukkit.entity.Entity target) {
+        if (target == null) throw new IllegalArgumentException("target == null");
+        java.util.UUID id = target.getUniqueId();
+        lvWrite(s -> s.attack(id), "LivingEntity#attack");
+    }
 }

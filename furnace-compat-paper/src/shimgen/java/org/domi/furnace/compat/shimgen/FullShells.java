@@ -343,6 +343,7 @@ public final class FullShells {
         for (String n : paper.classes().keySet()) {
             Scope s = null;
             if (startsWithAny(n, NMS_PREFIXES)) s = Scope.NMS;
+            else if (BodyCopies.PAPER_PURE.contains(n)) s = Scope.NMS;   // NMS 가 상속하는 Paper 순수 계산 클래스 — 초기화 덫 없이 몸통 복사(BodyCopies.PAPER_PURE)
             else if (n.startsWith("com/mojang/") && vanilla.classes().containsKey(n)) s = Scope.MOJANG;   // 바닐라 jar 의 com/mojang(수학 등) — 라이브러리는 뺀다
             else if (startsWithAny(n, PAPER_INTERNAL_PREFIXES) && !apiClasses.contains(n)) s = Scope.PAPER_INTERNAL;
             if (s != null) scope.put(n, s);
@@ -536,7 +537,16 @@ public final class FullShells {
     private void method(ClassWriter cw, String owner, SigTable.Member m, boolean isEnum, int classAccess, boolean madeConcrete, Fills.ClassFill cf) {
         int acc = m.access() & 0xFFFF & ~Opcodes.ACC_NATIVE;
         if (madeConcrete && (acc & Opcodes.ACC_ABSTRACT) != 0) {
-            // 상수가 이 클래스의 진짜 객체이므로 추상 메서드가 실제로 불린다 — 추상으로 두면 AbstractMethodError(덫·계측 없음)
+            // 상수가 이 클래스의 진짜 객체이므로 추상 메서드가 실제로 불린다 — 추상으로 두면 AbstractMethodError(덫·계측 없음).
+            // 연결 줄이 있으면 상수별 동작을 그 대상이 준다(예: AxisCycle)
+            if (!curTrap && links.lineFor(owner, m.name() + m.desc()) != null) {
+                MethodVisitor lv = cw.visitMethod(acc & ~Opcodes.ACC_ABSTRACT, m.name(), m.desc(), m.signature(), null);
+                if (!links.emit(lv, owner, acc & ~Opcodes.ACC_ABSTRACT, m.name(), m.desc())) {
+                    throw new IllegalStateException("link line could not be planned for an abstract enum method: " + owner + "#" + m.name() + m.desc());
+                }
+                liveMembers++;
+                return;
+            }
             shellBody(cw, owner, acc & ~Opcodes.ACC_ABSTRACT, m.name(), m.desc(), m.signature());
             return;
         }

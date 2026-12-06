@@ -1,0 +1,7 @@
+#furnace-links 1 1.21.1 area=9
+# 손 줄(2026-12-05, 모양 격자): 상수마다 몸통이 있는 열거형 AxisCycle — 껍데기는 상수를 평범한 객체로 만들고 메서드를 던진다. 동작은 바닐라 AxisCycle$1~3 그대로.
+class net.minecraft.core.AxisCycle
+  cycle(IIILnet/minecraft/core/Direction$Axis;)I -> org.domi.furnace.compat.nms.NmsShapeLinks.cycle pure via=hand proof=review
+  cycle(DDDLnet/minecraft/core/Direction$Axis;)D -> org.domi.furnace.compat.nms.NmsShapeLinks.cycle pure via=hand proof=review
+  cycle(Lnet/minecraft/core/Direction$Axis;)Lnet/minecraft/core/Direction$Axis; -> org.domi.furnace.compat.nms.NmsShapeLinks.cycle pure via=hand proof=review
+  inverse()Lnet/minecraft/core/AxisCycle; -> org.domi.furnace.compat.nms.NmsShapeLinks.inverse pure via=hand proof=review

@@ -673,6 +673,30 @@ class CancelResyncE2ETest {
         assertEquals(GameMode.SURVIVAL, p.gameMode());
     }
 
+    @Test
+    void spawnChangeCancelKeepsRespawnPoint() throws Exception {
+        int[] before = p.vitals().respawnPos();
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.class, e -> log.add("change"));
+        on(org.domi.furnace.api.event.player.PlayerSetSpawnEvent.class, e -> { log.add("set"); e.setCancelled(true); });
+        assertFalse(p.vitals().setRespawnPosition("minecraft:overworld", new int[] {gx, GY + 1, gz}, 0f, true, false,
+                org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLUGIN));
+        assertEquals(List.of("change", "set"), log, "Paper: 바뀜 이벤트 먼저, 그다음 정함 이벤트");
+        assertArrayEquals(before, p.vitals().respawnPos(), "취소하면 리스폰 지점이 그대로");
+    }
+
+    @Test
+    void spawnChangeEventCancelKeepsRespawnPoint() throws Exception {
+        int[] before = p.vitals().respawnPos();
+        on(org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.class, e -> e.setCancelled(true));
+        List<Boolean> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PlayerSetSpawnEvent.class, e -> seen.add(e.isCancelled()));
+        assertFalse(p.vitals().setRespawnPosition("minecraft:overworld", new int[] {gx, GY + 2, gz}, 0f, true, false,
+                org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLUGIN));
+        assertEquals(List.of(true), seen, "Paper: 앞 이벤트의 취소가 정함 이벤트에 옮겨 간다");
+        assertArrayEquals(before, p.vitals().respawnPos());
+    }
+
     // ------------------------------------------------------------------ 불 붙이기·창 열기·채팅·명령
 
     @Test

@@ -44,6 +44,16 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         lastHurtByPlayerTime = 100;
     }
 
+    /** 마지막으로 때린 플레이어(없으면 null). */
+    public Player lastHurtByPlayer() { return lastHurtByPlayer; }
+
+    /** Paper setKiller: 그 플레이어(null 이면 지운다), 몹 기록도 같게, 100 틱. */
+    public void setKillerPlayer(Player p) {
+        lastHurtByPlayer = p;
+        setLastHurtByMob(p);
+        lastHurtByPlayerTime = p == null ? 0 : 100;
+    }
+
     /** 바닐라 getKillCredit: lastHurtByPlayer, 없으면 lastHurtByMob. */
     public Targetable getKillCredit() { return lastHurtByPlayer != null ? lastHurtByPlayer : lastHurtByMob; }
 
@@ -114,6 +124,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public interface InventoryHost {
         /** 창 칸(0 결과, 5..8 머리·가슴·다리·발, 9..35 주, 36..44 핫바, 45 왼손)의 지금 스택. */
         ItemStack slot(int windowSlot);
+
+        /** 메뉴가 이 플레이어에게 바라는 것(연결의 MenuPlayer — 이식 다리 창 줄의 플레이어 인자). 연결이 없으면 null. 메뉴 잠금 안에서 쓴다. */
+        default org.domi.furnace.server.menu.MenuPlayer menuPlayer() { return null; }
 
         /** 손에 든 핫바 칸(0..8). */
         int selected();
@@ -868,7 +881,20 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     /** 이벤트 루프에서: 변장을 거쳐 쓴다. 쓴 패킷 수(취소·변장으로 안 보내면 0). */
+    /** Paper ServerPlayer.compassTarget: 마지막으로 보낸 기본 스폰 위치 패킷의 칸(그때 플레이어 차원). 아직 없으면 null. */
+    public record CompassTarget(String dimension, int x, int y, int z) {}
+
+    private volatile CompassTarget compassTarget;
+
+    public CompassTarget compassTarget() { return compassTarget; }
+
+    /** 나가는 패킷을 본다(Paper ServerCommonPacketListenerImpl.send 의 기본 스폰 위치 → compassTarget). 연결 처리기의 직접 쓰기도 부른다. */
+    public void observeOutgoing(Packet packet) {
+        if (packet instanceof org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition s) compassTarget = new CompassTarget(dimension(), s.x(), s.y(), s.z());
+    }
+
     private int writeViewed(Packet packet) {
+        observeOutgoing(packet);
         Object view = viewRewriter.rewrite(this, packet);   // 플레이어별 변장(규칙이 없으면 그대로)
         if (view == packet) return writeOne(packet) ? 1 : 0;
         if (view instanceof Packet[] many) {
@@ -976,6 +1002,26 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public org.domi.furnace.server.block.Pos raidOmenPosition() { return vitals().raidOmenPosition(); }
 
     public void setRaidOmenPosition(org.domi.furnace.server.block.Pos p) { vitals().raidOmenPosition(p); }
+    /** ServerPlayer.clearRaidOmenPosition: raidOmenPosition = null. */
+    public void clearRaidOmenPosition() { vitals().raidOmenPosition(null); }
+
+    /** ServerPlayer.getRespawnPosition: 리스폰 자리(없으면 null). 저장은 PlayerVitals 정수 세 칸. */
+    public org.domi.furnace.server.block.Pos getRespawnPosition() {
+        int[] p = vitals().respawnPos();
+        return p == null ? null : new org.domi.furnace.server.block.Pos(p[0], p[1], p[2]);
+    }
+    /** ServerPlayer.giveExperiencePoints / giveExperienceLevels / setExperienceLevels / setExperiencePoints(거부 없는 바닐라 몸통). */
+    public void giveExperiencePoints(int amount) { vitals().giveExperiencePoints(amount); }
+    public void giveExperienceLevels(int levels) { vitals().giveExperienceLevels(levels); }
+    public void setExperienceLevels(int level) { vitals().setExperienceLevels(level); }
+    public void setExperiencePointsVanilla(int points) { vitals().setExperiencePointsClamped(points); }
+    /** ServerPlayer.resetSentInfo / setSpawnExtraParticlesOnFall. */
+    public void resetSentInfoVanilla() { vitals().resetSentInfoVanilla(); }
+    public void setSpawnExtraParticlesOnFall(boolean v) { vitals().setSpawnExtraParticlesOnFall(v); }
+    /** ServerPlayer.getRespawnAngle. */
+    public float getRespawnAngle() { return vitals().respawnAngle(); }
+    /** ServerPlayer.isRespawnForced. */
+    public boolean isRespawnForced() { return vitals().respawnForced(); }
 
     public boolean isSpectator() { return gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR; }
 
@@ -1149,7 +1195,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     /** 투명 효과가 있는가(LivingEntity.updateInvisibilityStatus: 공유 플래그 5). */
-    public boolean isInvisible() { return vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
+    public boolean isInvisible() { return vitals.persistentInvisibility() || vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
+
+    /** 이번 틱 눈이 물속인가(바닐라 wasEyeInWater && isInWater — 자세 계산이 매 틱 넣는다). */
+    public volatile boolean underWaterTick;
 
     /** 발광 효과가 있는가(LivingEntity.isCurrentlyGlowing 의 서버 쪽: 공유 플래그 6). */
     public boolean isCurrentlyGlowing() { return vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.GLOWING); }
@@ -1521,7 +1570,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** Entity.DATA_SHARED_FLAGS(0): 불(1)·웅크림(2)·질주(8)·수영(0x10)·투명(0x20)·발광(0x40)·겉날개 비행(0x80). */
     public byte sharedFlags() {
-        return (byte) ((isOnFire() ? 1 : 0) | (sneaking ? 2 : 0) | (sprinting ? 8 : 0) | (swimming ? 0x10 : 0)
+        return (byte) ((isOnFire() || vitals.visualFire() ? 1 : 0) | (sneaking ? 2 : 0) | (sprinting ? 8 : 0) | (swimming ? 0x10 : 0)
                 | (isInvisible() ? 0x20 : 0) | (isCurrentlyGlowing() ? 0x40 : 0) | (fallFlying ? 0x80 : 0));
     }
 
@@ -1936,6 +1985,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         var hp = map.get(org.domi.furnace.server.attribute.Attribute.MAX_HEALTH);
         vitals.attributeInputs(hp.baseValue(), java.util.List.copyOf(hp.modifiers().values()),
                 map.value(org.domi.furnace.server.attribute.Attribute.OXYGEN_BONUS));
+        var ab = map.get(org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION);
+        if (ab != null) vitals.absorptionInputs(ab.baseValue(), nonEffectModifiers(ab, org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION, java.util.List.of()));
     }
 
     /** 최대 체력(기본값 + 효과 밖 수정자)과 산소 보너스를 PlayerVitals 가 쓰도록 넘기고, 최대 체력이 줄었으면 체력을 자른다. */
@@ -1945,6 +1996,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         java.util.List<org.domi.furnace.server.attribute.AttributeModifier> extra = new java.util.ArrayList<>();
         for (var m : hp.modifiers().values()) if (!fromEffects.contains(m.id())) extra.add(m);
         vitals.attributeInputs(hp.baseValue(), extra, map.value(org.domi.furnace.server.attribute.Attribute.OXYGEN_BONUS));
+        var ab = map.get(org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION);
+        if (ab != null) vitals.absorptionInputs(ab.baseValue(), nonEffectModifiers(ab, org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION, effects));
         pushFallInputs(map, effects);
     }
 
@@ -2146,6 +2199,14 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         Runnable t;
         while ((t = ownerTasks.poll()) != null) t.run();
         apiTasks.tick();   // 플러그인 EntityScheduler 작업
+    }
+
+    /** Paper CraftStatistic.setStatistic: 통계 값을 정하고(사건 없음) 그 통계 기준 점수를 모든 점수판에서 같은 값으로. */
+    public void setStatFromApi(String stat, int value) {
+        var s = stats;
+        if (s != null) s.set(stat, value);
+        var b = scoreboard;
+        if (b != null) b.onStatSet(this, stat, value);
     }
 
     /** 바닐라 ServerPlayer.resetStat: 통계를 0 으로, 그 통계 기준 점수도 0. */
@@ -2354,7 +2415,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 바닐라 ServerPlayer.getIpAddress — 포트 없는 IP 문자열. */
     public String ipAddress() {
         java.net.SocketAddress a = remoteAddress();
-        if (a instanceof java.net.InetSocketAddress isa && isa.getAddress() != null) return isa.getAddress().getHostAddress();
+        if (a instanceof java.net.InetSocketAddress isa && isa.getAddress() != null) return org.domi.furnace.server.net.InetText.toAddrString(isa.getAddress());
         return "<unknown>";
     }
 
@@ -2383,6 +2444,22 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     private volatile boolean allowsListing = true;
 
     public boolean allowsListing() { return allowsListing; }
+
+    // ClientInformation 원값(바닐라 ServerPlayer.requestedViewDistance·canChatColor·textFilteringEnabled): 시야는 클램프 전 값 그대로
+    private volatile int requestedViewDistance = 2;
+    private volatile boolean canChatColor = true;
+    private volatile boolean textFilteringEnabled = false;
+
+    public int requestedViewDistance() { return requestedViewDistance; }
+    public boolean canChatInColor() { return canChatColor; }
+    public boolean isTextFilteringEnabled() { return textFilteringEnabled; }
+
+    /** 접속·client_information 처리가 받은 원값을 넣는다. */
+    public void clientInfoRaw(int viewDistance, boolean chatColors, boolean textFiltering) {
+        this.requestedViewDistance = viewDistance;
+        this.canChatColor = chatColors;
+        this.textFilteringEnabled = textFiltering;
+    }
 
     public void allowsListing(boolean v) { this.allowsListing = v; }
 
@@ -2701,6 +2778,51 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public boolean seenCredits;
     public volatile boolean wonGame;
 
+    // ------------------------------------------------------------------ 접속 기록(Paper CraftPlayer firstPlayed·lastPlayed·hasPlayedBefore·lastSaveTime,
+    // ServerPlayer.loginTime — 저장 NBT 의 "bukkit"·"Paper" 묶음. 어느 스레드에서나 읽는다)
+
+    /** 처음 들어온 때(밀리초). 저장 데이터가 없으면 이 객체를 만든 때(Paper CraftPlayer 생성자와 같다). */
+    public volatile long firstPlayed = System.currentTimeMillis();
+    /** 지난번 저장 때 적힌 마지막 접속 시각(이번 접속 동안은 그대로). 기록이 없으면 0. */
+    public volatile long lastPlayed;
+    /** 들어올 때 저장 데이터가 있었는가. */
+    public volatile boolean hasPlayedBefore;
+    /** 이번에 들어온 때(Paper placeNewPlayer 첫 줄). */
+    public volatile long loginTime;
+    /** 마지막으로 저장한 때(나간 뒤 Paper getLastSeen). */
+    public volatile long lastSaveTime;
+
+    /** Paper CraftPlayer.readExtraData: 저장 데이터가 있으면 불린다. firstPlayed 가 있을 때만 두 시각을, newExp 가 있으면 죽은 뒤 경험치를 읽는다. */
+    public void loadPlayHistory(org.domi.furnace.server.net.io.nbt.NbtCompound root) {
+        hasPlayedBefore = true;
+        if (root.tags().get("bukkit") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound b) {
+            if (b.contains("firstPlayed")) {
+                firstPlayed = b.getLong("firstPlayed");
+                lastPlayed = b.getLong("lastPlayed");
+            }
+            vitals().loadDeathExperience(b);
+        }
+    }
+
+    /**
+     * Paper CraftPlayer.setExtraData: bukkit{죽은 뒤 경험치 다섯 값, firstPlayed, lastPlayed=지금, lastKnownName}, Paper{LastLogin, LastSeen=지금}.
+     * 파일의 같은 묶음에 덧쓴다({@link PlayerData} 가 다른 키는 남긴다).
+     */
+    public void savePlayHistory(org.domi.furnace.server.net.io.nbt.NbtCompound extra) {
+        long now = System.currentTimeMillis();
+        lastSaveTime = now;
+        var bukkit = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        vitals().saveDeathExperience(bukkit);
+        bukkit.putLong("firstPlayed", firstPlayed);
+        bukkit.putLong("lastPlayed", now);
+        bukkit.putString("lastKnownName", name());
+        extra.putCompound("bukkit", bukkit);
+        var paper = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        paper.putLong("LastLogin", loginTime);
+        paper.putLong("LastSeen", now);
+        extra.putCompound("Paper", paper);
+    }
+
     public PortalProcessor portalProcess() { return portalProcess; }
 
     public void portalProcess(PortalProcessor p) { this.portalProcess = p; }
@@ -2869,6 +2991,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public void addCooldown(int itemId, int ticks) {
         cooldowns.put(itemId, new int[] {cooldownTick, cooldownTick + ticks});
         send(new org.domi.furnace.server.net.protocol.play.Cooldown(itemId, ticks));
+    }
+
+    /** Paper getCooldown(Material): 남은 틱(끝 − 지금, 0 미만이면 0). 없으면 0. */
+    public int cooldownRemaining(int itemId) {
+        int[] c = cooldowns.get(itemId);
+        return c == null ? 0 : Math.max(0, c[1] - cooldownTick);
     }
 
     /** ItemCooldowns.tick: 틱마다 한 칸 가고, 끝난 것은 지우며 끝났다고 알린다. */

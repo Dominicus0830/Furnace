@@ -14,6 +14,9 @@ class ServerPlayerGameMode {
 
     public ServerPlayerGameMode(ServerPlayer player) { this.player = java.util.Objects.requireNonNull(player, "player"); }
 
+    /** 호환 모듈 전용: 이 게임 모드의 플레이어. */
+    public ServerPlayer compatPlayer() { return player; }
+
     /** 바닐라: 지금 게임 모드. */
     public GameType getGameModeForPlayer() { return GameType.valueOf(player.getBukkitEntity().getGameMode().name()); }
 

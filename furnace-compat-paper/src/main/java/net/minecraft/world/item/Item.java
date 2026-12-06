@@ -59,6 +59,10 @@ public class Item implements net.minecraft.world.flag.FeatureElement, ItemLike {
     /** 바닐라 Item.byBlock: 블록 아이템이 없으면 공기(벽 횃불 → 횃불). */
     public static Item byBlock(net.minecraft.world.level.block.Block block) { return block.asItem(); }
 
+    /** 필드 리다이렉트 거울(명세 => 줄, 손 shim 이라 직접 선언): 반사 신원뿐 — 값은 늘 FieldRedirects 접근자(NmsRegistryHolders.item)로. */
+    private final net.minecraft.core.Holder.Reference<Item> builtInRegistryHolder;
+    { builtInRegistryHolder = null; }
+
     public net.minecraft.core.Holder.Reference<Item> builtInRegistryHolder() {
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.getHolder(net.minecraft.resources.ResourceLocation.parse(key)).orElseThrow();
     }
@@ -84,36 +88,12 @@ public class Item implements net.minecraft.world.flag.FeatureElement, ItemLike {
      * (키 + ".effect." + 물약 이름, 물약이 없으면 empty), 바탕색이 있는 방패(키 + "." + 색). 그 밖은 {@link #getDescriptionId()}.
      */
     public String getDescriptionId(ItemStack stack) {
-        switch (key) {
-            case "minecraft:compass" -> {
-                if (stack.furnaceComponent(org.domi.furnace.api.item.ItemComponent.raw("minecraft:lodestone_tracker")) != null) return "item.minecraft.lodestone_compass";
-            }
-            case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow" -> {
-                return getDescriptionId() + ".effect." + potionName(stack.furnaceComponent(org.domi.furnace.api.item.ItemComponent.raw("minecraft:potion_contents")));
-            }
-            case "minecraft:shield" -> {
-                String color = stack.furnaceComponent(org.domi.furnace.api.item.ItemComponents.BASE_COLOR);
-                if (color != null) return getDescriptionId() + "." + color;
-            }
-            default -> {}
-        }
-        return getDescriptionId();
+        return org.domi.furnace.compat.paper.ItemTranslationKeys.forStack(key, getDescriptionId(),
+                id -> stack.furnaceComponent(org.domi.furnace.api.item.ItemComponent.raw(id)));
     }
 
-    /**
-     * 바닐라 Potion.getName 의 이름: 물약에 기본 이름이 있으면 그것, 없으면 레지스트리 경로. 1.21.1 물약 46가지의 기본 이름은 경로에서 long_·strong_ 을
-     * 뗀 것이다(Potions 등록 대조). 물약이 없으면 empty.
-     */
-    private static String potionName(String contentsSnbt) {
-        if (contentsSnbt == null) return "empty";
-        Object v = org.domi.furnace.api.nbt.Snbt.parse(contentsSnbt);
-        Object id = v instanceof org.domi.furnace.api.nbt.NbtCompound c ? (c.contains("potion") ? c.getString("potion") : null) : v;
-        if (!(id instanceof String s) || s.isEmpty()) return "empty";
-        String path = s.indexOf(':') < 0 ? s : s.substring(s.indexOf(':') + 1);
-        if (path.startsWith("long_")) return path.substring(5);
-        if (path.startsWith("strong_")) return path.substring(7);
-        return path;
-    }
+    /** 바닐라 components(): 이 종류의 기본 컴포넌트(서버 아이템 기본값 표). */
+    public net.minecraft.core.component.DataComponentMap components() { return org.domi.furnace.compat.nms.NmsStackComponents.prototype(this); }
 
     /** 이 종류의 기본 최대 쌓기 개수(컴포넌트가 없을 때). Bukkit Material 표를 쓴다 — 표에 없는 종류는 UnsupportedNmsCall. */
     public int getDefaultMaxStackSize() {

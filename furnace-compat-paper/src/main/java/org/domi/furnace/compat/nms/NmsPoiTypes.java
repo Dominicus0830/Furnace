@@ -21,7 +21,7 @@ public final class NmsPoiTypes {
     private NmsPoiTypes() {}
 
     private static final class Built {
-        final NmsMappedRegistry<PoiType> registry = new NmsMappedRegistry<>(Registries.POINT_OF_INTEREST_TYPE);
+        final NmsMappedRegistry<PoiType> registry = REGISTRY;
         final List<Holder.Reference<PoiType>> byIndex = new ArrayList<>();
 
         Built() {
@@ -41,6 +41,18 @@ public final class NmsPoiTypes {
         }
     }
 
+    /** 레지스트리 객체 — 값은 처음 읽을 때 만든다(값을 만들며 블록 표를 만들므로 BuiltInRegistries 필드가 생긴 뒤에). */
+    private static final NmsMappedRegistry<PoiType> REGISTRY = new NmsMappedRegistry<>(Registries.POINT_OF_INTEREST_TYPE);
+    private static volatile Thread building;
+
+    static {
+        REGISTRY.fillUntil(r -> {
+            if (building == Thread.currentThread()) return false;
+            built();
+            return true;
+        }, NmsPoiTypes.class);
+    }
+
     private static volatile Built built;
 
     private static Built built() {
@@ -48,13 +60,20 @@ public final class NmsPoiTypes {
         if (b == null) {
             synchronized (NmsPoiTypes.class) {
                 b = built;
-                if (b == null) built = b = new Built();
+                if (b == null) {
+                    building = Thread.currentThread();
+                    try {
+                        built = b = new Built();
+                    } finally {
+                        building = null;
+                    }
+                }
             }
         }
         return b;
     }
 
-    public static Registry<PoiType> registry() { return built().registry; }
+    public static Registry<PoiType> registry() { return REGISTRY; }
 
     /** 그 상태의 종류 손잡이(레지스트리의 것), 없으면 null. */
     public static Holder<PoiType> forState(BlockState state) {

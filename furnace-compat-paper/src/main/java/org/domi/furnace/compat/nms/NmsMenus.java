@@ -14,8 +14,8 @@ import org.domi.furnace.api.internal.ChunkInternals;
 
 /**
  * 서버가 연 창을 NMS shim 의 {@code AbstractContainerMenu} 로 비추는 곳(NMS shim "컨테이너 묶음"). 창의 번호·종류·칸 수·칸 값은 서버 창에서 읽는다
- * ({@link ChunkInternals#menuLookNow}·{@link ChunkInternals#menuSlotNow}) — 아무 스레드에서나 읽을 수 있고, 창이 가진 컨테이너 칸(상자·제작 결과 …)은 그 컨테이너를 쥔
- * 스레드로 건너가지 않고 클라이언트에 마지막으로 알린 값을 본다.
+ * ({@link ChunkInternals#menuLookNow}). 플레이어 인벤토리 칸은 그 플레이어의 shim Inventory 칸이고, 창이 가진 컨테이너 칸(상자·제작 결과 …)은 서버 컨테이너마다
+ * 하나씩 만든 거울({@code OwnedContainer})이 이식 줄로 읽고 쓴다(창과 같은 잠금·스레드 규칙).
  */
 public final class NmsMenus {
 
@@ -47,18 +47,6 @@ public final class NmsMenus {
                 return l;
             }
         }
-
-        ItemStack slot(int menuIndex, boolean playerSlot) {
-            org.domi.furnace.api.item.ItemStack now;
-            try {
-                now = NmsChunks.bridge().menuSlotNow(handle, containerId, menuIndex);
-            } catch (IllegalStateException closed) {
-                throw new UnsupportedNmsCall("Slot#getItem", "the window " + containerId + " is closed - a closed window keeps no slot contents here");
-            }
-            ChunkInternals.MenuLook l = last;
-            int inv = playerSlot && l != null && menuIndex < l.playerIndex().length ? l.playerIndex()[menuIndex] : -1;
-            return ItemStack.liveMenuSlot(handle, containerId, menuIndex, playerSlot, inv, now);
-        }
     }
 
     /** 첫 모습을 읽어 끈을 만든다(번호 -1 이면 지금 열린 창). */
@@ -67,51 +55,62 @@ public final class NmsMenus {
         return new Live(handle, first.containerId(), first);
     }
 
-    /** 창이 가진 컨테이너 칸 몇 개를 하나의 컨테이너로 본 것(칸 k = 창의 menuIndex[k] 번 칸). 읽기만 된다. */
-    static final class OwnedContainer implements Container {
+    /**
+     * 창이 가진 서버 컨테이너 하나의 거울(kinds/container.md): 칸 번호는 서버 컨테이너 안 번호와 같다. 읽기·쓰기는 이식 줄(kind=container, check=menu —
+     * 창과 같은 잠금·스레드 규칙: 블록에 매인 창은 그 칸 region 에서)로 서버 컨테이너에 바로 간다(Paper 처럼 쓰기도 된다). {@code getItem} 은 칸에 묶인 스택이라
+     * 고치면 그 칸이 아직 같은 값일 때 되쓴다. 창이 닫히면 서버가 그 창을 찾지 못해 거절한다.
+     */
+    static final class OwnedContainer implements Container, org.domi.furnace.compat.nms.port.PortContainerPeer {
         private final Live live;
-        private final int[] menuIndex;
+        private final int menuSlot;
 
-        OwnedContainer(Live live, int[] menuIndex) {
+        OwnedContainer(Live live, int menuSlot) {
             this.live = live;
-            this.menuIndex = menuIndex;
+            this.menuSlot = menuSlot;
         }
 
         @Override
-        public int getContainerSize() { return menuIndex.length; }
+        public org.domi.furnace.api.entity.Player furnacePortPlayer() { return live.handle(); }
 
         @Override
-        public boolean isEmpty() {
-            for (int i = 0; i < menuIndex.length; i++) if (!getItem(i).isEmpty()) return false;
-            return true;
+        public int furnacePortContainerId() { return live.containerId(); }
+
+        @Override
+        public int furnacePortMenuSlot() { return menuSlot; }
+
+        @Override
+        public int getContainerSize() { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.Container$getContainerSize(this); }
+
+        @Override
+        public boolean isEmpty() { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.Container$isEmpty(this); }
+
+        @Override
+        public ItemStack getItem(int slot) { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.Container$getItem(this, slot); }
+
+        @Override
+        public ItemStack removeItem(int slot, int amount) { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.Container$removeItem(this, slot, amount); }
+
+        @Override
+        public ItemStack removeItemNoUpdate(int slot) { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.Container$removeItemNoUpdate(this, slot); }
+
+        /** 바닐라 setItem 은 넘긴 객체를 그대로 든다 — 그 객체를 칸에 묶어 나중에 고쳐도 칸이 바뀌게 한다. */
+        @Override
+        public void setItem(int slot, ItemStack stack) {
+            org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.Container$setItem(this, slot, stack);
+            if (stack != null) stack.furnaceBindLive((e, n) -> org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.Container$getItem$replace(this, slot, e, n));
         }
 
         @Override
-        public ItemStack getItem(int slot) { return slot >= 0 && slot < menuIndex.length ? live.slot(menuIndex[slot], false) : ItemStack.EMPTY; }
-
-        private static UnsupportedNmsCall readOnly(String what) {
-            return new UnsupportedNmsCall("Container#" + what, "these slots belong to the container of the window; only the thread that owns that container may change"
-                    + " them (use the Bukkit InventoryView of the window)");
-        }
-
-        @Override
-        public ItemStack removeItem(int slot, int amount) { throw readOnly("removeItem"); }
-
-        @Override
-        public ItemStack removeItemNoUpdate(int slot) { throw readOnly("removeItemNoUpdate"); }
-
-        @Override
-        public void setItem(int slot, ItemStack stack) { throw readOnly("setItem"); }
-
-        @Override
-        public void setChanged() {}
+        public void setChanged() { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.Container$setChanged(this); }
 
         @Override
         public boolean stillValid(Player player) { return true; }
 
+        /** 바닐라 clearContent(목록 비우기, setChanged 없음) — 칸마다 removeItemNoUpdate. */
         @Override
-        public void clearContent() { throw readOnly("clearContent"); }
-
+        public void clearContent() {
+            for (int k = getContainerSize() - 1; k >= 0; k--) removeItemNoUpdate(k);
+        }
 
         @Override
         public java.util.List<ItemStack> getContents() {
@@ -146,16 +145,30 @@ public final class NmsMenus {
         }
     }
 
-    /** 칸 목록: 플레이어 인벤토리 칸은 그 플레이어의 {@link Inventory} 의 칸, 나머지는 창의 컨테이너 칸. */
-    public static List<Slot> slots(Live live, Inventory inventory, int[] playerIndex) {
-        List<Integer> owned = new ArrayList<>();
-        for (int i = 0; i < playerIndex.length; i++) if (playerIndex[i] < 0) owned.add(i);
-        int[] ownedIndex = owned.stream().mapToInt(Integer::intValue).toArray();
-        OwnedContainer container = new OwnedContainer(live, ownedIndex);
+    /**
+     * 칸 목록: 플레이어 인벤토리 칸은 그 플레이어의 {@link Inventory} 의 칸, 나머지는 서버 컨테이너마다 하나씩 만든 거울의 칸(번호는 그 컨테이너 안 번호 —
+     * {@link ChunkInternals.MenuLook} 의 containerGroup·containerIndex).
+     */
+    public static List<Slot> slots(Live live, Inventory inventory, int[] playerIndex, int[] containerGroup, int[] containerIndex) {
+        int groups = 0;
+        for (int g : containerGroup) groups = Math.max(groups, g + 1);
+        OwnedContainer[] owned = new OwnedContainer[groups];
         List<Slot> out = new ArrayList<>(playerIndex.length);
-        int k = 0;
-        for (int i = 0; i < playerIndex.length; i++) out.add(playerIndex[i] >= 0 ? new Slot(inventory, playerIndex[i], 0, 0) : new Slot(container, k++, 0, 0));
+        for (int i = 0; i < playerIndex.length; i++) {
+            if (playerIndex[i] >= 0) {
+                out.add(new Slot(inventory, playerIndex[i], 0, 0));
+                continue;
+            }
+            int g = containerGroup[i];
+            if (owned[g] == null) owned[g] = new OwnedContainer(live, i);
+            out.add(new Slot(owned[g], containerIndex[i], 0, 0));
+        }
         return out;
+    }
+
+    /** 서버 창 모습의 칸 목록. */
+    public static List<Slot> slots(Live live, Inventory inventory, ChunkInternals.MenuLook look) {
+        return slots(live, inventory, look.playerIndex(), look.containerGroup(), look.containerIndex());
     }
 
     /** 열린 창(인벤토리 창이 아닌)의 보기. */
@@ -177,7 +190,7 @@ public final class NmsMenus {
             super(MenuType.furnaceOf(look.type()), look.containerId());
             this.live = live;
             this.owner = inventory.player;
-            for (Slot s : slots(live, inventory, look.playerIndex())) addSlot(s);
+            for (Slot s : slots(live, inventory, look)) addSlot(s);
         }
 
         @Override
@@ -187,12 +200,12 @@ public final class NmsMenus {
         public int furnacePortContainerId() { return live.containerId(); }
 
         @Override
-        public ItemStack getCarried() { return carriedCopy(live.look().carried()); }
+        public ItemStack getCarried() { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried(this); }   // 커서 칸에 묶인 스택
 
         @Override
-        public void setCarried(ItemStack stack) {
-            throw new UnsupportedNmsCall("AbstractContainerMenu#setCarried", "the item on the cursor of a window the server opened belongs to the player's connection;"
-                    + " it cannot be set from here");
+        public void setCarried(ItemStack stack) {   // 서버 창의 커서 칸(이식 줄, 표지 hand) — 넘긴 객체를 그 칸에 묶는다
+            org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$setCarried(this, java.util.Objects.requireNonNull(stack, "stack"));
+            stack.furnaceBindLive((e, n) -> org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried$replace(this, e, n));
         }
 
         @Override
@@ -202,19 +215,13 @@ public final class NmsMenus {
         public org.bukkit.inventory.InventoryView getBukkitView() { return bukkitView(owner, live); }
 
         @Override
-        public int incrementStateId() {
-            throw new UnsupportedNmsCall("AbstractContainerMenu#incrementStateId", "the state number of a window the server opened is kept by the server");
-        }
+        public int incrementStateId() { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$incrementStateId(this); }
 
         @Override
-        public boolean stillValid(Player player) {
-            throw new UnsupportedNmsCall("AbstractContainerMenu#stillValid", "the view of a window the server opened has no validity rule of its own");
-        }
+        public boolean stillValid(Player player) { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$stillValid(this, player); }
 
         @Override
-        public ItemStack quickMoveStack(Player player, int slot) {
-            throw new UnsupportedNmsCall("AbstractContainerMenu#quickMoveStack", "shift-clicking is handled by the server's own window");
-        }
+        public ItemStack quickMoveStack(Player player, int slot) { return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$quickMoveStack(this, player, slot); }
     }
 
     /** 그 창의 Bukkit 보기: 지금 열려 있는 창이 이 창일 때만(닫힌 창은 Bukkit 에 보기가 없다). */
@@ -233,11 +240,6 @@ public final class NmsMenus {
         return view;
     }
 
-    /** 커서에 든 스택의 사본(서버의 커서는 연결이 쥐고 있어 사본을 고쳐도 커서는 안 바뀐다). */
-    public static ItemStack carriedCopy(org.domi.furnace.api.item.ItemStack carried) {
-        return carried.isEmpty() ? ItemStack.EMPTY : ItemStack.fromFurnace(carried, carried.amount());
-    }
-
     /** 인벤토리 창(번호 0)의 칸 → 플레이어 Inventory 번호(제작 결과·격자 5칸은 -1). 서버의 InventoryMenu 와 같은 배치. */
     public static int[] inventoryMenuPlayerIndex() {
         int[] a = new int[46];
@@ -252,5 +254,17 @@ public final class NmsMenus {
     /** 접속한 플레이어의 인벤토리 창 보기용 끈(창 번호 0). */
     public static Live inventoryMenuLive(org.domi.furnace.api.entity.Player handle) { return new Live(handle, 0, null); }
 
-    public static List<Slot> inventoryMenuSlots(Live live, Inventory inventory) { return slots(live, inventory, inventoryMenuPlayerIndex()); }
+    /** 인벤토리 창의 제작 결과 칸(0)은 컨테이너 0, 격자 4칸(1..4)은 컨테이너 1 의 0..3 — 서버 InventoryMenu 와 같은 배치. */
+    public static List<Slot> inventoryMenuSlots(Live live, Inventory inventory) {
+        int[] group = new int[46], index = new int[46];
+        java.util.Arrays.fill(group, -1);
+        java.util.Arrays.fill(index, -1);
+        group[0] = 0;
+        index[0] = 0;
+        for (int i = 0; i < 4; i++) {
+            group[1 + i] = 1;
+            index[1 + i] = i;
+        }
+        return slots(live, inventory, inventoryMenuPlayerIndex(), group, index);
+    }
 }

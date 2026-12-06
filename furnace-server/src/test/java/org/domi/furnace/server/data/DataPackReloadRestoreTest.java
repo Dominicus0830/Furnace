@@ -62,7 +62,7 @@ class DataPackReloadRestoreTest {
 
             fail.set(false);   // 복원된 선택으로 다음 리로드가 정상 동작한다
             packs.reload(List.of("vanilla"), Runnable::run).get(30, TimeUnit.SECONDS);
-            assertEquals(List.of("vanilla"), packs.repository().selectedIds());
+            assertEquals(List.of("vanilla", "paper"), packs.repository().selectedIds());   // Paper 내장 팩은 늘 켜져 맨 위
             assertFalse(B.isTag(B.defaultState("minecraft:stone"), "minecraft:climbable"));
         } finally {
             packs.close();

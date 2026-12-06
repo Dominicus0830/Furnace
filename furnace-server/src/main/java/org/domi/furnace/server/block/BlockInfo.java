@@ -1,5 +1,5 @@
 // 바닐라에서 뽑은 블록·상태 속성 표(블록 동작 틀이 BlockBehaviour.Properties·BlockStateBase 캐시 대신 읽는다).
-//  blocks/blockprops_1.21.1.txt      블록별: 충돌 유무·폭발 저항·도구 필요·무작위 틱·마찰·피스톤 반응·동적 모양·어긋남·소리·전리품 표
+//  blocks/blockprops_1.21.1.txt      블록별: 충돌 유무·폭발 저항·도구 필요·무작위 틱·마찰·피스톤 반응·동적 모양·어긋남·소리·전리품 표·힘줌·지형 입자·어긋남 꼴
 //  blocks/stateflags_1.21.1.txt.gz   상태별: FULL/CENTER/RIGID 지지면, replaceable·legacySolid·blocksMotion·블록 엔티티·비교기 출력·
 //                                    전도체·질식·시야 막음·후처리·발광 렌더, 빛 세기, 지도 색
 //  blocks/blockshapes_1.21.1.txt.gz  상태별 모양(outline·collision·support·occlusion·interaction)
@@ -48,7 +48,8 @@ public final class BlockInfo {
     // 블록별
     private final boolean[] hasCollision, requiresTool, randomlyTicking, canOcclude, ignitedByLava, replaceableProp, dynamicShape, offset;
     private final float[] explosionResistance, friction, speedFactor, jumpFactor, soundVolume, soundPitch, destroyTime;
-    private final String[] pushReaction, breakSound, stepSound, placeSound, hitSound, fallSound, lootTable;
+    private final String[] pushReaction, breakSound, stepSound, placeSound, hitSound, fallSound, lootTable, offsetType;
+    private final boolean[] forceSolidOn, forceSolidOff, terrainParticles;
     // 상태별
     private final byte[][] sturdy;   // [FULL|CENTER|RIGID][state] 면 비트(DUNSWE: 비트 i = 방향 i)
     private final short[] flags;
@@ -64,7 +65,8 @@ public final class BlockInfo {
         explosionResistance = new float[n]; friction = new float[n]; speedFactor = new float[n]; jumpFactor = new float[n];
         soundVolume = new float[n]; soundPitch = new float[n]; destroyTime = new float[n];
         pushReaction = new String[n]; breakSound = new String[n]; stepSound = new String[n]; placeSound = new String[n];
-        hitSound = new String[n]; fallSound = new String[n]; lootTable = new String[n];
+        hitSound = new String[n]; fallSound = new String[n]; lootTable = new String[n]; offsetType = new String[n];
+        forceSolidOn = new boolean[n]; forceSolidOff = new boolean[n]; terrainParticles = new boolean[n];
         sturdy = new byte[3][s];
         flags = new short[s];
         light = new byte[s];
@@ -108,6 +110,10 @@ public final class BlockInfo {
                 soundPitch[i] = Float.parseFloat(p[15]);
                 breakSound[i] = p[16]; stepSound[i] = p[17]; placeSound[i] = p[18]; hitSound[i] = p[19]; fallSound[i] = p[20];
                 lootTable[i] = p[21];
+                forceSolidOn[i] = p[22].equals("1");
+                forceSolidOff[i] = p[23].equals("1");
+                terrainParticles[i] = p[24].equals("1");
+                offsetType[i] = p[25];
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -188,6 +194,9 @@ public final class BlockInfo {
 
     public boolean viewBlocking(int state) { return (flags[state] & VIEW_BLOCKING) != 0; }
 
+    /** 바닐라 Properties.emissiveRendering(빈 세계, 원점) — 마그마 블록·켜진 스컬크 감지기. */
+    public boolean emissive(int state) { return (flags[state] & EMISSIVE) != 0; }
+
     public int lightEmission(int state) { return light[state]; }
 
     public int mapColor(int state) { return mapColor[state]; }
@@ -233,6 +242,17 @@ public final class BlockInfo {
     public boolean dynamicShape(int block) { return dynamicShape[block]; }
 
     public boolean hasOffset(int block) { return offset[block]; }
+
+    /** 바닐라 Properties.offsetType 의 꼴: none·xz·xyz(풀·고사리·작은 흘림잎만 세로도). */
+    public String offsetType(int block) { return offsetType[block]; }
+
+    /** 바닐라 Properties.forceSolidOn·forceSolidOff(legacySolid 를 모양 대신 정한다). */
+    public boolean forceSolidOn(int block) { return forceSolidOn[block]; }
+
+    public boolean forceSolidOff(int block) { return forceSolidOff[block]; }
+
+    /** 바닐라 Properties.spawnTerrainParticles(차단벽·구조물 빈칸만 거짓). */
+    public boolean terrainParticles(int block) { return terrainParticles[block]; }
 
     public float soundVolume(int block) { return soundVolume[block]; }
 

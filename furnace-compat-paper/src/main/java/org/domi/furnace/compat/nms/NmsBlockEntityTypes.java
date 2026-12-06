@@ -39,12 +39,15 @@ public final class NmsBlockEntityTypes {
                 r = registry;
                 if (r == null) {
                     r = new NmsMappedRegistry<>(Registries.BLOCK_ENTITY_TYPE);
-                    var ids = Furnace.server().gameRegistries().builtIn("minecraft:block_entity_type");
-                    if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the block entity type registry list");
-                    for (String id : ids) {
-                        ResourceLocation loc = ResourceLocation.parse(id);
-                        r.add(loc, new BlockEntityType<>(loc));
-                    }
+                    // 레지스트리 객체를 먼저 두고 값은 처음 읽을 때 만든다 — 값 클래스의 초기화가 BuiltInRegistries 필드를 읽어도 빈 값이 아니게(바닐라 부트스트랩 순서)
+                    r.fillOnFirstRead(reg -> {
+                        var ids = Furnace.server().gameRegistries().builtIn("minecraft:block_entity_type");
+                        if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the block entity type registry list");
+                        for (String id : ids) {
+                            ResourceLocation loc = ResourceLocation.parse(id);
+                            reg.add(loc, new BlockEntityType<>(loc));
+                        }
+                    });
                     registry = r;
                 }
             }

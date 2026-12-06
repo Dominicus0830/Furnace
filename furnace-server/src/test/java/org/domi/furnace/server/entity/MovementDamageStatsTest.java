@@ -205,6 +205,15 @@ class MovementDamageStatsTest {
         assertEquals(0, creative.stats().get("minecraft:fall_one_cm"), "mayfly 면 causeFallDamage 가 통계 전에 끝난다");
     }
 
+    @Test
+    void flyingFallDamageTrueCountsTheFallLikePaper() {
+        Player creative = newPlayer(GameMode.CREATIVE);
+        creative.vitals().setFlyingFallDamage(true);   // Paper Player.flyingFallDamage = TriState.TRUE
+        creative.vitals().onMove(0, -6, 0, false, false, false, false, false, false, null, "minecraft:stone", false);
+        creative.vitals().onMove(0, 0, 0, false, true, false, false, false, false, null, "minecraft:stone", false);
+        assertTrue(creative.stats().get("minecraft:fall_one_cm") > 0, "비행 가능이어도 낙하로 센다");
+    }
+
     private void fall(double blocks) {
         player.vitals().onMove(0, -blocks, 0, false, false, false, false, false, false, null, "minecraft:air", false);
         player.vitals().onMove(0, 0, 0, false, true, false, false, false, false, null, "minecraft:stone", false);

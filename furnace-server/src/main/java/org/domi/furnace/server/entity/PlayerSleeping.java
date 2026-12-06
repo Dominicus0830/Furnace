@@ -49,7 +49,7 @@ public final class PlayerSleeping {
         if (!level.dimensionType().natural()) return Problem.NOT_POSSIBLE_HERE;
         if (!bedInRange(p.x(), p.y(), p.z(), pos, facing)) return Problem.TOO_FAR_AWAY;
         if (bedBlocked(level, pos, facing)) return Problem.OBSTRUCTED;
-        p.vitals().setRespawnPosition(level.dimension(), new int[] {pos.x(), pos.y(), pos.z()}, p.yaw(), false, true);
+        p.vitals().setRespawnPosition(level.dimension(), new int[] {pos.x(), pos.y(), pos.z()}, p.yaw(), false, true, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.BED);   // Paper: 결과는 보지 않는다
         if (isDay(level)) return Problem.NOT_POSSIBLE_NOW;
         if (!p.vitals().isCreative()) {
             double cx = pos.x() + 0.5, cy = pos.y(), cz = pos.z() + 0.5;

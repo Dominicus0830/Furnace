@@ -196,7 +196,10 @@ final class ShimSpec {
                 if (!t.startsWith("class ") && !curRef) throw err(file, no, "only import, class or ref lines start at column 0: " + t);
                 String[] w = t.substring(curRef ? 4 : 6).strip().split("\\s+");
                 curName = w[0];
-                if (!curName.startsWith("net.minecraft.")) throw err(file, no, "the spec covers net.minecraft classes only: " + curName);
+                // ref 줄은 Paper 의 바닐라 몸통이 부르는 Paper 시간 측정 형식(co.aikar.timings)도 틀로 받는다 — 손 클래스가 그 형식을 구현한다
+                if (!curName.startsWith("net.minecraft.") && !(curRef && curName.startsWith("co.aikar.timings."))) {
+                    throw err(file, no, "the spec covers net.minecraft classes only (ref lines also co.aikar.timings): " + curName);
+                }
                 curOwner = null;
                 for (int i = 1; i < w.length; i++) {
                     if (w[i].startsWith("owner=")) {
@@ -216,7 +219,6 @@ final class ShimSpec {
             if (cur == null) throw err(file, no, "member line before any class line: " + t);
             Member m = member(imports, t, file, no);
             if (curRef && m.body() != Body.DECLARE) throw err(file, no, "ref members are names only (the full shell, fills and links decide the bodies): " + t);
-            if (curRef && m.name().equals("<init>")) throw err(file, no, "ref lines do not list constructors (hand code cannot build a full-shell object): " + t);
             cur.add(m);
         }
         if (cur != null) put(new Cls(curName, curOwner, List.copyOf(cur), file, curLine, curRef));
@@ -319,6 +321,9 @@ final class ShimSpec {
      * 리다이렉트 줄: {@code 이름[:서술자] => 대상클래스.메서드 읽기검사 [write]}. 읽기검사는 pure·read=any·read=snapshot·read=owner·port 중 하나(반드시),
      * {@code write} 는 쓰기 허용(없으면 읽기 전용 — PUTFIELD 는 덫). port 면 쓰기 검사도 대상(서버 쪽)이 한다.
      */
+    /** 리다이렉트 대상 낱말 {@code server}: 서버 엔티티 클래스(같은 단순 이름)의 같은 이름 원시형 인스턴스 필드. */
+    static final String SERVER_FIELD = "server";
+
     private static Member redirect(Map<String, String> imports, String t, String name, String desc, String rest, String file, int no) {
         if (name.startsWith("<")) throw err(file, no, "=> redirects instance fields, not constructors: " + t);
         if (desc != null && desc.startsWith("(")) throw err(file, no, "=> redirects fields; write a field descriptor as name:D, not a method descriptor: " + t);
@@ -326,12 +331,16 @@ final class ShimSpec {
         if (w.length == 0) throw err(file, no, "no target after =>: " + t);
         String target = w[0];
         int dot = target.lastIndexOf('.');
-        if (target.startsWith("@") || target.startsWith("this.") || dot <= 0) throw err(file, no, "write the redirect target as Class.method (a static read/write pair): " + target);
         String tgt;
-        try {
-            tgt = resolve(imports, target.substring(0, dot)) + "." + target.substring(dot + 1);
-        } catch (IllegalArgumentException e) {
-            throw err(file, no, e.getMessage());
+        if (target.equals(SERVER_FIELD)) {
+            tgt = SERVER_FIELD;   // 서버 엔티티 클래스의 같은 이름 원시형 필드(NmsEntityFields.named — 생성기가 몸통을 낸다)
+        } else {
+            if (target.startsWith("@") || target.startsWith("this.") || dot <= 0) throw err(file, no, "write the redirect target as Class.method (a static read/write pair) or server: " + target);
+            try {
+                tgt = resolve(imports, target.substring(0, dot)) + "." + target.substring(dot + 1);
+            } catch (IllegalArgumentException e) {
+                throw err(file, no, e.getMessage());
+            }
         }
         Kind read = null;
         boolean write = false;

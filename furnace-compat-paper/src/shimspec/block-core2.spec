@@ -1,3 +1,194 @@
 # 블록 영역 핵심 클래스(영역 1, 2026-11-24) — 몸통은 손 조각(원래 손 shim 그대로), 머리는 잠금 파일. 멤버 줄은 아직 없다
+import org.domi.furnace.compat.nms.NmsBlockFields
 class net.minecraft.world.level.block.state.BlockBehaviour
+  # 필드 리다이렉트: 서버 고정 블록 속성 표(12-05)
+  hasCollision:Z => NmsBlockFields.hasCollision pure
+  speedFactor:F => NmsBlockFields.speedFactor pure
+  jumpFactor:F => NmsBlockFields.jumpFactor pure
+  dynamicShape:Z => NmsBlockFields.dynamicShape pure
+  isRandomlyTicking:Z => NmsBlockFields.isRandomlyTicking pure
+  drops:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.drops pure
+  soundType:Lnet/minecraft/world/level/block/SoundType; => NmsBlockFields.soundType pure   # 블록 속성의 sound(서버 블록 소리 표 → 바닐라 상수)
+  properties:Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties; => NmsBlockFields.properties pure   # 블록 속성 묶음(서버 블록 표로 다시 짠 Properties)
+  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsBlockFields.requiredFeatures pure   # 블록 속성의 requiredFeatures
+class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
+  ignitedByLava:Z => NmsBlockFields.ignitedByLava pure
+  liquid:Z => NmsBlockFields.stateLiquid pure
+  isRandomlyTicking:Z => NmsBlockFields.stateRandomlyTicking pure
+  offsetFunction:Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction; => NmsBlockFields.stateOffsetFunction pure   # 블록 속성의 어긋남 함수(없으면 null)
 class net.minecraft.world.level.block.state.BlockState
+
+# 받침 종류(바닐라 SupportType — 상수마다 몸통이 있는 추상 열거형): 손 BlockStateBase#isFaceSturdy 가 이름으로 받는다. 실행 때는 껍데기(몸통 복사)가 이긴다(12-05).
+ref net.minecraft.world.level.block.SupportType
+  FULL
+  CENTER
+  RIGID
+
+# 블록 하위 클래스 필드(12-05): 블록 객체는 블록 표가 ShimCtor 로 만들어 Paper 생성자가 채우는 필드가 비어 있다 — 서버 블록 정의 값으로 잇는다
+class net.minecraft.world.level.block.FlowerPotBlock
+  potted:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.potted pure
+class net.minecraft.world.level.block.LiquidBlock
+  fluid:Lnet/minecraft/world/level/material/FlowingFluid; => NmsBlockFields.fluid pure
+class net.minecraft.world.level.block.GrowingPlantBlock
+  growthDirection:Lnet/minecraft/core/Direction; => NmsBlockFields.growthDirection pure
+  shape:Lnet/minecraft/world/phys/shapes/VoxelShape; => NmsBlockFields.growingShape pure
+  scheduleFluidTicks:Z => NmsBlockFields.scheduleFluidTicks pure
+# 3차(12-05): 블록 정의 인자(서버 블록 정의 보고서)·생성자 상수(Paper 바이트코드로 확인)
+class net.minecraft.world.level.block.GrowingPlantHeadBlock
+  growPerTickProbability:D => NmsBlockFields.growPerTickProbability pure
+class net.minecraft.world.level.block.AbstractBannerBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.ShulkerBoxBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.WoolCarpetBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.BedBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.StainedGlassBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.StainedGlassPaneBlock
+  color:Lnet/minecraft/world/item/DyeColor; => NmsBlockFields.color pure
+class net.minecraft.world.level.block.InfestedBlock
+  hostBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.hostBlock pure
+class net.minecraft.world.level.block.ConcretePowderBlock
+  concrete:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.concrete pure
+class net.minecraft.world.level.block.CoralBlock
+  deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
+class net.minecraft.world.level.block.CoralFanBlock
+  deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
+class net.minecraft.world.level.block.CoralPlantBlock
+  deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
+class net.minecraft.world.level.block.CoralWallFanBlock
+  deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
+class net.minecraft.world.level.block.TripWireBlock
+  hook:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.hook pure
+class net.minecraft.world.level.block.ChorusFlowerBlock
+  plant:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.plant pure
+class net.minecraft.world.level.block.BrushableBlock
+  turnsInto:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.turnsInto pure
+class net.minecraft.world.level.block.StairBlock
+  base:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.stairBase pure
+  baseState:Lnet/minecraft/world/level/block/state/BlockState; => NmsBlockFields.stairBaseState pure
+class net.minecraft.world.level.block.ButtonBlock
+  ticksToStayPressed:I => NmsBlockFields.ticksToStayPressed pure
+  type:Lnet/minecraft/world/level/block/state/properties/BlockSetType; => NmsBlockFields.blockSetType pure
+class net.minecraft.world.level.block.WeightedPressurePlateBlock
+  maxWeight:I => NmsBlockFields.maxWeight pure
+class net.minecraft.world.level.block.CommandBlock
+  automatic:Z => NmsBlockFields.automatic pure
+class net.minecraft.world.level.block.CampfireBlock
+  spawnParticles:Z => NmsBlockFields.spawnParticles pure
+  fireDamage:I => NmsBlockFields.campfireDamage pure
+class net.minecraft.world.level.block.TorchBlock
+  flameParticle:Lnet/minecraft/core/particles/SimpleParticleType; => NmsBlockFields.flameParticle pure
+class net.minecraft.world.level.block.FungusBlock
+  requiredBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.requiredBlock pure
+  feature:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.feature pure
+class net.minecraft.world.level.block.MushroomBlock
+  feature:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.feature pure
+class net.minecraft.world.level.block.AttachedStemBlock
+  fruit:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.fruit pure
+  stem:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.stem pure
+  seed:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.seed pure
+class net.minecraft.world.level.block.BaseRailBlock
+  isStraight:Z => NmsBlockFields.railStraight pure
+class net.minecraft.world.level.block.BaseFireBlock
+  fireDamage:F => NmsBlockFields.fireDamage pure
+class net.minecraft.world.level.block.FireBlock
+  igniteOdds:Lit/unimi/dsi/fastutil/objects/Object2IntMap; => NmsBlockFields.igniteOdds pure
+  burnOdds:Lit/unimi/dsi/fastutil/objects/Object2IntMap; => NmsBlockFields.burnOdds pure
+class net.minecraft.world.level.block.AbstractChestBlock
+  blockEntityType:Ljava/util/function/Supplier; => NmsBlockFields.chestEntityType pure
+# 4차(12-05): 블록 묶음·나무·녹 단계·머리 종류 — 정의 인자 이름으로 바닐라 값(껍데기 상수)을 찾는다
+class net.minecraft.world.level.block.DoorBlock
+  type:Lnet/minecraft/world/level/block/state/properties/BlockSetType; => NmsBlockFields.blockSetType pure
+class net.minecraft.world.level.block.TrapDoorBlock
+  type:Lnet/minecraft/world/level/block/state/properties/BlockSetType; => NmsBlockFields.blockSetType pure
+class net.minecraft.world.level.block.BasePressurePlateBlock
+  type:Lnet/minecraft/world/level/block/state/properties/BlockSetType; => NmsBlockFields.blockSetType pure
+class net.minecraft.world.level.block.FenceGateBlock
+  type:Lnet/minecraft/world/level/block/state/properties/WoodType; => NmsBlockFields.woodType pure
+class net.minecraft.world.level.block.SignBlock
+  type:Lnet/minecraft/world/level/block/state/properties/WoodType; => NmsBlockFields.woodType pure
+class net.minecraft.world.level.block.AbstractSkullBlock
+  type:Lnet/minecraft/world/level/block/SkullBlock$Type; => NmsBlockFields.skullType pure
+class net.minecraft.world.level.block.WeatheringCopperBulbBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperDoorBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperFullBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperGrateBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperSlabBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperStairBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+class net.minecraft.world.level.block.WeatheringCopperTrapDoorBlock
+  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
+ref net.minecraft.world.level.block.state.properties.BlockSetType
+  values
+  name()Ljava/lang/String;
+ref net.minecraft.world.level.block.state.properties.WoodType
+  values
+  name()Ljava/lang/String;
+ref net.minecraft.world.level.block.WeatheringCopper$WeatherState
+  values
+  getSerializedName
+ref net.minecraft.world.level.block.SkullBlock$Type
+ref net.minecraft.world.level.block.SkullBlock$Types
+  values
+  getSerializedName
+ref net.minecraft.world.level.block.SoundType
+  getVolume
+  getPitch
+  getBreakSound
+  getStepSound
+  getPlaceSound
+  getHitSound
+  getFallSound
+ref net.minecraft.world.level.block.state.properties.BlockSetType$PressurePlateSensitivity
+# 블록 속성 묶음(12-05): 손 Block(Properties) 생성자가 이름으로 받고, NmsBlockFields.properties 가 서버 블록 표로 다시 짠다(빌더는 Paper 몸통)
+ref net.minecraft.world.level.block.state.BlockBehaviour$Properties
+  of
+  mapColor(Ljava/util/function/Function;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  noCollission
+  noOcclusion
+  friction(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  speedFactor(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  jumpFactor(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  sound
+  lightLevel
+  destroyTime(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  explosionResistance(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  requiresCorrectToolForDrops()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  randomTicks
+  dynamicShape()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  noLootTable
+  dropsLike
+  ignitedByLava()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  liquid()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  forceSolidOn()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  forceSolidOff()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  pushReaction(Lnet/minecraft/world/level/material/PushReaction;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  air
+  isValidSpawn(Lnet/minecraft/world/level/block/state/BlockBehaviour$StateArgumentPredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  isRedstoneConductor(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  isSuffocating(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  isViewBlocking(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  hasPostProcess(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  emissiveRendering(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  offsetType
+  noTerrainParticles
+  instrument(Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  replaceable()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+ref net.minecraft.world.level.block.state.BlockBehaviour$StatePredicate
+  test
+ref net.minecraft.world.level.block.state.BlockBehaviour$StateArgumentPredicate
+  test
+ref net.minecraft.world.level.block.state.BlockBehaviour$OffsetFunction
+  evaluate
+ref net.minecraft.world.level.block.state.BlockBehaviour$OffsetType
+  NONE
+  XZ
+  XYZ

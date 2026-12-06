@@ -62,6 +62,77 @@ public interface Internals {
      */
     default String compatOption(String key) { return null; }
 
+    /** <b>호환 어댑터 전용</b>: 서버 작업 디렉터리(ops.json·server.properties 가 있는 곳 — Paper 의 현재 디렉터리 자리). */
+    default java.nio.file.Path serverDirectory() { return java.nio.file.Path.of(""); }
+
+    /**
+     * <b>호환 어댑터 전용</b>: 서버 자동 저장 주기(틱, 설정 {@code autosave-ticks}). Paper 월드 설정의 {@code chunks.auto-save-interval} 기본값이
+     * 서버 자동 저장 주기를 따르는 것을 옮길 때 쓴다(불안정).
+     */
+    default int autosavePeriodTicks() { return 6000; }
+
+    /**
+     * <b>호환 어댑터 전용</b>: server.properties 와 서버 실행 값(Paper CraftServer 의 설정 조회 자리). 부를 때마다 지금 값을 뜬다. 불안정.
+     */
+    default ServerSettings serverSettings() { throw new UnsupportedOperationException("serverSettings"); }
+
+    /** <b>호환 어댑터 전용</b>: 플레이어 잠수 시간(분, 0 = 끔) — /setidletimeout 과 같이 server.properties 에 쓴다. */
+    default void setIdleTimeout(int minutes) { throw new UnsupportedOperationException("setIdleTimeout"); }
+
+    /** <b>호환 어댑터 전용</b>: 기본 게임 모드("survival"·"creative"·"adventure"·"spectator") — /defaultgamemode 와 같은 저장 값. */
+    default void setDefaultGameMode(String mode) { throw new UnsupportedOperationException("setDefaultGameMode"); }
+
+    /**
+     * {@link #serverSettings} 의 답. port 는 서버가 받는 포트(--port 가 있으면 그 값), levelType 은 server.properties 원문,
+     * idleTimeout 은 분, resourcePack 은 server.properties 의 서버 리소스 팩(없으면 null), defaultGameMode 는 소문자 이름,
+     * pluginsDirectory 는 플러그인 jar 폴더.
+     */
+    record ServerSettings(int port, String ip, String levelType, int maxWorldSize, boolean allowNether, boolean allowFlight, boolean hardcore,
+                          boolean enforceWhitelist, int idleTimeout, int spawnProtection, boolean logIps, boolean enforceSecureProfile,
+                          boolean acceptsTransfers, boolean hideOnlinePlayers, int maxChainedNeighborUpdates, ResourcePack resourcePack,
+                          java.util.List<String> initialEnabledPacks, java.util.List<String> initialDisabledPacks, String defaultGameMode,
+                          java.nio.file.Path pluginsDirectory) {}
+
+    /** 서버 리소스 팩. prompt 는 JSON 글(없으면 null). */
+    record ResourcePack(String url, String hash, boolean required, String prompt) {}
+
+    /** Paper 전역 설정(GlobalConfiguration)에 비치는 서버 설정 값(furnace.properties). */
+    default ServerGlobals serverGlobals() { return ServerGlobals.DEFAULT; }
+
+    /**
+     * velocitySecret: Velocity 모던 포워딩 비밀(빈 값이면 꺼짐). proxyProtocol: HAProxy PROXY 머리 받기. 길이 제한(limits.item.*)은 0 이면 제한 없음(바닐라).
+     */
+    record ServerGlobals(String velocitySecret, boolean proxyProtocol, int displayNameLength, int loreLineLength, int bookPageLength, int bookAuthorLength) {
+        public static final ServerGlobals DEFAULT = new ServerGlobals("", false, 0, 0, 0, 0);
+
+        public ServerGlobals {
+            java.util.Objects.requireNonNull(velocitySecret, "velocitySecret");
+        }
+    }
+
+    /**
+     * <b>호환 어댑터 전용</b>: 엔티티 종류의 바닐라 고정 정보(바닐라 {@code EntityType} 의 몹 분류·소환 가능·멀리서 스폰 가능·불 면역). typeKey 는
+     * "minecraft:zombie" 꼴. 모르는 종류는 바닐라 기본(MISC·소환 가능·멀리서 스폰 가능·불 면역 아님). 불안정.
+     */
+    default EntityTypeMeta entityTypeMeta(String typeKey) { throw new UnsupportedOperationException("entityTypeMeta"); }
+
+    /** {@link #entityTypeMeta} 의 답. category 는 바닐라 몹 분류의 직렬화 이름("monster"·"creature"·…·"misc"). */
+    record EntityTypeMeta(String category, boolean canSummon, boolean canSpawnFarFromPlayer, boolean fireImmune) {}
+
+    /**
+     * <b>호환 어댑터 전용</b>: 엔티티 종류의 바닐라 생성자 고정 값(크기·눈높이·고정 크기·추적 거리·갱신 주기·스폰 크기 배율·기능 집합·면역 블록·붙는 점).
+     * typeKey 는 "minecraft:zombie" 꼴. 모르는 종류는 null. 불안정.
+     */
+    default EntityTypeProps entityTypeProps(String typeKey) { throw new UnsupportedOperationException("entityTypeProps"); }
+
+    /**
+     * {@link #entityTypeProps} 의 답. features·immuneTo 는 이름("minecraft:vanilla"·"minecraft:wither_rose"),
+     * attachments 는 붙는 점 종류(바닐라 EntityAttachment 소문자 이름)마다 점 목록 — 점은 {x, y, z}.
+     */
+    record EntityTypeProps(float width, float height, float eyeHeight, boolean fixed, int clientTrackingRange, int updateInterval,
+                           float spawnDimensionsScale, java.util.List<String> features, java.util.List<String> immuneTo,
+                           java.util.Map<String, java.util.List<double[]>> attachments) {}
+
     // ------------------------------------------------------------------ 엔티티
 
     /**
@@ -139,4 +210,13 @@ public interface Internals {
 
     /** 지형지물 배치 다리(T-211). 호환 계층의 NMS ConfiguredFeature·PlacedFeature#place 용이다(불안정). */
     default FeatureInternals features() { throw new UnsupportedOperationException("features"); }
+
+    /** 서버 주 점수판(호환 계층의 NMS 점수판 다리). */
+    default ScoreboardInternals scoreboards() { throw new UnsupportedOperationException("scoreboards"); }
+
+    /** 플레이어 통계 다리(호환 계층 전용). */
+    default StatsInternals stats() { throw new UnsupportedOperationException("stats"); }
+
+    /** 채팅 다리(호환 계층 전용). */
+    default ChatInternals chat() { throw new UnsupportedOperationException("chat"); }
 }

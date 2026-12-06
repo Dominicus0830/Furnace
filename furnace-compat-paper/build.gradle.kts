@@ -79,6 +79,7 @@ dependencies {
     "shimgenImplementation"(project(":vanilla-extract"))   // 잠금 파일 만들 때 서명표 읽개(SigTable)
     "shimgenImplementation"("org.ow2.asm:asm:9.8")            // 제네릭 서명 읽기
     "shimgenImplementation"("org.ow2.asm:asm-tree:9.8")       // 몸통 복사(BodyCopies): Paper 메서드 몸통을 트리로 읽어 껍데기에 옮긴다
+    "shimgenImplementation"("org.ow2.asm:asm-analysis:9.8")   // 몸통 복사: 정적 초기화를 필드 하나씩 자를 때 스택 깊이 분석
 }
 val mcVersion: String = (rootProject.extra["mc"] as java.util.Properties).getProperty("mc.version")
 val shimSpecDir = layout.projectDirectory.dir("src/shimspec")
@@ -114,6 +115,7 @@ val generateNmsShims by tasks.registering(JavaExec::class) {
 dependencies {
     testImplementation(shimgen.output)
     testImplementation(project(":vanilla-extract"))
+    testImplementation("org.ow2.asm:asm-analysis:9.7.1")   // 몸통 복사 시험(BodyCopies 가 정적 초기화를 자를 때 쓴다) — 시험 경로의 asm 9.7.1 과 맞춘다
 }
 the<SourceSetContainer>()["main"].java.srcDir(files(nmsShimOut).builtBy(generateNmsShims))
 
@@ -219,12 +221,14 @@ dependencies {
     testRuntimeOnly(brigadierStub.output)
 }
 
-// T-248: Adventure(Component·GsonComponentSerializer) 대역 — 컴파일 전용. 시험은 Maven Central 의 진짜 adventure 를 쓴다(서버는 쓰는 플러그인이 있으면 받는다).
-val adventureStub: SourceSet = the<SourceSetContainer>().create("adventure")
+// T-248: Adventure — 컴파일 전용으로 Paper 1.21.1 과 같은 4.17.0 진짜 jar 를 쓴다(Paper 의 CommandSender 가 Audience 를 상속해 서명이 넓다 — 대역으로는 못 맞춘다).
+// 서버는 Bukkit 플러그인이 있으면 이 묶음을 늘 준비한다(호환 jar 가 닿는 묶음 = PluginBootstrapper.compatCore, 결정 2026-11-11-nlib-loader).
+val adventureLibs = listOf("adventure-api", "adventure-text-serializer-gson", "adventure-text-serializer-legacy", "adventure-text-serializer-plain", "adventure-text-minimessage")
 dependencies {
-    compileOnly(adventureStub.output)
-    testCompileOnly(adventureStub.output)
-    testRuntimeOnly("net.kyori:adventure-text-serializer-gson:4.17.0")
+    for (a in adventureLibs) {
+        compileOnly("net.kyori:$a:4.17.0")
+        testImplementation("net.kyori:$a:4.17.0")
+    }
 }
 
 // 경로 목록은 태스크 실행 때 푼다 — 설정 단계에서 풀면 다른 모듈의 시험(:furnace-server:test)도 jar 13개를 받으려 든다.
@@ -310,7 +314,7 @@ tasks.test {
     jvmArgumentProviders.add(RealWorldJars(realWorld))
     systemProperty("furnace.language", "en")   // 서버 문구를 확인하는 시험이 실행 환경 언어에 흔들리지 않게
     // CompatLinkTest 가 authlib·DataFixerUpper 대역을 뺀 클래스패스로 링크를 본다
-    val stubDirs = authlibStub.output.classesDirs + dfuStub.output.classesDirs + brigadierStub.output.classesDirs + adventureStub.output.classesDirs
+    val stubDirs = authlibStub.output.classesDirs + dfuStub.output.classesDirs + brigadierStub.output.classesDirs
     jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dfurnace.test.authlibStub=" + stubDirs.asPath) })
     // T-075: -Dfurnace.identity.bless=<금 파일 이름> 등 furnace.* 속성을 시험 JVM 에 넘긴다(서버 시험과 같다)
     System.getProperties().forEach { k, v ->
@@ -484,10 +488,11 @@ val fullShellsAreas = layout.projectDirectory.file("src/shimspec/fill-areas.txt"
 val fullShellsLinks = layout.projectDirectory.dir("src/shimspec/links-$mcVersion")   // T-263: 연결 줄(영역 파일마다 <영역>.links) — 없으면 연결 없음
 val fullShellsDataSlots = rootProject.layout.projectDirectory.file("furnace-server/src/main/resources/entity_data/ids-$mcVersion.txt")   // 엔티티 데이터 D3: 칸 번호표(A 줄)
 val fullShellsPaperJar = file("$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar")
+val fullShellsVanillaJar = file("$fullShellsCache/$mcVersion/work/server-mojmap.jar")   // 바닐라 몸통 꾸러미(모양 격자 — BodyCopies.VANILLA_BODIED)
 val noBodyCopies = providers.gradleProperty("noBodyCopies").map { it != "false" }.orElse(false)
 val bodyCopiesArgs = CommandLineArgumentProvider {
     if (noBodyCopies.get()) listOf("-Dfurnace.copies.off=true")
-    else listOf("-Dfurnace.copies.paperJar=" + fullShellsPaperJar.absolutePath)
+    else listOf("-Dfurnace.copies.paperJar=" + fullShellsPaperJar.absolutePath, "-Dfurnace.copies.vanillaJar=" + fullShellsVanillaJar.absolutePath)
 }
 val generateFullShells by tasks.registering(JavaExec::class) {
     group = "build"
@@ -514,6 +519,7 @@ val generateFullShells by tasks.registering(JavaExec::class) {
     outputs.file(fullShellsReport)
     // 몸통 복사(BodyCopies, 12-05 완화): 캐시의 Mojang 이름 Paper 서버 jar 몸통을 빌드 때 옮긴다. -PnoBodyCopies=true 로 끈다.
     inputs.files(fullShellsPaperJar).optional().withPathSensitivity(PathSensitivity.NONE)
+    inputs.files(fullShellsVanillaJar).optional().withPathSensitivity(PathSensitivity.NONE)
     inputs.property("noBodyCopies", noBodyCopies)
     jvmArgumentProviders.add(bodyCopiesArgs)
     val writeFp = providers.gradleProperty("fullShellsFpWrite").isPresent

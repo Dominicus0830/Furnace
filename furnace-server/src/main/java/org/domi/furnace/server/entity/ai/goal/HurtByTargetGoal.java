@@ -1,6 +1,7 @@
 // 바닐라 HurtByTargetGoal: 마지막으로 나를 때린 몹을 대상으로 삼고, 같은 종류 몹에게 알린다(alertSameType).
 package org.domi.furnace.server.entity.ai.goal;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.EnumSet;
 import java.util.function.Predicate;
 import org.domi.furnace.server.attribute.Attribute;
@@ -65,7 +66,7 @@ public class HurtByTargetGoal extends TargetGoal {
 
     @Override
     public void start() {
-        mob.setTarget(mob.getLastHurtByMob());
+        mob.setTarget(mob.getLastHurtByMob(), TargetReason.TARGET_ATTACKED_ENTITY, true);
         targetMob = mob.getTarget();
         timestamp = mob.getLastHurtByMobTimestamp();
         unseenMemoryTicks = 300;
@@ -85,7 +86,7 @@ public class HurtByTargetGoal extends TargetGoal {
         }
     }
 
-    protected void alertOther(Mob other, Targetable target) { other.setTarget(target); }
+    protected void alertOther(Mob other, Targetable target) { other.setTarget(target, TargetReason.TARGET_ATTACKED_NEARBY_ENTITY, true); }
 
     @Override protected double getFollowDistance() { return mob.attributeValue(Attribute.FOLLOW_RANGE); }
 }

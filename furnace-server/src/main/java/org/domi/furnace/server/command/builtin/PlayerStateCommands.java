@@ -238,14 +238,17 @@ public final class PlayerStateCommands {
 
     private static int setSpawn(CommandSource source, Collection<Player> targets, int[] pos, float angle) {
         String dimension = source.level().dimension();   // SetSpawnCommand: source.getLevel().dimension() — 네더·엔드에서 쓰면 그 차원이 리스폰 차원
-        for (Player p : targets) p.vitals().setRespawnPosition(dimension, pos, angle, true);
-        if (targets.size() == 1) {
-            Player p = targets.iterator().next();
+        // Paper SetSpawnCommand: 플러그인이 취소한 플레이어는 빼고 세며, 아무도 안 바뀌면 0(메시지 없음)
+        java.util.List<Player> changed = new java.util.ArrayList<>();
+        for (Player p : targets) if (p.vitals().setRespawnPosition(dimension, pos, angle, true, false, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.COMMAND)) changed.add(p);
+        if (changed.isEmpty()) return 0;
+        if (changed.size() == 1) {
+            Player p = changed.get(0);
             source.sendSuccess(() -> Text.translatable("commands.spawnpoint.success.single", pos[0], pos[1], pos[2], angle, dimension, p.displayName()), true);
         } else {
-            source.sendSuccess(() -> Text.translatable("commands.spawnpoint.success.multiple", pos[0], pos[1], pos[2], angle, dimension, targets.size()), true);
+            source.sendSuccess(() -> Text.translatable("commands.spawnpoint.success.multiple", pos[0], pos[1], pos[2], angle, dimension, changed.size()), true);
         }
-        return targets.size();
+        return changed.size();
     }
 
     public static void registerSetWorldSpawn(CommandDispatcher<CommandSource> d) {

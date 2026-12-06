@@ -72,6 +72,9 @@ public abstract class Animal extends AgeableMob {
 
     public UUID getLoveCauseUuid() { return loveCause; }
 
+    /** Paper CraftAnimals.setBreedCause: loveCause 필드를 그대로. */
+    public void setLoveCauseUuid(UUID u) { loveCause = u; }
+
     /** 바닐라 getLoveCause: 원인 UUID 의 플레이어(이 레벨에 없으면 null). */
     public Player loveCausePlayer() {
         return loveCause == null ? null : level.getTargetableByUuid(loveCause) instanceof Player p ? p : null;
@@ -137,7 +140,7 @@ public abstract class Animal extends AgeableMob {
         partner.resetLove();
         broadcastEntityEvent((byte) 18);
         if (level.gameRule("doMobLoot")) {
-            level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), x(), y(), z(), random.nextInt(7) + 1));   // 구슬 하나(합치지 않는다)
+            level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), x(), y(), z(), random.nextInt(7) + 1, ExperienceOrb.BREED, ExperienceOrb.uuidOf(cause), child.uuid()));   // 구슬 하나(합치지 않는다)
         }
     }
 

@@ -161,7 +161,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
             }
         }
         if (health() < maxHealth() && heal > 0.0F) {
-            heal(heal);
+            heal(heal, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
             used = true;
         }
         if (isBaby() && age > 0) {

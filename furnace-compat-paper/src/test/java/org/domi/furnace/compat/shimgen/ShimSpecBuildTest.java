@@ -146,8 +146,9 @@ class ShimSpecBuildTest {
     /** 위와 같고 컴파일 결과·색인 글을 받는다(생성기 시험이 합성 명세로 돌린다). */
     static String redirectAccessorProblem(Compiled acc, String idx, String n, ShimLock.Member f, ShimSpec.Cls sc, ShimSpec.Member sm) {
         String stem = ShimGenerator.redirectStem(n, f.name());
-        String target = sm.target().substring(0, sm.target().lastIndexOf('.')).replace('.', '/');
-        String tName = sm.target().substring(sm.target().lastIndexOf('.') + 1);
+        boolean server = sm.target().equals(ShimSpec.SERVER_FIELD);   // => server: 몸통이 NmsEntityFields.named/setNamed 를 부른다
+        String target = server ? "org/domi/furnace/compat/nms/NmsEntityFields" : sm.target().substring(0, sm.target().lastIndexOf('.')).replace('.', '/');
+        String tName = server ? "named" : sm.target().substring(sm.target().lastIndexOf('.') + 1);
         List<String> out = new ArrayList<>();
         String gk = "M get$" + stem + " (L" + n + ";)" + f.desc();
         String sk = "M set$" + stem + " (L" + n + ";" + f.desc() + ")V";

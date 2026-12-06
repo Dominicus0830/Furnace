@@ -263,7 +263,7 @@ class CollisionScanParityTest {
                 q -> Entity.collideMove(level, q.self(), q.box(), q.onGround(), 0.0F, q.dx(), q.dy(), q.dz()));
     }
 
-    /** 상태별 표가 덮어쓴 동작(칸·문맥 모양)을 고른다 — 움직이는 피스톤·가루눈·비계·물·용암. 표에 새 동작이 빠지면 여기서 잡는다. */
+    /** 상태별 표가 덮어쓴 동작(칸·문맥 모양)을 고른다 — 움직이는 피스톤·가루눈·비계·물·용암·칸마다 어긋나는 대나무·뾰족한 점적석. 표에 새 동작이 빠지면 여기서 잡는다. */
     @Test
     void contextualBehaviorsAreDynamic() {
         for (String n : CONTEXTUAL) assertTrue(ChunkLevel.CollisionTable.contextual(BlockBehaviors.ofBlock(B.id(n)).getClass()), n);
@@ -282,7 +282,7 @@ class CollisionScanParityTest {
     }
 
     /** 충돌 모양을 덮어쓰는(칸·문맥에 따라 다른) 블록. */
-    private static final String[] CONTEXTUAL = {"moving_piston", "powder_snow", "scaffolding", "water", "lava"};
+    private static final String[] CONTEXTUAL = {"moving_piston", "powder_snow", "scaffolding", "water", "lava", "bamboo", "pointed_dripstone"};
 
     /** 생성기가 볼 만한 경우를 실제로 만드는지(빈 시험 막기): 충돌 있음·문맥 블록·엔티티 몸·보더·오르기·가장자리 청크. */
     @Test

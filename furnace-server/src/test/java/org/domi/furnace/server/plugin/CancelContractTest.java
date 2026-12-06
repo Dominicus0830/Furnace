@@ -70,6 +70,7 @@ class CancelContractTest {
                 "plugin.PotionEffectEventTest#mobRemoveClearAndCancelledClearKeepsEffect", "plugin.PotionEffectEventTest#playerAddCancelClearAndExpiration"));
         TABLE.put("EntityToggleSitEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "toggleSitCancelKeepsPoseAndLoadDoesNotFire"));
         TABLE.put("EntityTargetEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "targetEventFiresOnChangeOnlyAndCancelKeepsOldTarget"));
+        TABLE.put("EntityRegainHealthEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "regainHealthCancelKeepsHealthAndAmountIsUsed"));
         TABLE.put("ProjectileHitEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "projectileHitCancelLetsSnowballFlyOn"));
         // --- 인벤토리
         TABLE.put("InventoryClickEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "inventoryClickCancelResendsWholeMenu"));
@@ -97,6 +98,8 @@ class CancelContractTest {
         TABLE.put("PlayerPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "playerMoveDropAndPickupEventsCanCancel"));
         TABLE.put("PlayerTeleportEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "teleportCancelKeepsPositionAndSendsNothing"));
         TABLE.put("PlayerGameModeChangeEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "gameModeChangeCancelKeepsMode"));
+        TABLE.put("PlayerSetSpawnEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeCancelKeepsRespawnPoint"));
+        TABLE.put("PlayerSpawnChangeEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeEventCancelKeepsRespawnPoint"));
         TABLE.put("PlayerBedEnterEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerSleepingTest#bedEnterCancelLeavesPlayerAwakeAndBedFree"));
         TABLE.put("PlayerKickEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "kickEventChangesReasonOrCancels"));
         TABLE.put("AsyncChatEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "chatCancelBroadcastsNothing"));

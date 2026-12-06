@@ -68,12 +68,16 @@ public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.craft
     @Override
     public ItemStack getCarried() {
         if (live == null) return super.getCarried();
-        return NmsMenus.carriedCopy(live.look().carried());
+        return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried(this);   // 커서 칸에 묶인 스택
     }
 
     @Override
     public void setCarried(ItemStack stack) {
-        if (live != null) throw new UnsupportedNmsCall("AbstractContainerMenu#setCarried", "the item on the cursor of the server's inventory window belongs to the player's connection");
+        if (live != null) {   // 서버 인벤토리 창의 커서 칸(이식 줄, 표지 hand)
+            org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$setCarried(this, java.util.Objects.requireNonNull(stack, "stack"));
+            stack.furnaceBindLive((e, n) -> org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried$replace(this, e, n));
+            return;
+        }
         super.setCarried(stack);
     }
 
@@ -82,7 +86,7 @@ public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.craft
 
     @Override
     public int incrementStateId() {
-        if (live != null) throw new UnsupportedNmsCall("AbstractContainerMenu#incrementStateId", "the state number of the server's inventory window is kept by the server");
+        if (live != null) return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$incrementStateId(this);
         return super.incrementStateId();
     }
 
@@ -98,7 +102,8 @@ public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.craft
 
     @Override
     public ItemStack quickMoveStack(Player player, int slot) {
-        throw new UnsupportedNmsCall("AbstractContainerMenu#quickMoveStack", "shift-clicking is handled by the server's own window");
+        if (live != null) return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$quickMoveStack(this, player, slot);
+        throw new UnsupportedNmsCall("AbstractContainerMenu#quickMoveStack", "shift-clicking in an inventory window a plugin made is not supported yet");
     }
 
     @Override
@@ -108,7 +113,11 @@ public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.craft
 
     @Override
     public void clearCraftingContent() {
-        throw new UnsupportedNmsCall("InventoryMenu#clearCraftingContent", "the crafting grid of the server's inventory window belongs to the player's connection");
+        if (live != null) {
+            org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.InventoryMenu$clearCraftingContent(this);
+            return;
+        }
+        throw new UnsupportedNmsCall("InventoryMenu#clearCraftingContent", "the crafting grid of an inventory window a plugin made is not supported yet");
     }
 
     @Override

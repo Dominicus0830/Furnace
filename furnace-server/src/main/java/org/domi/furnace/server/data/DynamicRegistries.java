@@ -2,7 +2,8 @@
 // 플러그인이 부트스트랩 훅으로 더한 항목을 서버 시작 때 한 번 읽어 순서·내용을 정한다. /reload 로는 바뀌지 않는다(바닐라와 같다).
 //  - 순서: 파일 id 순(경로 → namespace, 바닐라 ResourceLocation 순서) = 클라가 받는 번호.
 //  - 바닐라 팩 그대로인 항목은 데이터 없이(클라가 아는 minecraft:core), 데이터 팩·플러그인 항목은 네트워크 NBT 를 싣는다.
-//  - 바이옴·차원 타입은 base 에 이미 붙어 온다(플러그인 W2 몫, 그대로 둔다). 피해 유형·채팅 유형은 아직 내장 목록.
+//  - 바이옴·차원 타입은 base 에 이미 붙어 온다(플러그인 W2 몫, 그대로 둔다). 피해 유형은 아직 내장 목록.
+//  - 채팅 유형은 목록·전송 데이터만 팩에서 읽는다(Paper 내장 팩의 paper:raw 포함). 서버가 쓰는 장식은 ChatType 에 아는 것뿐이다.
 // 차이: 바닐라는 항목 하나라도 읽지 못하면 월드를 열지 않는다. Furnace 는 그 항목만 빼고 오류를 남긴다.
 package org.domi.furnace.server.data;
 
@@ -32,7 +33,7 @@ public final class DynamicRegistries {
 
     /** 데이터 팩에서 읽는 동기화 레지스트리. */
     public static final List<String> DATA_DRIVEN = List.of(
-            "minecraft:banner_pattern", "minecraft:enchantment", "minecraft:jukebox_song", "minecraft:painting_variant",
+            "minecraft:banner_pattern", "minecraft:chat_type", "minecraft:enchantment", "minecraft:jukebox_song", "minecraft:painting_variant",
             "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:wolf_variant");
 
     /** 플러그인이 부트스트랩 훅으로 더한 항목(데이터 팩 JSON 과 같은 꼴). 같은 id 의 데이터 팩 파일이 있으면 그쪽이 이긴다. */
@@ -165,6 +166,7 @@ public final class DynamicRegistries {
                 yield range(o, "weight", 1, 1024) != null ? range(o, "weight", 1, 1024) : range(o, "max_level", 1, 255);
             }
             case "minecraft:banner_pattern" -> req(o, "asset_id", "translation_key");
+            case "minecraft:chat_type" -> req(o, "chat", "narration");
             case "minecraft:trim_material" -> req(o, "asset_name", "ingredient", "item_model_index", "description");
             case "minecraft:trim_pattern" -> req(o, "asset_id", "template_item", "description");
             case "minecraft:jukebox_song" -> req(o, "sound_event", "description", "length_in_seconds", "comparator_output");

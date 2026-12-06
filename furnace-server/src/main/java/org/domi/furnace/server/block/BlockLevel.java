@@ -512,10 +512,22 @@ public interface BlockLevel {
     default void dropResources(int state, Pos pos) { dropResources(state, pos, null, null, ItemStack.EMPTY); }
 
     /** Block.popExperience: doTileDrops 이면 경험치 구슬(ExperienceOrb.award). 구슬은 자기 난수만 쓴다. */
-    default void popExperience(Pos pos, int amount) {}
+    default void popExperience(Pos pos, int amount) { popExperience(pos, amount, experienceTrigger()); }
+
+    /** 지금 블록을 부수는 플레이어(Paper 가 플레이어 파괴 구슬에 원인으로 붙이는 엔티티) — 그 밖에는 null. */
+    default java.util.UUID experienceTrigger() { return null; }
+
+    /** 플레이어 파괴 동안만 원인을 걸어 둔다(소유 스레드 전용). 앞의 값을 돌려준다. */
+    default java.util.UUID setExperienceTrigger(java.util.UUID trigger) { return null; }
+
+    /** Paper popExperience(level, pos, amount, entity): 구슬 까닭 BLOCK_BREAK, 원인은 부순 엔티티(없으면 null). */
+    default void popExperience(Pos pos, int amount, java.util.UUID trigger) {}
 
     /** ExperienceOrb.award(level, 위치, amount). */
-    default void awardExperience(double x, double y, double z, int amount) {}
+    default void awardExperience(double x, double y, double z, int amount) { awardExperience(x, y, z, amount, null, null, null); }
+
+    /** Paper ExperienceOrb.award(level, 위치, amount, reason, trigger, source) — 까닭은 ExperienceOrb 의 이름 상수. */
+    default void awardExperience(double x, double y, double z, int amount, String reason, java.util.UUID trigger, java.util.UUID source) {}
 
     /** ServerLevel.destroyBlockProgress: 부수는 사람을 뺀 32칸 안 플레이어에게 금 가는 단계(0..9, 그 밖이면 지움). */
     default void destroyBlockProgress(int breakerId, Pos pos, int progress) {}

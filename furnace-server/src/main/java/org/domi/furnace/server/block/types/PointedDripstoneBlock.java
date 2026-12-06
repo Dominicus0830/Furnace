@@ -337,4 +337,10 @@ public class PointedDripstoneBlock extends BlockBehavior {
         if (!Fluids.isEmpty(B.fluid(state))) return false;
         return !B.behavior(state).getCollisionShape(state, level, pos, org.domi.furnace.server.block.CollisionContext.EMPTY).intersects(6 / 16.0, 0, 6 / 16.0, 10 / 16.0, 1, 10 / 16.0);
     }
+
+    /** 바닐라: 충돌 모양(= 바깥 모양)을 칸마다 정해진 가로 어긋남(OffsetType.XZ, getMaxHorizontalOffset 0.125)만큼 옮긴다. */
+    @Override
+    public org.domi.furnace.server.block.Shape getCollisionShape(int state, BlockLevel level, Pos pos, org.domi.furnace.server.block.CollisionContext ctx) {
+        return INFO.collisionShape(state).move(offsetXZ(pos, 0.125F, false), 0, offsetXZ(pos, 0.125F, true));
+    }
 }

@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.domi.furnace.api.text.Text;
 
-public interface EntityState {
+public interface EntityState extends EntityValues {
 
     UUID uniqueId();
 
@@ -71,6 +71,30 @@ public interface EntityState {
 
     /** {@link Entity#setNoPhysics} 의 동기판(저장되지 않는다). */
     void setNoPhysics(boolean noPhysics);
+
+    /** 지금 자세. */
+    default Pose pose() { throw new UnsupportedOperationException("pose"); }
+
+    /** {@link Entity#setPose(Pose, boolean)} 의 동기판(Paper setPose(pose, fixed) — 자세가 바뀌면 EntityPoseChangeEvent). null 이면 서 있는 자세. */
+    default void setPose(Pose pose, boolean fixed) { throw new UnsupportedOperationException("setPose"); }
+
+    /** 지금 자세가 고정돼 있는가(Paper hasFixedPose). */
+    default boolean fixedPose() { throw new UnsupportedOperationException("fixedPose"); }
+
+    /** 남은 불 틱(바닐라 Entity.getRemainingFireTicks — 불이 꺼져 있으면 0 이하). */
+    default int fireTicks() { throw new UnsupportedOperationException("fireTicks"); }
+
+    /** 남은 불 틱을 그대로 넣는다(바닐라 setRemainingFireTicks — 불 면역·이벤트를 보지 않는다). */
+    default void setFireTicks(int ticks) { throw new UnsupportedOperationException("setFireTicks"); }
+
+    /** 명령 태그(/tag, NBT Tags)의 지금 사본. */
+    default java.util.Set<String> tags() { throw new UnsupportedOperationException("tags"); }
+
+    /** 태그를 붙인다(바닐라 addTag — 이미 있거나 1024 개면 false). */
+    default boolean addTag(String tag) { throw new UnsupportedOperationException("addTag"); }
+
+    /** 태그를 뗀다. 있었으면 true. */
+    default boolean removeTag(String tag) { throw new UnsupportedOperationException("removeTag"); }
 
     // ------------------------------------------------------------------ 탑승
 

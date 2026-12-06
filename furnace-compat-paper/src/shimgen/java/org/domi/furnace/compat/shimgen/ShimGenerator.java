@@ -237,7 +237,7 @@ public final class ShimGenerator {
             else o = Origin.GEN;
             origin.put(n, o);
             ShimLock.Cls c = lock.classes.get(n);
-            if (o == Origin.REF && (c.isAnnotation() || c.isRecord())) problems.add("annotation and record types cannot be ref lines yet: " + n);
+            if (o == Origin.REF && c.isAnnotation()) problems.add("annotation types cannot be ref lines yet: " + n);
             if ((o == Origin.GEN || o == Origin.FRAGMENT) && c.isAnnotation()) {
                 problems.add("annotation types are not generated yet (T-230): " + n + " - keep it as a hand shim");
             }
@@ -313,6 +313,8 @@ public final class ShimGenerator {
             ShimLock.Cls c = lock.classes.get(e.getKey());
             if ((e.getValue() != Origin.GEN && e.getValue() != Origin.REF) || c.isInterface() || c.isEnum() || isRecord(e.getKey())) continue;
             if (!hasCtorSpec(e.getKey())) work.add(e.getKey());
+            // ref 틀의 생성자 몸통은 super(ShimCtor) 뒤 던진다 — 상위가 생성 클래스면 그 생성자가 있어야 한다(ref 하위 ref: WallClimberNavigation)
+            else if (e.getValue() == Origin.REF && isShim(c.superName())) work.add(c.superName());
             for (Bound b : bound.getOrDefault(e.getKey(), List.of())) {
                 if (b.lock().name().equals("<init>") && b.spec().body() == ShimSpec.Body.EMPTY && isShim(c.superName())) work.add(c.superName());
             }
@@ -674,6 +676,7 @@ public final class ShimGenerator {
         for (Bound b : bs) {
             ShimLock.Member m = b.lock();
             if (m.kind() != 'F' || (m.access() & 0x4000) != 0) continue;
+            if (c.isRecord() && isComponentField(n, m)) continue;   // 레코드 성분 필드는 머리(성분 목록)가 만든다
             if (c.isInterface()) { problems.add(b.spec().where() + ": ref interface fields are not supported (an interface field needs a value): " + n + "#" + m.name()); continue; }
             ShimLock.Member open = new ShimLock.Member('F', m.owner(), m.name(), m.desc(), m.access() & ~0x0010, m.signature());
             sb.append(in).append(mark).append(fieldMods(c, open)).append(fieldType(m)).append(' ').append(m.name()).append(";\n");
@@ -689,11 +692,15 @@ public final class ShimGenerator {
             if (m.kind() != 'M') continue;
             // 열거형의 values()·valueOf(String) 은 javac 가 만든다(적으면 겹침) — 실행 때는 껍데기의 진짜 몸통
             if (c.isEnum() && (m.name().equals("values") && m.desc().equals("()[L" + n + ";") || m.name().equals("valueOf") && m.desc().equals("(Ljava/lang/String;)L" + n + ";"))) continue;
+            // 레코드의 표준 생성자·성분 접근자·equals·hashCode·toString 은 javac 가 만든다(적으면 겹침) — 실행 때는 껍데기의 진짜 몸통
+            if (c.isRecord() && isRecordAuto(n, m)) continue;
             if (m.isAbstract()) {
                 sb.append(in).append(mark).append(methodHead(c, m, simple)).append(";\n");   // 표지: 검사 1 이 추상 멤버도 껍데기와 견준다
                 continue;
             }
             sb.append(in).append(mark).append(methodHead(c, m, simple)).append(" {\n");
+            // 생성자(손 하위 클래스가 껍데기의 진짜 생성자를 부르게 — 실행 때는 껍데기 몸통, 검사 2 가 살아 있는지 본다): 틀 상위가 shim 이면 생성기 전용 생성자로 잇는다
+            if (m.name().equals("<init>") && isShim(c.superName())) sb.append(in).append("    super(").append(SHIM_CTOR).append(".TAG);\n");
             sb.append(in).append("    throw org.domi.furnace.compat.nms.NmsShell.unsupported(\"").append(n.replace('/', '.')).append('#').append(m.name()).append(m.desc()).append("\");\n");
             sb.append(in).append("}\n");
         }
@@ -873,6 +880,8 @@ public final class ShimGenerator {
      * 접근자 클래스 소스와 색인 줄. 몸통: 소유 검사(read=owner 읽기·write 쓰기, port 는 없음) → 대상 정적 메서드. 리플렉션·invokedynamic 없음
      * (빌드 시험이 바이트코드로 본다). 리다이렉트가 없으면 null.
      */
+    private static final Map<String, String> BOXES = Map.of("Z", "Boolean", "B", "Byte", "S", "Short", "C", "Character", "I", "Integer", "J", "Long", "F", "Float", "D", "Double");
+
     String fieldRedirects(List<String> index) {
         StringBuilder sb = new StringBuilder();
         Map<String, String> stems = new TreeMap<>();
@@ -894,13 +903,22 @@ public final class ShimGenerator {
                 sb.append("    /** ").append(s.where()).append(" (").append(s.kind().token).append(s.write() ? " write" : "").append("). */\n");
                 sb.append("    public static ").append(type).append(" get$").append(stem).append('(').append(self).append(" self) {\n");
                 sb.append("        if (self == null) throw new NullPointerException(\"Cannot read field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
+                boolean server = s.target().equals(ShimSpec.SERVER_FIELD);
+                String boxed = server ? (f.desc().equals("Ljava/util/UUID;") ? "java.util.UUID" : BOXES.get(f.desc())) : null;
+                if (server && (boxed == null || n.indexOf('$') >= 0)) {
+                    problems.add(s.where() + ": => server links primitive (or UUID) fields of top-level entity classes only: " + n + "#" + f.name() + ":" + f.desc());
+                    continue;
+                }
+                String key = JavaTypes.simple(n) + "#" + f.name();
                 if (s.kind() == ShimSpec.Kind.READ_OWNER) sb.append("        ").append(sc.owner().replace('$', '.')).append(".read(self, \"").append(what).append("\");\n");
-                sb.append("        return ").append(target).append("(self);\n    }\n");
+                if (server) sb.append("        return (").append(boxed).append(") org.domi.furnace.compat.nms.NmsEntityFields.named(self, \"").append(key).append("\");\n    }\n");
+                else sb.append("        return ").append(target).append("(self);\n    }\n");
                 if (s.write()) {
                     sb.append("    public static void set$").append(stem).append('(').append(self).append(" self, ").append(type).append(" v) {\n");
                     sb.append("        if (self == null) throw new NullPointerException(\"Cannot assign field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
                     if (!port) sb.append("        ").append(sc.owner().replace('$', '.')).append(".write(self, \"").append(what).append("\");\n");
-                    sb.append("        ").append(target).append("(self, v);\n    }\n");
+                    if (server) sb.append("        org.domi.furnace.compat.nms.NmsEntityFields.setNamed(self, \"").append(key).append("\", v);\n    }\n");
+                    else sb.append("        ").append(target).append("(self, v);\n    }\n");
                 }
                 index.add(String.join("\t", n, f.name(), f.desc(), Integer.toString(f.access() & 0xFFFF), FIELD_REDIRECTS, "get$" + stem, s.write() ? "set$" + stem : "-",
                         s.kind().token, s.write() ? (port ? "port" : "write") : "-"));

@@ -354,6 +354,25 @@ class Entity {
         return new float[] {l.bbWidth(), l.bbHeight(), l.eyeHeight()};
     }
 
+    /**
+     * 바닐라 getBoundingBox: 지금 충돌 상자(사본). 월드의 엔티티는 주인 스레드에서 서버 값, 플레이어는 아무 스레드에서 최근 값(Paper 처럼 경쟁 읽기),
+     * 아직 월드에 없는 엔티티는 기록을 재생한 서버 엔티티의 값. Paper 는 final 이지만 상속 가능 shim 이라 바닐라처럼 final 이 아니다.
+     */
+    public net.minecraft.world.phys.AABB getBoundingBox() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getBoundingBox");
+        org.domi.furnace.api.world.Aabb b;
+        Detached d = detached;
+        if (d != null) {
+            synchronized (d) { b = d.session().boundingBox(); }
+        } else {
+            var h = f();
+            b = h instanceof org.domi.furnace.api.entity.Player p ? p.boundingBox()
+                    : org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#getBoundingBox", () -> h.stateNow().orElseThrow(
+                            () -> new IllegalStateException("entity was removed")).boundingBox());
+        }
+        return new net.minecraft.world.phys.AABB(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
+    }
+
     /** 바닐라 getBbWidth: 지금 몸 너비. */
     public final float getBbWidth() { org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getBbWidth"); return furnaceDims("Entity#getBbWidth")[0]; }
 
@@ -398,6 +417,13 @@ class Entity {
         if (d != null) synchronized (Detached.LINKS) { return d.vehicle; }   // 월드 밖에서 태운 묶음 — loadEntityRecursive 로 태운 묶음(넣을 때 서버가 태운다)
         java.util.UUID v = furnaceLook("Entity#getVehicle").vehicle();
         return v == null ? null : byUuid(v, "Entity#getVehicle");
+    }
+
+    /** 호환 모듈 전용: 바닐라 {@code passengers} 필드 값(필드 리다이렉트) — 지금 바로 탄 승객의 변경 불가 목록 사본(탄 순서). */
+    public com.google.common.collect.ImmutableList<Entity> furnacePassengersField() {
+        Detached d = detached;
+        if (d != null) return com.google.common.collect.ImmutableList.copyOf(d.passengersCopy());
+        return com.google.common.collect.ImmutableList.copyOf(passengersNow("Entity.passengers"));
     }
 
     /** 바닐라 isPassenger: 탈것이 있는가. */
@@ -487,6 +513,16 @@ class Entity {
         } catch (IllegalArgumentException | IllegalStateException refused) {
             throw new UnsupportedNmsCall(what, String.valueOf(refused.getMessage()));
         }
+    }
+
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedNavigation}): 서버 몹 길찾기의 조작 하나. 월드 밖이면 UnsupportedNmsCall, 스레드 규칙은 다른 조작과 같다. */
+    public Object furnaceNavEdit(String what, org.domi.furnace.api.internal.ChunkInternals.NavEdit edit) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnNav(edit));
+    }
+
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedBrain}): 서버 몹 두뇌의 조작 하나. 월드 밖이면 UnsupportedNmsCall, 스레드 규칙은 다른 조작과 같다. */
+    public Object furnaceBrainEdit(String what, org.domi.furnace.api.internal.ChunkInternals.BrainEdit edit) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBrain(edit));
     }
 
     /** 호환 모듈 전용(소유 규칙 {@link org.domi.furnace.compat.nms.NmsEntityOwner}): 월드에 있는 엔티티의 Furnace 핸들, 아직 월드에 없으면 null. */
@@ -587,6 +623,15 @@ class Entity {
     public final void setPos(net.minecraft.world.phys.Vec3 pos) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setPos");
         setPos(pos.x, pos.y, pos.z);
+    }
+
+    /**
+     * Paper {@code Entity#setPose}: 고정 자세({@code fixedPose})면 그대로, 같은 자세면 아무것도 안 하고, 아니면 플러그인 EntityPoseChangeEvent 뒤 바꾼다.
+     * 서버 엔티티의 setPose 를 그대로 부른다(월드 밖 엔티티는 기록했다가 넣을 때 재생). 접속한 플레이어는 UnsupportedNmsCall(플레이어 자세는 서버가 매 틱 계산).
+     */
+    public void setPose(Pose pose) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setPose");
+        furnaceSet("Entity#setPose", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPose(pose.ordinal()));
     }
 
     /** 바닐라 {@code Entity#setRot(yRot, xRot)}: 각각 360 으로 나눈 나머지. */
@@ -705,6 +750,67 @@ class Entity {
             return;
         }
         furnaceSet(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetField(field, value));
+    }
+
+    /**
+     * 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsEntityFields#named}): 서버 엔티티 클래스의 같은 이름 원시형 필드 읽기(명세 {@code => server} 줄).
+     * 스레드·월드 밖 규칙은 {@link #furnaceField} 와 같다. 접속한 플레이어는 아직 UnsupportedNmsCall(플레이어 필드는 서버가 잠금으로 따로 다룬다 — E2).
+     */
+    public Object furnaceNamedField(String what, String key) {
+        Detached d = detached;
+        if (d != null) {
+            synchronized (d) { return d.session().namedField(key); }
+        }
+        if (f() instanceof org.domi.furnace.api.entity.Player) throw new UnsupportedNmsCall(what, "this field of a connected player is not linked yet");
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.GetNamedField(key));
+    }
+
+    /** 이 엔티티의 {@code random} 보기(한 번 만든다 — 바닐라처럼 같은 객체). */
+    private volatile net.minecraft.util.RandomSource furnaceRandomView;
+
+    /** 호환 모듈 전용: 바닐라 {@code Entity.random} 필드 값(필드 리다이렉트). 서버 엔티티 난수를 그대로 돌리는 보기. */
+    public net.minecraft.util.RandomSource furnaceRandomField() {
+        net.minecraft.util.RandomSource v = furnaceRandomView;
+        if (v == null) {
+            synchronized (this) {
+                v = furnaceRandomView;
+                if (v == null) furnaceRandomView = v = new org.domi.furnace.compat.nms.NmsEntityRandom(this);
+            }
+        }
+        return v;
+    }
+
+    /** 서버 난수 보기 위의 호출 한 번(월드 밖이면 세션 잠금 안에서 샌드박스 난수로 돌리고 상태를 기록해 넣을 때 잇는다). */
+    private volatile org.domi.furnace.api.internal.ChunkInternals.EntityRandomView furnaceAttachedRandom;
+
+    public <T> T furnaceRandomCall(String what, java.util.function.Function<org.domi.furnace.api.internal.ChunkInternals.EntityRandomView, T> call) {
+        Detached d = detached;
+        if (d != null) {
+            synchronized (d) {
+                var r = d.session().random();
+                T v = call.apply(r);
+                d.add(r.state());
+                return v;
+            }
+        }
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, what);
+        var h = f();
+        var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
+        // 주인 스레드에서 돌린다(작업 스레드면 주인 region 에 맡겨 기다린다 — 플레이어도 같은 길)
+        return org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, what, () -> {
+            var r = furnaceAttachedRandom;
+            if (r == null) {
+                furnaceAttachedRandom = r = (org.domi.furnace.api.internal.ChunkInternals.EntityRandomView)
+                        b.entityEditNow(h, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.GetRandom());
+            }
+            return call.apply(r);
+        });
+    }
+
+    /** 호환 모듈 전용: {@link #furnaceNamedField} 의 쓰기(월드 밖은 기록했다가 넣을 때 재생). */
+    public void furnaceSetNamedField(String what, String key, Object value) {
+        if (detached == null && f() instanceof org.domi.furnace.api.entity.Player) throw new UnsupportedNmsCall(what, "this field of a connected player is not linked yet");
+        furnaceSet(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetNamedField(key, value));
     }
 
     /** 바닐라 {@code Entity#getDeltaMovement}: 엔티티의 지금 속도(사본). */

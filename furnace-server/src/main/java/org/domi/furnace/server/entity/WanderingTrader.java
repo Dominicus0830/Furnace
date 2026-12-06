@@ -143,7 +143,7 @@ public final class WanderingTrader extends PathfinderMob implements Merchant, In
         offer.increaseUses();
         if (offer.shouldRewardExp()) {
             int xp = 3 + random.nextInt(4);
-            ExperienceOrb.award(level, x(), y() + 0.5, z(), xp);
+            ExperienceOrb.award(level, x(), y() + 0.5, z(), xp, ExperienceOrb.VILLAGER_TRADE, tradingPlayer == null ? null : ExperienceOrb.uuidOf(tradingPlayer.entityPlayer()), uuid());
         }
     }
 

@@ -68,6 +68,13 @@ class BukkitDeathDropsTest {
                                 e.setNewTotalExp(10);
                                 e.setNewExp(3);
                             }
+                            case "persist" -> {   // 죽은 채 나갔다 들어오기
+                                e.setDroppedExp(11);
+                                e.setShouldDropExperience(false);
+                                e.setNewLevel(2);
+                                e.setNewTotalExp(10);
+                                e.setNewExp(3);
+                            }
                             case "cancel" -> {
                                 DeathProbe.LOG.add("revive=" + e.getReviveHealth());
                                 e.setCancelled(true);
@@ -214,6 +221,38 @@ class BukkitDeathDropsTest {
             p.vitals().respawn();
             assertEquals(2, p.vitals().xpLevel());
             assertEquals(13, p.vitals().xpTotal(), "newTotalExp 10 + newExp 3");
+        }
+    }
+
+    /** Paper CraftPlayer.setExtraData·readExtraData: 죽은 뒤 경험치 다섯 값을 "bukkit" 에 저장하고, 죽은 채 다시 들어와 되살아날 때 그 값을 쓴다. */
+    @Test
+    void deathExperienceSurvivesQuittingWhileDead() throws Exception {
+        DeathProbe.mode = "persist";
+        try (FurnaceTestServer server = start()) {
+            TestPlayer tp = joinWithItems(server);
+            var id = tp.player().uniqueId();
+            die(server, tp);
+            assertNull(DeathProbe.failure, () -> "리스너가 던졌다: " + DeathProbe.failure);
+            assertEquals(0, orbs(server), "setShouldDropExperience(false) → 구슬 없음, 남은 값은 expToDrop");
+            tp.close();
+            PlayerPlayHistoryTest.awaitFirstSave(server.directory().resolve("world"), id);
+            var root = org.domi.furnace.server.entity.PlayerData.readRoot(server.directory().resolve("world"), id);
+            var bukkit = (org.domi.furnace.server.net.io.nbt.NbtCompound) root.tags().get("bukkit");
+            assertEquals(List.of("newExp", "newTotalExp", "newLevel", "expToDrop", "keepLevel", "firstPlayed", "lastPlayed", "lastKnownName"),
+                    List.copyOf(bukkit.tags().keySet()), "Paper 와 같은 키·순서");
+            assertEquals(3, bukkit.getInt("newExp"));
+            assertEquals(10, bukkit.getInt("newTotalExp"));
+            assertEquals(2, bukkit.getInt("newLevel"));
+            assertEquals(11, bukkit.getInt("expToDrop"));
+            assertEquals(false, bukkit.getBoolean("keepLevel"));
+
+            server.join("Dana");
+            server.tick(2);
+            var p = server.internals().playerByName("Dana");
+            assertTrue(p.vitals().isDeadOrDying(), "죽은 채 들어온다");
+            p.vitals().respawn();
+            assertEquals(2, p.vitals().xpLevel(), "저장된 newLevel");
+            assertEquals(13, p.vitals().xpTotal(), "저장된 newTotalExp 10 + newExp 3");
         }
     }
 

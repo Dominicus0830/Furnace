@@ -86,6 +86,12 @@ public final class ItemStack {
     // ------------------------------------------------------------------ Furnace 다리(호환 모듈 전용)
 
     /** 호환 모듈 전용 — Furnace 값과 개수로(개수 0·음수도 그대로 — 비었나는 바닐라 규칙으로 본다). 빈 값이면 EMPTY 가 아닌 새 빈 스택. */
+    /** 바닐라 ItemStack(Holder, count, patch): 종류 기본값 위에 패치를 얹는다(기본값과 같은 값은 패치에서 뗀다 — 바닐라 fromPatch 와 같다). */
+    public ItemStack(net.minecraft.core.Holder<Item> item, int count, net.minecraft.core.component.DataComponentPatch patch) {
+        this(item.value(), count);
+        applyComponents(patch);
+    }
+
     public static ItemStack fromFurnace(org.domi.furnace.api.item.ItemStack value, int count) {
         return new ItemStack(Item.byKey(value.type()), count, value.components(), value.removedComponents());
     }
@@ -178,6 +184,23 @@ public final class ItemStack {
      * 바닐라 getComponentsPatch: 비었으면 EMPTY, 아니면 기본값에서 바뀐 것(값·지움). 지금 값의 사본이라 이 스택을 고쳐도 따라가지 않는다. 값은 Furnace 가
      * 들고 있는 SNBT 꼴 그대로이고(바닐라는 타입 값), {@code DataComponentPatch.CODEC} 이 컴포넌트 규칙으로 정규화해 쓴다.
      */
+    /**
+     * 바닐라 getComponents(): 이 스택의 살아 있는 컴포넌트 지도({@link org.domi.furnace.compat.nms.NmsStackComponents}). 바닐라는 빈 스택이면
+     * DataComponentMap.EMPTY 를 준다 — 여기는 빈 스택이면 늘 빈 보기를 준다(내용은 같고 객체만 다르다. 인터페이스 정적 필드는 틀로 이름 지을 수 없다).
+     */
+    public net.minecraft.core.component.DataComponentMap getComponents() {
+        return org.domi.furnace.compat.nms.NmsStackComponents.of(this);
+    }
+
+    /**
+     * 바닐라 {@code this.components.asPatch()}: 기본값에서 바뀐 값·지운 종류(빈 스택도 들고 있는 그대로 — getComponentsPatch 는 빈 스택이면 EMPTY).
+     * Paper 몸통(CODEC·OPTIONAL_CODEC 의 components 읽기 등)이 필드 사슬로 부른다.
+     */
+    @org.domi.furnace.compat.nms.NmsFieldChain("components:Lnet/minecraft/core/component/PatchedDataComponentMap;|asPatch()Lnet/minecraft/core/component/DataComponentPatch;")
+    public net.minecraft.core.component.DataComponentPatch furnaceComponentsAsPatch() {
+        return this == EMPTY ? net.minecraft.core.component.DataComponentPatch.EMPTY : net.minecraft.core.component.DataComponentPatch.furnaceOf(components, removed);
+    }
+
     public net.minecraft.core.component.DataComponentPatch getComponentsPatch() {
         return isEmpty() ? net.minecraft.core.component.DataComponentPatch.EMPTY : net.minecraft.core.component.DataComponentPatch.furnaceOf(components, removed);
     }
@@ -281,33 +304,6 @@ public final class ItemStack {
         if (now.isEmpty()) return EMPTY;
         ItemStack s = fromFurnace(now, now.amount());
         s.live = new LiveSlot((expect, next) -> org.domi.furnace.compat.nms.NmsChunks.bridge().replaceSlotNow(player, windowSlot, expect, next), now);
-        return s;
-    }
-
-    /**
-     * 호환 모듈 전용 — 열린 창(번호 containerId)의 slot 번 칸을 살아 있는 보기로 준다(바닐라 {@code Slot#getItem}). 플레이어 인벤토리 칸은 {@link #liveSlot} 과 같은
-     * 규칙으로 고치면 그 칸에 되쓰고, 창의 컨테이너 칸(상자·제작 결과 …)은 클라이언트에 마지막으로 알린 값의 사본이며 고치면 {@code UnsupportedNmsCall} 이다
-     * (그 컨테이너를 쥔 스레드에서만 바꿀 수 있다). 빈 칸은 EMPTY.
-     */
-    public static ItemStack liveMenuSlot(org.domi.furnace.api.entity.Player player, int containerId, int slot, boolean playerSlot,
-                                         int inventoryIndex, org.domi.furnace.api.item.ItemStack now) {
-        if (now.isEmpty()) return EMPTY;
-        ItemStack s = fromFurnace(now, now.amount());
-        s.live = new LiveSlot(playerSlot
-                ? (expect, next) -> {
-                    var bridge = org.domi.furnace.compat.nms.NmsChunks.bridge();
-                    try {
-                        return bridge.replaceMenuSlotNow(player, containerId, slot, expect, next);
-                    } catch (IllegalStateException closed) {
-                        // 창이 닫힌 뒤: 바닐라의 Slot 은 여전히 인벤토리 칸을 가리키므로 같은 인벤토리 칸에 되쓴다.
-                        if (inventoryIndex < 0) throw closed;
-                        return bridge.replaceSlotNow(player, net.minecraft.world.entity.player.Inventory.windowSlot(inventoryIndex), expect, next);
-                    }
-                }
-                : (expect, next) -> {
-                    throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Slot#getItem", "slot " + slot + " of the open window belongs to the container of the window;"
-                            + " only the thread that owns that container may change it (use the Bukkit InventoryView of the window)");
-                }, now);
         return s;
     }
 

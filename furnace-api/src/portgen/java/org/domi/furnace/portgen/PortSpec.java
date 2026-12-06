@@ -22,18 +22,18 @@ public final class PortSpec {
     public static final int FORMAT = 1;
 
     /**
-     * 인자·반환의 kind(설계 3.2). 다루는 것: PRIM·STRING·STATE·BLOCK(종류 객체 — 기본 상태 번호)·POS·LEVEL·RANDOM·ENTITY_ARG(월드에 있는 엔티티 인자 — check=pos 줄에서만), 값 kind(설계 port-kinds-batch-2026-12-05):
+     * 인자·반환의 kind(설계 3.2). 다루는 것: PRIM·STRING·STATE·BLOCK(종류 객체 — 기본 상태 번호)·POS·LEVEL·RANDOM·ENTITY_ARG(월드에 있는 엔티티·플레이어 인자·반환 — check=pos·entity 줄에서만, K5), 값 kind(설계 port-kinds-batch-2026-12-05):
      * DIR(Direction ↔ int 서수)·ENUM(선언한 열거형 ↔ 상수 이름)·VEC3(Vec3 ↔ api Vector3d)·NBT(CompoundTag ↔ api NbtCompound 깊은 사본, 써 넣는 줄은 inout)·
-     * ITEM(ItemStack ↔ api ItemStack 값 복사)·TEXT(Component ↔ api Text)·SOUND(SoundEvent ↔ 소리 이름). 반환은 VOID·PRIM·STRING·UUID·VALUE·DIR·ENUM·VEC3·STATE·POS·NBT·ITEM(copy).
+     * ITEM(ItemStack ↔ api ItemStack 값 복사)·TEXT(Component ↔ api Text)·SOUND(SoundEvent ↔ 소리 이름). 반환은 VOID·PRIM·STRING·UUID·VALUE·DIR·ENUM·VEC3·STATE·POS·NBT·ITEM(copy)·TEXT·SOUND·ENTITY_ARG.
      * 나머지는 알아보기만 하고 거절한다.
      */
-    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ENTITY_ARG, ITEM, VALUE, UUID, DIR, ENUM, VEC3, NBT, TEXT, SOUND, OTHER }
+    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ENTITY_ARG, ITEM, VALUE, UUID, DIR, ENUM, VEC3, NBT, TEXT, SOUND, SLOT, CONTAINER, OTHER }
 
     /** 스레드 소유가 없는 값 kind — 어느 검사 줄에서도 인자로 받는다(값 레코드 VALUE 는 따로, 지금 pure 줄만). */
     static final Set<Kind> PLAIN_VALUE_KINDS = Set.of(Kind.PRIM, Kind.STRING, Kind.UUID, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.NBT, Kind.ITEM, Kind.TEXT, Kind.SOUND);
 
     /** 반환으로 받는 kind. */
-    static final Set<Kind> RETURN_KINDS = Set.of(Kind.VOID, Kind.PRIM, Kind.STRING, Kind.UUID, Kind.VALUE, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.STATE, Kind.POS, Kind.NBT, Kind.ITEM, Kind.TEXT, Kind.SOUND, Kind.RANDOM);
+    static final Set<Kind> RETURN_KINDS = Set.of(Kind.VOID, Kind.PRIM, Kind.STRING, Kind.UUID, Kind.VALUE, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.STATE, Kind.POS, Kind.NBT, Kind.ITEM, Kind.TEXT, Kind.SOUND, Kind.RANDOM, Kind.ENTITY_ARG);
 
     /**
      * 인스턴스 줄의 받는 쪽(머리줄 kind=)과 그 받는 쪽이 받는 검사. 중립 형식으로 건너는 self 칸과 서버 쪽 찾기는 PortGen 이 이 표로 만든다.
@@ -65,7 +65,18 @@ public final class PortSpec {
         VALUE("value:v2", Set.of(Check.ANY)),
         /** 값 레코드(V1) 자신 — 중립 레코드로 복사해 넘기고 서버가 서버 레코드로 바꿔 부른다. 검사 pure(복사 값이라 스레드 소유가 없다). */
         RECORD("value", Set.of(Check.PURE)),
-        MENU("menu", Set.of(Check.MENU));
+        MENU("menu", Set.of(Check.MENU)),
+        /**
+         * NMS ItemStack 자신(설계 kinds/item.md) — 그 순간 값(종류·개수·컴포넌트)을 api ItemStack 으로 복사해 넘기고 서버는 정적 메서드
+         * {@code 서버클래스.메서드(서버 ItemStack, 인자…)} 를 부른다. 검사 pure(복사 값이라 스레드 소유가 없다). 줄 표지 write: 서버가 돌려준 새 서버
+         * ItemStack 을 그 NMS 스택에 되쓴다(바닐라가 제 스택을 고치는 void 멤버).
+         */
+        ITEM("item", Set.of(Check.PURE)),
+        /**
+         * 서버가 연 창의 컨테이너 거울(설계 8.1, kinds/container.md) — shim 이 (주인 플레이어, 창 번호, 그 컨테이너를 쓰는 창 칸 하나)를 내고 서버가 그 칸의
+         * 컨테이너를 찾는다. 검사 menu(창과 같은 잠금·스레드 규칙). NMS Container 는 인터페이스라 연결 줄을 만들지 않는다 — 손 거울(NmsMenus)이 스텁을 부른다.
+         */
+        CONTAINER("container", Set.of(Check.MENU));
 
         public final String kind;
         public final Set<Check> checks;
@@ -83,7 +94,9 @@ public final class PortSpec {
     }
 
     /** 엔티티 인자로 받는 NMS 형식(플레이어는 아직 아님 — 서버 핸들이 달라 PortGuards 가 거절한다). */
-    static final Set<String> ENTITY_ARG_TYPES = Set.of("net/minecraft/world/entity/Entity", "net/minecraft/world/entity/LivingEntity", "net/minecraft/world/entity/Mob");
+    // K5: 플레이어 형식도 같은 kind(api 핸들 하나 — 서버 쪽은 받는 형식에 맞는지 PortGuards.entityArg 가 본다)
+    static final Set<String> ENTITY_ARG_TYPES = Set.of("net/minecraft/world/entity/Entity", "net/minecraft/world/entity/LivingEntity", "net/minecraft/world/entity/Mob",
+            "net/minecraft/world/entity/player/Player", "net/minecraft/server/level/ServerPlayer");
 
     /** check=any 를 받는 level 줄의 서버 클래스(모든 스레드에서 읽어도 되는 월드 값을 든 것). */
     static final Set<String> LEVEL_ANY_SERVER = Set.of("world.World", "block.LevelServices");
@@ -118,6 +131,9 @@ public final class PortSpec {
     static final String POS_TYPE = "net/minecraft/core/BlockPos";
     static final String RANDOM_TYPE = "net/minecraft/util/RandomSource";
     static final String ITEM_TYPE = "net/minecraft/world/item/ItemStack";
+    /** 창 줄의 칸·컨테이너 인자(받는 창의 칸 번호로 건넌다 — kinds/container.md). */
+    static final String SLOT_TYPE = "net/minecraft/world/inventory/Slot";
+    static final String CONTAINER_TYPE = "net/minecraft/world/Container";
     static final String BLOCK_TYPE = "net/minecraft/world/level/block/Block";
     static final String DIR_TYPE = "net/minecraft/core/Direction";
     static final String VEC3_TYPE = "net/minecraft/world/phys/Vec3";
@@ -439,7 +455,7 @@ public final class PortSpec {
                     problems.add(where + ": unknown check " + w.substring(6) + " (pure, pos, any, menu, entity, detached)");
                     return null;
                 }
-            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
+            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.equals("hand") || w.startsWith("live=") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
             else {
                 problems.add(where + ": unknown word " + w);
                 return null;
@@ -465,7 +481,8 @@ public final class PortSpec {
         String w = m.where();
         // [검토 5] ItemStack 을 돌려주면 live(바닐라가 든 객체) 또는 copy(새 객체)를 반드시 적는다
         boolean retItem = m.rk() == Kind.ITEM;
-        boolean live = m.flags().contains("live"), copy = m.flags().contains("copy");
+        String setter = liveSetter(m);
+        boolean live = m.flags().contains("live") || setter != null, copy = m.flags().contains("copy");
         if (retItem && !live && !copy) problems.add(w + ": a line returning ItemStack must say live (vanilla returns the object it holds) or copy (a new object)");
         if (live && copy) problems.add(w + ": live and copy together");
         if ((live || copy) && !retItem) problems.add(w + ": live/copy only go on lines returning ItemStack");
@@ -476,7 +493,18 @@ public final class PortSpec {
             try { Integer.parseInt(f.substring(8)); } catch (NumberFormatException e) { problems.add(w + ": outside= needs an int"); }
         }
         // [설계 port-kinds K2] live(바닐라가 든 객체를 돌려줌)는 메뉴 거울(P2b)과 함께 — 지금은 copy 만
-        if (live && retItem) problems.add(w + ": 'live' item returns are not available yet - they come with the menu mirror (port bridge P2b); use copy only if vanilla returns a new stack");
+        Recv lrecv = m.isStatic() ? null : Recv.of(cls.kind());
+        if (setter != null) {
+            // live=<서버 설정자>: 창이 든 칸 하나(커서 칸 getCarried 등) — 돌려준 스택을 고치면 그 값이 아직 expect 일 때 설정자로 되쓴다
+            if (m.flags().contains("live")) problems.add(w + ": live and live=<setter> together");
+            if (!(lrecv == Recv.MENU && m.params().isEmpty() && m.check() == Check.MENU) || !retItem)
+                problems.add(w + ": live=<setter> only goes on kind=menu check=menu lines taking no arguments and returning ItemStack (the window's own held stack, like getCarried)");
+            if (setter.isEmpty() || !Character.isJavaIdentifierStart(setter.charAt(0)) || !setter.chars().allMatch(Character::isJavaIdentifierPart))
+                problems.add(w + ": live=<setter> needs a server method name");
+        } else if (live && retItem && !(lrecv == Recv.CONTAINER && m.params().equals(List.of("I")))) {
+            problems.add(w + ": 'live' item returns are only available on kind=container lines taking the slot number (I) - the stack writes back to that container slot;"
+                    + " use copy only if vanilla returns a new stack");
+        }
         Set<Integer> inouts = new java.util.HashSet<>();
         for (String f : m.flags()) {
             if (f.equals("same")) problems.add(w + ": '" + f + "' is not available yet - port bridge P2/P4");
@@ -492,11 +520,14 @@ public final class PortSpec {
         if (recv != null && !recv.checks.contains(m.check())) {
             problems.add(w + ": instance lines on kind=" + cls.kind() + " use check=" + String.join("|", recv.checks.stream().map(c -> c.text).sorted().toList()));
         }
-        if (m.check() == Check.MENU && recv != Recv.MENU) problems.add(w + ": check=menu needs an instance line on a kind=menu class");
+        if (m.check() == Check.MENU && recv != Recv.MENU && recv != Recv.CONTAINER) problems.add(w + ": check=menu needs an instance line on a kind=menu or kind=container class");
         if (m.check() == Check.ENTITY && recv != Recv.ENTITY && recv != Recv.CHILD && recv != Recv.PLAYER) {
             problems.add(w + ": check=entity needs an instance line on a kind=entity, kind=child or kind=player class");
         }
         if (recv == Recv.PLAYER && !PLAYER_SERVER.equals(cls.server())) problems.add(w + ": kind=player needs server class " + PLAYER_SERVER + ", not " + cls.server());
+        // kind=item 되쓰기: 서버 정적 메서드가 새 서버 ItemStack 을 돌려주고 호환이 그 NMS 스택에 되쓴다 — 바닐라 반환이 없는(void) 멤버만
+        if (m.flags().contains("write") && recv != Recv.ITEM) problems.add(w + ": write only goes on kind=item instance lines (the new server stack is written back to the NMS stack)");
+        if (m.flags().contains("write") && !"V".equals(m.ret())) problems.add(w + ": write lines must return void in vanilla (the server method returns the new stack instead)");
         if (m.flags().contains("menulock") && recv != Recv.PLAYER) problems.add(w + ": menulock only goes on kind=player lines (the player's menu lock is held on its owning thread)");
         if (recv == Recv.RECORD && cls.value() == null) {
             problems.add(w + ": instance lines on kind=value need a 'value " + cls.nms() + " = ...' declaration (the neutral record the bridge copies it into)");
@@ -514,11 +545,15 @@ public final class PortSpec {
             Kind k = m.pk(i);
             if (k == Kind.LEVEL) levels++;
             if (k == Kind.POS) poses++;
-            if (k == Kind.ENTITY_ARG && m.check() != Check.POS) problems.add(w + ": an entity argument needs check=pos (the entity must belong to the same region as the block position; other checks take only value arguments)");
+            // K5: 엔티티 인자는 region 스레드에서 도는 줄(pos·entity)에서만 — 다른 region 의 엔티티는 빌린다(RegionBorrow)
+            if (k == Kind.ENTITY_ARG && m.check() != Check.POS && m.check() != Check.ENTITY && m.check() != Check.MENU) problems.add(w + ": an entity argument needs check=pos, check=entity or check=menu (the line must run on an owner thread or under the menu lock)");
             if (k == Kind.OTHER) problems.add(w + ": no port kind for argument type " + m.params().get(i) + " yet");
+            // 칸·컨테이너 인자는 받는 창의 칸 번호로 건넌다 — 창 줄에서만(같은 창의 것만, 다른 창이면 호환이 거절)
+            if ((k == Kind.SLOT || k == Kind.CONTAINER) && recv != Recv.MENU) problems.add(w + ": Slot and Container arguments need an instance line on a kind=menu class (they are found in that window)");
         }
         Kind rk = m.rk();
         if (!RETURN_KINDS.contains(rk)) problems.add(w + ": no port kind for return type " + m.ret() + " yet");
+        if (rk == Kind.ENTITY_ARG && m.check() != Check.POS && m.check() != Check.ENTITY) problems.add(w + ": an entity return needs check=pos or check=entity (the handle is made on a region thread)");
         // 값 레코드는 복사 값이라 스레드 소유가 없다 — pure 줄에서만(소유가 필요한 줄에 섞이면 그 kind 를 처음 쓰는 PR 에서)
         boolean usesValue = rk == Kind.VALUE;
         for (int i = 0; i < m.params().size(); i++) usesValue |= m.pk(i) == Kind.VALUE;
@@ -548,16 +583,18 @@ public final class PortSpec {
             case ENTITY -> {
                 // 인자는 값뿐(다른 엔티티·레벨을 받는 줄은 그 kind 를 처음 쓰는 PR 에서). 레벨 없는 BlockPos 는 좌표 값이라 받는다(서버 block.Pos)
                 for (int i = 0; i < m.params().size(); i++) {
-                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i)) && m.pk(i) != Kind.POS) {
-                        problems.add(w + ": check=" + m.check().text + " takes only primitive and String arguments and value kinds (UUID, dir, enum, vec3, nbt, item, text, sound, BlockPos) for now, not " + m.params().get(i));
+                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i)) && m.pk(i) != Kind.POS && m.pk(i) != Kind.ENTITY_ARG) {
+                        problems.add(w + ": check=" + m.check().text + " takes only primitive and String arguments, value kinds (UUID, dir, enum, vec3, nbt, item, text, sound, BlockPos) and entities for now, not " + m.params().get(i));
                     }
                 }
             }
             case MENU -> {
-                // 첫 판: 인자는 원시형·String 뿐(ItemStack·Player·Container 를 받는 줄은 그 kind 를 처음 쓰는 PR 에서)
-                for (String t : m.params()) {
-                    Kind k = kindOf(t);
-                    if (k != Kind.PRIM && k != Kind.STRING) problems.add(w + ": check=menu takes only primitive and String arguments for now, not " + t);
+                // 값 kind·레벨 없는 BlockPos·엔티티(플레이어 — 서버 MenuPlayer 면 연결의 것, 다른 플레이어는 그 메뉴 잠금도 쥔다, PortGuards.menuPlayerArg)
+                for (int i = 0; i < m.params().size(); i++) {
+                    Kind k = m.pk(i);
+                    if (!PLAIN_VALUE_KINDS.contains(k) && k != Kind.POS && k != Kind.ENTITY_ARG && k != Kind.SLOT && k != Kind.CONTAINER) {
+                        problems.add(w + ": check=menu takes only primitive and String arguments, value kinds, BlockPos, players/entities and Slot/Container of the window for now, not " + m.params().get(i));
+                    }
                 }
             }
             default -> problems.add(w + ": check=" + m.check().text + " is not available yet - port bridge P2");
@@ -584,6 +621,12 @@ public final class PortSpec {
     }
 
     /** api 인터페이스 메서드 이름: 서버 클래스 이름(첫 글자 소문자) + $ + 서버 메서드 이름. */
+    /** 표지 live=<서버 설정자> 의 설정자 이름(없으면 null). */
+    public static String liveSetter(Member m) {
+        for (String f : m.flags()) if (f.startsWith("live=")) return f.substring(5);
+        return null;
+    }
+
     public static String bridgeName(Cls c, Member m) {
         String s = c.serverSimple().replace('$', '_');
         return Character.toLowerCase(s.charAt(0)) + s.substring(1) + "$" + m.serverName();
@@ -600,6 +643,8 @@ public final class PortSpec {
             case VALUE -> "O";
             case RECORD -> "V" + c.value().nms();
             case MENU -> "PI";
+            case ITEM -> "ApiItemStack";
+            case CONTAINER -> "PII";
             default -> "I";
         });
         for (int i = 0; i < m.params().size(); i++) b.append(switch (m.pk(i)) {
@@ -616,6 +661,8 @@ public final class PortSpec {
             case ENTITY_ARG -> "E";
             case LEVEL -> "W";
             case RANDOM -> "R";
+            case SLOT -> "Sl";
+            case CONTAINER -> "Ct";
             default -> m.params().get(i);
         });
         return b.append(')').toString();
@@ -632,6 +679,8 @@ public final class PortSpec {
         if (n.equals(POS_TYPE)) return Kind.POS;
         if (n.equals(RANDOM_TYPE)) return Kind.RANDOM;
         if (n.equals(ITEM_TYPE)) return Kind.ITEM;
+        if (n.equals(SLOT_TYPE)) return Kind.SLOT;
+        if (n.equals(CONTAINER_TYPE)) return Kind.CONTAINER;
         if (n.equals(BLOCK_TYPE)) return Kind.BLOCK;
         if (n.equals(DIR_TYPE)) return Kind.DIR;
         if (n.equals(VEC3_TYPE)) return Kind.VEC3;

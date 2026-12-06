@@ -41,7 +41,7 @@ class ApiValueTypesTest {
     void namespacedKeyParses() {
         assertEquals("minecraft:stone", NamespacedKey.minecraft("stone").toString());
         assertEquals(NamespacedKey.minecraft("stone"), NamespacedKey.fromString("stone"));
-        assertEquals("my:thing", NamespacedKey.fromString("MY:Thing").toString());
+        assertNull(NamespacedKey.fromString("MY:Thing"), "Paper fromString 은 대문자를 바꾸지 않고 거른다");
         assertNull(NamespacedKey.fromString("bad key"));
         assertNull(NamespacedKey.fromString("a:b:c"));
         assertThrows(IllegalArgumentException.class, () -> new NamespacedKey("ns", "Bad Key"));

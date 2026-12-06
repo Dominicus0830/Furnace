@@ -15,6 +15,8 @@ public final class FoodData {
         boolean isHurt();
         float health();
         void heal(float amount);
+        /** Paper heal(amount, SATIATED, 빠른 회복). */
+        default void heal(float amount, boolean fastRegen) { heal(amount); }
         void starve();
     }
 
@@ -23,6 +25,10 @@ public final class FoodData {
     private float exhaustionLevel;
     private int tickTimer;
     private int lastFoodLevel = 20;
+    // Paper FoodData: 회복·굶주림 주기(플러그인이 바꾼다, 저장하지 않음 — 기본값은 바닐라 10·80·80)
+    private int saturatedRegenRate = 10;
+    private int unsaturatedRegenRate = 80;
+    private int starvationRate = 80;
 
     public void add(int food, float saturation) {
         foodLevel = Math.clamp(food + foodLevel, 0, 20);
@@ -47,20 +53,20 @@ public final class FoodData {
         }
         boolean regen = p.naturalRegeneration();
         if (regen && saturationLevel > 0.0f && p.isHurt() && foodLevel >= 20) {
-            if (++tickTimer >= 10) {
+            if (++tickTimer >= saturatedRegenRate) {
                 float amount = Math.min(saturationLevel, 6.0f);
-                p.heal(amount / 6.0f);
+                p.heal(amount / 6.0f, true);
                 addExhaustion(amount);
                 tickTimer = 0;
             }
         } else if (regen && foodLevel >= 18 && p.isHurt()) {
-            if (++tickTimer >= 80) {
-                p.heal(1.0f);
+            if (++tickTimer >= unsaturatedRegenRate) {
+                p.heal(1.0f, false);
                 addExhaustion(6.0f);
                 tickTimer = 0;
             }
         } else if (foodLevel <= 0) {
-            if (++tickTimer >= 80) {
+            if (++tickTimer >= starvationRate) {
                 if (p.health() > 10.0f || difficulty == Difficulty.HARD || p.health() > 1.0f && difficulty == Difficulty.NORMAL) {
                     p.starve();
                 }
@@ -99,4 +105,10 @@ public final class FoodData {
     public void foodLevel(int v) { foodLevel = v; }
     public void saturationLevel(float v) { saturationLevel = v; }
     public void exhaustionLevel(float v) { exhaustionLevel = v; }
+    public int saturatedRegenRate() { return saturatedRegenRate; }
+    public void saturatedRegenRate(int v) { saturatedRegenRate = v; }
+    public int unsaturatedRegenRate() { return unsaturatedRegenRate; }
+    public void unsaturatedRegenRate(int v) { unsaturatedRegenRate = v; }
+    public int starvationRate() { return starvationRate; }
+    public void starvationRate(int v) { starvationRate = v; }
 }

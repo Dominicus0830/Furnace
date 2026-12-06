@@ -209,6 +209,11 @@ class EntityType {
         return e;
     }
 
+    /** 바닐라 {@code is(tag)}(내장 등록 손잡이의 태그): 서버 엔티티 종류 태그(데이터 팩 그대로, 다시 불러오면 새 값). */
+    public boolean is(net.minecraft.tags.TagKey<EntityType<?>> tag) {
+        return org.domi.furnace.api.Furnace.server().gameRegistries().isTagged("minecraft:entity_type", tag.location().toString(), key.toString());
+    }
+
     /** 바닐라 {@code EntityType.getKey}. */
     public static ResourceLocation getKey(EntityType<?> type) { return type.key; }
 
@@ -216,6 +221,31 @@ class EntityType {
     public static EntityType<?> of(ResourceLocation key) { return BY_KEY.computeIfAbsent(key == null ? DEFAULT_KEY : key, EntityType::new); }
 
     public ResourceLocation furnaceKey() { return key; }
+
+    /** 서버의 이 종류 고정 정보(바닐라 EntityType 의 category·canSummon·canSpawnFarFromPlayer·fireImmune 필드 값). 처음 물을 때 한 번. */
+    private volatile org.domi.furnace.api.internal.Internals.EntityTypeMeta furnaceMeta;
+
+    private org.domi.furnace.api.internal.Internals.EntityTypeMeta furnaceMeta() {
+        var m = furnaceMeta;
+        if (m == null) furnaceMeta = m = org.domi.furnace.api.internal.Internals.get().entityTypeMeta(key.toString());
+        return m;
+    }
+
+    /** 바닐라 getCategory: 이 종류의 몹 분류(자연 스폰 한도·사라짐 거리). */
+    public MobCategory getCategory() {
+        String c = furnaceMeta().category();
+        for (MobCategory m : MobCategory.values()) if (m.getSerializedName().equals(c)) return m;
+        throw new IllegalStateException("unknown mob category from the server: " + c);
+    }
+
+    /** 바닐라 canSummon: /summon 으로 만들 수 있는가. */
+    public boolean canSummon() { return furnaceMeta().canSummon(); }
+
+    /** 바닐라 fireImmune: 불·용암 피해를 받지 않는가. */
+    public boolean fireImmune() { return furnaceMeta().fireImmune(); }
+
+    /** 바닐라 canSpawnFarFromPlayer: 플레이어에게서 먼 곳(사라짐 거리 밖)에도 자연 스폰되는가. */
+    public boolean canSpawnFarFromPlayer() { return furnaceMeta().canSpawnFarFromPlayer(); }
 
     /**
      * 바닐라 {@code EntityType#create(Level)}(T-212): 아직 월드에 없는 새 엔티티. 플레이어·낚시찌처럼 따로 만들 수 없는 종류는 null(바닐라 공장이 null).
@@ -231,4 +261,21 @@ class EntityType {
 
     @Override
     public String toString() { return "entity." + key.getNamespace() + "." + key.getPath(); }
+    /** 바닐라 getDescriptionId: "entity.minecraft.zombie"(바닐라는 처음 물을 때 만들어 둔다 — 값이 같아 매번 만든다). */
+    public String getDescriptionId() { return net.minecraft.Util.makeDescriptionId("entity", key); }
+    private volatile net.minecraft.network.chat.Component furnaceDescription;
+    /** 바닐라 getDescription: 번역 문구(처음 물을 때 한 번 만들어 같은 객체). */
+    public net.minecraft.network.chat.Component getDescription() {
+        var d = furnaceDescription;
+        if (d == null) furnaceDescription = d = net.minecraft.network.chat.Component.translatable(getDescriptionId());
+        return d;
+    }
+    private volatile net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> furnaceLootTable;
+    /** 바닐라 getDefaultLootTable: "minecraft:entities/zombie"(처음 물을 때 한 번 만들어 같은 객체). */
+    public net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> getDefaultLootTable() {
+        var t = furnaceLootTable;
+        if (t == null) furnaceLootTable = t = net.minecraft.resources.ResourceKey.create(
+                net.minecraft.resources.ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("loot_table")), key.withPrefix("entities/"));
+        return t;
+    }
 }

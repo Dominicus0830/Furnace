@@ -76,7 +76,7 @@ public class FurnaceMenu extends ContainerBackedMenu {
 
     private static boolean isBucket(ItemStack s) { return "minecraft:bucket".equals(ItemTools.itemName(s)); }
 
-    private boolean canSmelt(ItemStack stack) {
+    public boolean canSmelt(ItemStack stack) {
         var rm = owner.recipes();
         return rm != null && rm.findCooking(be.recipeType(), stack) != null;
     }

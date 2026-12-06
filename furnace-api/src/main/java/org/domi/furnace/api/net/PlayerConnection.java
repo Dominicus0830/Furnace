@@ -91,6 +91,15 @@ public interface PlayerConnection {
     /** 서버가 보낸 리소스 팩을 모두 뺀다(구성·플레이 단계). */
     void removeAllResourcePacks();
 
+    /** 이 연결이 마지막으로 받은 리소스 팩 응답 상태(구성 단계 포함, 어느 팩이든 — Paper CraftPlayer.resourcePackStatus). 아직 없으면 null. */
+    default ResourcePackStatus lastResourcePackStatus() { return null; }
+
+    /**
+     * 번호가 {@code id} 인 팩의 응답을 받을 때마다(중간 상태 포함) {@code callback} 을 부른다. 끝 상태를 받으면 떼어진다(Paper 의 Adventure 팩 콜백과 같다).
+     * 같은 번호에 다시 달면 바꾼다. 팩은 따로 보낸다(이 메서드는 보내지 않는다). 연결 스레드에서 불린다.
+     */
+    default void onResourcePackStatus(UUID id, java.util.function.Consumer<ResourcePackStatus> callback) { throw new UnsupportedOperationException("onResourcePackStatus"); }
+
     /**
      * 클라이언트에 저장된 쿠키를 읽어 오게 한다(구성 단계만). 키는 {@code namespace:path} 꼴이다. 없는 쿠키는 null 로 완료된다.
      * 같은 키를 이미 기다리는 중이면 그 Future 를 돌려준다.

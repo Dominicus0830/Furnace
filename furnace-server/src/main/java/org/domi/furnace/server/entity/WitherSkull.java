@@ -37,7 +37,7 @@ public class WitherSkull extends AbstractHurtingProjectile {
         if (owner instanceof LivingEntity ownerLiving) {
             Damage dmg = new Damage("wither_skull", false, false, false);
             hurt = target instanceof LivingEntity le ? le.hurtByVia(dmg, 8.0F, owner, this) : target.hurtByMob(dmg, 8.0F, owner instanceof Mob m ? m : null);
-            if (hurt && !target.isAlive()) ownerLiving.heal(5.0F);
+            if (hurt && !target.isAlive()) ownerLiving.heal(5.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.WITHER);
         } else {
             Damage magic = new Damage("magic", false, false, false);
             hurt = target instanceof LivingEntity le ? le.hurtByVia(magic, 5.0F, null, this) : target.hurtByMob(magic, 5.0F, null);

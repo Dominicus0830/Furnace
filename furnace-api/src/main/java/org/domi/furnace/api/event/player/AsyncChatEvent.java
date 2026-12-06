@@ -2,7 +2,7 @@
 // 전역 스레드나 region 스레드가 아니므로 처리기가 오래 걸려도 서버가 멈추지 않는다.
 // 전역에 맡긴 일(Bukkit callSyncMethod 등)을 기다려도 된다.
 // 취소하면 아무에게도 가지 않는다.
-// renderer 를 정하면 받는 사람마다 따로 만든 줄을 시스템 메시지로 보낸다.
+// renderer 를 정하면 받는 사람마다 따로 만든 줄을 서명 채팅의 서명 안 된 내용으로 보낸다(Paper 와 같다).
 // recipients() 는 받는 사람이며, 처음에는 그 시점의 접속자 전원이다. 바꿀 수 있어서 빼면 그 사람은 이 채팅을 받지 않는다(채널, 무시, 근거리 채팅 플러그인).
 // 콘솔 로그는 받는 사람과 상관없이 남는다. 한 번도 건드리지 않으면 서버는 보내는 시점의 접속자 전원에게 보낸다.
 // 내용을 바꾸면 바닐라처럼 "서명 없는 내용(unsigned_content)"으로 보낸다. 서명은 원문 기준으로 유지된다.
@@ -60,8 +60,9 @@ public final class AsyncChatEvent extends PlayerEvent implements Cancellable {
     public Text message() { return message; }
 
     /**
-     * 받는 사람마다 다른 서식을 쓰려면 정한다(null 이면 바닐라 서식). 정하면 서명 없는 시스템 메시지로 보낸다.
-     * 이 메시지는 채팅 신고 대상이 되지 않고, 채팅을 숨긴 사람은 받지 않는다.
+     * 받는 사람마다 다른 서식을 쓰려면 정한다(null 이면 바닐라 서식). 정하면 Paper 처럼 받는 사람마다 그 줄을 서명 안 된 내용으로 실은
+     * 서명 채팅(채팅 타입 paper:raw — 내용만)으로 보낸다. paper:raw 가 레지스트리에 없거나(Paper 내장 데이터 팩이 없을 때) chat.unsigned-as-system 이면
+     * 서명 없는 시스템 메시지로 보낸다. 채팅을 숨긴 사람은 받지 않는다.
      * 불리는 스레드는 이 이벤트와 같은 채팅 실행기 스레드다. 받는 사람마다 불리므로 무거운 일은 피한다.
      */
     public void renderer(ChatRenderer renderer) { this.renderer = renderer; }

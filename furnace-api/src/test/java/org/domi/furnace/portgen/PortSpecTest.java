@@ -56,7 +56,7 @@ class PortSpecTest {
         problem("cannot take a level argument", HEAD, CROP, "  static a(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pure");
         problem("needs exactly one level", HEAD, CROP, "  a(Lnet/minecraft/core/BlockPos;)V -> a check=pos");
         problem("needs exactly one level", HEAD, CROP, "  a(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V -> a check=pos");
-        problem("check=menu needs an instance line on a kind=menu class", HEAD, CROP, "  a()V -> a check=menu");
+        problem("check=menu needs an instance line on a kind=menu or kind=container class", HEAD, CROP, "  a()V -> a check=menu");
         problem("unknown check", HEAD, CROP, "  a()V -> a check=owner");
         problem("needs check=", HEAD, CROP, "  a()V -> a");
     }
@@ -66,8 +66,8 @@ class PortSpecTest {
         problem("no port kind for argument type", HEAD, CROP, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=pure");
         problem("no port kind for return type", HEAD, CROP, "  a()Lnet/minecraft/world/level/material/FluidState; -> a check=pure");
         problem("instance lines on kind=menu use check=menu", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu", "  a()V -> a check=pure");
-        problem("check=menu takes only primitive and String arguments", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu",
-                "  a(Lnet/minecraft/world/item/ItemStack;)V -> a check=menu");
+        problem("check=menu takes only primitive", HEAD, "class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu",
+                "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=menu");
         problem("not available yet", HEAD, CROP + " hook");
         problem("constructor lines", HEAD, CROP, "  <init>()V -> new() check=pure");
         problem("needs the number of a CompoundTag argument", HEAD, CROP, "  static a(I)V -> a check=pure inout=0");
@@ -115,8 +115,8 @@ class PortSpecTest {
         String h = "#furnace-ports 1 1.21.1 area=1";
         String ok = "  stepOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/Entity;)V -> stepOn check=pos";
         assertEquals(List.of(), spec(h, BLK, ok).problems);
-        problem("an entity argument needs check=pos", h, BLK, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=pure");
-        problem("an entity argument needs check=pos", h, BLK, "  a(Lnet/minecraft/world/entity/LivingEntity;)V -> a check=any");
+        problem("an entity argument needs check=pos, check=entity or check=menu", h, BLK, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=pure");
+        problem("an entity argument needs check=pos, check=entity or check=menu", h, BLK, "  a(Lnet/minecraft/world/entity/LivingEntity;)V -> a check=any");
     }
 
     static final String MOB = "class net.minecraft.world.entity.Mob = entity.Mob kind=entity";
@@ -129,9 +129,8 @@ class PortSpecTest {
         problem("needs an instance line on a kind=entity", h, MOB, "  static a()V -> a check=entity");
         problem("needs an instance line on a kind=entity", h, "class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block", "  a()V -> a check=entity");
         problem("takes only primitive and String arguments", h, MOB, "  a(Lnet/minecraft/world/level/Level;)V -> a check=entity");
-        problem("an entity argument needs check=pos", h, MOB, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=entity");
         problem("no port kind for argument type", h, MOB, "  a(Lnet/minecraft/world/entity/ai/goal/Goal;)V -> a check=entity");
-        problem("no port kind for return type", h, MOB, "  a()Lnet/minecraft/world/entity/Entity; -> a check=entity");
+        problem("no port kind for return type", h, MOB, "  a()Lnet/minecraft/world/entity/ai/goal/Goal; -> a check=entity");
     }
 
     @Test
@@ -419,7 +418,6 @@ class PortSpecTest {
         problem("menulock only goes on kind=player lines", h, MOB, "  a()V -> a check=entity menulock");
         problem("use check=entity", h, SP, "  a()V -> a check=menu");
         problem("check=entity takes only primitive", h, SP, "  a(Lnet/minecraft/world/level/Level;)V -> a check=entity menulock");
-        problem("an entity argument needs check=pos", h, SP, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=entity");
     }
 
     @Test
@@ -460,7 +458,7 @@ class PortSpecTest {
         String h = "#furnace-ports 1 1.21.1 area=2";
         problem("needs the number of a CompoundTag argument", h, MOB, "  a(I" + TAG + ")V -> a check=entity inout=0");
         problem("needs the number of a CompoundTag argument", h, MOB, "  a(" + TAG + ")V -> a check=entity inout=1");
-        problem("'live' item returns are not available yet", h, MOB, "  a()" + STACK + " -> a check=entity live");
+        problem("'live' item returns are only available on kind=container lines", h, MOB, "  a()" + STACK + " -> a check=entity live");
         problem("must say live", h, MOB, "  a()" + STACK + " -> a check=entity");
     }
 

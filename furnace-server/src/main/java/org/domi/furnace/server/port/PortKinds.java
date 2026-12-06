@@ -62,6 +62,42 @@ public final class PortKinds {
         return type.cast(m);
     }
 
+    /** Slot 인자(kinds/container.md): 받는 창의 그 번호 칸(호환이 같은 창의 칸인지 이미 봤다). 범위 밖이면 거절. */
+    public static org.domi.furnace.server.menu.Slot slot(org.domi.furnace.server.menu.AbstractContainerMenu m, int index, String what) {
+        if (index < 0 || index >= m.slots.size()) throw new PortRefused(what, "the window has no slot " + index + " on this server (it has " + m.slots.size() + ")");
+        return m.slots.get(index);
+    }
+
+    /** Container 인자·받는 쪽(kinds/container.md): 받는 창 index 번 칸의 컨테이너가 그 줄의 서버 형식인가. */
+    public static <T> T container(org.domi.furnace.server.menu.AbstractContainerMenu m, int index, Class<T> type, String what) {
+        var c = slot(m, index, what).container;
+        if (!type.isInstance(c)) throw new PortRefused(what, "the container is a " + c.getClass().getSimpleName() + " on this server, not a " + type.getSimpleName());
+        return type.cast(c);
+    }
+
+    /**
+     * live 컨테이너 칸 되쓰기: 칸이 아직 expect(호환 스택이 마지막으로 본 값)이면 next 로 바꾼다 — 바닐라에서 칸이 든 스택 객체를 고친 것과 같다(서버
+     * replaceInPlace — setItem 의 부작용 없이 내용만, 서버 ItemStack 이 불변이라 바닐라의 "그 자리에서 고치기"를 이것으로 나타낸다). 그새 다른 스택이 들어왔으면 false(호환 스택이 칸에서 떨어진다).
+     */
+    public static boolean replaceIn(org.domi.furnace.server.menu.Container c, int index, org.domi.furnace.api.item.ItemStack expect,
+                                    org.domi.furnace.api.item.ItemStack next, String what) {
+        var want = expect == null ? org.domi.furnace.api.item.ItemStack.EMPTY : expect;
+        if (!itemOut(c.get(index)).equals(want)) return false;
+        c.replaceInPlace(index, item(next, what));
+        return true;
+    }
+
+    /**
+     * live=<설정자> 줄의 되쓰기(창의 커서 칸 등): 지금 값이 expect 와 같을 때만 next 를 설정자로 둔다. 호출하는 쪽이 창 잠금(PortGuards.onMenu) 안에서 부른다.
+     */
+    public static boolean replaceVia(org.domi.furnace.server.entity.ItemStack now, java.util.function.Consumer<org.domi.furnace.server.entity.ItemStack> set,
+                                     org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next, String what) {
+        var want = expect == null ? org.domi.furnace.api.item.ItemStack.EMPTY : expect;
+        if (!itemOut(now).equals(want)) return false;
+        set.accept(item(next, what));
+        return true;
+    }
+
     /** block 인자: 종류 객체의 첫 상태 번호(껍데기 Block.furnaceBaseStateId) → 서버 블록 번호(서버 동작 코드가 scheduleTick·blockEvent 에 넘기는 그 번호). */
     public static int block(int baseState, String what) {
         if (baseState < 0 || baseState >= Blocks.get().stateCount()) throw new PortRefused(what, "unknown block state number " + baseState);
@@ -182,6 +218,21 @@ public final class PortKinds {
         if (s == null || s.isEmpty()) return org.domi.furnace.api.item.ItemStack.EMPTY;
         var form = s.patch().apiForm();
         return new org.domi.furnace.api.item.ItemStack(org.domi.furnace.server.item.ItemTools.itemName(s), s.count(), form.components(), form.removed());
+    }
+
+    /**
+     * 엔티티 반환(설계 port-kinds K5): 서버 엔티티·플레이어(서버 메서드는 Entity·Targetable·Rider 등으로 돌려준다) → api 핸들. null 은 null. 다른 region 의
+     * 엔티티면 소유 검사가 빌린다(Internals#wrapEntity). 월드에서 빠진 엔티티는 핸들을 새로 만들 수 없어 거절(Paper 는 남은 NMS 객체를 준다 — 정직한 거절).
+     */
+    public static org.domi.furnace.api.entity.Entity entityOut(Object e, String what) {
+        if (e == null) return null;
+        if (e instanceof org.domi.furnace.server.entity.Entity se && se.isRemoved()) {
+            throw new PortRefused(what, "the returned entity is no longer in a world (" + se.type().name() + ") - not available through the port bridge");
+        }
+        if (!(e instanceof org.domi.furnace.server.entity.Entity) && !(e instanceof org.domi.furnace.server.entity.Player)) {
+            throw new PortRefused(what, "the server returned a " + e.getClass().getSimpleName() + ", not an entity");
+        }
+        return org.domi.furnace.api.Furnace.server().internals().wrapEntity(e);
     }
 
     /** random kind(V4, 설계 4.4): 플러그인 난수 콜백을 서버 난수로. 부를 때마다 그 객체로 간다(복사하지 않는다 — 수열·호출 순서가 바닐라와 같다). */

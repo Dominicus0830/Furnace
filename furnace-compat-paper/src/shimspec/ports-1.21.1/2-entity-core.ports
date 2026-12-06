@@ -491,3 +491,24 @@ class net.minecraft.world.entity.Entity = entity.Entity kind=entity
   getEyePosition(F)Lnet/minecraft/world/phys/Vec3; -> getEyePosition check=entity
   getPosition(F)Lnet/minecraft/world/phys/Vec3; -> getPosition check=entity
   getViewVector(F)Lnet/minecraft/world/phys/Vec3; -> getViewVector check=entity
+# K5 엔티티 인자·반환(2026-12-05, 설계 docs/roadmap/port-kinds-batch-2026-12-05.md): 탈것·승객 읽기. 서버가 Rider(엔티티·플레이어)·Entity 로 받고 돌려준다 —
+# 인자 엔티티가 다른 region 이면 빌린다(PortGuards.entityArg), 반환은 api 핸들 → 같은 NMS 껍데기(Peers.entityOf). 카드 차이 없음·약한 차이(상수 이름)만.
+class net.minecraft.world.entity.Entity = entity.Entity kind=entity
+  canCollideWith(Lnet/minecraft/world/entity/Entity;)Z -> canCollideWith check=entity
+  canRide(Lnet/minecraft/world/entity/Entity;)Z -> canRide check=entity
+  getControlledVehicle()Lnet/minecraft/world/entity/Entity; -> getControlledVehicle check=entity
+  hasIndirectPassenger(Lnet/minecraft/world/entity/Entity;)Z -> hasIndirectPassenger check=entity
+  isPassengerOfSameVehicle(Lnet/minecraft/world/entity/Entity;)Z -> isPassengerOfSameVehicle check=entity
+  getFirstPassenger()Lnet/minecraft/world/entity/Entity; -> firstPassenger check=entity
+  getRootVehicle()Lnet/minecraft/world/entity/Entity; -> rootVehicle check=entity
+  hasPassenger(Lnet/minecraft/world/entity/Entity;)Z -> hasPassenger check=entity
+class net.minecraft.world.entity.Mob = entity.Mob kind=entity
+  getControllingPassenger()Lnet/minecraft/world/entity/LivingEntity; -> getControllingPassenger check=entity
+class net.minecraft.world.entity.animal.Pig = entity.Pig kind=entity
+  getControllingPassenger()Lnet/minecraft/world/entity/LivingEntity; -> getControllingPassenger check=entity
+class net.minecraft.world.entity.animal.horse.AbstractHorse = entity.AbstractHorse kind=entity
+  getControllingPassenger()Lnet/minecraft/world/entity/LivingEntity; -> getControllingPassenger check=entity
+class net.minecraft.world.entity.monster.Strider = entity.Strider kind=entity
+  getControllingPassenger()Lnet/minecraft/world/entity/LivingEntity; -> getControllingPassenger check=entity
+class net.minecraft.world.entity.TamableAnimal = entity.TamableAnimal kind=entity
+  isAlliedTo(Lnet/minecraft/world/entity/Entity;)Z -> isAlliedTo check=entity

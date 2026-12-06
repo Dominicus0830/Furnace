@@ -163,13 +163,16 @@ class RespawnFinderTest {
         public void setItemInHand(int hand, ItemStack s) { hands[hand] = s; }
         public Object handle() { return this; }
         @Override public boolean respawnPointIs(String d, Pos p) { return p.equals(spawn) && d.equals(dim); }
-        @Override public void setRespawnPosition(String d, Pos p, float angle, boolean forced, boolean msg) {
+        @Override public boolean setRespawnPosition(String d, Pos p, float angle, boolean forced, boolean msg,
+                                                     org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause) {
+            assertEquals(org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.RESPAWN_ANCHOR, cause);
             assertEquals(0.0F, angle);
             assertFalse(forced);
             assertTrue(msg);
             dim = d;
             spawn = p;
             setCalls++;
+            return true;
         }
     }
 

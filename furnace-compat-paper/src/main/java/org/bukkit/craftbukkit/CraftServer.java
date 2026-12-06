@@ -129,7 +129,7 @@ public final class CraftServer implements Server {
 
     @Override
     public org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, int size) {
-        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.chest(owner, size, null);
+        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.chest(owner, size, (String) null);
     }
 
     @Override
@@ -139,7 +139,7 @@ public final class CraftServer implements Server {
 
     @Override
     public org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, org.bukkit.event.inventory.InventoryType type) {
-        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.ofType(owner, type, null);
+        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.ofType(owner, type, (String) null);
     }
 
     @Override
@@ -148,9 +148,25 @@ public final class CraftServer implements Server {
     }
 
     @Override
+    public org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, int size, net.kyori.adventure.text.Component title) {
+        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.chest(owner, size, title);
+    }
+
+    @Override
+    public org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, org.bukkit.event.inventory.InventoryType type, net.kyori.adventure.text.Component title) {
+        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.ofType(owner, type, title);
+    }
+
+    @Override
     public org.bukkit.boss.BossBar createBossBar(String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags) {
         return new org.bukkit.craftbukkit.boss.CraftBossBar(title, color, style, flags);
     }
+
+    @Override
+    public org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager getScoreboardManager() { return org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get(); }
+
+    @Override
+    public org.bukkit.scoreboard.Criteria getScoreboardCriteria(String name) { return org.bukkit.craftbukkit.scoreboard.CraftCriteria.getFromBukkit(name); }
 
     @Override
     public String getName() { return "Furnace"; }
@@ -171,8 +187,57 @@ public final class CraftServer implements Server {
     @Override
     public Logger getLogger() { return LOG; }
 
+    /** Paper: 플레이어가 친 명령을 처리하는 동안 true(그 안의 저장은 경고하지 않는다). */
+    public boolean playerCommandState;
+    private boolean printSaveWarning;
+
+    /** Paper CraftServer#checkSaveState: 자동 저장이 켜진 서버에서 플러그인이 부른 첫 저장에 경고 한 번. */
+    public void checkSaveState() {
+        if (playerCommandState || printSaveWarning || org.domi.furnace.api.internal.Internals.get().autosavePeriodTicks() <= 0) return;
+        printSaveWarning = true;
+        getLogger().log(java.util.logging.Level.WARNING, "A manual (plugin-induced) save has been detected while server is configured to auto-save. This may affect performance.", (Throwable) null);
+    }
+
     @Override
     public PluginManager getPluginManager() { return Compat.pluginManager(); }
+
+    /** Paper reloadPermissions: 모두 지우고 permissions.yml(앞 또는 뒤)·플러그인 권한·Bukkit 기본 권한 순으로 다시 올린다. */
+    @Override
+    public void reloadPermissions() {
+        org.bukkit.plugin.SimplePluginManager pm = (org.bukkit.plugin.SimplePluginManager) getPluginManager();
+        pm.clearPermissions();
+        boolean before = org.domi.furnace.compat.paper.CustomPermissions.beforePlugins();
+        if (before) loadCustomPermissions();
+        for (org.bukkit.plugin.Plugin plugin : pm.getPlugins()) {
+            for (org.bukkit.permissions.Permission perm : plugin.getDescription().getPermissions()) {
+                try {
+                    pm.addPermission(perm);
+                } catch (IllegalArgumentException ex) {
+                    getLogger().log(java.util.logging.Level.WARNING, "Plugin " + plugin.getDescription().getFullName() + " tried to register permission '"
+                            + perm.getName() + "' but it's already registered", ex);
+                }
+            }
+        }
+        // Furnace 고유 플러그인의 권한도 지워졌으니 같은 자리에서 다시 올린다(Paper 에는 없는 종류 — 지운 채 두면 그 플러그인이 깨진다)
+        org.domi.furnace.api.Furnace furnace = org.domi.furnace.api.Furnace.server();
+        for (org.domi.furnace.api.plugin.FurnacePlugin fp : furnace.plugins().plugins()) {
+            if (fp instanceof org.domi.furnace.compat.paper.BukkitPluginAdapter) continue;
+            for (org.domi.furnace.api.permission.Permission perm : fp.description().permissions()) {
+                try {
+                    furnace.permissions().register(perm);
+                } catch (IllegalArgumentException ex) {
+                    getLogger().log(java.util.logging.Level.WARNING, "Plugin " + fp.description().fullName() + " tried to register permission '"
+                            + perm.name() + "' but it's already registered", ex);
+                }
+            }
+        }
+        if (!before) loadCustomPermissions();
+        org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
+        org.bukkit.craftbukkit.util.permissions.CraftDefaultPermissions.registerCorePermissions();
+    }
+
+    /** Paper loadCustomPermissions: 서버 권한 파일(bukkit.yml settings.permissions-file 자리, 기본 permissions.yml). 없으면 빈 파일을 만든다. */
+    private void loadCustomPermissions() { org.domi.furnace.compat.paper.CustomPermissions.load(this); }
 
     /**
      * Paper 의 playerView 처럼 고칠 수 없는 살아 있는 보기(A15-08): 받아 둔 컬렉션도 지금 접속자를 보이고, add·remove·clear 는
@@ -312,6 +377,15 @@ public final class CraftServer implements Server {
         if (id == null) throw new IllegalArgumentException("UUID id cannot be null");
         Player online = getPlayer(id);
         return online != null ? online : new CraftOfflinePlayer(id, null);
+    }
+
+    /** Paper: playerdata 의 .dat 파일 UUID 마다 getOfflinePlayer(접속자는 Player) + 접속자 전부(집합이라 겹치지 않는다). */
+    @Override
+    public org.bukkit.OfflinePlayer[] getOfflinePlayers() {
+        java.util.Set<org.bukkit.OfflinePlayer> players = new java.util.HashSet<>();
+        for (UUID id : org.domi.furnace.compat.paper.Compat.furnace().savedPlayerIdsNow()) players.add(getOfflinePlayer(id));
+        players.addAll(getOnlinePlayers());
+        return players.toArray(new org.bukkit.OfflinePlayer[0]);
     }
 
     @Override
@@ -481,25 +555,45 @@ public final class CraftServer implements Server {
         return null;
     }
 
+    /** Paper: {@code broadcast(message, "bukkit.broadcast.user")} — 기본값 참인 Bukkit 기본 권한이라 접속자 전원과 콘솔이 받는다. */
     @Override
-    public int broadcastMessage(String message) {
-        f().broadcast(Compat.text(message));   // Paper: legacySection().deserialize — 주소 링크 없음
-        return f().onlinePlayers().size();
-    }
+    public int broadcastMessage(String message) { return broadcast(message, BROADCAST_CHANNEL_USERS); }
 
-    /**
-     * CraftBukkit 처럼 그 권한을 구독한 대상(=값이 정해진 대상) 가운데 권한이 참인 발신자에게만 보낸다 — 그래서 등록되지 않은 권한이면
-     * OP·콘솔도 받지 않는다(Bukkit 과 같다). Paper 의 BroadcastMessageEvent 는 아직 없다.
-     */
+    /** Paper: § 글을 컴포넌트로 풀어(주소 링크 없음) {@link #broadcast(net.kyori.adventure.text.Component, String)} 로. */
     @Override
     public int broadcast(String message, String permission) {
-        java.util.Set<CommandSender> recipients = new java.util.LinkedHashSet<>();
+        return broadcast(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(message), permission);
+    }
+
+    /** Paper: {@code broadcast(message, "bukkit.broadcast.user")}. */
+    @Override
+    public int broadcast(net.kyori.adventure.text.Component message) { return broadcast(message, BROADCAST_CHANNEL_USERS); }
+
+    /**
+     * CraftBukkit 처럼 그 권한을 구독한 대상(=값이 정해진 대상) 가운데 권한이 참인 발신자(명령 블록 제외)에게만 보낸다 — 그래서 등록되지 않은 권한이면
+     * OP·콘솔도 받지 않는다(Bukkit 과 같다). 보내기 전에 BroadcastMessageEvent(주 스레드 밖이면 비동기 표시)를 부른다.
+     */
+    @Override
+    public int broadcast(net.kyori.adventure.text.Component message, String permission) {
+        java.util.Set<CommandSender> recipients = new java.util.HashSet<>();
         for (org.bukkit.permissions.Permissible p : getPluginManager().getPermissionSubscriptions(permission)) {
-            if (p instanceof CommandSender s && p.hasPermission(permission)) recipients.add(s);
+            if (p instanceof CommandSender s && !(p instanceof org.bukkit.command.BlockCommandSender) && p.hasPermission(permission)) recipients.add(s);
         }
+        var event = new org.bukkit.event.server.BroadcastMessageEvent(!org.bukkit.Bukkit.isPrimaryThread(), message, recipients);
+        getPluginManager().callEvent(event);
+        if (event.isCancelled()) return 0;
+        message = event.message();
         for (CommandSender s : recipients) s.sendMessage(message);
         return recipients.size();
     }
+
+    /** Paper ForwardingAudience: 콘솔 + 접속자 전원(살아 있는 보기). */
+    private final Iterable<? extends net.kyori.adventure.audience.Audience> audiences =
+            () -> java.util.stream.Stream.<net.kyori.adventure.audience.Audience>concat(java.util.stream.Stream.of(getConsoleSender()),
+                    getOnlinePlayers().stream()).iterator();
+
+    @Override
+    public Iterable<? extends net.kyori.adventure.audience.Audience> audiences() { return audiences; }
 
     @Override
     public ConsoleCommandSender getConsoleSender() { return org.domi.furnace.compat.paper.Compat.CONSOLE; }
@@ -594,4 +688,234 @@ public final class CraftServer implements Server {
 
     @Override
     public int getCurrentTick() { return (int) Compat.furnace().currentTick(); }
+
+    // ---- 서버 설정 조회(Paper CraftServer — server.properties·실행 값)
+
+    private static org.domi.furnace.api.internal.Internals.ServerSettings settings() { return org.domi.furnace.api.internal.Internals.get().serverSettings(); }
+
+    @Override
+    public int getPort() { return settings().port(); }
+
+    @Override
+    public String getIp() { return settings().ip(); }
+
+    @Override
+    public String getWorldType() { return settings().levelType(); }
+
+    /** Paper: 오버월드 WorldData.worldGenOptions().generateStructures(). */
+    @Override
+    public boolean getGenerateStructures() {
+        var w = f().world("minecraft:overworld");
+        return w != null && w.generatesStructures();
+    }
+
+    @Override
+    public int getMaxWorldSize() { return settings().maxWorldSize(); }
+
+    @Override
+    public boolean getAllowEnd() { return true; }
+
+    @Override
+    public boolean getAllowNether() { return settings().allowNether(); }
+
+    @Override
+    public boolean getAllowFlight() { return settings().allowFlight(); }
+
+    @Override
+    public boolean isHardcore() { return settings().hardcore(); }
+
+    @Override
+    public boolean hasWhitelist() { return f().access().isWhitelistEnabled(); }
+
+    @Override
+    public void setWhitelist(boolean value) { f().access().setWhitelistEnabled(value); }
+
+    @Override
+    public boolean isWhitelistEnforced() { return settings().enforceWhitelist(); }
+
+    @Override
+    public int getIdleTimeout() { return settings().idleTimeout(); }
+
+    @Override
+    public void setIdleTimeout(int threshold) { org.domi.furnace.api.internal.Internals.get().setIdleTimeout(threshold); }
+
+    @Override
+    public int getSpawnRadius() { return settings().spawnProtection(); }
+
+    @Override
+    public void setSpawnRadius(int value) {}
+
+    @Override
+    public org.bukkit.GameMode getDefaultGameMode() {
+        return switch (settings().defaultGameMode()) {
+            case "creative" -> org.bukkit.GameMode.CREATIVE;
+            case "adventure" -> org.bukkit.GameMode.ADVENTURE;
+            case "spectator" -> org.bukkit.GameMode.SPECTATOR;
+            default -> org.bukkit.GameMode.SURVIVAL;
+        };
+    }
+
+    @Override
+    public void setDefaultGameMode(org.bukkit.GameMode mode) {
+        com.google.common.base.Preconditions.checkArgument(mode != null, "GameMode cannot be null");
+        org.domi.furnace.api.internal.Internals.get().setDefaultGameMode(mode.name().toLowerCase(Locale.ROOT));
+    }
+
+    @Override
+    public boolean isLoggingIPs() { return settings().logIps(); }
+
+    @Override
+    public boolean isEnforcingSecureProfiles() { return settings().enforceSecureProfile(); }
+
+    @Override
+    public boolean isAcceptingTransfers() { return settings().acceptsTransfers(); }
+
+    @Override
+    public boolean getHideOnlinePlayers() { return settings().hideOnlinePlayers(); }
+
+    @Override
+    public int getMaxChainedNeighborUpdates() { return settings().maxChainedNeighborUpdates(); }
+
+    /** Paper: 오버월드 차원 폴더의 부모. */
+    @Override
+    public java.io.File getWorldContainer() {
+        var w = f().world("minecraft:overworld");
+        java.nio.file.Path dir = w != null ? w.folder() : org.domi.furnace.api.internal.Internals.get().serverDirectory().resolve("world");
+        java.nio.file.Path parent = dir.toAbsolutePath().getParent();
+        return (parent != null ? parent : dir.toAbsolutePath()).toFile();
+    }
+
+    @Override
+    public java.io.File getPluginsFolder() { return settings().pluginsDirectory().toFile(); }
+
+    @Override
+    public String getResourcePack() { var p = settings().resourcePack(); return p == null ? "" : p.url(); }
+
+    @Override
+    public String getResourcePackHash() { var p = settings().resourcePack(); return p == null ? "" : p.hash().toUpperCase(Locale.ROOT); }
+
+    /** Paper: 안내 글 Component 를 CraftChatMessage.fromComponent(§ 서식)로. */
+    @Override
+    public String getResourcePackPrompt() {
+        var p = settings().resourcePack();
+        if (p == null || p.prompt() == null) return "";
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()
+                .serialize(net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(p.prompt()));
+    }
+
+    @Override
+    public boolean isResourcePackRequired() { var p = settings().resourcePack(); return p != null && p.required(); }
+
+    @Override
+    public List<String> getInitialEnabledPacks() { return java.util.Collections.unmodifiableList(settings().initialEnabledPacks()); }
+
+    @Override
+    public List<String> getInitialDisabledPacks() { return java.util.Collections.unmodifiableList(settings().initialDisabledPacks()); }
+
+    @Override
+    public boolean isStopping() { return f().isStopping(); }
+
+    /** Paper tps1·tps5·tps15(처음엔 20). Furnace 는 활성 region 평균 — 아직 잴 수 없으면 20. */
+    @Override
+    public double[] getTPS() {
+        double[] t = f().tps().oneFiveFifteen();
+        for (int i = 0; i < t.length; i++) if (Double.isNaN(t[i])) t[i] = 20.0;
+        return t;
+    }
+
+    @Override
+    public net.kyori.adventure.text.Component motd() { return org.domi.furnace.compat.paper.AdventureBridge.component(f().motd()); }
+
+    /** Paper: messages.no-permission 을 &amp; 서식으로. */
+    @Override
+    public String getPermissionMessage() {
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand().serialize(permissionMessage());
+    }
+
+    @Override
+    public net.kyori.adventure.text.Component permissionMessage() { return io.papermc.paper.configuration.GlobalConfiguration.get().messages.noPermission; }
+
+    // Furnace 는 bukkit.yml spawn-limits·ticks-per 가 없고 바닐라 몹 분류 한도·주기로 스폰한다 — Paper 기본값과 같다.
+    @Override
+    public int getMonsterSpawnLimit() { return 70; }
+
+    @Override
+    public int getAnimalSpawnLimit() { return 10; }
+
+    @Override
+    public int getWaterAnimalSpawnLimit() { return 5; }
+
+    @Override
+    public int getWaterAmbientSpawnLimit() { return 20; }
+
+    @Override
+    public int getWaterUndergroundCreatureSpawnLimit() { return 5; }
+
+    @Override
+    public int getAmbientSpawnLimit() { return 15; }
+
+    @Override
+    public int getTicksPerAnimalSpawns() { return 400; }
+
+    @Override
+    public int getTicksPerMonsterSpawns() { return 1; }
+
+    @Override
+    public int getTicksPerWaterSpawns() { return 1; }
+
+    @Override
+    public int getTicksPerWaterAmbientSpawns() { return 1; }
+
+    @Override
+    public int getTicksPerWaterUndergroundCreatureSpawns() { return 1; }
+
+    @Override
+    public int getTicksPerAmbientSpawns() { return 1; }
+
+    // ---- 이름 키로 월드 찾기·지역 소유
+
+    /** Paper: 그 차원 키의 레벨이 없으면 null. */
+    @Override
+    public World getWorld(net.kyori.adventure.key.Key worldKey) {
+        var w = f().world(worldKey.asString());
+        return w == null || !Compat.worldVisible(w.dimension()) ? null : Compat.world(w);
+    }
+
+    /** Folia TickThread.isTickThreadFor(레벨, 청크, 반경): 반경 안 청크를 모두 이 스레드가 가졌는가. */
+    private static boolean owns(World world, int chunkX, int chunkZ, int radius) {
+        var w = ((CraftWorld) world).furnaceHandle();
+        var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
+        for (int x = chunkX - radius; x <= chunkX + radius; x++) {
+            for (int z = chunkZ - radius; z <= chunkZ + radius; z++) if (!b.ownsChunk(w, x, z)) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(org.bukkit.Location location) { return owns(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4, 0); }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(org.bukkit.Location location, int squareRadiusChunks) {
+        return owns(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4, squareRadiusChunks);
+    }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(World world, int chunkX, int chunkZ) { return owns(world, chunkX, chunkZ, 0); }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(World world, int chunkX, int chunkZ, int squareRadiusChunks) { return owns(world, chunkX, chunkZ, squareRadiusChunks); }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(World world, io.papermc.paper.math.Position position) { return owns(world, position.blockX() >> 4, position.blockZ() >> 4, 0); }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(World world, io.papermc.paper.math.Position position, int squareRadiusChunks) {
+        return owns(world, position.blockX() >> 4, position.blockZ() >> 4, squareRadiusChunks);
+    }
+
+    /** Folia TickThread.isTickThreadFor(엔티티): 그 엔티티를 가진 region 스레드인가. */
+    @Override
+    public boolean isOwnedByCurrentRegion(org.bukkit.entity.Entity entity) {
+        return ((org.bukkit.craftbukkit.entity.CraftEntity) entity).furnaceHandle().isOwnedByCurrentThread();
+    }
 }

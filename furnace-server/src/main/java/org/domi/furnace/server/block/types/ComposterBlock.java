@@ -44,6 +44,12 @@ public class ComposterBlock extends BlockBehavior {
         for (String i : items.split(" ")) COMPOSTABLES.put(ItemContext.id("minecraft:item", i), chance);
     }
 
+    /** 그 아이템 번호의 퇴비 확률(퇴비가 안 되면 -1 — 바닐라 COMPOSTABLES.defaultReturnValue). */
+    public static float compostChance(int itemId) {
+        Float c = COMPOSTABLES.get(itemId);
+        return c == null ? -1F : c;
+    }
+
     /** 퇴비가 되는 아이템인가. */
     public static boolean isCompostable(ItemStack stack) { return !stack.isEmpty() && COMPOSTABLES.containsKey(stack.itemId()); }
 

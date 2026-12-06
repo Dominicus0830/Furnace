@@ -273,6 +273,18 @@ public interface ChunkInternals {
     /** BlockState.canSurvive(level, pos). */
     boolean canSurvive(int state, PlacementLevel level, int x, int y, int z);
 
+    /**
+     * 캐시 없는(hasDynamicShape) 상태의 BlockState.getCollisionShape(level, pos) — 빈 충돌 문맥으로 서버 블록 동작에 묻는다.
+     * 상자 목록 꼴은 {@link BlockStateInternals#outlineBoxes} 와 같다.
+     */
+    default double[] collisionBoxes(int state, PlacementLevel level, int x, int y, int z) { throw new UnsupportedOperationException("collisionBoxes"); }
+
+    /** 같은 충돌 모양이 꽉 찬 블록인가(바닐라 Block.isShapeFullBlock). */
+    default boolean collisionFullBlock(int state, PlacementLevel level, int x, int y, int z) { throw new UnsupportedOperationException("collisionFullBlock"); }
+
+    /** 캐시 없는 상태의 isFaceSturdy(level, pos, dir, type) — type 은 SupportType 서수(FULL 0·CENTER 1·RIGID 2), dir 은 Direction 서수. */
+    default boolean isFaceSturdy(int state, PlacementLevel level, int x, int y, int z, int dir, int type) { throw new UnsupportedOperationException("isFaceSturdy"); }
+
     // ------------------------------------------------------------------ 원시 쓰기(N2b-2): 바닐라처럼 그 값만 바꾸고 부수 효과가 없다
 
     /**
@@ -605,6 +617,18 @@ public interface ChunkInternals {
      * 월드 밖 엔티티 하나의 칸 재생 상태({@link #openDetachedEntityData}). 아무 스레드(안에서 동기화한다). 어떤 조작이 실패하면 그 뒤로는 늘 그 예외를
      * 다시 던진다 — 처음부터 재생할 때도 그 조작에서 늘 실패하는 것과 같다.
      */
+    /**
+     * 서버 엔티티 난수 보기(호환 {@code Entity.random}). 바닐라처럼 같은 난수 객체를 돌려 호출 순서·수열이 같다. 주인 스레드(월드 밖이면 그 세션 잠금 안)에서만 부른다.
+     * 이름이 {@link EntityOp.EntityRandom}(씨앗 조작)과 겹쳐 보기 꼴은 {@code EntityRandomView} 다.
+     */
+    interface EntityRandomView extends org.domi.furnace.api.internal.port.PortRandom {
+        /** 바닐라 {@code LegacyRandomSource#setSeed}(가우스 보관값도 지운다). */
+        void setSeed(long seed);
+
+        /** 지금 상태. */
+        EntityOp.RandomState state();
+    }
+
     interface DetachedEntityData {
         /** 지금 칸, 칸 번호 순. */
         java.util.List<EntityDataSlot> slots();
@@ -626,6 +650,9 @@ public interface ChunkInternals {
          * refreshDimensions 가 정한 값이다 — 월드에 넣은 뒤와 같은 규칙. 이 객체의 잠금 안에서 읽는다(아무 스레드).
          */
         default float[] dimensions() { throw new UnsupportedOperationException("dimensions"); }
+
+        /** 샌드박스 엔티티의 지금 충돌 상자(바닐라 getBoundingBox — 재생한 자리·몸 크기, 걸린 엔티티 같은 종류별 상자 규칙 그대로). 이 객체의 잠금 안에서 읽는다(아무 스레드). */
+        default org.domi.furnace.api.world.Aabb boundingBox() { throw new UnsupportedOperationException("boundingBox"); }
 
         /** 이 엔티티의 UUID(바닐라 생성자의 난수 선택 또는 {@link EntityOp.SetUuid}) — 넣은 엔티티와 같다(같은 씨앗). 이 객체의 잠금 안에서 읽는다. */
         default java.util.UUID entityUuid() { throw new UnsupportedOperationException("entityUuid"); }
@@ -677,6 +704,12 @@ public interface ChunkInternals {
 
         /** 샌드박스 엔티티의 바닐라 필드 하나({@link EntityEdit.GetField} 와 같은 값 꼴). 이 객체의 잠금 안에서 읽는다(아무 스레드). */
         default Object field(EntityField field) { throw new UnsupportedOperationException("field"); }
+
+        /** 샌드박스 엔티티의 같은 이름 필드({@link EntityEdit.GetNamedField} 와 같은 값 꼴). 이 객체의 잠금 안에서 읽는다(아무 스레드). */
+        default Object namedField(String key) { throw new UnsupportedOperationException("namedField"); }
+
+        /** 샌드박스 엔티티의 난수({@link EntityEdit.GetRandom} 과 같은 보기). 이 객체의 잠금 안에서 부르고, 부른 뒤 {@link EntityRandomView#state()} 를 기록한다. */
+        default EntityRandomView random() { throw new UnsupportedOperationException("random"); }
 
         /**
          * 영속 데이터를 고친다. 콜백은 사본에 돌려 성공해야 샌드박스 엔티티에 반영한다(콜백이 던지면 아무것도 바뀌지 않고 그 예외를 던진다 — 샌드박스와
@@ -860,31 +893,16 @@ public interface ChunkInternals {
      * 창의 모습(바닐라 {@code containerMenu}·{@code inventoryMenu} — NMS shim). {@code containerId} 가 -1 이면 지금 열린 창(없으면 인벤토리 창), 0 이면 인벤토리 창,
      * 그 밖이면 지금 열린 창이 그 번호일 때만(아니면 IllegalStateException). {@code type} 은 minecraft:menu 이름(인벤토리 창은 null),
      * {@code playerIndex[i]} 는 i 번 칸이 플레이어 인벤토리 칸이면 그 Inventory 번호(0..40), 창이 가진 컨테이너 칸이면 -1.
+     * 창이 가진 컨테이너 칸은 {@code containerGroup[i]}(그 창의 서로 다른 컨테이너를 칸 차례로 처음 나온 순서대로 0, 1, …)과 {@code containerIndex[i]}(그 컨테이너 안 번호)
+     * — 플레이어 칸은 둘 다 -1. 모루의 재료 칸·결과 칸처럼 컨테이너가 여럿인 창을 바닐라처럼 따로 본다.
      * 접속하지 않은 플레이어는 IllegalArgumentException. 아무 스레드(창 잠금 안에서 읽는다).
      */
     default MenuLook menuLookNow(org.domi.furnace.api.entity.Player player, int containerId) { throw new UnsupportedOperationException("menuLookNow"); }
 
     /** {@link #menuLookNow} 의 결과. */
-    record MenuLook(int containerId, String type, int stateId, org.domi.furnace.api.item.ItemStack carried, int[] playerIndex) {
+    record MenuLook(int containerId, String type, int stateId, org.domi.furnace.api.item.ItemStack carried, int[] playerIndex, int[] containerGroup,
+                    int[] containerIndex) {
         public int slotCount() { return playerIndex.length; }
-    }
-
-    /**
-     * 창 번호가 containerId 인 지금 열린 창의 slot 번 칸 값. 플레이어 인벤토리 칸은 지금 값(인벤토리 잠금 안), 창의 컨테이너 칸(상자·제작 결과 등 — 그 블록·플러그인이
-     * 주인 스레드를 가진다)은 클라이언트에 마지막으로 알린 값 — 그 칸을 읽으려고 주인 스레드에 건너가지 않는다. 창이 닫혔거나 다른 창이면 IllegalStateException,
-     * 범위 밖이면 IndexOutOfBoundsException. 아무 스레드.
-     */
-    default org.domi.furnace.api.item.ItemStack menuSlotNow(org.domi.furnace.api.entity.Player player, int containerId, int slot) {
-        throw new UnsupportedOperationException("menuSlotNow");
-    }
-
-    /**
-     * 창의 slot 번 칸이 플레이어 인벤토리 칸일 때만 {@link #replaceSlotNow} 처럼 비교 교체한다. 창의 컨테이너 칸은 UnsupportedOperationException(그 컨테이너의 주인
-     * 스레드에서만 바꿀 수 있다). 창이 닫혔거나 다른 창이면 IllegalStateException. 아무 스레드.
-     */
-    default boolean replaceMenuSlotNow(org.domi.furnace.api.entity.Player player, int containerId, int slot, org.domi.furnace.api.item.ItemStack expect,
-                                       org.domi.furnace.api.item.ItemStack now) {
-        throw new UnsupportedOperationException("replaceMenuSlotNow");
     }
 
     /** 플레이어의 허기·포화·소모(바닐라 FoodData). 아무 스레드(바닐라 잠금 안에서 읽는다). */
@@ -1092,6 +1110,16 @@ public interface ChunkInternals {
         record SitPose(boolean sit, boolean fireEvent) implements EntityEdit, EntityOp {}
 
         /**
+         * 바닐라·Paper {@code Entity#setPose}(pose 는 바닐라 Pose 번호): 고정 자세({@code fixedPose})면 그대로, 같은 자세면 아무것도 안 하고,
+         * 아니면 플러그인 EntityPoseChangeEvent 를 낸 뒤 바꾼다. 돌려줌: null.
+         */
+        record SetPose(int pose) implements EntityEdit, EntityOp {
+            public SetPose {
+                if (pose < 0 || pose >= org.domi.furnace.api.entity.Pose.values().length) throw new IllegalArgumentException("pose " + pose);
+            }
+        }
+
+        /**
          * 바이트 칸의 깃발 하나 켜고 끄기(엔티티 데이터 설계 D5): 주인 스레드에서 한 번에 읽고 {@code b | mask} 또는 {@code b & ~mask} 를 쓴다
          * (바닐라 {@code set(accessor, value)} 와 같은 훅). 칸이 바이트가 아니면 IllegalArgumentException. 돌려줌: null.
          */
@@ -1103,6 +1131,39 @@ public interface ChunkInternals {
          */
         record GetField(EntityField field) implements EntityEdit {}
 
+        /**
+         * 서버 엔티티 클래스의 같은 이름 원시형 인스턴스 필드 하나 읽기(필드 리다이렉트의 {@code server} 대상). key 는 {@code "단순클래스이름#필드"}
+         * (예: {@code "LivingEntity#yBodyRot"}) — 서버 엔티티 패키지의 그 이름 클래스가 그 필드를 선언해야 한다. 돌려줌: 상자 값({@code Integer}·{@code Float}…).
+         * 그 클래스가 아닌 엔티티·없는 필드는 IllegalArgumentException.
+         */
+        record GetNamedField(String key) implements EntityEdit {
+            public GetNamedField { java.util.Objects.requireNonNull(key, "key"); }
+        }
+
+        /** 엔티티 난수 보기(바닐라 {@code Entity.random} — 호환 필드 리다이렉트). 돌려줌: {@link EntityRandomView}(서버 엔티티의 난수 그 자체, 사본 아님). */
+        record GetRandom() implements EntityEdit {}
+
+        /** 몹 두뇌 조작({@link BrainEdit} — 바닐라 {@code Brain} 의 같은 이름 메서드, 호환 {@code LivingEntity.brain}). 서버 몹(두뇌가 있는 엔티티)만, 아니면 IllegalArgumentException. 돌려줌: 조작마다 다르다. */
+        record OnBrain(BrainEdit edit) implements EntityEdit {
+            public OnBrain { java.util.Objects.requireNonNull(edit, "edit"); }
+        }
+
+        /** 몹 길찾기 조작({@link NavEdit} — 바닐라 {@code PathNavigation} 의 같은 이름 메서드, 호환 {@code Mob.navigation}). 서버 몹의 지금 길찾기에. 몹이 아니면 IllegalArgumentException. */
+        record OnNav(NavEdit edit) implements EntityEdit {
+            public OnNav { java.util.Objects.requireNonNull(edit, "edit"); }
+        }
+
+        /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
+        record SetNamedField(String key, Object value) implements EntityEdit, EntityOp {
+            public SetNamedField {
+                java.util.Objects.requireNonNull(key, "key");
+                if (!(value == null || value instanceof java.util.UUID || value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
+                        || value instanceof Long || value instanceof Float || value instanceof Double)) {
+                    throw new IllegalArgumentException(key + " takes a primitive or UUID value: " + value);
+                }
+            }
+        }
+
         /** 바닐라 인스턴스 필드 하나 쓰기(값 꼴은 {@link GetField} 와 같다). 월드 밖 엔티티는 기록했다가 넣을 때 재생한다. 돌려줌: null. */
         record SetField(EntityField field, Object value) implements EntityEdit, EntityOp {
             public SetField {
@@ -1113,6 +1174,244 @@ public interface ChunkInternals {
                     value = v.clone();
                 }
             }
+        }
+    }
+
+    /**
+     * 몹 두뇌 조작 하나({@link EntityEdit.OnBrain}). 기억·활동 이름은 레지스트리 이름({@code "minecraft:walk_target"}). 기억 값은 {@link BrainValue} 의 중립 꼴
+     * (상자 원시값·UUID·{@code List<UUID>} 는 그대로).
+     */
+    /**
+     * 몹 길찾기 조작 하나(바닐라 {@code PathNavigation} 의 같은 이름 메서드 — 서버 몹의 지금 길찾기 객체에서). 길은 {@link PathValue}, 칸은 API BlockPos.
+     * 돌려줌은 조작마다 적었다.
+     */
+    sealed interface NavEdit {
+        /** 길찾기 종류: "ground"·"wall_climber"·"flying"·"water"·"amphibious". */
+        record Kind() implements NavEdit {}
+        /** {@code moveTo(x, y, z, accuracy, speed)}. 돌려줌: Boolean. */
+        record MoveTo(double x, double y, double z, int accuracy, double speed) implements NavEdit {}
+        /** {@code moveTo(entity, speed)} — 같은 레벨의 엔티티·플레이어(없으면 IllegalArgumentException). 돌려줌: Boolean. */
+        record MoveToEntity(java.util.UUID target, double speed) implements NavEdit {}
+        /** {@code moveTo(path, speed)}(null 이면 길을 버리고 false). 돌려줌: Boolean. */
+        record MoveToPath(PathValue path, double speed) implements NavEdit {}
+        /**
+         * {@code createPath}: form 0 = (칸 하나, accuracy) — 종류별 재정의(땅은 칸을 땅 높이로), 1 = (칸 하나, range, accuracy), 2 = (칸 모음, accuracy).
+         * 돌려줌: PathValue 또는 null.
+         */
+        record CreatePath(int form, java.util.List<org.domi.furnace.api.world.BlockPos> targets, int range, int accuracy) implements NavEdit {}
+        /** {@code createPath(entity, accuracy)}. 돌려줌: PathValue 또는 null. */
+        record CreatePathToEntity(java.util.UUID target, int accuracy) implements NavEdit {}
+        /** {@code getPath}. 돌려줌: PathValue 또는 null. */
+        record GetPath() implements NavEdit {}
+        /** {@code stop}·{@code tick}·{@code recomputePath}·{@code resetMaxVisitedNodesMultiplier}. 돌려줌: null. */
+        record Run(String what) implements NavEdit {}
+        /** {@code isDone}·{@code isInProgress}·{@code canFloat}·{@code isStuck}·땅의 {@code canOpenDoors}·{@code canPassDoors}. 돌려줌: Boolean. */
+        record Test(String what) implements NavEdit {}
+        /** {@code setCanFloat}·땅의 {@code setCanOpenDoors}·{@code setCanPassDoors}·{@code setAvoidSun}·{@code setCanWalkOverFences}. 돌려줌: null. */
+        record SetFlag(String what, boolean value) implements NavEdit {}
+        /** {@code setSpeedModifier}·{@code setMaxVisitedNodesMultiplier}. 돌려줌: null. */
+        record SetNumber(String what, double value) implements NavEdit {}
+        /** {@code getTargetPos}(BlockPos 또는 null)·{@code getMaxDistanceToWaypoint}(Float)·"controlledMobVehicle"(몹이 조종하는 탈것 몹의 UUID 또는 null — 바닐라 getNavigation). */
+        record Get(String what) implements NavEdit {}
+        /** {@code isStableDestination(pos)}·{@code shouldRecomputePath(pos)}. 돌려줌: Boolean. */
+        record TestPos(String what, org.domi.furnace.api.world.BlockPos pos) implements NavEdit {}
+    }
+
+    /** 길찾기 노드 하나(바닐라 {@code Node} 의 값 — type 은 바닐라 PathType 순서). */
+    record PathNode(int x, int y, int z, float walkedDistance, float costMalus, boolean closed, int type, float g, float h, float f) {}
+
+    /**
+     * 길 하나(바닐라 {@code Path} 의 값). token 은 서버 길 객체 — 서버가 준 값을 그대로 돌려주면(moveTo) 그 객체를 쓴다(바닐라처럼 같은 길).
+     * token 이 null 이면 노드로 새 길을 만든다.
+     */
+    record PathValue(Object token, java.util.List<PathNode> nodes, org.domi.furnace.api.world.BlockPos target, boolean reached, int nextNodeIndex) {
+        public PathValue { nodes = java.util.List.copyOf(nodes); java.util.Objects.requireNonNull(target, "target"); }
+    }
+
+    sealed interface BrainEdit {
+        /** 바닐라 {@code getMemory}. 돌려줌: 등록 안 된 기억이면 null, 아니면 {@link BrainSlot}. */
+        record GetMemory(String memory) implements BrainEdit {
+            public GetMemory { java.util.Objects.requireNonNull(memory, "memory"); }
+        }
+
+        /**
+         * 바닐라 {@code setMemoryInternal}: 등록 안 된 기억이면 아무 일도 없고, 값이 빈 모음이면 지운다. value null 은 지우기, ttl {@code Long.MAX_VALUE} 는 만료 없음
+         * ({@code ExpirableValue.of(v)}). 서버에서 찾을 수 없는 엔티티·서버 안쪽 값은 IllegalArgumentException. 돌려줌: null.
+         */
+        record SetMemory(String memory, Object value, long ttl) implements BrainEdit {
+            public SetMemory { java.util.Objects.requireNonNull(memory, "memory"); }
+        }
+
+        /** 바닐라 {@code clearMemories}(등록은 남기고 값만 비운다). 돌려줌: null. */
+        record ClearMemories() implements BrainEdit {}
+
+        /** 돌려줌: 등록된 기억 이름 목록({@code List<String>}). */
+        record MemoryNames() implements BrainEdit {}
+
+        /** 돌려줌: {@link BrainActivities}. */
+        record GetActivities() implements BrainEdit {}
+
+        /** 바닐라 {@code Sensor.<판정>(이 몹, 대상)}: 공격 목표 기억이 대상이면 투명 무시 조건. 돌려줌: Boolean. 대상이 월드에 없으면 거짓. */
+        record Targetable(java.util.UUID target, TargetTest test) implements BrainEdit {
+            public Targetable {
+                java.util.Objects.requireNonNull(target, "target");
+                java.util.Objects.requireNonNull(test, "test");
+            }
+        }
+
+        /**
+         * 바닐라 {@code addActivityAndRemoveMemoriesWhenStopped}(다른 addActivity* 도 이 꼴로 온다): 활동 조건(기억 이름 → MemoryStatus 이름)을 바꾸고,
+         * 멈출 때 지울 기억(비면 바꾸지 않음)을 정하고, 행동을 우선순위 자리에 더한다. 행동은 서버 두뇌가 바닐라 순서로 부른다. 돌려줌: null.
+         * 두뇌 틱 도중이면 틱 끝에 반영된다.
+         */
+        record AddActivity(String activity, java.util.List<BehaviorEntry> behaviors, java.util.Map<String, String> conditions,
+                           java.util.List<String> eraseWhenStopped) implements BrainEdit {
+            public AddActivity {
+                java.util.Objects.requireNonNull(activity, "activity");
+                behaviors = java.util.List.copyOf(behaviors);
+                conditions = java.util.Map.copyOf(conditions);
+                eraseWhenStopped = java.util.List.copyOf(eraseWhenStopped);
+            }
+        }
+
+        /** 바닐라 {@code removeAllBehaviors}: 모든 행동을 뺀다(돌고 있어도 멈추지 않는다 — 바닐라와 같다). 돌려줌: null. */
+        record RemoveAllBehaviors() implements BrainEdit {}
+
+        /** 바닐라 {@code getRunningBehaviors}. 돌려줌: 목록 — 플러그인이 넣은 행동은 그 {@link ForeignBehavior}, 서버 행동은 {@link ServerBehavior}. */
+        record RunningBehaviors() implements BrainEdit {}
+
+        /** 서버 행동 하나 다루기({@link ServerBehavior#token()}). 돌려줌: STATUS·TRY_START 는 Boolean(돌고 있는가·시작했는가), 나머지 null. */
+        record OnServerBehavior(Object token, BehaviorOp op, long gameTime) implements BrainEdit {
+            public OnServerBehavior {
+                java.util.Objects.requireNonNull(token, "token");
+                java.util.Objects.requireNonNull(op, "op");
+            }
+        }
+
+        /** 바닐라 {@code tick(level, entity)}: 감지기·행동을 한 번 더 돌린다. 돌려줌: null. */
+        record Tick() implements BrainEdit {}
+
+        /** 바닐라 {@code stopAll(level, entity)}: 돌고 있는 행동을 모두 멈춘다. 돌려줌: null. */
+        record StopAll() implements BrainEdit {}
+
+        /** 바닐라 {@code getSchedule}. 돌려줌: {@link ScheduleValue}. */
+        record GetSchedule() implements BrainEdit {}
+
+        /** 바닐라 {@code setSchedule}. 돌려줌: null. 이 판에 없는 활동 이름은 IllegalArgumentException. */
+        record SetSchedule(ScheduleValue schedule) implements BrainEdit {
+            public SetSchedule { java.util.Objects.requireNonNull(schedule, "schedule"); }
+        }
+
+        /** 두뇌 저장 꼴(바닐라 {@code Brain.codec} 이 내는 것과 같은 NBT, 엔티티 저장의 "Brain"). 돌려줌: {@link org.domi.furnace.api.nbt.NbtCompound}. */
+        record Save() implements BrainEdit {}
+
+        /** 감지기 이름 목록(바닐라 SensorType 등록 이름, 두뇌를 만든 순서). 돌려줌: {@code List<String>}. */
+        record SensorNames() implements BrainEdit {}
+
+        /** 활동 바꾸기(바닐라 같은 이름 메서드). 돌려줌: null. 이 판에 없는 활동 이름은 IllegalArgumentException. */
+        record SetActivity(ActivityOp op, java.util.List<String> activities, long dayTime, long gameTime) implements BrainEdit {
+            public SetActivity {
+                java.util.Objects.requireNonNull(op, "op");
+                activities = java.util.List.copyOf(activities);
+            }
+        }
+    }
+
+    /**
+     * 플러그인이 NMS 두뇌에 넣은 행동(바닐라 {@code BehaviorControl}): 서버 두뇌가 바닐라 행동과 같은 자리·순서로 부른다(소유 region 스레드, 두뇌 틱 안).
+     * 예외를 던지면 서버가 그 행동을 두뇌에서 뗀다. 같은 객체를 여러 활동에 넣으면 같은 행동이다(상태를 함께 쓴다).
+     */
+    interface ForeignBehavior {
+        /** 바닐라 {@code getStatus() == RUNNING}. */
+        boolean running();
+
+        boolean tryStart(long gameTime);
+
+        void tickOrStop(long gameTime);
+
+        void doStop(long gameTime);
+
+        String debugString();
+    }
+
+    /** 우선순위 자리 하나의 행동. */
+    record BehaviorEntry(int priority, ForeignBehavior behavior) {
+        public BehaviorEntry { java.util.Objects.requireNonNull(behavior, "behavior"); }
+    }
+
+    /** 서버가 돌리는 행동 하나(바닐라 행동의 서버 판): 다룰 때 token 을 그대로 돌려준다. */
+    record ServerBehavior(Object token, String debugString) {
+        public ServerBehavior { java.util.Objects.requireNonNull(token, "token"); }
+    }
+
+    /** {@link BrainEdit.OnServerBehavior} 의 바닐라 메서드: getStatus·tryStart·tickOrStop·doStop. */
+    enum BehaviorOp { STATUS, TRY_START, TICK_OR_STOP, DO_STOP }
+
+    /**
+     * 일정: 바닐라 등록 일정이면 key(empty·simple·villager_baby·villager_default), 아니면 하루 중 활동이 바뀌는 틱과 그 활동(틱 0 부터, 오름차순) —
+     * 바닐라 {@code getActivityAt(틱)} 이 그 틱 이하 마지막 바뀜의 활동인 일정과 같다.
+     */
+    record ScheduleValue(String key, java.util.List<ScheduleChange> changes) {
+        public ScheduleValue {
+            if ((key == null) == (changes == null)) throw new IllegalArgumentException("a schedule is a key or a change list");
+            if (changes != null) changes = java.util.List.copyOf(changes);
+        }
+    }
+
+    record ScheduleChange(int tick, String activity) {
+        public ScheduleChange { java.util.Objects.requireNonNull(activity, "activity"); }
+    }
+
+    /** 감지 판정(바닐라 {@code Sensor} 정적 메서드)의 종류: isEntityTargetable·isEntityAttackable·isEntityAttackableIgnoringLineOfSight. */
+    enum TargetTest { TARGETABLE, ATTACKABLE, ATTACKABLE_IGNORING_LINE_OF_SIGHT }
+
+    /** {@link BrainEdit.SetActivity} 의 바닐라 메서드: setActiveActivityIfPossible(활동 하나)·setActiveActivityToFirstValid·useDefaultActivity·setDefaultActivity(하나)·setCoreActivities·updateActivityFromSchedule(시간 둘). */
+    enum ActivityOp { IF_POSSIBLE, FIRST_VALID, USE_DEFAULT, SET_DEFAULT, SET_CORE, FROM_SCHEDULE }
+
+    /** 등록된 기억 하나: 값이 있는가, 중립 값(없으면 null), 남은 틱(바닐라 {@code getTimeUntilExpiry} — 값 없으면 0). */
+    record BrainSlot(boolean present, Object value, long timeToLive) {}
+
+    /** 두뇌 활동 상태: 켜진 활동(서버 순서)·핵심 활동·기본 활동. */
+    record BrainActivities(java.util.List<String> active, java.util.List<String> core, String defaultActivity) {}
+
+    /** 두뇌 기억 값의 중립 꼴(서버 값 ↔ NMS 값). Boolean·Integer·Long·UUID·{@code List<UUID>} 는 이 꼴 없이 그대로 오간다. */
+    sealed interface BrainValue {
+        /** {@code Unit} 값(표시만 하는 기억). */
+        record Flag() implements BrainValue {}
+
+        /** API 로 옮기지 않는 서버 안쪽 값(길·피해 원인 등). 읽기만 — 값이 "있다"는 것은 알 수 있다. */
+        record Opaque(String kind) implements BrainValue {}
+
+        /** 엔티티 하나(같은 레벨). */
+        record EntityRef(java.util.UUID id) implements BrainValue {
+            public EntityRef { java.util.Objects.requireNonNull(id, "id"); }
+        }
+
+        /** 엔티티 목록. visible 이 null 이 아니면 바닐라 {@code NearestVisibleLivingEntities}(가까운 것 전부와 그 가운데 보이는 것). */
+        record Entities(java.util.List<java.util.UUID> nearby, java.util.List<java.util.UUID> visible) implements BrainValue {
+            public Entities {
+                nearby = java.util.List.copyOf(nearby);
+                visible = visible == null ? null : java.util.List.copyOf(visible);
+            }
+        }
+
+        record Pos(int x, int y, int z) implements BrainValue {}
+
+        record GlobalPos(String dimension, int x, int y, int z) implements BrainValue {
+            public GlobalPos { java.util.Objects.requireNonNull(dimension, "dimension"); }
+        }
+
+        /** {@code List<GlobalPos>}(set 거짓) 또는 {@code Set<GlobalPos>}(set 참, 넣은 순서). */
+        record GlobalPositions(java.util.List<GlobalPos> positions, boolean set) implements BrainValue {
+            public GlobalPositions { positions = java.util.List.copyOf(positions); }
+        }
+
+        /** 바닐라 {@code PositionTracker}: entity 가 있으면 {@code EntityTracker(entity, eyes)}, 없으면 그 자리의 {@code BlockPosTracker}(x·y·z 는 currentPosition). */
+        record Tracker(java.util.UUID entity, boolean eyes, double x, double y, double z) implements BrainValue {}
+
+        /** 바닐라 {@code WalkTarget}. */
+        record Walk(Tracker target, float speed, int closeEnough) implements BrainValue {
+            public Walk { java.util.Objects.requireNonNull(target, "target"); }
         }
     }
 
@@ -1279,6 +1578,16 @@ public interface ChunkInternals {
 
         void setNoAi(boolean noAi);
 
+        /**
+         * 공격 대상 바꾸기: plain 이면 바닐라 {@code Mob#setTarget(target)}(종류별 재정의 — 크리퍼는 염소를 안 받는다), 아니면 Paper
+         * {@code setTarget(target, reason, fireEvent)}(fireEvent 가 거짓이면 EntityTargetEvent 를 묻지 않는다, reason null 은 UNKNOWN 과 같다). target 은 같은 레벨의 엔티티·플레이어 UUID,
+         * null 이면 대상을 없앤다. 그런 대상이 이 레벨에 없으면 IllegalArgumentException. 돌려줌: 바꿨는가(이벤트 취소·거절이면 false).
+         */
+        default boolean setTarget(java.util.UUID target, boolean plain, org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason reason,
+                                  boolean fireEvent) {
+            throw new UnsupportedOperationException("setTarget");
+        }
+
         void tick(boolean targets);
 
         void tickRunningGoals(boolean targets, boolean force);
@@ -1356,6 +1665,9 @@ public interface ChunkInternals {
          * 맨 앞이 아니면 IllegalArgumentException.
          */
         record EntityRandom(long seed) implements EntityOp {}
+
+        /** 엔티티 난수 상태(월드 밖 엔티티의 난수를 호환 쪽이 돌린 뒤 기록 — 넣을 때 그 자리에서 같은 상태로 맞춘다). */
+        record RandomState(long raw, boolean haveGaussian, double gaussian) implements EntityOp {}
 
         /**
          * 엔티티 번호(조작 목록의 맨 앞 묶음에만 — {@link EntityRandom} 과 같은 자리 규칙): 서버가 그 번호로 엔티티를 만든다. 바닐라는 생성자에서 번호를 받아

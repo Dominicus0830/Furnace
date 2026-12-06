@@ -230,7 +230,7 @@ class PrimaryLevelData {
     }
 
     @Override
-    public boolean isDifficultyLocked() { return live == null && scratchDifficultyLocked; }
+    public boolean isDifficultyLocked() { return live == null ? scratchDifficultyLocked : live.furnaceHandle().difficultyLocked(); }
 
     @Override
     public void setDifficultyLocked(boolean locked) {

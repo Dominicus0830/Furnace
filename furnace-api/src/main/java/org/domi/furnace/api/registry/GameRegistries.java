@@ -50,8 +50,29 @@ public interface GameRegistries {
      */
     default String blockEntityType(String block) { throw new UnsupportedOperationException("blockEntityType"); }
 
+    /** 바이옴의 그 칸 온도(바닐라 Biome.getTemperature(pos) — 높이 보정·frozen 잡음 포함). 모르는 바이옴은 평원 같은 기본값. 아무 스레드. */
+    default float biomeTemperature(String biome, int x, int y, int z) { throw new UnsupportedOperationException("biomeTemperature"); }
+
+    /** 바이옴의 강수량(바닐라 Biome.ClimateSettings.downfall). 모르는 바이옴은 평원 같은 기본값. 아무 스레드. */
+    default float biomeDownfall(String biome) { throw new UnsupportedOperationException("biomeDownfall"); }
+
     /** 그 아이템("minecraft:coal")을 화로 연료로 넣었을 때 타는 틱(연료가 아니면 0). 바닐라 AbstractFurnaceBlockEntity 연료 표와 같다. */
     default int fuelBurnTime(String item) { throw new UnsupportedOperationException("fuelBurnTime"); }
+
+    /** 그 아이템을 퇴비통에 넣었을 때 단계가 오를 확률(0~1). 퇴비가 안 되는 아이템·모르는 아이템이면 -1. 바닐라 ComposterBlock 표와 같다. */
+    default float compostChance(String item) { throw new UnsupportedOperationException("compostChance"); }
+
+    /** 아이템 tool 을 재료 repair 로 모루에서 고칠 수 있는가(바닐라 Item.isValidRepairItem — 도구 티어·갑옷 재질·겉날개·철퇴·방패·늑대 갑옷). 모르는 아이템이면 false. */
+    default boolean isValidRepairItem(String tool, String repair) { throw new UnsupportedOperationException("isValidRepairItem"); }
+
+    /** 그 스택을 쓰는(먹기·당기기·막기 …) 최대 틱(바닐라 ItemStack.getUseDuration — 음식 eat_seconds×20, 활 72000, 쇠뇌 장전+3 등). 못 쓰는 아이템은 0. */
+    default int itemUseDuration(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemUseDuration"); }
+
+    /**
+     * 스택의 표시 이름(바닐라 ItemStack.getDisplayName): 대괄호로 감싼 이름(붙인 이름이면 기울임), 빈 스택이 아니면 희귀도 색과 show_item 호버.
+     * 이름은 custom_name → item_name → 아이템 이름(이름 있는 플레이어 머리·제목 있는 다 쓴 책·스택에 따라 다른 번역 키).
+     */
+    default org.domi.furnace.api.text.Text itemDisplayName(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemDisplayName"); }
 
     /**
      * 월드젠 레지스트리(minecraft:worldgen/configured_feature · placed_feature · structure)의 항목 id 별 연결 정보(id 순). NMS 호환용.
@@ -71,6 +92,18 @@ public interface GameRegistries {
 
     /** 피해 형식(minecraft:damage_type) 항목의 정의. 레지스트리에 없는 키면 empty. NMS 호환용. */
     default java.util.Optional<DamageType> damageType(String key) { throw new UnsupportedOperationException("damageType"); }
+
+    /**
+     * 마법부여(minecraft:enchantment) 항목의 정의(효과 빼고). 데이터 팩·플러그인이 낸 정의, 바닐라 항목은 바닐라 내장 팩 값. 레지스트리에 없는 키면 empty.
+     * 항목 묶음은 정의에 적힌 꼴 그대로다(태그면 "#…" 하나). 앞 항목이 없으면 primaryItems 는 null. NMS·Bukkit 호환용.
+     */
+    default java.util.Optional<EnchantmentDefinition> enchantment(String key) { throw new UnsupportedOperationException("enchantment"); }
+
+    /**
+     * 데이터 팩 레지스트리 항목의 정의 JSON 그대로(바닐라 내장 팩·데이터 팩·플러그인이 낸 것, 예: 마법부여의 "effects" 까지). 레지스트리에 없는 키·정의 없는
+     * 레지스트리면 empty. 바닐라 코덱으로 다시 읽는 NMS 호환용이다 — 플러그인은 형식이 정해진 메서드(enchantment 등)를 쓴다.
+     */
+    default java.util.Optional<String> definitionJson(String registry, String key) { throw new UnsupportedOperationException("definitionJson"); }
 
     /** 항목을 낸 곳: "vanilla", 데이터 팩 id(예: "file/mypack"), "plugin:<이름>". 없거나 내장 목록이면 empty. */
     java.util.Optional<String> source(String registry, String key);

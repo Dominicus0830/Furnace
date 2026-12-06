@@ -61,6 +61,7 @@
 | `EntityPotionEffectEvent` | `SERVER_DRIVEN` | - | 효과 걸기·갱신·지우기·끝남(끝남을 취소하면 다음 틱에 또 온다). 죽음으로 비우기는 취소와 상관없이 비운다(Paper) |
 | `EntityToggleSitEvent` | `SERVER_DRIVEN` | - | 앉은 자세(길들인 동물·여우) |
 | `EntityTargetEvent` | `SERVER_DRIVEN` | - | 공격 대상 |
+| `EntityRegainHealthEvent` | `SERVER_DRIVEN` | - | 체력 회복(처리기가 바꾼 양만큼) |
 | `ProjectileHitEvent` | `SERVER_DRIVEN` | - | 적중(계속 난다) |
 | `InventoryClickEvent` | `CLIENT_PREDICTED` | 열린 창 전체 + 커서(`CraftItemEvent` 포함) | 모든 칸, 커서 |
 | `InventoryOpenEvent` | `SERVER_DRIVEN` | - | 창이 열리지 않는다(클라이언트는 열기 패킷을 기다림) |
@@ -83,6 +84,8 @@
 | `PlayerPickupItemEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 |
 | `PlayerTeleportEvent` | `SERVER_DRIVEN` | - | 위치(위치 패킷도 안 나간다) |
 | `PlayerGameModeChangeEvent` | `SERVER_DRIVEN` | - | 게임 모드 |
+| `PlayerSpawnChangeEvent` | `SERVER_DRIVEN` | - | 리스폰 지점(취소는 뒤따르는 PlayerSetSpawnEvent 로 옮겨 간다) |
+| `PlayerSetSpawnEvent` | `SERVER_DRIVEN` | - | 리스폰 지점·알림 메시지 |
 | `PlayerBedEnterEvent` | `SERVER_DRIVEN` | - | 잠자기, 침대 점유. (리스폰 지점은 바닐라처럼 이벤트 앞 단계에서 이미 정해진다) |
 | `PlayerKickEvent` | `SERVER_DRIVEN` | - | 연결 |
 | `AsyncChatEvent` | `SERVER_DRIVEN` | - | 채팅 방송(스팸 감시는 그대로 센다) |

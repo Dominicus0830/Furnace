@@ -167,6 +167,40 @@ class NmsEntityLookTest {
         assertEquals(0.325F * 3, slime.getEyeHeight());
     }
 
+    /** 충돌 상자(바닐라 getBoundingBox — EntityDimensions.makeBoundingBox: 발 가운데에서 너비 반씩·키만큼): 플레이어, 월드의 좀비, 월드 밖 좀비(자리·아기 재생). */
+    @Test
+    void boundingBoxFollowsPositionAndSize() {
+        ServerPlayer p = bukkit.getHandle();
+        assertBox(p.getBoundingBox(), p.getX(), p.getY(), p.getZ(), 0.6F, p.getBbHeight());
+
+        CraftEntity zombie = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.ZOMBIE));
+        Entity z = zombie.getHandle();
+        on(() -> {
+            org.domi.furnace.api.internal.Internals.get().entityNow(zombie.furnaceHandle(), org.domi.furnace.server.entity.Zombie.class).setBaby(false);
+            assertBox(z.getBoundingBox(), at.x() + 0.5, at.y(), at.z() + 0.5, 0.6F, 1.95F);
+            z.setPos(at.x() + 1.25, at.y() + 2, at.z() - 0.5);
+            assertBox(z.getBoundingBox(), at.x() + 1.25, at.y() + 2, at.z() - 0.5, 0.6F, 1.95F);
+            zombie.remove();
+            return null;
+        });
+
+        Entity fresh = EntityType.ZOMBIE.create(world.getHandle());
+        assertBox(fresh.getBoundingBox(), 0, 0, 0, 0.6F, 1.95F);
+        fresh.setPos(10.5, 64, -3.25);
+        assertBox(fresh.getBoundingBox(), 10.5, 64, -3.25, 0.6F, 1.95F);
+        var baby = new net.minecraft.nbt.CompoundTag();
+        baby.putBoolean("IsBaby", true);
+        fresh.load(baby);
+        // 바닐라 load 는 Pos 가 없으면 자리를 0 으로 되돌린다(빈 목록의 getDouble = 0)
+        assertEquals(0.0, fresh.getX());
+        assertBox(fresh.getBoundingBox(), 0, 0, 0, 0.3F, 0.975F);
+    }
+
+    private static void assertBox(net.minecraft.world.phys.AABB b, double x, double y, double z, float width, float height) {
+        float f = width / 2.0F;
+        assertEquals(new net.minecraft.world.phys.AABB(x - f, y, z - f, x + f, y + height, z + f), b);
+    }
+
     /** 아이템 사용(바닐라 isUsingItem·getUsedItemHand·Paper startUsingItem(hand, force)·stopUsingItem)과 맞은 흔들림(animateHurt): 플레이어·월드 좀비·월드 밖 좀비. */
     @Test
     void useItemAndHurtAnimation() {
@@ -336,6 +370,57 @@ class NmsEntityLookTest {
         } finally {
             sub.unsubscribe();
         }
+    }
+
+    /**
+     * 자세(Paper Entity#setPose): 같은 자세는 무시, 바뀌면 EntityPoseChangeEvent(엔티티는 바뀌기 전 자세), 고정 자세(fixedPose — 서버 같은 이름 필드)면 그대로.
+     * Bukkit setPose(pose, fixed)·hasFixedPose·getPose 도 같은 서버 값. 월드 밖 엔티티는 기록했다가 재생한다.
+     */
+    @Test
+    void setPoseFollowsPaperFixedPoseAndEvent() {
+        var fresh = EntityType.COW.create(world.getHandle());
+        fresh.setPose(net.minecraft.world.entity.Pose.SLEEPING);   // 월드 밖: 기록·재생(예외 없음)
+        assertSame(net.minecraft.world.entity.Pose.SLEEPING, poseOf(fresh));
+
+        List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        // 서버 이벤트 구독(Bukkit EntityPoseChangeEvent 로 잇는 다리는 EventBridgeTest 가 본다)
+        var sub = server.api().events().subscribe(server.plugin(org.domi.furnace.compat.CompatTestPlugin.class),
+                org.domi.furnace.api.event.entity.EntityPoseChangeEvent.class, org.domi.furnace.api.event.EventPriority.NORMAL, false,
+                e -> seen.add(e.entity().pose() + ">" + e.pose()));
+        try {
+            CraftEntity cow = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.COW));
+            var c = cow.getHandle();
+            on(() -> {
+                var sc = org.domi.furnace.api.internal.Internals.get().entityNow(cow.furnaceHandle(), org.domi.furnace.server.entity.Cow.class);
+                c.setPose(net.minecraft.world.entity.Pose.SITTING);
+                c.setPose(net.minecraft.world.entity.Pose.SITTING);   // 같은 자세: 이벤트 없음
+                assertEquals(org.domi.furnace.server.entity.Entity.POSE_SITTING, sc.getPose());
+                assertSame(net.minecraft.world.entity.Pose.SITTING, poseOf(c));
+                sc.fixedPose = true;   // 플러그인 바이트코드의 fixedPose 쓰기는 NmsEntityNamedFieldTest 가 본다
+                c.setPose(net.minecraft.world.entity.Pose.STANDING);  // 고정: 그대로
+                assertSame(net.minecraft.world.entity.Pose.SITTING, poseOf(c));
+                sc.fixedPose = false;
+                return null;
+            });
+            CraftEntity pinned = on(() -> {
+                cow.setPose(org.bukkit.entity.Pose.SLEEPING, true);   // Paper 처럼 주인 스레드에서
+                var sc = org.domi.furnace.api.internal.Internals.get().entityNow(cow.furnaceHandle(), org.domi.furnace.server.entity.Cow.class);
+                assertTrue(sc.fixedPose, "Bukkit setPose(pose, true) 는 고정");
+                assertEquals(org.domi.furnace.server.entity.Entity.POSE_SLEEPING, sc.getPose());
+                return (CraftEntity) world.getEntity(cow.getUniqueId());
+            });
+            assertEquals(org.bukkit.entity.Pose.SLEEPING, pinned.getPose());
+            assertTrue(pinned.hasFixedPose());
+            assertEquals(List.of("STANDING>SITTING", "SITTING>SLEEPING"), seen, "바뀔 때만 이벤트, 고정이면 없음");
+        } finally {
+            for (var e : on(() -> world.getEntitiesByClass(org.bukkit.entity.Cow.class))) on(() -> { e.remove(); return null; });
+            sub.unsubscribe();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    static net.minecraft.world.entity.Pose poseOf(Entity e) {
+        return e.getEntityData().get((net.minecraft.network.syncher.EntityDataAccessor<net.minecraft.world.entity.Pose>) poseAccessor());
     }
 
     /** Bukkit Projectile#canHitEntity(Paper: getHandle().canHitEntity) — 서버 투사체의 종류별 재정의를 따른다. */

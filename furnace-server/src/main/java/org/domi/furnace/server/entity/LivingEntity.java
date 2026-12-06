@@ -29,6 +29,30 @@ public abstract class LivingEntity extends Entity implements Targetable {
             DATA_STINGER_COUNT = EntityDataIds.LivingEntity_DATA_STINGER_COUNT_ID, DATA_SLEEPING_POS = EntityDataIds.LivingEntity_SLEEPING_POS_ID;
 
     public int invulnerableTime, hurtTime, hurtDuration, deathTime;
+
+    /** Paper LivingEntity.invulnerableDuration(기본 20): 맞은 뒤 무적 틱 — 절반이 넘는 동안은 더 큰 피해만 차이로 들어간다. */
+    public int invulnerableDuration = 20;
+
+    /** Paper LivingEntity.shieldBlockingDelay(기본 world misc.shield-blocking-delay = 5): 방패를 든 뒤 막기 시작까지 틱. */
+    public int shieldBlockingDelay = Shields.BLOCK_DELAY;
+
+    /** Paper LivingEntity.bukkitPickUpLoot: 몹이 아닌 생물의 줍기 허용(플러그인 값만 — 몹은 Mob.canPickUpLoot). */
+    public boolean bukkitPickUpLoot;
+
+    /** 마지막 피해량(바닐라 lastHurt). */
+    public float lastHurt() { return lastHurt; }
+
+    public void setLastHurt(float v) { lastHurt = v; }
+
+    /** Paper setKiller: 마지막으로 때린 플레이어(null 이면 지운다), 몹 기록도 같게, 100 틱 동안 처치 공로. */
+    public void setKillerPlayer(Player p) {
+        lastHurtByPlayer = p;
+        lastHurtByMob = p;
+        lastHurtByPlayerTime = p == null ? 0 : 100;
+    }
+
+    /** 마지막으로 때린 플레이어(바닐라 lastHurtByPlayer, 없으면 null). */
+    public Player lastHurtByPlayer() { return lastHurtByPlayer; }
     protected float lastHurt;
     protected boolean dead;
     /** 마지막으로 플레이어에게 맞은 뒤 남은 틱(맞으면 100)과 그 플레이어 — 경험치·전리품을 줄지 정한다. */
@@ -40,7 +64,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** NBT "HurtByTimestamp", "FallFlying": 아직 동작에 쓰지 않고 값만 보존한다. */
     protected int hurtByTimestamp;
     protected boolean fallFlyingSaved;
-    /** LivingEntity.absorptionAmount. 몹 쪽 흡수 소비는 아직 없어 값만 보존한다. */
+    /** LivingEntity.absorptionAmount(흡수 효과가 채우고 피해가 먼저 깎는다). */
     protected float absorptionAmount;
     protected String lastDamageType = "generic";
     private long lastDamageStamp = Long.MIN_VALUE / 2;
@@ -170,6 +194,16 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** getAbsorptionAmount. */
     public float getAbsorptionAmount() { return absorptionAmount; }
 
+    /** setAbsorptionAmount: NaN 이면 0, 아니면 0 ~ getMaxAbsorption(generic.max_absorption 값) 으로 자른다. */
+    public final void setAbsorptionAmount(float amount) {
+        absorptionAmount = Float.isNaN(amount) ? 0.0F : Math.clamp(amount, 0.0F, (float) attributeValue(Attribute.MAX_ABSORPTION));
+    }
+
+    /** Paper CraftLivingEntity.playHurtAnimation: 보는 플레이어에게 ClientboundHurtAnimationPacket(id, yaw + 90). */
+    public void broadcastHurtAnimation(float yaw) {
+        if (tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.HurtAnimation(id(), yaw + 90.0F));
+    }
+
     /** LivingEntity.getViewYRot: 고개(yHeadRot) 기준. */
     /** LivingEntity.getDefaultGravity: 중력 속성 값. */
     @Override public double getDefaultGravity() { return attributeValue(Attribute.GRAVITY); }
@@ -188,9 +222,16 @@ public abstract class LivingEntity extends Entity implements Targetable {
     @Override
     public boolean isAlive() { return !isRemoved() && health() > 0.0F; }
 
-    public void heal(float amount) {
-        float h = health();
-        if (h > 0.0F) setHealth(h + amount);
+    /** Paper heal(float): 까닭 CUSTOM. */
+    public void heal(float amount) { heal(amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.CUSTOM, false); }
+
+    public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { heal(amount, reason, false); }
+
+    /** Paper heal(amount, reason, fast): 살아 있으면 레벨에 든 생물만 EntityRegainHealthEvent, 취소 아니면 지금 체력 + 정한 양. */
+    public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason, boolean fastRegen) {
+        if (health() <= 0.0F) return;
+        double a = addedToLevel() ? level.gameEvents().regainHealth(this, amount, reason, fastRegen) : amount;
+        if (!Double.isNaN(a)) setHealth(health() + (float) a);
     }
 
     // ------------------------------------------------------------------ 피해
@@ -286,14 +327,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
         boolean fresh = true;
         // 오프셋 229~: 무적 시간 창 우회는 #bypasses_cooldown 태그(1.21.1 데이터에는 항목이 없다 — 월드 밖·/kill 도 창을 거친다)
-        if (invulnerableTime > 10.0F && !DamageType.keyHasTag(source.type(), "bypasses_cooldown")) {
+        if (invulnerableTime > invulnerableDuration / 2.0F && !DamageType.keyHasTag(source.type(), "bypasses_cooldown")) {
             if (amount <= lastHurt) return false;
             actuallyHurt(source, amount - lastHurt);
             lastHurt = amount;
             fresh = false;
         } else {
             lastHurt = amount;
-            invulnerableTime = 20;
+            invulnerableTime = invulnerableDuration;   // Paper: 플러그인이 바꿀 수 있는 무적 시간(기본 20)
             actuallyHurt(source, amount);
             hurtDuration = 10;
             hurtTime = hurtDuration;
@@ -377,7 +418,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public boolean isBlocking() {
         if (!isUsingItem()) return false;
         ItemStack s = getItemBySlot(getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
-        return Shields.isShield(s) && Shields.USE_DURATION - useItemRemaining >= Shields.BLOCK_DELAY;
+        return Shields.isShield(s) && Shields.USE_DURATION - useItemRemaining >= shieldBlockingDelay;
     }
 
     /** LivingEntity.onBelowWorld(btn.aE): 월드 아래 64 칸을 벗어나면 discard 가 아니라 out_of_world 4 피해(죽음 처리·무적 시간 창을 거친다). */
@@ -545,6 +586,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
         public void heal(float amount) { LivingEntity.this.heal(amount); }
 
+        public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { LivingEntity.this.heal(amount, reason); }
+
         public boolean hurtBy(String key, float amount) {
             return LivingEntity.this.hurt(new Damage(key, false, false, false), amount);
         }
@@ -555,9 +598,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
         public void eat(int nutrition, float saturationModifier) {}
 
-        public float absorption() { return 0.0F; }
+        public float absorption() { return absorptionAmount; }
 
-        public void setAbsorption(float amount) {}
+        public void setAbsorption(float amount) { setAbsorptionAmount(amount); }
 
         public boolean invertedHealAndHarm() { return type.is("minecraft:inverted_healing_and_harm"); }
     };
@@ -1215,7 +1258,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                     level.addFreshEntity(fresh);
                 }
             }
-            if (!wasExperienceConsumed() && out.droppedExp() > 0) ExperienceOrb.award(level, x(), y(), z(), out.droppedExp());
+            if (!wasExperienceConsumed() && out.droppedExp() > 0) ExperienceOrb.award(level, x(), y(), z(), out.droppedExp(), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(damageSourceEntity()), uuid());
         }
         if (tracker != null) tracker.broadcast(new EntityEvent(id(), (byte) 3));
     }
@@ -1269,7 +1312,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 경험치: 마지막으로 플레이어에게 맞았고 mob loot 규칙이 켜져 있으면 구슬로 낸다. */
     protected void dropExperience() {
         if (!wasExperienceConsumed() && experienceDropAllowed()) {
-            ExperienceOrb.award(level, x(), y(), z(), getExperienceReward());
+            ExperienceOrb.award(level, x(), y(), z(), getExperienceReward(), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(damageSourceEntity()), uuid());   // Paper: 까닭·원인(죽인 엔티티)·출처(자기)
         }
     }
 
@@ -1384,7 +1427,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                         hurt(new Damage("drown", false, false, false), 2.0F);
                     }
                 }
-            } else if (getAirSupply() < getMaxAirSupply()) {
+            } else if (getAirSupply() < maxAirSupplyNow()) {
                 setAirSupply(increaseAirSupply(getAirSupply()));
             }
         }
@@ -1521,7 +1564,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * = min(140, +1), 아니면 max(0, −2). 얼음 속도 수정자를 지우고 다시 단다. 40틱마다 완전히 얼었고 얼 수 있으면 freeze 1 피해.
      */
     protected void tickFreezing() {
-        if (!isDeadOrDying()) {
+        if (!isDeadOrDying() && !freezeLocked) {   // Paper: 잠근 언 틱
             int i = getTicksFrozen();
             if (isInPowderSnow() && canFreeze()) setTicksFrozen(Math.min(TICKS_REQUIRED_TO_FREEZE, i + 1));
             else setTicksFrozen(Math.max(0, i - 2));
@@ -1885,7 +1928,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected int decreaseAirSupply(int air) { return air - 1; }
 
-    protected int increaseAirSupply(int air) { return Math.min(air + 4, getMaxAirSupply()); }
+    protected int increaseAirSupply(int air) { return Math.min(air + 4, maxAirSupplyNow()); }
 
     /** Entity.isInWall: 눈 높이 칸이 질식시키는 블록 안이다. */
     public boolean isInWall() {

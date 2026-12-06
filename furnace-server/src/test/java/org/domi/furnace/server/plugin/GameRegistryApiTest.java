@@ -133,6 +133,14 @@ class GameRegistryApiTest {
         assertEquals(new org.domi.furnace.api.registry.PaintingVariant(4, 3, "game:big"), api.paintingVariant("game:big").orElseThrow());
         assertEquals(new org.domi.furnace.api.registry.PaintingVariant(4, 2, "minecraft:fighters"), api.paintingVariant("minecraft:fighters").orElseThrow());
         assertTrue(api.paintingVariant("minecraft:nope").isEmpty());
+        // 마법부여 정의: 플러그인 정의를 JSON 으로 낸 것을 다시 읽으면 같은 값(효과 빼고). 이 시험엔 바닐라 팩이 없어 바닐라 항목은 정의가 없다
+        assertEquals(org.domi.furnace.api.registry.EnchantmentDefinition.builder(org.domi.furnace.api.text.Text.text("Zap"))
+                .supportedItems("#minecraft:enchantable/sword").weight(5).maxLevel(3)
+                .minCost(5, 8).maxCost(55, 8).anvilCost(2).slots("mainhand").build(), api.enchantment("game:zap").orElseThrow());
+        assertTrue(api.enchantment("minecraft:nope").isEmpty());
+        assertEquals("#minecraft:enchantable/sword", com.google.gson.JsonParser.parseString(api.definitionJson("enchantment", "game:zap").orElseThrow())
+                .getAsJsonObject().get("supported_items").getAsString());
+        assertTrue(api.definitionJson("minecraft:enchantment", "minecraft:nope").isEmpty());
         for (String id : regs.entries("minecraft:wolf_variant")) assertTrue(api.wolfVariant(id).isPresent(), id);
         for (String id : regs.entries("minecraft:painting_variant")) assertTrue(api.paintingVariant(id).isPresent(), id);
 

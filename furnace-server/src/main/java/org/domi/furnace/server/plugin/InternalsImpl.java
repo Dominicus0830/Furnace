@@ -35,6 +35,9 @@ public final class InternalsImpl implements Internals {
     InternalsImpl(PluginHost host) {
         this.host = host;
         this.chunks = new ChunkInternalsImpl(host);
+        this.scoreboards = new ScoreboardInternalsImpl(host);
+        this.stats = new StatsInternalsImpl(host);
+        this.chat = new ChatInternalsImpl(host);
     }
 
     /** 청크 거울 훅을 꽂는다 — 다리를 거치지 않고 청크에 거울을 붙이는 시험·벤치용(서버는 다리가 올라올 때 스스로 꽂는다). */
@@ -74,6 +77,57 @@ public final class InternalsImpl implements Internals {
 
     @Override
     public String compatOption(String key) { return host.compatOption(key); }
+
+    @Override
+    public java.nio.file.Path serverDirectory() { return host.core().lists().directory(); }
+
+    @Override
+    public int autosavePeriodTicks() { return host.core().world().autosaveTicks(); }
+
+    @Override
+    public ServerGlobals serverGlobals() {
+        var core = host.core();
+        var l = core.connectionLimits();
+        return new ServerGlobals(core.velocitySecret(), l.proxyProtocol(), l.displayNameLength(), l.loreLineLength(), l.bookPageLength(), l.bookAuthorLength());
+    }
+
+    @Override
+    public ServerSettings serverSettings() {
+        var core = host.core();
+        var p = core.settings().get();
+        ResourcePack pack = p.serverResourcePackInfo.map(i -> new ResourcePack(i.url(), i.hash(), i.isRequired(), i.prompt())).orElse(null);
+        return new ServerSettings(core.port(), p.serverIp, p.levelType, p.maxWorldSize, p.allowNether, p.allowFlight, p.hardcore,
+                p.enforceWhitelist, p.playerIdleTimeout.get(), p.spawnProtection, p.logIps, p.enforceSecureProfile, p.acceptsTransfers,
+                p.hideOnlinePlayers, p.maxChainedNeighborUpdates, pack, java.util.List.copyOf(p.initialEnabledPacks),
+                java.util.List.copyOf(p.initialDisabledPacks), core.defaultGameMode().key(), host.pluginsImpl().directory());
+    }
+
+    @Override
+    public void setIdleTimeout(int minutes) { host.core().settings().update(p -> p.playerIdleTimeout.with(minutes)); }
+
+    @Override
+    public void setDefaultGameMode(String mode) {
+        for (var m : org.domi.furnace.server.world.GameMode.values()) {
+            if (m.key().equals(mode)) {
+                host.core().setDefaultGameMode(m);
+                return;
+            }
+        }
+        throw new IllegalArgumentException("unknown game mode " + mode);
+    }
+
+    @Override
+    public EntityTypeMeta entityTypeMeta(String typeKey) {
+        var i = org.domi.furnace.server.entity.spawn.EntityMeta.of(typeKey);
+        return new EntityTypeMeta(i.category().key(), i.canSummon(), i.canSpawnFarFromPlayer(), i.fireImmune());
+    }
+
+    @Override
+    public EntityTypeProps entityTypeProps(String typeKey) {
+        var i = org.domi.furnace.server.entity.EntityTypeProps.of(typeKey);
+        return i == null ? null : new EntityTypeProps(i.width(), i.height(), i.eyeHeight(), i.fixed(), i.clientTrackingRange(), i.updateInterval(),
+                i.spawnDimensionsScale(), i.features(), i.immuneTo(), i.attachments());
+    }
 
     // ------------------------------------------------------------------ 공용
 
@@ -228,6 +282,21 @@ public final class InternalsImpl implements Internals {
 
     @Override
     public org.domi.furnace.api.internal.FeatureInternals features() { return features; }
+
+    private final ScoreboardInternalsImpl scoreboards;
+
+    @Override
+    public org.domi.furnace.api.internal.ScoreboardInternals scoreboards() { return scoreboards.bridge(); }
+
+    private final StatsInternalsImpl stats;
+
+    @Override
+    public org.domi.furnace.api.internal.StatsInternals stats() { return stats; }
+
+    private final ChatInternalsImpl chat;
+
+    @Override
+    public ChatInternalsImpl chat() { return chat; }
 
     @Override
     public org.domi.furnace.api.world.World wrapWorld(Object internalWorld) {

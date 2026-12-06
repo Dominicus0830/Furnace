@@ -378,6 +378,48 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public boolean refreshChunk(int x, int z) { return handle.refreshChunk(x, z); }
 
+    /** Paper CraftWorld#isChunkGenerated(II): 로드됐거나 디스크 청크 상태가 full. */
+    @Override
+    public boolean isChunkGenerated(int x, int z) { return handle.isChunkGeneratedNow(x, z); }
+
+    /** Paper CraftWorld#getLoadedChunks: 지금 로드된 청크마다 Chunk 하나. */
+    @Override
+    public Chunk[] getLoadedChunks() {
+        int[] c = handle.loadedChunkCoords();
+        Chunk[] out = new Chunk[c.length / 2];
+        for (int i = 0; i < out.length; i++) out[i] = getChunkAt(c[2 * i], c[2 * i + 1]);
+        return out;
+    }
+
+    @Override
+    public int getSeaLevel() { return handle.seaLevel(); }
+
+    /** Paper: Difficulty.getByValue(ordinal). */
+    @Override
+    public org.bukkit.Difficulty getDifficulty() {
+        return org.bukkit.Difficulty.getByValue(handle.difficulty().ordinal());
+    }
+
+    /** Paper: MinecraftServer.setDifficulty(level, Difficulty.byId(value), true) — 잠금을 무시하고, 하드코어면 HARD. */
+    @Override
+    public void setDifficulty(org.bukkit.Difficulty difficulty) {
+        handle.setDifficulty(org.domi.furnace.api.world.Difficulty.values()[difficulty.getValue()]);
+    }
+
+    /** Paper CraftWorld#save: AsyncCatcher("world save")·checkSaveState 뒤 이 월드만 저장(기록 줄에 넣는 일은 저장 스레드가 한다). */
+    @Override
+    public void save() {
+        org.spigotmc.AsyncCatcher.catchOp("world save");
+        if (org.bukkit.Bukkit.getServer() instanceof CraftServer cs) cs.checkSaveState();
+        handle.save();
+    }
+
+    @Override
+    public boolean isAutoSave() { return handle.autoSave(); }
+
+    @Override
+    public void setAutoSave(boolean value) { handle.setAutoSave(value); }
+
     /** 결과는 그 청크의 region 스레드에서 완료된다. 저장된 청크가 없고 gen 이 거짓이면 null(Paper 와 같다). */
     @Override
     public java.util.concurrent.CompletableFuture<Chunk> getChunkAtAsync(int x, int z, boolean gen, boolean urgent) {
@@ -819,6 +861,41 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         org.bukkit.block.Biome b = k == null ? null : org.bukkit.block.Biome.byKey(k);
         return b != null ? b : org.bukkit.block.Biome.CUSTOM;   // CraftBlock.biomeBaseToBiome: 레지스트리에 없는 바이옴은 CUSTOM
     }
+
+    /** Paper: 바이옴 관리자가 흔든 칸(Level.getBiome(pos)). 로드되지 않은 청크는 getBiome 과 같은 규칙. */
+    @Override
+    public org.bukkit.block.Biome getComputedBiome(int x, int y, int z) { return bukkitBiome(computedBiomeKey(x, y, z)); }
+
+    /** 흔든 바이옴 키(CraftBlock 도 쓴다). */
+    public String computedBiomeKey(int x, int y, int z) {
+        return handle.computedBiomeNow(new BlockPos(x, y, z))
+                .orElseThrow(() -> new UnsupportedFeature("World#getComputedBiome(unloaded chunk)", "Furnace does not load a chunk synchronously to read a biome - call it on a loaded chunk"));
+    }
+
+    private static org.bukkit.block.Biome bukkitBiome(String key) {
+        NamespacedKey k = NamespacedKey.fromString(key);
+        org.bukkit.block.Biome b = k == null ? null : org.bukkit.block.Biome.byKey(k);
+        return b != null ? b : org.bukkit.block.Biome.CUSTOM;
+    }
+
+    private String biomeKey(int x, int y, int z) {
+        return handle.biomeNow(new BlockPos(x, y, z))
+                .orElseThrow(() -> new UnsupportedFeature("World#getBiome(unloaded chunk)", "Furnace does not load a chunk synchronously to read a biome - call it on a loaded chunk"));
+    }
+
+    @Override
+    public double getTemperature(int x, int y, int z) {
+        return org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().biomeTemperature(biomeKey(x, y, z), x, y, z);
+    }
+
+    @Override
+    public double getTemperature(int x, int z) { return getTemperature(x, 0, z); }
+
+    @Override
+    public double getHumidity(int x, int y, int z) { return org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().biomeDownfall(biomeKey(x, y, z)); }
+
+    @Override
+    public double getHumidity(int x, int z) { return getHumidity(x, 0, z); }
 
     @Override
     public void setBiome(int x, int y, int z, org.bukkit.block.Biome biome) {

@@ -129,7 +129,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     @Override
     public void tick() {
         super.tick();
-        if (isAlive() && tickCount % 10 == 0) heal(1.0F);
+        if (isAlive() && tickCount % 10 == 0) heal(1.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
         if (isDancing() && shouldStopDancing() && tickCount % 20 == 0) {
             setDancing(false);
             jukeboxPos = null;

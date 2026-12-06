@@ -1,0 +1,104 @@
+package org.domi.furnace.api.entity;
+
+/**
+ * 바닐라·Paper 생물 값(Paper LivingEntity API 의 공기·무적 시간·마지막 피해·처치자·활공·수영·잠·오르기·점프·줍기·숨·방패 지연).
+ * 몹은 {@link LivingEntityState}(소유 region 스레드), 플레이어는 핸들 {@link Player} 가 곧바로 준다.
+ */
+public interface LivingValues extends EntityValues {
+
+    /** 남은 공기(바닐라 getAirSupply). */
+    default int air() { throw new UnsupportedOperationException("air"); }
+
+    default void setAir(int ticks) { throw new UnsupportedOperationException("setAir"); }
+
+    /** 최대 공기(Paper maxAirTicks — 기본은 종류 값, NBT Bukkit.MaxAirSupply). */
+    default int maxAir() { throw new UnsupportedOperationException("maxAir"); }
+
+    default void setMaxAir(int ticks) { throw new UnsupportedOperationException("setMaxAir"); }
+
+    /** 남은 무적 틱(바닐라 invulnerableTime). */
+    default int noDamageTicks() { throw new UnsupportedOperationException("noDamageTicks"); }
+
+    default void setNoDamageTicks(int ticks) { throw new UnsupportedOperationException("setNoDamageTicks"); }
+
+    /** 맞은 뒤 무적 틱(Paper invulnerableDuration, 기본 20). */
+    default int maxNoDamageTicks() { throw new UnsupportedOperationException("maxNoDamageTicks"); }
+
+    default void setMaxNoDamageTicks(int ticks) { throw new UnsupportedOperationException("setMaxNoDamageTicks"); }
+
+    /** 마지막 피해량(바닐라 lastHurt). */
+    default float lastDamage() { throw new UnsupportedOperationException("lastDamage"); }
+
+    default void setLastDamage(float damage) { throw new UnsupportedOperationException("setLastDamage"); }
+
+    /** 처치 공로를 가진 플레이어(바닐라 lastHurtByPlayer, 없으면 empty). */
+    default java.util.Optional<java.util.UUID> killer() { throw new UnsupportedOperationException("killer"); }
+
+    /** Paper setKiller: 그 플레이어(접속 중이어야)에게 100 틱 처치 공로, null 이면 지운다. */
+    default void setKiller(java.util.UUID player) { throw new UnsupportedOperationException("setKiller"); }
+
+    /** 겉날개 활공(공유 깃발 7). */
+    default boolean gliding() { throw new UnsupportedOperationException("gliding"); }
+
+    default void setGliding(boolean gliding) { throw new UnsupportedOperationException("setGliding"); }
+
+    /** 수영(공유 깃발 4). */
+    default boolean swimming() { throw new UnsupportedOperationException("swimming"); }
+
+    default void setSwimming(boolean swimming) { throw new UnsupportedOperationException("setSwimming"); }
+
+    /** 아이템을 쓰는 중인가(바닐라 isUsingItem — Bukkit isHandRaised). */
+    default boolean usingItem() { throw new UnsupportedOperationException("usingItem"); }
+
+    /** 방패로 막는 중인가(바닐라 isBlocking — Paper 방패 지연 포함). */
+    default boolean blocking() { throw new UnsupportedOperationException("blocking"); }
+
+    /** 자고 있는가(바닐라 isSleeping). */
+    default boolean sleeping() { throw new UnsupportedOperationException("sleeping"); }
+
+    /** 사다리·덩굴 등에 매달렸는가(바닐라 onClimbable). */
+    default boolean climbing() { throw new UnsupportedOperationException("climbing"); }
+
+    /** 점프 입력(바닐라 jumping). */
+    default boolean jumping() { throw new UnsupportedOperationException("jumping"); }
+
+    /** Paper setJumping: 점프 입력, 몹이고 참이면 점프 조종도. */
+    default void setJumping(boolean jumping) { throw new UnsupportedOperationException("setJumping"); }
+
+    /** 아이템을 주울 수 있는가(몹 Mob.canPickUpLoot, 그 밖 Paper bukkitPickUpLoot). */
+    default boolean canPickupItems() { throw new UnsupportedOperationException("canPickupItems"); }
+
+    default void setCanPickupItems(boolean pickup) { throw new UnsupportedOperationException("setCanPickupItems"); }
+
+    /** 물속에서 숨 쉬는가(#can_breathe_under_water). */
+    default boolean canBreatheUnderwater() { throw new UnsupportedOperationException("canBreatheUnderwater"); }
+
+    /** 방패를 든 뒤 막기 시작까지 틱(Paper shieldBlockingDelay, 기본 5). */
+    default int shieldBlockingDelay() { throw new UnsupportedOperationException("shieldBlockingDelay"); }
+
+    default void setShieldBlockingDelay(int ticks) { throw new UnsupportedOperationException("setShieldBlockingDelay"); }
+
+    /**
+     * 바닐라 hurt(source, amount): type 은 피해 종류 경로(generic·player_attack·mob_attack 등), attacker 는 원인 엔티티(없으면 null — 못 찾으면 원인 없이).
+     * 피해 이벤트·무적 시간·방어·흡수는 보통 피해와 같다. 플레이어는 소유 스레드가 아니면 그 스레드로 넘긴다.
+     */
+    default void hurt(String type, float amount, java.util.UUID attacker) { throw new UnsupportedOperationException("hurt"); }
+
+    /** Paper heal(amount, reason): 살아 있으면 EntityRegainHealthEvent 를 내고, 취소 아니면 지금 체력 + 양(최대 체력으로 자름). */
+    default void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { throw new UnsupportedOperationException("heal"); }
+
+    /** 흡수량(바닐라 getAbsorptionAmount). */
+    default float absorption() { throw new UnsupportedOperationException("absorption"); }
+
+    /** 바닐라 setAbsorptionAmount: NaN 이면 0, 0 ~ 최대 흡수(generic.max_absorption) 로 자른다. */
+    default void setAbsorption(float amount) { throw new UnsupportedOperationException("setAbsorption"); }
+
+    /** 바닐라 swing(손, true): 휘두르고 보는 플레이어(플레이어면 본인도)에게 animate. */
+    default void swing(boolean offHand) { throw new UnsupportedOperationException("swing"); }
+
+    /** Paper playHurtAnimation: 맞는 흔들림 패킷(방향 yaw + 90)을 보는 플레이어와 본인에게. */
+    default void playHurtAnimation(float yaw) { throw new UnsupportedOperationException("playHurtAnimation"); }
+
+    /** Paper attack(Entity): 플레이어는 근접 공격(Player.attack), 몹은 doHurtTarget, 그 밖은 아무 일도 없다. 같은 월드에서 못 찾으면 아무 일도 없다. */
+    default void attack(java.util.UUID target) { throw new UnsupportedOperationException("attack"); }
+}

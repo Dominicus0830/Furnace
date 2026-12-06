@@ -116,4 +116,74 @@ public interface Block extends org.bukkit.metadata.Metadatable {
 
     /** 이 칸이 든 4×4×4 바이옴 칸을 바꾼다(World#setBiome 과 같다). */
     default void setBiome(Biome biome) { getWorld().setBiome(getX(), getY(), getZ(), biome); }
+
+    // ---- Paper 1.21.1 의 나머지 멤버(소유 스레드 전용 — 청크가 없으면 IllegalStateException)
+
+    /** 바이옴 관리자가 흔든 실제 바이옴(World#getComputedBiome). */
+    Biome getComputedBiome();
+
+    /** 흔든 바이옴의 이 칸 온도. */
+    double getTemperature();
+
+    /** 저장 바이옴의 강수량(World#getHumidity). */
+    double getHumidity();
+
+    /** 이웃이 이 칸으로 직접 신호를 내는가. */
+    boolean isBlockPowered();
+
+    /** 이웃 중 하나라도 이 칸 쪽으로 신호를 내는가. */
+    boolean isBlockIndirectlyPowered();
+
+    boolean isBlockFacePowered(BlockFace face);
+
+    boolean isBlockFaceIndirectlyPowered(BlockFace face);
+
+    int getBlockPower(BlockFace face);
+
+    int getBlockPower();
+
+    PistonMoveReaction getPistonMoveReaction();
+
+    boolean isPassable();
+
+    org.bukkit.util.BoundingBox getBoundingBox();
+
+    org.bukkit.util.VoxelShape getCollisionShape();
+
+    /** 이 칸 하나만 광선 판정(윤곽 모양). 안 맞으면 null. */
+    org.bukkit.util.RayTraceResult rayTrace(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance,
+            org.bukkit.FluidCollisionMode fluidCollisionMode);
+
+    boolean canPlace(BlockData data);
+
+    float getBreakSpeed(org.bukkit.entity.Player player);
+
+    boolean isValidTool(org.bukkit.inventory.ItemStack itemStack);
+
+    java.util.Collection<org.bukkit.inventory.ItemStack> getDrops(org.bukkit.inventory.ItemStack tool, org.bukkit.entity.Entity entity);
+
+    boolean isSolid();
+
+    boolean isBuildable();
+
+    boolean isBurnable();
+
+    boolean isReplaceable();
+
+    boolean isCollidable();
+
+    String getTranslationKey();
+
+    /** 이 상태의 소리 묶음. */
+    org.bukkit.SoundGroup getBlockSoundGroup();
+
+    /** @deprecated 블록 기본 상태의 소리 묶음(Paper 옛 API). */
+    @Deprecated
+    com.destroystokyo.paper.block.BlockSoundGroup getSoundGroup();
+
+    void tick();
+
+    void fluidTick();
+
+    void randomTick();
 }

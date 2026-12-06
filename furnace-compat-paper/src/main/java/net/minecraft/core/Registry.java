@@ -8,11 +8,36 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 레지스트리(Mojang 이름 shim, N0). 읽기·조회 표면만 둔다 — 등록({@code register})·태그·코덱·무작위·조회기({@code asLookup})는
- * Furnace 레지스트리가 서버 시작 때 고정되고 태그·DataFixerUpper shim 이 없어 두지 않았다(부르면 H7 덫이 {@code UnsupportedNmsLink}).
+ * 레지스트리(Mojang 이름 shim, N0). 읽기·조회 표면과, 바닐라 부트스트랩 자리의 등록({@code register*}, 12-05 레지스트리 연결)을 둔다.
  * 예외 문구 {@code Missing key in …: …} 는 바닐라 {@code jz} 와 같다.
  */
 public interface Registry<T> extends IdMap<T> {
+
+    /**
+     * 바닐라 등록. 바닐라 클래스 초기화·레지스트리 부트스트랩에서 오면 shim 레지스트리에 잇고(서버 값이 있으면 그 값), 그 밖은 바닐라처럼
+     * 얼린 레지스트리 오류다 — {@link org.domi.furnace.compat.nms.NmsRegistryWrites}.
+     */
+    static <T> T register(Registry<? super T> registry, String id, T value) {
+        return register(registry, ResourceLocation.parse(id), value);
+    }
+
+    @SuppressWarnings("unchecked")
+    static <V, T extends V> T register(Registry<V> registry, ResourceLocation id, T value) {
+        return register(registry, ResourceKey.create((ResourceKey<Registry<V>>) registry.key(), id), value);
+    }
+
+    static <V, T extends V> T register(Registry<V> registry, ResourceKey<V> key, T value) {
+        return org.domi.furnace.compat.nms.NmsRegistryWrites.register(registry, key, value);
+    }
+
+    static <T> Holder.Reference<T> registerForHolder(Registry<T> registry, ResourceKey<T> key, T value) {
+        return org.domi.furnace.compat.nms.NmsRegistryWrites.registerForHolder(registry, key, value);
+    }
+
+    @SuppressWarnings("unchecked")
+    static <T> Holder.Reference<T> registerForHolder(Registry<T> registry, ResourceLocation id, T value) {
+        return registerForHolder(registry, ResourceKey.create((ResourceKey<Registry<T>>) registry.key(), id), value);
+    }
 
     ResourceKey<? extends Registry<T>> key();
 
@@ -111,6 +136,12 @@ public interface Registry<T> extends IdMap<T> {
      * 이 레지스트리의 조회기(바닐라 {@code asLookup()}). 목록·키 조회·태그 조회가 이 레지스트리를 그대로 본다 —
      * 키로 꺼낸 손잡이는 {@link #getHolder(ResourceKey)} 와 같은 객체다.
      */
+    /**
+     * 바닐라 createIntrusiveHolder(값을 품은 채 이름을 기다리는 손잡이 — 블록·아이템·엔티티 종류 생성자가 부른다). 얼린 레지스트리는 바닐라처럼
+     * "This registry can't create intrusive holders"(Furnace 레지스트리는 서버 시작 때 얼어 있다 — 바닐라 클래스 초기화 자리는 shim 레지스트리가 받는다).
+     */
+    default Holder.Reference<T> createIntrusiveHolder(T value) { throw new IllegalStateException("This registry can't create intrusive holders"); }
+
     default HolderLookup.RegistryLookup<T> asLookup() {
         Registry<T> self = this;
         return new HolderLookup.RegistryLookup<>() {

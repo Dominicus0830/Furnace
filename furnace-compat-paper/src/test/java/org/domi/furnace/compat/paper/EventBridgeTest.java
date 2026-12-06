@@ -114,6 +114,10 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerToggleSprintEvent.class, () -> new org.domi.furnace.api.event.player.PlayerToggleSprintEvent(p, true));
             fire.put(org.bukkit.event.player.PlayerToggleFlightEvent.class, () -> new org.domi.furnace.api.event.player.PlayerToggleFlightEvent(p, true));
             fire.put(org.bukkit.event.player.PlayerCommandPreprocessEvent.class, () -> new org.domi.furnace.api.event.player.PlayerCommandPreprocessEvent(p, "/list"));
+            fire.put(org.bukkit.event.player.PlayerSpawnChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSpawnChangeEvent(p,
+                    new org.domi.furnace.api.world.Location("minecraft:overworld", 1, 64, 2), false, org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.Cause.PLUGIN));
+            fire.put(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSetSpawnEvent(p,
+                    org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLUGIN, null, false, false, null));
             fire.put(org.bukkit.event.player.PlayerLevelChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLevelChangeEvent(p, 1, 2));
             fire.put(org.bukkit.event.player.PlayerExpChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7));
             fire.put(org.bukkit.event.block.BlockBreakEvent.class, () -> new org.domi.furnace.api.event.block.BlockBreakEvent(w, new BlockPos(1, 64, 2), "minecraft:stone", p));
@@ -228,6 +232,17 @@ class EventBridgeTest {
 
             // 앉은 자세(Paper EntityToggleSitEvent)
             fire.put(io.papermc.paper.event.entity.EntityToggleSitEvent.class, () -> new org.domi.furnace.api.event.entity.EntityToggleSitEvent(pig, true));
+            // 몹 공격 대상(Paper Mob#setTarget 의 EntityTargetLivingEntityEvent)
+            fire.put(org.bukkit.event.entity.EntityTargetEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTargetEvent(pig, p,
+                    org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER));
+            // 체력 회복(Paper LivingEntity.heal 의 EntityRegainHealthEvent)
+            fire.put(org.bukkit.event.entity.EntityRegainHealthEvent.class, () -> new org.domi.furnace.api.event.entity.EntityRegainHealthEvent(pig, 1.0,
+                    org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC, false));
+            // 자세 바뀜(Paper Entity#setPose 의 EntityPoseChangeEvent)
+            fire.put(org.bukkit.event.entity.EntityPoseChangeEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPoseChangeEvent(pig, org.domi.furnace.api.entity.Pose.SITTING));
+            // 리소스 팩 응답(Paper PlayerResourcePackStatusEvent)
+            fire.put(org.bukkit.event.player.PlayerResourcePackStatusEvent.class, () -> new org.domi.furnace.api.event.player.PlayerResourcePackStatusEvent(p,
+                    java.util.UUID.randomUUID(), org.domi.furnace.api.net.ResourcePackStatus.DOWNLOADED));
             // 지우기 알림(Paper EntityRemoveEvent)
             fire.put(org.bukkit.event.entity.EntityRemoveEvent.class, () -> new org.domi.furnace.api.event.entity.EntityRemoveEvent(pig,
                     org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN));

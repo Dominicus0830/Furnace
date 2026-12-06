@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceKey;
 
 /**
  * 서버의 레지스트리 묶음 shim({@link RegistryAccess#SERVER}, N2b-6). 키 이름으로 {@link Registry} 를 꺼낸다 —
- * 블록·아이템·유체·소리·상태 효과·지도 표시 종류·주민 종류·직업·고양이/개구리 무늬(내장), 늑대·그림 무늬(데이터 팩, {@link NmsVariants}), 피해 형식(데이터 팩, {@link NmsDamageTypes}), 바이옴({@link NmsBiomes}), 설정된/배치된 지형지물·구조물({@link NmsWorldgen}),
+ * 블록·아이템·유체·소리·상태 효과·지도 표시 종류·주민 종류·직업·고양이/개구리 무늬(내장), 늑대·그림 무늬(데이터 팩, {@link NmsVariants}), 피해 형식(데이터 팩, {@link NmsDamageTypes}), 마법 부여(데이터 팩, {@link NmsEnchantments}), 바이옴({@link NmsBiomes}), 설정된/배치된 지형지물·구조물({@link NmsWorldgen}),
  * 그 밖의 내장 레지스트리(속성·데이터 성분·블록 엔티티 종류·청크 단계·관심 지점 — 바닐라처럼 내장 레지스트리 전부가 보인다).
  * 그 밖의 키는 비어 있다({@code registryOrThrow} 는 바닐라 문구 {@code Missing registry: …} 로 던진다).
  */
@@ -18,7 +18,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
 
     private static final java.util.List<ResourceKey<? extends Registry<?>>> KEYS = java.util.List.of(
             Registries.BLOCK, Registries.ITEM, Registries.ENTITY_TYPE, Registries.FLUID, Registries.SOUND_EVENT, Registries.MOB_EFFECT, Registries.MAP_DECORATION_TYPE,
-            Registries.VILLAGER_TYPE, Registries.VILLAGER_PROFESSION, Registries.CAT_VARIANT, Registries.FROG_VARIANT, Registries.WOLF_VARIANT, Registries.PAINTING_VARIANT, Registries.DAMAGE_TYPE,
+            Registries.VILLAGER_TYPE, Registries.VILLAGER_PROFESSION, Registries.CAT_VARIANT, Registries.FROG_VARIANT, Registries.WOLF_VARIANT, Registries.PAINTING_VARIANT, Registries.DAMAGE_TYPE, Registries.ENCHANTMENT,
             Registries.BIOME, Registries.CONFIGURED_FEATURE, Registries.PLACED_FEATURE, Registries.STRUCTURE,
             Registries.ATTRIBUTE, Registries.DATA_COMPONENT_TYPE, Registries.BLOCK_ENTITY_TYPE, Registries.CHUNK_STATUS, Registries.POINT_OF_INTEREST_TYPE);
 
@@ -41,6 +41,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:wolf_variant" -> NmsVariants.wolves();
             case "minecraft:painting_variant" -> NmsVariants.paintings();
             case "minecraft:damage_type" -> NmsDamageTypes.registry();
+            case "minecraft:enchantment" -> NmsEnchantments.registry();
             case "minecraft:worldgen/biome" -> NmsBiomes.registry();
             case "minecraft:worldgen/configured_feature" -> NmsWorldgen.configuredFeatures();
             case "minecraft:worldgen/placed_feature" -> NmsWorldgen.placedFeatures();
@@ -51,9 +52,32 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:block_entity_type" -> BuiltInRegistries.BLOCK_ENTITY_TYPE;
             case "minecraft:chunk_status" -> BuiltInRegistries.CHUNK_STATUS;
             case "minecraft:point_of_interest_type" -> BuiltInRegistries.POINT_OF_INTEREST_TYPE;
-            default -> null;
+            default -> builtIn().get(key.location().toString());
         };
         return Optional.ofNullable((Registry<E>) r);
+    }
+
+    private static volatile java.util.Map<String, Registry<?>> builtIn;
+
+    /**
+     * 위에 없는 내장 레지스트리(바닐라 서버 묶음의 STATIC 층 = BuiltInRegistries 전부): BuiltInRegistries 의 레지스트리 정적 필드를 이름으로.
+     * 손 shim 에 없는 필드(게임 이벤트 등)는 전체 껍데기가 Paper 부트스트랩으로 채운 것이라 이름으로 찾는다. 값이 빈 필드는 건너뛴다.
+     */
+    private static java.util.Map<String, Registry<?>> builtIn() {
+        var m = builtIn;
+        if (m != null) return m;
+        java.util.Map<String, Registry<?>> out = new java.util.HashMap<>();
+        for (java.lang.reflect.Field f : net.minecraft.core.registries.BuiltInRegistries.class.getFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !Registry.class.isAssignableFrom(f.getType())) continue;
+            try {
+                Registry<?> r = (Registry<?>) f.get(null);
+                if (r != null) out.putIfAbsent(r.key().location().toString(), r);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                // 필드 값이 없거나(조각이 던짐) 읽기 실패 — 그 레지스트리는 없는 것으로
+            }
+        }
+        builtIn = m = java.util.Map.copyOf(out);
+        return m;
     }
 
     @Override

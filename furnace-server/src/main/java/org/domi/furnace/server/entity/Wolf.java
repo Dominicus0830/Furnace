@@ -2,6 +2,7 @@
 // TODO: 젖어 털기 입자, 죽음 알림.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.UUID;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
@@ -281,7 +282,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
             if (isFood(held) && health() < attributeValueF(Attribute.MAX_HEALTH)) {
                 usePlayerItem(p, hand, held);
                 float nutrition = ItemTools.component(held, "minecraft:food") instanceof java.util.Map<?, ?> f && f.get("nutrition") instanceof Number n ? n.floatValue() : 1.0F;
-                heal(2.0F * nutrition);
+                heal(2.0F * nutrition, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
                 return true;
             }
             boolean dye = name.endsWith("_dye") && isOwnedBy(p);
@@ -318,7 +319,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                     setOrderedToSit(!isOrderedToSit());
                     jumping = false;
                     navigation.stop();
-                    setTarget(null);
+                    setTarget(null, TargetReason.FORGOT_TARGET, true);
                     return true;
                 }
                 return handled;

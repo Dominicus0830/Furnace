@@ -882,6 +882,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public Object entityEditNow(org.domi.furnace.api.entity.Entity entity, EntityEdit edit) {
         if (entity instanceof PlayerHandle ph) {
+            if (edit instanceof EntityEdit.GetRandom) {   // 주인 검사(entityNow) 뒤 서버 플레이어 난수 그대로
+                return new ServerEntityRandom(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class).random());
+            }
             if (!(edit instanceof EntityEdit.SaveWithoutId)) throw new IllegalArgumentException("not supported for a player: " + edit);
             var tag = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
             tag.tags().remove("SelectedItem");   // /data 비교용으로 붙이는 키 — 바닐라 Player#saveWithoutId 에는 없다
@@ -942,12 +945,28 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.AnimateHurt h -> applySetter(e, h);
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), e.level().gameTime());   // 월드 안: 그 월드의 지금 시간
             case EntityEdit.SitPose sp -> sitPose(e, sp);
+            case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> {
                 return setData(e, e.type().name(), d);   // 바뀌었는가(같은 값이면 바닐라처럼 아무것도 안 하고 거짓)
             }
             case EntityEdit.GetField g -> {
                 return readField(e, g.field());
             }
+            case EntityEdit.GetNamedField g -> {
+                return NamedEntityFields.read(e, g.key());
+            }
+            case EntityEdit.GetRandom g -> {
+                return new ServerEntityRandom(e.random());
+            }
+            case EntityEdit.OnBrain b -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob with a brain: " + e);
+                return BrainBridge.apply(mob, b.edit());
+            }
+            case EntityEdit.OnNav n -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
+                return NavBridge.apply(mob, n.edit());
+            }
+            case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.SetField f -> applySetter(e, f);
             case EntityEdit.SetDataFlag f -> {
                 var d = e.entityData();
@@ -1088,6 +1107,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public void setNoAi(boolean noAi) {
             check();
             mob.setNoAi(noAi);
+        }
+
+        @Override
+        public boolean setTarget(java.util.UUID target, boolean plain, org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason reason,
+                                 boolean fireEvent) {
+            check();
+            org.domi.furnace.server.entity.Targetable t = null;
+            if (target != null) {
+                var e = mob.level().entities().get(target);
+                if (e instanceof org.domi.furnace.server.entity.Targetable te && !e.isRemoved()) t = te;
+                else t = mob.level().playerByUuid(target);
+                if (t == null) throw new IllegalArgumentException("no living entity " + target + " in the mob's level");
+            }
+            return plain ? mob.setTarget(t) : mob.setTarget(t, reason, fireEvent);
         }
 
         @Override
@@ -1409,6 +1442,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.StopUsingItem u -> living(e, "stopUsingItem").stopUsingItem();
             case EntityEdit.AnimateHurt h -> living(e, "animateHurt").animateHurt();
             case EntityEdit.SetField f -> writeField(e, f);
+            case EntityEdit.SetNamedField f -> NamedEntityFields.write(e, f.key(), f.value());
             default -> throw new IllegalArgumentException("not a setter: " + op);
         }
     }
@@ -1655,6 +1689,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityOp.EntityId r -> {
                 if (!first) throw new IllegalArgumentException("EntityId must be in the leading ops");
             }
+            case EntityOp.RandomState r -> ServerEntityRandom.restore(e, r);
             case EntityOp.SetPersistentData p -> e.replacePersistentData(ApiNbt.toServer(p.values()));
             case EntityOp.Load l -> e.load((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(l.tag())));
             case EntityOp.AbsMoveTo m -> e.absMoveTo(m.x(), m.y(), m.z(), m.yRot(), m.xRot());
@@ -1673,8 +1708,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.StopUsingItem u -> applySetter(e, u);
             case EntityEdit.AnimateHurt h -> applySetter(e, h);
             case EntityEdit.SetField f -> applySetter(e, f);
+            case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), c.gameTime());   // 재생: 부른 때 월드의 시간(샌드박스 시간은 0)
             case EntityEdit.SitPose sp -> sitPose(e, sp);
+            case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> setData(e, id, d);
             case EntityOp.GoalPin g -> goalOp(e, g);
             case EntityOp.GoalCreate g -> goalOp(e, g);
@@ -1946,6 +1983,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
 
         @Override
+        public synchronized Object namedField(String key) {
+            rethrowIfFailed();
+            return NamedEntityFields.read(entity, key);
+        }
+
+        @Override
+        public synchronized ChunkInternals.EntityRandomView random() {
+            rethrowIfFailed();
+            return new ServerEntityRandom(entity.random());
+        }
+
+        @Override
         public synchronized org.domi.furnace.api.persistence.PersistentDataView persistentData() {
             rethrowIfFailed();
             return NbtPersistentData.snapshot(entity.persistentData(false));
@@ -2070,6 +2119,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public synchronized float[] dimensions() {
             rethrowIfFailed();
             return new float[] {entity.bbWidth(), entity.bbHeight(), entity.eyeHeight()};
+        }
+
+        @Override
+        public synchronized org.domi.furnace.api.world.Aabb boundingBox() {
+            rethrowIfFailed();
+            return ApiBoxes.of(entity.boundingBox());
         }
 
         @Override
@@ -2322,10 +2377,27 @@ final class ChunkInternalsImpl implements ChunkInternals {
         try (var menuHeld = p.menuLock().hold()) {
             var m = containerId == -1 ? p.containerMenu() : openMenu(p, containerId);
             if (m == null) throw new IllegalArgumentException("containerMenu: the player has no menu yet: " + p.name());
-            int[] idx = new int[m.slots.size()];
-            for (int i = 0; i < idx.length; i++) idx[i] = playerInventoryIndex(m.slots.get(i));
+            int n = m.slots.size();
+            int[] idx = new int[n], group = new int[n], inGroup = new int[n];
+            var seen = new java.util.ArrayList<org.domi.furnace.server.menu.Container>();
+            for (int i = 0; i < n; i++) {
+                var s = m.slots.get(i);
+                idx[i] = playerInventoryIndex(s);
+                if (idx[i] >= 0) {
+                    group[i] = inGroup[i] = -1;
+                    continue;
+                }
+                int g = -1;
+                for (int k = 0; k < seen.size() && g < 0; k++) if (seen.get(k) == s.container) g = k;   // 같은 객체(바닐라 Container 는 equals 를 재정의하지 않는다)
+                if (g < 0) {
+                    g = seen.size();
+                    seen.add(s.container);
+                }
+                group[i] = g;
+                inGroup[i] = s.containerIndex();
+            }
             String type = m instanceof org.domi.furnace.server.menu.InventoryMenu ? null : m.menuType();
-            return new MenuLook(m.containerId, type, m.getStateId(), apiItem(m.getCarried()), idx);
+            return new MenuLook(m.containerId, type, m.getStateId(), apiItem(m.getCarried()), idx, group, inGroup);
         }
     }
 
@@ -2338,31 +2410,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var m = containerId == 0 ? p.inventoryMenu() : p.containerMenu();   // 인벤토리 창은 다른 창이 열려 있어도 있다
         if (m == null || m.containerId != containerId) throw new IllegalStateException("the window " + containerId + " is no longer open");
         return m;
-    }
-
-    @Override
-    public org.domi.furnace.api.item.ItemStack menuSlotNow(org.domi.furnace.api.entity.Player player, int containerId, int slot) {
-        var p = serverPlayer(player, "AbstractContainerMenu#getSlot");
-        try (var menuHeld = p.menuLock().hold()) {
-            var m = openMenu(p, containerId);
-            var s = m.slots.get(slot);   // 범위 밖이면 IndexOutOfBoundsException
-            return apiItem(playerInventoryIndex(s) >= 0 ? s.getItem() : m.remoteSlot(slot));
-        }
-    }
-
-    @Override
-    public boolean replaceMenuSlotNow(org.domi.furnace.api.entity.Player player, int containerId, int slot, org.domi.furnace.api.item.ItemStack expect,
-                                      org.domi.furnace.api.item.ItemStack now) {
-        var p = serverPlayer(player, "Slot#set");
-        int ws;
-        try (var menuHeld = p.menuLock().hold()) {
-            var s = openMenu(p, containerId).slots.get(slot);
-            int idx = playerInventoryIndex(s);
-            if (idx < 0) throw new UnsupportedOperationException("slot " + slot + " of window " + containerId
-                    + " belongs to the container of the window, which only the thread that owns it may change");
-            ws = org.domi.furnace.server.entity.PlayerInventory.windowSlot(idx);
-        }
-        return replaceSlotNow(player, ws, expect, now);
     }
 
     @Override
@@ -2726,6 +2773,25 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public double[] collisionBoxes(int state, PlacementLevel level, int x, int y, int z) {
+        checkState(state);
+        return BlockStateInternalsImpl.boxes(PlacementBridge.collisionShape(state, level, x, y, z));
+    }
+
+    @Override
+    public boolean collisionFullBlock(int state, PlacementLevel level, int x, int y, int z) {
+        checkState(state);
+        return !org.domi.furnace.server.block.Shape.differs(org.domi.furnace.server.block.Shape.BLOCK, PlacementBridge.collisionShape(state, level, x, y, z));
+    }
+
+    @Override
+    public boolean isFaceSturdy(int state, PlacementLevel level, int x, int y, int z, int dir, int type) {
+        checkState(state);
+        if (dir < 0 || dir > 5 || type < 0 || type > 2) throw new IllegalArgumentException("direction " + dir + ", support type " + type);
+        return PlacementBridge.isFaceSturdy(state, level, x, y, z, dir, type);
+    }
+
+    @Override
     public org.domi.furnace.api.nbt.NbtCompound normalizeBlockEntityNbt(int stateId, org.domi.furnace.api.nbt.NbtCompound tag) {
         checkState(stateId);
         var be = detachedBlockEntity(stateId, new Pos(0, 0, 0), tag);
@@ -2863,6 +2929,588 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return new UnsupportedOperationException(prefix + ": the entity is not in a world yet (it was made with EntityType#create and not added) - add it to a world first: " + e.type());
             }
             return new IllegalArgumentException(prefix + ": " + e);
+        }
+    }
+
+    /**
+     * 호환 {@code Entity.random} 보기: 서버 엔티티의 난수 객체를 그대로 돌린다(사본이 아니라 호출 순서·수열이 바닐라와 같다).
+     * 엔티티 난수는 바닐라처럼 {@code org.domi.furnace.server.block.LegacyRandomSource} 다(씨앗 있는 생성·플레이어 포함). 부르는 쪽(호환)이 주인 스레드·세션 잠금을 지킨다.
+     */
+    static final class ServerEntityRandom implements ChunkInternals.EntityRandomView {
+        private final org.domi.furnace.server.block.RandomSource r;
+
+        ServerEntityRandom(org.domi.furnace.server.block.RandomSource r) { this.r = r; }
+
+        @Override public int nextInt() { return r.nextInt(); }
+        @Override public int nextInt(int bound) { return r.nextInt(bound); }
+        @Override public long nextLong() { return r.nextLong(); }
+        @Override public float nextFloat() { return r.nextFloat(); }
+        @Override public double nextDouble() { return r.nextDouble(); }
+        @Override public boolean nextBoolean() { return r.nextBoolean(); }
+        @Override public double nextGaussian() { return r.nextGaussian(); }
+
+        @Override
+        public void setSeed(long seed) { legacy(r).setSeed(seed); }
+
+        @Override
+        public ChunkInternals.EntityOp.RandomState state() {
+            org.domi.furnace.server.block.LegacyRandomSource l = legacy(r);
+            return new ChunkInternals.EntityOp.RandomState(l.rawState(), l.gaussianPending(), l.pendingGaussian());
+        }
+
+        /** 기록한 상태로 맞춘다(월드 밖에서 돌린 난수를 넣은 엔티티에 잇는다). */
+        static void restore(org.domi.furnace.server.entity.Entity e, ChunkInternals.EntityOp.RandomState s) { legacy(e.random()).restoreState(s.raw(), s.haveGaussian(), s.gaussian()); }
+
+        private static org.domi.furnace.server.block.LegacyRandomSource legacy(org.domi.furnace.server.block.RandomSource r) {
+            if (r instanceof org.domi.furnace.server.block.LegacyRandomSource l) return l;
+            throw new IllegalStateException("entity random is not a legacy random source: " + r.getClass().getName());
+        }
+    }
+
+    /**
+     * 호환 {@code LivingEntity.brain}(NMS {@code Brain}) 의 서버 쪽: 서버 몹 두뇌의 같은 이름 메서드를 중립 값({@link ChunkInternals.BrainValue})으로 부른다.
+     * 주인 스레드에서만(entityEditNow 가 검사한 뒤).
+     */
+    // 플러그인이 NMS 두뇌에 넣은 행동(바닐라 BehaviorControl)을 서버 두뇌 자리에 끼우는 어댑터. 두뇌 틱(소유 region 스레드)에서 바닐라 행동과 같은 순서로 불린다.
+    // 같은 플러그인 객체는 같은 행동(equals 가 그 객체의 정체성) — 여러 활동에 넣어도 상태를 함께 쓴다. 예외를 던지면 로그 한 번 남기고 두뇌에서 뗀다.
+    static final class ForeignBehaviorAdapter implements org.domi.furnace.server.entity.ai.behavior.BehaviorControl<org.domi.furnace.server.entity.Mob> {
+        final ChunkInternals.ForeignBehavior behavior;
+        private boolean broken;
+
+        ForeignBehaviorAdapter(ChunkInternals.ForeignBehavior behavior) { this.behavior = behavior; }
+
+        private void fail(String where, Throwable t, org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Mob mob) {
+            if (broken) return;
+            broken = true;
+            org.slf4j.LoggerFactory.getLogger(ForeignBehaviorAdapter.class).warn(org.domi.furnace.server.i18n.Lang.t("plugin.nms-brain-behavior-threw", name(), where), t);
+            @SuppressWarnings("unchecked") org.domi.furnace.server.entity.ai.brain.Brain<org.domi.furnace.server.entity.Mob> b = (org.domi.furnace.server.entity.ai.brain.Brain<org.domi.furnace.server.entity.Mob>) mob.getBrain();
+            b.removeBehaviors((a, x) -> x.equals(this), level, mob);
+        }
+
+        private String name() {
+            try {
+                return behavior.debugString();
+            } catch (Throwable t) {
+                return behavior.getClass().getName();
+            }
+        }
+
+        @Override
+        public Status getStatus() {
+            if (broken) return Status.STOPPED;
+            try {
+                return behavior.running() ? Status.RUNNING : Status.STOPPED;
+            } catch (Throwable t) {
+                broken = true;   // 두뇌 순회 중이라 여기서 떼지 않는다 — 다음 tryStart·tickOrStop 이 뗀다
+                org.slf4j.LoggerFactory.getLogger(ForeignBehaviorAdapter.class).warn(org.domi.furnace.server.i18n.Lang.t("plugin.nms-brain-behavior-threw", name(), "getStatus"), t);
+                return Status.STOPPED;
+            }
+        }
+
+        @Override
+        public boolean tryStart(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Mob entity, long gameTime) {
+            if (broken) {
+                detach(level, entity);
+                return false;
+            }
+            try {
+                return behavior.tryStart(gameTime);
+            } catch (Throwable t) {
+                fail("tryStart", t, level, entity);
+                return false;
+            }
+        }
+
+        @Override
+        public void tickOrStop(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Mob entity, long gameTime) {
+            if (broken) {
+                detach(level, entity);
+                return;
+            }
+            try {
+                behavior.tickOrStop(gameTime);
+            } catch (Throwable t) {
+                fail("tickOrStop", t, level, entity);
+            }
+        }
+
+        @Override
+        public void doStop(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Mob entity, long gameTime) {
+            if (broken) return;
+            try {
+                behavior.doStop(gameTime);
+            } catch (Throwable t) {
+                fail("doStop", t, level, entity);
+            }
+        }
+
+        private void detach(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Mob mob) {
+            @SuppressWarnings("unchecked") org.domi.furnace.server.entity.ai.brain.Brain<org.domi.furnace.server.entity.Mob> b = (org.domi.furnace.server.entity.ai.brain.Brain<org.domi.furnace.server.entity.Mob>) mob.getBrain();
+            b.removeBehaviors((a, x) -> x.equals(this), level, mob);
+        }
+
+        @Override
+        public String debugString() { return name(); }
+
+        @Override
+        public boolean equals(Object o) { return o instanceof ForeignBehaviorAdapter f && f.behavior == behavior; }
+
+        @Override
+        public int hashCode() { return System.identityHashCode(behavior); }
+    }
+
+    /** 몹 길찾기 조작(NavEdit — 호환 {@code Mob.navigation}): 서버 몹의 지금 길찾기 객체(바닐라 navigation 필드)에서. */
+    static final class NavBridge {
+        private NavBridge() {}
+
+        static Object apply(org.domi.furnace.server.entity.Mob mob, ChunkInternals.NavEdit edit) {
+            var nav = mob.navigationField();
+            if (nav == null) throw new IllegalArgumentException("mob has no navigation: " + mob.type().name());
+            var ground = nav instanceof org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation g ? g : null;
+            switch (edit) {
+                case ChunkInternals.NavEdit.Kind k -> {
+                    return switch (nav) {
+                        case org.domi.furnace.server.entity.ai.navigation.WallClimberNavigation w -> "wall_climber";
+                        case org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation g -> "ground";
+                        case org.domi.furnace.server.entity.ai.navigation.FlyingPathNavigation f -> "flying";
+                        case org.domi.furnace.server.entity.ai.navigation.WaterBoundPathNavigation w -> "water";
+                        case org.domi.furnace.server.entity.ai.navigation.AmphibiousPathNavigation a -> "amphibious";
+                        default -> throw new IllegalArgumentException("navigation kind " + nav.getClass().getSimpleName());
+                    };
+                }
+                case ChunkInternals.NavEdit.MoveTo m -> { return nav.moveTo(m.x(), m.y(), m.z(), m.accuracy(), m.speed()); }
+                case ChunkInternals.NavEdit.MoveToEntity m -> { return nav.moveTo(target(mob, m.target()), m.speed()); }
+                case ChunkInternals.NavEdit.MoveToPath m -> { return nav.moveTo(fromValue(m.path()), m.speed()); }
+                case ChunkInternals.NavEdit.CreatePath c -> {
+                    var targets = c.targets().stream().map(p -> new org.domi.furnace.server.block.Pos(p.x(), p.y(), p.z())).toList();
+                    return toValue(switch (c.form()) {
+                        case 0 -> nav.createPath(targets.get(0), c.accuracy());
+                        case 1 -> nav.createPath(targets.get(0), c.range(), c.accuracy());
+                        case 2 -> nav.createPath(new java.util.LinkedHashSet<>(targets), c.accuracy());
+                        default -> throw new IllegalArgumentException("createPath form " + c.form());
+                    });
+                }
+                case ChunkInternals.NavEdit.CreatePathToEntity c -> { return toValue(nav.createPath(target(mob, c.target()), c.accuracy())); }
+                case ChunkInternals.NavEdit.GetPath g -> { return toValue(nav.getPath()); }
+                case ChunkInternals.NavEdit.Run r -> {
+                    switch (r.what()) {
+                        case "stop" -> nav.stop();
+                        case "tick" -> nav.tick();
+                        case "recomputePath" -> nav.recomputePath();
+                        case "resetMaxVisitedNodesMultiplier" -> nav.resetMaxVisitedNodesMultiplier();
+                        default -> throw new IllegalArgumentException("navigation run " + r.what());
+                    }
+                    return null;
+                }
+                case ChunkInternals.NavEdit.Test t -> {
+                    return switch (t.what()) {
+                        case "isDone" -> nav.isDone();
+                        case "isInProgress" -> nav.isInProgress();
+                        case "canFloat" -> nav.canFloat();
+                        case "isStuck" -> nav.isStuck();
+                        case "canOpenDoors" -> nav.getNodeEvaluator().canOpenDoors();   // 땅·날기(바닐라는 둘 다 길찾기 평가기의 값)
+                        case "canPassDoors" -> nav.getNodeEvaluator().canPassDoors();
+                        default -> throw new IllegalArgumentException("navigation test " + t.what());
+                    };
+                }
+                case ChunkInternals.NavEdit.SetFlag f -> {
+                    switch (f.what()) {
+                        case "setCanFloat" -> nav.setCanFloat(f.value());
+                        case "setCanOpenDoors" -> nav.getNodeEvaluator().setCanOpenDoors(f.value());
+                        case "setCanPassDoors" -> nav.getNodeEvaluator().setCanPassDoors(f.value());
+                        case "setAvoidSun" -> groundOnly(ground, f.what()).setAvoidSun(f.value());
+                        case "setCanWalkOverFences" -> groundOnly(ground, f.what()).setCanWalkOverFences(f.value());
+                        default -> throw new IllegalArgumentException("navigation flag " + f.what());
+                    }
+                    return null;
+                }
+                case ChunkInternals.NavEdit.SetNumber n -> {
+                    switch (n.what()) {
+                        case "setSpeedModifier" -> nav.setSpeedModifier(n.value());
+                        case "setMaxVisitedNodesMultiplier" -> nav.setMaxVisitedNodesMultiplier((float) n.value());
+                        default -> throw new IllegalArgumentException("navigation number " + n.what());
+                    }
+                    return null;
+                }
+                case ChunkInternals.NavEdit.Get g -> {
+                    return switch (g.what()) {
+                        case "getTargetPos" -> {
+                            var p = nav.getTargetPos();
+                            yield p == null ? null : new org.domi.furnace.api.world.BlockPos(p.x(), p.y(), p.z());
+                        }
+                        case "getMaxDistanceToWaypoint" -> nav.getMaxDistanceToWaypoint();
+                        // 바닐라 getNavigation 의 첫 줄: 조종하는 탈것이 몹이면 그 몹의 길찾기
+                        case "controlledMobVehicle" -> mob.getControlledVehicle() instanceof org.domi.furnace.server.entity.Mob v ? v.uuid() : null;
+                        default -> throw new IllegalArgumentException("navigation get " + g.what());
+                    };
+                }
+                case ChunkInternals.NavEdit.TestPos t -> {
+                    var p = new org.domi.furnace.server.block.Pos(t.pos().x(), t.pos().y(), t.pos().z());
+                    return switch (t.what()) {
+                        case "isStableDestination" -> nav.isStableDestination(p);
+                        case "shouldRecomputePath" -> nav.shouldRecomputePath(p);
+                        default -> throw new IllegalArgumentException("navigation test " + t.what());
+                    };
+                }
+            }
+        }
+
+        private static org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation groundOnly(org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation g, String what) {
+            if (g == null) throw new IllegalArgumentException(what + " needs a ground navigation");
+            return g;
+        }
+
+        private static org.domi.furnace.server.entity.Targetable target(org.domi.furnace.server.entity.Mob mob, java.util.UUID id) {
+            var e = mob.level().entities().get(id);
+            if (e instanceof org.domi.furnace.server.entity.Targetable t && !e.isRemoved()) return t;
+            var p = mob.level().playerByUuid(id);
+            if (p == null) throw new IllegalArgumentException("no entity " + id + " in the mob's level");
+            return p;
+        }
+
+        /** 서버 길 → 값(노드는 사본, token 은 그 길 객체). */
+        static ChunkInternals.PathValue toValue(org.domi.furnace.server.entity.ai.navigation.Path p) {
+            if (p == null) return null;
+            var nodes = new java.util.ArrayList<ChunkInternals.PathNode>(p.getNodeCount());
+            for (int i = 0; i < p.getNodeCount(); i++) {
+                var n = p.getNode(i);
+                nodes.add(new ChunkInternals.PathNode(n.x, n.y, n.z, n.walkedDistance, n.costMalus, n.closed, n.type.ordinal(), n.g, n.h, n.f));
+            }
+            var t = p.getTarget();
+            return new ChunkInternals.PathValue(p, nodes, new org.domi.furnace.api.world.BlockPos(t.x(), t.y(), t.z()), p.canReach(), p.getNextNodeIndex());
+        }
+
+        /** 값 → 서버 길: 서버가 준 길(token)이면 그 객체(다음 노드 번호만 맞춘다), 아니면 노드로 새 길. */
+        static org.domi.furnace.server.entity.ai.navigation.Path fromValue(ChunkInternals.PathValue v) {
+            if (v == null) return null;
+            if (v.token() instanceof org.domi.furnace.server.entity.ai.navigation.Path p && p.getNodeCount() == v.nodes().size()) {
+                p.setNextNodeIndex(v.nextNodeIndex());
+                return p;
+            }
+            var types = org.domi.furnace.server.entity.ai.navigation.PathType.values();
+            var nodes = new java.util.ArrayList<org.domi.furnace.server.entity.ai.navigation.Node>(v.nodes().size());
+            for (var n : v.nodes()) {
+                var s = new org.domi.furnace.server.entity.ai.navigation.Node(n.x(), n.y(), n.z());
+                s.walkedDistance = n.walkedDistance();
+                s.costMalus = n.costMalus();
+                s.closed = n.closed();
+                s.type = types[n.type()];
+                s.g = n.g();
+                s.h = n.h();
+                s.f = n.f();
+                nodes.add(s);
+            }
+            var p = new org.domi.furnace.server.entity.ai.navigation.Path(nodes, new org.domi.furnace.server.block.Pos(v.target().x(), v.target().y(), v.target().z()), v.reached());
+            p.setNextNodeIndex(v.nextNodeIndex());
+            return p;
+        }
+    }
+
+    static final class BrainBridge {
+        private BrainBridge() {}
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        static Object apply(org.domi.furnace.server.entity.Mob mob, ChunkInternals.BrainEdit edit) {
+            var brain = (org.domi.furnace.server.entity.ai.brain.Brain<org.domi.furnace.server.entity.Mob>) mob.getBrain();
+            switch (edit) {
+                case ChunkInternals.BrainEdit.GetMemory g -> {
+                    var t = memory(g.memory());
+                    if (t == null || !brain.memoryEntries().containsKey(t)) return null;
+                    var v = brain.memoryValue(t);
+                    if (v == null) return new ChunkInternals.BrainSlot(false, null, 0L);
+                    return new ChunkInternals.BrainSlot(true, toNeutral(BrainValues.shape(t), v.getValue()), v.getTimeToLive());
+                }
+                case ChunkInternals.BrainEdit.SetMemory m -> {
+                    var t = memory(m.memory());
+                    if (t == null || !brain.memoryEntries().containsKey(t)) return null;   // 바닐라 setMemoryInternal: 등록 안 된 기억은 그대로
+                    brain.setMemoryRaw(t, fromNeutral(mob, BrainValues.shape(t), m.value()), m.ttl());
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.ClearMemories c -> {
+                    brain.clearMemories();
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.MemoryNames n -> {
+                    List<String> out = new java.util.ArrayList<>();
+                    for (var t : brain.memoryEntries().keySet()) out.add(t.toString());
+                    return List.copyOf(out);
+                }
+                case ChunkInternals.BrainEdit.GetActivities a -> {
+                    return new ChunkInternals.BrainActivities(keys(brain.getActiveActivities()), keys(brain.coreActivities()), brain.defaultActivity().key());
+                }
+                case ChunkInternals.BrainEdit.AddActivity a -> {
+                    var act = activity(a.activity());
+                    java.util.Set<java.util.Map.Entry<org.domi.furnace.server.entity.ai.brain.MemoryModuleType<?>, org.domi.furnace.server.entity.ai.brain.MemoryStatus>> cond =
+                            new java.util.HashSet<>();
+                    for (var e : a.conditions().entrySet()) {
+                        cond.add(java.util.Map.entry(knownMemory(e.getKey()), org.domi.furnace.server.entity.ai.brain.MemoryStatus.valueOf(e.getValue())));
+                    }
+                    java.util.Set<org.domi.furnace.server.entity.ai.brain.MemoryModuleType<?>> erase = new java.util.HashSet<>();
+                    for (String m : a.eraseWhenStopped()) erase.add(knownMemory(m));
+                    List<java.util.Map.Entry<Integer, org.domi.furnace.server.entity.ai.behavior.BehaviorControl<? super org.domi.furnace.server.entity.Mob>>> list =
+                            new java.util.ArrayList<>();
+                    for (var b : a.behaviors()) list.add(java.util.Map.entry(b.priority(), new ForeignBehaviorAdapter(b.behavior())));
+                    brain.outsideTick(() -> brain.addActivityAndRemoveMemoriesWhenStopped(act, list, cond, erase));
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.RemoveAllBehaviors r -> {
+                    brain.removeAllBehaviors();
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.RunningBehaviors r -> {
+                    List<Object> out = new java.util.ArrayList<>();
+                    for (var b : brain.getRunningBehaviors()) {
+                        out.add(b instanceof ForeignBehaviorAdapter f ? f.behavior : new ChunkInternals.ServerBehavior(b, b.debugString()));
+                    }
+                    return out;
+                }
+                case ChunkInternals.BrainEdit.OnServerBehavior o -> {
+                    var b = (org.domi.furnace.server.entity.ai.behavior.BehaviorControl<org.domi.furnace.server.entity.Mob>) o.token();
+                    return switch (o.op()) {
+                        case STATUS -> b.getStatus() == org.domi.furnace.server.entity.ai.behavior.BehaviorControl.Status.RUNNING;
+                        case TRY_START -> b.tryStart(mob.level(), mob, o.gameTime());
+                        case TICK_OR_STOP -> {
+                            b.tickOrStop(mob.level(), mob, o.gameTime());
+                            yield null;
+                        }
+                        case DO_STOP -> {
+                            b.doStop(mob.level(), mob, o.gameTime());
+                            yield null;
+                        }
+                    };
+                }
+                case ChunkInternals.BrainEdit.Tick t -> {
+                    brain.tick(mob.level(), mob);
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.StopAll t -> {
+                    brain.stopAll(mob.level(), mob);
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.GetSchedule g -> {
+                    return scheduleValue(brain.getSchedule());
+                }
+                case ChunkInternals.BrainEdit.SetSchedule ss -> {
+                    brain.setSchedule(schedule(ss.schedule()));
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.Save sv -> {
+                    return ApiNbt.toApi(brain.save());
+                }
+                case ChunkInternals.BrainEdit.SensorNames sn -> {
+                    return List.copyOf(brain.vanillaSensorKeys());
+                }
+                case ChunkInternals.BrainEdit.Targetable t -> {
+                    if (!(BrainValues.find(mob, t.target()) instanceof org.domi.furnace.server.entity.Targetable target)) return false;
+                    return switch (t.test()) {
+                        case TARGETABLE -> org.domi.furnace.server.entity.ai.brain.Sensor.isEntityTargetable(mob, target);
+                        case ATTACKABLE -> org.domi.furnace.server.entity.ai.brain.Sensor.isEntityAttackable(mob, target);
+                        case ATTACKABLE_IGNORING_LINE_OF_SIGHT -> org.domi.furnace.server.entity.ai.brain.Sensor.isEntityAttackableIgnoringLineOfSight(mob, target);
+                    };
+                }
+                case ChunkInternals.BrainEdit.SetActivity a -> {
+                    List<org.domi.furnace.server.entity.ai.brain.Activity> acts = new java.util.ArrayList<>();
+                    for (String k : a.activities()) acts.add(activity(k));
+                    switch (a.op()) {
+                        case IF_POSSIBLE -> brain.setActiveActivityIfPossible(one(acts));
+                        case FIRST_VALID -> brain.setActiveActivityToFirstValid(acts);
+                        case USE_DEFAULT -> brain.useDefaultActivity();
+                        case SET_DEFAULT -> brain.setDefaultActivity(one(acts));
+                        case SET_CORE -> brain.setCoreActivities(new java.util.LinkedHashSet<>(acts));
+                        case FROM_SCHEDULE -> brain.updateActivityFromSchedule(a.dayTime(), a.gameTime());
+                    }
+                    return null;
+                }
+            }
+        }
+
+        private static org.domi.furnace.server.entity.ai.brain.MemoryModuleType<?> knownMemory(String key) {
+            var t = memory(key);
+            if (t == null) throw new IllegalArgumentException("no such memory in this version: " + key);
+            return t;
+        }
+
+        /** 바닐라 등록 일정 네 개(Schedule.EMPTY·SIMPLE·VILLAGER_BABY·VILLAGER_DEFAULT)와 그 등록 이름. */
+        private static final List<java.util.Map.Entry<String, org.domi.furnace.server.entity.ai.brain.Schedule>> SCHEDULES = List.of(
+                java.util.Map.entry("empty", org.domi.furnace.server.entity.ai.brain.Schedule.EMPTY),
+                java.util.Map.entry("simple", org.domi.furnace.server.entity.ai.brain.Schedule.SIMPLE),
+                java.util.Map.entry("villager_baby", org.domi.furnace.server.entity.ai.brain.Schedule.VILLAGER_BABY),
+                java.util.Map.entry("villager_default", org.domi.furnace.server.entity.ai.brain.Schedule.VILLAGER_DEFAULT));
+
+        /** 서버 일정 → 중립: 등록 일정이면 이름, 아니면 하루 24000 틱의 활동이 바뀌는 자리(getActivityAt 과 같은 일정). */
+        static ChunkInternals.ScheduleValue scheduleValue(org.domi.furnace.server.entity.ai.brain.Schedule s) {
+            for (var e : SCHEDULES) if (e.getValue() == s) return new ChunkInternals.ScheduleValue(e.getKey(), null);
+            List<ChunkInternals.ScheduleChange> out = new java.util.ArrayList<>();
+            org.domi.furnace.server.entity.ai.brain.Activity last = null;
+            for (int t = 0; t < 24000; t++) {
+                var a = s.getActivityAt(t);
+                if (a != last) out.add(new ChunkInternals.ScheduleChange(t, a.key()));
+                last = a;
+            }
+            return new ChunkInternals.ScheduleValue(null, out);
+        }
+
+        static org.domi.furnace.server.entity.ai.brain.Schedule schedule(ChunkInternals.ScheduleValue v) {
+            if (v.key() != null) {
+                for (var e : SCHEDULES) if (e.getKey().equals(v.key())) return e.getValue();
+                throw new IllegalArgumentException("no such schedule in this version: " + v.key());
+            }
+            var b = org.domi.furnace.server.entity.ai.brain.Schedule.builder();
+            for (var c : v.changes()) b.changeActivityAt(c.tick(), activity(c.activity()));
+            return b.build();
+        }
+
+        private static org.domi.furnace.server.entity.ai.brain.Activity one(List<org.domi.furnace.server.entity.ai.brain.Activity> acts) {
+            if (acts.size() != 1) throw new IllegalArgumentException("one activity expected: " + acts);
+            return acts.get(0);
+        }
+
+        private static List<String> keys(java.util.Set<org.domi.furnace.server.entity.ai.brain.Activity> set) {
+            List<String> out = new java.util.ArrayList<>(set.size());
+            for (var a : set) out.add(a.key());
+            return List.copyOf(out);
+        }
+
+        private static org.domi.furnace.server.entity.ai.brain.MemoryModuleType<?> memory(String key) {
+            return key.startsWith("minecraft:") ? org.domi.furnace.server.entity.ai.brain.MemoryModuleType.byName(key.substring("minecraft:".length())) : null;
+        }
+
+        private static org.domi.furnace.server.entity.ai.brain.Activity activity(String key) {
+            var a = org.domi.furnace.server.entity.ai.brain.Activity.byKey(key);
+            if (a == null) throw new IllegalArgumentException("no such activity in this version: " + key);
+            return a;
+        }
+
+        // ---------------------------------------------------------------- 서버 값 → 중립
+
+        static Object toNeutral(BrainValues.Shape s, Object v) {
+            return switch (s.kind()) {
+                case FLAG -> new ChunkInternals.BrainValue.Flag();
+                case BOOLEAN, INTEGER, LONG, UUID -> v;
+                case UUID_LIST -> List.copyOf((java.util.Collection<java.util.UUID>) v);
+                case ENTITY -> new ChunkInternals.BrainValue.EntityRef(BrainValues.uuidOf(v));
+                case ENTITY_LIST -> new ChunkInternals.BrainValue.Entities(uuids((java.util.Collection<?>) v), null);
+                case VISIBLE_ENTITIES -> {
+                    var n = (org.domi.furnace.server.entity.ai.brain.NearestVisibleLivingEntities) v;
+                    List<Object> visible = new java.util.ArrayList<>();
+                    n.findAll(t -> true).forEach(visible::add);
+                    yield new ChunkInternals.BrainValue.Entities(uuids(n.nearby()), uuids(visible));
+                }
+                case BLOCK_POS -> pos((Pos) v);
+                case GLOBAL_POS -> globalPos((org.domi.furnace.server.entity.ai.brain.GlobalPos) v);
+                case GLOBAL_POS_LIST, GLOBAL_POS_SET -> {
+                    List<ChunkInternals.BrainValue.GlobalPos> out = new java.util.ArrayList<>();
+                    for (Object o : (java.util.Collection<?>) v) out.add(globalPos((org.domi.furnace.server.entity.ai.brain.GlobalPos) o));
+                    yield new ChunkInternals.BrainValue.GlobalPositions(out, s.kind() == BrainValues.Kind.GLOBAL_POS_SET);
+                }
+                case WALK_TARGET -> {
+                    var w = (org.domi.furnace.server.entity.ai.brain.WalkTarget) v;
+                    yield new ChunkInternals.BrainValue.Walk(tracker(w.getTarget()), w.getSpeedModifier(), w.getCloseEnoughDist());
+                }
+                case LOOK_TARGET -> tracker((org.domi.furnace.server.entity.ai.brain.PositionTracker) v);
+                case OPAQUE -> new ChunkInternals.BrainValue.Opaque(v.getClass().getSimpleName());
+            };
+        }
+
+        private static List<java.util.UUID> uuids(java.util.Collection<?> c) {
+            List<java.util.UUID> out = new java.util.ArrayList<>(c.size());
+            for (Object o : c) out.add(BrainValues.uuidOf(o));
+            return out;
+        }
+
+        private static ChunkInternals.BrainValue.Pos pos(Pos p) { return new ChunkInternals.BrainValue.Pos(p.x(), p.y(), p.z()); }
+
+        private static ChunkInternals.BrainValue.GlobalPos globalPos(org.domi.furnace.server.entity.ai.brain.GlobalPos g) {
+            return new ChunkInternals.BrainValue.GlobalPos(g.dimension(), g.pos().x(), g.pos().y(), g.pos().z());
+        }
+
+        private static ChunkInternals.BrainValue.Tracker tracker(org.domi.furnace.server.entity.ai.brain.PositionTracker t) {
+            double[] at = t.currentPosition();
+            return switch (t) {
+                case org.domi.furnace.server.entity.ai.brain.EntityTracker e -> new ChunkInternals.BrainValue.Tracker(BrainValues.uuidOf(e.getEntity()), e.tracksEyeHeight(), at[0], at[1], at[2]);
+                case org.domi.furnace.server.entity.ai.brain.ItemEntityTracker e -> new ChunkInternals.BrainValue.Tracker(e.getEntity().uuid(), e.tracksEyeHeight(), at[0], at[1], at[2]);
+                default -> new ChunkInternals.BrainValue.Tracker(null, false, at[0], at[1], at[2]);
+            };
+        }
+
+        // ---------------------------------------------------------------- 중립 → 서버 값
+
+        static Object fromNeutral(org.domi.furnace.server.entity.Mob mob, BrainValues.Shape s, Object v) {
+            if (v == null) return null;
+            switch (s.kind()) {
+                case FLAG -> {
+                    if (!(v instanceof ChunkInternals.BrainValue.Flag)) throw wrong(s, v);
+                    return org.domi.furnace.server.entity.ai.brain.Unit.INSTANCE;
+                }
+                case BOOLEAN, INTEGER, LONG, UUID -> {
+                    if (!s.api().javaType().isInstance(v)) throw wrong(s, v);
+                    return v;
+                }
+                case UUID_LIST -> {
+                    List<java.util.UUID> out = new java.util.ArrayList<>();
+                    for (Object o : (java.util.Collection<?>) v) out.add((java.util.UUID) java.util.Objects.requireNonNull(o, "a list cannot contain null"));
+                    return out;
+                }
+                case ENTITY -> {
+                    if (!(v instanceof ChunkInternals.BrainValue.EntityRef r)) throw wrong(s, v);
+                    return entity(mob, s, r.id());
+                }
+                case ENTITY_LIST, VISIBLE_ENTITIES -> {
+                    if (!(v instanceof ChunkInternals.BrainValue.Entities es)) throw wrong(s, v);
+                    List<Object> out = new java.util.ArrayList<>();
+                    for (java.util.UUID id : es.nearby()) out.add(entity(mob, s, id));
+                    if (s.kind() == BrainValues.Kind.ENTITY_LIST) return out;
+                    // 보이는지는 서버가 바닐라 Sensor.isEntityTargetable 로 다시 본다(같은 틱이면 같은 답)
+                    return new org.domi.furnace.server.entity.ai.brain.NearestVisibleLivingEntities(mob, (List<org.domi.furnace.server.entity.Targetable>) (List<?>) out);
+                }
+                case BLOCK_POS -> {
+                    if (!(v instanceof ChunkInternals.BrainValue.Pos p)) throw wrong(s, v);
+                    return new Pos(p.x(), p.y(), p.z());
+                }
+                case GLOBAL_POS -> {
+                    if (!(v instanceof ChunkInternals.BrainValue.GlobalPos g)) throw wrong(s, v);
+                    return globalPos(g);
+                }
+                case GLOBAL_POS_LIST, GLOBAL_POS_SET -> {
+                    if (!(v instanceof ChunkInternals.BrainValue.GlobalPositions gs)) throw wrong(s, v);
+                    java.util.Collection<Object> out = s.kind() == BrainValues.Kind.GLOBAL_POS_SET ? new java.util.LinkedHashSet<>() : new java.util.ArrayList<>();
+                    for (var g : gs.positions()) out.add(globalPos(g));
+                    return out;
+                }
+                case WALK_TARGET -> {
+                    if (!(v instanceof ChunkInternals.BrainValue.Walk w)) throw wrong(s, v);
+                    return new org.domi.furnace.server.entity.ai.brain.WalkTarget(tracker(mob, w.target()), w.speed(), w.closeEnough());
+                }
+                case LOOK_TARGET -> {
+                    if (!(v instanceof ChunkInternals.BrainValue.Tracker t)) throw wrong(s, v);
+                    return tracker(mob, t);
+                }
+                default -> throw new IllegalArgumentException("this memory holds a server-internal value that cannot be written from a plugin");
+            }
+        }
+
+        private static IllegalArgumentException wrong(BrainValues.Shape s, Object v) {
+            return new IllegalArgumentException("a " + s.kind() + " memory cannot take " + v.getClass().getName());
+        }
+
+        private static Object entity(org.domi.furnace.server.entity.Mob mob, BrainValues.Shape s, java.util.UUID id) {
+            Object e = BrainValues.find(mob, id);
+            if (e == null) throw new IllegalArgumentException("the entity " + id + " is not in this mob's level");
+            if (!s.entityClass().isInstance(e)) throw new IllegalArgumentException("the entity " + id + " is not a " + s.entityClass().getSimpleName());
+            return e;
+        }
+
+        private static org.domi.furnace.server.entity.ai.brain.GlobalPos globalPos(ChunkInternals.BrainValue.GlobalPos g) {
+            return new org.domi.furnace.server.entity.ai.brain.GlobalPos(g.dimension(), new Pos(g.x(), g.y(), g.z()));
+        }
+
+        /** 바닐라처럼: 엔티티면 EntityTracker(눈높이 표시 그대로), 생물이 아닌 엔티티(떨어진 아이템 등)는 ItemEntityTracker, 아니면 그 자리 BlockPosTracker. */
+        private static org.domi.furnace.server.entity.ai.brain.PositionTracker tracker(org.domi.furnace.server.entity.Mob mob, ChunkInternals.BrainValue.Tracker t) {
+            if (t.entity() == null) return new org.domi.furnace.server.entity.ai.brain.BlockPosTracker(t.x(), t.y(), t.z());
+            Object e = BrainValues.find(mob, t.entity());
+            if (e instanceof org.domi.furnace.server.entity.Targetable tg) return new org.domi.furnace.server.entity.ai.brain.EntityTracker(tg, t.eyes());
+            if (e instanceof org.domi.furnace.server.entity.Entity en) return new org.domi.furnace.server.entity.ai.brain.ItemEntityTracker(en, t.eyes());
+            throw new IllegalArgumentException("the entity " + t.entity() + " is not in this mob's level");
         }
     }
 }

@@ -16,6 +16,7 @@ import org.domi.furnace.api.event.entity.EntityBreedEvent;
 import org.domi.furnace.api.event.entity.EntityExplodeEvent;
 import org.domi.furnace.api.event.entity.EntitySpawnEvent;
 import org.domi.furnace.api.event.entity.EntityTameEvent;
+import org.domi.furnace.api.event.entity.EntityPoseChangeEvent;
 import org.domi.furnace.api.event.entity.EntityToggleSitEvent;
 import org.domi.furnace.api.event.entity.EntityTargetEvent;
 import org.domi.furnace.api.event.entity.ItemSpawnEvent;
@@ -299,6 +300,28 @@ class PluginApiStage3Test {
     }
 
     @Test
+    void poseChangeEventAndFixedPose() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(EntityPoseChangeEvent.class, e -> log.add(e.entity().pose() + ">" + e.pose()));
+        int[] res = at(r -> {
+            Cow c = new Cow(r.level(), r.level().nextEntityId());
+            c.moveTo(11, -60, 11, 0, 0);
+            r.level().addFreshEntity(c);
+            c.setPose(org.domi.furnace.server.entity.Entity.POSE_SITTING);       // 이벤트 → 바뀜
+            c.setPose(org.domi.furnace.server.entity.Entity.POSE_SITTING);       // 같은 자세: 이벤트 없음
+            c.fixedPose = true;
+            c.setPose(org.domi.furnace.server.entity.Entity.POSE_STANDING);      // 고정: 그대로, 이벤트 없음
+            int fixed = c.getPose();
+            c.fixedPose = false;
+            c.setPose(org.domi.furnace.server.entity.Entity.POSE_STANDING);
+            return new int[] {fixed, c.getPose()};
+        });
+        assertEquals(List.of("STANDING>SITTING", "SITTING>STANDING"), log, "바뀔 때만, 고정이면 내지 않는다(엔티티는 바뀌기 전 자세)");
+        assertEquals(org.domi.furnace.server.entity.Entity.POSE_SITTING, res[0], "고정된 자세는 setPose 로 안 바뀐다");
+        assertEquals(org.domi.furnace.server.entity.Entity.POSE_STANDING, res[1]);
+    }
+
+    @Test
     void breedCancelKeepsParentsInLoveAndNoChild() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         on(EntityBreedEvent.class, e -> {
@@ -328,9 +351,11 @@ class PluginApiStage3Test {
     void targetEventFiresOnChangeOnlyAndCancelKeepsOldTarget() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         boolean[] cancel = {false};
+        org.domi.furnace.api.entity.Entity[] redirect = {null};
         on(EntityTargetEvent.class, e -> {
-            log.add(e.entity().type() + "->" + (e.target() == null ? "null" : e.target().type()));
+            log.add(e.entity().type() + "->" + (e.target() == null ? "null" : e.target().type()) + ":" + e.reason());
             e.setCancelled(cancel[0]);
+            if (redirect[0] != null) e.target(redirect[0]);
         });
         Object[] res = at(r -> {
             var level = r.level();
@@ -338,19 +363,35 @@ class PluginApiStage3Test {
             z.moveTo(8, -60, 8, 0, 0);
             Cow c = new Cow(level, level.nextEntityId());
             c.moveTo(10, -60, 8, 0, 0);
+            Cow c2 = new Cow(level, level.nextEntityId());
+            c2.moveTo(12, -60, 8, 0, 0);
             level.addFreshEntity(z);
             level.addFreshEntity(c);
+            level.addFreshEntity(c2);
             boolean first = z.setTarget(c);
-            boolean same = z.setTarget(c);   // 같은 대상: 묻지 않는다
+            boolean same = z.setTarget(c);   // 같은 대상: 묻지 않고 false(Paper)
             cancel[0] = true;
             boolean cleared = z.setTarget(null);
-            return new Object[] {first, same, cleared, z.getTarget() == c};
+            boolean keptOld = z.getTarget() == c;
+            cancel[0] = false;
+            boolean reason = z.setTarget(null, EntityTargetEvent.TargetReason.CUSTOM, true);
+            redirect[0] = EntityHandle.of(core.plugins(), c2);
+            boolean redirected = z.setTarget(c, EntityTargetEvent.TargetReason.CLOSEST_ENTITY, true);
+            String now = z.getTarget() == c2 ? "c2" : "?";
+            boolean silent = z.setTarget(c, EntityTargetEvent.TargetReason.CUSTOM, false);
+            return new Object[] {first, same, cleared, keptOld, reason, redirected, now, silent, z.getTarget() == c};
         });
-        assertEquals(List.of("minecraft:zombie->minecraft:cow", "minecraft:zombie->null"), log);
+        assertEquals(List.of("minecraft:zombie->minecraft:cow:UNKNOWN", "minecraft:zombie->null:FORGOT_TARGET", "minecraft:zombie->null:CUSTOM",
+                "minecraft:zombie->minecraft:cow:CLOSEST_ENTITY"), log, "같은 대상·이벤트 없이 정하기는 묻지 않는다. 대상을 잃으면 UNKNOWN 대신 FORGOT_TARGET");
         assertEquals(true, res[0]);
-        assertEquals(true, res[1]);
+        assertEquals(false, res[1], "같은 대상이면 false(Paper)");
         assertEquals(false, res[2], "취소되면 false");
         assertEquals(true, res[3], "취소되면 이전 대상이 남는다");
+        assertEquals(true, res[4]);
+        assertEquals(true, res[5]);
+        assertEquals("c2", res[6], "처리기가 바꾼 대상");
+        assertEquals(true, res[7]);
+        assertEquals(true, res[8], "fireEvent 거짓이면 이벤트 없이 바로");
     }
 
     // ------------------------------------------------------------------ 플레이어
@@ -406,6 +447,29 @@ class PluginApiStage3Test {
             return p.vitals().xpTotal();
         });
         assertEquals(30, total);
+    }
+
+    @Test
+    void regainHealthCancelKeepsHealthAndAmountIsUsed() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.entity.EntityRegainHealthEvent.class, e -> {
+            log.add(e.reason() + ":" + e.amount());
+            if (e.reason() == org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC) e.setCancelled(true);
+            else e.amount(4.0);
+        });
+        float[] res = at(r -> {
+            Cow c = new Cow(r.level(), r.level().nextEntityId());
+            c.moveTo(12, -60, 12, 0, 0);
+            r.level().addFreshEntity(c);
+            c.setHealth(5.0F);
+            c.heal(2.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
+            float cancelled = c.health();
+            c.heal(1.0F);
+            return new float[] {cancelled, c.health()};
+        });
+        assertEquals(List.of("MAGIC:2.0", "CUSTOM:1.0"), log);
+        assertEquals(5.0F, res[0], "취소하면 회복하지 않는다");
+        assertEquals(9.0F, res[1], "처리기가 바꾼 양만큼");
     }
 
     // ------------------------------------------------------------------ 서버 목록

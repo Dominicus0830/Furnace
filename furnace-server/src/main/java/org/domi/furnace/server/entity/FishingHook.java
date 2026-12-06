@@ -460,7 +460,7 @@ public class FishingHook extends Projectile {
                 int exp = fishEvent(org.domi.furnace.server.plugin.GameEvents.FISH_CAUGHT_FISH, ie, null, random.nextInt(6) + 1);   // 플러그인 PlayerFishEvent(CAUGHT_FISH)
                 if (exp < 0) return 0;
                 level.addFreshEntity(ie);
-                if (exp > 0) level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), p.x(), p.y() + 0.5, p.z() + 0.5, exp));
+                if (exp > 0) level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), p.x(), p.y() + 0.5, p.z() + 0.5, exp, ExperienceOrb.FISHING, p.uuid(), uuid()));
                 if (ItemContext.isInTag("minecraft:item", "minecraft:fishes", s.itemId())) p.awardStat("minecraft:fish_caught", 1);
             }
             i = 1;

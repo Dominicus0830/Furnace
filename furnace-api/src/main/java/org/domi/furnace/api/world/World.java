@@ -102,6 +102,36 @@ public interface World {
     /** 지금 로드돼 있는가(최근 값). */
     boolean isChunkLoaded(int chunkX, int chunkZ);
 
+    /** 지금 로드된 청크 좌표(x, z 차례로 이어 붙임). 아무 스레드, 최근 값. */
+    default int[] loadedChunkCoords() { throw new UnsupportedOperationException("loadedChunkCoords"); }
+
+    /** 그 청크가 생성을 마쳤는가(로드돼 있거나 디스크에 완성된 청크가 있다). 디스크를 읽으면 끝날 때까지 기다린다. 아무 스레드. */
+    default boolean isChunkGeneratedNow(int chunkX, int chunkZ) { throw new UnsupportedOperationException("isChunkGeneratedNow"); }
+
+    /** 생성기의 해수면 높이(바닐라 ChunkGenerator#getSeaLevel). */
+    default int seaLevel() { throw new UnsupportedOperationException("seaLevel"); }
+
+    /** 이 월드만 저장을 시작한다(청크를 디스크 기록 줄에 넣고 level.dat). 플레이어는 저장하지 않는다. 기록 줄에 다 넣으면 완료. */
+    default CompletableFuture<Void> save() { throw new UnsupportedOperationException("save"); }
+
+    /** 주기 저장을 하는가(/save-off 면 false — 내리기·종료 저장은 그대로 한다). */
+    default boolean autoSave() { throw new UnsupportedOperationException("autoSave"); }
+
+    /** 이 월드의 주기 저장을 켜거나 끈다. */
+    default void setAutoSave(boolean value) { throw new UnsupportedOperationException("setAutoSave"); }
+
+    /** 이 월드의 난이도(월드마다 따로 — level.dat). 아무 스레드. */
+    default Difficulty difficulty() { throw new UnsupportedOperationException("difficulty"); }
+
+    /**
+     * 이 월드만 그 난이도로(/difficulty 를 이 월드에서 친 것과 같다 — 잠금은 무시, 하드코어 월드는 HARD). 접속자에게는 다음 접속·리스폰·
+     * 월드 이동 때 보인다(Paper 와 같다). 플러그인 난이도 프로필은 내린다. 아무 스레드.
+     */
+    default void setDifficulty(Difficulty difficulty) { throw new UnsupportedOperationException("setDifficulty"); }
+
+    /** 이 월드 level.dat 의 난이도 잠금(주 월드는 클라이언트의 잠금 단추, 다른 월드는 늘 거짓). */
+    default boolean difficultyLocked() { throw new UnsupportedOperationException("difficultyLocked"); }
+
     /**
      * 그 청크를 올린다(Paper World#getChunkAtAsync). 이미 올라와 있으면 그대로 둔다.
      * generate 가 거짓이면 디스크에 저장된 청크만 올리고, 없으면 새로 만들지 않고 false 로 끝난다.
@@ -188,6 +218,14 @@ public interface World {
     default Optional<BlockHit> rayTraceBlocksNow(double fx, double fy, double fz, double tx, double ty, double tz, FluidPick fluid, boolean ignorePassable,
             java.util.function.Predicate<BlockPos> canCollide) {
         throw new UnsupportedOperationException("rayTraceBlocksNow");
+    }
+
+    /**
+     * 칸 하나만 광선 판정(Paper Block#rayTrace — BlockGetter.clip(ClipContext, pos)): 그 칸의 윤곽 모양(상호작용 모양이 더 가까우면 그 면)과 유체 모양 중
+     * 가까운 것. 공기거나 안 맞으면 empty. 소유 스레드 전용, 청크가 없으면 IllegalStateException.
+     */
+    default Optional<BlockHit> rayTraceBlockNow(BlockPos pos, double fx, double fy, double fz, double tx, double ty, double tz, FluidPick fluid) {
+        throw new UnsupportedOperationException("rayTraceBlockNow");
     }
 
     /**
@@ -280,6 +318,15 @@ public interface World {
      * seed 는 소리 변형을 고르는 클라이언트 난수 씨앗. 아무 스레드.
      */
     default void playSound(org.domi.furnace.api.audience.Sound sound, double x, double y, double z, long seed) {
+        throw new UnsupportedOperationException("playSound");
+    }
+
+    /**
+     * 제외할 플레이어가 있는 소리(바닐라 ServerLevel.playSeededSound(except, …) → PlayerList.broadcast): 이 차원 접속자 중 거리 제곱 &lt; range² 인 사람.
+     * except 는 받지 않고, CraftBukkit 처럼 except 를 못 보는(숨긴) 플레이어도 받지 않는다. range 는 소리의 SoundEvent.getRange(크기). 아무 스레드.
+     */
+    default void playSound(org.domi.furnace.api.audience.Sound sound, double x, double y, double z, long seed, double range,
+                           org.domi.furnace.api.entity.Player except) {
         throw new UnsupportedOperationException("playSound");
     }
 
@@ -521,12 +568,55 @@ public interface World {
     /** 그 칸의 블록빛(0..15). 소유 스레드 전용. */
     default int blockLightNow(BlockPos pos) { throw new UnsupportedOperationException("blockLightNow"); }
 
+    // ---- 레드스톤(바닐라 SignalGetter). 소유 스레드 전용, 청크가 없으면 IllegalStateException.
+
+    /** 여섯 이웃이 이 칸으로 내는 직접 신호의 최댓값(바닐라 getDirectSignalTo). */
+    default int directSignalToNow(BlockPos pos) { throw new UnsupportedOperationException("directSignalToNow"); }
+
+    /** 그 칸이 dir 쪽으로 내는 신호(전도체면 직접 신호 최댓값과 견준다 — 바닐라 getSignal(pos, dir)). */
+    default int signalNow(BlockPos pos, Direction dir) { throw new UnsupportedOperationException("signalNow"); }
+
+    /** 여섯 이웃 중 하나라도 이 칸 쪽으로 신호를 내는가(바닐라 hasNeighborSignal). */
+    default boolean hasNeighborSignalNow(BlockPos pos) { throw new UnsupportedOperationException("hasNeighborSignalNow"); }
+
+    // ---- 블록 질의(Paper CraftBlock). 소유 스레드 전용, 청크가 없으면 IllegalStateException.
+
+    /**
+     * 그 칸 블록의 모양 상자(칸 원점 기준 minX,minY,minZ,maxX,maxY,maxZ 반복). collision 이면 빈 충돌 문맥의 getCollisionShape(level, pos),
+     * 아니면 getShape(level, pos)(외곽선). 빈 모양이면 길이 0.
+     */
+    default double[] blockShapeNow(BlockPos pos, boolean collision) { throw new UnsupportedOperationException("blockShapeNow"); }
+
+    /** 그 플레이어가 이 칸을 한 틱에 부수는 정도(바닐라 BlockState.getDestroyProgress — 손 도구·효과·물속·공중 반영). */
+    default float destroyProgressNow(BlockPos pos, org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("destroyProgressNow"); }
+
+    /** data 상태가 이 칸에 버틸 수 있는가(바닐라 BlockState.canSurvive(level, pos)). */
+    default boolean canSurviveNow(BlockPos pos, BlockData data) { throw new UnsupportedOperationException("canSurviveNow"); }
+
+    /** 그 칸의 지금 블록 상태로 예약 틱(바닐라 BlockState.tick, 레벨 난수)을 한 번 돌린다. */
+    default void blockTickNow(BlockPos pos) { throw new UnsupportedOperationException("blockTickNow"); }
+
+    /** 그 칸의 지금 블록 상태로 무작위 틱(바닐라 BlockState.randomTick, 레벨 난수)을 한 번 돌린다. */
+    default void randomTickNow(BlockPos pos) { throw new UnsupportedOperationException("randomTickNow"); }
+
+    /** 그 칸의 지금 유체로 유체 틱(바닐라 FluidState.tick)을 한 번 돌린다. 유체가 없으면 아무 일도 없다. */
+    default void fluidTickNow(BlockPos pos) { throw new UnsupportedOperationException("fluidTickNow"); }
+
+    /** 그 칸의 바이옴(바닐라 Level.getBiome(pos) — 확대 지터 포함, {@link #biomeNow} 는 지터 없는 저장 칸). */
+    default Optional<String> computedBiomeNow(BlockPos pos) { throw new UnsupportedOperationException("computedBiomeNow"); }
+
     /**
      * 그 칸을 이 도구로 부수면 나올 드롭(전리품 표를 굴리므로 월드 난수를 쓴다). tool 이 null 이면 도구 검사 없이 빈손으로 굴린다.
      * 도구가 있는데 맞는 도구가 아니면(도구가 필요한 블록) 빈 목록. 소유 스레드 전용.
      */
     default List<org.domi.furnace.api.item.ItemStack> dropsNow(BlockPos pos, org.domi.furnace.api.item.ItemStack tool) {
         throw new UnsupportedOperationException("dropsNow");
+    }
+
+    /** {@link #dropsNow(BlockPos, org.domi.furnace.api.item.ItemStack)} 에 전리품 문맥의 엔티티(this_entity)까지. entity 가 null 이면 같다. */
+    default List<org.domi.furnace.api.item.ItemStack> dropsNow(BlockPos pos, org.domi.furnace.api.item.ItemStack tool, Entity entity) {
+        if (entity == null) return dropsNow(pos, tool);
+        throw new UnsupportedOperationException("dropsNow(entity)");
     }
 
     /**

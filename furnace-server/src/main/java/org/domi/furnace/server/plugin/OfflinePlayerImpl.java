@@ -129,6 +129,41 @@ final class OfflinePlayerImpl implements OfflinePlayer {
     }
 
     @Override
+    public PlayHistory playHistoryNow() {
+        java.nio.file.Path dir = core().world().worldDir();
+        org.domi.furnace.server.net.io.nbt.NbtCompound root;
+        try {
+            root = PlayerData.readRoot(dir, id);
+        } catch (RuntimeException e) {
+            root = null;   // Paper PlayerDataStorage.load: 읽지 못하면 빈 값
+        }
+        if (root == null) return new PlayHistory(false, 0, 0, 0, 0);
+        long mtime = PlayerData.fileLastModified(dir, id);
+        var bukkit = root.tags().get("bukkit") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound c ? c : new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        var paper = root.tags().get("Paper") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound c ? c : new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        return new PlayHistory(true,
+                bukkit.contains("firstPlayed") ? bukkit.getLong("firstPlayed") : mtime,
+                bukkit.contains("lastPlayed") ? bukkit.getLong("lastPlayed") : mtime,
+                paper.contains("LastLogin") ? paper.getLong("LastLogin") : mtime,
+                paper.contains("LastSeen") ? paper.getLong("LastSeen") : mtime);
+    }
+
+    @Override
+    public SavedRespawn savedRespawnNow() {
+        org.domi.furnace.server.net.io.nbt.NbtCompound root;
+        try {
+            root = PlayerData.readRoot(core().world().worldDir(), id);
+        } catch (RuntimeException e) {
+            root = null;   // Paper getData: 읽지 못하면 없음
+        }
+        if (root == null || !root.contains("SpawnX") || !root.contains("SpawnY") || !root.contains("SpawnZ")) return null;
+        Object dim = root.tags().get("SpawnDimension");   // Paper: 있는데 읽지 못하면 오버월드
+        return new SavedRespawn(dim == null ? null : dim instanceof String d ? d : "minecraft:overworld",
+                root.tags().get("SpawnWorld") instanceof String w ? w : null,
+                root.getInt("SpawnX"), root.getInt("SpawnY"), root.getInt("SpawnZ"), root.getFloat("SpawnAngle"));
+    }
+
+    @Override
     public CompletableFuture<Boolean> editPersistentData(Consumer<PersistentDataContainer> edit) {
         java.util.Objects.requireNonNull(edit, "edit");
         Player p = online();

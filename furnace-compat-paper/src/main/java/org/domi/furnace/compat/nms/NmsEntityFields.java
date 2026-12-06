@@ -34,4 +34,38 @@ public final class NmsEntityFields {
     public static void hurtMarked(net.minecraft.world.entity.Entity self, boolean value) {
         self.furnaceSetField("Entity#hurtMarked", EntityField.HURT_MARKED, value);
     }
+
+    /** 명세 {@code 필드 => server} 줄의 읽기: 서버 엔티티 클래스의 같은 이름 원시형 필드(key {@code "단순클래스이름#필드"}). 상자 값. */
+    /** 바닐라 {@code Entity.random}: 서버 엔티티 난수를 그대로 돌리는 보기(엔티티마다 같은 객체). 호출마다 주인 스레드 검사. */
+    public static net.minecraft.util.RandomSource random(net.minecraft.world.entity.Entity self) { return self.furnaceRandomField(); }
+
+    /** 바닐라 {@code Mob.navigation}: 서버 몹 길찾기에 잇는 보기(손 getNavigation 과 같은 객체 — 탈것 조종 때는 다르다). */
+    public static net.minecraft.world.entity.ai.navigation.PathNavigation navigation(net.minecraft.world.entity.Mob self) { return self.furnaceNavigationField(); }
+
+    /** 바닐라 {@code LivingEntity.brain}: 몹은 서버 두뇌에 잇는 보기, 아니면 빈 두뇌(손 getBrain 과 같은 객체). */
+    public static net.minecraft.world.entity.ai.Brain<?> brain(net.minecraft.world.entity.LivingEntity self) { return self.furnaceBrainField(); }
+
+    /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
+    public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
+
+    /** 바닐라 {@code Entity.vehicle}: 탄 탈것(없으면 null). */
+    public static net.minecraft.world.entity.Entity vehicle(net.minecraft.world.entity.Entity self) { return self.getVehicle(); }
+
+    /** 바닐라 {@code Entity.passengers}: 지금 바로 탄 승객의 변경 불가 목록(읽을 때마다 새 사본). */
+    public static com.google.common.collect.ImmutableList passengers(net.minecraft.world.entity.Entity self) { return self.furnacePassengersField(); }
+
+    /** 바닐라 {@code Player.abilities}: 서버 값을 비춘 능력 보기(손 getAbilities 와 같은 객체). 접속한 플레이어(서버 플레이어)만. */
+    public static net.minecraft.world.entity.player.Abilities abilities(net.minecraft.world.entity.player.Player self) {
+        if (self instanceof net.minecraft.server.level.ServerPlayer sp) return sp.getAbilities();
+        throw new UnsupportedNmsCall("Player.abilities", "only server players have abilities here");
+    }
+
+    public static Object named(net.minecraft.world.entity.Entity self, String key) {
+        return self.furnaceNamedField(key, key);
+    }
+
+    /** 명세 {@code 필드 => server ... write} 줄의 쓰기. */
+    public static void setNamed(net.minecraft.world.entity.Entity self, String key, Object value) {
+        self.furnaceSetNamedField(key, key, value);
+    }
 }

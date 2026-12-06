@@ -241,7 +241,7 @@ public class Camel extends AbstractHorse {
     protected boolean handleEating(Player p, ItemStack s) {
         if (!isFood(s)) return false;
         boolean canHeal = health() < maxHealth();
-        if (canHeal) heal(2.0F);
+        if (canHeal) heal(2.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
         boolean canAge = isTamed() && getAge() == 0 && canFallInLove();
         if (canAge) setInLove(p);
         boolean baby = isBaby();

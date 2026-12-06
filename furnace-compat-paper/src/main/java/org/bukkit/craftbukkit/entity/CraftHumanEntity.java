@@ -15,6 +15,11 @@ import org.bukkit.plugin.Plugin;
  */
 public abstract class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
 
+    /** Paper CraftHumanEntity: 장비는 인벤토리. */
+    @Override
+    public org.bukkit.inventory.EntityEquipment getEquipment() { return (org.bukkit.inventory.EntityEquipment) getInventory(); }
+
+
     protected final PermissibleBase perm;
 
     protected CraftHumanEntity(org.domi.furnace.api.entity.LivingEntity handle) {
@@ -24,6 +29,111 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
 
     /** 호환 모듈 전용 — 지금 끼워진 권한 계산 객체(권한 플러그인이 바꿨을 수 있다). */
     public PermissibleBase permissible() { return perm; }
+
+    /** Paper CraftHumanEntity#getPotentialBedLocation: 리스폰 지점 칸 그대로(블록은 보지 않는다), 그 차원이 없으면 null. */
+    @Override
+    public org.bukkit.Location getPotentialBedLocation() {
+        if (!(furnaceHandle() instanceof org.domi.furnace.api.entity.Player fp)) return null;
+        var rp = fp.respawnPoint();
+        if (rp == null) return null;
+        org.bukkit.World w = org.domi.furnace.compat.paper.Compat.world(rp.dimension());
+        return w == null ? null : new org.bukkit.Location(w, rp.x(), rp.y(), rp.z());
+    }
+
+    // ---- Paper CraftHumanEntity: 바닐라 Player 필드 그대로(허기·회복 주기·씨앗·잠·공격 충전·손·재사용 대기·죽은 곳)
+
+    private org.domi.furnace.api.entity.Player human() { return (org.domi.furnace.api.entity.Player) furnaceHandle(); }
+
+    @Override
+    public float getSaturation() { return human().saturation(); }
+
+    @Override
+    public void setSaturation(float value) { human().setSaturation(value); }
+
+    @Override
+    public float getExhaustion() { return human().exhaustion(); }
+
+    @Override
+    public void setExhaustion(float value) { human().setExhaustion(value); }
+
+    @Override
+    public int getSaturatedRegenRate() { return human().saturatedRegenRate(); }
+
+    @Override
+    public void setSaturatedRegenRate(int ticks) { human().setSaturatedRegenRate(ticks); }
+
+    @Override
+    public int getUnsaturatedRegenRate() { return human().unsaturatedRegenRate(); }
+
+    @Override
+    public void setUnsaturatedRegenRate(int ticks) { human().setUnsaturatedRegenRate(ticks); }
+
+    @Override
+    public int getStarvationRate() { return human().starvationRate(); }
+
+    @Override
+    public void setStarvationRate(int ticks) { human().setStarvationRate(ticks); }
+
+    @Override
+    public int getEnchantmentSeed() { return human().enchantmentSeed(); }
+
+    @Override
+    public void setEnchantmentSeed(int seed) { human().setEnchantmentSeed(seed); }
+
+    @Override
+    public int getSleepTicks() { return human().sleepTicks(); }
+
+    /** 바닐라 isSleepingLongEnough: 자고 있고 100 틱 이상. */
+    @Override
+    public boolean isDeeplySleeping() { return human().sleepingPos().isPresent() && human().sleepTicks() >= 100; }
+
+    @Override
+    public org.bukkit.Location getBedLocation() {
+        var bed = human().sleepingPos();
+        if (bed.isEmpty()) throw new IllegalStateException("Not sleeping");
+        return new org.bukkit.Location(getWorld(), bed.get().x(), bed.get().y(), bed.get().z());
+    }
+
+    @Override
+    public float getAttackCooldown() { return human().attackStrengthScale(0.5F); }
+
+    @Override
+    public org.bukkit.inventory.MainHand getMainHand() {
+        return human().leftHanded() ? org.bukkit.inventory.MainHand.LEFT : org.bukkit.inventory.MainHand.RIGHT;
+    }
+
+    @Override
+    public boolean isBlocking() { return human().blocking(); }
+
+    @Override
+    public boolean hasCooldown(org.bukkit.Material material) { return getCooldown(material) > 0; }
+
+    /** Paper: 남은 틱(끝 − 지금, 0 미만이면 0). */
+    @Override
+    public int getCooldown(org.bukkit.Material material) { return human().itemCooldown(cooldownItem(material)); }
+
+    @Override
+    public void setCooldown(org.bukkit.Material material, int ticks) {
+        String key = cooldownItem(material);
+        if (ticks < 0) throw new IllegalArgumentException("Cannot have negative cooldown");
+        human().setItemCooldown(key, ticks);
+    }
+
+    private static String cooldownItem(org.bukkit.Material material) {
+        if (material == null) throw new IllegalArgumentException("Material cannot be null");
+        if (!material.isItem()) throw new IllegalArgumentException("Material " + material + " is not an item");
+        return material.getKey().toString();
+    }
+
+    @Override
+    public org.bukkit.Location getLastDeathLocation() {
+        return human().lastDeathLocation().map(org.domi.furnace.compat.paper.Compat::location).orElse(null);
+    }
+
+    @Override
+    public void setLastDeathLocation(org.bukkit.Location location) {
+        human().setLastDeathLocation(location == null ? null : org.domi.furnace.compat.paper.Compat.location(location));
+    }
 
     @Override
     public net.minecraft.world.entity.player.Player getHandle() { return (net.minecraft.world.entity.player.Player) super.getHandle(); }

@@ -47,4 +47,15 @@ public interface Permissible extends ServerOperator {
         return new org.domi.furnace.compat.paper.UnsupportedFeature("permission attachment (" + who.getClass().getSimpleName() + ")",
                 "this target does not accept Bukkit permission attachments - only players do");
     }
+
+    /** Paper: 정해진 값이면 그 값, 아니면 NOT_SET. */
+    default net.kyori.adventure.util.TriState permissionValue(Permission permission) {
+        if (isPermissionSet(permission)) return net.kyori.adventure.util.TriState.byBoolean(hasPermission(permission));
+        return net.kyori.adventure.util.TriState.NOT_SET;
+    }
+
+    default net.kyori.adventure.util.TriState permissionValue(String permission) {
+        if (isPermissionSet(permission)) return net.kyori.adventure.util.TriState.byBoolean(hasPermission(permission));
+        return net.kyori.adventure.util.TriState.NOT_SET;
+    }
 }

@@ -62,7 +62,5 @@ class RegistryValueTypesTest {
         assertSame(Enchantment.UNBREAKING, Enchantment.fromKey("minecraft:unbreaking"));
         assertNull(Enchantment.getByKey(new NamespacedKey("other", "sharpness")));
         assertNull(Enchantment.fromKey("nope"));
-        // 서버가 알려 주지 않는 값은 지어내지 않는다
-        assertThrows(UnsupportedFeature.class, Enchantment.SHARPNESS::getMaxLevel);
     }
 }

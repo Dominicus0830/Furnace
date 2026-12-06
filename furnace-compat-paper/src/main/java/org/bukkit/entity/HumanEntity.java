@@ -7,8 +7,15 @@ import org.bukkit.inventory.PlayerInventory;
 
 public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder {
 
+    /** 리스폰 지점 칸(블록이 있는지는 보지 않는다). 없거나 그 차원이 없으면 null. */
+    org.bukkit.Location getPotentialBedLocation();
+
     @Override
     PlayerInventory getInventory();
+
+    /** Paper: 사람 엔티티의 장비는 인벤토리 그 자체. */
+    @Override
+    org.bukkit.inventory.EntityEquipment getEquipment();
 
     /** 옛 이름: 주 손 아이템(비어 있어도 null 이 아니라 공기 스택). */
     ItemStack getItemInHand();
@@ -33,4 +40,62 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
 
     /** 지금 열린 창(아무것도 없으면 플레이어 인벤토리 창). */
     org.bukkit.inventory.InventoryView getOpenInventory();
+
+    /** 다음 레벨까지 필요한 경험치 점수(바닐라 getXpNeededForNextLevel). */
+    int getExpToLevel();
+
+    int getFoodLevel();
+
+    void setFoodLevel(int value);
+
+    float getSaturation();
+
+    void setSaturation(float value);
+
+    float getExhaustion();
+
+    void setExhaustion(float value);
+
+    /** Paper: 포화가 있을 때 회복 주기(틱, 기본 10). */
+    int getSaturatedRegenRate();
+
+    void setSaturatedRegenRate(int ticks);
+
+    /** Paper: 포화 없이 허기 18 이상일 때 회복 주기(틱, 기본 80). */
+    int getUnsaturatedRegenRate();
+
+    void setUnsaturatedRegenRate(int ticks);
+
+    /** Paper: 허기 0 일 때 굶주림 피해 주기(틱, 기본 80). */
+    int getStarvationRate();
+
+    void setStarvationRate(int ticks);
+
+    int getEnchantmentSeed();
+
+    void setEnchantmentSeed(int seed);
+
+    int getSleepTicks();
+
+    boolean isDeeplySleeping();
+
+    /** 자고 있지 않으면 IllegalStateException("Not sleeping"). */
+    org.bukkit.Location getBedLocation();
+
+    /** 공격 충전(0~1, 바닐라 getAttackStrengthScale(0.5)). */
+    float getAttackCooldown();
+
+    org.bukkit.inventory.MainHand getMainHand();
+
+    boolean isBlocking();
+
+    boolean hasCooldown(org.bukkit.Material material);
+
+    int getCooldown(org.bukkit.Material material);
+
+    void setCooldown(org.bukkit.Material material, int ticks);
+
+    org.bukkit.Location getLastDeathLocation();
+
+    void setLastDeathLocation(org.bukkit.Location location);
 }

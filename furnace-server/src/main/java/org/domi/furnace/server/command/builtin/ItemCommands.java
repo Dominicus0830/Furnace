@@ -10,11 +10,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
-import org.domi.furnace.api.text.HoverEvent;
 import org.domi.furnace.api.text.NamedTextColor;
 import org.domi.furnace.api.text.Text;
-import org.domi.furnace.api.text.TextColor;
-import org.domi.furnace.api.text.TextDecoration;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.EntityOps;
 import org.domi.furnace.server.command.arguments.EntityArgument;
@@ -317,45 +314,11 @@ public final class ItemCommands {
 
     // ------------------------------------------------------------------ 아이템 이름
 
-    /** ItemStack.getHoverName: custom_name, 없으면 item_name(아이템 기본값). */
-    public static Text hoverName(ItemStack s) {
-        Object custom = ItemArgument.componentValue(s, "minecraft:custom_name");
-        if (custom instanceof String str) return FlatText.parse(str);
-        Object name = ItemArgument.componentValue(s, "minecraft:item_name");
-        if (name instanceof String str) return FlatText.parse(str);
-        // Item.getDescriptionId: 블록 아이템은 block.<ns>.<path>(바닐라 [Structure Block]), 그 밖은 item.<ns>.<path>
-        return Text.translatable(org.domi.furnace.server.recipe.RecipeManager.descriptionId(org.domi.furnace.server.data.ResourceId.parse(ItemTools.itemName(s))));
-    }
+    /** ItemStack.getHoverName({@link org.domi.furnace.server.item.ItemNames#hoverName}). */
+    public static Text hoverName(ItemStack s) { return org.domi.furnace.server.item.ItemNames.hoverName(s); }
 
-    /** ItemStack.getDisplayName: [이름] — 이름이 붙었으면 기울임, 희귀도 색, show_item 호버. */
-    public static Text displayName(ItemStack s) {
-        Text inner = Text.empty().append(hoverName(s));
-        if (ItemArgument.componentValue(s, "minecraft:custom_name") != null) inner = inner.decorate(TextDecoration.ITALIC);
-        Text out = Text.translatable("chat.square_brackets", inner);
-        if (!s.isEmpty()) {
-            String comps = s.patch().isEmpty() ? null : org.domi.furnace.server.item.Snbt.write(s.patch().toNbt());
-            out = out.color(rarityColor(s)).hoverEvent(new HoverEvent.ShowItem(ItemTools.itemName(s), s.count(), comps));
-        }
-        return out;
-    }
-
-    /** ItemStack.getRarity: 인챈트가 있으면 common·uncommon → rare, rare → epic. */
-    static TextColor rarityColor(ItemStack s) {
-        String r = ItemArgument.componentValue(s, "minecraft:rarity") instanceof String str ? str : "common";
-        if (!EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty()) {
-            r = switch (r) {
-                case "common", "uncommon" -> "rare";
-                case "rare" -> "epic";
-                default -> r;
-            };
-        }
-        return switch (r) {
-            case "uncommon" -> NamedTextColor.YELLOW;
-            case "rare" -> NamedTextColor.AQUA;
-            case "epic" -> NamedTextColor.LIGHT_PURPLE;
-            default -> NamedTextColor.WHITE;
-        };
-    }
+    /** ItemStack.getDisplayName({@link org.domi.furnace.server.item.ItemNames#displayName}). */
+    public static Text displayName(ItemStack s) { return org.domi.furnace.server.item.ItemNames.displayName(s); }
 
     /** Component.getString 근사: 번역 키는 서버 언어 표(en_us)로, 리터럴은 그대로. */
     private static String plain(Text t) {

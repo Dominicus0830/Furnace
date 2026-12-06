@@ -37,6 +37,28 @@ public final class NmsPlacement {
         return guard("BlockState#canSurvive", () -> NmsChunks.bridge().canSurvive(state.furnaceStateId(), level(level), pos.getX(), pos.getY(), pos.getZ()) ? 1 : 0) != 0;
     }
 
+    /** 캐시 없는 상태의 getCollisionShape(level, pos) 상자들(빈 충돌 문맥) — 서버 블록 동작이 레벨 객체를 읽어 정한다. */
+    public static double[] collisionBoxes(BlockState state, BlockGetter level, BlockPos pos) {
+        try {
+            return NmsChunks.bridge().collisionBoxes(state.furnaceStateId(), level(level), pos.getX(), pos.getY(), pos.getZ());
+        } catch (UnsupportedOperationException e) {
+            if (e instanceof UnsupportedFeature) throw e;
+            throw new UnsupportedNmsCall("BlockState#getCollisionShape", e.getMessage());
+        }
+    }
+
+    /** 캐시 없는 상태의 충돌 모양이 꽉 찬 블록인가(바닐라 Block.isShapeFullBlock(getCollisionShape(level, pos))). */
+    public static boolean collisionFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
+        return guard("BlockState#isCollisionShapeFullBlock",
+                () -> NmsChunks.bridge().collisionFullBlock(state.furnaceStateId(), level(level), pos.getX(), pos.getY(), pos.getZ()) ? 1 : 0) != 0;
+    }
+
+    /** 캐시 없는 상태의 isFaceSturdy(level, pos, direction, type) — type 은 SupportType 서수. */
+    public static boolean isFaceSturdy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction, int type) {
+        return guard("BlockState#isFaceSturdy",
+                () -> NmsChunks.bridge().isFaceSturdy(state.furnaceStateId(), level(level), pos.getX(), pos.getY(), pos.getZ(), direction.ordinal(), type) ? 1 : 0) != 0;
+    }
+
     private static int guard(String what, java.util.function.IntSupplier call) {
         try {
             return call.getAsInt();

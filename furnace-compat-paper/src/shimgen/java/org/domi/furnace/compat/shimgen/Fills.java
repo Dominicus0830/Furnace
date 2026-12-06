@@ -67,6 +67,51 @@ final class Fills {
 
     private void shapeSkip(String why, int n) { if (n > 0) shapeSkips.merge(why, n, Integer::sum); }
 
+    private java.util.zip.ZipFile paperJar;
+    private boolean paperJarTried;
+
+    /**
+     * 모양 격자(2026-12-05): 정적 초기화에서 Shapes.joinUnoptimized 로 만드는 모양 필드. 그 격자는 상자 목록을 합친 꼴과 경계 좌표가 달라
+     * (빈 칸이 남는다) 표의 상자로는 바닐라 격자를 못 만든다 — 표로 채우지 않고 몸통 복사의 Paper 정적 조각(같은 해시라 바닐라와 같은 코드)에
+     * 맡긴다. 몸통 복사가 꺼졌으면(Paper jar 없음) 빈 집합 — 상자 표로 채운다. 판정은 PUTSTATIC 사이 구간에 그 호출이 있는가.
+     */
+    private Set<String> unoptimizedJoins(String owner) {
+        if (!paperJarTried) {
+            paperJarTried = true;
+            String jar = System.getProperty(BodyCopies.PAPER_JAR_PROP, "");
+            try {
+                if (!jar.isEmpty()) paperJar = new java.util.zip.ZipFile(jar);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException("cannot read the Paper jar: " + jar, e);
+            }
+        }
+        if (paperJar == null) return Set.of();
+        Set<String> out = new HashSet<>();
+        try {
+            var e = paperJar.getEntry(owner + ".class");
+            if (e == null) return Set.of();
+            org.objectweb.asm.tree.ClassNode cn = new org.objectweb.asm.tree.ClassNode();
+            try (var in = paperJar.getInputStream(e)) {
+                new org.objectweb.asm.ClassReader(in.readAllBytes()).accept(cn, org.objectweb.asm.ClassReader.SKIP_DEBUG);
+            }
+            for (org.objectweb.asm.tree.MethodNode mn : cn.methods) {
+                if (!mn.name.equals("<clinit>")) continue;
+                boolean seen = false;
+                for (var insn : mn.instructions) {
+                    if (insn instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals("net/minecraft/world/phys/shapes/Shapes")
+                            && mi.name.equals("joinUnoptimized")) seen = true;
+                    else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.getOpcode() == Opcodes.PUTSTATIC) {
+                        if (seen && fi.owner.equals(owner)) out.add(fi.name);
+                        seen = false;
+                    }
+                }
+            }
+        } catch (java.io.IOException ex) {
+            throw new IllegalStateException("cannot read " + owner + " from the Paper jar", ex);
+        }
+        return out;
+    }
+
     /** 모양 정적 필드 값(껍데기·손 shim 모두). 없으면 null. */
     FillTable.Shape shape(String owner, String field) {
         ClassFill cf = byClass.get(owner);
@@ -98,9 +143,14 @@ final class Fills {
                 continue;
             }
             Set<String> declared = shell ? Set.of() : existingStaticFields(g, n);   // 손이 이미 가진 필드는 손이 이긴다
+            Set<String> unoptimized = unoptimizedJoins(n);
             for (FillTable.Shape x : ft.shapes(n)) {
                 if (declared.contains(x.field())) {
                     shapeSkip("the hand shim declares the field", 1);
+                    continue;
+                }
+                if (unoptimized.contains(x.field())) {
+                    shapeSkip("built with an unoptimized join - left to the Paper static slice", 1);
                     continue;
                 }
                 SigTable.Member m = null;

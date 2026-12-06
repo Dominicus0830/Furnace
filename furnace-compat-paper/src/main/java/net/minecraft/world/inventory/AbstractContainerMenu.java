@@ -48,7 +48,7 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
             this.mirror = m;
             this.menuType = MenuType.furnaceOf(m.look().type());
             this.containerId = m.look().containerId();
-            for (Slot s : org.domi.furnace.compat.nms.NmsMenus.slots(m.live(), m.inventory(), m.look().playerIndex())) addSlot(s);
+            for (Slot s : org.domi.furnace.compat.nms.NmsMenus.slots(m.live(), m.inventory(), m.look())) addSlot(s);
         } else {
             this.mirror = null;
             this.menuType = null;
@@ -82,13 +82,15 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
     }
 
     public ItemStack getCarried() {
-        return mirror != null ? org.domi.furnace.compat.nms.NmsMenus.carriedCopy(mirror.live().look().carried()) : carried;
+        // 서버가 연 창: 커서 칸에 묶인 스택(바닐라처럼 고치면 그 칸이 바뀐다 — 이식 줄 live=setCarried)
+        return mirror != null ? org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried(this) : carried;
     }
 
     public void setCarried(ItemStack stack) {
-        if (mirror != null) {
-            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#setCarried", "the item on the cursor of a window the server opened belongs to the player's connection;"
-                    + " it cannot be set from here");
+        if (mirror != null) {   // 서버가 연 창: 서버 창의 커서 칸에 둔다(바닐라처럼 다음 broadcastChanges 가 알림)
+            org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$setCarried(this, java.util.Objects.requireNonNull(stack, "stack"));
+            stack.furnaceBindLive((e, n) -> org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$getCarried$replace(this, e, n));   // 바닐라는 넘긴 객체를 그대로 든다
+            return;
         }
         this.carried = java.util.Objects.requireNonNull(stack, "stack");
     }
@@ -96,9 +98,7 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
     public int getStateId() { return mirror != null ? mirror.live().look().stateId() : stateId; }
 
     public int incrementStateId() {
-        if (mirror != null) {
-            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#incrementStateId", "the state number of a window the server opened is kept by the server");
-        }
+        if (mirror != null) return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$incrementStateId(this);
         stateId = stateId + 1 & 32767;
         return stateId;
     }
@@ -116,14 +116,17 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
 
     /**
      * 바닐라에서는 추상이다. 서버가 연 창을 바닐라 창 클래스(ChestMenu 등)의 객체로 만들 때 그 생성 하위 클래스가 이 메서드를 그대로 물려받을 수 있게
-     * (생성기는 손 shim 상위의 추상 메서드를 모른다) 던지는 몸통을 둔다 — 서버 창의 유효성 판정은 서버가 쥔다.
+     * (생성기는 손 shim 상위의 추상 메서드를 모른다) 몸통을 둔다 — 서버가 연 창이면 서버 창의 판정(이식 줄, 표지 hand)을 부르고, 플러그인이 만든 창은
+     * 바닐라처럼 하위 클래스가 재정의해야 한다(안 했으면 던짐).
      */
     public boolean stillValid(Player player) {
-        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#stillValid", "the validity rule of a window the server opened is kept by the server");
+        if (mirror != null) return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$stillValid(this, player);
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#stillValid", "a menu object a plugin created must override stillValid (abstract in vanilla)");
     }
 
-    /** {@link #stillValid} 와 같은 까닭의 던지는 몸통: 칸을 시프트 클릭하는 규칙은 서버 창이 쥔다. */
+    /** {@link #stillValid} 와 같은 까닭의 몸통: 서버가 연 창이면 서버 창의 시프트 클릭 규칙(돌려주는 스택은 복사본). */
     public ItemStack quickMoveStack(Player player, int slot) {
-        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#quickMoveStack", "shift-clicking is handled by the server's own window");
+        if (mirror != null) return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$quickMoveStack(this, player, slot);
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#quickMoveStack", "a menu object a plugin created must override quickMoveStack (abstract in vanilla)");
     }
 }

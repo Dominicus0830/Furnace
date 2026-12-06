@@ -13,7 +13,11 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
 /** 월드(차원 하나). Paper 1.21.1 World 의 일부(T-141 로 물결마다 넓힌다). */
-public interface World extends Keyed, org.bukkit.metadata.Metadatable, org.bukkit.generator.WorldInfo {
+public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metadatable, org.bukkit.generator.WorldInfo, net.kyori.adventure.audience.ForwardingAudience {
+
+    /** Paper: 이 월드에 있는 플레이어들(부를 때의 목록). */
+    @Override
+    default Iterable<? extends net.kyori.adventure.audience.Audience> audiences() { return getPlayers(); }
 
     String getName();
 
@@ -144,6 +148,35 @@ public interface World extends Keyed, org.bukkit.metadata.Metadatable, org.bukki
     }
 
     boolean isChunkLoaded(int x, int z);
+
+    /** Paper: 청크가 로드돼 있는가(Chunk 의 좌표로). */
+    default boolean isChunkLoaded(Chunk chunk) { return isChunkLoaded(chunk.getX(), chunk.getZ()); }
+
+    /** 그 청크가 생성을 마쳤는가(로드돼 있거나 디스크에 완성된 청크가 있다). 디스크를 읽으면 끝날 때까지 기다린다(Paper 와 같다). */
+    boolean isChunkGenerated(int x, int z);
+
+    /** Paper: 청크 키(x 아래 32비트, z 위 32비트)로. */
+    default boolean isChunkGenerated(long chunkKey) { return isChunkGenerated((int) chunkKey, (int) (chunkKey >> 32)); }
+
+    /** 지금 로드된 청크 전부. */
+    Chunk[] getLoadedChunks();
+
+    /** 생성기의 해수면 높이(평지 -63, 오버월드 63, 네더 32). */
+    int getSeaLevel();
+
+    /** 난이도. Furnace 난이도는 서버 전체에 하나다(어느 월드로 읽고 바꿔도 같은 값). */
+    Difficulty getDifficulty();
+
+    /** /difficulty 와 같다(하드코어면 HARD). */
+    void setDifficulty(Difficulty difficulty);
+
+    /** 이 월드를 저장한다: 청크를 디스크 기록 줄에 넣고 level.dat 을 쓴다(플레이어는 저장하지 않는다). 틱 스레드에서만. */
+    void save();
+
+    /** 주기 저장을 하는가(/save-off 면 false). */
+    boolean isAutoSave();
+
+    void setAutoSave(boolean value);
 
     /** 그 청크를 보는 플레이어에게 청크를 다시 보낸다. 올라와 있지 않으면 false(Paper 와 같다). */
     boolean refreshChunk(int x, int z);
@@ -526,6 +559,20 @@ public interface World extends Keyed, org.bukkit.metadata.Metadatable, org.bukki
     /** @deprecated 높이 0 의 바이옴. */
     @Deprecated
     default Biome getBiome(int x, int z) { return getBiome(x, 0, z); }
+
+    /** 그 칸 바이옴(지터 없는 저장 칸)의 온도(바닐라 Biome.getTemperature — 높이 보정 포함). getBiome 과 같은 스레드·로드 규칙. */
+    double getTemperature(int x, int y, int z);
+
+    /** @deprecated 높이 0 의 온도. */
+    @Deprecated
+    double getTemperature(int x, int z);
+
+    /** 그 칸 바이옴(지터 없는 저장 칸)의 강수량(바닐라 ClimateSettings.downfall). */
+    double getHumidity(int x, int y, int z);
+
+    /** @deprecated 높이 0 의 강수량. */
+    @Deprecated
+    double getHumidity(int x, int z);
 
     /** 그 칸이 든 4×4×4 바이옴 칸을 바꾼다. 클라이언트에 다시 보내지 않는다(Paper 와 같다). CUSTOM 이면 IllegalArgumentException, 청크가 로드돼 있지 않으면 아무 일도 없다. */
     void setBiome(int x, int y, int z, Biome biome);

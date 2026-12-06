@@ -16,6 +16,7 @@ import org.domi.furnace.api.event.entity.EntityBreedEvent;
 import org.domi.furnace.api.event.entity.EntityExplodeEvent;
 import org.domi.furnace.api.event.entity.EntitySpawnEvent;
 import org.domi.furnace.api.event.entity.EntityTameEvent;
+import org.domi.furnace.api.event.entity.EntityPoseChangeEvent;
 import org.domi.furnace.api.event.entity.EntityToggleSitEvent;
 import org.domi.furnace.api.event.entity.EntityTargetEvent;
 import org.domi.furnace.api.event.entity.ItemSpawnEvent;
@@ -123,10 +124,13 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerLevelChange;
     private final EventBusImpl.Flag wPlayerAdvancementDone;
     private final EventBusImpl.Flag wPlayerBedEnter;
+    private final EventBusImpl.Flag wPlayerSpawnChange, wPlayerSetSpawn;
     private final EventBusImpl.Flag wPlayerBedLeave;
     private final EventBusImpl.Flag wProjectileHit;
     private final EventBusImpl.Flag wEntityTame;
     private final EventBusImpl.Flag wEntityToggleSit;
+    private final EventBusImpl.Flag wEntityPoseChange;
+    private final EventBusImpl.Flag wRegainHealth;
     private final EventBusImpl.Flag wPotionEffect;
     private final EventBusImpl.Flag wEntityRemove;
     private final EventBusImpl.Flag wEntityBreed;
@@ -208,10 +212,14 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerLevelChange = b.flag(PlayerLevelChangeEvent.class);
         wPlayerAdvancementDone = b.flag(PlayerAdvancementDoneEvent.class);
         wPlayerBedEnter = b.flag(PlayerBedEnterEvent.class);
+        wPlayerSpawnChange = b.flag(org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.class);
+        wPlayerSetSpawn = b.flag(org.domi.furnace.api.event.player.PlayerSetSpawnEvent.class);
         wPlayerBedLeave = b.flag(PlayerBedLeaveEvent.class);
         wProjectileHit = b.flag(ProjectileHitEvent.class);
         wEntityTame = b.flag(EntityTameEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
+        wEntityPoseChange = b.flag(EntityPoseChangeEvent.class);
+        wRegainHealth = b.flag(org.domi.furnace.api.event.entity.EntityRegainHealthEvent.class);
         wPotionEffect = b.flag(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class);
         wEntityRemove = b.flag(org.domi.furnace.api.event.entity.EntityRemoveEvent.class);
         wEntityBreed = b.flag(EntityBreedEvent.class);
@@ -629,6 +637,24 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public SpawnChange playerSetSpawn(Player p, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause, SpawnChange c) {
+        if (!wPlayerSpawnChange.on() && !wPlayerSetSpawn.on()) return c;
+        var who = host.player(p);
+        var loc = c.pos() == null ? null : new org.domi.furnace.api.world.Location(c.dimension(), c.pos()[0], c.pos()[1], c.pos()[2], c.angle(), 0.0F);
+        var first = bus().call(new org.domi.furnace.api.event.player.PlayerSpawnChangeEvent(who, loc, c.forced(),
+                cause == org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLAYER_RESPAWN
+                        ? org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.Cause.RESET
+                        : org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.Cause.valueOf(cause.name())));
+        var set = new org.domi.furnace.api.event.player.PlayerSetSpawnEvent(who, cause, first.newSpawn(), first.isForced(), c.notifyPlayer(), c.notification());
+        set.setCancelled(first.isCancelled());
+        bus().call(set);
+        if (set.isCancelled()) return null;
+        var l = set.location();
+        if (l == null) return new SpawnChange(null, null, 0.0F, false, false, null);
+        return new SpawnChange(l.world(), new int[] {l.blockX(), l.blockY(), l.blockZ()}, l.yaw(), set.isForced(), set.notifyPlayer(), set.notification());
+    }
+
+    @Override
     public boolean playerBedEnter(Player p, String dimension, int x, int y, int z, int bedState) {
         if (!wPlayerBedEnter.on()) return true;
         var bed = new BlockSnapshot(dimension, new BlockPos(x, y, z), ApiConvert.block(bedState, host.core().world().blockRegistry()));
@@ -732,6 +758,19 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public double regainHealth(org.domi.furnace.server.entity.Rider who, double amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason, boolean fastRegen) {
+        if (!wRegainHealth.on()) return amount;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityRegainHealthEvent(riderHandle(who), amount, reason, fastRegen));
+        return ev.isCancelled() ? Double.NaN : ev.amount();
+    }
+
+    @Override
+    public void entityPoseChange(Entity e, int pose) {
+        if (!wEntityPoseChange.on()) return;
+        bus().call(new EntityPoseChangeEvent(EntityHandle.of(host, e), org.domi.furnace.api.entity.Pose.byId(pose)));
+    }
+
+    @Override
     public boolean entityToggleSit(Entity e, boolean sitting) {
         if (!wEntityToggleSit.on()) return true;
         return !bus().call(new EntityToggleSitEvent(EntityHandle.of(host, e), sitting)).isCancelled();
@@ -745,10 +784,17 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean entityTarget(Entity e, Entity targetEntity, Player targetPlayer) {
-        if (!wEntityTarget.on()) return true;
-        org.domi.furnace.api.entity.Entity t = targetPlayer != null ? host.player(targetPlayer) : targetEntity != null ? EntityHandle.of(host, targetEntity) : null;
-        return !bus().call(new EntityTargetEvent(EntityHandle.of(host, e), t)).isCancelled();
+    public TargetOutcome entityTarget(Entity e, org.domi.furnace.server.entity.Targetable target, EntityTargetEvent.TargetReason reason) {
+        if (!wEntityTarget.on()) return new TargetOutcome(false, target);
+        org.domi.furnace.api.entity.Entity t = target instanceof Player p ? host.player(p) : target instanceof Entity te ? EntityHandle.of(host, te) : null;
+        EntityTargetEvent ev = bus().call(new EntityTargetEvent(EntityHandle.of(host, e), t, reason));
+        if (ev.isCancelled()) return new TargetOutcome(true, target);
+        org.domi.furnace.api.entity.Entity now = ev.target();
+        if (now == t) return new TargetOutcome(false, target);
+        if (now == null) return new TargetOutcome(false, null);
+        // 처리기가 바꾼 대상: 몹과 같은 레벨의 살아 있는 엔티티·플레이어로 찾는다(없으면 처음 대상 그대로)
+        org.domi.furnace.server.entity.Targetable found = e.level().getTargetableByUuid(now.uniqueId());
+        return new TargetOutcome(false, found != null ? found : target);
     }
 
     @Override

@@ -35,6 +35,32 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
 
     void setLore(List<String> lore);
 
+    // ---- Adventure·BungeeCord 판(Paper — 같은 칸)
+
+    net.kyori.adventure.text.Component displayName();
+
+    void displayName(net.kyori.adventure.text.Component displayName);
+
+    net.kyori.adventure.text.Component itemName();
+
+    void itemName(net.kyori.adventure.text.Component name);
+
+    List<net.kyori.adventure.text.Component> lore();
+
+    void lore(List<? extends net.kyori.adventure.text.Component> lore);
+
+    @Deprecated
+    net.md_5.bungee.api.chat.BaseComponent[] getDisplayNameComponent();
+
+    @Deprecated
+    void setDisplayNameComponent(net.md_5.bungee.api.chat.BaseComponent[] component);
+
+    @Deprecated
+    List<net.md_5.bungee.api.chat.BaseComponent[]> getLoreComponents();
+
+    @Deprecated
+    void setLoreComponents(List<net.md_5.bungee.api.chat.BaseComponent[]> lore);
+
     boolean hasCustomModelData();
 
     int getCustomModelData();
@@ -83,6 +109,54 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
     Boolean getEnchantmentGlintOverride();
 
     void setEnchantmentGlintOverride(Boolean override);
+
+    // ---- 1.21.1 Paper 의 나머지 멤버
+
+    @Deprecated
+    boolean hasLocalizedName();
+
+    @Deprecated
+    String getLocalizedName();
+
+    @Deprecated
+    void setLocalizedName(String name);
+
+    void removeEnchantments();
+
+    boolean hasConflictingEnchant(Enchantment ench);
+
+    boolean hasMaxStackSize();
+
+    int getMaxStackSize();
+
+    void setMaxStackSize(Integer max);
+
+    boolean hasRarity();
+
+    org.bukkit.inventory.ItemRarity getRarity();
+
+    void setRarity(org.bukkit.inventory.ItemRarity rarity);
+
+    boolean hasAttributeModifiers();
+
+    com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getAttributeModifiers();
+
+    com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getAttributeModifiers(org.bukkit.inventory.EquipmentSlot slot);
+
+    java.util.Collection<org.bukkit.attribute.AttributeModifier> getAttributeModifiers(org.bukkit.attribute.Attribute attribute);
+
+    boolean addAttributeModifier(org.bukkit.attribute.Attribute attribute, org.bukkit.attribute.AttributeModifier modifier);
+
+    void setAttributeModifiers(com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> attributeModifiers);
+
+    boolean removeAttributeModifier(org.bukkit.attribute.Attribute attribute);
+
+    boolean removeAttributeModifier(org.bukkit.inventory.EquipmentSlot slot);
+
+    boolean removeAttributeModifier(org.bukkit.attribute.Attribute attribute, org.bukkit.attribute.AttributeModifier modifier);
+
+    @Deprecated
+    void setVersion(int version);
 
     ItemMeta clone();
 }

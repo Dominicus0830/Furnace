@@ -129,6 +129,31 @@ class BukkitEffectsTest {
         assertThrows(IllegalArgumentException.class, () -> w.playSound(here(0), "Not A Key", 1F, 1F));
     }
 
+    /** NMS Level#playSeededSound(except, …): Paper PlayerList.broadcast — except 자신과 except 를 못 보는(숨긴) 사람은 빼고, 거리는 SoundEvent.getRange. */
+    @Test
+    void nmsSeededSoundSkipsTheExceptedPlayerAndThoseWhoCannotSeeIt() {
+        var level = ((org.bukkit.craftbukkit.CraftWorld) a.getWorld()).getHandle();
+        var alice = ((org.bukkit.craftbukkit.entity.CraftPlayer) a).getHandle();
+        var sound = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.parse("minecraft:entity.player.levelup"));
+        Location h = here(0);
+        level.playSeededSound(alice, h.getX(), h.getY(), h.getZ(), net.minecraft.core.Holder.direct(sound), net.minecraft.sounds.SoundSource.PLAYERS, 1F, 1F, 7L);
+        sync();
+        assertEquals(List.of("Bob"), who(sounds));
+        assertEquals(7L, ((ClientboundSoundPacket) sounds.get(0).packet()).seed());
+
+        sounds.clear();
+        var bob = ((org.domi.furnace.server.plugin.PlayerHandle) tb.player()).handle();
+        org.domi.furnace.server.entity.view.EntityViewRules.hide("test", bob, ta.uuid(), null, true);
+        try {
+            level.playSeededSound(alice, h.getX(), h.getY(), h.getZ(), net.minecraft.core.Holder.direct(sound), net.minecraft.sounds.SoundSource.PLAYERS, 1F, 1F, 7L);
+            level.playSound(null, new net.minecraft.core.BlockPos(at.x(), at.y() + 1, at.z()), sound, net.minecraft.sounds.SoundSource.PLAYERS, 1F, 1F);
+            sync();
+            assertEquals(List.of("Alice", "Bob"), who(sounds), "숨긴 밥은 앨리스를 뺀 소리만 못 듣는다 — except 없는 소리는 둘 다");
+        } finally {
+            org.domi.furnace.server.entity.view.EntityViewRules.show("test", bob, ta.uuid(), null, true);
+        }
+    }
+
     @Test
     void playerSoundGoesOnlyToThatPlayer() {
         a.playSound(here(100), "custom:thing", SoundCategory.RECORDS, 0.5F, 3F);   // 거리와 관계없이, 높이는 2 로 죈다

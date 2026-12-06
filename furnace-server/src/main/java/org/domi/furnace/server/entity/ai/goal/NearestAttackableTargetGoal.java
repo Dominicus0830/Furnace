@@ -1,6 +1,7 @@
 // 바닐라 NearestAttackableTargetGoal: 가까운 대상 종류(플레이어 또는 몹 클래스)를 가끔(interval) 찾아 공격 대상으로 삼는다.
 package org.domi.furnace.server.entity.ai.goal;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.EnumSet;
 import java.util.function.Predicate;
 import org.domi.furnace.server.attribute.Attribute;
@@ -78,7 +79,7 @@ public class NearestAttackableTargetGoal extends TargetGoal {
 
     @Override
     public void start() {
-        mob.setTarget(target);
+        mob.setTarget(target, target instanceof org.domi.furnace.server.entity.Player ? TargetReason.CLOSEST_PLAYER : TargetReason.CLOSEST_ENTITY, true);
         super.start();
     }
 

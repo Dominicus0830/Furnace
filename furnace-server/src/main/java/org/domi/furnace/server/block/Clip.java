@@ -88,6 +88,13 @@ public final class Clip {
         return clip(level, fx, fy, fz, tx, ty, tz, fluid, ignorePassable ? COLLIDER : OUTLINE, CollisionContext.EMPTY, canCollide, true);
     }
 
+    /**
+     * 칸 하나만(Paper BlockGetter.clip(ClipContext, BlockPos) — Paper Block#rayTrace): 윤곽 모양·문맥 없음. 공기면 null, 로드되지 않은 칸이면 빗나감.
+     */
+    public static Result clipAt(BlockLevel level, Pos pos, double fx, double fy, double fz, double tx, double ty, double tz, FluidMode fluid) {
+        return test(level, pos, fx, fy, fz, tx, ty, tz, fluid, OUTLINE, CollisionContext.EMPTY, null, true);
+    }
+
     private static Result clip(BlockLevel level, double fx, double fy, double fz, double tx, double ty, double tz, FluidMode fluid, int shapeMode,
             CollisionContext ctx, java.util.function.Predicate<Pos> canCollide, boolean stopUnloaded) {
         if (fx == tx && fy == ty && fz == tz) return miss(fx, fy, fz, tx, ty, tz);

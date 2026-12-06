@@ -1,0 +1,51 @@
+package org.domi.furnace.compat.nms;
+
+import java.util.Set;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * 바닐라 {@code ItemStack#getComponents()} 의 값: 그 스택의 살아 있는 컴포넌트 지도(아이템 기본값 위에 패치). 바닐라는 스택이 쥔
+ * PatchedDataComponentMap 자체를 주므로 스택이 바뀌면 따라 바뀐다 — 이 보기도 읽을 때마다 스택에 묻는다. DataComponentMap 은 읽기 전용 형식이라
+ * 쓰기 통로는 없다(바닐라도 이 형식으로는 못 쓴다). 나머지 기본 메서드(has·getOrDefault·size·iterator·stream·filter)는 바닐라 몸통 그대로다.
+ */
+public final class NmsStackComponents implements DataComponentMap {
+
+    /** 빈 스택의 보기(값 없음). */
+    public static final NmsStackComponents EMPTY = new NmsStackComponents(null, false);
+
+    private final ItemStack stack;
+    private final boolean prototype;
+
+    private NmsStackComponents(ItemStack stack, boolean prototype) {
+        this.stack = stack;
+        this.prototype = prototype;
+    }
+
+    /** 바닐라 getComponents(): 빈 스택이면 값이 없다. */
+    public static NmsStackComponents of(ItemStack stack) { return stack.isEmpty() ? EMPTY : new NmsStackComponents(stack, false); }
+
+    /** 바닐라 Item.components()(종류 기본값, 공기 포함): 패치 없는 한 개짜리 스택의 값. */
+    public static NmsStackComponents prototype(net.minecraft.world.item.Item item) { return new NmsStackComponents(new ItemStack(item), true); }
+
+    private boolean empty() { return stack == null || !prototype && stack.isEmpty(); }
+
+    @Override
+    public <T> T get(DataComponentType<? extends T> type) { return empty() ? null : stack.get(type); }
+
+    /** 값이 있는 종류(기본값 포함, 지운 것 제외) — 레지스트리 순서. 값 변환 없는 종류(DataComponents.Raw — 서버만 아는 키)는 스택 get 이 못 읽어 뺀다. */
+    @Override
+    public Set<DataComponentType<?>> keySet() {
+        if (empty()) return Set.of();
+        java.util.LinkedHashSet<DataComponentType<?>> out = new java.util.LinkedHashSet<>();
+        for (DataComponentType<?> t : BuiltInRegistries.DATA_COMPONENT_TYPE) {
+            if (t instanceof net.minecraft.core.component.DataComponents.Type<?, ?> && stack.get(t) != null) out.add(t);
+        }
+        return java.util.Collections.unmodifiableSet(out);
+    }
+
+    @Override
+    public String toString() { return keySet().toString(); }
+}

@@ -167,42 +167,10 @@ class InventoryAdapterTest {
         assertFalse(s.getItemMeta().hasLore());
         s.setItemMeta(null);
         assertFalse(s.hasItemMeta());
-        assertThrows(IllegalArgumentException.class, () -> s.setItemMeta(new ItemMeta() {
-            public boolean hasDisplayName() { return false; }
-            public String getDisplayName() { return null; }
-            public void setDisplayName(String n) {}
-            public boolean hasItemName() { return false; }
-            public String getItemName() { return null; }
-            public void setItemName(String n) {}
-            public boolean hasLore() { return false; }
-            public List<String> getLore() { return null; }
-            public void setLore(List<String> l) {}
-            public boolean hasCustomModelData() { return false; }
-            public int getCustomModelData() { return 0; }
-            public void setCustomModelData(Integer d) {}
-            public boolean hasEnchants() { return false; }
-            public boolean hasEnchant(Enchantment e) { return false; }
-            public int getEnchantLevel(Enchantment e) { return 0; }
-            public java.util.Map<Enchantment, Integer> getEnchants() { return java.util.Map.of(); }
-            public boolean addEnchant(Enchantment e, int l, boolean i) { return false; }
-            public boolean removeEnchant(Enchantment e) { return false; }
-            public void addItemFlags(ItemFlag... f) {}
-            public void removeItemFlags(ItemFlag... f) {}
-            public java.util.Set<ItemFlag> getItemFlags() { return java.util.Set.of(); }
-            public boolean hasItemFlag(ItemFlag f) { return false; }
-            public boolean isUnbreakable() { return false; }
-            public void setUnbreakable(boolean u) {}
-            public boolean isFireResistant() { return false; }
-            public void setFireResistant(boolean u) {}
-            public boolean isHideTooltip() { return false; }
-            public void setHideTooltip(boolean u) {}
-            public boolean hasEnchantmentGlintOverride() { return false; }
-            public Boolean getEnchantmentGlintOverride() { return null; }
-            public void setEnchantmentGlintOverride(Boolean o) {}
-            public PersistentDataContainer getPersistentDataContainer() { return null; }
-            public java.util.Map<String, Object> serialize() { return java.util.Map.of(); }
-            public ItemMeta clone() { return this; }
-        }));
+        // 호환 계층이 만들지 않은 메타(인터페이스가 자라도 깨지지 않게 대리 객체로)
+        ItemMeta foreign = (ItemMeta) java.lang.reflect.Proxy.newProxyInstance(ItemMeta.class.getClassLoader(), new Class<?>[] {ItemMeta.class},
+                (proxy, method, args) -> method.getName().equals("clone") ? proxy : null);
+        assertThrows(IllegalArgumentException.class, () -> s.setItemMeta(foreign));
     }
 
     @Test

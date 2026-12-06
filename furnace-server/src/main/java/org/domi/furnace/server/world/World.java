@@ -405,6 +405,54 @@ public final class World {
     /** 로드된 청크 수(테스트·모니터링). */
     public int loadedChunkCount() { return chunks.size(); }
 
+    /** mapKey 의 역(홀수 곱의 곱셈 역원, 뉴턴법). */
+    private static final long MAP_KEY_INVERSE;
+    static {
+        long c = 0x9E3779B97F4A7C15L, inv = c;
+        for (int i = 0; i < 5; i++) inv *= 2 - c * inv;
+        MAP_KEY_INVERSE = inv;
+    }
+
+    /** 지금 로드된 청크 좌표(x, z 차례로 이어 붙임). 아무 스레드, 최근 값. */
+    public int[] loadedChunkCoords() {
+        long[] keys = chunks.keySet().stream().mapToLong(Long::longValue).toArray();
+        int[] out = new int[keys.length * 2];
+        for (int i = 0; i < keys.length; i++) {
+            long k = keys[i] * MAP_KEY_INVERSE;
+            out[2 * i] = Regionizer.chunkX(k);
+            out[2 * i + 1] = Regionizer.chunkZ(k);
+        }
+        return out;
+    }
+
+    /**
+     * 그 청크가 생성을 마쳤는가(Paper CraftWorld#isChunkGenerated): 로드돼 있거나, 디스크 청크의 Status 가 full 이다(Status 가 없으면
+     * full — 읽기 규칙 AnvilChunkCodec#fromNbt 와 같다). 디스크는 그 청크 IO 레인에서 읽고(앞선 저장 뒤에 줄 선다) 기다린다. 아무 스레드.
+     */
+    public boolean isChunkGeneratedNow(int cx, int cz) {
+        if (loadedChunk(cx, cz) != null) return true;
+        if (!(worldSource instanceof AnvilWorldSource anvil)) return false;
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                byte[] bytes = anvil.store().readChunk(cx, cz);
+                if (bytes == null) return false;
+                Object status = NbtIo.read(bytes).tags().get("Status");
+                return !(status instanceof String st) || st.equals("minecraft:full") || st.equals("full");
+            } catch (java.io.IOException e) {
+                return false;   // 읽지 못한 청크는 생성 안 된 것으로 본다
+            }
+        }, ioLane(cx, cz)).join();
+    }
+
+    /** 바닐라 ChunkGenerator#getSeaLevel: 노이즈 설정 값(평지는 -63), 디버그 등 그 밖은 63. */
+    public int seaLevel() {
+        var n = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
+        if (n != null) return n.seaLevel();
+        WorldSource b = worldSource instanceof AnvilWorldSource a ? a.base() : worldSource;
+        if (b instanceof org.domi.furnace.server.world.gen.ScratchWorldSource t) b = t.base();
+        return b instanceof org.domi.furnace.server.world.gen.SuperflatWorldSource ? -63 : 63;
+    }
+
     // 바닐라 PrimaryLevelData.specialWorldProperty(FLAT·DEBUG): 월드 하나의 모든 차원이 같은 값을 login/respawn 의 is_flat·is_debug 로 클라이언트에 알린다.
     private volatile boolean flatLevel, debugLevel;
 
@@ -1278,6 +1326,13 @@ public final class World {
     public org.domi.furnace.server.block.LevelServices levelServices() { return levelServices; }
 
     public void levelServices(org.domi.furnace.server.block.LevelServices s) { this.levelServices = s; }
+
+    private volatile WorldDifficulty difficultyState;
+
+    /** 이 월드의 난이도 칸(Paper: 월드마다 level.dat). 서버가 붙이기 전(서버 없는 시험)은 null. */
+    public WorldDifficulty difficultyState() { return difficultyState; }
+
+    public void difficultyState(WorldDifficulty d) { this.difficultyState = d; }
 
     // ------------------------------------------------------------------ 잠(바닐라 ServerLevel.sleepStatus)
 

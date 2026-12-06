@@ -31,4 +31,66 @@ public interface OfflinePlayer extends ServerOperator, org.bukkit.entity.AnimalT
      */
     @Override
     io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer();
+
+    // ---- 접속 기록(밀리초, Paper 와 같다 — 접속 중이면 지금 값, 아니면 저장 파일의 "bukkit"·"Paper" 묶음, 없으면 파일을 고친 때, 파일이 없으면 0)
+
+    /** 접속 중인 플레이어 객체면 지금 연결이 살아 있는가. 그 밖의 OfflinePlayer 는 늘 false(Paper 와 같다). */
+    boolean isConnected();
+
+    /** 저장 데이터가 있는가(Player 는 들어올 때 있었는가). */
+    boolean hasPlayedBefore();
+
+    long getFirstPlayed();
+
+    @Deprecated
+    long getLastPlayed();
+
+    long getLastLogin();
+
+    long getLastSeen();
+
+    /** 옛 이름 — {@link #getRespawnLocation()} 와 같다. */
+    @Deprecated
+    Location getBedSpawnLocation();
+
+    /** 저장 파일의 리스폰 지점(블록이 있는지는 보지 않는다). 없으면 null. 접속 중인 플레이어는 지금 되살아날 자리. */
+    Location getRespawnLocation();
+
+    // ---- 통계(Paper OfflinePlayer — 접속 중이면 지금 통계, 아니면 저장 파일을 읽고 쓴다)
+
+    void incrementStatistic(org.bukkit.Statistic statistic);
+
+    void decrementStatistic(org.bukkit.Statistic statistic);
+
+    void incrementStatistic(org.bukkit.Statistic statistic, int amount);
+
+    void decrementStatistic(org.bukkit.Statistic statistic, int amount);
+
+    void setStatistic(org.bukkit.Statistic statistic, int newValue);
+
+    int getStatistic(org.bukkit.Statistic statistic);
+
+    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material);
+
+    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material);
+
+    int getStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material);
+
+    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount);
+
+    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount);
+
+    void setStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int newValue);
+
+    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType);
+
+    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType);
+
+    int getStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType);
+
+    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount);
+
+    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount);
+
+    void setStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int newValue);
 }

@@ -3,6 +3,7 @@
 // TODO(입자): 먹을 때·재채기 입자는 서버에서 난수 소비만 한다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.EnumSet;
 import java.util.List;
 import org.domi.furnace.server.attribute.Attribute;
@@ -651,7 +652,7 @@ public class Panda extends Animal {
 
         @Override
         protected void alertOther(Mob other, Targetable target) {
-            if (other instanceof Panda && other.isAggressive()) other.setTarget(target);
+            if (other instanceof Panda && other.isAggressive()) other.setTarget(target, TargetReason.TARGET_ATTACKED_ENTITY, true);
         }
     }
 

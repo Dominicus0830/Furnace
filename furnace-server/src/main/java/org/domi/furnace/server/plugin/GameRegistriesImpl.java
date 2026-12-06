@@ -44,6 +44,20 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public Optional<org.domi.furnace.api.registry.EnchantmentDefinition> enchantment(String key) {
+        DynamicRegistries d = DynamicRegistries.current();
+        var json = d == null ? null : d.definition(ENCHANTMENT, normalize(key));
+        return json == null ? Optional.empty() : Optional.of(GameRegistryHooks.enchantmentDefinition(json));
+    }
+
+    @Override
+    public Optional<String> definitionJson(String registry, String key) {
+        DynamicRegistries d = DynamicRegistries.current();
+        var json = d == null ? null : d.definition(normalize(registry), normalize(key));
+        return json == null ? Optional.empty() : Optional.of(json.toString());
+    }
+
+    @Override
     public Set<String> tags(String registry) {
         var byTag = TagView.current().names.get(normalize(registry));
         return byTag == null ? Set.of() : byTag.keySet();
@@ -164,6 +178,39 @@ final class GameRegistriesImpl implements GameRegistries {
         int id = idOf("minecraft:item", normalize(item));
         if (id <= 0) return 0;   // 없는 아이템·공기
         return org.domi.furnace.server.item.FuelRegistry.burnTime(new org.domi.furnace.server.entity.ItemStack(id, 1));
+    }
+
+    @Override
+    public float biomeTemperature(String biome, int x, int y, int z) {
+        return org.domi.furnace.server.world.BiomeWeather.of(biome == null ? null : normalize(biome)).temperatureAt(x, y, z);
+    }
+
+    @Override
+    public float biomeDownfall(String biome) { return org.domi.furnace.server.world.BiomeWeather.of(biome == null ? null : normalize(biome)).downfall(); }
+
+    @Override
+    public float compostChance(String item) {
+        int id = idOf("minecraft:item", normalize(item));
+        return id <= 0 ? -1F : org.domi.furnace.server.block.types.ComposterBlock.compostChance(id);
+    }
+
+    @Override
+    public boolean isValidRepairItem(String tool, String repair) {
+        int t = idOf("minecraft:item", normalize(tool)), r = idOf("minecraft:item", normalize(repair));
+        if (t <= 0 || r <= 0) return false;
+        return org.domi.furnace.server.item.RepairMaterials.isValidRepairItem(
+                new org.domi.furnace.server.entity.ItemStack(t, 1), new org.domi.furnace.server.entity.ItemStack(r, 1));
+    }
+
+    @Override
+    public int itemUseDuration(org.domi.furnace.api.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return 0;
+        return org.domi.furnace.server.entity.MobItemUse.duration(ApiConvert.item(stack));
+    }
+
+    @Override
+    public org.domi.furnace.api.text.Text itemDisplayName(org.domi.furnace.api.item.ItemStack stack) {
+        return org.domi.furnace.server.item.ItemNames.displayName(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack));
     }
 
     @Override

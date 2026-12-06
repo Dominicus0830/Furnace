@@ -106,13 +106,109 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public boolean isOnline() { return !p.isDisconnected(); }
 
     @Override
+    public long firstPlayed() { return p.firstPlayed; }
+
+    @Override
+    public long lastPlayed() { return p.lastPlayed; }
+
+    @Override
+    public boolean hasPlayedBefore() { return p.hasPlayedBefore; }
+
+    @Override
+    public long lastLogin() { return p.loginTime; }
+
+    @Override
+    public long lastSeen() { return isOnline() ? System.currentTimeMillis() : p.lastSaveTime; }
+
+    @Override
     public Location location() { return new Location(p.dimension(), p.x(), p.y(), p.z(), p.yaw(), p.pitch()); }
+
+    @Override
+    public RespawnPoint respawnPoint() {
+        var v = p.vitals();
+        int[] rp = v.respawnPos();
+        return rp == null ? null : new RespawnPoint(v.respawnDimension(), rp[0], rp[1], rp[2], v.respawnAngle(), v.respawnForced());
+    }
+
+    @Override
+    public boolean setRespawnPoint(Location at, boolean forced) {
+        // Paper CraftPlayer#setRespawnLocation: null 이면 지우기(강제 아님), 아니면 그 월드·칸·yaw, 알림 없음, 까닭 PLUGIN
+        var cause = org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLUGIN;
+        if (at == null) return p.vitals().setRespawnPosition(null, null, 0.0F, forced, false, cause);
+        return p.vitals().setRespawnPosition(at.world(), new int[] {at.blockX(), at.blockY(), at.blockZ()}, at.yaw(), forced, false, cause);
+    }
+
+    /** 리스폰 자리를 보는 동기 대기 한도(주인 region 이 멈췄거나 서버가 멈출 때 영원히 서 있지 않게). */
+    private static final long RESPAWN_LOOKUP_SECONDS = 30;
+
+    @Override
+    public java.util.Optional<Location> respawnLocationNow() {
+        RespawnPoint rp = respawnPoint();
+        if (rp == null) return java.util.Optional.empty();
+        var target = host.core().world(rp.dimension());
+        if (target == null) return java.util.Optional.empty();
+        var pos = new org.domi.furnace.server.block.Pos(rp.x(), rp.y(), rp.z());
+        java.util.function.Function<org.domi.furnace.server.block.ChunkLevel, org.domi.furnace.server.world.RespawnFinder.Spot> find =
+                level -> org.domi.furnace.server.world.RespawnFinder.findRespawnAndUseSpawnBlock(level, pos, rp.angle(), rp.forced(), true);
+        org.domi.furnace.server.world.RespawnFinder.Spot spot;
+        if (org.domi.furnace.server.world.Regionizer.isRegionWorkerThread() || org.domi.furnace.server.sched.GlobalThread.isGlobalThread()) {
+            // region·전역 스레드는 남을 기다리면 서로 기다릴 수 있다 — 둘레 3×3 청크를 빌려 이 스레드에서 본다. 전역 스레드는 빌림 구간을 열고
+            // (이미 열렸으면 겹쳐) 끝나면 돌려준다.
+            try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
+                spot = borrowedRespawnSpot(target, rp, find);
+            }
+        } else {
+            java.util.concurrent.CompletableFuture<org.domi.furnace.server.world.RespawnFinder.Spot> f = new java.util.concurrent.CompletableFuture<>();
+            org.domi.furnace.server.world.RespawnFinder.Spot[] out = new org.domi.furnace.server.world.RespawnFinder.Spot[1];
+            target.completeTravel(new org.domi.furnace.server.entity.PortalTravel(target.dimension(), rp.x(), rp.z(), 0, 2, level -> {
+                out[0] = find.apply(level);
+                return null;
+            }), (level, t) -> f.complete(out[0]));
+            try {
+                spot = f.get(RESPAWN_LOOKUP_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (java.util.concurrent.TimeoutException | java.util.concurrent.ExecutionException e) {
+                throw new IllegalStateException("could not read the respawn point " + rp, e);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("interrupted while reading the respawn point", e);
+            }
+        }
+        return spot == null ? java.util.Optional.empty() : java.util.Optional.of(new Location(rp.dimension(), spot.x(), spot.y(), spot.z(), spot.yaw(), 0.0F));
+    }
+
+    /** 둘레 3×3 청크를 이 스레드로 빌려 리스폰 자리를 본다. 한 region 이어야 한 레벨로 읽힌다 — 빌릴 수 없거나 올라와 있지 않은 둘레(주인 없음)는 IllegalStateException. */
+    private static org.domi.furnace.server.world.RespawnFinder.Spot borrowedRespawnSpot(org.domi.furnace.server.world.World target, RespawnPoint rp,
+            java.util.function.Function<org.domi.furnace.server.block.ChunkLevel, org.domi.furnace.server.world.RespawnFinder.Spot> find) {
+        int cx = rp.x() >> 4, cz = rp.z() >> 4;
+        org.domi.furnace.server.world.Region owner = null;
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                org.domi.furnace.server.world.Region r = org.domi.furnace.server.world.RegionBorrow.claimChunk(target, cx + dx, cz + dz)
+                        ? target.regionizer().ownerOf(cx + dx, cz + dz) : null;
+                if (r == null || (owner != null && r != owner)) {
+                    throw new IllegalStateException("the respawn point " + rp + " is not loaded or is in another region that this thread cannot borrow now - "
+                            + "read it from a thread outside the server ticks or from that region");
+                }
+                owner = r;
+            }
+        }
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) owner.chunkAtBlocking(new org.domi.furnace.server.world.ChunkPos(cx + dx, cz + dz));
+        }
+        return find.apply(owner.level());
+    }
 
     @Override
     public org.domi.furnace.api.world.Aabb boundingBox() { return ApiBoxes.of(p.boundingBox()); }
 
     @Override
     public GameMode gameMode() { return GameMode.byId(p.gameMode().id()); }
+
+    @Override
+    public java.util.Optional<GameMode> previousGameMode() {
+        var prev = p.vitals().previousGameMode();
+        return prev == null ? java.util.Optional.empty() : java.util.Optional.of(GameMode.byId(prev.id()));
+    }
 
     /** 웅크리기 키 상태(volatile — 연결 스레드가 쓴다). 바닐라 ServerPlayer.isShiftKeyDown. */
     @Override
@@ -158,6 +254,186 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public void giveExperience(int points) { p.vitals().giveExperiencePoints(points); }
+
+    @Override
+    public float expProgress() { return p.vitals().xpProgress(); }
+
+    @Override
+    public void setExpProgress(float progress) { p.vitals().setXpProgress(progress); }
+
+    @Override
+    public int totalExperience() { return p.vitals().xpTotal(); }
+
+    @Override
+    public void setTotalExperience(int total) { p.vitals().setXpTotal(total); }
+
+    @Override
+    public void giveExperienceLevels(int levels) { p.vitals().giveExperienceLevels(levels); }
+
+    @Override
+    public void setLevelAndProgress(int level, int remainderPoints) { p.vitals().setXpLevelAndProgress(level, remainderPoints); }
+
+    @Override
+    public int xpNeededForNextLevel() { return p.vitals().xpNeededForNextLevel(); }
+
+    @Override
+    public void setSprinting(boolean sprinting) { p.sprinting(sprinting); }
+
+    @Override
+    public float saturation() { return p.vitals().saturation(); }
+
+    @Override
+    public void setSaturation(float value) { p.vitals().setSaturation(value); }
+
+    @Override
+    public float exhaustion() { return p.vitals().exhaustion(); }
+
+    @Override
+    public void setExhaustion(float value) { p.vitals().setExhaustion(value); }
+
+    @Override
+    public int saturatedRegenRate() { return p.vitals().saturatedRegenRate(); }
+
+    @Override
+    public void setSaturatedRegenRate(int ticks) { p.vitals().setSaturatedRegenRate(ticks); }
+
+    @Override
+    public int unsaturatedRegenRate() { return p.vitals().unsaturatedRegenRate(); }
+
+    @Override
+    public void setUnsaturatedRegenRate(int ticks) { p.vitals().setUnsaturatedRegenRate(ticks); }
+
+    @Override
+    public int starvationRate() { return p.vitals().starvationRate(); }
+
+    @Override
+    public void setStarvationRate(int ticks) { p.vitals().setStarvationRate(ticks); }
+
+    @Override
+    public int enchantmentSeed() { return p.vitals().enchantmentSeed(); }
+
+    @Override
+    public void setEnchantmentSeed(int seed) { p.vitals().setEnchantmentSeed(seed); }
+
+    @Override
+    public int sleepTicks() { return p.sleepCounter(); }
+
+    @Override
+    public java.util.Optional<org.domi.furnace.api.world.BlockPos> sleepingPos() {
+        return p.getSleepingPos().map(b -> new org.domi.furnace.api.world.BlockPos(b.x(), b.y(), b.z()));
+    }
+
+    @Override
+    public float attackStrengthScale(float partialTicks) { return p.attackStrengthScale(partialTicks); }
+
+    @Override
+    public float attackStrengthDelay() { return p.attackStrengthDelay(); }
+
+    @Override
+    public void resetAttackStrength() { p.attackStrengthTicker = 0; }
+
+    @Override
+    public boolean leftHanded() { return p.mainArm() == 0; }
+
+    @Override
+    public int itemCooldown(String itemKey) {
+        int id = itemId(itemKey);
+        return id < 0 ? 0 : p.cooldownRemaining(id);
+    }
+
+    @Override
+    public void setItemCooldown(String itemKey, int ticks) {
+        int id = itemId(itemKey);
+        if (id < 0) throw new IllegalArgumentException("unknown item " + itemKey);
+        p.addCooldown(id, ticks);
+    }
+
+    private int itemId(String itemKey) {
+        var w = core().world(p.dimension());
+        return (w != null ? w.itemRegistry() : core().world().itemRegistry()).idOf(itemKey);
+    }
+
+    @Override
+    public java.util.Optional<Location> lastDeathLocation() {
+        int[] pos = p.vitals().lastDeathPos();
+        String dim = p.vitals().lastDeathDimension();
+        return pos == null || dim == null ? java.util.Optional.empty() : java.util.Optional.of(new Location(dim, pos[0], pos[1], pos[2]));
+    }
+
+    @Override
+    public void setLastDeathLocation(Location at) {
+        if (at == null) {
+            p.vitals().setLastDeath(null, null);
+            return;
+        }
+        p.vitals().setLastDeath(at.world(), new int[] {(int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())});
+    }
+
+    @Override
+    public boolean seenCredits() { return p.seenCredits; }
+
+    @Override
+    public void setSeenCredits(boolean seen) { p.seenCredits = seen; }
+
+    @Override
+    public int wardenWarningCooldown() { return p.wardenSpawnTracker().cooldownTicks(); }
+
+    @Override
+    public void setWardenWarningCooldown(int ticks) { p.wardenSpawnTracker().cooldownTicks(ticks); }
+
+    @Override
+    public int wardenTicksSinceLastWarning() { return p.wardenSpawnTracker().ticksSinceLastWarning(); }
+
+    @Override
+    public void setWardenTicksSinceLastWarning(int ticks) { p.wardenSpawnTracker().ticksSinceLastWarning(ticks); }
+
+    @Override
+    public int wardenWarningLevel() { return p.wardenSpawnTracker().getWarningLevel(); }
+
+    @Override
+    public void setWardenWarningLevel(int level) { p.wardenSpawnTracker().setWarningLevel(level); }
+
+    @Override
+    public void increaseWardenWarningLevel() { p.wardenSpawnTracker().increaseWarningLevel(); }
+
+    @Override
+    public void sendGameEvent(int event, float value) { p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(event, value)); }
+
+    @Override
+    public long lastActionTime() { return p.lastActionTime(); }
+
+    @Override
+    public void resetLastActionTime() { p.resetLastActionTime(); }
+
+    @Override
+    public boolean allowsServerListings() { return p.allowsListing(); }
+
+    @Override
+    public java.util.Optional<Location> compassTarget() {
+        var t = p.compassTarget();
+        return t == null ? java.util.Optional.empty() : java.util.Optional.of(new Location(t.dimension(), t.x(), t.y(), t.z()));
+    }
+
+    @Override
+    public void sendCompassTarget(int x, int y, int z, float angle) { p.send(new org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition(x, y, z, angle)); }
+
+    @Override
+    public Boolean flyingFallDamage() { return p.vitals().flyingFallDamage(); }
+
+    @Override
+    public void setFlyingFallDamage(Boolean value) { p.vitals().setFlyingFallDamage(value); }
+
+    @Override
+    public void sendHealthUpdate(float health, int food, float saturation) { p.send(new org.domi.furnace.server.net.protocol.play.SetHealth(health, food, saturation)); }
+
+    @Override
+    public void sendExperience(float progress, int total, int level) { p.send(new org.domi.furnace.server.net.protocol.play.SetExperience(progress, level, total)); }
+
+    @Override
+    public boolean usingItem() { return p.usingHand >= 0; }
+
+    @Override
+    public boolean blocking() { return p.isBlocking(); }
 
     @Override
     public boolean isDead() { return p.vitals().isDeadOrDying(); }
@@ -372,6 +648,35 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         if (b != null) b.hide();
     }
 
+    /** Paper CraftPlayer.openBook(Book): 열린 창의 상태 번호로 주 손 칸(인벤토리 창 36+선택)에 책 → open_book(주 손) → 원래 칸. 소유 스레드에서. */
+    @Override
+    public void openBook(String title, String author, java.util.List<org.domi.furnace.api.text.Text> pages) {
+        java.util.Objects.requireNonNull(title, "title");
+        java.util.Objects.requireNonNull(author, "author");
+        java.util.List<org.domi.furnace.api.text.Text> copy = java.util.List.copyOf(pages);
+        showBook(() -> org.domi.furnace.server.entity.BookEditing.shownBook(title, author, copy));
+    }
+
+    /** Paper CraftPlayer.openBook(ItemStack): 손을 잠깐 그 책으로 바꿔 연 뒤 되돌린다 — 보이는 결과(칸 → 열기 → 칸)는 위와 같다. */
+    @Override
+    public void openBook(org.domi.furnace.api.item.ItemStack book) {
+        java.util.Objects.requireNonNull(book, "book");
+        showBook(() -> ApiConvert.item(book));
+    }
+
+    private void showBook(java.util.function.Supplier<org.domi.furnace.server.entity.ItemStack> book) {
+        if (p.isDisconnected()) return;
+        p.runOnOwner(() -> {
+            if (p.isDisconnected()) return;
+            int slot = 36 + p.inventory().selected();
+            var menu = p.containerMenu();
+            int stateId = menu == null ? 0 : menu.getStateId();
+            p.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(0, stateId, slot, book.get()));
+            p.send(new org.domi.furnace.server.net.protocol.play.OpenBook(0));
+            p.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(0, stateId, slot, p.inventory().get(p.inventory().heldWindowSlot())));
+        });
+    }
+
     @Override
     public synchronized void showSidebar(org.domi.furnace.api.scoreboard.Sidebar s) {
         java.util.Objects.requireNonNull(s, "sidebar");
@@ -387,7 +692,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public synchronized void hideSidebar(org.domi.furnace.api.scoreboard.Sidebar s) {
         if (sidebar == null || sidebar.sidebar() != s) return;
-        var real = host.core().scoreboard().getDisplayObjective(org.domi.furnace.server.scores.DisplaySlot.SIDEBAR);
+        var real = host.core().scoreboards().boardOf(p.uuid()).getDisplayObjective(org.domi.furnace.server.scores.DisplaySlot.SIDEBAR);
         sidebar.hide(real);
         sidebar = null;
     }
@@ -802,6 +1107,14 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public org.domi.furnace.api.entity.Pose pose() { return org.domi.furnace.api.entity.Pose.byId(p.pose()); }
 
     @Override
+    public java.util.concurrent.CompletableFuture<Boolean> setPose(org.domi.furnace.api.entity.Pose pose, boolean fixed) {
+        return setPose(fixed ? pose : null);
+    }
+
+    @Override
+    public boolean fixedPose() { return p.poseOverride() != -1; }
+
+    @Override
     public java.util.concurrent.CompletableFuture<Boolean> setPose(org.domi.furnace.api.entity.Pose pose) {
         if (p.isDisconnected()) return RegionFuture.wrap(java.util.concurrent.CompletableFuture.completedFuture(false));
         RegionFuture<Boolean> f = new RegionFuture<>();
@@ -817,4 +1130,250 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         var id = org.domi.furnace.server.data.ResourceId.tryParse(key);
         return id != null && p.recipeBook().contains(id);
     }
+
+    // ------------------------------------------------------------------ 불·명령 태그(바닐라 Entity 필드 — 플레이어 쪽은 volatile·동기화 집합)
+
+    @Override
+    public int fireTicks() { return p.remainingFireTicks(); }
+
+    @Override
+    public void setFireTicks(int ticks) { p.setRemainingFireTicks(ticks); }
+
+    @Override
+    public java.util.Set<String> tags() { return new java.util.LinkedHashSet<>(p.getTags()); }
+
+    @Override
+    public boolean addTag(String tag) { return p.addTag(tag); }
+
+    @Override
+    public boolean removeTag(String tag) { return p.removeTag(tag); }
+
+    // ------------------------------------------------------------------ 바닐라·Paper 엔티티 값(플레이어 쪽 — 서버 플레이어는 따로 된 클래스)
+
+    /** 블록을 읽는 값: 플레이어를 가진 region 스레드에서만(Paper 도 주 스레드). */
+    private org.domi.furnace.server.block.ChunkLevel ownedLevel(String what) {
+        var lv = p.currentLevel;
+        if (lv == null || !p.isOnOwnerThread()) {
+            throw new org.domi.furnace.api.concurrent.ThreadOwnershipException(what + " of a player can only be read from the region thread that owns the player (current thread: "
+                    + Thread.currentThread().getName() + ")");
+        }
+        return lv;
+    }
+
+    @Override
+    public boolean isInvisible() { return p.isInvisible(); }
+
+    @Override
+    public boolean onGround() { return p.onGround(); }
+
+    @Override
+    public boolean inWater() { return p.motion().isInWater(); }
+
+    @Override
+    public boolean inRain() { return org.domi.furnace.server.entity.PlayerFire.isInRain(ownedLevel("isInRain"), p); }
+
+    @Override
+    public boolean inBubbleColumn() { return org.domi.furnace.server.entity.PlayerFire.isInBubbleColumn(ownedLevel("isInBubbleColumn"), p); }
+
+    @Override
+    public boolean inLava() { return p.motion().isInLava(); }
+
+    @Override
+    public boolean underWater() { return p.underWaterTick; }
+
+    @Override
+    public boolean inPowderSnow() { return p.inPowderSnowThisTick(); }
+
+    @Override
+    public int ticksLived() { return p.vitals().tickCount(); }
+
+    @Override
+    public void setTicksLived(int ticks) { p.vitals().setTickCount(ticks); }
+
+    @Override
+    public float fallDistance() { return p.vitals().fallDistance(); }
+
+    @Override
+    public void setFallDistance(float distance) { p.vitals().setFallDistance(distance); }
+
+    @Override
+    public int portalCooldown() { return p.portalCooldown; }
+
+    @Override
+    public void setPortalCooldown(int ticks) { p.portalCooldown = ticks; }
+
+    @Override
+    public int ticksFrozen() { return p.vitals().ticksFrozen(); }
+
+    @Override
+    public void setTicksFrozen(int ticks) { p.vitals().setTicksFrozen(ticks); }
+
+    @Override
+    public boolean freezeLocked() { return p.vitals().freezeLocked(); }
+
+    @Override
+    public void setFreezeLocked(boolean locked) { p.vitals().setFreezeLocked(locked); }
+
+    /** 바닐라 Player.getFireImmuneTicks = 20. */
+    @Override
+    public int fireImmuneTicks() { return org.domi.furnace.server.entity.Player.FIRE_IMMUNE_TICKS; }
+
+    @Override
+    public boolean visualFire() { return p.vitals().visualFire(); }
+
+    @Override
+    public void setVisualFire(boolean fire) { p.vitals().setVisualFire(fire); }
+
+    @Override
+    public void setInvisible(boolean invisible) { p.vitals().setPersistentInvisibility(invisible); }
+
+    @Override
+    public boolean persistent() { return p.vitals().persist(); }
+
+    @Override
+    public void setPersistent(boolean persistent) { p.vitals().setPersist(persistent); }
+
+    @Override
+    public float bbWidth() { return p.bbWidth(); }
+
+    @Override
+    public float bbHeight() { return p.bbHeight(); }
+
+    @Override
+    public int motionDirection() { return org.domi.furnace.server.block.Dir.fromYRot(p.yaw()); }
+
+    @Override
+    public void setSneaking(boolean sneaking) { p.sneaking(sneaking); }
+
+    @Override
+    public boolean sneaking() { return p.sneaking(); }
+
+    // ---- 생물 값(플레이어)
+
+    @Override
+    public int air() { return p.vitals().air(); }
+
+    @Override
+    public void setAir(int ticks) { p.vitals().setAir(ticks); }
+
+    @Override
+    public int maxAir() { return p.vitals().maxAir(); }
+
+    @Override
+    public void setMaxAir(int ticks) { p.vitals().setMaxAir(ticks); }
+
+    @Override
+    public int noDamageTicks() { return p.vitals().invulnerableTime(); }
+
+    @Override
+    public void setNoDamageTicks(int ticks) { p.vitals().setInvulnerableTime(ticks); }
+
+    @Override
+    public int maxNoDamageTicks() { return p.vitals().invulnerableDuration(); }
+
+    @Override
+    public void setMaxNoDamageTicks(int ticks) { p.vitals().setInvulnerableDuration(ticks); }
+
+    @Override
+    public float lastDamage() { return p.vitals().lastHurt(); }
+
+    @Override
+    public void setLastDamage(float damage) { p.vitals().setLastHurt(damage); }
+
+    @Override
+    public java.util.Optional<java.util.UUID> killer() {
+        var k = p.lastHurtByPlayer();
+        return k == null ? java.util.Optional.empty() : java.util.Optional.of(k.uuid());
+    }
+
+    @Override
+    public void setKiller(java.util.UUID player) { p.setKillerPlayer(player == null ? null : host.core().playerByUuid(player)); }
+
+    @Override
+    public boolean gliding() { return p.isFallFlying(); }
+
+    @Override
+    public void setGliding(boolean gliding) { p.setFallFlying(gliding); }
+
+    @Override
+    public boolean swimming() { return p.swimming; }
+
+    @Override
+    public void setSwimming(boolean swimming) { p.swimming = swimming; }
+
+    @Override
+    public boolean sleeping() { return p.isSleeping(); }
+
+    @Override
+    public boolean climbing() { return p.onClimbable; }
+
+    @Override
+    public boolean jumping() { return p.inputJumping(); }
+
+    @Override
+    public boolean canPickupItems() { return p.vitals().pickUpLoot(); }
+
+    @Override
+    public void setCanPickupItems(boolean pickup) { p.vitals().setPickUpLoot(pickup); }
+
+    /** 플레이어 종류는 #can_breathe_under_water 에 없다. */
+    @Override
+    public boolean canBreatheUnderwater() { return false; }
+
+    @Override
+    public int shieldBlockingDelay() { return p.vitals().shieldBlockingDelay(); }
+
+    @Override
+    public void setShieldBlockingDelay(int ticks) { p.vitals().setShieldBlockingDelay(ticks); }
+
+    /** 플레이어 피해는 소유 region 스레드에서(아니면 그 스레드로 넘긴다). 원인은 플레이어가 보는 범위에서 찾는다. */
+    @Override
+    public void hurt(String type, float amount, java.util.UUID attacker) {
+        onOwner(() -> {
+            var lv = p.currentLevel;
+            var by = attacker == null || lv == null ? null : lv.getTargetableByUuid(attacker);
+            return p.hurtByVia(ApiDamage.of(type, by), amount, by, null);
+        });
+    }
+
+    @Override
+    public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { onOwner(() -> { p.vitals().heal(amount, reason, false); return null; }); }
+
+    @Override
+    public float absorption() { return p.vitals().absorption(); }
+
+    @Override
+    public void setAbsorption(float amount) { p.vitals().setAbsorption(amount); }
+
+    @Override
+    public void swing(boolean offHand) { onOwner(() -> { p.swing(offHand ? 1 : 0, true); return null; }); }
+
+    /** Paper: broadcastAndSend — 본인과 보는 플레이어. */
+    @Override
+    public void playHurtAnimation(float yaw) {
+        var pkt = new org.domi.furnace.server.net.protocol.play.HurtAnimation(p.entityId(), yaw + 90.0F);
+        p.send(pkt);
+        p.vitals().broadcastToTrackers(pkt);
+    }
+
+    /** Paper: Player.attack(target) — 바닐라 근접 공격(공격 충전·치명타·휩쓸기·무기 내구). */
+    @Override
+    public void attack(java.util.UUID target) {
+        onOwner(() -> {
+            var lv = p.currentLevel;
+            var region = p.ownerRegion;
+            if (lv == null || region == null) return null;
+            switch (lv.getTargetableByUuid(target)) {
+                case org.domi.furnace.server.entity.Player tp -> region.attackPlayer(p, tp);
+                case org.domi.furnace.server.entity.LivingEntity le -> region.attack(p, le);
+                case org.domi.furnace.server.entity.Entity e -> region.attackEntity(p, e);
+                case null, default -> { }
+            }
+            return null;
+        });
+    }
+
+    /** 바닐라 Player 는 getPistonPushReaction 을 바꾸지 않는다(NORMAL). */
+    @Override
+    public boolean ignoresPistonPush() { return false; }
 }

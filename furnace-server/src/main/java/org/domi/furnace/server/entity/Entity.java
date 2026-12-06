@@ -433,6 +433,9 @@ public abstract non-sealed class Entity implements Rider {
 
     public boolean isAlive() { return !isRemoved(); }
 
+    /** Paper Entity.valid: 레벨에 들어가 있고 빠지지 않았다(들어가기 전 생성·구조물 배치 중이면 거짓). */
+    public final boolean addedToLevel() { return !isRemoved() && level != null && (tracker != null || store != null); }
+
     public boolean isInvulnerable() { return invulnerable; }
 
     public void setInvulnerable(boolean v) { invulnerable = v; }
@@ -573,7 +576,7 @@ public abstract non-sealed class Entity implements Rider {
                 if (remainingFireTicks % 20 == 0 && !isInLava()) hurt(Damage.ON_FIRE, 1.0F);
                 setRemainingFireTicks(remainingFireTicks - 1);
             }
-            if ((Integer) entityData.get(DATA_TICKS_FROZEN) > 0) {
+            if ((Integer) entityData.get(DATA_TICKS_FROZEN) > 0 && !freezeLocked) {   // Paper: 잠근 언 틱은 불이 녹이지 않는다
                 entityData.set(DATA_TICKS_FROZEN, 0);
                 level.levelEvent(null, 1009, blockPosition(), 1);
             }
@@ -1065,7 +1068,20 @@ public abstract non-sealed class Entity implements Rider {
 
     public int getPose() { return (Integer) entityData.get(DATA_POSE); }
 
-    public void setPose(int pose) { entityData.set(DATA_POSE, pose); }
+    /**
+     * Paper {@code Entity.fixedPose}: 참이면 {@link #setPose} 가 자세를 바꾸지 않는다(플러그인 setPose(pose, true) — AI·서버도 못 바꾼다). 저장하지 않는다.
+     */
+    public boolean fixedPose;
+
+    /**
+     * Paper setPose: 고정 자세면 그대로, 같은 자세면 아무것도 하지 않고, 아니면 플러그인 EntityPoseChangeEvent(취소 없음)를 낸 뒤 바꾼다.
+     * 구조물 생성 중 몹(DetachedMobLevel — Paper {@code generation})은 이벤트가 없다.
+     */
+    public void setPose(int pose) {
+        if (fixedPose || pose == getPose()) return;
+        if (level != null) level.gameEvents().entityPoseChange(this, pose);
+        entityData.set(DATA_POSE, pose);
+    }
 
     private static final int FLAG_SPRINTING = 3;
 
@@ -1077,13 +1093,35 @@ public abstract non-sealed class Entity implements Rider {
 
     public boolean isInvisible() { return ((Byte) entityData.get(DATA_SHARED_FLAGS) & 1 << FLAG_INVISIBLE) != 0; }
 
-    public void setInvisible(boolean v) { setSharedFlag(FLAG_INVISIBLE, v); }
+    public void setInvisible(boolean v) { if (!persistentInvisibility) setSharedFlag(FLAG_INVISIBLE, v); }
+
+    /** Paper Entity.persistentInvisibility(NBT Bukkit.invisible): 플러그인이 정한 투명 — 켜져 있으면 setInvisible(상태 효과 갱신)이 비트를 바꾸지 않는다. */
+    public boolean persistentInvisibility;
+
+    /** Paper Entity.persist(NBT Bukkit.persist): false 면 청크와 함께 저장하지 않는다. */
+    public boolean persist = true;
+
+    /** Paper Entity.freezeLocked(NBT Paper.FreezeLock): 언 틱을 가루눈·불·시간이 바꾸지 않는다. */
+    public boolean freezeLocked;
+
+    /** Paper CraftEntity#setInvisible: 고정 값을 바꾸고 비트를 그대로 넣는다. */
+    public void setInvisibleFixed(boolean v) {
+        persistentInvisibility = v;
+        setSharedFlag(FLAG_INVISIBLE, v);
+    }
 
     private static final int FLAG_SWIMMING = 4;
 
     public boolean isSwimming() { return ((Byte) entityData.get(DATA_SHARED_FLAGS) & 1 << FLAG_SWIMMING) != 0; }
 
     public void setSwimming(boolean v) { setSharedFlag(FLAG_SWIMMING, v); }
+
+    private static final int FLAG_FALL_FLYING = 7;
+
+    /** 공유 깃발 7(겉날개 활공 — Paper LivingEntity#isGliding). */
+    public boolean isFallFlyingFlag() { return ((Byte) entityData.get(DATA_SHARED_FLAGS) & 1 << FLAG_FALL_FLYING) != 0; }
+
+    public void setFallFlyingFlag(boolean v) { setSharedFlag(FLAG_FALL_FLYING, v); }
 
     /**
      * Entity.updateSwimming: 헤엄 중이면 질주·물에 닿음·탈것 없음이 이어지는 동안, 아니면 질주하며 물속(눈이 물 아래)이고
@@ -1911,6 +1949,12 @@ public abstract non-sealed class Entity implements Rider {
 
     public int getMaxAirSupply() { return 300; }
 
+    /** Paper Entity.maxAirTicks(NBT Bukkit.MaxAirSupply): 플러그인이 바꾼 최대 공기. -1 이면 종류 기본값(getMaxAirSupply — Paper getDefaultMaxAirSupply). */
+    public int maxAirTicks = -1;
+
+    /** Paper getMaxAirSupply = maxAirTicks: 숨 쉬기·물속 공기 계산이 보는 최대 공기. */
+    public final int maxAirSupplyNow() { return maxAirTicks >= 0 ? maxAirTicks : getMaxAirSupply(); }
+
     /** 불러온 CustomName JSON 원문. 이름을 안 바꾸면 그대로 다시 쓴다(서식 손실 없음). */
     private String customNameJson;
 
@@ -2192,6 +2236,10 @@ public abstract non-sealed class Entity implements Rider {
         int frozen = (Integer) entityData.get(DATA_TICKS_FROZEN);
         if (frozen > 0) tag.putInt("TicksFrozen", frozen);
         if (hasVisualFire) tag.putBoolean("HasVisualFire", true);
+        if (!persist) tag.putBoolean("Bukkit.persist", false);   // Paper 더한 키: 기본값이 아닐 때만
+        if (persistentInvisibility) tag.putBoolean("Bukkit.invisible", true);
+        if (freezeLocked) tag.putBoolean("Paper.FreezeLock", true);
+        if (maxAirSupplyNow() != getMaxAirSupply()) tag.putInt("Bukkit.MaxAirSupply", maxAirSupplyNow());
         if (!commandTags.isEmpty()) {
             NbtList tagList = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
             for (String t : commandTags) tagList.add(t);
@@ -2267,6 +2315,14 @@ public abstract non-sealed class Entity implements Rider {
         setGlowingTag(tag.getBoolean("Glowing"));
         entityData.set(DATA_TICKS_FROZEN, tag.getIntOr0("TicksFrozen"));
         hasVisualFire = tag.getBoolean("HasVisualFire");
+        persist = !tag.contains("Bukkit.persist") || tag.getBoolean("Bukkit.persist");
+        if (tag.contains("Bukkit.invisible")) {
+            boolean inv = tag.getBoolean("Bukkit.invisible");
+            setInvisible(inv);
+            persistentInvisibility = inv;
+        }
+        if (tag.contains("Paper.FreezeLock")) freezeLocked = tag.getBoolean("Paper.FreezeLock");
+        if (tag.contains("Bukkit.MaxAirSupply")) maxAirTicks = tag.getIntOr0("Bukkit.MaxAirSupply");
         commandTags.clear();
         if (tag.tags().get("Tags") instanceof NbtList tagList) {
             int n = Math.min(tagList.size(), 1024);
@@ -2674,7 +2730,7 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 승객을 저장할 묶음(saveAsPassenger): 저장하지 않는 상태면 null. */
     public NbtCompound saveAsPassenger() {
-        if (!shouldSave()) return null;
+        if (!shouldSave() || !persist) return null;   // Paper: persist 가 꺼졌으면 저장하지 않는다
         if (isRemoved() && !removalReason.shouldSave()) return null;
         NbtCompound tag = new NbtCompound();
         tag.putString("id", type.name());

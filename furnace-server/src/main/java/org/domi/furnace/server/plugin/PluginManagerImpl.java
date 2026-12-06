@@ -77,6 +77,9 @@ public final class PluginManagerImpl implements PluginManager {
     /** 플러그인 폴더를 바꾼다(시험 하니스가 임시 폴더를 쓸 때 — 부트스트랩에 준 경로와 맞춘다). 불러오기 전에만 부른다. */
     public void directory(Path dir) { this.dir = dir; }
 
+    /** 플러그인 jar 폴더(Paper DedicatedServer.getPluginsFolder). */
+    public Path directory() { return dir; }
+
     // ------------------------------------------------------------------ 불러오기
 
     /** 부트스트랩부터 onLoad 까지 한 번에(서버가 부트스트랩을 따로 돌리지 않았을 때 — 시험 등). */
@@ -111,6 +114,7 @@ public final class PluginManagerImpl implements PluginManager {
         failures.addAll(boot.failures());   // 찾기·순서·api-version·부트스트랩 단계 실패
         boot.worldsPhase(host, true);       // 형식 어댑터가 onLoad·STARTUP 동안 월드를 감춘다(Paper 는 그때 월드가 없다) — enableAll 이 드러낸다
         worldsPending = true;
+        enablePending = true;
         for (PluginBootstrapper.Prepared p : List.copyOf(boot.prepared())) load(p);
         failFastCheck("plugin.stage-load");
     }
@@ -270,6 +274,9 @@ public final class PluginManagerImpl implements PluginManager {
     /** loadAll 이 형식 어댑터에게 월드를 감추라고 알렸고 아직 드러내라고 알리지 않았다. */
     private volatile boolean worldsPending;
 
+    /** loadAll 뒤 아직 시작 켜기를 시작하지 않았다(형식 어댑터의 "켜기 직전" 몫을 한 번만 부른다). */
+    private volatile boolean enablePending;
+
     /**
      * 불러온 플러그인을 순서대로 켠다. 형식 어댑터가 "기본 월드 전에 켠다"고 한 플러그인(Bukkit {@code load: STARTUP})을 Bukkit 처럼 먼저
      * 순서대로 켜고, {@link org.domi.furnace.api.plugin.PluginFormat#worldsReady} 를 알린 뒤 나머지를 켠다.
@@ -288,17 +295,23 @@ public final class PluginManagerImpl implements PluginManager {
      */
     public void enableBeforeWorlds() {
         PluginBootstrapper b = boot;
+        if (b != null && enablePending) {
+            enablePending = false;
+            b.beforePluginsEnable(host);   // 형식 어댑터의 "켜기 직전" 몫(Paper permissions.yml 먼저 읽기)
+        }
         if (b != null) for (Loaded l : plugins) if (b.enablesBeforeWorlds(l.description())) enable(l);
     }
 
     /** 서버 시작의 뒤 절반: 형식 어댑터가 월드를 드러내고(WorldInitEvent·WorldLoadEvent), 나머지 플러그인을 켠다. */
     public void enableAfterWorlds() {
         PluginBootstrapper b = boot;
-        if (b != null && worldsPending) {
+        boolean startup = b != null && worldsPending;
+        if (startup) {
             worldsPending = false;
             b.worldsPhase(host, false);
         }
         for (Loaded l : plugins) enable(l);   // 이미 켠 것은 건너뛴다
+        if (startup) b.pluginsEnabled(host);   // 형식 어댑터의 "다 켠 뒤" 몫(Bukkit 기본 권한)
         failFastCheck("plugin.stage-enable");
     }
 

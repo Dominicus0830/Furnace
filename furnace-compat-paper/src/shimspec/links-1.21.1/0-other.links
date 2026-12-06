@@ -1,0 +1,9 @@
+#furnace-links 1 1.21.1 area=0
+# 손 줄(2026-12-05, 모양 격자): 바닐라 Util.pauseInIde 는 개발 환경이 아니면 받은 것을 그대로 돌려준다(VoxelShape.bounds 등의 빈 모양 예외 길).
+class net.minecraft.Util
+  pauseInIde(Ljava/lang/Throwable;)Ljava/lang/Throwable; -> org.domi.furnace.compat.nms.NmsShapeLinks.pauseInIde pure via=hand proof=review
+# 손 줄(2026-12-05, 몹 두뇌): 감지 판정은 몹 두뇌의 공격 목표 기억 + 서버 조건 검사 — 서버 Sensor 의 같은 이름 메서드로(NearestVisibleLivingEntities 가 부른다).
+class net.minecraft.world.entity.ai.sensing.Sensor
+  isEntityTargetable(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z -> org.domi.furnace.compat.nms.NmsBrainLinks.isEntityTargetable read=any via=hand proof=review
+  isEntityAttackable(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z -> org.domi.furnace.compat.nms.NmsBrainLinks.isEntityAttackable read=any via=hand proof=review
+  isEntityAttackableIgnoringLineOfSight(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z -> org.domi.furnace.compat.nms.NmsBrainLinks.isEntityAttackableIgnoringLineOfSight read=any via=hand proof=review

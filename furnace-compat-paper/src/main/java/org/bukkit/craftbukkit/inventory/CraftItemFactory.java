@@ -120,9 +120,28 @@ public final class CraftItemFactory implements ItemFactory {
         return new UnsupportedFeature("ItemFactory#enchantItem / enchantWithLevels", "the compat adapter cannot call the server's enchanting logic yet");
     }
 
+    /** Paper: 서버 언어(en_us)로 편 번역 키(Language.getOrDefault(Item.getDescriptionId(stack))) — 붙인 이름은 보지 않는다. */
     @Override
     public String getI18NDisplayName(ItemStack item) {
-        throw new UnsupportedFeature("ItemFactory#getI18NDisplayName", "the compat adapter has no translation table");
+        String key = org.domi.furnace.compat.paper.ItemTranslationKeys.of(item.asFurnace());
+        String s = org.domi.furnace.api.text.Translators.translate(key, org.domi.furnace.api.text.Translators.SERVER_LOCALE);
+        return s != null ? s : key;
+    }
+
+    /** Paper: show_item 호버(종류 키·개수·컴포넌트 패치)를 op 로 고친 것. */
+    @Override
+    public net.kyori.adventure.text.event.HoverEvent<net.kyori.adventure.text.event.HoverEvent.ShowItem> asHoverEvent(ItemStack item,
+            java.util.function.UnaryOperator<net.kyori.adventure.text.event.HoverEvent.ShowItem> op) {
+        var patch = item.getType() == org.bukkit.Material.AIR ? org.domi.furnace.api.item.ItemStack.EMPTY : item.asFurnace();
+        return net.kyori.adventure.text.event.HoverEvent.showItem(op.apply(net.kyori.adventure.text.event.HoverEvent.ShowItem.showItem(
+                item.getType().getKey(), item.getAmount(), org.domi.furnace.compat.paper.AdventureBridge.dataComponents(patch))));
+    }
+
+    /** Paper: 바닐라 ItemStack.getDisplayName([이름], 희귀도 색, show_item 호버)을 Adventure 로. */
+    @Override
+    public net.kyori.adventure.text.Component displayName(ItemStack itemStack) {
+        return org.domi.furnace.compat.paper.AdventureBridge.component(
+                org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().itemDisplayName(itemStack.isEmpty() ? org.domi.furnace.api.item.ItemStack.EMPTY : itemStack.asFurnace()));
     }
 
     @Override

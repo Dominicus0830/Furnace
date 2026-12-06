@@ -106,7 +106,7 @@ public final class WorldCommands {
         LiteralArgumentBuilder<CommandSource> l = literal("difficulty");
         for (Difficulty diff : Difficulty.values()) l.then(literal(diff.key()).executes(c -> setDifficulty(c.getSource(), diff)));
         d.register(l.requires(s -> s.hasPermission(2)).executes(c -> {
-            Difficulty cur = c.getSource().getServer().levelData().difficulty;
+            Difficulty cur = c.getSource().getServer().difficultyOf(c.getSource().level()).get();   // Paper: 명령을 친 월드의 난이도
             c.getSource().sendSuccess(() -> Text.translatable("commands.difficulty.query", displayName(cur)), false);
             return cur.id();
         }));
@@ -115,8 +115,9 @@ public final class WorldCommands {
     public static Text displayName(Difficulty d) { return Text.translatable("options.difficulty." + d.key()); }
 
     private static int setDifficulty(CommandSource source, Difficulty d) throws CommandSyntaxException {
-        if (source.getServer().levelData().difficulty == d) throw ERROR_ALREADY_DIFFICULT.create(d.key());
-        source.getServer().setDifficulty(d, true);
+        // Paper DifficultyCommand: 명령을 친 월드만 바꾼다(MinecraftServer.setDifficulty(level, d, true))
+        if (source.getServer().difficultyOf(source.level()).get() == d) throw ERROR_ALREADY_DIFFICULT.create(d.key());
+        source.getServer().setDifficulty(source.level(), d, true);
         source.sendSuccess(() -> Text.translatable("commands.difficulty.success", displayName(d)), true);
         return 0;
     }

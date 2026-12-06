@@ -2,6 +2,8 @@ package net.minecraft.core.registries;
 
 import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
@@ -18,7 +20,7 @@ import org.domi.furnace.compat.nms.NmsSounds;
 /**
  * 내장 레지스트리(Mojang 이름 shim, N0). 지금은 블록·아이템·유체(바닐라 DefaultedMappedRegistry 규칙, 기본값 minecraft:air, 유체는 minecraft:empty)와
  * 소리·상태 효과(바닐라 MappedRegistry 규칙, 기본값 없음 — easy-nms E4c-1b)·지도 표시 종류(E4c-2)·주민 종류·직업·고양이/개구리 무늬(엔티티 데이터 D4)·입자 종류만.
- * 처음 읽을 때 서버 블록 표에서 만들므로 서버가 떠 있어야 한다. 다른 레지스트리는 없는 필드다(호출 위치에서 실패).
+ * 처음 읽을 때 서버 블록 표에서 만들므로 서버가 떠 있어야 한다. 다른 레지스트리는 아래 돕개로 Paper 조각이 만든다.
  */
 public final class BuiltInRegistries {
 
@@ -45,4 +47,21 @@ public final class BuiltInRegistries {
     /** 입자 종류(바닐라 registerSimple, 기본값 없음 — 엔티티 데이터 칸 particle·particles). */
     public static final Registry<net.minecraft.core.particles.ParticleType<?>> PARTICLE_TYPE = org.domi.furnace.compat.nms.NmsParticles.registry();
     public static final Registry<net.minecraft.world.entity.ai.village.poi.PoiType> POINT_OF_INTEREST_TYPE = org.domi.furnace.compat.nms.NmsPoiTypes.registry();
+
+    // 12-05 레지스트리 연결: 위에 없는 내장 레지스트리는 Paper 정적 초기화 조각(몸통 복사)이 아래 바닐라 이름의 돕개로 만든다 —
+    // 서버에 값이 없으므로 값을 가진 클래스의 초기화가 등록하고, 처음 읽을 때 부트스트랩이 그 초기화를 일으킨다(NmsBootstrapRegistry).
+    // 끼워 넣는 손잡이(WithIntrusiveHolders)는 두지 않는다 — 그 레지스트리(블록·아이템·엔티티·유체)는 위의 서버 값이다.
+
+    /** 바닐라 {@code BuiltInRegistries.RegistryBootstrap}. */
+    interface RegistryBootstrap<T> {
+        Object run(Registry<T> registry);
+    }
+
+    private static <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> key, RegistryBootstrap<T> bootstrap) {
+        return new org.domi.furnace.compat.nms.NmsBootstrapRegistry<>(key, bootstrap::run);
+    }
+
+    private static <T> DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> key, String defaultId, RegistryBootstrap<T> bootstrap) {
+        return (DefaultedRegistry<T>) org.domi.furnace.compat.nms.NmsBootstrapRegistry.defaulted(key, ResourceLocation.parse(defaultId), bootstrap::run);
+    }
 }

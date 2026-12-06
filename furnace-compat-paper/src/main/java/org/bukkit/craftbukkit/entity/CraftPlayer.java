@@ -1,5 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
+import org.domi.furnace.compat.paper.AdventureBridge;
 import java.net.InetSocketAddress;
 import java.util.Locale;
 import org.bukkit.GameMode;
@@ -54,9 +55,53 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     /** 시험용: "한 번만" 기록을 비운다. */
     public static void resetUuidChangeWarning() { UUID_CHANGE_WARNED.set(false); }
 
+    // ---- 접속 기록(Paper CraftPlayer firstPlayed·lastPlayed·hasPlayedBefore 필드, ServerPlayer.loginTime, lastSaveTime)
+
+    @Override
+    public boolean isConnected() { return handle.isOnline(); }
+
+    @Override
+    public boolean hasPlayedBefore() { return handle.hasPlayedBefore(); }
+
+    @Override
+    public long getFirstPlayed() { return handle.firstPlayed(); }
+
+    @Override
+    public long getLastPlayed() { return handle.lastPlayed(); }
+
+    @Override
+    public long getLastLogin() { return handle.lastLogin(); }
+
+    @Override
+    public long getLastSeen() { return handle.lastSeen(); }
+
     /** 호환 모듈 전용 — 이 플레이어의 Furnace 핸들(접속 동안 같다). */
     @Override
     public org.domi.furnace.api.entity.Player furnaceHandle() { return handle; }
+
+    // ---- 리스폰 지점(Paper CraftPlayer)
+
+    @Override
+    @Deprecated
+    public org.bukkit.Location getBedSpawnLocation() { return getRespawnLocation(); }
+
+    /** Paper: 지금 되살아날 자리(침대·정박기 둘레, 충전은 쓰지 않는다). 지점이 없거나 블록이 없어졌으면 null. */
+    @Override
+    public org.bukkit.Location getRespawnLocation() { return handle.respawnLocationNow().map(Compat::location).orElse(null); }
+
+    @Override
+    @Deprecated
+    public void setBedSpawnLocation(org.bukkit.Location location) { setBedSpawnLocation(location, false); }
+
+    @Override
+    @Deprecated
+    public void setBedSpawnLocation(org.bukkit.Location location, boolean override) { setRespawnLocation(location, override); }
+
+    @Override
+    public void setRespawnLocation(org.bukkit.Location location) { setRespawnLocation(location, false); }
+
+    @Override
+    public void setRespawnLocation(org.bukkit.Location location, boolean force) { handle.setRespawnPoint(Compat.location(location), force); }
 
     @Override
     public void furnaceHandle(org.domi.furnace.api.entity.Entity fresh) {
@@ -175,6 +220,113 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void kickPlayer(String message) { handle.kick(message == null ? org.domi.furnace.api.text.Text.empty() : Compat.text(message)); }
 
+    @Override
+    public org.bukkit.craftbukkit.scoreboard.CraftScoreboard getScoreboard() { return org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get().getPlayerBoard(this); }
+
+    /** Paper setScoreboard: 접속이 끊기는 중이면(경합) 조용히 넘어간다 — Paper 도 그 검사를 뺐다. */
+    @Override
+    public void setScoreboard(org.bukkit.scoreboard.Scoreboard scoreboard) {
+        com.google.common.base.Preconditions.checkArgument(scoreboard != null, "Scoreboard cannot be null");
+        org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get().setPlayerBoard(this, scoreboard);
+    }
+
+    @Override
+    public float getCooldownPeriod() { return handle.attackStrengthDelay(); }
+
+    @Override
+    public float getCooledAttackStrength(float adjustTicks) { return handle.attackStrengthScale(adjustTicks); }
+
+    @Override
+    public void resetCooldown() { handle.resetAttackStrength(); }
+
+    @Override
+    public GameMode getPreviousGameMode() { return handle.previousGameMode().map(m -> GameMode.getByValue(m.id())).orElse(null); }
+
+    @Override
+    public String getClientBrandName() { return handle.clientBrand(); }
+
+    @Override
+    public boolean hasSeenWinScreen() { return handle.seenCredits(); }
+
+    @Override
+    public void setHasSeenWinScreen(boolean hasSeenWinScreen) { handle.setSeenCredits(hasSeenWinScreen); }
+
+    @Override
+    public int getWardenWarningCooldown() { return handle.wardenWarningCooldown(); }
+
+    @Override
+    public void setWardenWarningCooldown(int cooldown) { handle.setWardenWarningCooldown(Math.max(cooldown, 0)); }
+
+    @Override
+    public int getWardenTimeSinceLastWarning() { return handle.wardenTicksSinceLastWarning(); }
+
+    @Override
+    public void setWardenTimeSinceLastWarning(int time) { handle.setWardenTicksSinceLastWarning(time); }
+
+    @Override
+    public int getWardenWarningLevel() { return handle.wardenWarningLevel(); }
+
+    @Override
+    public void setWardenWarningLevel(int warningLevel) { handle.setWardenWarningLevel(warningLevel); }
+
+    @Override
+    public void increaseWardenWarningLevel() { handle.increaseWardenWarningLevel(); }
+
+    /** Paper: 게임 이벤트 WIN_GAME(1) — 접속이 끊겼으면 아무것도 안 한다. */
+    @Override
+    public void showWinScreen() { if (handle.isOnline()) handle.sendGameEvent(4, 1.0F); }
+
+    @Override
+    public void showDemoScreen() { if (handle.isOnline()) handle.sendGameEvent(5, 0.0F); }
+
+    @Override
+    public void showElderGuardian(boolean silent) { if (handle.isOnline()) handle.sendGameEvent(10, silent ? 0.0F : 1.0F); }
+
+    @Override
+    public java.time.Duration getIdleDuration() { return java.time.Duration.ofMillis(System.currentTimeMillis() - handle.lastActionTime()); }
+
+    @Override
+    public void resetIdleDuration() { handle.resetLastActionTime(); }
+
+    @Override
+    public boolean isAllowingServerListings() { return handle.allowsServerListings(); }
+
+    @Override
+    public org.bukkit.Location getCompassTarget() { return handle.compassTarget().map(Compat::location).orElse(null); }
+
+    @Override
+    public void setCompassTarget(org.bukkit.Location loc) {
+        if (loc == null) throw new IllegalArgumentException("Location cannot be null");
+        if (!handle.isOnline()) return;
+        handle.sendCompassTarget(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), loc.getYaw());
+    }
+
+    @Override
+    public net.kyori.adventure.util.TriState hasFlyingFallDamage() { return net.kyori.adventure.util.TriState.byBoolean(handle.flyingFallDamage()); }
+
+    @Override
+    public void setFlyingFallDamage(net.kyori.adventure.util.TriState flyingFallDamage) {
+        if (flyingFallDamage == null) throw new NullPointerException("flyingFallDamage");
+        handle.setFlyingFallDamage(flyingFallDamage.toBoolean());
+    }
+
+    @Override
+    public void sendHealthUpdate() { handle.sendHealthUpdate((float) getHealth(), handle.foodLevel(), handle.saturation()); }
+
+    @Override
+    public void sendHealthUpdate(double health, int foodLevel, float saturation) { handle.sendHealthUpdate((float) health, foodLevel, saturation); }
+
+    @Override
+    public void sendExperienceChange(float progress, int level) {
+        if (!(progress >= 0.0 && progress <= 1.0)) throw new IllegalArgumentException("Experience progress must be between 0.0 and 1.0 (" + progress + ")");
+        if (level < 0) throw new IllegalArgumentException("Experience level must not be negative (" + level + ")");
+        if (!handle.isOnline()) return;
+        handle.sendExperience(progress, getTotalExperience(), level);
+    }
+
+    @Override
+    public void kick() { kick(net.kyori.adventure.text.Component.translatable("multiplayer.disconnect.kicked")); }
+
     /** Paper kick(Component)(NMS shim 5e-3 — Axiom 이 쓴다): Adventure 글을 JSON 으로 옮겨 그대로 이유로 보낸다. */
     @Override
     public void kick(net.kyori.adventure.text.Component message) {
@@ -187,10 +339,102 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public int getLevel() { return handle.level(); }
 
     @Override
-    public void setLevel(int level) { handle.setLevel(level); }
+    public void setLevel(int level) {
+        if (level < 0) throw new IllegalArgumentException("Experience level must not be negative (" + level + ")");
+        handle.setLevel(level);
+    }
 
     @Override
     public void giveExp(int amount) { handle.giveExperience(amount); }
+
+    // ---- 경험치(Paper CraftPlayer — 필드를 바꾸고 lastSentExp = -1 로 다음 틱에 다시 보낸다)
+
+    @Override
+    public float getExp() { return handle.expProgress(); }
+
+    @Override
+    public void setExp(float exp) {
+        if (!(exp >= 0.0 && exp <= 1.0)) throw new IllegalArgumentException("Experience progress must be between 0.0 and 1.0 (" + exp + ")");
+        handle.setExpProgress(exp);
+    }
+
+    @Override
+    public int getTotalExperience() { return handle.totalExperience(); }
+
+    @Override
+    public void setTotalExperience(int exp) {
+        if (exp < 0) throw new IllegalArgumentException("Total experience points must not be negative (" + exp + ")");
+        handle.setTotalExperience(exp);
+    }
+
+    @Override
+    public void giveExpLevels(int amount) { handle.giveExperienceLevels(amount); }
+
+    @Override
+    public void setExperienceLevelAndProgress(int totalExperience) {
+        if (totalExperience < 0) throw new IllegalArgumentException("Total experience points must not be negative (" + totalExperience + ")");
+        int level = calculateLevelsForExperiencePoints(totalExperience);
+        handle.setLevelAndProgress(level, totalExperience - calculateTotalExperiencePoints(level));
+    }
+
+    @Override
+    public int calculateTotalExperiencePoints() {
+        return calculateTotalExperiencePoints(getLevel()) + Math.round(getExperiencePointsNeededForNextLevel() * getExp());
+    }
+
+    @Override
+    public int getExperiencePointsNeededForNextLevel() { return handle.xpNeededForNextLevel(); }
+
+    @Override
+    public int getExpToLevel() { return handle.xpNeededForNextLevel(); }
+
+    /** Paper CraftPlayer.calculateTotalExperiencePoints(int): 그 레벨까지 모인 점수(바닐라 레벨 공식의 합). */
+    private int calculateTotalExperiencePoints(int level) {
+        if (level <= 16) return (int) (Math.pow(level, 2) + 6 * level);
+        if (level <= 31) return (int) (2.5 * Math.pow(level, 2) - 40.5 * level + 360.0);
+        return (int) (4.5 * Math.pow(level, 2) - 162.5 * level + 2220.0);
+    }
+
+    /** Paper CraftPlayer.calculateLevelsForExperiencePoints(int): 위 공식의 역. */
+    private int calculateLevelsForExperiencePoints(int points) {
+        if (points <= 352) return (int) Math.floor(Math.sqrt(points + 9) - 3);
+        if (points <= 1507) return (int) Math.floor(8.1 + Math.sqrt(0.4 * (points - 7839.0 / 40.0)));
+        return (int) Math.floor(325.0 / 18.0 + Math.sqrt(2.0 / 9.0 * (points - 54215.0 / 72.0)));
+    }
+
+    // ---- 걷기·날기 속도(Paper: 능력 값의 두 배, 바꾸면 능력 패킷 + 걷기는 이동 속도 속성 기본값도)
+
+    @Override
+    public float getWalkSpeed() { return abilities().walkingSpeed() * 2; }
+
+    @Override
+    public void setWalkSpeed(float value) {
+        validateSpeed(value);
+        var a = abilities();
+        float walking = value / 2;
+        internals().setPlayerAbilities(handle, new org.domi.furnace.api.internal.ChunkInternals.PlayerAbilities(a.invulnerable(), a.flying(), a.mayfly(),
+                a.instabuild(), a.mayBuild(), a.flyingSpeed(), walking), true);
+        getAttribute(org.bukkit.attribute.Attribute.GENERIC_MOVEMENT_SPEED).setBaseValue(walking);
+    }
+
+    @Override
+    public float getFlySpeed() { return abilities().flyingSpeed() * 2; }
+
+    @Override
+    public void setFlySpeed(float value) {
+        validateSpeed(value);
+        var a = abilities();
+        internals().setPlayerAbilities(handle, new org.domi.furnace.api.internal.ChunkInternals.PlayerAbilities(a.invulnerable(), a.flying(), a.mayfly(),
+                a.instabuild(), a.mayBuild(), value / 2, a.walkingSpeed()), true);
+    }
+
+    private static void validateSpeed(float value) {
+        if (!(value <= 1.0F && value >= -1.0F)) throw new IllegalArgumentException("Speed value (" + value + ") need to be between -1f and 1f");
+    }
+
+    private org.domi.furnace.api.internal.ChunkInternals.PlayerAbilities abilities() { return internals().playerAbilities(handle); }
+
+    private static org.domi.furnace.api.internal.ChunkInternals internals() { return org.domi.furnace.compat.nms.NmsChunks.bridge(); }
 
     @Override
     public int getFoodLevel() { return handle.foodLevel(); }
@@ -295,6 +539,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public boolean isSprinting() { return handle.isSprinting(); }
 
+    @Override
+    public void setSprinting(boolean sprinting) { handle.setSprinting(sprinting); }
+
     /** category 가 null 이면 MASTER(CraftPlayer 와 같다 — 모든 분류가 아니다). */
     @Override
     public void stopSound(String sound, org.bukkit.SoundCategory category) {
@@ -391,6 +638,546 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public void resetTitle() { handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundClearTitlesPacket(true)); }
+
+    // ---- 낡은 BungeeCord·Paper Title 제목: Paper 처럼 JSON 을 바닐라 글로 읽어 패킷을 바로 보낸다(번역은 클라이언트가)
+
+    @Override
+    public void setTitleTimes(int fadeInTicks, int stayTicks, int fadeOutTicks) {
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetTitlesAnimationPacket(fadeInTicks, stayTicks, fadeOutTicks));
+    }
+
+    @Override
+    public void setSubtitle(net.md_5.bungee.api.chat.BaseComponent[] subtitle) {
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetSubtitleTextPacket(org.domi.furnace.compat.paper.BungeeChat.toText(subtitle)));
+    }
+
+    @Override
+    public void setSubtitle(net.md_5.bungee.api.chat.BaseComponent subtitle) { setSubtitle(new net.md_5.bungee.api.chat.BaseComponent[] {subtitle}); }
+
+    @Override
+    public void showTitle(net.md_5.bungee.api.chat.BaseComponent[] title) {
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetTitleTextPacket(org.domi.furnace.compat.paper.BungeeChat.toText(title)));
+    }
+
+    @Override
+    public void showTitle(net.md_5.bungee.api.chat.BaseComponent title) { showTitle(new net.md_5.bungee.api.chat.BaseComponent[] {title}); }
+
+    @Override
+    public void showTitle(net.md_5.bungee.api.chat.BaseComponent[] title, net.md_5.bungee.api.chat.BaseComponent[] subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks) {
+        setTitleTimes(fadeInTicks, stayTicks, fadeOutTicks);
+        setSubtitle(subtitle);
+        showTitle(title);
+    }
+
+    @Override
+    public void showTitle(net.md_5.bungee.api.chat.BaseComponent title, net.md_5.bungee.api.chat.BaseComponent subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks) {
+        setTitleTimes(fadeInTicks, stayTicks, fadeOutTicks);
+        setSubtitle(subtitle);
+        showTitle(title);
+    }
+
+    @Override
+    public void sendTitle(com.destroystokyo.paper.Title title) {
+        if (title == null) throw new NullPointerException("Title is null");
+        setTitleTimes(title.getFadeIn(), title.getStay(), title.getFadeOut());
+        setSubtitle(title.getSubtitle() == null ? new net.md_5.bungee.api.chat.BaseComponent[0] : title.getSubtitle());
+        showTitle(title.getTitle());
+    }
+
+    @Override
+    public void updateTitle(com.destroystokyo.paper.Title title) {
+        if (title == null) throw new NullPointerException("Title is null");
+        setTitleTimes(title.getFadeIn(), title.getStay(), title.getFadeOut());
+        if (title.getSubtitle() != null) setSubtitle(title.getSubtitle());
+        showTitle(title.getTitle());
+    }
+
+    @Override
+    public void hideTitle() { handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundClearTitlesPacket(false)); }
+
+    // ---- 보이기·숨기기(Paper CraftPlayer hideEntity0·showEntity0 — 규칙·사건은 서버 EntityViews 가 맡는다)
+
+    @Override
+    public void hidePlayer(Player player) { hideEntity0(null, player); }
+
+    @Override
+    public void hidePlayer(org.bukkit.plugin.Plugin plugin, Player player) { hideEntity(plugin, player); }
+
+    @Override
+    public void hideEntity(org.bukkit.plugin.Plugin plugin, org.bukkit.entity.Entity entity) {
+        if (plugin == null) throw new IllegalArgumentException("Plugin cannot be null");
+        if (!plugin.isEnabled()) throw new IllegalArgumentException("Plugin (" + plugin.getName() + ") cannot be disabled");
+        hideEntity0(plugin, entity);
+    }
+
+    private void hideEntity0(org.bukkit.plugin.Plugin plugin, org.bukkit.entity.Entity entity) {
+        if (entity == null) throw new IllegalArgumentException("Entity hidden cannot be null");
+        if (!handle.isOnline() || equals(entity)) return;
+        handle.hideEntity(plugin == null ? null : org.domi.furnace.compat.paper.CompatPluginManager.adapter(plugin), furnace(entity));
+    }
+
+    @Override
+    public void showPlayer(Player player) { showEntity0(null, player); }
+
+    @Override
+    public void showPlayer(org.bukkit.plugin.Plugin plugin, Player player) { showEntity(plugin, player); }
+
+    @Override
+    public void showEntity(org.bukkit.plugin.Plugin plugin, org.bukkit.entity.Entity entity) {
+        if (plugin == null) throw new IllegalArgumentException("Plugin cannot be null");
+        showEntity0(plugin, entity);   // Paper: 보이기는 꺼진 플러그인도 된다
+    }
+
+    private void showEntity0(org.bukkit.plugin.Plugin plugin, org.bukkit.entity.Entity entity) {
+        if (entity == null) throw new IllegalArgumentException("Entity show cannot be null");
+        if (!handle.isOnline() || equals(entity)) return;
+        handle.showEntity(plugin == null ? null : org.domi.furnace.compat.paper.CompatPluginManager.adapter(plugin), furnace(entity));
+    }
+
+    @Override
+    public boolean canSee(Player player) { return canSee((org.bukkit.entity.Entity) player); }
+
+    @Override
+    public boolean canSee(org.bukkit.entity.Entity entity) { return equals(entity) || handle.canSee(furnace(entity)); }
+
+    // ---- Adventure Audience(Paper CraftPlayer 와 같은 몸통·같은 패킷 순서). 접속이 없으면 아무 일도 없다
+
+    /** Paper: showBossBar 로 보인 Adventure 보스바(없으면 null). */
+    private java.util.Set<net.kyori.adventure.bossbar.BossBar> activeBossBars;
+
+    @Override
+    public Iterable<? extends net.kyori.adventure.bossbar.BossBar> activeBossBars() {
+        return activeBossBars != null ? java.util.Collections.unmodifiableSet(activeBossBars) : java.util.Set.of();
+    }
+
+    @Override
+    public void showBossBar(net.kyori.adventure.bossbar.BossBar bar) {
+        org.domi.furnace.compat.paper.AdventureBossBars.of(bar).playerShow(this);
+        if (activeBossBars == null) activeBossBars = new java.util.HashSet<>();
+        activeBossBars.add(bar);
+    }
+
+    @Override
+    public void hideBossBar(net.kyori.adventure.bossbar.BossBar bar) {
+        org.domi.furnace.compat.paper.AdventureBossBars.of(bar).playerHide(this);
+        if (activeBossBars != null) {
+            activeBossBars.remove(bar);
+            if (activeBossBars.isEmpty()) activeBossBars = null;
+        }
+    }
+
+    /**
+     * Paper openBook(Book): 제목(32자까지 — 넘으면 IllegalArgumentException)·저자는 그 사람 언어로 번역한 평문, 쪽은 번역한 글로 서명된 책을 만들어
+     * 주 손 칸에 잠깐 보이고 연다. 인벤토리는 바뀌지 않는다.
+     */
+    @Override
+    public void openBook(net.kyori.adventure.inventory.Book book) {
+        String title = plain(book.title());
+        if (title.length() > 32) {
+            throw new IllegalArgumentException("Field 'title' has a maximum length of 32 but was passed '" + title + "', which was " + title.length() + " characters long.");
+        }
+        String author = plain(book.author());
+        java.util.List<org.domi.furnace.api.text.Text> pages = new java.util.ArrayList<>(book.pages().size());
+        for (net.kyori.adventure.text.Component page : book.pages()) pages.add(local(AdventureBridge.text(page)));
+        handle.openBook(title, author, pages);
+    }
+
+    /** Paper openBook(ItemStack): 서명된 책만(아니면 Paper 메시지로 IllegalArgumentException). 주 손 칸에 잠깐 보이고 연 뒤 되돌린다. */
+    @Override
+    public void openBook(org.bukkit.inventory.ItemStack book) {
+        if (book == null) throw new IllegalArgumentException("ItemStack cannot be null");
+        if (book.getType() != org.bukkit.Material.WRITTEN_BOOK) {
+            throw new IllegalArgumentException("ItemStack Material (" + book.getType() + ") must be Material.WRITTEN_BOOK");
+        }
+        handle.openBook(org.domi.furnace.compat.paper.CompatItems.toFurnace(book));
+    }
+
+    // ---- 리소스 팩(Paper CraftPlayer 와 같은 검사 메시지·패킷 순서). 접속이 없으면 아무 일도 없다
+
+    @Override
+    public void setResourcePack(String url) { setResourcePack(url, (byte[]) null); }
+
+    @Override
+    public void setResourcePack(String url, byte[] hash) { setResourcePack(url, hash, false); }
+
+    @Override
+    public void setResourcePack(String url, byte[] hash, String prompt) { setResourcePack(url, hash, prompt, false); }
+
+    @Override
+    public void setResourcePack(String url, byte[] hash, boolean force) { setResourcePack(url, hash, (String) null, force); }
+
+    @Override
+    public void setResourcePack(String url, byte[] hash, String prompt, boolean force) {
+        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
+        setResourcePack(java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)), url, hash, prompt, force);
+    }
+
+    /** 다른 팩을 모두 뺀 뒤 보낸다. 안내 문구는 § 글(주소 링크 살림). */
+    @Override
+    public void setResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force) {
+        if (id == null) throw new IllegalArgumentException("Resource pack ID cannot be null");
+        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
+        pushPack(packPush(id, url, packHash(hash), force, legacyPrompt(prompt)), true);
+    }
+
+    /** 다른 팩을 빼지 않고 더한다. */
+    @Override
+    public void addResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force) {
+        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
+        pushPack(packPush(id, url, packHash(hash), force, legacyPrompt(prompt)), false);
+    }
+
+    @Override
+    public void setResourcePack(java.util.UUID uuid, String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) {
+        if (uuid == null) throw new IllegalArgumentException("Resource pack UUID cannot be null");
+        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
+        String h = packHash(hash);
+        if (!handle.isOnline()) return;
+        handle.sendPacket(packPop(null));
+        handle.sendPacket(packPush(uuid, url, h, force, prompt == null ? null : local(AdventureBridge.text(prompt))));
+    }
+
+    /**
+     * Adventure 요청: replace 면 먼저 모두 빼고, 팩마다 push(안내 문구는 마지막 팩에만)를 번들 하나로 보낸다. 콜백이 있으면 팩마다 응답을 받을 때마다
+     * (끝 상태까지) 전역 스레드에서 부른다.
+     */
+    @Override
+    public void sendResourcePacks(net.kyori.adventure.resource.ResourcePackRequest request) {
+        if (!handle.isOnline()) return;
+        java.util.List<org.domi.furnace.api.packet.ClientboundPacket> packs = new java.util.ArrayList<>(request.packs().size());
+        if (request.replace()) clearResourcePacks();
+        org.domi.furnace.api.text.Text prompt = request.prompt() == null ? null : local(AdventureBridge.text(request.prompt()));
+        var callback = request.callback();
+        for (var it = request.packs().iterator(); it.hasNext(); ) {
+            net.kyori.adventure.resource.ResourcePackInfo pack = it.next();
+            packs.add(packPush(pack.id(), pack.uri().toASCIIString(), pack.hash(), request.required(), it.hasNext() ? null : prompt));
+            if (callback != net.kyori.adventure.resource.ResourcePackCallback.noOp()) {
+                java.util.UUID id = pack.id();
+                handle.connection().onResourcePackStatus(id, status -> Compat.furnace().scheduler().global().execute(() ->
+                        callback.packEventReceived(id, net.kyori.adventure.resource.ResourcePackStatus.valueOf(status.name()), this)));
+            }
+        }
+        handle.sendPacketBundle(packs.toArray(org.domi.furnace.api.packet.ClientboundPacket[]::new));
+    }
+
+    @Override
+    public void removeResourcePacks(java.util.UUID id, java.util.UUID... others) {
+        if (!handle.isOnline()) return;
+        org.domi.furnace.api.packet.ClientboundPacket[] pops = new org.domi.furnace.api.packet.ClientboundPacket[others.length + 1];
+        pops[0] = packPop(id);
+        for (int i = 0; i < others.length; i++) pops[i + 1] = packPop(others[i]);
+        handle.sendPacketBundle(pops);
+    }
+
+    @Override
+    public void clearResourcePacks() {
+        if (handle.isOnline()) handle.sendPacket(packPop(null));
+    }
+
+    /** 마지막으로 받은 응답 상태(어느 팩이든, 없으면 null). */
+    @Override
+    public org.bukkit.event.player.PlayerResourcePackStatusEvent.Status getResourcePackStatus() {
+        var s = handle.isOnline() ? handle.connection().lastResourcePackStatus() : null;
+        return s == null ? null : org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.valueOf(s.name());
+    }
+
+    @Override
+    public void removeResourcePack(java.util.UUID id) {
+        if (id == null) throw new IllegalArgumentException("Resource pack id cannot be null");
+        if (handle.isOnline()) handle.sendPacket(packPop(id));
+    }
+
+    @Override
+    public void removeResourcePacks() {
+        if (handle.isOnline()) handle.sendPacket(packPop(null));
+    }
+
+    /** Paper handlePushResourcePack. */
+    private void pushPack(org.domi.furnace.api.packet.GenericPacket push, boolean replace) {
+        if (!handle.isOnline()) return;
+        if (replace) removeResourcePacks();
+        handle.sendPacket(push);
+    }
+
+    /** 20바이트 해시 → 소문자 16진수(없으면 빈 글). */
+    private static String packHash(byte[] hash) {
+        if (hash == null) return "";
+        if (hash.length != 20) throw new IllegalArgumentException("Resource pack hash should be 20 bytes long but was " + hash.length);
+        return java.util.HexFormat.of().formatHex(hash);
+    }
+
+    private static org.domi.furnace.api.text.Text legacyPrompt(String prompt) {
+        return org.bukkit.craftbukkit.util.CraftChatMessage.fromStringOrOptional(prompt, true).map(net.minecraft.network.chat.Component::furnace).orElse(null);
+    }
+
+    private static org.domi.furnace.api.packet.GenericPacket packPush(java.util.UUID id, String url, String hash, boolean required, org.domi.furnace.api.text.Text prompt) {
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("id", id);
+        m.put("url", url);
+        m.put("hash", hash);
+        m.put("required", required);
+        m.put("prompt", java.util.Optional.ofNullable(prompt));
+        return org.domi.furnace.api.packet.GenericPacket.of(org.domi.furnace.api.packet.PacketTypes.Clientbound.RESOURCE_PACK_PUSH,
+                org.domi.furnace.api.packet.PacketStruct.of(m));
+    }
+
+    private static org.domi.furnace.api.packet.GenericPacket packPop(java.util.UUID id) {
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("id", java.util.Optional.ofNullable(id));
+        return org.domi.furnace.api.packet.GenericPacket.of(org.domi.furnace.api.packet.PacketTypes.Clientbound.RESOURCE_PACK_POP,
+                org.domi.furnace.api.packet.PacketStruct.of(m));
+    }
+
+    /** Paper: 표시 이름·이름·UUID·권한 검사·언어 포인터. */
+    @Override
+    public net.kyori.adventure.pointer.Pointers pointers() {
+        if (adventure$pointers == null) {
+            adventure$pointers = net.kyori.adventure.pointer.Pointers.builder()
+                    .withDynamic(net.kyori.adventure.identity.Identity.DISPLAY_NAME, this::displayName)
+                    .withDynamic(net.kyori.adventure.identity.Identity.NAME, this::getName)
+                    .withDynamic(net.kyori.adventure.identity.Identity.UUID, this::getUniqueId)
+                    .withStatic(net.kyori.adventure.permission.PermissionChecker.POINTER, this::permissionValue)
+                    .withDynamic(net.kyori.adventure.identity.Identity.LOCALE, this::locale)
+                    .build();
+        }
+        return adventure$pointers;
+    }
+
+    /** Paper PaperAdventure.asPlain: 그 사람 언어로 번역한 뒤 Adventure 평문. */
+    private String plain(net.kyori.adventure.text.Component c) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                .serialize(AdventureBridge.component(local(AdventureBridge.text(c))));
+    }
+
+    /** 서버 번역(GlobalTranslator 자리)을 그 사람 언어로 입힌 글 — Paper 의 Adventure 패킷 글이 보낼 때 그렇게 한다. */
+    private org.domi.furnace.api.text.Text local(org.domi.furnace.api.text.Text t) {
+        return org.domi.furnace.api.text.translation.GlobalRenderer.render(t, handle.locale());
+    }
+
+    /**
+     * 채팅 창 시스템 메시지(ClientboundSystemChatPacket, overlay=false). Paper 처럼 패킷을 바로 보낸다 — 대화 중이거나 클라이언트가 채팅을 꺼 두어도
+     * 막지 않는다(§ 글 sendMessage 는 막는다).
+     */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void sendMessage(net.kyori.adventure.identity.Identity source, net.kyori.adventure.text.Component message,
+                            net.kyori.adventure.audience.MessageType type) {
+        if (!handle.isOnline()) return;
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSystemChatPacket(local(AdventureBridge.text(message)), false));
+    }
+
+    /**
+     * Paper: 서명 없는 채팅(disguised_chat)을 채팅 타입 장식으로 — 클라이언트가 채팅을 모두 보는 설정일 때만. 레지스트리에 없는 채팅 타입이면
+     * IllegalStateException(Paper getHolderOrThrow).
+     */
+    @Override
+    public void sendMessage(net.kyori.adventure.text.Component message, net.kyori.adventure.chat.ChatType.Bound boundChatType) {
+        if (!handle.isOnline()) return;
+        org.domi.furnace.api.text.Text text = local(AdventureBridge.text(message));
+        org.domi.furnace.api.Furnace.server().internals().chat().sendDisguised(handle, text, boundChatType.type().key().asString(),
+                local(AdventureBridge.textOrEmpty(boundChatType.name())), boundChatType.target() == null ? null : local(AdventureBridge.text(boundChatType.target())));
+    }
+
+    /**
+     * Paper: 채팅 이벤트의 서명 메시지(signedMessage())면 서명 메시지 그대로, 다른 시스템 메시지면 서명 안 된 내용(없으면 원문)을 위장 채팅으로,
+     * 그 밖(남의 서명 메시지)은 Adventure 기본(아무 일도 없음).
+     */
+    @Override
+    public void sendMessage(net.kyori.adventure.chat.SignedMessage signedMessage, net.kyori.adventure.chat.ChatType.Bound boundChatType) {
+        if (!handle.isOnline()) return;
+        if (signedMessage instanceof org.domi.furnace.compat.paper.PaperChat.View view) {
+            org.domi.furnace.api.Furnace.server().internals().chat().sendSigned(handle, view.handle(), boundChatType.type().key().asString(),
+                    local(AdventureBridge.textOrEmpty(boundChatType.name())), boundChatType.target() == null ? null : local(AdventureBridge.text(boundChatType.target())));
+            return;
+        }
+        net.kyori.adventure.text.Component message = signedMessage.unsignedContent() == null
+                ? net.kyori.adventure.text.Component.text(signedMessage.message()) : signedMessage.unsignedContent();
+        if (signedMessage.isSystem()) sendMessage(message, boundChatType);
+        else super.sendMessage(signedMessage, boundChatType);
+    }
+
+    /** Paper: 그 서명의 채팅을 이 사람 채팅 창에서 지운다(delete_chat). 서명은 256바이트(바닐라 MessageSignature 검사). */
+    @Override
+    public void deleteMessage(net.kyori.adventure.chat.SignedMessage.Signature signature) {
+        if (!handle.isOnline()) return;
+        byte[] bytes = signature.bytes();
+        if (bytes.length != 256) throw new IllegalStateException("Invalid message signature size");
+        handle.deleteChatMessage(bytes);
+    }
+
+    /** Paper sendActionBar(String): 옛 색 부호 글. 비었거나 null 이면 보내지 않는다. */
+    @Override
+    public void sendActionBar(String message) {
+        if (!handle.isOnline() || message == null || message.isEmpty()) return;
+        handle.sendActionBar(Compat.text(message));
+    }
+
+    @Override
+    public void sendActionBar(char alternateChar, String message) {
+        if (message == null || message.isEmpty()) return;
+        sendActionBar(org.bukkit.ChatColor.translateAlternateColorCodes(alternateChar, message));
+    }
+
+    @Override
+    public void sendActionBar(net.kyori.adventure.text.Component message) {
+        if (!handle.isOnline()) return;
+        handle.sendActionBar(AdventureBridge.textOrEmpty(message));
+    }
+
+    /** Paper adventure$playerListHeader·Footer: 마지막으로 보낸 탭 목록 머리말·꼬리말(한쪽만 바꾸면 다른 쪽은 그대로 다시 보낸다). */
+    private volatile net.kyori.adventure.text.Component playerListHeader;
+    private volatile net.kyori.adventure.text.Component playerListFooter;
+
+    @Override
+    public net.kyori.adventure.text.Component playerListHeader() { return playerListHeader; }
+
+    @Override
+    public net.kyori.adventure.text.Component playerListFooter() { return playerListFooter; }
+
+    @Override
+    public String getPlayerListHeader() {
+        var h = playerListHeader;
+        return h == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(h);
+    }
+
+    @Override
+    public String getPlayerListFooter() {
+        var f = playerListFooter;
+        return f == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(f);
+    }
+
+    @Override
+    public void setPlayerListHeader(String header) {
+        playerListHeader = legacyOrNull(header);
+        sendPlayerListHeaderAndFooter();
+    }
+
+    @Override
+    public void setPlayerListFooter(String footer) {
+        playerListFooter = legacyOrNull(footer);
+        sendPlayerListHeaderAndFooter();
+    }
+
+    @Override
+    public void setPlayerListHeaderFooter(String header, String footer) {
+        playerListHeader = legacyOrNull(header);
+        playerListFooter = legacyOrNull(footer);
+        sendPlayerListHeaderAndFooter();
+    }
+
+    /** Paper: BungeeCord JSON 을 Adventure Gson 으로 읽어 담는다(null 은 지움). */
+    @Override
+    public void setPlayerListHeaderFooter(net.md_5.bungee.api.chat.BaseComponent[] header, net.md_5.bungee.api.chat.BaseComponent[] footer) {
+        playerListHeader = header == null ? null : net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(net.md_5.bungee.chat.ComponentSerializer.toString(header));
+        playerListFooter = footer == null ? null : net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(net.md_5.bungee.chat.ComponentSerializer.toString(footer));
+        sendPlayerListHeaderAndFooter();
+    }
+
+    @Override
+    public void setPlayerListHeaderFooter(net.md_5.bungee.api.chat.BaseComponent header, net.md_5.bungee.api.chat.BaseComponent footer) {
+        setPlayerListHeaderFooter(header == null ? null : new net.md_5.bungee.api.chat.BaseComponent[] {header},
+                footer == null ? null : new net.md_5.bungee.api.chat.BaseComponent[] {footer});
+    }
+
+    private static net.kyori.adventure.text.Component legacyOrNull(String s) {
+        return s == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(s);
+    }
+
+    @Override
+    public void sendPlayerListHeader(net.kyori.adventure.text.Component header) {
+        playerListHeader = header;
+        sendPlayerListHeaderAndFooter();
+    }
+
+    @Override
+    public void sendPlayerListFooter(net.kyori.adventure.text.Component footer) {
+        playerListFooter = footer;
+        sendPlayerListHeaderAndFooter();
+    }
+
+    @Override
+    public void sendPlayerListHeaderAndFooter(net.kyori.adventure.text.Component header, net.kyori.adventure.text.Component footer) {
+        playerListHeader = header;
+        playerListFooter = footer;
+        sendPlayerListHeaderAndFooter();
+    }
+
+    private void sendPlayerListHeaderAndFooter() {
+        if (!handle.isOnline()) return;
+        handle.sendPlayerListHeaderAndFooter(AdventureBridge.textOrEmpty(playerListHeader), AdventureBridge.textOrEmpty(playerListFooter));
+    }
+
+    /** 시간(있으면) → 부제 → 제목 순(Paper 와 같다 — Furnace showTitle 이 그 순서로 보낸다). */
+    @Override
+    public void showTitle(net.kyori.adventure.title.Title title) {
+        net.kyori.adventure.title.Title.Times times = title.times();
+        handle.showTitle(org.domi.furnace.api.audience.Title.title(AdventureBridge.text(title.title()), AdventureBridge.text(title.subtitle()),
+                times == null ? null : new org.domi.furnace.api.audience.Title.Times(
+                        AdventureBridge.ticks(times.fadeIn()), AdventureBridge.ticks(times.stay()), AdventureBridge.ticks(times.fadeOut()))));
+    }
+
+    @Override
+    public <T> void sendTitlePart(net.kyori.adventure.title.TitlePart<T> part, T value) {
+        java.util.Objects.requireNonNull(value, "value");
+        java.util.Objects.requireNonNull(part, "part");
+        if (part == net.kyori.adventure.title.TitlePart.TITLE) {
+            handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetTitleTextPacket(
+                    local(AdventureBridge.text((net.kyori.adventure.text.Component) value))));
+        } else if (part == net.kyori.adventure.title.TitlePart.SUBTITLE) {
+            handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetSubtitleTextPacket(
+                    local(AdventureBridge.text((net.kyori.adventure.text.Component) value))));
+        } else if (part == net.kyori.adventure.title.TitlePart.TIMES) {
+            net.kyori.adventure.title.Title.Times times = (net.kyori.adventure.title.Title.Times) value;
+            handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetTitlesAnimationPacket(
+                    AdventureBridge.ticks(times.fadeIn()), AdventureBridge.ticks(times.stay()), AdventureBridge.ticks(times.fadeOut())));
+        } else {
+            throw new IllegalArgumentException("Unknown TitlePart");
+        }
+    }
+
+    @Override
+    public void clearTitle() { handle.clearTitle(); }
+
+    /** 그 사람 자리에서. 씨앗이 없으면 서버 난수(Paper: 플레이어 난수). */
+    @Override
+    public void playSound(net.kyori.adventure.sound.Sound sound) {
+        if (!handle.isOnline()) return;
+        var at = handle.location();
+        playSound(sound, at.x(), at.y(), at.z());
+    }
+
+    /** 레지스트리에 있는 소리는 번호로(Paper asSoundPacket 과 같다 — 씨앗 있는 길이 그렇게 보낸다). */
+    @Override
+    public void playSound(net.kyori.adventure.sound.Sound sound, double x, double y, double z) {
+        if (!handle.isOnline()) return;
+        handle.playSound(AdventureBridge.sound(sound), x, y, z, seed(sound));
+    }
+
+    private static long seed(net.kyori.adventure.sound.Sound sound) {
+        java.util.OptionalLong seed = sound.seed();
+        return seed.isPresent() ? seed.getAsLong() : java.util.concurrent.ThreadLocalRandom.current().nextLong();
+    }
+
+    /** self() 면 자기 자신, Bukkit 엔티티면 그 엔티티를 따라 움직이는 소리. 그 밖은 IllegalArgumentException(Paper 와 같은 문구). */
+    @Override
+    public void playSound(net.kyori.adventure.sound.Sound sound, net.kyori.adventure.sound.Sound.Emitter emitter) {
+        org.domi.furnace.api.entity.Entity source;
+        if (emitter == net.kyori.adventure.sound.Sound.Emitter.self()) source = handle;
+        else if (emitter instanceof CraftEntity ce) source = ce.furnaceHandle();
+        else throw new IllegalArgumentException("Sound emitter must be an Entity or self(), but was: " + emitter);
+        if (!handle.isOnline()) return;
+        handle.playSound(AdventureBridge.sound(sound), source, seed(sound));
+    }
+
+    @Override
+    public void stopSound(net.kyori.adventure.sound.SoundStop stop) {
+        if (!handle.isOnline()) return;
+        net.kyori.adventure.key.Key key = stop.sound();
+        handle.stopSound(AdventureBridge.source(stop.source()), key == null ? null : key.asString());
+    }
+
+    @Override
+    public net.kyori.adventure.text.Component name() { return net.kyori.adventure.text.Component.text(getName()); }
 
     // ---- Spigot(BungeeCord 채팅 컴포넌트)
 
@@ -538,4 +1325,77 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
         void kickPlayer(net.minecraft.network.chat.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause);
     }
+
+    // ---- 통계(Paper CraftStatistic 과 같은 검사·문구, 서버 통계 다리)
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, 1); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, 1); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, amount); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, amount); }
+
+    @Override
+    public void setStatistic(org.bukkit.Statistic statistic, int newValue) { org.domi.furnace.compat.paper.BukkitStatistics.set(getUniqueId(), statistic, newValue); }
+
+    @Override
+    public int getStatistic(org.bukkit.Statistic statistic) { return org.domi.furnace.compat.paper.BukkitStatistics.get(getUniqueId(), statistic); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, material, 1); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, material, 1); }
+
+    @Override
+    public int getStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material) { return org.domi.furnace.compat.paper.BukkitStatistics.get(getUniqueId(), statistic, material); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, material, amount); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, material, amount); }
+
+    @Override
+    public void setStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int newValue) { org.domi.furnace.compat.paper.BukkitStatistics.set(getUniqueId(), statistic, material, newValue); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, entityType, 1); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, entityType, 1); }
+
+    @Override
+    public int getStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType) { return org.domi.furnace.compat.paper.BukkitStatistics.get(getUniqueId(), statistic, entityType); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, entityType, amount); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, entityType, amount); }
+
+    @Override
+    public void setStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int newValue) { org.domi.furnace.compat.paper.BukkitStatistics.set(getUniqueId(), statistic, entityType, newValue); }
+
+    // ---- 불·명령 태그(플레이어는 상태 손잡이가 없어 Furnace Player 로)
+
+    @Override
+    public int getFireTicks() { return handle.fireTicks(); }
+
+    @Override
+    public void setFireTicks(int ticks) { handle.setFireTicks(ticks); }
+
+    @Override
+    public boolean addScoreboardTag(String tag) { return handle.addTag(tag); }
+
+    @Override
+    public boolean removeScoreboardTag(String tag) { return handle.removeTag(tag); }
+
+    @Override
+    protected java.util.Set<String> scoreboardTagsNow() { return handle.tags(); }
 }

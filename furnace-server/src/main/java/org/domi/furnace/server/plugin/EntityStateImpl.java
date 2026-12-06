@@ -33,8 +33,10 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     /** 종류에 맞는 손잡이. */
     static EntityStateImpl of(PluginHost host, Entity e) {
         if (e instanceof ArmorStand a) return new Stand(host, a);
+        if (e instanceof org.domi.furnace.server.entity.Mob m) return new MobImpl(host, m);
         if (e instanceof LivingEntity le) return new Living(host, le);
         if (e instanceof org.domi.furnace.server.entity.Projectile p) return new Proj(host, p);
+        if (e instanceof org.domi.furnace.server.entity.ExperienceOrb o) return new Orb(host, o);
         return new EntityStateImpl(host, e);
     }
 
@@ -169,6 +171,27 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (writable()) e.noPhysics = noPhysics;
     }
 
+    @Override
+    public org.domi.furnace.api.entity.Pose pose() {
+        check();
+        return org.domi.furnace.api.entity.Pose.byId(e.getPose());
+    }
+
+    @Override
+    public void setPose(org.domi.furnace.api.entity.Pose pose, boolean fixed) {
+        if (!writable()) return;
+        // Paper CraftEntity#setPose(pose, fixed)
+        e.fixedPose = false;
+        e.setPose(pose == null ? org.domi.furnace.api.entity.Pose.STANDING.id() : pose.id());
+        e.fixedPose = fixed;
+    }
+
+    @Override
+    public boolean fixedPose() {
+        check();
+        return e.fixedPose;
+    }
+
     // ------------------------------------------------------------------ 탑승
 
     private org.domi.furnace.api.entity.Entity handle(Rider r) {
@@ -243,6 +266,136 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     /** 살아 있는 엔티티: 상태 효과·밀림. */
+    @Override
+    public int fireTicks() {
+        check();
+        return e.remainingFireTicks();
+    }
+
+    @Override
+    public void setFireTicks(int ticks) {
+        if (writable()) e.setRemainingFireTicks(ticks);
+    }
+
+    @Override
+    public java.util.Set<String> tags() {
+        check();
+        return new java.util.LinkedHashSet<>(e.getTags());   // HashSet 순서 그대로
+    }
+
+    @Override
+    public boolean addTag(String tag) { return writable() && e.addTag(tag); }
+
+    @Override
+    public boolean removeTag(String tag) { return writable() && e.removeTag(tag); }
+
+    // ------------------------------------------------------------------ 바닐라·Paper 엔티티 값
+
+    @Override
+    public boolean onGround() { check(); return e.onGround(); }
+
+    @Override
+    public boolean inWater() { check(); return e.isInWater(); }
+
+    @Override
+    public boolean inRain() { check(); return e.isInRain(); }
+
+    @Override
+    public boolean inBubbleColumn() { check(); return e.isInBubbleColumn(); }
+
+    @Override
+    public boolean inLava() { check(); return e.isInLava(); }
+
+    @Override
+    public boolean underWater() { check(); return e.isUnderWater(); }
+
+    @Override
+    public boolean inPowderSnow() { check(); return e.isInPowderSnow() || e.wasInPowderSnow(); }
+
+    @Override
+    public int ticksLived() { check(); return e.tickCount; }
+
+    @Override
+    public void setTicksLived(int ticks) { if (writable()) e.tickCount = ticks; }
+
+    @Override
+    public float fallDistance() { check(); return e.fallDistance; }
+
+    @Override
+    public void setFallDistance(float distance) { if (writable()) e.fallDistance = distance; }
+
+    @Override
+    public int portalCooldown() { check(); return e.portalCooldown; }
+
+    @Override
+    public void setPortalCooldown(int ticks) { if (writable()) e.portalCooldown = ticks; }
+
+    @Override
+    public int ticksFrozen() { check(); return e.getTicksFrozen(); }
+
+    @Override
+    public void setTicksFrozen(int ticks) { if (writable()) e.setTicksFrozen(ticks); }
+
+    @Override
+    public boolean freezeLocked() { check(); return e.freezeLocked; }
+
+    @Override
+    public void setFreezeLocked(boolean locked) { if (writable()) e.freezeLocked = locked; }
+
+    /** 바닐라 Entity.getFireImmuneTicks = 1(플레이어만 20). */
+    @Override
+    public int fireImmuneTicks() { check(); return 1; }
+
+    @Override
+    public boolean visualFire() { check(); return e.hasVisualFire(); }
+
+    @Override
+    public void setVisualFire(boolean fire) { if (writable()) e.setHasVisualFire(fire); }
+
+    @Override
+    public void setInvisible(boolean invisible) { if (writable()) e.setInvisibleFixed(invisible); }
+
+    @Override
+    public boolean persistent() { check(); return e.persist; }
+
+    @Override
+    public void setPersistent(boolean persistent) { if (writable()) e.persist = persistent; }
+
+    @Override
+    public float bbWidth() { check(); return e.bbWidth(); }
+
+    @Override
+    public float bbHeight() { check(); return e.bbHeight(); }
+
+    /** Paper setRotation: setYRot·setXRot, 지난 방향도 같게, 머리 방향(생물만 — 바닐라 Entity.setYHeadRot 은 빈 몸통). */
+    @Override
+    public void setRotation(float yaw, float pitch) {
+        if (!writable()) return;
+        e.setYRot(yaw);
+        e.setXRot(pitch);
+        e.yRotO = yaw;
+        e.xRotO = pitch;
+        if (e instanceof LivingEntity le) le.setYHeadRot(yaw);
+    }
+
+    /** 바닐라 getMotionDirection: 수레는 자기 규칙, 걸린 엔티티는 붙은 방향(getDirection 재정의), 나머지는 몸 방향. */
+    @Override
+    public int motionDirection() {
+        check();
+        if (e instanceof org.domi.furnace.server.entity.AbstractMinecart m) return m.getMotionDirection();
+        if (e instanceof org.domi.furnace.server.entity.HangingEntity h) return h.direction();
+        return org.domi.furnace.server.block.Dir.fromYRot(e.yRot());
+    }
+
+    @Override
+    public void setSneaking(boolean sneaking) { if (writable()) e.setShiftKeyDown(sneaking); }
+
+    @Override
+    public boolean sneaking() { check(); return e.isShiftKeyDown(); }
+
+    @Override
+    public boolean ignoresPistonPush() { check(); return e.ignoresPistonPush(); }
+
     static class Living extends EntityStateImpl implements org.domi.furnace.api.entity.LivingEntityState {
 
         final LivingEntity le;
@@ -250,6 +403,131 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         Living(PluginHost host, LivingEntity le) {
             super(host, le);
             this.le = le;
+        }
+
+        // ---- 바닐라·Paper 생물 값
+
+        @Override
+        public int air() { check(); return le.getAirSupply(); }
+
+        @Override
+        public void setAir(int ticks) { if (writable()) le.setAirSupply(ticks); }
+
+        @Override
+        public int maxAir() { check(); return le.maxAirSupplyNow(); }
+
+        @Override
+        public void setMaxAir(int ticks) { if (writable()) le.maxAirTicks = ticks; }
+
+        @Override
+        public int noDamageTicks() { check(); return le.invulnerableTime; }
+
+        @Override
+        public void setNoDamageTicks(int ticks) { if (writable()) le.invulnerableTime = ticks; }
+
+        @Override
+        public int maxNoDamageTicks() { check(); return le.invulnerableDuration; }
+
+        @Override
+        public void setMaxNoDamageTicks(int ticks) { if (writable()) le.invulnerableDuration = ticks; }
+
+        @Override
+        public float lastDamage() { check(); return le.lastHurt(); }
+
+        @Override
+        public void setLastDamage(float damage) { if (writable()) le.setLastHurt(damage); }
+
+        @Override
+        public java.util.Optional<java.util.UUID> killer() {
+            check();
+            var p = le.lastHurtByPlayer();
+            return p == null ? java.util.Optional.empty() : java.util.Optional.of(p.uuid());
+        }
+
+        @Override
+        public void setKiller(java.util.UUID player) {
+            if (!writable()) return;
+            le.setKillerPlayer(player == null ? null : host.core().playerByUuid(player));
+        }
+
+        @Override
+        public boolean gliding() { check(); return le.isFallFlyingFlag(); }
+
+        @Override
+        public void setGliding(boolean gliding) { if (writable()) le.setFallFlyingFlag(gliding); }
+
+        @Override
+        public boolean swimming() { check(); return le.isSwimming(); }
+
+        @Override
+        public void setSwimming(boolean swimming) { if (writable()) le.setSwimming(swimming); }
+
+        @Override
+        public boolean usingItem() { check(); return le.isUsingItem(); }
+
+        @Override
+        public boolean blocking() { check(); return le.isBlocking(); }
+
+        @Override
+        public boolean sleeping() { check(); return le.isSleeping(); }
+
+        @Override
+        public boolean climbing() { check(); return le.onClimbable(); }
+
+        @Override
+        public boolean jumping() { check(); return le.isJumping(); }
+
+        /** Paper: 점프 입력을 정하고, 몹이고 참이면 점프 조종도 켠다. */
+        @Override
+        public void setJumping(boolean jumping) {
+            if (!writable()) return;
+            le.setJumping(jumping);
+            if (jumping && le instanceof org.domi.furnace.server.entity.Mob m) m.getJumpControl().jump();
+        }
+
+        @Override
+        public boolean canPickupItems() { check(); return le instanceof org.domi.furnace.server.entity.Mob m ? m.canPickUpLoot() : le.bukkitPickUpLoot; }
+
+        @Override
+        public void setCanPickupItems(boolean pickup) {
+            if (!writable()) return;
+            if (le instanceof org.domi.furnace.server.entity.Mob m) m.setCanPickUpLoot(pickup);
+            else le.bukkitPickUpLoot = pickup;
+        }
+
+        @Override
+        public boolean canBreatheUnderwater() { check(); return le.canBreatheUnderwater(); }
+
+        @Override
+        public int shieldBlockingDelay() { check(); return le.shieldBlockingDelay; }
+
+        @Override
+        public void setShieldBlockingDelay(int ticks) { if (writable()) le.shieldBlockingDelay = ticks; }
+
+        @Override
+        public void hurt(String type, float amount, java.util.UUID attacker) {
+            var level = le.level();
+            if (!writable() || level == null) return;   // 월드 밖 생물은 피해 처리(죽음·이벤트)를 할 월드가 없다
+            var by = attacker == null ? null : level.getTargetableByUuid(attacker);
+            le.hurtBy(ApiDamage.of(type, by), amount, by);
+        }
+
+        @Override public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { if (writable()) le.heal(amount, reason); }
+
+        @Override public float absorption() { check(); return le.getAbsorptionAmount(); }
+
+        @Override public void setAbsorption(float amount) { if (writable()) le.setAbsorptionAmount(amount); }
+
+        @Override public void swing(boolean offHand) { if (writable()) le.swing(offHand ? 1 : 0); }
+
+        @Override public void playHurtAnimation(float yaw) { if (writable()) le.broadcastHurtAnimation(yaw); }
+
+        /** Paper: 플레이어가 아닌 생물은 doHurtTarget(Mob 만 때린다 — 바닐라 LivingEntity.doHurtTarget 은 false). */
+        @Override
+        public void attack(java.util.UUID target) {
+            if (!writable() || !(le instanceof org.domi.furnace.server.entity.Mob m) || le.level() == null) return;
+            var t = le.level().getTargetableByUuid(target);
+            if (t != null) m.doHurtTarget(t);
         }
 
         private static org.domi.furnace.server.effect.MobEffect effectType(String key) {
@@ -364,6 +642,50 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         }
 
         @Override
+        public boolean removeWhenFarAway() {
+            check();
+            return le instanceof org.domi.furnace.server.entity.Mob m && !m.isPersistenceRequired();
+        }
+
+        @Override
+        public void setRemoveWhenFarAway(boolean remove) {
+            if (writable() && le instanceof org.domi.furnace.server.entity.Mob m) m.setPersistenceRequired(!remove);
+        }
+
+        private static org.domi.furnace.server.entity.EquipmentSlot slot(String name) {
+            for (var s : org.domi.furnace.server.entity.EquipmentSlot.values()) if (s.slotName().equals(name)) return s;
+            throw new IllegalArgumentException("unknown equipment slot: " + name);
+        }
+
+        @Override
+        public org.domi.furnace.api.item.ItemStack equipment(String slot) {
+            check();
+            return ApiConvert.item(le.getItemBySlot(slot(slot)), host.core().world().itemRegistry());
+        }
+
+        @Override
+        public void setEquipment(String slot, org.domi.furnace.api.item.ItemStack stack, boolean silent) {
+            var s = slot(slot);
+            var item = stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry());
+            if (!writable()) return;
+            if (silent) le.updateItemSlot(s, item);   // Paper onEquipItem(…, silent): 조용하면 장착 소리·게임 이벤트 모두 없음
+            else le.setItemSlot(s, item);
+        }
+
+        @Override
+        public float equipmentDropChance(String slot) {
+            check();
+            return le instanceof org.domi.furnace.server.entity.Mob m ? m.getEquipmentDropChance(slot(slot)) : 1.0F;
+        }
+
+        @Override
+        public void setEquipmentDropChance(String slot, float chance) {
+            if (!(le instanceof org.domi.furnace.server.entity.Mob m)) throw new IllegalArgumentException("Cannot set drop chance for non-Mob entity");
+            var s = slot(slot);
+            if (writable()) m.setDropChance(s, chance);
+        }
+
+        @Override
         public void setCollidable(boolean collidable) {
             if (writable()) le.collides = collidable;
         }
@@ -384,6 +706,158 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             check();
             Rider r = rider(target);
             return r != null && p.canHitEntity(r);
+        }
+    }
+
+    /** 경험치 구슬. */
+    static final class Orb extends EntityStateImpl implements org.domi.furnace.api.entity.ExperienceOrbState {
+
+        private final org.domi.furnace.server.entity.ExperienceOrb o;
+
+        Orb(PluginHost host, org.domi.furnace.server.entity.ExperienceOrb o) {
+            super(host, o);
+            this.o = o;
+        }
+
+        @Override public int value() { check(); return o.value(); }
+
+        @Override public void setValue(int value) { if (writable()) o.setValue(value); }
+
+        @Override public int count() { check(); return o.count(); }
+
+        @Override public void setCount(int count) { if (writable()) o.setCount(count); }
+
+        @Override public String spawnReason() { check(); return o.spawnReason(); }
+
+        @Override public UUID triggerEntityId() { check(); return o.triggerEntityId(); }
+
+        @Override public UUID sourceEntityId() { check(); return o.sourceEntityId(); }
+    }
+
+    static final class MobImpl extends Living implements org.domi.furnace.api.entity.MobState {
+
+        private final org.domi.furnace.server.entity.Mob m;
+
+        MobImpl(PluginHost host, org.domi.furnace.server.entity.Mob m) {
+            super(host, m);
+            this.m = m;
+        }
+
+        @Override public boolean aware() { check(); return m.aware; }
+
+        @Override public void setAware(boolean aware) { if (writable()) m.aware = aware; }
+
+        @Override public boolean aggressive() { check(); return m.isAggressive(); }
+
+        @Override public void setAggressive(boolean aggressive) { if (writable()) m.setAggressive(aggressive); }
+
+        @Override public boolean leftHanded() { check(); return m.isLeftHanded(); }
+
+        @Override public void setLeftHanded(boolean leftHanded) { if (writable()) m.setLeftHanded(leftHanded); }
+
+        @Override public boolean sunBurnTick() { check(); return m.sunBurnTick(); }
+
+        @Override public int headRotSpeed() { check(); return m.getHeadRotSpeed(); }
+
+        @Override public int maxHeadXRot() { check(); return m.getMaxHeadXRot(); }
+
+        @Override
+        public void lookAt(double x, double y, double z, float yawSpeed, float pitchSpeed) {
+            if (writable()) m.getLookControl().setLookAt(x, y, z, yawSpeed, pitchSpeed);
+        }
+
+        @Override
+        public boolean lookAtEntity(UUID entity, float yawSpeed, float pitchSpeed) {
+            check();
+            var level = m.level();
+            if (level == null) return false;   // 월드 밖 몹
+            var target = level.getTargetableByUuid(entity);
+            if (target == null) return false;
+            if (!writable()) return true;
+            if (target instanceof Entity e) m.getLookControl().setLookAt(e, yawSpeed, pitchSpeed);
+            else m.getLookControl().setLookAtPlayerOrEntity(target, yawSpeed, pitchSpeed);   // 플레이어: 눈 높이
+            return true;
+        }
+
+        @Override public int experienceReward() { check(); return m.experienceReward(); }
+
+        @Override public boolean ageable() { check(); return m instanceof org.domi.furnace.server.entity.AgeableMob; }
+
+        private org.domi.furnace.server.entity.AgeableMob ageableMob() {
+            if (!(m instanceof org.domi.furnace.server.entity.AgeableMob a)) throw new IllegalStateException(m.type().name() + " has no age");
+            return a;
+        }
+
+        @Override public int age() { check(); return ageableMob().getAge(); }
+
+        @Override public void setAge(int age) { if (writable()) ageableMob().setAge(age); }
+
+        @Override public boolean ageLocked() { check(); return ageableMob().ageLocked; }
+
+        @Override public void setAgeLocked(boolean locked) { if (writable()) ageableMob().ageLocked = locked; }
+
+        @Override public boolean baby() { check(); return m.isBaby(); }
+
+        private org.domi.furnace.server.entity.Animal animal() {
+            if (!(m instanceof org.domi.furnace.server.entity.Animal a)) throw new IllegalStateException(m.type().name() + " is not an animal");
+            return a;
+        }
+
+        @Override public int loveTicks() { check(); return animal().inLoveTime(); }
+
+        @Override public void setLoveTicks(int ticks) { if (writable()) animal().setInLoveTime(ticks); }
+
+        @Override public java.util.UUID loveCause() { check(); return animal().getLoveCauseUuid(); }
+
+        @Override public void setLoveCause(java.util.UUID player) { if (writable()) animal().setLoveCauseUuid(player); }
+
+        @Override
+        public boolean breedItem(org.domi.furnace.api.item.ItemStack stack) {
+            check();
+            var item = stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry());
+            return animal().isFood(item);
+        }
+
+        @Override
+        public java.util.UUID ownerUuid() {
+            check();
+            return switch (m) {
+                case org.domi.furnace.server.entity.TamableAnimal t -> t.getOwnerUUID();
+                case org.domi.furnace.server.entity.AbstractHorse h -> h.getOwnerUUID();
+                default -> throw new IllegalStateException(m.type().name() + " cannot be tamed");
+            };
+        }
+
+        @Override
+        public void setOwnerUuid(java.util.UUID owner) {
+            if (!writable()) return;
+            switch (m) {
+                case org.domi.furnace.server.entity.TamableAnimal t -> t.setOwnerUUID(owner);
+                case org.domi.furnace.server.entity.AbstractHorse h -> h.setOwnerUUID(owner);
+                default -> throw new IllegalStateException(m.type().name() + " cannot be tamed");
+            }
+        }
+
+        @Override
+        public void setTamed(boolean tamed) {
+            if (!writable()) return;
+            switch (m) {
+                case org.domi.furnace.server.entity.TamableAnimal t -> t.setTame(tamed, false);
+                case org.domi.furnace.server.entity.AbstractHorse h -> h.setTamed(tamed);
+                default -> throw new IllegalStateException(m.type().name() + " cannot be tamed");
+            }
+        }
+
+        @Override
+        public void setBaby(boolean baby) {
+            if (!writable()) return;
+            switch (m) {
+                case org.domi.furnace.server.entity.AgeableMob a -> a.setBaby(baby);
+                case org.domi.furnace.server.entity.Zombie z -> z.setBaby(baby);
+                case org.domi.furnace.server.entity.Zoglin z -> z.setBaby(baby);
+                case org.domi.furnace.server.entity.Piglin p -> p.setBaby(baby);
+                default -> { }   // 바닐라 Mob.setBaby 는 빈 몸통
+            }
         }
     }
 
@@ -443,6 +917,50 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public void setInvisible(boolean invisible) {
             if (writable()) a.setInvisible(invisible);
+        }
+
+        @Override
+        public float[] pose(int index) {
+            check();
+            return a.pose(index).clone();
+        }
+
+        @Override
+        public void setPose(int index, float x, float y, float z) {
+            if (writable()) a.setPose(index, ArmorStand.rotations(x, y, z));
+        }
+
+        @Override
+        public int disabledSlots() {
+            check();
+            return a.disabledSlots();
+        }
+
+        @Override
+        public void setDisabledSlots(int bits) {
+            if (writable()) a.setDisabledSlots(bits);
+        }
+
+        @Override
+        public boolean canMove() {
+            check();
+            return a.canMove;
+        }
+
+        @Override
+        public void setCanMove(boolean canMove) {
+            if (writable()) a.canMove = canMove;
+        }
+
+        @Override
+        public boolean canTick() {
+            check();
+            return a.canTick();
+        }
+
+        @Override
+        public void setCanTick(boolean canTick) {
+            if (writable()) a.setCanTickByApi(canTick);
         }
     }
 }

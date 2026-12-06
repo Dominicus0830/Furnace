@@ -43,6 +43,7 @@ public final class Tools {
         java("item-default-attributes", "ExportItemDefaultAttributes", "아이템 기본 속성 수정자", Output.of(S + "items/default_attributes_{mc}.txt"));
         java("craft-remainders", "ExportCraftRemainders", "제작 후 남는 아이템", Output.of(S + "items/craft_remainders_{mc}.txt"));
         java("stew-effects", "ExportStewEffects", "수상한 스튜 효과", Output.of(S + "items/stew_effects_{mc}.txt"));
+        java("entity-type-props", "ExportEntityTypeProps", "엔티티 종류 고정 값(크기·추적·면역 블록·붙는 점)", Output.of(S + "entities/type_props_{mc}.txt"));
         // 호환(shim 생성기 T-231)
         java("kind-classes", "ExportKindClasses", "블록·아이템 종류 → 바닐라 클래스", Output.of(SPEC + "kind-classes-{mc}.txt"));
         java("entity-data", "ExportEntityData", "엔티티 메타데이터 칸 배치·주인 부류·칸 번호 표(V-04)",

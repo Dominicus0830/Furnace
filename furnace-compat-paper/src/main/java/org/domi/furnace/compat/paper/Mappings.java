@@ -35,6 +35,43 @@ final class Mappings {
 
     private static Player p(org.domi.furnace.api.entity.Player f) { return Compat.player(f); }
 
+    private static boolean sameEntity(org.domi.furnace.api.entity.Entity a, org.domi.furnace.api.entity.Entity b) {
+        return a == null ? b == null : b != null && a.uniqueId().equals(b.uniqueId());
+    }
+
+    /** Bukkit 기본 채팅 서식(Paper ChatProcessor.DEFAULT_LEGACY_FORMAT). */
+    static final String DEFAULT_LEGACY_FORMAT = "<%1$s> %2$s";
+
+    /** 옛 서식으로 만든 Furnace 렌더러 → 그 서식(낡은 동기 PlayerChatEvent 가 이어받는다). */
+    private static final java.util.Map<org.domi.furnace.api.event.player.ChatRenderer, String> LEGACY_FORMATS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 옛 서식을 채팅 이벤트 렌더러로(Paper modernRenderer: 기본 서식이면 기본 렌더러). */
+    static void applyLegacyFormat(org.domi.furnace.api.event.player.AsyncChatEvent f, String fmt) {
+        if (DEFAULT_LEGACY_FORMAT.equals(fmt)) {
+            f.renderer(null);
+            return;
+        }
+        org.domi.furnace.api.event.player.ChatRenderer r =
+                (source, name, message, viewer) -> Compat.text(String.format(fmt, p(source).getDisplayName(), Compat.legacy(message)));
+        LEGACY_FORMATS.put(r, fmt);
+        f.renderer(r);
+    }
+
+    /** 지금 채팅 이벤트의 옛 서식: 렌더러가 없으면 기본, 옛 서식으로 만든 것이면 그 서식, 다른 렌더러(Furnace·Paper 플러그인)면 null. */
+    static String legacyFormat(org.domi.furnace.api.event.player.AsyncChatEvent f) {
+        var r = f.renderer();
+        return r == null ? DEFAULT_LEGACY_FORMAT : LEGACY_FORMATS.get(r);
+    }
+
+    /** 채팅 받는 사람을 Bukkit Player 로 보이는 변경 가능한 뷰(옛 비동기 이벤트와 같은 것). */
+    static Set<Player> chatRecipients(org.domi.furnace.api.event.player.AsyncChatEvent f) { return new MappedPlayers(f::recipients); }
+
+    /** 옛 문자열 내용이 바뀌었을 때만 채팅 내용을 바꾼다(그대로면 원래 글 모양 유지 — Paper readLegacyModifications). */
+    static void pushChatMessage(org.domi.furnace.api.event.player.AsyncChatEvent f, String legacy) {
+        pushText(legacy, f.message(), t -> f.message(t == null ? Text.empty() : t));
+    }
+
     /** 전달 직전: Furnace 의 현재 문구가 Bukkit 이벤트의 것과 다르면 Bukkit 쪽을 맞춘다. */
     private static void pullText(Text current, String bukkitLegacy, Consumer<String> setter) {
         String cur = Compat.legacy(current);
@@ -55,6 +92,11 @@ final class Mappings {
                             ? new org.bukkit.event.player.PlayerRegisterChannelEvent(p(f.player()), name)
                             : new org.bukkit.event.player.PlayerUnregisterChannelEvent(p(f.player()), name);
                 },
+                (f, b) -> {});
+        // Paper handleResourcePackResponse: 응답마다(중간 상태 포함). 상태 이름은 바닐라 Action 과 같다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerResourcePackStatusEvent.class, org.bukkit.event.player.PlayerResourcePackStatusEvent.class,
+                f -> new org.bukkit.event.player.PlayerResourcePackStatusEvent(p(f.player()), f.id(),
+                        org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.valueOf(f.status().name())),
                 (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerJoinEvent.class, org.bukkit.event.player.PlayerJoinEvent.class,
                 f -> new org.bukkit.event.player.PlayerJoinEvent(p(f.player()), Compat.legacy(f.joinMessage())),
@@ -80,9 +122,7 @@ final class Mappings {
                 (f, b) -> {
                     pushText(b.getMessage(), f.message(), t -> f.message(t == null ? Text.empty() : t));
                     String fmt = b.getFormat();
-                    if (!Objects.equals(fmt, FORMAT_BASE.get(b))) {
-                        f.renderer((source, name, message, viewer) -> Compat.text(String.format(fmt, p(source).getDisplayName(), Compat.legacy(message))));
-                    }
+                    if (!Objects.equals(fmt, FORMAT_BASE.get(b))) applyLegacyFormat(f, fmt);
                 }, (f, b) -> {
                     pullText(f.message(), b.getMessage(), b::setMessage);
                     FORMAT_BASE.put(b, b.getFormat());   // 이 전달에서 서식이 바뀌었는지는 이 값과 견준다(다른 처리기가 정한 renderer 를 낡은 서식으로 덮지 않게)
@@ -121,6 +161,38 @@ final class Mappings {
                     var cur = Compat.location(f.to());
                     if (!java.util.Objects.equals(cur, b.getTo() == null ? null : Compat.location(b.getTo()))) b.setTo(cur);
                 });
+        // Paper Mob#setTarget(target, reason, fireEvent) 의 EntityTargetLivingEntityEvent: 취소·바꾼 대상(살아 있는 것·null)을 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityTargetEvent.class, org.bukkit.event.entity.EntityTargetEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    if (e == null) return null;
+                    var t = f.target() == null ? null : Compat.entity(f.target());
+                    return new org.bukkit.event.entity.EntityTargetLivingEntityEvent(e, t instanceof org.bukkit.entity.LivingEntity l ? l : null,
+                            org.bukkit.event.entity.EntityTargetEvent.TargetReason.valueOf(f.reason().name()));
+                },
+                (f, b) -> {
+                    var now = b.getTarget() instanceof org.bukkit.craftbukkit.entity.CraftEntity c ? c.furnaceHandle() : null;
+                    if (!sameEntity(now, f.target())) f.target(now);
+                }, (f, b) -> {
+                    if (!sameEntity(b.getTarget() instanceof org.bukkit.craftbukkit.entity.CraftEntity c ? c.furnaceHandle() : null, f.target())) {
+                        b.setTarget(f.target() == null ? null : Compat.entity(f.target()));
+                    }
+                });
+        // Paper LivingEntity.heal 의 EntityRegainHealthEvent: 취소와 바꾼 양을 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityRegainHealthEvent.class, org.bukkit.event.entity.EntityRegainHealthEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    return e == null ? null : new org.bukkit.event.entity.EntityRegainHealthEvent(e, f.amount(),
+                            f.reason() == null ? null : org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.valueOf(f.reason().name()), f.fastRegen());
+                },
+                (f, b) -> { if (Double.compare(b.getAmount(), f.amount()) != 0) f.amount(b.getAmount()); },
+                (f, b) -> { if (Double.compare(b.getAmount(), f.amount()) != 0) b.setAmount(f.amount()); });
+        // Paper Entity#setPose 의 EntityPoseChangeEvent(취소 없음)
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityPoseChangeEvent.class, org.bukkit.event.entity.EntityPoseChangeEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    return e == null ? null : new org.bukkit.event.entity.EntityPoseChangeEvent(e, org.bukkit.entity.Pose.values()[f.pose().id()]);
+                }, (f, b) -> {});
         // Paper TamableAnimal#setInSittingPose·Fox#setSitting 의 EntityToggleSitEvent: 취소만 돌려준다
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityToggleSitEvent.class, io.papermc.paper.event.entity.EntityToggleSitEvent.class,
                 f -> {
@@ -204,6 +276,36 @@ final class Mappings {
                 }, (f, b) -> {
                     if (!b.getMessage().equals(f.message())) b.setMessage(f.message());
                 });
+        // 리스폰 지점 바뀜(Paper ServerPlayer.setRespawnPosition): Bukkit PlayerSpawnChangeEvent 가 다 돈 뒤 Paper PlayerSetSpawnEvent — 서버가 두 이벤트를 차례로 낸다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.class, org.bukkit.event.player.PlayerSpawnChangeEvent.class,
+                f -> new org.bukkit.event.player.PlayerSpawnChangeEvent(p(f.player()), Compat.location(f.newSpawn()), f.isForced(),
+                        org.bukkit.event.player.PlayerSpawnChangeEvent.Cause.valueOf(f.cause().name())),
+                (f, b) -> {
+                    var l = spawnLocation(b.getNewSpawn(), f.newSpawn());
+                    if (!java.util.Objects.equals(l, f.newSpawn())) f.setNewSpawn(l);
+                    if (b.isForced() != f.isForced()) f.setForced(b.isForced());
+                }, (f, b) -> {
+                    if (!java.util.Objects.equals(spawnLocation(b.getNewSpawn(), f.newSpawn()), f.newSpawn())) b.setNewSpawn(Compat.location(f.newSpawn()));
+                    if (b.isForced() != f.isForced()) b.setForced(f.isForced());
+                });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerSetSpawnEvent.class, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerSetSpawnEvent(p(f.player()),
+                        com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.valueOf(f.cause().name()), Compat.location(f.location()), f.isForced(),
+                        f.notifyPlayer(), f.notification() == null ? null : AdventureBridge.component(f.notification())),
+                (f, b) -> {
+                    var l = spawnLocation(b.getLocation(), f.location());
+                    if (!java.util.Objects.equals(l, f.location())) f.setLocation(l);
+                    if (b.isForced() != f.isForced()) f.setForced(b.isForced());
+                    if (b.willNotifyPlayer() != f.notifyPlayer()) f.setNotifyPlayer(b.willNotifyPlayer());
+                    var n = b.getNotification() == null ? null : AdventureBridge.text(b.getNotification());
+                    if (!java.util.Objects.equals(n, f.notification())) f.setNotification(n);
+                }, (f, b) -> {
+                    if (!java.util.Objects.equals(spawnLocation(b.getLocation(), f.location()), f.location())) b.setLocation(Compat.location(f.location()));
+                    if (b.isForced() != f.isForced()) b.setForced(f.isForced());
+                    if (b.willNotifyPlayer() != f.notifyPlayer()) b.setNotifyPlayer(f.notifyPlayer());
+                    var n = b.getNotification() == null ? null : AdventureBridge.text(b.getNotification());
+                    if (!java.util.Objects.equals(n, f.notification())) b.setNotification(f.notification() == null ? null : AdventureBridge.component(f.notification()));
+                });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerLevelChangeEvent.class, org.bukkit.event.player.PlayerLevelChangeEvent.class,
                 f -> new org.bukkit.event.player.PlayerLevelChangeEvent(p(f.player()), f.oldLevel(), f.newLevel()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerExpChangeEvent.class, org.bukkit.event.player.PlayerExpChangeEvent.class,
@@ -213,6 +315,14 @@ final class Mappings {
                 }, (f, b) -> {
                     if (b.getAmount() != f.amount()) b.setAmount(f.amount());
                 });
+    }
+
+    /** 리스폰 지점 Bukkit 위치 → Furnace 위치. 월드가 없으면 Paper 처럼 원래 차원에 그 좌표. null 이면 null. */
+    private static org.domi.furnace.api.world.Location spawnLocation(org.bukkit.Location b, org.domi.furnace.api.world.Location before) {
+        if (b == null) return null;
+        if (b.getWorld() != null) return Compat.location(b);
+        String dim = before != null ? before.world() : "minecraft:overworld";
+        return new org.domi.furnace.api.world.Location(dim, b.getX(), b.getY(), b.getZ(), b.getYaw(), b.getPitch());
     }
 
     private static void registerWorld() {
@@ -335,36 +445,28 @@ final class Mappings {
                 f -> new org.bukkit.event.player.PlayerCommandSendEvent(p(f.player()), new java.util.LinkedHashSet<>(f.commands())),
                 (f, b) -> f.commands().retainAll(b.getCommands()),
                 (f, b) -> b.getCommands().retainAll(f.commands()));
-        // Paper AsyncTabCompleteEvent: 후보(문자열)·handled 표시를 두 이벤트가 맞춘다. 설명 글(Adventure)은 호환 이벤트에 없어, 처리기가 후보 문자열을 그대로 두면 Furnace 쪽 설명 글을 지키고
-        // 바꾼 후보는 설명 글 없이 올린다(같은 문자열이 이미 있었다면 그 설명 글을 이어 준다).
+        // Paper AsyncTabCompleteEvent: 후보(문자열·설명 글)·handled 표시를 두 이벤트가 맞춘다.
         EventBridge.reg(org.domi.furnace.api.event.server.AsyncTabCompleteEvent.class, com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.class,
                 f -> new com.destroystokyo.paper.event.server.AsyncTabCompleteEvent(Compat.sender(f.sender()), f.buffer(), f.isCommand(), null),
                 (f, b) -> {
-                    var current = f.completions();
-                    if (!sameSuggestions(current, b.getCompletions())) {
-                        java.util.Map<String, org.domi.furnace.api.text.Text> tips = new java.util.HashMap<>();
-                        for (var c : current) if (c.tooltip() != null) tips.putIfAbsent(c.suggestion(), c.tooltip());
-                        var next = new java.util.ArrayList<org.domi.furnace.api.event.server.AsyncTabCompleteEvent.Completion>(b.getCompletions().size());
-                        for (String sug : b.getCompletions()) next.add(new org.domi.furnace.api.event.server.AsyncTabCompleteEvent.Completion(sug, tips.get(sug)));
-                        current.clear();
-                        current.addAll(next);
+                    var next = new java.util.ArrayList<org.domi.furnace.api.event.server.AsyncTabCompleteEvent.Completion>(b.completions().size());
+                    for (var c : b.completions()) {
+                        next.add(new org.domi.furnace.api.event.server.AsyncTabCompleteEvent.Completion(c.suggestion(), c.tooltip() == null ? null : AdventureBridge.text(c.tooltip())));
+                    }
+                    if (!next.equals(f.completions())) {
+                        f.completions().clear();
+                        f.completions().addAll(next);
                     }
                     if (f.handledFlag() != b.handledFlag()) f.setHandled(b.handledFlag());
                 }, (f, b) -> {
-                    if (!sameSuggestions(f.completions(), b.getCompletions())) {
-                        var strings = new java.util.ArrayList<String>(f.completions().size());
-                        for (var c : f.completions()) strings.add(c.suggestion());
-                        b.getCompletions().clear();
-                        b.getCompletions().addAll(strings);
+                    var next = new java.util.ArrayList<com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion>(f.completions().size());
+                    for (var c : f.completions()) {
+                        next.add(com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion.completion(c.suggestion(),
+                                c.tooltip() == null ? null : AdventureBridge.component(c.tooltip())));
                     }
+                    if (!next.equals(b.completions())) b.completions(next);
                     if (f.handledFlag() != b.handledFlag()) b.setHandled(f.handledFlag());
                 });
-    }
-
-    private static boolean sameSuggestions(java.util.List<org.domi.furnace.api.event.server.AsyncTabCompleteEvent.Completion> furnace, java.util.List<String> bukkit) {
-        if (furnace.size() != bukkit.size()) return false;
-        for (int i = 0; i < furnace.size(); i++) if (!furnace.get(i).suggestion().equals(bukkit.get(i))) return false;
-        return true;
     }
 
     /**

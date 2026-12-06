@@ -16,6 +16,30 @@ public class SpigotConfig {
      */
     public static YamlConfiguration config;
 
+    // 그 밖의 값: spigot.yml 기본값 그대로(Furnace 동작은 기본 설정의 Paper 와 같다 — Paper 1.21.1 SpigotConfig 의 기본값 인자와 대조). 서버 몸통 복사가 읽는다.
+    /** commands.log */
+    public static boolean logCommands = true;
+    /** commands.tab-complete */
+    public static int tabComplete = 0;
+    /** commands.spam-exclusions */
+    public static java.util.List<String> spamExclusions = java.util.Arrays.asList("/skill");
+    /** commands.silent-commandblock-console */
+    public static boolean silentCommandBlocks = false;
+    /** messages.restart */
+    public static String restartMessage = "Server is restarting";
+    /** stats.disable-saving */
+    public static boolean disableStatSaving = false;
+    /** stats.forced-stats(기본은 빈 지도) */
+    public static java.util.Map<net.minecraft.resources.ResourceLocation, Integer> forcedStats = new java.util.HashMap<>();
+    /** settings.sample-count */
+    public static int playerSample = 12;
+    /** settings.player-shuffle */
+    public static int playerShuffle = 0;
+    /** settings.save-user-cache-on-stop-only */
+    public static boolean saveUserCacheOnStopOnly = false;
+    /** players.disable-saving */
+    public static boolean disablePlayerDataSaving = false;
+
     static {
         org.domi.furnace.api.Furnace f = org.domi.furnace.api.Furnace.serverOrNull();
         bungee = f != null && f.bungeeCordForwarding();

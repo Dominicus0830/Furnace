@@ -1,0 +1,230 @@
+package org.domi.furnace.compat.shimgen.o3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.MemoryStatus;
+import net.minecraft.world.entity.ai.sensing.Sensor;
+import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.phys.Vec3;
+import org.bukkit.Bukkit;
+import org.bukkit.craftbukkit.CraftServer;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.entity.CraftEntity;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
+import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.api.world.BlockPos;
+import org.domi.furnace.compat.CompatTestPlugin;
+import org.domi.furnace.compat.nms.NmsLinkedBrain;
+import org.domi.furnace.compat.paper.Compat;
+import org.domi.furnace.test.FurnaceTestServer;
+
+/**
+ * 몹 두뇌 연결(2026-12-05) — shim 쪽. {@link MobBrainShimTest} 가 실행 때와 같은 따로 된 로더(전체 껍데기 jar 가 앞)에 올려 부른다
+ * (두뇌 형식과 감지 판정 연결은 껍데기 jar 에만 있다). NMS {@code getBrain()} 으로 읽고 쓴 것이 서버 몹 두뇌의 값과 같은지 본다. 어긋남은 글로 돌려준다.
+ */
+public final class ShimBrainProbe {
+    static FurnaceTestServer server;
+    static ServerLevel level;
+    static BlockPos at;
+
+    private ShimBrainProbe() {}
+
+    static <T> T on(Supplier<T> task) { return server.onRegion(at, task); }
+
+    static org.domi.furnace.server.entity.Mob serverMob(net.minecraft.world.entity.Entity e) {
+        return Internals.get().entityNow(((CraftEntity) e.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Mob.class);
+    }
+
+    /** 기억·활동 상수는 껍데기 jar 에만 값이 있다(컴파일 틀엔 필드가 없다) — 실행 때 읽는다. */
+    @SuppressWarnings("unchecked")
+    static <U> MemoryModuleType<U> mem(String name) { return (MemoryModuleType<U>) constant(MemoryModuleType.class, name); }
+
+    static Activity act(String name) { return (Activity) constant(Activity.class, name); }
+
+    @SuppressWarnings("unchecked")
+    static <T> T constant(Class<T> c, String name) { return (T) field(c, name); }
+
+    static Object field(Class<?> c, String name) {
+        try {
+            return c.getField(name).get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(c.getName() + "." + name, e);
+        }
+    }
+
+    static void check(List<String> out, String what, Object expected, Object actual) {
+        if (!Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
+    }
+
+    public static List<String> run() {
+        server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
+        try {
+            Bukkit.setServer(CraftServer.INSTANCE);
+            var tp = server.join("BrainProbe");
+            server.tick(3);
+            var loc = tp.player().location();
+            at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
+            level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
+            Mob villager = (Mob) EntityType.VILLAGER.create(level);
+            Mob pig = (Mob) EntityType.PIG.create(level);
+            villager.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
+            pig.setPos(new Vec3(at.x() + 2.5, at.y(), at.z() + 0.5));
+            on(() -> level.addFreshEntity(villager, SpawnReason.CUSTOM) && level.addFreshEntity(pig, SpawnReason.CUSTOM));
+            server.tick(2);
+            List<String> out = new ArrayList<>(on(() -> probe(villager, pig, (LivingEntity) ((CraftEntity) Compat.player(tp.player())).getHandle())));
+            behaviors(villager, out);
+            return out;
+        } finally {
+            server.close();
+            server = null;
+        }
+    }
+
+    /** 플러그인이 넣는 행동(BehaviorControl 을 직접 구현한 것): 시작하면 멈추지 않고 틱을 센다. */
+    static final class Counter implements net.minecraft.world.entity.ai.behavior.BehaviorControl<LivingEntity> {
+        volatile boolean running;
+        volatile int ticks;
+
+        @Override
+        public net.minecraft.world.entity.ai.behavior.Behavior.Status getStatus() {
+            return running ? net.minecraft.world.entity.ai.behavior.Behavior.Status.RUNNING : net.minecraft.world.entity.ai.behavior.Behavior.Status.STOPPED;
+        }
+
+        @Override
+        public boolean tryStart(ServerLevel level, LivingEntity e, long time) {
+            running = true;
+            return true;
+        }
+
+        @Override
+        public void tickOrStop(ServerLevel level, LivingEntity e, long time) { ticks++; }
+
+        @Override
+        public void doStop(ServerLevel level, LivingEntity e, long time) { running = false; }
+
+        @Override
+        public String debugString() { return "Counter"; }
+    }
+
+    /** 행동·일정·저장·복사: 플러그인이 넣은 행동이 서버 두뇌에서 바닐라처럼 돈다(Paper 처럼 성공). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void behaviors(Mob villager, List<String> out) {
+        Counter counter = new Counter();
+        on(() -> {
+            Brain b = villager.getBrain();
+            b.setMemory(mem("ITEM_PICKUP_COOLDOWN_TICKS"), 50);
+            try {
+                // 바닐라 행동(Paper 몸통 복사로 사는 Behavior 하위 클래스): 기억 값을 틱마다 하나씩 줄인다
+                Object countDown = Class.forName("net.minecraft.world.entity.ai.behavior.CountDownCooldownTicks")
+                        .getConstructor(MemoryModuleType.class).newInstance(mem("ITEM_PICKUP_COOLDOWN_TICKS"));
+                b.addActivity(act("CORE"), com.google.common.collect.ImmutableList.of(com.mojang.datafixers.util.Pair.of(98, countDown), com.mojang.datafixers.util.Pair.of(99, counter)));
+            } catch (ReflectiveOperationException e) {
+                out.add("vanilla behavior could not be made: " + e);
+            }
+            return null;
+        });
+        server.tick(3);
+        on(() -> {
+            Brain b = villager.getBrain();
+            check(out, "plugin behavior started", true, counter.running);
+            if (counter.ticks < 2) out.add("plugin behavior ticked " + counter.ticks + " times in 3 server ticks");
+            check(out, "running list has the plugin behavior", true, ((List<Object>) b.getRunningBehaviors()).contains(counter));
+            Optional<Integer> left = b.getMemory(mem("ITEM_PICKUP_COOLDOWN_TICKS"));
+            if (left.isEmpty() || left.get() >= 50) out.add("vanilla CountDownCooldownTicks did not count down: " + left);
+            check(out, "server sees the count down", left.orElse(-1),
+                    serverMob(villager).getBrain().getMemory(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.ITEM_PICKUP_COOLDOWN_TICKS).orElse(-2));
+            // 서버 행동도 NMS 대역으로 보인다
+            boolean serverOne = false;
+            for (Object o : (List<Object>) b.getRunningBehaviors()) if (o != counter && !o.getClass().getName().endsWith("CountDownCooldownTicks")) serverOne = true;
+            check(out, "running list also shows server behaviors", true, serverOne);
+            // 일정: 바닐라 등록 일정은 그 상수, 플러그인 일정은 서버 일정에 같은 시각표로
+            check(out, "villager schedule", constant(net.minecraft.world.entity.schedule.Schedule.class, "VILLAGER_DEFAULT"), b.getSchedule());
+            var custom = new net.minecraft.world.entity.schedule.ScheduleBuilder(new net.minecraft.world.entity.schedule.Schedule())
+                    .changeActivityAt(0, act("REST")).changeActivityAt(6000, act("WORK")).build();
+            b.setSchedule(custom);
+            check(out, "custom schedule comes back", custom, b.getSchedule());
+            check(out, "server schedule at 100", org.domi.furnace.server.entity.ai.brain.Activity.REST, serverMob(villager).getBrain().getSchedule().getActivityAt(100));
+            check(out, "server schedule at 7000", org.domi.furnace.server.entity.ai.brain.Activity.WORK, serverMob(villager).getBrain().getSchedule().getActivityAt(7000));
+            b.setSchedule(constant(net.minecraft.world.entity.schedule.Schedule.class, "VILLAGER_DEFAULT"));
+            check(out, "server schedule back", org.domi.furnace.server.entity.ai.brain.Schedule.VILLAGER_DEFAULT, serverMob(villager).getBrain().getSchedule());
+            // 저장 꼴과 복사
+            b.setMemory(mem("LAST_SLEPT"), 77L);
+            Object saved = b.serializeStart(net.minecraft.nbt.NbtOps.INSTANCE).result().orElse(null);
+            check(out, "serializeStart has memories", true, saved instanceof net.minecraft.nbt.CompoundTag t && t.getCompound("memories").contains("minecraft:last_slept"));
+            // 서버 안쪽 값(길 PATH·다친 원인 HURT_BY)은 아직 NMS 값으로 못 옮긴다 — 이 순간 비워 두고 복사한다(같은 주인 스레드 호출이라 사이에 틱 없음)
+            b.eraseMemory(mem("PATH"));
+            b.eraseMemory(mem("HURT_BY"));
+            Brain copy = b.copyWithoutBehaviors();
+            check(out, "copy is not linked", false, copy instanceof NmsLinkedBrain);
+            check(out, "copy keeps memories", Optional.of(77L), copy.getMemory(mem("LAST_SLEPT")));
+            // removeAllBehaviors: 행동 목록을 비운다(바닐라: 돌던 행동을 멈추지 않는다)
+            b.removeAllBehaviors();
+            return null;
+        });
+        int before = counter.ticks;
+        server.tick(2);
+        if (counter.ticks != before) out.add("plugin behavior still ticked after removeAllBehaviors: " + before + " -> " + counter.ticks);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static List<String> probe(Mob villager, Mob pig, LivingEntity player) {
+        List<String> out = new ArrayList<>();
+        Brain<?> b = villager.getBrain();
+        check(out, "villager brain is linked", true, b instanceof NmsLinkedBrain);
+        check(out, "same brain object", true, b == villager.getBrain());
+        var sv = serverMob(villager);
+        var sb = sv.getBrain();
+        // 등록 여부: 주민은 LAST_SLEPT 를 등록하고 피글린의 ADMIRING_ITEM 은 아니다
+        check(out, "registered LAST_SLEPT", true, b.checkMemory(mem("LAST_SLEPT"), MemoryStatus.REGISTERED));
+        check(out, "unregistered ADMIRING_ITEM", false, b.checkMemory(mem("ADMIRING_ITEM"), MemoryStatus.REGISTERED));
+        check(out, "unregistered getMemoryInternal is null like vanilla", null, b.getMemoryInternal(mem("ADMIRING_ITEM")));
+        try {
+            b.getMemory(mem("ADMIRING_ITEM"));
+            out.add("getMemory of an unregistered memory must throw like vanilla");
+        } catch (IllegalStateException expected) {
+            // 바닐라: "Unregistered memory fetched: …"
+        }
+        // 값 쓰기·읽기(긴 정수): NMS → 서버
+        ((Brain) b).setMemory(mem("LAST_SLEPT"), 123L);
+        check(out, "NMS read LAST_SLEPT", Optional.of(123L), b.getMemory(mem("LAST_SLEPT")));
+        check(out, "server LAST_SLEPT", Optional.of(123L), sb.getMemory(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.LAST_SLEPT));
+        check(out, "isMemoryValue", true, ((Brain) b).isMemoryValue(mem("LAST_SLEPT"), 123L));
+        b.eraseMemory(mem("LAST_SLEPT"));
+        check(out, "erased", false, b.hasMemoryValue(mem("LAST_SLEPT")));
+        check(out, "server erased", Optional.empty(), sb.getMemory(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.LAST_SLEPT));
+        // 만료: 서버 → NMS 남은 틱
+        ((Brain) b).setMemoryWithExpiry(mem("GOLEM_DETECTED_RECENTLY"), true, 600L);
+        check(out, "expiry", 600L, b.getTimeUntilExpiry(mem("GOLEM_DETECTED_RECENTLY")));
+        check(out, "server expiry", 600L, sb.memoryValue(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.GOLEM_DETECTED_RECENTLY).getTimeToLive());
+        // 엔티티 값: 같은 엔티티로 돌아온다
+        ((Brain) b).setMemory(mem("INTERACTION_TARGET"), pig);
+        Optional<LivingEntity> it = (Optional<LivingEntity>) (Optional) b.getMemory(mem("INTERACTION_TARGET"));
+        check(out, "entity memory", pig.getUUID(), it.map(LivingEntity::getUUID).orElse(null));
+        b.eraseMemory(mem("INTERACTION_TARGET"));
+        // 활동: 서버 두뇌와 같은 뜻
+        check(out, "core active", sb.isActive(org.domi.furnace.server.entity.ai.brain.Activity.CORE), b.isActive(act("CORE")));
+        b.setActiveActivityIfPossible(act("PANIC"));
+        check(out, "panic active (NMS)", true, b.isActive(act("PANIC")));
+        check(out, "panic active (server)", true, sb.isActive(org.domi.furnace.server.entity.ai.brain.Activity.PANIC));
+        check(out, "non-core activity", Optional.of(act("PANIC")), b.getActiveNonCoreActivity());
+        b.useDefaultActivity();
+        check(out, "panic gone after default", false, b.isActive(act("PANIC")));
+        // 감지 판정 연결(서버 Sensor 와 같은 답)
+        check(out, "Sensor.isEntityTargetable", org.domi.furnace.server.entity.ai.brain.Sensor.isEntityTargetable(sv, serverMob(pig)), Sensor.isEntityTargetable(villager, pig));
+        check(out, "Sensor.isEntityAttackable", org.domi.furnace.server.entity.ai.brain.Sensor.isEntityAttackable(sv, serverMob(pig)), Sensor.isEntityAttackable(villager, pig));
+        // 몹이 아닌 생물: 빈 두뇌(껍데기 몸통)
+        Brain<?> pb = player.getBrain();
+        check(out, "player brain is not linked", false, pb instanceof NmsLinkedBrain);
+        check(out, "player brain empty", false, pb.checkMemory(mem("LAST_SLEPT"), MemoryStatus.REGISTERED));
+        return out;
+    }
+}

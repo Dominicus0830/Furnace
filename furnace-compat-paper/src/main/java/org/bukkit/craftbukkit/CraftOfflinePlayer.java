@@ -50,6 +50,55 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
     @Override
     public UUID getUniqueId() { return id; }
 
+    // ---- 접속 기록(Paper CraftOfflinePlayer — 접속 중이면 Player 값, 아니면 저장 파일. hasPlayedBefore·isConnected 는 접속과 무관)
+
+    @Override
+    public boolean isConnected() { return false; }
+
+    @Override
+    @Deprecated
+    public org.bukkit.Location getBedSpawnLocation() { return getRespawnLocation(); }
+
+    /** Paper: 저장 파일의 SpawnX·Y·Z(모두 있어야), 월드는 SpawnDimension 의 월드(없으면 옛 SpawnWorld 이름), yaw 는 SpawnAngle. */
+    @Override
+    public org.bukkit.Location getRespawnLocation() {
+        var s = furnace().savedRespawnNow();
+        if (s == null) return null;
+        org.bukkit.World w = s.worldName() == null ? null : org.bukkit.Bukkit.getWorld(s.worldName());
+        if (s.dimension() != null) {
+            org.bukkit.World d = Compat.world(s.dimension());
+            if (d != null) w = d;
+        }
+        return w == null ? null : new org.bukkit.Location(w, s.x(), s.y(), s.z(), s.angle(), 0.0F);
+    }
+
+    @Override
+    public boolean hasPlayedBefore() { return furnace().playHistoryNow().saved(); }
+
+    @Override
+    public long getFirstPlayed() {
+        Player p = getPlayer();
+        return p != null ? p.getFirstPlayed() : furnace().playHistoryNow().firstPlayed();
+    }
+
+    @Override
+    public long getLastPlayed() {
+        Player p = getPlayer();
+        return p != null ? p.getLastPlayed() : furnace().playHistoryNow().lastPlayed();
+    }
+
+    @Override
+    public long getLastLogin() {
+        Player p = getPlayer();
+        return p != null ? p.getLastLogin() : furnace().playHistoryNow().lastLogin();
+    }
+
+    @Override
+    public long getLastSeen() {
+        Player p = getPlayer();
+        return p != null ? p.getLastSeen() : furnace().playHistoryNow().lastSeen();
+    }
+
     @Override
     public Player getPlayer() { return Compat.player(Compat.furnace().player(id)); }
 
@@ -92,4 +141,60 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
 
     @Override
     public String toString() { return "CraftOfflinePlayer[UUID=" + id + "]"; }
+
+    // ---- 통계(Paper CraftStatistic 과 같은 검사·문구, 서버 통계 다리)
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, 1); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, 1); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, amount); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, amount); }
+
+    @Override
+    public void setStatistic(org.bukkit.Statistic statistic, int newValue) { org.domi.furnace.compat.paper.BukkitStatistics.set(getUniqueId(), statistic, newValue); }
+
+    @Override
+    public int getStatistic(org.bukkit.Statistic statistic) { return org.domi.furnace.compat.paper.BukkitStatistics.get(getUniqueId(), statistic); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, material, 1); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, material, 1); }
+
+    @Override
+    public int getStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material) { return org.domi.furnace.compat.paper.BukkitStatistics.get(getUniqueId(), statistic, material); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, material, amount); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, material, amount); }
+
+    @Override
+    public void setStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int newValue) { org.domi.furnace.compat.paper.BukkitStatistics.set(getUniqueId(), statistic, material, newValue); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, entityType, 1); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, entityType, 1); }
+
+    @Override
+    public int getStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType) { return org.domi.furnace.compat.paper.BukkitStatistics.get(getUniqueId(), statistic, entityType); }
+
+    @Override
+    public void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.increment(getUniqueId(), statistic, entityType, amount); }
+
+    @Override
+    public void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount) { org.domi.furnace.compat.paper.BukkitStatistics.decrement(getUniqueId(), statistic, entityType, amount); }
+
+    @Override
+    public void setStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int newValue) { org.domi.furnace.compat.paper.BukkitStatistics.set(getUniqueId(), statistic, entityType, newValue); }
 }

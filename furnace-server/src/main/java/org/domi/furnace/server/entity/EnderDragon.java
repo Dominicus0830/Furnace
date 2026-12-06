@@ -253,7 +253,11 @@ public class EnderDragon extends Mob implements Enemy {
     private void checkCrystals() {
         if (nearestCrystal != null) {
             if (nearestCrystal.isRemoved()) nearestCrystal = null;
-            else if (tickCount % 10 == 0 && health() < maxHealth()) setHealth(health() + 1.0F);
+            else if (tickCount % 10 == 0 && health() < maxHealth()) {
+                // Paper: 늘 EntityRegainHealthEvent(ENDER_CRYSTAL), 취소 아니면 지금 체력 + 정한 양
+                double a = level.gameEvents().regainHealth(this, 1.0, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.ENDER_CRYSTAL, false);
+                if (!Double.isNaN(a)) setHealth(health() + (float) a);
+            }
         }
         if (random.nextInt(10) == 0) {
             EndCrystal best = null;
@@ -577,11 +581,11 @@ public class EnderDragon extends Mob implements Enemy {
         }
         boolean loot = level.gameRule("doMobLoot");
         int xp = experienceTotal();
-        if (dragonDeathTime > 150 && dragonDeathTime % 5 == 0 && loot) ExperienceOrb.award(level, x(), y(), z(), Mth.floor(xp * 0.08F));
+        if (dragonDeathTime > 150 && dragonDeathTime % 5 == 0 && loot) ExperienceOrb.award(level, x(), y(), z(), Mth.floor(xp * 0.08F), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(lastHurtByPlayer), uuid());
         if (dragonDeathTime == 1 && !isSilent()) level.globalLevelEvent(1028, blockPosition(), 0);
         move(MOVER_SELF, 0.0, 0.1F, 0.0);
         if (dragonDeathTime == 200) {
-            if (loot) ExperienceOrb.award(level, x(), y(), z(), Mth.floor(xp * 0.2F));
+            if (loot) ExperienceOrb.award(level, x(), y(), z(), Mth.floor(xp * 0.2F), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(lastHurtByPlayer), uuid());
             if (dragonFight != null) dragonFight.setDragonKilled(this);
             remove(RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE);

@@ -19,6 +19,27 @@ class net.minecraft.server.level.ServerPlayer = entity.Player kind=player
   getRaidOmenPosition()Lnet/minecraft/core/BlockPos; -> raidOmenPosition check=entity
   setRaidOmenPosition(Lnet/minecraft/core/BlockPos;)V -> setRaidOmenPosition check=entity
   allowsListing()Z -> allowsListing check=entity
+# ServerPlayer 값 읽기·쓰기(바닐라 바이트코드 대조): getLastActionTime=필드 lastActionTime, resetLastActionTime=현재 밀리초(Util.getMillis=System.currentTimeMillis),
+# getRespawnPosition/Angle/isRespawnForced=필드(서버는 PlayerVitals 저장 칸), clearRaidOmenPosition=raidOmenPosition=null, getIpAddress=Guava toAddrString(포트 없는 IP; 서버 InetText 가 같은 글)
+  getLastActionTime()J -> lastActionTime check=entity
+  resetLastActionTime()V -> resetLastActionTime check=entity
+  getRespawnPosition()Lnet/minecraft/core/BlockPos; -> getRespawnPosition check=entity
+  getRespawnAngle()F -> getRespawnAngle check=entity
+  isRespawnForced()Z -> isRespawnForced check=entity
+  clearRaidOmenPosition()V -> clearRaidOmenPosition check=entity
+  getIpAddress()Ljava/lang/String; -> ipAddress check=entity
+# 경험치(바닐라 ServerPlayer: Player 몸통 뒤 lastSentExp = -1; setExperiencePoints 는 거부 없이 진행도를 [0,(필요량-1)/필요량] 으로 자름)
+  giveExperiencePoints(I)V -> giveExperiencePoints check=entity
+  giveExperienceLevels(I)V -> giveExperienceLevels check=entity
+  setExperienceLevels(I)V -> setExperienceLevels check=entity
+  setExperiencePoints(I)V -> setExperiencePointsVanilla check=entity
+# resetSentInfo: lastSentHealth=-1.0E8f, lastSentExp=-1 / setSpawnExtraParticlesOnFall: 필드 쓰기(서버 PlayerVitals 같은 필드)
+  resetSentInfo()V -> resetSentInfoVanilla check=entity
+  setSpawnExtraParticlesOnFall(Z)V -> setSpawnExtraParticlesOnFall check=entity
+# ClientInformation 원값: requestedViewDistance(클램프 전 값, 기본 2)·canChatColor(기본 켬)·textFilteringEnabled(기본 끔) — 서버는 이 값을 버렸었다
+  requestedViewDistance()I -> requestedViewDistance check=entity
+  canChatInColor()Z -> canChatInColor check=entity
+  isTextFilteringEnabled()Z -> isTextFilteringEnabled check=entity
 # CombatRules.getDamageAfterMagicAbsorb: 바닐라 = damage * (1 - clamp(protection,0,20)/25) — 서버 CombatRules 가 같은 식
 class net.minecraft.world.damagesource.CombatRules = entity.damage.CombatRules kind=value
   static getDamageAfterMagicAbsorb(FF)F -> getDamageAfterMagicAbsorb check=pure

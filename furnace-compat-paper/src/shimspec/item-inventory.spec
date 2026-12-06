@@ -1,6 +1,59 @@
 # 아이템·인벤토리·음식 영역(4번) — 손 shim 을 명세 형식으로 옮긴 것(T-263 영역 스레드, 2026-11-24).
+import org.domi.furnace.compat.nms.NmsItemFields
+import org.domi.furnace.compat.nms.NmsRegistryHolders
 # 머리(접근·상속·제네릭)는 서명표 잠금이 붙이고, 몸통은 src/shims/java 조각이 가진다. 빠진 바닐라·Paper 멤버는 합치기(T-261)가 던지는 몸통으로 덧붙인다.
 # 연결 줄(->)은 아직 쓰지 않는다 — T-263 S2(정답기 자동 채택) 뒤.
 class net.minecraft.world.food.FoodData
 class net.minecraft.world.inventory.Slot
 class net.minecraft.world.inventory.MenuType
+
+# 패킷 생성기의 빈 채움 shim 은 Object 를 상속해 Paper 와 상속 사슬이 달랐다(몸통 복사가 그 형식을 쓰는 몸통 전부를 버림, 12-05).
+# 명세 줄로 옮겨 Paper 머리(상위 클래스·제네릭)를 받는다.
+class net.minecraft.world.item.trading.MerchantOffers
+class net.minecraft.world.scores.criteria.ObjectiveCriteria
+class net.minecraft.stats.Stat
+
+# 아이템 하위 클래스 필드(12-05): 아이템 객체는 아이템 표가 ShimCtor 로 만들어 Paper 생성자 필드가 비어 있다 — 바닐라 Items 등록 인자로 잇는다
+class net.minecraft.world.item.Item
+  builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.item pure   # 바닐라 등록 손잡이 — ITEM 의 같은 이름
+class net.minecraft.world.item.AirItem
+  block:Lnet/minecraft/world/level/block/Block; => NmsItemFields.block pure
+class net.minecraft.world.item.StandingAndWallBlockItem
+  wallBlock:Lnet/minecraft/world/level/block/Block; => NmsItemFields.wallBlock pure
+class net.minecraft.world.item.DyeItem
+  dyeColor:Lnet/minecraft/world/item/DyeColor; => NmsItemFields.dyeColor pure
+class net.minecraft.world.item.SpawnEggItem
+  defaultType:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.spawnEggType pure
+class net.minecraft.world.item.BucketItem
+  content:Lnet/minecraft/world/level/material/Fluid; => NmsItemFields.bucketContent pure
+class net.minecraft.world.item.MobBucketItem
+  type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.mobBucketType pure
+class net.minecraft.world.item.ArmorItem
+  material:Lnet/minecraft/core/Holder; => NmsItemFields.armorMaterial pure   # 갑옷 재질(Items 등록 이름 규칙)
+  type:Lnet/minecraft/world/item/ArmorItem$Type; => NmsItemFields.armorType pure
+ref net.minecraft.world.item.ArmorItem$Type
+  HELMET
+  CHESTPLATE
+  LEGGINGS
+  BOOTS
+  BODY
+class net.minecraft.world.item.HangingEntityItem
+  type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.hangingType pure
+
+# 아이템 스택 컴포넌트 지도(12-05): 손 ItemStack#getComponents 가 돌려주는 살아 있는 보기(NmsStackComponents)의 형식
+ref net.minecraft.core.component.DataComponentMap
+  iterator
+  get
+  keySet
+
+# 마법 부여 정의의 장비 칸 묶음(12-05): 손 Enchantment 가 서버 정의의 칸 이름을 바닐라 열거형으로 바꾼다
+ref net.minecraft.world.entity.EquipmentSlotGroup
+  values
+  getSerializedName
+
+# 통계(12-05): 손 조각 Stat 이 통계 종류·표시 형식을 이름으로 쓴다(몸통은 껍데기 복사)
+ref net.minecraft.stats.StatType
+  iterator
+  getRegistry
+ref net.minecraft.stats.StatFormatter
+  format

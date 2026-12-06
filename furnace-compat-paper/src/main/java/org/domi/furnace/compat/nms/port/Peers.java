@@ -58,6 +58,19 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not an entity: " + typeOf(self));
     }
 
+    /**
+     * 엔티티 반환(K5): 서버가 준 api 핸들 → 그 엔티티의 NMS 껍데기(Paper 처럼 같은 엔티티는 같은 객체 — CraftEntity#getHandle). null 은 null.
+     * 스텁이 돌려주는 NMS 형식(LivingEntity·Mob·ServerPlayer…)이 아닌 엔티티면 바닐라는 생길 수 없는 경우라 UnsupportedNmsCall.
+     */
+    public static <T> T entityOf(Class<T> type, org.domi.furnace.api.entity.Entity h, String what) {
+        if (h == null) return null;
+        org.bukkit.entity.Entity b = org.domi.furnace.compat.paper.Compat.entity(h);
+        if (!(b instanceof org.bukkit.craftbukkit.entity.CraftEntity c)) throw new UnsupportedNmsCall(what, "no NMS entity for " + h);
+        Object n = c.getHandle();
+        if (!type.isInstance(n)) throw new UnsupportedNmsCall(what, "the server returned a " + typeOf(n) + ", not a " + type.getSimpleName());
+        return type.cast(n);
+    }
+
     /** player 받는 쪽: 플레이어 껍데기의 api 플레이어 핸들(서버 PortGuards.onPlayer 가 서버 플레이어를 찾는다). */
     public static org.domi.furnace.api.entity.Player player(Object self, String what) {
         if (entity(self, what) instanceof org.domi.furnace.api.entity.Player p) return p;
@@ -93,6 +106,40 @@ public final class Peers {
         if (self == null) throw new NullPointerException(what + ": menu is null");
         throw new UnsupportedNmsCall(what, "this " + typeOf(self) + " is not a window the server opened (created with new?) - windows a plugin created are not"
                 + " available through the port bridge yet");
+    }
+
+    /** container 받는 쪽의 짝: 창의 주인 플레이어 핸들 + 창 번호 + 그 컨테이너를 쓰는 칸. */
+    public record ContainerRef(org.domi.furnace.api.entity.Player player, int containerId, int menuSlot) {}
+
+    /** container 받는 쪽: 서버가 연 창의 컨테이너 거울({@link PortContainerPeer})만. 플러그인이 만든 컨테이너(SimpleContainer 등)는 서버 컨테이너와 짝이 없어 정직하게 거절. */
+    public static ContainerRef container(Object self, String what) {
+        if (self instanceof PortContainerPeer p) return new ContainerRef(p.furnacePortPlayer(), p.furnacePortContainerId(), p.furnacePortMenuSlot());
+        if (self == null) throw new NullPointerException(what + ": container is null");
+        throw new UnsupportedNmsCall(what, "this " + typeOf(self) + " is not a container of a window the server opened - containers a plugin created are not"
+                + " available through the port bridge yet");
+    }
+
+    /** Slot 인자: 받는 창(menu)의 칸 목록에서 그 객체의 번호(같은 객체). 다른 창의 칸이면 거절 — 서버는 받는 창의 칸 번호로 찾는다. */
+    public static int menuSlot(Object menu, Object slot, String what) {
+        if (slot == null) throw new NullPointerException(what + ": slot is null");
+        var slots = ((net.minecraft.world.inventory.AbstractContainerMenu) menu).slots;
+        if (slot instanceof net.minecraft.world.inventory.Slot s && s.index >= 0 && s.index < slots.size() && slots.get(s.index) == s) return s.index;
+        for (int i = 0; i < slots.size(); i++) if (slots.get(i) == slot) return i;
+        throw new UnsupportedNmsCall(what, "the slot is not a slot of this window - only slots of the same window are passed to the server");
+    }
+
+    /** Container 인자: 받는 창에서 그 컨테이너를 쓰는 첫 칸의 번호(같은 객체). 이 창의 칸이 쓰지 않는 컨테이너면 거절. */
+    public static int menuContainer(Object menu, Object container, String what) {
+        if (container == null) throw new NullPointerException(what + ": container is null");
+        var slots = ((net.minecraft.world.inventory.AbstractContainerMenu) menu).slots;
+        for (int i = 0; i < slots.size(); i++) if (slots.get(i).container == container) return i;
+        throw new UnsupportedNmsCall(what, "the container is not used by a slot of this window - only containers of the same window are passed to the server");
+    }
+
+    /** live 컨테이너 칸 반환: 고치면 writer 가 그 칸에 되쓰는 스택(비었으면 EMPTY). */
+    public static net.minecraft.world.item.ItemStack liveItem(org.domi.furnace.api.item.ItemStack v,
+                                                              java.util.function.BiPredicate<org.domi.furnace.api.item.ItemStack, org.domi.furnace.api.item.ItemStack> writer) {
+        return net.minecraft.world.item.ItemStack.liveContainerSlot(writer, v == null ? org.domi.furnace.api.item.ItemStack.EMPTY : v);
     }
 
     /** 몹 껍데기가 접근자(getNavigation 등)로 돌려준 딸린 객체 껍데기 — 서버의 그 객체와 짝이다. 약한 목록이라 껍데기가 버려지면 같이 빠진다(바닐라 제어·내비게이션은 equals 를 재정의하지 않는다). */
@@ -255,6 +302,25 @@ public final class Peers {
         if (s instanceof net.minecraft.world.item.ItemStack i) return i.furnaceValue();
         if (s == null) return null;
         throw new UnsupportedNmsCall(what, "not an ItemStack: " + typeOf(s));
+    }
+
+    /** kind=item 받는 쪽: 그 NMS 스택의 그 순간 값(비었으면 api EMPTY). null 이면 바닐라처럼 NullPointerException(인스턴스 호출). */
+    public static org.domi.furnace.api.item.ItemStack itemSelf(Object self, String what) {
+        if (self instanceof net.minecraft.world.item.ItemStack i) return i.furnaceValue();
+        if (self == null) throw new NullPointerException(what + ": receiver is null");
+        throw new UnsupportedNmsCall(what, "not an ItemStack: " + typeOf(self));
+    }
+
+    /**
+     * kind=item write 줄: 서버가 돌려준 새 값을 그 NMS 스택에 되쓴다(칸에 든 스택이면 칸 변경도 알린다 — furnaceSet). 값이 같으면 건드리지 않는다.
+     * ItemStack.EMPTY 는 고치지 않는다(바닐라 EMPTY 는 비어 있어 결과가 보이지 않는다 — 손 shim 의 EMPTY 는 고칠 수 없는 객체).
+     */
+    public static void itemBack(Object self, org.domi.furnace.api.item.ItemStack v) {
+        var s = (net.minecraft.world.item.ItemStack) self;
+        if (s == net.minecraft.world.item.ItemStack.EMPTY) return;
+        var now = v == null ? org.domi.furnace.api.item.ItemStack.EMPTY : v;
+        if (now.equals(s.furnaceValue())) return;
+        s.furnaceSet(now);
     }
 
     /** item 반환(copy): 새 NMS 스택. 비었으면 바닐라 ItemStack.EMPTY(바닐라 몸통이 빈 결과로 돌려주는 그 객체). */

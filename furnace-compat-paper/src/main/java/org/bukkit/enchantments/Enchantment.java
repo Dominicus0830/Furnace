@@ -10,8 +10,8 @@ import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
 
 /**
- * 마법 부여 종류. 키(minecraft:sharpness)로 구분한다. 최대 레벨·적용 가능한 아이템은 서버 데이터(데이터 팩이 바꿀 수 있음)에서
- * 오는 값이라 호환 계층이 지어내지 않는다 — getMaxLevel·getStartLevel·canEnchantItem 은 UnsupportedFeature.
+ * 마법 부여 종류. 키(minecraft:sharpness)로 구분한다. 최대 레벨·비용·붙는 아이템·함께 못 붙는 것은 서버 정의(데이터 팩이 바꿀 수 있음,
+ * {@code gameRegistries().enchantment})에서 읽는다 — Paper CraftEnchantment 가 NMS 정의에서 읽는 것과 같은 값.
  */
 public final class Enchantment implements Keyed {
 
@@ -100,11 +100,132 @@ public final class Enchantment implements Keyed {
     /** 모든 마법 부여(키 순). */
     public static Iterable<Enchantment> all() { return Collections.unmodifiableCollection(BY_KEY.values()); }
 
-    public int getMaxLevel() { throw new org.domi.furnace.compat.paper.UnsupportedFeature("Enchantment#getMaxLevel", "the maximum level comes from server data and the API does not expose it yet"); }
+    private org.domi.furnace.api.registry.EnchantmentDefinition definition() {
+        return registries().enchantment(key.toString()).orElseThrow(() -> new IllegalStateException("the server has no definition for enchantment " + key));
+    }
 
-    public int getStartLevel() { throw new org.domi.furnace.compat.paper.UnsupportedFeature("Enchantment#getStartLevel", "the start level comes from server data and the API does not expose it yet"); }
+    private static org.domi.furnace.api.registry.GameRegistries registries() { return org.domi.furnace.compat.paper.Compat.furnace().gameRegistries(); }
 
-    public boolean canEnchantItem(org.bukkit.inventory.ItemStack item) { throw new org.domi.furnace.compat.paper.UnsupportedFeature("Enchantment#canEnchantItem", "the applicable items come from server data and the API does not expose them yet"); }
+    /** 묶음(태그 "#…" 하나 또는 id 목록)에 id 가 드는가 — 바닐라 HolderSet.contains. */
+    private static boolean contains(String registry, java.util.List<String> set, String id) {
+        if (set.size() == 1 && set.get(0).startsWith("#")) return registries().isTagged(registry, set.get(0).substring(1), id);
+        return set.contains(id);
+    }
+
+    public int getMaxLevel() { return definition().maxLevel(); }
+
+    /** 바닐라 Enchantment.getMinLevel 은 늘 1. */
+    public int getStartLevel() { return 1; }
+
+    /** Paper: handle.canEnchant(asNMSCopy(item)) = 붙는 아이템 묶음에 그 아이템 종류가 드는가(빈 스택은 공기). */
+    public boolean canEnchantItem(org.bukkit.inventory.ItemStack item) {
+        String id = item == null ? "minecraft:air" : item.getType().getKey().toString();
+        return contains("minecraft:item", definition().supportedItems(), id);
+    }
+
+    /** Paper: !Enchantment.areCompatible — 같은 것이거나 어느 한쪽의 함께 못 붙는 묶음에 다른 쪽이 들면 충돌. */
+    public boolean conflictsWith(Enchantment other) {
+        if (other == null) return false;
+        if (other.equals(this)) return true;
+        String a = key.toString(), b = other.key.toString();
+        return contains("minecraft:enchantment", definition().exclusiveSet(), b) || contains("minecraft:enchantment", other.definition().exclusiveSet(), a);
+    }
+
+    public boolean isTreasure() { return registries().isTagged("minecraft:enchantment", "minecraft:treasure", key.toString()); }
+
+    public boolean isCursed() { return registries().isTagged("minecraft:enchantment", "minecraft:curse", key.toString()); }
+
+    public int getWeight() { return definition().weight(); }
+
+    public int getAnvilCost() { return definition().anvilCost(); }
+
+    public int getMinModifiedCost(int level) { return definition().minCost().at(level); }
+
+    public int getMaxModifiedCost(int level) { return definition().maxCost().at(level); }
+
+    /** Paper: Registry.ENCHANTMENT 순서의 배열. */
+    public static Enchantment[] values() { return BY_KEY.values().toArray(new Enchantment[0]); }
+
+    /** @deprecated Paper CraftEnchantment.getName: 옛 Bukkit 이름(SHARPNESS → DAMAGE_ALL 등), 나머지는 키 대문자, minecraft 밖은 키 전체. */
+    @Deprecated
+    public String getName() {
+        if (!key.getNamespace().equals(NamespacedKey.MINECRAFT)) return key.toString();
+        String keyName = key.getKey().toUpperCase(Locale.ROOT);
+        return switch (keyName) {
+            case "PROTECTION" -> "PROTECTION_ENVIRONMENTAL";
+            case "FIRE_PROTECTION" -> "PROTECTION_FIRE";
+            case "FEATHER_FALLING" -> "PROTECTION_FALL";
+            case "BLAST_PROTECTION" -> "PROTECTION_EXPLOSIONS";
+            case "PROJECTILE_PROTECTION" -> "PROTECTION_PROJECTILE";
+            case "RESPIRATION" -> "OXYGEN";
+            case "AQUA_AFFINITY" -> "WATER_WORKER";
+            case "SHARPNESS" -> "DAMAGE_ALL";
+            case "SMITE" -> "DAMAGE_UNDEAD";
+            case "BANE_OF_ARTHROPODS" -> "DAMAGE_ARTHROPODS";
+            case "LOOTING" -> "LOOT_BONUS_MOBS";
+            case "EFFICIENCY" -> "DIG_SPEED";
+            case "UNBREAKING" -> "DURABILITY";
+            case "FORTUNE" -> "LOOT_BONUS_BLOCKS";
+            case "POWER" -> "ARROW_DAMAGE";
+            case "PUNCH" -> "ARROW_KNOCKBACK";
+            case "FLAME" -> "ARROW_FIRE";
+            case "INFINITY" -> "ARROW_INFINITE";
+            case "LUCK_OF_THE_SEA" -> "LUCK";
+            default -> keyName;
+        };
+    }
+
+    /** 바닐라 Enchantment.description(정의의 설명 글). */
+    public net.kyori.adventure.text.Component description() { return org.domi.furnace.compat.paper.AdventureBridge.component(definition().description()); }
+
+    /**
+     * 바닐라 Enchantment.getFullname: 설명 글에 색이 없으면 저주는 빨강·나머지는 회색, 레벨이 1 이 아니거나 최대 레벨이 1 이 아니면
+     * 공백과 "enchantment.level.&lt;레벨&gt;" 을 붙인다.
+     */
+    public net.kyori.adventure.text.Component displayName(int level) {
+        net.kyori.adventure.text.Component name = description().colorIfAbsent(isCursed() ? net.kyori.adventure.text.format.NamedTextColor.RED
+                : net.kyori.adventure.text.format.NamedTextColor.GRAY);
+        if (level != 1 || getMaxLevel() != 1) {
+            name = name.append(net.kyori.adventure.text.Component.text(" ")).append(net.kyori.adventure.text.Component.translatable("enchantment.level." + level));
+        }
+        return name;
+    }
+
+    /** Paper: 설명 글이 번역 글이면 그 키, 아니면 UnsupportedOperationException. */
+    public String translationKey() {
+        if (description() instanceof net.kyori.adventure.text.TranslatableComponent t) return t.key();
+        throw new UnsupportedOperationException("Description isn't translatable!");
+    }
+
+    /** 바닐라 태그 minecraft:tradeable. */
+    public boolean isTradeable() { return registries().isTagged("minecraft:enchantment", "minecraft:tradeable", key.toString()); }
+
+    /** Paper: 마법 부여대·무작위 전리품·몹 장비·거래·거래 장비 태그 중 하나라도. */
+    public boolean isDiscoverable() {
+        for (String tag : new String[] {"minecraft:in_enchanting_table", "minecraft:on_random_loot", "minecraft:on_mob_spawn_equipment",
+                "minecraft:tradeable", "minecraft:on_traded_equipment"}) {
+            if (registries().isTagged("minecraft:enchantment", tag, key.toString())) return true;
+        }
+        return false;
+    }
+
+    /** 정의의 적용 칸 묶음(any·mainhand·armor …). */
+    public java.util.Set<org.bukkit.inventory.EquipmentSlotGroup> getActiveSlotGroups() {
+        java.util.Set<org.bukkit.inventory.EquipmentSlotGroup> out = new java.util.HashSet<>();
+        for (String slot : definition().slots()) out.add(org.bukkit.inventory.EquipmentSlotGroup.getByName(slot));
+        return out;
+    }
+
+    /** @deprecated Paper: 적용 칸 묶음에 드는 칸. */
+    @Deprecated
+    public java.util.Set<org.bukkit.inventory.EquipmentSlot> getActiveSlots() {
+        var groups = getActiveSlotGroups();
+        java.util.Set<org.bukkit.inventory.EquipmentSlot> out = new java.util.HashSet<>();
+        for (var slot : org.bukkit.inventory.EquipmentSlot.values()) {
+            for (var g : groups) if (g.test(slot)) { out.add(slot); break; }
+        }
+        return out;
+    }
 
     @Override
     public boolean equals(Object o) { return o instanceof Enchantment e && e.key.equals(key); }

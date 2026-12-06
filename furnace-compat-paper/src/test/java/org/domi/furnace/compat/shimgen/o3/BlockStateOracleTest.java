@@ -69,6 +69,22 @@ class BlockStateOracleTest {
 
     record Proved(Member m, String name, String receiver) {}
 
+    /** 블록 속성 줄 둘의 차이: 블록 이름과 다른 필드 이름(값은 앞 80자). */
+    static String propertyDiff(String a, String b) {
+        String[] x = a.split("\t", 2), y = b.split("\t", 2);
+        if (x.length < 2 || y.length < 2) return a + " <> " + b;
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+        for (String kv : x[1].split(";")) if (kv.contains("=")) m.put(kv.substring(0, kv.indexOf('=')), kv.substring(kv.indexOf('=') + 1));
+        StringBuilder out = new StringBuilder(x[0]);
+        if (!y[1].contains("=")) return out.append(" ").append(y[1].length() > 160 ? y[1].substring(0, 160) : y[1]).toString();
+        for (String kv : y[1].split(";")) {
+            if (!kv.contains("=")) continue;
+            String k = kv.substring(0, kv.indexOf('=')), w = kv.substring(kv.indexOf('=') + 1), u = m.get(k);
+            if (!w.equals(u)) out.append(" ").append(k).append(": ").append(u == null ? "-" : u.length() > 80 ? u.substring(0, 80) : u).append(" <> ").append(w.length() > 80 ? w.substring(0, 80) : w);
+        }
+        return out.toString();
+    }
+
     @Test
     void linkedBlockStateMembersMatchVanilla() throws Exception {
         Path tmp = Files.createTempDirectory("o2-vanilla");
@@ -81,9 +97,7 @@ class BlockStateOracleTest {
         }
         EntityOracleTest.compileVanillaProbe(tmp, vanPaths, "VanillaBlockProbe");
         vanUrls.add(0, tmp.toUri().toURL());
-        List<URL> shimUrls = new ArrayList<>();
-        shimUrls.add(Path.of(System.getProperty("furnace.fullShells.jar")).toUri().toURL());
-        for (String p : System.getProperty("java.class.path").split(File.pathSeparator)) if (!p.isBlank()) shimUrls.add(Path.of(p).toUri().toURL());
+        List<URL> shimUrls = ShimLoaderUrls.urls();
 
         List<Member> members = members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", "1.21.1")));
         int proved = 0, constants = 0, undiscriminating = 0, opaque = 0, unmodeled = 0, noReceiver = 0, unsupported = 0, privateUnresolved = 0, canaryCaught = 0, canaryMissed = 0;
@@ -119,6 +133,91 @@ class BlockStateOracleTest {
                 // 상수 모양의 값: 정준 글은 같은 객체인지만 적으니(shape:EMPTY/BLOCK) 그 객체의 상자 값도 두 쪽이 같은지 한 번 견준다
                 assertEquals("|0.0,0.0,0.0,1.0,1.0,1.0", v.call("constantBoxes"), "vanilla empty/full shape boxes");
                 assertEquals(v.call("constantBoxes"), s.call("constantBoxes"), "shim empty/full shape boxes");
+                // 블록 상태 캐시 값(충돌 모양·꽉 찬 충돌·면 지지·레드스톤 전도·칸마다 다른 어긋남): 모든 상태에서 두 쪽이 같아야 한다(지도 밖을 읽는 칸만 뺀다)
+                List<String> vCache = List.of(v.call("cacheValues").split("\n")), sCache = List.of(s.call("cacheValues").split("\n"));
+                assertEquals(vCache.size(), sCache.size(), "cache value lines");
+                int cacheCells = 0, cacheUnmodeled = 0;
+                List<String> cacheDiff = new ArrayList<>();
+                for (int i = 0; i < vCache.size(); i++) {
+                    String[] a = vCache.get(i).split("\t", 2), b = sCache.get(i).split("\t", 2);
+                    assertEquals(a[0], b[0], "cache value state order");
+                    String[] ac = a[1].split(";", -1), bc = b[1].split(";", -1);
+                    for (int c = 0; c < ac.length; c++) {
+                        if (ac[c].startsWith(UNMODELED) || bc[c].startsWith(UNMODELED)) {
+                            cacheUnmodeled++;
+                            continue;
+                        }
+                        cacheCells++;
+                        if (!ac[c].equals(bc[c]) && cacheDiff.size() < 20) cacheDiff.add(a[0] + " #" + c + ": vanilla=" + ac[c] + " shim=" + bc[c]);
+                    }
+                }
+                System.out.println("[block-state-oracle] cache values: states=" + vCache.size() + " cells=" + cacheCells + " unmodeled=" + cacheUnmodeled + " differ=" + cacheDiff.size());
+                assertEquals(List.of(), cacheDiff, "block state cache values that differ between vanilla and shim");
+                assertTrue(vCache.size() > 20_000 && cacheCells > 5 * 20_000, "cache value coverage: " + vCache.size() + " states, " + cacheCells + " cells");
+                // 블록 정의 인자 필드(묶음·나무 종류·녹 단계·머리 종류 — 생성자 필드 리다이렉트): 그 필드를 읽는 바닐라 접근자 값이 두 쪽 같아야 한다
+                List<String> vTyped = List.of(v.call("typedFields").split("\n")), sTyped = List.of(s.call("typedFields").split("\n"));
+                assertEquals(vTyped.size(), sTyped.size(), "typed field lines");
+                int typed = 0;
+                List<String> typedDiff = new ArrayList<>();
+                for (int i = 0; i < vTyped.size(); i++) {
+                    if (!vTyped.get(i).endsWith("\t-")) typed++;
+                    if (!vTyped.get(i).equals(sTyped.get(i)) && typedDiff.size() < 20) typedDiff.add("vanilla=" + vTyped.get(i) + " shim=" + sTyped.get(i));
+                }
+                System.out.println("[block-state-oracle] typed fields: blocks=" + vTyped.size() + " with accessor=" + typed + " differ=" + typedDiff.size());
+                assertEquals(List.of(), typedDiff, "block definition fields that differ between vanilla and shim");
+                assertTrue(typed > 100, "typed field coverage: " + typed);
+                // 블록 소리 종류(BlockBehaviour.soundType 리다이렉트 → 바닐라 SoundType 상수): 모든 블록에서 같은 상수여야 한다
+                List<String> vSound = List.of(v.call("soundTypes").split("\n")), sSound = List.of(s.call("soundTypes").split("\n"));
+                List<String> soundDiff = new ArrayList<>();
+                for (int i = 0; i < vSound.size(); i++) if (!vSound.get(i).equals(i < sSound.size() ? sSound.get(i) : "-") && soundDiff.size() < 20) soundDiff.add("vanilla=" + vSound.get(i) + " shim=" + (i < sSound.size() ? sSound.get(i) : "-"));
+                System.out.println("[block-state-oracle] sound types: blocks=" + vSound.size() + " differ=" + soundDiff.size());
+                assertEquals(List.of(), soundDiff, "block sound types that differ between vanilla and shim");
+                assertTrue(vSound.stream().noneMatch(l -> l.contains("THREW") || l.endsWith("?")), "vanilla sound types resolve");
+                // 갑옷 아이템(ArmorItem.material·type 리다이렉트): 모든 갑옷 아이템의 재질·종류가 같아야 한다
+                String vArmor = v.call("armorItems"), sArmor = s.call("armorItems");
+                System.out.println("[block-state-oracle] armor items: " + vArmor.split("\n").length + " same=" + vArmor.equals(sArmor));
+                assertEquals(vArmor, sArmor, "armor item materials and types");
+                assertTrue(vArmor.split("\n").length >= 30 && !vArmor.contains("THREW"), "armor coverage: " + vArmor);
+                // 블록 속성 묶음(properties() 리다이렉트 — 서버 블록 표로 다시 짠 Properties): 블록마다 필드 값·함수 적용 값이 같아야 한다
+                List<String> vProps = List.of(v.call("blockProperties").split("\n")), sProps = List.of(s.call("blockProperties").split("\n"));
+                List<String> propDiff = new ArrayList<>();
+                for (int i = 0; i < Math.max(vProps.size(), sProps.size()); i++) {
+                    String a = i < vProps.size() ? vProps.get(i) : "", b = i < sProps.size() ? sProps.get(i) : "";
+                    if (!a.equals(b)) propDiff.add(propertyDiff(a, b));
+                }
+                System.out.println("[block-state-oracle] block properties: " + vProps.size() + " differ=" + propDiff.size());
+                assertTrue(vProps.size() > 1000 && vProps.stream().noneMatch(l -> l.contains("THREW")), "vanilla properties coverage");
+                assertEquals(List.of(), propDiff.subList(0, Math.min(40, propDiff.size())), "block properties that differ");
+                // 상태 어긋남(BlockStateBase.offsetFunction 리다이렉트)·블록 requiredFeatures: 블록마다 같아야 한다
+                String vOff = v.call("stateOffsets"), sOff = s.call("stateOffsets");
+                System.out.println("[block-state-oracle] state offsets: " + vOff.split("\n").length + " same=" + vOff.equals(sOff));
+                assertTrue(vOff.split("\n").length > 1000 && !vOff.contains("THREW") && vOff.contains("true "), "vanilla offsets coverage");
+                assertEquals(vOff, sOff, "state offsets and block required features");
+                // 엔티티 종류 고정 값(NmsEntityTypeFields 리다이렉트 위로 복사된 Paper 몸통 + 손 설명·전리품 표): 종류마다 같아야 한다
+                String vType = v.call("entityTypes"), sType = s.call("entityTypes");
+                System.out.println("[block-state-oracle] entity types: " + vType.split("\n").length + " same=" + vType.equals(sType));
+                assertTrue(vType.split("\n").length >= 130 && !vType.contains("THREW"), "vanilla entity type coverage");
+                assertEquals(vType, sType, "entity type values");
+                // 블록 코덱(손 Block(Properties) 생성자 위로 복사된 하위 블록 생성자·정적 CODEC): 블록마다 codec() 필드 이름이 같아야 한다
+                // 아직 복사되지 않은 코덱(shim 쪽 THREW — 정적 CODEC 이 손 shim 에 없는 필드 등에 막힘)은 세기만 하고, 나온 코덱은 모두 같아야 한다
+                List<String> vCodec = List.of(v.call("codecKeys").split("\n")), sCodec = List.of(s.call("codecKeys").split("\n"));
+                assertTrue(vCodec.size() > 1000 && vCodec.stream().noneMatch(l -> l.contains("THREW") || l.contains("NO-CODEC")), "vanilla codec coverage");
+                assertEquals(vCodec.size(), sCodec.size(), "codec rows");
+                List<String> codecDiff = new ArrayList<>();
+                int codecSame = 0, codecMissing = 0;
+                for (int i = 0; i < vCodec.size(); i++) {
+                    if (sCodec.get(i).contains("\tTHREW:")) codecMissing++;
+                    else if (vCodec.get(i).equals(sCodec.get(i))) codecSame++;
+                    else codecDiff.add(vCodec.get(i) + " <> " + sCodec.get(i));
+                }
+                System.out.println("[block-state-oracle] block codecs: " + vCodec.size() + " same=" + codecSame + " not copied yet=" + codecMissing + " differ=" + codecDiff.size());
+                assertEquals(List.of(), codecDiff, "block codec field names that differ");
+                assertTrue(codecSame >= 850, "block codecs copied: " + codecSame);
+                // 통계 계층(Stat 손 조각 + 껍데기 StatType·Stats): 맞춤 통계 이름·값·표시 형식·통계 종류 레지스트리가 두 쪽 같아야 한다
+                String vStats = v.call("stats"), sStats = s.call("stats");
+                System.out.println("[block-state-oracle] stats: fields=" + vStats.split("\n").length + " same=" + vStats.equals(sStats));
+                assertEquals(vStats, sStats, "Stats fields (custom stat names, formats, stat type registries)");
+                assertTrue(vStats.split("\n").length > 80 && !vStats.contains("THREW") && vStats.contains("minecraft.custom:minecraft.jump"), "stat coverage: " + vStats);
                 // 블록 태그: 바닐라 쪽은 바닐라 팩 태그를 묶었고 shim 쪽은 시험 서버의 태그다 — 태그마다 드는 블록이 같아야 태그 읽는 몸통을 견줄 수 있다
                 List<String> vTags = List.of(v.call("blockTags").split("\n")), sTags = List.of(s.call("blockTags").split("\n"));
                 assertTrue(vTags.size() >= 150, "vanilla block tags: " + vTags.size());

@@ -257,25 +257,97 @@ public final class PortGuards {
     }
 
     /**
-     * 엔티티 인자(check=pos 줄): 이 줄은 이미 그 칸의 주인 region 스레드에서 돈다. 인자 엔티티도 이 스레드가 주인이어야 한다 — 다른 region 의 엔티티를 기다리면
-     * region 끼리 서로 기다려 교착이 되므로 {@link ThreadOwnershipException}(바닐라는 한 스레드라 이 경우가 없다). 월드에서 빠진(죽은) 몹은 마지막 값 그대로
-     * 그 객체를 쓴다({@link #onEntity} 와 같다). 플레이어·월드 밖·남의 핸들은 거절(PortRefused).
+     * 엔티티 인자(check=pos·entity 줄, 설계 port-kinds K5): 이 줄은 이미 그 칸(받는 쪽 엔티티)의 주인 region 스레드에서 돈다. 인자 엔티티가 다른 region 에
+     * 있으면 빌려서 쓴다(RegionBorrow — 빌려 주기로 교착 없이, PR 751). 빌리지 못하면(풀 수 없는 서로 기다림) {@link ThreadOwnershipException}. 월드에서
+     * 빠진(죽은) 몹·끊긴 플레이어는 마지막 값 그대로 그 객체를 쓴다({@link #onEntity} 와 같다). 월드 밖·남의 핸들은 거절(PortRefused).
+     * <p>서버 메서드가 받는 형식(Entity·Mob·Targetable·Rider·Player…)은 생성기가 모른다 — 빈 가변 인자 {@code want} 의 배열 형식이 호출 자리에서 추론된
+     * 그 형식이다(javac 가 {@code new T[0]} 을 만든다). 플레이어를 받지 못하는 서버 메서드에 플레이어가 오면 PortRefused(바닐라는 받는다 — 정직한 거절).
      */
-    public static org.domi.furnace.server.entity.Entity entityArg(org.domi.furnace.api.entity.Entity handle, String what) {
+    @SafeVarargs
+    public static <T> T entityArg(org.domi.furnace.api.entity.Entity handle, String what, T... want) {
         java.util.Objects.requireNonNull(handle, "entity");
-        if (handle instanceof org.domi.furnace.server.plugin.PlayerHandle) {
-            throw new PortRefused(what, "an entity argument that is a player is not available through the port bridge yet");
-        }
-        if (!(handle instanceof org.domi.furnace.server.plugin.EntityHandle eh)) {
+        Class<?> type = want.getClass().getComponentType();
+        Object v;
+        if (handle instanceof org.domi.furnace.server.plugin.PlayerHandle ph) {
+            org.domi.furnace.server.entity.Player p = ph.handle();
+            if (type == org.domi.furnace.server.menu.MenuPlayer.class) {
+                v = menuPlayerArg(p, what);   // 창 줄: 연결의 MenuPlayer(메뉴 잠금이 지킨다 — region 소유가 아니다)
+            } else {
+                if (!p.isDisconnected()) {
+                    RegionBorrow.claim(() -> p.ownerRegion);   // 다른 region 의 플레이어면 빌린다(틱 스레드·전역 빌림 구간)
+                    if (!p.isOnOwnerThread()) throw notOwnerArg(what, "player " + p.name(), handle);
+                }
+                v = p;
+            }
+        } else if (handle instanceof org.domi.furnace.server.plugin.EntityHandle eh) {
+            var gone = eh.removedServerEntity();
+            if (gone != null) v = gone;
+            else {
+                if (!handle.isOwnedByCurrentThread()) throw notOwnerArg(what, "entity", handle);   // 소유 검사가 빌린다(RegionBorrow.claimChunk)
+                v = org.domi.furnace.api.Furnace.server().internals().entityNow(handle, org.domi.furnace.server.entity.Entity.class);
+            }
+        } else {
             throw new PortRefused(what, "not an entity of this Furnace server (a detached or foreign handle): " + handle);
         }
-        var gone = eh.removedServerEntity();
-        if (gone != null) return gone;
-        if (!handle.isOwnedByCurrentThread()) {
-            throw new ThreadOwnershipException(what + ": entity " + handle.uniqueId() + " belongs to another region than the block position - a region thread cannot wait for"
-                    + " another region (deadlock); call it with an entity of the block's region (current thread: " + Thread.currentThread().getName() + ")");
+        if (!type.isInstance(v)) {
+            throw new PortRefused(what, "this server method takes a " + type.getSimpleName() + " here, not a " + v.getClass().getSimpleName()
+                    + (v instanceof org.domi.furnace.server.entity.Player ? " (players are not accepted by this line yet)" : ""));
         }
-        return org.domi.furnace.api.Furnace.server().internals().entityNow(handle, org.domi.furnace.server.entity.Entity.class);
+        @SuppressWarnings("unchecked") T t = (T) v;
+        return t;
+    }
+
+    /**
+     * 창 줄의 플레이어 인자(서버 메서드가 {@code MenuPlayer} 를 받는다): 그 플레이어 연결의 MenuPlayer. 창 주인이면 이미 쥔 메뉴 잠금 안이다. 다른 플레이어여도
+     * Paper 처럼 된다 — 그 플레이어의 메뉴 잠금을 이 줄이 끝날 때까지 쥔다({@link #argScope}, 잡는 규칙은 MenuLock R2: 바로 잡히면 통과, 기다려야 하면 두 플레이어가
+     * 이 스레드 region 에 있어야 하고 아니면 ThreadOwnershipException). 접속이 끊긴 플레이어는 거절(연결이 없어 MenuPlayer 가 없다).
+     */
+    static org.domi.furnace.server.menu.MenuPlayer menuPlayerArg(org.domi.furnace.server.entity.Player p, String what) {
+        var host = p.inventoryHost();
+        var mp = host == null ? null : host.menuPlayer();
+        if (mp == null || p.isDisconnected()) throw new PortRefused(what, "the player " + p.name() + " is not connected (no menu player)");
+        if (!p.menuLock().isHeldByCurrentThread()) {
+            ArgLocks scope = ARG_LOCKS.get();
+            if (scope.depth == 0) throw new IllegalStateException(what + ": a menu player argument outside PortGuards.argScope (generator bug)");
+            scope.held.push(p.menuLock().hold());
+        }
+        return mp;
+    }
+
+    /** 인자 바꾸기가 잡은 메뉴 잠금(다른 플레이어)을 줄이 끝날 때 푸는 구간. 생성 몸통이 엔티티 인자가 있는 줄을 감싼다. */
+    public static ArgScope argScope() {
+        ArgLocks s = ARG_LOCKS.get();
+        s.depth++;
+        s.marks.push(s.held.size());
+        return s.scope;
+    }
+
+    private static final ThreadLocal<ArgLocks> ARG_LOCKS = ThreadLocal.withInitial(ArgLocks::new);
+
+    private static final class ArgLocks {
+        int depth;
+        final java.util.ArrayDeque<org.domi.furnace.server.menu.MenuLock.Held> held = new java.util.ArrayDeque<>();
+        final java.util.ArrayDeque<Integer> marks = new java.util.ArrayDeque<>();
+        final ArgScope scope = new ArgScope(this);
+    }
+
+    /** {@link #argScope} 의 손잡이 — 닫으면 이 구간에서 잡은 잠금을 잡은 반대 순서로 푼다. */
+    public static final class ArgScope implements AutoCloseable {
+        private final ArgLocks s;
+
+        private ArgScope(ArgLocks s) { this.s = s; }
+
+        @Override
+        public void close() {
+            int mark = s.marks.pop();
+            s.depth--;
+            while (s.held.size() > mark) s.held.pop().close();
+        }
+    }
+
+    private static ThreadOwnershipException notOwnerArg(String what, String who, org.domi.furnace.api.entity.Entity handle) {
+        return new ThreadOwnershipException(what + ": " + who + " " + handle.uniqueId() + " belongs to another region that this thread could not borrow"
+                + " (the regions wait for each other while holding a lock); call it on that entity's own scheduler (current thread: " + Thread.currentThread().getName() + ")");
     }
 
     /** 전역·region 틱 스레드인가(서로 기다리면 교착인 스레드). */
