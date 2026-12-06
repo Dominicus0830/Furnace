@@ -228,6 +228,9 @@ class EventBridgeTest {
 
             // 앉은 자세(Paper EntityToggleSitEvent)
             fire.put(io.papermc.paper.event.entity.EntityToggleSitEvent.class, () -> new org.domi.furnace.api.event.entity.EntityToggleSitEvent(pig, true));
+            // 몹 공격 대상(Paper Mob#setTarget 의 EntityTargetLivingEntityEvent)
+            fire.put(org.bukkit.event.entity.EntityTargetEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTargetEvent(pig, p,
+                    org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER));
             // 자세 바뀜(Paper Entity#setPose 의 EntityPoseChangeEvent)
             fire.put(org.bukkit.event.entity.EntityPoseChangeEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPoseChangeEvent(pig, org.domi.furnace.api.entity.Pose.SITTING));
             // 리소스 팩 응답(Paper PlayerResourcePackStatusEvent)

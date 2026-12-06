@@ -5,6 +5,7 @@
 //   번호를 기억해 두고(pendingRaidId) 틱마다 다시 찾는다. 바닐라는 차원 전체 습격이 처음부터 메모리에 있다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -313,7 +314,7 @@ public abstract class Raider extends Monster {
         @Override
         public void start() {
             mob.getNavigation().stop();
-            for (Raider r : nearbyRaiders()) r.setTarget(mob.getTarget());
+            for (Raider r : nearbyRaiders()) r.setTarget(mob.getTarget(), TargetReason.FOLLOW_LEADER, true);
         }
 
         @Override
@@ -321,7 +322,7 @@ public abstract class Raider extends Monster {
             Targetable t = mob.getTarget();
             if (t != null) {
                 for (Raider r : nearbyRaiders()) {
-                    r.setTarget(t);
+                    r.setTarget(t, TargetReason.FOLLOW_LEADER, true);
                     r.setAggressive(true);
                 }
                 mob.setAggressive(true);

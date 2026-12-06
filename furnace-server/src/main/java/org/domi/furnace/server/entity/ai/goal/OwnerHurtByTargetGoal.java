@@ -1,6 +1,7 @@
 // 바닐라 OwnerHurtByTargetGoal: 주인을 때린 상대를 공격 대상으로 삼는다.
 package org.domi.furnace.server.entity.ai.goal;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.EnumSet;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.TamableAnimal;
@@ -31,7 +32,7 @@ public class OwnerHurtByTargetGoal extends TargetGoal {
 
     @Override
     public void start() {
-        mob.setTarget(ownerLastHurtBy);
+        mob.setTarget(ownerLastHurtBy, TargetReason.TARGET_ATTACKED_OWNER, true);
         Player owner = tameAnimal.getOwner();
         if (owner != null) timestamp = owner.getLastHurtByMobTimestamp();
         super.start();

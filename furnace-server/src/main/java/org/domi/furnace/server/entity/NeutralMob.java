@@ -1,6 +1,7 @@
 // 바닐라 NeutralMob: 맞으면 화가 나서(AngerTime 틱 동안) 때린 상대(AngryAt)를 쫓는 몹. 구현체가 필드를 가진다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.Objects;
 import java.util.UUID;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -20,6 +21,9 @@ public interface NeutralMob {
     Targetable getTarget();
 
     boolean setTarget(Targetable t);
+
+    /** Paper setTarget(target, reason, fireEvent). */
+    boolean setTarget(Targetable t, TargetReason reason, boolean fireEvent);
 
     void setLastHurtByMob(Targetable t);
 
@@ -45,7 +49,7 @@ public interface NeutralMob {
         Targetable t = level().getTargetableByUuid(id);
         if (t instanceof Mob m) {
             setLastHurtByMob(m);
-            setTarget(m);
+            setTarget(m, TargetReason.UNKNOWN, false);   // Paper: 저장 값을 되살리는 것은 이벤트 없이
         }
         if (t instanceof Player p) {
             setLastHurtByPlayer(p);
@@ -95,7 +99,7 @@ public interface NeutralMob {
     default void stopBeingAngry() {
         setLastHurtByMob(null);
         setPersistentAngerTarget(null);
-        setTarget(null);
+        setTarget(null, TargetReason.FORGOT_TARGET, true);
         setRemainingPersistentAngerTime(0);
     }
 }

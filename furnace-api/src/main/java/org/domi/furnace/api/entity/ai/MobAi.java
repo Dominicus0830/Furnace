@@ -87,8 +87,14 @@ public interface MobAi {
 
     Optional<UUID> target();
 
-    /** 같은 region 에 있는 그 엔티티(플레이어 포함)를 공격 대상으로 정한다. null 이면 대상을 지운다. 못 찾았거나 EntityTargetEvent 가 취소하면 false. */
+    /**
+     * 같은 region 에 있는 그 엔티티(플레이어 포함)를 공격 대상으로 정한다. null 이면 대상을 지운다. 못 찾았거나 같은 대상이거나 EntityTargetEvent
+     * (까닭 CUSTOM)가 취소하면 false.
+     */
     boolean setTarget(UUID entity);
+
+    /** {@link #setTarget(UUID)} 와 같되 fireEvent 가 거짓이면 EntityTargetEvent 를 내지 않는다(Paper Mob#setTarget 처럼). */
+    default boolean setTarget(UUID entity, boolean fireEvent) { throw new UnsupportedOperationException("setTarget"); }
 
     // ------------------------------------------------------------------ 길찾기
 

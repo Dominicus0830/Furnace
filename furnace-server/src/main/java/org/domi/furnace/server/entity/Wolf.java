@@ -2,6 +2,7 @@
 // TODO: 젖어 털기 입자, 죽음 알림.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.UUID;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
@@ -318,7 +319,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                     setOrderedToSit(!isOrderedToSit());
                     jumping = false;
                     navigation.stop();
-                    setTarget(null);
+                    setTarget(null, TargetReason.FORGOT_TARGET, true);
                     return true;
                 }
                 return handled;

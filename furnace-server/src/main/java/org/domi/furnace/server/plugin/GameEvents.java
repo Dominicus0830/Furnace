@@ -258,8 +258,14 @@ public interface GameEvents {
     /** 번식 직전(child 는 아직 월드 밖). false 면 취소. */
     default boolean entityBreed(Entity child, LivingEntity mother, LivingEntity father, Player breeder) { return true; }
 
-    /** 공격 대상 변경 직전(targetEntity·targetPlayer 둘 다 null 이면 대상 잃음). false 면 그대로. */
-    default boolean entityTarget(Entity e, Entity targetEntity, Player targetPlayer) { return true; }
+    /** 공격 대상 변경 결과: 취소가 아니면 정할 대상(처리기가 바꿨을 수 있다, null = 대상 없음). */
+    record TargetOutcome(boolean cancelled, org.domi.furnace.server.entity.Targetable target) {}
+
+    /** 공격 대상 변경 직전(target null 이면 대상 잃음, Paper EntityTargetLivingEntityEvent). 처리기가 없으면 그대로. */
+    default TargetOutcome entityTarget(Entity e, org.domi.furnace.server.entity.Targetable target,
+                                       org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason reason) {
+        return new TargetOutcome(false, target);
+    }
 
     /** 서버 목록 응답: 바꿀 값, null 이면 그대로. 네트워크 스레드에서. */
     default StatusOverride serverListPing(java.net.InetAddress address, String motd, int online, int max, boolean hidePlayers) { return null; }

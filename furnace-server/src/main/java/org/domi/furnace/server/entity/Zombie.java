@@ -1,6 +1,7 @@
 // 바닐라 Zombie: 적대 몹. 플레이어·주민을 쫓아 때리고, 아기는 빠르고 작으며, 소리·저장을 갖는다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.attribute.AttributeModifier;
@@ -135,7 +136,7 @@ public class Zombie extends Monster {
                                 org.domi.furnace.server.entity.spawn.SpawnReason.REINFORCEMENT, pos, level.random())) {
                     zombie.setPos(x, y, z);
                     if (!hasNearbyAlivePlayer(x, y, z, 7.0) && zombie.checkSpawnObstruction(level) && level.noCollision(zombie, zombie.boundingBox())) {
-                        zombie.setTarget(target);
+                        zombie.setTarget(target, TargetReason.REINFORCEMENT_TARGET, true);
                         zombie.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(zombie.blockPosition()));
                         level.addFreshEntityWithPassengers(zombie.spawnReason("REINFORCEMENTS"));
                         var chance = attributes().get(Attribute.SPAWN_REINFORCEMENTS);

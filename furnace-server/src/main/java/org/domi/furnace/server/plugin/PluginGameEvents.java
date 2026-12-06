@@ -754,10 +754,17 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean entityTarget(Entity e, Entity targetEntity, Player targetPlayer) {
-        if (!wEntityTarget.on()) return true;
-        org.domi.furnace.api.entity.Entity t = targetPlayer != null ? host.player(targetPlayer) : targetEntity != null ? EntityHandle.of(host, targetEntity) : null;
-        return !bus().call(new EntityTargetEvent(EntityHandle.of(host, e), t)).isCancelled();
+    public TargetOutcome entityTarget(Entity e, org.domi.furnace.server.entity.Targetable target, EntityTargetEvent.TargetReason reason) {
+        if (!wEntityTarget.on()) return new TargetOutcome(false, target);
+        org.domi.furnace.api.entity.Entity t = target instanceof Player p ? host.player(p) : target instanceof Entity te ? EntityHandle.of(host, te) : null;
+        EntityTargetEvent ev = bus().call(new EntityTargetEvent(EntityHandle.of(host, e), t, reason));
+        if (ev.isCancelled()) return new TargetOutcome(true, target);
+        org.domi.furnace.api.entity.Entity now = ev.target();
+        if (now == t) return new TargetOutcome(false, target);
+        if (now == null) return new TargetOutcome(false, null);
+        // 처리기가 바꾼 대상: 몹과 같은 레벨의 살아 있는 엔티티·플레이어로 찾는다(없으면 처음 대상 그대로)
+        org.domi.furnace.server.entity.Targetable found = e.level().getTargetableByUuid(now.uniqueId());
+        return new TargetOutcome(false, found != null ? found : target);
     }
 
     @Override

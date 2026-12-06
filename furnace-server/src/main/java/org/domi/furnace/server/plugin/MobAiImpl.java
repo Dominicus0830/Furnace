@@ -201,11 +201,16 @@ final class MobAiImpl implements MobAi {
     }
 
     @Override
-    public boolean setTarget(UUID entity) {
+    public boolean setTarget(UUID entity) { return setTarget(entity, true); }
+
+    /** Paper CraftMob·플러그인 몫: 까닭 CUSTOM(이벤트를 낼 때), 한 인자 재정의(크리퍼·여우)는 건너뛴다(Paper 와 같다). */
+    @Override
+    public boolean setTarget(UUID entity, boolean fireEvent) {
         check();
-        if (entity == null) return mob.setTarget(null);
+        var reason = org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason.CUSTOM;
+        if (entity == null) return mob.setTarget(null, reason, fireEvent);
         Targetable t = find(entity);
-        return t != null && mob.setTarget(t);
+        return t != null && mob.setTarget(t, reason, fireEvent);
     }
 
     /** 같은 레벨(region)에 살아 있는 엔티티·플레이어. */

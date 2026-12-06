@@ -1,6 +1,7 @@
 // 바닐라 Mob: 몹 플래그(NoAI·왼손잡이·공격 중)와 영속(PersistenceRequired). AI·길찾기는 아직 없다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
@@ -706,17 +707,26 @@ public abstract class Mob extends LivingEntity implements Leashable {
     }
 
     /**
-     * 공격 대상을 정한다. 대상이 바뀌면 플러그인 EntityTargetEvent 를 먼저 묻고, 취소되면 그대로 두고 false(CraftBukkit 처럼 하위 클래스는
-     * super 가 false 면 부수 효과를 건너뛴다). 같은 대상이면 묻지 않는다.
+     * 바닐라 setTarget(target): Paper 처럼 까닭 UNKNOWN 으로 세 인자 꼴을 부른다(대상을 잃는 것이면 이벤트 까닭은 FORGOT_TARGET·TARGET_DIED).
+     * 돌려줌: 바꿨는가(같은 대상·취소면 false — CraftBukkit 처럼 하위 클래스는 super 가 false 면 부수 효과를 건너뛴다).
      */
-    public boolean setTarget(Targetable t) { return setTarget(t, true); }
+    public boolean setTarget(Targetable t) { return setTarget(t, TargetReason.UNKNOWN, true); }
 
     /**
-     * Paper setTarget(target, reason, fireEvent): fireEvent 가 거짓이면 EntityTargetEvent 를 묻지 않는다. 바닐라 setTarget 을 재정의하는 몹(크리퍼·여우)은
-     * 한 인자 꼴을, Paper 가 세 인자 꼴을 재정의한 몹(엔더맨·좀비 피글린)은 이 꼴을 재정의한다.
+     * Paper setTarget(target, reason, fireEvent): 같은 대상이면 아무 일도 없이 false. fireEvent 면 EntityTargetLivingEntityEvent(취소면 false,
+     * 처리기가 대상을 바꿀 수 있다). 바닐라 setTarget 을 재정의하는 몹(크리퍼·여우)은 한 인자 꼴을, Paper 가 세 인자 꼴을 재정의한 몹(엔더맨·좀비 피글린)은
+     * 이 꼴을 재정의한다 — 까닭을 주는 Paper 호출 자리는 이 꼴을 바로 불러 한 인자 재정의를 건너뛴다(Paper 와 같다).
      */
-    public boolean setTarget(Targetable t, boolean fireEvent) {
-        if (fireEvent && t != target && !level.gameEvents().entityTarget(this, t instanceof Entity e ? e : null, t instanceof Player p ? p : null)) return false;
+    public boolean setTarget(Targetable t, TargetReason reason, boolean fireEvent) {
+        if (t == target) return false;
+        if (fireEvent) {
+            if (reason == TargetReason.UNKNOWN && target != null && t == null) {
+                reason = target.isAlive() ? TargetReason.FORGOT_TARGET : TargetReason.TARGET_DIED;
+            }
+            var outcome = level.gameEvents().entityTarget(this, t, reason == null ? TargetReason.UNKNOWN : reason);
+            if (outcome.cancelled()) return false;
+            t = outcome.target();
+        }
         target = t;
         return true;
     }

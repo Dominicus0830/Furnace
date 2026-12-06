@@ -1110,7 +1110,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
 
         @Override
-        public boolean setTarget(java.util.UUID target, boolean plain, boolean fireEvent) {
+        public boolean setTarget(java.util.UUID target, boolean plain, org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason reason,
+                                 boolean fireEvent) {
             check();
             org.domi.furnace.server.entity.Targetable t = null;
             if (target != null) {
@@ -1119,7 +1120,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 else t = mob.level().playerByUuid(target);
                 if (t == null) throw new IllegalArgumentException("no living entity " + target + " in the mob's level");
             }
-            return plain ? mob.setTarget(t) : mob.setTarget(t, fireEvent);
+            return plain ? mob.setTarget(t) : mob.setTarget(t, reason, fireEvent);
         }
 
         @Override

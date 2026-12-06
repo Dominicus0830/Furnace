@@ -3,6 +3,7 @@
 // 동기화: 17 = 플래그(2 구르기·4 쏨·8 꿀), 18 = 남은 분노 시간.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -646,7 +647,7 @@ public class Bee extends Animal implements NeutralMob {
 
         @Override
         protected void alertOther(Mob other, Targetable target) {
-            if (other instanceof Bee && mob.hasLineOfSight(target)) other.setTarget(target);
+            if (other instanceof Bee && mob.hasLineOfSight(target)) other.setTarget(target, TargetReason.TARGET_ATTACKED_ENTITY, true);
         }
     }
 
