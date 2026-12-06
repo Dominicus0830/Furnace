@@ -31,9 +31,6 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
     }
 
     @Override
-    protected boolean supportsBreakDoorGoal() { return false; }
-
-    @Override
     protected void addBehaviourGoals() {
         goalSelector.addGoal(2, new ZombieAttackGoal(this, 1.0, false));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0));

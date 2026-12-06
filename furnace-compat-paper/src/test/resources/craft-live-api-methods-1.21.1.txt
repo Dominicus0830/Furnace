@@ -399,7 +399,7 @@ org/bukkit/craftbukkit/entity/CraftDisplay 133 b21a817ac56f552d
 org/bukkit/craftbukkit/entity/CraftDolphin 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftDonkey 250 c5769f9b474df529
 org/bukkit/craftbukkit/entity/CraftDragonFireball 149 6058bb018e600356
-org/bukkit/craftbukkit/entity/CraftDrowned 238 b465a0b36beead5c
+org/bukkit/craftbukkit/entity/CraftDrowned 255 cc8a90790cd49849
 org/bukkit/craftbukkit/entity/CraftEgg 145 921715b6ee73ca4e
 org/bukkit/craftbukkit/entity/CraftElderGuardian 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftEnderCrystal 133 b21a817ac56f552d
@@ -437,7 +437,7 @@ org/bukkit/craftbukkit/entity/CraftHanging 133 b21a817ac56f552d
 org/bukkit/craftbukkit/entity/CraftHoglin 245 0a0bc7534eea1ecd
 org/bukkit/craftbukkit/entity/CraftHorse 250 c5769f9b474df529
 org/bukkit/craftbukkit/entity/CraftHumanEntity 236 cccf78af159c4cfc
-org/bukkit/craftbukkit/entity/CraftHusk 238 b465a0b36beead5c
+org/bukkit/craftbukkit/entity/CraftHusk 255 cc8a90790cd49849
 org/bukkit/craftbukkit/entity/CraftIllager 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftIllusioner 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftInteraction 133 b21a817ac56f552d
@@ -475,7 +475,7 @@ org/bukkit/craftbukkit/entity/CraftPanda 245 0a0bc7534eea1ecd
 org/bukkit/craftbukkit/entity/CraftParrot 250 c5769f9b474df529
 org/bukkit/craftbukkit/entity/CraftPhantom 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftPig 245 0a0bc7534eea1ecd
-org/bukkit/craftbukkit/entity/CraftPigZombie 238 b465a0b36beead5c
+org/bukkit/craftbukkit/entity/CraftPigZombie 259 32ea3695cac2d236
 org/bukkit/craftbukkit/entity/CraftPiglin 238 b465a0b36beead5c
 org/bukkit/craftbukkit/entity/CraftPiglinAbstract 238 b465a0b36beead5c
 org/bukkit/craftbukkit/entity/CraftPiglinBrute 238 b465a0b36beead5c
@@ -523,7 +523,7 @@ org/bukkit/craftbukkit/entity/CraftVex 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftVillager 238 b465a0b36beead5c
 org/bukkit/craftbukkit/entity/CraftVillager$CraftProfession 1 be9dae042c314ffc
 org/bukkit/craftbukkit/entity/CraftVillager$CraftType 1 be9dae042c314ffc
-org/bukkit/craftbukkit/entity/CraftVillagerZombie 238 b465a0b36beead5c
+org/bukkit/craftbukkit/entity/CraftVillagerZombie 258 803140ac752ce94d
 org/bukkit/craftbukkit/entity/CraftVindicator 229 e970b73141403c0a
 org/bukkit/craftbukkit/entity/CraftWanderingTrader 238 b465a0b36beead5c
 org/bukkit/craftbukkit/entity/CraftWarden 229 e970b73141403c0a
@@ -536,7 +536,7 @@ org/bukkit/craftbukkit/entity/CraftWitherSkull 149 6058bb018e600356
 org/bukkit/craftbukkit/entity/CraftWolf 250 c5769f9b474df529
 org/bukkit/craftbukkit/entity/CraftWolf$CraftVariant 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftZoglin 238 b465a0b36beead5c
-org/bukkit/craftbukkit/entity/CraftZombie 238 b465a0b36beead5c
+org/bukkit/craftbukkit/entity/CraftZombie 255 cc8a90790cd49849
 org/bukkit/craftbukkit/entity/CraftZombieHorse 250 c5769f9b474df529
 org/bukkit/craftbukkit/generator/CraftBiomeParameterPoint 18 bc265886ce268f1d
 org/bukkit/craftbukkit/generator/CraftChunkData 10 ac0d910f0e1cb447

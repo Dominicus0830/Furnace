@@ -958,6 +958,59 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public boolean creeperIgnited() { check(); return creeper().isIgnited(); }
 
         @Override public void setCreeperIgnited(boolean ignited) { if (writable()) creeper().setIgnited(ignited); }
+
+        private org.domi.furnace.server.entity.Zombie zombie() {
+            if (!(m instanceof org.domi.furnace.server.entity.Zombie z)) throw new IllegalStateException(m.type().name() + " is not a zombie");
+            return z;
+        }
+
+        @Override public boolean zombieCanBreakDoors() { check(); return zombie().canBreakDoors(); }
+
+        @Override public void setZombieCanBreakDoors(boolean flag) { if (writable()) zombie().setCanBreakDoors(flag); }
+
+        @Override public boolean zombieSupportsBreakingDoors() { check(); return zombie().supportsBreakingDoors(); }
+
+        @Override public boolean zombieDrowning() { check(); return zombie().isUnderWaterConverting(); }
+
+        @Override public int zombieConversionTime() { check(); return zombie().conversionTime(); }
+
+        @Override public void startZombieDrowning(int ticks) { if (writable()) zombie().startUnderWaterConversion(ticks); }
+
+        @Override public void stopZombieDrowning() { if (writable()) zombie().stopDrowning(); }
+
+        @Override public boolean zombieBurnsInDay() { check(); return zombie().sunSensitive(); }
+
+        @Override public void setZombieBurnsInDay(boolean burn) { if (writable()) zombie().setShouldBurnInDay(burn); }
+
+        private org.domi.furnace.server.entity.ZombieVillager zombieVillager() {
+            if (!(m instanceof org.domi.furnace.server.entity.ZombieVillager z)) throw new IllegalStateException(m.type().name() + " is not a zombie villager");
+            return z;
+        }
+
+        @Override public boolean villagerCureConverting() { check(); return zombieVillager().isConverting(); }
+
+        @Override public int villagerCureTime() { check(); return zombieVillager().villagerConversionTime(); }
+
+        @Override
+        public void setVillagerCureTime(int ticks, boolean broadcast) {
+            if (!writable()) return;
+            var z = zombieVillager();
+            if (ticks < 0) z.stopConverting();
+            else z.startConverting(null, ticks, broadcast);
+        }
+
+        @Override public UUID villagerCurePlayer() { check(); return zombieVillager().conversionStarter(); }
+
+        @Override public void setVillagerCurePlayer(UUID player) { if (writable()) zombieVillager().setConversionStarter(player); }
+
+        private org.domi.furnace.server.entity.NeutralMob neutral() {
+            if (!(m instanceof org.domi.furnace.server.entity.NeutralMob n)) throw new IllegalStateException(m.type().name() + " is not a neutral mob");
+            return n;
+        }
+
+        @Override public int angerTime() { check(); return neutral().getRemainingPersistentAngerTime(); }
+
+        @Override public void setAngerTime(int ticks) { if (writable()) neutral().setRemainingPersistentAngerTime(ticks); }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {
