@@ -1813,7 +1813,7 @@ public final class PlayerVitals {
 
     // ------------------------------------------------------------------ 스폰·리스폰
 
-    /** /spawnpoint — 바닐라 ServerPlayer.setRespawnPosition(dim, pos, angle, forced=true, sendMessage=false). */
+    /** 리스폰 지점을 이벤트 없이 바로 쓴다(저장 불러오기·이벤트 결과 적용). pos 가 null 이면 지운다. */
     public synchronized void setRespawnPosition(String dimension, int[] pos, float angle, boolean forced) {
         if (pos == null) {
             respawnPos = null;
@@ -1829,16 +1829,23 @@ public final class PlayerVitals {
     }
 
     /**
-     * ServerPlayer.setRespawnPosition(dim, pos, angle, forced, sendMessage): 같은 차원·같은 칸이 아니고 sendMessage 면
-     * "block.minecraft.set_spawn" 시스템 메시지. pos 가 null 이면 지운다(오버월드·0·강제 아님).
+     * Paper ServerPlayer.setRespawnPosition(dim, pos, angle, forced, sendMessage, cause): 같은 차원·같은 칸이 아니고 sendMessage 면 알림
+     * ("block.minecraft.set_spawn"). 플러그인 PlayerSpawnChangeEvent → PlayerSetSpawnEvent 가 값을 바꾸거나 취소할 수 있다(취소면 false).
+     * pos 가 null 이면 지운다(오버월드·0·강제 아님). 알림은 값을 바꾸기 전에 보낸다(Paper 순서).
      */
-    public void setRespawnPosition(String dimension, int[] pos, float angle, boolean forced, boolean sendMessage) {
-        boolean message;
+    public boolean setRespawnPosition(String dimension, int[] pos, float angle, boolean forced, boolean sendMessage,
+                                      org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause) {
+        boolean notify;
         synchronized (this) {
-            message = pos != null && sendMessage && !(java.util.Arrays.equals(pos, respawnPos) && dimension.equals(respawnDimension));
-            setRespawnPosition(dimension, pos, angle, forced);
+            notify = pos != null && sendMessage && !(java.util.Arrays.equals(pos, respawnPos) && dimension.equals(respawnDimension));
         }
-        if (message && player != null) player.sendSystemMessage(Text.translatable("block.minecraft.set_spawn"), false);
+        var in = new org.domi.furnace.server.plugin.GameEvents.SpawnChange(pos == null ? null : dimension, pos, angle, forced, notify,
+                notify ? Text.translatable("block.minecraft.set_spawn") : null);
+        var out = player == null ? in : env().gameEvents().playerSetSpawn(player, cause, in);
+        if (out == null) return false;
+        if (out.pos() != null && out.notifyPlayer() && out.notification() != null && player != null) player.sendSystemMessage(out.notification(), false);
+        setRespawnPosition(out.dimension(), out.pos(), out.angle(), out.forced());
+        return true;
     }
 
     public synchronized int[] respawnPos() { return respawnPos == null ? null : respawnPos.clone(); }

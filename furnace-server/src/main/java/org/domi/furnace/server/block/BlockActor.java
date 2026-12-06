@@ -62,8 +62,8 @@ public interface BlockActor {
     /** 리스폰 지점이 그 차원의 그 칸인가(ServerPlayer.getRespawnDimension·getRespawnPosition). */
     default boolean respawnPointIs(String dimension, Pos pos) { return false; }
 
-    /** ServerPlayer.setRespawnPosition(dim, pos, angle, forced, sendMessage). */
-    default void setRespawnPosition(String dimension, Pos pos, float angle, boolean forced, boolean sendMessage) {}
+    /** Paper ServerPlayer.setRespawnPosition(dim, pos, angle, forced, sendMessage, cause). 플러그인이 취소하면 false. */
+    default boolean setRespawnPosition(String dimension, Pos pos, float angle, boolean forced, boolean sendMessage, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause) { return false; }
 
     /** ServerPlayer.openItemGui: 서명된 책을 펼치라고 알린다(open_book). 플레이어가 아니면 아무것도 안 한다. */
     default void openBook(int hand) {}

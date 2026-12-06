@@ -7,6 +7,19 @@ import org.bukkit.OfflinePlayer;
 public interface Player extends HumanEntity, org.bukkit.conversations.Conversable, OfflinePlayer, org.bukkit.plugin.messaging.PluginMessageRecipient,
         net.kyori.adventure.identity.Identified, net.kyori.adventure.bossbar.BossBarViewer {
 
+    /** 옛 이름 — {@link #setRespawnLocation(org.bukkit.Location)} 와 같다. */
+    @Deprecated
+    void setBedSpawnLocation(org.bukkit.Location location);
+
+    /** 옛 이름 — {@link #setRespawnLocation(org.bukkit.Location, boolean)} 와 같다. */
+    @Deprecated
+    void setBedSpawnLocation(org.bukkit.Location location, boolean force);
+
+    void setRespawnLocation(org.bukkit.Location location);
+
+    /** 리스폰 지점을 바꾼다(PlayerSpawnChangeEvent·PlayerSetSpawnEvent 까닭 PLUGIN). null 이면 지운다. force 면 침대·정박기가 없어도 그 칸에서 되살아난다. */
+    void setRespawnLocation(org.bukkit.Location location, boolean force);
+
     /** Paper: 이 플레이어 UUID 의 Adventure 신원. */
     @Override
     default net.kyori.adventure.identity.Identity identity() { return net.kyori.adventure.identity.Identity.identity(getUniqueId()); }

@@ -106,8 +106,8 @@ public class PlayerActor implements BlockActor {
     }
 
     @Override
-    public void setRespawnPosition(String dimension, Pos pos, float angle, boolean forced, boolean sendMessage) {
-        player.vitals().setRespawnPosition(dimension, pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()}, angle, forced, sendMessage);
+    public boolean setRespawnPosition(String dimension, Pos pos, float angle, boolean forced, boolean sendMessage, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause) {
+        return player.vitals().setRespawnPosition(dimension, pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()}, angle, forced, sendMessage, cause);
     }
 
     /** 블록 상호작용 거리 판정(Player.canInteractWithBlock): 블록 상자와 눈 사이 거리 < 사거리 + buffer. 크리에이티브 사거리 5.0. */

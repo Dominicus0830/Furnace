@@ -124,6 +124,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerLevelChange;
     private final EventBusImpl.Flag wPlayerAdvancementDone;
     private final EventBusImpl.Flag wPlayerBedEnter;
+    private final EventBusImpl.Flag wPlayerSpawnChange, wPlayerSetSpawn;
     private final EventBusImpl.Flag wPlayerBedLeave;
     private final EventBusImpl.Flag wProjectileHit;
     private final EventBusImpl.Flag wEntityTame;
@@ -210,6 +211,8 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerLevelChange = b.flag(PlayerLevelChangeEvent.class);
         wPlayerAdvancementDone = b.flag(PlayerAdvancementDoneEvent.class);
         wPlayerBedEnter = b.flag(PlayerBedEnterEvent.class);
+        wPlayerSpawnChange = b.flag(org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.class);
+        wPlayerSetSpawn = b.flag(org.domi.furnace.api.event.player.PlayerSetSpawnEvent.class);
         wPlayerBedLeave = b.flag(PlayerBedLeaveEvent.class);
         wProjectileHit = b.flag(ProjectileHitEvent.class);
         wEntityTame = b.flag(EntityTameEvent.class);
@@ -629,6 +632,24 @@ public final class PluginGameEvents implements GameEvents {
     public org.domi.furnace.api.text.Text playerAdvancementDone(Player p, String advancement, org.domi.furnace.api.text.Text message) {
         if (!wPlayerAdvancementDone.on()) return message;
         return bus().call(new PlayerAdvancementDoneEvent(host.player(p), advancement, message)).message();
+    }
+
+    @Override
+    public SpawnChange playerSetSpawn(Player p, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause, SpawnChange c) {
+        if (!wPlayerSpawnChange.on() && !wPlayerSetSpawn.on()) return c;
+        var who = host.player(p);
+        var loc = c.pos() == null ? null : new org.domi.furnace.api.world.Location(c.dimension(), c.pos()[0], c.pos()[1], c.pos()[2], c.angle(), 0.0F);
+        var first = bus().call(new org.domi.furnace.api.event.player.PlayerSpawnChangeEvent(who, loc, c.forced(),
+                cause == org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLAYER_RESPAWN
+                        ? org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.Cause.RESET
+                        : org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.Cause.valueOf(cause.name())));
+        var set = new org.domi.furnace.api.event.player.PlayerSetSpawnEvent(who, cause, first.newSpawn(), first.isForced(), c.notifyPlayer(), c.notification());
+        set.setCancelled(first.isCancelled());
+        bus().call(set);
+        if (set.isCancelled()) return null;
+        var l = set.location();
+        if (l == null) return new SpawnChange(null, null, 0.0F, false, false, null);
+        return new SpawnChange(l.world(), new int[] {l.blockX(), l.blockY(), l.blockZ()}, l.yaw(), set.isForced(), set.notifyPlayer(), set.notification());
     }
 
     @Override

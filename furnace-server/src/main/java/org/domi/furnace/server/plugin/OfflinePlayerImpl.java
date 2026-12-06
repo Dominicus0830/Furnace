@@ -149,6 +149,21 @@ final class OfflinePlayerImpl implements OfflinePlayer {
     }
 
     @Override
+    public SavedRespawn savedRespawnNow() {
+        org.domi.furnace.server.net.io.nbt.NbtCompound root;
+        try {
+            root = PlayerData.readRoot(core().world().worldDir(), id);
+        } catch (RuntimeException e) {
+            root = null;   // Paper getData: 읽지 못하면 없음
+        }
+        if (root == null || !root.contains("SpawnX") || !root.contains("SpawnY") || !root.contains("SpawnZ")) return null;
+        Object dim = root.tags().get("SpawnDimension");   // Paper: 있는데 읽지 못하면 오버월드
+        return new SavedRespawn(dim == null ? null : dim instanceof String d ? d : "minecraft:overworld",
+                root.tags().get("SpawnWorld") instanceof String w ? w : null,
+                root.getInt("SpawnX"), root.getInt("SpawnY"), root.getInt("SpawnZ"), root.getFloat("SpawnAngle"));
+    }
+
+    @Override
     public CompletableFuture<Boolean> editPersistentData(Consumer<PersistentDataContainer> edit) {
         java.util.Objects.requireNonNull(edit, "edit");
         Player p = online();

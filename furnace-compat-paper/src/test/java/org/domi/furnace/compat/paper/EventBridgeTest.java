@@ -114,6 +114,10 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerToggleSprintEvent.class, () -> new org.domi.furnace.api.event.player.PlayerToggleSprintEvent(p, true));
             fire.put(org.bukkit.event.player.PlayerToggleFlightEvent.class, () -> new org.domi.furnace.api.event.player.PlayerToggleFlightEvent(p, true));
             fire.put(org.bukkit.event.player.PlayerCommandPreprocessEvent.class, () -> new org.domi.furnace.api.event.player.PlayerCommandPreprocessEvent(p, "/list"));
+            fire.put(org.bukkit.event.player.PlayerSpawnChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSpawnChangeEvent(p,
+                    new org.domi.furnace.api.world.Location("minecraft:overworld", 1, 64, 2), false, org.domi.furnace.api.event.player.PlayerSpawnChangeEvent.Cause.PLUGIN));
+            fire.put(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSetSpawnEvent(p,
+                    org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLUGIN, null, false, false, null));
             fire.put(org.bukkit.event.player.PlayerLevelChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLevelChangeEvent(p, 1, 2));
             fire.put(org.bukkit.event.player.PlayerExpChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7));
             fire.put(org.bukkit.event.block.BlockBreakEvent.class, () -> new org.domi.furnace.api.event.block.BlockBreakEvent(w, new BlockPos(1, 64, 2), "minecraft:stone", p));

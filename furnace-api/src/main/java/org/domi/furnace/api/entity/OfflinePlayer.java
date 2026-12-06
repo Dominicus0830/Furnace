@@ -58,6 +58,15 @@ public interface OfflinePlayer {
     record PlayHistory(boolean saved, long firstPlayed, long lastPlayed, long lastLogin, long lastSeen) {}
 
     /**
+     * 저장 파일의 리스폰 지점(Paper CraftOfflinePlayer#getRespawnLocation 의 재료): SpawnX·SpawnY·SpawnZ 가 모두 있어야 하고, 없으면 null.
+     * dimension 은 SpawnDimension(없으면 null), worldName 은 옛 Bukkit SpawnWorld(없으면 null). 접속 중이어도 파일을 본다. **블로킹 IO.**
+     */
+    default SavedRespawn savedRespawnNow() { throw new UnsupportedOperationException("savedRespawnNow"); }
+
+    /** {@link #savedRespawnNow()} 결과. */
+    record SavedRespawn(String dimension, String worldName, int x, int y, int z, float angle) {}
+
+    /**
      * 영속 데이터를 고친다. 접속 중이면 그 플레이어를 가진 스레드에서 고치고, 아니면 파일을 읽고 고쳐 쓴다(이전 파일은 .dat_old).
      *
      * <p>데이터 파일이 없는 플레이어는 파일을 만들면 손상 파일이 되므로 만들지 않고 false 로 끝난다.
