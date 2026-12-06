@@ -261,4 +261,21 @@ class EntityType {
 
     @Override
     public String toString() { return "entity." + key.getNamespace() + "." + key.getPath(); }
+    /** 바닐라 getDescriptionId: "entity.minecraft.zombie"(바닐라는 처음 물을 때 만들어 둔다 — 값이 같아 매번 만든다). */
+    public String getDescriptionId() { return net.minecraft.Util.makeDescriptionId("entity", key); }
+    private volatile net.minecraft.network.chat.Component furnaceDescription;
+    /** 바닐라 getDescription: 번역 문구(처음 물을 때 한 번 만들어 같은 객체). */
+    public net.minecraft.network.chat.Component getDescription() {
+        var d = furnaceDescription;
+        if (d == null) furnaceDescription = d = net.minecraft.network.chat.Component.translatable(getDescriptionId());
+        return d;
+    }
+    private volatile net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> furnaceLootTable;
+    /** 바닐라 getDefaultLootTable: "minecraft:entities/zombie"(처음 물을 때 한 번 만들어 같은 객체). */
+    public net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> getDefaultLootTable() {
+        var t = furnaceLootTable;
+        if (t == null) furnaceLootTable = t = net.minecraft.resources.ResourceKey.create(
+                net.minecraft.resources.ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("loot_table")), key.withPrefix("entities/"));
+        return t;
+    }
 }
