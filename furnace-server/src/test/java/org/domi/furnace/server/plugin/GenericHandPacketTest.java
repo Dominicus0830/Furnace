@@ -40,6 +40,9 @@ class GenericHandPacketTest {
 
     @BeforeEach
     void setUp() {
+        // 레지스트리 번호(chat_type 등)는 전역 ItemContext 에서 읽는다 — 앞서 돈 시험이 데이터 팩(paper:raw 등)을 더한 표를 남겨도 바닐라 표로
+        org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
+                org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt")));
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         core = TestServers.core(tmp, sched);
         codec = core.plugins().packetsImpl().codec();

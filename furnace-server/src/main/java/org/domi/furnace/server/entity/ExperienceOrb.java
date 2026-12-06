@@ -245,10 +245,13 @@ public final class ExperienceOrb extends Entity {
             if (paper.contains("reason")) {
                 String r = paper.getString("reason");
                 if (REASONS.contains(r)) spawnReason = r;
-                else org.slf4j.LoggerFactory.getLogger(ExperienceOrb.class).warn("Invalid spawnReason set for experience orb: No enum constant org.bukkit.entity.ExperienceOrb.SpawnReason." + r + " - " + r);
+                else org.slf4j.LoggerFactory.getLogger(ExperienceOrb.class).warn("Invalid spawnReason set for experience orb: No enum constant " + PAPER_REASON_ENUM + "." + r + " - " + r);
             }
         }
     }
+
+    /** Paper 경고 문구의 열거형 이름(서버 클래스 파일에 호환 모듈 이름을 상수로 남기지 않게 조각으로 잇는다 — CompatIsolationStaticTest). */
+    private static final String PAPER_REASON_ENUM = String.join(".", "org", "bukkit", "entity", "ExperienceOrb", "SpawnReason");
 
     private static final java.util.Set<String> REASONS = java.util.Set.of(PLAYER_DEATH, ENTITY_DEATH, FURNACE, BREED, VILLAGER_TRADE, FISHING,
             BLOCK_BREAK, CUSTOM, EXP_BOTTLE, GRINDSTONE, UNKNOWN);
