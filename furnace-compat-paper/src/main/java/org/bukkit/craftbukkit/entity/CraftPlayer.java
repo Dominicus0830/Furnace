@@ -240,6 +240,91 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public void resetCooldown() { handle.resetAttackStrength(); }
 
     @Override
+    public GameMode getPreviousGameMode() { return handle.previousGameMode().map(m -> GameMode.getByValue(m.id())).orElse(null); }
+
+    @Override
+    public String getClientBrandName() { return handle.clientBrand(); }
+
+    @Override
+    public boolean hasSeenWinScreen() { return handle.seenCredits(); }
+
+    @Override
+    public void setHasSeenWinScreen(boolean hasSeenWinScreen) { handle.setSeenCredits(hasSeenWinScreen); }
+
+    @Override
+    public int getWardenWarningCooldown() { return handle.wardenWarningCooldown(); }
+
+    @Override
+    public void setWardenWarningCooldown(int cooldown) { handle.setWardenWarningCooldown(Math.max(cooldown, 0)); }
+
+    @Override
+    public int getWardenTimeSinceLastWarning() { return handle.wardenTicksSinceLastWarning(); }
+
+    @Override
+    public void setWardenTimeSinceLastWarning(int time) { handle.setWardenTicksSinceLastWarning(time); }
+
+    @Override
+    public int getWardenWarningLevel() { return handle.wardenWarningLevel(); }
+
+    @Override
+    public void setWardenWarningLevel(int warningLevel) { handle.setWardenWarningLevel(warningLevel); }
+
+    @Override
+    public void increaseWardenWarningLevel() { handle.increaseWardenWarningLevel(); }
+
+    /** Paper: 게임 이벤트 WIN_GAME(1) — 접속이 끊겼으면 아무것도 안 한다. */
+    @Override
+    public void showWinScreen() { if (handle.isOnline()) handle.sendGameEvent(4, 1.0F); }
+
+    @Override
+    public void showDemoScreen() { if (handle.isOnline()) handle.sendGameEvent(5, 0.0F); }
+
+    @Override
+    public void showElderGuardian(boolean silent) { if (handle.isOnline()) handle.sendGameEvent(10, silent ? 0.0F : 1.0F); }
+
+    @Override
+    public java.time.Duration getIdleDuration() { return java.time.Duration.ofMillis(System.currentTimeMillis() - handle.lastActionTime()); }
+
+    @Override
+    public void resetIdleDuration() { handle.resetLastActionTime(); }
+
+    @Override
+    public boolean isAllowingServerListings() { return handle.allowsServerListings(); }
+
+    @Override
+    public org.bukkit.Location getCompassTarget() { return handle.compassTarget().map(Compat::location).orElse(null); }
+
+    @Override
+    public void setCompassTarget(org.bukkit.Location loc) {
+        if (loc == null) throw new IllegalArgumentException("Location cannot be null");
+        if (!handle.isOnline()) return;
+        handle.sendCompassTarget(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), loc.getYaw());
+    }
+
+    @Override
+    public net.kyori.adventure.util.TriState hasFlyingFallDamage() { return net.kyori.adventure.util.TriState.byBoolean(handle.flyingFallDamage()); }
+
+    @Override
+    public void setFlyingFallDamage(net.kyori.adventure.util.TriState flyingFallDamage) {
+        if (flyingFallDamage == null) throw new NullPointerException("flyingFallDamage");
+        handle.setFlyingFallDamage(flyingFallDamage.toBoolean());
+    }
+
+    @Override
+    public void sendHealthUpdate() { handle.sendHealthUpdate((float) getHealth(), handle.foodLevel(), handle.saturation()); }
+
+    @Override
+    public void sendHealthUpdate(double health, int foodLevel, float saturation) { handle.sendHealthUpdate((float) health, foodLevel, saturation); }
+
+    @Override
+    public void sendExperienceChange(float progress, int level) {
+        if (!(progress >= 0.0 && progress <= 1.0)) throw new IllegalArgumentException("Experience progress must be between 0.0 and 1.0 (" + progress + ")");
+        if (level < 0) throw new IllegalArgumentException("Experience level must not be negative (" + level + ")");
+        if (!handle.isOnline()) return;
+        handle.sendExperience(progress, getTotalExperience(), level);
+    }
+
+    @Override
     public void kick() { kick(net.kyori.adventure.text.Component.translatable("multiplayer.disconnect.kicked")); }
 
     /** Paper kick(Component)(NMS shim 5e-3 — Axiom 이 쓴다): Adventure 글을 JSON 으로 옮겨 그대로 이유로 보낸다. */

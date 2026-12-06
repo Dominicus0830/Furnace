@@ -204,6 +204,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public GameMode gameMode() { return GameMode.byId(p.gameMode().id()); }
 
+    @Override
+    public java.util.Optional<GameMode> previousGameMode() {
+        var prev = p.vitals().previousGameMode();
+        return prev == null ? java.util.Optional.empty() : java.util.Optional.of(GameMode.byId(prev.id()));
+    }
+
     /** 웅크리기 키 상태(volatile — 연결 스레드가 쓴다). 바닐라 ServerPlayer.isShiftKeyDown. */
     @Override
     public boolean isSneaking() { return p.sneaking(); }
@@ -362,6 +368,66 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         }
         p.vitals().setLastDeath(at.world(), new int[] {(int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())});
     }
+
+    @Override
+    public boolean seenCredits() { return p.seenCredits; }
+
+    @Override
+    public void setSeenCredits(boolean seen) { p.seenCredits = seen; }
+
+    @Override
+    public int wardenWarningCooldown() { return p.wardenSpawnTracker().cooldownTicks(); }
+
+    @Override
+    public void setWardenWarningCooldown(int ticks) { p.wardenSpawnTracker().cooldownTicks(ticks); }
+
+    @Override
+    public int wardenTicksSinceLastWarning() { return p.wardenSpawnTracker().ticksSinceLastWarning(); }
+
+    @Override
+    public void setWardenTicksSinceLastWarning(int ticks) { p.wardenSpawnTracker().ticksSinceLastWarning(ticks); }
+
+    @Override
+    public int wardenWarningLevel() { return p.wardenSpawnTracker().getWarningLevel(); }
+
+    @Override
+    public void setWardenWarningLevel(int level) { p.wardenSpawnTracker().setWarningLevel(level); }
+
+    @Override
+    public void increaseWardenWarningLevel() { p.wardenSpawnTracker().increaseWarningLevel(); }
+
+    @Override
+    public void sendGameEvent(int event, float value) { p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(event, value)); }
+
+    @Override
+    public long lastActionTime() { return p.lastActionTime(); }
+
+    @Override
+    public void resetLastActionTime() { p.resetLastActionTime(); }
+
+    @Override
+    public boolean allowsServerListings() { return p.allowsListing(); }
+
+    @Override
+    public java.util.Optional<Location> compassTarget() {
+        var t = p.compassTarget();
+        return t == null ? java.util.Optional.empty() : java.util.Optional.of(new Location(t.dimension(), t.x(), t.y(), t.z()));
+    }
+
+    @Override
+    public void sendCompassTarget(int x, int y, int z, float angle) { p.send(new org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition(x, y, z, angle)); }
+
+    @Override
+    public Boolean flyingFallDamage() { return p.vitals().flyingFallDamage(); }
+
+    @Override
+    public void setFlyingFallDamage(Boolean value) { p.vitals().setFlyingFallDamage(value); }
+
+    @Override
+    public void sendHealthUpdate(float health, int food, float saturation) { p.send(new org.domi.furnace.server.net.protocol.play.SetHealth(health, food, saturation)); }
+
+    @Override
+    public void sendExperience(float progress, int total, int level) { p.send(new org.domi.furnace.server.net.protocol.play.SetExperience(progress, level, total)); }
 
     @Override
     public boolean usingItem() { return p.usingHand >= 0; }

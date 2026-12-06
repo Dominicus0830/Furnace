@@ -4989,6 +4989,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // Player.send 로 나가는 것과 같은 ViewRewriter 이고, 차원 이름도 여기서 LoginPlay·Respawn 을 지나며 알게 된다.
         Player view = player != null ? player : joining;
         if (view != null) {
+            view.observeOutgoing(packet);
             Object out = view.viewRewriter().rewrite(view, packet);
             if (out != packet) {
                 if (out instanceof Packet[] many) {

@@ -112,6 +112,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     GameMode gameMode();
 
+    /** 바로 전 게임 모드(바닐라 previousPlayerGameType — 바뀐 적 없으면 빈 값). */
+    default java.util.Optional<GameMode> previousGameMode() { throw new UnsupportedOperationException("previousGameMode"); }
+
     /** 웅크리기 키를 누르고 있는가(바닐라 isShiftKeyDown). 클라이언트 player_command 로 바뀌며 자세 CROUCHING 과는 다르다. 아무 스레드. */
     default boolean isSneaking() { return false; }
 
@@ -235,6 +238,57 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /** null 이면 지운다. 좌표는 칸으로 내림. */
     default void setLastDeathLocation(org.domi.furnace.api.world.Location at) { throw new UnsupportedOperationException("setLastDeathLocation"); }
+
+    /** 엔드 크레딧을 본 적 있는가(바닐라 seenCredits — 저장). */
+    default boolean seenCredits() { throw new UnsupportedOperationException("seenCredits"); }
+
+    default void setSeenCredits(boolean seen) { throw new UnsupportedOperationException("setSeenCredits"); }
+
+    /** 워든 경고 추적(바닐라 WardenSpawnTracker): 단계 증가 대기 틱. */
+    default int wardenWarningCooldown() { throw new UnsupportedOperationException("wardenWarningCooldown"); }
+
+    default void setWardenWarningCooldown(int ticks) { throw new UnsupportedOperationException("setWardenWarningCooldown"); }
+
+    default int wardenTicksSinceLastWarning() { throw new UnsupportedOperationException("wardenTicksSinceLastWarning"); }
+
+    default void setWardenTicksSinceLastWarning(int ticks) { throw new UnsupportedOperationException("setWardenTicksSinceLastWarning"); }
+
+    /** 0~4. */
+    default int wardenWarningLevel() { throw new UnsupportedOperationException("wardenWarningLevel"); }
+
+    /** 0~4 로 자른다(바닐라 setWarningLevel). */
+    default void setWardenWarningLevel(int level) { throw new UnsupportedOperationException("setWardenWarningLevel"); }
+
+    /** 바닐라 increaseWarningLevel: 대기 0 이면 단계 +1, 경고 뒤 틱 0, 대기 200. */
+    default void increaseWardenWarningLevel() { throw new UnsupportedOperationException("increaseWardenWarningLevel"); }
+
+    /** 게임 이벤트 패킷 하나를 이 플레이어에게(event 번호·값은 바닐라 ClientboundGameEventPacket). */
+    default void sendGameEvent(int event, float value) { throw new UnsupportedOperationException("sendGameEvent"); }
+
+    /** 마지막 행동(명령·채팅·사용·클릭 등) 시각(ms, System.currentTimeMillis 기준 — 바닐라 lastActionTime). */
+    default long lastActionTime() { throw new UnsupportedOperationException("lastActionTime"); }
+
+    default void resetLastActionTime() { throw new UnsupportedOperationException("resetLastActionTime"); }
+
+    /** 클라이언트가 서버 목록 표시를 허락했는가(client_information). */
+    default boolean allowsServerListings() { throw new UnsupportedOperationException("allowsServerListings"); }
+
+    /** 마지막으로 보낸 기본 스폰 위치(Paper compassTarget — 칸 좌표, 월드는 그때 차원). 아직 없으면 빈 값. */
+    default java.util.Optional<org.domi.furnace.api.world.Location> compassTarget() { throw new UnsupportedOperationException("compassTarget"); }
+
+    /** 기본 스폰 위치 패킷을 보낸다(나침반이 가리키는 곳 — 서버 스폰은 그대로). 좌표는 칸으로 내림, 각도는 yaw. */
+    default void sendCompassTarget(int x, int y, int z, float angle) { throw new UnsupportedOperationException("sendCompassTarget"); }
+
+    /** Paper flyingFallDamage: null(정하지 않음 — 비행 가능이면 낙하 피해 없음), true(있음), false(없음). */
+    default Boolean flyingFallDamage() { throw new UnsupportedOperationException("flyingFallDamage"); }
+
+    default void setFlyingFallDamage(Boolean value) { throw new UnsupportedOperationException("setFlyingFallDamage"); }
+
+    /** 체력 패킷을 지금 값으로 다시 보낸다(바닐라 ClientboundSetHealthPacket). */
+    default void sendHealthUpdate(float health, int food, float saturation) { throw new UnsupportedOperationException("sendHealthUpdate"); }
+
+    /** 경험치 패킷만 보낸다(서버 값은 그대로 — 다음에 바뀌면 덮인다). */
+    default void sendExperience(float progress, int total, int level) { throw new UnsupportedOperationException("sendExperience"); }
 
     boolean isDead();
 

@@ -191,6 +191,71 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 공격 충전을 0 으로(바닐라 resetAttackStrengthTicker). */
     void resetCooldown();
 
+    /** 바로 전 게임 모드(없으면 null). */
+    org.bukkit.GameMode getPreviousGameMode();
+
+    /** 클라이언트 브랜드(minecraft:brand — 아직 안 보냈으면 null). */
+    String getClientBrandName();
+
+    boolean hasSeenWinScreen();
+
+    void setHasSeenWinScreen(boolean hasSeenWinScreen);
+
+    int getWardenWarningCooldown();
+
+    /** 음수는 0. */
+    void setWardenWarningCooldown(int cooldown);
+
+    int getWardenTimeSinceLastWarning();
+
+    void setWardenTimeSinceLastWarning(int time);
+
+    int getWardenWarningLevel();
+
+    void setWardenWarningLevel(int warningLevel);
+
+    void increaseWardenWarningLevel();
+
+    /** 엔드 크레딧 화면을 띄운다. */
+    void showWinScreen();
+
+    /** 체험판 안내 화면을 띄운다. */
+    void showDemoScreen();
+
+    /** 엘더 가디언 저주 효과(소리 포함). */
+    default void showElderGuardian() { showElderGuardian(false); }
+
+    void showElderGuardian(boolean silent);
+
+    /** 마지막 행동 뒤 지난 시간(바닐라 lastActionTime). */
+    java.time.Duration getIdleDuration();
+
+    void resetIdleDuration();
+
+    boolean isAllowingServerListings();
+
+    /** 마지막으로 보낸 기본 스폰 위치(나침반이 가리키는 곳). */
+    org.bukkit.Location getCompassTarget();
+
+    /** 기본 스폰 위치 패킷만 보낸다(서버 스폰은 그대로). null 이면 IllegalArgumentException. */
+    void setCompassTarget(org.bukkit.Location loc);
+
+    /** Paper: 비행 가능일 때 낙하 피해(NOT_SET 이면 없음). */
+    net.kyori.adventure.util.TriState hasFlyingFallDamage();
+
+    void setFlyingFallDamage(net.kyori.adventure.util.TriState flyingFallDamage);
+
+    /** 체력·허기·포화 패킷을 지금 값으로 다시 보낸다. */
+    void sendHealthUpdate();
+
+    /** 체력 패킷만 보낸다(서버 값은 그대로). */
+    void sendHealthUpdate(double health, int foodLevel, float saturation);
+
+    /** 경험치 패킷만 보낸다(레벨은 지금 값). */
+    default void sendExperienceChange(float progress) { sendExperienceChange(progress, getLevel()); }
+
+    void sendExperienceChange(float progress, int level);
+
     /** 이 플레이어가 명령을 친 것처럼 실행한다. Furnace 는 결과를 알려 주지 않아 실행을 맡기면 true. */
     boolean performCommand(String command);
 

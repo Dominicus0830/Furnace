@@ -507,6 +507,13 @@ public final class PlayerVitals {
 
     public synchronized float exhaustion() { return food.exhaustionLevel(); }
 
+    /** Paper Player.flyingFallDamage(TriState — null 은 NOT_SET, 저장 안 함). */
+    private Boolean flyingFallDamage;
+
+    public synchronized Boolean flyingFallDamage() { return flyingFallDamage; }
+
+    public synchronized void setFlyingFallDamage(Boolean v) { flyingFallDamage = v; }
+
     /** Paper setSaturation·setExhaustion·회복 주기: FoodData 필드 그대로(범위 검사 없음 — Paper 와 같다). */
     public synchronized void setSaturation(float v) { food.saturationLevel(v); }
 
@@ -1486,7 +1493,7 @@ public final class PlayerVitals {
 
     /** Player/ServerPlayer.causeFallDamage + LivingEntity.calculateFallDamage: 비행 가능이면 0, 충격 높이 규칙, 점프 강화로 안전 거리가 는다. */
     private float fallDamage(float distance, float multiplier) {
-        if (abilities.mayfly) return 0;
+        if (abilities.mayfly && !Boolean.TRUE.equals(flyingFallDamage)) return 0;   // Paper: flyingFallDamage 가 참이면 비행 가능이어도 피해
         // Player.causeFallDamage: 충격 높이 규칙보다 먼저, 잘리지 않은 낙하 거리로(비행 가능이면 안 오른다)
         if (distance >= 2.0f) queueStat("minecraft:fall_one_cm", (int) Math.round((double) distance * 100.0));
         boolean impulse = false;

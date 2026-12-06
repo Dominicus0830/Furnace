@@ -881,7 +881,20 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     /** 이벤트 루프에서: 변장을 거쳐 쓴다. 쓴 패킷 수(취소·변장으로 안 보내면 0). */
+    /** Paper ServerPlayer.compassTarget: 마지막으로 보낸 기본 스폰 위치 패킷의 칸(그때 플레이어 차원). 아직 없으면 null. */
+    public record CompassTarget(String dimension, int x, int y, int z) {}
+
+    private volatile CompassTarget compassTarget;
+
+    public CompassTarget compassTarget() { return compassTarget; }
+
+    /** 나가는 패킷을 본다(Paper ServerCommonPacketListenerImpl.send 의 기본 스폰 위치 → compassTarget). 연결 처리기의 직접 쓰기도 부른다. */
+    public void observeOutgoing(Packet packet) {
+        if (packet instanceof org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition s) compassTarget = new CompassTarget(dimension(), s.x(), s.y(), s.z());
+    }
+
     private int writeViewed(Packet packet) {
+        observeOutgoing(packet);
         Object view = viewRewriter.rewrite(this, packet);   // 플레이어별 변장(규칙이 없으면 그대로)
         if (view == packet) return writeOne(packet) ? 1 : 0;
         if (view instanceof Packet[] many) {
