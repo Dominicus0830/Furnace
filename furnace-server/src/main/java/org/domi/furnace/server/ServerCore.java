@@ -1393,6 +1393,14 @@ public final class ServerCore {
         for (Player p : players()) p.send(pkt);
     }
 
+    private volatile int port = -1;
+
+    /** 바닐라 DedicatedServer.getPort: 받는 포트(--port 가 있으면 그 값, 아니면 server-port). */
+    public int port() { int p = port; return p >= 0 ? p : settings.get().serverPort; }
+
+    /** 기동 때 정한 포트(FurnaceMain). */
+    public void port(int port) { this.port = port; }
+
     /** 바닐라 MinecraftServer.getDefaultGameType: level.dat 의 GameType. */
     public org.domi.furnace.server.world.GameMode defaultGameMode() { return levelData.gameType; }
 

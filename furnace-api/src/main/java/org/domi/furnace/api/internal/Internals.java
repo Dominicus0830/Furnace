@@ -71,6 +71,31 @@ public interface Internals {
      */
     default int autosavePeriodTicks() { return 6000; }
 
+    /**
+     * <b>호환 어댑터 전용</b>: server.properties 와 서버 실행 값(Paper CraftServer 의 설정 조회 자리). 부를 때마다 지금 값을 뜬다. 불안정.
+     */
+    default ServerSettings serverSettings() { throw new UnsupportedOperationException("serverSettings"); }
+
+    /** <b>호환 어댑터 전용</b>: 플레이어 잠수 시간(분, 0 = 끔) — /setidletimeout 과 같이 server.properties 에 쓴다. */
+    default void setIdleTimeout(int minutes) { throw new UnsupportedOperationException("setIdleTimeout"); }
+
+    /** <b>호환 어댑터 전용</b>: 기본 게임 모드("survival"·"creative"·"adventure"·"spectator") — /defaultgamemode 와 같은 저장 값. */
+    default void setDefaultGameMode(String mode) { throw new UnsupportedOperationException("setDefaultGameMode"); }
+
+    /**
+     * {@link #serverSettings} 의 답. port 는 서버가 받는 포트(--port 가 있으면 그 값), levelType 은 server.properties 원문,
+     * idleTimeout 은 분, resourcePack 은 server.properties 의 서버 리소스 팩(없으면 null), defaultGameMode 는 소문자 이름,
+     * pluginsDirectory 는 플러그인 jar 폴더.
+     */
+    record ServerSettings(int port, String ip, String levelType, int maxWorldSize, boolean allowNether, boolean allowFlight, boolean hardcore,
+                          boolean enforceWhitelist, int idleTimeout, int spawnProtection, boolean logIps, boolean enforceSecureProfile,
+                          boolean acceptsTransfers, boolean hideOnlinePlayers, int maxChainedNeighborUpdates, ResourcePack resourcePack,
+                          java.util.List<String> initialEnabledPacks, java.util.List<String> initialDisabledPacks, String defaultGameMode,
+                          java.nio.file.Path pluginsDirectory) {}
+
+    /** 서버 리소스 팩. prompt 는 JSON 글(없으면 null). */
+    record ResourcePack(String url, String hash, boolean required, String prompt) {}
+
     /** Paper 전역 설정(GlobalConfiguration)에 비치는 서버 설정 값(furnace.properties). */
     default ServerGlobals serverGlobals() { return ServerGlobals.DEFAULT; }
 

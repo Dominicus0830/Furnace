@@ -219,4 +219,142 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     /** 이름으로 점수판 기준(모르는 이름은 dummy 처럼 동작). */
     org.bukkit.scoreboard.Criteria getScoreboardCriteria(String name);
+
+    // ---- 서버 설정 조회(Paper CraftServer — server.properties·실행 값)
+
+    /** 받는 포트(--port 가 있으면 그 값). */
+    int getPort();
+
+    /** server.properties server-ip(비면 ""). */
+    String getIp();
+
+    /** server.properties level-type(정규화한 값, 예 "minecraft:normal"). */
+    String getWorldType();
+
+    /** 기본 월드(오버월드) 생성 설정의 구조물 생성. */
+    boolean getGenerateStructures();
+
+    int getMaxWorldSize();
+
+    /** Furnace 는 엔드를 끄는 설정이 없다 — 늘 true(Paper bukkit.yml settings.allow-end 기본값). */
+    boolean getAllowEnd();
+
+    boolean getAllowNether();
+
+    boolean getAllowFlight();
+
+    boolean isHardcore();
+
+    boolean hasWhitelist();
+
+    void setWhitelist(boolean value);
+
+    boolean isWhitelistEnforced();
+
+    /** 잠수 추방 시간(분, 0 = 끔). */
+    int getIdleTimeout();
+
+    void setIdleTimeout(int threshold);
+
+    /** server.properties spawn-protection. */
+    int getSpawnRadius();
+
+    /** Paper 는 bukkit.yml settings.spawn-radius 에만 쓰고 getSpawnRadius 는 바뀌지 않는다 — Furnace 도 같은 결과(아무것도 바꾸지 않음). */
+    void setSpawnRadius(int value);
+
+    GameMode getDefaultGameMode();
+
+    void setDefaultGameMode(GameMode mode);
+
+    boolean isLoggingIPs();
+
+    boolean isEnforcingSecureProfiles();
+
+    boolean isAcceptingTransfers();
+
+    boolean getHideOnlinePlayers();
+
+    int getMaxChainedNeighborUpdates();
+
+    /** 월드 폴더들이 있는 폴더(기본 월드 폴더의 부모). */
+    java.io.File getWorldContainer();
+
+    /** 플러그인 jar 폴더. */
+    java.io.File getPluginsFolder();
+
+    /** 서버 리소스 팩 주소(없으면 ""). */
+    String getResourcePack();
+
+    /** 서버 리소스 팩 SHA-1(대문자, 없으면 ""). */
+    String getResourcePackHash();
+
+    /** 서버 리소스 팩 안내 글(§ 서식, 없으면 ""). */
+    String getResourcePackPrompt();
+
+    boolean isResourcePackRequired();
+
+    List<String> getInitialEnabledPacks();
+
+    List<String> getInitialDisabledPacks();
+
+    boolean isStopping();
+
+    /** 최근 1분·5분·15분 TPS(활성 region 평균, 아직 잴 수 없으면 20). */
+    double[] getTPS();
+
+    net.kyori.adventure.text.Component motd();
+
+    /** 권한 없음 메시지(§ 서식). */
+    String getPermissionMessage();
+
+    net.kyori.adventure.text.Component permissionMessage();
+
+    int getMonsterSpawnLimit();
+
+    int getAnimalSpawnLimit();
+
+    int getWaterAnimalSpawnLimit();
+
+    int getWaterAmbientSpawnLimit();
+
+    int getWaterUndergroundCreatureSpawnLimit();
+
+    int getAmbientSpawnLimit();
+
+    int getTicksPerAnimalSpawns();
+
+    int getTicksPerMonsterSpawns();
+
+    int getTicksPerWaterSpawns();
+
+    int getTicksPerWaterAmbientSpawns();
+
+    int getTicksPerWaterUndergroundCreatureSpawns();
+
+    int getTicksPerAmbientSpawns();
+
+    // ---- 이름 키로 월드 찾기·지역 소유(Paper·Folia API)
+
+    /** 차원 키(예 minecraft:overworld)로 월드. */
+    default World getWorld(NamespacedKey worldKey) { return getWorld((net.kyori.adventure.key.Key) worldKey); }
+
+    World getWorld(net.kyori.adventure.key.Key worldKey);
+
+    /** 지금 스레드가 그 위치의 청크를 가진 region 스레드인가(전역 빌림 구간이면 빌려 본다). */
+    boolean isOwnedByCurrentRegion(Location location);
+
+    /** squareRadiusChunks 안의 청크를 모두 가졌는가. */
+    boolean isOwnedByCurrentRegion(Location location, int squareRadiusChunks);
+
+    default boolean isOwnedByCurrentRegion(org.bukkit.block.Block block) { return isOwnedByCurrentRegion(block.getLocation()); }
+
+    boolean isOwnedByCurrentRegion(World world, int chunkX, int chunkZ);
+
+    boolean isOwnedByCurrentRegion(World world, int chunkX, int chunkZ, int squareRadiusChunks);
+
+    boolean isOwnedByCurrentRegion(World world, io.papermc.paper.math.Position position);
+
+    boolean isOwnedByCurrentRegion(World world, io.papermc.paper.math.Position position, int squareRadiusChunks);
+
+    boolean isOwnedByCurrentRegion(org.bukkit.entity.Entity entity);
 }

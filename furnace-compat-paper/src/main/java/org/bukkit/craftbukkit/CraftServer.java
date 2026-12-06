@@ -667,4 +667,234 @@ public final class CraftServer implements Server {
 
     @Override
     public int getCurrentTick() { return (int) Compat.furnace().currentTick(); }
+
+    // ---- 서버 설정 조회(Paper CraftServer — server.properties·실행 값)
+
+    private static org.domi.furnace.api.internal.Internals.ServerSettings settings() { return org.domi.furnace.api.internal.Internals.get().serverSettings(); }
+
+    @Override
+    public int getPort() { return settings().port(); }
+
+    @Override
+    public String getIp() { return settings().ip(); }
+
+    @Override
+    public String getWorldType() { return settings().levelType(); }
+
+    /** Paper: 오버월드 WorldData.worldGenOptions().generateStructures(). */
+    @Override
+    public boolean getGenerateStructures() {
+        var w = f().world("minecraft:overworld");
+        return w != null && w.generatesStructures();
+    }
+
+    @Override
+    public int getMaxWorldSize() { return settings().maxWorldSize(); }
+
+    @Override
+    public boolean getAllowEnd() { return true; }
+
+    @Override
+    public boolean getAllowNether() { return settings().allowNether(); }
+
+    @Override
+    public boolean getAllowFlight() { return settings().allowFlight(); }
+
+    @Override
+    public boolean isHardcore() { return settings().hardcore(); }
+
+    @Override
+    public boolean hasWhitelist() { return f().access().isWhitelistEnabled(); }
+
+    @Override
+    public void setWhitelist(boolean value) { f().access().setWhitelistEnabled(value); }
+
+    @Override
+    public boolean isWhitelistEnforced() { return settings().enforceWhitelist(); }
+
+    @Override
+    public int getIdleTimeout() { return settings().idleTimeout(); }
+
+    @Override
+    public void setIdleTimeout(int threshold) { org.domi.furnace.api.internal.Internals.get().setIdleTimeout(threshold); }
+
+    @Override
+    public int getSpawnRadius() { return settings().spawnProtection(); }
+
+    @Override
+    public void setSpawnRadius(int value) {}
+
+    @Override
+    public org.bukkit.GameMode getDefaultGameMode() {
+        return switch (settings().defaultGameMode()) {
+            case "creative" -> org.bukkit.GameMode.CREATIVE;
+            case "adventure" -> org.bukkit.GameMode.ADVENTURE;
+            case "spectator" -> org.bukkit.GameMode.SPECTATOR;
+            default -> org.bukkit.GameMode.SURVIVAL;
+        };
+    }
+
+    @Override
+    public void setDefaultGameMode(org.bukkit.GameMode mode) {
+        com.google.common.base.Preconditions.checkArgument(mode != null, "GameMode cannot be null");
+        org.domi.furnace.api.internal.Internals.get().setDefaultGameMode(mode.name().toLowerCase(Locale.ROOT));
+    }
+
+    @Override
+    public boolean isLoggingIPs() { return settings().logIps(); }
+
+    @Override
+    public boolean isEnforcingSecureProfiles() { return settings().enforceSecureProfile(); }
+
+    @Override
+    public boolean isAcceptingTransfers() { return settings().acceptsTransfers(); }
+
+    @Override
+    public boolean getHideOnlinePlayers() { return settings().hideOnlinePlayers(); }
+
+    @Override
+    public int getMaxChainedNeighborUpdates() { return settings().maxChainedNeighborUpdates(); }
+
+    /** Paper: 오버월드 차원 폴더의 부모. */
+    @Override
+    public java.io.File getWorldContainer() {
+        var w = f().world("minecraft:overworld");
+        java.nio.file.Path dir = w != null ? w.folder() : org.domi.furnace.api.internal.Internals.get().serverDirectory().resolve("world");
+        java.nio.file.Path parent = dir.toAbsolutePath().getParent();
+        return (parent != null ? parent : dir.toAbsolutePath()).toFile();
+    }
+
+    @Override
+    public java.io.File getPluginsFolder() { return settings().pluginsDirectory().toFile(); }
+
+    @Override
+    public String getResourcePack() { var p = settings().resourcePack(); return p == null ? "" : p.url(); }
+
+    @Override
+    public String getResourcePackHash() { var p = settings().resourcePack(); return p == null ? "" : p.hash().toUpperCase(Locale.ROOT); }
+
+    /** Paper: 안내 글 Component 를 CraftChatMessage.fromComponent(§ 서식)로. */
+    @Override
+    public String getResourcePackPrompt() {
+        var p = settings().resourcePack();
+        if (p == null || p.prompt() == null) return "";
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()
+                .serialize(net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(p.prompt()));
+    }
+
+    @Override
+    public boolean isResourcePackRequired() { var p = settings().resourcePack(); return p != null && p.required(); }
+
+    @Override
+    public List<String> getInitialEnabledPacks() { return java.util.Collections.unmodifiableList(settings().initialEnabledPacks()); }
+
+    @Override
+    public List<String> getInitialDisabledPacks() { return java.util.Collections.unmodifiableList(settings().initialDisabledPacks()); }
+
+    @Override
+    public boolean isStopping() { return f().isStopping(); }
+
+    /** Paper tps1·tps5·tps15(처음엔 20). Furnace 는 활성 region 평균 — 아직 잴 수 없으면 20. */
+    @Override
+    public double[] getTPS() {
+        double[] t = f().tps().oneFiveFifteen();
+        for (int i = 0; i < t.length; i++) if (Double.isNaN(t[i])) t[i] = 20.0;
+        return t;
+    }
+
+    @Override
+    public net.kyori.adventure.text.Component motd() { return org.domi.furnace.compat.paper.AdventureBridge.component(f().motd()); }
+
+    /** Paper: messages.no-permission 을 &amp; 서식으로. */
+    @Override
+    public String getPermissionMessage() {
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand().serialize(permissionMessage());
+    }
+
+    @Override
+    public net.kyori.adventure.text.Component permissionMessage() { return io.papermc.paper.configuration.GlobalConfiguration.get().messages.noPermission; }
+
+    // Furnace 는 bukkit.yml spawn-limits·ticks-per 가 없고 바닐라 몹 분류 한도·주기로 스폰한다 — Paper 기본값과 같다.
+    @Override
+    public int getMonsterSpawnLimit() { return 70; }
+
+    @Override
+    public int getAnimalSpawnLimit() { return 10; }
+
+    @Override
+    public int getWaterAnimalSpawnLimit() { return 5; }
+
+    @Override
+    public int getWaterAmbientSpawnLimit() { return 20; }
+
+    @Override
+    public int getWaterUndergroundCreatureSpawnLimit() { return 5; }
+
+    @Override
+    public int getAmbientSpawnLimit() { return 15; }
+
+    @Override
+    public int getTicksPerAnimalSpawns() { return 400; }
+
+    @Override
+    public int getTicksPerMonsterSpawns() { return 1; }
+
+    @Override
+    public int getTicksPerWaterSpawns() { return 1; }
+
+    @Override
+    public int getTicksPerWaterAmbientSpawns() { return 1; }
+
+    @Override
+    public int getTicksPerWaterUndergroundCreatureSpawns() { return 1; }
+
+    @Override
+    public int getTicksPerAmbientSpawns() { return 1; }
+
+    // ---- 이름 키로 월드 찾기·지역 소유
+
+    /** Paper: 그 차원 키의 레벨이 없으면 null. */
+    @Override
+    public World getWorld(net.kyori.adventure.key.Key worldKey) {
+        var w = f().world(worldKey.asString());
+        return w == null || !Compat.worldVisible(w.dimension()) ? null : Compat.world(w);
+    }
+
+    /** Folia TickThread.isTickThreadFor(레벨, 청크, 반경): 반경 안 청크를 모두 이 스레드가 가졌는가. */
+    private static boolean owns(World world, int chunkX, int chunkZ, int radius) {
+        var w = ((CraftWorld) world).furnaceHandle();
+        var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
+        for (int x = chunkX - radius; x <= chunkX + radius; x++) {
+            for (int z = chunkZ - radius; z <= chunkZ + radius; z++) if (!b.ownsChunk(w, x, z)) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(org.bukkit.Location location) { return owns(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4, 0); }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(org.bukkit.Location location, int squareRadiusChunks) {
+        return owns(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4, squareRadiusChunks);
+    }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(World world, int chunkX, int chunkZ) { return owns(world, chunkX, chunkZ, 0); }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(World world, int chunkX, int chunkZ, int squareRadiusChunks) { return owns(world, chunkX, chunkZ, squareRadiusChunks); }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(World world, io.papermc.paper.math.Position position) { return owns(world, position.blockX() >> 4, position.blockZ() >> 4, 0); }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(World world, io.papermc.paper.math.Position position, int squareRadiusChunks) {
+        return owns(world, position.blockX() >> 4, position.blockZ() >> 4, squareRadiusChunks);
+    }
+
+    /** Folia TickThread.isTickThreadFor(엔티티): 그 엔티티를 가진 region 스레드인가. */
+    @Override
+    public boolean isOwnedByCurrentRegion(org.bukkit.entity.Entity entity) {
+        return ((org.bukkit.craftbukkit.entity.CraftEntity) entity).furnaceHandle().isOwnedByCurrentThread();
+    }
 }
