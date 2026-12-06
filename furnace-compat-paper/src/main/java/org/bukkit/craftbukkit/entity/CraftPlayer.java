@@ -629,6 +629,45 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSystemChatPacket(local(AdventureBridge.text(message)), false));
     }
 
+    /**
+     * Paper: 서명 없는 채팅(disguised_chat)을 채팅 타입 장식으로 — 클라이언트가 채팅을 모두 보는 설정일 때만. 레지스트리에 없는 채팅 타입이면
+     * IllegalStateException(Paper getHolderOrThrow).
+     */
+    @Override
+    public void sendMessage(net.kyori.adventure.text.Component message, net.kyori.adventure.chat.ChatType.Bound boundChatType) {
+        if (!handle.isOnline()) return;
+        org.domi.furnace.api.text.Text text = local(AdventureBridge.text(message));
+        org.domi.furnace.api.Furnace.server().internals().chat().sendDisguised(handle, text, boundChatType.type().key().asString(),
+                local(AdventureBridge.textOrEmpty(boundChatType.name())), boundChatType.target() == null ? null : local(AdventureBridge.text(boundChatType.target())));
+    }
+
+    /**
+     * Paper: 채팅 이벤트의 서명 메시지(signedMessage())면 서명 메시지 그대로, 다른 시스템 메시지면 서명 안 된 내용(없으면 원문)을 위장 채팅으로,
+     * 그 밖(남의 서명 메시지)은 Adventure 기본(아무 일도 없음).
+     */
+    @Override
+    public void sendMessage(net.kyori.adventure.chat.SignedMessage signedMessage, net.kyori.adventure.chat.ChatType.Bound boundChatType) {
+        if (!handle.isOnline()) return;
+        if (signedMessage instanceof org.domi.furnace.compat.paper.PaperChat.View view) {
+            org.domi.furnace.api.Furnace.server().internals().chat().sendSigned(handle, view.handle(), boundChatType.type().key().asString(),
+                    local(AdventureBridge.textOrEmpty(boundChatType.name())), boundChatType.target() == null ? null : local(AdventureBridge.text(boundChatType.target())));
+            return;
+        }
+        net.kyori.adventure.text.Component message = signedMessage.unsignedContent() == null
+                ? net.kyori.adventure.text.Component.text(signedMessage.message()) : signedMessage.unsignedContent();
+        if (signedMessage.isSystem()) sendMessage(message, boundChatType);
+        else super.sendMessage(signedMessage, boundChatType);
+    }
+
+    /** Paper: 그 서명의 채팅을 이 사람 채팅 창에서 지운다(delete_chat). 서명은 256바이트(바닐라 MessageSignature 검사). */
+    @Override
+    public void deleteMessage(net.kyori.adventure.chat.SignedMessage.Signature signature) {
+        if (!handle.isOnline()) return;
+        byte[] bytes = signature.bytes();
+        if (bytes.length != 256) throw new IllegalStateException("Invalid message signature size");
+        handle.deleteChatMessage(bytes);
+    }
+
     @Override
     public void sendActionBar(net.kyori.adventure.text.Component message) {
         if (!handle.isOnline()) return;
