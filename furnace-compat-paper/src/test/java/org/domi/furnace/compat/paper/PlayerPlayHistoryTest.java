@@ -19,9 +19,16 @@ import org.junit.jupiter.api.*;
  */
 class PlayerPlayHistoryTest {
 
-    private static void awaitSaves() throws InterruptedException {
+    /**
+     * 처음 나간 플레이어의 저장이 파일에 닿을 때까지. 접속자 목록에서 빠지는 것이 퇴장 저장 예약보다 먼저라(TestPlayer.close 가 기다리는 것)
+     * awaitPendingSaves 만으로는 아직 예약 전일 수 있다.
+     */
+    static void awaitFirstSave(java.nio.file.Path world, UUID id) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!PlayerData.datIds(world).contains(id) && System.nanoTime() - deadline < 0) Thread.sleep(5);
         assertTrue(PlayerData.awaitPendingSaves(10, TimeUnit.SECONDS));
         assertTrue(PlayerData.awaitIo(10, TimeUnit.SECONDS));
+        assertTrue(PlayerData.datIds(world).contains(id), "저장 파일");
     }
 
     @Test
@@ -44,7 +51,7 @@ class PlayerPlayHistoryTest {
             OfflinePlayer off = Bukkit.getOfflinePlayer(id);
             assertSame(p, off, "접속 중이면 Player");
             tp.close();
-            awaitSaves();
+            awaitFirstSave(server.directory().resolve("world"), id);
             assertFalse(p.isConnected());
 
             var root = PlayerData.readRoot(server.directory().resolve("world"), id);

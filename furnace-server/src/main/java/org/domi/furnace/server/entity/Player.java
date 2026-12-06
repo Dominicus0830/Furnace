@@ -2762,23 +2762,27 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** 마지막으로 저장한 때(나간 뒤 Paper getLastSeen). */
     public volatile long lastSaveTime;
 
-    /** Paper CraftPlayer.readExtraData: 저장 데이터가 있으면 불린다. firstPlayed 가 있을 때만 두 시각을 읽는다. */
+    /** Paper CraftPlayer.readExtraData: 저장 데이터가 있으면 불린다. firstPlayed 가 있을 때만 두 시각을, newExp 가 있으면 죽은 뒤 경험치를 읽는다. */
     public void loadPlayHistory(org.domi.furnace.server.net.io.nbt.NbtCompound root) {
         hasPlayedBefore = true;
-        if (root.tags().get("bukkit") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound b && b.contains("firstPlayed")) {
-            firstPlayed = b.getLong("firstPlayed");
-            lastPlayed = b.getLong("lastPlayed");
+        if (root.tags().get("bukkit") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound b) {
+            if (b.contains("firstPlayed")) {
+                firstPlayed = b.getLong("firstPlayed");
+                lastPlayed = b.getLong("lastPlayed");
+            }
+            vitals().loadDeathExperience(b);
         }
     }
 
     /**
-     * Paper CraftPlayer.setExtraData 의 시각 부분: bukkit{firstPlayed, lastPlayed=지금, lastKnownName}, Paper{LastLogin, LastSeen=지금}.
+     * Paper CraftPlayer.setExtraData: bukkit{죽은 뒤 경험치 다섯 값, firstPlayed, lastPlayed=지금, lastKnownName}, Paper{LastLogin, LastSeen=지금}.
      * 파일의 같은 묶음에 덧쓴다({@link PlayerData} 가 다른 키는 남긴다).
      */
     public void savePlayHistory(org.domi.furnace.server.net.io.nbt.NbtCompound extra) {
         long now = System.currentTimeMillis();
         lastSaveTime = now;
         var bukkit = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        vitals().saveDeathExperience(bukkit);
         bukkit.putLong("firstPlayed", firstPlayed);
         bukkit.putLong("lastPlayed", now);
         bukkit.putString("lastKnownName", name());

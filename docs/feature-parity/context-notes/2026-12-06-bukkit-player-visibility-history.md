@@ -10,5 +10,11 @@
 - 탭 머리말: 문자열은 Adventure legacySection, BungeeCord 는 Gson 으로 읽어 Adventure 머리말 칸에 담는다.
 - 접속 기록: 서버 Player 의 firstPlayed(만든 때)·lastPlayed·hasPlayedBefore·loginTime·lastSaveTime. 저장 NBT "bukkit"·"Paper" 묶음은
   파일의 묶음에 덧쓴다(PlayerData.MERGED_KEYS — Paper 에서 옮긴 월드의 다른 키를 지우지 않는다).
-- **남은 차이:** Paper 는 "bukkit" 에 newExp·newTotalExp·newLevel·expToDrop·keepLevel(죽은 뒤 되살아나기 전 경험치 상태)도 쓰고 읽는다.
-  Furnace 는 그 상태를 죽음 처리(ServerCore PlayerVitals.DeathOutcome) 안에서만 들고 있어 아직 저장하지 않는다 — 죽은 채 나갔다 들어오면 Paper 와 다를 수 있다.
+- **죽은 뒤 경험치 상태:** Paper 는 "bukkit" 맨 앞에 newExp·newTotalExp·newLevel·expToDrop·keepLevel 을 쓰고, newExp 가 있으면 읽는다.
+  PlayerVitals.saveDeathExperience·loadDeathExperience 가 같은 키·순서로 저장·복원한다 — 죽은 채 나갔다 들어와 되살아나도 PlayerDeathEvent 가 정한 값.
+  expToDrop = getDroppedExp, shouldDropExperience 면 구슬로 내고 0(Paper LivingEntity.dropExperience). 되살아날 때(Paper ServerPlayer.reset)
+  new* 는 지우지 않고, keepLevel 이면 지금 레벨·총량을 newLevel·newTotalExp 에 옮긴다.
+- **시험 함정:** TestPlayer.close 는 접속자 목록에서 빠질 때까지만 기다리는데, 그건 퇴장 저장 예약(PlayerData.reserveSave)보다 먼저다 —
+  awaitPendingSaves 만으로는 저장 전에 읽을 수 있어 PlayerPlayHistoryTest.awaitFirstSave 로 파일이 생길 때까지 기다린다.
+- **BungeeChatAbsentTest:** Paper CraftPlayer 는 BaseComponent 서명 메서드를 직접 선언한다(손 CraftPlayer 도 같게). bungeecord-chat 없이
+  클래스 전체 반사(getDeclaredMethods)는 Paper 처럼 불가 — 서버는 호환 jar 참조로 그 묶음을 호환 핵심에 늘 붙인다.
