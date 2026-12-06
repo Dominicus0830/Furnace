@@ -213,6 +213,12 @@ final class Mappings {
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Creeper c ? new com.destroystokyo.paper.event.entity.CreeperIgniteEvent(c, f.ignited()) : null,
                 (f, b) -> { if (b.isIgnited() != f.ignited()) f.ignited(b.isIgnited()); },
                 (f, b) -> { if (f.ignited() != b.isIgnited()) b.setIgnited(f.ignited()); });
+        // Paper ZombifiedPiglin#startPersistentAngerTimer 의 PigZombieAngerEvent: 취소와 바꾼 화남 시간을 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.entity.PigZombieAngerEvent.class, org.bukkit.event.entity.PigZombieAngerEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.PigZombie z
+                        ? new org.bukkit.event.entity.PigZombieAngerEvent(z, f.target() == null ? null : Compat.entity(f.target()), f.newAnger()) : null,
+                (f, b) -> { if (b.getNewAnger() != f.newAnger()) f.newAnger(b.getNewAnger()); },
+                (f, b) -> { if (f.newAnger() != b.getNewAnger()) b.setNewAnger(f.newAnger()); });
         // Paper Entity#setPose 의 EntityPoseChangeEvent(취소 없음)
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPoseChangeEvent.class, org.bukkit.event.entity.EntityPoseChangeEvent.class,
                 f -> {

@@ -17,6 +17,8 @@ public class RangedCrossbowAttackGoal<T extends Mob & CrossbowAttackMob> extends
     private State crossbowState = State.UNCHARGED;
     private final double speedModifier;
     private final float attackRadiusSqr;
+    /** 바닐라 PATHFINDING_DELAY_RANGE = TimeUtil.rangeOfSeconds(1, 2) — 틱 20~40. */
+    public static final org.domi.furnace.server.entity.ai.behavior.UniformInt PATHFINDING_DELAY_RANGE = org.domi.furnace.server.entity.ai.behavior.UniformInt.of(20, 40);
     private int seeTime, attackDelay, updatePathDelay;
 
     public RangedCrossbowAttackGoal(T mob, double speed, float radius) {
@@ -66,7 +68,7 @@ public class RangedCrossbowAttackGoal<T extends Mob & CrossbowAttackMob> extends
         if (approach) {
             if (--updatePathDelay <= 0) {
                 mob.getNavigation().moveTo(target, crossbowState == State.UNCHARGED ? speedModifier : speedModifier * 0.5);
-                updatePathDelay = 1 + mob.random().nextInt(2);
+                updatePathDelay = PATHFINDING_DELAY_RANGE.sample(mob.random());
             }
         } else {
             updatePathDelay = 0;

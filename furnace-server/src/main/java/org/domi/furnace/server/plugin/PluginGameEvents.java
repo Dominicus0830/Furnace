@@ -131,7 +131,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityToggleSit;
     private final EventBusImpl.Flag wEntityPoseChange;
     private final EventBusImpl.Flag wRegainHealth;
-    private final EventBusImpl.Flag wExplosionPrime, wCreeperPower, wCreeperIgnite;
+    private final EventBusImpl.Flag wExplosionPrime, wCreeperPower, wCreeperIgnite, wPigZombieAnger;
     private final EventBusImpl.Flag wPotionEffect;
     private final EventBusImpl.Flag wEntityRemove;
     private final EventBusImpl.Flag wEntityBreed;
@@ -224,6 +224,7 @@ public final class PluginGameEvents implements GameEvents {
         wExplosionPrime = b.flag(org.domi.furnace.api.event.entity.ExplosionPrimeEvent.class);
         wCreeperPower = b.flag(org.domi.furnace.api.event.entity.CreeperPowerEvent.class);
         wCreeperIgnite = b.flag(org.domi.furnace.api.event.entity.CreeperIgniteEvent.class);
+        wPigZombieAnger = b.flag(org.domi.furnace.api.event.entity.PigZombieAngerEvent.class);
         wPotionEffect = b.flag(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class);
         wEntityRemove = b.flag(org.domi.furnace.api.event.entity.EntityRemoveEvent.class);
         wEntityBreed = b.flag(EntityBreedEvent.class);
@@ -787,6 +788,14 @@ public final class PluginGameEvents implements GameEvents {
         if (!wCreeperIgnite.on()) return ignited;
         var ev = bus().call(new org.domi.furnace.api.event.entity.CreeperIgniteEvent(EntityHandle.of(host, creeper), ignited));
         return ev.isCancelled() ? null : ev.ignited();
+    }
+
+    @Override
+    public Integer pigZombieAnger(Entity pigZombie, org.domi.furnace.server.entity.Targetable target, int newAnger) {
+        if (!wPigZombieAnger.on()) return newAnger;
+        org.domi.furnace.api.entity.Entity t = target instanceof Player p ? host.player(p) : target instanceof Entity te ? EntityHandle.of(host, te) : null;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.PigZombieAngerEvent(EntityHandle.of(host, pigZombie), t, newAnger));
+        return ev.isCancelled() ? null : ev.newAnger();
     }
 
     @Override

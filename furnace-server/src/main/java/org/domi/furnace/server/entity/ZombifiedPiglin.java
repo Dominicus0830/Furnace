@@ -7,6 +7,7 @@ import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.attribute.AttributeModifier;
 import org.domi.furnace.server.block.ChunkLevel;
+import org.domi.furnace.server.entity.ai.behavior.UniformInt;
 import org.domi.furnace.server.entity.ai.goal.*;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
@@ -18,6 +19,12 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
     private int remainingPersistentAngerTime;
     private UUID persistentAngerTarget;
     private int ticksUntilNextAlert;
+    // 바닐라 TimeUtil.rangeOfSeconds 값(틱): 첫 화난 소리 0~1초, 알림 4~6초, 화 20~39초
+    private static final UniformInt FIRST_ANGER_SOUND_DELAY = UniformInt.of(0, 20);
+    private static final UniformInt ALERT_INTERVAL = UniformInt.of(80, 120);
+    private static final UniformInt PERSISTENT_ANGER_TIME = UniformInt.of(400, 780);
+    /** Paper pathfinderGoalHurtByTarget: PigZombieAngerEvent 가 취소되면 멈춘다. */
+    private HurtByTargetGoal hurtByTargetGoal;
 
     public ZombifiedPiglin(ChunkLevel level, int id) {
         super(EntityType.ZOMBIFIED_PIGLIN, level, id);
@@ -34,7 +41,8 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
     protected void addBehaviourGoals() {
         goalSelector.addGoal(2, new ZombieAttackGoal(this, 1.0, false));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0));
-        targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
+        hurtByTargetGoal = new HurtByTargetGoal(this);
+        targetSelector.addGoal(1, hurtByTargetGoal.setAlertOthers());
         targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, 10, true, false, t -> isAngryAt(t)));
         targetSelector.addGoal(3, new ResetUniversalAngerTargetGoal<>(this, true));
     }
@@ -69,7 +77,7 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
         } else {
             Targetable t = getTarget();
             if (hasLineOfSight(t)) alertOthers();
-            ticksUntilNextAlert = 4 + random.nextInt(3);
+            ticksUntilNextAlert = ALERT_INTERVAL.sample(random);
         }
     }
 
@@ -86,14 +94,27 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
     @Override
     public boolean setTarget(Targetable t, TargetReason reason, boolean fireEvent) {
         if (getTarget() == null && t != null) {
-            playFirstAngerSoundIn = 0 + random.nextInt(2);   // UniformInt.of(0, 1)
-            ticksUntilNextAlert = 4 + random.nextInt(3);
+            playFirstAngerSoundIn = FIRST_ANGER_SOUND_DELAY.sample(random);
+            ticksUntilNextAlert = ALERT_INTERVAL.sample(random);
         }
         if (t instanceof Player p) setLastHurtByPlayer(p);
         return super.setTarget(t, reason, fireEvent);
     }
 
-    @Override public void startPersistentAngerTimer() { setRemainingPersistentAngerTime(20 + random.nextInt(20)); }
+    /** Paper: 화낼 시간을 뽑아 PigZombieAngerEvent. 취소면 화난 대상을 지우고 맞은 대상 목표를 멈춘다. */
+    @Override
+    public void startPersistentAngerTimer() {
+        UUID id = getPersistentAngerTarget();
+        Targetable target = level == null || id == null ? null : level.getTargetableByUuid(id);
+        int anger = PERSISTENT_ANGER_TIME.sample(random);
+        Integer v = level == null ? Integer.valueOf(anger) : level.gameEvents().pigZombieAnger(this, target, anger);
+        if (v == null) {
+            setPersistentAngerTarget(null);
+            if (hurtByTargetGoal != null) hurtByTargetGoal.stop();
+            return;
+        }
+        setRemainingPersistentAngerTime(v);
+    }
 
     @Override public void setRemainingPersistentAngerTime(int t) { remainingPersistentAngerTime = t; }
 

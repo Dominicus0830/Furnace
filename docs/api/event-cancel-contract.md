@@ -65,6 +65,7 @@
 | `ExplosionPrimeEvent` | `SERVER_DRIVEN` | - | 폭발(크리퍼는 도화선·점화가 꺼지고 남음, TNT 수레는 불이 꺼짐, TNT·불덩이·해골은 그래도 사라짐 — Paper) |
 | `CreeperPowerEvent` | `SERVER_DRIVEN` | - | 크리퍼 충전 |
 | `CreeperIgniteEvent` | `SERVER_DRIVEN` | - | 크리퍼 점화 |
+| `PigZombieAngerEvent` | `SERVER_DRIVEN` | - | 좀비 피글린 화남 |
 | `ProjectileHitEvent` | `SERVER_DRIVEN` | - | 적중(계속 난다) |
 | `InventoryClickEvent` | `CLIENT_PREDICTED` | 열린 창 전체 + 커서(`CraftItemEvent` 포함) | 모든 칸, 커서 |
 | `InventoryOpenEvent` | `SERVER_DRIVEN` | - | 창이 열리지 않는다(클라이언트는 열기 패킷을 기다림) |

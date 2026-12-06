@@ -532,6 +532,36 @@ class PluginApiStage3Test {
         assertTrue(res[2], "불러온 크리퍼는 저장된 점화 그대로");
     }
 
+    @Test
+    void pigZombieAngerCancelClearsTargetAndSetsTime() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        java.util.concurrent.atomic.AtomicBoolean cancel = new java.util.concurrent.atomic.AtomicBoolean();
+        on(org.domi.furnace.api.event.entity.PigZombieAngerEvent.class, e -> {
+            log.add("anger:" + (e.newAnger() >= 400 && e.newAnger() <= 780) + ":" + (e.target() != null));
+            if (cancel.get()) e.setCancelled(true);
+            else e.newAnger(1234);
+        });
+        Object[] res = at(r -> {
+            var z = new org.domi.furnace.server.entity.ZombifiedPiglin(r.level(), r.level().nextEntityId());
+            z.moveTo(15, -60, 15, 0, 0);
+            r.level().addFreshEntity(z);
+            var cow = new org.domi.furnace.server.entity.Cow(r.level(), r.level().nextEntityId());
+            cow.moveTo(16, -60, 15, 0, 0);
+            r.level().addFreshEntity(cow);
+            z.setPersistentAngerTarget(cow.uuid());
+            z.startPersistentAngerTimer();
+            int time = z.getRemainingPersistentAngerTime();
+            cancel.set(true);
+            z.setRemainingPersistentAngerTime(0);
+            z.startPersistentAngerTimer();
+            return new Object[] {time, z.getPersistentAngerTarget(), z.getRemainingPersistentAngerTime()};
+        });
+        assertEquals(List.of("anger:true:true", "anger:true:true"), log);
+        assertEquals(1234, res[0], "처리기가 정한 화남 시간");
+        assertEquals(null, res[1], "취소하면 화난 대상을 지운다");
+        assertEquals(0, res[2], "취소하면 화남 시간은 그대로");
+    }
+
     // ------------------------------------------------------------------ 서버 목록
 
     @Test

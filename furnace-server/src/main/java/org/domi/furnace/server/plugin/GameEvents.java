@@ -279,6 +279,9 @@ public interface GameEvents {
     /** 크리퍼 점화 상태가 바뀌기 직전(Paper CreeperIgniteEvent). 처리기가 정한 값, 취소면 null. */
     default Boolean creeperIgnite(Entity creeper, boolean ignited) { return ignited; }
 
+    /** 좀비 피글린이 화낼 시간을 정한 직후(Paper PigZombieAngerEvent, target 은 화난 대상·없으면 null). 처리기가 정한 시간, 취소면 null. */
+    default Integer pigZombieAnger(Entity pigZombie, org.domi.furnace.server.entity.Targetable target, int newAnger) { return newAnger; }
+
     /** 길들인 동물·여우가 앉거나 일어서기 직전(Paper EntityToggleSitEvent). false 면 취소(자세 그대로). */
     default boolean entityToggleSit(Entity e, boolean sitting) { return true; }
 

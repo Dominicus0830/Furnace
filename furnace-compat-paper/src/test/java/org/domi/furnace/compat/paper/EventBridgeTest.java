@@ -93,6 +93,7 @@ class EventBridgeTest {
             var itemEntity = server.await(server.overworld().spawnEntity("minecraft:item", p.location()));
             // 크리퍼 이벤트는 크리퍼 핸들이 필요하다(이 시험은 틱을 돌리지 않아 다가와 터지지 않는다)
             var creeper = server.await(server.overworld().spawnEntity("minecraft:creeper", to));
+            var piglin = server.await(server.overworld().spawnEntity("minecraft:zombified_piglin", to));
             Map<Class<?>, Supplier<org.domi.furnace.api.event.Event>> fire = new java.util.LinkedHashMap<>();
             fire.put(org.bukkit.event.player.PlayerChannelEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChannelEvent(p, "mod:a",
                     org.domi.furnace.api.event.player.PlayerChannelEvent.Action.REGISTER));
@@ -245,6 +246,8 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.entity.CreeperPowerEvent.class, () -> new org.domi.furnace.api.event.entity.CreeperPowerEvent(creeper, null,
                     org.domi.furnace.api.event.entity.CreeperPowerEvent.PowerCause.SET_ON));
             fire.put(com.destroystokyo.paper.event.entity.CreeperIgniteEvent.class, () -> new org.domi.furnace.api.event.entity.CreeperIgniteEvent(creeper, true));
+            // 좀비 피글린 화남(Paper PigZombieAngerEvent)
+            fire.put(org.bukkit.event.entity.PigZombieAngerEvent.class, () -> new org.domi.furnace.api.event.entity.PigZombieAngerEvent(piglin, p, 500));
             // 자세 바뀜(Paper Entity#setPose 의 EntityPoseChangeEvent)
             fire.put(org.bukkit.event.entity.EntityPoseChangeEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPoseChangeEvent(pig, org.domi.furnace.api.entity.Pose.SITTING));
             // 리소스 팩 응답(Paper PlayerResourcePackStatusEvent)
