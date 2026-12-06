@@ -363,4 +363,52 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     boolean isOwnedByCurrentRegion(World world, io.papermc.paper.math.Position position, int squareRadiusChunks);
 
     boolean isOwnedByCurrentRegion(org.bukkit.entity.Entity entity);
+
+    /**
+     * Folia: 지금 스레드가 전역 틱 스레드인가(호환 계층이 옛 코드를 돌리려고 "주 스레드"로 표시한 스레드는 아니다 — {@link #isPrimaryThread} 와 다르다).
+     * 서버가 아직 없으면 false.
+     */
+    default boolean isGlobalTickThread() {
+        try {
+            return org.domi.furnace.compat.thread.PrimaryThread.isGlobalThread(org.domi.furnace.api.Furnace.server());
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
+
+    /** Spigot 서버 확장(설정 읽기·방송·재시작). */
+    Spigot spigot();
+
+    /**
+     * Paper {@code Server.Spigot}: 설정 파일 읽기, 구성요소 방송, 재시작.
+     * Furnace 에는 bukkit.yml·spigot.yml·paper-global.yml 이 없다 — 설정은 모두 빈 설정이라 {@code getBoolean(경로, 기본값)} 은 기본값을 돌려준다.
+     */
+    class Spigot {
+        private final org.bukkit.configuration.file.YamlConfiguration empty = new org.bukkit.configuration.file.YamlConfiguration();
+
+        /** 옛 Spigot 의 설정(spigot.yml 자리). */
+        @Deprecated
+        public org.bukkit.configuration.file.YamlConfiguration getConfig() { return empty; }
+
+        public org.bukkit.configuration.file.YamlConfiguration getBukkitConfig() { return empty; }
+
+        public org.bukkit.configuration.file.YamlConfiguration getSpigotConfig() { return empty; }
+
+        public org.bukkit.configuration.file.YamlConfiguration getPaperConfig() { return empty; }
+
+        /** CraftBukkit Spigot.broadcast: 접속자마다 spigot().sendMessage 로 보낸다. */
+        public void broadcast(net.md_5.bungee.api.chat.BaseComponent component) {
+            for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) player.spigot().sendMessage(component);
+        }
+
+        public void broadcast(net.md_5.bungee.api.chat.BaseComponent... components) {
+            for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) player.spigot().sendMessage(components);
+        }
+
+        /** 재시작 스크립트가 없는 Spigot 처럼 안내하고 끈다(Furnace 는 재시작 스크립트를 돌리지 않는다). */
+        public void restart() {
+            Bukkit.getLogger().warning("Attempt to restart with no restart script configured!");
+            Bukkit.shutdown();
+        }
+    }
 }
