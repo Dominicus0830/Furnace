@@ -13,7 +13,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public abstract class AbstractPiglin extends Monster {
     public static final int DATA_IMMUNE_TO_ZOMBIFICATION = EntityDataIds.AbstractPiglin_DATA_IMMUNE_TO_ZOMBIFICATION;
     public static final int CONVERSION_TIME = 300;
-    public int timeInOverworld;
+    protected int timeInOverworld;
 
     protected AbstractPiglin(EntityType type, ChunkLevel level, int id) {
         super(type, level, id);

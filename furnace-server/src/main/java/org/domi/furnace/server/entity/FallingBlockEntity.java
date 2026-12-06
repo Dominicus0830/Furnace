@@ -159,7 +159,7 @@ public class FallingBlockEntity extends Entity {
      * forceTickAfterTeleportToDuplicate: 엔드와 다른 차원 사이를 포털로 넘어간 직후에는, 이미 빠진 옛 엔티티가 이번 틱 끝까지 마저 돌아
      * 제자리에 블록을 놓는다(건너간 복사본과 함께 둘이 되는 바닐라 중력 블록 복제). 엔드가 끼지 않은 이동에는 켜지지 않는다.
      */
-    public boolean forceTickAfterTeleportToDuplicate;
+    private boolean forceTickAfterTeleportToDuplicate;
 
     @Override
     protected void afterChangedDimension(String from, String to) {

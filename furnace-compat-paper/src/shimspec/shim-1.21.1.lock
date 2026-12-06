@@ -1284,7 +1284,6 @@ F	net/minecraft/world/entity/boss/enderdragon/EndCrystal	time	I	1	-
 M	net/minecraft/world/entity/boss/enderdragon/EndCrystal	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/boss/enderdragon/EndCrystal;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/boss/enderdragon/EnderDragon	33	net/minecraft/world/entity/Mob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/boss/enderdragon/EnderDragon	DATA_PHASE	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
-F	net/minecraft/world/entity/boss/enderdragon/EnderDragon	posPointer	I	1	-
 M	net/minecraft/world/entity/boss/enderdragon/EnderDragon	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/boss/wither/WitherBoss	33	net/minecraft/world/entity/monster/Monster	net/minecraft/world/entity/PowerableMob,net/minecraft/world/entity/monster/RangedAttackMob	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/boss/wither/WitherBoss	destroyBlocksTick	I	2	-
@@ -1327,7 +1326,6 @@ R	net/minecraft/world/entity/decoration/PaintingVariant	height	I	-
 R	net/minecraft/world/entity/decoration/PaintingVariant	assetId	Lnet/minecraft/resources/ResourceLocation;	-
 C	net/minecraft/world/entity/item/FallingBlockEntity	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/item/FallingBlockEntity	DATA_START_POS	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/core/BlockPos;>;
-F	net/minecraft/world/entity/item/FallingBlockEntity	forceTickAfterTeleportToDuplicate	Z	1	-
 M	net/minecraft/world/entity/item/FallingBlockEntity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/item/FallingBlockEntity;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/item/ItemEntity	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/item/ItemEntity	age	I	1	-
@@ -1400,7 +1398,6 @@ C	net/minecraft/world/entity/monster/Silverfish	33	net/minecraft/world/entity/mo
 M	net/minecraft/world/entity/monster/Silverfish	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Silverfish;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Skeleton	33	net/minecraft/world/entity/monster/AbstractSkeleton	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/Skeleton	DATA_STRAY_CONVERSION_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
-F	net/minecraft/world/entity/monster/Skeleton	conversionTime	I	1	-
 M	net/minecraft/world/entity/monster/Skeleton	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Skeleton;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Slime	33	net/minecraft/world/entity/Mob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/monster/Slime	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Slime;>;Lnet/minecraft/world/level/Level;)V
@@ -1414,7 +1411,6 @@ C	net/minecraft/world/entity/monster/Strider	33	net/minecraft/world/entity/anima
 M	net/minecraft/world/entity/monster/Strider	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Strider;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Vex	33	net/minecraft/world/entity/monster/Monster	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/Vex	DATA_FLAGS_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
-F	net/minecraft/world/entity/monster/Vex	hasLimitedLife	Z	1	-
 M	net/minecraft/world/entity/monster/Vex	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Vex;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Vindicator	33	net/minecraft/world/entity/monster/AbstractIllager	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/Vindicator	isJohnny	Z	1	-
@@ -1428,7 +1424,6 @@ F	net/minecraft/world/entity/monster/Zoglin	attackAnimationRemainingTicks	I	2	-
 M	net/minecraft/world/entity/monster/Zoglin	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Zoglin;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/Zombie	33	net/minecraft/world/entity/monster/Monster	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/Zombie	DATA_DROWNED_CONVERSION_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
-F	net/minecraft/world/entity/monster/Zombie	conversionTime	I	1	-
 M	net/minecraft/world/entity/monster/Zombie	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Zombie;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/ZombieVillager	33	net/minecraft/world/entity/monster/Zombie	net/minecraft/world/entity/npc/VillagerDataHolder	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/ZombieVillager	DATA_CONVERTING_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
@@ -1448,7 +1443,6 @@ M	net/minecraft/world/entity/monster/hoglin/Hoglin	<init>	(Lnet/minecraft/world/
 C	net/minecraft/world/entity/monster/hoglin/HoglinBase	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/monster/piglin/AbstractPiglin	1057	net/minecraft/world/entity/monster/Monster	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/piglin/AbstractPiglin	DATA_IMMUNE_TO_ZOMBIFICATION	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
-F	net/minecraft/world/entity/monster/piglin/AbstractPiglin	timeInOverworld	I	1	-
 C	net/minecraft/world/entity/monster/piglin/Piglin	33	net/minecraft/world/entity/monster/piglin/AbstractPiglin	net/minecraft/world/entity/monster/CrossbowAttackMob,net/minecraft/world/entity/npc/InventoryCarrier	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/piglin/Piglin	cannotHunt	Z	1	-
 M	net/minecraft/world/entity/monster/piglin/Piglin	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/piglin/AbstractPiglin;>;Lnet/minecraft/world/level/Level;)V

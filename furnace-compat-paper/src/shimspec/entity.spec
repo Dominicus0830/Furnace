@@ -8,12 +8,12 @@
 import org.domi.furnace.compat.nms.NmsEntityOps
 import org.domi.furnace.compat.nms.NmsEntityFields
 class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  numCollisions:I => server read=owner write
-  maxAirTicks:I => server read=owner write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
   DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
   # <<< 엔티티 데이터 칸 상수
+  numCollisions:I => server read=owner write
+  maxAirTicks:I => server read=owner write
   yo:D => server read=owner write
   zo:D => server read=owner write
   lastCrystalSoundPlayTick:I => server read=owner write
@@ -129,14 +129,14 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   yRot:F => server read=owner write
   yRotO:F => server read=owner write
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  useItemRemaining:I => server read=owner write
-  shieldBlockingDelay:I => server read=owner write
-  removeArrowTime:I => server read=owner write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ARROW_COUNT_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_ARROW_COUNT_ID")
   DATA_HEALTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_HEALTH_ID")
   DATA_LIVING_ENTITY_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_LIVING_ENTITY_FLAGS")
   # <<< 엔티티 데이터 칸 상수
+  useItemRemaining:I => server read=owner write
+  shieldBlockingDelay:I => server read=owner write
+  removeArrowTime:I => server read=owner write
   yya:F => server read=owner write
   swingTime:I => server read=owner write
   # 몹 두뇌(2026-12-05, entity-brain.spec): 몹은 서버 두뇌에 잇는 보기, 아니면 바닐라 빈 두뇌
@@ -173,14 +173,14 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   yHeadRotO:F => server read=owner write
   zza:F => server read=owner write
 class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  takeXpDelay:I => server read=owner write
-  sleepCounter:I => server read=owner write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_PLAYER_MAIN_HAND = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MAIN_HAND")
   DATA_PLAYER_MODE_CUSTOMISATION = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MODE_CUSTOMISATION")
   DATA_SHOULDER_LEFT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_LEFT")
   DATA_SHOULDER_RIGHT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_RIGHT")
   # <<< 엔티티 데이터 칸 상수
+  takeXpDelay:I => server read=owner write
+  sleepCounter:I => server read=owner write
   abilities:Lnet/minecraft/world/entity/player/Abilities; => NmsEntityFields.abilities read=any
   isSwimming -> @hand read=owner
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -239,9 +239,6 @@ class net.minecraft.world.entity.EquipmentSlot
   byName -> @hand pure
 # 자리를 받는 바닐라 생성자(GSit 이 앉는 자리로 만든다). (EntityType, Level) 생성자는 종류 표의 클래스마다 생성기가 붙인다(몸통 종류 FRESH, 명세에 쓰지 않음)
 class net.minecraft.world.entity.decoration.ArmorStand  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  canMove:Z => server read=owner write
-  canTick:Z => server read=owner write
-  lastHit:J => server read=owner write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_BODY_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ArmorStand.class, "DATA_BODY_POSE")
   DATA_CLIENT_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ArmorStand.class, "DATA_CLIENT_FLAGS")
@@ -251,6 +248,9 @@ class net.minecraft.world.entity.decoration.ArmorStand  owner=org.domi.furnace.c
   DATA_RIGHT_ARM_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ArmorStand.class, "DATA_RIGHT_ARM_POSE")
   DATA_RIGHT_LEG_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ArmorStand.class, "DATA_RIGHT_LEG_POSE")
   # <<< 엔티티 데이터 칸 상수
+  canMove:Z => server read=owner write
+  canTick:Z => server read=owner write
+  lastHit:J => server read=owner write
   <init>(Lnet/minecraft/world/level/Level;DDD)V -> @hand
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   disabledSlots:I => server read=owner write

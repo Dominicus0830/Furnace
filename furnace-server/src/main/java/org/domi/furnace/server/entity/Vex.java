@@ -20,7 +20,7 @@ public class Vex extends Monster {
     private static final int FLAG_IS_CHARGING = 1;
     private Mob owner;
     private Pos boundOrigin;
-    public boolean hasLimitedLife;
+    private boolean hasLimitedLife;
     private int limitedLifeTicks;
 
     public Vex(ChunkLevel level, int id) {

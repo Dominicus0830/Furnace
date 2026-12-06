@@ -7,30 +7,24 @@ class net.minecraft.world.entity.Display$TextDisplay
   DATA_LINE_WIDTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Display.TextDisplay.class, "DATA_LINE_WIDTH_ID")
 class net.minecraft.world.entity.animal.IronGolem
   DATA_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.animal.IronGolem.class, "DATA_FLAGS_ID")
-class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+class net.minecraft.world.entity.boss.enderdragon.EnderDragon
   DATA_PHASE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.boss.enderdragon.EnderDragon.class, "DATA_PHASE")
-  posPointer:I => server read=owner write
-class net.minecraft.world.entity.item.FallingBlockEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+class net.minecraft.world.entity.item.FallingBlockEntity
   DATA_START_POS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.item.FallingBlockEntity.class, "DATA_START_POS")
-  forceTickAfterTeleportToDuplicate:Z => server read=owner write
 class net.minecraft.world.entity.monster.Shulker
   DATA_ATTACH_FACE_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.Shulker.class, "DATA_ATTACH_FACE_ID")
   DATA_COLOR_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.Shulker.class, "DATA_COLOR_ID")
   DATA_PEEK_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.Shulker.class, "DATA_PEEK_ID")
-class net.minecraft.world.entity.monster.Skeleton  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+class net.minecraft.world.entity.monster.Skeleton
   DATA_STRAY_CONVERSION_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.Skeleton.class, "DATA_STRAY_CONVERSION_ID")
-  conversionTime:I => server read=owner write
-class net.minecraft.world.entity.monster.Vex  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+class net.minecraft.world.entity.monster.Vex
   DATA_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.Vex.class, "DATA_FLAGS_ID")
-  hasLimitedLife:Z => server read=owner write
-class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+class net.minecraft.world.entity.monster.Zombie
   DATA_DROWNED_CONVERSION_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.Zombie.class, "DATA_DROWNED_CONVERSION_ID")
-  conversionTime:I => server read=owner write
 class net.minecraft.world.entity.monster.ZombieVillager
   DATA_CONVERTING_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.ZombieVillager.class, "DATA_CONVERTING_ID")
-class net.minecraft.world.entity.monster.piglin.AbstractPiglin  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+class net.minecraft.world.entity.monster.piglin.AbstractPiglin
   DATA_IMMUNE_TO_ZOMBIFICATION = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.piglin.AbstractPiglin.class, "DATA_IMMUNE_TO_ZOMBIFICATION")
-  timeInOverworld:I => server read=owner write
 class net.minecraft.world.entity.projectile.FireworkRocketEntity
   DATA_ATTACHED_TO_TARGET = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.projectile.FireworkRocketEntity.class, "DATA_ATTACHED_TO_TARGET")
   DATA_ID_FIREWORKS_ITEM = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.projectile.FireworkRocketEntity.class, "DATA_ID_FIREWORKS_ITEM")
