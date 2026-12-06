@@ -27,6 +27,9 @@ public final class PortSpec {
      * ITEM(ItemStack ↔ api ItemStack 값 복사)·TEXT(Component ↔ api Text)·SOUND(SoundEvent ↔ 소리 이름). 반환은 VOID·PRIM·STRING·UUID·VALUE·DIR·ENUM·VEC3·STATE·POS·NBT·ITEM(copy)·TEXT·SOUND·ENTITY_ARG.
      * 나머지는 알아보기만 하고 거절한다.
      */
+    /** {@code null=<n>} 표지: n 번째(0부터) 엔티티 인자가 null 을 받는다(바닐라가 null 을 받는 멤버). */
+    static boolean nullable(Member m, int i) { return m.flags().contains("null=" + i); }
+
     public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ENTITY_ARG, ITEM, VALUE, UUID, DIR, ENUM, VEC3, NBT, TEXT, SOUND, SLOT, CONTAINER, OTHER }
 
     /** 스레드 소유가 없는 값 kind — 어느 검사 줄에서도 인자로 받는다(값 레코드 VALUE 는 따로, 지금 pure 줄만). */
@@ -455,7 +458,7 @@ public final class PortSpec {
                     problems.add(where + ": unknown check " + w.substring(6) + " (pure, pos, any, menu, entity, detached)");
                     return null;
                 }
-            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.equals("hand") || w.startsWith("live=") || w.startsWith("inout=") || w.startsWith("outside=")) flags.add(w);
+            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.equals("hand") || w.startsWith("live=") || w.startsWith("inout=") || w.startsWith("null=") || w.startsWith("outside=")) flags.add(w);
             else {
                 problems.add(where + ": unknown word " + w);
                 return null;
@@ -514,6 +517,15 @@ public final class PortSpec {
             // V3 되쓰기는 NBT 인자만(바닐라가 넘겨받은 묶음 태그에 써 넣는 멤버 — addAdditionalSaveData 류)
             if (i < 0 || i >= m.params().size() || m.pk(i) != Kind.NBT) problems.add(w + ": inout=<n> needs the number of a CompoundTag argument (0-based): " + f);
             else if (!inouts.add(i)) problems.add(w + ": duplicate " + f);
+        }
+        Set<Integer> nulls = new java.util.HashSet<>();
+        for (String f : m.flags()) {
+            if (!f.startsWith("null=")) continue;
+            int i;
+            try { i = Integer.parseInt(f.substring(5)); } catch (NumberFormatException e) { i = -1; }
+            // null 허용(2026-12-06): 바닐라가 null 을 받는 엔티티 인자 — 호환·서버 양쪽에서 null 을 그대로 넘긴다(없으면 NullPointerException)
+            if (i < 0 || i >= m.params().size() || m.pk(i) != Kind.ENTITY_ARG) problems.add(w + ": null=<n> needs the number of an entity argument (0-based): " + f);
+            else if (!nulls.add(i)) problems.add(w + ": duplicate " + f);
         }
         Recv recv = m.isStatic() ? null : Recv.of(cls.kind());
         if (!m.isStatic() && recv == null) problems.add(w + ": instance lines on kind=" + cls.kind() + " are not available yet - port bridge P2/P4");

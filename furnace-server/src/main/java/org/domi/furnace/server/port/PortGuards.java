@@ -263,6 +263,12 @@ public final class PortGuards {
      * <p>서버 메서드가 받는 형식(Entity·Mob·Targetable·Rider·Player…)은 생성기가 모른다 — 빈 가변 인자 {@code want} 의 배열 형식이 호출 자리에서 추론된
      * 그 형식이다(javac 가 {@code new T[0]} 을 만든다). 플레이어를 받지 못하는 서버 메서드에 플레이어가 오면 PortRefused(바닐라는 받는다 — 정직한 거절).
      */
+    /** {@link #entityArg} + 줄의 {@code null=<n>} 표지(바닐라가 null 을 받는 인자): null 은 그대로 null. */
+    @SafeVarargs
+    public static <T> T entityArgOrNull(org.domi.furnace.api.entity.Entity handle, String what, T... want) {
+        return handle == null ? null : entityArg(handle, what, want);
+    }
+
     @SafeVarargs
     public static <T> T entityArg(org.domi.furnace.api.entity.Entity handle, String what, T... want) {
         java.util.Objects.requireNonNull(handle, "entity");
