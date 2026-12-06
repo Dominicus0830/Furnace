@@ -39,4 +39,53 @@ public final class AdventureBridge {
 
     /** Paper CraftPlayer.ticks: 밀리초를 50 으로 나눈 틱, null 이면 -1. */
     public static int ticks(java.time.Duration d) { return d == null ? -1 : (int) (d.toMillis() / 50L); }
+
+    /**
+     * PaperAdventure.asAdventure(DataComponentPatch): 붙은 컴포넌트는 값(JSON — NbtOps → JsonOps 변환처럼 수는 수, 묶음은 객체),
+     * 지운 컴포넌트는 DataComponentValue.removed(). show_item 호버의 dataComponents 로 쓴다.
+     */
+    public static java.util.Map<net.kyori.adventure.key.Key, net.kyori.adventure.text.event.DataComponentValue> dataComponents(
+            org.domi.furnace.api.item.ItemStack stack) {
+        java.util.Map<net.kyori.adventure.key.Key, net.kyori.adventure.text.event.DataComponentValue> out = new java.util.LinkedHashMap<>();
+        for (var e : stack.components().entrySet()) {
+            out.put(net.kyori.adventure.key.Key.key(e.getKey()), net.kyori.adventure.text.serializer.gson.GsonDataComponentValue.gsonDataComponentValue(
+                    json(org.domi.furnace.api.nbt.Snbt.parse(e.getValue()))));
+        }
+        for (String r : stack.removedComponents()) out.put(net.kyori.adventure.key.Key.key(r), net.kyori.adventure.text.event.DataComponentValue.removed());
+        return out;
+    }
+
+    /** API NBT 값 → Gson 값. */
+    static com.google.gson.JsonElement json(Object v) {
+        return switch (v) {
+            case org.domi.furnace.api.nbt.NbtCompound c -> {
+                var o = new com.google.gson.JsonObject();
+                for (var e : c.entries()) o.add(e.getKey(), json(e.getValue()));
+                yield o;
+            }
+            case org.domi.furnace.api.nbt.NbtList l -> {
+                var a = new com.google.gson.JsonArray();
+                for (Object x : l.values()) a.add(json(x));
+                yield a;
+            }
+            case byte[] b -> {
+                var a = new com.google.gson.JsonArray();
+                for (byte x : b) a.add(x);
+                yield a;
+            }
+            case int[] b -> {
+                var a = new com.google.gson.JsonArray();
+                for (int x : b) a.add(x);
+                yield a;
+            }
+            case long[] b -> {
+                var a = new com.google.gson.JsonArray();
+                for (long x : b) a.add(x);
+                yield a;
+            }
+            case String str -> new com.google.gson.JsonPrimitive(str);
+            case Number n -> new com.google.gson.JsonPrimitive(n);
+            default -> throw new IllegalArgumentException("not an NBT value: " + v);
+        };
+    }
 }

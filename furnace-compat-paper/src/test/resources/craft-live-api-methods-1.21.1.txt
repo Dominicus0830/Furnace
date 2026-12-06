@@ -589,7 +589,7 @@ org/bukkit/craftbukkit/inventory/CraftInventorySmithing 31 7599a610402a1a8e
 org/bukkit/craftbukkit/inventory/CraftInventoryStonecutter 32 91cfa654d1a95120
 org/bukkit/craftbukkit/inventory/CraftInventoryView 17 f423d398a0e46213
 org/bukkit/craftbukkit/inventory/CraftItemCraftResult 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/inventory/CraftItemFactory 16 6748ce0a627f9e62
+org/bukkit/craftbukkit/inventory/CraftItemFactory 17 f838e57e78a011b2
 org/bukkit/craftbukkit/inventory/CraftItemStack 3 8ffa4ffc38420e7f
 org/bukkit/craftbukkit/inventory/CraftItemStack$3 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftItemType 0 e3b0c44298fc1c14

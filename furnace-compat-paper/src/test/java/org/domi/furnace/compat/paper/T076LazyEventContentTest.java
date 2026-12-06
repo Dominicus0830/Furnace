@@ -75,7 +75,7 @@ class T076LazyEventContentTest {
             "deserialize", "isSimilar", "equals", "hashCode", "clone", "toString",
             // Paper 편의 메서드(사본·조회)
             "of", "empty", "asOne", "asQuantity", "withType", "getLore", "getItemFlags", "hasItemFlag", "getTranslationKey", "translationKey",
-            "isRepairableBy", "canRepair", "getMaxItemUseDuration", "displayName", "getI18NDisplayName", "ensureServerConversions");
+            "isRepairableBy", "canRepair", "getMaxItemUseDuration", "displayName", "getI18NDisplayName", "ensureServerConversions", "asHoverEvent");
 
     @Test
     void everyPublicMethodOfItemStackIsClassifiedAsMutatorOrReader() {
