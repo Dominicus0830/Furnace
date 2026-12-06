@@ -224,9 +224,24 @@ public final class LegacyCommands {
         public void execute(CommandSender sender, String label, String[] args) {
             String[] exec = execArgs(args);
             if (PrimaryThread.isPrimary()) {
-                runNow(cmd, sender, label, exec);
+                runTyped(sender, label, exec);
             } else {
-                server.scheduler().global().execute(() -> runNow(cmd, sender, label, exec));
+                server.scheduler().global().execute(() -> runTyped(sender, label, exec));
+            }
+        }
+
+        /** 서버 명령 줄로 온 실행 — 플레이어가 쳤으면 Paper 처럼 그동안 CraftServer.playerCommandState. */
+        private void runTyped(CommandSender sender, String label, String[] exec) {
+            if (!(sender instanceof org.domi.furnace.api.entity.Player) || !(org.bukkit.Bukkit.getServer() instanceof org.bukkit.craftbukkit.CraftServer cs)) {
+                runNow(cmd, sender, label, exec);
+                return;
+            }
+            boolean before = cs.playerCommandState;
+            cs.playerCommandState = true;
+            try {
+                runNow(cmd, sender, label, exec);
+            } finally {
+                cs.playerCommandState = before;
             }
         }
 

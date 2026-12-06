@@ -109,6 +109,33 @@ public final class ServerSave implements AutoCloseable {
         return out;
     }
 
+    /**
+     * 한 차원만 저장한다(Paper World#save = ServerLevel.save(null, false, false)): 그 차원 청크를 IO 레인에 다 넣고 level.dat 을 쓴다.
+     * 플레이어는 저장하지 않는다. 다른 저장과 같은 줄에서 차례로 돈다.
+     */
+    public CompletableFuture<Void> saveWorld(World w) {
+        CompletableFuture<Void> out = new CompletableFuture<>();
+        try {
+            exec.execute(() -> {
+                try {
+                    if (!stopping && !w.isUnloaded()) {
+                        int left = w.flushAllDrained(Math.min(CHUNK_TIMEOUT_NANOS, totalTimeoutNanos));
+                        if (left != 0) log.warn(Lang.t("save.chunks-left", w.dimension(), left));
+                        hooks.snapshotLevelData();
+                        hooks.writeLevelData();
+                    }
+                    out.complete(null);
+                } catch (Throwable t) {
+                    if (t instanceof InterruptedException) Thread.currentThread().interrupt();
+                    out.completeExceptionally(t);
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            out.completeExceptionally(e);
+        }
+        return out;
+    }
+
     /** 끝날 때까지 기다리는 판(유지보수 스레드 전용 — 전역·region 스레드에서 부르지 않는다). */
     public void saveAndWait(boolean flush) {
         save(flush).join();

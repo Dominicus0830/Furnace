@@ -102,6 +102,24 @@ public interface World {
     /** 지금 로드돼 있는가(최근 값). */
     boolean isChunkLoaded(int chunkX, int chunkZ);
 
+    /** 지금 로드된 청크 좌표(x, z 차례로 이어 붙임). 아무 스레드, 최근 값. */
+    default int[] loadedChunkCoords() { throw new UnsupportedOperationException("loadedChunkCoords"); }
+
+    /** 그 청크가 생성을 마쳤는가(로드돼 있거나 디스크에 완성된 청크가 있다). 디스크를 읽으면 끝날 때까지 기다린다. 아무 스레드. */
+    default boolean isChunkGeneratedNow(int chunkX, int chunkZ) { throw new UnsupportedOperationException("isChunkGeneratedNow"); }
+
+    /** 생성기의 해수면 높이(바닐라 ChunkGenerator#getSeaLevel). */
+    default int seaLevel() { throw new UnsupportedOperationException("seaLevel"); }
+
+    /** 이 월드만 저장을 시작한다(청크를 디스크 기록 줄에 넣고 level.dat). 플레이어는 저장하지 않는다. 기록 줄에 다 넣으면 완료. */
+    default CompletableFuture<Void> save() { throw new UnsupportedOperationException("save"); }
+
+    /** 주기 저장을 하는가(/save-off 면 false — 내리기·종료 저장은 그대로 한다). */
+    default boolean autoSave() { throw new UnsupportedOperationException("autoSave"); }
+
+    /** 이 월드의 주기 저장을 켜거나 끈다. */
+    default void setAutoSave(boolean value) { throw new UnsupportedOperationException("setAutoSave"); }
+
     /**
      * 그 청크를 올린다(Paper World#getChunkAtAsync). 이미 올라와 있으면 그대로 둔다.
      * generate 가 거짓이면 디스크에 저장된 청크만 올리고, 없으면 새로 만들지 않고 false 로 끝난다.

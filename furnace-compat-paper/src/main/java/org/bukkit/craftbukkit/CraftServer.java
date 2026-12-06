@@ -177,6 +177,17 @@ public final class CraftServer implements Server {
     @Override
     public Logger getLogger() { return LOG; }
 
+    /** Paper: 플레이어가 친 명령을 처리하는 동안 true(그 안의 저장은 경고하지 않는다). */
+    public boolean playerCommandState;
+    private boolean printSaveWarning;
+
+    /** Paper CraftServer#checkSaveState: 자동 저장이 켜진 서버에서 플러그인이 부른 첫 저장에 경고 한 번. */
+    public void checkSaveState() {
+        if (playerCommandState || printSaveWarning || org.domi.furnace.api.internal.Internals.get().autosavePeriodTicks() <= 0) return;
+        printSaveWarning = true;
+        getLogger().log(java.util.logging.Level.WARNING, "A manual (plugin-induced) save has been detected while server is configured to auto-save. This may affect performance.", (Throwable) null);
+    }
+
     @Override
     public PluginManager getPluginManager() { return Compat.pluginManager(); }
 

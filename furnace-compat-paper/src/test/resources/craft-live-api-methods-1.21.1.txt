@@ -27,7 +27,7 @@ org/bukkit/craftbukkit/CraftServerLinks 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerTickManager 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftSoundGroup 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/CraftWorld 205 aec9884dcf0097c9
+org/bukkit/craftbukkit/CraftWorld 215 cdfe0b95f84ae105
 org/bukkit/craftbukkit/CraftWorld$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorld$4 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorldBorder 20 8829d9da53d8f064
