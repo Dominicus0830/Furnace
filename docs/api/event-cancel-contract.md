@@ -61,6 +61,7 @@
 | `EntityPotionEffectEvent` | `SERVER_DRIVEN` | - | 효과 걸기·갱신·지우기·끝남(끝남을 취소하면 다음 틱에 또 온다). 죽음으로 비우기는 취소와 상관없이 비운다(Paper) |
 | `EntityToggleSitEvent` | `SERVER_DRIVEN` | - | 앉은 자세(길들인 동물·여우) |
 | `EntityTargetEvent` | `SERVER_DRIVEN` | - | 공격 대상 |
+| `EntityRegainHealthEvent` | `SERVER_DRIVEN` | - | 체력 회복(처리기가 바꾼 양만큼) |
 | `ProjectileHitEvent` | `SERVER_DRIVEN` | - | 적중(계속 난다) |
 | `InventoryClickEvent` | `CLIENT_PREDICTED` | 열린 창 전체 + 커서(`CraftItemEvent` 포함) | 모든 칸, 커서 |
 | `InventoryOpenEvent` | `SERVER_DRIVEN` | - | 창이 열리지 않는다(클라이언트는 열기 패킷을 기다림) |

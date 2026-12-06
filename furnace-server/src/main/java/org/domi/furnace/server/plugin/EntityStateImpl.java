@@ -512,6 +512,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             le.hurtBy(ApiDamage.of(type, by), amount, by);
         }
 
+        @Override public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { if (writable()) le.heal(amount, reason); }
+
         @Override public float absorption() { check(); return le.getAbsorptionAmount(); }
 
         @Override public void setAbsorption(float amount) { if (writable()) le.setAbsorptionAmount(amount); }
@@ -795,6 +797,56 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setAgeLocked(boolean locked) { if (writable()) ageableMob().ageLocked = locked; }
 
         @Override public boolean baby() { check(); return m.isBaby(); }
+
+        private org.domi.furnace.server.entity.Animal animal() {
+            if (!(m instanceof org.domi.furnace.server.entity.Animal a)) throw new IllegalStateException(m.type().name() + " is not an animal");
+            return a;
+        }
+
+        @Override public int loveTicks() { check(); return animal().inLoveTime(); }
+
+        @Override public void setLoveTicks(int ticks) { if (writable()) animal().setInLoveTime(ticks); }
+
+        @Override public java.util.UUID loveCause() { check(); return animal().getLoveCauseUuid(); }
+
+        @Override public void setLoveCause(java.util.UUID player) { if (writable()) animal().setLoveCauseUuid(player); }
+
+        @Override
+        public boolean breedItem(org.domi.furnace.api.item.ItemStack stack) {
+            check();
+            var item = stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry());
+            return animal().isFood(item);
+        }
+
+        @Override
+        public java.util.UUID ownerUuid() {
+            check();
+            return switch (m) {
+                case org.domi.furnace.server.entity.TamableAnimal t -> t.getOwnerUUID();
+                case org.domi.furnace.server.entity.AbstractHorse h -> h.getOwnerUUID();
+                default -> throw new IllegalStateException(m.type().name() + " cannot be tamed");
+            };
+        }
+
+        @Override
+        public void setOwnerUuid(java.util.UUID owner) {
+            if (!writable()) return;
+            switch (m) {
+                case org.domi.furnace.server.entity.TamableAnimal t -> t.setOwnerUUID(owner);
+                case org.domi.furnace.server.entity.AbstractHorse h -> h.setOwnerUUID(owner);
+                default -> throw new IllegalStateException(m.type().name() + " cannot be tamed");
+            }
+        }
+
+        @Override
+        public void setTamed(boolean tamed) {
+            if (!writable()) return;
+            switch (m) {
+                case org.domi.furnace.server.entity.TamableAnimal t -> t.setTame(tamed, false);
+                case org.domi.furnace.server.entity.AbstractHorse h -> h.setTamed(tamed);
+                default -> throw new IllegalStateException(m.type().name() + " cannot be tamed");
+            }
+        }
 
         @Override
         public void setBaby(boolean baby) {

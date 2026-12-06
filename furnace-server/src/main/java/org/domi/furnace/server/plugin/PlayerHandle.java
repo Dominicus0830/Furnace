@@ -1337,6 +1337,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { onOwner(() -> { p.vitals().heal(amount, reason, false); return null; }); }
+
+    @Override
     public float absorption() { return p.vitals().absorption(); }
 
     @Override

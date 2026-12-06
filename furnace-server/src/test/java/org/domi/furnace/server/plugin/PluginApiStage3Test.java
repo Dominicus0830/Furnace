@@ -449,6 +449,29 @@ class PluginApiStage3Test {
         assertEquals(30, total);
     }
 
+    @Test
+    void regainHealthCancelKeepsHealthAndAmountIsUsed() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.entity.EntityRegainHealthEvent.class, e -> {
+            log.add(e.reason() + ":" + e.amount());
+            if (e.reason() == org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC) e.setCancelled(true);
+            else e.amount(4.0);
+        });
+        float[] res = at(r -> {
+            Cow c = new Cow(r.level(), r.level().nextEntityId());
+            c.moveTo(12, -60, 12, 0, 0);
+            r.level().addFreshEntity(c);
+            c.setHealth(5.0F);
+            c.heal(2.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
+            float cancelled = c.health();
+            c.heal(1.0F);
+            return new float[] {cancelled, c.health()};
+        });
+        assertEquals(List.of("MAGIC:2.0", "CUSTOM:1.0"), log);
+        assertEquals(5.0F, res[0], "취소하면 회복하지 않는다");
+        assertEquals(9.0F, res[1], "처리기가 바꾼 양만큼");
+    }
+
     // ------------------------------------------------------------------ 서버 목록
 
     @Test

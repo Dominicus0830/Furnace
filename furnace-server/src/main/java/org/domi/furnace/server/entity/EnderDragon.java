@@ -253,7 +253,11 @@ public class EnderDragon extends Mob implements Enemy {
     private void checkCrystals() {
         if (nearestCrystal != null) {
             if (nearestCrystal.isRemoved()) nearestCrystal = null;
-            else if (tickCount % 10 == 0 && health() < maxHealth()) setHealth(health() + 1.0F);
+            else if (tickCount % 10 == 0 && health() < maxHealth()) {
+                // Paper: 늘 EntityRegainHealthEvent(ENDER_CRYSTAL), 취소 아니면 지금 체력 + 정한 양
+                double a = level.gameEvents().regainHealth(this, 1.0, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.ENDER_CRYSTAL, false);
+                if (!Double.isNaN(a)) setHealth(health() + (float) a);
+            }
         }
         if (random.nextInt(10) == 0) {
             EndCrystal best = null;

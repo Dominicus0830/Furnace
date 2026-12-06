@@ -130,6 +130,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityTame;
     private final EventBusImpl.Flag wEntityToggleSit;
     private final EventBusImpl.Flag wEntityPoseChange;
+    private final EventBusImpl.Flag wRegainHealth;
     private final EventBusImpl.Flag wPotionEffect;
     private final EventBusImpl.Flag wEntityRemove;
     private final EventBusImpl.Flag wEntityBreed;
@@ -218,6 +219,7 @@ public final class PluginGameEvents implements GameEvents {
         wEntityTame = b.flag(EntityTameEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
         wEntityPoseChange = b.flag(EntityPoseChangeEvent.class);
+        wRegainHealth = b.flag(org.domi.furnace.api.event.entity.EntityRegainHealthEvent.class);
         wPotionEffect = b.flag(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.class);
         wEntityRemove = b.flag(org.domi.furnace.api.event.entity.EntityRemoveEvent.class);
         wEntityBreed = b.flag(EntityBreedEvent.class);
@@ -753,6 +755,13 @@ public final class PluginGameEvents implements GameEvents {
                 cause, action, override));
         if (ev.isCancelled()) return POTION_CANCEL;
         return ev.override() ? 1 : 0;
+    }
+
+    @Override
+    public double regainHealth(org.domi.furnace.server.entity.Rider who, double amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason, boolean fastRegen) {
+        if (!wRegainHealth.on()) return amount;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityRegainHealthEvent(riderHandle(who), amount, reason, fastRegen));
+        return ev.isCancelled() ? Double.NaN : ev.amount();
     }
 
     @Override

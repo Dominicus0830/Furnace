@@ -153,6 +153,9 @@ public final class MobEffect {
 
         void heal(float amount);
 
+        /** Paper heal(amount, reason): 재생은 MAGIC_REGEN, 즉시 치유는 MAGIC. */
+        default void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { heal(amount); }
+
         /** 마법·위더 피해(type 은 DamageType 키 "magic"/"wither"). */
         boolean hurtBy(String damageKey, float amount);
 
@@ -196,7 +199,7 @@ public final class MobEffect {
     public boolean applyEffectTick(Host h, int amplifier) {
         switch (kind) {
             case REGENERATION -> {
-                if (h.health() < h.maxHealth()) h.heal(1.0F);
+                if (h.health() < h.maxHealth()) h.heal(1.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC_REGEN);
             }
             case POISON -> {
                 if (h.health() > 1.0F) h.hurtBy("magic", 1.0F);
@@ -212,11 +215,11 @@ public final class MobEffect {
                 return h.absorption() > 0.0F;
             }
             case INSTANT_HEALTH -> {
-                if (!h.invertedHealAndHarm()) h.heal(Math.max(4 << amplifier, 0));
+                if (!h.invertedHealAndHarm()) h.heal(Math.max(4 << amplifier, 0), org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
                 else h.hurtBy("magic", 6 << amplifier);
             }
             case INSTANT_DAMAGE -> {
-                if (h.invertedHealAndHarm()) h.heal(Math.max(4 << amplifier, 0));
+                if (h.invertedHealAndHarm()) h.heal(Math.max(4 << amplifier, 0), org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
                 else h.hurtBy("magic", 6 << amplifier);
             }
             default -> { }
@@ -231,7 +234,7 @@ public final class MobEffect {
     public void applyInstantenousEffect(Host h, int amplifier, double proximity) {
         if (kind == Kind.INSTANT_HEALTH || kind == Kind.INSTANT_DAMAGE) {
             boolean heals = (kind == Kind.INSTANT_HEALTH) != h.invertedHealAndHarm();
-            if (heals) h.heal((int) (proximity * (4 << amplifier) + 0.5));
+            if (heals) h.heal((int) (proximity * (4 << amplifier) + 0.5), org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
             else h.hurtBy("magic", (int) (proximity * (6 << amplifier) + 0.5));
         } else {
             applyEffectTick(h, amplifier);

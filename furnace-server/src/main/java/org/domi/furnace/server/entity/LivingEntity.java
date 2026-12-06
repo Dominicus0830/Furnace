@@ -222,9 +222,16 @@ public abstract class LivingEntity extends Entity implements Targetable {
     @Override
     public boolean isAlive() { return !isRemoved() && health() > 0.0F; }
 
-    public void heal(float amount) {
-        float h = health();
-        if (h > 0.0F) setHealth(h + amount);
+    /** Paper heal(float): 까닭 CUSTOM. */
+    public void heal(float amount) { heal(amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.CUSTOM, false); }
+
+    public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { heal(amount, reason, false); }
+
+    /** Paper heal(amount, reason, fast): 살아 있으면 레벨에 든 생물만 EntityRegainHealthEvent, 취소 아니면 지금 체력 + 정한 양. */
+    public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason, boolean fastRegen) {
+        if (health() <= 0.0F) return;
+        double a = addedToLevel() ? level.gameEvents().regainHealth(this, amount, reason, fastRegen) : amount;
+        if (!Double.isNaN(a)) setHealth(health() + (float) a);
     }
 
     // ------------------------------------------------------------------ 피해
@@ -578,6 +585,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
         public float maxHealth() { return LivingEntity.this.maxHealth(); }
 
         public void heal(float amount) { LivingEntity.this.heal(amount); }
+
+        public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { LivingEntity.this.heal(amount, reason); }
 
         public boolean hurtBy(String key, float amount) {
             return LivingEntity.this.hurt(new Damage(key, false, false, false), amount);

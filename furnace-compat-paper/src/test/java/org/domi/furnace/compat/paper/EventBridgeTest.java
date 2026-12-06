@@ -235,6 +235,9 @@ class EventBridgeTest {
             // 몹 공격 대상(Paper Mob#setTarget 의 EntityTargetLivingEntityEvent)
             fire.put(org.bukkit.event.entity.EntityTargetEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTargetEvent(pig, p,
                     org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER));
+            // 체력 회복(Paper LivingEntity.heal 의 EntityRegainHealthEvent)
+            fire.put(org.bukkit.event.entity.EntityRegainHealthEvent.class, () -> new org.domi.furnace.api.event.entity.EntityRegainHealthEvent(pig, 1.0,
+                    org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC, false));
             // 자세 바뀜(Paper Entity#setPose 의 EntityPoseChangeEvent)
             fire.put(org.bukkit.event.entity.EntityPoseChangeEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPoseChangeEvent(pig, org.domi.furnace.api.entity.Pose.SITTING));
             // 리소스 팩 응답(Paper PlayerResourcePackStatusEvent)

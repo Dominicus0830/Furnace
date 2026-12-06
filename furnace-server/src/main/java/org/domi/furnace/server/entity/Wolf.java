@@ -282,7 +282,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
             if (isFood(held) && health() < attributeValueF(Attribute.MAX_HEALTH)) {
                 usePlayerItem(p, hand, held);
                 float nutrition = ItemTools.component(held, "minecraft:food") instanceof java.util.Map<?, ?> f && f.get("nutrition") instanceof Number n ? n.floatValue() : 1.0F;
-                heal(2.0F * nutrition);
+                heal(2.0F * nutrition, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
                 return true;
             }
             boolean dye = name.endsWith("_dye") && isOwnedBy(p);

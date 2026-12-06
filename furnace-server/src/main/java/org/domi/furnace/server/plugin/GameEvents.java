@@ -261,6 +261,12 @@ public interface GameEvents {
     /** 엔티티 자세가 바뀌기 직전(Paper Entity#setPose 의 EntityPoseChangeEvent, 취소 없음). pose 는 바닐라 Pose 번호. */
     default void entityPoseChange(Entity e, int pose) {}
 
+    /**
+     * 생물·플레이어가 체력을 되찾기 직전(Paper LivingEntity.heal 의 EntityRegainHealthEvent). 돌려주는 값은 플러그인이 정한 양,
+     * 취소면 NaN. who 는 서버 LivingEntity 나 Player.
+     */
+    default double regainHealth(org.domi.furnace.server.entity.Rider who, double amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason, boolean fastRegen) { return amount; }
+
     /** 길들인 동물·여우가 앉거나 일어서기 직전(Paper EntityToggleSitEvent). false 면 취소(자세 그대로). */
     default boolean entityToggleSit(Entity e, boolean sitting) { return true; }
 

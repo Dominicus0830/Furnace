@@ -688,8 +688,13 @@ public final class PlayerVitals {
     public synchronized float absorption() { return absorption; }
 
     /** 바닐라 LivingEntity.heal: 살아 있을 때만. */
-    public synchronized void heal(float amount) {
-        if (health > 0.0f) setHealthRaw(health + amount);
+    public synchronized void heal(float amount) { heal(amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.CUSTOM, false); }
+
+    /** Paper heal(amount, reason, fast): EntityRegainHealthEvent(접속 중 플레이어), 취소 아니면 지금 체력 + 정한 양. */
+    public synchronized void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason, boolean fastRegen) {
+        if (health <= 0.0f) return;
+        double a = player.isDetached() ? amount : env.gameEvents().regainHealth(player, amount, reason, fastRegen);
+        if (!Double.isNaN(a)) setHealthRaw(health + (float) a);
     }
 
     /** 바닐라 Player.canEat(ignoreHunger): 무적 능력이거나 배고픔 무시거나 배고플 때. */
@@ -1807,6 +1812,7 @@ public final class PlayerVitals {
         public boolean isHurt() { return health > 0.0f && health < maxHealthLocked(); }
         public float health() { return health; }
         public void heal(float amount) { PlayerVitals.this.heal(amount); }
+        public void heal(float amount, boolean fastRegen) { PlayerVitals.this.heal(amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED, fastRegen); }
         // 틱 잠금 밖에서 피해를 줘야 사망 처리(패킷·메시지)가 잠금을 오래 쥐지 않는다 — 그래도 순서는 같은 틱 안이다.
         public void starve() { pendingStarve = true; }
     };
@@ -2093,6 +2099,8 @@ public final class PlayerVitals {
 
         public void heal(float amount) { PlayerVitals.this.heal(amount); }
 
+        public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { PlayerVitals.this.heal(amount, reason, false); }
+
         public boolean hurtBy(String key, float amount) {
             pendingEffectHurts.add(new Object[]{key, amount});   // 잠금 안에서는 피해 처리(사망 패킷)를 미룬다
             return true;
@@ -2288,7 +2296,7 @@ public final class PlayerVitals {
         } else {
             Difficulty difficulty = env.difficulty(player.dimension());
             if (difficulty == Difficulty.PEACEFUL && env.gameRule("naturalRegeneration")) {
-                if (health < maxHealthLocked() && tickCount % 20 == 0) heal(1.0f);
+                if (health < maxHealthLocked() && tickCount % 20 == 0) heal(1.0f, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.REGEN, false);
                 if (food.saturationLevel() < 20.0f && tickCount % 20 == 0) food.saturationLevel(food.saturationLevel() + 1.0f);
                 if (food.needsFood() && tickCount % 10 == 0) food.foodLevel(food.foodLevel() + 1);
             }
