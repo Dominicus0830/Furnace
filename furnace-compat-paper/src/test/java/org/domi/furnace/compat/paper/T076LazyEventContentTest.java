@@ -65,12 +65,17 @@ class T076LazyEventContentTest {
 
     /** 값을 바꾸는 공개 메서드. 새 메서드가 생기면 아래 두 목록 어디에도 없어 시험이 깨진다 — 바꾸는지 아닌지 정하게 한다. */
     private static final Set<String> MUTATORS = Set.of("setType", "setAmount", "setDurability", "setItemMeta", "addEnchantment", "addEnchantments",
-            "addUnsafeEnchantment", "addUnsafeEnchantments", "removeEnchantment");
+            "addUnsafeEnchantment", "addUnsafeEnchantments", "removeEnchantment",
+            // Paper 편의 메서드 — 모두 setAmount·setItemMeta·칸 set 을 거친다(lore 는 읽기 판과 이름이 같다)
+            "add", "subtract", "editMeta", "setLore", "lore", "addItemFlags", "removeItemFlags", "removeEnchantments");
 
     /** 값을 바꾸지 않는 공개 메서드(읽기·복사·직렬화·번호 자체). */
     private static final Set<String> READERS = Set.of("asFurnace", "changeStamp", "getType", "getAmount", "isEmpty", "getMaxStackSize", "getDurability",
             "getPersistentDataContainer", "hasItemMeta", "getItemMeta", "getEnchantments", "containsEnchantment", "getEnchantmentLevel", "serialize",
-            "deserialize", "isSimilar", "equals", "hashCode", "clone", "toString");
+            "deserialize", "isSimilar", "equals", "hashCode", "clone", "toString",
+            // Paper 편의 메서드(사본·조회)
+            "of", "empty", "asOne", "asQuantity", "withType", "getLore", "getItemFlags", "hasItemFlag", "getTranslationKey", "translationKey",
+            "isRepairableBy", "canRepair", "getMaxItemUseDuration", "displayName", "getI18NDisplayName", "ensureServerConversions");
 
     @Test
     void everyPublicMethodOfItemStackIsClassifiedAsMutatorOrReader() {
@@ -127,6 +132,19 @@ class T076LazyEventContentTest {
         ops.add(s -> s.addUnsafeEnchantment(Enchantment.SHARPNESS, 9));
         ops.add(s -> s.addUnsafeEnchantments(java.util.Map.of(Enchantment.SHARPNESS, 8)));
         ops.add(s -> assertEquals(2, s.removeEnchantment(Enchantment.SHARPNESS)));
+        ops.add(s -> s.add(2));
+        ops.add(s -> s.subtract(1));
+        ops.add(s -> assertTrue(s.editMeta(m -> m.setDisplayName("y"))));
+        ops.add(s -> s.setLore(List.of("a")));
+        ops.add(s -> s.lore(List.of(net.kyori.adventure.text.Component.text("b"))));
+        ops.add(s -> s.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS));
+        ops.add(s -> {
+            s.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
+            long mid = s.changeStamp();
+            s.removeItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
+            assertTrue(s.changeStamp() > mid);
+        });
+        ops.add(org.bukkit.inventory.ItemStack::removeEnchantments);
         for (int i = 0; i < ops.size(); i++) {
             var s = fresh();
             long before = s.changeStamp();
@@ -135,7 +153,7 @@ class T076LazyEventContentTest {
             assertTrue(s.changeStamp() > before, "변경 연산 " + i + " 가 번호를 올리지 않았다");
         }
         // 연산 이름이 분류표 변경 목록을 모두 덮는지: 위 목록이 쓰는 메서드 이름 = MUTATORS
-        assertEquals(MUTATORS.size(), 9);
+        assertEquals(MUTATORS.size(), 17);
     }
 
     @Test

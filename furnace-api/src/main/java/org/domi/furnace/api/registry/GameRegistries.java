@@ -56,6 +56,18 @@ public interface GameRegistries {
     /** 그 아이템을 퇴비통에 넣었을 때 단계가 오를 확률(0~1). 퇴비가 안 되는 아이템·모르는 아이템이면 -1. 바닐라 ComposterBlock 표와 같다. */
     default float compostChance(String item) { throw new UnsupportedOperationException("compostChance"); }
 
+    /** 아이템 tool 을 재료 repair 로 모루에서 고칠 수 있는가(바닐라 Item.isValidRepairItem — 도구 티어·갑옷 재질·겉날개·철퇴·방패·늑대 갑옷). 모르는 아이템이면 false. */
+    default boolean isValidRepairItem(String tool, String repair) { throw new UnsupportedOperationException("isValidRepairItem"); }
+
+    /** 그 스택을 쓰는(먹기·당기기·막기 …) 최대 틱(바닐라 ItemStack.getUseDuration — 음식 eat_seconds×20, 활 72000, 쇠뇌 장전+3 등). 못 쓰는 아이템은 0. */
+    default int itemUseDuration(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemUseDuration"); }
+
+    /**
+     * 스택의 표시 이름(바닐라 ItemStack.getDisplayName): 대괄호로 감싼 이름(붙인 이름이면 기울임), 빈 스택이 아니면 희귀도 색과 show_item 호버.
+     * 이름은 custom_name → item_name → 아이템 이름(이름 있는 플레이어 머리·제목 있는 다 쓴 책·스택에 따라 다른 번역 키).
+     */
+    default org.domi.furnace.api.text.Text itemDisplayName(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemDisplayName"); }
+
     /**
      * 월드젠 레지스트리(minecraft:worldgen/configured_feature · placed_feature · structure)의 항목 id 별 연결 정보(id 순). NMS 호환용.
      * configured_feature·structure 는 그 항목의 "type"(예: minecraft:tree), placed_feature 는 가리키는 configured_feature id(안에 직접 적었으면 빈 문자열).

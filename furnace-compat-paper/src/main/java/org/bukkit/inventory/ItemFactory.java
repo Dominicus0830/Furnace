@@ -9,8 +9,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 /**
  * 아이템 메타를 만들고 비교하는 공장(Paper 1.21.1 ItemFactory, {@code Bukkit.getItemFactory()}). 종류별 메타(머리·현수막·가죽 방어구 …)는
- * 여기서 아이템 종류를 보고 골라 준다. Adventure·BungeeCord 내용물을 쓰는 메서드(asHoverEvent·displayName·hoverContentOf)와
- * RegistryKeySet 판 enchantWithLevels 는 이 계층에 그 형이 없어 빠져 있다.
+ * 여기서 아이템 종류를 보고 골라 준다. asHoverEvent·BungeeCord hoverContentOf 와 RegistryKeySet 판 enchantWithLevels 는 아직 없다.
  */
 public interface ItemFactory {
 
@@ -50,9 +49,12 @@ public interface ItemFactory {
     /** 아직 지원하지 않는다. */
     ItemStack enchantWithLevels(ItemStack itemStack, int levels, boolean allowTreasure, java.util.Random random);
 
-    /** 번역 이름(영어 기본)을 돌려주는 Paper 확장 — 번역 표가 없어 아직 지원하지 않는다. */
+    /** 서버 언어(en_us)로 편 아이템 이름(붙인 이름은 보지 않는다). Paper 확장. */
     @Deprecated
     String getI18NDisplayName(ItemStack item);
+
+    /** 채팅에 넣는 아이템 이름(바닐라 ItemStack.getDisplayName — [이름], 희귀도 색, show_item 호버). Paper 확장. */
+    net.kyori.adventure.text.Component displayName(ItemStack itemStack);
 
     /** 서버가 읽을 때 하는 변환을 거친 사본. Furnace 는 옛 형식을 따로 변환하지 않아 사본 그대로다. */
     ItemStack ensureServerConversions(ItemStack item);

@@ -113,4 +113,55 @@ public final class CraftMagicNumbers implements UnsafeValues {
         if (statistic.getType() != org.bukkit.Statistic.Type.UNTYPED) return "minecraft.custom:minecraft." + statistic.getKey().getKey();
         return "minecraft.custom:minecraft." + org.domi.furnace.compat.paper.BukkitStatistics.vanillaCustomStat(statistic);
     }
+
+    // ---- 번역 키·빈 스택·수리 재료(Paper CraftMagicNumbers 그대로)
+
+    @Override
+    public String getTranslationKey(org.bukkit.inventory.ItemStack itemStack) {
+        return org.domi.furnace.compat.paper.ItemTranslationKeys.of(itemStack.asFurnace());
+    }
+
+    @Override
+    public String getTranslationKey(org.bukkit.entity.EntityType type) {
+        com.google.common.base.Preconditions.checkArgument(type.getName() != null, "Invalid name of EntityType %s for translation key", type);
+        return "entity.minecraft." + type.getName();
+    }
+
+    @Override
+    public String getTranslationKey(org.bukkit.attribute.Attribute attribute) { return attribute.getTranslationKey(); }
+
+    @Override
+    public String getItemTranslationKey(Material material) { return material.getItemTranslationKey(); }
+
+    @Override
+    public String getBlockTranslationKey(Material material) { return material.getBlockTranslationKey(); }
+
+    @Override
+    public org.bukkit.inventory.ItemStack createEmptyStack() { return org.domi.furnace.compat.paper.CompatItems.plain(Material.AIR, 0); }
+
+    @Override
+    public boolean isValidRepairItemStack(org.bukkit.inventory.ItemStack itemToBeRepaired, org.bukkit.inventory.ItemStack repairMaterial) {
+        if (!itemToBeRepaired.getType().isItem() || !repairMaterial.getType().isItem()) return false;
+        return f().gameRegistries().isValidRepairItem(itemToBeRepaired.getType().getKey().toString(), repairMaterial.getType().getKey().toString());
+    }
+
+    @Override
+    public net.kyori.adventure.text.serializer.gson.GsonComponentSerializer gsonComponentSerializer() {
+        return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson();
+    }
+
+    @Override
+    public net.kyori.adventure.text.serializer.gson.GsonComponentSerializer colorDownsamplingGsonComponentSerializer() {
+        return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.colorDownsamplingGson();
+    }
+
+    @Override
+    public net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer legacyComponentSerializer() {
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection();
+    }
+
+    @Override
+    public net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer plainTextSerializer() {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+    }
 }

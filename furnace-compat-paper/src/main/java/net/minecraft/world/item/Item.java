@@ -88,35 +88,8 @@ public class Item implements net.minecraft.world.flag.FeatureElement, ItemLike {
      * (키 + ".effect." + 물약 이름, 물약이 없으면 empty), 바탕색이 있는 방패(키 + "." + 색). 그 밖은 {@link #getDescriptionId()}.
      */
     public String getDescriptionId(ItemStack stack) {
-        switch (key) {
-            case "minecraft:compass" -> {
-                if (stack.furnaceComponent(org.domi.furnace.api.item.ItemComponent.raw("minecraft:lodestone_tracker")) != null) return "item.minecraft.lodestone_compass";
-            }
-            case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow" -> {
-                return getDescriptionId() + ".effect." + potionName(stack.furnaceComponent(org.domi.furnace.api.item.ItemComponent.raw("minecraft:potion_contents")));
-            }
-            case "minecraft:shield" -> {
-                String color = stack.furnaceComponent(org.domi.furnace.api.item.ItemComponents.BASE_COLOR);
-                if (color != null) return getDescriptionId() + "." + color;
-            }
-            default -> {}
-        }
-        return getDescriptionId();
-    }
-
-    /**
-     * 바닐라 Potion.getName 의 이름: 물약에 기본 이름이 있으면 그것, 없으면 레지스트리 경로. 1.21.1 물약 46가지의 기본 이름은 경로에서 long_·strong_ 을
-     * 뗀 것이다(Potions 등록 대조). 물약이 없으면 empty.
-     */
-    private static String potionName(String contentsSnbt) {
-        if (contentsSnbt == null) return "empty";
-        Object v = org.domi.furnace.api.nbt.Snbt.parse(contentsSnbt);
-        Object id = v instanceof org.domi.furnace.api.nbt.NbtCompound c ? (c.contains("potion") ? c.getString("potion") : null) : v;
-        if (!(id instanceof String s) || s.isEmpty()) return "empty";
-        String path = s.indexOf(':') < 0 ? s : s.substring(s.indexOf(':') + 1);
-        if (path.startsWith("long_")) return path.substring(5);
-        if (path.startsWith("strong_")) return path.substring(7);
-        return path;
+        return org.domi.furnace.compat.paper.ItemTranslationKeys.forStack(key, getDescriptionId(),
+                id -> stack.furnaceComponent(org.domi.furnace.api.item.ItemComponent.raw(id)));
     }
 
     /** 바닐라 components(): 이 종류의 기본 컴포넌트(서버 아이템 기본값 표). */
