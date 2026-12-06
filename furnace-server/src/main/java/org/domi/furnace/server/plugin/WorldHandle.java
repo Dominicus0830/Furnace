@@ -680,6 +680,21 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public java.util.Optional<org.domi.furnace.api.world.BlockHit> rayTraceBlockNow(BlockPos pos, double fx, double fy, double fz, double tx, double ty, double tz,
+            org.domi.furnace.api.world.FluidPick fluid) {
+        var level = loadedLevel(pos, "rayTraceBlockNow");
+        var mode = switch (fluid) {
+            case NONE -> org.domi.furnace.server.block.Clip.FluidMode.NONE;
+            case SOURCE_ONLY -> org.domi.furnace.server.block.Clip.FluidMode.SOURCE_ONLY;
+            case ANY -> org.domi.furnace.server.block.Clip.FluidMode.ANY;
+        };
+        var hit = org.domi.furnace.server.block.Clip.clipAt(level, new Pos(pos.x(), pos.y(), pos.z()), fx, fy, fz, tx, ty, tz, mode);
+        if (hit == null || hit.miss()) return java.util.Optional.empty();
+        return java.util.Optional.of(new org.domi.furnace.api.world.BlockHit(new BlockPos(hit.pos().x(), hit.pos().y(), hit.pos().z()),
+                org.domi.furnace.api.world.Direction.values()[hit.face()], hit.x(), hit.y(), hit.z(), hit.inside()));
+    }
+
+    @Override
     public CompletableFuture<List<Entity>> nearbyEntities(Location center, double radius) {
         if (!(radius >= 0 && radius <= 128)) return RegionFuture.wrap(CompletableFuture.failedFuture(new IllegalArgumentException("radius must be 0..128: " + radius)));
         if (!center.world().equals(world.dimension())) return RegionFuture.wrap(CompletableFuture.completedFuture(List.of()));
@@ -1309,6 +1324,87 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public int blockLightNow(BlockPos pos) { return loadedLevel(pos, "blockLightNow").getBlockLight(new Pos(pos.x(), pos.y(), pos.z())); }
 
+    // ---- 레드스톤·블록 질의(Paper CraftBlock)
+
+    private static Pos pos(BlockPos p) { return new Pos(p.x(), p.y(), p.z()); }
+
+    @Override
+    public int directSignalToNow(BlockPos pos) { return loadedLevel(pos, "directSignalToNow").getDirectSignalTo(pos(pos)); }
+
+    @Override
+    public int signalNow(BlockPos pos, org.domi.furnace.api.world.Direction dir) {
+        java.util.Objects.requireNonNull(dir, "dir");
+        return loadedLevel(pos, "signalNow").getSignal(pos(pos), dir.ordinal());   // API 방향 서수 = 바닐라 Direction 서수(Dir)
+    }
+
+    @Override
+    public boolean hasNeighborSignalNow(BlockPos pos) { return loadedLevel(pos, "hasNeighborSignalNow").hasNeighborSignal(pos(pos)); }
+
+    @Override
+    public double[] blockShapeNow(BlockPos pos, boolean collision) {
+        var level = loadedLevel(pos, "blockShapeNow");
+        Pos p = pos(pos);
+        int state = level.getBlockState(p);
+        var b = org.domi.furnace.server.block.BlockBehaviors.of(state);
+        var shape = collision ? b.getCollisionShape(state, level, p, org.domi.furnace.server.block.CollisionContext.EMPTY) : b.getShape(state, level, p);
+        return BlockStateInternalsImpl.boxes(shape);
+    }
+
+    @Override
+    public float destroyProgressNow(BlockPos pos, org.domi.furnace.api.entity.Player player) {
+        java.util.Objects.requireNonNull(player, "player");
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
+        Region r = ownedRegion(pos, "destroyProgressNow(" + pos + ")");
+        if (r == null || !r.chunkLoaded(new ChunkPos(pos.chunkX(), pos.chunkZ()))) throw new IllegalStateException("the chunk is not loaded: " + pos);
+        return r.destroyProgress(ph.handle(), pos(pos));
+    }
+
+    @Override
+    public boolean canSurviveNow(BlockPos pos, org.domi.furnace.api.world.BlockData data) {
+        java.util.Objects.requireNonNull(data, "data");
+        var level = loadedLevel(pos, "canSurviveNow");
+        int state = ApiConvert.stateId(data, world.blockRegistry());
+        return org.domi.furnace.server.block.BlockBehaviors.of(state).canSurvive(state, level, pos(pos));
+    }
+
+    @Override
+    public void blockTickNow(BlockPos pos) {
+        var level = loadedLevel(pos, "blockTickNow");
+        Pos p = pos(pos);
+        int state = level.getBlockState(p);
+        org.domi.furnace.server.block.BlockBehaviors.of(state).tick(state, level, p, level.random());
+    }
+
+    @Override
+    public void randomTickNow(BlockPos pos) {
+        var level = loadedLevel(pos, "randomTickNow");
+        Pos p = pos(pos);
+        int state = level.getBlockState(p);
+        org.domi.furnace.server.block.BlockBehaviors.of(state).randomTick(state, level, p, level.random());
+    }
+
+    @Override
+    public void fluidTickNow(BlockPos pos) {
+        var level = loadedLevel(pos, "fluidTickNow");
+        Pos p = pos(pos);
+        int f = level.getFluidState(p);
+        if (!org.domi.furnace.server.block.Fluids.isEmpty(f)) org.domi.furnace.server.block.FluidTicker.tick(level, p, f);
+    }
+
+    @Override
+    public Optional<String> computedBiomeNow(BlockPos pos) {
+        loadedLevel(pos, "computedBiomeNow");
+        // 바닐라 Level.getBiome(pos): 확대 지터로 고른 quart(이웃 청크일 수 있다). 그 청크를 이 스레드가 읽을 수 있으면 저장 바이옴, 아니면 생성 바이옴(ServerCore 와 같다)
+        int[] q = org.domi.furnace.server.world.BiomeZoom.quart(core().biomeZoomSeed(world), pos.x(), pos.y(), pos.z());
+        int cx = q[0] >> 2, cz = q[2] >> 2;
+        List<String> names = biomeNames();
+        if (world.ownsChunkOnCurrentThread(cx, cz)) {
+            int id = world.regionizer().ownerOf(cx, cz).biomeIdAtQuart(q[0], q[1], q[2]);
+            if (id >= 0) return Optional.ofNullable(id < names.size() ? names.get(id) : null);
+        }
+        return Optional.ofNullable(org.domi.furnace.server.ServerCore.generatorBiome(world, q[0], q[1], q[2], names));
+    }
+
     /** CraftBlockData.isPreferredTool: 도구가 필요 없는 블록이거나 맞는 도구. */
     private static boolean preferredTool(int state, org.domi.furnace.server.entity.ItemStack tool) {
         return !org.domi.furnace.server.block.BlockInfo.get().requiresCorrectToolForDrops(org.domi.furnace.server.block.Blocks.get().blockOf(state))
@@ -1320,13 +1416,43 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
-    public List<org.domi.furnace.api.item.ItemStack> dropsNow(BlockPos pos, org.domi.furnace.api.item.ItemStack tool) {
+    public List<org.domi.furnace.api.item.ItemStack> dropsNow(BlockPos pos, org.domi.furnace.api.item.ItemStack tool) { return dropsNow(pos, tool, null); }
+
+    /** 전리품 문맥의 엔티티(this_entity) — 플레이어는 플레이어 행위자, 다른 엔티티는 위치·시선만 있는 행위자(Paper Block.getDrops(…, entity)). */
+    private static org.domi.furnace.server.block.BlockActor lootActor(Entity entity) {
+        if (entity == null) return null;
+        if (entity instanceof PlayerHandle ph) return new org.domi.furnace.server.block.PlayerActor(ph.handle());
+        if (entity instanceof EntityHandle eh && eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) {
+            return new org.domi.furnace.server.block.BlockActor() {
+                public float yRot() { return e.yRot(); }
+                public float xRot() { return e.xRot(); }
+                public double x() { return e.x(); }
+                public double y() { return e.y(); }
+                public double z() { return e.z(); }
+                public double eyeHeight() { return e.eyeHeight(); }
+                public boolean isSecondaryUseActive() { return false; }
+                public boolean mayBuild() { return false; }
+                public boolean instabuild() { return false; }
+                public boolean isSpectator() { return false; }
+                public boolean isCreative() { return false; }
+                public int permissionLevel() { return 0; }
+                public org.domi.furnace.server.entity.ItemStack itemInHand(int hand) { return org.domi.furnace.server.entity.ItemStack.EMPTY; }
+                public void setItemInHand(int hand, org.domi.furnace.server.entity.ItemStack stack) {}
+                public Object handle() { return e; }
+            };
+        }
+        throw new IllegalArgumentException("not a server entity: " + entity);
+    }
+
+    @Override
+    public List<org.domi.furnace.api.item.ItemStack> dropsNow(BlockPos pos, org.domi.furnace.api.item.ItemStack tool, Entity entity) {
+        var actor = lootActor(entity);
         var level = loadedLevel(pos, "dropsNow");
         Pos p = new Pos(pos.x(), pos.y(), pos.z());
         int state = level.getBlockState(p);
         var nms = serverTool(tool);
         if (tool != null && !preferredTool(state, nms)) return List.of();
-        var drops = org.domi.furnace.server.block.BlockBehaviors.of(state).getDrops(state, level, p, level.getBlockEntity(p), null, nms);
+        var drops = org.domi.furnace.server.block.BlockBehaviors.of(state).getDrops(state, level, p, level.getBlockEntity(p), actor, nms);
         List<org.domi.furnace.api.item.ItemStack> out = new ArrayList<>(drops.size());
         for (var d : drops) out.add(ApiConvert.item(d, world.itemRegistry()));
         return out;

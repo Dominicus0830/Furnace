@@ -221,7 +221,7 @@ public final class GameRegistryStore {
     private static void activate(Entry<BiomeDefinition> e) {
         BiomeDefinition d = e.definition;
         BiomeWeather.putCustom(e.key, new BiomeWeather.Climate(d.temperature(),
-                d.temperatureModifier() == BiomeDefinition.TemperatureModifier.FROZEN, d.hasPrecipitation()));
+                d.temperatureModifier() == BiomeDefinition.TemperatureModifier.FROZEN, d.hasPrecipitation(), d.downfall()));
         Map<MobCategory, List<BiomeSpawns.SpawnerData>> spawners = new java.util.EnumMap<>(MobCategory.class);
         for (var c : d.spawners().entrySet()) {
             List<BiomeSpawns.SpawnerData> list = new ArrayList<>();
