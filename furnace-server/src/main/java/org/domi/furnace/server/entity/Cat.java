@@ -57,9 +57,15 @@ public class Cat extends TamableAnimal {
 
     public void setVariant(int v) { entityData.set(DATA_VARIANT, v); }
 
+    /** 변종 번호 → 이름(cat_variant 레지스트리 순서, 1.21.1 바닐라 고정 11개). */
+    public static String variantName(int v) { return VARIANTS[Math.max(0, Math.min(v, VARIANTS.length - 1))]; }
+
+    /** 이름("minecraft:" 없이) → 번호, 없으면 -1. */
+    public static int variantIndex(String name) { return java.util.Arrays.asList(VARIANTS).indexOf(name); }
+
     public DyeColor getCollarColor() { return DyeColor.byId((Integer) entityData.get(DATA_COLLAR_COLOR)); }
 
-    private void setCollarColor(DyeColor c) { entityData.set(DATA_COLLAR_COLOR, c.id()); }
+    public void setCollarColor(DyeColor c) { entityData.set(DATA_COLLAR_COLOR, c.id()); }
 
     public boolean isLying() { return (Boolean) entityData.get(DATA_IS_LYING); }
 
@@ -67,7 +73,7 @@ public class Cat extends TamableAnimal {
 
     public boolean isRelaxStateOne() { return (Boolean) entityData.get(DATA_RELAX_STATE_ONE); }
 
-    void setRelaxStateOne(boolean v) { entityData.set(DATA_RELAX_STATE_ONE, v); }
+    public void setRelaxStateOne(boolean v) { entityData.set(DATA_RELAX_STATE_ONE, v); }
 
     @Override
     protected void createAttributes(AttributeMap map) {

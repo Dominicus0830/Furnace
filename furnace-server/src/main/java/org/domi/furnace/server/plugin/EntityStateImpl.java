@@ -1011,6 +1011,163 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public int angerTime() { check(); return neutral().getRemainingPersistentAngerTime(); }
 
         @Override public void setAngerTime(int ticks) { if (writable()) neutral().setRemainingPersistentAngerTime(ticks); }
+
+        @Override
+        public void setAngry(boolean angry) {
+            if (!writable()) return;
+            if (angry) neutral().startPersistentAngerTimer();
+            else neutral().stopBeingAngry();
+        }
+
+        private static String mc(String k) { return k.indexOf(':') < 0 ? "minecraft:" + k : k; }
+
+        private static String bare(String key) {
+            if (!key.startsWith("minecraft:")) throw new IllegalArgumentException("unknown key " + key);
+            return key.substring("minecraft:".length());
+        }
+
+        private int[] villagerData() {
+            if (m instanceof org.domi.furnace.server.entity.Villager v) return v.villagerData();
+            if (m instanceof org.domi.furnace.server.entity.ZombieVillager z) return z.villagerData();
+            throw new IllegalStateException(m.type().name() + " has no villager data");
+        }
+
+        /** 주민 자료 바꾸기(바닐라 setVillagerData — 직업이 바뀌면 거래표를 지운다). */
+        private void setVillagerData(int type, int profession, int level) {
+            String t = org.domi.furnace.server.entity.Villager.TYPES.get(type), p = org.domi.furnace.server.entity.Villager.PROFESSIONS.get(profession);
+            if (m instanceof org.domi.furnace.server.entity.Villager v) v.setVillagerData(t, p, level);
+            else if (m instanceof org.domi.furnace.server.entity.ZombieVillager z) z.setVillagerData(t, p, level);
+            else throw new IllegalStateException(m.type().name() + " has no villager data");
+        }
+
+        private static int index(java.util.List<String> names, String key) {
+            int i = names.indexOf(bare(key));
+            if (i < 0) throw new IllegalArgumentException("unknown key " + key);
+            return i;
+        }
+
+        @Override public String villagerProfession() { check(); return mc(org.domi.furnace.server.entity.Villager.PROFESSIONS.get(villagerData()[1])); }
+
+        @Override
+        public void setVillagerProfession(String key) {
+            int p = index(org.domi.furnace.server.entity.Villager.PROFESSIONS, key);
+            if (!writable()) return;
+            int[] d = villagerData();
+            setVillagerData(d[0], p, d[2]);
+        }
+
+        @Override public String villagerType() { check(); return mc(org.domi.furnace.server.entity.Villager.TYPES.get(villagerData()[0])); }
+
+        @Override
+        public void setVillagerType(String key) {
+            int t = index(org.domi.furnace.server.entity.Villager.TYPES, key);
+            if (!writable()) return;
+            int[] d = villagerData();
+            setVillagerData(t, d[1], d[2]);
+        }
+
+        @Override public int villagerLevel() { check(); return villagerData()[2]; }
+
+        @Override
+        public void setVillagerLevel(int level) {
+            if (!writable()) return;
+            int[] d = villagerData();
+            setVillagerData(d[0], d[1], level);
+        }
+
+        private org.domi.furnace.server.entity.Villager villager() {
+            if (!(m instanceof org.domi.furnace.server.entity.Villager v)) throw new IllegalStateException(m.type().name() + " is not a villager");
+            return v;
+        }
+
+        @Override public int villagerXp() { check(); return villager().villagerXp(); }
+
+        @Override public void setVillagerXp(int xp) { if (writable()) villager().overrideXp(xp); }
+
+        @Override
+        public int collarColor() {
+            check();
+            if (m instanceof org.domi.furnace.server.entity.Wolf w) return w.getCollarColor().id();
+            if (m instanceof org.domi.furnace.server.entity.Cat c) return c.getCollarColor().id();
+            throw new IllegalStateException(m.type().name() + " has no collar");
+        }
+
+        @Override
+        public void setCollarColor(int color) {
+            if (!writable()) return;
+            var d = org.domi.furnace.server.entity.DyeColor.byId(color);
+            if (m instanceof org.domi.furnace.server.entity.Wolf w) w.setCollarColor(d);
+            else if (m instanceof org.domi.furnace.server.entity.Cat c) c.setCollarColor(d);
+            else throw new IllegalStateException(m.type().name() + " has no collar");
+        }
+
+        private org.domi.furnace.server.entity.Cat cat() {
+            if (!(m instanceof org.domi.furnace.server.entity.Cat c)) throw new IllegalStateException(m.type().name() + " is not a cat");
+            return c;
+        }
+
+        @Override public String catVariant() { check(); return mc(org.domi.furnace.server.entity.Cat.variantName(cat().variant())); }
+
+        @Override
+        public void setCatVariant(String key) {
+            int i = org.domi.furnace.server.entity.Cat.variantIndex(bare(key));
+            if (i < 0) throw new IllegalArgumentException("unknown key " + key);
+            if (writable()) cat().setVariant(i);
+        }
+
+        @Override public boolean catLying() { check(); return cat().isLying(); }
+
+        @Override public void setCatLying(boolean lying) { if (writable()) cat().setLying(lying); }
+
+        @Override public boolean catHeadUp() { check(); return cat().isRelaxStateOne(); }
+
+        @Override public void setCatHeadUp(boolean up) { if (writable()) cat().setRelaxStateOne(up); }
+
+        private org.domi.furnace.server.entity.Wolf wolf() {
+            if (!(m instanceof org.domi.furnace.server.entity.Wolf w)) throw new IllegalStateException(m.type().name() + " is not a wolf");
+            return w;
+        }
+
+        @Override public String wolfVariant() { check(); return org.domi.furnace.server.entity.Wolf.variantName(wolf().getVariant()); }
+
+        @Override
+        public void setWolfVariant(String key) {
+            int i = org.domi.furnace.server.entity.Wolf.variantIndex(key);
+            if (i < 0) throw new IllegalArgumentException("unknown wolf variant " + key);
+            if (writable()) wolf().setVariant(i);
+        }
+
+        @Override public boolean wolfWet() { check(); return wolf().isWet(); }
+
+        @Override public float wolfTailAngle() { check(); return wolf().getTailAngle(); }
+
+        @Override public boolean wolfInterested() { check(); return wolf().isInterested(); }
+
+        @Override public void setWolfInterested(boolean interested) { if (writable()) wolf().setIsInterested(interested); }
+
+        @Override
+        public boolean sitting() {
+            check();
+            if (m instanceof org.domi.furnace.server.entity.TamableAnimal t) return t.isInSittingPose();
+            if (m instanceof org.domi.furnace.server.entity.Fox f) return f.isSitting();
+            if (m instanceof org.domi.furnace.server.entity.Panda p) return p.isSitting();
+            if (m instanceof org.domi.furnace.server.entity.Camel c) return c.getPose() == org.domi.furnace.server.entity.Entity.POSE_SITTING;
+            throw new IllegalStateException(m.type().name() + " cannot sit");
+        }
+
+        @Override
+        public void setSitting(boolean sitting) {
+            if (!writable()) return;
+            if (m instanceof org.domi.furnace.server.entity.TamableAnimal t) {   // Paper CraftTameableAnimal: 자세(이벤트) 뒤 명령
+                t.setInSittingPose(sitting);
+                t.setOrderedToSit(sitting);
+            } else if (m instanceof org.domi.furnace.server.entity.Fox f) f.setSitting(sitting);
+            else if (m instanceof org.domi.furnace.server.entity.Panda p) p.sit(sitting);
+            else if (m instanceof org.domi.furnace.server.entity.Camel c) {
+                if (sitting) c.sitDown();
+                else c.standUp();
+            } else throw new IllegalStateException(m.type().name() + " cannot sit");
+        }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {

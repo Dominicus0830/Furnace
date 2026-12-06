@@ -29,4 +29,12 @@ public class CraftTameableAnimal extends org.bukkit.craftbukkit.entity.CraftAnim
             org.domi.furnace.compat.paper.TameableOps.setOwnerUuid(furnaceHandle(), null);
         }
     }
+
+    /** Paper CraftTameableAnimal: 앉은 자세(Sittable 을 구현한 하위 클래스가 쓴다). */
+    public boolean isSitting() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), org.domi.furnace.api.entity.MobState.class, org.domi.furnace.api.entity.MobState::sitting, false, "Tameable#isSitting"); }
+
+    /** 자세(이벤트) 뒤 명령 — Paper 와 같은 차례. */
+    public void setSitting(boolean sitting) {
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.MobState.class, s -> s.setSitting(sitting), "Tameable#setSitting");
+    }
 }

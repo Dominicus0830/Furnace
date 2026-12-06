@@ -159,4 +159,75 @@ public interface MobState extends LivingEntityState {
     default int angerTime() { throw new UnsupportedOperationException("angerTime"); }
 
     default void setAngerTime(int ticks) { throw new UnsupportedOperationException("setAngerTime"); }
+
+    /** 화를 낸다(바닐라 startPersistentAngerTimer — 시간은 바닐라 범위에서 뽑는다) 또는 푼다(stopBeingAngry — 대상도 지움). 중립 몹. */
+    default void setAngry(boolean angry) { throw new UnsupportedOperationException("setAngry"); }
+
+    /** 주민·좀비 주민의 직업 키(예: minecraft:farmer). */
+    default String villagerProfession() { throw new UnsupportedOperationException("villagerProfession"); }
+
+    default void setVillagerProfession(String key) { throw new UnsupportedOperationException("setVillagerProfession"); }
+
+    /** 주민·좀비 주민의 종류 키(예: minecraft:plains). */
+    default String villagerType() { throw new UnsupportedOperationException("villagerType"); }
+
+    default void setVillagerType(String key) { throw new UnsupportedOperationException("setVillagerType"); }
+
+    /** 주민 단계(1~5). */
+    default int villagerLevel() { throw new UnsupportedOperationException("villagerLevel"); }
+
+    default void setVillagerLevel(int level) { throw new UnsupportedOperationException("setVillagerLevel"); }
+
+    /** 주민 경험치. */
+    default int villagerXp() { throw new UnsupportedOperationException("villagerXp"); }
+
+    default void setVillagerXp(int xp) { throw new UnsupportedOperationException("setVillagerXp"); }
+
+    /** 늑대·고양이 목걸이 색 번호(바닐라 DyeColor id). */
+    default int collarColor() { throw new UnsupportedOperationException("collarColor"); }
+
+    default void setCollarColor(int color) { throw new UnsupportedOperationException("setCollarColor"); }
+
+    /** 고양이 변종 키(예: minecraft:tabby). */
+    default String catVariant() { throw new UnsupportedOperationException("catVariant"); }
+
+    default void setCatVariant(String key) { throw new UnsupportedOperationException("setCatVariant"); }
+
+    /** 고양이가 누워 있는가. */
+    default boolean catLying() { throw new UnsupportedOperationException("catLying"); }
+
+    default void setCatLying(boolean lying) { throw new UnsupportedOperationException("setCatLying"); }
+
+    /** 고양이 머리 듦(바닐라 relaxStateOne). */
+    default boolean catHeadUp() { throw new UnsupportedOperationException("catHeadUp"); }
+
+    default void setCatHeadUp(boolean up) { throw new UnsupportedOperationException("setCatHeadUp"); }
+
+    /** 늑대 변종 키(wolf_variant 레지스트리, 예: minecraft:pale). */
+    default String wolfVariant() { throw new UnsupportedOperationException("wolfVariant"); }
+
+    /** 레지스트리에 없는 키면 IllegalArgumentException. */
+    default void setWolfVariant(String key) { throw new UnsupportedOperationException("setWolfVariant"); }
+
+    /** 늑대가 젖었는가. */
+    default boolean wolfWet() { throw new UnsupportedOperationException("wolfWet"); }
+
+    /** 늑대 꼬리 각도(바닐라 getTailAngle). */
+    default float wolfTailAngle() { throw new UnsupportedOperationException("wolfTailAngle"); }
+
+    /** 늑대가 고개를 갸웃하는가(바닐라 isInterested). */
+    default boolean wolfInterested() { throw new UnsupportedOperationException("wolfInterested"); }
+
+    default void setWolfInterested(boolean interested) { throw new UnsupportedOperationException("setWolfInterested"); }
+
+    /**
+     * 앉아 있는가: 길들인 동물은 앉은 자세(isInSittingPose), 여우·판다는 앉음 표시, 낙타는 SITTING 자세.
+     */
+    default boolean sitting() { throw new UnsupportedOperationException("sitting"); }
+
+    /**
+     * 앉히거나 일으킨다(Paper Sittable#setSitting): 길들인 동물은 앉은 자세 + 앉으라는 명령(EntityToggleSitEvent), 여우·판다는 앉음 표시(이벤트),
+     * 낙타는 sitDown·standUp(이벤트, 이미 그 상태면 아무것도 안 함).
+     */
+    default void setSitting(boolean sitting) { throw new UnsupportedOperationException("setSitting"); }
 }

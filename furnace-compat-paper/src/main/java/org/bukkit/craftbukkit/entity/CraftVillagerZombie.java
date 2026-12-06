@@ -38,4 +38,28 @@ public class CraftVillagerZombie extends org.bukkit.craftbukkit.entity.CraftZomb
         java.util.UUID id = conversionPlayer == null ? null : conversionPlayer.getUniqueId();
         EntityStates.write(furnaceHandle(), M, s -> s.setVillagerCurePlayer(id), "ZombieVillager#setConversionPlayer");
     }
+
+    @Override
+    public org.bukkit.entity.Villager.Profession getVillagerProfession() {
+        return org.bukkit.Registry.VILLAGER_PROFESSION.getOrThrow(CraftVillager.key(EntityStates.read(furnaceHandle(), M, MobState::villagerProfession, "minecraft:none", "ZombieVillager#getVillagerProfession")));
+    }
+
+    @Override
+    public void setVillagerProfession(org.bukkit.entity.Villager.Profession profession) {
+        Preconditions.checkArgument(profession != null, "Villager.Profession cannot be null");
+        String key = profession.getKey().toString();
+        EntityStates.write(furnaceHandle(), M, s -> s.setVillagerProfession(key), "ZombieVillager#setVillagerProfession");
+    }
+
+    @Override
+    public org.bukkit.entity.Villager.Type getVillagerType() {
+        return org.bukkit.Registry.VILLAGER_TYPE.getOrThrow(CraftVillager.key(EntityStates.read(furnaceHandle(), M, MobState::villagerType, "minecraft:plains", "ZombieVillager#getVillagerType")));
+    }
+
+    @Override
+    public void setVillagerType(org.bukkit.entity.Villager.Type type) {
+        Preconditions.checkArgument(type != null, "Villager.Type cannot be null");
+        String key = type.getKey().toString();
+        EntityStates.write(furnaceHandle(), M, s -> s.setVillagerType(key), "ZombieVillager#setVillagerType");
+    }
 }

@@ -1,6 +1,96 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Villager 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 Villager — 직업·종류·단계·경험치. 거래·평판 멤버는 아직 없다(따로 채운다). */
 public interface Villager extends AbstractVillager {
+
+    Profession getProfession();
+
+    void setProfession(Profession profession);
+
+    Type getVillagerType();
+
+    void setVillagerType(Type type);
+
+    int getVillagerLevel();
+
+    void setVillagerLevel(int level);
+
+    int getVillagerExperience();
+
+    void setVillagerExperience(int experience);
+
+    /** Paper Villager.Type: 레지스트리 값(키마다 한 객체). 상수는 VILLAGER_TYPE 에서 찾는다. */
+    interface Type extends org.bukkit.util.OldEnum<Type>, org.bukkit.Keyed {
+
+        Type DESERT = getType("desert");
+        Type JUNGLE = getType("jungle");
+        Type PLAINS = getType("plains");
+        Type SAVANNA = getType("savanna");
+        Type SNOW = getType("snow");
+        Type SWAMP = getType("swamp");
+        Type TAIGA = getType("taiga");
+
+        private static Type getType(String key) {
+            return org.bukkit.Registry.VILLAGER_TYPE.getOrThrow(org.bukkit.NamespacedKey.minecraft(key));
+        }
+
+        /** 옛 열거형 이름으로 찾기(Paper — 소문자 키로 읽는다). */
+        @Deprecated(since = "1.21")
+        static Type valueOf(String name) {
+            Type v = org.bukkit.Registry.VILLAGER_TYPE.get(org.bukkit.NamespacedKey.fromString(name.toLowerCase(java.util.Locale.ROOT)));
+            com.google.common.base.Preconditions.checkArgument(v != null, "No villager type found with the name %s", name);
+            return v;
+        }
+
+        /** 모든 값(레지스트리 순서). */
+        @Deprecated(since = "1.21")
+        static Type[] values() {
+            java.util.List<Type> all = new java.util.ArrayList<>();
+            for (Type v : org.bukkit.Registry.VILLAGER_TYPE) all.add(v);
+            return all.toArray(new Type[0]);
+        }
+    }
+
+    /** Paper Villager.Profession: 레지스트리 값(키마다 한 객체). 상수는 VILLAGER_PROFESSION 에서 찾는다. */
+    interface Profession extends org.bukkit.util.OldEnum<Profession>, org.bukkit.Keyed, net.kyori.adventure.translation.Translatable {
+
+        Profession NONE = getProfession("none");
+        Profession ARMORER = getProfession("armorer");
+        Profession BUTCHER = getProfession("butcher");
+        Profession CARTOGRAPHER = getProfession("cartographer");
+        Profession CLERIC = getProfession("cleric");
+        Profession FARMER = getProfession("farmer");
+        Profession FISHERMAN = getProfession("fisherman");
+        Profession FLETCHER = getProfession("fletcher");
+        Profession LEATHERWORKER = getProfession("leatherworker");
+        Profession LIBRARIAN = getProfession("librarian");
+        Profession MASON = getProfession("mason");
+        Profession NITWIT = getProfession("nitwit");
+        Profession SHEPHERD = getProfession("shepherd");
+        Profession TOOLSMITH = getProfession("toolsmith");
+        Profession WEAPONSMITH = getProfession("weaponsmith");
+
+        private static Profession getProfession(String key) {
+            return org.bukkit.Registry.VILLAGER_PROFESSION.getOrThrow(org.bukkit.NamespacedKey.minecraft(key));
+        }
+
+        @Override
+        default String translationKey() { return "entity.minecraft.villager." + getKey().getKey(); }
+
+        /** 옛 열거형 이름으로 찾기(Paper — 소문자 키로 읽는다). */
+        @Deprecated(since = "1.21")
+        static Profession valueOf(String name) {
+            Profession v = org.bukkit.Registry.VILLAGER_PROFESSION.get(org.bukkit.NamespacedKey.fromString(name.toLowerCase(java.util.Locale.ROOT)));
+            com.google.common.base.Preconditions.checkArgument(v != null, "No villager profession found with the name %s", name);
+            return v;
+        }
+
+        /** 모든 값(레지스트리 순서). */
+        @Deprecated(since = "1.21")
+        static Profession[] values() {
+            java.util.List<Profession> all = new java.util.ArrayList<>();
+            for (Profession v : org.bukkit.Registry.VILLAGER_PROFESSION) all.add(v);
+            return all.toArray(new Profession[0]);
+        }
+    }
 }

@@ -373,14 +373,18 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         for (String n : new String[] {"aware", "aggressive", "leftHanded", "sunBurnTick", "headRotSpeed", "maxHeadXRot", "experienceReward", "ageable", "age",
                 "ageLocked", "baby", "loveTicks", "loveCause", "breedItem", "ownerUuid", "creeperPowered", "creeperMaxFuse", "creeperFuse",
                 "creeperExplosionRadius", "creeperIgniter", "creeperIgnited", "zombieCanBreakDoors", "zombieSupportsBreakingDoors", "zombieDrowning",
-                "zombieConversionTime", "zombieBurnsInDay", "villagerCureConverting", "villagerCureTime", "villagerCurePlayer", "angerTime"}) POLICY.put(ms + n, Policy.READ);
+                "zombieConversionTime", "zombieBurnsInDay", "villagerCureConverting", "villagerCureTime", "villagerCurePlayer", "angerTime", "villagerProfession", "villagerType",
+                "villagerLevel", "villagerXp", "collarColor", "catVariant", "catLying", "catHeadUp", "wolfVariant", "wolfWet", "wolfTailAngle",
+                "wolfInterested", "sitting"}) POLICY.put(ms + n, Policy.READ);
         String xs = "ExplosiveState#";
         for (String n : new String[] {"yield", "incendiary"}) POLICY.put(xs + n, Policy.READ);
         for (String n : new String[] {"setYield", "setIncendiary"}) POLICY.put(xs + n, Policy.WRITE);
         for (String n : new String[] {"setAware", "setAggressive", "setLeftHanded", "lookAt", "lookAtEntity", "setAge", "setAgeLocked", "setBaby", "setLoveTicks",
                 "setLoveCause", "setOwnerUuid", "setTamed", "setCreeperPowered", "setCreeperMaxFuse", "setCreeperFuse", "setCreeperExplosionRadius",
                 "creeperExplode", "creeperIgnite", "setCreeperIgnited", "setZombieCanBreakDoors", "startZombieDrowning", "stopZombieDrowning",
-                "setZombieBurnsInDay", "setVillagerCureTime", "setVillagerCurePlayer", "setAngerTime"}) {
+                "setZombieBurnsInDay", "setVillagerCureTime", "setVillagerCurePlayer", "setAngerTime", "setAngry", "setVillagerProfession",
+                "setVillagerType", "setVillagerLevel", "setVillagerXp", "setCollarColor", "setCatVariant", "setCatLying", "setCatHeadUp", "setWolfVariant",
+                "setWolfInterested", "setSitting"}) {
             POLICY.put(ms + n, Policy.WRITE);
         }
         for (String n : new String[] {"attribute", "defaultValue", "baseValue", "value", "modifiers", "modifier", "hasModifier"}) POLICY.put(ai + n, Policy.READ);

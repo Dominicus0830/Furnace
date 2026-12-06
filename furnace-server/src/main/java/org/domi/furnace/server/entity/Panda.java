@@ -159,7 +159,11 @@ public class Panda extends Animal {
 
     public boolean isSitting() { return getFlag(FLAG_SIT); }
 
-    public void sit(boolean v) { setFlag(FLAG_SIT, v); }
+    /** Paper: 앉기·일어서기 모두 먼저 EntityToggleSitEvent(취소면 그대로, 같은 값이어도 낸다). */
+    public void sit(boolean v) {
+        if (level != null && !level.gameEvents().entityToggleSit(this, v)) return;
+        setFlag(FLAG_SIT, v);
+    }
 
     public boolean isOnBack() { return getFlag(FLAG_ON_BACK); }
 

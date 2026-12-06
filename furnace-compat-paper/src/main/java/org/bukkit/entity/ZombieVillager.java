@@ -3,6 +3,15 @@ package org.bukkit.entity;
 /** 좀비 주민(Paper 1.21.1). 직업·종류 멤버는 Villager.Profession·Type 과 함께 들어온다. */
 public interface ZombieVillager extends Zombie {
 
+    void setVillagerProfession(Villager.Profession profession);
+
+    Villager.Profession getVillagerProfession();
+
+    Villager.Type getVillagerType();
+
+    void setVillagerType(Villager.Type type);
+
+
     /** 치료 중인가. */
     @Override
     boolean isConverting();
