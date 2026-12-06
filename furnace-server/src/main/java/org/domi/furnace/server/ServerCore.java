@@ -48,6 +48,11 @@ public final class ServerCore {
 
     private volatile SaveAll saveAll = flush -> java.util.concurrent.CompletableFuture.completedFuture(null);
 
+    /** 한 월드 저장(Paper World#save — 그 월드 청크를 IO 레인에 넣고 level.dat). */
+    public interface SaveWorld { java.util.concurrent.CompletableFuture<Void> save(World world); }
+
+    private volatile SaveWorld saveWorld = w -> java.util.concurrent.CompletableFuture.completedFuture(null);
+
     public ServerCore(ServerPropertiesFile settings, PlayerLists lists, GameProfileCache profileCache, World world,
                       LevelData levelData, FurnaceScheduler scheduler) {
         this.settings = settings;
@@ -2101,6 +2106,11 @@ public final class ServerCore {
     public void shutdownSequence(ShutdownSequence seq) { this.shutdownSequence = seq; }
 
     public void onSaveAll(SaveAll s) { this.saveAll = s; }
+
+    public void onSaveWorld(SaveWorld s) { this.saveWorld = s; }
+
+    /** Paper World#save: 그 월드만 저장을 시작한다(플레이어는 저장하지 않는다). 기다림은 저장 스레드에서. */
+    public java.util.concurrent.CompletableFuture<Void> saveWorldAsync(World world) { return saveWorld.save(world); }
 
     /** 서버가 멈출 때: 머리 스킨 확인 서비스(전역)를 뗀다 — 멈춘 서버의 조회기가 남아 다음 서버·시험에서 쓰이지 않게. */
     public void closeProfileFill() { org.domi.furnace.server.item.ProfileFill.uninstall(profileFill); }

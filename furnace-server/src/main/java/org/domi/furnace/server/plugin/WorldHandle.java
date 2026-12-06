@@ -419,6 +419,24 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public boolean isChunkLoaded(int chunkX, int chunkZ) { return world.isChunkLoaded(chunkX, chunkZ); }
 
     @Override
+    public int[] loadedChunkCoords() { return world.loadedChunkCoords(); }
+
+    @Override
+    public boolean isChunkGeneratedNow(int chunkX, int chunkZ) { return world.isChunkGeneratedNow(chunkX, chunkZ); }
+
+    @Override
+    public int seaLevel() { return world.seaLevel(); }
+
+    @Override
+    public CompletableFuture<Void> save() { return core().saveWorldAsync(world); }
+
+    @Override
+    public boolean autoSave() { return world.autosaveEnabled(); }
+
+    @Override
+    public void setAutoSave(boolean value) { world.autosaveEnabled(value); }
+
+    @Override
     public CompletableFuture<Boolean> loadChunkAsync(int chunkX, int chunkZ, boolean generate) {
         ChunkPos cp = new ChunkPos(chunkX, chunkZ);
         // 그 청크의 region 스레드에서 이미 올라와 있으면 곧바로(Paper: 주 스레드에서 올라와 있으면 완료된 Future)
