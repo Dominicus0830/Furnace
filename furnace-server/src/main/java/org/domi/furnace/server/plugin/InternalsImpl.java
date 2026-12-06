@@ -93,6 +93,13 @@ public final class InternalsImpl implements Internals {
         return new EntityTypeMeta(i.category().key(), i.canSummon(), i.canSpawnFarFromPlayer(), i.fireImmune());
     }
 
+    @Override
+    public EntityTypeProps entityTypeProps(String typeKey) {
+        var i = org.domi.furnace.server.entity.EntityTypeProps.of(typeKey);
+        return i == null ? null : new EntityTypeProps(i.width(), i.height(), i.eyeHeight(), i.fixed(), i.clientTrackingRange(), i.updateInterval(),
+                i.spawnDimensionsScale(), i.features(), i.immuneTo(), i.attachments());
+    }
+
     // ------------------------------------------------------------------ 공용
 
     static <H> H cast(Object o, Class<H> type, String what) {

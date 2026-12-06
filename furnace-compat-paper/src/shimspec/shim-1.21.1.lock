@@ -446,6 +446,30 @@ M	net/minecraft/world/entity/Entity	startRiding	(Lnet/minecraft/world/entity/Ent
 M	net/minecraft/world/entity/Entity	stopRiding	()V	1	-
 M	net/minecraft/world/entity/Entity	teleportTo	(DDD)V	1	-
 M	net/minecraft/world/entity/Entity	teleportTo	(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z	1	(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set<Lnet/minecraft/world/entity/RelativeMovement;>;FF)Z
+C	net/minecraft/world/entity/EntityAttachment	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/EntityAttachment;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/EntityAttachment
+E	net/minecraft/world/entity/EntityAttachment	4
+F	net/minecraft/world/entity/EntityAttachment	NAME_TAG	Lnet/minecraft/world/entity/EntityAttachment;	16409	-
+F	net/minecraft/world/entity/EntityAttachment	PASSENGER	Lnet/minecraft/world/entity/EntityAttachment;	16409	-
+F	net/minecraft/world/entity/EntityAttachment	VEHICLE	Lnet/minecraft/world/entity/EntityAttachment;	16409	-
+F	net/minecraft/world/entity/EntityAttachment	WARDEN_CHEST	Lnet/minecraft/world/entity/EntityAttachment;	16409	-
+C	net/minecraft/world/entity/EntityAttachments	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/EntityAttachments
+M	net/minecraft/world/entity/EntityAttachments	builder	()Lnet/minecraft/world/entity/EntityAttachments$Builder;	9	-
+C	net/minecraft/world/entity/EntityAttachments$Builder	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/world/entity/EntityAttachments$Builder
+M	net/minecraft/world/entity/EntityAttachments$Builder	attach	(Lnet/minecraft/world/entity/EntityAttachment;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/entity/EntityAttachments$Builder;	1	-
+C	net/minecraft/world/entity/EntityDimensions	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/EntityDimensions
+R	net/minecraft/world/entity/EntityDimensions	width	F	-
+R	net/minecraft/world/entity/EntityDimensions	height	F	-
+R	net/minecraft/world/entity/EntityDimensions	eyeHeight	F	-
+R	net/minecraft/world/entity/EntityDimensions	attachments	Lnet/minecraft/world/entity/EntityAttachments;	-
+R	net/minecraft/world/entity/EntityDimensions	fixed	Z	-
+M	net/minecraft/world/entity/EntityDimensions	fixed	(FF)Lnet/minecraft/world/entity/EntityDimensions;	9	-
+M	net/minecraft/world/entity/EntityDimensions	scalable	(FF)Lnet/minecraft/world/entity/EntityDimensions;	9	-
+M	net/minecraft/world/entity/EntityDimensions	withAttachments	(Lnet/minecraft/world/entity/EntityAttachments$Builder;)Lnet/minecraft/world/entity/EntityDimensions;	1	-
+M	net/minecraft/world/entity/EntityDimensions	withEyeHeight	(F)Lnet/minecraft/world/entity/EntityDimensions;	1	-
 C	net/minecraft/world/entity/EntityType	33	java/lang/Object	net/minecraft/world/flag/FeatureElement,net/minecraft/world/level/entity/EntityTypeTest	<T:Lnet/minecraft/world/entity/Entity;>Ljava/lang/Object;Lnet/minecraft/world/flag/FeatureElement;Lnet/minecraft/world/level/entity/EntityTypeTest<Lnet/minecraft/world/entity/Entity;TT;>;	-	paper-server-1.21.1
 F	net/minecraft/world/entity/EntityType	ALLAY	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/allay/Allay;>;
 F	net/minecraft/world/entity/EntityType	AREA_EFFECT_CLOUD	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/AreaEffectCloud;>;
@@ -578,11 +602,20 @@ F	net/minecraft/world/entity/EntityType	ZOMBIE_HORSE	Lnet/minecraft/world/entity
 F	net/minecraft/world/entity/EntityType	ZOMBIE_VILLAGER	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/ZombieVillager;>;
 F	net/minecraft/world/entity/EntityType	ZOMBIFIED_PIGLIN	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/ZombifiedPiglin;>;
 F	net/minecraft/world/entity/EntityType	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/entity/EntityType<*>;>;
+F	net/minecraft/world/entity/EntityType	clientTrackingRange	I	18	-
+F	net/minecraft/world/entity/EntityType	dimensions	Lnet/minecraft/world/entity/EntityDimensions;	18	-
+F	net/minecraft/world/entity/EntityType	immuneTo	Lcom/google/common/collect/ImmutableSet;	18	Lcom/google/common/collect/ImmutableSet<Lnet/minecraft/world/level/block/Block;>;
+F	net/minecraft/world/entity/EntityType	requiredFeatures	Lnet/minecraft/world/flag/FeatureFlagSet;	18	-
+F	net/minecraft/world/entity/EntityType	spawnDimensionsScale	F	18	-
+F	net/minecraft/world/entity/EntityType	updateInterval	I	18	-
 M	net/minecraft/world/entity/EntityType	by	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional;	9	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional<Lnet/minecraft/world/entity/EntityType<*>;>;
 M	net/minecraft/world/entity/EntityType	byString	(Ljava/lang/String;)Ljava/util/Optional;	9	(Ljava/lang/String;)Ljava/util/Optional<Lnet/minecraft/world/entity/EntityType<*>;>;
 M	net/minecraft/world/entity/EntityType	canSerialize	()Z	1	-
 M	net/minecraft/world/entity/EntityType	create	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	9	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;)Ljava/util/Optional<Lnet/minecraft/world/entity/Entity;>;
 M	net/minecraft/world/entity/EntityType	create	(Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/entity/Entity;	1	(Lnet/minecraft/world/level/Level;)TT;
+M	net/minecraft/world/entity/EntityType	getDefaultLootTable	()Lnet/minecraft/resources/ResourceKey;	1	()Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;
+M	net/minecraft/world/entity/EntityType	getDescription	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/entity/EntityType	getDescriptionId	()Ljava/lang/String;	1	-
 M	net/minecraft/world/entity/EntityType	getKey	(Lnet/minecraft/world/entity/EntityType;)Lnet/minecraft/resources/ResourceLocation;	9	(Lnet/minecraft/world/entity/EntityType<*>;)Lnet/minecraft/resources/ResourceLocation;
 M	net/minecraft/world/entity/EntityType	is	(Lnet/minecraft/tags/TagKey;)Z	1	(Lnet/minecraft/tags/TagKey<Lnet/minecraft/world/entity/EntityType<*>;>;)Z
 M	net/minecraft/world/entity/EntityType	loadEntityRecursive	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;Ljava/util/function/Function;)Lnet/minecraft/world/entity/Entity;	9	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;Ljava/util/function/Function<Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;>;)Lnet/minecraft/world/entity/Entity;
