@@ -46,6 +46,27 @@ if [ "$MODE" = generate ]; then
   step "shim 잠금 다시 쓰기(shimLock)" shimlock gw :furnace-compat-paper:shimLock
   if ! git diff --quiet; then PATCH=$G/results/$ID-generated.patch; git diff > "$PATCH"; fi
 fi
+# 2b. 필드 짝 증명(관문 0·1, 12-06): 명세에 새 "=> server" 줄이 있으면 러너 사본의 FieldProof 로 하나하나 증명한다 — 못 한 줄이 있으면 실패.
+#     증명기는 PR 이 아니라 러너 사본($G/proof)을 쓴다(PR 이 증명기를 고쳐 스스로 통과시키지 못하게).
+FPROOF=""
+ASM=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.7.1/*/asm-9.7.1.jar):$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.7.1/*/asm-tree-9.7.1.jar)
+if grep -q '^furnace-compat-paper/src/shimspec/.*\.spec$' <<< "$CHANGED"; then
+  python3 -I $G/proof/new-redirects.py "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" furnace-compat-paper/src/shimspec > "$LOG/new-redirects.txt" 2>/dev/null
+  if [ -s "$LOG/new-redirects.txt" ]; then
+    if [ -f $G/proof/FieldProof.java ]; then
+      step "필드 짝 증명($(wc -l < "$LOG/new-redirects.txt")줄)" fieldproof java -cp "$ASM" $G/proof/FieldProof.java /sigcache/1.21.1/work/paper-server-mojmap.jar \
+        furnace-server/build/classes/java/main furnace-server/src/main/java furnace-compat-paper/src/shimspec - "$LOG/field-proof.tsv" check "$LOG/new-redirects.txt"
+      FPROOF="필드 짝 증명: 증명 $(grep -c '^증명' "$LOG/field-proof.tsv")줄, 못함 $(grep -c '^못함' "$LOG/field-proof.tsv")줄."
+      if grep -q '^못함' "$LOG/field-proof.tsv"; then
+        FPROOF+=$'\n\n<details><summary>증명 못 한 줄</summary>\n\n| 파일 | 클래스 | 필드 | 이유 |\n|---|---|---|---|\n'
+        FPROOF+=$(grep '^못함' "$LOG/field-proof.tsv" | awk -F'\t' '{printf "| %s | %s | %s | %s |\n", $2, $3, $4, $5}')
+        FPROOF+=$'\n</details>'
+      fi
+    else
+      FPROOF="필드 짝 증명: 새 => server 줄 $(wc -l < "$LOG/new-redirects.txt")개가 있는데 러너에 증명기(FieldProof.java)가 없어 **건너뜀** — 러너 사본을 갱신할 것."
+    fi
+  fi
+fi
 # 2c. 자동 증명 모드(안 E): 이식 줄(.ports)만 바꾼 PR 이면 줄 확인 시험 + 같은꼴 증명 → 모두 통과하면 자동 병합
 AUTO=""; PROOF=""
 if [ "$MODE" = autoproof ]; then
@@ -59,7 +80,6 @@ if [ "$MODE" = autoproof ]; then
     if git cat-file -e "$MB:$f" 2>/dev/null; then git show "$MB:$f" > "$LOG/base.ports"; B="$LOG/base.ports"; else B=-; fi
     [ -f "$f" ] && python3 -I $G/proof/new-lines.py "$(basename "$f")" "$B" "$f" >> "$LOG/new-lines.txt"
   done
-  ASM=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.7.1/*/asm-9.7.1.jar):$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.7.1/*/asm-tree-9.7.1.jar)
   PORTS=$(dirname "$(grep -m1 -E '\.ports$' <<< "$CHANGED")")
   if [ -s "$LOG/new-lines.txt" ]; then
     step "같은꼴 증명($(wc -l < "$LOG/new-lines.txt")줄)" proof java -cp "$ASM" $G/proof/PortProof.java /sigcache/1.21.1/work/paper-server-mojmap.jar \
@@ -135,6 +155,7 @@ TOTAL=$(( $(date +%s) - T0 ))
   printf '%s\n' "${ROWS[@]}"
   [ -n "$AUD" ] && { echo; echo "표본 100개 지원율:"; echo "$AUD"; }
   [ -n "$PATCH" ] && { echo; echo "생성으로 바뀐 파일: $(git diff --stat | tail -1)"; }
+  [ -n "$FPROOF" ] && { echo; echo "$FPROOF"; }
   [ -n "$PROOF" ] && { echo; echo "$PROOF"; }
   [ -n "$CARDS" ] && { echo; echo "$CARDS"; }
   [ -n "$LINKS" ] && { echo; echo "<details><summary>연결 추론 요약(숫자)</summary>"; echo; echo "$LINKS"; echo; echo "</details>"; }

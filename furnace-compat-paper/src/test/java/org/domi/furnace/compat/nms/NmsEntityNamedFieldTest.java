@@ -195,10 +195,12 @@ class NmsEntityNamedFieldTest {
                     String name = t.substring(0, a).strip();
                     if (name.indexOf(':') > 0) name = name.substring(0, name.indexOf(':'));
                     n++;
+                    String rest = t.substring(a + "=> server".length());
+                    String sc = rest.startsWith("=") ? rest.substring(1).split("\\s+")[0] : cls;   // server=<서버 단순 이름> 별칭
                     try {
-                        NamedEntityFields.resolvable(cls + "#" + name);
+                        NamedEntityFields.resolvable(sc + "#" + name);
                     } catch (IllegalArgumentException e) {
-                        bad.add(p.getFileName() + ": " + cls + "#" + name + " - " + e.getMessage());
+                        bad.add(p.getFileName() + ": " + sc + "#" + name + " - " + e.getMessage());
                     }
                 }
             }
