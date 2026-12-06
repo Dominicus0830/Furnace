@@ -3,7 +3,6 @@
 # 같은 이름·같은 형식으로 선언한 것. 값은 서버 엔티티의 그 필드(주인 스레드, 월드 밖은 재생 상태), 쓰기는 바닐라 대입처럼 값만. final 은 읽기 전용.
 # 다른 명세 파일에 class 줄이 있는 클래스는 그 블록에 적는다(같은 클래스 두 번 금지).
 class net.minecraft.world.entity.AgeableMob  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  ageLocked:Z => server read=owner write
   age:I => server read=owner write
   forcedAge:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -128,7 +127,6 @@ class net.minecraft.world.entity.animal.Rabbit  owner=org.domi.furnace.compat.nm
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   wasOnGround:Z => server read=owner write
 class net.minecraft.world.entity.animal.Pufferfish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  deflateTimer:I => server read=owner write
   inflateCounter:I => server read=owner write
 class net.minecraft.world.entity.animal.Panda  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   onBackAmountO:F => server read=owner write
@@ -143,7 +141,6 @@ class net.minecraft.world.entity.animal.Panda  owner=org.domi.furnace.compat.nms
 class net.minecraft.world.entity.OminousItemSpawner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   spawnItemAfterTicks:J => server read=owner write
 class net.minecraft.world.entity.ExperienceOrb  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  value:I => server read=owner write
   age:I => server read=owner write
   count:I => server read=owner write
   health:I => server read=owner write
@@ -216,7 +213,6 @@ class net.minecraft.world.entity.monster.Blaze  owner=org.domi.furnace.compat.nm
 class net.minecraft.world.entity.animal.Animal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   loveCause:Ljava/util/UUID; => server read=owner write
 class net.minecraft.world.entity.animal.horse.Llama  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  didSpit:Z => server read=owner write
 class net.minecraft.world.entity.animal.IronGolem  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.animal.IronGolem.class, "DATA_FLAGS_ID")

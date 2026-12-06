@@ -12,8 +12,6 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
   DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
   # <<< 엔티티 데이터 칸 상수
-  numCollisions:I => server read=owner write
-  maxAirTicks:I => server read=owner write
   yo:D => server read=owner write
   zo:D => server read=owner write
   lastCrystalSoundPlayTick:I => server read=owner write
@@ -138,9 +136,6 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   DATA_HEALTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_HEALTH_ID")
   DATA_LIVING_ENTITY_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_LIVING_ENTITY_FLAGS")
   # <<< 엔티티 데이터 칸 상수
-  useItemRemaining:I => server read=owner write
-  shieldBlockingDelay:I => server read=owner write
-  removeArrowTime:I => server read=owner write
   yya:F => server read=owner write
   swingTime:I => server read=owner write
   # 몹 두뇌(2026-12-05, entity-brain.spec): 몹은 서버 두뇌에 잇는 보기, 아니면 바닐라 빈 두뇌
@@ -254,9 +249,6 @@ class net.minecraft.world.entity.decoration.ArmorStand  owner=org.domi.furnace.c
   DATA_RIGHT_ARM_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ArmorStand.class, "DATA_RIGHT_ARM_POSE")
   DATA_RIGHT_LEG_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.decoration.ArmorStand.class, "DATA_RIGHT_LEG_POSE")
   # <<< 엔티티 데이터 칸 상수
-  canMove:Z => server read=owner write
-  canTick:Z => server read=owner write
-  lastHit:J => server read=owner write
   <init>(Lnet/minecraft/world/level/Level;DDD)V -> @hand
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   disabledSlots:I => server read=owner write
