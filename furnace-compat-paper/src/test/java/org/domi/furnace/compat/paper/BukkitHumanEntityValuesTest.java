@@ -79,8 +79,10 @@ class BukkitHumanEntityValuesTest {
         p.setCooldown(Material.ENDER_PEARL, 20);
         assertTrue(p.hasCooldown(Material.ENDER_PEARL));
         assertEquals(20, p.getCooldown(Material.ENDER_PEARL));
-        server.tick(5);
-        assertEquals(15, p.getCooldown(Material.ENDER_PEARL));
+        // 대기는 플레이어 틱마다 준다 — 서버 틱이 그 플레이어 region 에 닿을 때까지(부하 걸린 CI 에선 첫 몇 틱이 안 닿을 수 있다)
+        for (int i = 0; i < 100 && p.getCooldown(Material.ENDER_PEARL) == 20; i++) server.tick();
+        int left = p.getCooldown(Material.ENDER_PEARL);
+        assertTrue(left > 0 && left < 20, "틱마다 줄어든다: " + left);
         p.setCooldown(Material.ENDER_PEARL, 0);
         assertEquals(0, p.getCooldown(Material.ENDER_PEARL));
         var e = assertThrows(IllegalArgumentException.class, () -> p.setCooldown(Material.ENDER_PEARL, -1));

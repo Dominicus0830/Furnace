@@ -371,7 +371,7 @@ org/bukkit/craftbukkit/entity/CraftAmbient 200 79eeb06920e0eb5c
 org/bukkit/craftbukkit/entity/CraftAnimals 200 79eeb06920e0eb5c
 org/bukkit/craftbukkit/entity/CraftAreaEffectCloud 133 b21a817ac56f552d
 org/bukkit/craftbukkit/entity/CraftArmadillo 200 79eeb06920e0eb5c
-org/bukkit/craftbukkit/entity/CraftArmorStand 208 524095cd8bf13194
+org/bukkit/craftbukkit/entity/CraftArmorStand 256 81c344ccf8db88f5
 org/bukkit/craftbukkit/entity/CraftArrow 145 921715b6ee73ca4e
 org/bukkit/craftbukkit/entity/CraftAxolotl 200 79eeb06920e0eb5c
 org/bukkit/craftbukkit/entity/CraftBat 200 79eeb06920e0eb5c

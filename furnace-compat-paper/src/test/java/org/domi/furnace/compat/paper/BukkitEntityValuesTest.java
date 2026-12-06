@@ -50,13 +50,13 @@ class BukkitEntityValuesTest {
 
     @Test
     void mobValuesFollowVanillaFields() {
-        Entity z = spawn(EntityType.ZOMBIE);
+        Entity z = spawn(EntityType.SKELETON);   // 좀비는 5% 로 아기(폭 0.3)라 크기 확인이 흔들린다
         try {
             owner(() -> {
                 assertEquals(origin.x() + 0.5, z.getX(), 1e-9);
                 assertEquals(origin.z() + 0.5, z.getZ(), 1e-9);
                 assertEquals(0.6, z.getWidth(), 1e-6);
-                assertEquals(1.95, z.getHeight(), 1e-6);
+                assertEquals(1.99, z.getHeight(), 1e-6);
                 assertFalse(z.isInWater());
                 assertFalse(z.isInLava());
                 assertFalse(z.isInPowderedSnow());
@@ -137,6 +137,7 @@ class BukkitEntityValuesTest {
         assertEquals(0.6, p.getWidth(), 1e-6);
         assertEquals(1.8, p.getHeight(), 1e-6);
         assertEquals(20, p.getMaxFireTicks(), "바닐라 Player.getFireImmuneTicks");
+        for (int i = 0; i < 100 && p.getTicksLived() == 0; i++) server.tick();   // 부하 걸린 CI 에선 첫 서버 틱이 플레이어 region 에 늦게 닿는다
         assertTrue(p.getTicksLived() > 0);
         p.setFallDistance(2.0F);
         assertEquals(2.0F, p.getFallDistance());

@@ -764,5 +764,49 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public void setInvisible(boolean invisible) {
             if (writable()) a.setInvisible(invisible);
         }
+
+        @Override
+        public float[] pose(int index) {
+            check();
+            return a.pose(index).clone();
+        }
+
+        @Override
+        public void setPose(int index, float x, float y, float z) {
+            if (writable()) a.setPose(index, ArmorStand.rotations(x, y, z));
+        }
+
+        @Override
+        public int disabledSlots() {
+            check();
+            return a.disabledSlots();
+        }
+
+        @Override
+        public void setDisabledSlots(int bits) {
+            if (writable()) a.setDisabledSlots(bits);
+        }
+
+        @Override
+        public boolean canMove() {
+            check();
+            return a.canMove;
+        }
+
+        @Override
+        public void setCanMove(boolean canMove) {
+            if (writable()) a.canMove = canMove;
+        }
+
+        @Override
+        public boolean canTick() {
+            check();
+            return a.canTick();
+        }
+
+        @Override
+        public void setCanTick(boolean canTick) {
+            if (writable()) a.setCanTickByApi(canTick);
+        }
     }
 }
