@@ -412,6 +412,78 @@ class BodyCopiesStaticsTest {
         }
     }
 
+    /**
+     * 필드에 넣지 않고 쓰는 쪽(private static void reg)만 부르는 초기화 문장도 모음 묶음으로 옮긴다(남은 shim 자동화 3단계, 12-06):
+     * M = new HashMap(); reg("a", "x"); reg("b", "y") — reg 는 M.put(k, new String(v))(F 보다 위 칸의 new;dup 은 F 를 건드리지 않는다).
+     */
+    @Test
+    void writerCallStatementsJoinTheCollectionGroup() throws Exception {
+        String h = "net/minecraft/zz/H";
+        String table = String.join("\n",
+                "#furnace-sig-table\t2\tpaper-server-test",
+                "C\t33\t" + h + "\tjava/lang/Object\t-\t-\t-",
+                "F\t9\t" + h + "\tM\tLjava/util/Map;\t-",
+                "M\t10\t" + h + "\treg\t(Ljava/lang/String;Ljava/lang/String;)V\t-",
+                "M\t9\t" + h + "\tsize\t()I\t-",
+                "");
+        Path compat = tmp.resolve("compat-h");
+        Files.createDirectories(compat);
+        FullShells g = new FullShells(table(table), table(EMPTY), table(EMPTY), new FullShells.Existing(List.of(compat)));
+        Map<String, byte[]> out = g.generate();
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, h, null, "java/lang/Object", null);
+        cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "M", "Ljava/util/Map;", null, null).visitEnd();
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(Opcodes.NEW, "java/util/HashMap");
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/util/HashMap", "<init>", "()V", false);
+        mv.visitFieldInsn(Opcodes.PUTSTATIC, h, "M", "Ljava/util/Map;");
+        for (String[] kv : new String[][] {{"a", "x"}, {"b", "y"}}) {
+            mv.visitLdcInsn(kv[0]);
+            mv.visitLdcInsn(kv[1]);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, h, "reg", "(Ljava/lang/String;Ljava/lang/String;)V", false);
+        }
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        mv = cw.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "reg", "(Ljava/lang/String;Ljava/lang/String;)V", null, null);
+        mv.visitCode();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, h, "M", "Ljava/util/Map;");
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitTypeInsn(Opcodes.NEW, "java/lang/String");
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitVarInsn(Opcodes.ALOAD, 1);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/String", "<init>", "(Ljava/lang/String;)V", false);
+        mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/Map", "put", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", true);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "size", "()I", null, null);
+        mv.visitCode();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, h, "M", "Ljava/util/Map;");
+        mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/Map", "size", "()I", true);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        BodyCopies c = BodyCopies.apply(g, out, jar("paper-h.jar", Map.of(h, cw.toByteArray())));
+        assertEquals(1, c.mutableGroups, c.index());
+        assertTrue(c.index().contains(h + "#size()I"), c.index());
+        Path dir = tmp.resolve("shells-h");
+        for (var e : out.entrySet()) {
+            Path p = dir.resolve(e.getKey() + ".class");
+            Files.createDirectories(p.getParent());
+            Files.write(p, e.getValue());
+        }
+        try (URLClassLoader cl = new URLClassLoader(new URL[]{dir.toUri().toURL()}, getClass().getClassLoader())) {
+            Class<?> hc = Class.forName("net.minecraft.zz.H", true, cl);
+            assertEquals(Map.of("a", "x", "b", "y"), hc.getField("M").get(null));
+            assertEquals(2, hc.getMethod("size").invoke(null));
+        }
+    }
+
     static SigTable table(String text) throws Exception {
         return SigTable.read(new BufferedReader(new StringReader(text)));
     }
