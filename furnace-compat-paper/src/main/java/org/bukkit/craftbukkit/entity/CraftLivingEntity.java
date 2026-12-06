@@ -162,4 +162,20 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     @Override
     public boolean isCollidable() { return EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::isCollidable, true, "LivingEntity#isCollidable"); }
+
+    // ---- 눈 높이(Paper CraftLivingEntity — 지금 자세의 눈높이)
+
+    @Override
+    public double getEyeHeight() { return getHandle().getEyeHeight(); }
+
+    /** Paper 도 ignorePose 를 보지 않는다. */
+    @Override
+    public double getEyeHeight(boolean ignorePose) { return getEyeHeight(); }
+
+    @Override
+    public org.bukkit.Location getEyeLocation() {
+        org.bukkit.Location loc = getLocation();
+        loc.setY(loc.getY() + getEyeHeight());
+        return loc;
+    }
 }

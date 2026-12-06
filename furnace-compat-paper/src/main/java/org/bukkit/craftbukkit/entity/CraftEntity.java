@@ -494,7 +494,7 @@ public class CraftEntity implements Entity {
     @Override
     public boolean leaveVehicle() { return EntityStates.read(handle, EntityState.class, EntityState::leaveVehicle, false, "Entity#leaveVehicle"); }
 
-    private static org.domi.furnace.api.entity.Entity furnace(org.bukkit.entity.Entity e) {
+    static org.domi.furnace.api.entity.Entity furnace(org.bukkit.entity.Entity e) {
         if (e instanceof CraftEntity c) return c.furnaceHandle();
         throw new IllegalArgumentException("Entity implementation unknown to Furnace: " + e.getClass().getName());
     }
