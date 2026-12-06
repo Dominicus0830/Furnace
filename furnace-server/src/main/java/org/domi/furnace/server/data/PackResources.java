@@ -167,6 +167,53 @@ public interface PackResources extends AutoCloseable {
         }
     }
 
+    // ------------------------------------------------------------------ 메모리(서버가 코드로 싣는 내장 팩)
+
+    /** 경로("pack.mcmeta", "data/<ns>/<path>") → 내용. Paper 내장 "paper" 팩처럼 몇 파일뿐인 내장 팩용. */
+    final class MemoryPack implements PackResources {
+        private final String id;
+        private final Map<String, byte[]> files;
+
+        public MemoryPack(String id, Map<String, byte[]> files) {
+            this.id = id;
+            this.files = Map.copyOf(files);
+        }
+
+        private IoSupplier<InputStream> open(String path) {
+            byte[] b = files.get(path);
+            return b == null ? null : () -> new java.io.ByteArrayInputStream(b);
+        }
+
+        @Override public IoSupplier<InputStream> getRootResource(String name) { return open(name); }
+
+        @Override public IoSupplier<InputStream> getResource(ResourceId rid) { return open("data/" + rid.namespace() + "/" + rid.path()); }
+
+        @Override
+        public void listResources(String namespace, String dir, BiConsumer<ResourceId, IoSupplier<InputStream>> out) {
+            String prefix = "data/" + namespace + "/";
+            for (String path : new TreeMap<>(files).keySet()) {
+                if (!path.startsWith(prefix + dir + "/")) continue;
+                ResourceId rid = ResourceId.tryBuild(namespace, path.substring(prefix.length()));
+                if (rid != null) out.accept(rid, open(path));
+            }
+        }
+
+        @Override
+        public Set<String> namespaces() {
+            Set<String> out = new HashSet<>();
+            for (String path : files.keySet()) {
+                if (!path.startsWith("data/")) continue;
+                int slash = path.indexOf('/', 5);
+                if (slash > 5 && ResourceId.validNamespace(path.substring(5, slash))) out.add(path.substring(5, slash));
+            }
+            return out;
+        }
+
+        @Override public String packId() { return id; }
+
+        @Override public void close() {}
+    }
+
     // ------------------------------------------------------------------ 오버레이 합성(바닐라 CompositePackResources)
 
     /** 주 팩 + 오버레이들. 오버레이는 뒤에 적힌 것이 우선, 모든 오버레이가 주 팩보다 우선. 루트 파일은 주 팩에서. */
