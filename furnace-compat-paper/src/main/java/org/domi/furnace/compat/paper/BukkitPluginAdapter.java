@@ -47,7 +47,11 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
             List<Command> declared = PluginCommandYamlParser.parse(plugin);
             if (!declared.isEmpty()) Compat.commandMap().registerAll(bukkitDescription.getName(), declared);
             EventBridge.watchQuit(this);   // 이벤트를 안 듣는 플러그인도 퇴장 때 권한 구독이 걷히게
-            plugin.onEnable();
+            try {
+                plugin.onEnable();
+            } finally {
+                org.domi.furnace.compat.lifecycle.PluginLifecycleManager.onEnableReturned(plugin);   // Paper: onEnable 뒤로는 수명주기 처리기를 못 건다
+            }
         } finally {
             org.domi.furnace.compat.nms.NmsReflect.pluginEnabled(bukkitDescription.getName());   // 켜는 동안 찔러 본 NMS 클래스를 한 줄로
         }
@@ -60,6 +64,7 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
             plugin.onDisable();
         } finally {
             HandlerList.unregisterAll(plugin);
+            org.domi.furnace.compat.lifecycle.LifecycleRunner.unregisterAllEventHandlersFor(plugin);   // Paper 처럼 이름으로 — 서버 명령은 서버가 내린다
             bridged.clear();
             EventBridge.unwatchQuit(this);
             ProtocolLibBridge.pluginDisabled(this);

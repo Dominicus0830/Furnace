@@ -44,6 +44,22 @@ public interface CommandRegistry {
         return register(plugin, root, "", List.of());
     }
 
+    /** 루트 아래 그 이름 노드의 주인. */
+    enum RootKind { NONE, VANILLA, PLUGIN }
+
+    /** 루트에 그 이름(대소문자 구분, "플러그인:이름" 포함)의 노드가 있으면 누구 것인가. 어느 스레드에서 불러도 된다. */
+    RootKind rootKind(String name);
+
+    /**
+     * Brigadier 의 루트 addChild 와 같은 등록(Paper Commands 등록기가 쓴다): 이름은 그대로 쓰고, 같은 이름 노드가 없으면 붙여 이 플러그인 것으로 하고,
+     * 있으면 합친다(새 노드에 실행기가 있으면 바꾸고 자식은 같은 규칙으로 합침). 같은 CommandBuilder 객체는 늘 같은 서버 노드가 되므로
+     * 리다이렉트로 이미 붙인 노드를 가리킬 수 있다. 접속자들의 명령 트리를 다시 보낸다.
+     */
+    void addRoot(FurnacePlugin plugin, CommandBuilder node);
+
+    /** 루트에서 그 이름 노드를 뺀다(바닐라 명령이어도 — Brigadier removeCommand). 없으면 false. */
+    boolean removeRoot(FurnacePlugin plugin, String name);
+
     /** 이 플러그인이 등록한 명령 하나(이름 또는 "플러그인:이름")를 빼고 접속자들의 트리를 다시 보낸다. 없으면 false. */
     boolean unregister(FurnacePlugin plugin, String name);
 

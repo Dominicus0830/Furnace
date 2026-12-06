@@ -1,0 +1,530 @@
+// Paper Commands 등록기(PaperCommands + ApiMirrorRootNode 자리). 플러그인 쪽 진짜 Brigadier 트리를 Furnace API 명령 트리(CommandBuilder)로 바꿔
+// 서버 명령 트리에 진짜 노드로 올린다 — 그래서 /execute … run, 리다이렉트·포크, 클라이언트 구문 강조·자동완성이 바닐라 명령과 같은 길을 탄다.
+// 같은 플러그인 노드 객체는 늘 같은 명세(= 같은 서버 노드)가 되어 별칭 리다이렉트가 이미 붙은 노드를 가리킨다(Paper unwrappedCached).
+// 실행·조건·자동완성·리다이렉트 수정자는 플러그인 함수를 그대로 부르고, 출처는 NMS CommandSourceStack(= Paper PaperCommandSourceStack)이다.
+package org.domi.furnace.compat.command;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.Message;
+import com.mojang.brigadier.RedirectModifier;
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.context.ParsedArgument;
+import com.mojang.brigadier.context.ParsedCommandNode;
+import com.mojang.brigadier.context.StringRange;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
+import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.mojang.brigadier.tree.RootCommandNode;
+import io.papermc.paper.command.brigadier.BasicCommand;
+import io.papermc.paper.command.brigadier.CommandRegistrationFlag;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
+import io.papermc.paper.plugin.configuration.PluginMeta;
+import io.papermc.paper.plugin.lifecycle.event.LifecycleEventOwner;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import org.domi.furnace.api.Furnace;
+import org.domi.furnace.api.command.CommandBuilder;
+import org.domi.furnace.api.command.CommandParseException;
+import org.domi.furnace.api.command.CommandRegistry;
+import org.domi.furnace.api.command.CommandSourceView;
+import org.domi.furnace.api.plugin.FurnacePlugin;
+import org.domi.furnace.api.text.Text;
+import org.domi.furnace.compat.lifecycle.CompatRegistrar;
+import org.domi.furnace.compat.thread.PrimaryThread;
+
+public final class BrigadierCommands implements Commands, CompatRegistrar<LifecycleEventOwner> {
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Furnace");
+
+    private final Furnace server;
+    private final long tabTimeoutMillis;
+    private final CommandDispatcher<CommandSourceStack> dispatcher;
+    private LifecycleEventOwner currentContext;
+    private volatile boolean invalid;
+    /** 지금 루트에 붙이는 노드의 주인(register(PluginMeta, …) 는 그 플러그인, 날 dispatcher.register 는 처리기 주인). */
+    private FurnacePlugin registering;
+
+    /** 플러그인 노드 ↔ 명세(정체). */
+    private final Map<CommandNode<CommandSourceStack>, CommandBuilder> specs = Collections.synchronizedMap(new IdentityHashMap<>());
+    private final Map<CommandBuilder, CommandNode<CommandSourceStack>> nodes = Collections.synchronizedMap(new IdentityHashMap<>());
+    /** 이 등록기로 루트에 붙인 노드(이름 → 처음 붙인 노드 — 같은 이름은 서버에서 합쳐진다). */
+    private final Map<String, CommandNode<CommandSourceStack>> roots = Collections.synchronizedMap(new LinkedHashMap<>());
+
+    public BrigadierCommands(Furnace server) { this(server, 1000); }
+
+    /** @param tabTimeoutMillis 연결 스레드가 전역 스레드의 자동완성 결과를 기다리는 한도(옛 명령과 같다) */
+    public BrigadierCommands(Furnace server, long tabTimeoutMillis) {
+        this.server = server;
+        this.tabTimeoutMillis = tabTimeoutMillis;
+        this.dispatcher = new CommandDispatcher<>(new MirrorRoot());
+    }
+
+    private CommandRegistry registry() { return server.commands(); }
+
+    // ------------------------------------------------------------------ 등록기 문맥
+
+    @Override
+    public void setCurrentContext(LifecycleEventOwner owner) { this.currentContext = owner; }
+
+    @Override
+    public void invalidate() { this.invalid = true; }
+
+    /** 다시 쓸 수 있게(Paper setValid — RELOAD 때). */
+    public void setValid() { this.invalid = false; }
+
+    @Override
+    public CommandDispatcher<CommandSourceStack> getDispatcher() {
+        if (invalid) throw new IllegalStateException("cannot access the dispatcher in this context");
+        return dispatcher;
+    }
+
+    // ------------------------------------------------------------------ 등록(Paper PaperCommands 와 같은 규칙)
+
+    @Override
+    public Set<String> register(LiteralCommandNode<CommandSourceStack> node, String description, Collection<String> aliases) {
+        return register(Objects.requireNonNull(currentContext, "No lifecycle owner context is set").getPluginMeta(), node, description, aliases);
+    }
+
+    @Override
+    public Set<String> register(PluginMeta pluginMeta, LiteralCommandNode<CommandSourceStack> node, String description, Collection<String> aliases) {
+        return registerWithFlags(pluginMeta, node, description, aliases, Set.of());
+    }
+
+    @Override
+    public Set<String> registerWithFlags(PluginMeta pluginMeta, LiteralCommandNode<CommandSourceStack> node, String description,
+                                         Collection<String> aliases, Set<CommandRegistrationFlag> flags) {
+        boolean flatten = flags.contains(CommandRegistrationFlag.FLATTEN_ALIASES);
+        String identifier = pluginMeta.getName().toLowerCase(Locale.ROOT);
+        String literal = node.getLiteral();
+        FurnacePlugin before = registering;
+        registering = pluginOf(pluginMeta.getName());
+        try {
+            LiteralCommandNode<CommandSourceStack> pluginLiteral = copyAs(identifier + ":" + literal, node);   // 네임스페이스 붙은 것이 진짜 루트
+            Set<String> labels = new HashSet<>(aliases.size() * 2 + 2);
+            if (registerIntoDispatcher(pluginLiteral, true)) labels.add(pluginLiteral.getLiteral());
+            if (registerRedirect(literal, pluginLiteral, true, flatten)) labels.add(literal);   // 플러그인 명령은 바닐라 명령을 덮는다
+            List<String> registeredAliases = new ArrayList<>(aliases.size() * 2);
+            for (String alias : aliases) {
+                if (registerRedirect(alias, pluginLiteral, false, flatten)) registeredAliases.add(alias);
+                if (registerRedirect(identifier + ":" + alias, pluginLiteral, false, flatten)) registeredAliases.add(identifier + ":" + alias);
+            }
+            labels.addAll(registeredAliases);
+            return labels.isEmpty() ? Collections.emptySet() : Collections.unmodifiableSet(labels);
+        } finally {
+            registering = before;
+        }
+    }
+
+    /** Paper registerRedirect: 자식이 없거나 FLATTEN 이면 자식을 그대로 단 새 이름, 아니면 진짜 루트로 리다이렉트하는 이름. */
+    private boolean registerRedirect(String aliasLiteral, LiteralCommandNode<CommandSourceStack> redirectTo, boolean override, boolean flatten) {
+        LiteralCommandNode<CommandSourceStack> redirect;
+        if (redirectTo.getChildren().isEmpty() || flatten) {
+            redirect = Commands.literal(aliasLiteral).executes(redirectTo.getCommand()).requires(redirectTo.getRequirement()).build();
+            for (CommandNode<CommandSourceStack> child : redirectTo.getChildren()) redirect.addChild(child);
+        } else {
+            redirect = Commands.literal(aliasLiteral).executes(redirectTo.getCommand()).redirect(redirectTo).requires(redirectTo.getRequirement()).build();
+        }
+        return registerIntoDispatcher(copyAs(aliasLiteral, redirect), override);
+    }
+
+    /** Paper registerIntoDispatcher: 바닐라 명령은 늘 덮고, 플러그인 명령은 덮어쓰기일 때만 덮는다. 합치지 않는다. */
+    private boolean registerIntoDispatcher(LiteralCommandNode<CommandSourceStack> node, boolean override) {
+        RootCommandNode<CommandSourceStack> root = getDispatcher().getRoot();
+        String name = node.getLiteral();
+        CommandRegistry.RootKind kind = registry().rootKind(name);
+        if (kind == CommandRegistry.RootKind.VANILLA) override = true;
+        if (kind == CommandRegistry.RootKind.NONE || override) {
+            if (override && kind != CommandRegistry.RootKind.NONE) {
+                registry().removeRoot(owner(), name);
+                roots.remove(name);
+            }
+            root.addChild(node);
+            return true;
+        }
+        return false;
+    }
+
+    /** Paper PluginCommandNode: 같은 실행·조건·리다이렉트에 이름만 다른 노드(자식은 같은 객체). */
+    private static LiteralCommandNode<CommandSourceStack> copyAs(String literal, LiteralCommandNode<CommandSourceStack> src) {
+        LiteralCommandNode<CommandSourceStack> n = new LiteralCommandNode<>(literal, src.getCommand(), src.getRequirement(), src.getRedirect(),
+                src.getRedirectModifier(), src.isFork());
+        for (CommandNode<CommandSourceStack> child : src.getChildren()) n.addChild(child);
+        return n;
+    }
+
+    @Override
+    public Set<String> register(String label, String description, Collection<String> aliases, BasicCommand basicCommand) {
+        return register(Objects.requireNonNull(currentContext, "No lifecycle owner context is set").getPluginMeta(), label, description, aliases, basicCommand);
+    }
+
+    /** Paper: 이름 + 남은 줄 하나(greedy "args"). 자동완성은 빈 칸으로 나눈 인자(끝이 빈 칸이면 빈 인자 하나 더), 후보 자리는 마지막 빈 칸 뒤. */
+    @Override
+    public Set<String> register(PluginMeta pluginMeta, String label, String description, Collection<String> aliases, BasicCommand basicCommand) {
+        LiteralCommandNode<CommandSourceStack> node = Commands.literal(label)
+                .requires(stack -> basicCommand.canUse(stack.getSender()))
+                .then(Commands.argument("args", StringArgumentType.greedyString())
+                        .suggests((context, builder) -> {
+                            String remaining = builder.getRemaining();
+                            String[] args = splitWhitespace(remaining);
+                            if (remaining.endsWith(" ")) {
+                                args = java.util.Arrays.copyOf(args, args.length + 1);
+                                args[args.length - 1] = "";
+                            }
+                            SuggestionsBuilder offset = builder.createOffset(builder.getInput().lastIndexOf(' ') + 1);
+                            for (String s : basicCommand.suggest(context.getSource(), args)) offset.suggest(s);
+                            return offset.buildFuture();
+                        })
+                        .executes(stack -> {
+                            basicCommand.execute(stack.getSource(), LegacyCommands.splitLine(stack.getArgument("args", String.class)));
+                            return Command.SINGLE_SUCCESS;
+                        }))
+                .executes(stack -> {
+                    basicCommand.execute(stack.getSource(), new String[0]);
+                    return Command.SINGLE_SUCCESS;
+                })
+                .build();
+        return register(pluginMeta, node, description, aliases);
+    }
+
+    /** commons-lang StringUtils.split(String): 공백 문자(Character.isWhitespace)로 나누고 빈 조각은 버린다. */
+    static String[] splitWhitespace(String s) {
+        List<String> out = new ArrayList<>();
+        int start = -1;
+        for (int i = 0; i < s.length(); i++) {
+            if (Character.isWhitespace(s.charAt(i))) {
+                if (start >= 0) {
+                    out.add(s.substring(start, i));
+                    start = -1;
+                }
+            } else if (start < 0) {
+                start = i;
+            }
+        }
+        if (start >= 0) out.add(s.substring(start));
+        return out.toArray(new String[0]);
+    }
+
+    // ------------------------------------------------------------------ 거울 루트
+
+    /** 플러그인 쪽 dispatcher 의 루트: 붙인 노드를 바꿔 서버 루트에 올린다(Brigadier addChild 처럼 같은 이름이면 합친다). */
+    private final class MirrorRoot extends RootCommandNode<CommandSourceStack> {
+        @Override
+        public void addChild(CommandNode<CommandSourceStack> node) {
+            if (!(node instanceof LiteralCommandNode<CommandSourceStack>)) {
+                throw new IllegalArgumentException("Only literal nodes can be added to the root of the command tree: " + node);
+            }
+            CommandBuilder spec = convert(node);
+            registry().addRoot(owner(), spec);
+            roots.putIfAbsent(node.getName(), node);
+        }
+
+        @Override
+        public Collection<CommandNode<CommandSourceStack>> getChildren() {
+            synchronized (roots) {
+                return List.copyOf(roots.values());
+            }
+        }
+
+        @Override
+        public CommandNode<CommandSourceStack> getChild(String name) { return roots.get(name); }
+    }
+
+    private FurnacePlugin owner() {
+        if (registering != null) return registering;
+        if (currentContext == null) throw new IllegalStateException("No lifecycle owner context is set");
+        return pluginOf(currentContext.getPluginMeta().getName());
+    }
+
+    private static FurnacePlugin pluginOf(String name) {
+        org.bukkit.plugin.Plugin p = org.bukkit.Bukkit.getPluginManager().getPlugin(name);
+        if (p == null) throw new IllegalArgumentException("Unknown plugin: " + name);
+        FurnacePlugin fp = org.domi.furnace.compat.paper.PluginLoaders.of(p.getClass().getClassLoader());
+        if (fp == null) throw new IllegalArgumentException("Plugin " + name + " is not loaded by Furnace");
+        return fp;
+    }
+
+    // ------------------------------------------------------------------ 노드 변환(Paper ApiMirrorRootNode.convertFromPureBrigNode)
+
+    CommandBuilder convert(CommandNode<CommandSourceStack> node) {
+        CommandBuilder hit = specs.get(node);
+        if (hit != null) return hit;
+        CommandBuilder spec;
+        if (node instanceof ShadowNode) {
+            throw new IllegalArgumentException("Cannot register a node that only mirrors a server command: " + node.getName());
+        } else if (node instanceof LiteralCommandNode<CommandSourceStack> literal) {
+            spec = CommandBuilder.literal(literal.getLiteral());
+        } else if (node instanceof ArgumentCommandNode<CommandSourceStack, ?> arg) {
+            ArgumentType<?> type = arg.getType();
+            SuggestionProvider<CommandSourceStack> typeSuggestions = null;
+            CommandBuilder.ArgType argType;
+            if (type instanceof CustomArgumentType<?, ?> custom) {
+                if (overridesListSuggestions(custom)) typeSuggestions = custom::listSuggestions;
+                CommandBuilder.ArgType client = primitive(custom.getNativeType());
+                if (client == null) {
+                    throw new IllegalArgumentException("Custom argument type was passed, this was not a recognized type to send to the client! "
+                            + "You must only pass vanilla arguments or primitive brig args in the wrapper!");
+                }
+                argType = CommandBuilder.ArgType.custom(client, reader -> parseCustom(custom, reader));
+            } else {
+                argType = primitive(type);
+                if (argType == null) throw new IllegalArgumentException("Custom unknown argument type was passed, should be wrapped inside an CustomArgumentType.");
+            }
+            spec = CommandBuilder.argument(arg.getName(), argType);
+            // 노드에 자동완성이 있으면 형의 자동완성은 쓰지 않는다(Paper)
+            SuggestionProvider<CommandSourceStack> provider = arg.getCustomSuggestions() != null ? arg.getCustomSuggestions() : typeSuggestions;
+            if (provider != null) spec.suggests((CommandBuilder.ContextSuggester) (ctx, input, start) -> suggest(provider, ctx, input, start));
+        } else {
+            throw new IllegalArgumentException("Unknown command node passed. Don't know how to unwrap this.");
+        }
+        // 자식·리다이렉트보다 먼저 — 순환 리다이렉트도 끝난다
+        specs.put(node, spec);
+        nodes.put(spec, node);
+        if (node.getRequirement() != null) {
+            java.util.function.Predicate<CommandSourceStack> req = node.getRequirement();
+            spec.requiresSource(view -> req.test(source(view)));
+        }
+        if (node.getCommand() != null) {
+            Command<CommandSourceStack> cmd = node.getCommand();
+            spec.executes(ctx -> run(cmd, ctx));
+        }
+        if (node.getRedirect() != null) {
+            RedirectModifier<CommandSourceStack> m = node.getRedirectModifier();
+            spec.forward(convert(node.getRedirect()), m == null ? null : ctx -> modify(m, ctx), node.isFork());
+        }
+        for (CommandNode<CommandSourceStack> child : node.getChildren()) spec.then(convert(child));
+        return spec;
+    }
+
+    /** Paper: listSuggestions 를 CustomArgumentType 기본 그대로 두었는가. */
+    private static boolean overridesListSuggestions(CustomArgumentType<?, ?> type) {
+        try {
+            return type.getClass().getMethod("listSuggestions", CommandContext.class, SuggestionsBuilder.class).getDeclaringClass() != CustomArgumentType.class;
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException("Could not determine if the custom argument type " + type + " overrides listSuggestions", e);
+        }
+    }
+
+    /** Paper 허용 목록의 Brigadier 기본 형(정확히 그 클래스) → API 형. 아니면 null. */
+    static CommandBuilder.ArgType primitive(ArgumentType<?> t) {
+        Class<?> c = t.getClass();
+        if (c == BoolArgumentType.class) return CommandBuilder.ArgType.bool();
+        if (c == IntegerArgumentType.class) {
+            IntegerArgumentType i = (IntegerArgumentType) t;
+            return CommandBuilder.ArgType.integer(i.getMinimum(), i.getMaximum());
+        }
+        if (c == LongArgumentType.class) {
+            LongArgumentType l = (LongArgumentType) t;
+            return CommandBuilder.ArgType.longInt(l.getMinimum(), l.getMaximum());
+        }
+        if (c == FloatArgumentType.class) {
+            FloatArgumentType f = (FloatArgumentType) t;
+            return CommandBuilder.ArgType.floating(f.getMinimum(), f.getMaximum());
+        }
+        if (c == DoubleArgumentType.class) {
+            DoubleArgumentType d = (DoubleArgumentType) t;
+            return CommandBuilder.ArgType.decimal(d.getMinimum(), d.getMaximum());
+        }
+        if (c == StringArgumentType.class) {
+            return switch (((StringArgumentType) t).getType()) {
+                case SINGLE_WORD -> CommandBuilder.ArgType.word();
+                case QUOTABLE_PHRASE -> CommandBuilder.ArgType.string();
+                case GREEDY_PHRASE -> CommandBuilder.ArgType.greedy();
+            };
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ 플러그인 함수 부르기
+
+    private Object parseCustom(CustomArgumentType<?, ?> type, CommandBuilder.ArgReader reader) {
+        StringReader sr = new StringReader(reader.input());
+        sr.setCursor(reader.cursor());
+        try (PrimaryThread.Scope ignored = onGlobal() ? PrimaryThread.enter() : null) {
+            Object v = type.parse(sr);
+            reader.cursor(sr.getCursor());
+            return v;
+        } catch (CommandSyntaxException e) {
+            throw parseError(e);
+        }
+    }
+
+    private int run(Command<CommandSourceStack> cmd, CommandBuilder.Context ctx) {
+        CommandContext<CommandSourceStack> c = context(ctx, cmd);
+        try (PrimaryThread.Scope ignored = PrimaryThread.enter()) {
+            return cmd.run(c);
+        } catch (CommandSyntaxException e) {
+            throw parseError(e);
+        }
+    }
+
+    private Collection<CommandSourceView> modify(RedirectModifier<CommandSourceStack> m, CommandBuilder.Context ctx) {
+        CommandContext<CommandSourceStack> c = context(ctx, commandOf(ctx));
+        Collection<CommandSourceStack> out;
+        try (PrimaryThread.Scope ignored = PrimaryThread.enter()) {
+            out = m.apply(c);
+        } catch (CommandSyntaxException e) {
+            throw parseError(e);
+        }
+        if (out == null) return List.of();
+        List<CommandSourceView> views = new ArrayList<>(out.size());
+        for (CommandSourceStack s : out) views.add(view(s));
+        return views;
+    }
+
+    /** 자동완성은 Paper 처럼 주 스레드(전역)에서 부른다 — 연결 스레드에서 오면 넘기고 시간 제한까지 기다린다. */
+    private CompletableFuture<List<CommandBuilder.Suggestion>> suggest(SuggestionProvider<CommandSourceStack> provider, CommandBuilder.Context ctx,
+                                                                       String input, int start) {
+        CompletableFuture<Suggestions> f;
+        if (onGlobal() || PrimaryThread.isPrimary()) {
+            f = callProvider(provider, ctx, input, start);
+        } else {
+            f = CompletableFuture.supplyAsync(() -> callProvider(provider, ctx, input, start), r -> server.scheduler().global().execute(r))
+                    .thenCompose(x -> x)
+                    .orTimeout(tabTimeoutMillis, TimeUnit.MILLISECONDS)
+                    .exceptionally(t -> {
+                        Throwable c = t instanceof java.util.concurrent.CompletionException && t.getCause() != null ? t.getCause() : t;
+                        if (!(c instanceof java.util.concurrent.TimeoutException)) throw t instanceof RuntimeException r ? r : new java.util.concurrent.CompletionException(c);
+                        LOG.warn(org.domi.furnace.compat.i18n.CompatLang.t("compat.tab-timeout", tabTimeoutMillis, input));
+                        return new Suggestions(StringRange.at(start), List.of());
+                    });
+        }
+        return f.thenApply(BrigadierCommands::suggestions);
+    }
+
+    private CompletableFuture<Suggestions> callProvider(SuggestionProvider<CommandSourceStack> provider, CommandBuilder.Context ctx, String input, int start) {
+        CommandContext<CommandSourceStack> c = context(ctx, commandOf(ctx));
+        try (PrimaryThread.Scope ignored = PrimaryThread.enter()) {
+            CompletableFuture<Suggestions> f = provider.getSuggestions(c, new SuggestionsBuilder(input, start));
+            return f == null ? Suggestions.empty() : f;
+        } catch (CommandSyntaxException e) {
+            throw parseError(e);
+        }
+    }
+
+    private static List<CommandBuilder.Suggestion> suggestions(Suggestions s) {
+        if (s == null || s.isEmpty()) return List.of();
+        List<CommandBuilder.Suggestion> out = new ArrayList<>(s.getList().size());
+        for (com.mojang.brigadier.suggestion.Suggestion x : s.getList()) {
+            Text tooltip = x.getTooltip() == null ? null : text(x.getTooltip());
+            boolean integer = x instanceof com.mojang.brigadier.suggestion.IntegerSuggestion;
+            out.add(new CommandBuilder.Suggestion(x.getRange().getStart(), x.getRange().getEnd(), x.getText(), tooltip, integer));
+        }
+        return out;
+    }
+
+    private boolean onGlobal() { return PrimaryThread.isGlobalThread(server); }
+
+    // ------------------------------------------------------------------ 문맥·출처
+
+    /** 서버 문맥 → 플러그인 CommandContext(인자·지나온 노드·범위·리다이렉트 사슬). */
+    private CommandContext<CommandSourceStack> context(CommandBuilder.Context ctx, Command<CommandSourceStack> command) {
+        Map<String, ParsedArgument<CommandSourceStack, ?>> args = new LinkedHashMap<>();
+        for (Map.Entry<String, CommandBuilder.ParsedArg> e : ctx.arguments().entrySet()) {
+            CommandBuilder.ParsedArg a = e.getValue();
+            args.put(e.getKey(), new ParsedArgument<>(a.start(), a.end(), a.value()));
+        }
+        List<ParsedCommandNode<CommandSourceStack>> parsed = new ArrayList<>();
+        CommandNode<CommandSourceStack> last = null;
+        for (CommandBuilder.ParsedNode p : ctx.nodes()) {
+            CommandNode<CommandSourceStack> n = p.spec() == null ? null : nodes.get(p.spec());
+            if (n == null) n = new ShadowNode(p.name());
+            parsed.add(new ParsedCommandNode<>(n, new StringRange(p.start(), p.end())));
+            last = n;
+        }
+        CommandBuilder.Context childCtx = ctx.child();
+        CommandContext<CommandSourceStack> child = childCtx == null ? null : context(childCtx, commandOf(childCtx));
+        RedirectModifier<CommandSourceStack> modifier = last == null || last instanceof ShadowNode ? null : last.getRedirectModifier();
+        return new CommandContext<>(source(ctx.source()), ctx.input(), args, command, dispatcher.getRoot(), parsed,
+                new StringRange(ctx.rangeStart(), ctx.rangeEnd()), child, modifier, ctx.forked());
+    }
+
+    /** 문맥의 실행기(Brigadier: 마지막으로 읽은 실행기 있는 노드의 것). */
+    private Command<CommandSourceStack> commandOf(CommandBuilder.Context ctx) {
+        Command<CommandSourceStack> cmd = null;
+        for (CommandBuilder.ParsedNode p : ctx.nodes()) {
+            CommandNode<CommandSourceStack> n = p.spec() == null ? null : nodes.get(p.spec());
+            if (n != null && n.getCommand() != null) cmd = n.getCommand();
+        }
+        return cmd;
+    }
+
+    /** 실행 자리 → NMS 출처(= Paper CommandSourceStack). */
+    static CommandSourceStack source(CommandSourceView view) {
+        return (CommandSourceStack) (Object) net.minecraft.commands.CommandSourceStack.furnaceOf(view);
+    }
+
+    /** NMS 출처 → 실행 자리(서버가 준 자리로 만든 것이면 그 자리 그대로). */
+    static CommandSourceView view(CommandSourceStack s) {
+        if (s instanceof net.minecraft.commands.CommandSourceStack nms && nms.furnaceView() != null) return nms.furnaceView();
+        org.bukkit.Location l = s.getLocation();
+        org.domi.furnace.api.command.CommandSender sender = org.domi.furnace.compat.paper.Compat.furnaceSender(s.getSender());
+        org.bukkit.entity.Entity executor = s.getExecutor();
+        org.domi.furnace.api.world.World world = l.getWorld() == null ? null
+                : org.domi.furnace.compat.paper.Compat.furnaceWorld(((org.bukkit.craftbukkit.CraftWorld) l.getWorld()).furnaceHandle().dimension());
+        org.domi.furnace.api.entity.Entity ex = executor instanceof org.bukkit.craftbukkit.entity.CraftEntity ce ? ce.furnaceHandle() : null;
+        return new CommandSourceView() {
+            public org.domi.furnace.api.command.CommandSender sender() { return sender; }
+            public org.domi.furnace.api.world.World world() { return world; }
+            public double x() { return l.getX(); }
+            public double y() { return l.getY(); }
+            public double z() { return l.getZ(); }
+            public float yaw() { return l.getYaw(); }
+            public float pitch() { return l.getPitch(); }
+            public org.domi.furnace.api.entity.Entity executor() { return ex; }
+        };
+    }
+
+    /** Brigadier 오류 → API 오류(문구·입력·커서 그대로). */
+    static CommandParseException parseError(CommandSyntaxException e) {
+        return new CommandParseException(text(e.getRawMessage()), e.getInput(), e.getInput() == null ? -1 : e.getCursor());
+    }
+
+    /** Brigadier 메시지 → 글. 바닐라 번역 글(NMS 오류)은 그 글 그대로, 그 밖은 getString(). */
+    static Text text(Message m) {
+        if (m instanceof org.domi.furnace.compat.nms.NmsBrigadier.ComponentMessage cm) return net.minecraft.network.chat.Component.furnace(cm.component());
+        if (m instanceof net.minecraft.network.chat.Component c) return net.minecraft.network.chat.Component.furnace(c);
+        return Text.text(m.getString());
+    }
+
+    /**
+     * Paper ShadowBrigNode 자리: 이 등록기가 만들지 않은 서버 노드(예: /execute 앞부분)를 문맥에 보일 때 쓰는 이름뿐인 노드. 실행·자식은 없다.
+     */
+    static final class ShadowNode extends LiteralCommandNode<CommandSourceStack> {
+        ShadowNode(String name) { super(name, context -> 0, s -> false, null, null, false); }
+
+        @Override
+        public Collection<CommandNode<CommandSourceStack>> getChildren() { throw new UnsupportedOperationException("Cannot retrieve children from this node."); }
+
+        @Override
+        public CommandNode<CommandSourceStack> getChild(String name) { throw new UnsupportedOperationException("Cannot retrieve children from this node."); }
+
+        @Override
+        public void addChild(CommandNode<CommandSourceStack> node) { throw new UnsupportedOperationException("Cannot modify children for this node."); }
+    }
+}

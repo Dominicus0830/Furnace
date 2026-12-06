@@ -701,7 +701,7 @@ org/bukkit/craftbukkit/tag/CraftItemTag 3 61b2985f67f3a22e
 org/bukkit/craftbukkit/tag/CraftTag 1 057209589aa0aaed
 org/bukkit/craftbukkit/util/CraftBiomeSearchResult 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/util/CraftIconCache 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/util/CraftMagicNumbers 18 9910b7ec2c37cae0
+org/bukkit/craftbukkit/util/CraftMagicNumbers 19 8b7b260b347e9cd5
 org/bukkit/craftbukkit/util/CraftStructureSearchResult 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/util/CraftStructureTransformer$CraftTransformationState 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/util/CraftVoxelShape 2 2494a0be86e48382

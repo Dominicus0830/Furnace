@@ -4,18 +4,31 @@ import net.minecraft.network.chat.Component;
 import org.bukkit.command.CommandSender;
 
 /**
- * 명령을 실행하는 쪽(Mojang 이름 shim, NMS shim 5번 묶음). Bukkit 명령 보낸이({@link CommandSender}) 하나를 감싼 것이다 — 플레이어는 그 플레이어, 그 밖은
- * 콘솔·명령 블록 같은 보낸이. 바닐라의 권한 단계·자리·시선·결과 콜백 같은 멤버는 아직 없다(호출 위치에서 실패).
- * Paper 의 Brigadier 명령 API(Commands.register)가 아직 없어 플러그인이 이것을 받는 길은 {@link #furnaceOf} 로 만든 것뿐이다.
+ * 명령을 실행하는 쪽(Mojang 이름 shim, NMS shim 5번 묶음). Bukkit 명령 보낸이({@link CommandSender}) 하나를 감싼 것({@link #furnaceOf(CommandSender)})이거나,
+ * Paper Brigadier 명령이 실행될 때 서버가 준 실행 자리({@link #furnaceOf(org.domi.furnace.api.command.CommandSourceView)} — /execute as·at 로 바뀐 실행 엔티티·
+ * 월드·좌표·시선이 그대로 보인다)다. 바닐라의 권한 단계·결과 콜백 같은 멤버는 아직 없다(호출 위치에서 실패).
  */
 class CommandSourceStack {
 
     private final CommandSender sender;
+    /** 서버가 준 실행 자리(보낸이만 감싼 것이면 null). */
+    private final org.domi.furnace.api.command.CommandSourceView view;
 
-    private CommandSourceStack(CommandSender sender) { this.sender = java.util.Objects.requireNonNull(sender, "sender"); }
+    private CommandSourceStack(CommandSender sender, org.domi.furnace.api.command.CommandSourceView view) {
+        this.sender = java.util.Objects.requireNonNull(sender, "sender");
+        this.view = view;
+    }
 
     /** 호환 모듈 전용 — 그 보낸이로 실행하는 명령 출처. */
-    public static CommandSourceStack furnaceOf(CommandSender sender) { return new CommandSourceStack(sender); }
+    public static CommandSourceStack furnaceOf(CommandSender sender) { return new CommandSourceStack(sender, null); }
+
+    /** 호환 모듈 전용 — 서버가 준 실행 자리로 만든 명령 출처(Paper Brigadier 명령의 출처). */
+    public static CommandSourceStack furnaceOf(org.domi.furnace.api.command.CommandSourceView view) {
+        return new CommandSourceStack(org.domi.furnace.compat.paper.Compat.sender(view.sender()), view);
+    }
+
+    /** 호환 모듈 전용 — 이 출처를 만든 실행 자리(보낸이만 감싼 것이면 null). */
+    public org.domi.furnace.api.command.CommandSourceView furnaceView() { return view; }
 
     /** Paper 가 더한 메서드: 이 출처의 Bukkit 보낸이. */
     @Override
@@ -25,6 +38,10 @@ class CommandSourceStack {
     public CommandSourceStack getHandle() { return this; }
 
     private net.minecraft.world.entity.Entity entityOrNull() {
+        if (view != null) {
+            org.domi.furnace.api.entity.Entity e = view.executor();
+            return e == null ? null : ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(e)).getHandle();
+        }
         return sender instanceof org.bukkit.craftbukkit.entity.CraftEntity ce ? ce.getHandle() : null;
     }
 
@@ -33,6 +50,7 @@ class CommandSourceStack {
 
     /** 바닐라: 실행 위치. 엔티티는 그 위치, 명령 블록은 블록 중심, 그 밖(콘솔)은 오버월드 월드 스폰 칸의 아래 모서리(오버월드 없으면 영점). */
     public net.minecraft.world.phys.Vec3 getPosition() {
+        if (view != null) return new net.minecraft.world.phys.Vec3(view.x(), view.y(), view.z());
         var e = entityOrNull();
         if (e != null) return e.position();
         if (sender instanceof org.bukkit.command.BlockCommandSender b) {
@@ -46,12 +64,14 @@ class CommandSourceStack {
 
     /** 바닐라: 실행 시선(x=피치, y=요). 엔티티만 값이 있고 나머지는 영. */
     public net.minecraft.world.phys.Vec2 getRotation() {
+        if (view != null) return new net.minecraft.world.phys.Vec2(view.pitch(), view.yaw());
         var e = entityOrNull();
         return e == null ? net.minecraft.world.phys.Vec2.ZERO : new net.minecraft.world.phys.Vec2(e.getXRot(), e.getYRot());
     }
 
     /** 바닐라: 실행 월드. 엔티티·명령 블록은 그 월드, 콘솔은 오버월드. */
     public net.minecraft.server.level.ServerLevel getLevel() {
+        if (view != null && view.world() != null) return ((org.bukkit.craftbukkit.CraftWorld) org.domi.furnace.compat.paper.Compat.world(view.world())).getHandle();
         var e = entityOrNull();
         if (e != null && e.level() instanceof net.minecraft.server.level.ServerLevel sl) return sl;
         if (sender instanceof org.bukkit.command.BlockCommandSender b) return ((org.bukkit.craftbukkit.CraftWorld) b.getBlock().getWorld()).getHandle();

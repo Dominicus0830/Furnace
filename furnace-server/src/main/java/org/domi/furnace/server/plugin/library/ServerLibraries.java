@@ -142,7 +142,8 @@ public final class ServerLibraries {
                     List.of("com/mysql/cj/", "com/mysql/jdbc/"), List.of()),
             new Group("brigadier", "Mojang Brigadier", List.of(
                     new Artifact("com.mojang:brigadier:1.3.10", "c8ee4136e474ac7723ca2b432ec8d1a2bc88ef7d1ec57c314ba9e33cdc83dd75", M)),
-                    List.of("com/mojang/brigadier/"), List.of()),
+                    // Paper Brigadier 명령 API(Commands·CommandSourceStack·CustomArgumentType)만 보이는 플러그인도 Brigadier 트리를 만든다
+                    List.of("com/mojang/brigadier/", org.domi.furnace.server.plugin.CompatPackages.paperBrigadierPackage()), List.of()),
             new Group("authlib", "Mojang authlib (GameProfile, Property)", List.of(
                     new Artifact("com.mojang:authlib:6.0.54", "319ea7b53b5e52f62ad3e2b81e9db7f0751240edac548bd74f5f19e35dc21a3b", M)),
                     List.of("com/mojang/authlib/"), List.of("guava", "commons-io", "commons-lang3")),

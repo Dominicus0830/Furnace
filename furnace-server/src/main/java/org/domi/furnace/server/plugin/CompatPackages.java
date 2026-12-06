@@ -4,7 +4,7 @@ package org.domi.furnace.server.plugin;
 
 import java.util.List;
 
-final class CompatPackages {
+public final class CompatPackages {
 
     private CompatPackages() {}
 
@@ -14,6 +14,12 @@ final class CompatPackages {
             "org.domi.furnace.compat.",
             "org.objectweb.asm.",
             "net.minecraft.");   // 호환 jar 의 getHandle NMS shim(H6). 서버 본체 클래스는 다른 이름이다
+
+    /**
+     * Paper Brigadier 명령 API 패키지(내부 이름). 이것만 쓰는 플러그인 jar(BasicCommand 등)에도 Brigadier 묶음을 붙인다(ServerLibraries 표지).
+     * 호환 패키지 이름이라 이 "이름 목록" 클래스에 둔다 — 상수로 두면 부르는 쪽 상수 풀에 그대로 들어가므로 메서드로 준다.
+     */
+    public static String paperBrigadierPackage() { return "io/papermc/paper/command/brigadier/"; }
 
     static boolean isCompat(String className) {
         for (String p : PREFIXES) if (className.startsWith(p)) return true;
