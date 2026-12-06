@@ -178,4 +178,18 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         loc.setY(loc.getY() + getEyeHeight());
         return loc;
     }
+
+    /** Paper: 몹이고 PersistenceRequired 가 아닐 때만 true(플레이어·갑옷 거치대 등은 false). */
+    @Override
+    public boolean getRemoveWhenFarAway() {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return false;
+        return EntityStates.read(furnaceHandle(), LivingEntityState.class, LivingEntityState::removeWhenFarAway, false, "LivingEntity#getRemoveWhenFarAway");
+    }
+
+    /** Paper: 몹이면 PersistenceRequired = !remove, 아니면 아무 일도 없다. */
+    @Override
+    public void setRemoveWhenFarAway(boolean remove) {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return;
+        EntityStates.write(furnaceHandle(), LivingEntityState.class, s -> s.setRemoveWhenFarAway(remove), "LivingEntity#setRemoveWhenFarAway");
+    }
 }

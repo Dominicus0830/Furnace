@@ -129,7 +129,7 @@ public final class CraftServer implements Server {
 
     @Override
     public org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, int size) {
-        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.chest(owner, size, null);
+        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.chest(owner, size, (String) null);
     }
 
     @Override
@@ -139,11 +139,21 @@ public final class CraftServer implements Server {
 
     @Override
     public org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, org.bukkit.event.inventory.InventoryType type) {
-        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.ofType(owner, type, null);
+        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.ofType(owner, type, (String) null);
     }
 
     @Override
     public org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, org.bukkit.event.inventory.InventoryType type, String title) {
+        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.ofType(owner, type, title);
+    }
+
+    @Override
+    public org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, int size, net.kyori.adventure.text.Component title) {
+        return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.chest(owner, size, title);
+    }
+
+    @Override
+    public org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, org.bukkit.event.inventory.InventoryType type, net.kyori.adventure.text.Component title) {
         return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.ofType(owner, type, title);
     }
 

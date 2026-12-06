@@ -264,6 +264,29 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     /** 살아 있는 엔티티: 상태 효과·밀림. */
+    @Override
+    public int fireTicks() {
+        check();
+        return e.remainingFireTicks();
+    }
+
+    @Override
+    public void setFireTicks(int ticks) {
+        if (writable()) e.setRemainingFireTicks(ticks);
+    }
+
+    @Override
+    public java.util.Set<String> tags() {
+        check();
+        return new java.util.LinkedHashSet<>(e.getTags());   // HashSet 순서 그대로
+    }
+
+    @Override
+    public boolean addTag(String tag) { return writable() && e.addTag(tag); }
+
+    @Override
+    public boolean removeTag(String tag) { return writable() && e.removeTag(tag); }
+
     static class Living extends EntityStateImpl implements org.domi.furnace.api.entity.LivingEntityState {
 
         final LivingEntity le;
@@ -382,6 +405,17 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public boolean isCollidable() {
             check();
             return le.collides;
+        }
+
+        @Override
+        public boolean removeWhenFarAway() {
+            check();
+            return le instanceof org.domi.furnace.server.entity.Mob m && !m.isPersistenceRequired();
+        }
+
+        @Override
+        public void setRemoveWhenFarAway(boolean remove) {
+            if (writable() && le instanceof org.domi.furnace.server.entity.Mob m) m.setPersistenceRequired(!remove);
         }
 
         @Override

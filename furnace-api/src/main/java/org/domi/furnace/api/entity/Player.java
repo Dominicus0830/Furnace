@@ -400,4 +400,19 @@ public interface Player extends CommandSender, LivingEntity {
 
     /** 지금 레시피 북에 있는가(최근 값). */
     default boolean hasDiscoveredRecipe(String key) { return false; }
+
+    /** 남은 불 틱(바닐라 Entity.getRemainingFireTicks). */
+    default int fireTicks() { throw new UnsupportedOperationException("fireTicks"); }
+
+    /** 남은 불 틱을 그대로 넣는다(바닐라 setRemainingFireTicks). */
+    default void setFireTicks(int ticks) { throw new UnsupportedOperationException("setFireTicks"); }
+
+    /** 명령 태그(/tag, NBT Tags)의 지금 사본. */
+    default java.util.Set<String> tags() { throw new UnsupportedOperationException("tags"); }
+
+    /** 태그를 붙인다(이미 있거나 1024 개면 false). */
+    default boolean addTag(String tag) { throw new UnsupportedOperationException("addTag"); }
+
+    /** 태그를 뗀다. 있었으면 true. */
+    default boolean removeTag(String tag) { throw new UnsupportedOperationException("removeTag"); }
 }

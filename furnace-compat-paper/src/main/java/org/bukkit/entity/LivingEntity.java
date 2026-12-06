@@ -49,4 +49,10 @@ public interface LivingEntity extends Entity, Damageable, org.bukkit.projectiles
 
     /** 발 위치에 눈 높이를 더한 위치(바라보는 방향 그대로). */
     org.bukkit.Location getEyeLocation();
+
+    /** 멀리 떨어지면 사라질 수 있는가(Paper: 몹이고 PersistenceRequired 가 아닐 때만 true). */
+    boolean getRemoveWhenFarAway();
+
+    /** 멀리 떨어지면 사라질 수 있게 한다(몹만 — 다른 엔티티는 아무 일도 없다). */
+    void setRemoveWhenFarAway(boolean remove);
 }
