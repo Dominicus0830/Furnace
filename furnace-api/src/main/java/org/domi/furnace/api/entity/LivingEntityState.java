@@ -76,4 +76,19 @@ public interface LivingEntityState extends EntityState {
 
     /** 몹의 PersistenceRequired 를 !remove 로(Paper setRemoveWhenFarAway). 몹이 아니면 아무 일도 없다. */
     default void setRemoveWhenFarAway(boolean remove) {}
+
+    /** 장비 칸의 아이템(칸 이름은 바닐라 mainhand·offhand·feet·legs·chest·head·body, 바닐라 getItemBySlot). */
+    default org.domi.furnace.api.item.ItemStack equipment(String slot) { throw new UnsupportedOperationException("equipment"); }
+
+    /**
+     * 장비 칸을 바꾼다(바닐라 setItemSlot). silent 면 장착 소리·게임 이벤트 없이(Paper setItemSlot(slot, item, silent)).
+     * 모르는 칸 이름이면 IllegalArgumentException.
+     */
+    default void setEquipment(String slot, org.domi.furnace.api.item.ItemStack stack, boolean silent) { throw new UnsupportedOperationException("setEquipment"); }
+
+    /** 죽을 때 그 칸을 떨어뜨릴 확률(몹이 아니면 1 — Paper CraftEntityEquipment). */
+    default float equipmentDropChance(String slot) { return 1.0F; }
+
+    /** 떨어뜨릴 확률을 정한다. 몹이 아니면 IllegalArgumentException("Cannot set drop chance for non-Mob entity"). */
+    default void setEquipmentDropChance(String slot, float chance) { throw new IllegalArgumentException("Cannot set drop chance for non-Mob entity"); }
 }

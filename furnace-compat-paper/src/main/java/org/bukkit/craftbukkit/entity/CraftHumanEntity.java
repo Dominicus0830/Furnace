@@ -15,6 +15,11 @@ import org.bukkit.plugin.Plugin;
  */
 public abstract class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
 
+    /** Paper CraftHumanEntity: 장비는 인벤토리. */
+    @Override
+    public org.bukkit.inventory.EntityEquipment getEquipment() { return (org.bukkit.inventory.EntityEquipment) getInventory(); }
+
+
     protected final PermissibleBase perm;
 
     protected CraftHumanEntity(org.domi.furnace.api.entity.LivingEntity handle) {

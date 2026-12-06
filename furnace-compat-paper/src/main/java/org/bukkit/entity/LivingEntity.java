@@ -5,9 +5,12 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 /** 살아 있는 엔티티. 효과·AI·밀림은 엔티티를 가진 region 스레드에서 지금 값을 읽고 쓴다(Entity 의 스레드 규칙과 같다). */
-public interface LivingEntity extends Entity, Damageable, org.bukkit.projectiles.ProjectileSource {
+public interface LivingEntity extends Entity, org.bukkit.attribute.Attributable, Damageable, org.bukkit.projectiles.ProjectileSource {
 
     // getHealth·getMaxHealth·setHealth 는 Paper 처럼 Damageable 에 선언돼 있다.
+
+    /** 장비 칸(Paper: 플레이어는 인벤토리, 그 밖은 엔티티 장비). */
+    org.bukkit.inventory.EntityEquipment getEquipment();
 
     /** 효과를 건다(바닐라 addEffect — 더 센·더 긴 쪽으로 갱신). Paper 처럼 늘 true. */
     boolean addPotionEffect(PotionEffect effect);
