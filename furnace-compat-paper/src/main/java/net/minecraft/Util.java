@@ -292,33 +292,30 @@ public class Util {
      * (System.exit(-1)), 호환 계층 일꾼 스레드의 예외로 서버를 끄지는 않는다 — 그 가지만 기록으로 바꿨다.
      */
     public static void onThreadException(Thread thread, Throwable throwable) {
-        pauseInIde(throwable);
         if (throwable instanceof java.util.concurrent.CompletionException) throwable = throwable.getCause();
         LOGGER.error(String.format(java.util.Locale.ROOT, "Caught exception in thread %s", thread), throwable);
     }
 
-    // ---- IDE 멈춤(서버는 IDE 가 아니다: SharedConstants.IS_RUNNING_IN_IDE 는 늘 거짓)
+    // ---- IDE 멈춤(서버는 IDE 가 아니다: SharedConstants.IS_RUNNING_IN_IDE 는 늘 거짓; pauseInIde 는 0-other.links 의 줄이 채운다)
 
     public static void logAndPauseIfInIde(String message) { LOGGER.error(message); }
 
     public static void logAndPauseIfInIde(String message, Throwable throwable) { LOGGER.error(message, throwable); }
 
-    public static <T extends Throwable> T pauseInIde(T throwable) { return throwable; }
-
     public static void setPause(Consumer<String> pauser) { thePauser = pauser; }
+
+    private static void timerHackLoop() {
+        try {
+            while (true) Thread.sleep(2147483647L);
+        } catch (InterruptedException e) {
+            LOGGER.warn("Timer hack thread interrupted, that really should not happen");
+        }
+    }
 
     /** 바닐라 startTimerHackThread: 끝나지 않는 데몬 스레드(윈도 타이머 해상도 때문에 바닐라가 둔다). */
     public static void startTimerHackThread() {
-        Thread thread = new Thread("Timer hack thread") {
-            @Override
-            public void run() {
-                try {
-                    while (true) Thread.sleep(2147483647L);
-                } catch (InterruptedException e) {
-                    LOGGER.warn("Timer hack thread interrupted, that really should not happen");
-                }
-            }
-        };
+        // 익명 클래스를 쓰지 않는다: Util$1 같은 이름은 Paper 의 안쪽 클래스(껍데기)와 겹친다
+        Thread thread = new Thread(Util::timerHackLoop, "Timer hack thread");
         thread.setDaemon(true);
         thread.setUncaughtExceptionHandler(Util::onThreadException);
         thread.start();

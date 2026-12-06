@@ -1,7 +1,6 @@
 package net.minecraft;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.TimeUnit;
@@ -35,7 +34,6 @@ class UtilExecutorsTest {
     @Test
     void ideHelpersDoNothingOnAServer() {
         IllegalStateException e = new IllegalStateException("x");
-        assertSame(e, Util.pauseInIde(e));
         Util.logAndPauseIfInIde("message");
         Util.logAndPauseIfInIde("message", e);
         Util.onThreadException(Thread.currentThread(), e);
