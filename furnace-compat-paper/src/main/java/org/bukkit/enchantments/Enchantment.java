@@ -143,6 +143,90 @@ public final class Enchantment implements Keyed {
 
     public int getMaxModifiedCost(int level) { return definition().maxCost().at(level); }
 
+    /** Paper: Registry.ENCHANTMENT 순서의 배열. */
+    public static Enchantment[] values() { return BY_KEY.values().toArray(new Enchantment[0]); }
+
+    /** @deprecated Paper CraftEnchantment.getName: 옛 Bukkit 이름(SHARPNESS → DAMAGE_ALL 등), 나머지는 키 대문자, minecraft 밖은 키 전체. */
+    @Deprecated
+    public String getName() {
+        if (!key.getNamespace().equals(NamespacedKey.MINECRAFT)) return key.toString();
+        String keyName = key.getKey().toUpperCase(Locale.ROOT);
+        return switch (keyName) {
+            case "PROTECTION" -> "PROTECTION_ENVIRONMENTAL";
+            case "FIRE_PROTECTION" -> "PROTECTION_FIRE";
+            case "FEATHER_FALLING" -> "PROTECTION_FALL";
+            case "BLAST_PROTECTION" -> "PROTECTION_EXPLOSIONS";
+            case "PROJECTILE_PROTECTION" -> "PROTECTION_PROJECTILE";
+            case "RESPIRATION" -> "OXYGEN";
+            case "AQUA_AFFINITY" -> "WATER_WORKER";
+            case "SHARPNESS" -> "DAMAGE_ALL";
+            case "SMITE" -> "DAMAGE_UNDEAD";
+            case "BANE_OF_ARTHROPODS" -> "DAMAGE_ARTHROPODS";
+            case "LOOTING" -> "LOOT_BONUS_MOBS";
+            case "EFFICIENCY" -> "DIG_SPEED";
+            case "UNBREAKING" -> "DURABILITY";
+            case "FORTUNE" -> "LOOT_BONUS_BLOCKS";
+            case "POWER" -> "ARROW_DAMAGE";
+            case "PUNCH" -> "ARROW_KNOCKBACK";
+            case "FLAME" -> "ARROW_FIRE";
+            case "INFINITY" -> "ARROW_INFINITE";
+            case "LUCK_OF_THE_SEA" -> "LUCK";
+            default -> keyName;
+        };
+    }
+
+    /** 바닐라 Enchantment.description(정의의 설명 글). */
+    public net.kyori.adventure.text.Component description() { return org.domi.furnace.compat.paper.AdventureBridge.component(definition().description()); }
+
+    /**
+     * 바닐라 Enchantment.getFullname: 설명 글에 색이 없으면 저주는 빨강·나머지는 회색, 레벨이 1 이 아니거나 최대 레벨이 1 이 아니면
+     * 공백과 "enchantment.level.&lt;레벨&gt;" 을 붙인다.
+     */
+    public net.kyori.adventure.text.Component displayName(int level) {
+        net.kyori.adventure.text.Component name = description().colorIfAbsent(isCursed() ? net.kyori.adventure.text.format.NamedTextColor.RED
+                : net.kyori.adventure.text.format.NamedTextColor.GRAY);
+        if (level != 1 || getMaxLevel() != 1) {
+            name = name.append(net.kyori.adventure.text.Component.text(" ")).append(net.kyori.adventure.text.Component.translatable("enchantment.level." + level));
+        }
+        return name;
+    }
+
+    /** Paper: 설명 글이 번역 글이면 그 키, 아니면 UnsupportedOperationException. */
+    public String translationKey() {
+        if (description() instanceof net.kyori.adventure.text.TranslatableComponent t) return t.key();
+        throw new UnsupportedOperationException("Description isn't translatable!");
+    }
+
+    /** 바닐라 태그 minecraft:tradeable. */
+    public boolean isTradeable() { return registries().isTagged("minecraft:enchantment", "minecraft:tradeable", key.toString()); }
+
+    /** Paper: 마법 부여대·무작위 전리품·몹 장비·거래·거래 장비 태그 중 하나라도. */
+    public boolean isDiscoverable() {
+        for (String tag : new String[] {"minecraft:in_enchanting_table", "minecraft:on_random_loot", "minecraft:on_mob_spawn_equipment",
+                "minecraft:tradeable", "minecraft:on_traded_equipment"}) {
+            if (registries().isTagged("minecraft:enchantment", tag, key.toString())) return true;
+        }
+        return false;
+    }
+
+    /** 정의의 적용 칸 묶음(any·mainhand·armor …). */
+    public java.util.Set<org.bukkit.inventory.EquipmentSlotGroup> getActiveSlotGroups() {
+        java.util.Set<org.bukkit.inventory.EquipmentSlotGroup> out = new java.util.HashSet<>();
+        for (String slot : definition().slots()) out.add(org.bukkit.inventory.EquipmentSlotGroup.getByName(slot));
+        return out;
+    }
+
+    /** @deprecated Paper: 적용 칸 묶음에 드는 칸. */
+    @Deprecated
+    public java.util.Set<org.bukkit.inventory.EquipmentSlot> getActiveSlots() {
+        var groups = getActiveSlotGroups();
+        java.util.Set<org.bukkit.inventory.EquipmentSlot> out = new java.util.HashSet<>();
+        for (var slot : org.bukkit.inventory.EquipmentSlot.values()) {
+            for (var g : groups) if (g.test(slot)) { out.add(slot); break; }
+        }
+        return out;
+    }
+
     @Override
     public boolean equals(Object o) { return o instanceof Enchantment e && e.key.equals(key); }
 

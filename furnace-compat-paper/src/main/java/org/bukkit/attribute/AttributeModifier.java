@@ -53,14 +53,7 @@ public class AttributeModifier implements ConfigurationSerializable, Keyed {
     }
 
     private static EquipmentSlotGroup group(EquipmentSlot s) {
-        return switch (s) {
-            case HAND -> EquipmentSlotGroup.MAINHAND;
-            case OFF_HAND -> EquipmentSlotGroup.OFFHAND;
-            case FEET -> EquipmentSlotGroup.FEET;
-            case LEGS -> EquipmentSlotGroup.LEGS;
-            case CHEST -> EquipmentSlotGroup.CHEST;
-            case HEAD -> EquipmentSlotGroup.HEAD;
-        };
+        return s.getGroup();
     }
 
     /** @deprecated minecraft:&lt;UUID 모양&gt; 키면 그 UUID, 아니면 키 문자열의 이름 기반 UUID(Bukkit 1.21.1 과 같다). */
