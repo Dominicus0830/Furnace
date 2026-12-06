@@ -733,7 +733,7 @@ public final class Villager extends AgeableMob implements Merchant, InventoryCar
             xp += 5;
         }
         // 바닐라는 나누지 않고 구슬 하나(new ExperienceOrb)를 놓는다
-        if (offer.shouldRewardExp()) level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), x(), y() + 0.5, z(), xp));
+        if (offer.shouldRewardExp()) level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), x(), y() + 0.5, z(), xp, ExperienceOrb.VILLAGER_TRADE, ExperienceOrb.uuidOf(lastTradedPlayer), uuid()));
     }
 
     /** AbstractVillager.notifyTradeUpdated: 마지막 소리에서 20틱이 지났을 때만 예/아니요 소리(볼륨·목소리 높이). */

@@ -512,10 +512,23 @@ public abstract class ChunkLevel implements BlockLevel {
                 entity == null ? null : entity.handle(), explosionRadius, blockEntity);
     }
 
+    /** 플레이어 파괴 중인 원인(소유 스레드만 읽고 쓴다). */
+    private java.util.UUID experienceTrigger;
+
     @Override
-    public void popExperience(Pos pos, int amount) {
+    public java.util.UUID experienceTrigger() { return experienceTrigger; }
+
+    @Override
+    public java.util.UUID setExperienceTrigger(java.util.UUID trigger) {
+        java.util.UUID prev = experienceTrigger;
+        experienceTrigger = trigger;
+        return prev;
+    }
+
+    @Override
+    public void popExperience(Pos pos, int amount, java.util.UUID trigger) {
         if (!gameRule("doTileDrops")) return;
-        awardExperience(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, amount);
+        awardExperience(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, amount, org.domi.furnace.server.entity.ExperienceOrb.BLOCK_BREAK, trigger, null);
     }
 
     @Override
@@ -1648,8 +1661,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** ExperienceOrb.award(level, 위치, amount). */
     @Override
-    public void awardExperience(double x, double y, double z, int amount) {
-        org.domi.furnace.server.entity.ExperienceOrb.award(this, x, y, z, amount);
+    public void awardExperience(double x, double y, double z, int amount, String reason, java.util.UUID trigger, java.util.UUID source) {
+        org.domi.furnace.server.entity.ExperienceOrb.award(this, x, y, z, amount, reason, trigger, source);
     }
 
     public long worldSeed() { return services().seed(); }

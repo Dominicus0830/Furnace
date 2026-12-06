@@ -416,7 +416,7 @@ org/bukkit/craftbukkit/entity/CraftEntityFactory 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftEntitySnapshot 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftEvoker 111 5c11406bffae2cfa
 org/bukkit/craftbukkit/entity/CraftEvokerFangs 86 7789d8a7e1a285fa
-org/bukkit/craftbukkit/entity/CraftExperienceOrb 86 7789d8a7e1a285fa
+org/bukkit/craftbukkit/entity/CraftExperienceOrb 94 15432d3edcac9b53
 org/bukkit/craftbukkit/entity/CraftFallingBlock 86 7789d8a7e1a285fa
 org/bukkit/craftbukkit/entity/CraftFireball 98 0e1dea064faaf9d6
 org/bukkit/craftbukkit/entity/CraftFirework 98 0e1dea064faaf9d6

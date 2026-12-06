@@ -344,14 +344,14 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         String es = "EntityState#", ls = "LivingEntityState#", as = "ArmorStandState#", ai = "AttributeInstance#";
         for (String n : new String[] {"uniqueId", "type", "isValid", "remove", "location"}) POLICY.put(es + n, Policy.OVERRIDE);
         for (String n : new String[] {"headYaw", "customName", "isCustomNameVisible", "isSilent", "isNoGravity", "isInvulnerable", "hasGlowingTag", "isInvisible", "boundingBox",
-                "noPhysics", "pose", "fixedPose"}) POLICY.put(es + n, Policy.READ);
-        for (String n : new String[] {"setCustomName", "setCustomNameVisible", "setSilent", "setNoGravity", "setInvulnerable", "setGlowingTag", "setNoPhysics", "setPose"}) {
+                "noPhysics", "pose", "fixedPose", "fireTicks", "tags"}) POLICY.put(es + n, Policy.READ);
+        for (String n : new String[] {"setCustomName", "setCustomNameVisible", "setSilent", "setNoGravity", "setInvulnerable", "setGlowingTag", "setNoPhysics", "setPose", "setFireTicks", "addTag", "removeTag"}) {
             POLICY.put(es + n, Policy.WRITE);
         }
         for (String n : new String[] {"passengers", "vehicle"}) POLICY.put(es + n, Policy.LINKS);
         for (String n : new String[] {"addPassenger", "removePassenger", "ejectPassengers", "leaveVehicle"}) POLICY.put(es + n, Policy.RIDE);
-        for (String n : new String[] {"health", "maxHealth", "tamed", "effects", "effect", "isCollidable", "attribute", "attributes"}) POLICY.put(ls + n, Policy.READ);
-        for (String n : new String[] {"setHealth", "addEffect", "removeEffect", "clearEffects", "setCollidable", "registerAttribute"}) POLICY.put(ls + n, Policy.WRITE);
+        for (String n : new String[] {"health", "maxHealth", "tamed", "effects", "effect", "isCollidable", "attribute", "attributes", "removeWhenFarAway"}) POLICY.put(ls + n, Policy.READ);
+        for (String n : new String[] {"setHealth", "addEffect", "removeEffect", "clearEffects", "setCollidable", "registerAttribute", "setRemoveWhenFarAway"}) POLICY.put(ls + n, Policy.WRITE);
         for (String n : new String[] {"isSmall", "isMarker", "hasArms", "hasBasePlate"}) POLICY.put(as + n, Policy.READ);
         for (String n : new String[] {"setSmall", "setMarker", "setArms", "setBasePlate", "setInvisible"}) POLICY.put(as + n, Policy.WRITE);
         for (String n : new String[] {"attribute", "defaultValue", "baseValue", "value", "modifiers", "modifier", "hasModifier"}) POLICY.put(ai + n, Policy.READ);

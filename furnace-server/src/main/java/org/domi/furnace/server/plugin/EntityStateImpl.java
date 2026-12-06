@@ -35,6 +35,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof ArmorStand a) return new Stand(host, a);
         if (e instanceof LivingEntity le) return new Living(host, le);
         if (e instanceof org.domi.furnace.server.entity.Projectile p) return new Proj(host, p);
+        if (e instanceof org.domi.furnace.server.entity.ExperienceOrb o) return new Orb(host, o);
         return new EntityStateImpl(host, e);
     }
 
@@ -440,6 +441,31 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             Rider r = rider(target);
             return r != null && p.canHitEntity(r);
         }
+    }
+
+    /** 경험치 구슬. */
+    static final class Orb extends EntityStateImpl implements org.domi.furnace.api.entity.ExperienceOrbState {
+
+        private final org.domi.furnace.server.entity.ExperienceOrb o;
+
+        Orb(PluginHost host, org.domi.furnace.server.entity.ExperienceOrb o) {
+            super(host, o);
+            this.o = o;
+        }
+
+        @Override public int value() { check(); return o.value(); }
+
+        @Override public void setValue(int value) { if (writable()) o.setValue(value); }
+
+        @Override public int count() { check(); return o.count(); }
+
+        @Override public void setCount(int count) { if (writable()) o.setCount(count); }
+
+        @Override public String spawnReason() { check(); return o.spawnReason(); }
+
+        @Override public UUID triggerEntityId() { check(); return o.triggerEntityId(); }
+
+        @Override public UUID sourceEntityId() { check(); return o.sourceEntityId(); }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {

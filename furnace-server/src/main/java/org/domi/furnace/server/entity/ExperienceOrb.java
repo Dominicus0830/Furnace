@@ -20,6 +20,14 @@ public final class ExperienceOrb extends Entity {
     private int value;
     private int count = 1;
     private Player followingPlayer;
+    /** Paper: 구슬을 낸 엔티티·원인 엔티티(플레이어 등)의 UUID 와 생성 까닭(Bukkit ExperienceOrb.SpawnReason 이름, 기본 UNKNOWN). */
+    private java.util.UUID sourceEntityId, triggerEntityId;
+    private String spawnReason = UNKNOWN;
+
+    /** Paper ExperienceOrb.SpawnReason 이름들(서버는 문자열로 들고 호환 계층이 열거형으로 바꾼다). */
+    public static final String PLAYER_DEATH = "PLAYER_DEATH", ENTITY_DEATH = "ENTITY_DEATH", FURNACE = "FURNACE", BREED = "BREED",
+            VILLAGER_TRADE = "VILLAGER_TRADE", FISHING = "FISHING", BLOCK_BREAK = "BLOCK_BREAK", CUSTOM = "CUSTOM", EXP_BOTTLE = "EXP_BOTTLE",
+            GRINDSTONE = "GRINDSTONE", UNKNOWN = "UNKNOWN";
 
     public ExperienceOrb(ChunkLevel level, int id) {
         super(EntityType.EXPERIENCE_ORB, level, id);
@@ -33,11 +41,35 @@ public final class ExperienceOrb extends Entity {
         this.value = value;
     }
 
+    /** Paper ExperienceOrb(level, x, y, z, value, reason, trigger, source): 까닭이 null 이면 UNKNOWN. */
+    public ExperienceOrb(ChunkLevel level, int id, double x, double y, double z, int value, String reason, java.util.UUID trigger, java.util.UUID source) {
+        this(level, id, x, y, z, value);
+        this.sourceEntityId = source;
+        this.triggerEntityId = trigger;
+        this.spawnReason = reason == null ? UNKNOWN : reason;
+    }
+
+    /** 엔티티·플레이어의 UUID(없으면 null) — 구슬 원인 넘길 때. */
+    public static java.util.UUID uuidOf(Object o) {
+        return o instanceof Entity e ? e.uuid() : o instanceof Player p ? p.uuid() : null;
+    }
+
     @Override protected double defaultGravity() { return 0.03; }
 
     public int value() { return value; }
 
     public int count() { return count; }
+
+    /** CraftExperienceOrb.setExperience·setCount: 필드만 바꾼다(Paper 와 같이 보이는 구슬은 그대로). */
+    public void setValue(int value) { this.value = value; }
+
+    public void setCount(int count) { this.count = count; }
+
+    public java.util.UUID sourceEntityId() { return sourceEntityId; }
+
+    public java.util.UUID triggerEntityId() { return triggerEntityId; }
+
+    public String spawnReason() { return spawnReason; }
 
     /**
      * Spigot·Paper 경험치 합치기(merge-radius.exp, T-122 — CraftEventFactory.doEntityAddEventCalling, 스폰 이벤트 뒤·추적 전): 새로 넣는 이 구슬이
@@ -111,11 +143,14 @@ public final class ExperienceOrb extends Entity {
     }
 
     /** ExperienceOrb.award: 값을 크기 단계로 나눠 가까운 같은 값 구슬에 합치거나 새로 만든다. */
-    public static void award(ChunkLevel level, double x, double y, double z, int amount) {
+    public static void award(ChunkLevel level, double x, double y, double z, int amount) { award(level, x, y, z, amount, null, null, null); }
+
+    /** Paper award(level, pos, amount, reason, trigger, source): 새로 만드는 구슬에만 까닭·원인이 붙는다(합쳐진 구슬은 그대로). */
+    public static void award(ChunkLevel level, double x, double y, double z, int amount, String reason, java.util.UUID trigger, java.util.UUID source) {
         while (amount > 0) {
             int v = getExperienceValue(amount);
             amount -= v;
-            if (!tryMergeToExisting(level, x, y, z, v)) level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), x, y, z, v));
+            if (!tryMergeToExisting(level, x, y, z, v)) level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), x, y, z, v, reason, trigger, source));
         }
     }
 
@@ -191,6 +226,11 @@ public final class ExperienceOrb extends Entity {
         tag.putShort("Age", (short) age);
         tag.putShort("Value", (short) value);
         tag.putInt("Count", count);
+        NbtCompound paper = new NbtCompound();   // Paper savePaperNBT: 늘 "Paper.ExpData"(빈 것도), 까닭은 UNKNOWN 이 아닐 때만
+        if (sourceEntityId != null) paper.putIntArray("source", uuidToInts(sourceEntityId));
+        if (triggerEntityId != null) paper.putIntArray("trigger", uuidToInts(triggerEntityId));
+        if (spawnReason != null && !UNKNOWN.equals(spawnReason)) paper.putString("reason", spawnReason);
+        tag.putCompound("Paper.ExpData", paper);
     }
 
     @Override
@@ -199,6 +239,22 @@ public final class ExperienceOrb extends Entity {
         age = tag.getShort("Age");
         value = tag.getShort("Value");
         count = Math.max(tag.getIntOr0("Count"), 1);
+        if (tag.tags().get("Paper.ExpData") instanceof NbtCompound paper) {   // Paper loadPaperNBT
+            if (paper.tags().get("source") instanceof int[] u && u.length == 4) sourceEntityId = uuidFromInts(u);
+            if (paper.tags().get("trigger") instanceof int[] u && u.length == 4) triggerEntityId = uuidFromInts(u);
+            if (paper.contains("reason")) {
+                String r = paper.getString("reason");
+                if (REASONS.contains(r)) spawnReason = r;
+                else org.slf4j.LoggerFactory.getLogger(ExperienceOrb.class).warn("Invalid spawnReason set for experience orb: No enum constant org.bukkit.entity.ExperienceOrb.SpawnReason." + r + " - " + r);
+            }
+        }
+    }
+
+    private static final java.util.Set<String> REASONS = java.util.Set.of(PLAYER_DEATH, ENTITY_DEATH, FURNACE, BREED, VILLAGER_TRADE, FISHING,
+            BLOCK_BREAK, CUSTOM, EXP_BOTTLE, GRINDSTONE, UNKNOWN);
+
+    private static java.util.UUID uuidFromInts(int[] u) {
+        return new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
     }
 
     /** ExperienceOrb.getExperienceValue: 구슬 크기 단계(2477, 1237, 617, 307, 149, 73, 37, 17, 7, 3, 1). */

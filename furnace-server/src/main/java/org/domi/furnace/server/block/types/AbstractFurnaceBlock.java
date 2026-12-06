@@ -38,7 +38,8 @@ public abstract class AbstractFurnaceBlock extends BaseEntityBlock {
         if (!B.is(newState, block) && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.FurnaceBlockEntity f) {
             level.dropContents(pos, f.items);
             if (level.recipes() instanceof org.domi.furnace.server.recipe.RecipeManager rm) {   // getRecipesToAwardAndPopExperience: 쌓인 경험치를 구슬로
-                for (int amount : f.takeExperience(rm, new java.util.ArrayList<>())) if (amount > 0) level.awardExperience(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, amount);
+                for (int amount : f.takeExperience(rm, new java.util.ArrayList<>())) if (amount > 0) level.awardExperience(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, amount,
+                        org.domi.furnace.server.entity.ExperienceOrb.FURNACE, null, null);
             }
             level.updateNeighbourForOutputSignal(pos, block);
         }

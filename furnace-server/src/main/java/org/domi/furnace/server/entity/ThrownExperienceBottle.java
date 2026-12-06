@@ -16,7 +16,7 @@ public class ThrownExperienceBottle extends ThrowableProjectile {
         super.onHit(hit);
         level.levelEvent(null, 2002, blockPosition(), 0x385DC6);
         int amount = 3 + level.random().nextInt(5) + level.random().nextInt(5);
-        ExperienceOrb.award(level, x(), y(), z(), amount);
+        ExperienceOrb.award(level, x(), y(), z(), amount, ExperienceOrb.EXP_BOTTLE, ExperienceOrb.uuidOf(getOwner()), uuid());
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 }

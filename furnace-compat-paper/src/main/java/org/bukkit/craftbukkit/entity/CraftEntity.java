@@ -417,7 +417,7 @@ public class CraftEntity implements Entity {
 
     /** Paper 는 바닐라 Entity.tags 집합 그 자체를 준다 — 여기서는 더하기·빼기가 엔티티로 가는 보기(읽기는 그때의 태그). */
     @Override
-    public java.util.Set<String> getScoreboardTags() { return new ScoreboardTagView(this); }
+    public java.util.Set<String> getScoreboardTags() { return new org.domi.furnace.compat.paper.ScoreboardTagView(this::scoreboardTagsNow, this::addScoreboardTag, this::removeScoreboardTag); }
 
     @Override
     public boolean addScoreboardTag(String tag) { return EntityStates.read(handle, EntityState.class, s -> s.addTag(tag), false, "Entity#addScoreboardTag"); }
@@ -428,40 +428,6 @@ public class CraftEntity implements Entity {
     /** 지금 태그 사본(사라졌으면 빈 집합). 플레이어는 CraftPlayer 가 덮는다. */
     protected java.util.Set<String> scoreboardTagsNow() {
         return EntityStates.read(handle, EntityState.class, EntityState::tags, java.util.Set.of(), "Entity#getScoreboardTags");
-    }
-
-    /** 엔티티 태그를 비추는 집합: 읽기는 부를 때의 태그, add·remove 는 엔티티에 쓴다(바닐라 HashSet 을 그대로 내주는 Paper 와 같은 효과). */
-    static final class ScoreboardTagView extends java.util.AbstractSet<String> {
-        private final CraftEntity owner;
-
-        ScoreboardTagView(CraftEntity owner) { this.owner = owner; }
-
-        @Override
-        public java.util.Iterator<String> iterator() {
-            java.util.Iterator<String> it = owner.scoreboardTagsNow().iterator();
-            return new java.util.Iterator<>() {
-                String last;
-
-                @Override public boolean hasNext() { return it.hasNext(); }
-
-                @Override public String next() { return last = it.next(); }
-
-                @Override
-                public void remove() {
-                    if (last == null) throw new IllegalStateException();
-                    owner.removeScoreboardTag(last);
-                    last = null;
-                }
-            };
-        }
-
-        @Override public int size() { return owner.scoreboardTagsNow().size(); }
-
-        @Override public boolean contains(Object o) { return owner.scoreboardTagsNow().contains(o); }
-
-        @Override public boolean add(String tag) { return owner.addScoreboardTag(tag); }
-
-        @Override public boolean remove(Object o) { return o instanceof String t && owner.removeScoreboardTag(t); }
     }
 
     @Override

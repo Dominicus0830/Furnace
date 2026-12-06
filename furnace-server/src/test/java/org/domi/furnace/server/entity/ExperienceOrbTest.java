@@ -61,6 +61,41 @@ class ExperienceOrbTest {
     }
 
     @Test
+    void paperExpDataSpawnReasonRoundTrips() {
+        var level = new BlockPlacementTest.TestLevel();
+        var trigger = java.util.UUID.randomUUID();
+        var source = java.util.UUID.randomUUID();
+        var orb = new ExperienceOrb(level, level.nextEntityId(), 1, -55, 1, 7, ExperienceOrb.FISHING, trigger, source);
+        NbtCompound tag = orb.saveWithoutId(new NbtCompound());
+        NbtCompound paper = tag.getCompound("Paper.ExpData");
+        assertEquals("FISHING", paper.getString("reason"));
+        assertTrue(paper.tags().get("trigger") instanceof int[] u && u.length == 4);
+        var back = new ExperienceOrb(level, level.nextEntityId());
+        back.load(tag);
+        assertEquals(ExperienceOrb.FISHING, back.spawnReason());
+        assertEquals(trigger, back.triggerEntityId());
+        assertEquals(source, back.sourceEntityId());
+
+        // 까닭 없는 구슬은 UNKNOWN 이고 빈 Paper.ExpData 만 남긴다(Paper savePaperNBT)
+        var plain = new ExperienceOrb(level, level.nextEntityId(), 1, -55, 1, 3);
+        NbtCompound t2 = plain.saveWithoutId(new NbtCompound());
+        assertTrue(t2.tags().get("Paper.ExpData") instanceof NbtCompound c && c.tags().isEmpty());
+        assertEquals(ExperienceOrb.UNKNOWN, plain.spawnReason());
+    }
+
+    @Test
+    void awardCarriesReasonToNewOrbs() {
+        var level = new BlockPlacementTest.TestLevel();
+        var who = java.util.UUID.randomUUID();
+        ExperienceOrb.award(level, 0.5, -55, 0.5, 10, ExperienceOrb.EXP_BOTTLE, who, null);
+        for (ExperienceOrb o : orbs(level)) {
+            assertEquals(ExperienceOrb.EXP_BOTTLE, o.spawnReason());
+            assertEquals(who, o.triggerEntityId());
+            assertNull(o.sourceEntityId());
+        }
+    }
+
+    @Test
     void fallsWithGravityWhenTicked() {
         var level = new BlockPlacementTest.TestLevel();
         var orb = new ExperienceOrb(level, level.nextEntityId(), 0.5, -40, 0.5, 5);

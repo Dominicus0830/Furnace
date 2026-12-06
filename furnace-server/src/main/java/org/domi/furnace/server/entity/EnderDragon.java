@@ -577,11 +577,11 @@ public class EnderDragon extends Mob implements Enemy {
         }
         boolean loot = level.gameRule("doMobLoot");
         int xp = experienceTotal();
-        if (dragonDeathTime > 150 && dragonDeathTime % 5 == 0 && loot) ExperienceOrb.award(level, x(), y(), z(), Mth.floor(xp * 0.08F));
+        if (dragonDeathTime > 150 && dragonDeathTime % 5 == 0 && loot) ExperienceOrb.award(level, x(), y(), z(), Mth.floor(xp * 0.08F), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(lastHurtByPlayer), uuid());
         if (dragonDeathTime == 1 && !isSilent()) level.globalLevelEvent(1028, blockPosition(), 0);
         move(MOVER_SELF, 0.0, 0.1F, 0.0);
         if (dragonDeathTime == 200) {
-            if (loot) ExperienceOrb.award(level, x(), y(), z(), Mth.floor(xp * 0.2F));
+            if (loot) ExperienceOrb.award(level, x(), y(), z(), Mth.floor(xp * 0.2F), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(lastHurtByPlayer), uuid());
             if (dragonFight != null) dragonFight.setDragonKilled(this);
             remove(RemovalReason.KILLED, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE);
