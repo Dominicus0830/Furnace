@@ -9,6 +9,32 @@ public interface LivingEntity extends Entity, org.bukkit.attribute.Attributable,
 
     // getHealth·getMaxHealth·setHealth 는 Paper 처럼 Damageable 에 선언돼 있다.
 
+    /** Paper 는 LivingEntity 에 다시 선언한다(Entity 의 것과 같다). */
+    @Override
+    boolean isInvisible();
+
+    @Override
+    void setInvisible(boolean invisible);
+
+    /** 주 손을 휘두른다(보는 플레이어와 본인에게 animate). */
+    void swingMainHand();
+
+    void swingOffHand();
+
+    /** HAND 면 주 손, OFF_HAND 면 보조 손, 그 밖(null 포함)은 IllegalArgumentException(Paper 문구). */
+    default void swingHand(org.bukkit.inventory.EquipmentSlot hand) {
+        String message = String.format("Expected a valid hand, got \"%s\" instead!", hand);
+        if (hand == null || !hand.isHand()) throw new IllegalArgumentException(message);
+        if (hand == org.bukkit.inventory.EquipmentSlot.HAND) swingMainHand();
+        else swingOffHand();
+    }
+
+    /** 맞는 흔들림 애니메이션(yaw 0 = 앞에서 맞음)을 보여 준다. 피해는 없다. */
+    void playHurtAnimation(float yaw);
+
+    /** 대상을 때린다(플레이어는 근접 공격, 몹은 doHurtTarget). */
+    void attack(Entity target);
+
     /** 장비 칸(Paper: 플레이어는 인벤토리, 그 밖은 엔티티 장비). */
     org.bukkit.inventory.EntityEquipment getEquipment();
 

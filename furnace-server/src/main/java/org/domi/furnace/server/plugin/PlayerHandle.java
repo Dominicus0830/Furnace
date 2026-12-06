@@ -1326,6 +1326,50 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public void setShieldBlockingDelay(int ticks) { p.vitals().setShieldBlockingDelay(ticks); }
 
+    /** 플레이어 피해는 소유 region 스레드에서(아니면 그 스레드로 넘긴다). 원인은 플레이어가 보는 범위에서 찾는다. */
+    @Override
+    public void hurt(String type, float amount, java.util.UUID attacker) {
+        onOwner(() -> {
+            var lv = p.currentLevel;
+            var by = attacker == null || lv == null ? null : lv.getTargetableByUuid(attacker);
+            return p.hurtByVia(ApiDamage.of(type, by), amount, by, null);
+        });
+    }
+
+    @Override
+    public float absorption() { return p.vitals().absorption(); }
+
+    @Override
+    public void setAbsorption(float amount) { p.vitals().setAbsorption(amount); }
+
+    @Override
+    public void swing(boolean offHand) { onOwner(() -> { p.swing(offHand ? 1 : 0, true); return null; }); }
+
+    /** Paper: broadcastAndSend — 본인과 보는 플레이어. */
+    @Override
+    public void playHurtAnimation(float yaw) {
+        var pkt = new org.domi.furnace.server.net.protocol.play.HurtAnimation(p.entityId(), yaw + 90.0F);
+        p.send(pkt);
+        p.vitals().broadcastToTrackers(pkt);
+    }
+
+    /** Paper: Player.attack(target) — 바닐라 근접 공격(공격 충전·치명타·휩쓸기·무기 내구). */
+    @Override
+    public void attack(java.util.UUID target) {
+        onOwner(() -> {
+            var lv = p.currentLevel;
+            var region = p.ownerRegion;
+            if (lv == null || region == null) return null;
+            switch (lv.getTargetableByUuid(target)) {
+                case org.domi.furnace.server.entity.Player tp -> region.attackPlayer(p, tp);
+                case org.domi.furnace.server.entity.LivingEntity le -> region.attack(p, le);
+                case org.domi.furnace.server.entity.Entity e -> region.attackEntity(p, e);
+                case null, default -> { }
+            }
+            return null;
+        });
+    }
+
     /** 바닐라 Player 는 getPistonPushReaction 을 바꾸지 않는다(NORMAL). */
     @Override
     public boolean ignoresPistonPush() { return false; }

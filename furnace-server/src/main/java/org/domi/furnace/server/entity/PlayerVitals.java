@@ -660,11 +660,28 @@ public final class PlayerVitals {
         return b > 0.0 && player.random().nextDouble() >= 1.0 / (b + 1.0) ? current : current - 1;
     }
 
-    /** 최대 흡수량: 흡수 효과 4 × (단계+1). */
-    private float maxAbsorptionLocked() {
-        MobEffectInstance ab = effects.get(MobEffect.ABSORPTION);
-        return ab == null ? 0.0f : 4.0f * (ab.amplifier() + 1);
+    // 최대 흡수 속성의 입력: 기본값과 효과 밖 수정자(장비·/attribute·플러그인)는 Player 가 넘기고, 효과 수정자(흡수 4 × (단계+1))는 지금 효과로 더한다
+    private volatile double absorptionBase;
+    private volatile java.util.List<org.domi.furnace.server.attribute.AttributeModifier> absorptionExtra = java.util.List.of();
+
+    /** 최대 흡수 속성 입력(소유 region 스레드). 최대가 줄었으면 흡수량을 자른다(LivingEntity.onAttributeUpdated). */
+    public synchronized void absorptionInputs(double base, java.util.List<org.domi.furnace.server.attribute.AttributeModifier> extra) {
+        this.absorptionBase = base;
+        this.absorptionExtra = java.util.List.copyOf(extra);
+        if (absorption > maxAbsorptionLocked()) absorption = maxAbsorptionLocked();
     }
+
+    /** getMaxAbsorption: generic.max_absorption 값. */
+    private float maxAbsorptionLocked() {
+        var attr = org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION;
+        if (effects.isEmpty() && absorptionExtra.isEmpty()) return (float) attr.sanitize(absorptionBase);
+        java.util.Map<String, org.domi.furnace.server.attribute.AttributeModifier> mods = PlayerAttributes.effectModifiers(attr, new java.util.ArrayList<>(effects.values()));
+        for (var m : absorptionExtra) mods.put(m.id(), m);
+        return (float) PlayerAttributes.compute(attr, absorptionBase, mods.values());
+    }
+
+    /** setAbsorptionAmount: NaN 이면 0, 0 ~ 최대 흡수로 자른다. */
+    public synchronized void setAbsorption(float amount) { setAbsorptionLocked(Float.isNaN(amount) ? 0.0f : amount); }
 
     private void setAbsorptionLocked(float a) { absorption = Math.clamp(a, 0.0f, maxAbsorptionLocked()); }
 

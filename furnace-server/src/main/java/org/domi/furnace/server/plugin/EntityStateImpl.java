@@ -33,6 +33,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     /** 종류에 맞는 손잡이. */
     static EntityStateImpl of(PluginHost host, Entity e) {
         if (e instanceof ArmorStand a) return new Stand(host, a);
+        if (e instanceof org.domi.furnace.server.entity.Mob m) return new MobImpl(host, m);
         if (e instanceof LivingEntity le) return new Living(host, le);
         if (e instanceof org.domi.furnace.server.entity.Projectile p) return new Proj(host, p);
         if (e instanceof org.domi.furnace.server.entity.ExperienceOrb o) return new Orb(host, o);
@@ -503,6 +504,30 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public void setShieldBlockingDelay(int ticks) { if (writable()) le.shieldBlockingDelay = ticks; }
 
+        @Override
+        public void hurt(String type, float amount, java.util.UUID attacker) {
+            var level = le.level();
+            if (!writable() || level == null) return;   // 월드 밖 생물은 피해 처리(죽음·이벤트)를 할 월드가 없다
+            var by = attacker == null ? null : level.getTargetableByUuid(attacker);
+            le.hurtBy(ApiDamage.of(type, by), amount, by);
+        }
+
+        @Override public float absorption() { check(); return le.getAbsorptionAmount(); }
+
+        @Override public void setAbsorption(float amount) { if (writable()) le.setAbsorptionAmount(amount); }
+
+        @Override public void swing(boolean offHand) { if (writable()) le.swing(offHand ? 1 : 0); }
+
+        @Override public void playHurtAnimation(float yaw) { if (writable()) le.broadcastHurtAnimation(yaw); }
+
+        /** Paper: 플레이어가 아닌 생물은 doHurtTarget(Mob 만 때린다 — 바닐라 LivingEntity.doHurtTarget 은 false). */
+        @Override
+        public void attack(java.util.UUID target) {
+            if (!writable() || !(le instanceof org.domi.furnace.server.entity.Mob m) || le.level() == null) return;
+            var t = le.level().getTargetableByUuid(target);
+            if (t != null) m.doHurtTarget(t);
+        }
+
         private static org.domi.furnace.server.effect.MobEffect effectType(String key) {
             String k = key.indexOf(':') < 0 ? "minecraft:" + key : key;
             var t = org.domi.furnace.server.effect.MobEffect.byName(k);
@@ -705,6 +730,83 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public UUID triggerEntityId() { check(); return o.triggerEntityId(); }
 
         @Override public UUID sourceEntityId() { check(); return o.sourceEntityId(); }
+    }
+
+    static final class MobImpl extends Living implements org.domi.furnace.api.entity.MobState {
+
+        private final org.domi.furnace.server.entity.Mob m;
+
+        MobImpl(PluginHost host, org.domi.furnace.server.entity.Mob m) {
+            super(host, m);
+            this.m = m;
+        }
+
+        @Override public boolean aware() { check(); return m.aware; }
+
+        @Override public void setAware(boolean aware) { if (writable()) m.aware = aware; }
+
+        @Override public boolean aggressive() { check(); return m.isAggressive(); }
+
+        @Override public void setAggressive(boolean aggressive) { if (writable()) m.setAggressive(aggressive); }
+
+        @Override public boolean leftHanded() { check(); return m.isLeftHanded(); }
+
+        @Override public void setLeftHanded(boolean leftHanded) { if (writable()) m.setLeftHanded(leftHanded); }
+
+        @Override public boolean sunBurnTick() { check(); return m.sunBurnTick(); }
+
+        @Override public int headRotSpeed() { check(); return m.getHeadRotSpeed(); }
+
+        @Override public int maxHeadXRot() { check(); return m.getMaxHeadXRot(); }
+
+        @Override
+        public void lookAt(double x, double y, double z, float yawSpeed, float pitchSpeed) {
+            if (writable()) m.getLookControl().setLookAt(x, y, z, yawSpeed, pitchSpeed);
+        }
+
+        @Override
+        public boolean lookAtEntity(UUID entity, float yawSpeed, float pitchSpeed) {
+            check();
+            var level = m.level();
+            if (level == null) return false;   // 월드 밖 몹
+            var target = level.getTargetableByUuid(entity);
+            if (target == null) return false;
+            if (!writable()) return true;
+            if (target instanceof Entity e) m.getLookControl().setLookAt(e, yawSpeed, pitchSpeed);
+            else m.getLookControl().setLookAtPlayerOrEntity(target, yawSpeed, pitchSpeed);   // 플레이어: 눈 높이
+            return true;
+        }
+
+        @Override public int experienceReward() { check(); return m.experienceReward(); }
+
+        @Override public boolean ageable() { check(); return m instanceof org.domi.furnace.server.entity.AgeableMob; }
+
+        private org.domi.furnace.server.entity.AgeableMob ageableMob() {
+            if (!(m instanceof org.domi.furnace.server.entity.AgeableMob a)) throw new IllegalStateException(m.type().name() + " has no age");
+            return a;
+        }
+
+        @Override public int age() { check(); return ageableMob().getAge(); }
+
+        @Override public void setAge(int age) { if (writable()) ageableMob().setAge(age); }
+
+        @Override public boolean ageLocked() { check(); return ageableMob().ageLocked; }
+
+        @Override public void setAgeLocked(boolean locked) { if (writable()) ageableMob().ageLocked = locked; }
+
+        @Override public boolean baby() { check(); return m.isBaby(); }
+
+        @Override
+        public void setBaby(boolean baby) {
+            if (!writable()) return;
+            switch (m) {
+                case org.domi.furnace.server.entity.AgeableMob a -> a.setBaby(baby);
+                case org.domi.furnace.server.entity.Zombie z -> z.setBaby(baby);
+                case org.domi.furnace.server.entity.Zoglin z -> z.setBaby(baby);
+                case org.domi.furnace.server.entity.Piglin p -> p.setBaby(baby);
+                default -> { }   // 바닐라 Mob.setBaby 는 빈 몸통
+            }
+        }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {
