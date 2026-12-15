@@ -415,7 +415,7 @@ org/bukkit/craftbukkit/entity/CraftEntity$2 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftEntityFactory 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftEntitySnapshot 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftEvoker 237 9534cd2b5dabff91
-org/bukkit/craftbukkit/entity/CraftEvokerFangs 135 766c589a98601e57
+org/bukkit/craftbukkit/entity/CraftEvokerFangs 139 b5404dbb01eaa569
 org/bukkit/craftbukkit/entity/CraftExperienceOrb 143 21f98b22d221fae9
 org/bukkit/craftbukkit/entity/CraftFallingBlock 135 766c589a98601e57
 org/bukkit/craftbukkit/entity/CraftFireball 151 789f833ed7f2a30e
@@ -501,7 +501,7 @@ org/bukkit/craftbukkit/entity/CraftSmallFireball 151 789f833ed7f2a30e
 org/bukkit/craftbukkit/entity/CraftSniffer 247 be825035e2f7dac2
 org/bukkit/craftbukkit/entity/CraftSnowball 147 0143ae4fa7554d1f
 org/bukkit/craftbukkit/entity/CraftSnowman 233 a7a33d6eea5fd5e0
-org/bukkit/craftbukkit/entity/CraftSpectralArrow 147 0143ae4fa7554d1f
+org/bukkit/craftbukkit/entity/CraftSpectralArrow 149 f08022485f2e40f5
 org/bukkit/craftbukkit/entity/CraftSpellcaster 233 d58484927d3bc31a
 org/bukkit/craftbukkit/entity/CraftSpider 231 1c2e73225786a78b
 org/bukkit/craftbukkit/entity/CraftSquid 231 1c2e73225786a78b
@@ -532,7 +532,7 @@ org/bukkit/craftbukkit/entity/CraftWindCharge 151 789f833ed7f2a30e
 org/bukkit/craftbukkit/entity/CraftWitch 231 1c2e73225786a78b
 org/bukkit/craftbukkit/entity/CraftWither 231 1c2e73225786a78b
 org/bukkit/craftbukkit/entity/CraftWitherSkeleton 231 1c2e73225786a78b
-org/bukkit/craftbukkit/entity/CraftWitherSkull 151 789f833ed7f2a30e
+org/bukkit/craftbukkit/entity/CraftWitherSkull 153 1a6c340588fa4e14
 org/bukkit/craftbukkit/entity/CraftWolf 264 885ec9430eb4ffd7
 org/bukkit/craftbukkit/entity/CraftWolf$CraftVariant 1 057209589aa0aaed
 org/bukkit/craftbukkit/entity/CraftZoglin 242 dbb4d1cb091688e2
