@@ -40,6 +40,9 @@ class WorldSpawnLimitTest {
         w.setSpawnLimit(SpawnCategory.MONSTER, -1);
         assertEquals(70, w.getMonsterSpawnLimit());
         w.setSpawnLimit(SpawnCategory.ANIMAL, -1);
+        w.setSpawnLimit(SpawnCategory.MONSTER, 50_000);
+        assertEquals(50_000, w.getMonsterSpawnLimit());
+        w.setSpawnLimit(SpawnCategory.MONSTER, -1);
         w.setSpawnLimit(SpawnCategory.WATER_ANIMAL, -1);
     }
 

@@ -472,12 +472,12 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return handle.spawnPolicy().categoryCap(limitCategory(category));
     }
 
-    /** 음수는 월드 값 지움(Paper 도 음수면 서버 기본값을 쓴다). 1만 초과는 Furnace 가 틱 비용 때문에 1만으로 자른다. */
+    /** 음수는 월드 값 지움(Paper 도 음수면 서버 기본값을 쓴다). 큰 값도 Paper 처럼 그대로 쓴다. */
     @Override
     public void setSpawnLimit(org.bukkit.entity.SpawnCategory category, int limit) {
         var c = limitCategory(category);
         if (limit < 0) handle.spawnPolicy().resetCategoryCap(c);
-        else handle.spawnPolicy().setCategoryCap(c, Math.min(limit, 10_000));
+        else handle.spawnPolicy().setCategoryCap(c, limit);
     }
 
     @Override
