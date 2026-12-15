@@ -100,7 +100,7 @@ class HumanEntityWindowsPluginTest {
             assertTrue(log.contains("win.noblock=true,true,true,true"), "force 가 아니면 그 칸이 그 블록이어야 열린다: " + log);
             assertTrue(log.contains("win.types=WORKBENCH,ANVIL,LOOM,GRINDSTONE,STONECUTTER,CARTOGRAPHY,SMITHING,ENCHANTING,"), log.toString());
             assertTrue(log.contains("open=WORKBENCH") && log.contains("open=ENCHANTING"), "InventoryOpenEvent 가 각 창마다: " + log);
-            assertTrue(log.stream().anyMatch(s -> s.startsWith("win.open=ENCHANTING,")), log.toString());
+            assertTrue(log.contains("win.open=ENCHANTING,container.enchant"), log.toString());
         }
     }
 }

@@ -204,6 +204,12 @@ class PluginBlockMenuE2ETest {
         var menu = p.containerMenu();
         assertTrue(menu.stillValid(null), "force: 멀고 모루가 아니어도 유효(checkReachable=false)");
         assertFalse(menu.checkReachable);
+        assertEquals("container.repair", menu.titleKey, "Paper 처럼 번역 키 제목");
+        // 멀리 안 불러온 청크의 칸이어도 창이 닫히지 않는다(Paper: 블록 접근이 청크를 불러온다)
+        settle();
+        core.world().submitAtChunk(new org.domi.furnace.server.world.ChunkPos(Math.floorDiv(x, 16), Math.floorDiv(z, 16)), r -> null).get(30, TimeUnit.SECONDS);
+        settle();
+        assertSame(menu, p.containerMenu(), "force 창은 청크가 안 불려 있어도 유지");
     }
 
     /** 연결 스레드(이벤트 루프) 안의 플러그인 처리기에서 불러도 같은 스레드가 스스로를 기다리지 않는다 — 부른 자리에서 바로 끝난다. */

@@ -97,6 +97,9 @@ public abstract class AbstractContainerMenu {
     /** CraftBukkit AbstractContainerMenu.checkReachable: false 면 stillValid 가 늘 참(플러그인이 force 로 연 블록 창 — 거리·블록을 보지 않는다). */
     public boolean checkReachable = true;
 
+    /** 블록 창을 열 때 보낸 제목의 번역 키(container.crafting 등) — Paper 의 InventoryView#getTitle 이 그 키를 낸다. 모르면 null. */
+    public String titleKey;
+
     /** CraftBukkit AbstractContainerMenu.broadcastCarriedItem: 지금 커서를 클라이언트가 안다고 적고 바로 보낸다(같아도 보낸다). */
     public void broadcastCarriedItem() {
         remoteCarried = carried;

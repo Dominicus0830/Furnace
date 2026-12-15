@@ -477,6 +477,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      */
     default String openContainerType() { return null; }
 
+    /** 열린 블록 창(제작대·모루 등)의 제목 번역 키(container.crafting 등). 모르거나 열린 창이 없으면 null. */
+    default String openContainerTitleKey() { return null; }
+
     /** 이 플레이어에게서 그 엔티티(플레이어 포함)를 숨긴다. {@link EntityViews#hide} 를 본다. */
     default void hideEntity(org.domi.furnace.api.plugin.FurnacePlugin plugin, Entity target) {
         org.domi.furnace.api.Furnace.server().entityViews().hide(plugin, this, target);

@@ -807,6 +807,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public String openContainerTitleKey() {
+        var m = p.containerMenu();
+        return m == null || m == p.inventoryMenu() ? null : m.titleKey;
+    }
+
+    @Override
     public org.domi.furnace.api.menu.Menu currentMenu() {
         var m = p.containerMenu();
         return m != null && m.pluginOwner() instanceof MenuSession ms && ms.player() == this ? ms.api() : null;

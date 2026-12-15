@@ -1399,6 +1399,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 try (var menuHeld = p.menuLock().hold()) {
                     if (p.containerMenu() != menu) return;
                     org.domi.furnace.server.world.MenuBlockContext.runIn(region, () -> {
+                        if (bp != null && !menu.checkReachable && !region.chunkLoaded(ChunkPos.ofBlock(bp[0], bp[2]))) region.chunkAtBlocking(ChunkPos.ofBlock(bp[0], bp[2]));   // force 창은 청크를 다시 불러온다(Paper)
                         if (bp == null || !region.chunkLoaded(ChunkPos.ofBlock(bp[0], bp[2]))) ConnectionHandler.this.closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
                         else if (!menu.stillValid(menus)) ConnectionHandler.this.closeContainer(p, menu.invalidCloseReason());
                     });
@@ -3162,8 +3163,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         try (var menuHeld = p.menuLock().hold()) {
             if (p.containerMenu() != menu) return;
             if (!region.chunkLoaded(ChunkPos.ofBlock(bp[0], bp[2]))) {   // 청크 없이 상자를 읽거나 쓰지 않는다
-                closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
-                return;
+                if (menu.checkReachable) {
+                    closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
+                    return;
+                }
+                region.chunkAtBlocking(ChunkPos.ofBlock(bp[0], bp[2]));   // force 로 연 창: Paper 처럼 블록 접근이 청크를 다시 불러온다
             }
             org.domi.furnace.server.world.MenuBlockContext.runIn(region, body);
         }
@@ -3182,6 +3186,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 return region == null || "minecraft:crafting_table".equals(world.blockRegistry().nameOf(region.getBlock(x, y, z)));
             });
             menu.checkReachable = !force;   // CraftHumanEntity.openWorkbench(force): 열린 뒤 곧바로 거리·블록 검사를 끈다
+            menu.titleKey = "container.crafting";
             if (login.core != null && !login.core.gameEvents().inventoryOpen(p, menu)) return false;   // 플러그인 InventoryOpenEvent 취소
             send(ctx, new OpenScreen(containerId, menuTypeId(menu), Text.translatable("container.crafting")));
             menu.addSlotListener(menus);
@@ -3290,6 +3295,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         }
                     });
             menu.checkReachable = !force;   // CraftHumanEntity.openInventory(location, force, material)
+            menu.titleKey = titleKey;
             if (login.core != null && !login.core.gameEvents().inventoryOpen(p, menu)) return false;   // 플러그인 InventoryOpenEvent 취소
             send(ctx, new OpenScreen(containerId, menuTypeId(menu), Text.translatable(titleKey)));
             menu.addSlotListener(menus);

@@ -100,7 +100,8 @@ public final class CompatInventories {
         if (key == null) key = "minecraft:player";
         InventoryType t = type(key, -1);
         int top = key.equals("minecraft:player") ? 5 : t.getDefaultSize();
-        return typedView(p, t, null, top, key, t.getDefaultTitle(), null, Extras.NONE);
+        String titleKey = fp.openContainerTitleKey();   // 블록 창: Paper 는 번역 키 제목을 그대로 낸다
+        return typedView(p, t, null, top, key, titleKey != null ? titleKey : t.getDefaultTitle(), null, Extras.NONE);
     }
 
     /** 위쪽 칸 수: 플레이어 인벤토리 창은 2×2 제작(결과 포함 5), 나머지는 창 칸에서 플레이어 인벤토리 36 을 뺀 것. */
