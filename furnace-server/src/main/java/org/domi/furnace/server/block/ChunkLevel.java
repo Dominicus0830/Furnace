@@ -1986,6 +1986,7 @@ public abstract class ChunkLevel implements BlockLevel {
             case "MOB" -> gameRule("mobGriefing")
                     ? (gameRule("mobExplosionDropDecay") ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY)
                     : Explosion.BlockInteraction.KEEP;
+            case "STANDARD" -> Explosion.BlockInteraction.DESTROY;
             case "TNT" -> gameRule("tntExplosionDropDecay") ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
             default -> Explosion.BlockInteraction.TRIGGER_BLOCK;
         };

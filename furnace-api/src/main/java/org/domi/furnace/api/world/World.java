@@ -541,6 +541,14 @@ public interface World {
     /** 이 월드에서 플레이어끼리 피해를 줄 수 있는가(월드별 pvp. 바꾸지 않았으면 server.properties pvp). */
     default boolean isPvp() { throw new UnsupportedOperationException("isPvp"); }
 
+    /**
+     * 폭발을 일으킨다(Paper CraftWorld#createExplosion → ServerLevel.explode). 중심 칸을 가진 region 스레드에서만 된다(아니면 ThreadOwnershipException).
+     * 플러그인이 EntityExplodeEvent/BlockExplodeEvent 를 취소하지 않았으면 true. source 는 null 이거나 이 월드의 엔티티·플레이어.
+     * excludeSource 가 false 면 원인 엔티티도 피해를 받는다.
+     */
+    default boolean createExplosionNow(org.domi.furnace.api.entity.Entity source, double x, double y, double z, float power, boolean fire,
+                                       ExplosionInteraction interaction, boolean excludeSource) { throw new UnsupportedOperationException("createExplosionNow"); }
+
     /** 이 월드의 pvp 를 켜거나 끈다(저장되지 않는다. 플러그인이 켤 때마다 건다). 아무 스레드. */
     default void setPvp(boolean on) { throw new UnsupportedOperationException("setPvp"); }
 

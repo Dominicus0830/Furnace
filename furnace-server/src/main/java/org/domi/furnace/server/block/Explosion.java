@@ -78,6 +78,13 @@ public final class Explosion {
     private final boolean playerSource;
     /** 원인이 플레이어일 때(Player 는 Entity 가 아니다): 게임 이벤트의 원인, 밀림·피해 대상에서 뺀다(Level.getEntities(source, …)). */
     private Player sourcePlayer;
+    /** Paper Explosion.excludeSourceFromDamage(기본 true): false 면 원인 엔티티도 피해·밀림을 받는다(CraftWorld.createExplosion 의 마지막 인자). */
+    private boolean excludeSourceFromDamage = true;
+    /** Paper Explosion.wasCanceled: 플러그인이 EntityExplodeEvent/BlockExplodeEvent 를 취소했다. */
+    private boolean wasCanceled;
+
+    public Explosion excludeSourceFromDamage(boolean exclude) { excludeSourceFromDamage = exclude; return this; }
+    public boolean wasCanceled() { return wasCanceled; }
 
     /** 폭발 피해의 원인 엔티티를 직접 정한다(explosion(source, causing): 불화살을 쏜 쪽이 터뜨린 TNT 수레). */
     private org.domi.furnace.server.entity.Targetable causingOverride;
@@ -246,7 +253,7 @@ public final class Explosion {
         int i2 = (int) Math.floor(y - f2 - 1.0), i1 = (int) Math.floor(y + f2 + 1.0);
         int j2 = (int) Math.floor(z - f2 - 1.0), j1 = (int) Math.floor(z + f2 + 1.0);
         AABB box = new AABB(k1, i2, j2, l1, i1, j1);
-        for (Entity e : level.getEntities(source, box, en -> true)) {
+        for (Entity e : level.getEntities(excludeSourceFromDamage ? source : null, box, en -> true)) {
             affectEntity(e, f2);
             // 바닐라 Level.getEntities: 드래곤 바로 뒤에 그 파트들(상자 검사 없이). 파트마다 자기 위치·상자·눈높이로 피해, 밀림은 효과가 없어 생략
             if (e instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
@@ -256,7 +263,7 @@ public final class Explosion {
         List<Player> players = new ArrayList<>();
         level.forEachPlayerIn(box, players::add);
         for (Player p : players) {
-            if (p == sourcePlayer) continue;
+            if (excludeSourceFromDamage && p == sourcePlayer) continue;
             double[] kb = affect(p.x(), p.y(), p.eyeY(), p.z(), p.boundingBox(), f2, p);
             if (kb == null) continue;
             double pm = kb[3] * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
@@ -336,6 +343,7 @@ public final class Explosion {
         if (destroy && !level.gameEvents().explode(level.dimension(), source, sourcePlayer, x, y, z,
                 explodedState != 0 ? explodedState : level.getBlockState(new Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))), toBlow, this)) {
             toBlow.clear();
+            wasCanceled = true;
             return;
         }
         // 패킷: 4096(64칸) 안 플레이어들

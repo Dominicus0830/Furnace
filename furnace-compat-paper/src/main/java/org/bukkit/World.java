@@ -499,6 +499,26 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** level.dat 의 구조물 생성 깃발(Paper CraftWorld#canGenerateStructures). */
     boolean canGenerateStructures();
 
+    // ---- 폭발(Paper CraftWorld#createExplosion). 취소되지 않았으면 true.
+
+    boolean createExplosion(double x, double y, double z, float power);
+
+    boolean createExplosion(double x, double y, double z, float power, boolean setFire);
+
+    boolean createExplosion(double x, double y, double z, float power, boolean setFire, boolean breakBlocks);
+
+    boolean createExplosion(double x, double y, double z, float power, boolean setFire, boolean breakBlocks, Entity source);
+
+    boolean createExplosion(Location loc, float power);
+
+    boolean createExplosion(Location loc, float power, boolean setFire);
+
+    boolean createExplosion(Location loc, float power, boolean setFire, boolean breakBlocks);
+
+    boolean createExplosion(Location loc, float power, boolean setFire, boolean breakBlocks, Entity source);
+
+    boolean createExplosion(Entity source, Location loc, float power, boolean setFire, boolean breakBlocks, boolean excludeSourceFromDamage);
+
     /** 하드코어 월드인가(Paper CraftWorld#isHardcore). */
     boolean isHardcore();
 

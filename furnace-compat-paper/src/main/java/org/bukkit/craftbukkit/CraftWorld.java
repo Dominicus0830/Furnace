@@ -136,6 +136,46 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public boolean canGenerateStructures() { return handle.generatesStructures(); }
 
     @Override
+    public boolean createExplosion(double x, double y, double z, float power) { return createExplosion(x, y, z, power, false); }
+
+    @Override
+    public boolean createExplosion(double x, double y, double z, float power, boolean setFire) { return createExplosion(x, y, z, power, setFire, true); }
+
+    @Override
+    public boolean createExplosion(double x, double y, double z, float power, boolean setFire, boolean breakBlocks) { return createExplosion(x, y, z, power, setFire, breakBlocks, null); }
+
+    /** Paper: 블록을 안 부수면 NONE, 원인이 없으면 STANDARD, 원인이 있으면 MOB. 원인은 피해에서 빠진다. */
+    @Override
+    public boolean createExplosion(double x, double y, double z, float power, boolean setFire, boolean breakBlocks, org.bukkit.entity.Entity source) {
+        org.domi.furnace.api.world.ExplosionInteraction interaction = !breakBlocks ? org.domi.furnace.api.world.ExplosionInteraction.NONE
+                : source == null ? org.domi.furnace.api.world.ExplosionInteraction.STANDARD : org.domi.furnace.api.world.ExplosionInteraction.MOB;
+        return handle.createExplosionNow(source == null ? null : ((org.bukkit.craftbukkit.entity.CraftEntity) source).furnaceHandle(), x, y, z, power, setFire, interaction, true);
+    }
+
+    @Override
+    public boolean createExplosion(org.bukkit.Location loc, float power) { return createExplosion(loc, power, false); }
+
+    @Override
+    public boolean createExplosion(org.bukkit.Location loc, float power, boolean setFire) { return createExplosion(loc, power, setFire, true); }
+
+    @Override
+    public boolean createExplosion(org.bukkit.Location loc, float power, boolean setFire, boolean breakBlocks) { return createExplosion(loc, power, setFire, breakBlocks, null); }
+
+    @Override
+    public boolean createExplosion(org.bukkit.Location loc, float power, boolean setFire, boolean breakBlocks, org.bukkit.entity.Entity source) {
+        com.google.common.base.Preconditions.checkArgument(loc != null, "Location is null");
+        com.google.common.base.Preconditions.checkArgument(this.equals(loc.getWorld()), "Location not in world");
+        return createExplosion(loc.getX(), loc.getY(), loc.getZ(), power, setFire, breakBlocks, source);
+    }
+
+    /** Paper: 블록을 안 부수면 NONE, 아니면 MOB(원인이 null 이어도). */
+    @Override
+    public boolean createExplosion(org.bukkit.entity.Entity source, org.bukkit.Location loc, float power, boolean setFire, boolean breakBlocks, boolean excludeSourceFromDamage) {
+        return handle.createExplosionNow(source == null ? null : ((org.bukkit.craftbukkit.entity.CraftEntity) source).furnaceHandle(), loc.getX(), loc.getY(), loc.getZ(), power, setFire,
+                breakBlocks ? org.domi.furnace.api.world.ExplosionInteraction.MOB : org.domi.furnace.api.world.ExplosionInteraction.NONE, excludeSourceFromDamage);
+    }
+
+    @Override
     public boolean isHardcore() { return handle.isHardcore(); }
 
     @Override
