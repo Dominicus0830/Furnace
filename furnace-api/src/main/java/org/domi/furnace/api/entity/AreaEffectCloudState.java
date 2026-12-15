@@ -1,6 +1,8 @@
 // 효과 구름(Paper AreaEffectCloud)의 지금 상태 손잡이: 반경·지속·대기·재적용 간격. 같은 소유 스레드 규칙을 따른다.
 package org.domi.furnace.api.entity;
 
+import java.util.UUID;
+
 public interface AreaEffectCloudState extends EntityState {
 
     /** 반경(칸). 바닐라처럼 쓸 때 0~32 로 자른다. */
@@ -58,4 +60,16 @@ public interface AreaEffectCloudState extends EntityState {
 
     /** 바닐라 PotionContents.getColor: 사용자 지정 색, 없으면 효과 색 평균(효과가 없으면 물 색, ARGB). */
     int color();
+
+    /** 입자 종류 키(minecraft:entity_effect 처럼). */
+    String particleType();
+
+    /** 입자를 바꾼다(옵션 모양이 종류와 맞지 않거나 모르는 종류면 IllegalArgumentException). */
+    void setParticle(org.domi.furnace.api.world.ParticleEffect particle);
+
+    /** 소유자(효과를 만든 쪽)의 UUID. 없으면 null. */
+    UUID ownerId();
+
+    /** 소유자 UUID 를 바꾼다(null 이면 비운다). 소유자 객체는 다음에 UUID 로 다시 찾는다. */
+    void setOwnerId(UUID id);
 }

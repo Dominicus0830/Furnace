@@ -853,6 +853,19 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setCustomColor(Integer rgb) { if (writable()) c.setPotionContents(c.potion(), c.customEffects(), rgb); }
 
         @Override public int color() { check(); return c.contentsColor(); }
+
+        @Override public String particleType() { check(); return c.getParticle().type(); }
+
+        @Override
+        public void setParticle(org.domi.furnace.api.world.ParticleEffect particle) {
+            if (!writable()) return;
+            var w = host.core().world();
+            c.setParticle(ApiEffects.particle(particle, w.blockRegistry(), w.itemRegistry()));
+        }
+
+        @Override public UUID ownerId() { check(); return c.ownerUuid(); }
+
+        @Override public void setOwnerId(UUID id) { if (writable()) c.setOwnerUuid(id); }
     }
 
     static final class MobImpl extends Living implements org.domi.furnace.api.entity.MobState {
