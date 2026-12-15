@@ -474,6 +474,20 @@ public final class ServerCore {
     private org.domi.furnace.server.map.ExplorerMaps.Backend explorerMapBackend() { return explorerMapBackend(world); }
 
     /**
+     * 플러그인 API 의 탐험 지도(Paper CraftServer#createExplorerMap): MapItem.create(위치 추적·무제한 추적) → renderBiomePreviewMap → addTargetDecoration("+").
+     *
+     * @throws IllegalStateException 그 월드에 생성기가 없다
+     * @throws IllegalArgumentException 모르는 표식
+     */
+    public ItemStack createExplorerMap(World w, int x, int z, int scale, String decoration) {
+        var b = explorerMapBackend(w);
+        if (b == null) throw new IllegalStateException("world " + w.dimension() + " has no world generator for explorer maps");
+        var type = org.domi.furnace.server.map.MapDecorationType.byName(decoration);
+        if (type == null) throw new IllegalArgumentException("unknown map decoration: " + decoration);
+        return org.domi.furnace.server.map.ExplorerMaps.createAt(b, x, z, (byte) scale, type);
+    }
+
+    /**
      * 탐험 지도 지원: 구조물 찾기(StructureLocator — 바닐라 ServerLevel.findNearestMapStructure, 그 월드의 생성기)와
      * 지도 바탕용 바이옴(Level.getBiome — 확대 지터 포함, 생성기 바이옴). 월드 생성기가 없으면(평지·시험) null.
      */

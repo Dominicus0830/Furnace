@@ -447,6 +447,15 @@ public interface World {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("raidAt"));
     }
 
+    /**
+     * 탐험 지도 한 장(Paper Server.createExplorerMap): 새 지도(위치 추적·무제한 추적, 중심 x,z, 배율 scale 0..4)에 바이옴 미리보기를 그리고
+     * decoration(예: "monument", "mansion")으로 그 자리에 "+" 표식을 붙인다. 아무 스레드. 이 월드에 생성기가 없으면(평지) IllegalStateException,
+     * 모르는 표식이면 IllegalArgumentException.
+     */
+    default org.domi.furnace.api.item.ItemStack createExplorerMapNow(int x, int z, int scale, String decoration) {
+        throw new UnsupportedOperationException("createExplorerMapNow");
+    }
+
     /** 멈췄거나 끝난 것까지 포함한(바닐라 Raids.raidMap 전부) 습격 전부, 번호 순. 중심 청크가 내려가 쉬는 습격은 빠진다. */
     default CompletableFuture<java.util.List<RaidInfo>> allRaids() {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("allRaids"));

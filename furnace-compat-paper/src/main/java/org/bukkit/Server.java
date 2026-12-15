@@ -560,4 +560,26 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
      */
     @NotNull
     org.bukkit.map.MapView createMap(@NotNull World world);
+
+    /** Creates an explorer map (Paper Server#createExplorerMap). */
+    @Deprecated
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.inventory.ItemStack createExplorerMap(@org.jetbrains.annotations.NotNull World world, @org.jetbrains.annotations.NotNull Location location,
+                                                     @org.jetbrains.annotations.NotNull StructureType structureType);
+
+    @Deprecated
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.inventory.ItemStack createExplorerMap(@org.jetbrains.annotations.NotNull World world, @org.jetbrains.annotations.NotNull Location location,
+                                                     @org.jetbrains.annotations.NotNull StructureType structureType, int radius, boolean findUnexplored);
+
+    default @org.jetbrains.annotations.Nullable org.bukkit.inventory.ItemStack createExplorerMap(@org.jetbrains.annotations.NotNull World world,
+            @org.jetbrains.annotations.NotNull Location location, @org.jetbrains.annotations.NotNull org.bukkit.generator.structure.StructureType structureType,
+            @org.jetbrains.annotations.NotNull org.bukkit.map.MapCursor.Type mapIcon) {
+        return this.createExplorerMap(world, location, structureType, mapIcon, 100, true);
+    }
+
+    @org.jetbrains.annotations.Nullable
+    org.bukkit.inventory.ItemStack createExplorerMap(@org.jetbrains.annotations.NotNull World world, @org.jetbrains.annotations.NotNull Location location,
+            @org.jetbrains.annotations.NotNull org.bukkit.generator.structure.StructureType structureType, @org.jetbrains.annotations.NotNull org.bukkit.map.MapCursor.Type mapIcon,
+            int radius, boolean findUnexplored);
 }

@@ -1094,4 +1094,43 @@ public final class CraftServer implements Server {
         int id = org.domi.furnace.compat.nms.NmsChunks.bridge().mapCreate(world.getKey().toString(), spawn.getBlockX(), spawn.getBlockZ(), (byte) 3, false, false);
         return getMap(id);
     }
+
+    // ---- 탐험 지도(Paper CraftServer#createExplorerMap)
+
+    @Override
+    @Deprecated
+    public org.bukkit.inventory.ItemStack createExplorerMap(org.bukkit.World world, org.bukkit.Location location, org.bukkit.StructureType structureType) {
+        return createExplorerMap(world, location, structureType, 100, true);
+    }
+
+    @Override
+    @Deprecated
+    public org.bukkit.inventory.ItemStack createExplorerMap(org.bukkit.World world, org.bukkit.Location location, org.bukkit.StructureType structureType, int radius,
+                                                            boolean findUnexplored) {
+        com.google.common.base.Preconditions.checkArgument(world != null, "World cannot be null");
+        com.google.common.base.Preconditions.checkArgument(structureType != null, "StructureType cannot be null");
+        com.google.common.base.Preconditions.checkArgument(structureType.getMapIcon() != null, "Cannot create explorer maps for StructureType %s", structureType.getName());
+        org.bukkit.Location structurePosition = world.locateNearestStructure(location, structureType, radius, findUnexplored);
+        if (structurePosition == null) throw new IllegalStateException("Could not find a structure for " + structureType);
+        return explorerMap(world, structurePosition, structureType.getMapIcon());
+    }
+
+    @Override
+    public org.bukkit.inventory.ItemStack createExplorerMap(org.bukkit.World world, org.bukkit.Location location, org.bukkit.generator.structure.StructureType structureType,
+                                                            org.bukkit.map.MapCursor.Type mapIcon, int radius, boolean findUnexplored) {
+        com.google.common.base.Preconditions.checkArgument(world != null, "World cannot be null");
+        com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(structureType != null, "StructureType cannot be null");
+        com.google.common.base.Preconditions.checkArgument(mapIcon != null, "mapIcon cannot be null");
+        org.bukkit.util.StructureSearchResult result = world.locateNearestStructure(location, structureType, radius, findUnexplored);
+        if (result == null) return null;
+        return explorerMap(world, result.getLocation(), mapIcon);
+    }
+
+    /** MapItem.create(NORMAL 배율, 위치·무제한 추적) → 바이옴 미리보기 → "+" 표식. */
+    private static org.bukkit.inventory.ItemStack explorerMap(org.bukkit.World world, org.bukkit.Location at, org.bukkit.map.MapCursor.Type icon) {
+        var stack = ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle().createExplorerMapNow(at.getBlockX(), at.getBlockZ(),
+                org.bukkit.map.MapView.Scale.NORMAL.getValue(), icon.getKey().getKey());
+        return org.domi.furnace.compat.paper.CompatItems.copyOf(stack);
+    }
 }
