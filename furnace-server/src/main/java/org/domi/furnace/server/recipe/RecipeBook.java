@@ -36,6 +36,9 @@ public final class RecipeBook {
 
     public synchronized boolean contains(ResourceId id) { return known.contains(id); }
 
+    /** 레시피 북에 있는 레시피 전부(바닐라 RecipeBook.known). */
+    public synchronized List<ResourceId> knownRecipes() { return List.copyOf(known); }
+
     public synchronized boolean willHighlight(ResourceId id) { return highlight.contains(id); }
 
     public synchronized boolean isOpen(int type) { return open[type]; }

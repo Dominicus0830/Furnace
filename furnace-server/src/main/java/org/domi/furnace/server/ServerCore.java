@@ -873,6 +873,35 @@ public final class ServerCore {
 
     public PlayerLists lists() { return lists; }
 
+    private volatile java.util.List<org.domi.furnace.api.net.ServerLinks.Link> serverLinks;
+
+    /**
+     * 서버 링크 목록(바닐라 DedicatedServer.serverLinks). 처음에는 bug-report-link 가 유효한 URI 일 때만 report_bug 하나이고
+     * (파싱 실패는 경고 뒤 빈 목록), 플러그인이 {@link #serverLinks(java.util.List)} 로 바꾼다.
+     */
+    public java.util.List<org.domi.furnace.api.net.ServerLinks.Link> serverLinks() {
+        var l = serverLinks;
+        if (l != null) return l;
+        synchronized (this) {
+            if (serverLinks == null) serverLinks = initialServerLinks();
+            return serverLinks;
+        }
+    }
+
+    public void serverLinks(java.util.List<org.domi.furnace.api.net.ServerLinks.Link> links) { this.serverLinks = java.util.List.copyOf(links); }
+
+    private java.util.List<org.domi.furnace.api.net.ServerLinks.Link> initialServerLinks() {
+        String link = settings().get().bugReportLink;
+        if (link == null || link.isEmpty()) return java.util.List.of();
+        try {
+            return java.util.List.of(org.domi.furnace.api.net.ServerLinks.Link.known(
+                    org.domi.furnace.api.net.ServerLinks.KnownType.REPORT_BUG, new java.net.URI(link)));
+        } catch (Exception e) {
+            log.warn("Failed to parse bug link {}", link, e);
+            return java.util.List.of();
+        }
+    }
+
     public GameProfileCache profileCache() { return profileCache; }
 
     public World world() { return world; }
@@ -1173,7 +1202,15 @@ public final class ServerCore {
         functions.tick();   // 바닐라 tickChildren: 함수(#tick, 리로드 뒤 #load)가 레벨 틱보다 먼저
         for (World w : worlds()) w.border().tick();   // 바닐라 ServerLevel.tick: 차원마다 자기 보더(보간이 끝나면 정적 크기로)
         java.util.function.Consumer<org.domi.furnace.server.net.protocol.Packet> all = packet -> { for (Player p : players()) p.send(packet); };
-        clock.tickWeather(gameRules, all, packet -> { for (Player p : players()) if (world.dimension().equals(p.dimension())) p.send(packet); });
+        // 플레이어 날씨(Paper setPlayerWeather)를 정한 플레이어는 월드 날씨 패킷 대신 자기 날씨만 받는다
+        clock.tickWeather(gameRules,
+                packet -> { for (Player p : players()) if (p.playerWeather() == null) p.send(packet); },
+                packet -> { for (Player p : players()) if (p.playerWeather() == null && world.dimension().equals(p.dimension())) p.send(packet); });
+        for (Player p : players()) {
+            if (p.playerWeather() == null || !world.dimension().equals(p.dimension())) continue;
+            p.tickPluginWeather();
+            p.updatePluginWeather(clock.previousRainLevel(), clock.rainLevel(), clock.previousThunderLevel(), clock.thunderLevel());
+        }
         tickSleep();
         for (World w : worlds()) w.updateSkyBrightness(clock);   // 바닐라 ServerLevel.tick: updateSkyBrightness 는 날씨 진행·밤 건너뛰기 뒤, tickTime 앞
         // 바닐라 ServerLevel.tickTime: gameTime+1 → 예약된 함수 → dayTime+1. 예약 함수는 clock 락 밖에서 돈다.
@@ -1181,7 +1218,13 @@ public final class ServerCore {
         // region 왕복으로 기다리는 중이면 FIFO 뒤로 밀려 dayTime 증가 뒤나 다음 틱 이후에 돈다(context-notes 의도한 차이).
         long gameTimeNow = clock.advanceGameTime();
         scheduledEvents.tick(gameTimeNow, () -> !commands.queue().isClosed(), functions::runScheduled);
-        clock.advanceDayTime(gameRules, all);
+        // Paper MinecraftServer.tickChildren: 플레이어 시간(setPlayerTime)이 월드 시간과 다르면 그 플레이어에게는 자기 시간을 보낸다
+        clock.advanceDayTime(gameRules, packet -> {
+            for (Player p : players()) {
+                long mine = p.playerTime(clock.dayTime());
+                p.send(mine == clock.dayTime() ? packet : org.domi.furnace.server.net.protocol.play.SetTime.of(clock.gameTime(), mine, gameRules.getBoolean("doDaylightCycle")));
+            }
+        });
         // 바닐라 ServerLevel.tick: 시간 진행 뒤 청크 틱의 특수 스포너 — 차원에 하나뿐인 포위·상인은 여기서 게임 틱마다 한 번
         var spawners = world.dimensionSpawners();
         if (spawners != null) {

@@ -64,9 +64,9 @@ public class Evoker extends SpellcasterIllager {
 
     @Override protected String getCastingSoundEvent() { return "entity.evoker.cast_spell"; }
 
-    void setWololoTarget(Sheep s) { wololoTarget = s; }
+    public void setWololoTarget(Sheep s) { wololoTarget = s; }
 
-    Sheep getWololoTarget() { return wololoTarget; }
+    public Sheep getWololoTarget() { return wololoTarget; }
 
     private static double distSqr(Entity a, Targetable b) {
         double dx = b.x() - a.x(), dy = b.y() - a.y(), dz = b.z() - a.z();

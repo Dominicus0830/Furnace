@@ -1,6 +1,10 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 AbstractVillager 의 형(종류 가르기용). 메서드는 아직 없다. */
-public interface AbstractVillager extends Breedable, NPC {
+import org.jetbrains.annotations.NotNull;
+
+public interface AbstractVillager extends Breedable, NPC, org.bukkit.inventory.Merchant {
+
+    // Paper start
+    public void resetOffers();
+    // Paper end
 }

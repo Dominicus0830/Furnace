@@ -3087,6 +3087,64 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public void pluginChannels(org.domi.furnace.server.net.PluginChannels channels) { this.pluginChannels = channels; }
 
+    // ---- 플레이어별 시간·날씨(Paper ServerPlayer.timeOffset·relativeTime·weather·pluginRainPosition)
+    private volatile long timeOffset;
+    private volatile boolean relativeTime = true;
+    private volatile org.domi.furnace.api.entity.PlayerWeather weather;
+    /** 플레이어 날씨를 쓸 때 비 세기(전역 틱에서만 만진다). */
+    private float pluginRainPosition, pluginRainPositionPrevious;
+
+    public long timeOffset() { return timeOffset; }
+
+    public boolean relativeTime() { return relativeTime; }
+
+    public void setPlayerTime(long offset, boolean relative) { this.timeOffset = offset; this.relativeTime = relative; }
+
+    /** Paper ServerPlayer.getPlayerTime: 상대면 월드 하루 시간 + 어긋남, 아니면 그날 0시 + 어긋남. */
+    public long playerTime(long dayTime) {
+        return relativeTime ? dayTime + timeOffset : dayTime - dayTime % 24000L + timeOffset;
+    }
+
+    public org.domi.furnace.api.entity.PlayerWeather playerWeather() { return weather; }
+
+    /** Paper ServerPlayer.setPlayerWeather — 주의: DOWNFALL 이 STOP_RAINING 을 보내는 것도 Paper(CraftBukkit) 그대로다. */
+    public void setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather type, boolean plugin) {
+        if (!plugin && weather != null) return;
+        if (plugin) weather = type;
+        send(new org.domi.furnace.server.net.protocol.play.GameEvent(
+                type == org.domi.furnace.api.entity.PlayerWeather.DOWNFALL ? org.domi.furnace.server.net.protocol.play.GameEvent.STOP_RAINING
+                        : org.domi.furnace.server.net.protocol.play.GameEvent.START_RAINING, 0f));
+    }
+
+    /** Paper resetPlayerWeather: 정한 날씨를 지우고 월드가 비 오는지로 다시 알린다. */
+    public void resetPlayerWeather(boolean worldRaining) {
+        weather = null;
+        setPlayerWeather(worldRaining ? org.domi.furnace.api.entity.PlayerWeather.DOWNFALL : org.domi.furnace.api.entity.PlayerWeather.CLEAR, false);
+    }
+
+    /** Paper tickWeather: 플레이어 날씨가 있으면 비 세기를 0.01 씩 목표로 옮긴다. */
+    public void tickPluginWeather() {
+        if (weather == null) return;
+        pluginRainPositionPrevious = pluginRainPosition;
+        pluginRainPosition = weather == org.domi.furnace.api.entity.PlayerWeather.DOWNFALL
+                ? (float) (pluginRainPosition + 0.01d) : (float) (pluginRainPosition - 0.01d);
+        pluginRainPosition = Math.clamp(pluginRainPosition, 0f, 1f);
+    }
+
+    /** Paper updateWeather(oRain, rain, oThunder, thunder): 월드 날씨 대신 플레이어 날씨가 있으면 그 쪽 비 세기를 보낸다. */
+    public void updatePluginWeather(float oRain, float rain, float oThunder, float thunder) {
+        var w = weather;
+        if (w == null) {
+            if (oRain != rain) send(new org.domi.furnace.server.net.protocol.play.GameEvent(org.domi.furnace.server.net.protocol.play.GameEvent.RAIN_LEVEL_CHANGE, rain));
+        } else if (pluginRainPositionPrevious != pluginRainPosition) {
+            send(new org.domi.furnace.server.net.protocol.play.GameEvent(org.domi.furnace.server.net.protocol.play.GameEvent.RAIN_LEVEL_CHANGE, pluginRainPosition));
+        }
+        if (oThunder != thunder) {
+            send(new org.domi.furnace.server.net.protocol.play.GameEvent(org.domi.furnace.server.net.protocol.play.GameEvent.THUNDER_LEVEL_CHANGE,
+                    w == org.domi.furnace.api.entity.PlayerWeather.DOWNFALL || w == null ? thunder : 0f));
+        }
+    }
+
     /** 바닐라 ServerPlayer.lastActionTime(ms) — 이동 말고 행동(명령·채팅·사용·클릭 등)이 있을 때 갱신한다. player-idle-timeout 기준. */
     private volatile long lastActionTime = System.currentTimeMillis();
 

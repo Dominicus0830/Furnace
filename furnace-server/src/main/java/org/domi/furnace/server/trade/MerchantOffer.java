@@ -18,6 +18,8 @@ public final class MerchantOffer {
     private int demand;
     private final float priceMultiplier;
     private final int xp;
+    /** Paper ignoreDiscounts: 평판·영웅 할인을 받지 않는다(Villager.updateSpecialPrices 가 건너뜀). */
+    private boolean ignoreDiscounts;
 
     public MerchantOffer(ItemCost a, Optional<ItemCost> b, ItemStack result, int uses, int maxUses, boolean rewardExp, int specialPrice, int demand,
             float priceMultiplier, int xp) {
@@ -39,8 +41,14 @@ public final class MerchantOffer {
     }
 
     public MerchantOffer copy() {
-        return new MerchantOffer(baseCostA, costB, result, uses, maxUses, rewardExp, specialPriceDiff, demand, priceMultiplier, xp);
+        var c = new MerchantOffer(baseCostA, costB, result, uses, maxUses, rewardExp, specialPriceDiff, demand, priceMultiplier, xp);
+        c.ignoreDiscounts = ignoreDiscounts;
+        return c;
     }
+
+    public boolean ignoreDiscounts() { return ignoreDiscounts; }
+
+    public void setIgnoreDiscounts(boolean v) { ignoreDiscounts = v; }
 
     public ItemCost baseCostA() { return baseCostA; }
 

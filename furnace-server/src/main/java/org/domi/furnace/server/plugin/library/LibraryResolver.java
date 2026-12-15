@@ -123,6 +123,26 @@ public final class LibraryResolver {
      * 플러그인 하나의 라이브러리를 풀어 jar 경로를 돌려 준다(선언 순서, 전이 의존은 그 뒤). 하나라도 못 풀면 LibraryException.
      */
     public List<Path> resolve(String plugin, List<Library> declared) throws LibraryException {
+        return resolve(plugin, declared, List.of());
+    }
+
+    /**
+     * 위와 같고, 플러그인이 더한 저장소(Paper loader 의 MavenLibraryResolver.addRepository)를 Maven Central 다음에 차례로 시도한다.
+     * http(s) 주소만 받는다. 이 호출이 도는 동안만 쓴다(호출은 한 번에 하나 — 서버 시작 때 주 스레드).
+     */
+    public synchronized List<Path> resolve(String plugin, List<Library> declared, List<URI> extraRepos) throws LibraryException {
+        this.extraRepos = extraRepos.stream().filter(u -> u.getScheme() != null && (u.getScheme().equals("https") || u.getScheme().equals("http"))).map(LibraryResolver::slash).toList();
+        try {
+            return resolveAll(plugin, declared);
+        } finally {
+            this.extraRepos = List.of();
+        }
+    }
+
+    /** 이번 resolve 호출에서 Central 뒤에 시도할 저장소. */
+    private volatile List<URI> extraRepos = List.of();
+
+    private List<Path> resolveAll(String plugin, List<Library> declared) throws LibraryException {
         if (declared.isEmpty()) return List.of();
         record Item(Library lib, List<String> excludes, boolean direct) {}
         ArrayDeque<Item> queue = new ArrayDeque<>();
@@ -255,9 +275,10 @@ public final class LibraryResolver {
         }
         if (settings.offline()) throw new LibraryException(Lang.t("lib.offline-coord-missing", coord, file));
         if (expected == null) requireRecorded(coord);
-        URI uri = repo.resolve(relative(lib, "jar"));
         log.info(Lang.t("lib.download", plugin, coord));
-        byte[] body = fetch(uri, settings.maxSizeMb() * 1024L * 1024L, coord);
+        Fetched got0 = fetchFromRepos(relative(lib, "jar"), settings.maxSizeMb() * 1024L * 1024L, coord);
+        URI uri = got0 == null ? repo.resolve(relative(lib, "jar")) : got0.uri();
+        byte[] body = got0 == null ? null : got0.body();
         if (body == null) throw new NotFound(Lang.t("lib.not-on-central", coord, uri));
         String got = sha256(body);
         if (expected != null) {
@@ -280,10 +301,36 @@ public final class LibraryResolver {
 
     private void verifySha1(String coord, URI jarUri, byte[] body) throws LibraryException {
         byte[] sum = fetch(URI.create(jarUri + ".sha1"), 4096, coord + ".sha1");
+        if (sum == null && !jarUri.toString().startsWith(repo.toString())) {
+            log.warn(Lang.t("lib.no-sha1", coord));   // 플러그인이 더한 저장소는 sha1 이 없을 수 있다(Paper 의 Maven Resolver 도 경고만 한다)
+            return;
+        }
         if (sum == null) throw new LibraryException(Lang.t("lib.no-sha1", coord));
         String want = new String(sum, StandardCharsets.UTF_8).strip().split("\\s+")[0].toLowerCase(Locale.ROOT);
         String got = hex(digest("SHA-1").digest(body));
         if (!want.equals(got)) throw new LibraryException(Lang.t("lib.sha1-mismatch", coord, want, got));
+    }
+
+    private record Fetched(URI uri, byte[] body) {}
+
+    /** Maven Central 에서 먼저, 없으면(또는 닿지 않으면) 플러그인이 더한 저장소를 차례로. 모두 없으면 null, Central 만 있는데 닿지 않으면 그 예외. */
+    private Fetched fetchFromRepos(String relativePath, long max, String what) throws LibraryException {
+        List<URI> all = new ArrayList<>();
+        all.add(repo);
+        all.addAll(extraRepos);
+        LibraryException first = null;
+        for (URI base : all) {
+            URI uri = base.resolve(relativePath);
+            try {
+                byte[] body = fetch(uri, max, what);
+                if (body != null) return new Fetched(uri, body);
+            } catch (LibraryException e) {
+                if (all.size() == 1) throw e;
+                if (first == null) first = e;
+            }
+        }
+        if (first != null) throw first;
+        return null;
     }
 
     private byte[] fetch(URI uri, long max, String what) throws LibraryException {
@@ -387,9 +434,11 @@ public final class LibraryResolver {
             if (part == null || !part.matches("[A-Za-z0-9_.+-]+") || part.contains("..")) throw new LibraryException(Lang.t("lib.pom-coord-invalid", coord));
         }
         if (settings.offline()) throw new NotFound(Lang.t("lib.offline-pom-missing", coord));
-        URI uri = repo.resolve(c.group().replace('.', '/') + "/" + c.artifact() + "/" + c.version() + "/" + c.artifact() + "-" + c.version() + ".pom");
-        byte[] body = fetch(uri, MAX_POM_BYTES, coord + " pom");
-        if (body == null) throw new NotFound(Lang.t("lib.pom-not-on-central", coord));
+        String pomPath = c.group().replace('.', '/') + "/" + c.artifact() + "/" + c.version() + "/" + c.artifact() + "-" + c.version() + ".pom";
+        Fetched f = fetchFromRepos(pomPath, MAX_POM_BYTES, coord + " pom");
+        if (f == null) throw new NotFound(Lang.t("lib.pom-not-on-central", coord));
+        URI uri = f.uri();
+        byte[] body = f.body();
         verifySha1(coord + " pom", uri, body);
         store(file, body);
         return body;

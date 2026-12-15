@@ -137,4 +137,55 @@ class BukkitSmallEntityMembersTest {
             owner(() -> { for (Entity e : new Entity[] {chicken, mite, ghast, ocelot, rabbit, parrot}) e.remove(); return null; });
         }
     }
+
+    @Test
+    void illagerMembersRoundTrip() {
+        Evoker evoker = spawn(EntityType.EVOKER);
+        EvokerFangs fangs = spawn(EntityType.EVOKER_FANGS);
+        Sheep sheep = spawn(EntityType.SHEEP);
+        try {
+            owner(() -> {
+                assertEquals(Spellcaster.Spell.NONE, evoker.getSpell());
+                evoker.setSpell(Spellcaster.Spell.FANGS);
+                assertEquals(Spellcaster.Spell.FANGS, evoker.getSpell());
+                assertEquals(Evoker.Spell.FANGS, evoker.getCurrentSpell());
+                evoker.setCurrentSpell(Evoker.Spell.WOLOLO);
+                assertEquals(Spellcaster.Spell.WOLOLO, evoker.getSpell());
+                assertThrows(IllegalArgumentException.class, () -> evoker.setSpell(null));
+                assertNull(evoker.getWololoTarget());
+                evoker.setWololoTarget(sheep);
+                assertEquals(sheep.getUniqueId(), evoker.getWololoTarget().getUniqueId());
+                fangs.setAttackDelay(9);
+                assertEquals(9, fangs.getAttackDelay());
+                assertThrows(IllegalArgumentException.class, () -> fangs.setAttackDelay(-1));
+                assertNull(fangs.getOwner());
+                fangs.setOwner(evoker);
+                assertEquals(evoker.getUniqueId(), fangs.getOwner().getUniqueId());
+                fangs.setOwner(null);
+                assertNull(fangs.getOwner());
+                return null;
+            });
+        } finally {
+            owner(() -> { evoker.remove(); fangs.remove(); sheep.remove(); return null; });
+        }
+    }
+
+    @Test
+    void projectileMembersRoundTrip() {
+        WitherSkull skull = spawn(EntityType.WITHER_SKULL);
+        SpectralArrow arrow = spawn(EntityType.SPECTRAL_ARROW);
+        try {
+            owner(() -> {
+                assertFalse(skull.isCharged());
+                skull.setCharged(true);
+                assertTrue(skull.isCharged());
+                assertEquals(200, arrow.getGlowingTicks());
+                arrow.setGlowingTicks(60);
+                assertEquals(60, arrow.getGlowingTicks());
+                return null;
+            });
+        } finally {
+            owner(() -> { skull.remove(); arrow.remove(); return null; });
+        }
+    }
 }

@@ -144,6 +144,44 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** Paper kick(Component): Adventure 글을 이유로 내보낸다. null 이면 빈 글. */
     void kick(net.kyori.adventure.text.Component message);
 
+    // ---- 플레이어별 시간·날씨(Paper)
+
+    /** 그 플레이어가 보는 하루 시간. */
+    long getPlayerTime();
+
+    /** setPlayerTime 으로 정한 값(기본 0). */
+    long getPlayerTimeOffset();
+
+    /** true 면 월드 하루 시간에 더한 값, false 면 그날 0시에 더한 값이다. */
+    boolean isPlayerTimeRelative();
+
+    /** 그 플레이어만의 시간을 정한다. 서버가 1초마다 보내는 시간 패킷부터 반영된다. */
+    void setPlayerTime(long time, boolean relative);
+
+    /** 어긋남 0·상대(true)로 되돌린다. */
+    void resetPlayerTime();
+
+    /** 정한 날씨(없으면 null — 월드 날씨를 따른다). */
+    org.bukkit.WeatherType getPlayerWeather();
+
+    void setPlayerWeather(org.bukkit.WeatherType type);
+
+    /** 정한 날씨를 지우고 월드 날씨로 돌린다. */
+    void resetPlayerWeather();
+
+    /** Paper displayName(): 채팅·이름표에 보이는 이름(Adventure 글). */
+    net.kyori.adventure.text.Component displayName();
+
+    /** Paper displayName(Component): null 이면 지금 이름 글로 되돌린다. */
+    void displayName(net.kyori.adventure.text.Component displayName);
+
+    /** Paper kick(Component, Cause): 원인을 정해 내보낸다. null 이유는 빈 글. */
+    void kick(net.kyori.adventure.text.Component message, org.bukkit.event.player.PlayerKickEvent.Cause cause);
+
+    /** @deprecated Paper 처럼 {@link #setResourcePack(String)} 와 같다. */
+    @Deprecated
+    void setTexturePack(String url);
+
     /** Paper kick(): "multiplayer.disconnect.kicked" 번역 글로 내보낸다. */
     void kick();
 
@@ -623,6 +661,20 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
         spigot().sendMessage(position, components);
     }
 
+    /**
+     * Gets the player's progress towards an advancement.
+     *
+     * @param advancement the advancement
+     * @return the progress
+     */
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.advancement.AdvancementProgress getAdvancementProgress(@org.jetbrains.annotations.NotNull org.bukkit.advancement.Advancement advancement);
 
-
+    /**
+     * Render a map and send it to the player in its entirety. This may be
+     * used when streaming the map in the normal manner is not desirable.
+     *
+     * @param map The map to be sent
+     */
+    void sendMap(@org.jetbrains.annotations.NotNull org.bukkit.map.MapView map);
 }

@@ -1,5 +1,7 @@
 package org.bukkit;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -339,4 +341,20 @@ public final class Bukkit {
     public static boolean isGlobalTickThread() { return s().isGlobalTickThread(); }
 
     public static Server.Spigot spigot() { return s().spigot(); }
+
+    
+    public static ServerLinks getServerLinks() { return s().getServerLinks(); }
+
+    @Nullable
+    public static org.bukkit.advancement.Advancement getAdvancement(@NotNull NamespacedKey key) { return s().getAdvancement(key); }
+
+    @NotNull
+    public static java.util.Iterator<org.bukkit.advancement.Advancement> advancementIterator() { return s().advancementIterator(); }
+
+    @Deprecated
+    @Nullable
+    public static org.bukkit.map.MapView getMap(int id) { return s().getMap(id); }
+
+    @NotNull
+    public static org.bukkit.map.MapView createMap(@NotNull World world) { return s().createMap(world); }
 }

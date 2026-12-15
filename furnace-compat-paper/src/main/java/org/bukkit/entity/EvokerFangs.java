@@ -1,6 +1,15 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 EvokerFangs 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 EvokerFangs 의 형(종류 가르기용). */
 public interface EvokerFangs extends Entity {
+
+    LivingEntity getOwner();
+
+    void setOwner(LivingEntity owner);
+
+    /** 솟기까지 남은 틱. */
+    int getAttackDelay();
+
+    /** 0 이상이어야 한다(아니면 IllegalArgumentException "Delay must be positive"). */
+    void setAttackDelay(int delay);
 }

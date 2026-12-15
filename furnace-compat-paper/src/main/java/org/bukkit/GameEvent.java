@@ -236,6 +236,18 @@ public final class GameEvent implements Keyed {
     /** 진동 세기 1..15(VibrationSystem 의 빈도, 진동 표에 없으면 0). */
     public int getVibrationLevel() { return vibrationLevel; }
 
+    /**
+     * 플러그인이 Paper 의 RegistryEvents.GAME_EVENT 고정 사건에서 더한 게임 이벤트(진동 세기 0). 서버 시작 때만 불린다. 키가 이미 있으면 IllegalArgumentException.
+     */
+    public static GameEvent registerPlugin(NamespacedKey key, int range) {
+        synchronized (BY_KEY) {
+            if (BY_KEY.containsKey(key)) throw new IllegalArgumentException("Tried to register a duplicate key: " + key);
+            GameEvent e = new GameEvent(key, range, 0);
+            BY_KEY.put(key, e);
+            return e;
+        }
+    }
+
     /** 키의 게임 이벤트(없으면 null). */
     public static GameEvent getByKey(NamespacedKey key) { return BY_KEY.get(key); }
 

@@ -171,10 +171,18 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
      * Paper displayName(): 표시 이름을 Adventure 글로. 바꾼 이름이 있으면 그 글, 없으면 {@link #getDisplayName()} 의 이름 그대로.
      * Adventure 라이브러리는 서버가 쓰는 플러그인이 있을 때 받아 둔다(이 호출이 닿는 플러그인은 이미 Adventure 를 쓴다).
      */
+    @Override
     public net.kyori.adventure.text.Component displayName() {
         org.domi.furnace.api.text.Text custom = handle.customDisplayName();
         org.domi.furnace.api.text.Text text = custom != null ? custom : org.domi.furnace.api.text.Text.text(getDisplayName());
         return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(text.toJson());
+    }
+
+    @Override
+    public void displayName(net.kyori.adventure.text.Component displayName) {
+        net.kyori.adventure.text.Component c = displayName != null ? displayName : net.kyori.adventure.text.Component.text(getName());
+        handle.customDisplayName(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
+                net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(c)));
     }
 
     @Override
@@ -339,11 +347,49 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     /** Paper kick(Component)(NMS shim 5e-3 — Axiom 이 쓴다): Adventure 글을 JSON 으로 옮겨 그대로 이유로 보낸다. */
     @Override
-    public void kick(net.kyori.adventure.text.Component message) {
+    public void kick(net.kyori.adventure.text.Component message) { kick(message, org.bukkit.event.player.PlayerKickEvent.Cause.PLUGIN); }
+
+    /** Paper kick(Component, Cause): 이유 글을 JSON 으로 옮겨 원인과 함께 내보낸다(null 이유는 빈 글). */
+    @Override
+    public void kick(net.kyori.adventure.text.Component message, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
         handle.kick(message == null ? org.domi.furnace.api.text.Text.empty()
                 : org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
-                        net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(message)));
+                        net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(message)),
+                org.domi.furnace.api.event.player.PlayerKickEvent.Cause.valueOf(cause.name()));
     }
+
+    @Override
+    public long getPlayerTime() { return handle.playerTime(); }
+
+    @Override
+    public long getPlayerTimeOffset() { return handle.playerTimeOffset(); }
+
+    @Override
+    public boolean isPlayerTimeRelative() { return handle.playerTimeRelative(); }
+
+    @Override
+    public void setPlayerTime(long time, boolean relative) { handle.setPlayerTime(time, relative); }
+
+    @Override
+    public void resetPlayerTime() { setPlayerTime(0L, true); }
+
+    @Override
+    public org.bukkit.WeatherType getPlayerWeather() {
+        var w = handle.playerWeather();
+        return w == null ? null : org.bukkit.WeatherType.valueOf(w.name());
+    }
+
+    @Override
+    public void setPlayerWeather(org.bukkit.WeatherType type) {
+        handle.setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather.valueOf(type.name()), true);
+    }
+
+    @Override
+    public void resetPlayerWeather() { handle.resetPlayerWeather(); }
+
+    @Override
+    @Deprecated
+    public void setTexturePack(String url) { setResourcePack(url); }
 
     @Override
     public int getLevel() { return handle.level(); }
@@ -1408,4 +1454,29 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     protected java.util.Set<String> scoreboardTagsNow() { return handle.tags(); }
+
+    @Override
+    public org.bukkit.advancement.AdvancementProgress getAdvancementProgress(org.bukkit.advancement.Advancement advancement) {
+        com.google.common.base.Preconditions.checkArgument(advancement != null, "advancement");
+        var craft = (org.bukkit.craftbukkit.advancement.CraftAdvancement) advancement;
+        var progress = org.domi.furnace.compat.paper.Compat.furnace().advancements().progress(handle, craft.key());
+        com.google.common.base.Preconditions.checkState(progress != null, "advancement %s has no progress for %s", craft.key(), getName());
+        return new org.bukkit.craftbukkit.advancement.CraftAdvancementProgress(craft, handle, progress);
+    }
+
+    @Override
+    public void sendMap(org.bukkit.map.MapView map) {
+        if (!handle.isOnline()) return;
+        var data = ((org.bukkit.craftbukkit.map.CraftMapView) map).render(this);
+        // Paper sendMap 은 표식 설명을 문자열 caption 으로 읽는다(getCaption)
+        var cursors = new java.util.ArrayList<org.domi.furnace.api.internal.ChunkInternals.MapCursorInfo>();
+        for (var c : data.cursors) {
+            if (!c.isVisible()) continue;
+            String caption = c.getCaption();
+            cursors.add(new org.domi.furnace.api.internal.ChunkInternals.MapCursorInfo(org.bukkit.craftbukkit.map.CraftMapCursor.CraftType.toName(c.getType()),
+                    c.getX(), c.getY(), c.getDirection(), caption == null ? null : org.domi.furnace.api.text.Text.text(caption)));
+        }
+        org.domi.furnace.compat.nms.NmsChunks.bridge().mapSend(handle, map.getId(), map.getScale().getValue(), map.isLocked(),
+                new org.domi.furnace.api.internal.ChunkInternals.MapRender(data.buffer, cursors));
+    }
 }

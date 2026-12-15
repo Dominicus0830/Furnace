@@ -26,6 +26,7 @@ public final class DataPackManager implements AutoCloseable {
     private org.domi.furnace.server.loot.NetworkComponents network;
     private DynamicRegistries dynamic;
     private volatile java.util.function.Supplier<List<TagAddition>> tagAdditions = List::of;
+    private volatile java.util.function.Supplier<org.domi.furnace.api.registry.RegistryEditor> editor = () -> null;
     private final LevelData levelData;
     private volatile Set<String> worldFeatures;
     private volatile ResourceManager resources;
@@ -46,12 +47,19 @@ public final class DataPackManager implements AutoCloseable {
     public record TagAddition(String owner, String registry, String tag, List<String> entries) {}
 
     /**
-     * 플러그인 부트스트랩 훅: 팩 찾기, 동기화 레지스트리 항목(시작 때 한 번), 태그 더하기(리로드마다).
-     * 셋 다 null 이어도 된다.
+     * 플러그인 부트스트랩 훅: 팩 찾기, 동기화 레지스트리 항목(시작 때 한 번), 태그 더하기(리로드마다), 형식 어댑터의 레지스트리·태그 고치기.
+     * 전부 null 이어도 된다.
      */
     public record PluginHooks(java.util.function.Supplier<List<PackRepository.JarPack>> packs,
                               java.util.function.Supplier<List<DynamicRegistries.Contribution>> registryEntries,
-                              java.util.function.Supplier<List<TagAddition>> tags) {}
+                              java.util.function.Supplier<List<TagAddition>> tags,
+                              java.util.function.Supplier<org.domi.furnace.api.registry.RegistryEditor> editor) {
+        public PluginHooks(java.util.function.Supplier<List<PackRepository.JarPack>> packs,
+                           java.util.function.Supplier<List<DynamicRegistries.Contribution>> registryEntries,
+                           java.util.function.Supplier<List<TagAddition>> tags) {
+            this(packs, registryEntries, tags, null);
+        }
+    }
 
     /**
      * 시작: 팩을 찾고 바닐라 MinecraftServer.configurePackRepository 처럼 켤 팩을 정한 뒤 리소스를 읽는다.
@@ -81,6 +89,7 @@ public final class DataPackManager implements AutoCloseable {
         if (hooks != null && hooks.packs() != null) repo.pluginPacks(hooks.packs());
         DataPackManager m = new DataPackManager(repo, levelData);
         if (hooks != null && hooks.tags() != null) m.tagAdditions = hooks.tags();
+        if (hooks != null && hooks.editor() != null) m.editor = hooks.editor();
         List<String> enabled = newWorld ? initialEnabled : levelData.enabledPacks;
         List<String> disabled = newWorld ? initialDisabled : levelData.disabledPacks;
         Set<String> forced = newWorld ? Set.of() : FeatureFlags.known(levelData.enabledFeatures, log);
@@ -89,11 +98,11 @@ public final class DataPackManager implements AutoCloseable {
         ResourceManager rm = repo.openResourceManager();
         try {
             List<DynamicRegistries.Contribution> extra = hooks != null && hooks.registryEntries() != null ? hooks.registryEntries().get() : List.of();
-            m.dynamic = DynamicRegistries.load(dynamicRegistries, rm, extra);
+            m.dynamic = DynamicRegistries.load(dynamicRegistries, rm, extra, m.editor());
             m.tagRegistries = new TagRegistries(m.dynamic.registries());
             m.network = new org.domi.furnace.server.loot.NetworkComponents(m.tagRegistries);
             DynamicRegistries.install(m.dynamic);
-            m.apply(m.loadFrom(rm));
+            m.apply(m.loadFrom(rm, true));
         } catch (RuntimeException e) {
             rm.close();
             throw e;
@@ -182,8 +191,18 @@ public final class DataPackManager implements AutoCloseable {
                           org.domi.furnace.server.loot.LootData loot, org.domi.furnace.server.function.FunctionLibrary functions,
                           org.domi.furnace.server.advancement.AdvancementManager advancements) {}
 
-    private Loaded loadFrom(ResourceManager rm) {
-        var tagIds = tagRegistries.loadAll(rm);
+    /** 형식 어댑터의 고치기 걸이(없으면 null). 어댑터가 던져도 읽기는 계속된다. */
+    private org.domi.furnace.api.registry.RegistryEditor editor() {
+        try {
+            return editor.get();
+        } catch (RuntimeException e) {
+            log.error("The registry editor supplier failed", e);
+            return null;
+        }
+    }
+
+    private Loaded loadFrom(ResourceManager rm, boolean initial) {
+        var tagIds = tagRegistries.loadAll(rm, editor(), initial);
         applyTagAdditions(tagIds);
         TagSet t = TagSet.of(tagIds);
         // 바닐라 ReloadableServerRegistries: 전리품 표·조건·아이템 수정자. 인챈트 정의는 시작 때 고정된 레지스트리에서.
@@ -259,7 +278,7 @@ public final class DataPackManager implements AutoCloseable {
                 ResourceManager rm = null;
                 try {
                     rm = repository.openResourceManager();
-                    return loadFrom(rm);
+                    return loadFrom(rm, false);
                 } catch (RuntimeException e) {
                     if (rm != null) rm.close();
                     repository.setSelected(before);   // 바닐라: 읽기가 실패하면 옛 선택이 그대로다

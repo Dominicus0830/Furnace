@@ -40,6 +40,21 @@ T0=$(date +%s)
 # 병합 충돌 검사(실제로 병합하지 않는다)
 if git merge-tree --write-tree "$BASE_SHA" "$HEAD_SHA" > "$LOG/merge.log" 2>&1; then MERGE="충돌 없음"; else MERGE="**기준 브랜치와 충돌**"; FAIL=1; fi
 CHANGED=$(git diff --name-only "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" "$HEAD_SHA")
+# 0. 생성 모드: 의도한 메서드 추가로 늘 수밖에 없는 기준선을 먼저 다시 쓴다(안 그러면 아래 관문이 먼저 실패한다).
+#    - Craft 진짜 몸통 표(CraftLiveMethodsTest): 늘기만 허용 — 줄거나 지문이 바뀐 클래스가 있으면 덮어쓰지 않고 실패(원본으로 되돌림)
+#    - 서명 기준선: 이제 같아진 낡은 줄만 지운다(새 차이는 이유가 필요해 손으로 — 그대로 관문이 실패한다)
+BASELINE=""
+if [ "$MODE" = generate ]; then
+  CT=furnace-compat-paper/src/test/resources/craft-live-api-methods-1.21.1.txt
+  cp "$CT" "$LOG/craft-live.old"
+  if step "기준선 다시 쓰기(Craft 진짜 몸통 표)" baseline-craft with_test_slot gw -PrequireFullShells=true :furnace-compat-paper:fullShellsTest --tests '*CraftLiveMethodsTest' -Dfurnace.craftLive.write=true; then
+    BASELINE=$(python3 -I $G/baseline-summary.py "$LOG/craft-live.old" "$CT" furnace-compat-paper/build/full-shells/craft-live-sets.tsv $G/state/craft-live-sets.tsv --update-cache) \
+      || { git checkout -q -- "$CT"; ROWS+=("| Craft 진짜 몸통 표: 줄어든 클래스 있음 | **실패** | 0s |"); FAIL=1; }
+  fi
+  step "서명 기준선 낡은 줄 지우기" baseline-sig gw :vanilla-extract:signatureGate -PsigBaselinePrune=true
+  N=$(grep -c '낡은 기준선 지움' "$LOG/baseline-sig.log" 2>/dev/null)
+  [ "${N:-0}" -gt 0 ] && BASELINE+=$'\n\n'"**서명 기준선**: 이제 같아진 낡은 줄 ${N}개를 지웠다."
+fi
 # 1. 컴파일 + 전체 껍데기 생성·검사(서명표·채움 표 형식이 낡았으면 표를 다시 만들고 한 번 더)
 gen() {
   gw -PrequireFullShells=true classes testClasses :furnace-compat-paper:generateFullShells :furnace-compat-paper:shimLockCheck \
@@ -209,6 +224,7 @@ TOTAL=$(( $(date +%s) - T0 ))
   [ -n "$PROG" ] && { echo; echo "$PROG"; }
   [ -n "$AUD" ] && { echo; echo "표본 100개 지원율:"; echo "$AUD"; }
   [ -n "$PATCH" ] && { echo; echo "생성으로 바뀐 파일: $(git diff --stat | tail -1)"; }
+  [ -n "$BASELINE" ] && { echo; echo "$BASELINE"; }
   [ -n "$FPROOF" ] && { echo; echo "$FPROOF"; }
   if grep -lq "daemon disappeared\|exit value 137" "$LOG"/*.log 2>/dev/null; then
     echo; echo "⚠ Gradle 데몬이나 시험 JVM 이 갑자기 죽었다(러너 메모리 부족 의심) — PR 탓이 아닐 수 있으니 다시 돌려 본다(Re-run jobs)."
@@ -232,7 +248,7 @@ if [ -n "$TOKEN" ] && [[ $REF =~ ^[0-9]+$ ]]; then
   if [ -n "$PATCH" ]; then
     BR=$(curl -s -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/$REPO/pulls/$REF | python3 -I -c "import json,sys;d=json.load(sys.stdin);print(d['head']['ref'] if d['head']['repo']['full_name']=='$REPO' else '')")
     if [ -n "$BR" ]; then
-      git -c user.name="furnace-runner" -c user.email="furnace-runner@users.noreply.github.com" commit -qam "chore(compat): 러너 생성 결과 반영 (shimLock)"
+      git -c user.name="furnace-runner" -c user.email="furnace-runner@users.noreply.github.com" commit -qam "chore(compat): 러너 생성 결과 반영 (shimLock·기준선)"
       git push -q "https://x-access-token:$TOKEN@github.com/$REPO.git" "HEAD:refs/heads/$BR" && echo "생성 커밋을 $BR 에 올렸다" >> "$OUT"
     fi
   fi

@@ -91,7 +91,7 @@
 | 1 (이 PR) | 수명주기 코어 전부, COMMANDS(INITIAL), `Commands` 등록기(노드·BasicCommand·getDispatcher·플래그), 기본 6타입, `CustomArgumentType`(기본 타입 위), 리다이렉트·포크 | ClickMobs·ClickVillagers 켜짐, 나머지 둘은 플레이어 인자 명령만 빠짐 |
 | 2 | `ArgumentTypes`(바닐라 인자: 엔티티·플레이어 선택자, 좌표, 월드, 아이템, 블록 상태, 글 …)·`*Resolver`, `MessageComponentSerializer`, `CommandRegisteredEvent`, Bukkit 명령 지도에 보이기(`PluginVanillaCommandWrapper`), 데이터 팩 `/reload` 때 RELOAD 다시 부르기 | SmartSpawner·CustomPlayerModels 전체 |
 | 3 | paper-plugin.yml `bootstrapper`·`loader`: `PluginBootstrap`·`BootstrapContext`·`PluginProviderContext`·`PluginLoader`·`PluginClasspathBuilder`·`MavenLibraryResolver`·`JarLibrary`, 부트스트랩 주인 COMMANDS | PlasmoVoice 등 |
-| 4 | `LifecycleEvents.TAGS`(태그 등록기), `RegistryEvents`(레지스트리 고치기·얼리기 사건) | 마법 부여 추가 플러그인 등 |
+| 4 (구현됨) | `LifecycleEvents.TAGS`(태그 등록기), `RegistryEvents`(레지스트리 고치기·얼리기 사건) | 마법 부여 추가 플러그인 등 |
 
 1단계에서 `LifecycleEvents` 에는 COMMANDS 만 둔다. TAGS 는 실제로 태그를 고치는 길이 생기는 4단계에서 넣는다(부르지 않는 껍데기 상수는 만들지 않는다).
 바닐라 루트(`getDispatcher().getRoot().getChild("tp")`)를 플러그인 쪽에서 보는 그림자 노드도 2단계 — 1단계 거울 루트의 `getChildren`·`getChild` 는 그 등록기로 넣은 노드만 보인다.
@@ -136,3 +136,20 @@
 - `Warning` 연결: `Server#getWarningState`, 지울 예정인 이벤트의 `registerEvents` 경고(Paper `PaperEventManager`), `AuthorNagException`. `PlayerChatEvent` 에 Paper 와 같은 `@Warning` 을 달았다.
 
 **아직 안 한 것**: ① `getWarningState` 의 원천이 bukkit.yml `settings.deprecated-verbose` 가 아니라 시스템 속성 `furnace.compat.deprecated-verbose`(없으면 default) — 운영자 옵션 키와 설정 가져오기는 후속. ② 그림자 노드를 리다이렉트 대상·자식으로 다시 올리는 길(`redirect(root.getChild("tp"))`)은 아직 `IllegalArgumentException` — API 가 서버 노드를 가리키는 말이 필요하다. ③ Bukkit 명령 지도에 보이기(`PluginVanillaCommandWrapper`). ④ `/reload` 가 Bukkit 플러그인 리로드일 때의 RELOAD 는 하지 않는다.
+
+**12-15 갱신(3)**: 3단계 구현. Paper 1.21.1 `PaperPluginProviderFactory.build`·`BootstrapProviderStorage`·`PaperPluginParent.PaperServerPluginProvider`·`ReloadableServerResources.loadResources` 소스로 맞췄다.
+- 서버↔호환 SPI(`PluginFormat`): `loaderLibraries`(클래스로더 만들기 전, 플러그인 jar 만 보이는 임시 로더에서 `PluginLoader.classloader` 를 돌려 더할 jar 를 받음), `bootstrapPlugins`(모든 로더가 선 뒤·플러그인 켜기 전, 주 스레드, 실패한 이름 돌려줌). 서버 `PluginBootstrapper.prepare/run` 이 부른다.
+- 호환 `PluginBootstraps`: 부트스트랩 의존 순서(BEFORE=그쪽 먼저, AFTER=나중, 필수 의존은 부트스트래퍼가 있는 플러그인만 채움) 위상 정렬, 던지면 "Failed to run bootstrapper for … This plugin will not be loaded." 로 그 플러그인 제외(걸린 처리기는 거둠). `createPlugin(PluginProviderContext)` 는 `CompatFormat.create` 가 부른다. 부트스트랩 문맥은 끝나면 처리기 등록이 잠긴다.
+- API: `PluginBootstrap`·`BootstrapContext`·`PluginProviderContext`·`PluginLoader`·`PluginClasspathBuilder`·`ClassPathLibrary`·`LibraryStore`·`LibraryLoadingException`·`JarLibrary`·`MavenLibraryResolver`, 그리고 `MavenLibraryResolver` 가 서명에 쓰는 `org.eclipse.aether` 의 `DefaultArtifact`·`Dependency`·`RemoteRepository`(좌표 읽기만 하는 얇은 형식).
+- `LifecycleEvents.COMMANDS`: 부트스트랩 주인(`BootstrapContext`)도 건다. Paper 는 데이터 읽기 때 부르지만 Furnace 는 명령을 플러그인에 묶어 올리므로 플러그인을 켠 뒤 같은 자리(INITIAL, 데이터 팩 /reload 때 RELOAD)에서 부트스트랩 주인 → 일반 플러그인 순으로 부른다.
+- 시험 `PaperBootstrapTest`: loader→bootstrap→createPlugin 순서·loader 가 더한 jar 가 플러그인에 보임·부트스트랩 주인 COMMANDS·던진 부트스트래퍼의 플러그인 제외.
+
+**3단계에서 다른 점·남은 것**: ① Maven 저장소: 서버 해석기가 Central 을 먼저, 없으면 loader 가 `addRepository` 로 더한 저장소(http·https)를 차례로 시도한다(Paper 처럼 적힌 저장소 모두 허용 — 도미니코 결정 12-15). 더한 저장소에 .sha1 이 없으면 경고만. 라이브러리 받기는 `plugins.compat.libraries.declared`(기본 켜짐)를 따른다. ② `dependencies.bootstrap` 의 `joinClasspath` 는 읽지 않는다(Furnace 는 플러그인 로더끼리 이미 서로의 클래스를 찾는다). ③ 부트스트랩 주인의 COMMANDS 시점(위). ④ 순서 고리는 Paper 처럼 빼지 않고 읽은 순서로 돈다.
+
+**12-15 갱신(4)**: 4단계 구현. Paper 1.21.1 `PaperTagListenerManager`·`TagLoader.loadAndBuild`·`TagManager.reload`·`PaperRegistryListenerManager.registerWithListeners/runFreezeListeners`·`WritableCraftRegistry`·`PaperEnchantmentRegistryEntry$PaperBuilder` 바이트코드로 시점·순서·예외 문구를 맞췄다.
+- 서버↔호환 SPI `RegistryEditor`(`furnace-api`, `PluginFormat.registryEditor()`): 서버가 데이터를 읽을 때(시작 INITIAL, `/reload` RELOAD) 레지스트리마다 처리기가 있는지 묻고, 있으면 태그 풀기 전(`preFlatten`: 팩 태그 파일을 쌓은 직후)과 푼 뒤(`postFlatten`)에 끼어든다. 서버 쪽은 `TagLoader.load(…, editor, initial)`, `DynamicRegistries.load(…, editor)`.
+- 마법부여: 항목마다 `enchantmentAdded`(바닐라·데이터 팩·플러그인 모두, 바꾼 정의는 효과(effects)를 그대로 두고 필드만 덮어 클라이언트에 데이터째 보낸다), 다 읽은 뒤 `enchantmentsFreeze`(플러그인이 항목을 더하고 더한 항목도 추가 사건을 받는다).
+- 호환 계층: `RegistryKey`·`TypedKey`·`TagKey`·`Tag`·`RegistrySet`·`Reference`·`RegistryAccess`·`PaperRegistries`(표), `EnchantmentRegistryEntry`·`GameEventRegistryEntry`(+빌더), `RegistryEvents`·`RegistryEntryAddEvent`·`RegistryFreezeEvent`·`WritableRegistry`, `LifecycleEvents.TAGS`(`PreFlattenTagRegistrar`·`PostFlattenTagRegistrar`·`TagEntry`), `ItemType`·`BlockType`(키+`asMaterial()`), 키 상수 모음(`tools/compat/gen-paper-registry-keys.py` 가 만든다).
+- 게임 이벤트: 호환 계층이 부트스트랩이 끝난 직후(Paper: 내장 레지스트리를 채울 때) 내장 항목마다 추가 사건 → 고정 사건을 직접 부른다. 더한 항목은 `GameEvent.registerPlugin` 으로 Bukkit 목록에만 들어간다.
+- 시험: 서버 `RegistryEditorTest`(태그 전·후, 던지는 어댑터, 마법부여 수정·고정·중복), 호환 `PaperRegistryEventsTest`(실제 부트스트래퍼 jar 로 처리기 등록 → 순서·우선순위·키 거르개·예외 문구·게임 이벤트).
+- 남은 틈·다르게 둔 곳: `docs/user-todo/entries/2026-12-15-paper-lifecycle-phase4.md`.

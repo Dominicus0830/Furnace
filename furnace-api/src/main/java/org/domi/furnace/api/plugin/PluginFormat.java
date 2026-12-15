@@ -146,4 +146,49 @@ public interface PluginFormat {
      * 어느 스레드에서 불러도 안전하다(동시 표의 복사본을 돌려준다). 비용은 표 크기(최대 5만 줄)에 비례하는 복사·정렬이다.
      */
     default java.util.List<CompatGap> compatGaps() { return java.util.List.of(); }
+
+    /** 서버가 어댑터에 건네는 라이브러리 받기 길(서버의 Maven Central 해석기·캐시를 그대로 쓴다). */
+    interface LibraryHost {
+        /**
+         * Maven 좌표(group:artifact:version[:classifier])를 풀어(전이 의존 포함) jar 경로를 돌려 준다.
+         *
+         * @throws Exception 풀지 못했다(그 플러그인은 불러오지 않는다)
+         */
+        default java.util.List<java.nio.file.Path> resolve(String plugin, java.util.List<String> coordinates) throws Exception {
+            return resolve(plugin, coordinates, java.util.List.of());
+        }
+
+        /** 위와 같고, Maven Central 에서 못 찾으면 어댑터가 더한 저장소(http·https 주소)를 차례로 시도한다. */
+        java.util.List<java.nio.file.Path> resolve(String plugin, java.util.List<String> coordinates, java.util.List<String> extraRepositories) throws Exception;
+    }
+
+    /**
+     * 클래스로더를 만들기 직전에 부른다. 어댑터가 자기 형식의 "클래스패스 더하기"(Paper paper-plugin.yml 의 {@code loader})를 돌려 더할 jar 를 돌려 주는 자리다.
+     * 던지면 그 플러그인은 불러오지 않는다. 기본은 더할 것 없음.
+     *
+     * @param jar 플러그인 jar(개발 모드에서는 사본이 아닌 원본)
+     * @param pluginsDir 플러그인 폴더
+     */
+    default java.util.List<java.nio.file.Path> loaderLibraries(PluginDescription description, java.nio.file.Path jar, java.nio.file.Path pluginsDir, LibraryHost host) throws Exception {
+        return java.util.List.of();
+    }
+
+    /** {@link #bootstrapPlugins} 에 넘기는 플러그인 하나(클래스로더는 이미 만들어졌다). */
+    record BootstrapEntry(PluginDescription description, java.nio.file.Path jar, java.util.logging.Logger logger, ClassLoader loader) {}
+
+    /**
+     * 모든 플러그인의 클래스로더를 만든 뒤, 플러그인을 하나라도 켜기 전에(월드보다 앞) 한 번 부른다. 어댑터가 자기 형식의 부트스트랩 단계
+     * (Paper 의 {@code bootstrapper}: 그 순서·스레드 규칙은 어댑터가 정한다)를 도는 자리다. 주 스레드에서 불린다.
+     *
+     * @param entries 이 형식의 플러그인(서버가 읽은 순서)
+     * @param pluginsDir 플러그인 폴더
+     * @return 부트스트랩이 실패해 불러오지 않을 플러그인 이름들(없으면 빈 집합)
+     */
+    default java.util.Set<String> bootstrapPlugins(java.util.List<BootstrapEntry> entries, java.nio.file.Path pluginsDir) { return java.util.Set.of(); }
+
+    /**
+     * 레지스트리·태그를 읽는 동안 끼어들 걸이(Paper 의 LifecycleEvents.TAGS·RegistryEvents 자리). 없으면 null(기본). 서버는 데이터를 읽을 때마다
+     * 이 값을 다시 묻고, 부트스트랩이 끝난 뒤에만 부른다.
+     */
+    default org.domi.furnace.api.registry.RegistryEditor registryEditor() { return null; }
 }

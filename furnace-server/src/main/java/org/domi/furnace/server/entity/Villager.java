@@ -327,12 +327,16 @@ public final class Villager extends AgeableMob implements Merchant, InventoryCar
     public void updateSpecialPrices(Player p) {
         int rep = getPlayerReputation(p);
         if (rep != 0) {
-            for (MerchantOffer o : offers()) o.addToSpecialPriceDiff(-org.domi.furnace.server.entity.ai.control.Mth.floor(rep * o.priceMultiplier()));
+            for (MerchantOffer o : offers()) {
+                if (o.ignoreDiscounts()) continue;
+                o.addToSpecialPriceDiff(-org.domi.furnace.server.entity.ai.control.Mth.floor(rep * o.priceMultiplier()));
+            }
         }
         var hero = p.vitals().getEffect(org.domi.furnace.server.effect.MobEffect.HERO_OF_THE_VILLAGE);
         if (hero != null) {
             int amp = hero.amplifier();
             for (MerchantOffer o : offers()) {
+                if (o.ignoreDiscounts()) continue;
                 double d = 0.3 + 0.0625 * amp;
                 int k = (int) Math.floor(d * o.baseCostA().count());
                 o.addToSpecialPriceDiff(-Math.max(k, 1));

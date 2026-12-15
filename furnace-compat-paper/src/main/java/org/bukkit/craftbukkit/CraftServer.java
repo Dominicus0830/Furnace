@@ -1060,4 +1060,38 @@ public final class CraftServer implements Server {
     public boolean isOwnedByCurrentRegion(org.bukkit.entity.Entity entity) {
         return ((org.bukkit.craftbukkit.entity.CraftEntity) entity).furnaceHandle().isOwnedByCurrentThread();
     }
+
+    private final CraftServerLinks serverLinks = new CraftServerLinks();
+
+    @Override
+    public org.bukkit.ServerLinks getServerLinks() { return serverLinks; }
+
+    @Override
+    public org.bukkit.advancement.Advancement getAdvancement(org.bukkit.NamespacedKey key) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "NamespacedKey key cannot be null");
+        return org.bukkit.craftbukkit.advancement.CraftAdvancement.of(key.toString());
+    }
+
+    @Override
+    public java.util.Iterator<org.bukkit.advancement.Advancement> advancementIterator() {
+        return com.google.common.collect.Iterators.unmodifiableIterator(com.google.common.collect.Iterators.transform(
+                Compat.furnace().advancements().keys().iterator(), key -> org.bukkit.craftbukkit.advancement.CraftAdvancement.of(key)));
+    }
+
+    @Override
+    @Deprecated
+    public org.bukkit.craftbukkit.map.CraftMapView getMap(int id) {
+        var info = org.domi.furnace.compat.nms.NmsChunks.bridge().mapInfo(id);
+        if (info == null) return null;
+        var data = net.minecraft.world.level.saveddata.maps.MapItemSavedData.furnaceOf(id, info);
+        return data == null ? null : data.mapView;
+    }
+
+    @Override
+    public org.bukkit.craftbukkit.map.CraftMapView createMap(org.bukkit.World world) {
+        com.google.common.base.Preconditions.checkArgument(world != null, "World cannot be null");
+        var spawn = world.getSpawnLocation();
+        int id = org.domi.furnace.compat.nms.NmsChunks.bridge().mapCreate(world.getKey().toString(), spawn.getBlockX(), spawn.getBlockZ(), (byte) 3, false, false);
+        return getMap(id);
+    }
 }
