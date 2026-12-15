@@ -52,6 +52,13 @@ if ! step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 �
     step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 시험·fatJar (재시도)" build with_test_slot gen
   fi
 fi
+ASM0=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.7.1/*/asm-9.7.1.jar | head -1)
+# 1b. 진행률 한 줄(토큰 절약: 사람이 jar 를 따로 세지 않게) — T-263 기준 메서드 SHIM 과 안정 기준(람다·정적 초기화 제외)
+PROG=""
+SJ=furnace-compat-paper/build/full-shells/furnace-compat-shells.jar; CJ=$(ls furnace-compat-paper/build/libs/furnace-compat-paper*.jar 2>/dev/null | grep -v -e sources -e javadoc | head -1)
+if [ -s "$SJ" ] && [ -n "$CJ" ] && java -cp "$ASM0" tools/runner/proof/ShimMethodCount.java "$SJ" "$CJ" > "$LOG/progress.txt" 2>&1; then
+  PROG="진행률 — 메서드 SHIM(T-263 기준) $(awk '/^all:/{for(i=2;i<=NF;i++){split($i,a,"=");v[a[1]]=a[2]}; printf "%d/%d", v["live"], v["total"]}' "$LOG/progress.txt"), 안정 기준 $(awk '/^nosyn-noclinit:/{for(i=2;i<=NF;i++){split($i,a,"=");v[a[1]]=a[2]}; printf "%d/%d", v["live"], v["total"]}' "$LOG/progress.txt")"
+fi
 # 2. 생성 모드: 잠금 파일을 다시 쓰고 바뀐 것을 패치로
 PATCH=""
 if [ "$MODE" = generate ]; then
@@ -199,6 +206,7 @@ TOTAL=$(( $(date +%s) - T0 ))
   echo
   echo "| 단계 | 결과 | 시간 |"; echo "|---|---|--:|"
   printf '%s\n' "${ROWS[@]}"
+  [ -n "$PROG" ] && { echo; echo "$PROG"; }
   [ -n "$AUD" ] && { echo; echo "표본 100개 지원율:"; echo "$AUD"; }
   [ -n "$PATCH" ] && { echo; echo "생성으로 바뀐 파일: $(git diff --stat | tail -1)"; }
   [ -n "$FPROOF" ] && { echo; echo "$FPROOF"; }
