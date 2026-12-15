@@ -48,7 +48,7 @@ if [ "$MODE" = generate ]; then
   CT=furnace-compat-paper/src/test/resources/craft-live-api-methods-1.21.1.txt
   cp "$CT" "$LOG/craft-live.old"
   if step "기준선 다시 쓰기(Craft 진짜 몸통 표)" baseline-craft with_test_slot gw -PrequireFullShells=true :furnace-compat-paper:fullShellsTest --tests '*CraftLiveMethodsTest' -Dfurnace.craftLive.write=true; then
-    BASELINE=$(python3 -I tools/runner/baseline-summary.py "$LOG/craft-live.old" "$CT" furnace-compat-paper/build/full-shells/craft-live-sets.tsv $G/state/craft-live-sets.tsv --update-cache) \
+    BASELINE=$(python3 -I $G/baseline-summary.py "$LOG/craft-live.old" "$CT" furnace-compat-paper/build/full-shells/craft-live-sets.tsv $G/state/craft-live-sets.tsv --update-cache) \
       || { git checkout -q -- "$CT"; ROWS+=("| Craft 진짜 몸통 표: 줄어든 클래스 있음 | **실패** | 0s |"); FAIL=1; }
   fi
   step "서명 기준선 낡은 줄 지우기" baseline-sig gw :vanilla-extract:signatureGate -PsigBaselinePrune=true
