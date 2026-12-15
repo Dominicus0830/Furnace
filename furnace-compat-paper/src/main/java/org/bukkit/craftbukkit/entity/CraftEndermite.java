@@ -1,8 +1,18 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.entity;
+
+import org.domi.furnace.api.entity.MobState;
+import org.domi.furnace.compat.paper.EntityStates;
 
 /** ENDERMITE 의 감싸개(Paper CraftEndermite 이름·상위). */
 public class CraftEndermite extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.Endermite {
 
     public CraftEndermite(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    @Override public int getLifetimeTicks() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::endermiteLifetime, 0, "Endermite#getLifetimeTicks"); }
+
+    @Override public void setLifetimeTicks(int ticks) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setEndermiteLifetime(ticks), "Endermite#setLifetimeTicks"); }
+
+    @Override public boolean isPlayerSpawned() { return false; }
+
+    @Override public void setPlayerSpawned(boolean playerSpawned) { }
 }

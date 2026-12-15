@@ -1,9 +1,7 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-/** Paper 1.21.1 Ocelot 의 형(종류 가르기용). 메서드는 아직 없다. */
 public interface Ocelot extends Animals {
 
     /**
@@ -55,4 +53,16 @@ public interface Ocelot extends Animals {
             return (id >= types.length) ? null : types[id];
         }
     }
+
+    /** @deprecated 고양이는 이제 따로 있는 엔티티다. */
+    @Deprecated
+    Type getCatType();
+
+    /** @deprecated 고양이는 이제 따로 있는 엔티티다(UnsupportedOperationException). */
+    @Deprecated
+    void setCatType(Type type);
+
+    boolean isTrusting();
+
+    void setTrusting(boolean trust);
 }

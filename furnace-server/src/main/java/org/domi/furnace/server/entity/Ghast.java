@@ -77,9 +77,11 @@ public class Ghast extends FlyingMob implements Enemy {
 
     public boolean isCharging() { return (Boolean) entityData.get(DATA_IS_CHARGING); }
 
-    void setCharging(boolean v) { entityData.set(DATA_IS_CHARGING, v); }
+    public void setCharging(boolean v) { entityData.set(DATA_IS_CHARGING, v); }
 
     public int getExplosionPower() { return explosionPower; }
+
+    public void setExplosionPower(int p) { explosionPower = p; }
 
     @Override public String getAmbientSound() { return "entity.ghast.ambient"; }
 
