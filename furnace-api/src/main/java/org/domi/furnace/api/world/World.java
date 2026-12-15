@@ -588,6 +588,9 @@ public interface World {
     /** 하드코어 월드인가(level.dat hardcore. 추가 월드는 주 월드 값을 따른다). */
     default boolean isHardcore() { return false; }
 
+    /** 이 월드의 hardcore 를 바꾼다(Paper CraftWorld#setHardcore — level.dat 설정만, 난이도·접속 중 플레이어는 그대로). 아무 스레드. */
+    default void setHardcore(boolean hardcore) { throw new UnsupportedOperationException("setHardcore"); }
+
     /** 날씨 상태(level.dat 의 raining·thundering·rainTime·thunderTime·clearWeatherTime). */
     default WeatherState weather() { throw new UnsupportedOperationException("weather"); }
 
