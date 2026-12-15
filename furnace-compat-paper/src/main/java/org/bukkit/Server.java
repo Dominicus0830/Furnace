@@ -168,6 +168,9 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** 지금 스레드가 "주 스레드"인가: 전역 스레드이거나, 호환 계층이 옛 코드를 돌리려고 표시한 스레드. */
     boolean isPrimaryThread();
 
+    /** 지울 예정인 API 를 쓸 때 경고를 낼지(Paper bukkit.yml settings.deprecated-verbose). Furnace 는 시스템 속성 furnace.compat.deprecated-verbose(on/off/default), 없으면 default. */
+    org.bukkit.Warning.WarningState getWarningState();
+
     /** 이 서버의 명령 지도. */
     CommandMap getCommandMap();
 

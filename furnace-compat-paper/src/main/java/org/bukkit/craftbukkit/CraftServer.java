@@ -663,6 +663,11 @@ public final class CraftServer implements Server {
     }
 
     @Override
+    public org.bukkit.Warning.WarningState getWarningState() {
+        return org.bukkit.Warning.WarningState.value(System.getProperty("furnace.compat.deprecated-verbose"));
+    }
+
+    @Override
     public boolean isPrimaryThread() { return org.domi.furnace.compat.thread.PrimaryThread.isPrimary(); }
 
     private final org.bukkit.Server.Spigot spigot = new org.bukkit.Server.Spigot();

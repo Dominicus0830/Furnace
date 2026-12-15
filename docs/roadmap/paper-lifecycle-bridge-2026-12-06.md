@@ -127,3 +127,12 @@
 **3단계·4단계**: 위 3절 표 그대로, 시작하지 않았다. `ArgumentTypes.resource·resourceKey` 는 `RegistryKey` 가 생기는 4단계로 옮겼다.
 
 **12-15 갱신**: 위 보관 작업을 기준 브랜치에 얹어 PR 855 로 냈다(컴파일 전 초안도 컴파일되고 `:furnace-compat-paper:test` 전체 통과, `CompatLinkTest` 제외 목록에 `BukkitBrigadierCommand` 추가). "2단계에서 남은 것" 중 AsyncPlayerSendCommandsEvent·AsyncPlayerSendSuggestionsEvent 걸이, RELOAD 재호출, 바닐라 루트 그림자 노드, `Warning` 연결은 아직이다.
+
+**12-15 갱신(2)**: 2단계 나머지를 이어 끝냈다. Paper 1.21.1 `Commands.sendCommands/sendAsync/runSync`·`ServerGamePacketListenerImpl` 845·877줄 소스로 시점·횟수·스레드를 맞췄다.
+- `AsyncPlayerSendCommandsEvent`: 서버가 플레이어 몫으로 거른 클라이언트 트리 복사본(`ClientCommandNode`, API)을 만들고, 비동기 단계(전용 풀 스레드, `hasFiredAsync=false`) → 전역 스레드(`true`) 순서로 두 번 부른 뒤 `PlayerCommandSendEvent` 를 부르고 보낸다. `PlayerCommandSendEvent` 의 이름 모음은 Paper 처럼 **고치기 전** 최상위 이름이다. 호환 `ClientTreeBridge` 가 복사본을 플러그인 진짜 Brigadier 루트로 비춰 주고 고친 루트를 되돌린다(서버 인자 형·후보 제공자는 원래 노드를 그대로 재사용, 플러그인이 더한 노드는 기본 인자 형만 보낼 수 있다). 구독자가 없으면 기존 길과 같다(`CommandTreePacket` 를 복사본 → 패킷 두 단계로 나눴고 기존 시험이 같은 바이트를 낸다).
+- `AsyncPlayerSendSuggestionsEvent`: 서버 후보 길(후보를 만든 스레드, 동기)과 `AsyncTabCompleteEvent` 후보 길(자동완성 전용 스레드, 비동기) 두 곳. 후보가 비면 취소된 채로 부르고, 응답은 1000개로 다시 자른다.
+- `/reload`(데이터 팩) 뒤 `PluginFormat.dataPacksReloaded` → 호환이 `LifecycleEvents.COMMANDS` 를 `RELOAD` 로 다시 부른다. Furnace 는 디스패처를 새로 만들지 않아 플러그인 명령이 그대로 남고 처리기가 같은 명령을 다시 올릴 뿐이다.
+- 바닐라 루트 그림자 노드: 등록기 루트의 `getChild`·`getChildren` 이 서버 루트 전체를 비춘다(이 등록기가 붙인 노드는 그대로, 나머지는 자식을 못 보는 `ShadowNode`). `CommandRegistry.rootNames()` 추가.
+- `Warning` 연결: `Server#getWarningState`, 지울 예정인 이벤트의 `registerEvents` 경고(Paper `PaperEventManager`), `AuthorNagException`. `PlayerChatEvent` 에 Paper 와 같은 `@Warning` 을 달았다.
+
+**아직 안 한 것**: ① `getWarningState` 의 원천이 bukkit.yml `settings.deprecated-verbose` 가 아니라 시스템 속성 `furnace.compat.deprecated-verbose`(없으면 default) — 운영자 옵션 키와 설정 가져오기는 후속. ② 그림자 노드를 리다이렉트 대상·자식으로 다시 올리는 길(`redirect(root.getChild("tp"))`)은 아직 `IllegalArgumentException` — API 가 서버 노드를 가리키는 말이 필요하다. ③ Bukkit 명령 지도에 보이기(`PluginVanillaCommandWrapper`). ④ `/reload` 가 Bukkit 플러그인 리로드일 때의 RELOAD 는 하지 않는다.

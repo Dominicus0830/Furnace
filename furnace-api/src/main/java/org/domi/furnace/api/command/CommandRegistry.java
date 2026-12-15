@@ -50,6 +50,9 @@ public interface CommandRegistry {
     /** 루트에 그 이름(대소문자 구분, "플러그인:이름" 포함)의 노드가 있으면 누구 것인가. 어느 스레드에서 불러도 된다. */
     RootKind rootKind(String name);
 
+    /** 명령 트리 루트의 자식 이름 전부(바닐라·플러그인·"플러그인:이름", 트리 순서). 어느 스레드에서 불러도 된다. */
+    Collection<String> rootNames();
+
     /**
      * Brigadier 의 루트 addChild 와 같은 등록(Paper Commands 등록기가 쓴다): 이름은 그대로 쓰고, 같은 이름 노드가 없으면 붙여 이 플러그인 것으로 하고,
      * 있으면 합친다(새 노드에 실행기가 있으면 바꾸고 자식은 같은 규칙으로 합침). 같은 CommandBuilder 객체는 늘 같은 서버 노드가 되므로

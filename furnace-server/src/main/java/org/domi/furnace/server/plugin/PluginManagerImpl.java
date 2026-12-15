@@ -302,6 +302,12 @@ public final class PluginManagerImpl implements PluginManager {
         if (b != null) for (Loaded l : plugins) if (b.enablesBeforeWorlds(l.description())) enable(l);
     }
 
+    /** 데이터 팩 /reload 가 끝났음을 형식 어댑터에게 알린다(전역 스레드에서 부른다). */
+    public void dataPacksReloaded() {
+        PluginBootstrapper b = boot;
+        if (b != null) b.dataPacksReloaded(host);
+    }
+
     /** 서버 시작의 뒤 절반: 형식 어댑터가 월드를 드러내고(WorldInitEvent·WorldLoadEvent), 나머지 플러그인을 켠다. */
     public void enableAfterWorlds() {
         PluginBootstrapper b = boot;

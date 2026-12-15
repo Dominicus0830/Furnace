@@ -477,6 +477,12 @@ final class Mappings {
                 f -> new org.bukkit.event.player.PlayerCommandSendEvent(p(f.player()), new java.util.LinkedHashSet<>(f.commands())),
                 (f, b) -> f.commands().retainAll(b.getCommands()),
                 (f, b) -> b.getCommands().retainAll(f.commands()));
+        // Paper AsyncPlayerSendCommandsEvent·AsyncPlayerSendSuggestionsEvent: Brigadier 타입을 쓰는 몸통은 BrigadierEvents 에 두어 이 클래스가 Brigadier 없이도 링크되게 한다.
+        regBrigadier(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class, com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent.class,
+                org.domi.furnace.compat.command.BrigadierEvents::commandsCreate, org.domi.furnace.compat.command.BrigadierEvents::commandsPush, (f, b) -> {});
+        regBrigadier(org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent.class, com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.class,
+                org.domi.furnace.compat.command.BrigadierEvents::suggestionsCreate, org.domi.furnace.compat.command.BrigadierEvents::suggestionsPush,
+                org.domi.furnace.compat.command.BrigadierEvents::suggestionsPull);
         // Paper AsyncTabCompleteEvent: 후보(문자열·설명 글)·handled 표시를 두 이벤트가 맞춘다.
         EventBridge.reg(org.domi.furnace.api.event.server.AsyncTabCompleteEvent.class, com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.class,
                 f -> new com.destroystokyo.paper.event.server.AsyncTabCompleteEvent(Compat.sender(f.sender()), f.buffer(), f.isCommand(), null),
@@ -499,6 +505,14 @@ final class Mappings {
                     if (!next.equals(b.completions())) b.completions(next);
                     if (f.handledFlag() != b.handledFlag()) b.setHandled(f.handledFlag());
                 });
+    }
+
+    /** Brigadier 타입이 낀 이벤트 짝 등록: Bukkit 이벤트는 Event 로만 다룬다(타입 소거) — 클래스 링크가 Brigadier 에 안 묶인다. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <F extends org.domi.furnace.api.event.Event> void regBrigadier(Class<F> furnace, Class<? extends org.bukkit.event.Event> bukkit,
+            java.util.function.Function<F, org.bukkit.event.Event> create, java.util.function.BiConsumer<F, org.bukkit.event.Event> push,
+            java.util.function.BiConsumer<F, org.bukkit.event.Event> pull) {
+        EventBridge.reg(furnace, (Class) bukkit, (java.util.function.Function) create, (java.util.function.BiConsumer) push, (java.util.function.BiConsumer) pull);
     }
 
     /**
