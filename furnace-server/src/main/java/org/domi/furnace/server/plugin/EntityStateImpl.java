@@ -710,6 +710,24 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             Rider r = rider(target);
             return r != null && p.canHitEntity(r);
         }
+
+        private org.domi.furnace.server.entity.WitherSkull skull() {
+            if (!(p instanceof org.domi.furnace.server.entity.WitherSkull x)) throw new IllegalStateException(p.type().name() + " is not a WitherSkull");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.SpectralArrow spectral() {
+            if (!(p instanceof org.domi.furnace.server.entity.SpectralArrow x)) throw new IllegalStateException(p.type().name() + " is not a SpectralArrow");
+            return x;
+        }
+
+        @Override public boolean witherSkullCharged() { check(); return skull().isDangerous(); }
+
+        @Override public void setWitherSkullCharged(boolean value) { if (writable()) skull().setDangerous(value); }
+
+        @Override public int spectralArrowGlowingTicks() { check(); return spectral().glowingTicks(); }
+
+        @Override public void setSpectralArrowGlowingTicks(int value) { if (writable()) spectral().setGlowingTicks(value); }
     }
 
     /** 가속 투사체(불덩이·위더 해골·바람 돌격): Paper bukkitYield·isIncendiary. */

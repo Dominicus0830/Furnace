@@ -382,6 +382,9 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 "pandaOnBack", "pandaEating", "pandaScared", "beeHive", "beeFlower", "beeNectar", "beeStung", "beeHiveCooldown", "beeRollingOverride", "beeRolling",
                 "beeCropsGrown", "beeTicksSincePollination", "foxType", "foxCrouching", "foxSleeping", "foxTrusted", "foxFaceplanted", "foxInterested", "foxLeaping",
                 "foxDefending", "endermanCarried", "endermanScreaming", "endermanStaredAt"}) POLICY.put(ms + n, Policy.READ);
+        String ps = "ProjectileState#";
+        for (String n : new String[] {"witherSkullCharged", "spectralArrowGlowingTicks"}) POLICY.put(ps + n, Policy.READ);
+        for (String n : new String[] {"setWitherSkullCharged", "setSpectralArrowGlowingTicks"}) POLICY.put(ps + n, Policy.WRITE);
         String xs = "ExplosiveState#";
         for (String n : new String[] {"yield", "incendiary"}) POLICY.put(xs + n, Policy.READ);
         for (String n : new String[] {"setYield", "setIncendiary"}) POLICY.put(xs + n, Policy.WRITE);

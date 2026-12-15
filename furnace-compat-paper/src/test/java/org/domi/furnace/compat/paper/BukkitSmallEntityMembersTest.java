@@ -137,4 +137,23 @@ class BukkitSmallEntityMembersTest {
             owner(() -> { for (Entity e : new Entity[] {chicken, mite, ghast, ocelot, rabbit, parrot}) e.remove(); return null; });
         }
     }
+
+    @Test
+    void projectileMembersRoundTrip() {
+        WitherSkull skull = spawn(EntityType.WITHER_SKULL);
+        SpectralArrow arrow = spawn(EntityType.SPECTRAL_ARROW);
+        try {
+            owner(() -> {
+                assertFalse(skull.isCharged());
+                skull.setCharged(true);
+                assertTrue(skull.isCharged());
+                assertEquals(200, arrow.getGlowingTicks());
+                arrow.setGlowingTicks(60);
+                assertEquals(60, arrow.getGlowingTicks());
+                return null;
+            });
+        } finally {
+            owner(() -> { skull.remove(); arrow.remove(); return null; });
+        }
+    }
 }
