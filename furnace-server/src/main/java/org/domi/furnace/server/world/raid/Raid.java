@@ -87,6 +87,9 @@ public final class Raid {
     private Text barName = RAID_NAME;
     private float barProgress;
     private boolean barVisible = true;
+    private int barColor = BAR_RED, barOverlay = BAR_NOTCHED_10, barFlags;
+    /** CraftRaid 의 PersistentDataContainer 저장(BukkitValues). 비어 있으면 저장하지 않는다. */
+    private final org.domi.furnace.server.net.io.nbt.NbtCompound bukkitValues = new org.domi.furnace.server.net.io.nbt.NbtCompound();
     private final Set<Player> barPlayers = new LinkedHashSet<>();
 
     public Raid(int id, ChunkLevel level, Pos center) {
@@ -121,6 +124,7 @@ public final class Raid {
             for (Status v : Status.values()) if (v.name().equalsIgnoreCase(s)) { st = v; break; }
         }
         this.status = st;
+        if (tag.tags().get("BukkitValues") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound bv) bukkitValues.tags().putAll(bv.copy().tags());
         if (tag.tags().get("HeroesOfTheVillage") instanceof org.domi.furnace.server.net.io.nbt.NbtList l) {
             for (Object o : l.items()) {
                 if (o instanceof int[] a && a.length == 4) {
@@ -153,6 +157,7 @@ public final class Raid {
             heroes.add(new int[] {(int) (m >> 32), (int) m, (int) (l >> 32), (int) l});
         }
         tag.putList("HeroesOfTheVillage", heroes);
+        if (!bukkitValues.tags().isEmpty()) tag.put("BukkitValues", bukkitValues.copy());
         return tag;
     }
 
@@ -603,8 +608,57 @@ public final class Raid {
 
     public Set<Player> barPlayers() { return barPlayers; }
 
+    public long ticksActive() { return ticksActive; }
+
+    /** CraftRaid#getRaiders — 모든 파도의 살아 있는 습격자(Raid.getRaiders). */
+    public List<Raider> raiders() {
+        List<Raider> out = new ArrayList<>();
+        for (Set<Raider> s : groupRaiderMap.values()) out.addAll(s);
+        return out;
+    }
+
+    public org.domi.furnace.server.net.io.nbt.NbtCompound bukkitValues() { return bukkitValues; }
+
+    public int barColor() { return barColor; }
+
+    public int barOverlay() { return barOverlay; }
+
+    public int barFlags() { return barFlags; }
+
+    public boolean barVisible() { return barVisible; }
+
+    // 플러그인 API(CraftRaid#getBossBar)가 부르는 보스바 변경. ServerBossEvent 의 setName·setColor·setOverlay·set*Flag·setVisible·addPlayer·removePlayer 와 같다.
+    public void setBarProgressApi(float f) { setBarProgress(f); }
+
+    public void setBarNameApi(Text t) { setBarName(t); }
+
+    public void setBarVisibleApi(boolean v) { setBarVisible(v); }
+
+    public void setBarStyleApi(int color, int overlay) {
+        if (color == barColor && overlay == barOverlay) return;
+        barColor = color;
+        barOverlay = overlay;
+        if (barVisible) for (Player p : barPlayers) p.send(BossEvent.style(barId, color, overlay));
+    }
+
+    public void setBarFlagsApi(int flags) {
+        if (flags == barFlags) return;
+        barFlags = flags;
+        if (barVisible) for (Player p : barPlayers) p.send(BossEvent.properties(barId, flags));
+    }
+
+    /** 같은 레벨에 있는 플레이어만 붙는다(다른 region·차원의 플레이어는 이 스레드에서 못 본다). */
+    public void addBarPlayerApi(UUID id) {
+        Player p = findPlayer(id);
+        if (p != null) addBarPlayer(p);
+    }
+
+    public void removeBarPlayerApi(Player p) { removeBarPlayer(p); }
+
+    public void removeAllBarPlayersApi() { removeAllBarPlayers(); }
+
     private void addBarPlayer(Player p) {
-        if (barPlayers.add(p) && barVisible) p.send(BossEvent.add(barId, barName, barProgress, BAR_RED, BAR_NOTCHED_10, 0));
+        if (barPlayers.add(p) && barVisible) p.send(BossEvent.add(barId, barName, barProgress, barColor, barOverlay, barFlags));
     }
 
     private void removeBarPlayer(Player p) {
@@ -618,7 +672,7 @@ public final class Raid {
     private void setBarVisible(boolean v) {
         if (v == barVisible) return;
         barVisible = v;
-        for (Player p : barPlayers) p.send(v ? BossEvent.add(barId, barName, barProgress, BAR_RED, BAR_NOTCHED_10, 0) : BossEvent.remove(barId));
+        for (Player p : barPlayers) p.send(v ? BossEvent.add(barId, barName, barProgress, barColor, barOverlay, barFlags) : BossEvent.remove(barId));
     }
 
     private void setBarProgress(float f) {

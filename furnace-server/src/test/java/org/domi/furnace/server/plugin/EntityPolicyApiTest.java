@@ -387,4 +387,40 @@ class EntityPolicyApiTest {
         assertTrue(world.raids().get(10, TimeUnit.SECONDS).isEmpty(), "멈춘 습격은 목록에서 빠진다");
         assertFalse(world.stopRaid(77).get(10, TimeUnit.SECONDS), "이미 멈췄다");
     }
+    @Test
+    void raidAccessEditsOmenPdcAndBar() throws Exception {
+        BlockPos center = new BlockPos(8, -60, 8);
+        onRegion(r -> {
+            r.level().raids().all().put(78, new Raid(78, r.level(), new Pos(8, -60, 8)));
+            return null;
+        });
+        assertFalse(world.editRaid(center, 999, a -> fail("모르는 번호")).get(10, TimeUnit.SECONDS));
+        // 소유 스레드가 아니면 곧바로 못 한다
+        assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> world.editRaidNow(center, 78, a -> { }));
+        assertTrue(world.editRaid(center, 78, a -> {
+            assertThrows(IllegalArgumentException.class, () -> a.setOmenLevel(6));
+            assertThrows(IllegalArgumentException.class, () -> a.setOmenLevel(-1));
+            a.setOmenLevel(4);
+            a.persistentData().set("test:k", org.domi.furnace.api.persistence.PersistentDataType.INTEGER, 5);
+            var bar = a.bar();
+            assertEquals(org.domi.furnace.api.bossbar.BossBar.Color.RED, bar.color());
+            assertEquals(org.domi.furnace.api.bossbar.BossBar.Overlay.NOTCHED_10, bar.overlay());
+            assertTrue(bar.flags().isEmpty());
+            a.barStyle(org.domi.furnace.api.bossbar.BossBar.Color.BLUE, org.domi.furnace.api.bossbar.BossBar.Overlay.PROGRESS);
+            a.barFlags(Set.of(org.domi.furnace.api.bossbar.BossBar.Flag.DARKEN_SCREEN, org.domi.furnace.api.bossbar.BossBar.Flag.CREATE_WORLD_FOG));
+            a.barVisible(false);
+        }).get(10, TimeUnit.SECONDS));
+        // 값은 서버 Raid 에 그대로 있고 저장 태그(BukkitValues)에도 실린다
+        onRegion(r -> {
+            Raid raid = r.level().raids().get(78);
+            assertEquals(4, raid.raidOmenLevel());
+            assertEquals(1, raid.barColor());
+            assertEquals(0, raid.barOverlay());
+            assertEquals(5, raid.barFlags());
+            assertFalse(raid.barVisible());
+            assertTrue(raid.save().contains("BukkitValues"));
+            return null;
+        });
+        assertEquals(4, world.raids().get(10, TimeUnit.SECONDS).get(0).omenLevel());
+    }
 }
