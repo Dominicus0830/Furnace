@@ -737,6 +737,19 @@ class CancelResyncE2ETest {
     }
 
     @Test
+    void sendSuggestionsCancelSendsNoResponse() throws Exception {
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent.class, e -> { log.add(e.buffer()); e.setCancelled(true); });
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION, b -> {
+            Types.writeVarInt(b, 7);
+            Types.writeString(b, "/ti");
+        }));
+        until(() -> !log.isEmpty(), "자동완성 응답 이벤트");
+        assertEquals(List.of("/ti"), log);
+        assertTrue(none(org.domi.furnace.server.net.protocol.play.CommandSuggestionsResponse.ID, k -> true), "취소하면 자동완성 응답이 가지 않는다");
+    }
+
+    @Test
     void chatCancelBroadcastsNothing() throws Exception {
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.player.AsyncChatEvent.class, e -> { log.add(e.message().toString()); e.setCancelled(true); });

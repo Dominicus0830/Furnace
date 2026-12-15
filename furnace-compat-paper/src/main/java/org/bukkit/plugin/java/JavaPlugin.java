@@ -1,5 +1,16 @@
 package org.bukkit.plugin.java;
 
+import com.google.common.base.Charsets;
+import com.google.common.base.Preconditions;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.net.URL;
+import java.net.URLConnection;
+import org.bukkit.generator.BiomeProvider;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.plugin.PluginLogger;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -194,4 +205,5 @@ public abstract class JavaPlugin extends PluginBase {
 
     @Override
     public String toString() { return init.description().getFullName(); }
+
 }

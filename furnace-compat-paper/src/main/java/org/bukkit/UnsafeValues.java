@@ -1,5 +1,8 @@
 package org.bukkit;
 
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.EntityType;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.InvalidPluginException;
 import org.bukkit.plugin.PluginDescriptionFile;
 
@@ -74,4 +77,11 @@ public interface UnsafeValues {
     /** Paper 내부: JavaPlugin 의 수명주기 관리자를 만든다(registrationCheck 가 false 면 등록을 거부). */
     io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> createPluginLifecycleEventManager(
             org.bukkit.plugin.java.JavaPlugin plugin, java.util.function.BooleanSupplier registrationCheck);
+
+    @Deprecated(forRemoval = true)
+    static boolean isLegacyPlugin(org.bukkit.plugin.Plugin plugin) {
+        return !Bukkit.getUnsafe().isSupportedApiVersion(plugin.getDescription().getAPIVersion());
+    }
+
+
 }

@@ -1,5 +1,24 @@
 package org.bukkit;
 
+import java.io.File;
+import java.util.Set;
+import org.bukkit.Warning.WarningState;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.boss.BarColor;
+import org.bukkit.boss.BarFlag;
+import org.bukkit.boss.BarStyle;
+import org.bukkit.boss.BossBar;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Entity;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.help.HelpMap;
+import org.bukkit.inventory.ItemFactory;
+import org.bukkit.plugin.messaging.Messenger;
+import org.bukkit.plugin.messaging.PluginMessageRecipient;
+import org.bukkit.profile.PlayerProfile;
+import org.bukkit.scoreboard.Criteria;
+import org.bukkit.scoreboard.ScoreboardManager;
+import org.jetbrains.annotations.NotNull;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -167,6 +186,9 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     /** 지금 스레드가 "주 스레드"인가: 전역 스레드이거나, 호환 계층이 옛 코드를 돌리려고 표시한 스레드. */
     boolean isPrimaryThread();
+
+    /** 지울 예정인 API 를 쓸 때 경고를 낼지(Paper bukkit.yml settings.deprecated-verbose). Furnace 는 시스템 속성 furnace.compat.deprecated-verbose(on/off/default), 없으면 default. */
+    org.bukkit.Warning.WarningState getWarningState();
 
     /** 이 서버의 명령 지도. */
     CommandMap getCommandMap();
@@ -411,4 +433,28 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
             Bukkit.shutdown();
         }
     }
+
+    // Paper start
+    /**
+     * Sends the component to all online players.
+     *
+     * @param component the component to send
+     * @deprecated use {@code sendMessage} methods that accept {@link net.kyori.adventure.text.Component}
+     */
+    @Deprecated
+    public default void broadcast(@NotNull net.md_5.bungee.api.chat.BaseComponent component) {
+        spigot().broadcast(component);
+    }
+
+    /**
+     * Sends an array of components as a single message to all online players.
+     *
+     * @param components the components to send
+     * @deprecated use {@code sendMessage} methods that accept {@link net.kyori.adventure.text.Component}
+     */
+    @Deprecated
+    public default void broadcast(@NotNull net.md_5.bungee.api.chat.BaseComponent... components) {
+        spigot().broadcast(components);
+    }
+
 }

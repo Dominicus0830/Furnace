@@ -184,6 +184,17 @@ public final class NmsGoals {
         throw new IllegalArgumentException("goal shim made without a server goal: " + tag.payload());
     }
 
+    /**
+     * 명세 {@code mob => ownerMob} 줄의 읽기: 바닐라 목표 클래스의 주인 몹 필드({@code TargetGoal.mob} 등). 바닐라는 모든 생성자가 같은 매개변수를
+     * 필드에 넣고 그 자리는 모두 엔티티 this 다(바이트코드 증명 12-06). 서버 목표를 보는 shim 은 만들 때 받은 그 몹이다. 불변이라 검사 없음(read=any).
+     */
+    @SuppressWarnings("unchecked")
+    public static <T extends Mob> T ownerMob(Goal self) {
+        Backing b = self.furnaceBacking();
+        if (b == null) throw new UnsupportedNmsCall("Goal#mob", "the goal was not made by a vanilla goal constructor");
+        return (T) b.mob();
+    }
+
     public static Made made(ShimCtor tag) {
         if (tag.payload() instanceof Made m) return m;
         throw new IllegalArgumentException("goal shim made without a server goal: " + tag.payload());

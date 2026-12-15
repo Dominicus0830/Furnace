@@ -158,6 +158,8 @@ public final class ServerCore {
         this.dataPacks = m;
         m.onReload(dp -> {
             installFunctions(dp.functions());   // 리로드 스레드(background)에서 오므로 전역으로 넘긴다(설계 §4.4 I4)
+            // Paper: 새 명령 트리를 만든 뒤 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부른다 — 형식 어댑터에 알린다(전역 스레드)
+            if (pluginHost != null) scheduler.global().execute(() -> pluginHost.pluginsImpl().dataPacksReloaded());
             // 바닐라 reloadResources: 플레이어 발전 과제를 저장한 뒤 새 매니저로 다시 읽는다(보내는 것은 다음 틱 flushDirty)
             var advancements = dp.advancements();
             for (Player p : players()) {

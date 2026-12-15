@@ -798,7 +798,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     if (ev.isCancelled()) return;
                     sendServerSuggestions(core, p, transactionId, text);
                 } else if (!ev.isCancelled() && !ev.completions().isEmpty()) {
-                    p.send(new org.domi.furnace.server.net.protocol.play.CommandSuggestionsResponse(transactionId, eventSuggestions(text, ev.completions())));
+                    // Paper: 후보를 만든 뒤 AsyncPlayerSendSuggestionsEvent(자동완성 스레드, 비동기) — 취소면 보내지 않는다
+                    var out = core.commands().fireSendSuggestions(p, true, text, eventSuggestions(text, ev.completions()));
+                    if (out != null) p.send(new org.domi.furnace.server.net.protocol.play.CommandSuggestionsResponse(transactionId, out));
                 }
             } catch (RuntimeException e) {
                 log.warn(Lang.t("net.tab-complete-failed", e.toString()));
@@ -809,7 +811,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private static void sendServerSuggestions(org.domi.furnace.server.ServerCore core, Player p, int transactionId, String text) {
         core.scheduler().global().execute(() -> core.commands()
                 .suggestions(org.domi.furnace.server.command.CommandSource.player(core, p), text)
-                .thenAccept(s -> p.send(new org.domi.furnace.server.net.protocol.play.CommandSuggestionsResponse(transactionId, s))));
+                .thenAccept(s -> {
+                    var out = core.commands().fireSendSuggestions(p, false, text, s);   // Paper: 후보를 만든 스레드(메인)에서 동기로
+                    if (out != null) p.send(new org.domi.furnace.server.net.protocol.play.CommandSuggestionsResponse(transactionId, out));
+                }));
     }
 
     /** 자동완성 전용 스레드(Paper "Async Tab Complete Thread - #n", 고정 4개 — 이벤트 처리기가 느려도 서버 틱·연결 스레드를 막지 않는다). */
@@ -1528,7 +1533,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             // 바닐라 sendCommands 처럼 플레이어 소스로 거른다 — 플러그인 명령의 권한(PlayerCreateEvent 에서 붙인 첨부 포함)이 첫 트리부터 맞다.
             // PlayerCommandSendEvent 구독자가 있으면 Paper 처럼 PlayerJoinEvent 뒤에 보낸다(Paper 는 트리를 비동기로 만들어 메인에서 이벤트·전송 — Join 뒤).
             // 거르지 않은 트리를 먼저 보냈다 다시 보내면 숨길 명령이 새므로 구독자가 있으면 여기서는 보내지 않는다.
-            deferCommandTree = core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class);
+            deferCommandTree = core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class)
+                    || core.events().hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class);
             if (!deferCommandTree) {
                 send(ctx, core.commands().treeFor(org.domi.furnace.server.command.CommandSource.player(core, p)));
             }

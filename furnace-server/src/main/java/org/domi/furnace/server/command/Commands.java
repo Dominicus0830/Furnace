@@ -19,6 +19,9 @@ import org.domi.furnace.server.command.brigadier.LiteralArgumentBuilder;
 import org.domi.furnace.server.command.brigadier.ParseResults;
 import org.domi.furnace.server.command.brigadier.RequiredArgumentBuilder;
 import org.domi.furnace.server.command.brigadier.StringReader;
+import org.domi.furnace.server.command.brigadier.IntegerSuggestion;
+import org.domi.furnace.server.command.brigadier.StringRange;
+import org.domi.furnace.server.command.brigadier.Suggestion;
 import org.domi.furnace.server.command.brigadier.Suggestions;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.api.text.Text;
@@ -189,13 +192,96 @@ public final class Commands {
     public CommandTreePacket treeFor(CommandSource source) {
         Player player = source.getPlayer();
         var events = server.events();
-        if (player == null || !events.hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class)) {
+        boolean sendEvent = player != null && events.hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class);
+        boolean treeEvent = player != null && events.hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class);
+        if (!sendEvent && !treeEvent) {
             return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced());
         }
-        return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced(), names -> {
-            var ev = events.call(new org.domi.furnace.api.event.player.PlayerCommandSendEvent(server.plugins().player(player), names));
-            names.retainAll(ev.commands());   // 처리기가 뺀 이름만 뺀다(더한 이름은 무시)
+        java.util.function.Consumer<java.util.Set<String>> names = !sendEvent ? null : n -> {
+            var ev = events.call(new org.domi.furnace.api.event.player.PlayerCommandSendEvent(server.plugins().player(player), n));
+            n.retainAll(ev.commands());   // 처리기가 뺀 이름만 뺀다(더한 이름은 무시)
+        };
+        if (!treeEvent) return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced(), names);
+        // Paper sendCommands: 트리를 비동기 스레드에서 만들어 AsyncPlayerSendCommandsEvent(hasFiredAsync=false) → 메인에서 같은 이벤트(true) → PlayerCommandSendEvent → 전송.
+        var apiPlayer = server.plugins().player(player);
+        return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced(), client -> {
+            runAsyncPhase(() -> events.call(new org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent(apiPlayer, true, client, false)));
+            runGlobalPhase(() -> events.call(new org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent(apiPlayer, false, client, true)));
+        }, names);
+    }
+
+    /** Paper "Paper Async Command Builder Thread Pool" 자리 — 이벤트 처리기가 전역 스레드를 막지 않게 별도 스레드에서 돌리고 끝나길 기다린다. */
+    private static final java.util.concurrent.ExecutorService COMMAND_BUILDER_POOL = java.util.concurrent.Executors.newFixedThreadPool(2, new java.util.concurrent.ThreadFactory() {
+        private final java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
+
+        @Override
+        public Thread newThread(Runnable r) {
+            Thread t = new Thread(r, "Furnace Async Command Builder Thread Pool - " + n.incrementAndGet());
+            t.setDaemon(true);
+            return t;
+        }
+    });
+
+    private static final long PHASE_WAIT_SECONDS = 10;
+
+    private void runAsyncPhase(Runnable r) {
+        join(COMMAND_BUILDER_POOL.submit(r));
+    }
+
+    /** 전역 스레드에서 돌린다(이미 전역 스레드면 바로). 전역 스레드가 안 돌아 시간이 지나면 이 스레드에서 돌린다. */
+    private void runGlobalPhase(Runnable r) {
+        var global = server.scheduler().global();
+        if (((ThreadOwner) global).isOwnerThread()) {
+            r.run();
+            return;
+        }
+        var done = new java.util.concurrent.CompletableFuture<Void>();
+        global.execute(() -> {
+            try { r.run(); done.complete(null); } catch (Throwable t) { done.completeExceptionally(t); }
         });
+        join(done);
+    }
+
+    private static void join(java.util.concurrent.Future<?> f) {
+        try {
+            f.get(PHASE_WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException e) {
+            if (e.getCause() instanceof RuntimeException re) throw re;
+            throw new IllegalStateException(e.getCause());
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("AsyncPlayerSendCommandsEvent timed out", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * AsyncPlayerSendSuggestionsEvent(Paper): 구독자가 있을 때만 부른다. 후보가 비면 취소된 채로 불리고, 취소로 끝나면 null(보내지 않음).
+     * 돌려주는 응답은 MAX_SUGGESTIONS 로 다시 자른다(Paper limitTo — 처리기가 후보를 늘렸을 수 있다).
+     */
+    public Suggestions fireSendSuggestions(Player player, boolean async, String buffer, Suggestions suggestions) {
+        var events = server.events();
+        if (player == null || !events.hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent.class)) return suggestions;
+        List<org.domi.furnace.api.command.CommandBuilder.Suggestion> list = new java.util.ArrayList<>(suggestions.getList().size());
+        for (var s : suggestions.getList()) {
+            list.add(new org.domi.furnace.api.command.CommandBuilder.Suggestion(s.getRange().getStart(), s.getRange().getEnd(), s.getText(),
+                    s.getTooltip(), s instanceof IntegerSuggestion));
+        }
+        var ev = events.call(new org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent(server.plugins().player(player), async,
+                buffer, suggestions.getRange().getStart(), suggestions.getRange().getEnd(), list));
+        if (ev.isCancelled()) return null;
+        List<Suggestion> out = new java.util.ArrayList<>(ev.suggestions().size());
+        for (var s : ev.suggestions()) {
+            StringRange r = new StringRange(s.start(), s.end());
+            out.add(s.integer() && isInt(s.text()) ? new IntegerSuggestion(r, Integer.parseInt(s.text()), s.tooltip()) : new Suggestion(r, s.text(), s.tooltip()));
+        }
+        Suggestions res = new Suggestions(new StringRange(ev.rangeStart(), ev.rangeEnd()), out);
+        return res.getList().size() <= MAX_SUGGESTIONS ? res : new Suggestions(res.getRange(), List.copyOf(out.subList(0, MAX_SUGGESTIONS)));
+    }
+
+    private static boolean isInt(String t) {
+        try { Integer.parseInt(t); return true; } catch (NumberFormatException e) { return false; }
     }
 
     private static boolean sendNamespaced() { return org.domi.furnace.server.config.OperatorOptions.current().sendNamespacedCommands(); }

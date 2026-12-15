@@ -123,6 +123,13 @@ final class CommandRegistryImpl implements CommandRegistry {
     }
 
     @Override
+    public java.util.Collection<String> rootNames() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (var c : dispatcher().getRoot().getChildren()) out.add(c.getName());
+        return out;
+    }
+
+    @Override
     public RootKind rootKind(String name) {
         if (dispatcher().getRoot().getChild(name) == null) return RootKind.NONE;
         for (Set<String> names : owned.values()) if (names.contains(name)) return RootKind.PLUGIN;
