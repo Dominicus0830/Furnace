@@ -1,5 +1,8 @@
 package org.bukkit.craftbukkit.entity;
 
+import org.domi.furnace.api.entity.MobState;
+import org.domi.furnace.compat.paper.EntityStates;
+
 /** ZOGLIN 의 감싸개(Paper CraftZoglin 이름·상위). */
 public class CraftZoglin extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.Zoglin {
 
@@ -23,4 +26,8 @@ public class CraftZoglin extends org.bukkit.craftbukkit.entity.CraftMonster impl
     @Override public boolean canBreed() { return false; }
 
     @Override public void setBreed(boolean breed) {}
+
+    @Override public boolean isBaby() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::zoglinBaby, false, "Zoglin#isBaby"); }
+
+    @Override public void setBaby(boolean flag) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setZoglinBaby(flag), "Zoglin#setBaby"); }
 }

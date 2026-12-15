@@ -1,8 +1,18 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.entity;
+
+import org.domi.furnace.api.entity.MobState;
+import org.domi.furnace.compat.paper.EntityStates;
 
 /** GLOW_SQUID 의 감싸개(Paper CraftGlowSquid 이름·상위). */
 public class CraftGlowSquid extends org.bukkit.craftbukkit.entity.CraftSquid implements org.bukkit.entity.GlowSquid {
 
     public CraftGlowSquid(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    @Override public int getDarkTicksRemaining() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::glowSquidDarkTicks, 0, "GlowSquid#getDarkTicksRemaining"); }
+
+    @Override
+    public void setDarkTicksRemaining(int darkTicksRemaining) {
+        if (darkTicksRemaining < 0) throw new IllegalArgumentException("darkTicksRemaining must be >= 0");
+        EntityStates.write(furnaceHandle(), MobState.class, s -> s.setGlowSquidDarkTicks(darkTicksRemaining), "GlowSquid#setDarkTicksRemaining");
+    }
 }

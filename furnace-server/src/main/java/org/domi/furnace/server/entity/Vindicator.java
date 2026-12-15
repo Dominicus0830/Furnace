@@ -98,7 +98,10 @@ public class Vindicator extends AbstractIllager {
         if (!isJohnny && name != null && name.getString().equals("Johnny")) isJohnny = true;
     }
 
-    boolean isJohnny() { return isJohnny; }
+    public boolean isJohnny() { return isJohnny; }
+
+    /** Paper CraftVindicator.setJohnny: 필드를 곧바로 쓴다. */
+    public void setJohnny(boolean johnny) { isJohnny = johnny; }
 
     /** Vindicator.VindicatorJohnnyAttackGoal: 'Johnny' 이면 간격 없이 보이고 닿는 모든 생명체(갑옷 거치대 제외)를 노린다. */
     static final class VindicatorJohnnyAttackGoal extends NearestAttackableTargetGoal {

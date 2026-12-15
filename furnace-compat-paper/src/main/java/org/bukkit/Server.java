@@ -349,6 +349,62 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     int getAmbientSpawnLimit();
 
+    /** Paper: 밴 목록(이 종류 밴 목록은 목록만 고치고 접속 중인 사람은 내보내지 않는다). */
+    @Deprecated
+    <T extends BanList<?>> T getBanList(BanList.Type type);
+
+    /** Paper: 형으로 고르는 밴 목록. */
+    <B extends BanList<E>, E> B getBanList(io.papermc.paper.ban.BanListType<B> type);
+
+    /** Paper: IP 를 밴한다(목록에만 쓴다). */
+    void banIP(String address);
+
+    void banIP(java.net.InetAddress address);
+
+    void unbanIP(String address);
+
+    void unbanIP(java.net.InetAddress address);
+
+    /** Paper: 밴된 플레이어(banned-players.json). */
+    java.util.Set<org.bukkit.OfflinePlayer> getBannedPlayers();
+
+    /** Paper: 밴된 IP 주소(banned-ips.json). */
+    java.util.Set<String> getIPBans();
+
+    /** Paper: 화이트리스트에 있는 플레이어(whitelist.json). */
+    java.util.Set<org.bukkit.OfflinePlayer> getWhitelistedPlayers();
+
+    /** Paper: whitelist.json 을 다시 읽는다. */
+    void reloadWhitelist();
+
+    /** Paper: 채팅 미리보기는 1.19.3 부터 없어 항상 false. */
+    @Deprecated
+    boolean shouldSendChatPreviews();
+
+    /** Paper: bukkit.yml settings.update-folder(기본 "update"). */
+    String getUpdateFolder();
+
+    /** Paper: 플러그인 폴더 아래 업데이트 폴더. */
+    java.io.File getUpdateFolderFile();
+
+    /** Paper: 서버 종료 때 플레이어에게 보이는 문구(bukkit.yml settings.shutdown-message, 기본 "Server closed"). */
+    String getShutdownMessage();
+
+    /** Paper: {@link #getShutdownMessage()} 를 § 서식으로 읽은 Component(없으면 null). */
+    net.kyori.adventure.text.Component shutdownMessage();
+
+    /** Paper: bukkit.yml settings.connection-throttle(프록시가 앞에 있으면 -1). */
+    long getConnectionThrottle();
+
+    /** Paper: 몹 분류별 스폰 한도. MISC 는 한도가 없어 IllegalArgumentException. */
+    int getSpawnLimit(org.bukkit.entity.SpawnCategory spawnCategory);
+
+    /** Paper: 몹 분류별 스폰 주기(틱). MISC 는 IllegalArgumentException. */
+    int getTicksPerSpawns(org.bukkit.entity.SpawnCategory spawnCategory);
+
+    /** Paper: 자동완성이 null 을 돌려줄 때 플레이어 이름을 제안할지(paper-global commands). */
+    boolean suggestPlayerNamesWhenNullTabCompletions();
+
     int getTicksPerAnimalSpawns();
 
     int getTicksPerMonsterSpawns();

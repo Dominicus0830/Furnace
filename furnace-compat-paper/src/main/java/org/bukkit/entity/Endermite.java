@@ -1,6 +1,16 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Endermite 의 형(종류 가르기용). 메서드는 아직 없다. */
 public interface Endermite extends Monster {
+
+    int getLifetimeTicks();
+
+    void setLifetimeTicks(int ticks);
+
+    /** @deprecated 지금은 항상 false. */
+    @Deprecated
+    boolean isPlayerSpawned();
+
+    /** @deprecated 아무 일도 하지 않는다(Paper 와 같다). */
+    @Deprecated
+    void setPlayerSpawned(boolean playerSpawned);
 }
