@@ -58,4 +58,17 @@ class WorldSpawnLimitTest {
         World w = Bukkit.getWorlds().get(0);
         assertEquals(w.getPlayers().size(), w.getPlayerCount());
     }
+
+    @Test
+    void pvpAndSpawnFlagsArePerWorld() {
+        World w = Bukkit.getWorlds().get(0);
+        boolean pvp = w.getPVP();
+        w.setPVP(!pvp);
+        assertEquals(!pvp, w.getPVP());
+        w.setPVP(pvp);
+        w.setSpawnFlags(false, true);
+        assertEquals(false, w.getAllowMonsters());
+        assertEquals(true, w.getAllowAnimals());
+        w.setSpawnFlags(true, true);
+    }
 }

@@ -304,6 +304,19 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     default int getAmbientSpawnLimit() { return getSpawnLimit(SpawnCategory.AMBIENT); }
     default void setAmbientSpawnLimit(int limit) { setSpawnLimit(SpawnCategory.AMBIENT, limit); }
 
+    /** Paper CraftWorld#getPVP — 이 월드의 pvp. */
+    default boolean getPVP() { throw new UnsupportedOperationException("getPVP"); }
+
+    default void setPVP(boolean pvp) { throw new UnsupportedOperationException("setPVP"); }
+
+    /** Paper CraftWorld#getAllowAnimals / getAllowMonsters — 청크 소스의 자연 스폰 허용 칸. */
+    default boolean getAllowAnimals() { throw new UnsupportedOperationException("getAllowAnimals"); }
+
+    default boolean getAllowMonsters() { throw new UnsupportedOperationException("getAllowMonsters"); }
+
+    /** Paper CraftWorld#setSpawnFlags(allowMonsters, allowAnimals). */
+    default void setSpawnFlags(boolean allowMonsters, boolean allowAnimals) { throw new UnsupportedOperationException("setSpawnFlags"); }
+
     /** Paper CraftWorld#getPlayerCount — 이 월드에 있는 플레이어 수. */
     default int getPlayerCount() { return getPlayers().size(); }
 

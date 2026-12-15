@@ -961,6 +961,21 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public org.domi.furnace.api.world.SpawnPolicy spawnPolicy() { return spawnPolicy; }
 
     @Override
+    public boolean isPvp() { return world.levelServices().pvp(); }
+
+    @Override
+    public void setPvp(boolean on) { world.toggles().setPvp(on); }
+
+    @Override
+    public boolean allowsAnimalSpawns() { return world.levelServices().spawnAnimals(); }
+
+    @Override
+    public boolean allowsMonsterSpawns() { return world.levelServices().spawnMonsters(); }
+
+    @Override
+    public void setSpawnFlags(boolean monsters, boolean animals) { world.toggles().spawnSettings(monsters, animals); }
+
+    @Override
     public CompletableFuture<org.domi.furnace.api.world.EntityCounts> entityCounts() {
         EntityTally total = new EntityTally();
         List<CompletableFuture<Void>> fs = world.forEachRegion(r -> {

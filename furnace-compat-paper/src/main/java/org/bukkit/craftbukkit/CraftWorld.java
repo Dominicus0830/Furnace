@@ -468,6 +468,21 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
+    public boolean getPVP() { return handle.isPvp(); }
+
+    @Override
+    public void setPVP(boolean pvp) { handle.setPvp(pvp); }
+
+    @Override
+    public boolean getAllowAnimals() { return handle.allowsAnimalSpawns(); }
+
+    @Override
+    public boolean getAllowMonsters() { return handle.allowsMonsterSpawns(); }
+
+    @Override
+    public void setSpawnFlags(boolean allowMonsters, boolean allowAnimals) { handle.setSpawnFlags(allowMonsters, allowAnimals); }
+
+    @Override
     public int getSpawnLimit(org.bukkit.entity.SpawnCategory category) {
         return handle.spawnPolicy().categoryCap(limitCategory(category));
     }
