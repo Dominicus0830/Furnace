@@ -101,4 +101,19 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
     org.bukkit.Location getLastDeathLocation();
 
     void setLastDeathLocation(org.bukkit.Location location);
+
+    // ---- 레시피 발견(Paper)
+
+    boolean discoverRecipe(org.bukkit.NamespacedKey recipe);
+
+    /** 새로 배운 레시피 수(없는 키는 건너뛴다). */
+    int discoverRecipes(java.util.Collection<org.bukkit.NamespacedKey> recipes);
+
+    boolean undiscoverRecipe(org.bukkit.NamespacedKey recipe);
+
+    int undiscoverRecipes(java.util.Collection<org.bukkit.NamespacedKey> recipes);
+
+    boolean hasDiscoveredRecipe(org.bukkit.NamespacedKey recipe);
+
+    java.util.Set<org.bukkit.NamespacedKey> getDiscoveredRecipes();
 }
