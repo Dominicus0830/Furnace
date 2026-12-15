@@ -21,7 +21,7 @@ org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$9 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftRaid 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftRegionAccessor 38 14d53f5c3e0dc376
 org/bukkit/craftbukkit/CraftRegistry 6 2561a56062a208ed
-org/bukkit/craftbukkit/CraftServer 131 e3a5343eadda658d
+org/bukkit/craftbukkit/CraftServer 150 729d0c450a7e7936
 org/bukkit/craftbukkit/CraftServer$5 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 0 e3b0c44298fc1c14
@@ -36,10 +36,10 @@ org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/advancement/CraftAdvancementProgress 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/attribute/CraftAttributeInstance 13 18cec4b4d98e4de3
 org/bukkit/craftbukkit/attribute/CraftAttributeMap 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/ban/CraftIpBanEntry 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/ban/CraftIpBanList 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/ban/CraftProfileBanEntry 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/ban/CraftProfileBanList 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/ban/CraftIpBanEntry 12 42cf4544a84e0050
+org/bukkit/craftbukkit/ban/CraftIpBanList 12 c413dfe89ea33da5
+org/bukkit/craftbukkit/ban/CraftProfileBanEntry 12 42cf4544a84e0050
+org/bukkit/craftbukkit/ban/CraftProfileBanList 19 bb65d3353ac00d46
 org/bukkit/craftbukkit/block/CapturedBlockState 16 334245d8e24f0cea
 org/bukkit/craftbukkit/block/CraftBanner 32 2de87143724c6d4a
 org/bukkit/craftbukkit/block/CraftBarrel 28 6570ee5c61b8674f
