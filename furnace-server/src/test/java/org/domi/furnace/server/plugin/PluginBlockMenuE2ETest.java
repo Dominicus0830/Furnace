@@ -1,0 +1,255 @@
+// 플러그인 API 블록 창 열기(Player#openBlockMenu)와 커서 아이템(cursorItem/setCursorItem): 실제 접속에서 화면 열림·force·커서 동기화.
+package org.domi.furnace.server.plugin;
+
+import org.domi.furnace.api.GameVersion;
+import static org.junit.jupiter.api.Assertions.*;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import org.domi.furnace.server.ConcurrentEmbeddedChannel;
+import org.domi.furnace.server.ServerCore;
+import org.domi.furnace.server.TestServers;
+import org.domi.furnace.server.block.B;
+import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.block.entity.BeaconBlockEntity;
+import org.domi.furnace.server.block.entity.ContainerBlockEntity;
+import org.domi.furnace.server.data.TagRegistries;
+import org.domi.furnace.server.entity.Player;
+import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.net.ConnectionHandler;
+import org.domi.furnace.server.net.ServerLoginContextAccess;
+import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.item.ItemTools;
+import org.domi.furnace.server.net.protocol.play.OpenScreen;
+import org.domi.furnace.server.net.protocol.play.SoundPacket;
+import org.domi.furnace.server.net.protocol.play.SystemChat;
+import org.domi.furnace.server.net.registry.RegistrySet;
+import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
+import org.domi.furnace.server.world.ChunkPos;
+import org.domi.furnace.server.world.Region;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class PluginBlockMenuE2ETest {
+
+    private static final ChunkPos C00 = new ChunkPos(0, 0);
+    private static final byte[] LOCKED = "container.isLocked".getBytes(StandardCharsets.UTF_8);
+
+    @TempDir Path tmp;
+    private FurnaceSchedulerImpl sched;
+    private ServerCore core;
+    private PluginHost host;
+    private EmbeddedChannel ch;
+    private ConnectionHandler handler;
+    private Player p;
+    private final List<Pkt> out = new ArrayList<>();
+
+    record Pkt(int id, byte[] body) {}
+
+    @BeforeAll
+    static void install() { ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"))); }
+
+    @BeforeEach
+    void setUp() throws Exception {
+        sched = new FurnaceSchedulerImpl(50_000_000L, 1);
+        core = TestServers.core(tmp, sched);
+        host = core.plugins();
+        core.world().setRegistries(org.domi.furnace.server.world.BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt"), org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
+        plugin.setEnabled(true);
+        core.world().submitAtChunk(C00, r -> r.chunkAtBlocking(C00)).get(30, TimeUnit.SECONDS);
+        join();
+        p.vitals().setGameMode(org.domi.furnace.server.world.GameMode.SURVIVAL);
+        spot = new Pos((int) Math.floor(p.x()) + 2, -60, (int) Math.floor(p.z()));
+    }
+
+    /** 플레이어 옆 바닥 위 칸. */
+    private Pos spot;
+    private final TestPlugins.Gamma plugin = new TestPlugins.Gamma();
+
+    private <E extends org.domi.furnace.api.event.Event> void on(Class<E> type, Consumer<? super E> h) {
+        host.eventsImpl().subscribe(plugin, type, h);
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        host.eventsImpl().unregisterAll(plugin);
+        if (ch != null) ch.close();
+        host.close();
+        sched.close();
+        TestServers.drainIoPools();
+    }
+
+    private static ByteBuf frame(int id, Consumer<ByteBuf> body) {
+        ByteBuf b = Unpooled.buffer();
+        Types.writeVarInt(b, id);
+        if (body != null) body.accept(b);
+        return b;
+    }
+
+    private Object field(String name) throws Exception {
+        Field f = ConnectionHandler.class.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(handler);
+    }
+
+    /** 접속하고 스폰 청크 전달이 끝날 때까지 나간 패킷을 모두 모은다(지우지 않는다). */
+    private void join() throws Exception {
+        var login = ServerLoginContextAccess.offline("t").core(core);
+        handler = new ConnectionHandler(login, -1, sched, core.world(), core.world().entityIds());
+        ch = new ConcurrentEmbeddedChannel(handler);
+        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
+        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
+        ch.writeInbound(frame(0x03, null));
+        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
+        ch.writeInbound(frame(0x03, null));
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (!(boolean) field("spawnChunksDelivered")) {
+            ch.runPendingTasks();
+            drain();
+            assertTrue(System.nanoTime() < deadline, "스폰 청크 전달이 끝나지 않음");
+            Thread.sleep(20);
+        }
+        ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, 1)));
+        ch.runPendingTasks();
+        p = (Player) field("player");
+        assertNotNull(p);
+        double sx = (double) field("ix"), sz = (double) field("iz");
+        var rp = new org.domi.furnace.api.sched.RegionPos(Math.floorDiv((int) Math.floor(sx), 16), Math.floorDiv((int) Math.floor(sz), 16));
+        sched.region(rp).execute(() -> { }).get();
+        p.drainPending();   // 접속 대기 중인 위치를 region 이 반영
+        drain();
+    }
+
+    private void drain() {
+        ch.runPendingTasks();
+        Object o;
+        while ((o = ch.readOutbound()) != null) {
+            ByteBuf bb = (ByteBuf) o;
+            int id = Types.readVarInt(bb);
+            byte[] body = new byte[bb.readableBytes()];
+            bb.readBytes(body);
+            bb.release();
+            out.add(new Pkt(id, body));
+        }
+    }
+
+    private <T> T at(java.util.function.Function<Region, T> f) throws Exception {
+        return core.world().submitAtChunk(C00, f).get(30, TimeUnit.SECONDS);
+    }
+
+    /** 몇 틱 돌리며 나간 패킷을 모은다. */
+    private void settle() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            core.world().submitAtChunk(p.chunkPos(), r -> { r.tick(); return null; }).get(30, TimeUnit.SECONDS);
+            drain();
+            Thread.sleep(20);
+        }
+    }
+
+
+    private int count(int id) { return (int) out.stream().filter(k -> k.id() == id).count(); }
+
+    private static final org.domi.furnace.api.menu.BlockMenu[] KINDS = org.domi.furnace.api.menu.BlockMenu.values();
+
+    /** 연결 스레드(EmbeddedChannel 이벤트 루프)가 대기열을 돌려야 끝난다 — 끝날 때까지 돌린다. */
+    private boolean open(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force) throws Exception {
+        var f = handle().openBlockMenu(kind, x, y, z, force);
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (!f.isDone()) {
+            ch.runPendingTasks();
+            assertTrue(System.nanoTime() < deadline, "창 열기가 끝나지 않음");
+            Thread.sleep(5);
+        }
+        drain();
+        return f.get();
+    }
+
+    private PlayerHandle handle() { return host.player(p); }
+
+    /** 서버에서 연 창의 이름(menuType 키). */
+    private String openType() { return p.containerMenu() == p.inventoryMenu() ? null : p.containerMenu().menuType(); }
+
+    @Test
+    void everyKindOpensItsMenuAndSendsOpenScreen() throws Exception {
+        String[] expect = {"minecraft:crafting", "minecraft:anvil", "minecraft:loom", "minecraft:grindstone", "minecraft:stonecutter",
+                "minecraft:cartography_table", "minecraft:smithing", "minecraft:enchantment"};
+        for (int i = 0; i < KINDS.length; i++) {
+            out.clear();
+            boolean opened = open(KINDS[i], (int) Math.floor(p.x()), (int) Math.floor(p.y()), (int) Math.floor(p.z()), true);
+            drain();
+            assertTrue(opened, KINDS[i] + " 열림");
+            assertEquals(1, count(OpenScreen.ID), KINDS[i] + " open_screen 하나");
+            assertEquals(expect[i], openType(), KINDS[i] + " 서버 메뉴 종류");
+            assertEquals(expect[i], p.containerMenu().menuType());
+            assertFalse(p.containerMenu().checkReachable, "force 면 검사를 끈다");
+        }
+    }
+
+    @Test
+    void forcedMenuStaysValidFarAwayAndOnNonBlock() throws Exception {
+        int x = (int) Math.floor(p.x()) + 100, y = -60, z = (int) Math.floor(p.z());
+        assertTrue(open(org.domi.furnace.api.menu.BlockMenu.ANVIL, x, y, z, true));
+        var menu = p.containerMenu();
+        assertTrue(menu.stillValid(null), "force: 멀고 모루가 아니어도 유효(checkReachable=false)");
+        assertFalse(menu.checkReachable);
+    }
+
+    /** 연결 스레드(이벤트 루프) 안의 플러그인 처리기에서 불러도 같은 스레드가 스스로를 기다리지 않는다 — 부른 자리에서 바로 끝난다. */
+    @Test
+    void openFromInsideEventLoopCompletesInline() throws Exception {
+        var holder = new java.util.concurrent.atomic.AtomicReference<java.util.concurrent.CompletableFuture<Boolean>>();
+        ch.eventLoop().execute(() -> holder.set(handle().openBlockMenu(org.domi.furnace.api.menu.BlockMenu.LOOM, 0, -60, 0, true)));
+        ch.runPendingTasks();
+        assertTrue(holder.get().isDone(), "이벤트 루프 안이면 대기열을 거치지 않는다");
+        assertTrue(holder.get().get());
+        assertEquals("minecraft:loom", openType());
+    }
+
+    @Test
+    void notForcedMenuIsReachableChecked() throws Exception {
+        int x = (int) Math.floor(p.x()), y = (int) Math.floor(p.y()), z = (int) Math.floor(p.z());
+        assertTrue(open(org.domi.furnace.api.menu.BlockMenu.GRINDSTONE, x, y, z, false));
+        assertTrue(p.containerMenu().checkReachable, "force 가 아니면 검사를 켠다");
+    }
+
+    @Test
+    void cancelledOpenReportsFalseAndKeepsCurrentWindow() throws Exception {
+        on(org.domi.furnace.api.event.inventory.InventoryOpenEvent.class, e -> e.setCancelled(true));
+        out.clear();
+        boolean opened = open(org.domi.furnace.api.menu.BlockMenu.CRAFTING_TABLE, 0, 0, 0, true);
+        drain();
+        assertFalse(opened, "InventoryOpenEvent 취소 → 열리지 않는다");
+        assertEquals(0, count(OpenScreen.ID));
+        assertNull(openType(), "지금 창 그대로(인벤토리 창)");
+    }
+
+    @Test
+    void cursorItemRoundTripAndSyncsToClient() throws Exception {
+        assertTrue(handle().cursorItem().isEmpty(), "처음엔 빈 커서");
+        out.clear();
+        handle().setCursorItem(new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3));
+        drain();
+        assertEquals("minecraft:diamond", handle().cursorItem().type());
+        assertEquals(3, handle().cursorItem().amount());
+        assertEquals(1, count(org.domi.furnace.server.net.protocol.play.ContainerSetSlot.ID), "커서 칸(-1) 바로 간다");
+        // 같은 값을 다시 써도 CraftBukkit 은 다시 보낸다
+        handle().setCursorItem(new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3));
+        drain();
+        assertEquals(2, count(org.domi.furnace.server.net.protocol.play.ContainerSetSlot.ID));
+        handle().setCursorItem(null);
+        drain();
+        assertTrue(handle().cursorItem().isEmpty());
+    }
+}

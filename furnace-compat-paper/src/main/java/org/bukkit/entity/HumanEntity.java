@@ -35,6 +35,29 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
      */
     org.bukkit.inventory.InventoryView openInventory(org.bukkit.inventory.Inventory inventory);
 
+    /** 커서에 든 아이템(없으면 빈 공기 스택). 쓰면 열린 창의 커서 칸이 바뀐다. */
+    org.bukkit.inventory.ItemStack getItemOnCursor();
+
+    /** 커서 아이템을 바꾸고 클라이언트에 바로 알린다. */
+    void setItemOnCursor(org.bukkit.inventory.ItemStack item);
+
+    /** 제작대 창을 연다. location 이 null 이면 플레이어 위치, force 가 아니면 그 칸이 제작대가 아닐 때 null. */
+    org.bukkit.inventory.InventoryView openWorkbench(org.bukkit.Location location, boolean force);
+
+    org.bukkit.inventory.InventoryView openEnchanting(org.bukkit.Location location, boolean force);
+
+    org.bukkit.inventory.InventoryView openAnvil(org.bukkit.Location location, boolean force);
+
+    org.bukkit.inventory.InventoryView openCartographyTable(org.bukkit.Location location, boolean force);
+
+    org.bukkit.inventory.InventoryView openGrindstone(org.bukkit.Location location, boolean force);
+
+    org.bukkit.inventory.InventoryView openLoom(org.bukkit.Location location, boolean force);
+
+    org.bukkit.inventory.InventoryView openSmithingTable(org.bukkit.Location location, boolean force);
+
+    org.bukkit.inventory.InventoryView openStonecutter(org.bukkit.Location location, boolean force);
+
     /** 열린 창을 닫는다(플레이어 인벤토리만 보이게). */
     void closeInventory();
 

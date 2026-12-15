@@ -94,6 +94,15 @@ public abstract class AbstractContainerMenu {
 
     public void setCarried(ItemStack stack) { carried = stack == null ? ItemStack.EMPTY : stack; }
 
+    /** CraftBukkit AbstractContainerMenu.checkReachable: false 면 stillValid 가 늘 참(플러그인이 force 로 연 블록 창 — 거리·블록을 보지 않는다). */
+    public boolean checkReachable = true;
+
+    /** CraftBukkit AbstractContainerMenu.broadcastCarriedItem: 지금 커서를 클라이언트가 안다고 적고 바로 보낸다(같아도 보낸다). */
+    public void broadcastCarriedItem() {
+        remoteCarried = carried;
+        if (synchronizer != null) synchronizer.sendCarriedChange(this, remoteCarried);
+    }
+
     public int getStateId() { return stateId; }
 
     /** 바닐라 {@code AbstractContainerMenu#setItem}: 그 칸에 스택을 놓고 상태 번호를 맞춘다. */

@@ -729,6 +729,36 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         ih.openPluginMenu(session);
     }
 
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force) {
+        java.util.Objects.requireNonNull(kind, "kind");
+        var done = new java.util.concurrent.CompletableFuture<Boolean>();
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null) {
+            done.complete(false);
+            return done;
+        }
+        ih.openBlockMenu(kind, x, y, z, force, done);
+        return done;
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack cursorItem() {
+        try (var held = p.menuLock().hold()) {
+            return ApiConvert.item(p.containerMenu().getCarried(), host.core().world().itemRegistry());
+        }
+    }
+
+    @Override
+    public void setCursorItem(org.domi.furnace.api.item.ItemStack item) {
+        var stack = item == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(item);
+        try (var held = p.menuLock().hold()) {
+            var menu = p.containerMenu();
+            menu.setCarried(stack);
+            menu.broadcastCarriedItem();   // CraftHumanEntity.setItemOnCursor: 플레이어면 바로 알린다
+        }
+    }
+
     /** 마지막으로 연(또는 여는 중인) 메뉴 — 닫혔거나 열리지 못했으면 ended. */
     private volatile MenuSession lastSession;
 

@@ -1410,6 +1410,30 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openHorseInventory(p, horse, container, columns));
             }
 
+            public void openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force,
+                    java.util.concurrent.CompletableFuture<Boolean> done) {
+                Runnable open = () -> {
+                    try {
+                        boolean opened = switch (kind) {
+                            case CRAFTING_TABLE -> ConnectionHandler.this.openCraftingTable(x, y, z, force);
+                            case ANVIL -> ConnectionHandler.this.openAnvil(x, y, z, force);
+                            case LOOM -> ConnectionHandler.this.openLoom(x, y, z, force);
+                            case GRINDSTONE -> ConnectionHandler.this.openGrindstone(x, y, z, force);
+                            case STONECUTTER -> ConnectionHandler.this.openStonecutter(x, y, z, force);
+                            case CARTOGRAPHY_TABLE -> ConnectionHandler.this.openCartography(x, y, z, force);
+                            case SMITHING_TABLE -> ConnectionHandler.this.openSmithing(x, y, z, force);
+                            case ENCHANTING_TABLE -> ConnectionHandler.this.openEnchanting(x, y, z, force);
+                        };
+                        done.complete(opened);
+                    } catch (Throwable e) {
+                        done.completeExceptionally(e);
+                    }
+                };
+                // 이벤트 루프 안에서 불렀으면(인벤토리 줄의 플러그인 처리기) 바로 — 대기열에 넣고 그 결과를 기다리면 같은 스레드가 스스로를 기다린다
+                if (ctx.executor().inEventLoop()) open.run();
+                else ctx.channel().eventLoop().execute(open);
+            }
+
             public void openPluginMenu(org.domi.furnace.server.plugin.MenuSession session) {
                 ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openPluginMenu(p, session));
             }
@@ -3146,9 +3170,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 제작대 화면 열기(CraftingTableBlock.useWithoutItem → openMenu): 3×3 격자 + 결과 칸. */
-    private void openCraftingTable(int x, int y, int z) {
+    private boolean openCraftingTable(int x, int y, int z, boolean force) {
         Player p = player;
-        if (p == null) return;
+        if (p == null) return false;
         try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
             int containerId = p.nextContainerCounter();
@@ -3157,11 +3181,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 var region = org.domi.furnace.server.world.MenuBlockContext.current();
                 return region == null || "minecraft:crafting_table".equals(world.blockRegistry().nameOf(region.getBlock(x, y, z)));
             });
-            if (login.core != null && !login.core.gameEvents().inventoryOpen(p, menu)) return;   // 플러그인 InventoryOpenEvent 취소
+            menu.checkReachable = !force;   // CraftHumanEntity.openWorkbench(force): 열린 뒤 곧바로 거리·블록 검사를 끈다
+            if (login.core != null && !login.core.gameEvents().inventoryOpen(p, menu)) return false;   // 플러그인 InventoryOpenEvent 취소
             send(ctx, new OpenScreen(containerId, menuTypeId(menu), Text.translatable("container.crafting")));
             menu.addSlotListener(menus);
             p.setContainerMenu(menu);
             menu.setSynchronizer(menus);
+            return true;
         }
     }
 
@@ -3171,9 +3197,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 블록에 매인 화면(석재 절단기·숫돌 등) 열기 — 그 좌표가 아직 block 인 동안만 유효하다. */
-    private void openBlockMenu(int x, int y, int z, java.util.Set<String> blocks, String titleKey, BlockMenuFactory factory) {
+    private boolean openBlockMenu(int x, int y, int z, java.util.Set<String> blocks, String titleKey, BlockMenuFactory factory, boolean force) {
         Player p = player;
-        if (p == null) return;
+        if (p == null) return false;
         try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
             int containerId = p.nextContainerCounter();
@@ -3263,47 +3289,49 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                             return region == null ? 0 : region.level().random().nextInt(bound);
                         }
                     });
-            if (login.core != null && !login.core.gameEvents().inventoryOpen(p, menu)) return;   // 플러그인 InventoryOpenEvent 취소
+            menu.checkReachable = !force;   // CraftHumanEntity.openInventory(location, force, material)
+            if (login.core != null && !login.core.gameEvents().inventoryOpen(p, menu)) return false;   // 플러그인 InventoryOpenEvent 취소
             send(ctx, new OpenScreen(containerId, menuTypeId(menu), Text.translatable(titleKey)));
             menu.addSlotListener(menus);
             p.setContainerMenu(menu);
             menu.setSynchronizer(menus);
+            return true;
         }
     }
 
-    private void openStonecutter(int x, int y, int z) {
-        openBlockMenu(x, y, z, java.util.Set.of("minecraft:stonecutter"), "container.stonecutter",
-                (id, inv, pos, access) -> new org.domi.furnace.server.menu.StonecutterMenu(id, inv, menus, pos, access));
+    private boolean openStonecutter(int x, int y, int z, boolean force) {
+        return openBlockMenu(x, y, z, java.util.Set.of("minecraft:stonecutter"), "container.stonecutter",
+                (id, inv, pos, access) -> new org.domi.furnace.server.menu.StonecutterMenu(id, inv, menus, pos, access), force);
     }
 
-    private void openSmithing(int x, int y, int z) {
-        openBlockMenu(x, y, z, java.util.Set.of("minecraft:smithing_table"), "container.upgrade",
-                (id, inv, pos, access) -> new org.domi.furnace.server.menu.SmithingMenu(id, inv, menus, pos, access));
+    private boolean openSmithing(int x, int y, int z, boolean force) {
+        return openBlockMenu(x, y, z, java.util.Set.of("minecraft:smithing_table"), "container.upgrade",
+                (id, inv, pos, access) -> new org.domi.furnace.server.menu.SmithingMenu(id, inv, menus, pos, access), force);
     }
 
-    private void openLoom(int x, int y, int z) {
-        openBlockMenu(x, y, z, java.util.Set.of("minecraft:loom"), "container.loom",
-                (id, inv, pos, access) -> new org.domi.furnace.server.menu.LoomMenu(id, inv, menus, pos, access));
+    private boolean openLoom(int x, int y, int z, boolean force) {
+        return openBlockMenu(x, y, z, java.util.Set.of("minecraft:loom"), "container.loom",
+                (id, inv, pos, access) -> new org.domi.furnace.server.menu.LoomMenu(id, inv, menus, pos, access), force);
     }
 
-    private void openCartography(int x, int y, int z) {
-        openBlockMenu(x, y, z, java.util.Set.of("minecraft:cartography_table"), "container.cartography_table",
-                (id, inv, pos, access) -> new org.domi.furnace.server.menu.CartographyMenu(id, inv, menus, pos, access));
+    private boolean openCartography(int x, int y, int z, boolean force) {
+        return openBlockMenu(x, y, z, java.util.Set.of("minecraft:cartography_table"), "container.cartography_table",
+                (id, inv, pos, access) -> new org.domi.furnace.server.menu.CartographyMenu(id, inv, menus, pos, access), force);
     }
 
-    private void openAnvil(int x, int y, int z) {
-        openBlockMenu(x, y, z, java.util.Set.of("minecraft:anvil", "minecraft:chipped_anvil", "minecraft:damaged_anvil"), "container.repair",
-                (id, inv, pos, access) -> new org.domi.furnace.server.menu.AnvilMenu(id, inv, menus, pos, access));
+    private boolean openAnvil(int x, int y, int z, boolean force) {
+        return openBlockMenu(x, y, z, java.util.Set.of("minecraft:anvil", "minecraft:chipped_anvil", "minecraft:damaged_anvil"), "container.repair",
+                (id, inv, pos, access) -> new org.domi.furnace.server.menu.AnvilMenu(id, inv, menus, pos, access), force);
     }
 
-    private void openEnchanting(int x, int y, int z) {
-        openBlockMenu(x, y, z, java.util.Set.of("minecraft:enchanting_table"), "container.enchant",
-                (id, inv, pos, access) -> new org.domi.furnace.server.menu.EnchantmentMenu(id, inv, menus, pos, access));
+    private boolean openEnchanting(int x, int y, int z, boolean force) {
+        return openBlockMenu(x, y, z, java.util.Set.of("minecraft:enchanting_table"), "container.enchant",
+                (id, inv, pos, access) -> new org.domi.furnace.server.menu.EnchantmentMenu(id, inv, menus, pos, access), force);
     }
 
-    private void openGrindstone(int x, int y, int z) {
-        openBlockMenu(x, y, z, java.util.Set.of("minecraft:grindstone"), "container.grindstone_title",
-                (id, inv, pos, access) -> new org.domi.furnace.server.menu.GrindstoneMenu(id, inv, menus, pos, access));
+    private boolean openGrindstone(int x, int y, int z, boolean force) {
+        return openBlockMenu(x, y, z, java.util.Set.of("minecraft:grindstone"), "container.grindstone_title",
+                (id, inv, pos, access) -> new org.domi.furnace.server.menu.GrindstoneMenu(id, inv, menus, pos, access), force);
     }
 
     /** minecraft:menu 레지스트리 번호(generic_9x1.. 이 앞에서부터 0..5). */
@@ -4654,42 +4682,42 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
                 @Override
                 public void openSmithing(org.domi.furnace.server.block.Pos p) {
-                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openSmithing(p.x(), p.y(), p.z()));
+                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openSmithing(p.x(), p.y(), p.z(), false));
                 }
 
                 @Override
                 public void openLoom(org.domi.furnace.server.block.Pos p) {
-                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openLoom(p.x(), p.y(), p.z()));
+                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openLoom(p.x(), p.y(), p.z(), false));
                 }
 
                 @Override
                 public void openCartography(org.domi.furnace.server.block.Pos p) {
-                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openCartography(p.x(), p.y(), p.z()));
+                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openCartography(p.x(), p.y(), p.z(), false));
                 }
 
                 @Override
                 public void openAnvil(org.domi.furnace.server.block.Pos p) {
-                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openAnvil(p.x(), p.y(), p.z()));
+                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openAnvil(p.x(), p.y(), p.z(), false));
                 }
 
                 @Override
                 public void openEnchanting(org.domi.furnace.server.block.Pos p) {
-                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openEnchanting(p.x(), p.y(), p.z()));
+                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openEnchanting(p.x(), p.y(), p.z(), false));
                 }
 
                 @Override
                 public void openGrindstone(org.domi.furnace.server.block.Pos p) {
-                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openGrindstone(p.x(), p.y(), p.z()));
+                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openGrindstone(p.x(), p.y(), p.z(), false));
                 }
 
                 @Override
                 public void openStonecutter(org.domi.furnace.server.block.Pos p) {
-                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openStonecutter(p.x(), p.y(), p.z()));
+                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openStonecutter(p.x(), p.y(), p.z(), false));
                 }
 
                 @Override
                 public void openCraftingTable(org.domi.furnace.server.block.Pos p) {
-                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openCraftingTable(p.x(), p.y(), p.z()));
+                    ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openCraftingTable(p.x(), p.y(), p.z(), false));
                 }
 
                 @Override
