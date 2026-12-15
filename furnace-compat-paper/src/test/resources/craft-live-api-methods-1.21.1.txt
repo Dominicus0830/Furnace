@@ -369,7 +369,7 @@ org/bukkit/craftbukkit/entity/CraftAgeable 240 5d136d428d78898d
 org/bukkit/craftbukkit/entity/CraftAllay 231 1c2e73225786a78b
 org/bukkit/craftbukkit/entity/CraftAmbient 231 1c2e73225786a78b
 org/bukkit/craftbukkit/entity/CraftAnimals 247 be825035e2f7dac2
-org/bukkit/craftbukkit/entity/CraftAreaEffectCloud 161 7b8e8ae28c3be2eb
+org/bukkit/craftbukkit/entity/CraftAreaEffectCloud 168 01825af48a15cae3
 org/bukkit/craftbukkit/entity/CraftArmadillo 247 be825035e2f7dac2
 org/bukkit/craftbukkit/entity/CraftArmorStand 271 9e70caa4ee002167
 org/bukkit/craftbukkit/entity/CraftArrow 147 0143ae4fa7554d1f

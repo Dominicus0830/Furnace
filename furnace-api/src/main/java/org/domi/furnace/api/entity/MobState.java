@@ -386,4 +386,49 @@ public interface MobState extends LivingEntityState {
 
     /** 엔더맨이 엔티티 쪽으로 순간이동(바닐라 teleportTowards). */
     default boolean endermanTeleportTowards(java.util.UUID target) { throw new UnsupportedOperationException("endermanTeleportTowards"); }
+
+    /** IronGolem 의 ironGolemPlayerCreated (Paper 같은 이름 멤버가 읽고 쓴다). */
+    default boolean ironGolemPlayerCreated() { throw new UnsupportedOperationException("ironGolemPlayerCreated"); }
+
+    default void setIronGolemPlayerCreated(boolean value) { throw new UnsupportedOperationException("setIronGolemPlayerCreated"); }
+
+    /** GlowSquid 의 glowSquidDarkTicks (Paper 같은 이름 멤버가 읽고 쓴다). */
+    default int glowSquidDarkTicks() { throw new UnsupportedOperationException("glowSquidDarkTicks"); }
+
+    default void setGlowSquidDarkTicks(int value) { throw new UnsupportedOperationException("setGlowSquidDarkTicks"); }
+
+    /** Camel 의 camelDashing (Paper 같은 이름 멤버가 읽고 쓴다). */
+    default boolean camelDashing() { throw new UnsupportedOperationException("camelDashing"); }
+
+    default void setCamelDashing(boolean value) { throw new UnsupportedOperationException("setCamelDashing"); }
+
+    /** PolarBear 의 polarBearStanding (Paper 같은 이름 멤버가 읽고 쓴다). */
+    default boolean polarBearStanding() { throw new UnsupportedOperationException("polarBearStanding"); }
+
+    default void setPolarBearStanding(boolean value) { throw new UnsupportedOperationException("setPolarBearStanding"); }
+
+    /** Pufferfish 의 pufferfishPuffState (Paper 같은 이름 멤버가 읽고 쓴다). */
+    default int pufferfishPuffState() { throw new UnsupportedOperationException("pufferfishPuffState"); }
+
+    default void setPufferfishPuffState(int value) { throw new UnsupportedOperationException("setPufferfishPuffState"); }
+
+    /** SnowGolem 의 snowGolemDerp (Paper 같은 이름 멤버가 읽고 쓴다). */
+    default boolean snowGolemDerp() { throw new UnsupportedOperationException("snowGolemDerp"); }
+
+    default void setSnowGolemDerp(boolean value) { throw new UnsupportedOperationException("setSnowGolemDerp"); }
+
+    /** Strider 의 striderShivering (Paper 같은 이름 멤버가 읽고 쓴다). */
+    default boolean striderShivering() { throw new UnsupportedOperationException("striderShivering"); }
+
+    default void setStriderShivering(boolean value) { throw new UnsupportedOperationException("setStriderShivering"); }
+
+    /** Vindicator 의 vindicatorJohnny (Paper 같은 이름 멤버가 읽고 쓴다). */
+    default boolean vindicatorJohnny() { throw new UnsupportedOperationException("vindicatorJohnny"); }
+
+    default void setVindicatorJohnny(boolean value) { throw new UnsupportedOperationException("setVindicatorJohnny"); }
+
+    /** Zoglin 의 zoglinBaby (Paper 같은 이름 멤버가 읽고 쓴다). */
+    default boolean zoglinBaby() { throw new UnsupportedOperationException("zoglinBaby"); }
+
+    default void setZoglinBaby(boolean value) { throw new UnsupportedOperationException("setZoglinBaby"); }
 }
