@@ -45,6 +45,13 @@ class BukkitAreaEffectCloudTest {
         AreaEffectCloud c = assertInstanceOf(AreaEffectCloud.class, e);
         try {
             owner(() -> {
+                assertEquals(3.0F, c.getRadius());
+                assertEquals(600, c.getDuration());
+                assertEquals(20, c.getWaitTime());
+                assertEquals(20, c.getReapplicationDelay());
+                assertEquals(0, c.getDurationOnUse());
+                assertEquals(0.0F, c.getRadiusOnUse());
+                assertEquals(0.0F, c.getRadiusPerTick());
                 c.setRadius(5.5F);
                 c.setDuration(100);
                 c.setWaitTime(7);

@@ -126,6 +126,14 @@ public class AreaEffectCloud extends Entity {
 
     public int getDuration() { return duration; }
 
+    /** Paper World#spawn 처럼 새 객체의 기본값으로 되돌린다(빈 NBT 로 읽으면 0 이 되므로): 반경 3·지속 600·대기 20·재적용 20. */
+    public void applyNewObjectDefaults() {
+        setRadius(3.0F);
+        duration = 600;
+        waitTime = 20;
+        reapplicationDelay = 20;
+    }
+
     public int getWaitTime() { return waitTime; }
 
     public float getRadiusOnUse() { return radiusOnUse; }
