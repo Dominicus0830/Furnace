@@ -865,6 +865,90 @@ public final class CraftServer implements Server {
     public int getAmbientSpawnLimit() { return 15; }
 
     @Override
+    public java.util.Set<org.bukkit.OfflinePlayer> getBannedPlayers() {
+        java.util.Set<org.bukkit.OfflinePlayer> out = new java.util.HashSet<>();
+        for (var ban : f().access().bannedPlayers()) out.add(getOfflinePlayer(ban.uniqueId(), ban.name()));
+        return out;
+    }
+
+    @Override
+    public java.util.Set<String> getIPBans() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (var ban : f().access().bannedIps()) out.add(ban.ip());
+        return out;
+    }
+
+    @Override
+    public java.util.Set<org.bukkit.OfflinePlayer> getWhitelistedPlayers() {
+        java.util.Set<org.bukkit.OfflinePlayer> out = new java.util.LinkedHashSet<>();
+        for (var p : f().access().whitelisted()) out.add(getOfflinePlayer(p.uniqueId(), p.name()));
+        return out;
+    }
+
+    @Override
+    public void reloadWhitelist() { f().access().reloadWhitelist(); }
+
+    @Override
+    @Deprecated
+    public boolean shouldSendChatPreviews() { return false; }
+
+    // Furnace 는 bukkit.yml 이 없어 settings.* 는 Paper 기본값이다.
+    @Override
+    public String getUpdateFolder() { return "update"; }
+
+    @Override
+    public java.io.File getUpdateFolderFile() { return new java.io.File(getPluginsFolder(), getUpdateFolder()); }
+
+    @Override
+    public String getShutdownMessage() { return "Server closed"; }
+
+    @Override
+    public net.kyori.adventure.text.Component shutdownMessage() {
+        String message = getShutdownMessage();
+        return message != null ? net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(message) : null;
+    }
+
+    @Override
+    public long getConnectionThrottle() { return 4000L; }
+
+    private static boolean validForLimits(org.bukkit.entity.SpawnCategory c) { return c != org.bukkit.entity.SpawnCategory.MISC; }
+
+    @Override
+    public int getSpawnLimit(org.bukkit.entity.SpawnCategory spawnCategory) {
+        com.google.common.base.Preconditions.checkArgument(spawnCategory != null, "SpawnCategory cannot be null");
+        com.google.common.base.Preconditions.checkArgument(validForLimits(spawnCategory), "SpawnCategory.%s are not supported", spawnCategory);
+        return switch (spawnCategory) {
+            case MONSTER -> getMonsterSpawnLimit();
+            case ANIMAL -> getAnimalSpawnLimit();
+            case WATER_ANIMAL -> getWaterAnimalSpawnLimit();
+            case WATER_AMBIENT -> getWaterAmbientSpawnLimit();
+            case WATER_UNDERGROUND_CREATURE -> getWaterUndergroundCreatureSpawnLimit();
+            case AXOLOTL -> 5;
+            default -> getAmbientSpawnLimit();
+        };
+    }
+
+    @Override
+    public int getTicksPerSpawns(org.bukkit.entity.SpawnCategory spawnCategory) {
+        com.google.common.base.Preconditions.checkArgument(spawnCategory != null, "SpawnCategory cannot be null");
+        com.google.common.base.Preconditions.checkArgument(validForLimits(spawnCategory), "SpawnCategory.%s are not supported", spawnCategory);
+        return switch (spawnCategory) {
+            case ANIMAL -> getTicksPerAnimalSpawns();
+            case MONSTER -> getTicksPerMonsterSpawns();
+            case WATER_ANIMAL -> getTicksPerWaterSpawns();
+            case WATER_AMBIENT -> getTicksPerWaterAmbientSpawns();
+            case WATER_UNDERGROUND_CREATURE -> getTicksPerWaterUndergroundCreatureSpawns();
+            case AXOLOTL -> 1;
+            default -> getTicksPerAmbientSpawns();
+        };
+    }
+
+    @Override
+    public boolean suggestPlayerNamesWhenNullTabCompletions() {
+        return io.papermc.paper.configuration.GlobalConfiguration.get().commands.suggestPlayerNamesWhenNullTabCompletions;
+    }
+
+    @Override
     public int getTicksPerAnimalSpawns() { return 400; }
 
     @Override
