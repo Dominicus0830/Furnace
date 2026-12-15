@@ -359,6 +359,35 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     }
 
     @Override
+    public long getPlayerTime() { return handle.playerTime(); }
+
+    @Override
+    public long getPlayerTimeOffset() { return handle.playerTimeOffset(); }
+
+    @Override
+    public boolean isPlayerTimeRelative() { return handle.playerTimeRelative(); }
+
+    @Override
+    public void setPlayerTime(long time, boolean relative) { handle.setPlayerTime(time, relative); }
+
+    @Override
+    public void resetPlayerTime() { setPlayerTime(0L, true); }
+
+    @Override
+    public org.bukkit.WeatherType getPlayerWeather() {
+        var w = handle.playerWeather();
+        return w == null ? null : org.bukkit.WeatherType.valueOf(w.name());
+    }
+
+    @Override
+    public void setPlayerWeather(org.bukkit.WeatherType type) {
+        handle.setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather.valueOf(type.name()), true);
+    }
+
+    @Override
+    public void resetPlayerWeather() { handle.resetPlayerWeather(); }
+
+    @Override
     @Deprecated
     public void setTexturePack(String url) { setResourcePack(url); }
 

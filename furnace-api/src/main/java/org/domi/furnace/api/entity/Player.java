@@ -233,6 +233,30 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 재사용 대기를 건다(바닐라 ItemCooldowns.addCooldown — 클라이언트에 알림). 0 이면 지금 틱에 끝난다. */
     default void setItemCooldown(String itemKey, int ticks) { throw new UnsupportedOperationException("setItemCooldown"); }
 
+    /** 그 플레이어만 보는 시간의 기준 어긋남(Paper getPlayerTimeOffset). 기본 0. */
+    default long playerTimeOffset() { throw new UnsupportedOperationException("playerTimeOffset"); }
+
+    /** 어긋남이 월드 하루 시간 기준(true)인가, 그날 0시 기준(false)인가(Paper isPlayerTimeRelative). 기본 true. */
+    default boolean playerTimeRelative() { throw new UnsupportedOperationException("playerTimeRelative"); }
+
+    /** 그 플레이어가 보는 하루 시간(Paper getPlayerTime). */
+    default long playerTime() { throw new UnsupportedOperationException("playerTime"); }
+
+    /** 그 플레이어만의 시간을 정한다(Paper setPlayerTime). 서버가 1초마다 보내는 시간 패킷부터 반영한다. */
+    default void setPlayerTime(long offset, boolean relative) { throw new UnsupportedOperationException("setPlayerTime"); }
+
+    /** 그 플레이어만의 날씨(없으면 null — 월드 날씨를 따른다). */
+    default PlayerWeather playerWeather() { throw new UnsupportedOperationException("playerWeather"); }
+
+    /**
+     * 그 플레이어만의 날씨를 정하고 알린다(Paper setPlayerWeather(type, plugin)).
+     * plugin 이 false 이고 이미 날씨가 정해져 있으면 아무것도 하지 않는다.
+     */
+    default void setPlayerWeather(PlayerWeather type, boolean plugin) { throw new UnsupportedOperationException("setPlayerWeather"); }
+
+    /** 그 플레이어만의 날씨를 없애고 월드 날씨로 돌린다(Paper resetPlayerWeather). */
+    default void resetPlayerWeather() { throw new UnsupportedOperationException("resetPlayerWeather"); }
+
     /** 마지막으로 죽은 곳(칸 좌표, 월드는 차원 키). */
     default java.util.Optional<org.domi.furnace.api.world.Location> lastDeathLocation() { throw new UnsupportedOperationException("lastDeathLocation"); }
 

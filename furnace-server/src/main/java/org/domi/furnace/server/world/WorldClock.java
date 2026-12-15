@@ -59,6 +59,11 @@ public final class WorldClock {
 
     public synchronized float thunderLevel() { return thunderLevel; }
 
+    /** 지난 틱의 비 세기(바닐라 oRainLevel). */
+    public synchronized float previousRainLevel() { return oRainLevel; }
+
+    public synchronized float previousThunderLevel() { return oThunderLevel; }
+
     /** Level.getRainLevel(delta) = Mth.lerp(delta, oRainLevel, rainLevel). */
     public synchronized float rainLevel(float delta) { return org.domi.furnace.server.entity.ai.control.Mth.lerp(delta, oRainLevel, rainLevel); }
 

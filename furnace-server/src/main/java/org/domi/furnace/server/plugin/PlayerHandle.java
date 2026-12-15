@@ -400,6 +400,27 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void sendGameEvent(int event, float value) { p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(event, value)); }
 
     @Override
+    public long playerTimeOffset() { return p.timeOffset(); }
+
+    @Override
+    public boolean playerTimeRelative() { return p.relativeTime(); }
+
+    @Override
+    public long playerTime() { return p.playerTime(core().clock().dayTime()); }
+
+    @Override
+    public void setPlayerTime(long offset, boolean relative) { p.setPlayerTime(offset, relative); }
+
+    @Override
+    public org.domi.furnace.api.entity.PlayerWeather playerWeather() { return p.playerWeather(); }
+
+    @Override
+    public void setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather type, boolean plugin) { p.setPlayerWeather(type, plugin); }
+
+    @Override
+    public void resetPlayerWeather() { p.resetPlayerWeather(core().clock().isRaining()); }
+
+    @Override
     public long lastActionTime() { return p.lastActionTime(); }
 
     @Override
