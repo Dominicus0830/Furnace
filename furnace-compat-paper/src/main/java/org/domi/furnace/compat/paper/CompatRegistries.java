@@ -32,6 +32,9 @@ public final class CompatRegistries {
     /** 고정 값 목록의 레지스트리 — Paper 1.21.1 에서 부트스트랩 때 고칠 수 있는 것(마법부여)은 WritableCraftRegistry. */
     public static <T extends Keyed> Registry<T> fixedWritable(Class<T> type, Iterable<T> values) { return CraftAccess.newWritableRegistry(new Fixed<>(type, values)); }
 
+    /** 몸을 Paper 의 WritableCraftRegistry 로 감싼다(부트스트랩 때 플러그인이 더할 수 있는 게임 이벤트). */
+    public static <T extends Keyed> Registry<T> writable(Registry<T> body) { return CraftAccess.newWritableRegistry(body); }
+
     /** 서버 레지스트리에서 오는 Bukkit 레지스트리의 몸을 Paper 와 같은 CraftRegistry 로 감싼다(T-264 P2d). */
     public static <T extends Keyed> Registry<T> craft(Registry<T> body) { return CraftAccess.newRegistry(body); }
 
@@ -58,7 +61,6 @@ public final class CompatRegistries {
         else if (type == org.bukkit.entity.Villager.Type.class) r = Registry.VILLAGER_TYPE;
         else if (type == org.bukkit.entity.Wolf.Variant.class) r = Registry.WOLF_VARIANT;
         else if (type == org.bukkit.GameEvent.class) r = Registry.GAME_EVENT;
-        else if (type == org.bukkit.Fluid.class) r = Registry.FLUID;
         else if (type == org.bukkit.inventory.ItemType.class) r = Registry.ITEM;
         else if (type == org.bukkit.block.BlockType.class) r = Registry.BLOCK;
         else r = null;
