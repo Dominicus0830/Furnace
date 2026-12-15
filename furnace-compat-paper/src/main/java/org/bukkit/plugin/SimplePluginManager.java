@@ -232,6 +232,7 @@ public final class SimplePluginManager implements PluginManager {
                 continue;
             }
             Class<? extends Event> eventClass = checkClass.asSubclass(Event.class);
+            warnIfDeprecated(plugin, method.toGenericString(), eventClass);
             method.setAccessible(true);
             EventExecutor executor = (l, event) -> {
                 try {
@@ -244,6 +245,27 @@ public final class SimplePluginManager implements PluginManager {
                 }
             };
             registerEvent(eventClass, listener, eh.priority(), executor, plugin, eh.ignoreCancelled());
+        }
+    }
+
+    /**
+     * Paper PaperEventManager.registerEvents: 이벤트 클래스(또는 그 부모)가 @Deprecated 면 처리기 등록 때 경고 한 번(@Warning 에 따라 — 기본은 value=true 인 것만).
+     * 경고 상태가 ON 이면 AuthorNagException 스택을 함께 남긴다.
+     */
+    private void warnIfDeprecated(Plugin plugin, String method, Class<? extends Event> eventClass) {
+        for (Class<?> clazz = eventClass; Event.class.isAssignableFrom(clazz); clazz = clazz.getSuperclass()) {
+            if (clazz.getAnnotation(Deprecated.class) != null) {
+                org.bukkit.Warning warning = clazz.getAnnotation(org.bukkit.Warning.class);
+                org.bukkit.Warning.WarningState state = server.getWarningState();
+                if (!state.printFor(warning)) break;
+                plugin.getLogger().log(java.util.logging.Level.WARNING,
+                        String.format("\"%s\" has registered a listener for %s on method \"%s\", but the event is Deprecated. \"%s\"; please notify the authors %s.",
+                                plugin.getPluginMeta().getDisplayName(), clazz.getName(), method,
+                                (warning != null && !warning.reason().isEmpty()) ? warning.reason() : "Server performance will be affected",
+                                java.util.Arrays.toString(plugin.getPluginMeta().getAuthors().toArray())),
+                        state == org.bukkit.Warning.WarningState.ON ? new AuthorNagException(null) : null);
+                break;
+            }
         }
     }
 
@@ -265,6 +287,7 @@ public final class SimplePluginManager implements PluginManager {
         for (ListenerFallback.Handler h : r.handlers()) {
             MethodHandle handle = h.handle();
             Class<? extends Event> eventClass = h.event();
+            warnIfDeprecated(plugin, h.method(), eventClass);
             EventExecutor executor = (l, event) -> {
                 try {
                     if (!eventClass.isAssignableFrom(event.getClass())) return;
