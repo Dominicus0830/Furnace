@@ -477,37 +477,12 @@ final class Mappings {
                 f -> new org.bukkit.event.player.PlayerCommandSendEvent(p(f.player()), new java.util.LinkedHashSet<>(f.commands())),
                 (f, b) -> f.commands().retainAll(b.getCommands()),
                 (f, b) -> b.getCommands().retainAll(f.commands()));
-        // Paper AsyncPlayerSendCommandsEvent: 클라이언트 트리를 플러그인 Brigadier 루트로 비춰 주고, 처리기가 고친 루트를 클라이언트 트리에 되돌린다.
-        EventBridge.reg(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class, com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent.class,
-                f -> {
-                    var mirror = org.domi.furnace.compat.command.ClientTreeBridge.toPlugin(f.root());
-                    @SuppressWarnings({"unchecked", "rawtypes"})
-                    var b = new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent(p(f.player()), mirror.root(), f.hasFiredAsync());
-                    org.domi.furnace.compat.command.ClientTreeBridge.remember(b, mirror);
-                    return b;
-                },
-                (f, b) -> {
-                    var mirror = org.domi.furnace.compat.command.ClientTreeBridge.recall(b);
-                    if (mirror != null) org.domi.furnace.compat.command.ClientTreeBridge.apply(mirror, f.root());
-                });
-        // Paper AsyncPlayerSendSuggestionsEvent: 후보 묶음(범위·후보·설명)과 취소를 두 이벤트가 맞춘다.
-        EventBridge.reg(org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent.class, com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.class,
-                f -> new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent(p(f.player()), toBrigadier(f), f.buffer()),
-                (f, b) -> {
-                    var sg = b.getSuggestions();
-                    if (sg == null) return;
-                    var next = new java.util.ArrayList<org.domi.furnace.api.command.CommandBuilder.Suggestion>(sg.getList().size());
-                    for (var x : sg.getList()) {
-                        next.add(new org.domi.furnace.api.command.CommandBuilder.Suggestion(x.getRange().getStart(), x.getRange().getEnd(), x.getText(),
-                                x.getTooltip() == null ? null : org.domi.furnace.compat.command.BrigadierCommands.text(x.getTooltip()),
-                                x instanceof com.mojang.brigadier.suggestion.IntegerSuggestion));
-                    }
-                    if (!next.equals(f.suggestions())) {
-                        f.suggestions().clear();
-                        f.suggestions().addAll(next);
-                    }
-                    if (sg.getRange().getStart() != f.rangeStart() || sg.getRange().getEnd() != f.rangeEnd()) f.setRange(sg.getRange().getStart(), sg.getRange().getEnd());
-                }, (f, b) -> b.setSuggestions(toBrigadier(f)));
+        // Paper AsyncPlayerSendCommandsEvent·AsyncPlayerSendSuggestionsEvent: Brigadier 타입을 쓰는 몸통은 BrigadierEvents 에 두어 이 클래스가 Brigadier 없이도 링크되게 한다.
+        regBrigadier(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class, com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent.class,
+                org.domi.furnace.compat.command.BrigadierEvents::commandsCreate, org.domi.furnace.compat.command.BrigadierEvents::commandsPush, (f, b) -> {});
+        regBrigadier(org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent.class, com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.class,
+                org.domi.furnace.compat.command.BrigadierEvents::suggestionsCreate, org.domi.furnace.compat.command.BrigadierEvents::suggestionsPush,
+                org.domi.furnace.compat.command.BrigadierEvents::suggestionsPull);
         // Paper AsyncTabCompleteEvent: 후보(문자열·설명 글)·handled 표시를 두 이벤트가 맞춘다.
         EventBridge.reg(org.domi.furnace.api.event.server.AsyncTabCompleteEvent.class, com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.class,
                 f -> new com.destroystokyo.paper.event.server.AsyncTabCompleteEvent(Compat.sender(f.sender()), f.buffer(), f.isCommand(), null),
@@ -532,17 +507,12 @@ final class Mappings {
                 });
     }
 
-    /** API 자동완성 묶음 → Brigadier 묶음(전체 범위는 이벤트가 가진 그대로). */
-    private static com.mojang.brigadier.suggestion.Suggestions toBrigadier(org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent f) {
-        var out = new java.util.ArrayList<com.mojang.brigadier.suggestion.Suggestion>(f.suggestions().size());
-        for (var x : f.suggestions()) {
-            var r = com.mojang.brigadier.context.StringRange.between(x.start(), x.end());
-            com.mojang.brigadier.Message tip = x.tooltip() == null ? null
-                    : org.domi.furnace.compat.nms.NmsBrigadier.message(net.minecraft.network.chat.Component.fromFurnace(x.tooltip()));
-            out.add(x.integer() ? new com.mojang.brigadier.suggestion.IntegerSuggestion(r, Integer.parseInt(x.text()), tip)
-                    : new com.mojang.brigadier.suggestion.Suggestion(r, x.text(), tip));
-        }
-        return new com.mojang.brigadier.suggestion.Suggestions(com.mojang.brigadier.context.StringRange.between(f.rangeStart(), f.rangeEnd()), out);
+    /** Brigadier 타입이 낀 이벤트 짝 등록: Bukkit 이벤트는 Event 로만 다룬다(타입 소거) — 클래스 링크가 Brigadier 에 안 묶인다. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <F extends org.domi.furnace.api.event.Event> void regBrigadier(Class<F> furnace, Class<? extends org.bukkit.event.Event> bukkit,
+            java.util.function.Function<F, org.bukkit.event.Event> create, java.util.function.BiConsumer<F, org.bukkit.event.Event> push,
+            java.util.function.BiConsumer<F, org.bukkit.event.Event> pull) {
+        EventBridge.reg(furnace, (Class) bukkit, (java.util.function.Function) create, (java.util.function.BiConsumer) push, (java.util.function.BiConsumer) pull);
     }
 
     /**
