@@ -110,6 +110,7 @@ public final class ServerCore {
                 (org.domi.furnace.api.concurrent.ThreadOwner) scheduler.global(), org.domi.furnace.server.function.FunctionLibrary.EMPTY);
         world.levelServices(levelServices);
         this.pluginHost = new org.domi.furnace.server.plugin.PluginHost(this, java.nio.file.Path.of("plugins"));
+        org.domi.furnace.server.map.MapStore.initializeListener(id -> events().call(new org.domi.furnace.api.event.server.MapInitializeEvent(id)));
     }
 
     private final org.domi.furnace.server.plugin.PluginHost pluginHost;

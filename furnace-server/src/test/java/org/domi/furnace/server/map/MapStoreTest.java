@@ -53,6 +53,28 @@ class MapStoreTest {
     }
 
     @Test
+    void initializeListenerFiresOnPutAndFirstDiskLoadOnly() {
+        MapStore.install(dir);
+        java.util.List<Integer> seen = new java.util.ArrayList<>();
+        MapStore.initializeListener(seen::add);
+        int id = MapStore.nextId();
+        MapStore.put(id, MapData.createFresh(0, 0, (byte) 0, true, false, MapData.OVERWORLD));
+        assertEquals(java.util.List.of(id), seen, "바닐라 setMapData 도 MapInitializeEvent 를 부른다");
+        MapStore.get(id);
+        assertEquals(java.util.List.of(id), seen, "이미 올라온 지도를 읽는다고 다시 부르지 않는다");
+        MapStore.saveDirty();
+        // 다시 올려 디스크에서 처음 읽을 때 한 번
+        MapStore.uninstall();
+        MapStore.install(dir);
+        MapStore.initializeListener(seen::add);
+        assertNotNull(MapStore.get(id));
+        assertNotNull(MapStore.get(id));
+        assertEquals(java.util.List.of(id, id), seen);
+        assertNull(MapStore.get(id + 99), "없는 번호는 부르지 않는다");
+        assertEquals(2, seen.size());
+    }
+
+    @Test
     void saveRoundTripUsesVanillaFormat() throws Exception {
         MapStore.install(dir);
         int id = MapStore.nextId();

@@ -59,6 +59,9 @@ public class CraftAbstractVillager extends org.bukkit.craftbukkit.entity.CraftAg
     }
 
     @Override
+    public org.bukkit.inventory.Inventory getInventory() { return org.domi.furnace.compat.paper.EntityInventories.of(this, furnaceHandle()); }
+
+    @Override
     public void resetOffers() { EntityStates.write(furnaceHandle(), M, MobState::resetMerchantOffers, "AbstractVillager#resetOffers"); }
 
     private MerchantRecipe live(int i) {

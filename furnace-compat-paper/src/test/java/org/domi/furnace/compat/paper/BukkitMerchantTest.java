@@ -101,4 +101,45 @@ class BukkitMerchantTest {
             });
         }
     }
+
+    /** AbstractVillager#getInventory: 8칸 소지품, 주인은 그 주민, 위치는 주민의 지금 위치, 쓰기가 주민에게 바로 반영. */
+    @Test
+    void inventory() throws Exception {
+        Path jar = Jars.bukkit(tmp.resolve("recorder.jar"), """
+                name: Recorder
+                version: '1'
+                main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
+                api-version: '1.21'
+                """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
+            var tp = server.join("Trader");
+            server.tick(3);
+            var l = tp.player().location();
+            BlockPos pos = new BlockPos((int) Math.floor(l.x()) + 12, -50, (int) Math.floor(l.z()));
+            server.loadChunk(pos.chunkX(), pos.chunkZ());
+            var world = Compat.world(server.overworld());
+            server.onRegion(pos, () -> {
+                Location at = new Location(world, pos.x() + 0.5, pos.y(), pos.z() + 0.5);
+                Villager v = (Villager) world.spawnEntity(at, EntityType.VILLAGER);
+                v.setAware(false);
+                org.bukkit.inventory.Inventory inv = v.getInventory();
+                assertEquals(8, inv.getSize());
+                assertEquals(org.bukkit.event.inventory.InventoryType.CHEST, inv.getType());
+                assertSame(v, inv.getHolder());
+                assertEquals(v.getLocation(), inv.getLocation());
+                assertNull(inv.getItem(0));
+                inv.setItem(2, new ItemStack(Material.BREAD, 3));
+                assertEquals(Material.BREAD, v.getInventory().getItem(2).getType());
+                assertEquals(3, v.getInventory().getItem(2).getAmount());
+                // 주민은 두 칸 밖에 못 가져도 addItem 이 남기는 것을 돌려준다(8칸)
+                var left = v.getInventory().addItem(new ItemStack(Material.WHEAT_SEEDS, 64 * 8));
+                assertFalse(left.isEmpty());
+                WanderingTrader w = (WanderingTrader) world.spawnEntity(at, EntityType.WANDERING_TRADER);
+                w.setAware(false);
+                assertEquals(8, w.getInventory().getSize());
+                assertSame(w, w.getInventory().getHolder());
+                return null;
+            });
+        }
+    }
 }
