@@ -445,6 +445,20 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 지금 열린 거래 창의 상대 상인(거래 창이 아니면 null). */
     default org.domi.furnace.api.inventory.MerchantLink openMerchantLink() { return null; }
 
+     * 블록에 매인 바닐라 작업 창(제작대·모루·베틀·숫돌·석재 절단기·지도 제작대·대장장이 작업대·마법 부여대)을 (x,y,z) 칸 것으로 연다
+     * (Paper HumanEntity#openWorkbench 등). 열려 있던 화면은 닫힌다. 실제 동작은 연결 스레드에서 이뤄지며, 결과는 열렸는지(false 면
+     * InventoryOpenEvent 가 취소했다)다. {@code force} 면 그 칸에 그 블록이 없어도, 멀어도 창이 유지된다. 어느 스레드에서든 부를 수 있다.
+     */
+    default java.util.concurrent.CompletableFuture<Boolean> openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force) {
+        throw new UnsupportedOperationException("openBlockMenu");
+    }
+
+    /** 커서에 든 아이템(창에서 집은 것). 열린 창이 없으면 인벤토리 창의 커서. 없으면 {@link org.domi.furnace.api.item.ItemStack#EMPTY}. 어느 스레드에서든. */
+    default org.domi.furnace.api.item.ItemStack cursorItem() { throw new UnsupportedOperationException("cursorItem"); }
+
+    /** 커서에 든 아이템을 바꾸고 클라이언트에 바로 알린다(Paper setItemOnCursor). null 이나 빈 스택이면 비운다. 어느 스레드에서든. */
+    default void setCursorItem(org.domi.furnace.api.item.ItemStack item) { throw new UnsupportedOperationException("setCursorItem"); }
+
     /** 열린 메뉴 화면이 이 플레이어의 것이면 닫는다. 다른 화면이면 건드리지 않는다. */
     default void closeMenu() {}
 
@@ -473,6 +487,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      * 열린 화면이 없으면(플레이어 인벤토리만 보이면) null. 읽는 순간의 값이다.
      */
     default String openContainerType() { return null; }
+
+    /** 열린 블록 창(제작대·모루 등)의 제목 번역 키(container.crafting 등). 모르거나 열린 창이 없으면 null. */
+    default String openContainerTitleKey() { return null; }
 
     /** 이 플레이어에게서 그 엔티티(플레이어 포함)를 숨긴다. {@link EntityViews#hide} 를 본다. */
     default void hideEntity(org.domi.furnace.api.plugin.FurnacePlugin plugin, Entity target) {

@@ -43,5 +43,15 @@ public final class WorldDifficulty {
     /** 이 월드 level.dat 의 DifficultyLocked. 다른 차원은 늘 거짓(Paper: world_nether level.dat 의 잠금은 아무도 바꾸지 않는다). */
     public boolean locked() { return own != null && own.difficultyLocked; }
 
-    public boolean hardcore() { return (own != null ? own : main).hardcore; }
+    public boolean hardcore() {
+        if (own != null) return own.hardcore;
+        Boolean h = main.dimensionHardcore.get(dimension);
+        return h != null ? h : main.hardcore;
+    }
+
+    /** Paper CraftWorld#setHardcore: 이 월드의 level.dat 설정만 바꾼다(난이도는 그대로). */
+    public void setHardcore(boolean on) {
+        if (own != null) own.hardcore = on;
+        else main.dimensionHardcore.put(dimension, on);
+    }
 }

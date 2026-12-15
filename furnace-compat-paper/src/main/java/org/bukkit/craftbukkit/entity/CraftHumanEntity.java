@@ -168,6 +168,82 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
     @Override
     public void recalculatePermissions() { perm.recalculatePermissions(); }
 
+    // ---- Paper CraftHumanEntity: 커서 아이템·블록 작업 창 열기
+
+    /** Paper getItemOnCursor: 열린 창(없으면 인벤토리 창)의 커서. */
+    @Override
+    public org.bukkit.inventory.ItemStack getItemOnCursor() {
+        return new org.bukkit.inventory.ItemStack(new org.domi.furnace.compat.paper.CursorSlot(human()));   // 거울: 고치면 커서가 바뀐다
+    }
+
+    /** Paper setItemOnCursor: 커서를 바꾸고 바로 클라이언트에 보낸다(CraftBukkit 은 넣은 사본을 쓴다). */
+    @Override
+    public void setItemOnCursor(org.bukkit.inventory.ItemStack item) {
+        human().setCursorItem(org.domi.furnace.compat.paper.CompatItems.toFurnace(item));
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryView openWorkbench(org.bukkit.Location location, boolean force) {
+        return openBlockMenu(location, force, org.bukkit.Material.CRAFTING_TABLE, org.domi.furnace.api.menu.BlockMenu.CRAFTING_TABLE);
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryView openEnchanting(org.bukkit.Location location, boolean force) {
+        return openBlockMenu(location, force, org.bukkit.Material.ENCHANTING_TABLE, org.domi.furnace.api.menu.BlockMenu.ENCHANTING_TABLE);
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryView openAnvil(org.bukkit.Location location, boolean force) {
+        return openBlockMenu(location, force, org.bukkit.Material.ANVIL, org.domi.furnace.api.menu.BlockMenu.ANVIL);
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryView openCartographyTable(org.bukkit.Location location, boolean force) {
+        return openBlockMenu(location, force, org.bukkit.Material.CARTOGRAPHY_TABLE, org.domi.furnace.api.menu.BlockMenu.CARTOGRAPHY_TABLE);
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryView openGrindstone(org.bukkit.Location location, boolean force) {
+        return openBlockMenu(location, force, org.bukkit.Material.GRINDSTONE, org.domi.furnace.api.menu.BlockMenu.GRINDSTONE);
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryView openLoom(org.bukkit.Location location, boolean force) {
+        return openBlockMenu(location, force, org.bukkit.Material.LOOM, org.domi.furnace.api.menu.BlockMenu.LOOM);
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryView openSmithingTable(org.bukkit.Location location, boolean force) {
+        return openBlockMenu(location, force, org.bukkit.Material.SMITHING_TABLE, org.domi.furnace.api.menu.BlockMenu.SMITHING_TABLE);
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryView openStonecutter(org.bukkit.Location location, boolean force) {
+        return openBlockMenu(location, force, org.bukkit.Material.STONECUTTER, org.domi.furnace.api.menu.BlockMenu.STONECUTTER);
+    }
+
+    /**
+     * Paper CraftHumanEntity.openInventory(location, force, material): location 이 null 이면 내 위치, force 가 아니면 그 칸의 블록이 정확히 material
+     * 이 아닐 때 null(예: 금간 모루는 ANVIL 이 아니다). 열고 나면(InventoryOpenEvent 가 막으면 열리지 않고 지금 창 그대로) 지금 열린 창을 돌려준다.
+     * Paper 는 같은 스레드에서 곧바로 열지만 Furnace 는 연결 스레드가 열기 때문에 끝날 때까지 최대 10초 기다린다.
+     */
+    private org.bukkit.inventory.InventoryView openBlockMenu(org.bukkit.Location location, boolean force, org.bukkit.Material material,
+            org.domi.furnace.api.menu.BlockMenu kind) {
+        if (location == null) location = getLocation();
+        if (!force && location.getBlock().getType() != material) return null;
+        try {
+            human().openBlockMenu(kind, location.getBlockX(), location.getBlockY(), location.getBlockZ(), force).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("opening the " + kind + " window did not finish in time", e);
+        }
+        return getOpenInventory();
+    }
+
     @Override
     public Set<PermissionAttachmentInfo> getEffectivePermissions() { return perm.getEffectivePermissions(); }
 

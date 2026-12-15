@@ -104,7 +104,8 @@ public final class CompatInventories {
         if (key == null) key = "minecraft:player";
         InventoryType t = type(key, -1);
         int top = key.equals("minecraft:player") ? 5 : t.getDefaultSize();
-        return typedView(p, t, null, top, key, t.getDefaultTitle(), null, Extras.NONE, fp.openMerchantLink());
+        String titleKey = fp.openContainerTitleKey();   // 블록 창: Paper 는 번역 키 제목을 그대로 낸다
+        return typedView(p, t, null, top, key, titleKey != null ? titleKey : t.getDefaultTitle(), null, Extras.NONE, fp.openMerchantLink());
     }
 
     /** 거래 창: 상대 상인(주민·떠돌이 상인은 그 엔티티, 플러그인 상인은 만든 상인 객체)과 고른 거래·맞는 거래를 지금 값으로 읽는다. */

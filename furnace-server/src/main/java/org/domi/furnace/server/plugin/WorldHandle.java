@@ -1289,6 +1289,9 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public void setHardcore(boolean hardcore) { core().difficultyOf(world).setHardcore(hardcore); }
+
+    @Override
     public org.domi.furnace.api.world.Difficulty difficulty() {
         return org.domi.furnace.api.world.Difficulty.valueOf(core().difficultyOf(world).get().name());
     }

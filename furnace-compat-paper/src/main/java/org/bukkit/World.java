@@ -522,6 +522,9 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** 하드코어 월드인가(Paper CraftWorld#isHardcore). */
     boolean isHardcore();
 
+    /** Paper CraftWorld#setHardcore. */
+    void setHardcore(boolean hardcore);
+
     // ---- 거리(Paper 1.21.1 CraftWorld, T-141 E4c). Furnace 시야·시뮬레이션 거리는 서버 전체에 하나다 — 주 오버월드가 아닌 월드의 쓰기는 경고 한 번 뒤 무시.
 
     /** Paper: 불러오는 거리 − 1(기본은 서버 시야 거리). */

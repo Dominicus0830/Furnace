@@ -179,6 +179,9 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public boolean isHardcore() { return handle.isHardcore(); }
 
     @Override
+    public void setHardcore(boolean hardcore) { handle.setHardcore(hardcore); }
+
+    @Override
     public Block getBlockAt(int x, int y, int z) { return org.bukkit.craftbukkit.block.CraftBlock.of(handle.dimension(), new BlockPos(x, y, z)); }
 
     // Paper CraftRegionAccessor 의 칸 읽기·쓰기 — 같은 칸의 CraftBlock 과 같은 길(setBlockData 는 물리 적용)
