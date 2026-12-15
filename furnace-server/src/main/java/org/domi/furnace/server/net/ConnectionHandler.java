@@ -3167,8 +3167,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
                     return;
                 }
-                body.run();   // force 로 연 창(Paper stillValid 는 검사만 건너뛰고 청크는 부르지 않는다): 닫지 않고 블록 문맥 없이 처리
-                return;
+                // force 로 연 창(Paper stillValid 는 검사만 건너뛴다): 닫지 않는다. 블록을 읽는 동작(모루 손상·책장 세기)만 그때 청크를 불러온다(아래 forceLoad)
             }
             org.domi.furnace.server.world.MenuBlockContext.runIn(region, body);
         }
@@ -3232,9 +3231,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                             if (region != null) region.level().levelEvent(null, type, new org.domi.furnace.server.block.Pos(x, y, z), 0);
                         }
 
+                        /** Paper: level.getBlockState(pos) 는 getChunk(.., FULL, true) 라 force 창이 쓰는 블록 읽기는 안 불러온 청크를 불러온다. */
+                        private void forceLoad(org.domi.furnace.server.world.Region region) {
+                            if (force && !region.chunkLoaded(ChunkPos.ofBlock(x, z))) region.chunkAtBlocking(ChunkPos.ofBlock(x, z));
+                        }
+
                         @Override public void anvilUsed(boolean infiniteMaterials) {
                             var region = org.domi.furnace.server.world.MenuBlockContext.current();
                             if (region == null) return;
+                            forceLoad(region);
                             var pos = new org.domi.furnace.server.block.Pos(x, y, z);
                             int state = region.getBlock(x, y, z);
                             String name = world.blockRegistry().nameOf(state);
@@ -3272,6 +3277,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         @Override public int enchantingPower() {
                             var region = org.domi.furnace.server.world.MenuBlockContext.current();
                             if (region == null) return 0;
+                            forceLoad(region);
                             int n = 0;
                             for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
                                 if (Math.abs(dx) != 2 && Math.abs(dz) != 2) continue;
