@@ -1339,6 +1339,72 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setZoglinBaby(boolean v) { if (writable()) asZoglin().setBaby(v); }
 
+        private org.domi.furnace.server.entity.Chicken asChicken() {
+            if (!(m instanceof org.domi.furnace.server.entity.Chicken x)) throw new IllegalStateException(m.type().name() + " is not a Chicken");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.Endermite asEndermite() {
+            if (!(m instanceof org.domi.furnace.server.entity.Endermite x)) throw new IllegalStateException(m.type().name() + " is not a Endermite");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.Ghast asGhast() {
+            if (!(m instanceof org.domi.furnace.server.entity.Ghast x)) throw new IllegalStateException(m.type().name() + " is not a Ghast");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.Ocelot asOcelot() {
+            if (!(m instanceof org.domi.furnace.server.entity.Ocelot x)) throw new IllegalStateException(m.type().name() + " is not a Ocelot");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.Rabbit asRabbit() {
+            if (!(m instanceof org.domi.furnace.server.entity.Rabbit x)) throw new IllegalStateException(m.type().name() + " is not a Rabbit");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.Parrot asParrot() {
+            if (!(m instanceof org.domi.furnace.server.entity.Parrot x)) throw new IllegalStateException(m.type().name() + " is not a Parrot");
+            return x;
+        }
+
+        @Override public int chickenEggLayTime() { check(); var x = asChicken(); return x.eggTime(); }
+
+        @Override public void setChickenEggLayTime(int v) { if (writable()) asChicken().setEggTime(v); }
+
+        @Override public boolean chickenJockey() { check(); var x = asChicken(); return x.isChickenJockey(); }
+
+        @Override public void setChickenJockey(boolean v) { if (writable()) asChicken().setChickenJockey(v); }
+
+        @Override public int endermiteLifetime() { check(); var x = asEndermite(); return x.life(); }
+
+        @Override public void setEndermiteLifetime(int v) { if (writable()) asEndermite().setLife(v); }
+
+        @Override public int ghastExplosionPower() { check(); var x = asGhast(); return x.getExplosionPower(); }
+
+        @Override public void setGhastExplosionPower(int v) { if (writable()) asGhast().setExplosionPower(v); }
+
+        @Override public boolean ghastCharging() { check(); var x = asGhast(); return x.isCharging(); }
+
+        @Override public void setGhastCharging(boolean v) { if (writable()) asGhast().setCharging(v); }
+
+        @Override public boolean ocelotTrusting() { check(); var x = asOcelot(); return x.isTrusting(); }
+
+        @Override public void setOcelotTrusting(boolean v) { if (writable()) asOcelot().setTrusting(v); }
+
+        @Override public int rabbitMoreCarrotTicks() { check(); var x = asRabbit(); return x.moreCarrotTicks(); }
+
+        @Override public void setRabbitMoreCarrotTicks(int v) { if (writable()) asRabbit().setMoreCarrotTicks(v); }
+
+        @Override public int rabbitVariant() { check(); var x = asRabbit(); return x.getVariant(); }
+
+        @Override public void setRabbitVariant(int v) { if (writable()) asRabbit().setVariant(v); }
+
+        @Override public int parrotVariant() { check(); var x = asParrot(); return x.getVariant(); }
+
+        @Override public void setParrotVariant(int v) { if (writable()) asParrot().setVariant(v); }
+
         private org.domi.furnace.server.entity.Panda panda() {
             if (!(m instanceof org.domi.furnace.server.entity.Panda p)) throw new IllegalStateException(m.type().name() + " is not a panda");
             return p;

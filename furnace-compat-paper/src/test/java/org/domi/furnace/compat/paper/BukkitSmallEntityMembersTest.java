@@ -91,4 +91,50 @@ class BukkitSmallEntityMembersTest {
             owner(() -> { for (Entity e : new Entity[] {golem, squid, camel, bear, puffer, snowman, strider, vindicator, zoglin}) e.remove(); return null; });
         }
     }
+
+    @Test
+    void secondBatchRoundTrip() {
+        Chicken chicken = spawn(EntityType.CHICKEN);
+        Endermite mite = spawn(EntityType.ENDERMITE);
+        Ghast ghast = spawn(EntityType.GHAST);
+        Ocelot ocelot = spawn(EntityType.OCELOT);
+        Rabbit rabbit = spawn(EntityType.RABBIT);
+        Parrot parrot = spawn(EntityType.PARROT);
+        try {
+            owner(() -> {
+                chicken.setEggLayTime(77);
+                assertEquals(77, chicken.getEggLayTime());
+                chicken.setIsChickenJockey(true);
+                assertTrue(chicken.isChickenJockey());
+                mite.setLifetimeTicks(12);
+                assertEquals(12, mite.getLifetimeTicks());
+                assertFalse(mite.isPlayerSpawned());
+                mite.setPlayerSpawned(true);
+                assertFalse(mite.isPlayerSpawned());
+                assertEquals(1, ghast.getExplosionPower());
+                ghast.setExplosionPower(5);
+                assertEquals(5, ghast.getExplosionPower());
+                assertThrows(IllegalArgumentException.class, () -> ghast.setExplosionPower(128));
+                ghast.setCharging(true);
+                assertTrue(ghast.isCharging());
+                assertFalse(ocelot.isTrusting());
+                ocelot.setTrusting(true);
+                assertTrue(ocelot.isTrusting());
+                assertEquals(Ocelot.Type.WILD_OCELOT, ocelot.getCatType());
+                assertThrows(UnsupportedOperationException.class, () -> ocelot.setCatType(Ocelot.Type.BLACK_CAT));
+                rabbit.setMoreCarrotTicks(9);
+                assertEquals(9, rabbit.getMoreCarrotTicks());
+                for (Rabbit.Type t : new Rabbit.Type[] {Rabbit.Type.GOLD, Rabbit.Type.THE_KILLER_BUNNY, Rabbit.Type.BLACK_AND_WHITE}) {
+                    rabbit.setRabbitType(t);
+                    assertEquals(t, rabbit.getRabbitType());
+                }
+                parrot.setVariant(Parrot.Variant.GRAY);
+                assertEquals(Parrot.Variant.GRAY, parrot.getVariant());
+                assertThrows(IllegalArgumentException.class, () -> parrot.setVariant(null));
+                return null;
+            });
+        } finally {
+            owner(() -> { for (Entity e : new Entity[] {chicken, mite, ghast, ocelot, rabbit, parrot}) e.remove(); return null; });
+        }
+    }
 }
