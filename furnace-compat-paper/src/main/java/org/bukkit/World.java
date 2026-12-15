@@ -285,6 +285,18 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     List<Player> getPlayers();
 
+    /** Paper CraftWorld#getPlayerCount — 이 월드에 있는 플레이어 수. */
+    default int getPlayerCount() { return getPlayers().size(); }
+
+    /** Paper CraftWorld#getHighestBlockAt(int,int) — getHighestBlockYAt 줄의 블록. */
+    default Block getHighestBlockAt(int x, int z) { return getBlockAt(x, getHighestBlockYAt(x, z), z); }
+
+    default Block getHighestBlockAt(int x, int z, HeightMap heightMap) { return getBlockAt(x, getHighestBlockYAt(x, z, heightMap), z); }
+
+    default Block getHighestBlockAt(Location location) { return getHighestBlockAt(location.getBlockX(), location.getBlockZ()); }
+
+    default Block getHighestBlockAt(Location location, HeightMap heightMap) { return getHighestBlockAt(location.getBlockX(), location.getBlockZ(), heightMap); }
+
     /** 레벨 이벤트를 64칸 안 플레이어에게(Paper World#playEffect). */
     default void playEffect(Location location, Effect effect, int data) { playEffect(location, effect, data, 64); }
 
