@@ -538,6 +538,45 @@ public interface World {
     /** level.dat 의 구조물 생성 깃발(바닐라 WorldOptions.generateStructures). 불변. */
     default boolean generatesStructures() { return true; }
 
+    /** 이 월드에서 플레이어끼리 피해를 줄 수 있는가(월드별 pvp. 바꾸지 않았으면 server.properties pvp). */
+    default boolean isPvp() { throw new UnsupportedOperationException("isPvp"); }
+
+    /** 이 월드의 pvp 를 켜거나 끈다(저장되지 않는다. 플러그인이 켤 때마다 건다). 아무 스레드. */
+    default void setPvp(boolean on) { throw new UnsupportedOperationException("setPvp"); }
+
+    /** 그 종류의 자연 스폰 주기(틱). 바꾸지 않았으면 바닐라·Paper 기본(동물 400, 나머지 1). 0 이면 새로 스폰되지 않는다. MISC 는 IllegalArgumentException. */
+    default long spawnIntervalTicks(org.domi.furnace.api.worldgen.SpawnCategory category) { throw new UnsupportedOperationException("spawnIntervalTicks"); }
+
+    /** 주기를 바꾼다(Paper 처럼 음수도 그대로 쓴다). 저장되지 않는다. 아무 스레드. */
+    default void setSpawnIntervalTicks(org.domi.furnace.api.worldgen.SpawnCategory category, long ticks) { throw new UnsupportedOperationException("setSpawnIntervalTicks"); }
+
+    /** 바꾼 주기를 지우고 기본으로 돌린다. */
+    default void resetSpawnIntervalTicks(org.domi.furnace.api.worldgen.SpawnCategory category) { throw new UnsupportedOperationException("resetSpawnIntervalTicks"); }
+
+    /** 허공 피해가 켜져 있는가(Paper 기본 켜짐). 꺼지면 최소 높이 아래 엔티티가 피해도 제거도 받지 않는다. */
+    default boolean isVoidDamageEnabled() { throw new UnsupportedOperationException("isVoidDamageEnabled"); }
+
+    default void setVoidDamageEnabled(boolean on) { throw new UnsupportedOperationException("setVoidDamageEnabled"); }
+
+    /** 허공 피해량(생물이 받는 out_of_world 피해, 기본 4.0). */
+    default float voidDamageAmount() { throw new UnsupportedOperationException("voidDamageAmount"); }
+
+    default void setVoidDamageAmount(float amount) { throw new UnsupportedOperationException("setVoidDamageAmount"); }
+
+    /** 최소 건축 높이에 더하는 허공 높이 오프셋(기본 -64). */
+    default double voidDamageMinBuildHeightOffset() { throw new UnsupportedOperationException("voidDamageMinBuildHeightOffset"); }
+
+    default void setVoidDamageMinBuildHeightOffset(double offset) { throw new UnsupportedOperationException("setVoidDamageMinBuildHeightOffset"); }
+
+    /** 이 월드에서 동물이 자연 스폰되는가(바꾸지 않았으면 server.properties spawn-animals). */
+    default boolean allowsAnimalSpawns() { throw new UnsupportedOperationException("allowsAnimalSpawns"); }
+
+    /** 이 월드에서 몬스터가 자연 스폰되는가(바꾸지 않았으면 server.properties spawn-monsters). */
+    default boolean allowsMonsterSpawns() { throw new UnsupportedOperationException("allowsMonsterSpawns"); }
+
+    /** 이 월드의 몬스터·동물 자연 스폰을 켜거나 끈다(이미 있는 몹은 그대로. 저장되지 않는다). 아무 스레드. */
+    default void setSpawnFlags(boolean monsters, boolean animals) { throw new UnsupportedOperationException("setSpawnFlags"); }
+
     /** 하드코어 월드인가(level.dat hardcore. 추가 월드는 주 월드 값을 따른다). */
     default boolean isHardcore() { return false; }
 

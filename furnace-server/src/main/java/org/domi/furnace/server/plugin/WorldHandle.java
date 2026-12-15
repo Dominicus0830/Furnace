@@ -961,6 +961,60 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public org.domi.furnace.api.world.SpawnPolicy spawnPolicy() { return spawnPolicy; }
 
     @Override
+    public boolean isPvp() { return world.levelServices().pvp(); }
+
+    @Override
+    public void setPvp(boolean on) { world.toggles().setPvp(on); }
+
+    private static org.domi.furnace.server.entity.spawn.MobCategory spawning(org.domi.furnace.api.worldgen.SpawnCategory c) {
+        var m = org.domi.furnace.server.entity.spawn.MobCategory.byKey(c.key());
+        if (m == null || m == org.domi.furnace.server.entity.spawn.MobCategory.MISC) throw new IllegalArgumentException("SpawnCategory." + c + " are not supported");
+        return m;
+    }
+
+    @Override
+    public long spawnIntervalTicks(org.domi.furnace.api.worldgen.SpawnCategory category) {
+        var m = spawning(category);
+        long v = world.toggles().spawnInterval(m);
+        return v != org.domi.furnace.server.world.WorldToggles.UNSET ? v : (m.isPersistent() ? 400L : 1L);
+    }
+
+    @Override
+    public void setSpawnIntervalTicks(org.domi.furnace.api.worldgen.SpawnCategory category, long ticks) {
+        world.toggles().spawnInterval(spawning(category), ticks);
+    }
+
+    @Override
+    public void resetSpawnIntervalTicks(org.domi.furnace.api.worldgen.SpawnCategory category) { world.toggles().spawnInterval(spawning(category), org.domi.furnace.server.world.WorldToggles.UNSET); }
+
+    @Override
+    public boolean isVoidDamageEnabled() { return world.toggles().voidEnabled(); }
+
+    @Override
+    public void setVoidDamageEnabled(boolean on) { world.toggles().voidEnabled(on); }
+
+    @Override
+    public float voidDamageAmount() { return world.toggles().voidAmount(); }
+
+    @Override
+    public void setVoidDamageAmount(float amount) { world.toggles().voidAmount(amount); }
+
+    @Override
+    public double voidDamageMinBuildHeightOffset() { return world.toggles().voidOffset(); }
+
+    @Override
+    public void setVoidDamageMinBuildHeightOffset(double offset) { world.toggles().voidOffset(offset); }
+
+    @Override
+    public boolean allowsAnimalSpawns() { return world.levelServices().spawnAnimals(); }
+
+    @Override
+    public boolean allowsMonsterSpawns() { return world.levelServices().spawnMonsters(); }
+
+    @Override
+    public void setSpawnFlags(boolean monsters, boolean animals) { world.toggles().spawnSettings(monsters, animals); }
+
+    @Override
     public CompletableFuture<org.domi.furnace.api.world.EntityCounts> entityCounts() {
         EntityTally total = new EntityTally();
         List<CompletableFuture<Void>> fs = world.forEachRegion(r -> {
