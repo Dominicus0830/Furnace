@@ -7,13 +7,16 @@ import io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEven
 import org.bukkit.plugin.Plugin;
 
 /**
- * Paper API: 수명주기 사건 종류 모음. Furnace 는 실제로 부르는 종류만 둔다 — 지금은 명령 등록(COMMANDS).
- * 태그 사건(TAGS)·레지스트리 사건은 태그·레지스트리를 고치는 길이 생길 때 넣는다(docs/roadmap/paper-lifecycle-bridge-2026-12-06.md 3절).
+ * Paper API: 수명주기 사건 종류 모음. Furnace 는 실제로 부르는 종류만 둔다 — 명령 등록(COMMANDS)과 태그 고치기(TAGS).
+ * 레지스트리 사건(항목 추가·고정)은 {@link io.papermc.paper.registry.event.RegistryEvents} 에 있다(docs/roadmap/paper-lifecycle-bridge-2026-12-06.md).
  */
 public final class LifecycleEvents {
 
     /** 명령 등록: 서버가 플러그인을 다 켠 뒤(INITIAL) 부른다. 등록기는 {@link Commands}. */
     public static final LifecycleEventType.Prioritizable<LifecycleEventOwner, ReloadableRegistrarEvent<Commands>> COMMANDS = prioritized("commands", LifecycleEventOwner.class);
+
+    /** 태그 고치기: 레지스트리마다 풀기 전(preFlatten)·푼 뒤(postFlatten) 사건. 부트스트래퍼 주인만 건다. */
+    public static final TagEventTypeProvider TAGS = org.domi.furnace.compat.lifecycle.RegistryEventTypes.tags();
 
     static <E extends LifecycleEvent> LifecycleEventType.Monitorable<Plugin, E> plugin(final String name) {
         return monitor(name, Plugin.class);

@@ -52,6 +52,16 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<org.bukkit.entity.Wolf.Variant> WOLF_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Wolf.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.WOLF, org.domi.furnace.api.registry.GameRegistries.WOLF_VARIANT,
             k -> new org.bukkit.craftbukkit.entity.CraftWolf.CraftVariant(k, null)));
+    /** 게임 이벤트(플러그인이 RegistryEvents.GAME_EVENT 로 더한 것까지). */
+    Registry<GameEvent> GAME_EVENT = new org.domi.furnace.compat.paper.LiveRegistry<>(GameEvent.class, GameEvent::values);
+    /** 유체. */
+    Registry<Fluid> FLUID = new SimpleRegistry<>(Fluid.class);
+    /** 아이템 종류(재료 중 아이템인 것). */
+    Registry<org.bukkit.inventory.ItemType> ITEM = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.inventory.ItemType.class,
+            java.util.Arrays.stream(Material.values()).filter(Material::isItem).filter(m -> !m.isLegacy()).<org.bukkit.inventory.ItemType>map(org.bukkit.craftbukkit.inventory.CraftItemType::new).toList());
+    /** 블록 종류(재료 중 블록인 것). */
+    Registry<org.bukkit.block.BlockType> BLOCK = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.block.BlockType.class,
+            java.util.Arrays.stream(Material.values()).filter(Material::isBlock).filter(m -> !m.isLegacy()).<org.bukkit.block.BlockType>map(org.bukkit.craftbukkit.block.CraftBlockType::new).toList());
     /** 상태 효과 종류. */
     Registry<PotionEffectType> EFFECT = org.domi.furnace.compat.paper.CompatRegistries.fixed(PotionEffectType.class, PotionEffectType.all());
     /** 입자 종류. */

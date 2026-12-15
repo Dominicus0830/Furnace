@@ -37,6 +37,13 @@ public final class LifecycleRunner {
         }
     }
 
+    /** 처리기 설정까지 보고 거른다(레지스트리 항목 추가 사건의 키 거르개). 주인 형 검사는 처리기를 걸 때 이미 했다. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void callEventWhere(LifecycleEventType<?, ?, ?> eventType, LifecycleEvent event, Predicate<LifecycleTypes.Registered<?, ?>> test) {
+        LifecycleTypes.Type type = (LifecycleTypes.Type) eventType;
+        type.forEachHandler(h -> run(type, (LifecycleTypes.Registered) h, event), h -> test.test((LifecycleTypes.Registered<?, ?>) h));
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void run(LifecycleTypes.Type<?, ?, ?> type, LifecycleTypes.Registered h, LifecycleEvent event) {
         RegistrarEvents.Base<?, ?> owned = event instanceof RegistrarEvents.Base<?, ?> b ? b : null;
