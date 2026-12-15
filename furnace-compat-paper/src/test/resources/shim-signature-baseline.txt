@@ -824,6 +824,7 @@ type-missing	org/bukkit/craftbukkit/inventory/CraftMetaBanner	-	#f198974287b3	T-
 type-missing	org/bukkit/craftbukkit/inventory/CraftMetaColorableArmor	-	#f198974287b3	T-264 P2b: CraftMetaItem 계층이 Paper 처럼 BlockDataMeta 도 구현해야 함 — 그 API 형식이 아직 없다(영역 11 + 4, docs/roadmap/craft-missing-api-types-t264-2026-11-24.md)
 type-missing	org/bukkit/craftbukkit/inventory/CraftMetaItem	-	#f198974287b3	T-264 P2b: CraftMetaItem 계층이 Paper 처럼 BlockDataMeta 도 구현해야 함 — 그 API 형식이 아직 없다(영역 11 + 4, docs/roadmap/craft-missing-api-types-t264-2026-11-24.md)
 type-missing	org/bukkit/craftbukkit/inventory/CraftMetaLeatherArmor	-	#f198974287b3	T-264 P2b: CraftMetaItem 계층이 Paper 처럼 BlockDataMeta 도 구현해야 함 — 그 API 형식이 아직 없다(영역 11 + 4, docs/roadmap/craft-missing-api-types-t264-2026-11-24.md)
+type-missing	org/bukkit/craftbukkit/inventory/CraftMetaMap	-	#f198974287b3	T-264 P2b: CraftMetaItem 계층이 Paper 처럼 BlockDataMeta 도 구현해야 함 — 그 API 형식이 아직 없다(영역 11 + 4, docs/roadmap/craft-missing-api-types-t264-2026-11-24.md)
 type-missing	org/bukkit/craftbukkit/inventory/CraftMetaSkull	-	#f198974287b3	T-264 P2b: CraftMetaItem 계층이 Paper 처럼 BlockDataMeta 도 구현해야 함 — 그 API 형식이 아직 없다(영역 11 + 4, docs/roadmap/craft-missing-api-types-t264-2026-11-24.md)
 type-missing	org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial	-	#9e324518c54a	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern	-	#9e324518c54a	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다

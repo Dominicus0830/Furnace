@@ -78,6 +78,12 @@ public interface Entity {
      */
     CompletableFuture<Optional<Inventory>> container();
 
+    /**
+     * {@link #container} 의 동기판. 그 엔티티를 가진 region 스레드(빌림 구간 포함)에서 부르면 돌려준 Inventory 의 읽기·쓰기가 곧바로 끝난 Future 를 준다
+     * (Bukkit AbstractVillager#getInventory 처럼 동기로 쓸 수 있다). 다른 스레드에서 부른 Inventory 는 그 엔티티의 대기열로 들어간다. 칸이 없는 엔티티면 empty.
+     */
+    default Optional<Inventory> containerNow() { throw new UnsupportedOperationException("containerNow"); }
+
     /** 소유 region 에서 최신 상태를 읽은 새 핸들. 엔티티가 그 region 을 떠났거나 사라졌으면 null 로 완료된다. */
     CompletableFuture<? extends Entity> refresh();
 

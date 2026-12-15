@@ -471,6 +471,26 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         return RegionFuture.wrap(CompletableFuture.completedFuture(Optional.of(new OwnedInventory(host, containerType, containerSize, runner))));
     }
 
+    @Override
+    public Optional<Inventory> containerNow() {
+        if (containerType == null) return Optional.empty();
+        OwnedInventory.Runner runner = new OwnedInventory.Runner() {
+            @Override
+            public <T> CompletableFuture<T> run(Function<OwnedInventory.Slots, T> op) {
+                // 그 엔티티를 가진 스레드면 곧바로(Bukkit 동기 호출자용) — 결과는 끝난 Future, 아니면 엔티티 대기열
+                if (tasks.owner() instanceof Entity e && !e.isRemoved() && isOwnedByCurrentThread()) {
+                    try {
+                        return CompletableFuture.completedFuture(op.apply(slotsOf(e)));
+                    } catch (RuntimeException ex) {
+                        return CompletableFuture.failedFuture(ex);
+                    }
+                }
+                return onEntity(e -> op.apply(slotsOf(e)), null, true);
+            }
+        };
+        return Optional.of(new OwnedInventory(host, containerType, containerSize, runner));
+    }
+
     // ------------------------------------------------------------------ NBT(/data entity 경로)
 
     @Override

@@ -472,6 +472,9 @@ final class Mappings {
                 });
         EventBridge.reg(org.domi.furnace.api.event.server.ServerLoadEvent.class, org.bukkit.event.server.ServerLoadEvent.class,
                 f -> new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP), (f, b) -> {});
+        // 지도 데이터가 처음 올라올 때(Paper ServerLevel#getMapData·setMapData) — 플러그인이 그리기 도구를 붙이는 자리
+        EventBridge.reg(org.domi.furnace.api.event.server.MapInitializeEvent.class, org.bukkit.event.server.MapInitializeEvent.class,
+                f -> new org.bukkit.event.server.MapInitializeEvent(org.bukkit.Bukkit.getMap(f.mapId())), (f, b) -> {});
         // Paper 1.21.1: Commands.sendCommands — 이벤트에는 쓸 수 있는 최상위 이름의 사본(LinkedHashSet)이 가고, 처리기가 뺀 이름이 트리에서 빠진다(더한 이름은 무시).
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class, org.bukkit.event.player.PlayerCommandSendEvent.class,
                 f -> new org.bukkit.event.player.PlayerCommandSendEvent(p(f.player()), new java.util.LinkedHashSet<>(f.commands())),
