@@ -77,6 +77,15 @@ public class AreaEffectCloud extends Entity {
         updateColor();
     }
 
+    /** 기본 물약 이름(minecraft:..., 없으면 null). */
+    public String potion() { return potion; }
+
+    /** 사용자 지정 효과의 복사본. */
+    public List<MobEffectInstance> customEffects() { return new ArrayList<>(effects); }
+
+    /** 사용자 지정 색(없으면 null). */
+    public Integer customColor() { return customColor; }
+
     private boolean contentsEmpty() { return potion == null && effects.isEmpty() && customColor == null; }
 
     /** PotionContents.getAllEffects 의 구름 쪽: 기본 물약 효과는 지속 시간 1/4, 사용자 지정 효과는 그대로. */
@@ -92,7 +101,7 @@ public class AreaEffectCloud extends Entity {
     }
 
     /** PotionContents.getColor: 사용자 지정 색, 없으면 효과 색 평균(효과가 없으면 물 색). 지속 시간과 무관해 1/4 전 효과로 센다. */
-    private int contentsColor() {
+    public int contentsColor() {
         if (customColor != null) return customColor;
         List<MobEffectInstance> all = new ArrayList<>(potion == null ? List.<MobEffectInstance>of() : Potions.effectsOf(potion));
         all.addAll(effects);
