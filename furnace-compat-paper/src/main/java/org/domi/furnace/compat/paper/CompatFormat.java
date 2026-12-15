@@ -105,14 +105,20 @@ public final class CompatFormat implements PluginFormat {
         org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
         org.bukkit.craftbukkit.util.permissions.CraftDefaultPermissions.registerCorePermissions();
         if (createdPlugin && !CustomPermissions.beforePlugins()) CustomPermissions.load(org.bukkit.Bukkit.getServer());
-        if (createdPlugin) fireCommandsEvent(server);
+        if (createdPlugin) fireCommandsEvent(server, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL);
+    }
+
+    /** Paper: 데이터 팩 /reload 가 새 명령 트리를 만든 뒤 일반 플러그인 주인의 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부른다. */
+    @Override
+    public void dataPacksReloaded(org.domi.furnace.api.Furnace server) {
+        if (createdPlugin) fireCommandsEvent(server, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.RELOAD);
     }
 
     /**
-     * Paper MinecraftServer: 플러그인을 다 켠 뒤(도움말 목록·ServerLoadEvent 앞) 일반 플러그인 주인의 LifecycleEvents.COMMANDS 를 INITIAL 로 부른다.
+     * Paper MinecraftServer: 플러그인을 다 켠 뒤(도움말 목록·ServerLoadEvent 앞) 일반 플러그인 주인의 LifecycleEvents.COMMANDS 를 cause(시작 때 INITIAL)로 부른다.
      * 처리기가 없으면 Brigadier 를 건드리지 않는다. Brigadier 묶음이 없으면(플러그인이 Brigadier 를 참조하지 않음) 건너뛰고 알린다.
      */
-    private void fireCommandsEvent(org.domi.furnace.api.Furnace server) {
+    private void fireCommandsEvent(org.domi.furnace.api.Furnace server, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause cause) {
         var type = io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS;
         if (!org.domi.furnace.compat.lifecycle.LifecycleRunner.hasHandlers(type)) return;
         if (!brigadierVisible()) {
@@ -121,7 +127,7 @@ public final class CompatFormat implements PluginFormat {
         }
         try (var ignored = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
             org.domi.furnace.compat.lifecycle.LifecycleRunner.callReloadableRegistrarEvent(type, new org.domi.furnace.compat.command.BrigadierCommands(server),
-                    org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL);
+                    org.bukkit.plugin.Plugin.class, cause);
         }
     }
 

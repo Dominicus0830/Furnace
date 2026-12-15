@@ -263,6 +263,18 @@ public final class PluginBootstrapper {
         }
     }
 
+    /** 데이터 팩 /reload 가 끝난 뒤를 만들어 둔 형식 어댑터에게 알린다. 어댑터 하나가 던져도 나머지는 계속된다. */
+    void dataPacksReloaded(org.domi.furnace.api.Furnace server) {
+        if (!formats.loaded()) return;
+        for (PluginFormat f : formats.get()) {
+            try {
+                f.dataPacksReloaded(server);
+            } catch (Throwable t) {
+                log.warn(Lang.t("plugin.format-reload-failed", f.id()), t);
+            }
+        }
+    }
+
     /** 플러그인 onLoad 직전(true)·월드 전 플러그인을 다 켠 직후(false)를 만들어 둔 형식 어댑터에게 알린다. 어댑터 하나가 던져도 나머지는 계속된다. */
     void worldsPhase(org.domi.furnace.api.Furnace server, boolean beforeLoad) {
         if (!formats.loaded()) return;

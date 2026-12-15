@@ -159,6 +159,19 @@ class PaperLifecycleCommandsTest {
         return out;
     }
 
+    /** Paper: 데이터 팩 /reload 뒤 COMMANDS 를 RELOAD 원인으로 다시 부른다. 플러그인 명령은 그대로 쓸 수 있다. */
+    @Test
+    void dataPackReloadFiresCommandsAgainWithReloadCause() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            assertTrue(CommandProbe.LOG.contains("h:main:INITIAL"), CommandProbe.LOG.toString());
+            CommandProbe.LOG.clear();
+            server.onGlobal(() -> { ((org.domi.furnace.server.plugin.PluginHost) server.api()).pluginsImpl().dataPacksReloaded(); return null; });
+            assertTrue(CommandProbe.LOG.contains("h:main:RELOAD"), CommandProbe.LOG.toString());
+            assertFalse(CommandProbe.LOG.contains("h:main:INITIAL"));
+            assertTrue(lines(server, "calc add 2 3").toString().contains("sum=5"), lines(server, "calc add 2 3").toString());
+        }
+    }
+
     @Test
     void commandsEventRunsHandlersInPaperOrderAndSurvivesAThrowingHandler() throws Exception {
         try (FurnaceTestServer server = start()) {
