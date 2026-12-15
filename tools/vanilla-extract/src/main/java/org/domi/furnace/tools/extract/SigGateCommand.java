@@ -61,6 +61,21 @@ final class SigGateCommand {
             System.out.println("[서명 관문] 기준선 " + diffs.size() + "줄 씀 → " + o.sigBaseline);
             return true;
         }
+        if (o.sigBaselinePrune) {   // 러너 관문: 이제 같아진(낡은) 줄만 지운다. 새 차이는 이유 없이 넣지 않는다(그대로 관문이 실패한다)
+            List<String> stale = judge(diffs, baseline).stale();
+            if (!stale.isEmpty()) {
+                List<String> keep = new ArrayList<>();
+                for (String line : Files.readAllLines(o.sigBaseline, StandardCharsets.UTF_8)) {
+                    String[] f = line.split("\t", -1);
+                    boolean drop = !line.isBlank() && !line.startsWith("#") && f.length >= 4 && stale.contains(String.join("\t", f[0], f[1], f[2], f[3]));
+                    if (!drop) keep.add(line);
+                }
+                Files.writeString(o.sigBaseline, String.join("\n", keep) + "\n", StandardCharsets.UTF_8);
+            }
+            for (String k : stale) System.out.println("  낡은 기준선 지움  " + k.replace('\t', ' '));
+            System.out.println("[서명 관문] 낡은 기준선 " + stale.size() + "줄 지움");
+            return true;
+        }
         Result r = judge(diffs, baseline);
         String md = render(shim, diffs, info, r);
         if (o.sigReport != null) {

@@ -69,6 +69,7 @@ tasks.named<JavaExec>("run") {
     (findProperty("sigShims") as String?)?.let { a += listOf("--sig-shims", it) }
     (findProperty("sigBaseline") as String?)?.let { a += listOf("--sig-baseline", it) }
     (findProperty("sigBaselineWrite") as String?)?.let { if (it != "false") a += "--sig-baseline-write" }
+    (findProperty("sigBaselinePrune") as String?)?.let { if (it != "false") a += "--sig-baseline-prune" }   // 러너 관문: 낡은 줄만 지운다
     (findProperty("sigReport") as String?)?.let { a += listOf("--sig-report", it) }
     // 패킷 코덱 추출기(-Pmode=packet-layout): -PlayoutInstall=true 는 중립 잠금 파일을 저장소에 쓰고, -PlayoutVerify=true 는 커밋된 것과 견준다
     (findProperty("layoutInstall") as String?)?.let { if (it != "false") a += "--layout-install" }
