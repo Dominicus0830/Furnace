@@ -1,0 +1,34 @@
+package io.papermc.paper.registry;
+
+import net.kyori.adventure.key.Keyed;
+import org.jetbrains.annotations.ApiStatus;
+
+/**
+ * Paper API: 레지스트리의 키. 호환 계층에 값 형식이 있는 레지스트리만 상수로 둔다 — 없는 것(구조물·피해 형식·악기·메뉴 …)은 상수 자체가 없어
+ * 그 필드를 읽는 플러그인은 NoSuchFieldError 로 그 자리에서 멈춘다(엉뚱한 키를 주지 않는다).
+ */
+@ApiStatus.Experimental
+@ApiStatus.NonExtendable
+public sealed interface RegistryKey<T> extends Keyed permits RegistryKeyImpl {
+
+    RegistryKey<org.bukkit.GameEvent> GAME_EVENT = RegistryKeyImpl.create("game_event");
+    RegistryKey<org.bukkit.potion.PotionEffectType> MOB_EFFECT = RegistryKeyImpl.create("mob_effect");
+    RegistryKey<org.bukkit.block.BlockType> BLOCK = RegistryKeyImpl.create("block");
+    RegistryKey<org.bukkit.inventory.ItemType> ITEM = RegistryKeyImpl.create("item");
+    RegistryKey<org.bukkit.entity.Cat.Type> CAT_VARIANT = RegistryKeyImpl.create("cat_variant");
+    RegistryKey<org.bukkit.entity.Villager.Profession> VILLAGER_PROFESSION = RegistryKeyImpl.create("villager_profession");
+    RegistryKey<org.bukkit.entity.Villager.Type> VILLAGER_TYPE = RegistryKeyImpl.create("villager_type");
+    RegistryKey<org.bukkit.block.Biome> BIOME = RegistryKeyImpl.create("worldgen/biome");
+    RegistryKey<org.bukkit.inventory.meta.trim.TrimMaterial> TRIM_MATERIAL = RegistryKeyImpl.create("trim_material");
+    RegistryKey<org.bukkit.inventory.meta.trim.TrimPattern> TRIM_PATTERN = RegistryKeyImpl.create("trim_pattern");
+    RegistryKey<org.bukkit.entity.Wolf.Variant> WOLF_VARIANT = RegistryKeyImpl.create("wolf_variant");
+    RegistryKey<org.bukkit.enchantments.Enchantment> ENCHANTMENT = RegistryKeyImpl.create("enchantment");
+    RegistryKey<org.bukkit.block.banner.PatternType> BANNER_PATTERN = RegistryKeyImpl.create("banner_pattern");
+    RegistryKey<org.bukkit.Art> PAINTING_VARIANT = RegistryKeyImpl.create("painting_variant");
+    RegistryKey<org.bukkit.attribute.Attribute> ATTRIBUTE = RegistryKeyImpl.create("attribute");
+    RegistryKey<org.bukkit.entity.EntityType> ENTITY_TYPE = RegistryKeyImpl.create("entity_type");
+    RegistryKey<org.bukkit.Particle> PARTICLE_TYPE = RegistryKeyImpl.create("particle_type");
+    RegistryKey<org.bukkit.potion.PotionType> POTION = RegistryKeyImpl.create("potion");
+    RegistryKey<org.bukkit.Sound> SOUND_EVENT = RegistryKeyImpl.create("sound_event");
+    RegistryKey<org.bukkit.Fluid> FLUID = RegistryKeyImpl.create("fluid");
+}

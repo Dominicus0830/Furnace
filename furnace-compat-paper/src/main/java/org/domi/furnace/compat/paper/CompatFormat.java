@@ -267,7 +267,16 @@ public final class CompatFormat implements PluginFormat {
         }
         if (list.isEmpty()) return Set.of();
         bootstrapped = true;
-        return bootstraps.bootstrap(list, pluginsDir);
+        Set<String> failed = bootstraps.bootstrap(list, pluginsDir);
+        // Paper: 부트스트래퍼가 다 돈 뒤 내장 레지스트리를 채우며 게임 이벤트 사건을 부른다
+        org.domi.furnace.compat.lifecycle.PaperRegistryEditor.INSTANCE.fireGameEvents();
+        return failed;
+    }
+
+    /** 레지스트리·태그 고치기 걸이(Paper 의 LifecycleEvents.TAGS·RegistryEvents): 부트스트래퍼가 처리기를 건 뒤에만 서버가 부른다. */
+    @Override
+    public org.domi.furnace.api.registry.RegistryEditor registryEditor() {
+        return bootstrapped ? org.domi.furnace.compat.lifecycle.PaperRegistryEditor.INSTANCE : null;
     }
 
     /** 이름이 같은 jar 가 둘일 때(부트스트랩이 하나를 버린다) 버려진 쪽 설명이 덮어쓰지 않게 main 클래스까지 키로 쓴다. */

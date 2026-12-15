@@ -185,4 +185,10 @@ public interface PluginFormat {
      * @return 부트스트랩이 실패해 불러오지 않을 플러그인 이름들(없으면 빈 집합)
      */
     default java.util.Set<String> bootstrapPlugins(java.util.List<BootstrapEntry> entries, java.nio.file.Path pluginsDir) { return java.util.Set.of(); }
+
+    /**
+     * 레지스트리·태그를 읽는 동안 끼어들 걸이(Paper 의 LifecycleEvents.TAGS·RegistryEvents 자리). 없으면 null(기본). 서버는 데이터를 읽을 때마다
+     * 이 값을 다시 묻고, 부트스트랩이 끝난 뒤에만 부른다.
+     */
+    default org.domi.furnace.api.registry.RegistryEditor registryEditor() { return null; }
 }

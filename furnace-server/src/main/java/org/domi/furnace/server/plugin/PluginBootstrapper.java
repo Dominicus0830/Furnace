@@ -1008,6 +1008,20 @@ public final class PluginBootstrapper {
 
     // ------------------------------------------------------------------ 게임 레지스트리 훅
 
+    /** 만들어 둔 형식 어댑터 중 레지스트리·태그 고치기 걸이를 가진 것(없으면 null). 어댑터가 둘 이상이면 먼저 만든 것만 쓴다. */
+    public org.domi.furnace.api.registry.RegistryEditor registryEditor() {
+        if (formats == null || !formats.loaded()) return null;
+        for (PluginFormat f : formats.get()) {
+            try {
+                var e = f.registryEditor();
+                if (e != null) return e;
+            } catch (Throwable t) {
+                log.warn(Lang.t("plugin.format-registry-editor-failed", f.id()), t);
+            }
+        }
+        return null;
+    }
+
     /** collectGameRegistries 가 훅을 돌릴 때 플러그인이 더한 데이터 주도 항목(아직 돌지 않았으면 빈 목록). */
     public List<org.domi.furnace.server.data.DynamicRegistries.Contribution> gameRegistryEntries() { return List.copyOf(dataEntries); }
 
@@ -1016,7 +1030,7 @@ public final class PluginBootstrapper {
 
     /** 데이터 팩 매니저에 넘길 플러그인 훅 묶음. */
     public org.domi.furnace.server.data.DataPackManager.PluginHooks dataPackHooks() {
-        return new org.domi.furnace.server.data.DataPackManager.PluginHooks(this::discoverPacks, this::gameRegistryEntries, this::tagAdditions);
+        return new org.domi.furnace.server.data.DataPackManager.PluginHooks(this::discoverPacks, this::gameRegistryEntries, this::tagAdditions, this::registryEditor);
     }
 
     private record Datapacks(PluginDescription d, Path jar, List<PackRepository.JarPack> out) implements DatapackRegistrar {

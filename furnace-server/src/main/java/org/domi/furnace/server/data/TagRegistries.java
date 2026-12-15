@@ -62,9 +62,12 @@ public final class TagRegistries {
     }
 
     /** 켜진 팩들의 태그 전부(레지스트리 → 태그 → 숫자 id 배열). */
-    public Map<String, Map<String, int[]>> loadAll(ResourceManager rm) {
+    public Map<String, Map<String, int[]>> loadAll(ResourceManager rm) { return loadAll(rm, null, true); }
+
+    /** 위와 같고, 형식 어댑터(editor, 없으면 null)가 태그를 고칠 수 있다. initial: 서버 시작 때 처음 읽는가(아니면 /reload). */
+    public Map<String, Map<String, int[]>> loadAll(ResourceManager rm, org.domi.furnace.api.registry.RegistryEditor editor, boolean initial) {
         Map<String, Map<String, int[]>> out = new LinkedHashMap<>();
-        for (String reg : SYNCED) out.put(reg, TagLoader.load(rm, reg, e -> id(reg, e)));
+        for (String reg : SYNCED) out.put(reg, TagLoader.load(rm, reg, e -> id(reg, e), names(reg), editor, initial));
         return out;
     }
 }

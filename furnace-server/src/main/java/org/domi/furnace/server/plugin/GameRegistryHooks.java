@@ -120,51 +120,8 @@ final class GameRegistryHooks {
         return a;
     }
 
-    static JsonObject enchantmentJson(EnchantmentDefinition e) {
-        JsonObject o = new JsonObject();
-        o.addProperty("anvil_cost", e.anvilCost());
-        o.add("description", JsonParser.parseString(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().serialize(e.description())));
-        if (!e.exclusiveSet().isEmpty()) o.add("exclusive_set", holderSet(e.exclusiveSet()));
-        o.add("max_cost", cost(e.maxCost()));
-        o.addProperty("max_level", e.maxLevel());
-        o.add("min_cost", cost(e.minCost()));
-        if (e.primaryItems() != null) o.add("primary_items", holderSet(e.primaryItems()));
-        JsonArray slots = new JsonArray();
-        e.slots().forEach(slots::add);
-        o.add("slots", slots);
-        o.add("supported_items", holderSet(e.supportedItems()));
-        o.addProperty("weight", e.weight());
-        return o;
-    }
+    static JsonObject enchantmentJson(EnchantmentDefinition e) { return org.domi.furnace.server.data.EnchantmentCodec.json(e); }
 
     /** {@link #enchantmentJson} 의 반대: 데이터 팩·플러그인 정의 JSON(효과는 버림) → 정의. 묶음은 적힌 꼴 그대로(태그면 "#…" 하나). */
-    static EnchantmentDefinition enchantmentDefinition(JsonObject o) {
-        var description = org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(o.get("description").toString());
-        List<String> slots = new ArrayList<>();
-        for (JsonElement e : o.getAsJsonArray("slots")) slots.add(e.getAsString());
-        return new EnchantmentDefinition(description, holderSet(o.get("supported_items")),
-                o.has("primary_items") ? holderSet(o.get("primary_items")) : null,
-                o.has("exclusive_set") ? holderSet(o.get("exclusive_set")) : List.of(),
-                o.get("weight").getAsInt(), o.get("max_level").getAsInt(), cost(o.getAsJsonObject("min_cost")), cost(o.getAsJsonObject("max_cost")),
-                o.get("anvil_cost").getAsInt(), slots);
-    }
-
-    /** 바닐라 HolderSet 꼴(문자열 하나 또는 id 목록) → 문자열 목록. */
-    private static List<String> holderSet(JsonElement e) {
-        if (e.isJsonPrimitive()) return List.of(e.getAsString());
-        List<String> out = new ArrayList<>();
-        for (JsonElement x : e.getAsJsonArray()) out.add(x.getAsString());
-        return out;
-    }
-
-    private static EnchantmentDefinition.Cost cost(JsonObject o) {
-        return new EnchantmentDefinition.Cost(o.get("base").getAsInt(), o.get("per_level_above_first").getAsInt());
-    }
-
-    private static JsonObject cost(EnchantmentDefinition.Cost c) {
-        JsonObject o = new JsonObject();
-        o.addProperty("base", c.base());
-        o.addProperty("per_level_above_first", c.perLevelAboveFirst());
-        return o;
-    }
+    static EnchantmentDefinition enchantmentDefinition(JsonObject o) { return org.domi.furnace.server.data.EnchantmentCodec.definition(o); }
 }

@@ -75,6 +75,12 @@ public final class DynamicRegistries {
 
     /** base(내장 목록)에서 데이터 주도 레지스트리를 rm·플러그인 항목으로 다시 만든다. */
     public static DynamicRegistries load(RegistrySet base, ResourceManager rm, List<Contribution> contributions) {
+        return load(base, rm, contributions, null);
+    }
+
+    /** 위와 같고, 형식 어댑터(editor, 없으면 null)가 마법부여 항목을 고치거나 더할 수 있다(Paper RegistryEvents.ENCHANTMENT). */
+    public static DynamicRegistries load(RegistrySet base, ResourceManager rm, List<Contribution> contributions,
+                                         org.domi.furnace.api.registry.RegistryEditor editor) {
         RegistrySet set = base;
         Map<String, Map<String, JsonObject>> defs = new HashMap<>();
         Map<String, Map<String, String>> sources = new HashMap<>();
@@ -113,6 +119,7 @@ public final class DynamicRegistries {
                     entries.put(id, new Def(json.getAsJsonObject(), PackRepository.VANILLA.equals(pack), pack));
                 }
             }
+            if (editor != null && registry.equals("minecraft:enchantment") && wantsEnchantments(editor)) editEnchantments(entries, editor);
             // 내장 목록(바닐라 core 팩)은 늘 있다 — 바닐라 데이터를 읽지 못하고 돌 때(시험 등)도 번호가 클라와 맞게 정의 없이 넣는다
             for (String b : base.entries(registry)) entries.putIfAbsent(ResourceId.parse(b), new Def(null, true, null));
             List<String> ids = new ArrayList<>(entries.size());
@@ -131,6 +138,63 @@ public final class DynamicRegistries {
             sources.put(registry, Collections.unmodifiableMap(src));
         }
         return new DynamicRegistries(set, defs, sources);
+    }
+
+    private static final String EDITOR_SOURCE = "plugin:paper-registry-events";
+
+    private static boolean wantsEnchantments(org.domi.furnace.api.registry.RegistryEditor editor) {
+        try {
+            return editor.wantsEnchantments();
+        } catch (RuntimeException e) {
+            log.error("A registry editor failed to answer for minecraft:enchantment", e);
+            return false;
+        }
+    }
+
+    /**
+     * Paper registerWithListeners / runFreezeListeners: 항목마다 추가 사건(정의를 바꿔 돌려주면 대체)을, 다 읽은 뒤 고정 사건(항목 더하기)을 부른다.
+     * 정의를 읽을 수 없는 항목(바닐라 데이터를 못 구한 환경의 내장 항목)은 사건을 건너뛴다. 어댑터가 던지면 오류를 남기고 그 항목은 그대로 둔다.
+     */
+    private static void editEnchantments(Map<ResourceId, Def> entries, org.domi.furnace.api.registry.RegistryEditor editor) {
+        for (var e : new ArrayList<>(entries.entrySet())) {
+            Def d = e.getValue();
+            if (d.json() == null) continue;
+            applyEnchantmentEdit(entries, e.getKey(), d, editor);
+        }
+        try {
+            editor.enchantmentsFreeze(new org.domi.furnace.api.registry.RegistryEditor.EnchantmentAdder() {
+                @Override
+                public void add(String key, org.domi.furnace.api.registry.EnchantmentDefinition definition) {
+                    ResourceId id = ResourceId.tryParse(key);
+                    if (id == null) throw new IllegalArgumentException("invalid key (namespace:path): " + key);
+                    if (entries.containsKey(id)) throw new IllegalArgumentException("Tried to register a duplicate key: " + id);
+                    Def added = new Def(EnchantmentCodec.json(definition), false, EDITOR_SOURCE);
+                    entries.put(id, added);
+                    applyEnchantmentEdit(entries, id, added, editor);
+                }
+
+                @Override
+                public boolean contains(String key) {
+                    ResourceId id = ResourceId.tryParse(key);
+                    return id != null && entries.containsKey(id);
+                }
+            });
+        } catch (RuntimeException e) {
+            log.error("A registry editor failed while freezing minecraft:enchantment", e);
+        }
+    }
+
+    private static void applyEnchantmentEdit(Map<ResourceId, Def> entries, ResourceId id, Def d, org.domi.furnace.api.registry.RegistryEditor editor) {
+        try {
+            var old = EnchantmentCodec.definition(d.json());
+            var edited = editor.enchantmentAdded(id.toString(), old);
+            if (edited == null || edited.equals(old)) return;
+            JsonObject merged = d.json().deepCopy();   // 효과(effects) 같은 다루지 않는 필드는 그대로 둔다
+            for (var f : EnchantmentCodec.json(edited).entrySet()) merged.add(f.getKey(), f.getValue());
+            entries.put(id, new Def(merged, false, EDITOR_SOURCE));
+        } catch (RuntimeException e) {
+            log.error("A registry editor failed on the enchantment {}; it stays as defined", id, e);
+        }
     }
 
     public RegistrySet registries() { return registries; }
