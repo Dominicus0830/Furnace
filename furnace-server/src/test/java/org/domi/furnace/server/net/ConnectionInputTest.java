@@ -618,9 +618,9 @@ class ConnectionInputTest {
         RegionPos rp = new RegionPos(0, 0);
         sched.region(rp).execute(() -> world.regionAt(rp).placeBlock(2, -60, 2, tableState)).get();
         drainOutbound();
-        java.lang.reflect.Method m = ConnectionHandler.class.getDeclaredMethod("openCraftingTable", int.class, int.class, int.class);
+        java.lang.reflect.Method m = ConnectionHandler.class.getDeclaredMethod("openCraftingTable", int.class, int.class, int.class, boolean.class);
         m.setAccessible(true);
-        m.invoke(handler, 2, -60, 2);
+        m.invoke(handler, 2, -60, 2, false);
         awaitOpen("제작대 창 열림", 2, 2);
         List<int[]> opened = drainOutbound();
         assertEquals(1, count(opened, 0x33), "open_screen 한 번");
@@ -696,9 +696,9 @@ class ConnectionInputTest {
         RegionPos rp = new RegionPos(0, 0);
         sched.region(rp).execute(() -> world.regionAt(rp).placeBlock(2, -60, 2, reg.stateIdOrAir("minecraft:stonecutter", Map.of("facing", "north")))).get();
         drainOutbound();
-        java.lang.reflect.Method m = ConnectionHandler.class.getDeclaredMethod("openStonecutter", int.class, int.class, int.class);
+        java.lang.reflect.Method m = ConnectionHandler.class.getDeclaredMethod("openStonecutter", int.class, int.class, int.class, boolean.class);
         m.setAccessible(true);
-        m.invoke(handler, 2, -60, 2);
+        m.invoke(handler, 2, -60, 2, false);
         awaitOpen("석재 절단기 창 열림", 2, 2);
         var menu = p.containerMenu();
         assertEquals("minecraft:stonecutter", menu.menuType());
@@ -714,9 +714,9 @@ class ConnectionInputTest {
         RegionPos rp = new RegionPos(0, 0);
         sched.region(rp).execute(() -> world.regionAt(rp).placeBlock(2, -60, 2, reg.stateIdOrAir("minecraft:anvil", Map.of("facing", "north")))).get();
         drainOutbound();
-        java.lang.reflect.Method m = ConnectionHandler.class.getDeclaredMethod("openAnvil", int.class, int.class, int.class);
+        java.lang.reflect.Method m = ConnectionHandler.class.getDeclaredMethod("openAnvil", int.class, int.class, int.class, boolean.class);
         m.setAccessible(true);
-        m.invoke(handler, 2, -60, 2);
+        m.invoke(handler, 2, -60, 2, false);
         awaitOpen("모루 창 열림", 2, 2);
         var menu = (org.domi.furnace.server.menu.AnvilMenu) p.containerMenu();
         menu.getSlot(0).set(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:iron_sword"), 1));
