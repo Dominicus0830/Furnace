@@ -228,6 +228,10 @@ class EventBridgeTest {
                     new org.domi.furnace.api.world.BlockSnapshot(w, bp, stoneData), "up"));
             // 명령 트리 전송·자동완성
             fire.put(org.bukkit.event.player.PlayerCommandSendEvent.class, () -> new org.domi.furnace.api.event.player.PlayerCommandSendEvent(p, List.of("list", "say")));
+            fire.put(com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent.class,
+                    () -> new org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent(p, false, org.domi.furnace.api.command.ClientCommandNode.root(), false));
+            fire.put(com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.class, () -> new org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent(p, false, "/li", 1, 3,
+                    List.of(new org.domi.furnace.api.command.CommandBuilder.Suggestion(1, 3, "list", null, false))));
             fire.put(com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.class, () -> new org.domi.furnace.api.event.server.AsyncTabCompleteEvent(p, "/li", true));
             // EntityChangeBlock(T-040b)
             fire.put(org.bukkit.event.entity.EntityChangeBlockEvent.class, () -> new org.domi.furnace.api.event.entity.EntityChangeBlockEvent(pig, w, bp,
