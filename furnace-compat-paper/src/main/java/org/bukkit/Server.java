@@ -349,6 +349,22 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     int getAmbientSpawnLimit();
 
+    /** Paper: 밴 목록(이 종류 밴 목록은 목록만 고치고 접속 중인 사람은 내보내지 않는다). */
+    @Deprecated
+    <T extends BanList<?>> T getBanList(BanList.Type type);
+
+    /** Paper: 형으로 고르는 밴 목록. */
+    <B extends BanList<E>, E> B getBanList(io.papermc.paper.ban.BanListType<B> type);
+
+    /** Paper: IP 를 밴한다(목록에만 쓴다). */
+    void banIP(String address);
+
+    void banIP(java.net.InetAddress address);
+
+    void unbanIP(String address);
+
+    void unbanIP(java.net.InetAddress address);
+
     /** Paper: 밴된 플레이어(banned-players.json). */
     java.util.Set<org.bukkit.OfflinePlayer> getBannedPlayers();
 

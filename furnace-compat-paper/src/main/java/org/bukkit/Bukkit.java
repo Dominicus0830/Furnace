@@ -198,6 +198,19 @@ public final class Bukkit {
 
     public static boolean isHardcore() { return s().isHardcore(); }
 
+    public static void banIP(String address) { s().banIP(address); }
+
+    public static void banIP(java.net.InetAddress address) { s().banIP(address); }
+
+    public static void unbanIP(String address) { s().unbanIP(address); }
+
+    public static void unbanIP(java.net.InetAddress address) { s().unbanIP(address); }
+
+    @Deprecated(since = "1.20.4")
+    public static <T extends BanList<?>> T getBanList(BanList.Type type) { return s().getBanList(type); }
+
+    public static <B extends BanList<E>, E> B getBanList(io.papermc.paper.ban.BanListType<B> type) { return s().getBanList(type); }
+
     public static java.util.Set<OfflinePlayer> getBannedPlayers() { return s().getBannedPlayers(); }
 
     public static java.util.Set<String> getIPBans() { return s().getIPBans(); }

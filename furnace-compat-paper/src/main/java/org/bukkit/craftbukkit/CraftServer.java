@@ -864,6 +864,48 @@ public final class CraftServer implements Server {
     @Override
     public int getAmbientSpawnLimit() { return 15; }
 
+    private final org.bukkit.craftbukkit.ban.CraftProfileBanList profileBanList = new org.bukkit.craftbukkit.ban.CraftProfileBanList();
+    private final org.bukkit.craftbukkit.ban.CraftIpBanList ipBanList = new org.bukkit.craftbukkit.ban.CraftIpBanList();
+
+    @Override
+    @Deprecated
+    @SuppressWarnings("unchecked")
+    public <T extends org.bukkit.BanList<?>> T getBanList(org.bukkit.BanList.Type type) {
+        com.google.common.base.Preconditions.checkArgument(type != null, "BanList.Type cannot be null");
+        return (T) (type == org.bukkit.BanList.Type.IP ? ipBanList : profileBanList);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <B extends org.bukkit.BanList<E>, E> B getBanList(io.papermc.paper.ban.BanListType<B> type) {
+        com.google.common.base.Preconditions.checkArgument(type != null, "BanListType cannot be null");
+        return (B) (type == io.papermc.paper.ban.BanListType.IP ? ipBanList : profileBanList);
+    }
+
+    @Override
+    public void banIP(String address) {
+        com.google.common.base.Preconditions.checkArgument(address != null && !address.isBlank(), "Address cannot be null or blank.");
+        ipBanList.addBan(address, null, (java.util.Date) null, null);
+    }
+
+    @Override
+    public void banIP(java.net.InetAddress address) {
+        com.google.common.base.Preconditions.checkArgument(address != null, "Address cannot be null.");
+        ipBanList.addBan(address, null, (java.util.Date) null, null);
+    }
+
+    @Override
+    public void unbanIP(String address) {
+        com.google.common.base.Preconditions.checkArgument(address != null && !address.isBlank(), "Address cannot be null or blank.");
+        ipBanList.pardon(address);
+    }
+
+    @Override
+    public void unbanIP(java.net.InetAddress address) {
+        com.google.common.base.Preconditions.checkArgument(address != null, "Address cannot be null.");
+        ipBanList.pardon(address);
+    }
+
     @Override
     public java.util.Set<org.bukkit.OfflinePlayer> getBannedPlayers() {
         java.util.Set<org.bukkit.OfflinePlayer> out = new java.util.HashSet<>();
