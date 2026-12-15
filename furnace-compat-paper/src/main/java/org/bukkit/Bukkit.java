@@ -350,4 +350,11 @@ public final class Bukkit {
 
     @NotNull
     public static java.util.Iterator<org.bukkit.advancement.Advancement> advancementIterator() { return s().advancementIterator(); }
+
+    @Deprecated
+    @Nullable
+    public static org.bukkit.map.MapView getMap(int id) { return s().getMap(id); }
+
+    @NotNull
+    public static org.bukkit.map.MapView createMap(@NotNull World world) { return s().createMap(world); }
 }

@@ -9,19 +9,19 @@ import org.domi.furnace.api.internal.ChunkInternals;
 /**
  * 지도 저장 데이터(Mojang 이름 shim). 서버 지도({@code MapStore})의 **살아 있는 보기**다: {@link #colors} 는 서버 지도가 쓰는 배열 그 자체라 쓰면 바로 서버 지도가 바뀌고
  * (바닐라와 같다 — 플러그인이 공개 배열에 직접 그린다), 직접 고친 칸은 {@link #setColorsDirty}로 알려 저장 대상에 올리고 지도를 든 플레이어에게 보낸다.
- * 중심·차원·배율·추적·잠금은 만들 때 정해진 값이다(바닐라도 final). 표시·깃발·추적 목록은 없다(없는 멤버 — 호출 위치에서 실패).
+ * 중심·차원·배율·추적·잠금은 Paper 처럼 MapView 가 바꿀 수 있다(서버 지도에도 반영). 표시·깃발·추적 목록은 없다(없는 멤버 — 호출 위치에서 실패).
  * <p>{@link #createFresh} 로 만든 지도는 아직 서버에 없는(번호 없는) 객체이고 {@code Level#setMapData} 로 서버에 둔 뒤 같은 배열을 공유한다.
  * {@code Level#getMapData} 는 부를 때마다 새 보기 객체를 주므로(같은 번호여도 객체가 다르다) 객체 동일성 비교는 하지 않는다.
  */
 public class MapItemSavedData {
 
-    public final int centerX;
-    public final int centerZ;
-    public final ResourceKey<Level> dimension;
-    public final byte scale;
-    public final boolean trackingPosition;
-    public final boolean unlimitedTracking;
-    public final boolean locked;
+    public int centerX;
+    public int centerZ;
+    public ResourceKey<Level> dimension;
+    public byte scale;
+    public boolean trackingPosition;
+    public boolean unlimitedTracking;
+    public boolean locked;
     /** 바닐라 공개 필드: 128*128 색 바이트(서버 지도의 배열 그대로). */
     public byte[] colors;
     /** CraftBukkit 이 더한 필드. */
@@ -40,7 +40,7 @@ public class MapItemSavedData {
         this.unlimitedTracking = unlimited;
         this.locked = locked;
         this.colors = colors;
-        this.mapView = new CraftMapView(id);
+        this.mapView = new CraftMapView(this);
     }
 
     private static ResourceKey<Level> dimensionOf(String name) {
@@ -85,10 +85,17 @@ public class MapItemSavedData {
         return new ChunkInternals.MapInfo(centerX, centerZ, dimension.location().toString(), scale, trackingPosition, unlimitedTracking, locked);
     }
 
+    /** 호환 모듈 전용 — 서버 지도의 번호(아직 서버에 없으면 -1). */
+    public int furnaceId() { return furnaceId; }
+
+    /** 호환 모듈 전용 — 차원을 이름(minecraft:overworld)으로 바꾼다(MapView.setWorld). */
+    public void furnaceSetDimension(String name) { this.dimension = dimensionOf(name); }
+
     /** 호환 모듈 전용 — 서버에 둔 뒤 그 번호에 붙는다(이후 직접 고친 칸을 서버에 알린다). */
     public void furnaceAttach(int id) {
         this.furnaceId = id;
         VIEWS.put(id, this);
+        mapView.furnaceSyncRenderer();   // 서버에 두기 전에 플러그인이 더한 그리기 도구를 서버에 알린다
     }
 
     /** 바닐라 setColor: 칸 하나를 쓰고 바뀐 칸으로 알린다(0 <= x, y < 128). */

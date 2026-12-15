@@ -1077,4 +1077,21 @@ public final class CraftServer implements Server {
         return com.google.common.collect.Iterators.unmodifiableIterator(com.google.common.collect.Iterators.transform(
                 Compat.furnace().advancements().keys().iterator(), key -> org.bukkit.craftbukkit.advancement.CraftAdvancement.of(key)));
     }
+
+    @Override
+    @Deprecated
+    public org.bukkit.craftbukkit.map.CraftMapView getMap(int id) {
+        var info = org.domi.furnace.compat.nms.NmsChunks.bridge().mapInfo(id);
+        if (info == null) return null;
+        var data = net.minecraft.world.level.saveddata.maps.MapItemSavedData.furnaceOf(id, info);
+        return data == null ? null : data.mapView;
+    }
+
+    @Override
+    public org.bukkit.craftbukkit.map.CraftMapView createMap(org.bukkit.World world) {
+        com.google.common.base.Preconditions.checkArgument(world != null, "World cannot be null");
+        var spawn = world.getSpawnLocation();
+        int id = org.domi.furnace.compat.nms.NmsChunks.bridge().mapCreate(world.getKey().toString(), spawn.getBlockX(), spawn.getBlockZ(), (byte) 3, false, false);
+        return getMap(id);
+    }
 }

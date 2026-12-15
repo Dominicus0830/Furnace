@@ -1463,4 +1463,20 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         com.google.common.base.Preconditions.checkState(progress != null, "advancement %s has no progress for %s", craft.key(), getName());
         return new org.bukkit.craftbukkit.advancement.CraftAdvancementProgress(craft, handle, progress);
     }
+
+    @Override
+    public void sendMap(org.bukkit.map.MapView map) {
+        if (!handle.isOnline()) return;
+        var data = ((org.bukkit.craftbukkit.map.CraftMapView) map).render(this);
+        // Paper sendMap 은 표식 설명을 문자열 caption 으로 읽는다(getCaption)
+        var cursors = new java.util.ArrayList<org.domi.furnace.api.internal.ChunkInternals.MapCursorInfo>();
+        for (var c : data.cursors) {
+            if (!c.isVisible()) continue;
+            String caption = c.getCaption();
+            cursors.add(new org.domi.furnace.api.internal.ChunkInternals.MapCursorInfo(org.bukkit.craftbukkit.map.CraftMapCursor.CraftType.toName(c.getType()),
+                    c.getX(), c.getY(), c.getDirection(), caption == null ? null : org.domi.furnace.api.text.Text.text(caption)));
+        }
+        org.domi.furnace.compat.nms.NmsChunks.bridge().mapSend(handle, map.getId(), map.getScale().getValue(), map.isLocked(),
+                new org.domi.furnace.api.internal.ChunkInternals.MapRender(data.buffer, cursors));
+    }
 }
