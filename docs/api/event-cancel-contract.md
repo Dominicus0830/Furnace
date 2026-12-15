@@ -122,6 +122,7 @@
 | `ServerCommandEvent` | `SERVER_DRIVEN` | - | 콘솔 명령 실행 |
 | `RemoteServerCommandEvent` | `SERVER_DRIVEN` | - | RCON 명령 실행(취소면 빈 응답) |
 | `AsyncTabCompleteEvent` | `SERVER_DRIVEN` | - | 자동완성 응답(취소·후보 없는 handled 면 응답 없음, 콘솔은 명령 트리 후보만) |
+| `AsyncPlayerSendSuggestionsEvent` | `SERVER_DRIVEN` | - | 후보를 만든 뒤 보내기 직전(취소면 응답 없음, 후보가 비면 취소된 채로 불린다) |
 
 ## 5. 알려진 한계
 
