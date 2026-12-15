@@ -1679,9 +1679,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         send(ctx, new SetDefaultSpawnPosition(defaultSpawn.x(), defaultSpawn.y(), defaultSpawn.z(), defaultSpawn.yaw()));
         if (coreJ != null && coreJ.clock().isRaining() && loginWorld.dimensionType().hasSkyLight()) {
-            send(ctx, new GameEvent(GameEvent.START_RAINING, 0f));
-            send(ctx, new GameEvent(GameEvent.RAIN_LEVEL_CHANGE, coreJ.clock().rainLevel()));
-            send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, coreJ.clock().thunderLevel()));
+            if (player != null && player.playerWeather() != null) {   // Paper sendLevelInfo: 플레이어 날씨가 있으면 월드 비 패킷 대신 그 쪽 값
+                player.updatePluginWeather(-coreJ.clock().rainLevel(), coreJ.clock().rainLevel(), -coreJ.clock().thunderLevel(), coreJ.clock().thunderLevel());
+            } else {
+                send(ctx, new GameEvent(GameEvent.START_RAINING, 0f));
+                send(ctx, new GameEvent(GameEvent.RAIN_LEVEL_CHANGE, coreJ.clock().rainLevel()));
+                send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, coreJ.clock().thunderLevel()));
+            }
         }
         send(ctx, new GameEvent(GameEvent.START_WAITING_FOR_CHUNKS, 0f));
         send(ctx, new org.domi.furnace.server.net.protocol.play.TickingState(loginWorld.tickState().rate(), loginWorld.tickState().frozen()));
@@ -3945,9 +3949,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         SpawnPoint spawn = level.defaultSpawn();
         send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
         if (core != null && core.clock().isRaining() && level.dimensionType().hasSkyLight()) {
-            send(ctx, new GameEvent(GameEvent.START_RAINING, 0f));
-            send(ctx, new GameEvent(GameEvent.RAIN_LEVEL_CHANGE, core.clock().rainLevel()));
-            send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, core.clock().thunderLevel()));
+            if (player != null && player.playerWeather() != null) {   // Paper sendLevelInfo: 플레이어 날씨가 있으면 월드 비 패킷 대신 그 쪽 값
+                player.updatePluginWeather(-core.clock().rainLevel(), core.clock().rainLevel(), -core.clock().thunderLevel(), core.clock().thunderLevel());
+            } else {
+                send(ctx, new GameEvent(GameEvent.START_RAINING, 0f));
+                send(ctx, new GameEvent(GameEvent.RAIN_LEVEL_CHANGE, core.clock().rainLevel()));
+                send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, core.clock().thunderLevel()));
+            }
         }
         send(ctx, new GameEvent(GameEvent.START_WAITING_FOR_CHUNKS, 0f));
         send(ctx, new org.domi.furnace.server.net.protocol.play.TickingState(world.tickState().rate(), world.tickState().frozen()));
@@ -4264,9 +4272,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
         if (core != null && core.clock().isRaining() && world.dimensionType().hasSkyLight()) {
-            send(ctx, new GameEvent(GameEvent.START_RAINING, 0f));
-            send(ctx, new GameEvent(GameEvent.RAIN_LEVEL_CHANGE, core.clock().rainLevel()));
-            send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, core.clock().thunderLevel()));
+            if (player != null && player.playerWeather() != null) {   // Paper sendLevelInfo: 플레이어 날씨가 있으면 월드 비 패킷 대신 그 쪽 값
+                player.updatePluginWeather(-core.clock().rainLevel(), core.clock().rainLevel(), -core.clock().thunderLevel(), core.clock().thunderLevel());
+            } else {
+                send(ctx, new GameEvent(GameEvent.START_RAINING, 0f));
+                send(ctx, new GameEvent(GameEvent.RAIN_LEVEL_CHANGE, core.clock().rainLevel()));
+                send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, core.clock().thunderLevel()));
+            }
         }
         send(ctx, new GameEvent(GameEvent.START_WAITING_FOR_CHUNKS, 0f));
         if (core != null) core.sendPlayerPermissionLevel(p);
