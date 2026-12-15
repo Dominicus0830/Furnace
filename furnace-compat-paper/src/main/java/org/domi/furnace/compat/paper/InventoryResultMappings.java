@@ -31,6 +31,7 @@ final class InventoryResultMappings {
     static void register() {
         registerCraft();
         registerAnvil();
+        registerAnvilDamaged();
         registerEnchant();
         registerBrew();
         registerMove();
@@ -86,6 +87,23 @@ final class InventoryResultMappings {
                     if (st.repairCost != f.repairCost()) st.repairCost = f.repairCost();
                     if (st.maximumRepairCost != f.maximumRepairCost()) st.maximumRepairCost = f.maximumRepairCost();
                 });
+    }
+
+    /** Paper AnvilDamagedEvent: 손상 뒤 모양을 되돌려 쓴다(취소는 다리가 알아서). */
+    private static void registerAnvilDamaged() {
+        EventBridge.reg(org.domi.furnace.api.event.inventory.AnvilDamagedEvent.class, com.destroystokyo.paper.event.block.AnvilDamagedEvent.class,
+                f -> {
+                    var view = CompatInventories.view(f.player(), f.inventory(), f.menu(), null);
+                    org.bukkit.block.data.BlockData data = switch (f.damageState()) {
+                        case FULL -> org.bukkit.Material.ANVIL.createBlockData();
+                        case CHIPPED -> org.bukkit.Material.CHIPPED_ANVIL.createBlockData();
+                        case DAMAGED -> org.bukkit.Material.DAMAGED_ANVIL.createBlockData();
+                        case BROKEN -> null;
+                    };
+                    return new com.destroystokyo.paper.event.block.AnvilDamagedEvent(view, data);
+                },
+                (f, b) -> f.setDamageState(org.domi.furnace.api.event.inventory.AnvilDamagedEvent.DamageState.valueOf(b.getDamageState().name())),
+                (f, b) -> b.setDamageState(com.destroystokyo.paper.event.block.AnvilDamagedEvent.DamageState.valueOf(f.damageState().name())));
     }
 
     // ------------------------------------------------------------------ 마법 부여
