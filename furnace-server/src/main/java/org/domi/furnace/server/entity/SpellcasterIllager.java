@@ -13,7 +13,7 @@ public abstract class SpellcasterIllager extends AbstractIllager {
     protected int spellCastingTickCount;
     private IllagerSpell currentSpell = IllagerSpell.NONE;
 
-    protected enum IllagerSpell { NONE, SUMMON_VEX, FANGS, WOLOLO, DISAPPEAR, BLINDNESS }
+    public enum IllagerSpell { NONE, SUMMON_VEX, FANGS, WOLOLO, DISAPPEAR, BLINDNESS }
 
     protected SpellcasterIllager(EntityType type, ChunkLevel level, int id) { super(type, level, id); }
 
@@ -40,6 +40,9 @@ public abstract class SpellcasterIllager extends AbstractIllager {
         if (isCastingSpell()) return IllagerArmPose.SPELLCASTING;
         return isCelebrating() ? IllagerArmPose.CELEBRATING : IllagerArmPose.CROSSED;
     }
+
+    /** 바닐라 getCurrentSpell(서버 쪽: currentSpell 필드). */
+    public IllagerSpell currentSpell() { return currentSpell; }
 
     public boolean isCastingSpell() { return spellCastingTickCount > 0; }
 

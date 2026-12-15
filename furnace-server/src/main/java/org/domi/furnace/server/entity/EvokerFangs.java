@@ -13,6 +13,10 @@ public class EvokerFangs extends Entity {
     private LivingEntity owner;
     private UUID ownerUUID;
 
+    public int warmupDelayTicks() { return warmupDelayTicks; }
+
+    public void setWarmupDelayTicks(int t) { warmupDelayTicks = t; }
+
     public EvokerFangs(ChunkLevel level, int id) { super(EntityType.EVOKER_FANGS, level, id); }
 
     public void init(double x, double y, double z, float yawRad, int warmup, LivingEntity owner) {
