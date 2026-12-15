@@ -1399,7 +1399,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 try (var menuHeld = p.menuLock().hold()) {
                     if (p.containerMenu() != menu) return;
                     org.domi.furnace.server.world.MenuBlockContext.runIn(region, () -> {
-                        if (bp != null && !menu.checkReachable && !region.chunkLoaded(ChunkPos.ofBlock(bp[0], bp[2]))) region.chunkAtBlocking(ChunkPos.ofBlock(bp[0], bp[2]));   // force 창은 청크를 다시 불러온다(Paper)
+                        if (bp != null && !menu.checkReachable) return;   // force 창: stillValid 가 늘 참이고 청크도 부르지 않는다(Paper)
                         if (bp == null || !region.chunkLoaded(ChunkPos.ofBlock(bp[0], bp[2]))) ConnectionHandler.this.closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
                         else if (!menu.stillValid(menus)) ConnectionHandler.this.closeContainer(p, menu.invalidCloseReason());
                     });
@@ -3167,7 +3167,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
                     return;
                 }
-                region.chunkAtBlocking(ChunkPos.ofBlock(bp[0], bp[2]));   // force 로 연 창: Paper 처럼 블록 접근이 청크를 다시 불러온다
+                body.run();   // force 로 연 창(Paper stillValid 는 검사만 건너뛰고 청크는 부르지 않는다): 닫지 않고 블록 문맥 없이 처리
+                return;
             }
             org.domi.furnace.server.world.MenuBlockContext.runIn(region, body);
         }
