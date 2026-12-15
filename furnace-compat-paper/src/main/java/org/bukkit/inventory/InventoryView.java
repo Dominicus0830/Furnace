@@ -175,4 +175,15 @@ public interface InventoryView {
             return id;
         }
     }
+
+    // Paper start
+    /**
+     * Get the title of this inventory window.
+     *
+     * @return The title.
+     */
+    @NotNull
+    default net.kyori.adventure.text.Component title() {
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(this.getTitle());
+    }
 }

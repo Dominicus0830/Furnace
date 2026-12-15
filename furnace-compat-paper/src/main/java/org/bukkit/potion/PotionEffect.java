@@ -1,5 +1,10 @@
 package org.bukkit.potion;
 
+import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.configuration.serialization.SerializableAs;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -148,5 +153,16 @@ public class PotionEffect implements ConfigurationSerializable {
     public String toString() {
         return "PotionEffect{amplifier=" + amplifier + ", duration=" + duration + ", type=" + type + ", ambient=" + ambient + ", particles=" + particles
                 + ", icon=" + icon + ", hiddenEffect=" + hiddenEffect + "}";
+    }
+
+    /**
+     * @return color of this potion's particles. May be null if the potion has no particles or defined color.
+     * @deprecated color is not part of potion effects
+     */
+     @Deprecated
+     @Nullable
+     @Contract("-> null")
+    public Color getColor() {
+        return null;
     }
 }

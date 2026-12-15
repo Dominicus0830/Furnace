@@ -1,5 +1,8 @@
 package org.bukkit.configuration.file;
 
+import java.util.List;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 public class YamlConfigurationOptions extends FileConfigurationOptions {
 
     private int indent = 2;
@@ -55,4 +58,21 @@ public class YamlConfigurationOptions extends FileConfigurationOptions {
         this.width = value;
         return this;
     }
+
+    @NotNull
+    @Override
+    public YamlConfigurationOptions setHeader(@Nullable List<String> value) {
+        super.setHeader(value);
+        return this;
+    }
+
+    @NotNull
+    @Override
+    public YamlConfigurationOptions setFooter(@Nullable List<String> value) {
+        super.setFooter(value);
+        return this;
+    }
+
+
+
 }

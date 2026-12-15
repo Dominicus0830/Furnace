@@ -1,5 +1,8 @@
 package org.bukkit.plugin;
 
+import org.bukkit.generator.BiomeProvider;
+import org.bukkit.generator.ChunkGenerator;
+import org.jetbrains.annotations.NotNull;
 import java.io.File;
 import java.io.InputStream;
 import java.util.logging.Logger;
@@ -53,4 +56,19 @@ public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.e
 
     /** 그 바이옴 공급자판. 기본 없음. */
     default org.bukkit.generator.BiomeProvider getDefaultBiomeProvider(String worldName, String id) { return null; }
+
+    // Paper start - add getDataPath()
+    /**
+     * Returns the path that the plugin data files are located in.
+     * The folder may not yet exist.
+     *
+     * @see #getDataFolder()
+     * @return The folder
+     */
+    default @NotNull java.nio.file.Path getDataPath() {
+        return getDataFolder().toPath();
+    }
+
+
+
 }

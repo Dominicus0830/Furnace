@@ -1,5 +1,6 @@
 package org.bukkit.block;
 
+import org.bukkit.util.Vector;
 /**
  * 블록 면과 방향. Bukkit·Paper 와 같은 순서·같은 이동량이다(보조 방향은 두 면의 합: WEST_NORTH_WEST = WEST + NORTH_WEST = (-2, 0, -1)).
  * SELF 가 맨 끝인 것도 같다 — 순서 번호(ordinal)를 저장하는 플러그인이 어긋나지 않게.
@@ -60,5 +61,25 @@ public enum BlockFace {
             case WEST_SOUTH_WEST -> EAST_NORTH_EAST;
             case SELF -> SELF;
         };
+    }
+
+    /**
+     * Returns true if this face is aligned with one of the unit axes in 3D
+     * Cartesian space (ie NORTH, SOUTH, EAST, WEST, UP, DOWN).
+     *
+     * @return Cartesian status
+     */
+    public boolean isCartesian() {
+        switch (this) {
+            case NORTH:
+            case SOUTH:
+            case EAST:
+            case WEST:
+            case UP:
+            case DOWN:
+                return true;
+            default:
+                return false;
+        }
     }
 }

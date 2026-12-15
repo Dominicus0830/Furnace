@@ -670,4 +670,58 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
             throw new UnsupportedOperationException("Not supported yet.");
         }
     }
+
+    /**
+     * Checks if this position is loaded.
+     *
+     * @param position position to check
+     * @return true if loaded
+     */
+    default boolean isPositionLoaded(io.papermc.paper.math.@NotNull Position position) {
+        return this.isChunkLoaded(position.blockX() >> 4, position.blockZ() >> 4);
+    }
+
+    // Paper start
+    /**
+     * Gets the {@link Block} at the given block key
+     *
+     * @param key The block key. See {@link Block#getBlockKey()}
+     * @return Block at the key
+     * @see Block#getBlockKey(int, int, int)
+     * @deprecated only encodes y block ranges from -512 to 511 and represents an already changed implementation detail
+     */
+    @NotNull
+    @Deprecated(since = "1.18.1")
+    public default Block getBlockAtKey(long key) {
+        int x = Block.getBlockKeyX(key);
+        int y = Block.getBlockKeyY(key);
+        int z = Block.getBlockKeyZ(key);
+        return getBlockAt(x, y, z);
+    }
+
+    /**
+     * Gets the {@link Location} at the given block key
+     *
+     * @param key The block key. See {@link Location#toBlockKey()}
+     * @return Location at the key
+     * @see Block#getBlockKey(int, int, int)
+     */
+    @NotNull
+    @Deprecated(since = "1.18.1")
+    public default Location getLocationAtKey(long key) {
+        int x = Block.getBlockKeyX(key);
+        int y = Block.getBlockKeyY(key);
+        int z = Block.getBlockKeyZ(key);
+        return new Location(this, x, y, z);
+    }
+
+
+
+
+
+
+
+
+
+
 }

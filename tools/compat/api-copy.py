@@ -209,7 +209,7 @@ def javap_flags(jar, classes):
     res = {}
     cls = sorted(classes)
     for i in range(0, len(cls), 100):
-        r = subprocess.run(["javap", "-public", "-protected", "-s", "-cp", jar] + cls[i:i + 100], capture_output=True, text=True)
+        r = subprocess.run(["javap", "-protected", "-s", "-cp", jar] + cls[i:i + 100], capture_output=True, text=True)
         cur = None
         pend = None
         for line in r.stdout.splitlines():
@@ -368,7 +368,7 @@ def cmd_members(gap, jar, srcdir, out, listfile, only):
     for line in open(gap, encoding="utf-8"):
         p = line.rstrip("\n").split("\t")
         if p[0] == "MEMBER" and "$" not in p[1] and (not only or p[1] in only):
-            want.setdefault(p[1], []).append((p[2], p[3]))
+            want.setdefault(p[1], []).append((p[2], p[3].strip()))
     flags = javap_flags(jar, want.keys())
     done = []
     skipped = []
