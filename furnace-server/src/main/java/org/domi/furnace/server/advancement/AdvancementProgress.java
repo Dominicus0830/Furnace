@@ -70,6 +70,12 @@ public final class AdvancementProgress implements Comparable<AdvancementProgress
 
     CriterionProgress criterion(String n) { return criteria.get(n); }
 
+    /** 기준을 달성한 시각, 없는 기준이거나 달성 전이면 null. */
+    public Instant obtained(String n) {
+        CriterionProgress c = criteria.get(n);
+        return c == null ? null : c.obtained;
+    }
+
     /** 선택자 advancements= 용: 기준 달성 여부(진행에 없는 기준이면 null). */
     public Boolean criterionState(String n) {
         CriterionProgress c = criteria.get(n);

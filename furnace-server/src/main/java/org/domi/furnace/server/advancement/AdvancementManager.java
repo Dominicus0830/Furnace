@@ -119,6 +119,17 @@ public final class AdvancementManager {
         return m;
     }
 
+    /** 표시 아이콘(바닐라 DisplayInfo.icon) — 구성 요소 패치를 적용한 서버 스택. */
+    public static org.domi.furnace.server.entity.ItemStack iconStack(DisplayInfo d, org.domi.furnace.server.loot.NetworkComponents items) {
+        org.domi.furnace.server.loot.LootStack icon = new org.domi.furnace.server.loot.LootStack(d.iconItem, d.iconCount);
+        for (var c : d.iconComponents.entrySet()) {
+            String key = c.getKey().startsWith("!") ? c.getKey() : org.domi.furnace.server.data.ResourceId.parse(c.getKey()).toString();
+            if (key.startsWith("!")) icon.remove(org.domi.furnace.server.data.ResourceId.parse(key.substring(1)).toString());
+            else icon.patch().put(key, c.getValue());
+        }
+        return items.toItemStack(icon);
+    }
+
     private static byte[] encode(Advancement a, org.domi.furnace.server.loot.NetworkComponents items) {
         io.netty.buffer.ByteBuf buf = io.netty.buffer.Unpooled.buffer();
         try {
@@ -131,13 +142,7 @@ public final class AdvancementManager {
                 var json = org.domi.furnace.api.text.serializer.JsonTextSerializer.json();
                 buf.writeBytes(json.deserialize(d.title.toString()).networkNbt());
                 buf.writeBytes(json.deserialize(d.description.toString()).networkNbt());
-                org.domi.furnace.server.loot.LootStack icon = new org.domi.furnace.server.loot.LootStack(d.iconItem, d.iconCount);
-                for (var c : d.iconComponents.entrySet()) {
-                    String key = c.getKey().startsWith("!") ? c.getKey() : org.domi.furnace.server.data.ResourceId.parse(c.getKey()).toString();
-                    if (key.startsWith("!")) icon.remove(org.domi.furnace.server.data.ResourceId.parse(key.substring(1)).toString());
-                    else icon.patch().put(key, c.getValue());
-                }
-                var stack = items.toItemStack(icon);
+                var stack = iconStack(d, items);
                 org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, stack);
                 org.domi.furnace.server.net.io.Types.writeVarInt(buf, d.frame.ordinal());
                 int flags = (d.background != null ? 1 : 0) | (d.showToast ? 2 : 0) | (d.hidden ? 4 : 0);
