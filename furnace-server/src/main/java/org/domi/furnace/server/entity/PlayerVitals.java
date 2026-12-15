@@ -48,6 +48,9 @@ public final class PlayerVitals {
         /** 그 차원 월드의 pvp(플러그인이 월드별로 바꿀 수 있다, Paper Level.pvpMode). */
         default boolean pvp(String dimension) { return pvp(); }
 
+        /** 그 차원 월드의 플러그인 켬·끔 값(허공 피해). */
+        default org.domi.furnace.server.world.WorldToggles toggles(String dimension) { return org.domi.furnace.server.world.WorldToggles.NONE; }
+
         /** 접속자 전원에게 시스템 메시지(콘솔 기록 포함) — 바닐라 PlayerList.broadcastSystemMessage. */
         void broadcastSystemMessage(Text message);
 
@@ -1592,7 +1595,8 @@ public final class PlayerVitals {
                 }
                 if (s.stuckInBlock()) fallDistance = 0.0f;   // 거미줄·가루눈·달콤한 열매 덤불: makeStuckInBlock
             }
-            if (player.y() < s.minBuildHeight() - 64) after.add(() -> hurt(DamageType.OUT_OF_WORLD, 4.0f));
+            var voidRules = env.toggles(player.dimension());   // Paper Entity.checkBelowWorld: 켜져 있고 최소 높이 + 오프셋 아래면 LivingEntity.onBelowWorld(허공 피해량)
+            if (voidRules.voidEnabled() && player.y() < s.minBuildHeight() + voidRules.voidOffset()) after.add(() -> hurt(DamageType.OUT_OF_WORLD, voidRules.voidAmount()));
             if (alive) {
                 // btn.aw: 질식 블록 속이면 in_wall 1, 아니면(플레이어만) 월드 보더 밖 피해 — 둘은 같은 틱에 겹치지 않는다
                 if (s.inWall() && gameMode != GameMode.SPECTATOR) {

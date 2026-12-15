@@ -1473,6 +1473,7 @@ public final class ServerCore {
         public org.domi.furnace.server.world.Difficulty difficulty(String dimension) { return ServerCore.this.difficulty(dimension); }
         public boolean gameRule(String name) { return gameRules.getBoolean(name); }
         public boolean pvp() { return settings.get().pvp; }
+        public org.domi.furnace.server.world.WorldToggles toggles(String dimension) { return (dimension == null ? world : world(dimension)).toggles(); }
         public boolean pvp(String dimension) { return (dimension == null ? world : world(dimension)).toggles().pvp(settings.get().pvp); }
         public void broadcastSystemMessage(Text message) { ServerCore.this.broadcastSystemMessage(message, false); }
         public void broadcastDeathMessage(Player player, Text message) {
@@ -1537,6 +1538,7 @@ public final class ServerCore {
         public org.domi.furnace.server.plugin.GameEvents gameEvents() { return pluginHost == null ? org.domi.furnace.server.plugin.GameEvents.NONE : pluginHost.gameEvents(); }
         public int difficulty() { return overworldDifficulty().get().id(); }
         public boolean pvp() { return world.toggles().pvp(settings.get().pvp); }
+        public org.domi.furnace.server.world.WorldToggles toggles() { return world.toggles(); }
         public org.domi.furnace.server.scores.Scoreboard scoreboard() { return scoreboard; }
         public boolean worldAdventure() { return levelData.gameType == org.domi.furnace.server.world.GameMode.ADVENTURE; }
         public boolean runSignCommand(Player player, int x, int y, int z, boolean front, String command) {
@@ -1825,6 +1827,7 @@ public final class ServerCore {
         private boolean sky() { return w.dimensionType().hasSkyLight(); }
 
         @Override public boolean pvp() { return w.toggles().pvp(settings.get().pvp); }
+        @Override public org.domi.furnace.server.world.WorldToggles toggles() { return w.toggles(); }
         @Override public boolean spawnMonsters() { return w.toggles().spawnMonsters(settings.get().spawnMonsters); }
         @Override public boolean spawnAnimals() { return w.toggles().spawnAnimals(settings.get().spawnAnimals); }
 

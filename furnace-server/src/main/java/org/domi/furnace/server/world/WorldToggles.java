@@ -17,6 +17,18 @@ public final class WorldToggles {
 
     public boolean spawnMonsters(boolean serverValue) { Boolean v = spawnMonsters; return v != null ? v : serverValue; }
 
+    // 허공 피해(Paper CraftWorld voidDamage*): 기본값은 Paper 설정 기본값(켜짐·4.0·최소 높이 -64)과 같다.
+    private volatile boolean voidEnabled = true;
+    private volatile float voidAmount = 4.0F;
+    private volatile double voidOffset = -64.0;
+
+    public boolean voidEnabled() { return voidEnabled; }
+    public void voidEnabled(boolean on) { voidEnabled = on; }
+    public float voidAmount() { return voidAmount; }
+    public void voidAmount(float amount) { voidAmount = amount; }
+    public double voidOffset() { return voidOffset; }
+    public void voidOffset(double offset) { voidOffset = offset; }
+
     /** Paper ServerLevel.setSpawnSettings(monsters, animals). */
     public void spawnSettings(boolean monsters, boolean animals) { spawnMonsters = monsters; spawnAnimals = animals; }
 }

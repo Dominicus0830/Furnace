@@ -309,6 +309,19 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     default void setPVP(boolean pvp) { throw new UnsupportedOperationException("setPVP"); }
 
+    /** Paper CraftWorld 허공 피해 — 켬·피해량·최소 높이 오프셋(월드별). */
+    default boolean isVoidDamageEnabled() { throw new UnsupportedOperationException("isVoidDamageEnabled"); }
+
+    default void setVoidDamageEnabled(boolean enabled) { throw new UnsupportedOperationException("setVoidDamageEnabled"); }
+
+    default float getVoidDamageAmount() { throw new UnsupportedOperationException("getVoidDamageAmount"); }
+
+    default void setVoidDamageAmount(float amount) { throw new UnsupportedOperationException("setVoidDamageAmount"); }
+
+    default double getVoidDamageMinBuildHeightOffset() { throw new UnsupportedOperationException("getVoidDamageMinBuildHeightOffset"); }
+
+    default void setVoidDamageMinBuildHeightOffset(double minBuildHeightOffset) { throw new UnsupportedOperationException("setVoidDamageMinBuildHeightOffset"); }
+
     /** Paper CraftWorld#getAllowAnimals / getAllowMonsters — 청크 소스의 자연 스폰 허용 칸. */
     default boolean getAllowAnimals() { throw new UnsupportedOperationException("getAllowAnimals"); }
 

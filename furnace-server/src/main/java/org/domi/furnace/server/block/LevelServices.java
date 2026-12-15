@@ -15,6 +15,9 @@ public interface LevelServices {
     /** 서버 설정 pvp(server.properties). 서버 없이 쓰는 레벨은 켜짐. */
     default boolean pvp() { return true; }
 
+    /** 이 레벨의 플러그인 켬·끔 값(허공 피해 등). 월드가 없으면 기본값. */
+    default org.domi.furnace.server.world.WorldToggles toggles() { return org.domi.furnace.server.world.WorldToggles.NONE; }
+
     /** 서버 점수판(팀 충돌 규칙 조회용). 서버 없이 쓰는 레벨은 null. */
     default org.domi.furnace.server.scores.Scoreboard scoreboard() { return null; }
 
@@ -320,6 +323,7 @@ public interface LevelServices {
         public int gameRuleInt(String name) { return d.gameRuleInt(name); }
         public int difficulty() { return d.difficulty(); }
         public boolean pvp() { return d.pvp(); }
+        public org.domi.furnace.server.world.WorldToggles toggles() { return d.toggles(); }
         public org.domi.furnace.server.plugin.GameEvents gameEvents() { return d.gameEvents(); }
         public org.domi.furnace.server.scores.Scoreboard scoreboard() { return d.scoreboard(); }
         public boolean worldAdventure() { return d.worldAdventure(); }

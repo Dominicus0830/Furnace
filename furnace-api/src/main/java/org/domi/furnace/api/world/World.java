@@ -544,6 +544,21 @@ public interface World {
     /** 이 월드의 pvp 를 켜거나 끈다(저장되지 않는다. 플러그인이 켤 때마다 건다). 아무 스레드. */
     default void setPvp(boolean on) { throw new UnsupportedOperationException("setPvp"); }
 
+    /** 허공 피해가 켜져 있는가(Paper 기본 켜짐). 꺼지면 최소 높이 아래 엔티티가 피해도 제거도 받지 않는다. */
+    default boolean isVoidDamageEnabled() { throw new UnsupportedOperationException("isVoidDamageEnabled"); }
+
+    default void setVoidDamageEnabled(boolean on) { throw new UnsupportedOperationException("setVoidDamageEnabled"); }
+
+    /** 허공 피해량(생물이 받는 out_of_world 피해, 기본 4.0). */
+    default float voidDamageAmount() { throw new UnsupportedOperationException("voidDamageAmount"); }
+
+    default void setVoidDamageAmount(float amount) { throw new UnsupportedOperationException("setVoidDamageAmount"); }
+
+    /** 최소 건축 높이에 더하는 허공 높이 오프셋(기본 -64). */
+    default double voidDamageMinBuildHeightOffset() { throw new UnsupportedOperationException("voidDamageMinBuildHeightOffset"); }
+
+    default void setVoidDamageMinBuildHeightOffset(double offset) { throw new UnsupportedOperationException("setVoidDamageMinBuildHeightOffset"); }
+
     /** 이 월드에서 동물이 자연 스폰되는가(바꾸지 않았으면 server.properties spawn-animals). */
     default boolean allowsAnimalSpawns() { throw new UnsupportedOperationException("allowsAnimalSpawns"); }
 

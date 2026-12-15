@@ -967,6 +967,24 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public void setPvp(boolean on) { world.toggles().setPvp(on); }
 
     @Override
+    public boolean isVoidDamageEnabled() { return world.toggles().voidEnabled(); }
+
+    @Override
+    public void setVoidDamageEnabled(boolean on) { world.toggles().voidEnabled(on); }
+
+    @Override
+    public float voidDamageAmount() { return world.toggles().voidAmount(); }
+
+    @Override
+    public void setVoidDamageAmount(float amount) { world.toggles().voidAmount(amount); }
+
+    @Override
+    public double voidDamageMinBuildHeightOffset() { return world.toggles().voidOffset(); }
+
+    @Override
+    public void setVoidDamageMinBuildHeightOffset(double offset) { world.toggles().voidOffset(offset); }
+
+    @Override
     public boolean allowsAnimalSpawns() { return world.levelServices().spawnAnimals(); }
 
     @Override

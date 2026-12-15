@@ -423,7 +423,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** LivingEntity.onBelowWorld(btn.aE): 월드 아래 64 칸을 벗어나면 discard 가 아니라 out_of_world 4 피해(죽음 처리·무적 시간 창을 거친다). */
     @Override
-    protected void onBelowWorld() { hurt(Damage.OUT_OF_WORLD, 4.0F); }
+    protected void onBelowWorld() { hurt(Damage.OUT_OF_WORLD, level.toggles().voidAmount()); }
 
     /** LivingEntity.hurtHelmet(btn.c): 몹은 아무것도 안 한다(투구 내구도는 플레이어만 — cmx.c → doHurtEquipment(HEAD)). */
     protected void hurtHelmet(Damage source, float amount) { }

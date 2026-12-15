@@ -1366,6 +1366,8 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 서버 설정 pvp(바닐라 MinecraftServer.isPvpAllowed). */
     public boolean pvp() { return services().pvp(); }
 
+    public org.domi.furnace.server.world.WorldToggles toggles() { return services().toggles(); }
+
     @Override
     public String dimension() { return services().dimension(); }
 

@@ -1037,7 +1037,8 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     public void checkBelowWorld() {
-        if (y < level.minBuildHeight() - 64) onBelowWorld();
+        var rules = level.toggles();   // Paper Entity.checkBelowWorld(월드별 허공 피해 켬·최소 높이 오프셋)
+        if (rules.voidEnabled() && y < level.minBuildHeight() + rules.voidOffset()) onBelowWorld();
     }
 
     protected void onBelowWorld() { discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.OUT_OF_WORLD); }

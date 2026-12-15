@@ -474,6 +474,24 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public void setPVP(boolean pvp) { handle.setPvp(pvp); }
 
     @Override
+    public boolean isVoidDamageEnabled() { return handle.isVoidDamageEnabled(); }
+
+    @Override
+    public void setVoidDamageEnabled(boolean enabled) { handle.setVoidDamageEnabled(enabled); }
+
+    @Override
+    public float getVoidDamageAmount() { return handle.voidDamageAmount(); }
+
+    @Override
+    public void setVoidDamageAmount(float amount) { handle.setVoidDamageAmount(amount); }
+
+    @Override
+    public double getVoidDamageMinBuildHeightOffset() { return handle.voidDamageMinBuildHeightOffset(); }
+
+    @Override
+    public void setVoidDamageMinBuildHeightOffset(double minBuildHeightOffset) { handle.setVoidDamageMinBuildHeightOffset(minBuildHeightOffset); }
+
+    @Override
     public boolean getAllowAnimals() { return handle.allowsAnimalSpawns(); }
 
     @Override
