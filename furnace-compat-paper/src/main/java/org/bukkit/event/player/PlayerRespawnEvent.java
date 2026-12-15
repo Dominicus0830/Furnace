@@ -1,5 +1,7 @@
 package org.bukkit.event.player;
 
+import com.google.common.base.Preconditions;
+import org.jetbrains.annotations.NotNull;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -31,4 +33,38 @@ public class PlayerRespawnEvent extends PlayerEvent {
     public HandlerList getHandlers() { return handlers; }
 
     public static HandlerList getHandlerList() { return handlers; }
+
+    public enum RespawnFlag {
+        /**
+         * Will use the bed spawn location
+         */
+        BED_SPAWN,
+        /**
+         * Will use the respawn anchor location
+         */
+        ANCHOR_SPAWN,
+        /**
+         * Is caused by going to the end portal in the end.
+         */
+        END_PORTAL,
+    }
+
+    /**
+     * An enum to specify the reason a respawn event was called.
+     */
+    public enum RespawnReason {
+
+        /**
+         * When the player dies and presses the respawn button.
+         */
+        DEATH,
+        /**
+         * When the player exits the end through the end portal.
+         */
+        END_PORTAL,
+        /**
+         * When a plugin respawns the player.
+         */
+        PLUGIN;
+    }
 }
