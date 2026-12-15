@@ -136,6 +136,8 @@ descriptor	org/bukkit/craftbukkit/CraftRegistry	<init>(Lorg/bukkit/Registry;)V	�
 descriptor	org/bukkit/craftbukkit/CraftServer	getGlobalRegionScheduler()Lio/papermc/paper/threadedregions/scheduler/GlobalRegionScheduler;	기준=#9230d4d483c6	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/CraftServer	getOnlinePlayers()Ljava/util/Collection;	기준=#a40f2ec84257	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/CraftWorld	<init>(Lorg/domi/furnace/api/world/World;)V	기준=#bb82cff4332f	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/ban/CraftIpBanList	<init>()V	기준=#7b04dc7b7d23	의도한 차이 — Paper 생성자는 서버 밴 목록(NMS)을 받지만 Furnace 는 Furnace API(access())로 읽고 써서 인자가 없다
+descriptor	org/bukkit/craftbukkit/ban/CraftProfileBanList	<init>()V	기준=#b366f29075c7	의도한 차이 — Paper 생성자는 서버 밴 목록(NMS)을 받지만 Furnace 는 Furnace API(access())로 읽고 써서 인자가 없다
 descriptor	org/bukkit/craftbukkit/block/CraftBanner	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#87eb0b48c457	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBanner	getSnapshotNBT()Lorg/domi/furnace/api/nbt/NbtCompound;	기준=#3e73edeb094b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBarrel	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#5fcbefdddb68	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
