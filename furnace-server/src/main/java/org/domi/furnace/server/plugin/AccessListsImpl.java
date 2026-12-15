@@ -97,4 +97,31 @@ final class AccessListsImpl implements AccessLists {
         lists().getIpBans().remove(ip);
         return true;
     }
+
+    @Override
+    public BanEntry playerBan(java.util.UUID id) {
+        var e = lists().getBans().get(new org.domi.furnace.server.players.GameProfile(id, null));
+        return e == null ? null : convert(e);
+    }
+
+    @Override
+    public void addPlayerBan(java.util.UUID id, String name, String reason, Instant expires, String source, Instant created) {
+        lists().getBans().add(new UserBanListEntry(new org.domi.furnace.server.players.GameProfile(id, name),
+                created == null ? null : java.util.Date.from(created), source, expires == null ? null : java.util.Date.from(expires), reason));
+    }
+
+    @Override
+    public void addIpBan(String ip, String reason, Instant expires, String source, Instant created) {
+        java.util.Objects.requireNonNull(ip, "ip");
+        lists().getIpBans().add(new IpBanListEntry(ip, created == null ? null : java.util.Date.from(created), source,
+                expires == null ? null : java.util.Date.from(expires), reason));
+    }
+
+    @Override
+    public boolean removePlayerBan(java.util.UUID id) {
+        var profile = new org.domi.furnace.server.players.GameProfile(id, null);
+        if (!lists().getBans().isListed(profile)) return false;
+        lists().getBans().remove(profile);
+        return true;
+    }
 }
