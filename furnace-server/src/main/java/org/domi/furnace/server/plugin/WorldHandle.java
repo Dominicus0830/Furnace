@@ -629,6 +629,29 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return spawnOn(r, cp, id, at);
     }
 
+    /** Paper CraftWorld#createExplosion: 원인 엔티티·플레이어를 서버 쪽으로 풀고 ServerLevel.explode 와 같이 폭발한다. 취소되지 않았으면 true. */
+    @Override
+    public boolean createExplosionNow(Entity source, double x, double y, double z, float power, boolean fire,
+                                      org.domi.furnace.api.world.ExplosionInteraction interaction, boolean excludeSource) {
+        ChunkPos cp = ChunkPos.ofBlock(x, z);
+        Region r = ownedRegion(new BlockPos(cp.x() << 4, 0, cp.z() << 4), "createExplosionNow");
+        if (r == null) throw new IllegalStateException("the chunk is not loaded: " + cp);
+        var level = r.level();
+        org.domi.furnace.server.entity.Entity srcEntity = null;
+        org.domi.furnace.server.entity.Player srcPlayer = null;
+        if (source != null) {
+            Object internal = host.internals().entityNow(source, Object.class);
+            if (internal instanceof org.domi.furnace.server.entity.Player p) srcPlayer = p;
+            else srcEntity = (org.domi.furnace.server.entity.Entity) internal;
+        }
+        var e = new org.domi.furnace.server.block.Explosion(level, srcEntity, x, y, z, power, fire, level.destroyType(interaction.name()))
+                .excludeSourceFromDamage(excludeSource);
+        if (srcPlayer != null) e.withSourcePlayer(srcPlayer);
+        e.explode();
+        e.finalizeExplosion(true);
+        return !e.wasCanceled();
+    }
+
     /** 소유 스레드에서: 구 안의 엔티티와 플레이어. */
     private List<Entity> nearbyOn(Region r, Location center, double radius) {
         double r2 = radius * radius;
