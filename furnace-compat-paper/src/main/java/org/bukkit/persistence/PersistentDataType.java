@@ -1,5 +1,6 @@
 package org.bukkit.persistence;
 
+import org.jetbrains.annotations.NotNull;
 /**
  * 영속 데이터 값의 종류. P 는 저장되는 기본 종류, C 는 플러그인이 다루는 종류다.
  * 기본 종류는 BYTE·SHORT·INTEGER·LONG·FLOAT·DOUBLE·STRING·BYTE_ARRAY·INTEGER_ARRAY·LONG_ARRAY·BOOLEAN·TAG_CONTAINER,
@@ -89,5 +90,79 @@ public interface PersistentDataType<P, C> {
 
         @Override
         public String toString() { return "PersistentDataType." + complex.getSimpleName(); }
+    }
+
+    /**
+     * A convenience implementation to convert between Byte and Boolean as there is
+     * no native implementation for booleans. <br>
+     * Any byte value not equal to 0 is considered to be true.
+     */
+    class BooleanPersistentDataType implements PersistentDataType<Byte, Boolean> {
+
+        @NotNull
+        @Override
+        public Class<Byte> getPrimitiveType() {
+            return Byte.class;
+        }
+
+        @NotNull
+        @Override
+        public Class<Boolean> getComplexType() {
+            return Boolean.class;
+        }
+
+        @NotNull
+        @Override
+        public Byte toPrimitive(@NotNull Boolean complex, @NotNull PersistentDataAdapterContext context) {
+            return (byte) (complex ? 1 : 0);
+        }
+
+        @NotNull
+        @Override
+        public Boolean fromPrimitive(@NotNull Byte primitive, @NotNull PersistentDataAdapterContext context) {
+            return primitive != 0;
+        }
+    }
+
+    /**
+     * A default implementation that simply exists to pass on the retrieved or
+     * inserted value to the next layer.
+     * <p>
+     * This implementation does not add any kind of logic, but is used to
+     * provide default implementations for the primitive types.
+     *
+     * @param <P> the generic type of the primitive objects
+     */
+    class PrimitivePersistentDataType<P> implements PersistentDataType<P, P> {
+
+        private final Class<P> primitiveType;
+
+        PrimitivePersistentDataType(@NotNull Class<P> primitiveType) {
+            this.primitiveType = primitiveType;
+        }
+
+        @NotNull
+        @Override
+        public Class<P> getPrimitiveType() {
+            return primitiveType;
+        }
+
+        @NotNull
+        @Override
+        public Class<P> getComplexType() {
+            return primitiveType;
+        }
+
+        @NotNull
+        @Override
+        public P toPrimitive(@NotNull P complex, @NotNull PersistentDataAdapterContext context) {
+            return complex;
+        }
+
+        @NotNull
+        @Override
+        public P fromPrimitive(@NotNull P primitive, @NotNull PersistentDataAdapterContext context) {
+            return primitive;
+        }
     }
 }
