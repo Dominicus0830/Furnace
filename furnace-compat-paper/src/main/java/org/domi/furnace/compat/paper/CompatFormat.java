@@ -7,7 +7,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.nio.file.Path;
 import java.util.Map;
+import java.util.Set;
+import org.domi.furnace.compat.lifecycle.PluginBootstraps;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.InvalidDescriptionException;
@@ -126,8 +129,11 @@ public final class CompatFormat implements PluginFormat {
             return;
         }
         try (var ignored = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
-            org.domi.furnace.compat.lifecycle.LifecycleRunner.callReloadableRegistrarEvent(type, new org.domi.furnace.compat.command.BrigadierCommands(server),
-                    org.bukkit.plugin.Plugin.class, cause);
+            var commands = new org.domi.furnace.compat.command.BrigadierCommands(server);
+            // Paper: 부트스트랩 주인은 데이터 읽기(ReloadableServerResources.loadResources) 때, 일반 플러그인은 켠 뒤. Furnace 는 명령을 플러그인에 묶어 올리므로
+            // 플러그인이 만들어진 뒤 같은 자리에서 부트스트랩 주인 → 일반 플러그인 순으로 부른다
+            if (bootstrapped) org.domi.furnace.compat.lifecycle.LifecycleRunner.callReloadableRegistrarEvent(type, commands, io.papermc.paper.plugin.bootstrap.BootstrapContext.class, cause);
+            org.domi.furnace.compat.lifecycle.LifecycleRunner.callReloadableRegistrarEvent(type, commands, org.bukkit.plugin.Plugin.class, cause);
         }
     }
 
@@ -154,7 +160,11 @@ public final class CompatFormat implements PluginFormat {
         } catch (RuntimeException e) {
             throw new IllegalArgumentException(fileName + " cannot be read: " + e.getMessage(), e);
         }
-        if (fileName.equals("paper-plugin.yml")) map = fromPaper(map);
+        PluginBootstraps.Extras extra = null;
+        if (fileName.equals("paper-plugin.yml")) {
+            extra = PluginBootstraps.extrasOf(map);
+            map = fromPaper(map);
+        }
         PluginDescriptionFile pdf;
         try {
             pdf = new PluginDescriptionFile(map);
@@ -175,6 +185,7 @@ public final class CompatFormat implements PluginFormat {
         fs.remove("bootstrapper");
         PluginDescription d = PluginDescription.read(fs);
         descriptors.put(key(d.name(), d.main()), pdf);
+        if (extra != null && extra.any()) bootstrapExtras.put(key(d.name(), d.main()), extra);
         return d;
     }
 
@@ -201,7 +212,7 @@ public final class CompatFormat implements PluginFormat {
     /**
      * paper-plugin.yml → plugin.yml 모양. 의존은 {@code dependencies.server.<이름>.{load: BEFORE|AFTER|OMIT, required}} 로 적는다:
      * BEFORE = 그 플러그인이 먼저 켜진다(required 면 depend, 아니면 softdepend), AFTER = 이 플러그인이 먼저(loadbefore), OMIT = 순서 없음.
-     * bootstrap 의존·bootstrapper·loader 는 읽지 않고 경고한다.
+     * bootstrap 의존·bootstrapper·loader 는 여기서 지우고 {@link PluginBootstraps#extrasOf} 가 따로 읽어 부트스트랩 단계가 쓴다.
      */
     static Map<String, Object> fromPaper(Map<String, Object> paper) {
         Map<String, Object> out = new LinkedHashMap<>(paper);
@@ -222,14 +233,6 @@ public final class CompatFormat implements PluginFormat {
                     else soft.add(name);
                 }
             }
-            if (dm.get("bootstrap") instanceof Map<?, ?> b && !b.isEmpty()) {
-                LOG.warn(CompatLang.t("compat.paper-bootstrap-ignored", b.keySet()));
-            }
-        }
-        for (String key : List.of("bootstrapper", "loader")) {
-            if (paper.get(key) != null) {
-                LOG.warn(CompatLang.t("compat.paper-key-not-run", key));
-            }
         }
         out.remove("dependencies");
         out.remove("bootstrapper");
@@ -238,6 +241,33 @@ public final class CompatFormat implements PluginFormat {
         out.put("softdepend", soft);
         out.put("loadbefore", before);
         return out;
+    }
+
+    /** paper-plugin.yml 의 bootstrapper·loader·부트스트랩 의존(있는 플러그인만). */
+    private final Map<String, PluginBootstraps.Extras> bootstrapExtras = new java.util.concurrent.ConcurrentHashMap<>();
+    private final PluginBootstraps bootstraps = new PluginBootstraps();
+    /** 부트스트랩 문맥이 처리기를 건 주인이 하나라도 있는가(COMMANDS 사건을 부를지). */
+    private volatile boolean bootstrapped;
+
+    @Override
+    public List<Path> loaderLibraries(PluginDescription d, Path jar, Path pluginsDir, LibraryHost host) throws Exception {
+        PluginBootstraps.Extras extra = bootstrapExtras.get(key(d.name(), d.main()));
+        PluginDescriptionFile pdf = descriptors.get(key(d.name(), d.main()));
+        if (extra == null || pdf == null) return List.of();
+        return bootstraps.loaderLibraries(pdf, extra, jar, host, pluginsDir);
+    }
+
+    @Override
+    public Set<String> bootstrapPlugins(List<BootstrapEntry> entries, Path pluginsDir) {
+        List<PluginBootstraps.Entry> list = new ArrayList<>();
+        for (BootstrapEntry e : entries) {
+            PluginBootstraps.Extras extra = bootstrapExtras.get(key(e.description().name(), e.description().main()));
+            PluginDescriptionFile pdf = descriptors.get(key(e.description().name(), e.description().main()));
+            if (extra != null && pdf != null) list.add(new PluginBootstraps.Entry(pdf, extra, e.jar(), e.logger(), e.loader()));
+        }
+        if (list.isEmpty()) return Set.of();
+        bootstrapped = true;
+        return bootstraps.bootstrap(list, pluginsDir);
     }
 
     /** 이름이 같은 jar 가 둘일 때(부트스트랩이 하나를 버린다) 버려진 쪽 설명이 덮어쓰지 않게 main 클래스까지 키로 쓴다. */
@@ -313,9 +343,18 @@ public final class CompatFormat implements PluginFormat {
         PluginLoaders.bind(context.classLoader(), adapter);
         PluginInit.expect(new PluginInit(adapter, pdf, context.logger(), context.dataFolder().toFile(), context.file().toFile(), context.classLoader()));
         try {
-            Constructor<?> c = main.getDeclaredConstructor();
-            c.setAccessible(true);
-            adapter.attach((JavaPlugin) c.newInstance());
+            io.papermc.paper.plugin.bootstrap.PluginBootstrap boot = bootstraps.bootstrapOf(d.name());
+            if (boot != null) {
+                // Paper PaperServerPluginProvider.createInstance: 부트스트래퍼가 플러그인을 만든다(안 만들면 기본은 메인 클래스)
+                JavaPlugin made = boot.createPlugin(bootstraps.providerContext(pdf, context.configFolder().getParent(), context.file(), context.logger()));
+                if (!made.getClass().isAssignableFrom(main))
+                    context.logger().info("Bootstrap of plugin " + d.name() + " provided a plugin instance of class " + made.getClass().getName() + " which does not match the plugin declared main class");
+                adapter.attach(made);
+            } else {
+                Constructor<?> c = main.getDeclaredConstructor();
+                c.setAccessible(true);
+                adapter.attach((JavaPlugin) c.newInstance());
+            }
         } catch (ReflectiveOperationException | RuntimeException | Error e) {
             PluginLoaders.unbind(adapter);   // 생성자가 터진 플러그인은 서버에 올라가지 않는다 — 묶임을 남기지 않는다
             throw e;

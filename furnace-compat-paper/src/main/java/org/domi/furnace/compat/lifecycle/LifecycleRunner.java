@@ -73,8 +73,10 @@ public final class LifecycleRunner {
     }
 
     /** 끈 플러그인의 처리기를 모든 종류에서 지운다(Paper 처럼 플러그인 이름으로 — 다시 켠 새 인스턴스와 겹치지 않게). */
-    public static void unregisterAllEventHandlersFor(Plugin plugin) {
-        String name = plugin.getPluginMeta().getName();
+    public static void unregisterAllEventHandlersFor(Plugin plugin) { unregisterAllEventHandlersFor(plugin.getPluginMeta().getName()); }
+
+    /** 이름으로 지운다(부트스트랩 문맥처럼 플러그인 인스턴스가 없는 주인도 포함). */
+    public static void unregisterAllEventHandlersFor(String name) {
         for (LifecycleTypes.Type<?, ?, ?> t : TYPES) t.removeMatching(h -> h.owner().getPluginMeta().getName().equals(name));
     }
 }

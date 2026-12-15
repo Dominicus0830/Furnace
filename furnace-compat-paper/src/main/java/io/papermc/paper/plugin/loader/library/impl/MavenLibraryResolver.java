@@ -1,0 +1,47 @@
+package io.papermc.paper.plugin.loader.library.impl;
+
+import io.papermc.paper.plugin.loader.library.ClassPathLibrary;
+import io.papermc.paper.plugin.loader.library.LibraryLoadingException;
+import io.papermc.paper.plugin.loader.library.LibraryStore;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import org.domi.furnace.compat.lifecycle.PluginBootstraps;
+import org.eclipse.aether.artifact.Artifact;
+import org.eclipse.aether.graph.Dependency;
+import org.eclipse.aether.repository.RemoteRepository;
+
+/**
+ * Paper API: Maven 좌표로 라이브러리를 받는다. Paper 는 Maven Resolver 로 받지만 Furnace 는 서버의 해석기(Maven Central 만,
+ * plugins.compat.libraries.declared 를 따른다)를 쓴다 — 다른 저장소를 더해도 받는 곳은 Maven Central 이다(그 주소는 경고만 남긴다).
+ */
+public class MavenLibraryResolver implements ClassPathLibrary {
+
+    private final List<Dependency> dependencies = new ArrayList<>();
+    private final List<RemoteRepository> repositories = new ArrayList<>();
+
+    public void addDependency(Dependency dependency) {
+        this.dependencies.add(dependency);
+    }
+
+    public void addRepository(RemoteRepository repository) {
+        this.repositories.add(repository);
+    }
+
+    @Override
+    public void register(LibraryStore store) throws LibraryLoadingException {
+        if (this.dependencies.isEmpty()) return;
+        List<String> coordinates = new ArrayList<>();
+        for (Dependency d : this.dependencies) {
+            Artifact a = d.getArtifact();
+            coordinates.add(a.getGroupId() + ":" + a.getArtifactId() + ":" + a.getVersion() + (a.getClassifier().isEmpty() ? "" : ":" + a.getClassifier()));
+        }
+        List<Path> jars;
+        try {
+            jars = PluginBootstraps.resolveLibraries(coordinates, this.repositories.stream().map(RemoteRepository::getUrl).toList());
+        } catch (Exception e) {
+            throw new LibraryLoadingException("Error resolving libraries " + coordinates, e);
+        }
+        for (Path jar : jars) store.addLibrary(jar);
+    }
+}
