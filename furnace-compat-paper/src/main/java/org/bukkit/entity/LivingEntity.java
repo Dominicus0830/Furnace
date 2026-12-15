@@ -150,6 +150,17 @@ public interface LivingEntity extends Entity, org.bukkit.attribute.Attributable,
 
     org.bukkit.util.RayTraceResult rayTraceBlocks(double maxDistance, org.bukkit.FluidCollisionMode fluidCollisionMode);
 
+    /** 시선 위 블록들(투명 집합이 null 이면 공기만 투명). 최대 거리는 120 으로 잘린다. */
+    java.util.List<org.bukkit.block.Block> getLineOfSight(java.util.Set<org.bukkit.Material> transparent, int maxDistance);
+
+    org.bukkit.block.Block getTargetBlock(java.util.Set<org.bukkit.Material> transparent, int maxDistance);
+
+    java.util.List<org.bukkit.block.Block> getLastTwoTargetBlocks(java.util.Set<org.bukkit.Material> transparent, int maxDistance);
+
+    /** @deprecated Paper 1.21.1 은 태그를 쓰라며 UnsupportedOperationException 을 던진다. */
+    @Deprecated
+    EntityCategory getCategory();
+
     org.bukkit.block.Block getTargetBlockExact(int maxDistance);
 
     org.bukkit.block.Block getTargetBlockExact(int maxDistance, org.bukkit.FluidCollisionMode fluidCollisionMode);

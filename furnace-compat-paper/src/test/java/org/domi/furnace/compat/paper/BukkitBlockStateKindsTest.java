@@ -147,6 +147,23 @@ class BukkitBlockStateKindsTest {
         assertInstanceOf(io.papermc.paper.block.MovingPiston.class, Material.MOVING_PISTON.createBlockData().createBlockState());
     }
 
+    @Test
+    void hopperAndLecternMembersFollowPaper() {
+        org.bukkit.block.Hopper hopper = (org.bukkit.block.Hopper) Material.HOPPER.createBlockData().createBlockState();
+        assertEquals(-1, hopper.getTransferCooldown());
+        hopper.setTransferCooldown(7);
+        assertEquals(7, hopper.getTransferCooldown());
+        var e = assertThrows(IllegalArgumentException.class, () -> hopper.setTransferCooldown(-2));
+        assertEquals("Hooper transfer cooldown cannot be negative (-2)", e.getMessage());
+
+        org.bukkit.block.Lectern lectern = (org.bukkit.block.Lectern) Material.LECTERN.createBlockData().createBlockState();
+        assertEquals(0, lectern.getPage());
+        lectern.setPage(5);
+        assertEquals(-1, lectern.getPage(), "책이 없으면 Mth.clamp(page, 0, -1) 이라 -1 (Paper 와 같다)");
+        lectern.setPage(-3);
+        assertEquals(0, lectern.getPage());
+    }
+
     /** 생성기 표가 서버 표(바닐라 BlockEntityType)의 모든 종류를 다룬다. */
     @Test
     void tableCoversEveryBlockEntityType() throws Exception {
