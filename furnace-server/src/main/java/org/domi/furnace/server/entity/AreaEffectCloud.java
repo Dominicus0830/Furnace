@@ -129,7 +129,19 @@ public class AreaEffectCloud extends Entity {
         ownerUUID = o == null ? null : NeutralMob.uuidOf(o);
     }
 
-    public Targetable getOwner() { return owner; }
+    /** 바닐라 getOwner: 이미 찾은 소유자, 없으면 UUID 로 레벨에서 찾는다. */
+    public Targetable getOwner() {
+        if (owner == null && ownerUUID != null) owner = level.getTargetableByUuid(ownerUUID);
+        return owner;
+    }
+
+    public UUID ownerUuid() { return ownerUUID; }
+
+    /** Paper setOwnerUniqueId: 소유자 객체는 비우고 UUID 만 둔다(다음에 getOwner 가 찾는다). */
+    public void setOwnerUuid(UUID uuid) {
+        owner = null;
+        ownerUUID = uuid;
+    }
 
     public void setDuration(int d) { duration = d; }
 

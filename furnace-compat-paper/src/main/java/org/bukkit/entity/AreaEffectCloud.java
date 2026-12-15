@@ -1,6 +1,8 @@
 package org.bukkit.entity;
 
-/** Paper 1.21.1 AreaEffectCloud: 반경·지속·대기·재적용 간격·사용자 지정 효과·기본 물약·색(입자·source·소유자는 아직 없다). */
+import org.bukkit.Particle;
+
+/** Paper 1.21.1 AreaEffectCloud: 반경·지속·대기·재적용 간격·사용자 지정 효과·기본 물약·색·입자·source·소유자. */
 public interface AreaEffectCloud extends Entity {
 
     float getRadius();
@@ -63,4 +65,21 @@ public interface AreaEffectCloud extends Entity {
     boolean hasCustomEffect(org.bukkit.potion.PotionEffectType type);
 
     void clearCustomEffects();
+
+    Particle getParticle();
+
+    default void setParticle(Particle particle) { setParticle(particle, null); }
+
+    /** 입자와 그 옵션(Particle#getDataType 형, 옵션이 없는 종류는 null). */
+    <T> void setParticle(Particle particle, T data);
+
+    /** 효과를 만든 쪽(살아 있는 엔티티). 없거나 찾을 수 없으면 null. */
+    org.bukkit.projectiles.ProjectileSource getSource();
+
+    /** 살아 있는 엔티티면 그 쪽을, 아니면 비운다. */
+    void setSource(org.bukkit.projectiles.ProjectileSource source);
+
+    java.util.UUID getOwnerUniqueId();
+
+    void setOwnerUniqueId(java.util.UUID uuid);
 }

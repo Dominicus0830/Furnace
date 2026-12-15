@@ -111,4 +111,38 @@ class BukkitAreaEffectCloudTest {
             owner(() -> { c.remove(); return null; });
         }
     }
+
+    @Test
+    void particleAndOwner() {
+        var e = owner(() -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.AREA_EFFECT_CLOUD));
+        AreaEffectCloud c = assertInstanceOf(AreaEffectCloud.class, e);
+        try {
+            owner(() -> {
+                assertEquals(org.bukkit.Particle.ENTITY_EFFECT, c.getParticle());
+                c.setParticle(org.bukkit.Particle.FLAME);
+                assertEquals(org.bukkit.Particle.FLAME, c.getParticle());
+                c.setParticle(org.bukkit.Particle.DUST, new org.bukkit.Particle.DustOptions(org.bukkit.Color.RED, 2.0F));
+                assertEquals(org.bukkit.Particle.DUST, c.getParticle());
+                assertThrows(IllegalArgumentException.class, () -> c.setParticle(org.bukkit.Particle.DUST, null));
+                assertNull(c.getOwnerUniqueId());
+                assertNull(c.getSource());
+                var id = java.util.UUID.randomUUID();
+                c.setOwnerUniqueId(id);
+                assertEquals(id, c.getOwnerUniqueId());
+                assertNull(c.getSource());
+                c.setSource(null);
+                assertNull(c.getOwnerUniqueId());
+                return null;
+            });
+            var player = Compat.player(tp.player());
+            owner(() -> {
+                c.setSource(player);
+                assertEquals(player.getUniqueId(), c.getOwnerUniqueId());
+                assertSame(player, c.getSource());
+                return null;
+            });
+        } finally {
+            owner(() -> { c.remove(); return null; });
+        }
+    }
 }
