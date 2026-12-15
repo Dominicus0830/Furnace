@@ -1,5 +1,6 @@
 package org.bukkit;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -88,4 +89,9 @@ public enum ChatColor {
     private static boolean isHexDigit(char c) { return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'; }
 
     public String toLowerName() { return name().toLowerCase(Locale.ROOT); }
+
+    @NotNull
+    public net.md_5.bungee.api.ChatColor asBungee() {
+        return net.md_5.bungee.api.ChatColor.RESET;
+    }
 }
