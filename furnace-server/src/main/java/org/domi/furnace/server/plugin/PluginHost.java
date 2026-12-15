@@ -300,6 +300,14 @@ public final class PluginHost implements Furnace {
     @Override
     public AccessListsImpl access() { return access; }
 
+    private final org.domi.furnace.api.net.ServerLinks serverLinksApi = new org.domi.furnace.api.net.ServerLinks() {
+        @Override public java.util.List<Link> links() { return core().serverLinks(); }
+        @Override public void set(java.util.List<Link> links) { core().serverLinks(links); }
+    };
+
+    @Override
+    public org.domi.furnace.api.net.ServerLinks serverLinks() { return serverLinksApi; }
+
     @Override
     public org.domi.furnace.api.entity.OfflinePlayer offlinePlayer(UUID id) { return new OfflinePlayerImpl(this, id); }
 

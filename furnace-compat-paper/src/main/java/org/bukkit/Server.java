@@ -513,4 +513,12 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
         spigot().broadcast(components);
     }
 
+
+    /**
+     * Gets the server links that are sent to the client in the pause menu.
+     *
+     * @return the server links
+     */
+    @NotNull
+    ServerLinks getServerLinks();
 }

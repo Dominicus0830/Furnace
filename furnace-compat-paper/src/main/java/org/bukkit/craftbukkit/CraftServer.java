@@ -1060,4 +1060,9 @@ public final class CraftServer implements Server {
     public boolean isOwnedByCurrentRegion(org.bukkit.entity.Entity entity) {
         return ((org.bukkit.craftbukkit.entity.CraftEntity) entity).furnaceHandle().isOwnedByCurrentThread();
     }
+
+    private final CraftServerLinks serverLinks = new CraftServerLinks();
+
+    @Override
+    public org.bukkit.ServerLinks getServerLinks() { return serverLinks; }
 }
