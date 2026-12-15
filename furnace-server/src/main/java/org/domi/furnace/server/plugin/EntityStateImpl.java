@@ -39,6 +39,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof org.domi.furnace.server.entity.Projectile p) return new Proj(host, p);
         if (e instanceof org.domi.furnace.server.entity.PrimedTnt t) return new Tnt(host, t);
         if (e instanceof org.domi.furnace.server.entity.ExperienceOrb o) return new Orb(host, o);
+        if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud c) return new Cloud(host, c);
         return new EntityStateImpl(host, e);
     }
 
@@ -777,6 +778,45 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public UUID triggerEntityId() { check(); return o.triggerEntityId(); }
 
         @Override public UUID sourceEntityId() { check(); return o.sourceEntityId(); }
+    }
+
+    /** 효과 구름. */
+    static final class Cloud extends EntityStateImpl implements org.domi.furnace.api.entity.AreaEffectCloudState {
+
+        private final org.domi.furnace.server.entity.AreaEffectCloud c;
+
+        Cloud(PluginHost host, org.domi.furnace.server.entity.AreaEffectCloud c) {
+            super(host, c);
+            this.c = c;
+        }
+
+        @Override public float radius() { check(); return c.getRadius(); }
+
+        @Override public void setRadius(float radius) { if (writable()) c.setRadius(radius); }
+
+        @Override public float radiusOnUse() { check(); return c.getRadiusOnUse(); }
+
+        @Override public void setRadiusOnUse(float radius) { if (writable()) c.setRadiusOnUse(radius); }
+
+        @Override public float radiusPerTick() { check(); return c.getRadiusPerTick(); }
+
+        @Override public void setRadiusPerTick(float radius) { if (writable()) c.setRadiusPerTick(radius); }
+
+        @Override public int duration() { check(); return c.getDuration(); }
+
+        @Override public void setDuration(int ticks) { if (writable()) c.setDuration(ticks); }
+
+        @Override public int durationOnUse() { check(); return c.getDurationOnUse(); }
+
+        @Override public void setDurationOnUse(int ticks) { if (writable()) c.setDurationOnUse(ticks); }
+
+        @Override public int waitTime() { check(); return c.getWaitTime(); }
+
+        @Override public void setWaitTime(int ticks) { if (writable()) c.setWaitTime(ticks); }
+
+        @Override public int reapplicationDelay() { check(); return c.getReapplicationDelay(); }
+
+        @Override public void setReapplicationDelay(int ticks) { if (writable()) c.setReapplicationDelay(ticks); }
     }
 
     static final class MobImpl extends Living implements org.domi.furnace.api.entity.MobState {

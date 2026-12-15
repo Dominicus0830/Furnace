@@ -124,6 +124,20 @@ public class AreaEffectCloud extends Entity {
 
     public void setDuration(int d) { duration = d; }
 
+    public int getDuration() { return duration; }
+
+    public int getWaitTime() { return waitTime; }
+
+    public float getRadiusOnUse() { return radiusOnUse; }
+
+    public float getRadiusPerTick() { return radiusPerTick; }
+
+    public int getDurationOnUse() { return durationOnUse; }
+
+    public int getReapplicationDelay() { return reapplicationDelay; }
+
+    public void setReapplicationDelay(int d) { reapplicationDelay = d; }
+
     public void setWaitTime(int t) { waitTime = t; }
 
     public void setRadiusOnUse(float r) { radiusOnUse = r; }
