@@ -477,6 +477,19 @@ final class Mappings {
                 f -> new org.bukkit.event.player.PlayerCommandSendEvent(p(f.player()), new java.util.LinkedHashSet<>(f.commands())),
                 (f, b) -> f.commands().retainAll(b.getCommands()),
                 (f, b) -> b.getCommands().retainAll(f.commands()));
+        // Paper AsyncPlayerSendCommandsEvent: 클라이언트 트리를 플러그인 Brigadier 루트로 비춰 주고, 처리기가 고친 루트를 클라이언트 트리에 되돌린다.
+        EventBridge.reg(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class, com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent.class,
+                f -> {
+                    var mirror = org.domi.furnace.compat.command.ClientTreeBridge.toPlugin(f.root());
+                    @SuppressWarnings({"unchecked", "rawtypes"})
+                    var b = new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent(p(f.player()), mirror.root(), f.hasFiredAsync());
+                    org.domi.furnace.compat.command.ClientTreeBridge.remember(b, mirror);
+                    return b;
+                },
+                (f, b) -> {
+                    var mirror = org.domi.furnace.compat.command.ClientTreeBridge.recall(b);
+                    if (mirror != null) org.domi.furnace.compat.command.ClientTreeBridge.apply(mirror, f.root());
+                });
         // Paper AsyncPlayerSendSuggestionsEvent: 후보 묶음(범위·후보·설명)과 취소를 두 이벤트가 맞춘다.
         EventBridge.reg(org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent.class, com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.class,
                 f -> new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent(p(f.player()), toBrigadier(f), f.buffer()),
