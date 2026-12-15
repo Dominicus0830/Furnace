@@ -445,6 +445,7 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 지금 열린 거래 창의 상대 상인(거래 창이 아니면 null). */
     default org.domi.furnace.api.inventory.MerchantLink openMerchantLink() { return null; }
 
+    /**
      * 블록에 매인 바닐라 작업 창(제작대·모루·베틀·숫돌·석재 절단기·지도 제작대·대장장이 작업대·마법 부여대)을 (x,y,z) 칸 것으로 연다
      * (Paper HumanEntity#openWorkbench 등). 열려 있던 화면은 닫힌다. 실제 동작은 연결 스레드에서 이뤄지며, 결과는 열렸는지(false 면
      * InventoryOpenEvent 가 취소했다)다. {@code force} 면 그 칸에 그 블록이 없어도, 멀어도 창이 유지된다. 어느 스레드에서든 부를 수 있다.
