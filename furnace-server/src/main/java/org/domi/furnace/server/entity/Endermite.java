@@ -11,6 +11,10 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 public class Endermite extends Monster {
     private int life;
 
+    public int life() { return life; }
+
+    public void setLife(int l) { life = l; }
+
     public Endermite(ChunkLevel level, int id) {
         super(EntityType.ENDERMITE, level, id);
         xpReward = 3;

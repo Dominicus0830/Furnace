@@ -20,9 +20,9 @@ public class Ocelot extends Animal {
         reassessTrustingGoals();
     }
 
-    boolean isTrusting() { return (Boolean) entityData.get(DATA_TRUSTING); }
+    public boolean isTrusting() { return (Boolean) entityData.get(DATA_TRUSTING); }
 
-    private void setTrusting(boolean v) {
+    public void setTrusting(boolean v) {
         entityData.set(DATA_TRUSTING, v);
         reassessTrustingGoals();
     }

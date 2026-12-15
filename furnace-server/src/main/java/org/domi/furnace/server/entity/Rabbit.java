@@ -27,6 +27,10 @@ public class Rabbit extends Animal {
     private int jumpDelayTicks;
     int moreCarrotTicks;
 
+    public int moreCarrotTicks() { return moreCarrotTicks; }
+
+    public void setMoreCarrotTicks(int t) { moreCarrotTicks = t; }
+
     public Rabbit(ChunkLevel level, int id) {
         super(EntityType.RABBIT, level, id);
         this.jumpControl = new RabbitJumpControl(this);

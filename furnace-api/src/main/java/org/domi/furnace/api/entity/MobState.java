@@ -431,4 +431,40 @@ public interface MobState extends LivingEntityState {
     default boolean zoglinBaby() { throw new UnsupportedOperationException("zoglinBaby"); }
 
     default void setZoglinBaby(boolean value) { throw new UnsupportedOperationException("setZoglinBaby"); }
+
+    default int chickenEggLayTime() { throw new UnsupportedOperationException("chickenEggLayTime"); }
+
+    default void setChickenEggLayTime(int value) { throw new UnsupportedOperationException("setChickenEggLayTime"); }
+
+    default boolean chickenJockey() { throw new UnsupportedOperationException("chickenJockey"); }
+
+    default void setChickenJockey(boolean value) { throw new UnsupportedOperationException("setChickenJockey"); }
+
+    default int endermiteLifetime() { throw new UnsupportedOperationException("endermiteLifetime"); }
+
+    default void setEndermiteLifetime(int value) { throw new UnsupportedOperationException("setEndermiteLifetime"); }
+
+    default int ghastExplosionPower() { throw new UnsupportedOperationException("ghastExplosionPower"); }
+
+    default void setGhastExplosionPower(int value) { throw new UnsupportedOperationException("setGhastExplosionPower"); }
+
+    default boolean ghastCharging() { throw new UnsupportedOperationException("ghastCharging"); }
+
+    default void setGhastCharging(boolean value) { throw new UnsupportedOperationException("setGhastCharging"); }
+
+    default boolean ocelotTrusting() { throw new UnsupportedOperationException("ocelotTrusting"); }
+
+    default void setOcelotTrusting(boolean value) { throw new UnsupportedOperationException("setOcelotTrusting"); }
+
+    default int rabbitMoreCarrotTicks() { throw new UnsupportedOperationException("rabbitMoreCarrotTicks"); }
+
+    default void setRabbitMoreCarrotTicks(int value) { throw new UnsupportedOperationException("setRabbitMoreCarrotTicks"); }
+
+    default int rabbitVariant() { throw new UnsupportedOperationException("rabbitVariant"); }
+
+    default void setRabbitVariant(int value) { throw new UnsupportedOperationException("setRabbitVariant"); }
+
+    default int parrotVariant() { throw new UnsupportedOperationException("parrotVariant"); }
+
+    default void setParrotVariant(int value) { throw new UnsupportedOperationException("setParrotVariant"); }
 }

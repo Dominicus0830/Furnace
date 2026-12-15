@@ -45,6 +45,10 @@ public class Chicken extends Animal {
         }
     }
 
+    public int eggTime() { return eggTime; }
+
+    public void setEggTime(int t) { eggTime = t; }
+
     public boolean isChickenJockey() { return chickenJockey; }
 
     public void setChickenJockey(boolean v) { chickenJockey = v; }

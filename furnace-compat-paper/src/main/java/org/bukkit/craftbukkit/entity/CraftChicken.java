@@ -1,8 +1,18 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.entity;
+
+import org.domi.furnace.api.entity.MobState;
+import org.domi.furnace.compat.paper.EntityStates;
 
 /** CHICKEN 의 감싸개(Paper CraftChicken 이름·상위). */
 public class CraftChicken extends org.bukkit.craftbukkit.entity.CraftAnimals implements org.bukkit.entity.Chicken {
 
     public CraftChicken(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    @Override public int getEggLayTime() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::chickenEggLayTime, 0, "Chicken#getEggLayTime"); }
+
+    @Override public void setEggLayTime(int eggLayTime) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setChickenEggLayTime(eggLayTime), "Chicken#setEggLayTime"); }
+
+    @Override public boolean isChickenJockey() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::chickenJockey, false, "Chicken#isChickenJockey"); }
+
+    @Override public void setIsChickenJockey(boolean isChickenJockey) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setChickenJockey(isChickenJockey), "Chicken#setIsChickenJockey"); }
 }
