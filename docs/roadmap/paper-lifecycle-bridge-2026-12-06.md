@@ -125,3 +125,5 @@
 - 지울 예정 이벤트를 구독할 때 Paper 가 내는 경고(`Warning`·`Server.getWarningState`, bukkit.yml `deprecated-verbose`)는 호환 `registerEvents` 에 아직 없다 — `Server` 멤버라 네트워크 스레드 몫과 겹친다.
 
 **3단계·4단계**: 위 3절 표 그대로, 시작하지 않았다. `ArgumentTypes.resource·resourceKey` 는 `RegistryKey` 가 생기는 4단계로 옮겼다.
+
+**12-15 갱신**: 위 보관 작업을 기준 브랜치에 얹어 PR 855 로 냈다(컴파일 전 초안도 컴파일되고 `:furnace-compat-paper:test` 전체 통과, `CompatLinkTest` 제외 목록에 `BukkitBrigadierCommand` 추가). "2단계에서 남은 것" 중 AsyncPlayerSendCommandsEvent·AsyncPlayerSendSuggestionsEvent 걸이, RELOAD 재호출, 바닐라 루트 그림자 노드, `Warning` 연결은 아직이다.
