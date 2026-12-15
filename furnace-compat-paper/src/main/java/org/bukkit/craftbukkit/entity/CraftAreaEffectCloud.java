@@ -1,6 +1,14 @@
 package org.bukkit.craftbukkit.entity;
 
+import java.util.ArrayList;
+import java.util.List;
+import org.bukkit.Color;
+import org.bukkit.potion.PotionData;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionType;
 import org.domi.furnace.api.entity.AreaEffectCloudState;
+import org.domi.furnace.api.entity.MobEffect;
 import org.domi.furnace.compat.paper.EntityStates;
 
 /** AREA_EFFECT_CLOUD 의 감싸개(Paper CraftAreaEffectCloud 이름·상위). 핸들 값을 그대로 읽고 쓴다. */
@@ -37,4 +45,99 @@ public class CraftAreaEffectCloud extends org.bukkit.craftbukkit.entity.CraftEnt
     @Override public int getReapplicationDelay() { return EntityStates.read(furnaceHandle(), S, AreaEffectCloudState::reapplicationDelay, 0, "AreaEffectCloud#getReapplicationDelay"); }
 
     @Override public void setReapplicationDelay(int value) { EntityStates.write(furnaceHandle(), S, s -> s.setReapplicationDelay(value), "AreaEffectCloud#setReapplicationDelay"); }
+
+    // ---- 효과·물약·색
+
+    private List<MobEffect> customEffects() {
+        return EntityStates.read(furnaceHandle(), S, AreaEffectCloudState::customEffects, List.<MobEffect>of(), "AreaEffectCloud#getCustomEffects");
+    }
+
+    private static int indexOf(List<MobEffect> list, PotionEffectType type) {
+        String key = type.getKey().toString();
+        for (int i = 0; i < list.size(); i++) if (list.get(i).type().equals(key)) return i;
+        return -1;
+    }
+
+    @Override public boolean hasCustomEffects() { return !customEffects().isEmpty(); }
+
+    @Override
+    public List<PotionEffect> getCustomEffects() {
+        List<PotionEffect> out = new ArrayList<>();
+        for (MobEffect m : customEffects()) out.add(CraftLivingEntity.toBukkit(m));
+        return List.copyOf(out);
+    }
+
+    @Override
+    public boolean addCustomEffect(PotionEffect effect, boolean override) {
+        if (effect == null) throw new IllegalArgumentException("effect cannot be null");
+        List<MobEffect> list = new ArrayList<>(customEffects());
+        int i = indexOf(list, effect.getType());
+        MobEffect m = CraftLivingEntity.toFurnace(effect);
+        if (i != -1) {
+            if (!override) return false;
+            list.set(i, m);
+        } else {
+            list.add(m);
+        }
+        EntityStates.write(furnaceHandle(), S, s -> s.setCustomEffects(list), "AreaEffectCloud#addCustomEffect");
+        return true;
+    }
+
+    @Override
+    public boolean removeCustomEffect(PotionEffectType type) {
+        List<MobEffect> list = new ArrayList<>(customEffects());
+        int i = indexOf(list, type);
+        if (i == -1) return false;
+        list.remove(i);
+        EntityStates.write(furnaceHandle(), S, s -> s.setCustomEffects(list), "AreaEffectCloud#removeCustomEffect");
+        return true;
+    }
+
+    @Override public boolean hasCustomEffect(PotionEffectType type) { return indexOf(customEffects(), type) != -1; }
+
+    @Override public void clearCustomEffects() { EntityStates.write(furnaceHandle(), S, s -> s.setCustomEffects(List.of()), "AreaEffectCloud#clearCustomEffects"); }
+
+    @Override
+    public PotionType getBasePotionType() {
+        String key = EntityStates.read(furnaceHandle(), S, AreaEffectCloudState::basePotion, null, "AreaEffectCloud#getBasePotionType");
+        return key == null ? null : PotionType.byKey(org.bukkit.NamespacedKey.fromString(key));
+    }
+
+    @Override
+    public void setBasePotionType(PotionType type) {
+        String key = type == null ? null : type.getKey().toString();
+        EntityStates.write(furnaceHandle(), S, s -> s.setBasePotion(key), "AreaEffectCloud#setBasePotionType");
+    }
+
+    @Override
+    @Deprecated
+    public PotionData getBasePotionData() {
+        PotionType t = getBasePotionType();
+        if (t == null) return new PotionData(PotionType.WATER);
+        String name = t.name();
+        if (name.startsWith("LONG_")) return new PotionData(PotionType.valueOf(name.substring(5)), true, false);
+        if (name.startsWith("STRONG_")) return new PotionData(PotionType.valueOf(name.substring(7)), false, true);
+        return new PotionData(t);
+    }
+
+    @Override
+    @Deprecated
+    public void setBasePotionData(PotionData data) {
+        if (data == null) throw new IllegalArgumentException("PotionData cannot be null");
+        String name = data.getType().name();
+        if (data.isUpgraded()) name = "STRONG_" + name;
+        else if (data.isExtended()) name = "LONG_" + name;
+        setBasePotionType(PotionType.valueOf(name));
+    }
+
+    @Override
+    public Color getColor() {
+        return Color.fromRGB(EntityStates.read(furnaceHandle(), S, AreaEffectCloudState::color, 0, "AreaEffectCloud#getColor") & 0xFFFFFF);
+    }
+
+    @Override
+    public void setColor(Color color) {
+        Integer rgb = color == null ? null : color.asRGB();
+        EntityStates.write(furnaceHandle(), S, s -> s.setCustomColor(rgb), "AreaEffectCloud#setColor");
+    }
 }

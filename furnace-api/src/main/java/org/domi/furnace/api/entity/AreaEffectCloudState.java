@@ -37,4 +37,25 @@ public interface AreaEffectCloudState extends EntityState {
     int reapplicationDelay();
 
     void setReapplicationDelay(int ticks);
+
+    /** 사용자 지정 효과(기본 물약 효과는 넣지 않는다). */
+    java.util.List<MobEffect> customEffects();
+
+    /** 사용자 지정 효과를 통째로 바꾼다(기본 물약·색은 그대로). */
+    void setCustomEffects(java.util.List<MobEffect> effects);
+
+    /** 기본 물약 이름(minecraft:swiftness 처럼). 없으면 null. */
+    String basePotion();
+
+    /** 기본 물약을 바꾼다(null 이면 비운다). 모르는 이름은 IllegalArgumentException. */
+    void setBasePotion(String potion);
+
+    /** 사용자 지정 색(0xRRGGBB). 없으면 null. */
+    Integer customColor();
+
+    /** 사용자 지정 색을 바꾼다(null 이면 지운다). */
+    void setCustomColor(Integer rgb);
+
+    /** 바닐라 PotionContents.getColor: 사용자 지정 색, 없으면 효과 색 평균(효과가 없으면 물 색, ARGB). */
+    int color();
 }

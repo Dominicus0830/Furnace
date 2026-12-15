@@ -1,5 +1,15 @@
 package org.bukkit;
 
+import java.util.Collection;
+import org.bukkit.block.Biome;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataHolder;
+import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
 /** 청크 좌표 핸들(블록 접근은 H3). */
 public interface Chunk {
 
@@ -39,4 +49,57 @@ public interface Chunk {
      * 동기 작업은 region 을 빌려 읽는다). 로드되지 않았으면 빈 배열(Paper 는 불러온다).
      */
     org.bukkit.entity.Entity[] getEntities();
+
+    /**
+     * An enum to specify the load level of a chunk.
+     */
+    public enum LoadLevel {
+
+        /**
+         * No game logic is processed, world generation may still occur.
+         */
+        INACCESSIBLE,
+        /**
+         * Most game logic is not processed, including entities and redstone.
+         */
+        BORDER,
+        /**
+         * All game logic except entities is processed.
+         */
+        TICKING,
+        /**
+         * All game logic is processed.
+         */
+        ENTITY_TICKING,
+        /**
+         * This chunk is not loaded.
+         */
+        UNLOADED;
+    }
+
+    // Paper start
+    /**
+     * @return The Chunks X and Z coordinates packed into a long
+     */
+    default long getChunkKey() {
+        return getChunkKey(getX(), getZ());
+    }
+
+    /**
+     * @param loc Location to get chunk key
+     * @return Location's chunk coordinates packed into a long
+     */
+    static long getChunkKey(@NotNull Location loc) {
+        return getChunkKey((int) Math.floor(loc.getX()) >> 4, (int) Math.floor(loc.getZ()) >> 4);
+    }
+
+    /**
+     * @param x X Coordinate
+     * @param z Z Coordinate
+     * @return Chunk coordinates packed into a long
+     */
+    static long getChunkKey(int x, int z) {
+        return (long) x & 0xffffffffL | ((long) z & 0xffffffffL) << 32;
+    }
+
 }

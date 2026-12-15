@@ -817,6 +817,42 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public int reapplicationDelay() { check(); return c.getReapplicationDelay(); }
 
         @Override public void setReapplicationDelay(int ticks) { if (writable()) c.setReapplicationDelay(ticks); }
+
+        @Override
+        public java.util.List<MobEffect> customEffects() {
+            check();
+            java.util.List<MobEffect> out = new java.util.ArrayList<>();
+            for (MobEffectInstance i : c.customEffects()) out.add(Living.toApi(i));
+            return out;
+        }
+
+        @Override
+        public void setCustomEffects(java.util.List<MobEffect> effects) {
+            if (!writable()) return;
+            java.util.List<MobEffectInstance> list = new java.util.ArrayList<>();
+            for (MobEffect m : effects) {
+                var t = org.domi.furnace.server.effect.MobEffect.byName(m.type());
+                if (t == null) throw new IllegalArgumentException("unknown effect: " + m.type());
+                list.add(new MobEffectInstance(t, m.duration(), m.amplifier(), m.ambient(), m.particles(), m.icon()));
+            }
+            c.setPotionContents(c.potion(), list, c.customColor());
+        }
+
+        @Override public String basePotion() { check(); return c.potion(); }
+
+        @Override
+        public void setBasePotion(String potion) {
+            if (!writable()) return;
+            String k = potion == null ? null : potion.indexOf(':') < 0 ? "minecraft:" + potion : potion;
+            if (k != null && !org.domi.furnace.server.effect.Potions.exists(k)) throw new IllegalArgumentException("unknown potion: " + potion);
+            c.setPotionContents(k, c.customEffects(), c.customColor());
+        }
+
+        @Override public Integer customColor() { check(); return c.customColor(); }
+
+        @Override public void setCustomColor(Integer rgb) { if (writable()) c.setPotionContents(c.potion(), c.customEffects(), rgb); }
+
+        @Override public int color() { check(); return c.contentsColor(); }
     }
 
     static final class MobImpl extends Living implements org.domi.furnace.api.entity.MobState {

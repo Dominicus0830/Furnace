@@ -1,5 +1,8 @@
 package org.bukkit.persistence;
 
+import com.google.common.collect.Collections2;
+import com.google.common.collect.Lists;
+import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -83,5 +86,55 @@ public final class ListPersistentDataTypeProvider {
 
         @Override
         public String toString() { return "PersistentDataType.LIST<" + inner + ">"; }
+    }
+
+    /**
+     * A private implementation of the {@link ListPersistentDataType} that uses
+     * {@link Collections2} for conversion from/to the primitive list.
+     *
+     * @param <P> the generic type of the primitives stored in the list.
+     * @param <C> the generic type of the complex values yielded back by the
+     * persistent data types.
+     */
+    private static final class ListPersistentDataTypeImpl<P, C> implements ListPersistentDataType<P, C> {
+
+        @NotNull
+        private final PersistentDataType<P, C> innerType;
+
+        private ListPersistentDataTypeImpl(@NotNull final PersistentDataType<P, C> innerType) {
+            this.innerType = innerType;
+        }
+
+        @NotNull
+        @Override
+        @SuppressWarnings("unchecked")
+        public Class<List<P>> getPrimitiveType() {
+            return (Class<List<P>>) (Object) List.class;
+        }
+
+        @NotNull
+        @Override
+        @SuppressWarnings("unchecked")
+        public Class<List<C>> getComplexType() {
+            return (Class<List<C>>) (Object) List.class;
+        }
+
+        @NotNull
+        @Override
+        public List<P> toPrimitive(@NotNull final List<C> complex, @NotNull final PersistentDataAdapterContext context) {
+            return Lists.transform(complex, s -> innerType.toPrimitive(s, context));
+        }
+
+        @NotNull
+        @Override
+        public List<C> fromPrimitive(@NotNull final List<P> primitive, @NotNull final PersistentDataAdapterContext context) {
+            return Lists.transform(primitive, s -> innerType.fromPrimitive(s, context));
+        }
+
+        @NotNull
+        @Override
+        public PersistentDataType<P, C> elementType() {
+            return this.innerType;
+        }
     }
 }

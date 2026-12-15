@@ -77,6 +77,15 @@ public class AreaEffectCloud extends Entity {
         updateColor();
     }
 
+    /** 기본 물약 이름(minecraft:..., 없으면 null). */
+    public String potion() { return potion; }
+
+    /** 사용자 지정 효과의 복사본. */
+    public List<MobEffectInstance> customEffects() { return new ArrayList<>(effects); }
+
+    /** 사용자 지정 색(없으면 null). */
+    public Integer customColor() { return customColor; }
+
     private boolean contentsEmpty() { return potion == null && effects.isEmpty() && customColor == null; }
 
     /** PotionContents.getAllEffects 의 구름 쪽: 기본 물약 효과는 지속 시간 1/4, 사용자 지정 효과는 그대로. */
@@ -92,7 +101,7 @@ public class AreaEffectCloud extends Entity {
     }
 
     /** PotionContents.getColor: 사용자 지정 색, 없으면 효과 색 평균(효과가 없으면 물 색). 지속 시간과 무관해 1/4 전 효과로 센다. */
-    private int contentsColor() {
+    public int contentsColor() {
         if (customColor != null) return customColor;
         List<MobEffectInstance> all = new ArrayList<>(potion == null ? List.<MobEffectInstance>of() : Potions.effectsOf(potion));
         all.addAll(effects);
@@ -125,6 +134,14 @@ public class AreaEffectCloud extends Entity {
     public void setDuration(int d) { duration = d; }
 
     public int getDuration() { return duration; }
+
+    /** Paper World#spawn 처럼 새 객체의 기본값으로 되돌린다(빈 NBT 로 읽으면 0 이 되므로): 반경 3·지속 600·대기 20·재적용 20. */
+    public void applyNewObjectDefaults() {
+        setRadius(3.0F);
+        duration = 600;
+        waitTime = 20;
+        reapplicationDelay = 20;
+    }
 
     public int getWaitTime() { return waitTime; }
 

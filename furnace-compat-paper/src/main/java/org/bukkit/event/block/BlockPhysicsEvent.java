@@ -49,4 +49,10 @@ public class BlockPhysicsEvent extends BlockEvent implements Cancellable {
     public Material getChangedType() { return changed.get().getMaterial(); }
 
     public BlockData getChangedBlockData() { return changed.get().clone(); }
+
+    // Paper start - Legacy constructor, use #BlockPhysicsEvent(Block, BlockData, Block)
+    @Deprecated
+    public BlockPhysicsEvent(final Block block, final BlockData changed, final int sourceX, final int sourceY, final int sourceZ) {
+        this(block, changed, block.getWorld().getBlockAt(sourceX, sourceY, sourceZ));
+    }
 }
