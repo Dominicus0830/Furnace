@@ -24,6 +24,12 @@ public enum MetaKind {
         }
     },
 
+    /** 채워진 지도: 번호·배율(map_post_processing)·색(Paper MAP). */
+    MAP("MAP", Set.of("minecraft:map_id", "minecraft:map_post_processing", "minecraft:map_color")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:filled_map"); }
+    },
+
     /** 현수막 아이템(16색): 무늬 겹(Paper BANNER). */
     BANNER("BANNER", Set.of("minecraft:banner_patterns")) {
         @Override

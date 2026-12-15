@@ -59,7 +59,7 @@ class ItemMetaKindsTest {
     void metaClassesMatchPaperObservation() throws Exception {
         String base = "org.bukkit.craftbukkit.inventory.";
         java.util.Set<String> done = java.util.Set.of(base + "CraftMetaItem", base + "CraftMetaArmor", base + "CraftMetaColorableArmor",
-                base + "CraftMetaLeatherArmor", base + "CraftMetaSkull", base + "CraftMetaBanner");
+                base + "CraftMetaLeatherArmor", base + "CraftMetaSkull", base + "CraftMetaBanner", base + "CraftMetaMap");
         java.util.List<String> wrong = new java.util.ArrayList<>();
         java.util.Map<String, Integer> pending = new java.util.TreeMap<>();
         int matched = 0;

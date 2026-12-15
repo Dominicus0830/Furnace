@@ -129,6 +129,9 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.server.PluginDisableEvent.class, () -> new org.domi.furnace.api.event.server.PluginDisableEvent(recorder));
             fire.put(org.bukkit.event.server.ServerCommandEvent.class, () -> new org.domi.furnace.api.event.server.ServerCommandEvent(server.api().console(), "list"));
             fire.put(org.bukkit.event.server.ServerLoadEvent.class, org.domi.furnace.api.event.server.ServerLoadEvent::new);
+            // 지도 번호는 미리 만들어 둔다(만드는 일 자체가 이 이벤트를 부른다) — 아래에서는 같은 번호로 다시 내보낸다
+            int mapId = org.domi.furnace.compat.nms.NmsChunks.bridge().mapCreate("minecraft:overworld", 0, 0, (byte) 3, false, false);
+            fire.put(org.bukkit.event.server.MapInitializeEvent.class, () -> new org.domi.furnace.api.event.server.MapInitializeEvent(mapId));
             // 접속·RCON(LuckPerms) — Bukkit PlayerLoginEvent 는 Player 가 처음 생기는 PlayerCreateEvent 에서
             fire.put(org.bukkit.event.player.AsyncPlayerPreLoginEvent.class, () -> new org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent("Dana", p.uniqueId(), null));
             fire.put(org.bukkit.event.player.PlayerLoginEvent.class, () -> new org.domi.furnace.api.event.player.PlayerCreateEvent(p, p.connection()));
