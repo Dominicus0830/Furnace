@@ -501,6 +501,14 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public void setSpawnFlags(boolean allowMonsters, boolean allowAnimals) { handle.setSpawnFlags(allowMonsters, allowAnimals); }
 
     @Override
+    public long getTicksPerSpawns(org.bukkit.entity.SpawnCategory category) { return handle.spawnIntervalTicks(limitCategory(category)); }
+
+    @Override
+    public void setTicksPerSpawns(org.bukkit.entity.SpawnCategory category, int ticksPerCategorySpawn) {
+        handle.setSpawnIntervalTicks(limitCategory(category), ticksPerCategorySpawn);
+    }
+
+    @Override
     public int getSpawnLimit(org.bukkit.entity.SpawnCategory category) {
         return handle.spawnPolicy().categoryCap(limitCategory(category));
     }

@@ -29,6 +29,24 @@ public final class WorldToggles {
     public double voidOffset() { return voidOffset; }
     public void voidOffset(double offset) { voidOffset = offset; }
 
+    /** 주기를 바꾸지 않았다는 표시(Paper 는 음수도 그대로 저장하므로 -1 을 못 쓴다). */
+    public static final long UNSET = Long.MIN_VALUE;
+
+    // 종류별 자연 스폰 주기(Paper Level.ticksPerSpawnCategory). UNSET = 바꾸지 않음(바닐라·Paper 기본: 동물 400틱마다, 나머지 매 틱).
+    private final java.util.concurrent.atomic.AtomicLongArray intervals = newIntervals();
+
+    private static java.util.concurrent.atomic.AtomicLongArray newIntervals() {
+        var a = new java.util.concurrent.atomic.AtomicLongArray(org.domi.furnace.server.entity.spawn.MobCategory.values().length);
+        for (int i = 0; i < a.length(); i++) a.set(i, UNSET);
+        return a;
+    }
+
+    /** 바꾼 주기, 없으면 UNSET. */
+    public long spawnInterval(org.domi.furnace.server.entity.spawn.MobCategory c) { return intervals.get(c.ordinal()); }
+
+    /** 0 이면 그 종류는 자연 스폰하지 않는다. 음수도 Paper 처럼 그대로 쓴다(게임 시간 % 값 == 0). */
+    public void spawnInterval(org.domi.furnace.server.entity.spawn.MobCategory c, long ticks) { intervals.set(c.ordinal(), ticks); }
+
     /** Paper ServerLevel.setSpawnSettings(monsters, animals). */
     public void spawnSettings(boolean monsters, boolean animals) { spawnMonsters = monsters; spawnAnimals = animals; }
 }

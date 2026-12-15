@@ -544,6 +544,15 @@ public interface World {
     /** 이 월드의 pvp 를 켜거나 끈다(저장되지 않는다. 플러그인이 켤 때마다 건다). 아무 스레드. */
     default void setPvp(boolean on) { throw new UnsupportedOperationException("setPvp"); }
 
+    /** 그 종류의 자연 스폰 주기(틱). 바꾸지 않았으면 바닐라·Paper 기본(동물 400, 나머지 1). 0 이면 새로 스폰되지 않는다. MISC 는 IllegalArgumentException. */
+    default long spawnIntervalTicks(org.domi.furnace.api.worldgen.SpawnCategory category) { throw new UnsupportedOperationException("spawnIntervalTicks"); }
+
+    /** 주기를 바꾼다(Paper 처럼 음수도 그대로 쓴다). 저장되지 않는다. 아무 스레드. */
+    default void setSpawnIntervalTicks(org.domi.furnace.api.worldgen.SpawnCategory category, long ticks) { throw new UnsupportedOperationException("setSpawnIntervalTicks"); }
+
+    /** 바꾼 주기를 지우고 기본으로 돌린다. */
+    default void resetSpawnIntervalTicks(org.domi.furnace.api.worldgen.SpawnCategory category) { throw new UnsupportedOperationException("resetSpawnIntervalTicks"); }
+
     /** 허공 피해가 켜져 있는가(Paper 기본 켜짐). 꺼지면 최소 높이 아래 엔티티가 피해도 제거도 받지 않는다. */
     default boolean isVoidDamageEnabled() { throw new UnsupportedOperationException("isVoidDamageEnabled"); }
 

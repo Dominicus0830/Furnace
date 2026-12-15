@@ -82,4 +82,15 @@ class WorldSpawnLimitTest {
         assertEquals(7.5F, w.getVoidDamageAmount());
         w.setVoidDamageAmount(4.0F);
     }
+
+    @Test
+    void ticksPerSpawnDefaultsAndOverride() {
+        World w = Bukkit.getWorlds().get(0);
+        assertEquals(400L, w.getTicksPerAnimalSpawns());
+        assertEquals(1L, w.getTicksPerMonsterSpawns());
+        w.setTicksPerMonsterSpawns(20);
+        assertEquals(20L, w.getTicksPerSpawns(SpawnCategory.MONSTER));
+        w.setTicksPerSpawns(SpawnCategory.MONSTER, 1);
+        assertThrows(IllegalArgumentException.class, () -> w.getTicksPerSpawns(SpawnCategory.MISC));
+    }
 }

@@ -219,7 +219,10 @@ public final class NaturalSpawner {
     /** NaturalSpawner.spawnForChunk. spawnFriendlies=동물, spawnEnemies=몬스터, spawnPassives=400틱마다(유지 종류). */
     public static void spawnForChunk(ChunkLevel level, int cx, int cz, SpawnState state, boolean spawnFriendlies, boolean spawnEnemies, boolean spawnPassives) {
         for (MobCategory cat : SPAWNING_CATEGORIES) {
-            if ((spawnFriendlies || !cat.isFriendly()) && (spawnEnemies || cat.isFriendly()) && (spawnPassives || !cat.isPersistent()) && state.canSpawnForCategory(cat, cx, cz)) {
+            // Paper NaturalSpawner.spawnForChunk: 종류마다 ticksPerSpawnCategory 가 0 이 아니고 게임 시간이 그 배수일 때만. 바꾸지 않았으면 바닐라 규칙(유지 종류는 400틱마다).
+            long interval = level.toggles().spawnInterval(cat);
+            boolean due = interval == org.domi.furnace.server.world.WorldToggles.UNSET ? spawnPassives || !cat.isPersistent() : interval != 0 && level.gameTime() % interval == 0;
+            if ((spawnFriendlies || !cat.isFriendly()) && (spawnEnemies || cat.isFriendly()) && due && state.canSpawnForCategory(cat, cx, cz)) {
                 spawnCategoryForChunk(cat, level, cx, cz, state);
             }
         }
