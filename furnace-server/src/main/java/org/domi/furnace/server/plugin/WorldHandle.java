@@ -348,6 +348,83 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return ApiConvert.item(core().createExplorerMap(world, x, z, scale, decoration), world.itemRegistry());
     }
 
+    // ------------------------------------------------------------------ 구조물 시작점(Paper World#getStructures·hasStructureAt)
+
+    private static org.domi.furnace.api.world.StructureStartInfo.Box box(int[] a, int o) {
+        return new org.domi.furnace.api.world.StructureStartInfo.Box(a[o], a[o + 1], a[o + 2], a[o + 3], a[o + 4], a[o + 5]);
+    }
+
+    private static org.domi.furnace.api.world.StructureStartInfo startInfo(org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref r) {
+        List<org.domi.furnace.api.world.StructureStartInfo.Box> pieces = new ArrayList<>(r.pieces().length / 6);
+        for (int i = 0; i < r.pieces().length; i += 6) pieces.add(box(r.pieces(), i));
+        return new org.domi.furnace.api.world.StructureStartInfo(r.id(), r.chunkX(), r.chunkZ(), box(r.box(), 0), pieces);
+    }
+
+    @Override
+    public Optional<List<org.domi.furnace.api.world.StructureStartInfo>> structureStartsNow(int chunkX, int chunkZ) {
+        var level = ownedLevelAt(new BlockPos(chunkX << 4, 0, chunkZ << 4), "structureStartsNow(" + chunkX + "," + chunkZ + ")");
+        var refs = level == null ? null : level.structureStartsIn(chunkX, chunkZ);
+        if (refs == null) return Optional.empty();
+        List<org.domi.furnace.api.world.StructureStartInfo> out = new ArrayList<>(refs.size());
+        for (var r : refs) out.add(startInfo(r));
+        return Optional.of(out);
+    }
+
+    /** 그 청크의 주인 region 에서 task 를 돌린다(주인이 없으면 null 로 완료). */
+    private <T> CompletableFuture<T> ownerOf(int chunkX, int chunkZ, java.util.function.Function<org.domi.furnace.server.world.RegionLevel, T> task) {
+        CompletableFuture<T> f = world.submitAtOwnedChunk(new ChunkPos(chunkX, chunkZ), r -> r.chunkLoaded(new ChunkPos(chunkX, chunkZ)) ? task.apply(r.level()) : null);
+        return RegionFuture.wrap(f != null ? f : CompletableFuture.completedFuture(null));
+    }
+
+    @Override
+    public CompletableFuture<List<org.domi.furnace.api.world.StructureStartInfo>> structureStarts(int chunkX, int chunkZ) {
+        return loadChunkAsync(chunkX, chunkZ, true).thenCompose(ok -> {
+            if (!ok) return CompletableFuture.completedFuture(List.<org.domi.furnace.api.world.StructureStartInfo>of());
+            return ownerOf(chunkX, chunkZ, lv -> lv.structureReferencesOf(chunkX, chunkZ)).thenCompose(refs -> {
+                if (refs == null) return CompletableFuture.completedFuture(List.<org.domi.furnace.api.world.StructureStartInfo>of());
+                // 시작 청크마다 한 번씩: 불러 오고 그 청크 소유 스레드에서 시작점을 읽는다
+                java.util.Map<Long, CompletableFuture<org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref[]>> starts = new java.util.LinkedHashMap<>();
+                for (long[] keys : refs.values()) {
+                    for (long key : keys) {
+                        starts.computeIfAbsent(key, k -> {
+                            int sx = (int) (long) k, sz = (int) (k >>> 32);
+                            return loadChunkAsync(sx, sz, true).thenCompose(loaded -> loaded
+                                    ? ownerOf(sx, sz, lv -> lv.structureOwnStartsOf(sx, sz))
+                                    : CompletableFuture.<org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref[]>completedFuture(null));
+                        });
+                    }
+                }
+                return CompletableFuture.allOf(starts.values().toArray(new CompletableFuture[0])).thenApply(v -> {
+                    List<org.domi.furnace.api.world.StructureStartInfo> out = new ArrayList<>();
+                    for (var e : refs.entrySet()) {
+                        for (long key : e.getValue()) {
+                            var own = starts.get(key).join();
+                            if (own == null) continue;
+                            for (var r : own) if (r.id().equals(e.getKey())) out.add(startInfo(r));
+                        }
+                    }
+                    return out;
+                });
+            });
+        });
+    }
+
+    @Override
+    public boolean editStructurePersistentDataNow(int startChunkX, int startChunkZ, String structure,
+                                                  java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
+        java.util.Objects.requireNonNull(edit, "edit");
+        var level = ownedLevelAt(new BlockPos(startChunkX << 4, 0, startChunkZ << 4), "editStructurePersistentDataNow(" + startChunkX + "," + startChunkZ + ")");
+        return level != null && level.editStructureValues(startChunkX, startChunkZ, structure, tag -> edit.accept(new NbtPersistentData(tag, false)));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> editStructurePersistentData(int startChunkX, int startChunkZ, String structure,
+                                                                  java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
+        java.util.Objects.requireNonNull(edit, "edit");
+        return ownerOf(startChunkX, startChunkZ, lv -> lv.editStructureValues(startChunkX, startChunkZ, structure, tag -> edit.accept(new NbtPersistentData(tag, false))))
+                .thenApply(b -> b != null && b);
+    }
+
     @Override
     public Optional<String> biomeNow(BlockPos pos) {
         Region r = ownedRegion(pos, "biomeNow(" + pos + ")");

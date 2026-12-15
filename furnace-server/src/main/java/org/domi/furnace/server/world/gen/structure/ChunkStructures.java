@@ -55,6 +55,7 @@ public final class ChunkStructures {
     private final Ref[] ownRefs;                     // 이 청크 시작점의 기하(다른 청크가 참조를 풀 때)
     private final Map<String, long[]> references;    // 구조물 id → 시작 청크(ChunkPos.asLong), 넣은 순서
     private final NbtCompound raw;                   // 불러온 원본(있으면 그대로 다시 쓴다)
+    private final Map<String, NbtCompound> bukkitValues = new LinkedHashMap<>();   // 구조물 id → 시작점의 BukkitValues(CraftGeneratedStructure PDC). 소유 스레드만
     private volatile Ref[] resolved;                 // 참조 시작점 기하(이 청크에 걸치는 조각만). null = 아직 못 풀었다
     private volatile StructureReferences store;      // 시작점 references 값(탐험 지도) — 저장할 때 쓴다
 
@@ -137,6 +138,12 @@ public final class ChunkStructures {
     /** 이 청크가 시작점인 구조물들의 기하. */
     public Ref[] ownStarts() { return ownRefs; }
 
+    /** 이 청크가 시작점인 그 구조물의 BukkitValues(없으면 만든다). 그 시작점이 없으면 null. 고친 뒤에는 청크를 바뀜으로 표시해야 저장된다. */
+    public NbtCompound bukkitValuesOf(String id) {
+        for (Ref r : ownRefs) if (r.id().equals(id)) return bukkitValues.computeIfAbsent(id, k -> new NbtCompound());
+        return null;
+    }
+
     /** 구조물 id → 참조 시작 청크(ChunkPos.asLong). */
     public Map<String, long[]> references() { return references; }
 
@@ -170,6 +177,14 @@ public final class ChunkStructures {
         StructureReferences known = store;
         if (raw != null) {
             NbtCompound out = raw.copy();
+            if (out.tags().get("starts") instanceof NbtCompound ss) {
+                for (var e : ss.tags().entrySet()) {
+                    if (!(e.getValue() instanceof NbtCompound st) || "INVALID".equals(st.tags().get("id"))) continue;
+                    NbtCompound v = bukkitValues.get(e.getKey());
+                    if (v != null && !v.tags().isEmpty()) st.putCompound("BukkitValues", v.copy());
+                    else st.tags().remove("BukkitValues");
+                }
+            }
             // 불러온 뒤 탐험 지도가 올린 references 를 시작점 NBT 에 반영한다
             if (known != null && out.tags().get("starts") instanceof NbtCompound starts) {
                 for (var e : starts.tags().entrySet()) {
@@ -198,6 +213,8 @@ public final class ChunkStructures {
             NbtList children = new NbtList(NbtIo.TAG_COMPOUND);
             for (StructurePiece p : s.pieces()) children.add(p.save());
             st.putList("Children", children);
+            NbtCompound bv = bukkitValues.get(s.structureId());
+            if (bv != null && !bv.tags().isEmpty()) st.putCompound("BukkitValues", bv.copy());
             starts.putCompound(s.structureId(), st);
         }
         root.putCompound("starts", starts);
@@ -224,7 +241,13 @@ public final class ChunkStructures {
                 if (e.getValue() instanceof long[] a && a.length > 0) refs.put(e.getKey(), a.clone());
             }
         }
-        return new ChunkStructures(List.of(), own.toArray(new Ref[0]), refs, structures.copy(), refs.isEmpty() ? new Ref[0] : null);
+        ChunkStructures cs = new ChunkStructures(List.of(), own.toArray(new Ref[0]), refs, structures.copy(), refs.isEmpty() ? new Ref[0] : null);
+        if (structures.tags().get("starts") instanceof NbtCompound starts) {
+            for (Ref r : cs.ownRefs) {
+                if (starts.tags().get(r.id()) instanceof NbtCompound st && st.tags().get("BukkitValues") instanceof NbtCompound bv) cs.bukkitValues.put(r.id(), bv.copy());
+            }
+        }
+        return cs;
     }
 
     /** StructureStart.loadStaticStart 의 기하 부분: INVALID 이거나 조각이 없으면 null(isValid=false). */

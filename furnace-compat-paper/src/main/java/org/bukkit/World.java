@@ -202,6 +202,15 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     boolean isPiglinSafe();
     boolean hasRaids();
 
+    /** Gets all generated structures that intersect the chunk (Paper World#getStructures). */
+    @org.jetbrains.annotations.NotNull java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(int x, int z);
+
+    @org.jetbrains.annotations.NotNull java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(int x, int z,
+            @org.jetbrains.annotations.NotNull org.bukkit.generator.structure.Structure structure);
+
+    /** Checks if there is a structure piece of the given structure at the position (Paper World#hasStructureAt). */
+    boolean hasStructureAt(io.papermc.paper.math.@org.jetbrains.annotations.NotNull Position position, @org.jetbrains.annotations.NotNull org.bukkit.generator.structure.Structure structure);
+
     /** Finds the nearest raid close to the given location (Paper locateNearestRaid). */
     @org.jetbrains.annotations.Nullable Raid locateNearestRaid(@org.jetbrains.annotations.NotNull Location location, int radius);
 

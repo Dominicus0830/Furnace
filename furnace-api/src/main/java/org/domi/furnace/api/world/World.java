@@ -448,6 +448,31 @@ public interface World {
     }
 
     /**
+     * 그 청크가 참조하는 구조물 시작점 전체(바닐라 StructureManager.startsForStructure, 참조 순서). 그 청크와 시작 청크가 모두 이 스레드가 소유한 로드된
+     * 청크일 때만 값이 있고, 하나라도 아니면 empty(아니면 ThreadOwnershipException: 그 청크 소유 스레드가 아님). 불러 와야 하면 {@link #structureStarts}.
+     */
+    default Optional<java.util.List<StructureStartInfo>> structureStartsNow(int chunkX, int chunkZ) {
+        throw new UnsupportedOperationException("structureStartsNow");
+    }
+
+    /** {@link #structureStartsNow} 와 같은데, 필요한 청크를 모두 생성해서 불러 온 뒤 각 소유 스레드에서 읽는다(바닐라 STRUCTURE_STARTS 단계까지). */
+    default CompletableFuture<java.util.List<StructureStartInfo>> structureStarts(int chunkX, int chunkZ) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("structureStarts"));
+    }
+
+    /** 그 청크가 시작점인 구조물의 영속 데이터(청크 structures 의 시작점 BukkitValues)를 그 청크 소유 스레드에서 곧바로 고친다. 그 시작점이 없으면 false. */
+    default boolean editStructurePersistentDataNow(int startChunkX, int startChunkZ, String structure,
+                                                   java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
+        throw new UnsupportedOperationException("editStructurePersistentDataNow");
+    }
+
+    /** {@link #editStructurePersistentDataNow} 를 그 청크 소유 스레드에서 돌린다(로드된 청크만). */
+    default CompletableFuture<Boolean> editStructurePersistentData(int startChunkX, int startChunkZ, String structure,
+                                                                   java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("editStructurePersistentData"));
+    }
+
+    /**
      * 탐험 지도 한 장(Paper Server.createExplorerMap): 새 지도(위치 추적·무제한 추적, 중심 x,z, 배율 scale 0..4)에 바이옴 미리보기를 그리고
      * decoration(예: "monument", "mansion")으로 그 자리에 "+" 표식을 붙인다. 아무 스레드. 이 월드에 생성기가 없으면(평지) IllegalStateException,
      * 모르는 표식이면 IllegalArgumentException.
