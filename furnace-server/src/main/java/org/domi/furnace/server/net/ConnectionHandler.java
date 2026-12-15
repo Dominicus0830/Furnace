@@ -1533,7 +1533,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             // 바닐라 sendCommands 처럼 플레이어 소스로 거른다 — 플러그인 명령의 권한(PlayerCreateEvent 에서 붙인 첨부 포함)이 첫 트리부터 맞다.
             // PlayerCommandSendEvent 구독자가 있으면 Paper 처럼 PlayerJoinEvent 뒤에 보낸다(Paper 는 트리를 비동기로 만들어 메인에서 이벤트·전송 — Join 뒤).
             // 거르지 않은 트리를 먼저 보냈다 다시 보내면 숨길 명령이 새므로 구독자가 있으면 여기서는 보내지 않는다.
-            deferCommandTree = core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class);
+            deferCommandTree = core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class)
+                    || core.events().hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class);
             if (!deferCommandTree) {
                 send(ctx, core.commands().treeFor(org.domi.furnace.server.command.CommandSource.player(core, p)));
             }

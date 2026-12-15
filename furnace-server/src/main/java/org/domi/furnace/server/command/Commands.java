@@ -192,13 +192,68 @@ public final class Commands {
     public CommandTreePacket treeFor(CommandSource source) {
         Player player = source.getPlayer();
         var events = server.events();
-        if (player == null || !events.hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class)) {
+        boolean sendEvent = player != null && events.hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class);
+        boolean treeEvent = player != null && events.hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class);
+        if (!sendEvent && !treeEvent) {
             return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced());
         }
-        return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced(), names -> {
-            var ev = events.call(new org.domi.furnace.api.event.player.PlayerCommandSendEvent(server.plugins().player(player), names));
-            names.retainAll(ev.commands());   // 처리기가 뺀 이름만 뺀다(더한 이름은 무시)
+        java.util.function.Consumer<java.util.Set<String>> names = !sendEvent ? null : n -> {
+            var ev = events.call(new org.domi.furnace.api.event.player.PlayerCommandSendEvent(server.plugins().player(player), n));
+            n.retainAll(ev.commands());   // 처리기가 뺀 이름만 뺀다(더한 이름은 무시)
+        };
+        if (!treeEvent) return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced(), names);
+        // Paper sendCommands: 트리를 비동기 스레드에서 만들어 AsyncPlayerSendCommandsEvent(hasFiredAsync=false) → 메인에서 같은 이벤트(true) → PlayerCommandSendEvent → 전송.
+        var apiPlayer = server.plugins().player(player);
+        return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced(), client -> {
+            runAsyncPhase(() -> events.call(new org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent(apiPlayer, true, client, false)));
+            runGlobalPhase(() -> events.call(new org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent(apiPlayer, false, client, true)));
+        }, names);
+    }
+
+    /** Paper "Paper Async Command Builder Thread Pool" 자리 — 이벤트 처리기가 전역 스레드를 막지 않게 별도 스레드에서 돌리고 끝나길 기다린다. */
+    private static final java.util.concurrent.ExecutorService COMMAND_BUILDER_POOL = java.util.concurrent.Executors.newFixedThreadPool(2, new java.util.concurrent.ThreadFactory() {
+        private final java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
+
+        @Override
+        public Thread newThread(Runnable r) {
+            Thread t = new Thread(r, "Furnace Async Command Builder Thread Pool - " + n.incrementAndGet());
+            t.setDaemon(true);
+            return t;
+        }
+    });
+
+    private static final long PHASE_WAIT_SECONDS = 10;
+
+    private void runAsyncPhase(Runnable r) {
+        join(COMMAND_BUILDER_POOL.submit(r));
+    }
+
+    /** 전역 스레드에서 돌린다(이미 전역 스레드면 바로). 전역 스레드가 안 돌아 시간이 지나면 이 스레드에서 돌린다. */
+    private void runGlobalPhase(Runnable r) {
+        var global = server.scheduler().global();
+        if (((ThreadOwner) global).isOwnerThread()) {
+            r.run();
+            return;
+        }
+        var done = new java.util.concurrent.CompletableFuture<Void>();
+        global.execute(() -> {
+            try { r.run(); done.complete(null); } catch (Throwable t) { done.completeExceptionally(t); }
         });
+        join(done);
+    }
+
+    private static void join(java.util.concurrent.Future<?> f) {
+        try {
+            f.get(PHASE_WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException e) {
+            if (e.getCause() instanceof RuntimeException re) throw re;
+            throw new IllegalStateException(e.getCause());
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("AsyncPlayerSendCommandsEvent timed out", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
     }
 
     /**
