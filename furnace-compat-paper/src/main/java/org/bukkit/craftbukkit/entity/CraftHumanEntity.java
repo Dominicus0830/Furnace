@@ -170,4 +170,56 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
 
     @Override
     public Set<PermissionAttachmentInfo> getEffectivePermissions() { return perm.getEffectivePermissions(); }
+
+    private org.domi.furnace.api.entity.Player recipePlayer() {
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player p) return p;
+        throw new org.domi.furnace.compat.paper.UnsupportedFeature("HumanEntity#recipes", "only players have a recipe book in Furnace");
+    }
+
+    /** Paper 는 같은 스레드에서 곧바로 센다. Furnace 는 소유 스레드면 곧바로, 아니면 소유 스레드로 넘겨 결과를 기다린다(최대 10초). */
+    private static int await(java.util.concurrent.CompletableFuture<Integer> f) {
+        try {
+            return f.isDone() ? f.join() : f.get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (java.util.concurrent.CompletionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("recipe update did not finish in time", e);
+        }
+    }
+
+    private static java.util.List<String> recipeKeys(java.util.Collection<org.bukkit.NamespacedKey> keys) {
+        java.util.List<String> out = new java.util.ArrayList<>(keys.size());
+        for (org.bukkit.NamespacedKey k : keys) out.add(k.toString());
+        return out;
+    }
+
+    @Override
+    public boolean discoverRecipe(org.bukkit.NamespacedKey recipe) { return discoverRecipes(java.util.Arrays.asList(recipe)) != 0; }
+
+    @Override
+    public int discoverRecipes(java.util.Collection<org.bukkit.NamespacedKey> recipes) { return await(recipePlayer().discoverRecipes(recipeKeys(recipes))); }
+
+    @Override
+    public boolean undiscoverRecipe(org.bukkit.NamespacedKey recipe) { return undiscoverRecipes(java.util.Arrays.asList(recipe)) != 0; }
+
+    @Override
+    public int undiscoverRecipes(java.util.Collection<org.bukkit.NamespacedKey> recipes) { return await(recipePlayer().undiscoverRecipes(recipeKeys(recipes))); }
+
+    @Override
+    public boolean hasDiscoveredRecipe(org.bukkit.NamespacedKey recipe) {
+        if (recipe == null) throw new IllegalArgumentException("recipe cannot be null");
+        return recipePlayer().hasDiscoveredRecipe(recipe.toString());
+    }
+
+    @Override
+    public java.util.Set<org.bukkit.NamespacedKey> getDiscoveredRecipes() {
+        java.util.Set<org.bukkit.NamespacedKey> out = new java.util.LinkedHashSet<>();
+        for (String k : recipePlayer().discoveredRecipes()) out.add(org.bukkit.NamespacedKey.fromString(k));
+        return java.util.Collections.unmodifiableSet(out);
+    }
 }

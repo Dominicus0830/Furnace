@@ -1156,6 +1156,13 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public java.util.Set<String> discoveredRecipes() {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (var id : p.recipeBook().knownRecipes()) out.add(id.toString());
+        return out;
+    }
+
+    @Override
     public boolean hasDiscoveredRecipe(String key) {
         var id = org.domi.furnace.server.data.ResourceId.tryParse(key);
         return id != null && p.recipeBook().contains(id);

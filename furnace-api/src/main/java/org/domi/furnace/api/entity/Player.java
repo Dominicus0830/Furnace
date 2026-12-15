@@ -560,6 +560,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("discoverRecipes"));
     }
 
+    /** 레시피 북에 있는 레시피 키 전부(Paper getDiscoveredRecipes). */
+    default java.util.Set<String> discoveredRecipes() { throw new UnsupportedOperationException("discoveredRecipes"); }
+
     /** 레시피 북에서 잊게 한다(/recipe take 와 같다). 잊은 수로 완료한다. */
     default CompletableFuture<Integer> undiscoverRecipes(java.util.Collection<String> keys) {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("undiscoverRecipes"));

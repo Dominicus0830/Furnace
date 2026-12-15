@@ -1679,9 +1679,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         send(ctx, new SetDefaultSpawnPosition(defaultSpawn.x(), defaultSpawn.y(), defaultSpawn.z(), defaultSpawn.yaw()));
         if (coreJ != null && coreJ.clock().isRaining() && loginWorld.dimensionType().hasSkyLight()) {
-            if (player != null && player.playerWeather() != null) {   // Paper sendLevelInfo: 플레이어 날씨가 있으면 월드 비 패킷 대신 그 쪽 값
+            // Paper PlayerList.sendLevelInfo: setPlayerWeather(DOWNFALL, false)(날씨를 정했으면 건너뜀) → updateWeather(-비, 비, -천둥, 천둥)
+            if (player != null) {
+                player.setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather.DOWNFALL, false);
                 player.updatePluginWeather(-coreJ.clock().rainLevel(), coreJ.clock().rainLevel(), -coreJ.clock().thunderLevel(), coreJ.clock().thunderLevel());
-            } else {
+            } else {   // 플레이어 객체가 아직 없으면 기존 바닐라 패킷
                 send(ctx, new GameEvent(GameEvent.START_RAINING, 0f));
                 send(ctx, new GameEvent(GameEvent.RAIN_LEVEL_CHANGE, coreJ.clock().rainLevel()));
                 send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, coreJ.clock().thunderLevel()));
@@ -3949,9 +3951,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         SpawnPoint spawn = level.defaultSpawn();
         send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
         if (core != null && core.clock().isRaining() && level.dimensionType().hasSkyLight()) {
-            if (player != null && player.playerWeather() != null) {   // Paper sendLevelInfo: 플레이어 날씨가 있으면 월드 비 패킷 대신 그 쪽 값
+            // Paper PlayerList.sendLevelInfo: setPlayerWeather(DOWNFALL, false)(날씨를 정했으면 건너뜀) → updateWeather(-비, 비, -천둥, 천둥)
+            if (player != null) {
+                player.setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather.DOWNFALL, false);
                 player.updatePluginWeather(-core.clock().rainLevel(), core.clock().rainLevel(), -core.clock().thunderLevel(), core.clock().thunderLevel());
-            } else {
+            } else {   // 플레이어 객체가 아직 없으면 기존 바닐라 패킷
                 send(ctx, new GameEvent(GameEvent.START_RAINING, 0f));
                 send(ctx, new GameEvent(GameEvent.RAIN_LEVEL_CHANGE, core.clock().rainLevel()));
                 send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, core.clock().thunderLevel()));
@@ -4272,9 +4276,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
         if (core != null && core.clock().isRaining() && world.dimensionType().hasSkyLight()) {
-            if (player != null && player.playerWeather() != null) {   // Paper sendLevelInfo: 플레이어 날씨가 있으면 월드 비 패킷 대신 그 쪽 값
+            // Paper PlayerList.sendLevelInfo: setPlayerWeather(DOWNFALL, false)(날씨를 정했으면 건너뜀) → updateWeather(-비, 비, -천둥, 천둥)
+            if (player != null) {
+                player.setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather.DOWNFALL, false);
                 player.updatePluginWeather(-core.clock().rainLevel(), core.clock().rainLevel(), -core.clock().thunderLevel(), core.clock().thunderLevel());
-            } else {
+            } else {   // 플레이어 객체가 아직 없으면 기존 바닐라 패킷
                 send(ctx, new GameEvent(GameEvent.START_RAINING, 0f));
                 send(ctx, new GameEvent(GameEvent.RAIN_LEVEL_CHANGE, core.clock().rainLevel()));
                 send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, core.clock().thunderLevel()));

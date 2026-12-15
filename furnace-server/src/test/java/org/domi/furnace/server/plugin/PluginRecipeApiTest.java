@@ -384,7 +384,9 @@ class PluginRecipeApiTest {
         // 지금 스레드에서 직접 돌려 주인 스레드 홉을 거치지 않는다
         assertEquals(1, p.awardRecipes(List.of(ResourceId.parse("myplugin:bones"), ResourceId.parse("myplugin:missing")), rm()));
         assertTrue(handle.hasDiscoveredRecipe("myplugin:bones"));
+        assertTrue(handle.discoveredRecipes().contains("myplugin:bones"));   // Paper getDiscoveredRecipes
         assertEquals(1, p.resetRecipes(List.of(ResourceId.parse("myplugin:bones"))));
         assertFalse(handle.hasDiscoveredRecipe("myplugin:bones"));
+        assertFalse(handle.discoveredRecipes().contains("myplugin:bones"));
     }
 }
