@@ -45,6 +45,12 @@ public final class PlayerVitals {
         /** 서버 설정 pvp(전용 서버에서 스폰 무적이 낙하 피해를 막지 않는 조건). */
         boolean pvp();
 
+        /** 그 차원 월드의 pvp(플러그인이 월드별로 바꿀 수 있다, Paper Level.pvpMode). */
+        default boolean pvp(String dimension) { return pvp(); }
+
+        /** 그 차원 월드의 플러그인 켬·끔 값(허공 피해). */
+        default org.domi.furnace.server.world.WorldToggles toggles(String dimension) { return org.domi.furnace.server.world.WorldToggles.NONE; }
+
         /** 접속자 전원에게 시스템 메시지(콘솔 기록 포함) — 바닐라 PlayerList.broadcastSystemMessage. */
         void broadcastSystemMessage(Text message);
 
@@ -836,9 +842,9 @@ public final class PlayerVitals {
     /** 피해 이벤트 앞의 순수 확인(상태를 바꾸지 않는다): 본문의 early return 과 같은 조건 + 쿨다운(Paper handleEntityDamage 앞). synchronized(this) 안에서. */
     private Gate passesEventGates(DamageType type, float amount, Targetable attacker, Rider causing) {
         if (isInvulnerableTo(type)) return null;
-        boolean fallOnPvpServer = env.pvp() && type.isFall();
+        boolean fallOnPvpServer = env.pvp(player.dimension()) && type.isFall();
         if (!fallOnPvpServer && spawnInvulnerableTime > 0 && !type.bypassesInvulnerability()) return null;
-        if (attacker instanceof Player ap && !player.canHarmPlayer(ap, env.pvp())) return null;
+        if (attacker instanceof Player ap && !player.canHarmPlayer(ap, env.pvp(player.dimension()))) return null;
         if (abilities.invulnerable && !type.bypassesInvulnerability()) return null;
         if (health <= 0.0f) return null;
         float scaled = scaleForDifficulty(type, causing, amount);   // 난이도 배율은 한 번만(이벤트가 받는 값)
@@ -872,10 +878,10 @@ public final class PlayerVitals {
         float dealt = 0.0f;   // 발전 과제 dealt: 막기 전 피해(난이도 배율 뒤)
         synchronized (this) {
             if (isInvulnerableTo(type)) return false;
-            boolean fallOnPvpServer = env.pvp() && type.isFall();
+            boolean fallOnPvpServer = env.pvp(player.dimension()) && type.isFall();
             if (!fallOnPvpServer && spawnInvulnerableTime > 0 && !type.bypassesInvulnerability()) return false;
             // ServerPlayer.hurt: 때린 쪽(화살이면 주인)이 플레이어인데 canHarmPlayer 가 거짓(pvp 꺼짐·같은 팀이고 아군 피해 꺼짐)이면 무시
-            if (attacker instanceof Player ap && !player.canHarmPlayer(ap, env.pvp())) return false;
+            if (attacker instanceof Player ap && !player.canHarmPlayer(ap, env.pvp(player.dimension()))) return false;
             if (abilities.invulnerable && !type.bypassesInvulnerability()) return false;
             if (health <= 0.0f) return false;
             player.removeEntitiesOnShoulder();   // Player.hurt: 피해를 받으면 어깨의 몹을 내려놓는다
@@ -1589,7 +1595,8 @@ public final class PlayerVitals {
                 }
                 if (s.stuckInBlock()) fallDistance = 0.0f;   // 거미줄·가루눈·달콤한 열매 덤불: makeStuckInBlock
             }
-            if (player.y() < s.minBuildHeight() - 64) after.add(() -> hurt(DamageType.OUT_OF_WORLD, 4.0f));
+            var voidRules = env.toggles(player.dimension());   // Paper Entity.checkBelowWorld: 켜져 있고 최소 높이 + 오프셋 아래면 LivingEntity.onBelowWorld(허공 피해량)
+            if (voidRules.voidEnabled() && player.y() < s.minBuildHeight() + voidRules.voidOffset()) after.add(() -> hurt(DamageType.OUT_OF_WORLD, voidRules.voidAmount()));
             if (alive) {
                 // btn.aw: 질식 블록 속이면 in_wall 1, 아니면(플레이어만) 월드 보더 밖 피해 — 둘은 같은 틱에 겹치지 않는다
                 if (s.inWall() && gameMode != GameMode.SPECTATOR) {

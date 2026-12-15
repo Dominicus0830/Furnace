@@ -304,6 +304,50 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     default int getAmbientSpawnLimit() { return getSpawnLimit(SpawnCategory.AMBIENT); }
     default void setAmbientSpawnLimit(int limit) { setSpawnLimit(SpawnCategory.AMBIENT, limit); }
 
+    /** Paper CraftWorld#getTicksPerSpawns — 그 종류를 몇 틱마다 자연 스폰하나(0 이면 안 함). MISC 는 IllegalArgumentException. */
+    default long getTicksPerSpawns(SpawnCategory category) { throw new UnsupportedOperationException("getTicksPerSpawns"); }
+
+    default void setTicksPerSpawns(SpawnCategory category, int ticksPerCategorySpawn) { throw new UnsupportedOperationException("setTicksPerSpawns"); }
+
+    default long getTicksPerAnimalSpawns() { return getTicksPerSpawns(SpawnCategory.ANIMAL); }
+    default void setTicksPerAnimalSpawns(int ticksPerAnimalSpawns) { setTicksPerSpawns(SpawnCategory.ANIMAL, ticksPerAnimalSpawns); }
+    default long getTicksPerMonsterSpawns() { return getTicksPerSpawns(SpawnCategory.MONSTER); }
+    default void setTicksPerMonsterSpawns(int ticksPerMonsterSpawns) { setTicksPerSpawns(SpawnCategory.MONSTER, ticksPerMonsterSpawns); }
+    default long getTicksPerWaterSpawns() { return getTicksPerSpawns(SpawnCategory.WATER_ANIMAL); }
+    default void setTicksPerWaterSpawns(int ticksPerWaterSpawns) { setTicksPerSpawns(SpawnCategory.WATER_ANIMAL, ticksPerWaterSpawns); }
+    default long getTicksPerWaterAmbientSpawns() { return getTicksPerSpawns(SpawnCategory.WATER_AMBIENT); }
+    default void setTicksPerWaterAmbientSpawns(int ticksPerAmbientSpawns) { setTicksPerSpawns(SpawnCategory.WATER_AMBIENT, ticksPerAmbientSpawns); }
+    default long getTicksPerWaterUndergroundCreatureSpawns() { return getTicksPerSpawns(SpawnCategory.WATER_UNDERGROUND_CREATURE); }
+    default void setTicksPerWaterUndergroundCreatureSpawns(int ticksPerWaterUndergroundCreatureSpawns) { setTicksPerSpawns(SpawnCategory.WATER_UNDERGROUND_CREATURE, ticksPerWaterUndergroundCreatureSpawns); }
+    default long getTicksPerAmbientSpawns() { return getTicksPerSpawns(SpawnCategory.AMBIENT); }
+    default void setTicksPerAmbientSpawns(int ticksPerAmbientSpawns) { setTicksPerSpawns(SpawnCategory.AMBIENT, ticksPerAmbientSpawns); }
+
+    /** Paper CraftWorld#getPVP — 이 월드의 pvp. */
+    default boolean getPVP() { throw new UnsupportedOperationException("getPVP"); }
+
+    default void setPVP(boolean pvp) { throw new UnsupportedOperationException("setPVP"); }
+
+    /** Paper CraftWorld 허공 피해 — 켬·피해량·최소 높이 오프셋(월드별). */
+    default boolean isVoidDamageEnabled() { throw new UnsupportedOperationException("isVoidDamageEnabled"); }
+
+    default void setVoidDamageEnabled(boolean enabled) { throw new UnsupportedOperationException("setVoidDamageEnabled"); }
+
+    default float getVoidDamageAmount() { throw new UnsupportedOperationException("getVoidDamageAmount"); }
+
+    default void setVoidDamageAmount(float amount) { throw new UnsupportedOperationException("setVoidDamageAmount"); }
+
+    default double getVoidDamageMinBuildHeightOffset() { throw new UnsupportedOperationException("getVoidDamageMinBuildHeightOffset"); }
+
+    default void setVoidDamageMinBuildHeightOffset(double minBuildHeightOffset) { throw new UnsupportedOperationException("setVoidDamageMinBuildHeightOffset"); }
+
+    /** Paper CraftWorld#getAllowAnimals / getAllowMonsters — 청크 소스의 자연 스폰 허용 칸. */
+    default boolean getAllowAnimals() { throw new UnsupportedOperationException("getAllowAnimals"); }
+
+    default boolean getAllowMonsters() { throw new UnsupportedOperationException("getAllowMonsters"); }
+
+    /** Paper CraftWorld#setSpawnFlags(allowMonsters, allowAnimals). */
+    default void setSpawnFlags(boolean allowMonsters, boolean allowAnimals) { throw new UnsupportedOperationException("setSpawnFlags"); }
+
     /** Paper CraftWorld#getPlayerCount — 이 월드에 있는 플레이어 수. */
     default int getPlayerCount() { return getPlayers().size(); }
 

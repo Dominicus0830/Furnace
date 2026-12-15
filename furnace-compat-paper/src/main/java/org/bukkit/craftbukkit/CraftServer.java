@@ -846,23 +846,29 @@ public final class CraftServer implements Server {
     public net.kyori.adventure.text.Component permissionMessage() { return io.papermc.paper.configuration.GlobalConfiguration.get().messages.noPermission; }
 
     // Furnace 는 bukkit.yml spawn-limits·ticks-per 가 없고 바닐라 몹 분류 한도·주기로 스폰한다 — Paper 기본값과 같다.
-    @Override
-    public int getMonsterSpawnLimit() { return 70; }
+    /** 서버 전체 기본 상한: furnace.properties spawn.limit.*(없으면 바닐라 값). 월드 기본값도 이걸 읽는다(Paper 의 bukkit.yml spawn-limits 자리). */
+    private int baseSpawnLimit(org.domi.furnace.api.worldgen.SpawnCategory category, int vanilla) {
+        var worlds = f().worlds();
+        return worlds.isEmpty() ? vanilla : worlds.get(0).spawnPolicy().serverCap(category);
+    }
 
     @Override
-    public int getAnimalSpawnLimit() { return 10; }
+    public int getMonsterSpawnLimit() { return baseSpawnLimit(org.domi.furnace.api.worldgen.SpawnCategory.MONSTER, 70); }
 
     @Override
-    public int getWaterAnimalSpawnLimit() { return 5; }
+    public int getAnimalSpawnLimit() { return baseSpawnLimit(org.domi.furnace.api.worldgen.SpawnCategory.CREATURE, 10); }
 
     @Override
-    public int getWaterAmbientSpawnLimit() { return 20; }
+    public int getWaterAnimalSpawnLimit() { return baseSpawnLimit(org.domi.furnace.api.worldgen.SpawnCategory.WATER_CREATURE, 5); }
 
     @Override
-    public int getWaterUndergroundCreatureSpawnLimit() { return 5; }
+    public int getWaterAmbientSpawnLimit() { return baseSpawnLimit(org.domi.furnace.api.worldgen.SpawnCategory.WATER_AMBIENT, 20); }
 
     @Override
-    public int getAmbientSpawnLimit() { return 15; }
+    public int getWaterUndergroundCreatureSpawnLimit() { return baseSpawnLimit(org.domi.furnace.api.worldgen.SpawnCategory.UNDERGROUND_WATER_CREATURE, 5); }
+
+    @Override
+    public int getAmbientSpawnLimit() { return baseSpawnLimit(org.domi.furnace.api.worldgen.SpawnCategory.AMBIENT, 15); }
 
     private final org.bukkit.craftbukkit.ban.CraftProfileBanList profileBanList = new org.bukkit.craftbukkit.ban.CraftProfileBanList();
     private final org.bukkit.craftbukkit.ban.CraftIpBanList ipBanList = new org.bukkit.craftbukkit.ban.CraftIpBanList();
@@ -965,7 +971,7 @@ public final class CraftServer implements Server {
             case WATER_ANIMAL -> getWaterAnimalSpawnLimit();
             case WATER_AMBIENT -> getWaterAmbientSpawnLimit();
             case WATER_UNDERGROUND_CREATURE -> getWaterUndergroundCreatureSpawnLimit();
-            case AXOLOTL -> 5;
+            case AXOLOTL -> baseSpawnLimit(org.domi.furnace.api.worldgen.SpawnCategory.AXOLOTLS, 5);
             default -> getAmbientSpawnLimit();
         };
     }

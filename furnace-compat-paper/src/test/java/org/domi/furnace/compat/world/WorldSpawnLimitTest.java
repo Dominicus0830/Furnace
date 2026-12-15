@@ -58,4 +58,39 @@ class WorldSpawnLimitTest {
         World w = Bukkit.getWorlds().get(0);
         assertEquals(w.getPlayers().size(), w.getPlayerCount());
     }
+
+    @Test
+    void pvpAndSpawnFlagsArePerWorld() {
+        World w = Bukkit.getWorlds().get(0);
+        boolean pvp = w.getPVP();
+        w.setPVP(!pvp);
+        assertEquals(!pvp, w.getPVP());
+        w.setPVP(pvp);
+        w.setSpawnFlags(false, true);
+        assertEquals(false, w.getAllowMonsters());
+        assertEquals(true, w.getAllowAnimals());
+        w.setSpawnFlags(true, true);
+    }
+
+    @Test
+    void voidDamageDefaultsMatchPaperConfig() {
+        World w = Bukkit.getWorlds().get(0);
+        assertEquals(true, w.isVoidDamageEnabled());
+        assertEquals(4.0F, w.getVoidDamageAmount());
+        assertEquals(-64.0, w.getVoidDamageMinBuildHeightOffset());
+        w.setVoidDamageAmount(7.5F);
+        assertEquals(7.5F, w.getVoidDamageAmount());
+        w.setVoidDamageAmount(4.0F);
+    }
+
+    @Test
+    void ticksPerSpawnDefaultsAndOverride() {
+        World w = Bukkit.getWorlds().get(0);
+        assertEquals(400L, w.getTicksPerAnimalSpawns());
+        assertEquals(1L, w.getTicksPerMonsterSpawns());
+        w.setTicksPerMonsterSpawns(20);
+        assertEquals(20L, w.getTicksPerSpawns(SpawnCategory.MONSTER));
+        w.setTicksPerSpawns(SpawnCategory.MONSTER, 1);
+        assertThrows(IllegalArgumentException.class, () -> w.getTicksPerSpawns(SpawnCategory.MISC));
+    }
 }

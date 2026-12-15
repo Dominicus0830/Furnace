@@ -41,6 +41,12 @@ final class SpawnPolicyImpl implements SpawnPolicy {
     public int categoryCap(SpawnCategory category) { return policy.state().cap(spawning(category)); }
 
     @Override
+    public boolean hasCategoryCap(SpawnCategory category) { return policy.hasWorldCap(spawning(category)); }
+
+    @Override
+    public int serverCap(SpawnCategory category) { return org.domi.furnace.server.entity.spawn.SpawnConfig.current().cap(spawning(category)); }
+
+    @Override
     public void setCategoryCap(SpawnCategory category, int cap) { policy.setCap(spawning(category), cap); }
 
     @Override

@@ -1321,6 +1321,11 @@ public final class World {
 
     public org.domi.furnace.server.entity.spawn.WorldSpawnPolicy spawnPolicy() { return spawnPolicy; }
 
+    /** 이 월드의 플러그인 켬·끔 값(pvp·스폰 허용). */
+    private final WorldToggles toggles = new WorldToggles();
+
+    public WorldToggles toggles() { return toggles; }
+
     /** 아무 스레드: volatile 칸 읽기(이식 다리 check=any 줄의 받는 쪽 찾기). */
     @org.domi.furnace.server.port.PortAnyThread
     public org.domi.furnace.server.block.LevelServices levelServices() { return levelServices; }

@@ -467,4 +467,14 @@ public interface MobState extends LivingEntityState {
     default int parrotVariant() { throw new UnsupportedOperationException("parrotVariant"); }
 
     default void setParrotVariant(int value) { throw new UnsupportedOperationException("setParrotVariant"); }
+
+    /** 일러저 주문(SpellcasterIllager.currentSpell)의 ordinal: 0 NONE, 1 SUMMON_VEX, 2 FANGS, 3 WOLOLO, 4 DISAPPEAR, 5 BLINDNESS. */
+    default int spellcasterSpell() { throw new UnsupportedOperationException("spellcasterSpell"); }
+
+    default void setSpellcasterSpell(int ordinal) { throw new UnsupportedOperationException("setSpellcasterSpell"); }
+
+    /** 소환사가 양을 파랗게 바꾸려 노리는 양의 UUID(없으면 null). */
+    default java.util.UUID evokerWololoTarget() { throw new UnsupportedOperationException("evokerWololoTarget"); }
+
+    default void setEvokerWololoTarget(java.util.UUID sheep) { throw new UnsupportedOperationException("setEvokerWololoTarget"); }
 }

@@ -468,8 +468,52 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
+    public boolean getPVP() { return handle.isPvp(); }
+
+    @Override
+    public void setPVP(boolean pvp) { handle.setPvp(pvp); }
+
+    @Override
+    public boolean isVoidDamageEnabled() { return handle.isVoidDamageEnabled(); }
+
+    @Override
+    public void setVoidDamageEnabled(boolean enabled) { handle.setVoidDamageEnabled(enabled); }
+
+    @Override
+    public float getVoidDamageAmount() { return handle.voidDamageAmount(); }
+
+    @Override
+    public void setVoidDamageAmount(float amount) { handle.setVoidDamageAmount(amount); }
+
+    @Override
+    public double getVoidDamageMinBuildHeightOffset() { return handle.voidDamageMinBuildHeightOffset(); }
+
+    @Override
+    public void setVoidDamageMinBuildHeightOffset(double minBuildHeightOffset) { handle.setVoidDamageMinBuildHeightOffset(minBuildHeightOffset); }
+
+    @Override
+    public boolean getAllowAnimals() { return handle.allowsAnimalSpawns(); }
+
+    @Override
+    public boolean getAllowMonsters() { return handle.allowsMonsterSpawns(); }
+
+    @Override
+    public void setSpawnFlags(boolean allowMonsters, boolean allowAnimals) { handle.setSpawnFlags(allowMonsters, allowAnimals); }
+
+    @Override
+    public long getTicksPerSpawns(org.bukkit.entity.SpawnCategory category) { return handle.spawnIntervalTicks(limitCategory(category)); }
+
+    @Override
+    public void setTicksPerSpawns(org.bukkit.entity.SpawnCategory category, int ticksPerCategorySpawn) {
+        handle.setSpawnIntervalTicks(limitCategory(category), ticksPerCategorySpawn);
+    }
+
+    @Override
     public int getSpawnLimit(org.bukkit.entity.SpawnCategory category) {
-        return handle.spawnPolicy().categoryCap(limitCategory(category));
+        var c = limitCategory(category);
+        var policy = handle.spawnPolicy();
+        // Paper getSpawnLimitUnsafe: 월드 값이 없으면(음수) 서버 값
+        return policy.hasCategoryCap(c) ? policy.categoryCap(c) : org.bukkit.Bukkit.getServer().getSpawnLimit(category);
     }
 
     /** 음수는 월드 값 지움(Paper 도 음수면 서버 기본값을 쓴다). 큰 값도 Paper 처럼 그대로 쓴다. */

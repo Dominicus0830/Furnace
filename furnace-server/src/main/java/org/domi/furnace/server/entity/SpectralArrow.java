@@ -10,6 +10,10 @@ import org.domi.furnace.server.item.ItemContext;
 public class SpectralArrow extends AbstractArrow {
     private int duration = 200;
 
+    public int glowingTicks() { return duration; }
+
+    public void setGlowingTicks(int t) { duration = t; }
+
     public SpectralArrow(ChunkLevel level, int id) { super(EntityType.SPECTRAL_ARROW, level, id); }
 
     @Override
