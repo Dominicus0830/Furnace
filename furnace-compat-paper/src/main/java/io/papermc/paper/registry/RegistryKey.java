@@ -22,6 +22,8 @@ public sealed interface RegistryKey<T> extends Keyed permits RegistryKeyImpl {
     RegistryKey<org.bukkit.inventory.meta.trim.TrimMaterial> TRIM_MATERIAL = RegistryKeyImpl.create("trim_material");
     RegistryKey<org.bukkit.inventory.meta.trim.TrimPattern> TRIM_PATTERN = RegistryKeyImpl.create("trim_pattern");
     RegistryKey<org.bukkit.entity.Wolf.Variant> WOLF_VARIANT = RegistryKeyImpl.create("wolf_variant");
+    RegistryKey<org.bukkit.generator.structure.Structure> STRUCTURE = RegistryKeyImpl.create("worldgen/structure");
+    RegistryKey<org.bukkit.generator.structure.StructureType> STRUCTURE_TYPE = RegistryKeyImpl.create("worldgen/structure_type");
     RegistryKey<org.bukkit.enchantments.Enchantment> ENCHANTMENT = RegistryKeyImpl.create("enchantment");
     RegistryKey<org.bukkit.block.banner.PatternType> BANNER_PATTERN = RegistryKeyImpl.create("banner_pattern");
     RegistryKey<org.bukkit.Art> PAINTING_VARIANT = RegistryKeyImpl.create("painting_variant");

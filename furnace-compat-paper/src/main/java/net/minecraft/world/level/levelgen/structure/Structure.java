@@ -14,6 +14,9 @@ public abstract class Structure {
     /** Furnace: 이 구조물의 종류 id(JSON 의 type). */
     public final String furnaceTypeId() { return typeId; }
 
+    /** 바닐라 Structure#type — 이 구조물의 종류. */
+    public StructureType<?> type() { return FurnaceStructureType.of(typeId); }
+
     /**
      * 바닐라 Structure#generate: 그 월드 생성기로 시작 자리를 찾고, 그 자리 바이옴이 validBiome 을 지나면 조각을 만든다. 유효하지 않으면
      * {@link StructureStart#INVALID_START}. 생성기·바이옴 원천·난수 상태·구조물 관리자·시드·높이는 한 월드의 것이어야 한다

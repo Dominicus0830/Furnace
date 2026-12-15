@@ -20,6 +20,8 @@ CLASSES = [
     ("VillagerProfessionKeys", "", "org.bukkit.entity.Villager.Profession", "VILLAGER_PROFESSION", False),
     ("VillagerTypeKeys", "", "org.bukkit.entity.Villager.Type", "VILLAGER_TYPE", False),
     ("WolfVariantKeys", "", "org.bukkit.entity.Wolf.Variant", "WOLF_VARIANT", False),
+    ("StructureKeys", "", "org.bukkit.generator.structure.Structure", "STRUCTURE", False),
+    ("StructureTypeKeys", "", "org.bukkit.generator.structure.StructureType", "STRUCTURE_TYPE", False),
     ("EnchantmentTagKeys", "tags.", "org.bukkit.enchantments.Enchantment", "ENCHANTMENT", True),
     ("ItemTypeTagKeys", "tags.", "org.bukkit.inventory.ItemType", "ITEM", True),
 ]

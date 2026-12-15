@@ -325,6 +325,22 @@ public interface World {
      */
     default boolean setBiomeNow(BlockPos pos, String biome) { throw new UnsupportedOperationException("setBiomeNow"); }
 
+    /**
+     * 가장 가까운 바이옴(바닐라 BiomeSource.findClosestBiome3d — /locate biome 과 같은 검색). 출발점 (x, y, z), 반경 radius 칸, 가로·세로 표본 간격.
+     * 바이옴은 키 집합으로 준다. 어느 스레드에서 불러도 된다(청크를 읽지 않는다, 바이옴 원천만 훑는다 — 반경이 크면 오래 걸린다). 못 찾으면 empty.
+     */
+    default Optional<BiomeFound> locateBiomeNow(int x, int y, int z, int radius, int horizontalInterval, int verticalInterval, java.util.Set<String> biomes) {
+        throw new UnsupportedOperationException("locateBiomeNow");
+    }
+
+    /**
+     * 가장 가까운 구조물(바닐라 ChunkGenerator.findNearestMapStructure — /locate structure·탐험 지도와 같은 검색). radius 는 청크,
+     * findUnexplored 면 이미 찾아 둔 시작점은 건너뛴다(바닐라 skipKnownStructures). 어느 스레드에서 불러도 된다. 못 찾거나 구조물을 만들지 않는 월드면 empty.
+     */
+    default Optional<StructureFound> locateStructureNow(int x, int y, int z, int radius, boolean findUnexplored, java.util.List<String> structures) {
+        throw new UnsupportedOperationException("locateStructureNow");
+    }
+
     // ------------------------------------------------------------------ 소리·입자
 
     /**

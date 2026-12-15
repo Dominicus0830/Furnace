@@ -329,6 +329,21 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public Optional<org.domi.furnace.api.world.BiomeFound> locateBiomeNow(int x, int y, int z, int radius, int horizontalInterval, int verticalInterval,
+                                                                            java.util.Set<String> biomes) {
+        var found = org.domi.furnace.server.world.gen.WorldLocate.biome(world, core().dataPacks(), x, y, z, radius, horizontalInterval, verticalInterval,
+            biomes::contains, () -> false);
+        return found == null ? Optional.empty() : Optional.of(new org.domi.furnace.api.world.BiomeFound(found.biome(), found.x(), found.y(), found.z()));
+    }
+
+    @Override
+    public Optional<org.domi.furnace.api.world.StructureFound> locateStructureNow(int x, int y, int z, int radius, boolean findUnexplored,
+                                                                                    java.util.List<String> structures) {
+        var found = org.domi.furnace.server.world.gen.WorldLocate.structure(world, structures, x, y, z, radius, findUnexplored);
+        return found == null ? Optional.empty() : Optional.of(new org.domi.furnace.api.world.StructureFound(found.structureId(), found.x(), found.y(), found.z()));
+    }
+
+    @Override
     public Optional<String> biomeNow(BlockPos pos) {
         Region r = ownedRegion(pos, "biomeNow(" + pos + ")");
         ChunkPos cp = new ChunkPos(pos.chunkX(), pos.chunkZ());

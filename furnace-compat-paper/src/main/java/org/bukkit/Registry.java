@@ -66,6 +66,14 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<org.bukkit.map.MapCursor.Type> MAP_DECORATION_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.map.MapCursor.Type.class, org.bukkit.craftbukkit.map.CraftMapCursor.NAMES, null,
             k -> new org.bukkit.craftbukkit.map.CraftMapCursor.CraftType(k, null)));
+    /** 구조물(바닐라 1.21.1 worldgen/structure). */
+    Registry<org.bukkit.generator.structure.Structure> STRUCTURE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.generator.structure.Structure.class, org.domi.furnace.compat.paper.StructureNames.STRUCTURES, null,
+            k -> new org.bukkit.craftbukkit.generator.structure.CraftStructure(k, null)));
+    /** 구조물 종류(바닐라 1.21.1 structure_type). */
+    Registry<org.bukkit.generator.structure.StructureType> STRUCTURE_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.generator.structure.StructureType.class, org.domi.furnace.compat.paper.StructureNames.TYPE_NAMES, null,
+            k -> new org.bukkit.craftbukkit.generator.structure.CraftStructureType(k, null)));
     /** 상태 효과 종류. */
     Registry<PotionEffectType> EFFECT = org.domi.furnace.compat.paper.CompatRegistries.fixed(PotionEffectType.class, PotionEffectType.all());
     /** 입자 종류. */
