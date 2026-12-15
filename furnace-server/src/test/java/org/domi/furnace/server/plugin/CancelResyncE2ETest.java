@@ -727,6 +727,21 @@ class CancelResyncE2ETest {
     }
 
     @Test
+    void tradeSelectCancelKeepsSelectionAndResendsWindow() throws Exception {
+        var merchant = new org.domi.furnace.server.trade.PluginMerchant(org.domi.furnace.api.text.Text.text("Shop"));
+        p.inventoryHost().openMerchant(merchant, org.domi.furnace.api.text.Text.text("Shop"), 1);
+        until(() -> p.containerMenu() instanceof org.domi.furnace.server.menu.MerchantMenu, "거래 창 열림");
+        List<Integer> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.inventory.TradeSelectEvent.class, e -> { log.add(e.index()); e.setCancelled(true); });
+        drain();
+        out.clear();
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SELECT_TRADE, b -> Types.writeVarInt(b, 1)));
+        await(ContainerSetContent.ID, k -> true, "거래 창 전체 재전송");
+        assertEquals(List.of(1), log);
+        assertEquals(0, ((org.domi.furnace.server.menu.MerchantMenu) p.containerMenu()).tradeContainer().selectionHint(), "취소하면 고른 거래 번호가 그대로");
+    }
+
+    @Test
     void commandPreprocessCancelRunsNothing() throws Exception {
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.player.PlayerCommandPreprocessEvent.class, e -> { log.add(e.message()); e.setCancelled(true); });
