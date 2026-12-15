@@ -68,6 +68,7 @@ public final class Options {
     public Path sigBaseline;
     /** 기준선 파일을 현재 차이로 다시 쓴다(이유는 이미 적힌 것을 보존, 새 줄은 기본 이유). */
     public boolean sigBaselineWrite;
+    public boolean sigBaselinePrune;
     /** 서명 관문 보고서(마크다운) 출력 위치. */
     public Path sigReport;
     /** packet-layout: 중립 잠금 파일을 저장소 리소스에 쓴다. */
@@ -100,6 +101,7 @@ public final class Options {
                 case "--sig-shims" -> o.sigShims = Path.of(next(args, ++i, a));
                 case "--sig-baseline" -> o.sigBaseline = Path.of(next(args, ++i, a));
                 case "--sig-baseline-write" -> o.sigBaselineWrite = true;
+                case "--sig-baseline-prune" -> o.sigBaselinePrune = true;
                 case "--sig-report" -> o.sigReport = Path.of(next(args, ++i, a));
                 case "--layout-install" -> o.layoutInstall = true;
                 case "--layout-verify" -> o.layoutVerify = true;

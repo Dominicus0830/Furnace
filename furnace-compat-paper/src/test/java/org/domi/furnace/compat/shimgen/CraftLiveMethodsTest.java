@@ -79,6 +79,11 @@ class CraftLiveMethodsTest {
                 liveSets.put(e.name(), live);
             }
         }
+        // 러너 관문이 늘고 줄어든 목록을 PR 댓글로 요약하도록 클래스별 진짜 몸통 집합을 빌드 폴더에 남긴다(커밋 안 함, API 서술자뿐)
+        StringBuilder setsOut = new StringBuilder();
+        liveSets.forEach((k, v) -> setsOut.append(k).append('\t').append(now.get(k)).append('\t').append(String.join(" ", v)).append('\n'));
+        Files.createDirectories(Path.of("build/full-shells"));
+        Files.writeString(Path.of("build/full-shells/craft-live-sets.tsv"), setsOut.toString(), StandardCharsets.UTF_8);
         if (Boolean.getBoolean("furnace.craftLive.write")) {
             StringBuilder sb = new StringBuilder("# T-264 Craft API classes: live (non-abstract, non-shell) API methods - count and sha256/16 of the sorted set. Only grows.\n"
                     + "# Rewrite: ./gradlew -PskipOracle=true :furnace-compat-paper:fullShellsTest -Dfurnace.craftLive.write=true (only after checking nothing went away)\n");

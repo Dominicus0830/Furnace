@@ -8,7 +8,7 @@ PR 에 라벨을 붙인다(브랜치는 이 저장소 안의 것만 — 포크 P
 | 라벨 | 하는 일 |
 |---|---|
 | `runner-verify` | (모든 모드 끝에 메서드 SHIM 진행률 한 줄 — `proof/ShimMethodCount.java`) 컴파일 → 전체 껍데기 생성(`-PrequireFullShells`) → `shimLockCheck`·`signatureGate`·`fullShellsTest`·fatJar → 바뀐 모듈 시험 → (호환 계층이 바뀌면) 표본 100개 `nmsShimAudit`(Mojang 이름만·Spigot 포함) |
-| `runner-generate` | 위 + `shimLock` 다시 쓰기 + `inferLinks`(G1~G4)·짝 카드. 생성으로 바뀐 파일은 PR 브랜치에 `furnace-runner` 이름으로 커밋·푸시 |
+| `runner-generate` | 위 + `shimLock` 다시 쓰기 + `inferLinks`(G1~G4)·짝 카드. 생성으로 바뀐 파일은 PR 브랜치에 `furnace-runner` 이름으로 커밋·푸시. 먼저 Craft 진짜 몸통 표(`craft-live-api-methods`)를 다시 쓰고(늘기만 허용, 줄면 실패) 서명 기준선의 낡은 줄을 지운다 — 늘고 줄어든 목록은 댓글에 |
 | `runner-autoproof` | 이식 줄(`.ports`)만 바꾼 PR 전용. 위 대조 + `port-check.sh` + **같은꼴 증명**(새 줄마다 Paper 1.21.1 몸통과 서버 몸통의 명령 흐름을 대응표로 견줌). 모든 단계 통과·모든 줄 증명이면 **자동 병합**, 아니면 증명 못 한 줄과 이유를 댓글로 남기고 보류. `.ports` 밖 파일(손 코드·금 파일)이 섞이면 자동 병합 제외 |
 | `runner-links` | 위 대조 + `inferLinks` 숫자 요약 + 짝 카드(표본 감사 .tsv 를 `-PcardCalls` 로) |
 
