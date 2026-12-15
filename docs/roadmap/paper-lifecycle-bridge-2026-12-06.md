@@ -136,3 +136,12 @@
 - `Warning` 연결: `Server#getWarningState`, 지울 예정인 이벤트의 `registerEvents` 경고(Paper `PaperEventManager`), `AuthorNagException`. `PlayerChatEvent` 에 Paper 와 같은 `@Warning` 을 달았다.
 
 **아직 안 한 것**: ① `getWarningState` 의 원천이 bukkit.yml `settings.deprecated-verbose` 가 아니라 시스템 속성 `furnace.compat.deprecated-verbose`(없으면 default) — 운영자 옵션 키와 설정 가져오기는 후속. ② 그림자 노드를 리다이렉트 대상·자식으로 다시 올리는 길(`redirect(root.getChild("tp"))`)은 아직 `IllegalArgumentException` — API 가 서버 노드를 가리키는 말이 필요하다. ③ Bukkit 명령 지도에 보이기(`PluginVanillaCommandWrapper`). ④ `/reload` 가 Bukkit 플러그인 리로드일 때의 RELOAD 는 하지 않는다.
+
+**12-15 갱신(3)**: 3단계 구현. Paper 1.21.1 `PaperPluginProviderFactory.build`·`BootstrapProviderStorage`·`PaperPluginParent.PaperServerPluginProvider`·`ReloadableServerResources.loadResources` 소스로 맞췄다.
+- 서버↔호환 SPI(`PluginFormat`): `loaderLibraries`(클래스로더 만들기 전, 플러그인 jar 만 보이는 임시 로더에서 `PluginLoader.classloader` 를 돌려 더할 jar 를 받음), `bootstrapPlugins`(모든 로더가 선 뒤·플러그인 켜기 전, 주 스레드, 실패한 이름 돌려줌). 서버 `PluginBootstrapper.prepare/run` 이 부른다.
+- 호환 `PluginBootstraps`: 부트스트랩 의존 순서(BEFORE=그쪽 먼저, AFTER=나중, 필수 의존은 부트스트래퍼가 있는 플러그인만 채움) 위상 정렬, 던지면 "Failed to run bootstrapper for … This plugin will not be loaded." 로 그 플러그인 제외(걸린 처리기는 거둠). `createPlugin(PluginProviderContext)` 는 `CompatFormat.create` 가 부른다. 부트스트랩 문맥은 끝나면 처리기 등록이 잠긴다.
+- API: `PluginBootstrap`·`BootstrapContext`·`PluginProviderContext`·`PluginLoader`·`PluginClasspathBuilder`·`ClassPathLibrary`·`LibraryStore`·`LibraryLoadingException`·`JarLibrary`·`MavenLibraryResolver`, 그리고 `MavenLibraryResolver` 가 서명에 쓰는 `org.eclipse.aether` 의 `DefaultArtifact`·`Dependency`·`RemoteRepository`(좌표 읽기만 하는 얇은 형식).
+- `LifecycleEvents.COMMANDS`: 부트스트랩 주인(`BootstrapContext`)도 건다. Paper 는 데이터 읽기 때 부르지만 Furnace 는 명령을 플러그인에 묶어 올리므로 플러그인을 켠 뒤 같은 자리(INITIAL, 데이터 팩 /reload 때 RELOAD)에서 부트스트랩 주인 → 일반 플러그인 순으로 부른다.
+- 시험 `PaperBootstrapTest`: loader→bootstrap→createPlugin 순서·loader 가 더한 jar 가 플러그인에 보임·부트스트랩 주인 COMMANDS·던진 부트스트래퍼의 플러그인 제외.
+
+**3단계에서 다른 점·남은 것**: ① Maven 저장소: 서버 해석기가 Central 을 먼저, 없으면 loader 가 `addRepository` 로 더한 저장소(http·https)를 차례로 시도한다(Paper 처럼 적힌 저장소 모두 허용 — 도미니코 결정 12-15). 더한 저장소에 .sha1 이 없으면 경고만. 라이브러리 받기는 `plugins.compat.libraries.declared`(기본 켜짐)를 따른다. ② `dependencies.bootstrap` 의 `joinClasspath` 는 읽지 않는다(Furnace 는 플러그인 로더끼리 이미 서로의 클래스를 찾는다). ③ 부트스트랩 주인의 COMMANDS 시점(위). ④ 순서 고리는 Paper 처럼 빼지 않고 읽은 순서로 돈다.

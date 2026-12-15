@@ -403,6 +403,45 @@ public final class PluginBootstrapper {
             }
         }
         for (Candidate c : order(byName)) prepare(c);
+        runFormatBootstraps();
+    }
+
+    /** 어댑터가 라이브러리를 받는 길: 호환 플러그인 선언 라이브러리와 같은 규칙(plugins.compat.libraries.declared) 을 따른다. */
+    private List<Path> resolveForAdapter(String plugin, List<String> coordinates, List<String> repositories) throws Exception {
+        LibrarySettings ls = settings.libraries();
+        if (!(ls.enabled() || ls.compatDeclared())) throw new IllegalStateException(Lang.t("plugin.libraries-disabled", plugin, coordinates.size(), coordinates, "plugins.compat.libraries.declared=false"));
+        List<PluginDescription.Library> libs = new ArrayList<>();
+        for (String coord : coordinates) libs.add(new PluginDescription.Library(coord, null));
+        List<java.net.URI> repos = new ArrayList<>();
+        for (String r : repositories) {
+            try { repos.add(java.net.URI.create(r)); } catch (IllegalArgumentException e) { log.warn(Lang.t("plugin.library-repo-invalid", plugin, r)); }
+        }
+        List<Path> jars = resolver().resolve(plugin, libs, repos);
+        log.info(Lang.t("plugin.libraries-attach", plugin, jars.size()));
+        return jars;
+    }
+
+    /** 형식별 부트스트랩 단계(Paper bootstrapper) — 모든 클래스로더가 선 뒤, 플러그인을 켜기 전에 한 번. 실패한 플러그인은 뺀다. */
+    private void runFormatBootstraps() {
+        Map<PluginFormat, List<Prepared>> byFormat = new java.util.LinkedHashMap<>();
+        for (Prepared p : prepared) if (p.format() != null) byFormat.computeIfAbsent(p.format(), k -> new ArrayList<>()).add(p);
+        for (Map.Entry<PluginFormat, List<Prepared>> e : byFormat.entrySet()) {
+            List<PluginFormat.BootstrapEntry> entries = new ArrayList<>();
+            for (Prepared p : e.getValue()) entries.add(new PluginFormat.BootstrapEntry(p.description(), p.file(), p.logger(), p.loader()));
+            Set<String> failed;
+            try {
+                failed = e.getKey().bootstrapPlugins(entries, dir);
+            } catch (Throwable t) {
+                log.error(Lang.t("plugin.format-bootstrap-failed", e.getKey().id()), t);
+                continue;
+            }
+            for (Prepared p : e.getValue()) {
+                if (failed.contains(p.description().name())) {
+                    failures.add(p.description().name());
+                    drop(p);
+                }
+            }
+        }
     }
 
     private static long countJars(Path d) {
@@ -549,6 +588,20 @@ public final class PluginBootstrapper {
         if (libraries == null) {
             failures.add(d.name());
             return null;
+        }
+        if (c.format() != null) {
+            // 형식의 loader 단계(Paper paper-plugin.yml loader): 클래스로더를 만들기 전에 더할 jar 를 받는다. 실패하면 그 플러그인은 올리지 않는다
+            try {
+                List<Path> more = c.format().loaderLibraries(d, c.file(), dir, this::resolveForAdapter);
+                if (more != null && !more.isEmpty()) {
+                    libraries = new ArrayList<>(libraries);
+                    libraries.addAll(more);
+                }
+            } catch (Throwable t) {
+                log.error("Could not load '{}' in folder '{}'", dir.relativize(c.file()), dir.getFileName(), t);
+                failures.add(d.name());
+                return null;
+            }
         }
         PluginManagerImpl.PluginClassLoader loader;
         try {

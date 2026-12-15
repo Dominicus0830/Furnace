@@ -127,6 +127,21 @@ class LibraryResolverTest {
     }
 
     @Test
+    void falls_back_to_repositories_the_plugin_added() throws Exception {
+        // Central 에는 없고 플러그인이 더한 저장소에만 있다(sha1 은 없어도 경고만)
+        remote.put("https://extra.test/m/x/y/1/y-1.jar", jarBytes("extra"));
+        List<Path> out = resolver(on()).resolve("P", List.of(new Library("x:y:1")), List.of(URI.create("https://extra.test/m")));
+        assertEquals("extra", marker(out.get(0)));
+        // 더한 저장소가 없으면 같은 라이브러리는 못 찾는다
+        cache = tmp.resolve("cache2");
+        assertThrows(LibraryException.class, () -> resolver(on()).resolve("P", List.of(new Library("x:y:1"))));
+        // Central 에 있으면 Central 이 먼저다
+        publishJar("x", "z", "1", "central");
+        remote.put("https://extra.test/m/x/z/1/z-1.jar", jarBytes("other"));
+        assertEquals("central", marker(resolver(on()).resolve("P", List.of(new Library("x:z:1")), List.of(URI.create("https://extra.test/m"))).get(0)));
+    }
+
+    @Test
     void nothingDeclaredIsFree() throws Exception {
         assertTrue(resolver(on()).resolve("P", List.of()).isEmpty());
         assertTrue(requests.isEmpty());

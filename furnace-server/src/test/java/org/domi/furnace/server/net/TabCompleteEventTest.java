@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import org.domi.furnace.api.event.Event;
+import org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent;
 import org.domi.furnace.api.event.server.AsyncTabCompleteEvent;
 import org.domi.furnace.api.plugin.FurnacePlugin;
 import org.domi.furnace.server.ServerCore;
@@ -110,5 +111,24 @@ class TabCompleteEventTest {
             assertThrows(java.net.SocketTimeoutException.class, () -> c.await(SUGGEST_RESPONSE), "그 밖의 응답은 없다");
         }
         assertEquals(5, seen.size());
+    }
+
+    /** AsyncPlayerSendSuggestionsEvent(Paper): 후보를 만든 뒤 부르고, 취소하면 그 요청에는 응답이 없다. 취소 계약 점검(CancelContractTest)이 가리킨다. */
+    @Test
+    void sendSuggestionsCancelStopsTheResponse() throws Exception {
+        List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(AsyncPlayerSendSuggestionsEvent.class, e -> {
+            seen.add(e.buffer());
+            if (e.buffer().equals("/cancelme")) e.setCancelled(true);
+        });
+        try (TestClient c = TestClient.join(port, "Dana")) {
+            suggest(c, 1, "/cancelme");
+            suggest(c, 2, "/lis");
+            List<Object> r = reply(c.await(SUGGEST_RESPONSE));
+            assertEquals(2, r.get(0), "취소한 요청 1 에는 응답이 없고 2 만 온다");
+            c.socketTimeout(400);
+            assertThrows(java.net.SocketTimeoutException.class, () -> c.await(SUGGEST_RESPONSE));
+        }
+        assertTrue(seen.containsAll(List.of("/cancelme", "/lis")), seen.toString());
     }
 }

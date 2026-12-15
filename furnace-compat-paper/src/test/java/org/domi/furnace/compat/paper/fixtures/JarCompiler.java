@@ -40,11 +40,16 @@ public final class JarCompiler {
 
     /** @param extraClasspath 컴파일에만 더할 jar(예: 의존 플러그인 jar — 실제 helper 를 쓰는 플러그인을 흉내 낸다) */
     public static Path jar(Path jar, String pluginYml, Map<String, String> sources, java.util.Set<String> stubs, List<Path> extraClasspath) throws IOException {
+        return jar(jar, "plugin.yml", pluginYml, sources, stubs, extraClasspath);
+    }
+
+    /** 설명 파일 이름을 고른다(예: paper-plugin.yml). */
+    public static Path jar(Path jar, String descriptorName, String pluginYml, Map<String, String> sources, java.util.Set<String> stubs, List<Path> extraClasspath) throws IOException {
         Map<String, byte[]> classes = compile(sources, extraClasspath);
         classes.keySet().removeIf(n -> stubs.stream().anyMatch(n::startsWith));
         Files.createDirectories(jar.getParent());
         try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar))) {
-            out.putNextEntry(new JarEntry("plugin.yml"));
+            out.putNextEntry(new JarEntry(descriptorName));
             out.write(pluginYml.getBytes(StandardCharsets.UTF_8));
             out.closeEntry();
             for (Map.Entry<String, byte[]> e : classes.entrySet()) {
