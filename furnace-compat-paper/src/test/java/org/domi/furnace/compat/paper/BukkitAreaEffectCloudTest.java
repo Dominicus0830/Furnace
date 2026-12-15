@@ -76,4 +76,39 @@ class BukkitAreaEffectCloudTest {
             owner(() -> { c.remove(); return null; });
         }
     }
+
+    @Test
+    void potionContentsReadAndWrite() {
+        var e = owner(() -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.AREA_EFFECT_CLOUD));
+        AreaEffectCloud c = assertInstanceOf(AreaEffectCloud.class, e);
+        try {
+            owner(() -> {
+                assertNull(c.getBasePotionType());
+                assertEquals(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.WATER), c.getBasePotionData());
+                assertFalse(c.hasCustomEffects());
+                var speed = new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 100, 1);
+                assertTrue(c.addCustomEffect(speed, false));
+                assertFalse(c.addCustomEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 50, 0), false));
+                assertTrue(c.addCustomEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 50, 0), true));
+                assertEquals(50, c.getCustomEffects().get(0).getDuration());
+                assertTrue(c.hasCustomEffect(org.bukkit.potion.PotionEffectType.SPEED));
+                assertFalse(c.removeCustomEffect(org.bukkit.potion.PotionEffectType.SLOWNESS));
+                assertTrue(c.removeCustomEffect(org.bukkit.potion.PotionEffectType.SPEED));
+                assertFalse(c.hasCustomEffects());
+                c.setBasePotionData(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.SWIFTNESS, false, true));
+                assertEquals(org.bukkit.potion.PotionType.STRONG_SWIFTNESS, c.getBasePotionType());
+                assertTrue(c.getBasePotionData().isUpgraded());
+                c.setBasePotionType(null);
+                assertNull(c.getBasePotionType());
+                c.setColor(org.bukkit.Color.fromRGB(0x123456));
+                assertEquals(org.bukkit.Color.fromRGB(0x123456), c.getColor());
+                c.addCustomEffect(speed, true);
+                c.clearCustomEffects();
+                assertFalse(c.hasCustomEffects());
+                return null;
+            });
+        } finally {
+            owner(() -> { c.remove(); return null; });
+        }
+    }
 }
