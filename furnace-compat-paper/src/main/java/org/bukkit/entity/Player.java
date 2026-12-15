@@ -623,6 +623,12 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
         spigot().sendMessage(position, components);
     }
 
-
-
+    /**
+     * Gets the player's progress towards an advancement.
+     *
+     * @param advancement the advancement
+     * @return the progress
+     */
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.advancement.AdvancementProgress getAdvancementProgress(@org.jetbrains.annotations.NotNull org.bukkit.advancement.Advancement advancement);
 }

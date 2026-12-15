@@ -250,7 +250,11 @@ public final class PlayerAdvancements {
     /** 바닐라 Advancement.name — "[제목]" (틀 색), 마우스를 올리면 제목·설명. */
     public static Text name(Advancement a) {
         DisplayInfo d = a.display();
-        if (d == null) return Text.text(a.id().toString());
+        return d == null ? Text.text(a.id().toString()) : decorateName(d);
+    }
+
+    /** 바닐라 Advancement.decorateName(DisplayInfo). */
+    public static Text decorateName(DisplayInfo d) {
         var json = org.domi.furnace.api.text.serializer.JsonTextSerializer.json();
         Text title = json.deserialize(d.title.toString());
         Text desc = json.deserialize(d.description.toString());

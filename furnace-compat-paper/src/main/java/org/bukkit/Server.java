@@ -19,6 +19,7 @@ import org.bukkit.profile.PlayerProfile;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.ScoreboardManager;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -521,4 +522,22 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
      */
     @NotNull
     ServerLinks getServerLinks();
+
+    /**
+     * Get the advancement specified by this key.
+     *
+     * @param key unique advancement key
+     * @return advancement or null if not exists
+     */
+    @Nullable
+    org.bukkit.advancement.Advancement getAdvancement(@NotNull NamespacedKey key);
+
+    /**
+     * Get an iterator through all advancements. Advancements cannot be removed
+     * from this iterator,
+     *
+     * @return an advancement iterator
+     */
+    @NotNull
+    java.util.Iterator<org.bukkit.advancement.Advancement> advancementIterator();
 }
