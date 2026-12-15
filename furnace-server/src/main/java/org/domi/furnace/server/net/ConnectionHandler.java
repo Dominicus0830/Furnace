@@ -1042,17 +1042,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         send(ctx, new KnownPacksClientbound());
     }
 
-    /** 바닐라 DedicatedServer.serverLinks: bug-report-link 가 유효한 URI 면 report_bug 링크 하나(파싱 실패는 경고 후 없음). */
+    /** 바닐라 DedicatedServer.serverLinks 를 와이어 항목으로(목록은 ServerCore 가 들고 있고 플러그인이 바꿀 수 있다). */
     private java.util.List<org.domi.furnace.server.net.protocol.play.ServerLinksPacket.Entry> serverLinks() {
-        String link = login.core != null ? login.core.settings().get().bugReportLink : "";
-        if (link == null || link.isEmpty()) return java.util.List.of();
-        try {
-            return java.util.List.of(new org.domi.furnace.server.net.protocol.play.ServerLinksPacket.Entry(
-                    org.domi.furnace.server.net.protocol.play.ServerLinksPacket.KNOWN_REPORT_BUG, null, new java.net.URI(link).toString()));
-        } catch (Exception e) {
-            log.warn("Failed to parse bug link {}", link, e);
-            return java.util.List.of();
+        if (login.core == null) return java.util.List.of();
+        var out = new java.util.ArrayList<org.domi.furnace.server.net.protocol.play.ServerLinksPacket.Entry>();
+        for (var l : login.core.serverLinks()) {
+            out.add(new org.domi.furnace.server.net.protocol.play.ServerLinksPacket.Entry(
+                    l.type() != null ? l.type().ordinal() : -1, l.label(), l.url().toString()));
         }
+        return out;
     }
 
     private void handleConfiguration(ChannelHandlerContext ctx, int packetId, ByteBuf frame) {

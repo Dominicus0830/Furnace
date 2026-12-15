@@ -873,6 +873,35 @@ public final class ServerCore {
 
     public PlayerLists lists() { return lists; }
 
+    private volatile java.util.List<org.domi.furnace.api.net.ServerLinks.Link> serverLinks;
+
+    /**
+     * 서버 링크 목록(바닐라 DedicatedServer.serverLinks). 처음에는 bug-report-link 가 유효한 URI 일 때만 report_bug 하나이고
+     * (파싱 실패는 경고 뒤 빈 목록), 플러그인이 {@link #serverLinks(java.util.List)} 로 바꾼다.
+     */
+    public java.util.List<org.domi.furnace.api.net.ServerLinks.Link> serverLinks() {
+        var l = serverLinks;
+        if (l != null) return l;
+        synchronized (this) {
+            if (serverLinks == null) serverLinks = initialServerLinks();
+            return serverLinks;
+        }
+    }
+
+    public void serverLinks(java.util.List<org.domi.furnace.api.net.ServerLinks.Link> links) { this.serverLinks = java.util.List.copyOf(links); }
+
+    private java.util.List<org.domi.furnace.api.net.ServerLinks.Link> initialServerLinks() {
+        String link = settings().get().bugReportLink;
+        if (link == null || link.isEmpty()) return java.util.List.of();
+        try {
+            return java.util.List.of(org.domi.furnace.api.net.ServerLinks.Link.known(
+                    org.domi.furnace.api.net.ServerLinks.KnownType.REPORT_BUG, new java.net.URI(link)));
+        } catch (Exception e) {
+            log.warn("Failed to parse bug link {}", link, e);
+            return java.util.List.of();
+        }
+    }
+
     public GameProfileCache profileCache() { return profileCache; }
 
     public World world() { return world; }

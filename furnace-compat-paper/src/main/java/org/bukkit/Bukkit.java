@@ -339,4 +339,7 @@ public final class Bukkit {
     public static boolean isGlobalTickThread() { return s().isGlobalTickThread(); }
 
     public static Server.Spigot spigot() { return s().spigot(); }
+
+    
+    public static ServerLinks getServerLinks() { return s().getServerLinks(); }
 }

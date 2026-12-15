@@ -334,6 +334,9 @@ public interface Furnace {
     /** OP·밴·IP 밴·화이트리스트 목록. */
     default org.domi.furnace.api.access.AccessLists access() { throw new UnsupportedOperationException("access"); }
 
+    /** 서버 링크 목록(클라이언트 일시정지 메뉴, 바닐라 ServerLinks). */
+    default org.domi.furnace.api.net.ServerLinks serverLinks() { throw new UnsupportedOperationException("serverLinks"); }
+
     /** 서비스 레지스트리(권한·경제·플레이스홀더 등 플러그인 사이 공용 인터페이스). */
     default org.domi.furnace.api.service.ServiceRegistry services() { throw new UnsupportedOperationException("services"); }
 
