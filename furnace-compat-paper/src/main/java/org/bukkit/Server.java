@@ -540,4 +540,24 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
      */
     @NotNull
     java.util.Iterator<org.bukkit.advancement.Advancement> advancementIterator();
+
+    /**
+     * Get the map from the given item ID.
+     *
+     * @param id the id of the map to get
+     * @return a map view if it exists, or null otherwise
+     * @deprecated Magic value
+     */
+    @Deprecated
+    @Nullable
+    org.bukkit.map.MapView getMap(int id);
+
+    /**
+     * Create a new map with an automatically assigned ID.
+     *
+     * @param world the world the map will belong to
+     * @return a newly created map view
+     */
+    @NotNull
+    org.bukkit.map.MapView createMap(@NotNull World world);
 }

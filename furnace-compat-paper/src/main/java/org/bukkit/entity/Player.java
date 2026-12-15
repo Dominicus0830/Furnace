@@ -631,4 +631,12 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
      */
     @org.jetbrains.annotations.NotNull
     org.bukkit.advancement.AdvancementProgress getAdvancementProgress(@org.jetbrains.annotations.NotNull org.bukkit.advancement.Advancement advancement);
+
+    /**
+     * Render a map and send it to the player in its entirety. This may be
+     * used when streaming the map in the normal manner is not desirable.
+     *
+     * @param map The map to be sent
+     */
+    void sendMap(@org.jetbrains.annotations.NotNull org.bukkit.map.MapView map);
 }
