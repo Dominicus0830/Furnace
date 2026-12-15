@@ -48,6 +48,7 @@ public final class PluginHost implements Furnace {
 
     public PluginHost(ServerCore core, Path pluginsDir) {
         this.core = core;
+        this.advancementsApi = AdvancementsImpl.of(core);
         org.domi.furnace.api.item.ItemSupport.install(ItemSupportImpl.INSTANCE);
         this.console = new ConsoleSender(core, permissions);
         this.plugins = new PluginManagerImpl(this, pluginsDir);
@@ -307,6 +308,11 @@ public final class PluginHost implements Furnace {
 
     @Override
     public org.domi.furnace.api.net.ServerLinks serverLinks() { return serverLinksApi; }
+
+    private final AdvancementsImpl advancementsApi;
+
+    @Override
+    public org.domi.furnace.api.advancement.Advancements advancements() { return advancementsApi; }
 
     @Override
     public org.domi.furnace.api.entity.OfflinePlayer offlinePlayer(UUID id) { return new OfflinePlayerImpl(this, id); }

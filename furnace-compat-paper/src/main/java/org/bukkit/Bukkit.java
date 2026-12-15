@@ -1,5 +1,7 @@
 package org.bukkit;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -342,4 +344,10 @@ public final class Bukkit {
 
     
     public static ServerLinks getServerLinks() { return s().getServerLinks(); }
+
+    @Nullable
+    public static org.bukkit.advancement.Advancement getAdvancement(@NotNull NamespacedKey key) { return s().getAdvancement(key); }
+
+    @NotNull
+    public static java.util.Iterator<org.bukkit.advancement.Advancement> advancementIterator() { return s().advancementIterator(); }
 }

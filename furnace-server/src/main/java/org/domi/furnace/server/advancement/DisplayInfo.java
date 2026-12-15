@@ -50,6 +50,10 @@ public final class DisplayInfo {
 
     public boolean hidden() { return hidden; }
 
+    public boolean showToast() { return showToast; }
+
+    public String background() { return background; }
+
     public boolean announceChat() { return announceChat; }
 
     public JsonElement title() { return title; }

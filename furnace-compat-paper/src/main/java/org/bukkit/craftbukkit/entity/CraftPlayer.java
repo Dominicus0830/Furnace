@@ -1454,4 +1454,13 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     protected java.util.Set<String> scoreboardTagsNow() { return handle.tags(); }
+
+    @Override
+    public org.bukkit.advancement.AdvancementProgress getAdvancementProgress(org.bukkit.advancement.Advancement advancement) {
+        com.google.common.base.Preconditions.checkArgument(advancement != null, "advancement");
+        var craft = (org.bukkit.craftbukkit.advancement.CraftAdvancement) advancement;
+        var progress = org.domi.furnace.compat.paper.Compat.furnace().advancements().progress(handle, craft.key());
+        com.google.common.base.Preconditions.checkState(progress != null, "advancement %s has no progress for %s", craft.key(), getName());
+        return new org.bukkit.craftbukkit.advancement.CraftAdvancementProgress(craft, handle, progress);
+    }
 }

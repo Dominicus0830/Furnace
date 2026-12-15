@@ -21,7 +21,7 @@ org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$9 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftRaid 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftRegionAccessor 38 14d53f5c3e0dc376
 org/bukkit/craftbukkit/CraftRegistry 6 2561a56062a208ed
-org/bukkit/craftbukkit/CraftServer 151 b93ada338292ceb7
+org/bukkit/craftbukkit/CraftServer 153 ee05e5eff7c19366
 org/bukkit/craftbukkit/CraftServer$5 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks 8 c5aaf594a9851387
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 4 8d15f2843fdd4dc4
@@ -31,9 +31,9 @@ org/bukkit/craftbukkit/CraftWorld 278 19079a2fda5a23d3
 org/bukkit/craftbukkit/CraftWorld$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorld$4 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorldBorder 20 8829d9da53d8f064
-org/bukkit/craftbukkit/advancement/CraftAdvancement 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/advancement/CraftAdvancementProgress 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/advancement/CraftAdvancement 7 82733ee86a9002df
+org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay 9 5077542820707498
+org/bukkit/craftbukkit/advancement/CraftAdvancementProgress 7 a855bb687a7a9b86
 org/bukkit/craftbukkit/attribute/CraftAttributeInstance 13 18cec4b4d98e4de3
 org/bukkit/craftbukkit/attribute/CraftAttributeMap 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/ban/CraftIpBanEntry 12 42cf4544a84e0050
@@ -480,7 +480,7 @@ org/bukkit/craftbukkit/entity/CraftPiglin 244 35f398caeeade100
 org/bukkit/craftbukkit/entity/CraftPiglinAbstract 244 35f398caeeade100
 org/bukkit/craftbukkit/entity/CraftPiglinBrute 244 35f398caeeade100
 org/bukkit/craftbukkit/entity/CraftPillager 235 5335c773ce79f72a
-org/bukkit/craftbukkit/entity/CraftPlayer 480 433c76189899f916
+org/bukkit/craftbukkit/entity/CraftPlayer 469 a0f410319d8c3bec
 org/bukkit/craftbukkit/entity/CraftPlayer$2 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftPolarBear 253 12a289b5206ff92e
 org/bukkit/craftbukkit/entity/CraftProjectile 147 0143ae4fa7554d1f
