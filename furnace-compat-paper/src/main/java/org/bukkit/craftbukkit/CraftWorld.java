@@ -1093,4 +1093,99 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public String toString() { return "CraftWorld{name=" + getName() + "}"; }
+
+    // ---- 바이옴·구조물 찾기(Paper CraftWorld#locateNearest*)
+
+    @Override
+    public org.bukkit.util.BiomeSearchResult locateNearestBiome(org.bukkit.Location origin, int radius, org.bukkit.block.Biome... biomes) {
+        return locateNearestBiome(origin, radius, 32, 64, biomes);
+    }
+
+    @Override
+    public org.bukkit.util.BiomeSearchResult locateNearestBiome(org.bukkit.Location origin, int radius, int horizontalInterval, int verticalInterval,
+                                                                org.bukkit.block.Biome... biomes) {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        for (org.bukkit.block.Biome biome : biomes) {
+            if (biome == null || biome == org.bukkit.block.Biome.CUSTOM) throw new IllegalArgumentException("Cannot convert '" + biome + "' to a minecraft biome");
+            keys.add(biome.getKey().toString());
+        }
+        var found = handle.locateBiomeNow((int) Math.floor(origin.getX()), (int) Math.floor(origin.getY()), (int) Math.floor(origin.getZ()), radius,
+                horizontalInterval, verticalInterval, keys);
+        if (found.isEmpty()) return null;
+        var f = found.get();
+        return new org.bukkit.craftbukkit.util.CraftBiomeSearchResult(bukkitBiome(f.biome()), new org.bukkit.Location(this, f.x(), f.y(), f.z()));
+    }
+
+    @Override
+    public org.bukkit.util.StructureSearchResult locateNearestStructure(org.bukkit.Location origin, org.bukkit.generator.structure.Structure structure, int radius,
+                                                                        boolean findUnexplored) {
+        return locateNearestStructure(origin, java.util.List.of(structure), radius, findUnexplored);
+    }
+
+    @Override
+    public org.bukkit.util.StructureSearchResult locateNearestStructure(org.bukkit.Location origin, org.bukkit.generator.structure.StructureType structureType,
+                                                                        int radius, boolean findUnexplored) {
+        java.util.List<org.bukkit.generator.structure.Structure> structures = new java.util.ArrayList<>();
+        for (org.bukkit.generator.structure.Structure structure : org.bukkit.Registry.STRUCTURE) {
+            if (structure.getStructureType() == structureType) structures.add(structure);
+        }
+        return locateNearestStructure(origin, structures, radius, findUnexplored);
+    }
+
+    private org.bukkit.util.StructureSearchResult locateNearestStructure(org.bukkit.Location origin, java.util.List<org.bukkit.generator.structure.Structure> structures,
+                                                                         int radius, boolean findUnexplored) {
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        for (org.bukkit.generator.structure.Structure structure : structures) keys.add(structure.getKey().toString());
+        var found = handle.locateStructureNow((int) Math.floor(origin.getX()), (int) Math.floor(origin.getY()), (int) Math.floor(origin.getZ()), radius, findUnexplored, keys);
+        if (found.isEmpty()) return null;
+        var f = found.get();
+        return new org.bukkit.craftbukkit.util.CraftStructureSearchResult(org.bukkit.Registry.STRUCTURE.getOrThrow(org.bukkit.NamespacedKey.fromString(f.structure())),
+                new org.bukkit.Location(this, f.x(), f.y(), f.z()));
+    }
+
+    @Override
+    @Deprecated
+    public org.bukkit.Location locateNearestStructure(org.bukkit.Location origin, org.bukkit.StructureType structureType, int radius, boolean findUnexplored) {
+        org.bukkit.util.StructureSearchResult result = null;
+        if (structureType == org.bukkit.StructureType.MINESHAFT) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.MINESHAFT, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.VILLAGE) {
+            result = locateNearestStructure(origin, java.util.List.of(org.bukkit.generator.structure.Structure.VILLAGE_DESERT, org.bukkit.generator.structure.Structure.VILLAGE_PLAINS,
+                    org.bukkit.generator.structure.Structure.VILLAGE_SAVANNA, org.bukkit.generator.structure.Structure.VILLAGE_SNOWY, org.bukkit.generator.structure.Structure.VILLAGE_TAIGA),
+                    radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.NETHER_FORTRESS) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.FORTRESS, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.STRONGHOLD) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.STRONGHOLD, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.JUNGLE_PYRAMID) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.JUNGLE_TEMPLE, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.OCEAN_RUIN) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.OCEAN_RUIN, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.DESERT_PYRAMID) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.DESERT_PYRAMID, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.IGLOO) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.IGLOO, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.SWAMP_HUT) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.SWAMP_HUT, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.OCEAN_MONUMENT) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.OCEAN_MONUMENT, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.END_CITY) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.END_CITY, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.WOODLAND_MANSION) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.WOODLAND_MANSION, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.BURIED_TREASURE) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.BURIED_TREASURE, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.SHIPWRECK) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.SHIPWRECK, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.PILLAGER_OUTPOST) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.Structure.PILLAGER_OUTPOST, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.NETHER_FOSSIL) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.NETHER_FOSSIL, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.RUINED_PORTAL) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.StructureType.RUINED_PORTAL, radius, findUnexplored);
+        } else if (structureType == org.bukkit.StructureType.BASTION_REMNANT) {
+            result = locateNearestStructure(origin, org.bukkit.generator.structure.Structure.BASTION_REMNANT, radius, findUnexplored);
+        }
+        return result == null ? null : result.getLocation();
+    }
 }

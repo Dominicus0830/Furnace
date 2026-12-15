@@ -61,6 +61,8 @@ public final class CompatRegistries {
         else if (type == org.bukkit.entity.Villager.Type.class) r = Registry.VILLAGER_TYPE;
         else if (type == org.bukkit.entity.Wolf.Variant.class) r = Registry.WOLF_VARIANT;
         else if (type == org.bukkit.GameEvent.class) r = Registry.GAME_EVENT;
+        else if (type == org.bukkit.generator.structure.Structure.class) r = Registry.STRUCTURE;
+        else if (type == org.bukkit.generator.structure.StructureType.class) r = Registry.STRUCTURE_TYPE;
         else if (type == org.bukkit.inventory.ItemType.class) r = Registry.ITEM;
         else if (type == org.bukkit.block.BlockType.class) r = Registry.BLOCK;
         else r = null;
