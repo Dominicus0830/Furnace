@@ -452,6 +452,34 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return handle.loadChunkAsync(x, z, gen).thenApply(loaded -> loaded ? getChunkAt(x, z) : null);
     }
 
+    /** Paper CraftSpawnCategory#toNMS — Bukkit 종류 → Furnace 스폰 종류(MISC 는 한도가 없다). */
+    private static org.domi.furnace.api.worldgen.SpawnCategory limitCategory(org.bukkit.entity.SpawnCategory c) {
+        if (c == null) throw new IllegalArgumentException("SpawnCategory cannot be null");
+        return switch (c) {
+            case MONSTER -> org.domi.furnace.api.worldgen.SpawnCategory.MONSTER;
+            case ANIMAL -> org.domi.furnace.api.worldgen.SpawnCategory.CREATURE;
+            case WATER_ANIMAL -> org.domi.furnace.api.worldgen.SpawnCategory.WATER_CREATURE;
+            case WATER_AMBIENT -> org.domi.furnace.api.worldgen.SpawnCategory.WATER_AMBIENT;
+            case WATER_UNDERGROUND_CREATURE -> org.domi.furnace.api.worldgen.SpawnCategory.UNDERGROUND_WATER_CREATURE;
+            case AMBIENT -> org.domi.furnace.api.worldgen.SpawnCategory.AMBIENT;
+            case AXOLOTL -> org.domi.furnace.api.worldgen.SpawnCategory.AXOLOTLS;
+            default -> throw new IllegalArgumentException("SpawnCategory." + c + " are not supported");
+        };
+    }
+
+    @Override
+    public int getSpawnLimit(org.bukkit.entity.SpawnCategory category) {
+        return handle.spawnPolicy().categoryCap(limitCategory(category));
+    }
+
+    /** 음수는 월드 값 지움(Paper 도 음수면 서버 기본값을 쓴다). 큰 값도 Paper 처럼 그대로 쓴다. */
+    @Override
+    public void setSpawnLimit(org.bukkit.entity.SpawnCategory category, int limit) {
+        var c = limitCategory(category);
+        if (limit < 0) handle.spawnPolicy().resetCategoryCap(c);
+        else handle.spawnPolicy().setCategoryCap(c, limit);
+    }
+
     @Override
     public List<Player> getPlayers() {
         List<Player> out = new ArrayList<>();
