@@ -42,6 +42,8 @@ public final class LevelData {
     public final java.util.concurrent.ConcurrentHashMap<String, Difficulty> dimensionDifficulty = new java.util.concurrent.ConcurrentHashMap<>();
     public static final String DIMENSION_DIFFICULTY = "furnace:dimension_difficulty";
     public boolean hardcore;
+    /** 주 월드의 네더·엔드 hardcore(Paper: 그 차원 level.dat 의 hardcore). 없으면 주 월드 값. */
+    public final java.util.concurrent.ConcurrentHashMap<String, Boolean> dimensionHardcore = new java.util.concurrent.ConcurrentHashMap<>();
     public boolean allowCommands;
     public boolean initialized;
     public long gameTime;
@@ -135,6 +137,11 @@ public final class LevelData {
             }
         }
         d.hardcore = bool(data, "hardcore", false);
+        if (data.contains("FurnaceDimensionHardcore")) {
+            for (var e : data.getCompound("FurnaceDimensionHardcore").tags().entrySet()) {
+                if (e.getValue() instanceof Number n) d.dimensionHardcore.put(e.getKey(), n.intValue() != 0);
+            }
+        }
         d.allowCommands = bool(data, "allowCommands", d.gameType == GameMode.CREATIVE);
         d.initialized = bool(data, "initialized", true);
         d.gameTime = num(data, "Time", 0L).longValue();
@@ -303,6 +310,11 @@ public final class LevelData {
             NbtCompound dims = new NbtCompound();
             new java.util.TreeMap<>(dimensionDifficulty).forEach((k, v) -> dims.put(k, (byte) v.id()));
             d.putCompound(DIMENSION_DIFFICULTY, dims);
+        }
+        if (!dimensionHardcore.isEmpty()) {
+            NbtCompound dims = new NbtCompound();
+            new java.util.TreeMap<>(dimensionHardcore).forEach((k, v) -> dims.put(k, b(v)));
+            d.putCompound("FurnaceDimensionHardcore", dims);
         }
         NbtCompound version = new NbtCompound();
         version.putString("Name", VERSION_NAME);
