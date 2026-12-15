@@ -1,8 +1,27 @@
-// 생성됨: tools/compat/gen-bukkit-block-state-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.block;
 
 /** 블록 엔티티 hopper 의 블록 상태(Paper CraftHopper 이름). */
 public class CraftHopper extends org.bukkit.craftbukkit.block.CraftLootable implements org.bukkit.block.Hopper {
 
-    public CraftHopper(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
+    /** 바닐라 HopperBlockEntity.cooldownTime: 저장 TransferCooldown, 없으면 -1. */
+    private int transferCooldown;
+
+    public CraftHopper(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) {
+        super(dimension, pos, data);
+        this.transferCooldown = snapshotNbt().contains("TransferCooldown") ? snapshotNbt().getInt("TransferCooldown") : -1;
+    }
+
+    @Override
+    protected void applyToSnapshot() {
+        super.applyToSnapshot();
+        snapshotNbt().putInt("TransferCooldown", transferCooldown);
+    }
+
+    @Override public int getTransferCooldown() { return transferCooldown; }
+
+    @Override
+    public void setTransferCooldown(int cooldown) {
+        com.google.common.base.Preconditions.checkArgument(cooldown >= 0, "Hooper transfer cooldown cannot be negative (" + cooldown + ")");
+        this.transferCooldown = cooldown;
+    }
 }
