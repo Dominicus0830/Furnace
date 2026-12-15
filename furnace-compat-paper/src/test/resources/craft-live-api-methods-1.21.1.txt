@@ -559,7 +559,7 @@ org/bukkit/craftbukkit/inventory/CraftAbstractInventoryView 7 f3710488f0b04ebc
 org/bukkit/craftbukkit/inventory/CraftBlastingRecipe 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftBlockInventoryHolder 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftCampfireRecipe 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/inventory/CraftComplexRecipe 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/inventory/CraftComplexRecipe 2 c9830f4a9ef5519f
 org/bukkit/craftbukkit/inventory/CraftContainer$1 7 f3710488f0b04ebc
 org/bukkit/craftbukkit/inventory/CraftEntityEquipment 43 c0138050c4eb2da0
 org/bukkit/craftbukkit/inventory/CraftFurnaceRecipe 0 e3b0c44298fc1c14
@@ -595,7 +595,7 @@ org/bukkit/craftbukkit/inventory/CraftItemStack$3 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftItemType 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftMenuType 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftMerchantCustom 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/inventory/CraftMerchantRecipe 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/inventory/CraftMerchantRecipe 1 86283db59cc9f119
 org/bukkit/craftbukkit/inventory/CraftMetaArmor 76 0fa2922e9973410c
 org/bukkit/craftbukkit/inventory/CraftMetaArmorStand 71 a2cd8fa52ca664d8
 org/bukkit/craftbukkit/inventory/CraftMetaAxolotlBucket 71 a2cd8fa52ca664d8
@@ -629,8 +629,8 @@ org/bukkit/craftbukkit/inventory/CraftMetaSuspiciousStew 71 a2cd8fa52ca664d8
 org/bukkit/craftbukkit/inventory/CraftMetaTropicalFishBucket 71 a2cd8fa52ca664d8
 org/bukkit/craftbukkit/inventory/CraftResultInventory 32 91cfa654d1a95120
 org/bukkit/craftbukkit/inventory/CraftSaddledInventory 26 d7f8ce68ddfcf35b
-org/bukkit/craftbukkit/inventory/CraftShapedRecipe 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/inventory/CraftShapelessRecipe 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/inventory/CraftShapedRecipe 2 c9830f4a9ef5519f
+org/bukkit/craftbukkit/inventory/CraftShapelessRecipe 2 c9830f4a9ef5519f
 org/bukkit/craftbukkit/inventory/CraftSmithingTransformRecipe 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftSmithingTrimRecipe 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftSmokingRecipe 0 e3b0c44298fc1c14
