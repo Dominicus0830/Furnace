@@ -640,7 +640,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         org.domi.furnace.server.entity.Entity srcEntity = null;
         org.domi.furnace.server.entity.Player srcPlayer = null;
         if (source != null) {
-            Object internal = org.domi.furnace.api.Furnace.server().internals().entityNow(source, Object.class);
+            Object internal = host.internals().entityNow(source, Object.class);
             if (internal instanceof org.domi.furnace.server.entity.Player p) srcPlayer = p;
             else srcEntity = (org.domi.furnace.server.entity.Entity) internal;
         }
