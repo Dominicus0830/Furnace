@@ -407,12 +407,16 @@ public final class PluginBootstrapper {
     }
 
     /** 어댑터가 라이브러리를 받는 길: 호환 플러그인 선언 라이브러리와 같은 규칙(plugins.compat.libraries.declared) 을 따른다. */
-    private List<Path> resolveForAdapter(String plugin, List<String> coordinates) throws Exception {
+    private List<Path> resolveForAdapter(String plugin, List<String> coordinates, List<String> repositories) throws Exception {
         LibrarySettings ls = settings.libraries();
         if (!(ls.enabled() || ls.compatDeclared())) throw new IllegalStateException(Lang.t("plugin.libraries-disabled", plugin, coordinates.size(), coordinates, "plugins.compat.libraries.declared=false"));
         List<PluginDescription.Library> libs = new ArrayList<>();
         for (String coord : coordinates) libs.add(new PluginDescription.Library(coord, null));
-        List<Path> jars = resolver().resolve(plugin, libs);
+        List<java.net.URI> repos = new ArrayList<>();
+        for (String r : repositories) {
+            try { repos.add(java.net.URI.create(r)); } catch (IllegalArgumentException e) { log.warn(Lang.t("plugin.library-repo-invalid", plugin, r)); }
+        }
+        List<Path> jars = resolver().resolve(plugin, libs, repos);
         log.info(Lang.t("plugin.libraries-attach", plugin, jars.size()));
         return jars;
     }

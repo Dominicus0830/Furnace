@@ -12,8 +12,8 @@ import org.eclipse.aether.graph.Dependency;
 import org.eclipse.aether.repository.RemoteRepository;
 
 /**
- * Paper API: Maven 좌표로 라이브러리를 받는다. Paper 는 Maven Resolver 로 받지만 Furnace 는 서버의 해석기(Maven Central 만,
- * plugins.compat.libraries.declared 를 따른다)를 쓴다 — 다른 저장소를 더해도 받는 곳은 Maven Central 이다(그 주소는 경고만 남긴다).
+ * Paper API: Maven 좌표로 라이브러리를 받는다. Paper 는 Maven Resolver 로 받지만 Furnace 는 서버의 해석기(plugins.compat.libraries.declared 를 따른다)를
+ * 쓴다 — Maven Central 에서 먼저, 없으면 플러그인이 {@link #addRepository} 로 더한 저장소를 차례로 시도한다(Paper 처럼 적힌 저장소 모두 허용).
  */
 public class MavenLibraryResolver implements ClassPathLibrary {
 

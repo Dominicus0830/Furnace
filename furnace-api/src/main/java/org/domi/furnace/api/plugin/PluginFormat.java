@@ -154,7 +154,12 @@ public interface PluginFormat {
          *
          * @throws Exception 풀지 못했다(그 플러그인은 불러오지 않는다)
          */
-        java.util.List<java.nio.file.Path> resolve(String plugin, java.util.List<String> coordinates) throws Exception;
+        default java.util.List<java.nio.file.Path> resolve(String plugin, java.util.List<String> coordinates) throws Exception {
+            return resolve(plugin, coordinates, java.util.List.of());
+        }
+
+        /** 위와 같고, Maven Central 에서 못 찾으면 어댑터가 더한 저장소(http·https 주소)를 차례로 시도한다. */
+        java.util.List<java.nio.file.Path> resolve(String plugin, java.util.List<String> coordinates, java.util.List<String> extraRepositories) throws Exception;
     }
 
     /**

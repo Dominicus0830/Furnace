@@ -93,10 +93,7 @@ public final class PluginBootstraps {
     public static List<Path> resolveLibraries(List<String> coordinates, List<String> repositories) throws Exception {
         Run run = RUN.get();
         if (run == null) throw new IllegalStateException("MavenLibraryResolver can only resolve while a plugin loader runs");
-        for (String repo : repositories) {
-            if (!repo.contains("repo.maven.apache.org") && !repo.contains("repo1.maven.org")) LOG.warn(CompatLang.t("compat.paper-loader-repo-ignored", run.plugin(), repo));
-        }
-        return run.host().resolve(run.plugin(), coordinates);
+        return run.host().resolve(run.plugin(), coordinates, repositories);
     }
 
     // ------------------------------------------------------------------ bootstrapper

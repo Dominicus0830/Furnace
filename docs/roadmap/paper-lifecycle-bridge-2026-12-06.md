@@ -144,4 +144,4 @@
 - `LifecycleEvents.COMMANDS`: 부트스트랩 주인(`BootstrapContext`)도 건다. Paper 는 데이터 읽기 때 부르지만 Furnace 는 명령을 플러그인에 묶어 올리므로 플러그인을 켠 뒤 같은 자리(INITIAL, 데이터 팩 /reload 때 RELOAD)에서 부트스트랩 주인 → 일반 플러그인 순으로 부른다.
 - 시험 `PaperBootstrapTest`: loader→bootstrap→createPlugin 순서·loader 가 더한 jar 가 플러그인에 보임·부트스트랩 주인 COMMANDS·던진 부트스트래퍼의 플러그인 제외.
 
-**3단계에서 다른 점·남은 것**: ① Maven 저장소는 서버 해석기(Maven Central 만)로 받는다 — loader 가 다른 저장소를 더하면 경고하고 Central 에서 찾는다(`user-todo` 항목). 라이브러리 받기는 `plugins.compat.libraries.declared`(기본 켜짐)를 따른다. ② `dependencies.bootstrap` 의 `joinClasspath` 는 읽지 않는다(Furnace 는 플러그인 로더끼리 이미 서로의 클래스를 찾는다). ③ 부트스트랩 주인의 COMMANDS 시점(위). ④ 순서 고리는 Paper 처럼 빼지 않고 읽은 순서로 돈다.
+**3단계에서 다른 점·남은 것**: ① Maven 저장소: 서버 해석기가 Central 을 먼저, 없으면 loader 가 `addRepository` 로 더한 저장소(http·https)를 차례로 시도한다(Paper 처럼 적힌 저장소 모두 허용 — 도미니코 결정 12-15). 더한 저장소에 .sha1 이 없으면 경고만. 라이브러리 받기는 `plugins.compat.libraries.declared`(기본 켜짐)를 따른다. ② `dependencies.bootstrap` 의 `joinClasspath` 는 읽지 않는다(Furnace 는 플러그인 로더끼리 이미 서로의 클래스를 찾는다). ③ 부트스트랩 주인의 COMMANDS 시점(위). ④ 순서 고리는 Paper 처럼 빼지 않고 읽은 순서로 돈다.
