@@ -70,11 +70,5 @@ public class CraftAbstractVillager extends org.bukkit.craftbukkit.entity.CraftAg
         return new org.domi.furnace.compat.paper.LiveMerchantRecipe(r -> setRecipe(i, r), list.get(i));
     }
 
-    static org.domi.furnace.api.entity.MerchantRecipe toFurnace(MerchantRecipe r) {
-        List<org.bukkit.inventory.ItemStack> ing = r.getIngredients();
-        var a = ing.size() > 0 ? CompatItems.toFurnace(ing.get(0)) : org.domi.furnace.api.item.ItemStack.EMPTY;
-        var b = ing.size() > 1 ? CompatItems.toFurnace(ing.get(1)) : org.domi.furnace.api.item.ItemStack.EMPTY;
-        return new org.domi.furnace.api.entity.MerchantRecipe(a, b, CompatItems.toFurnace(r.getResult()), r.getUses(), r.getMaxUses(),
-                r.getVillagerExperience(), r.getPriceMultiplier(), r.hasExperienceReward(), r.getDemand(), r.getSpecialPrice(), r.shouldIgnoreDiscounts());
-    }
+    static org.domi.furnace.api.entity.MerchantRecipe toFurnace(MerchantRecipe r) { return org.domi.furnace.compat.paper.LiveMerchantRecipe.toFurnace(r); }
 }

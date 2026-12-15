@@ -162,6 +162,11 @@ public final class Bukkit {
 
     public static com.destroystokyo.paper.profile.PlayerProfile createProfileExact(UUID uuid, String name) { return s().createProfileExact(uuid, name); }
 
+    public static org.bukkit.inventory.Merchant createMerchant(net.kyori.adventure.text.Component title) { return s().createMerchant(title); }
+
+    @Deprecated
+    public static org.bukkit.inventory.Merchant createMerchant(String title) { return s().createMerchant(title); }
+
     public static org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, int size) { return s().createInventory(owner, size); }
 
     public static org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, int size, String title) { return s().createInventory(owner, size, title); }

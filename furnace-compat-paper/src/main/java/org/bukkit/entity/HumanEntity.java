@@ -35,6 +35,12 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
      */
     org.bukkit.inventory.InventoryView openInventory(org.bukkit.inventory.Inventory inventory);
 
+    /** 주민과 거래하는 창을 연다. 다른 사람이 거래 중이면 force 일 때만 연다(그 사람 창은 닫힌다). 열 수 없으면 null. */
+    org.bukkit.inventory.InventoryView openMerchant(org.bukkit.entity.Villager trader, boolean force);
+
+    /** 상인(주민·떠돌이 상인·Bukkit.createMerchant)과 거래하는 창을 연다. 규칙은 {@link #openMerchant(org.bukkit.entity.Villager, boolean)} 와 같다. */
+    org.bukkit.inventory.InventoryView openMerchant(org.bukkit.inventory.Merchant merchant, boolean force);
+
     /** 열린 창을 닫는다(플레이어 인벤토리만 보이게). */
     void closeInventory();
 

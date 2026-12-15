@@ -433,6 +433,18 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      */
     default void openMenu(org.domi.furnace.api.menu.Menu menu) { throw new UnsupportedOperationException("this player cannot open menus"); }
 
+    /**
+     * 주민·떠돌이 상인과 거래하는 창을 연다(Bukkit HumanEntity#openMerchant). 다른 사람이 거래 중이면 force 가 아닐 때 false(열지 않음),
+     * force 면 그 사람의 창을 닫고 연다. 어느 스레드에서 불러도 되며 실제 열기는 연결 스레드에서 이뤄진다(InventoryOpenEvent 가 취소되면 열리지 않는다).
+     */
+    default boolean openMerchant(Merchant merchant, boolean force) { throw new UnsupportedOperationException("this player cannot open merchant windows"); }
+
+    /** 플러그인 상인의 거래 창을 연다. 규칙은 {@link #openMerchant(Merchant, boolean)} 와 같다. */
+    default boolean openMerchant(CustomMerchant merchant, boolean force) { throw new UnsupportedOperationException("this player cannot open merchant windows"); }
+
+    /** 지금 열린 거래 창의 상대 상인(거래 창이 아니면 null). */
+    default org.domi.furnace.api.inventory.MerchantLink openMerchantLink() { return null; }
+
     /** 열린 메뉴 화면이 이 플레이어의 것이면 닫는다. 다른 화면이면 건드리지 않는다. */
     default void closeMenu() {}
 

@@ -1,6 +1,5 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.inventory;
 
-/** Paper 1.21.1 CraftMerchant 와 같은 자리의 형(T-264). */
-public interface CraftMerchant {
+/** Paper 1.21.1 CraftMerchant 와 같은 자리의 형(T-264): Bukkit 상인. */
+public interface CraftMerchant extends org.bukkit.inventory.Merchant {
 }

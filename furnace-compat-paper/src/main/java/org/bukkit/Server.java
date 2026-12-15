@@ -222,6 +222,12 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** 접속 중인 플레이어와 UUID·이름이 모두 같을 때만 그 플레이어의 프로필(속성 포함)을 담고, 아니면 주어진 값 그대로(속성은 접속 중 플레이어의 것을 복사). */
     com.destroystokyo.paper.profile.PlayerProfile createProfileExact(UUID uuid, String name);
 
+    /** 플러그인이 만드는 상인(거래 창을 열 수 있다). title 이 null 이면 빈 제목. */
+    org.bukkit.inventory.Merchant createMerchant(net.kyori.adventure.text.Component title);
+
+    @Deprecated
+    org.bukkit.inventory.Merchant createMerchant(String title);
+
     /**
      * 플러그인 인벤토리(창으로 열 수 있는 가상 보관함). Furnace 보관함 메뉴(org.domi.furnace.api.menu.Menu#storage) 위에 있다.
      * 크기는 9..54 의 9 배수. 종류로 만들 때는 상자·발사기·깔때기 모양만 된다(나머지는 UnsupportedFeature).

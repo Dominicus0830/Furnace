@@ -1369,6 +1369,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
             public void inventoryChanged(int windowSlot) { ctx.channel().eventLoop().execute(() -> fireInventoryChanged(windowSlot)); }
 
+            public void openMerchant(org.domi.furnace.server.trade.Merchant merchant, Text title, int villagerLevel) { openMerchantScreen(merchant, title, villagerLevel); }
+
             public void closeContainer(org.domi.furnace.server.menu.AbstractContainerMenu expect) {
                 closeContainer(expect, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.CANT_USE);
             }
@@ -2765,6 +2767,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 log.debug("Player {} interacted with invalid menu {}", p.name(), menu);
                 return;
             }
+            if (login.core != null && !login.core.gameEvents().tradeSelect(p, merchantMenu, index)) {   // 플러그인 TradeSelectEvent 취소 — 거래 선택을 받지 않고 창을 다시 보낸다
+                merchantMenu.sendAllDataToRemote();
+                return;
+            }
             merchantMenu.setSelectionHint(index);
             merchantMenu.tryMoveItems(index);
             merchantMenu.broadcastChanges();
@@ -2857,6 +2863,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 int containerId = p.nextContainerCounter();
                 merchant.setTradingPlayer(menus);
                 var menu = new org.domi.furnace.server.menu.MerchantMenu(containerId, p.inventoryMenu().inventoryContainer(), menus, merchant);
+                if (login.core != null && !login.core.gameEvents().inventoryOpen(p, menu)) {   // 플러그인 InventoryOpenEvent 취소
+                    merchant.setTradingPlayer(null);
+                    return;
+                }
                 send(ctx, new OpenScreen(containerId, menuTypeId(menu), title));
                 menu.addSlotListener(menus);
                 p.setContainerMenu(menu);
