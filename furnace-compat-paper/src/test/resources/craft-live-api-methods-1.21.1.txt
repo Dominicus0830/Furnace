@@ -363,7 +363,7 @@ org/bukkit/craftbukkit/entity/AbstractProjectile 147 0143ae4fa7554d1f
 org/bukkit/craftbukkit/entity/CraftAbstractArrow 147 0143ae4fa7554d1f
 org/bukkit/craftbukkit/entity/CraftAbstractHorse 256 c588049ced706ab8
 org/bukkit/craftbukkit/entity/CraftAbstractSkeleton 235 5335c773ce79f72a
-org/bukkit/craftbukkit/entity/CraftAbstractVillager 244 35f398caeeade100
+org/bukkit/craftbukkit/entity/CraftAbstractVillager 252 1bbe3c6026f3e7d9
 org/bukkit/craftbukkit/entity/CraftAbstractWindCharge 151 789f833ed7f2a30e
 org/bukkit/craftbukkit/entity/CraftAgeable 244 35f398caeeade100
 org/bukkit/craftbukkit/entity/CraftAllay 235 5335c773ce79f72a
@@ -520,12 +520,12 @@ org/bukkit/craftbukkit/entity/CraftTropicalFish 235 5335c773ce79f72a
 org/bukkit/craftbukkit/entity/CraftTurtle 251 1510f315009f9757
 org/bukkit/craftbukkit/entity/CraftVehicle 135 766c589a98601e57
 org/bukkit/craftbukkit/entity/CraftVex 235 5335c773ce79f72a
-org/bukkit/craftbukkit/entity/CraftVillager 252 1c70e708359ea837
+org/bukkit/craftbukkit/entity/CraftVillager 260 e0801576a7b440b7
 org/bukkit/craftbukkit/entity/CraftVillager$CraftProfession 6 780f0101934a0080
 org/bukkit/craftbukkit/entity/CraftVillager$CraftType 5 59bde4d87ae5f867
 org/bukkit/craftbukkit/entity/CraftVillagerZombie 268 f8b6608a449dfc68
 org/bukkit/craftbukkit/entity/CraftVindicator 237 56c17d680f327568
-org/bukkit/craftbukkit/entity/CraftWanderingTrader 244 35f398caeeade100
+org/bukkit/craftbukkit/entity/CraftWanderingTrader 252 1bbe3c6026f3e7d9
 org/bukkit/craftbukkit/entity/CraftWarden 235 5335c773ce79f72a
 org/bukkit/craftbukkit/entity/CraftWaterMob 235 5335c773ce79f72a
 org/bukkit/craftbukkit/entity/CraftWindCharge 151 789f833ed7f2a30e
