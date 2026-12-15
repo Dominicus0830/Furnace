@@ -2739,6 +2739,64 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void mapUpdate(int mapId, MapInfo info) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        if (d != null) d.update(info.centerX(), info.centerZ(), info.dimension(), info.scale(), info.trackingPosition(), info.unlimitedTracking(), info.locked());
+    }
+
+    private static MapCursorInfo cursorInfo(org.domi.furnace.server.map.MapData.Decoration d) {
+        return new MapCursorInfo(d.type().name(), d.x(), d.y(), d.rot(), d.name());
+    }
+
+    private static org.domi.furnace.server.map.MapData.Decoration decoration(MapCursorInfo c) {
+        return new org.domi.furnace.server.map.MapData.Decoration(org.domi.furnace.server.map.MapDecorationType.byName(c.type()), c.x(), c.y(),
+                c.direction(), c.caption());
+    }
+
+    @Override
+    public java.util.Map<String, MapCursorInfo> mapDecorations(int mapId) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        var out = new java.util.LinkedHashMap<String, MapCursorInfo>();
+        if (d != null) for (var e : d.decorations().entrySet()) out.put(e.getKey(), cursorInfo(e.getValue()));
+        return out;
+    }
+
+    @Override
+    public void mapSetRenderer(int mapId, MapRenderer renderer) {
+        var d = org.domi.furnace.server.map.MapStore.get(mapId);
+        if (d == null) return;
+        if (renderer == null) {
+            d.renderer(null);
+            return;
+        }
+        d.renderer(viewer -> {
+            var r = renderer.render(host.player((org.domi.furnace.server.entity.Player) viewer));
+            var cursors = new java.util.ArrayList<org.domi.furnace.server.map.MapData.Decoration>();
+            for (var c : r.cursors()) cursors.add(decoration(c));
+            return new org.domi.furnace.server.map.MapData.Rendered(r.colors(), cursors);
+        });
+    }
+
+    @Override
+    public int mapCreate(String dimension, int x, int z, byte scale, boolean trackingPosition, boolean unlimitedTracking) {
+        var data = org.domi.furnace.server.map.MapData.createFresh(x, z, scale, trackingPosition, unlimitedTracking, dimension);
+        int id = org.domi.furnace.server.map.MapStore.nextId();
+        org.domi.furnace.server.map.MapStore.put(id, data);
+        return id;
+    }
+
+    @Override
+    public void mapSend(org.domi.furnace.api.entity.Player player, int mapId, byte scale, boolean locked, MapRender render) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("sendMap: not a server player: " + player);
+        var p = ph.handle();
+        if (p.isDetached() || p.inventoryHost() == null) return;
+        var decos = new java.util.ArrayList<org.domi.furnace.server.map.MapData.Decoration>();
+        for (var c : render.cursors()) decos.add(decoration(c));
+        p.send(new org.domi.furnace.server.net.protocol.play.MapItemData(mapId, scale, locked, decos,
+                new org.domi.furnace.server.net.protocol.play.MapItemData.Patch(0, 0, 128, 128, render.colors())));
+    }
+
+    @Override
     public int mapFreeId() { return org.domi.furnace.server.map.MapStore.nextId(); }
 
     @Override

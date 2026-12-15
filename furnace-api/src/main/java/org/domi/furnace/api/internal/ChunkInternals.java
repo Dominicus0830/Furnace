@@ -1932,6 +1932,17 @@ public interface ChunkInternals {
     /** 지도 데이터의 겉모양(바닐라 MapItemSavedData 의 centerX·centerZ·dimension·scale·trackingPosition·unlimitedTracking·locked). */
     record MapInfo(int centerX, int centerZ, String dimension, byte scale, boolean trackingPosition, boolean unlimitedTracking, boolean locked) {}
 
+    /** 지도 표식 하나(바닐라 MapDecoration·Bukkit MapCursor): 종류 이름(minecraft:player), 칸 위치(-128..127, 절반 칸), 방향(0..15), 설명(없으면 null). */
+    record MapCursorInfo(String type, byte x, byte y, byte direction, org.domi.furnace.api.text.Text caption) {}
+
+    /** 그려진 지도: 색 128*128 바이트와 보낼 표식. */
+    record MapRender(byte[] colors, List<MapCursorInfo> cursors) {}
+
+    /** 지도 그리기 도구(Bukkit MapRenderer 모음) — 지도 데이터를 보낼 때마다 보는 사람에 대해 불린다. 보내는 스레드(보는 사람의 주인 스레드)에서 불린다. */
+    interface MapRenderer {
+        MapRender render(org.domi.furnace.api.entity.Player viewer);
+    }
+
     /** 그 번호의 지도(서버 전체 — 바닐라 Level#getMapData 는 오버월드 저장소에서 읽는다). 없으면 null. 아무 스레드. */
     MapInfo mapInfo(int mapId);
 
@@ -1993,6 +2004,21 @@ public interface ChunkInternals {
      * 서버 전체에 하나뿐인 저장소(바닐라는 오버월드 저장소)다. 아무 스레드.
      */
     default void mapPut(int mapId, MapInfo info, byte[] colors) { throw new UnsupportedOperationException("mapPut"); }
+
+    /** Bukkit MapView 의 setScale·setCenterX·setCenterZ·setWorld·setLocked·setTrackingPosition·setUnlimitedTracking: 그 번호 지도의 겉모양을 고친다(저장 표시는 하지 않는다 — Paper 와 같다). 없는 번호면 무시. */
+    default void mapUpdate(int mapId, MapInfo info) { throw new UnsupportedOperationException("mapUpdate"); }
+
+    /** 그 번호 지도의 표식(이름 → 표식, 바닐라 MapItemSavedData.decorations 순서). 없으면 빈 맵. */
+    default java.util.Map<String, MapCursorInfo> mapDecorations(int mapId) { return java.util.Map.of(); }
+
+    /** 그 번호 지도를 보내는 그림을 플러그인 그리기 도구로 바꾼다. null 이면 바닐라 그림으로 되돌린다. */
+    default void mapSetRenderer(int mapId, MapRenderer renderer) { throw new UnsupportedOperationException("mapSetRenderer"); }
+
+    /** Bukkit Server#createMap / 바닐라 MapItem.createNewSavedData: 새 지도 데이터를 만들고 번호를 준다. 중심은 (x, z) 를 배율 격자에 맞춘다. */
+    default int mapCreate(String dimension, int x, int z, byte scale, boolean trackingPosition, boolean unlimitedTracking) { throw new UnsupportedOperationException("mapCreate"); }
+
+    /** Bukkit Player#sendMap: 그 플레이어에게 지도 데이터 한 장을 통째(0,0,128,128)로 보낸다. 연결이 없으면 아무것도 하지 않는다. */
+    default void mapSend(org.domi.furnace.api.entity.Player player, int mapId, byte scale, boolean locked, MapRender render) { throw new UnsupportedOperationException("mapSend"); }
 
     /** 바닐라 Level#getFreeMapId: 새 지도 번호를 하나 올려 준다(첫 번호 0). 아무 스레드. */
     default int mapFreeId() { throw new UnsupportedOperationException("mapFreeId"); }

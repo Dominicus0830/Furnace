@@ -14,7 +14,6 @@ access org/bukkit/craftbukkit/entity/CraftHumanEntity paper=1 furnace=401
 access org/bukkit/craftbukkit/entity/CraftProjectile paper=401 furnace=1
 access org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial paper=1 furnace=11
 access org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern paper=1 furnace=11
-access org/bukkit/craftbukkit/map/CraftMapRenderer paper=1 furnace=11
 access org/bukkit/craftbukkit/metadata/BlockMetadataStore paper=1 furnace=11
 access org/bukkit/craftbukkit/metadata/EntityMetadataStore paper=1 furnace=11
 access org/bukkit/craftbukkit/metadata/PlayerMetadataStore paper=1 furnace=11
@@ -59,7 +58,5 @@ interfaces org/bukkit/craftbukkit/inventory/CraftMerchant paper-only=org/bukkit/
 interfaces org/bukkit/craftbukkit/inventory/CraftMetaItem paper-only=org/bukkit/inventory/meta/BlockDataMeta furnace-only=
 interfaces org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial paper-only=org/bukkit/craftbukkit/util/Handleable furnace-only=
 interfaces org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern paper-only=org/bukkit/craftbukkit/util/Handleable furnace-only=
-interfaces org/bukkit/craftbukkit/map/CraftMapView paper-only=org/bukkit/map/MapView furnace-only=
 interfaces org/bukkit/craftbukkit/potion/CraftPotionEffectType paper-only=io/papermc/paper/world/flag/PaperFeatureDependent,org/bukkit/craftbukkit/util/Handleable furnace-only=
 interfaces org/bukkit/craftbukkit/profile/CraftPlayerProfile paper-only=com/destroystokyo/paper/profile/PlayerProfile furnace-only=
-super org/bukkit/craftbukkit/map/CraftMapRenderer paper=org/bukkit/map/MapRenderer furnace=java/lang/Object

@@ -62,6 +62,10 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 블록 종류(재료 중 블록인 것). */
     Registry<org.bukkit.block.BlockType> BLOCK = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.block.BlockType.class,
             java.util.Arrays.stream(Material.values()).filter(Material::isBlock).filter(m -> !m.isLegacy()).<org.bukkit.block.BlockType>map(org.domi.furnace.compat.paper.CompatBlockType::new).toList());
+    /** 지도 표식 종류(바닐라 고정 목록). */
+    Registry<org.bukkit.map.MapCursor.Type> MAP_DECORATION_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.map.MapCursor.Type.class, org.bukkit.craftbukkit.map.CraftMapCursor.NAMES, null,
+            k -> new org.bukkit.craftbukkit.map.CraftMapCursor.CraftType(k, null)));
     /** 상태 효과 종류. */
     Registry<PotionEffectType> EFFECT = org.domi.furnace.compat.paper.CompatRegistries.fixed(PotionEffectType.class, PotionEffectType.all());
     /** 입자 종류. */

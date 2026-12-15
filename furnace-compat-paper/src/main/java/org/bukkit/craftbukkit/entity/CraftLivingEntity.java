@@ -3,6 +3,7 @@ package org.bukkit.craftbukkit.entity;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import org.bukkit.entity.EntityCategory;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -357,6 +358,37 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         org.bukkit.Location eye = getEyeLocation();
         return getWorld().rayTraceBlocks(eye, eye.getDirection(), maxDistance, fluidCollisionMode, false);
     }
+
+    private java.util.List<org.bukkit.block.Block> lineOfSight(java.util.Set<org.bukkit.Material> transparent, int maxDistance, int maxLength) {
+        if (maxDistance > 120) maxDistance = 120;
+        java.util.ArrayList<org.bukkit.block.Block> blocks = new java.util.ArrayList<>();
+        java.util.Iterator<org.bukkit.block.Block> itr = new org.bukkit.util.BlockIterator(this, maxDistance);
+        while (itr.hasNext()) {
+            org.bukkit.block.Block block = itr.next();
+            blocks.add(block);
+            if (maxLength != 0 && blocks.size() > maxLength) blocks.remove(0);
+            org.bukkit.Material material = block.getType();
+            if (transparent == null) {
+                if (!material.isAir()) break;
+            } else if (!transparent.contains(material)) {
+                break;
+            }
+        }
+        return blocks;
+    }
+
+    @Override
+    public java.util.List<org.bukkit.block.Block> getLineOfSight(java.util.Set<org.bukkit.Material> transparent, int maxDistance) { return lineOfSight(transparent, maxDistance, 0); }
+
+    @Override
+    public org.bukkit.block.Block getTargetBlock(java.util.Set<org.bukkit.Material> transparent, int maxDistance) { return lineOfSight(transparent, maxDistance, 1).get(0); }
+
+    @Override
+    public java.util.List<org.bukkit.block.Block> getLastTwoTargetBlocks(java.util.Set<org.bukkit.Material> transparent, int maxDistance) { return lineOfSight(transparent, maxDistance, 2); }
+
+    @Override
+    @Deprecated
+    public EntityCategory getCategory() { throw new UnsupportedOperationException("Method no longer applicable. Use Tags instead."); }
 
     @Override
     public org.bukkit.block.Block getTargetBlockExact(int maxDistance) { return getTargetBlockExact(maxDistance, org.bukkit.FluidCollisionMode.NEVER); }
