@@ -19,6 +19,9 @@ import org.domi.furnace.server.command.brigadier.LiteralArgumentBuilder;
 import org.domi.furnace.server.command.brigadier.ParseResults;
 import org.domi.furnace.server.command.brigadier.RequiredArgumentBuilder;
 import org.domi.furnace.server.command.brigadier.StringReader;
+import org.domi.furnace.server.command.brigadier.IntegerSuggestion;
+import org.domi.furnace.server.command.brigadier.StringRange;
+import org.domi.furnace.server.command.brigadier.Suggestion;
 import org.domi.furnace.server.command.brigadier.Suggestions;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.api.text.Text;
@@ -196,6 +199,34 @@ public final class Commands {
             var ev = events.call(new org.domi.furnace.api.event.player.PlayerCommandSendEvent(server.plugins().player(player), names));
             names.retainAll(ev.commands());   // 처리기가 뺀 이름만 뺀다(더한 이름은 무시)
         });
+    }
+
+    /**
+     * AsyncPlayerSendSuggestionsEvent(Paper): 구독자가 있을 때만 부른다. 후보가 비면 취소된 채로 불리고, 취소로 끝나면 null(보내지 않음).
+     * 돌려주는 응답은 MAX_SUGGESTIONS 로 다시 자른다(Paper limitTo — 처리기가 후보를 늘렸을 수 있다).
+     */
+    public Suggestions fireSendSuggestions(Player player, boolean async, String buffer, Suggestions suggestions) {
+        var events = server.events();
+        if (player == null || !events.hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent.class)) return suggestions;
+        List<org.domi.furnace.api.command.CommandBuilder.Suggestion> list = new java.util.ArrayList<>(suggestions.getList().size());
+        for (var s : suggestions.getList()) {
+            list.add(new org.domi.furnace.api.command.CommandBuilder.Suggestion(s.getRange().getStart(), s.getRange().getEnd(), s.getText(),
+                    s.getTooltip(), s instanceof IntegerSuggestion));
+        }
+        var ev = events.call(new org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent(server.plugins().player(player), async,
+                buffer, suggestions.getRange().getStart(), suggestions.getRange().getEnd(), list));
+        if (ev.isCancelled()) return null;
+        List<Suggestion> out = new java.util.ArrayList<>(ev.suggestions().size());
+        for (var s : ev.suggestions()) {
+            StringRange r = new StringRange(s.start(), s.end());
+            out.add(s.integer() && isInt(s.text()) ? new IntegerSuggestion(r, Integer.parseInt(s.text()), s.tooltip()) : new Suggestion(r, s.text(), s.tooltip()));
+        }
+        Suggestions res = new Suggestions(new StringRange(ev.rangeStart(), ev.rangeEnd()), out);
+        return res.getList().size() <= MAX_SUGGESTIONS ? res : new Suggestions(res.getRange(), List.copyOf(out.subList(0, MAX_SUGGESTIONS)));
+    }
+
+    private static boolean isInt(String t) {
+        try { Integer.parseInt(t); return true; } catch (NumberFormatException e) { return false; }
     }
 
     private static boolean sendNamespaced() { return org.domi.furnace.server.config.OperatorOptions.current().sendNamespacedCommands(); }

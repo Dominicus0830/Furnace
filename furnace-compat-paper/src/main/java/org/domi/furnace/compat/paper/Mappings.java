@@ -477,6 +477,24 @@ final class Mappings {
                 f -> new org.bukkit.event.player.PlayerCommandSendEvent(p(f.player()), new java.util.LinkedHashSet<>(f.commands())),
                 (f, b) -> f.commands().retainAll(b.getCommands()),
                 (f, b) -> b.getCommands().retainAll(f.commands()));
+        // Paper AsyncPlayerSendSuggestionsEvent: 후보 묶음(범위·후보·설명)과 취소를 두 이벤트가 맞춘다.
+        EventBridge.reg(org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent.class, com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.class,
+                f -> new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent(p(f.player()), toBrigadier(f), f.buffer()),
+                (f, b) -> {
+                    var sg = b.getSuggestions();
+                    if (sg == null) return;
+                    var next = new java.util.ArrayList<org.domi.furnace.api.command.CommandBuilder.Suggestion>(sg.getList().size());
+                    for (var x : sg.getList()) {
+                        next.add(new org.domi.furnace.api.command.CommandBuilder.Suggestion(x.getRange().getStart(), x.getRange().getEnd(), x.getText(),
+                                x.getTooltip() == null ? null : org.domi.furnace.compat.command.BrigadierCommands.text(x.getTooltip()),
+                                x instanceof com.mojang.brigadier.suggestion.IntegerSuggestion));
+                    }
+                    if (!next.equals(f.suggestions())) {
+                        f.suggestions().clear();
+                        f.suggestions().addAll(next);
+                    }
+                    if (sg.getRange().getStart() != f.rangeStart() || sg.getRange().getEnd() != f.rangeEnd()) f.setRange(sg.getRange().getStart(), sg.getRange().getEnd());
+                }, (f, b) -> b.setSuggestions(toBrigadier(f)));
         // Paper AsyncTabCompleteEvent: 후보(문자열·설명 글)·handled 표시를 두 이벤트가 맞춘다.
         EventBridge.reg(org.domi.furnace.api.event.server.AsyncTabCompleteEvent.class, com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.class,
                 f -> new com.destroystokyo.paper.event.server.AsyncTabCompleteEvent(Compat.sender(f.sender()), f.buffer(), f.isCommand(), null),
@@ -499,6 +517,19 @@ final class Mappings {
                     if (!next.equals(b.completions())) b.completions(next);
                     if (f.handledFlag() != b.handledFlag()) b.setHandled(f.handledFlag());
                 });
+    }
+
+    /** API 자동완성 묶음 → Brigadier 묶음(전체 범위는 이벤트가 가진 그대로). */
+    private static com.mojang.brigadier.suggestion.Suggestions toBrigadier(org.domi.furnace.api.event.player.AsyncPlayerSendSuggestionsEvent f) {
+        var out = new java.util.ArrayList<com.mojang.brigadier.suggestion.Suggestion>(f.suggestions().size());
+        for (var x : f.suggestions()) {
+            var r = com.mojang.brigadier.context.StringRange.between(x.start(), x.end());
+            com.mojang.brigadier.Message tip = x.tooltip() == null ? null
+                    : org.domi.furnace.compat.nms.NmsBrigadier.message(net.minecraft.network.chat.Component.fromFurnace(x.tooltip()));
+            out.add(x.integer() ? new com.mojang.brigadier.suggestion.IntegerSuggestion(r, Integer.parseInt(x.text()), tip)
+                    : new com.mojang.brigadier.suggestion.Suggestion(r, x.text(), tip));
+        }
+        return new com.mojang.brigadier.suggestion.Suggestions(com.mojang.brigadier.context.StringRange.between(f.rangeStart(), f.rangeEnd()), out);
     }
 
     /**

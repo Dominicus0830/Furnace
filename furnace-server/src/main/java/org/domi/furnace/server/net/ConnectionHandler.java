@@ -798,7 +798,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     if (ev.isCancelled()) return;
                     sendServerSuggestions(core, p, transactionId, text);
                 } else if (!ev.isCancelled() && !ev.completions().isEmpty()) {
-                    p.send(new org.domi.furnace.server.net.protocol.play.CommandSuggestionsResponse(transactionId, eventSuggestions(text, ev.completions())));
+                    // Paper: 후보를 만든 뒤 AsyncPlayerSendSuggestionsEvent(자동완성 스레드, 비동기) — 취소면 보내지 않는다
+                    var out = core.commands().fireSendSuggestions(p, true, text, eventSuggestions(text, ev.completions()));
+                    if (out != null) p.send(new org.domi.furnace.server.net.protocol.play.CommandSuggestionsResponse(transactionId, out));
                 }
             } catch (RuntimeException e) {
                 log.warn(Lang.t("net.tab-complete-failed", e.toString()));
@@ -809,7 +811,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private static void sendServerSuggestions(org.domi.furnace.server.ServerCore core, Player p, int transactionId, String text) {
         core.scheduler().global().execute(() -> core.commands()
                 .suggestions(org.domi.furnace.server.command.CommandSource.player(core, p), text)
-                .thenAccept(s -> p.send(new org.domi.furnace.server.net.protocol.play.CommandSuggestionsResponse(transactionId, s))));
+                .thenAccept(s -> {
+                    var out = core.commands().fireSendSuggestions(p, false, text, s);   // Paper: 후보를 만든 스레드(메인)에서 동기로
+                    if (out != null) p.send(new org.domi.furnace.server.net.protocol.play.CommandSuggestionsResponse(transactionId, out));
+                }));
     }
 
     /** 자동완성 전용 스레드(Paper "Async Tab Complete Thread - #n", 고정 4개 — 이벤트 처리기가 느려도 서버 틱·연결 스레드를 막지 않는다). */
