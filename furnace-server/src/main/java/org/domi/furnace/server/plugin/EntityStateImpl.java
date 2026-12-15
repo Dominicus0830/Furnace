@@ -1188,6 +1188,49 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             return v;
         }
 
+        private org.domi.furnace.server.trade.Merchant merchant() {
+            if (!(m instanceof org.domi.furnace.server.trade.Merchant t)) throw new IllegalStateException(m.type().name() + " is not a merchant");
+            return t;
+        }
+
+        @Override
+        public java.util.List<org.domi.furnace.api.entity.MerchantRecipe> merchantRecipes() {
+            check();
+            var items = host.core().world().itemRegistry();
+            var out = new java.util.ArrayList<org.domi.furnace.api.entity.MerchantRecipe>();
+            for (var o : merchant().offers()) out.add(EntityHandle.MerchantHandle.toApi(o, items));
+            return out;
+        }
+
+        @Override
+        public void setMerchantRecipes(java.util.List<org.domi.furnace.api.entity.MerchantRecipe> recipes) {
+            var items = host.core().world().itemRegistry();
+            var offers = new org.domi.furnace.server.trade.MerchantOffers();
+            for (var r : recipes) offers.add(EntityHandle.MerchantHandle.toServer(r, items));
+            if (!writable()) return;
+            merchant();
+            // 바닐라 getOffers 는 비어 있으면 거래표를 만든다(난수 소비) — 통째로 바꿀 때는 그 경로를 거치지 않는다
+            if (m instanceof org.domi.furnace.server.entity.Villager v) v.setOffers(offers);
+            else if (m instanceof org.domi.furnace.server.entity.WanderingTrader t) t.setOffers(offers);
+        }
+
+        @Override
+        public void resetMerchantOffers() {
+            if (!writable()) return;
+            merchant();
+            // Paper AbstractVillager.resetOffers: offers = null 로 두고 getOffers 로 다시 만든다
+            if (m instanceof org.domi.furnace.server.entity.Villager v) { v.setOffers(null); v.offers(); }
+            else if (m instanceof org.domi.furnace.server.entity.WanderingTrader t) { t.setOffers(null); t.offers(); }
+        }
+
+        @Override
+        public java.util.UUID merchantTrader() {
+            check();
+            var p = merchant().tradingPlayer();
+            var sp = p == null ? null : p.entityPlayer();
+            return sp == null ? null : sp.uuid();
+        }
+
         @Override public int villagerXp() { check(); return villager().villagerXp(); }
 
         @Override public void setVillagerXp(int xp) { if (writable()) villager().overrideXp(xp); }
