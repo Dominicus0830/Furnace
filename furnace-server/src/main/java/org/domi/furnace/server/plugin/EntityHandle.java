@@ -636,7 +636,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         public CompletableFuture<List<MerchantRecipe>> trades() {
             return onEntity(e -> {
                 List<MerchantRecipe> out = new ArrayList<>();
-                for (MerchantOffer o : ((org.domi.furnace.server.trade.Merchant) e).offers()) out.add(toApi(o));
+                for (MerchantOffer o : ((org.domi.furnace.server.trade.Merchant) e).offers()) out.add(toApi(o, items()));
                 return out;
             }, null, false);
         }
@@ -645,7 +645,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         public CompletableFuture<Boolean> setTrades(List<MerchantRecipe> recipes) {
             MerchantOffers offers = new MerchantOffers();
             try {
-                for (MerchantRecipe r : recipes) offers.add(toServer(r));
+                for (MerchantRecipe r : recipes) offers.add(toServer(r, items()));
             } catch (IllegalArgumentException ex) {
                 return RegionFuture.wrap(CompletableFuture.failedFuture(ex));
             }
@@ -658,22 +658,25 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
             }, false, false);
         }
 
-        private MerchantRecipe toApi(MerchantOffer o) {
-            var a = ApiConvert.item(o.baseCostAStack(), items());
-            var b = ApiConvert.item(o.costBStack(), items());
-            return new MerchantRecipe(a, b, ApiConvert.item(o.result(), items()), o.uses(), o.maxUses(), o.xp(), o.priceMultiplier(), o.rewardExp());
+        static MerchantRecipe toApi(MerchantOffer o, org.domi.furnace.server.world.ItemRegistry items) {
+            var a = ApiConvert.item(o.baseCostAStack(), items);
+            var b = ApiConvert.item(o.costBStack(), items);
+            return new MerchantRecipe(a, b, ApiConvert.item(o.result(), items), o.uses(), o.maxUses(), o.xp(), o.priceMultiplier(), o.rewardExp(),
+                    o.demand(), o.specialPriceDiff(), o.ignoreDiscounts());
         }
 
-        private MerchantOffer toServer(MerchantRecipe r) {
-            ItemCost a = cost(r.ingredient1());
-            Optional<ItemCost> b = r.ingredient2().isEmpty() ? Optional.empty() : Optional.of(cost(r.ingredient2()));
-            var result = ApiConvert.item(r.result(), items());
-            return new MerchantOffer(a, b, result, r.uses(), r.maxUses(), r.rewardExp(), 0, 0, r.priceMultiplier(), r.xp());
+        static MerchantOffer toServer(MerchantRecipe r, org.domi.furnace.server.world.ItemRegistry items) {
+            ItemCost a = cost(r.ingredient1(), items);
+            Optional<ItemCost> b = r.ingredient2().isEmpty() ? Optional.empty() : Optional.of(cost(r.ingredient2(), items));
+            var result = ApiConvert.item(r.result(), items);
+            var offer = new MerchantOffer(a, b, result, r.uses(), r.maxUses(), r.rewardExp(), r.specialPrice(), r.demand(), r.priceMultiplier(), r.xp());
+            offer.setIgnoreDiscounts(r.ignoreDiscounts());
+            return offer;
         }
 
         /** 거래 값: 아이템 + 개수 + 컴포넌트 조건(넣은 컴포넌트가 모두 같아야 맞는다 — 바닐라 ItemCost). 지운 컴포넌트는 조건이 되지 않는다. */
-        private ItemCost cost(org.domi.furnace.api.item.ItemStack s) {
-            if (items().idOf(s.type()) < 0) throw new IllegalArgumentException("unknown item: " + s.type());
+        static ItemCost cost(org.domi.furnace.api.item.ItemStack s, org.domi.furnace.server.world.ItemRegistry items) {
+            if (items.idOf(s.type()) < 0) throw new IllegalArgumentException("unknown item: " + s.type());
             java.util.Map<String, Object> comps = new java.util.LinkedHashMap<>();
             for (var e : s.components().entrySet()) comps.put(e.getKey(), org.domi.furnace.server.item.Snbt.parse(e.getValue()));
             return new ItemCost(s.type(), s.amount(), comps);

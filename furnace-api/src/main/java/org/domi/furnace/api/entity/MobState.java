@@ -179,6 +179,18 @@ public interface MobState extends LivingEntityState {
     default void setVillagerLevel(int level) { throw new UnsupportedOperationException("setVillagerLevel"); }
 
     /** 주민 경험치. */
+    /** 상인(주민·떠돌이 상인)의 거래 목록 복사본. 상인이 아니면 IllegalStateException. */
+    default java.util.List<MerchantRecipe> merchantRecipes() { throw new UnsupportedOperationException("merchantRecipes"); }
+
+    /** 거래 목록을 통째로 바꾼다(비어 있어도 다시 채우지 않는다). */
+    default void setMerchantRecipes(java.util.List<MerchantRecipe> recipes) { throw new UnsupportedOperationException("setMerchantRecipes"); }
+
+    /** 거래 목록을 버리고 처음 열 때처럼 직업·레벨에 맞게 다시 만든다(Paper AbstractVillager.resetOffers). */
+    default void resetMerchantOffers() { throw new UnsupportedOperationException("resetMerchantOffers"); }
+
+    /** 지금 이 상인과 거래 중인 플레이어의 UUID. 없으면 null. */
+    default java.util.UUID merchantTrader() { throw new UnsupportedOperationException("merchantTrader"); }
+
     default int villagerXp() { throw new UnsupportedOperationException("villagerXp"); }
 
     default void setVillagerXp(int xp) { throw new UnsupportedOperationException("setVillagerXp"); }
