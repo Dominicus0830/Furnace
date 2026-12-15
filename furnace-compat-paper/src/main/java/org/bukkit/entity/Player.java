@@ -144,6 +144,19 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** Paper kick(Component): Adventure 글을 이유로 내보낸다. null 이면 빈 글. */
     void kick(net.kyori.adventure.text.Component message);
 
+    /** Paper displayName(): 채팅·이름표에 보이는 이름(Adventure 글). */
+    net.kyori.adventure.text.Component displayName();
+
+    /** Paper displayName(Component): null 이면 지금 이름 글로 되돌린다. */
+    void displayName(net.kyori.adventure.text.Component displayName);
+
+    /** Paper kick(Component, Cause): 원인을 정해 내보낸다. null 이유는 빈 글. */
+    void kick(net.kyori.adventure.text.Component message, org.bukkit.event.player.PlayerKickEvent.Cause cause);
+
+    /** @deprecated Paper 처럼 {@link #setResourcePack(String)} 와 같다. */
+    @Deprecated
+    void setTexturePack(String url);
+
     /** Paper kick(): "multiplayer.disconnect.kicked" 번역 글로 내보낸다. */
     void kick();
 

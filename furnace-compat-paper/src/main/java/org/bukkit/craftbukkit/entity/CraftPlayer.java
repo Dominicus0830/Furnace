@@ -171,10 +171,18 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
      * Paper displayName(): 표시 이름을 Adventure 글로. 바꾼 이름이 있으면 그 글, 없으면 {@link #getDisplayName()} 의 이름 그대로.
      * Adventure 라이브러리는 서버가 쓰는 플러그인이 있을 때 받아 둔다(이 호출이 닿는 플러그인은 이미 Adventure 를 쓴다).
      */
+    @Override
     public net.kyori.adventure.text.Component displayName() {
         org.domi.furnace.api.text.Text custom = handle.customDisplayName();
         org.domi.furnace.api.text.Text text = custom != null ? custom : org.domi.furnace.api.text.Text.text(getDisplayName());
         return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(text.toJson());
+    }
+
+    @Override
+    public void displayName(net.kyori.adventure.text.Component displayName) {
+        net.kyori.adventure.text.Component c = displayName != null ? displayName : net.kyori.adventure.text.Component.text(getName());
+        handle.customDisplayName(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
+                net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(c)));
     }
 
     @Override
@@ -339,11 +347,20 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     /** Paper kick(Component)(NMS shim 5e-3 — Axiom 이 쓴다): Adventure 글을 JSON 으로 옮겨 그대로 이유로 보낸다. */
     @Override
-    public void kick(net.kyori.adventure.text.Component message) {
+    public void kick(net.kyori.adventure.text.Component message) { kick(message, org.bukkit.event.player.PlayerKickEvent.Cause.PLUGIN); }
+
+    /** Paper kick(Component, Cause): 이유 글을 JSON 으로 옮겨 원인과 함께 내보낸다(null 이유는 빈 글). */
+    @Override
+    public void kick(net.kyori.adventure.text.Component message, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
         handle.kick(message == null ? org.domi.furnace.api.text.Text.empty()
                 : org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
-                        net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(message)));
+                        net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(message)),
+                org.domi.furnace.api.event.player.PlayerKickEvent.Cause.valueOf(cause.name()));
     }
+
+    @Override
+    @Deprecated
+    public void setTexturePack(String url) { setResourcePack(url); }
 
     @Override
     public int getLevel() { return handle.level(); }
