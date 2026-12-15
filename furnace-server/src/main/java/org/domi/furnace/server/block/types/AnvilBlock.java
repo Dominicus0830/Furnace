@@ -50,6 +50,11 @@ public class AnvilBlock extends FallingBlock {
         if (!silent) level.levelEvent(null, 1029, pos, 0);
     }
 
+    /** 그 모루의 방향을 지킨 채 block(minecraft:anvil·chipped_anvil·damaged_anvil)의 모양으로 바꾼 상태. */
+    public static int withDamage(int state, String block) {
+        return FACING.with(B.defaultState(B.id(block.startsWith("minecraft:") ? block.substring(10) : block)), FACING.valueName(state));
+    }
+
     /** damage: 멀쩡 → 금 간 → 많이 손상된(그다음은 없음 = -1). */
     public static int damage(int state) {
         if (B.is(state, ANVIL)) return FACING.with(B.defaultState(CHIPPED), FACING.valueName(state));
