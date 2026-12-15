@@ -853,6 +853,19 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setCustomColor(Integer rgb) { if (writable()) c.setPotionContents(c.potion(), c.customEffects(), rgb); }
 
         @Override public int color() { check(); return c.contentsColor(); }
+
+        @Override public String particleType() { check(); return c.getParticle().type(); }
+
+        @Override
+        public void setParticle(org.domi.furnace.api.world.ParticleEffect particle) {
+            if (!writable()) return;
+            var w = host.core().world();
+            c.setParticle(ApiEffects.particle(particle, w.blockRegistry(), w.itemRegistry()));
+        }
+
+        @Override public UUID ownerId() { check(); return c.ownerUuid(); }
+
+        @Override public void setOwnerId(UUID id) { if (writable()) c.setOwnerUuid(id); }
     }
 
     static final class MobImpl extends Living implements org.domi.furnace.api.entity.MobState {
@@ -1244,6 +1257,87 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
                 else c.standUp();
             } else throw new IllegalStateException(m.type().name() + " cannot sit");
         }
+
+        private org.domi.furnace.server.entity.IronGolem asIronGolem() {
+            if (!(m instanceof org.domi.furnace.server.entity.IronGolem x)) throw new IllegalStateException(m.type().name() + " is not a IronGolem");
+            return x;
+        }
+
+        @Override public boolean ironGolemPlayerCreated() { check(); var x = asIronGolem(); return x.isPlayerCreated(); }
+
+        @Override public void setIronGolemPlayerCreated(boolean v) { if (writable()) asIronGolem().setPlayerCreated(v); }
+
+        private org.domi.furnace.server.entity.GlowSquid asGlowSquid() {
+            if (!(m instanceof org.domi.furnace.server.entity.GlowSquid x)) throw new IllegalStateException(m.type().name() + " is not a GlowSquid");
+            return x;
+        }
+
+        @Override public int glowSquidDarkTicks() { check(); var x = asGlowSquid(); return x.getDarkTicksRemaining(); }
+
+        @Override public void setGlowSquidDarkTicks(int v) { if (writable()) asGlowSquid().setDarkTicks(v); }
+
+        private org.domi.furnace.server.entity.Camel asCamel() {
+            if (!(m instanceof org.domi.furnace.server.entity.Camel x)) throw new IllegalStateException(m.type().name() + " is not a Camel");
+            return x;
+        }
+
+        @Override public boolean camelDashing() { check(); var x = asCamel(); return x.isDashing(); }
+
+        @Override public void setCamelDashing(boolean v) { if (writable()) asCamel().setDashing(v); }
+
+        private org.domi.furnace.server.entity.PolarBear asPolarBear() {
+            if (!(m instanceof org.domi.furnace.server.entity.PolarBear x)) throw new IllegalStateException(m.type().name() + " is not a PolarBear");
+            return x;
+        }
+
+        @Override public boolean polarBearStanding() { check(); var x = asPolarBear(); return x.isStanding(); }
+
+        @Override public void setPolarBearStanding(boolean v) { if (writable()) asPolarBear().setStanding(v); }
+
+        private org.domi.furnace.server.entity.Pufferfish asPufferfish() {
+            if (!(m instanceof org.domi.furnace.server.entity.Pufferfish x)) throw new IllegalStateException(m.type().name() + " is not a Pufferfish");
+            return x;
+        }
+
+        @Override public int pufferfishPuffState() { check(); var x = asPufferfish(); return x.getPuffState(); }
+
+        @Override public void setPufferfishPuffState(int v) { if (writable()) asPufferfish().setPuffState(v); }
+
+        private org.domi.furnace.server.entity.SnowGolem asSnowGolem() {
+            if (!(m instanceof org.domi.furnace.server.entity.SnowGolem x)) throw new IllegalStateException(m.type().name() + " is not a SnowGolem");
+            return x;
+        }
+
+        @Override public boolean snowGolemDerp() { check(); var x = asSnowGolem(); return !x.hasPumpkin(); }
+
+        @Override public void setSnowGolemDerp(boolean v) { if (writable()) asSnowGolem().setPumpkin(!v); }
+
+        private org.domi.furnace.server.entity.Strider asStrider() {
+            if (!(m instanceof org.domi.furnace.server.entity.Strider x)) throw new IllegalStateException(m.type().name() + " is not a Strider");
+            return x;
+        }
+
+        @Override public boolean striderShivering() { check(); var x = asStrider(); return x.isSuffocating(); }
+
+        @Override public void setStriderShivering(boolean v) { if (writable()) asStrider().setSuffocating(v); }
+
+        private org.domi.furnace.server.entity.Vindicator asVindicator() {
+            if (!(m instanceof org.domi.furnace.server.entity.Vindicator x)) throw new IllegalStateException(m.type().name() + " is not a Vindicator");
+            return x;
+        }
+
+        @Override public boolean vindicatorJohnny() { check(); var x = asVindicator(); return x.isJohnny(); }
+
+        @Override public void setVindicatorJohnny(boolean v) { if (writable()) asVindicator().setJohnny(v); }
+
+        private org.domi.furnace.server.entity.Zoglin asZoglin() {
+            if (!(m instanceof org.domi.furnace.server.entity.Zoglin x)) throw new IllegalStateException(m.type().name() + " is not a Zoglin");
+            return x;
+        }
+
+        @Override public boolean zoglinBaby() { check(); var x = asZoglin(); return x.isBaby(); }
+
+        @Override public void setZoglinBaby(boolean v) { if (writable()) asZoglin().setBaby(v); }
 
         private org.domi.furnace.server.entity.Panda panda() {
             if (!(m instanceof org.domi.furnace.server.entity.Panda p)) throw new IllegalStateException(m.type().name() + " is not a panda");
