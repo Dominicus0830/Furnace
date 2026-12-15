@@ -75,10 +75,10 @@ org/bukkit/craftbukkit/block/CraftEnderChest 19 32de36400b0ae8b8
 org/bukkit/craftbukkit/block/CraftFurnace 40 20bb7a2c007ec68f
 org/bukkit/craftbukkit/block/CraftFurnaceFurnace 40 20bb7a2c007ec68f
 org/bukkit/craftbukkit/block/CraftHangingSign 31 66e8e70a299a9338
-org/bukkit/craftbukkit/block/CraftHopper 28 6570ee5c61b8674f
+org/bukkit/craftbukkit/block/CraftHopper 30 409c6c991503b7a7
 org/bukkit/craftbukkit/block/CraftJigsaw 19 32de36400b0ae8b8
 org/bukkit/craftbukkit/block/CraftJukebox 19 32de36400b0ae8b8
-org/bukkit/craftbukkit/block/CraftLectern 21 9d8d283544d57620
+org/bukkit/craftbukkit/block/CraftLectern 23 5614b88cf35af550
 org/bukkit/craftbukkit/block/CraftLootable 28 6570ee5c61b8674f
 org/bukkit/craftbukkit/block/CraftMovingPiston 19 32de36400b0ae8b8
 org/bukkit/craftbukkit/block/CraftSculkCatalyst 19 32de36400b0ae8b8
