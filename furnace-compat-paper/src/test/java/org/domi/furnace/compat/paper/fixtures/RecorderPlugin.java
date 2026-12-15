@@ -117,6 +117,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.player.PlayerCommandSendEvent e) { rec(e); }
 
     @EventHandler public void on(com.destroystokyo.paper.event.server.AsyncTabCompleteEvent e) { rec(e); }
+    @EventHandler public void on(com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<?> e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.block.BlockPistonExtendEvent e) { rec(e); }
