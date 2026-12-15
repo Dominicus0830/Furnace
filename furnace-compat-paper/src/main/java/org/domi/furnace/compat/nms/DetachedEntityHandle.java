@@ -378,13 +378,16 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 "wolfInterested", "sitting",
                 "chickenEggLayTime", "chickenJockey", "endermiteLifetime", "ghastExplosionPower", "ghastCharging", "ocelotTrusting", "rabbitMoreCarrotTicks", "rabbitVariant", "parrotVariant",
                 "ironGolemPlayerCreated", "glowSquidDarkTicks", "camelDashing", "polarBearStanding", "pufferfishPuffState", "snowGolemDerp", "striderShivering", "vindicatorJohnny", "zoglinBaby",
-                "pandaMainGene", "pandaHiddenGene", "pandaCombinedGene", "pandaSneezeTicks", "pandaEatTicks", "pandaUnhappyTicks", "pandaRolling", "pandaSneezing",
+                "spellcasterSpell", "evokerWololoTarget", "pandaMainGene", "pandaHiddenGene", "pandaCombinedGene", "pandaSneezeTicks", "pandaEatTicks", "pandaUnhappyTicks", "pandaRolling", "pandaSneezing",
                 "pandaOnBack", "pandaEating", "pandaScared", "beeHive", "beeFlower", "beeNectar", "beeStung", "beeHiveCooldown", "beeRollingOverride", "beeRolling",
                 "beeCropsGrown", "beeTicksSincePollination", "foxType", "foxCrouching", "foxSleeping", "foxTrusted", "foxFaceplanted", "foxInterested", "foxLeaping",
                 "foxDefending", "endermanCarried", "endermanScreaming", "endermanStaredAt"}) POLICY.put(ms + n, Policy.READ);
         String ps = "ProjectileState#";
         for (String n : new String[] {"witherSkullCharged", "spectralArrowGlowingTicks"}) POLICY.put(ps + n, Policy.READ);
         for (String n : new String[] {"setWitherSkullCharged", "setSpectralArrowGlowingTicks"}) POLICY.put(ps + n, Policy.WRITE);
+        String fs = "EvokerFangsState#";
+        for (String n : new String[] {"attackDelay", "ownerUuid"}) POLICY.put(fs + n, Policy.READ);
+        for (String n : new String[] {"setAttackDelay", "setOwnerUuid"}) POLICY.put(fs + n, Policy.WRITE);
         String xs = "ExplosiveState#";
         for (String n : new String[] {"yield", "incendiary"}) POLICY.put(xs + n, Policy.READ);
         for (String n : new String[] {"setYield", "setIncendiary"}) POLICY.put(xs + n, Policy.WRITE);
@@ -396,7 +399,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 "setWolfInterested", "setSitting",
                 "setChickenEggLayTime", "setChickenJockey", "setEndermiteLifetime", "setGhastExplosionPower", "setGhastCharging", "setOcelotTrusting", "setRabbitMoreCarrotTicks", "setRabbitVariant", "setParrotVariant",
                 "setIronGolemPlayerCreated", "setGlowSquidDarkTicks", "setCamelDashing", "setPolarBearStanding", "setPufferfishPuffState", "setSnowGolemDerp", "setStriderShivering", "setVindicatorJohnny", "setZoglinBaby",
-                "setPandaMainGene", "setPandaHiddenGene", "setPandaSneezeTicks", "setPandaEatTicks", "setPandaUnhappyTicks", "setPandaRolling", "setPandaSneezing",
+                "setSpellcasterSpell", "setEvokerWololoTarget", "setPandaMainGene", "setPandaHiddenGene", "setPandaSneezeTicks", "setPandaEatTicks", "setPandaUnhappyTicks", "setPandaRolling", "setPandaSneezing",
                 "setPandaOnBack", "setPandaEating", "setBeeHive", "setBeeFlower", "setBeeNectar", "setBeeStung", "setBeeHiveCooldown", "setBeeRollingOverride",
                 "setBeeCropsGrown", "setBeeTicksSincePollination", "setFoxType", "setFoxCrouching", "setFoxSleeping", "setFoxTrusted", "setFoxFaceplanted",
                 "setFoxInterested", "setFoxLeaping", "setFoxDefending", "setEndermanCarried", "setEndermanScreaming", "setEndermanStaredAt", "endermanTeleport",

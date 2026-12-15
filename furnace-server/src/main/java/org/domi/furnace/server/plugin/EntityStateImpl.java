@@ -40,6 +40,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof org.domi.furnace.server.entity.PrimedTnt t) return new Tnt(host, t);
         if (e instanceof org.domi.furnace.server.entity.ExperienceOrb o) return new Orb(host, o);
         if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud c) return new Cloud(host, c);
+        if (e instanceof org.domi.furnace.server.entity.EvokerFangs f) return new Fangs(host, f);
         return new EntityStateImpl(host, e);
     }
 
@@ -1357,6 +1358,37 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setZoglinBaby(boolean v) { if (writable()) asZoglin().setBaby(v); }
 
+        private org.domi.furnace.server.entity.SpellcasterIllager asSpellcaster() {
+            if (!(m instanceof org.domi.furnace.server.entity.SpellcasterIllager x)) throw new IllegalStateException(m.type().name() + " is not a SpellcasterIllager");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.Evoker asEvoker() {
+            if (!(m instanceof org.domi.furnace.server.entity.Evoker x)) throw new IllegalStateException(m.type().name() + " is not a Evoker");
+            return x;
+        }
+
+        @Override public int spellcasterSpell() { check(); return asSpellcaster().currentSpell().ordinal(); }
+
+        @Override
+        public void setSpellcasterSpell(int ordinal) {
+            if (writable()) asSpellcaster().setIsCastingSpell(org.domi.furnace.server.entity.SpellcasterIllager.IllagerSpell.values()[ordinal]);
+        }
+
+        @Override
+        public UUID evokerWololoTarget() {
+            check();
+            var s = asEvoker().getWololoTarget();
+            return s == null ? null : s.uuid();
+        }
+
+        @Override
+        public void setEvokerWololoTarget(UUID sheep) {
+            if (!writable()) return;
+            Object s = sheep == null ? null : m.level().getTargetableByUuid(sheep);
+            asEvoker().setWololoTarget(s instanceof org.domi.furnace.server.entity.Sheep x ? x : null);
+        }
+
         private org.domi.furnace.server.entity.Chicken asChicken() {
             if (!(m instanceof org.domi.furnace.server.entity.Chicken x)) throw new IllegalStateException(m.type().name() + " is not a Chicken");
             return x;
@@ -1654,6 +1686,35 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public void setCanTick(boolean canTick) {
             if (writable()) a.setCanTickByApi(canTick);
+        }
+    }
+
+    /** 소환사 송곳니: 준비 틱·소유자. */
+    static final class Fangs extends EntityStateImpl implements org.domi.furnace.api.entity.EvokerFangsState {
+
+        private final org.domi.furnace.server.entity.EvokerFangs f;
+
+        Fangs(PluginHost host, org.domi.furnace.server.entity.EvokerFangs f) {
+            super(host, f);
+            this.f = f;
+        }
+
+        @Override public int attackDelay() { check(); return f.warmupDelayTicks(); }
+
+        @Override public void setAttackDelay(int ticks) { if (writable()) f.setWarmupDelayTicks(ticks); }
+
+        @Override
+        public UUID ownerUuid() {
+            check();
+            var o = f.getOwner();
+            return o == null ? null : o.uuid();
+        }
+
+        @Override
+        public void setOwnerUuid(UUID owner) {
+            if (!writable()) return;
+            Object o = owner == null ? null : f.level().getTargetableByUuid(owner);
+            f.setOwner(o instanceof LivingEntity le ? le : null);
         }
     }
 }
