@@ -244,16 +244,26 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
             roots.putIfAbsent(node.getName(), node);
         }
 
+        /** Paper ApiMirrorRootNode: 서버 루트의 자식 전부. 이 등록기가 붙인 노드는 그대로, 나머지(바닐라·다른 곳의 명령)는 이름뿐인 그림자 노드다. */
         @Override
         public Collection<CommandNode<CommandSourceStack>> getChildren() {
-            synchronized (roots) {
-                return List.copyOf(roots.values());
+            List<CommandNode<CommandSourceStack>> out = new ArrayList<>();
+            for (String name : registry().rootNames()) {
+                CommandNode<CommandSourceStack> n = getChild(name);
+                if (n != null) out.add(n);
             }
+            return out;
         }
 
         @Override
-        public CommandNode<CommandSourceStack> getChild(String name) { return roots.get(name); }
+        public CommandNode<CommandSourceStack> getChild(String name) {
+            CommandNode<CommandSourceStack> own = roots.get(name);
+            if (own != null && registry().rootKind(name) != CommandRegistry.RootKind.NONE) return own;
+            return registry().rootKind(name) == CommandRegistry.RootKind.NONE ? null : shadows.computeIfAbsent(name, ShadowNode::new);
+        }
     }
+
+    private final Map<String, CommandNode<CommandSourceStack>> shadows = new java.util.concurrent.ConcurrentHashMap<>();
 
     private FurnacePlugin owner() {
         if (registering != null) return registering;

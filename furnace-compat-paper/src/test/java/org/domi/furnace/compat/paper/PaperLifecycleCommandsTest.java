@@ -59,6 +59,12 @@ class PaperLifecycleCommandsTest {
                         CommandProbe.LOG.add("h:main:" + e.cause());
                         Commands c = e.registrar();
                         CommandProbe.handle = c;
+                        var tp = c.getDispatcher().getRoot().getChild("tp");
+                        String kids;
+                        try { tp.getChildren(); kids = "readable"; } catch (UnsupportedOperationException ex) { kids = "hidden"; }
+                        CommandProbe.LOG.add("shadow:" + (tp == null ? "none" : tp.getName() + ":" + kids)
+                            + ":" + (c.getDispatcher().getRoot().getChild("nope-cmd") == null)
+                            + ":" + c.getDispatcher().getRoot().getChildren().stream().anyMatch(n -> n.getName().equals("say")));
                         LiteralCommandNode<CommandSourceStack> root = Commands.literal("calc")
                             .then(Commands.literal("add").then(Commands.argument("a", IntegerArgumentType.integer(0, 10))
                                 .then(Commands.argument("b", IntegerArgumentType.integer()).executes(ctx -> {
@@ -179,6 +185,8 @@ class PaperLifecycleCommandsTest {
             // 우선순위 작은 것 먼저(같으면 등록 순서), 감시는 맨 뒤. 던진 처리기 다음 처리기도 돈다(Furnace: 서버를 멈추지 않는다)
             assertEquals(List.of("h:first", "h:main:INITIAL", "h:late", "h:monitor"), handlers);
             assertTrue(CommandProbe.LOG.contains("labels=[calc, cl, lc:calc, lc:cl]"), CommandProbe.LOG.toString());
+            // 바닐라 루트는 이름뿐인 그림자 노드로 보인다(Paper ShadowBrigNode: 자식을 못 본다)
+            assertTrue(CommandProbe.LOG.contains("shadow:tp:hidden:true:true"), CommandProbe.LOG.toString());
 
             // 사건이 끝나면 등록기는 무효
             var commands = (io.papermc.paper.command.brigadier.Commands) CommandProbe.handle;
