@@ -18,6 +18,23 @@ public final class ChatInternalsImpl implements ChatInternals {
     public void phase(Phase phase) { this.phase = phase; }
 
     @Override
+    public java.util.concurrent.CompletableFuture<Signed> commandMessage(org.domi.furnace.api.command.CommandSourceView source, String argument,
+                                                                         org.domi.furnace.api.command.VanillaArg.Message message) {
+        if (!(message instanceof VanillaArgs.Message m)) throw new IllegalArgumentException("not a message argument read by this server: " + message);
+        var src = VanillaArgs.source(host, source);
+        if (VanillaArgs.serverThread()) {
+            // 서버 스레드(플러그인 명령 본문)에서는 바로 푼다 — 전역에서 끝나는 future 를 전역에서 기다리면 멈춘다
+            try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
+                return java.util.concurrent.CompletableFuture.completedFuture(view(
+                        org.domi.furnace.server.command.arguments.MessageArgument.resolveChatMessageNow(src, m.message(), argument)));
+            } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
+                return java.util.concurrent.CompletableFuture.failedFuture(VanillaArgs.error(e));
+            }
+        }
+        return org.domi.furnace.server.command.arguments.MessageArgument.resolveChatMessage(src, m.message(), argument).thenApply(ChatInternalsImpl::view);
+    }
+
+    @Override
     public void decorator(Decorator decorator) { this.decorator = decorator; }
 
     /** 할 일이 있는 뒷단계가 있는가. */

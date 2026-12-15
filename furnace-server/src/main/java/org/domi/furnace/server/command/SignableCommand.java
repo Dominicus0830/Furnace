@@ -3,7 +3,6 @@ package org.domi.furnace.server.command;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.domi.furnace.server.command.arguments.MessageArgument;
 import org.domi.furnace.server.command.brigadier.ArgumentCommandNode;
 import org.domi.furnace.server.command.brigadier.CommandContextBuilder;
 import org.domi.furnace.server.command.brigadier.ParseResults;
@@ -33,7 +32,8 @@ public record SignableCommand(List<Argument> arguments) {
     private static List<Argument> collect(String input, CommandContextBuilder<CommandSource> ctx) {
         List<Argument> out = new ArrayList<>();
         for (ParsedCommandNode<CommandSource> n : ctx.getNodes()) {
-            if (n.getNode() instanceof ArgumentCommandNode<CommandSource, ?> a && a.getType() instanceof MessageArgument) {
+            // 클라이언트가 서명하는 인자는 트리 패킷에 minecraft:message 로 보인 것 — 플러그인 노드가 감싼 바닐라 형(Paper 감싼 인자)도 같다
+            if (n.getNode() instanceof ArgumentCommandNode<CommandSource, ?> a && "minecraft:message".equals(a.getType().networkId())) {
                 ParsedArgument<CommandSource, ?> parsed = ctx.getArguments().get(a.getName());
                 if (parsed != null) out.add(new Argument(a.getName(), parsed.getRange().get(input)));
             }

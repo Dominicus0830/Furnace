@@ -37,12 +37,23 @@ public final class CommandBuilder {
          */
         static ArgType custom(ArgType client, ArgParser parser) { return new Custom(client, parser); }
 
+        /** 바닐라 인자 형. 읽은 값은 {@link VanillaArg} 의 표대로다. */
+        static ArgType vanilla(VanillaArg kind) { return new Vanilla(kind, kind == VanillaArg.VEC3 ? 1 : 0); }
+
+        /** 바닐라 인자 형과 선택값(VEC3 의 가운데 맞춤 0/1, TIME 의 최소 틱). */
+        static ArgType vanilla(VanillaArg kind, int option) { return new Vanilla(kind, option); }
+
         record Bool() implements ArgType {}
         record Int(int min, int max) implements ArgType {}
         record Dbl(double min, double max) implements ArgType {}
         record Str(Kind kind) implements ArgType { public enum Kind { WORD, QUOTABLE, GREEDY } }
         record Lng(long min, long max) implements ArgType {}
         record Flt(float min, float max) implements ArgType {}
+        record Vanilla(VanillaArg kind, int option) implements ArgType {
+            public Vanilla {
+                Objects.requireNonNull(kind, "kind");
+            }
+        }
         record Custom(ArgType client, ArgParser parser) implements ArgType {
             public Custom {
                 Objects.requireNonNull(client, "client");

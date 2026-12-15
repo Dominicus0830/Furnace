@@ -128,7 +128,7 @@ final class PluginCommandNodes {
 
     // ---- 인자 형
 
-    private static ArgumentType<?> argType(CommandBuilder.ArgType t) {
+    private ArgumentType<?> argType(CommandBuilder.ArgType t) {
         return switch (t) {
             case CommandBuilder.ArgType.Bool b -> Arguments.bool();
             case CommandBuilder.ArgType.Int i -> Arguments.integer(i.min(), i.max());
@@ -140,6 +140,7 @@ final class PluginCommandNodes {
                 case QUOTABLE -> Arguments.string();
                 case GREEDY -> Arguments.greedyString();
             };
+            case CommandBuilder.ArgType.Vanilla v -> new VanillaArgs.Native(host, v, VanillaArgs.type(v));
             case CommandBuilder.ArgType.Custom c -> new Foreign(argType(c.client()), c.parser());
         };
     }
@@ -229,8 +230,10 @@ final class PluginCommandNodes {
         };
     }
 
+    private CommandSource toSource(CommandSource base, CommandSourceView v) { return toSource(host, base, v); }
+
     /** 수정자가 돌려준 자리 → 서버 출처. 서버가 준 것이면 그대로, 아니면 원래 출처에 월드·좌표·시선·실행 엔티티만 바꾼다. */
-    private CommandSource toSource(CommandSource base, CommandSourceView v) {
+    static CommandSource toSource(PluginHost host, CommandSource base, CommandSourceView v) {
         if (v instanceof View sv) return sv.src;
         CommandSource s = base;
         if (v.world() != null) {

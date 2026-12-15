@@ -51,6 +51,24 @@ public final class MessageArgument implements ArgumentType<MessageArgument.Messa
             });
         }
 
+        /**
+         * {@link #toComponentAsync} 의 동기판: 빌림 구간(전역 스레드의 플러그인 명령) 안에서 일반 엔티티까지 바로 골라 같은 글을 만든다
+         * (Paper 는 주 스레드에서 바로 푼다 — SignedMessageResolver 를 주 스레드에서 기다리는 플러그인이 멈추지 않게).
+         */
+        public Text toComponentNow(CommandSource source) throws CommandSyntaxException {
+            if (parts.isEmpty() || !source.hasPermission(2)) return Text.text(text);
+            Text out = Text.text(text.substring(0, parts.get(0).start()));
+            int i = parts.get(0).start();
+            for (Part p : parts) {
+                if (p.start() > i) out = out.append(Text.text(text.substring(i, p.start())));
+                List<org.domi.furnace.server.entity.Rider> riders = p.selector().findRidersNow(source);
+                if (!riders.isEmpty()) out = out.append(org.domi.furnace.server.command.ComponentUtils.formatList(riders, org.domi.furnace.server.command.ComponentUtils.defaultSeparator()));
+                i = p.end();
+            }
+            if (i < text.length()) out = out.append(Text.text(text.substring(i)));
+            return out;
+        }
+
         /** 선택자 부분을 찾은 이름들로 바꾼 텍스트(플레이어만 — 동기 경로: 강퇴·밴 사유 등). */
         public Text toComponent(CommandSource source) throws CommandSyntaxException {
             if (parts.isEmpty() || !source.hasPermission(2)) return Text.text(text);
@@ -76,14 +94,28 @@ public final class MessageArgument implements ArgumentType<MessageArgument.Messa
     public static java.util.concurrent.CompletableFuture<Integer> resolveChatMessageAsync(
             CommandContext<CommandSource> ctx, String name, int result,
             java.util.function.Consumer<org.domi.furnace.server.chat.PlayerChatMessage> callback) {
-        Message message = ctx.getArgument(name, Message.class);
-        CommandSource source = ctx.getSource();
-        var signed = source.signedArgument(name);
-        return org.domi.furnace.server.command.EntityOps.thenOnGlobal(source, message.toComponentAsync(source), component -> {
-            if (signed != null) callback.accept(signed.withUnsignedContent(component));
-            else callback.accept(org.domi.furnace.server.chat.PlayerChatMessage.system(message.text()).withUnsignedContent(component));
+        return resolveChatMessage(ctx.getSource(), ctx.getArgument(name, Message.class), name).thenApply(m -> {
+            callback.accept(m);
             return result;
         });
+    }
+
+    /** {@link #resolveChatMessage} 의 동기판(빌림 구간 안 — 선택자를 바로 푼다). */
+    public static org.domi.furnace.server.chat.PlayerChatMessage resolveChatMessageNow(CommandSource source, Message message, String name)
+            throws CommandSyntaxException {
+        var signed = source.signedArgument(name);
+        Text component = message.toComponentNow(source);
+        return signed != null ? signed.withUnsignedContent(component)
+                : org.domi.furnace.server.chat.PlayerChatMessage.system(message.text()).withUnsignedContent(component);
+    }
+
+    /** resolveChatMessage 의 메시지만: 출처의 서명된 인자 name 이 있으면 그것, 없으면 시스템 메시지(꾸민 내용은 선택자를 펼친 것). 전역 스레드에서 끝난다. */
+    public static java.util.concurrent.CompletableFuture<org.domi.furnace.server.chat.PlayerChatMessage> resolveChatMessage(
+            CommandSource source, Message message, String name) {
+        var signed = source.signedArgument(name);
+        return org.domi.furnace.server.command.EntityOps.thenOnGlobal(source, message.toComponentAsync(source), component -> signed != null
+                ? signed.withUnsignedContent(component)
+                : org.domi.furnace.server.chat.PlayerChatMessage.system(message.text()).withUnsignedContent(component));
     }
 
     public static Text getMessage(CommandContext<CommandSource> ctx, String name) throws CommandSyntaxException {

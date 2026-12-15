@@ -285,12 +285,15 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
             CommandBuilder.ArgType argType;
             if (type instanceof CustomArgumentType<?, ?> custom) {
                 if (overridesListSuggestions(custom)) typeSuggestions = custom::listSuggestions;
-                CommandBuilder.ArgType client = primitive(custom.getNativeType());
+                CommandBuilder.ArgType client = clientType(custom.getNativeType());
                 if (client == null) {
                     throw new IllegalArgumentException("Custom argument type was passed, this was not a recognized type to send to the client! "
                             + "You must only pass vanilla arguments or primitive brig args in the wrapper!");
                 }
                 argType = CommandBuilder.ArgType.custom(client, reader -> parseCustom(custom, reader));
+            } else if (type instanceof io.papermc.paper.command.brigadier.argument.VanillaArgumentProviderImpl.NativeWrapperArgumentType<?> wrapper) {
+                // Paper: 노드 자동완성이 없으면 바닐라 형의 것(서버가 바로 준다)
+                argType = CommandBuilder.ArgType.custom(wrapper.furnaceType(), reader -> parseCustom(wrapper, reader));
             } else {
                 argType = primitive(type);
                 if (argType == null) throw new IllegalArgumentException("Custom unknown argument type was passed, should be wrapped inside an CustomArgumentType.");
@@ -330,6 +333,12 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
         }
     }
 
+    /** CustomArgumentType 의 바탕 형 → 클라이언트에 보일 API 형: 허용 목록의 기본 형이나 ArgumentTypes 의 바닐라 형. 아니면 null. */
+    static CommandBuilder.ArgType clientType(ArgumentType<?> t) {
+        if (t instanceof io.papermc.paper.command.brigadier.argument.VanillaArgumentProviderImpl.NativeWrapperArgumentType<?> wrapper) return wrapper.furnaceType();
+        return primitive(t);
+    }
+
     /** Paper 허용 목록의 Brigadier 기본 형(정확히 그 클래스) → API 형. 아니면 null. */
     static CommandBuilder.ArgType primitive(ArgumentType<?> t) {
         Class<?> c = t.getClass();
@@ -362,7 +371,7 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
 
     // ------------------------------------------------------------------ 플러그인 함수 부르기
 
-    private Object parseCustom(CustomArgumentType<?, ?> type, CommandBuilder.ArgReader reader) {
+    private Object parseCustom(ArgumentType<?> type, CommandBuilder.ArgReader reader) {
         StringReader sr = new StringReader(reader.input());
         sr.setCursor(reader.cursor());
         try (PrimaryThread.Scope ignored = onGlobal() ? PrimaryThread.enter() : null) {
@@ -480,7 +489,7 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
     }
 
     /** NMS 출처 → 실행 자리(서버가 준 자리로 만든 것이면 그 자리 그대로). */
-    static CommandSourceView view(CommandSourceStack s) {
+    public static CommandSourceView view(CommandSourceStack s) {
         if (s instanceof net.minecraft.commands.CommandSourceStack nms && nms.furnaceView() != null) return nms.furnaceView();
         org.bukkit.Location l = s.getLocation();
         org.domi.furnace.api.command.CommandSender sender = org.domi.furnace.compat.paper.Compat.furnaceSender(s.getSender());
@@ -500,13 +509,33 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
         };
     }
 
+    /** API 오류 → Brigadier 오류(문구·입력·커서 그대로, 바닐라 오류처럼 문구는 글 메시지). */
+    public static CommandSyntaxException syntaxError(CommandParseException e) {
+        com.mojang.brigadier.Message m = org.domi.furnace.compat.nms.NmsBrigadier.message(net.minecraft.network.chat.Component.fromFurnace(e.text()));
+        com.mojang.brigadier.exceptions.SimpleCommandExceptionType type = new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(m);
+        return e.input() == null || e.cursor() < 0 ? new CommandSyntaxException(type, m) : new CommandSyntaxException(type, m, e.input(), e.cursor());
+    }
+
+    /** API 자동완성 후보 → Brigadier 후보 묶음(범위는 후보들을 덮는 것, Brigadier Suggestions.create). */
+    public static Suggestions suggestions(String input, List<CommandBuilder.Suggestion> list) {
+        List<com.mojang.brigadier.suggestion.Suggestion> out = new ArrayList<>(list.size());
+        for (CommandBuilder.Suggestion x : list) {
+            StringRange r = StringRange.between(x.start(), x.end());
+            com.mojang.brigadier.Message tip = x.tooltip() == null ? null
+                    : org.domi.furnace.compat.nms.NmsBrigadier.message(net.minecraft.network.chat.Component.fromFurnace(x.tooltip()));
+            out.add(x.integer() ? new com.mojang.brigadier.suggestion.IntegerSuggestion(r, Integer.parseInt(x.text()), tip)
+                    : new com.mojang.brigadier.suggestion.Suggestion(r, x.text(), tip));
+        }
+        return Suggestions.create(input, out);
+    }
+
     /** Brigadier 오류 → API 오류(문구·입력·커서 그대로). */
     static CommandParseException parseError(CommandSyntaxException e) {
         return new CommandParseException(text(e.getRawMessage()), e.getInput(), e.getInput() == null ? -1 : e.getCursor());
     }
 
     /** Brigadier 메시지 → 글. 바닐라 번역 글(NMS 오류)은 그 글 그대로, 그 밖은 getString(). */
-    static Text text(Message m) {
+    public static Text text(Message m) {
         if (m instanceof org.domi.furnace.compat.nms.NmsBrigadier.ComponentMessage cm) return net.minecraft.network.chat.Component.furnace(cm.component());
         if (m instanceof net.minecraft.network.chat.Component c) return net.minecraft.network.chat.Component.furnace(c);
         return Text.text(m.getString());
