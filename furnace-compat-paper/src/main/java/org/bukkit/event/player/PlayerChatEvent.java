@@ -11,6 +11,7 @@ import org.bukkit.event.HandlerList;
  * 채팅은 그 결과를 기다린다. 서식(%1$s 표시 이름, %2$s 내용)·내용·받는 사람·취소가 이어지는 새 Paper 채팅 이벤트로 넘어간다.
  */
 @Deprecated(since = "1.3.1")
+@org.bukkit.Warning(reason = "Listening to this event forces chat to wait for the main thread, delaying chat messages.")
 public class PlayerChatEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList handlers = new HandlerList();
