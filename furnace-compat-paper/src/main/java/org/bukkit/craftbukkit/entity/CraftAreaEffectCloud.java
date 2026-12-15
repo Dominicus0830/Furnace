@@ -2,6 +2,9 @@ package org.bukkit.craftbukkit.entity;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import org.bukkit.Particle;
+import org.bukkit.projectiles.ProjectileSource;
 import org.bukkit.Color;
 import org.bukkit.potion.PotionData;
 import org.bukkit.potion.PotionEffect;
@@ -139,5 +142,41 @@ public class CraftAreaEffectCloud extends org.bukkit.craftbukkit.entity.CraftEnt
     public void setColor(Color color) {
         Integer rgb = color == null ? null : color.asRGB();
         EntityStates.write(furnaceHandle(), S, s -> s.setCustomColor(rgb), "AreaEffectCloud#setColor");
+    }
+
+    // ---- 입자·소유자
+
+    @Override
+    public Particle getParticle() {
+        String key = EntityStates.read(furnaceHandle(), S, AreaEffectCloudState::particleType, null, "AreaEffectCloud#getParticle");
+        return key == null ? null : Particle.byKey(org.bukkit.NamespacedKey.fromString(key));
+    }
+
+    @Override
+    public <T> void setParticle(Particle particle, T data) {
+        var effect = org.domi.furnace.compat.paper.CompatEffects.particle(particle, data);
+        EntityStates.write(furnaceHandle(), S, s -> s.setParticle(effect), "AreaEffectCloud#setParticle");
+    }
+
+    @Override
+    public UUID getOwnerUniqueId() { return EntityStates.read(furnaceHandle(), S, AreaEffectCloudState::ownerId, null, "AreaEffectCloud#getOwnerUniqueId"); }
+
+    @Override
+    public void setOwnerUniqueId(UUID uuid) { EntityStates.write(furnaceHandle(), S, s -> s.setOwnerId(uuid), "AreaEffectCloud#setOwnerUniqueId"); }
+
+    /** 소유자를 UUID 로 찾는다(플레이어는 어디서나, 아니면 구름의 월드에서 — 투사체 getShooter 와 같은 길). 없으면 null. */
+    @Override
+    public ProjectileSource getSource() {
+        UUID id = getOwnerUniqueId();
+        if (id == null) return null;
+        var player = org.bukkit.Bukkit.getPlayer(id);
+        if (player != null) return player;
+        var world = getWorld() instanceof org.bukkit.craftbukkit.CraftWorld cw ? cw.furnaceHandle() : org.domi.furnace.compat.paper.Compat.furnace().world(furnaceHandle().location().world());
+        return org.domi.furnace.compat.paper.Compat.entityByUuid(world, id) instanceof ProjectileSource s ? s : null;
+    }
+
+    @Override
+    public void setSource(ProjectileSource source) {
+        setOwnerUniqueId(source instanceof CraftLivingEntity e ? e.getUniqueId() : null);
     }
 }

@@ -62,7 +62,7 @@ public final class WorldSpawnPolicy {
     }
 
     private static void checkCap(int cap) {
-        if (cap < 0 || cap > SpawnConfig.MAX_CAP) throw new IllegalArgumentException("the cap must be 0.." + SpawnConfig.MAX_CAP + ": " + cap);
+        if (cap < 0) throw new IllegalArgumentException("the cap must be 0 or more: " + cap);   // 플러그인이 정한 값은 Paper 처럼 그대로 따른다(설정 파일만 MAX_CAP 으로 막는다)
     }
 
     public void setCap(MobCategory c, int cap) {

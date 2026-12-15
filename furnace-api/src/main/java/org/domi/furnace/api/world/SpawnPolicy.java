@@ -26,7 +26,7 @@ public interface SpawnPolicy {
     /** 지금 적용되는 월드 상한(청크 289 칸당 마릿수. 월드별 값, furnace.properties, 바닐라 순으로 우선한다). */
     int categoryCap(SpawnCategory category);
 
-    /** 월드 상한을 cap 으로(0 이상, 0 이면 그 종류는 새로 스폰되지 않는다). 너무 큰 값은 틱 비용이 늘 수 있으므로 1만 이하만 받는다. */
+    /** 월드 상한을 cap 으로(0 이상, 0 이면 그 종류는 새로 스폰되지 않는다). 큰 값은 틱 비용이 늘 수 있지만 플러그인이 정한 값이므로 그대로 따른다(Paper 와 같다). */
     void setCategoryCap(SpawnCategory category, int cap);
 
     /** 월드별 값을 지우고 바탕값(설정·바닐라)으로 돌린다. */

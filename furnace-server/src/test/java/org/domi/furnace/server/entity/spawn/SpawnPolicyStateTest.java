@@ -86,11 +86,12 @@ class SpawnPolicyStateTest {
     void validation() {
         var wsp = new WorldSpawnPolicy();
         assertThrows(IllegalArgumentException.class, () -> wsp.setCap(MobCategory.MONSTER, -1));
-        assertThrows(IllegalArgumentException.class, () -> wsp.setCap(MobCategory.MONSTER, SpawnConfig.MAX_CAP + 1));
         assertThrows(IllegalArgumentException.class, () -> wsp.setCap(MobCategory.MISC, 5), "MISC 는 자연 스폰이 없다");
         assertThrows(IllegalArgumentException.class, () -> wsp.setPlayerCap(UUID.randomUUID(), MobCategory.MISC, 5));
         wsp.setCap(MobCategory.MONSTER, SpawnConfig.MAX_CAP);
         assertEquals(SpawnConfig.MAX_CAP, wsp.state().cap(MobCategory.MONSTER));
+        wsp.setCap(MobCategory.MONSTER, 50_000);   // 플러그인 값은 Paper 처럼 상한 없이 따른다
+        assertEquals(50_000, wsp.state().cap(MobCategory.MONSTER));
     }
 
     @Test

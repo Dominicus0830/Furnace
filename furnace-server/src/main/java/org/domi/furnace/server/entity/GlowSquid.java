@@ -19,7 +19,7 @@ public class GlowSquid extends Squid {
 
     public int getDarkTicksRemaining() { return (Integer) entityData.get(DATA_DARK_TICKS_REMAINING); }
 
-    private void setDarkTicks(int t) { entityData.set(DATA_DARK_TICKS_REMAINING, t); }
+    public void setDarkTicks(int t) { entityData.set(DATA_DARK_TICKS_REMAINING, t); }
 
     @Override
     protected void aiStep() {

@@ -285,6 +285,37 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     List<Player> getPlayers();
 
+    /** Paper CraftWorld#getSpawnLimit — 이 월드의 종류별 스폰 상한(월드 값이 없으면 서버 기본값). MISC 는 IllegalArgumentException. */
+    default int getSpawnLimit(SpawnCategory category) { throw new UnsupportedOperationException("getSpawnLimit"); }
+
+    /** Paper CraftWorld#setSpawnLimit — 음수면 월드 값을 지우고 서버 기본값을 따른다. */
+    default void setSpawnLimit(SpawnCategory category, int limit) { throw new UnsupportedOperationException("setSpawnLimit"); }
+
+    default int getMonsterSpawnLimit() { return getSpawnLimit(SpawnCategory.MONSTER); }
+    default void setMonsterSpawnLimit(int limit) { setSpawnLimit(SpawnCategory.MONSTER, limit); }
+    default int getAnimalSpawnLimit() { return getSpawnLimit(SpawnCategory.ANIMAL); }
+    default void setAnimalSpawnLimit(int limit) { setSpawnLimit(SpawnCategory.ANIMAL, limit); }
+    default int getWaterAnimalSpawnLimit() { return getSpawnLimit(SpawnCategory.WATER_ANIMAL); }
+    default void setWaterAnimalSpawnLimit(int limit) { setSpawnLimit(SpawnCategory.WATER_ANIMAL, limit); }
+    default int getWaterAmbientSpawnLimit() { return getSpawnLimit(SpawnCategory.WATER_AMBIENT); }
+    default void setWaterAmbientSpawnLimit(int limit) { setSpawnLimit(SpawnCategory.WATER_AMBIENT, limit); }
+    default int getWaterUndergroundCreatureSpawnLimit() { return getSpawnLimit(SpawnCategory.WATER_UNDERGROUND_CREATURE); }
+    default void setWaterUndergroundCreatureSpawnLimit(int limit) { setSpawnLimit(SpawnCategory.WATER_UNDERGROUND_CREATURE, limit); }
+    default int getAmbientSpawnLimit() { return getSpawnLimit(SpawnCategory.AMBIENT); }
+    default void setAmbientSpawnLimit(int limit) { setSpawnLimit(SpawnCategory.AMBIENT, limit); }
+
+    /** Paper CraftWorld#getPlayerCount — 이 월드에 있는 플레이어 수. */
+    default int getPlayerCount() { return getPlayers().size(); }
+
+    /** Paper CraftWorld#getHighestBlockAt(int,int) — getHighestBlockYAt 줄의 블록. */
+    default Block getHighestBlockAt(int x, int z) { return getBlockAt(x, getHighestBlockYAt(x, z), z); }
+
+    default Block getHighestBlockAt(int x, int z, HeightMap heightMap) { return getBlockAt(x, getHighestBlockYAt(x, z, heightMap), z); }
+
+    default Block getHighestBlockAt(Location location) { return getHighestBlockAt(location.getBlockX(), location.getBlockZ()); }
+
+    default Block getHighestBlockAt(Location location, HeightMap heightMap) { return getHighestBlockAt(location.getBlockX(), location.getBlockZ(), heightMap); }
+
     /** 레벨 이벤트를 64칸 안 플레이어에게(Paper World#playEffect). */
     default void playEffect(Location location, Effect effect, int data) { playEffect(location, effect, data, 64); }
 
