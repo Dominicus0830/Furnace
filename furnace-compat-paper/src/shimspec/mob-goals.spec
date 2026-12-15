@@ -59,62 +59,87 @@ class net.minecraft.world.entity.ai.goal.AvoidEntityGoal
   <init>(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class;FDDLjava/util/function/Predicate;)V -> @hand
   <init>(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class;Ljava/util/function/Predicate;FDDLjava/util/function/Predicate;)V -> @hand
 class net.minecraft.world.entity.ai.goal.BegGoal
+  wolf:Lnet/minecraft/world/entity/animal/Wolf; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.BreakDoorGoal
 class net.minecraft.world.entity.ai.goal.BreathAirGoal
+  mob:Lnet/minecraft/world/entity/PathfinderMob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.BreedGoal
+  animal:Lnet/minecraft/world/entity/animal/Animal; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
   <init>(Lnet/minecraft/world/entity/animal/Animal;D)V -> @hand
   <init>(Lnet/minecraft/world/entity/animal/Animal;DLjava/lang/Class;)V -> @hand
 class net.minecraft.world.entity.ai.goal.CatLieOnBedGoal
+  cat:Lnet/minecraft/world/entity/animal/Cat; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.CatSitOnBlockGoal
+  cat:Lnet/minecraft/world/entity/animal/Cat; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.ClimbOnTopOfPowderSnowGoal
+  mob:Lnet/minecraft/world/entity/Mob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.DolphinJumpGoal
+  dolphin:Lnet/minecraft/world/entity/animal/Dolphin; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.DoorInteractGoal
 class net.minecraft.world.entity.ai.goal.EatBlockGoal
+  mob:Lnet/minecraft/world/entity/Mob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.FleeSunGoal
+  mob:Lnet/minecraft/world/entity/PathfinderMob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.FloatGoal
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.FollowBoatGoal
+  mob:Lnet/minecraft/world/entity/PathfinderMob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.FollowFlockLeaderGoal
+  mob:Lnet/minecraft/world/entity/animal/AbstractSchoolingFish; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.FollowMobGoal
+  mob:Lnet/minecraft/world/entity/Mob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.FollowOwnerGoal
+  tamable:Lnet/minecraft/world/entity/TamableAnimal; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.FollowParentGoal
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.GolemRandomStrollInVillageGoal
 class net.minecraft.world.entity.ai.goal.InteractGoal
 class net.minecraft.world.entity.ai.goal.JumpGoal
 class net.minecraft.world.entity.ai.goal.LandOnOwnersShoulderGoal
+  entity:Lnet/minecraft/world/entity/animal/ShoulderRidingEntity; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.LeapAtTargetGoal
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.LlamaFollowCaravanGoal
+  llama:Lnet/minecraft/world/entity/animal/horse/Llama; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.LookAtPlayerGoal
+  mob:Lnet/minecraft/world/entity/Mob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
   <init>(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;F)V -> @hand
   <init>(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;FF)V -> @hand
   <init>(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;FFZ)V -> @hand
 class net.minecraft.world.entity.ai.goal.LookAtTradingPlayerGoal
+  villager:Lnet/minecraft/world/entity/npc/AbstractVillager; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.MeleeAttackGoal
+  mob:Lnet/minecraft/world/entity/PathfinderMob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.MoveBackToVillageGoal
 class net.minecraft.world.entity.ai.goal.MoveThroughVillageGoal
 class net.minecraft.world.entity.ai.goal.MoveToBlockGoal
+  mob:Lnet/minecraft/world/entity/PathfinderMob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.MoveTowardsTargetGoal
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.OcelotAttackGoal
+  mob:Lnet/minecraft/world/entity/Mob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.OfferFlowerGoal
+  golem:Lnet/minecraft/world/entity/animal/IronGolem; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.OpenDoorGoal
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.PanicGoal
+  mob:Lnet/minecraft/world/entity/PathfinderMob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
   <init>(Lnet/minecraft/world/entity/PathfinderMob;D)V -> @hand
   <init>(Lnet/minecraft/world/entity/PathfinderMob;DLjava/util/function/Function;)V -> @hand
   <init>(Lnet/minecraft/world/entity/PathfinderMob;DLnet/minecraft/tags/TagKey;)V -> @hand
 class net.minecraft.world.entity.ai.goal.PathfindToRaidGoal
+  mob:Lnet/minecraft/world/entity/raid/Raider; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.RandomLookAroundGoal
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.RandomStandGoal
+  horse:Lnet/minecraft/world/entity/animal/horse/AbstractHorse; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.RandomStrollGoal
+  mob:Lnet/minecraft/world/entity/PathfinderMob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
   <init>(Lnet/minecraft/world/entity/PathfinderMob;D)V -> @hand
   <init>(Lnet/minecraft/world/entity/PathfinderMob;DI)V -> @hand
   <init>(Lnet/minecraft/world/entity/PathfinderMob;DIZ)V -> @hand
@@ -122,25 +147,36 @@ class net.minecraft.world.entity.ai.goal.RandomSwimmingGoal
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.RangedAttackGoal
 class net.minecraft.world.entity.ai.goal.RangedBowAttackGoal
+  mob:Lnet/minecraft/world/entity/monster/Monster; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.RangedCrossbowAttackGoal
+  mob:Lnet/minecraft/world/entity/monster/Monster; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.RemoveBlockGoal
 class net.minecraft.world.entity.ai.goal.RestrictSunGoal
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.RunAroundLikeCrazyGoal
+  horse:Lnet/minecraft/world/entity/animal/horse/AbstractHorse; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal
+  mob:Lnet/minecraft/world/entity/TamableAnimal; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.StrollThroughVillageGoal
+  mob:Lnet/minecraft/world/entity/PathfinderMob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.SwellGoal
+  creeper:Lnet/minecraft/world/entity/monster/Creeper; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.TemptGoal
+  mob:Lnet/minecraft/world/entity/PathfinderMob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal
+  mob:Lnet/minecraft/world/entity/npc/AbstractVillager; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.TryFindWaterGoal
+  mob:Lnet/minecraft/world/entity/PathfinderMob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.UseItemGoal
+  mob:Lnet/minecraft/world/entity/Mob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal
   <init>(Lnet/minecraft/world/entity/PathfinderMob;D)V -> @hand
   <init>(Lnet/minecraft/world/entity/PathfinderMob;DF)V -> @hand
 class net.minecraft.world.entity.ai.goal.ZombieAttackGoal
+  zombie:Lnet/minecraft/world/entity/monster/Zombie; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.target.DefendVillageTargetGoal
 class net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal
   <init> -> @hand
@@ -152,10 +188,15 @@ class net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 class net.minecraft.world.entity.ai.goal.target.NearestAttackableWitchTargetGoal
 class net.minecraft.world.entity.ai.goal.target.NearestHealableRaiderTargetGoal
 class net.minecraft.world.entity.ai.goal.target.NonTameRandomTargetGoal
+  tamableMob:Lnet/minecraft/world/entity/TamableAnimal; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal
+  tameAnimal:Lnet/minecraft/world/entity/TamableAnimal; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal
+  tameAnimal:Lnet/minecraft/world/entity/TamableAnimal; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal
+  mob:Lnet/minecraft/world/entity/Mob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 class net.minecraft.world.entity.ai.goal.target.TargetGoal
+  mob:Lnet/minecraft/world/entity/Mob; => org.domi.furnace.compat.nms.NmsGoals.ownerMob read=any
 # 몹: 두 선택기 필드(플러그인이 바로 읽는다 — 생성기 전용 생성자에서 채운다)와 AI 끄기
 class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   goalSelector = @hand
