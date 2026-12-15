@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import org.domi.furnace.api.command.CommandSourceView;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -148,6 +149,22 @@ final class CommandRegistryImpl implements CommandRegistry {
         for (Set<String> names : owned.values()) names.remove(name);
         resendTrees();
         return true;
+    }
+
+    @Override
+    public Object parseVanilla(CommandBuilder.ArgType.Vanilla type, CommandBuilder.ArgReader reader) {
+        return VanillaArgs.parse(host, java.util.Objects.requireNonNull(type, "type"), java.util.Objects.requireNonNull(reader, "reader"));
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<List<CommandBuilder.Suggestion>> suggestVanilla(CommandBuilder.ArgType.Vanilla type, CommandSourceView source,
+                                                                                               String input, int start) {
+        return VanillaArgs.suggest(host, java.util.Objects.requireNonNull(type, "type"), source, java.util.Objects.requireNonNull(input, "input"), start);
+    }
+
+    @Override
+    public java.util.Collection<String> vanillaExamples(CommandBuilder.ArgType.Vanilla type) {
+        return VanillaArgs.type(java.util.Objects.requireNonNull(type, "type")).getExamples();
     }
 
     /**

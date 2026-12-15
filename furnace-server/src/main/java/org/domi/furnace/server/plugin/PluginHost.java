@@ -313,7 +313,7 @@ public final class PluginHost implements Furnace {
 
     // ------------------------------------------------------------------ 프로필 조회(사용자 캐시·세션 서버)
 
-    private static org.domi.furnace.api.entity.ProfileData profileData(org.domi.furnace.server.players.GameProfile p) {
+    static org.domi.furnace.api.entity.ProfileData profileData(org.domi.furnace.server.players.GameProfile p) {
         return new org.domi.furnace.api.entity.ProfileData(p.id(), p.name(), p.properties().stream()
                 .map(x -> new org.domi.furnace.api.entity.ProfileProperty(x.name(), x.value(), x.signature())).toList());
     }

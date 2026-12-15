@@ -60,6 +60,7 @@ class CompatLinkTest {
             // 등록기 BrigadierCommands 는 CompatFormat.brigadierVisible() 일 때만 만든다
             if (n.startsWith("io.papermc.paper.command.brigadier.argument.CustomArgumentType")
                     || n.startsWith("io.papermc.paper.command.brigadier.argument.VanillaArgumentProviderImpl")
+                    || n.equals("com.destroystokyo.paper.brigadier.BukkitBrigadierCommand")   // Brigadier Command 를 구현 — 위와 같은 이유
                     || n.equals("org.domi.furnace.compat.command.BrigadierCommands") || n.startsWith("org.domi.furnace.compat.command.BrigadierCommands$")) continue;
             if (n.equals("org.domi.furnace.compat.nms.NmsStateCodec")) continue;   // DataFixerUpper 의 MapCodec 을 상속 — NmsDfu.visible() 일 때만 올린다
             // DataFixerUpper 의 Codec 을 구현(5e-2) — BlockState.CODEC 은 NmsDfu.visible() 일 때만, 나머지는 DFU 를 쓰는 플러그인이 부를 때만 올린다

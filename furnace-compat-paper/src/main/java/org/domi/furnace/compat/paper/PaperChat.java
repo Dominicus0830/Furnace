@@ -173,6 +173,9 @@ public final class PaperChat implements ChatInternals.Phase, ChatInternals.Decor
      * Paper PlayerChatMessage.AdventureView 자리: 서버 채팅 메시지의 Adventure 보기. CraftPlayer.sendMessage(SignedMessage, ChatType.Bound) 에 넘기면
      * 서명 메시지 그대로 간다.
      */
+    /** 서명 정보의 Adventure 보기(Paper PlayerChatMessage#adventureView). */
+    public static SignedMessage adventureView(ChatInternals.Signed signed) { return new View(signed, signed.handle()); }
+
     public static final class View implements SignedMessage {
         private final ChatInternals.Signed signed;
         private final Object handle;

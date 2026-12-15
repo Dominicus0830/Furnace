@@ -36,6 +36,13 @@ public interface ChatInternals {
         Text decorate(Player player, Text message);
     }
 
+    /**
+     * 명령의 채팅 메시지 인자를 메시지로(Paper SignedMessageResolver#resolveSignedMessage, 바닐라 MessageArgument.resolveChatMessage): 출처가 그 인자를
+     * 서명해 보냈으면 그 서명 메시지, 아니면 시스템 메시지. 서명 안 된 내용은 선택자를 펼친 글이다. 전역 스레드에서 끝나는 future.
+     */
+    java.util.concurrent.CompletableFuture<Signed> commandMessage(org.domi.furnace.api.command.CommandSourceView source, String argument,
+                                                                  org.domi.furnace.api.command.VanillaArg.Message message);
+
     /** 뒷단계를 단다(null 이면 뗀다). 하나만. */
     void phase(Phase phase);
 

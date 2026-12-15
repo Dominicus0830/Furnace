@@ -30,19 +30,31 @@ public final class TemplateArguments implements ArgumentType<Integer> {
     private static final List<String> MIRRORS = List.of("none", "left_right", "front_back");
     private static final int[] MIRROR_VALUES = {BlockStateTable.NONE, BlockStateTable.LEFT_RIGHT, BlockStateTable.FRONT_BACK};
 
+    /** 바닐라 열거 상수 이름(같은 순서) — Paper 가 Bukkit 열거로 바꿀 때 쓰는 name(). */
+    private static final List<String> ROTATION_ENUMS = List.of("NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90");
+    private static final List<String> MIRROR_ENUMS = List.of("NONE", "LEFT_RIGHT", "FRONT_BACK");
+
     private final List<String> names;
     private final int[] values;
+    private final List<String> enumNames;
     private final String networkId;
 
-    private TemplateArguments(List<String> names, int[] values, String networkId) {
+    private TemplateArguments(List<String> names, int[] values, List<String> enumNames, String networkId) {
         this.names = names;
         this.values = values;
+        this.enumNames = enumNames;
         this.networkId = networkId;
     }
 
-    public static TemplateArguments rotation() { return new TemplateArguments(ROTATIONS, ROTATION_VALUES, "minecraft:template_rotation"); }
+    public static TemplateArguments rotation() { return new TemplateArguments(ROTATIONS, ROTATION_VALUES, ROTATION_ENUMS, "minecraft:template_rotation"); }
 
-    public static TemplateArguments mirror() { return new TemplateArguments(MIRRORS, MIRROR_VALUES, "minecraft:template_mirror"); }
+    public static TemplateArguments mirror() { return new TemplateArguments(MIRRORS, MIRROR_VALUES, MIRROR_ENUMS, "minecraft:template_mirror"); }
+
+    /** 읽은 값의 바닐라 열거 상수 이름. */
+    public String enumName(int value) {
+        for (int i = 0; i < values.length; i++) if (values[i] == value) return enumNames.get(i);
+        throw new IllegalArgumentException("not a value of " + networkId + ": " + value);
+    }
 
     public static int get(CommandContext<CommandSource> ctx, String name) { return ctx.getArgument(name, Integer.class); }
 

@@ -178,6 +178,58 @@ public final class EntitySelector {
         });
     }
 
+    /**
+     * {@link #findRiders} 의 동기판: 빌림 구간(전역 스레드의 플러그인 명령·region 틱) 안에서 각 region 을 빌려 같은 조건·순서로 바로 고른다.
+     * Paper 플러그인 API(EntitySelectorArgumentResolver.resolve)가 결과를 바로 돌려받는 자리. 빌리지 못한 region 은 건너뛴다(엔티티 조회 Now API 와 같다).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public List<Rider> findRidersNow(CommandSource source) throws CommandSyntaxException {
+        checkPermissions(source);
+        if (playerName != null || !includesEntities) return (List) findPlayers(source);
+        if (currentEntity) {
+            Rider self = source.entity();
+            if (self == null) return List.of();
+            if (self instanceof Entity e && !org.domi.furnace.server.world.RegionBorrow.claimEntity(e)) return List.of();
+            double sx = x != null ? x : source.x(), sy = y != null ? y : source.y(), sz = z != null ? z : source.z();
+            return buildPredicate(source, sx, sy, sz).test(self) ? List.of(self) : List.of();
+        }
+        var server = source.getServer();
+        if (entityUUID != null) {
+            Player p = server.playerByUuid(entityUUID);
+            if (p != null) return List.of(p);
+            for (var w : server.worlds()) {
+                for (var r : w.regionizer().regionsSnapshot()) {
+                    var lvl = claimedLevel(r);
+                    Entity e = lvl == null ? null : lvl.entities().get(entityUUID);
+                    if (e != null) return List.of(e);
+                }
+            }
+            return List.of();
+        }
+        double ox = x != null ? x : source.x(), oy = y != null ? y : source.y(), oz = z != null ? z : source.z();
+        Predicate<Rider> test = buildPredicate(source, ox, oy, oz);
+        List<Rider> all = new ArrayList<>();
+        String here = source.level().dimension();
+        for (Player p : server.players()) if ((!worldLimited || here.equals(p.dimension())) && test.test(p)) all.add(p);
+        for (var w : worldLimited ? List.of(source.level()) : server.worlds()) {
+            java.util.TreeMap<Integer, Entity> byId = new java.util.TreeMap<>();
+            for (var r : w.regionizer().regionsSnapshot()) {
+                var lvl = claimedLevel(r);
+                if (lvl == null) continue;
+                for (Entity e : lvl.entities().all()) if (!e.isRemoved() && test.test(e)) byId.putIfAbsent(e.id(), e);
+            }
+            all.addAll(byId.values());
+        }
+        return sortAndLimit(ox, oy, oz, all);
+    }
+
+    /** region 을 빌려(이미 가졌으면 그대로) 그 레벨. 못 빌리면 null. */
+    private static org.domi.furnace.server.world.RegionLevel claimedLevel(org.domi.furnace.server.world.Region r) {
+        if (!org.domi.furnace.server.world.RegionBorrow.claim(() -> org.domi.furnace.server.world.Regionizer.live(r))) return null;
+        var now = org.domi.furnace.server.world.Regionizer.live(r);
+        return now == null ? null : now.level();
+    }
+
     public List<Player> findEntities(CommandSource source) throws CommandSyntaxException { return findPlayers(source); }
 
     /** 위치·거리 말고 옵션 필터(name·tag·type·gamemode 등)만 적용한 판정. */

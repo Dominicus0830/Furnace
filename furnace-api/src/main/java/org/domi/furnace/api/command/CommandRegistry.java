@@ -60,6 +60,22 @@ public interface CommandRegistry {
     /** 루트에서 그 이름 노드를 뺀다(바닐라 명령이어도 — Brigadier removeCommand). 없으면 false. */
     boolean removeRoot(FurnacePlugin plugin, String name);
 
+    /**
+     * 바닐라 인자 형 하나를 reader 의 커서에서 읽는다(Paper ArgumentTypes 의 parse). 읽은 만큼 커서를 옮기고 {@link VanillaArg} 표의 값을 돌려준다.
+     * 틀린 입력은 바닐라 문구의 {@link CommandParseException}. 어느 스레드에서 불러도 된다(DIMENSION 은 서버 월드 목록을 본다).
+     */
+    Object parseVanilla(CommandBuilder.ArgType.Vanilla type, CommandBuilder.ArgReader reader);
+
+    /**
+     * 바닐라 인자 형의 자동완성(input 의 start 부터). 선택자·좌표 따위는 출처를 본다(null 이면 출처 없이 — 바닐라에서 출처가 서버 출처가 아닐 때처럼).
+     * 어느 스레드에서 불러도 된다.
+     */
+    java.util.concurrent.CompletableFuture<java.util.List<CommandBuilder.Suggestion>> suggestVanilla(CommandBuilder.ArgType.Vanilla type, CommandSourceView source,
+                                                                                                    String input, int start);
+
+    /** 바닐라 인자 형의 예시(바닐라 getExamples). */
+    java.util.Collection<String> vanillaExamples(CommandBuilder.ArgType.Vanilla type);
+
     /** 이 플러그인이 등록한 명령 하나(이름 또는 "플러그인:이름")를 빼고 접속자들의 트리를 다시 보낸다. 없으면 false. */
     boolean unregister(FurnacePlugin plugin, String name);
 

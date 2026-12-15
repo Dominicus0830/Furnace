@@ -1707,8 +1707,8 @@ public final class Regionizer {
         }
     }
 
-    /** 살아 있는 region 목록 사본(테스트·모니터링). */
-    List<Region> regionsSnapshot() {
+    /** 살아 있는 region 목록 사본(테스트·모니터링, 빌림 구간에서 모든 region 을 동기로 훑을 때). */
+    public List<Region> regionsSnapshot() {
         lock.lock();
         try {
             return new ArrayList<>(regions);
