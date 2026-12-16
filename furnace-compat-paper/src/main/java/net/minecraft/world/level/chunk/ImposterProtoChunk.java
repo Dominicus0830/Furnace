@@ -1,11 +1,11 @@
 package net.minecraft.world.level.chunk;
 
 /**
- * 바닐라 ImposterProtoChunk(Mojang 이름 shim): 다 만든 청크를 생성 중 청크처럼 감싸는 덮개. 바닐라는 ProtoChunk 를 잇지만 shim 은 생성 중 청크가
- * 없어 {@link ChunkAccess} 를 잇는다. Furnace 는 이것을 만들어 주지 않는다 — 서버가 돌려주는 청크는 늘 {@link LevelChunk} 라
+ * 바닐라 ImposterProtoChunk(Mojang 이름 shim): 다 만든 청크를 생성 중 청크처럼 감싸는 덮개. 바닐라처럼 {@link ProtoChunk} 를 잇는다
+ * (ProtoChunk shim 은 상위 사슬을 맞추는 자리다). Furnace 는 이것을 만들어 주지 않는다 — 서버가 돌려주는 청크는 늘 {@link LevelChunk} 라
  * 플러그인의 {@code instanceof ImposterProtoChunk} 는 늘 거짓이다. 플러그인이 직접 만들어 감싸는 것은 된다(보기만).
  */
-public class ImposterProtoChunk extends ChunkAccess {
+public class ImposterProtoChunk extends ProtoChunk {
 
     private final LevelChunk wrapped;
     private final boolean allowWrites;
