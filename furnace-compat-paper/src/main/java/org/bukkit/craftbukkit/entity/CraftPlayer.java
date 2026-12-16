@@ -1733,4 +1733,175 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         org.domi.furnace.compat.nms.NmsChunks.bridge().mapSend(handle, map.getId(), map.getScale().getValue(), map.isLocked(),
                 new org.domi.furnace.api.internal.ChunkInternals.MapRender(data.buffer, cursors));
     }
+
+    // ---- 블록·표지판 연출(Paper CraftPlayer — 이 플레이어의 클라이언트에만 보낸다)
+
+    /** SectionPos.asLong: x 22비트 &lt;&lt; 42 | z 22비트 &lt;&lt; 20 | y 20비트. */
+    private static long sectionKey(int sx, int sy, int sz) {
+        return ((long) (sx & 0x3FFFFF) << 42) | ((long) (sz & 0x3FFFFF) << 20) | (sy & 0xFFFFFL);
+    }
+
+    /** 구역 안 상대 좌표 짧은 값(SectionPos.sectionRelativePos: x&lt;&lt;8 | z&lt;&lt;4 | y). */
+    private static short relative(int x, int y, int z) { return (short) ((x & 15) << 8 | (z & 15) << 4 | (y & 15)); }
+
+    /** 구역 하나의 바뀜: 셀 좌표(Short)와 새 상태(BlockData)를 같은 차례로 쌓는다(합성 클래스를 만들지 않으려고 배열 두 목록). */
+    private void sendSections(java.util.Map<Long, java.util.List<java.util.List<Object>>> sections) {
+        for (var e : sections.entrySet()) {
+            sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.SECTION_BLOCKS_UPDATE, "section_pos", e.getKey(),
+                    "positions", e.getValue().get(0), "states", e.getValue().get(1));
+        }
+    }
+
+    private static void addEdit(java.util.Map<Long, java.util.List<java.util.List<Object>>> sections, int x, int y, int z,
+                                org.domi.furnace.api.world.BlockData state) {
+        var edits = sections.computeIfAbsent(sectionKey(x >> 4, y >> 4, z >> 4),
+                k -> java.util.List.of(new java.util.ArrayList<>(), new java.util.ArrayList<>()));
+        edits.get(0).add(relative(x, y, z));
+        edits.get(1).add(state);
+    }
+
+    @Override
+    public void sendBlockChanges(java.util.Collection<org.bukkit.block.BlockState> blocks) {
+        com.google.common.base.Preconditions.checkArgument(blocks != null, "blocks must not be null");
+        if (!handle.isOnline()) return;
+        java.util.Map<Long, java.util.List<java.util.List<Object>>> sections = new java.util.LinkedHashMap<>();
+        java.util.List<org.bukkit.craftbukkit.block.CraftBlockEntityState> tiles = new java.util.ArrayList<>();
+        for (org.bukkit.block.BlockState state : blocks) {
+            addEdit(sections, state.getX(), state.getY(), state.getZ(), ((org.domi.furnace.compat.paper.CompatBlockData) state.getBlockData()).furnace());
+            if (state instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState tile) tiles.add(tile);
+        }
+        sendSections(sections);
+        for (var tile : tiles) sendTileData(tile.getX(), tile.getY(), tile.getZ(), tile);
+    }
+
+    @Override
+    public void sendMultiBlockChange(java.util.Map<? extends io.papermc.paper.math.Position, org.bukkit.block.data.BlockData> blockChanges) {
+        com.google.common.base.Preconditions.checkArgument(blockChanges != null, "blockChanges must not be null");
+        if (!handle.isOnline()) return;
+        java.util.Map<Long, java.util.List<java.util.List<Object>>> sections = new java.util.LinkedHashMap<>();
+        for (var e : blockChanges.entrySet()) {
+            io.papermc.paper.math.Position p = e.getKey();
+            addEdit(sections, p.blockX(), p.blockY(), p.blockZ(), ((org.domi.furnace.compat.paper.CompatBlockData) e.getValue()).furnace());
+        }
+        sendSections(sections);
+    }
+
+    /** 바닐라에서 getUpdatePacket 이 null 이 아닌 블록 엔티티 종류(updateTag 를 쓰는 것들 — 나머지는 패킷이 없다). */
+    private static final java.util.Set<String> TILES_WITH_UPDATE_PACKET = java.util.Set.of(
+            "minecraft:sign", "minecraft:hanging_sign", "minecraft:skull", "minecraft:banner", "minecraft:beacon", "minecraft:mob_spawner",
+            "minecraft:trial_spawner", "minecraft:vault", "minecraft:conduit", "minecraft:end_gateway", "minecraft:jigsaw",
+            "minecraft:structure_block", "minecraft:decorated_pot", "minecraft:brushable_block", "minecraft:campfire");
+
+    /** block_entity_data: 사본 NBT 에서 위치·영속 데이터·종류 표지를 뺀 갱신 태그(Paper getUpdatePacket). 패킷이 없는 종류면 보내지 않는다. */
+    private void sendTileData(int x, int y, int z, org.bukkit.craftbukkit.block.CraftBlockEntityState tile) {
+        org.domi.furnace.api.nbt.NbtCompound tag = tile.getSnapshotNBT();
+        String type = tag.contains("id") ? tag.getString("id") : null;
+        if (type == null || !TILES_WITH_UPDATE_PACKET.contains(type)) return;
+        for (String k : new String[] {"id", "x", "y", "z", "PublicBukkitValues", "components", "SpawnPotentials"}) tag.remove(k);
+        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.BLOCK_ENTITY_DATA,
+                "pos", new org.domi.furnace.api.world.BlockPos(x, y, z), "type", type, "tag", tag);
+    }
+
+    @Override
+    public void sendBlockUpdate(org.bukkit.Location loc, org.bukkit.block.TileState tileState) throws IllegalArgumentException {
+        com.google.common.base.Preconditions.checkArgument(loc != null, "Location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(tileState != null, "TileState cannot be null");
+        if (!handle.isOnline()) return;
+        sendTileData(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), (org.bukkit.craftbukkit.block.CraftBlockEntityState) tileState);
+    }
+
+    private static String emptyJson() { return org.domi.furnace.api.text.serializer.JsonTextSerializer.json().serialize(org.domi.furnace.api.text.Text.empty()); }
+
+    private void sendSign(org.bukkit.Location loc, java.util.List<String> json, org.bukkit.DyeColor dyeColor, boolean glowing) {
+        com.google.common.base.Preconditions.checkArgument(loc != null, "Location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(dyeColor != null, "DyeColor cannot be null");
+        if (!handle.isOnline()) return;
+        org.domi.furnace.api.nbt.NbtCompound front = new org.domi.furnace.api.nbt.NbtCompound();
+        org.domi.furnace.api.nbt.NbtList messages = new org.domi.furnace.api.nbt.NbtList();
+        for (int i = 0; i < 4; i++) messages.add(json.get(i));
+        front.putList("messages", messages);
+        front.putString("color", dyeColor.name().toLowerCase(java.util.Locale.ROOT));
+        front.putBoolean("has_glowing_text", glowing);
+        org.domi.furnace.api.nbt.NbtCompound back = new org.domi.furnace.api.nbt.NbtCompound();
+        org.domi.furnace.api.nbt.NbtList blank = new org.domi.furnace.api.nbt.NbtList();
+        for (int i = 0; i < 4; i++) blank.add(emptyJson());
+        back.putList("messages", blank);
+        back.putString("color", "black");
+        back.putBoolean("has_glowing_text", false);
+        org.domi.furnace.api.nbt.NbtCompound tag = new org.domi.furnace.api.nbt.NbtCompound();
+        tag.putCompound("front_text", front);
+        tag.putCompound("back_text", back);
+        tag.putBoolean("is_waxed", false);
+        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.BLOCK_ENTITY_DATA,
+                "pos", new org.domi.furnace.api.world.BlockPos(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()), "type", "minecraft:sign", "tag", tag);
+    }
+
+    @Override
+    public void sendSignChange(org.bukkit.Location loc, java.util.List<? extends net.kyori.adventure.text.Component> lines,
+                               org.bukkit.DyeColor dyeColor, boolean hasGlowingText) throws IllegalArgumentException {
+        if (lines == null) lines = new java.util.ArrayList<>(4);
+        if (lines.size() < 4) throw new IllegalArgumentException("Must have at least 4 lines");
+        java.util.List<String> json = new java.util.ArrayList<>(4);
+        for (int i = 0; i < 4; i++) {
+            net.kyori.adventure.text.Component c = lines.get(i);
+            json.add(c == null ? emptyJson() : net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(c));
+        }
+        sendSign(loc, json, dyeColor, hasGlowingText);
+    }
+
+    @Override
+    public void sendSignChange(org.bukkit.Location loc, String[] lines) throws IllegalArgumentException {
+        sendSignChange(loc, lines, org.bukkit.DyeColor.BLACK, false);
+    }
+
+    @Override
+    public void sendSignChange(org.bukkit.Location loc, String[] lines, org.bukkit.DyeColor dyeColor) throws IllegalArgumentException {
+        sendSignChange(loc, lines, dyeColor, false);
+    }
+
+    @Override
+    public void sendSignChange(org.bukkit.Location loc, String[] lines, org.bukkit.DyeColor dyeColor, boolean hasGlowingText) throws IllegalArgumentException {
+        if (lines == null) lines = new String[4];
+        if (lines.length < 4) throw new IllegalArgumentException("Must have at least 4 lines");
+        java.util.List<String> json = new java.util.ArrayList<>(4);
+        for (int i = 0; i < 4; i++) {
+            json.add(lines[i] == null ? emptyJson() : org.domi.furnace.api.text.serializer.JsonTextSerializer.json().serialize(firstLine(lines[i])));
+        }
+        sendSign(loc, json, dyeColor, hasGlowingText);
+    }
+
+    @Override
+    public void openSign(org.bukkit.block.Sign sign, org.bukkit.block.sign.Side side) {
+        com.google.common.base.Preconditions.checkArgument(sign != null, "Sign cannot be null");
+        com.google.common.base.Preconditions.checkArgument(side != null, "Side cannot be null");
+        com.google.common.base.Preconditions.checkArgument(sign.isPlaced(), "Sign must be placed in the world");
+        com.google.common.base.Preconditions.checkArgument(sign.getWorld().equals(getWorld()), "Sign must be in the same world as player");
+        ((org.bukkit.craftbukkit.CraftWorld) sign.getWorld()).furnaceHandle()
+                .openSignEditor(new org.domi.furnace.api.world.BlockPos(sign.getX(), sign.getY(), sign.getZ()), side == org.bukkit.block.sign.Side.FRONT, getUniqueId());
+    }
+
+    /** 바닐라 ServerLinks.KnownLinkType 이름(와이어 번호 = 서수). */
+    private static final String[] KNOWN_LINK_NAMES = {"BUG_REPORT", "COMMUNITY_GUIDELINES", "SUPPORT", "STATUS", "FEEDBACK", "COMMUNITY",
+            "WEBSITE", "FORUMS", "NEWS", "ANNOUNCEMENTS"};
+
+    @Override
+    public void sendLinks(org.bukkit.ServerLinks links) {
+        com.google.common.base.Preconditions.checkArgument(links != null, "links cannot be null");
+        if (!handle.isOnline()) return;
+        java.util.List<org.domi.furnace.api.packet.PacketStruct> entries = new java.util.ArrayList<>();
+        for (org.bukkit.ServerLinks.ServerLink l : links.getLinks()) {
+            java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+            if (l.getType() != null) {
+                m.put("known_type", java.util.Optional.of(KNOWN_LINK_NAMES[l.getType().ordinal()]));
+                m.put("label", java.util.Optional.empty());
+            } else {
+                m.put("known_type", java.util.Optional.empty());
+                m.put("label", java.util.Optional.of(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
+                        net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(l.displayName()))));
+            }
+            m.put("url", l.getUrl().toString());
+            entries.add(org.domi.furnace.api.packet.PacketStruct.of(m));
+        }
+        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.SERVER_LINKS, "links", entries);
+    }
 }

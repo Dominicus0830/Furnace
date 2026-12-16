@@ -488,6 +488,64 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 이 플레이어에게만 보이는 블록 변경(서버 세상은 그대로). */
     void sendBlockChange(org.bukkit.Location loc, org.bukkit.block.data.BlockData block);
 
+    /** Paper sendBlockChanges: 구역(section)마다 한 패킷으로 블록 상태 목록을 보낸다(블록 엔티티가 있는 상태는 그 데이터도). */
+    void sendBlockChanges(java.util.Collection<org.bukkit.block.BlockState> blocks);
+
+    /** @deprecated 1.20+ 에는 빛 갱신 억제가 없다(Paper). */
+    @Deprecated
+    default void sendBlockChanges(java.util.Collection<org.bukkit.block.BlockState> blocks, boolean suppressLightUpdates) {
+        this.sendBlockChanges(blocks);
+    }
+
+    /** Paper sendMultiBlockChange: 구역마다 한 패킷으로 블록 데이터 묶음을 보낸다. */
+    void sendMultiBlockChange(java.util.Map<? extends io.papermc.paper.math.Position, org.bukkit.block.data.BlockData> blockChanges);
+
+    /** @deprecated 1.20+ 에는 빛 갱신 억제가 없다(Paper). */
+    @Deprecated
+    default void sendMultiBlockChange(java.util.Map<? extends io.papermc.paper.math.Position, org.bukkit.block.data.BlockData> blockChanges, boolean suppressLightUpdates) {
+        this.sendMultiBlockChange(blockChanges);
+    }
+
+    /** Paper sendBlockUpdate: 가짜 블록 엔티티 상태(표지판 글 등)를 그 자리의 클라이언트에만 보낸다. */
+    void sendBlockUpdate(org.bukkit.Location loc, org.bukkit.block.TileState tileState) throws IllegalArgumentException;
+
+    /** @deprecated Paper: sendBlockUpdate 를 쓴다. */
+    @Deprecated
+    default void sendSignChange(org.bukkit.Location loc, java.util.List<? extends net.kyori.adventure.text.Component> lines) throws IllegalArgumentException {
+        this.sendSignChange(loc, lines, org.bukkit.DyeColor.BLACK);
+    }
+
+    /** @deprecated Paper: sendBlockUpdate 를 쓴다. */
+    @Deprecated
+    default void sendSignChange(org.bukkit.Location loc, java.util.List<? extends net.kyori.adventure.text.Component> lines, org.bukkit.DyeColor dyeColor) throws IllegalArgumentException {
+        this.sendSignChange(loc, lines, dyeColor, false);
+    }
+
+    /** @deprecated Paper: sendBlockUpdate 를 쓴다. */
+    @Deprecated
+    default void sendSignChange(org.bukkit.Location loc, java.util.List<? extends net.kyori.adventure.text.Component> lines, boolean hasGlowingText) throws IllegalArgumentException {
+        this.sendSignChange(loc, lines, org.bukkit.DyeColor.BLACK, hasGlowingText);
+    }
+
+    /** @deprecated Paper: sendBlockUpdate 를 쓴다. */
+    @Deprecated
+    void sendSignChange(org.bukkit.Location loc, java.util.List<? extends net.kyori.adventure.text.Component> lines, org.bukkit.DyeColor dyeColor, boolean hasGlowingText) throws IllegalArgumentException;
+
+    /** @deprecated Paper: sendBlockUpdate 를 쓴다. */
+    @Deprecated
+    void sendSignChange(org.bukkit.Location loc, String[] lines) throws IllegalArgumentException;
+
+    /** @deprecated Paper: sendBlockUpdate 를 쓴다. */
+    @Deprecated
+    void sendSignChange(org.bukkit.Location loc, String[] lines, org.bukkit.DyeColor dyeColor) throws IllegalArgumentException;
+
+    /** @deprecated Paper: sendBlockUpdate 를 쓴다. */
+    @Deprecated
+    void sendSignChange(org.bukkit.Location loc, String[] lines, org.bukkit.DyeColor dyeColor, boolean hasGlowingText) throws IllegalArgumentException;
+
+    /** Paper sendLinks: 그 서버 링크 목록을 이 플레이어에게 보낸다(일시정지 메뉴의 서버 링크). */
+    void sendLinks(org.bukkit.ServerLinks links);
+
     /** 기본 시간(나타남 10, 머묾 70, 사라짐 20 틱)으로 제목을 띄운다. */
     @Deprecated
     void sendTitle(String title, String subtitle);

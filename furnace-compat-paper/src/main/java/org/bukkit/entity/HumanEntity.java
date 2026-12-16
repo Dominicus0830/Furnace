@@ -145,4 +145,13 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
     boolean hasDiscoveredRecipe(org.bukkit.NamespacedKey recipe);
 
     java.util.Set<org.bukkit.NamespacedKey> getDiscoveredRecipes();
+
+    /** @deprecated Paper: openSign(Sign, Side) 를 쓴다. */
+    @Deprecated
+    default void openSign(org.bukkit.block.Sign sign) {
+        this.openSign(sign, org.bukkit.block.sign.Side.FRONT);
+    }
+
+    /** Paper openSign: 그 표지판의 글 편집 화면을 연다(같은 월드의 놓인 표지판만). */
+    void openSign(org.bukkit.block.Sign sign, org.bukkit.block.sign.Side side);
 }

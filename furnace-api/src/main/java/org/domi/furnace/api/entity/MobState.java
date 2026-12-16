@@ -731,4 +731,86 @@ public interface MobState extends LivingEntityState {
     default void setLlamaCaravanHead(java.util.UUID value) { throw new UnsupportedOperationException("setLlamaCaravanHead"); }
 
     default java.util.UUID llamaCaravanTail() { throw new UnsupportedOperationException("llamaCaravanTail"); }
+
+    default int guardianLaserDuration() { throw new UnsupportedOperationException("guardianLaserDuration"); }
+
+    default int guardianLaserTicks() { throw new UnsupportedOperationException("guardianLaserTicks"); }
+
+    default void setGuardianLaserTicks(int value) { throw new UnsupportedOperationException("setGuardianLaserTicks"); }
+
+    default boolean guardianHasLaser() { throw new UnsupportedOperationException("guardianHasLaser"); }
+
+    default boolean guardianMoving() { throw new UnsupportedOperationException("guardianMoving"); }
+
+    default int guardianActiveTarget() { throw new UnsupportedOperationException("guardianActiveTarget"); }
+
+    default void setGuardianActiveTarget(int value) { throw new UnsupportedOperationException("setGuardianActiveTarget"); }
+
+    default void goatRam(double x, double y, double z) { throw new UnsupportedOperationException("goatRam"); }
+
+    default int wardenAnger(java.util.UUID id) { throw new UnsupportedOperationException("wardenAnger"); }
+
+    default int wardenTargetAnger() { throw new UnsupportedOperationException("wardenTargetAnger"); }
+
+    default int wardenHighestAnger() { throw new UnsupportedOperationException("wardenHighestAnger"); }
+
+    default int wardenAngerLevel() { throw new UnsupportedOperationException("wardenAngerLevel"); }
+
+    default java.util.UUID wardenAngryAt() { throw new UnsupportedOperationException("wardenAngryAt"); }
+
+    default void wardenClearAnger(java.util.UUID id) { throw new UnsupportedOperationException("wardenClearAnger"); }
+
+    default void wardenIncreaseAnger(java.util.UUID id, int amount) { throw new UnsupportedOperationException("wardenIncreaseAnger"); }
+
+    default void wardenSetAnger(java.util.UUID id, int amount) { throw new UnsupportedOperationException("wardenSetAnger"); }
+
+    default void wardenDisturbance(org.domi.furnace.api.world.BlockPos pos) { throw new UnsupportedOperationException("wardenDisturbance"); }
+
+    default boolean allayCanDuplicate() { throw new UnsupportedOperationException("allayCanDuplicate"); }
+
+    default void setAllayCanDuplicate(boolean v) { throw new UnsupportedOperationException("setAllayCanDuplicate"); }
+
+    default long allayDuplicationCooldown() { throw new UnsupportedOperationException("allayDuplicationCooldown"); }
+
+    default void setAllayDuplicationCooldown(long v) { throw new UnsupportedOperationException("setAllayDuplicationCooldown"); }
+
+    default org.domi.furnace.api.world.BlockPos allayJukebox() { throw new UnsupportedOperationException("allayJukebox"); }
+
+    default boolean allayDancing() { throw new UnsupportedOperationException("allayDancing"); }
+
+    default void allayResetDuplicationCooldown() { throw new UnsupportedOperationException("allayResetDuplicationCooldown"); }
+
+    default java.util.UUID allayDuplicate() { throw new UnsupportedOperationException("allayDuplicate"); }
+
+    default void allayStartDancing() { throw new UnsupportedOperationException("allayStartDancing"); }
+
+    default void allayStartDancingAt(org.domi.furnace.api.world.BlockPos pos) { throw new UnsupportedOperationException("allayStartDancingAt"); }
+
+    default void allayStopDancing() { throw new UnsupportedOperationException("allayStopDancing"); }
+
+    default boolean piglinChargingCrossbow() { throw new UnsupportedOperationException("piglinChargingCrossbow"); }
+
+    default void setPiglinChargingCrossbow(boolean v) { throw new UnsupportedOperationException("setPiglinChargingCrossbow"); }
+
+    default boolean piglinDancing() { throw new UnsupportedOperationException("piglinDancing"); }
+
+    default boolean piglinAbleToHunt() { throw new UnsupportedOperationException("piglinAbleToHunt"); }
+
+    default void setPiglinAbleToHunt(boolean v) { throw new UnsupportedOperationException("setPiglinAbleToHunt"); }
+
+    default java.util.Set<String> piglinBarterItems() { throw new UnsupportedOperationException("piglinBarterItems"); }
+
+    default java.util.Set<String> piglinInterestItems() { throw new UnsupportedOperationException("piglinInterestItems"); }
+
+    default boolean piglinAddBarterItem(String key) { throw new UnsupportedOperationException("piglinAddBarterItem"); }
+
+    default boolean piglinRemoveBarterItem(String key) { throw new UnsupportedOperationException("piglinRemoveBarterItem"); }
+
+    default boolean piglinAddInterestItem(String key) { throw new UnsupportedOperationException("piglinAddInterestItem"); }
+
+    default boolean piglinRemoveInterestItem(String key) { throw new UnsupportedOperationException("piglinRemoveInterestItem"); }
+
+    default void piglinDance(boolean dancing) { throw new UnsupportedOperationException("piglinDance"); }
+
+    default void piglinDanceFor(long ticks) { throw new UnsupportedOperationException("piglinDanceFor"); }
 }
