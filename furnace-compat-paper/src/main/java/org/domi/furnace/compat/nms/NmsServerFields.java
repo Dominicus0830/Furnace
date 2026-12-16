@@ -26,6 +26,7 @@ public final class NmsServerFields {
      * 명령 블록·그 밖 보낸이는 바닐라의 출처 객체(BaseCommandBlock 등)가 shim 에 없어 값을 줄 수 없다 — 지어내지 않고 거절한다.
      */
     public static CommandSource stackSource(CommandSourceStack self) {
+        if (self.furnaceSourceOverride() != null) return self.furnaceSourceOverride();
         var entity = self.getEntity();
         if (entity != null) return entity;
         if (self.getBukkitSender() instanceof org.bukkit.command.ConsoleCommandSender) return MinecraftServer.getServer();
@@ -34,13 +35,14 @@ public final class NmsServerFields {
     }
 
     /** {@code CommandSourceStack.silent}: Furnace 가 만든 출처는 늘 소리를 낸다(바닐라 {@code /execute run} 의 silent 는 명령 안에서만 켜진다). */
-    public static boolean stackSilent(CommandSourceStack self) { return false; }
+    public static boolean stackSilent(CommandSourceStack self) { return self.furnaceSilentOverride(); }
 
     /**
      * {@code CommandSourceStack.permissionLevel}: 플레이어는 그 플레이어의 권한 단계(서버 op 목록), 콘솔은 4, 명령 블록은 바닐라 값 2, 엔티티가 아닌 그 밖의 보낸이는 값을
      * 알 수 없어 거절, 플레이어가 아닌 엔티티는 바닐라 {@code Entity#getPermissionLevel} 처럼 0.
      */
     public static int stackPermissionLevel(CommandSourceStack self) {
+        if (self.furnacePermissionOverride() != null) return self.furnacePermissionOverride();
         var sender = self.getBukkitSender();
         if (sender instanceof org.bukkit.entity.Player p) return org.domi.furnace.compat.paper.Compat.furnace().offlinePlayer(p.getUniqueId()).opLevel();
         if (sender instanceof org.bukkit.command.ConsoleCommandSender) return 4;
@@ -51,6 +53,7 @@ public final class NmsServerFields {
 
     /** {@code CommandSourceStack.textName}: 바닐라 콘솔 출처 이름은 "Server", 엔티티는 그 이름. */
     public static String stackTextName(CommandSourceStack self) {
+        if (self.furnaceNameOverride() != null) return self.furnaceNameOverride();
         var sender = self.getBukkitSender();
         if (sender instanceof org.bukkit.command.ConsoleCommandSender) return "Server";
         if (sender instanceof org.bukkit.entity.Entity) return sender.getName();
@@ -83,8 +86,9 @@ public final class NmsServerFields {
      * 엔티티 출처는 바닐라 {@code Entity#getDisplayName}(팀 꾸밈·마우스 올림 글)이 여기 없어 거절한다.
      */
     public static net.minecraft.network.chat.Component stackDisplayName(CommandSourceStack self) {
+        if (self.furnaceDisplayNameOverride() != null) return self.furnaceDisplayNameOverride();
         var sender = self.getBukkitSender();
-        if (sender instanceof org.bukkit.command.ConsoleCommandSender) return net.minecraft.network.chat.Component.literal("Server");
+        if (sender instanceof org.bukkit.command.ConsoleCommandSender && self.getEntity() == null) return net.minecraft.network.chat.Component.literal("Server");
         throw new UnsupportedNmsCall("CommandSourceStack.displayName", "the display name of a " + sender.getClass().getSimpleName() + " source is not linked here (only the console)");
     }
 }
