@@ -105,6 +105,9 @@ class PortBridgeLevelTest {
             assertEquals(11.0, both[2]);
             assertEquals(srv.getMinX(), LevelChunkStoragePorts.WorldBorder$getMinX(border));
             assertEquals(srv.isWithinBounds(1.0, 2.0, 3.0), LevelChunkStoragePorts.WorldBorder$isWithinBounds$2(border, 1.0, 2.0, 3.0));
+            assertEquals(srv.isBlockInBounds(5, -7), LevelChunkStoragePorts.WorldBorder$isBlockInBounds(border, 5, -7));
+            assertEquals(srv.isChunkInBounds(3, 4), LevelChunkStoragePorts.WorldBorder$isChunkInBounds(border, 3, 4));
+            assertFalse(LevelChunkStoragePorts.WorldBorder$isChunkInBounds(border, 3_000_000, 0));   // 블록 4800만 — 기본 경계(±3천만) 밖
         } finally {
             srv.setDamagePerBlock(org.domi.furnace.server.world.WorldBorder.DEFAULT_SETTINGS.damagePerBlock());
             srv.setWarningBlocks(org.domi.furnace.server.world.WorldBorder.DEFAULT_SETTINGS.warningBlocks());
