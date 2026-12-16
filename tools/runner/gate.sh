@@ -248,6 +248,9 @@ TOTAL=$(( $(date +%s) - T0 ))
   [ -n "$PATCH" ] && { echo; echo "생성으로 바뀐 파일: $(git diff --stat | tail -1)"; }
   [ -n "$BASELINE" ] && { echo; echo "$BASELINE"; }
   [ -n "$FPROOF" ] && { echo; echo "$FPROOF"; }
+  # 서명 관문이 새 차이·낡은 기준선을 냈으면 그 줄을 그대로 싣는다(로그 요약에는 멤버 이름이 안 보인다)
+  SIGL=$(grep -hE '^  (새 차이|낡은 기준선|이유 없음) ' "$LOG/build.log" "$LOG/baseline-sig.log" 2>/dev/null | sort -u | head -40)
+  [ -n "$SIGL" ] && { echo; echo "**서명 관문 차이** (\`tools/vanilla-extract/build/reports/signature-gate.md\` 의 핵심):"; echo; echo '```'; echo "$SIGL"; echo '```'; }
   if grep -lq "daemon disappeared\|exit value 137" "$LOG"/*.log 2>/dev/null; then
     echo; echo "⚠ Gradle 데몬이나 시험 JVM 이 갑자기 죽었다(러너 메모리 부족 의심) — PR 탓이 아닐 수 있으니 다시 돌려 본다(Re-run jobs)."
   fi
