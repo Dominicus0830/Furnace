@@ -79,4 +79,23 @@ public interface MushroomCow extends Cow {
     @NotNull Variant getVariant();
 
     void setVariant(@NotNull Variant variant);
+
+    boolean hasEffectsForNextStew();
+
+    @NotNull List<PotionEffect> getEffectsForNextStew();
+
+    @Deprecated(forRemoval = true, since = "1.20.2")
+    boolean addEffectToNextStew(@NotNull PotionEffect effect, boolean overwrite);
+
+    boolean addEffectToNextStew(@NotNull io.papermc.paper.potion.SuspiciousEffectEntry suspiciousEffectEntry, boolean overwrite);
+
+    boolean removeEffectFromNextStew(@NotNull PotionEffectType type);
+
+    boolean hasEffectForNextStew(@NotNull PotionEffectType type);
+
+    void clearEffectsForNextStew();
+
+    java.util.@NotNull @org.jetbrains.annotations.Unmodifiable List<io.papermc.paper.potion.SuspiciousEffectEntry> getStewEffects();
+
+    void setStewEffects(java.util.@NotNull List<io.papermc.paper.potion.SuspiciousEffectEntry> effects);
 }

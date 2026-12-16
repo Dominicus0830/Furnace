@@ -96,6 +96,23 @@ class BukkitEntitySnifferDragonMembersTest {
                 cow.setVariant(MushroomCow.Variant.BROWN);
                 assertEquals(MushroomCow.Variant.BROWN, cow.getVariant());
                 assertThrows(IllegalArgumentException.class, () -> cow.setVariant(null));
+                assertFalse(cow.hasEffectsForNextStew());
+                var speed = org.bukkit.potion.PotionEffectType.SPEED;
+                assertTrue(cow.addEffectToNextStew(io.papermc.paper.potion.SuspiciousEffectEntry.create(speed, 100), false));
+                assertFalse(cow.addEffectToNextStew(io.papermc.paper.potion.SuspiciousEffectEntry.create(speed, 200), false));
+                assertEquals(100, cow.getStewEffects().get(0).duration());
+                assertTrue(cow.addEffectToNextStew(io.papermc.paper.potion.SuspiciousEffectEntry.create(speed, 200), true));
+                assertEquals(1, cow.getStewEffects().size());
+                assertEquals(200, cow.getEffectsForNextStew().get(0).getDuration());
+                assertTrue(cow.hasEffectForNextStew(speed));
+                assertTrue(cow.removeEffectFromNextStew(speed));
+                assertFalse(cow.removeEffectFromNextStew(speed));
+                assertFalse(cow.hasEffectsForNextStew());
+                cow.setStewEffects(java.util.List.of(io.papermc.paper.potion.SuspiciousEffectEntry.create(org.bukkit.potion.PotionEffectType.NIGHT_VISION, 60)));
+                assertTrue(cow.hasEffectForNextStew(org.bukkit.potion.PotionEffectType.NIGHT_VISION));
+                cow.clearEffectsForNextStew();
+                assertTrue(cow.getStewEffects().isEmpty());
+                assertThrows(IllegalArgumentException.class, () -> cow.addEffectToNextStew((io.papermc.paper.potion.SuspiciousEffectEntry) null, true));
                 return null;
             });
         } finally {

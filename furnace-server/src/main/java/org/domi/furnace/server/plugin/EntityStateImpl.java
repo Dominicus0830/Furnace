@@ -2453,6 +2453,10 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             return x;
         }
 
+        @Override public java.util.List<java.util.Map.Entry<String, Integer>> mushroomCowStew() { check(); return asMooshroom().stewEffectEntries(); }
+
+        @Override public void setMushroomCowStew(java.util.List<java.util.Map.Entry<String, Integer>> v) { if (writable()) asMooshroom().setStewEffectEntries(v); }
+
         @Override public boolean mushroomCowBrown() { check(); var x = asMooshroom(); return x.mushroomType().equals("brown"); }
 
         @Override public void setMushroomCowBrown(boolean v) { if (writable()) { var x = asMooshroom(); x.setMushroomType(v ? "brown" : "red"); } }
