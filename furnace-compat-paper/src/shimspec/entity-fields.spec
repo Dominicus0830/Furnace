@@ -285,6 +285,7 @@ class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.n
   # <<< 엔티티 데이터 칸 상수
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   inWaterTime:I => server read=owner write
+  conversionTime:I => server read=owner write
   shouldBurnInDay:Z => server read=owner write
 class net.minecraft.world.entity.monster.ZombieVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)

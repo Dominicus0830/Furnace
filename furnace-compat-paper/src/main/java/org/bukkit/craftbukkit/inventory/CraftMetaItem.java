@@ -25,6 +25,9 @@ import org.domi.furnace.api.item.ItemComponents;
 import org.domi.furnace.api.item.ItemEnchantments;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.item.Unbreakable;
+import org.domi.furnace.api.nbt.NbtCompound;
+import org.domi.furnace.api.nbt.NbtList;
+import org.domi.furnace.api.nbt.Snbt;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.ItemMetaSerialization;
@@ -68,7 +71,26 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
         if (w.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) flags.add(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
         DyedColor dye = w.get(ItemComponents.DYED_COLOR);
         if (dye != null && !dye.showInTooltip()) flags.add(ItemFlag.HIDE_DYE);
+        if (!adventureShows(w, "minecraft:can_break")) flags.add(ItemFlag.HIDE_DESTROYS);
+        if (!adventureShows(w, "minecraft:can_place_on")) flags.add(ItemFlag.HIDE_PLACED_ON);
         return create(kind, w, flags, new ItemPdc(stack.persistentData()));
+    }
+
+    /** can_break·can_place_on 의 show_in_tooltip(없는 컴포넌트·칸은 보임). */
+    private static boolean adventureShows(ItemStack w, String id) {
+        String snbt = w.components().get(id);
+        if (snbt == null) return true;
+        NbtCompound c = NbtCompound.parse(snbt);
+        return !c.contains("show_in_tooltip") || c.getBoolean("show_in_tooltip");
+    }
+
+    /** can_break·can_place_on 의 show_in_tooltip 을 맞춘 스택(컴포넌트가 없으면 그대로). */
+    private static ItemStack withAdventureShows(ItemStack r, String id, boolean show) {
+        String snbt = r.components().get(id);
+        if (snbt == null || adventureShows(r, id) == show) return r;
+        NbtCompound c = NbtCompound.parse(snbt);
+        c.putBoolean("show_in_tooltip", show);
+        return r.withComponent(id, Snbt.write(c));
     }
 
     /**
@@ -115,6 +137,8 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
         if (r.get(ItemComponents.UNBREAKABLE) != null) r = r.with(ItemComponents.UNBREAKABLE, new Unbreakable(!flags.contains(ItemFlag.HIDE_UNBREAKABLE)));
         DyedColor dye = r.get(ItemComponents.DYED_COLOR);
         if (dye != null) r = r.with(ItemComponents.DYED_COLOR, new DyedColor(dye.rgb(), !flags.contains(ItemFlag.HIDE_DYE)));
+        r = withAdventureShows(r, "minecraft:can_break", !flags.contains(ItemFlag.HIDE_DESTROYS));
+        r = withAdventureShows(r, "minecraft:can_place_on", !flags.contains(ItemFlag.HIDE_PLACED_ON));
         boolean hideExtra = flags.contains(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
         if (hideExtra && !r.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) r = r.with(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
         if (!hideExtra && r.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) r = r.without(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
@@ -371,8 +395,6 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
     private String unsupportedComponent(ItemFlag f) {
         if (kind().handledComponents().contains("minecraft:trim") && f == ItemFlag.HIDE_ARMOR_TRIM) return null;   // 장식 메타가 직접 반영한다
         // enum switch 는 switch 표 클래스(CraftMetaItem$1)를 만들어 Paper 의 같은 이름과 겹친다 — if 로 고른다
-        if (f == ItemFlag.HIDE_DESTROYS) return "minecraft:can_break";
-        if (f == ItemFlag.HIDE_PLACED_ON) return "minecraft:can_place_on";
         if (f == ItemFlag.HIDE_ARMOR_TRIM) return "minecraft:trim";
         return null;
     }
@@ -638,6 +660,117 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
         return removed > 0;
     }
 
+    // ------------------------------------------------------------------ 문자열 표현
+
+    /** 컴포넌트 문자열 {@code [키=값,…]}(minecraft: 접두 생략, 지운 컴포넌트는 {@code !키={}}). 가정: Paper 의 출력 틀을 바닐라 /give 틀로 맞췄다. */
+    @Override
+    public String getAsComponentString() {
+        ItemStack e = effective();
+        StringBuilder sb = new StringBuilder("[");
+        java.util.TreeMap<String, String> all = new java.util.TreeMap<>();
+        for (Map.Entry<String, String> c : e.components().entrySet()) all.put(shortId(c.getKey()), c.getValue());
+        for (String r : e.removedComponents()) all.put("!" + shortId(r), "{}");
+        boolean first = true;
+        for (Map.Entry<String, String> c : all.entrySet()) {
+            if (!first) sb.append(',');
+            first = false;
+            sb.append(c.getKey()).append('=').append(c.getValue());
+        }
+        return sb.append(']').toString();
+    }
+
+    private static String shortId(String id) { return id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id; }
+
+    @Override
+    public String getAsString() { return getAsComponentString(); }
+
+    // ------------------------------------------------------------------ 모험 모드 블록 목록(can_break·can_place_on)
+
+    /** 컴포넌트의 직접 지정 블록 키(태그·빈 술어는 건너뛴다). 없으면 null. */
+    private Set<com.destroystokyo.paper.Namespaced> adventureKeys(String id) {
+        String snbt = work.components().get(id);
+        if (snbt == null) return null;
+        Set<com.destroystokyo.paper.Namespaced> out = new java.util.LinkedHashSet<>();
+        for (Object p : NbtCompound.parse(snbt).getList("predicates").values()) {
+            if (!(p instanceof NbtCompound pc) || !pc.contains("blocks")) continue;
+            Object b = pc.get("blocks");
+            if (b instanceof String one) addKey(out, one);
+            else if (b instanceof NbtList l) for (Object o : l.values()) if (o instanceof String k) addKey(out, k);
+        }
+        return out;
+    }
+
+    private static void addKey(Set<com.destroystokyo.paper.Namespaced> out, String key) {
+        if (key.startsWith("#")) return;
+        org.bukkit.NamespacedKey k = org.bukkit.NamespacedKey.fromString(key);
+        if (k != null) out.add(k);
+    }
+
+    private void setAdventureKeys(String id, java.util.Collection<? extends com.destroystokyo.paper.Namespaced> keys, ItemFlag hide) {
+        if (keys == null || keys.isEmpty()) { work = unpatched(id); return; }
+        NbtList preds = new NbtList();
+        for (com.destroystokyo.paper.Namespaced k : keys) {
+            NbtCompound pc = new NbtCompound();
+            pc.putString("blocks", k.getNamespace() + ":" + k.getKey());
+            preds.add(pc);
+        }
+        NbtCompound c = new NbtCompound();
+        c.putList("predicates", preds);
+        c.putBoolean("show_in_tooltip", !flags.contains(hide));
+        work = work.withComponent(id, Snbt.write(c));
+    }
+
+    private static Set<org.bukkit.Material> materialsOf(Set<com.destroystokyo.paper.Namespaced> keys) {
+        Set<org.bukkit.Material> out = new java.util.HashSet<>();
+        if (keys != null) for (com.destroystokyo.paper.Namespaced k : keys) {
+            org.bukkit.Material m = org.bukkit.Material.matchMaterial(k.getNamespace() + ":" + k.getKey());
+            if (m != null) out.add(m);
+        }
+        return out;
+    }
+
+    private static Set<com.destroystokyo.paper.Namespaced> keysOf(Set<org.bukkit.Material> materials) {
+        Set<com.destroystokyo.paper.Namespaced> out = new java.util.LinkedHashSet<>();
+        if (materials != null) for (org.bukkit.Material m : materials) out.add(m.getKey());
+        return out;
+    }
+
+    @Override
+    public boolean hasDestroyableKeys() { Set<?> k = adventureKeys("minecraft:can_break"); return k != null && !k.isEmpty(); }
+
+    @Override
+    public Set<com.destroystokyo.paper.Namespaced> getDestroyableKeys() {
+        Set<com.destroystokyo.paper.Namespaced> k = adventureKeys("minecraft:can_break");
+        return k == null ? Set.of() : k;
+    }
+
+    @Override
+    public void setDestroyableKeys(java.util.Collection<com.destroystokyo.paper.Namespaced> keys) { setAdventureKeys("minecraft:can_break", keys, ItemFlag.HIDE_DESTROYS); }
+
+    @Override
+    public boolean hasPlaceableKeys() { Set<?> k = adventureKeys("minecraft:can_place_on"); return k != null && !k.isEmpty(); }
+
+    @Override
+    public Set<com.destroystokyo.paper.Namespaced> getPlaceableKeys() {
+        Set<com.destroystokyo.paper.Namespaced> k = adventureKeys("minecraft:can_place_on");
+        return k == null ? Set.of() : k;
+    }
+
+    @Override
+    public void setPlaceableKeys(java.util.Collection<com.destroystokyo.paper.Namespaced> keys) { setAdventureKeys("minecraft:can_place_on", keys, ItemFlag.HIDE_PLACED_ON); }
+
+    @Override
+    public Set<org.bukkit.Material> getCanDestroy() { return materialsOf(adventureKeys("minecraft:can_break")); }
+
+    @Override
+    public void setCanDestroy(Set<org.bukkit.Material> canDestroy) { setAdventureKeys("minecraft:can_break", keysOf(canDestroy), ItemFlag.HIDE_DESTROYS); }
+
+    @Override
+    public Set<org.bukkit.Material> getCanPlaceOn() { return materialsOf(adventureKeys("minecraft:can_place_on")); }
+
+    @Override
+    public void setCanPlaceOn(Set<org.bukkit.Material> canPlaceOn) { setAdventureKeys("minecraft:can_place_on", keysOf(canPlaceOn), ItemFlag.HIDE_PLACED_ON); }
+
     // ------------------------------------------------------------------ Damageable·Repairable
 
     @Override
@@ -647,7 +780,33 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
     public int getDamage() { return work.damage(); }
 
     @Override
-    public void setDamage(int damage) { work = work.with(ItemComponents.DAMAGE, damage); }
+    public void setDamage(int damage) {
+        // 0 은 종류 기본값이라 타입 있는 쓰기가 칸을 떼어 버린다 — Paper 메타는 0 으로 정했다는 사실을 들고 다니므로 칸을 직접 둔다
+        work = damage == 0 ? work.withComponent("minecraft:damage", "0") : work.with(ItemComponents.DAMAGE, damage);
+    }
+
+    /** Paper: damage 칸이 정해졌는가(0 으로 정했어도 참). */
+    @Override
+    public boolean hasDamageValue() { return patched("minecraft:damage"); }
+
+    /** Paper: 칸을 비워 종류 기본값(0)으로 되돌린다. */
+    @Override
+    public void resetDamage() { work = unpatched("minecraft:damage"); }
+
+    @Override
+    public boolean hasMaxDamage() { return patched("minecraft:max_damage"); }
+
+    @Override
+    public int getMaxDamage() {
+        if (!hasMaxDamage()) throw new IllegalStateException("We don't have max_damage! Check hasMaxDamage first!");
+        return work.get(ItemComponents.MAX_DAMAGE);
+    }
+
+    @Override
+    public void setMaxDamage(Integer maxDamage) {
+        if (maxDamage != null && maxDamage <= 0) throw new IllegalArgumentException("max_damage must be > 0");
+        work = maxDamage == null ? unpatched("minecraft:max_damage") : work.with(ItemComponents.MAX_DAMAGE, maxDamage);
+    }
 
     @Override
     public boolean hasRepairCost() { return getRepairCost() > 0; }

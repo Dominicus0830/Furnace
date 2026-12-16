@@ -155,6 +155,38 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
 
     boolean removeAttributeModifier(org.bukkit.attribute.Attribute attribute, org.bukkit.attribute.AttributeModifier modifier);
 
+    /** 컴포넌트 문자열 {@code [키=값,…]}. */
+    String getAsComponentString();
+
+    @Deprecated
+    String getAsString();
+
+    // ---- 모험 모드 블록 목록(can_break·can_place_on)
+
+    boolean hasDestroyableKeys();
+
+    Set<com.destroystokyo.paper.Namespaced> getDestroyableKeys();
+
+    void setDestroyableKeys(java.util.Collection<com.destroystokyo.paper.Namespaced> canDestroy);
+
+    boolean hasPlaceableKeys();
+
+    Set<com.destroystokyo.paper.Namespaced> getPlaceableKeys();
+
+    void setPlaceableKeys(java.util.Collection<com.destroystokyo.paper.Namespaced> canPlaceOn);
+
+    @Deprecated
+    Set<org.bukkit.Material> getCanDestroy();
+
+    @Deprecated
+    void setCanDestroy(Set<org.bukkit.Material> canDestroy);
+
+    @Deprecated
+    Set<org.bukkit.Material> getCanPlaceOn();
+
+    @Deprecated
+    void setCanPlaceOn(Set<org.bukkit.Material> canPlaceOn);
+
     @Deprecated
     void setVersion(int version);
 
