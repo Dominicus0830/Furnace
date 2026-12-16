@@ -1630,7 +1630,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     /** 몸에 박힌 화살 수(LivingEntity.DATA_ARROW_COUNT 12). 20 × (30 − 수) 틱마다 하나씩 빠진다. */
-    private int arrowCount, removeArrowTime, sentArrowCount;
+    private volatile int arrowCount, removeArrowTime;
+    private int sentArrowCount;
+    /** 몸에 박힌 벌침 수(LivingEntity.DATA_STINGER_COUNT 13). 화살과 같은 식으로 빠진다. */
+    private volatile int stingerCount, removeStingerTime;
+    private int sentStingerCount;
     /** 클라이언트가 아는 DATA_TICKS_FROZEN(얼음 화면·하트, 다른 사람에게는 떨림) — region 스레드 전용. */
     private int sentTicksFrozen;
 
@@ -1642,11 +1646,27 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public void setArrowCount(int n) { arrowCount = n; }
 
+    public int removeArrowTime() { return removeArrowTime; }
+
+    public void setRemoveArrowTime(int ticks) { removeArrowTime = ticks; }
+
+    public int stingerCount() { return stingerCount; }
+
+    public void setStingerCount(int n) { stingerCount = n; }
+
+    public int removeStingerTime() { return removeStingerTime; }
+
+    public void setRemoveStingerTime(int ticks) { removeStingerTime = ticks; }
+
     /** LivingEntity.tick 의 화살 제거(region 이 syncLivingFlags 앞에서 매 틱). */
     public void tickArrowCount() {
         if (arrowCount > 0) {
             if (removeArrowTime <= 0) removeArrowTime = 20 * (30 - arrowCount);
             if (--removeArrowTime <= 0) arrowCount--;
+        }
+        if (stingerCount > 0) {   // 바닐라 LivingEntity.tick: 벌침도 20 × (30 − 수) 틱마다 하나씩
+            if (removeStingerTime <= 0) removeStingerTime = 20 * (30 - stingerCount);
+            if (--removeStingerTime <= 0) stingerCount--;
         }
     }
 
@@ -1736,6 +1756,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
             sentSharedFlags = 0; sentPose = 0; sentLivingFlags = 0; sentSleepingPos = null; sentSkinParts = 0; sentMainArm = 1; sentShoulderLeft = null; sentShoulderRight = null;
             sentEffectParticles = java.util.List.of(); sentEffectAmbient = false;
             sentArrowCount = 0; arrowCount = 0; removeArrowTime = 0;
+            sentStingerCount = 0; stingerCount = 0; removeStingerTime = 0;
             sentTicksFrozen = 0;
         }
         byte shared = sharedFlags(), f = livingFlags();
@@ -1754,6 +1775,8 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (amb != sentEffectAmbient) items.add(effectAmbientItem(amb));
         int arrows = arrowCount;
         if (arrows != sentArrowCount) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, arrows));
+        int stingers = stingerCount;
+        if (stingers != sentStingerCount) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, stingers));
         var sp = sleepingPos;
         if (!java.util.Objects.equals(sp, sentSleepingPos)) items.add(sleepingPosItem(sp));
         byte skin = skinParts, arm = mainArm;
@@ -1772,6 +1795,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         sentEffectParticles = ep;
         sentEffectAmbient = amb;
         sentArrowCount = arrows;
+        sentStingerCount = stingers;
         sentTicksFrozen = frozen;
         sentSleepingPos = sp;
         sentSkinParts = skin;
@@ -2069,6 +2093,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (!sentEffectParticles.isEmpty()) items.add(effectParticlesItem(sentEffectParticles));
         if (sentEffectAmbient) items.add(effectAmbientItem(true));
         if (sentArrowCount != 0) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, sentArrowCount));
+        if (sentStingerCount != 0) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, sentStingerCount));
         if (sentSleepingPos != null) items.add(sleepingPosItem(sentSleepingPos));
         if (sentSkinParts != 0) items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, sentSkinParts));
         if (sentMainArm != 1) items.add(flagItem(DATA_PLAYER_MAIN_HAND, sentMainArm));
@@ -2101,7 +2126,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, arrowCount));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT,
-                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, stingerCount));
         items.add(sleepingPosItem(sleepingPos));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.PLAYER_ABSORPTION,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, vitals.absorption()));
