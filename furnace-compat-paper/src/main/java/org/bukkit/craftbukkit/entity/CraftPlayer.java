@@ -1359,11 +1359,10 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     /** 바닐라 EquipmentSlot 상수 이름. */
     private static String vanillaSlot(org.bukkit.inventory.EquipmentSlot slot) {
-        return switch (slot) {
-            case HAND -> "MAINHAND";
-            case OFF_HAND -> "OFFHAND";
-            default -> slot.name();
-        };
+        // enum switch 는 합성 클래스 CraftPlayer$1 을 만들어 Paper 의 $1(BorderChangeListener)과 이름이 겹친다 — if 로 쓴다
+        if (slot == org.bukkit.inventory.EquipmentSlot.HAND) return "MAINHAND";
+        if (slot == org.bukkit.inventory.EquipmentSlot.OFF_HAND) return "OFFHAND";
+        return slot.name();
     }
 
     @Override
