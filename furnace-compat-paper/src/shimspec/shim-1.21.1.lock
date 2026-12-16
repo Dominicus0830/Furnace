@@ -210,7 +210,9 @@ C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper
 C	net/minecraft/server/dedicated/DedicatedPlayerList	33	net/minecraft/server/players/PlayerList	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedServer	33	net/minecraft/server/MinecraftServer	net/minecraft/server/ServerInterface	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ChunkHolder	33	net/minecraft/server/level/GenerationChunkHolder	-	-	-	paper-server-1.21.1
+F	net/minecraft/server/level/ChunkHolder	playerProvider	Lnet/minecraft/server/level/ChunkHolder$PlayerProvider;	17	-
 C	net/minecraft/server/level/ChunkHolder$PlayerProvider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+M	net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;	1025	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;
 C	net/minecraft/server/level/ChunkMap	33	net/minecraft/world/level/chunk/storage/ChunkStorage	net/minecraft/server/level/ChunkHolder$PlayerProvider,net/minecraft/server/level/GeneratingChunkMap	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ChunkResult	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/server/level/ClientInformation	65585	java/lang/Record	-	-	-	paper-server-1.21.1
@@ -2779,6 +2781,8 @@ C	net/minecraft/world/level/chunk/status/ChunkDependencies	49	java/lang/Object	-
 C	net/minecraft/world/level/chunk/status/ChunkStatus	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/chunk/status/ChunkStep	49	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/chunk/storage/ChunkIOErrorReporter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/chunk/storage/ChunkSerializer	33	java/lang/Object	-	-	-	paper-server-1.21.1
+M	net/minecraft/world/level/chunk/storage/ChunkSerializer	write	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkAccess;)Lnet/minecraft/nbt/CompoundTag;	9	-
 C	net/minecraft/world/level/chunk/storage/ChunkStorage	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/chunk/storage/ChunkStorage	close	()V	1	-
 C	net/minecraft/world/level/chunk/storage/RegionFile	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.21.1
@@ -3234,7 +3238,6 @@ H	net/minecraft/server/ServerInterface	getServerIp	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getServerName	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getServerPort	()I	1025	-
 H	net/minecraft/server/ServerInterface	runCommand	(Ljava/lang/String;)Ljava/lang/String;	1025	-
-H	net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;	1025	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;
 H	net/minecraft/server/level/GeneratingChunkMap	acquireGeneration	(J)Lnet/minecraft/server/level/GenerationChunkHolder;	1025	-
 H	net/minecraft/server/level/GeneratingChunkMap	releaseGeneration	(Lnet/minecraft/server/level/GenerationChunkHolder;)V	1025	-
 H	net/minecraft/server/level/GeneratingChunkMap	runGenerationTasks	()V	1025	-
