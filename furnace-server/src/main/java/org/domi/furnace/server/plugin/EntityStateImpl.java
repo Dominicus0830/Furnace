@@ -842,6 +842,28 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setTridentDealtDamage(boolean v) { if (writable()) trident().setDealtDamage(v); }
 
+        @Override public java.util.UUID projectileOwner() { check(); return p.ownerUuid(); }
+
+        @Override
+        public void setProjectileOwner(java.util.UUID owner) {
+            if (!writable() || owner == null) return;
+            if (p.level().getTargetableByUuid(owner) instanceof org.domi.furnace.server.entity.Targetable t) p.setOwner(t);
+        }
+
+        @Override
+        public void setArrowOwner(java.util.UUID owner, boolean resetPickup) {
+            if (!writable() || owner == null) return;
+            if (p.level().getTargetableByUuid(owner) instanceof org.domi.furnace.server.entity.Targetable t) arrow().setOwner(t, resetPickup);
+        }
+
+        @Override public boolean projectileLeftOwner() { check(); return p.leftOwner; }
+
+        @Override public void setProjectileLeftOwner(boolean v) { if (writable()) p.leftOwner = v; }
+
+        @Override public boolean projectileHasBeenShot() { check(); return p.hasBeenShot; }
+
+        @Override public void setProjectileHasBeenShot(boolean v) { if (writable()) p.hasBeenShot = v; }
+
         private org.domi.furnace.server.entity.ThrowableProjectile throwable() {
             if (!(p instanceof org.domi.furnace.server.entity.ThrowableProjectile x)) throw new IllegalStateException(p.type().name() + " is not a throwable projectile");
             return x;

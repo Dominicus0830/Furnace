@@ -247,4 +247,37 @@ class BukkitEntityProjectileMembersTest {
             owner(() -> { for (Entity e : new Entity[] {horse, skeleton, donkey, llama, llama2}) e.remove(); return null; });
         }
     }
+
+    @Test
+    void projectileOwnerWrites() {
+        Arrow arrow = spawn(EntityType.ARROW);
+        Fireball fireball = spawn(EntityType.FIREBALL);
+        try {
+            owner(() -> {
+                Player p = Bukkit.getPlayer("ProjA");
+                assertNull(arrow.getShooter());
+                arrow.setShooter(p, true);
+                assertEquals(p.getUniqueId(), arrow.getOwnerUniqueId());
+                assertEquals(p.getUniqueId(), ((Entity) arrow.getShooter()).getUniqueId());
+                assertEquals(AbstractArrow.PickupStatus.ALLOWED, arrow.getPickupStatus());
+                arrow.setPickupStatus(AbstractArrow.PickupStatus.CREATIVE_ONLY);
+                arrow.setShooter(p, false);
+                assertEquals(AbstractArrow.PickupStatus.CREATIVE_ONLY, arrow.getPickupStatus());
+                arrow.setShooter(p, true);
+                assertEquals(AbstractArrow.PickupStatus.ALLOWED, arrow.getPickupStatus());
+
+                assertFalse(fireball.hasLeftShooter());
+                fireball.setHasLeftShooter(true);
+                assertTrue(fireball.hasLeftShooter());
+                assertFalse(fireball.hasBeenShot());
+                fireball.setHasBeenShot(true);
+                assertTrue(fireball.hasBeenShot());
+                fireball.setShooter(p);
+                assertEquals(p.getUniqueId(), fireball.getOwnerUniqueId());
+                return null;
+            });
+        } finally {
+            owner(() -> { arrow.remove(); fireball.remove(); return null; });
+        }
+    }
 }

@@ -15,6 +15,10 @@ public abstract class AbstractProjectile extends CraftEntity implements Projecti
 
     @Override
     public UUID getOwnerUniqueId() {
+        if (org.domi.furnace.compat.paper.EntityStates.live(furnaceHandle())) {
+            UUID live = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), PS, org.domi.furnace.api.entity.ProjectileState::projectileOwner, null, "Projectile#getOwnerUniqueId");
+            if (live != null) return live;
+        }
         Optional<CauseEntry> shoot = furnaceHandle().origin().first(e -> CauseEntry.SHOOT.equals(e.action()) && e.uuid() != null);
         return shoot.map(CauseEntry::uuid).orElse(null);
     }
@@ -36,20 +40,22 @@ public abstract class AbstractProjectile extends CraftEntity implements Projecti
         return Compat.entityByUuid(world, id) instanceof ProjectileSource s ? s : null;
     }
 
-    @Override
-    public void setShooter(ProjectileSource source) { throw new UnsupportedFeature("Projectile#setShooter", "the Furnace handle has no way yet to change the owner of a projectile"); }
+    private static final Class<org.domi.furnace.api.entity.ProjectileState> PS = org.domi.furnace.api.entity.ProjectileState.class;
 
+    /** Paper: 엔티티면 그 엔티티를 주인으로, 아니면 바닐라 setOwner(null) 처럼 주인을 그대로 둔다. */
     @Override
-    public boolean hasLeftShooter() { throw new UnsupportedFeature("Projectile#hasLeftShooter", "the Furnace handle does not report whether the projectile has left its shooter"); }
+    public void setShooter(ProjectileSource source) {
+        UUID id = source instanceof org.bukkit.entity.Entity e ? e.getUniqueId() : null;
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), PS, s -> s.setProjectileOwner(id), "Projectile#setShooter");
+    }
 
-    @Override
-    public void setHasLeftShooter(boolean leftShooter) { throw new UnsupportedFeature("Projectile#setHasLeftShooter", "the Furnace handle has no way to write this yet"); }
+    @Override public boolean hasLeftShooter() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), PS, org.domi.furnace.api.entity.ProjectileState::projectileLeftOwner, false, "Projectile#hasLeftShooter"); }
 
-    @Override
-    public boolean hasBeenShot() { throw new UnsupportedFeature("Projectile#hasBeenShot", "the Furnace handle does not report whether it has been shot"); }
+    @Override public void setHasLeftShooter(boolean leftShooter) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), PS, s -> s.setProjectileLeftOwner(leftShooter), "Projectile#setHasLeftShooter"); }
 
-    @Override
-    public void setHasBeenShot(boolean beenShot) { throw new UnsupportedFeature("Projectile#setHasBeenShot", "the Furnace handle has no way to write this yet"); }
+    @Override public boolean hasBeenShot() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), PS, org.domi.furnace.api.entity.ProjectileState::projectileHasBeenShot, false, "Projectile#hasBeenShot"); }
+
+    @Override public void setHasBeenShot(boolean beenShot) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), PS, s -> s.setProjectileHasBeenShot(beenShot), "Projectile#setHasBeenShot"); }
 
     @Override
     public boolean canHitEntity(org.bukkit.entity.Entity entity) {

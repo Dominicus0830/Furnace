@@ -103,6 +103,7 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
 
     @Override
     public void setShooter(org.bukkit.projectiles.ProjectileSource source, boolean resetPickup) {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("AbstractArrow#setShooter", "the Furnace handle has no way yet to change the owner of a projectile");
+        java.util.UUID id = source instanceof org.bukkit.entity.Entity e ? e.getUniqueId() : null;
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowOwner(id, resetPickup), "AbstractArrow#setShooter");
     }
 }
