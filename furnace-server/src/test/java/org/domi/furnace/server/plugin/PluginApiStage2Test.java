@@ -348,6 +348,33 @@ class PluginApiStage2Test {
     }
 
     @Test
+    void horseContainerSlotsFollowTheHorseInventoryMenu() throws Exception {
+        Object[] made = at(C00, r -> {
+            var level = r.level();
+            org.domi.furnace.server.entity.Horse horse = new org.domi.furnace.server.entity.Horse(level, level.nextEntityId());
+            horse.moveTo(14, -59, 14, 0, 0);
+            level.addFreshEntity(horse);
+            return new Object[] {EntityHandle.of(host, horse), horse};
+        });
+        var inv = await(((EntityHandle) made[0]).container()).orElseThrow();
+        assertEquals(2, inv.size(), "안장 + 몸통 갑옷");
+        var horse = (org.domi.furnace.server.entity.Horse) made[1];
+        var set = inv.set(0, new org.domi.furnace.api.item.ItemStack("minecraft:saddle", 1));
+        var setArmor = inv.set(1, new org.domi.furnace.api.item.ItemStack("minecraft:iron_horse_armor", 1));
+        tick(C00, 1);
+        await(set);
+        await(setArmor);
+        assertTrue(this.<Boolean>at(C00, r -> horse.isSaddled()), "칸을 쓰면 안장 상태가 맞춰진다");
+        var armor = inv.get(1);
+        var saddle = inv.get(0);
+        var outside = inv.get(2);
+        tick(C00, 1);
+        assertEquals("minecraft:iron_horse_armor", await(armor).type());
+        assertEquals("minecraft:saddle", await(saddle).type());
+        assertThrows(ExecutionException.class, () -> outside.get(30, TimeUnit.SECONDS));
+    }
+
+    @Test
     void entityContainerAndVillagerInventoryAndTrades() throws Exception {
         Object[] made = at(C00, r -> {
             var level = r.level();

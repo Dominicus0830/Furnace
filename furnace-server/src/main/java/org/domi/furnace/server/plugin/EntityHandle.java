@@ -94,6 +94,9 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         } else if (e instanceof InventoryCarrier ic) {
             containerType = type;
             containerSize = ic.getInventory().size();
+        } else if (e instanceof org.domi.furnace.server.entity.AbstractHorse h) {
+            containerType = type;
+            containerSize = 1 + h.getInventorySize();   // 0 안장, 1 몸통 갑옷, 2.. 상자 칸(바닐라 HorseInventoryMenu 칸 차례)
         } else {
             containerType = null;
             containerSize = 0;
@@ -534,6 +537,15 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
                 public org.domi.furnace.server.entity.ItemStack get(int slot) { return inv.get(slot); }
 
                 public void set(int slot, org.domi.furnace.server.entity.ItemStack s) { inv.set(slot, s); }
+            };
+        }
+        if (e instanceof org.domi.furnace.server.entity.AbstractHorse h) {
+            return new OwnedInventory.Slots() {
+                public int size() { return 1 + h.getInventorySize(); }
+
+                public org.domi.furnace.server.entity.ItemStack get(int slot) { return h.containerSlot(slot); }
+
+                public void set(int slot, org.domi.furnace.server.entity.ItemStack s) { h.setContainerSlot(slot, s); }
             };
         }
         throw new IllegalStateException("entity without slots: " + e.type().name());

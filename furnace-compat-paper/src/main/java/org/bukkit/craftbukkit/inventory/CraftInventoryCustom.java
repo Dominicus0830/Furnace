@@ -35,6 +35,14 @@ public class CraftInventoryCustom extends CraftInventory {
         this.title = title;
     }
 
+    private volatile int maxStack = 64;
+
+    @Override
+    public int getMaxStackSize() { return maxStack; }
+
+    @Override
+    public void setMaxStackSize(int size) { maxStack = size; }
+
     /** Bukkit.createInventory(owner, size, title): 9..54 의 9 배수. */
     public static CraftInventoryCustom chest(InventoryHolder owner, int size, String title) {
         if (size < 9 || size > 54 || size % 9 != 0) {

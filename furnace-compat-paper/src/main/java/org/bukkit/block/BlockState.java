@@ -43,4 +43,31 @@ public interface BlockState {
     boolean update(boolean force, boolean applyPhysics);
 
     boolean isPlaced();
+
+    /** 지금 스냅숏의 사본(같은 자리·같은 값, 고쳐도 서로 닿지 않는다). */
+    BlockState copy();
+
+    /** 사본을 location 에 놓인 상태로 만든다(world 가 null 이면 놓이지 않은 상태). */
+    BlockState copy(Location location);
+
+    @Deprecated
+    org.bukkit.material.MaterialData getData();
+
+    @Deprecated
+    void setData(org.bukkit.material.MaterialData data);
+
+    @Deprecated
+    byte getRawData();
+
+    @Deprecated
+    void setRawData(byte data);
+
+    /** 놓인 블록의 빛 세기(놓이지 않았으면 IllegalStateException). */
+    byte getLightLevel();
+
+    /** 충돌 상자가 있는가. */
+    boolean isCollidable();
+
+    /** 이 스냅숏이 놓인 칸의 드롭(놓이지 않았으면 IllegalStateException). */
+    java.util.Collection<org.bukkit.inventory.ItemStack> getDrops(org.bukkit.inventory.ItemStack tool, org.bukkit.entity.Entity entity);
 }
