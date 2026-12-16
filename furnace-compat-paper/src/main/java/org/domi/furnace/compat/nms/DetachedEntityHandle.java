@@ -355,9 +355,11 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         String lvk = "LivingValues#";
         for (String n : new String[] {"air", "maxAir", "noDamageTicks", "maxNoDamageTicks", "lastDamage", "killer", "gliding", "swimming", "sleeping", "climbing", "jumping",
                 "canPickupItems", "canBreatheUnderwater", "shieldBlockingDelay", "usingItem", "blocking",
-                "arrowCount", "removeArrowTime", "stingerCount", "removeStingerTime"}) POLICY.put(lvk + n, Policy.READ);
+                "arrowCount", "removeArrowTime", "stingerCount", "removeStingerTime",
+                "noActionTime", "bodyYaw", "forwardsMovement", "sidewaysMovement", "upwardsMovement", "riptiding", "usingHand", "useItemRemaining", "useItemDuration"}) POLICY.put(lvk + n, Policy.READ);
         for (String n : new String[] {"setAir", "setMaxAir", "setNoDamageTicks", "setMaxNoDamageTicks", "setLastDamage", "setKiller", "setGliding", "setSwimming", "setJumping",
-                "setCanPickupItems", "setShieldBlockingDelay", "setArrowCount", "setRemoveArrowTime", "setStingerCount", "setRemoveStingerTime"}) POLICY.put(lvk + n, Policy.WRITE);
+                "setCanPickupItems", "setShieldBlockingDelay", "setArrowCount", "setRemoveArrowTime", "setStingerCount", "setRemoveStingerTime",
+                "setNoActionTime", "setBodyYaw", "setRiptiding", "setUseItemRemaining", "startUsingItem", "stopUsingItem", "completeUsingItem"}) POLICY.put(lvk + n, Policy.WRITE);
         for (String n : new String[] {"passengers", "vehicle"}) POLICY.put(es + n, Policy.LINKS);
         for (String n : new String[] {"addPassenger", "removePassenger", "ejectPassengers", "leaveVehicle"}) POLICY.put(es + n, Policy.RIDE);
         for (String n : new String[] {"health", "maxHealth", "tamed", "effects", "effect", "isCollidable", "attribute", "attributes", "removeWhenFarAway",

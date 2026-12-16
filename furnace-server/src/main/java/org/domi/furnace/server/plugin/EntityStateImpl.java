@@ -509,6 +509,38 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public void setShieldBlockingDelay(int ticks) { if (writable()) le.shieldBlockingDelay = ticks; }
 
+        @Override public int noActionTime() { check(); return le.getNoActionTime(); }
+
+        @Override public void setNoActionTime(int ticks) { if (writable()) le.setNoActionTime(ticks); }
+
+        @Override public float bodyYaw() { check(); return le.yBodyRot(); }
+
+        @Override public void setBodyYaw(float yaw) { if (writable()) le.setYBodyRot(yaw); }
+
+        @Override public float forwardsMovement() { check(); return le.getZza(); }
+
+        @Override public float sidewaysMovement() { check(); return le.getXxa(); }
+
+        @Override public float upwardsMovement() { check(); return le.getYya(); }
+
+        @Override public boolean riptiding() { check(); return le.isAutoSpinAttackFlag(); }
+
+        @Override public void setRiptiding(boolean riptiding) { if (writable()) le.setAutoSpinAttackFlag(riptiding); }
+
+        @Override public int usingHand() { check(); return le.usedHandOrNone(); }
+
+        @Override public int useItemRemaining() { check(); return le.useItemRemaining; }
+
+        @Override public void setUseItemRemaining(int ticks) { if (writable()) le.useItemRemaining = ticks; }
+
+        @Override public int useItemDuration() { check(); return le.useItemDuration(); }
+
+        @Override public void startUsingItem(int hand) { if (writable()) le.startUsingItem(hand); }
+
+        @Override public void stopUsingItem() { if (writable()) le.stopUsingItem(); }
+
+        @Override public void completeUsingItem() { if (writable()) le.completeUsingActiveItem(); }
+
         @Override public int arrowCount() { check(); return le.getArrowCount(); }
 
         @Override public void setArrowCount(int count) { if (writable()) le.setArrowCount(count); }
