@@ -25,7 +25,7 @@ public final class FishingRods {
     public static boolean use(ChunkLevel level, BlockActor actor, Player p, int hand) {
         ItemStack stack = actor.itemInHand(hand);
         if (p.fishing != null) {
-            int dmg = p.fishing.retrieve(stack);
+            int dmg = p.fishing.retrieve(stack, hand);
             BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), dmg);
             level.playSound(null, p.x(), p.y(), p.z(), "entity.fishing_bobber.retrieve", "neutral", 1.0F,
                     0.4F / (level.random().nextFloat() * 0.4F + 0.8F));
@@ -34,7 +34,7 @@ public final class FishingRods {
             level.playSound(null, p.x(), p.y(), p.z(), "entity.fishing_bobber.throw", "neutral", 0.5F,
                     0.4F / (level.random().nextFloat() * 0.4F + 0.8F));
             var hook = new FishingHook(p, level, level.nextEntityId(), luck(stack), lureSpeed(stack));
-            if (level.gameEvents().playerFish(p, hook, null, null, org.domi.furnace.server.plugin.GameEvents.FISH_FISHING, 0) < 0) {   // 플러그인 PlayerFishEvent(FISHING) 취소
+            if (level.gameEvents().playerFish(p, hook, null, null, org.domi.furnace.server.plugin.GameEvents.FISH_FISHING, 0, hand) < 0) {   // 플러그인 PlayerFishEvent(FISHING) 취소
                 p.fishing = null;
                 return false;
             }

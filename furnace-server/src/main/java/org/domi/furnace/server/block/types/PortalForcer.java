@@ -57,7 +57,7 @@ public final class PortalForcer {
     }
 
     /** createPortal: 지옥문(2×3 안, 흑요석 틀)을 만든다. 보더 밖이라 못 만들면 null. */
-    public static BlockUtil.FoundRectangle createPortal(ChunkLevel level, Pos pos, int axis) {
+    public static BlockUtil.FoundRectangle createPortal(ChunkLevel level, Pos pos, int axis, Object entity) {
         int dir = axis == Dir.AXIS_X ? Dir.EAST : Dir.SOUTH;   // Direction.get(POSITIVE, axis)
         double bestD = -1.0;
         Pos best = null;
@@ -96,6 +96,8 @@ public final class PortalForcer {
             bestD = fallbackD;
         }
         int obsidian = B.defaultState("minecraft:obsidian"), air = B.defaultState("minecraft:air");
+        // Paper 는 BlockStateListPopulator 에 모아 PortalCreateEvent(NETHER_PAIR)를 부른 뒤 한꺼번에 적용한다(같은 칸을 다시 놓으면 처음 자리에서 값만 바뀐다)
+        var changes = new java.util.LinkedHashMap<Pos, int[]>();
         if (bestD == -1.0) {
             int lo = Math.max(minY - -1, 70), hi = maxY - 9;
             if (hi < lo) return null;
@@ -106,20 +108,25 @@ public final class PortalForcer {
                 for (int j = 0; j < 2; j++) {
                     for (int k = -1; k < 3; k++) {
                         int state = k < 0 ? obsidian : air;
-                        level.setBlock(best.offset(j * sx + i * Dir.DX[cw], k, j * sz + i * Dir.DZ[cw]), state, 3);
+                        changes.put(best.offset(j * sx + i * Dir.DX[cw], k, j * sz + i * Dir.DZ[cw]), new int[] {state, 3});
                     }
                 }
             }
         }
         for (int i = -1; i < 3; i++) {
             for (int j = -1; j < 4; j++) {
-                if (i == -1 || i == 2 || j == -1 || j == 3) level.setBlock(best.offset(i * sx, j, i * sz), obsidian, 3);
+                if (i == -1 || i == 2 || j == -1 || j == 3) changes.put(best.offset(i * sx, j, i * sz), new int[] {obsidian, 3});
             }
         }
         int portal = AXIS.with(B.defaultState("minecraft:nether_portal"), Dir.axisName(axis));
         for (int i = 0; i < 2; i++) {
-            for (int j = 0; j < 3; j++) level.setBlock(best.offset(i * sx, j, i * sz), portal, 18);
+            for (int j = 0; j < 3; j++) changes.put(best.offset(i * sx, j, i * sz), new int[] {portal, 18});
         }
+        var listed = new java.util.ArrayList<org.domi.furnace.server.plugin.GameEvents.PortalBlock>(changes.size());
+        changes.forEach((p, v) -> listed.add(new org.domi.furnace.server.plugin.GameEvents.PortalBlock(p, v[0])));
+        // 플러그인 PortalCreateEvent(NETHER_PAIR) 취소: 아무것도 만들지 않고 실패(바닐라의 "지옥문을 못 만들었다" 길)
+        if (!level.gameEvents().portalCreate(level.dimension(), listed, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER_PAIR, entity)) return null;
+        changes.forEach((p, v) -> level.setBlock(p, v[0], v[1]));
         return new BlockUtil.FoundRectangle(best, 2, 3);
     }
 
