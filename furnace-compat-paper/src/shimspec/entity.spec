@@ -189,6 +189,7 @@ class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   bobOffs:F => server read=owner
   pickupDelay:I => server read=owner write
+  despawnRate:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   target:Ljava/util/UUID; => server read=owner write
 # 담는 탈것(상자 배·상자/깔때기 수레): 손 shim Clearable 의 추상 메서드를 바닐라처럼 이 둘이 갖는다

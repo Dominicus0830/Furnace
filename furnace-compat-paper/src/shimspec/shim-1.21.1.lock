@@ -1470,6 +1470,7 @@ M	net/minecraft/world/entity/item/FallingBlockEntity	<init>	(Lnet/minecraft/worl
 C	net/minecraft/world/entity/item/ItemEntity	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/item/ItemEntity	age	I	1	-
 F	net/minecraft/world/entity/item/ItemEntity	bobOffs	F	17	-
+F	net/minecraft/world/entity/item/ItemEntity	despawnRate	I	2	-
 F	net/minecraft/world/entity/item/ItemEntity	health	I	1	-
 F	net/minecraft/world/entity/item/ItemEntity	pickupDelay	I	1	-
 F	net/minecraft/world/entity/item/ItemEntity	target	Ljava/util/UUID;	1	-

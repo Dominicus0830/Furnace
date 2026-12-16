@@ -21,6 +21,12 @@ public final class ItemEntity extends Entity {
     private static final int LIFETIME = 6000, INFINITE_PICKUP_DELAY = 32767, INFINITE_LIFETIME = -32768;
 
     private int age;
+    /** Paper {@code ItemEntity.despawnRate}(spigot item-despawn-rate, 기본 6000): 사라지는 나이. */
+    private int despawnRate = -1;   // Paper 생성자 값. setItem 이 곧바로 설정(생성자·적재 모두 setItem 을 지난다)
+
+    /** spigot item-despawn-rate(기본 6000). 월드별 설정이 생기면 여기서 읽는다. */
+    private int itemDespawnRate() { return LIFETIME; }
+
     private int pickupDelay;
     private int health = 5;
     private UUID thrower;
@@ -58,6 +64,7 @@ public final class ItemEntity extends Entity {
 
     public void setItem(ItemStack stack) {
         entityData.set(DATA_ITEM, stack);
+        despawnRate = itemDespawnRate();   // Paper setItem: alt-item-despawn-rate 설정이 없으면 spigot item-despawn-rate
         if (org.domi.furnace.server.item.ProfileFill.needsFill(stack)) org.domi.furnace.server.item.ProfileFill.onStore(stack, this::fillProfile);
     }
 
@@ -139,7 +146,7 @@ public final class ItemEntity extends Entity {
         hasImpulse |= updateInWaterStateAndDoFluidPushing();
         double ddx = vx() - pvx, ddy = vy() - pvy, ddz = vz() - pvz;
         if (ddx * ddx + ddy * ddy + ddz * ddz > 0.01) hasImpulse = true;
-        if (age >= LIFETIME) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+        if (age >= despawnRate) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     /** Spigot·Paper ItemEntity.inactiveTick: 줍기 지연·나이만 세고 다 되면 사라진다. */
@@ -147,7 +154,7 @@ public final class ItemEntity extends Entity {
     public void inactiveTick() {
         if (pickupDelay > 0 && pickupDelay != INFINITE_PICKUP_DELAY) pickupDelay--;
         if (age != INFINITE_LIFETIME) age++;
-        if (age >= LIFETIME) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+        if (age >= despawnRate) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     private void setUnderwaterMovement() {
@@ -180,7 +187,7 @@ public final class ItemEntity extends Entity {
 
     private boolean isMergable() {
         ItemStack s = getItem();
-        return isAlive() && pickupDelay != INFINITE_PICKUP_DELAY && age != INFINITE_LIFETIME && age < LIFETIME && s.count() < ItemStackCodecs.maxStackSize(s);
+        return isAlive() && pickupDelay != INFINITE_PICKUP_DELAY && age != INFINITE_LIFETIME && age < despawnRate && s.count() < ItemStackCodecs.maxStackSize(s);
     }
 
     private void tryToMerge(ItemEntity other) {
@@ -282,7 +289,7 @@ public final class ItemEntity extends Entity {
 
     public void makeFakeItem() {
         setNeverPickUp();
-        age = LIFETIME - 1;
+        age = despawnRate - 1;
     }
 
     public int age() { return age; }
