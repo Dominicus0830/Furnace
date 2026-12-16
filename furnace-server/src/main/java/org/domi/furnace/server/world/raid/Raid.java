@@ -232,6 +232,9 @@ public final class Raid {
 
     public Set<UUID> heroesOfTheVillage() { return heroesOfTheVillage; }
 
+    /** 바닐라 totalHealth(보스바 분모 — 지금 파도가 들어올 때 체력 합). */
+    public float totalHealth() { return totalHealth; }
+
     // ------------------------------------------------------------------ 파도
 
     private boolean isFinalWave() { return groupsSpawned == numGroups; }

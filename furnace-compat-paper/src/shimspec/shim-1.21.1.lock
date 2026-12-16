@@ -91,6 +91,13 @@ Q	net/minecraft/core/component/DataComponentMap
 M	net/minecraft/core/component/DataComponentMap	get	(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object;	1025	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<+TT;>;)TT;
 M	net/minecraft/core/component/DataComponentMap	iterator	()Ljava/util/Iterator;	1	-
 M	net/minecraft/core/component/DataComponentMap	keySet	()Ljava/util/Set;	1025	()Ljava/util/Set<Lnet/minecraft/core/component/DataComponentType<*>;>;
+C	net/minecraft/data/worldgen/BootstrapContext	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/data/worldgen/BootstrapContext
+M	net/minecraft/data/worldgen/BootstrapContext	lookup	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/HolderGetter;	1025	<S:Ljava/lang/Object;>(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<+TS;>;>;)Lnet/minecraft/core/HolderGetter<TS;>;
+M	net/minecraft/data/worldgen/BootstrapContext	register	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;	1025	(Lnet/minecraft/resources/ResourceKey<TT;>;TT;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference<TT;>;
+C	net/minecraft/data/worldgen/NoiseData	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/data/worldgen/NoiseData
+M	net/minecraft/data/worldgen/NoiseData	bootstrap	(Lnet/minecraft/data/worldgen/BootstrapContext;)V	9	-
 C	net/minecraft/network/ConnectionProtocol	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/network/ConnectionProtocol;>;	-	paper-server-1.21.1
 E	net/minecraft/network/ConnectionProtocol	5
 F	net/minecraft/network/ConnectionProtocol	CONFIGURATION	Lnet/minecraft/network/ConnectionProtocol;	16409	-
@@ -2175,11 +2182,13 @@ M	net/minecraft/world/entity/projectile/windcharge/BreezeWindCharge	<init>	(Lnet
 C	net/minecraft/world/entity/projectile/windcharge/WindCharge	33	net/minecraft/world/entity/projectile/windcharge/AbstractWindCharge	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/projectile/windcharge/WindCharge	noDeflectTicks	I	2	-
 M	net/minecraft/world/entity/projectile/windcharge/WindCharge	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/windcharge/AbstractWindCharge;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/raid/Raid	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/raid/Raider	1057	net/minecraft/world/entity/monster/PatrollingMonster	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/raid/Raider	IS_CELEBRATING	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
 F	net/minecraft/world/entity/raid/Raider	canJoinRaid	Z	2	-
 F	net/minecraft/world/entity/raid/Raider	ticksOutsideRaid	I	2	-
 F	net/minecraft/world/entity/raid/Raider	wave	I	2	-
+C	net/minecraft/world/entity/raid/Raids	33	net/minecraft/world/level/saveddata/SavedData	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/schedule/Activity	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/schedule/Activity
 M	net/minecraft/world/entity/schedule/Activity	getName	()Ljava/lang/String;	1	-
@@ -2491,6 +2500,17 @@ C	net/minecraft/world/level/biome/BiomeSource	1057	java/lang/Object	net/minecraf
 M	net/minecraft/world/level/biome/BiomeSource	collectPossibleBiomes	()Ljava/util/stream/Stream;	1028	()Ljava/util/stream/Stream<Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/biome/Biome;>;>;
 C	net/minecraft/world/level/biome/BiomeSpecialEffects	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/biome/Biomes	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/biome/Climate	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/biome/Climate
+C	net/minecraft/world/level/biome/Climate$Sampler	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/level/biome/Climate$Sampler
+R	net/minecraft/world/level/biome/Climate$Sampler	temperature	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/biome/Climate$Sampler	humidity	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/biome/Climate$Sampler	continentalness	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/biome/Climate$Sampler	erosion	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/biome/Climate$Sampler	depth	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/biome/Climate$Sampler	weirdness	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/biome/Climate$Sampler	spawnTarget	Ljava/util/List;	-
 C	net/minecraft/world/level/block/AbstractBannerBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/AbstractBannerBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/AbstractCandleBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -3280,6 +3300,8 @@ M	net/minecraft/world/level/levelgen/BitRandomSource	nextInt	()I	1	-
 M	net/minecraft/world/level/levelgen/BitRandomSource	nextInt	(I)I	1	-
 M	net/minecraft/world/level/levelgen/BitRandomSource	nextLong	()J	1	-
 C	net/minecraft/world/level/levelgen/DebugLevelSource	33	net/minecraft/world/level/chunk/ChunkGenerator	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/levelgen/DensityFunction	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/DensityFunction
 C	net/minecraft/world/level/levelgen/FlatLevelSource	33	net/minecraft/world/level/chunk/ChunkGenerator	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/GenerationStep	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/levelgen/GenerationStep
@@ -3298,6 +3320,47 @@ M	net/minecraft/world/level/levelgen/MarsagliaPolarGaussian	<init>	(Lnet/minecra
 M	net/minecraft/world/level/levelgen/MarsagliaPolarGaussian	nextGaussian	()D	1	-
 M	net/minecraft/world/level/levelgen/MarsagliaPolarGaussian	reset	()V	1	-
 C	net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	49	net/minecraft/world/level/chunk/ChunkGenerator	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/NoiseGeneratorSettings
+R	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	noiseSettings	Lnet/minecraft/world/level/levelgen/NoiseSettings;	-
+R	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	defaultBlock	Lnet/minecraft/world/level/block/state/BlockState;	-
+R	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	defaultFluid	Lnet/minecraft/world/level/block/state/BlockState;	-
+R	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	noiseRouter	Lnet/minecraft/world/level/levelgen/NoiseRouter;	-
+R	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	surfaceRule	Lnet/minecraft/world/level/levelgen/SurfaceRules$RuleSource;	-
+R	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	spawnTarget	Ljava/util/List;	-
+R	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	seaLevel	I	-
+R	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	disableMobGeneration	Z	-
+R	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	aquifersEnabled	Z	-
+R	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	oreVeinsEnabled	Z	-
+R	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	useLegacyRandomSource	Z	-
+M	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	bootstrap	(Lnet/minecraft/data/worldgen/BootstrapContext;)V	9	(Lnet/minecraft/data/worldgen/BootstrapContext<Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;>;)V
+M	net/minecraft/world/level/levelgen/NoiseGeneratorSettings	dummy	()Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;	9	-
+C	net/minecraft/world/level/levelgen/NoiseRouter	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/NoiseRouter
+R	net/minecraft/world/level/levelgen/NoiseRouter	barrierNoise	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	fluidLevelFloodednessNoise	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	fluidLevelSpreadNoise	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	lavaNoise	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	temperature	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	vegetation	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	continents	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	erosion	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	depth	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	ridges	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	initialDensityWithoutJaggedness	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	finalDensity	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	veinToggle	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	veinRidged	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+R	net/minecraft/world/level/levelgen/NoiseRouter	veinGap	Lnet/minecraft/world/level/levelgen/DensityFunction;	-
+C	net/minecraft/world/level/levelgen/NoiseRouterData	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/NoiseRouterData
+M	net/minecraft/world/level/levelgen/NoiseRouterData	bootstrap	(Lnet/minecraft/data/worldgen/BootstrapContext;)Lnet/minecraft/core/Holder;	9	(Lnet/minecraft/data/worldgen/BootstrapContext<Lnet/minecraft/world/level/levelgen/DensityFunction;>;)Lnet/minecraft/core/Holder<+Lnet/minecraft/world/level/levelgen/DensityFunction;>;
+C	net/minecraft/world/level/levelgen/NoiseSettings	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/NoiseSettings
+R	net/minecraft/world/level/levelgen/NoiseSettings	minY	I	-
+R	net/minecraft/world/level/levelgen/NoiseSettings	height	I	-
+R	net/minecraft/world/level/levelgen/NoiseSettings	noiseSizeHorizontal	I	-
+R	net/minecraft/world/level/levelgen/NoiseSettings	noiseSizeVertical	I	-
 C	net/minecraft/world/level/levelgen/PositionalRandomFactory	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/levelgen/PositionalRandomFactory	at	(III)Lnet/minecraft/util/RandomSource;	1025	-
 M	net/minecraft/world/level/levelgen/PositionalRandomFactory	at	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/util/RandomSource;	1	-
@@ -3320,6 +3383,12 @@ M	net/minecraft/world/level/levelgen/SingleThreadedRandomSource	forkPositional	(
 M	net/minecraft/world/level/levelgen/SingleThreadedRandomSource	next	(I)I	1	-
 M	net/minecraft/world/level/levelgen/SingleThreadedRandomSource	nextGaussian	()D	1	-
 M	net/minecraft/world/level/levelgen/SingleThreadedRandomSource	setSeed	(J)V	1	-
+C	net/minecraft/world/level/levelgen/SurfaceRules	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/SurfaceRules
+C	net/minecraft/world/level/levelgen/SurfaceRules$RuleSource	1537	java/lang/Object	java/util/function/Function	-	1545	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/SurfaceRules$RuleSource
+C	net/minecraft/world/level/levelgen/SurfaceSystem	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/SurfaceSystem
 C	net/minecraft/world/level/levelgen/ThreadSafeLegacyRandomSource	131105	java/lang/Object	net/minecraft/world/level/levelgen/BitRandomSource	-	-	paper-server-1.21.1
 A	net/minecraft/world/level/levelgen/ThreadSafeLegacyRandomSource	Ljava/lang/Deprecated;
 M	net/minecraft/world/level/levelgen/ThreadSafeLegacyRandomSource	<init>	(J)V	1	-
@@ -3458,6 +3527,7 @@ C	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	33	net/minecraft/world/
 Q	net/minecraft/world/level/pathfinder/WalkNodeEvaluator
 M	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	<init>	()V	1	-
 M	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getPathTypeFromState	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/PathType;	12	-
+C	net/minecraft/world/level/saveddata/SavedData	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/saveddata/maps/MapDecoration	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/level/saveddata/maps/MapDecoration	type	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/saveddata/maps/MapDecorationType;>;
 R	net/minecraft/world/level/saveddata/maps/MapDecoration	x	B	-
@@ -3490,6 +3560,7 @@ C	net/minecraft/world/level/storage/loot/parameters/LootContextParams	33	java/la
 C	net/minecraft/world/phys/shapes/DiscreteVoxelShape	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/phys/shapes/DiscreteVoxelShape
 M	net/minecraft/world/phys/shapes/DiscreteVoxelShape	isEmpty	()Z	1	-
+M	net/minecraft/world/phys/shapes/DiscreteVoxelShape	isFull	(III)Z	1025	-
 C	net/minecraft/world/scores/DisplaySlot	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/scores/DisplaySlot;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
 E	net/minecraft/world/scores/DisplaySlot	19
 F	net/minecraft/world/scores/DisplaySlot	BELOW_NAME	Lnet/minecraft/world/scores/DisplaySlot;	16409	-
@@ -3868,6 +3939,7 @@ H	net/minecraft/world/level/LevelSimulatedReader	isStateAtPosition	(Lnet/minecra
 H	net/minecraft/world/level/LevelTimeAccess	dayTime	()J	1025	-
 H	net/minecraft/world/level/Spawner	setEntityId	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/util/RandomSource;)V	1025	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/util/RandomSource;)V
 H	net/minecraft/world/level/biome/BiomeManager$NoiseBiomeSource	getNoiseBiome	(III)Lnet/minecraft/core/Holder;	1025	(III)Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/biome/Biome;>;
+H	net/minecraft/world/level/biome/BiomeResolver	getNoiseBiome	(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder;	1025	(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/biome/Biome;>;
 H	net/minecraft/world/level/block/BonemealableBlock	isBonemealSuccess	(Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z	1025	-
 H	net/minecraft/world/level/block/BonemealableBlock	isValidBonemealTarget	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z	1025	-
 H	net/minecraft/world/level/block/BonemealableBlock	performBonemeal	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	1025	-

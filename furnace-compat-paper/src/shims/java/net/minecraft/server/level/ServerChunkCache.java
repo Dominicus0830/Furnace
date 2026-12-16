@@ -149,13 +149,13 @@ class ServerChunkCache {
 
     private volatile net.minecraft.world.level.levelgen.RandomState randomState;
 
-    /** 바닐라 randomState: 이 월드 생성기의 난수 상태 손잡이(같은 월드는 같은 객체, T-211 2단계). */
+    /** 바닐라 randomState: 이 월드 생성기의 난수 상태(같은 월드는 같은 객체, T-211 2단계 — 전체 껍데기면 Paper create 로 만든 진짜 상태). */
     public net.minecraft.world.level.levelgen.RandomState randomState() {
         var r = randomState;
         if (r == null) {
             synchronized (this) {
                 r = randomState;
-                if (r == null) randomState = r = new net.minecraft.world.level.levelgen.RandomState(level.getWorld().furnaceHandle());
+                if (r == null) randomState = r = org.domi.furnace.compat.nms.NmsRandomStates.create(level.getWorld().furnaceHandle());
             }
         }
         return r;

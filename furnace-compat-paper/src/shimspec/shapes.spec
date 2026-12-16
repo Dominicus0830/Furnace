@@ -11,3 +11,4 @@ ref net.minecraft.core.AxisCycle
 # 손 VoxelShape 의 바닐라 격자 필드(shape) 형식과 isEmpty
 ref net.minecraft.world.phys.shapes.DiscreteVoxelShape
   isEmpty
+  isFull(III)Z

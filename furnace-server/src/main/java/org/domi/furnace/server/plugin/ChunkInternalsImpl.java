@@ -203,6 +203,66 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return lv != null && lv.setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
     }
 
+    /** 충돌 다리의 문맥 엔티티(서버 Entity·Player). null 이면 null(빈 문맥). */
+    private static org.domi.furnace.server.entity.Rider rider(org.domi.furnace.api.entity.Entity entity, String what) {
+        if (entity == null) return null;
+        Object internal;
+        try {
+            internal = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, Object.class);
+        } catch (IllegalStateException e) {
+            throw new IllegalArgumentException(what + ": " + e.getMessage(), e);   // 사라진 엔티티
+        }
+        return internal instanceof org.domi.furnace.server.entity.Rider r ? r : null;
+    }
+
+    private static org.domi.furnace.server.entity.AABB aabb(double[] box) {
+        return new org.domi.furnace.server.entity.AABB(box[0], box[1], box[2], box[3], box[4], box[5]);
+    }
+
+    @Override
+    public void blockCollisionsNow(org.domi.furnace.api.world.World world, org.domi.furnace.api.entity.Entity entity, double[] box,
+                                   BlockCollisionSink sink, java.util.function.LongConsumer unloaded) {
+        WorldHandle h = handle(world);
+        if (!Double.isFinite(box[0] + box[1] + box[2] + box[3] + box[4] + box[5])) return;
+        // Paper CollisionUtil 과 같은 칸 범위(1e-7 넓힘 ±1)의 청크 — 높이 범위가 월드 밖이면 청크를 보지 않고 끝, 불러오지 않은 것은 먼저 알린다
+        int x0 = (int) Math.floor(box[0] - 1.0E-7) - 1, x1 = (int) Math.floor(box[3] + 1.0E-7) + 1;
+        int z0 = (int) Math.floor(box[2] - 1.0E-7) - 1, z1 = (int) Math.floor(box[5] + 1.0E-7) + 1;
+        Region r = h.ownedRegion(new BlockPos(x0 + 1, 0, z0 + 1), "CollisionUtil#getCollisions");
+        if (r == null || r.level() == null) return;
+        var lv = r.level();
+        int y0 = Math.max(lv.minBuildHeight() - 1, (int) Math.floor(box[1] - 1.0E-7) - 1);
+        int y1 = Math.min(lv.maxBuildHeight(), (int) Math.floor(box[4] + 1.0E-7) + 1);
+        if (y0 > y1) return;
+        for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+            for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+                if (!h.handle().isChunkLoaded(cx, cz)) unloaded.accept((long) cx & 0xFFFFFFFFL | ((long) cz & 0xFFFFFFFFL) << 32);   // ChunkPos.asLong
+            }
+        }
+        lv.scanCollisions(aabb(box), rider(entity, "CollisionUtil#getCollisions"), (x, y, z, shape) -> {
+            org.domi.furnace.server.block.Shape moved = shape.move(x, y, z);
+            double[] boxes = new double[moved.boxCount() * 6];
+            for (int i = 0; i < boxes.length; i++) boxes[i] = moved.boxValue(i / 6, i % 6);
+            return sink.accept(x, y, z, lv.getBlockState(new Pos(x, y, z)), boxes);
+        });
+    }
+
+    @Override
+    public List<org.domi.furnace.api.entity.Entity> entityCollidersNow(org.domi.furnace.api.world.World world, org.domi.furnace.api.entity.Entity self,
+                                                                         double[] box) {
+        WorldHandle h = handle(world);
+        if (!Double.isFinite(box[0] + box[1] + box[2] + box[3] + box[4] + box[5])) return List.of();
+        Region r = h.ownedRegion(new BlockPos((int) Math.floor(box[0]), 0, (int) Math.floor(box[2])), "CollisionUtil#getEntityHardCollisions");
+        if (r == null || r.level() == null) return List.of();
+        List<org.domi.furnace.api.entity.Entity> out = new java.util.ArrayList<>();
+        r.level().entityColliders(rider(self, "CollisionUtil#getEntityHardCollisions"), aabb(box), o -> out.add(h.apiEntity(o)));
+        return out;
+    }
+
+    @Override
+    public org.domi.furnace.api.world.RaidInfo raidNearNow(org.domi.furnace.api.world.World world, int x, int y, int z, int distSqr) {
+        return handle(world).raidNearNow(new BlockPos(x, y, z), distSqr);
+    }
+
     @Override
     public <T> T withoutPoiUpdatesNow(org.domi.furnace.api.world.World world, int x, int z, java.util.function.Supplier<T> action) {
         RegionLevel lv = ownedLevel(world, x, z, "Level#preventPoiUpdated");

@@ -109,3 +109,6 @@ ref net.minecraft.world.level.pathfinder.WalkNodeEvaluator
   getPathTypeFromState
 # EntityLookup#getEntitiesWithoutDragonParts 가 거른다
 ref net.minecraft.world.entity.boss.EnderDragonPart
+# 습격(ServerLevel.raids — 설계 level-shim-roots-design 1.2): 서버 습격을 비추는 손 보기. 틱·파도·저장은 서버(부르면 H7 덫)
+class net.minecraft.world.entity.raid.Raid
+class net.minecraft.world.entity.raid.Raids

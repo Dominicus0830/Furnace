@@ -24,6 +24,13 @@ public interface ScratchWorlds {
     /** 월드 생성기 종류: "noise"(노이즈), "flat"(평지·빈 월드), "debug"(모든 상태 격자), 그 밖은 "other". 아무 스레드. */
     String generatorKind(World world);
 
+    /**
+     * 월드 생성기의 노이즈 설정 id(바닐라 {@code worldgen/noise_settings} 키, 예: "minecraft:overworld"·"minecraft:large_biomes"·"minecraft:nether").
+     * 노이즈 생성기({@link #generatorKind} 가 "noise")만 — 평지·디버그·그 밖은 null(바닐라 ChunkMap 은 그때 NoiseGeneratorSettings.dummy() 로 RandomState 를 만든다).
+     * 플러그인 생성기 월드는 그 월드의 노이즈 생성기 설정(Paper CustomChunkGenerator 의 delegate 와 같다). 아무 스레드.
+     */
+    default String noiseSettings(World world) { throw new UnsupportedOperationException("noiseSettings"); }
+
     /** 서버 기본 게임 모드 이름(server.properties gamemode: "survival" 등) — 임시 월드의 레벨 설정에 옮긴다. 아무 스레드. */
     String defaultGameType();
 

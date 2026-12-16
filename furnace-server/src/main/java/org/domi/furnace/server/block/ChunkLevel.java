@@ -3897,6 +3897,28 @@ public abstract class ChunkLevel implements BlockLevel {
         return out.isEmpty() ? java.util.List.of() : out;
     }
 
+    /**
+     * entityCollisions(self, q) 와 같은 조건·차례의 엔티티 자체(모양 대신) — 호환 계층 CollisionUtil 이 술어를 엔티티에 묻는다. q 를 넓히지 않는다(부르는 쪽 기준).
+     * 플레이어는 out 에 서버 Player 로, 나머지는 서버 Entity 로 넘긴다.
+     */
+    public void entityColliders(org.domi.furnace.server.entity.Rider self, AABB q, java.util.function.Consumer<Object> out) {
+        Entity selfEntity = self instanceof Entity e ? e : null;
+        if (selfEntity == null || selfEntity.collidesOnlyWithHardColliders()) {
+            if (!entities.isEmpty()) {
+                entities.forEachIn(q, org.domi.furnace.server.entity.HardCollider.class, e -> {
+                    if (e instanceof org.domi.furnace.server.entity.HardCollider && e != self && !e.isSpectator() && canCollide(self, e)) out.accept(e);
+                });
+            }
+            return;
+        }
+        if (!entities.isEmpty()) {
+            for (Entity e : entities.getEntities(selfEntity, q, e -> e != self && !e.isSpectator() && canCollide(self, e))) out.accept(e);
+        }
+        forEachPlayerIn(q, p -> {
+            if (p != self && !p.isSpectator() && selfEntity.canCollideWithPlayer(p)) out.accept(p);
+        });
+    }
+
     /** self.canCollideWith(e): self 없음 = canBeCollidedWith, 엔티티 = 그 덮어쓰기, 플레이어 = Entity 기본(단단하고 같은 탈것 무리가 아님). */
     private static boolean canCollide(org.domi.furnace.server.entity.Rider self, Entity e) {
         if (self == null) return e.canBeCollidedWith();

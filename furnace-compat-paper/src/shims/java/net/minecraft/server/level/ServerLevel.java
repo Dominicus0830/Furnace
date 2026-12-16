@@ -31,6 +31,11 @@ class ServerLevel {
      */
     private final net.minecraft.world.level.pathfinder.PathTypeCache pathTypesByPosCache = org.domi.furnace.compat.nms.NmsPathTypeCache.create();
 
+    /**
+     * 바닐라 습격 목록 칸(getRaids·getRaidAt·isRaided 가 읽는다): 서버 습격을 비추는 보기 하나(설계 level-shim-roots-design 1.2). 습격 틱은 서버가 돌린다.
+     */
+    protected final net.minecraft.world.entity.raid.Raids raids = new net.minecraft.world.entity.raid.Raids(this, getWorld().furnaceHandle());
+
     /** 바닐라(CraftBukkit 이 연) 레벨 데이터 칸. 서버 월드는 그 월드에서 그때그때 읽는 값({@link net.minecraft.world.level.storage.PrimaryLevelData#of}). */
     public final net.minecraft.world.level.storage.PrimaryLevelData serverLevelData;
     /** 바닐라 저장 끔 칸(/save-off). Furnace 서버 월드의 저장은 서버가 정한다 — 이 칸은 {@link #save} 의 기본 인자일 뿐이다. */

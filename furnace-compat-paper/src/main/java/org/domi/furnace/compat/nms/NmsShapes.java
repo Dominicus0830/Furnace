@@ -33,6 +33,66 @@ public final class NmsShapes {
         }
     }
 
+    /** 충돌 연산(moonrise CollisionUtil 이 쓴다) — 바닐라 VoxelShape#collide·Shapes.join. 껍데기가 없으면 null 칸(부르면 UnsupportedNmsCall). */
+    private static final class Collide {
+        static final MethodHandle COLLIDE, JOIN, BOX;
+        static final Object ONLY_FIRST;
+
+        static {
+            MethodHandle collide = null, join = null, box = null;
+            Object onlyFirst = null;
+            try {
+                var lk = MethodHandles.publicLookup();
+                collide = lk.findVirtual(VoxelShape.class, "collide", MethodType.methodType(double.class, Direction.Axis.class, AABB.class, double.class));
+                Class<?> op = Class.forName("net.minecraft.world.phys.shapes.BooleanOp", true, VoxelShape.class.getClassLoader());
+                join = lk.findStatic(Shapes.class, "join", MethodType.methodType(VoxelShape.class, VoxelShape.class, VoxelShape.class, op))
+                        .asType(MethodType.methodType(VoxelShape.class, VoxelShape.class, VoxelShape.class, Object.class));
+                box = lk.findStatic(Shapes.class, "box", MethodType.methodType(VoxelShape.class, double.class, double.class, double.class, double.class,
+                        double.class, double.class));
+                onlyFirst = lk.findStaticGetter(op, "ONLY_FIRST", op).invoke();
+            } catch (Throwable e) {
+                // 껍데기 없음(축소 빌드) — 격자 연산 없음
+            }
+            COLLIDE = collide;
+            JOIN = join;
+            BOX = box;
+            ONLY_FIRST = onlyFirst;
+        }
+    }
+
+    /** 바닐라 {@code shape.collide(axis, box, move)}(격자 모양만 — 축소 빌드의 상자 목록 모양은 UnsupportedNmsCall). */
+    public static double collide(VoxelShape shape, Direction.Axis axis, AABB box, double move) {
+        if (Collide.COLLIDE == null || shape.shape == null) throw new UnsupportedNmsCall("VoxelShape#collide", "needs the full shells (vanilla shape grid)");
+        try {
+            return (double) Collide.COLLIDE.invokeExact(shape, axis, box, move);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /**
+     * 바닐라 월드 보더 충돌 모양({@code BorderExtent#getCollisionShape}): {@code Shapes.join(INFINITY, box(floor(minX), -inf, floor(minZ), ceil(maxX), +inf, ceil(maxZ)), ONLY_FIRST)}.
+     * 껍데기가 없으면 같은 영역의 상자 목록 모양(보더 바깥 네 판).
+     */
+    public static VoxelShape outsideBorder(double minX, double minZ, double maxX, double maxZ) {
+        double x0 = Math.floor(minX), z0 = Math.floor(minZ), x1 = Math.ceil(maxX), z1 = Math.ceil(maxZ);
+        double ni = Double.NEGATIVE_INFINITY, pi = Double.POSITIVE_INFINITY;
+        if (Collide.JOIN == null) {
+            return VoxelShape.furnaceOf(new double[] {ni, ni, ni, x0, pi, pi, x1, ni, ni, pi, pi, pi, x0, ni, ni, x1, pi, z0, x0, ni, z1, x1, pi, pi});
+        }
+        try {
+            VoxelShape infinity = (VoxelShape) Collide.BOX.invokeExact(ni, ni, ni, pi, pi, pi);
+            VoxelShape inside = (VoxelShape) Collide.BOX.invokeExact(x0, ni, z0, x1, pi, z1);
+            return (VoxelShape) Collide.JOIN.invokeExact(infinity, inside, Collide.ONLY_FIRST);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
     /** 상자마다 minX,minY,minZ,maxX,maxY,maxZ. 없으면 Shapes.empty(), 아니면 바닐라 Shapes.create 를 차례로 Shapes.or(블록 모양을 지을 때와 같은 연산). */
     public static VoxelShape of(double[] boxes) {
         if (boxes.length % 6 != 0) throw new IllegalArgumentException("box coordinates come in sixes");

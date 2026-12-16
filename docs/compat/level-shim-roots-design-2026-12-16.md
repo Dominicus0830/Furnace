@@ -31,7 +31,13 @@
 - 설계: `Raids`·`Raid` 를 서버 습격을 비추는 **손 shim**(보기)으로 만든다. `Raids#get(id)`·`getNearbyRaid(pos, r)`·`getOrCreateRaid`·`createOrExtendRaid` 는 서버를 부르고,
   `Raid` 의 읽기(중심·단계·영웅·습격자)는 `RaidRef` 가 쓰는 서버 읽기 길을 같이 쓴다. `Raids#tick` 은 서버가 돌리므로 shim 쪽은 빈 몸통이 아니라 **부르면 거절**(이중 틱 방지 — 서버 틱이 정답).
   `ServerLevel.raids` 는 그 보기 하나(월드마다 같은 객체).
-- 크기: `Raid` 는 필드가 40개 넘는 큰 클래스라 보기 하나로 몫 7 이상(바깥 22개 호출처의 몸통)이 풀린다. **3차 PR**(moonrise 와 같이)로 미룬다 — 몫이 작고 `Raid` 손 shim 이 크다.
+- 구현(3차): `Raid`·`Raids` 손 조각(`src/shims`, 명세 `level-chunk.spec` 끝). `Raid` 는 `RaidRef` 로 그 습격을 든 region 스레드에서 읽고(번호·중심·상태·징조·파도·습격자·대장),
+  쓰기는 징조(0..5, 밖은 거절)·멈춤·영웅 더하기만(`RaidAccess.stop`·`totalHealth`·`leader`·`addHero` 를 API 에 더함). 필드는 Paper 이름 `level`·`numGroups` 만 두어
+  그 필드와 이 클래스 메서드만 쓰는 Paper 몸통(isOver·getEnchantOdds·hasBonusWave …)이 합쳐진다. `Raids` 는 `getNearbyRaid`(서버 `ChunkInternals.raidNearNow`, 그 칸의 소유 스레드)와
+  이미 비춘 번호의 `get` 만 — 번호만으로는 습격을 든 region 을 몰라 처음 보는 번호는 거절. 틱·파도 소환·습격자 넣고 빼기·저장·Paper 생성자는 H7 덫(서버 틱이 정답).
+  `ServerLevel.raids` 는 레벨마다 그 보기 하나 → Paper getRaids·getRaidAt·isRaided 몸통이 그대로 돈다.
+- 시험 `RaidShellTest`(전체 껍데기): 같은 객체, 서버 값과 같은 읽기, 징조 쓰기·멈춤이 서버에 닿음, Paper 몸통(getEnchantOdds) 값, 거절 둘, 소유 스레드 밖 읽기는 ThreadOwnershipException.
+- 결과: 던지는 메서드 8,282 → 8,234(−48). 남은 습격 뿌리는 `Raider.raid`(24 — 엔티티 감싸개 필드, 연결 줄 필요)·`Raid.groupToLeaderMap`·`groupRaiderMap`·`raidEvent`(Paper 몸통이 직접 고치는 내부 표).
 
 ## 2. Paper 표지 필드 (`Level.captureDrops`·`preventPoiUpdated`·`pvpMode`)
 
@@ -73,20 +79,19 @@ Paper 바이트코드에서 각 칸을 읽고 쓰는 곳 전부(`FieldUse` 훑�
   `noiseIntances`(Map, 늦게 채움), `positionalRandoms`(Map, 늦게 채움). 생성자는 설정·노이즈 레지스트리·시드로 이 모두를 만들고 라우터의 밀도 함수를 방문자로 감싸 노이즈를 끼운다.
 - 바깥 호출: `sampler()` 15곳, `router()`·`getOrCreateRandomFactory` 각 3, `surfaceSystem()`·`getOrCreateNoise`·`create(settings, noises, seed)` 각 2.
 
-### 3.2 설계 — "순수 값은 Paper 몸통, 밀도는 서버 라우터"
-- `random`·`aquiferRandom`·`oreRandom`·`positionalRandoms`·`noiseIntances` 는 **순수 값**(시드·설정의 legacy 난수 여부·노이즈 매개변수만으로 정해짐)이다 → Paper 식을 그대로 shim 에서 계산
-  (손 shim 이 이미 갖는 `XoroshiroRandomSource`·`LegacyRandomSource`·`forkPositional`·`fromHashOf` 를 쓴다). 노이즈 매개변수(첫 옥타브·진폭 — 데이터 팩 `worldgen/noise`)는 서버가 읽은 값을 받는다
-  (`ChunkInternals.noiseParameters(world, id)` 새 다리, 없으면 `NormalNoise` 를 만들지 않고 거절).
-- `router`·`sampler` 는 **서버 라우터를 비추는 밀도 함수 어댑터**(`NmsDensityFunctions.Server`)로 만든다. `compute(ctx)` 는 서버 라우터의 같은 칸 함수(final_density·기후 6개·대수층·광맥)를
-  `ctx.blockX/Y/Z` 에서 계산한다. 서버 라우터는 바닐라 라우터를 바닐라 식 그대로 이식한 것이라(월드젠 parity 시험이 증명) 값이 같다. `mapAll(visitor)` 은 `visitor.apply(this)`(바닐라 `Marker` 이 아닌 잎과 같다),
-  `minValue`/`maxValue` 는 서버 함수 값, `fillArray` 는 칸마다 `compute`.
-  - `Climate.Sampler`(레코드: 기후 밀도 함수 6개 + 스폰 목표 목록)는 Paper 레코드 생성자 그대로, 성분만 위 어댑터. 스폰 목표 목록은 서버가 쓰는 것(`BiomeSampler` 의 출발점 목록)을 받는다.
-- `surfaceSystem` 은 Paper 생성자 `SurfaceSystem(RandomState, BlockState defaultBlock, int seaLevel, PositionalRandomFactory)` 를 그대로 부른다 — 안쪽 노이즈는 위 `getOrCreateNoise`(순수 값)로 만들어지므로
-  서버와 같은 값이 나온다. 기본 블록·해수면은 서버 생성 설정에서.
-- `RandomState.create(settings, noises, seed)`(플러그인이 직접 만드는 길)는 Paper 몸통 그대로 둔다 — 서버와 상관없는 순수 계산이다(노이즈 설정 shim 이 갖춰진 만큼 산다).
-- 시험(서버와 값 대조): 오버월드·네더·엔드에서 칸 수백 개를 골라 `sampler().sample(x>>2, y>>2, z>>2)` 가 서버 `BiomeSampler` 의 목표점과, `router().finalDensity().compute` 가 서버 라우터와,
-  `getOrCreateNoise(키).getValue` 가 서버 노이즈와 같은지, `getOrCreateRandomFactory(id).at(pos).nextLong()` 이 서버 난수와 같은지. 표면 체계는 `SurfaceSystem#getSurfaceDepth` 를 서버 지표 깊이와 견준다.
-- 위험: 서버 라우터에 바닐라 이름 줄(`vein_toggle` 등)이 다 있는지, 평지·디버그 월드(라우터 없음)는 Paper 처럼 `NoiseRouter` 전부 0(바닐라 `NoiseRouterData.none()`)인지 확인이 필요하다.
+### 3.2 설계 — "Paper 몸통 통째, 설정만 서버에서" (2차 PR 에서 처음 안을 바꿈)
+- 처음 안(라우터·표본기를 서버 라우터 어댑터로)은 접었다. 껍데기 보고서를 보니 Paper 쪽 사슬이 **이미 다 산다**: `NoiseData`·`NoiseRouterData`·`NoiseGeneratorSettings` 의
+  부트스트랩, `NormalNoise`·`PerlinNoise`·`Climate$Sampler`·`SurfaceSystem` 생성 조각, 밀도 함수 272멤버. 막힌 것은 `RandomState` 손 shim 에 Paper 칸이 없어서뿐이었다.
+- 그래서: 손 shim `RandomState` 에 Paper 칸 9개를 같은 이름·서술자로 둔다 → 전체 껍데기가 Paper 생성자·`create`·읽기 메서드·`NoiseWiringHelper` 몸통을 옮겨 온다.
+  `NmsRandomStates.create(월드)` 가 바닐라 `ChunkMap` 생성자와 같은 길로 만든다: 노이즈 생성기면 그 노이즈 설정, 아니면(평지·디버그) `NoiseGeneratorSettings.dummy()`,
+  노이즈 조회기, 월드 시드 → Paper `RandomState.create`(손 컴파일 틀에 없어 이름으로 찾음). 만든 뒤 월드 손잡이를 묶는다(구조물 생성 확인용).
+- 설정 값: `NmsNoiseData` 가 Paper 부트스트랩 코드를 노이즈 → 밀도 함수 → 노이즈 설정 차례로 작은 부트스트랩 맥락에서 돌려 만든다(JVM 마다 한 번). 바닐라가 내장 데이터 팩을
+  만드는 코드이고 서버가 읽는 추출 JSON 도 이 코드가 낸 것이라 값이 같다. 데이터 팩 덮어쓰기는 서버도 읽지 않는다(서버가 읽게 되면 여기도 같이).
+- 월드의 노이즈 설정 id 는 새 다리 `ScratchWorlds#noiseSettings(월드)`(노이즈 생성기만, 평지·디버그는 null). 플러그인 생성기 월드는 그 월드의 노이즈 생성기 설정(Paper
+  `CustomChunkGenerator` 의 delegate 와 같다).
+- 껍데기가 없는 일반 시험·축소 빌드에는 Paper `create` 가 없다 → 지금처럼 월드 손잡이만(칸 null). 부트스트랩 몸통이 껍데기에서 던지면(껍데기 판이 낡음) 같은 손잡이로 물러난다(DEBUG 로그).
+- 시험(full-shells 태그, `RandomStateShellTest`): 살아 있는 오버월드의 `randomState()` 가 Paper 로 만든 상태이고 월드에 묶였는지, 라우터 15칸·기후 6값·광석/대수층 난수가 서버
+  생성기와 칸 160개에서 같은지 — 네더·엔드(legacy 난수)는 서버 생성기를 따로 만들어 견주고, dummy 는 기후가 0 인지.
 
 ## 4. moonrise 어댑터 (P1 — `CollisionUtil`·`EntityLookup`)
 
@@ -101,10 +106,20 @@ Paper 바이트코드에서 각 칸을 읽고 쓰는 곳 전부(`FieldUse` 훑�
 ### 4.2 CollisionUtil (뿌리 18위, 클래스 없음, 몫 25 + 따라 풀리는 것)
 - Paper 바깥 호출 22개 멤버. 대부분 **순수 수학**(`isEmpty(AABB)`·`voxelShapeIntersect*`·`collideX/Y/Z`·`performCollisions`·`expand/cutUpwards`·`joinOptimized`…)이고,
   레벨을 읽는 것은 `getCollisions`·`getCollisionsForBlocksOrWorldBorder`·`getEntityHardCollisions`·`isCollidingWithBorder` 넷이다.
-- 설계: 손 클래스 `ca.spottedleaf.moonrise.patches.collisions.CollisionUtil`(호환 계층 `src/main`). 순수 수학은 Paper 몸통을 그대로 옮긴다(12-05 완화 범위 — Furnace 이름, 바이트코드 기준).
-  Paper 몸통이 moonrise 가 `VoxelShape` 에 더한 메서드(`moonrise$…`)를 쓰는 곳은 바닐라 `Shapes`/`VoxelShape` 공개 메서드로 같은 값을 낸다(Paper 의 최적화 갈래는 결과가 같다).
-  레벨을 읽는 넷은 shim `Level#getBlockCollisions`·`getWorldBorder`·`getEntityCollisions`(서버 충돌 수집 `ChunkInternals.collisionBoxes`)로 번역한다.
-- 시험: 순수 수학은 Paper jar 정답과 바로 대조(같은 입력 표), 레벨 넷은 서버 `Entity.move` 결과와 같은 이동량.
+- 구현(3차): 손 클래스 `ca.spottedleaf.moonrise.patches.collisions.CollisionUtil`(호환 계층 `src/main`). 상자 수학(`isEmpty`·`voxelShapeIntersect`·`collideX/Y/Z(AABB)`·
+  `offset/expand/cut*`·`perform*Collisions`·`isCollidingWithBorder`·`getBoxForChunk`)은 Paper 몸통을 바이트코드대로 옮겼다(12-05 완화 범위).
+  `collideX/Y/Z(VoxelShape)` 는 바닐라 `VoxelShape#collide`(격자, `NmsShapes.Collide`), `voxelShapeIntersectNoEmpty` 는 격자 `getCoords`·`DiscreteVoxelShape#isFull` 로 같은 값.
+- 레벨 읽기: 서버 다리 `ChunkInternals.blockCollisionsNow`(서버 `scanCollisions` — 바닐라 BlockCollisions 와 같은 칸·문맥, 칸마다 옮긴 상자와 상태 번호)와
+  `entityCollidersNow`(서버 `entityColliders` — 바닐라 getEntityCollisions 와 같은 조건, 엔티티 손잡이). 블록은 한 상자면 aabbs, 여러 상자면 바닐라 격자 VoxelShape(voxels)에 싣고,
+  술어는 겹치는 블록에만 묻는다(Paper 순서). 불러오지 않은 청크는 Paper 와 같은 범위(1e-7 넓힘 ±1, 높이가 월드 밖이면 보지 않음)로 알려 와
+  COLLIDE_WITH_UNLOADED_CHUNKS 면 청크 기둥 상자, LOAD_CHUNKS 면 그 자리에서 불러올 수 없어 `UnsupportedNmsCall`(거짓 결과 대신 거절).
+  보더는 shim `WorldBorder#getCollisionShape`(바닐라 join(무한 상자, 보더 상자, ONLY_FIRST))·`isInsideCloseToBorder`(바닐라 식).
+- 시험: `CollisionUtilMathTest`(상자 수학 4개), `CollisionUtilShellTest`(전체 껍데기 — 모양 14종을 흩어 놓은 8×4×8 칸과 보트에서 무작위 4,000번:
+  처음 겹치지 않은 상자의 이동은 서버 `Entity.collideBoundingBox` 와 비트까지 같고, CHECK_ONLY 는 서버 `noCollision` 의 반대와 같다, 보트 상자·술어·보더).
+- **Paper ≠ 바닐라(그대로 둠)**: 처음부터 겹친 상자가 움직일 때 바닐라는 겹친 모양의 격자 칸 경계에서 막고(울타리 기둥 안 0.5 등), Paper 는 한 상자 모양을 상자 수학으로 다뤄
+  겹친 상자를 막지 않는다. 플러그인이 부르는 것은 Paper 의 이 클래스이므로 Paper 쪽을 따른다(서버 자체 이동은 바닐라). 엔티티 상자도 Paper 는 1e-7 좁혀(바닐라는 넓혀) 찾는다.
+- 결과: 던지는 메서드 8,311 → 8,282(−29). 따라 풀릴 줄 알았던 바깥 호출처는 다음 막힘으로 넘어갔다 — `Entity.collisionLoadChunks`(Paper 필드, 9개 —
+  감싸개 손 shim 인스턴스 필드라 연결 줄이 있어야 함, 엔티티 갈래), `CollisionVoxelShape`(4)·`ChunkSystemEntity`(3) 클래스, `LazyEntityCollisionContext`(2, 폭발만), `Entity.blocksBuilding`(2).
 
 ### 4.3 나머지 moonrise(청크 체계 내부 — `NewChunkHolder`·`ChunkTaskScheduler`·`RegionizedPlayerChunkLoader`·`SWMRNibbleArray`·목록 자료형)
 - 표본 100개 조사(PR 907)에서 이것을 부르는 플러그인은 0개, Chunksmith·Terra 처럼 부르는 것은 Paper 에서도 다르게 돈다. 서버 구조와 가장 달라 몫당 비용이 가장 크다.
@@ -115,8 +130,8 @@ Paper 바이트코드에서 각 칸을 읽고 쓰는 곳 전부(`FieldUse` 훑�
 | PR | 내용 | 예상 몫(뿌리 표 합, 상한) |
 |---|---|---|
 | 1차 | 1.1 길 종류 캐시, 2 표지 필드 셋, 4.1 EntityLookup 엔티티 찾기 | 24 + 11 + 74 ≈ 109 |
-| 2차 | 3 RandomState(서버 라우터 어댑터·노이즈 매개변수 다리) | 약 69~120 |
-| 3차 | 4.2 CollisionUtil, 1.2 습격 보기 | 25 + 7 + α |
+| 2차 | 3 RandomState(Paper 몸통 통째 + 부트스트랩 설정 + 노이즈 설정 id 다리) | 약 69~120 |
+| 3차 | 4.2 CollisionUtil, 1.2 습격 보기 | 25 + 7 + α (실제 −29, −48) |
 | 4차 | 4.3 moonrise 목록 자료형 몸통 복사 실험 | 잰 뒤 결정 |
 
 - 각 PR 마다 클라우드에서 T-263 재셈(위 기준과 같은 도구 `ShimMethodCount`)을 PR 본문에 적는다.

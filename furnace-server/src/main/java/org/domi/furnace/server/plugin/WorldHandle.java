@@ -800,6 +800,11 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return regions;
     }
 
+    /** 서버 엔티티·플레이어 → 플러그인 손잡이(ChunkInternals 충돌 다리용). */
+    Entity apiEntity(Object o) {
+        return o instanceof org.domi.furnace.server.entity.Player p ? host.player(p) : EntityHandle.of(host, (org.domi.furnace.server.entity.Entity) o);
+    }
+
     @Override
     public List<Entity> entitiesInBoxNow(org.domi.furnace.api.world.Aabb box) {
         if (!Double.isFinite(box.minX() + box.minY() + box.minZ() + box.maxX() + box.maxY() + box.maxZ())) return List.of();
@@ -1391,6 +1396,14 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     /** 소유 스레드 확인 뒤 그 칸의 레벨(높이 밖·로드 안 됨이면 null). */
+    /** 호환 계층(NMS Raids#getNearbyRaid): 소유 스레드에서 곧바로 — 그 칸을 가진 region 의 습격 중 distSqr 안 활성 습격(바닐라 getNearbyRaid), 없으면 null. */
+    org.domi.furnace.api.world.RaidInfo raidNearNow(BlockPos pos, int distSqr) {
+        Region r = ownedRegion(pos, "Raids#getNearbyRaid(" + pos + ")");
+        if (r == null || r.level() == null) return null;
+        var raid = r.level().raids().getNearbyRaid(new Pos(pos.x(), pos.y(), pos.z()), distSqr);
+        return raid == null ? null : toApi(raid);
+    }
+
     private org.domi.furnace.server.world.RegionLevel ownedLevelAt(BlockPos pos, String what) {
         Region r = ownedRegion(pos, what);
         var level = r == null ? null : r.level();

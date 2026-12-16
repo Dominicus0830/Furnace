@@ -21,6 +21,13 @@ final class ScratchWorldsImpl implements ScratchWorlds {
         return "other";
     }
 
+    @Override
+    public String noiseSettings(org.domi.furnace.api.world.World world) {
+        if (!(world instanceof WorldHandle wh)) throw new IllegalArgumentException("not a world of this server: " + world);
+        var n = org.domi.furnace.server.world.gen.NoiseWorldSource.of(wh.handle().worldSource());
+        return n == null || n.isFlat() ? null : n.noiseSettingsId();
+    }
+
     /** 살아 있는 임시 월드의 손잡이(서버 월드 → 손잡이). 닫으면 뺀다. */
     private final ConcurrentHashMap<World, WorldHandle> open = new ConcurrentHashMap<>();
 
