@@ -112,6 +112,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wInventoryClick;
     private final EventBusImpl.Flag wInventoryOpen;
+    private final EventBusImpl.Flag wTradeSelect;
     private final EventBusImpl.Flag wInventoryClose;
     private final EventBusImpl.Flag wChunkLoad;
     private final EventBusImpl.Flag wChunkUnload;
@@ -202,6 +203,7 @@ public final class PluginGameEvents implements GameEvents {
         wCraftItem = b.flag(CraftItemEvent.class);
         wInventoryClick = b.flag(InventoryClickEvent.class);
         wInventoryOpen = b.flag(InventoryOpenEvent.class);
+        wTradeSelect = b.flag(org.domi.furnace.api.event.inventory.TradeSelectEvent.class);
         wInventoryClose = b.flag(InventoryCloseEvent.class);
         wChunkLoad = b.flag(ChunkLoadEvent.class);
         wChunkUnload = b.flag(ChunkUnloadEvent.class);
@@ -493,12 +495,12 @@ public final class PluginGameEvents implements GameEvents {
         if (recipe != null) {   // 제작 결과 칸을 꺼내는 클릭은 하위 CraftItemEvent(InventoryClickEvent 구독자도 받는다)
             if (!wCraftItem.on()) return true;
             var cursor = ApiConvert.item(menu.getCarried(), items());
-            return !bus().call(new CraftItemEvent(host.player(p), ApiConvert.snapshot(menu, items()), slot, button,
+            return !bus().call(new CraftItemEvent(host.player(p), snap(menu), slot, button,
                     type.name().toLowerCase(java.util.Locale.ROOT), cursor, recipe.isEmpty() ? null : recipe)).isCancelled();
         }
         if (!wInventoryClick.on()) return true;
         var cursor = ApiConvert.item(menu.getCarried(), items());
-        return !bus().call(new InventoryClickEvent(host.player(p), ApiConvert.snapshot(menu, items()), slot, button,
+        return !bus().call(new InventoryClickEvent(host.player(p), snap(menu), slot, button,
                 type.name().toLowerCase(java.util.Locale.ROOT), cursor, pluginMenu(menu))).isCancelled();
     }
 
@@ -512,10 +514,23 @@ public final class PluginGameEvents implements GameEvents {
         return "";
     }
 
+    /** 창 스냅샷. 거래 창이면 상대 상인(엔티티 핸들 또는 플러그인 상인)과 지금 거래 번호를 함께 담는다. */
+    private org.domi.furnace.api.inventory.InventorySnapshot snap(AbstractContainerMenu menu) {
+        var base = ApiConvert.snapshot(menu, items());
+        if (!(menu instanceof org.domi.furnace.server.menu.MerchantMenu mm)) return base;
+        return new org.domi.furnace.api.inventory.InventorySnapshot(base.type(), base.contents(), PluginMerchantHandle.link(host, mm));
+    }
+
+    @Override
+    public boolean tradeSelect(Player p, org.domi.furnace.server.menu.MerchantMenu menu, int index) {
+        if (!wTradeSelect.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.inventory.TradeSelectEvent(host.player(p), snap(menu), index)).isCancelled();
+    }
+
     @Override
     public boolean inventoryOpen(Player p, AbstractContainerMenu menu) {
         if (!wInventoryOpen.on()) return true;
-        return !bus().call(new InventoryOpenEvent(host.player(p), ApiConvert.snapshot(menu, items()), pluginMenu(menu))).isCancelled();
+        return !bus().call(new InventoryOpenEvent(host.player(p), snap(menu), pluginMenu(menu))).isCancelled();
     }
 
     @Override
@@ -523,7 +538,7 @@ public final class PluginGameEvents implements GameEvents {
         // Paper 처럼 닫는 사람은 이벤트 동안 아직 그 메뉴의 보는 사람이다 — 메뉴 세션은 이벤트 뒤에 끝낸다
         try {
             if (wInventoryClose.on()) {
-                bus().call(new InventoryCloseEvent(host.player(p), ApiConvert.snapshot(menu, items()), pluginMenu(menu), reason));
+                bus().call(new InventoryCloseEvent(host.player(p), snap(menu), pluginMenu(menu), reason));
             }
         } finally {
             if (menu.pluginOwner() instanceof MenuSession ms) ms.closed();
@@ -946,7 +961,7 @@ public final class PluginGameEvents implements GameEvents {
     public ItemStack prepareCraft(Player p, AbstractContainerMenu menu, String recipe, ItemStack result) {
         if (!wPrepareItemCraft.on()) return result;
         var given = ApiConvert.item(result, items());
-        var ev = bus().call(new PrepareItemCraftEvent(host.player(p), ApiConvert.snapshot(menu, items()), recipe, given));
+        var ev = bus().call(new PrepareItemCraftEvent(host.player(p), snap(menu), recipe, given));
         return fromApi(ev.result(), given, result);
     }
 
@@ -1034,7 +1049,7 @@ public final class PluginGameEvents implements GameEvents {
         if (!wPrepareItemEnchant.on()) return offers;
         java.util.List<org.domi.furnace.api.inventory.EnchantmentOffer> list = new java.util.ArrayList<>(3);
         for (EnchantOffer o : offers) list.add(o == null ? null : new org.domi.furnace.api.inventory.EnchantmentOffer(o.enchantment(), o.level(), o.cost()));
-        var ev = bus().call(new PrepareItemEnchantEvent(host.player(p), ApiConvert.snapshot(menu, items()), tablePos(table), ApiConvert.item(item, items()), bookshelves, list));
+        var ev = bus().call(new PrepareItemEnchantEvent(host.player(p), snap(menu), tablePos(table), ApiConvert.item(item, items()), bookshelves, list));
         if (ev.isCancelled()) return null;
         EnchantOffer[] out = new EnchantOffer[3];
         for (int i = 0; i < 3 && i < list.size(); i++) {
@@ -1054,7 +1069,7 @@ public final class PluginGameEvents implements GameEvents {
             hint = em.clueName(button);
             levelHint = hint == null ? -1 : em.levelClue[button];
         }
-        var ev = bus().call(new EnchantItemEvent(host.player(p), ApiConvert.snapshot(menu, items()), tablePos(table), ApiConvert.item(item, items()), button, cost, map,
+        var ev = bus().call(new EnchantItemEvent(host.player(p), snap(menu), tablePos(table), ApiConvert.item(item, items()), button, cost, map,
                 hint, levelHint));
         return ev.isCancelled() ? null : new EnchantApply(ev.expLevelCost(), ev.enchants());
     }
@@ -1063,7 +1078,7 @@ public final class PluginGameEvents implements GameEvents {
     public AnvilPrepared prepareAnvil(Player p, AbstractContainerMenu menu, ItemStack result, int repairCost, int maximumRepairCost, String renameText) {
         if (!wPrepareAnvil.on()) return null;
         var given = ApiConvert.item(result, items());
-        var ev = bus().call(new PrepareAnvilEvent(host.player(p), ApiConvert.snapshot(menu, items()), given, repairCost, maximumRepairCost, renameText));
+        var ev = bus().call(new PrepareAnvilEvent(host.player(p), snap(menu), given, repairCost, maximumRepairCost, renameText));
         return new AnvilPrepared(fromApi(ev.result(), given, result), ev.repairCost(), ev.maximumRepairCost());
     }
 

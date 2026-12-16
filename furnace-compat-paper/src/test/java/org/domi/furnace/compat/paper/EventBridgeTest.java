@@ -152,6 +152,9 @@ class EventBridgeTest {
             var stone = org.domi.furnace.api.item.ItemStack.of("minecraft:stone").withAmount(4);
             fire.put(org.bukkit.event.inventory.InventoryClickEvent.class, () -> new org.domi.furnace.api.event.inventory.InventoryClickEvent(p, chest, 3, 0, "pickup", org.domi.furnace.api.item.ItemStack.EMPTY));
             fire.put(org.bukkit.event.inventory.InventoryOpenEvent.class, () -> new org.domi.furnace.api.event.inventory.InventoryOpenEvent(p, chest));
+            var trade = new org.domi.furnace.api.inventory.InventorySnapshot("minecraft:merchant", java.util.Collections.nCopies(39, org.domi.furnace.api.item.ItemStack.EMPTY),
+                    new org.domi.furnace.api.inventory.MerchantLink(null, server.api().createMerchant(Text.text("Shop")), () -> 0, () -> -1));
+            fire.put(org.bukkit.event.inventory.TradeSelectEvent.class, () -> new org.domi.furnace.api.event.inventory.TradeSelectEvent(p, trade, 2));
             fire.put(com.destroystokyo.paper.event.block.AnvilDamagedEvent.class, () -> new org.domi.furnace.api.event.inventory.AnvilDamagedEvent(p,
                     new org.domi.furnace.api.inventory.InventorySnapshot("minecraft:anvil", java.util.Collections.nCopies(39, org.domi.furnace.api.item.ItemStack.EMPTY)),
                     org.domi.furnace.api.event.inventory.AnvilDamagedEvent.DamageState.CHIPPED));

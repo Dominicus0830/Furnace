@@ -143,6 +143,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** Level.mayInteract 의 스폰 보호 부분(블록 x, z). */
         default boolean mayInteract(int x, int z) { return true; }
 
+        /** 상인 거래 창을 연다(ServerPlayer 쪽 Merchant.openTradingScreen — 어느 스레드에서든, 열기는 연결 스레드에서). 연결이 없으면 아무 일도 없다. */
+        default void openMerchant(org.domi.furnace.server.trade.Merchant merchant, org.domi.furnace.api.text.Text title, int villagerLevel) {}
+
         /** 그 창 칸이 바뀌었다(inventory_changed 발전 과제 — broadcastChanges 가 부른다). */
         default void inventoryChanged(int windowSlot) {}
 

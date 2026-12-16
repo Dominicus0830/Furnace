@@ -578,6 +578,9 @@ final class Mappings {
         EventBridge.reg(org.domi.furnace.api.event.inventory.InventoryOpenEvent.class, org.bukkit.event.inventory.InventoryOpenEvent.class,
                 f -> new org.bukkit.event.inventory.InventoryOpenEvent(CompatInventories.view(f.player(), f.inventory(), f.menu(),
                         org.domi.furnace.api.item.ItemStack.EMPTY)), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.inventory.TradeSelectEvent.class, org.bukkit.event.inventory.TradeSelectEvent.class,
+                f -> new org.bukkit.event.inventory.TradeSelectEvent((org.bukkit.inventory.view.MerchantView) CompatInventories.view(f.player(), f.inventory(), null,
+                        org.domi.furnace.api.item.ItemStack.EMPTY), f.index()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.inventory.InventoryCloseEvent.class, org.bukkit.event.inventory.InventoryCloseEvent.class,
                 f -> new org.bukkit.event.inventory.InventoryCloseEvent(CompatInventories.view(f.player(), f.inventory(), f.menu(), null),
                         org.bukkit.event.inventory.InventoryCloseEvent.Reason.valueOf(f.reason().name())), (f, b) -> {});

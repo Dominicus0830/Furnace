@@ -781,6 +781,47 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public boolean openMerchant(org.domi.furnace.api.entity.Merchant merchant, boolean force) {
+        if (!(merchant instanceof EntityHandle h) || !(h.tasks().owner() instanceof org.domi.furnace.server.trade.Merchant m)
+                || !(h.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) || e.isRemoved()) return false;
+        org.domi.furnace.api.text.Text title;
+        int level;
+        if (e instanceof org.domi.furnace.server.entity.Villager v) { title = v.tradeTitle(); level = v.villagerLevel(); }
+        else if (e instanceof org.domi.furnace.server.entity.WanderingTrader t) { title = t.tradeTitle(); level = 1; }
+        else return false;
+        return openTrade(m, title, level, force);
+    }
+
+    @Override
+    public boolean openMerchant(org.domi.furnace.api.entity.CustomMerchant merchant, boolean force) {
+        if (!(merchant instanceof PluginMerchantHandle h)) return false;
+        return openTrade(h.merchant, h.merchant.title(), 1, force);
+    }
+
+    /** Paper CraftHumanEntity#openMerchant: 거래 중이면 force 가 아닐 때 거절, force 면 지금 거래하던 사람의 창을 닫고 연다. */
+    private boolean openTrade(org.domi.furnace.server.trade.Merchant m, org.domi.furnace.api.text.Text title, int level, boolean force) {
+        if (p.isDisconnected()) return false;
+        var ih = p.inventoryHost();
+        if (ih == null) return false;
+        var cur = m.tradingPlayer();
+        if (cur != null && cur != ih.menuPlayer() && !force) return false;
+        ih.execute(() -> {
+            var other = m.tradingPlayer();
+            var op = other == null ? null : other.entityPlayer();
+            if (op != null && op != p && op.inventoryHost() != null && op.containerMenu() instanceof org.domi.furnace.server.menu.MerchantMenu mm && mm.trader() == m) {
+                op.inventoryHost().closeContainer(mm, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.PLUGIN);
+            }
+            ih.openMerchant(m, title, level);
+        });
+        return true;
+    }
+
+    @Override
+    public org.domi.furnace.api.inventory.MerchantLink openMerchantLink() {
+        return p.containerMenu() instanceof org.domi.furnace.server.menu.MerchantMenu mm ? PluginMerchantHandle.link(host, mm) : null;
+    }
+
+    @Override
     public void closeMenu() {
         var ih = p.inventoryHost();
         if (ih == null) return;

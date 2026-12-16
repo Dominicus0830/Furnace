@@ -87,6 +87,11 @@ public final class PluginHost implements Furnace {
     public ServerCore core() { return core; }
 
     @Override
+    public org.domi.furnace.api.entity.CustomMerchant createMerchant(org.domi.furnace.api.text.Text title) {
+        return new PluginMerchantHandle(this, title);
+    }
+
+    @Override
     public org.domi.furnace.api.world.ServerTps tps() { return core.serverTps(); }
 
     public EventBusImpl eventsImpl() { return events; }

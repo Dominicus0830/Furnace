@@ -34,4 +34,13 @@ public final class LiveMerchantRecipe extends MerchantRecipe {
     @Override public void addIngredient(ItemStack item) { super.addIngredient(item); flush(); }
     @Override public void removeIngredient(int i) { super.removeIngredient(i); flush(); }
     @Override public void setIngredients(List<ItemStack> ingredients) { super.setIngredients(ingredients); flush(); }
+
+    /** Bukkit 거래 → Furnace 거래 레코드. */
+    public static org.domi.furnace.api.entity.MerchantRecipe toFurnace(MerchantRecipe r) {
+        java.util.List<org.bukkit.inventory.ItemStack> ing = r.getIngredients();
+        var a = ing.size() > 0 ? CompatItems.toFurnace(ing.get(0)) : org.domi.furnace.api.item.ItemStack.EMPTY;
+        var b = ing.size() > 1 ? CompatItems.toFurnace(ing.get(1)) : org.domi.furnace.api.item.ItemStack.EMPTY;
+        return new org.domi.furnace.api.entity.MerchantRecipe(a, b, CompatItems.toFurnace(r.getResult()), r.getUses(), r.getMaxUses(),
+                r.getVillagerExperience(), r.getPriceMultiplier(), r.hasExperienceReward(), r.getDemand(), r.getSpecialPrice(), r.shouldIgnoreDiscounts());
+    }
 }

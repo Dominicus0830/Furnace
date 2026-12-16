@@ -57,13 +57,17 @@ public final class CompatInventories {
         java.util.List<ItemStack> contents = new java.util.ArrayList<>(snap.contents().subList(0, Math.min(top, snap.size())));
         if (extras.resultOverride() != null && !contents.isEmpty()) contents.set(0, extras.resultOverride());
         String title = menu != null ? Compat.legacy(menu.title()) : type.getDefaultTitle();
-        return typedView(p, type, contents, top, snap.type(), title, cursor, menu != null ? Extras.NONE : extras);
+        return typedView(p, type, contents, top, snap.type(), title, cursor, menu != null ? Extras.NONE : extras, snap.merchant());
     }
 
     /** 종류에 맞는 위쪽 인벤토리(제작·모루·양조·마법 부여는 Bukkit 하위 인벤토리)와 창. contents 가 null 이면 내용을 모른다. */
     private static CraftInventoryView typedView(CraftPlayer p, InventoryType type, java.util.List<ItemStack> contents, int top, String key, String title,
-                                                 ItemStack cursor, Extras extras) {
+                                                 ItemStack cursor, Extras extras, org.domi.furnace.api.inventory.MerchantLink merchant) {
         switch (type) {
+            case MERCHANT -> {
+                if (merchant != null) return merchantView(p, SnapshotInventory.slots(key, contents, top), title, cursor, merchant);
+                return new CraftInventoryView(p, SnapshotInventory.of(type, contents, top, key), type, title, cursor);
+            }
             case WORKBENCH, CRAFTING -> {
                 java.util.function.IntPredicate writable = extras.resultWritable() ? i -> i == 0 : i -> false;
                 return new CraftInventoryView(p, new CraftInventoryCrafting(SnapshotInventory.slots(key, contents, top, writable), type, extras.recipe()), type, title, cursor);
@@ -101,7 +105,19 @@ public final class CompatInventories {
         InventoryType t = type(key, -1);
         int top = key.equals("minecraft:player") ? 5 : t.getDefaultSize();
         String titleKey = fp.openContainerTitleKey();   // 블록 창: Paper 는 번역 키 제목을 그대로 낸다
-        return typedView(p, t, null, top, key, titleKey != null ? titleKey : t.getDefaultTitle(), null, Extras.NONE);
+        return typedView(p, t, null, top, key, titleKey != null ? titleKey : t.getDefaultTitle(), null, Extras.NONE, fp.openMerchantLink());
+    }
+
+    /** 거래 창: 상대 상인(주민·떠돌이 상인은 그 엔티티, 플러그인 상인은 만든 상인 객체)과 고른 거래·맞는 거래를 지금 값으로 읽는다. */
+    public static org.bukkit.craftbukkit.inventory.view.CraftMerchantView merchantView(CraftPlayer p, org.domi.furnace.api.inventory.Inventory slots, String title,
+            ItemStack cursor, org.domi.furnace.api.inventory.MerchantLink link) {
+        java.util.function.Supplier<org.bukkit.inventory.Merchant> merchant = link.entity() != null
+                ? () -> (org.bukkit.inventory.Merchant) Compat.entity(link.entity())
+                : () -> org.bukkit.craftbukkit.inventory.CraftMerchantCustom.of(link.custom());
+        java.util.function.Supplier<org.bukkit.inventory.InventoryHolder> holder = link.entity() != null
+                ? () -> (org.bukkit.inventory.InventoryHolder) Compat.entity(link.entity()) : () -> null;
+        return new org.bukkit.craftbukkit.inventory.view.CraftMerchantView(p,
+                new org.bukkit.craftbukkit.inventory.CraftInventoryMerchant(slots, holder, merchant, link.selectedIndex(), link.activeIndex()), title, cursor);
     }
 
     /** 위쪽 칸 수: 플레이어 인벤토리 창은 2×2 제작(결과 포함 5), 나머지는 창 칸에서 플레이어 인벤토리 36 을 뺀 것. */
