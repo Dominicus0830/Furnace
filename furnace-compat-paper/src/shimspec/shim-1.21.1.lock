@@ -1954,7 +1954,10 @@ F	net/minecraft/world/item/StandingAndWallBlockItem	wallBlock	Lnet/minecraft/wor
 C	net/minecraft/world/item/SuspiciousStewItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SwordItem	33	net/minecraft/world/item/TieredItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ThrowablePotionItem	33	net/minecraft/world/item/PotionItem	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/Tier	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/Tier
 C	net/minecraft/world/item/TieredItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/TieredItem	tier	Lnet/minecraft/world/item/Tier;	18	-
 C	net/minecraft/world/item/TippedArrowItem	33	net/minecraft/world/item/ArrowItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/TridentItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/WindChargeItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
