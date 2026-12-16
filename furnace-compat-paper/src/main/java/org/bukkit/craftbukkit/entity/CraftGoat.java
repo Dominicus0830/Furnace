@@ -22,4 +22,10 @@ public class CraftGoat extends org.bukkit.craftbukkit.entity.CraftAnimals implem
     @Override public boolean isScreaming() { return EntityStates.read(furnaceHandle(), M, MobState::goatScreaming, false, "Goat#isScreaming"); }
 
     @Override public void setScreaming(boolean screaming) { EntityStates.write(furnaceHandle(), M, s -> s.setGoatScreaming(screaming), "Goat#setScreaming"); }
+
+    @Override
+    public void ram(org.bukkit.entity.LivingEntity entity) {
+        org.bukkit.Location at = entity.getLocation();
+        EntityStates.write(furnaceHandle(), M, s -> s.goatRam(at.getX(), at.getY(), at.getZ()), "Goat#ram");
+    }
 }

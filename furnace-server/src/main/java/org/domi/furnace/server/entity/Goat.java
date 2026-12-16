@@ -203,4 +203,14 @@ public class Goat extends Animal {
     /** Goat.playStepSound: goat.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.goat.step", 0.15F, 1.0F); }
+
+    /** Paper Goat.ram(target): 돌진 목표를 대상 위치로 정하고 쿨다운·번식·유혹 기억을 지운 뒤 RAM 활동으로 바꾼다. */
+    public void ram(double x, double y, double z) {
+        var brain = getBrain();
+        brain.setMemory(MemoryModuleType.RAM_TARGET, new double[] {x, y, z});
+        brain.eraseMemory(MemoryModuleType.RAM_COOLDOWN_TICKS);
+        brain.eraseMemory(MemoryModuleType.BREED_TARGET);
+        brain.eraseMemory(MemoryModuleType.TEMPTING_PLAYER);
+        brain.setActiveActivityIfPossible(org.domi.furnace.server.entity.ai.brain.Activity.RAM);
+    }
 }

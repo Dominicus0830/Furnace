@@ -204,7 +204,7 @@ public final class PiglinAi {
             itemEntity.broadcastTake(piglin, 1);
             stack = removeOneItemFromItemEntity(itemEntity);
         }
-        if (isLovedItem(stack)) {
+        if (isLovedItem(stack, piglin)) {
             piglin.getBrain().eraseMemory(MemoryModuleType.TIME_TRYING_TO_REACH_ADMIRE_ITEM);
             holdInOffhand(piglin, stack);
             admireGoldItem(piglin);
@@ -234,7 +234,7 @@ public final class PiglinAi {
         ItemStack off = piglin.getItemBySlot(EquipmentSlot.OFFHAND);
         piglin.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         if (piglin.isAdult()) {
-            boolean bartering = isBarterCurrency(off);
+            boolean bartering = isBarterCurrency(off, piglin);
             if (shouldBarter && bartering) {
                 throwItems(piglin, getBarterResponseItems(piglin));
             } else if (!bartering) {
@@ -245,7 +245,7 @@ public final class PiglinAi {
             boolean equipped = !piglin.equipItemIfPossible(off).isEmpty();
             if (!equipped) {
                 ItemStack main = piglin.getItemBySlot(EquipmentSlot.MAINHAND);
-                if (isLovedItem(main)) putInInventory(piglin, main);
+                if (isLovedItem(main, piglin)) putInInventory(piglin, main);
                 else throwItems(piglin, Collections.singletonList(main));
                 piglin.holdInMainHand(off);
             }
@@ -294,11 +294,21 @@ public final class PiglinAi {
         if (piglin.isBaby() && ItemTags.is(stack, "minecraft:ignored_by_piglin_babies")) return false;
         if (ItemTags.is(stack, "minecraft:piglin_repellents")) return false;
         if (isAdmiringDisabled(piglin) && piglin.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET)) return false;
-        if (isBarterCurrency(stack)) return isNotHoldingLovedItemInOffHand(piglin);
+        if (isBarterCurrency(stack, piglin)) return isNotHoldingLovedItemInOffHand(piglin);
         boolean canAddToInventory = piglin.canAddToInventory(stack);
         if (ItemTools.itemName(stack).equals("minecraft:gold_nugget")) return canAddToInventory;
         if (isFood(stack)) return !hasEatenRecently(piglin) && canAddToInventory;
-        return !isLovedItem(stack) ? piglin.wantsToReplace(stack) : isNotHoldingLovedItemInOffHand(piglin) && canAddToInventory;
+        return !isLovedItem(stack, piglin) ? piglin.wantsToReplace(stack) : isNotHoldingLovedItemInOffHand(piglin) && canAddToInventory;
+    }
+
+    /** Paper isLovedItem(stack, piglin): 기본 "좋아함" 태그 + API 로 더한 관심·물물교환 아이템. */
+    protected static boolean isLovedItem(ItemStack stack, Piglin piglin) {
+        return isLovedItem(stack) || piglin.interestItems.contains(ItemTools.itemName(stack)) || piglin.allowedBarterItems.contains(ItemTools.itemName(stack));
+    }
+
+    /** Paper isBarterCurrency(stack, piglin): 금괴 + API 로 더한 물물교환 아이템. */
+    private static boolean isBarterCurrency(ItemStack stack, Piglin piglin) {
+        return isBarterCurrency(stack) || piglin.allowedBarterItems.contains(ItemTools.itemName(stack));
     }
 
     public static boolean isLovedItem(ItemStack stack) { return ItemTags.is(stack, "minecraft:piglin_loved"); }
@@ -350,7 +360,7 @@ public final class PiglinAi {
         return false;
     }
 
-    public static boolean canAdmire(Piglin piglin, ItemStack stack) { return !hasEatenRecently(piglin) && !isAdmiringItem(piglin) && piglin.isAdult() && isBarterCurrency(stack); }
+    public static boolean canAdmire(Piglin piglin, ItemStack stack) { return !hasEatenRecently(piglin) && !isAdmiringItem(piglin) && piglin.isAdult() && isBarterCurrency(stack, piglin); }
 
     // ------------------------------------------------------------------ 분노·도피
 
@@ -578,7 +588,7 @@ public final class PiglinAi {
 
     private static boolean isNotHoldingLovedItemInOffHand(Piglin piglin) {
         ItemStack off = piglin.getItemBySlot(EquipmentSlot.OFFHAND);
-        return off.isEmpty() || !isLovedItem(off);
+        return off.isEmpty() || !isLovedItem(off, piglin);
     }
 
     private static boolean isAdmiringDisabled(Piglin piglin) { return piglin.piglinBrain().hasMemoryValue(MemoryModuleType.ADMIRING_DISABLED); }
