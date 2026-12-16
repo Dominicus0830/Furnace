@@ -2317,6 +2317,70 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void piglinDance(boolean dancing) { if (writable()) { var x = asPiglin(); var b = x.getBrain(); if (dancing) { b.setMemory(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.DANCING, true); b.setMemory(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.CELEBRATE_LOCATION, x.blockPosition()); } else { b.eraseMemory(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.DANCING); b.eraseMemory(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.CELEBRATE_LOCATION); } } }
 
         @Override public void piglinDanceFor(long ticks) { if (writable()) { var x = asPiglin(); var b = x.getBrain(); b.setMemoryWithExpiry(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.DANCING, true, ticks); b.setMemoryWithExpiry(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.CELEBRATE_LOCATION, x.blockPosition(), ticks); } }
+
+        private org.domi.furnace.server.entity.WanderingTrader asWanderingTrader() {
+            if (!(m instanceof org.domi.furnace.server.entity.WanderingTrader x)) throw new IllegalStateException(m.type().name() + " is not a WanderingTrader");
+            return x;
+        }
+
+        @Override public boolean wanderingTraderCanDrinkMilk() { check(); var x = asWanderingTrader(); return x.canDrinkMilk; }
+
+        @Override public void setWanderingTraderCanDrinkMilk(boolean v) { if (writable()) { var x = asWanderingTrader(); x.canDrinkMilk = v; } }
+
+        @Override public boolean wanderingTraderCanDrinkPotion() { check(); var x = asWanderingTrader(); return x.canDrinkPotion; }
+
+        @Override public void setWanderingTraderCanDrinkPotion(boolean v) { if (writable()) { var x = asWanderingTrader(); x.canDrinkPotion = v; } }
+
+        @Override public int wanderingTraderDespawnDelay() { check(); var x = asWanderingTrader(); return x.despawnDelay(); }
+
+        @Override public void setWanderingTraderDespawnDelay(int v) { if (writable()) { var x = asWanderingTrader(); x.setDespawnDelay(v); } }
+
+        @Override public org.domi.furnace.api.world.BlockPos wanderingTraderWanderTarget() { check(); var x = asWanderingTrader(); return x.wanderTarget() == null ? null : new org.domi.furnace.api.world.BlockPos(x.wanderTarget().x(), x.wanderTarget().y(), x.wanderTarget().z()); }
+
+        @Override public void setWanderingTraderWanderTarget(org.domi.furnace.api.world.BlockPos v) { if (writable()) { var x = asWanderingTrader(); x.setWanderTarget(v == null ? null : new org.domi.furnace.server.block.Pos(v.x(), v.y(), v.z())); } }
+
+        private org.domi.furnace.server.entity.WitherBoss asWitherBoss() {
+            if (!(m instanceof org.domi.furnace.server.entity.WitherBoss x)) throw new IllegalStateException(m.type().name() + " is not a WitherBoss");
+            return x;
+        }
+
+        @Override public int witherInvulnerableTicks() { check(); var x = asWitherBoss(); return x.getInvulnerableTicks(); }
+
+        @Override public void setWitherInvulnerableTicks(int v) { if (writable()) { var x = asWitherBoss(); x.setInvulnerableTicks(v); } }
+
+        @Override public boolean witherCharged() { check(); var x = asWitherBoss(); return x.isPowered(); }
+
+        @Override public boolean witherCanTravelThroughPortals() { check(); var x = asWitherBoss(); return x.canUsePortal(true); }
+
+        @Override public void setWitherCanTravelThroughPortals(boolean v) { if (writable()) { var x = asWitherBoss(); x.setCanTravelThroughPortals(v); } }
+
+        @Override public int witherHeadTarget0() { check(); var x = asWitherBoss(); return x.getAlternativeTarget(0); }
+
+        @Override public void setWitherHeadTarget0(int v) { if (writable()) { var x = asWitherBoss(); x.setAlternativeTarget(0, v); } }
+
+        @Override public int witherHeadTarget1() { check(); var x = asWitherBoss(); return x.getAlternativeTarget(1); }
+
+        @Override public void setWitherHeadTarget1(int v) { if (writable()) { var x = asWitherBoss(); x.setAlternativeTarget(1, v); } }
+
+        @Override public int witherHeadTarget2() { check(); var x = asWitherBoss(); return x.getAlternativeTarget(2); }
+
+        @Override public void setWitherHeadTarget2(int v) { if (writable()) { var x = asWitherBoss(); x.setAlternativeTarget(2, v); } }
+
+        @Override
+        public java.util.UUID witherHeadTargetUuid(int head) {
+            check();
+            int id = asWitherBoss().getAlternativeTarget(head);
+            if (id <= 0) return null;
+            var e = m.level().entities().get(id);
+            if (e != null) return e.uuid();
+            java.util.UUID[] found = {null};
+            m.level().forEachPlayer(p -> { if (p.id() == id) found[0] = p.uuid(); });
+            return found[0];
+        }
+
+        @Override public boolean witherEnterInvulnerability() { check(); var x = asWitherBoss(); return false; }
+
+        @Override public void setWitherEnterInvulnerability(boolean v) { if (writable()) { var x = asWitherBoss(); x.makeInvulnerable(); } }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {

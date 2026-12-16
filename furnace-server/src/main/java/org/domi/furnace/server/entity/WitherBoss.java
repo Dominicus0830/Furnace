@@ -99,6 +99,13 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
     @Override protected String getDeathSound() { return "entity.wither.death"; }
 
+    /** Paper WitherBoss.canPortal(기본 거짓): API setCanTravelThroughPortals. */
+    private boolean canPortal;
+
+    public void setCanTravelThroughPortals(boolean v) { canPortal = v; }
+
+    @Override public boolean canUsePortal(boolean allowPassengers) { return canPortal; }
+
     public int getInvulnerableTicks() { return (Integer) entityData.get(DATA_ID_INV); }
 
     public void setInvulnerableTicks(int t) { entityData.set(DATA_ID_INV, t); }

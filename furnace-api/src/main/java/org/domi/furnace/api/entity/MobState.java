@@ -813,4 +813,48 @@ public interface MobState extends LivingEntityState {
     default void piglinDance(boolean dancing) { throw new UnsupportedOperationException("piglinDance"); }
 
     default void piglinDanceFor(long ticks) { throw new UnsupportedOperationException("piglinDanceFor"); }
+
+    default boolean wanderingTraderCanDrinkMilk() { throw new UnsupportedOperationException("wanderingTraderCanDrinkMilk"); }
+
+    default void setWanderingTraderCanDrinkMilk(boolean value) { throw new UnsupportedOperationException("setWanderingTraderCanDrinkMilk"); }
+
+    default boolean wanderingTraderCanDrinkPotion() { throw new UnsupportedOperationException("wanderingTraderCanDrinkPotion"); }
+
+    default void setWanderingTraderCanDrinkPotion(boolean value) { throw new UnsupportedOperationException("setWanderingTraderCanDrinkPotion"); }
+
+    default int wanderingTraderDespawnDelay() { throw new UnsupportedOperationException("wanderingTraderDespawnDelay"); }
+
+    default void setWanderingTraderDespawnDelay(int value) { throw new UnsupportedOperationException("setWanderingTraderDespawnDelay"); }
+
+    default org.domi.furnace.api.world.BlockPos wanderingTraderWanderTarget() { throw new UnsupportedOperationException("wanderingTraderWanderTarget"); }
+
+    default void setWanderingTraderWanderTarget(org.domi.furnace.api.world.BlockPos value) { throw new UnsupportedOperationException("setWanderingTraderWanderTarget"); }
+
+    default int witherInvulnerableTicks() { throw new UnsupportedOperationException("witherInvulnerableTicks"); }
+
+    default void setWitherInvulnerableTicks(int value) { throw new UnsupportedOperationException("setWitherInvulnerableTicks"); }
+
+    default boolean witherCharged() { throw new UnsupportedOperationException("witherCharged"); }
+
+    default boolean witherCanTravelThroughPortals() { throw new UnsupportedOperationException("witherCanTravelThroughPortals"); }
+
+    default void setWitherCanTravelThroughPortals(boolean value) { throw new UnsupportedOperationException("setWitherCanTravelThroughPortals"); }
+
+    default int witherHeadTarget0() { throw new UnsupportedOperationException("witherHeadTarget0"); }
+
+    default void setWitherHeadTarget0(int value) { throw new UnsupportedOperationException("setWitherHeadTarget0"); }
+
+    default int witherHeadTarget1() { throw new UnsupportedOperationException("witherHeadTarget1"); }
+
+    default void setWitherHeadTarget1(int value) { throw new UnsupportedOperationException("setWitherHeadTarget1"); }
+
+    default int witherHeadTarget2() { throw new UnsupportedOperationException("witherHeadTarget2"); }
+
+    default void setWitherHeadTarget2(int value) { throw new UnsupportedOperationException("setWitherHeadTarget2"); }
+
+    default boolean witherEnterInvulnerability() { throw new UnsupportedOperationException("witherEnterInvulnerability"); }
+
+    default void setWitherEnterInvulnerability(boolean value) { throw new UnsupportedOperationException("setWitherEnterInvulnerability"); }
+
+    default java.util.UUID witherHeadTargetUuid(int head) { throw new UnsupportedOperationException("witherHeadTargetUuid"); }
 }
