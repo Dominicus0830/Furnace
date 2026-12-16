@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * 기본값 없는 것(소리·효과): 모르는 이름·번호·값이면 {@code get}·{@code byId}·{@code getKey} 는 null, {@code getId} 는 -1.
  * 기본값 있는 것은 {@link NmsDefaultedRegistry} — 그 기본값 쪽을 돌려준다. {@code getOptional} 류는 둘 다 비어 있다.
  */
-public class NmsMappedRegistry<T> implements net.minecraft.core.WritableRegistry<T> {
+public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
 
     private final ResourceKey<? extends Registry<T>> key;
     private final ResourceLocation defaultKey;
@@ -148,10 +148,53 @@ public class NmsMappedRegistry<T> implements net.minecraft.core.WritableRegistry
         }
     }
 
-    /** 바닐라 얼린 레지스트리처럼 거절한다(Furnace 레지스트리는 서버 시작 때 얼어 있다). */
+    /**
+     * 바닐라 얼린 레지스트리처럼 거절한다(Furnace 레지스트리는 서버 시작 때 얼어 있다). 플러그인이 {@code frozen} 을 풀었으면 바이옴 레지스트리는
+     * 서버 바이옴 목록 끝에 붙인다(Paper 에서 Terra 등이 쓰는 길 — 첫 접속 전까지). 다른 레지스트리는 늦게 넣을 수 없다.
+     */
     @Override
+    @SuppressWarnings("unchecked")
     public Holder.Reference<T> register(ResourceKey<T> k, T value, net.minecraft.core.RegistrationInfo info) {
-        throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
+        if (furnaceFrozen()) throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
+        java.util.Objects.requireNonNull(k);
+        java.util.Objects.requireNonNull(value);
+        if (!key.equals(net.minecraft.core.registries.Registries.BIOME) || !(value instanceof net.minecraft.world.level.biome.Biome b)) {
+            throw new UnsupportedOperationException("Furnace cannot add entries to " + key + " after server start (only biomes): " + k);
+        }
+        if (byLocation.containsKey(k.location())) throw new IllegalStateException("Adding duplicate key '" + k + "' to registry");
+        Holder.Reference<T> h = (Holder.Reference<T>) (Holder.Reference<?>) NmsBiomeDefs.register(
+                (ResourceKey<net.minecraft.world.level.biome.Biome>) (ResourceKey<?>) k, b);
+        return addHolder(h);
+    }
+
+    /** 바닐라 resetTags: 바이옴은 뒤따르는 bindTags 가 태그 전부를 다시 정하므로 따로 할 일이 없다(가정: Paper 처럼 둘을 이어 부른다). */
+    @Override
+    public void resetTags() {
+        if (!key.equals(net.minecraft.core.registries.Registries.BIOME)) {
+            throw new UnsupportedOperationException("Furnace cannot rebind tags of " + key + " (only biomes)");
+        }
+    }
+
+    /**
+     * 바닐라 bindTags: 받은 태그마다 구성원을 그 목록으로 바꾼다(바이옴만 — 서버의 구조물 바이옴 판정·명령·술어가 함께 본다). 받지 않은 태그는 그대로다.
+     * 직접 값 손잡이는 바닐라처럼 거절한다.
+     */
+    @Override
+    public void bindTags(Map<net.minecraft.tags.TagKey<T>, List<Holder<T>>> tagEntries) {
+        if (!key.equals(net.minecraft.core.registries.Registries.BIOME)) {
+            throw new UnsupportedOperationException("Furnace cannot rebind tags of " + key + " (only biomes)");
+        }
+        Map<String, List<String>> names = new java.util.LinkedHashMap<>();
+        tagEntries.forEach((tag, entries) -> {
+            List<String> ids = new ArrayList<>(entries.size());
+            for (Holder<T> h : entries) {
+                if (!(h instanceof Holder.Reference<T> r)) throw new IllegalStateException("Found direct holder " + h + " value in tag " + tag);
+                ids.add(r.key().location().toString());
+            }
+            names.put(tag.location().toString(), ids);
+        });
+        var bridge = NmsBiomeDefs.bridge();
+        names.forEach(bridge::setBiomeTag);
     }
 
     /**
@@ -270,8 +313,6 @@ public class NmsMappedRegistry<T> implements net.minecraft.core.WritableRegistry
     public boolean containsKey(ResourceKey<T> k) { beforeRead(); return k != null && k.registry().equals(key.location()) && byLocation.containsKey(k.location()); }
 
     /** Furnace 내장 레지스트리는 서버 시작 때 이미 얼어 있다. */
-    @Override
-    public Registry<T> freeze() { return this; }
 
     @Override
     public Optional<Holder.Reference<T>> getHolder(int id) { beforeRead(); return id >= 0 && id < byId.size() ? Optional.ofNullable(byId.get(id)) : Optional.empty(); }

@@ -12,9 +12,15 @@ import net.minecraft.resources.ResourceKey;
  */
 class Biome {
 
-    private final ClimateSettings climateSettings;
+    // Paper 는 이 필드를 public 으로 연다(Terra 가 vanilla.climateSettings.downfall() 로 바로 읽는다)
+    public final ClimateSettings climateSettings;
     private final BiomeSpecialEffects specialEffects;
-    private final ResourceKey<Biome> key;
+    // 빌더로 만든 바이옴은 레지스트리에 넣을 때 키가 생긴다(NmsBiomeDefs.register)
+    private volatile ResourceKey<Biome> key;
+    private volatile MobSpawnSettings mobSettings;
+    private volatile BiomeGenerationSettings generationSettings;
+    // 빌더로 만든 것(효과에 소리·음악·입자가 이미 들어 있다)
+    private final boolean built;
 
     /** 바닐라 Biome.TemperatureModifier(이름만). */
     public enum TemperatureModifier implements net.minecraft.util.StringRepresentable {
@@ -94,6 +100,7 @@ class Biome {
     /** 호환 모듈 전용 — 바이옴 표(NmsChunks)가 만든다. */
     public Biome(ResourceKey<Biome> key) {
         this.key = java.util.Objects.requireNonNull(key, "key");
+        this.built = false;
         org.domi.furnace.api.internal.ChunkInternals.BiomeInfo info = null;
         try {
             info = org.domi.furnace.compat.nms.NmsChunks.bridge().biomeInfo(key.location().toString());
@@ -114,8 +121,117 @@ class Biome {
         }
     }
 
-    /** Furnace: 이 바이옴의 레지스트리 키. */
+    /** 빌더가 만든다(바닐라 private 생성자 자리) — 키는 레지스트리에 넣을 때. */
+    Biome(ClimateSettings climate, BiomeSpecialEffects effects, BiomeGenerationSettings generation, MobSpawnSettings spawns) {
+        this.climateSettings = new Settings(climate.hasPrecipitation(), climate.temperature(), climate.temperatureModifier(), climate.downfall());
+        this.specialEffects = effects;
+        this.generationSettings = generation;
+        this.mobSettings = spawns;
+        this.built = true;
+    }
+
+    /** Furnace: 이 바이옴의 레지스트리 키(빌더로 만들고 아직 등록하지 않았으면 null). */
     public ResourceKey<Biome> furnaceKey() { return key; }
+
+    /** 호환 모듈 전용: 빌더로 만든 바이옴을 레지스트리에 넣을 때 키를 정한다(한 번만). */
+    public void furnaceBind(ResourceKey<Biome> key) {
+        if (this.key != null && !this.key.equals(key)) throw new IllegalStateException("biome already registered as " + this.key);
+        this.key = key;
+    }
+
+    /** 서버 정의(소리·음악·입자·스폰) — 키로 만든 바이옴만. */
+    private org.domi.furnace.api.worldgen.BiomeDefinition furnaceDefinition() {
+        ResourceKey<Biome> k = key;
+        return k == null ? null : org.domi.furnace.compat.nms.NmsBiomeDefs.definition(k.location().toString());
+    }
+
+    public MobSpawnSettings getMobSettings() {
+        MobSpawnSettings m = mobSettings;
+        if (m == null) {
+            var d = furnaceDefinition();
+            mobSettings = m = d == null ? MobSpawnSettings.EMPTY : new MobSpawnSettings(d);
+        }
+        return m;
+    }
+
+    public BiomeGenerationSettings getGenerationSettings() {
+        BiomeGenerationSettings g = generationSettings;
+        if (g == null) generationSettings = g = new BiomeGenerationSettings(key == null ? null : key.location().toString());
+        return g;
+    }
+
+    public boolean hasPrecipitation() { return climateSettings.hasPrecipitation(); }
+
+    public int getSkyColor() { return specialEffects.getSkyColor(); }
+
+    public int getFogColor() { return specialEffects.getFogColor(); }
+
+    public int getWaterColor() { return specialEffects.getWaterColor(); }
+
+    public int getWaterFogColor() { return specialEffects.getWaterFogColor(); }
+
+    public Optional<AmbientParticleSettings> getAmbientParticle() { return effects().getAmbientParticleSettings(); }
+
+    public Optional<net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>> getAmbientLoop() { return effects().getAmbientLoopSoundEvent(); }
+
+    public Optional<AmbientMoodSettings> getAmbientMood() { return effects().getAmbientMoodSettings(); }
+
+    public Optional<AmbientAdditionsSettings> getAmbientAdditions() { return effects().getAmbientAdditionsSettings(); }
+
+    public Optional<net.minecraft.sounds.Music> getBackgroundMusic() { return effects().getBackgroundMusic(); }
+
+    // 키로 만든 바이옴의 소리·음악·입자는 처음 물을 때 서버 정의에서 채운다(색만 든 효과를 그대로 두지 않는다)
+    private volatile BiomeSpecialEffects fullEffects;
+
+    private BiomeSpecialEffects effects() {
+        BiomeSpecialEffects e = fullEffects;
+        if (e == null) {
+            var d = built ? null : furnaceDefinition();
+            e = d == null ? specialEffects : org.domi.furnace.compat.nms.NmsBiomeDefs.withSounds(specialEffects, d);
+            fullEffects = e;
+        }
+        return e;
+    }
+
+    /** 바닐라 Biome.BiomeBuilder. 강수 기본 참, 온도 보정 기본 NONE, 나머지는 꼭 정해야 한다. */
+    public static class BiomeBuilder {
+        private boolean hasPrecipitation = true;
+        private Float temperature;
+        private TemperatureModifier temperatureModifier = TemperatureModifier.NONE;
+        private Float downfall;
+        private BiomeSpecialEffects specialEffects;
+        private MobSpawnSettings mobSpawnSettings;
+        private BiomeGenerationSettings generationSettings;
+
+        public BiomeBuilder hasPrecipitation(boolean precipitation) { this.hasPrecipitation = precipitation; return this; }
+
+        public BiomeBuilder temperature(float temperature) { this.temperature = temperature; return this; }
+
+        public BiomeBuilder downfall(float downfall) { this.downfall = downfall; return this; }
+
+        public BiomeBuilder specialEffects(BiomeSpecialEffects effects) { this.specialEffects = effects; return this; }
+
+        public BiomeBuilder mobSpawnSettings(MobSpawnSettings spawnSettings) { this.mobSpawnSettings = spawnSettings; return this; }
+
+        public BiomeBuilder generationSettings(BiomeGenerationSettings generationSettings) { this.generationSettings = generationSettings; return this; }
+
+        public BiomeBuilder temperatureAdjustment(TemperatureModifier temperatureModifier) { this.temperatureModifier = temperatureModifier; return this; }
+
+        public Biome build() {
+            if (temperature != null && downfall != null && specialEffects != null && mobSpawnSettings != null && generationSettings != null) {
+                return new Biome(new ClimateSettings(hasPrecipitation, temperature, temperatureModifier, downfall), specialEffects,
+                        generationSettings, mobSpawnSettings);
+            }
+            throw new IllegalStateException("You are missing parameters to build a proper biome\n" + this);
+        }
+
+        @Override
+        public String toString() {
+            return "BiomeBuilder{\nhasPrecipitation=" + hasPrecipitation + ",\ntemperature=" + temperature + ",\ntemperatureModifier="
+                    + temperatureModifier + ",\ndownfall=" + downfall + ",\nspecialEffects=" + specialEffects + ",\nmobSpawnSettings="
+                    + mobSpawnSettings + ",\ngenerationSettings=" + generationSettings + ",\n}";
+        }
+    }
 
     /** 바닐라 getBaseTemperature: 높이 보정 전 기본 온도. */
     public float getBaseTemperature() { return climateSettings.temperature(); }
@@ -123,5 +239,5 @@ class Biome {
     public BiomeSpecialEffects getSpecialEffects() { return specialEffects; }
 
     @Override
-    public String toString() { return "Biome[" + key.location() + "]"; }
+    public String toString() { return "Biome[" + (key == null ? "unregistered" : key.location()) + "]"; }
 }

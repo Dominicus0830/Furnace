@@ -88,7 +88,7 @@ public interface Holder<T> {
     class Reference<T> implements Holder<T> {
 
         private final ResourceKey<T> key;
-        private final T value;
+        private volatile T value;
 
         /** 호환 모듈 전용 — 레지스트리 shim 이 만든다. */
         public Reference(ResourceKey<T> key, T value) {
@@ -101,6 +101,17 @@ public interface Holder<T> {
          * 그 값을 받지 않으므로 이름에 묶이지 않는다.
          */
         public static <T> Reference<T> furnaceIntrusive(T value) { return new Reference<>(null, value); }
+
+        /**
+         * 바닐라 bindValue(패키지 전용 — 플러그인은 리플렉션으로 부른다, Terra): 손잡이의 값을 정한다. 이름에 묶이지 않은(intrusive) 손잡이의 값은
+         * 바꿀 수 없다.
+         */
+        void bindValue(T value) {
+            if (key == null && value != this.value) {
+                throw new IllegalStateException("Can't change holder " + key + " value: " + this.value + " -> " + value);
+            }
+            this.value = value;
+        }
 
         public ResourceKey<T> key() {
             if (key == null) throw new IllegalStateException("Trying to access unbound value '" + value + "' from registry");

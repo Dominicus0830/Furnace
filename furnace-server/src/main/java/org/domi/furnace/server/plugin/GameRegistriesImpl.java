@@ -1,6 +1,8 @@
 // Furnace.gameRegistries(): 시작 때 고정된 동기화 레지스트리 보기 + 마법부여 끄기(EnchantmentToggles, 플러그인 이름 몫).
 package org.domi.furnace.server.plugin;
 
+import org.domi.furnace.server.world.gen.LateBiomeTags;
+
 import org.domi.furnace.api.GameVersion;
 import java.util.List;
 import java.util.Optional;
@@ -57,21 +59,33 @@ final class GameRegistriesImpl implements GameRegistries {
         return json == null ? Optional.empty() : Optional.of(json.toString());
     }
 
+    private static final String BIOME = "minecraft:worldgen/biome";
+
     @Override
     public Set<String> tags(String registry) {
-        var byTag = TagView.current().names.get(normalize(registry));
-        return byTag == null ? Set.of() : byTag.keySet();
+        String reg = normalize(registry);
+        var byTag = TagView.current().names.get(reg);
+        Set<String> base = byTag == null ? Set.of() : byTag.keySet();
+        if (!reg.equals(BIOME) || !LateBiomeTags.any()) return base;
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>(base);
+        all.addAll(LateBiomeTags.addedTags());   // 시작 뒤 플러그인이 만든 바이옴 태그
+        return java.util.Collections.unmodifiableSet(all);
     }
 
     @Override
     public Optional<List<String>> tag(String registry, String tag) {
-        var byTag = TagView.current().names.get(normalize(registry));
-        return Optional.ofNullable(byTag == null ? null : byTag.get(normalize(tag)));
+        String reg = normalize(registry), t = normalize(tag);
+        var byTag = TagView.current().names.get(reg);
+        List<String> base = byTag == null ? null : byTag.get(t);
+        if (!reg.equals(BIOME) || !LateBiomeTags.any()) return Optional.ofNullable(base);
+        if (base == null && !LateBiomeTags.addedTags().contains(t)) return Optional.empty();
+        return Optional.of(LateBiomeTags.apply(t, base == null ? List.of() : base));
     }
 
     @Override
     public boolean isTagged(String registry, String tag, String entry) {
         String reg = normalize(registry);
+        if (reg.equals(BIOME) && LateBiomeTags.any()) return tag(reg, tag).map(l -> l.contains(normalize(entry))).orElse(false);
         var byTag = TagView.current().members.get(reg);
         if (byTag == null) return false;
         var members = byTag.get(normalize(tag));

@@ -17,6 +17,9 @@ public interface RegistryInternals {
      */
     int registerBiome(String owner, String key, BiomeDefinition definition);
 
+    /** 그 바이옴의 정의(플러그인 바이옴이 먼저, 없으면 바닐라 데이터 — 소리·음악·입자·스폰 포함). 모르는 키는 null. */
+    BiomeDefinition biomeDefinition(String key);
+
     /** 바이옴 이름 목록(번호 순, 늦게 붙은 것까지 — 들고 있으면 나중 것도 보이는 살아 있는 목록). */
     List<String> biomes();
 

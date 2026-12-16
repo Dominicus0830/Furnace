@@ -39,16 +39,28 @@ final class RegistryInternalsImpl implements RegistryInternals {
     }
 
     @Override
+    public BiomeDefinition biomeDefinition(String key) {
+        if (key == null) return null;
+        PluginHost h = host.get();
+        GameRegistryStore store = h != null ? h.pluginsImpl().gameRegistries() : null;
+        var custom = store == null ? null : store.biome(key);
+        if (custom != null) return custom.definition();
+        try {
+            var j = org.domi.furnace.server.world.gen.WorldgenData.load("worldgen/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG).biome(key);
+            return j == null ? null : GameRegistryCodec.biomeFromJson(j);
+        } catch (RuntimeException unknown) {
+            return null;
+        }
+    }
+
+    @Override
     public List<String> biomes() { return set().entries(BIOME); }
 
     @Override
     public Map<String, List<String>> biomeTags() {
         Map<String, List<String>> out = new LinkedHashMap<>();
-        PluginHost h = host.get();
-        var dp = h != null && h.core() != null ? h.core().dataPacks() : null;
-        var loot = dp != null && dp.loot() != null ? dp.loot().registries() : null;
-        if (loot != null) for (String t : loot.tagNames(BIOME)) out.put(t, loot.tag(BIOME, t));
-        for (String t : LateBiomeTags.addedTags()) out.computeIfAbsent(t, k -> LateBiomeTags.apply(k, List.of()));
+        var regs = new GameRegistriesImpl();   // 상태 없는 보기(태그 표는 서버 전체 하나)
+        for (String t : regs.tags(BIOME)) out.put(t, regs.tag(BIOME, t).orElse(List.of()));
         return out;
     }
 
