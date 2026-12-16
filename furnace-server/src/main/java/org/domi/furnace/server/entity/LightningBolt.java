@@ -36,6 +36,18 @@ public class LightningBolt extends Entity {
     /** 삼지창 channeling 으로 불러낸 플레이어(LightningBolt.setCause). */
     public void setCause(Player p) { cause = p; }
 
+    public Player cause() { return cause; }
+
+    public int life() { return life; }
+
+    public void setLife(int v) { life = v; }
+
+    public int flashes() { return flashes; }
+
+    public void setFlashes(int v) { flashes = v; }
+
+    public boolean isVisualOnly() { return visualOnly; }
+
     public void setVisualOnly(boolean v) { visualOnly = v; }
 
     public int blocksSetOnFire() { return blocksSetOnFire; }

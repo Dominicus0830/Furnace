@@ -35,7 +35,8 @@ public abstract class AbstractHurtingProjectile extends Projectile {
         }
     }
 
-    private void assignDirectionalMovement(double mx, double my, double mz, double accel) {
+    /** Paper CraftFireball.setAcceleration 이 부르는 assignDirectionalMovement(Vec3, speed): 방향 벡터와 속도로 이동 벡터를 정한다. */
+    public void assignDirectionalMovement(double mx, double my, double mz, double accel) {
         double len = Math.sqrt(mx * mx + my * my + mz * mz);
         if (len < 1.0E-5F) setDeltaMovement(0.0, 0.0, 0.0);
         else setDeltaMovement(mx / len * accel, my / len * accel, mz / len * accel);

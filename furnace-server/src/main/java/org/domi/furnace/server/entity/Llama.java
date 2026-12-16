@@ -86,6 +86,14 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 
     public int getStrength() { return (Integer) entityData.get(DATA_STRENGTH_ID); }
 
+    /** Paper setStrengthPublic + createInventory: 힘을 [1,5] 로 맞추고 상자 칸 수가 바뀌므로 인벤토리를 다시 만든다. */
+    public void setStrengthAndInventory(int v) {
+        setStrength(v);
+        createInventory();
+    }
+
+    public Llama caravanTail() { return caravanTail; }
+
     public int variant() { return Math.floorMod((Integer) entityData.get(DATA_VARIANT_ID), 4); }
 
     public void setVariant(int v) { entityData.set(DATA_VARIANT_ID, v); }

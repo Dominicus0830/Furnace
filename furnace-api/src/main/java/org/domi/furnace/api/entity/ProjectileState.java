@@ -95,4 +95,47 @@ public interface ProjectileState extends EntityState {
     default boolean tridentDealtDamage() { throw new UnsupportedOperationException("tridentDealtDamage"); }
 
     default void setTridentDealtDamage(boolean value) { throw new UnsupportedOperationException("setTridentDealtDamage"); }
+
+    // ---- 불덩이(Paper CraftFireball·CraftSizedFireball)
+
+    /** 방향 벡터와 속도(=벡터 길이)로 이동 벡터를 정하고 속도를 바로 보낸다(Paper setAcceleration → assignDirectionalMovement + update). */
+    default void fireballAssignMovement(double x, double y, double z, double speed) { throw new UnsupportedOperationException("fireballAssignMovement"); }
+
+    /** 크기 있는 불덩이(불 구슬·큰 불덩이)가 보이는 아이템. 비었으면 EMPTY. */
+    default org.domi.furnace.api.item.ItemStack fireballDisplayItem() { throw new UnsupportedOperationException("fireballDisplayItem"); }
+
+    default void setFireballDisplayItem(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("setFireballDisplayItem"); }
+
+    // ---- 셜커 탄환(Paper CraftShulkerBullet)
+
+    /** 지금 움직이는 방향(Direction 번호 0 DOWN·1 UP·2 NORTH·3 SOUTH·4 WEST·5 EAST, 없으면 -1). */
+    default int shulkerBulletDirection() { throw new UnsupportedOperationException("shulkerBulletDirection"); }
+
+    default void setShulkerBulletDirection(int dir) { throw new UnsupportedOperationException("setShulkerBulletDirection"); }
+
+    default int shulkerBulletFlightSteps() { throw new UnsupportedOperationException("shulkerBulletFlightSteps"); }
+
+    default void setShulkerBulletFlightSteps(int steps) { throw new UnsupportedOperationException("setShulkerBulletFlightSteps"); }
+
+    default double[] shulkerBulletTargetDelta() { throw new UnsupportedOperationException("shulkerBulletTargetDelta"); }
+
+    default void setShulkerBulletTargetDelta(double x, double y, double z) { throw new UnsupportedOperationException("setShulkerBulletTargetDelta"); }
+
+    default java.util.UUID shulkerBulletTarget() { throw new UnsupportedOperationException("shulkerBulletTarget"); }
+
+    /** 목표를 UUID 로 정한다(같은 region 에서 못 찾으면 목표 없음). */
+    default void setShulkerBulletTarget(java.util.UUID target) { throw new UnsupportedOperationException("setShulkerBulletTarget"); }
+
+    // ---- 던지는 투사체 아이템·물약(Paper CraftThrowableProjectile·CraftThrownPotion)
+
+    /** 던지는 투사체가 보이는 아이템(눈덩이·달걀·물약 …). */
+    default org.domi.furnace.api.item.ItemStack throwableItem() { throw new UnsupportedOperationException("throwableItem"); }
+
+    default void setThrowableItem(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("setThrowableItem"); }
+
+    /** 물약 아이템이 가진 모든 효과(기본 물약 + 사용자 지정, 바닐라 getAllEffects). */
+    default java.util.List<MobEffect> thrownPotionEffects() { throw new UnsupportedOperationException("thrownPotionEffects"); }
+
+    /** 맞은 대상 없이 그 자리에서 터뜨린다(Paper ThrownPotion#splash). */
+    default void thrownPotionSplash() { throw new UnsupportedOperationException("thrownPotionSplash"); }
 }

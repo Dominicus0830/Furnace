@@ -52,6 +52,9 @@ public class ThrownPotion extends ThrowableProjectile {
         splash(hit.isEntity() ? hit.target() : null);
     }
 
+    /** Paper CraftThrownPotion.splash(): 맞은 대상 없이 지금 그 자리에서 터뜨린다(handle.splash(null)). */
+    public void splashNow() { splash(null); }
+
     private void splash(Targetable direct) {
         ItemStack stack = getItem();
         java.util.List<MobEffectInstance> effects = Consuming.potionEffects(stack);

@@ -125,7 +125,16 @@ public abstract class AbstractHorse extends Animal {
         return t;
     }
 
-    public int getMaxTemper() { return 100; }
+    private int maxDomestication = 100;
+
+    /** Paper maxDomestication 필드(기본 100): getMaxTemper 가 이 값을 돌려준다. */
+    public int getMaxTemper() { return maxDomestication; }
+
+    public void setMaxTemper(int v) { maxDomestication = v; }
+
+    public boolean isMouthOpen() { return getFlag(FLAG_OPEN_MOUTH); }
+
+    public void setMouthOpen(boolean v) { setFlag(FLAG_OPEN_MOUTH, v); }
 
     public UUID getOwnerUUID() { return ownerUUID; }
 
