@@ -677,10 +677,10 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean playerBedEnter(Player p, String dimension, int x, int y, int z, int bedState) {
-        if (!wPlayerBedEnter.on()) return true;
+    public int playerBedEnter(Player p, String dimension, int x, int y, int z, int bedState, int result) {
+        if (!wPlayerBedEnter.on()) return BED_DEFAULT;
         var bed = new BlockSnapshot(dimension, new BlockPos(x, y, z), ApiConvert.block(bedState, host.core().world().blockRegistry()));
-        return !bus().call(new PlayerBedEnterEvent(host.player(p), bed)).isCancelled();
+        return bus().call(new PlayerBedEnterEvent(host.player(p), bed, PlayerBedEnterEvent.Result.values()[result])).useBed().ordinal();
     }
 
     @Override
@@ -1164,10 +1164,11 @@ public final class PluginGameEvents implements GameEvents {
             PlayerFishEvent.State.IN_GROUND, PlayerFishEvent.State.FAILED_ATTEMPT, PlayerFishEvent.State.REEL_IN, PlayerFishEvent.State.BITE, PlayerFishEvent.State.LURED};
 
     @Override
-    public int playerFish(Player p, Entity hook, Entity caughtEntity, Player caughtPlayer, int state, int exp) {
+    public int playerFish(Player p, Entity hook, Entity caughtEntity, Player caughtPlayer, int state, int exp, int hand) {
         if (!wPlayerFish.on()) return exp;
         org.domi.furnace.api.entity.Entity caught = caughtPlayer != null ? host.player(caughtPlayer) : caughtEntity != null ? EntityHandle.of(host, caughtEntity) : null;
-        var ev = bus().call(new PlayerFishEvent(host.player(p), caught, EntityHandle.of(host, hook), FISH_STATES[state], exp));
+        var ev = bus().call(new PlayerFishEvent(host.player(p), caught, EntityHandle.of(host, hook),
+                hand < 0 ? null : hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND, FISH_STATES[state], exp));
         return ev.isCancelled() ? -1 : ev.expToDrop();
     }
 
@@ -1231,11 +1232,13 @@ public final class PluginGameEvents implements GameEvents {
     private static Location here(Entity e) { return new Location(e.dimensionKey(), e.x(), e.y(), e.z(), e.yRot(), e.xRot()); }
 
     @Override
-    public boolean portalCreate(String dimension, java.util.List<org.domi.furnace.server.block.Pos> blocks) {
+    public boolean portalCreate(String dimension, java.util.List<PortalBlock> blocks, int reason, Object entity) {
         if (!wPortalCreate.on()) return true;
-        java.util.List<BlockPos> list = new java.util.ArrayList<>(blocks.size());
-        for (var b : blocks) list.add(bp(b));
-        return !bus().call(new PortalCreateEvent(dimension, list, PortalCreateEvent.Reason.FIRE)).isCancelled();
+        var registry = host.core().world().blockRegistry();
+        java.util.List<BlockSnapshot> list = new java.util.ArrayList<>(blocks.size());
+        for (var b : blocks) list.add(new BlockSnapshot(dimension, bp(b.pos()), ApiConvert.block(b.state(), registry)));
+        org.domi.furnace.api.entity.Entity who = entity instanceof Player p ? host.player(p) : entity instanceof Entity e ? EntityHandle.of(host, e) : null;
+        return !bus().call(new PortalCreateEvent(dimension, list, PortalCreateEvent.Reason.values()[reason], who)).isCancelled();
     }
 
     @Override
