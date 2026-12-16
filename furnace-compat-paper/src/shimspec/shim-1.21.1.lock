@@ -20,6 +20,26 @@ M	co/aikar/timings/TimingHandler	startTiming	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	startTimingIfSync	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	stopTiming	()V	1	-
 M	co/aikar/timings/TimingHandler	stopTimingIfSync	()V	1	-
+C	net/minecraft/advancements/Advancement	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/advancements/Advancement	parent	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/resources/ResourceLocation;>;
+R	net/minecraft/advancements/Advancement	display	Ljava/util/Optional;	-
+R	net/minecraft/advancements/Advancement	rewards	Lnet/minecraft/advancements/AdvancementRewards;	-
+R	net/minecraft/advancements/Advancement	criteria	Ljava/util/Map;	-
+R	net/minecraft/advancements/Advancement	requirements	Lnet/minecraft/advancements/AdvancementRequirements;	-
+R	net/minecraft/advancements/Advancement	sendsTelemetryEvent	Z	-
+R	net/minecraft/advancements/Advancement	name	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/network/chat/Component;>;
+C	net/minecraft/advancements/AdvancementHolder	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/advancements/AdvancementHolder	id	Lnet/minecraft/resources/ResourceLocation;	-
+R	net/minecraft/advancements/AdvancementHolder	value	Lnet/minecraft/advancements/Advancement;	-
+X	net/minecraft/advancements/AdvancementHolder	equals,hashCode,toString
+C	net/minecraft/advancements/AdvancementRequirements	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/advancements/AdvancementRequirements	requirements	Ljava/util/List;	Ljava/util/List<Ljava/util/List<Ljava/lang/String;>;>;
+X	net/minecraft/advancements/AdvancementRequirements	toString
+C	net/minecraft/advancements/AdvancementRewards	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/advancements/AdvancementRewards	experience	I	-
+R	net/minecraft/advancements/AdvancementRewards	loot	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;>;
+R	net/minecraft/advancements/AdvancementRewards	recipes	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/resources/ResourceLocation;>;
+R	net/minecraft/advancements/AdvancementRewards	function	Ljava/util/Optional;	-
 C	net/minecraft/commands/BrigadierExceptions	33	java/lang/Object	com/mojang/brigadier/exceptions/BuiltInExceptionProvider	-	-	paper-server-1.21.1
 C	net/minecraft/commands/CommandBuildContext	1537	java/lang/Object	net/minecraft/core/HolderLookup$Provider	-	-	paper-server-1.21.1
 C	net/minecraft/commands/CommandSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -291,6 +311,7 @@ C	net/minecraft/util/profiling/metrics/ProfilerMeasured	1537	java/lang/Object	-	
 C	net/minecraft/util/thread/BlockableEventLoop	1057	java/lang/Object	net/minecraft/util/profiling/metrics/ProfilerMeasured,net/minecraft/util/thread/ProcessorHandle,java/util/concurrent/Executor	<R::Ljava/lang/Runnable;>Ljava/lang/Object;Lnet/minecraft/util/profiling/metrics/ProfilerMeasured;Lnet/minecraft/util/thread/ProcessorHandle<TR;>;Ljava/util/concurrent/Executor;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ProcessorHandle	1537	java/lang/Object	java/lang/AutoCloseable	<Msg:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ReentrantBlockableEventLoop	1057	net/minecraft/util/thread/BlockableEventLoop	-	<R::Ljava/lang/Runnable;>Lnet/minecraft/util/thread/BlockableEventLoop<TR;>;	-	paper-server-1.21.1
+C	net/minecraft/world/BossEvent	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/Clearable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/Container	1537	java/lang/Object	net/minecraft/world/Clearable	-	-	paper-server-1.21.1
 F	net/minecraft/world/Container	DEFAULT_DISTANCE_BUFFER	F	25	-
