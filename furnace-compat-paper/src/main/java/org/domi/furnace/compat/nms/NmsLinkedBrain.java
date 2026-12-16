@@ -37,6 +37,7 @@ import org.domi.furnace.api.internal.ChunkInternals.ActivityOp;
 import org.domi.furnace.api.internal.ChunkInternals.BehaviorEntry;
 import org.domi.furnace.api.internal.ChunkInternals.BehaviorOp;
 import org.domi.furnace.api.internal.ChunkInternals.BrainActivities;
+import org.domi.furnace.api.internal.ChunkInternals;
 import org.domi.furnace.api.internal.ChunkInternals.BrainEdit;
 import org.domi.furnace.api.internal.ChunkInternals.BrainSlot;
 import org.domi.furnace.api.internal.ChunkInternals.BrainValue;
@@ -51,7 +52,7 @@ import org.domi.furnace.api.internal.ChunkInternals.ServerBehavior;
  * 빈 필드를 보지 않는다. 플러그인이 넣은 행동(바닐라 BehaviorControl)은 서버 두뇌가 바닐라 행동과 같은 자리·순서로 돌린다. 일정·직렬화도 서버 두뇌.
  * 스레드 규칙은 다른 엔티티 조작과 같다(주인 region 스레드).
  */
-public final class NmsLinkedBrain extends Brain<LivingEntity> {
+public final class NmsLinkedBrain extends Brain<LivingEntity> implements NmsBoundView {
 
     private final LivingEntity self;
 
@@ -135,7 +136,7 @@ public final class NmsLinkedBrain extends Brain<LivingEntity> {
             MemoryModuleType<?> type = Names.memory(name);
             if (type == null) continue;   // 이 판 NMS 에 없는 기억(서버 안쪽 이름)
             BrainSlot s = slot("Brain#getMemories", type);
-            out.put(type, s == null || !s.present() ? Optional.empty() : Optional.of(ExpirableValue.of(toNms("Brain#getMemories", s.value()), s.timeToLive())));
+            out.put(type, s == null || !s.present() ? Optional.empty() : Optional.of(memoryValue(s)));
         }
         return out;
     }
@@ -271,22 +272,25 @@ public final class NmsLinkedBrain extends Brain<LivingEntity> {
             Class<?> c = NmsBoundBehaviors.vanillaClass(sb.token().getClass());
             if (c == null) return serverSide.computeIfAbsent(sb.token(), t -> new ServerSide(t, sb.debugString()));
             v = NmsBoundBehaviors.allocate(c);
-            NmsBoundCalls.bind(v, new BoundBehavior(sb.token()));
+            NmsBoundCalls.bind(v, new BoundServerObject(sb.token()));
             boundBehaviors.put(sb.token(), v);
         }
         return (net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>) v;
     }
 
-    /** 묶인 행동 보기의 서버 손잡이: 필드는 서버 행동의 같은 이름 필드, -> @bound 메서드는 서버 행동이 돌린다(받은 레벨·엔티티 대신 이 몹). */
-    private final class BoundBehavior implements NmsBoundView {
-        /** 서버 행동(약하게 — 두뇌가 버린 행동을 보기가 붙잡지 않는다). */
+    /**
+     * 이 두뇌가 준 서버 객체(행동·감지기·기억 값)의 묶인 보기 손잡이: 필드는 서버 객체의 같은 이름 필드, -> @bound 메서드는 서버 객체가 돌린다
+     * (받은 레벨·엔티티 대신 이 몹).
+     */
+    private final class BoundServerObject implements NmsBoundView {
+        /** 서버 객체(약하게 — 두뇌가 버린 것을 보기가 붙잡지 않는다). */
         private final java.lang.ref.WeakReference<Object> token;
 
-        BoundBehavior(Object token) { this.token = new java.lang.ref.WeakReference<>(token); }
+        BoundServerObject(Object token) { this.token = new java.lang.ref.WeakReference<>(token); }
 
         private Object token() {
             Object t = token.get();
-            if (t == null) throw new IllegalStateException("the server behavior is gone");
+            if (t == null) throw new IllegalStateException("the server object is gone");
             return t;
         }
 
@@ -294,24 +298,81 @@ public final class NmsLinkedBrain extends Brain<LivingEntity> {
         public boolean furnaceBound() { return true; }
 
         @Override
-        public Object furnaceBoundField(String key) { return edit("Behavior#" + key, new BrainEdit.GetServerBehaviorField(token(), key)); }
+        public Object furnaceBoundField(String key) { return edit(key, new BrainEdit.GetServerField(token(), key)); }
 
         @Override
-        public void furnaceSetBoundField(String key, Object value) { edit("Behavior#" + key, new BrainEdit.SetServerBehaviorField(token(), key, value)); }
+        public void furnaceSetBoundField(String key, Object value) { edit(key, new BrainEdit.SetServerField(token(), key, value)); }
 
         @Override
         public Object furnaceBoundCall(String key, Object[] args) {
-            String m = key.substring(key.indexOf('#') + 1);
-            return switch (m) {
+            return switch (key.substring(key.indexOf('#') + 1)) {
                 case "getStatus" -> (Boolean) edit(key, new BrainEdit.OnServerBehavior(token(), BehaviorOp.STATUS, 0L))
                         ? net.minecraft.world.entity.ai.behavior.Behavior.Status.RUNNING : net.minecraft.world.entity.ai.behavior.Behavior.Status.STOPPED;
                 case "tryStart" -> edit(key, new BrainEdit.OnServerBehavior(token(), BehaviorOp.TRY_START, (Long) args[2]));
                 case "tickOrStop" -> edit(key, new BrainEdit.OnServerBehavior(token(), BehaviorOp.TICK_OR_STOP, (Long) args[2]));
                 case "doStop" -> edit(key, new BrainEdit.OnServerBehavior(token(), BehaviorOp.DO_STOP, (Long) args[2]));
                 case "debugString" -> edit(key, new BrainEdit.OnServerBehavior(token(), BehaviorOp.DEBUG_STRING, 0L));
+                case "tick" -> edit(key, new BrainEdit.TickServerSensor(token()));   // Sensor.tick(level, entity)
                 default -> throw new UnsupportedOperationException(key);
             };
         }
+    }
+
+    // ------------------------------------------------------------------ 묶인 보기(2026-12-17): 두뇌 자신의 필드, 감지기 지도
+
+    /** 몹에 붙은 뒤에만 묶인다 — 상위(껍데기 Brain) 생성자가 도는 동안은 자기 필드로 간다. */
+    @Override
+    public boolean furnaceBound() { return self != null; }
+
+    /** 바닐라 sensors 칸: 서버 감지기마다 바닐라 SensorType.create() 로 만든 감지기를 묶어 둔 지도(같은 서버 감지기면 같은 객체). 그 밖은 서버 두뇌의 같은 이름 필드. */
+    @Override
+    public Object furnaceBoundField(String key) {
+        if (key.equals("Brain#sensors")) return sensorsView();
+        return edit(key, new BrainEdit.GetBrainField(key));
+    }
+
+    @Override
+    public void furnaceSetBoundField(String key, Object value) { edit(key, new BrainEdit.SetBrainField(key, value)); }
+
+    /** 서버 감지기 → 묶인 바닐라 감지기(서버 두뇌가 바뀌면 새 감지기만 새로 만든다). */
+    private final Map<Object, net.minecraft.world.entity.ai.sensing.Sensor<?>> boundSensors = new WeakHashMap<>();
+    private List<Object> sensorTokens = List.of();
+    private Map<net.minecraft.world.entity.ai.sensing.SensorType<?>, net.minecraft.world.entity.ai.sensing.Sensor<?>> sensorsView;
+
+    @SuppressWarnings("unchecked")
+    private synchronized Map<net.minecraft.world.entity.ai.sensing.SensorType<?>, net.minecraft.world.entity.ai.sensing.Sensor<?>> sensorsView() {
+        List<ChunkInternals.ServerSensor> list = (List<ChunkInternals.ServerSensor>) edit("Brain#sensors", new BrainEdit.Sensors());
+        List<Object> tokens = new ArrayList<>(list.size());
+        for (var ss : list) tokens.add(ss.token());
+        if (sensorsView != null && sameObjects(tokens, sensorTokens)) return sensorsView;
+        Map<net.minecraft.world.entity.ai.sensing.SensorType<?>, net.minecraft.world.entity.ai.sensing.Sensor<?>> out = new LinkedHashMap<>();
+        for (var ss : list) {
+            Object t = Names.constant(net.minecraft.world.entity.ai.sensing.SensorType.class, ss.type());
+            if (!(t instanceof net.minecraft.world.entity.ai.sensing.SensorType<?> type)) continue;
+            var view = boundSensors.get(ss.token());
+            if (view == null) {
+                // 바닐라 감지기 종류가 만드는 바로 그 클래스(바닐라 생성자 — 자기 칸은 생성자 값, 묶인 뒤 => bound 필드는 서버 값)
+                view = type.create();
+                NmsBoundCalls.bind(view, new BoundServerObject(ss.token()));
+                boundSensors.put(ss.token(), view);
+            }
+            out.put(type, view);
+        }
+        sensorTokens = tokens;
+        return sensorsView = out;
+    }
+
+    private static boolean sameObjects(List<Object> a, List<Object> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) if (a.get(i) != b.get(i)) return false;
+        return true;
+    }
+
+    /** 기억 값 하나: 남은 틱(=> bound)은 서버 기억 값 객체에 묶는다 — 바닐라 getMemories 의 값처럼 tick·남은 틱 쓰기가 두뇌에 닿는다. */
+    private ExpirableValue<?> memoryValue(BrainSlot s) {
+        ExpirableValue<?> v = ExpirableValue.of(toNms("Brain#getMemories", s.value()), s.timeToLive());
+        if (s.token() != null) NmsBoundCalls.bind(v, new BoundServerObject(s.token()));
+        return v;
     }
 
     private Foreign foreign(net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity> b) {

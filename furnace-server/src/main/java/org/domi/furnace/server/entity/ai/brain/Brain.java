@@ -429,6 +429,13 @@ public final class Brain<E extends Mob> {
         return out;
     }
 
+    /** 바닐라 감지기("minecraft:이름" → 감지기, 두뇌를 만든 순서, 플러그인 감지기 빼고) — NMS 두뇌 보기의 sensors 칸. */
+    public java.util.Map<String, Sensor<? super E>> vanillaSensors() {
+        java.util.Map<String, Sensor<? super E>> out = new java.util.LinkedHashMap<>();
+        for (var e : sensors.entrySet()) out.put("minecraft:" + e.getKey().name(), e.getValue());
+        return out;
+    }
+
     /** 바닐라 removeAllBehaviors: 행동 목록만 비운다(돌던 행동을 멈추지 않는다 — 바닐라와 같다). 틱 도중이면 틱 끝에. */
     public void removeAllBehaviors() { mutate(availableBehaviorsByPriority::clear); }
 

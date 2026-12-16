@@ -7,7 +7,7 @@
 |---|---|---|---|
 | 제어(이동·시선·점프·몸 회전) | 21 | 몹이 돌려주는 제어 껍데기가 서버 제어에 묶이지 않음(`Mob#getMoveControl` 던짐) | 1장 제어 보기 + 3장 `=> bound` |
 | 길찾기 | 13 | 거울 필드를 리다이렉트로 바꾸면 Paper 생성자 몸통의 `PUTFIELD` 가 거절돼 복사 몸통이 죽음 | 2장 선언 클래스 생성자 직접 쓰기 |
-| 행동·감지기·뇌 | 59 | 껍데기 행동 ↔ 서버 행동 짝이 없음(플러그인 행동 → 서버 쪽만 있음) | 3장(2차 PR 57줄, 감지기·뇌·기억 값 7줄은 3차) |
+| 행동·감지기·뇌 | 59 | 껍데기 행동 ↔ 서버 행동 짝이 없음(플러그인 행동 → 서버 쪽만 있음) | 3장(2차 PR 57줄) + 3-2(3차 PR 5줄, 2+1줄은 줄 없이 이미 같음) |
 
 원칙: 결과는 Paper 와 같다. 모양만 있는 빈 껍데기·임시 처리 없음. 특정 플러그인 겨냥 없음.
 
@@ -78,8 +78,22 @@ ref net.minecraft.world.entity.ai.control.MoveControl
    플러그인이 `new` 로 만든 바닐라 행동은 Paper 몸통 그대로다. 하위 클래스가 이 5개를 덮는 곳은 없다(Paper javap 확인).
 3. **열거형 필드**: `bound` 를 공개 열거형까지 넓혔다 — 서버는 상수 이름을 주고받고(`NamedFields`), 호환은 같은 이름의 바닐라 상수로 바꾼다(`NmsBoundFields`).
    공개 아닌 열거형(`CrossbowAttack.crossbowState`, `ShootTongue.state`)은 접근자 서술자에 그 형식을 쓸 수 없어 뺐다.
-4. **뺀 것**: `OneShot.status`(바닐라 추상 — 보기를 만들 수 없다). 감지기(`Sensor.scanRate·timeToTick`, `NearestBedSensor.lastUpdate`), 뇌
-   (`Brain.lastScheduleUpdate`), 기억 값(`ExpirableValue.timeToLive`, `WalkTarget.*`), `Activity.name` 7줄은 같은 틀(묶인 보기 + bound)로 3차.
+4. **뺀 것**: `OneShot.status`(바닐라 추상 — 보기를 만들 수 없다).
+
+## 3-2. 두뇌·감지기·기억 값 (3차 PR, 2026-12-17)
+
+남은 7줄 중 5줄을 잇고, 2+1줄은 줄 없이 이미 Paper 값이다.
+
+- `Brain.lastScheduleUpdate` — 두뇌 보기(`NmsLinkedBrain`)가 `NmsBoundView` 를 구현한다(`furnaceBound` = 몹에 붙었는가). 서버 두뇌의 같은 이름 필드(`BrainEdit.GetBrainField`).
+  몹에 안 붙은 빈 두뇌(`NmsLinkedBrain.empty()`)·플러그인이 만든 두뇌는 제 칸.
+- `Brain.sensors`(증명 줄은 아니지만 감지기 보기의 입구) — `=> bound` 를 **읽기 전용 객체 필드**까지 넓혔다: 묶인 보기가 값을 만든다. 두뇌 보기는 서버 감지기마다
+  바닐라 `SensorType.create()` 로 만든 감지기(바닐라가 그 종류로 만드는 바로 그 클래스)를 `NmsBoundCalls.bind` 로 서버 감지기에 묶어 지도로 준다. 서버 감지기가
+  그대로면 같은 지도·같은 객체. 플러그인이 이 지도에 넣은 감지기는 서버가 돌리지 않는다(바닐라는 돌린다 — 플러그인 감지기 추가는 별도 일).
+- `Sensor.scanRate`·`Sensor.timeToTick`·`NearestBedSensor.lastUpdate` — 묶인 감지기면 서버 감지기 필드. `Sensor.tick(level, entity)`(바닐라 final)는 `-> @bound` 머리로 서버 감지기가 돈다.
+- `ExpirableValue.timeToLive` — 손 shim 이라 생성기가 내는 거울이 곧 제 칸이고 손 코드도 `NmsBoundFields` 로만 만진다. 두뇌 보기 `getMemories()` 가 주는 값은
+  서버 기억 값 객체에 묶여(`BrainSlot.token`) 남은 틱 읽기·쓰기·`tick()` 이 두뇌에 닿는다(바닐라 getMemories 의 값처럼). `ExpirableValue.of` 로 만든 값은 제 칸.
+- 줄이 필요 없는 것: `WalkTarget.speedModifier`·`closeEnoughDist`(final, 두뇌 보기가 서버 값으로 생성자를 불러 만든다), `Activity.name`(final, 바닐라 등록 상수 자신).
+  리다이렉트를 달아도 늘 제 칸을 읽으므로 넣지 않았다.
 
 ## 4. 검증 (이 PR)
 

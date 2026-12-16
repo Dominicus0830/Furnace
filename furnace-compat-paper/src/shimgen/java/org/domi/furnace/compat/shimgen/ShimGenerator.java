@@ -963,8 +963,10 @@ public final class ShimGenerator {
                     // 열거형 필드(2026-12-16, 행동 Status 등): 서버 상수 이름으로 오간다(NmsBoundFields 가 바꾼다)
                     String en = f.desc().startsWith("L") ? f.desc().substring(1, f.desc().length() - 1) : null;
                     if (bb == null && en != null && lock.classes.containsKey(en) && lock.classes.get(en).isEnum()) bb = type;
+                    // 객체 필드(2026-12-17, Brain.sensors): 서버 값이 아니라 보기 자신이 만든 값(묶인 감지기 지도 등) — 읽기 전용만
+                    if (bb == null && (f.desc().startsWith("L") || f.desc().startsWith("[")) && !s.write()) bb = type;
                     if (bb == null || s.kind() != ShimSpec.Kind.PORT) {
-                        problems.add(s.where() + ": => bound links primitive or enum fields and takes port: " + n + "#" + f.name() + ":" + f.desc());
+                        problems.add(s.where() + ": => bound links primitive or enum fields (or read-only object fields a view builds) and takes port: " + n + "#" + f.name() + ":" + f.desc());
                         continue;
                     }
                     String bk = JavaTypes.simple(n).replace('.', '$') + "#" + f.name();

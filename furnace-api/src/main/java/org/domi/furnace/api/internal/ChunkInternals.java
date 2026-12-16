@@ -1421,22 +1421,40 @@ public interface ChunkInternals {
         }
 
         /**
-         * 서버 행동의 같은 이름 필드(2026-12-16, {@code => bound}): key {@code 단순클래스이름#필드} — 서버 행동 클래스 사슬에서 그 이름 클래스에 선언된 원시형·열거형 필드.
-         * 돌려줌: 상자 값, 열거형은 상수 이름.
+         * 이 두뇌가 준 서버 객체(행동·감지기·기억 값 — token)의 같은 이름 필드(2026-12-16, {@code => bound}): key {@code 단순클래스이름#필드} — 서버 클래스 사슬에서
+         * 그 이름 클래스에 선언된 원시형·열거형 필드. 돌려줌: 상자 값, 열거형은 상수 이름.
          */
-        record GetServerBehaviorField(Object token, String key) implements BrainEdit {
-            public GetServerBehaviorField {
+        record GetServerField(Object token, String key) implements BrainEdit {
+            public GetServerField {
                 java.util.Objects.requireNonNull(token, "token");
                 java.util.Objects.requireNonNull(key, "key");
             }
         }
 
-        /** {@link GetServerBehaviorField} 의 쓰기(값은 상자 꼴, 열거형은 상수 이름). final 필드는 거절. 돌려줌: null. */
-        record SetServerBehaviorField(Object token, String key, Object value) implements BrainEdit {
-            public SetServerBehaviorField {
+        /** {@link GetServerField} 의 쓰기(값은 상자 꼴, 열거형은 상수 이름). final 필드는 거절. 돌려줌: null. */
+        record SetServerField(Object token, String key, Object value) implements BrainEdit {
+            public SetServerField {
                 java.util.Objects.requireNonNull(token, "token");
                 java.util.Objects.requireNonNull(key, "key");
             }
+        }
+
+        /** 서버 두뇌 자신의 같은 이름 필드(2026-12-17, {@code Brain.lastScheduleUpdate} 등). 돌려줌: 상자 값. */
+        record GetBrainField(String key) implements BrainEdit {
+            public GetBrainField { java.util.Objects.requireNonNull(key, "key"); }
+        }
+
+        /** {@link GetBrainField} 의 쓰기. 돌려줌: null. */
+        record SetBrainField(String key, Object value) implements BrainEdit {
+            public SetBrainField { java.util.Objects.requireNonNull(key, "key"); }
+        }
+
+        /** 바닐라 감지기(두뇌를 만든 순서, 플러그인 감지기 빼고). 돌려줌: {@code List<ServerSensor>}. */
+        record Sensors() implements BrainEdit {}
+
+        /** 바닐라 {@code Sensor.tick(level, entity)} 를 서버 감지기에(받은 레벨·엔티티 대신 이 몹). 돌려줌: null. */
+        record TickServerSensor(Object token) implements BrainEdit {
+            public TickServerSensor { java.util.Objects.requireNonNull(token, "token"); }
         }
 
         /** 바닐라 {@code tick(level, entity)}: 감지기·행동을 한 번 더 돌린다. 돌려줌: null. */
@@ -1520,7 +1538,18 @@ public interface ChunkInternals {
     enum ActivityOp { IF_POSSIBLE, FIRST_VALID, USE_DEFAULT, SET_DEFAULT, SET_CORE, FROM_SCHEDULE }
 
     /** 등록된 기억 하나: 값이 있는가, 중립 값(없으면 null), 남은 틱(바닐라 {@code getTimeUntilExpiry} — 값 없으면 0). */
-    record BrainSlot(boolean present, Object value, long timeToLive) {}
+    /** token: 서버 기억 값 객체(바닐라 ExpirableValue 의 짝 — 남은 틱을 => bound 로 읽고 쓴다), 없으면 null. */
+    record BrainSlot(boolean present, Object value, long timeToLive, Object token) {
+        public BrainSlot(boolean present, Object value, long timeToLive) { this(present, value, timeToLive, null); }
+    }
+
+    /** 서버 감지기 하나: token 은 서버 감지기, type 은 "minecraft:이름". */
+    record ServerSensor(Object token, String type) {
+        public ServerSensor {
+            java.util.Objects.requireNonNull(token, "token");
+            java.util.Objects.requireNonNull(type, "type");
+        }
+    }
 
     /** 두뇌 활동 상태: 켜진 활동(서버 순서)·핵심 활동·기본 활동. */
     record BrainActivities(java.util.List<String> active, java.util.List<String> core, String defaultActivity) {}

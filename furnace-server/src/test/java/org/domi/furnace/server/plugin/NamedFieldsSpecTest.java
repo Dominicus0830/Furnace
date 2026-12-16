@@ -20,7 +20,10 @@ class NamedFieldsSpecTest {
 
     private static final List<String> SERVER_PACKAGES = List.of(
             "org.domi.furnace.server.entity.ai.control.", "org.domi.furnace.server.entity.ai.navigation.",
-            "org.domi.furnace.server.entity.ai.behavior.");
+            "org.domi.furnace.server.entity.ai.behavior.", "org.domi.furnace.server.entity.ai.brain.", "org.domi.furnace.server.entity.ai.sensing.");
+
+    /** 서버 필드가 아니라 보기가 만드는 객체 필드(읽기 전용) — 서버에 같은 이름 칸이 있는지만 본다. */
+    private static final java.util.Set<String> VIEW_BUILT = java.util.Set.of("Brain#sensors");
 
     private static final Map<Character, Class<?>> PRIMS = Map.of('Z', boolean.class, 'B', byte.class, 'C', char.class, 'S', short.class,
             'I', int.class, 'J', long.class, 'F', float.class, 'D', double.class);
@@ -60,6 +63,10 @@ class NamedFieldsSpecTest {
                         fld = server.getDeclaredField(name);
                     } catch (NoSuchFieldException e) {
                         problems.add(where + " — 서버 " + server.getName() + " 에 필드가 없다");
+                        continue;
+                    }
+                    if (VIEW_BUILT.contains(simple + "#" + name)) {
+                        if (List.of(rhs).contains("write")) problems.add(where + " — 보기가 만드는 칸은 읽기 전용");
                         continue;
                     }
                     // 원시형은 같은 형식, 열거형(L…;)은 서버도 열거형이고 상수 이름이 바닐라와 같다(바닐라 상수는 명세 ref 줄 — 여기선 서버 쪽만 본다)
