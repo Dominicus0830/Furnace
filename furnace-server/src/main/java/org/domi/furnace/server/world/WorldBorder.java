@@ -217,6 +217,16 @@ public final class WorldBorder {
         return x >= getMinX() - margin && x < getMaxX() + margin && z >= getMinZ() - margin && z < getMaxZ() + margin;
     }
 
+    /** Paper isBlockInBounds(x, z): 블록 (x, 64, z) 의 x·z 가 isWithinBounds(double, double) 안(Paper 는 BlockPos 를 거쳐 같은 두 값으로 부른다). */
+    @PortAnyThread
+    public boolean isBlockInBounds(int blockX, int blockZ) { return isWithinBounds((double) blockX, (double) blockZ); }
+
+    /** Paper isChunkInBounds(cx, cz): 청크의 최대 모서리 블록((cx<<4)+15, (cz<<4)+15) 하나만 본다(isWithinBounds(ChunkPos) 의 두 모서리와 다르다). */
+    @PortAnyThread
+    public boolean isChunkInBounds(int chunkX, int chunkZ) {
+        return isWithinBounds((double) ((chunkX << 4) + 15), (double) ((chunkZ << 4) + 15));
+    }
+
     /** 청크 전체가 경계 안인지(청크의 두 모서리 블록이 모두 안). */
     public boolean isWithinBounds(ChunkPos chunk) {
         return isWithinBounds((double) (chunk.x() << 4), (double) (chunk.z() << 4))
