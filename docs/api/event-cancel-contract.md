@@ -112,6 +112,10 @@
 | `EntityPortalExitEvent` | `SERVER_DRIVEN` | - | 이 이벤트에서 바꾼 도착 위치·도착 속도(이동 자체는 막지 않는다 — Paper 와 같다) |
 | `PlayerPortalEvent` | `SERVER_DRIVEN` | - | 플레이어 위치·차원(리스폰 패킷이 나가지 않는다) |
 | `PortalCreateEvent` | `SERVER_DRIVEN` | - | 원인별: FIRE=지옥문 틀 안이 비어 있다, NETHER_PAIR=도착 지옥문이 만들어지지 않아 이동이 실패한다, END_PLATFORM=엔드 도착 발판이 없다 |
+| `WeatherChangeEvent` | `SERVER_DRIVEN` | - | 비가 바뀌지 않는다(값이 같으면 이벤트 자체가 없다). 자연 순환·/weather·밤 건너뛰기·플러그인 API 모두 |
+| `ThunderChangeEvent` | `SERVER_DRIVEN` | - | 천둥이 바뀌지 않는다. 원인 구성은 WeatherChangeEvent 와 같다 |
+| `TimeSkipEvent` | `SERVER_DRIVEN` | - | 시각이 그대로(/time·API)이고, 밤 건너뛰기는 깨우기도 하지 않는다. skipAmount 를 고치면 그만큼만 건너뛴다 |
+| `LightningStrikeEvent` | `SERVER_DRIVEN` | - | 번개가 월드에 들어가지 않는다(삼지창은 소리 효과만 남는다). 명령·API·스포너 번개는 EntitySpawnEvent 대신 이 이벤트가 온다 |
 | `WorldUnloadEvent` | `SERVER_DRIVEN` | - | 월드가 그대로 올라와 있고 `unloadWorld` 는 false |
 | `PlayerEditBookEvent` | `SERVER_DRIVEN` | - | 책 내용·서명 |
 | `PlayerFishEvent` | `SERVER_DRIVEN` | - | 낚시찌 연결·낚싯대 내구도 |

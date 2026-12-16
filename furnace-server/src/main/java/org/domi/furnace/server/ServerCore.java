@@ -95,6 +95,11 @@ public final class ServerCore {
         this.biomeZoomSeed = org.domi.furnace.server.net.protocol.play.LoginPlay.obfuscateSeed(levelData.seed);
         this.clock.restore(levelData.gameTime, levelData.dayTime, levelData.clearWeatherTime, levelData.rainTime,
                 levelData.thunderTime, levelData.raining, levelData.thundering);
+        this.clock.hooks(new org.domi.furnace.server.world.WorldClock.Hooks() {
+            @Override public boolean rain(String dimension, boolean to, int cause) { return gameEventsOrNone().weatherChange(dimension, to, cause); }
+            @Override public boolean thunder(String dimension, boolean to, int cause) { return gameEventsOrNone().thunderChange(dimension, to, cause); }
+            @Override public java.util.OptionalLong timeSkip(String dimension, int reason, long amount) { return gameEventsOrNone().timeSkip(dimension, reason, amount); }
+        });
         // 바닐라 createLevels: 저장된 보더 설정을 적용한 뒤에 리스너를 붙인다(적용 중 변경은 접속자에게 알리지 않는다).
         this.border.setAbsoluteMaxSize(settings.get().maxWorldSize);   // server.properties max-world-size (ServerLevel: setAbsoluteMaxSize)
         this.border.applySettings(levelData.worldBorder);
@@ -698,6 +703,9 @@ public final class ServerCore {
 
     /** 서버 게임 코드가 플러그인 이벤트를 부르는 입구(ConnectionHandler 등). */
     public org.domi.furnace.server.plugin.GameEvents gameEvents() { return pluginHost.gameEvents(); }
+
+    /** 플러그인 호스트가 아직 없을 때(시작 중)는 아무 이벤트도 부르지 않는 걸이. */
+    private org.domi.furnace.server.plugin.GameEvents gameEventsOrNone() { return pluginHost == null ? org.domi.furnace.server.plugin.GameEvents.NONE : pluginHost.gameEvents(); }
 
     /** 이벤트 버스(구독자가 없으면 이벤트 객체를 만들지 않도록 hasSubscribers 로 먼저 묻는다). */
     public org.domi.furnace.server.plugin.EventBusImpl events() { return pluginHost.eventsImpl(); }

@@ -819,12 +819,12 @@ public abstract class ChunkLevel implements BlockLevel {
                     horse.setTrap(true);
                     horse.setAge(0);
                     horse.setPos(strike.x(), strike.y(), strike.z());
-                    addFreshEntity(horse);
+                    addFreshEntity(horse.spawnReason("LIGHTNING"));
                 }
                 var bolt = new org.domi.furnace.server.entity.LightningBolt(this, nextEntityId());
                 bolt.moveTo(strike.x() + 0.5, strike.y(), strike.z() + 0.5, 0.0F, 0.0F);
                 bolt.setVisualOnly(trap);
-                addFreshEntity(bolt);
+                strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_WEATHER);
             }
         }
         for (int l = 0; l < randomTickSpeed; l++) {
@@ -2912,6 +2912,12 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** addFreshEntity: 넣고(같은 UUID 가 있으면 거부) 추적을 시작한다 — 볼 수 있는 플레이어에게 바로 스폰. */
     public boolean addFreshEntity(Entity e) { return addFreshEntity(e, true, false) == ADDED; }
+
+    /** ServerLevel.strikeLightning(entity, cause): LightningStrikeEvent 를 먼저 부르고, 취소되면 넣지 않는다. cause 는 GameEvents.LIGHTNING_*. */
+    public boolean strikeLightning(org.domi.furnace.server.entity.LightningBolt bolt, int cause) {
+        if (!gameEvents().lightningStrike(bolt, cause)) return false;
+        return addFreshEntity(bolt);
+    }
 
     /** {@link #addFreshEntityResult} 의 결과: 넣음, 넣기 전에 지워져 있음, 같은 UUID 가 있음, 스폰 이벤트 취소 또는 처리기가 지움. */
     public static final int ADDED = 0, ADD_REMOVED = 1, ADD_DUPLICATE = 2, ADD_CANCELLED = 3;

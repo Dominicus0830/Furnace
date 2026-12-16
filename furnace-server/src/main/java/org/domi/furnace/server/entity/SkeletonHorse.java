@@ -97,7 +97,7 @@ public class SkeletonHorse extends AbstractHorse {
             LightningBolt bolt = new LightningBolt(level, level.nextEntityId());
             bolt.moveTo(horse.x(), horse.y(), horse.z(), bolt.yRot(), bolt.xRot());
             bolt.setVisualOnly(true);
-            level.addFreshEntity(bolt);
+            level.strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_TRAP);
             Skeleton rider = createSkeleton(diff, horse);
             rider.startRiding(horse);
             level.addFreshEntityWithPassengers(rider.spawnReason("TRAP"));

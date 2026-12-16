@@ -23,6 +23,45 @@ public final class WorldClock {
     private float rainLevel, oRainLevel, thunderLevel, oThunderLevel;
     private long tickCount;
 
+    /** 날씨·시각 바뀜을 플러그인에 묻는 걸이(Paper PrimaryLevelData.setRaining/setThundering 이벤트, TimeSkipEvent). 없으면 모두 허락. */
+    public interface Hooks {
+        /** 비가 바뀌기 직전. false 면 취소(값을 바꾸지 않는다). */
+        default boolean rain(String dimension, boolean to, int cause) { return true; }
+
+        /** 천둥이 바뀌기 직전. false 면 취소. */
+        default boolean thunder(String dimension, boolean to, int cause) { return true; }
+
+        /** 시각이 건너뛰기 직전. 취소면 empty, 아니면 (플러그인이 바꿀 수 있는) 건너뛸 양. */
+        default java.util.OptionalLong timeSkip(String dimension, int reason, long amount) { return java.util.OptionalLong.of(amount); }
+    }
+
+    /** WeatherChangeEvent·ThunderChangeEvent 원인(API 열거형과 같은 차례). */
+    public static final int CAUSE_COMMAND = 0, CAUSE_NATURAL = 1, CAUSE_SLEEP = 2, CAUSE_PLUGIN = 3;
+
+    /** TimeSkipEvent 원인(API 열거형과 같은 차례). */
+    public static final int SKIP_COMMAND = 0, SKIP_CUSTOM = 1, SKIP_NIGHT_SKIP = 2;
+
+    private static final String OVERWORLD = "minecraft:overworld";
+    private volatile Hooks hooks = new Hooks() { };
+
+    public void hooks(Hooks h) { hooks = h == null ? new Hooks() { } : h; }
+
+    /** PrimaryLevelData.setRaining(value, cause): 같으면 그대로, 이벤트가 취소하면 바꾸지 않는다. */
+    private void changeRaining(String dim, boolean v, int cause) {
+        if (raining == v) return;
+        if (!hooks.rain(dim, v, cause)) return;
+        raining = v;
+    }
+
+    private void changeThundering(String dim, boolean v, int cause) {
+        if (thundering == v) return;
+        if (!hooks.thunder(dim, v, cause)) return;
+        thundering = v;
+    }
+
+    /** 시각 건너뛰기 이벤트를 부르고 실제로 건너뛸 양을 돌려준다(취소면 empty). */
+    public java.util.OptionalLong timeSkip(String dim, int reason, long amount) { return hooks.timeSkip(dim, reason, amount); }
+
     public static int sample(Random r, int[] range) { return range[0] + r.nextInt(range[1] - range[0] + 1); }
 
     public long gameTime() { return gameTime; }
@@ -86,17 +125,27 @@ public final class WorldClock {
 
     /** /weather (바닐라 setWeatherParameters). */
     public synchronized void setWeatherParameters(int clearTime, int weatherTime, boolean raining, boolean thundering) {
+        setWeatherParameters(OVERWORLD, clearTime, weatherTime, raining, thundering);
+    }
+
+    /** Paper ServerLevel.setWeatherParameters: 시간 셋을 먼저 정하고 비·천둥은 COMMAND 이벤트를 거친다. */
+    public synchronized void setWeatherParameters(String dim, int clearTime, int weatherTime, boolean raining, boolean thundering) {
         this.clearWeatherTime = clearTime;
         this.rainTime = weatherTime;
         this.thunderTime = weatherTime;
-        this.raining = raining;
-        this.thundering = thundering;
+        changeRaining(dim, raining, CAUSE_COMMAND);
+        changeThundering(dim, thundering, CAUSE_COMMAND);
     }
 
     /** 칸 하나씩 바꾸기(플러그인 API — Paper CraftWorld 의 setStorm·setWeatherDuration 등). null 인 칸은 그대로. */
     public synchronized void setWeather(Boolean raining, Boolean thundering, Integer rainTime, Integer thunderTime, Integer clearWeatherTime) {
-        if (raining != null) this.raining = raining;
-        if (thundering != null) this.thundering = thundering;
+        setWeather(OVERWORLD, raining, thundering, rainTime, thunderTime, clearWeatherTime);
+    }
+
+    /** 비·천둥은 PLUGIN 이벤트를 거친다(CraftWorld#setStorm·setThundering). 시간 칸은 이벤트 없이 바로. */
+    public synchronized void setWeather(String dim, Boolean raining, Boolean thundering, Integer rainTime, Integer thunderTime, Integer clearWeatherTime) {
+        if (raining != null) changeRaining(dim, raining, CAUSE_PLUGIN);
+        if (thundering != null) changeThundering(dim, thundering, CAUSE_PLUGIN);
         if (rainTime != null) this.rainTime = rainTime;
         if (thunderTime != null) this.thunderTime = thunderTime;
         if (clearWeatherTime != null) this.clearWeatherTime = clearWeatherTime;
@@ -146,21 +195,26 @@ public final class WorldClock {
     }
 
     /**
-     * ServerLevel.tick 의 밤 건너뛰기(충분히 잤을 때): doDaylightCycle 이면 다음 날 아침으로, doWeatherCycle 이고 비가 오면
-     * resetWeatherCycle(비·천둥 시간 0, 비·천둥 끔). 깨우기(wakeUpAllPlayers)는 부르는 쪽이 한다.
+     * ServerLevel.tick 의 밤 건너뛰기(충분히 잤을 때): doDaylightCycle 이면 TimeSkipEvent(NIGHT_SKIP)를 거쳐 다음 날 아침으로,
+     * 취소되지 않았으면 깨우기(wakeUpAllPlayers는 부르는 쪽이 한다), doWeatherCycle 이고 비가 오면 resetWeatherCycle.
      */
     public synchronized void skipNight(GameRules rules, Runnable wakeUpAllPlayers) {
-        if (rules.getBoolean("doDaylightCycle")) dayTime = nextMorning(dayTime);
-        wakeUpAllPlayers.run();
+        boolean cancelled = false;
+        if (rules.getBoolean("doDaylightCycle")) {
+            var amount = hooks.timeSkip(OVERWORLD, SKIP_NIGHT_SKIP, nextMorning(dayTime) - dayTime);
+            if (amount.isPresent()) dayTime += amount.getAsLong();
+            else cancelled = true;
+        }
+        if (!cancelled) wakeUpAllPlayers.run();
         if (rules.getBoolean("doWeatherCycle") && isRaining()) resetWeatherCycle();
     }
 
-    /** ServerLevel.resetWeatherCycle. */
+    /** ServerLevel.resetWeatherCycle: SLEEP 이벤트를 거치고, 값이 꺼진 쪽만 시간을 0 으로. */
     public synchronized void resetWeatherCycle() {
-        rainTime = 0;
-        raining = false;
-        thunderTime = 0;
-        thundering = false;
+        changeRaining(OVERWORLD, false, CAUSE_SLEEP);
+        if (!raining) rainTime = 0;
+        changeThundering(OVERWORLD, false, CAUSE_SLEEP);
+        if (!thundering) thunderTime = 0;
     }
 
     public synchronized SetTime timePacket(GameRules rules) {
@@ -199,8 +253,8 @@ public final class WorldClock {
             thunderTime = j;
             rainTime = k;
             clearWeatherTime = i;
-            thundering = th;
-            raining = ra;
+            changeThundering(OVERWORLD, th, CAUSE_NATURAL);
+            changeRaining(OVERWORLD, ra, CAUSE_NATURAL);
         }
         oThunderLevel = thunderLevel;
         thunderLevel = Math.clamp(thunderLevel + (thundering ? 0.01f : -0.01f), 0f, 1f);

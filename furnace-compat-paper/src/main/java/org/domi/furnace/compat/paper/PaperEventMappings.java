@@ -50,6 +50,37 @@ final class PaperEventMappings {
     }
 
     private static void registerWorld() {
+        // Paper WeatherChangeEvent·ThunderChangeEvent·TimeSkipEvent: 값이 같으면 부르지 않고(서버가 거른다), 취소하면 바뀌지 않는다.
+        EventBridge.reg(org.domi.furnace.api.event.world.WeatherChangeEvent.class, org.bukkit.event.weather.WeatherChangeEvent.class,
+                f -> {
+                    var world = Compat.world(f.world());
+                    return world == null ? null : new org.bukkit.event.weather.WeatherChangeEvent(world, f.to(),
+                            org.bukkit.event.weather.WeatherChangeEvent.Cause.valueOf(f.cause().name()));
+                },
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.world.ThunderChangeEvent.class, org.bukkit.event.weather.ThunderChangeEvent.class,
+                f -> {
+                    var world = Compat.world(f.world());
+                    return world == null ? null : new org.bukkit.event.weather.ThunderChangeEvent(world, f.to(),
+                            org.bukkit.event.weather.ThunderChangeEvent.Cause.valueOf(f.cause().name()));
+                },
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.world.TimeSkipEvent.class, org.bukkit.event.world.TimeSkipEvent.class,
+                f -> {
+                    var world = Compat.world(f.world());
+                    return world == null ? null : new org.bukkit.event.world.TimeSkipEvent(world,
+                            org.bukkit.event.world.TimeSkipEvent.SkipReason.valueOf(f.reason().name()), f.skipAmount());
+                },
+                (f, b) -> f.setSkipAmount(b.getSkipAmount()),
+                (f, b) -> b.setSkipAmount(f.skipAmount()));
+        // Paper LightningStrikeEvent: 번개가 월드에 들어가기 전. 취소하면 번개가 생기지 않는다.
+        EventBridge.reg(org.domi.furnace.api.event.entity.LightningStrikeEvent.class, org.bukkit.event.weather.LightningStrikeEvent.class,
+                f -> {
+                    if (!(Compat.entity(f.entity()) instanceof org.bukkit.entity.LightningStrike bolt)) return null;
+                    return new org.bukkit.event.weather.LightningStrikeEvent(bolt.getWorld(), bolt,
+                            org.bukkit.event.weather.LightningStrikeEvent.Cause.valueOf(f.cause().name()));
+                },
+                (f, b) -> {});
         // Paper PortalCreateEvent: blocks 는 만들어질 블록 상태(바뀔 순서·새 값), entity 는 원인 엔티티(없으면 null). 취소하면 만들지 않는다.
         EventBridge.reg(org.domi.furnace.api.event.world.PortalCreateEvent.class, org.bukkit.event.world.PortalCreateEvent.class,
                 f -> {
