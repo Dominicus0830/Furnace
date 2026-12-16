@@ -173,6 +173,39 @@ public final class CraftServer implements Server {
     }
 
     @Override
+    public org.bukkit.boss.KeyedBossBar createBossBar(org.bukkit.NamespacedKey key, String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "key");
+        com.google.common.base.Preconditions.checkArgument(color != null, "BarColor");
+        com.google.common.base.Preconditions.checkArgument(style != null, "BarStyle");
+        var entry = f().serverBossBars().create(key.toString(), Compat.text(title == null ? "" : title));
+        org.bukkit.boss.KeyedBossBar bar = new org.bukkit.craftbukkit.boss.CraftKeyedBossBar(entry);
+        bar.setColor(color);
+        bar.setStyle(style);
+        for (org.bukkit.boss.BarFlag flag : flags) if (flag != null) bar.addFlag(flag);
+        return bar;
+    }
+
+    @Override
+    public java.util.Iterator<org.bukkit.boss.KeyedBossBar> getBossBars() {
+        java.util.List<org.bukkit.boss.KeyedBossBar> out = new java.util.ArrayList<>();
+        for (var entry : f().serverBossBars().all()) out.add(new org.bukkit.craftbukkit.boss.CraftKeyedBossBar(entry));
+        return java.util.Collections.unmodifiableList(out).iterator();
+    }
+
+    @Override
+    public org.bukkit.boss.KeyedBossBar getBossBar(org.bukkit.NamespacedKey key) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "key");
+        var entry = f().serverBossBars().get(key.toString());
+        return entry == null ? null : new org.bukkit.craftbukkit.boss.CraftKeyedBossBar(entry);
+    }
+
+    @Override
+    public boolean removeBossBar(org.bukkit.NamespacedKey key) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "key");
+        return f().serverBossBars().remove(key.toString());
+    }
+
+    @Override
     public org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager getScoreboardManager() { return org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get(); }
 
     @Override
@@ -886,6 +919,21 @@ public final class CraftServer implements Server {
         for (int i = 0; i < t.length; i++) if (Double.isNaN(t[i])) t[i] = 20.0;
         return t;
     }
+
+    /** Paper tickTimes5s.getAverage(): 표본 전체(안 찬 칸은 0)의 평균을 밀리초로. */
+    @Override
+    public double getAverageTickTime() {
+        long sum = 0L;
+        long[] t = f().tickControl().tickTimesNanos();
+        for (long n : t) sum += n;
+        return ((double) sum / (double) t.length) * 1.0E-6D;
+    }
+
+    @Override
+    public long[] getTickTimes() { return f().tickControl().tickTimesNanos(); }
+
+    @Override
+    public org.bukkit.ServerTickManager getServerTickManager() { return CraftServerTickManager.INSTANCE; }
 
     @Override
     public net.kyori.adventure.text.Component motd() { return org.domi.furnace.compat.paper.AdventureBridge.component(f().motd()); }

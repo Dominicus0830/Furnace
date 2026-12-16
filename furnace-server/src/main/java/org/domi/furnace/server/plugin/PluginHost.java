@@ -87,6 +87,12 @@ public final class PluginHost implements Furnace {
     public ServerCore core() { return core; }
 
     @Override
+    public org.domi.furnace.api.bossbar.ServerBossBars serverBossBars() { return new ServerBossBarsImpl(core, this); }
+
+    @Override
+    public org.domi.furnace.api.world.TickControl tickControl() { return new TickControlImpl(core); }
+
+    @Override
     public org.domi.furnace.api.entity.CustomMerchant createMerchant(org.domi.furnace.api.text.Text title) {
         return new PluginMerchantHandle(this, title);
     }

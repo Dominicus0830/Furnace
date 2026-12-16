@@ -140,6 +140,12 @@ public interface Furnace {
         return w == null ? java.util.OptionalDouble.empty() : w.tpsAt(where.blockPos());
     }
 
+    /** 서버가 저장하는 이름 붙은 보스바(/bossbar). 서버가 주지 않으면 UnsupportedOperationException. */
+    default org.domi.furnace.api.bossbar.ServerBossBars serverBossBars() { throw new UnsupportedOperationException("serverBossBars"); }
+
+    /** 서버 틱 제어(/tick 과 같은 상태). 서버가 주지 않으면 UnsupportedOperationException. */
+    default org.domi.furnace.api.world.TickControl tickControl() { throw new UnsupportedOperationException("tickControl"); }
+
     CommandSender console();
 
     /** 모든 플레이어와 콘솔에 시스템 메시지(바닐라 broadcastSystemMessage). */

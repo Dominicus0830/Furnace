@@ -264,6 +264,18 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** 보스 막대(처음엔 보이고 보는 사람이 없다). Furnace 보스 막대(org.domi.furnace.api.bossbar.BossBar) 위에 있다. */
     org.bukkit.boss.BossBar createBossBar(String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags);
 
+    /** 서버가 저장하는 이름 붙은 보스바(/bossbar 와 같은 것)를 만든다. 같은 키가 있으면 덮어쓴다(바닐라 CustomBossEvents.create 와 같음). */
+    org.bukkit.boss.KeyedBossBar createBossBar(NamespacedKey key, String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags);
+
+    /** 지금 있는 이름 붙은 보스바. */
+    java.util.Iterator<org.bukkit.boss.KeyedBossBar> getBossBars();
+
+    /** 키의 이름 붙은 보스바, 없으면 null. */
+    org.bukkit.boss.KeyedBossBar getBossBar(NamespacedKey key);
+
+    /** 이름 붙은 보스바를 지운다(보던 사람에게서도). 있었으면 true. */
+    boolean removeBossBar(NamespacedKey key);
+
     /** 점수판 관리자(주 점수판·새 점수판). 서버 점수판(바닐라 명령·저장과 같은 것) 위에 있다. */
     org.bukkit.scoreboard.ScoreboardManager getScoreboardManager();
 
@@ -351,6 +363,15 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     /** 최근 1분·5분·15분 TPS(활성 region 평균, 아직 잴 수 없으면 20). */
     double[] getTPS();
+
+    /** 최근 region 틱 소요 시간의 평균(밀리초). Paper 는 서버 틱 5초 표본의 평균. */
+    double getAverageTickTime();
+
+    /** 최근 틱 소요 시간 표본(나노초, 길이 100). */
+    long[] getTickTimes();
+
+    /** 서버 틱 속도·정지·sprint 제어(/tick). */
+    ServerTickManager getServerTickManager();
 
     net.kyori.adventure.text.Component motd();
 

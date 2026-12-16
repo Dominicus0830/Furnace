@@ -191,6 +191,14 @@ public final class Bukkit {
 
     public static org.bukkit.boss.BossBar createBossBar(String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags) { return s().createBossBar(title, color, style, flags); }
 
+    public static org.bukkit.boss.KeyedBossBar createBossBar(NamespacedKey key, String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags) { return s().createBossBar(key, title, color, style, flags); }
+
+    public static java.util.Iterator<org.bukkit.boss.KeyedBossBar> getBossBars() { return s().getBossBars(); }
+
+    public static org.bukkit.boss.KeyedBossBar getBossBar(NamespacedKey key) { return s().getBossBar(key); }
+
+    public static boolean removeBossBar(NamespacedKey key) { return s().removeBossBar(key); }
+
     public static org.bukkit.scoreboard.ScoreboardManager getScoreboardManager() { return s().getScoreboardManager(); }
 
     public static org.bukkit.scoreboard.Criteria getScoreboardCriteria(String name) { return s().getScoreboardCriteria(name); }
@@ -302,6 +310,12 @@ public final class Bukkit {
     public static boolean isStopping() { return s().isStopping(); }
 
     public static double[] getTPS() { return s().getTPS(); }
+
+    public static double getAverageTickTime() { return s().getAverageTickTime(); }
+
+    public static long[] getTickTimes() { return s().getTickTimes(); }
+
+    public static ServerTickManager getServerTickManager() { return s().getServerTickManager(); }
 
     public static net.kyori.adventure.text.Component motd() { return s().motd(); }
 
