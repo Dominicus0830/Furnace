@@ -78,6 +78,27 @@ public interface LivingValues extends EntityValues {
 
     default void setShieldBlockingDelay(int ticks) { throw new UnsupportedOperationException("setShieldBlockingDelay"); }
 
+    /** 몸에 박힌 화살 수(바닐라 getArrowCount, 엔티티 데이터 12). */
+    default int arrowCount() { throw new UnsupportedOperationException("arrowCount"); }
+
+    /** 바닐라 setArrowCount(이벤트 없이 값만 바꾼다 — 화살 수 변경 이벤트는 호출 쪽이 낸다). */
+    default void setArrowCount(int count) { throw new UnsupportedOperationException("setArrowCount"); }
+
+    /** 다음 화살이 빠질 때까지 남은 틱(바닐라 removeArrowTime). */
+    default int removeArrowTime() { throw new UnsupportedOperationException("removeArrowTime"); }
+
+    default void setRemoveArrowTime(int ticks) { throw new UnsupportedOperationException("setRemoveArrowTime"); }
+
+    /** 몸에 박힌 벌침 수(바닐라 getStingerCount, 엔티티 데이터 13). */
+    default int stingerCount() { throw new UnsupportedOperationException("stingerCount"); }
+
+    default void setStingerCount(int count) { throw new UnsupportedOperationException("setStingerCount"); }
+
+    /** 다음 벌침이 빠질 때까지 남은 틱(바닐라 removeStingerTime). */
+    default int removeStingerTime() { throw new UnsupportedOperationException("removeStingerTime"); }
+
+    default void setRemoveStingerTime(int ticks) { throw new UnsupportedOperationException("setRemoveStingerTime"); }
+
     /**
      * 바닐라 hurt(source, amount): type 은 피해 종류 경로(generic·player_attack·mob_attack 등), attacker 는 원인 엔티티(없으면 null — 못 찾으면 원인 없이).
      * 피해 이벤트·무적 시간·방어·흡수는 보통 피해와 같다. 플레이어는 소유 스레드가 아니면 그 스레드로 넘긴다.

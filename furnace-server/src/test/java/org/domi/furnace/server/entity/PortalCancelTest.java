@@ -81,8 +81,9 @@ class PortalCancelTest {
     private static DimensionTestLevel frame(boolean allow, int[] asked) {
         var level = new DimensionTestLevel(NetherPortalBlock.OVERWORLD);
         level.events = new GameEvents() {
-            @Override public boolean portalCreate(String dimension, java.util.List<Pos> blocks) {
+            @Override public boolean portalCreate(String dimension, java.util.List<PortalBlock> blocks, int reason, Object entity) {
                 asked[0] += blocks.size();
+                assertEquals(PORTAL_FIRE, reason);
                 return allow;
             }
         };
@@ -111,5 +112,68 @@ class PortalCancelTest {
         PortalShape.findEmpty(level, new Pos(1, -60, 0), Dir.AXIS_X).createPortalBlocks();
         for (int x = 1; x <= 2; x++) for (int y = -60; y <= -58; y++)
             assertTrue(B.is(level.getBlockState(new Pos(x, y, 0)), "minecraft:nether_portal"), "대조: 허용하면 채워진다 " + x + "," + y);
+    }
+
+    /** 엔드 발판(END_PLATFORM): 엔티티가 있으면 이벤트가 오고(원인·엔티티·바뀔 칸), 취소하면 만들지 않는다. 엔티티가 없으면(월드 생성 쪽) 이벤트가 없다. */
+    @Test
+    void endPlatformEventCarriesEntityAndCancelBuildsNothing() {
+        var seen = new java.util.ArrayList<GameEvents.PortalBlock>();
+        int[] reason = {-1};
+        Object[] who = {null};
+        boolean[] allow = {false};
+        var level = new DimensionTestLevel(NetherPortalBlock.OVERWORLD);
+        level.events = new GameEvents() {
+            @Override public boolean portalCreate(String dimension, java.util.List<PortalBlock> blocks, int r, Object entity) {
+                seen.addAll(blocks);
+                reason[0] = r;
+                who[0] = entity;
+                return allow[0];
+            }
+        };
+        var center = new Pos(0, -60, 0);
+        var traveler = new Object();
+        org.domi.furnace.server.world.gen.feature.EndPlatformFeature.createEndPlatform(level, center, true, traveler);
+        assertEquals(GameEvents.PORTAL_END_PLATFORM, reason[0]);
+        assertSame(traveler, who[0]);
+        assertEquals(25, seen.size(), "공기였던 5×5 발판 아래층만 바뀐다(위 3층은 이미 공기)");
+        assertFalse(B.is(level.getBlockState(new Pos(1, -61, 1)), "minecraft:obsidian"), "취소하면 발판이 없다");
+        seen.clear();
+        allow[0] = true;
+        org.domi.furnace.server.world.gen.feature.EndPlatformFeature.createEndPlatform(level, center, true, traveler);
+        assertTrue(B.is(level.getBlockState(new Pos(2, -61, -2)), "minecraft:obsidian"), "허용하면 발판이 생긴다");
+        // 엔티티 없음 = 월드 생성 쪽 호출: 이벤트 없이 만든다
+        seen.clear();
+        reason[0] = -1;
+        org.domi.furnace.server.world.gen.feature.EndPlatformFeature.createEndPlatform(level, new Pos(10, -60, 10), true, null);
+        assertEquals(-1, reason[0]);
+        assertTrue(B.is(level.getBlockState(new Pos(10, -61, 10)), "minecraft:obsidian"));
+    }
+
+    /** 네더 도착 지옥문 생성(NETHER_PAIR): 틀·문이 모두 이벤트에 실리고(문은 축이 정해진 값), 취소하면 아무것도 만들지 않고 null 이다. */
+    @Test
+    void netherPairEventListsEverythingAndCancelBuildsNothing() {
+        var seen = new java.util.ArrayList<GameEvents.PortalBlock>();
+        int[] reason = {-1};
+        boolean[] allow = {false};
+        var level = new DimensionTestLevel(NetherPortalBlock.OVERWORLD);
+        level.events = new GameEvents() {
+            @Override public boolean portalCreate(String dimension, java.util.List<PortalBlock> blocks, int r, Object entity) {
+                seen.addAll(blocks);
+                reason[0] = r;
+                return allow[0];
+            }
+        };
+        var at = new Pos(0, -60, 0);
+        assertNull(org.domi.furnace.server.block.types.PortalForcer.createPortal(level, at, Dir.AXIS_X, null), "취소하면 만들지 못한다");
+        assertEquals(GameEvents.PORTAL_NETHER_PAIR, reason[0]);
+        long portals = seen.stream().filter(b -> B.is(b.state(), "minecraft:nether_portal")).count();
+        assertEquals(6, portals, "문 2×3");
+        assertTrue(seen.stream().anyMatch(b -> B.is(b.state(), "minecraft:obsidian")), "틀도 실린다");
+        for (var b : seen) assertFalse(B.is(level.getBlockState(b.pos()), "minecraft:nether_portal"), "취소하면 문이 없다");
+        seen.clear();
+        allow[0] = true;
+        var rect = org.domi.furnace.server.block.types.PortalForcer.createPortal(level, at, Dir.AXIS_X, null);
+        assertNotNull(rect);
+        assertEquals(6, seen.stream().filter(b -> B.is(b.state(), "minecraft:nether_portal")).count());
     }
 }

@@ -36,6 +36,8 @@ class net.minecraft.world.level.chunk.status.ChunkDependencies
 class net.minecraft.world.level.chunk.status.ChunkStatus
 class net.minecraft.world.level.chunk.status.ChunkStep
 class net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter
+class net.minecraft.world.level.chunk.storage.ChunkSerializer
+  write -> @hand read=any
 class net.minecraft.world.level.chunk.storage.RegionFile
 class net.minecraft.world.level.chunk.storage.RegionFileVersion
 class net.minecraft.world.level.entity.EntityAccess

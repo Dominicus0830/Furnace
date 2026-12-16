@@ -67,6 +67,18 @@ public interface OfflinePlayer {
     record SavedRespawn(String dimension, String worldName, int x, int y, int z, float angle) {}
 
     /**
+     * 저장 파일의 마지막 위치(Paper CraftOfflinePlayer#getLocation 의 재료): Pos 와 Rotation 이 모두 있어야 하고, 없거나 파일이 없으면 null.
+     * dimension 은 저장된 Dimension(없으면 오버월드). 접속 중이어도 파일을 본다. **블로킹 IO.**
+     */
+    default SavedLocation savedLocationNow() { throw new UnsupportedOperationException("savedLocationNow"); }
+
+    /** 저장 파일의 LastDeathLocation(Paper getLastDeathLocation 의 재료): 없으면 null. 블록 칸 좌표라 yaw·pitch 는 0. **블로킹 IO.** */
+    default SavedLocation savedLastDeathLocationNow() { throw new UnsupportedOperationException("savedLastDeathLocationNow"); }
+
+    /** {@link #savedLocationNow()}·{@link #savedLastDeathLocationNow()} 결과. */
+    record SavedLocation(String dimension, double x, double y, double z, float yaw, float pitch) {}
+
+    /**
      * 영속 데이터를 고친다. 접속 중이면 그 플레이어를 가진 스레드에서 고치고, 아니면 파일을 읽고 고쳐 쓴다(이전 파일은 .dat_old).
      *
      * <p>데이터 파일이 없는 플레이어는 파일을 만들면 손상 파일이 되므로 만들지 않고 false 로 끝난다.

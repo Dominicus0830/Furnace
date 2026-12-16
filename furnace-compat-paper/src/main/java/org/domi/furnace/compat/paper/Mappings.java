@@ -24,6 +24,7 @@ final class Mappings {
         registerWorld();
         registerOther();
         registerInventory();
+        PaperEventMappings.register();
         InventoryResultMappings.register();
         registerEntityInteract();
         registerInteractAndBlocks();

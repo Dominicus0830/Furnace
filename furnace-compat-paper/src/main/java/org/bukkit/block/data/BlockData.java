@@ -20,6 +20,33 @@ public interface BlockData extends Cloneable {
 
     BlockData clone();
 
+    /** 빛 방출 세기(0~15). */
+    int getLightEmission();
+
+    /** 블록이 빛을 가리는가(바닐라 canOcclude). */
+    boolean isOccluding();
+
+    /** 무작위 틱을 받는 블록인가. */
+    boolean isRandomlyTicked();
+
+    /** 바닐라 피스톤 반응(부술 수 없는 블록은 BLOCK). */
+    org.bukkit.block.PistonMoveReaction getPistonMoveReaction();
+
+    /** 블록 소리 묶음. */
+    org.bukkit.SoundGroup getSoundGroup();
+
+    /** 지도 색(RGB). */
+    org.bukkit.Color getMapColor();
+
+    /** 맞는 도구가 있어야 드롭이 나오는가. */
+    boolean requiresCorrectToolForDrops();
+
+    /** tool 이 이 상태의 맞는 도구인가(맞는 도구가 필요 없는 블록이면 항상 참). */
+    boolean isPreferredTool(org.bukkit.inventory.ItemStack tool);
+
+    /** 빈 세계에서 그 면이 support 를 받칠 만큼 단단한가. face 는 6방향만. */
+    boolean isFaceSturdy(org.bukkit.block.BlockFace face, org.bukkit.block.BlockSupport support);
+
     /** 이 상태로 놓이지 않은 블록 상태를 만든다(블록 엔티티가 있는 블록이면 Chest·Sign 등 그 형, 위치 0,0,0). Paper 와 같다. */
     org.bukkit.block.BlockState createBlockState();
 }

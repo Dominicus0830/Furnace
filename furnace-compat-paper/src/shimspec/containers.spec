@@ -31,7 +31,7 @@ class net.minecraft.world.inventory.RecipeBookMenu
   getSize
   shouldMoveToInventory
 # 위 메서드의 서술자에 나오는 형식(선언만)
-class net.minecraft.world.entity.player.StackedContents
+ref net.minecraft.world.entity.player.StackedContents
 class net.minecraft.world.inventory.RecipeBookType
   CRAFTING
   FURNACE

@@ -13,20 +13,25 @@ class ChunkPos {
 
     public final int x;
     public final int z;
+    /** Paper: {@link #toLong()} 을 미리 계산해 둔 값(Moonrise 가 청크 맵 열쇠로 쓴다). */
+    public final long longKey;
 
     public ChunkPos(int x, int z) {
         this.x = x;
         this.z = z;
+        this.longKey = asLong(x, z);
     }
 
     public ChunkPos(BlockPos p) {
         this.x = p.getX() >> 4;
         this.z = p.getZ() >> 4;
+        this.longKey = asLong(x, z);
     }
 
     public ChunkPos(long packed) {
         this.x = (int) packed;
         this.z = (int) (packed >> 32);
+        this.longKey = asLong(x, z);
     }
 
     public static ChunkPos minFromRegion(int rx, int rz) { return new ChunkPos(rx << 5, rz << 5); }

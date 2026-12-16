@@ -160,10 +160,10 @@ public class Bee extends Animal implements NeutralMob {
             EnchantEffects.thorns(level, t, this);   // doPostAttackEffects: 맞은 쪽 장비의 가시
             int seconds = level.difficulty() == 2 ? POISON_SECONDS_NORMAL : level.difficulty() == 3 ? POISON_SECONDS_HARD : 0;
             if (t instanceof LivingEntity le) {
-                le.entityData.set(DATA_STINGER_COUNT, (Integer) le.entityData.get(DATA_STINGER_COUNT) + 1);
+                le.setStingerCount(le.getStingerCount() + 1);
                 if (seconds > 0) le.addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
             } else if (t instanceof Player p) {
-                // TODO(플레이어): 침 수(DATA_STINGER_COUNT) 동기화
+                p.runOnOwner(() -> p.setStingerCount(p.stingerCount() + 1));   // 바닐라 setStingerCount(+1) — 플레이어는 소유 스레드에서
                 if (seconds > 0) p.vitals().addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
             }
             setHasStung(true);

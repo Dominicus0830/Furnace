@@ -114,4 +114,19 @@ public final class NmsItemFields {
         if (p.equals("wolf_armor") || p.endsWith("_horse_armor")) return net.minecraft.world.item.ArmorItem.Type.BODY;
         throw new IllegalStateException("not an armor item: " + p);
     }
+
+    /** 바닐라 TieredItem.tier: 도구·검 이름 앞(wooden·stone·iron·golden·diamond·netherite)이 Tiers 상수(WOOD·STONE·IRON·GOLD·DIAMOND·NETHERITE). Tiers 는 껍데기(복사)라 이름으로 읽는다. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.item.Tier tier(Item self) {
+        String p = path(self);
+        String name = p.startsWith("wooden_") ? "WOOD" : p.startsWith("stone_") ? "STONE" : p.startsWith("iron_") ? "IRON"
+                : p.startsWith("golden_") ? "GOLD" : p.startsWith("diamond_") ? "DIAMOND" : p.startsWith("netherite_") ? "NETHERITE" : null;
+        if (name == null) throw new IllegalStateException("not a tiered item: " + p);
+        try {
+            Class<? extends Enum> tiers = (Class<? extends Enum>) Class.forName("net.minecraft.world.item.Tiers", true, Item.class.getClassLoader());
+            return (net.minecraft.world.item.Tier) Enum.valueOf(tiers, name);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Tiers unavailable", e);
+        }
+    }
 }

@@ -133,6 +133,55 @@ public class CraftBlockState implements BlockState {
     @Override
     public boolean isPlaced() { return dimension != null; }
 
+    @Override
+    public CraftBlockState copy() { return copyTo(dimension, pos); }
+
+    @Override
+    public BlockState copy(Location location) {
+        if (location == null || location.getWorld() == null) return copyTo(null, new BlockPos(0, 0, 0));
+        return copyTo(((org.bukkit.craftbukkit.CraftWorld) location.getWorld()).furnaceHandle().dimension(),
+                new BlockPos(location.getBlockX(), location.getBlockY(), location.getBlockZ()));
+    }
+
+    /** 사본 하나(하위 클래스는 같은 종류로, 블록 엔티티 상태는 스냅숏까지 옮긴다). */
+    protected CraftBlockState copyTo(String dim, BlockPos p) {
+        CraftBlockState c = org.domi.furnace.compat.paper.CompatBlockStates.create(dim, p, data);
+        c.flag = flag;
+        return c;
+    }
+
+    /** Paper: 옛 숫자 데이터. 서버는 옛 숫자 데이터 표를 갖지 않아 종류와 0 이다(가정 — user-todo). */
+    @Override
+    @SuppressWarnings("deprecation")
+    public org.bukkit.material.MaterialData getData() { return new org.bukkit.material.MaterialData(getType(), getRawData()); }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setData(org.bukkit.material.MaterialData materialData) {
+        java.util.Objects.requireNonNull(materialData, "MaterialData cannot be null");
+        setType(materialData.getItemType());
+        setRawData(materialData.getData());
+    }
+
+    @Override
+    public byte getRawData() { return 0; }
+
+    @Override
+    public void setRawData(byte raw) {
+        if (raw != 0) throw new org.domi.furnace.compat.paper.UnsupportedFeature("BlockState#setRawData", "the legacy numeric block data table is not available");
+    }
+
+    @Override
+    public byte getLightLevel() { return getBlock().getLightLevel(); }
+
+    @Override
+    public boolean isCollidable() { return getType().isCollidable(); }
+
+    @Override
+    public java.util.Collection<org.bukkit.inventory.ItemStack> getDrops(org.bukkit.inventory.ItemStack tool, org.bukkit.entity.Entity entity) {
+        return getBlock().getDrops(tool, entity);
+    }
+
     /** Paper 처럼 같은 클래스끼리만 같다(Chest 상태와 일반 상태는 다르다). */
     @Override
     public boolean equals(Object o) {

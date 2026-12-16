@@ -509,6 +509,22 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public void setShieldBlockingDelay(int ticks) { if (writable()) le.shieldBlockingDelay = ticks; }
 
+        @Override public int arrowCount() { check(); return le.getArrowCount(); }
+
+        @Override public void setArrowCount(int count) { if (writable()) le.setArrowCount(count); }
+
+        @Override public int removeArrowTime() { check(); return le.removeArrowTime; }
+
+        @Override public void setRemoveArrowTime(int ticks) { if (writable()) le.removeArrowTime = ticks; }
+
+        @Override public int stingerCount() { check(); return le.getStingerCount(); }
+
+        @Override public void setStingerCount(int count) { if (writable()) le.setStingerCount(count); }
+
+        @Override public int removeStingerTime() { check(); return le.removeStingerTime; }
+
+        @Override public void setRemoveStingerTime(int ticks) { if (writable()) le.removeStingerTime = ticks; }
+
         @Override
         public void hurt(String type, float amount, java.util.UUID attacker) {
             var level = le.level();
