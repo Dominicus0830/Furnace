@@ -20,6 +20,26 @@ M	co/aikar/timings/TimingHandler	startTiming	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	startTimingIfSync	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	stopTiming	()V	1	-
 M	co/aikar/timings/TimingHandler	stopTimingIfSync	()V	1	-
+C	net/minecraft/advancements/Advancement	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/advancements/Advancement	parent	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/resources/ResourceLocation;>;
+R	net/minecraft/advancements/Advancement	display	Ljava/util/Optional;	-
+R	net/minecraft/advancements/Advancement	rewards	Lnet/minecraft/advancements/AdvancementRewards;	-
+R	net/minecraft/advancements/Advancement	criteria	Ljava/util/Map;	-
+R	net/minecraft/advancements/Advancement	requirements	Lnet/minecraft/advancements/AdvancementRequirements;	-
+R	net/minecraft/advancements/Advancement	sendsTelemetryEvent	Z	-
+R	net/minecraft/advancements/Advancement	name	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/network/chat/Component;>;
+C	net/minecraft/advancements/AdvancementHolder	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/advancements/AdvancementHolder	id	Lnet/minecraft/resources/ResourceLocation;	-
+R	net/minecraft/advancements/AdvancementHolder	value	Lnet/minecraft/advancements/Advancement;	-
+X	net/minecraft/advancements/AdvancementHolder	equals,hashCode,toString
+C	net/minecraft/advancements/AdvancementRequirements	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/advancements/AdvancementRequirements	requirements	Ljava/util/List;	Ljava/util/List<Ljava/util/List<Ljava/lang/String;>;>;
+X	net/minecraft/advancements/AdvancementRequirements	toString
+C	net/minecraft/advancements/AdvancementRewards	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/advancements/AdvancementRewards	experience	I	-
+R	net/minecraft/advancements/AdvancementRewards	loot	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;>;
+R	net/minecraft/advancements/AdvancementRewards	recipes	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/resources/ResourceLocation;>;
+R	net/minecraft/advancements/AdvancementRewards	function	Ljava/util/Optional;	-
 C	net/minecraft/commands/BrigadierExceptions	33	java/lang/Object	com/mojang/brigadier/exceptions/BuiltInExceptionProvider	-	-	paper-server-1.21.1
 C	net/minecraft/commands/CommandBuildContext	1537	java/lang/Object	net/minecraft/core/HolderLookup$Provider	-	-	paper-server-1.21.1
 C	net/minecraft/commands/CommandSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
