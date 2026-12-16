@@ -48,4 +48,7 @@ public interface Llama extends ChestedHorse {
     @Nullable Llama getCaravanHead();
 
     @Nullable Llama getCaravanTail();
+
+    @Override
+    @NotNull org.bukkit.inventory.LlamaInventory getInventory();
 }

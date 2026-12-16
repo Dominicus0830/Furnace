@@ -138,6 +138,12 @@ class BukkitEntityProjectileMembersTest {
                 fireball.setDirection(new org.bukkit.util.Vector(3, 0, 0));
                 assertEquals(1.0, fireball.getDirection().normalize().getX(), 1e-9);
                 assertThrows(IllegalArgumentException.class, () -> fireball.setAcceleration(null));
+                potion.setItem(new org.bukkit.inventory.ItemStack(org.bukkit.Material.SPLASH_POTION));
+                org.bukkit.inventory.meta.PotionMeta pm = potion.getPotionMeta();
+                pm.setColor(org.bukkit.Color.RED);
+                potion.setPotionMeta(pm);
+                assertEquals(org.bukkit.Color.RED, potion.getPotionMeta().getColor());
+                assertEquals(org.bukkit.Material.SPLASH_POTION, potion.getItem().getType());
                 assertEquals(org.bukkit.Material.FIRE_CHARGE, ((SizedFireball) fireball).getDisplayItem().getType());
                 ((SizedFireball) fireball).setDisplayItem(new org.bukkit.inventory.ItemStack(org.bukkit.Material.DIAMOND));
                 assertEquals(org.bukkit.Material.DIAMOND, ((SizedFireball) fireball).getDisplayItem().getType());
@@ -247,6 +253,11 @@ class BukkitEntityProjectileMembersTest {
                 llama2.leaveCaravan();
                 assertFalse(llama2.inCaravan());
                 assertFalse(llama.hasCaravanTail());
+                horse.getInventory().setSaddle(new org.bukkit.inventory.ItemStack(org.bukkit.Material.SADDLE));
+                assertEquals(org.bukkit.Material.SADDLE, horse.getInventory().getSaddle().getType());
+                assertSame(horse, horse.getInventory().getHolder());
+                assertNotNull(llama.getInventory());
+                assertNotNull(skeleton.getInventory());
                 return null;
             });
         } finally {

@@ -2,7 +2,7 @@ package org.bukkit.entity;
 
 import org.jetbrains.annotations.NotNull;
 
-public interface AbstractHorse extends Vehicle, Tameable {
+public interface AbstractHorse extends Vehicle, org.bukkit.inventory.InventoryHolder, Tameable {
 
 
     int getDomestication();
@@ -37,4 +37,7 @@ public interface AbstractHorse extends Vehicle, Tameable {
 
     @Deprecated
     void setVariant(@NotNull Horse.Variant variant);
+
+    @Override
+    @NotNull org.bukkit.inventory.AbstractHorseInventory getInventory();
 }

@@ -28,4 +28,7 @@ public class CraftHorse extends org.bukkit.craftbukkit.entity.CraftAbstractHorse
     @Override public boolean isCarryingChest() { return false; }
 
     @Override public void setCarryingChest(boolean carryingChest) { throw new UnsupportedOperationException("Not supported."); }
+
+    @Override
+    public org.bukkit.inventory.HorseInventory getInventory() { return org.domi.furnace.compat.paper.EntityInventories.horse(this, furnaceHandle()); }
 }

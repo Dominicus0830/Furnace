@@ -13,4 +13,8 @@ public interface ThrownPotion extends ThrowableProjectile {
     void setItem(@NotNull org.bukkit.inventory.ItemStack item);
 
     void splash();
+
+    @NotNull org.bukkit.inventory.meta.PotionMeta getPotionMeta();
+
+    void setPotionMeta(@NotNull org.bukkit.inventory.meta.PotionMeta meta);
 }

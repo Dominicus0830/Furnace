@@ -112,4 +112,7 @@ public interface Horse extends AbstractHorse {
     boolean isCarryingChest();
 
     void setCarryingChest(boolean carryingChest);
+
+    @Override
+    @NotNull org.bukkit.inventory.HorseInventory getInventory();
 }

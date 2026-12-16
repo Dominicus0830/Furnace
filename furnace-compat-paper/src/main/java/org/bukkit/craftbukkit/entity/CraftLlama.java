@@ -48,4 +48,7 @@ public class CraftLlama extends org.bukkit.craftbukkit.entity.CraftChestedHorse 
         java.util.UUID id = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::llamaCaravanTail, null, "Llama#getCaravanTail");
         return id == null ? null : (org.bukkit.entity.Llama) org.bukkit.Bukkit.getEntity(id);
     }
+
+    @Override
+    public org.bukkit.inventory.LlamaInventory getInventory() { return org.domi.furnace.compat.paper.EntityInventories.llama(this, furnaceHandle()); }
 }

@@ -93,4 +93,7 @@ public abstract class CraftAbstractHorse extends org.bukkit.craftbukkit.entity.C
     }
 
     @Override public void setVariant(org.bukkit.entity.Horse.Variant variant) { throw new UnsupportedOperationException("Not supported."); }
+
+    @Override
+    public org.bukkit.inventory.AbstractHorseInventory getInventory() { return org.domi.furnace.compat.paper.EntityInventories.abstractHorse(this, furnaceHandle()); }
 }
