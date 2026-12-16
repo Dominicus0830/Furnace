@@ -1,10 +1,9 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-/** Paper 1.21.1 EnderDragon 의 형(종류 가르기용). 메서드는 아직 없다. */
 public interface EnderDragon extends ComplexLivingEntity, Boss, Mob, Enemy {
 
     /**
@@ -63,4 +62,14 @@ public interface EnderDragon extends ComplexLivingEntity, Boss, Mob, Enemy {
          */
         HOVER
     }
+
+    @NotNull Phase getPhase();
+
+    void setPhase(@NotNull Phase phase);
+
+    int getDeathAnimationTicks();
+
+    @NotNull Location getPodium();
+
+    void setPodium(@Nullable Location location);
 }

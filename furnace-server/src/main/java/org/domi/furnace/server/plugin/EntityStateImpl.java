@@ -2413,6 +2413,49 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public boolean witherEnterInvulnerability() { check(); var x = asWitherBoss(); return false; }
 
         @Override public void setWitherEnterInvulnerability(boolean v) { if (writable()) { var x = asWitherBoss(); x.makeInvulnerable(); } }
+
+        private org.domi.furnace.server.entity.Sniffer asSniffer() {
+            if (!(m instanceof org.domi.furnace.server.entity.Sniffer x)) throw new IllegalStateException(m.type().name() + " is not a Sniffer");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.EnderDragon asEnderDragon() {
+            if (!(m instanceof org.domi.furnace.server.entity.EnderDragon x)) throw new IllegalStateException(m.type().name() + " is not a EnderDragon");
+            return x;
+        }
+
+        @Override public int snifferState() { check(); var x = asSniffer(); return x.getState().id(); }
+
+        @Override public void setSnifferState(int v) { if (writable()) { var x = asSniffer(); x.transitionTo(org.domi.furnace.server.entity.Sniffer.State.byId(v)); } }
+
+        @Override public boolean snifferCanDig() { check(); var x = asSniffer(); return x.canDig(); }
+
+        @Override public java.util.List<org.domi.furnace.api.world.BlockPos> snifferExplored() { check(); var x = asSniffer(); return x.getExploredPositions().map(g -> new org.domi.furnace.api.world.BlockPos(g.pos().x(), g.pos().y(), g.pos().z())).toList(); }
+
+        @Override public org.domi.furnace.api.world.BlockPos snifferDigLocation() { check(); var x = asSniffer(); return x.calculateDigPosition().map(p -> new org.domi.furnace.api.world.BlockPos(p.x(), p.y(), p.z())).orElse(null); }
+
+        @Override public void snifferAddExplored(org.domi.furnace.api.world.BlockPos pos) { if (writable()) { var x = asSniffer(); x.storeExploredPosition(new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z())); } }
+
+        @Override public void snifferRemoveExplored(org.domi.furnace.api.world.BlockPos pos) { if (writable()) { var x = asSniffer(); x.removeExploredPosition(new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z())); } }
+
+        @Override public int dragonPhase() { check(); var x = asEnderDragon(); return x.getPhaseManager().getCurrentPhase().id(); }
+
+        @Override public void setDragonPhase(int v) { if (writable()) { var x = asEnderDragon(); x.getPhaseManager().setPhase(v); } }
+
+        @Override public int dragonDeathTicks() { check(); var x = asEnderDragon(); return x.dragonDeathTime; }
+
+        @Override public org.domi.furnace.api.world.BlockPos dragonPodium() { check(); var x = asEnderDragon(); return new org.domi.furnace.api.world.BlockPos(x.getPodium().x(), x.getPodium().y(), x.getPodium().z()); }
+
+        @Override public void setDragonPodium(org.domi.furnace.api.world.BlockPos pos) { if (writable()) { var x = asEnderDragon(); x.setPodium(pos == null ? null : new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z())); } }
+
+        private org.domi.furnace.server.entity.Mooshroom asMooshroom() {
+            if (!(m instanceof org.domi.furnace.server.entity.Mooshroom x)) throw new IllegalStateException(m.type().name() + " is not a Mooshroom");
+            return x;
+        }
+
+        @Override public boolean mushroomCowBrown() { check(); var x = asMooshroom(); return x.mushroomType().equals("brown"); }
+
+        @Override public void setMushroomCowBrown(boolean v) { if (writable()) { var x = asMooshroom(); x.setMushroomType(v ? "brown" : "red"); } }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {

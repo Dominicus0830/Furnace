@@ -857,4 +857,32 @@ public interface MobState extends LivingEntityState {
     default void setWitherEnterInvulnerability(boolean value) { throw new UnsupportedOperationException("setWitherEnterInvulnerability"); }
 
     default java.util.UUID witherHeadTargetUuid(int head) { throw new UnsupportedOperationException("witherHeadTargetUuid"); }
+
+    default int snifferState() { throw new UnsupportedOperationException("snifferState"); }
+
+    default void setSnifferState(int v) { throw new UnsupportedOperationException("setSnifferState"); }
+
+    default boolean snifferCanDig() { throw new UnsupportedOperationException("snifferCanDig"); }
+
+    default java.util.List<org.domi.furnace.api.world.BlockPos> snifferExplored() { throw new UnsupportedOperationException("snifferExplored"); }
+
+    default org.domi.furnace.api.world.BlockPos snifferDigLocation() { throw new UnsupportedOperationException("snifferDigLocation"); }
+
+    default void snifferAddExplored(org.domi.furnace.api.world.BlockPos pos) { throw new UnsupportedOperationException("snifferAddExplored"); }
+
+    default void snifferRemoveExplored(org.domi.furnace.api.world.BlockPos pos) { throw new UnsupportedOperationException("snifferRemoveExplored"); }
+
+    default int dragonPhase() { throw new UnsupportedOperationException("dragonPhase"); }
+
+    default void setDragonPhase(int v) { throw new UnsupportedOperationException("setDragonPhase"); }
+
+    default int dragonDeathTicks() { throw new UnsupportedOperationException("dragonDeathTicks"); }
+
+    default org.domi.furnace.api.world.BlockPos dragonPodium() { throw new UnsupportedOperationException("dragonPodium"); }
+
+    default void setDragonPodium(org.domi.furnace.api.world.BlockPos pos) { throw new UnsupportedOperationException("setDragonPodium"); }
+
+    default boolean mushroomCowBrown() { throw new UnsupportedOperationException("mushroomCowBrown"); }
+
+    default void setMushroomCowBrown(boolean value) { throw new UnsupportedOperationException("setMushroomCowBrown"); }
 }
