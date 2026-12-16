@@ -1,12 +1,18 @@
 package net.minecraft.network;
 
-import io.netty.channel.ChannelOutboundHandlerAdapter;
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelPromise;
+import io.netty.handler.codec.MessageToByteEncoder;
+import net.minecraft.network.protocol.Packet;
+import org.domi.furnace.compat.nms.UnsupportedNmsCall;
 
 /**
  * 패킷 인코더 shim(Mojang 이름, ProtocolLib 다리 2b). 파이프라인의 {@code "encoder"} 자리 — 실제 바이트 변환은 하지 않고(Furnace 가 패킷을 직접 쓴다)
  * 패킷 라이브러리가 "이 연결의 지금 단계"를 찾는 데만 쓰인다(ProtocolLib: 이 클래스의 {@link ProtocolInfo} 필드 → {@code id()}).
+ * 바닐라와 같이 {@code MessageToByteEncoder<Packet<T>>} 를 잇되, 쓰기는 상위가 바이트로 바꾸지 않고 패킷 객체 그대로 다음 처리기({@code Sink})에 넘긴다.
  */
-public class PacketEncoder<T extends PacketListener> extends ChannelOutboundHandlerAdapter {
+public class PacketEncoder<T extends PacketListener> extends MessageToByteEncoder<Packet<T>> {
 
     private final ProtocolInfo<T> protocolInfo;
 
@@ -14,4 +20,14 @@ public class PacketEncoder<T extends PacketListener> extends ChannelOutboundHand
 
     /** 호환 모듈 전용. */
     public ProtocolInfo<T> protocolInfoForCompat() { return protocolInfo; }
+
+    @Override
+    public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) {
+        ctx.write(msg, promise);
+    }
+
+    @Override
+    protected void encode(ChannelHandlerContext ctx, Packet<T> packet, ByteBuf out) {
+        throw new UnsupportedNmsCall("PacketEncoder#encode", "Furnace writes packet objects itself; this encoder only marks the connection state");
+    }
 }

@@ -16,3 +16,8 @@
 - 금 파일 `scene-compat-asm-prefilter` 3줄 갱신(commandapi 두 줄과 TOTAL): 플러그인 바이트 재작성 결과가 shim 세계(필드가 생긴 클래스)에 따라 바뀌는 장면이라 의도한 변화.
 
 - BossEvent·AdvancementHolder(+Requirements)는 PR 899(서버·네트워크 갈래)가 손 shim 으로 만들어 이 묶음에서 뺐다.
+
+## 2차 (같은 날)
+- `WorldDataConfiguration`(+`DataPackConfig`) 손 shim 을 걷어내고 ref 줄로: 동작 +29 (46,022 → 46,051, 던짐 8,911 → 8,890). 손 코드가 쓰는 `DEFAULT` 를 ref 줄에 적어야 한다(생성된 `LevelSettings` 가 부름).
+- `FrontAndTop`(열거형)은 뺐다: 손 코드 `NmsBlockProperties.enumProperty` 가 `getSerializedName` 을 부르는데 껍데기에서 던져 블록 시험 270여 개가 깨졌다(`ShellRefChecks` 는 ref 줄에 이름을 적은 멤버만 검사해서 못 잡음).
+  열거형 ref 는 손 코드가 부르는 모든 메서드가 껍데기에서 살아 있는지 먼저 봐야 한다. 금 파일은 이 묶음에서 안 변한다.

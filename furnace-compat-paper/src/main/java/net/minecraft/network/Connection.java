@@ -2,7 +2,7 @@ package net.minecraft.network;
 
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.SimpleChannelInboundHandler;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
@@ -21,7 +21,7 @@ import org.domi.furnace.compat.nms.VirtualChannel;
  * Furnace 가 스스로 보내는 패킷(채팅·엔티티 등)은 {@link #compatIntercept} 로 같은 자리를 지난다(2b-2). 클라이언트가 보낸 패킷은 {@link #compatReceive} 로
  * 바닐라처럼 파이프라인 머리에서 읽혀 {@code "decoder"} 뒤의 라이브러리 처리기를 지나 {@link #read} 에 닿는다(2b-3).
  */
-public class Connection extends ChannelInboundHandlerAdapter {
+public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 
     /** 바닐라: 이 연결의 Netty 채널(패킷 라이브러리가 갈아 끼울 수 있게 비정적·비 final). */
     public Channel channel;
@@ -240,9 +240,16 @@ public class Connection extends ChannelInboundHandlerAdapter {
         org.domi.furnace.api.Furnace.server().packets().receive(l.furnacePlayer(), org.domi.furnace.compat.nms.ServerboundBridge.toFurnace(packet));
     }
 
+    /** 바닐라 {@code channelRead0}: 받은 패킷을 {@link #read} 로. */
+    @Override
+    protected void channelRead0(ChannelHandlerContext ctx, Packet<?> packet) {
+        read(ctx, packet);
+    }
+
+    /** 패킷이 아닌 것은 놓아 준다(상위의 형식 거름·자동 해제 대신 — 가상 채널은 패킷 객체만 흘린다). */
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) {
-        if (msg instanceof Packet<?> p) read(ctx, p);
+        if (msg instanceof Packet<?> p) channelRead0(ctx, p);
         else io.netty.util.ReferenceCountUtil.release(msg);
     }
 

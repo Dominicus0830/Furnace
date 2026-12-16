@@ -19,3 +19,8 @@ ref net.minecraft.world.level.Explosion$BlockInteraction
   TRIGGER_BLOCK
 ref net.minecraft.network.chat.ChatTypeDecoration
 ref net.minecraft.network.chat.FilterMask
+
+# 손 shim(상수만 있던 값)을 걷어낸 것
+ref net.minecraft.world.level.WorldDataConfiguration
+  DEFAULT
+ref net.minecraft.world.level.DataPackConfig

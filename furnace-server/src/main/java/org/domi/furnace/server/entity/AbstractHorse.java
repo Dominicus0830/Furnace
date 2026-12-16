@@ -275,6 +275,29 @@ public abstract class AbstractHorse extends Animal {
     /** 지금 인벤토리(0 안장, 1.. 상자 칸)를 메뉴용 Container 로 — 이 배열에 매인다(createInventory 로 바뀌면 hasInventoryChanged). */
     public org.domi.furnace.server.menu.Container inventoryContainer() { return new HorseContainer(this, inventory); }
 
+    /**
+     * 플러그인 API 칸 번호(0 안장, 1 몸통 갑옷, 2.. 상자 칸 — HorseInventoryMenu 와 같은 차례)로 읽는다.
+     * 인벤토리 배열이 바뀐 뒤(createInventory)에도 지금 배열을 읽는다.
+     */
+    public ItemStack containerSlot(int slot) {
+        if (slot == 1) return getItemBySlot(EquipmentSlot.BODY);
+        int i = slot == 0 ? 0 : slot - 1;
+        return i >= 0 && i < inventory.length ? inventory[i] : ItemStack.EMPTY;
+    }
+
+    /** {@link #containerSlot} 의 쓰기: 몸통 갑옷은 setBodyArmorItem(장착 소리 포함), 나머지는 SimpleContainer.setItem 처럼 칸을 바꾸고 containerChanged. */
+    public void setContainerSlot(int slot, ItemStack s) {
+        ItemStack v = s == null ? ItemStack.EMPTY : s;
+        if (slot == 1) {
+            setBodyArmorItem(v);
+            return;
+        }
+        int i = slot == 0 ? 0 : slot - 1;
+        if (i < 0 || i >= inventory.length) throw new IndexOutOfBoundsException("slot " + slot);
+        inventory[i] = v;
+        containerChanged();
+    }
+
     /** hasInventoryChanged(container): 창이 쥔 인벤토리가 지금 것이 아니다. */
     public boolean hasInventoryChanged(org.domi.furnace.server.menu.Container c) { return !(c instanceof HorseContainer h && h.items == inventory); }
 

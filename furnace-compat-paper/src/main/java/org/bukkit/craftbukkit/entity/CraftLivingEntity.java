@@ -348,6 +348,62 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public void setShieldBlockingDelay(int delay) { lvWrite(s -> s.setShieldBlockingDelay(delay), "LivingEntity#setShieldBlockingDelay"); }
 
+    // ---- 몸에 박힌 화살·벌침(Paper CraftLivingEntity)
+
+    @Override
+    public int getArrowCooldown() { return lv(org.domi.furnace.api.entity.LivingValues::removeArrowTime, 0, "LivingEntity#getArrowCooldown"); }
+
+    @Override
+    public void setArrowCooldown(int ticks) { lvWrite(s -> s.setRemoveArrowTime(ticks), "LivingEntity#setArrowCooldown"); }
+
+    @Override
+    public int getArrowsInBody() { return lv(org.domi.furnace.api.entity.LivingValues::arrowCount, 0, "LivingEntity#getArrowsInBody"); }
+
+    @Override
+    public int getArrowsStuck() { return getArrowsInBody(); }
+
+    @Override
+    public void setArrowsStuck(int arrows) { lvWrite(s -> s.setArrowCount(arrows), "LivingEntity#setArrowsStuck"); }
+
+    @Override
+    public void setArrowsInBody(int count, boolean fireEvent) {
+        com.google.common.base.Preconditions.checkArgument(count >= 0, "New arrow amount must be >= 0");
+        lvWrite(s -> s.setArrowCount(count), "LivingEntity#setArrowsInBody");
+    }
+
+    @Override
+    public int getNextArrowRemoval() { return getArrowCooldown(); }
+
+    @Override
+    public void setNextArrowRemoval(int ticks) {
+        com.google.common.base.Preconditions.checkArgument(ticks >= 0, "New amount of ticks before next arrow removal must be >= 0");
+        setArrowCooldown(ticks);
+    }
+
+    @Override
+    public int getBeeStingersInBody() { return lv(org.domi.furnace.api.entity.LivingValues::stingerCount, 0, "LivingEntity#getBeeStingersInBody"); }
+
+    @Override
+    public void setBeeStingersInBody(int count) {
+        com.google.common.base.Preconditions.checkArgument(count >= 0, "New bee stinger amount must be >= 0");
+        lvWrite(s -> s.setStingerCount(count), "LivingEntity#setBeeStingersInBody");
+    }
+
+    @Override
+    public int getBeeStingerCooldown() { return lv(org.domi.furnace.api.entity.LivingValues::removeStingerTime, 0, "LivingEntity#getBeeStingerCooldown"); }
+
+    @Override
+    public void setBeeStingerCooldown(int ticks) { lvWrite(s -> s.setRemoveStingerTime(ticks), "LivingEntity#setBeeStingerCooldown"); }
+
+    @Override
+    public int getNextBeeStingerRemoval() { return getBeeStingerCooldown(); }
+
+    @Override
+    public void setNextBeeStingerRemoval(int ticks) {
+        com.google.common.base.Preconditions.checkArgument(ticks >= 0, "New amount of ticks before next bee stinger removal must be >= 0");
+        setBeeStingerCooldown(ticks);
+    }
+
     // ---- 시선(Paper CraftLivingEntity)
 
     @Override

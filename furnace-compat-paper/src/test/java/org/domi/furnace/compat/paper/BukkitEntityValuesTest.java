@@ -214,6 +214,63 @@ class BukkitEntityValuesTest {
     }
 
     @Test
+    void bodyCountsFollowPaper() {
+        org.bukkit.entity.LivingEntity z = (org.bukkit.entity.LivingEntity) spawn(EntityType.ZOMBIE);
+        try {
+            owner(() -> {
+                assertEquals(0, z.getArrowsInBody());
+                z.setArrowsInBody(3);
+                assertEquals(3, z.getArrowsInBody());
+                assertEquals(3, z.getArrowsStuck());
+                z.setArrowsStuck(2);
+                assertEquals(2, z.getArrowsInBody());
+                z.setArrowsInBody(5, false);
+                assertEquals(5, z.getArrowsInBody());
+                assertThrows(IllegalArgumentException.class, () -> z.setArrowsInBody(-1));
+                z.setNextArrowRemoval(40);
+                assertEquals(40, z.getNextArrowRemoval());
+                assertEquals(40, z.getArrowCooldown());
+                z.setArrowCooldown(10);
+                assertEquals(10, z.getNextArrowRemoval());
+                assertThrows(IllegalArgumentException.class, () -> z.setNextArrowRemoval(-1));
+
+                assertEquals(0, z.getBeeStingersInBody());
+                z.setBeeStingersInBody(4);
+                assertEquals(4, z.getBeeStingersInBody());
+                assertThrows(IllegalArgumentException.class, () -> z.setBeeStingersInBody(-1));
+                z.setNextBeeStingerRemoval(30);
+                assertEquals(30, z.getNextBeeStingerRemoval());
+                assertEquals(30, z.getBeeStingerCooldown());
+                z.setBeeStingerCooldown(7);
+                assertEquals(7, z.getNextBeeStingerRemoval());
+                assertThrows(IllegalArgumentException.class, () -> z.setNextBeeStingerRemoval(-1));
+                return null;
+            });
+        } finally {
+            owner(() -> { z.remove(); return null; });
+        }
+    }
+
+    @Test
+    void bodyCountsOnPlayer() {
+        Player p = Compat.player(tp.player());
+        assertEquals(0, p.getArrowsInBody());
+        p.setArrowsInBody(2, false);
+        p.setBeeStingersInBody(3);
+        p.setNextBeeStingerRemoval(15);
+        server.tick(1);   // 플레이어 쓰기는 소유 스레드 틱에서 적용된다
+        assertEquals(2, p.getArrowsInBody());
+        assertEquals(3, p.getBeeStingersInBody());
+        int left = p.getNextBeeStingerRemoval();
+        assertTrue(left > 0 && left <= 15, "틱마다 줄어든다: " + left);
+        p.setArrowsInBody(0, false);
+        p.setBeeStingersInBody(0);
+        server.tick(1);
+        assertEquals(0, p.getArrowsInBody());
+        assertEquals(0, p.getBeeStingersInBody());
+    }
+
+    @Test
     void livingValuesOnPlayer() {
         Player p = Compat.player(tp.player());
         assertEquals(300, p.getMaximumAir());

@@ -2062,6 +2062,8 @@ C	net/minecraft/world/level/BlockGetter	1537	java/lang/Object	net/minecraft/worl
 C	net/minecraft/world/level/ChunkPos	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/CollisionGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/CommonLevelAccessor	1537	java/lang/Object	net/minecraft/world/level/EntityGetter,net/minecraft/world/level/LevelReader,net/minecraft/world/level/LevelSimulatedRW	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/DataPackConfig	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/DataPackConfig
 C	net/minecraft/world/level/EmptyBlockGetter	16433	java/lang/Enum	net/minecraft/world/level/BlockGetter	Ljava/lang/Enum<Lnet/minecraft/world/level/EmptyBlockGetter;>;Lnet/minecraft/world/level/BlockGetter;	-	paper-server-1.21.1
 E	net/minecraft/world/level/EmptyBlockGetter	1
 F	net/minecraft/world/level/EmptyBlockGetter	INSTANCE	Lnet/minecraft/world/level/EmptyBlockGetter;	16409	-
@@ -2101,6 +2103,11 @@ C	net/minecraft/world/level/ServerLevelAccessor	1537	java/lang/Object	net/minecr
 C	net/minecraft/world/level/SignalGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/Spawner	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/StructureManager	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/WorldDataConfiguration	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/WorldDataConfiguration
+R	net/minecraft/world/level/WorldDataConfiguration	dataPacks	Lnet/minecraft/world/level/DataPackConfig;	-
+R	net/minecraft/world/level/WorldDataConfiguration	enabledFeatures	Lnet/minecraft/world/flag/FeatureFlagSet;	-
+F	net/minecraft/world/level/WorldDataConfiguration	DEFAULT	Lnet/minecraft/world/level/WorldDataConfiguration;	25	-
 C	net/minecraft/world/level/WorldGenLevel	1537	java/lang/Object	net/minecraft/world/level/ServerLevelAccessor	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/biome/Biome	49	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/biome/BiomeManager	33	java/lang/Object	-	-	-	paper-server-1.21.1
