@@ -9,3 +9,8 @@
 - 레코드 손 shim: 머리 `record AdvancementHolder {` (구성 요소는 잠금에서), 바닐라가 직접 쓰는 equals·hashCode·toString 은 조각에 손으로(번호만 봄). 값 형식 Advancement·AdvancementRewards·AdvancementRequirements 를 명세 줄로 더해야 shimLock 이 풀린다(AdvancementRequirements.toString 도 손).
 - 던짐 9,071 → 9,041(−30). 금 파일 scene-compat-asm-prefilter 는 shim 표면이 바뀌어 1줄 갱신(선례: 36ff9519f).
 - CommandSourceStack 에 필드 둘(bypassSelectorPermissions·currentCommand)만 달면 +0: with*·callback 은 resultCallback·anchor·signingContext·chatMessageChainer 타입이 shim 세계에 먼저 있어야 한다.
+
+## CommandSourceStack 선행 타입 (두 번째 PR)
+- 명세에 CommandResultCallback·CommandSigningContext·TaskChainer·EntityAnchorArgument(+조각 안 손 열거형 Anchor, parse 는 DimensionArgument 처럼 UnsupportedNmsCall)를 더하고 손 shim 에 필드 5개. 던짐 9,041 → 9,022(−19).
+- with*·facing 은 아직 못 푼다(생성자가 리다이렉트 필드에 씀, chatMessageChainer 필드 필요). 길은 furnace/tools-shim-server/next-roots.md.
+- 손 조각에서 인터페이스 정적 상수(EMPTY·ANONYMOUS)는 컴파일 때 안 보인다 → 리플렉션 도우미, 전체 껍데기 없는 단위 시험 클래스패스에선 null.

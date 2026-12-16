@@ -67,3 +67,7 @@ class net.minecraft.advancements.Advancement
 class net.minecraft.advancements.AdvancementHolder
 class net.minecraft.advancements.AdvancementRewards
 class net.minecraft.advancements.AdvancementRequirements
+class net.minecraft.commands.CommandResultCallback
+class net.minecraft.commands.CommandSigningContext
+class net.minecraft.commands.arguments.EntityAnchorArgument
+class net.minecraft.util.TaskChainer
