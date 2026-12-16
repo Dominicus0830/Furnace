@@ -24,6 +24,13 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
         }
     };
 
+    /** Paper AbstractSkeleton.shouldBurnInDay: false 면 해가 떠도 타지 않는다(NBT Paper.ShouldBurnInDay). */
+    private boolean shouldBurnInDay = true;
+
+    public boolean shouldBurnInDay() { return shouldBurnInDay; }
+
+    public void setShouldBurnInDay(boolean v) { shouldBurnInDay = v; }
+
     protected AbstractSkeleton(EntityType type, ChunkLevel level, int id) {
         super(type, level, id);
         reassessWeaponGoal();
@@ -57,7 +64,7 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
 
     @Override
     protected void aiStep() {
-        boolean burn = isSunBurnTick();
+        boolean burn = shouldBurnInDay && isSunBurnTick();
         if (burn) {
             ItemStack helmet = getItemBySlot(EquipmentSlot.HEAD);
             if (!helmet.isEmpty()) {
@@ -147,5 +154,12 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
     protected void readAdditionalSaveData(org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         reassessWeaponGoal();
+        if (tag.contains("Paper.ShouldBurnInDay")) shouldBurnInDay = tag.getBoolean("Paper.ShouldBurnInDay");
+    }
+
+    @Override
+    protected void addAdditionalSaveData(org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
+        super.addAdditionalSaveData(tag);
+        if (!shouldBurnInDay) tag.putBoolean("Paper.ShouldBurnInDay", false);   // 기본값이면 쓰지 않는다
     }
 }

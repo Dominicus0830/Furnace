@@ -163,6 +163,34 @@ final class OfflinePlayerImpl implements OfflinePlayer {
                 root.getInt("SpawnX"), root.getInt("SpawnY"), root.getInt("SpawnZ"), root.getFloat("SpawnAngle"));
     }
 
+    private org.domi.furnace.server.net.io.nbt.NbtCompound readRootOrNull() {
+        try {
+            return PlayerData.readRoot(core().world().worldDir(), id);
+        } catch (RuntimeException e) {
+            return null;   // Paper getData: 읽지 못하면 없음
+        }
+    }
+
+    @Override
+    public SavedLocation savedLocationNow() {
+        var root = readRootOrNull();
+        if (root == null || !root.contains("Pos") || !root.contains("Rotation")) return null;
+        var pos = root.getList("Pos");
+        var rot = root.getList("Rotation");
+        Object dim = root.tags().get("Dimension");
+        return new SavedLocation(dim instanceof String d ? d : "minecraft:overworld",
+                ((Number) pos.get(0)).doubleValue(), ((Number) pos.get(1)).doubleValue(), ((Number) pos.get(2)).doubleValue(),
+                ((Number) rot.get(0)).floatValue(), ((Number) rot.get(1)).floatValue());
+    }
+
+    @Override
+    public SavedLocation savedLastDeathLocationNow() {
+        var root = readRootOrNull();
+        if (root == null || !(root.tags().get("LastDeathLocation") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound ld)) return null;
+        if (!(ld.tags().get("dimension") instanceof String dim) || !(ld.tags().get("pos") instanceof int[] p) || p.length != 3) return null;
+        return new SavedLocation(dim, p[0], p[1], p[2], 0.0F, 0.0F);
+    }
+
     @Override
     public CompletableFuture<Boolean> editPersistentData(Consumer<PersistentDataContainer> edit) {
         java.util.Objects.requireNonNull(edit, "edit");

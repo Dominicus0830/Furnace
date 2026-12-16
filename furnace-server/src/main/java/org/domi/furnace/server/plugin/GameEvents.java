@@ -180,8 +180,10 @@ public interface GameEvents {
     /** 발전 과제 달성: 알릴 문구(null = 알리지 않음). */
     default org.domi.furnace.api.text.Text playerAdvancementDone(Player p, String advancement, org.domi.furnace.api.text.Text message) { return message; }
 
-    /** 잠들기 직전. false 면 취소. */
-    default boolean playerBedEnter(Player p, String dimension, int x, int y, int z, int bedState) { return true; }
+    int BED_DEFAULT = 0, BED_ALLOW = 1, BED_DENY = 2;
+
+    /** 침대 검사(Paper getBedResult)가 끝난 뒤. result 는 PlayerBedEnterEvent.Result 의 번호(0=OK). 돌려주는 값은 BED_DEFAULT(검사 결과대로)·BED_ALLOW(무조건 잠)·BED_DENY(못 잠). */
+    default int playerBedEnter(Player p, String dimension, int x, int y, int z, int bedState, int result) { return BED_DEFAULT; }
 
     /** 일어날 때(pos 는 모르면 null). */
     default void playerBedLeave(Player p, String dimension, org.domi.furnace.server.block.Pos pos) {}
@@ -439,10 +441,11 @@ public interface GameEvents {
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 낚시·차원문·책
 
+    /** playerFish 의 hand: 낚싯대를 든 손(0=주 손, 1=보조 손, -1=없음 — FAILED_ATTEMPT·BITE·LURED). */
     int FISH_FISHING = 0, FISH_CAUGHT_FISH = 1, FISH_CAUGHT_ENTITY = 2, FISH_IN_GROUND = 3, FISH_FAILED_ATTEMPT = 4, FISH_REEL_IN = 5, FISH_BITE = 6, FISH_LURED = 7;
 
     /** 낚시 상태 변화(hook 의 region 스레드). 취소면 -1, 아니면 떨어뜨릴 경험치. caughtEntity·caughtPlayer 는 얻은 아이템·걸린 것(없으면 둘 다 null). */
-    default int playerFish(Player p, Entity hook, Entity caughtEntity, Player caughtPlayer, int state, int exp) { return exp; }
+    default int playerFish(Player p, Entity hook, Entity caughtEntity, Player caughtPlayer, int state, int exp, int hand) { return exp; }
 
     int PORTAL_NETHER = 0, PORTAL_END = 1, PORTAL_GATEWAY = 2;
 
@@ -478,7 +481,12 @@ public interface GameEvents {
     default Arrival entityChangeDimension(Entity e, Arrival to, Pos gateway, boolean inPortal) { return to; }
 
     /** 불로 지옥문을 만들기 직전(blocks 는 채울 칸). false 면 취소. */
-    default boolean portalCreate(String dimension, java.util.List<Pos> blocks) { return true; }
+    default boolean portalCreate(String dimension, java.util.List<PortalBlock> blocks, int reason, Object entity) { return true; }
+
+    /** PortalCreateEvent 에 실리는 바뀔 블록(칸과 새 상태). reason: PORTAL_FIRE·PORTAL_NETHER_PAIR·PORTAL_END_PLATFORM, entity: 서버 Entity·Player 또는 null. */
+    record PortalBlock(Pos pos, int state) {}
+
+    int PORTAL_FIRE = 0, PORTAL_NETHER_PAIR = 1, PORTAL_END_PLATFORM = 2;
 
     /**
      * 전리품 표가 컨테이너를 채우기 직전(Paper LootGenerateEvent): 표를 굴린 {@code loot}(빈 스택 포함)를 플러그인이 보고 고친다. 컨테이너를 가진 스레드에서.

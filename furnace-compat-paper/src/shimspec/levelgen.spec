@@ -126,3 +126,7 @@ class net.minecraft.world.level.levelgen.structure.BoundingBox
   maxX()I -> @hand pure
   maxY()I -> @hand pure
   maxZ()I -> @hand pure
+class net.minecraft.world.level.levelgen.structure.Structure
+class net.minecraft.world.level.levelgen.structure.Structure$StructureSettings
+ref net.minecraft.world.level.levelgen.GenerationStep$Decoration
+ref net.minecraft.world.level.levelgen.structure.TerrainAdjustment

@@ -85,6 +85,12 @@ public class CraftBlock implements Block {
     @Override
     public BlockData getBlockData() { return CompatBlockData.of(currentData()); }
 
+    /** Paper(CraftBukkit): 그 칸의 NMS 블록 상태 — Geyser 류가 읽는다. */
+    public net.minecraft.world.level.block.state.BlockState getNMS() { return ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).getState(); }
+
+    /** Paper(CraftBukkit): 그 칸의 NMS 유체 상태. */
+    public net.minecraft.world.level.material.FluidState getNMSFluid() { return getNMS().getFluidState(); }
+
     @Override
     public org.bukkit.block.BlockState getState() { return CompatBlockStates.create(dimension, pos, CompatBlockData.of(currentData())); }
 

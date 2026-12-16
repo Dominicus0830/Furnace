@@ -306,6 +306,16 @@ public interface ChunkInternals {
      */
     int[] sectionCountsNow(World world, int chunkX, int sectionIndex, int chunkZ);
 
+    /**
+     * 로드된 청크의 머문 시간(InhabitedTime, 바닐라 ChunkAccess#getInhabitedTime). 소유 스레드에서만. 로드돼 있지 않으면 -1.
+     */
+    long inhabitedTimeNow(World world, int chunkX, int chunkZ);
+
+    /**
+     * 로드된 청크를 디스크에 쓰는 꼴 그대로 직렬화한 NBT(바닐라 ChunkSerializer#write). 소유 스레드에서만. 로드돼 있지 않으면 null(디스크 저장소가 없는 월드는 기본 바이옴 번호로 쓴다).
+     */
+    org.domi.furnace.api.nbt.NbtCompound loadedChunkNbtNow(World world, int chunkX, int chunkZ);
+
     /** 섹션의 바닐라 개수를 그 값으로(short 범위, 플러그인이 필드에 대입한 값). 무작위 틱 대상이 따라간다. 로드돼 있지 않으면 false. */
     boolean setSectionCountsNow(World world, int chunkX, int sectionIndex, int chunkZ, int nonEmptyBlockCount, int tickingBlockCount, int tickingFluidCount);
 

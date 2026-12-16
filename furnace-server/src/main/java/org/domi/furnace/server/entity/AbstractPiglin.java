@@ -25,6 +25,20 @@ public abstract class AbstractPiglin extends Monster {
 
     protected abstract boolean canHunt();
 
+    public boolean immuneToZombification() { return isImmuneToZombification(); }
+
+    public int timeInOverworld() { return timeInOverworld; }
+
+    /** Paper CraftPiglinAbstract.setConversionTime: 음수면 -1·면역 끄기, 아니면 그 값. */
+    public void setConversionTime(int ticks) {
+        if (ticks < 0) {
+            timeInOverworld = -1;
+            setImmuneToZombification(false);
+        } else {
+            timeInOverworld = ticks;
+        }
+    }
+
     public void setImmuneToZombification(boolean v) { entityData.set(DATA_IMMUNE_TO_ZOMBIFICATION, v); }
 
     protected boolean isImmuneToZombification() { return (Boolean) entityData.get(DATA_IMMUNE_TO_ZOMBIFICATION); }

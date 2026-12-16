@@ -266,7 +266,9 @@ C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper
 C	net/minecraft/server/dedicated/DedicatedPlayerList	33	net/minecraft/server/players/PlayerList	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedServer	33	net/minecraft/server/MinecraftServer	net/minecraft/server/ServerInterface	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ChunkHolder	33	net/minecraft/server/level/GenerationChunkHolder	-	-	-	paper-server-1.21.1
+F	net/minecraft/server/level/ChunkHolder	playerProvider	Lnet/minecraft/server/level/ChunkHolder$PlayerProvider;	17	-
 C	net/minecraft/server/level/ChunkHolder$PlayerProvider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+M	net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;	1025	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;
 C	net/minecraft/server/level/ChunkMap	33	net/minecraft/world/level/chunk/storage/ChunkStorage	net/minecraft/server/level/ChunkHolder$PlayerProvider,net/minecraft/server/level/GeneratingChunkMap	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ChunkResult	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/server/level/ClientInformation	65585	java/lang/Record	-	-	-	paper-server-1.21.1
@@ -349,6 +351,13 @@ Q	net/minecraft/tags/TagNetworkSerialization$NetworkPayload
 C	net/minecraft/util/OptionEnum	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/RandomSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/StringRepresentable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/util/profiling/InactiveProfiler	33	java/lang/Object	net/minecraft/util/profiling/ProfileCollector	-	-	paper-server-1.21.1
+Q	net/minecraft/util/profiling/InactiveProfiler
+F	net/minecraft/util/profiling/InactiveProfiler	INSTANCE	Lnet/minecraft/util/profiling/InactiveProfiler;	25	-
+C	net/minecraft/util/profiling/ProfileCollector	1537	java/lang/Object	net/minecraft/util/profiling/ProfilerFiller	-	-	paper-server-1.21.1
+Q	net/minecraft/util/profiling/ProfileCollector
+C	net/minecraft/util/profiling/ProfilerFiller	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/profiling/ProfilerFiller
 C	net/minecraft/util/profiling/metrics/ProfilerMeasured	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/thread/BlockableEventLoop	1057	java/lang/Object	net/minecraft/util/profiling/metrics/ProfilerMeasured,net/minecraft/util/thread/ProcessorHandle,java/util/concurrent/Executor	<R::Ljava/lang/Runnable;>Ljava/lang/Object;Lnet/minecraft/util/profiling/metrics/ProfilerMeasured;Lnet/minecraft/util/thread/ProcessorHandle<TR;>;Ljava/util/concurrent/Executor;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ProcessorHandle	1537	java/lang/Object	java/lang/AutoCloseable	<Msg:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
@@ -2019,7 +2028,10 @@ F	net/minecraft/world/item/StandingAndWallBlockItem	wallBlock	Lnet/minecraft/wor
 C	net/minecraft/world/item/SuspiciousStewItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SwordItem	33	net/minecraft/world/item/TieredItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ThrowablePotionItem	33	net/minecraft/world/item/PotionItem	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/Tier	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/Tier
 C	net/minecraft/world/item/TieredItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/TieredItem	tier	Lnet/minecraft/world/item/Tier;	18	-
 C	net/minecraft/world/item/TippedArrowItem	33	net/minecraft/world/item/ArrowItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/TridentItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/WindChargeItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
@@ -2095,6 +2107,7 @@ C	net/minecraft/world/level/biome/BiomeManager	33	java/lang/Object	-	-	-	paper-s
 C	net/minecraft/world/level/biome/BiomeManager$NoiseBiomeSource	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
 C	net/minecraft/world/level/biome/BiomeResolver	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/biome/BiomeSource	1057	java/lang/Object	net/minecraft/world/level/biome/BiomeResolver	-	-	paper-server-1.21.1
+M	net/minecraft/world/level/biome/BiomeSource	collectPossibleBiomes	()Ljava/util/stream/Stream;	1028	()Ljava/util/stream/Stream<Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/biome/Biome;>;>;
 C	net/minecraft/world/level/biome/BiomeSpecialEffects	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/biome/Biomes	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AbstractBannerBlock	1057	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
@@ -2852,6 +2865,8 @@ C	net/minecraft/world/level/chunk/status/ChunkDependencies	49	java/lang/Object	-
 C	net/minecraft/world/level/chunk/status/ChunkStatus	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/chunk/status/ChunkStep	49	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/chunk/storage/ChunkIOErrorReporter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/chunk/storage/ChunkSerializer	33	java/lang/Object	-	-	-	paper-server-1.21.1
+M	net/minecraft/world/level/chunk/storage/ChunkSerializer	write	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkAccess;)Lnet/minecraft/nbt/CompoundTag;	9	-
 C	net/minecraft/world/level/chunk/storage/ChunkStorage	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/chunk/storage/ChunkStorage	close	()V	1	-
 C	net/minecraft/world/level/chunk/storage/RegionFile	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.21.1
@@ -2885,6 +2900,11 @@ M	net/minecraft/world/level/levelgen/BitRandomSource	nextInt	(I)I	1	-
 M	net/minecraft/world/level/levelgen/BitRandomSource	nextLong	()J	1	-
 C	net/minecraft/world/level/levelgen/DebugLevelSource	33	net/minecraft/world/level/chunk/ChunkGenerator	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/FlatLevelSource	33	net/minecraft/world/level/chunk/ChunkGenerator	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/levelgen/GenerationStep	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/GenerationStep
+C	net/minecraft/world/level/levelgen/GenerationStep$Decoration	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/GenerationStep$Decoration
+E	net/minecraft/world/level/levelgen/GenerationStep$Decoration	11
 C	net/minecraft/world/level/levelgen/LegacyRandomSource	33	java/lang/Object	net/minecraft/world/level/levelgen/BitRandomSource	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/levelgen/LegacyRandomSource	<init>	(J)V	1	-
 M	net/minecraft/world/level/levelgen/LegacyRandomSource	fork	()Lnet/minecraft/util/RandomSource;	1	-
@@ -3004,6 +3024,15 @@ M	net/minecraft/world/level/levelgen/structure/BoundingBox	move	(Lnet/minecraft/
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	moved	(III)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	1	-
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	orientBox	(IIIIIIIIILnet/minecraft/core/Direction;)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	9	-
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	toString	()Ljava/lang/String;	1	-
+C	net/minecraft/world/level/levelgen/structure/Structure	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	biomes	Lnet/minecraft/core/HolderSet;	Lnet/minecraft/core/HolderSet<Lnet/minecraft/world/level/biome/Biome;>;
+R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	spawnOverrides	Ljava/util/Map;	-
+R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	step	Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;	-
+R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	terrainAdaptation	Lnet/minecraft/world/level/levelgen/structure/TerrainAdjustment;	-
+C	net/minecraft/world/level/levelgen/structure/TerrainAdjustment	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/levelgen/structure/TerrainAdjustment;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/structure/TerrainAdjustment
+E	net/minecraft/world/level/levelgen/structure/TerrainAdjustment	5
 C	net/minecraft/world/level/lighting/LayerLightEventListener	1537	java/lang/Object	net/minecraft/world/level/lighting/LightEventListener	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/lighting/LevelLightEngine	33	java/lang/Object	net/minecraft/world/level/lighting/LightEventListener	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/lighting/LightEventListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -3307,7 +3336,6 @@ H	net/minecraft/server/ServerInterface	getServerIp	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getServerName	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getServerPort	()I	1025	-
 H	net/minecraft/server/ServerInterface	runCommand	(Ljava/lang/String;)Ljava/lang/String;	1025	-
-H	net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;	1025	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;
 H	net/minecraft/server/level/GeneratingChunkMap	acquireGeneration	(J)Lnet/minecraft/server/level/GenerationChunkHolder;	1025	-
 H	net/minecraft/server/level/GeneratingChunkMap	releaseGeneration	(Lnet/minecraft/server/level/GenerationChunkHolder;)V	1025	-
 H	net/minecraft/server/level/GeneratingChunkMap	runGenerationTasks	()V	1025	-

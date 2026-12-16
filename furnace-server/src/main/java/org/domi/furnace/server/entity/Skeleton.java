@@ -42,6 +42,20 @@ public class Skeleton extends AbstractSkeleton {
         super.tick();
     }
 
+    public int inPowderSnowTime() { return inPowderSnowTime; }
+
+    public int conversionTime() { return conversionTime; }
+
+    /** Paper CraftSkeleton.setConversionTime: 음수면 끝내기(-1·변환 표지 끄기), 아니면 변환 시작. */
+    public void setConversionTime(int ticks) {
+        if (ticks < 0) {
+            conversionTime = -1;
+            setFreezeConverting(false);
+        } else {
+            startFreezeConversion(ticks);
+        }
+    }
+
     private void startFreezeConversion(int ticks) {
         conversionTime = ticks;
         setFreezeConverting(true);

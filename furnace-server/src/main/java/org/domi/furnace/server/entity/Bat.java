@@ -31,6 +31,10 @@ public class Bat extends PathfinderMob {
     private static final TargetingConditions BAT_RESTING_TARGETING = TargetingConditions.forNonCombat().range(4.0);
     private Pos targetPosition;
 
+    public Pos targetPosition() { return targetPosition; }
+
+    public void setTargetPosition(Pos p) { targetPosition = p; }
+
     public Bat(ChunkLevel level, int id) {
         super(EntityType.BAT, level, id);
         setResting(true);
