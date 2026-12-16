@@ -25,6 +25,11 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     private final MobInventory inventory = new MobInventory(8);
     private boolean cannotHunt;
 
+    /** Paper Piglin.allowedBarterItems: API 로 더한 물물교환 화폐(아이템 키). 기본은 비었고 PiglinAi 가 금괴에 더해 본다. */
+    public final java.util.Set<String> allowedBarterItems = new java.util.HashSet<>();
+    /** Paper Piglin.interestItems: API 로 더한 "좋아하는" 아이템(아이템 키). */
+    public final java.util.Set<String> interestItems = new java.util.HashSet<>();
+
     public Piglin(ChunkLevel level, int id) {
         super(EntityType.PIGLIN, level, id);
         xpReward = 5;
@@ -71,6 +76,9 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
         if (isBaby()) tag.putBoolean("IsBaby", true);
         if (cannotHunt) tag.putBoolean("CannotHunt", true);
         writeInventoryToSave(tag);
+        // Paper 는 항상 쓴다. 우리는 기본값(빈 목록)이 아닐 때만 쓴다.
+        if (!allowedBarterItems.isEmpty()) tag.putList("Bukkit.BarterList", itemKeyList(allowedBarterItems));
+        if (!interestItems.isEmpty()) tag.putList("Bukkit.InterestList", itemKeyList(interestItems));
     }
 
     @Override
@@ -79,6 +87,21 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
         setBaby(tag.getBoolean("IsBaby"));
         cannotHunt = tag.getBoolean("CannotHunt");
         readInventoryFromSave(tag);
+        readItemKeys(tag, "Bukkit.BarterList", allowedBarterItems);
+        readItemKeys(tag, "Bukkit.InterestList", interestItems);
+    }
+
+    private static org.domi.furnace.server.net.io.nbt.NbtList itemKeyList(java.util.Set<String> keys) {
+        var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
+        for (String k : keys) list.add(k);
+        return list;
+    }
+
+    private static void readItemKeys(NbtCompound tag, String name, java.util.Set<String> out) {
+        out.clear();
+        for (Object o : tag.getList(name, org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING).items()) {
+            if (o instanceof String k && org.domi.furnace.server.item.ItemContext.id("minecraft:item", k) != null) out.add(k.contains(":") ? k : "minecraft:" + k);
+        }
     }
 
     @Override
@@ -239,6 +262,10 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     public boolean isDancing() { return (Boolean) entityData.get(DATA_IS_DANCING); }
 
     public void setDancing(boolean v) { entityData.set(DATA_IS_DANCING, v); }
+
+    public boolean cannotHunt() { return cannotHunt; }
+
+    public void setCannotHuntFlag(boolean v) { cannotHunt = v; }
 
     // ------------------------------------------------------------------ 브레인 틱·소리
 

@@ -45,6 +45,7 @@ class-access	net/minecraft/util/GsonHelper	-	shim 만 final	미분류 — 클래
 class-access	net/minecraft/util/Mth	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/util/StringUtil	-	shim 만 final	미분류 — 클래스 접근·final·abstract 가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/world/effect/MobEffects	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+class-access	net/minecraft/world/entity/ai/behavior/GateBehavior$RunningPolicy	-	shim 만 final	명세 ref 틀 열거형(컴파일 전용) — 상수 몸통 없는 틀이라 final, 실행 때는 껍데기 jar 의 진짜 클래스가 이긴다
 class-access	net/minecraft/world/item/Items	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/world/level/block/SupportType	-	shim 만 final	미분류 — 클래스 접근·final·abstract 가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/world/level/chunk/status/ChunkPyramid$Builder	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -90,6 +91,8 @@ descriptor	net/minecraft/server/network/ServerCommonPacketListenerImpl	<init>(Ln
 descriptor	net/minecraft/server/network/ServerConnectionListener	<init>()V	기준=#da5dd4413f4c	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/network/ServerGamePacketListenerImpl	<init>(Lnet/minecraft/server/level/ServerPlayer;)V	기준=#f4e27d5d397f	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/players/PlayerList	<init>()V	기준=#55f9078556d4	의도 — 접속자에서 그때그때 만드는 상태 없는 보기라 바닐라 생성자(서버·레지스트리·플레이어 저장소)를 두지 않는다. 플러그인은 MinecraftServer#getPlayerList 로 얻는다(NMS shim 2번 묶음)
+descriptor	net/minecraft/world/entity/raid/Raid	<init>(Lorg/domi/furnace/compat/paper/RaidRef;Lnet/minecraft/server/level/ServerLevel;)V	기준=#f6ba5d94d170	서버 습격 보기의 호환 모듈 전용 생성자 — Paper 생성자(새 습격)는 서버 습격 목록 밖 거짓 습격이라 두지 않는다. 생성기 표지 생성자면 감싸개로 보여 Paper 이름 필드(level·numGroups)를 읽는 Paper 몸통이 합쳐지지 않는다
+descriptor	net/minecraft/world/entity/raid/Raids	<init>(Lnet/minecraft/server/level/ServerLevel;Lorg/domi/furnace/api/world/World;)V	기준=#d9bd7cf50094	서버 습격 보기의 호환 모듈 전용 생성자 — Paper 생성자(빈 습격 목록)와 겹치지 않게 Furnace 형식 인자를 더 받는다. 생성기 표지 생성자면 Paper 이름 필드(level)를 읽는 Paper 몸통이 합쳐지지 않는다
 descriptor	net/minecraft/world/item/enchantment/Enchantment	<init>(Lnet/minecraft/resources/ResourceLocation;)V	기준=#6879662bee88	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/GameRules	<init>(Lorg/domi/furnace/api/world/World;)V	기준=#cdcf5897e90a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/Level	<init>(Lorg/bukkit/craftbukkit/CraftWorld;)V	기준=#cafb7676ee06	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -430,7 +433,6 @@ super	net/minecraft/world/phys/shapes/VoxelShape$1	-	shim=net/minecraft/world/ph
 super	org/bukkit/craftbukkit/CraftWorld$1	-	shim=java/lang/Object ref=#46f29ec627df	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	org/bukkit/craftbukkit/entity/CraftEntity$1	-	shim=org/bukkit/entity/Entity$Spigot ref=#c1307bf3492c	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/ChatFormatting	-	#683140e2fc3f	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/commands/arguments/EntityAnchorArgument	-	#9c43dd2dabe3	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/core/DefaultedRegistry	-	#679487917646	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/core/HolderLookup$RegistryLookup$1	-	#3fc35d74b85c	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/core/MappedRegistry	-	#679487917646	손 참조 틀(@NmsShellRef, 12-16) — 축소 빌드·시험 대체물이라 추상, 실행 때는 껍데기 jar 의 진짜 클래스(Paper)가 이긴다 (Keyable 은 손 Registry 에도 없다)

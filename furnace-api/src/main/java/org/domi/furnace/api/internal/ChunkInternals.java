@@ -129,6 +129,48 @@ public interface ChunkInternals {
      */
     boolean setBlockNow(World world, int x, int y, int z, int stateId, int flags, int maxUpdateDepth);
 
+    /** {@link #blockCollisionsNow} 의 칸 하나 — 칸 좌표·상태 번호·월드 좌표로 옮긴 그 칸 충돌 모양의 상자들(6개씩, 겹치지 않는 꼴). false 를 돌려주면 멈춘다. */
+    @FunctionalInterface
+    interface BlockCollisionSink {
+        boolean accept(int x, int y, int z, int state, double[] boxes);
+    }
+
+    /**
+     * 상자(box = {minX, minY, minZ, maxX, maxY, maxZ})와 겹칠 수 있는 블록 충돌 모양 — 서버 엔티티 이동이 쓰는 같은 수집(바닐라 {@code BlockCollisions} 의 칸·차례·문맥:
+     * entity 가 있으면 그 엔티티 기준(비계·가루눈·액체 위 서기), null 이면 빈 문맥). 겹침 판정은 서버(바닐라) 것이라 부르는 쪽이 자기 기준으로 다시 거른다.
+     * 상자가 걸친 청크 가운데 불러오지 않은 것은 그 칸들을 건너뛰고 청크 좌표({@code ChunkPos.asLong} 꼴)를 unloaded 에 먼저 넘긴다(z 바깥·x 안쪽 차례).
+     * 상자 최소 구석 칸의 주인 스레드에서.
+     */
+    default void blockCollisionsNow(World world, org.domi.furnace.api.entity.Entity entity, double[] box, BlockCollisionSink sink,
+                                    java.util.function.LongConsumer unloaded) {
+        throw new UnsupportedOperationException("blockCollisionsNow");
+    }
+
+    /**
+     * 상자와 겹치는 엔티티 가운데 self 와 부딪히는 것 — 관전자 아님, self 가 null 이면 {@code canBeCollidedWith}, 아니면 {@code self.canCollideWith}(서버 getEntityCollisions 와
+     * 같은 조건·차례, 플레이어는 뒤). 상자는 넓히거나 좁히지 않는다(부르는 쪽이 정한다). self 는 빼고 센다. 상자 최소 구석 칸의 주인 스레드에서.
+     */
+    default List<org.domi.furnace.api.entity.Entity> entityCollidersNow(World world, org.domi.furnace.api.entity.Entity self, double[] box) {
+        throw new UnsupportedOperationException("entityCollidersNow");
+    }
+
+    /**
+     * 그 칸을 가진 region 의 습격 가운데 중심이 distSqr(거리 제곱) 안인 활성 습격 중 가장 가까운 것(바닐라 Raids#getNearbyRaid), 없으면 null.
+     * 소유 스레드에서만(아니면 ThreadOwnershipException).
+     */
+    default org.domi.furnace.api.world.RaidInfo raidNearNow(World world, int x, int y, int z, int distSqr) {
+        throw new UnsupportedOperationException("raidNearNow");
+    }
+
+    /**
+     * Paper {@code Level.preventPoiUpdated}: 칸 (x, z) 의 주인 region 레벨에서 관심 지점(POI) 갱신을 끈 채 action 을 돌린다 — 그 안의 블록 쓰기
+     * ({@link #setBlockNow}·{@link #destroyBlockNow}, 이웃·모양 갱신으로 이어진 쓰기 포함)는 바닐라 {@code onBlockStateChange} 만 건너뛰고 나머지는 그대로다.
+     * 끝나면 원래 값으로 되돌린다. 그 칸의 주인 스레드에서만. 로드돼 있지 않으면 action 을 그냥 돌린다(쓰기가 거짓을 낸다).
+     */
+    default <T> T withoutPoiUpdatesNow(World world, int x, int z, java.util.function.Supplier<T> action) {
+        throw new UnsupportedOperationException("withoutPoiUpdatesNow");
+    }
+
     /**
      * 바닐라 {@code FluidState#tick(level, pos)}: 그 칸에서 그 유체 값으로 서버의 흐르는 유체 예약 틱(FlowingFluid.tick)을 한 번 돈다 — 칸의 지금 유체가 아니라
      * 받은 값을 쓴다(바닐라와 같다). 빈 유체는 아무것도 하지 않는다. 그 칸의 주인 region 스레드에서만. 로드돼 있지 않으면 false.
@@ -1177,6 +1219,18 @@ public interface ChunkInternals {
             public OnNav { java.util.Objects.requireNonNull(edit, "edit"); }
         }
 
+        /**
+         * 몹 제어 조작({@link ControlEdit} — 바닐라 {@code MoveControl}·{@code LookControl}·{@code JumpControl}·{@code BodyRotationControl} 의 같은 이름 메서드,
+         * 호환 {@code Mob.getMoveControl} 등의 묶인 보기). which 는 {@link ControlEdit#MOVE}·{@link ControlEdit#LOOK}·{@link ControlEdit#JUMP}·{@link ControlEdit#BODY}.
+         * 서버 몹의 지금 제어 객체(바닐라 필드)에서. 몹이 아니면 IllegalArgumentException.
+         */
+        record OnControl(int which, ControlEdit edit) implements EntityEdit {
+            public OnControl {
+                java.util.Objects.requireNonNull(edit, "edit");
+                if (which < ControlEdit.MOVE || which > ControlEdit.BODY) throw new IllegalArgumentException("control " + which);
+            }
+        }
+
         /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
         record SetNamedField(String key, Object value) implements EntityEdit, EntityOp {
             public SetNamedField {
@@ -1239,6 +1293,60 @@ public interface ChunkInternals {
         record Get(String what) implements NavEdit {}
         /** {@code isStableDestination(pos)}·{@code shouldRecomputePath(pos)}. 돌려줌: Boolean. */
         record TestPos(String what, org.domi.furnace.api.world.BlockPos pos) implements NavEdit {}
+        /**
+         * 필드 리다이렉트 {@code => bound}(2026-12-16): 서버 길찾기 객체(또는 그 평가기 — 바닐라 {@code NodeEvaluator} 단순 이름 키)의 같은 이름 원시형 필드.
+         * key {@code "단순클래스이름#필드"} — 객체의 클래스 사슬에서 그 단순 이름 클래스에 선언된 필드만. 돌려줌: 상자 값. 없는 필드는 IllegalArgumentException.
+         */
+        record GetNamedField(String key) implements NavEdit {
+            public GetNamedField { java.util.Objects.requireNonNull(key, "key"); }
+        }
+        /** {@link GetNamedField} 의 쓰기(바닐라 필드 대입처럼 값만 — final·다른 형식은 IllegalArgumentException). 돌려줌: null. */
+        record SetNamedField(String key, Object value) implements NavEdit {
+            public SetNamedField { java.util.Objects.requireNonNull(key, "key"); }
+        }
+    }
+
+    /**
+     * 몹 제어 조작 하나({@link EntityEdit.OnControl}) — 바닐라 제어 클래스의 같은 이름 메서드를 서버 몹의 지금 제어 객체에서. 돌려줌은 조작마다 적었다.
+     */
+    sealed interface ControlEdit {
+        /** 이동 제어({@code Mob.moveControl} — 탈것 몹을 조종 중이면 바닐라 getMoveControl 처럼 호환 쪽이 그 몹으로 간다). */
+        int MOVE = 0;
+        /** 시선 제어({@code Mob.lookControl}). */
+        int LOOK = 1;
+        /** 점프 제어({@code Mob.jumpControl}). */
+        int JUMP = 2;
+        /** 몸통 회전 제어({@code Mob.bodyRotationControl}). */
+        int BODY = 3;
+
+        /**
+         * 보기 종류: 서버 제어 객체의 클래스 사슬에서 처음 만나는 공개 바닐라 제어 클래스의 단순 이름 — 이동 "SmoothSwimmingMoveControl"·"FlyingMoveControl"·"MoveControl",
+         * 시선 "SmoothSwimmingLookControl"·"LookControl", "JumpControl", "BodyRotationControl"(몹마다 다른 안쪽 클래스는 바닐라에서도 밖에서 이름을 못 쓴다).
+         */
+        record Kind() implements ControlEdit {}
+        /** 이동 {@code tick}·점프 {@code jump}·{@code tick}·시선 {@code tick}·몸통 {@code clientTick}. 돌려줌: null. */
+        record Run(String what) implements ControlEdit {}
+        /** 이동 {@code hasWanted}·시선 {@code isLookingAtTarget}. 돌려줌: Boolean. */
+        record Test(String what) implements ControlEdit {}
+        /** 이동 {@code getSpeedModifier}·{@code getWantedX/Y/Z}, 시선 {@code getWantedX/Y/Z}. 돌려줌: Double. */
+        record Get(String what) implements ControlEdit {}
+        /** 이동 {@code setWantedPosition(x, y, z, speed)}. 돌려줌: null. */
+        record SetWanted(double x, double y, double z, double speed) implements ControlEdit {}
+        /** 이동 {@code strafe(forward, right)}. 돌려줌: null. */
+        record Strafe(float forward, float right) implements ControlEdit {}
+        /**
+         * 시선 {@code setLookAt(x, y, z)}(yMax·xMax 가 null — 몹의 머리 회전 속도·최대 각) 또는 {@code setLookAt(x, y, z, yMax, xMax)}. 엔티티를 보는 바닐라 꼴
+         * ({@code setLookAt(entity[, yMax, xMax])})은 호환 쪽이 바닐라처럼 그 엔티티의 x·눈높이(생물이 아니면 상자 가운데)·z 로 바꿔 보낸다. 돌려줌: null.
+         */
+        record LookAt(double x, double y, double z, Float yMax, Float xMax) implements ControlEdit {}
+        /** 필드 리다이렉트 {@code => bound}: 서버 제어 객체의 같은 이름 원시형 필드(key {@code "단순클래스이름#필드"}). 돌려줌: 상자 값. */
+        record GetNamedField(String key) implements ControlEdit {
+            public GetNamedField { java.util.Objects.requireNonNull(key, "key"); }
+        }
+        /** {@link GetNamedField} 의 쓰기. 돌려줌: null. */
+        record SetNamedField(String key, Object value) implements ControlEdit {
+            public SetNamedField { java.util.Objects.requireNonNull(key, "key"); }
+        }
     }
 
     /** 길찾기 노드 하나(바닐라 {@code Node} 의 값 — type 은 바닐라 PathType 순서). */
@@ -1304,11 +1412,30 @@ public interface ChunkInternals {
         /** 바닐라 {@code getRunningBehaviors}. 돌려줌: 목록 — 플러그인이 넣은 행동은 그 {@link ForeignBehavior}, 서버 행동은 {@link ServerBehavior}. */
         record RunningBehaviors() implements BrainEdit {}
 
-        /** 서버 행동 하나 다루기({@link ServerBehavior#token()}). 돌려줌: STATUS·TRY_START 는 Boolean(돌고 있는가·시작했는가), 나머지 null. */
+        /** 서버 행동 하나 다루기({@link ServerBehavior#token()}). 돌려줌: STATUS·TRY_START 는 Boolean(돌고 있는가·시작했는가), DEBUG_STRING 은 String, 나머지 null. */
         record OnServerBehavior(Object token, BehaviorOp op, long gameTime) implements BrainEdit {
             public OnServerBehavior {
                 java.util.Objects.requireNonNull(token, "token");
                 java.util.Objects.requireNonNull(op, "op");
+            }
+        }
+
+        /**
+         * 서버 행동의 같은 이름 필드(2026-12-16, {@code => bound}): key {@code 단순클래스이름#필드} — 서버 행동 클래스 사슬에서 그 이름 클래스에 선언된 원시형·열거형 필드.
+         * 돌려줌: 상자 값, 열거형은 상수 이름.
+         */
+        record GetServerBehaviorField(Object token, String key) implements BrainEdit {
+            public GetServerBehaviorField {
+                java.util.Objects.requireNonNull(token, "token");
+                java.util.Objects.requireNonNull(key, "key");
+            }
+        }
+
+        /** {@link GetServerBehaviorField} 의 쓰기(값은 상자 꼴, 열거형은 상수 이름). final 필드는 거절. 돌려줌: null. */
+        record SetServerBehaviorField(Object token, String key, Object value) implements BrainEdit {
+            public SetServerBehaviorField {
+                java.util.Objects.requireNonNull(token, "token");
+                java.util.Objects.requireNonNull(key, "key");
             }
         }
 
@@ -1369,7 +1496,7 @@ public interface ChunkInternals {
     }
 
     /** {@link BrainEdit.OnServerBehavior} 의 바닐라 메서드: getStatus·tryStart·tickOrStop·doStop. */
-    enum BehaviorOp { STATUS, TRY_START, TICK_OR_STOP, DO_STOP }
+    enum BehaviorOp { STATUS, TRY_START, TICK_OR_STOP, DO_STOP, DEBUG_STRING }
 
     /**
      * 일정: 바닐라 등록 일정이면 key(empty·simple·villager_baby·villager_default), 아니면 하루 중 활동이 바뀌는 틱과 그 활동(틱 0 부터, 오름차순) —
@@ -1661,6 +1788,15 @@ public interface ChunkInternals {
         int flags(Object goal);
 
         void setFlags(Object goal, int controls);
+
+        /**
+         * 필드 리다이렉트 {@code => goal} 의 읽기: 서버 목표({@code goal})의 바닐라 목표 클래스 필드(key {@code "단순클래스이름#필드"} — 그 이름의
+         * 서버 클래스에 선언된 원시형 인스턴스 필드) 값. 상자 꼴. 호출은 그 몹의 주인 스레드에서만.
+         */
+        default Object namedField(Object goal, String key) { throw new UnsupportedOperationException("namedField"); }
+
+        /** {@link #namedField} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(final·형이 다른 값은 IllegalArgumentException). */
+        default void setNamedField(Object goal, String key, Object value) { throw new UnsupportedOperationException("setNamedField"); }
     }
 
     /** {@link #addNmsEntityNow} 가 재생할 엔티티 조작 하나. */

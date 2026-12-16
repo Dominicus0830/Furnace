@@ -218,7 +218,10 @@ final class ShimSpec {
             }
             if (cur == null) throw err(file, no, "member line before any class line: " + t);
             Member m = member(imports, t, file, no);
-            if (curRef && m.body() != Body.DECLARE) throw err(file, no, "ref members are names only (the full shell, fills and links decide the bodies): " + t);
+            // ref 줄의 예외(2026-12-16): => bound 리다이렉트 — 껍데기 필드가 자기 값의 자리이고 묶인 보기만 서버로 간다(설계 docs/compat/bound-mob-ai-views-2026-12-16.md)
+            if (curRef && m.body() != Body.DECLARE && !(m.body() == Body.REDIRECT && isBoundField(m.target()))) {
+                throw err(file, no, "ref members are names only (the full shell, fills and links decide the bodies; field lines take => bound only): " + t);
+            }
             cur.add(m);
         }
         if (cur != null) put(new Cls(curName, curOwner, List.copyOf(cur), file, curLine, curRef));
@@ -265,6 +268,11 @@ final class ShimSpec {
             return new Member(name, desc, Body.VALUE, expr, null, file, no);
         }
         if (!rest.startsWith("->")) throw err(file, no, "after the name write -> target, = value, or nothing: " + t);
+        // 묶인 보기 메서드(2026-12-16, ref 줄): 묶였으면 서버로, 아니면 Paper 몸통 — 몸통은 껍데기가 갖고 생성기는 머리만 붙인다(BoundCalls)
+        if (rest.substring(2).strip().equals(BOUND_CALL)) {
+            if (desc == null || !desc.startsWith("(") || name.equals("<init>") || name.equals("<clinit>")) throw err(file, no, "-> @bound is for instance methods with a descriptor: " + t);
+            return new Member(name, desc, Body.DECLARE, BOUND_CALL, null, file, no);
+        }
         String[] w = rest.substring(2).strip().split("\\s+");
         String target = w[0];
         Kind kind = null;
@@ -331,6 +339,29 @@ final class ShimSpec {
     /** {@code server} 또는 {@code server=<이름>} 대상인가. */
     static boolean isServerField(String target) { return target.equals(SERVER_FIELD) || target.startsWith(SERVER_FIELD + "="); }
 
+    /**
+     * 리다이렉트 대상 낱말 {@code goal}: 몹 목표 shim 이 보는 서버 목표의 같은 이름 원시형 인스턴스 필드(NmsGoalFields — 읽기검사는 port:
+     * 스레드 규칙은 목표 호출 경로가 지킨다). 서버 클래스는 바닐라 단순 이름과 같아야 한다.
+     */
+    static final String GOAL_FIELD = "goal";
+
+    static boolean isGoalField(String target) { return target.equals(GOAL_FIELD); }
+
+    /**
+     * 리다이렉트 대상 낱말 {@code bound}(2026-12-16, 설계 docs/compat/bound-mob-ai-views-2026-12-16.md): "묶였으면 서버, 아니면 자기 필드".
+     * 객체가 서버 객체에 묶인 보기({@code NmsBoundView} — 몹의 길찾기·제어 보기)면 서버 객체의 같은 이름 원시형 필드(key {@code 단순클래스이름#필드}),
+     * 아니면(플러그인이 new 로 만든 것) 껍데기 필드 자신이 값의 자리다. 그래서 거울이 아니라 진짜 필드다 — 선언 클래스 생성자의 쓰기는 그 필드에 바로 간다.
+     * 읽기검사는 port 만(묶인 쪽은 보기의 서버 통로가 스레드 규칙을 지킨다). ref 줄에도 적을 수 있는 유일한 필드 줄.
+     */
+    static final String BOUND_FIELD = "bound";
+
+    static boolean isBoundField(String target) { return target.equals(BOUND_FIELD); }
+
+    /** 메서드 줄 {@code -> @bound}: 묶인 보기면 서버로 가는 머리를 껍데기 몸통 앞에 붙인다(ref 줄 전용, 설계 docs/compat/bound-mob-ai-views-2026-12-16.md 3장). */
+    static final String BOUND_CALL = "@bound";
+
+    static boolean isBoundCall(Member m) { return m.body() == Body.DECLARE && BOUND_CALL.equals(m.target()); }
+
     /** 서버 필드 열쇠의 클래스 이름: 별칭이 있으면 그것, 아니면 바닐라 단순 이름. */
     static String serverClassName(String target, String nmsSimple) {
         return target.startsWith(SERVER_FIELD + "=") ? target.substring(SERVER_FIELD.length() + 1) : nmsSimple;
@@ -347,6 +378,10 @@ final class ShimSpec {
         if (isServerField(target)) {
             if (!target.matches("server(=[A-Z][A-Za-z0-9]*)?")) throw err(file, no, "write the server class as server=SimpleName (a top-level class of org.domi.furnace.server.entity): " + target);
             tgt = target;   // 서버 엔티티 클래스의 같은 이름 원시형 필드(NmsEntityFields.named — 생성기가 몸통을 낸다)
+        } else if (isGoalField(target)) {
+            tgt = target;   // 서버 몹 목표의 같은 이름 원시형 필드(NmsGoalFields.named — 생성기가 몸통을 낸다)
+        } else if (isBoundField(target)) {
+            tgt = target;   // 묶였으면 서버, 아니면 자기 필드(NmsBoundFields — 생성기가 몸통을 낸다)
         } else {
             if (target.startsWith("@") || target.startsWith("this.") || dot <= 0) throw err(file, no, "write the redirect target as Class.method (a static read/write pair) or server: " + target);
             try {

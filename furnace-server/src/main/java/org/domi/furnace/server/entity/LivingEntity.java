@@ -486,6 +486,19 @@ public abstract class LivingEntity extends Entity implements Targetable {
         useItemRemaining = 0;
     }
 
+    /** 쓰는 중인 손(-1 없음). */
+    public int usedHandOrNone() { return isUsingItem() ? getUsedItemHand() : -1; }
+
+    /** 쓰는 아이템의 사용 시간(쓰는 중이 아니면 0). */
+    public int useItemDuration() { return isUsingItem() ? getUseDuration(useItem) : 0; }
+
+    /** 바닐라 completeUsingItem(플러그인 호출 통로). */
+    public void completeUsingActiveItem() { completeUsingItem(); }
+
+    public boolean isAutoSpinAttackFlag() { return (livingFlags() & 4) != 0; }
+
+    public void setAutoSpinAttackFlag(boolean on) { setLivingEntityFlag(4, on); }
+
     /** LivingEntity.getTicksUsingItem: 쓰는 아이템의 사용 시간 − 남은 틱(쇠뇌처럼 놓을 때 쓰는 것은 0 아래로 내려가 계속 는다). */
     public int getTicksUsingItem() { return isUsingItem() ? getUseDuration(useItem) - useItemRemaining : 0; }
 

@@ -144,9 +144,9 @@ public class ThrownTrident extends AbstractArrow {
         level.random().nextInt(1);
         var bolt = new LightningBolt(level, level.nextEntityId());
         bolt.moveTo(bx + 0.5, by, bz + 0.5, org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(level.random().nextFloat() * 360.0F), 0.0F);
-        level.addFreshEntity(bolt);
-        if (getOwner() instanceof Player op) bolt.setCause(op);   // SummonEntityEffect: 쏜 사람이 플레이어면 번개 원인(channeled_lightning)
-        bolt.moveTo(ox, oy, oz, bolt.yRot(), bolt.xRot());
+        if (getOwner() instanceof Player op) bolt.setCause(op);   // SummonEntityEffect: 쏜 사람이 플레이어면 번개 원인(channeled_lightning) — 넣기 전에
+        // 삼지창이 낸 것: TRIDENT(다른 아이템이면 ENCHANTMENT). 취소돼도 소리 효과는 따로라 그대로 난다
+        if (level.strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_TRIDENT)) bolt.moveTo(ox, oy, oz, bolt.yRot(), bolt.xRot());
         if (!silent) level.playSound(null, ox, oy, oz, "item.trident.thunder", source, 5.0F, 1.0F);
     }
 

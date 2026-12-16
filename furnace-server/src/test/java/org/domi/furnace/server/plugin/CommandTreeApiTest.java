@@ -51,6 +51,28 @@ class CommandTreeApiTest {
 
     private void barrier() throws Exception { core.scheduler().global().submit(() -> null).join(); }
 
+    /** cloud 같은 라이브러리가 건네는 NMS vec2·block_predicate 가 서버 바닐라 인자로 읽힌다(VEC2 는 정수를 블록 가운데로, BLOCK_PREDICATE 는 불투명 값). */
+    @Test
+    void vec2AndBlockPredicateAreVanillaArguments() throws Exception {
+        List<String> got = new CopyOnWriteArrayList<>();
+        CommandBuilder root = CommandBuilder.literal("vecx")
+                .then(CommandBuilder.literal("pos").then(CommandBuilder.argument("p", ArgType.vanilla(org.domi.furnace.api.command.VanillaArg.VEC2))
+                        .executes(c -> {
+                            var v = ((org.domi.furnace.api.command.VanillaArg.Coordinates) c.arguments().get("p").value()).resolve(c.source());
+                            got.add("pos=" + v.x() + "," + v.z());
+                            return 1;
+                        })))
+                .then(CommandBuilder.literal("bp").then(CommandBuilder.argument("b", ArgType.vanilla(org.domi.furnace.api.command.VanillaArg.BLOCK_PREDICATE))
+                        .executes(c -> { got.add("bp=" + (c.arguments().get("b").value() != null)); return 1; })));
+        host.commands().register(plugin, root);
+        host.dispatchCommand(host.console(), "vecx pos 3 4");
+        host.dispatchCommand(host.console(), "vecx pos 3.25 ~");
+        host.dispatchCommand(host.console(), "vecx bp #minecraft:logs[axis=y]");
+        host.dispatchCommand(host.console(), "vecx bp stone");
+        barrier();
+        assertEquals(List.of("pos=3.5,4.5", "pos=3.25,0.0", "bp=true", "bp=true"), got);
+    }
+
     @Test
     void treeCommandRunsWithTypedArguments() throws Exception {
         List<String> got = new CopyOnWriteArrayList<>();

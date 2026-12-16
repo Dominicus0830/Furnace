@@ -137,6 +137,18 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
 
     void setRarity(org.bukkit.inventory.ItemRarity rarity);
 
+    boolean hasFood();
+
+    org.bukkit.inventory.meta.components.FoodComponent getFood();
+
+    void setFood(org.bukkit.inventory.meta.components.FoodComponent food);
+
+    boolean hasTool();
+
+    org.bukkit.inventory.meta.components.ToolComponent getTool();
+
+    void setTool(org.bukkit.inventory.meta.components.ToolComponent tool);
+
     boolean hasAttributeModifiers();
 
     com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getAttributeModifiers();

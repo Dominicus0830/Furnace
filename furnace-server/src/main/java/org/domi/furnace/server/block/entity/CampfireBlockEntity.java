@@ -20,6 +20,8 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
 
     public final int[] cookingProgress = new int[4];
     public final int[] cookingTime = new int[4];
+    /** Paper API stopCooking: 칸마다 굽기 진행을 멈췄는가(NBT Paper.StopCooking). */
+    public final boolean[] stopCooking = new boolean[4];
 
     public CampfireBlockEntity(Pos pos, int state) { super("minecraft:campfire", pos, state, 4); }
 
@@ -81,7 +83,7 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
             ItemStack stack = items[i];
             if (stack.isEmpty()) continue;
             any = true;
-            cookingProgress[i]++;
+            if (!stopCooking[i]) cookingProgress[i]++;   // Paper API stopCooking: 진행을 멈춘 칸
             if (cookingProgress[i] >= cookingTime[i]) {
                 ItemStack result = stack;
                 var entry = rm == null ? null : rm.findCooking(RECIPE_TYPE, stack);
@@ -113,6 +115,11 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
         super.load(tag);
         if (tag.tags().get("CookingTimes") instanceof int[] a) System.arraycopy(a, 0, cookingProgress, 0, Math.min(cookingTime.length, a.length));
         if (tag.tags().get("CookingTotalTimes") instanceof int[] a) System.arraycopy(a, 0, cookingTime, 0, Math.min(cookingTime.length, a.length));
+        if (tag.tags().get("Paper.StopCooking") instanceof byte[] b) {
+            boolean[] stop = new boolean[4];
+            for (int i = 0; i < b.length && i < 4; i++) stop[i] = b[i] == 1;
+            System.arraycopy(stop, 0, stopCooking, 0, Math.min(stopCooking.length, b.length));
+        }
     }
 
     @Override
@@ -120,6 +127,12 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
         super.saveAdditional(tag);
         tag.putIntArray("CookingTimes", cookingProgress.clone());
         tag.putIntArray("CookingTotalTimes", cookingTime.clone());
+        // Paper 는 늘 적지만 하나도 안 멈췄으면 바닐라 저장물과 바이트까지 같게 적지 않는다(없음 = 모두 false 로 읽힌다)
+        if (stopCooking[0] || stopCooking[1] || stopCooking[2] || stopCooking[3]) {
+            byte[] b = new byte[4];
+            for (int i = 0; i < 4; i++) b[i] = (byte) (stopCooking[i] ? 1 : 0);
+            tag.putByteArray("Paper.StopCooking", b);
+        }
     }
 
     /** 바닐라 getUpdatePacket: ClientboundBlockEntityDataPacket.create(this). */
@@ -132,6 +145,7 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
         saveAdditional(t);
         t.tags().remove("CookingTimes");
         t.tags().remove("CookingTotalTimes");
+        t.tags().remove("Paper.StopCooking");
         t.tags().remove("CustomName");
         t.tags().remove("Lock");
         return t;

@@ -203,6 +203,79 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return lv != null && lv.setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
     }
 
+    /** 충돌 다리의 문맥 엔티티(서버 Entity·Player). null 이면 null(빈 문맥). */
+    private static org.domi.furnace.server.entity.Rider rider(org.domi.furnace.api.entity.Entity entity, String what) {
+        if (entity == null) return null;
+        Object internal;
+        try {
+            internal = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, Object.class);
+        } catch (IllegalStateException e) {
+            throw new IllegalArgumentException(what + ": " + e.getMessage(), e);   // 사라진 엔티티
+        }
+        return internal instanceof org.domi.furnace.server.entity.Rider r ? r : null;
+    }
+
+    private static org.domi.furnace.server.entity.AABB aabb(double[] box) {
+        return new org.domi.furnace.server.entity.AABB(box[0], box[1], box[2], box[3], box[4], box[5]);
+    }
+
+    @Override
+    public void blockCollisionsNow(org.domi.furnace.api.world.World world, org.domi.furnace.api.entity.Entity entity, double[] box,
+                                   BlockCollisionSink sink, java.util.function.LongConsumer unloaded) {
+        WorldHandle h = handle(world);
+        if (!Double.isFinite(box[0] + box[1] + box[2] + box[3] + box[4] + box[5])) return;
+        // Paper CollisionUtil 과 같은 칸 범위(1e-7 넓힘 ±1)의 청크 — 높이 범위가 월드 밖이면 청크를 보지 않고 끝, 불러오지 않은 것은 먼저 알린다
+        int x0 = (int) Math.floor(box[0] - 1.0E-7) - 1, x1 = (int) Math.floor(box[3] + 1.0E-7) + 1;
+        int z0 = (int) Math.floor(box[2] - 1.0E-7) - 1, z1 = (int) Math.floor(box[5] + 1.0E-7) + 1;
+        Region r = h.ownedRegion(new BlockPos(x0 + 1, 0, z0 + 1), "CollisionUtil#getCollisions");
+        if (r == null || r.level() == null) return;
+        var lv = r.level();
+        int y0 = Math.max(lv.minBuildHeight() - 1, (int) Math.floor(box[1] - 1.0E-7) - 1);
+        int y1 = Math.min(lv.maxBuildHeight(), (int) Math.floor(box[4] + 1.0E-7) + 1);
+        if (y0 > y1) return;
+        for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+            for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+                if (!h.handle().isChunkLoaded(cx, cz)) unloaded.accept((long) cx & 0xFFFFFFFFL | ((long) cz & 0xFFFFFFFFL) << 32);   // ChunkPos.asLong
+            }
+        }
+        lv.scanCollisions(aabb(box), rider(entity, "CollisionUtil#getCollisions"), (x, y, z, shape) -> {
+            org.domi.furnace.server.block.Shape moved = shape.move(x, y, z);
+            double[] boxes = new double[moved.boxCount() * 6];
+            for (int i = 0; i < boxes.length; i++) boxes[i] = moved.boxValue(i / 6, i % 6);
+            return sink.accept(x, y, z, lv.getBlockState(new Pos(x, y, z)), boxes);
+        });
+    }
+
+    @Override
+    public List<org.domi.furnace.api.entity.Entity> entityCollidersNow(org.domi.furnace.api.world.World world, org.domi.furnace.api.entity.Entity self,
+                                                                         double[] box) {
+        WorldHandle h = handle(world);
+        if (!Double.isFinite(box[0] + box[1] + box[2] + box[3] + box[4] + box[5])) return List.of();
+        Region r = h.ownedRegion(new BlockPos((int) Math.floor(box[0]), 0, (int) Math.floor(box[2])), "CollisionUtil#getEntityHardCollisions");
+        if (r == null || r.level() == null) return List.of();
+        List<org.domi.furnace.api.entity.Entity> out = new java.util.ArrayList<>();
+        r.level().entityColliders(rider(self, "CollisionUtil#getEntityHardCollisions"), aabb(box), o -> out.add(h.apiEntity(o)));
+        return out;
+    }
+
+    @Override
+    public org.domi.furnace.api.world.RaidInfo raidNearNow(org.domi.furnace.api.world.World world, int x, int y, int z, int distSqr) {
+        return handle(world).raidNearNow(new BlockPos(x, y, z), distSqr);
+    }
+
+    @Override
+    public <T> T withoutPoiUpdatesNow(org.domi.furnace.api.world.World world, int x, int z, java.util.function.Supplier<T> action) {
+        RegionLevel lv = ownedLevel(world, x, z, "Level#preventPoiUpdated");
+        if (lv == null) return action.get();
+        boolean before = lv.preventPoiUpdated;
+        lv.preventPoiUpdated = true;
+        try {
+            return action.get();
+        } finally {
+            lv.preventPoiUpdated = before;
+        }
+    }
+
     @Override
     public boolean fluidTickNow(org.domi.furnace.api.world.World world, int x, int y, int z, org.domi.furnace.api.world.FluidData fluid) {
         int f = packedFluid(fluid);
@@ -998,6 +1071,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
                 return NavBridge.apply(mob, n.edit());
             }
+            case EntityEdit.OnControl c -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
+                return ControlBridge.apply(mob, c.which(), c.edit());
+            }
             case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.SetField f -> applySetter(e, f);
             case EntityEdit.SetDataFlag f -> {
@@ -1260,6 +1337,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
             java.util.EnumSet<org.domi.furnace.server.entity.ai.Goal.Flag> set = java.util.EnumSet.noneOf(org.domi.furnace.server.entity.ai.Goal.Flag.class);
             for (org.domi.furnace.server.entity.ai.Goal.Flag f : FLAGS) if ((controls & 1 << f.ordinal()) != 0) set.add(f);
             goal0(goal).setFlags(set);
+        }
+
+        @Override
+        public Object namedField(Object goal, String key) {
+            check();
+            return NamedGoalFields.read(goal0(goal), key);
+        }
+
+        @Override
+        public void setNamedField(Object goal, String key, Object value) {
+            check();
+            NamedGoalFields.write(goal0(goal), key, value);
         }
     }
 
@@ -3159,6 +3248,122 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public int hashCode() { return System.identityHashCode(behavior); }
     }
 
+    /**
+     * 몹 제어 조작(ControlEdit — 호환 {@code Mob.getMoveControl} 등의 묶인 보기, 2026-12-16): 서버 몹의 지금 제어 객체(바닐라 필드)에서.
+     * 메서드는 서버 제어의 같은 메서드 그대로(몹마다 재정의된 것 포함).
+     */
+    static final class ControlBridge {
+        private ControlBridge() {}
+
+        static Object apply(org.domi.furnace.server.entity.Mob mob, int which, ChunkInternals.ControlEdit edit) {
+            Object control = switch (which) {
+                case ChunkInternals.ControlEdit.MOVE -> mob.moveControlField();
+                case ChunkInternals.ControlEdit.LOOK -> mob.getLookControl();
+                case ChunkInternals.ControlEdit.JUMP -> mob.getJumpControl();
+                default -> mob.bodyRotationControlField();
+            };
+            if (control == null) throw new IllegalArgumentException("mob has no such control: " + mob.type().name());
+            switch (edit) {
+                case ChunkInternals.ControlEdit.Kind k -> { return kind(control); }
+                case ChunkInternals.ControlEdit.GetNamedField g -> { return NamedFields.read(control, g.key()); }
+                case ChunkInternals.ControlEdit.SetNamedField f -> {
+                    NamedFields.write(control, f.key(), f.value());
+                    return null;
+                }
+                default -> { }
+            }
+            return switch (control) {
+                case org.domi.furnace.server.entity.ai.control.MoveControl m -> move(m, edit);
+                case org.domi.furnace.server.entity.ai.control.LookControl l -> look(l, edit);
+                case org.domi.furnace.server.entity.ai.control.JumpControl j -> {
+                    if (edit instanceof ChunkInternals.ControlEdit.Run r && r.what().equals("jump")) j.jump();
+                    else if (edit instanceof ChunkInternals.ControlEdit.Run r && r.what().equals("tick")) j.tick();
+                    else throw new IllegalArgumentException("jump control " + edit);
+                    yield null;
+                }
+                case org.domi.furnace.server.entity.ai.control.BodyRotationControl b -> {
+                    if (edit instanceof ChunkInternals.ControlEdit.Run r && r.what().equals("clientTick")) b.clientTick();
+                    else throw new IllegalArgumentException("body rotation control " + edit);
+                    yield null;
+                }
+                default -> throw new IllegalArgumentException("control " + control.getClass().getSimpleName());
+            };
+        }
+
+        /** 사슬에서 처음 만나는 공개 바닐라 제어 클래스 이름(몹마다 다른 안쪽 클래스는 그 위 이름으로). */
+        private static String kind(Object control) {
+            for (Class<?> c = control.getClass(); c != null; c = c.getSuperclass()) {
+                switch (c.getSimpleName()) {
+                    case "SmoothSwimmingMoveControl", "FlyingMoveControl", "MoveControl", "SmoothSwimmingLookControl", "LookControl", "JumpControl", "BodyRotationControl" -> {
+                        if (c.getPackageName().equals("org.domi.furnace.server.entity.ai.control")) return c.getSimpleName();
+                    }
+                    default -> { }
+                }
+            }
+            throw new IllegalArgumentException("control kind " + control.getClass().getName());
+        }
+
+        private static Object move(org.domi.furnace.server.entity.ai.control.MoveControl m, ChunkInternals.ControlEdit edit) {
+            switch (edit) {
+                case ChunkInternals.ControlEdit.Run r -> {
+                    if (!r.what().equals("tick")) throw new IllegalArgumentException("move control run " + r.what());
+                    m.tick();
+                    return null;
+                }
+                case ChunkInternals.ControlEdit.Test t -> {
+                    if (!t.what().equals("hasWanted")) throw new IllegalArgumentException("move control test " + t.what());
+                    return m.hasWanted();
+                }
+                case ChunkInternals.ControlEdit.Get g -> {
+                    return switch (g.what()) {
+                        case "getSpeedModifier" -> m.getSpeedModifier();
+                        case "getWantedX" -> m.getWantedX();
+                        case "getWantedY" -> m.getWantedY();
+                        case "getWantedZ" -> m.getWantedZ();
+                        default -> throw new IllegalArgumentException("move control get " + g.what());
+                    };
+                }
+                case ChunkInternals.ControlEdit.SetWanted w -> {
+                    m.setWantedPosition(w.x(), w.y(), w.z(), w.speed());
+                    return null;
+                }
+                case ChunkInternals.ControlEdit.Strafe s -> {
+                    m.strafe(s.forward(), s.right());
+                    return null;
+                }
+                default -> throw new IllegalArgumentException("move control " + edit);
+            }
+        }
+
+        private static Object look(org.domi.furnace.server.entity.ai.control.LookControl l, ChunkInternals.ControlEdit edit) {
+            switch (edit) {
+                case ChunkInternals.ControlEdit.Run r -> {
+                    if (!r.what().equals("tick")) throw new IllegalArgumentException("look control run " + r.what());
+                    l.tick();
+                    return null;
+                }
+                case ChunkInternals.ControlEdit.Test t -> {
+                    if (!t.what().equals("isLookingAtTarget")) throw new IllegalArgumentException("look control test " + t.what());
+                    return l.isLookingAtTarget();
+                }
+                case ChunkInternals.ControlEdit.Get g -> {
+                    return switch (g.what()) {
+                        case "getWantedX" -> l.getWantedX();
+                        case "getWantedY" -> l.getWantedY();
+                        case "getWantedZ" -> l.getWantedZ();
+                        default -> throw new IllegalArgumentException("look control get " + g.what());
+                    };
+                }
+                case ChunkInternals.ControlEdit.LookAt a -> {
+                    if (a.yMax() == null) l.setLookAt(a.x(), a.y(), a.z());
+                    else l.setLookAt(a.x(), a.y(), a.z(), a.yMax(), a.xMax());
+                    return null;
+                }
+                default -> throw new IllegalArgumentException("look control " + edit);
+            }
+        }
+    }
+
     /** 몹 길찾기 조작(NavEdit — 호환 {@code Mob.navigation}): 서버 몹의 지금 길찾기 객체(바닐라 navigation 필드)에서. */
     static final class NavBridge {
         private NavBridge() {}
@@ -3251,6 +3456,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                         case "shouldRecomputePath" -> nav.shouldRecomputePath(p);
                         default -> throw new IllegalArgumentException("navigation test " + t.what());
                     };
+                }
+                case ChunkInternals.NavEdit.GetNamedField g -> { return NamedFields.read(nav, g.key()); }
+                case ChunkInternals.NavEdit.SetNamedField f -> {
+                    NamedFields.write(nav, f.key(), f.value());
+                    return null;
                 }
             }
         }
@@ -3377,7 +3587,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
                             b.doStop(mob.level(), mob, o.gameTime());
                             yield null;
                         }
+                        case DEBUG_STRING -> b.debugString();
                     };
+                }
+                case ChunkInternals.BrainEdit.GetServerBehaviorField g -> { return NamedFields.read(g.token(), g.key()); }
+                case ChunkInternals.BrainEdit.SetServerBehaviorField f -> {
+                    NamedFields.write(f.token(), f.key(), f.value());
+                    return null;
                 }
                 case ChunkInternals.BrainEdit.Tick t -> {
                     brain.tick(mob.level(), mob);

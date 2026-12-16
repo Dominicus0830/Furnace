@@ -1,10 +1,8 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
 import org.bukkit.Location;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-/** Paper 1.21.1 Warden 의 형(종류 가르기용). 메서드는 아직 없다. */
 public interface Warden extends Monster {
 
     public enum AngerLevel {
@@ -22,4 +20,22 @@ public interface Warden extends Monster {
          */
         ANGRY;
     }
+
+    int getAnger();
+
+    int getAnger(@NotNull Entity entity);
+
+    int getHighestAnger();
+
+    void increaseAnger(@NotNull Entity entity, int increase);
+
+    void setAnger(@NotNull Entity entity, int anger);
+
+    void clearAnger(@NotNull Entity entity);
+
+    @Nullable LivingEntity getEntityAngryAt();
+
+    void setDisturbanceLocation(@NotNull Location location);
+
+    @NotNull AngerLevel getAngerLevel();
 }

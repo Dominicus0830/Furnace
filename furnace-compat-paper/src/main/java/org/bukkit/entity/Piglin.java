@@ -1,6 +1,35 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Piglin 의 형(종류 가르기용). 메서드는 아직 없다. */
-public interface Piglin extends PiglinAbstract {
+import java.util.Set;
+import org.bukkit.Material;
+import org.jetbrains.annotations.NotNull;
+
+public interface Piglin extends PiglinAbstract, org.bukkit.inventory.InventoryHolder {
+
+
+    boolean isAbleToHunt();
+
+    void setIsAbleToHunt(boolean flag);
+
+    boolean addBarterMaterial(@NotNull Material material);
+
+    boolean removeBarterMaterial(@NotNull Material material);
+
+    boolean addMaterialOfInterest(@NotNull Material material);
+
+    boolean removeMaterialOfInterest(@NotNull Material material);
+
+    @NotNull Set<Material> getInterestList();
+
+    @NotNull Set<Material> getBarterList();
+
+    void setChargingCrossbow(boolean chargingCrossbow);
+
+    boolean isChargingCrossbow();
+
+    void setDancing(boolean dancing);
+
+    void setDancing(long ticks);
+
+    boolean isDancing();
 }

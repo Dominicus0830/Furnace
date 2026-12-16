@@ -146,6 +146,32 @@ public final class ShimBrainProbe {
             boolean serverOne = false;
             for (Object o : (List<Object>) b.getRunningBehaviors()) if (o != counter && !o.getClass().getName().endsWith("CountDownCooldownTicks")) serverOne = true;
             check(out, "running list also shows server behaviors", true, serverOne);
+            // 묶인 행동 보기(2026-12-16): 같은 이름 바닐라 행동 클래스 객체 — 상태·필드는 서버 행동, 플러그인이 만든 행동은 묶이지 않음
+            List<Object> running = (List<Object>) b.getRunningBehaviors();
+            int views = 0;
+            for (Object o : running) {
+                if (!org.domi.furnace.compat.nms.NmsBoundCalls.bound(o)) continue;
+                views++;
+                check(out, "bound view is a vanilla class " + o.getClass().getName(), true, o.getClass().getName().startsWith("net.minecraft.world.entity."));
+                check(out, "same view object " + o.getClass().getSimpleName(), true, ((List<Object>) b.getRunningBehaviors()).contains(o));
+                var ctl = (net.minecraft.world.entity.ai.behavior.BehaviorControl<?>) o;
+                check(out, "bound view status " + o.getClass().getSimpleName(), net.minecraft.world.entity.ai.behavior.Behavior.Status.RUNNING, ctl.getStatus());
+                if (ctl.debugString() == null) out.add("bound view debugString is null: " + o.getClass().getName());
+                if (o instanceof net.minecraft.world.entity.ai.behavior.Behavior<?> beh) {
+                    check(out, "status field via server " + o.getClass().getSimpleName(), net.minecraft.world.entity.ai.behavior.Behavior.Status.RUNNING,
+                            org.domi.furnace.compat.nms.gen.FieldRedirects.get$Behavior$status(beh));
+                    int min = org.domi.furnace.compat.nms.gen.FieldRedirects.get$Behavior$minDuration(beh);
+                    if (min <= 0) out.add("bound view minDuration from the server should be positive: " + o.getClass().getName() + " " + min);
+                }
+            }
+            if (views == 0) out.add("no running server behavior came back as a bound vanilla view: " + running);
+            check(out, "plugin behavior is not bound", false, org.domi.furnace.compat.nms.NmsBoundCalls.bound(counter));
+            for (Object o : running) {
+                if (o.getClass().getName().endsWith("CountDownCooldownTicks") && !org.domi.furnace.compat.nms.NmsBoundCalls.bound(o)) {
+                    check(out, "plugin-made vanilla behavior runs its own body", net.minecraft.world.entity.ai.behavior.Behavior.Status.RUNNING,
+                            ((net.minecraft.world.entity.ai.behavior.BehaviorControl<?>) o).getStatus());
+                }
+            }
             // 일정: 바닐라 등록 일정은 그 상수, 플러그인 일정은 서버 일정에 같은 시각표로
             check(out, "villager schedule", constant(net.minecraft.world.entity.schedule.Schedule.class, "VILLAGER_DEFAULT"), b.getSchedule());
             var custom = new net.minecraft.world.entity.schedule.ScheduleBuilder(new net.minecraft.world.entity.schedule.Schedule())

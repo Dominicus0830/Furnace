@@ -77,4 +77,22 @@ class BukkitBlockDataStateMembersTest {
         inv.setMaxStackSize(16);
         assertEquals(16, inv.getMaxStackSize());
     }
+
+    @Test
+    void mergeCopyToAndPlacementMaterial() {
+        org.bukkit.block.data.BlockData base = Bukkit.createBlockData("minecraft:oak_stairs[facing=north,half=bottom]");
+        org.bukkit.block.data.BlockData over = Bukkit.createBlockData("minecraft:oak_stairs[half=top]");
+        org.bukkit.block.data.BlockData merged = base.merge(over);
+        assertEquals("minecraft:oak_stairs[facing=north,half=top,shape=straight,waterlogged=false]", merged.getAsString());
+        assertThrows(IllegalArgumentException.class, () -> base.merge(Material.OAK_STAIRS.createBlockData()));
+        assertThrows(IllegalArgumentException.class, () -> base.merge(Bukkit.createBlockData("minecraft:stone")));
+
+        org.bukkit.block.data.BlockData target = Bukkit.createBlockData("minecraft:spruce_stairs[facing=east]");
+        base.copyTo(target);
+        assertEquals("minecraft:spruce_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]", target.getAsString());
+
+        assertEquals(Material.OAK_STAIRS, base.getPlacementMaterial());
+        assertEquals(Material.AIR, Material.WATER.createBlockData().getPlacementMaterial());
+        assertEquals(Material.WHEAT_SEEDS, Material.WHEAT.createBlockData().getPlacementMaterial());
+    }
 }

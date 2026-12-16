@@ -224,6 +224,10 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.player.PlayerFishEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.world.PortalCreateEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.weather.WeatherChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.weather.ThunderChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.world.TimeSkipEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.weather.LightningStrikeEvent e) { rec(e); }
 
     @EventHandler public void on(BlockBreakEvent e) { rec(e); }
 

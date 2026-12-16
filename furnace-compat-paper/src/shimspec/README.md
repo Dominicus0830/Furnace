@@ -167,6 +167,16 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   접근 검사·`final` 거절·null·형식 오류가 Paper 와 같고, 읽기는 접근자 값(넓히기 포함)으로 바꾸고 쓰기는 넘긴 인자 값 그대로 접근자로 보낸다(거울을 다시 읽지 않는다).
   `findGetter`·`findSetter`·`unreflectGetter`·`unreflectSetter` 도 원래 호출 뒤 접근자 핸들(형식은 원래 핸들 그대로), `findVarHandle`·`unreflectVarHandle` 은
   거절(`UnsupportedNmsCall`, 구멍 표에 셈). 읽기 전용 리다이렉트에 리플렉션 쓰기도 같은 거절. 걸개 비용은 대상이 아니면 선언 클래스 `ClassValue` 조회 한 번.
+- 대상 낱말 `goal`(2026-12-16): 몹 목표 shim 의 바닐라 원시형 필드를 그 shim 이 보는 서버 목표의 같은 이름 필드로 잇는다(`NmsGoalFields` → `NmsGoals` 의
+  목표 호출 길 → `MobGoals.namedField`·`setNamedField` → 서버 `NamedGoalFields` VarHandle). 검사 낱말은 `port` 만(스레드 규칙은 목표 호출 길이 지킨다 — 월드 몹은 주인 스레드,
+  다른 스레드는 몹 왕복), 쓰기는 월드 몹만(넣기 전 몹의 샌드박스 목표는 읽기만). 서버 클래스는 바닐라와 같은 단순 이름이어야 하고 그 클래스에 **선언된** 필드만 본다(하위 클래스가 같은 이름을 가려도 안 섞인다).
+  원시형만(열거형·객체 필드는 안 된다). 증명기 `wide` 가 증명한 줄을 그대로 적는다(`tools/runner/proof/FieldProof.java`).
+- 대상 낱말 `bound`(2026-12-16, `ref` 줄 전용): "묶였으면 서버, 아니면 자기 필드". 몹이 돌려준 보기(`NmsBoundView` — 길찾기 `NmsLinkedNavigation`, 제어 `NmsLinkedControls`)면
+  서버 객체의 같은 이름 원시형 필드(서버 `NamedFields`), 플러그인이 `new` 로 만든 것이면 전체 껍데기의 진짜 필드(`NmsBoundFields`). 틀은 필드를 내지 않고, 몸통 복사는
+  선언 클래스 자신의 생성자 `PUTFIELD` 만 그대로 둔다(Paper 생성자 몸통이 살아 있게). 설계 `docs/compat/bound-mob-ai-views-2026-12-16.md`, 시험 서버 `NamedFieldsSpecTest`·전체 껍데기 `MobControlShimTest`.
+- 메서드 줄 `-> @bound`(2026-12-16, `ref` 줄 전용): 전체 껍데기 빌드(`BoundCalls`)가 그 몸통 앞에 "묶인 보기면 서버로"(`NmsBoundCalls`) 머리를 붙인다.
+  바닐라에서 final 이라 보기 하위 클래스가 덮을 수 없는 메서드용(행동의 `tryStart` 등). 묶인 보기는 손 하위 클래스(`NmsBoundView`) 또는 생성자 없이 만든 바닐라 객체를
+  `NmsBoundCalls.bind` 로 등록한 것. `bound` 필드는 공개 열거형도 된다(상수 이름으로 오감). 색인 `META-INF/furnace/bound-calls.tsv`.
 - 거울 바로 읽기 금지(검토 9): 호환 계층 자신(`ShimSpecBuildTest.compatCodeNeverTouchesRedirectMirrors`)과 껍데기 jar(`generateFullShells` — `RedirectFieldChecks`)의
   바이트코드가 거울을 `GETFIELD`·`PUTFIELD`·핸들로 만지면 빌드가 멈춘다. 손 shim 은 거울을 직접 선언해야 한다(`ShimSpecBuildTest` 가 모양을 본다).
 - 한계: `Unsafe.objectFieldOffset` 은 거울을 본다(`libraries:` 라이브러리 클래스는 서버가 같은 변환기를 거치므로 걸개가 붙는다). 람다·메서드 참조로 넘긴 `Field::getInt` 핸들은 걸개가 닿지 않는다.

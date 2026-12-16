@@ -85,4 +85,18 @@ class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
     public void setWarningTime(int seconds) { org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$setWarningTime(this, seconds); }
 
     public void setAbsoluteMaxSize(int size) { org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$setAbsoluteMaxSize(this, size); }
+
+    /**
+     * 바닐라 getCollisionShape(경계 바깥 전부 — {@code Shapes.join(INFINITY, box(floor(minX), -inf, floor(minZ), ceil(maxX), +inf, ceil(maxZ)), ONLY_FIRST)}).
+     * 바닐라는 경계 범위(extent)가 모양을 들고 있지만 값은 지금 경계 좌표만으로 정해진다.
+     */
+    public net.minecraft.world.phys.shapes.VoxelShape getCollisionShape() {
+        return org.domi.furnace.compat.nms.NmsShapes.outsideBorder(getMinX(), getMinZ(), getMaxX(), getMaxZ());
+    }
+
+    /** 바닐라 isInsideCloseToBorder: d = max(|상자 x 길이|, |상자 z 길이|, 1) 일 때 엔티티가 경계까지 2d 미만이고 경계를 d 넓힌 안에 있는가. */
+    public boolean isInsideCloseToBorder(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.AABB box) {
+        double d = Math.max(Math.max(Math.abs(box.maxX - box.minX), Math.abs(box.maxZ - box.minZ)), 1.0);
+        return getDistanceToBorder(entity.getX(), entity.getZ()) < d * 2.0 && isWithinBounds(entity.getX(), entity.getZ(), d);
+    }
 }

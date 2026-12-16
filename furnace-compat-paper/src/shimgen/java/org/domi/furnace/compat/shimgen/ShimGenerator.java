@@ -47,6 +47,22 @@ public final class ShimGenerator {
      * 접근자는 {@link #FIELD_REDIRECTS} 의 정적 메서드 {@code get$…(Decl)T}·{@code set$…(Decl,T)V}.
      */
     public static final String FIELD_REDIRECTS_INDEX = "META-INF/furnace/field-redirects.tsv";
+    /** 묶인 보기 메서드 색인(명세 {@code -> @bound} 줄): 클래스(내부 이름)·이름·서술자 — 전체 껍데기 빌드가 그 몸통 앞에 머리를 붙인다(BoundCalls). */
+    public static final String BOUND_CALLS_INDEX = "META-INF/furnace/bound-calls.tsv";
+
+    /** 명세의 {@code -> @bound} 줄(ref 클래스만 — 다른 클래스면 생성 실패). */
+    static List<String> boundCalls(ShimSpec spec) {
+        List<String> out = new ArrayList<>();
+        for (ShimSpec.Cls c : spec.classes.values()) {
+            for (ShimSpec.Member m : c.members()) {
+                if (!ShimSpec.isBoundCall(m)) continue;
+                if (!c.ref()) throw new IllegalStateException(m.where() + ": -> @bound is for ref classes (the full shell keeps the Paper body)");
+                out.add(String.join("\t", c.name().replace('.', '/'), m.name(), m.desc()));
+            }
+        }
+        java.util.Collections.sort(out);
+        return out;
+    }
     /** 필드 리다이렉트 접근자 클래스(생성). */
     public static final String FIELD_REDIRECTS = "org/domi/furnace/compat/nms/gen/FieldRedirects";
     /** 실행 때 NmsKinds 가 읽는 종류 표(T-231). 줄: B|I 레지스트리이름 클래스(이진 이름). */
@@ -113,6 +129,8 @@ public final class ShimGenerator {
         for (String h : handRefs(handRoots)) if (!refs.contains(h)) refs.add(h);
         Files.writeString(outRes.resolve(SHELL_REFS_INDEX), String.join("\n", refs) + (refs.isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
         Files.writeString(outRes.resolve(FIELD_REDIRECTS_INDEX), String.join("\n", r.redirects()) + (r.redirects().isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
+        List<String> boundCalls = boundCalls(spec);
+        Files.writeString(outRes.resolve(BOUND_CALLS_INDEX), String.join("\n", boundCalls) + (boundCalls.isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
         System.out.println("[shimgen] shim spec: " + spec.classes.size() + " classes -> " + r.files().size() + " files ("
                 + r.generated().size() + " generated or merged classes, " + r.unimplemented().size() + " unimplemented abstract methods)");
     }
@@ -701,6 +719,7 @@ public final class ShimGenerator {
         for (Bound b : bs) {
             ShimLock.Member m = b.lock();
             if (m.kind() != 'F' || (m.access() & 0x4000) != 0) continue;
+            if (b.spec().body() == ShimSpec.Body.REDIRECT) continue;   // => bound: 틀에 두지 않는다(호환 코드는 접근자로만 — 값은 껍데기 필드나 서버)
             if (c.isRecord() && isComponentField(n, m)) continue;   // 레코드 성분 필드는 머리(성분 목록)가 만든다
             if (c.isInterface()) { problems.add(b.spec().where() + ": ref interface fields are not supported (an interface field needs a value): " + n + "#" + m.name()); continue; }
             ShimLock.Member open = new ShimLock.Member('F', m.owner(), m.name(), m.desc(), m.access() & ~0x0010, m.signature());
@@ -938,6 +957,49 @@ public final class ShimGenerator {
                 sb.append("    /** ").append(s.where()).append(" (").append(s.kind().token).append(s.write() ? " write" : "").append("). */\n");
                 sb.append("    public static ").append(type).append(" get$").append(stem).append('(').append(self).append(" self) {\n");
                 sb.append("        if (self == null) throw new NullPointerException(\"Cannot read field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
+                if (ShimSpec.isBoundField(s.target())) {
+                    // 묶였으면 서버, 아니면 자기 필드(2026-12-16): 몹 길찾기·제어 보기는 서버 객체의 같은 이름 필드, new 로 만든 것은 껍데기 필드 자신 — port 만
+                    String bb = BOXES.get(f.desc());
+                    // 열거형 필드(2026-12-16, 행동 Status 등): 서버 상수 이름으로 오간다(NmsBoundFields 가 바꾼다)
+                    String en = f.desc().startsWith("L") ? f.desc().substring(1, f.desc().length() - 1) : null;
+                    if (bb == null && en != null && lock.classes.containsKey(en) && lock.classes.get(en).isEnum()) bb = type;
+                    if (bb == null || s.kind() != ShimSpec.Kind.PORT) {
+                        problems.add(s.where() + ": => bound links primitive or enum fields and takes port: " + n + "#" + f.name() + ":" + f.desc());
+                        continue;
+                    }
+                    String bk = JavaTypes.simple(n).replace('.', '$') + "#" + f.name();
+                    String cls = JavaTypes.source(n) + ".class";
+                    sb.append("        return (").append(bb).append(") org.domi.furnace.compat.nms.NmsBoundFields.named(self, ").append(cls).append(", \"").append(f.name())
+                            .append("\", \"").append(bk).append("\");\n    }\n");
+                    if (s.write()) {
+                        sb.append("    public static void set$").append(stem).append('(').append(self).append(" self, ").append(type).append(" v) {\n");
+                        sb.append("        if (self == null) throw new NullPointerException(\"Cannot assign field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
+                        sb.append("        org.domi.furnace.compat.nms.NmsBoundFields.setNamed(self, ").append(cls).append(", \"").append(f.name()).append("\", \"").append(bk)
+                                .append("\", v);\n    }\n");
+                    }
+                    index.add(String.join("\t", n, f.name(), f.desc(), Integer.toString(f.access() & 0xFFFF), FIELD_REDIRECTS, "get$" + stem, s.write() ? "set$" + stem : "-",
+                            s.kind().token, s.write() ? "port" : "-", ShimSpec.BOUND_FIELD));
+                    continue;
+                }
+                boolean goal = ShimSpec.isGoalField(s.target());
+                if (goal) {
+                    // 몹 목표(2026-12-16): 서버 목표의 같은 이름 원시형 필드 — port 만(스레드 규칙은 목표 호출 경로가 지킨다)
+                    String gb = BOXES.get(f.desc());
+                    if (gb == null || n.indexOf('$') >= 0 || s.kind() != ShimSpec.Kind.PORT) {
+                        problems.add(s.where() + ": => goal links primitive fields of top-level goal classes and takes port: " + n + "#" + f.name() + ":" + f.desc());
+                        continue;
+                    }
+                    String gk = JavaTypes.simple(n) + "#" + f.name();
+                    sb.append("        return (").append(gb).append(") org.domi.furnace.compat.nms.NmsGoalFields.named(self, \"").append(gk).append("\");\n    }\n");
+                    if (s.write()) {
+                        sb.append("    public static void set$").append(stem).append('(').append(self).append(" self, ").append(type).append(" v) {\n");
+                        sb.append("        if (self == null) throw new NullPointerException(\"Cannot assign field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
+                        sb.append("        org.domi.furnace.compat.nms.NmsGoalFields.setNamed(self, \"").append(gk).append("\", v);\n    }\n");
+                    }
+                    index.add(String.join("\t", n, f.name(), f.desc(), Integer.toString(f.access() & 0xFFFF), FIELD_REDIRECTS, "get$" + stem, s.write() ? "set$" + stem : "-",
+                            s.kind().token, s.write() ? "port" : "-"));
+                    continue;
+                }
                 boolean server = ShimSpec.isServerField(s.target());
                 String boxed = server ? (f.desc().equals("Ljava/util/UUID;") ? "java.util.UUID" : BOXES.get(f.desc())) : null;
                 // 열거형 필드(12-06): 서버 상수 이름으로 오간다(NmsEntityFields.namedEnum/setNamedEnum — 엔티티만)

@@ -1441,6 +1441,58 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void setShieldBlockingDelay(int ticks) { p.vitals().setShieldBlockingDelay(ticks); }
 
     @Override
+    public int noActionTime() { return p.noActionTime(); }
+
+    @Override
+    public void setNoActionTime(int ticks) { p.setNoActionTime(ticks); }
+
+    @Override
+    public float forwardsMovement() { return p.inputZza(); }
+
+    @Override
+    public float sidewaysMovement() { return p.inputXxa(); }
+
+    /** 서버 플레이어는 위 입력이 없다(바닐라 ServerPlayer yya 는 늘 0). */
+    @Override
+    public float upwardsMovement() { return 0.0F; }
+
+    @Override
+    public boolean riptiding() { return p.autoSpinAttackTicks > 0; }
+
+    @Override
+    public int usingHand() { return p.usingHand; }
+
+    @Override
+    public int useItemRemaining() { return p.usingHand < 0 ? 0 : p.usingTicks; }
+
+    @Override
+    public void setUseItemRemaining(int ticks) { p.runOnOwnerOrNow(() -> { if (p.usingHand >= 0) p.usingTicks = ticks; }); }
+
+    @Override
+    public int useItemDuration() {
+        int hand = p.usingHand;
+        return hand < 0 ? 0 : org.domi.furnace.server.entity.MobItemUse.duration(heldStack(hand));
+    }
+
+    private org.domi.furnace.server.entity.ItemStack heldStack(int hand) {
+        var inv = p.inventory();
+        return inv.get(hand == 0 ? inv.heldWindowSlot() : 45);
+    }
+
+    /** 바닐라 startUsingItem(손): 손이 비었거나 이미 쓰는 중이면 아무 일도 없다. */
+    @Override
+    public void startUsingItem(int hand) {
+        p.runOnOwnerOrNow(() -> {
+            var s = heldStack(hand);
+            if (s.isEmpty() || p.usingHand >= 0) return;
+            p.startUsingItem(hand, org.domi.furnace.server.entity.MobItemUse.duration(s));
+        });
+    }
+
+    @Override
+    public void stopUsingItem() { p.runOnOwnerOrNow(p::stopUsingItem); }
+
+    @Override
     public int arrowCount() { return p.arrowCount(); }
 
     @Override

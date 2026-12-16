@@ -800,6 +800,11 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return regions;
     }
 
+    /** 서버 엔티티·플레이어 → 플러그인 손잡이(ChunkInternals 충돌 다리용). */
+    Entity apiEntity(Object o) {
+        return o instanceof org.domi.furnace.server.entity.Player p ? host.player(p) : EntityHandle.of(host, (org.domi.furnace.server.entity.Entity) o);
+    }
+
     @Override
     public List<Entity> entitiesInBoxNow(org.domi.furnace.api.world.Aabb box) {
         if (!Double.isFinite(box.minX() + box.minY() + box.minZ() + box.maxX() + box.maxY() + box.maxZ())) return List.of();
@@ -1363,6 +1368,21 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         });
     }
 
+    @Override
+    public CompletableFuture<Boolean> openSignEditor(BlockPos pos, boolean front, java.util.UUID player) {
+        java.util.Objects.requireNonNull(player, "player");
+        return atBlockEntity(pos, false, (level, be) -> {
+            if (!(be instanceof org.domi.furnace.server.block.entity.SignBlockEntity sign)) return false;
+            for (var p : host.core().players()) {
+                if (player.equals(p.uuid()) && !p.isDisconnected() && world.dimension().equals(p.dimension())) {
+                    org.domi.furnace.server.block.types.SignBlock.openTextEdit(new org.domi.furnace.server.block.PlayerActor(p), sign, front);
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
     /** 블록 엔티티 영속 데이터만 고친다(Paper: 살아 있는 블록 엔티티 PDC). 바뀌지 않았으면 바뀜 표시도 하지 않는다. */
     private static void editBukkitValues(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.entity.BlockEntity be,
                                          java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
@@ -1376,6 +1396,14 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     /** 소유 스레드 확인 뒤 그 칸의 레벨(높이 밖·로드 안 됨이면 null). */
+    /** 호환 계층(NMS Raids#getNearbyRaid): 소유 스레드에서 곧바로 — 그 칸을 가진 region 의 습격 중 distSqr 안 활성 습격(바닐라 getNearbyRaid), 없으면 null. */
+    org.domi.furnace.api.world.RaidInfo raidNearNow(BlockPos pos, int distSqr) {
+        Region r = ownedRegion(pos, "Raids#getNearbyRaid(" + pos + ")");
+        if (r == null || r.level() == null) return null;
+        var raid = r.level().raids().getNearbyRaid(new Pos(pos.x(), pos.y(), pos.z()), distSqr);
+        return raid == null ? null : toApi(raid);
+    }
+
     private org.domi.furnace.server.world.RegionLevel ownedLevelAt(BlockPos pos, String what) {
         Region r = ownedRegion(pos, what);
         var level = r == null ? null : r.level();
@@ -1467,7 +1495,10 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public boolean setDayTime(long time) {
         if (!ownsClock()) return false;
         var clock = world.clock();
-        clock.setDayTime(time);
+        // Paper CraftWorld#setFullTime: TimeSkipEvent(CUSTOM, 건너뛸 양 = 새 시각 - 지금). 취소하면 아무것도 바꾸지 않는다.
+        var skip = clock.timeSkip(world.dimension(), org.domi.furnace.server.world.WorldClock.SKIP_CUSTOM, time - clock.dayTime());
+        if (skip.isEmpty()) return true;
+        clock.setDayTime(clock.dayTime() + skip.getAsLong());
         // Paper CraftWorld#setFullTime: 바뀐 시계를 쓰는 접속자에게 곧바로 시각을 보낸다(다음 20틱 동기화를 기다리지 않는다).
         // Furnace 는 모든 차원이 이 시계를 함께 쓰므로 모든 접속자다(네더·엔드 클라이언트는 고정 시각이라 무해).
         var pkt = clock.timePacket(core().gameRules());
@@ -1486,7 +1517,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public boolean setWeather(Boolean raining, Boolean thundering, Integer rainTime, Integer thunderTime, Integer clearWeatherTime) {
         if (!ownsClock()) return false;
-        world.clock().setWeather(raining, thundering, rainTime, thunderTime, clearWeatherTime);
+        world.clock().setWeather(world.dimension(), raining, thundering, rainTime, thunderTime, clearWeatherTime);
         return true;
     }
 

@@ -26,6 +26,8 @@ public class SculkSensorBlockEntity extends BlockEntity implements VibrationSyst
     private final VibrationSystem.Listener vibrationListener = new VibrationSystem.Listener(this);
     private final VibrationSystem.User vibrationUser;
     private int lastVibrationFrequency;
+    /** Paper API setListenerRange: 듣는 반경 덮어쓰기(null 이면 기본 8, 보정은 16). NBT Paper.ListenerRange. */
+    private Integer rangeOverride;
     /** 진동이 바뀌면 청크를 저장 대상으로(setChanged) — 틱 중에 받은 레벨. */
     private BlockLevel level;
 
@@ -47,13 +49,27 @@ public class SculkSensorBlockEntity extends BlockEntity implements VibrationSyst
             Data d = Data.load(l);
             if (d != null) vibrationData = d;
         }
+        rangeOverride = tag.tags().containsKey("Paper.ListenerRange") ? Integer.valueOf(tag.getIntOr0("Paper.ListenerRange")) : null;
     }
+
+    /** Paper saveRangeOverride: 기본 반경과 다를 때만 적는다. */
+    protected void saveRangeOverride(NbtCompound tag, int defaultRange) {
+        if (rangeOverride != null && rangeOverride != defaultRange) tag.putInt("Paper.ListenerRange", rangeOverride);
+    }
+
+    public Integer rangeOverride() { return rangeOverride; }
+
+    public void setRangeOverride(Integer r) { rangeOverride = r; }
 
     @Override
     protected void saveAdditional(NbtCompound tag) {
         tag.putInt("last_vibration_frequency", lastVibrationFrequency);
         tag.putCompound(Data.NBT_TAG_KEY, vibrationData.save());
+        saveRangeOverride(tag, defaultListenerRange());
     }
+
+    /** 이 종류의 기본 듣는 반경. */
+    protected int defaultListenerRange() { return VibrationUser.LISTENER_RANGE; }
 
     @Override
     public Data getVibrationData() { return vibrationData; }
@@ -94,7 +110,7 @@ public class SculkSensorBlockEntity extends BlockEntity implements VibrationSyst
         }
 
         @Override
-        public int getListenerRadius() { return LISTENER_RANGE; }
+        public int getListenerRadius() { return rangeOverride != null ? rangeOverride : LISTENER_RANGE; }
 
         @Override
         public PositionSource getPositionSource() { return positionSource; }
@@ -138,11 +154,14 @@ public class SculkSensorBlockEntity extends BlockEntity implements VibrationSyst
         @Override
         public boolean isValid(int state) { return B.block(state) == CALIBRATED; }
 
+        @Override
+        protected int defaultListenerRange() { return 16; }
+
         private final class CalibratedUser extends VibrationUser {
             CalibratedUser(Pos pos) { super(pos); }
 
             @Override
-            public int getListenerRadius() { return 16; }
+            public int getListenerRadius() { return rangeOverride() != null ? rangeOverride() : 16; }
 
             @Override
             public boolean canReceiveVibration(ChunkLevel level, Pos pos, GameEvent event, GameEventContext ctx) {

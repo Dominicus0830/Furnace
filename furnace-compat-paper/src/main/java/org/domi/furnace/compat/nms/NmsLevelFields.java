@@ -9,4 +9,10 @@ public final class NmsLevelFields {
     public static net.minecraft.world.level.storage.WritableLevelData levelData(net.minecraft.world.level.Level self) {
         return ((net.minecraft.server.level.ServerLevel) self).serverLevelData;
     }
+
+    /** Paper Level#pvpMode(CraftWorld#getPVP 가 읽는 칸): 서버 월드의 pvp 값. 아무 스레드. */
+    public static boolean pvpMode(net.minecraft.world.level.Level self) { return self.getWorld().furnaceHandle().isPvp(); }
+
+    /** Paper Level#pvpMode 쓰기(CraftWorld#setPVP 와 같다): 서버 월드의 pvp 를 바꾼다(저장되지 않는다). 아무 스레드. */
+    public static void pvpMode(net.minecraft.world.level.Level self, boolean on) { self.getWorld().furnaceHandle().setPvp(on); }
 }

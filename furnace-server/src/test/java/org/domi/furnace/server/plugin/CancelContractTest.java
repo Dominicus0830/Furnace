@@ -127,6 +127,10 @@ class CancelContractTest {
                 "entity.EntityPortalChangeDimensionEventsTest#cancelKeepsThePigInThePortal"));
         TABLE.put("EntityPortalExitEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.EntityTeleportApiTest#cancelledPortalExitKeepsTheDestinationAndStillMoves"));
         TABLE.put("PlayerPortalEvent", new Entry(Kind.SERVER_DRIVEN, "net.DimensionChangeTest#playerPortalCancelKeepsPlayerInOverworld"));
+        TABLE.put("WeatherChangeEvent", new Entry(Kind.SERVER_DRIVEN, "world.WorldClockEventsTest#naturalRainChangeAsksFirstAndCancelKeepsTheValue"));
+        TABLE.put("ThunderChangeEvent", new Entry(Kind.SERVER_DRIVEN, "world.WorldClockEventsTest#pluginApiUsesPluginCauseAndCancelKeepsOnlyThatValue"));
+        TABLE.put("TimeSkipEvent", new Entry(Kind.SERVER_DRIVEN, "world.WorldClockEventsTest#nightSkipAsksTimeSkipBeforeMovingAndCancelAlsoKeepsSleepersInBed"));
+        TABLE.put("LightningStrikeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.LightningStrikeEventTest#strikeAsksWithTheCauseAndCancelKeepsTheBoltOut"));
         TABLE.put("PortalCreateEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PortalCancelTest#portalCreateCancelLeavesTheFrameEmpty"));
         TABLE.put("WorldUnloadEvent", new Entry(Kind.SERVER_DRIVEN, "world.MultiWorldTest#unloadEventCancelKeepsWorldLoaded"));
         TABLE.put("PlayerEditBookEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "editBookCancelLeavesBookAlone"));

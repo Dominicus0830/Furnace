@@ -20,6 +20,15 @@ public interface BlockData extends Cloneable {
 
     BlockData clone();
 
+    /** 이 블록 데이터를 놓을 때 쓰는 아이템 재료(아이템이 없는 블록은 AIR). */
+    org.bukkit.Material getPlacementMaterial();
+
+    /** 이 데이터의 속성 중 다른 데이터에도 있는 것을 그쪽으로 복사한다. */
+    void copyTo(BlockData other);
+
+    /** 문자열로 만든 {@code data} 가 적은 속성만 이 데이터 위에 덮은 새 데이터. */
+    BlockData merge(BlockData data);
+
     /** 빛 방출 세기(0~15). */
     int getLightEmission();
 

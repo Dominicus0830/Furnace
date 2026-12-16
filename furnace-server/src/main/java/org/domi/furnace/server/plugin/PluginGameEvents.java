@@ -172,6 +172,10 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityTeleport;
     private final EventBusImpl.Flag wEntityPortalExit;
     private final EventBusImpl.Flag wPortalCreate;
+    private final EventBusImpl.Flag wWeatherChange;
+    private final EventBusImpl.Flag wThunderChange;
+    private final EventBusImpl.Flag wTimeSkip;
+    private final EventBusImpl.Flag wLightningStrike;
     private final EventBusImpl.Flag wLootGenerate;
     private final EventBusImpl.Flag wBorderCenter;
     private final EventBusImpl.Flag wBorderBounds;
@@ -267,6 +271,10 @@ public final class PluginGameEvents implements GameEvents {
         wEntityTeleport = b.flag(org.domi.furnace.api.event.entity.EntityTeleportEvent.class);
         wEntityPortalExit = b.flag(org.domi.furnace.api.event.entity.EntityPortalExitEvent.class);
         wPortalCreate = b.flag(PortalCreateEvent.class);
+        wWeatherChange = b.flag(org.domi.furnace.api.event.world.WeatherChangeEvent.class);
+        wThunderChange = b.flag(org.domi.furnace.api.event.world.ThunderChangeEvent.class);
+        wTimeSkip = b.flag(org.domi.furnace.api.event.world.TimeSkipEvent.class);
+        wLightningStrike = b.flag(org.domi.furnace.api.event.entity.LightningStrikeEvent.class);
         wLootGenerate = b.flag(org.domi.furnace.api.event.world.LootGenerateEvent.class);
         wBorderCenter = b.flag(org.domi.furnace.api.event.world.WorldBorderCenterChangeEvent.class);
         wBorderBounds = b.flag(org.domi.furnace.api.event.world.WorldBorderBoundsChangeEvent.class);
@@ -333,6 +341,18 @@ public final class PluginGameEvents implements GameEvents {
     @Override
     public boolean entitySpawn(Entity e) {
         // Bukkit 처럼 투사체·떨어진 아이템은 하위 이벤트로(EntitySpawnEvent 구독자도 받는다)
+        if (e instanceof org.domi.furnace.server.entity.LightningBolt) {
+            // CraftBukkit doEntityAddEventCalling: 번개는 EntitySpawnEvent 대신 LightningStrikeEvent. 명령·API·스포너가 만든 것만 여기서 부르고,
+            // 원인을 정해 직접 부른 곳(strikeLightning)에서 들어오는 기본 스폰은 이미 이벤트를 거쳤으므로 다시 부르지 않는다.
+            int cause = switch (e.spawnReason()) {
+                case "COMMAND" -> LIGHTNING_COMMAND;
+                case "CUSTOM" -> LIGHTNING_CUSTOM;
+                case "SPAWNER" -> LIGHTNING_SPAWNER;
+                default -> LIGHTNING_UNKNOWN;
+            };
+            if (cause == LIGHTNING_UNKNOWN && "DEFAULT".equals(e.spawnReason())) return true;
+            return lightningStrike(e, cause);
+        }
         if (e instanceof org.domi.furnace.server.entity.Projectile) {
             if (!wProjectileLaunch.on()) return true;
             return !bus().call(new ProjectileLaunchEvent(EntityHandle.of(host, e))).isCancelled();
@@ -1230,6 +1250,34 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     private static Location here(Entity e) { return new Location(e.dimensionKey(), e.x(), e.y(), e.z(), e.yRot(), e.xRot()); }
+
+    @Override
+    public boolean weatherChange(String dimension, boolean to, int cause) {
+        if (!wWeatherChange.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.world.WeatherChangeEvent(dimension, to,
+                org.domi.furnace.api.event.world.WeatherChangeEvent.Cause.values()[cause])).isCancelled();
+    }
+
+    @Override
+    public boolean thunderChange(String dimension, boolean to, int cause) {
+        if (!wThunderChange.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.world.ThunderChangeEvent(dimension, to,
+                org.domi.furnace.api.event.world.ThunderChangeEvent.Cause.values()[cause])).isCancelled();
+    }
+
+    @Override
+    public java.util.OptionalLong timeSkip(String dimension, int reason, long amount) {
+        if (!wTimeSkip.on()) return java.util.OptionalLong.of(amount);
+        var e = bus().call(new org.domi.furnace.api.event.world.TimeSkipEvent(dimension, org.domi.furnace.api.event.world.TimeSkipEvent.Reason.values()[reason], amount));
+        return e.isCancelled() ? java.util.OptionalLong.empty() : java.util.OptionalLong.of(e.skipAmount());
+    }
+
+    @Override
+    public boolean lightningStrike(Entity bolt, int cause) {
+        if (!wLightningStrike.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.LightningStrikeEvent(EntityHandle.of(host, bolt),
+                org.domi.furnace.api.event.entity.LightningStrikeEvent.Cause.values()[cause])).isCancelled();
+    }
 
     @Override
     public boolean portalCreate(String dimension, java.util.List<PortalBlock> blocks, int reason, Object entity) {

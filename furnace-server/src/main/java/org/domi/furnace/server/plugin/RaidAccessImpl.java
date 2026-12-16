@@ -27,6 +27,21 @@ final class RaidAccessImpl implements RaidAccess {
     public RaidInfo info() { return toApi.apply(raid); }
 
     @Override
+    public void stop() { raid.stop(); }
+
+    @Override
+    public float totalHealth() { return raid.totalHealth(); }
+
+    @Override
+    public UUID leader(int wave) {
+        var r = raid.getLeader(wave);
+        return r == null ? null : r.uuid();
+    }
+
+    @Override
+    public void addHero(UUID entity) { raid.heroesOfTheVillage().add(java.util.Objects.requireNonNull(entity, "entity")); }
+
+    @Override
     public void setOmenLevel(int level) {
         int max = raid.maxRaidOmenLevel();
         if (level < 0 || level > max) throw new IllegalArgumentException("Bad Omen level must be between 0 and " + max);

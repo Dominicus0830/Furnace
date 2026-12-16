@@ -130,3 +130,22 @@ class net.minecraft.world.level.levelgen.structure.Structure
 class net.minecraft.world.level.levelgen.structure.Structure$StructureSettings
 ref net.minecraft.world.level.levelgen.GenerationStep$Decoration
 ref net.minecraft.world.level.levelgen.structure.TerrainAdjustment
+# RandomState(2026-12-16 2차): 손 shim 이 Paper 칸을 갖고 NmsRandomStates 가 Paper create 로 만든다 — 컴파일에 필요한 형식·부트스트랩 틀
+ref net.minecraft.world.level.levelgen.NoiseRouter
+ref net.minecraft.world.level.levelgen.DensityFunction
+ref net.minecraft.world.level.levelgen.NoiseSettings
+ref net.minecraft.world.level.levelgen.SurfaceRules
+ref net.minecraft.world.level.levelgen.SurfaceRules$RuleSource
+ref net.minecraft.world.level.levelgen.SurfaceSystem
+ref net.minecraft.world.level.biome.Climate
+ref net.minecraft.world.level.biome.Climate$Sampler
+ref net.minecraft.world.level.levelgen.NoiseGeneratorSettings
+  bootstrap
+  dummy
+ref net.minecraft.world.level.levelgen.NoiseRouterData
+  bootstrap
+ref net.minecraft.data.worldgen.NoiseData
+  bootstrap
+ref net.minecraft.data.worldgen.BootstrapContext
+  register(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;
+  lookup

@@ -512,6 +512,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     // 측정·동일성 도구용(NoiseIdentityBench)
     NoiseRouter router() { return router; }
     NoiseSettings noiseSettings() { return settings; }
+
+    /** 이 생성기의 노이즈 설정 id(예: "minecraft:overworld", "minecraft:large_biomes") — 호환 계층 RandomState 가 같은 설정으로 만든다. */
+    public String noiseSettingsId() { return settings.name(); }
     BiomeSampler biomeSampler() { return biomeSampler; }
 
     /** vanilla possibleBiomes() 순서 = biome_parameters.json 의 biome 첫등장 distinct (registry 존재만). */

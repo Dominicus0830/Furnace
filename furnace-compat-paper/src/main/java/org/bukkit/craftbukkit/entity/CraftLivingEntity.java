@@ -404,6 +404,112 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         setBeeStingerCooldown(ticks);
     }
 
+    // ---- 행동 시간·몸 방향·이동 입력·급류(Paper CraftLivingEntity)
+
+    @Override
+    public int getNoActionTicks() { return lv(org.domi.furnace.api.entity.LivingValues::noActionTime, 0, "LivingEntity#getNoActionTicks"); }
+
+    @Override
+    public void setNoActionTicks(int ticks) {
+        com.google.common.base.Preconditions.checkArgument(ticks >= 0, "ticks must be >= 0");
+        lvWrite(s -> s.setNoActionTime(ticks), "LivingEntity#setNoActionTicks");
+    }
+
+    @Override
+    public float getBodyYaw() { return lv(org.domi.furnace.api.entity.LivingValues::bodyYaw, 0.0F, "LivingEntity#getBodyYaw"); }
+
+    @Override
+    public void setBodyYaw(float bodyYaw) { lvWrite(s -> s.setBodyYaw(bodyYaw), "LivingEntity#setBodyYaw"); }
+
+    @Override
+    public float getForwardsMovement() { return lv(org.domi.furnace.api.entity.LivingValues::forwardsMovement, 0.0F, "LivingEntity#getForwardsMovement"); }
+
+    @Override
+    public float getSidewaysMovement() { return lv(org.domi.furnace.api.entity.LivingValues::sidewaysMovement, 0.0F, "LivingEntity#getSidewaysMovement"); }
+
+    @Override
+    public float getUpwardsMovement() { return lv(org.domi.furnace.api.entity.LivingValues::upwardsMovement, 0.0F, "LivingEntity#getUpwardsMovement"); }
+
+    @Override
+    public boolean isRiptiding() { return lv(org.domi.furnace.api.entity.LivingValues::riptiding, false, "LivingEntity#isRiptiding"); }
+
+    @Override
+    public void setRiptiding(boolean riptiding) { lvWrite(s -> s.setRiptiding(riptiding), "LivingEntity#setRiptiding"); }
+
+    @Override
+    public boolean isLeashed() { return false; }
+
+    @Override
+    public boolean setLeashHolder(org.bukkit.entity.Entity holder) { return false; }
+
+    // ---- 쓰는 중인 아이템(Paper CraftLivingEntity)
+
+    @Override
+    public boolean hasActiveItem() { return isHandRaised(); }
+
+    private int usingHand() { return lv(org.domi.furnace.api.entity.LivingValues::usingHand, -1, "LivingEntity#getActiveItem"); }
+
+    @Override
+    public org.bukkit.inventory.ItemStack getActiveItem() {
+        int hand = usingHand();
+        if (hand < 0) return new org.bukkit.inventory.ItemStack(org.bukkit.Material.AIR);
+        var eq = getEquipment();
+        return hand == 0 ? eq.getItemInMainHand() : eq.getItemInOffHand();
+    }
+
+    @Override
+    public org.bukkit.inventory.EquipmentSlot getActiveItemHand() {
+        return usingHand() == 1 ? org.bukkit.inventory.EquipmentSlot.OFF_HAND : org.bukkit.inventory.EquipmentSlot.HAND;
+    }
+
+    @Override
+    public int getActiveItemUsedTime() {
+        return isHandRaised() ? lv(org.domi.furnace.api.entity.LivingValues::useItemDuration, 0, "LivingEntity#getActiveItemUsedTime")
+                - lv(org.domi.furnace.api.entity.LivingValues::useItemRemaining, 0, "LivingEntity#getActiveItemUsedTime") : 0;
+    }
+
+    @Override
+    public int getActiveItemRemainingTime() { return lv(org.domi.furnace.api.entity.LivingValues::useItemRemaining, 0, "LivingEntity#getActiveItemRemainingTime"); }
+
+    @Override
+    public void setActiveItemRemainingTime(int ticks) {
+        com.google.common.base.Preconditions.checkArgument(ticks >= 0, "ticks must be >= 0");
+        com.google.common.base.Preconditions.checkArgument(ticks <= lv(org.domi.furnace.api.entity.LivingValues::useItemDuration, 0, "LivingEntity#setActiveItemRemainingTime"),
+                "ticks must be <= item use duration");
+        lvWrite(s -> s.setUseItemRemaining(ticks), "LivingEntity#setActiveItemRemainingTime");
+    }
+
+    @Override
+    public void clearActiveItem() { lvWrite(org.domi.furnace.api.entity.LivingValues::stopUsingItem, "LivingEntity#clearActiveItem"); }
+
+    @Override
+    public void startUsingItem(org.bukkit.inventory.EquipmentSlot hand) {
+        com.google.common.base.Preconditions.checkArgument(hand != null, "hand must not be null");
+        switch (hand) {
+            case HAND -> lvWrite(s -> s.startUsingItem(0), "LivingEntity#startUsingItem");
+            case OFF_HAND -> lvWrite(s -> s.startUsingItem(1), "LivingEntity#startUsingItem");
+            default -> throw new IllegalArgumentException("hand may only be HAND or OFF_HAND");
+        }
+    }
+
+    @Override
+    public void completeUsingActiveItem() { lvWrite(org.domi.furnace.api.entity.LivingValues::completeUsingItem, "LivingEntity#completeUsingActiveItem"); }
+
+    @Override
+    @Deprecated
+    public org.bukkit.inventory.ItemStack getItemInUse() {
+        org.bukkit.inventory.ItemStack s = getActiveItem();
+        return s.getType().isAir() ? null : s;
+    }
+
+    @Override
+    @Deprecated
+    public int getItemInUseTicks() { return getActiveItemRemainingTime(); }
+
+    @Override
+    @Deprecated
+    public void setItemInUseTicks(int ticks) { lvWrite(s -> s.setUseItemRemaining(ticks), "LivingEntity#setItemInUseTicks"); }
+
     // ---- 시선(Paper CraftLivingEntity)
 
     @Override

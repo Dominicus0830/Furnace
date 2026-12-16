@@ -57,6 +57,9 @@
 - `outside=<int>` (P3a 뒤): `check=pos` 이고 `int` 를 돌려주는 줄에만. 첫 `BlockPos` 가 월드 가로 ±3천만 밖이면 지역 검사 없이 그 값을 돌려준다(예: `LevelReader.getMaxLocalRawBrightness` 의 15). 생성 구현의 첫 호출은 `PortGuards.outsideWorld`(월드 손잡이 확인).
 
 ## kind=child — 몹에 딸린 객체 (영역 3 스레드, 2026-12-04)
+**2026-12-16: 이 kind 로 잇는 줄은 없다.** 몹 제어·길찾기는 묶인 보기(`NmsLinkedControls`·`NmsLinkedNavigation`)가 공개 메서드를 덮고, 필드는 `=> bound` 리다이렉트가 잇는다
+(`docs/compat/bound-mob-ai-views-2026-12-16.md`). 생성기 지원은 남아 있다.
+
 내비게이션·이동/시선 제어처럼 몹이 접근자로 돌려주는 객체. 머리줄에 `via=<서버 몹 클래스>#<접근자>` 가 필요하다.
 ```
 class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.MoveControl kind=child via=entity.Mob#getMoveControl

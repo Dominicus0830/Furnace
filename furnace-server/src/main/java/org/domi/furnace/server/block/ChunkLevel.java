@@ -402,6 +402,12 @@ public abstract class ChunkLevel implements BlockLevel {
 
     // ------------------------------------------------------------------ setBlock(바닐라 Level.setBlock + LevelChunk.setBlockState)
 
+    /**
+     * Paper Level.preventPoiUpdated: 켜져 있으면 setBlock 끝의 관심 지점 갱신(onBlockStateChange)만 건너뛴다. 호환 계층 NMS shim 이 플러그인이 켠 표지를
+     * 이 레벨의 주인 스레드에서 쓰기 동안만 켠다(ChunkInternals.withoutPoiUpdatesNow). 서버 자신은 켜지 않는다.
+     */
+    public boolean preventPoiUpdated;
+
     @Override
     public boolean setBlock(Pos pos, int state, int flags, int recursionLeft) {
         if (isOutsideBuildHeight(pos.y())) return false;
@@ -422,7 +428,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 B.updateNeighbourShapes(state, this, pos, f, recursionLeft - 1);
                 BlockBehaviors.of(state).updateIndirectNeighbourShapes(state, this, pos, f, recursionLeft - 1);
             }
-            poiManager.onBlockStateChange(pos, old, now);   // 바닐라 onBlockStateChange(server.execute 로 미루지 않고 바로)
+            if (!preventPoiUpdated) poiManager.onBlockStateChange(pos, old, now);   // 바닐라 onBlockStateChange(server.execute 로 미루지 않고 바로)
         }
         return true;
     }
@@ -813,12 +819,12 @@ public abstract class ChunkLevel implements BlockLevel {
                     horse.setTrap(true);
                     horse.setAge(0);
                     horse.setPos(strike.x(), strike.y(), strike.z());
-                    addFreshEntity(horse);
+                    addFreshEntity(horse.spawnReason("LIGHTNING"));
                 }
                 var bolt = new org.domi.furnace.server.entity.LightningBolt(this, nextEntityId());
                 bolt.moveTo(strike.x() + 0.5, strike.y(), strike.z() + 0.5, 0.0F, 0.0F);
                 bolt.setVisualOnly(trap);
-                addFreshEntity(bolt);
+                strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_WEATHER);
             }
         }
         for (int l = 0; l < randomTickSpeed; l++) {
@@ -2907,6 +2913,12 @@ public abstract class ChunkLevel implements BlockLevel {
     /** addFreshEntity: 넣고(같은 UUID 가 있으면 거부) 추적을 시작한다 — 볼 수 있는 플레이어에게 바로 스폰. */
     public boolean addFreshEntity(Entity e) { return addFreshEntity(e, true, false) == ADDED; }
 
+    /** ServerLevel.strikeLightning(entity, cause): LightningStrikeEvent 를 먼저 부르고, 취소되면 넣지 않는다. cause 는 GameEvents.LIGHTNING_*. */
+    public boolean strikeLightning(org.domi.furnace.server.entity.LightningBolt bolt, int cause) {
+        if (!gameEvents().lightningStrike(bolt, cause)) return false;
+        return addFreshEntity(bolt);
+    }
+
     /** {@link #addFreshEntityResult} 의 결과: 넣음, 넣기 전에 지워져 있음, 같은 UUID 가 있음, 스폰 이벤트 취소 또는 처리기가 지움. */
     public static final int ADDED = 0, ADD_REMOVED = 1, ADD_DUPLICATE = 2, ADD_CANCELLED = 3;
 
@@ -3883,6 +3895,28 @@ public abstract class ChunkLevel implements BlockLevel {
             });
         }
         return out.isEmpty() ? java.util.List.of() : out;
+    }
+
+    /**
+     * entityCollisions(self, q) 와 같은 조건·차례의 엔티티 자체(모양 대신) — 호환 계층 CollisionUtil 이 술어를 엔티티에 묻는다. q 를 넓히지 않는다(부르는 쪽 기준).
+     * 플레이어는 out 에 서버 Player 로, 나머지는 서버 Entity 로 넘긴다.
+     */
+    public void entityColliders(org.domi.furnace.server.entity.Rider self, AABB q, java.util.function.Consumer<Object> out) {
+        Entity selfEntity = self instanceof Entity e ? e : null;
+        if (selfEntity == null || selfEntity.collidesOnlyWithHardColliders()) {
+            if (!entities.isEmpty()) {
+                entities.forEachIn(q, org.domi.furnace.server.entity.HardCollider.class, e -> {
+                    if (e instanceof org.domi.furnace.server.entity.HardCollider && e != self && !e.isSpectator() && canCollide(self, e)) out.accept(e);
+                });
+            }
+            return;
+        }
+        if (!entities.isEmpty()) {
+            for (Entity e : entities.getEntities(selfEntity, q, e -> e != self && !e.isSpectator() && canCollide(self, e))) out.accept(e);
+        }
+        forEachPlayerIn(q, p -> {
+            if (p != self && !p.isSpectator() && selfEntity.canCollideWithPlayer(p)) out.accept(p);
+        });
     }
 
     /** self.canCollideWith(e): self 없음 = canBeCollidedWith, 엔티티 = 그 덮어쓰기, 플레이어 = Entity 기본(단단하고 같은 탈것 무리가 아님). */

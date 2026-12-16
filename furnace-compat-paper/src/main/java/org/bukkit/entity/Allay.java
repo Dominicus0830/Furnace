@@ -1,6 +1,31 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Allay 의 형(종류 가르기용). 메서드는 아직 없다. */
-public interface Allay extends Creature {
+import org.bukkit.Location;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+public interface Allay extends Creature, org.bukkit.inventory.InventoryHolder {
+
+
+    boolean canDuplicate();
+
+    void setCanDuplicate(boolean canDuplicate);
+
+    long getDuplicationCooldown();
+
+    void setDuplicationCooldown(long cooldownTicks);
+
+    void resetDuplicationCooldown();
+
+    boolean isDancing();
+
+    void startDancing(@NotNull Location jukebox);
+
+    void startDancing();
+
+    void stopDancing();
+
+    @NotNull Allay duplicateAllay();
+
+    @Nullable Location getJukebox();
 }

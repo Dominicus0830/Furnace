@@ -1422,7 +1422,9 @@ final class BodyCopies {
         Deps t = new Deps();
         fieldDirect(t, self, op, owner, name, desc);
         // 생성자 안 GETFIELD 는 검증기상 상위 생성자 호출 뒤일 수밖에 없어 접근자 호출로 바꿔도 된다(PUTFIELD 는 앞일 수 있어 안 됨)
-        if (t.dead == null || op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC || (self.name().equals("<init>") && op != Opcodes.GETFIELD) || isSlice(self)
+        RedirectFieldChecks.Redirect deadR = t.dead != null && t.dead.startsWith("field redirect mirror") ? redirectOf.get(t.deadOn) : null;
+        boolean boundSubCtorPut = deadR != null && deadR.bound() && op == Opcodes.PUTFIELD && !self.owner().equals(deadR.decl());
+        if (t.dead == null || op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC || (self.name().equals("<init>") && op != Opcodes.GETFIELD && !boundSubCtorPut) || isSlice(self)
                 || !(t.dead.startsWith("field missing") || t.dead.startsWith("instance field") || t.dead.startsWith("field redirect mirror")
                         || t.dead.startsWith("private field of another class"))) {
             merge(d, t);
@@ -1432,7 +1434,9 @@ final class BodyCopies {
         if (t.dead.startsWith("field redirect mirror")) {
             RedirectFieldChecks.Redirect r = redirectOf.get(t.deadOn);
             String m = r == null ? null : op == Opcodes.GETFIELD ? r.getter() : r.setter();
-            if (m != null && r.accessors() != null && !(op == Opcodes.PUTFIELD && self.name().equals("<init>"))) {
+            // 생성자 쓰기는 상위 생성자 호출 앞일 수 있어 막지만, => bound 의 남(하위 클래스) 생성자 쓰기는 상위 클래스 필드라 늘 그 뒤다
+            boolean ctorPut = op == Opcodes.PUTFIELD && self.name().equals("<init>") && !(r != null && r.bound() && !self.owner().equals(r.decl()));
+            if (m != null && r.accessors() != null && !ctorPut) {
                 String md = op == Opcodes.GETFIELD ? "(L" + r.decl() + ";)" + r.desc() : "(L" + r.decl() + ";" + r.desc() + ")V";
                 d.acc.put(owner + "." + name + ":" + desc + "|" + op, new String[] {m, md, "static", r.accessors()});
                 viaRedirectCount++;
@@ -1578,6 +1582,9 @@ final class BodyCopies {
         }
         if (mirrors.contains(f.owner + "." + name + ":" + desc)) {
             if (op == Opcodes.PUTFIELD && blockConstructorWrite(self, f.owner)) return;
+            // => bound(2026-12-16): 껍데기 필드가 new 로 만든 객체의 값 자리 — 선언 클래스 생성자의 쓰기는 그대로(묶인 보기는 생성 중엔 묶이지 않은 것으로 본다)
+            RedirectFieldChecks.Redirect br = redirectOf.get(f.owner + "." + name + ":" + desc);
+            if (op == Opcodes.PUTFIELD && br != null && br.bound() && self.name().equals("<init>") && self.owner().equals(f.owner)) return;
             d.dead("field redirect mirror (the value lives on the server object)", f.owner + "." + name + ":" + desc);
             return;
         }

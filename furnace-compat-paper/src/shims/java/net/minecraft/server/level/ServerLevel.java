@@ -24,6 +24,18 @@ class ServerLevel {
      */
     public boolean hasPhysicsEvent = true;
 
+    /**
+     * 바닐라 길 종류 캐시(PathfindingContext 가 {@code getPathTypeCache()} 로 받는다). Paper 는 칸별 해시 캐시를 sendBlockUpdated 마다 무효화한다. 서버 길찾기는
+     * 길 종류가 블록 상태 하나로 정해져 늘 최신 값을 쓰므로(상태별 메모) shim 도 늘 계산하는 하위 클래스다 — 무효화 이음이 필요 없고 region 스레드 여럿이 나눠도 안전하다.
+     * 설계 docs/compat/level-shim-roots-design-2026-12-16.md 1.1.
+     */
+    private final net.minecraft.world.level.pathfinder.PathTypeCache pathTypesByPosCache = org.domi.furnace.compat.nms.NmsPathTypeCache.create();
+
+    /**
+     * 바닐라 습격 목록 칸(getRaids·getRaidAt·isRaided 가 읽는다): 서버 습격을 비추는 보기 하나(설계 level-shim-roots-design 1.2). 습격 틱은 서버가 돌린다.
+     */
+    protected final net.minecraft.world.entity.raid.Raids raids = new net.minecraft.world.entity.raid.Raids(this, getWorld().furnaceHandle());
+
     /** 바닐라(CraftBukkit 이 연) 레벨 데이터 칸. 서버 월드는 그 월드에서 그때그때 읽는 값({@link net.minecraft.world.level.storage.PrimaryLevelData#of}). */
     public final net.minecraft.world.level.storage.PrimaryLevelData serverLevelData;
     /** 바닐라 저장 끔 칸(/save-off). Furnace 서버 월드의 저장은 서버가 정한다 — 이 칸은 {@link #save} 의 기본 인자일 뿐이다. */

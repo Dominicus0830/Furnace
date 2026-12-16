@@ -252,6 +252,72 @@ class BukkitEntityValuesTest {
     }
 
     @Test
+    void activeItemAndInputsFollowPaper() {
+        org.bukkit.entity.LivingEntity z = (org.bukkit.entity.LivingEntity) spawn(EntityType.SKELETON);
+        try {
+            owner(() -> {
+                z.setAI(false);
+                assertFalse(z.hasActiveItem());
+                assertEquals(org.bukkit.Material.AIR, z.getActiveItem().getType());
+                assertNull(z.getItemInUse());
+                assertEquals(org.bukkit.inventory.EquipmentSlot.HAND, z.getActiveItemHand());
+                assertEquals(0, z.getActiveItemUsedTime());
+
+                z.getEquipment().setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.BOW));
+                assertThrows(IllegalArgumentException.class, () -> z.startUsingItem(null));
+                assertThrows(IllegalArgumentException.class, () -> z.startUsingItem(org.bukkit.inventory.EquipmentSlot.HEAD));
+                z.startUsingItem(org.bukkit.inventory.EquipmentSlot.HAND);
+                assertTrue(z.hasActiveItem());
+                assertEquals(org.bukkit.Material.BOW, z.getActiveItem().getType());
+                assertEquals(org.bukkit.Material.BOW, z.getItemInUse().getType());
+                assertEquals(72000, z.getActiveItemRemainingTime());
+                assertEquals(0, z.getActiveItemUsedTime());
+                z.setActiveItemRemainingTime(71900);
+                assertEquals(100, z.getActiveItemUsedTime());
+                assertEquals(71900, z.getItemInUseTicks());
+                assertThrows(IllegalArgumentException.class, () -> z.setActiveItemRemainingTime(-1));
+                assertThrows(IllegalArgumentException.class, () -> z.setActiveItemRemainingTime(72001));
+                z.clearActiveItem();
+                assertFalse(z.hasActiveItem());
+
+                assertThrows(IllegalArgumentException.class, () -> z.setNoActionTicks(-1));
+                z.setNoActionTicks(55);
+                assertEquals(55, z.getNoActionTicks());
+                z.setBodyYaw(33.0F);
+                assertEquals(33.0F, z.getBodyYaw(), 1e-6);
+                assertEquals(0.0F, z.getForwardsMovement(), 1e-6);
+                assertEquals(0.0F, z.getSidewaysMovement(), 1e-6);
+                assertEquals(0.0F, z.getUpwardsMovement(), 1e-6);
+                assertFalse(z.isRiptiding());
+                z.setRiptiding(true);
+                assertTrue(z.isRiptiding());
+                z.setRiptiding(false);
+                assertFalse(z.isRiptiding());
+                assertFalse(z.isLeashed());
+                assertFalse(z.setLeashHolder(null));
+                return null;
+            });
+        } finally {
+            owner(() -> { z.remove(); return null; });
+        }
+    }
+
+    @Test
+    void activeItemAndInputsOnPlayer() {
+        Player p = Compat.player(tp.player());
+        assertFalse(p.hasActiveItem());
+        assertEquals(org.bukkit.Material.AIR, p.getActiveItem().getType());
+        assertEquals(org.bukkit.inventory.EquipmentSlot.HAND, p.getActiveItemHand());
+        assertEquals(0, p.getActiveItemUsedTime());
+        assertEquals(0.0F, p.getForwardsMovement(), 1e-6);
+        assertEquals(0.0F, p.getUpwardsMovement(), 1e-6);
+        assertFalse(p.isRiptiding());
+        p.setNoActionTicks(9);
+        assertEquals(9, p.getNoActionTicks());
+        p.setNoActionTicks(0);
+    }
+
+    @Test
     void bodyCountsOnPlayer() {
         Player p = Compat.player(tp.player());
         assertEquals(0, p.getArrowsInBody());

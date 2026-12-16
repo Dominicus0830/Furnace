@@ -42,6 +42,26 @@ public final class NmsEntityFields {
     /** 바닐라 {@code Mob.navigation}: 서버 몹 길찾기에 잇는 보기(손 getNavigation 과 같은 객체 — 탈것 조종 때는 다르다). */
     public static net.minecraft.world.entity.ai.navigation.PathNavigation navigation(net.minecraft.world.entity.Mob self) { return self.furnaceNavigationField(); }
 
+    /** 바닐라 {@code Mob.moveControl}: 서버 몹 이동 제어에 묶인 보기(손 getMoveControl 과 같은 객체 — 탈것 조종 때는 다르다). */
+    public static net.minecraft.world.entity.ai.control.MoveControl moveControl(net.minecraft.world.entity.Mob self) {
+        return (net.minecraft.world.entity.ai.control.MoveControl) self.furnaceControlField(0);
+    }
+
+    /** 바닐라 {@code Mob.lookControl}: 서버 몹 시선 제어에 묶인 보기(손 getLookControl 과 같은 객체). */
+    public static net.minecraft.world.entity.ai.control.LookControl lookControl(net.minecraft.world.entity.Mob self) {
+        return (net.minecraft.world.entity.ai.control.LookControl) self.furnaceControlField(1);
+    }
+
+    /** 바닐라 {@code Mob.jumpControl}: 서버 몹 점프 제어에 묶인 보기(손 getJumpControl 과 같은 객체). */
+    public static net.minecraft.world.entity.ai.control.JumpControl jumpControl(net.minecraft.world.entity.Mob self) {
+        return (net.minecraft.world.entity.ai.control.JumpControl) self.furnaceControlField(2);
+    }
+
+    /** 바닐라 {@code Mob.bodyRotationControl}(private — 리플렉션으로만): 서버 몹 몸통 회전 제어에 묶인 보기. */
+    public static net.minecraft.world.entity.ai.control.BodyRotationControl bodyRotationControl(net.minecraft.world.entity.Mob self) {
+        return (net.minecraft.world.entity.ai.control.BodyRotationControl) self.furnaceControlField(3);
+    }
+
     /** 바닐라 {@code LivingEntity.brain}: 몹은 서버 두뇌에 잇는 보기, 아니면 빈 두뇌(손 getBrain 과 같은 객체). */
     public static net.minecraft.world.entity.ai.Brain<?> brain(net.minecraft.world.entity.LivingEntity self) { return self.furnaceBrainField(); }
 

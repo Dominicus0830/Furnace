@@ -226,7 +226,7 @@ final class ShimLock {
                     continue;
                 }
                 SigTable.Member sm = cand.get(0);
-                if (c.ref() && sm.kind() == 'F' && (sm.access() & 0x0008) == 0) {
+                if (c.ref() && sm.kind() == 'F' && (sm.access() & 0x0008) == 0 && !(m.body() == ShimSpec.Body.REDIRECT && ShimSpec.isBoundField(m.target()))) {
                     problems.add(m.where() + ": ref members cannot be instance fields (the full shell may not hold the value) - call its getter: " + owner + "#" + m.name());
                 }
                 for (String r : JavaTypes.referencedClasses(sm.desc())) {

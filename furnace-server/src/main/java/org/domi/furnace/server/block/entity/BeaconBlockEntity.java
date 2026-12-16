@@ -36,6 +36,8 @@ public class BeaconBlockEntity extends BlockEntity {
     private int lastCheckY = Integer.MIN_VALUE;
     public String primaryPower, secondaryPower;
     public String customName;
+    /** Paper 효과 범위(API setEffectRange). 0 미만이면 바닐라 식 levels*10+10 (Paper getEffectRange). NBT Paper.Range. */
+    public double effectRange = -1;
 
     public BeaconBlockEntity(Pos pos, int state) { super("minecraft:beacon", pos, state); }
 
@@ -101,7 +103,7 @@ public class BeaconBlockEntity extends BlockEntity {
         if (level.gameTime() % 80L == 0L) {
             if (!beamSections.isEmpty()) levels = updateBase(level, x, y, z);
             if (levels > 0 && !beamSections.isEmpty()) {
-                applyEffects(level, pos, levels, primaryPower, secondaryPower);
+                applyEffects(level, pos, levels, primaryPower, secondaryPower, this);
                 level.playSound(null, pos, "minecraft:block.beacon.ambient", "blocks", 1.0F, 1.0F);
             }
         }
@@ -124,15 +126,27 @@ public class BeaconBlockEntity extends BlockEntity {
 
     /** 바닐라 applyEffects: 범위 levels*10+10 안(아래로 월드 높이만큼) 플레이어에게 primary, 4단이면 secondary 도. */
     public static void applyEffects(BlockLevel level, Pos pos, int levels, String primary, String secondary) {
+        applyEffects(level, pos, levels, primary, secondary, null);
+    }
+
+    /** Paper getEffectRange: 범위를 정했으면(0 이상) 그것, 아니면 levels*10+10. */
+    public double getEffectRange() { return effectRange < 0 ? levels * 10 + 10 : effectRange; }
+
+    /**
+     * Paper applyEffects(…, blockEntity) + getHumansInRange: 범위는 블록 엔티티의 getEffectRange(없으면 levels*10+10). 범위가 128 이하면 바닐라처럼
+     * 상자 안 플레이어 전부(관전자 포함), 넘으면 Paper 는 레벨 플레이어를 돌며 관전자를 빼고 상자와 겹치는 것만 모은다.
+     */
+    public static void applyEffects(BlockLevel level, Pos pos, int levels, String primary, String secondary, BeaconBlockEntity be) {
         MobEffect p = primary == null ? null : MobEffect.byName(primary);
         if (p == null) return;
-        double range = levels * 10 + 10;
+        double range = be != null ? be.getEffectRange() : levels * 10 + 10;
         int amp = levels >= 4 && primary.equals(secondary) ? 1 : 0;
         int duration = (9 + levels * 2) * 20;
         AABB box = AABB.of(pos.x(), pos.y(), pos.z(), pos.x() + 1, pos.y() + 1, pos.z() + 1).inflate(range)
                 .expandTowards(0.0, level.maxBuildHeight() - level.minBuildHeight(), 0.0);
         List<Player> players = new ArrayList<>();
-        level.forEachPlayerIn(box, players::add);
+        if (range <= 128.0) level.forEachPlayerIn(box, players::add);
+        else level.forEachPlayerIn(box, pl -> { if (!pl.isSpectator()) players.add(pl); });
         for (Player pl : players) pl.vitals().addEffect(new MobEffectInstance(p, duration, amp, true, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.BEACON);
         MobEffect s = secondary == null ? null : MobEffect.byName(secondary);
         if (levels >= 4 && !primary.equals(secondary) && s != null) {
@@ -171,6 +185,7 @@ public class BeaconBlockEntity extends BlockEntity {
         secondaryPower = tag.tags().get("secondary_effect") instanceof String s ? filterEffect(s) : null;
         customName = tag.tags().get("CustomName") instanceof String s ? s : null;
         lock = tag.tags().get("Lock") instanceof String l && !l.isEmpty() ? l : null;
+        effectRange = tag.tags().get("Paper.Range") instanceof Double d ? d : -1;
     }
 
     /** 잠금(LockCode 열쇠 이름) — 보존만. */
@@ -195,6 +210,8 @@ public class BeaconBlockEntity extends BlockEntity {
         tag.putInt("Levels", levels);
         if (customName != null) tag.putString("CustomName", customName);
         if (lock != null) tag.putString("Lock", lock);
+        // Paper 는 늘 적지만(-1 포함) 범위를 안 정했으면 바닐라 저장물과 바이트까지 같게 적지 않는다(읽을 때 없음 = -1 로 같다)
+        if (effectRange != -1) tag.putDouble("Paper.Range", effectRange);
     }
 
     /** 청크 패킷/갱신: 바닐라 getUpdateTag = saveCustomOnly(Levels·효과·CustomName·Lock). */
