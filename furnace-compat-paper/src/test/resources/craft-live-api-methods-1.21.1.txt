@@ -50,7 +50,7 @@ org/bukkit/craftbukkit/block/CraftBell 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftBlastFurnace 47 6e5981b8377799d9
 org/bukkit/craftbukkit/block/CraftBlock 68 39b21cf6f9b0fcad
 org/bukkit/craftbukkit/block/CraftBlockEntityState 26 16ad227cf745ff60
-org/bukkit/craftbukkit/block/CraftBlockState 24 bdc36563e263f51e
+org/bukkit/craftbukkit/block/CraftBlockState 25 3af9dbe7209ae909
 org/bukkit/craftbukkit/block/CraftBlockType 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/block/CraftBrewingStand 43 84b2508f408a48f3
 org/bukkit/craftbukkit/block/CraftBrushableBlock 26 16ad227cf745ff60
@@ -564,7 +564,7 @@ org/bukkit/craftbukkit/inventory/CraftContainer$1 7 f3710488f0b04ebc
 org/bukkit/craftbukkit/inventory/CraftEntityEquipment 43 c0138050c4eb2da0
 org/bukkit/craftbukkit/inventory/CraftFurnaceRecipe 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftInventory 35 093f56f9f384cab8
-org/bukkit/craftbukkit/inventory/CraftInventoryAbstractHorse 29 4c5911ddb985e634
+org/bukkit/craftbukkit/inventory/CraftInventoryAbstractHorse 35 093f56f9f384cab8
 org/bukkit/craftbukkit/inventory/CraftInventoryAnvil 48 81ceeab10a9611fb
 org/bukkit/craftbukkit/inventory/CraftInventoryBeacon 35 093f56f9f384cab8
 org/bukkit/craftbukkit/inventory/CraftInventoryBrewer 40 607714f98a6a180d
@@ -578,10 +578,10 @@ org/bukkit/craftbukkit/inventory/CraftInventoryDoubleChest 38 5658f218f04bf834
 org/bukkit/craftbukkit/inventory/CraftInventoryEnchanting 39 e626873995ef8a1e
 org/bukkit/craftbukkit/inventory/CraftInventoryFurnace 44 6e3938d89df0593c
 org/bukkit/craftbukkit/inventory/CraftInventoryGrindstone 35 093f56f9f384cab8
-org/bukkit/craftbukkit/inventory/CraftInventoryHorse 29 4c5911ddb985e634
+org/bukkit/craftbukkit/inventory/CraftInventoryHorse 39 5aa015c2a885cb9d
 org/bukkit/craftbukkit/inventory/CraftInventoryJukebox 34 c963b5cddda0cd95
 org/bukkit/craftbukkit/inventory/CraftInventoryLectern 34 c963b5cddda0cd95
-org/bukkit/craftbukkit/inventory/CraftInventoryLlama 29 4c5911ddb985e634
+org/bukkit/craftbukkit/inventory/CraftInventoryLlama 37 d0c2274b0435a9a1
 org/bukkit/craftbukkit/inventory/CraftInventoryLoom 35 093f56f9f384cab8
 org/bukkit/craftbukkit/inventory/CraftInventoryMerchant 38 23e1c52dc8a83156
 org/bukkit/craftbukkit/inventory/CraftInventoryPlayer 82 7cf4f1305800088a
@@ -621,14 +621,14 @@ org/bukkit/craftbukkit/inventory/CraftMetaLeatherArmor 95 f57aa0356b24cb96
 org/bukkit/craftbukkit/inventory/CraftMetaMap 106 4df91da9e11322eb
 org/bukkit/craftbukkit/inventory/CraftMetaMusicInstrument 88 d47e3521e843f33d
 org/bukkit/craftbukkit/inventory/CraftMetaOminousBottle 88 d47e3521e843f33d
-org/bukkit/craftbukkit/inventory/CraftMetaPotion 88 d47e3521e843f33d
+org/bukkit/craftbukkit/inventory/CraftMetaPotion 110 81f43f1a0501ccc1
 org/bukkit/craftbukkit/inventory/CraftMetaShield 88 d47e3521e843f33d
 org/bukkit/craftbukkit/inventory/CraftMetaSkull 103 fdd23aa17f0b2a6a
 org/bukkit/craftbukkit/inventory/CraftMetaSpawnEgg 88 d47e3521e843f33d
 org/bukkit/craftbukkit/inventory/CraftMetaSuspiciousStew 88 d47e3521e843f33d
 org/bukkit/craftbukkit/inventory/CraftMetaTropicalFishBucket 88 d47e3521e843f33d
 org/bukkit/craftbukkit/inventory/CraftResultInventory 35 093f56f9f384cab8
-org/bukkit/craftbukkit/inventory/CraftSaddledInventory 29 4c5911ddb985e634
+org/bukkit/craftbukkit/inventory/CraftSaddledInventory 37 b6885714f206754c
 org/bukkit/craftbukkit/inventory/CraftShapedRecipe 2 c9830f4a9ef5519f
 org/bukkit/craftbukkit/inventory/CraftShapelessRecipe 2 c9830f4a9ef5519f
 org/bukkit/craftbukkit/inventory/CraftSmithingTransformRecipe 0 e3b0c44298fc1c14
