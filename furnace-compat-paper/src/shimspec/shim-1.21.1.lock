@@ -291,6 +291,7 @@ C	net/minecraft/util/profiling/metrics/ProfilerMeasured	1537	java/lang/Object	-	
 C	net/minecraft/util/thread/BlockableEventLoop	1057	java/lang/Object	net/minecraft/util/profiling/metrics/ProfilerMeasured,net/minecraft/util/thread/ProcessorHandle,java/util/concurrent/Executor	<R::Ljava/lang/Runnable;>Ljava/lang/Object;Lnet/minecraft/util/profiling/metrics/ProfilerMeasured;Lnet/minecraft/util/thread/ProcessorHandle<TR;>;Ljava/util/concurrent/Executor;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ProcessorHandle	1537	java/lang/Object	java/lang/AutoCloseable	<Msg:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ReentrantBlockableEventLoop	1057	net/minecraft/util/thread/BlockableEventLoop	-	<R::Ljava/lang/Runnable;>Lnet/minecraft/util/thread/BlockableEventLoop<TR;>;	-	paper-server-1.21.1
+C	net/minecraft/world/BossEvent	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/Clearable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/Container	1537	java/lang/Object	net/minecraft/world/Clearable	-	-	paper-server-1.21.1
 F	net/minecraft/world/Container	DEFAULT_DISTANCE_BUFFER	F	25	-
