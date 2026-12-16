@@ -125,6 +125,12 @@ Paper 바이트코드에서 각 칸을 읽고 쓰는 곳 전부(`FieldUse` 훑�
 - 표본 100개 조사(PR 907)에서 이것을 부르는 플러그인은 0개, Chunksmith·Terra 처럼 부르는 것은 Paper 에서도 다르게 돈다. 서버 구조와 가장 달라 몫당 비용이 가장 크다.
 - 목록 자료형(`ReferenceList`·`IteratorSafeOrderedReferenceSet`·`SynchronisedLong2*Map`)은 서버와 상관없는 순수 자료형이라 몸통 복사 범위에 `ca/spottedleaf/moonrise/common/list`·`common/map` 을 넣는 것만으로 풀 수 있다 —
   CraftEventFactory 실험처럼 효과를 먼저 잰다(4차 후보).
+- **4차 잰 결과(2026-12-16): 하지 않는다.** 자료형 클래스(`common/list`·`common/map`·`concurrentutil/map`·`util`)는 javap 로 보면 정말 java·fastutil·NMS 형식만 쓰지만,
+  - 막는 몫은 첫 막힘 기준 28메서드(ReferenceList 10·SynchronisedLong2ObjectMap 8·IteratorSafeOrderedReferenceSet 5·IBlockDataList 2·체인 해시표 2·IntegerUtil 1)뿐이고,
+    그중 20개는 손 shim(ChunkHolder 7·ServerLevel 8·ServerChunkCache 2·LevelChunkSection 2·GoalSelector 1)의 `moonrise$…` 청크 체계 메서드라 클래스가 생겨도 손 shim 에 없는 moonrise 필드에서 다시 막힌다.
+    실제로 풀릴 것은 껍데기 `EntityTickList` 5·`StructureCheck` 4 정도(약 9).
+  - 넣으려면 `BodyCopies.PAPER_PURE` 범위만으로는 안 된다 — Paper 서버 서명표(`tools/compat/sig-tables.sh` 의 `-PsigPrefix`)에 `ca/spottedleaf/` 가 없어 껍데기가 만들어지지 않는다.
+    서명표 접두를 바꾸면 `full-shells-1.21.1.fp` 지문이 바뀌어 CI·러너의 서명표 캐시를 모두 다시 만들어야 한다. 9메서드에 비해 비용·위험이 크다(CraftEventFactory 실험과 같은 결론).
 
 ## 5. 차례와 PR 묶음
 | PR | 내용 | 예상 몫(뿌리 표 합, 상한) |
@@ -132,7 +138,7 @@ Paper 바이트코드에서 각 칸을 읽고 쓰는 곳 전부(`FieldUse` 훑�
 | 1차 | 1.1 길 종류 캐시, 2 표지 필드 셋, 4.1 EntityLookup 엔티티 찾기 | 24 + 11 + 74 ≈ 109 |
 | 2차 | 3 RandomState(Paper 몸통 통째 + 부트스트랩 설정 + 노이즈 설정 id 다리) | 약 69~120 |
 | 3차 | 4.2 CollisionUtil, 1.2 습격 보기 | 25 + 7 + α (실제 −29, −48) |
-| 4차 | 4.3 moonrise 목록 자료형 몸통 복사 실험 | 잰 뒤 결정 |
+| 4차 | 4.3 moonrise 목록 자료형 몸통 복사 실험 | 잼: 실제 약 9 — 하지 않음(4.3) |
 
 - 각 PR 마다 클라우드에서 T-263 재셈(위 기준과 같은 도구 `ShimMethodCount`)을 PR 본문에 적는다.
 - 러너 대조는 `runner-train` 라벨 하나(열차가 안 돌면 `runner-verify`), 대조 중 푸시 금지.
