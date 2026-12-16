@@ -1,0 +1,85 @@
+package org.domi.furnace.server.plugin;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * 필드 리다이렉트 {@code => bound}(2026-12-16): 호환 명세의 bound 줄마다 서버 길찾기·제어 클래스에 같은 이름·같은 원시형 필드가 있고, 쓰기 줄이면 final 이 아니다.
+ * 묶인 보기가 부르는 {@link NamedFields} 가 그 자리에서 던지지 않는지 서버만으로 본다(전체 껍데기 시험은 몇 줄만 돌려 본다).
+ */
+class NamedFieldsSpecTest {
+
+    private static final List<String> SERVER_PACKAGES = List.of(
+            "org.domi.furnace.server.entity.ai.control.", "org.domi.furnace.server.entity.ai.navigation.");
+
+    private static final Map<Character, Class<?>> PRIMS = Map.of('Z', boolean.class, 'B', byte.class, 'C', char.class, 'S', short.class,
+            'I', int.class, 'J', long.class, 'F', float.class, 'D', double.class);
+
+    @Test
+    void everyBoundLineHasTheServerField() throws Exception {
+        Path root = Path.of("").toAbsolutePath();
+        while (root != null && !Files.exists(root.resolve("settings.gradle.kts"))) root = root.getParent();
+        assertTrue(root != null, "저장소 루트를 못 찾았다");
+        List<String> problems = new ArrayList<>();
+        int lines = 0;
+        try (Stream<Path> s = Files.list(root.resolve("furnace-compat-paper/src/shimspec"))) {
+            for (Path f : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".spec")).sorted()::iterator) {
+                String cls = null;
+                for (String l : Files.readAllLines(f, StandardCharsets.UTF_8)) {
+                    if (l.isBlank() || l.trim().startsWith("#")) continue;
+                    if (!l.startsWith(" ")) {
+                        String[] w = l.trim().split("\\s+");
+                        cls = w.length > 1 ? w[1] : null;
+                        continue;
+                    }
+                    String t = l.trim();
+                    int arrow = t.indexOf("=>");
+                    if (arrow < 0 || cls == null) continue;
+                    String[] rhs = t.substring(arrow + 2).trim().split("\\s+");
+                    if (!rhs[0].equals("bound")) continue;
+                    lines++;
+                    String head = t.substring(0, arrow).trim();
+                    String name = head.substring(0, head.indexOf(':'));
+                    String desc = head.substring(head.indexOf(':') + 1);
+                    String simple = cls.substring(cls.lastIndexOf('.') + 1);
+                    String where = f.getFileName() + ": " + simple + "#" + name;
+                    Class<?> server = serverClass(simple);
+                    if (server == null) { problems.add(where + " — 서버에 같은 이름 클래스가 없다"); continue; }
+                    java.lang.reflect.Field fld;
+                    try {
+                        fld = server.getDeclaredField(name);
+                    } catch (NoSuchFieldException e) {
+                        problems.add(where + " — 서버 " + server.getName() + " 에 필드가 없다");
+                        continue;
+                    }
+                    if (desc.length() != 1 || PRIMS.get(desc.charAt(0)) != fld.getType()) problems.add(where + " — 형식 " + desc + " != 서버 " + fld.getType());
+                    boolean write = List.of(rhs).contains("write");
+                    if (write && java.lang.reflect.Modifier.isFinal(fld.getModifiers())) problems.add(where + " — 쓰기 줄인데 서버 필드가 final");
+                    if (!NamedFields.resolvable(server, simple + "#" + name)) problems.add(where + " — NamedFields 가 못 푼다");
+                }
+            }
+        }
+        assertTrue(lines > 0, "bound 줄이 하나도 없다");
+        assertEquals(List.of(), problems);
+    }
+
+    private static Class<?> serverClass(String simple) {
+        for (String p : SERVER_PACKAGES) {
+            try {
+                return Class.forName(p + simple, false, NamedFieldsSpecTest.class.getClassLoader());
+            } catch (ClassNotFoundException e) {
+                // 다음 패키지
+            }
+        }
+        return null;
+    }
+}
