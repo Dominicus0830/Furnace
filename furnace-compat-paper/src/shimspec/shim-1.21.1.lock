@@ -2811,6 +2811,11 @@ M	net/minecraft/world/level/levelgen/BitRandomSource	nextInt	(I)I	1	-
 M	net/minecraft/world/level/levelgen/BitRandomSource	nextLong	()J	1	-
 C	net/minecraft/world/level/levelgen/DebugLevelSource	33	net/minecraft/world/level/chunk/ChunkGenerator	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/FlatLevelSource	33	net/minecraft/world/level/chunk/ChunkGenerator	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/levelgen/GenerationStep	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/GenerationStep
+C	net/minecraft/world/level/levelgen/GenerationStep$Decoration	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/GenerationStep$Decoration
+E	net/minecraft/world/level/levelgen/GenerationStep$Decoration	11
 C	net/minecraft/world/level/levelgen/LegacyRandomSource	33	java/lang/Object	net/minecraft/world/level/levelgen/BitRandomSource	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/levelgen/LegacyRandomSource	<init>	(J)V	1	-
 M	net/minecraft/world/level/levelgen/LegacyRandomSource	fork	()Lnet/minecraft/util/RandomSource;	1	-
@@ -2930,6 +2935,15 @@ M	net/minecraft/world/level/levelgen/structure/BoundingBox	move	(Lnet/minecraft/
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	moved	(III)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	1	-
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	orientBox	(IIIIIIIIILnet/minecraft/core/Direction;)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	9	-
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	toString	()Ljava/lang/String;	1	-
+C	net/minecraft/world/level/levelgen/structure/Structure	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	biomes	Lnet/minecraft/core/HolderSet;	Lnet/minecraft/core/HolderSet<Lnet/minecraft/world/level/biome/Biome;>;
+R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	spawnOverrides	Ljava/util/Map;	-
+R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	step	Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;	-
+R	net/minecraft/world/level/levelgen/structure/Structure$StructureSettings	terrainAdaptation	Lnet/minecraft/world/level/levelgen/structure/TerrainAdjustment;	-
+C	net/minecraft/world/level/levelgen/structure/TerrainAdjustment	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/levelgen/structure/TerrainAdjustment;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/levelgen/structure/TerrainAdjustment
+E	net/minecraft/world/level/levelgen/structure/TerrainAdjustment	5
 C	net/minecraft/world/level/lighting/LayerLightEventListener	1537	java/lang/Object	net/minecraft/world/level/lighting/LightEventListener	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/lighting/LevelLightEngine	33	java/lang/Object	net/minecraft/world/level/lighting/LightEventListener	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/lighting/LightEventListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
