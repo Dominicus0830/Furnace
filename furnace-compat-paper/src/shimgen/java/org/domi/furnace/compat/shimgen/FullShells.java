@@ -222,7 +222,7 @@ public final class FullShells {
     ShellMerge mergeWith(Set<String> overlay, Map<String, byte[]> classes) {
         Set<String> o = new HashSet<>(overlay);
         o.removeAll(existing.refs());
-        ShellMerge merge = new ShellMerge(this, o);
+        ShellMerge merge = new ShellMerge(this, o, classes);
         classes.putAll(merge.merge());
         return merge;
     }

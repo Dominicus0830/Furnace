@@ -36,8 +36,93 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     public NmsMappedRegistry(ResourceKey<? extends Registry<T>> key) { this(key, null); }
 
     NmsMappedRegistry(ResourceKey<? extends Registry<T>> key, ResourceLocation defaultKey) {
+        super(key, com.mojang.serialization.Lifecycle.stable());
         this.key = key;
         this.defaultKey = defaultKey;
+        FROZEN.set(this, true);   // 서버가 뜬 뒤의 레지스트리는 얼어 있다
+    }
+
+    /**
+     * 바닐라 {@code MappedRegistry.frozen}(플러그인이 리플렉션으로 푼다). 실행 때 상위는 껍데기(Paper)라 이름으로만 닿는다 — 축소 빌드의 손 틀도
+     * 같은 이름의 필드를 둔다.
+     */
+    private static final java.lang.invoke.VarHandle FROZEN;
+    static {
+        try {
+            FROZEN = java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.core.MappedRegistry.class, java.lang.invoke.MethodHandles.lookup())
+                    .findVarHandle(net.minecraft.core.MappedRegistry.class, "frozen", boolean.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /** 지금 얼어 있는가(플러그인이 frozen 을 풀었으면 false). */
+    private boolean frozen() { return (boolean) FROZEN.get(this); }
+
+    /** 바닐라 freeze: 다시 얼린다(Furnace 레지스트리는 늘 짜여 있으므로 검사할 것이 없다). */
+    @Override
+    public Registry<T> freeze() {
+        FROZEN.set(this, true);
+        return this;
+    }
+
+    /** 바닐라 validateWrite(키): 얼어 있으면 같은 문구로 거절. */
+    public void validateWrite(ResourceKey<T> k) {
+        if (frozen()) throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
+    }
+
+    /** 바닐라 clearIntrusiveHolder: Furnace 레지스트리는 기다리는 손잡이가 없다. */
+    public void clearIntrusiveHolder(T value) {}
+
+    /** 바닐라 registryLifecycle: 내장 레지스트리는 안정. */
+    public com.mojang.serialization.Lifecycle registryLifecycle() { return com.mojang.serialization.Lifecycle.stable(); }
+
+    /** 바닐라 registrationInfo: 들어 있는 키는 내장 등록(서버 데이터). */
+    public Optional<net.minecraft.core.RegistrationInfo> registrationInfo(ResourceKey<T> k) {
+        return containsKey(k) ? Optional.of(net.minecraft.core.RegistrationInfo.BUILT_IN) : Optional.empty();
+    }
+
+    /** 바닐라 getRandom(Util.getRandomSafe): 비었으면 빈 값, 아니면 번호 하나를 고른다. */
+    public Optional<Holder.Reference<T>> getRandom(net.minecraft.util.RandomSource random) {
+        beforeRead();
+        return byId.isEmpty() ? Optional.empty() : Optional.of(byId.get(random.nextInt(byId.size())));
+    }
+
+    private volatile net.minecraft.core.HolderLookup.RegistryLookup<T> lookup;
+
+    /** 바닐라 asLookup: 이 레지스트리를 그대로 보는 조회기(하나를 만들어 둔다 — 바닐라도 레지스트리마다 하나). */
+    @Override
+    public net.minecraft.core.HolderLookup.RegistryLookup<T> asLookup() {
+        net.minecraft.core.HolderLookup.RegistryLookup<T> l = lookup;
+        if (l == null) {
+            NmsMappedRegistry<T> self = this;
+            lookup = l = new net.minecraft.core.HolderLookup.RegistryLookup<>() {
+                @Override
+                public ResourceKey<? extends Registry<? extends T>> key() { return self.key(); }
+
+                @Override
+                public Stream<Holder.Reference<T>> listElements() { return self.holders(); }
+
+                @Override
+                public Stream<net.minecraft.core.HolderSet.Named<T>> listTags() { return self.getTagNames().map(self::getOrCreateTag); }
+
+                @Override
+                public Optional<Holder.Reference<T>> get(ResourceKey<T> k) { return self.getHolder(k); }
+
+                @Override
+                public Optional<net.minecraft.core.HolderSet.Named<T>> get(net.minecraft.tags.TagKey<T> tag) { return self.getTag(tag); }
+            };
+        }
+        return l;
+    }
+
+    /** 바닐라 holderOwner: 조회기(손잡이 직렬화 검사가 이 주인과 견준다). */
+    public net.minecraft.core.HolderOwner<T> holderOwner() { return asLookup(); }
+
+    /** 바닐라 getTags: 묶인 태그마다 (키, 태그 집합) 짝. */
+    @Override
+    public Stream<com.mojang.datafixers.util.Pair<net.minecraft.tags.TagKey<T>, net.minecraft.core.HolderSet.Named<T>>> getTags() {
+        return getTagNames().map(k -> com.mojang.datafixers.util.Pair.of(k, getOrCreateTag(k)));
     }
 
     /** 만들 때만 — 다음 번호로 넣는다. */
@@ -155,7 +240,7 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     @Override
     @SuppressWarnings("unchecked")
     public Holder.Reference<T> register(ResourceKey<T> k, T value, net.minecraft.core.RegistrationInfo info) {
-        if (furnaceFrozen()) throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
+        if (frozen()) throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
         java.util.Objects.requireNonNull(k);
         java.util.Objects.requireNonNull(value);
         if (!key.equals(net.minecraft.core.registries.Registries.BIOME) || !(value instanceof net.minecraft.world.level.biome.Biome b)) {

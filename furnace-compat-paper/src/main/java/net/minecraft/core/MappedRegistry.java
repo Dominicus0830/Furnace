@@ -1,24 +1,26 @@
 package net.minecraft.core;
 
+import com.mojang.serialization.Lifecycle;
+import net.minecraft.resources.ResourceKey;
+import org.domi.furnace.compat.nms.NmsShellRef;
+
 /**
- * 바닐라 MappedRegistry(Mojang 이름 shim). Furnace 레지스트리 shim({@link org.domi.furnace.compat.nms.NmsMappedRegistry})이 모두 이 클래스라
- * 플러그인이 {@code (MappedRegistry<?>) registry} 로 캐스팅하고 {@code frozen} 필드를 리플렉션으로 풀 수 있다(Paper 에서 바이옴을 늦게 넣는 길 — Terra).
- * 얼림을 풀면 바이옴 레지스트리만 {@code register} 를 받는다(서버 바이옴 목록 끝에 붙는다).
+ * 바닐라 MappedRegistry 의 손 참조 틀. 실행 때는 전체 껍데기(Paper 생성자·몸통 복사)가 이 클래스를 가린다 — 플러그인이 만드는
+ * {@code new MappedRegistry<>(…)} 는 Paper 그대로 돈다. 이 클래스는 껍데기 jar 가 없는 축소 빌드·시험의 대체물이다.
+ * Furnace 레지스트리 shim({@link org.domi.furnace.compat.nms.NmsMappedRegistry})이 이 클래스의 하위라 플러그인이
+ * {@code (MappedRegistry<?>) registry} 로 캐스팅하고 {@code frozen} 필드를 리플렉션으로 풀 수 있다(Paper 에서 바이옴을 늦게 넣는 길 — Terra).
+ * 껍데기와 같은 이름·서술자의 생성자·필드만 둔다(하위 클래스가 부르는 것 — 껍데기 참조 검사가 살아 있는지 본다).
  */
+@NmsShellRef
 public abstract class MappedRegistry<T> implements WritableRegistry<T> {
 
-    // 바닐라 필드 이름 그대로(플러그인이 리플렉션으로 바꾼다). 서버가 뜬 뒤의 레지스트리는 얼어 있다.
-    private boolean frozen = true;
+    // 바닐라 필드 이름 그대로(플러그인이 리플렉션으로 바꾼다). 값은 하위 클래스가 리플렉션으로 넣는다(껍데기에서도 같은 길).
+    private boolean frozen;
 
-    protected MappedRegistry() {}
+    public MappedRegistry(ResourceKey<? extends Registry<T>> key, Lifecycle lifecycle) {
+        this(key, lifecycle, false);
+    }
 
-    /** Furnace: 지금 얼어 있는가(플러그인이 frozen 을 풀었으면 false). */
-    protected final boolean furnaceFrozen() { return frozen; }
-
-    /** 바닐라 freeze: 다시 얼린다. */
-    @Override
-    public Registry<T> freeze() {
-        frozen = true;
-        return this;
+    public MappedRegistry(ResourceKey<? extends Registry<T>> key, Lifecycle lifecycle, boolean intrusive) {
     }
 }

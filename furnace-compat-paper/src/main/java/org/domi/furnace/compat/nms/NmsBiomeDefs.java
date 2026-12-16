@@ -109,6 +109,9 @@ public final class NmsBiomeDefs {
         b.getBackgroundMusic().ifPresent(m -> d.music(new BiomeDefinition.Music(soundId(m.getEvent()), m.getMinDelay(), m.getMaxDelay(),
                 m.replaceCurrentMusic())));
         BiomeDefinition spawns = b.getMobSettings().furnaceSource();
+        // 바닐라 MobSpawnSettings.Builder 로 만든 스폰은 목록 형식이 껍데기에만 있어 아직 서버 정의로 못 옮긴다 — 조용히 비우지 않고 알린다
+        if (spawns == null) throw new UnsupportedOperationException("Furnace cannot register a biome with MobSpawnSettings built by the vanilla builder yet;"
+                + " pass the spawn settings of an existing biome");
         d.creatureSpawnProbability(spawns.creatureSpawnProbability());
         spawns.spawners().forEach((cat, list) -> list.forEach(s -> d.spawner(cat, s)));
         spawns.spawnCosts().forEach((type, cost) -> d.spawnCost(type, cost.energyBudget(), cost.charge()));
