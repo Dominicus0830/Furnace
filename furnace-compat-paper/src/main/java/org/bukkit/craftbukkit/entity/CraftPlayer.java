@@ -1349,6 +1349,134 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public boolean isOp() { return player().isOp(); }
 
+    // ---- 패킷만 보내는 연출(Paper CraftPlayer — 접속이 끊겼으면 아무것도 안 한다)
+
+    private void sendGeneric(org.domi.furnace.api.packet.PacketType<org.domi.furnace.api.packet.GenericPacket> type, Object... kv) {
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < kv.length; i += 2) m.put((String) kv[i], kv[i + 1]);
+        handle.sendPacket(org.domi.furnace.api.packet.GenericPacket.of(type, org.domi.furnace.api.packet.PacketStruct.of(m)));
+    }
+
+    /** 바닐라 EquipmentSlot 상수 이름. */
+    private static String vanillaSlot(org.bukkit.inventory.EquipmentSlot slot) {
+        return switch (slot) {
+            case HAND -> "MAINHAND";
+            case OFF_HAND -> "OFFHAND";
+            default -> slot.name();
+        };
+    }
+
+    @Override
+    public void sendHurtAnimation(float yaw) {
+        if (!handle.isOnline()) return;
+        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.HURT_ANIMATION, "id", getEntityId(), "yaw", yaw);
+    }
+
+    @Override
+    public void sendBlockDamage(org.bukkit.Location loc, float progress) { sendBlockDamage(loc, progress, getEntityId()); }
+
+    @Override
+    public void sendBlockDamage(org.bukkit.Location loc, float progress, org.bukkit.entity.Entity source) {
+        com.google.common.base.Preconditions.checkArgument(source != null, "source must not be null");
+        sendBlockDamage(loc, progress, source.getEntityId());
+    }
+
+    @Override
+    public void sendBlockDamage(org.bukkit.Location loc, float progress, int sourceId) {
+        com.google.common.base.Preconditions.checkArgument(loc != null, "loc must not be null");
+        com.google.common.base.Preconditions.checkArgument(progress >= 0.0 && progress <= 1.0, "progress must be between 0.0 and 1.0 (inclusive)");
+        if (!handle.isOnline()) return;
+        int stage = (int) (9 * progress);   // 0..9, 0 이면 금을 지운다(바닐라는 -1 을 한 바이트로 써 255)
+        if (progress == 0.0F) stage = 255;
+        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.BLOCK_DESTRUCTION, "id", sourceId,
+                "pos", new org.domi.furnace.api.world.BlockPos(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()), "progress", stage);
+    }
+
+    @Override
+    public void sendEquipmentChange(org.bukkit.entity.LivingEntity entity, org.bukkit.inventory.EquipmentSlot slot, org.bukkit.inventory.ItemStack item) {
+        sendEquipmentChange(entity, java.util.Collections.singletonMap(slot, item));
+    }
+
+    @Override
+    public void sendEquipmentChange(org.bukkit.entity.LivingEntity entity, java.util.Map<org.bukkit.inventory.EquipmentSlot, org.bukkit.inventory.ItemStack> items) {
+        com.google.common.base.Preconditions.checkArgument(entity != null, "Entity cannot be null");
+        com.google.common.base.Preconditions.checkArgument(items != null, "items cannot be null");
+        if (!handle.isOnline()) return;
+        java.util.List<org.domi.furnace.api.packet.PacketStruct> slots = new java.util.ArrayList<>(items.size());
+        for (var e : items.entrySet()) {
+            com.google.common.base.Preconditions.checkArgument(e.getKey() != null, "Cannot set null EquipmentSlot");
+            org.domi.furnace.api.item.ItemStack stack = e.getValue() == null ? org.domi.furnace.api.item.ItemStack.EMPTY : org.domi.furnace.compat.paper.CompatItems.toFurnace(e.getValue());
+            slots.add(org.domi.furnace.api.packet.PacketStruct.of(java.util.Map.of("slot", vanillaSlot(e.getKey()), "item", stack)));
+        }
+        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.SET_EQUIPMENT, "entity", entity.getEntityId(), "slots", slots);
+    }
+
+    @Override
+    public void sendPotionEffectChange(org.bukkit.entity.LivingEntity entity, org.bukkit.potion.PotionEffect effect) {
+        com.google.common.base.Preconditions.checkArgument(entity != null, "Entity cannot be null");
+        com.google.common.base.Preconditions.checkArgument(effect != null, "Effect cannot be null");
+        if (!handle.isOnline()) return;
+        int flags = (effect.isAmbient() ? 1 : 0) | (effect.hasParticles() ? 2 : 0) | (effect.hasIcon() ? 4 : 0) | 8;   // 8 = blend(Paper 는 늘 true)
+        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.UPDATE_MOB_EFFECT, "entity_id", entity.getEntityId(),
+                "effect", effect.getType().getKey().toString(), "effect_amplifier", effect.getAmplifier(),
+                "effect_duration_ticks", effect.getDuration(), "flags", (byte) flags);
+    }
+
+    @Override
+    public void sendPotionEffectChangeRemove(org.bukkit.entity.LivingEntity entity, org.bukkit.potion.PotionEffectType type) {
+        com.google.common.base.Preconditions.checkArgument(entity != null, "Entity cannot be null");
+        com.google.common.base.Preconditions.checkArgument(type != null, "Type cannot be null");
+        if (!handle.isOnline()) return;
+        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.REMOVE_MOB_EFFECT, "entity_id", entity.getEntityId(), "effect", type.getKey().toString());
+    }
+
+    /** Paper: 권한 수준을 클라이언트에 알린다(엔티티 이벤트 24+수준, 자기 자신). */
+    @Override
+    public void sendOpLevel(byte level) {
+        com.google.common.base.Preconditions.checkArgument(level >= 0 && level <= 4, "Level must be within [0, 4]");
+        if (!handle.isOnline()) return;
+        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.ENTITY_EVENT, "entity_id", getEntityId(), "event_id", (byte) (24 + level));
+    }
+
+    @Override
+    public void playNote(org.bukkit.Location loc, byte instrument, byte note) {
+        playNote(loc, org.bukkit.Instrument.getByType(instrument), new org.bukkit.Note(note));
+    }
+
+    @Override
+    public void playNote(org.bukkit.Location loc, org.bukkit.Instrument instrument, org.bukkit.Note note) {
+        com.google.common.base.Preconditions.checkArgument(loc != null, "Location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(instrument != null, "Instrument cannot be null");
+        com.google.common.base.Preconditions.checkArgument(note != null, "Note cannot be null");
+        if (!handle.isOnline()) return;
+        org.bukkit.Sound sound = instrument.getSound();
+        if (sound == null) return;
+        float pitch = instrument.ordinal() < 16 ? note.getPitch() : 1.0F;   // 바닐라 NoteBlockInstrument.isTunable
+        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(org.domi.furnace.compat.paper.CompatEffects.key(sound),
+                org.bukkit.SoundCategory.RECORDS, 3.0F, pitch), loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
+    @Override
+    public void sendBlockChange(org.bukkit.Location loc, org.bukkit.Material material, byte data) {
+        sendBlockChange(loc, org.domi.furnace.compat.paper.CompatBlockData.create(material));
+    }
+
+    @Override
+    public void sendActionBar(net.md_5.bungee.api.chat.BaseComponent... message) {
+        if (!handle.isOnline()) return;
+        handle.sendActionBar(org.domi.furnace.compat.paper.BungeeChat.toText(message));
+    }
+
+    @Override
+    public boolean isTransferred() { return handle.connection().isTransferred(); }
+
+    /** Paper: 구성·플레이 단계에서만(그 밖이면 IllegalStateException). 접속이 끊겼으면 아무것도 안 한다. */
+    @Override
+    public void transfer(String host, int port) {
+        com.google.common.base.Preconditions.checkArgument(host != null, "Host cannot be null");
+        handle.connection().transfer(host, port);
+    }
+
     // ---- 밴·화이트리스트(Paper CraftPlayer — 프로필·IP 밴 목록에 올리고 kickPlayer 면 내보낸다)
 
     private org.bukkit.ban.ProfileBanList profileBans() { return org.bukkit.craftbukkit.CraftServer.INSTANCE.getBanList(org.bukkit.BanList.Type.PROFILE); }

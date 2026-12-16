@@ -141,6 +141,46 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 이유와 함께 내보낸다(Bukkit 의 kickPlayer). */
     void kickPlayer(String message);
 
+    // ---- 패킷만 보내는 연출(Paper Player)
+
+    /** 자기 몸이 맞는 모습(yaw 방향으로 기울어짐)을 이 플레이어에게만 보낸다. */
+    void sendHurtAnimation(float yaw);
+
+    /** 블록 금 단계를 보낸다(progress 0~1, 0 이면 지운다). 출처는 자기 자신. */
+    void sendBlockDamage(org.bukkit.Location loc, float progress);
+
+    void sendBlockDamage(org.bukkit.Location loc, float progress, org.bukkit.entity.Entity source);
+
+    void sendBlockDamage(org.bukkit.Location loc, float progress, int sourceId);
+
+    /** 그 엔티티의 장비 칸이 바뀐 것처럼 이 플레이어에게만 보인다. null 아이템은 빈 칸. */
+    void sendEquipmentChange(org.bukkit.entity.LivingEntity entity, org.bukkit.inventory.EquipmentSlot slot, org.bukkit.inventory.ItemStack item);
+
+    void sendEquipmentChange(org.bukkit.entity.LivingEntity entity, java.util.Map<org.bukkit.inventory.EquipmentSlot, org.bukkit.inventory.ItemStack> items);
+
+    void sendPotionEffectChange(org.bukkit.entity.LivingEntity entity, org.bukkit.potion.PotionEffect effect);
+
+    void sendPotionEffectChangeRemove(org.bukkit.entity.LivingEntity entity, org.bukkit.potion.PotionEffectType type);
+
+    /** 서버 권한은 그대로 두고 클라이언트가 아는 권한 수준(0~4)만 바꾼다. */
+    void sendOpLevel(byte level);
+
+    @Deprecated
+    void playNote(org.bukkit.Location loc, byte instrument, byte note);
+
+    void playNote(org.bukkit.Location loc, org.bukkit.Instrument instrument, org.bukkit.Note note);
+
+    @Deprecated
+    void sendBlockChange(org.bukkit.Location loc, org.bukkit.Material material, byte data);
+
+    void sendActionBar(net.md_5.bungee.api.chat.BaseComponent... message);
+
+    /** 다른 서버에서 전송(transfer)으로 들어왔는가. */
+    boolean isTransferred();
+
+    /** 이 클라이언트를 다른 서버로 옮긴다(받는 서버가 전송을 받아야 한다). */
+    void transfer(String host, int port);
+
     // ---- 밴(Paper Player: 프로필·IP 밴 목록에 올리고 kickPlayer 면 내보낸다)
 
     <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.util.Date expires, String source, boolean kickPlayer);
