@@ -62,6 +62,8 @@ final class VanillaArgs {
             case GAME_PROFILE -> GameProfileArgument.gameProfile();
             case BLOCK_POS -> BlockPosArgument.blockPos();
             case VEC3 -> Vec3Argument.vec3(v.option() != 0);
+            case VEC2 -> org.domi.furnace.server.command.arguments.Vec2Argument.vec2(v.option() != 0);
+            case BLOCK_PREDICATE -> org.domi.furnace.server.command.arguments.BlockPredicateArgument.blockPredicate();
             case BLOCK_STATE -> BlockStateArgument.block();
             case ITEM_STACK -> ItemArgument.item();
             case ITEM_PREDICATE -> ItemPredicateArgument.itemPredicate();
@@ -148,6 +150,14 @@ final class VanillaArgs {
             case GAME_PROFILE -> profiles(host, (GameProfileArgument.Result) raw);
             case BLOCK_POS -> blockPos(host, (BlockPosArgument.Coordinates) raw);
             case VEC3 -> position(host, (BlockPosArgument.Coordinates) raw);
+            case VEC2 -> {
+                org.domi.furnace.server.command.arguments.WorldCoordinates c = (org.domi.furnace.server.command.arguments.WorldCoordinates) raw;
+                yield (VanillaArg.Coordinates) view -> {
+                    double[] p = c.getPosition(source(host, view));
+                    return new Vector3d(p[0], p[1], p[2]);
+                };
+            }
+            case BLOCK_PREDICATE -> raw;
             case BLOCK_STATE -> {
                 BlockStateArgument.BlockInput in = (BlockStateArgument.BlockInput) raw;
                 var tag = in.nbt() instanceof org.domi.furnace.server.net.io.nbt.NbtCompound c ? ApiNbt.toApi(c) : null;

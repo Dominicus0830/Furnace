@@ -38,9 +38,9 @@ public final class CommandBuilder {
         static ArgType custom(ArgType client, ArgParser parser) { return new Custom(client, parser); }
 
         /** 바닐라 인자 형. 읽은 값은 {@link VanillaArg} 의 표대로다. */
-        static ArgType vanilla(VanillaArg kind) { return new Vanilla(kind, kind == VanillaArg.VEC3 ? 1 : 0); }
+        static ArgType vanilla(VanillaArg kind) { return new Vanilla(kind, kind == VanillaArg.VEC3 || kind == VanillaArg.VEC2 ? 1 : 0); }
 
-        /** 바닐라 인자 형과 선택값(VEC3 의 가운데 맞춤 0/1, TIME 의 최소 틱). */
+        /** 바닐라 인자 형과 선택값(VEC3·VEC2 의 가운데 맞춤 0/1, TIME 의 최소 틱). */
         static ArgType vanilla(VanillaArg kind, int option) { return new Vanilla(kind, option); }
 
         record Bool() implements ArgType {}
