@@ -76,6 +76,12 @@ F	net/minecraft/core/AxisCycle	NONE	Lnet/minecraft/core/AxisCycle;	16409	-
 C	net/minecraft/core/HolderGetter	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup	1537	java/lang/Object	net/minecraft/core/HolderGetter	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/core/HolderGetter<TT;>;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup$Provider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+C	net/minecraft/core/RegistrySynchronization	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/core/RegistrySynchronization
+C	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry
+R	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry	id	Lnet/minecraft/resources/ResourceLocation;	-
+R	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry	data	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/nbt/Tag;>;
 C	net/minecraft/core/component/DataComponentMap	1537	java/lang/Object	java/lang/Iterable	-	-	paper-server-1.21.1
 Q	net/minecraft/core/component/DataComponentMap
 M	net/minecraft/core/component/DataComponentMap	get	(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object;	1025	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<+TT;>;)TT;
@@ -115,10 +121,26 @@ M	net/minecraft/network/VarInt	hasContinuationBit	(B)Z	9	-
 M	net/minecraft/network/VarInt	read	(Lio/netty/buffer/ByteBuf;)I	9	-
 M	net/minecraft/network/VarInt	write	(Lio/netty/buffer/ByteBuf;I)Lio/netty/buffer/ByteBuf;	9	-
 M	net/minecraft/network/VarInt	writeOld	(Lio/netty/buffer/ByteBuf;I)Lio/netty/buffer/ByteBuf;	9	-
+C	net/minecraft/network/chat/ChatType	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/chat/ChatType
+R	net/minecraft/network/chat/ChatType	chat	Lnet/minecraft/network/chat/ChatTypeDecoration;	-
+R	net/minecraft/network/chat/ChatType	narration	Lnet/minecraft/network/chat/ChatTypeDecoration;	-
+C	net/minecraft/network/chat/ChatType$Bound	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/network/chat/ChatType$Bound
+R	net/minecraft/network/chat/ChatType$Bound	chatType	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/network/chat/ChatType;>;
+R	net/minecraft/network/chat/ChatType$Bound	name	Lnet/minecraft/network/chat/Component;	-
+R	net/minecraft/network/chat/ChatType$Bound	targetName	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/network/chat/Component;>;
+C	net/minecraft/network/chat/ChatTypeDecoration	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/chat/ChatTypeDecoration
+R	net/minecraft/network/chat/ChatTypeDecoration	translationKey	Ljava/lang/String;	-
+R	net/minecraft/network/chat/ChatTypeDecoration	parameters	Ljava/util/List;	-
+R	net/minecraft/network/chat/ChatTypeDecoration	style	Lnet/minecraft/network/chat/Style;	-
 C	net/minecraft/network/chat/ClickEvent	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/CommonComponents	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/ComponentSerialization	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/ComponentUtils	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/network/chat/FilterMask	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/chat/FilterMask
 C	net/minecraft/network/chat/HoverEvent	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/network/chat/LastSeenMessages	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/network/chat/LastSeenMessages	entries	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/network/chat/MessageSignature;>;
@@ -192,6 +214,13 @@ R	net/minecraft/network/protocol/game/ClientboundSystemChatPacket	overlay	Z	-
 C	net/minecraft/network/protocol/game/ServerGamePacketListener	1537	java/lang/Object	net/minecraft/network/protocol/ping/ServerPingPacketListener,net/minecraft/network/protocol/common/ServerCommonPacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/game/ServerPacketListener	1537	java/lang/Object	net/minecraft/network/ServerboundPacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/ping/ServerPingPacketListener	1537	java/lang/Object	net/minecraft/network/PacketListener	-	-	paper-server-1.21.1
+C	net/minecraft/network/protocol/status/ServerStatus	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/network/protocol/status/ServerStatus
+R	net/minecraft/network/protocol/status/ServerStatus	description	Lnet/minecraft/network/chat/Component;	-
+R	net/minecraft/network/protocol/status/ServerStatus	players	Ljava/util/Optional;	-
+R	net/minecraft/network/protocol/status/ServerStatus	version	Ljava/util/Optional;	-
+R	net/minecraft/network/protocol/status/ServerStatus	favicon	Ljava/util/Optional;	-
+R	net/minecraft/network/protocol/status/ServerStatus	enforcesSecureChat	Z	-
 C	net/minecraft/network/syncher/EntityDataAccessor	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
 R	net/minecraft/network/syncher/EntityDataAccessor	id	I	-
 R	net/minecraft/network/syncher/EntityDataAccessor	serializer	Lnet/minecraft/network/syncher/EntityDataSerializer;	Lnet/minecraft/network/syncher/EntityDataSerializer<TT;>;
@@ -207,6 +236,13 @@ F	net/minecraft/server/MinecraftServer	console	Lorg/bukkit/command/ConsoleComman
 F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
 C	net/minecraft/server/ServerInfo	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/ServerInterface	1537	java/lang/Object	net/minecraft/server/ServerInfo	-	-	paper-server-1.21.1
+C	net/minecraft/server/ServerLinks	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/ServerLinks
+R	net/minecraft/server/ServerLinks	entries	Ljava/util/List;	-
+C	net/minecraft/server/ServerLinks$UntrustedEntry	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/server/ServerLinks$UntrustedEntry
+R	net/minecraft/server/ServerLinks$UntrustedEntry	type	Lcom/mojang/datafixers/util/Either;	-
+R	net/minecraft/server/ServerLinks$UntrustedEntry	link	Ljava/lang/String;	-
 C	net/minecraft/server/ServerScoreboard	33	net/minecraft/world/scores/Scoreboard	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/ServerScoreboard
 M	net/minecraft/server/ServerScoreboard	<init>	(Lnet/minecraft/server/MinecraftServer;)V	1	-
@@ -294,6 +330,8 @@ C	net/minecraft/server/packs/repository/PackSource	1537	java/lang/Object	-	-	-	p
 C	net/minecraft/server/packs/repository/RepositorySource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/server/packs/repository/RepositorySource	Ljava/lang/FunctionalInterface;
 C	net/minecraft/server/players/PlayerList	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/stats/RecipeBookSettings	49	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/stats/RecipeBookSettings
 C	net/minecraft/stats/Stat	33	net/minecraft/world/scores/criteria/ObjectiveCriteria	-	<T:Ljava/lang/Object;>Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;	-	paper-server-1.21.1
 C	net/minecraft/stats/StatFormatter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/stats/StatFormatter
@@ -306,6 +344,10 @@ C	net/minecraft/tags/TagKey	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava
 R	net/minecraft/tags/TagKey	registry	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<TT;>;>;
 R	net/minecraft/tags/TagKey	location	Lnet/minecraft/resources/ResourceLocation;	-
 X	net/minecraft/tags/TagKey	toString
+C	net/minecraft/tags/TagNetworkSerialization	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/tags/TagNetworkSerialization
+C	net/minecraft/tags/TagNetworkSerialization$NetworkPayload	49	java/lang/Object	-	-	25	paper-server-1.21.1
+Q	net/minecraft/tags/TagNetworkSerialization$NetworkPayload
 C	net/minecraft/util/OptionEnum	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/RandomSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/StringRepresentable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -1675,6 +1717,7 @@ M	net/minecraft/world/entity/player/Player	isSwimming	()Z	1	-
 C	net/minecraft/world/entity/player/ProfilePublicKey	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/entity/player/ProfilePublicKey	data	Lnet/minecraft/world/entity/player/ProfilePublicKey$Data;	-
 C	net/minecraft/world/entity/player/StackedContents	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/player/StackedContents
 C	net/minecraft/world/entity/projectile/AbstractArrow	1057	net/minecraft/world/entity/projectile/Projectile	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/projectile/AbstractArrow	baseDamage	D	2	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	inGround	Z	1	-
@@ -2023,6 +2066,15 @@ C	net/minecraft/world/level/EmptyBlockGetter	16433	java/lang/Enum	net/minecraft/
 E	net/minecraft/world/level/EmptyBlockGetter	1
 F	net/minecraft/world/level/EmptyBlockGetter	INSTANCE	Lnet/minecraft/world/level/EmptyBlockGetter;	16409	-
 C	net/minecraft/world/level/EntityGetter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/Explosion	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/Explosion
+C	net/minecraft/world/level/Explosion$BlockInteraction	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/Explosion$BlockInteraction;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/level/Explosion$BlockInteraction
+E	net/minecraft/world/level/Explosion$BlockInteraction	4
+F	net/minecraft/world/level/Explosion$BlockInteraction	DESTROY	Lnet/minecraft/world/level/Explosion$BlockInteraction;	16409	-
+F	net/minecraft/world/level/Explosion$BlockInteraction	DESTROY_WITH_DECAY	Lnet/minecraft/world/level/Explosion$BlockInteraction;	16409	-
+F	net/minecraft/world/level/Explosion$BlockInteraction	KEEP	Lnet/minecraft/world/level/Explosion$BlockInteraction;	16409	-
+F	net/minecraft/world/level/Explosion$BlockInteraction	TRIGGER_BLOCK	Lnet/minecraft/world/level/Explosion$BlockInteraction;	16409	-
 C	net/minecraft/world/level/GameRules	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/GameType	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/GameType;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
 E	net/minecraft/world/level/GameType	4
