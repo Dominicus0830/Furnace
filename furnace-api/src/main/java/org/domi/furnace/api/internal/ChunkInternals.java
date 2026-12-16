@@ -1670,6 +1670,15 @@ public interface ChunkInternals {
         int flags(Object goal);
 
         void setFlags(Object goal, int controls);
+
+        /**
+         * 필드 리다이렉트 {@code => goal} 의 읽기: 서버 목표({@code goal})의 바닐라 목표 클래스 필드(key {@code "단순클래스이름#필드"} — 그 이름의
+         * 서버 클래스에 선언된 원시형 인스턴스 필드) 값. 상자 꼴. 호출은 그 몹의 주인 스레드에서만.
+         */
+        default Object namedField(Object goal, String key) { throw new UnsupportedOperationException("namedField"); }
+
+        /** {@link #namedField} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(final·형이 다른 값은 IllegalArgumentException). */
+        default void setNamedField(Object goal, String key, Object value) { throw new UnsupportedOperationException("setNamedField"); }
     }
 
     /** {@link #addNmsEntityNow} 가 재생할 엔티티 조작 하나. */

@@ -151,7 +151,9 @@ class ShimSpecBuildTest {
         boolean server = ShimSpec.isServerField(sm.target());   // => server(=별칭): 몸통이 NmsEntityFields.named/setNamed 를 부른다
         // 블록 엔티티(2026-12-06)는 NmsBlockEntityFields(port 만 — 쓰기 첫 호출도 setNamed)
         boolean blockEntity = server && n.startsWith("net/minecraft/world/level/block/entity/");
-        String target = server ? (blockEntity ? "org/domi/furnace/compat/nms/NmsBlockEntityFields" : "org/domi/furnace/compat/nms/NmsEntityFields")
+        boolean goal = ShimSpec.isGoalField(sm.target());   // => goal(2026-12-16): 몸통이 NmsGoalFields.named/setNamed 를 부른다(port 만)
+        server |= goal;
+        String target = goal ? "org/domi/furnace/compat/nms/NmsGoalFields" : server ? (blockEntity ? "org/domi/furnace/compat/nms/NmsBlockEntityFields" : "org/domi/furnace/compat/nms/NmsEntityFields")
                 : sm.target().substring(0, sm.target().lastIndexOf('.')).replace('.', '/');
         String tName = server ? "named" : sm.target().substring(sm.target().lastIndexOf('.') + 1);
         List<String> out = new ArrayList<>();

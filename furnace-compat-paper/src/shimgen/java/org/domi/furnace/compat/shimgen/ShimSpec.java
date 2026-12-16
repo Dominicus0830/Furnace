@@ -331,6 +331,14 @@ final class ShimSpec {
     /** {@code server} 또는 {@code server=<이름>} 대상인가. */
     static boolean isServerField(String target) { return target.equals(SERVER_FIELD) || target.startsWith(SERVER_FIELD + "="); }
 
+    /**
+     * 리다이렉트 대상 낱말 {@code goal}: 몹 목표 shim 이 보는 서버 목표의 같은 이름 원시형 인스턴스 필드(NmsGoalFields — 읽기검사는 port:
+     * 스레드 규칙은 목표 호출 경로가 지킨다). 서버 클래스는 바닐라 단순 이름과 같아야 한다.
+     */
+    static final String GOAL_FIELD = "goal";
+
+    static boolean isGoalField(String target) { return target.equals(GOAL_FIELD); }
+
     /** 서버 필드 열쇠의 클래스 이름: 별칭이 있으면 그것, 아니면 바닐라 단순 이름. */
     static String serverClassName(String target, String nmsSimple) {
         return target.startsWith(SERVER_FIELD + "=") ? target.substring(SERVER_FIELD.length() + 1) : nmsSimple;
@@ -347,6 +355,8 @@ final class ShimSpec {
         if (isServerField(target)) {
             if (!target.matches("server(=[A-Z][A-Za-z0-9]*)?")) throw err(file, no, "write the server class as server=SimpleName (a top-level class of org.domi.furnace.server.entity): " + target);
             tgt = target;   // 서버 엔티티 클래스의 같은 이름 원시형 필드(NmsEntityFields.named — 생성기가 몸통을 낸다)
+        } else if (isGoalField(target)) {
+            tgt = target;   // 서버 몹 목표의 같은 이름 원시형 필드(NmsGoalFields.named — 생성기가 몸통을 낸다)
         } else {
             if (target.startsWith("@") || target.startsWith("this.") || dot <= 0) throw err(file, no, "write the redirect target as Class.method (a static read/write pair) or server: " + target);
             try {
