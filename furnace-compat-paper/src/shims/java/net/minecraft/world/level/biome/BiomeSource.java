@@ -8,7 +8,38 @@ class BiomeSource {
 
     private final org.domi.furnace.api.world.World world;
 
+    /** 바닐라 possibleBiomes: 처음 부를 때 {@code collectPossibleBiomes()} 를 모아 고정한 집합(Guava Suppliers.memoize 와 같은 한 번 계산). */
+    private final java.util.function.Supplier<java.util.Set<net.minecraft.core.Holder<Biome>>> possibleBiomes = memoizedPossibleBiomes();
+
     protected BiomeSource(org.domi.furnace.api.world.World world) { this.world = world; }
+
+    /** 바닐라 생성자: 플러그인이 직접 만든 바이옴 원천(월드에 묶이지 않는다 — {@link #furnaceWorld()} 는 null). */
+    protected BiomeSource() { this.world = null; }
+
+    private java.util.function.Supplier<java.util.Set<net.minecraft.core.Holder<Biome>>> memoizedPossibleBiomes() {
+        return new java.util.function.Supplier<>() {
+            private volatile java.util.Set<net.minecraft.core.Holder<Biome>> value;
+
+            @Override
+            public java.util.Set<net.minecraft.core.Holder<Biome>> get() {
+                java.util.Set<net.minecraft.core.Holder<Biome>> v = value;
+                if (v == null) {
+                    synchronized (this) {
+                        v = value;
+                        if (v == null) value = v = collectPossibleBiomesNow();
+                    }
+                }
+                return v;
+            }
+        };
+    }
+
+    // collectPossibleBiomes() 는 생성 껍데기가 만든 추상 메서드다(하위 클래스가 구현). 바닐라: collectPossibleBiomes().distinct().collect(ImmutableSet.toImmutableSet()).
+    private java.util.Set<net.minecraft.core.Holder<Biome>> collectPossibleBiomesNow() {
+        java.util.LinkedHashSet<net.minecraft.core.Holder<Biome>> all = collectPossibleBiomes().distinct()
+                .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
+        return java.util.Collections.unmodifiableSet(all);
+    }
 
     /** 이 원천을 가진 월드(호환 모듈 전용 — 플러그인이 직접 만든 원천이면 null). */
     public final org.domi.furnace.api.world.World furnaceWorld() { return world; }
