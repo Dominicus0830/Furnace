@@ -39,11 +39,19 @@ public class Guardian extends Monster {
         map.add(Attribute.ATTACK_DAMAGE, 6.0).add(Attribute.MOVEMENT_SPEED, 0.5).add(Attribute.FOLLOW_RANGE, 16.0).add(Attribute.MAX_HEALTH, 30.0);
     }
 
+    /** Paper CraftGuardian 이 읽는 공격 목표(레이저 틱). */
+    GuardianAttackGoal guardianAttackGoal;
+
+    public int laserTicks() { return guardianAttackGoal != null ? guardianAttackGoal.attackTime : -10; }
+
+    public void setLaserTicks(int ticks) { if (guardianAttackGoal != null) guardianAttackGoal.attackTime = ticks; }
+
     @Override
     protected void registerGoals() {
         MoveTowardsRestrictionGoal restriction = new MoveTowardsRestrictionGoal(this, 1.0);
         randomStrollGoal = new RandomStrollGoal(this, 1.0, 80);
-        goalSelector.addGoal(4, new GuardianAttackGoal(this));
+        guardianAttackGoal = new GuardianAttackGoal(this);
+        goalSelector.addGoal(4, guardianAttackGoal);
         goalSelector.addGoal(5, restriction);
         goalSelector.addGoal(7, randomStrollGoal);
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, 8.0F));
@@ -70,7 +78,9 @@ public class Guardian extends Monster {
 
     public int getAttackDuration() { return ATTACK_TIME; }
 
-    void setActiveAttackTarget(int id) { entityData.set(DATA_ACTIVE_ATTACK_TARGET, id); }
+    public void setActiveAttackTarget(int id) { entityData.set(DATA_ACTIVE_ATTACK_TARGET, id); }
+
+    public int activeAttackTargetId() { return (Integer) entityData.get(DATA_ACTIVE_ATTACK_TARGET); }
 
     public boolean hasActiveAttackTarget() { return (Integer) entityData.get(DATA_ACTIVE_ATTACK_TARGET) != 0; }
 
@@ -191,7 +201,7 @@ public class Guardian extends Monster {
 
     static final class GuardianAttackGoal extends Goal {
         private final Guardian guardian;
-        private int attackTime;
+        int attackTime;
         private final boolean elder;
 
         GuardianAttackGoal(Guardian guardian) {

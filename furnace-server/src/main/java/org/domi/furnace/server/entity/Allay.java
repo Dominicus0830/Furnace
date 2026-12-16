@@ -36,6 +36,9 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     public static final int DUPLICATION_COOLDOWN_TICKS = 6000;
     private final MobInventory inventory = new MobInventory(1);
     private long duplicationCooldown;
+
+    /** Paper Allay.forceDancing: 켜 두면 주크박스·거리와 상관없이 춤을 멈추지 않는다(API startDancing). */
+    public boolean forceDancing;
     /** 주크박스가 있는 칸(cq). 춤추는 동안만 안다(저장하지 않는다). */
     private Pos jukeboxPos;
     private VibrationSystem.Data vibrationData = new VibrationSystem.Data();
@@ -209,7 +212,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     /** Entity.isEffectiveAi 와 같은 서버 쪽 판정(죽지 않고 AI 가 있다). */
     private boolean db() { return !isNoAi(); }
 
-    private boolean canDuplicate() { return (Boolean) entityData.get(DATA_CAN_DUPLICATE); }
+    public boolean canDuplicate() { return (Boolean) entityData.get(DATA_CAN_DUPLICATE); }
 
     private void updateDuplicationCooldown() {
         if (duplicationCooldown > 0L) duplicationCooldown--;
@@ -218,16 +221,17 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 
     private boolean isDuplicationItem(ItemStack s) { return !s.isEmpty() && s.itemId() == ItemContext.id("minecraft:item", "amethyst_shard"); }
 
-    private void duplicateAllay() {
+    public Allay duplicateAllay() {
         Allay copy = new Allay(level, level.nextEntityId());
         copy.moveTo(x(), y(), z(), 0.0F, 0.0F);
         copy.persistenceRequired = true;
         copy.resetDuplicationCooldown();
         resetDuplicationCooldown();
         level.addFreshEntity(copy);
+        return copy;
     }
 
-    private void resetDuplicationCooldown() {
+    public void resetDuplicationCooldown() {
         duplicationCooldown = DUPLICATION_COOLDOWN_TICKS;
         entityData.set(DATA_CAN_DUPLICATE, false);
     }
@@ -274,6 +278,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 
     /** shouldStopDancing(gp): 주크박스를 모르거나, 10칸 안(칸 가운데 기준 제곱거리 < 100)이 아니거나, 그 칸이 주크박스가 아니다. */
     private boolean shouldStopDancing() {
+        if (forceDancing) return false;
         if (jukeboxPos == null) return true;
         double dx = x() - (jukeboxPos.x() + 0.5), dy = y() - (jukeboxPos.y() + 0.5), dz = z() - (jukeboxPos.z() + 0.5);
         double r = GameEvent.JUKEBOX_PLAY.notificationRadius;
@@ -343,4 +348,14 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     /** Allay.playStepSound: 소리 없음(날거나 헤엄치는 몸). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) {}
+
+    public void setCanDuplicate(boolean v) { entityData.set(DATA_CAN_DUPLICATE, v); }
+
+    public long duplicationCooldown() { return duplicationCooldown; }
+
+    public void setDuplicationCooldown(long v) { duplicationCooldown = v; }
+
+    public Pos jukeboxPos() { return jukeboxPos; }
+
+    public void clearJukeboxPos() { jukeboxPos = null; }
 }
