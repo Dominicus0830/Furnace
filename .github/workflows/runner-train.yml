@@ -1,0 +1,25 @@
+# 병합 열차(작업 방식 평가 2026-12-16 1번): PR 에 라벨 runner-train 을 붙이면 러너가 줄 선 PR 들을 묶어
+# 임시 브랜치에 합치고, 생성 파일(Craft 표·서명 기준선·shim 잠금)을 한 번만 다시 만들고, 관문을 한 번 돌려 통과하면 묶음 전체를 기준 브랜치에 올린다.
+# 실패하면 반으로 나눠 범인 PR 만 빼고 댓글을 단다. 줄이 빌 때까지 15분마다 돈다. 스크립트: tools/runner/train.sh(러너 사본 /work/gate/train.sh).
+name: runner-train
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pull-requests: write
+  statuses: write
+concurrency:
+  group: runner-train
+  cancel-in-progress: false
+jobs:
+  train:
+    if: github.event_name == 'workflow_dispatch' || (github.event.label.name == 'runner-train' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, furnace-runner]
+    timeout-minutes: 1260
+    steps:
+      - name: 병합 열차
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: /work/gate/train.sh loop 1200
