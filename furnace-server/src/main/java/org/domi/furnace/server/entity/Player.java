@@ -2505,6 +2505,22 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public void allowsListing(boolean v) { this.allowsListing = v; }
 
+    // 체력 비율(Paper CraftPlayer healthScale·scaledHealth): 클라이언트로 나가는 체력·최대 체력 속성만 바꾼다(ViewRewriter 가 자기 패킷에 적용).
+    private volatile boolean healthScaled;
+    private volatile double healthScale = 20;
+
+    public boolean healthScaled() { return healthScaled; }
+    public double healthScale() { return healthScale; }
+    public void healthScale(double scale, boolean scaled) { this.healthScale = scale; this.healthScaled = scaled; }
+
+    /** PROXY 프로토콜 머리로 접속했을 때 프록시 쪽(소켓 상대) 주소(Paper Connection.haProxyAddress), 아니면 null. */
+    private volatile java.net.SocketAddress haProxyAddress;
+    public java.net.SocketAddress haProxyAddress() { return haProxyAddress; }
+    public void haProxyAddress(java.net.SocketAddress a) { this.haProxyAddress = a; }
+
+    /** client_information 의 보이는 스킨 부위 비트. */
+    public int skinPartsBits() { return skinParts & 0xFF; }
+
     /** 접속 처리 전용: 로그인 때 받은 속성을 프로필에 넣는다(접속자 목록에 오르기 전, 세대는 그대로). */
     public void profileProperties(java.util.List<org.domi.furnace.server.players.GameProfile.Property> props) {
         ProfileState cur = profileState;

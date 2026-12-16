@@ -543,6 +543,62 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         p.kick(new Disconnect(reason), java.util.Objects.requireNonNull(cause, "cause"));
     }
 
+    @Override public double healthScale() { return p.healthScale(); }
+    @Override public boolean isHealthScaled() { return p.healthScaled(); }
+
+    @Override
+    public void setHealthScale(double scale) {
+        if (!(scale > 0) || Double.isInfinite(scale)) throw new IllegalArgumentException("Must be greater than 0");
+        p.healthScale(scale, true);
+        pushScaledHealth();
+    }
+
+    @Override
+    public void setHealthScaled(boolean scaled) {
+        if (p.healthScaled() == scaled) return;
+        p.healthScale(p.healthScale(), scaled);
+        pushScaledHealth();
+    }
+
+    /** Paper updateScaledHealth: 최대 체력 속성(비율이면 비율 값, 아니면 진짜 최대 체력·수정자 없음)을 포함한 속성 묶음과 체력 패킷을 바로 보낸다. */
+    private void pushScaledHealth() {
+        onOwner(() -> {
+            var attrs = new java.util.ArrayList<>(org.domi.furnace.server.net.protocol.play.UpdateAttributes.snapshot(p.entityId(), p.attributes().syncable()).attributes());
+            attrs.removeIf(i -> i.attribute() == org.domi.furnace.server.attribute.Attribute.MAX_HEALTH);
+            var max = new org.domi.furnace.server.attribute.AttributeInstance(org.domi.furnace.server.attribute.Attribute.MAX_HEALTH, () -> {});
+            max.setBaseValue(p.healthScaled() ? p.healthScale() : p.vitals().maxHealth());
+            attrs.add(max);
+            p.send(new org.domi.furnace.server.net.protocol.play.UpdateAttributes(p.entityId(), java.util.List.copyOf(attrs)));
+            p.send(p.vitals().currentHealthPacket());
+            return null;
+        });
+    }
+
+    @Override public int skinParts() { return p.skinPartsBits(); }
+    @Override public boolean chatColorsEnabled() { return p.canChatInColor(); }
+
+    @Override
+    public String chatVisibility() {
+        return switch (p.chat().visibility()) {
+            case org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_SYSTEM -> "SYSTEM";
+            case org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_HIDDEN -> "HIDDEN";
+            default -> "FULL";
+        };
+    }
+
+    @Override public boolean textFilteringEnabled() { return p.isTextFilteringEnabled(); }
+
+    @Override
+    public java.net.InetSocketAddress haProxyAddress() {
+        return p.haProxyAddress() instanceof java.net.InetSocketAddress a ? a : null;
+    }
+
+    @Override
+    public void chat(String message) {
+        java.util.Objects.requireNonNull(message, "message");
+        org.domi.furnace.server.net.ConnectionHandler.chatAsPlayer(core(), p, message);
+    }
+
     @Override
     public void chatInputHandler(java.util.function.Consumer<String> handler) { p.chatInputHandler(handler); }
 

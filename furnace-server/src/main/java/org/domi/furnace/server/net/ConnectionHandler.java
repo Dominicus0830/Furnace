@@ -582,53 +582,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 return null;
             }
             if (dropIfOutOfOrder()) return null;
-            // 플러그인이 이 플레이어의 채팅 입력을 가로챘다(Bukkit Conversation) — CraftBukkit chat() 처럼 채팅 이벤트·방송 없이,
-            // 주 스레드(전역)에서 넘긴다(CraftBukkit processQueue). 사슬은 그 처리가 끝난 뒤 다음 채팅으로 간다.
-            java.util.function.Consumer<String> capture = p.chatInputHandler();
-            if (capture != null && !message.isEmpty()) {
-                return core.scheduler().global().execute(() -> {
-                    try {
-                        capture.accept(message);
-                    } catch (Throwable t) {
-                        log.error(Lang.t("net.chat-input-failed", p.name()), t);
-                    }
-                    detectRateSpam();
-                });
-            }
-            var chatBridge = core.plugins().internals().chat();
-            msg = msg.withUnsignedContent(chatBridge.decorate(p, msg.decoratedContent()));   // 채팅 꾸밈(Paper AsyncChatDecorateEvent 자리)
-            var events = core.events();
-            org.domi.furnace.api.event.player.ChatRenderer renderer = null;
-            java.util.Set<java.util.UUID> recipients = null;
-            boolean latePhase = chatBridge.phaseActive();
-            if (latePhase || events.hasSubscribers(org.domi.furnace.api.event.player.AsyncChatEvent.class)) {
-                Text original = msg.decoratedContent();
-                var ev = events.call(new org.domi.furnace.api.event.player.AsyncChatEvent(core.plugins().player(p), message, original,
-                        msg.signature() == null ? null : msg.signature().bytes(), () -> core.plugins().onlinePlayers()));
-                // Paper: 옛 AsyncPlayerChatEvent 처리기가 모두 끝난 뒤 새 AsyncChatEvent(취소 상태를 이어받아)
-                if (latePhase) chatBridge.runPhase(ev, msg);
-                if (ev.isCancelled()) {
-                    detectRateSpam();
-                    return null;
-                }
-                if (!ev.message().equals(original)) msg = msg.withUnsignedContent(ev.message());
-                renderer = ev.renderer();
-                if (ev.recipientsTouched()) {   // 플러그인이 받는 사람을 만졌다 — 남은 사람에게만 보낸다
-                    recipients = new java.util.HashSet<>();
-                    for (var r : ev.recipients()) recipients.add(r.uniqueId());
-                }
-            }
-            // 이름은 플러그인이 setDisplayName 으로 정했으면 그것, 아니면 바닐라 getDisplayName(팀 서식)
-            var bound = org.domi.furnace.server.chat.ChatType.CHAT.bind(p.chatDisplayName());
-            if (renderer != null) {
-                core.broadcastRenderedChat(p, msg, bound.name(), msg.decoratedContent(), renderer, recipients);
-                detectRateSpam();
-                return null;
-            }
-            if (org.domi.furnace.server.config.OperatorOptions.current().unsignedChatAsSystem()) core.broadcastChatAsSystem(msg, bound, recipients);
-            else core.broadcastChatMessage(msg, p, bound, recipients);
-            detectRateSpam();
-            return null;
+            return deliverChat(core, p, msg, message, this::detectRateSpam);
         }));
     }
 
@@ -665,11 +619,66 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
+    /**
+     * 풀어낸(또는 플러그인이 만든 서명 없는) 채팅 메시지를 처리해 방송한다: 입력 가로채기 → 꾸밈 → AsyncChatEvent → 방송.
+     * 패킷 처리와 {@link #chatAsPlayer}(Paper CraftPlayer.chat)가 같이 쓴다. detectSpam 은 처리 끝에 부른다(플러그인 채팅은 아무것도 안 함).
+     */
+    private static java.util.concurrent.CompletableFuture<?> deliverChat(org.domi.furnace.server.ServerCore core, Player p,
+            org.domi.furnace.server.chat.PlayerChatMessage msg, String message, Runnable detectSpam) {
+        // 플러그인이 이 플레이어의 채팅 입력을 가로챘다(Bukkit Conversation) — CraftBukkit chat() 처럼 채팅 이벤트·방송 없이,
+        // 주 스레드(전역)에서 넘긴다(CraftBukkit processQueue). 사슬은 그 처리가 끝난 뒤 다음 채팅으로 간다.
+        java.util.function.Consumer<String> capture = p.chatInputHandler();
+        if (capture != null && !message.isEmpty()) {
+            return core.scheduler().global().execute(() -> {
+                try {
+                    capture.accept(message);
+                } catch (Throwable t) {
+                    log.error(Lang.t("net.chat-input-failed", p.name()), t);
+                }
+                detectSpam.run();
+            });
+        }
+        var chatBridge = core.plugins().internals().chat();
+        msg = msg.withUnsignedContent(chatBridge.decorate(p, msg.decoratedContent()));   // 채팅 꾸밈(Paper AsyncChatDecorateEvent 자리)
+        var events = core.events();
+        org.domi.furnace.api.event.player.ChatRenderer renderer = null;
+        java.util.Set<java.util.UUID> recipients = null;
+        boolean latePhase = chatBridge.phaseActive();
+        if (latePhase || events.hasSubscribers(org.domi.furnace.api.event.player.AsyncChatEvent.class)) {
+            Text original = msg.decoratedContent();
+            var ev = events.call(new org.domi.furnace.api.event.player.AsyncChatEvent(core.plugins().player(p), message, original,
+                    msg.signature() == null ? null : msg.signature().bytes(), () -> core.plugins().onlinePlayers()));
+            // Paper: 옛 AsyncPlayerChatEvent 처리기가 모두 끝난 뒤 새 AsyncChatEvent(취소 상태를 이어받아)
+            if (latePhase) chatBridge.runPhase(ev, msg);
+            if (ev.isCancelled()) {
+                detectSpam.run();
+                return null;
+            }
+            if (!ev.message().equals(original)) msg = msg.withUnsignedContent(ev.message());
+            renderer = ev.renderer();
+            if (ev.recipientsTouched()) {   // 플러그인이 받는 사람을 만졌다 — 남은 사람에게만 보낸다
+                recipients = new java.util.HashSet<>();
+                for (var r : ev.recipients()) recipients.add(r.uniqueId());
+            }
+        }
+        // 이름은 플러그인이 setDisplayName 으로 정했으면 그것, 아니면 바닐라 getDisplayName(팀 서식)
+        var bound = org.domi.furnace.server.chat.ChatType.CHAT.bind(p.chatDisplayName());
+        if (renderer != null) {
+            core.broadcastRenderedChat(p, msg, bound.name(), msg.decoratedContent(), renderer, recipients);
+            detectSpam.run();
+            return null;
+        }
+        if (org.domi.furnace.server.config.OperatorOptions.current().unsignedChatAsSystem()) core.broadcastChatAsSystem(msg, bound, recipients);
+        else core.broadcastChatMessage(msg, p, bound, recipients);
+        detectSpam.run();
+        return null;
+    }
+
     /** chat_command(서명 없음): 바닐라 performUnsignedChatCommand. */
     /**
      * PlayerCommandPreprocessEvent(구독자가 있을 때만): 취소면 null, 아니면 실행할 명령('/' 없이). 바뀐 명령은 서명 없이 실행된다.
      */
-    private String preprocessCommand(org.domi.furnace.server.ServerCore core, Player p, String command) {
+    private static String preprocessCommand(org.domi.furnace.server.ServerCore core, Player p, String command) {
         var events = core.events();
         if (!events.hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandPreprocessEvent.class)) return command;
         var ev = events.call(new org.domi.furnace.api.event.player.PlayerCommandPreprocessEvent(core.plugins().player(p), "/" + command));
@@ -681,24 +690,43 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Player p = player;
         org.domi.furnace.server.ServerCore core = login.core;
         if (p == null || core == null) return;
-        tryHandleChat(rawCommand, chain -> chain.appendGlobal(core.scheduler().global(), () -> {
-            if (p.isDisconnected()) return;   // 막힌 채팅 뒤에 줄 섰다가 그사이 나갔다 — 실행하지 않는다(CraftBukkit SPIGOT-7346)
-            log.info("{} issued server command: /{}", p.name(), rawCommand);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
-            String command = preprocessCommand(core, p, rawCommand);
-            if (command == null) {
-                detectRateSpam();
-                return;
-            }
-            var source = org.domi.furnace.server.command.CommandSource.player(core, p);
-            var parse = core.commands().getDispatcher().parse(command, source);
-            if (core.enforceSecureProfile() && org.domi.furnace.server.command.SignableCommand.hasSignableArguments(parse)) {
-                log.error("Received unsigned command packet from {}, but the command requires signable arguments: {}", p.name(), command);
-                p.sendSystemMessage(Text.translatable("chat.disabled.invalid_command_signature").color(org.domi.furnace.api.text.NamedTextColor.RED), false);
-            } else {
-                core.commands().performCommand(parse, command);
-            }
-            detectRateSpam();
-        }));
+        tryHandleChat(rawCommand, chain -> chain.appendGlobal(core.scheduler().global(), () -> runChatCommand(core, p, rawCommand, this::detectRateSpam)));
+    }
+
+    /** 명령 한 줄('/' 없이)을 이 플레이어로 실행한다: 이벤트 → 서명 검사 → 실행. 전역 스레드에서 부른다. */
+    private static void runChatCommand(org.domi.furnace.server.ServerCore core, Player p, String rawCommand, Runnable detectSpam) {
+        if (p.isDisconnected()) return;   // 막힌 채팅 뒤에 줄 섰다가 그사이 나갔다 — 실행하지 않는다(CraftBukkit SPIGOT-7346)
+        log.info("{} issued server command: /{}", p.name(), rawCommand);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
+        String command = preprocessCommand(core, p, rawCommand);
+        if (command == null) {
+            detectSpam.run();
+            return;
+        }
+        var source = org.domi.furnace.server.command.CommandSource.player(core, p);
+        var parse = core.commands().getDispatcher().parse(command, source);
+        if (core.enforceSecureProfile() && org.domi.furnace.server.command.SignableCommand.hasSignableArguments(parse)) {
+            log.error("Received unsigned command packet from {}, but the command requires signable arguments: {}", p.name(), command);
+            p.sendSystemMessage(Text.translatable("chat.disabled.invalid_command_signature").color(org.domi.furnace.api.text.NamedTextColor.RED), false);
+        } else {
+            core.commands().performCommand(parse, command);
+        }
+        detectSpam.run();
+    }
+
+    /**
+     * Paper CraftPlayer.chat(msg): 이 플레이어가 그 글을 친 것처럼 처리한다. 빈 글·채팅 숨김은 아무것도 안 하고, '/' 로 시작하면 명령,
+     * 채팅 설정이 시스템 메시지만이면 버리고, 아니면 서명 없는 채팅으로 방송한다(AsyncChatEvent 포함). 패킷이 아니라 스팸 셈은 하지 않는다.
+     */
+    public static void chatAsPlayer(org.domi.furnace.server.ServerCore core, Player p, String message) {
+        int visibility = p.chat().visibility();
+        if (message.isEmpty() || visibility == org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_HIDDEN) return;
+        Runnable noSpam = () -> {};
+        if (message.startsWith("/")) {
+            String raw = message.substring(1);
+            p.chat().chain().appendGlobal(core.scheduler().global(), () -> runChatCommand(core, p, raw, noSpam));
+        } else if (visibility != org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_SYSTEM) {
+            p.chat().chain().appendThen(() -> deliverChat(core, p, org.domi.furnace.server.chat.PlayerChatMessage.system(message), message, noSpam));
+        }
     }
 
     /** chat_command_signed: 바닐라 performSignedChatCommand — 인자 서명을 검증해 서명된 메시지로 명령에 넘긴다. */
@@ -1490,6 +1518,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var prevMode = vitals.previousGameMode();
         p.connection(info);
         p.remoteAddress(clientAddress(ctx));
+        p.haProxyAddress(ProxyProtocolHandler.sourceOf(ctx.channel()) != null ? ctx.channel().remoteAddress() : null);   // Paper: PROXY 머리가 있었으면 프록시 쪽 주소
         // 플러그인 PlayerCreateEvent: Player 가 생긴 직후·플레이 패킷(login·권한·명령 트리) 전 — 여기서 붙인 권한이 첫 명령 트리부터 반영된다.
         if (coreJ != null && coreJ.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerCreateEvent.class)) {
             var created = coreJ.events().call(new org.domi.furnace.api.event.player.PlayerCreateEvent(coreJ.plugins().player(p), info));

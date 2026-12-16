@@ -58,6 +58,7 @@ public final class ViewRewriter {
     public Object rewrite(Player viewer, Packet p) {
         if (p instanceof Respawn r) return levelChanged(p, r.dimensionName());
         if (p instanceof LoginPlay l) return levelChanged(p, l.dimensionName());
+        if (viewer.healthScaled()) p = healthScaled(viewer, p);
         ViewLayers layers = viewer.viewLayers();
         if (layers.active()) {
             Packet q = layer(layers, p);
@@ -66,6 +67,26 @@ public final class ViewRewriter {
             if (layers.equipment.active() && (p instanceof AddEntity || p instanceof SpawnEntity)) return withEquipment(layers, p, entities(viewer, p));
         }
         return entities(viewer, p);
+    }
+
+    /**
+     * 체력 비율(Paper CraftPlayer.getScaledHealth·injectScaledMaxHealth): 자기 체력 패킷은 health × 비율 ÷ 최대 체력,
+     * 자기 속성 묶음은 최대 체력 속성을 비율 값(수정자 없음)으로 바꾼다. 다른 패킷·다른 엔티티는 그대로(공유 패킷을 고치지 않고 새로 만든다).
+     */
+    private static Packet healthScaled(Player viewer, Packet p) {
+        if (p instanceof org.domi.furnace.server.net.protocol.play.SetHealth h) {
+            double max = viewer.vitals().maxHealth();
+            return new org.domi.furnace.server.net.protocol.play.SetHealth((float) (max > 0 ? h.health() * viewer.healthScale() / max : h.health()), h.food(), h.saturation());
+        }
+        if (p instanceof UpdateAttributes u && u.entityId() == viewer.entityId()) {
+            var attrs = new ArrayList<>(u.attributes());
+            attrs.removeIf(i -> i.attribute() == org.domi.furnace.server.attribute.Attribute.MAX_HEALTH);
+            var max = new org.domi.furnace.server.attribute.AttributeInstance(org.domi.furnace.server.attribute.Attribute.MAX_HEALTH, () -> {});
+            max.setBaseValue(viewer.healthScale());
+            attrs.add(max);
+            return new UpdateAttributes(u.entityId(), List.copyOf(attrs));
+        }
+        return p;
     }
 
     // ------------------------------------------------------------------ 가상 블록·바이옴·보더·장비 층

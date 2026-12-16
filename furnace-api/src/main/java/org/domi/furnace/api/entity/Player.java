@@ -374,6 +374,39 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      */
     default void kick(Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause) { kick(reason); }
 
+    /** 체력 비율: 하트 표시를 이 값(최대 체력 대신)으로 비례해 보낸다(Paper getHealthScale, 기본 20). 서버 체력은 그대로다. */
+    default double healthScale() { throw new UnsupportedOperationException("healthScale"); }
+
+    /** 체력 비율을 쓰는가(Paper isHealthScaled). */
+    default boolean isHealthScaled() { throw new UnsupportedOperationException("isHealthScaled"); }
+
+    /** 체력 비율 값을 정하고 켠다(Paper setHealthScale). 속성·체력 패킷을 바로 다시 보낸다. 0 이하면 IllegalArgumentException. */
+    default void setHealthScale(double scale) { throw new UnsupportedOperationException("setHealthScale"); }
+
+    /** 체력 비율을 켜고 끈다(Paper setHealthScaled). 바뀌면 속성·체력 패킷을 바로 다시 보낸다. */
+    default void setHealthScaled(boolean scaled) { throw new UnsupportedOperationException("setHealthScaled"); }
+
+    /** 클라이언트가 보낸 보이는 스킨 부위 비트(client_information 의 displayed skin parts, 모르면 0). */
+    default int skinParts() { throw new UnsupportedOperationException("skinParts"); }
+
+    /** 클라이언트 채팅 색 사용(client_information chat colors). */
+    default boolean chatColorsEnabled() { throw new UnsupportedOperationException("chatColorsEnabled"); }
+
+    /** 클라이언트 채팅 표시 설정 이름: "FULL" | "SYSTEM" | "HIDDEN"(바닐라 ChatVisiblity). */
+    default String chatVisibility() { throw new UnsupportedOperationException("chatVisibility"); }
+
+    /** 클라이언트 텍스트 필터링 사용(client_information). */
+    default boolean textFilteringEnabled() { throw new UnsupportedOperationException("textFilteringEnabled"); }
+
+    /** PROXY 프로토콜(HAProxy) 머리를 받았을 때 그 프록시 쪽(소켓 상대) 주소, 아니면 null(Paper getHAProxyAddress). */
+    default java.net.InetSocketAddress haProxyAddress() { throw new UnsupportedOperationException("haProxyAddress"); }
+
+    /**
+     * 이 플레이어가 그 글을 친 것처럼 처리한다(Paper Player.chat): '/' 로 시작하면 명령, 아니면 서명 없는 채팅으로 방송한다(채팅 이벤트 포함).
+     * 빈 글이거나 이 플레이어의 채팅 설정이 숨김이면 아무것도 안 한다. 채팅은 채팅 순서에 줄을 서고 이 호출은 기다리지 않는다.
+     */
+    default void chat(String message) { throw new UnsupportedOperationException("chat"); }
+
     /**
      * 이 플레이어의 채팅 입력을 가로챈다(Bukkit Conversation 처럼 플러그인이 다음 채팅 줄을 대답으로 받을 때).
      *

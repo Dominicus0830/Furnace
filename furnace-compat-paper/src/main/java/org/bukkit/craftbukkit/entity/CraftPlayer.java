@@ -532,6 +532,77 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void setFoodLevel(int value) { handle.setFoodLevel(value); }
 
+    @Override public double getHealthScale() { return handle.healthScale(); }
+    @Override public boolean isHealthScaled() { return handle.isHealthScaled(); }
+
+    @Override
+    public void setHealthScale(double scale) {
+        com.google.common.base.Preconditions.checkArgument(scale > 0F, "Must be greater than 0");
+        handle.setHealthScale(scale);
+    }
+
+    @Override public void setHealthScaled(boolean scale) { handle.setHealthScaled(scale); }
+
+    /** Paper unlistedEntities: 이 플레이어의 탭 목록에서 뺀 플레이어. */
+    private final java.util.Set<java.util.UUID> unlistedEntities = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private void sendListed(Player other, boolean listed) {
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket(
+                java.util.EnumSet.of(org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED),
+                java.util.List.of(new org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket.Entry(
+                        other.getUniqueId(), null, null, null, listed, 0, null))));
+    }
+
+    @Override
+    public boolean listPlayer(Player other) {
+        com.google.common.base.Preconditions.checkNotNull(other, "hidden entity cannot be null");
+        if (!handle.isOnline()) return false;
+        if (!canSee(other)) throw new IllegalStateException("Player cannot see other player");
+        if (unlistedEntities.remove(other.getUniqueId())) {
+            sendListed(other, true);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean unlistPlayer(Player other) {
+        com.google.common.base.Preconditions.checkNotNull(other, "hidden entity cannot be null");
+        if (!handle.isOnline()) return false;
+        if (!canSee(other)) return false;
+        if (unlistedEntities.add(other.getUniqueId())) {
+            sendListed(other, false);
+            return true;
+        }
+        return false;
+    }
+
+    @Override public boolean isListed(Player other) { return !unlistedEntities.contains(other.getUniqueId()); }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> T getClientOption(com.destroystokyo.paper.ClientOption<T> type) {
+        Object value;
+        if (com.destroystokyo.paper.ClientOption.SKIN_PARTS == type) value = new com.destroystokyo.paper.PaperSkinParts(handle.skinParts());
+        else if (com.destroystokyo.paper.ClientOption.CHAT_COLORS_ENABLED == type) value = handle.chatColorsEnabled();
+        else if (com.destroystokyo.paper.ClientOption.CHAT_VISIBILITY == type) value = com.destroystokyo.paper.ClientOption.ChatVisibility.valueOf(handle.chatVisibility());
+        else if (com.destroystokyo.paper.ClientOption.LOCALE == type) value = getLocale();
+        else if (com.destroystokyo.paper.ClientOption.MAIN_HAND == type) value = getMainHand();
+        else if (com.destroystokyo.paper.ClientOption.VIEW_DISTANCE == type) value = getClientViewDistance();
+        else if (com.destroystokyo.paper.ClientOption.ALLOW_SERVER_LISTINGS == type) value = isAllowingServerListings();
+        else if (com.destroystokyo.paper.ClientOption.TEXT_FILTERING_ENABLED == type) value = handle.textFilteringEnabled();
+        else throw new RuntimeException("Unknown settings type");
+        return type.getType().cast(value);
+    }
+
+    @Override public java.net.InetSocketAddress getHAProxyAddress() { return handle.isOnline() ? handle.haProxyAddress() : null; }
+
+    @Override
+    public void chat(String msg) {
+        com.google.common.base.Preconditions.checkArgument(msg != null, "msg");
+        handle.chat(msg);
+    }
+
     @Override
     public boolean performCommand(String command) { return handle.performCommand(command); }
 
