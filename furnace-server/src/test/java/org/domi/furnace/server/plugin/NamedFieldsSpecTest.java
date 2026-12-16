@@ -13,13 +13,14 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 필드 리다이렉트 {@code => bound}(2026-12-16): 호환 명세의 bound 줄마다 서버 길찾기·제어 클래스에 같은 이름·같은 원시형 필드가 있고, 쓰기 줄이면 final 이 아니다.
+ * 필드 리다이렉트 {@code => bound}(2026-12-16): 호환 명세의 bound 줄마다 서버 길찾기·제어 클래스에 같은 이름·같은 원시형(또는 열거형) 필드가 있고, 쓰기 줄이면 final 이 아니다.
  * 묶인 보기가 부르는 {@link NamedFields} 가 그 자리에서 던지지 않는지 서버만으로 본다(전체 껍데기 시험은 몇 줄만 돌려 본다).
  */
 class NamedFieldsSpecTest {
 
     private static final List<String> SERVER_PACKAGES = List.of(
-            "org.domi.furnace.server.entity.ai.control.", "org.domi.furnace.server.entity.ai.navigation.");
+            "org.domi.furnace.server.entity.ai.control.", "org.domi.furnace.server.entity.ai.navigation.",
+            "org.domi.furnace.server.entity.ai.behavior.");
 
     private static final Map<Character, Class<?>> PRIMS = Map.of('Z', boolean.class, 'B', byte.class, 'C', char.class, 'S', short.class,
             'I', int.class, 'J', long.class, 'F', float.class, 'D', double.class);
@@ -61,7 +62,10 @@ class NamedFieldsSpecTest {
                         problems.add(where + " — 서버 " + server.getName() + " 에 필드가 없다");
                         continue;
                     }
-                    if (desc.length() != 1 || PRIMS.get(desc.charAt(0)) != fld.getType()) problems.add(where + " — 형식 " + desc + " != 서버 " + fld.getType());
+                    // 원시형은 같은 형식, 열거형(L…;)은 서버도 열거형이고 상수 이름이 바닐라와 같다(바닐라 상수는 명세 ref 줄 — 여기선 서버 쪽만 본다)
+                    boolean ok = desc.length() == 1 ? PRIMS.get(desc.charAt(0)) == fld.getType()
+                            : desc.startsWith("L") && fld.getType().isEnum() && enumSimple(desc).equals(fld.getType().getSimpleName());
+                    if (!ok) problems.add(where + " — 형식 " + desc + " != 서버 " + fld.getType());
                     boolean write = List.of(rhs).contains("write");
                     if (write && java.lang.reflect.Modifier.isFinal(fld.getModifiers())) problems.add(where + " — 쓰기 줄인데 서버 필드가 final");
                     if (!NamedFields.resolvable(server, simple + "#" + name)) problems.add(where + " — NamedFields 가 못 푼다");
@@ -70,6 +74,12 @@ class NamedFieldsSpecTest {
         }
         assertTrue(lines > 0, "bound 줄이 하나도 없다");
         assertEquals(List.of(), problems);
+    }
+
+    /** {@code Lnet/…/Behavior$Status;} → {@code Status}. */
+    private static String enumSimple(String desc) {
+        String n = desc.substring(1, desc.length() - 1);
+        return n.substring(Math.max(n.lastIndexOf('/'), n.lastIndexOf('$')) + 1);
     }
 
     private static Class<?> serverClass(String simple) {

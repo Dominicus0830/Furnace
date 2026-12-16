@@ -17,4 +17,10 @@ public interface NmsBoundView {
 
     /** {@link #furnaceBoundField} 의 쓰기(값은 필드 형식의 상자 꼴). */
     void furnaceSetBoundField(String key, Object value);
+
+    /**
+     * 명세 {@code -> @bound} 메서드(껍데기 몸통 앞 머리, {@link NmsBoundCalls}): 서버 객체가 그 메서드를 돌린다. key {@code 단순클래스이름#메서드}, 인자는 상자 꼴,
+     * 돌려줌도 상자 꼴(void 면 null). 그런 메서드가 없는 보기는 부를 일이 없다.
+     */
+    default Object furnaceBoundCall(String key, Object[] args) { throw new UnsupportedOperationException(key); }
 }

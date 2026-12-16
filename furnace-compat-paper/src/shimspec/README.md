@@ -174,6 +174,9 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
 - 대상 낱말 `bound`(2026-12-16, `ref` 줄 전용): "묶였으면 서버, 아니면 자기 필드". 몹이 돌려준 보기(`NmsBoundView` — 길찾기 `NmsLinkedNavigation`, 제어 `NmsLinkedControls`)면
   서버 객체의 같은 이름 원시형 필드(서버 `NamedFields`), 플러그인이 `new` 로 만든 것이면 전체 껍데기의 진짜 필드(`NmsBoundFields`). 틀은 필드를 내지 않고, 몸통 복사는
   선언 클래스 자신의 생성자 `PUTFIELD` 만 그대로 둔다(Paper 생성자 몸통이 살아 있게). 설계 `docs/compat/bound-mob-ai-views-2026-12-16.md`, 시험 서버 `NamedFieldsSpecTest`·전체 껍데기 `MobControlShimTest`.
+- 메서드 줄 `-> @bound`(2026-12-16, `ref` 줄 전용): 전체 껍데기 빌드(`BoundCalls`)가 그 몸통 앞에 "묶인 보기면 서버로"(`NmsBoundCalls`) 머리를 붙인다.
+  바닐라에서 final 이라 보기 하위 클래스가 덮을 수 없는 메서드용(행동의 `tryStart` 등). 묶인 보기는 손 하위 클래스(`NmsBoundView`) 또는 생성자 없이 만든 바닐라 객체를
+  `NmsBoundCalls.bind` 로 등록한 것. `bound` 필드는 공개 열거형도 된다(상수 이름으로 오감). 색인 `META-INF/furnace/bound-calls.tsv`.
 - 거울 바로 읽기 금지(검토 9): 호환 계층 자신(`ShimSpecBuildTest.compatCodeNeverTouchesRedirectMirrors`)과 껍데기 jar(`generateFullShells` — `RedirectFieldChecks`)의
   바이트코드가 거울을 `GETFIELD`·`PUTFIELD`·핸들로 만지면 빌드가 멈춘다. 손 shim 은 거울을 직접 선언해야 한다(`ShimSpecBuildTest` 가 모양을 본다).
 - 한계: `Unsafe.objectFieldOffset` 은 거울을 본다(`libraries:` 라이브러리 클래스는 서버가 같은 변환기를 거치므로 걸개가 붙는다). 람다·메서드 참조로 넘긴 `Field::getInt` 핸들은 걸개가 닿지 않는다.

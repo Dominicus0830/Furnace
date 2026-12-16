@@ -27,7 +27,7 @@ public class FlyingMoveControl extends MoveControl {
                 mob.setZza(0.0F);
                 return;
             }
-            float target = (float) (Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F;
+            float target = (float) (Mth.atan2(dz, dx) * 57.2957763671875) - 90.0F;
             mob.setYRot(rotlerp(mob.yRot(), target, 90.0F));
             float speed;
             if (mob.onGround()) speed = (float) (speedModifier * mob.attributeValue(Attribute.MOVEMENT_SPEED));
@@ -35,7 +35,7 @@ public class FlyingMoveControl extends MoveControl {
             mob.setSpeed(speed);
             double h = Math.sqrt(dx * dx + dz * dz);
             if (Math.abs(dy) > 1.0E-5F || Math.abs(h) > 1.0E-5F) {
-                float xr = (float) (-(Mth.atan2(dy, h) * 180.0F / (float) Math.PI));
+                float xr = (float) (-(Mth.atan2(dy, h) * 57.2957763671875));
                 mob.setXRot(rotlerp(mob.xRot(), xr, maxTurn));
                 mob.setYya(dy > 0.0 ? speed : -speed);
             }

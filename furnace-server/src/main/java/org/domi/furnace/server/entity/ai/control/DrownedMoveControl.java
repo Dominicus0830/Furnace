@@ -25,7 +25,7 @@ public class DrownedMoveControl extends MoveControl {
             double dx = wantedX - drowned.x(), dy = wantedY - drowned.y(), dz = wantedZ - drowned.z();
             double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
             dy /= len;
-            float yaw = (float) (Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F;
+            float yaw = (float) (Mth.atan2(dz, dx) * 57.2957763671875) - 90.0F;
             drowned.setYRot(rotlerp(drowned.yRot(), yaw, 90.0F));
             drowned.setYBodyRot(drowned.yRot());
             float speed = (float) (speedModifier * drowned.attributeValue(Attribute.MOVEMENT_SPEED));

@@ -268,6 +268,11 @@ final class ShimSpec {
             return new Member(name, desc, Body.VALUE, expr, null, file, no);
         }
         if (!rest.startsWith("->")) throw err(file, no, "after the name write -> target, = value, or nothing: " + t);
+        // 묶인 보기 메서드(2026-12-16, ref 줄): 묶였으면 서버로, 아니면 Paper 몸통 — 몸통은 껍데기가 갖고 생성기는 머리만 붙인다(BoundCalls)
+        if (rest.substring(2).strip().equals(BOUND_CALL)) {
+            if (desc == null || !desc.startsWith("(") || name.equals("<init>") || name.equals("<clinit>")) throw err(file, no, "-> @bound is for instance methods with a descriptor: " + t);
+            return new Member(name, desc, Body.DECLARE, BOUND_CALL, null, file, no);
+        }
         String[] w = rest.substring(2).strip().split("\\s+");
         String target = w[0];
         Kind kind = null;
@@ -351,6 +356,11 @@ final class ShimSpec {
     static final String BOUND_FIELD = "bound";
 
     static boolean isBoundField(String target) { return target.equals(BOUND_FIELD); }
+
+    /** 메서드 줄 {@code -> @bound}: 묶인 보기면 서버로 가는 머리를 껍데기 몸통 앞에 붙인다(ref 줄 전용, 설계 docs/compat/bound-mob-ai-views-2026-12-16.md 3장). */
+    static final String BOUND_CALL = "@bound";
+
+    static boolean isBoundCall(Member m) { return m.body() == Body.DECLARE && BOUND_CALL.equals(m.target()); }
 
     /** 서버 필드 열쇠의 클래스 이름: 별칭이 있으면 그것, 아니면 바닐라 단순 이름. */
     static String serverClassName(String target, String nmsSimple) {

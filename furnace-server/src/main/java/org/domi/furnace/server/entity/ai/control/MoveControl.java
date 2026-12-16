@@ -73,7 +73,7 @@ public class MoveControl {
                 mob.setZza(0.0F);
                 return;
             }
-            float target = (float) (Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F;
+            float target = (float) (Mth.atan2(dz, dx) * 57.2957763671875) - 90.0F;
             mob.setYRot(rotlerp(mob.yRot(), target, 90.0F));
             mob.setSpeed((float) (speedModifier * mob.attributeValue(Attribute.MOVEMENT_SPEED)));
             Pos pos = mob.blockPosition();

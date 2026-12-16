@@ -3527,7 +3527,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
                             b.doStop(mob.level(), mob, o.gameTime());
                             yield null;
                         }
+                        case DEBUG_STRING -> b.debugString();
                     };
+                }
+                case ChunkInternals.BrainEdit.GetServerBehaviorField g -> { return NamedFields.read(g.token(), g.key()); }
+                case ChunkInternals.BrainEdit.SetServerBehaviorField f -> {
+                    NamedFields.write(f.token(), f.key(), f.value());
+                    return null;
                 }
                 case ChunkInternals.BrainEdit.Tick t -> {
                     brain.tick(mob.level(), mob);

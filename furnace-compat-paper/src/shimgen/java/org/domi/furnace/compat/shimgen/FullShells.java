@@ -209,6 +209,8 @@ public final class FullShells {
         // Paper 추상 되돌리기(12-06): 닿지 않음이 증명된 던지는 몸통을 Paper 처럼 추상 선언으로
         abstracts = AbstractRestore.apply(this, classes);
         System.out.println("[full-shells] " + abstracts.summary());
+        // 묶인 보기 메서드(2026-12-16): 몸통(복사든 던지는 것이든) 앞에 "묶였으면 서버로" 머리
+        System.out.println("[full-shells] " + BoundCalls.apply(classes, existing.boundCalls()));
         return merge;
     }
 
@@ -1154,6 +1156,8 @@ public final class FullShells {
          */
         private final Set<String> refs = new TreeSet<>();
         private final List<RedirectFieldChecks.Redirect> redirects = new ArrayList<>();
+        /** 묶인 보기 메서드(명세 {@code -> @bound}, 호환 클래스 폴더의 {@code META-INF/furnace/bound-calls.tsv}): "클래스\t이름\t서술자". */
+        private final List<String> boundCalls = new ArrayList<>();
 
         /** roots: 호환 계층 클래스 폴더·jar. 폴더 안의 jar 는 라이브러리로 본다(work/libs). */
         Existing(List<Path> roots) throws IOException {
@@ -1192,11 +1196,16 @@ public final class FullShells {
             if (Files.isDirectory(root)) {
                 Path p = root.resolve(ShimGenerator.FIELD_REDIRECTS_INDEX);
                 if (Files.isRegularFile(p)) redirects.addAll(RedirectFieldChecks.parse(Files.readString(p, StandardCharsets.UTF_8)));
+                Path bc = root.resolve(ShimGenerator.BOUND_CALLS_INDEX);
+                if (Files.isRegularFile(bc)) for (String l : Files.readAllLines(bc, StandardCharsets.UTF_8)) if (!l.isBlank()) boundCalls.add(l.strip());
             }
         }
 
         /** 껍데기 참조 틀 클래스(내부 이름). */
         Set<String> refs() { return java.util.Collections.unmodifiableSet(refs); }
+
+        /** 묶인 보기 메서드 색인. */
+        List<String> boundCalls() { return List.copyOf(boundCalls); }
 
         /** 필드 리다이렉트 색인(호환 클래스 폴더의 {@code META-INF/furnace/field-redirects.tsv}) — 거울 바로 읽기 검사용. */
         List<RedirectFieldChecks.Redirect> redirects() { return List.copyOf(redirects); }

@@ -920,8 +920,24 @@ R	net/minecraft/world/entity/ai/attributes/AttributeModifier	amount	D	-
 R	net/minecraft/world/entity/ai/attributes/AttributeModifier	operation	Lnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;	-
 C	net/minecraft/world/entity/ai/attributes/Attributes	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/attributes/RangedAttribute	33	net/minecraft/world/entity/ai/attributes/Attribute	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/entity/ai/behavior/AnimalMakeLove	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/animal/Animal;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/AnimalMakeLove
+F	net/minecraft/world/entity/ai/behavior/AnimalMakeLove	closeEnoughDistance	I	18	-
+F	net/minecraft/world/entity/ai/behavior/AnimalMakeLove	spawnChildAtTime	J	2	-
+F	net/minecraft/world/entity/ai/behavior/AnimalMakeLove	speedModifier	F	18	-
+C	net/minecraft/world/entity/ai/behavior/AnimalPanic	33	net/minecraft/world/entity/ai/behavior/Behavior	-	<E:Lnet/minecraft/world/entity/PathfinderMob;>Lnet/minecraft/world/entity/ai/behavior/Behavior<TE;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/AnimalPanic
+F	net/minecraft/world/entity/ai/behavior/AnimalPanic	speedMultiplier	F	18	-
 C	net/minecraft/world/entity/ai/behavior/Behavior	1057	java/lang/Object	net/minecraft/world/entity/ai/behavior/BehaviorControl	<E:Lnet/minecraft/world/entity/LivingEntity;>Ljava/lang/Object;Lnet/minecraft/world/entity/ai/behavior/BehaviorControl<TE;>;	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/behavior/Behavior
+F	net/minecraft/world/entity/ai/behavior/Behavior	maxDuration	I	18	-
+F	net/minecraft/world/entity/ai/behavior/Behavior	minDuration	I	18	-
+F	net/minecraft/world/entity/ai/behavior/Behavior	status	Lnet/minecraft/world/entity/ai/behavior/Behavior$Status;	2	-
+M	net/minecraft/world/entity/ai/behavior/Behavior	debugString	()Ljava/lang/String;	1	-
+M	net/minecraft/world/entity/ai/behavior/Behavior	doStop	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)V	17	(Lnet/minecraft/server/level/ServerLevel;TE;J)V
+M	net/minecraft/world/entity/ai/behavior/Behavior	getStatus	()Lnet/minecraft/world/entity/ai/behavior/Behavior$Status;	1	-
+M	net/minecraft/world/entity/ai/behavior/Behavior	tickOrStop	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)V	17	(Lnet/minecraft/server/level/ServerLevel;TE;J)V
+M	net/minecraft/world/entity/ai/behavior/Behavior	tryStart	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)Z	17	(Lnet/minecraft/server/level/ServerLevel;TE;J)Z
 C	net/minecraft/world/entity/ai/behavior/Behavior$Status	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/ai/behavior/Behavior$Status;>;	16409	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/behavior/Behavior$Status
 E	net/minecraft/world/entity/ai/behavior/Behavior$Status	2
@@ -938,14 +954,137 @@ C	net/minecraft/world/entity/ai/behavior/BlockPosTracker	33	java/lang/Object	net
 Q	net/minecraft/world/entity/ai/behavior/BlockPosTracker
 M	net/minecraft/world/entity/ai/behavior/BlockPosTracker	<init>	(Lnet/minecraft/core/BlockPos;)V	1	-
 M	net/minecraft/world/entity/ai/behavior/BlockPosTracker	<init>	(Lnet/minecraft/world/phys/Vec3;)V	1	-
+C	net/minecraft/world/entity/ai/behavior/CelebrateVillagersSurvivedRaid	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/npc/Villager;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/CelebrateVillagersSurvivedRaid
+C	net/minecraft/world/entity/ai/behavior/CountDownCooldownTicks	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/LivingEntity;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/CountDownCooldownTicks
+C	net/minecraft/world/entity/ai/behavior/Croak	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/animal/frog/Frog;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/Croak
+F	net/minecraft/world/entity/ai/behavior/Croak	croakCounter	I	2	-
+C	net/minecraft/world/entity/ai/behavior/CrossbowAttack	33	net/minecraft/world/entity/ai/behavior/Behavior	-	<E:Lnet/minecraft/world/entity/Mob;:Lnet/minecraft/world/entity/monster/CrossbowAttackMob;T:Lnet/minecraft/world/entity/LivingEntity;>Lnet/minecraft/world/entity/ai/behavior/Behavior<TE;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/CrossbowAttack
+F	net/minecraft/world/entity/ai/behavior/CrossbowAttack	attackDelay	I	2	-
+C	net/minecraft/world/entity/ai/behavior/DoNothing	33	java/lang/Object	net/minecraft/world/entity/ai/behavior/BehaviorControl	Ljava/lang/Object;Lnet/minecraft/world/entity/ai/behavior/BehaviorControl<Lnet/minecraft/world/entity/LivingEntity;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/DoNothing
+F	net/minecraft/world/entity/ai/behavior/DoNothing	endTimestamp	J	2	-
+F	net/minecraft/world/entity/ai/behavior/DoNothing	maxDuration	I	18	-
+F	net/minecraft/world/entity/ai/behavior/DoNothing	minDuration	I	18	-
+F	net/minecraft/world/entity/ai/behavior/DoNothing	status	Lnet/minecraft/world/entity/ai/behavior/Behavior$Status;	2	-
+M	net/minecraft/world/entity/ai/behavior/DoNothing	debugString	()Ljava/lang/String;	1	-
+M	net/minecraft/world/entity/ai/behavior/DoNothing	doStop	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)V	17	-
+M	net/minecraft/world/entity/ai/behavior/DoNothing	getStatus	()Lnet/minecraft/world/entity/ai/behavior/Behavior$Status;	1	-
+M	net/minecraft/world/entity/ai/behavior/DoNothing	tickOrStop	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)V	17	-
+M	net/minecraft/world/entity/ai/behavior/DoNothing	tryStart	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)Z	17	-
 C	net/minecraft/world/entity/ai/behavior/EntityTracker	33	java/lang/Object	net/minecraft/world/entity/ai/behavior/PositionTracker	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/behavior/EntityTracker
 M	net/minecraft/world/entity/ai/behavior/EntityTracker	<init>	(Lnet/minecraft/world/entity/Entity;Z)V	1	-
 M	net/minecraft/world/entity/ai/behavior/EntityTracker	getEntity	()Lnet/minecraft/world/entity/Entity;	1	-
+C	net/minecraft/world/entity/ai/behavior/FollowTemptation	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/PathfinderMob;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/FollowTemptation
+C	net/minecraft/world/entity/ai/behavior/GateBehavior	33	java/lang/Object	net/minecraft/world/entity/ai/behavior/BehaviorControl	<E:Lnet/minecraft/world/entity/LivingEntity;>Ljava/lang/Object;Lnet/minecraft/world/entity/ai/behavior/BehaviorControl<TE;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/GateBehavior
+F	net/minecraft/world/entity/ai/behavior/GateBehavior	orderPolicy	Lnet/minecraft/world/entity/ai/behavior/GateBehavior$OrderPolicy;	18	-
+F	net/minecraft/world/entity/ai/behavior/GateBehavior	runningPolicy	Lnet/minecraft/world/entity/ai/behavior/GateBehavior$RunningPolicy;	18	-
+F	net/minecraft/world/entity/ai/behavior/GateBehavior	status	Lnet/minecraft/world/entity/ai/behavior/Behavior$Status;	2	-
+M	net/minecraft/world/entity/ai/behavior/GateBehavior	debugString	()Ljava/lang/String;	1	-
+M	net/minecraft/world/entity/ai/behavior/GateBehavior	doStop	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)V	17	(Lnet/minecraft/server/level/ServerLevel;TE;J)V
+M	net/minecraft/world/entity/ai/behavior/GateBehavior	getStatus	()Lnet/minecraft/world/entity/ai/behavior/Behavior$Status;	1	-
+M	net/minecraft/world/entity/ai/behavior/GateBehavior	tickOrStop	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)V	17	(Lnet/minecraft/server/level/ServerLevel;TE;J)V
+M	net/minecraft/world/entity/ai/behavior/GateBehavior	tryStart	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)Z	17	(Lnet/minecraft/server/level/ServerLevel;TE;J)Z
+C	net/minecraft/world/entity/ai/behavior/GateBehavior$OrderPolicy	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/ai/behavior/GateBehavior$OrderPolicy;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/GateBehavior$OrderPolicy
+E	net/minecraft/world/entity/ai/behavior/GateBehavior$OrderPolicy	2
+C	net/minecraft/world/entity/ai/behavior/GateBehavior$RunningPolicy	17441	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/ai/behavior/GateBehavior$RunningPolicy;>;	17417	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/GateBehavior$RunningPolicy
+E	net/minecraft/world/entity/ai/behavior/GateBehavior$RunningPolicy	2
+C	net/minecraft/world/entity/ai/behavior/GiveGiftToHero	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/npc/Villager;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/GiveGiftToHero
+F	net/minecraft/world/entity/ai/behavior/GiveGiftToHero	giftGivenDuringThisRun	Z	2	-
+F	net/minecraft/world/entity/ai/behavior/GiveGiftToHero	timeSinceStart	J	2	-
+F	net/minecraft/world/entity/ai/behavior/GiveGiftToHero	timeUntilNextGift	I	2	-
+C	net/minecraft/world/entity/ai/behavior/GoAndGiveItemsToTarget	33	net/minecraft/world/entity/ai/behavior/Behavior	-	<E:Lnet/minecraft/world/entity/LivingEntity;:Lnet/minecraft/world/entity/npc/InventoryCarrier;>Lnet/minecraft/world/entity/ai/behavior/Behavior<TE;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/GoAndGiveItemsToTarget
+F	net/minecraft/world/entity/ai/behavior/GoAndGiveItemsToTarget	speedModifier	F	18	-
+C	net/minecraft/world/entity/ai/behavior/GoToPotentialJobSite	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/npc/Villager;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/GoToPotentialJobSite
+F	net/minecraft/world/entity/ai/behavior/GoToPotentialJobSite	speedModifier	F	16	-
+C	net/minecraft/world/entity/ai/behavior/HarvestFarmland	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/npc/Villager;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/HarvestFarmland
+F	net/minecraft/world/entity/ai/behavior/HarvestFarmland	nextOkStartTime	J	2	-
+F	net/minecraft/world/entity/ai/behavior/HarvestFarmland	timeWorkedSoFar	I	2	-
+C	net/minecraft/world/entity/ai/behavior/JumpOnBed	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/Mob;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/JumpOnBed
+F	net/minecraft/world/entity/ai/behavior/JumpOnBed	remainingCooldownUntilNextJump	I	2	-
+F	net/minecraft/world/entity/ai/behavior/JumpOnBed	remainingJumps	I	2	-
+F	net/minecraft/world/entity/ai/behavior/JumpOnBed	remainingTimeToReachBed	I	2	-
+F	net/minecraft/world/entity/ai/behavior/JumpOnBed	speedModifier	F	18	-
+C	net/minecraft/world/entity/ai/behavior/LongJumpMidJump	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/Mob;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/LongJumpMidJump
+C	net/minecraft/world/entity/ai/behavior/LongJumpToPreferredBlock	33	net/minecraft/world/entity/ai/behavior/LongJumpToRandomPos	-	<E:Lnet/minecraft/world/entity/Mob;>Lnet/minecraft/world/entity/ai/behavior/LongJumpToRandomPos<TE;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/LongJumpToPreferredBlock
+F	net/minecraft/world/entity/ai/behavior/LongJumpToPreferredBlock	currentlyWantingPreferredOnes	Z	2	-
+F	net/minecraft/world/entity/ai/behavior/LongJumpToPreferredBlock	preferredBlocksChance	F	18	-
+C	net/minecraft/world/entity/ai/behavior/LongJumpToRandomPos	33	net/minecraft/world/entity/ai/behavior/Behavior	-	<E:Lnet/minecraft/world/entity/Mob;>Lnet/minecraft/world/entity/ai/behavior/Behavior<TE;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/LongJumpToRandomPos
+F	net/minecraft/world/entity/ai/behavior/LongJumpToRandomPos	findJumpTries	I	4	-
+F	net/minecraft/world/entity/ai/behavior/LongJumpToRandomPos	maxLongJumpHeight	I	20	-
+F	net/minecraft/world/entity/ai/behavior/LongJumpToRandomPos	maxLongJumpWidth	I	20	-
+F	net/minecraft/world/entity/ai/behavior/LongJumpToRandomPos	prepareJumpStart	J	4	-
+C	net/minecraft/world/entity/ai/behavior/LookAndFollowTradingPlayerSink	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/npc/Villager;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/LookAndFollowTradingPlayerSink
+F	net/minecraft/world/entity/ai/behavior/LookAndFollowTradingPlayerSink	speedModifier	F	18	-
+C	net/minecraft/world/entity/ai/behavior/LookAtTargetSink	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/Mob;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/LookAtTargetSink
+C	net/minecraft/world/entity/ai/behavior/MoveToTargetSink	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/Mob;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/MoveToTargetSink
+F	net/minecraft/world/entity/ai/behavior/MoveToTargetSink	remainingCooldown	I	2	-
+F	net/minecraft/world/entity/ai/behavior/MoveToTargetSink	speedModifier	F	2	-
 C	net/minecraft/world/entity/ai/behavior/PositionTracker	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/behavior/PositionTracker
 M	net/minecraft/world/entity/ai/behavior/PositionTracker	currentBlockPosition	()Lnet/minecraft/core/BlockPos;	1025	-
 M	net/minecraft/world/entity/ai/behavior/PositionTracker	currentPosition	()Lnet/minecraft/world/phys/Vec3;	1025	-
+C	net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget	33	net/minecraft/world/entity/ai/behavior/Behavior	-	<E:Lnet/minecraft/world/entity/PathfinderMob;>Lnet/minecraft/world/entity/ai/behavior/Behavior<TE;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget
+F	net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget	maxRamDistance	I	18	-
+F	net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget	minRamDistance	I	18	-
+F	net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget	ramPrepareTime	I	18	-
+F	net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget	walkSpeed	F	18	-
+C	net/minecraft/world/entity/ai/behavior/RamTarget	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/animal/goat/Goat;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/RamTarget
+F	net/minecraft/world/entity/ai/behavior/RamTarget	speed	F	18	-
+C	net/minecraft/world/entity/ai/behavior/RandomLookAround	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/Mob;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/RandomLookAround
+F	net/minecraft/world/entity/ai/behavior/RandomLookAround	maxYaw	F	18	-
+F	net/minecraft/world/entity/ai/behavior/RandomLookAround	minPitch	F	18	-
+F	net/minecraft/world/entity/ai/behavior/RandomLookAround	pitchRange	F	18	-
+C	net/minecraft/world/entity/ai/behavior/RunOne	33	net/minecraft/world/entity/ai/behavior/GateBehavior	-	<E:Lnet/minecraft/world/entity/LivingEntity;>Lnet/minecraft/world/entity/ai/behavior/GateBehavior<TE;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/RunOne
+C	net/minecraft/world/entity/ai/behavior/ShowTradesToPlayer	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/npc/Villager;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/ShowTradesToPlayer
+F	net/minecraft/world/entity/ai/behavior/ShowTradesToPlayer	cycleCounter	I	2	-
+F	net/minecraft/world/entity/ai/behavior/ShowTradesToPlayer	displayIndex	I	2	-
+F	net/minecraft/world/entity/ai/behavior/ShowTradesToPlayer	lookTime	I	2	-
+C	net/minecraft/world/entity/ai/behavior/SleepInBed	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/LivingEntity;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/SleepInBed
+F	net/minecraft/world/entity/ai/behavior/SleepInBed	nextOkStartTime	J	2	-
+C	net/minecraft/world/entity/ai/behavior/Swim	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/Mob;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/Swim
+F	net/minecraft/world/entity/ai/behavior/Swim	chance	F	18	-
+C	net/minecraft/world/entity/ai/behavior/TradeWithVillager	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/npc/Villager;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/TradeWithVillager
+C	net/minecraft/world/entity/ai/behavior/UseBonemeal	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/npc/Villager;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/UseBonemeal
+F	net/minecraft/world/entity/ai/behavior/UseBonemeal	lastBonemealingSession	J	2	-
+F	net/minecraft/world/entity/ai/behavior/UseBonemeal	nextWorkCycleTime	J	2	-
+F	net/minecraft/world/entity/ai/behavior/UseBonemeal	timeWorkedSoFar	I	2	-
+C	net/minecraft/world/entity/ai/behavior/VillagerMakeLove	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/npc/Villager;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/VillagerMakeLove
+F	net/minecraft/world/entity/ai/behavior/VillagerMakeLove	birthTimestamp	J	2	-
+C	net/minecraft/world/entity/ai/behavior/VillagerPanicTrigger	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/npc/Villager;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/VillagerPanicTrigger
+C	net/minecraft/world/entity/ai/behavior/WorkAtPoi	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/npc/Villager;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/behavior/WorkAtPoi
+F	net/minecraft/world/entity/ai/behavior/WorkAtPoi	lastCheck	J	2	-
 C	net/minecraft/world/entity/ai/control/BodyRotationControl	33	java/lang/Object	net/minecraft/world/entity/ai/control/Control	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/control/BodyRotationControl
 F	net/minecraft/world/entity/ai/control/BodyRotationControl	headStableTime	I	2	-
@@ -1586,6 +1725,8 @@ F	net/minecraft/world/entity/animal/armadillo/Armadillo	scuteTime	I	2	-
 M	net/minecraft/world/entity/animal/armadillo/Armadillo	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Animal;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/axolotl/Axolotl	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/LerpingModel,net/minecraft/world/entity/VariantHolder,net/minecraft/world/entity/animal/Bucketable	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/animal/axolotl/Axolotl	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/axolotl/Axolotl;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/animal/axolotl/PlayDead	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/animal/axolotl/Axolotl;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/animal/axolotl/PlayDead
 C	net/minecraft/world/entity/animal/camel/Camel	33	net/minecraft/world/entity/animal/horse/AbstractHorse	net/minecraft/world/entity/PlayerRideableJumping,net/minecraft/world/entity/Saddleable	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/camel/Camel	DASH	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
 F	net/minecraft/world/entity/animal/camel/Camel	LAST_POSE_CHANGE_TICK	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Long;>;
@@ -1596,6 +1737,10 @@ M	net/minecraft/world/entity/animal/camel/Camel	standUp	()V	1	-
 M	net/minecraft/world/entity/animal/camel/Camel	standUpInstantly	()V	1	-
 C	net/minecraft/world/entity/animal/frog/Frog	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/VariantHolder	Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/VariantHolder<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/animal/FrogVariant;>;>;	-	paper-server-1.21.1
 M	net/minecraft/world/entity/animal/frog/Frog	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Animal;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/animal/frog/ShootTongue	33	net/minecraft/world/entity/ai/behavior/Behavior	-	Lnet/minecraft/world/entity/ai/behavior/Behavior<Lnet/minecraft/world/entity/animal/frog/Frog;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/animal/frog/ShootTongue
+F	net/minecraft/world/entity/animal/frog/ShootTongue	calculatePathCounter	I	2	-
+F	net/minecraft/world/entity/animal/frog/ShootTongue	eatAnimationTimer	I	2	-
 C	net/minecraft/world/entity/animal/frog/Tadpole	33	net/minecraft/world/entity/animal/AbstractFish	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/frog/Tadpole	age	I	1	-
 M	net/minecraft/world/entity/animal/frog/Tadpole	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/AbstractFish;>;Lnet/minecraft/world/level/Level;)V
