@@ -200,7 +200,12 @@ public final class FullShells {
         }
         // 몸통 복사(12-05 완화): 껍데기·합치기가 끝난 세계에서 Paper 몸통으로 채울 수 있는 던지는 메서드를 채운다(설정 없으면 안 함)
         copies = BodyCopies.apply(this, classes);
-        if (copies != null) System.out.println("[full-shells] " + copies.summary());
+        if (copies != null) {
+            System.out.println("[full-shells] " + copies.summary());
+            System.out.println("[full-shells] " + copies.ctorFillSummary());
+            // 생성자 필드 채우기로 손 shim 에 생긴 필드는 "Paper 에 있으나 아직 없음" 색인에서 뺀다
+            if (merge != null) merge.instanceFields.removeIf(l -> copies.ctorFilledFields.contains(l.substring(0, l.lastIndexOf('\t'))));
+        }
         // Paper 추상 되돌리기(12-06): 닿지 않음이 증명된 던지는 몸통을 Paper 처럼 추상 선언으로
         abstracts = AbstractRestore.apply(this, classes);
         System.out.println("[full-shells] " + abstracts.summary());
