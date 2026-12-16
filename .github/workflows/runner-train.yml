@@ -2,8 +2,10 @@
 # 임시 브랜치에 합치고, 생성 파일(Craft 표·서명 기준선·shim 잠금)을 한 번만 다시 만들고, 관문을 한 번 돌려 통과하면 묶음 전체를 기준 브랜치에 올린다.
 # 실패하면 반으로 나눠 범인 PR 만 빼고 댓글을 단다. 줄이 빌 때까지 15분마다 돈다. 스크립트: tools/runner/train.sh(러너 사본 /work/gate/train.sh).
 name: runner-train
+# pull_request_target: 워크플로 파일을 PR 의 병합 ref 가 아니라 기준 브랜치에서 읽는다. pull_request 로는 병합 ref 가 이 파일이 생기기 전에
+# 만들어진 PR(대부분의 열린 PR)에서 라벨 이벤트가 아예 실행을 만들지 않았다(12-16, #910). 이 잡은 PR 코드를 체크아웃하지 않고 러너 스크립트만 부른다.
 on:
-  pull_request:
+  pull_request_target:
     types: [labeled]
   workflow_dispatch: {}
 permissions:
