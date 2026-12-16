@@ -1113,7 +1113,8 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var c = r.center();
         return new org.domi.furnace.api.world.RaidInfo(r.id(), world.dimension(), new BlockPos(c.x(), c.y(), c.z()), status, r.isStarted(), r.isActive(),
                 r.raidOmenLevel(), r.groupsSpawned(), r.numGroups() + (r.raidOmenLevel() > 1 ? 1 : 0), r.getTotalRaidersAlive(),
-                r.getHealthOfLivingRaiders(), r.raidCooldownTicks(), r.isBetweenWaves(), r.heroesOfTheVillage());
+                r.getHealthOfLivingRaiders(), r.raidCooldownTicks(), r.isBetweenWaves(), r.heroesOfTheVillage(), r.ticksActive(),
+                r.raiders().stream().map(org.domi.furnace.server.entity.Entity::uuid).toList());
     }
 
     @Override
@@ -1138,6 +1139,27 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public CompletableFuture<List<org.domi.furnace.api.world.RaidInfo>> allRaids() {
+        List<org.domi.furnace.api.world.RaidInfo> all = java.util.Collections.synchronizedList(new ArrayList<>());
+        List<CompletableFuture<Void>> fs = world.forEachRegion(r -> {
+            for (var raid : r.level().raids().all().values()) all.add(toApi(raid));
+        });
+        return RegionFuture.wrap(CompletableFuture.allOf(fs.toArray(new CompletableFuture[0])).thenApply(v -> {
+            List<org.domi.furnace.api.world.RaidInfo> out = new ArrayList<>(all);
+            out.sort(java.util.Comparator.comparingInt(org.domi.furnace.api.world.RaidInfo::id));
+            return out;
+        }));
+    }
+
+    @Override
+    public CompletableFuture<Optional<org.domi.furnace.api.world.RaidInfo>> raidNear(BlockPos pos, int radius) {
+        return onBlock(pos, (r, p) -> {
+            var raid = r.level().raids().getNearbyRaid(p, radius * radius);
+            return raid == null ? Optional.<org.domi.furnace.api.world.RaidInfo>empty() : Optional.of(toApi(raid));
+        }, Optional.empty());
+    }
+
+    @Override
     public CompletableFuture<Boolean> stopRaid(int id) {
         java.util.concurrent.atomic.AtomicBoolean found = new java.util.concurrent.atomic.AtomicBoolean();
         List<CompletableFuture<Void>> fs = world.forEachRegion(r -> {
@@ -1148,6 +1170,40 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             }
         });
         return RegionFuture.wrap(CompletableFuture.allOf(fs.toArray(new CompletableFuture[0])).thenApply(v -> found.get()));
+    }
+
+    @Override
+    public boolean editRaidNow(BlockPos center, int id, java.util.function.Consumer<org.domi.furnace.api.world.RaidAccess> edit) {
+        java.util.Objects.requireNonNull(edit, "edit");
+        var level = ownedLevelAt(center, "editRaidNow(" + center + ")");
+        var raid = level == null ? null : level.raids().get(id);
+        if (raid == null) return false;
+        edit.accept(new RaidAccessImpl(raid, this::toApi));
+        return true;
+    }
+
+    @Override
+    public CompletableFuture<Boolean> editRaid(BlockPos center, int id, java.util.function.Consumer<org.domi.furnace.api.world.RaidAccess> edit) {
+        java.util.Objects.requireNonNull(edit, "edit");
+        CompletableFuture<Boolean> hinted = onBlock(center, (r, p) -> {
+            var raid = r.level().raids().get(id);
+            if (raid == null) return false;
+            edit.accept(new RaidAccessImpl(raid, this::toApi));
+            return true;
+        }, false);
+        // 중심이 옮겨 간 습격: 모든 region 에서 그 번호를 찾는다
+        return hinted.thenCompose(found -> {
+            if (found) return CompletableFuture.completedFuture(true);
+            java.util.concurrent.atomic.AtomicBoolean any = new java.util.concurrent.atomic.AtomicBoolean();
+            List<CompletableFuture<Void>> fs = world.forEachRegion(r -> {
+                var raid = r.level().raids().get(id);
+                if (raid != null) {
+                    edit.accept(new RaidAccessImpl(raid, this::toApi));
+                    any.set(true);
+                }
+            });
+            return RegionFuture.wrap(CompletableFuture.allOf(fs.toArray(new CompletableFuture[0])).thenApply(v -> any.get()));
+        });
     }
 
     // ------------------------------------------------------------------ 블록 엔티티 NBT(/data block 경로)

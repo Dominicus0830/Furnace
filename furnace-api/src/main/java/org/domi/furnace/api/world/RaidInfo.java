@@ -1,6 +1,7 @@
 // 습격 한 건의 관측 사본(읽기 전용). 잰 순간의 값이라 곧 낡을 수 있다. 아무 스레드에서 읽는다.
 package org.domi.furnace.api.world;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -17,12 +18,15 @@ import java.util.UUID;
  * @param preRaidTicks   다음 파도(첫 파도면 시작)까지 남은 대기 틱
  * @param betweenWaves   파도 사이 쉬는 중인가
  * @param heroes         마을의 영웅(이긴 뒤 효과를 받을 플레이어)
+ * @param activeTicks    습격이 진행된 틱 수(바닐라 Raid.ticksActive)
+ * @param raiders        살아 있는 습격자 엔티티 UUID(모든 파도)
  */
 public record RaidInfo(int id, String dimension, BlockPos center, RaidStatus status, boolean started, boolean active, int omenLevel,
                        int groupsSpawned, int totalWaves, int raidersAlive, float raidersHealth, int preRaidTicks, boolean betweenWaves,
-                       Set<UUID> heroes) {
+                       Set<UUID> heroes, long activeTicks, List<UUID> raiders) {
 
     public RaidInfo {
         heroes = Set.copyOf(heroes);
+        raiders = List.copyOf(raiders);
     }
 }

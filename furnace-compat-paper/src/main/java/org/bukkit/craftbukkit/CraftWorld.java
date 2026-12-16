@@ -454,6 +454,43 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public boolean isPiglinSafe() { return handle.isPiglinSafe(); }
     @Override
     public boolean hasRaids() { return handle.hasRaids(); }
+
+    // ---- 습격(Paper CraftWorld#getRaid·getRaids·locateNearestRaid) — 습격은 region 이 들고 있어 소유 스레드로 넘겨 기다린다(최대 10초)
+
+    private static <T> T awaitRaids(java.util.concurrent.CompletableFuture<T> f) {
+        try {
+            return f.isDone() ? f.join() : f.get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.CompletionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("raid lookup did not finish in time", e);
+        }
+    }
+
+    @Override
+    public org.bukkit.Raid getRaid(int id) {
+        for (var info : awaitRaids(handle.allRaids())) if (info.id() == id) return new CraftRaid(info);
+        return null;
+    }
+
+    @Override
+    public java.util.List<org.bukkit.Raid> getRaids() {
+        java.util.List<org.bukkit.Raid> out = new java.util.ArrayList<>();
+        for (var info : awaitRaids(handle.allRaids())) out.add(new CraftRaid(info));
+        return out;
+    }
+
+    @Override
+    public org.bukkit.Raid locateNearestRaid(org.bukkit.Location location, int radius) {
+        com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(radius >= 0, "Radius value cannot be negative");
+        var found = awaitRaids(handle.raidNear(new org.domi.furnace.api.world.BlockPos((int) Math.floor(location.getX()), (int) Math.floor(location.getY()),
+                (int) Math.floor(location.getZ())), radius));
+        return found.isPresent() ? new CraftRaid(found.get()) : null;
+    }
     @Override
     public double getCoordinateScale() { return handle.coordinateScale(); }
     @Override

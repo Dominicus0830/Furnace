@@ -447,9 +447,32 @@ public interface World {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("raidAt"));
     }
 
+    /** 멈췄거나 끝난 것까지 포함한(바닐라 Raids.raidMap 전부) 습격 전부, 번호 순. 중심 청크가 내려가 쉬는 습격은 빠진다. */
+    default CompletableFuture<java.util.List<RaidInfo>> allRaids() {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("allRaids"));
+    }
+
+    /** 그 칸에서 거리(칸) radius 안의 활성 습격 중 중심이 가장 가까운 것(바닐라 Raids.getNearbyRaid). 그 칸을 가진 region 의 습격만 본다. */
+    default CompletableFuture<Optional<RaidInfo>> raidNear(BlockPos pos, int radius) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("raidNear"));
+    }
+
     /** 그 번호의 습격을 멈춘다(바닐라 Raid.stop. 보스바가 사라지고 습격자는 남는다). 멈췄으면 true, 모르는 번호면 false. */
     default CompletableFuture<Boolean> stopRaid(int id) {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("stopRaid"));
+    }
+
+    /**
+     * 그 번호의 습격을 곧바로 읽고 고친다(Paper CraftRaid 가 쓴다). center 는 알고 있는 중심(그 청크를 가진 region 이 습격을 든다).
+     * 그 칸을 가진 region 스레드에서만(아니면 ThreadOwnershipException). 그 자리에 그 번호의 습격이 없으면 false. 접근 객체는 콜백 안에서만 쓴다.
+     */
+    default boolean editRaidNow(BlockPos center, int id, java.util.function.Consumer<RaidAccess> edit) {
+        throw new UnsupportedOperationException("editRaidNow");
+    }
+
+    /** {@link #editRaidNow} 를 그 칸을 가진 region 스레드에서 돌린다. center 에 없으면 모든 region 에서 그 번호를 찾는다. 없으면 false. */
+    default CompletableFuture<Boolean> editRaid(BlockPos center, int id, java.util.function.Consumer<RaidAccess> edit) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("editRaid"));
     }
 
     /** region 번호로(같은 차원 안에서 유일). 없거나 그새 합쳐져 사라졌으면 empty. */

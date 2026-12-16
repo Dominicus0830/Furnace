@@ -201,6 +201,15 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     boolean isRespawnAnchorWorks();
     boolean isPiglinSafe();
     boolean hasRaids();
+
+    /** Finds the nearest raid close to the given location (Paper locateNearestRaid). */
+    @org.jetbrains.annotations.Nullable Raid locateNearestRaid(@org.jetbrains.annotations.NotNull Location location, int radius);
+
+    /** Get a raid with the specific id from {@link Raid#getId} from this world. */
+    @org.jetbrains.annotations.Nullable Raid getRaid(int id);
+
+    /** Gets all raids that are going on over this world. */
+    @org.jetbrains.annotations.NotNull java.util.List<Raid> getRaids();
     double getCoordinateScale();
     int getLogicalHeight();
     boolean isFixedTime();
