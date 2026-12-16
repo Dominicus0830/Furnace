@@ -33,6 +33,19 @@ public sealed interface RecipeChoice {
         }
     }
 
+    /**
+     * 아이템 종류와 컴포넌트가 모두 같은 스택 중 하나(개수는 보지 않는다). Bukkit ExactChoice 에 해당한다.
+     * 클라이언트 레시피 북에는 같은 종류의 아이템으로 보인다.
+     */
+    record Exact(List<org.domi.furnace.api.item.ItemStack> stacks) implements RecipeChoice {
+        public Exact {
+            Objects.requireNonNull(stacks, "stacks");
+            if (stacks.isEmpty()) throw new IllegalArgumentException("the ingredient item list is empty");
+            stacks = List.copyOf(stacks);
+            for (var s : stacks) if (s.isEmpty()) throw new IllegalArgumentException("an exact choice cannot hold an empty stack");
+        }
+    }
+
     /** 비어 있는 재료(그 칸에는 아무것도 놓지 않는다). 대장장이 작업대 칸에만 쓴다. */
     RecipeChoice NONE = new Any(List.of());
 

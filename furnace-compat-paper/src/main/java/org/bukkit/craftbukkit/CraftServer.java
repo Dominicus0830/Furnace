@@ -1313,4 +1313,166 @@ public final class CraftServer implements Server {
                 org.bukkit.map.MapView.Scale.NORMAL.getValue(), icon.getKey().getKey());
         return org.domi.furnace.compat.paper.CompatItems.copyOf(stack);
     }
+
+    // ------------------------------------------------------------------ 레시피
+
+    private static org.domi.furnace.api.recipe.RecipeRegistry recipes() { return org.domi.furnace.compat.paper.Compat.furnace().recipes(); }
+
+    @Override
+    public void updateRecipes() { recipes().resend(); }
+
+    @Override
+    public boolean addRecipe(org.bukkit.inventory.Recipe recipe) { return addRecipe(recipe, true); }
+
+    @Override
+    public boolean addRecipe(org.bukkit.inventory.Recipe recipe, boolean resendRecipes) {
+        if (recipe == null) return false;
+        org.domi.furnace.api.recipe.Recipe converted = org.domi.furnace.compat.paper.CompatRecipes.toApi(recipe);   // 특수 레시피면 UnsupportedOperationException
+        org.bukkit.NamespacedKey key = org.domi.furnace.compat.paper.CompatRecipes.keyOf(recipe);
+        if (converted == null || key == null) return false;
+        var registry = recipes();
+        if (registry.get(key.toString()).isPresent()) throw new IllegalStateException("Duplicate recipe ignored with ID " + key);
+        registry.registerPermanent(key.toString(), converted);
+        return true;
+    }
+
+    @Override
+    public List<org.bukkit.inventory.Recipe> getRecipesFor(org.bukkit.inventory.ItemStack result) {
+        com.google.common.base.Preconditions.checkArgument(result != null, "ItemStack cannot be null");
+        List<org.bukkit.inventory.Recipe> out = new ArrayList<>();
+        var registry = recipes();
+        for (String key : registry.keys()) {
+            var r = registry.get(key);
+            if (r.isEmpty() || r.get() instanceof org.domi.furnace.api.recipe.Recipe.Special) continue;
+            org.bukkit.inventory.Recipe b = org.domi.furnace.compat.paper.CompatRecipes.toBukkit(key, r.get());
+            if (b != null && b.getResult().isSimilar(result)) out.add(b);
+        }
+        return out;
+    }
+
+    @Override
+    public org.bukkit.inventory.Recipe getRecipe(org.bukkit.NamespacedKey recipeKey) {
+        com.google.common.base.Preconditions.checkArgument(recipeKey != null, "recipeKey cannot be null");
+        return recipes().get(recipeKey.toString()).map(r -> org.domi.furnace.compat.paper.CompatRecipes.toBukkit(recipeKey.toString(), r)).orElse(null);
+    }
+
+    private static List<org.domi.furnace.api.item.ItemStack> matrix(org.bukkit.inventory.ItemStack[] craftingMatrix) {
+        com.google.common.base.Preconditions.checkArgument(craftingMatrix != null, "craftingMatrix cannot be null");
+        com.google.common.base.Preconditions.checkArgument(craftingMatrix.length <= 9, "Crafting matrix must not contain more than 9 items");
+        List<org.domi.furnace.api.item.ItemStack> out = new ArrayList<>(craftingMatrix.length);
+        for (org.bukkit.inventory.ItemStack s : craftingMatrix) out.add(org.domi.furnace.compat.paper.CompatItems.toFurnace(s));
+        return out;
+    }
+
+    @Override
+    public org.bukkit.inventory.Recipe getCraftingRecipe(org.bukkit.inventory.ItemStack[] craftingMatrix, World world) {
+        com.google.common.base.Preconditions.checkArgument(world != null, "world cannot be null");
+        return recipes().findCrafting(matrix(craftingMatrix))
+                .map(m -> org.domi.furnace.compat.paper.CompatRecipes.toBukkit(m.key(), m.recipe())).orElse(null);
+    }
+
+    @Override
+    public org.bukkit.inventory.ItemStack craftItem(org.bukkit.inventory.ItemStack[] craftingMatrix, World world, org.bukkit.entity.Player player) {
+        return craftItemResult(craftingMatrix, world, player).getResult();
+    }
+
+    @Override
+    public org.bukkit.inventory.ItemStack craftItem(org.bukkit.inventory.ItemStack[] craftingMatrix, World world) {
+        return craftItemResult(craftingMatrix, world).getResult();
+    }
+
+    @Override
+    public org.bukkit.inventory.ItemCraftResult craftItemResult(org.bukkit.inventory.ItemStack[] craftingMatrix, World world, org.bukkit.entity.Player player) {
+        com.google.common.base.Preconditions.checkArgument(player != null, "player cannot be null");
+        return craftItemResult(craftingMatrix, world);
+    }
+
+    @Override
+    public org.bukkit.inventory.ItemCraftResult craftItemResult(org.bukkit.inventory.ItemStack[] craftingMatrix, World world) {
+        com.google.common.base.Preconditions.checkArgument(world != null, "world cannot be null");
+        var found = recipes().findCrafting(matrix(craftingMatrix));
+        org.bukkit.inventory.ItemStack[] resulting = new org.bukkit.inventory.ItemStack[craftingMatrix.length];
+        for (int i = 0; i < resulting.length; i++) resulting[i] = craftingMatrix[i] == null ? null : craftingMatrix[i].clone();
+        List<org.bukkit.inventory.ItemStack> overflow = new ArrayList<>();
+        if (found.isEmpty() || found.get().result().isEmpty()) {
+            return new org.bukkit.craftbukkit.inventory.CraftItemCraftResult(new org.bukkit.inventory.ItemStack(org.bukkit.Material.AIR), resulting, overflow);
+        }
+        var match = found.get();
+        // 바닐라 결과 칸을 꺼낼 때처럼 칸마다 하나씩 쓰고, 남는 아이템(빈 병·양동이)은 칸이 비면 그 자리에, 같은 아이템이면 겹쳐서, 아니면 넘침으로 둔다
+        for (int i = 0; i < resulting.length; i++) {
+            org.bukkit.inventory.ItemStack slot = resulting[i];
+            if (slot != null && !slot.getType().isAir()) {
+                if (slot.getAmount() <= 1) resulting[i] = null;
+                else slot.setAmount(slot.getAmount() - 1);
+            }
+            var rest = match.remaining().get(i);
+            if (rest.isEmpty()) continue;
+            org.bukkit.inventory.ItemStack remainder = org.domi.furnace.compat.paper.CompatItems.copyOf(rest);
+            if (resulting[i] == null || resulting[i].getType().isAir()) resulting[i] = remainder;
+            else if (resulting[i].isSimilar(remainder) && resulting[i].getAmount() + remainder.getAmount() <= resulting[i].getMaxStackSize()) {
+                resulting[i].setAmount(resulting[i].getAmount() + remainder.getAmount());
+            } else overflow.add(remainder);
+        }
+        return new org.bukkit.craftbukkit.inventory.CraftItemCraftResult(org.domi.furnace.compat.paper.CompatItems.copyOf(match.result()), resulting,
+                overflow);
+    }
+
+    @Override
+    public java.util.Iterator<org.bukkit.inventory.Recipe> recipeIterator() {
+        var registry = recipes();
+        java.util.Iterator<String> keys = new ArrayList<>(registry.keys()).iterator();
+        return new java.util.Iterator<>() {
+            private org.bukkit.inventory.Recipe next;
+            private String last;
+            private String lastKey;
+
+            private void advance() {
+                while (next == null && keys.hasNext()) {
+                    String k = keys.next();
+                    var r = registry.get(k);
+                    if (r.isEmpty()) continue;
+                    next = org.domi.furnace.compat.paper.CompatRecipes.toBukkit(k, r.get());
+                    lastKey = next == null ? lastKey : k;
+                }
+            }
+
+            @Override
+            public boolean hasNext() {
+                advance();
+                return next != null;
+            }
+
+            @Override
+            public org.bukkit.inventory.Recipe next() {
+                advance();
+                if (next == null) throw new java.util.NoSuchElementException();
+                org.bukkit.inventory.Recipe out = next;
+                next = null;
+                last = lastKey;
+                return out;
+            }
+
+            @Override
+            public void remove() {
+                if (last == null) throw new IllegalStateException();
+                registry.remove(last);
+                last = null;
+            }
+        };
+    }
+
+    @Override
+    public void clearRecipes() { recipes().clear(); }
+
+    @Override
+    public void resetRecipes() { recipes().reset(); }
+
+    @Override
+    public boolean removeRecipe(org.bukkit.NamespacedKey key) { return removeRecipe(key, true); }
+
+    @Override
+    public boolean removeRecipe(org.bukkit.NamespacedKey key, boolean resendRecipes) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "recipeKey cannot be null");
+        return recipes().remove(key.toString());
+    }
 }

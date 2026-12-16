@@ -389,4 +389,70 @@ class PluginRecipeApiTest {
         assertFalse(handle.hasDiscoveredRecipe("myplugin:bones"));
         assertFalse(handle.discoveredRecipes().contains("myplugin:bones"));
     }
+
+    // ------------------------------------------------------------------ Bukkit 호환 지원: 정확 일치 재료·영구 등록·제작 조회·전체 지우기
+
+    @Test
+    void exactIngredientMatchesComponentsAndRoundTrips() {
+        var special = new ItemStack("minecraft:stick", 1).withComponent("minecraft:max_stack_size", "16");
+        var reg = host.recipes();
+        reg.register(plugin, "myplugin:wand", new Recipe.Shapeless("", RecipeCategory.MISC,
+                List.of(new RecipeChoice.Exact(List.of(special)), RecipeChoice.item("gold_ingot")), new ItemStack("minecraft:blaze_rod", 1)));
+        var withComp = org.domi.furnace.server.plugin.ApiConvert.item(special, core.world().itemRegistry());
+        var plainStick = stack("stick");
+        var gold = stack("gold_ingot");
+        var in = CraftingInput.of(2, 1, List.of(withComp, gold));
+        assertNotNull(rm().findCrafting(in, null), "컴포넌트가 같은 막대기는 맞는다");
+        assertNull(rm().findCrafting(CraftingInput.of(2, 1, List.of(plainStick, gold)), null), "컴포넌트 없는 막대기는 맞지 않는다");
+        var back = (Recipe.Shapeless) reg.get("myplugin:wand").orElseThrow();
+        assertInstanceOf(RecipeChoice.Exact.class, back.ingredients().get(0));
+        assertEquals("16", ((RecipeChoice.Exact) back.ingredients().get(0)).stacks().get(0).components().get("minecraft:max_stack_size"));
+    }
+
+    @Test
+    void permanentRegistrationSurvivesOwnerDisableAndFindCraftingGivesRemainders() {
+        var reg = host.recipes();
+        reg.registerPermanent("myplugin:keep", sample());
+        assertTrue(reg.isPluginRecipe("myplugin:keep"));
+        reg.register(plugin, "myplugin:mine", new Recipe.Shaped(List.of("S"), Map.of('S', RecipeChoice.item("sand")), new ItemStack("minecraft:glass", 1)));
+        ((PluginRecipes) reg).removeAll(plugin);
+        assertTrue(reg.get("myplugin:keep").isPresent(), "소유자 없는 레시피는 남는다");
+        assertTrue(reg.get("myplugin:mine").isEmpty());
+
+        var cake = new ArrayList<ItemStack>();
+        for (String n : new String[] {"milk_bucket", "milk_bucket", "milk_bucket", "sugar", "egg", "sugar", "wheat", "wheat", "wheat"}) cake.add(new ItemStack("minecraft:" + n, 1));
+        var match = reg.findCrafting(cake).orElseThrow();
+        assertEquals("minecraft:cake", match.key());
+        assertEquals("minecraft:cake", match.result().type());
+        assertEquals("minecraft:bucket", match.remaining().get(0).type());
+        assertTrue(match.remaining().get(4).isEmpty());
+        assertTrue(reg.findCrafting(List.of(new ItemStack("minecraft:dirt", 1))).isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> reg.findCrafting(java.util.Collections.nCopies(10, new ItemStack("minecraft:dirt", 1))));
+    }
+
+    @Test
+    void clearAndResetRestoreVanilla() {
+        var reg = host.recipes();
+        reg.registerPermanent("myplugin:keep", sample());
+        int vanilla = reg.keys().size() - 1;
+        reg.clear();
+        assertTrue(reg.keys().isEmpty());
+        assertTrue(reg.findCrafting(List.of(new ItemStack("minecraft:oak_log", 1))).isEmpty());
+        reg.reset();
+        assertEquals(vanilla, reg.keys().size());
+        assertTrue(reg.get("myplugin:keep").isEmpty(), "초기화하면 올린 레시피는 사라진다");
+        assertTrue(reg.get("minecraft:cake").isPresent());
+        reg.resend();
+    }
+
+    @Test
+    void smithingTrimRoundTrips() {
+        var reg = host.recipes();
+        var any = reg.keys().stream().filter(k -> k.endsWith("_smithing_trim")).findFirst().orElseThrow();
+        var vanillaTrim = reg.get(any).orElseThrow();
+        assertInstanceOf(Recipe.SmithingTrim.class, vanillaTrim);
+        reg.remove(any);
+        reg.registerPermanent(any, vanillaTrim);
+        assertEquals(vanillaTrim, reg.get(any).orElseThrow());
+    }
 }

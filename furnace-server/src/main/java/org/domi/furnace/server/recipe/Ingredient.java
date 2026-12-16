@@ -24,30 +24,42 @@ public final class Ingredient {
     private volatile int[] sortedIds;
     private volatile RecipeContext sortedFor;
 
-    public Ingredient(List<Value> values) { this.values = values; }
+    // 컴포넌트까지 같아야 하는 스택(Bukkit ExactChoice). 비어 있으면 없는 것. 개수는 1 로 둔다.
+    private final List<ItemStack> exact;
+
+    public Ingredient(List<Value> values) { this(values, List.of()); }
+
+    public Ingredient(List<Value> values, List<ItemStack> exact) {
+        this.values = values;
+        this.exact = exact;
+    }
+
+    /** 정확히 같은 스택만 받는 부분(아이템·컴포넌트가 모두 같아야 한다). */
+    public List<ItemStack> exact() { return exact; }
 
     public List<Value> values() { return values; }
 
-    public boolean isEmpty() { return values.isEmpty(); }
+    public boolean isEmpty() { return values.isEmpty() && exact.isEmpty(); }
 
-    @Override public boolean equals(Object o) { return o instanceof Ingredient i && values.equals(i.values); }
+    @Override public boolean equals(Object o) { return o instanceof Ingredient i && values.equals(i.values) && exact.equals(i.exact); }
 
-    @Override public int hashCode() { return values.hashCode(); }
+    @Override public int hashCode() { return 31 * values.hashCode() + exact.hashCode(); }
 
     /**
      * 바닐라 Ingredient.test: 빈 재료는 빈 스택만, 아니면 값(아이템·태그)에 든 아이템이면 된다(개수·컴포넌트 무시).
      */
     public boolean test(ItemStack stack, RecipeContext ctx) {
         if (stack == null) return false;
-        if (values.isEmpty()) return stack.isEmpty();
+        if (isEmpty()) return stack.isEmpty();
         if (stack.isEmpty()) return false;
-        return Arrays.binarySearch(sorted(ctx), stack.itemId()) >= 0;
+        for (ItemStack e : exact) if (e.itemId() == stack.itemId() && e.patch().equals(stack.patch())) return true;
+        return !values.isEmpty() && Arrays.binarySearch(sorted(ctx), stack.itemId()) >= 0;
     }
 
     private int[] sorted(RecipeContext ctx) {
         int[] s = sortedIds;
         if (s != null && sortedFor == ctx) return s;
-        s = itemIds(ctx).clone();
+        s = valueIds(ctx).clone();
         Arrays.sort(s);
         sortedIds = s;
         sortedFor = ctx;
@@ -80,6 +92,14 @@ public final class Ingredient {
 
     /** 펼친 아이템 숫자 id(바닐라 Ingredient.getItems — distinct 는 ItemStack 동일성이라 중복은 남는다). */
     public int[] itemIds(RecipeContext ctx) {
+        int[] v = valueIds(ctx);
+        if (exact.isEmpty()) return v;
+        int[] all = Arrays.copyOf(v, v.length + exact.size());
+        for (int i = 0; i < exact.size(); i++) all[v.length + i] = exact.get(i).itemId();
+        return all;
+    }
+
+    private int[] valueIds(RecipeContext ctx) {
         List<Integer> out = new ArrayList<>();
         for (Value v : values) {
             if (v.tag()) {
