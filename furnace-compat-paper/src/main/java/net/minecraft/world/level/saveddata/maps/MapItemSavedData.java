@@ -13,7 +13,7 @@ import org.domi.furnace.api.internal.ChunkInternals;
  * <p>{@link #createFresh} 로 만든 지도는 아직 서버에 없는(번호 없는) 객체이고 {@code Level#setMapData} 로 서버에 둔 뒤 같은 배열을 공유한다.
  * {@code Level#getMapData} 는 부를 때마다 새 보기 객체를 주므로(같은 번호여도 객체가 다르다) 객체 동일성 비교는 하지 않는다.
  */
-public class MapItemSavedData {
+public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedData {
 
     public int centerX;
     public int centerZ;
