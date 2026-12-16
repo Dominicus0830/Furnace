@@ -1,6 +1,6 @@
 # T-264 Craft API classes: live (non-abstract, non-shell) API methods - count and sha256/16 of the sorted set. Only grows.
 # Rewrite: ./gradlew -PskipOracle=true :furnace-compat-paper:fullShellsTest -Dfurnace.craftLive.write=true (only after checking nothing went away)
-org/bukkit/craftbukkit/CraftChunk 9 9eb56a29985d3cba
+org/bukkit/craftbukkit/CraftChunk 11 0c6d3c5cb09d6a42
 org/bukkit/craftbukkit/CraftChunkSnapshot 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftJukeboxSong 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftLootTable 3 f194764577ad1c53
@@ -27,7 +27,7 @@ org/bukkit/craftbukkit/CraftServerLinks 8 c5aaf594a9851387
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 4 8d15f2843fdd4dc4
 org/bukkit/craftbukkit/CraftServerTickManager 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftSoundGroup 7 7c4c6bfa0a421b8c
-org/bukkit/craftbukkit/CraftWorld 298 7142d8f350f178b5
+org/bukkit/craftbukkit/CraftWorld 301 63dca51452190774
 org/bukkit/craftbukkit/CraftWorld$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorld$4 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorldBorder 20 8829d9da53d8f064
@@ -545,9 +545,9 @@ org/bukkit/craftbukkit/generator/CraftWorldInfo 7 9233df867410902d
 org/bukkit/craftbukkit/generator/CraftWorldInfo$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/generator/CustomChunkGenerator$CustomBiomeGrid 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/generator/OldCraftChunkData 10 ac0d910f0e1cb447
-org/bukkit/craftbukkit/generator/structure/CraftGeneratedStructure 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/generator/structure/CraftGeneratedStructure 5 b9e83fb0de59c8cf
 org/bukkit/craftbukkit/generator/structure/CraftStructure 1 057209589aa0aaed
-org/bukkit/craftbukkit/generator/structure/CraftStructurePiece 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/generator/structure/CraftStructurePiece 1 835f36e7280a9787
 org/bukkit/craftbukkit/generator/structure/CraftStructureType 1 057209589aa0aaed
 org/bukkit/craftbukkit/help/CommandAliasHelpTopic 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/help/CustomHelpTopic 0 e3b0c44298fc1c14
