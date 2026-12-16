@@ -837,6 +837,12 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     public JumpControl getJumpControl() { return jumpControl; }
 
+    /** 바닐라 {@code Mob.moveControl} 필드 그대로(탄 탈것 것이 아니라 이 몹의 것 — 호환 묶인 제어 보기, 2026-12-16). */
+    public MoveControl moveControlField() { return moveControl; }
+
+    /** 바닐라 {@code Mob.bodyRotationControl} 필드 그대로(호환 묶인 제어 보기). */
+    public BodyRotationControl bodyRotationControlField() { return bodyRotationControl; }
+
     public GoalSelector goalSelector() { return goalSelector; }
 
     public GoalSelector targetSelector() { return targetSelector; }

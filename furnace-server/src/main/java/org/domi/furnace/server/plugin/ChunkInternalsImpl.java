@@ -995,6 +995,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
                 return NavBridge.apply(mob, n.edit());
             }
+            case EntityEdit.OnControl c -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
+                return ControlBridge.apply(mob, c.which(), c.edit());
+            }
             case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.SetField f -> applySetter(e, f);
             case EntityEdit.SetDataFlag f -> {
@@ -3158,6 +3162,122 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public int hashCode() { return System.identityHashCode(behavior); }
     }
 
+    /**
+     * 몹 제어 조작(ControlEdit — 호환 {@code Mob.getMoveControl} 등의 묶인 보기, 2026-12-16): 서버 몹의 지금 제어 객체(바닐라 필드)에서.
+     * 메서드는 서버 제어의 같은 메서드 그대로(몹마다 재정의된 것 포함).
+     */
+    static final class ControlBridge {
+        private ControlBridge() {}
+
+        static Object apply(org.domi.furnace.server.entity.Mob mob, int which, ChunkInternals.ControlEdit edit) {
+            Object control = switch (which) {
+                case ChunkInternals.ControlEdit.MOVE -> mob.moveControlField();
+                case ChunkInternals.ControlEdit.LOOK -> mob.getLookControl();
+                case ChunkInternals.ControlEdit.JUMP -> mob.getJumpControl();
+                default -> mob.bodyRotationControlField();
+            };
+            if (control == null) throw new IllegalArgumentException("mob has no such control: " + mob.type().name());
+            switch (edit) {
+                case ChunkInternals.ControlEdit.Kind k -> { return kind(control); }
+                case ChunkInternals.ControlEdit.GetNamedField g -> { return NamedFields.read(control, g.key()); }
+                case ChunkInternals.ControlEdit.SetNamedField f -> {
+                    NamedFields.write(control, f.key(), f.value());
+                    return null;
+                }
+                default -> { }
+            }
+            return switch (control) {
+                case org.domi.furnace.server.entity.ai.control.MoveControl m -> move(m, edit);
+                case org.domi.furnace.server.entity.ai.control.LookControl l -> look(l, edit);
+                case org.domi.furnace.server.entity.ai.control.JumpControl j -> {
+                    if (edit instanceof ChunkInternals.ControlEdit.Run r && r.what().equals("jump")) j.jump();
+                    else if (edit instanceof ChunkInternals.ControlEdit.Run r && r.what().equals("tick")) j.tick();
+                    else throw new IllegalArgumentException("jump control " + edit);
+                    yield null;
+                }
+                case org.domi.furnace.server.entity.ai.control.BodyRotationControl b -> {
+                    if (edit instanceof ChunkInternals.ControlEdit.Run r && r.what().equals("clientTick")) b.clientTick();
+                    else throw new IllegalArgumentException("body rotation control " + edit);
+                    yield null;
+                }
+                default -> throw new IllegalArgumentException("control " + control.getClass().getSimpleName());
+            };
+        }
+
+        /** 사슬에서 처음 만나는 공개 바닐라 제어 클래스 이름(몹마다 다른 안쪽 클래스는 그 위 이름으로). */
+        private static String kind(Object control) {
+            for (Class<?> c = control.getClass(); c != null; c = c.getSuperclass()) {
+                switch (c.getSimpleName()) {
+                    case "SmoothSwimmingMoveControl", "FlyingMoveControl", "MoveControl", "SmoothSwimmingLookControl", "LookControl", "JumpControl", "BodyRotationControl" -> {
+                        if (c.getPackageName().equals("org.domi.furnace.server.entity.ai.control")) return c.getSimpleName();
+                    }
+                    default -> { }
+                }
+            }
+            throw new IllegalArgumentException("control kind " + control.getClass().getName());
+        }
+
+        private static Object move(org.domi.furnace.server.entity.ai.control.MoveControl m, ChunkInternals.ControlEdit edit) {
+            switch (edit) {
+                case ChunkInternals.ControlEdit.Run r -> {
+                    if (!r.what().equals("tick")) throw new IllegalArgumentException("move control run " + r.what());
+                    m.tick();
+                    return null;
+                }
+                case ChunkInternals.ControlEdit.Test t -> {
+                    if (!t.what().equals("hasWanted")) throw new IllegalArgumentException("move control test " + t.what());
+                    return m.hasWanted();
+                }
+                case ChunkInternals.ControlEdit.Get g -> {
+                    return switch (g.what()) {
+                        case "getSpeedModifier" -> m.getSpeedModifier();
+                        case "getWantedX" -> m.getWantedX();
+                        case "getWantedY" -> m.getWantedY();
+                        case "getWantedZ" -> m.getWantedZ();
+                        default -> throw new IllegalArgumentException("move control get " + g.what());
+                    };
+                }
+                case ChunkInternals.ControlEdit.SetWanted w -> {
+                    m.setWantedPosition(w.x(), w.y(), w.z(), w.speed());
+                    return null;
+                }
+                case ChunkInternals.ControlEdit.Strafe s -> {
+                    m.strafe(s.forward(), s.right());
+                    return null;
+                }
+                default -> throw new IllegalArgumentException("move control " + edit);
+            }
+        }
+
+        private static Object look(org.domi.furnace.server.entity.ai.control.LookControl l, ChunkInternals.ControlEdit edit) {
+            switch (edit) {
+                case ChunkInternals.ControlEdit.Run r -> {
+                    if (!r.what().equals("tick")) throw new IllegalArgumentException("look control run " + r.what());
+                    l.tick();
+                    return null;
+                }
+                case ChunkInternals.ControlEdit.Test t -> {
+                    if (!t.what().equals("isLookingAtTarget")) throw new IllegalArgumentException("look control test " + t.what());
+                    return l.isLookingAtTarget();
+                }
+                case ChunkInternals.ControlEdit.Get g -> {
+                    return switch (g.what()) {
+                        case "getWantedX" -> l.getWantedX();
+                        case "getWantedY" -> l.getWantedY();
+                        case "getWantedZ" -> l.getWantedZ();
+                        default -> throw new IllegalArgumentException("look control get " + g.what());
+                    };
+                }
+                case ChunkInternals.ControlEdit.LookAt a -> {
+                    if (a.yMax() == null) l.setLookAt(a.x(), a.y(), a.z());
+                    else l.setLookAt(a.x(), a.y(), a.z(), a.yMax(), a.xMax());
+                    return null;
+                }
+                default -> throw new IllegalArgumentException("look control " + edit);
+            }
+        }
+    }
+
     /** 몹 길찾기 조작(NavEdit — 호환 {@code Mob.navigation}): 서버 몹의 지금 길찾기 객체(바닐라 navigation 필드)에서. */
     static final class NavBridge {
         private NavBridge() {}
@@ -3250,6 +3370,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                         case "shouldRecomputePath" -> nav.shouldRecomputePath(p);
                         default -> throw new IllegalArgumentException("navigation test " + t.what());
                     };
+                }
+                case ChunkInternals.NavEdit.GetNamedField g -> { return NamedFields.read(nav, g.key()); }
+                case ChunkInternals.NavEdit.SetNamedField f -> {
+                    NamedFields.write(nav, f.key(), f.value());
+                    return null;
                 }
             }
         }

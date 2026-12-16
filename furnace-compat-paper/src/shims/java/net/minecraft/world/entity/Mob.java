@@ -47,6 +47,43 @@ class Mob {
         return furnaceNavigationField();
     }
 
+    /** 제어 보기(이동·시선·점프·몸통 — 서버 제어 종류가 바뀌면 다시 만든다, 2026-12-16). */
+    private final Object[] furnaceControls = new Object[4];
+
+    /**
+     * 호환 모듈 전용: 바닐라 {@code Mob.moveControl}(0)·{@code lookControl}(1)·{@code jumpControl}(2)·{@code bodyRotationControl}(3) 필드 값 — 서버 몹의 그 제어에
+     * 묶인 보기({@link org.domi.furnace.compat.nms.NmsLinkedControls}). 같은 종류인 동안 같은 객체. 월드 밖 몹은 UnsupportedNmsCall.
+     */
+    public Object furnaceControlField(int which) {
+        Object c = furnaceControls[which];
+        if (c != null && org.domi.furnace.compat.nms.NmsLinkedControls.matches(this, which, c)) return c;
+        synchronized (furnaceControls) {
+            c = furnaceControls[which];
+            if (c == null || !org.domi.furnace.compat.nms.NmsLinkedControls.matches(this, which, c)) furnaceControls[which] = c = org.domi.furnace.compat.nms.NmsLinkedControls.create(this, which);
+            return c;
+        }
+    }
+
+    /** 바닐라 {@code getMoveControl}: 조종하는 탈것이 몹이면 그 몹의 이동 제어, 아니면 이 몹의 것. */
+    public net.minecraft.world.entity.ai.control.MoveControl getMoveControl() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Mob#getMoveControl");
+        Object v = furnaceNavEdit("Mob#getMoveControl", new org.domi.furnace.api.internal.ChunkInternals.NavEdit.Get("controlledMobVehicle"));
+        if (v instanceof java.util.UUID id && level() instanceof net.minecraft.server.level.ServerLevel l && l.getEntity(id) instanceof Mob m) return m.getMoveControl();
+        return (net.minecraft.world.entity.ai.control.MoveControl) furnaceControlField(0);
+    }
+
+    /** 바닐라 {@code getLookControl}: 이 몹의 시선 제어. */
+    public net.minecraft.world.entity.ai.control.LookControl getLookControl() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Mob#getLookControl");
+        return (net.minecraft.world.entity.ai.control.LookControl) furnaceControlField(1);
+    }
+
+    /** 바닐라 {@code getJumpControl}: 이 몹의 점프 제어. */
+    public net.minecraft.world.entity.ai.control.JumpControl getJumpControl() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Mob#getJumpControl");
+        return (net.minecraft.world.entity.ai.control.JumpControl) furnaceControlField(2);
+    }
+
     /** 바닐라 {@code getTarget}: 서버 몹의 공격 대상({@code Mob#target}, 같은 월드에서 UUID 로 찾는다). */
     public LivingEntity getTarget() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Mob#getTarget");

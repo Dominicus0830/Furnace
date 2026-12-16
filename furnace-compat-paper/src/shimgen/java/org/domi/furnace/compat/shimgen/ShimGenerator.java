@@ -676,6 +676,7 @@ public final class ShimGenerator {
         for (Bound b : bs) {
             ShimLock.Member m = b.lock();
             if (m.kind() != 'F' || (m.access() & 0x4000) != 0) continue;
+            if (b.spec().body() == ShimSpec.Body.REDIRECT) continue;   // => bound: 틀에 두지 않는다(호환 코드는 접근자로만 — 값은 껍데기 필드나 서버)
             if (c.isRecord() && isComponentField(n, m)) continue;   // 레코드 성분 필드는 머리(성분 목록)가 만든다
             if (c.isInterface()) { problems.add(b.spec().where() + ": ref interface fields are not supported (an interface field needs a value): " + n + "#" + m.name()); continue; }
             ShimLock.Member open = new ShimLock.Member('F', m.owner(), m.name(), m.desc(), m.access() & ~0x0010, m.signature());
@@ -913,6 +914,27 @@ public final class ShimGenerator {
                 sb.append("    /** ").append(s.where()).append(" (").append(s.kind().token).append(s.write() ? " write" : "").append("). */\n");
                 sb.append("    public static ").append(type).append(" get$").append(stem).append('(').append(self).append(" self) {\n");
                 sb.append("        if (self == null) throw new NullPointerException(\"Cannot read field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
+                if (ShimSpec.isBoundField(s.target())) {
+                    // 묶였으면 서버, 아니면 자기 필드(2026-12-16): 몹 길찾기·제어 보기는 서버 객체의 같은 이름 필드, new 로 만든 것은 껍데기 필드 자신 — port 만
+                    String bb = BOXES.get(f.desc());
+                    if (bb == null || s.kind() != ShimSpec.Kind.PORT) {
+                        problems.add(s.where() + ": => bound links primitive fields and takes port: " + n + "#" + f.name() + ":" + f.desc());
+                        continue;
+                    }
+                    String bk = JavaTypes.simple(n).replace('.', '$') + "#" + f.name();
+                    String cls = JavaTypes.source(n) + ".class";
+                    sb.append("        return (").append(bb).append(") org.domi.furnace.compat.nms.NmsBoundFields.named(self, ").append(cls).append(", \"").append(f.name())
+                            .append("\", \"").append(bk).append("\");\n    }\n");
+                    if (s.write()) {
+                        sb.append("    public static void set$").append(stem).append('(').append(self).append(" self, ").append(type).append(" v) {\n");
+                        sb.append("        if (self == null) throw new NullPointerException(\"Cannot assign field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
+                        sb.append("        org.domi.furnace.compat.nms.NmsBoundFields.setNamed(self, ").append(cls).append(", \"").append(f.name()).append("\", \"").append(bk)
+                                .append("\", v);\n    }\n");
+                    }
+                    index.add(String.join("\t", n, f.name(), f.desc(), Integer.toString(f.access() & 0xFFFF), FIELD_REDIRECTS, "get$" + stem, s.write() ? "set$" + stem : "-",
+                            s.kind().token, s.write() ? "port" : "-", ShimSpec.BOUND_FIELD));
+                    continue;
+                }
                 boolean goal = ShimSpec.isGoalField(s.target());
                 if (goal) {
                     // 몹 목표(2026-12-16): 서버 목표의 같은 이름 원시형 필드 — port 만(스레드 규칙은 목표 호출 경로가 지킨다)

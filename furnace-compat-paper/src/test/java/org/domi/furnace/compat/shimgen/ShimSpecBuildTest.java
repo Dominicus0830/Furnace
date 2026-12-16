@@ -78,8 +78,11 @@ class ShimSpecBuildTest {
                 Integer mirror = read(n).members().get("F " + f.name() + " " + f.desc());
                 int want = f.access() & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL
                         | Opcodes.ACC_VOLATILE | Opcodes.ACC_TRANSIENT);
-                if (mirror == null) problems.add(n + ": 리다이렉트 필드의 거울이 없다 " + f.name() + " (손 shim 이면 같은 모양으로 직접 선언)");
-                else if ((mirror & MEMBER_MASK) != want) problems.add(n + ": 거울 " + f.name() + " 의 접근 " + mirror + " != Paper " + want);
+                // => bound 줄은 ref 틀이라 컴파일용 틀에 필드가 없다 — 진짜 저장소는 전체 껍데기(Paper 몸통 복사)가 갖는다
+                boolean boundRef = ShimSpec.isBoundField(sm.target());
+                if (mirror == null) {
+                    if (!boundRef) problems.add(n + ": 리다이렉트 필드의 거울이 없다 " + f.name() + " (손 shim 이면 같은 모양으로 직접 선언)");
+                } else if ((mirror & MEMBER_MASK) != want) problems.add(n + ": 거울 " + f.name() + " 의 접근 " + mirror + " != Paper " + want);
                 String rp = redirectAccessorProblem(n, f, sc, sm);
                 if (rp != null) problems.add(rp);
                 // 하위 shim 이 같은 이름·서술자 필드를 선언하면 JVM 해석이 거기서 멈춰 접근자에 닿지 않는다(가림) — 잠금의 클래스 중 하위 클래스를 본다
@@ -152,8 +155,9 @@ class ShimSpecBuildTest {
         // 블록 엔티티(2026-12-06)는 NmsBlockEntityFields(port 만 — 쓰기 첫 호출도 setNamed)
         boolean blockEntity = server && n.startsWith("net/minecraft/world/level/block/entity/");
         boolean goal = ShimSpec.isGoalField(sm.target());   // => goal(2026-12-16): 몸통이 NmsGoalFields.named/setNamed 를 부른다(port 만)
-        server |= goal;
-        String target = goal ? "org/domi/furnace/compat/nms/NmsGoalFields" : server ? (blockEntity ? "org/domi/furnace/compat/nms/NmsBlockEntityFields" : "org/domi/furnace/compat/nms/NmsEntityFields")
+        boolean boundField = ShimSpec.isBoundField(sm.target());   // => bound(2026-12-16): 몸통이 NmsBoundFields.named/setNamed 를 부른다(port 만)
+        server |= goal | boundField;
+        String target = boundField ? "org/domi/furnace/compat/nms/NmsBoundFields" : goal ? "org/domi/furnace/compat/nms/NmsGoalFields" : server ? (blockEntity ? "org/domi/furnace/compat/nms/NmsBlockEntityFields" : "org/domi/furnace/compat/nms/NmsEntityFields")
                 : sm.target().substring(0, sm.target().lastIndexOf('.')).replace('.', '/');
         String tName = server ? "named" : sm.target().substring(sm.target().lastIndexOf('.') + 1);
         List<String> out = new ArrayList<>();

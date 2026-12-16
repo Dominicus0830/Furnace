@@ -337,6 +337,14 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   # 길찾기(entity-navigation.spec): 서버 몹 길찾기에 잇는 보기
   navigation => org.domi.furnace.compat.nms.NmsEntityFields.navigation read=owner
   getNavigation -> @hand read=owner
+  # 제어(entity-controls.spec, 2026-12-16): 서버 몹 제어에 묶인 보기
+  moveControl => org.domi.furnace.compat.nms.NmsEntityFields.moveControl read=owner
+  lookControl => org.domi.furnace.compat.nms.NmsEntityFields.lookControl read=owner
+  jumpControl => org.domi.furnace.compat.nms.NmsEntityFields.jumpControl read=owner
+  bodyRotationControl => org.domi.furnace.compat.nms.NmsEntityFields.bodyRotationControl read=owner
+  getMoveControl -> @hand read=owner
+  getLookControl -> @hand read=owner
+  getJumpControl -> @hand read=owner
   # 공격 대상(서버 몹의 target — 월드 밖 몹은 setTarget 이 UnsupportedNmsCall)
   getTarget -> @hand read=owner
   setTarget(Lnet/minecraft/world/entity/LivingEntity;)V -> @hand write

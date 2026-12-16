@@ -792,12 +792,19 @@ C	net/minecraft/world/entity/Marker	33	net/minecraft/world/entity/Entity	-	-	-	p
 M	net/minecraft/world/entity/Marker	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/Mob	1057	net/minecraft/world/entity/LivingEntity	net/minecraft/world/entity/EquipmentUser,net/minecraft/world/entity/Leashable,net/minecraft/world/entity/Targeting	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/Mob	ambientSoundTime	I	1	-
+F	net/minecraft/world/entity/Mob	bodyRotationControl	Lnet/minecraft/world/entity/ai/control/BodyRotationControl;	18	-
 F	net/minecraft/world/entity/Mob	goalSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;	1	-
+F	net/minecraft/world/entity/Mob	jumpControl	Lnet/minecraft/world/entity/ai/control/JumpControl;	4	-
+F	net/minecraft/world/entity/Mob	lookControl	Lnet/minecraft/world/entity/ai/control/LookControl;	4	-
+F	net/minecraft/world/entity/Mob	moveControl	Lnet/minecraft/world/entity/ai/control/MoveControl;	4	-
 F	net/minecraft/world/entity/Mob	navigation	Lnet/minecraft/world/entity/ai/navigation/PathNavigation;	4	-
 F	net/minecraft/world/entity/Mob	persistenceRequired	Z	2	-
 F	net/minecraft/world/entity/Mob	restrictRadius	F	2	-
 F	net/minecraft/world/entity/Mob	targetSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;	1	-
 F	net/minecraft/world/entity/Mob	xpReward	I	4	-
+M	net/minecraft/world/entity/Mob	getJumpControl	()Lnet/minecraft/world/entity/ai/control/JumpControl;	1	-
+M	net/minecraft/world/entity/Mob	getLookControl	()Lnet/minecraft/world/entity/ai/control/LookControl;	1	-
+M	net/minecraft/world/entity/Mob	getMoveControl	()Lnet/minecraft/world/entity/ai/control/MoveControl;	1	-
 M	net/minecraft/world/entity/Mob	getNavigation	()Lnet/minecraft/world/entity/ai/navigation/PathNavigation;	1	-
 M	net/minecraft/world/entity/Mob	getTarget	()Lnet/minecraft/world/entity/LivingEntity;	1	-
 M	net/minecraft/world/entity/Mob	isNoAi	()Z	1	-
@@ -933,6 +940,74 @@ C	net/minecraft/world/entity/ai/behavior/PositionTracker	1537	java/lang/Object	-
 Q	net/minecraft/world/entity/ai/behavior/PositionTracker
 M	net/minecraft/world/entity/ai/behavior/PositionTracker	currentBlockPosition	()Lnet/minecraft/core/BlockPos;	1025	-
 M	net/minecraft/world/entity/ai/behavior/PositionTracker	currentPosition	()Lnet/minecraft/world/phys/Vec3;	1025	-
+C	net/minecraft/world/entity/ai/control/BodyRotationControl	33	java/lang/Object	net/minecraft/world/entity/ai/control/Control	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/control/BodyRotationControl
+F	net/minecraft/world/entity/ai/control/BodyRotationControl	headStableTime	I	2	-
+F	net/minecraft/world/entity/ai/control/BodyRotationControl	lastStableYHeadRot	F	2	-
+M	net/minecraft/world/entity/ai/control/BodyRotationControl	<init>	(Lnet/minecraft/world/entity/Mob;)V	1	-
+M	net/minecraft/world/entity/ai/control/BodyRotationControl	clientTick	()V	1	-
+C	net/minecraft/world/entity/ai/control/Control	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/control/Control
+C	net/minecraft/world/entity/ai/control/FlyingMoveControl	33	net/minecraft/world/entity/ai/control/MoveControl	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/control/FlyingMoveControl
+F	net/minecraft/world/entity/ai/control/FlyingMoveControl	hoversInPlace	Z	18	-
+F	net/minecraft/world/entity/ai/control/FlyingMoveControl	maxTurn	I	18	-
+M	net/minecraft/world/entity/ai/control/FlyingMoveControl	<init>	(Lnet/minecraft/world/entity/Mob;IZ)V	1	-
+M	net/minecraft/world/entity/ai/control/FlyingMoveControl	tick	()V	1	-
+C	net/minecraft/world/entity/ai/control/JumpControl	33	java/lang/Object	net/minecraft/world/entity/ai/control/Control	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/control/JumpControl
+M	net/minecraft/world/entity/ai/control/JumpControl	<init>	(Lnet/minecraft/world/entity/Mob;)V	1	-
+M	net/minecraft/world/entity/ai/control/JumpControl	jump	()V	1	-
+M	net/minecraft/world/entity/ai/control/JumpControl	tick	()V	1	-
+C	net/minecraft/world/entity/ai/control/LookControl	33	java/lang/Object	net/minecraft/world/entity/ai/control/Control	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/control/LookControl
+F	net/minecraft/world/entity/ai/control/LookControl	lookAtCooldown	I	4	-
+F	net/minecraft/world/entity/ai/control/LookControl	wantedX	D	4	-
+F	net/minecraft/world/entity/ai/control/LookControl	wantedY	D	4	-
+F	net/minecraft/world/entity/ai/control/LookControl	wantedZ	D	4	-
+F	net/minecraft/world/entity/ai/control/LookControl	xMaxRotAngle	F	4	-
+F	net/minecraft/world/entity/ai/control/LookControl	yMaxRotSpeed	F	4	-
+M	net/minecraft/world/entity/ai/control/LookControl	<init>	(Lnet/minecraft/world/entity/Mob;)V	1	-
+M	net/minecraft/world/entity/ai/control/LookControl	getWantedX	()D	1	-
+M	net/minecraft/world/entity/ai/control/LookControl	getWantedY	()D	1	-
+M	net/minecraft/world/entity/ai/control/LookControl	getWantedZ	()D	1	-
+M	net/minecraft/world/entity/ai/control/LookControl	isLookingAtTarget	()Z	1	-
+M	net/minecraft/world/entity/ai/control/LookControl	setLookAt	(DDD)V	1	-
+M	net/minecraft/world/entity/ai/control/LookControl	setLookAt	(DDDFF)V	1	-
+M	net/minecraft/world/entity/ai/control/LookControl	setLookAt	(Lnet/minecraft/world/entity/Entity;)V	1	-
+M	net/minecraft/world/entity/ai/control/LookControl	setLookAt	(Lnet/minecraft/world/entity/Entity;FF)V	1	-
+M	net/minecraft/world/entity/ai/control/LookControl	setLookAt	(Lnet/minecraft/world/phys/Vec3;)V	1	-
+M	net/minecraft/world/entity/ai/control/LookControl	tick	()V	1	-
+C	net/minecraft/world/entity/ai/control/MoveControl	33	java/lang/Object	net/minecraft/world/entity/ai/control/Control	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/control/MoveControl
+F	net/minecraft/world/entity/ai/control/MoveControl	strafeForwards	F	4	-
+F	net/minecraft/world/entity/ai/control/MoveControl	strafeRight	F	4	-
+F	net/minecraft/world/entity/ai/control/MoveControl	wantedX	D	4	-
+F	net/minecraft/world/entity/ai/control/MoveControl	wantedY	D	4	-
+F	net/minecraft/world/entity/ai/control/MoveControl	wantedZ	D	4	-
+M	net/minecraft/world/entity/ai/control/MoveControl	<init>	(Lnet/minecraft/world/entity/Mob;)V	1	-
+M	net/minecraft/world/entity/ai/control/MoveControl	getSpeedModifier	()D	1	-
+M	net/minecraft/world/entity/ai/control/MoveControl	getWantedX	()D	1	-
+M	net/minecraft/world/entity/ai/control/MoveControl	getWantedY	()D	1	-
+M	net/minecraft/world/entity/ai/control/MoveControl	getWantedZ	()D	1	-
+M	net/minecraft/world/entity/ai/control/MoveControl	hasWanted	()Z	1	-
+M	net/minecraft/world/entity/ai/control/MoveControl	setWantedPosition	(DDDD)V	1	-
+M	net/minecraft/world/entity/ai/control/MoveControl	strafe	(FF)V	1	-
+M	net/minecraft/world/entity/ai/control/MoveControl	tick	()V	1	-
+C	net/minecraft/world/entity/ai/control/SmoothSwimmingLookControl	33	net/minecraft/world/entity/ai/control/LookControl	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/control/SmoothSwimmingLookControl
+F	net/minecraft/world/entity/ai/control/SmoothSwimmingLookControl	maxYRotFromCenter	I	18	-
+M	net/minecraft/world/entity/ai/control/SmoothSwimmingLookControl	<init>	(Lnet/minecraft/world/entity/Mob;I)V	1	-
+M	net/minecraft/world/entity/ai/control/SmoothSwimmingLookControl	tick	()V	1	-
+C	net/minecraft/world/entity/ai/control/SmoothSwimmingMoveControl	33	net/minecraft/world/entity/ai/control/MoveControl	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/control/SmoothSwimmingMoveControl
+F	net/minecraft/world/entity/ai/control/SmoothSwimmingMoveControl	applyGravity	Z	18	-
+F	net/minecraft/world/entity/ai/control/SmoothSwimmingMoveControl	inWaterSpeedModifier	F	18	-
+F	net/minecraft/world/entity/ai/control/SmoothSwimmingMoveControl	maxTurnX	I	18	-
+F	net/minecraft/world/entity/ai/control/SmoothSwimmingMoveControl	maxTurnY	I	18	-
+F	net/minecraft/world/entity/ai/control/SmoothSwimmingMoveControl	outsideWaterSpeedModifier	F	18	-
+M	net/minecraft/world/entity/ai/control/SmoothSwimmingMoveControl	<init>	(Lnet/minecraft/world/entity/Mob;IIFFZ)V	1	-
+M	net/minecraft/world/entity/ai/control/SmoothSwimmingMoveControl	tick	()V	1	-
 C	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	<T:Lnet/minecraft/world/entity/LivingEntity;>Lnet/minecraft/world/entity/ai/goal/Goal;	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	maxDist	F	20	-
 F	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	sprintSpeedModifier	D	18	-
@@ -1299,6 +1374,7 @@ M	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation	setCanPassDoors	
 M	net/minecraft/world/entity/ai/navigation/FlyingPathNavigation	tick	()V	1	-
 C	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	33	net/minecraft/world/entity/ai/navigation/PathNavigation	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/navigation/GroundPathNavigation
+F	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	avoidSun	Z	2	-
 M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	<init>	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/Level;)V	1	-
 M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	canOpenDoors	()Z	1	-
 M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	canPassDoors	()Z	1	-
@@ -1310,6 +1386,17 @@ M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	setCanPassDoors	
 M	net/minecraft/world/entity/ai/navigation/GroundPathNavigation	setCanWalkOverFences	(Z)V	1	-
 C	net/minecraft/world/entity/ai/navigation/PathNavigation	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/navigation/PathNavigation
+F	net/minecraft/world/entity/ai/navigation/PathNavigation	hasDelayedRecomputation	Z	4	-
+F	net/minecraft/world/entity/ai/navigation/PathNavigation	isStuck	Z	2	-
+F	net/minecraft/world/entity/ai/navigation/PathNavigation	lastStuckCheck	I	4	-
+F	net/minecraft/world/entity/ai/navigation/PathNavigation	lastTimeoutCheck	J	4	-
+F	net/minecraft/world/entity/ai/navigation/PathNavigation	maxDistanceToWaypoint	F	4	-
+F	net/minecraft/world/entity/ai/navigation/PathNavigation	maxVisitedNodesMultiplier	F	2	-
+F	net/minecraft/world/entity/ai/navigation/PathNavigation	speedModifier	D	4	-
+F	net/minecraft/world/entity/ai/navigation/PathNavigation	tick	I	4	-
+F	net/minecraft/world/entity/ai/navigation/PathNavigation	timeLastRecompute	J	4	-
+F	net/minecraft/world/entity/ai/navigation/PathNavigation	timeoutLimit	D	4	-
+F	net/minecraft/world/entity/ai/navigation/PathNavigation	timeoutTimer	J	4	-
 M	net/minecraft/world/entity/ai/navigation/PathNavigation	canFloat	()Z	1	-
 M	net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Ljava/util/Set;I)Lnet/minecraft/world/level/pathfinder/Path;	1	(Ljava/util/Set<Lnet/minecraft/core/BlockPos;>;I)Lnet/minecraft/world/level/pathfinder/Path;
 M	net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Ljava/util/stream/Stream;I)Lnet/minecraft/world/level/pathfinder/Path;	1	(Ljava/util/stream/Stream<Lnet/minecraft/core/BlockPos;>;I)Lnet/minecraft/world/level/pathfinder/Path;
@@ -1345,6 +1432,7 @@ M	net/minecraft/world/entity/ai/navigation/WallClimberNavigation	moveTo	(Lnet/mi
 M	net/minecraft/world/entity/ai/navigation/WallClimberNavigation	tick	()V	1	-
 C	net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation	33	net/minecraft/world/entity/ai/navigation/PathNavigation	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation
+F	net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation	allowBreaching	Z	2	-
 M	net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation	<init>	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/Level;)V	1	-
 M	net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation	isStableDestination	(Lnet/minecraft/core/BlockPos;)Z	1	-
 C	net/minecraft/world/entity/ai/sensing/Sensor	1057	java/lang/Object	-	<E:Lnet/minecraft/world/entity/LivingEntity;>Ljava/lang/Object;	-	paper-server-1.21.1

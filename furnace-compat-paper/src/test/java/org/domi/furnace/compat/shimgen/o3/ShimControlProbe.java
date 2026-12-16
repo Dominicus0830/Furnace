@@ -1,0 +1,164 @@
+package org.domi.furnace.compat.shimgen.o3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Supplier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import org.bukkit.Bukkit;
+import org.bukkit.craftbukkit.CraftServer;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.entity.CraftEntity;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
+import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.api.world.BlockPos;
+import org.domi.furnace.compat.CompatTestPlugin;
+import org.domi.furnace.compat.nms.gen.FieldRedirects;
+import org.domi.furnace.compat.paper.Compat;
+import org.domi.furnace.test.FurnaceTestServer;
+
+/**
+ * 묶인 몹 제어·길찾기 필드(2026-12-16) — shim 쪽. {@link MobControlShimTest} 가 따로 된 로더(전체 껍데기 jar 가 앞)에 올려 부른다.
+ * <ul>
+ *   <li>NMS getMoveControl·getLookControl·getJumpControl·moveControl 필드가 서버 제어 종류와 같은 바닐라 클래스의 보기이고 메서드가 서버 제어에 닿는다.</li>
+ *   <li>{@code => bound} 필드(길찾기 13줄·제어 21줄)를 묶인 보기로 읽고 쓰면 서버 객체의 같은 이름 필드다.</li>
+ *   <li>플러그인이 {@code new} 로 만든 제어·길찾기는 묶이지 않아 제 필드를 쓰고, 서버 몹은 그대로다.</li>
+ * </ul>
+ * 플러그인 바이트코드의 GETFIELD·PUTFIELD 는 링커가 같은 {@link FieldRedirects} 접근자로 바꾸므로 여기서 접근자를 바로 부른다.
+ */
+public final class ShimControlProbe {
+    static FurnaceTestServer server;
+    static ServerLevel level;
+    static BlockPos at;
+
+    private ShimControlProbe() {}
+
+    static <T> T on(Supplier<T> task) { return server.onRegion(at, task); }
+
+    static void check(List<String> out, String what, Object expected, Object actual) {
+        if (!Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
+    }
+
+    static Mob spawn(EntityType<?> type, double dx) {
+        Mob m = (Mob) type.create(level);
+        m.moveTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        if (!on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM))) throw new IllegalStateException("not added: " + type);
+        return m;
+    }
+
+    static org.domi.furnace.server.entity.Mob serverMob(Mob m) {
+        return Internals.get().entityNow(((CraftEntity) m.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Mob.class);
+    }
+
+    /** 서버 객체의 선언 필드(시험용 반사 — 같은 로더라 열 수 있다). */
+    static Object serverField(Object o, Class<?> decl, String name) {
+        try {
+            var f = decl.getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(o);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static List<String> run() {
+        server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
+        List<String> out = new ArrayList<>();
+        try {
+            Bukkit.setServer(CraftServer.INSTANCE);
+            var tp = server.join("ControlProbe");
+            server.tick(3);
+            var loc = tp.player().location();
+            at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
+            level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
+            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5);
+            server.tick(2);
+            on(() -> {
+                var s = serverMob(chicken);
+                Class<?> sMove = org.domi.furnace.server.entity.ai.control.MoveControl.class;
+                Class<?> sLook = org.domi.furnace.server.entity.ai.control.LookControl.class;
+                Class<?> sNav = org.domi.furnace.server.entity.ai.navigation.PathNavigation.class;
+
+                // 종류·같은 객체
+                MoveControl move = chicken.getMoveControl();
+                check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());
+                check(out, "same move control", true, move == chicken.getMoveControl());
+                check(out, "moveControl field", true, move == FieldRedirects.get$Mob$moveControl(chicken));
+                check(out, "parrot", true, parrot.getMoveControl() instanceof FlyingMoveControl);
+                check(out, "axolotl", true, axolotl.getMoveControl() instanceof SmoothSwimmingMoveControl);
+                check(out, "parrot maxTurn", serverField(serverMob(parrot).moveControlField(),
+                        org.domi.furnace.server.entity.ai.control.FlyingMoveControl.class, "maxTurn"),
+                        FieldRedirects.get$FlyingMoveControl$maxTurn((FlyingMoveControl) parrot.getMoveControl()));
+
+                // 이동 제어 메서드·필드
+                check(out, "hasWanted at start", s.moveControlField().hasWanted(), move.hasWanted());
+                move.setWantedPosition(at.x() + 3.5, at.y(), at.z() + 1.5, 1.25);
+                check(out, "server hasWanted", true, s.moveControlField().hasWanted());
+                check(out, "hasWanted", true, move.hasWanted());
+                check(out, "wantedX", at.x() + 3.5, move.getWantedX());
+                check(out, "speedModifier", 1.25, move.getSpeedModifier());
+                check(out, "wantedX field", at.x() + 3.5, FieldRedirects.get$MoveControl$wantedX(move));
+                FieldRedirects.set$MoveControl$wantedZ(move, at.z() + 7.5);
+                check(out, "server wantedZ after field write", at.z() + 7.5, s.moveControlField().getWantedZ());
+                move.strafe(0.5F, -0.25F);
+                check(out, "strafeRight field", -0.25F, FieldRedirects.get$MoveControl$strafeRight(move));
+                check(out, "server strafeForwards", 0.5F, serverField(s.moveControlField(), sMove, "strafeForwards"));
+
+                // 시선·점프·몸 회전
+                LookControl look = chicken.getLookControl();
+                check(out, "same look control", true, look == chicken.getLookControl());
+                look.setLookAt(at.x() + 1.0, at.y() + 2.0, at.z() + 3.0, 15.0F, 25.0F);
+                check(out, "server look wantedY", at.y() + 2.0, s.getLookControl().getWantedY());
+                check(out, "look wantedY", at.y() + 2.0, look.getWantedY());
+                check(out, "yMaxRotSpeed field", 15.0F, FieldRedirects.get$LookControl$yMaxRotSpeed(look));
+                check(out, "lookAtCooldown field", serverField(s.getLookControl(), sLook, "lookAtCooldown"), FieldRedirects.get$LookControl$lookAtCooldown(look));
+                chicken.getJumpControl().jump();
+                check(out, "server jump", true, serverField(s.getJumpControl(), org.domi.furnace.server.entity.ai.control.JumpControl.class, "jump"));
+                var body = FieldRedirects.get$Mob$bodyRotationControl(chicken);
+                FieldRedirects.set$BodyRotationControl$headStableTime(body, 3);
+                check(out, "server headStableTime", 3, serverField(s.bodyRotationControlField(),
+                        org.domi.furnace.server.entity.ai.control.BodyRotationControl.class, "headStableTime"));
+
+                // 길찾기 bound 필드
+                var nav = chicken.getNavigation();
+                FieldRedirects.set$PathNavigation$maxDistanceToWaypoint(nav, 0.75F);
+                check(out, "server maxDistanceToWaypoint", 0.75F, serverField(s.getNavigation(), sNav, "maxDistanceToWaypoint"));
+                check(out, "maxDistanceToWaypoint field", 0.75F, FieldRedirects.get$PathNavigation$maxDistanceToWaypoint(nav));
+                check(out, "isStuck field", serverField(s.getNavigation(), sNav, "isStuck"), FieldRedirects.get$PathNavigation$isStuck(nav));
+                FieldRedirects.set$GroundPathNavigation$avoidSun((GroundPathNavigation) nav, true);
+                check(out, "server avoidSun", true, serverField(s.getNavigation(),
+                        org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation.class, "avoidSun"));
+
+                // 묶이지 않은 것(플러그인 new): 제 필드, 서버 몹은 그대로
+                double serverX = s.moveControlField().getWantedX();
+                MoveControl own = new MoveControl(chicken);
+                check(out, "own hasWanted", false, own.hasWanted());
+                own.setWantedPosition(1.0, 2.0, 3.0, 0.5);
+                check(out, "own hasWanted after set", true, own.hasWanted());
+                check(out, "own wantedX field", 1.0, FieldRedirects.get$MoveControl$wantedX(own));
+                check(out, "own speedModifier", 0.5, own.getSpeedModifier());
+                check(out, "server untouched", serverX, s.moveControlField().getWantedX());
+                var ownNav = new GroundPathNavigation(chicken, level);
+                check(out, "own maxDistanceToWaypoint", 0.5F, FieldRedirects.get$PathNavigation$maxDistanceToWaypoint(ownNav));
+                FieldRedirects.set$PathNavigation$maxDistanceToWaypoint(ownNav, 2.0F);
+                check(out, "own maxDistanceToWaypoint after set", 2.0F, FieldRedirects.get$PathNavigation$maxDistanceToWaypoint(ownNav));
+                check(out, "server nav untouched", 0.75F, serverField(s.getNavigation(), sNav, "maxDistanceToWaypoint"));
+                return null;
+            });
+        } catch (Throwable t) {
+            var w = new java.io.StringWriter();
+            t.printStackTrace(new java.io.PrintWriter(w));
+            out.add("threw: " + w);
+        } finally {
+            server.close();
+        }
+        return out;
+    }
+}

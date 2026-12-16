@@ -1177,6 +1177,18 @@ public interface ChunkInternals {
             public OnNav { java.util.Objects.requireNonNull(edit, "edit"); }
         }
 
+        /**
+         * 몹 제어 조작({@link ControlEdit} — 바닐라 {@code MoveControl}·{@code LookControl}·{@code JumpControl}·{@code BodyRotationControl} 의 같은 이름 메서드,
+         * 호환 {@code Mob.getMoveControl} 등의 묶인 보기). which 는 {@link ControlEdit#MOVE}·{@link ControlEdit#LOOK}·{@link ControlEdit#JUMP}·{@link ControlEdit#BODY}.
+         * 서버 몹의 지금 제어 객체(바닐라 필드)에서. 몹이 아니면 IllegalArgumentException.
+         */
+        record OnControl(int which, ControlEdit edit) implements EntityEdit {
+            public OnControl {
+                java.util.Objects.requireNonNull(edit, "edit");
+                if (which < ControlEdit.MOVE || which > ControlEdit.BODY) throw new IllegalArgumentException("control " + which);
+            }
+        }
+
         /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
         record SetNamedField(String key, Object value) implements EntityEdit, EntityOp {
             public SetNamedField {
@@ -1239,6 +1251,60 @@ public interface ChunkInternals {
         record Get(String what) implements NavEdit {}
         /** {@code isStableDestination(pos)}·{@code shouldRecomputePath(pos)}. 돌려줌: Boolean. */
         record TestPos(String what, org.domi.furnace.api.world.BlockPos pos) implements NavEdit {}
+        /**
+         * 필드 리다이렉트 {@code => bound}(2026-12-16): 서버 길찾기 객체(또는 그 평가기 — 바닐라 {@code NodeEvaluator} 단순 이름 키)의 같은 이름 원시형 필드.
+         * key {@code "단순클래스이름#필드"} — 객체의 클래스 사슬에서 그 단순 이름 클래스에 선언된 필드만. 돌려줌: 상자 값. 없는 필드는 IllegalArgumentException.
+         */
+        record GetNamedField(String key) implements NavEdit {
+            public GetNamedField { java.util.Objects.requireNonNull(key, "key"); }
+        }
+        /** {@link GetNamedField} 의 쓰기(바닐라 필드 대입처럼 값만 — final·다른 형식은 IllegalArgumentException). 돌려줌: null. */
+        record SetNamedField(String key, Object value) implements NavEdit {
+            public SetNamedField { java.util.Objects.requireNonNull(key, "key"); }
+        }
+    }
+
+    /**
+     * 몹 제어 조작 하나({@link EntityEdit.OnControl}) — 바닐라 제어 클래스의 같은 이름 메서드를 서버 몹의 지금 제어 객체에서. 돌려줌은 조작마다 적었다.
+     */
+    sealed interface ControlEdit {
+        /** 이동 제어({@code Mob.moveControl} — 탈것 몹을 조종 중이면 바닐라 getMoveControl 처럼 호환 쪽이 그 몹으로 간다). */
+        int MOVE = 0;
+        /** 시선 제어({@code Mob.lookControl}). */
+        int LOOK = 1;
+        /** 점프 제어({@code Mob.jumpControl}). */
+        int JUMP = 2;
+        /** 몸통 회전 제어({@code Mob.bodyRotationControl}). */
+        int BODY = 3;
+
+        /**
+         * 보기 종류: 서버 제어 객체의 클래스 사슬에서 처음 만나는 공개 바닐라 제어 클래스의 단순 이름 — 이동 "SmoothSwimmingMoveControl"·"FlyingMoveControl"·"MoveControl",
+         * 시선 "SmoothSwimmingLookControl"·"LookControl", "JumpControl", "BodyRotationControl"(몹마다 다른 안쪽 클래스는 바닐라에서도 밖에서 이름을 못 쓴다).
+         */
+        record Kind() implements ControlEdit {}
+        /** 이동 {@code tick}·점프 {@code jump}·{@code tick}·시선 {@code tick}·몸통 {@code clientTick}. 돌려줌: null. */
+        record Run(String what) implements ControlEdit {}
+        /** 이동 {@code hasWanted}·시선 {@code isLookingAtTarget}. 돌려줌: Boolean. */
+        record Test(String what) implements ControlEdit {}
+        /** 이동 {@code getSpeedModifier}·{@code getWantedX/Y/Z}, 시선 {@code getWantedX/Y/Z}. 돌려줌: Double. */
+        record Get(String what) implements ControlEdit {}
+        /** 이동 {@code setWantedPosition(x, y, z, speed)}. 돌려줌: null. */
+        record SetWanted(double x, double y, double z, double speed) implements ControlEdit {}
+        /** 이동 {@code strafe(forward, right)}. 돌려줌: null. */
+        record Strafe(float forward, float right) implements ControlEdit {}
+        /**
+         * 시선 {@code setLookAt(x, y, z)}(yMax·xMax 가 null — 몹의 머리 회전 속도·최대 각) 또는 {@code setLookAt(x, y, z, yMax, xMax)}. 엔티티를 보는 바닐라 꼴
+         * ({@code setLookAt(entity[, yMax, xMax])})은 호환 쪽이 바닐라처럼 그 엔티티의 x·눈높이(생물이 아니면 상자 가운데)·z 로 바꿔 보낸다. 돌려줌: null.
+         */
+        record LookAt(double x, double y, double z, Float yMax, Float xMax) implements ControlEdit {}
+        /** 필드 리다이렉트 {@code => bound}: 서버 제어 객체의 같은 이름 원시형 필드(key {@code "단순클래스이름#필드"}). 돌려줌: 상자 값. */
+        record GetNamedField(String key) implements ControlEdit {
+            public GetNamedField { java.util.Objects.requireNonNull(key, "key"); }
+        }
+        /** {@link GetNamedField} 의 쓰기. 돌려줌: null. */
+        record SetNamedField(String key, Object value) implements ControlEdit {
+            public SetNamedField { java.util.Objects.requireNonNull(key, "key"); }
+        }
     }
 
     /** 길찾기 노드 하나(바닐라 {@code Node} 의 값 — type 은 바닐라 PathType 순서). */

@@ -49,11 +49,21 @@ public final class NmsLinkedNavigation {
         };
     }
 
-    /** 보기 공통. */
-    public interface Linked {
+    /** 보기 공통. 필드({@code isStuck} 등)는 명세 {@code => bound} 줄로 서버 길찾기의 같은 이름 필드에 닿는다(2026-12-16). */
+    public interface Linked extends NmsBoundView {
         Mob furnaceMob();
 
         Paths furnacePaths();
+
+        /** 상위(Paper 몸통) 생성자가 도는 동안은 몹이 아직 null — 그동안 필드 쓰기·읽기는 자기 필드로 간다. */
+        @Override
+        default boolean furnaceBound() { return furnaceMob() != null; }
+
+        @Override
+        default Object furnaceBoundField(String key) { return L.edit(this, key, new NavEdit.GetNamedField(key)); }
+
+        @Override
+        default void furnaceSetBoundField(String key, Object value) { L.edit(this, key, new NavEdit.SetNamedField(key, value)); }
     }
 
     /** 서버 길 객체(token) ↔ 바닐라 길 객체: 같은 서버 길은 같은 바닐라 길로 보인다. */
@@ -89,7 +99,7 @@ public final class NmsLinkedNavigation {
             }
         }
 
-        private static Object edit(Linked v, String what, NavEdit e) { return v.furnaceMob().furnaceNavEdit(what, e); }
+        static Object edit(Linked v, String what, NavEdit e) { return v.furnaceMob().furnaceNavEdit(what, e); }
 
         static void run(Linked v, String what) { edit(v, "PathNavigation#" + what, new NavEdit.Run(what)); }
 
