@@ -1,6 +1,19 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 SkeletonHorse 의 형(종류 가르기용). 메서드는 아직 없다. */
+import org.jetbrains.annotations.NotNull;
+
 public interface SkeletonHorse extends AbstractHorse {
+
+
+    boolean isTrap();
+
+    void setTrap(boolean trap);
+
+    boolean isTrapped();
+
+    void setTrapped(boolean trapped);
+
+    int getTrapTime();
+
+    void setTrapTime(int trapTime);
 }

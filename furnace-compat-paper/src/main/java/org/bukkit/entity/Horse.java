@@ -1,8 +1,6 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
 import org.jetbrains.annotations.NotNull;
-/** Paper 1.21.1 Horse 의 형(종류 가르기용). 메서드는 아직 없다. */
 public interface Horse extends AbstractHorse {
 
     /**
@@ -102,4 +100,19 @@ public interface Horse extends AbstractHorse {
         CAMEL,
         ;
     }
+
+    @NotNull Color getColor();
+
+    void setColor(@NotNull Color color);
+
+    @NotNull Style getStyle();
+
+    void setStyle(@NotNull Style style);
+
+    boolean isCarryingChest();
+
+    void setCarryingChest(boolean carryingChest);
+
+    @Override
+    @NotNull org.bukkit.inventory.HorseInventory getInventory();
 }

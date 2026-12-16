@@ -59,6 +59,15 @@ public abstract class AbstractArrow extends Projectile {
         entityData.define(DATA_PIERCE_LEVEL, SetEntityData.SERIALIZER_BYTE, (byte) 0);
     }
 
+    /**
+     * Paper AbstractArrow.setOwner(entity, resetPickup)(javap 확인): 주인을 바꾸고, resetPickup 이면 플레이어 주인이고 줍기가 DISALLOWED 일 때만 ALLOWED 로
+     * 바꾼다(그 밖에는 그대로). resetPickup 이 거짓이면 줍기 규칙을 건드리지 않는다.
+     */
+    public void setOwner(Targetable o, boolean resetPickup) {
+        super.setOwner(o);
+        if (resetPickup && o instanceof Player && pickup == Pickup.DISALLOWED) pickup = Pickup.ALLOWED;
+    }
+
     @Override
     public void setOwner(Targetable o) {
         super.setOwner(o);
@@ -97,6 +106,17 @@ public abstract class AbstractArrow extends Projectile {
     protected double defaultGravity() { return 0.05; }
 
     public ItemStack getWeaponItem() { return firedFromWeapon; }
+
+    /** Paper CraftAbstractArrow 가 쓰는 칸: 사라짐 시계(life)·소리 이름·쏜 무기·박힘 여부. */
+    public int life() { return life; }
+
+    public void setLife(int v) { life = v; }
+
+    public String soundEvent() { return soundEvent; }
+
+    public void setFiredFromWeapon(ItemStack w) { firedFromWeapon = w; }
+
+    public boolean inGround() { return inGround; }
 
     /** 쇠뇌로 쏜 화살인가(바닐라 shotFromCrossbow 플래그 — 쇠뇌가 만든 발사체에만 켜진다). */
     public boolean isShotFromCrossbow() {

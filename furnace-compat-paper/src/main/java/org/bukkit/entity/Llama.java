@@ -1,8 +1,9 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
 import org.jetbrains.annotations.NotNull;
-/** Paper 1.21.1 Llama 의 형(종류 가르기용). 메서드는 아직 없다. */
+import org.jetbrains.annotations.Nullable;
+
+import org.jetbrains.annotations.NotNull;
 public interface Llama extends ChestedHorse {
 
     /**
@@ -27,4 +28,27 @@ public interface Llama extends ChestedHorse {
          */
         GRAY;
     }
+
+    @NotNull Color getColor();
+
+    void setColor(@NotNull Color color);
+
+    int getStrength();
+
+    void setStrength(int strength);
+
+    boolean inCaravan();
+
+    boolean hasCaravanTail();
+
+    void joinCaravan(@NotNull Llama llama);
+
+    void leaveCaravan();
+
+    @Nullable Llama getCaravanHead();
+
+    @Nullable Llama getCaravanTail();
+
+    @Override
+    @NotNull org.bukkit.inventory.LlamaInventory getInventory();
 }

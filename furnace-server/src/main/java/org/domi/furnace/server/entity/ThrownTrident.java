@@ -28,6 +28,18 @@ public class ThrownTrident extends AbstractArrow {
         entityData.set(DATA_FOIL, ItemTools.component(stack, "minecraft:enchantment_glint_override") instanceof Boolean b ? b : enchanted);
     }
 
+    public byte getLoyalty() { return (Byte) entityData.get(DATA_LOYALTY); }
+
+    public void setLoyalty(byte v) { entityData.set(DATA_LOYALTY, v); }
+
+    public boolean isFoil() { return (Boolean) entityData.get(DATA_FOIL); }
+
+    public void setFoil(boolean v) { entityData.set(DATA_FOIL, v); }
+
+    public boolean dealtDamage() { return dealtDamage; }
+
+    public void setDealtDamage(boolean v) { dealtDamage = v; }
+
     private static byte loyaltyOf(ItemStack stack) { return (byte) Math.clamp(ItemTools.enchantmentLevel(stack, "minecraft:loyalty"), 0, 127); }
 
     @Override

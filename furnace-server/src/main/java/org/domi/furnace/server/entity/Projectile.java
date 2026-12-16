@@ -29,6 +29,8 @@ public abstract class Projectile extends Entity {
         }
     }
 
+    public UUID ownerUuid() { return ownerUUID; }
+
     /** ProjectileDeflection: NONE 튕기지 않음, AIM 튕긴 쪽의 시선(단위), REVERSE 반대로 반 속도·방향 170~190도 틀기, BREEZE 브리즈 튕김 소리 + REVERSE. */
     public enum Deflection { NONE, AIM, REVERSE, BREEZE }
 

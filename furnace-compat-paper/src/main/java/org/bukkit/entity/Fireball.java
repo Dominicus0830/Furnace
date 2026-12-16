@@ -1,6 +1,25 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Fireball 의 형(종류 가르기용). 메서드는 아직 없다. */
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.bukkit.inventory.ItemStack;
+
 public interface Fireball extends Projectile, Explosive {
+
+
+    @NotNull org.bukkit.util.Vector getAcceleration();
+
+    void setAcceleration(@NotNull org.bukkit.util.Vector acceleration);
+
+    @Deprecated
+    @NotNull org.bukkit.util.Vector getDirection();
+
+    @Deprecated
+    void setDirection(@NotNull org.bukkit.util.Vector direction);
+
+    @Deprecated
+    @NotNull org.bukkit.util.Vector getPower();
+
+    @Deprecated
+    void setPower(@NotNull org.bukkit.util.Vector power);
 }

@@ -1,6 +1,43 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 AbstractHorse 의 형(종류 가르기용). 메서드는 아직 없다. */
-public interface AbstractHorse extends Vehicle, Tameable {
+import org.jetbrains.annotations.NotNull;
+
+public interface AbstractHorse extends Vehicle, org.bukkit.inventory.InventoryHolder, Tameable {
+
+
+    int getDomestication();
+
+    void setDomestication(int level);
+
+    int getMaxDomestication();
+
+    void setMaxDomestication(int level);
+
+    double getJumpStrength();
+
+    void setJumpStrength(double strength);
+
+    boolean isEatingGrass();
+
+    void setEatingGrass(boolean eatingGrass);
+
+    boolean isEatingHaystack();
+
+    void setEatingHaystack(boolean eatingHaystack);
+
+    boolean isEating();
+
+    void setEating(boolean eating);
+
+    boolean isRearing();
+
+    void setRearing(boolean rearing);
+
+    @NotNull Horse.Variant getVariant();
+
+    @Deprecated
+    void setVariant(@NotNull Horse.Variant variant);
+
+    @Override
+    @NotNull org.bukkit.inventory.AbstractHorseInventory getInventory();
 }
