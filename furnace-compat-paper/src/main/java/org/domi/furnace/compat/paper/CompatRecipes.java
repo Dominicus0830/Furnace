@@ -97,12 +97,23 @@ public final class CompatRecipes {
 
     // ------------------------------------------------------------------ API → Bukkit
 
+    /** 서버 레시피 표에 올린다(Craft*Recipe.addToCraftingManager 가 쓴다). 같은 키가 있으면 IllegalStateException. */
+    public static void add(Recipe r) {
+        NamespacedKey key = keyOf(r);
+        org.domi.furnace.api.recipe.Recipe converted = toApi(r);
+        if (key == null || converted == null) throw new IllegalArgumentException("Cannot add recipe: " + r);
+        var registry = Compat.furnace().recipes();
+        if (registry.get(key.toString()).isPresent()) throw new IllegalStateException("Duplicate recipe ignored with ID " + key);
+        registry.registerPermanent(key.toString(), converted);
+    }
+
+    /** 서버 레시피 → Paper 의 Craft*Recipe(Paper RecipeHolder.toBukkitRecipe 와 같은 클래스). */
     public static Recipe toBukkit(String key, org.domi.furnace.api.recipe.Recipe r) {
         NamespacedKey k = NamespacedKey.fromString(key);
         if (k == null) return null;
         switch (r) {
             case org.domi.furnace.api.recipe.Recipe.Shaped s -> {
-                ShapedRecipe out = new ShapedRecipe(k, CompatItems.copyOf(s.result()));
+                var out = new org.bukkit.craftbukkit.inventory.CraftShapedRecipe(k, CompatItems.copyOf(s.result()));
                 out.setGroup(s.group());
                 out.setCategory(CraftingBookCategory.valueOf(s.category().name()));
                 out.shape(s.pattern().toArray(String[]::new));
@@ -110,7 +121,7 @@ public final class CompatRecipes {
                 return out;
             }
             case org.domi.furnace.api.recipe.Recipe.Shapeless s -> {
-                ShapelessRecipe out = new ShapelessRecipe(k, CompatItems.copyOf(s.result()));
+                var out = new org.bukkit.craftbukkit.inventory.CraftShapelessRecipe(k, CompatItems.copyOf(s.result()));
                 out.setGroup(s.group());
                 out.setCategory(CraftingBookCategory.valueOf(s.category().name()));
                 for (var c : s.ingredients()) out.addIngredient(choice(c));
@@ -120,28 +131,29 @@ public final class CompatRecipes {
                 ItemStack result = CompatItems.copyOf(c.result());
                 RecipeChoice in = choice(c.ingredient());
                 CookingRecipe<?> out = switch (c.kind()) {
-                    case SMELTING -> new FurnaceRecipe(k, result, in, c.experience(), c.cookingTime());
-                    case BLASTING -> new BlastingRecipe(k, result, in, c.experience(), c.cookingTime());
-                    case SMOKING -> new SmokingRecipe(k, result, in, c.experience(), c.cookingTime());
-                    case CAMPFIRE -> new CampfireRecipe(k, result, in, c.experience(), c.cookingTime());
+                    case SMELTING -> new org.bukkit.craftbukkit.inventory.CraftFurnaceRecipe(k, result, in, c.experience(), c.cookingTime());
+                    case BLASTING -> new org.bukkit.craftbukkit.inventory.CraftBlastingRecipe(k, result, in, c.experience(), c.cookingTime());
+                    case SMOKING -> new org.bukkit.craftbukkit.inventory.CraftSmokingRecipe(k, result, in, c.experience(), c.cookingTime());
+                    case CAMPFIRE -> new org.bukkit.craftbukkit.inventory.CraftCampfireRecipe(k, result, in, c.experience(), c.cookingTime());
                 };
                 out.setGroup(c.group());
                 out.setCategory(CookingBookCategory.valueOf(c.category().name()));
                 return out;
             }
             case org.domi.furnace.api.recipe.Recipe.Stonecutting s -> {
-                StonecuttingRecipe out = new StonecuttingRecipe(k, CompatItems.copyOf(s.result()), choice(s.ingredient()));
+                var out = new org.bukkit.craftbukkit.inventory.CraftStonecuttingRecipe(k, CompatItems.copyOf(s.result()), choice(s.ingredient()));
                 out.setGroup(s.group());
                 return out;
             }
             case org.domi.furnace.api.recipe.Recipe.SmithingTransform s -> {
-                return new SmithingTransformRecipe(k, CompatItems.copyOf(s.result()), choice(s.template()), choice(s.base()), choice(s.addition()));
+                return new org.bukkit.craftbukkit.inventory.CraftSmithingTransformRecipe(k, CompatItems.copyOf(s.result()), choice(s.template()), choice(s.base()),
+                        choice(s.addition()));
             }
             case org.domi.furnace.api.recipe.Recipe.SmithingTrim s -> {
-                return new SmithingTrimRecipe(k, choice(s.template()), choice(s.base()), choice(s.addition()));
+                return new org.bukkit.craftbukkit.inventory.CraftSmithingTrimRecipe(k, choice(s.template()), choice(s.base()), choice(s.addition()));
             }
             case org.domi.furnace.api.recipe.Recipe.Special s -> {
-                return new Special(k);
+                return new org.bukkit.craftbukkit.inventory.CraftComplexRecipe(k, new ItemStack(Material.AIR));
             }
         }
     }
@@ -176,10 +188,5 @@ public final class CompatRecipes {
                 return ms.isEmpty() ? RecipeChoice.empty() : new RecipeChoice.MaterialChoice(ms);
             }
         }
-    }
-
-    /** 갑옷 염색 같은 특수 제작 레시피(Paper CraftComplexRecipe 에 해당). 결과는 입력에 따라 달라 공기다. */
-    public static final class Special extends CraftingRecipe implements ComplexRecipe {
-        Special(NamespacedKey key) { super(key, new ItemStack(Material.AIR)); }
     }
 }

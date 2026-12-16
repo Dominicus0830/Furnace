@@ -154,15 +154,9 @@ public final class PluginRecipes implements RecipeRegistry {
         var out = toApi();
         var result = entry.recipe().assemble(pos.input(), ctx);
         var rest = entry.recipe().remainingItems(pos.input(), ctx);
-        List<org.domi.furnace.api.item.ItemStack> remaining = new ArrayList<>(9);
-        for (int i = 0; i < 9; i++) remaining.add(org.domi.furnace.api.item.ItemStack.EMPTY);
-        var in = pos.input();
-        for (int y = 0; y < in.height(); y++) {
-            for (int x = 0; x < in.width(); x++) {
-                var r = rest.get(x + y * in.width());
-                if (r != null && !r.isEmpty()) remaining.set((pos.left() + x) + 3 * (pos.top() + y), out.apply(r));
-            }
-        }
+        // 바닐라처럼 맞춘 입력(빈 줄·열을 자른 것)의 칸 순서 그대로 둔다 — Paper craftItemResult 가 이 목록을 칸 번호로 그대로 쓴다
+        List<org.domi.furnace.api.item.ItemStack> remaining = new ArrayList<>(rest.size());
+        for (var r : rest) remaining.add(r == null || r.isEmpty() ? org.domi.furnace.api.item.ItemStack.EMPTY : out.apply(r));
         return Optional.of(new CraftMatch(entry.id().toString(), ApiRecipes.toApi(entry.recipe(), ctx, out), result.isEmpty()
                 ? org.domi.furnace.api.item.ItemStack.EMPTY : out.apply(result), List.copyOf(remaining)));
     }

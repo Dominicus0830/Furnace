@@ -76,6 +76,13 @@ class BukkitServerRecipesTest {
             assertThrows(UnsupportedOperationException.class, () -> CompatRecipes.toApi(
                     CompatRecipes.toBukkit("minecraft:armor_dye", new org.domi.furnace.api.recipe.Recipe.Special("minecraft:crafting_special_armordye"))));
             assertFalse(Bukkit.addRecipe(null));
+            assertInstanceOf(org.bukkit.craftbukkit.inventory.CraftShapedRecipe.class, back);
+            assertInstanceOf(org.bukkit.craftbukkit.inventory.CraftBlastingRecipe.class, CompatRecipes.toBukkit(KEY.toString(), blast));
+            var asCraft = org.bukkit.craftbukkit.inventory.CraftShapedRecipe.fromBukkitRecipe(shaped);
+            assertEquals(KEY, asCraft.getKey());
+            assertArrayEquals(shaped.getShape(), asCraft.getShape());
+            assertSame(asCraft, org.bukkit.craftbukkit.inventory.CraftShapedRecipe.fromBukkitRecipe(asCraft), "이미 Craft 레시피면 그대로");
+            assertThrows(IllegalArgumentException.class, () -> Bukkit.craftItemResult(new ItemStack[4], Bukkit.getWorlds().get(0)));
         }
     }
 }

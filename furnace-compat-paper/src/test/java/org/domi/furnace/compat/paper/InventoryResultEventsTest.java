@@ -156,6 +156,40 @@ class InventoryResultEventsTest {
         });
     }
 
+    /** Server.craftItemResult(…, Player): Paper 처럼 PrepareItemCraftEvent 를 부르고(레시피가 없어도) 처리기가 둔 결과를 쓴다. */
+    @Test
+    void craftItemResultWithPlayerFiresPrepareItemCraftEvent() throws Exception {
+        withServer((server, p) -> {
+            List<String> log = new CopyOnWriteArrayList<>();
+            RecorderPlugin.ACTIONS.put("PrepareItemCraftEvent", e -> {
+                var c = (org.bukkit.event.inventory.PrepareItemCraftEvent) e;
+                log.add(c.getRecipe() + "," + c.isRepair() + "," + c.getInventory().getType() + "," + c.getInventory().getMatrix().length + ","
+                        + c.getInventory().getMatrix()[0].getType() + "," + c.getView().getPlayer().getName());
+                c.getInventory().setResult(new org.bukkit.inventory.ItemStack(Material.DIAMOND, 3));
+            });
+            var world = org.bukkit.Bukkit.getWorlds().get(0);
+            var player = org.domi.furnace.compat.paper.Compat.player(p);
+            var matrix = new org.bukkit.inventory.ItemStack[9];
+            matrix[0] = new org.bukkit.inventory.ItemStack(Material.DIRT, 2);
+            matrix[2] = new org.bukkit.inventory.ItemStack(Material.STICK);
+            var result = org.bukkit.Bukkit.craftItemResult(matrix, world, (org.bukkit.entity.Player) player);
+            assertEquals(1, log.size());
+            assertTrue(log.get(0).startsWith("null,false,WORKBENCH,9,DIRT,"), log.get(0));
+            assertEquals(new org.bukkit.inventory.ItemStack(Material.DIAMOND, 3), result.getResult());
+            assertEquals(9, result.getResultingMatrix().length);
+            // 맞는 레시피가 없으면 바닐라 getRemainingItemsFor 가 입력 칸 자신을 돌려줘서(같은 스택 객체) 1개짜리 칸만 비고 2개 칸은 그대로다 — Paper 바이트코드 그대로
+            assertEquals(2, result.getResultingMatrix()[0].getAmount());
+            assertTrue(result.getResultingMatrix()[2].getType().isAir());
+            assertTrue(result.getResultingMatrix()[5].getType().isAir(), "빈 칸은 null 이 아니라 공기");
+            assertEquals(2, matrix[0].getAmount(), "입력 배열은 건드리지 않는다");
+
+            RecorderPlugin.ACTIONS.put("PrepareItemCraftEvent", e -> { });
+            var none = org.bukkit.Bukkit.craftItemResult(matrix, world, (org.bukkit.entity.Player) player);
+            assertTrue(none.getResult().getType().isAir());
+            assertEquals(2, none.getResultingMatrix()[0].getAmount());
+        });
+    }
+
     @Test
     void prepareAnvilResultAndRepairCostAreWrittenBack() throws Exception {
         withServer((server, p) -> {

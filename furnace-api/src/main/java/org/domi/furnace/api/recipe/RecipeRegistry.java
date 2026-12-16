@@ -63,7 +63,7 @@ public interface RecipeRegistry {
     default void reset() { throw new UnsupportedOperationException("reset"); }
 
     /**
-     * 제작 칸 결과. result 는 만들어지는 아이템, remaining 은 3×3 칸 번호 순서의 남는 아이템(빈 병·양동이 같은 것, 칸이 비면 빈 아이템).
+     * 제작 칸 결과. result 는 만들어지는 아이템, remaining 은 남는 아이템(빈 병·양동이 같은 것)으로, 바닐라 getRemainingItemsFor 처럼 맞춘 입력(앞뒤 빈 줄·열을 자른 것)의 칸 순서다.
      */
     record CraftMatch(String key, Recipe recipe, org.domi.furnace.api.item.ItemStack result,
                       java.util.List<org.domi.furnace.api.item.ItemStack> remaining) {}
