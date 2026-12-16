@@ -24,7 +24,13 @@ public final class NmsBoundFields {
 
     /** 읽기: 묶인 보기면 서버 값, 아니면 자기 필드(상자 값). */
     public static Object named(Object self, Class<?> decl, String name, String key) {
-        if (self instanceof NmsBoundView v && v.furnaceBound()) return v.furnaceBoundField(key);
+        NmsBoundView v = NmsBoundCalls.view(self);
+        if (v != null) {
+            Object r = v.furnaceBoundField(key);
+            // 열거형 필드: 서버는 상수 이름을 준다 — 같은 이름의 바닐라 상수
+            if (r instanceof String s && own(decl, name).type.isEnum()) return enumConstant(own(decl, name).type, s);
+            return r;
+        }
         try {
             return own(decl, name).getter.invoke(self);
         } catch (RuntimeException | Error e) {
@@ -36,8 +42,9 @@ public final class NmsBoundFields {
 
     /** 쓰기: 묶인 보기면 서버 필드, 아니면 자기 필드. */
     public static void setNamed(Object self, Class<?> decl, String name, String key, Object value) {
-        if (self instanceof NmsBoundView v && v.furnaceBound()) {
-            v.furnaceSetBoundField(key, value);
+        NmsBoundView v = NmsBoundCalls.view(self);
+        if (v != null) {
+            v.furnaceSetBoundField(key, value instanceof Enum<?> e ? e.name() : value);
             return;
         }
         Own o = own(decl, name);
@@ -50,6 +57,9 @@ public final class NmsBoundFields {
             throw new IllegalStateException(t);
         }
     }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Object enumConstant(Class<?> type, String name) { return Enum.valueOf((Class) type, name); }
 
     private static Own own(Class<?> decl, String name) {
         return OWN.get(decl).computeIfAbsent(name, n -> {

@@ -7,3 +7,7 @@
 - 명세 겹이름: `getWantedY` 는 `()D` 와 `(Entity)D`, `JumpControl.jump` 는 필드 `Z` 와 메서드 `()V` → 서술자를 써야 shimLock 이 받는다.
 - 서버 제어 하위 클래스(`DrownedMoveControl` 등)는 바닐라 안쪽 클래스라 이름이 다르다 — 보기 종류는 사슬에서 바닐라 공개 이름이 처음 나오는 클래스.
 - 클라우드 재현: paperclip(1.21.1-133)+`scripts/paperclip-bspatch.py` → `/tmp/paperclip/paper-1.21.1.jar`, sig-table·fill-table 을 `-PsigJar`, jar 를 `~/.cache/furnace-vanilla-extract/1.21.1/work/paper-server-mojmap.jar` 로 복사, gradle 은 `-I mirror.gradle -PskipOracle=true`(오프라인 불가).
+- (2차) 바닐라 `Behavior.tryStart·tickOrStop·doStop` 은 final — 보기 하위 클래스로 덮을 수 없어 껍데기 몸통 앞에 머리를 붙였다(`BoundCalls`, 머리 뒤 첫 명령 앞 F_SAME 틀,
+  원래 몸통이 그 자리에 틀을 두면 그것을 씀). 행동 보기는 생성자 없이 할당 — 묶이지 않은 필드(entryCondition 등)는 null 이라 머리 없는 protected 몸통은 부르면 안 된다(플러그인은 못 부름).
+- 공개 아닌 열거형 필드(`CrossbowAttack$CrossbowState`, `ShootTongue$State`)는 생성 접근자 서명에 쓸 수 없어 javac 가 막는다 — 명세에서 뺌.
+- `NmsEntityObjectFieldTest.typeVehicleAndPassengersFollowTheHandGetters` 한 번 간헐 실패(다시 돌리면 통과, 이 변경과 무관한 탈것 시험).

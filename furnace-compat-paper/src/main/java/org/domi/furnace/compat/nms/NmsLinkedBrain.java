@@ -261,6 +261,59 @@ public final class NmsLinkedBrain extends Brain<LivingEntity> {
         public String debugString() { return name; }
     }
 
+    /** 서버 행동의 바닐라 보기(2026-12-16): 같은 단순 이름 바닐라 행동 객체를 생성자 없이 만들어 묶는다(없으면 대역). 같은 서버 행동은 같은 객체. */
+    private final Map<Object, Object> boundBehaviors = new WeakHashMap<>();
+
+    @SuppressWarnings("unchecked")
+    private net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity> serverBehavior(ServerBehavior sb) {
+        Object v = boundBehaviors.get(sb.token());
+        if (v == null) {
+            Class<?> c = NmsBoundBehaviors.vanillaClass(sb.token().getClass());
+            if (c == null) return serverSide.computeIfAbsent(sb.token(), t -> new ServerSide(t, sb.debugString()));
+            v = NmsBoundBehaviors.allocate(c);
+            NmsBoundCalls.bind(v, new BoundBehavior(sb.token()));
+            boundBehaviors.put(sb.token(), v);
+        }
+        return (net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>) v;
+    }
+
+    /** 묶인 행동 보기의 서버 손잡이: 필드는 서버 행동의 같은 이름 필드, -> @bound 메서드는 서버 행동이 돌린다(받은 레벨·엔티티 대신 이 몹). */
+    private final class BoundBehavior implements NmsBoundView {
+        /** 서버 행동(약하게 — 두뇌가 버린 행동을 보기가 붙잡지 않는다). */
+        private final java.lang.ref.WeakReference<Object> token;
+
+        BoundBehavior(Object token) { this.token = new java.lang.ref.WeakReference<>(token); }
+
+        private Object token() {
+            Object t = token.get();
+            if (t == null) throw new IllegalStateException("the server behavior is gone");
+            return t;
+        }
+
+        @Override
+        public boolean furnaceBound() { return true; }
+
+        @Override
+        public Object furnaceBoundField(String key) { return edit("Behavior#" + key, new BrainEdit.GetServerBehaviorField(token(), key)); }
+
+        @Override
+        public void furnaceSetBoundField(String key, Object value) { edit("Behavior#" + key, new BrainEdit.SetServerBehaviorField(token(), key, value)); }
+
+        @Override
+        public Object furnaceBoundCall(String key, Object[] args) {
+            String m = key.substring(key.indexOf('#') + 1);
+            return switch (m) {
+                case "getStatus" -> (Boolean) edit(key, new BrainEdit.OnServerBehavior(token(), BehaviorOp.STATUS, 0L))
+                        ? net.minecraft.world.entity.ai.behavior.Behavior.Status.RUNNING : net.minecraft.world.entity.ai.behavior.Behavior.Status.STOPPED;
+                case "tryStart" -> edit(key, new BrainEdit.OnServerBehavior(token(), BehaviorOp.TRY_START, (Long) args[2]));
+                case "tickOrStop" -> edit(key, new BrainEdit.OnServerBehavior(token(), BehaviorOp.TICK_OR_STOP, (Long) args[2]));
+                case "doStop" -> edit(key, new BrainEdit.OnServerBehavior(token(), BehaviorOp.DO_STOP, (Long) args[2]));
+                case "debugString" -> edit(key, new BrainEdit.OnServerBehavior(token(), BehaviorOp.DEBUG_STRING, 0L));
+                default -> throw new UnsupportedOperationException(key);
+            };
+        }
+    }
+
     private Foreign foreign(net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity> b) {
         return foreign.computeIfAbsent(java.util.Objects.requireNonNull(b, "behavior"), k -> new Foreign(b));
     }
@@ -332,7 +385,7 @@ public final class NmsLinkedBrain extends Brain<LivingEntity> {
         List<net.minecraft.world.entity.ai.behavior.BehaviorControl<? super LivingEntity>> out = new ArrayList<>();
         for (Object o : (List<Object>) edit("Brain#getRunningBehaviors", new BrainEdit.RunningBehaviors())) {
             if (o instanceof Foreign f) out.add(f.behavior);
-            else if (o instanceof ServerBehavior sb) out.add(serverSide.computeIfAbsent(sb.token(), t -> new ServerSide(t, sb.debugString())));
+            else if (o instanceof ServerBehavior sb) out.add(serverBehavior(sb));
         }
         return out;
     }

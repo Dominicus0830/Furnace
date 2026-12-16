@@ -1370,11 +1370,30 @@ public interface ChunkInternals {
         /** 바닐라 {@code getRunningBehaviors}. 돌려줌: 목록 — 플러그인이 넣은 행동은 그 {@link ForeignBehavior}, 서버 행동은 {@link ServerBehavior}. */
         record RunningBehaviors() implements BrainEdit {}
 
-        /** 서버 행동 하나 다루기({@link ServerBehavior#token()}). 돌려줌: STATUS·TRY_START 는 Boolean(돌고 있는가·시작했는가), 나머지 null. */
+        /** 서버 행동 하나 다루기({@link ServerBehavior#token()}). 돌려줌: STATUS·TRY_START 는 Boolean(돌고 있는가·시작했는가), DEBUG_STRING 은 String, 나머지 null. */
         record OnServerBehavior(Object token, BehaviorOp op, long gameTime) implements BrainEdit {
             public OnServerBehavior {
                 java.util.Objects.requireNonNull(token, "token");
                 java.util.Objects.requireNonNull(op, "op");
+            }
+        }
+
+        /**
+         * 서버 행동의 같은 이름 필드(2026-12-16, {@code => bound}): key {@code 단순클래스이름#필드} — 서버 행동 클래스 사슬에서 그 이름 클래스에 선언된 원시형·열거형 필드.
+         * 돌려줌: 상자 값, 열거형은 상수 이름.
+         */
+        record GetServerBehaviorField(Object token, String key) implements BrainEdit {
+            public GetServerBehaviorField {
+                java.util.Objects.requireNonNull(token, "token");
+                java.util.Objects.requireNonNull(key, "key");
+            }
+        }
+
+        /** {@link GetServerBehaviorField} 의 쓰기(값은 상자 꼴, 열거형은 상수 이름). final 필드는 거절. 돌려줌: null. */
+        record SetServerBehaviorField(Object token, String key, Object value) implements BrainEdit {
+            public SetServerBehaviorField {
+                java.util.Objects.requireNonNull(token, "token");
+                java.util.Objects.requireNonNull(key, "key");
             }
         }
 
@@ -1435,7 +1454,7 @@ public interface ChunkInternals {
     }
 
     /** {@link BrainEdit.OnServerBehavior} 의 바닐라 메서드: getStatus·tryStart·tickOrStop·doStop. */
-    enum BehaviorOp { STATUS, TRY_START, TICK_OR_STOP, DO_STOP }
+    enum BehaviorOp { STATUS, TRY_START, TICK_OR_STOP, DO_STOP, DEBUG_STRING }
 
     /**
      * 일정: 바닐라 등록 일정이면 key(empty·simple·villager_baby·villager_default), 아니면 하루 중 활동이 바뀌는 틱과 그 활동(틱 0 부터, 오름차순) —

@@ -8,7 +8,7 @@ import java.lang.reflect.Modifier;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 필드 리다이렉트 {@code => bound}(2026-12-16)의 서버 쪽: 몹 길찾기·제어 같은 서버 객체의 바닐라와 같은 이름 원시형 인스턴스 필드를 읽고 쓴다.
+ * 필드 리다이렉트 {@code => bound}(2026-12-16)의 서버 쪽: 몹 길찾기·제어 같은 서버 객체의 바닐라와 같은 이름 원시형·열거형 인스턴스 필드를 읽고 쓴다.
  * key {@code "바닐라단순클래스이름#필드"} — 객체의 클래스 사슬에서 단순 이름이 그 이름인 클래스를 찾아 <b>그 클래스에 선언된</b> 필드만 본다
  * (하위 클래스가 같은 이름 필드를 가려도 섞이지 않는다). 쓰기는 바닐라 필드 대입처럼 값만 바꾼다. 스레드 규칙은 부르는 쪽(몹의 주인 스레드)이 지킨다.
  */
@@ -25,11 +25,23 @@ final class NamedFields {
 
     private NamedFields() {}
 
-    static Object read(Object o, String key) { return slot(o.getClass(), key).handle.get(o); }
+    /** 읽기: 원시형은 상자 값, 열거형은 상수 이름(null 이면 null). */
+    static Object read(Object o, String key) {
+        Slot s = slot(o.getClass(), key);
+        Object v = s.handle.get(o);
+        return s.type.isEnum() && v != null ? ((Enum<?>) v).name() : v;
+    }
 
+    /** 쓰기: 원시형은 같은 형식의 상자 값, 열거형은 상수 이름. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     static void write(Object o, String key, Object value) {
         Slot s = slot(o.getClass(), key);
         if (!s.writable) throw new IllegalArgumentException(key + " is final");
+        if (s.type.isEnum()) {
+            if (value != null && !(value instanceof String)) throw new IllegalArgumentException(key + " takes a constant name: " + value);
+            s.handle.set(o, value == null ? null : Enum.valueOf((Class) s.type, (String) value));
+            return;
+        }
         if (value == null ? s.type.isPrimitive() : s.boxed != value.getClass()) throw new IllegalArgumentException(key + " takes " + s.type + ": " + value);
         s.handle.set(o, value);
     }
@@ -57,7 +69,7 @@ final class NamedFields {
                 } catch (NoSuchFieldException e) {
                     return NONE;
                 }
-                if (Modifier.isStatic(f.getModifiers()) || !f.getType().isPrimitive()) return NONE;
+                if (Modifier.isStatic(f.getModifiers()) || !(f.getType().isPrimitive() || f.getType().isEnum())) return NONE;
                 try {
                     VarHandle vh = MethodHandles.privateLookupIn(x, MethodHandles.lookup()).unreflectVarHandle(f);
                     return new Slot(vh, f.getType(), MethodType.methodType(f.getType()).wrap().returnType(), !Modifier.isFinal(f.getModifiers()));
