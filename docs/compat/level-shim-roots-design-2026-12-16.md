@@ -73,20 +73,19 @@ Paper 바이트코드에서 각 칸을 읽고 쓰는 곳 전부(`FieldUse` 훑�
   `noiseIntances`(Map, 늦게 채움), `positionalRandoms`(Map, 늦게 채움). 생성자는 설정·노이즈 레지스트리·시드로 이 모두를 만들고 라우터의 밀도 함수를 방문자로 감싸 노이즈를 끼운다.
 - 바깥 호출: `sampler()` 15곳, `router()`·`getOrCreateRandomFactory` 각 3, `surfaceSystem()`·`getOrCreateNoise`·`create(settings, noises, seed)` 각 2.
 
-### 3.2 설계 — "순수 값은 Paper 몸통, 밀도는 서버 라우터"
-- `random`·`aquiferRandom`·`oreRandom`·`positionalRandoms`·`noiseIntances` 는 **순수 값**(시드·설정의 legacy 난수 여부·노이즈 매개변수만으로 정해짐)이다 → Paper 식을 그대로 shim 에서 계산
-  (손 shim 이 이미 갖는 `XoroshiroRandomSource`·`LegacyRandomSource`·`forkPositional`·`fromHashOf` 를 쓴다). 노이즈 매개변수(첫 옥타브·진폭 — 데이터 팩 `worldgen/noise`)는 서버가 읽은 값을 받는다
-  (`ChunkInternals.noiseParameters(world, id)` 새 다리, 없으면 `NormalNoise` 를 만들지 않고 거절).
-- `router`·`sampler` 는 **서버 라우터를 비추는 밀도 함수 어댑터**(`NmsDensityFunctions.Server`)로 만든다. `compute(ctx)` 는 서버 라우터의 같은 칸 함수(final_density·기후 6개·대수층·광맥)를
-  `ctx.blockX/Y/Z` 에서 계산한다. 서버 라우터는 바닐라 라우터를 바닐라 식 그대로 이식한 것이라(월드젠 parity 시험이 증명) 값이 같다. `mapAll(visitor)` 은 `visitor.apply(this)`(바닐라 `Marker` 이 아닌 잎과 같다),
-  `minValue`/`maxValue` 는 서버 함수 값, `fillArray` 는 칸마다 `compute`.
-  - `Climate.Sampler`(레코드: 기후 밀도 함수 6개 + 스폰 목표 목록)는 Paper 레코드 생성자 그대로, 성분만 위 어댑터. 스폰 목표 목록은 서버가 쓰는 것(`BiomeSampler` 의 출발점 목록)을 받는다.
-- `surfaceSystem` 은 Paper 생성자 `SurfaceSystem(RandomState, BlockState defaultBlock, int seaLevel, PositionalRandomFactory)` 를 그대로 부른다 — 안쪽 노이즈는 위 `getOrCreateNoise`(순수 값)로 만들어지므로
-  서버와 같은 값이 나온다. 기본 블록·해수면은 서버 생성 설정에서.
-- `RandomState.create(settings, noises, seed)`(플러그인이 직접 만드는 길)는 Paper 몸통 그대로 둔다 — 서버와 상관없는 순수 계산이다(노이즈 설정 shim 이 갖춰진 만큼 산다).
-- 시험(서버와 값 대조): 오버월드·네더·엔드에서 칸 수백 개를 골라 `sampler().sample(x>>2, y>>2, z>>2)` 가 서버 `BiomeSampler` 의 목표점과, `router().finalDensity().compute` 가 서버 라우터와,
-  `getOrCreateNoise(키).getValue` 가 서버 노이즈와 같은지, `getOrCreateRandomFactory(id).at(pos).nextLong()` 이 서버 난수와 같은지. 표면 체계는 `SurfaceSystem#getSurfaceDepth` 를 서버 지표 깊이와 견준다.
-- 위험: 서버 라우터에 바닐라 이름 줄(`vein_toggle` 등)이 다 있는지, 평지·디버그 월드(라우터 없음)는 Paper 처럼 `NoiseRouter` 전부 0(바닐라 `NoiseRouterData.none()`)인지 확인이 필요하다.
+### 3.2 설계 — "Paper 몸통 통째, 설정만 서버에서" (2차 PR 에서 처음 안을 바꿈)
+- 처음 안(라우터·표본기를 서버 라우터 어댑터로)은 접었다. 껍데기 보고서를 보니 Paper 쪽 사슬이 **이미 다 산다**: `NoiseData`·`NoiseRouterData`·`NoiseGeneratorSettings` 의
+  부트스트랩, `NormalNoise`·`PerlinNoise`·`Climate$Sampler`·`SurfaceSystem` 생성 조각, 밀도 함수 272멤버. 막힌 것은 `RandomState` 손 shim 에 Paper 칸이 없어서뿐이었다.
+- 그래서: 손 shim `RandomState` 에 Paper 칸 9개를 같은 이름·서술자로 둔다 → 전체 껍데기가 Paper 생성자·`create`·읽기 메서드·`NoiseWiringHelper` 몸통을 옮겨 온다.
+  `NmsRandomStates.create(월드)` 가 바닐라 `ChunkMap` 생성자와 같은 길로 만든다: 노이즈 생성기면 그 노이즈 설정, 아니면(평지·디버그) `NoiseGeneratorSettings.dummy()`,
+  노이즈 조회기, 월드 시드 → Paper `RandomState.create`(손 컴파일 틀에 없어 이름으로 찾음). 만든 뒤 월드 손잡이를 묶는다(구조물 생성 확인용).
+- 설정 값: `NmsNoiseData` 가 Paper 부트스트랩 코드를 노이즈 → 밀도 함수 → 노이즈 설정 차례로 작은 부트스트랩 맥락에서 돌려 만든다(JVM 마다 한 번). 바닐라가 내장 데이터 팩을
+  만드는 코드이고 서버가 읽는 추출 JSON 도 이 코드가 낸 것이라 값이 같다. 데이터 팩 덮어쓰기는 서버도 읽지 않는다(서버가 읽게 되면 여기도 같이).
+- 월드의 노이즈 설정 id 는 새 다리 `ScratchWorlds#noiseSettings(월드)`(노이즈 생성기만, 평지·디버그는 null). 플러그인 생성기 월드는 그 월드의 노이즈 생성기 설정(Paper
+  `CustomChunkGenerator` 의 delegate 와 같다).
+- 껍데기가 없는 일반 시험·축소 빌드에는 Paper `create` 가 없다 → 지금처럼 월드 손잡이만(칸 null). 부트스트랩 몸통이 껍데기에서 던지면(껍데기 판이 낡음) 같은 손잡이로 물러난다(DEBUG 로그).
+- 시험(full-shells 태그, `RandomStateShellTest`): 살아 있는 오버월드의 `randomState()` 가 Paper 로 만든 상태이고 월드에 묶였는지, 라우터 15칸·기후 6값·광석/대수층 난수가 서버
+  생성기와 칸 160개에서 같은지 — 네더·엔드(legacy 난수)는 서버 생성기를 따로 만들어 견주고, dummy 는 기후가 0 인지.
 
 ## 4. moonrise 어댑터 (P1 — `CollisionUtil`·`EntityLookup`)
 
@@ -115,7 +114,7 @@ Paper 바이트코드에서 각 칸을 읽고 쓰는 곳 전부(`FieldUse` 훑�
 | PR | 내용 | 예상 몫(뿌리 표 합, 상한) |
 |---|---|---|
 | 1차 | 1.1 길 종류 캐시, 2 표지 필드 셋, 4.1 EntityLookup 엔티티 찾기 | 24 + 11 + 74 ≈ 109 |
-| 2차 | 3 RandomState(서버 라우터 어댑터·노이즈 매개변수 다리) | 약 69~120 |
+| 2차 | 3 RandomState(Paper 몸통 통째 + 부트스트랩 설정 + 노이즈 설정 id 다리) | 약 69~120 |
 | 3차 | 4.2 CollisionUtil, 1.2 습격 보기 | 25 + 7 + α |
 | 4차 | 4.3 moonrise 목록 자료형 몸통 복사 실험 | 잰 뒤 결정 |
 
