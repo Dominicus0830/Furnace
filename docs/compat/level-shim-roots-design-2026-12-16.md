@@ -31,7 +31,13 @@
 - 설계: `Raids`·`Raid` 를 서버 습격을 비추는 **손 shim**(보기)으로 만든다. `Raids#get(id)`·`getNearbyRaid(pos, r)`·`getOrCreateRaid`·`createOrExtendRaid` 는 서버를 부르고,
   `Raid` 의 읽기(중심·단계·영웅·습격자)는 `RaidRef` 가 쓰는 서버 읽기 길을 같이 쓴다. `Raids#tick` 은 서버가 돌리므로 shim 쪽은 빈 몸통이 아니라 **부르면 거절**(이중 틱 방지 — 서버 틱이 정답).
   `ServerLevel.raids` 는 그 보기 하나(월드마다 같은 객체).
-- 크기: `Raid` 는 필드가 40개 넘는 큰 클래스라 보기 하나로 몫 7 이상(바깥 22개 호출처의 몸통)이 풀린다. **3차 PR**(moonrise 와 같이)로 미룬다 — 몫이 작고 `Raid` 손 shim 이 크다.
+- 구현(3차): `Raid`·`Raids` 손 조각(`src/shims`, 명세 `level-chunk.spec` 끝). `Raid` 는 `RaidRef` 로 그 습격을 든 region 스레드에서 읽고(번호·중심·상태·징조·파도·습격자·대장),
+  쓰기는 징조(0..5, 밖은 거절)·멈춤·영웅 더하기만(`RaidAccess.stop`·`totalHealth`·`leader`·`addHero` 를 API 에 더함). 필드는 Paper 이름 `level`·`numGroups` 만 두어
+  그 필드와 이 클래스 메서드만 쓰는 Paper 몸통(isOver·getEnchantOdds·hasBonusWave …)이 합쳐진다. `Raids` 는 `getNearbyRaid`(서버 `ChunkInternals.raidNearNow`, 그 칸의 소유 스레드)와
+  이미 비춘 번호의 `get` 만 — 번호만으로는 습격을 든 region 을 몰라 처음 보는 번호는 거절. 틱·파도 소환·습격자 넣고 빼기·저장·Paper 생성자는 H7 덫(서버 틱이 정답).
+  `ServerLevel.raids` 는 레벨마다 그 보기 하나 → Paper getRaids·getRaidAt·isRaided 몸통이 그대로 돈다.
+- 시험 `RaidShellTest`(전체 껍데기): 같은 객체, 서버 값과 같은 읽기, 징조 쓰기·멈춤이 서버에 닿음, Paper 몸통(getEnchantOdds) 값, 거절 둘, 소유 스레드 밖 읽기는 ThreadOwnershipException.
+- 결과: 던지는 메서드 8,282 → 8,234(−48). 남은 습격 뿌리는 `Raider.raid`(24 — 엔티티 감싸개 필드, 연결 줄 필요)·`Raid.groupToLeaderMap`·`groupRaiderMap`·`raidEvent`(Paper 몸통이 직접 고치는 내부 표).
 
 ## 2. Paper 표지 필드 (`Level.captureDrops`·`preventPoiUpdated`·`pvpMode`)
 
@@ -125,7 +131,7 @@ Paper 바이트코드에서 각 칸을 읽고 쓰는 곳 전부(`FieldUse` 훑�
 |---|---|---|
 | 1차 | 1.1 길 종류 캐시, 2 표지 필드 셋, 4.1 EntityLookup 엔티티 찾기 | 24 + 11 + 74 ≈ 109 |
 | 2차 | 3 RandomState(Paper 몸통 통째 + 부트스트랩 설정 + 노이즈 설정 id 다리) | 약 69~120 |
-| 3차 | 4.2 CollisionUtil, 1.2 습격 보기 | 25 + 7 + α |
+| 3차 | 4.2 CollisionUtil, 1.2 습격 보기 | 25 + 7 + α (실제 −29, −48) |
 | 4차 | 4.3 moonrise 목록 자료형 몸통 복사 실험 | 잰 뒤 결정 |
 
 - 각 PR 마다 클라우드에서 T-263 재셈(위 기준과 같은 도구 `ShimMethodCount`)을 PR 본문에 적는다.

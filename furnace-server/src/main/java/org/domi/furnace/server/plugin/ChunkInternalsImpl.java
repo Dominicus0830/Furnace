@@ -259,6 +259,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public org.domi.furnace.api.world.RaidInfo raidNearNow(org.domi.furnace.api.world.World world, int x, int y, int z, int distSqr) {
+        return handle(world).raidNearNow(new BlockPos(x, y, z), distSqr);
+    }
+
+    @Override
     public <T> T withoutPoiUpdatesNow(org.domi.furnace.api.world.World world, int x, int z, java.util.function.Supplier<T> action) {
         RegionLevel lv = ownedLevel(world, x, z, "Level#preventPoiUpdated");
         if (lv == null) return action.get();

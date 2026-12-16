@@ -155,6 +155,14 @@ public interface ChunkInternals {
     }
 
     /**
+     * 그 칸을 가진 region 의 습격 가운데 중심이 distSqr(거리 제곱) 안인 활성 습격 중 가장 가까운 것(바닐라 Raids#getNearbyRaid), 없으면 null.
+     * 소유 스레드에서만(아니면 ThreadOwnershipException).
+     */
+    default org.domi.furnace.api.world.RaidInfo raidNearNow(World world, int x, int y, int z, int distSqr) {
+        throw new UnsupportedOperationException("raidNearNow");
+    }
+
+    /**
      * Paper {@code Level.preventPoiUpdated}: 칸 (x, z) 의 주인 region 레벨에서 관심 지점(POI) 갱신을 끈 채 action 을 돌린다 — 그 안의 블록 쓰기
      * ({@link #setBlockNow}·{@link #destroyBlockNow}, 이웃·모양 갱신으로 이어진 쓰기 포함)는 바닐라 {@code onBlockStateChange} 만 건너뛰고 나머지는 그대로다.
      * 끝나면 원래 값으로 되돌린다. 그 칸의 주인 스레드에서만. 로드돼 있지 않으면 action 을 그냥 돌린다(쓰기가 거짓을 낸다).

@@ -1396,6 +1396,14 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     /** 소유 스레드 확인 뒤 그 칸의 레벨(높이 밖·로드 안 됨이면 null). */
+    /** 호환 계층(NMS Raids#getNearbyRaid): 소유 스레드에서 곧바로 — 그 칸을 가진 region 의 습격 중 distSqr 안 활성 습격(바닐라 getNearbyRaid), 없으면 null. */
+    org.domi.furnace.api.world.RaidInfo raidNearNow(BlockPos pos, int distSqr) {
+        Region r = ownedRegion(pos, "Raids#getNearbyRaid(" + pos + ")");
+        if (r == null || r.level() == null) return null;
+        var raid = r.level().raids().getNearbyRaid(new Pos(pos.x(), pos.y(), pos.z()), distSqr);
+        return raid == null ? null : toApi(raid);
+    }
+
     private org.domi.furnace.server.world.RegionLevel ownedLevelAt(BlockPos pos, String what) {
         Region r = ownedRegion(pos, what);
         var level = r == null ? null : r.level();

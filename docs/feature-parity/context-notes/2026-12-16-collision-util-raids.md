@@ -1,6 +1,6 @@
-# moonrise CollisionUtil 손 클래스 (2026-12-16, 레벨 shim 뿌리 3차)
+# moonrise CollisionUtil 손 클래스 + 습격 보기 (2026-12-16, 레벨 shim 뿌리 3차)
 
-설계: `docs/compat/level-shim-roots-design-2026-12-16.md` §4.2.
+설계: `docs/compat/level-shim-roots-design-2026-12-16.md` §4.2·§1.2.
 
 ## 무엇
 - Paper 바깥 코드(Entity#collide·Level#noCollision·findSupportingBlock·Spider#tick 등)가 부르는 `ca.spottedleaf.moonrise.patches.collisions.CollisionUtil` 이
@@ -21,3 +21,9 @@
 ## 숫자 (T-263, 클라우드 재셈)
 - 2차 뒤 던짐 8,311 → 3차 8,282(−29), 동작 46,852 → 46,886. 안정 기준 37,201 → 37,230.
 - 남은 다음 막힘: `Entity.collisionLoadChunks` 9, `CollisionVoxelShape` 4, `ChunkSystemEntity` 3, `LazyEntityCollisionContext` 2, `Entity.blocksBuilding` 2.
+
+## 같은 PR: 습격 보기 (설계 §1.2)
+- `Raid`·`Raids` 손 조각이 서버 습격을 비춘다(`RaidRef` 읽기, 쓰기는 징조·멈춤·영웅). 던짐 8,282 → 8,234(−48).
+- 함정: 손 조각 필드를 Paper 와 같은 이름·형식(`level`·`numGroups`)으로 두면 그 필드만 읽는 Paper 몸통이 합쳐진다(처음 `furnaceLevel` 이름·numGroups 없음일 때보다 −7).
+- 함정: 서버 습격은 중심 칸의 region 이 들어 `Raids#get(id)` 는 번호만으로 찾을 수 없다 — 이미 비춘 습격만, 나머지는 거절. `getNearbyRaid` 도 그 칸의 소유 스레드에서만(다른 region 칸이면 ThreadOwnershipException).
+- 함정(시험): 껍데기 `ServerLevel` 은 `getDeclaredMethods` 가 껍데기 밖 형식(alternate current) 때문에 NoClassDefFoundError — 컴파일 보기에 없는 Paper 메서드는 `MethodHandles.publicLookup().findVirtual` 로 부른다.

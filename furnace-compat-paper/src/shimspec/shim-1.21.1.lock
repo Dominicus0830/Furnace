@@ -1949,11 +1949,13 @@ M	net/minecraft/world/entity/projectile/windcharge/BreezeWindCharge	<init>	(Lnet
 C	net/minecraft/world/entity/projectile/windcharge/WindCharge	33	net/minecraft/world/entity/projectile/windcharge/AbstractWindCharge	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/projectile/windcharge/WindCharge	noDeflectTicks	I	2	-
 M	net/minecraft/world/entity/projectile/windcharge/WindCharge	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/windcharge/AbstractWindCharge;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/raid/Raid	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/raid/Raider	1057	net/minecraft/world/entity/monster/PatrollingMonster	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/raid/Raider	IS_CELEBRATING	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
 F	net/minecraft/world/entity/raid/Raider	canJoinRaid	Z	2	-
 F	net/minecraft/world/entity/raid/Raider	ticksOutsideRaid	I	2	-
 F	net/minecraft/world/entity/raid/Raider	wave	I	2	-
+C	net/minecraft/world/entity/raid/Raids	33	net/minecraft/world/level/saveddata/SavedData	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/schedule/Activity	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/schedule/Activity
 M	net/minecraft/world/entity/schedule/Activity	getName	()Ljava/lang/String;	1	-
@@ -3292,6 +3294,7 @@ C	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	33	net/minecraft/world/
 Q	net/minecraft/world/level/pathfinder/WalkNodeEvaluator
 M	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	<init>	()V	1	-
 M	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getPathTypeFromState	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/PathType;	12	-
+C	net/minecraft/world/level/saveddata/SavedData	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/saveddata/maps/MapDecoration	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/level/saveddata/maps/MapDecoration	type	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/saveddata/maps/MapDecorationType;>;
 R	net/minecraft/world/level/saveddata/maps/MapDecoration	x	B	-
