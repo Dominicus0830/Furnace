@@ -112,6 +112,21 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     @Deprecated
     org.bukkit.OfflinePlayer getOfflinePlayer(String name);
 
+    /** Paper: 접속 중이 아닌 이름은 서버 프로필 캐시에 있을 때만 그 플레이어를, 없으면 null. 이름은 비거나 null 일 수 없다. */
+    @Nullable
+    org.bukkit.OfflinePlayer getOfflinePlayerIfCached(@NotNull String name);
+
+    /** Paper: 이름의 UUID(접속자 → 프록시 온라인 모드면 프로필 캐시, 아니면 오프라인 UUID). 모르면 null. */
+    @Nullable
+    UUID getPlayerUniqueId(@NotNull String playerName);
+
+    /** 이름 일부가 맞는 접속자 목록. 이름이 정확히 같은 접속자가 있으면 그 하나만. */
+    @NotNull
+    List<Player> matchPlayer(@NotNull String name);
+
+    /** Paper: 서버가 월드 목록을 훑으며 틱하는 중인지. */
+    boolean isTickingWorlds();
+
     /** 저장 데이터(&lt;uuid&gt;.dat)가 있는 모든 플레이어와 접속자(Paper — 디렉터리를 이 스레드에서 읽는다). */
     org.bukkit.OfflinePlayer[] getOfflinePlayers();
 
