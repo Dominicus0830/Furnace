@@ -165,9 +165,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public List<String> biomeKeys() {
         var w = host.core().worlds().isEmpty() ? null : host.core().worlds().get(0);
-        if (w == null) return List.of();
-        WorldHandle h = host.worldHandle(w.dimension());
-        return h == null ? List.of() : h.biomeKeyList();
+        WorldHandle h = w == null ? null : host.worldHandle(w.dimension());
+        if (h != null) return h.biomeKeyList();
+        // 월드 전(load: STARTUP 플러그인 — 바이옴 레지스트리를 늦게 고치는 Terra 등): 서버 동기화 레지스트리
+        var regs = host.core().registries();
+        return regs != null ? regs.entries(GameRegistryStore.BIOME_REGISTRY)
+                : org.domi.furnace.server.net.registry.RegistrySet.current().entries(GameRegistryStore.BIOME_REGISTRY);
     }
 
     @Override

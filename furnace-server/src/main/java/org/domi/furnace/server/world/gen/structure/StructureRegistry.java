@@ -133,12 +133,19 @@ public final class StructureRegistry {
 
     static Set<String> resolveBiomes(JsonElement e) {
         Set<String> out = new HashSet<>();
+        List<String> tags = new ArrayList<>();
         if (e.isJsonArray()) {
-            for (JsonElement x : e.getAsJsonArray()) addBiomeRef(out, x.getAsString());
+            for (JsonElement x : e.getAsJsonArray()) addTopRef(out, tags, x.getAsString());
         } else {
-            addBiomeRef(out, e.getAsString());
+            addTopRef(out, tags, e.getAsString());
         }
-        return Set.copyOf(out);
+        // 태그로 고른 집합은 시작 뒤 플러그인이 바꾼 태그 구성원(LateBiomeTags)도 본다
+        return org.domi.furnace.server.world.gen.LateBiomeTags.view(Set.copyOf(out), tags);
+    }
+
+    private static void addTopRef(Set<String> out, List<String> tags, String ref) {
+        if (ref.startsWith("#")) tags.add(ref.substring(1));
+        addBiomeRef(out, ref);
     }
 
     /** 바이옴 태그(예: minecraft:water_on_map_outlines)가 담은 바이옴 이름들(중첩 태그 풀이, 데이터 팩 없이 내장 자료로). */

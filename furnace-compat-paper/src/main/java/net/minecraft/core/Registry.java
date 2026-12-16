@@ -127,6 +127,14 @@ public interface Registry<T> extends IdMap<T> {
 
     Stream<net.minecraft.tags.TagKey<T>> getTagNames();
 
+    /** 바닐라 resetTags(태그를 다시 묶기 전에 비운다). Furnace 는 바이옴 레지스트리만 받는다. */
+    default void resetTags() { throw new UnsupportedOperationException("Furnace cannot rebind tags of " + key()); }
+
+    /** 바닐라 bindTags(태그 → 구성원). Furnace 는 바이옴 레지스트리만 받는다. */
+    default void bindTags(java.util.Map<net.minecraft.tags.TagKey<T>, java.util.List<Holder<T>>> tagEntries) {
+        throw new UnsupportedOperationException("Furnace cannot rebind tags of " + key());
+    }
+
     /** 바닐라: 묶인 태그마다 (키, 태그 집합) 짝. */
     default Stream<com.mojang.datafixers.util.Pair<net.minecraft.tags.TagKey<T>, HolderSet.Named<T>>> getTags() {
         return getTagNames().map(k -> com.mojang.datafixers.util.Pair.of(k, getOrCreateTag(k)));

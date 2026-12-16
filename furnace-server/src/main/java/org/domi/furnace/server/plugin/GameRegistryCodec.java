@@ -18,6 +18,74 @@ final class GameRegistryCodec {
 
     private GameRegistryCodec() {}
 
+    /**
+     * 바닐라 바이옴 JSON(데이터 팩 worldgen/biome 꼴) → 정의. 호환 계층이 바닐라 부모 바이옴을 본떠 만드는 늦은 바이옴(Terra 등의
+     * {@code Biome.BiomeBuilder})이 부모의 소리·음악·입자·스폰을 물려받을 때 쓴다. 생성 설정(지형지물·카버)은 정의에 없다.
+     */
+    static BiomeDefinition biomeFromJson(com.google.gson.JsonObject j) {
+        BiomeDefinition.Builder b = BiomeDefinition.builder();
+        if (j.has("has_precipitation")) b.hasPrecipitation(j.get("has_precipitation").getAsBoolean());
+        if (j.has("temperature")) b.temperature(j.get("temperature").getAsFloat());
+        if (j.has("temperature_modifier") && "frozen".equals(j.get("temperature_modifier").getAsString())) {
+            b.temperatureModifier(BiomeDefinition.TemperatureModifier.FROZEN);
+        }
+        if (j.has("downfall")) b.downfall(j.get("downfall").getAsFloat());
+        var fx = j.has("effects") ? j.getAsJsonObject("effects") : new com.google.gson.JsonObject();
+        if (fx.has("fog_color")) b.fogColor(fx.get("fog_color").getAsInt());
+        if (fx.has("water_color")) b.waterColor(fx.get("water_color").getAsInt());
+        if (fx.has("water_fog_color")) b.waterFogColor(fx.get("water_fog_color").getAsInt());
+        if (fx.has("sky_color")) b.skyColor(fx.get("sky_color").getAsInt());
+        if (fx.has("foliage_color")) b.foliageColor(fx.get("foliage_color").getAsInt());
+        if (fx.has("grass_color")) b.grassColor(fx.get("grass_color").getAsInt());
+        if (fx.has("grass_color_modifier")) {
+            String m = fx.get("grass_color_modifier").getAsString();
+            for (var v : BiomeDefinition.GrassColorModifier.values()) if (v.key().equals(m)) b.grassColorModifier(v);
+        }
+        if (fx.has("particle")) {
+            var pj = fx.getAsJsonObject("particle");
+            b.ambientParticle(pj.getAsJsonObject("options").get("type").getAsString(), pj.get("probability").getAsFloat());
+        }
+        if (fx.has("ambient_sound")) b.ambientSound(soundId(fx.get("ambient_sound")));
+        if (fx.has("mood_sound")) {
+            var m = fx.getAsJsonObject("mood_sound");
+            b.moodSound(new BiomeDefinition.MoodSound(soundId(m.get("sound")), m.get("tick_delay").getAsInt(),
+                    m.get("block_search_extent").getAsInt(), m.get("offset").getAsDouble()));
+        }
+        if (fx.has("additions_sound")) {
+            var a = fx.getAsJsonObject("additions_sound");
+            b.additionsSound(new BiomeDefinition.AdditionsSound(soundId(a.get("sound")), a.get("tick_chance").getAsDouble()));
+        }
+        if (fx.has("music")) {
+            var m = fx.getAsJsonObject("music");
+            b.music(new BiomeDefinition.Music(soundId(m.get("sound")), m.get("min_delay").getAsInt(), m.get("max_delay").getAsInt(),
+                    m.get("replace_current_music").getAsBoolean()));
+        }
+        if (j.has("creature_spawn_probability")) b.creatureSpawnProbability(j.get("creature_spawn_probability").getAsFloat());
+        if (j.has("spawners")) {
+            for (var e : j.getAsJsonObject("spawners").entrySet()) {
+                org.domi.furnace.api.worldgen.SpawnCategory cat = null;
+                for (var c : org.domi.furnace.api.worldgen.SpawnCategory.values()) if (c.key().equals(e.getKey())) cat = c;
+                if (cat == null) continue;
+                for (var s : e.getValue().getAsJsonArray()) {
+                    var so = s.getAsJsonObject();
+                    b.spawner(cat, so.get("type").getAsString(), so.get("weight").getAsInt(), so.get("minCount").getAsInt(), so.get("maxCount").getAsInt());
+                }
+            }
+        }
+        if (j.has("spawn_costs")) {
+            for (var e : j.getAsJsonObject("spawn_costs").entrySet()) {
+                var c = e.getValue().getAsJsonObject();
+                b.spawnCost(e.getKey(), c.get("energy_budget").getAsDouble(), c.get("charge").getAsDouble());
+            }
+        }
+        return b.build();
+    }
+
+    /** 소리 참조: 레지스트리 이름 문자열이거나 {sound_id, range} 직접 형식. */
+    private static String soundId(com.google.gson.JsonElement e) {
+        return e.isJsonPrimitive() ? e.getAsString() : e.getAsJsonObject().get("sound_id").getAsString();
+    }
+
     /** 정의가 이 서버에서 쓸 수 있는지 검사한다(알 수 없는 입자 등). 안 되면 IllegalArgumentException. */
     static void validate(BiomeDefinition def) {
         var p = def.ambientParticle();

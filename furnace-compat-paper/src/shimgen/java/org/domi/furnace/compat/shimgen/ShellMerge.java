@@ -72,14 +72,20 @@ final class ShellMerge {
     int completeClasses;
     final List<String> outsideOverlay = new ArrayList<>();
 
+    private final Map<String, byte[]> shells;
+
     record Decl(int access, String superName, List<String> interfaces, Map<String, Integer> methods, Map<String, Integer> fields) {
         boolean isInterface() { return (access & Opcodes.ACC_INTERFACE) != 0; }
     }
 
     /** overlay: 합칠 수 있는 클래스(호환 jar 자신의 클래스 폴더에 있는 것). */
-    ShellMerge(FullShells g, Set<String> overlay) {
+    ShellMerge(FullShells g, Set<String> overlay) { this(g, overlay, Map.of()); }
+
+    /** shells: 이미 만든 껍데기(이름 → 바이트). 껍데기 참조 틀은 호환 쪽 바이트가 없으므로 손 하위의 상위 사슬을 껍데기로 읽는다. */
+    ShellMerge(FullShells g, Set<String> overlay, Map<String, byte[]> shells) {
         this.g = g;
         this.overlay = overlay;
+        this.shells = shells;
         for (String n : overlay) {
             Decl d = decl(n);
             if (d == null) continue;
@@ -617,6 +623,8 @@ final class ShellMerge {
     Decl decl(String n) {
         if (decls.containsKey(n)) return decls.get(n);
         byte[] b = g.existing.bytesOf(n);
+        // 껍데기 참조 틀(손 틀 포함): 실행 때의 클래스는 껍데기다 — 손 하위(NmsMappedRegistry 등)의 상위 사슬을 그것으로 푼다
+        if (b == null && g.existing.refs().contains(n)) b = shells.get(n);
         Decl d = b == null ? null : read(b);
         decls.put(n, d);
         return d;

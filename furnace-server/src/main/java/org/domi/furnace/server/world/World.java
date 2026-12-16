@@ -1833,7 +1833,7 @@ public final class World {
         ByteBuf body = Unpooled.buffer();
         try {
             DimensionType t = dimensionType;
-            ChunkSerializer.serialize(body, snap, blockDirectBits, biomeDirectBits, t.minY(), t.hasSkyLight());
+            ChunkSerializer.serialize(body, snap, blockDirectBits, biomeDirectBits(), t.minY(), t.hasSkyLight());
             byte[] out = new byte[body.readableBytes()];
             body.getBytes(0, out);
             // 이 풀 스레드에서 한 번만 압축한다 — 여러 플레이어의 이벤트 루프가 같은 본문을 각자 압축하지 않게(M12)
@@ -2703,5 +2703,12 @@ public final class World {
     public void viewDistance(int vd) { this.viewDistance = Math.clamp(vd, org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, org.domi.furnace.server.config.Config.MAX_VIEW_DISTANCE); }
     public int entityViewDistance() { return entityViewDistance; }
     public int blockDirectBits() { return blockDirectBits; }
-    public int biomeDirectBits() { return biomeDirectBits; }
+    /**
+     * 청크 패킷의 바이옴 직접 팔레트 비트 수. 클라이언트는 받은 바이옴 레지스트리 크기로 계산하므로, 시작 뒤 플러그인이 늦게 붙인
+     * 바이옴(RegistrySet 늦은 꼬리)까지 센 지금 크기를 따른다.
+     */
+    public int biomeDirectBits() {
+        int n = org.domi.furnace.server.net.registry.RegistrySet.current().entries("minecraft:worldgen/biome").size();
+        return Math.max(biomeDirectBits, Math.max(1, 32 - Integer.numberOfLeadingZeros(n - 1)));
+    }
 }

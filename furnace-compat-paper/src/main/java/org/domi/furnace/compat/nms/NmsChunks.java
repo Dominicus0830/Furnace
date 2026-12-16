@@ -39,6 +39,12 @@ public final class NmsChunks {
         return t != null && t.server == org.domi.furnace.api.Furnace.server() ? t : rebuildBiomes();
     }
 
+    // 늦게 등록한 바이옴의 손잡이(레지스트리 shim 이 돌려준 것) — 표를 다시 만들 때 같은 객체를 잇는다
+    private static final java.util.Map<String, Holder.Reference<Biome>> ADOPTED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 늦게 등록한 바이옴의 손잡이를 표가 쓰게 한다. */
+    public static void adoptBiome(String key, Holder.Reference<Biome> h) { ADOPTED.put(key, h); }
+
     /** 서버 바이옴 목록으로 표를 다시 만든다(처음, 또는 모르는 번호·키가 나왔을 때 — 데이터 팩 바이옴이 늘었을 수 있다). 같은 키는 같은 객체를 잇는다. */
     private static synchronized BiomeTable rebuildBiomes() {
         var server = org.domi.furnace.api.Furnace.server();
@@ -52,6 +58,7 @@ public final class NmsChunks {
             String k = keys.get(n);
             index.putIfAbsent(k, n);
             Holder.Reference<Biome> old = t == null ? null : t.byKey.get(k);   // 같은 키는 같은 객체(== 비교)
+            if (old == null) old = ADOPTED.get(k);
             if (old == null) {
                 ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, ResourceLocation.parse(k));
                 old = new Holder.Reference<>(key, new Biome(key));
@@ -148,7 +155,10 @@ public final class NmsChunks {
     public static List<Holder.Reference<Biome>> biomeHolders() { return rebuildBiomes().holders; }
 
     /** 바이옴 키의 holder(없으면 null). */
-    public static Holder.Reference<Biome> biome(String key) { return biomeTable().byKey.get(key); }
+    public static Holder.Reference<Biome> biome(String key) {
+        Holder.Reference<Biome> h = biomeTable().byKey.get(key);
+        return h != null ? h : rebuildBiomes().byKey.get(key);   // 늦게 붙은 바이옴일 수 있다
+    }
 
     /** 서버 청크 번호 → BlockState shim. */
     public static net.minecraft.world.level.block.state.BlockState state(int id) {

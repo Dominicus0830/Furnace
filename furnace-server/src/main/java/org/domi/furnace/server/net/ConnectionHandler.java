@@ -1061,8 +1061,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.CONFIGURATION_SERVERBOUND_SELECT_KNOWN_PACKS -> { // Serverbound Known Packs → 레지스트리 전송 후 종료
                 if (knownPacksHandled) return;                           // 반복 요청은 무시(증폭 방지)
                 knownPacksHandled = true;
-                for (String registry : registries().registryKeys()) {
-                    send(ctx, new RegistryData(registry, registries().entries(registry), registries()));
+                RegistrySet regs = registries();
+                regs.lateTail().close();   // 첫 접속이 레지스트리를 받은 뒤로는 늦은 바이옴을 받지 않는다(클라이언트가 모른다)
+                for (String registry : regs.registryKeys()) {
+                    send(ctx, new RegistryData(registry, java.util.List.copyOf(regs.entries(registry)), regs));
                 }
                 // 레지스트리 뒤, Finish 앞(바닐라 순서). 데이터 팩이 있으면 거기서 읽은 태그, 없으면 미리 만든 태그 파일.
                 var dp = login.core != null ? login.core.dataPacks() : null;
