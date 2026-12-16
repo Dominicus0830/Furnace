@@ -3256,6 +3256,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                             boolean anvil = "minecraft:anvil".equals(name) || "minecraft:chipped_anvil".equals(name) || "minecraft:damaged_anvil".equals(name);
                             if (!infiniteMaterials && anvil && p.random().nextFloat() < 0.12F) {
                                 int damaged = org.domi.furnace.server.block.types.AnvilBlock.damage(state);
+                                var c = login.core;
+                                if (c != null) {   // Paper AnvilDamagedEvent: 손상 뒤 모양을 바꾸거나 취소(취소하면 소리도 없다)
+                                    String shape = damaged < 0 ? null : world.blockRegistry().nameOf(damaged);
+                                    var r = c.gameEvents().anvilDamaged(p, p.containerMenu(), shape);
+                                    if (r != null) {
+                                        if (r.cancelled()) return;
+                                        damaged = r.block() == null ? -1 : org.domi.furnace.server.block.types.AnvilBlock.withDamage(state, r.block());
+                                    }
+                                }
                                 if (damaged < 0) {
                                     region.level().setBlock(pos, 0, 3);
                                     region.level().levelEvent(null, 1029, pos, 0);

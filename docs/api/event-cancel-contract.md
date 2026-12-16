@@ -69,6 +69,7 @@
 | `ProjectileHitEvent` | `SERVER_DRIVEN` | - | 적중(계속 난다) |
 | `InventoryClickEvent` | `CLIENT_PREDICTED` | 열린 창 전체 + 커서(`CraftItemEvent` 포함) | 모든 칸, 커서 |
 | `TradeSelectEvent` | `CLIENT_PREDICTED` | - | 고른 거래 번호와 지불 칸이 그대로, 창 내용을 다시 보낸다 |
+| `AnvilDamagedEvent` | `SERVER_DRIVEN` | - | 모루가 손상되지 않고(소리도 없다), 처리기가 손상 뒤 모양(금 간·많이 손상된·사라짐)을 바꿀 수 있다 |
 | `InventoryOpenEvent` | `SERVER_DRIVEN` | - | 창이 열리지 않는다(클라이언트는 열기 패킷을 기다림) |
 | `InventoryMoveItemEvent` | `SERVER_DRIVEN` | - | 깔때기 이동 |
 | `FurnaceBurnEvent` | `SERVER_DRIVEN` | - | 연료, 불 |

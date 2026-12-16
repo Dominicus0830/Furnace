@@ -408,6 +408,12 @@ public interface GameEvents {
     /** 모루 결과를 정한 직후: 바꾼 값, null 이면 그대로(구독자 없음 포함). */
     default AnvilPrepared prepareAnvil(Player p, AbstractContainerMenu menu, ItemStack result, int repairCost, int maximumRepairCost, String renameText) { return null; }
 
+    /** 모루 손상 결과: 취소거나, 손상된 뒤 모양(anvil·chipped_anvil·damaged_anvil, 없애면 null). */
+    record AnvilDamage(boolean cancelled, String block) {}
+
+    /** 모루가 손상되기 직전: block 은 서버가 정한 손상 뒤 모양(없애면 null). 바꾼 값, null 이면 그대로(구독자 없음 포함). */
+    default AnvilDamage anvilDamaged(Player p, AbstractContainerMenu menu, String block) { return null; }
+
     /** 양조가 끝나 병을 바꾸기 직전(items 는 양조대 다섯 칸, results 는 병 세 칸에 들어갈 결과 — 처리기가 바꾸면 그 자리에서 고친다). false 면 취소. */
     default boolean brew(String dimension, Pos pos, ItemStack[] items, ItemStack[] results, int fuelLevel) { return true; }
 

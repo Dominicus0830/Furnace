@@ -79,6 +79,7 @@ class CancelContractTest {
         // --- 인벤토리
         TABLE.put("InventoryClickEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "inventoryClickCancelResendsWholeMenu"));
         TABLE.put("TradeSelectEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "tradeSelectCancelKeepsSelectionAndResendsWindow"));
+        TABLE.put("AnvilDamagedEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginBlockMenuE2ETest#anvilDamageCancelKeepsBlockAndPluginCanChooseTheShape"));
         TABLE.put("InventoryOpenEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "inventoryOpenCancelOpensNothing"));
         TABLE.put("InventoryMoveItemEvent", new Entry(Kind.SERVER_DRIVEN, BLOCKS + "hopperMoveCanChangeItemAndCancel"));
         TABLE.put("FurnaceBurnEvent", new Entry(Kind.SERVER_DRIVEN, "block.FurnaceBlockEntityTest#furnaceBurnCancelKeepsFuelAndFireOut"));

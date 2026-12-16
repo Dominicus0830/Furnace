@@ -159,6 +159,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPrepareItemEnchant;
     private final EventBusImpl.Flag wEnchantItem;
     private final EventBusImpl.Flag wPrepareAnvil;
+    private final EventBusImpl.Flag wAnvilDamaged;
     private final EventBusImpl.Flag wBrew;
     private final EventBusImpl.Flag wBrewingStandFuel;
     private final EventBusImpl.Flag wVehicleEnter;
@@ -253,6 +254,7 @@ public final class PluginGameEvents implements GameEvents {
         wPrepareItemEnchant = b.flag(PrepareItemEnchantEvent.class);
         wEnchantItem = b.flag(EnchantItemEvent.class);
         wPrepareAnvil = b.flag(PrepareAnvilEvent.class);
+        wAnvilDamaged = b.flag(org.domi.furnace.api.event.inventory.AnvilDamagedEvent.class);
         wBrew = b.flag(BrewEvent.class);
         wBrewingStandFuel = b.flag(BrewingStandFuelEvent.class);
         wVehicleEnter = b.flag(VehicleEnterEvent.class);
@@ -1078,6 +1080,25 @@ public final class PluginGameEvents implements GameEvents {
         var given = ApiConvert.item(result, items());
         var ev = bus().call(new PrepareAnvilEvent(host.player(p), snap(menu), given, repairCost, maximumRepairCost, renameText));
         return new AnvilPrepared(fromApi(ev.result(), given, result), ev.repairCost(), ev.maximumRepairCost());
+    }
+
+    @Override
+    public AnvilDamage anvilDamaged(Player p, AbstractContainerMenu menu, String block) {
+        if (!wAnvilDamaged.on()) return null;
+        var state = switch (block == null ? "" : block) {
+            case "minecraft:anvil" -> org.domi.furnace.api.event.inventory.AnvilDamagedEvent.DamageState.FULL;
+            case "minecraft:chipped_anvil" -> org.domi.furnace.api.event.inventory.AnvilDamagedEvent.DamageState.CHIPPED;
+            case "minecraft:damaged_anvil" -> org.domi.furnace.api.event.inventory.AnvilDamagedEvent.DamageState.DAMAGED;
+            default -> org.domi.furnace.api.event.inventory.AnvilDamagedEvent.DamageState.BROKEN;
+        };
+        var ev = bus().call(new org.domi.furnace.api.event.inventory.AnvilDamagedEvent(host.player(p), ApiConvert.snapshot(menu, items()), state));
+        if (ev.isCancelled()) return new AnvilDamage(true, block);
+        return new AnvilDamage(false, switch (ev.damageState()) {
+            case FULL -> "minecraft:anvil";
+            case CHIPPED -> "minecraft:chipped_anvil";
+            case DAMAGED -> "minecraft:damaged_anvil";
+            case BROKEN -> null;
+        });
     }
 
     @Override

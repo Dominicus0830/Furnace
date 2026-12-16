@@ -822,4 +822,39 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
 
 
+
+    /** Paper: 가장 가까운 구조물 찾기(옛 StructureType). 못 찾으면 null. */
+    @Nullable
+    @Deprecated
+    public Location locateNearestStructure(@NotNull Location origin, @NotNull org.bukkit.StructureType structureType, int radius, boolean findUnexplored);
+
+    /** Paper: 가장 가까운 구조물 찾기(구조물 종류). 못 찾으면 null. */
+    @Nullable
+    org.bukkit.util.StructureSearchResult locateNearestStructure(@NotNull Location origin, @NotNull org.bukkit.generator.structure.StructureType structureType, int radius, boolean findUnexplored);
+
+    /** Paper: 가장 가까운 구조물 찾기(구조물 하나). 못 찾으면 null. */
+    @Nullable
+    org.bukkit.util.StructureSearchResult locateNearestStructure(@NotNull Location origin, @NotNull org.bukkit.generator.structure.Structure structure, int radius, boolean findUnexplored);
+
+    /** Paper: 가장 가까운 바이옴(간격 8). */
+    @Deprecated
+    @Nullable
+    default Location locateNearestBiome(@NotNull Location origin, @NotNull org.bukkit.block.Biome biome, int radius) {
+        return java.util.Optional.ofNullable(this.locateNearestBiome(origin, radius, 8, 8, biome)).map(org.bukkit.util.BiomeSearchResult::getLocation).orElse(null);
+    }
+
+    /** Paper: 가장 가까운 바이옴(간격 step). */
+    @Deprecated
+    @Nullable
+    default Location locateNearestBiome(@NotNull Location origin, @NotNull org.bukkit.block.Biome biome, int radius, int step) {
+        return java.util.Optional.ofNullable(this.locateNearestBiome(origin, radius, step, step, biome)).map(org.bukkit.util.BiomeSearchResult::getLocation).orElse(null);
+    }
+
+    /** Paper: 가장 가까운 바이옴(가로 32, 세로 64 간격). */
+    @Nullable
+    org.bukkit.util.BiomeSearchResult locateNearestBiome(@NotNull Location origin, int radius, @NotNull org.bukkit.block.Biome... biomes);
+
+    /** Paper: 가장 가까운 바이옴. */
+    @Nullable
+    org.bukkit.util.BiomeSearchResult locateNearestBiome(@NotNull Location origin, int radius, int horizontalInterval, int verticalInterval, @NotNull org.bukkit.block.Biome... biomes);
 }

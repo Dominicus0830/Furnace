@@ -153,6 +153,8 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     /** PrepareAnvilEvent 는 PrepareInventoryResultEvent 의 처리기 목록으로 간다(Paper 와 같다). */
     @EventHandler public void on(org.bukkit.event.inventory.PrepareAnvilEvent e) { rec(e); }
 
+    @EventHandler public void on(com.destroystokyo.paper.event.block.AnvilDamagedEvent e) { rec(e); }
+
     @EventHandler public void on(org.bukkit.event.enchantment.PrepareItemEnchantEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.enchantment.EnchantItemEvent e) { rec(e); }

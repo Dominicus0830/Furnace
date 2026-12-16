@@ -39,6 +39,8 @@ public final class PaperRegistries {
         add(RegistryKey.TRIM_MATERIAL, org.bukkit.inventory.meta.trim.TrimMaterial.class, () -> Registry.TRIM_MATERIAL);
         add(RegistryKey.TRIM_PATTERN, org.bukkit.inventory.meta.trim.TrimPattern.class, () -> Registry.TRIM_PATTERN);
         add(RegistryKey.WOLF_VARIANT, org.bukkit.entity.Wolf.Variant.class, () -> Registry.WOLF_VARIANT);
+        add(RegistryKey.STRUCTURE, org.bukkit.generator.structure.Structure.class, () -> Registry.STRUCTURE);
+        add(RegistryKey.STRUCTURE_TYPE, org.bukkit.generator.structure.StructureType.class, () -> Registry.STRUCTURE_TYPE);
         add(RegistryKey.ENCHANTMENT, org.bukkit.enchantments.Enchantment.class, () -> Registry.ENCHANTMENT);
         add(RegistryKey.BANNER_PATTERN, org.bukkit.block.banner.PatternType.class, () -> Registry.BANNER_PATTERN);
         add(RegistryKey.PAINTING_VARIANT, org.bukkit.Art.class, () -> Registry.ART);

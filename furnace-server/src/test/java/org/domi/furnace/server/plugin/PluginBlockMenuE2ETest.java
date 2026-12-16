@@ -223,6 +223,52 @@ class PluginBlockMenuE2ETest {
         assertEquals("minecraft:loom", openType());
     }
 
+    /** 열린 모루 메뉴의 블록 접근(BlockAccess)으로 anvilUsed 를 12% 확률 분기가 나올 때까지 불러 이벤트 몇 번에 무엇이 되는지 본다. */
+    private void useAnvil(Pos pos, int times) throws Exception {
+        var menu = p.containerMenu();
+        var f = org.domi.furnace.server.menu.ItemCombinerMenu.class.getDeclaredField("access");
+        f.setAccessible(true);
+        var access = (org.domi.furnace.server.menu.BlockAccess) f.get(menu);
+        at(r -> {
+            org.domi.furnace.server.world.MenuBlockContext.runIn(r, () -> { for (int i = 0; i < times; i++) access.anvilUsed(false); });
+            return null;
+        });
+    }
+
+    private String blockAt(Pos pos) throws Exception {
+        return at(r -> core.world().blockRegistry().nameOf(r.getBlock(pos.x(), pos.y(), pos.z())));
+    }
+
+    @Test
+    void anvilDamageCancelKeepsBlockAndPluginCanChooseTheShape() throws Exception {
+        var reg = org.domi.furnace.server.world.BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
+        int anvil = reg.stateIdOrAir("minecraft:anvil", java.util.Map.of("facing", "east"));
+        at(r -> { r.placeBlock(spot.x(), spot.y(), spot.z(), anvil); return null; });
+        assertTrue(open(org.domi.furnace.api.menu.BlockMenu.ANVIL, spot.x(), spot.y(), spot.z(), false));
+        var seen = new java.util.ArrayList<org.domi.furnace.api.event.inventory.AnvilDamagedEvent.DamageState>();
+        var choose = new java.util.concurrent.atomic.AtomicReference<org.domi.furnace.api.event.inventory.AnvilDamagedEvent.DamageState>();
+        var cancel = new java.util.concurrent.atomic.AtomicBoolean(true);
+        on(org.domi.furnace.api.event.inventory.AnvilDamagedEvent.class, e -> {
+            seen.add(e.damageState());
+            if (cancel.get()) e.setCancelled(true);
+            else if (choose.get() != null) e.setDamageState(choose.get());
+        });
+        useAnvil(spot, 300);
+        assertFalse(seen.isEmpty(), "12% 분기에서 이벤트가 불린다");
+        assertEquals(org.domi.furnace.api.event.inventory.AnvilDamagedEvent.DamageState.CHIPPED, seen.get(0), "처음엔 금 간 모루가 된다");
+        assertEquals("minecraft:anvil", blockAt(spot), "취소하면 손상 없음");
+        cancel.set(false);
+        choose.set(org.domi.furnace.api.event.inventory.AnvilDamagedEvent.DamageState.DAMAGED);
+        seen.clear();
+        useAnvil(spot, 300);
+        assertEquals("minecraft:damaged_anvil", blockAt(spot), "처리기가 고른 모양");
+        int st = at(r -> r.getBlock(spot.x(), spot.y(), spot.z()));
+        assertEquals(reg.stateIdOrAir("minecraft:damaged_anvil", java.util.Map.of("facing", "east")), st, "방향은 그대로");
+        choose.set(org.domi.furnace.api.event.inventory.AnvilDamagedEvent.DamageState.BROKEN);
+        useAnvil(spot, 300);
+        assertEquals("minecraft:air", blockAt(spot), "BROKEN 이면 블록이 사라진다");
+    }
+
     @Test
     void notForcedMenuIsReachableChecked() throws Exception {
         int x = (int) Math.floor(p.x()), y = (int) Math.floor(p.y()), z = (int) Math.floor(p.z());

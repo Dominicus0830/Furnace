@@ -27,7 +27,7 @@ org/bukkit/craftbukkit/CraftServerLinks 8 c5aaf594a9851387
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 4 8d15f2843fdd4dc4
 org/bukkit/craftbukkit/CraftServerTickManager 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftSoundGroup 7 7c4c6bfa0a421b8c
-org/bukkit/craftbukkit/CraftWorld 288 02d0d0dd665f9328
+org/bukkit/craftbukkit/CraftWorld 295 11b42751a57299c7
 org/bukkit/craftbukkit/CraftWorld$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorld$4 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorldBorder 20 8829d9da53d8f064
@@ -546,9 +546,9 @@ org/bukkit/craftbukkit/generator/CraftWorldInfo$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/generator/CustomChunkGenerator$CustomBiomeGrid 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/generator/OldCraftChunkData 10 ac0d910f0e1cb447
 org/bukkit/craftbukkit/generator/structure/CraftGeneratedStructure 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/generator/structure/CraftStructure 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/generator/structure/CraftStructure 1 057209589aa0aaed
 org/bukkit/craftbukkit/generator/structure/CraftStructurePiece 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/generator/structure/CraftStructureType 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/generator/structure/CraftStructureType 1 057209589aa0aaed
 org/bukkit/craftbukkit/help/CommandAliasHelpTopic 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/help/CustomHelpTopic 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/help/CustomIndexHelpTopic 0 e3b0c44298fc1c14
@@ -699,9 +699,9 @@ org/bukkit/craftbukkit/tag/CraftEntityTag 3 61b2985f67f3a22e
 org/bukkit/craftbukkit/tag/CraftFluidTag 3 61b2985f67f3a22e
 org/bukkit/craftbukkit/tag/CraftItemTag 3 61b2985f67f3a22e
 org/bukkit/craftbukkit/tag/CraftTag 1 057209589aa0aaed
-org/bukkit/craftbukkit/util/CraftBiomeSearchResult 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/util/CraftBiomeSearchResult 2 50371fde351eb465
 org/bukkit/craftbukkit/util/CraftIconCache 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/util/CraftMagicNumbers 19 8b7b260b347e9cd5
-org/bukkit/craftbukkit/util/CraftStructureSearchResult 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/util/CraftStructureSearchResult 2 75d74618015dff1b
 org/bukkit/craftbukkit/util/CraftStructureTransformer$CraftTransformationState 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/util/CraftVoxelShape 2 2494a0be86e48382
