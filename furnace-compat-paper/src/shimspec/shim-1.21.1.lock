@@ -42,6 +42,9 @@ R	net/minecraft/advancements/AdvancementRewards	recipes	Ljava/util/List;	Ljava/u
 R	net/minecraft/advancements/AdvancementRewards	function	Ljava/util/Optional;	-
 C	net/minecraft/commands/BrigadierExceptions	33	java/lang/Object	com/mojang/brigadier/exceptions/BuiltInExceptionProvider	-	-	paper-server-1.21.1
 C	net/minecraft/commands/CommandBuildContext	1537	java/lang/Object	net/minecraft/core/HolderLookup$Provider	-	-	paper-server-1.21.1
+C	net/minecraft/commands/CommandResultCallback	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+A	net/minecraft/commands/CommandResultCallback	Ljava/lang/FunctionalInterface;
+C	net/minecraft/commands/CommandSigningContext	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/commands/CommandSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 M	net/minecraft/commands/CommandSource	acceptsFailure	()Z	1025	-
 M	net/minecraft/commands/CommandSource	acceptsSuccess	()Z	1025	-
@@ -63,6 +66,7 @@ C	net/minecraft/commands/SharedSuggestionProvider	1537	java/lang/Object	-	-	-	pa
 C	net/minecraft/commands/arguments/ArgumentSignatures	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/commands/arguments/ArgumentSignatures	entries	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/commands/arguments/ArgumentSignatures$Entry;>;
 C	net/minecraft/commands/arguments/DimensionArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/resources/ResourceLocation;>;	-	paper-server-1.21.1
+C	net/minecraft/commands/arguments/EntityAnchorArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/EntityAnchorArgument$Anchor;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/blocks/BlockPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/blocks/BlockStateParser	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/item/ItemPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;>;	-	paper-server-1.21.1
@@ -351,6 +355,8 @@ Q	net/minecraft/tags/TagNetworkSerialization$NetworkPayload
 C	net/minecraft/util/OptionEnum	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/RandomSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/StringRepresentable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/util/TaskChainer	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+A	net/minecraft/util/TaskChainer	Ljava/lang/FunctionalInterface;
 C	net/minecraft/util/profiling/InactiveProfiler	33	java/lang/Object	net/minecraft/util/profiling/ProfileCollector	-	-	paper-server-1.21.1
 Q	net/minecraft/util/profiling/InactiveProfiler
 F	net/minecraft/util/profiling/InactiveProfiler	INSTANCE	Lnet/minecraft/util/profiling/InactiveProfiler;	25	-
@@ -1776,6 +1782,8 @@ C	net/minecraft/world/entity/animal/horse/ZombieHorse	33	net/minecraft/world/ent
 M	net/minecraft/world/entity/animal/horse/ZombieHorse	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/horse/ZombieHorse;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/sniffer/Sniffer	33	net/minecraft/world/entity/animal/Animal	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/animal/sniffer/Sniffer	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Animal;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/boss/EnderDragonPart	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/boss/EnderDragonPart
 C	net/minecraft/world/entity/boss/enderdragon/EndCrystal	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/boss/enderdragon/EndCrystal	time	I	1	-
 M	net/minecraft/world/entity/boss/enderdragon/EndCrystal	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/boss/enderdragon/EndCrystal;>;Lnet/minecraft/world/level/Level;)V
@@ -2452,6 +2460,7 @@ F	net/minecraft/world/level/GameType	SURVIVAL	Lnet/minecraft/world/level/GameTyp
 C	net/minecraft/world/level/ItemLike	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/Level	1057	java/lang/Object	net/minecraft/world/level/LevelAccessor,java/lang/AutoCloseable	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/Level	levelData	Lnet/minecraft/world/level/storage/WritableLevelData;	17	-
+F	net/minecraft/world/level/Level	pvpMode	Z	1	-
 C	net/minecraft/world/level/LevelAccessor	1537	java/lang/Object	net/minecraft/world/level/CommonLevelAccessor,net/minecraft/world/level/LevelTimeAccess	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LevelHeightAccessor	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LevelReader	1537	java/lang/Object	net/minecraft/world/level/BlockAndTintGetter,net/minecraft/world/level/CollisionGetter,net/minecraft/world/level/SignalGetter,net/minecraft/world/level/biome/BiomeManager$NoiseBiomeSource	-	-	paper-server-1.21.1
@@ -3426,6 +3435,8 @@ C	net/minecraft/world/level/material/WaterFluid	1057	net/minecraft/world/level/m
 C	net/minecraft/world/level/pathfinder/Node	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/pathfinder/Node
 M	net/minecraft/world/level/pathfinder/Node	<init>	(III)V	1	-
+C	net/minecraft/world/level/pathfinder/NodeEvaluator	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/pathfinder/NodeEvaluator
 C	net/minecraft/world/level/pathfinder/Path	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/pathfinder/Path
 M	net/minecraft/world/level/pathfinder/Path	<init>	(Ljava/util/List;Lnet/minecraft/core/BlockPos;Z)V	1	(Ljava/util/List<Lnet/minecraft/world/level/pathfinder/Node;>;Lnet/minecraft/core/BlockPos;Z)V
@@ -3435,6 +3446,18 @@ M	net/minecraft/world/level/pathfinder/Path	getNode	(I)Lnet/minecraft/world/leve
 M	net/minecraft/world/level/pathfinder/Path	getNodeCount	()I	1	-
 M	net/minecraft/world/level/pathfinder/Path	getTarget	()Lnet/minecraft/core/BlockPos;	1	-
 M	net/minecraft/world/level/pathfinder/Path	setNextNodeIndex	(I)V	1	-
+C	net/minecraft/world/level/pathfinder/PathType	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/pathfinder/PathType;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/pathfinder/PathType
+E	net/minecraft/world/level/pathfinder/PathType	26
+C	net/minecraft/world/level/pathfinder/PathTypeCache	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/pathfinder/PathTypeCache
+M	net/minecraft/world/level/pathfinder/PathTypeCache	<init>	()V	1	-
+M	net/minecraft/world/level/pathfinder/PathTypeCache	getOrCompute	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/PathType;	1	-
+M	net/minecraft/world/level/pathfinder/PathTypeCache	invalidate	(Lnet/minecraft/core/BlockPos;)V	1	-
+C	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	33	net/minecraft/world/level/pathfinder/NodeEvaluator	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/pathfinder/WalkNodeEvaluator
+M	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	<init>	()V	1	-
+M	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getPathTypeFromState	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/PathType;	12	-
 C	net/minecraft/world/level/saveddata/maps/MapDecoration	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/level/saveddata/maps/MapDecoration	type	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/saveddata/maps/MapDecorationType;>;
 R	net/minecraft/world/level/saveddata/maps/MapDecoration	x	B	-
@@ -3625,9 +3648,11 @@ C	org/bukkit/craftbukkit/entity/CraftHumanEntity	33	org/bukkit/craftbukkit/entit
 C	org/bukkit/craftbukkit/entity/CraftLivingEntity	33	org/bukkit/craftbukkit/entity/CraftEntity	org/bukkit/entity/LivingEntity	-	-	paper-server-1.21.1
 C	org/bukkit/craftbukkit/entity/CraftPlayer	33	org/bukkit/craftbukkit/entity/CraftHumanEntity	org/bukkit/entity/Player	-	-	paper-server-1.21.1
 C	org/bukkit/craftbukkit/entity/CraftPlayer$TransferCookieConnection	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+H	net/minecraft/commands/ExecutionCommandSource	callback	()Lnet/minecraft/commands/CommandResultCallback;	1025	-
 H	net/minecraft/commands/ExecutionCommandSource	dispatcher	()Lcom/mojang/brigadier/CommandDispatcher;	1025	()Lcom/mojang/brigadier/CommandDispatcher<TT;>;
 H	net/minecraft/commands/ExecutionCommandSource	hasPermission	(I)Z	1025	-
 H	net/minecraft/commands/ExecutionCommandSource	isSilent	()Z	1025	-
+H	net/minecraft/commands/ExecutionCommandSource	withCallback	(Lnet/minecraft/commands/CommandResultCallback;)Lnet/minecraft/commands/ExecutionCommandSource;	1025	(Lnet/minecraft/commands/CommandResultCallback;)TT;
 H	net/minecraft/commands/SharedSuggestionProvider	customSuggestion	(Lcom/mojang/brigadier/context/CommandContext;)Ljava/util/concurrent/CompletableFuture;	1025	(Lcom/mojang/brigadier/context/CommandContext<*>;)Ljava/util/concurrent/CompletableFuture<Lcom/mojang/brigadier/suggestion/Suggestions;>;
 H	net/minecraft/commands/SharedSuggestionProvider	enabledFeatures	()Lnet/minecraft/world/flag/FeatureFlagSet;	1025	-
 H	net/minecraft/commands/SharedSuggestionProvider	getAllTeams	()Ljava/util/Collection;	1025	()Ljava/util/Collection<Ljava/lang/String;>;

@@ -44,4 +44,77 @@ public class EntityLookup implements net.minecraft.world.level.entity.LevelEntit
      * 같은 UUID 가 이미 있거나 넣기 전에 지웠거나 이미 월드에 있으면 거짓. 스폰 이유·generation 필드는 건드리지 않는다(Paper 와 같다).
      */
     public boolean addNewEntity(Entity entity) { return entity.furnaceAddToWorld(level, null, false); }
+
+    // ------------------------------------------------------------------ 상자 안 엔티티 찾기(Paper Level#getEntities·getEntitiesOfClass 몸통이 부른다)
+    // 설계 docs/compat/level-shim-roots-design-2026-12-16.md 4.1. 서버 World#entitiesInBoxNow(바닐라 Level.getEntities(null, box) — 충돌 상자가 겹치는 것,
+    // 경계만 닿는 것 제외)를 NMS shim 으로 바꿔 거른다. 스레드 규칙은 그 메서드 그대로(그 region 스레드·전역 빌림 구간). 차례는 서버(바닐라) 차례다
+    // — Paper 는 청크·구역 차례(의도한 차이). 드래곤 부위는 서버가 주는 대로.
+
+    /** 상자와 겹치는 이 월드의 NMS 엔티티(서버 차례). */
+    private java.util.List<Entity> inBox(net.minecraft.world.phys.AABB box) {
+        var found = level.getWorld().furnaceHandle().entitiesInBoxNow(
+                new org.domi.furnace.api.world.Aabb(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ));
+        java.util.List<Entity> out = new java.util.ArrayList<>(found.size());
+        for (var e : found) out.add(((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(e)).getHandle());
+        return out;
+    }
+
+    /** 술어·개수 제한을 거쳐 담는다. 제한(maxCount)에 닿으면 참(Paper 의 제한 판과 같다 — 0 이하는 제한 없음이 아니라 Paper 처럼 하나 담고 멈춘다). */
+    @SuppressWarnings("unchecked")
+    private static <T> boolean collect(java.util.List<Entity> found, Entity except, java.util.function.Predicate<Entity> accept, java.util.List<? super T> into,
+                                       java.util.function.Predicate<? super T> predicate, int maxCount) {
+        for (Entity e : found) {
+            if (e == except || !accept.test(e)) continue;
+            if (predicate != null && !predicate.test((T) e)) continue;
+            into.add((T) e);
+            if (into.size() >= maxCount) return true;
+        }
+        return false;
+    }
+
+    /** Paper: 상자와 겹치는 엔티티(except 빼고, 드래곤 부위 포함). */
+    public void getEntities(Entity except, net.minecraft.world.phys.AABB box, java.util.List<Entity> into, java.util.function.Predicate<? super Entity> predicate) {
+        collect(inBox(box), except, e -> true, into, predicate, Integer.MAX_VALUE);
+    }
+
+    /** Paper: 개수 제한 판. */
+    public void getEntities(Entity except, net.minecraft.world.phys.AABB box, java.util.List<Entity> into, java.util.function.Predicate<? super Entity> predicate, int maxCount) {
+        collect(inBox(box), except, e -> true, into, predicate, maxCount);
+    }
+
+    /** Paper: 드래곤 부위를 빼고. */
+    public void getEntitiesWithoutDragonParts(Entity except, net.minecraft.world.phys.AABB box, java.util.List<Entity> into,
+                                              java.util.function.Predicate<? super Entity> predicate) {
+        collect(inBox(box), except, e -> !(e instanceof net.minecraft.world.entity.boss.EnderDragonPart), into, predicate, Integer.MAX_VALUE);
+    }
+
+    /** Paper: 드래곤 부위를 빼고, 개수 제한. */
+    public void getEntitiesWithoutDragonParts(Entity except, net.minecraft.world.phys.AABB box, java.util.List<Entity> into,
+                                              java.util.function.Predicate<? super Entity> predicate, int maxCount) {
+        collect(inBox(box), except, e -> !(e instanceof net.minecraft.world.entity.boss.EnderDragonPart), into, predicate, maxCount);
+    }
+
+    /** Paper: 그 종류의 엔티티(type 이 null 이면 모든 종류). */
+    public <T extends Entity> void getEntities(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.phys.AABB box, java.util.List<? super T> into,
+                                               java.util.function.Predicate<? super T> predicate) {
+        collect(inBox(box), null, e -> type == null || e.getType() == type, into, predicate, Integer.MAX_VALUE);
+    }
+
+    /** Paper: 그 종류, 개수 제한. */
+    public <T extends Entity> void getEntities(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.phys.AABB box, java.util.List<? super T> into,
+                                               java.util.function.Predicate<? super T> predicate, int maxCount) {
+        collect(inBox(box), null, e -> type == null || e.getType() == type, into, predicate, maxCount);
+    }
+
+    /** Paper: 그 클래스의 엔티티(except 빼고, 드래곤 부위 포함). */
+    public <T extends Entity> void getEntities(Class<? extends T> clazz, Entity except, net.minecraft.world.phys.AABB box, java.util.List<? super T> into,
+                                               java.util.function.Predicate<? super T> predicate) {
+        collect(inBox(box), except, clazz::isInstance, into, predicate, Integer.MAX_VALUE);
+    }
+
+    /** Paper: 그 클래스, 개수 제한. */
+    public <T extends Entity> void getEntities(Class<? extends T> clazz, Entity except, net.minecraft.world.phys.AABB box, java.util.List<? super T> into,
+                                               java.util.function.Predicate<? super T> predicate, int maxCount) {
+        collect(inBox(box), except, clazz::isInstance, into, predicate, maxCount);
+    }
 }

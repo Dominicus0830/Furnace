@@ -1,5 +1,7 @@
 package org.bukkit.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 public interface Goat extends Animals {
 
 
@@ -14,4 +16,6 @@ public interface Goat extends Animals {
     boolean isScreaming();
 
     void setScreaming(boolean screaming);
+
+    void ram(@NotNull LivingEntity entity);
 }

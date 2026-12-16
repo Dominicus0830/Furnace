@@ -10,6 +10,24 @@ import org.bukkit.command.CommandSender;
  */
 class CommandSourceStack {
 
+    /** Paper 필드: 선택자 권한 검사를 건너뛰는지(기본 false). */
+    public boolean bypassSelectorPermissions;
+    /** Paper 필드: 스레드마다 지금 실행 중인 명령 노드(처음엔 없음). */
+    @SuppressWarnings("rawtypes")
+    public java.util.Map<Thread, com.mojang.brigadier.tree.CommandNode> currentCommand;
+    private net.minecraft.commands.CommandResultCallback resultCallback = (net.minecraft.commands.CommandResultCallback) staticOf(net.minecraft.commands.CommandResultCallback.class, "EMPTY");
+    private net.minecraft.commands.arguments.EntityAnchorArgument.Anchor anchor = net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET;
+    private net.minecraft.commands.CommandSigningContext signingContext = (net.minecraft.commands.CommandSigningContext) staticOf(net.minecraft.commands.CommandSigningContext.class, "ANONYMOUS");
+
+    /** 껍데기가 채우는 정적 상수(EMPTY·ANONYMOUS)를 이름으로 읽는다 — 손 조각 컴파일 때는 아직 안 보이고, 전체 껍데기 없는 클래스패스에서는 null. */
+    private static Object staticOf(Class<?> type, String name) {
+        try {
+            return type.getField(name).get(null);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return null; // 전체 껍데기가 없는 클래스패스(단위 시험)에서는 상수가 없다
+        }
+    }
+
     private final CommandSender sender;
     /** 서버가 준 실행 자리(보낸이만 감싼 것이면 null). */
     private final org.domi.furnace.api.command.CommandSourceView view;

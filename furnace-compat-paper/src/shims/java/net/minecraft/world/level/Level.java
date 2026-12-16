@@ -86,6 +86,26 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     public java.util.Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> capturedTileEntities =
             java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>());
 
+    /**
+     * Paper 표지 칸(설계 docs/compat/level-shim-roots-design-2026-12-16.md 2장). 칸만이 아니라 그 칸을 보는 동작을 건다 — 쓰기 기록과 같이 전역 스레드의 호출에만.
+     * captureDrops: 차 있으면 아이템 엔티티를 세상에 넣지 않고 여기에 싣는다(ServerLevel#addFreshEntity — Paper ServerLevel#addEntity 와 같은 자리).
+     * preventPoiUpdated: 켜져 있으면 setBlock·destroyBlock 이 서버에서 관심 지점 갱신만 건너뛴다(Paper Level#notifyAndUpdatePhysics).
+     */
+    public java.util.List<net.minecraft.world.entity.item.ItemEntity> captureDrops;
+    public boolean preventPoiUpdated;
+
+    /** 이 호출에 적용할 captureDrops(전역 스레드가 아니거나 비어 있으면 null — 호환 모듈 전용). */
+    public java.util.List<net.minecraft.world.entity.item.ItemEntity> furnaceCaptureDrops() {
+        var list = captureDrops;
+        return list != null && org.domi.furnace.compat.nms.NmsFeatures.captureAppliesHere() ? list : null;
+    }
+
+    /** preventPoiUpdated 가 이 호출에 적용되면 서버에서 POI 갱신을 끈 채, 아니면 그대로 쓰기를 돈다. */
+    private <T> T poiGuard(BlockPos pos, java.util.function.Supplier<T> write) {
+        if (!preventPoiUpdated || !org.domi.furnace.compat.nms.NmsFeatures.captureAppliesHere()) return write.get();
+        return NmsChunks.bridge().withoutPoiUpdatesNow(furnace(), pos.getX(), pos.getZ(), write);
+    }
+
     /** 이 호출에 나무 기록을 적용하는가. */
     private boolean treeCapture() { return captureTreeGeneration && org.domi.furnace.compat.nms.NmsFeatures.captureAppliesHere(); }
 
@@ -192,9 +212,14 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     public boolean destroyBlock(BlockPos pos, boolean drop, net.minecraft.world.entity.Entity breakingEntity, int maxUpdateDepth) {
         if (isOutsideBuildHeight(pos)) return false;   // 바닐라: 높이 밖은 공기
         if (!hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) throw NmsChunks.notLoaded(furnace(), pos.getX() >> 4, pos.getZ() >> 4, "Level#destroyBlock");
+        if (drop && furnaceCaptureDrops() != null) {
+            // Paper: 떨굼이 popResource → addEntity 에서 captureDrops 로 간다. 서버 부수기는 떨굼을 바로 세상에 넣으므로 그 길이 아직 없다 — 말없이 떨구지 않고 거절
+            throw new UnsupportedNmsCall("Level#destroyBlock(captureDrops)",
+                    "collecting the drops of a block broken through the server into Level#captureDrops does not exist on the server yet");
+        }
         var breaker = breakingEntity == null ? null : breakingEntity.getBukkitEntity().furnaceHandle();
         try {
-            return NmsChunks.bridge().destroyBlockNow(furnace(), pos.getX(), pos.getY(), pos.getZ(), drop, breaker, maxUpdateDepth);
+            return poiGuard(pos, () -> NmsChunks.bridge().destroyBlockNow(furnace(), pos.getX(), pos.getY(), pos.getZ(), drop, breaker, maxUpdateDepth));
         } catch (IllegalArgumentException e) {   // 부수는 엔티티가 이 스레드의 것이 아니거나 사라졌다
             throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Level#destroyBlock", e.getMessage());
         }
@@ -505,7 +530,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
         }
         if (isOutsideBuildHeight(pos)) return false;
         if (!hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) throw NmsChunks.notLoaded(furnace(), pos.getX() >> 4, pos.getZ() >> 4, "Level#setBlock");
-        return NmsChunks.bridge().setBlockNow(furnace(), pos.getX(), pos.getY(), pos.getZ(), state.furnaceStateId(), flags, maxUpdateDepth);
+        return poiGuard(pos, () -> NmsChunks.bridge().setBlockNow(furnace(), pos.getX(), pos.getY(), pos.getZ(), state.furnaceStateId(), flags, maxUpdateDepth));
     }
 
     @Override

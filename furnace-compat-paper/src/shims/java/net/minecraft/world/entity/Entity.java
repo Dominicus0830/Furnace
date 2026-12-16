@@ -1105,6 +1105,15 @@ class Entity {
         }
         if (events && spawnReason == null) spawnReason = reason;
         if (d.removed) return AddResult.REFUSED;
+        if (events && this instanceof net.minecraft.world.entity.item.ItemEntity item) {
+            // Paper ServerLevel#addEntity: 지운 것 다음에 빈 아이템이면 거짓, 그다음 captureDrops 가 차 있으면 세상에 넣지 않고 목록에 싣고 참(스폰 이벤트 없음)
+            var capture = level.furnaceCaptureDrops();
+            if (capture != null) {
+                if (item.getItem().isEmpty()) return AddResult.REFUSED;
+                capture.add(item);
+                return AddResult.ADDED;
+            }
+        }
         String id = EntityType.getKey(d.type).toString();
         int x = (int) Math.floor(d.x), y = (int) Math.floor(d.y), z = (int) Math.floor(d.z);
         var world = level.getWorld().furnaceHandle();
