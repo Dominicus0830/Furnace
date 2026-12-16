@@ -79,6 +79,24 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 플레이어 잠수 시간(분, 0 = 끔) — /setidletimeout 과 같이 server.properties 에 쓴다. */
     default void setIdleTimeout(int minutes) { throw new UnsupportedOperationException("setIdleTimeout"); }
 
+    /**
+     * <b>호환 어댑터 전용</b>: 접속 가능 인원을 지금부터 바꾼다(Bukkit setMaxPlayers — 바닐라·Paper 처럼 server.properties 는 그대로, 재시작하면 원래 값).
+     * 이미 접속한 사람은 내보내지 않는다. 상태 응답·접속 거절 판정·/list 가 새 값을 쓴다. 0 이하여도 받는다(Paper 와 같음).
+     */
+    default void setMaxPlayers(int max) { throw new UnsupportedOperationException("setMaxPlayers"); }
+
+    /** <b>호환 어댑터 전용</b>: MOTD 원문(motd-format 에 따라 해석되기 전의 문자열, 지금 값). */
+    default String motdRaw() { throw new UnsupportedOperationException("motdRaw"); }
+
+    /** <b>호환 어댑터 전용</b>: MOTD 를 지금부터 바꾼다(Bukkit setMotd — server.properties 는 그대로). 원문은 motd-format 에 따라 해석된다. */
+    default void setMotd(String raw) { throw new UnsupportedOperationException("setMotd"); }
+
+    /** <b>호환 어댑터 전용</b>: enforce-whitelist 를 지금부터 바꾼다(Bukkit setWhitelistEnforced — server.properties 는 그대로). */
+    default void setWhitelistEnforced(boolean value) { throw new UnsupportedOperationException("setWhitelistEnforced"); }
+
+    /** <b>호환 어댑터 전용</b>: 서버 아이콘(server-icon.png)을 PNG 바이트로. 없으면 null. */
+    default byte[] serverIconPng() { throw new UnsupportedOperationException("serverIconPng"); }
+
     /** <b>호환 어댑터 전용</b>: 기본 게임 모드("survival"·"creative"·"adventure"·"spectator") — /defaultgamemode 와 같은 저장 값. */
     default void setDefaultGameMode(String mode) { throw new UnsupportedOperationException("setDefaultGameMode"); }
 

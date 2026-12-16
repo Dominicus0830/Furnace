@@ -886,6 +886,50 @@ public final class ServerCore {
 
     public ServerPropertiesFile settings() { return settings; }
 
+    private volatile org.domi.furnace.server.net.ServerLoginContext login;
+    private volatile Boolean enforceWhitelistOverride;
+
+    /** 접속 처리가 쓰는 로그인 맥락(MOTD·최대 인원·아이콘의 살아 있는 값을 가진다). 로그인 맥락이 {@code core(...)} 로 스스로 붙인다. */
+    public void attachLogin(org.domi.furnace.server.net.ServerLoginContext login) { this.login = login; }
+
+    /** MOTD 원문 — 플러그인이 바꿨으면 그 값, 아니면 server.properties. */
+    public String motdRaw() {
+        var l = login;
+        return l != null ? l.motd() : settings().get().motd;
+    }
+
+    public void motdRaw(String raw) {
+        var l = login;
+        if (l == null) throw new IllegalStateException("the network is not up yet");
+        l.motd(raw);
+    }
+
+    /** 접속 가능 인원 — 플러그인이 바꿨으면 그 값, 아니면 server.properties. */
+    public int maxPlayers() {
+        var l = login;
+        return l != null ? l.maxPlayers() : settings().get().maxPlayers;
+    }
+
+    public void maxPlayers(int max) {
+        var l = login;
+        if (l == null) throw new IllegalStateException("the network is not up yet");
+        l.maxPlayers(max);
+    }
+
+    /** 서버 아이콘 data URI(server-icon.png, 없으면 null). */
+    public String faviconDataUri() {
+        var l = login;
+        return l == null ? null : l.favicon();
+    }
+
+    /** enforce-whitelist — 플러그인이 바꿨으면 그 값, 아니면 server.properties(바닐라 DedicatedServer.isEnforceWhitelist). */
+    public boolean enforceWhitelist() {
+        Boolean o = enforceWhitelistOverride;
+        return o != null ? o : settings().get().enforceWhitelist;
+    }
+
+    public void enforceWhitelist(boolean value) { this.enforceWhitelistOverride = value; }
+
     public PlayerLists lists() { return lists; }
 
     private volatile java.util.List<org.domi.furnace.api.net.ServerLinks.Link> serverLinks;

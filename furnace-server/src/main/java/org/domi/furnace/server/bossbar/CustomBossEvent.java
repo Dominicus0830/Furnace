@@ -169,7 +169,8 @@ public final class CustomBossEvent {
         broadcast(BossEvent.properties(uuid, flags()));
     }
 
-    private void setProgress(float p) {
+    /** 바닐라 BossEvent.setProgress: value·max 는 그대로 두고 진행도만. */
+    public synchronized void setProgress(float p) {
         if (p == progress) return;
         progress = p;
         broadcast(BossEvent.progress(uuid, p));

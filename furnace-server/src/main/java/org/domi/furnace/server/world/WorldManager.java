@@ -309,6 +309,48 @@ public final class WorldManager {
         return c.world();
     }
 
+    /**
+     * {@link #unload} 를 동기로(Bukkit unloadWorld). 전역 스레드에서 부르면 기다리는 동안 전역 일을 대신 돌린다(내리기 알림이 전역 스레드에서 도므로 그냥 get 하면 서로 멈춘다).
+     * 전역 일 안에서 월드 스레드가 기다리는 중이면 거절한다. 실패는 원래 예외를 그대로 던진다.
+     */
+    public boolean unloadAndWait(World w, boolean save) throws InterruptedException {
+        CompletableFuture<Boolean> f;
+        if (!onGlobalThread()) {
+            try (var m = org.domi.furnace.api.concurrent.GlobalWait.begin()) {
+                return unwrapUnload(() -> unload(w, save).get(5, TimeUnit.MINUTES), w.levelName());
+            }
+        }
+        if (WORKER_WAITING.get() != null) {
+            throw new IllegalStateException("cannot unload world '" + w.levelName() + "' synchronously inside " + WORKER_WAITING.get()
+                    + " - use the future of unloadWorld(..) or unload it on the next tick (scheduler runTask)");
+        }
+        f = unload(w, save);
+        long deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(5);
+        while (!f.isDone()) {
+            if (System.nanoTime() - deadline > 0) throw new IllegalStateException("world '" + w.levelName() + "' was not unloaded within 5 minutes");
+            Runnable r = globalHelp.poll(5, TimeUnit.MILLISECONDS);
+            if (r != null) r.run();
+        }
+        return unwrapUnload(f::get, w.levelName());
+    }
+
+    private static boolean unwrapUnload(Get<Boolean> g, String name) throws InterruptedException {
+        try {
+            return g.get();
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.CompletionException e) {
+            Throwable c = e.getCause() != null ? e.getCause() : e;
+            if (c instanceof RuntimeException r) throw r;
+            if (c instanceof Error er) throw er;
+            throw new IllegalStateException("unloading world '" + name + "' failed", c);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("world '" + name + "' was not unloaded within 5 minutes", e);
+        } catch (InterruptedException | RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException("unloading world '" + name + "' failed", e);
+        }
+    }
+
     private interface Get<T> { T get() throws Exception; }
 
     private static <T> T unwrap(Get<T> g, String name) throws InterruptedException {

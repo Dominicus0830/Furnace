@@ -91,7 +91,7 @@ public final class ServerCommands {
             if (i > 0) list = list.append(Text.text(", ").color(org.domi.furnace.api.text.NamedTextColor.GRAY));
             list = list.append(name.apply(players.get(i)));
         }
-        int max = source.getServer().settings().get().maxPlayers;
+        int max = source.getServer().maxPlayers();
         Text names = list;
         source.sendSuccess(() -> Text.translatable("commands.list.players", players.size(), max, names), false);
         return players.size();
