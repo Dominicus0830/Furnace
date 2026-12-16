@@ -89,6 +89,8 @@ ref net.minecraft.util.profiling.InactiveProfiler
   INSTANCE
 class net.minecraft.world.level.Level
   levelData:Lnet/minecraft/world/level/storage/WritableLevelData; => NmsLevelFields.levelData read=any
+  # Paper 표지: 월드별 pvp — 서버 월드 값(World.isPvp/setPvp)을 읽고 쓴다(설계 level-shim-roots-design 2.1)
+  pvpMode:Z => NmsLevelFields.pvpMode port write   # 서버 setPvp 는 아무 스레드라 접근자 검사가 필요 없다
 class net.minecraft.world.level.chunk.ChunkSource
 class net.minecraft.world.level.storage.loot.parameters.LootContextParam
 class net.minecraft.world.level.storage.loot.parameters.LootContextParams
@@ -96,3 +98,14 @@ class net.minecraft.world.level.storage.loot.parameters.LootContextParamSet
 class net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
 class net.minecraft.world.level.storage.loot.LootParams
 class net.minecraft.world.level.storage.loot.LootTable
+# 길 종류 캐시(ServerLevel.pathTypesByPosCache — 설계 level-shim-roots-design 1.1): 손 하위 클래스 NmsPathTypeCache 가 늘 계산(서버 길찾기와 같은 답)
+ref net.minecraft.world.level.pathfinder.PathType
+ref net.minecraft.world.level.pathfinder.PathTypeCache
+  <init>
+  getOrCompute
+  invalidate
+ref net.minecraft.world.level.pathfinder.WalkNodeEvaluator
+  <init>
+  getPathTypeFromState
+# EntityLookup#getEntitiesWithoutDragonParts 가 거른다
+ref net.minecraft.world.entity.boss.EnderDragonPart
