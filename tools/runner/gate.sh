@@ -15,6 +15,17 @@ if [[ $REF =~ ^[0-9]+$ ]]; then git fetch -q origin "pull/$REF/head" || exit 2; 
 HEAD_SHA=$(git rev-parse FETCH_HEAD)
 git reset -q --hard && git clean -qfdx -e .gradle -e build -e '*/build' && git checkout -q --detach "$HEAD_SHA"
 ID="$NAME-${HEAD_SHA:0:9}"; OUT=$G/results/$ID.md; LOG=$G/logs/$ID; mkdir -p "$LOG"
+# 같은 커밋·같은 모드를 이미 했거나 다른 러너가 하고 있으면 건너뛴다(라벨을 겹쳐 붙여도 다시 돌지 않게, 작업 방식 평가 12-16).
+# generate 는 verify 를 포함하므로 generate 를 한 커밋의 verify 도 건너뛴다. PR 머리가 이미 다른 커밋이면(새 푸시) 낡은 대조라 건너뛴다.
+mkdir -p $G/state/done
+DONE=$G/state/done/$ID-$MODE
+if [ -e "$DONE" ] || { [ "$MODE" = verify ] && [ -e "$G/state/done/$ID-generate" ]; }; then echo "중복 — 이미 끝난 대조($ID $MODE), 건너뜀"; exit 0; fi
+exec 8>$G/state/run-$ID-$MODE.lock
+if ! flock -n 8; then echo "중복 — 다른 러너가 같은 대조($ID $MODE)를 돌리는 중, 건너뜀"; exit 0; fi
+if [[ $REF =~ ^[0-9]+$ ]]; then
+  NOW=$(curl -s --max-time 15 https://api.github.com/repos/$REPO/pulls/$REF | python3 -I -c "import json,sys;print(json.load(sys.stdin)['head']['sha'])" 2>/dev/null)
+  if [ -n "$NOW" ] && [ "$NOW" != "$HEAD_SHA" ]; then echo "낡은 커밋 — PR 머리가 ${NOW:0:9} 로 바뀌어 건너뜀"; exit 0; fi
+fi
 declare -a ROWS=(); FAIL=0
 step() {   # step <이름> <로그> <명령...>
   local n=$1 l=$2; shift 2; local s=$(date +%s)
@@ -25,7 +36,7 @@ step() {   # step <이름> <로그> <명령...>
 }
 gw() { ./gradlew --console=plain "$@"; }
 # 시험은 메모리를 많이 쓴다(시험 JVM 힙 3GB). 러너 여럿이 같이 돌아도 시험 단계는 동시에 TEST_SLOTS 개까지만(컨테이너 16GB, 137 메모리 부족 방지)
-TEST_SLOTS=${TEST_SLOTS:-2}
+TEST_SLOTS=${TEST_SLOTS:-3}
 with_test_slot() {
   while true; do
     for i in $(seq 1 $TEST_SLOTS); do
@@ -40,6 +51,11 @@ T0=$(date +%s)
 # 병합 충돌 검사(실제로 병합하지 않는다)
 if git merge-tree --write-tree "$BASE_SHA" "$HEAD_SHA" > "$LOG/merge.log" 2>&1; then MERGE="충돌 없음"; else MERGE="**기준 브랜치와 충돌**"; FAIL=1; fi
 CHANGED=$(git diff --name-only "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" "$HEAD_SHA")
+# 실패가 확정되면 나머지 단계를 돌리지 않는다(작업 방식 평가 12-16 2번). 생성 모드는 첫 단계가 실패해도 잠금 다시 쓰기까지는 간다.
+STOPPED=""; AUD=""; LINKS=""; CARDS=""; PROOF=""; AUTO=""; FPROOF=""; PATCH=""; PROG=""; BASELINE=""; SEL="전체"
+stop_here() { [ $FAIL = 0 ] && return 1; STOPPED="$1"; return 0; }
+for _once in 1; do
+stop_here "기준 브랜치와 충돌" && break
 # 0. 생성 모드: 의도한 메서드 추가로 늘 수밖에 없는 기준선을 먼저 다시 쓴다(안 그러면 아래 관문이 먼저 실패한다).
 #    - Craft 진짜 몸통 표(CraftLiveMethodsTest): 늘기만 허용 — 줄거나 지문이 바뀐 클래스가 있으면 덮어쓰지 않고 실패(원본으로 되돌림)
 #    - 서명 기준선: 이제 같아진 낡은 줄만 지운다(새 차이는 이유가 필요해 손으로 — 그대로 관문이 실패한다)
@@ -67,6 +83,7 @@ if ! step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 �
     step "컴파일·껍데기 생성·서명 관문·shim 잠금·껍데기 시험·fatJar (재시도)" build with_test_slot gen
   fi
 fi
+[ "$MODE" != generate ] && stop_here "첫 단계(컴파일·서명 관문·shim 잠금) 실패" && break
 ASM0=$(ls ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.7.1/*/asm-9.7.1.jar | head -1)
 # 1b. 진행률 한 줄(토큰 절약: 사람이 jar 를 따로 세지 않게) — T-263 기준 메서드 SHIM 과 안정 기준(람다·정적 초기화 제외)
 PROG=""
@@ -101,6 +118,7 @@ if grep -q '^furnace-compat-paper/src/shimspec/.*\.spec$' <<< "$CHANGED"; then
     fi
   fi
 fi
+stop_here "필드 짝 증명 실패" && break
 # 2c. 자동 증명 모드(안 E): 이식 줄(.ports)만 바꾼 PR 이면 줄 확인 시험 + 같은꼴 증명 → 모두 통과하면 자동 병합
 AUTO=""; PROOF=""
 if [ "$MODE" = autoproof ]; then
@@ -130,6 +148,7 @@ if [ "$MODE" = autoproof ]; then
     [ -z "$AUTO" ] && AUTO="보류 — 새 이식 줄이 없다"
   fi
 fi
+stop_here "앞 단계 실패" && break
 # 3. 바뀐 모듈의 시험(문서만 바뀌었으면 건너뜀)
 TASKS=()
 grep -q '^furnace-api/' <<< "$CHANGED" && TASKS+=(:furnace-api:test)
@@ -186,6 +205,7 @@ PY
     fi
   fi
 fi
+stop_here "시험 실패" && break
 # 4. 표본 100개 지원율(Mojang 이름만 / Spigot 포함)
 AUD=""
 if [ -s $G/sample/sample-manifest.tsv ] && { grep -q '^furnace-compat-paper/' <<< "$CHANGED" || [ "$MODE" != verify ]; }; then
@@ -213,6 +233,8 @@ if [ "$MODE" = links ] || [ "$MODE" = generate ]; then
     CARDS="짝 카드 $(find "$D" -name '*.md' | wc -l)개 → 러너 \`$D\` (INDEX.md·queue.tsv 는 이름이 들어 있어 PR 에 싣지 않는다)"
   fi
 fi
+done
+[ -n "$STOPPED" ] && ROWS+=("| 나머지 단계 — $STOPPED 로 멈춤 | 건너뜀 | 0s |")
 TOTAL=$(( $(date +%s) - T0 ))
 {
   echo "## 러너 대조 관문 — $( [ $FAIL = 0 ] && echo '통과 ✅' || echo '실패 ❌')"
@@ -241,6 +263,7 @@ TOTAL=$(( $(date +%s) - T0 ))
   done
 } > "$OUT"
 echo "$OUT"
+[ $FAIL = 0 ] && touch "$DONE"   # 통과한 것만(실패는 Re-run 으로 다시 돌 수 있게)
 # 5. 토큰이 있으면 PR 에 댓글·상태, 생성 패치는 PR 브랜치에 커밋·푸시
 TOKEN=${GH_TOKEN:-}; [ -z "$TOKEN" ] && [ -s $G/.token ] && TOKEN=$(cat $G/.token)
 if [ -n "$TOKEN" ] && [[ $REF =~ ^[0-9]+$ ]]; then
