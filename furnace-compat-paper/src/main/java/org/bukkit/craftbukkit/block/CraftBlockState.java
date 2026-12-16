@@ -134,7 +134,7 @@ public class CraftBlockState implements BlockState {
     public boolean isPlaced() { return dimension != null; }
 
     @Override
-    public BlockState copy() { return copyTo(dimension, pos); }
+    public CraftBlockState copy() { return copyTo(dimension, pos); }
 
     @Override
     public BlockState copy(Location location) {
