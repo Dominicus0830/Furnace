@@ -11,7 +11,8 @@
 - 막힘: `ref` 클래스가 인터페이스를 구현해 추상 메서드가 있으면 틀이 컴파일 안 된다(`AdvancementProgress` Comparable, `EntityAnchorArgument` ArgumentType) → 보류.
   손 코드가 부르는 멤버가 있는 틀은 그 멤버가 껍데기에서 던지면 `ShellRefChecks` 가 빌드를 멈춘다(`CrashReport`: 생성자가 Paper 전용
   `StacktraceDeobfuscator`→`SystemReport`(oshi)→`CraftCrashReport` 사슬에 막힘 → 손 shim 유지).
-- 효과(껍데기 jar 다시 센 값, T-263 기준 `all`): 동작 45,797 → 46,010(+213), 던짐 9,105 → 8,920(−185). 대상: FilterMask·StackedContents·BossEvent(+색·모양)·
-  ChatType(+Bound, ChatTypeDecoration)·AdvancementHolder(+Advancement·Requirements·Rewards)·ServerStatus·ServerLinks(+UntrustedEntry)·RecipeBookSettings·
+- 효과(껍데기 jar 다시 센 값, T-263 기준 `all`): 동작 (PR 899 합친 기준 45,860 → 46,022, +162; 던짐 9,041 → 8,911). 대상: FilterMask·StackedContents·ChatType(+Bound, ChatTypeDecoration)·ServerStatus·ServerLinks(+UntrustedEntry)·RecipeBookSettings·
   TagNetworkSerialization(+NetworkPayload)·RegistrySynchronization(+PackedRegistryEntry)·Explosion(+BlockInteraction).
 - 금 파일 `scene-compat-asm-prefilter` 3줄 갱신(commandapi 두 줄과 TOTAL): 플러그인 바이트 재작성 결과가 shim 세계(필드가 생긴 클래스)에 따라 바뀌는 장면이라 의도한 변화.
+
+- BossEvent·AdvancementHolder(+Requirements)는 PR 899(서버·네트워크 갈래)가 손 shim 으로 만들어 이 묶음에서 뺐다.
