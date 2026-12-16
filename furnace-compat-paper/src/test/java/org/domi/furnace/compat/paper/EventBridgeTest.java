@@ -274,6 +274,28 @@ class EventBridgeTest {
                     org.domi.furnace.api.entity.MobEffect.of("minecraft:speed", 100, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.BEACON,
                     org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.ADDED, false));
 
+            // 낚시찌는 API 로 만들 수 없다(낚싯대로만 생긴다) — 종류와 UUID 만 아는 가짜 핸들로 다리가 FishHook 을 만드는지만 본다
+            var bobberId = java.util.UUID.randomUUID();
+            var bobber = (org.domi.furnace.api.entity.Entity) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[] {org.domi.furnace.api.entity.Entity.class}, (proxy, m, a) -> switch (m.getName()) {
+                        case "uniqueId" -> bobberId;
+                        case "type" -> "minecraft:fishing_bobber";
+                        case "hashCode" -> bobberId.hashCode();
+                        case "equals" -> proxy == a[0];
+                        case "toString" -> "bobber";
+                        default -> m.getReturnType() == boolean.class ? (Object) false : m.getReturnType() == int.class ? (Object) 0
+                                : m.getReturnType() == double.class ? (Object) 0.0 : m.getReturnType() == float.class ? (Object) 0f
+                                : m.getReturnType() == long.class ? (Object) 0L : null;
+                    });
+            fire.put(org.bukkit.event.player.PlayerBedEnterEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBedEnterEvent(p,
+                    new org.domi.furnace.api.world.BlockSnapshot(w, new BlockPos(1, 64, 2), org.domi.furnace.api.world.BlockData.of("minecraft:red_bed"))));
+            fire.put(org.bukkit.event.player.PlayerAdvancementDoneEvent.class, () -> new org.domi.furnace.api.event.player.PlayerAdvancementDoneEvent(p,
+                    "minecraft:story/mine_stone", Text.text("done")));
+            fire.put(org.bukkit.event.player.PlayerFishEvent.class, () -> new org.domi.furnace.api.event.player.PlayerFishEvent(p, null, bobber,
+                    org.domi.furnace.api.event.player.PlayerFishEvent.State.REEL_IN, 0));
+            fire.put(org.bukkit.event.world.PortalCreateEvent.class, () -> new org.domi.furnace.api.event.world.PortalCreateEvent(w,
+                    List.of(new BlockPos(1, 64, 2), new BlockPos(1, 65, 2)), org.domi.furnace.api.event.world.PortalCreateEvent.Reason.FIRE));
+
             // 시험이 빠뜨린 짝이 없는지: 다리가 아는 이벤트 = 이 시험이 발행한 이벤트
             assertEquals(EventBridge.bridgedEvents(), new HashSet<Class<?>>(fire.keySet()));
 
