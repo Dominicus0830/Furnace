@@ -25,8 +25,8 @@ class ServerChunkCache {
     /** 호환 모듈 전용(ServerLevel 이 만든다). */
     ServerChunkCache(ServerLevel level) {
         this.level = level;
-        this.chunkMap = new ChunkMap(level);
         this.lightEngine = new ThreadedLevelLightEngine(level);
+        this.chunkMap = new ChunkMap(level, lightEngine);
     }
 
     /** 바닐라 ServerChunkCache.MainThreadExecutor 자리: 맡긴 일을 Furnace 전역 스레드에서 돌린다. */
@@ -132,20 +132,13 @@ class ServerChunkCache {
     @Override
     public int getLoadedChunksCount() { return level.getWorld().furnaceHandle().loadedChunkCount(); }
 
-    private volatile net.minecraft.world.level.chunk.ChunkGenerator generator;
     private final net.minecraft.world.level.storage.DimensionDataStorage dataStorage = new net.minecraft.world.level.storage.DimensionDataStorage();
 
-    /** 바닐라 getGenerator: 이 월드의 생성기 손잡이(같은 월드는 같은 객체, T-203). */
-    public net.minecraft.world.level.chunk.ChunkGenerator getGenerator() {
-        var g = generator;
-        if (g == null) {
-            synchronized (this) {
-                g = generator;
-                if (g == null) generator = g = net.minecraft.world.level.chunk.ChunkGenerator.of(level.getWorld().furnaceHandle());
-            }
-        }
-        return g;
-    }
+    /**
+     * 바닐라 getGenerator: 청크 지도 생성 문맥의 생성기(같은 월드는 같은 객체, T-203). 플러그인이 생성 문맥을 바꿔 끼웠으면 그 생성기다(Paper 와 같다 —
+     * 원래 생성기는 {@code chunkMap.furnaceNativeGenerator()}).
+     */
+    public net.minecraft.world.level.chunk.ChunkGenerator getGenerator() { return chunkMap.generator(); }
 
     private volatile net.minecraft.world.level.levelgen.RandomState randomState;
 

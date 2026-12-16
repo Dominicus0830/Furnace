@@ -11,6 +11,7 @@ class net.minecraft.world.level.biome.Biome
 class net.minecraft.world.level.biome.BiomeManager
 class net.minecraft.world.level.biome.BiomeSource
   collectPossibleBiomes                                    # 바닐라가 추상 — 추상 선언(손 조각의 possibleBiomes 가 부른다)
+  getNoiseBiome                                            # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 바이옴 원천을 부른다)
 class net.minecraft.world.level.biome.BiomeSpecialEffects
 class net.minecraft.world.level.biome.Biomes
 class net.minecraft.world.level.border.BorderStatus
@@ -20,6 +21,15 @@ class net.minecraft.world.level.border.BorderStatus
 class net.minecraft.world.level.border.WorldBorder
 class net.minecraft.world.level.chunk.ChunkAccess
 class net.minecraft.world.level.chunk.ChunkGenerator
+  fillFromNoise                                            # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 생성기를 부른다)
+  buildSurface                                             # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 생성기를 부른다)
+  applyCarvers                                             # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 생성기를 부른다)
+  spawnOriginalMobs                                        # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 생성기를 부른다)
+  getGenDepth                                              # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 생성기를 부른다)
+  getSeaLevel                                              # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 생성기를 부른다)
+  getMinY                                                  # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 생성기를 부른다)
+  getBaseHeight                                            # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 생성기를 부른다)
+  getBaseColumn                                            # 바닐라가 추상 — 추상 선언(Terra 생성기 바꿔 끼우기가 바뀐 생성기를 부른다)
 class net.minecraft.world.level.chunk.DataLayer
 class net.minecraft.world.level.chunk.GlobalPalette
 class net.minecraft.world.level.chunk.HashMapPalette

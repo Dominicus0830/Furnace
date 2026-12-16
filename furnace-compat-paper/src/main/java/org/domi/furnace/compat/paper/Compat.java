@@ -341,7 +341,10 @@ public final class Compat {
             for (String d : first) {
                 shown.add(d);
                 World w = world(d);
-                if (w != null) org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(w));
+                if (w != null) {
+                    org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(w));
+                    org.domi.furnace.compat.nms.NmsGeneratorSwap.afterWorldInit(w);   // 처리기가 생성 문맥을 바꿔 끼웠으면 서버 생성에 잇는다
+                }
             }
         } finally {
             st.visibleWorlds = null;
@@ -355,6 +358,7 @@ public final class Compat {
             World w = world(d);
             if (w == null) continue;
             org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(w));
+            org.domi.furnace.compat.nms.NmsGeneratorSwap.afterWorldInit(w);
             org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.WorldLoadEvent(w));
         }
     }

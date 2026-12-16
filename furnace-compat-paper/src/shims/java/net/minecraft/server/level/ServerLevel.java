@@ -238,7 +238,7 @@ class ServerLevel {
         if (m == null) {
             synchronized (this) {
                 m = structureManager;
-                if (m == null) structureManager = m = new net.minecraft.world.level.StructureManager(getWorld().furnaceHandle());
+                if (m == null) structureManager = m = new net.minecraft.world.level.StructureManager(getWorld().furnaceHandle(), this);
             }
         }
         return m;

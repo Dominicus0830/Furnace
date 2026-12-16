@@ -94,20 +94,25 @@ public class Heightmap {
 
     /** 바닐라 Heightmap.Types — 이름·직렬화 키·용도(월드젠/살아 있는 월드/클라이언트)가 같다. */
     public enum Types implements net.minecraft.util.StringRepresentable {
-        WORLD_SURFACE_WG("WORLD_SURFACE_WG", Usage.WORLDGEN),
-        WORLD_SURFACE("WORLD_SURFACE", Usage.CLIENT),
-        OCEAN_FLOOR_WG("OCEAN_FLOOR_WG", Usage.WORLDGEN),
-        OCEAN_FLOOR("OCEAN_FLOOR", Usage.LIVE_WORLD),
-        MOTION_BLOCKING("MOTION_BLOCKING", Usage.CLIENT),
-        MOTION_BLOCKING_NO_LEAVES("MOTION_BLOCKING_NO_LEAVES", Usage.LIVE_WORLD);
+        WORLD_SURFACE_WG("WORLD_SURFACE_WG", Usage.WORLDGEN, Heightmap::notAir),
+        WORLD_SURFACE("WORLD_SURFACE", Usage.CLIENT, Heightmap::notAir),
+        OCEAN_FLOOR_WG("OCEAN_FLOOR_WG", Usage.WORLDGEN, Heightmap::materialMotionBlocking),
+        OCEAN_FLOOR("OCEAN_FLOOR", Usage.LIVE_WORLD, Heightmap::materialMotionBlocking),
+        MOTION_BLOCKING("MOTION_BLOCKING", Usage.CLIENT, Heightmap::motionBlocking),
+        MOTION_BLOCKING_NO_LEAVES("MOTION_BLOCKING_NO_LEAVES", Usage.LIVE_WORLD, Heightmap::motionBlockingNoLeaves);
 
         private final String serializationKey;
         private final Usage usage;
+        private final java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> isOpaque;
 
-        Types(String serializationKey, Usage usage) {
+        Types(String serializationKey, Usage usage, java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> isOpaque) {
             this.serializationKey = serializationKey;
             this.usage = usage;
+            this.isOpaque = isOpaque;
         }
+
+        /** 바닐라 isOpaque: 이 하이트맵이 막힌 칸으로 세는 상태. */
+        public java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> isOpaque() { return isOpaque; }
 
         public String getSerializationKey() { return serializationKey; }
 
@@ -120,4 +125,17 @@ public class Heightmap {
     }
 
     public enum Usage { WORLDGEN, LIVE_WORLD, CLIENT }
+
+    // 바닐라 Heightmap 의 막힌 칸 판정(NOT_AIR·MATERIAL_MOTION_BLOCKING 과 두 MOTION_BLOCKING 람다) 그대로
+    private static boolean notAir(net.minecraft.world.level.block.state.BlockState state) { return !state.isAir(); }
+
+    private static boolean materialMotionBlocking(net.minecraft.world.level.block.state.BlockState state) { return state.blocksMotion(); }
+
+    private static boolean motionBlocking(net.minecraft.world.level.block.state.BlockState state) {
+        return state.blocksMotion() || !state.getFluidState().isEmpty();
+    }
+
+    private static boolean motionBlockingNoLeaves(net.minecraft.world.level.block.state.BlockState state) {
+        return motionBlocking(state) && !(state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock);
+    }
 }

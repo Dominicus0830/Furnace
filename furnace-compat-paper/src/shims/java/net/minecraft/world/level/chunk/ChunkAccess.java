@@ -48,6 +48,17 @@ class ChunkAccess {
         this.furnaceMirror = new FurnaceChunkMirror(this, sections);
     }
 
+    /**
+     * 호환 모듈 전용: 생성 중 청크({@code NmsStageChunk} — 생성기를 바꿔 끼운 월드의 생성 단계). 서버 청크의 보기가 아니라서 섹션·하이트맵·거울이 없다
+     * (블록·바이옴 읽기와 쓰기는 하위 클래스가 생성 단계로 잇는다).
+     */
+    protected ChunkAccess(World furnaceWorld, int chunkX, int chunkZ, boolean generating) {
+        this.furnaceWorld = java.util.Objects.requireNonNull(furnaceWorld, "world");
+        this.pos = new ChunkPos(chunkX, chunkZ);
+        this.sections = new LevelChunkSection[0];
+        this.furnaceMirror = null;
+    }
+
     /** 섹션 개수 필드의 처음 값(서버 바닐라 개수 — 주인은 살아 있는 값, 그 밖은 공개 스냅샷). 읽을 수 없으면 null(0 으로 둔다). */
     private int[][] initialCounts(int n) {
         try {
