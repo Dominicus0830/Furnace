@@ -17,4 +17,32 @@ public final class EntityInventories {
             public org.bukkit.Location getLocation() { return owner.getLocation(); }
         };
     }
+
+    /** 말 계열의 인벤토리(Paper CraftAbstractHorse#getInventory): 0 안장, 1 몸통 갑옷, 2.. 상자 칸. */
+    public static <E extends org.bukkit.entity.Entity & InventoryHolder> org.bukkit.craftbukkit.inventory.CraftInventoryAbstractHorse abstractHorse(E owner, org.domi.furnace.api.entity.Entity handle) {
+        return new org.bukkit.craftbukkit.inventory.CraftInventoryAbstractHorse(horseHandle(owner, handle), () -> owner) {
+            @Override
+            public org.bukkit.Location getLocation() { return owner.getLocation(); }
+        };
+    }
+
+    /** 말(Horse)의 인벤토리. */
+    public static <E extends org.bukkit.entity.Entity & InventoryHolder> org.bukkit.craftbukkit.inventory.CraftInventoryHorse horse(E owner, org.domi.furnace.api.entity.Entity handle) {
+        return new org.bukkit.craftbukkit.inventory.CraftInventoryHorse(horseHandle(owner, handle), () -> owner) {
+            @Override
+            public org.bukkit.Location getLocation() { return owner.getLocation(); }
+        };
+    }
+
+    /** 라마의 인벤토리. */
+    public static <E extends org.bukkit.entity.Entity & InventoryHolder> org.bukkit.craftbukkit.inventory.CraftInventoryLlama llama(E owner, org.domi.furnace.api.entity.Entity handle) {
+        return new org.bukkit.craftbukkit.inventory.CraftInventoryLlama(horseHandle(owner, handle), () -> owner) {
+            @Override
+            public org.bukkit.Location getLocation() { return owner.getLocation(); }
+        };
+    }
+
+    private static org.domi.furnace.api.inventory.Inventory horseHandle(org.bukkit.entity.Entity owner, org.domi.furnace.api.entity.Entity handle) {
+        return handle.containerNow().orElseThrow(() -> new IllegalStateException("entity has no inventory: " + owner.getType()));
+    }
 }
