@@ -16,6 +16,7 @@ public final class NmsShell {
     private static final Logger LOG = LoggerFactory.getLogger("Furnace");
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
     private static final AtomicInteger STATIC_VALUE_FAILURES = new AtomicInteger();
+    private static final AtomicInteger CTOR_VALUE_FAILURES = new AtomicInteger();
     static final String WHY = "only the shape exists in Furnace yet (full shell, T-260)";
 
     private NmsShell() {}
@@ -52,6 +53,19 @@ public final class NmsShell {
         if (WARNED.add("static-value\0" + owner.getName())) LOG.warn(CompatLang.t("compat.nms-static-value-failed", owner.getName(), t.getClass().getName(), t.getMessage()));
         else LOG.debug("static value of {} failed", owner.getName(), t);
     }
+
+    /**
+     * 몸통 복사의 생성자 필드 채우기(CtorFills)가 손 shim 생성자에서 돌린 Paper 생성자 조각 하나가 던졌을 때 부른다. 손 객체 만들기는
+     * 이어지고(예전처럼) 그 필드만 빈 채로 둔다. 클래스마다 한 번 경고한다.
+     */
+    public static void ctorValueFailed(Class<?> owner, Throwable t) {
+        CTOR_VALUE_FAILURES.incrementAndGet();
+        if (WARNED.add("ctor-value\0" + owner.getName())) LOG.warn(CompatLang.t("compat.nms-ctor-value-failed", owner.getName(), t.getClass().getName(), t.getMessage()));
+        else LOG.debug("constructor value of {} failed", owner.getName(), t);
+    }
+
+    /** 지금까지 실패한 생성자 필드 조각 수(시험·진단용). */
+    public static int ctorValueFailures() { return CTOR_VALUE_FAILURES.get(); }
 
     /** 지금까지 실패한 정적 값 조각 수(시험·진단용). */
     public static int staticValueFailures() { return STATIC_VALUE_FAILURES.get(); }
