@@ -99,6 +99,49 @@ public interface LivingValues extends EntityValues {
 
     default void setRemoveStingerTime(int ticks) { throw new UnsupportedOperationException("setRemoveStingerTime"); }
 
+    /** 아무 행동 없이 지난 틱(바닐라 noActionTime, 몹 사라짐 판정에 쓴다). */
+    default int noActionTime() { throw new UnsupportedOperationException("noActionTime"); }
+
+    default void setNoActionTime(int ticks) { throw new UnsupportedOperationException("setNoActionTime"); }
+
+    /** 몸 방향(바닐라 yBodyRot, getVisualRotationYInDegrees). */
+    default float bodyYaw() { throw new UnsupportedOperationException("bodyYaw"); }
+
+    default void setBodyYaw(float yaw) { throw new UnsupportedOperationException("setBodyYaw"); }
+
+    /** 이동 입력(바닐라 zza 앞·xxa 옆·yya 위). */
+    default float forwardsMovement() { throw new UnsupportedOperationException("forwardsMovement"); }
+
+    default float sidewaysMovement() { throw new UnsupportedOperationException("sidewaysMovement"); }
+
+    default float upwardsMovement() { throw new UnsupportedOperationException("upwardsMovement"); }
+
+    /** 급류 회전 공격 중인가(생물 깃발 4, 바닐라 isAutoSpinAttack). */
+    default boolean riptiding() { throw new UnsupportedOperationException("riptiding"); }
+
+    /** 생물 깃발 4 를 켜고 끈다(바닐라 setLivingEntityFlag(4, on)). */
+    default void setRiptiding(boolean riptiding) { throw new UnsupportedOperationException("setRiptiding"); }
+
+    /** 쓰는 중인 손(-1 없음, 0 주 손, 1 보조 손). */
+    default int usingHand() { throw new UnsupportedOperationException("usingHand"); }
+
+    /** 쓰는 아이템의 남은 틱(바닐라 useItemRemaining). */
+    default int useItemRemaining() { throw new UnsupportedOperationException("useItemRemaining"); }
+
+    default void setUseItemRemaining(int ticks) { throw new UnsupportedOperationException("setUseItemRemaining"); }
+
+    /** 쓰는 아이템의 사용 시간(바닐라 ItemStack.getUseDuration). 쓰는 중이 아니면 0. */
+    default int useItemDuration() { throw new UnsupportedOperationException("useItemDuration"); }
+
+    /** 바닐라 startUsingItem(손): 손이 비었거나 이미 쓰는 중이면 아무 일도 없다. */
+    default void startUsingItem(int hand) { throw new UnsupportedOperationException("startUsingItem"); }
+
+    /** 바닐라 stopUsingItem. */
+    default void stopUsingItem() { throw new UnsupportedOperationException("stopUsingItem"); }
+
+    /** 바닐라 completeUsingItem(몹만). */
+    default void completeUsingItem() { throw new UnsupportedOperationException("completeUsingItem"); }
+
     /**
      * 바닐라 hurt(source, amount): type 은 피해 종류 경로(generic·player_attack·mob_attack 등), attacker 는 원인 엔티티(없으면 null — 못 찾으면 원인 없이).
      * 피해 이벤트·무적 시간·방어·흡수는 보통 피해와 같다. 플레이어는 소유 스레드가 아니면 그 스레드로 넘긴다.

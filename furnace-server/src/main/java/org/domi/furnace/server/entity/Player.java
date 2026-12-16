@@ -1646,6 +1646,13 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public void setArrowCount(int n) { arrowCount = n; }
 
+    /** 아무 행동 없이 지난 틱 값(플러그인이 읽고 쓴다 — 서버 플레이어는 이 값을 따로 세지 않는다). */
+    private volatile int noActionTime;
+
+    public int noActionTime() { return noActionTime; }
+
+    public void setNoActionTime(int ticks) { noActionTime = ticks; }
+
     public int removeArrowTime() { return removeArrowTime; }
 
     public void setRemoveArrowTime(int ticks) { removeArrowTime = ticks; }
