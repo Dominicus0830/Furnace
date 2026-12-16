@@ -362,4 +362,22 @@ public final class Bukkit {
 
     @NotNull
     public static org.bukkit.map.MapView createMap(@NotNull World world) { return s().createMap(world); }
+
+    @Deprecated
+    public static org.bukkit.inventory.ItemStack createExplorerMap(World world, Location location, StructureType structureType) { return s().createExplorerMap(world, location, structureType); }
+
+    @Deprecated
+    public static org.bukkit.inventory.ItemStack createExplorerMap(World world, Location location, StructureType structureType, int radius, boolean findUnexplored) {
+        return s().createExplorerMap(world, location, structureType, radius, findUnexplored);
+    }
+
+    public static org.bukkit.inventory.ItemStack createExplorerMap(World world, Location location, org.bukkit.generator.structure.StructureType structureType,
+                                                                   org.bukkit.map.MapCursor.Type mapIcon) {
+        return s().createExplorerMap(world, location, structureType, mapIcon);
+    }
+
+    public static org.bukkit.inventory.ItemStack createExplorerMap(World world, Location location, org.bukkit.generator.structure.StructureType structureType,
+                                                                   org.bukkit.map.MapCursor.Type mapIcon, int radius, boolean findUnexplored) {
+        return s().createExplorerMap(world, location, structureType, mapIcon, radius, findUnexplored);
+    }
 }

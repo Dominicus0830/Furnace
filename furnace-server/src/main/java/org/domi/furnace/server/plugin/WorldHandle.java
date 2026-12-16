@@ -344,6 +344,11 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public org.domi.furnace.api.item.ItemStack createExplorerMapNow(int x, int z, int scale, String decoration) {
+        return ApiConvert.item(core().createExplorerMap(world, x, z, scale, decoration), world.itemRegistry());
+    }
+
+    @Override
     public Optional<String> biomeNow(BlockPos pos) {
         Region r = ownedRegion(pos, "biomeNow(" + pos + ")");
         ChunkPos cp = new ChunkPos(pos.chunkX(), pos.chunkZ());
