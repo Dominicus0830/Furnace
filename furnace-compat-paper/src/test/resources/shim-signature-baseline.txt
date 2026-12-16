@@ -67,7 +67,6 @@ class-access	org/bukkit/craftbukkit/metadata/EntityMetadataStore	-	shim 만 fina
 class-access	org/bukkit/craftbukkit/metadata/PlayerMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/metadata/WorldMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/core/RegistrationInfo	-	shim=class ref=record	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-class-kind	net/minecraft/server/ServerLinks	-	shim=class ref=record	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/world/item/enchantment/Enchantment	-	shim=class ref=record	미분류 — 클래스 종류(인터페이스·열거형·레코드)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/world/level/WorldDataConfiguration	-	shim=class ref=record	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/world/level/biome/Biome$ClimateSettings	-	shim=class ref=record	미분류 — 클래스 종류(인터페이스·열거형·레코드)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -75,11 +74,8 @@ class-kind	net/minecraft/world/level/dimension/DimensionType	-	shim=class ref=re
 class-kind	net/minecraft/world/level/levelgen/feature/ConfiguredFeature	-	shim=class ref=record	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/world/level/levelgen/placement/PlacedFeature	-	shim=class ref=record	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/core/Holder$Reference	<init>(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;)V	기준=#049116d561e2	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry	<init>()V	기준=#1639896fa0cb	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/Connection	<init>()V	기준=#919097418d2a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/Connection	<init>(Lnet/minecraft/network/PacketListener;)V	기준=#919097418d2a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/network/chat/ChatType	<init>()V	기준=#fd7c6f267f0d	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/network/chat/ChatType$Bound	<init>()V	기준=#a238be55558c	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/chat/SignedMessageBody$Packed	<init>()V	기준=#714721b5fab7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/protocol/game/ClientboundAwardStatsPacket	<init>(Ljava/lang/Object;)V	기준=#f93ff3df5fce	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/protocol/game/ClientboundAwardStatsPacket	stats()Ljava/lang/Object;	기준=#5c52ff39e261	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -87,9 +83,7 @@ descriptor	net/minecraft/network/protocol/game/ServerboundContainerClickPacket	<
 descriptor	net/minecraft/network/protocol/game/ServerboundContainerClickPacket	getChangedSlots()Ljava/lang/Object;	기준=#eeefd49089f0	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/protocol/login/ClientboundGameProfilePacket	<init>(Ljava/lang/Object;Z)V	기준=#641f6c236820	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/network/protocol/login/ClientboundGameProfilePacket	gameProfile()Ljava/lang/Object;	기준=#de980b02f245	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/network/protocol/status/ServerStatus	<init>()V	기준=#0a1047ae52be	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/MinecraftServer	<init>()V	기준=#a1afecae589a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/server/ServerLinks$UntrustedEntry	<init>()V	기준=#1d676c4502be	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/level/ServerLevel	<init>(Lorg/bukkit/craftbukkit/CraftWorld;)V	기준=#dc662cdd2622	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/network/ServerCommonPacketListenerImpl	<init>(Lnet/minecraft/server/level/ServerPlayer;)V	기준=#fbeac183052e	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/network/ServerConnectionListener	<init>()V	기준=#da5dd4413f4c	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -414,7 +408,6 @@ super	net/minecraft/core/RegistrationInfo	-	shim=java/lang/Object ref=#e7f934137
 super	net/minecraft/network/Connection	-	shim=io/netty/channel/ChannelInboundHandlerAdapter ref=#d8f9929231fd	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/network/PacketDecoder	-	shim=io/netty/channel/ChannelInboundHandlerAdapter ref=#84e698bdccfe	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/network/PacketEncoder	-	shim=io/netty/channel/ChannelOutboundHandlerAdapter ref=#4d2ad88b9290	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-super	net/minecraft/server/ServerLinks	-	shim=java/lang/Object ref=#e7f93413726d	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/server/level/ServerChunkCache$MainThreadExecutor	-	shim=java/lang/Object ref=#6311fde52300	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/server/packs/PathPackResources	-	shim=java/lang/Object ref=#04d911169251	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/world/RandomSequences	-	shim=java/lang/Object ref=#3df556e437e9	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다

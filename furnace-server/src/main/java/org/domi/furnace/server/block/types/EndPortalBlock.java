@@ -59,7 +59,7 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
             return new PortalTravel(key, END_SPAWN_POINT.x(), END_SPAWN_POINT.z(), 0, 2, target -> {
                 // EndPlatformFeature.createEndPlatform(target, BlockPos.containing(spawn).below(), true), 서쪽, 플레이어는 1 아래
                 double x = END_SPAWN_POINT.x() + 0.5, y = END_SPAWN_POINT.y(), z = END_SPAWN_POINT.z() + 0.5;
-                EndPlatformFeature.createEndPlatform(target, new Pos(END_SPAWN_POINT.x(), END_SPAWN_POINT.y() - 1, END_SPAWN_POINT.z()), true);
+                EndPlatformFeature.createEndPlatform(target, new Pos(END_SPAWN_POINT.x(), END_SPAWN_POINT.y() - 1, END_SPAWN_POINT.z()), true, t.entity());
                 if (t.isPlayer()) y -= 1.0;
                 return DimensionTransition.portal(target, x, y, z, t.vx(), t.vy(), t.vz(), WEST_YROT, t.xRot());
             });
@@ -75,7 +75,7 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
 
     /** 플레이어가 엔드로 갈 때의 도착 위치: 단상을 만들고 END_SPAWN_POINT 한 칸 아래(바닐라는 플레이어만 1 내린다), 서쪽. */
     public static double[] playerEndArrival(ChunkLevel end) {
-        EndPlatformFeature.createEndPlatform(end, new Pos(END_SPAWN_POINT.x(), END_SPAWN_POINT.y() - 1, END_SPAWN_POINT.z()), true);
+        EndPlatformFeature.createEndPlatform(end, new Pos(END_SPAWN_POINT.x(), END_SPAWN_POINT.y() - 1, END_SPAWN_POINT.z()), true, null);
         return new double[] {END_SPAWN_POINT.x() + 0.5, END_SPAWN_POINT.y() - 1.0, END_SPAWN_POINT.z() + 0.5, WEST_YROT};
     }
 }

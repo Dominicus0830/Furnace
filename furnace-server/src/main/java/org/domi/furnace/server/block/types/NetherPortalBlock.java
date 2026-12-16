@@ -111,7 +111,7 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
                 int st = target.getBlockState(found);
                 rect = BlockUtil.getLargestRectangleAround(found, axis(st), 21, Dir.AXIS_Y, 21, p -> target.getBlockState(p) == st);
             } else {
-                rect = PortalForcer.createPortal(target, exit, createAxis);
+                rect = PortalForcer.createPortal(target, exit, createAxis, t.entity());
                 if (rect == null) {
                     LOG.error("Unable to create a portal, likely target out of worldborder");
                     return null;

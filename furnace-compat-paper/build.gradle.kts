@@ -43,6 +43,7 @@ val generateNmsPacketShims by tasks.registering(JavaExec::class) {
     val hand = layout.projectDirectory.dir("src/main/java")
     val fragments = layout.projectDirectory.dir("src/shims/java")
     val extras = layout.projectDirectory.file("src/shimgen/resources/packet-shim-extras.txt")
+    val specDirForPackets = layout.projectDirectory.dir("src/shimspec")
     classpath = shimgen.runtimeClasspath
     mainClass.set("org.domi.furnace.compat.shimgen.PacketShimGenerator")
     jvmArgs("-Dstdout.encoding=UTF-8")
@@ -52,9 +53,10 @@ val generateNmsPacketShims by tasks.registering(JavaExec::class) {
     inputs.file(extras)
     // T-229: 연결 명세 생성기가 만드는 클래스(잠금 파일의 C 줄)는 빈 채움 shim 을 만들지 않는다
     inputs.files(lockForPackets).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree(specDirForPackets) { include("*.spec") }).withPathSensitivity(PathSensitivity.RELATIVE)   // ref 줄이 있는 클래스는 빈 채움 shim 을 만들지 않는다
     outputs.dir(out)
     argumentProviders.add(CommandLineArgumentProvider {
-        listOf(out.get().asFile.absolutePath, hand.asFile.absolutePath, extras.asFile.absolutePath, lockForPackets.asFile.absolutePath, fragments.asFile.absolutePath)
+        listOf(out.get().asFile.absolutePath, hand.asFile.absolutePath, extras.asFile.absolutePath, lockForPackets.asFile.absolutePath, fragments.asFile.absolutePath, specDirForPackets.asFile.absolutePath)
     })
 }
 the<SourceSetContainer>()["main"].java.srcDir(generateNmsPacketShims)

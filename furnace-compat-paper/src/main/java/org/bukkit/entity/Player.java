@@ -141,6 +141,119 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 이유와 함께 내보낸다(Bukkit 의 kickPlayer). */
     void kickPlayer(String message);
 
+    // ---- 패킷만 보내는 연출(Paper Player)
+
+    /** 자기 몸이 맞는 모습(yaw 방향으로 기울어짐)을 이 플레이어에게만 보낸다. */
+    void sendHurtAnimation(float yaw);
+
+    /** 블록 금 단계를 보낸다(progress 0~1, 0 이면 지운다). 출처는 자기 자신. */
+    void sendBlockDamage(org.bukkit.Location loc, float progress);
+
+    void sendBlockDamage(org.bukkit.Location loc, float progress, org.bukkit.entity.Entity source);
+
+    void sendBlockDamage(org.bukkit.Location loc, float progress, int sourceId);
+
+    /** 그 엔티티의 장비 칸이 바뀐 것처럼 이 플레이어에게만 보인다. null 아이템은 빈 칸. */
+    void sendEquipmentChange(org.bukkit.entity.LivingEntity entity, org.bukkit.inventory.EquipmentSlot slot, org.bukkit.inventory.ItemStack item);
+
+    void sendEquipmentChange(org.bukkit.entity.LivingEntity entity, java.util.Map<org.bukkit.inventory.EquipmentSlot, org.bukkit.inventory.ItemStack> items);
+
+    void sendPotionEffectChange(org.bukkit.entity.LivingEntity entity, org.bukkit.potion.PotionEffect effect);
+
+    void sendPotionEffectChangeRemove(org.bukkit.entity.LivingEntity entity, org.bukkit.potion.PotionEffectType type);
+
+    /** 서버 권한은 그대로 두고 클라이언트가 아는 권한 수준(0~4)만 바꾼다. */
+    void sendOpLevel(byte level);
+
+    @Deprecated
+    void playNote(org.bukkit.Location loc, byte instrument, byte note);
+
+    void playNote(org.bukkit.Location loc, org.bukkit.Instrument instrument, org.bukkit.Note note);
+
+    @Deprecated
+    void sendBlockChange(org.bukkit.Location loc, org.bukkit.Material material, byte data);
+
+    void sendActionBar(net.md_5.bungee.api.chat.BaseComponent... message);
+
+    /** 채팅 입력 자동완성에 문구를 더한다/뺀다/통째로 바꾼다(서버는 목록을 기억하지 않는다). */
+    void addCustomChatCompletions(java.util.Collection<String> completions);
+
+    void removeCustomChatCompletions(java.util.Collection<String> completions);
+
+    void setCustomChatCompletions(java.util.Collection<String> completions);
+
+    @Deprecated
+    void addAdditionalChatCompletions(java.util.Collection<String> completions);
+
+    @Deprecated
+    void removeAdditionalChatCompletions(java.util.Collection<String> completions);
+
+    /** 다른 서버에서 전송(transfer)으로 들어왔는가. */
+    boolean isTransferred();
+
+    /** 이 클라이언트를 다른 서버로 옮긴다(받는 서버가 전송을 받아야 한다). */
+    void transfer(String host, int port);
+
+    // ---- 밴(Paper Player: 프로필·IP 밴 목록에 올리고 kickPlayer 면 내보낸다)
+
+    <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.util.Date expires, String source, boolean kickPlayer);
+
+    <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.time.Instant expires, String source, boolean kickPlayer);
+
+    <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.time.Duration duration, String source, boolean kickPlayer);
+
+    /** 이 플레이어의 접속 주소(IP)를 IP 밴 목록에 올린다. 주소가 null 이면 IllegalArgumentException. */
+    org.bukkit.BanEntry<java.net.InetAddress> banIp(String reason, java.util.Date expires, String source, boolean kickPlayer);
+
+    org.bukkit.BanEntry<java.net.InetAddress> banIp(String reason, java.time.Instant expires, String source, boolean kickPlayer);
+
+    org.bukkit.BanEntry<java.net.InetAddress> banIp(String reason, java.time.Duration duration, String source, boolean kickPlayer);
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerFull(String reason) { return banPlayerFull(reason, null, null); }
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerFull(String reason, String source) { return banPlayerFull(reason, null, source); }
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerFull(String reason, java.util.Date expires) { return banPlayerFull(reason, expires, null); }
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerFull(String reason, java.util.Date expires, String source) {
+        banPlayer(reason, expires, source);
+        return banPlayerIP(reason, expires, source, true);
+    }
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerIP(String reason, boolean kickPlayer) { return banPlayerIP(reason, null, null, kickPlayer); }
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerIP(String reason, String source, boolean kickPlayer) { return banPlayerIP(reason, null, source, kickPlayer); }
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerIP(String reason, java.util.Date expires, boolean kickPlayer) { return banPlayerIP(reason, expires, null, kickPlayer); }
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerIP(String reason) { return banPlayerIP(reason, null, null); }
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerIP(String reason, String source) { return banPlayerIP(reason, null, source); }
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerIP(String reason, java.util.Date expires) { return banPlayerIP(reason, expires, null); }
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerIP(String reason, java.util.Date expires, String source) { return banPlayerIP(reason, expires, source, true); }
+
+    @Deprecated(since = "1.20.4")
+    default org.bukkit.BanEntry banPlayerIP(String reason, java.util.Date expires, String source, boolean kickPlayer) {
+        org.bukkit.BanEntry banEntry = org.bukkit.Bukkit.getServer().getBanList(org.bukkit.BanList.Type.IP).addBan(getAddress().getAddress().getHostAddress(), reason, expires, source);
+        if (kickPlayer && isOnline()) {
+            getPlayer().kickPlayer(reason);
+        }
+        return banEntry;
+    }
+
     /** Paper kick(Component): Adventure 글을 이유로 내보낸다. null 이면 빈 글. */
     void kick(net.kyori.adventure.text.Component message);
 

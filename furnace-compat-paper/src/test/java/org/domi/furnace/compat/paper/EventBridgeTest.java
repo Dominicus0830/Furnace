@@ -274,6 +274,30 @@ class EventBridgeTest {
                     org.domi.furnace.api.entity.MobEffect.of("minecraft:speed", 100, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.BEACON,
                     org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.ADDED, false));
 
+            // 낚시찌는 API 로 만들 수 없다(낚싯대로만 생긴다) — 종류와 UUID 만 아는 가짜 핸들로 다리가 FishHook 을 만드는지만 본다
+            var bobberId = java.util.UUID.randomUUID();
+            var bobber = (org.domi.furnace.api.entity.Entity) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[] {org.domi.furnace.api.entity.Entity.class}, (proxy, m, a) -> switch (m.getName()) {
+                        case "uniqueId" -> bobberId;
+                        case "type" -> "minecraft:fishing_bobber";
+                        case "hashCode" -> bobberId.hashCode();
+                        case "equals" -> proxy == a[0];
+                        case "toString" -> "bobber";
+                        default -> m.getReturnType() == boolean.class ? (Object) false : m.getReturnType() == int.class ? (Object) 0
+                                : m.getReturnType() == double.class ? (Object) 0.0 : m.getReturnType() == float.class ? (Object) 0f
+                                : m.getReturnType() == long.class ? (Object) 0L : null;
+                    });
+            fire.put(org.bukkit.event.player.PlayerBedEnterEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBedEnterEvent(p,
+                    new org.domi.furnace.api.world.BlockSnapshot(w, new BlockPos(1, 64, 2), org.domi.furnace.api.world.BlockData.of("minecraft:red_bed"))));
+            fire.put(org.bukkit.event.player.PlayerAdvancementDoneEvent.class, () -> new org.domi.furnace.api.event.player.PlayerAdvancementDoneEvent(p,
+                    "minecraft:story/mine_stone", Text.text("done")));
+            fire.put(org.bukkit.event.player.PlayerFishEvent.class, () -> new org.domi.furnace.api.event.player.PlayerFishEvent(p, null, bobber,
+                    org.domi.furnace.api.entity.Hand.OFF_HAND, org.domi.furnace.api.event.player.PlayerFishEvent.State.REEL_IN, 0));
+            fire.put(org.bukkit.event.world.PortalCreateEvent.class, () -> new org.domi.furnace.api.event.world.PortalCreateEvent(w,
+                    List.of(new org.domi.furnace.api.world.BlockSnapshot(w, new BlockPos(1, 64, 2), org.domi.furnace.api.world.BlockData.of("minecraft:nether_portal").with("axis", "z")),
+                            new org.domi.furnace.api.world.BlockSnapshot(w, new BlockPos(1, 65, 2), org.domi.furnace.api.world.BlockData.of("minecraft:nether_portal").with("axis", "z"))),
+                    org.domi.furnace.api.event.world.PortalCreateEvent.Reason.NETHER_PAIR, pig));
+
             // 시험이 빠뜨린 짝이 없는지: 다리가 아는 이벤트 = 이 시험이 발행한 이벤트
             assertEquals(EventBridge.bridgedEvents(), new HashSet<Class<?>>(fire.keySet()));
 
@@ -282,11 +306,42 @@ class EventBridgeTest {
                 if (en.getValue() == null) sequences.get(en.getKey()).forEach(bus::call);
                 else bus.call(en.getValue().get());
                 assertEquals(1, seen((Class<? extends Event>) en.getKey()).size(), en.getKey().getSimpleName() + " 이 처리기에 오지 않았다");
+                if (en.getKey() == org.bukkit.event.player.PlayerFishEvent.class) {
+                    var fe = (org.bukkit.event.player.PlayerFishEvent) seen(org.bukkit.event.player.PlayerFishEvent.class).get(0);
+                    assertEquals(org.bukkit.inventory.EquipmentSlot.OFF_HAND, fe.getHand(), "낚시 손이 Paper 처럼 간다");
+                }
+                if (en.getKey() == org.bukkit.event.world.PortalCreateEvent.class) {
+                    var pe = (org.bukkit.event.world.PortalCreateEvent) seen(org.bukkit.event.world.PortalCreateEvent.class).get(0);
+                    assertEquals(org.bukkit.event.world.PortalCreateEvent.CreateReason.NETHER_PAIR, pe.getReason());
+                    assertEquals(2, pe.getBlocks().size());
+                    assertEquals(org.bukkit.Material.NETHER_PORTAL, pe.getBlocks().get(0).getType());
+                    org.junit.jupiter.api.Assertions.assertNotNull(pe.getEntity(), "원인 엔티티가 간다");
+                }
                 if (en.getKey() == org.bukkit.event.world.ChunkLoadEvent.class) {
                     assertTrue(((org.bukkit.event.world.ChunkLoadEvent) seen(org.bukkit.event.world.ChunkLoadEvent.class).get(0)).isNewChunk(),
                             "서버 이벤트의 newChunk 가 Bukkit isNewChunk 로 이어진다(A15-04)");
                 }
             }
+        }
+    }
+
+    /** Paper 처럼 못 자는 이유가 있어도 PlayerBedEnterEvent 가 오고(취소 상태 = DEFAULT 인데 OK 아님), ALLOW 로 뒤집으면 Furnace 쪽에 돌아간다. */
+    @Test
+    void bedEnterCarriesTheVanillaResultAndUseBed() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
+            Player p = server.join("Dana").player();
+            server.tick(2);
+            RecorderPlugin.ACTIONS.put("PlayerBedEnterEvent", e -> {
+                var x = (org.bukkit.event.player.PlayerBedEnterEvent) e;
+                org.junit.jupiter.api.Assertions.assertTrue(x.isCancelled(), "결과가 OK 가 아니면 DEFAULT 여도 취소 상태다");
+                x.setUseBed(org.bukkit.event.Event.Result.ALLOW);
+            });
+            var snap = new org.domi.furnace.api.world.BlockSnapshot("minecraft:overworld", new BlockPos(1, 64, 2), org.domi.furnace.api.world.BlockData.of("minecraft:red_bed"));
+            var ev = server.api().events().call(new org.domi.furnace.api.event.player.PlayerBedEnterEvent(p, snap, org.domi.furnace.api.event.player.PlayerBedEnterEvent.Result.NOT_SAFE));
+            assertEquals(org.bukkit.event.player.PlayerBedEnterEvent.BedEnterResult.NOT_SAFE,
+                    ((org.bukkit.event.player.PlayerBedEnterEvent) only(org.bukkit.event.player.PlayerBedEnterEvent.class)).getBedEnterResult());
+            assertEquals(org.domi.furnace.api.event.player.PlayerBedEnterEvent.UseBed.ALLOW, ev.useBed());
+            assertFalse(ev.isCancelled());
         }
     }
 

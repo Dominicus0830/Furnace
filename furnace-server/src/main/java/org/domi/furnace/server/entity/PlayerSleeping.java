@@ -45,19 +45,25 @@ public final class PlayerSleeping {
      */
     public static Problem startSleepInBed(Player p, ChunkLevel level, Pos pos) {
         int facing = Dir.byName(B.prop("facing").valueName(level.getBlockState(pos)));
-        if (p.isSleeping() || !p.isAlive()) return Problem.OTHER_PROBLEM;
-        if (!level.dimensionType().natural()) return Problem.NOT_POSSIBLE_HERE;
-        if (!bedInRange(p.x(), p.y(), p.z(), pos, facing)) return Problem.TOO_FAR_AWAY;
-        if (bedBlocked(level, pos, facing)) return Problem.OBSTRUCTED;
-        p.vitals().setRespawnPosition(level.dimension(), new int[] {pos.x(), pos.y(), pos.z()}, p.yaw(), false, true, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.BED);   // Paper: 결과는 보지 않는다
-        if (isDay(level)) return Problem.NOT_POSSIBLE_NOW;
-        if (!p.vitals().isCreative()) {
-            double cx = pos.x() + 0.5, cy = pos.y(), cz = pos.z() + 0.5;
-            AABB box = new AABB(cx - 8.0, cy - 5.0, cz - 8.0, cx + 8.0, cy + 5.0, cz + 8.0);
-            if (!level.getEntitiesOfClass(Monster.class, box, m -> m.isPreventingPlayerRest(p)).isEmpty()) return Problem.NOT_SAFE;
+        if (p.isSleeping() || !p.isAlive()) return Problem.OTHER_PROBLEM;   // Paper: 플러그인이 바꿀 수 없는 결과라 이벤트 없이 바로 돌아간다
+        Problem problem = null;   // Paper getBedResult
+        if (!level.dimensionType().natural() || !level.dimensionType().bedWorks()) problem = Problem.NOT_POSSIBLE_HERE;
+        else if (!bedInRange(p.x(), p.y(), p.z(), pos, facing)) problem = Problem.TOO_FAR_AWAY;
+        else if (bedBlocked(level, pos, facing)) problem = Problem.OBSTRUCTED;
+        else {
+            p.vitals().setRespawnPosition(level.dimension(), new int[] {pos.x(), pos.y(), pos.z()}, p.yaw(), false, true, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.BED);   // Paper: 결과는 보지 않는다
+            if (isDay(level)) problem = Problem.NOT_POSSIBLE_NOW;
+            else if (!p.vitals().isCreative()) {
+                double cx = pos.x() + 0.5, cy = pos.y(), cz = pos.z() + 0.5;
+                AABB box = new AABB(cx - 8.0, cy - 5.0, cz - 8.0, cx + 8.0, cy + 5.0, cz + 8.0);
+                if (!level.getEntitiesOfClass(Monster.class, box, m -> m.isPreventingPlayerRest(p)).isEmpty()) problem = Problem.NOT_SAFE;
+            }
         }
-        // 플러그인 PlayerBedEnterEvent 취소: 조용히 실패(OTHER_PROBLEM 은 메시지가 없다)
-        if (!level.gameEvents().playerBedEnter(p, level.dimension(), pos.x(), pos.y(), pos.z(), level.getBlockState(pos))) return Problem.OTHER_PROBLEM;
+        // 플러그인 PlayerBedEnterEvent(CraftEventFactory.callPlayerBedEnterEvent): 결과가 문제여도 불린다. ALLOW 면 문제를 무시하고 잠들고, DENY 면 OTHER_PROBLEM(메시지 없음).
+        int use = level.gameEvents().playerBedEnter(p, level.dimension(), pos.x(), pos.y(), pos.z(), level.getBlockState(pos), bedResult(problem));
+        if (use == org.domi.furnace.server.plugin.GameEvents.BED_DENY) return Problem.OTHER_PROBLEM;
+        if (use == org.domi.furnace.server.plugin.GameEvents.BED_ALLOW) problem = null;
+        if (problem != null) return problem;
         // Player.startSleepInBed → ServerPlayer.startSleeping(시간 통계 초기화) → LivingEntity.startSleeping
         if (p.stats() != null) p.stats().set("minecraft:time_since_rest", 0);
         startSleeping(p, level, pos);
@@ -69,6 +75,19 @@ public final class PlayerSleeping {
         if (!level.canSleepThroughNights()) p.sendSystemMessage(Text.translatable("sleep.not_possible"), true);
         level.updateSleepingPlayerList();
         return null;
+    }
+
+    /** PlayerBedEnterEvent.Result 번호(CraftEventFactory 의 BedSleepingProblem → BedEnterResult 대응; 문제 없음 = 0). */
+    private static int bedResult(Problem p) {
+        if (p == null) return 0;
+        return switch (p) {
+            case NOT_POSSIBLE_HERE -> 1;
+            case NOT_POSSIBLE_NOW -> 2;
+            case TOO_FAR_AWAY -> 3;
+            case OBSTRUCTED -> 4;
+            case NOT_SAFE -> 5;
+            case OTHER_PROBLEM -> throw new IllegalStateException();
+        };
     }
 
     /** ServerPlayer.isReachableBedBlock: 침대 칸 바닥 가운데와 x·z 3, y 2 안. 머리 칸이나 발 칸 둘 중 하나. */

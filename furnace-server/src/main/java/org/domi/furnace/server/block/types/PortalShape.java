@@ -106,14 +106,20 @@ public final class PortalShape {
 
     /** createPortalBlocks: 틀 안을 지옥문(축)으로 채운다(플래그 18 — 이웃 알림·모양 갱신 없음). */
     public void createPortalBlocks() {
+        int portal = AXIS.with(B.defaultState(NETHER_PORTAL), Dir.axisName(axis));
         var cells = new java.util.ArrayList<Pos>(width * height);
         for (int h = 0; h < height; h++) for (int i = 0; i < width; i++) cells.add(bottomLeft.relative(Dir.UP, h).relative(rightDir, i));
-        if (!level.gameEvents().portalCreate(level.dimension(), cells)) return;   // 플러그인 PortalCreateEvent 취소
-        int portal = AXIS.with(B.defaultState(NETHER_PORTAL), Dir.axisName(axis));
-        for (int h = 0; h < height; h++) {
-            for (int i = 0; i < width; i++) level.setBlock(bottomLeft.relative(Dir.UP, h).relative(rightDir, i), portal, 18);
-        }
+        // Paper 는 BlockPos.betweenClosed(아래 왼쪽, 위 오른쪽) 순서(x 가 가장 빠르고 다음 y, 마지막 z)로 놓고 그 목록을 이벤트에 싣는다
+        cells.sort(java.util.Comparator.<Pos>comparingInt(Pos::z).thenComparingInt(Pos::y).thenComparingInt(Pos::x));
+        var blocks = new java.util.ArrayList<org.domi.furnace.server.plugin.GameEvents.PortalBlock>(cells.size());
+        for (Pos c : cells) blocks.add(new org.domi.furnace.server.plugin.GameEvents.PortalBlock(c, portal));
+        // 플러그인 PortalCreateEvent(FIRE) 취소. 엔티티는 부싯돌·불쏘시개를 쓴 플레이어(그 밖의 점화는 null)
+        if (!level.gameEvents().portalCreate(level.dimension(), blocks, org.domi.furnace.server.plugin.GameEvents.PORTAL_FIRE, PLACER.get())) return;
+        for (Pos c : cells) level.setBlock(c, portal, 18);
     }
+
+    /** 이 스레드에서 지금 불을 놓고 있는 플레이어(서버 Player). 부싯돌·불쏘시개 사용 중에만 값이 있다(Paper 의 UseOnContext 대응). */
+    public static final ThreadLocal<Object> PLACER = new ThreadLocal<>();
 
     /**
      * getRelativePosition: 포털 사각형 안에서 몸의 상대 위치 {가로 0..1, 세로 0..1, 앞뒤 오프셋}. 사각형이 몸보다 좁으면 가로 0.5, 낮으면 세로 0.
