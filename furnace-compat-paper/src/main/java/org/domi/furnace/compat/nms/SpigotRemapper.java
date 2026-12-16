@@ -18,11 +18,16 @@ final class SpigotRemapper extends Remapper {
     private final SpigotMappings mappings;
     private final NmsSymbols symbols;
     private final Set<String> own;
+    /** 플러그인 클래스의 원래(Spigot) 이름 머리 — 위 클래스·인터페이스와 선언한 필드("이름 서술자"). null 이면 모름(물려받은 멤버를 바꾸지 않는다). */
+    private final java.util.function.Function<String, NmsSymbols.ClassHead> ownHeads;
 
-    SpigotRemapper(SpigotMappings mappings, NmsSymbols symbols, Set<String> own) {
+    SpigotRemapper(SpigotMappings mappings, NmsSymbols symbols, Set<String> own) { this(mappings, symbols, own, null); }
+
+    SpigotRemapper(SpigotMappings mappings, NmsSymbols symbols, Set<String> own, java.util.function.Function<String, NmsSymbols.ClassHead> ownHeads) {
         this.mappings = mappings;
         this.symbols = symbols;
         this.own = own;
+        this.ownHeads = ownHeads;
     }
 
     @Override
@@ -34,12 +39,14 @@ final class SpigotRemapper extends Remapper {
 
     @Override
     public String mapMethodName(String owner, String name, String descriptor) {
+        if (own.contains(owner)) return inheritedMethod(owner, name, descriptor);
         if (skip(owner)) return name;
         return mappings.mapMethod(owner, name, descriptor, this::supers);
     }
 
     @Override
     public String mapFieldName(String owner, String name, String descriptor) {
+        if (own.contains(owner)) return inheritedField(owner, name, descriptor);
         if (skip(owner)) return name;
         return mappings.mapField(owner, name, descriptor, this::supers);
     }
@@ -52,6 +59,52 @@ final class SpigotRemapper extends Remapper {
             return mappings.mapMethodAnyDesc(itf.getInternalName(), name, this::supers);
         }
         return name;
+    }
+
+    /**
+     * 플러그인 클래스의 메서드(선언과 그 클래스를 소유로 부른 것): 플러그인 클래스 사슬 위의 NMS 조상이 같은 이름·서술자를 가지면 그 Mojang 이름.
+     * Spigot 서버에서는 같은 이름·서술자면 덮어쓰기라(예: ChunkGenerator 하위 클래스의 a(Blender,…) = fillFromNoise) 이름을 함께 바꿔야
+     * 서버가 부르는 메서드가 플러그인 몸통으로 간다. 선언과 호출이 같은 소유·이름·서술자로 물으므로 같은 이름으로 풀린다.
+     */
+    private String inheritedMethod(String owner, String name, String descriptor) {
+        if (ownHeads == null || name.startsWith("<")) return name;
+        for (String a : nmsAncestors(owner, null)) {
+            String r = mappings.mapMethodInherited(a, name, descriptor, this::supers);
+            if (r != null) return r;
+        }
+        return name;
+    }
+
+    /** 플러그인 클래스 필드: 플러그인 사슬에서 먼저 선언한 것이 있으면 그대로, 없으면 NMS 조상의 Mojang 이름. */
+    private String inheritedField(String owner, String name, String descriptor) {
+        if (ownHeads == null) return name;
+        for (String a : nmsAncestors(owner, name + ' ' + descriptor)) {
+            String r = mappings.mapFieldInherited(a, name, this::supers);
+            if (r != null) return r;
+        }
+        return name;
+    }
+
+    /** 플러그인 클래스 사슬을 따라 처음 만나는 NMS 조상(Spigot 이름). {@code field} 를 플러그인 클래스가 선언하면 거기서 멈춘다(빈 목록). */
+    private List<String> nmsAncestors(String owner, String field) {
+        List<String> out = new ArrayList<>();
+        java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        q.add(owner);
+        while (!q.isEmpty()) {
+            String c = q.poll();
+            if (!seen.add(c)) continue;
+            if (!own.contains(c)) {
+                if (!skip(c)) out.add(c);
+                continue;
+            }
+            NmsSymbols.ClassHead h = ownHeads.apply(c);
+            if (h == null || h == NmsSymbols.UNREADABLE) continue;
+            if (field != null && h.fields().contains(field)) return List.of();
+            if (h.superName() != null) q.add(h.superName());
+            q.addAll(h.interfaces());
+        }
+        return out;
     }
 
     private boolean skip(String owner) {

@@ -334,6 +334,25 @@ public final class SpigotMappings {
         return found != null ? found : name;
     }
 
+    /**
+     * 플러그인 클래스가 물려받은 NMS 메서드 이름: {@code spigotOwner}(NMS 조상)와 그 위 사슬에서만 찾는다(클래스 사이 찾기 없음). 못 찾으면 null —
+     * 플러그인 자기 메서드는 우연히 이름·서술자가 같은 다른 클래스의 멤버로 바꾸면 안 된다.
+     */
+    public String mapMethodInherited(String spigotOwner, String name, String spigotDesc, Function<String, List<String>> supers) {
+        if (name.startsWith("<")) return null;
+        String obfOwner = ownerObf(spigotOwner);
+        if (obfOwner == null) return null;
+        String desc = obfDescFromSpigot(spigotDesc);
+        return walk(obfOwner, supers, c -> methods.get(c + " " + spigotMembers.getOrDefault(c + " " + name + desc, name) + desc));
+    }
+
+    /** 플러그인 클래스가 물려받은 NMS 필드 이름(위와 같다). 못 찾으면 null. */
+    public String mapFieldInherited(String spigotOwner, String name, Function<String, List<String>> supers) {
+        String obfOwner = ownerObf(spigotOwner);
+        if (obfOwner == null) return null;
+        return walk(obfOwner, supers, c -> fields.get(c + " " + spigotMembers.getOrDefault(c + " " + name, name)));
+    }
+
     /** 필드 이름. 위와 같다. */
     public String mapField(String spigotOwner, String name, String spigotDesc, Function<String, List<String>> supers) {
         String obfOwner = ownerObf(spigotOwner);

@@ -101,7 +101,8 @@ public final class NmsClassTransformer implements ClassTransformer {
         this.own = own;
         this.options = options;
         this.symbols = symbols;
-        this.spigot = options.spigot() == null ? null : new SpigotRemapper(options.spigot(), symbols, own);
+        this.spigot = options.spigot() == null ? null : new SpigotRemapper(options.spigot(), symbols, own,
+                jar == null ? null : new RawHeads(jar, own)::head);   // 원래 이름 머리 — 물려받은 NMS 멤버 이름 바꾸기
         this.heads = new JarHeads(jar, own, spigot);
     }
 
@@ -290,6 +291,52 @@ public final class NmsClassTransformer implements ClassTransformer {
     }
 
     /**
+     * 플러그인 jar 클래스의 원래(Spigot) 이름 머리. 처음 물을 때 jar 를 한 번 열어 모든 클래스 머리를 읽는다(클래스마다 jar 를 다시 열지 않게 —
+     * Spigot 이름 플러그인의 모든 클래스 멤버 이름 바꾸기가 묻는다). 플러그인 클래스가 아니면 null.
+     */
+    static final class RawHeads {
+        private final Path jar;
+        private final Set<String> own;
+        private volatile Map<String, NmsSymbols.ClassHead> all;
+
+        RawHeads(Path jar, Set<String> own) {
+            this.jar = jar;
+            this.own = own;
+        }
+
+        NmsSymbols.ClassHead head(String internalName) {
+            if (!own.contains(internalName)) return null;
+            Map<String, NmsSymbols.ClassHead> m = all;
+            if (m == null) {
+                synchronized (this) {
+                    if (all == null) all = readAll();
+                    m = all;
+                }
+            }
+            return m.getOrDefault(internalName, NmsSymbols.UNREADABLE);
+        }
+
+        private Map<String, NmsSymbols.ClassHead> readAll() {
+            JarHeads parser = new JarHeads(jar, own, new Remapper() {});
+            Map<String, NmsSymbols.ClassHead> out = new java.util.HashMap<>();
+            try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(jar.toFile())) {
+                var en = z.entries();
+                while (en.hasMoreElements()) {
+                    java.util.zip.ZipEntry e = en.nextElement();
+                    String n = e.getName();
+                    if (!n.endsWith(".class")) continue;
+                    String internal = n.substring(0, n.length() - 6);
+                    if (!own.contains(internal)) continue;
+                    try (java.io.InputStream in = z.getInputStream(e)) { out.put(internal, parser.parse(in.readAllBytes())); }
+                }
+            } catch (IOException | RuntimeException ex) {
+                // 못 읽으면 모두 모름(UNREADABLE) — 물려받은 멤버 이름을 바꾸지 않는다(전과 같다)
+            }
+            return out;
+        }
+    }
+
+    /**
      * 플러그인 jar 클래스 머리(필드 리다이렉트 해석, 설계 shell-refs-and-field-redirect-2026-11-27 4.3 검토 3). jar 를 그때 열어 읽고 기억한다 —
      * 리다이렉트 이름이 맞는 필드 접근이 플러그인 클래스를 소유로 가리킬 때만 불린다. 이름은 변환과 같게 Spigot·접미사 이름을 바꾼 뒤.
      * jar 밖(libraries 라이브러리·다른 플러그인)의 클래스는 서버가 준 클래스 파일 읽기({@link ClassTransformer.ClassFiles})로 읽는다 — Paper 에서
@@ -307,14 +354,19 @@ public final class NmsClassTransformer implements ClassTransformer {
         private static final NmsSymbols.ClassHead NONE = new NmsSymbols.ClassHead(null, java.util.List.of(), Set.of());
 
         JarHeads(Path jar, Set<String> own, SpigotRemapper spigot) {
-            this.jar = jar;
-            this.own = own;
-            this.names = new Remapper() {
+            this(jar, own, new Remapper() {
                 @Override
                 public String map(String internalName) {
                     return CraftNames.canonicalInternal(spigot != null ? spigot.map(internalName) : internalName);
                 }
-            };
+            });
+        }
+
+        /** {@code names} 로 이름을 바꿔 읽는다(바꾸지 않는 Remapper 면 jar 의 원래 이름 그대로). */
+        JarHeads(Path jar, Set<String> own, Remapper names) {
+            this.jar = jar;
+            this.own = own;
+            this.names = names;
         }
 
         /** 이번 변환에 쓸 머리(files 가 null 이면 jar 밖은 모름 — 풀 수 없음). */
