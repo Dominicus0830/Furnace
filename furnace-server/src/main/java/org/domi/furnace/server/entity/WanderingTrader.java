@@ -47,6 +47,8 @@ public final class WanderingTrader extends PathfinderMob implements Merchant, In
     /** null = 아직 안 만들었다(처음 필요할 때 만든다). */
     private MerchantOffers offers;
     private int despawnDelay;
+    /** Paper WanderingTrader.canDrinkPotion/canDrinkMilk: 끄면 밤·낮 투명 물약·우유 마시기를 하지 않는다(API). */
+    public boolean canDrinkPotion = true, canDrinkMilk = true;
     /** AbstractVillager.inventory: 8칸(방랑 상인은 줍지 않지만 저장·명령으로 채울 수 있다). */
     private final MobInventory inventory = new MobInventory(8);
     private Pos wanderTarget;
@@ -84,9 +86,9 @@ public final class WanderingTrader extends PathfinderMob implements Merchant, In
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(0, new UseItemGoal<>(this, ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "potion"), 1),
                 "minecraft:potion_contents", Map.of("potion", "minecraft:invisibility")), "entity.wandering_trader.disappeared",
-                t -> t.level().isNight() && !t.isInvisible()));
+                t -> t.canDrinkPotion && t.level().isNight() && !t.isInvisible()));
         goalSelector.addGoal(0, new UseItemGoal<>(this, new ItemStack(ItemContext.id("minecraft:item", "milk_bucket"), 1),
-                "entity.wandering_trader.reappeared", t -> t.level().isDay() && t.isInvisible()));
+                "entity.wandering_trader.reappeared", t -> t.canDrinkMilk && t.level().isDay() && t.isInvisible()));
         goalSelector.addGoal(1, new TradeWithPlayerGoal<>(this));
         goalSelector.addGoal(1, new AvoidEntityGoal(this, Zombie.class, 8.0F, 0.5, 0.5));
         goalSelector.addGoal(1, new AvoidEntityGoal(this, Evoker.class, 12.0F, 0.5, 0.5));
