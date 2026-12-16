@@ -1,6 +1,8 @@
 // 바닐라 비트일치 노이즈 지형 WorldSource. generateBlockIds + Aquifer 기반 블록 결정
 package org.domi.furnace.server.world.gen;
 
+import java.util.OptionalInt;
+
 import org.domi.furnace.api.GameVersion;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -106,7 +108,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         this.featurePlacer      = featurePlacer;
         this.structurePlacementCatalog = structurePlacementCatalog;
         this.structureEngine    = structureEngine;
-        structureEngine.setRingTerrain(this);
+        structureEngine.setRingTerrain(nativeTerrain());
         if (featurePlacer != null) {
             featurePlacer.setStructureEngine(structureEngine);
             structureEngine.setPlacedFeatureSource(id -> featurePlacer.biomeData().placedFeatureById(id));
@@ -408,6 +410,8 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     public String storedBiomeAtQuart(int qx, int qy, int qz) {
         int dq0 = dimension.minY >> 2, dqN = dimension.sectionCount * 4;
         int y = Math.max(dq0, Math.min(dq0 + dqN - 1, qy));
+        ReplacedGenerator o = override;
+        if (o != null) return o.noiseBiome(qx, y, qz);
         int id = biomeSampler.sampleQuartUnique(qx, y, qz, router);
         if (id == Integer.MIN_VALUE) id = chunkBiomeSource().compute(qx >> 2, qz >> 2)[((y - dq0) * 4 + (qz & 3)) * 4 + (qx & 3)];
         return id >= 0 && id < registryBiomeNames.length ? registryBiomeNames[id] : null;
@@ -823,6 +827,13 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
      * 훅이 MOBS 를 끄면 놓지 않는다(Bukkit shouldGenerateMobs). 평지에서도 훅에 묻는다(Paper CustomChunkGenerator 가 늘 묻는다).
      */
     public boolean spawnsOriginalMobs(int chunkX, int chunkZ) {
+        ReplacedGenerator o = override;
+        if (o != null) {
+            // 바뀐 생성기가 원래 생성기의 spawnOriginalMobs 를 부르면 놓는다(놓는 일은 부른 쪽이 바로 뒤에 한다 — 가정: 그 뒤에 다른 일을 하지 않는다)
+            boolean[] ran = {false};
+            o.spawnOriginalMobs(chunkX, chunkZ, () -> ran[0] = true);
+            if (!ran[0]) return false;
+        }
         GenHooks h = genHooks;
         boolean asked = h == null || h.vanilla(org.domi.furnace.api.worldgen.GenerationStage.MOBS, chunkX, chunkZ);
         return asked && !isFlat();
@@ -830,6 +841,8 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     private Generated generateWithBiomes(int chunkX, int chunkZ, org.domi.furnace.server.world.gen.structure.Beardifier beard) {
         if (flatLayers != null) return generateFlat(chunkX, chunkZ);
+        ReplacedGenerator o = override;
+        if (o != null) return generateOverridden(chunkX, chunkZ, beard, o);
         int minY      = settings.minY();       // -64
         int height    = settings.height();     // 384
         int seaLevel  = settings.seaLevel();   // 63
@@ -906,6 +919,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
             if (biomeId >= 0 && biomeId < registryBiomeNames.length && !seen[biomeId]) {
                 seen[biomeId] = true;
                 names.add(registryBiomeNames[biomeId]);
+            } else if (biomeId >= registryBiomeNames.length) {
+                String late = lateBiomeName(biomeId);   // 서버 시작 뒤 넣은 바이옴(NMS 늦은 등록)
+                if (!late.isEmpty()) names.add(late);
             }
         }
         return names;
@@ -920,10 +936,21 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
      * null 이면(장식이 뒤따르지 않는 길) 섹션만 바뀐다.
      */
     private void applyCarvers(ChunkColumn col, int chunkX, int chunkZ, NoiseChunk nc, Aquifer reuse, int[] biomeIds) {
+        ReplacedGenerator o = override;
+        if (o != null && flatLayers == null) {
+            // 바뀐 생성기의 applyCarvers — 원래 생성기의 카버(+ Bukkit 카버 훅)는 nativeStep. 하이트맵 고정은 바닐라 단계 끝처럼 늘 한다.
+            o.applyCarvers(new Stage(col, chunkX, chunkZ), () -> carveNative(col, chunkX, chunkZ, nc, reuse, biomeIds));
+            col.freezeWgHeightmaps();
+            return;
+        }
+        carveNative(col, chunkX, chunkZ, nc, reuse, biomeIds);
+        col.freezeWgHeightmaps();
+    }
+
+    private void carveNative(ChunkColumn col, int chunkX, int chunkZ, NoiseChunk nc, Aquifer reuse, int[] biomeIds) {
         if (flatLayers != null) {
             // FlatLevelSource.applyCarvers 는 비어 있다
             carverHook(col, chunkX, chunkZ, biomeIds);
-            col.freezeWgHeightmaps();
             return;
         }
         CarvingMask mask = new CarvingMask(settings.minY(), settings.height());
@@ -954,7 +981,6 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
             }
         }
         carverHook(col, chunkX, chunkZ, biomeIds);
-        col.freezeWgHeightmaps();
     }
 
     private void carverHook(ChunkColumn col, int chunkX, int chunkZ, int[] biomeIds) {
@@ -991,6 +1017,8 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     }
 
     public int[] sampleBiomes(int cx, int cz) {
+        ReplacedGenerator o = override;
+        if (o != null) return overrideChunkBiomes(o, cx, cz);
         NoiseChunk nc = new NoiseChunk(cx, cz, router, settings, reg);
         return biomeSampler.sampleChunk(cx, cz, nc);
     }
@@ -1008,7 +1036,8 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
      */
     public List<org.domi.furnace.server.world.gen.structure.StructureStart> applyStructureStarts(int cx, int cz) {
         GenHooks hooks = genHooks;
-        if (hooks == null) return structureEngine.createStarts(cx, cz, this);
+        // 바뀐 생성기는 바닐라 ChunkGenerator.createStructures 를 물려받는다 — Bukkit 구조물 훅(CustomChunkGenerator)을 거치지 않는다
+        if (hooks == null || override != null) return structureEngine.createStarts(cx, cz, this);
         if (!hooks.vanilla(org.domi.furnace.api.worldgen.GenerationStage.STRUCTURES, cx, cz)) return new ArrayList<>();
         List<org.domi.furnace.server.world.gen.structure.StructureStart> starts = structureEngine.createStarts(cx, cz, this);
         starts.removeIf(st -> !hooks.structure(st.structureId(), cx, cz));
@@ -1085,6 +1114,16 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     @Override
     public int firstOccupiedHeight(int heightmap, int blockX, int blockZ) {
+        ReplacedGenerator o = override;
+        if (o != null) {
+            OptionalInt r = o.baseHeight(heightmap, blockX, blockZ);
+            if (r.isPresent()) return r.getAsInt() - 1;
+        }
+        return nativeFirstOccupiedHeight(heightmap, blockX, blockZ);
+    }
+
+    /** 원래 생성기의 getBaseHeight - 1(바뀐 생성기 무시). */
+    public int nativeFirstOccupiedHeight(int heightmap, int blockX, int blockZ) {
         // 플러그인 baseHeight 훅(Paper CustomChunkGenerator.getBaseHeight) — 정하지 않으면 바닐라. 훅 값은 첫 빈 칸 y 라 하나 뺀다.
         GenHooks hooks = genHooks;
         if (hooks != null) {
@@ -1115,6 +1154,19 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     @Override
     public int baseBlock(int blockX, int blockY, int blockZ) {
+        ReplacedGenerator o = override;
+        if (o != null) {
+            int[] column = overrideColumn(o, blockX, blockZ);
+            if (column != null) {
+                int i = blockY - settings.minY();
+                return i >= 0 && i < column.length ? column[i] : ChunkSection.AIR;
+            }
+        }
+        return nativeBaseBlock(blockX, blockY, blockZ);
+    }
+
+    /** 원래 생성기의 getBaseColumn 칸(바뀐 생성기 무시). */
+    public int nativeBaseBlock(int blockX, int blockY, int blockZ) {
         if (flatLayers != null) {
             // FlatLevelSource.getBaseColumn: 층(null 은 공기), 그 위는 공기
             int i = blockY - dimension.minY;
@@ -1241,7 +1293,11 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     public SurfaceSystem surfaceSystem() { return surfaceSystem; }
 
     /** BiomeSource.getNoiseBiome(quart 좌표, climate sampler) 의 레지스트리 id(/locate biome). */
-    public int noiseBiomeIdAtQuart(int qx, int qy, int qz) { return biomeSampler.sampleQuart(qx, qy, qz, router); }
+    public int noiseBiomeIdAtQuart(int qx, int qy, int qz) {
+        ReplacedGenerator o = override;
+        if (o != null) return overrideBiomeId(o, qx, qy, qz);
+        return biomeSampler.sampleQuart(qx, qy, qz, router);
+    }
 
     @Override
     public int noiseBiome(int qx, int qy, int qz) {
@@ -1252,7 +1308,10 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     public boolean flatFixedBiome() { return flatLayers != null && biomeProvider == null; }
 
     /** 레지스트리 id → 바이옴 이름(모르면 ""). */
-    public String biomeName(int id) { return (id >= 0 && id < registryBiomeNames.length) ? registryBiomeNames[id] : ""; }
+    public String biomeName(int id) {
+        if (id >= 0 && id < registryBiomeNames.length) return registryBiomeNames[id];
+        return lateBiomeName(id);
+    }
 
     /** BiomeSource.possibleBiomes 의 레지스트리 id. */
     public java.util.Set<Integer> possibleBiomeIds() { return biomeSampler.possibleBiomeIds(); }
@@ -1262,6 +1321,13 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         int qx = Math.floorDiv(blockX, 4);
         int qy = Math.floorDiv(blockY, 4);
         int qz = Math.floorDiv(blockZ, 4);
+        ReplacedGenerator o = override;
+        if (o != null) return o.noiseBiome(qx, qy, qz);
+        return nativeBiomeNameAtQuart(qx, qy, qz);
+    }
+
+    /** 원래 생성기 바이옴 원천의 quart 바이옴 이름. */
+    public String nativeBiomeNameAtQuart(int qx, int qy, int qz) {
         int id = biomeSampler.sampleQuart(qx, qy, qz, router);
         return (id >= 0 && id < registryBiomeNames.length) ? registryBiomeNames[id] : "";
     }
@@ -1297,6 +1363,20 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     public void decorateOrigin(FeatureWorldView view, Set<String> neighborBiomes, int ox, int oz,
                                 List<org.domi.furnace.server.world.gen.structure.StructureStart> starts) {
+        ReplacedGenerator o = override;
+        if (o == null) {
+            decorateNative(view, neighborBiomes, ox, oz, starts);
+            return;
+        }
+        // 원래 생성기의 applyBiomeDecoration 은 청크 바이옴을 자기 바이옴 원천이 낼 수 있는 것으로 거른다(바닐라 retainAll(possibleBiomes)) —
+        // 바뀐 생성기의 바이옴(Terra 의 늦은 바이옴)은 걸러져 바닐라 지형지물이 없다. 구조물 조각·populator 는 그대로.
+        Set<String> kept = new HashSet<>(neighborBiomes);
+        kept.retainAll(nativePossibleBiomeNames());
+        o.applyBiomeDecoration(ox, oz, () -> decorateNative(view, kept, ox, oz, starts));
+    }
+
+    private void decorateNative(FeatureWorldView view, Set<String> neighborBiomes, int ox, int oz,
+                                List<org.domi.furnace.server.world.gen.structure.StructureStart> starts) {
         GenHooks hooks = genHooks;
         if (featurePlacer != null) featurePlacer.decorate(view, neighborBiomes, ox, oz, starts, hooks);
         if (hooks != null) hooks.decorate(view, ox, oz, GenHooks.decorationSeed(seed, ox, oz));
@@ -1327,6 +1407,208 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
             }
         }
         return result;
+    }
+
+    // ───────────────────────── 생성기 덮어쓰기(GeneratorInternals, 12-16 Terra) ─────────────────────────
+
+    /** 바꿔 끼운 생성기(바닐라 ChunkMap.worldGenContext 의 생성기). 없으면 null. */
+    private volatile ReplacedGenerator override;
+
+    /**
+     * 생성기를 바꾼다(null 이면 원래대로). 생성 결과가 든 캐시를 비운다 — 월드를 연 직후, 첫 청크를 만들기 전에 부른다.
+     * 구조물 동심원 위치는 원래 생성기로 남는다(바닐라: 레벨이 만들 때 정한 ChunkGeneratorStructureState).
+     */
+    public void generatorOverride(ReplacedGenerator o) {
+        if (o != null && flatLayers != null) throw new IllegalStateException("a flat world cannot take a replaced chunk generator");
+        synchronized (this) {
+            this.override = o;
+            overrideColumns.clear();
+            chunkBiomeCache.clear();
+            beardStartCache.clear();
+            sharedStarts.clear();
+            pipeline.clearPristineCache();
+        }
+    }
+
+    public ReplacedGenerator generatorOverride() { return override; }
+
+    private static final String BIOME_REGISTRY = "minecraft:worldgen/biome";
+    private final java.util.concurrent.ConcurrentHashMap<String, Integer> overrideBiomeIds = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 바뀐 생성기의 quart 바이옴의 레지스트리 번호(늦게 넣은 바이옴 포함). 레지스트리에 없는 이름이면 바닐라처럼 실패. */
+    private int overrideBiomeId(ReplacedGenerator o, int qx, int qy, int qz) {
+        String name = o.noiseBiome(qx, qy, qz);
+        Integer id = name == null ? null : overrideBiomeIds.get(name);
+        if (id != null) return id;
+        int i = name == null ? -1 : org.domi.furnace.server.net.registry.RegistrySet.current().indexOf(BIOME_REGISTRY, name);
+        if (i < 0) throw new IllegalStateException("the replaced chunk generator returned a biome that is not registered: " + name);
+        overrideBiomeIds.put(name, i);
+        return i;
+    }
+
+    /** 바닐라 ChunkAccess.fillBiomesFromNoise 순서(구역 아래→위, 구역 안 x·y·z)로 채운 청크 바이옴 배열(저장 순서 y·z·x). */
+    private int[] overrideChunkBiomes(ReplacedGenerator o, int cx, int cz) {
+        int dq0 = dimension.minY >> 2, n = dimension.sectionCount * 4;
+        int[] out = new int[n * 16];
+        for (int sec = 0; sec < dimension.sectionCount; sec++) {
+            for (int x = 0; x < 4; x++) {
+                for (int y = 0; y < 4; y++) {
+                    for (int z = 0; z < 4; z++) {
+                        int qy = sec * 4 + y;
+                        out[(qy * 4 + z) * 4 + x] = overrideBiomeId(o, cx * 4 + x, dq0 + qy, cz * 4 + z);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** 늦게 넣은 바이옴의 이름(레지스트리 스냅숏 밖 번호). 모르면 "". */
+    private static String lateBiomeName(int id) {
+        if (id < 0) return "";
+        List<String> live = org.domi.furnace.server.net.registry.RegistrySet.current().entries(BIOME_REGISTRY);
+        return id < live.size() ? live.get(id) : "";
+    }
+
+    private volatile Set<String> nativePossibleNames;
+
+    /** 원래 생성기의 바이옴 원천이 낼 수 있는 바이옴 이름. */
+    public Set<String> nativePossibleBiomeNames() {
+        Set<String> s = nativePossibleNames;
+        if (s == null) {
+            Set<String> out = new HashSet<>();
+            for (int id : possibleBiomeIds()) out.add(biomeName(id));
+            nativePossibleNames = s = java.util.Set.copyOf(out);
+        }
+        return s;
+    }
+
+    /** 바뀐 생성기의 getBaseColumn(구조물이 같은 기둥을 여러 번 읽는다 — 기둥마다 한 번). */
+    private final Map<Long, int[]> overrideColumns = java.util.Collections.synchronizedMap(
+        new java.util.LinkedHashMap<>(256, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Long, int[]> eldest) {
+                return size() > 4096;
+            }
+        });
+
+    private int[] overrideColumn(ReplacedGenerator o, int x, int z) {
+        long key = chunkKey(x, z);
+        int[] c = overrideColumns.get(key);
+        if (c != null) return c.length == 0 ? null : c;
+        c = o.baseColumn(x, z);
+        overrideColumns.put(key, c == null ? new int[0] : c);
+        return c;
+    }
+
+    /** 원래 생성기만 보는 지형 질의(구조물 동심원 위치 — 레벨이 만들 때 정한 생성기 상태). */
+    private org.domi.furnace.server.world.gen.structure.TerrainAccess nativeTerrain() {
+        NoiseWorldSource self = this;
+        return new org.domi.furnace.server.world.gen.structure.TerrainAccess() {
+            @Override public int seaLevel() { return self.seaLevel(); }
+            @Override public int minY() { return self.minY(); }
+            @Override public int genDepth() { return self.genDepth(); }
+            @Override public int firstOccupiedHeight(int heightmap, int x, int z) { return self.nativeFirstOccupiedHeight(heightmap, x, z); }
+            @Override public int baseBlock(int x, int y, int z) { return self.nativeBaseBlock(x, y, z); }
+            @Override public boolean coldEnoughToSnow(String biome, int x, int y, int z) { return self.coldEnoughToSnow(biome, x, y, z); }
+            @Override public String biomeAt(int x, int y, int z) {
+                return self.nativeBiomeNameAtQuart(Math.floorDiv(x, 4), Math.floorDiv(y, 4), Math.floorDiv(z, 4));
+            }
+            @Override public int levelMinY() { return self.levelMinY(); }
+            @Override public int levelMaxY() { return self.levelMaxY(); }
+            @Override public String fixedBiome() { return self.fixedBiome(); }
+        };
+    }
+
+    /** 바뀐 생성기에 건네는 만드는 중인 청크. */
+    private final class Stage implements ReplacedGenerator.StageChunk {
+        private final ChunkColumn col;
+        private final int cx, cz;
+        /** nativeStep 앞에 플러그인이 쓴 적이 있다(원래 노이즈는 공기 아닌 칸만 덮어쓴다). */
+        boolean written;
+
+        Stage(ChunkColumn col, int cx, int cz) { this.col = col; this.cx = cx; this.cz = cz; }
+
+        @Override public int chunkX() { return cx; }
+        @Override public int chunkZ() { return cz; }
+        @Override public int minY() { return dimension.minY; }
+        @Override public int height() { return dimension.sectionCount * 16; }
+
+        private boolean inside(int x, int y, int z) {
+            return (x >> 4) == cx && (z >> 4) == cz && y >= dimension.minY && y < dimension.minY + dimension.sectionCount * 16;
+        }
+
+        @Override
+        public int blockState(int x, int y, int z) {
+            return inside(x, y, z) ? col.getBlock(x & 15, y, z & 15) : ChunkSection.AIR;
+        }
+
+        @Override
+        public void setBlockState(int x, int y, int z, int stateId) {
+            if (!inside(x, y, z)) return;
+            col.setBlock(x & 15, y, z & 15, stateId);
+            written = true;
+        }
+
+        @Override
+        public String biome(int qx, int qy, int qz) {
+            int dq0 = dimension.minY >> 2;
+            int y = Math.max(0, Math.min(dimension.sectionCount * 4 - 1, qy - dq0));
+            return biomeName(col.sections()[y >> 2].getBiome(qx & 3, y & 3, qz & 3));
+        }
+    }
+
+    /**
+     * 바뀐 생성기로 만드는 청크(바닐라 ChunkStatus BIOMES → NOISE → SURFACE). 바이옴은 바뀐 생성기의 바이옴 원천, 노이즈·표면은 바뀐 생성기의
+     * fillFromNoise·buildSurface 이고 원래 생성기의 그 단계(바닐라 노이즈 + Bukkit 훅)는 nativeStep 이다.
+     */
+    private Generated generateOverridden(int chunkX, int chunkZ, org.domi.furnace.server.world.gen.structure.Beardifier beard,
+                                         ReplacedGenerator o) {
+        int minY = settings.minY();
+        NoiseChunk nc = new NoiseChunk(chunkX, chunkZ, router, settings, reg);
+        Aquifer aquifer = settings.aquifersEnabled()
+            ? new NoiseBasedAquifer(nc, chunkX, chunkZ, router, settings, router.aquiferRandom(), stoneId, waterId, lavaId)
+            : new DisabledAquifer(settings.seaLevel(), settings.lavaFloorY(), waterId, lavaId);
+        nc.setBeardifier(beard);
+        GenHooks hooks = genHooks;
+        int[] biomeIds = overrideChunkBiomes(o, chunkX, chunkZ);
+        chunkBiomeCache.put(chunkKey(chunkX, chunkZ), biomeIds.clone());
+        ChunkColumn col = new ChunkColumn(0, reg.directBits(), biomeDirectBits, dimension.minY, dimension.sectionCount);
+        col.loadGenerated(new int[dimension.sectionCount * 4096], biomeIds);
+        Stage stage = new Stage(col, chunkX, chunkZ);
+        boolean[] biomesChanged = {false};
+        o.fillFromNoise(stage, () -> {
+            boolean vanillaNoise = hooks == null || hooks.vanilla(org.domi.furnace.api.worldgen.GenerationStage.NOISE, chunkX, chunkZ);
+            if (vanillaNoise) {
+                int[] blockIds = nc.generateBlockIds(stoneId, aquifer);
+                if (blockIds.length != dimension.sectionCount * 4096) {
+                    int[] full = new int[dimension.sectionCount * 4096];
+                    System.arraycopy(blockIds, 0, full, (minY - dimension.minY) * 256, blockIds.length);
+                    blockIds = full;
+                }
+                if (!stage.written) col.loadGenerated(blockIds, biomeIds);
+                else {
+                    // 바닐라 doFill 은 공기 아닌 칸만 놓는다 — 플러그인이 먼저 쓴 칸은 노이즈가 공기인 곳에서 남는다
+                    for (int i = 0; i < blockIds.length; i++) {
+                        if (ChunkSection.isAir(blockIds[i])) continue;
+                        int y = dimension.minY + (i >> 8);
+                        col.setBlock(i & 15, y, (i >> 4) & 15, blockIds[i]);
+                    }
+                }
+                nc.transferFluidMarks(col);
+            }
+            if (hooks != null) biomesChanged[0] |= hooks.chunkStage(org.domi.furnace.api.worldgen.GenerationStage.NOISE, col, chunkX, chunkZ, biomeIds);
+        });
+        o.buildSurface(stage, () -> {
+            if (hooks == null || hooks.vanilla(org.domi.furnace.api.worldgen.GenerationStage.SURFACE, chunkX, chunkZ)) {
+                surfaceSystem.buildSurface(col, biomeIds, nc, chunkX, chunkZ);
+            }
+            if (hooks != null) biomesChanged[0] |= hooks.chunkStage(org.domi.furnace.api.worldgen.GenerationStage.SURFACE, col, chunkX, chunkZ, biomeIds);
+        });
+        if (biomesChanged[0]) chunkBiomeCache.put(chunkKey(chunkX, chunkZ), biomeIds.clone());
+        col.rebuildHeightmapsAfterSurface();
+        col.clearDirty();
+        return new Generated(col, biomeIds, nc, aquifer);
     }
 
     private enum HeightKind {

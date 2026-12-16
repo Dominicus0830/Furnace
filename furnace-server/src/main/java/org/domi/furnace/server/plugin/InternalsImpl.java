@@ -319,6 +319,11 @@ public final class InternalsImpl implements Internals {
     @Override
     public org.domi.furnace.api.internal.RegistryInternals registries() { return registries; }
 
+    private final GeneratorInternalsImpl generators = new GeneratorInternalsImpl();
+
+    @Override
+    public org.domi.furnace.api.internal.GeneratorInternals generators() { return generators; }
+
     @Override
     public ChatInternalsImpl chat() { return chat; }
 

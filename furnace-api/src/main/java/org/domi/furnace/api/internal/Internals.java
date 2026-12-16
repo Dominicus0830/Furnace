@@ -240,4 +240,7 @@ public interface Internals {
 
     /** 레지스트리 늦은 쓰기 다리(호환 계층 전용 — NMS 바이옴 등록·태그 다시 묶기). */
     default RegistryInternals registries() { throw new UnsupportedOperationException("registries"); }
+
+    /** 생성기 덮어쓰기 다리(호환 계층 전용 — NMS ChunkMap.worldGenContext 생성기 바꿔 끼우기). */
+    default GeneratorInternals generators() { throw new UnsupportedOperationException("generators"); }
 }
