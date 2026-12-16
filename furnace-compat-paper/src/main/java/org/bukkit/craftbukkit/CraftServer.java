@@ -173,6 +173,117 @@ public final class CraftServer implements Server {
     }
 
     @Override
+    public org.bukkit.boss.KeyedBossBar createBossBar(org.bukkit.NamespacedKey key, String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "key");
+        com.google.common.base.Preconditions.checkArgument(color != null, "BarColor");
+        com.google.common.base.Preconditions.checkArgument(style != null, "BarStyle");
+        var entry = f().serverBossBars().create(key.toString(), Compat.text(title == null ? "" : title));
+        org.bukkit.boss.KeyedBossBar bar = new org.bukkit.craftbukkit.boss.CraftKeyedBossbar(entry);
+        bar.setColor(color);
+        bar.setStyle(style);
+        for (org.bukkit.boss.BarFlag flag : flags) if (flag != null) bar.addFlag(flag);
+        return bar;
+    }
+
+    @Override
+    public void setMotd(String motd) {
+        com.google.common.base.Preconditions.checkArgument(motd != null, "motd");
+        org.domi.furnace.api.internal.Internals.get().setMotd(motd);
+    }
+
+    /** Paper: Component 를 § 서식 글자로 바꿔 MOTD 원문으로 둔다. */
+    @Override
+    public void motd(net.kyori.adventure.text.Component motd) {
+        setMotd(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(motd));
+    }
+
+    @Override
+    public void setMaxPlayers(int maxPlayers) { org.domi.furnace.api.internal.Internals.get().setMaxPlayers(maxPlayers); }
+
+    @Override
+    public void setWhitelistEnforced(boolean value) { org.domi.furnace.api.internal.Internals.get().setWhitelistEnforced(value); }
+
+    @Override
+    public org.bukkit.util.CachedServerIcon loadServerIcon(java.io.File file) throws Exception {
+        com.google.common.base.Preconditions.checkArgument(file != null, "File cannot be null");
+        if (!file.isFile()) throw new IllegalArgumentException(file + " is not a file");
+        return loadServerIcon0(javax.imageio.ImageIO.read(file));
+    }
+
+    @Override
+    public org.bukkit.util.CachedServerIcon loadServerIcon(java.awt.image.BufferedImage image) throws Exception {
+        com.google.common.base.Preconditions.checkArgument(image != null, "BufferedImage cannot be null");
+        return loadServerIcon0(image);
+    }
+
+    private static org.bukkit.util.CachedServerIcon loadServerIcon0(java.awt.image.BufferedImage image) throws Exception {
+        if (image == null) throw new IllegalArgumentException("Unable to read image");
+        com.google.common.base.Preconditions.checkArgument(image.getWidth() == 64, "Must be 64 pixels wide");
+        com.google.common.base.Preconditions.checkArgument(image.getHeight() == 64, "Must be 64 pixels high");
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "PNG", out);
+        return new org.bukkit.craftbukkit.util.CraftIconCache(out.toByteArray());
+    }
+
+    @Override
+    public org.bukkit.util.CachedServerIcon getServerIcon() {
+        byte[] png = org.domi.furnace.api.internal.Internals.get().serverIconPng();
+        return png == null ? null : new org.bukkit.craftbukkit.util.CraftIconCache(png);
+    }
+
+    @Override
+    public void savePlayers() { f().saveOnlinePlayers().join(); }
+
+    @Override
+    public boolean unloadWorld(String name, boolean save) { return unloadWorld(getWorld(name), save); }
+
+    /**
+     * Paper unloadWorld: 월드가 없거나 오버월드이거나 플레이어가 있거나 WorldUnloadEvent 가 취소되면 false. Furnace 는 기본 세 차원(오버월드·네더·엔드)을 내리지 않는다
+     * (Paper 는 네더·엔드는 내린다) — 거절하면 false. 동기로 기다린다(전역 스레드에서 불러도 된다).
+     */
+    @Override
+    public boolean unloadWorld(World world, boolean save) {
+        if (world == null) return false;
+        try {
+            return f().unloadWorldNow(((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle(), save);
+        } catch (IllegalArgumentException | UnsupportedOperationException notUnloadable) {   // 기본 차원이거나 다중 월드가 꺼져 있다(올린 추가 월드가 없다)
+            return false;
+        }
+    }
+
+    @Override
+    public org.bukkit.WorldBorder createWorldBorder() {
+        return new org.bukkit.craftbukkit.CraftWorldBorder(new net.minecraft.world.level.border.WorldBorder());
+    }
+
+    @Override
+    public org.bukkit.block.data.BlockData createBlockData(org.bukkit.Material material, java.util.function.Consumer<? super org.bukkit.block.data.BlockData> consumer) {
+        org.bukkit.block.data.BlockData data = createBlockData(material);
+        if (consumer != null) consumer.accept(data);
+        return data;
+    }
+
+    @Override
+    public java.util.Iterator<org.bukkit.boss.KeyedBossBar> getBossBars() {
+        java.util.List<org.bukkit.boss.KeyedBossBar> out = new java.util.ArrayList<>();
+        for (var entry : f().serverBossBars().all()) out.add(new org.bukkit.craftbukkit.boss.CraftKeyedBossbar(entry));
+        return java.util.Collections.unmodifiableList(out).iterator();
+    }
+
+    @Override
+    public org.bukkit.boss.KeyedBossBar getBossBar(org.bukkit.NamespacedKey key) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "key");
+        var entry = f().serverBossBars().get(key.toString());
+        return entry == null ? null : new org.bukkit.craftbukkit.boss.CraftKeyedBossbar(entry);
+    }
+
+    @Override
+    public boolean removeBossBar(org.bukkit.NamespacedKey key) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "key");
+        return f().serverBossBars().remove(key.toString());
+    }
+
+    @Override
     public org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager getScoreboardManager() { return org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get(); }
 
     @Override
@@ -886,6 +997,21 @@ public final class CraftServer implements Server {
         for (int i = 0; i < t.length; i++) if (Double.isNaN(t[i])) t[i] = 20.0;
         return t;
     }
+
+    /** Paper tickTimes5s.getAverage(): 표본 전체(안 찬 칸은 0)의 평균을 밀리초로. */
+    @Override
+    public double getAverageTickTime() {
+        long sum = 0L;
+        long[] t = f().tickControl().tickTimesNanos();
+        for (long n : t) sum += n;
+        return ((double) sum / (double) t.length) * 1.0E-6D;
+    }
+
+    @Override
+    public long[] getTickTimes() { return f().tickControl().tickTimesNanos(); }
+
+    @Override
+    public org.bukkit.ServerTickManager getServerTickManager() { return CraftServerTickManager.INSTANCE; }
 
     @Override
     public net.kyori.adventure.text.Component motd() { return org.domi.furnace.compat.paper.AdventureBridge.component(f().motd()); }

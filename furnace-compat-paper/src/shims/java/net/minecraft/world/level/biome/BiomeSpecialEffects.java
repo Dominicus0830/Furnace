@@ -1,6 +1,7 @@
 package net.minecraft.world.level.biome;
 
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * 바이옴 색·효과(Mojang 이름 shim): 안개·물·물속 안개·하늘 색, 잎·풀 색 고정값, 풀 색 보정. 값은 서버의 바이옴 데이터(바닐라 JSON 또는 플러그인 정의)에서
@@ -15,10 +16,26 @@ class BiomeSpecialEffects {
     private final Optional<Integer> foliageColorOverride;
     private final Optional<Integer> grassColorOverride;
     private final GrassColorModifier grassColorModifier;
+    private final Optional<AmbientParticleSettings> ambientParticleSettings;
+    private final Optional<net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>> ambientLoopSoundEvent;
+    private final Optional<AmbientMoodSettings> ambientMoodSettings;
+    private final Optional<AmbientAdditionsSettings> ambientAdditionsSettings;
+    private final Optional<net.minecraft.sounds.Music> backgroundMusic;
 
-    /** 호환 모듈 전용. */
+    /** 호환 모듈 전용(색만 — 소리·입자·음악 없음). */
     public BiomeSpecialEffects(int fogColor, int waterColor, int waterFogColor, int skyColor, Optional<Integer> foliageColorOverride,
                                Optional<Integer> grassColorOverride, GrassColorModifier grassColorModifier) {
+        this(fogColor, waterColor, waterFogColor, skyColor, foliageColorOverride, grassColorOverride, grassColorModifier,
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+    }
+
+    /** 호환 모듈 전용 — 바닐라 생성자와 같은 성분 순서. */
+    public BiomeSpecialEffects(int fogColor, int waterColor, int waterFogColor, int skyColor, Optional<Integer> foliageColorOverride,
+                               Optional<Integer> grassColorOverride, GrassColorModifier grassColorModifier,
+                               Optional<AmbientParticleSettings> ambientParticleSettings,
+                               Optional<net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>> ambientLoopSoundEvent,
+                               Optional<AmbientMoodSettings> ambientMoodSettings, Optional<AmbientAdditionsSettings> ambientAdditionsSettings,
+                               Optional<net.minecraft.sounds.Music> backgroundMusic) {
         this.fogColor = fogColor;
         this.waterColor = waterColor;
         this.waterFogColor = waterFogColor;
@@ -26,6 +43,71 @@ class BiomeSpecialEffects {
         this.foliageColorOverride = foliageColorOverride;
         this.grassColorOverride = grassColorOverride;
         this.grassColorModifier = grassColorModifier;
+        this.ambientParticleSettings = ambientParticleSettings;
+        this.ambientLoopSoundEvent = ambientLoopSoundEvent;
+        this.ambientMoodSettings = ambientMoodSettings;
+        this.ambientAdditionsSettings = ambientAdditionsSettings;
+        this.backgroundMusic = backgroundMusic;
+    }
+
+    public Optional<AmbientParticleSettings> getAmbientParticleSettings() { return ambientParticleSettings; }
+
+    public Optional<net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>> getAmbientLoopSoundEvent() { return ambientLoopSoundEvent; }
+
+    public Optional<AmbientMoodSettings> getAmbientMoodSettings() { return ambientMoodSettings; }
+
+    public Optional<AmbientAdditionsSettings> getAmbientAdditionsSettings() { return ambientAdditionsSettings; }
+
+    public Optional<net.minecraft.sounds.Music> getBackgroundMusic() { return backgroundMusic; }
+
+    /** 바닐라 BiomeSpecialEffects.Builder: 안개·물·물속 안개·하늘 색은 꼭 정해야 한다. */
+    public static class Builder {
+        private OptionalInt fogColor = OptionalInt.empty();
+        private OptionalInt waterColor = OptionalInt.empty();
+        private OptionalInt waterFogColor = OptionalInt.empty();
+        private OptionalInt skyColor = OptionalInt.empty();
+        private Optional<Integer> foliageColorOverride = Optional.empty();
+        private Optional<Integer> grassColorOverride = Optional.empty();
+        private GrassColorModifier grassColorModifier = GrassColorModifier.NONE;
+        private Optional<AmbientParticleSettings> ambientParticle = Optional.empty();
+        private Optional<net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>> ambientLoopSoundEvent = Optional.empty();
+        private Optional<AmbientMoodSettings> ambientMoodSettings = Optional.empty();
+        private Optional<AmbientAdditionsSettings> ambientAdditionsSettings = Optional.empty();
+        private Optional<net.minecraft.sounds.Music> backgroundMusic = Optional.empty();
+
+        public Builder fogColor(int fogColor) { this.fogColor = OptionalInt.of(fogColor); return this; }
+
+        public Builder waterColor(int waterColor) { this.waterColor = OptionalInt.of(waterColor); return this; }
+
+        public Builder waterFogColor(int waterFogColor) { this.waterFogColor = OptionalInt.of(waterFogColor); return this; }
+
+        public Builder skyColor(int skyColor) { this.skyColor = OptionalInt.of(skyColor); return this; }
+
+        public Builder foliageColorOverride(int foliageColor) { this.foliageColorOverride = Optional.of(foliageColor); return this; }
+
+        public Builder grassColorOverride(int grassColor) { this.grassColorOverride = Optional.of(grassColor); return this; }
+
+        public Builder grassColorModifier(GrassColorModifier modifier) { this.grassColorModifier = modifier; return this; }
+
+        public Builder ambientParticle(AmbientParticleSettings particle) { this.ambientParticle = Optional.of(particle); return this; }
+
+        public Builder ambientLoopSound(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound) { this.ambientLoopSoundEvent = Optional.of(sound); return this; }
+
+        public Builder ambientMoodSound(AmbientMoodSettings mood) { this.ambientMoodSettings = Optional.of(mood); return this; }
+
+        public Builder ambientAdditionsSound(AmbientAdditionsSettings additions) { this.ambientAdditionsSettings = Optional.of(additions); return this; }
+
+        public Builder backgroundMusic(net.minecraft.sounds.Music music) { this.backgroundMusic = Optional.ofNullable(music); return this; }
+
+        public BiomeSpecialEffects build() {
+            return new BiomeSpecialEffects(
+                    fogColor.orElseThrow(() -> new IllegalStateException("Missing 'fog' color.")),
+                    waterColor.orElseThrow(() -> new IllegalStateException("Missing 'water' color.")),
+                    waterFogColor.orElseThrow(() -> new IllegalStateException("Missing 'water fog' color.")),
+                    skyColor.orElseThrow(() -> new IllegalStateException("Missing 'sky' color.")),
+                    foliageColorOverride, grassColorOverride, grassColorModifier, ambientParticle, ambientLoopSoundEvent,
+                    ambientMoodSettings, ambientAdditionsSettings, backgroundMusic);
+        }
     }
 
     public int getFogColor() { return fogColor; }

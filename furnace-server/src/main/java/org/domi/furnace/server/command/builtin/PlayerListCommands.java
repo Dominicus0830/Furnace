@@ -127,7 +127,7 @@ public final class PlayerListCommands {
 
     /** 바닐라 kickUnlistedPlayers — enforce-whitelist 이고 화이트리스트가 켜져 있으면 목록에 없는(OP 아닌) 접속자를 내보낸다. */
     public static void kickUnlistedPlayers(ServerCore server) {
-        if (!server.settings().get().enforceWhitelist || !server.lists().isUsingWhitelist()) return;
+        if (!server.enforceWhitelist() || !server.lists().isUsingWhitelist()) return;
         for (Player p : server.players()) {
             if (!server.lists().isWhiteListed(ServerCore.profileOf(p))) {
                 p.kick(new Disconnect(Text.translatable("multiplayer.disconnect.not_whitelisted")), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.WHITELIST);

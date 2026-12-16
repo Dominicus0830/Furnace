@@ -1,6 +1,25 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 ShulkerBullet 의 형(종류 가르기용). 메서드는 아직 없다. */
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.bukkit.inventory.ItemStack;
+
 public interface ShulkerBullet extends Projectile {
+
+
+    @Nullable org.bukkit.entity.Entity getTarget();
+
+    void setTarget(@Nullable org.bukkit.entity.Entity target);
+
+    @NotNull org.bukkit.util.Vector getTargetDelta();
+
+    void setTargetDelta(@NotNull org.bukkit.util.Vector vector);
+
+    @Nullable org.bukkit.block.BlockFace getCurrentMovementDirection();
+
+    void setCurrentMovementDirection(@Nullable org.bukkit.block.BlockFace face);
+
+    int getFlightSteps();
+
+    void setFlightSteps(int steps);
 }

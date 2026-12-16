@@ -87,6 +87,20 @@ public final class PluginHost implements Furnace {
     public ServerCore core() { return core; }
 
     @Override
+    public java.util.concurrent.CompletableFuture<Void> saveOnlinePlayers() {
+        java.util.List<java.util.concurrent.CompletableFuture<Void>> out = new java.util.ArrayList<>();
+        for (var p : core.players()) out.add(p.requestSave());
+        out.add(org.domi.furnace.server.entity.PlayerData.pendingSaves());
+        return java.util.concurrent.CompletableFuture.allOf(out.toArray(new java.util.concurrent.CompletableFuture[0]));
+    }
+
+    @Override
+    public org.domi.furnace.api.bossbar.ServerBossBars serverBossBars() { return new ServerBossBarsImpl(core, this); }
+
+    @Override
+    public org.domi.furnace.api.world.TickControl tickControl() { return new TickControlImpl(core); }
+
+    @Override
     public org.domi.furnace.api.entity.CustomMerchant createMerchant(org.domi.furnace.api.text.Text title) {
         return new PluginMerchantHandle(this, title);
     }
@@ -239,6 +253,20 @@ public final class PluginHost implements Furnace {
         if (m == null) return java.util.concurrent.CompletableFuture.failedFuture(new UnsupportedOperationException("multiple worlds are not enabled on this server"));
         if (!(world instanceof WorldHandle h) || h.handle().isUnloaded()) return java.util.concurrent.CompletableFuture.completedFuture(false);
         return m.unload(h.handle(), save);
+    }
+
+    @Override
+    public boolean unloadWorldNow(org.domi.furnace.api.world.World world, boolean save) {
+        if (world == null) throw new NullPointerException("world");
+        var m = core.worldManager();
+        if (m == null) throw new UnsupportedOperationException("multiple worlds are not enabled on this server");
+        if (!(world instanceof WorldHandle h) || h.handle().isUnloaded()) return false;
+        try {
+            return m.unloadAndWait(h.handle(), save);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("world '" + h.handle().levelName() + "' was interrupted while unloading", e);
+        }
     }
 
     /** 추가 월드가 올라왔다(전역 스레드) — WorldInitEvent 뒤 WorldLoadEvent(Paper initWorld → loadWorld 순서). */
@@ -568,10 +596,10 @@ public final class PluginHost implements Furnace {
     }
 
     @Override
-    public int maxPlayers() { return core.settings().get().maxPlayers; }
+    public int maxPlayers() { return core.maxPlayers(); }
 
     @Override
-    public Text motd() { return org.domi.furnace.server.net.Motd.parse(core.settings().get().motd); }
+    public Text motd() { return org.domi.furnace.server.net.Motd.parse(core.motdRaw()); }
 
     @Override
     public CommandSender console() { return console; }

@@ -25,8 +25,10 @@ public final class TagRegistries {
         "minecraft:painting_variant", "minecraft:point_of_interest_type", "minecraft:worldgen/biome");
 
     private final Map<String, Map<ResourceId, Integer>> ids = new HashMap<>();
+    private final RegistrySet dynamic;
 
     public TagRegistries(RegistrySet dynamic) {
+        this.dynamic = dynamic;
         try (InputStream in = TagRegistries.class.getClassLoader().getResourceAsStream("registries/builtin-" + GameVersion.RESOURCE_TAG + ".txt")) {
             if (in == null) throw new IllegalStateException("registries/builtin-" + GameVersion.RESOURCE_TAG + ".txt is missing");
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
@@ -49,10 +51,20 @@ public final class TagRegistries {
         }
     }
 
-    /** 이름 → 숫자 id(없으면 null). */
+    /** 이름 → 숫자 id(없으면 null). 늦게 붙은 항목(RegistrySet 늦은 꼬리)은 동적 레지스트리에서 찾는다. */
     public Integer id(String registry, ResourceId element) {
         Map<ResourceId, Integer> m = ids.get(registry);
-        return m == null ? null : m.get(element);
+        Integer i = m == null ? null : m.get(element);
+        if (i == null && m != null && RegistrySet.LATE_REGISTRIES.contains(registry)) {
+            int late = dynamic.indexOf(registry, element.toString());
+            if (late >= m.size()) return late;
+        }
+        return i;
+    }
+
+    /** 늦게 붙을 수 있는 레지스트리의 살아 있는 이름 목록(그 밖이면 null). */
+    public List<String> liveEntries(String registry) {
+        return RegistrySet.LATE_REGISTRIES.contains(registry) && dynamic.registryKeys().contains(registry) ? dynamic.entries(registry) : null;
     }
 
     /** 숫자 id 순서의 엔트리 이름(없는 레지스트리면 빈 목록). */

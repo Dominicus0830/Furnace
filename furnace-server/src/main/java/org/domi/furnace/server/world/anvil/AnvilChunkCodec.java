@@ -569,10 +569,18 @@ public final class AnvilChunkCodec {
         return chest;
     }
 
+    /** 바이옴 이름 → 번호. 표에 없으면 살아 있는 목록에서 찾는다(시작 뒤 늦게 붙은 바이옴 — RegistrySet 늦은 꼬리). */
+    private int biomeId(String name) {
+        Integer id = biomeIds.get(name);
+        if (id != null) return id;
+        int i = biomeNames.size() > biomeIds.size() ? biomeNames.indexOf(name) : -1;
+        return i >= 0 ? i : defaultBiome;
+    }
+
     private void applyBiomes(ChunkColumn col, int sectionIdx, NbtCompound bs) {
         NbtList paletteList = bs.getList("palette");
         int[] ids = new int[paletteList.size()];
-        for (int i = 0; i < ids.length; i++) ids[i] = biomeIds.getOrDefault((String) paletteList.get(i), defaultBiome);
+        for (int i = 0; i < ids.length; i++) ids[i] = biomeId((String) paletteList.get(i));
         if (ids.length == 0) return;
         ChunkSection section = col.sections()[sectionIdx];
         if (!bs.contains("data")) {

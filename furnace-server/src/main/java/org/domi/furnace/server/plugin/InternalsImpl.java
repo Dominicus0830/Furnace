@@ -97,9 +97,28 @@ public final class InternalsImpl implements Internals {
         var p = core.settings().get();
         ResourcePack pack = p.serverResourcePackInfo.map(i -> new ResourcePack(i.url(), i.hash(), i.isRequired(), i.prompt())).orElse(null);
         return new ServerSettings(core.port(), p.serverIp, p.levelType, p.maxWorldSize, p.allowNether, p.allowFlight, p.hardcore,
-                p.enforceWhitelist, p.playerIdleTimeout.get(), p.spawnProtection, p.logIps, p.enforceSecureProfile, p.acceptsTransfers,
+                core.enforceWhitelist(), p.playerIdleTimeout.get(), p.spawnProtection, p.logIps, p.enforceSecureProfile, p.acceptsTransfers,
                 p.hideOnlinePlayers, p.maxChainedNeighborUpdates, pack, java.util.List.copyOf(p.initialEnabledPacks),
                 java.util.List.copyOf(p.initialDisabledPacks), core.defaultGameMode().key(), host.pluginsImpl().directory());
+    }
+
+    @Override
+    public void setMaxPlayers(int max) { host.core().maxPlayers(max); }
+
+    @Override
+    public String motdRaw() { return host.core().motdRaw(); }
+
+    @Override
+    public void setMotd(String raw) { host.core().motdRaw(raw); }
+
+    @Override
+    public void setWhitelistEnforced(boolean value) { host.core().enforceWhitelist(value); }
+
+    @Override
+    public byte[] serverIconPng() {
+        String uri = host.core().faviconDataUri();
+        if (uri == null) return null;
+        return java.util.Base64.getDecoder().decode(uri.substring(uri.indexOf(',') + 1));
     }
 
     @Override
@@ -294,6 +313,11 @@ public final class InternalsImpl implements Internals {
     public org.domi.furnace.api.internal.StatsInternals stats() { return stats; }
 
     private final ChatInternalsImpl chat;
+
+    private final RegistryInternalsImpl registries = new RegistryInternalsImpl(this::hostRef);
+
+    @Override
+    public org.domi.furnace.api.internal.RegistryInternals registries() { return registries; }
 
     @Override
     public ChatInternalsImpl chat() { return chat; }

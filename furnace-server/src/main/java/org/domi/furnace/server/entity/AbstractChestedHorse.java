@@ -37,6 +37,13 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
 
     public void setChest(boolean v) { entityData.set(DATA_ID_CHEST, v); }
 
+    /** Paper CraftChestedHorse.setCarryingChest: 같으면 그대로, 다르면 상자를 달거나 떼고 인벤토리를 다시 만든다. */
+    public void setCarryingChest(boolean v) {
+        if (v == hasChest()) return;
+        setChest(v);
+        createInventory();
+    }
+
     @Override
     public int inventoryColumns() { return hasChest() ? 5 : 0; }
 

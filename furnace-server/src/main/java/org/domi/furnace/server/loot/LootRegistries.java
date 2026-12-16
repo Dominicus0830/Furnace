@@ -37,8 +37,11 @@ public final class LootRegistries {
     /** 태그 내용(바닐라 태그 순서). 없는 태그면 빈 목록. */
     public List<String> tag(String registry, String tag) {
         Map<String, List<String>> t = tags.get(registry);
-        List<String> l = t == null ? null : t.get(LootJson.id(tag));
-        return l == null ? List.of() : l;
+        String id = LootJson.id(tag);
+        List<String> l = t == null ? null : t.get(id);
+        if (l == null) l = List.of();
+        // 시작 뒤 플러그인이 바꾼 바이옴 태그(Paper bindTags 자리)
+        return registry.equals("minecraft:worldgen/biome") ? org.domi.furnace.server.world.gen.LateBiomeTags.apply(id, l) : l;
     }
 
     /** 태그 이름들(동기화 레지스트리만). */
@@ -49,12 +52,18 @@ public final class LootRegistries {
         return t != null && t.containsKey(LootJson.id(tag));
     }
 
-    /** 레지스트리 순서의 엔트리(동기화 레지스트리만). */
-    public List<String> entries(String registry) { return names.getOrDefault(registry, List.of()); }
+    /** 레지스트리 순서의 엔트리(동기화 레지스트리만). 바이옴은 시작 뒤 늦게 붙은 것까지(동적 레지스트리의 살아 있는 목록). */
+    public List<String> entries(String registry) {
+        if (registry.equals("minecraft:worldgen/biome")) {
+            List<String> live = all.liveEntries(registry);
+            if (live != null) return live;
+        }
+        return names.getOrDefault(registry, List.of());
+    }
 
     public boolean exists(String registry, String id) {
         if (registry.equals("minecraft:item")) return ItemData.vanilla().exists(id);
-        List<String> n = names.get(registry);
+        List<String> n = registry.equals("minecraft:worldgen/biome") ? entries(registry) : names.get(registry);
         if (n != null) return n.contains(id);
         // 동기화하지 않는 레지스트리(물약·속성·효과·장식 재료/무늬·음반 등)는 내장·동적 레지스트리 이름표로. 이름표가 없는 레지스트리만 검사하지 않는다.
         if (all.names(registry).isEmpty()) return true;

@@ -109,10 +109,35 @@ public final class ShimGenerator {
         Files.writeString(ui, String.join("\n", r.unimplemented()) + (r.unimplemented().isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
         Files.writeString(outRes.resolve(GENERATED_INDEX), String.join("\n", r.generated()) + (r.generated().isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
         Files.writeString(outRes.resolve(KIND_INDEX), String.join("\n", r.kinds()) + (r.kinds().isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
-        Files.writeString(outRes.resolve(SHELL_REFS_INDEX), String.join("\n", r.refs()) + (r.refs().isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
+        List<String> refs = new ArrayList<>(r.refs());
+        for (String h : handRefs(handRoots)) if (!refs.contains(h)) refs.add(h);
+        Files.writeString(outRes.resolve(SHELL_REFS_INDEX), String.join("\n", refs) + (refs.isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
         Files.writeString(outRes.resolve(FIELD_REDIRECTS_INDEX), String.join("\n", r.redirects()) + (r.redirects().isEmpty() ? "" : "\n"), StandardCharsets.UTF_8);
         System.out.println("[shimgen] shim spec: " + spec.classes.size() + " classes -> " + r.files().size() + " files ("
                 + r.generated().size() + " generated or merged classes, " + r.unimplemented().size() + " unimplemented abstract methods)");
+    }
+
+    /**
+     * 손 참조 틀(2026-12-16): 손 shim 최상위 클래스에 {@code @NmsShellRef} 가 붙어 있으면 그 클래스는 축소 빌드·시험용 대체물일 뿐이고,
+     * 실행 때는 전체 껍데기(Paper 생성자·몸통 복사)가 이긴다 — 명세 ref 줄과 같은 색인에 넣는다. 손 하위 클래스가 Paper 생성자를 부르고
+     * 바닐라 이름 필드를 리플렉션으로 바꾸는 플러그인을 받아야 하는 클래스에 쓴다(MappedRegistry: Terra 가 frozen 을 푼다).
+     */
+    static List<String> handRefs(List<Path> roots) throws IOException {
+        Pattern ann = Pattern.compile("^@(org\\.domi\\.furnace\\.compat\\.nms\\.)?NmsShellRef\\b", Pattern.MULTILINE);
+        List<String> out = new ArrayList<>();
+        for (Path root : roots) {
+            Path net = root.resolve("net");
+            if (!Files.isDirectory(net)) continue;
+            try (Stream<Path> files = Files.walk(net)) {
+                for (Path p : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".java"))::iterator) {
+                    if (!ann.matcher(Files.readString(p, StandardCharsets.UTF_8)).find()) continue;
+                    String rel = root.relativize(p).toString().replace(java.io.File.separatorChar, '/');
+                    out.add(rel.substring(0, rel.length() - ".java".length()));
+                }
+            }
+        }
+        out.sort(null);
+        return out;
     }
 
     private static List<Path> paths(String s) {

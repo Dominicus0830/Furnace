@@ -123,6 +123,8 @@ tasks.register<JavaExec>("signatureGate") {
         "--sig-baseline", compat.file("src/test/resources/shim-signature-baseline.txt").absolutePath,
         "--sig-report", layout.buildDirectory.file("reports/signature-gate.md").get().asFile.absolutePath)
     (findProperty("sigBaselineWrite") as String?)?.let { if (it != "false") a += "--sig-baseline-write" }
+    // 러너 관문·병합 열차: 이제 같아진 낡은 줄만 지운다(-PsigBaselinePrune=true). 이 작업에 빠져 있어 지우지 못하고 실패했다(12-16 열차)
+    (findProperty("sigBaselinePrune") as String?)?.let { if (it != "false") a += "--sig-baseline-prune" }
     (findProperty("cache") as String?)?.let { a += listOf("--cache", it) }
     args = a
 }

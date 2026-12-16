@@ -103,7 +103,7 @@ public final class PluginBootstrapper {
         }
         PluginBootstrapper b = new PluginBootstrapper(dir, settings, null, ServerLibraries.DEFAULT);
         b.compatJars = embedded;
-        b.formats = PluginFormats.embedded(b::sharedLoader);
+        b.formats = PluginFormats.embedded(b::sharedLoaderForAdapter);
         b.run();
         return b;
     }
@@ -787,15 +787,31 @@ public final class PluginBootstrapper {
                 return sharedLoader;
             }
         }
+        return prepareShared(want, c.description().fullName());
+    }
+
+    /**
+     * 형식 어댑터를 만들 공유 로더 — 호환 계층이 서명·상위 타입에 쓰는 묶음(compatCore)을 먼저 붙인다. 어댑터 클래스를 검증할 때 JVM 이 Bukkit 타입(Server 는
+     * Adventure ForwardingAudience 를 잇는다)을 올리므로, 첫 플러그인을 읽기 전에 그 묶음이 있어야 한다(없으면 어댑터를 못 만들어 모든 Bukkit 플러그인이 빠진다).
+     */
+    private synchronized ClassLoader sharedLoaderForAdapter() {
+        SharedLibraryLoader loader = sharedLoader();
+        if (settings.libraries().compat() != LibrarySettings.CompatMode.OFF && !compatCore.isEmpty()) prepareShared(compatCore, Lang.t("plugin.compat-layer"));
+        return loader;
+    }
+
+    /** want 묶음(의존 묶음 포함) 중 아직 시도하지 않은 것을 받아 공유 로더에 붙인다. requester 는 안내 문구에 쓰는 첫 요청자 이름. */
+    private synchronized ClassLoader prepareShared(java.util.Collection<String> want, String requester) {
+        LibrarySettings ls = settings.libraries();
         List<ServerLibraries.Group> todo = new ArrayList<>();
         for (ServerLibraries.Group g : serverLibraries.closure(want)) if (!sharedTried.contains(g.id())) todo.add(g);
         if (todo.isEmpty()) return sharedLoader;
-        log.info(Lang.t("plugin.server-libs-prepare", todo.stream().map(ServerLibraries.Group::id).toList(), c.description().fullName(), ls.compat().name().toLowerCase(Locale.ROOT)));
+        log.info(Lang.t("plugin.server-libs-prepare", todo.stream().map(ServerLibraries.Group::id).toList(), requester, ls.compat().name().toLowerCase(Locale.ROOT)));
         List<String> unreachable = new ArrayList<>();
         for (ServerLibraries.Group g : todo) {
             sharedTried.add(g.id());
             if (g.mojang() && !ls.compatMojang()) {
-                log.warn(Lang.t("plugin.server-lib-mojang-only", g.id(), g.description(), c.description().fullName()));
+                log.warn(Lang.t("plugin.server-lib-mojang-only", g.id(), g.description(), requester));
                 continue;
             }
             List<Path> jars = new ArrayList<>();
@@ -820,7 +836,7 @@ public final class PluginBootstrapper {
             }
             if (failed != null) {
                 LibraryResolver r = resolver();
-                log.warn(Lang.t("plugin.server-lib-failed", g.id(), g.description(), failed.coordinate(), reason, c.description().fullName(), r.sourceOf(failed), r.cachedPath(failed), failed.sha256()));
+                log.warn(Lang.t("plugin.server-lib-failed", g.id(), g.description(), failed.coordinate(), reason, requester, r.sourceOf(failed), r.cachedPath(failed), failed.sha256()));
                 continue;
             }
             for (Path j : jars) sharedLoader.add(j);

@@ -153,6 +153,32 @@ class FullShellsLoadTest {
     }
 
     /**
+     * 손 참조 틀(2026-12-16, MappedRegistry): 실행 때 상위는 Paper 껍데기인데 손 하위(Furnace 레지스트리 shim)가 Paper 생성자로 올라가고,
+     * 플러그인이 리플렉션으로 푸는 {@code frozen} 필드가 그 껍데기의 필드다(Terra 가 바이옴을 늦게 넣는 길).
+     */
+    @Test
+    void handSubclassOfAHandRefRunsOnThePaperShell() throws Exception {
+        List<URL> urls = new ArrayList<>();
+        for (String p : System.getProperty("furnace.fullShells.classpath").split(File.pathSeparator)) if (!p.isBlank()) urls.add(Path.of(p).toUri().toURL());
+        try (URLClassLoader cl = new URLClassLoader(urls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
+            Class<?> mapped = Class.forName("net.minecraft.core.MappedRegistry", false, cl);
+            Class<?> nms = Class.forName("org.domi.furnace.compat.nms.NmsMappedRegistry", true, cl);
+            Object key = Class.forName("net.minecraft.core.registries.Registries", true, cl).getField("SOUND_EVENT").get(null);
+            Object r = nms.getConstructor(Class.forName("net.minecraft.resources.ResourceKey", false, cl)).newInstance(key);
+            assertTrue(mapped.isInstance(r), "the registry shim must be a MappedRegistry (plugins cast to it)");
+            var frozen = mapped.getDeclaredField("frozen");
+            frozen.setAccessible(true);
+            assertEquals(true, frozen.get(r), "server registries start frozen");
+            frozen.set(r, false);
+            var validate = nms.getMethod("validateWrite", Class.forName("net.minecraft.resources.ResourceKey", false, cl));
+            validate.invoke(r, key);   // 풀렸으면 통과
+            nms.getMethod("freeze").invoke(r);
+            assertEquals(true, frozen.get(r), "freeze() closes it again");
+            assertTrue(mapped.getMethod("holderOwner").invoke(r) != null);
+        }
+    }
+
+    /**
      * 엔티티 데이터 설계 D3: 합치기가 손 shim 에 더한 정적 칸 필드(EntityDataAccessor)가 클래스 초기화 뒤 칸 번호표(entity_data/ids 의 A 줄)와 같은
      * 칸 번호를 갖는다. 이름은 지문으로만 견준다(바닐라 private 이름을 시험에 적지 않는다). 정적 초기화가 서버 없이 실패하는 손 shim 은 셀 수 없어 빼고 센다.
      */

@@ -41,6 +41,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof org.domi.furnace.server.entity.ExperienceOrb o) return new Orb(host, o);
         if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud c) return new Cloud(host, c);
         if (e instanceof org.domi.furnace.server.entity.EvokerFangs f) return new Fangs(host, f);
+        if (e instanceof org.domi.furnace.server.entity.LightningBolt b) return new Bolt(host, b);
         return new EntityStateImpl(host, e);
     }
 
@@ -745,6 +746,225 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public int spectralArrowGlowingTicks() { check(); return spectral().glowingTicks(); }
 
         @Override public void setSpectralArrowGlowingTicks(int value) { if (writable()) spectral().setGlowingTicks(value); }
+
+        private org.domi.furnace.server.entity.AbstractArrow arrow() {
+            if (!(p instanceof org.domi.furnace.server.entity.AbstractArrow x)) throw new IllegalStateException(p.type().name() + " is not an arrow");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.Arrow potionArrow() {
+            if (!(p instanceof org.domi.furnace.server.entity.Arrow x)) throw new IllegalStateException(p.type().name() + " is not an Arrow");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.ThrownTrident trident() {
+            if (!(p instanceof org.domi.furnace.server.entity.ThrownTrident x)) throw new IllegalStateException(p.type().name() + " is not a Trident");
+            return x;
+        }
+
+        @Override public boolean arrowCritical() { check(); return arrow().isCritArrow(); }
+
+        @Override public void setArrowCritical(boolean v) { if (writable()) arrow().setCritArrow(v); }
+
+        @Override public int arrowPierceLevel() { check(); return arrow().getPierceLevel(); }
+
+        @Override public void setArrowPierceLevel(int v) { if (writable()) arrow().setPierceLevel((byte) v); }
+
+        @Override public double arrowBaseDamage() { check(); return arrow().getBaseDamage(); }
+
+        @Override public void setArrowBaseDamage(double v) { if (writable()) arrow().setBaseDamage(v); }
+
+        @Override public boolean arrowInBlock() { check(); return arrow().inGround(); }
+
+        @Override public int arrowLife() { check(); return arrow().life(); }
+
+        @Override public void setArrowLife(int v) { if (writable()) arrow().setLife(v); }
+
+        @Override public int arrowPickup() { check(); return arrow().pickup.ordinal(); }
+
+        @Override public void setArrowPickup(int ordinal) { if (writable()) arrow().pickup = org.domi.furnace.server.entity.AbstractArrow.Pickup.values()[ordinal]; }
+
+        @Override public String arrowHitSound() { check(); return arrow().soundEvent(); }
+
+        @Override public void setArrowHitSound(String key) { if (writable()) arrow().setSoundEvent(key); }
+
+        @Override public org.domi.furnace.api.item.ItemStack arrowPickupItem() { check(); return ApiConvert.item(arrow().pickupItemStack(), host.core().world().itemRegistry()); }
+
+        @Override
+        public boolean replaceArrowPickupItem(org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next) {
+            check();
+            var reg = host.core().world().itemRegistry();
+            if (!ApiConvert.item(arrow().pickupItemStack(), reg).equals(expect)) return false;
+            if (writable()) arrow().setPickupItemStack(next == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(next, reg));
+            return true;
+        }
+
+        @Override public void setArrowPickupItem(org.domi.furnace.api.item.ItemStack stack) { if (writable()) arrow().setPickupItemStack((stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()))); }
+
+        @Override
+        public org.domi.furnace.api.item.ItemStack arrowWeapon() {
+            check();
+            var w = arrow().getWeaponItem();
+            return w == null ? null : ApiConvert.item(w, host.core().world().itemRegistry());
+        }
+
+        @Override public void setArrowWeapon(org.domi.furnace.api.item.ItemStack stack) { if (writable()) arrow().setFiredFromWeapon((stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()))); }
+
+        @Override public boolean arrowShotFromCrossbow() { check(); return arrow().isShotFromCrossbow(); }
+
+        @Override
+        public java.util.List<org.domi.furnace.api.entity.MobEffect> arrowCustomEffects() {
+            check();
+            java.util.List<org.domi.furnace.api.entity.MobEffect> out = new java.util.ArrayList<>();
+            for (var i : potionArrow().customEffects()) out.add(Living.toApi(i));
+            return out;
+        }
+
+        @Override
+        public void setArrowCustomEffects(java.util.List<org.domi.furnace.api.entity.MobEffect> effects) {
+            if (!writable()) return;
+            java.util.List<org.domi.furnace.server.effect.MobEffectInstance> list = new java.util.ArrayList<>();
+            for (var m : effects) {
+                var t = org.domi.furnace.server.effect.MobEffect.byName(m.type());
+                if (t == null) throw new IllegalArgumentException("unknown effect: " + m.type());
+                list.add(new org.domi.furnace.server.effect.MobEffectInstance(t, m.duration(), m.amplifier(), m.ambient(), m.particles(), m.icon()));
+            }
+            var a = potionArrow();
+            a.setPotionContents(a.potion(), list, a.customColor());
+        }
+
+        @Override public String arrowBasePotion() { check(); return potionArrow().potion(); }
+
+        @Override
+        public void setArrowBasePotion(String potion) {
+            if (!writable()) return;
+            String k = potion == null ? null : potion.indexOf(':') < 0 ? "minecraft:" + potion : potion;
+            if (k != null && !org.domi.furnace.server.effect.Potions.exists(k)) throw new IllegalArgumentException("unknown potion: " + potion);
+            var a = potionArrow();
+            a.setPotionContents(k, a.customEffects(), a.customColor());
+        }
+
+        @Override public Integer arrowCustomColor() { check(); return potionArrow().customColor(); }
+
+        @Override
+        public void setArrowCustomColor(Integer rgb) {
+            if (!writable()) return;
+            var a = potionArrow();
+            a.setPotionContents(a.potion(), a.customEffects(), rgb);
+        }
+
+        @Override public int arrowColor() { check(); return potionArrow().color(); }
+
+        @Override public int tridentLoyalty() { check(); return trident().getLoyalty(); }
+
+        @Override public void setTridentLoyalty(int v) { if (writable()) trident().setLoyalty((byte) v); }
+
+        @Override public boolean tridentFoil() { check(); return trident().isFoil(); }
+
+        @Override public void setTridentFoil(boolean v) { if (writable()) trident().setFoil(v); }
+
+        @Override public boolean tridentDealtDamage() { check(); return trident().dealtDamage(); }
+
+        @Override public void setTridentDealtDamage(boolean v) { if (writable()) trident().setDealtDamage(v); }
+
+        @Override public java.util.UUID projectileOwner() { check(); return p.ownerUuid(); }
+
+        @Override
+        public void setProjectileOwner(java.util.UUID owner) {
+            if (!writable() || owner == null) return;
+            if (p.level().getTargetableByUuid(owner) instanceof org.domi.furnace.server.entity.Targetable t) p.setOwner(t);
+        }
+
+        @Override
+        public void setArrowOwner(java.util.UUID owner, boolean resetPickup) {
+            if (!writable() || owner == null) return;
+            if (p.level().getTargetableByUuid(owner) instanceof org.domi.furnace.server.entity.Targetable t) arrow().setOwner(t, resetPickup);
+        }
+
+        @Override public boolean projectileLeftOwner() { check(); return p.leftOwner; }
+
+        @Override public void setProjectileLeftOwner(boolean v) { if (writable()) p.leftOwner = v; }
+
+        @Override public boolean projectileHasBeenShot() { check(); return p.hasBeenShot; }
+
+        @Override public void setProjectileHasBeenShot(boolean v) { if (writable()) p.hasBeenShot = v; }
+
+        private org.domi.furnace.server.entity.ThrowableProjectile throwable() {
+            if (!(p instanceof org.domi.furnace.server.entity.ThrowableProjectile x)) throw new IllegalStateException(p.type().name() + " is not a throwable projectile");
+            return x;
+        }
+
+        @Override public org.domi.furnace.api.item.ItemStack throwableItem() { check(); return ApiConvert.item(throwable().getItem(), host.core().world().itemRegistry()); }
+
+        @Override public void setThrowableItem(org.domi.furnace.api.item.ItemStack stack) { if (writable()) throwable().setItem(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry())); }
+
+        @Override
+        public java.util.List<org.domi.furnace.api.entity.MobEffect> thrownPotionEffects() {
+            check();
+            java.util.List<org.domi.furnace.api.entity.MobEffect> out = new java.util.ArrayList<>();
+            for (var i : org.domi.furnace.server.entity.Consuming.potionEffects(throwable().getItem())) out.add(Living.toApi(i));
+            return out;
+        }
+
+        @Override
+        public void thrownPotionSplash() {
+            if (!writable()) return;
+            if (!(p instanceof org.domi.furnace.server.entity.ThrownPotion x)) throw new IllegalStateException(p.type().name() + " is not a ThrownPotion");
+            x.splashNow();
+        }
+
+        private org.domi.furnace.server.entity.AbstractHurtingProjectile hurting() {
+            if (!(p instanceof org.domi.furnace.server.entity.AbstractHurtingProjectile x)) throw new IllegalStateException(p.type().name() + " is not a fireball");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.Fireball sized() {
+            if (!(p instanceof org.domi.furnace.server.entity.Fireball x)) throw new IllegalStateException(p.type().name() + " is not a sized fireball");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.ShulkerBullet bullet() {
+            if (!(p instanceof org.domi.furnace.server.entity.ShulkerBullet x)) throw new IllegalStateException(p.type().name() + " is not a ShulkerBullet");
+            return x;
+        }
+
+        @Override
+        public void fireballAssignMovement(double x, double y, double z, double speed) {
+            if (!writable()) return;
+            var h = hurting();
+            h.assignDirectionalMovement(x, y, z, speed);
+            h.markHurt();
+        }
+
+        @Override public org.domi.furnace.api.item.ItemStack fireballDisplayItem() { check(); return ApiConvert.item(sized().getItem(), host.core().world().itemRegistry()); }
+
+        @Override public void setFireballDisplayItem(org.domi.furnace.api.item.ItemStack stack) { if (writable()) sized().setItem(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry())); }
+
+        @Override public int shulkerBulletDirection() { check(); return bullet().currentMoveDirection(); }
+
+        @Override public void setShulkerBulletDirection(int dir) { if (writable()) bullet().setCurrentMoveDirection(dir); }
+
+        @Override public int shulkerBulletFlightSteps() { check(); return bullet().flightSteps(); }
+
+        @Override public void setShulkerBulletFlightSteps(int steps) { if (writable()) bullet().setFlightSteps(steps); }
+
+        @Override public double[] shulkerBulletTargetDelta() { check(); return bullet().targetDelta(); }
+
+        @Override public void setShulkerBulletTargetDelta(double x, double y, double z) { if (writable()) bullet().setTargetDelta(x, y, z); }
+
+        @Override
+        public java.util.UUID shulkerBulletTarget() {
+            check();
+            var t = bullet().target();
+            return t == null ? null : org.domi.furnace.server.entity.NeutralMob.uuidOf(t);
+        }
+
+        @Override
+        public void setShulkerBulletTarget(java.util.UUID target) {
+            if (!writable()) return;
+            Object o = target == null ? null : p.level().getTargetableByUuid(target);
+            bullet().setTarget(o instanceof org.domi.furnace.server.entity.Targetable x ? x : null);
+        }
     }
 
     /** 가속 투사체(불덩이·위더 해골·바람 돌격): Paper bukkitYield·isIncendiary. */
@@ -1903,6 +2123,93 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public org.domi.furnace.api.world.BlockPos dolphinTreasure() { check(); var x = asDolphin(); return new org.domi.furnace.api.world.BlockPos(x.getTreasurePos().x(), x.getTreasurePos().y(), x.getTreasurePos().z()); }
 
         @Override public void setDolphinTreasure(org.domi.furnace.api.world.BlockPos v) { if (writable()) { var x = asDolphin(); x.setTreasurePos(new org.domi.furnace.server.block.Pos(v.x(), v.y(), v.z())); } }
+
+        private org.domi.furnace.server.entity.AbstractHorse asAbstractHorse() {
+            if (!(m instanceof org.domi.furnace.server.entity.AbstractHorse x)) throw new IllegalStateException(m.type().name() + " is not a AbstractHorse");
+            return x;
+        }
+
+        @Override public int horseTemper() { check(); var x = asAbstractHorse(); return x.getTemper(); }
+
+        @Override public void setHorseTemper(int v) { if (writable()) { var x = asAbstractHorse(); x.setTemper(v); } }
+
+        @Override public int horseMaxTemper() { check(); var x = asAbstractHorse(); return x.getMaxTemper(); }
+
+        @Override public void setHorseMaxTemper(int v) { if (writable()) { var x = asAbstractHorse(); x.setMaxTemper(v); } }
+
+        @Override public boolean horseMouthOpen() { check(); var x = asAbstractHorse(); return x.isMouthOpen(); }
+
+        @Override public void setHorseMouthOpen(boolean v) { if (writable()) { var x = asAbstractHorse(); x.setMouthOpen(v); } }
+
+        @Override public boolean horseEating() { check(); var x = asAbstractHorse(); return x.isEating(); }
+
+        @Override public void setHorseEating(boolean v) { if (writable()) { var x = asAbstractHorse(); x.setEating(v); } }
+
+        @Override public boolean horseRearing() { check(); var x = asAbstractHorse(); return x.isStanding(); }
+
+        @Override public void setHorseRearing(boolean v) { if (writable()) { var x = asAbstractHorse(); x.setForceStanding(v); } }
+
+        @Override public double horseJumpStrength() { check(); var x = asAbstractHorse(); return x.attributeValue(org.domi.furnace.server.attribute.Attribute.JUMP_STRENGTH); }
+
+        @Override public void setHorseJumpStrength(double v) { if (writable()) { var x = asAbstractHorse(); x.attributes().get(org.domi.furnace.server.attribute.Attribute.JUMP_STRENGTH).setBaseValue(v); } }
+
+        private org.domi.furnace.server.entity.Horse asHorse() {
+            if (!(m instanceof org.domi.furnace.server.entity.Horse x)) throw new IllegalStateException(m.type().name() + " is not a Horse");
+            return x;
+        }
+
+        @Override public int horseColor() { check(); var x = asHorse(); return x.color(); }
+
+        @Override public void setHorseColor(int v) { if (writable()) { var x = asHorse(); x.setVariantAndMarkings(v, x.markings()); } }
+
+        @Override public int horseStyle() { check(); var x = asHorse(); return x.markings(); }
+
+        @Override public void setHorseStyle(int v) { if (writable()) { var x = asHorse(); x.setVariantAndMarkings(x.color(), v); } }
+
+        private org.domi.furnace.server.entity.SkeletonHorse asSkeletonHorse() {
+            if (!(m instanceof org.domi.furnace.server.entity.SkeletonHorse x)) throw new IllegalStateException(m.type().name() + " is not a SkeletonHorse");
+            return x;
+        }
+
+        @Override public boolean skeletonHorseTrap() { check(); var x = asSkeletonHorse(); return x.isTrap(); }
+
+        @Override public void setSkeletonHorseTrap(boolean v) { if (writable()) { var x = asSkeletonHorse(); x.setTrap(v); } }
+
+        @Override public int skeletonHorseTrapTime() { check(); var x = asSkeletonHorse(); return x.trapTime(); }
+
+        @Override public void setSkeletonHorseTrapTime(int v) { if (writable()) { var x = asSkeletonHorse(); x.setTrapTime(v); } }
+
+        private org.domi.furnace.server.entity.AbstractChestedHorse asAbstractChestedHorse() {
+            if (!(m instanceof org.domi.furnace.server.entity.AbstractChestedHorse x)) throw new IllegalStateException(m.type().name() + " is not a AbstractChestedHorse");
+            return x;
+        }
+
+        @Override public boolean chestedHorseChest() { check(); var x = asAbstractChestedHorse(); return x.hasChest(); }
+
+        @Override public void setChestedHorseChest(boolean v) { if (writable()) { var x = asAbstractChestedHorse(); x.setCarryingChest(v); } }
+
+        private org.domi.furnace.server.entity.Llama asLlama() {
+            if (!(m instanceof org.domi.furnace.server.entity.Llama x)) throw new IllegalStateException(m.type().name() + " is not a Llama");
+            return x;
+        }
+
+        @Override public int llamaStrength() { check(); var x = asLlama(); return x.getStrength(); }
+
+        @Override public void setLlamaStrength(int v) { if (writable()) { var x = asLlama(); x.setStrengthAndInventory(v); } }
+
+        @Override public int llamaColor() { check(); var x = asLlama(); return x.variant(); }
+
+        @Override public void setLlamaColor(int v) { if (writable()) { var x = asLlama(); x.setVariant(v); } }
+
+        @Override public boolean llamaInCaravan() { check(); var x = asLlama(); return x.inCaravan(); }
+
+        @Override public boolean llamaHasCaravanTail() { check(); var x = asLlama(); return x.hasCaravanTail(); }
+
+        @Override public java.util.UUID llamaCaravanHead() { check(); var x = asLlama(); return x.getCaravanHead() == null ? null : x.getCaravanHead().uuid(); }
+
+        @Override public void setLlamaCaravanHead(java.util.UUID v) { if (writable()) { var x = asLlama(); { if (v == null) x.leaveCaravan(); else if (x.level().getTargetableByUuid(v) instanceof org.domi.furnace.server.entity.Llama h) x.joinCaravan(h); } } }
+
+        @Override public java.util.UUID llamaCaravanTail() { check(); var x = asLlama(); return x.caravanTail() == null ? null : x.caravanTail().uuid(); }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {
@@ -2009,6 +2316,40 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     /** 소환사 송곳니: 준비 틱·소유자. */
+    static final class Bolt extends EntityStateImpl implements org.domi.furnace.api.entity.LightningState {
+
+        private final org.domi.furnace.server.entity.LightningBolt b;
+
+        Bolt(PluginHost host, org.domi.furnace.server.entity.LightningBolt b) {
+            super(host, b);
+            this.b = b;
+        }
+
+        @Override public int life() { check(); return b.life(); }
+
+        @Override public void setLife(int ticks) { if (writable()) b.setLife(ticks); }
+
+        @Override public int flashes() { check(); return b.flashes(); }
+
+        @Override public void setFlashes(int flashes) { if (writable()) b.setFlashes(flashes); }
+
+        @Override public boolean effect() { check(); return b.isVisualOnly(); }
+
+        @Override
+        public java.util.UUID causingPlayer() {
+            check();
+            var c = b.cause();
+            return c == null ? null : c.uuid();
+        }
+
+        @Override
+        public void setCausingPlayer(java.util.UUID player) {
+            if (!writable()) return;
+            Object o = player == null ? null : b.level().getTargetableByUuid(player);
+            b.setCause(o instanceof org.domi.furnace.server.entity.Player x ? x : null);
+        }
+    }
+
     static final class Fangs extends EntityStateImpl implements org.domi.furnace.api.entity.EvokerFangsState {
 
         private final org.domi.furnace.server.entity.EvokerFangs f;

@@ -73,6 +73,23 @@ public final class GameRegistryStore {
         return base.withExtras(extras);
     }
 
+    /**
+     * 시작 뒤 늦은 바이옴 등록(Paper 에서 플러그인이 바이옴 레지스트리 얼림을 풀고 넣는 길 — Terra 등). 세트의 늦은 꼬리 끝에 붙이고
+     * 서버 쪽 상태(날씨 성질·스폰 목록)를 켠다. 번호를 돌려준다. 꼬리가 닫혔으면(첫 접속 뒤) 바닐라처럼 IllegalStateException.
+     * 키 이름공간은 묻지 않는다(Paper 도 묻지 않는다).
+     */
+    public synchronized int registerLateBiome(RegistrySet set, String owner, String key, BiomeDefinition definition) {
+        if (definition == null) throw new NullPointerException("definition");
+        if (key == null || !KEY.matcher(key).matches()) throw new IllegalArgumentException("invalid key format (namespace:path): " + key);
+        GameRegistryCodec.validate(definition);
+        if (biomes.containsKey(key)) throw new IllegalArgumentException("biome key already exists: " + key);
+        int id = set.appendLate(BIOME_REGISTRY, key, GameRegistryCodec.biome(definition));
+        Entry<BiomeDefinition> e = new Entry<>(key, owner, definition);
+        biomes.put(key, e);
+        activate(e);
+        return id;
+    }
+
     public synchronized Entry<BiomeDefinition> biome(String key) { return biomes.get(key); }
 
     public synchronized Entry<DimensionTypeDefinition> dimensionType(String key) { return dimensionTypes.get(key); }

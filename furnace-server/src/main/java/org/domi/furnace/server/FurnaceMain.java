@@ -851,14 +851,14 @@ public final class FurnaceMain {
         @Override public String motd() {
             // Query 는 § 코드 문자열 — 마크업·& 형식이면 해석해 § 로 다시 쓴다(plain 은 바닐라처럼 원문 그대로)
             return org.domi.furnace.server.net.Motd.isRich()
-                    ? org.domi.furnace.api.text.serializer.LegacyTextSerializer.section().serialize(org.domi.furnace.server.net.Motd.parse(props.motd))
-                    : props.motd;
+                    ? org.domi.furnace.api.text.serializer.LegacyTextSerializer.section().serialize(org.domi.furnace.server.net.Motd.parse(core.motdRaw()))
+                    : core.motdRaw();
         }
         @Override public String levelName() { return config.levelName(); }
         @Override public String version() { return GameVersion.MINECRAFT; }
         @Override public String plugins() { return ""; }
         @Override public int playerCount() { return core.players().size(); }
-        @Override public int maxPlayers() { return props.maxPlayers; }
+        @Override public int maxPlayers() { return core.maxPlayers(); }
         @Override public int hostPort() { return config.port(); }
         @Override public String hostIp() { return hostIp; }
         @Override public String[] playerNames() { return core.players().stream().map(p -> p.name()).toArray(String[]::new); }

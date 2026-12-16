@@ -55,6 +55,10 @@ public class SkeletonHorse extends AbstractHorse {
 
     public boolean isTrap() { return isTrap; }
 
+    public int trapTime() { return trapTime; }
+
+    public void setTrapTime(int v) { trapTime = v; }
+
     private final TrapGoal trapGoal = new TrapGoal(this);
 
     /** setTrap: 바뀔 때 덫 목표를 넣거나(우선순위 1) 뺀다. */

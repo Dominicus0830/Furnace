@@ -38,6 +38,31 @@ public class ShulkerBullet extends Projectile {
         selectNextMoveDirection(axis);
     }
 
+    /** Paper CraftShulkerBullet 칸: 지금 움직이는 방향(Direction 번호, 없으면 -1)·남은 비행 단계·목표 차이·목표. */
+    public int currentMoveDirection() { return currentMoveDirection; }
+
+    public void setCurrentMoveDirection(int dir) { currentMoveDirection = dir; }
+
+    public int flightSteps() { return flightSteps; }
+
+    public void setFlightSteps(int v) { flightSteps = v; }
+
+    public double[] targetDelta() { return new double[] {targetDeltaX, targetDeltaY, targetDeltaZ}; }
+
+    public void setTargetDelta(double x, double y, double z) { targetDeltaX = x; targetDeltaY = y; targetDeltaZ = z; }
+
+    /** 바닐라 getTarget 이 부르는 finalTarget(UUID 로만 들고 있다가 틱에서 찾는다)의 지금 값. */
+    public Targetable target() {
+        if (finalTarget == null && targetId != null) finalTarget = level.getTargetableByUuid(targetId);
+        return finalTarget;
+    }
+
+    /** 바닐라 setTarget(Entity): finalTarget·targetId 를 함께 바꾼다. */
+    public void setTarget(Targetable t) {
+        finalTarget = t;
+        targetId = t == null ? null : NeutralMob.uuidOf(t);
+    }
+
     @Override public String soundSource() { return "hostile"; }
 
     @Override protected double defaultGravity() { return 0.04; }

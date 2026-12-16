@@ -669,4 +669,66 @@ public interface MobState extends LivingEntityState {
     default org.domi.furnace.api.world.BlockPos dolphinTreasure() { throw new UnsupportedOperationException("dolphinTreasure"); }
 
     default void setDolphinTreasure(org.domi.furnace.api.world.BlockPos value) { throw new UnsupportedOperationException("setDolphinTreasure"); }
+
+    default int horseTemper() { throw new UnsupportedOperationException("horseTemper"); }
+
+    default void setHorseTemper(int value) { throw new UnsupportedOperationException("setHorseTemper"); }
+
+    default int horseMaxTemper() { throw new UnsupportedOperationException("horseMaxTemper"); }
+
+    default void setHorseMaxTemper(int value) { throw new UnsupportedOperationException("setHorseMaxTemper"); }
+
+    default boolean horseMouthOpen() { throw new UnsupportedOperationException("horseMouthOpen"); }
+
+    default void setHorseMouthOpen(boolean value) { throw new UnsupportedOperationException("setHorseMouthOpen"); }
+
+    default boolean horseEating() { throw new UnsupportedOperationException("horseEating"); }
+
+    default void setHorseEating(boolean value) { throw new UnsupportedOperationException("setHorseEating"); }
+
+    default boolean horseRearing() { throw new UnsupportedOperationException("horseRearing"); }
+
+    default void setHorseRearing(boolean value) { throw new UnsupportedOperationException("setHorseRearing"); }
+
+    default double horseJumpStrength() { throw new UnsupportedOperationException("horseJumpStrength"); }
+
+    default void setHorseJumpStrength(double value) { throw new UnsupportedOperationException("setHorseJumpStrength"); }
+
+    default int horseColor() { throw new UnsupportedOperationException("horseColor"); }
+
+    default void setHorseColor(int value) { throw new UnsupportedOperationException("setHorseColor"); }
+
+    default int horseStyle() { throw new UnsupportedOperationException("horseStyle"); }
+
+    default void setHorseStyle(int value) { throw new UnsupportedOperationException("setHorseStyle"); }
+
+    default boolean skeletonHorseTrap() { throw new UnsupportedOperationException("skeletonHorseTrap"); }
+
+    default void setSkeletonHorseTrap(boolean value) { throw new UnsupportedOperationException("setSkeletonHorseTrap"); }
+
+    default int skeletonHorseTrapTime() { throw new UnsupportedOperationException("skeletonHorseTrapTime"); }
+
+    default void setSkeletonHorseTrapTime(int value) { throw new UnsupportedOperationException("setSkeletonHorseTrapTime"); }
+
+    default boolean chestedHorseChest() { throw new UnsupportedOperationException("chestedHorseChest"); }
+
+    default void setChestedHorseChest(boolean value) { throw new UnsupportedOperationException("setChestedHorseChest"); }
+
+    default int llamaStrength() { throw new UnsupportedOperationException("llamaStrength"); }
+
+    default void setLlamaStrength(int value) { throw new UnsupportedOperationException("setLlamaStrength"); }
+
+    default int llamaColor() { throw new UnsupportedOperationException("llamaColor"); }
+
+    default void setLlamaColor(int value) { throw new UnsupportedOperationException("setLlamaColor"); }
+
+    default boolean llamaInCaravan() { throw new UnsupportedOperationException("llamaInCaravan"); }
+
+    default boolean llamaHasCaravanTail() { throw new UnsupportedOperationException("llamaHasCaravanTail"); }
+
+    default java.util.UUID llamaCaravanHead() { throw new UnsupportedOperationException("llamaCaravanHead"); }
+
+    default void setLlamaCaravanHead(java.util.UUID value) { throw new UnsupportedOperationException("setLlamaCaravanHead"); }
+
+    default java.util.UUID llamaCaravanTail() { throw new UnsupportedOperationException("llamaCaravanTail"); }
 }
