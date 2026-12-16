@@ -489,4 +489,60 @@ public interface MobState extends LivingEntityState {
     default java.util.UUID evokerWololoTarget() { throw new UnsupportedOperationException("evokerWololoTarget"); }
 
     default void setEvokerWololoTarget(java.util.UUID sheep) { throw new UnsupportedOperationException("setEvokerWololoTarget"); }
+
+    default int slimeSize() { throw new UnsupportedOperationException("slimeSize"); }
+
+    default void setSlimeSize(int value) { throw new UnsupportedOperationException("setSlimeSize"); }
+
+    default boolean slimeCanWander() { throw new UnsupportedOperationException("slimeCanWander"); }
+
+    default void setSlimeCanWander(boolean value) { throw new UnsupportedOperationException("setSlimeCanWander"); }
+
+    default int tadpoleAge() { throw new UnsupportedOperationException("tadpoleAge"); }
+
+    default void setTadpoleAge(int value) { throw new UnsupportedOperationException("setTadpoleAge"); }
+
+    default boolean tadpoleAgeLocked() { throw new UnsupportedOperationException("tadpoleAgeLocked"); }
+
+    default void setTadpoleAgeLocked(boolean value) { throw new UnsupportedOperationException("setTadpoleAgeLocked"); }
+
+    default boolean axolotlPlayingDead() { throw new UnsupportedOperationException("axolotlPlayingDead"); }
+
+    default void setAxolotlPlayingDead(boolean value) { throw new UnsupportedOperationException("setAxolotlPlayingDead"); }
+
+    default int axolotlVariant() { throw new UnsupportedOperationException("axolotlVariant"); }
+
+    default void setAxolotlVariant(int value) { throw new UnsupportedOperationException("setAxolotlVariant"); }
+
+    default boolean batAwake() { throw new UnsupportedOperationException("batAwake"); }
+
+    default void setBatAwake(boolean value) { throw new UnsupportedOperationException("setBatAwake"); }
+
+    default org.domi.furnace.api.world.BlockPos batTarget() { throw new UnsupportedOperationException("batTarget"); }
+
+    default void setBatTarget(org.domi.furnace.api.world.BlockPos value) { throw new UnsupportedOperationException("setBatTarget"); }
+
+    default boolean skeletonShouldBurnInDay() { throw new UnsupportedOperationException("skeletonShouldBurnInDay"); }
+
+    default void setSkeletonShouldBurnInDay(boolean value) { throw new UnsupportedOperationException("setSkeletonShouldBurnInDay"); }
+
+    default boolean skeletonConverting() { throw new UnsupportedOperationException("skeletonConverting"); }
+
+    default int skeletonConversionTime() { throw new UnsupportedOperationException("skeletonConversionTime"); }
+
+    default void setSkeletonConversionTime(int value) { throw new UnsupportedOperationException("setSkeletonConversionTime"); }
+
+    default int skeletonInPowderedSnowTime() { throw new UnsupportedOperationException("skeletonInPowderedSnowTime"); }
+
+    default int shulkerColor() { throw new UnsupportedOperationException("shulkerColor"); }
+
+    default void setShulkerColor(int value) { throw new UnsupportedOperationException("setShulkerColor"); }
+
+    default int shulkerPeek() { throw new UnsupportedOperationException("shulkerPeek"); }
+
+    default void setShulkerPeek(int value) { throw new UnsupportedOperationException("setShulkerPeek"); }
+
+    default int shulkerAttachFace() { throw new UnsupportedOperationException("shulkerAttachFace"); }
+
+    default void setShulkerAttachFace(int value) { throw new UnsupportedOperationException("setShulkerAttachFace"); }
 }

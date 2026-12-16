@@ -106,7 +106,7 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
 
     public int getAttachFace() { return (Integer) entityData.get(DATA_ATTACH_FACE_ID); }
 
-    private void setAttachFace(int face) {
+    public void setAttachFace(int face) {
         entityData.set(DATA_ATTACH_FACE_ID, face);   // 훅이 상자를 다시 만든다
     }
 
@@ -116,6 +116,13 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
         if (index == DATA_ATTACH_FACE_ID) refreshBoundingBox();
         super.onSyncedDataUpdated(index);
     }
+
+    /** DATA_COLOR_ID 값(0~15 염료, 16=색 없음). */
+    public int colorId() { return (Byte) entityData.get(DATA_COLOR_ID); }
+
+    public void setColorId(int v) { entityData.set(DATA_COLOR_ID, (byte) v); }
+
+    public int rawPeekAmount() { return getRawPeekAmount(); }
 
     private int getRawPeekAmount() { return (Byte) entityData.get(DATA_PEEK_ID); }
 
@@ -297,7 +304,7 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
         }
     }
 
-    private void setRawPeekAmount(int v) {
+    public void setRawPeekAmount(int v) {
         attributes().get(Attribute.ARMOR).removeModifier(COVERED_ARMOR_MODIFIER_ID);
         if (v == 0) {
             attributes().get(Attribute.ARMOR).addOrReplaceModifier(COVERED_ARMOR_MODIFIER);

@@ -1627,6 +1627,97 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             if (t instanceof org.domi.furnace.server.entity.Player p) return enderman().teleportTowardsPlayer(p);
             return false;
         }
+
+        private org.domi.furnace.server.entity.Slime asSlime() {
+            if (!(m instanceof org.domi.furnace.server.entity.Slime x)) throw new IllegalStateException(m.type().name() + " is not a Slime");
+            return x;
+        }
+
+        @Override public int slimeSize() { check(); var x = asSlime(); return x.getSize(); }
+
+        @Override public void setSlimeSize(int v) { if (writable()) { var x = asSlime(); x.setSize(v, x.isAlive()); } }
+
+        @Override public boolean slimeCanWander() { check(); var x = asSlime(); return x.canWander(); }
+
+        @Override public void setSlimeCanWander(boolean v) { if (writable()) { var x = asSlime(); x.setWander(v); } }
+
+        private org.domi.furnace.server.entity.Tadpole asTadpole() {
+            if (!(m instanceof org.domi.furnace.server.entity.Tadpole x)) throw new IllegalStateException(m.type().name() + " is not a Tadpole");
+            return x;
+        }
+
+        @Override public int tadpoleAge() { check(); var x = asTadpole(); return x.age(); }
+
+        @Override public void setTadpoleAge(int v) { if (writable()) { var x = asTadpole(); x.setAgeRaw(v); } }
+
+        @Override public boolean tadpoleAgeLocked() { check(); var x = asTadpole(); return x.ageLocked(); }
+
+        @Override public void setTadpoleAgeLocked(boolean v) { if (writable()) { var x = asTadpole(); x.setAgeLocked(v); } }
+
+        private org.domi.furnace.server.entity.Axolotl asAxolotl() {
+            if (!(m instanceof org.domi.furnace.server.entity.Axolotl x)) throw new IllegalStateException(m.type().name() + " is not a Axolotl");
+            return x;
+        }
+
+        @Override public boolean axolotlPlayingDead() { check(); var x = asAxolotl(); return x.isPlayingDead(); }
+
+        @Override public void setAxolotlPlayingDead(boolean v) { if (writable()) { var x = asAxolotl(); x.setPlayingDead(v); } }
+
+        @Override public int axolotlVariant() { check(); var x = asAxolotl(); return x.variant(); }
+
+        @Override public void setAxolotlVariant(int v) { if (writable()) { var x = asAxolotl(); x.setVariant(v); } }
+
+        private org.domi.furnace.server.entity.Bat asBat() {
+            if (!(m instanceof org.domi.furnace.server.entity.Bat x)) throw new IllegalStateException(m.type().name() + " is not a Bat");
+            return x;
+        }
+
+        @Override public boolean batAwake() { check(); var x = asBat(); return !x.isResting(); }
+
+        @Override public void setBatAwake(boolean v) { if (writable()) { var x = asBat(); x.setResting(!v); } }
+
+        @Override public org.domi.furnace.api.world.BlockPos batTarget() { check(); var x = asBat(); return x.targetPosition() == null ? null : new org.domi.furnace.api.world.BlockPos(x.targetPosition().x(), x.targetPosition().y(), x.targetPosition().z()); }
+
+        @Override public void setBatTarget(org.domi.furnace.api.world.BlockPos v) { if (writable()) { var x = asBat(); x.setTargetPosition(v == null ? null : new org.domi.furnace.server.block.Pos(v.x(), v.y(), v.z())); } }
+
+        private org.domi.furnace.server.entity.AbstractSkeleton asAbstractSkeleton() {
+            if (!(m instanceof org.domi.furnace.server.entity.AbstractSkeleton x)) throw new IllegalStateException(m.type().name() + " is not a AbstractSkeleton");
+            return x;
+        }
+
+        @Override public boolean skeletonShouldBurnInDay() { check(); var x = asAbstractSkeleton(); return x.shouldBurnInDay(); }
+
+        @Override public void setSkeletonShouldBurnInDay(boolean v) { if (writable()) { var x = asAbstractSkeleton(); x.setShouldBurnInDay(v); } }
+
+        private org.domi.furnace.server.entity.Skeleton asSkeleton() {
+            if (!(m instanceof org.domi.furnace.server.entity.Skeleton x)) throw new IllegalStateException(m.type().name() + " is not a Skeleton");
+            return x;
+        }
+
+        @Override public boolean skeletonConverting() { check(); var x = asSkeleton(); return x.isFreezeConverting(); }
+
+        @Override public int skeletonConversionTime() { check(); var x = asSkeleton(); return x.conversionTime(); }
+
+        @Override public void setSkeletonConversionTime(int v) { if (writable()) { var x = asSkeleton(); x.setConversionTime(v); } }
+
+        @Override public int skeletonInPowderedSnowTime() { check(); var x = asSkeleton(); return x.inPowderSnowTime(); }
+
+        private org.domi.furnace.server.entity.Shulker asShulker() {
+            if (!(m instanceof org.domi.furnace.server.entity.Shulker x)) throw new IllegalStateException(m.type().name() + " is not a Shulker");
+            return x;
+        }
+
+        @Override public int shulkerColor() { check(); var x = asShulker(); return x.colorId(); }
+
+        @Override public void setShulkerColor(int v) { if (writable()) { var x = asShulker(); x.setColorId(v); } }
+
+        @Override public int shulkerPeek() { check(); var x = asShulker(); return x.rawPeekAmount(); }
+
+        @Override public void setShulkerPeek(int v) { if (writable()) { var x = asShulker(); x.setRawPeekAmount(v); } }
+
+        @Override public int shulkerAttachFace() { check(); var x = asShulker(); return x.getAttachFace(); }
+
+        @Override public void setShulkerAttachFace(int v) { if (writable()) { var x = asShulker(); x.setAttachFace(v); } }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {
