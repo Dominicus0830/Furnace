@@ -49,7 +49,7 @@ class CraftBridgeTest {
     static final Set<String> THROWING_ROOTS = Set.of(
             "org/bukkit/craftbukkit/CraftRaid", "org/bukkit/craftbukkit/CraftServer", "org/bukkit/craftbukkit/advancement/CraftAdvancement",
             "org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay", "org/bukkit/craftbukkit/block/CraftBlock",
-            "org/bukkit/craftbukkit/block/banner/CraftPatternType", "org/bukkit/craftbukkit/boss/CraftBossBar",
+            "org/bukkit/craftbukkit/block/banner/CraftPatternType", "org/bukkit/craftbukkit/boss/CraftBossBar", "org/bukkit/craftbukkit/boss/CraftKeyedBossbar",
             "org/bukkit/craftbukkit/generator/CraftChunkData", "org/bukkit/craftbukkit/generator/CraftLimitedRegion",
             "org/bukkit/craftbukkit/inventory/CraftInventoryView", "org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial",
             "org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern",
