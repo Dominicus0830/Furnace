@@ -913,6 +913,25 @@ public final class ShimGenerator {
                 sb.append("    /** ").append(s.where()).append(" (").append(s.kind().token).append(s.write() ? " write" : "").append("). */\n");
                 sb.append("    public static ").append(type).append(" get$").append(stem).append('(').append(self).append(" self) {\n");
                 sb.append("        if (self == null) throw new NullPointerException(\"Cannot read field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
+                boolean goal = ShimSpec.isGoalField(s.target());
+                if (goal) {
+                    // 몹 목표(2026-12-16): 서버 목표의 같은 이름 원시형 필드 — port 만(스레드 규칙은 목표 호출 경로가 지킨다)
+                    String gb = BOXES.get(f.desc());
+                    if (gb == null || n.indexOf('$') >= 0 || s.kind() != ShimSpec.Kind.PORT) {
+                        problems.add(s.where() + ": => goal links primitive fields of top-level goal classes and takes port: " + n + "#" + f.name() + ":" + f.desc());
+                        continue;
+                    }
+                    String gk = JavaTypes.simple(n) + "#" + f.name();
+                    sb.append("        return (").append(gb).append(") org.domi.furnace.compat.nms.NmsGoalFields.named(self, \"").append(gk).append("\");\n    }\n");
+                    if (s.write()) {
+                        sb.append("    public static void set$").append(stem).append('(').append(self).append(" self, ").append(type).append(" v) {\n");
+                        sb.append("        if (self == null) throw new NullPointerException(\"Cannot assign field \\\"").append(f.name()).append("\\\" because the object is null\");\n");
+                        sb.append("        org.domi.furnace.compat.nms.NmsGoalFields.setNamed(self, \"").append(gk).append("\", v);\n    }\n");
+                    }
+                    index.add(String.join("\t", n, f.name(), f.desc(), Integer.toString(f.access() & 0xFFFF), FIELD_REDIRECTS, "get$" + stem, s.write() ? "set$" + stem : "-",
+                            s.kind().token, s.write() ? "port" : "-"));
+                    continue;
+                }
                 boolean server = ShimSpec.isServerField(s.target());
                 String boxed = server ? (f.desc().equals("Ljava/util/UUID;") ? "java.util.UUID" : BOXES.get(f.desc())) : null;
                 // 열거형 필드(12-06): 서버 상수 이름으로 오간다(NmsEntityFields.namedEnum/setNamedEnum — 엔티티만)

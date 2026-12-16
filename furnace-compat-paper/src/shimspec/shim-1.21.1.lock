@@ -934,17 +934,26 @@ Q	net/minecraft/world/entity/ai/behavior/PositionTracker
 M	net/minecraft/world/entity/ai/behavior/PositionTracker	currentBlockPosition	()Lnet/minecraft/core/BlockPos;	1025	-
 M	net/minecraft/world/entity/ai/behavior/PositionTracker	currentPosition	()Lnet/minecraft/world/phys/Vec3;	1025	-
 C	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	<T:Lnet/minecraft/world/entity/LivingEntity;>Lnet/minecraft/world/entity/ai/goal/Goal;	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	maxDist	F	20	-
+F	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	sprintSpeedModifier	D	18	-
 M	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class;FDD)V	1	(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class<TT;>;FDD)V
 M	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class;FDDLjava/util/function/Predicate;)V	1	(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class<TT;>;FDDLjava/util/function/Predicate<Lnet/minecraft/world/entity/LivingEntity;>;)V
 M	net/minecraft/world/entity/ai/goal/AvoidEntityGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class;Ljava/util/function/Predicate;FDDLjava/util/function/Predicate;)V	1	(Lnet/minecraft/world/entity/PathfinderMob;Ljava/lang/Class<TT;>;Ljava/util/function/Predicate<Lnet/minecraft/world/entity/LivingEntity;>;FDDLjava/util/function/Predicate<Lnet/minecraft/world/entity/LivingEntity;>;)V
 C	net/minecraft/world/entity/ai/goal/BegGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/BegGoal	lookDistance	F	18	-
+F	net/minecraft/world/entity/ai/goal/BegGoal	lookTime	I	2	-
 F	net/minecraft/world/entity/ai/goal/BegGoal	wolf	Lnet/minecraft/world/entity/animal/Wolf;	18	-
 C	net/minecraft/world/entity/ai/goal/BreakDoorGoal	33	net/minecraft/world/entity/ai/goal/DoorInteractGoal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/BreakDoorGoal	breakTime	I	4	-
+F	net/minecraft/world/entity/ai/goal/BreakDoorGoal	doorBreakTime	I	4	-
+F	net/minecraft/world/entity/ai/goal/BreakDoorGoal	lastBreakProgress	I	4	-
 C	net/minecraft/world/entity/ai/goal/BreathAirGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/BreathAirGoal	mob	Lnet/minecraft/world/entity/PathfinderMob;	18	-
 M	net/minecraft/world/entity/ai/goal/BreathAirGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;)V	1	-
 C	net/minecraft/world/entity/ai/goal/BreedGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/BreedGoal	animal	Lnet/minecraft/world/entity/animal/Animal;	20	-
+F	net/minecraft/world/entity/ai/goal/BreedGoal	loveTime	I	2	-
+F	net/minecraft/world/entity/ai/goal/BreedGoal	speedModifier	D	18	-
 M	net/minecraft/world/entity/ai/goal/BreedGoal	<init>	(Lnet/minecraft/world/entity/animal/Animal;D)V	1	-
 M	net/minecraft/world/entity/ai/goal/BreedGoal	<init>	(Lnet/minecraft/world/entity/animal/Animal;DLjava/lang/Class;)V	1	(Lnet/minecraft/world/entity/animal/Animal;DLjava/lang/Class<+Lnet/minecraft/world/entity/animal/Animal;>;)V
 C	net/minecraft/world/entity/ai/goal/CatLieOnBedGoal	33	net/minecraft/world/entity/ai/goal/MoveToBlockGoal	-	-	-	paper-server-1.21.1
@@ -956,10 +965,19 @@ F	net/minecraft/world/entity/ai/goal/ClimbOnTopOfPowderSnowGoal	mob	Lnet/minecra
 C	net/minecraft/world/entity/ai/goal/DolphinJumpGoal	33	net/minecraft/world/entity/ai/goal/JumpGoal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/DolphinJumpGoal	dolphin	Lnet/minecraft/world/entity/animal/Dolphin;	18	-
 C	net/minecraft/world/entity/ai/goal/DoorInteractGoal	1057	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/DoorInteractGoal	doorOpenDirX	F	2	-
+F	net/minecraft/world/entity/ai/goal/DoorInteractGoal	doorOpenDirZ	F	2	-
+F	net/minecraft/world/entity/ai/goal/DoorInteractGoal	hasDoor	Z	4	-
+F	net/minecraft/world/entity/ai/goal/DoorInteractGoal	passed	Z	2	-
 C	net/minecraft/world/entity/ai/goal/EatBlockGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/EatBlockGoal	eatAnimationTick	I	2	-
 F	net/minecraft/world/entity/ai/goal/EatBlockGoal	mob	Lnet/minecraft/world/entity/Mob;	18	-
 C	net/minecraft/world/entity/ai/goal/FleeSunGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/FleeSunGoal	mob	Lnet/minecraft/world/entity/PathfinderMob;	20	-
+F	net/minecraft/world/entity/ai/goal/FleeSunGoal	speedModifier	D	18	-
+F	net/minecraft/world/entity/ai/goal/FleeSunGoal	wantedX	D	2	-
+F	net/minecraft/world/entity/ai/goal/FleeSunGoal	wantedY	D	2	-
+F	net/minecraft/world/entity/ai/goal/FleeSunGoal	wantedZ	D	2	-
 M	net/minecraft/world/entity/ai/goal/FleeSunGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;D)V	1	-
 C	net/minecraft/world/entity/ai/goal/FloatGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/ai/goal/FloatGoal	<init>	(Lnet/minecraft/world/entity/Mob;)V	1	-
@@ -967,11 +985,25 @@ C	net/minecraft/world/entity/ai/goal/FollowBoatGoal	33	net/minecraft/world/entit
 F	net/minecraft/world/entity/ai/goal/FollowBoatGoal	mob	Lnet/minecraft/world/entity/PathfinderMob;	18	-
 C	net/minecraft/world/entity/ai/goal/FollowFlockLeaderGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/FollowFlockLeaderGoal	mob	Lnet/minecraft/world/entity/animal/AbstractSchoolingFish;	18	-
+F	net/minecraft/world/entity/ai/goal/FollowFlockLeaderGoal	nextStartTick	I	2	-
+F	net/minecraft/world/entity/ai/goal/FollowFlockLeaderGoal	timeToRecalcPath	I	2	-
 C	net/minecraft/world/entity/ai/goal/FollowMobGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/FollowMobGoal	areaSize	F	18	-
 F	net/minecraft/world/entity/ai/goal/FollowMobGoal	mob	Lnet/minecraft/world/entity/Mob;	18	-
+F	net/minecraft/world/entity/ai/goal/FollowMobGoal	oldWaterCost	F	2	-
+F	net/minecraft/world/entity/ai/goal/FollowMobGoal	speedModifier	D	18	-
+F	net/minecraft/world/entity/ai/goal/FollowMobGoal	stopDistance	F	18	-
+F	net/minecraft/world/entity/ai/goal/FollowMobGoal	timeToRecalcPath	I	2	-
 C	net/minecraft/world/entity/ai/goal/FollowOwnerGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/FollowOwnerGoal	oldWaterCost	F	2	-
+F	net/minecraft/world/entity/ai/goal/FollowOwnerGoal	speedModifier	D	18	-
+F	net/minecraft/world/entity/ai/goal/FollowOwnerGoal	startDistance	F	18	-
+F	net/minecraft/world/entity/ai/goal/FollowOwnerGoal	stopDistance	F	18	-
 F	net/minecraft/world/entity/ai/goal/FollowOwnerGoal	tamable	Lnet/minecraft/world/entity/TamableAnimal;	18	-
+F	net/minecraft/world/entity/ai/goal/FollowOwnerGoal	timeToRecalcPath	I	2	-
 C	net/minecraft/world/entity/ai/goal/FollowParentGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/FollowParentGoal	speedModifier	D	18	-
+F	net/minecraft/world/entity/ai/goal/FollowParentGoal	timeToRecalcPath	I	2	-
 M	net/minecraft/world/entity/ai/goal/FollowParentGoal	<init>	(Lnet/minecraft/world/entity/animal/Animal;D)V	1	-
 C	net/minecraft/world/entity/ai/goal/Goal	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/ai/goal/Goal	<init>	()V	1	-
@@ -1012,69 +1044,153 @@ C	net/minecraft/world/entity/ai/goal/JumpGoal	1057	net/minecraft/world/entity/ai
 C	net/minecraft/world/entity/ai/goal/LandOnOwnersShoulderGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/LandOnOwnersShoulderGoal	entity	Lnet/minecraft/world/entity/animal/ShoulderRidingEntity;	18	-
 C	net/minecraft/world/entity/ai/goal/LeapAtTargetGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/LeapAtTargetGoal	yd	F	18	-
 M	net/minecraft/world/entity/ai/goal/LeapAtTargetGoal	<init>	(Lnet/minecraft/world/entity/Mob;F)V	1	-
 C	net/minecraft/world/entity/ai/goal/LlamaFollowCaravanGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/LlamaFollowCaravanGoal	distCheckCounter	I	2	-
 F	net/minecraft/world/entity/ai/goal/LlamaFollowCaravanGoal	llama	Lnet/minecraft/world/entity/animal/horse/Llama;	17	-
+F	net/minecraft/world/entity/ai/goal/LlamaFollowCaravanGoal	speedModifier	D	2	-
 C	net/minecraft/world/entity/ai/goal/LookAtPlayerGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/LookAtPlayerGoal	lookDistance	F	20	-
+F	net/minecraft/world/entity/ai/goal/LookAtPlayerGoal	lookTime	I	2	-
 F	net/minecraft/world/entity/ai/goal/LookAtPlayerGoal	mob	Lnet/minecraft/world/entity/Mob;	20	-
+F	net/minecraft/world/entity/ai/goal/LookAtPlayerGoal	onlyHorizontal	Z	18	-
+F	net/minecraft/world/entity/ai/goal/LookAtPlayerGoal	probability	F	20	-
 M	net/minecraft/world/entity/ai/goal/LookAtPlayerGoal	<init>	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;F)V	1	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class<+Lnet/minecraft/world/entity/LivingEntity;>;F)V
 M	net/minecraft/world/entity/ai/goal/LookAtPlayerGoal	<init>	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;FF)V	1	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class<+Lnet/minecraft/world/entity/LivingEntity;>;FF)V
 M	net/minecraft/world/entity/ai/goal/LookAtPlayerGoal	<init>	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;FFZ)V	1	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class<+Lnet/minecraft/world/entity/LivingEntity;>;FFZ)V
 C	net/minecraft/world/entity/ai/goal/LookAtTradingPlayerGoal	33	net/minecraft/world/entity/ai/goal/LookAtPlayerGoal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/LookAtTradingPlayerGoal	villager	Lnet/minecraft/world/entity/npc/AbstractVillager;	18	-
 C	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	followingTargetEvenIfNotSeen	Z	18	-
+F	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	lastCanUseCheck	J	2	-
 F	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	mob	Lnet/minecraft/world/entity/PathfinderMob;	20	-
+F	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	pathedTargetX	D	2	-
+F	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	pathedTargetY	D	2	-
+F	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	pathedTargetZ	D	2	-
+F	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	speedModifier	D	18	-
+F	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	ticksUntilNextAttack	I	2	-
+F	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	ticksUntilNextPathRecalculation	I	2	-
 M	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;DZ)V	1	-
 C	net/minecraft/world/entity/ai/goal/MoveBackToVillageGoal	33	net/minecraft/world/entity/ai/goal/RandomStrollGoal	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/goal/MoveThroughVillageGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/MoveThroughVillageGoal	distanceToPoi	I	18	-
+F	net/minecraft/world/entity/ai/goal/MoveThroughVillageGoal	onlyAtNight	Z	18	-
+F	net/minecraft/world/entity/ai/goal/MoveThroughVillageGoal	speedModifier	D	18	-
 C	net/minecraft/world/entity/ai/goal/MoveToBlockGoal	1057	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/MoveToBlockGoal	maxStayTicks	I	2	-
 F	net/minecraft/world/entity/ai/goal/MoveToBlockGoal	mob	Lnet/minecraft/world/entity/PathfinderMob;	20	-
+F	net/minecraft/world/entity/ai/goal/MoveToBlockGoal	reachedTarget	Z	2	-
+F	net/minecraft/world/entity/ai/goal/MoveToBlockGoal	searchRange	I	18	-
+F	net/minecraft/world/entity/ai/goal/MoveToBlockGoal	speedModifier	D	17	-
+F	net/minecraft/world/entity/ai/goal/MoveToBlockGoal	tryTicks	I	4	-
+F	net/minecraft/world/entity/ai/goal/MoveToBlockGoal	verticalSearchRange	I	18	-
+F	net/minecraft/world/entity/ai/goal/MoveToBlockGoal	verticalSearchStart	I	4	-
 C	net/minecraft/world/entity/ai/goal/MoveTowardsRestrictionGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/MoveTowardsRestrictionGoal	speedModifier	D	18	-
+F	net/minecraft/world/entity/ai/goal/MoveTowardsRestrictionGoal	wantedX	D	2	-
+F	net/minecraft/world/entity/ai/goal/MoveTowardsRestrictionGoal	wantedY	D	2	-
+F	net/minecraft/world/entity/ai/goal/MoveTowardsRestrictionGoal	wantedZ	D	2	-
 M	net/minecraft/world/entity/ai/goal/MoveTowardsRestrictionGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;D)V	1	-
 C	net/minecraft/world/entity/ai/goal/MoveTowardsTargetGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/MoveTowardsTargetGoal	speedModifier	D	18	-
+F	net/minecraft/world/entity/ai/goal/MoveTowardsTargetGoal	wantedX	D	2	-
+F	net/minecraft/world/entity/ai/goal/MoveTowardsTargetGoal	wantedY	D	2	-
+F	net/minecraft/world/entity/ai/goal/MoveTowardsTargetGoal	wantedZ	D	2	-
+F	net/minecraft/world/entity/ai/goal/MoveTowardsTargetGoal	within	F	18	-
 M	net/minecraft/world/entity/ai/goal/MoveTowardsTargetGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;DF)V	1	-
 C	net/minecraft/world/entity/ai/goal/OcelotAttackGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/OcelotAttackGoal	attackTime	I	2	-
 F	net/minecraft/world/entity/ai/goal/OcelotAttackGoal	mob	Lnet/minecraft/world/entity/Mob;	18	-
 C	net/minecraft/world/entity/ai/goal/OfferFlowerGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/OfferFlowerGoal	golem	Lnet/minecraft/world/entity/animal/IronGolem;	18	-
 C	net/minecraft/world/entity/ai/goal/OpenDoorGoal	33	net/minecraft/world/entity/ai/goal/DoorInteractGoal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/OpenDoorGoal	closeDoor	Z	18	-
+F	net/minecraft/world/entity/ai/goal/OpenDoorGoal	forgetTime	I	2	-
 M	net/minecraft/world/entity/ai/goal/OpenDoorGoal	<init>	(Lnet/minecraft/world/entity/Mob;Z)V	1	-
 C	net/minecraft/world/entity/ai/goal/PanicGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/PanicGoal	isRunning	Z	4	-
 F	net/minecraft/world/entity/ai/goal/PanicGoal	mob	Lnet/minecraft/world/entity/PathfinderMob;	20	-
+F	net/minecraft/world/entity/ai/goal/PanicGoal	speedModifier	D	20	-
 M	net/minecraft/world/entity/ai/goal/PanicGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;D)V	1	-
 M	net/minecraft/world/entity/ai/goal/PanicGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;DLjava/util/function/Function;)V	1	(Lnet/minecraft/world/entity/PathfinderMob;DLjava/util/function/Function<Lnet/minecraft/world/entity/PathfinderMob;Lnet/minecraft/tags/TagKey<Lnet/minecraft/world/damagesource/DamageType;>;>;)V
 M	net/minecraft/world/entity/ai/goal/PanicGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;DLnet/minecraft/tags/TagKey;)V	1	(Lnet/minecraft/world/entity/PathfinderMob;DLnet/minecraft/tags/TagKey<Lnet/minecraft/world/damagesource/DamageType;>;)V
 C	net/minecraft/world/entity/ai/goal/PathfindToRaidGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	<T:Lnet/minecraft/world/entity/raid/Raider;>Lnet/minecraft/world/entity/ai/goal/Goal;	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/PathfindToRaidGoal	mob	Lnet/minecraft/world/entity/raid/Raider;	18	TT;
 C	net/minecraft/world/entity/ai/goal/RandomLookAroundGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/RandomLookAroundGoal	lookTime	I	2	-
+F	net/minecraft/world/entity/ai/goal/RandomLookAroundGoal	relX	D	2	-
+F	net/minecraft/world/entity/ai/goal/RandomLookAroundGoal	relZ	D	2	-
 M	net/minecraft/world/entity/ai/goal/RandomLookAroundGoal	<init>	(Lnet/minecraft/world/entity/Mob;)V	1	-
 C	net/minecraft/world/entity/ai/goal/RandomStandGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/RandomStandGoal	horse	Lnet/minecraft/world/entity/animal/horse/AbstractHorse;	18	-
+F	net/minecraft/world/entity/ai/goal/RandomStandGoal	nextStand	I	2	-
 C	net/minecraft/world/entity/ai/goal/RandomStrollGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/RandomStrollGoal	checkNoActionTime	Z	18	-
+F	net/minecraft/world/entity/ai/goal/RandomStrollGoal	forceTrigger	Z	4	-
+F	net/minecraft/world/entity/ai/goal/RandomStrollGoal	interval	I	4	-
 F	net/minecraft/world/entity/ai/goal/RandomStrollGoal	mob	Lnet/minecraft/world/entity/PathfinderMob;	20	-
+F	net/minecraft/world/entity/ai/goal/RandomStrollGoal	speedModifier	D	20	-
+F	net/minecraft/world/entity/ai/goal/RandomStrollGoal	wantedX	D	4	-
+F	net/minecraft/world/entity/ai/goal/RandomStrollGoal	wantedY	D	4	-
+F	net/minecraft/world/entity/ai/goal/RandomStrollGoal	wantedZ	D	4	-
 M	net/minecraft/world/entity/ai/goal/RandomStrollGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;D)V	1	-
 M	net/minecraft/world/entity/ai/goal/RandomStrollGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;DI)V	1	-
 M	net/minecraft/world/entity/ai/goal/RandomStrollGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;DIZ)V	1	-
 C	net/minecraft/world/entity/ai/goal/RandomSwimmingGoal	33	net/minecraft/world/entity/ai/goal/RandomStrollGoal	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/ai/goal/RandomSwimmingGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;DI)V	1	-
 C	net/minecraft/world/entity/ai/goal/RangedAttackGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/RangedAttackGoal	attackIntervalMin	I	18	-
+F	net/minecraft/world/entity/ai/goal/RangedAttackGoal	attackRadius	F	18	-
+F	net/minecraft/world/entity/ai/goal/RangedAttackGoal	attackRadiusSqr	F	18	-
+F	net/minecraft/world/entity/ai/goal/RangedAttackGoal	attackTime	I	2	-
+F	net/minecraft/world/entity/ai/goal/RangedAttackGoal	seeTime	I	2	-
+F	net/minecraft/world/entity/ai/goal/RangedAttackGoal	speedModifier	D	18	-
 C	net/minecraft/world/entity/ai/goal/RangedBowAttackGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	<T:Lnet/minecraft/world/entity/monster/Monster;:Lnet/minecraft/world/entity/monster/RangedAttackMob;>Lnet/minecraft/world/entity/ai/goal/Goal;	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/RangedBowAttackGoal	attackIntervalMin	I	2	-
+F	net/minecraft/world/entity/ai/goal/RangedBowAttackGoal	attackRadiusSqr	F	18	-
+F	net/minecraft/world/entity/ai/goal/RangedBowAttackGoal	attackTime	I	2	-
 F	net/minecraft/world/entity/ai/goal/RangedBowAttackGoal	mob	Lnet/minecraft/world/entity/monster/Monster;	18	TT;
+F	net/minecraft/world/entity/ai/goal/RangedBowAttackGoal	seeTime	I	2	-
+F	net/minecraft/world/entity/ai/goal/RangedBowAttackGoal	speedModifier	D	18	-
+F	net/minecraft/world/entity/ai/goal/RangedBowAttackGoal	strafingBackwards	Z	2	-
+F	net/minecraft/world/entity/ai/goal/RangedBowAttackGoal	strafingClockwise	Z	2	-
+F	net/minecraft/world/entity/ai/goal/RangedBowAttackGoal	strafingTime	I	2	-
 C	net/minecraft/world/entity/ai/goal/RangedCrossbowAttackGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	<T:Lnet/minecraft/world/entity/monster/Monster;:Lnet/minecraft/world/entity/monster/RangedAttackMob;:Lnet/minecraft/world/entity/monster/CrossbowAttackMob;>Lnet/minecraft/world/entity/ai/goal/Goal;	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/RangedCrossbowAttackGoal	attackDelay	I	2	-
+F	net/minecraft/world/entity/ai/goal/RangedCrossbowAttackGoal	attackRadiusSqr	F	18	-
 F	net/minecraft/world/entity/ai/goal/RangedCrossbowAttackGoal	mob	Lnet/minecraft/world/entity/monster/Monster;	18	TT;
+F	net/minecraft/world/entity/ai/goal/RangedCrossbowAttackGoal	seeTime	I	2	-
+F	net/minecraft/world/entity/ai/goal/RangedCrossbowAttackGoal	speedModifier	D	18	-
+F	net/minecraft/world/entity/ai/goal/RangedCrossbowAttackGoal	updatePathDelay	I	2	-
 C	net/minecraft/world/entity/ai/goal/RemoveBlockGoal	33	net/minecraft/world/entity/ai/goal/MoveToBlockGoal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/RemoveBlockGoal	ticksSinceReachedGoal	I	2	-
 C	net/minecraft/world/entity/ai/goal/RestrictSunGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/ai/goal/RestrictSunGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;)V	1	-
 C	net/minecraft/world/entity/ai/goal/RunAroundLikeCrazyGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/RunAroundLikeCrazyGoal	horse	Lnet/minecraft/world/entity/animal/horse/AbstractHorse;	18	-
+F	net/minecraft/world/entity/ai/goal/RunAroundLikeCrazyGoal	posX	D	2	-
+F	net/minecraft/world/entity/ai/goal/RunAroundLikeCrazyGoal	posY	D	2	-
+F	net/minecraft/world/entity/ai/goal/RunAroundLikeCrazyGoal	posZ	D	2	-
+F	net/minecraft/world/entity/ai/goal/RunAroundLikeCrazyGoal	speedModifier	D	18	-
 C	net/minecraft/world/entity/ai/goal/SitWhenOrderedToGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/SitWhenOrderedToGoal	mob	Lnet/minecraft/world/entity/TamableAnimal;	18	-
 C	net/minecraft/world/entity/ai/goal/StrollThroughVillageGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/StrollThroughVillageGoal	interval	I	18	-
 F	net/minecraft/world/entity/ai/goal/StrollThroughVillageGoal	mob	Lnet/minecraft/world/entity/PathfinderMob;	18	-
 C	net/minecraft/world/entity/ai/goal/SwellGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/SwellGoal	creeper	Lnet/minecraft/world/entity/monster/Creeper;	18	-
 C	net/minecraft/world/entity/ai/goal/TemptGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/TemptGoal	calmDown	I	2	-
+F	net/minecraft/world/entity/ai/goal/TemptGoal	canScare	Z	18	-
+F	net/minecraft/world/entity/ai/goal/TemptGoal	isRunning	Z	2	-
 F	net/minecraft/world/entity/ai/goal/TemptGoal	mob	Lnet/minecraft/world/entity/PathfinderMob;	20	-
+F	net/minecraft/world/entity/ai/goal/TemptGoal	pRotX	D	2	-
+F	net/minecraft/world/entity/ai/goal/TemptGoal	pRotY	D	2	-
+F	net/minecraft/world/entity/ai/goal/TemptGoal	px	D	2	-
+F	net/minecraft/world/entity/ai/goal/TemptGoal	py	D	2	-
+F	net/minecraft/world/entity/ai/goal/TemptGoal	pz	D	2	-
+F	net/minecraft/world/entity/ai/goal/TemptGoal	speedModifier	D	18	-
 M	net/minecraft/world/entity/ai/goal/TemptGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;DLjava/util/function/Predicate;Z)V	1	(Lnet/minecraft/world/entity/PathfinderMob;DLjava/util/function/Predicate<Lnet/minecraft/world/item/ItemStack;>;Z)V
 C	net/minecraft/world/entity/ai/goal/TradeWithPlayerGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/TradeWithPlayerGoal	mob	Lnet/minecraft/world/entity/npc/AbstractVillager;	18	-
@@ -1085,6 +1201,7 @@ F	net/minecraft/world/entity/ai/goal/UseItemGoal	mob	Lnet/minecraft/world/entity
 C	net/minecraft/world/entity/ai/goal/WaterAvoidingRandomFlyingGoal	33	net/minecraft/world/entity/ai/goal/WaterAvoidingRandomStrollGoal	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/ai/goal/WaterAvoidingRandomFlyingGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;D)V	1	-
 C	net/minecraft/world/entity/ai/goal/WaterAvoidingRandomStrollGoal	33	net/minecraft/world/entity/ai/goal/RandomStrollGoal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/WaterAvoidingRandomStrollGoal	probability	F	20	-
 M	net/minecraft/world/entity/ai/goal/WaterAvoidingRandomStrollGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;D)V	1	-
 M	net/minecraft/world/entity/ai/goal/WaterAvoidingRandomStrollGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;DF)V	1	-
 C	net/minecraft/world/entity/ai/goal/WrappedGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
@@ -1106,11 +1223,15 @@ M	net/minecraft/world/entity/ai/goal/WrappedGoal	start	()V	1	-
 M	net/minecraft/world/entity/ai/goal/WrappedGoal	stop	()V	1	-
 M	net/minecraft/world/entity/ai/goal/WrappedGoal	tick	()V	1	-
 C	net/minecraft/world/entity/ai/goal/ZombieAttackGoal	33	net/minecraft/world/entity/ai/goal/MeleeAttackGoal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/ZombieAttackGoal	raiseArmTicks	I	2	-
 F	net/minecraft/world/entity/ai/goal/ZombieAttackGoal	zombie	Lnet/minecraft/world/entity/monster/Zombie;	18	-
 C	net/minecraft/world/entity/ai/goal/target/DefendVillageTargetGoal	33	net/minecraft/world/entity/ai/goal/target/TargetGoal	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ai/goal/target/HurtByTargetGoal	33	net/minecraft/world/entity/ai/goal/target/TargetGoal	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/target/HurtByTargetGoal	alertSameType	Z	2	-
+F	net/minecraft/world/entity/ai/goal/target/HurtByTargetGoal	timestamp	I	2	-
 M	net/minecraft/world/entity/ai/goal/target/HurtByTargetGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;[Ljava/lang/Class;)V	129	(Lnet/minecraft/world/entity/PathfinderMob;[Ljava/lang/Class<*>;)V
 C	net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal	33	net/minecraft/world/entity/ai/goal/target/TargetGoal	-	<T:Lnet/minecraft/world/entity/LivingEntity;>Lnet/minecraft/world/entity/ai/goal/target/TargetGoal;	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal	randomInterval	I	20	-
 M	net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal	<init>	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;IZZLjava/util/function/Predicate;)V	1	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class<TT;>;IZZLjava/util/function/Predicate<Lnet/minecraft/world/entity/LivingEntity;>;)V
 M	net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal	<init>	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;Z)V	1	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class<TT;>;Z)V
 M	net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal	<init>	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;ZLjava/util/function/Predicate;)V	1	(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class<TT;>;ZLjava/util/function/Predicate<Lnet/minecraft/world/entity/LivingEntity;>;)V
@@ -1121,12 +1242,22 @@ C	net/minecraft/world/entity/ai/goal/target/NonTameRandomTargetGoal	33	net/minec
 F	net/minecraft/world/entity/ai/goal/target/NonTameRandomTargetGoal	tamableMob	Lnet/minecraft/world/entity/TamableAnimal;	18	-
 C	net/minecraft/world/entity/ai/goal/target/OwnerHurtByTargetGoal	33	net/minecraft/world/entity/ai/goal/target/TargetGoal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/target/OwnerHurtByTargetGoal	tameAnimal	Lnet/minecraft/world/entity/TamableAnimal;	18	-
+F	net/minecraft/world/entity/ai/goal/target/OwnerHurtByTargetGoal	timestamp	I	2	-
 C	net/minecraft/world/entity/ai/goal/target/OwnerHurtTargetGoal	33	net/minecraft/world/entity/ai/goal/target/TargetGoal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/target/OwnerHurtTargetGoal	tameAnimal	Lnet/minecraft/world/entity/TamableAnimal;	18	-
+F	net/minecraft/world/entity/ai/goal/target/OwnerHurtTargetGoal	timestamp	I	2	-
 C	net/minecraft/world/entity/ai/goal/target/ResetUniversalAngerTargetGoal	33	net/minecraft/world/entity/ai/goal/Goal	-	<T:Lnet/minecraft/world/entity/Mob;:Lnet/minecraft/world/entity/NeutralMob;>Lnet/minecraft/world/entity/ai/goal/Goal;	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/goal/target/ResetUniversalAngerTargetGoal	alertOthersOfSameType	Z	18	-
+F	net/minecraft/world/entity/ai/goal/target/ResetUniversalAngerTargetGoal	lastHurtByPlayerTimestamp	I	2	-
 F	net/minecraft/world/entity/ai/goal/target/ResetUniversalAngerTargetGoal	mob	Lnet/minecraft/world/entity/Mob;	18	TT;
 C	net/minecraft/world/entity/ai/goal/target/TargetGoal	1057	net/minecraft/world/entity/ai/goal/Goal	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ai/goal/target/TargetGoal	mob	Lnet/minecraft/world/entity/Mob;	20	-
+F	net/minecraft/world/entity/ai/goal/target/TargetGoal	mustReach	Z	18	-
+F	net/minecraft/world/entity/ai/goal/target/TargetGoal	mustSee	Z	20	-
+F	net/minecraft/world/entity/ai/goal/target/TargetGoal	reachCache	I	2	-
+F	net/minecraft/world/entity/ai/goal/target/TargetGoal	reachCacheTime	I	2	-
+F	net/minecraft/world/entity/ai/goal/target/TargetGoal	unseenMemoryTicks	I	4	-
+F	net/minecraft/world/entity/ai/goal/target/TargetGoal	unseenTicks	I	2	-
 C	net/minecraft/world/entity/ai/memory/ExpirableValue	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 M	net/minecraft/world/entity/ai/memory/ExpirableValue	<init>	(Ljava/lang/Object;J)V	1	(TT;J)V
 M	net/minecraft/world/entity/ai/memory/ExpirableValue	canExpire	()Z	1	-

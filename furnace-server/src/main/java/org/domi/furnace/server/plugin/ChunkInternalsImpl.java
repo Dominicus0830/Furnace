@@ -1258,6 +1258,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
             for (org.domi.furnace.server.entity.ai.Goal.Flag f : FLAGS) if ((controls & 1 << f.ordinal()) != 0) set.add(f);
             goal0(goal).setFlags(set);
         }
+
+        @Override
+        public Object namedField(Object goal, String key) {
+            check();
+            return NamedGoalFields.read(goal0(goal), key);
+        }
+
+        @Override
+        public void setNamedField(Object goal, String key, Object value) {
+            check();
+            NamedGoalFields.write(goal0(goal), key, value);
+        }
     }
 
     /**

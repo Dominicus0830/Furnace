@@ -404,6 +404,19 @@ public final class NmsGoals {
         });
     }
 
+    /** 필드 리다이렉트 {@code => goal} 의 읽기: 서버 목표의 같은 이름 원시형 필드(넣기 전 몹은 샌드박스 목표에서 읽는다). */
+    static Object namedField(Goal self, String key) {
+        return call(need(self, key), key, false, (g, s) -> g.namedField(s, key));
+    }
+
+    /** {@link #namedField} 의 쓰기. 넣기 전 몹은 넣을 때 서버가 목표를 다시 만들어 값이 사라지므로 거절한다(월드 몹만). */
+    static void setNamedField(Goal self, String key, Object value) {
+        call(need(self, key), key, true, (g, s) -> {
+            g.setNamedField(s, key, value);
+            return null;
+        });
+    }
+
     public static boolean requiresUpdateEveryTick(Backing b) { return call(b, "Goal#requiresUpdateEveryTick", false, ChunkInternals.MobGoals::requiresUpdateEveryTick); }
 
     public static void tick(Backing b) {
