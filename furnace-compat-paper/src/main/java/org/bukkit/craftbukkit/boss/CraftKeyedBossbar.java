@@ -1,4 +1,4 @@
-// Paper CraftKeyedBossBar — 서버가 저장하는 이름 붙은 보스바(/bossbar). Furnace ServerBossBars.Entry 위에 있다.
+// Paper CraftKeyedBossbar — 서버가 저장하는 이름 붙은 보스바(/bossbar). Furnace ServerBossBars.Entry 위에 있다.
 // 일회용 CraftBossBar 와 달리 보는 사람 목록·보임 여부는 서버(CustomBossEvent)가 갖는다.
 package org.bukkit.craftbukkit.boss;
 
@@ -15,11 +15,14 @@ import org.domi.furnace.api.bossbar.BossBar;
 import org.domi.furnace.api.bossbar.ServerBossBars;
 import org.domi.furnace.compat.paper.Compat;
 
-public final class CraftKeyedBossBar implements KeyedBossBar {
+public class CraftKeyedBossbar extends CraftBossBar implements KeyedBossBar {
 
     private final ServerBossBars.Entry e;
 
-    public CraftKeyedBossBar(ServerBossBars.Entry e) { this.e = e; }
+    public CraftKeyedBossbar(ServerBossBars.Entry e) {
+        super("", BarColor.WHITE, BarStyle.SOLID);   // Paper 와 같은 상속(CraftKeyedBossbar extends CraftBossBar) — 모든 멤버를 서버 보스바로 덮어쓴다
+        this.e = e;
+    }
 
     @Override
     public NamespacedKey getKey() { return NamespacedKey.fromString(e.key()); }

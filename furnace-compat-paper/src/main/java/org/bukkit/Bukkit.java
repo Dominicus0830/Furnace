@@ -193,6 +193,20 @@ public final class Bukkit {
 
     public static org.bukkit.boss.KeyedBossBar createBossBar(NamespacedKey key, String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags) { return s().createBossBar(key, title, color, style, flags); }
 
+    public static void setMotd(String motd) { s().setMotd(motd); }
+
+    public static void motd(net.kyori.adventure.text.Component motd) { s().motd(motd); }
+
+    public static void setMaxPlayers(int maxPlayers) { s().setMaxPlayers(maxPlayers); }
+
+    public static void setWhitelistEnforced(boolean value) { s().setWhitelistEnforced(value); }
+
+    public static org.bukkit.util.CachedServerIcon loadServerIcon(java.io.File file) throws IllegalArgumentException, Exception { return s().loadServerIcon(file); }
+
+    public static org.bukkit.util.CachedServerIcon loadServerIcon(java.awt.image.BufferedImage image) throws IllegalArgumentException, Exception { return s().loadServerIcon(image); }
+
+    public static org.bukkit.util.CachedServerIcon getServerIcon() { return s().getServerIcon(); }
+
     public static void savePlayers() { s().savePlayers(); }
 
     public static boolean unloadWorld(String name, boolean save) { return s().unloadWorld(name, save); }

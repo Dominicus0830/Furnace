@@ -39,8 +39,9 @@ public final class ServerLoginContext {
     final boolean hideOnlinePlayers;
     final boolean enforceSecureChat;
     final boolean logIps;
-    final int maxPlayers;
-    final String motd;
+    /** 접속 가능 인원·MOTD 원문 — 서버를 켠 뒤에도 플러그인이 바꾼다(Bukkit setMaxPlayers·setMotd). 바꾼 값은 저장하지 않는다(바닐라·Paper 처럼 server.properties 는 그대로). */
+    volatile int maxPlayers;
+    volatile String motd;
     final KeyPair keyPair;
     final SessionService sessions;
     final PlayerLists lists;
@@ -51,8 +52,21 @@ public final class ServerLoginContext {
 
     public ServerLoginContext core(org.domi.furnace.server.ServerCore core) {
         this.core = core;
+        if (core != null) core.attachLogin(this);
         return this;
     }
+
+    public int maxPlayers() { return maxPlayers; }
+
+    public void maxPlayers(int max) { this.maxPlayers = max; }
+
+    /** MOTD 원문(motd-format 에 따라 해석되기 전의 문자열). */
+    public String motd() { return motd; }
+
+    public void motd(String raw) { this.motd = java.util.Objects.requireNonNull(raw, "motd"); }
+
+    /** 서버 아이콘 data URI(없으면 null). */
+    public String favicon() { return favicon; }
 
     /** server.properties 의 리소스 팩(없으면 null). 바닐라처럼 기동 때 한 번 읽는다. */
     volatile ServerProperties.ResourcePackInfo resourcePack;

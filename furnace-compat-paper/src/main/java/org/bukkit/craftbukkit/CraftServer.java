@@ -178,11 +178,57 @@ public final class CraftServer implements Server {
         com.google.common.base.Preconditions.checkArgument(color != null, "BarColor");
         com.google.common.base.Preconditions.checkArgument(style != null, "BarStyle");
         var entry = f().serverBossBars().create(key.toString(), Compat.text(title == null ? "" : title));
-        org.bukkit.boss.KeyedBossBar bar = new org.bukkit.craftbukkit.boss.CraftKeyedBossBar(entry);
+        org.bukkit.boss.KeyedBossBar bar = new org.bukkit.craftbukkit.boss.CraftKeyedBossbar(entry);
         bar.setColor(color);
         bar.setStyle(style);
         for (org.bukkit.boss.BarFlag flag : flags) if (flag != null) bar.addFlag(flag);
         return bar;
+    }
+
+    @Override
+    public void setMotd(String motd) {
+        com.google.common.base.Preconditions.checkArgument(motd != null, "motd");
+        org.domi.furnace.api.internal.Internals.get().setMotd(motd);
+    }
+
+    /** Paper: Component 를 § 서식 글자로 바꿔 MOTD 원문으로 둔다. */
+    @Override
+    public void motd(net.kyori.adventure.text.Component motd) {
+        setMotd(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(motd));
+    }
+
+    @Override
+    public void setMaxPlayers(int maxPlayers) { org.domi.furnace.api.internal.Internals.get().setMaxPlayers(maxPlayers); }
+
+    @Override
+    public void setWhitelistEnforced(boolean value) { org.domi.furnace.api.internal.Internals.get().setWhitelistEnforced(value); }
+
+    @Override
+    public org.bukkit.util.CachedServerIcon loadServerIcon(java.io.File file) throws Exception {
+        com.google.common.base.Preconditions.checkArgument(file != null, "File cannot be null");
+        if (!file.isFile()) throw new IllegalArgumentException(file + " is not a file");
+        return loadServerIcon0(javax.imageio.ImageIO.read(file));
+    }
+
+    @Override
+    public org.bukkit.util.CachedServerIcon loadServerIcon(java.awt.image.BufferedImage image) throws Exception {
+        com.google.common.base.Preconditions.checkArgument(image != null, "BufferedImage cannot be null");
+        return loadServerIcon0(image);
+    }
+
+    private static org.bukkit.util.CachedServerIcon loadServerIcon0(java.awt.image.BufferedImage image) throws Exception {
+        if (image == null) throw new IllegalArgumentException("Unable to read image");
+        com.google.common.base.Preconditions.checkArgument(image.getWidth() == 64, "Must be 64 pixels wide");
+        com.google.common.base.Preconditions.checkArgument(image.getHeight() == 64, "Must be 64 pixels high");
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "PNG", out);
+        return new org.bukkit.craftbukkit.util.CraftIconCache(out.toByteArray());
+    }
+
+    @Override
+    public org.bukkit.util.CachedServerIcon getServerIcon() {
+        byte[] png = org.domi.furnace.api.internal.Internals.get().serverIconPng();
+        return png == null ? null : new org.bukkit.craftbukkit.util.CraftIconCache(png);
     }
 
     @Override
@@ -220,7 +266,7 @@ public final class CraftServer implements Server {
     @Override
     public java.util.Iterator<org.bukkit.boss.KeyedBossBar> getBossBars() {
         java.util.List<org.bukkit.boss.KeyedBossBar> out = new java.util.ArrayList<>();
-        for (var entry : f().serverBossBars().all()) out.add(new org.bukkit.craftbukkit.boss.CraftKeyedBossBar(entry));
+        for (var entry : f().serverBossBars().all()) out.add(new org.bukkit.craftbukkit.boss.CraftKeyedBossbar(entry));
         return java.util.Collections.unmodifiableList(out).iterator();
     }
 
@@ -228,7 +274,7 @@ public final class CraftServer implements Server {
     public org.bukkit.boss.KeyedBossBar getBossBar(org.bukkit.NamespacedKey key) {
         com.google.common.base.Preconditions.checkArgument(key != null, "key");
         var entry = f().serverBossBars().get(key.toString());
-        return entry == null ? null : new org.bukkit.craftbukkit.boss.CraftKeyedBossBar(entry);
+        return entry == null ? null : new org.bukkit.craftbukkit.boss.CraftKeyedBossbar(entry);
     }
 
     @Override

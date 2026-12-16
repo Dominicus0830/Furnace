@@ -596,10 +596,10 @@ public final class PluginHost implements Furnace {
     }
 
     @Override
-    public int maxPlayers() { return core.settings().get().maxPlayers; }
+    public int maxPlayers() { return core.maxPlayers(); }
 
     @Override
-    public Text motd() { return org.domi.furnace.server.net.Motd.parse(core.settings().get().motd); }
+    public Text motd() { return org.domi.furnace.server.net.Motd.parse(core.motdRaw()); }
 
     @Override
     public CommandSender console() { return console; }

@@ -7,7 +7,7 @@ import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.world.TickControl;
 
 /** Paper CraftServerTickManager 와 같은 모양 — Furnace TickControl(/tick 상태) 위에 있다. */
-public final class CraftServerTickManager implements ServerTickManager {
+final class CraftServerTickManager implements ServerTickManager {
 
     static final CraftServerTickManager INSTANCE = new CraftServerTickManager();
 

@@ -129,4 +129,40 @@ class BukkitServerTickBossBarTest {
             Bukkit.savePlayers();
         }
     }
+
+    @Test
+    void liveSettingsAndServerIcon() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
+            Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
+            assertFalse(Bukkit.isWhitelistEnforced());
+            Bukkit.setWhitelistEnforced(true);
+            assertTrue(Bukkit.isWhitelistEnforced());
+            assertFalse(server.internals().settings().get().enforceWhitelist, "server.properties 는 그대로(Paper 와 같음)");
+            Bukkit.setWhitelistEnforced(false);
+
+            // 로그인 맥락(네트워크)이 올라온 뒤에만 MOTD·최대 인원을 바꿀 수 있다
+            server.join("MotdProbe");
+            int before = Bukkit.getMaxPlayers();
+            Bukkit.setMaxPlayers(before + 7);
+            assertEquals(before + 7, Bukkit.getMaxPlayers());
+            Bukkit.setMotd("§aHello");
+            assertEquals("§aHello", Bukkit.getMotd());
+            Bukkit.motd(net.kyori.adventure.text.Component.text("Hi", net.kyori.adventure.text.format.NamedTextColor.RED));
+            assertEquals("§cHi", Bukkit.getMotd());
+            assertThrows(IllegalArgumentException.class, () -> Bukkit.setMotd(null));
+
+            assertNull(Bukkit.getServerIcon());
+            java.awt.image.BufferedImage ok = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            org.bukkit.util.CachedServerIcon icon = Bukkit.loadServerIcon(ok);
+            assertTrue(icon.getData().startsWith("data:image/png;base64,"));
+            assertFalse(icon.isEmpty());
+            IllegalArgumentException wide = assertThrows(IllegalArgumentException.class,
+                    () -> Bukkit.loadServerIcon(new java.awt.image.BufferedImage(32, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB)));
+            assertEquals("Must be 64 pixels wide", wide.getMessage());
+            IllegalArgumentException tall = assertThrows(IllegalArgumentException.class,
+                    () -> Bukkit.loadServerIcon(new java.awt.image.BufferedImage(64, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB)));
+            assertEquals("Must be 64 pixels high", tall.getMessage());
+            assertThrows(IllegalArgumentException.class, () -> Bukkit.loadServerIcon(new java.io.File("/no/such/server-icon.png")));
+        }
+    }
 }

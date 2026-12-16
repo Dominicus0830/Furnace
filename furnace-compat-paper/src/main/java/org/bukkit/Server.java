@@ -267,6 +267,27 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** 서버가 저장하는 이름 붙은 보스바(/bossbar 와 같은 것)를 만든다. 같은 키가 있으면 덮어쓴다(바닐라 CustomBossEvents.create 와 같음). */
     org.bukkit.boss.KeyedBossBar createBossBar(NamespacedKey key, String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags);
 
+    /** MOTD 를 지금부터 바꾼다(server.properties 는 그대로). */
+    void setMotd(String motd);
+
+    /** MOTD 를 지금부터 바꾼다(§ 서식 글자로 바꿔 저장한다). */
+    void motd(net.kyori.adventure.text.Component motd);
+
+    /** 접속 가능 인원을 지금부터 바꾼다(server.properties 는 그대로). 이미 접속한 사람은 내보내지 않는다. */
+    void setMaxPlayers(int maxPlayers);
+
+    /** enforce-whitelist 를 지금부터 바꾼다(server.properties 는 그대로). */
+    void setWhitelistEnforced(boolean value);
+
+    /** 64x64 이미지 파일에서 서버 아이콘을 만든다. 파일이 아니거나 읽을 수 없거나 크기가 틀리면 IllegalArgumentException. */
+    org.bukkit.util.CachedServerIcon loadServerIcon(java.io.File file) throws IllegalArgumentException, Exception;
+
+    /** 64x64 이미지에서 서버 아이콘을 만든다. */
+    org.bukkit.util.CachedServerIcon loadServerIcon(java.awt.image.BufferedImage image) throws IllegalArgumentException, Exception;
+
+    /** 지금 서버 아이콘(server-icon.png), 없으면 null. */
+    org.bukkit.util.CachedServerIcon getServerIcon();
+
     /** 접속 중인 플레이어를 모두 저장한다(바닐라 PlayerList.saveAll). 다 쓸 때까지 기다린다. */
     void savePlayers();
 
