@@ -52,11 +52,11 @@ def javap(cp, names):
             if cur is None:
                 continue
             ms = re.match(r"^  (?:public |protected |static |final |abstract |default |native |synchronized )*"
-                          r"(?:<[^>]*>\s*)?[\w.$\[\]<>?, &]+? ([\w$]+)\(.*\);$", line)
+                          r"(?:<[^>]*>\s*)?[\w.$\[\]<>?, &]+? ([\w$]+)\(.*\)(?: throws [\w.$, ]+)?;$", line)
             if ms:
                 pending = ms.group(1)
                 continue
-            mc = re.match(r"^  (?:public |protected )(?:static |final |abstract )*([\w.$]+)\(.*\);$", line)
+            mc = re.match(r"^  (?:public |protected )(?:static |final |abstract )*([\w.$]+)\(.*\)(?: throws [\w.$, ]+)?;$", line)
             if mc:
                 pending = "<init>"
                 continue

@@ -1349,6 +1349,76 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public boolean isOp() { return player().isOp(); }
 
+    // ---- 밴·화이트리스트(Paper CraftPlayer — 프로필·IP 밴 목록에 올리고 kickPlayer 면 내보낸다)
+
+    private org.bukkit.ban.ProfileBanList profileBans() { return org.bukkit.craftbukkit.CraftServer.INSTANCE.getBanList(org.bukkit.BanList.Type.PROFILE); }
+
+    @Override
+    public boolean isBanned() { return profileBans().isBanned(getPlayerProfile()); }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.util.Date expires, String source) {
+        return (E) profileBans().addBan(getPlayerProfile(), reason, expires, source);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.time.Instant expires, String source) {
+        return (E) profileBans().addBan(getPlayerProfile(), reason, expires, source);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.time.Duration duration, String source) {
+        return (E) profileBans().addBan(getPlayerProfile(), reason, duration, source);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.util.Date expires, String source, boolean kickPlayer) {
+        E entry = (E) profileBans().addBan(getPlayerProfile(), reason, expires, source);
+        if (kickPlayer) kickPlayer(reason);
+        return entry;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.time.Instant expires, String source, boolean kickPlayer) {
+        return ban(reason, expires == null ? null : java.util.Date.from(expires), source, kickPlayer);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.time.Duration duration, String source, boolean kickPlayer) {
+        return ban(reason, duration == null ? null : java.util.Date.from(java.time.Instant.now().plus(duration)), source, kickPlayer);
+    }
+
+    @Override
+    public org.bukkit.BanEntry<java.net.InetAddress> banIp(String reason, java.util.Date expires, String source, boolean kickPlayer) {
+        com.google.common.base.Preconditions.checkArgument(getAddress() != null, "The Address of this Player is null");
+        org.bukkit.ban.IpBanList ips = org.bukkit.craftbukkit.CraftServer.INSTANCE.getBanList(org.bukkit.BanList.Type.IP);
+        org.bukkit.BanEntry<java.net.InetAddress> entry = ips.addBan(getAddress().getAddress(), reason, expires, source);
+        if (kickPlayer) kickPlayer(reason);
+        return entry;
+    }
+
+    @Override
+    public org.bukkit.BanEntry<java.net.InetAddress> banIp(String reason, java.time.Instant expires, String source, boolean kickPlayer) {
+        return banIp(reason, expires == null ? null : java.util.Date.from(expires), source, kickPlayer);
+    }
+
+    @Override
+    public org.bukkit.BanEntry<java.net.InetAddress> banIp(String reason, java.time.Duration duration, String source, boolean kickPlayer) {
+        return banIp(reason, duration == null ? null : java.util.Date.from(java.time.Instant.now().plus(duration)), source, kickPlayer);
+    }
+
+    @Override
+    public boolean isWhitelisted() { return Compat.furnace().offlinePlayer(handle.uniqueId()).isWhitelisted(); }
+
+    @Override
+    public void setWhitelisted(boolean value) { Compat.furnace().offlinePlayer(handle.uniqueId()).setWhitelisted(value); }
+
     /** CraftBukkit 처럼 값이 같으면 아무것도 안 하고, 바꾼 뒤 권한을 다시 계산한다. */
     @Override
     public void setOp(boolean value) {
