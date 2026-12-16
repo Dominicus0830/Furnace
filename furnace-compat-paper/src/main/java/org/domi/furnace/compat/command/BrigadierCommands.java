@@ -306,6 +306,7 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
                 argType = CommandBuilder.ArgType.custom(wrapper.furnaceType(), reader -> parseCustom(wrapper, reader));
             } else {
                 argType = primitive(type);
+                if (argType == null) argType = NativeArgumentTypes.furnaceType(type);
                 if (argType == null) throw new IllegalArgumentException("Custom unknown argument type was passed, should be wrapped inside an CustomArgumentType.");
             }
             spec = CommandBuilder.argument(arg.getName(), argType);
@@ -346,7 +347,8 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
     /** CustomArgumentType 의 바탕 형 → 클라이언트에 보일 API 형: 허용 목록의 기본 형이나 ArgumentTypes 의 바닐라 형. 아니면 null. */
     static CommandBuilder.ArgType clientType(ArgumentType<?> t) {
         if (t instanceof io.papermc.paper.command.brigadier.argument.VanillaArgumentProviderImpl.NativeWrapperArgumentType<?> wrapper) return wrapper.furnaceType();
-        return primitive(t);
+        CommandBuilder.ArgType p = primitive(t);
+        return p != null ? p : NativeArgumentTypes.furnaceType(t);
     }
 
     /** Paper 허용 목록의 Brigadier 기본 형(정확히 그 클래스) → API 형. 아니면 null. */

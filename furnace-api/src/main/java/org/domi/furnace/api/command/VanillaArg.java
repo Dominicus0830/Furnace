@@ -25,8 +25,12 @@ public enum VanillaArg {
     BLOCK_POS,
     /** 좌표({@link Coordinates}). option 1 이면 정수 x·z 를 블록 가운데(+0.5)로 맞춘다. */
     VEC3,
+    /** 두 좌표 "x z"({@link Coordinates}, 높이는 출처 기준). option 1 이면 정수 x·z 를 블록 가운데(+0.5)로 맞춘다. */
+    VEC2,
     /** 블록 상태({@link BlockInput}). */
     BLOCK_STATE,
+    /** 블록 조건(예: {@code stone}, {@code #logs[axis=y]}). 값은 불투명 객체다 — 판정 API 가 아직 없어 읽기·클라이언트 표시만 지원한다. */
+    BLOCK_PREDICATE,
     /** 아이템 하나({@link org.domi.furnace.api.item.ItemStack}, 개수 1). */
     ITEM_STACK,
     /** 아이템 조건({@code Predicate<ItemStack>}). */
