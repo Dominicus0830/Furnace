@@ -302,6 +302,30 @@ public class CompatBlockData extends CraftBlockData {
     }
 
     @Override
+    public org.bukkit.Material getPlacementMaterial() {
+        String item = getState().getBlock().asItem().furnaceKey().toString();
+        return item.equals("minecraft:air") ? Material.AIR : Compat.material(item);
+    }
+
+    @Override
+    public void copyTo(BlockData other) {
+        CompatBlockData o = (CompatBlockData) other;
+        for (var e : data.properties().entrySet()) {
+            if (o.data.properties().containsKey(e.getKey())) o.setRawProp(e.getKey(), e.getValue());
+        }
+    }
+
+    @Override
+    public BlockData merge(BlockData other) {
+        CompatBlockData o = (CompatBlockData) other;
+        if (o.specified == null || o.specified.isEmpty()) throw new IllegalArgumentException("Data not created via string parsing");
+        if (!o.data.type().equals(data.type())) throw new IllegalArgumentException(String.format("States have different types (got %s, expected %s)", o.data.type(), data.type()));
+        Map<String, String> all = new TreeMap<>(data.properties());
+        for (String k : o.specified) all.put(k, o.data.properties().get(k));
+        return make(new org.domi.furnace.api.world.BlockData(data.type(), all), null);
+    }
+
+    @Override
     public CompatBlockData clone() { return make(data, specified); }
 
     @Override
