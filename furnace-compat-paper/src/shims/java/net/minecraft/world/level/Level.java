@@ -73,6 +73,12 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     // Furnace 는 region 스레드가 여럿이므로 전역 스레드(Bukkit 동기 작업 — Paper 의 주 스레드 자리)의 호출에만 적용한다(NmsFeatures#captureAppliesHere —
     // region 스레드의 NMS 쓰기·지형지물 배치는 전역 스레드가 켠 기록에 섞이지 않는다). 기록 표는 동기화된 표다(다른 스레드가 읽을 수 있다).
 
+    /**
+     * 바닐라 profiler 칸(서버 {@code getProfiler} 공급자). 프로파일링을 켜지 않았을 때 바닐라 서버가 돌려주는 것과 같은 {@code InactiveProfiler.INSTANCE}
+     * — Furnace 는 /debug profile 이 없어 늘 꺼진 상태다.
+     */
+    private final java.util.function.Supplier<net.minecraft.util.profiling.ProfilerFiller> profiler = () -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
+
     public boolean captureBlockStates = false;
     public boolean captureTreeGeneration = false;
     public java.util.Map<BlockPos, org.bukkit.craftbukkit.block.CraftBlockState> capturedBlockStates =
@@ -230,6 +236,11 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
      * ThreadOwnershipException 이다(Paper·Folia 와 다른 점).
      */
     public net.minecraft.world.entity.Entity getEntity(int id) { return null; }   // 서버 월드(ServerLevel)가 재정의한다
+
+    /** Paper: 이 월드의 엔티티 찾기(Paper 는 추상, 바닐라는 보호). Furnace 의 레벨은 서버 월드(ServerLevel)뿐이라 그쪽이 재정의한다. */
+    public net.minecraft.world.level.entity.LevelEntityGetter<net.minecraft.world.entity.Entity> getEntities() {
+        throw new UnsupportedOperationException("Level#getEntities: only a ServerLevel has an entity lookup");
+    }
 
     // ------------------------------------------------------------------ 높이·청크(N2a)
 

@@ -116,6 +116,15 @@ class ServerChunkCache {
         org.domi.furnace.compat.nms.NmsEffects.run(level, pos, org.domi.furnace.compat.nms.NmsEffects.BLOCK_CHANGED, 0, 0, 0, 0L, "ServerChunkCache#blockChanged");
     }
 
+    /** Paper: 월드의 시야 거리(바닐라 ChunkMap#setServerViewDistance). Furnace 는 서버 전체 값이라 {@code World#setViewDistance} 와 같다. */
+    public void setViewDistance(int viewDistance) { level.getWorld().setViewDistance(viewDistance); }
+
+    /** Paper: 월드의 보내는 거리. {@code World#setSendViewDistance} 와 같다(Furnace 는 월드별 값이 없어 경고 한 번 뒤 무시). */
+    public void setSendViewDistance(int viewDistance) { level.getWorld().setSendViewDistance(viewDistance); }
+
+    /** Paper: 월드의 시뮬레이션 거리. {@code World#setSimulationDistance} 와 같다. */
+    public void setSimulationDistance(int simulationDistance) { level.getWorld().setSimulationDistance(simulationDistance); }
+
     /** 지금 로드돼 있는가(아무 스레드, 기다리지 않음). */
     @Override
     public boolean hasChunk(int x, int z) { return NmsChunks.bridge().isLoaded(level.getWorld().furnaceHandle(), x, z); }

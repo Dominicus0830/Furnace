@@ -97,6 +97,20 @@ public class Vex extends Monster {
 
     public void setBoundOrigin(Pos p) { boundOrigin = p; }
 
+    public boolean hasLimitedLife() { return hasLimitedLife; }
+
+    public void setHasLimitedLife(boolean v) { hasLimitedLife = v; }
+
+    public int limitedLifeTicks() { return limitedLifeTicks; }
+
+    public void setLimitedLifeTicks(int t) { limitedLifeTicks = t; }
+
+    /** Paper CraftVex.setLifeTicks: setLimitedLife(ticks) 뒤 음수면 수명 제한을 끈다. */
+    public void setLifeTicks(int ticks) {
+        setLimitedLife(ticks);
+        if (ticks < 0) hasLimitedLife = false;
+    }
+
     public void setLimitedLife(int ticks) {
         hasLimitedLife = true;
         limitedLifeTicks = ticks;

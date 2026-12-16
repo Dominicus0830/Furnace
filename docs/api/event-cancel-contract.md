@@ -92,7 +92,7 @@
 | `PlayerGameModeChangeEvent` | `SERVER_DRIVEN` | - | 게임 모드 |
 | `PlayerSpawnChangeEvent` | `SERVER_DRIVEN` | - | 리스폰 지점(취소는 뒤따르는 PlayerSetSpawnEvent 로 옮겨 간다) |
 | `PlayerSetSpawnEvent` | `SERVER_DRIVEN` | - | 리스폰 지점·알림 메시지 |
-| `PlayerBedEnterEvent` | `SERVER_DRIVEN` | - | 잠자기, 침대 점유. (리스폰 지점은 바닐라처럼 이벤트 앞 단계에서 이미 정해진다) |
+| `PlayerBedEnterEvent` | `SERVER_DRIVEN` | - | 잠자기, 침대 점유. (리스폰 지점은 바닐라처럼 이벤트 앞 단계에서 이미 정해진다. Paper 처럼 못 자는 이유(`result`)가 있어도 불리고, `useBed` ALLOW 는 그 이유를 무시하고 잠든다) |
 | `PlayerKickEvent` | `SERVER_DRIVEN` | - | 연결 |
 | `AsyncChatEvent` | `SERVER_DRIVEN` | - | 채팅 방송(스팸 감시는 그대로 센다) |
 | `AsyncPlayerSendSuggestionsEvent` | `SERVER_DRIVEN` | - | 자동완성 응답(취소하면 보내지 않음) |
@@ -111,7 +111,7 @@
 | `EntityTeleportEvent` | `SERVER_DRIVEN` | - | 엔티티 위치·월드·탈것 상태(탈것에서도 내리지 않는다). 차원문으로 건너는 중이면 차원문 안에 그대로 남는다 |
 | `EntityPortalExitEvent` | `SERVER_DRIVEN` | - | 이 이벤트에서 바꾼 도착 위치·도착 속도(이동 자체는 막지 않는다 — Paper 와 같다) |
 | `PlayerPortalEvent` | `SERVER_DRIVEN` | - | 플레이어 위치·차원(리스폰 패킷이 나가지 않는다) |
-| `PortalCreateEvent` | `SERVER_DRIVEN` | - | 지옥문 틀 안이 비어 있다 |
+| `PortalCreateEvent` | `SERVER_DRIVEN` | - | 원인별: FIRE=지옥문 틀 안이 비어 있다, NETHER_PAIR=도착 지옥문이 만들어지지 않아 이동이 실패한다, END_PLATFORM=엔드 도착 발판이 없다 |
 | `WorldUnloadEvent` | `SERVER_DRIVEN` | - | 월드가 그대로 올라와 있고 `unloadWorld` 는 false |
 | `PlayerEditBookEvent` | `SERVER_DRIVEN` | - | 책 내용·서명 |
 | `PlayerFishEvent` | `SERVER_DRIVEN` | - | 낚시찌 연결·낚싯대 내구도 |

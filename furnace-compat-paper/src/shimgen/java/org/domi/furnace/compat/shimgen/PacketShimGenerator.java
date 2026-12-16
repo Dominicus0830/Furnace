@@ -106,6 +106,8 @@ public final class PacketShimGenerator {
             if (lock != null) for (String n : lock.classes.keySet()) g.specClasses.add(n.replace('/', '.'));
         }
         if (args.length > 4) g.fragmentDir = Path.of(args[4]);
+        // 명세 ref 줄(껍데기 참조 틀)이 이름을 가진 클래스는 빈 채움 shim 도 만들지 않는다 — 명세 생성기가 컴파일용 틀을 내고 실행 때는 전체 껍데기가 이긴다
+        if (args.length > 5) g.specClasses.addAll(specRefs(Path.of(args[5])));
         Map<String, String> files = g.generate();
         deleteTree(out);
         for (Map.Entry<String, String> e : files.entrySet()) {
@@ -114,6 +116,20 @@ public final class PacketShimGenerator {
             Files.writeString(p, e.getValue(), StandardCharsets.UTF_8);
         }
         System.out.println("[shimgen] packet schema: " + g.schema.packets().size() + " packets -> generated files: " + files.size() + ", erased library types: " + g.erased);
+    }
+
+    /** 명세 폴더의 {@code ref} 줄 클래스 이름(점 구분, 안쪽은 '$'). */
+    static Set<String> specRefs(Path specDir) throws IOException {
+        Set<String> out = new java.util.TreeSet<>();
+        if (!Files.isDirectory(specDir)) return out;
+        try (Stream<Path> st = Files.list(specDir)) {
+            for (Path f : st.filter(x -> x.getFileName().toString().endsWith(".spec")).sorted().toList()) {
+                for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
+                    if (line.startsWith("ref ")) out.add(line.substring(4).strip().split("\\s+")[0]);
+                }
+            }
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ 덧붙임

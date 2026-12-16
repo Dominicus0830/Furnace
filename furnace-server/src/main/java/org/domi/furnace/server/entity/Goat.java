@@ -153,6 +153,10 @@ public class Goat extends Animal {
         entityData.set(DATA_HAS_RIGHT_HORN, tag.getBoolean("HasRightHorn"));
     }
 
+    public void setLeftHorn(boolean v) { entityData.set(DATA_HAS_LEFT_HORN, v); }
+
+    public void setRightHorn(boolean v) { entityData.set(DATA_HAS_RIGHT_HORN, v); }
+
     public boolean hasLeftHorn() { return (Boolean) entityData.get(DATA_HAS_LEFT_HORN); }
 
     public boolean hasRightHorn() { return (Boolean) entityData.get(DATA_HAS_RIGHT_HORN); }

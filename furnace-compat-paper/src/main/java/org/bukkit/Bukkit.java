@@ -85,6 +85,16 @@ public final class Bukkit {
     @Deprecated
     public static OfflinePlayer getOfflinePlayer(String name) { return s().getOfflinePlayer(name); }
 
+    public static OfflinePlayer getOfflinePlayerIfCached(String name) { return s().getOfflinePlayerIfCached(name); }
+
+    public static UUID getPlayerUniqueId(String playerName) { return s().getPlayerUniqueId(playerName); }
+
+    public static List<Player> matchPlayer(String name) { return s().matchPlayer(name); }
+
+    public static boolean isTickingWorlds() { return s().isTickingWorlds(); }
+
+    public static org.bukkit.Warning.WarningState getWarningState() { return s().getWarningState(); }
+
     public static OfflinePlayer[] getOfflinePlayers() { return s().getOfflinePlayers(); }
 
     public static java.util.Set<OfflinePlayer> getOperators() { return s().getOperators(); }

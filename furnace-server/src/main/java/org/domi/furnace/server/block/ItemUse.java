@@ -916,7 +916,7 @@ public final class ItemUse {
                 return InteractionResult.PASS;
             }
             level.playSound(player, fire, "minecraft:item.flintandsteel.use", "blocks", 1.0F, level.random().nextFloat() * 0.4F + 0.8F);
-            level.setBlock(fire, BaseFireBlock.getState(level, fire), 11);
+            placeFire(player, () -> level.setBlock(fire, BaseFireBlock.getState(level, fire), 11));
             level.gameEvent("minecraft:block_place", pos, player, -1);
             player.trigger("minecraft:placed_block", fire, stack);
             BlockBreaking.hurtAndBreak(level, player, hand, stack, 1);
@@ -927,6 +927,19 @@ public final class ItemUse {
         level.gameEvent("minecraft:block_change", pos, player, -1);
         BlockBreaking.hurtAndBreak(level, player, hand, stack, 1);
         return InteractionResult.sidedSuccess(false);
+    }
+
+    /** 불을 놓는 동안 놓는 플레이어를 PortalShape.PLACER 에 둔다(불 놓기로 지옥문이 생길 때 PortalCreateEvent 의 entity). */
+    private static void placeFire(BlockActor player, Runnable place) {
+        Object who = player instanceof PlayerActor pa ? pa.player() : null;
+        Object before = org.domi.furnace.server.block.types.PortalShape.PLACER.get();
+        org.domi.furnace.server.block.types.PortalShape.PLACER.set(who);
+        try {
+            place.run();
+        } finally {
+            if (before == null) org.domi.furnace.server.block.types.PortalShape.PLACER.remove();
+            else org.domi.furnace.server.block.types.PortalShape.PLACER.set(before);
+        }
     }
 
     /** FireChargeItem.useOn: 부싯돌과 같지만 소리는 모두에게, 하나 쓴다(크리에이티브는 useItemOn 이 되돌린다). */
@@ -944,7 +957,8 @@ public final class ItemUse {
             }
             if (BaseFireBlock.canBePlacedAt(level, pos, player.direction())) {
                 fireChargeSound(level, pos);
-                level.setBlockAndUpdate(pos, BaseFireBlock.getState(level, pos));
+                final Pos firePos = pos;
+                placeFire(player, () -> level.setBlockAndUpdate(firePos, BaseFireBlock.getState(level, firePos)));
                 level.gameEvent("minecraft:block_place", pos, player, -1);
                 done = true;
             }

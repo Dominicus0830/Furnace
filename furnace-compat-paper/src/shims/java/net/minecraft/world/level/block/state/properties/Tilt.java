@@ -9,4 +9,7 @@ enum Tilt {
 
     @Override
     public String getSerializedName() { return name; }
+
+    /** 바닐라 causesVibration: NONE·PARTIAL·FULL 은 진동을 낸다, UNSTABLE 만 안 낸다(바닐라 1.21.1 정적 초기화 인자). */
+    public boolean causesVibration() { return this != UNSTABLE; }
 }

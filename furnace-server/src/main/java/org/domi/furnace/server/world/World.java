@@ -904,6 +904,29 @@ public final class World {
         }
     }
 
+    /**
+     * 바닐라 {@code ChunkSerializer#write} 대응(NMS shim — Dynmap 류가 로드된 청크를 NBT 로 읽는다): 지금 로드된 그 청크를 디스크에 쓰는 꼴 그대로 직렬화한 NBT.
+     * 그 청크를 가진 region 스레드에서만 부른다(호출 쪽이 소유 검사). 저장소가 Anvil 이 아니면 null.
+     */
+    public NbtCompound serializeLoadedChunk(ChunkColumn col, int chunkX, int chunkZ) {
+        if (worldSource instanceof AnvilWorldSource anvil) return anvil.codec().toNbt(col, chunkX, chunkZ);
+        return fallbackCodec().toNbt(col, chunkX, chunkZ);
+    }
+
+    private volatile org.domi.furnace.server.world.anvil.AnvilChunkCodec fallbackCodec;
+
+    /** 디스크 저장소가 없는 월드(메모리 월드·시험)용 코덱: 바이옴 이름 표 없이 기본 바이옴 번호 0 으로 쓴다. */
+    private org.domi.furnace.server.world.anvil.AnvilChunkCodec fallbackCodec() {
+        var c = fallbackCodec;
+        if (c == null) {
+            var t = dimensionType();
+            c = new org.domi.furnace.server.world.anvil.AnvilChunkCodec(BlockRegistry.load("blocks/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt"),
+                    null, null, 0, t.minY(), (t.maxY() - t.minY()) >> 4);
+            fallbackCodec = c;
+        }
+        return c;
+    }
+
     /** {@link #readStoredAsync} 의 저장소 종류: region/·poi/·entities/ (바닐라 RegionFileType 차례). */
     public static final int STORED_CHUNK = 0, STORED_POI = 1, STORED_ENTITIES = 2;
 
