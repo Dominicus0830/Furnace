@@ -9,7 +9,8 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
     private final int size;
     private final int minIndirect;
     private final int maxIndirect;
-    private final int directBits;
+    // 직접 저장 비트 수. 값이 안 들어가면 늘린다(시작 뒤 늦게 붙은 바이옴 번호 — RegistrySet 늦은 꼬리).
+    private int directBits;
     private int bits;
     private int[] palette;
     private int paletteSize;
@@ -77,6 +78,9 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
             initIndirect(Math.max(needed, minIndirect));
             for (int i = 0; i < size; i++) storage.set(i, idFor(src[offset + i]));
         } else {
+            int max = 0;
+            for (int i = 0; i < size; i++) max |= src[offset + i];
+            fitDirect(max);
             initDirect();
             for (int i = 0; i < size; i++) storage.set(i, src[offset + i]);
         }
@@ -128,6 +132,9 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
             paletteSize = n;
             for (int i = 0; i < size; i++) storage.set(i, cell[i]);
         } else {
+            int max = 0;
+            for (int j = 0; j < n; j++) max |= dv[j];
+            fitDirect(max);
             initDirect();
             for (int i = 0; i < size; i++) storage.set(i, dv[cell[i]]);
         }
@@ -166,7 +173,10 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
     }
 
     private int idFor(int value) {
-        if (palette == null) return value;
+        if (palette == null) {
+            if ((value >>> bits) != 0) widenDirect(value);
+            return value;
+        }
         if (lookupKeys == null) {
             for (int i = 0; i < paletteSize; i++) {
                 if (palette[i] == value) return i;
@@ -200,9 +210,28 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         for (int i = 0; i < size; i++) storage.set(i, old.get(i));
     }
 
+    /** 직접 저장 비트 수를 value(여러 값의 OR 도 된다)가 들어가게 늘린다. 음수 값은 그대로 둔다(BitStorage 가 거른다). */
+    private void fitDirect(int value) {
+        int need = 32 - Integer.numberOfLeadingZeros(value);
+        if (value > 0 && need > directBits) directBits = need;
+    }
+
+    /** 직접 저장 중 값이 안 들어가면 비트를 늘려 옮겨 담는다. */
+    private void widenDirect(int value) {
+        int oldDirect = directBits;
+        fitDirect(value);
+        if (directBits == oldDirect) return;
+        BitStorage old = storage;
+        initDirect();
+        for (int i = 0; i < size; i++) storage.set(i, old.get(i));
+    }
+
     private void growToDirect() {
         int[] oldPalette = palette;
         BitStorage old = storage;
+        int max = 0;
+        for (int i = 0; i < paletteSize; i++) max |= oldPalette[i];
+        fitDirect(max);
         initDirect();
         for (int i = 0; i < size; i++) storage.set(i, oldPalette[old.get(i)]);
     }

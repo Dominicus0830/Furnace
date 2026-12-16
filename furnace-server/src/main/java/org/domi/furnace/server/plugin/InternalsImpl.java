@@ -295,6 +295,11 @@ public final class InternalsImpl implements Internals {
 
     private final ChatInternalsImpl chat;
 
+    private final RegistryInternalsImpl registries = new RegistryInternalsImpl(this::hostRef);
+
+    @Override
+    public org.domi.furnace.api.internal.RegistryInternals registries() { return registries; }
+
     @Override
     public ChatInternalsImpl chat() { return chat; }
 
