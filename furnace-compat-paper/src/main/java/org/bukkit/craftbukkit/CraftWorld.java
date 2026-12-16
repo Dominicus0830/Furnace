@@ -457,17 +457,60 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     // ---- 습격(Paper CraftWorld#getRaid·getRaids·locateNearestRaid) — 습격은 region 이 들고 있어 소유 스레드로 넘겨 기다린다(최대 10초)
 
-    private static <T> T awaitRaids(java.util.concurrent.CompletableFuture<T> f) {
+    private static <T> T awaitRaids(java.util.concurrent.CompletableFuture<T> f) { return awaitFor(f, 10); }
+
+    private static <T> T awaitFor(java.util.concurrent.CompletableFuture<T> f, int seconds) {
         try {
-            return f.isDone() ? f.join() : f.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            return f.isDone() ? f.join() : f.get(seconds, java.util.concurrent.TimeUnit.SECONDS);
         } catch (java.util.concurrent.ExecutionException | java.util.concurrent.CompletionException e) {
             throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
         } catch (java.util.concurrent.TimeoutException e) {
-            throw new IllegalStateException("raid lookup did not finish in time", e);
+            throw new IllegalStateException("world lookup did not finish in time", e);
         }
+    }
+
+    // ---- 구조물(Paper CraftWorld#getStructures·hasStructureAt) — 소유 스레드에서 이미 올라와 있으면 곧바로, 아니면 청크를 불러 온 뒤 읽는다(최대 60초)
+
+    private java.util.List<org.domi.furnace.api.world.StructureStartInfo> structureStartsAt(int x, int z) {
+        try {
+            var now = handle.structureStartsNow(x, z);
+            if (now.isPresent()) return now.get();
+        } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException notOwner) {
+            // 다른 스레드: 아래에서 소유 스레드로 넘긴다
+        }
+        return awaitFor(handle.structureStarts(x, z), 60);
+    }
+
+    private java.util.List<org.bukkit.generator.structure.GeneratedStructure> generatedStructures(int x, int z, java.util.function.Predicate<org.domi.furnace.api.world.StructureStartInfo> keep) {
+        java.util.List<org.bukkit.generator.structure.GeneratedStructure> out = new java.util.ArrayList<>();
+        for (var info : structureStartsAt(x, z)) {
+            if (keep.test(info)) out.add(new org.bukkit.craftbukkit.generator.structure.CraftGeneratedStructure(handle.dimension(), info));
+        }
+        return out;
+    }
+
+    @Override
+    public java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(int x, int z) { return generatedStructures(x, z, i -> true); }
+
+    @Override
+    public java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(int x, int z, org.bukkit.generator.structure.Structure structure) {
+        com.google.common.base.Preconditions.checkArgument(structure != null, "Structure cannot be null");
+        String key = structure.getKey().toString();
+        return generatedStructures(x, z, i -> i.structure().equals(key));
+    }
+
+    @Override
+    public boolean hasStructureAt(io.papermc.paper.math.Position position, org.bukkit.generator.structure.Structure structure) {
+        int bx = position.blockX(), by = position.blockY(), bz = position.blockZ();
+        String key = structure.getKey().toString();
+        for (var info : structureStartsAt(bx >> 4, bz >> 4)) {
+            if (!info.structure().equals(key)) continue;   // 바닐라 structureHasPieceAt: 조각 하나라도 칸을 담으면(전체 상자는 보지 않는다)
+            for (var piece : info.pieces()) if (piece.contains(bx, by, bz)) return true;
+        }
+        return false;
     }
 
     @Override

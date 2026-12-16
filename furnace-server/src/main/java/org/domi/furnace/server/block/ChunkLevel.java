@@ -306,6 +306,50 @@ public abstract class ChunkLevel implements BlockLevel {
         }, cx, cz);
     }
 
+    /**
+     * StructureManager.startsForStructure(chunkPos, 전부): 그 청크가 참조하는 시작점 전체(조각 포함, 참조 순서). 그 청크나 시작 청크가 이 레벨에서
+     * 로드돼 있지 않으면 null(바닐라는 그 청크를 불러온다 — 부르는 쪽이 불러 온 뒤 다시 묻는다).
+     */
+    public java.util.List<org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref> structureStartsIn(int cx, int cz) {
+        ChunkColumn c = chunk(cx, cz);
+        if (c == null) return null;
+        java.util.List<org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref> out = new java.util.ArrayList<>();
+        for (var e : c.structures().references().entrySet()) {
+            for (long key : e.getValue()) {
+                ChunkColumn s = chunk((int) key, (int) (key >>> 32));
+                if (s == null) return null;
+                for (var r : s.structures().ownStarts()) if (r.id().equals(e.getKey())) out.add(r);
+            }
+        }
+        return out;
+    }
+
+    /** 그 청크의 참조(구조물 id → 시작 청크 ChunkPos.asLong, 참조 순서). 로드 안 됐으면 null. */
+    public java.util.Map<String, long[]> structureReferencesOf(int cx, int cz) {
+        ChunkColumn c = chunk(cx, cz);
+        return c == null ? null : c.structures().references();
+    }
+
+    /** 그 청크가 시작점인 것들(조각 포함). 로드 안 됐으면 null. */
+    public org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref[] structureOwnStartsOf(int cx, int cz) {
+        ChunkColumn c = chunk(cx, cz);
+        return c == null ? null : c.structures().ownStarts();
+    }
+
+    /** 그 청크가 시작점인 구조물의 BukkitValues 를 고친다(바뀌면 청크를 저장 대상으로). 그 시작점이 없으면 false. */
+    public boolean editStructureValues(int cx, int cz, String structureId, java.util.function.Consumer<org.domi.furnace.server.net.io.nbt.NbtCompound> edit) {
+        ChunkColumn c = chunk(cx, cz);
+        var tag = c == null ? null : c.structures().bukkitValuesOf(structureId);
+        if (tag == null) return false;
+        var before = tag.copy();
+        try {
+            edit.accept(tag);
+        } finally {
+            if (!org.domi.furnace.server.net.io.nbt.NbtTags.equal(tag, before)) markDirty(cx, cz);
+        }
+        return true;
+    }
+
     /** StructureManager.getStructureAt(pos, structure): 전체 상자에 pos 가 드는 첫 시작점(없으면 null). */
     public org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref structureAt(Pos pos, String structureId) {
         for (var r : structuresAt(pos)) if (r.id().equals(structureId) && r.isInside(pos.x(), pos.y(), pos.z())) return r;

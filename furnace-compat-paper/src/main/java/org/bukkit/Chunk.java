@@ -102,4 +102,9 @@ public interface Chunk {
         return (long) x & 0xffffffffL | ((long) z & 0xffffffffL) << 32;
     }
 
+
+    /** Gets all generated structures that intersect this chunk (Paper Chunk#getStructures). */
+    @org.jetbrains.annotations.NotNull java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures();
+
+    @org.jetbrains.annotations.NotNull java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(@org.jetbrains.annotations.NotNull org.bukkit.generator.structure.Structure structure);
 }
