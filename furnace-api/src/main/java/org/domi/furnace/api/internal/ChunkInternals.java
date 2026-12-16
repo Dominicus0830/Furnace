@@ -129,6 +129,31 @@ public interface ChunkInternals {
      */
     boolean setBlockNow(World world, int x, int y, int z, int stateId, int flags, int maxUpdateDepth);
 
+    /** {@link #blockCollisionsNow} 의 칸 하나 — 칸 좌표·상태 번호·월드 좌표로 옮긴 그 칸 충돌 모양의 상자들(6개씩, 겹치지 않는 꼴). false 를 돌려주면 멈춘다. */
+    @FunctionalInterface
+    interface BlockCollisionSink {
+        boolean accept(int x, int y, int z, int state, double[] boxes);
+    }
+
+    /**
+     * 상자(box = {minX, minY, minZ, maxX, maxY, maxZ})와 겹칠 수 있는 블록 충돌 모양 — 서버 엔티티 이동이 쓰는 같은 수집(바닐라 {@code BlockCollisions} 의 칸·차례·문맥:
+     * entity 가 있으면 그 엔티티 기준(비계·가루눈·액체 위 서기), null 이면 빈 문맥). 겹침 판정은 서버(바닐라) 것이라 부르는 쪽이 자기 기준으로 다시 거른다.
+     * 상자가 걸친 청크 가운데 불러오지 않은 것은 그 칸들을 건너뛰고 청크 좌표({@code ChunkPos.asLong} 꼴)를 unloaded 에 먼저 넘긴다(z 바깥·x 안쪽 차례).
+     * 상자 최소 구석 칸의 주인 스레드에서.
+     */
+    default void blockCollisionsNow(World world, org.domi.furnace.api.entity.Entity entity, double[] box, BlockCollisionSink sink,
+                                    java.util.function.LongConsumer unloaded) {
+        throw new UnsupportedOperationException("blockCollisionsNow");
+    }
+
+    /**
+     * 상자와 겹치는 엔티티 가운데 self 와 부딪히는 것 — 관전자 아님, self 가 null 이면 {@code canBeCollidedWith}, 아니면 {@code self.canCollideWith}(서버 getEntityCollisions 와
+     * 같은 조건·차례, 플레이어는 뒤). 상자는 넓히거나 좁히지 않는다(부르는 쪽이 정한다). self 는 빼고 센다. 상자 최소 구석 칸의 주인 스레드에서.
+     */
+    default List<org.domi.furnace.api.entity.Entity> entityCollidersNow(World world, org.domi.furnace.api.entity.Entity self, double[] box) {
+        throw new UnsupportedOperationException("entityCollidersNow");
+    }
+
     /**
      * Paper {@code Level.preventPoiUpdated}: 칸 (x, z) 의 주인 region 레벨에서 관심 지점(POI) 갱신을 끈 채 action 을 돌린다 — 그 안의 블록 쓰기
      * ({@link #setBlockNow}·{@link #destroyBlockNow}, 이웃·모양 갱신으로 이어진 쓰기 포함)는 바닐라 {@code onBlockStateChange} 만 건너뛰고 나머지는 그대로다.

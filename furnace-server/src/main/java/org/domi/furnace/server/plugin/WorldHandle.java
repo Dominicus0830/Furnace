@@ -800,6 +800,11 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return regions;
     }
 
+    /** 서버 엔티티·플레이어 → 플러그인 손잡이(ChunkInternals 충돌 다리용). */
+    Entity apiEntity(Object o) {
+        return o instanceof org.domi.furnace.server.entity.Player p ? host.player(p) : EntityHandle.of(host, (org.domi.furnace.server.entity.Entity) o);
+    }
+
     @Override
     public List<Entity> entitiesInBoxNow(org.domi.furnace.api.world.Aabb box) {
         if (!Double.isFinite(box.minX() + box.minY() + box.minZ() + box.maxX() + box.maxY() + box.maxZ())) return List.of();

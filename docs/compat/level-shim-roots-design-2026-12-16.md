@@ -100,10 +100,20 @@ Paper 바이트코드에서 각 칸을 읽고 쓰는 곳 전부(`FieldUse` 훑�
 ### 4.2 CollisionUtil (뿌리 18위, 클래스 없음, 몫 25 + 따라 풀리는 것)
 - Paper 바깥 호출 22개 멤버. 대부분 **순수 수학**(`isEmpty(AABB)`·`voxelShapeIntersect*`·`collideX/Y/Z`·`performCollisions`·`expand/cutUpwards`·`joinOptimized`…)이고,
   레벨을 읽는 것은 `getCollisions`·`getCollisionsForBlocksOrWorldBorder`·`getEntityHardCollisions`·`isCollidingWithBorder` 넷이다.
-- 설계: 손 클래스 `ca.spottedleaf.moonrise.patches.collisions.CollisionUtil`(호환 계층 `src/main`). 순수 수학은 Paper 몸통을 그대로 옮긴다(12-05 완화 범위 — Furnace 이름, 바이트코드 기준).
-  Paper 몸통이 moonrise 가 `VoxelShape` 에 더한 메서드(`moonrise$…`)를 쓰는 곳은 바닐라 `Shapes`/`VoxelShape` 공개 메서드로 같은 값을 낸다(Paper 의 최적화 갈래는 결과가 같다).
-  레벨을 읽는 넷은 shim `Level#getBlockCollisions`·`getWorldBorder`·`getEntityCollisions`(서버 충돌 수집 `ChunkInternals.collisionBoxes`)로 번역한다.
-- 시험: 순수 수학은 Paper jar 정답과 바로 대조(같은 입력 표), 레벨 넷은 서버 `Entity.move` 결과와 같은 이동량.
+- 구현(3차): 손 클래스 `ca.spottedleaf.moonrise.patches.collisions.CollisionUtil`(호환 계층 `src/main`). 상자 수학(`isEmpty`·`voxelShapeIntersect`·`collideX/Y/Z(AABB)`·
+  `offset/expand/cut*`·`perform*Collisions`·`isCollidingWithBorder`·`getBoxForChunk`)은 Paper 몸통을 바이트코드대로 옮겼다(12-05 완화 범위).
+  `collideX/Y/Z(VoxelShape)` 는 바닐라 `VoxelShape#collide`(격자, `NmsShapes.Collide`), `voxelShapeIntersectNoEmpty` 는 격자 `getCoords`·`DiscreteVoxelShape#isFull` 로 같은 값.
+- 레벨 읽기: 서버 다리 `ChunkInternals.blockCollisionsNow`(서버 `scanCollisions` — 바닐라 BlockCollisions 와 같은 칸·문맥, 칸마다 옮긴 상자와 상태 번호)와
+  `entityCollidersNow`(서버 `entityColliders` — 바닐라 getEntityCollisions 와 같은 조건, 엔티티 손잡이). 블록은 한 상자면 aabbs, 여러 상자면 바닐라 격자 VoxelShape(voxels)에 싣고,
+  술어는 겹치는 블록에만 묻는다(Paper 순서). 불러오지 않은 청크는 Paper 와 같은 범위(1e-7 넓힘 ±1, 높이가 월드 밖이면 보지 않음)로 알려 와
+  COLLIDE_WITH_UNLOADED_CHUNKS 면 청크 기둥 상자, LOAD_CHUNKS 면 그 자리에서 불러올 수 없어 `UnsupportedNmsCall`(거짓 결과 대신 거절).
+  보더는 shim `WorldBorder#getCollisionShape`(바닐라 join(무한 상자, 보더 상자, ONLY_FIRST))·`isInsideCloseToBorder`(바닐라 식).
+- 시험: `CollisionUtilMathTest`(상자 수학 4개), `CollisionUtilShellTest`(전체 껍데기 — 모양 14종을 흩어 놓은 8×4×8 칸과 보트에서 무작위 4,000번:
+  처음 겹치지 않은 상자의 이동은 서버 `Entity.collideBoundingBox` 와 비트까지 같고, CHECK_ONLY 는 서버 `noCollision` 의 반대와 같다, 보트 상자·술어·보더).
+- **Paper ≠ 바닐라(그대로 둠)**: 처음부터 겹친 상자가 움직일 때 바닐라는 겹친 모양의 격자 칸 경계에서 막고(울타리 기둥 안 0.5 등), Paper 는 한 상자 모양을 상자 수학으로 다뤄
+  겹친 상자를 막지 않는다. 플러그인이 부르는 것은 Paper 의 이 클래스이므로 Paper 쪽을 따른다(서버 자체 이동은 바닐라). 엔티티 상자도 Paper 는 1e-7 좁혀(바닐라는 넓혀) 찾는다.
+- 결과: 던지는 메서드 8,311 → 8,282(−29). 따라 풀릴 줄 알았던 바깥 호출처는 다음 막힘으로 넘어갔다 — `Entity.collisionLoadChunks`(Paper 필드, 9개 —
+  감싸개 손 shim 인스턴스 필드라 연결 줄이 있어야 함, 엔티티 갈래), `CollisionVoxelShape`(4)·`ChunkSystemEntity`(3) 클래스, `LazyEntityCollisionContext`(2, 폭발만), `Entity.blocksBuilding`(2).
 
 ### 4.3 나머지 moonrise(청크 체계 내부 — `NewChunkHolder`·`ChunkTaskScheduler`·`RegionizedPlayerChunkLoader`·`SWMRNibbleArray`·목록 자료형)
 - 표본 100개 조사(PR 907)에서 이것을 부르는 플러그인은 0개, Chunksmith·Terra 처럼 부르는 것은 Paper 에서도 다르게 돈다. 서버 구조와 가장 달라 몫당 비용이 가장 크다.
