@@ -1363,6 +1363,21 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         });
     }
 
+    @Override
+    public CompletableFuture<Boolean> openSignEditor(BlockPos pos, boolean front, java.util.UUID player) {
+        java.util.Objects.requireNonNull(player, "player");
+        return atBlockEntity(pos, false, (level, be) -> {
+            if (!(be instanceof org.domi.furnace.server.block.entity.SignBlockEntity sign)) return false;
+            for (var p : host.core().players()) {
+                if (player.equals(p.uuid()) && !p.isDisconnected() && world.dimension().equals(p.dimension())) {
+                    org.domi.furnace.server.block.types.SignBlock.openTextEdit(new org.domi.furnace.server.block.PlayerActor(p), sign, front);
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
     /** 블록 엔티티 영속 데이터만 고친다(Paper: 살아 있는 블록 엔티티 PDC). 바뀌지 않았으면 바뀜 표시도 하지 않는다. */
     private static void editBukkitValues(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.entity.BlockEntity be,
                                          java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {

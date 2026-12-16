@@ -567,6 +567,14 @@ public interface World {
         throw new UnsupportedOperationException("editBlockEntityPersistentData");
     }
 
+    /**
+     * 그 칸 표지판의 글 편집 화면을 그 플레이어에게 연다(Paper Player.openSign). 편집을 허락할 사람으로 그 플레이어를 적고
+     * 블록 갱신 + open_sign_editor 를 보낸다. 칸을 가진 region 스레드에서 돈다. 표지판이 없거나 로드되지 않았거나 플레이어가 접속 중이 아니면 false.
+     */
+    default CompletableFuture<Boolean> openSignEditor(BlockPos pos, boolean front, java.util.UUID player) {
+        throw new UnsupportedOperationException("openSignEditor");
+    }
+
     /** patch 를 합친다(/data merge block). 바뀌었으면 true. */
     default CompletableFuture<Boolean> mergeBlockEntityNbt(BlockPos pos, NbtCompound patch) {
         NbtCompound p = patch.copy();
