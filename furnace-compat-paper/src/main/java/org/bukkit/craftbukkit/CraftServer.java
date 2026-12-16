@@ -1457,48 +1457,7 @@ public final class CraftServer implements Server {
     }
 
     @Override
-    public java.util.Iterator<org.bukkit.inventory.Recipe> recipeIterator() {
-        var registry = recipes();
-        java.util.Iterator<String> keys = new ArrayList<>(registry.keys()).iterator();
-        return new java.util.Iterator<>() {
-            private org.bukkit.inventory.Recipe next;
-            private String last;
-            private String lastKey;
-
-            private void advance() {
-                while (next == null && keys.hasNext()) {
-                    String k = keys.next();
-                    var r = registry.get(k);
-                    if (r.isEmpty()) continue;
-                    next = org.domi.furnace.compat.paper.CompatRecipes.toBukkit(k, r.get());
-                    lastKey = next == null ? lastKey : k;
-                }
-            }
-
-            @Override
-            public boolean hasNext() {
-                advance();
-                return next != null;
-            }
-
-            @Override
-            public org.bukkit.inventory.Recipe next() {
-                advance();
-                if (next == null) throw new java.util.NoSuchElementException();
-                org.bukkit.inventory.Recipe out = next;
-                next = null;
-                last = lastKey;
-                return out;
-            }
-
-            @Override
-            public void remove() {
-                if (last == null) throw new IllegalStateException();
-                registry.remove(last);
-                last = null;
-            }
-        };
-    }
+    public java.util.Iterator<org.bukkit.inventory.Recipe> recipeIterator() { return new org.bukkit.craftbukkit.inventory.RecipeIterator(); }
 
     @Override
     public void clearRecipes() { recipes().clear(); }
