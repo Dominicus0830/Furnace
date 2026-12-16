@@ -413,6 +413,50 @@ public final class CraftServer implements Server {
         return getOfflinePlayer(offline, name);
     }
 
+    /** Paper: 접속자면 그 플레이어(일시 캐시 항목은 버림), 아니면 프로필 캐시에 있을 때만. */
+    @Override
+    public org.bukkit.OfflinePlayer getOfflinePlayerIfCached(String name) {
+        com.google.common.base.Preconditions.checkArgument(name != null, "Name cannot be null");
+        com.google.common.base.Preconditions.checkArgument(!name.isEmpty(), "Name cannot be empty");
+        Player online = getPlayerExact(name);
+        if (online != null) return online;
+        var known = f().offlinePlayerCached(name);
+        return known == null ? null : getOfflinePlayer(known.uniqueId(), known.name());
+    }
+
+    /** Paper: 접속자 → (프록시 온라인 모드면 프로필 캐시, 아니면 "OfflinePlayer:이름" 의 오프라인 UUID). */
+    @Override
+    public UUID getPlayerUniqueId(String playerName) {
+        Player online = org.bukkit.Bukkit.getPlayerExact(playerName);
+        if (online != null) return online.getUniqueId();
+        if (io.papermc.paper.configuration.GlobalConfiguration.get().proxies.isProxyOnlineMode()) {
+            var known = f().offlinePlayerCached(playerName);
+            return known == null ? null : known.uniqueId();
+        }
+        return UUID.nameUUIDFromBytes(("OfflinePlayer:" + playerName).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /** Paper: 이름이 정확히 같은(대소문자 무시) 접속자가 있으면 그 하나, 아니면 이름에 들어 있는(소문자 비교) 접속자 전부. */
+    @Override
+    public List<Player> matchPlayer(String partialName) {
+        com.google.common.base.Preconditions.checkArgument(partialName != null, "partialName cannot be null");
+        List<Player> matches = new java.util.ArrayList<>();
+        for (Player player : getOnlinePlayers()) {
+            String name = player.getName();
+            if (partialName.equalsIgnoreCase(name)) {
+                matches.clear();
+                matches.add(player);
+                break;
+            }
+            if (name.toLowerCase(Locale.ROOT).contains(partialName.toLowerCase(Locale.ROOT))) matches.add(player);
+        }
+        return matches;
+    }
+
+    /** Paper 는 틱 중 월드 목록을 훑는 동안만 참. Furnace 는 월드를 region 마다 따로 틱하므로 훑는 순간이 없어 늘 거짓. */
+    @Override
+    public boolean isTickingWorlds() { return false; }
+
     private org.bukkit.OfflinePlayer getOfflinePlayer(UUID id, String name) {
         Player online = getPlayer(id);
         return online != null ? online : new CraftOfflinePlayer(id, name);
