@@ -1440,6 +1440,30 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public void setShieldBlockingDelay(int ticks) { p.vitals().setShieldBlockingDelay(ticks); }
 
+    @Override
+    public int arrowCount() { return p.arrowCount(); }
+
+    @Override
+    public void setArrowCount(int count) { p.runOnOwnerOrNow(() -> p.setArrowCount(count)); }
+
+    @Override
+    public int removeArrowTime() { return p.removeArrowTime(); }
+
+    @Override
+    public void setRemoveArrowTime(int ticks) { p.runOnOwnerOrNow(() -> p.setRemoveArrowTime(ticks)); }
+
+    @Override
+    public int stingerCount() { return p.stingerCount(); }
+
+    @Override
+    public void setStingerCount(int count) { p.runOnOwnerOrNow(() -> p.setStingerCount(count)); }
+
+    @Override
+    public int removeStingerTime() { return p.removeStingerTime(); }
+
+    @Override
+    public void setRemoveStingerTime(int ticks) { p.runOnOwnerOrNow(() -> p.setRemoveStingerTime(ticks)); }
+
     /** 플레이어 피해는 소유 region 스레드에서(아니면 그 스레드로 넘긴다). 원인은 플레이어가 보는 범위에서 찾는다. */
     @Override
     public void hurt(String type, float amount, java.util.UUID attacker) {

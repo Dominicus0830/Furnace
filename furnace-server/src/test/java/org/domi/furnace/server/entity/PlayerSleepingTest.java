@@ -133,7 +133,7 @@ class PlayerSleepingTest {
         level.dayTime = 13000;
         int[] asked = {0};
         level.events = new org.domi.furnace.server.plugin.GameEvents() {
-            @Override public boolean playerBedEnter(Player p, String dimension, int x, int y, int z, int bedState) { asked[0]++; return false; }
+            @Override public int playerBedEnter(Player p, String dimension, int x, int y, int z, int bedState, int result) { asked[0]++; return BED_DENY; }
         };
         var p = player(level, 1.5, -60, 0.5);
         assertEquals(PlayerSleeping.Problem.OTHER_PROBLEM, PlayerSleeping.startSleepInBed(p, level, HEAD));
@@ -142,6 +142,34 @@ class PlayerSleepingTest {
         assertFalse(B.prop("occupied").is(level.getBlockState(HEAD)));
         // 리스폰 지점은 바닐라·CraftBukkit 처럼 이벤트 앞 단계(낮에 눌러도 정해지는 곳)에서 이미 정해진다 — 취소와 무관
         assertEquals(0, level.sleepListUpdates);
+    }
+
+    /** Paper CraftEventFactory.callPlayerBedEnterEvent: 못 자는 이유가 있어도 이벤트가 불리고(결과 번호가 간다), ALLOW 면 문제를 무시하고 잔다. DEFAULT 면 문제 그대로. */
+    @Test
+    void bedEnterEventSeesProblemsAndAllowOverrides() {
+        var level = new Lvl();
+        placeBed(level);
+        level.dayTime = 1000;   // 낮 → NOT_POSSIBLE_NOW(결과 2)
+        int[] seen = {-1};
+        int[] answer = {org.domi.furnace.server.plugin.GameEvents.BED_DEFAULT};
+        level.events = new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public int playerBedEnter(Player p, String dimension, int x, int y, int z, int bedState, int result) { seen[0] = result; return answer[0]; }
+        };
+        var p = player(level, 1.5, -60, 0.5);
+        assertEquals(PlayerSleeping.Problem.NOT_POSSIBLE_NOW, PlayerSleeping.startSleepInBed(p, level, HEAD));
+        assertEquals(2, seen[0]);
+        answer[0] = org.domi.furnace.server.plugin.GameEvents.BED_ALLOW;
+        assertNull(PlayerSleeping.startSleepInBed(p, level, HEAD));
+        assertTrue(p.isSleeping());
+        // 이미 자는 중이면 플러그인이 바꿀 수 없다 — 이벤트 없이 OTHER_PROBLEM
+        seen[0] = -1;
+        assertEquals(PlayerSleeping.Problem.OTHER_PROBLEM, PlayerSleeping.startSleepInBed(p, level, HEAD));
+        assertEquals(-1, seen[0]);
+        // 너무 멀 때도 불린다(결과 3)
+        var far = player(level, 5.0, -60, 0.5);
+        answer[0] = org.domi.furnace.server.plugin.GameEvents.BED_DEFAULT;
+        assertEquals(PlayerSleeping.Problem.TOO_FAR_AWAY, PlayerSleeping.startSleepInBed(far, level, HEAD));
+        assertEquals(3, seen[0]);
     }
 
     @Test

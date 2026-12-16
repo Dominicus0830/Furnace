@@ -58,6 +58,14 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
         return be;
     }
 
+    /** 사본: 월드를 다시 읽지 않고 이 스냅숏의 NBT 를 그대로 옮긴다. */
+    @Override
+    protected CraftBlockState copyTo(String dim, org.domi.furnace.api.world.BlockPos p) {
+        CraftBlockEntityState c = (CraftBlockEntityState) furnaceFresh(() -> super.copyTo(dim, p));
+        c.furnaceLoadNbt(getSnapshotNBT());
+        return c;
+    }
+
     /** 블록 엔티티 NBT 사본(바꾸면 update 때 싣는다). */
     protected final NbtCompound snapshotNbt() { return snapshot; }
 

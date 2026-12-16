@@ -21,6 +21,7 @@ public final class PlayerFishEvent extends PlayerEvent implements Cancellable {
     private final Entity caught;
     private final Entity hook;
     private final State state;
+    private final org.domi.furnace.api.entity.Hand hand;
     private int expToDrop;
     private boolean cancelled;
 
@@ -31,7 +32,12 @@ public final class PlayerFishEvent extends PlayerEvent implements Cancellable {
     public void setCancelled(boolean cancelled) { this.cancelled = cancelled; }
 
     public PlayerFishEvent(Player player, Entity caught, Entity hook, State state, int expToDrop) {
+        this(player, caught, hook, null, state, expToDrop);
+    }
+
+    public PlayerFishEvent(Player player, Entity caught, Entity hook, org.domi.furnace.api.entity.Hand hand, State state, int expToDrop) {
         super(player);
+        this.hand = hand;
         this.caught = caught;
         this.hook = hook;
         this.state = state;
@@ -45,6 +51,9 @@ public final class PlayerFishEvent extends PlayerEvent implements Cancellable {
     public Entity hook() { return hook; }
 
     public State state() { return state; }
+
+    /** 낚싯대를 든 손. Paper 처럼 FISHING·CAUGHT_ENTITY·CAUGHT_FISH·IN_GROUND·REEL_IN 에서만 있고 FAILED_ATTEMPT·BITE·LURED 에서는 null 이다. */
+    public org.domi.furnace.api.entity.Hand hand() { return hand; }
 
     /** CAUGHT_FISH 에서 떨어뜨릴 경험치(0 이면 구슬이 없다). */
     public int expToDrop() { return expToDrop; }

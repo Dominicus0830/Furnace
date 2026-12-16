@@ -39,16 +39,16 @@ class NmsLinkerTest {
                         public net.minecraft.world.level.chunk.ChunkSource getChunkSource() { return null; }
                         public long getSeed() { return 0; }
                         public ServerLevel getMinecraftWorld() { return this; }
-                        public net.minecraft.world.level.chunk.ProtoChunk getProtoChunkAt(net.minecraft.core.BlockPos p) { return null; }
+                        public net.minecraft.world.level.chunk.UpgradeData getProtoChunkAt(net.minecraft.core.BlockPos p) { return null; }
                         public long mixed(long a, double b, int c) { return 0; }
                         public static int staticCounter;
                         public int instanceCounter;
                     }
                     """,
-            "net.minecraft.world.level.chunk.ProtoChunk", """
+            "net.minecraft.world.level.chunk.UpgradeData", """
                     package net.minecraft.world.level.chunk;
-                    public class ProtoChunk {
-                        public ProtoChunk(int x, int z) {}
+                    public class UpgradeData {
+                        public UpgradeData(int x, int z) {}
                         public int getHeight() { return 0; }
                     }
                     """,
@@ -73,16 +73,16 @@ class NmsLinkerTest {
             package linky;
             import java.util.function.Supplier;
             import net.minecraft.server.level.ServerLevel;
-            import net.minecraft.world.level.chunk.ProtoChunk;
+            import net.minecraft.world.level.chunk.UpgradeData;
             public final class User {
                 public static String present() { return net.minecraft.server.MinecraftServer.getServer().getServerVersion(); }
                 public static Object missingMethod(ServerLevel l) { return l.getProtoChunkAt(null); }
                 public static long missingWide(ServerLevel l) { return l.mixed(1L, 2.0, 3) + 5; }
-                public static Object missingClassNew() { return new ProtoChunk(1, 2); }
+                public static Object missingClassNew() { return new UpgradeData(1, 2); }
                 public static Object missingCtor(boolean f) { return new net.minecraft.world.item.ItemStack(f ? "a" : "b"); }
-                public static boolean missingInstanceof(Object o) { return o instanceof ProtoChunk; }
-                public static Object missingCast(Object o) { return (ProtoChunk) o; }
-                public static Object missingLdc() { return ProtoChunk.class; }
+                public static boolean missingInstanceof(Object o) { return o instanceof UpgradeData; }
+                public static Object missingCast(Object o) { return (UpgradeData) o; }
+                public static Object missingLdc() { return UpgradeData.class; }
                 public static int missingStaticField() { return net.minecraft.server.MinecraftServer.tickCount; }
                 public static void missingPutStatic() { ServerLevel.staticCounter = 3; }
                 public static int missingField(ServerLevel l) { return l.instanceCounter; }
@@ -90,11 +90,11 @@ class NmsLinkerTest {
                 public static Object missingMethodRef(ServerLevel l) { Supplier<Object> s = () -> l.getProtoChunkAt(null); return s; }
                 public static Object missingUnboundRef() { java.util.function.Function<ServerLevel, Object> f = ServerLevel::getSeedBoxed; return f; }
                 public static Object presentStaticField() { return net.minecraft.world.item.ItemStack.EMPTY; }
-                public static Object[] missingArray() { return new ProtoChunk[3]; }
+                public static Object[] missingArray() { return new UpgradeData[3]; }
                 public static String untouched() { return "ok"; }
                 public static long detect(ServerLevel l) { try { return l.mixed(1L, 2.0, 3); } catch (NoSuchMethodError e) { return -1L; } }
                 public static long detectLinkage(ServerLevel l) { try { return l.instanceCounter; } catch (LinkageError e) { return -2L; } }
-                public static Object missingLambdaType() { java.util.function.Function<ProtoChunk, String> f = z -> "x"; return f; }
+                public static Object missingLambdaType() { java.util.function.Function<UpgradeData, String> f = z -> "x"; return f; }
             }
             """;
 
@@ -110,7 +110,7 @@ class NmsLinkerTest {
 
     private static final String SUB_MISSING = """
             package linky;
-            public class MyChunk extends net.minecraft.world.level.chunk.ProtoChunk {
+            public class MyChunk extends net.minecraft.world.level.chunk.UpgradeData {
                 public MyChunk() { super(0, 0); }
             }
             """;
@@ -267,7 +267,7 @@ class NmsLinkerTest {
         Class<?> c = user(true);
         Error chunk = trapped(c, "missingClassNew");
         assertInstanceOf(NoClassDefFoundError.class, chunk);
-        assertTrue(chunk.getMessage().contains("net.minecraft.world.level.chunk.ProtoChunk"), chunk.getMessage());
+        assertTrue(chunk.getMessage().contains("net.minecraft.world.level.chunk.UpgradeData"), chunk.getMessage());
         assertTrue(chunk.getMessage().contains("Grade C"), "청크 내부는 등급 C 이유를 단다: " + chunk.getMessage());
         // 있는 클래스의 없는 생성자 — 인자 계산 중 분기(미초기화 값이 프레임에 걸린다)가 있어도 검증을 통과한다
         Error ctor = trapped(c, "missingCtor", true);
@@ -320,7 +320,7 @@ class NmsLinkerTest {
         Class<?> missing = loader.loadClass("linky.MyChunk");
         assertEquals(Object.class, missing.getSuperclass(), "on Object when there is no parent shim");
         var e2 = assertThrows(java.lang.reflect.InvocationTargetException.class, () -> missing.getDeclaredConstructor().newInstance());
-        assertTrue(e2.getCause().getMessage().contains("ProtoChunk"), e2.getCause().getMessage());
+        assertTrue(e2.getCause().getMessage().contains("UpgradeData"), e2.getCause().getMessage());
     }
 
     @Test
@@ -398,7 +398,7 @@ class NmsLinkerTest {
     @Test
     void jarOwnClassesUnderNmsNamesAreNotJudged() throws Throwable {
         // 플러그인이 net.minecraft 이름 클래스를 스스로 싣고 있으면(드묾) 그 클래스는 플러그인 것이다 — 덫을 놓지 않는다
-        NmsClassTransformer t = new NmsClassTransformer("Linky", Set.of("net/minecraft/world/level/chunk/ProtoChunk"),
+        NmsClassTransformer t = new NmsClassTransformer("Linky", Set.of("net/minecraft/world/level/chunk/UpgradeData"),
                 NmsClassTransformer.Options.DEFAULT, NmsSymbols.RUNTIME);
         Class<?> c = new Loader(classes, t).loadClass("linky.User");
         assertThrows(NoClassDefFoundError.class, () -> call(c, "missingClassNew"), "덫이 아니라 JVM 의 링크 오류(이 시험 jar 에는 실제로 없다)");
@@ -410,19 +410,19 @@ class NmsLinkerTest {
         Path jar = JarCompiler.jar(tmp.resolve("report.jar"), "name: R\nversion: '1'\nmain: linky.User\n",
                 Map.of("linky.User", USER, "net.minecraft.server.level.ServerLevel", STUBS.get("net.minecraft.server.level.ServerLevel")
                                 .replace("public static int staticCounter;", "public static int staticCounter; " + SEED_STUB_PATCH),
-                        "net.minecraft.world.level.chunk.ProtoChunk", STUBS.get("net.minecraft.world.level.chunk.ProtoChunk"),
+                        "net.minecraft.world.level.chunk.UpgradeData", STUBS.get("net.minecraft.world.level.chunk.UpgradeData"),
                         "net.minecraft.world.item.ItemStack", STUBS.get("net.minecraft.world.item.ItemStack"),
                         "net.minecraft.server.MinecraftServer", STUBS.get("net.minecraft.server.MinecraftServer")),
                 Set.of("net.minecraft."));
         NmsCompatReport r = NmsCompatReport.scan("R", jar, NmsSymbols.RUNTIME);
         assertTrue(NmsCompatReport.NAMESPACE_ASSUMED.equals(r.namespace()), "매니페스트가 없으면 Spigot 가정: " + r.namespace());
-        assertTrue(r.missing().contains("net.minecraft.world.level.chunk.ProtoChunk"), r.missing().toString());
+        assertTrue(r.missing().contains("net.minecraft.world.level.chunk.UpgradeData"), r.missing().toString());
         assertTrue(r.missing().contains("net.minecraft.server.level.ServerLevel#getProtoChunkAt(1)"), r.missing().toString());
         assertTrue(r.missing().stream().noneMatch(m -> m.startsWith("net.minecraft.world.item.ItemStack#EMPTY")), "있는 것은 없음에 들지 않는다");
-        assertEquals(1, r.gradeC(), "ProtoChunk 하나가 등급 C");
+        assertEquals(1, r.gradeC(), "UpgradeData 하나가 등급 C");
         assertEquals(r.missing().size(), r.gradeC() + r.unknown());
         // compat gaps(T-233): 말투와 무관한 고정 이름으로 같은 구멍을 담는다
-        assertTrue(r.gaps().contains("class\tnet.minecraft.world.level.chunk.ProtoChunk"), r.gaps().toString());
+        assertTrue(r.gaps().contains("class\tnet.minecraft.world.level.chunk.UpgradeData"), r.gaps().toString());
         assertTrue(r.gaps().contains("method\tnet.minecraft.server.level.ServerLevel#getProtoChunkAt(BlockPos)"), r.gaps().toString());
         assertEquals(r.missing().size(), r.gaps().size());
         assertTrue(r.present() >= 3, "MinecraftServer·getServer·getServerVersion·ItemStack·EMPTY …: " + r.present());
@@ -437,7 +437,7 @@ class NmsLinkerTest {
         Path jar = JarCompiler.jar(tmp.resolve("gaps.jar"), "name: Linky\nversion: '1'\nmain: linky.User\n",
                 Map.of("linky.User", USER, "net.minecraft.server.level.ServerLevel", STUBS.get("net.minecraft.server.level.ServerLevel")
                                 .replace("public static int staticCounter;", "public static int staticCounter; " + SEED_STUB_PATCH),
-                        "net.minecraft.world.level.chunk.ProtoChunk", STUBS.get("net.minecraft.world.level.chunk.ProtoChunk"),
+                        "net.minecraft.world.level.chunk.UpgradeData", STUBS.get("net.minecraft.world.level.chunk.UpgradeData"),
                         "net.minecraft.world.item.ItemStack", STUBS.get("net.minecraft.world.item.ItemStack"),
                         "net.minecraft.server.MinecraftServer", STUBS.get("net.minecraft.server.MinecraftServer")),
                 Set.of("net.minecraft."));
@@ -478,7 +478,7 @@ class NmsLinkerTest {
         Path jar = JarCompiler.jar(tmp.resolve("inherit.jar"), "name: I\nversion: '1'\nmain: linky.MyEntity\n",
                 Map.of("linky.MyEntity", SUB, "linky.MyLevel", SUB_INHERITABLE,
                         "net.minecraft.server.level.ServerLevel", STUBS.get("net.minecraft.server.level.ServerLevel"),
-                        "net.minecraft.world.level.chunk.ProtoChunk", STUBS.get("net.minecraft.world.level.chunk.ProtoChunk")),
+                        "net.minecraft.world.level.chunk.UpgradeData", STUBS.get("net.minecraft.world.level.chunk.UpgradeData")),
                 Set.of("net.minecraft."));
         NmsCompatReport r = NmsCompatReport.scan("I", jar, NmsSymbols.RUNTIME);
         assertTrue(r.missing().contains("extends linky.MyEntity -> net.minecraft.world.entity.LivingEntity"), r.missing().toString());
@@ -553,16 +553,16 @@ class NmsLinkerTest {
 
     @Test
     void unusedAdapterClassesAreNotCountedInTheReport() throws IOException {
-        String body = "{ public static Object f() { return new net.minecraft.world.level.chunk.ProtoChunk(0, 0); } }";
+        String body = "{ public static Object f() { return new net.minecraft.world.level.chunk.UpgradeData(0, 0); } }";
         Path jar = JarCompiler.jar(tmp.resolve("adapters.jar"), "name: A\nversion: '1'\nmain: ada.Main\n",
                 Map.of("ada.Main", "package ada; public class Main {}",
                         "ada.nms.v1_21_R1.Gap", "package ada.nms.v1_21_R1; public class Gap " + body,
                         "ada.nms.v1_21_R1_mojang.Ok", "package ada.nms.v1_21_R1_mojang; public class Ok { public static Object f() { return net.minecraft.world.item.ItemStack.EMPTY; } }",
-                        "net.minecraft.world.level.chunk.ProtoChunk", STUBS.get("net.minecraft.world.level.chunk.ProtoChunk"),
+                        "net.minecraft.world.level.chunk.UpgradeData", STUBS.get("net.minecraft.world.level.chunk.UpgradeData"),
                         "net.minecraft.world.item.ItemStack", STUBS.get("net.minecraft.world.item.ItemStack")),
                 Set.of("net.minecraft."));
         NmsCompatReport r = NmsCompatReport.scan("A", jar, NmsSymbols.RUNTIME);
-        assertEquals(List.of(), r.missing(), "Spigot 이름 짝 어댑터의 ProtoChunk 는 이 서버에서 안 탄다");
+        assertEquals(List.of(), r.missing(), "Spigot 이름 짝 어댑터의 UpgradeData 는 이 서버에서 안 탄다");
         assertEquals(1, r.otherVersionClasses());
         assertTrue(r.present() >= 1, "_mojang 어댑터는 센다: " + r.present());
     }

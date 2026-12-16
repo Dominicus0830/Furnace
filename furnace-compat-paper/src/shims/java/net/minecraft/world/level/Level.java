@@ -237,6 +237,11 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
      */
     public net.minecraft.world.entity.Entity getEntity(int id) { return null; }   // 서버 월드(ServerLevel)가 재정의한다
 
+    /** Paper: 이 월드의 엔티티 찾기(Paper 는 추상, 바닐라는 보호). Furnace 의 레벨은 서버 월드(ServerLevel)뿐이라 그쪽이 재정의한다. */
+    public net.minecraft.world.level.entity.LevelEntityGetter<net.minecraft.world.entity.Entity> getEntities() {
+        throw new UnsupportedOperationException("Level#getEntities: only a ServerLevel has an entity lookup");
+    }
+
     // ------------------------------------------------------------------ 높이·청크(N2a)
 
     @Override
