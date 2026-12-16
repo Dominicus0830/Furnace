@@ -186,6 +186,38 @@ public final class CraftServer implements Server {
     }
 
     @Override
+    public void savePlayers() { f().saveOnlinePlayers().join(); }
+
+    @Override
+    public boolean unloadWorld(String name, boolean save) { return unloadWorld(getWorld(name), save); }
+
+    /**
+     * Paper unloadWorld: 월드가 없거나 오버월드이거나 플레이어가 있거나 WorldUnloadEvent 가 취소되면 false. Furnace 는 기본 세 차원(오버월드·네더·엔드)을 내리지 않는다
+     * (Paper 는 네더·엔드는 내린다) — 거절하면 false. 동기로 기다린다(전역 스레드에서 불러도 된다).
+     */
+    @Override
+    public boolean unloadWorld(World world, boolean save) {
+        if (world == null) return false;
+        try {
+            return f().unloadWorldNow(((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle(), save);
+        } catch (IllegalArgumentException | UnsupportedOperationException notUnloadable) {   // 기본 차원이거나 다중 월드가 꺼져 있다(올린 추가 월드가 없다)
+            return false;
+        }
+    }
+
+    @Override
+    public org.bukkit.WorldBorder createWorldBorder() {
+        return new org.bukkit.craftbukkit.CraftWorldBorder(new net.minecraft.world.level.border.WorldBorder());
+    }
+
+    @Override
+    public org.bukkit.block.data.BlockData createBlockData(org.bukkit.Material material, java.util.function.Consumer<? super org.bukkit.block.data.BlockData> consumer) {
+        org.bukkit.block.data.BlockData data = createBlockData(material);
+        if (consumer != null) consumer.accept(data);
+        return data;
+    }
+
+    @Override
     public java.util.Iterator<org.bukkit.boss.KeyedBossBar> getBossBars() {
         java.util.List<org.bukkit.boss.KeyedBossBar> out = new java.util.ArrayList<>();
         for (var entry : f().serverBossBars().all()) out.add(new org.bukkit.craftbukkit.boss.CraftKeyedBossBar(entry));

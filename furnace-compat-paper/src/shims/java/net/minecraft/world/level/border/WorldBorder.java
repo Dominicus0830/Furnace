@@ -10,13 +10,24 @@ import net.minecraft.core.BlockPos;
 class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
 
     private final org.domi.furnace.api.world.World world;
+    /** 월드에 묶이지 않은 경계(바닐라 new WorldBorder() — Bukkit createWorldBorder)면 서버가 만든 독립 경계 객체, 월드 경계면 null. */
+    private final Object standalone;
 
     /** 호환 모듈 전용 — 그 월드의 경계. */
-    public WorldBorder(org.domi.furnace.api.world.World world) { this.world = world; }
+    public WorldBorder(org.domi.furnace.api.world.World world) {
+        this.world = world;
+        this.standalone = null;
+    }
 
-    /** 이식 다리 짝 열쇠: 이 경계를 가진 월드(서버 PortKinds.value 가 그 월드의 경계를 찾는다). */
+    /** 바닐라 {@code new WorldBorder()}: 월드에 묶이지 않은 가상 경계(틱·이벤트 없음, Bukkit Server#createWorldBorder). */
+    public WorldBorder() {
+        this.world = null;
+        this.standalone = org.domi.furnace.compat.nms.NmsChunks.bridge().newStandaloneBorder();
+    }
+
+    /** 이식 다리 짝 열쇠: 이 경계를 가진 월드, 독립 경계면 그 객체(서버 PortKinds.value 가 그 서버 클래스를 그대로 쓴다). */
     @Override
-    public Object furnacePortKey() { return world; }
+    public Object furnacePortKey() { return standalone != null ? standalone : world; }
 
     public boolean isWithinBounds(BlockPos pos) { return isWithinBounds((double) pos.getX(), (double) pos.getZ()); }
 
@@ -51,7 +62,7 @@ class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
     public int getAbsoluteMaxSize() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getAbsoluteMaxSize(this); }
 
     /** 상태 색(열거)은 아직 이식 줄 반환 kind 가 없어 스냅샷의 상태 번호로(13). */
-    public BorderStatus getStatus() { return BorderStatus.values()[(int) org.domi.furnace.compat.nms.NmsChunks.bridge().borderSnapshot(world)[13]]; }
+    public BorderStatus getStatus() { return BorderStatus.values()[(int) (standalone != null ? org.domi.furnace.compat.nms.NmsChunks.bridge().borderSnapshot(standalone) : org.domi.furnace.compat.nms.NmsChunks.bridge().borderSnapshot(world))[13]]; }
 
     public double getDistanceToBorder(double x, double z) { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getDistanceToBorder(this, x, z); }
 

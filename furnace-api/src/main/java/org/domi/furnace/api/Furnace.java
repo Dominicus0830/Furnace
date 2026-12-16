@@ -125,6 +125,23 @@ public interface Furnace {
     }
 
     /**
+     * {@link #unloadWorld} 를 끝날 때까지 기다린다(Bukkit unloadWorld 처럼 동기). 어느 스레드에서 불러도 되고, 전역 스레드에서 부르면 기다리는 동안 전역 일을 대신 돌린다.
+     * 월드 안에서 도는 전역 일의 안쪽 등 기다릴 수 없는 자리면 IllegalStateException. 결과 뜻은 {@link #unloadWorld} 와 같다.
+     */
+    default boolean unloadWorldNow(World world, boolean save) {
+        try {
+            return unloadWorld(world, save).get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted while unloading the world", e);
+        } catch (java.util.concurrent.ExecutionException e) {
+            Throwable c = e.getCause() != null ? e.getCause() : e;
+            if (c instanceof RuntimeException r) throw r;
+            throw new IllegalStateException("unloading the world failed", c);
+        }
+    }
+
+    /**
      * 서버 TPS(Paper getTPS 에 해당). Furnace 는 region 마다 따로 틱하므로 하나의 "서버 TPS"가 없다.
      * {@link org.domi.furnace.api.world.ServerTps} 가 플레이어가 있는 region 의 평균(플레이어 수 가중)을 기본으로, 가장 느린 region·전역 박동 값을 함께 준다.
      * 정의는 docs/api/tps.md. 아무 스레드. 서버가 주지 않으면 값이 모두 NaN 인 {@link org.domi.furnace.api.world.ServerTps#UNKNOWN}.
@@ -138,6 +155,14 @@ public interface Furnace {
     default java.util.OptionalDouble regionTps(org.domi.furnace.api.world.Location where) {
         World w = world(where.world());
         return w == null ? java.util.OptionalDouble.empty() : w.tpsAt(where.blockPos());
+    }
+
+    /**
+     * 접속 중인 플레이어를 모두 저장한다(Bukkit savePlayers, 바닐라 PlayerList.saveAll). 다 쓰면 완료되는 future — 부른 스레드를 막지 않는다. 아무 스레드.
+     * 방금 나가 인벤토리 줄에서 기다리는 퇴장 저장도 함께 기다린다.
+     */
+    default java.util.concurrent.CompletableFuture<Void> saveOnlinePlayers() {
+        return java.util.concurrent.CompletableFuture.failedFuture(new UnsupportedOperationException("saveOnlinePlayers"));
     }
 
     /** 서버가 저장하는 이름 붙은 보스바(/bossbar). 서버가 주지 않으면 UnsupportedOperationException. */

@@ -21,6 +21,12 @@ public class CraftWorldBorder implements WorldBorder {
         this.handle = new net.minecraft.world.level.border.WorldBorder(world.furnaceHandle());
     }
 
+    /** Paper CraftWorldBorder(WorldBorder): 월드에 묶이지 않은 가상 경계(Server#createWorldBorder). */
+    public CraftWorldBorder(net.minecraft.world.level.border.WorldBorder handle) {
+        this.world = null;
+        this.handle = handle;
+    }
+
     @Override
     public World getWorld() { return world; }
 

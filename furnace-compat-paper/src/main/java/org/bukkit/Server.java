@@ -267,6 +267,20 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** 서버가 저장하는 이름 붙은 보스바(/bossbar 와 같은 것)를 만든다. 같은 키가 있으면 덮어쓴다(바닐라 CustomBossEvents.create 와 같음). */
     org.bukkit.boss.KeyedBossBar createBossBar(NamespacedKey key, String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags);
 
+    /** 접속 중인 플레이어를 모두 저장한다(바닐라 PlayerList.saveAll). 다 쓸 때까지 기다린다. */
+    void savePlayers();
+
+    /** 월드를 내린다(save 면 저장 뒤). 오버월드·플레이어가 있는 월드·취소된 WorldUnloadEvent 는 false. Furnace 는 네더·엔드도 내리지 않는다(false). */
+    boolean unloadWorld(String name, boolean save);
+
+    boolean unloadWorld(World world, boolean save);
+
+    /** 월드에 묶이지 않은 새 경계(가상 경계: 크기·중심만 가지며 어떤 월드에도 적용되지 않는다, getWorld() 는 null). */
+    WorldBorder createWorldBorder();
+
+    /** 블록 데이터를 만들고 consumer 로 고친 뒤 돌려준다(consumer 가 null 이면 그대로). */
+    org.bukkit.block.data.BlockData createBlockData(Material material, java.util.function.Consumer<? super org.bukkit.block.data.BlockData> consumer);
+
     /** 지금 있는 이름 붙은 보스바. */
     java.util.Iterator<org.bukkit.boss.KeyedBossBar> getBossBars();
 

@@ -99,4 +99,34 @@ class BukkitServerTickBossBarTest {
             assertThrows(IllegalArgumentException.class, () -> Bukkit.createBossBar(null, "x", BarColor.RED, BarStyle.SOLID));
         }
     }
+
+    @Test
+    void virtualBorderBlockDataConsumerAndWorldRules() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
+            Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
+            org.bukkit.WorldBorder border = Bukkit.createWorldBorder();
+            assertNull(border.getWorld());
+            assertEquals(5.9999968E7D, border.getSize(), 1.0);
+            border.setSize(100.0);
+            border.setCenter(10.0, -20.0);
+            assertEquals(100.0, border.getSize());
+            assertEquals(10.0, border.getCenter().getX());
+            assertEquals(-20.0, border.getCenter().getZ());
+            border.setDamageAmount(1.5);
+            assertEquals(1.5, border.getDamageAmount());
+            org.bukkit.WorldBorder other = Bukkit.createWorldBorder();
+            assertEquals(5.9999968E7D, other.getSize(), 1.0, "경계마다 따로다");
+
+            org.bukkit.block.data.BlockData[] seen = new org.bukkit.block.data.BlockData[1];
+            org.bukkit.block.data.BlockData data = Bukkit.createBlockData(org.bukkit.Material.STONE, d -> seen[0] = d);
+            assertSame(data, seen[0], "consumer 는 돌려주는 객체를 받는다");
+            java.util.function.Consumer<org.bukkit.block.data.BlockData> none = null;
+            assertEquals(org.bukkit.Material.STONE, Bukkit.createBlockData(org.bukkit.Material.STONE, none).getMaterial());
+
+            assertFalse(Bukkit.unloadWorld((org.bukkit.World) null, true));
+            assertFalse(Bukkit.unloadWorld("no_such_world", true));
+            assertFalse(Bukkit.unloadWorld(Bukkit.getWorlds().get(0), false), "오버월드는 내릴 수 없다");
+            Bukkit.savePlayers();
+        }
+    }
 }

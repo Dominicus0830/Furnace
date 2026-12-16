@@ -1929,6 +1929,15 @@ public interface ChunkInternals {
      */
     double[] borderSnapshot(World world);
 
+    /**
+     * 월드에 묶이지 않은 새 경계(바닐라 {@code new WorldBorder()} — Bukkit createWorldBorder 의 가상 경계)를 만들어 열쇠 객체로 준다.
+     * 이 열쇠를 {@link #borderSnapshot(Object)} 와 이식 다리 짝 열쇠로 쓴다. 틱·이벤트가 없다(시간은 부를 때 잰다). 서버가 주지 않으면 UnsupportedOperationException.
+     */
+    default Object newStandaloneBorder() { throw new UnsupportedOperationException("newStandaloneBorder"); }
+
+    /** {@link #newStandaloneBorder()} 열쇠의 {@link #borderSnapshot(World)} 와 같은 묶음. */
+    default double[] borderSnapshot(Object standaloneBorder) { throw new UnsupportedOperationException("borderSnapshot(Object)"); }
+
     /** 지도 데이터의 겉모양(바닐라 MapItemSavedData 의 centerX·centerZ·dimension·scale·trackingPosition·unlimitedTracking·locked). */
     record MapInfo(int centerX, int centerZ, String dimension, byte scale, boolean trackingPosition, boolean unlimitedTracking, boolean locked) {}
 

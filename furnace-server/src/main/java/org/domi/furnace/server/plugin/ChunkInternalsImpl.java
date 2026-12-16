@@ -2585,8 +2585,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
-    public double[] borderSnapshot(org.domi.furnace.api.world.World world) {
-        var b = handle(world).handle().border();
+    public Object newStandaloneBorder() { return new org.domi.furnace.server.world.WorldBorder(); }
+
+    @Override
+    public double[] borderSnapshot(Object standaloneBorder) {
+        if (!(standaloneBorder instanceof org.domi.furnace.server.world.WorldBorder b)) throw new IllegalArgumentException("not a standalone border: " + standaloneBorder);
+        return snapshotOf(b);
+    }
+
+    @Override
+    public double[] borderSnapshot(org.domi.furnace.api.world.World world) { return snapshotOf(handle(world).handle().border()); }
+
+    private static double[] snapshotOf(org.domi.furnace.server.world.WorldBorder b) {
         synchronized (b) {
             return new double[] {b.getCenterX(), b.getCenterZ(), b.getSize(), b.getMinX(), b.getMinZ(), b.getMaxX(), b.getMaxZ(),
                     b.getLerpTarget(), b.getLerpSpeed(), b.getDamagePerBlock(), b.getDamageSafeZone(), b.getWarningBlocks(), b.getWarningTime(),

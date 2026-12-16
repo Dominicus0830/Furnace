@@ -193,6 +193,16 @@ public final class Bukkit {
 
     public static org.bukkit.boss.KeyedBossBar createBossBar(NamespacedKey key, String title, org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style, org.bukkit.boss.BarFlag... flags) { return s().createBossBar(key, title, color, style, flags); }
 
+    public static void savePlayers() { s().savePlayers(); }
+
+    public static boolean unloadWorld(String name, boolean save) { return s().unloadWorld(name, save); }
+
+    public static boolean unloadWorld(World world, boolean save) { return s().unloadWorld(world, save); }
+
+    public static WorldBorder createWorldBorder() { return s().createWorldBorder(); }
+
+    public static org.bukkit.block.data.BlockData createBlockData(Material material, java.util.function.Consumer<? super org.bukkit.block.data.BlockData> consumer) { return s().createBlockData(material, consumer); }
+
     public static java.util.Iterator<org.bukkit.boss.KeyedBossBar> getBossBars() { return s().getBossBars(); }
 
     public static org.bukkit.boss.KeyedBossBar getBossBar(NamespacedKey key) { return s().getBossBar(key); }
