@@ -227,6 +227,8 @@ class BukkitEntityProjectileMembersTest {
                 donkey.setCarryingChest(true);
                 assertTrue(donkey.isCarryingChest());
 
+                assertEquals(30, llama.getMaxDomestication());   // Paper: 라마 생성자가 30 을 넣는다
+                horse.setRearing(false);
                 llama.setColor(Llama.Color.GRAY);
                 assertEquals(Llama.Color.GRAY, llama.getColor());
                 llama.setStrength(4);
@@ -261,10 +263,11 @@ class BukkitEntityProjectileMembersTest {
                 assertEquals(p.getUniqueId(), ((Entity) arrow.getShooter()).getUniqueId());
                 assertEquals(AbstractArrow.PickupStatus.ALLOWED, arrow.getPickupStatus());
                 arrow.setPickupStatus(AbstractArrow.PickupStatus.CREATIVE_ONLY);
-                arrow.setShooter(p, false);
-                assertEquals(AbstractArrow.PickupStatus.CREATIVE_ONLY, arrow.getPickupStatus());
                 arrow.setShooter(p, true);
-                assertEquals(AbstractArrow.PickupStatus.ALLOWED, arrow.getPickupStatus());
+                assertEquals(AbstractArrow.PickupStatus.CREATIVE_ONLY, arrow.getPickupStatus());   // Paper: DISALLOWED 일 때만 ALLOWED
+                arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+                arrow.setShooter(p, false);
+                assertEquals(AbstractArrow.PickupStatus.DISALLOWED, arrow.getPickupStatus());
 
                 assertFalse(fireball.hasLeftShooter());
                 fireball.setHasLeftShooter(true);

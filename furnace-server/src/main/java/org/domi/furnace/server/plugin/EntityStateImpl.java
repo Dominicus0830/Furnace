@@ -2122,7 +2122,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public boolean horseRearing() { check(); var x = asAbstractHorse(); return x.isStanding(); }
 
-        @Override public void setHorseRearing(boolean v) { if (writable()) { var x = asAbstractHorse(); x.setStanding(v); } }
+        @Override public void setHorseRearing(boolean v) { if (writable()) { var x = asAbstractHorse(); x.setForceStanding(v); } }
 
         @Override public double horseJumpStrength() { check(); var x = asAbstractHorse(); return x.attributeValue(org.domi.furnace.server.attribute.Attribute.JUMP_STRENGTH); }
 

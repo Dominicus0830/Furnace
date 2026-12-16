@@ -59,11 +59,13 @@ public abstract class AbstractArrow extends Projectile {
         entityData.define(DATA_PIERCE_LEVEL, SetEntityData.SERIALIZER_BYTE, (byte) 0);
     }
 
-    /** Paper AbstractArrow.setOwner(entity, resetPickup): 주인을 바꾸고, resetPickup 이면 줍기 규칙을 주인에 맞춰 되돌린다(플레이어 ALLOWED, 아니면 DISALLOWED). */
+    /**
+     * Paper AbstractArrow.setOwner(entity, resetPickup)(javap 확인): 주인을 바꾸고, resetPickup 이면 플레이어 주인이고 줍기가 DISALLOWED 일 때만 ALLOWED 로
+     * 바꾼다(그 밖에는 그대로). resetPickup 이 거짓이면 줍기 규칙을 건드리지 않는다.
+     */
     public void setOwner(Targetable o, boolean resetPickup) {
         super.setOwner(o);
-        if (resetPickup) pickup = o instanceof Player ? Pickup.ALLOWED : Pickup.DISALLOWED;
-        else if (o instanceof Player && pickup == Pickup.DISALLOWED) pickup = Pickup.ALLOWED;
+        if (resetPickup && o instanceof Player && pickup == Pickup.DISALLOWED) pickup = Pickup.ALLOWED;
     }
 
     @Override

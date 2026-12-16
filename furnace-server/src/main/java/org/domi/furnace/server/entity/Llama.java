@@ -203,7 +203,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 
     @Override protected boolean canEatGrass() { return false; }
 
-    @Override public int getMaxTemper() { return 30; }
+    @Override protected int defaultMaxDomestication() { return 30; }
 
     @Override
     protected void followMother() {

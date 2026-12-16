@@ -108,6 +108,9 @@ public abstract class AbstractHorse extends Animal {
 
     public boolean isStanding() { return getFlag(FLAG_STANDING); }
 
+    /** Paper setForceStanding(javap): 눕기 플래그(32)만 바꾼다 — setStanding 과 달리 풀 뜯기를 멈추지 않는다. */
+    public void setForceStanding(boolean v) { setFlag(FLAG_STANDING, v); }
+
     public void setStanding(boolean v) {
         if (v) setEating(false);
         setFlag(FLAG_STANDING, v);
@@ -125,7 +128,10 @@ public abstract class AbstractHorse extends Animal {
         return t;
     }
 
-    private int maxDomestication = 100;
+    private int maxDomestication = defaultMaxDomestication();
+
+    /** Paper 생성자가 maxDomestication 에 넣는 기본값(말 100, 라마 30). */
+    protected int defaultMaxDomestication() { return 100; }
 
     /** Paper maxDomestication 필드(기본 100): getMaxTemper 가 이 값을 돌려준다. */
     public int getMaxTemper() { return maxDomestication; }
@@ -618,6 +624,7 @@ public abstract class AbstractHorse extends Animal {
         tag.putBoolean("Bred", isBred());
         tag.putInt("Temper", getTemper());
         tag.putBoolean("Tame", isTamed());
+        if (maxDomestication != defaultMaxDomestication()) tag.putInt("Bukkit.MaxDomestication", maxDomestication);   // Paper 는 늘 쓰지만 기본값일 때는 생략한다(NBT Paper 키 정책)
         if (ownerUUID != null) tag.putIntArray("Owner", uuidToInts(ownerUUID));
         if (!inventory[0].isEmpty()) tag.putCompound("SaddleItem", ItemStackNbt.write(inventory[0]));
     }
@@ -629,6 +636,7 @@ public abstract class AbstractHorse extends Animal {
         setBred(tag.getBoolean("Bred"));
         setTemper(tag.getIntOr0("Temper"));
         setTamed(tag.getBoolean("Tame"));
+        if (tag.tags().get("Bukkit.MaxDomestication") instanceof Number n) maxDomestication = n.intValue();
         if (tag.tags().get("Owner") instanceof int[] u && u.length == 4) {
             ownerUUID = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
         }
