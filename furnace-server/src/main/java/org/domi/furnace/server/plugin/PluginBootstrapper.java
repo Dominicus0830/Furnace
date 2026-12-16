@@ -275,6 +275,18 @@ public final class PluginBootstrapper {
         }
     }
 
+    /** 스폰 청크 전 월드 만들기 이벤트 자리({@link PluginFormat#worldsInit})를 형식 어댑터에게 알린다. 어댑터 하나가 던져도 나머지는 계속된다. */
+    void worldsInit(org.domi.furnace.api.Furnace server) {
+        if (!formats.loaded()) return;
+        for (PluginFormat f : formats.get()) {
+            try {
+                f.worldsInit(server);
+            } catch (Throwable t) {
+                log.warn(Lang.t("plugin.format-worlds-failed", f.id()), t);
+            }
+        }
+    }
+
     /** 플러그인 onLoad 직전(true)·월드 전 플러그인을 다 켠 직후(false)를 만들어 둔 형식 어댑터에게 알린다. 어댑터 하나가 던져도 나머지는 계속된다. */
     void worldsPhase(org.domi.furnace.api.Furnace server, boolean beforeLoad) {
         if (!formats.loaded()) return;

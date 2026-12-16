@@ -86,6 +86,14 @@ public interface PluginFormat {
     default void beforePluginsLoad(org.domi.furnace.api.Furnace server) {}
 
     /**
+     * 서버 시작에서 {@link #enablesBeforeWorlds} 가 참인 플러그인을 다 켜고 기본 월드 생성기를 고른 뒤, 처음 스폰을 찾고 스폰 청크를 만들기 전에
+     * 한 번 불린다(전역 스레드). 어댑터가 감춘 월드를 드러내며 자기 형식의 "월드를 만들었다" 이벤트를 보내는 자리다 — Paper initWorld 는
+     * WorldInitEvent 를 setInitialSpawn·prepareLevels 앞에서 보낸다(처리기가 생성기를 바꾸면 스폰 청크부터 그 생성기로 만든다).
+     * 서버가 이 자리를 부르지 않는 길(핫 리로드 없음·시험 서버)에서는 {@link #worldsReady} 가 맡는다.
+     */
+    default void worldsInit(org.domi.furnace.api.Furnace server) {}
+
+    /**
      * 서버 시작에서 {@link #enablesBeforeWorlds} 가 참인 플러그인을 다 켠 직후, 나머지 플러그인을 켜기 전에 한 번 불린다(그런 플러그인이 없으면 플러그인 켜기 맨 앞).
      * 어댑터가 감춘 월드를 드러내며 자기 형식의 "월드가 올라왔다" 이벤트를 보내는 자리다.
      * Paper 는 STARTUP 플러그인을 켠 뒤 기본 월드를 만들며 WorldInitEvent 와 WorldLoadEvent 를 보낸다.

@@ -1422,6 +1422,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         if (o != null && flatLayers != null) throw new IllegalStateException("a flat world cannot take a replaced chunk generator");
         synchronized (this) {
             this.override = o;
+            defaultSpawn = null;   // 처음 스폰은 바뀐 생성기의 청크로 찾는다(바닐라 setInitialSpawn 은 WorldInitEvent 뒤)
+            surfaceHeightCache.clear();
+            terrainCache.clear();
             overrideColumns.clear();
             chunkBiomeCache.clear();
             beardStartCache.clear();
