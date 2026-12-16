@@ -143,6 +143,46 @@ public interface LivingEntity extends Entity, org.bukkit.attribute.Attributable,
 
     void setShieldBlockingDelay(int delay);
 
+    // ---- 몸에 박힌 화살·벌침(Paper)
+
+    /** 다음 화살이 빠질 때까지 남은 틱(바닐라 removeArrowTime). */
+    int getArrowCooldown();
+
+    void setArrowCooldown(int ticks);
+
+    /** 몸에 박힌 화살 수. */
+    int getArrowsInBody();
+
+    /** getArrowsInBody 와 같다(Spigot 이름). */
+    int getArrowsStuck();
+
+    void setArrowsStuck(int arrows);
+
+    /** 0 이상. 화살 수 변경 이벤트를 낸다(fireEvent 가 거짓이면 엔티티 데이터만 바꾼다). */
+    default void setArrowsInBody(int count) { setArrowsInBody(count, true); }
+
+    void setArrowsInBody(int count, boolean fireEvent);
+
+    /** 다음 화살이 빠질 때까지 남은 틱(getArrowCooldown 과 같다). */
+    int getNextArrowRemoval();
+
+    /** 0 이상이어야 한다. */
+    void setNextArrowRemoval(int ticks);
+
+    int getBeeStingersInBody();
+
+    /** 0 이상이어야 한다. */
+    void setBeeStingersInBody(int count);
+
+    int getBeeStingerCooldown();
+
+    void setBeeStingerCooldown(int ticks);
+
+    int getNextBeeStingerRemoval();
+
+    /** 0 이상이어야 한다. */
+    void setNextBeeStingerRemoval(int ticks);
+
     // ---- 시선(Paper)
 
     /** 눈에서 바라보는 쪽으로 블록 광선(유체 무시). */

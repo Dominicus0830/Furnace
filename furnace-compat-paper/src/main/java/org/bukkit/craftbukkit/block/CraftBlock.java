@@ -85,6 +85,12 @@ public class CraftBlock implements Block {
     @Override
     public BlockData getBlockData() { return CompatBlockData.of(currentData()); }
 
+    /** Paper(CraftBukkit): 그 칸의 NMS 블록 상태 — Geyser 류가 읽는다. */
+    public net.minecraft.world.level.block.state.BlockState getNMS() { return ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).getState(); }
+
+    /** Paper(CraftBukkit): 그 칸의 NMS 유체 상태. */
+    public net.minecraft.world.level.material.FluidState getNMSFluid() { return getNMS().getFluidState(); }
+
     @Override
     public org.bukkit.block.BlockState getState() { return CompatBlockStates.create(dimension, pos, CompatBlockData.of(currentData())); }
 
@@ -187,19 +193,9 @@ public class CraftBlock implements Block {
         return id >= 0 && states().blockHasCollision(id);
     }
 
-    /** Paper Block.isDestroyable(allowPermanentBlockBreakExploits 꺼짐)이 거짓인 10종 — 피스톤 반응이 BLOCK 이 된다. */
-    private static final java.util.Set<String> INDESTRUCTIBLE = java.util.Set.of("minecraft:barrier", "minecraft:bedrock", "minecraft:end_portal_frame",
-            "minecraft:end_portal", "minecraft:end_gateway", "minecraft:command_block", "minecraft:repeating_command_block", "minecraft:chain_command_block",
-            "minecraft:structure_block", "minecraft:jigsaw");
-
     /** Paper BlockStateBase.getPistonPushReaction: 부술 수 없는 블록은 BLOCK, 아니면 블록 속성 값. */
     @Override
-    public org.bukkit.block.PistonMoveReaction getPistonMoveReaction() {
-        var data = currentData();
-        if (INDESTRUCTIBLE.contains(data.type())) return org.bukkit.block.PistonMoveReaction.BLOCK;
-        int id = Compat.furnace().blockTypes().stateId(data);
-        return org.bukkit.block.PistonMoveReaction.getById(id < 0 ? 0 : states().table().pushReaction()[id]);
-    }
+    public org.bukkit.block.PistonMoveReaction getPistonMoveReaction() { return CompatBlockData.of(currentData()).getPistonMoveReaction(); }
 
     /** Paper: Block.getDescriptionId(). */
     @Override

@@ -10,6 +10,7 @@ class net.minecraft.world.level.StructureManager
 class net.minecraft.world.level.biome.Biome
 class net.minecraft.world.level.biome.BiomeManager
 class net.minecraft.world.level.biome.BiomeSource
+  collectPossibleBiomes                                    # 바닐라가 추상 — 추상 선언(손 조각의 possibleBiomes 가 부른다)
 class net.minecraft.world.level.biome.BiomeSpecialEffects
 class net.minecraft.world.level.biome.Biomes
 class net.minecraft.world.level.border.BorderStatus
@@ -35,6 +36,8 @@ class net.minecraft.world.level.chunk.status.ChunkDependencies
 class net.minecraft.world.level.chunk.status.ChunkStatus
 class net.minecraft.world.level.chunk.status.ChunkStep
 class net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter
+class net.minecraft.world.level.chunk.storage.ChunkSerializer
+  write -> @hand read=any
 class net.minecraft.world.level.chunk.storage.RegionFile
 class net.minecraft.world.level.chunk.storage.RegionFileVersion
 class net.minecraft.world.level.entity.EntityAccess
@@ -81,6 +84,9 @@ class net.minecraft.world.level.CommonLevelAccessor
 class net.minecraft.world.level.LevelReader
 class net.minecraft.world.level.ServerLevelAccessor
 class net.minecraft.world.level.WorldGenLevel
+ref net.minecraft.util.profiling.ProfilerFiller
+ref net.minecraft.util.profiling.InactiveProfiler
+  INSTANCE
 class net.minecraft.world.level.Level
   levelData:Lnet/minecraft/world/level/storage/WritableLevelData; => NmsLevelFields.levelData read=any
 class net.minecraft.world.level.chunk.ChunkSource

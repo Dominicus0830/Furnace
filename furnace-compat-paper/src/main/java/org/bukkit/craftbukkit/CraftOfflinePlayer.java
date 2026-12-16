@@ -102,6 +102,50 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
     @Override
     public Player getPlayer() { return Compat.player(Compat.furnace().player(id)); }
 
+    // ---- 밴·화이트리스트(Paper CraftOfflinePlayer — 프로필 밴 목록·whitelist.json)
+
+    private org.bukkit.ban.ProfileBanList profileBans() { return org.bukkit.craftbukkit.CraftServer.INSTANCE.getBanList(org.bukkit.BanList.Type.PROFILE); }
+
+    @Override
+    public boolean isBanned() { return profileBans().isBanned(getPlayerProfile()); }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.util.Date expires, String source) {
+        return (E) profileBans().addBan(getPlayerProfile(), reason, expires, source);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.time.Instant expires, String source) {
+        return (E) profileBans().addBan(getPlayerProfile(), reason, expires, source);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <E extends org.bukkit.BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.time.Duration duration, String source) {
+        return (E) profileBans().addBan(getPlayerProfile(), reason, duration, source);
+    }
+
+    @Override
+    public boolean isWhitelisted() { return furnace().isWhitelisted(); }
+
+    @Override
+    public void setWhitelisted(boolean value) { furnace().setWhitelisted(value); }
+
+    // ---- 저장 파일의 위치(Paper CraftOfflinePlayer#getLocation·getLastDeathLocation)
+
+    private static org.bukkit.Location at(org.domi.furnace.api.entity.OfflinePlayer.SavedLocation s) {
+        if (s == null) return null;
+        return new org.bukkit.Location(Compat.world(s.dimension()), s.x(), s.y(), s.z(), s.yaw(), s.pitch());
+    }
+
+    @Override
+    public org.bukkit.Location getLocation() { return at(furnace().savedLocationNow()); }
+
+    @Override
+    public org.bukkit.Location getLastDeathLocation() { return at(furnace().savedLastDeathLocationNow()); }
+
     @Override
     public boolean isOp() { return furnace().isOp(); }
 

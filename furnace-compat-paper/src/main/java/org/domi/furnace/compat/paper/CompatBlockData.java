@@ -194,6 +194,92 @@ public class CompatBlockData extends CraftBlockData {
     @Override
     public Material getMaterial() { return Compat.material(data.type()); }
 
+    // ---- 상태 속성(바닐라 상태 표 — BlockStateInternals)
+
+    private static org.domi.furnace.api.internal.BlockStateInternals states() { return org.domi.furnace.api.internal.Internals.get().blockStates(); }
+
+    /** 상태 번호(서버가 모르면 -1). */
+    private int stateIdOrNeg() { return Compat.furnace().blockTypes().stateId(data); }
+
+    private boolean flag(int bit) {
+        int id = stateIdOrNeg();
+        return id >= 0 && (states().table().flags()[id] & bit) != 0;
+    }
+
+    @Override
+    public int getLightEmission() {
+        int id = stateIdOrNeg();
+        return id < 0 ? 0 : states().table().lightEmission()[id];
+    }
+
+    @Override
+    public boolean isOccluding() { return flag(org.domi.furnace.api.internal.BlockStateInternals.CAN_OCCLUDE); }
+
+    @Override
+    public boolean isRandomlyTicked() {
+        int id = stateIdOrNeg();
+        return id >= 0 && states().blockRandomTicksProperty(id);
+    }
+
+    /** Paper Block.isDestroyable(allowPermanentBlockBreakExploits 꺼짐)이 거짓인 10종 — 피스톤 반응이 BLOCK 이 된다. */
+    private static final Set<String> INDESTRUCTIBLE = Set.of("minecraft:barrier", "minecraft:bedrock", "minecraft:end_portal_frame",
+            "minecraft:end_portal", "minecraft:end_gateway", "minecraft:command_block", "minecraft:repeating_command_block", "minecraft:chain_command_block",
+            "minecraft:structure_block", "minecraft:jigsaw");
+
+    /** Paper BlockStateBase.getPistonPushReaction: 부술 수 없는 블록은 BLOCK, 아니면 블록 속성 값. */
+    @Override
+    public org.bukkit.block.PistonMoveReaction getPistonMoveReaction() {
+        if (INDESTRUCTIBLE.contains(data.type())) return org.bukkit.block.PistonMoveReaction.BLOCK;
+        int id = stateIdOrNeg();
+        return org.bukkit.block.PistonMoveReaction.getById(id < 0 ? 0 : states().table().pushReaction()[id]);
+    }
+
+    @Override
+    public org.bukkit.SoundGroup getSoundGroup() {
+        int id = stateIdOrNeg();
+        String row = states().blockSoundType(id);
+        if (row == null) throw new IllegalStateException("no sound type for state " + id);
+        return org.bukkit.craftbukkit.CraftSoundGroup.of(row);
+    }
+
+    @Override
+    public org.bukkit.Color getMapColor() {
+        int id = stateIdOrNeg();
+        return org.bukkit.Color.fromRGB(id < 0 ? 0 : states().table().mapColor()[id] & 0xFFFFFF);
+    }
+
+    @Override
+    public boolean requiresCorrectToolForDrops() {
+        int id = stateIdOrNeg();
+        return id >= 0 && org.domi.furnace.compat.nms.NmsChunks.bridge().stateRequiresCorrectTool(id);
+    }
+
+    /** Paper CraftBlockData.isPreferredTool: 맞는 도구가 필요 없거나 그 도구가 맞는 도구. */
+    @Override
+    public boolean isPreferredTool(org.bukkit.inventory.ItemStack tool) {
+        Objects.requireNonNull(tool, "ItemStack cannot be null");
+        int id = stateIdOrNeg();
+        if (id < 0 || !org.domi.furnace.compat.nms.NmsChunks.bridge().stateRequiresCorrectTool(id)) return true;
+        return org.domi.furnace.compat.nms.NmsChunks.bridge().correctToolForDrops(CompatItems.toFurnace(tool), id);
+    }
+
+    @Override
+    public boolean isFaceSturdy(org.bukkit.block.BlockFace face, org.bukkit.block.BlockSupport support) {
+        Objects.requireNonNull(face, "BlockFace cannot be null");
+        Objects.requireNonNull(support, "BlockSupport cannot be null");
+        int dir = switch (face) {
+            case DOWN -> 0;
+            case UP -> 1;
+            case NORTH -> 2;
+            case SOUTH -> 3;
+            case WEST -> 4;
+            case EAST -> 5;
+            default -> throw new IllegalArgumentException("Unsupported face " + face);
+        };
+        int id = stateIdOrNeg();
+        return id >= 0 && states().faceSturdy(id, dir, support.ordinal());
+    }
+
     @Override
     public String getAsString() { return data.toString(); }
 

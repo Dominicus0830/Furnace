@@ -80,6 +80,15 @@ public interface Inventory extends Iterable<ItemStack> {
     @Override
     ListIterator<ItemStack> iterator();
 
+    /** index 번 칸에서 시작하는 반복자(음수면 끝에서부터 센다 — Paper 와 같다). */
+    ListIterator<ItemStack> iterator(int index);
+
+    /** 이 인벤토리를 보는 사람 모두의 창을 닫고 닫은 사람 수를 돌려준다. */
+    int close();
+
+    /** 한 칸에 둘 수 있는 최대 개수를 정한다(플러그인이 만든 인벤토리만 바뀐다 — 블록 인벤토리는 Paper 처럼 그대로). */
+    void setMaxStackSize(int size);
+
     /** 이 인벤토리가 있는 곳(블록·엔티티·플레이어 위치). 플러그인이 만든 인벤토리처럼 위치가 없으면 null. */
     org.bukkit.Location getLocation();
 }

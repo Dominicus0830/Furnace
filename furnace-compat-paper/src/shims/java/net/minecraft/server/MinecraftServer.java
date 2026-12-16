@@ -43,6 +43,59 @@ class MinecraftServer {
     /** 바닐라 BlockableEventLoop#execute: 주 스레드에 맡긴다 — Furnace 는 전역 스레드에서 돈다(Bukkit 주 스레드 작업과 같은 곳, N2b-6). */
     public void execute(Runnable task) { executor.execute(task); }
 
+    /**
+     * 바닐라 BlockableEventLoop#submit(Runnable): 주 스레드(Furnace 는 전역 스레드)에 맡기고 끝나면 완료되는 미래. 던진 오류는 미래의 실패가 된다
+     * (AxGraves 같은 비동기 블록 쓰기 어댑터가 청크 마무리를 맡긴다).
+     */
+    public java.util.concurrent.CompletableFuture<Void> submit(Runnable task) {
+        var f = new java.util.concurrent.CompletableFuture<Void>();
+        execute(() -> {
+            try {
+                task.run();
+                f.complete(null);
+            } catch (Throwable t) {
+                f.completeExceptionally(t);
+            }
+        });
+        return f;
+    }
+
+    /** 바닐라 BlockableEventLoop#submit(Supplier). */
+    public <V> java.util.concurrent.CompletableFuture<V> submit(java.util.function.Supplier<V> task) {
+        var f = new java.util.concurrent.CompletableFuture<V>();
+        execute(() -> {
+            try {
+                f.complete(task.get());
+            } catch (Throwable t) {
+                f.completeExceptionally(t);
+            }
+        });
+        return f;
+    }
+
+    /**
+     * 바닐라 BlockableEventLoop#executeBlocking: 주 스레드면 바로, 아니면 주 스레드(전역)에 맡기고 끝날 때까지 기다린다.
+     * <b>Paper 와 다른 점</b>: 기다림은 최대 10초이고 넘으면 IllegalStateException(region 스레드가 전역 스레드를 무한히 기다려 교착하지 않게).
+     */
+    public void executeBlocking(Runnable task) {
+        if (org.domi.furnace.compat.thread.PrimaryThread.isPrimary()) {
+            task.run();
+            return;
+        }
+        try {
+            submit(task).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("MinecraftServer#executeBlocking: the global thread did not run the task within 10 s", e);
+        } catch (java.util.concurrent.ExecutionException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("MinecraftServer#executeBlocking: interrupted", e);
+        }
+    }
+
     /** 접속자 목록(2번 묶음). */
     public net.minecraft.server.players.PlayerList getPlayerList() { return DedicatedServer.INSTANCE.getPlayerList(); }
 

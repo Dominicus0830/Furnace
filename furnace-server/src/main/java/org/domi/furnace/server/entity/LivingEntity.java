@@ -1453,12 +1453,25 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     public void setArrowCount(int n) { entityData.set(DATA_ARROW_COUNT, n); }
 
+    /** 다음 벌침이 빠질 때까지 남은 틱(바닐라 removeStingerTime). */
+    public int removeStingerTime;
+
+    /** 몸에 박힌 벌침 수(DATA_STINGER_COUNT). */
+    public int getStingerCount() { return (Integer) entityData.get(DATA_STINGER_COUNT); }
+
+    public void setStingerCount(int n) { entityData.set(DATA_STINGER_COUNT, n); }
+
     /** LivingEntity.tick: 박힌 화살이 있으면 20 × (30 − 수) 틱마다 하나씩 빠진다. */
     private void tickArrowCount() {
         int n = getArrowCount();
         if (n > 0) {
             if (removeArrowTime <= 0) removeArrowTime = 20 * (30 - n);
             if (--removeArrowTime <= 0) setArrowCount(n - 1);
+        }
+        int stingers = getStingerCount();
+        if (stingers > 0) {
+            if (removeStingerTime <= 0) removeStingerTime = 20 * (30 - stingers);
+            if (--removeStingerTime <= 0) setStingerCount(stingers - 1);
         }
     }
 

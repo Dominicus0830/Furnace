@@ -311,8 +311,14 @@ public class FishingHook extends Projectile {
     /** 취소면 -1, 아니면 expToDrop. 소유 플레이어가 없으면 이벤트를 부르지 않는다. */
     private int fishEvent(int state, Entity caughtEntity, Player caughtPlayer, int exp) {
         Player p = getPlayerOwner();
-        return p == null ? exp : level.gameEvents().playerFish(p, this, caughtEntity, caughtPlayer, state, exp);
+        // Paper: 거둘 때(retrieve)의 네 상태만 손을 싣고, 입질 쪽(FAILED_ATTEMPT·BITE·LURED)은 손 없는 생성자(null)를 쓴다
+        int hand = state == org.domi.furnace.server.plugin.GameEvents.FISH_CAUGHT_ENTITY || state == org.domi.furnace.server.plugin.GameEvents.FISH_CAUGHT_FISH
+                || state == org.domi.furnace.server.plugin.GameEvents.FISH_IN_GROUND || state == org.domi.furnace.server.plugin.GameEvents.FISH_REEL_IN ? retrieveHand : -1;
+        return p == null ? exp : level.gameEvents().playerFish(p, this, caughtEntity, caughtPlayer, state, exp, hand);
     }
+
+    /** retrieve 중인 낚싯대의 손(0 주 손, 1 보조 손). retrieve 밖에서는 쓰지 않는다. */
+    private int retrieveHand;
 
     // ------------------------------------------------------------------ 입질(catchingFish)
 
@@ -438,7 +444,8 @@ public class FishingHook extends Projectile {
      * retrieve(rod): 걸린 엔티티는 끌어당기고(3/5), 입질 중이면 낚시 전리품 표를 평가해 아이템을 플레이어 쪽으로 던지고 경험치(1~6)를 준다(1).
      * 땅에 있으면 2. 낚시찌는 없앤다. 반환값은 낚싯대 내구도 소모량.
      */
-    public int retrieve(ItemStack rod) {
+    public int retrieve(ItemStack rod, int hand) {
+        retrieveHand = hand;
         Player p = getPlayerOwner();
         if (p == null || shouldStopFishing(p)) return 0;
         int i = 0;

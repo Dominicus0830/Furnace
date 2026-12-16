@@ -7,7 +7,8 @@
 //                     생성자가 넣는 상수 값 모음도 같다. 그러면 쓰기 순서에 대한 귀납으로 f 와 g 는 늘 같은 값이다(짝 메서드가 같은 때 불린다는
 //                     서버 전체의 바닐라 일치 전제 아래).
 // 사용:
-//   java -cp <asm, asm-tree> FieldProof.java <paper-mojmap.jar> <서버 classes 폴더> <서버 소스 폴더> <shimspec 폴더> <Mojang server.txt|-> <결과.tsv> [check <줄 목록>|all|suggest]
+//   java -cp <asm, asm-tree> FieldProof.java <paper-mojmap.jar> <서버 classes 폴더> <서버 소스 폴더> <shimspec 폴더> <Mojang server.txt|-> <결과.tsv> [check <줄 목록>|all|suggest|wide [all]]
+//     wide: 증명 범위를 넓혀(모든 서버 패키지·안쪽 클래스·상위 클래스 선언·문자열) 같은 관문으로 서버가 이식한 클래스의 값 필드 전수를 증명한다(명세 반영은 줄마다 따로).
 //     check <파일>: 줄 목록(파일<TAB>NMS 클래스<TAB>줄, new-redirects.py 출력)만 검사.  all: 명세의 모든 => server 줄.  suggest: 아직 없는 증명 가능 줄을 명세 꼴로.
 import com.sun.source.tree.*;
 import com.sun.source.util.JavacTask;
@@ -55,6 +56,28 @@ public class FieldProof {
         String mode = a.length > 6 ? a[6] : "all";
         List<String> out = new ArrayList<>();
         out.add("결과\t파일\t클래스\t필드\t근거 또는 이유");
+        if (mode.equals("wide")) {
+            // 넓힌 범위 전수: 서버가 이식한 모든 클래스의 인스턴스 필드 후보를 증명한다(명세에 이미 있는 줄은 "있음" 표시). 결과: 증명/못함<TAB>NMS 클래스.필드:서술자<TAB>서버 클래스<TAB>이유
+            Set<String> have = new HashSet<>();
+            for (String[] l : lines) have.add(l[1].replace('.', '/') + "." + l[2]);
+            out.clear();
+            out.add("결과\tNMS 필드\t서버 클래스\t근거 또는 이유\t명세\t주인 종류");
+            for (String[] c : wideCandidates()) {
+                String[] r = core(c[0], c[1], c[2], c[3], true, true);
+                if (r[0].equals("못함") && r[1].startsWith("쓰기 줄인데 final")) {   // final 이면 읽기 전용 줄로(쓰기 허용 없이) 같은 증명
+                    r = core(c[0], c[1], c[2], c[3], false, true);
+                    if (r[0].equals("증명")) r = new String[] {"증명", r[1] + " [읽기 전용: final]", ""};
+                }
+                if (!r[0].equals("증명") && !(a.length > 7 && a[7].equals("all"))) continue;
+                out.add(r[0] + "\t" + c[0] + "." + c[1] + ":" + c[2] + "\t" + c[3] + "\t" + r[1] + "\t" + (have.contains(c[0] + "." + c[1]) ? "있음" : "새로")
+                        + "\t" + (c[0].indexOf('$') < 0 && c[3].indexOf('$') < 0 && isServerEntity(c[3]) ? "엔티티" : c[3].startsWith("org/domi/furnace/server/entity/ai/goal/") ? "목표" : "그 밖"));
+            }
+            Files.write(Paths.get(a[5]), out);
+            long ok = out.stream().filter(s -> s.startsWith("증명")).count();
+            long fresh = out.stream().filter(s -> s.startsWith("증명") && s.split("\t")[4].equals("새로")).count();
+            System.out.println("증명 " + ok + " (명세에 아직 없는 줄 " + fresh + ")");
+            return;
+        }
         if (mode.equals("suggest")) {
             Set<String> have = new HashSet<>();
             for (String[] l : lines) have.add(l[1].replace('.', '/') + "." + l[2]);
@@ -281,20 +304,35 @@ public class FieldProof {
 
     /** {결과("증명"|"못함"), 근거 또는 이유, 쓰기 허용("w"|"")} */
     static String[] prove(String nms, String fname, String desc, String alias, boolean write) {
+        return core(nms, fname, desc, SERVER_ENTITY + (alias.isEmpty() ? simple(nms) : alias), write, false);
+    }
+
+    /**
+     * 증명 본체. wide=false 는 기존 범위(서버 엔티티 최상위 클래스가 직접 선언한 원시형·UUID·열거형).
+     * wide=true 는 같은 관문 0·1 을 그대로 두고 범위만 넓힌다(12-16): 서버 클래스는 어느 패키지든 상관없고(@VanillaPort 짝은 그대로 요구),
+     * Paper·서버 클래스가 안쪽 클래스여도 되며, 서버 필드를 상위 클래스가 선언해도 되고, 문자열도 값으로 본다(불변 값 — 원시형과 같이 형식이 같아야 함).
+     */
+    static String[] core(String nms, String fname, String desc, String sn0, boolean write, boolean wide) {
         Cls pc = P.get(nms);
         if (pc == null) return no("Paper 클래스 없음");
-        if (nms.indexOf('$') >= 0) return no("안쪽 클래스(=> server 는 최상위 엔티티 클래스만)");
+        if (!wide && nms.indexOf('$') >= 0) return no("안쪽 클래스(=> server 는 최상위 엔티티 클래스만)");
         int[] pa = pc.fields.get(fname);
         if (pa == null) return no("Paper 필드 없음(그 클래스가 선언하지 않음)");
         String pd = pc.fieldDesc.get(fname);
         if (!desc.isEmpty() && !desc.equals(pd)) return no("서술자 다름 " + desc + " / Paper " + pd);
         if ((pa[0] & Opcodes.ACC_STATIC) != 0) return no("정적 필드");
-        if (!VALUE.contains(pd) && !isEnum(P, pd)) return no("원시형·UUID·열거형 아님(" + pd + ") — kind 변환이 필요한 필드");
-        String sn = SERVER_ENTITY + (alias.isEmpty() ? simple(nms) : alias);
+        if (!VALUE.contains(pd) && !isEnum(P, pd) && !(wide && pd.equals("Ljava/lang/String;"))) return no("원시형·UUID·열거형 아님(" + pd + ") — kind 변환이 필요한 필드");
+        String sn = sn0;
         Cls sc = S.get(sn);
-        if (sc == null) return no("서버 엔티티 클래스 없음 " + sn);
-        if (!isServerEntity(sn)) return no("서버 " + simple(sn) + " 은 엔티티가 아님(=> server 는 서버 Entity 하위만)");
+        if (sc == null) return no((wide ? "서버 클래스 없음 " : "서버 엔티티 클래스 없음 ") + sn);
+        if (!wide && !isServerEntity(sn)) return no("서버 " + simple(sn) + " 은 엔티티가 아님(=> server 는 서버 Entity 하위만)");
         if (!paperOf.getOrDefault(sn, Set.of()).contains(nms)) return no("서버 " + simple(sn) + " 이 " + simple(nms) + " 을 이식하지 않음(@VanillaPort)");
+        if (wide) {
+            String dn = decl(S, sn, fname);   // 상위 클래스가 선언한 필드도 같은 필드로 본다(정렬·쓰기 표는 이미 decl 로 센다)
+            if (dn == null) return no("서버 " + simple(sn) + " 이(상위 포함) " + fname + " 을 선언하지 않음");
+            sn = dn;
+            sc = S.get(sn);
+        }
         int[] sa = sc.fields.get(fname);
         if (sa == null) return no("서버 " + simple(sn) + " 이 " + fname + " 을 선언하지 않음");
         if ((sa[0] & Opcodes.ACC_STATIC) != 0) return no("서버 필드가 정적");
@@ -392,6 +430,26 @@ public class FieldProof {
         // 생성자마다 다르다(this(...) 로 넘기는 생성자는 빈 모음) — 빈 것을 빼고 하나로 모이면 그 값
         seen.remove(List.of());
         return seen.size() == 1 ? seen.iterator().next() : List.of("생성자마다 다름" + seen);
+    }
+
+    /** wide: 서버 클래스가 @VanillaPort 로 이식한 Paper 클래스(안쪽 포함)의 인스턴스 필드 중 값 형식(원시형·UUID·문자열·열거형)이고 서버 클래스가(상위 포함) 같은 이름으로 선언한 것. {NMS, 필드, 서술자, 서버 클래스} */
+    static List<String[]> wideCandidates() {
+        List<String[]> r = new ArrayList<>();
+        for (var e : paperOf.entrySet()) {
+            String sn = e.getKey();
+            if (S.get(sn) == null) continue;
+            for (String nms : e.getValue()) {
+                Cls pc = P.get(nms);
+                if (pc == null) continue;
+                for (String f : new TreeSet<>(pc.fields.keySet())) {
+                    String d = pc.fieldDesc.get(f);
+                    if ((pc.fields.get(f)[0] & Opcodes.ACC_STATIC) != 0 || !(VALUE.contains(d) || d.equals("Ljava/lang/String;") || isEnum(P, d)) || decl(S, sn, f) == null) continue;
+                    r.add(new String[] {nms, f, d, sn});
+                }
+            }
+        }
+        r.sort(Comparator.comparing((String[] x) -> x[0]).thenComparing(x -> x[1]).thenComparing(x -> x[3]));
+        return r;
     }
 
     /** suggest: 서버 엔티티 클래스가 이식한 최상위 Paper 클래스의 원시형·UUID 인스턴스 필드 중 서버 클래스가 같은 이름으로 선언한 것. {NMS, 필드, 서술자, 별칭} */

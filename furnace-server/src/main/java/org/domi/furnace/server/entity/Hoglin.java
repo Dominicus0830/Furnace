@@ -157,6 +157,24 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 
     public void setImmuneToZombification(boolean v) { entityData.set(DATA_IMMUNE_TO_ZOMBIFICATION, v); }
 
+    public boolean immuneToZombification() { return isImmuneToZombification(); }
+
+    public boolean cannotBeHunted() { return cannotBeHunted; }
+
+    public void setCannotBeHuntedByApi(boolean v) { cannotBeHunted = v; }
+
+    public int timeInOverworld() { return timeInOverworld; }
+
+    /** Paper CraftHoglin.setConversionTime: 음수면 -1·면역 끄기, 아니면 그 값. */
+    public void setConversionTime(int ticks) {
+        if (ticks < 0) {
+            timeInOverworld = -1;
+            setImmuneToZombification(false);
+        } else {
+            timeInOverworld = ticks;
+        }
+    }
+
     private boolean isImmuneToZombification() { return (Boolean) entityData.get(DATA_IMMUNE_TO_ZOMBIFICATION); }
 
     public boolean isConverting() { return !level.piglinSafe() && !isImmuneToZombification() && !isNoAi(); }

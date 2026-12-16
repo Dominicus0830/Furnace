@@ -53,6 +53,17 @@ public enum MetaKind {
         public boolean accepts(MetaKind itemKind) { return itemKind == LEATHER_ARMOR || itemKind == COLORABLE_ARMOR; }
     },
 
+    /** 물약·투척·잔류 물약·감정 화살: 물약 종류·사용자 효과·색·이름(Paper POTION). */
+    POTION("POTION", Set.of("minecraft:potion_contents")) {
+        @Override
+        boolean appliesTo(String itemType) {
+            return switch (itemType) {
+                case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow" -> true;
+                default -> false;
+            };
+        }
+    },
+
     /** 가죽 투구·갑옷·바지·신발·늑대 갑옷: 염색 색과 장식(Paper COLORABLE_ARMOR). */
     COLORABLE_ARMOR("COLORABLE_ARMOR", Set.of("minecraft:dyed_color", "minecraft:trim")) {
         @Override

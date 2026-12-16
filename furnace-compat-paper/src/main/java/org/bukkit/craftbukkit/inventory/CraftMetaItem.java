@@ -103,6 +103,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
         if (kind == MetaKind.BANNER) return new CraftMetaBanner(work, flags, pdc);
         if (kind == MetaKind.ARMOR) return new CraftMetaArmor(work, flags, pdc);
         if (kind == MetaKind.LEATHER_ARMOR) return new CraftMetaLeatherArmor(work, flags, pdc);
+        if (kind == MetaKind.POTION) return new CraftMetaPotion(work, flags, pdc);
         if (kind == MetaKind.COLORABLE_ARMOR) return new CraftMetaColorableArmor(work, flags, pdc);
         return new CraftMetaItem(work, flags, pdc);
     }

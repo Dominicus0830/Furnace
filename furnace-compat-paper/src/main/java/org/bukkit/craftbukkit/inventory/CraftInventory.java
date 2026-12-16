@@ -421,7 +421,22 @@ public class CraftInventory implements Inventory {
     public java.util.List<org.bukkit.entity.HumanEntity> getViewers() { return java.util.List.of(); }
 
     @Override
-    public ListIterator<ItemStack> iterator() {
+    public ListIterator<ItemStack> iterator() { return iterator(0); }
+
+    @Override
+    public int close() {
+        java.util.List<org.bukkit.entity.HumanEntity> viewers = new java.util.ArrayList<>(getViewers());
+        for (org.bukkit.entity.HumanEntity v : viewers) v.closeInventory();
+        return viewers.size();
+    }
+
+    @Override
+    public void setMaxStackSize(int size) {}
+
+    @Override
+    public ListIterator<ItemStack> iterator(int index) {
+        if (index < 0) index += getSize() + 1;
+        final int start = index;
         return new AbstractList<ItemStack>() {
             @Override
             public ItemStack get(int index) { return getItem(index); }
@@ -435,6 +450,6 @@ public class CraftInventory implements Inventory {
 
             @Override
             public int size() { return getSize(); }
-        }.listIterator();
+        }.listIterator(start);
     }
 }
