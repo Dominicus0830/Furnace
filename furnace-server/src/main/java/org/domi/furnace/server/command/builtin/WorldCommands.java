@@ -53,14 +53,17 @@ public final class WorldCommands {
     }
 
     private static int setTime(CommandSource source, int time) {
-        source.getServer().clock().setDayTime(time);
+        WorldClock clock = source.getServer().clock();
+        // Paper TimeCommand.setTime: 그 월드의 TimeSkipEvent(COMMAND, 건너뛸 양 = 새 시각 - 지금), 취소하지 않았으면 지금 + 건너뛸 양
+        clock.timeSkip(source.level().dimension(), WorldClock.SKIP_COMMAND, time - clock.dayTime())
+                .ifPresent(skip -> clock.setDayTime(clock.dayTime() + skip));
         source.sendSuccess(() -> Text.translatable("commands.time.set", time), true);
         return dayTime(source);
     }
 
     private static int addTime(CommandSource source, int amount) {
         WorldClock clock = source.getServer().clock();
-        clock.setDayTime(clock.dayTime() + amount);
+        clock.timeSkip(source.level().dimension(), WorldClock.SKIP_COMMAND, amount).ifPresent(skip -> clock.setDayTime(clock.dayTime() + skip));
         int t = dayTime(source);
         source.sendSuccess(() -> Text.translatable("commands.time.set", t), true);
         return t;
@@ -83,19 +86,19 @@ public final class WorldCommands {
     }
 
     private static int setClear(CommandSource s, int time) {
-        s.getServer().clock().setWeatherParameters(duration(s, time, WorldClock.RAIN_DELAY), 0, false, false);
+        s.getServer().clock().setWeatherParameters(s.level().dimension(), duration(s, time, WorldClock.RAIN_DELAY), 0, false, false);
         s.sendSuccess(() -> Text.translatable("commands.weather.set.clear"), true);
         return time;
     }
 
     private static int setRain(CommandSource s, int time) {
-        s.getServer().clock().setWeatherParameters(0, duration(s, time, WorldClock.RAIN_DURATION), true, false);
+        s.getServer().clock().setWeatherParameters(s.level().dimension(), 0, duration(s, time, WorldClock.RAIN_DURATION), true, false);
         s.sendSuccess(() -> Text.translatable("commands.weather.set.rain"), true);
         return time;
     }
 
     private static int setThunder(CommandSource s, int time) {
-        s.getServer().clock().setWeatherParameters(0, duration(s, time, WorldClock.THUNDER_DURATION), true, true);
+        s.getServer().clock().setWeatherParameters(s.level().dimension(), 0, duration(s, time, WorldClock.THUNDER_DURATION), true, true);
         s.sendSuccess(() -> Text.translatable("commands.weather.set.thunder"), true);
         return time;
     }

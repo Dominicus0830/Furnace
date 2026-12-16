@@ -1482,7 +1482,10 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public boolean setDayTime(long time) {
         if (!ownsClock()) return false;
         var clock = world.clock();
-        clock.setDayTime(time);
+        // Paper CraftWorld#setFullTime: TimeSkipEvent(CUSTOM, 건너뛸 양 = 새 시각 - 지금). 취소하면 아무것도 바꾸지 않는다.
+        var skip = clock.timeSkip(world.dimension(), org.domi.furnace.server.world.WorldClock.SKIP_CUSTOM, time - clock.dayTime());
+        if (skip.isEmpty()) return true;
+        clock.setDayTime(clock.dayTime() + skip.getAsLong());
         // Paper CraftWorld#setFullTime: 바뀐 시계를 쓰는 접속자에게 곧바로 시각을 보낸다(다음 20틱 동기화를 기다리지 않는다).
         // Furnace 는 모든 차원이 이 시계를 함께 쓰므로 모든 접속자다(네더·엔드 클라이언트는 고정 시각이라 무해).
         var pkt = clock.timePacket(core().gameRules());
@@ -1501,7 +1504,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public boolean setWeather(Boolean raining, Boolean thundering, Integer rainTime, Integer thunderTime, Integer clearWeatherTime) {
         if (!ownsClock()) return false;
-        world.clock().setWeather(raining, thundering, rainTime, thunderTime, clearWeatherTime);
+        world.clock().setWeather(world.dimension(), raining, thundering, rainTime, thunderTime, clearWeatherTime);
         return true;
     }
 

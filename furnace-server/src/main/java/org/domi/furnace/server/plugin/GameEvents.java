@@ -480,6 +480,21 @@ public interface GameEvents {
      */
     default Arrival entityChangeDimension(Entity e, Arrival to, Pos gateway, boolean inPortal) { return to; }
 
+    /** 비가 바뀌기 직전(WeatherChangeEvent). cause: WorldClock.CAUSE_*. false 면 취소. */
+    default boolean weatherChange(String dimension, boolean to, int cause) { return true; }
+
+    /** 천둥이 바뀌기 직전(ThunderChangeEvent). cause: WorldClock.CAUSE_*. false 면 취소. */
+    default boolean thunderChange(String dimension, boolean to, int cause) { return true; }
+
+    /** 하루 시각이 건너뛰기 직전(TimeSkipEvent). reason: WorldClock.SKIP_*. 취소면 empty, 아니면 플러그인이 고쳤을 수 있는 건너뛸 양. */
+    default java.util.OptionalLong timeSkip(String dimension, int reason, long amount) { return java.util.OptionalLong.of(amount); }
+
+    /** 번개가 월드에 들어가기 직전(LightningStrikeEvent). cause: LIGHTNING_* . false 면 취소. */
+    default boolean lightningStrike(Entity bolt, int cause) { return true; }
+
+    int LIGHTNING_COMMAND = 0, LIGHTNING_CUSTOM = 1, LIGHTNING_SPAWNER = 2, LIGHTNING_TRIDENT = 3, LIGHTNING_TRAP = 4, LIGHTNING_WEATHER = 5,
+            LIGHTNING_ENCHANTMENT = 6, LIGHTNING_UNKNOWN = 7;
+
     /** 불로 지옥문을 만들기 직전(blocks 는 채울 칸). false 면 취소. */
     default boolean portalCreate(String dimension, java.util.List<PortalBlock> blocks, int reason, Object entity) { return true; }
 

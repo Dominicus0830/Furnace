@@ -297,6 +297,15 @@ class EventBridgeTest {
                     List.of(new org.domi.furnace.api.world.BlockSnapshot(w, new BlockPos(1, 64, 2), org.domi.furnace.api.world.BlockData.of("minecraft:nether_portal").with("axis", "z")),
                             new org.domi.furnace.api.world.BlockSnapshot(w, new BlockPos(1, 65, 2), org.domi.furnace.api.world.BlockData.of("minecraft:nether_portal").with("axis", "z"))),
                     org.domi.furnace.api.event.world.PortalCreateEvent.Reason.NETHER_PAIR, pig));
+            fire.put(org.bukkit.event.weather.WeatherChangeEvent.class, () -> new org.domi.furnace.api.event.world.WeatherChangeEvent(w, true,
+                    org.domi.furnace.api.event.world.WeatherChangeEvent.Cause.COMMAND));
+            fire.put(org.bukkit.event.weather.ThunderChangeEvent.class, () -> new org.domi.furnace.api.event.world.ThunderChangeEvent(w, false,
+                    org.domi.furnace.api.event.world.ThunderChangeEvent.Cause.SLEEP));
+            fire.put(org.bukkit.event.world.TimeSkipEvent.class, () -> new org.domi.furnace.api.event.world.TimeSkipEvent(w,
+                    org.domi.furnace.api.event.world.TimeSkipEvent.Reason.NIGHT_SKIP, 11000));
+            var bolt = server.await(server.overworld().spawnEntity("minecraft:lightning_bolt", p.location()));
+            fire.put(org.bukkit.event.weather.LightningStrikeEvent.class, () -> new org.domi.furnace.api.event.entity.LightningStrikeEvent(bolt,
+                    org.domi.furnace.api.event.entity.LightningStrikeEvent.Cause.TRIDENT));
 
             // 시험이 빠뜨린 짝이 없는지: 다리가 아는 이벤트 = 이 시험이 발행한 이벤트
             assertEquals(EventBridge.bridgedEvents(), new HashSet<Class<?>>(fire.keySet()));
@@ -309,6 +318,21 @@ class EventBridgeTest {
                 if (en.getKey() == org.bukkit.event.player.PlayerFishEvent.class) {
                     var fe = (org.bukkit.event.player.PlayerFishEvent) seen(org.bukkit.event.player.PlayerFishEvent.class).get(0);
                     assertEquals(org.bukkit.inventory.EquipmentSlot.OFF_HAND, fe.getHand(), "낚시 손이 Paper 처럼 간다");
+                }
+                if (en.getKey() == org.bukkit.event.weather.WeatherChangeEvent.class) {
+                    var we = (org.bukkit.event.weather.WeatherChangeEvent) seen(org.bukkit.event.weather.WeatherChangeEvent.class).get(0);
+                    assertEquals(org.bukkit.event.weather.WeatherChangeEvent.Cause.COMMAND, we.getCause());
+                    assertTrue(we.toWeatherState());
+                }
+                if (en.getKey() == org.bukkit.event.world.TimeSkipEvent.class) {
+                    var te = (org.bukkit.event.world.TimeSkipEvent) seen(org.bukkit.event.world.TimeSkipEvent.class).get(0);
+                    assertEquals(org.bukkit.event.world.TimeSkipEvent.SkipReason.NIGHT_SKIP, te.getSkipReason());
+                    assertEquals(11000, te.getSkipAmount());
+                }
+                if (en.getKey() == org.bukkit.event.weather.LightningStrikeEvent.class) {
+                    var le = (org.bukkit.event.weather.LightningStrikeEvent) seen(org.bukkit.event.weather.LightningStrikeEvent.class).get(0);
+                    assertEquals(org.bukkit.event.weather.LightningStrikeEvent.Cause.TRIDENT, le.getCause());
+                    org.junit.jupiter.api.Assertions.assertNotNull(le.getLightning());
                 }
                 if (en.getKey() == org.bukkit.event.world.PortalCreateEvent.class) {
                     var pe = (org.bukkit.event.world.PortalCreateEvent) seen(org.bukkit.event.world.PortalCreateEvent.class).get(0);
