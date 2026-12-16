@@ -43,7 +43,7 @@ org/bukkit/craftbukkit/ban/CraftProfileBanList 19 bb65d3353ac00d46
 org/bukkit/craftbukkit/block/CapturedBlockState 23 65aca57db5f54144
 org/bukkit/craftbukkit/block/CraftBanner 39 1f9ce06f737d8ce5
 org/bukkit/craftbukkit/block/CraftBarrel 35 fb3f28bd01d568ee
-org/bukkit/craftbukkit/block/CraftBeacon 33 6db33abff1ef8db9
+org/bukkit/craftbukkit/block/CraftBeacon 42 3064c1ae81e121e0
 org/bukkit/craftbukkit/block/CraftBed 28 a008b3c33584bb12
 org/bukkit/craftbukkit/block/CraftBeehive 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftBell 26 16ad227cf745ff60
@@ -54,8 +54,8 @@ org/bukkit/craftbukkit/block/CraftBlockState 25 3af9dbe7209ae909
 org/bukkit/craftbukkit/block/CraftBlockType 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/block/CraftBrewingStand 43 84b2508f408a48f3
 org/bukkit/craftbukkit/block/CraftBrushableBlock 26 16ad227cf745ff60
-org/bukkit/craftbukkit/block/CraftCalibratedSculkSensor 26 16ad227cf745ff60
-org/bukkit/craftbukkit/block/CraftCampfire 26 16ad227cf745ff60
+org/bukkit/craftbukkit/block/CraftCalibratedSculkSensor 30 16c64e5434956b18
+org/bukkit/craftbukkit/block/CraftCampfire 38 6fc8566b7d2cdf3f
 org/bukkit/craftbukkit/block/CraftChest 36 f49f8b419036fb4d
 org/bukkit/craftbukkit/block/CraftChiseledBookshelf 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftCommandBlock 26 16ad227cf745ff60
@@ -82,7 +82,7 @@ org/bukkit/craftbukkit/block/CraftLectern 30 66a10865922cfe13
 org/bukkit/craftbukkit/block/CraftLootable 35 fb3f28bd01d568ee
 org/bukkit/craftbukkit/block/CraftMovingPiston 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftSculkCatalyst 26 16ad227cf745ff60
-org/bukkit/craftbukkit/block/CraftSculkSensor 26 16ad227cf745ff60
+org/bukkit/craftbukkit/block/CraftSculkSensor 30 16c64e5434956b18
 org/bukkit/craftbukkit/block/CraftSculkShrieker 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftShulkerBox 35 fb3f28bd01d568ee
 org/bukkit/craftbukkit/block/CraftSign 38 0172ea33f0eadfe0
