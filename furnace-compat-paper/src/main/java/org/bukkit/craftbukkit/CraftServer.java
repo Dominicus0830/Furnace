@@ -128,6 +128,16 @@ public final class CraftServer implements Server {
     public org.bukkit.block.data.BlockData createBlockData(org.bukkit.Material material, String data) { return CompatBlockData.create(material, data); }
 
     @Override
+    public org.bukkit.inventory.Merchant createMerchant(net.kyori.adventure.text.Component title) {
+        return new org.bukkit.craftbukkit.inventory.CraftMerchantCustom(title);
+    }
+
+    @Override
+    public org.bukkit.inventory.Merchant createMerchant(String title) {
+        return new org.bukkit.craftbukkit.inventory.CraftMerchantCustom(title);
+    }
+
+    @Override
     public org.bukkit.inventory.Inventory createInventory(org.bukkit.inventory.InventoryHolder owner, int size) {
         return org.bukkit.craftbukkit.inventory.CraftInventoryCustom.chest(owner, size, (String) null);
     }

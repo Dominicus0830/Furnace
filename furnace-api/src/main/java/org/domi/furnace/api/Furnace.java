@@ -34,6 +34,11 @@ public interface Furnace {
         }
     }
 
+    /** 엔티티 없이 제목과 거래 목록만 있는 플러그인 상인을 만든다(Bukkit.createMerchant). 거래 창은 {@code Player#openMerchant} 로 연다. */
+    default org.domi.furnace.api.entity.CustomMerchant createMerchant(org.domi.furnace.api.text.Text title) {
+        throw new UnsupportedOperationException("createMerchant");
+    }
+
     final class Holder {
         private static volatile Furnace server;
 

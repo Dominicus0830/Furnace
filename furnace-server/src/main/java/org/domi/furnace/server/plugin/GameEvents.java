@@ -133,6 +133,9 @@ public interface GameEvents {
 
     default boolean inventoryOpen(Player p, AbstractContainerMenu menu) { return true; }
 
+    /** 거래 창에서 거래 번호 고르기(바닐라 handleSelectTrade 가 지불 칸으로 옮기기 전). 취소하면 거짓. */
+    default boolean tradeSelect(Player p, org.domi.furnace.server.menu.MerchantMenu menu, int index) { return true; }
+
     default void inventoryClose(Player p, AbstractContainerMenu menu) { inventoryClose(p, menu, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.UNKNOWN); }
 
     /** 창이 닫히기 직전 — reason 은 닫힌 까닭(Paper InventoryCloseEvent.Reason). */

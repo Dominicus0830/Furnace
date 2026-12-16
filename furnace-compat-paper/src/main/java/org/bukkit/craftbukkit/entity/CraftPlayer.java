@@ -153,6 +153,40 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     }
 
     @Override
+    public org.bukkit.inventory.InventoryView openMerchant(org.bukkit.entity.Villager trader, boolean force) {
+        java.util.Objects.requireNonNull(trader, "trader");
+        return openMerchant((org.bukkit.inventory.Merchant) trader, force);
+    }
+
+    /** Paper CraftHumanEntity#openMerchant: 거래 중이면 force 일 때만, 열 수 없으면 null. 창 열기는 연결 스레드에서 이뤄진다. */
+    @Override
+    public org.bukkit.inventory.InventoryView openMerchant(org.bukkit.inventory.Merchant merchant, boolean force) {
+        java.util.Objects.requireNonNull(merchant, "merchant");
+        org.domi.furnace.api.inventory.MerchantLink link;
+        boolean opened;
+        String title = org.bukkit.event.inventory.InventoryType.MERCHANT.getDefaultTitle();
+        if (merchant instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom c) {
+            opened = handle.openMerchant(c.furnaceHandle(), force);
+            link = new org.domi.furnace.api.inventory.MerchantLink(null, c.furnaceHandle(), () -> liveSelected(false), () -> liveSelected(true));
+            title = Compat.legacy(c.furnaceHandle().title());
+        } else if (merchant instanceof org.bukkit.craftbukkit.entity.CraftAbstractVillager v && v.furnaceHandle() instanceof org.domi.furnace.api.entity.Merchant m) {
+            opened = handle.openMerchant(m, force);
+            link = new org.domi.furnace.api.inventory.MerchantLink(m, null, () -> liveSelected(false), () -> liveSelected(true));
+        } else {
+            throw new org.domi.furnace.compat.paper.UnsupportedFeature("HumanEntity#openMerchant(" + merchant.getClass().getSimpleName() + ")", "only villagers, wandering traders and Bukkit.createMerchant merchants can trade");
+        }
+        if (!opened) return null;
+        return org.domi.furnace.compat.paper.CompatInventories.merchantView(this, org.domi.furnace.compat.paper.SnapshotInventory.slots("minecraft:merchant", null, 3),
+                title, null, link);
+    }
+
+    /** 창이 열린 뒤의 고른 거래(active 면 지불 칸에 맞는 거래 번호, 아니면 -1 대신 0) — 아직 안 열렸으면 기본값. */
+    private int liveSelected(boolean active) {
+        var l = handle.openMerchantLink();
+        return l == null ? (active ? -1 : 0) : (active ? l.activeIndex() : l.selectedIndex()).getAsInt();
+    }
+
+    @Override
     public void closeInventory() { handle.closeContainer(); }
 
     @Override

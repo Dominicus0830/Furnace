@@ -34,6 +34,9 @@ public class MerchantMenu extends AbstractContainerMenu {
 
     public TradeContainer tradeContainer() { return tradeContainer; }
 
+    /** 이 창의 상대 상인(주민·떠돌이 상인 엔티티거나 플러그인 상인). */
+    public Merchant trader() { return trader; }
+
     @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) { return false; }
 
     @Override public boolean stillValid(MenuPlayer player) {
@@ -163,6 +166,9 @@ public class MerchantMenu extends AbstractContainerMenu {
         @Override public ItemStack get(int i) { return items[i]; }
 
         public MerchantOffer activeOffer() { return activeOffer; }
+
+        /** 바닐라 selectionHint: 마지막으로 고른 거래 번호(고르기 전은 0). */
+        public int selectionHint() { return selectionHint; }
 
         public int futureXp() { return futureXp; }
 
