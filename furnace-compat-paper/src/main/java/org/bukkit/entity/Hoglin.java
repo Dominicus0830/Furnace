@@ -1,6 +1,19 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Hoglin 의 형(종류 가르기용). 메서드는 아직 없다. */
 public interface Hoglin extends Animals, Enemy {
+
+
+    boolean isImmuneToZombification();
+
+    void setImmuneToZombification(boolean flag);
+
+    boolean isAbleToBeHunted();
+
+    void setIsAbleToBeHunted(boolean flag);
+
+    int getConversionTime();
+
+    void setConversionTime(int time);
+
+    boolean isConverting();
 }

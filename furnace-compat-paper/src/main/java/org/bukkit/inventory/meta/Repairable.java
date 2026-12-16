@@ -7,4 +7,6 @@ public interface Repairable extends ItemMeta {
     int getRepairCost();
 
     void setRepairCost(int cost);
+
+    Repairable clone();
 }

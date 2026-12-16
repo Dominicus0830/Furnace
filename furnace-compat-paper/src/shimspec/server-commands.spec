@@ -48,6 +48,9 @@ class net.minecraft.server.packs.repository.RepositorySource
 class net.minecraft.server.players.PlayerList
 class net.minecraft.server.level.ChunkMap
 class net.minecraft.server.level.ChunkHolder
+  playerProvider = @hand
+class net.minecraft.server.level.ChunkHolder$PlayerProvider
+  getPlayers
 class net.minecraft.server.level.ThreadedLevelLightEngine
 # 바닐라 ChunkStorage#close 는 IO 일꾼을 닫는다 — Furnace 는 청크 IO 를 서버 IO 풀이 가지므로 이 껍데기에는 닫을 것이 없다(빈 몸통).
 class net.minecraft.world.level.chunk.storage.ChunkStorage
@@ -63,3 +66,7 @@ class net.minecraft.commands.CommandSourceStack
   entity:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsServerFields.stackEntity read=any
   rotation:Lnet/minecraft/world/phys/Vec2; => org.domi.furnace.compat.nms.NmsServerFields.stackRotation read=any
   displayName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsServerFields.stackDisplayName read=any
+class net.minecraft.advancements.Advancement
+class net.minecraft.advancements.AdvancementHolder
+class net.minecraft.advancements.AdvancementRewards
+class net.minecraft.advancements.AdvancementRequirements

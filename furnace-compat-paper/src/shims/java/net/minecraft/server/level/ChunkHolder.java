@@ -17,11 +17,14 @@ class ChunkHolder {
 
     private final ServerLevel level;
     private final ChunkPos pos;
+    /** Paper 필드: 이 청크를 받는 플레이어를 찾아 주는 쪽(바닐라는 청크 지도). Furnace 도 그 월드의 청크 지도다. */
+    public final PlayerProvider playerProvider;
 
     ChunkHolder(ServerLevel level, ChunkPos pos) {
         super(org.domi.furnace.compat.nms.ShimCtor.TAG);
         this.level = level;
         this.pos = pos;
+        this.playerProvider = level.getChunkSource().chunkMap;
     }
 
     public ChunkPos getPos() { return pos; }

@@ -217,6 +217,34 @@ class ChunkAccess {
         return s;
     }
 
+    /**
+     * Paper 필드(공개): 이 청크의 블록 엔티티 표. Furnace 는 표를 따로 들지 않아 부를 때마다 지금 칸·보기를 계산하는 <b>읽기 전용 보기</b>다
+     * (쓰기는 UnsupportedOperationException — 블록 엔티티는 {@code LevelChunk#addAndRegisterBlockEntity} 같은 메서드로 넣는다). Dynmap 류가 읽는다.
+     */
+    public final java.util.Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> blockEntities = new java.util.AbstractMap<>() {
+        @Override
+        public java.util.Set<Entry<BlockPos, net.minecraft.world.level.block.entity.BlockEntity>> entrySet() { return furnaceBlockEntities().entrySet(); }
+
+        @Override
+        public net.minecraft.world.level.block.entity.BlockEntity get(Object key) { return key instanceof BlockPos p ? getBlockEntity(p) : null; }
+
+        @Override
+        public boolean containsKey(Object key) { return get(key) != null; }
+
+        @Override
+        public int size() { return furnaceBlockEntities().size(); }
+    };
+
+    /**
+     * 바닐라 ChunkAccess#getInhabitedTime: 플레이어가 이 청크 가까이 머문 틱 수(저장되는 값). 그 청크를 가진 스레드가 아니면 주인에게 넘겨 읽는다.
+     * 로드돼 있지 않으면 0(Furnace 의 청크 보기는 로드된 동안만 산다).
+     */
+    public long getInhabitedTime() {
+        long t = org.domi.furnace.compat.nms.NmsOwner.call(furnaceWorld, pos.getMinBlockX(), org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, pos.getMinBlockZ(),
+                "ChunkAccess#getInhabitedTime", () -> NmsChunks.bridge().inhabitedTimeNow(furnaceWorld, pos.x, pos.z));
+        return Math.max(0L, t);
+    }
+
     /** 바닐라 BlockGetter/ChunkAccess getBlockEntity(pos): 그 칸의 블록 엔티티(만들지 않는다 — LevelChunk 의 CHECK 와 같다), 없으면 null. */
     public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) { return furnaceBlockEntity(pos, false); }
 

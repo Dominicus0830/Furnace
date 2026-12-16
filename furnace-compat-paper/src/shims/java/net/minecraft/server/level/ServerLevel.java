@@ -18,6 +18,12 @@ class ServerLevel {
 
     private final ServerChunkCache chunkSource = new ServerChunkCache(this);
 
+    /**
+     * Paper 의 BlockPhysicsEvent 구독자 표지. Paper 는 틱마다 구독자가 있는지로 정하지만(없으면 이벤트를 만들지 않는 최적화)
+     * 구독자가 없을 때 이벤트를 불러도 관측 결과는 같으므로(취소할 쪽이 없다) 늘 참이다.
+     */
+    public boolean hasPhysicsEvent = true;
+
     /** 바닐라(CraftBukkit 이 연) 레벨 데이터 칸. 서버 월드는 그 월드에서 그때그때 읽는 값({@link net.minecraft.world.level.storage.PrimaryLevelData#of}). */
     public final net.minecraft.world.level.storage.PrimaryLevelData serverLevelData;
     /** 바닐라 저장 끔 칸(/save-off). Furnace 서버 월드의 저장은 서버가 정한다 — 이 칸은 {@link #save} 의 기본 인자일 뿐이다. */
@@ -297,24 +303,10 @@ class ServerLevel {
      * 바닐라 {@code ServerLevel#getEntities()}(T-212): 이 월드의 엔티티 찾기. {@code get(int)}·{@code get(UUID)} 는 {@link #getEntity(int)}·
      * {@link #getEntity(java.util.UUID)} 와 같다(FAWE 는 동기 작업에서 지울 엔티티를 UUID 로 찾는다).
      */
+    @Override
     public net.minecraft.world.level.entity.LevelEntityGetter<Entity> getEntities() {
-        // 상태 없는 얇은 감싸개 — 필드로 두면 Unsafe 로 만든 하위 레벨(시험·프록시)에서 null 이 된다
-        return new net.minecraft.world.level.entity.LevelEntityGetter<>() {
-            @Override
-            public Entity get(int id) { return getEntity(id); }
-
-            @Override
-            public Entity get(java.util.UUID uuid) { return getEntity(uuid); }
-
-            @Override
-            public Iterable<Entity> getAll() {
-                List<Entity> out = new java.util.ArrayList<>();
-                for (var e : getWorld().furnaceHandle().entitiesSnapshot()) {
-                    out.add(((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(e)).getHandle());
-                }
-                return out;
-            }
-        };
+        // Paper(Moonrise): 엔티티 찾기가 EntityLookup 이다 — GSit 같은 어댑터가 instanceof EntityLookup 으로 Paper 길을 고른다
+        return moonrise$getEntityLookup();
     }
 
     /** Paper {@code addFreshEntity(entity)} = 스폰 이유 DEFAULT. */

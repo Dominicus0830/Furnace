@@ -243,7 +243,7 @@ class InventoryAdapterTest {
         assertEquals(java.util.Set.of(ItemFlag.HIDE_ADDITIONAL_TOOLTIP), s.getItemMeta().getItemFlags());
         assertTrue(s.asFurnace().get(org.domi.furnace.api.item.ItemComponents.ATTRIBUTE_MODIFIERS).showInTooltip());
 
-        // 숨길 대상이 없는 표시 항목은 Bukkit 처럼 받아 주고(효과 없음), 있으면 정직하게 거절한다
+        // 숨길 대상이 없는 표시 항목은 Bukkit 처럼 받아 주고(효과 없음)
         ItemMeta plain = new ItemStack(Material.STONE).getItemMeta();
         plain.addItemFlags(ItemFlag.values());
         assertTrue(plain.hasItemFlag(ItemFlag.HIDE_DESTROYS));
@@ -251,7 +251,44 @@ class InventoryAdapterTest {
         withBreak.setItemMeta(null);
         var rawBreak = new org.domi.furnace.api.item.ItemStack("minecraft:stone", 1).withComponent("minecraft:can_break", "{predicates:[{blocks:\"minecraft:stone\"}],show_in_tooltip:true}");
         ItemStack holder = CompatItems.copyOf(rawBreak);
-        assertThrows(UnsupportedFeature.class, () -> holder.getItemMeta().addItemFlags(ItemFlag.HIDE_DESTROYS));
+        ItemMeta hm = holder.getItemMeta();
+        hm.addItemFlags(ItemFlag.HIDE_DESTROYS);
+        holder.setItemMeta(hm);
+        assertTrue(holder.asFurnace().components().get("minecraft:can_break").contains("show_in_tooltip:0b"));
+        assertTrue(holder.getItemMeta().hasItemFlag(ItemFlag.HIDE_DESTROYS));
+    }
+
+    @Test
+    void adventureKeysAndDamageValues() {
+        ItemStack s = new ItemStack(Material.DIAMOND_PICKAXE);
+        ItemMeta m = s.getItemMeta();
+        assertFalse(m.hasDestroyableKeys());
+        m.setDestroyableKeys(java.util.List.of(Material.STONE.getKey(), Material.DIRT.getKey()));
+        assertTrue(m.hasDestroyableKeys());
+        assertEquals(java.util.Set.of(Material.STONE, Material.DIRT), m.getCanDestroy());
+        m.setCanPlaceOn(java.util.Set.of(Material.GRASS_BLOCK));
+        assertEquals(java.util.Set.of(Material.GRASS_BLOCK.getKey()), m.getPlaceableKeys());
+        s.setItemMeta(m);
+        ItemMeta back = s.getItemMeta();
+        assertEquals(2, back.getDestroyableKeys().size());
+        back.setCanDestroy(null);
+        assertFalse(back.hasDestroyableKeys());
+
+        org.bukkit.inventory.meta.Damageable d = (org.bukkit.inventory.meta.Damageable) new ItemStack(Material.DIAMOND_PICKAXE).getItemMeta();
+        assertFalse(d.hasDamageValue());
+        assertFalse(d.hasMaxDamage());
+        assertThrows(IllegalStateException.class, d::getMaxDamage);
+        d.setDamage(0);
+        assertTrue(d.hasDamageValue());
+        assertFalse(d.hasDamage());
+        d.resetDamage();
+        assertFalse(d.hasDamageValue());
+        d.setMaxDamage(50);
+        assertEquals(50, d.getMaxDamage());
+        assertThrows(IllegalArgumentException.class, () -> d.setMaxDamage(0));
+        d.setMaxDamage(null);
+        assertFalse(d.hasMaxDamage());
+        assertTrue(((ItemMeta) d).getAsComponentString().startsWith("["));
     }
 
     @Test

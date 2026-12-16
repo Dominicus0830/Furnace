@@ -16,6 +16,16 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 public class Tadpole extends AbstractFish {
     public static int ticksToBeFrog = Math.abs(-24000);
     private int age;
+    /** Paper Tadpole.ageLocked: true 면 나이가 늘지 않는다(NBT AgeLocked). */
+    private boolean ageLocked;
+
+    public int age() { return age; }
+
+    public void setAgeRaw(int a) { age = a; }
+
+    public boolean ageLocked() { return ageLocked; }
+
+    public void setAgeLocked(boolean v) { ageLocked = v; }
 
     public Tadpole(ChunkLevel level, int id) {
         super(EntityType.TADPOLE, level, id);
@@ -52,19 +62,21 @@ public class Tadpole extends AbstractFish {
     @Override
     public void tick() {
         super.tick();
-        setAge(age + 1);
+        if (!ageLocked) setAge(age + 1);
     }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Age", age);
+        if (ageLocked) tag.putBoolean("AgeLocked", true);   // 기본값이면 쓰지 않는다
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         setAge(tag.getInt("Age"));
+        ageLocked = tag.getBoolean("AgeLocked");
     }
 
     @Override public String getAmbientSound() { return null; }
@@ -95,6 +107,7 @@ public class Tadpole extends AbstractFish {
         ItemStack s = Bucketable.saveDefaultDataToBucketTag(this, bucket);
         NbtCompound tag = Bucketable.bucketTag(s);
         tag.putInt("Age", age);
+        if (ageLocked) tag.putBoolean("AgeLocked", true);
         return Bucketable.withBucketTag(s, tag);
     }
 
@@ -103,9 +116,13 @@ public class Tadpole extends AbstractFish {
     public void loadFromBucketTag(NbtCompound tag) {
         Bucketable.loadDefaultDataFromBucketTag(this, tag);
         if (tag.contains("Age")) setAge(tag.getInt("Age"));
+        ageLocked = tag.getBoolean("AgeLocked");
     }
 
-    private void ageUp(int ticks) { setAge(age + ticks * 20); }
+    private void ageUp(int ticks) {
+        if (ageLocked) return;
+        setAge(age + ticks * 20);
+    }
 
     private int getTicksLeftUntilAdult() { return Math.max(0, ticksToBeFrog - age); }
 

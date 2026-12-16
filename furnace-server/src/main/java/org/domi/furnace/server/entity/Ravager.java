@@ -187,6 +187,12 @@ public class Ravager extends Raider {
         return super.doHurtTarget(t);
     }
 
+    public void setAttackTick(int t) { attackTick = t; }
+
+    public void setStunnedTick(int t) { stunnedTick = t; }
+
+    public void setRoarTick(int t) { roarTick = t; }
+
     public int getAttackTick() { return attackTick; }
 
     public int getStunnedTick() { return stunnedTick; }

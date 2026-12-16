@@ -318,6 +318,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public long inhabitedTimeNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        ChunkColumn col = column(world, chunkX, chunkZ, "ChunkAccess#getInhabitedTime");
+        return col == null ? -1L : col.inhabitedTime();
+    }
+
+    @Override
+    public org.domi.furnace.api.nbt.NbtCompound loadedChunkNbtNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        ChunkColumn col = column(world, chunkX, chunkZ, "ChunkSerializer#write");
+        if (col == null) return null;
+        var t = handle(world).handle().serializeLoadedChunk(col, chunkX, chunkZ);
+        return t == null ? null : ApiNbt.toApi(t);
+    }
+
+    @Override
     public boolean setSectionCountsNow(org.domi.furnace.api.world.World world, int chunkX, int sectionIndex, int chunkZ,
                                        int nonEmptyBlockCount, int tickingBlockCount, int tickingFluidCount) {
         ChunkColumn col = column(world, chunkX, chunkZ, "LevelChunkSection count assignment");
