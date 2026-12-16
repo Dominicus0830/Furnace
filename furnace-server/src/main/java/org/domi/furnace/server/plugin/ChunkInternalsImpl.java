@@ -201,6 +201,19 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public <T> T withoutPoiUpdatesNow(org.domi.furnace.api.world.World world, int x, int z, java.util.function.Supplier<T> action) {
+        RegionLevel lv = ownedLevel(world, x, z, "Level#preventPoiUpdated");
+        if (lv == null) return action.get();
+        boolean before = lv.preventPoiUpdated;
+        lv.preventPoiUpdated = true;
+        try {
+            return action.get();
+        } finally {
+            lv.preventPoiUpdated = before;
+        }
+    }
+
+    @Override
     public boolean fluidTickNow(org.domi.furnace.api.world.World world, int x, int y, int z, org.domi.furnace.api.world.FluidData fluid) {
         int f = packedFluid(fluid);
         Region r = ownedLoaded(world, x >> 4, z >> 4, "FluidState#tick");

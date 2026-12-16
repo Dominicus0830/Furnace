@@ -402,6 +402,12 @@ public abstract class ChunkLevel implements BlockLevel {
 
     // ------------------------------------------------------------------ setBlock(바닐라 Level.setBlock + LevelChunk.setBlockState)
 
+    /**
+     * Paper Level.preventPoiUpdated: 켜져 있으면 setBlock 끝의 관심 지점 갱신(onBlockStateChange)만 건너뛴다. 호환 계층 NMS shim 이 플러그인이 켠 표지를
+     * 이 레벨의 주인 스레드에서 쓰기 동안만 켠다(ChunkInternals.withoutPoiUpdatesNow). 서버 자신은 켜지 않는다.
+     */
+    public boolean preventPoiUpdated;
+
     @Override
     public boolean setBlock(Pos pos, int state, int flags, int recursionLeft) {
         if (isOutsideBuildHeight(pos.y())) return false;
@@ -422,7 +428,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 B.updateNeighbourShapes(state, this, pos, f, recursionLeft - 1);
                 BlockBehaviors.of(state).updateIndirectNeighbourShapes(state, this, pos, f, recursionLeft - 1);
             }
-            poiManager.onBlockStateChange(pos, old, now);   // 바닐라 onBlockStateChange(server.execute 로 미루지 않고 바로)
+            if (!preventPoiUpdated) poiManager.onBlockStateChange(pos, old, now);   // 바닐라 onBlockStateChange(server.execute 로 미루지 않고 바로)
         }
         return true;
     }

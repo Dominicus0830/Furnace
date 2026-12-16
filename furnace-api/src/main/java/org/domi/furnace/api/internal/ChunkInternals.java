@@ -130,6 +130,15 @@ public interface ChunkInternals {
     boolean setBlockNow(World world, int x, int y, int z, int stateId, int flags, int maxUpdateDepth);
 
     /**
+     * Paper {@code Level.preventPoiUpdated}: 칸 (x, z) 의 주인 region 레벨에서 관심 지점(POI) 갱신을 끈 채 action 을 돌린다 — 그 안의 블록 쓰기
+     * ({@link #setBlockNow}·{@link #destroyBlockNow}, 이웃·모양 갱신으로 이어진 쓰기 포함)는 바닐라 {@code onBlockStateChange} 만 건너뛰고 나머지는 그대로다.
+     * 끝나면 원래 값으로 되돌린다. 그 칸의 주인 스레드에서만. 로드돼 있지 않으면 action 을 그냥 돌린다(쓰기가 거짓을 낸다).
+     */
+    default <T> T withoutPoiUpdatesNow(World world, int x, int z, java.util.function.Supplier<T> action) {
+        throw new UnsupportedOperationException("withoutPoiUpdatesNow");
+    }
+
+    /**
      * 바닐라 {@code FluidState#tick(level, pos)}: 그 칸에서 그 유체 값으로 서버의 흐르는 유체 예약 틱(FlowingFluid.tick)을 한 번 돈다 — 칸의 지금 유체가 아니라
      * 받은 값을 쓴다(바닐라와 같다). 빈 유체는 아무것도 하지 않는다. 그 칸의 주인 region 스레드에서만. 로드돼 있지 않으면 false.
      */
