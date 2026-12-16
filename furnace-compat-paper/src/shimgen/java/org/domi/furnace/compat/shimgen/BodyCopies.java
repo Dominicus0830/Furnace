@@ -226,6 +226,7 @@ final class BodyCopies {
         addSyntheticFields();
         addSwitchMaps();
         markHandAncestors();
+        planCtorFills();   // 손 shim 에 없는 생성자 전용 불변 필드(CtorFills) — 필드를 모델에 미리 넣고, 그 값 조각을 후보로
         // 후보: 생성 결과에서 던지는 몸통을 가진 메서드(범위 NMS·Mojang 수학, 초기화 덫 없음, Paper 몸통 있음)
         for (String n : out.keySet()) {
             if (!copyScope(n)) continue;
@@ -253,7 +254,7 @@ final class BodyCopies {
             }
         }
         for (String[] pm : pendingMutable) checkMutableGroup(pm[0], pm[1], new Key(pm[0], "<clinit>", pm[2]));
-        candidates = (int) alive.stream().filter(k -> !isSlice(k)).count();
+        candidates = (int) alive.stream().filter(k -> !isSlice(k) && !isCtorFill(k)).count();
         // 몸통 분석(람다는 발견되는 대로 후보에 더한다)
         ArrayDeque<Key> todo = new ArrayDeque<>(alive);
         while (!todo.isEmpty()) {
@@ -263,6 +264,7 @@ final class BodyCopies {
             Set<Key> g2 = mutableGroup.get(k);
             if (g2 != null) d.needs.addAll(g2);
             if (enumCtors.contains(k)) d.needs.addAll(enumConstSlices.get(k.owner()));   // 상수 하나라도 못 옮기면 생성자도(빈 필드 상수가 섞이지 않게)
+            if (isCtorFill(k)) for (Key s : ctorFill.get(ctorFillField.get(k))) if (!s.equals(k)) d.needs.add(s);   // 한 필드의 조각은 다 같이(어느 손 생성자도 빈 값을 남기지 않게)
             deps.put(k, d);
             for (Key l : d.lambdas) {
                 if (!deps.containsKey(l)) {
@@ -280,6 +282,7 @@ final class BodyCopies {
             for (Key l : deps.get(walk.poll()).lambdas) if (alive.contains(l) && emit.add(l)) walk.add(l);
         }
         for (Key k : emit) {
+            if (isCtorFill(k)) continue;   // 생성자 필드 조각은 writeCtorFills 가 쓴다(람다는 위에서 같이 모였다)
             copied.computeIfAbsent(k.owner(), x -> new ArrayList<>()).add(k);
             if (isLambda(k)) copiedLambdas++;
             else if (isEnumConst(k)) copiedEnumConsts++;
@@ -288,6 +291,7 @@ final class BodyCopies {
             else copiedMerged++;
         }
         rewrite();
+        writeCtorFills();
     }
 
     /**
@@ -1365,6 +1369,10 @@ final class BodyCopies {
             return;
         }
         if (isSlice(self) && isLogUtils(owner, name, desc)) return;   // sliceCode 가 LoggerFactory.getLogger(자기 클래스) 로 바꾼다
+        if (isCtorFill(self) && (registryWrite(owner, name) || effects(owner, name, desc) != null)) {
+            d.dead("a constructor field slice registers or starts threads", owner + "#" + name + desc);
+            return;
+        }
         if (isSlice(self) && registryWrite(owner, name)) {
             String e = registryWriteDenied(sliceBody);
             if (e != null) {
@@ -1550,6 +1558,13 @@ final class BodyCopies {
         }
         Model m = f.model;
         if (m.library) return;
+        List<Key> cf = isStatic ? null : ctorFill.get(f.owner + "." + name + ":" + desc);
+        if (cf != null) {
+            // 생성자 필드(CtorFills): 손 생성자가 Paper 조각으로 넣는다 — 그 조각이 다 살아 있어야(Paper 에서도 생성자 밖에서는 쓰지 않는다)
+            if (op == Opcodes.PUTFIELD && !(self.name().equals("<init>") && self.owner().equals(f.owner))) d.dead("writes a constructor-filled field outside its constructor", what);
+            else for (Key c : cf) if (!c.equals(self)) d.needs.add(c);
+            return;
+        }
         if (isStatic) {
             if (m.initTrap) d.dead("class initialization throws", f.owner);
             else if (m.shellFields.contains(name + ":" + desc) && !bootstrapTrigger(self)) {
@@ -1889,6 +1904,7 @@ final class BodyCopies {
 
     private MethodNode paperMethod(Key k) {
         if (isSlice(k)) return slices.get(k);
+        if (isCtorFill(k)) return ctorFillBodies.get(k);
         ClassNode cn = paperNode(k.owner());
         if (cn == null) return null;
         for (MethodNode mn : cn.methods) {
@@ -2290,6 +2306,427 @@ final class BodyCopies {
         };
     }
 
+    // ───────────────────────── 생성자 필드 채우기(CtorFills) ─────────────────────────
+
+    static final String CTOR_FILL_PREFIX = "$furnace$ctorFill$";
+    /** "클래스.이름:서술자" → 그 필드의 값 조각들(손 생성자 갈래마다 — 같은 조각을 여러 생성자가 함께 쓴다). */
+    private final Map<String, List<Key>> ctorFill = new HashMap<>();
+    private final Map<Key, String> ctorFillField = new HashMap<>();
+    /** 값 조각 몸통(Paper 이름 — 분석·쓰기 때 다른 복사 몸통처럼 renamer 를 거친다). 잡는 곳은 쓸 때 붙인다. */
+    private final Map<Key, MethodNode> ctorFillBodies = new HashMap<>();
+    private final Map<String, List<FillPlan>> ctorFillPlans = new TreeMap<>();
+    /** 채운 인스턴스 필드("소유\t이름\t서술자") — 껍데기 jar 의 인스턴스 필드 색인(NmsShellFields)에서 뺀다. */
+    final Set<String> ctorFilledFields = new java.util.TreeSet<>();
+    int ctorFillCandidates;
+    final Map<String, Integer> ctorFillRejected = new TreeMap<>();
+    final Map<Character, Integer> ctorFillModes = new TreeMap<>();
+    private Map<String, List<String[]>> paperWrites;
+    /** 필드마다 결과(보고 build/full-shells/body-copies-ctor-fills.tsv — 이름 들어감, 커밋 안 함). */
+    private final Map<String, String> ctorFillLog = new TreeMap<>();
+
+    /** 필드 하나의 계획: 손 생성자 서술자 → 값 조각, 조각 → 방식(A 같은 서술자·E 열거형 서수·C 클래스 상수). */
+    private record FillPlan(org.objectweb.asm.tree.FieldNode field, Map<String, Key> byCtor, Map<Key, Character> mode) {}
+
+    private boolean isCtorFill(Key k) { return ctorFillField.containsKey(k); }
+
+    /** Paper jar 전체의 인스턴스 필드 쓰기(PUTFIELD·필드 쓰기 핸들): "이름:서술자" → {참조 소유, 쓰는 클래스, 쓰는 메서드 이름}. */
+    private Map<String, List<String[]>> paperWrites() {
+        if (paperWrites != null) return paperWrites;
+        Map<String, List<String[]>> w = new HashMap<>();
+        for (var en = paper.entries(); en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            if (!e.getName().endsWith(".class")) continue;
+            byte[] b;
+            try (InputStream in = paper.getInputStream(e)) {
+                b = in.readAllBytes();
+            } catch (IOException x) {
+                throw new java.io.UncheckedIOException(x);
+            }
+            new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
+                String cls;
+
+                @Override
+                public void visit(int v, int a, String name, String sig, String sup, String[] itf) { cls = name; }
+
+                @Override
+                public MethodVisitor visitMethod(int a, String mname, String mdesc, String sig, String[] ex) {
+                    return new MethodVisitor(Opcodes.ASM9) {
+                        void add(String o, String n, String d) { w.computeIfAbsent(n + ":" + d, x -> new ArrayList<>()).add(new String[] {o, cls, mname}); }
+
+                        void handle(Object c) { if (c instanceof Handle h && h.getTag() == Opcodes.H_PUTFIELD) add(h.getOwner(), h.getName(), h.getDesc()); }
+
+                        @Override
+                        public void visitFieldInsn(int op, String o, String n, String d) { if (op == Opcodes.PUTFIELD) add(o, n, d); }
+
+                        @Override
+                        public void visitLdcInsn(Object c) { handle(c); }
+
+                        @Override
+                        public void visitInvokeDynamicInsn(String n, String d, Handle bsm, Object... args) { for (Object x : args) handle(x); }
+                    };
+                }
+            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        }
+        return paperWrites = w;
+    }
+
+    /** Paper 에서 이 필드(n 이나 그 하위를 통한 참조)를 쓰는 곳이 n 의 생성자뿐인가. */
+    private boolean ctorOnly(String n, String name, String desc) {
+        for (String[] w : paperWrites().getOrDefault(name + ":" + desc, List.of())) {
+            if (!paperSubOrSelf(w[0], n)) continue;
+            if (!w[1].equals(n) || !w[2].equals("<init>")) return false;
+        }
+        return true;
+    }
+
+    private boolean paperSubOrSelf(String c, String n) {
+        Set<String> seen = new HashSet<>();
+        for (String s = c; s != null && seen.add(s); ) {
+            if (s.equals(n)) return true;
+            var pc = g.paper.classes().get(s);
+            s = pc == null ? null : pc.superName();
+        }
+        return false;
+    }
+
+    private void planCtorFills() {
+        CtorFills.Immutability imm = new CtorFills.Immutability(this::paperNode);
+        Set<String> names = new java.util.TreeSet<>(out.keySet());
+        names.addAll(g.existing.dirClasses());
+        for (String n : names) {
+            if (!copyScope(n) || vanillaBodied(n)) continue;
+            Model m = model(n);
+            if (m == null || !m.hand || m.generated || m.initTrap || hierarchyDiffers(n)) continue;
+            ClassNode pc = paperNode(n);
+            if (pc == null || (pc.access & Opcodes.ACC_INTERFACE) != 0 || (m.access & Opcodes.ACC_INTERFACE) != 0) continue;
+            byte[] b = out.containsKey(n) ? out.get(n) : g.existing.bytesOf(n);
+            if (b == null) continue;
+            ClassNode hc = new ClassNode();
+            new ClassReader(b).accept(hc, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            List<MethodNode> hand = new ArrayList<>();
+            for (MethodNode c : hc.methods) if (c.name.equals("<init>") && !m.shellMethods.contains(c.name + c.desc) && !CtorFills.delegates(n, c)) hand.add(c);
+            if (hand.isEmpty()) continue;
+            for (org.objectweb.asm.tree.FieldNode f : pc.fields) {
+                if ((f.access & (Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC)) != 0) continue;
+                if (resolveField(n, f.name, f.desc) != null) continue;   // 손 shim 이 이미 갖고 있다(또는 상위에서 찾아진다)
+                ctorFillCandidates++;
+                String why = planField(n, m, pc, hc, hand, f, imm);
+                ctorFillLog.put(n + "." + f.name + ":" + f.desc, why == null ? "planned" : why);
+                if (why != null) {
+                    int c = why.indexOf(": ");
+                    ctorFillRejected.merge(c < 0 ? why : why.substring(0, c), 1, Integer::sum);
+                }
+            }
+        }
+    }
+
+    /** 필드 하나를 계획한다(되면 모델에 필드를, 후보에 값 조각을 넣고 null). 안 되면 이유. */
+    private String planField(String n, Model m, ClassNode pc, ClassNode hc, List<MethodNode> hand, org.objectweb.asm.tree.FieldNode f, CtorFills.Immutability imm) {
+        String key = f.name + ":" + f.desc;
+        if (mirrors.contains(n + "." + key)) return "field redirect mirror";
+        for (String c : m.fieldChains.keySet()) if (c.startsWith(key + "|")) return "served by a hand field chain";
+        if (!ctorOnly(n, f.name, f.desc)) return "written outside its constructors";
+        String w = imm.why(f.desc, f.signature);
+        if (w != null) return "value type not proven immutable: " + w;
+        String[] acc = findAccessor(n, f.name, f.desc, true);
+        if (acc != null && liveInShim(acc[3], acc[0] + acc[1])) return "reads already go through a live hand accessor";
+        for (MethodNode h : hand) {
+            String why = handCtorReady(n, h);
+            if (why != null) return why;
+        }
+        Map<String, CtorFills.Slice> slices = new HashMap<>();
+        Map<String, String> sliceWhy = new HashMap<>();
+        for (MethodNode pcn : pc.methods) {
+            if (!pcn.name.equals("<init>")) continue;
+            if (CtorFills.delegates(n, pcn)) {
+                // this(…) 뒤에 다시 넣으면(예: 기본값을 넣는 생성자로 넘긴 뒤 인자로 덮어씀) 넘겨받은 생성자의 조각만으로는 값이 다르다
+                if (CtorFills.writes(pcn, n, f.name, f.desc)) return "a delegating Paper constructor writes the field again";
+                continue;
+            }
+            CtorFills.Slice[] s = new CtorFills.Slice[1];
+            String why = CtorFills.slice(n, pcn, f.name, f.desc, s);
+            if (why == null) slices.put(pcn.desc, s[0]);
+            else sliceWhy.put(pcn.desc, why);
+        }
+        Type ft = Type.getType(f.desc);
+        Map<String, Key> byCtor = new HashMap<>();
+        Map<Key, Character> mode = new HashMap<>();
+        Map<Key, MethodNode> bodies = new HashMap<>();
+        if ((pc.access & Opcodes.ACC_ENUM) != 0 && (hc.access & Opcodes.ACC_ENUM) != 0) {
+            List<CtorFills.EnumConst> consts = CtorFills.enumConsts(pc, this::paperNode);
+            if (consts == null || consts.isEmpty()) return "Paper enum constants are not built by plain constructor calls";
+            if (!CtorFills.enumOrder(hc).equals(consts.stream().map(CtorFills.EnumConst::name).toList())) return "hand enum constants differ from Paper";
+            for (CtorFills.EnumConst c : consts) {
+                if (!slices.containsKey(c.ctorDesc())) return "enum constructor slice: " + sliceWhy.getOrDefault(c.ctorDesc(), "delegating constructor");
+            }
+            Key k = new Key(n, CTOR_FILL_PREFIX + f.name, "(L" + n + ";I)" + f.desc);
+            for (MethodNode h : hand) {
+                if (!h.desc.startsWith("(Ljava/lang/String;I")) return "hand enum constructor without name and ordinal";
+                byCtor.put(h.desc, k);
+            }
+            bodies.put(k, enumHelper(n, k, consts, slices, ft));
+            mode.put(k, 'E');
+        } else {
+            CtorFills.Slice constant = null;   // C: 모든 Paper 생성자가 같은 상수 조각으로 넣는다
+            if (!slices.isEmpty() && sliceWhy.isEmpty()) {
+                CtorFills.Slice first = slices.values().iterator().next();
+                boolean ok = CtorFills.constant(first);
+                for (CtorFills.Slice s : slices.values()) ok &= CtorFills.sameCode(first, s);
+                if (ok) constant = first;
+            }
+            int i = 0;
+            for (MethodNode h : hand) {
+                CtorFills.Slice s = slices.get(h.desc);
+                Key k;
+                if (s != null) {
+                    String d = handDelegationDiffers(n, hc, pc);
+                    if (d != null) return d;
+                    k = new Key(n, CTOR_FILL_PREFIX + f.name + "$" + i++, "(L" + n + ";" + h.desc.substring(1, h.desc.indexOf(')')) + ")" + f.desc);
+                    bodies.put(k, helper(k, s, ft));
+                    mode.put(k, 'A');
+                } else if (constant != null) {
+                    k = new Key(n, CTOR_FILL_PREFIX + f.name + "$c", "(L" + n + ";)" + f.desc);
+                    bodies.putIfAbsent(k, helper(k, constant, ft));
+                    mode.put(k, 'C');
+                } else {
+                    return "hand constructor arguments: " + sliceWhy.getOrDefault(h.desc, "no Paper constructor with the same arguments and no class-constant value");
+                }
+                byCtor.put(h.desc, k);
+            }
+        }
+        for (Key k : bodies.keySet()) if (m.methods.containsKey(k.name() + k.desc())) return "helper name taken";
+        ctorFill.put(n + "." + key, List.copyOf(bodies.keySet()));
+        for (Key k : bodies.keySet()) {
+            ctorFillField.put(k, n + "." + key);
+            alive.add(k);
+        }
+        ctorFillBodies.putAll(bodies);
+        m.fields.put(key, f.access);
+        ctorFillPlans.computeIfAbsent(n, x -> new ArrayList<>()).add(new FillPlan(f, byCtor, mode));
+        return null;
+    }
+
+    /**
+     * A 의 전제: 손 shim 의 this(…) 생성자 가운데 Paper 에도 같은 서술자가 있는 것은 Paper 와 같은 생성자로 같은 인자 코드를 넘긴다 —
+     * 그래야 그 생성자로 만든 손 객체의 인자(그래서 필드 값)가 Paper 객체와 같다. 다르면 이유.
+     */
+    private static String handDelegationDiffers(String n, ClassNode hc, ClassNode pc) {
+        for (MethodNode h : hc.methods) {
+            if (!h.name.equals("<init>") || !CtorFills.delegates(n, h)) continue;
+            MethodNode p = null;
+            for (MethodNode x : pc.methods) if (x.name.equals("<init>") && x.desc.equals(h.desc)) p = x;
+            if (p == null) continue;   // 손만의 생성자 — 견줄 Paper 객체가 없다
+            if (!CtorFills.delegates(n, p) || !CtorFills.sameUntilInit(h, p)) return "a hand this(...) constructor passes other arguments than Paper";
+        }
+        return null;
+    }
+
+    /** 손 생성자에 넣을 자리: 상위 생성자 호출이 문장이고(뒤 스택이 빔) 그 앞에서 인자 칸을 바꾸지 않는다. */
+    private static String handCtorReady(String n, MethodNode h) {
+        MethodInsnNode sup = CtorFills.initCall(h);
+        if (sup == null) return "hand constructor without a super constructor call";
+        if (CtorFills.storesParams(h, null, sup)) return "hand constructor changes an argument before super(...)";
+        Frame<BasicValue>[] fr;
+        try {
+            fr = new Analyzer<>(new BasicInterpreter()).analyze(n, h);
+        } catch (AnalyzerException e) {
+            return "hand constructor does not analyse";
+        }
+        AbstractInsnNode next = sup.getNext();
+        while (next != null && next.getOpcode() < 0) next = next.getNext();
+        Frame<BasicValue> after = next == null ? null : fr[h.instructions.indexOf(next)];
+        if (after == null || after.getStackSize() != 0) return "hand super constructor call is not a statement";
+        return null;
+    }
+
+    /** A·C 값 조각: static 필드형 이름(자기, Paper 생성자 인자…) { Paper 조각; return 값; } — 인자 칸이 Paper 생성자와 같다(0 = 자기). */
+    private static MethodNode helper(Key k, CtorFills.Slice s, Type ft) {
+        MethodNode mn = new MethodNode(Opcodes.ASM9, Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, k.name(), k.desc(), null, null);
+        for (AbstractInsnNode in : s.code()) mn.instructions.add(in.clone(Map.of()));
+        mn.instructions.add(new InsnNode(ft.getOpcode(Opcodes.IRETURN)));
+        return mn;
+    }
+
+    /**
+     * E 값 조각: static 필드형 이름(자기, 서수) { switch(서수) { case i: Paper 정적 초기화가 상수 i 에 넘긴 인자를 Paper 생성자 칸에 넣고 그 생성자 조각; return 값; } }.
+     * 손 열거형 상수가 Paper 와 이름·순서가 같아 서수 i 의 상수 = Paper 의 상수 i.
+     */
+    private static MethodNode enumHelper(String n, Key k, List<CtorFills.EnumConst> consts, Map<String, CtorFills.Slice> slices, Type ft) {
+        MethodNode mn = new MethodNode(Opcodes.ASM9, Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, k.name(), k.desc(), null, null);
+        org.objectweb.asm.tree.LabelNode dflt = new org.objectweb.asm.tree.LabelNode();
+        org.objectweb.asm.tree.LabelNode[] cases = new org.objectweb.asm.tree.LabelNode[consts.size()];
+        for (int i = 0; i < cases.length; i++) cases[i] = new org.objectweb.asm.tree.LabelNode();
+        Object[] locals = {n, Opcodes.INTEGER};
+        mn.instructions.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        mn.instructions.add(new TableSwitchInsnNode(0, cases.length - 1, dflt, cases));
+        for (int i = 0; i < cases.length; i++) {
+            CtorFills.EnumConst c = consts.get(i);
+            mn.instructions.add(cases[i]);
+            mn.instructions.add(new FrameNode(Opcodes.F_NEW, 2, locals, 0, new Object[0]));
+            for (AbstractInsnNode in : c.args()) if (in.getOpcode() >= 0) mn.instructions.add(in.clone(Map.of()));
+            Type[] pt = Type.getArgumentTypes(c.ctorDesc());
+            int[] slot = new int[pt.length];
+            for (int j = 0, sl = 1; j < pt.length; sl += pt[j].getSize(), j++) slot[j] = sl;
+            for (int j = pt.length - 1; j >= 0; j--) mn.instructions.add(new VarInsnNode(pt[j].getOpcode(Opcodes.ISTORE), slot[j]));
+            for (AbstractInsnNode in : slices.get(c.ctorDesc()).code()) mn.instructions.add(in.clone(Map.of()));
+            mn.instructions.add(new InsnNode(ft.getOpcode(Opcodes.IRETURN)));
+        }
+        mn.instructions.add(dflt);
+        mn.instructions.add(new FrameNode(Opcodes.F_NEW, 2, locals, 0, new Object[0]));
+        pushDefault(mn, ft);
+        mn.instructions.add(new InsnNode(ft.getOpcode(Opcodes.IRETURN)));
+        return mn;
+    }
+
+    private static void pushDefault(MethodNode mn, Type t) {
+        mn.instructions.add(new InsnNode(switch (t.getSort()) {
+            case Type.LONG -> Opcodes.LCONST_0;
+            case Type.FLOAT -> Opcodes.FCONST_0;
+            case Type.DOUBLE -> Opcodes.DCONST_0;
+            case Type.OBJECT, Type.ARRAY -> Opcodes.ACONST_NULL;
+            default -> Opcodes.ICONST_0;
+        }));
+    }
+
+    /** 쓸 몸통: 값 조각 전체를 try 로 감싸 던지면 NmsShell.ctorValueFailed 후 기본값(손 객체 만들기는 이어진다 — 필드만 빈 채). */
+    private static MethodNode withHandler(String n, MethodNode body, Type ft) {
+        MethodNode mn = new MethodNode(Opcodes.ASM9, body.access, body.name, body.desc, null, null);
+        org.objectweb.asm.tree.LabelNode start = new org.objectweb.asm.tree.LabelNode(), end = new org.objectweb.asm.tree.LabelNode(),
+                handler = new org.objectweb.asm.tree.LabelNode();
+        Map<org.objectweb.asm.tree.LabelNode, org.objectweb.asm.tree.LabelNode> lm = new HashMap<>();
+        for (AbstractInsnNode in : body.instructions) if (in instanceof org.objectweb.asm.tree.LabelNode l) lm.put(l, new org.objectweb.asm.tree.LabelNode());
+        mn.instructions.add(start);
+        for (AbstractInsnNode in : body.instructions) mn.instructions.add(in.clone(lm));
+        mn.instructions.add(end);
+        mn.instructions.add(handler);
+        mn.instructions.add(new FrameNode(Opcodes.F_NEW, 1, new Object[] {n}, 1, new Object[] {"java/lang/Throwable"}));
+        mn.instructions.add(new LdcInsnNode(Type.getObjectType(n)));
+        mn.instructions.add(new InsnNode(Opcodes.SWAP));
+        mn.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/domi/furnace/compat/nms/NmsShell", "ctorValueFailed", "(Ljava/lang/Class;Ljava/lang/Throwable;)V", false));
+        pushDefault(mn, ft);
+        mn.instructions.add(new InsnNode(ft.getOpcode(Opcodes.IRETURN)));
+        mn.tryCatchBlocks.add(new TryCatchBlockNode(start, end, handler, "java/lang/Throwable"));
+        // 최대 스택·지역: 빈 클래스에 COMPUTE_MAXS 로 써 보고 읽는다(계층을 몰라도 된다)
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, n, null, "java/lang/Object", null);
+        mn.accept(cw);
+        cw.visitEnd();
+        ClassNode back = new ClassNode();
+        new ClassReader(cw.toByteArray()).accept(back, 0);
+        mn.maxStack = back.methods.get(0).maxStack;
+        mn.maxLocals = back.methods.get(0).maxLocals;
+        return mn;
+    }
+
+    /** 살아남은 계획을 쓴다: 필드 선언(Paper 접근 그대로), 값 조각 메서드, 손 생성자의 상위 호출 바로 뒤에 this.필드 = 조각(…). */
+    private void writeCtorFills() {
+        for (var e : ctorFillPlans.entrySet()) {
+            String n = e.getKey();
+            List<FillPlan> done = new ArrayList<>();
+            for (FillPlan p : e.getValue()) if (alive.containsAll(p.mode().keySet())) done.add(p);
+            if (done.isEmpty()) continue;
+            byte[] src = out.containsKey(n) ? out.get(n) : g.existing.bytesOf(n);
+            ClassReader cr = new ClassReader(src);
+            ClassWriter cw = new ClassWriter(cr, 0);
+            cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
+                @Override
+                public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
+                    MethodVisitor mv = super.visitMethod(access, name, desc, signature, exceptions);
+                    if (!name.equals("<init>")) return mv;
+                    List<FillPlan> ps = done.stream().filter(p -> p.byCtor().containsKey(desc)).toList();
+                    if (ps.isEmpty()) return mv;
+                    int need = 0;
+                    for (FillPlan p : ps) {
+                        char md = p.mode().get(p.byCtor().get(desc));
+                        int args = md == 'A' ? CtorFills.paramSlots(desc) - 1 : md == 'E' ? 1 : 0;
+                        need = Math.max(need, Math.max(2 + args, 1 + Type.getType(p.field().desc).getSize()));
+                    }
+                    int needStack = need;
+                    return new MethodVisitor(Opcodes.ASM9, mv) {
+                        int pending;
+                        boolean inserted;
+
+                        @Override
+                        public void visitTypeInsn(int op, String t) {
+                            if (op == Opcodes.NEW) pending++;
+                            super.visitTypeInsn(op, t);
+                        }
+
+                        @Override
+                        public void visitMethodInsn(int op, String o, String nm, String d, boolean itf) {
+                            super.visitMethodInsn(op, o, nm, d, itf);
+                            if (inserted || op != Opcodes.INVOKESPECIAL || !nm.equals("<init>")) return;
+                            if (pending > 0) {
+                                pending--;
+                                return;
+                            }
+                            inserted = true;
+                            for (FillPlan p : ps) {
+                                Key k = p.byCtor().get(desc);
+                                super.visitVarInsn(Opcodes.ALOAD, 0);
+                                super.visitVarInsn(Opcodes.ALOAD, 0);
+                                switch (p.mode().get(k)) {
+                                    case 'A' -> {
+                                        int sl = 1;
+                                        for (Type t : Type.getArgumentTypes(desc)) {
+                                            super.visitVarInsn(t.getOpcode(Opcodes.ILOAD), sl);
+                                            sl += t.getSize();
+                                        }
+                                    }
+                                    case 'E' -> super.visitVarInsn(Opcodes.ILOAD, 2);
+                                    default -> { }
+                                }
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, n, k.name(), k.desc(), false);
+                                super.visitFieldInsn(Opcodes.PUTFIELD, n, p.field().name, p.field().desc);
+                            }
+                        }
+
+                        @Override
+                        public void visitMaxs(int maxStack, int maxLocals) { super.visitMaxs(Math.max(maxStack, needStack), maxLocals); }
+                    };
+                }
+
+                @Override
+                public void visitEnd() {
+                    Set<Key> helpers = new LinkedHashSet<>();
+                    for (FillPlan p : done) {
+                        var f = p.field();
+                        super.visitField(f.access, f.name, f.desc, signatureInShimWorld(f.signature) ? f.signature : null, null).visitEnd();
+                        ctorFilledFields.add(n + "\t" + f.name + "\t" + f.desc);
+                        helpers.addAll(p.mode().keySet());
+                        for (char md : p.mode().values()) ctorFillModes.merge(md, 1, Integer::sum);
+                    }
+                    for (Key k : helpers) {
+                        MethodNode body = withHandler(n, ctorFillBodies.get(k), Type.getReturnType(k.desc()));
+                        emit(cv.visitMethod(body.access, k.name(), k.desc(), null, null), n, body, deps.get(k).acc);
+                    }
+                    super.visitEnd();
+                }
+            }, 0);
+            out.put(n, cw.toByteArray());
+        }
+    }
+
+    /** 제네릭 서명이 가리키는 클래스가 모두 shim 세계에 있는가(없으면 서명 없이 — 리플렉션 형식이 원시형). */
+    private boolean signatureInShimWorld(String sig) {
+        if (sig == null) return false;
+        boolean[] ok = {true};
+        new org.objectweb.asm.signature.SignatureReader(sig).acceptType(new org.objectweb.asm.signature.SignatureVisitor(Opcodes.ASM9) {
+            @Override
+            public void visitClassType(String name) { if (model(name) == null) ok[0] = false; }
+        });
+        return ok[0];
+    }
+
+    String ctorFillSummary() {
+        int fields = ctorFilledFields.size();
+        StringBuilder sb = new StringBuilder("constructor fields: " + fields + " instance fields filled from Paper constructors " + ctorFillModes
+                + " (A=same constructor arguments, E=enum constant arguments, C=class constant) of " + ctorFillCandidates + " Paper fields missing from hand shims; not filled:");
+        ctorFillRejected.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(12)
+                .forEach(x -> sb.append(" {").append(x.getKey()).append("=").append(x.getValue()).append('}'));
+        return sb.toString();
+    }
+
     // ───────────────────────── 보고 ─────────────────────────
 
     String summary() {
@@ -2348,6 +2785,17 @@ final class BodyCopies {
         removedWhy.entrySet().stream().sorted(Map.Entry.comparingByKey(java.util.Comparator.comparing(Key::id)))
                 .forEach(x -> rm.append(x.getKey().id()).append('\t').append(x.getValue()).append('\t').append(removedOn.getOrDefault(x.getKey(), "-")).append('\n'));
         Files.writeString(dir.resolve("body-copies-removed.tsv"), rm.toString(), StandardCharsets.UTF_8);
+        StringBuilder cf = new StringBuilder("# field\tresult (filled / planned but a slice was not copied / why not) — build output only, never commit\n");
+        for (var e : ctorFillLog.entrySet()) {
+            String f = e.getKey(), r = e.getValue();
+            if (r.equals("planned")) {
+                int dot = f.lastIndexOf('.', f.indexOf(':'));
+                String fn = f.substring(dot + 1);
+                r = ctorFilledFields.contains(f.substring(0, dot) + "\t" + fn.substring(0, fn.indexOf(':')) + "\t" + fn.substring(fn.indexOf(':') + 1)) ? "filled" : "planned but a slice was not copied";
+            }
+            cf.append(f).append('\t').append(r).append('\n');
+        }
+        Files.writeString(dir.resolve("body-copies-ctor-fills.tsv"), cf.toString(), StandardCharsets.UTF_8);
         // 뿌리 원인: "복사 안 된 멤버 의존" 사슬을 거슬러 처음 막힌 멤버와 그 이유로 모은다(무엇을 풀면 몇 개가 함께 풀리나).
         Map<String, Key> byId = new HashMap<>();
         for (Key k : removedWhy.keySet()) byId.put(k.id(), k);
