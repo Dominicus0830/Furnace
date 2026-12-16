@@ -488,6 +488,34 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable {
     }
 
     @Override
+    public boolean hasFood() { return patched("minecraft:food"); }
+
+    @Override
+    public org.bukkit.inventory.meta.components.FoodComponent getFood() {
+        return hasFood() ? org.domi.furnace.compat.paper.ComponentCodecs.foodFrom(work.components().get("minecraft:food")) : org.domi.furnace.compat.paper.ComponentCodecs.defaultFood();
+    }
+
+    @Override
+    public void setFood(org.bukkit.inventory.meta.components.FoodComponent food) {
+        if (food == null) clearComponent("minecraft:food");
+        else setComponent("minecraft:food", org.domi.furnace.compat.paper.ComponentCodecs.foodTo(food));
+    }
+
+    @Override
+    public boolean hasTool() { return patched("minecraft:tool"); }
+
+    @Override
+    public org.bukkit.inventory.meta.components.ToolComponent getTool() {
+        return hasTool() ? org.domi.furnace.compat.paper.ComponentCodecs.toolFrom(work.components().get("minecraft:tool")) : org.domi.furnace.compat.paper.ComponentCodecs.defaultTool();
+    }
+
+    @Override
+    public void setTool(org.bukkit.inventory.meta.components.ToolComponent tool) {
+        if (tool == null) clearComponent("minecraft:tool");
+        else setComponent("minecraft:tool", org.domi.furnace.compat.paper.ComponentCodecs.toolTo(tool));
+    }
+
+    @Override
     public boolean hasRarity() { return patched("minecraft:rarity"); }
 
     @Override

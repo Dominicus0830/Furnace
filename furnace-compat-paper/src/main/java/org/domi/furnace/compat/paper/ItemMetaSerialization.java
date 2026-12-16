@@ -66,7 +66,7 @@ public final class ItemMetaSerialization {
 
     /** 전용 키로 직렬화하는 컴포넌트 — 나머지는 "unhandled". */
     private static final Set<String> HANDLED = Set.of(CUSTOM_NAME, ITEM_NAME, LORE, CUSTOM_MODEL_DATA, ENCHANTMENTS, REPAIR_COST, HIDE_TOOLTIP,
-            HIDE_ADDITIONAL_TOOLTIP, UNBREAKABLE, GLINT, FIRE_RESISTANT, MAX_STACK_SIZE, RARITY, DAMAGE, MAX_DAMAGE, CUSTOM_DATA);
+            HIDE_ADDITIONAL_TOOLTIP, UNBREAKABLE, GLINT, FIRE_RESISTANT, MAX_STACK_SIZE, RARITY, DAMAGE, MAX_DAMAGE, CUSTOM_DATA, "minecraft:food", "minecraft:tool");
 
     /** 읽는 동안 컴포넌트를 쌓아 두는 임시 종류 — 나중에 stack.applyTo 가 실제 종류에 옮긴다. 정수 컴포넌트는 날 SNBT 로 넣어 아이템 기본값과 같다고 지워지지 않게 한다. */
     private static final String SCRATCH_TYPE = "minecraft:stone";
@@ -116,6 +116,8 @@ public final class ItemMetaSerialization {
         if (comps.containsKey(FIRE_RESISTANT)) out.put("fire-resistant", true);
         if (comps.containsKey(MAX_STACK_SIZE)) out.put("max-stack-size", w.get(ItemComponents.MAX_STACK_SIZE));
         if (comps.containsKey(RARITY)) out.put("rarity", w.get(ItemComponents.RARITY).name());
+        if (comps.containsKey("minecraft:food")) out.put("food", ComponentCodecs.foodFrom(comps.get("minecraft:food")));
+        if (comps.containsKey("minecraft:tool")) out.put("tool", ComponentCodecs.toolFrom(comps.get("minecraft:tool")));
         if (comps.containsKey(DAMAGE)) out.put("Damage", w.get(ItemComponents.DAMAGE));
         if (comps.containsKey(MAX_DAMAGE)) out.put("max-damage", w.get(ItemComponents.MAX_DAMAGE));
 
@@ -204,6 +206,10 @@ public final class ItemMetaSerialization {
         if (maxStack != null) w = w.withComponent(MAX_STACK_SIZE, Snbt.write(maxStack));
         String rarity = get(map, "rarity", String.class);
         if (rarity != null) w = w.withComponent(RARITY, Snbt.write(Rarity.valueOf(rarity).id()));
+        org.bukkit.inventory.meta.components.FoodComponent food = get(map, "food", org.bukkit.craftbukkit.inventory.components.CraftFoodComponent.class);
+        if (food != null) w = w.withComponent("minecraft:food", ComponentCodecs.foodTo(food));
+        org.bukkit.inventory.meta.components.ToolComponent tool = get(map, "tool", org.bukkit.craftbukkit.inventory.components.CraftToolComponent.class);
+        if (tool != null) w = w.withComponent("minecraft:tool", ComponentCodecs.toolTo(tool));
         Integer damage = get(map, "Damage", Integer.class);
         if (damage != null) w = w.withComponent(DAMAGE, Snbt.write(damage));
         Integer maxDamage = get(map, "max-damage", Integer.class);
