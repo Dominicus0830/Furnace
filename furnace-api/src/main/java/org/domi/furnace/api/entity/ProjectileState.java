@@ -54,6 +54,9 @@ public interface ProjectileState extends EntityState {
     /** 줍는 아이템(바닐라 pickupItemStack). 비었으면 그 화살의 기본 아이템. */
     default org.domi.furnace.api.item.ItemStack arrowPickupItem() { throw new UnsupportedOperationException("arrowPickupItem"); }
 
+    /** 줍는 아이템이 아직 expect 이면 next 로 바꾸고 true(Paper getItemStack 거울이 되쓰는 길). 그새 바뀌었으면 false. */
+    default boolean replaceArrowPickupItem(org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next) { throw new UnsupportedOperationException("replaceArrowPickupItem"); }
+
     default void setArrowPickupItem(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("setArrowPickupItem"); }
 
     /** 쏜 무기. 없으면 null. */

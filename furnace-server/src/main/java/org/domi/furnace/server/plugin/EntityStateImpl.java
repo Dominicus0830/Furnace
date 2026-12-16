@@ -774,6 +774,15 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public org.domi.furnace.api.item.ItemStack arrowPickupItem() { check(); return ApiConvert.item(arrow().pickupItemStack(), host.core().world().itemRegistry()); }
 
+        @Override
+        public boolean replaceArrowPickupItem(org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next) {
+            check();
+            var reg = host.core().world().itemRegistry();
+            if (!ApiConvert.item(arrow().pickupItemStack(), reg).equals(expect)) return false;
+            if (writable()) arrow().setPickupItemStack(next == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(next, reg));
+            return true;
+        }
+
         @Override public void setArrowPickupItem(org.domi.furnace.api.item.ItemStack stack) { if (writable()) arrow().setPickupItemStack((stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()))); }
 
         @Override

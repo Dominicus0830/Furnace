@@ -73,6 +73,10 @@ class BukkitEntityProjectileMembersTest {
                 assertEquals(org.bukkit.Material.ARROW, arrow.getItem().getType());
                 arrow.setItemStack(new org.bukkit.inventory.ItemStack(org.bukkit.Material.SPECTRAL_ARROW));
                 assertEquals(org.bukkit.Material.SPECTRAL_ARROW, arrow.getItemStack().getType());
+                var mirror = arrow.getItemStack();
+                mirror.setAmount(1);
+                mirror.setType(org.bukkit.Material.ARROW);   // 거울을 고치면 화살의 줍는 아이템이 바뀐다(Paper 거울)
+                assertEquals(org.bukkit.Material.ARROW, arrow.getItem().getType());
                 assertNull(arrow.getWeapon());
                 arrow.setWeapon(new org.bukkit.inventory.ItemStack(org.bukkit.Material.BOW));
                 assertEquals(org.bukkit.Material.BOW, arrow.getWeapon().getType());
