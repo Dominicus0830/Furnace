@@ -1,4 +1,3 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
 import org.bukkit.block.Block;
@@ -6,7 +5,6 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-/** Paper 1.21.1 AbstractArrow 의 형(종류 가르기용). 메서드는 아직 없다. */
 public interface AbstractArrow extends Projectile {
 
     @Deprecated
@@ -33,4 +31,54 @@ public interface AbstractArrow extends Projectile {
          */
         CREATIVE_ONLY
     }
+
+    int getKnockbackStrength();
+
+    void setKnockbackStrength(int knockbackStrength);
+
+    double getDamage();
+
+    void setDamage(double damage);
+
+    int getPierceLevel();
+
+    void setPierceLevel(int pierceLevel);
+
+    boolean isCritical();
+
+    void setCritical(boolean critical);
+
+    boolean isInBlock();
+
+    @Nullable Block getAttachedBlock();
+
+    @NotNull PickupStatus getPickupStatus();
+
+    void setPickupStatus(@NotNull PickupStatus status);
+
+    boolean isShotFromCrossbow();
+
+    void setShotFromCrossbow(boolean shotFromCrossbow);
+
+    @NotNull ItemStack getItemStack();
+
+    void setItemStack(@NotNull ItemStack item);
+
+    @NotNull ItemStack getItem();
+
+    void setItem(@NotNull ItemStack item);
+
+    @Nullable ItemStack getWeapon();
+
+    void setWeapon(@NotNull ItemStack item);
+
+    @NotNull org.bukkit.Sound getHitSound();
+
+    void setHitSound(@NotNull org.bukkit.Sound sound);
+
+    int getLifetimeTicks();
+
+    void setLifetimeTicks(int ticks);
+
+    void setShooter(@Nullable org.bukkit.projectiles.ProjectileSource source, boolean resetPickup);
 }

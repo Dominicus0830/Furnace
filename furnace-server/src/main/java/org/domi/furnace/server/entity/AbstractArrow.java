@@ -98,6 +98,17 @@ public abstract class AbstractArrow extends Projectile {
 
     public ItemStack getWeaponItem() { return firedFromWeapon; }
 
+    /** Paper CraftAbstractArrow 가 쓰는 칸: 사라짐 시계(life)·소리 이름·쏜 무기·박힘 여부. */
+    public int life() { return life; }
+
+    public void setLife(int v) { life = v; }
+
+    public String soundEvent() { return soundEvent; }
+
+    public void setFiredFromWeapon(ItemStack w) { firedFromWeapon = w; }
+
+    public boolean inGround() { return inGround; }
+
     /** 쇠뇌로 쏜 화살인가(바닐라 shotFromCrossbow 플래그 — 쇠뇌가 만든 발사체에만 켜진다). */
     public boolean isShotFromCrossbow() {
         return firedFromWeapon != null && "minecraft:crossbow".equals(org.domi.furnace.server.item.ItemTools.itemName(firedFromWeapon));

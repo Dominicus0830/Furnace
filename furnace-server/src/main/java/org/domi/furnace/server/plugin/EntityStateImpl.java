@@ -729,6 +729,117 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public int spectralArrowGlowingTicks() { check(); return spectral().glowingTicks(); }
 
         @Override public void setSpectralArrowGlowingTicks(int value) { if (writable()) spectral().setGlowingTicks(value); }
+
+        private org.domi.furnace.server.entity.AbstractArrow arrow() {
+            if (!(p instanceof org.domi.furnace.server.entity.AbstractArrow x)) throw new IllegalStateException(p.type().name() + " is not an arrow");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.Arrow potionArrow() {
+            if (!(p instanceof org.domi.furnace.server.entity.Arrow x)) throw new IllegalStateException(p.type().name() + " is not an Arrow");
+            return x;
+        }
+
+        private org.domi.furnace.server.entity.ThrownTrident trident() {
+            if (!(p instanceof org.domi.furnace.server.entity.ThrownTrident x)) throw new IllegalStateException(p.type().name() + " is not a Trident");
+            return x;
+        }
+
+        @Override public boolean arrowCritical() { check(); return arrow().isCritArrow(); }
+
+        @Override public void setArrowCritical(boolean v) { if (writable()) arrow().setCritArrow(v); }
+
+        @Override public int arrowPierceLevel() { check(); return arrow().getPierceLevel(); }
+
+        @Override public void setArrowPierceLevel(int v) { if (writable()) arrow().setPierceLevel((byte) v); }
+
+        @Override public double arrowBaseDamage() { check(); return arrow().getBaseDamage(); }
+
+        @Override public void setArrowBaseDamage(double v) { if (writable()) arrow().setBaseDamage(v); }
+
+        @Override public boolean arrowInBlock() { check(); return arrow().inGround(); }
+
+        @Override public int arrowLife() { check(); return arrow().life(); }
+
+        @Override public void setArrowLife(int v) { if (writable()) arrow().setLife(v); }
+
+        @Override public int arrowPickup() { check(); return arrow().pickup.ordinal(); }
+
+        @Override public void setArrowPickup(int ordinal) { if (writable()) arrow().pickup = org.domi.furnace.server.entity.AbstractArrow.Pickup.values()[ordinal]; }
+
+        @Override public String arrowHitSound() { check(); return arrow().soundEvent(); }
+
+        @Override public void setArrowHitSound(String key) { if (writable()) arrow().setSoundEvent(key); }
+
+        @Override public org.domi.furnace.api.item.ItemStack arrowPickupItem() { check(); return ApiConvert.item(arrow().pickupItemStack(), host.core().world().itemRegistry()); }
+
+        @Override public void setArrowPickupItem(org.domi.furnace.api.item.ItemStack stack) { if (writable()) arrow().setPickupItemStack((stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()))); }
+
+        @Override
+        public org.domi.furnace.api.item.ItemStack arrowWeapon() {
+            check();
+            var w = arrow().getWeaponItem();
+            return w == null ? null : ApiConvert.item(w, host.core().world().itemRegistry());
+        }
+
+        @Override public void setArrowWeapon(org.domi.furnace.api.item.ItemStack stack) { if (writable()) arrow().setFiredFromWeapon((stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()))); }
+
+        @Override public boolean arrowShotFromCrossbow() { check(); return arrow().isShotFromCrossbow(); }
+
+        @Override
+        public java.util.List<org.domi.furnace.api.entity.MobEffect> arrowCustomEffects() {
+            check();
+            java.util.List<org.domi.furnace.api.entity.MobEffect> out = new java.util.ArrayList<>();
+            for (var i : potionArrow().customEffects()) out.add(Living.toApi(i));
+            return out;
+        }
+
+        @Override
+        public void setArrowCustomEffects(java.util.List<org.domi.furnace.api.entity.MobEffect> effects) {
+            if (!writable()) return;
+            java.util.List<org.domi.furnace.server.effect.MobEffectInstance> list = new java.util.ArrayList<>();
+            for (var m : effects) {
+                var t = org.domi.furnace.server.effect.MobEffect.byName(m.type());
+                if (t == null) throw new IllegalArgumentException("unknown effect: " + m.type());
+                list.add(new org.domi.furnace.server.effect.MobEffectInstance(t, m.duration(), m.amplifier(), m.ambient(), m.particles(), m.icon()));
+            }
+            var a = potionArrow();
+            a.setPotionContents(a.potion(), list, a.customColor());
+        }
+
+        @Override public String arrowBasePotion() { check(); return potionArrow().potion(); }
+
+        @Override
+        public void setArrowBasePotion(String potion) {
+            if (!writable()) return;
+            String k = potion == null ? null : potion.indexOf(':') < 0 ? "minecraft:" + potion : potion;
+            if (k != null && !org.domi.furnace.server.effect.Potions.exists(k)) throw new IllegalArgumentException("unknown potion: " + potion);
+            var a = potionArrow();
+            a.setPotionContents(k, a.customEffects(), a.customColor());
+        }
+
+        @Override public Integer arrowCustomColor() { check(); return potionArrow().customColor(); }
+
+        @Override
+        public void setArrowCustomColor(Integer rgb) {
+            if (!writable()) return;
+            var a = potionArrow();
+            a.setPotionContents(a.potion(), a.customEffects(), rgb);
+        }
+
+        @Override public int arrowColor() { check(); return potionArrow().color(); }
+
+        @Override public int tridentLoyalty() { check(); return trident().getLoyalty(); }
+
+        @Override public void setTridentLoyalty(int v) { if (writable()) trident().setLoyalty((byte) v); }
+
+        @Override public boolean tridentFoil() { check(); return trident().isFoil(); }
+
+        @Override public void setTridentFoil(boolean v) { if (writable()) trident().setFoil(v); }
+
+        @Override public boolean tridentDealtDamage() { check(); return trident().dealtDamage(); }
+
+        @Override public void setTridentDealtDamage(boolean v) { if (writable()) trident().setDealtDamage(v); }
     }
 
     /** 가속 투사체(불덩이·위더 해골·바람 돌격): Paper bukkitYield·isIncendiary. */
