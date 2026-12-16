@@ -17,6 +17,12 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class Slime extends Mob implements Enemy {
     public static final int DATA_SIZE = EntityDataIds.Slime_ID_SIZE;
     private boolean wasOnGround;
+    /** Paper Slime.canWander: false 면 무작위 방향 목표가 돌지 않는다(NBT Paper.canWander). */
+    private boolean canWander = true;
+
+    public boolean canWander() { return canWander; }
+
+    public void setWander(boolean wander) { canWander = wander; }
 
     public Slime(ChunkLevel level, int id) { this(EntityType.SLIME, level, id); }
 
@@ -93,6 +99,7 @@ public class Slime extends Mob implements Enemy {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
+        if (!canWander) tag.putBoolean("Paper.canWander", false);   // 기본값이면 쓰지 않는다(바닐라 저장과 같게)
         tag.putInt("Size", getSize() - 1);
         tag.putBoolean("wasOnGround", wasOnGround);
     }
@@ -101,6 +108,7 @@ public class Slime extends Mob implements Enemy {
     protected void readAdditionalSaveData(NbtCompound tag) {
         setSize(tag.getIntOr0("Size") + 1, false);
         super.readAdditionalSaveData(tag);
+        if (tag.contains("Paper.canWander")) canWander = tag.getBoolean("Paper.canWander");
         wasOnGround = tag.getBoolean("wasOnGround");
     }
 
@@ -329,7 +337,7 @@ public class Slime extends Mob implements Enemy {
         @Override
         public boolean canUse() {
             return slime.getTarget() == null && (slime.onGround() || slime.isInWater() || slime.isInLava() || slime.hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION))
-                    && slime.getMoveControl() instanceof SlimeMoveControl;
+                    && slime.getMoveControl() instanceof SlimeMoveControl && slime.canWander;   // Paper: canWander 가 꺼지면 목표가 안 돈다
         }
 
         @Override public boolean requiresUpdateEveryTick() { return true; }
@@ -339,6 +347,7 @@ public class Slime extends Mob implements Enemy {
             if (--nextRandomizeTime <= 0) {
                 nextRandomizeTime = adjustedTickDelay(40 + slime.random().nextInt(60));
                 chosenDegrees = slime.random().nextInt(360);
+                if (!slime.canWander) return;   // Paper: SlimeChangeDirectionEvent 보다 앞에서 꺼짐 확인(난수는 이미 썼다)
             }
             if (slime.getMoveControl() instanceof SlimeMoveControl c) c.setDirection(chosenDegrees, false);
         }

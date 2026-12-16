@@ -21,7 +21,13 @@ class ChunkGenerator {
         if (b == null) {
             synchronized (this) {
                 b = biomeSource;
-                if (b == null) biomeSource = b = new net.minecraft.world.level.biome.BiomeSource(world) {};
+                if (b == null) biomeSource = b = new net.minecraft.world.level.biome.BiomeSource(world) {
+                    @Override
+                    protected java.util.stream.Stream<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> collectPossibleBiomes() {
+                        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("BiomeSource#collectPossibleBiomes",
+                                "the biomes of a Furnace world's generator are not listed by the NMS shim");
+                    }
+                };
             }
         }
         return b;

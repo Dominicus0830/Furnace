@@ -52,7 +52,7 @@ public class Turtle extends Animal {
 
     public void setHomePos(Pos p) { entityData.set(DATA_HOME_POS, new int[] {p.x(), p.y(), p.z()}); }
 
-    Pos getHomePos() { return pos(DATA_HOME_POS); }
+    public Pos getHomePos() { return pos(DATA_HOME_POS); }
 
     void setTravelPos(Pos p) { entityData.set(DATA_TRAVEL_POS, new int[] {p.x(), p.y(), p.z()}); }
 
@@ -65,7 +65,7 @@ public class Turtle extends Animal {
 
     public boolean hasEgg() { return (Boolean) entityData.get(DATA_HAS_EGG); }
 
-    void setHasEgg(boolean v) { entityData.set(DATA_HAS_EGG, v); }
+    public void setHasEgg(boolean v) { entityData.set(DATA_HAS_EGG, v); }
 
     public boolean isLayingEgg() { return (Boolean) entityData.get(DATA_LAYING_EGG); }
 
@@ -74,7 +74,7 @@ public class Turtle extends Animal {
         entityData.set(DATA_LAYING_EGG, v);
     }
 
-    boolean isGoingHome() { return (Boolean) entityData.get(DATA_GOING_HOME); }
+    public boolean isGoingHome() { return (Boolean) entityData.get(DATA_GOING_HOME); }
 
     void setGoingHome(boolean v) { entityData.set(DATA_GOING_HOME, v); }
 
