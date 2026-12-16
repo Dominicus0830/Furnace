@@ -175,6 +175,19 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     void sendActionBar(net.md_5.bungee.api.chat.BaseComponent... message);
 
+    /** 채팅 입력 자동완성에 문구를 더한다/뺀다/통째로 바꾼다(서버는 목록을 기억하지 않는다). */
+    void addCustomChatCompletions(java.util.Collection<String> completions);
+
+    void removeCustomChatCompletions(java.util.Collection<String> completions);
+
+    void setCustomChatCompletions(java.util.Collection<String> completions);
+
+    @Deprecated
+    void addAdditionalChatCompletions(java.util.Collection<String> completions);
+
+    @Deprecated
+    void removeAdditionalChatCompletions(java.util.Collection<String> completions);
+
     /** 다른 서버에서 전송(transfer)으로 들어왔는가. */
     boolean isTransferred();
 

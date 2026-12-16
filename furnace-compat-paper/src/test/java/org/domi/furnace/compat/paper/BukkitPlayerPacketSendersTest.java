@@ -69,6 +69,11 @@ class BukkitPlayerPacketSendersTest {
             tp.awaitPacket(Clientbound.SOUND, x -> true);
             tp.awaitPacket(Clientbound.BLOCK_UPDATE, x -> true);
             assertEquals("bar", tp.awaitPacket(Clientbound.SET_ACTION_BAR_TEXT, x -> true).text().plainText());
+            p.addCustomChatCompletions(java.util.List.of("alpha", "beta"));
+            p.setCustomChatCompletions(java.util.List.of("gamma"));
+            server.tick(1);
+            var cc = tp.awaitPacket(Clientbound.CUSTOM_CHAT_COMPLETIONS, x -> x.get("action").equals("SET"));
+            assertEquals(java.util.List.of("gamma"), cc.get("entries"));
             assertFalse(p.isTransferred());
         }
     }
