@@ -55,7 +55,8 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
 
     @Override public void setShotFromCrossbow(boolean shotFromCrossbow) { }
 
-    @Override public org.bukkit.inventory.ItemStack getItemStack() { return getItem(); }
+    /** Paper 는 CraftItemStack 을 돌려준다(서명 관문). 서버 줍는 아이템은 NMS 스택 거울이 없어 사본이다 — 돌려받은 스택을 고쳐도 화살에는 반영되지 않고 setItemStack 으로 넣는다. */
+    @Override public org.bukkit.craftbukkit.inventory.CraftItemStack getItemStack() { return org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftCopy(getItem()); }
 
     @Override
     public void setItemStack(org.bukkit.inventory.ItemStack item) {
