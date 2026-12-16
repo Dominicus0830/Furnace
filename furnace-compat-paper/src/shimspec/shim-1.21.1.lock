@@ -21,7 +21,6 @@ M	co/aikar/timings/TimingHandler	startTimingIfSync	()Lco/aikar/timings/Timing;	1
 M	co/aikar/timings/TimingHandler	stopTiming	()V	1	-
 M	co/aikar/timings/TimingHandler	stopTimingIfSync	()V	1	-
 C	net/minecraft/advancements/Advancement	65585	java/lang/Record	-	-	-	paper-server-1.21.1
-Q	net/minecraft/advancements/Advancement
 R	net/minecraft/advancements/Advancement	parent	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/resources/ResourceLocation;>;
 R	net/minecraft/advancements/Advancement	display	Ljava/util/Optional;	-
 R	net/minecraft/advancements/Advancement	rewards	Lnet/minecraft/advancements/AdvancementRewards;	-
@@ -30,16 +29,13 @@ R	net/minecraft/advancements/Advancement	requirements	Lnet/minecraft/advancement
 R	net/minecraft/advancements/Advancement	sendsTelemetryEvent	Z	-
 R	net/minecraft/advancements/Advancement	name	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/network/chat/Component;>;
 C	net/minecraft/advancements/AdvancementHolder	65585	java/lang/Record	-	-	-	paper-server-1.21.1
-Q	net/minecraft/advancements/AdvancementHolder
 R	net/minecraft/advancements/AdvancementHolder	id	Lnet/minecraft/resources/ResourceLocation;	-
 R	net/minecraft/advancements/AdvancementHolder	value	Lnet/minecraft/advancements/Advancement;	-
 X	net/minecraft/advancements/AdvancementHolder	equals,hashCode,toString
 C	net/minecraft/advancements/AdvancementRequirements	65585	java/lang/Record	-	-	-	paper-server-1.21.1
-Q	net/minecraft/advancements/AdvancementRequirements
 R	net/minecraft/advancements/AdvancementRequirements	requirements	Ljava/util/List;	Ljava/util/List<Ljava/util/List<Ljava/lang/String;>;>;
 X	net/minecraft/advancements/AdvancementRequirements	toString
 C	net/minecraft/advancements/AdvancementRewards	65585	java/lang/Record	-	-	-	paper-server-1.21.1
-Q	net/minecraft/advancements/AdvancementRewards
 R	net/minecraft/advancements/AdvancementRewards	experience	I	-
 R	net/minecraft/advancements/AdvancementRewards	loot	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;>;
 R	net/minecraft/advancements/AdvancementRewards	recipes	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/resources/ResourceLocation;>;
@@ -358,25 +354,6 @@ C	net/minecraft/util/thread/BlockableEventLoop	1057	java/lang/Object	net/minecra
 C	net/minecraft/util/thread/ProcessorHandle	1537	java/lang/Object	java/lang/AutoCloseable	<Msg:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ReentrantBlockableEventLoop	1057	net/minecraft/util/thread/BlockableEventLoop	-	<R::Ljava/lang/Runnable;>Lnet/minecraft/util/thread/BlockableEventLoop<TR;>;	-	paper-server-1.21.1
 C	net/minecraft/world/BossEvent	1057	java/lang/Object	-	-	-	paper-server-1.21.1
-Q	net/minecraft/world/BossEvent
-C	net/minecraft/world/BossEvent$BossBarColor	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/BossEvent$BossBarColor;>;	16409	paper-server-1.21.1
-Q	net/minecraft/world/BossEvent$BossBarColor
-E	net/minecraft/world/BossEvent$BossBarColor	7
-F	net/minecraft/world/BossEvent$BossBarColor	BLUE	Lnet/minecraft/world/BossEvent$BossBarColor;	16409	-
-F	net/minecraft/world/BossEvent$BossBarColor	GREEN	Lnet/minecraft/world/BossEvent$BossBarColor;	16409	-
-F	net/minecraft/world/BossEvent$BossBarColor	PINK	Lnet/minecraft/world/BossEvent$BossBarColor;	16409	-
-F	net/minecraft/world/BossEvent$BossBarColor	PURPLE	Lnet/minecraft/world/BossEvent$BossBarColor;	16409	-
-F	net/minecraft/world/BossEvent$BossBarColor	RED	Lnet/minecraft/world/BossEvent$BossBarColor;	16409	-
-F	net/minecraft/world/BossEvent$BossBarColor	WHITE	Lnet/minecraft/world/BossEvent$BossBarColor;	16409	-
-F	net/minecraft/world/BossEvent$BossBarColor	YELLOW	Lnet/minecraft/world/BossEvent$BossBarColor;	16409	-
-C	net/minecraft/world/BossEvent$BossBarOverlay	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/BossEvent$BossBarOverlay;>;	16409	paper-server-1.21.1
-Q	net/minecraft/world/BossEvent$BossBarOverlay
-E	net/minecraft/world/BossEvent$BossBarOverlay	5
-F	net/minecraft/world/BossEvent$BossBarOverlay	NOTCHED_10	Lnet/minecraft/world/BossEvent$BossBarOverlay;	16409	-
-F	net/minecraft/world/BossEvent$BossBarOverlay	NOTCHED_12	Lnet/minecraft/world/BossEvent$BossBarOverlay;	16409	-
-F	net/minecraft/world/BossEvent$BossBarOverlay	NOTCHED_20	Lnet/minecraft/world/BossEvent$BossBarOverlay;	16409	-
-F	net/minecraft/world/BossEvent$BossBarOverlay	NOTCHED_6	Lnet/minecraft/world/BossEvent$BossBarOverlay;	16409	-
-F	net/minecraft/world/BossEvent$BossBarOverlay	PROGRESS	Lnet/minecraft/world/BossEvent$BossBarOverlay;	16409	-
 C	net/minecraft/world/Clearable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/Container	1537	java/lang/Object	net/minecraft/world/Clearable	-	-	paper-server-1.21.1
 F	net/minecraft/world/Container	DEFAULT_DISTANCE_BUFFER	F	25	-

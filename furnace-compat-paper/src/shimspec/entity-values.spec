@@ -1,4 +1,5 @@
 # 엔티티 핵심 영역(영역 2) 손 shim 의 명세 이전(2026-11-24). 상수와 순서는 바닐라 1.21.1, 몸통은 손 조각(src/shims/java).
+class net.minecraft.world.BossEvent
 class net.minecraft.world.entity.Pose
   STANDING
   FALL_FLYING
