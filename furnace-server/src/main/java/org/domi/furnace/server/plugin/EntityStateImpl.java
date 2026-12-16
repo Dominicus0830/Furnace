@@ -1718,6 +1718,175 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public int shulkerAttachFace() { check(); var x = asShulker(); return x.getAttachFace(); }
 
         @Override public void setShulkerAttachFace(int v) { if (writable()) { var x = asShulker(); x.setAttachFace(v); } }
+
+        private org.domi.furnace.server.entity.Vex asVex() {
+            if (!(m instanceof org.domi.furnace.server.entity.Vex x)) throw new IllegalStateException(m.type().name() + " is not a Vex");
+            return x;
+        }
+
+        @Override public java.util.UUID vexSummoner() { check(); var x = asVex(); return x.getOwner() == null ? null : x.getOwner().uuid(); }
+
+        @Override public void setVexSummoner(java.util.UUID v) { if (writable()) { var x = asVex(); Object o = v == null ? null : m.level().getTargetableByUuid(v); x.setOwner(o instanceof org.domi.furnace.server.entity.Mob mob ? mob : null); } }
+
+        @Override public org.domi.furnace.api.world.BlockPos vexBound() { check(); var x = asVex(); return x.getBoundOrigin() == null ? null : new org.domi.furnace.api.world.BlockPos(x.getBoundOrigin().x(), x.getBoundOrigin().y(), x.getBoundOrigin().z()); }
+
+        @Override public void setVexBound(org.domi.furnace.api.world.BlockPos v) { if (writable()) { var x = asVex(); x.setBoundOrigin(v == null ? null : new org.domi.furnace.server.block.Pos(v.x(), v.y(), v.z())); } }
+
+        @Override public boolean vexCharging() { check(); var x = asVex(); return x.isCharging(); }
+
+        @Override public void setVexCharging(boolean v) { if (writable()) { var x = asVex(); x.setIsCharging(v); } }
+
+        @Override public boolean vexHasLimitedLife() { check(); var x = asVex(); return x.hasLimitedLife(); }
+
+        @Override public void setVexHasLimitedLife(boolean v) { if (writable()) { var x = asVex(); x.setHasLimitedLife(v); } }
+
+        @Override public int vexLimitedLifeTicks() { check(); var x = asVex(); return x.limitedLifeTicks(); }
+
+        @Override public void setVexLimitedLifeTicks(int v) { if (writable()) { var x = asVex(); x.setLimitedLifeTicks(v); } }
+
+        @Override public int vexLifeTicks() { check(); var x = asVex(); return x.limitedLifeTicks(); }
+
+        @Override public void setVexLifeTicks(int v) { if (writable()) { var x = asVex(); x.setLifeTicks(v); } }
+
+        private org.domi.furnace.server.entity.Ravager asRavager() {
+            if (!(m instanceof org.domi.furnace.server.entity.Ravager x)) throw new IllegalStateException(m.type().name() + " is not a Ravager");
+            return x;
+        }
+
+        @Override public int ravagerAttackTicks() { check(); var x = asRavager(); return x.getAttackTick(); }
+
+        @Override public void setRavagerAttackTicks(int v) { if (writable()) { var x = asRavager(); x.setAttackTick(v); } }
+
+        @Override public int ravagerRoarTicks() { check(); var x = asRavager(); return x.getRoarTick(); }
+
+        @Override public void setRavagerRoarTicks(int v) { if (writable()) { var x = asRavager(); x.setRoarTick(v); } }
+
+        @Override public int ravagerStunnedTicks() { check(); var x = asRavager(); return x.getStunnedTick(); }
+
+        @Override public void setRavagerStunnedTicks(int v) { if (writable()) { var x = asRavager(); x.setStunnedTick(v); } }
+
+        private org.domi.furnace.server.entity.Goat asGoat() {
+            if (!(m instanceof org.domi.furnace.server.entity.Goat x)) throw new IllegalStateException(m.type().name() + " is not a Goat");
+            return x;
+        }
+
+        @Override public boolean goatLeftHorn() { check(); var x = asGoat(); return x.hasLeftHorn(); }
+
+        @Override public void setGoatLeftHorn(boolean v) { if (writable()) { var x = asGoat(); x.setLeftHorn(v); } }
+
+        @Override public boolean goatRightHorn() { check(); var x = asGoat(); return x.hasRightHorn(); }
+
+        @Override public void setGoatRightHorn(boolean v) { if (writable()) { var x = asGoat(); x.setRightHorn(v); } }
+
+        @Override public boolean goatScreaming() { check(); var x = asGoat(); return x.isScreamingGoat(); }
+
+        @Override public void setGoatScreaming(boolean v) { if (writable()) { var x = asGoat(); x.setScreamingGoat(v); } }
+
+        private org.domi.furnace.server.entity.Hoglin asHoglin() {
+            if (!(m instanceof org.domi.furnace.server.entity.Hoglin x)) throw new IllegalStateException(m.type().name() + " is not a Hoglin");
+            return x;
+        }
+
+        @Override public boolean hoglinImmune() { check(); var x = asHoglin(); return x.immuneToZombification(); }
+
+        @Override public void setHoglinImmune(boolean v) { if (writable()) { var x = asHoglin(); x.setImmuneToZombification(v); } }
+
+        @Override public boolean hoglinCannotBeHunted() { check(); var x = asHoglin(); return x.cannotBeHunted(); }
+
+        @Override public void setHoglinCannotBeHunted(boolean v) { if (writable()) { var x = asHoglin(); x.setCannotBeHuntedByApi(v); } }
+
+        @Override public int hoglinConversionTime() { check(); var x = asHoglin(); return x.timeInOverworld(); }
+
+        @Override public void setHoglinConversionTime(int v) { if (writable()) { var x = asHoglin(); x.setConversionTime(v); } }
+
+        @Override public boolean hoglinConverting() { check(); var x = asHoglin(); return x.isConverting(); }
+
+        private org.domi.furnace.server.entity.AbstractPiglin asAbstractPiglin() {
+            if (!(m instanceof org.domi.furnace.server.entity.AbstractPiglin x)) throw new IllegalStateException(m.type().name() + " is not a AbstractPiglin");
+            return x;
+        }
+
+        @Override public boolean piglinImmune() { check(); var x = asAbstractPiglin(); return x.immuneToZombification(); }
+
+        @Override public void setPiglinImmune(boolean v) { if (writable()) { var x = asAbstractPiglin(); x.setImmuneToZombification(v); } }
+
+        @Override public int piglinConversionTime() { check(); var x = asAbstractPiglin(); return x.timeInOverworld(); }
+
+        @Override public void setPiglinConversionTime(int v) { if (writable()) { var x = asAbstractPiglin(); x.setConversionTime(v); } }
+
+        @Override public boolean piglinConverting() { check(); var x = asAbstractPiglin(); return x.isConverting(); }
+
+        @Override public boolean piglinBaby() { check(); var x = asAbstractPiglin(); return x.isBaby(); }
+
+        @Override public void setPiglinBaby(boolean v) { if (writable()) { var x = asAbstractPiglin(); if (x instanceof org.domi.furnace.server.entity.Piglin p) p.setBaby(v); } }
+
+        private org.domi.furnace.server.entity.Witch asWitch() {
+            if (!(m instanceof org.domi.furnace.server.entity.Witch x)) throw new IllegalStateException(m.type().name() + " is not a Witch");
+            return x;
+        }
+
+        @Override public boolean witchDrinking() { check(); var x = asWitch(); return x.isDrinkingPotion(); }
+
+        @Override public int witchPotionUseTime() { check(); var x = asWitch(); return x.usingTime(); }
+
+        @Override public void setWitchPotionUseTime(int v) { if (writable()) { var x = asWitch(); x.setUsingTime(v); } }
+
+        @Override public org.domi.furnace.api.item.ItemStack witchDrinkingPotion() { check(); var x = asWitch(); return ApiConvert.item(x.getItemBySlot(org.domi.furnace.server.entity.EquipmentSlot.MAINHAND), host.core().world().itemRegistry()); }
+
+        @Override public void setWitchDrinkingPotion(org.domi.furnace.api.item.ItemStack v) { if (writable()) { var x = asWitch(); x.setDrinkingPotion(v == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(v, host.core().world().itemRegistry())); } }
+
+        private org.domi.furnace.server.entity.Phantom asPhantom() {
+            if (!(m instanceof org.domi.furnace.server.entity.Phantom x)) throw new IllegalStateException(m.type().name() + " is not a Phantom");
+            return x;
+        }
+
+        @Override public int phantomSize() { check(); var x = asPhantom(); return x.getPhantomSize(); }
+
+        @Override public void setPhantomSize(int v) { if (writable()) { var x = asPhantom(); x.setPhantomSize(v); } }
+
+        @Override public java.util.UUID phantomSpawningEntity() { check(); var x = asPhantom(); return x.spawningEntity(); }
+
+        @Override public boolean phantomShouldBurnInDay() { check(); var x = asPhantom(); return x.shouldBurnInDay(); }
+
+        @Override public void setPhantomShouldBurnInDay(boolean v) { if (writable()) { var x = asPhantom(); x.setShouldBurnInDay(v); } }
+
+        @Override public org.domi.furnace.api.world.BlockPos phantomAnchor() { check(); var x = asPhantom(); return new org.domi.furnace.api.world.BlockPos(x.anchorPoint().x(), x.anchorPoint().y(), x.anchorPoint().z()); }
+
+        @Override public void setPhantomAnchor(org.domi.furnace.api.world.BlockPos v) { if (writable()) { var x = asPhantom(); x.setAnchorPoint(new org.domi.furnace.server.block.Pos(v.x(), v.y(), v.z())); } }
+
+        private org.domi.furnace.server.entity.Turtle asTurtle() {
+            if (!(m instanceof org.domi.furnace.server.entity.Turtle x)) throw new IllegalStateException(m.type().name() + " is not a Turtle");
+            return x;
+        }
+
+        @Override public boolean turtleHasEgg() { check(); var x = asTurtle(); return x.hasEgg(); }
+
+        @Override public void setTurtleHasEgg(boolean v) { if (writable()) { var x = asTurtle(); x.setHasEgg(v); } }
+
+        @Override public boolean turtleLayingEgg() { check(); var x = asTurtle(); return x.isLayingEgg(); }
+
+        @Override public boolean turtleGoingHome() { check(); var x = asTurtle(); return x.isGoingHome(); }
+
+        @Override public org.domi.furnace.api.world.BlockPos turtleHome() { check(); var x = asTurtle(); return new org.domi.furnace.api.world.BlockPos(x.getHomePos().x(), x.getHomePos().y(), x.getHomePos().z()); }
+
+        @Override public void setTurtleHome(org.domi.furnace.api.world.BlockPos v) { if (writable()) { var x = asTurtle(); x.setHomePos(new org.domi.furnace.server.block.Pos(v.x(), v.y(), v.z())); } }
+
+        private org.domi.furnace.server.entity.Dolphin asDolphin() {
+            if (!(m instanceof org.domi.furnace.server.entity.Dolphin x)) throw new IllegalStateException(m.type().name() + " is not a Dolphin");
+            return x;
+        }
+
+        @Override public int dolphinMoistness() { check(); var x = asDolphin(); return x.getMoistnessLevel(); }
+
+        @Override public void setDolphinMoistness(int v) { if (writable()) { var x = asDolphin(); x.setMoisntessLevel(v); } }
+
+        @Override public boolean dolphinHasFish() { check(); var x = asDolphin(); return x.gotFish(); }
+
+        @Override public void setDolphinHasFish(boolean v) { if (writable()) { var x = asDolphin(); x.setGotFish(v); } }
+
+        @Override public org.domi.furnace.api.world.BlockPos dolphinTreasure() { check(); var x = asDolphin(); return new org.domi.furnace.api.world.BlockPos(x.getTreasurePos().x(), x.getTreasurePos().y(), x.getTreasurePos().z()); }
+
+        @Override public void setDolphinTreasure(org.domi.furnace.api.world.BlockPos v) { if (writable()) { var x = asDolphin(); x.setTreasurePos(new org.domi.furnace.server.block.Pos(v.x(), v.y(), v.z())); } }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {

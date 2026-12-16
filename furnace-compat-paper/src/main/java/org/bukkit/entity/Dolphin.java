@@ -1,6 +1,17 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Dolphin 의 형(종류 가르기용). 메서드는 아직 없다. */
 public interface Dolphin extends WaterMob {
+
+
+    void setHasFish(boolean hasFish);
+
+    boolean hasFish();
+
+    int getMoistness();
+
+    void setMoistness(int moistness);
+
+    @org.jetbrains.annotations.Nullable org.bukkit.Location getTreasureLocation();
+
+    void setTreasureLocation(@org.jetbrains.annotations.Nullable org.bukkit.Location location);
 }

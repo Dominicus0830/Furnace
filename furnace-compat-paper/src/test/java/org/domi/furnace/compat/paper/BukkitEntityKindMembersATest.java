@@ -117,4 +117,102 @@ class BukkitEntityKindMembersATest {
             owner(() -> { for (Entity e : new Entity[] {slime, tadpole, axolotl, bat, skeleton, stray, shulker}) e.remove(); return null; });
         }
     }
+
+    @Test
+    void secondBatchRoundTrip() {
+        Vex vex = spawn(EntityType.VEX);
+        Ravager ravager = spawn(EntityType.RAVAGER);
+        Goat goat = spawn(EntityType.GOAT);
+        Hoglin hoglin = spawn(EntityType.HOGLIN);
+        Piglin piglin = spawn(EntityType.PIGLIN);
+        Witch witch = spawn(EntityType.WITCH);
+        Phantom phantom = spawn(EntityType.PHANTOM);
+        Turtle turtle = spawn(EntityType.TURTLE);
+        Dolphin dolphin = spawn(EntityType.DOLPHIN);
+        try {
+            owner(() -> {
+                vex.setCharging(true);
+                assertTrue(vex.isCharging());
+                assertFalse(vex.hasLimitedLifetime());
+                vex.setLimitedLifetimeTicks(200);
+                vex.setLimitedLifetime(true);
+                assertTrue(vex.hasLimitedLife());
+                assertEquals(200, vex.getLimitedLifetimeTicks());
+                vex.setLifeTicks(-5);
+                assertFalse(vex.hasLimitedLife());
+                vex.setBound(new Location(world, origin.x() + 2, origin.y() + 1, origin.z() + 2));
+                assertEquals(origin.x() + 2, vex.getBound().getBlockX());
+                vex.setBound(null);
+                assertNull(vex.getBound());
+                vex.setSummoner(ravager);
+                assertEquals(ravager.getUniqueId(), vex.getSummoner().getUniqueId());
+                vex.setSummoner(null);
+                assertNull(vex.getSummoner());
+
+                ravager.setAttackTicks(3);
+                ravager.setRoarTicks(4);
+                ravager.setStunnedTicks(5);
+                assertEquals(3, ravager.getAttackTicks());
+                assertEquals(4, ravager.getRoarTicks());
+                assertEquals(5, ravager.getStunnedTicks());
+
+                goat.setLeftHorn(false);
+                goat.setRightHorn(false);
+                assertFalse(goat.hasLeftHorn());
+                assertFalse(goat.hasRightHorn());
+                goat.setScreaming(true);
+                assertTrue(goat.isScreaming());
+
+                hoglin.setImmuneToZombification(true);
+                assertTrue(hoglin.isImmuneToZombification());
+                assertFalse(hoglin.isConverting());
+                assertThrows(IllegalStateException.class, hoglin::getConversionTime);
+                hoglin.setIsAbleToBeHunted(true);
+                assertTrue(hoglin.isAbleToBeHunted());
+                hoglin.setImmuneToZombification(false);
+                hoglin.setConversionTime(-1);
+                assertFalse(hoglin.isImmuneToZombification());
+
+                piglin.setImmuneToZombification(true);
+                assertTrue(piglin.isImmuneToZombification());
+                piglin.setBaby(true);
+                assertTrue(piglin.isBaby());
+
+                assertFalse(witch.isDrinkingPotion());
+                witch.setPotionUseTimeLeft(11);
+                assertEquals(11, witch.getPotionUseTimeLeft());
+                assertThrows(IllegalArgumentException.class, () -> witch.setDrinkingPotion(new org.bukkit.inventory.ItemStack(org.bukkit.Material.STONE)));
+                witch.setDrinkingPotion(new org.bukkit.inventory.ItemStack(org.bukkit.Material.POTION));
+                assertTrue(witch.isDrinkingPotion());
+                assertEquals(org.bukkit.Material.POTION, witch.getDrinkingPotion().getType());
+
+                phantom.setSize(5);
+                assertEquals(5, phantom.getSize());
+                assertTrue(phantom.shouldBurnInDay());
+                phantom.setShouldBurnInDay(false);
+                assertFalse(phantom.shouldBurnInDay());
+                assertNull(phantom.getSpawningEntity());
+                phantom.setAnchorLocation(new Location(world, origin.x() + 7, origin.y() + 8, origin.z() + 9));
+                assertEquals(origin.y() + 8, phantom.getAnchorLocation().getBlockY());
+                assertThrows(IllegalArgumentException.class, () -> phantom.setAnchorLocation(null));
+
+                turtle.setHasEgg(true);
+                assertTrue(turtle.hasEgg());
+                turtle.setHome(new Location(world, origin.x() + 4, origin.y(), origin.z() + 5));
+                assertEquals(origin.x() + 4, turtle.getHome().getBlockX());
+                assertFalse(turtle.isLayingEgg());
+                assertFalse(turtle.isDigging());
+
+                dolphin.setMoistness(77);
+                assertEquals(77, dolphin.getMoistness());
+                dolphin.setHasFish(true);
+                assertTrue(dolphin.hasFish());
+                dolphin.setTreasureLocation(new Location(world, origin.x() + 6, origin.y(), origin.z() + 1));
+                assertEquals(origin.x() + 6, dolphin.getTreasureLocation().getBlockX());
+                return null;
+            });
+        } finally {
+            owner(() -> { for (Entity e : new Entity[] {vex, ravager, goat, hoglin, piglin, witch, phantom, turtle, dolphin}) e.remove(); return null; });
+        }
+    }
 }

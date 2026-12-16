@@ -545,4 +545,128 @@ public interface MobState extends LivingEntityState {
     default int shulkerAttachFace() { throw new UnsupportedOperationException("shulkerAttachFace"); }
 
     default void setShulkerAttachFace(int value) { throw new UnsupportedOperationException("setShulkerAttachFace"); }
+
+    default java.util.UUID vexSummoner() { throw new UnsupportedOperationException("vexSummoner"); }
+
+    default void setVexSummoner(java.util.UUID value) { throw new UnsupportedOperationException("setVexSummoner"); }
+
+    default org.domi.furnace.api.world.BlockPos vexBound() { throw new UnsupportedOperationException("vexBound"); }
+
+    default void setVexBound(org.domi.furnace.api.world.BlockPos value) { throw new UnsupportedOperationException("setVexBound"); }
+
+    default boolean vexCharging() { throw new UnsupportedOperationException("vexCharging"); }
+
+    default void setVexCharging(boolean value) { throw new UnsupportedOperationException("setVexCharging"); }
+
+    default boolean vexHasLimitedLife() { throw new UnsupportedOperationException("vexHasLimitedLife"); }
+
+    default void setVexHasLimitedLife(boolean value) { throw new UnsupportedOperationException("setVexHasLimitedLife"); }
+
+    default int vexLimitedLifeTicks() { throw new UnsupportedOperationException("vexLimitedLifeTicks"); }
+
+    default void setVexLimitedLifeTicks(int value) { throw new UnsupportedOperationException("setVexLimitedLifeTicks"); }
+
+    default int vexLifeTicks() { throw new UnsupportedOperationException("vexLifeTicks"); }
+
+    default void setVexLifeTicks(int value) { throw new UnsupportedOperationException("setVexLifeTicks"); }
+
+    default int ravagerAttackTicks() { throw new UnsupportedOperationException("ravagerAttackTicks"); }
+
+    default void setRavagerAttackTicks(int value) { throw new UnsupportedOperationException("setRavagerAttackTicks"); }
+
+    default int ravagerRoarTicks() { throw new UnsupportedOperationException("ravagerRoarTicks"); }
+
+    default void setRavagerRoarTicks(int value) { throw new UnsupportedOperationException("setRavagerRoarTicks"); }
+
+    default int ravagerStunnedTicks() { throw new UnsupportedOperationException("ravagerStunnedTicks"); }
+
+    default void setRavagerStunnedTicks(int value) { throw new UnsupportedOperationException("setRavagerStunnedTicks"); }
+
+    default boolean goatLeftHorn() { throw new UnsupportedOperationException("goatLeftHorn"); }
+
+    default void setGoatLeftHorn(boolean value) { throw new UnsupportedOperationException("setGoatLeftHorn"); }
+
+    default boolean goatRightHorn() { throw new UnsupportedOperationException("goatRightHorn"); }
+
+    default void setGoatRightHorn(boolean value) { throw new UnsupportedOperationException("setGoatRightHorn"); }
+
+    default boolean goatScreaming() { throw new UnsupportedOperationException("goatScreaming"); }
+
+    default void setGoatScreaming(boolean value) { throw new UnsupportedOperationException("setGoatScreaming"); }
+
+    default boolean hoglinImmune() { throw new UnsupportedOperationException("hoglinImmune"); }
+
+    default void setHoglinImmune(boolean value) { throw new UnsupportedOperationException("setHoglinImmune"); }
+
+    default boolean hoglinCannotBeHunted() { throw new UnsupportedOperationException("hoglinCannotBeHunted"); }
+
+    default void setHoglinCannotBeHunted(boolean value) { throw new UnsupportedOperationException("setHoglinCannotBeHunted"); }
+
+    default int hoglinConversionTime() { throw new UnsupportedOperationException("hoglinConversionTime"); }
+
+    default void setHoglinConversionTime(int value) { throw new UnsupportedOperationException("setHoglinConversionTime"); }
+
+    default boolean hoglinConverting() { throw new UnsupportedOperationException("hoglinConverting"); }
+
+    default boolean piglinImmune() { throw new UnsupportedOperationException("piglinImmune"); }
+
+    default void setPiglinImmune(boolean value) { throw new UnsupportedOperationException("setPiglinImmune"); }
+
+    default int piglinConversionTime() { throw new UnsupportedOperationException("piglinConversionTime"); }
+
+    default void setPiglinConversionTime(int value) { throw new UnsupportedOperationException("setPiglinConversionTime"); }
+
+    default boolean piglinConverting() { throw new UnsupportedOperationException("piglinConverting"); }
+
+    default boolean piglinBaby() { throw new UnsupportedOperationException("piglinBaby"); }
+
+    default void setPiglinBaby(boolean value) { throw new UnsupportedOperationException("setPiglinBaby"); }
+
+    default boolean witchDrinking() { throw new UnsupportedOperationException("witchDrinking"); }
+
+    default int witchPotionUseTime() { throw new UnsupportedOperationException("witchPotionUseTime"); }
+
+    default void setWitchPotionUseTime(int value) { throw new UnsupportedOperationException("setWitchPotionUseTime"); }
+
+    default org.domi.furnace.api.item.ItemStack witchDrinkingPotion() { throw new UnsupportedOperationException("witchDrinkingPotion"); }
+
+    default void setWitchDrinkingPotion(org.domi.furnace.api.item.ItemStack value) { throw new UnsupportedOperationException("setWitchDrinkingPotion"); }
+
+    default int phantomSize() { throw new UnsupportedOperationException("phantomSize"); }
+
+    default void setPhantomSize(int value) { throw new UnsupportedOperationException("setPhantomSize"); }
+
+    default java.util.UUID phantomSpawningEntity() { throw new UnsupportedOperationException("phantomSpawningEntity"); }
+
+    default boolean phantomShouldBurnInDay() { throw new UnsupportedOperationException("phantomShouldBurnInDay"); }
+
+    default void setPhantomShouldBurnInDay(boolean value) { throw new UnsupportedOperationException("setPhantomShouldBurnInDay"); }
+
+    default org.domi.furnace.api.world.BlockPos phantomAnchor() { throw new UnsupportedOperationException("phantomAnchor"); }
+
+    default void setPhantomAnchor(org.domi.furnace.api.world.BlockPos value) { throw new UnsupportedOperationException("setPhantomAnchor"); }
+
+    default boolean turtleHasEgg() { throw new UnsupportedOperationException("turtleHasEgg"); }
+
+    default void setTurtleHasEgg(boolean value) { throw new UnsupportedOperationException("setTurtleHasEgg"); }
+
+    default boolean turtleLayingEgg() { throw new UnsupportedOperationException("turtleLayingEgg"); }
+
+    default boolean turtleGoingHome() { throw new UnsupportedOperationException("turtleGoingHome"); }
+
+    default org.domi.furnace.api.world.BlockPos turtleHome() { throw new UnsupportedOperationException("turtleHome"); }
+
+    default void setTurtleHome(org.domi.furnace.api.world.BlockPos value) { throw new UnsupportedOperationException("setTurtleHome"); }
+
+    default int dolphinMoistness() { throw new UnsupportedOperationException("dolphinMoistness"); }
+
+    default void setDolphinMoistness(int value) { throw new UnsupportedOperationException("setDolphinMoistness"); }
+
+    default boolean dolphinHasFish() { throw new UnsupportedOperationException("dolphinHasFish"); }
+
+    default void setDolphinHasFish(boolean value) { throw new UnsupportedOperationException("setDolphinHasFish"); }
+
+    default org.domi.furnace.api.world.BlockPos dolphinTreasure() { throw new UnsupportedOperationException("dolphinTreasure"); }
+
+    default void setDolphinTreasure(org.domi.furnace.api.world.BlockPos value) { throw new UnsupportedOperationException("setDolphinTreasure"); }
 }
