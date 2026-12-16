@@ -28,6 +28,35 @@ class CommandSourceStack {
         }
     }
 
+    /** 채팅 작업 줄(Paper 생성자는 TaskChainer.immediate(서버)). 정적 메서드라 이름으로 부르고, 전체 껍데기가 없으면 null. */
+    private net.minecraft.util.TaskChainer chatMessageChainer = immediateChainer();
+
+    private static net.minecraft.util.TaskChainer immediateChainer() {
+        try {
+            for (var m : net.minecraft.util.TaskChainer.class.getMethods()) {
+                if (m.getName().equals("immediate") && java.lang.reflect.Modifier.isStatic(m.getModifiers()) && m.getParameterCount() == 1
+                        && m.getParameterTypes()[0].isInstance(net.minecraft.server.MinecraftServer.getServer())) {
+                    return (net.minecraft.util.TaskChainer) m.invoke(null, net.minecraft.server.MinecraftServer.getServer());
+                }
+            }
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            // 전체 껍데기가 없는 클래스패스
+        }
+        return null;
+    }
+
+    // 바닐라 with* 는 값을 바꾼 새 출처를 돌려준다 — 바뀐 칸만 여기 덮어쓰고, 나머지는 보낸이·실행 자리에서 읽는다.
+    private net.minecraft.world.phys.Vec3 posOv;
+    private net.minecraft.world.phys.Vec2 rotOv;
+    private net.minecraft.server.level.ServerLevel levelOv;
+    private boolean entityOvSet;
+    private net.minecraft.world.entity.Entity entityOv;
+    private String nameOv;
+    private Component displayOv;
+    private Integer permOv;
+    private net.minecraft.commands.CommandSource sourceOv;
+    private boolean silentOv;
+
     private final CommandSender sender;
     /** 서버가 준 실행 자리(보낸이만 감싼 것이면 null). */
     private final org.domi.furnace.api.command.CommandSourceView view;
@@ -36,6 +65,35 @@ class CommandSourceStack {
         this.sender = java.util.Objects.requireNonNull(sender, "sender");
         this.view = view;
     }
+
+    private CommandSourceStack(CommandSourceStack o) {
+        this(o.sender, o.view);
+        bypassSelectorPermissions = o.bypassSelectorPermissions;
+        currentCommand = o.currentCommand;
+        resultCallback = o.resultCallback;
+        anchor = o.anchor;
+        signingContext = o.signingContext;
+        chatMessageChainer = o.chatMessageChainer;
+        posOv = o.posOv;
+        rotOv = o.rotOv;
+        levelOv = o.levelOv;
+        entityOvSet = o.entityOvSet;
+        entityOv = o.entityOv;
+        nameOv = o.nameOv;
+        displayOv = o.displayOv;
+        permOv = o.permOv;
+        sourceOv = o.sourceOv;
+        silentOv = o.silentOv;
+    }
+
+    /** 호환 모듈 전용 — with* 로 덮어쓴 값(없으면 null). NmsServerFields 의 필드 보기가 보낸이보다 먼저 본다. */
+    public Integer furnacePermissionOverride() { return permOv; }
+    public String furnaceNameOverride() { return nameOv; }
+    public Component furnaceDisplayNameOverride() { return displayOv; }
+    public net.minecraft.commands.CommandSource furnaceSourceOverride() { return sourceOv; }
+    public boolean furnaceSilentOverride() { return silentOv; }
+
+    private int permission() { return permOv != null ? permOv : org.domi.furnace.compat.nms.NmsServerFields.stackPermissionLevel(this); }
 
     /** 호환 모듈 전용 — 그 보낸이로 실행하는 명령 출처. */
     public static CommandSourceStack furnaceOf(CommandSender sender) { return new CommandSourceStack(sender, null); }
@@ -64,10 +122,11 @@ class CommandSourceStack {
     }
 
     /** 바닐라: 실행하는 엔티티(플레이어·엔티티 보낸이), 콘솔·명령 블록은 null. */
-    public net.minecraft.world.entity.Entity getEntity() { return entityOrNull(); }
+    public net.minecraft.world.entity.Entity getEntity() { return entityOvSet ? entityOv : entityOrNull(); }
 
     /** 바닐라: 실행 위치. 엔티티는 그 위치, 명령 블록은 블록 중심, 그 밖(콘솔)은 오버월드 월드 스폰 칸의 아래 모서리(오버월드 없으면 영점). */
     public net.minecraft.world.phys.Vec3 getPosition() {
+        if (posOv != null) return posOv;
         if (view != null) return new net.minecraft.world.phys.Vec3(view.x(), view.y(), view.z());
         var e = entityOrNull();
         if (e != null) return e.position();
@@ -82,6 +141,7 @@ class CommandSourceStack {
 
     /** 바닐라: 실행 시선(x=피치, y=요). 엔티티만 값이 있고 나머지는 영. */
     public net.minecraft.world.phys.Vec2 getRotation() {
+        if (rotOv != null) return rotOv;
         if (view != null) return new net.minecraft.world.phys.Vec2(view.pitch(), view.yaw());
         var e = entityOrNull();
         return e == null ? net.minecraft.world.phys.Vec2.ZERO : new net.minecraft.world.phys.Vec2(e.getXRot(), e.getYRot());
@@ -89,11 +149,109 @@ class CommandSourceStack {
 
     /** 바닐라: 실행 월드. 엔티티·명령 블록은 그 월드, 콘솔은 오버월드. */
     public net.minecraft.server.level.ServerLevel getLevel() {
+        if (levelOv != null) return levelOv;
         if (view != null && view.world() != null) return ((org.bukkit.craftbukkit.CraftWorld) org.domi.furnace.compat.paper.Compat.world(view.world())).getHandle();
         var e = entityOrNull();
         if (e != null && e.level() instanceof net.minecraft.server.level.ServerLevel sl) return sl;
         if (sender instanceof org.bukkit.command.BlockCommandSender b) return ((org.bukkit.craftbukkit.CraftWorld) b.getBlock().getWorld()).getHandle();
         return getServer().overworld();
+    }
+
+    private CommandSourceStack copy() { return new CommandSourceStack(this); }
+
+    /** 바닐라 withSource: 같은 출처면 자기 자신. */
+    public CommandSourceStack withSource(net.minecraft.commands.CommandSource source) {
+        if (sourceOv == source && source != null) return this;
+        var c = copy();
+        c.sourceOv = source;
+        return c;
+    }
+
+    /** 바닐라 withEntity: 이름과 표시 이름도 그 엔티티의 것으로 바뀐다. */
+    public CommandSourceStack withEntity(net.minecraft.world.entity.Entity entity) {
+        if (getEntity() == entity) return this;
+        var c = copy();
+        c.entityOvSet = true;
+        c.entityOv = entity;
+        c.nameOv = entity.getBukkitEntity().getName();
+        c.displayOv = null; // 바닐라 Entity#getDisplayName(팀 꾸밈·마우스 올림 글)은 여기 없다 — NmsServerFields.stackDisplayName 이 거절한다
+        return c;
+    }
+
+    public CommandSourceStack withPosition(net.minecraft.world.phys.Vec3 position) {
+        if (getPosition().equals(position)) return this;
+        var c = copy();
+        c.posOv = position;
+        return c;
+    }
+
+    public CommandSourceStack withRotation(net.minecraft.world.phys.Vec2 rotation) {
+        if (getRotation().equals(rotation)) return this;
+        var c = copy();
+        c.rotOv = rotation;
+        return c;
+    }
+
+    public CommandSourceStack withCallback(net.minecraft.commands.CommandResultCallback callback) {
+        if (callback == resultCallback) return this;
+        var c = copy();
+        c.resultCallback = callback;
+        return c;
+    }
+
+    public CommandSourceStack withCallback(net.minecraft.commands.CommandResultCallback callback,
+            java.util.function.BinaryOperator<net.minecraft.commands.CommandResultCallback> merger) {
+        return withCallback(merger.apply(resultCallback, callback));
+    }
+
+    /** 바닐라 withSuppressedOutput: 이미 조용하거나 출처가 늘 받아들이면(alwaysAccepts) 그대로. */
+    public CommandSourceStack withSuppressedOutput() {
+        if (silentOv || org.domi.furnace.compat.nms.NmsServerFields.stackSource(this).alwaysAccepts()) return this;
+        var c = copy();
+        c.silentOv = true;
+        return c;
+    }
+
+    public CommandSourceStack withPermission(int level) {
+        if (permission() == level) return this;
+        var c = copy();
+        c.permOv = level;
+        return c;
+    }
+
+    /** 바닐라 withMaximumPermission: 지금보다 높은 값을 줄 때만 바뀐다(이름과 달리 올리는 쪽). */
+    public CommandSourceStack withMaximumPermission(int level) {
+        if (level <= permission()) return this;
+        var c = copy();
+        c.permOv = level;
+        return c;
+    }
+
+    public CommandSourceStack withAnchor(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor anchor) {
+        if (anchor == this.anchor) return this;
+        var c = copy();
+        c.anchor = anchor;
+        return c;
+    }
+
+    /** 바닐라 withLevel: 차원 이동 배율(네더 1/8)만큼 x·z 를 곱한 위치로 옮긴다. */
+    public CommandSourceStack withLevel(net.minecraft.server.level.ServerLevel level) {
+        var current = getLevel();
+        if (level == current) return this;
+        double scale = current.dimensionType().coordinateScale() / level.dimensionType().coordinateScale();
+        var pos = getPosition();
+        var c = copy();
+        c.levelOv = level;
+        c.posOv = new net.minecraft.world.phys.Vec3(pos.x * scale, pos.y, pos.z * scale);
+        return c;
+    }
+
+    public CommandSourceStack withSigningContext(net.minecraft.commands.CommandSigningContext signingContext, net.minecraft.util.TaskChainer chainer) {
+        if (signingContext == this.signingContext && chainer == chatMessageChainer) return this;
+        var c = copy();
+        c.signingContext = signingContext;
+        c.chatMessageChainer = chainer;
+        return c;
     }
 
     public net.minecraft.server.MinecraftServer getServer() { return net.minecraft.server.MinecraftServer.getServer(); }
