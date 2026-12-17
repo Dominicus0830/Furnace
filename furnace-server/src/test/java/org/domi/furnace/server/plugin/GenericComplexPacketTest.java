@@ -109,7 +109,7 @@ class GenericComplexPacketTest {
                 "count", 0, "particle", s("type", "minecraft:vibration", "destination", s("type", "minecraft:entity", "entity_id", 42, "y_offset", 1.62f), "arrival_in_ticks", 5)),
                 "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002d012a3fcf5c2905");
         // to_blow 는 폭발 중심 칸(floor)에서 i8 차이 — -138·191 같은 먼 칸도 i8 안이면 그대로
-        vanilla(g(Clientbound.EXPLODE, "x", -10.5, "y", 64.0, "z", 3.99, "power", 4f,
+        vanilla(raw(Clientbound.EXPLODE, "x", -10.5, "y", 64.0, "z", 3.99, "power", 4f,
                 "to_blow", List.of(new BlockPos(-11, 64, 3), new BlockPos(-138, 191, -124), new BlockPos(116, 64, 130)),
                 "knockback_x", 0.1f, "knockback_y", 0.2f, "knockback_z", -0.3f, "block_interaction", "DESTROY",
                 "small_explosion_particles", s("type", "minecraft:explosion"), "large_explosion_particles", s("type", "minecraft:dust", "color", v3(1f, 0.5f, 0f), "scale", 2.5f),
@@ -165,7 +165,7 @@ class GenericComplexPacketTest {
     @Test
     void writesThatVanillaClientsCannotTakeAreRefused() {
         PacketStruct ex = s("type", "minecraft:explosion");
-        assertTrue(rejected(g(Clientbound.EXPLODE, "x", 0.0, "y", 0.0, "z", 0.0, "power", 1f, "to_blow", List.of(new BlockPos(128, 0, 0)), "knockback_x", 0f,
+        assertTrue(rejected(raw(Clientbound.EXPLODE, "x", 0.0, "y", 0.0, "z", 0.0, "power", 1f, "to_blow", List.of(new BlockPos(128, 0, 0)), "knockback_x", 0f,
                 "knockback_y", 0f, "knockback_z", 0f, "block_interaction", "KEEP", "small_explosion_particles", ex, "large_explosion_particles", ex,
                 "explosion_sound", "minecraft:entity.generic.explode")).contains("i8"));
         PacketStruct light = s("sky_y_mask", new long[]{3}, "block_y_mask", new long[0], "empty_sky_y_mask", new long[0], "empty_block_y_mask", new long[0],

@@ -160,7 +160,7 @@ class GenericHandPacketTest {
         assertTrue(h.startsWith("0980" + diaHex + "8600" + "05"), "뒤에 더 있으면 0x80, 마지막은 없음: " + h);
         assertEquals(expected(three), codec.decode(three.type(), codec.ids(three.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(h))));
 
-        var blocks = g(Clientbound.SECTION_BLOCKS_UPDATE, "section_pos", 0x123456789L, "positions", List.of((short) 0, (short) 4095, (short) 0x123),
+        var blocks = raw(Clientbound.SECTION_BLOCKS_UPDATE, "section_pos", 0x123456789L, "positions", List.of((short) 0, (short) 4095, (short) 0x123),
                 "states", List.of(BlockData.of("minecraft:stone"), BlockData.AIR, BlockData.of("minecraft:oak_log").with("axis", "z")));
         vanilla("0000000123456789038020ff1fa38221", blocks);
 
@@ -188,9 +188,8 @@ class GenericHandPacketTest {
         assertThrows(IllegalArgumentException.class, () -> body(g(Serverbound.SEEN_ADVANCEMENTS, "action", "OPENED_TAB", "tab", Optional.empty())));
         assertThrows(IllegalArgumentException.class, () -> body(g(Serverbound.SEEN_ADVANCEMENTS, "action", "CLOSED_SCREEN", "tab", Optional.of("minecraft:a"))));
 
-        var blocks = g(Clientbound.SECTION_BLOCKS_UPDATE, "section_pos", 0L, "positions", List.of((short) 1), "states", List.of());
-        assertThrows(IllegalArgumentException.class, () -> body(blocks), "길이가 다르다");
-        assertThrows(IllegalArgumentException.class, () -> body(blocks.with("positions", List.of((short) 4096)).with("states", List.of(BlockData.AIR))));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SECTION_BLOCKS_UPDATE, "section_pos", 0L, "positions", List.of((short) 1), "states", List.of())), "길이가 다르다");
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SECTION_BLOCKS_UPDATE, "section_pos", 0L, "positions", List.of((short) 4096), "states", List.of(BlockData.AIR))));
 
         java.util.function.Function<List<String>, Raw> pos = rel -> raw(Clientbound.PLAYER_POSITION, "x", 0.0, "y", 0.0, "z", 0.0, "y_rot", 0f, "x_rot", 0f, "relative_arguments", rel, "id", 1);
         assertThrows(IllegalArgumentException.class, () -> body(pos.apply(List.of("X", "X"))));
