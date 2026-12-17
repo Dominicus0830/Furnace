@@ -99,17 +99,16 @@ public final class CompatCommands {
     /** 이 명령의 이름을 모두 트리에서 뺀다. */
     public static void detachAll(Attached a) { Compat.commands().unregister(a.core); }
 
-    private static volatile BukkitPluginAdapter serverOwner;
-
     /**
      * 서버가 직접 올리는 명령(commands.yml 별칭 — Paper 는 knownCommands 에 바로 넣는다)의 주인. Furnace 명령 트리에는 주인이 있어야 하므로
      * 플러그인 목록에 오르지 않는 "minecraft" 이름의 껍데기 하나를 쓴다. 바닐라 이름과 겹치면 바닐라가 이긴다(Paper 는 별칭이 이긴다 — 알려진 차이).
      */
     private static BukkitPluginAdapter serverOwner() {
-        BukkitPluginAdapter o = serverOwner;
-        if (o != null) return o;
-        synchronized (CompatCommands.class) {
-            if (serverOwner != null) return serverOwner;
+        return Compat.serverCommandOwner(CompatCommands::newServerOwner);
+    }
+
+    private static BukkitPluginAdapter newServerOwner() {
+        {
             var furnace = org.domi.furnace.api.Furnace.server();
             var description = new org.domi.furnace.api.plugin.PluginDescription("minecraft", org.domi.furnace.api.GameVersion.MINECRAFT, "none", "", List.of(), null, null,
                     List.of(), List.of(), List.of(), null, java.util.Map.of(), List.of(), null);
@@ -131,7 +130,6 @@ public final class CompatCommands {
                 public ClassLoader classLoader() { return CompatCommands.class.getClassLoader(); }
                 public org.domi.furnace.api.registry.PluginRegistries registries() { return null; }
             });
-            serverOwner = adapter;
             return adapter;
         }
     }

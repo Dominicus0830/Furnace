@@ -91,6 +91,13 @@ public final class Compat {
         private volatile org.domi.furnace.compat.sched.PaperSchedulers paperSchedulers;
         private volatile LegacyCommands commands;
         private volatile SimpleCommandMap commandMap;
+        /** 서버가 직접 올리는 명령(commands.yml 별칭)의 주인. 서버마다 하나 — 정적에 두면 시험이 서버를 여럿 띄울 때 첫 서버를 붙잡는다. */
+        private volatile BukkitPluginAdapter serverCommandOwner;
+
+        synchronized BukkitPluginAdapter serverCommandOwner(java.util.function.Supplier<BukkitPluginAdapter> make) {
+            if (serverCommandOwner == null) serverCommandOwner = make.get();
+            return serverCommandOwner;
+        }
         private volatile SimpleServicesManager services;
         private volatile CompatMessenger messenger;
         @SuppressWarnings("removal")
@@ -218,6 +225,8 @@ public final class Compat {
 
     /** 지금 서버의 Bukkit 명령 지도. */
     public static SimpleCommandMap commandMap() { return state().commandMap(); }
+
+    static BukkitPluginAdapter serverCommandOwner(java.util.function.Supplier<BukkitPluginAdapter> make) { return state().serverCommandOwner(make); }
 
     /** 지금 서버의 서비스 지도. */
     public static SimpleServicesManager services() { return state().services(); }
