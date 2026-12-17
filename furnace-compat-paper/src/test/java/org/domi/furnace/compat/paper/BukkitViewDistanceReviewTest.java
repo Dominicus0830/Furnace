@@ -164,7 +164,7 @@ class BukkitViewDistanceReviewTest {
         for (var pk : tp.received()) {
             if (pk.type() == PacketTypes.Clientbound.LOGIN) sb.append("LOGIN ");
             else if (sb.length() < 400 && !sb.toString().contains("RADIUS")) sb.append(pk.type().toString().replaceAll(".*minecraft:", "")).append(' ');
-            if (pk.type() == PacketTypes.Clientbound.SET_CHUNK_CACHE_RADIUS) sb.append("RADIUS(").append(((org.domi.furnace.api.packet.GenericPacket) pk).get("radius")).append(") ");
+            if (pk.type() == PacketTypes.Clientbound.SET_CHUNK_CACHE_RADIUS) sb.append("RADIUS(").append(((org.domi.furnace.api.packet.clientbound.ClientboundSetChunkCacheRadiusPacket) pk).radius()).append(") ");
         }
         return sb.toString().trim();
     }
