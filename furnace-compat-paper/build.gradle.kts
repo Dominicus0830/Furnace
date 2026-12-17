@@ -223,6 +223,14 @@ dependencies {
     testRuntimeOnly(brigadierStub.output)
 }
 
+// 전용 서버 설정(2026-12-17): jopt-simple OptionSet 대역 — Paper DedicatedServerProperties(Properties, OptionSet) 생성자에 null 을 넘기는 코드를
+// 컴파일하는 데만 쓴다. 서명에만 나와 실행 때 진짜가 없어도 링크되므로 시험 실행 경로에도 넣지 않는다(그것을 시험이 같이 증명한다).
+val joptStub: SourceSet = the<SourceSetContainer>().create("jopt")
+dependencies {
+    compileOnly(joptStub.output)
+    testCompileOnly(joptStub.output)
+}
+
 // T-248: Adventure — 컴파일 전용으로 Paper 1.21.1 과 같은 4.17.0 진짜 jar 를 쓴다(Paper 의 CommandSender 가 Audience 를 상속해 서명이 넓다 — 대역으로는 못 맞춘다).
 // 서버는 Bukkit 플러그인이 있으면 이 묶음을 늘 준비한다(호환 jar 가 닿는 묶음 = PluginBootstrapper.compatCore, 결정 2026-11-11-nlib-loader).
 val adventureLibs = listOf("adventure-api", "adventure-text-serializer-gson", "adventure-text-serializer-legacy", "adventure-text-serializer-plain", "adventure-text-minimessage", "adventure-text-logger-slf4j")

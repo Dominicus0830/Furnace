@@ -76,6 +76,12 @@ public interface Internals {
      */
     default ServerSettings serverSettings() { throw new UnsupportedOperationException("serverSettings"); }
 
+    /**
+     * <b>호환 어댑터 전용</b>: 지금 server.properties 값 전부(바닐라 {@code Settings#cloneProperties} 꼴, 읽기만 할 것). 값이 바뀌기 전까지는
+     * 같은 객체를 돌려주므로 호출하는 쪽은 객체가 바뀌었는지로 변경을 안다. 불안정.
+     */
+    default java.util.Properties serverProperties() { throw new UnsupportedOperationException("serverProperties"); }
+
     /** <b>호환 어댑터 전용</b>: 플레이어 잠수 시간(분, 0 = 끔) — /setidletimeout 과 같이 server.properties 에 쓴다. */
     default void setIdleTimeout(int minutes) { throw new UnsupportedOperationException("setIdleTimeout"); }
 
@@ -90,6 +96,9 @@ public interface Internals {
 
     /** <b>호환 어댑터 전용</b>: MOTD 를 지금부터 바꾼다(Bukkit setMotd — server.properties 는 그대로). 원문은 motd-format 에 따라 해석된다. */
     default void setMotd(String raw) { throw new UnsupportedOperationException("setMotd"); }
+
+    /** <b>호환 어댑터 전용</b>: server.properties 의 white-list 만 저장한다(바닐라 {@code DedicatedServer#storeUsingWhiteList} — 지금 켜짐 여부는 그대로). */
+    default void storeWhiteList(boolean value) { throw new UnsupportedOperationException("storeWhiteList"); }
 
     /** <b>호환 어댑터 전용</b>: enforce-whitelist 를 지금부터 바꾼다(Bukkit setWhitelistEnforced — server.properties 는 그대로). */
     default void setWhitelistEnforced(boolean value) { throw new UnsupportedOperationException("setWhitelistEnforced"); }

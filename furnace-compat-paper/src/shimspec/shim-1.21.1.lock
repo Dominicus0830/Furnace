@@ -292,6 +292,15 @@ M	net/minecraft/server/ServerScoreboard	setDisplayObjective	(Lnet/minecraft/worl
 C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedPlayerList	33	net/minecraft/server/players/PlayerList	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedServer	33	net/minecraft/server/MinecraftServer	net/minecraft/server/ServerInterface	-	-	paper-server-1.21.1
+F	net/minecraft/server/dedicated/DedicatedServer	settings	Lnet/minecraft/server/dedicated/DedicatedServerSettings;	1	-
+C	net/minecraft/server/dedicated/DedicatedServerProperties	33	net/minecraft/server/dedicated/Settings	-	Lnet/minecraft/server/dedicated/Settings<Lnet/minecraft/server/dedicated/DedicatedServerProperties;>;	-	paper-server-1.21.1
+Q	net/minecraft/server/dedicated/DedicatedServerProperties
+M	net/minecraft/server/dedicated/DedicatedServerProperties	<init>	(Ljava/util/Properties;Ljoptsimple/OptionSet;)V	1	-
+C	net/minecraft/server/dedicated/DedicatedServerSettings	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/dedicated/DedicatedServerSettings
+M	net/minecraft/server/dedicated/DedicatedServerSettings	getProperties	()Lnet/minecraft/server/dedicated/DedicatedServerProperties;	1	-
+C	net/minecraft/server/dedicated/Settings	1057	java/lang/Object	-	<T:Lnet/minecraft/server/dedicated/Settings<TT;>;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/server/dedicated/Settings
 C	net/minecraft/server/level/ChunkHolder	33	net/minecraft/server/level/GenerationChunkHolder	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ChunkHolder	playerProvider	Lnet/minecraft/server/level/ChunkHolder$PlayerProvider;	17	-
 C	net/minecraft/server/level/ChunkHolder$PlayerProvider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
@@ -3889,6 +3898,7 @@ H	net/minecraft/network/protocol/ping/ServerPingPacketListener	handlePingRequest
 H	net/minecraft/server/ServerInterface	getLevelIdName	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getPlayerNames	()[Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getPluginNames	()Ljava/lang/String;	1025	-
+H	net/minecraft/server/ServerInterface	getProperties	()Lnet/minecraft/server/dedicated/DedicatedServerProperties;	1025	-
 H	net/minecraft/server/ServerInterface	getServerIp	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getServerName	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getServerPort	()I	1025	-
