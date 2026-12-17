@@ -301,6 +301,50 @@ class BukkitChunkGeneratorWorldTest {
         }
     }
 
+    /** LimitedRegion 소환(T-218 일부): 생물은 생성 중 청크에 담겼다가 청크가 올라오면 엔티티가 된다. function 의 쓰기도 함께 담긴다. */
+    @Test
+    void populatorsSpawnLivingEntitiesIntoTheGeneratedChunk() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            List<String> checks = new CopyOnWriteArrayList<>();
+            BlockPopulator bees = new BlockPopulator() {
+                @Override
+                public void populate(WorldInfo w, Random random, int x, int z, LimitedRegion region) {
+                    if (x != 0 || z != 0) return;
+                    var bee = region.spawn(new Location(null, 4.5, -59, 4.5, 90f, 0f), org.bukkit.entity.Bee.class,
+                            b -> b.customName(net.kyori.adventure.text.Component.text("gen-bee")));
+                    checks.add(bee.getType() + " " + region.spawnEntity(new Location(null, 12.5, -59, 12.5), org.bukkit.entity.EntityType.PIG).getType());
+                    checks.add(assertThrows(IllegalArgumentException.class,
+                            () -> region.spawnEntity(new Location(null, 100, -59, 0), org.bukkit.entity.EntityType.PIG)).getMessage());
+                    assertThrows(UnsupportedFeature.class, () -> region.spawnEntity(new Location(null, 2, -59, 2), org.bukkit.entity.EntityType.ARROW));
+                }
+            };
+            ChunkGenerator g = new ChunkGenerator() {
+                @Override
+                public void generateNoise(WorldInfo w, Random random, int x, int z, ChunkData data) {
+                    data.setRegion(0, -64, 0, 16, -60, 16, Material.STONE);
+                }
+
+                @Override
+                public List<BlockPopulator> getDefaultPopulators(World world) { return List.of(bees); }
+
+                @Override
+                public boolean shouldGenerateMobs() { return false; }
+            };
+            World w = Bukkit.createWorld(new WorldCreator("spawning").seed(5L).generator(g));
+            List<String> found = onRegion(w, 8, 8, () -> {
+                List<String> out = new java.util.ArrayList<>();
+                for (var e : w.getNearbyEntities(new Location(w, 8, -59, 8), 16, 8, 16)) {
+                    out.add(e.getType() + "@" + e.getLocation().getBlockX() + "," + e.getLocation().getBlockZ()
+                            + (e.customName() != null ? " " + net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(e.customName()) : ""));
+                }
+                java.util.Collections.sort(out);
+                return out;
+            });
+            assertEquals(List.of("BEE PIG", "Coordinates 100, -59, 0 are not in the region"), checks);
+            assertEquals(List.of("BEE@4,4 gen-bee", "PIG@12,12"), found, "생성 중 소환한 생물이 청크와 함께 올라온다(function 의 쓰기 포함)");
+        }
+    }
+
     /** getFixedSpawnLocation: 새 월드만, 난수는 new Random(시드), 다른 월드면 Paper 문구의 IllegalStateException. */
     static final class Spawn extends ChunkGenerator {
         final List<Integer> rolls = new CopyOnWriteArrayList<>();
