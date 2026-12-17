@@ -1229,6 +1229,14 @@ public interface ChunkInternals {
         }
 
         /**
+         * 몹 시야 확인({@code Mob.getSensing().hasLineOfSight(target)} — 틱마다 비우는 캐시). target 은 같은 레벨 엔티티·플레이어 UUID(없으면 IllegalArgumentException).
+         * 돌려줌: Boolean. 몹이 아니면 IllegalArgumentException.
+         */
+        record OnSight(java.util.UUID target) implements EntityEdit {
+            public OnSight { java.util.Objects.requireNonNull(target, "target"); }
+        }
+
+        /**
          * 몹 제어 조작({@link ControlEdit} — 바닐라 {@code MoveControl}·{@code LookControl}·{@code JumpControl}·{@code BodyRotationControl} 의 같은 이름 메서드,
          * 호환 {@code Mob.getMoveControl} 등의 묶인 보기). which 는 {@link ControlEdit#MOVE}·{@link ControlEdit#LOOK}·{@link ControlEdit#JUMP}·{@link ControlEdit#BODY}.
          * 서버 몹의 지금 제어 객체(바닐라 필드)에서. 몹이 아니면 IllegalArgumentException.

@@ -827,6 +827,7 @@ M	net/minecraft/world/entity/Mob	getLookControl	()Lnet/minecraft/world/entity/ai
 M	net/minecraft/world/entity/Mob	getMoveControl	()Lnet/minecraft/world/entity/ai/control/MoveControl;	1	-
 M	net/minecraft/world/entity/Mob	getNavigation	()Lnet/minecraft/world/entity/ai/navigation/PathNavigation;	1	-
 M	net/minecraft/world/entity/Mob	getPathfindingMalus	(Lnet/minecraft/world/level/pathfinder/PathType;)F	1	-
+M	net/minecraft/world/entity/Mob	getSensing	()Lnet/minecraft/world/entity/ai/sensing/Sensing;	1	-
 M	net/minecraft/world/entity/Mob	getTarget	()Lnet/minecraft/world/entity/LivingEntity;	1	-
 M	net/minecraft/world/entity/Mob	isNoAi	()Z	1	-
 M	net/minecraft/world/entity/Mob	setNoAi	(Z)V	1	-
@@ -1602,6 +1603,11 @@ M	net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation	isStableDest
 C	net/minecraft/world/entity/ai/sensing/NearestBedSensor	33	net/minecraft/world/entity/ai/sensing/Sensor	-	Lnet/minecraft/world/entity/ai/sensing/Sensor<Lnet/minecraft/world/entity/Mob;>;	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/sensing/NearestBedSensor
 F	net/minecraft/world/entity/ai/sensing/NearestBedSensor	lastUpdate	J	2	-
+C	net/minecraft/world/entity/ai/sensing/Sensing	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/sensing/Sensing
+M	net/minecraft/world/entity/ai/sensing/Sensing	<init>	(Lnet/minecraft/world/entity/Mob;)V	1	-
+M	net/minecraft/world/entity/ai/sensing/Sensing	hasLineOfSight	(Lnet/minecraft/world/entity/Entity;)Z	1	-
+M	net/minecraft/world/entity/ai/sensing/Sensing	tick	()V	1	-
 C	net/minecraft/world/entity/ai/sensing/Sensor	1057	java/lang/Object	-	<E:Lnet/minecraft/world/entity/LivingEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/sensing/Sensor
 F	net/minecraft/world/entity/ai/sensing/Sensor	scanRate	I	18	-

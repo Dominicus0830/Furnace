@@ -1078,6 +1078,16 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 mob.setPathfindingMalus(type, m.value());
                 return null;
             }
+            case EntityEdit.OnSight sight -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
+                var other = mob.level().entities().get(sight.target());
+                if (other != null && !other.isRemoved()) {
+                    return other instanceof org.domi.furnace.server.entity.Targetable t ? mob.hasLineOfSight(t) : mob.hasLineOfSightToEntity(other);
+                }
+                var player = mob.level().playerByUuid(sight.target());
+                if (player == null) throw new IllegalArgumentException("no entity " + sight.target() + " in the mob's level");
+                return mob.hasLineOfSight(player);
+            }
             case EntityEdit.OnControl c -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
                 return ControlBridge.apply(mob, c.which(), c.edit());

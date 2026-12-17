@@ -110,6 +110,10 @@ public final class ShimControlProbe {
                     // 서버 주인은 setOwner 로
                 }
 
+                // Mob.getSensing: 같은 객체, 시야 확인이 서버 몹의 답(닫힌 곳 밖의 청크 안 몹끼리는 보인다)
+                check(out, "same sensing", true, chicken.getSensing() == chicken.getSensing());
+                check(out, "sensing sight", s.hasLineOfSight(serverMob(parrot)), chicken.getSensing().hasLineOfSight(parrot));
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());
