@@ -1767,6 +1767,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public boolean isSwinging() { return swinging; }
     protected int swingTime;
     protected int swingingArm;
+
+    /** 바닐라 swingingArm(0 주 손, 1 보조 손). */
+    public int swingingArmIndex() { return swingingArm; }
     public float attackAnim;
 
     /** getCurrentSwingDuration: 성급함·전달체 힘이면 6−(1+증폭), 채굴 피로면 6+(1+증폭)×2, 아니면 6. */

@@ -816,6 +816,7 @@ F	net/minecraft/world/entity/LivingEntity	noJumpDelay	I	2	-
 F	net/minecraft/world/entity/LivingEntity	speed	F	2	-
 F	net/minecraft/world/entity/LivingEntity	swingTime	I	1	-
 F	net/minecraft/world/entity/LivingEntity	swinging	Z	1	-
+F	net/minecraft/world/entity/LivingEntity	swingingArm	Lnet/minecraft/world/InteractionHand;	1	-
 F	net/minecraft/world/entity/LivingEntity	xxa	F	1	-
 F	net/minecraft/world/entity/LivingEntity	yBodyRot	F	1	-
 F	net/minecraft/world/entity/LivingEntity	yBodyRotO	F	1	-

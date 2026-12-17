@@ -191,6 +191,18 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("BlockAttachedEntity#pos", "the attached block follows the server entity and cannot be assigned");
     }
 
+    /** 바닐라 {@code LivingEntity.swingingArm}: 마지막으로 휘두른 손(서버 값). */
+    public static net.minecraft.world.InteractionHand swingingArm(net.minecraft.world.entity.LivingEntity self) {
+        int h = (Integer) self.furnaceField("LivingEntity#swingingArm", EntityField.SWINGING_ARM);
+        return h == 0 ? net.minecraft.world.InteractionHand.MAIN_HAND : net.minecraft.world.InteractionHand.OFF_HAND;
+    }
+
+    /** {@code swingingArm} 쓰기: 휘두른 손은 swing 이 정하는 값이라 같은 손만 받는다(다른 값은 UnsupportedNmsCall). */
+    public static void swingingArm(net.minecraft.world.entity.LivingEntity self, net.minecraft.world.InteractionHand value) {
+        if (value == swingingArm(self)) return;
+        throw new UnsupportedNmsCall("LivingEntity#swingingArm", "the swinging arm follows the swing and cannot be assigned - use swing(hand)");
+    }
+
     /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
     public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
 

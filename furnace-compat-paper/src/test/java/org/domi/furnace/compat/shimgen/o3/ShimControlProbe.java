@@ -210,6 +210,17 @@ public final class ShimControlProbe {
                     // 서버가 정한다
                 }
 
+                // LivingEntity.swingingArm: 서버가 마지막으로 휘두른 손(0 주 손)
+                check(out, "swingingArm default", net.minecraft.world.InteractionHand.MAIN_HAND, FieldRedirects.get$LivingEntity$swingingArm(chicken));
+                s.swing(1);
+                check(out, "swingingArm after server swing", net.minecraft.world.InteractionHand.OFF_HAND, FieldRedirects.get$LivingEntity$swingingArm(chicken));
+                try {
+                    FieldRedirects.set$LivingEntity$swingingArm(chicken, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    out.add("swingingArm write of another hand must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // swing 이 정한다
+                }
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());
