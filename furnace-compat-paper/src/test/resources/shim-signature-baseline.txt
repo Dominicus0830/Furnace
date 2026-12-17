@@ -198,6 +198,7 @@ descriptor	org/bukkit/craftbukkit/block/banner/CraftPatternType	<init>(Lorg/bukk
 descriptor	org/bukkit/craftbukkit/block/data/CraftBlockData	clone()Lorg/bukkit/craftbukkit/block/data/CraftBlockData;	기준=#e781badfd4c7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/data/CraftBlockData	newData(Lorg/bukkit/Material;Ljava/lang/String;)Lorg/bukkit/craftbukkit/block/data/CraftBlockData;	기준=#a28fa2fb84a7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/sign/CraftSignSide	<init>(Lorg/domi/furnace/api/nbt/NbtCompound;Ljava/lang/String;)V	기준=#979bb465af67	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/boss/CraftDragonBattle	<init>(Ljava/lang/String;)V	기준=#6d7549b52b4f	의도한 차이 — Paper 는 NMS EndDragonFight 를 감싸지만 Furnace 는 엔드 차원 이름을 쥐고 주인 스레드에서 전투를 찾는다
 descriptor	org/bukkit/craftbukkit/boss/CraftKeyedBossbar	<init>(Lorg/domi/furnace/api/bossbar/ServerBossBars$Entry;)V	기준=#fa94168d18bb	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/command/CraftRemoteConsoleCommandSender	<init>(Lorg/domi/furnace/api/command/RemoteConsoleSender;)V	기준=#ebadddb7a050	T-264 P2a: Furnace 클래스를 Paper 이름으로 옮김 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/entity/AbstractProjectile	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#5b8fa626cbe2	T-264 P1: Paper 상위 사슬의 중간 계층을 새로 만듦 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
@@ -471,10 +472,6 @@ type-missing	org/bukkit/craftbukkit/CraftOfflinePlayer	-	#9315bc151baa	미분류
 type-missing	org/bukkit/craftbukkit/CraftServer$1	-	#182022f11298	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	org/bukkit/craftbukkit/block/banner/CraftPatternType	-	#9e324518c54a	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftAbstractVillager	-	#6deb800b98e4	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
-type-missing	org/bukkit/craftbukkit/entity/CraftBoat	-	#5ef8507e95b5	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
-type-missing	org/bukkit/craftbukkit/entity/CraftBoat	-	#e9e4dd2d103f	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
-type-missing	org/bukkit/craftbukkit/entity/CraftChestBoat	-	#5ef8507e95b5	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
-type-missing	org/bukkit/craftbukkit/entity/CraftChestBoat	-	#e9e4dd2d103f	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftThrownPotion	-	#5735f0b0dd7f	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftThrownPotion	-	#c917ffe4b142	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftVillager	-	#6deb800b98e4	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
