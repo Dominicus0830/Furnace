@@ -38,6 +38,11 @@ class ServerLevel {
 
     /** 바닐라(CraftBukkit 이 연) 레벨 데이터 칸. 서버 월드는 그 월드에서 그때그때 읽는 값({@link net.minecraft.world.level.storage.PrimaryLevelData#of}). */
     public final net.minecraft.world.level.storage.PrimaryLevelData serverLevelData;
+    /**
+     * CraftBukkit: 이 월드의 저장 손잡이(레벨 폴더·차원 폴더 경로). 서버 월드는 그 월드의 레벨 폴더로 만든 것
+     * ({@link net.minecraft.world.level.storage.LevelStorageSource#furnaceAccess}), 따로 떨어진 레벨은 받은 손잡이. 폴더 없는 시험용 월드면 null.
+     */
+    public final net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess convertable;
     /** 바닐라 저장 끔 칸(/save-off). Furnace 서버 월드의 저장은 서버가 정한다 — 이 칸은 {@link #save} 의 기본 인자일 뿐이다. */
     public boolean noSave;
     /** 플러그인이 만든 따로 떨어진 레벨(T-203 임시 월드)이면 받은 차원 키, 아니면 null. */
@@ -54,6 +59,7 @@ class ServerLevel {
     public ServerLevel(CraftWorld world) {
         super(world);
         this.serverLevelData = net.minecraft.world.level.storage.PrimaryLevelData.of(world);
+        this.convertable = furnaceAccess(world);
         this.stemKey = null;
         this.scratch = false;
         this.debug = false;
@@ -75,13 +81,15 @@ class ServerLevel {
                        boolean debug, long seed, List<?> spawners, boolean tickTime, net.minecraft.world.RandomSequences randomSequences,
                        org.bukkit.World.Environment environment, org.bukkit.generator.ChunkGenerator generator,
                        org.bukkit.generator.BiomeProvider biomeProvider) {
-        this(openScratch(data, stem, seed, environment, generator, biomeProvider), data, dimension, debug, randomSequences);
+        this(openScratch(data, stem, seed, environment, generator, biomeProvider), session, data, dimension, debug, randomSequences);
     }
 
-    private ServerLevel(Object[] opened, net.minecraft.world.level.storage.PrimaryLevelData data, net.minecraft.resources.ResourceKey<Level> dimension,
+    private ServerLevel(Object[] opened, net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess session,
+                        net.minecraft.world.level.storage.PrimaryLevelData data, net.minecraft.resources.ResourceKey<Level> dimension,
                         boolean debug, net.minecraft.world.RandomSequences randomSequences) {
         super((CraftWorld) opened[0]);
         this.serverLevelData = data;
+        this.convertable = session;
         this.stemKey = dimension;
         this.scratch = true;
         this.debug = debug;
@@ -110,6 +118,15 @@ class ServerLevel {
             if (server == null) return;
             var scratchWorlds = server.internals().scratchWorlds();
             if (scratchWorlds.isScratch(world)) scratchWorlds.close(world);
+        }
+    }
+
+    /** 서버 월드의 저장 손잡이 — 레벨 폴더가 없는 시험용 월드(API 기본 구현)면 null. */
+    private net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess furnaceAccess(CraftWorld world) {
+        try {
+            return net.minecraft.world.level.storage.LevelStorageSource.furnaceAccess(world.furnaceHandle(), getTypeKey());
+        } catch (UnsupportedOperationException noFolder) {
+            return null;
         }
     }
 

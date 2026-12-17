@@ -3761,6 +3761,11 @@ C	net/minecraft/world/level/storage/DataVersion	33	java/lang/Object	-	-	-	paper-
 C	net/minecraft/world/level/storage/LevelData	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/LevelResource	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/LevelStorageSource	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory
+R	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	path	Ljava/nio/file/Path;	-
+M	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	<init>	(Ljava/nio/file/Path;)V	1	-
+M	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	iconFile	()Ljava/nio/file/Path;	1	-
 C	net/minecraft/world/level/storage/PrimaryLevelData	33	java/lang/Object	net/minecraft/world/level/storage/ServerLevelData,net/minecraft/world/level/storage/WorldData	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/ServerLevelData	1537	java/lang/Object	net/minecraft/world/level/storage/WritableLevelData	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/WorldData	1537	java/lang/Object	-	-	-	paper-server-1.21.1

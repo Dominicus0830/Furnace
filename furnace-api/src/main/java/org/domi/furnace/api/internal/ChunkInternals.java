@@ -2130,6 +2130,16 @@ public interface ChunkInternals {
     /** 그 차원에 천장이 있는가(바닐라 DimensionType.hasCeiling, 네더 참). 고정 값 — 아무 스레드. */
     boolean hasCeiling(World world);
 
+    /**
+     * 차원 타입의 나머지 값(바닐라 DimensionType): 고정 시각(없으면 -1), 영원히 타는 블록 태그(# 없이), 하늘 효과 키, 그리고 몬스터 설정
+     * (piglinSafe·hasRaids·monster_spawn_light_level 범위 — 같으면 고정값·monster_spawn_block_light_limit).
+     */
+    record DimensionTypeExtras(long fixedTime, String infiniburn, String effects, boolean piglinSafe, boolean hasRaids,
+                               int monsterSpawnLightMin, int monsterSpawnLightMax, int monsterSpawnBlockLightLimit) {}
+
+    /** 그 월드 차원 타입의 {@link DimensionTypeExtras}. 고정 값 — 아무 스레드. */
+    default DimensionTypeExtras dimensionTypeExtras(World world) { throw new UnsupportedOperationException("dimensionTypeExtras"); }
+
     /** 그 월드 경계의 {중심 x, 중심 z, 크기}(바닐라 WorldBorder.getCenterX·getCenterZ·getSize, 지금 값). 아무 스레드. */
     double[] borderCenterAndSize(World world);
 
