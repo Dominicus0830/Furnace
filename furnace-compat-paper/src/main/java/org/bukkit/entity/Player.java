@@ -543,6 +543,12 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     @Deprecated
     void sendSignChange(org.bukkit.Location loc, String[] lines, org.bukkit.DyeColor dyeColor, boolean hasGlowingText) throws IllegalArgumentException;
 
+    /** Paper isSleepingIgnored: 밤 건너뛰기에서 자는 사람으로 세는가. */
+    boolean isSleepingIgnored();
+
+    /** Paper setSleepingIgnored: 켜면 모두가 자거나 이 설정인 때 밤이 넘어간다. */
+    void setSleepingIgnored(boolean isSleeping);
+
     /** Paper getHealthScale: 하트 표시 비율 값(기본 20). */
     double getHealthScale();
 

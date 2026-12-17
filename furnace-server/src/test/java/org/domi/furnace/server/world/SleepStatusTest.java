@@ -45,8 +45,23 @@ class SleepStatusTest {
         assertFalse(st.areEnoughSleeping(100));
         assertTrue(st.areEnoughSleeping(50));
         a.setSleepingPos(null);
-        assertTrue(st.update(List.of(a, b, c)), "자던 사람이 깨면 알린다");
+        assertFalse(st.update(List.of(a, b, c)), "Paper: 실제로 자는 사람이 아무도 없으면(마지막 사람이 깨도) 알리지 않는다");
         assertEquals(0, st.amountSleeping());
+    }
+
+    @Test
+    void sleepingIgnoredCountsAsSleepingButNeedsARealSleeperToAnnounce() {
+        var a = player(1, GameMode.SURVIVAL);
+        var b = player(2, GameMode.SURVIVAL);
+        var st = new SleepStatus();
+        b.sleepingIgnored(true);
+        assertFalse(st.update(List.of(a, b)), "자는 사람이 없고 무시한 사람만 있으면 알리지 않는다");
+        assertEquals(1, st.amountSleeping());
+        assertTrue(st.areEnoughSleeping(50));
+        a.setSleepingPos(new Pos(0, 0, 0));
+        assertTrue(st.update(List.of(a, b)), "실제로 자는 사람이 생기고 수가 바뀌면 알린다");
+        assertEquals(2, st.amountSleeping());
+        assertTrue(st.areEnoughSleeping(100));
     }
 
     @Test
@@ -62,6 +77,21 @@ class SleepStatusTest {
         assertTrue(st.areEnoughDeepSleeping(100, List.of(a)));
         st.removeAllSleepers();
         assertFalse(st.areEnoughSleeping(100));
+    }
+
+    @Test
+    void deepSleepWithIgnoredPlayersNeedsAtLeastOneRealDeepSleeper() {
+        var a = player(1, GameMode.SURVIVAL);
+        var b = player(2, GameMode.SURVIVAL);
+        var st = new SleepStatus();
+        b.sleepingIgnored(true);
+        a.setSleepingPos(new Pos(0, 0, 0));
+        st.update(List.of(a, b));
+        a.sleepCounter(99);
+        assertFalse(st.areEnoughDeepSleeping(100, List.of(a, b)), "무시한 사람만으로는 안 된다(Paper anyMatch)");
+        a.sleepCounter(100);
+        assertTrue(st.areEnoughDeepSleeping(100, List.of(a, b)), "깊이 잔 사람 + 무시한 사람이 모두면 된다");
+        assertFalse(st.areEnoughDeepSleeping(100, List.of(player(3, GameMode.SURVIVAL), b)), "깊이 잔 사람이 없으면 false");
     }
 
     @Test

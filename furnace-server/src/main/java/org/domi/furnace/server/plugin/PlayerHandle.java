@@ -543,6 +543,34 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         p.kick(new Disconnect(reason), java.util.Objects.requireNonNull(cause, "cause"));
     }
 
+    @Override public boolean sleepingIgnored() { return p.sleepingIgnored(); }
+
+    @Override
+    public void setSleepingIgnored(boolean ignored) {
+        p.sleepingIgnored(ignored);
+        var world = host.core().world(p.dimension());
+        if (world != null) world.updateSleepingPlayerList();   // Paper: ServerLevel.updateSleepingPlayerList
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> startSleepInBed(org.domi.furnace.api.world.BlockPos pos, boolean force) {
+        return onOwner(() -> {
+            var level = p.currentLevel;
+            if (level == null) return false;
+            var at = new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z());
+            if (!org.domi.furnace.server.block.B.isTag(level.getBlockState(at), "minecraft:beds")) return false;   // Paper: BedBlock 이 아니면 false
+            return org.domi.furnace.server.entity.PlayerSleeping.startSleepInBed(p, level, at, force) == null;
+        });
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Void> wakeUp(boolean updateLevelList) {
+        return onOwner(() -> {
+            if (p.isSleeping()) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, p.currentLevel, true, updateLevelList);
+            return null;
+        });
+    }
+
     @Override public double healthScale() { return p.healthScale(); }
     @Override public boolean isHealthScaled() { return p.healthScaled(); }
 
