@@ -11,6 +11,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.domi.furnace.api.entity.Hand;
@@ -203,6 +204,15 @@ class PacketApiTest {
                 new ClientboundChangeDifficultyPacket(org.domi.furnace.api.world.Difficulty.HARD, true),
                 new ClientboundPlayerPositionPacket(1.5, 64, -2.5, 90f, -10f, java.util.Set.of(ClientboundPlayerPositionPacket.Relative.X, ClientboundPlayerPositionPacket.Relative.X_ROT), 5),
                 new ClientboundDamageEventPacket(7, "minecraft:arrow", 3, 4, new double[]{1, 2, 3}),
+                new ClientboundPlayerAbilitiesPacket(true, false, true, true, 0.05f, 0.1f),
+                new ClientboundStopSoundPacket(Optional.of(org.domi.furnace.api.world.SoundCategory.VOICE), Optional.empty()),
+                new ClientboundPongResponsePacket(42L), new ClientboundDebugSamplePacket(new long[]{1, 2}, ClientboundDebugSamplePacket.Type.TICK_TIME),
+                new ClientboundResourcePackPopPacket(Optional.empty()), new ClientboundSelectAdvancementsTabPacket(Optional.of("minecraft:story/root")),
+                new ClientboundTransferPacket("play.example.com", 25566), new ClientboundStartConfigurationPacket(), new ClientboundCookieRequestPacket("a:b"),
+                new ClientboundStoreCookiePacket("a:b", new byte[]{1, 2}), new ClientboundTagQueryPacket(5, Optional.empty()),
+                new ClientboundBlockEntityDataPacket(new org.domi.furnace.api.world.BlockPos(1, 2, 3), "minecraft:sign", new org.domi.furnace.api.nbt.NbtCompound()),
+                ClientboundPlayerLookAtPacket.atPoint(ClientboundPlayerLookAtPacket.Anchor.EYES, 1, 2, 3),
+                new ClientboundServerDataPacket(Text.text("m"), null),
                 new ClientboundSectionBlocksUpdatePacket(0x123456789L, List.of((short) 0, (short) 4095), List.of(org.domi.furnace.api.world.BlockData.of("minecraft:stone"), org.domi.furnace.api.world.BlockData.AIR)),
                 new ClientboundExplodePacket(-10.5, 64, 3.99, 4f, List.of(new org.domi.furnace.api.world.BlockPos(-11, 64, 3)), 0.1f, 0.2f, -0.3f,
                         ClientboundExplodePacket.BlockInteraction.DESTROY, org.domi.furnace.api.particle.Particle.of("minecraft:explosion"), org.domi.furnace.api.particle.Particle.of("minecraft:explosion_emitter"),

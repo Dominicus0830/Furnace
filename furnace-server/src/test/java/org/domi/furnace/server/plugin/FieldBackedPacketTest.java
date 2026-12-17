@@ -260,4 +260,29 @@ class FieldBackedPacketTest {
         assertThrows(IllegalArgumentException.class, () -> body(new ClientboundExplodePacket(0, 0, 0, 1f, List.of(new BlockPos(128, 0, 0)), 0f, 0f, 0f,
                 ClientboundExplodePacket.BlockInteraction.KEEP, Particle.of("minecraft:explosion"), Particle.of("minecraft:explosion"), "minecraft:entity.generic.explode", false, null)));
     }
+
+    @Test
+    void simpleStatusPackets() {
+        roundTrip(new ClientboundPlayerAbilitiesPacket(true, false, true, true, 0.05f, 0.1f));
+        assertEquals("0d3d4ccccd3dcccccd", ByteBufUtil.hexDump(body(new ClientboundPlayerAbilitiesPacket(true, false, true, true, 0.05f, 0.1f))), "GenericHandPacketTest 의 바닐라 바이트");
+        roundTrip(new ClientboundStopSoundPacket(java.util.Optional.of(org.domi.furnace.api.world.SoundCategory.HOSTILE), java.util.Optional.of("minecraft:entity.pig.ambient")));
+        roundTrip(new ClientboundStopSoundPacket(java.util.Optional.empty(), java.util.Optional.empty()));
+        assertEquals("00", ByteBufUtil.hexDump(body(new ClientboundStopSoundPacket(java.util.Optional.empty(), java.util.Optional.empty()))));
+        roundTrip(new ClientboundPongResponsePacket(123456789L));
+        roundTrip(new ClientboundDebugSamplePacket(new long[]{1, 2, 3}, ClientboundDebugSamplePacket.Type.TICK_TIME));
+        roundTrip(new ClientboundResourcePackPopPacket(java.util.Optional.empty()));
+        roundTrip(new ClientboundResourcePackPopPacket(java.util.Optional.of(java.util.UUID.randomUUID())));
+        roundTrip(new ClientboundSelectAdvancementsTabPacket(java.util.Optional.of("minecraft:story/root")));
+        roundTrip(new ClientboundTransferPacket("play.example.com", 25566));
+        roundTrip(new ClientboundStartConfigurationPacket());
+        roundTrip(new ClientboundCookieRequestPacket("myplugin:session"));
+        roundTrip(new ClientboundStoreCookiePacket("myplugin:session", new byte[]{1, 2, 3}));
+        roundTrip(new ClientboundTagQueryPacket(5, java.util.Optional.of(new NbtCompound().put("a", 1))));
+        roundTrip(new ClientboundBlockEntityDataPacket(new BlockPos(1, -5, 9), "minecraft:vault", new NbtCompound()));
+        roundTrip(ClientboundPlayerLookAtPacket.atPoint(ClientboundPlayerLookAtPacket.Anchor.EYES, 1, 2, 3));
+        roundTrip(new ClientboundPlayerLookAtPacket(ClientboundPlayerLookAtPacket.Anchor.FEET, 0, 0, 0, 77, ClientboundPlayerLookAtPacket.Anchor.EYES));
+        assertThrows(IllegalArgumentException.class, () -> new ClientboundPlayerLookAtPacket(ClientboundPlayerLookAtPacket.Anchor.FEET, 0, 0, 0, 77, null));
+        roundTrip(new ClientboundServerDataPacket(Text.text("motd"), null));
+        roundTrip(new ClientboundServerDataPacket(Text.text("motd"), new byte[]{9, 8}));
+    }
 }

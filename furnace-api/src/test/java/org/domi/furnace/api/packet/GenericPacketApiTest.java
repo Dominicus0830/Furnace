@@ -26,15 +26,15 @@ class GenericPacketApiTest {
 
         byte[] raw = {1, 2};
         List<Object> list = new ArrayList<>(List.of("a"));
-        var q = GenericPacket.of(PacketTypes.Clientbound.STORE_COOKIE).with("payload", raw).with("list", list);
+        var q = GenericPacket.of(PacketTypes.Clientbound.SET_CAMERA).with("payload", raw).with("list", list);
         raw[0] = 9;
         list.add("b");
         assertArrayEquals(new byte[]{1, 2}, (byte[]) q.get("payload"), "넣을 때 복사");
         ((byte[]) q.get("payload"))[1] = 9;
         assertArrayEquals(new byte[]{1, 2}, (byte[]) q.get("payload"), "꺼낼 때 복사");
         assertEquals(List.of("a"), q.get("list"));
-        assertEquals(q, GenericPacket.of(PacketTypes.Clientbound.STORE_COOKIE).with("payload", new byte[]{1, 2}).with("list", List.of("a")), "배열은 내용으로 비교");
-        assertEquals(q.hashCode(), GenericPacket.of(PacketTypes.Clientbound.STORE_COOKIE).with("payload", new byte[]{1, 2}).with("list", List.of("a")).hashCode());
+        assertEquals(q, GenericPacket.of(PacketTypes.Clientbound.SET_CAMERA).with("payload", new byte[]{1, 2}).with("list", List.of("a")), "배열은 내용으로 비교");
+        assertEquals(q.hashCode(), GenericPacket.of(PacketTypes.Clientbound.SET_CAMERA).with("payload", new byte[]{1, 2}).with("list", List.of("a")).hashCode());
         assertEquals(List.of("payload", "list"), q.names());
     }
 
@@ -42,7 +42,7 @@ class GenericPacketApiTest {
     void mutableValuesAreCopiedEvenInsideOptionalsAndLists() {
         var tag = new org.domi.furnace.api.nbt.NbtCompound();
         tag.putInt("a", 1);
-        var p = GenericPacket.of(PacketTypes.Clientbound.TAG_QUERY).with("tag", Optional.of(tag)).with("icons", List.of(new byte[]{1}));
+        var p = GenericPacket.of(PacketTypes.Clientbound.SET_CAMERA).with("tag", Optional.of(tag)).with("icons", List.of(new byte[]{1}));
         int h = p.hashCode();
         tag.putInt("a", 2);
         ((org.domi.furnace.api.nbt.NbtCompound) ((Optional<?>) p.get("tag")).orElseThrow()).putInt("a", 3);
