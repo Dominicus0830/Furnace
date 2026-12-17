@@ -2461,6 +2461,54 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public boolean mushroomCowBrown() { check(); var x = asMooshroom(); return x.mushroomType().equals("brown"); }
 
         @Override public void setMushroomCowBrown(boolean v) { if (writable()) { var x = asMooshroom(); x.setMushroomType(v ? "brown" : "red"); } }
+
+        private org.domi.furnace.server.entity.Frog asFrog() {
+            if (!(m instanceof org.domi.furnace.server.entity.Frog x)) throw new IllegalStateException(m.type().name() + " is not a Frog");
+            return x;
+        }
+
+        @Override public String frogVariant() { check(); var x = asFrog(); return "minecraft:" + org.domi.furnace.server.entity.Frog.VARIANTS[Math.floorMod(x.variant(), org.domi.furnace.server.entity.Frog.VARIANTS.length)]; }
+
+        @Override public void setFrogVariant(String v) { if (writable()) { var x = asFrog(); String n = v.startsWith("minecraft:") ? v.substring(10) : v; for (int i = 0; i < org.domi.furnace.server.entity.Frog.VARIANTS.length; i++) if (org.domi.furnace.server.entity.Frog.VARIANTS[i].equals(n)) x.setVariant(i); } }
+
+        @Override public java.util.UUID frogTongueTarget() { check(); var x = asFrog(); return x.getTongueTarget().map(e -> e.uuid()).orElse(null); }
+
+        @Override public void setFrogTongueTarget(java.util.UUID v) { if (writable()) { var x = asFrog(); if (v == null) x.eraseTongueTarget(); else if (m.level().getTargetableByUuid(v) instanceof org.domi.furnace.server.entity.Targetable t) x.setTongueTarget(t); } }
+
+        private org.domi.furnace.server.entity.Raider asRaider() {
+            if (!(m instanceof org.domi.furnace.server.entity.Raider x)) throw new IllegalStateException(m.type().name() + " is not a Raider");
+            return x;
+        }
+
+        @Override public int raiderWave() { check(); var x = asRaider(); return x.getWave(); }
+
+        @Override public void setRaiderWave(int v) { if (writable()) { var x = asRaider(); x.setWave(v); } }
+
+        @Override public boolean raiderCanJoinRaid() { check(); var x = asRaider(); return x.canJoinRaid(); }
+
+        @Override public void setRaiderCanJoinRaid(boolean v) { if (writable()) { var x = asRaider(); x.setCanJoinRaid(v); } }
+
+        @Override public boolean raiderPatrolLeader() { check(); var x = asRaider(); return x.isPatrolLeader(); }
+
+        @Override public void setRaiderPatrolLeader(boolean v) { if (writable()) { var x = asRaider(); x.setPatrolLeader(v); } }
+
+        @Override public org.domi.furnace.api.world.BlockPos raiderPatrolTarget() { check(); var x = asRaider(); return x.getPatrolTarget() == null ? null : new org.domi.furnace.api.world.BlockPos(x.getPatrolTarget().x(), x.getPatrolTarget().y(), x.getPatrolTarget().z()); }
+
+        @Override public void setRaiderPatrolTarget(org.domi.furnace.api.world.BlockPos v) { if (writable()) { var x = asRaider(); x.setPatrolTarget(v == null ? null : new org.domi.furnace.server.block.Pos(v.x(), v.y(), v.z())); } }
+
+        @Override public boolean raiderCelebrating() { check(); var x = asRaider(); return x.isCelebrating(); }
+
+        @Override public void setRaiderCelebrating(boolean v) { if (writable()) { var x = asRaider(); x.setCelebrating(v); } }
+
+        @Override public int raiderTicksOutsideRaid() { check(); var x = asRaider(); return x.getTicksOutsideRaid(); }
+
+        @Override public void setRaiderTicksOutsideRaid(int v) { if (writable()) { var x = asRaider(); x.setTicksOutsideRaid(v); } }
+
+        @Override public int raiderRaidId() { check(); var x = asRaider(); return x.getCurrentRaid() == null ? -1 : x.getCurrentRaid().id(); }
+
+        @Override public void setRaiderRaidId(int v) { if (writable()) { var x = asRaider(); x.setCurrentRaid(v < 0 ? null : m.level().raids().get(v)); } }
+
+        @Override public String raiderCelebrateSound() { check(); var x = asRaider(); return x.getCelebrateSound(); }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {

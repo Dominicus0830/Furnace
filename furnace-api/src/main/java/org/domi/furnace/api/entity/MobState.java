@@ -889,4 +889,42 @@ public interface MobState extends LivingEntityState {
     default java.util.List<java.util.Map.Entry<String, Integer>> mushroomCowStew() { throw new UnsupportedOperationException("mushroomCowStew"); }
 
     default void setMushroomCowStew(java.util.List<java.util.Map.Entry<String, Integer>> value) { throw new UnsupportedOperationException("setMushroomCowStew"); }
+
+    default String frogVariant() { throw new UnsupportedOperationException("frogVariant"); }
+
+    default void setFrogVariant(String value) { throw new UnsupportedOperationException("setFrogVariant"); }
+
+    default java.util.UUID frogTongueTarget() { throw new UnsupportedOperationException("frogTongueTarget"); }
+
+    default void setFrogTongueTarget(java.util.UUID value) { throw new UnsupportedOperationException("setFrogTongueTarget"); }
+
+    default int raiderWave() { throw new UnsupportedOperationException("raiderWave"); }
+
+    default void setRaiderWave(int value) { throw new UnsupportedOperationException("setRaiderWave"); }
+
+    default boolean raiderCanJoinRaid() { throw new UnsupportedOperationException("raiderCanJoinRaid"); }
+
+    default void setRaiderCanJoinRaid(boolean value) { throw new UnsupportedOperationException("setRaiderCanJoinRaid"); }
+
+    default boolean raiderPatrolLeader() { throw new UnsupportedOperationException("raiderPatrolLeader"); }
+
+    default void setRaiderPatrolLeader(boolean value) { throw new UnsupportedOperationException("setRaiderPatrolLeader"); }
+
+    default org.domi.furnace.api.world.BlockPos raiderPatrolTarget() { throw new UnsupportedOperationException("raiderPatrolTarget"); }
+
+    default void setRaiderPatrolTarget(org.domi.furnace.api.world.BlockPos value) { throw new UnsupportedOperationException("setRaiderPatrolTarget"); }
+
+    default boolean raiderCelebrating() { throw new UnsupportedOperationException("raiderCelebrating"); }
+
+    default void setRaiderCelebrating(boolean value) { throw new UnsupportedOperationException("setRaiderCelebrating"); }
+
+    default int raiderTicksOutsideRaid() { throw new UnsupportedOperationException("raiderTicksOutsideRaid"); }
+
+    default void setRaiderTicksOutsideRaid(int value) { throw new UnsupportedOperationException("setRaiderTicksOutsideRaid"); }
+
+    default int raiderRaidId() { throw new UnsupportedOperationException("raiderRaidId"); }
+
+    default void setRaiderRaidId(int value) { throw new UnsupportedOperationException("setRaiderRaidId"); }
+
+    default String raiderCelebrateSound() { throw new UnsupportedOperationException("raiderCelebrateSound"); }
 }

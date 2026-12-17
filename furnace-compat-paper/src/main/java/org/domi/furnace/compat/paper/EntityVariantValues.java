@@ -12,5 +12,6 @@ public final class EntityVariantValues {
     public static final List<String> VILLAGER_PROFESSION = List.of("none", "armorer", "butcher", "cartographer", "cleric", "farmer", "fisherman",
             "fletcher", "leatherworker", "librarian", "mason", "nitwit", "shepherd", "toolsmith", "weaponsmith");
     public static final List<String> VILLAGER_TYPE = List.of("desert", "jungle", "plains", "savanna", "snow", "swamp", "taiga");
+    public static final List<String> FROG = List.of("temperate", "warm", "cold");
     public static final List<String> WOLF = List.of("pale", "spotted", "snowy", "black", "ashen", "rusty", "woods", "chestnut", "striped");
 }
