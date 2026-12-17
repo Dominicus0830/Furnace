@@ -48,6 +48,9 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<org.bukkit.entity.Villager.Type> VILLAGER_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Villager.Type.class, org.domi.furnace.compat.paper.EntityVariantValues.VILLAGER_TYPE, null,
             k -> new org.bukkit.craftbukkit.entity.CraftVillager.CraftType(k, null)));
+    /** 개구리 변종(바닐라 고정 목록). */
+    Registry<org.bukkit.entity.Frog.Variant> FROG_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.entity.Frog.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FROG, null, k -> new org.bukkit.craftbukkit.entity.CraftFrog.CraftVariant(k, null)));
     /** 늑대 변종(데이터 팩이 더한 것까지). */
     Registry<org.bukkit.entity.Wolf.Variant> WOLF_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Wolf.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.WOLF, org.domi.furnace.api.registry.GameRegistries.WOLF_VARIANT,

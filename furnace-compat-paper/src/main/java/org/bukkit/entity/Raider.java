@@ -1,6 +1,44 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Raider 의 형(종류 가르기용). 메서드는 아직 없다. */
+import org.bukkit.Raid;
+import org.bukkit.Sound;
+import org.bukkit.block.Block;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+/** Paper 1.21.1 Raider. */
 public interface Raider extends Monster {
+
+    void setRaid(@Nullable Raid raid);
+
+    @Nullable
+    Raid getRaid();
+
+    int getWave();
+
+    void setWave(int wave);
+
+    @Nullable
+    Block getPatrolTarget();
+
+    void setPatrolTarget(@Nullable Block block);
+
+    boolean isPatrolLeader();
+
+    void setPatrolLeader(boolean leader);
+
+    boolean isCanJoinRaid();
+
+    void setCanJoinRaid(boolean join);
+
+    int getTicksOutsideRaid();
+
+    void setTicksOutsideRaid(int ticks);
+
+    boolean isCelebrating();
+
+    void setCelebrating(boolean celebrating);
+
+    @NotNull
+    Sound getCelebrationSound();
 }
