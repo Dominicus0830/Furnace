@@ -130,4 +130,20 @@ class Mob {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#setPathfindingMalus");
         furnaceMalusEdit("Mob#setPathfindingMalus", type.name(), true, malus);
     }
+
+    /** 감각 보기(한 번 만든다 — 바닐라처럼 같은 객체). */
+    private volatile net.minecraft.world.entity.ai.sensing.Sensing furnaceSensing;
+
+    /** 바닐라 {@code getSensing}: 서버 몹의 시야 확인에 묶인 {@code Sensing}(Paper 몸통 생성자, hasLineOfSight 만 서버가 답한다). */
+    public net.minecraft.world.entity.ai.sensing.Sensing getSensing() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Mob#getSensing");
+        var s = furnaceSensing;
+        if (s == null) {
+            synchronized (this) {
+                s = furnaceSensing;
+                if (s == null) furnaceSensing = s = new org.domi.furnace.compat.nms.NmsLinkedSensing(this);
+            }
+        }
+        return s;
+    }
 }
