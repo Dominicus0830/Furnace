@@ -86,6 +86,17 @@ public final class ShimControlProbe {
                 Class<?> sLook = org.domi.furnace.server.entity.ai.control.LookControl.class;
                 Class<?> sNav = org.domi.furnace.server.entity.ai.navigation.PathNavigation.class;
 
+                // 길 종류별 비용(Mob.getPathfindingMalus·setPathfindingMalus): 서버 몹의 표, 표에 없으면 종류 기본값
+                var water = net.minecraft.world.level.pathfinder.PathType.valueOf("WATER");
+                var lava = net.minecraft.world.level.pathfinder.PathType.valueOf("LAVA");
+                check(out, "malus default water", 8.0F, chicken.getPathfindingMalus(water));
+                check(out, "malus default lava", -1.0F, chicken.getPathfindingMalus(lava));
+                chicken.setPathfindingMalus(water, 3.5F);
+                check(out, "malus after set", 3.5F, chicken.getPathfindingMalus(water));
+                check(out, "server malus", 3.5F, s.getPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.WATER));
+                s.setPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.LAVA, 0.0F);
+                check(out, "malus after server set", 0.0F, chicken.getPathfindingMalus(lava));
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());

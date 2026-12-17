@@ -1220,6 +1220,15 @@ public interface ChunkInternals {
         }
 
         /**
+         * 몹 길 종류별 비용({@code Mob.getPathfindingMalus}·{@code setPathfindingMalus}). type 은 바닐라 {@code PathType} 상수 이름. set 이 거짓이면 읽기 —
+         * 돌려줌: Float(조종하는 탈것이 비용을 물려주면 그 몹의 표, 표에 없으면 종류 기본값). set 이 참이면 이 몹의 표에 넣고 null 을 돌려준다.
+         * 몹이 아니면 IllegalArgumentException, 모르는 이름이면 IllegalArgumentException.
+         */
+        record OnMalus(String type, boolean set, float value) implements EntityEdit {
+            public OnMalus { java.util.Objects.requireNonNull(type, "type"); }
+        }
+
+        /**
          * 몹 제어 조작({@link ControlEdit} — 바닐라 {@code MoveControl}·{@code LookControl}·{@code JumpControl}·{@code BodyRotationControl} 의 같은 이름 메서드,
          * 호환 {@code Mob.getMoveControl} 등의 묶인 보기). which 는 {@link ControlEdit#MOVE}·{@link ControlEdit#LOOK}·{@link ControlEdit#JUMP}·{@link ControlEdit#BODY}.
          * 서버 몹의 지금 제어 객체(바닐라 필드)에서. 몹이 아니면 IllegalArgumentException.
