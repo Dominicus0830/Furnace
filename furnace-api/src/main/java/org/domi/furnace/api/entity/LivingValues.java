@@ -153,6 +153,12 @@ public interface LivingValues extends EntityValues {
      */
     default void hurt(String type, float amount, java.util.UUID attacker) { throw new UnsupportedOperationException("hurt"); }
 
+    /**
+     * Paper damage(amount, DamageSource): 원인 엔티티(causing)·직접 엔티티(direct)·명시 위치(position, x y z 또는 null)를 따로 받는 피해
+     * (바닐라 DamageSource 와 /damage 와 같은 경로). 엔티티를 못 찾으면 그 자리는 없는 것으로 본다.
+     */
+    default void hurtSource(String type, float amount, java.util.UUID causing, java.util.UUID direct, double[] position) { throw new UnsupportedOperationException("hurtSource"); }
+
     /** Paper heal(amount, reason): 살아 있으면 EntityRegainHealthEvent 를 내고, 취소 아니면 지금 체력 + 양(최대 체력으로 자름). */
     default void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { throw new UnsupportedOperationException("heal"); }
 

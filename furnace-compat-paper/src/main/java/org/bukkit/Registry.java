@@ -83,6 +83,9 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<Particle> PARTICLE_TYPE = new SimpleRegistry<>(Particle.class);
     /** 물약 종류. */
     Registry<PotionType> POTION = new SimpleRegistry<>(PotionType.class);
+    /** 피해 유형(바닐라 damage_type 고정 목록). */
+    Registry<org.bukkit.damage.DamageType> DAMAGE_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.damage.DamageType.class, org.domi.furnace.compat.paper.DamageTypeTable.keys(), null, org.bukkit.craftbukkit.damage.CraftDamageType::of));
     /** 소리. */
     Registry<Sound> SOUNDS = new SimpleRegistry<>(Sound.class);
     /** 방어구 장식 재료(데이터 팩이 더한 것까지). */

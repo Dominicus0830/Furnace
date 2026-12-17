@@ -17,6 +17,12 @@ import org.bukkit.plugin.PluginDescriptionFile;
 @Deprecated
 public interface UnsafeValues {
 
+    /** Paper: 피해 출처 만들개(DamageSource#builder 가 부른다). */
+    org.bukkit.damage.DamageSource.Builder createDamageSourceBuilder(org.bukkit.damage.DamageType damageType);
+
+    /** Paper: 피해 효과(소리)를 직렬화 이름으로 찾는다(hurt·thorns·drowning·burning·poking·freezing), 없으면 null. */
+    org.bukkit.damage.DamageEffect getDamageEffect(String key);
+
     /** Paper: 통계의 점수판 기준 이름(통계 기준 만들기 Criteria.statistic 이 쓴다). */
     String getStatisticCriteriaKey(Statistic statistic);
 
