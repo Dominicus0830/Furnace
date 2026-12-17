@@ -34,3 +34,8 @@ ref net.minecraft.SystemReport
 ref net.minecraft.ReportType
   CRASH
   appendHeader(Ljava/lang/StringBuilder;Ljava/util/List;)V
+
+# ServerPlayer.textFilter: 채팅 필터가 없는 서버의 값(DUMMY)
+ref net.minecraft.server.network.TextFilter
+  join
+  leave

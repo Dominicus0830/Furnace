@@ -135,4 +135,16 @@ public final class NmsServerFields {
     public static net.minecraft.stats.ServerStatsCounter playerStats(ServerPlayer self) {
         return STATS.computeIfAbsent(self.getUUID(), id -> new net.minecraft.stats.ServerStatsCounter(id));
     }
+
+    /** {@code ServerPlayer.textFilter}: Furnace 는 채팅 필터 서비스를 쓰지 않아 바닐라·Paper 의 "필터 없음" 값(DUMMY)이다. */
+    public static net.minecraft.server.network.TextFilter playerTextFilter(ServerPlayer self) {
+        try {   // 인터페이스 필드는 ref 틀에 적을 수 없어 진짜 껍데기의 DUMMY 를 이름으로 읽는다
+            return (net.minecraft.server.network.TextFilter) net.minecraft.server.network.TextFilter.class.getField("DUMMY").get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** {@code ServerPlayer.chatSession}: Furnace 는 서명된 채팅 세션을 받지 않아 바닐라의 "세션 없음"(null)이다. */
+    public static net.minecraft.network.chat.RemoteChatSession playerChatSession(ServerPlayer self) { return null; }
 }

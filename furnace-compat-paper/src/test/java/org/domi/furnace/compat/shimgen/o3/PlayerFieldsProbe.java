@@ -44,6 +44,8 @@ public final class PlayerFieldsProbe {
             } catch (ReflectiveOperationException e) {
                 out.add("stats: " + e);
             }
+            if (FieldRedirects.get$ServerPlayer$textFilter(sp) == null) out.add("textFilter");
+            if (FieldRedirects.get$ServerPlayer$chatSession(sp) != null) out.add("chatSession");
             String lang = FieldRedirects.get$ServerPlayer$language(sp);
             check(out, "language", sp.getBukkitEntity().getLocale(), lang);
         } finally {
