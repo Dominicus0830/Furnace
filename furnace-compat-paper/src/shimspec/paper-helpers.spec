@@ -18,3 +18,7 @@ ref net.minecraft.advancements.DisplayInfo
 
 # 바닐라 명령 감싸개 생성자가 받는 형식(몸통은 안 부른다)
 ref net.minecraft.commands.Commands
+
+# RCON 발신자(CraftRemoteConsoleCommandSender 생성자·getListener 가 받는 형식)
+ref net.minecraft.server.rcon.RconConsoleSource
+  sendSystemMessage
