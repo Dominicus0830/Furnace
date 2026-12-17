@@ -287,6 +287,8 @@ public final class Bukkit {
 
     public static org.bukkit.entity.EntityFactory getEntityFactory() { return s().getEntityFactory(); }
 
+    public static org.bukkit.potion.PotionBrewer getPotionBrewer() { return s().getPotionBrewer(); }
+
     @Deprecated
     public static boolean shouldSendChatPreviews() { return s().shouldSendChatPreviews(); }
 

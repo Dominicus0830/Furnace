@@ -74,4 +74,39 @@ class BrewingStandBlockEntityTest {
         assertEquals("minecraft:swiftness", PotionBrewing.potionOf(PotionBrewing.mix(item("sugar", 1), awkward)));
         assertFalse(PotionBrewing.hasMix(item("glass_bottle", 1), item("redstone", 1)));
     }
+
+    /** Paper PotionBrewing 의 플러그인 레시피: 병·재료 조건에 맞으면 결과로 바뀌고, 나중에 더한 것이 먼저 맞고, 지우면 사라진다. */
+    @Test
+    void customMixBrewsAndTheNewestWinsAndCanBeRemoved() throws Exception {
+        assumeTrue(TestRecipes.manager() != null, "로컬 바닐라 데이터 없음");
+        var level = new BlockPlacementTest.TestLevel();
+        Pos pos = new Pos(1, -60, 1);
+        int state = B.defaultState("minecraft:brewing_stand");
+        level.setBlock(pos, state, 3);
+        try {
+            PotionBrewing.addCustomMix("test:dirt_to_stone", item("stone", 1),
+                    s -> "minecraft:dirt".equals(org.domi.furnace.server.item.ItemTools.itemName(s)),
+                    s -> "minecraft:cobblestone".equals(org.domi.furnace.server.item.ItemTools.itemName(s)));
+            PotionBrewing.addCustomMix("test:dirt_to_granite", item("granite", 1),
+                    s -> "minecraft:dirt".equals(org.domi.furnace.server.item.ItemTools.itemName(s)),
+                    s -> "minecraft:cobblestone".equals(org.domi.furnace.server.item.ItemTools.itemName(s)));
+            assertThrows(IllegalArgumentException.class, () -> PotionBrewing.addCustomMix("test:dirt_to_stone", item("stone", 1), s -> true, s -> true));
+            assertTrue(PotionBrewing.isCustomInput(item("dirt", 1)));
+            assertTrue(PotionBrewing.isBottleSlotItem(item("dirt", 1)));
+            assertTrue(PotionBrewing.isIngredient(item("cobblestone", 1)));
+            BrewingStandBlockEntity be = new BrewingStandBlockEntity(pos, state);
+            be.items[0] = item("dirt", 1);
+            be.items[3] = item("cobblestone", 1);
+            be.items[4] = item("blaze_powder", 1);
+            be.tick(level);
+            for (int i = 0; i < 400; i++) be.tick(level);
+            assertEquals("minecraft:granite", org.domi.furnace.server.item.ItemTools.itemName(be.items[0]));
+            assertTrue(PotionBrewing.removeCustomMix("test:dirt_to_granite"));
+            assertFalse(PotionBrewing.removeCustomMix("test:dirt_to_granite"));
+            assertEquals("minecraft:stone", org.domi.furnace.server.item.ItemTools.itemName(PotionBrewing.mix(item("cobblestone", 1), item("dirt", 1))));
+        } finally {
+            PotionBrewing.resetCustomMixes();
+        }
+        assertFalse(PotionBrewing.isCustomInput(item("dirt", 1)));
+    }
 }

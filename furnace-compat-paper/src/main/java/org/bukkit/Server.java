@@ -493,6 +493,9 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** Paper: EntitySnapshot 을 문자열에서 만드는 공장. */
     @org.jetbrains.annotations.NotNull org.bukkit.entity.EntityFactory getEntityFactory();
 
+    /** Paper: 양조 레시피 관리. */
+    @org.jetbrains.annotations.NotNull org.bukkit.potion.PotionBrewer getPotionBrewer();
+
     /** Paper: 서버 종료 때 플레이어에게 보이는 문구(bukkit.yml settings.shutdown-message, 기본 "Server closed"). */
     String getShutdownMessage();
 

@@ -2165,6 +2165,19 @@ public interface ChunkInternals {
     /** 데이터 팩에 이 키의 전리품 표가 있는가(호환 계층 Server#getLootTable 이 없는 키는 null 로 돌려주려고 묻는다). */
     default boolean lootTableExists(String tableId) { throw new UnsupportedOperationException("lootTableExists"); }
 
+    /**
+     * Paper PotionBrewing#addPotionMix: 플러그인 양조 레시피를 더한다(나중에 더한 것이 먼저 맞춰진다). 같은 키가 이미 있으면 IllegalArgumentException.
+     * 조건은 서버 스레드 어디서든 불릴 수 있다. 아무 스레드.
+     */
+    default void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
+                              java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) { throw new UnsupportedOperationException("addPotionMix"); }
+
+    /** Paper PotionBrewing#removePotionMix: 지웠으면 true. */
+    default boolean removePotionMix(String key) { throw new UnsupportedOperationException("removePotionMix"); }
+
+    /** Paper PaperPotionBrewer#resetPotionMixes: 플러그인 양조 레시피를 모두 지운다. */
+    default void resetPotionMixes() { throw new UnsupportedOperationException("resetPotionMixes"); }
+
     /** 지금 데이터 팩의 발전 과제·태그·레시피를 접속자 전원에게 다시 보낸다(Paper Server#updateResources, 바닐라 PlayerList.reloadResources). 전역 스레드로 넘겨 돌린다. */
     default void updateResources() { throw new UnsupportedOperationException("updateResources"); }
 

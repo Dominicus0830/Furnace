@@ -2749,6 +2749,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
+                             java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) {
+        org.domi.furnace.server.item.PotionBrewing.addCustomMix(key, ApiConvert.item(result), s -> input.test(apiItem(s)), s -> ingredient.test(apiItem(s)));
+    }
+
+    @Override
+    public boolean removePotionMix(String key) { return org.domi.furnace.server.item.PotionBrewing.removeCustomMix(key); }
+
+    @Override
+    public void resetPotionMixes() { org.domi.furnace.server.item.PotionBrewing.resetCustomMixes(); }
+
+    @Override
     public boolean lootTableExists(String tableId) {
         var dp = host.core().dataPacks();
         return dp != null && dp.loot() != null && dp.loot().has(tableId);

@@ -1245,6 +1245,11 @@ public final class CraftServer implements Server {
         return org.domi.furnace.compat.nms.NmsChunks.bridge().lootTableExists(key.toString()) ? CraftLootTable.ofKey(key) : null;
     }
 
+    private final io.papermc.paper.potion.PaperPotionBrewer potionBrewer = new io.papermc.paper.potion.PaperPotionBrewer();
+
+    @Override
+    public io.papermc.paper.potion.PaperPotionBrewer getPotionBrewer() { return potionBrewer; }
+
     @Override
     public org.bukkit.craftbukkit.entity.CraftEntityFactory getEntityFactory() { return org.bukkit.craftbukkit.entity.CraftEntityFactory.instance(); }
 

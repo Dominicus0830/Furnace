@@ -84,6 +84,53 @@ public final class PotionBrewing {
         mix("slow_falling", "redstone", "long_slow_falling");
     }
 
+    /** Paper PaperPotionMix: 플러그인이 더한 레시피(결과 사본, 병 조건, 재료 조건). */
+    private record CustomMix(ItemStack result, java.util.function.Predicate<ItemStack> input, java.util.function.Predicate<ItemStack> ingredient) {}
+
+    /** 키 → 레시피. Paper 는 putAndMoveToFirst 라 나중에 더한 것이 먼저 맞춰진다(맨 앞에 넣는다). 읽는 쪽은 복사본을 돈다. */
+    private static final java.util.LinkedHashMap<String, CustomMix> CUSTOM = new java.util.LinkedHashMap<>();
+    private static volatile List<CustomMix> customView = List.of();
+
+    private static void publishCustom() { customView = List.copyOf(CUSTOM.values()); }
+
+    /** Paper PotionBrewing#addPotionMix: 같은 키가 이미 있으면 IllegalArgumentException. */
+    public static synchronized void addCustomMix(String key, ItemStack result, java.util.function.Predicate<ItemStack> input, java.util.function.Predicate<ItemStack> ingredient) {
+        if (CUSTOM.containsKey(key)) throw new IllegalArgumentException("Duplicate recipe ignored with ID " + key);
+        java.util.LinkedHashMap<String, CustomMix> old = new java.util.LinkedHashMap<>(CUSTOM);
+        CUSTOM.clear();
+        CUSTOM.put(key, new CustomMix(result, input, ingredient));
+        CUSTOM.putAll(old);
+        publishCustom();
+    }
+
+    public static synchronized boolean removeCustomMix(String key) {
+        boolean removed = CUSTOM.remove(key) != null;
+        if (removed) publishCustom();
+        return removed;
+    }
+
+    /** Paper resetPotionMixes: 플러그인 레시피를 모두 지운다(바닐라 레시피는 그대로). */
+    public static synchronized void resetCustomMixes() {
+        CUSTOM.clear();
+        publishCustom();
+    }
+
+    /** Paper isCustomInput: 플러그인 레시피의 병 조건에 맞는가. */
+    public static boolean isCustomInput(ItemStack s) {
+        for (CustomMix m : customView) if (m.input().test(s)) return true;
+        return false;
+    }
+
+    private static boolean isCustomIngredient(ItemStack s) {
+        for (CustomMix m : customView) if (m.ingredient().test(s)) return true;
+        return false;
+    }
+
+    private static boolean hasCustomMix(ItemStack bottle, ItemStack ingredient) {
+        for (CustomMix m : customView) if (m.input().test(bottle) && m.ingredient().test(ingredient)) return true;
+        return false;
+    }
+
     private static String name(ItemStack s) { return ItemTools.itemName(s); }
 
     /** 물약 아이템의 potion 종류(potion_contents.potion), 없으면 null. */
@@ -103,7 +150,7 @@ public final class PotionBrewing {
     /** 양조대 병 칸에 놓을 수 있는 아이템(물약 세 종과 유리병). */
     public static boolean isBottleSlotItem(ItemStack s) {
         String n = name(s);
-        return CONTAINERS.contains(n) || n.equals("minecraft:glass_bottle");
+        return CONTAINERS.contains(n) || n.equals("minecraft:glass_bottle") || isCustomInput(s);
     }
 
     private static boolean isContainer(ItemStack s) { return CONTAINERS.contains(name(s)); }
@@ -111,6 +158,7 @@ public final class PotionBrewing {
     /** isIngredient: 병 종류를 바꾸는 재료이거나 물약을 바꾸는 재료인가. */
     public static boolean isIngredient(ItemStack s) {
         String n = name(s);
+        if (isCustomIngredient(s)) return true;
         for (ItemMix m : ITEM_MIXES) if (m.ingredient().equals(n)) return true;
         for (PotionMix m : POTION_MIXES) if (m.ingredient().equals(n)) return true;
         return false;
@@ -118,6 +166,7 @@ public final class PotionBrewing {
 
     /** hasMix(bottle, ingredient): 이 병에 이 재료를 넣으면 바뀌는가. */
     public static boolean hasMix(ItemStack bottle, ItemStack ingredient) {
+        if (hasCustomMix(bottle, ingredient)) return true;
         if (!isContainer(bottle)) return false;
         String bn = name(bottle), in = name(ingredient), potion = potionOf(bottle);
         for (ItemMix m : ITEM_MIXES) if (bn.equals(m.from()) && in.equals(m.ingredient())) return true;
@@ -128,6 +177,7 @@ public final class PotionBrewing {
     /** mix(ingredient, bottle): 바뀐 병(안 바뀌면 그대로). */
     public static ItemStack mix(ItemStack ingredient, ItemStack bottle) {
         if (bottle.isEmpty()) return bottle;
+        for (CustomMix m : customView) if (m.input().test(bottle) && m.ingredient().test(ingredient)) return m.result();
         String potion = potionOf(bottle);
         if (potion == null) return bottle;
         String bn = name(bottle), in = name(ingredient);
