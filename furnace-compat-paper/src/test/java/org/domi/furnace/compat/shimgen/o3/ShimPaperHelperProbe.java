@@ -1,0 +1,52 @@
+package org.domi.furnace.compat.shimgen.o3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import net.minecraft.world.level.block.Blocks;
+import org.bukkit.Bukkit;
+import org.bukkit.craftbukkit.CraftServer;
+import org.domi.furnace.compat.CompatTestPlugin;
+import org.domi.furnace.test.FurnaceTestServer;
+
+/**
+ * Paper·Craft 도우미(2026-12-17 2차) — shim 쪽. {@link PaperHelperShellTest} 가 전체 껍데기 jar 로더에서 부른다.
+ * Paper 몸통이 손 도우미를 거쳐 도는지 본다: AdventureComponent.deepConverted(WRAPPER_AWARE_SERIALIZER), CraftBlockStates 블록 엔티티 NBT 상태.
+ */
+public final class ShimPaperHelperProbe {
+    private ShimPaperHelperProbe() {}
+
+    static void check(List<String> out, String what, Object expected, Object actual) {
+        if (!Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
+    }
+
+    public static List<String> run() {
+        List<String> out = new ArrayList<>();
+        FurnaceTestServer server = null;
+        try {
+            server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
+            Bukkit.setServer(CraftServer.INSTANCE);
+            Class<?> ac = Class.forName("io.papermc.paper.adventure.AdventureComponent");   // Paper 껍데기에만 있다 — 이름으로 부른다
+            Object text = ac.getConstructor(net.kyori.adventure.text.Component.class).newInstance(net.kyori.adventure.text.Component.text("hello"));
+            var converted = (net.minecraft.network.chat.Component) ac.getMethod("deepConverted").invoke(text);
+            check(out, "AdventureComponent.deepConverted string", "hello", converted.getString());
+            check(out, "AdventureComponent keeps the converted value", true, converted == ac.getMethod("deepConvertedIfPresent").invoke(text));
+            var chest = org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(Blocks.CHEST.defaultBlockState(), null);
+            check(out, "detached chest state type", org.bukkit.Material.CHEST, chest.getType());
+            check(out, "detached chest state class", "CraftChest", chest.getClass().getSimpleName());
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.putString("Lock", "key");
+            var locked = (org.bukkit.block.Chest) org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(Blocks.CHEST.defaultBlockState(), tag);
+            check(out, "block entity NBT loaded", "key", locked.getLock());
+            var byMaterial = org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(net.minecraft.core.BlockPos.ZERO, org.bukkit.Material.STONE, null);
+            check(out, "plain state by material", org.bukkit.Material.STONE, byMaterial.getType());
+        } catch (Throwable t) {
+            var w = new java.io.StringWriter();
+            t.printStackTrace(new java.io.PrintWriter(w));
+            out.add("threw: " + w);
+        } finally {
+            if (server != null) server.close();
+        }
+        return out;
+    }
+}
