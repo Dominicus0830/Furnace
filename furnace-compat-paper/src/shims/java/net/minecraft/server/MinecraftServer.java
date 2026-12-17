@@ -19,6 +19,9 @@ class MinecraftServer {
     /** CraftBukkit 이 더한 필드: Bukkit 서버(실제 jar 9개가 읽는다 — compat-h4-coverage 4장). */
     public CraftServer server = CraftServer.INSTANCE;
 
+    /** 바닐라 MinecraftServer.ServerResourcePackInfo: 서버 리소스 팩 설정 한 건(Paper CraftResourcePack 이 감싼다). */
+    public record ServerResourcePackInfo(java.util.UUID id, String url, String hash, boolean isRequired, net.minecraft.network.chat.Component prompt) {}
+
     protected MinecraftServer() { super("Server"); }
 
     /**

@@ -1,42 +1,33 @@
 package org.bukkit.craftbukkit.packs;
 
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import net.minecraft.server.MinecraftServer;
+import org.bukkit.craftbukkit.util.CraftChatMessage;
 import org.bukkit.packs.ResourcePack;
 
-/**
- * Paper CraftResourcePack — 서버 설정(server.properties 의 resource-pack*)이 가리키는 서버 리소스 팩.
- * 번호는 바닐라처럼 주소에서 만든 이름 기반 UUID 다.
- */
+/** Paper CraftResourcePack — 서버 설정(server.properties 의 resource-pack*)이 가리키는 서버 리소스 팩. */
 public class CraftResourcePack implements ResourcePack {
 
-    private final String url;
-    private final String hash;
-    private final String prompt;
-    private final boolean required;
+    private final MinecraftServer.ServerResourcePackInfo handle;
 
-    /** @param prompt 안내 글(§ 서식, 없으면 null) */
-    public CraftResourcePack(String url, String hash, String prompt, boolean required) {
-        this.url = url;
-        this.hash = hash;
-        this.prompt = prompt;
-        this.required = required;
+    public CraftResourcePack(MinecraftServer.ServerResourcePackInfo handle) {
+        this.handle = handle;
     }
 
     @Override
-    public UUID getId() { return UUID.nameUUIDFromBytes(this.url.getBytes(StandardCharsets.UTF_8)); }
+    public UUID getId() { return this.handle.id(); }
 
     @Override
-    public String getUrl() { return this.url; }
+    public String getUrl() { return this.handle.url(); }
 
     @Override
-    public String getHash() { return this.hash; }
+    public String getHash() { return this.handle.hash(); }
 
     @Override
-    public String getPrompt() { return this.prompt == null ? "" : this.prompt; }
+    public String getPrompt() { return (this.handle.prompt() == null) ? "" : CraftChatMessage.fromComponent(this.handle.prompt()); }
 
     @Override
-    public boolean isRequired() { return this.required; }
+    public boolean isRequired() { return this.handle.isRequired(); }
 
     @Override
     public String toString() {

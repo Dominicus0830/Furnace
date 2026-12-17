@@ -1131,9 +1131,11 @@ public final class CraftServer implements Server {
     public org.bukkit.packs.ResourcePack getServerResourcePack() {
         var p = settings().resourcePack();
         if (p == null || p.url() == null || p.url().isEmpty()) return null;
-        String prompt = p.prompt() == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()
-                .serialize(net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(p.prompt()));
-        return new org.bukkit.craftbukkit.packs.CraftResourcePack(p.url(), p.hash(), prompt, p.required());
+        // 바닐라 DedicatedServer.getServerResourcePack: 번호는 주소의 이름 기반 UUID
+        var info = new net.minecraft.server.MinecraftServer.ServerResourcePackInfo(
+                java.util.UUID.nameUUIDFromBytes(p.url().getBytes(java.nio.charset.StandardCharsets.UTF_8)), p.url(), p.hash(), p.required(),
+                p.prompt() == null ? null : org.bukkit.craftbukkit.util.CraftChatMessage.fromJSONOrNull(p.prompt()));
+        return new org.bukkit.craftbukkit.packs.CraftResourcePack(info);
     }
 
     @Override
