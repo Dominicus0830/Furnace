@@ -187,4 +187,137 @@ public class CraftEventFactory {
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
+
+    // ---- 12-17: 엔티티·아이템 이벤트 호출(Paper CraftEventFactory 와 같은 순서·같은 인자). 몸통 복사가 부르는 곳이다.
+
+    private static EquipmentSlot slotOf(InteractionHand hand) {
+        return hand == InteractionHand.MAIN_HAND ? EquipmentSlot.HAND : EquipmentSlot.OFF_HAND;
+    }
+
+    public static org.bukkit.event.entity.EntityTargetEvent callEntityTargetEvent(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Entity target,
+                                                                                  org.bukkit.event.entity.EntityTargetEvent.TargetReason reason) {
+        org.bukkit.event.entity.EntityTargetEvent event = new org.bukkit.event.entity.EntityTargetEvent(entity.getBukkitEntity(),
+                target == null ? null : target.getBukkitEntity(), reason);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityTargetLivingEntityEvent callEntityTargetLivingEvent(net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.entity.LivingEntity target, org.bukkit.event.entity.EntityTargetEvent.TargetReason reason) {
+        org.bukkit.event.entity.EntityTargetLivingEntityEvent event = new org.bukkit.event.entity.EntityTargetLivingEntityEvent(entity.getBukkitEntity(),
+                target == null ? null : (org.bukkit.entity.LivingEntity) target.getBukkitEntity(), reason);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityPickupItemEvent callEntityPickupItemEvent(net.minecraft.world.entity.Entity who,
+            net.minecraft.world.entity.item.ItemEntity item, int remaining, boolean cancelled) {
+        org.bukkit.event.entity.EntityPickupItemEvent event = new org.bukkit.event.entity.EntityPickupItemEvent(
+                (org.bukkit.entity.LivingEntity) who.getBukkitEntity(), (org.bukkit.entity.Item) item.getBukkitEntity(), remaining);
+        event.setCancelled(cancelled);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    /** Paper: 레벨이 Level 일 때만 부른다(LevelAccessor 만이면 만들어 돌려주기만). */
+    public static org.bukkit.event.block.BlockPhysicsEvent callBlockPhysicsEvent(net.minecraft.world.level.LevelAccessor world, net.minecraft.core.BlockPos pos) {
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+        org.bukkit.event.block.BlockPhysicsEvent event = new org.bukkit.event.block.BlockPhysicsEvent(block, block.getBlockData());
+        if (world instanceof net.minecraft.world.level.Level) Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityTeleportEvent callEntityTeleportEvent(net.minecraft.world.entity.Entity entity, double x, double y, double z) {
+        org.bukkit.entity.Entity bukkit = entity.getBukkitEntity();
+        return callEntityTeleportEvent(entity, new org.bukkit.Location(bukkit.getWorld(), x, y, z, entity.getYRot(), entity.getXRot()));
+    }
+
+    public static org.bukkit.event.entity.EntityTeleportEvent callEntityTeleportEvent(net.minecraft.world.entity.Entity entity, org.bukkit.Location to) {
+        org.bukkit.entity.Entity bukkit = entity.getBukkitEntity();
+        org.bukkit.event.entity.EntityTeleportEvent event = new org.bukkit.event.entity.EntityTeleportEvent(bukkit, bukkit.getLocation(), to);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.PlayerLeashEntityEvent callPlayerLeashEntityEvent(net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.entity.Entity leashHolder, net.minecraft.world.entity.player.Player player, InteractionHand hand) {
+        org.bukkit.event.entity.PlayerLeashEntityEvent event = new org.bukkit.event.entity.PlayerLeashEntityEvent(entity.getBukkitEntity(),
+                leashHolder.getBukkitEntity(), (org.bukkit.entity.Player) player.getBukkitEntity(), slotOf(hand));
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityTransformEvent callEntityTransformEvent(net.minecraft.world.entity.LivingEntity original,
+            net.minecraft.world.entity.LivingEntity convertedTo, org.bukkit.event.entity.EntityTransformEvent.TransformReason transformReason) {
+        return callEntityTransformEvent(original, java.util.Collections.singletonList(convertedTo), transformReason);
+    }
+
+    public static org.bukkit.event.entity.EntityTransformEvent callEntityTransformEvent(net.minecraft.world.entity.LivingEntity original,
+            List<net.minecraft.world.entity.LivingEntity> convertedTo, org.bukkit.event.entity.EntityTransformEvent.TransformReason convertType) {
+        List<org.bukkit.entity.Entity> list = new java.util.ArrayList<>();
+        for (net.minecraft.world.entity.LivingEntity entity : convertedTo) list.add(entity.getBukkitEntity());
+        org.bukkit.event.entity.EntityTransformEvent event = new org.bukkit.event.entity.EntityTransformEvent(original.getBukkitEntity(), list, convertType);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityToggleGlideEvent callToggleGlideEvent(net.minecraft.world.entity.LivingEntity entity, boolean gliding) {
+        org.bukkit.event.entity.EntityToggleGlideEvent event = new org.bukkit.event.entity.EntityToggleGlideEvent(
+                (org.bukkit.entity.LivingEntity) entity.getBukkitEntity(), gliding);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.FoodLevelChangeEvent callFoodLevelChangeEvent(net.minecraft.world.entity.player.Player entity, int level) {
+        return callFoodLevelChangeEvent(entity, level, null);
+    }
+
+    public static org.bukkit.event.entity.FoodLevelChangeEvent callFoodLevelChangeEvent(net.minecraft.world.entity.player.Player entity, int level,
+                                                                                         net.minecraft.world.item.ItemStack item) {
+        org.bukkit.event.entity.FoodLevelChangeEvent event = new org.bukkit.event.entity.FoodLevelChangeEvent(entity.getBukkitEntity(), level,
+                item == null ? null : org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(item));
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    /** Paper: 합쳐도 되면 true(취소되지 않았을 때). */
+    public static boolean callItemMergeEvent(net.minecraft.world.entity.item.ItemEntity merging, net.minecraft.world.entity.item.ItemEntity mergingWith) {
+        org.bukkit.entity.Item entityMerging = (org.bukkit.entity.Item) merging.getBukkitEntity();
+        org.bukkit.entity.Item entityMergingWith = (org.bukkit.entity.Item) mergingWith.getBukkitEntity();
+        org.bukkit.event.entity.ItemMergeEvent event = new org.bukkit.event.entity.ItemMergeEvent(entityMerging, entityMergingWith);
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    public static org.bukkit.event.entity.ItemDespawnEvent callItemDespawnEvent(net.minecraft.world.entity.item.ItemEntity entityitem) {
+        org.bukkit.entity.Item entity = (org.bukkit.entity.Item) entityitem.getBukkitEntity();
+        org.bukkit.event.entity.ItemDespawnEvent event = new org.bukkit.event.entity.ItemDespawnEvent(entity, entity.getLocation());
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.CreeperPowerEvent callCreeperPowerEvent(net.minecraft.world.entity.Entity creeper,
+            net.minecraft.world.entity.Entity lightning, org.bukkit.event.entity.CreeperPowerEvent.PowerCause cause) {
+        org.bukkit.event.entity.CreeperPowerEvent event = new org.bukkit.event.entity.CreeperPowerEvent((org.bukkit.entity.Creeper) creeper.getBukkitEntity(),
+                (org.bukkit.entity.LightningStrike) lightning.getBukkitEntity(), cause);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityTameEvent callEntityTameEvent(net.minecraft.world.entity.Mob entity, net.minecraft.world.entity.player.Player tamer) {
+        org.bukkit.entity.Entity bukkitEntity = entity.getBukkitEntity();
+        org.bukkit.entity.Entity bukkitTamer = tamer != null ? tamer.getBukkitEntity() : null;
+        org.bukkit.event.entity.EntityTameEvent event = new org.bukkit.event.entity.EntityTameEvent((org.bukkit.entity.LivingEntity) bukkitEntity,
+                (org.bukkit.entity.AnimalTamer) bukkitTamer);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    /** Paper: 바꿔도 되면 true(취소되지 않았을 때). */
+    public static boolean callStriderTemperatureChangeEvent(net.minecraft.world.entity.monster.Strider strider, boolean shivering) {
+        org.bukkit.event.entity.StriderTemperatureChangeEvent event = new org.bukkit.event.entity.StriderTemperatureChangeEvent(
+                (org.bukkit.entity.Strider) strider.getBukkitEntity(), shivering);
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
 }
