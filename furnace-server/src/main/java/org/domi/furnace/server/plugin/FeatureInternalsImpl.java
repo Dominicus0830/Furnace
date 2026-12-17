@@ -88,6 +88,9 @@ final class FeatureInternalsImpl implements FeatureInternals {
             BoundingBox b = start.boundingBox();
             return new int[]{b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()};
         }
+
+        @Override
+        public int[] pieceBoxes() { return org.domi.furnace.server.world.gen.structure.ChunkStructures.refOf(start).pieces(); }
     }
 
     private static NoiseWorldSource noise(WorldHandle h) {

@@ -29,6 +29,9 @@ import org.domi.furnace.compat.paper.UnsupportedFeature;
  */
 public final class CraftServer implements Server {
 
+    /** Paper CraftServer.reloadCount — {@code /reload} 횟수(CraftCrashReport 가 읽는다). */
+    public int reloadCount;
+
     public static final CraftServer INSTANCE = new CraftServer();
 
     /** Paper: 바닐라 명령 권한(minecraft.command.*) 검사를 건너뛸지(기본 거짓). 바닐라 몸통 복사가 읽는다. */

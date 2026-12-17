@@ -163,6 +163,17 @@ public interface ChunkInternals {
     }
 
     /**
+     * 청크의 구조물(바닐라 {@code ChunkAccess.structureStarts}·{@code structuresRefences}). starts 는 이 청크가 시작점인 유효한 시작점(조각 상자 포함),
+     * startReferences 는 그 시작점마다 바닐라 {@code StructureStart.getReferences()}(같은 차례), references 는 구조물 id → 참조한 시작 청크({@code ChunkPos.asLong}, 저장 차례).
+     */
+    record ChunkStructures(List<org.domi.furnace.api.world.StructureStartInfo> starts, int[] startReferences, java.util.Map<String, long[]> references) {}
+
+    /** 그 청크의 구조물 시작점·참조. 로드돼 있지 않으면 null. 그 청크의 주인 스레드에서만. */
+    default ChunkStructures chunkStructuresNow(World world, int chunkX, int chunkZ) {
+        throw new UnsupportedOperationException("chunkStructuresNow");
+    }
+
+    /**
      * Paper {@code Level.preventPoiUpdated}: 칸 (x, z) 의 주인 region 레벨에서 관심 지점(POI) 갱신을 끈 채 action 을 돌린다 — 그 안의 블록 쓰기
      * ({@link #setBlockNow}·{@link #destroyBlockNow}, 이웃·모양 갱신으로 이어진 쓰기 포함)는 바닐라 {@code onBlockStateChange} 만 건너뛰고 나머지는 그대로다.
      * 끝나면 원래 값으로 되돌린다. 그 칸의 주인 스레드에서만. 로드돼 있지 않으면 action 을 그냥 돌린다(쓰기가 거짓을 낸다).
@@ -2118,6 +2129,16 @@ public interface ChunkInternals {
 
     /** 그 차원에 천장이 있는가(바닐라 DimensionType.hasCeiling, 네더 참). 고정 값 — 아무 스레드. */
     boolean hasCeiling(World world);
+
+    /**
+     * 차원 타입의 나머지 값(바닐라 DimensionType): 고정 시각(없으면 -1), 영원히 타는 블록 태그(# 없이), 하늘 효과 키, 그리고 몬스터 설정
+     * (piglinSafe·hasRaids·monster_spawn_light_level 범위 — 같으면 고정값·monster_spawn_block_light_limit).
+     */
+    record DimensionTypeExtras(long fixedTime, String infiniburn, String effects, boolean piglinSafe, boolean hasRaids,
+                               int monsterSpawnLightMin, int monsterSpawnLightMax, int monsterSpawnBlockLightLimit) {}
+
+    /** 그 월드 차원 타입의 {@link DimensionTypeExtras}. 고정 값 — 아무 스레드. */
+    default DimensionTypeExtras dimensionTypeExtras(World world) { throw new UnsupportedOperationException("dimensionTypeExtras"); }
 
     /** 그 월드 경계의 {중심 x, 중심 z, 크기}(바닐라 WorldBorder.getCenterX·getCenterZ·getSize, 지금 값). 아무 스레드. */
     double[] borderCenterAndSize(World world);

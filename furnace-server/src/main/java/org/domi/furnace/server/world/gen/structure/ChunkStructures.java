@@ -144,6 +144,18 @@ public final class ChunkStructures {
         return null;
     }
 
+    /**
+     * 이 청크가 시작점인 그 시작점의 바닐라 StructureStart.getReferences(): 저장할 때 쓰는 값과 같다(불러온 값과 탐험 지도가 올린 값 중 큰 것).
+     */
+    public int referencesOf(Ref start) {
+        StructureReferences known = store;
+        int k = known == null ? 0 : Math.max(0, known.knownOrMinus(start.id(), start.chunkX(), start.chunkZ()));
+        if (raw != null && raw.tags().get("starts") instanceof NbtCompound ss && ss.tags().get(start.id()) instanceof NbtCompound st) {
+            k = Math.max(k, st.getIntOr0("references"));
+        }
+        return k;
+    }
+
     /** 구조물 id → 참조 시작 청크(ChunkPos.asLong). */
     public Map<String, long[]> references() { return references; }
 

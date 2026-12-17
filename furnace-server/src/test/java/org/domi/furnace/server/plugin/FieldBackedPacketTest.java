@@ -7,6 +7,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.Optional;
 import org.domi.furnace.api.packet.ClientboundPacket;
 import org.domi.furnace.api.packet.FieldBacked;
 import org.domi.furnace.api.packet.GenericPacket;
@@ -213,6 +214,23 @@ class FieldBackedPacketTest {
         roundTrip(new ClientboundForgetLevelChunkPacket(Integer.MIN_VALUE, -1));
         roundTrip(new ClientboundChangeDifficultyPacket(org.domi.furnace.api.world.Difficulty.PEACEFUL, false));
         roundTrip(new ClientboundOpenBookPacket(org.domi.furnace.api.entity.Hand.MAIN_HAND));
+    }
+
+    @Test
+    void statsChatAndCompletions() {
+        assertEquals("01000103", ByteBufUtil.hexDump(body(new ClientboundAwardStatsPacket(List.of(new ClientboundAwardStatsPacket.Stat("minecraft:mined", "minecraft:stone", 3))))));
+        roundTrip(new ClientboundAwardStatsPacket(List.of(new ClientboundAwardStatsPacket.Stat("minecraft:custom", "minecraft:jump", 300))));
+        assertThrows(IllegalArgumentException.class, () -> table.encode(new ClientboundAwardStatsPacket(List.of(
+                new ClientboundAwardStatsPacket.Stat("minecraft:mined", "minecraft:stone", 1), new ClientboundAwardStatsPacket.Stat("mined", "stone", 2))), Unpooled.buffer()), "같은 통계 두 번");
+        assertEquals("2a", ByteBufUtil.hexDump(body(new ClientboundDeleteChatPacket(MessageSignaturePacked.cached(41)))));
+        roundTrip(new ClientboundDeleteChatPacket(MessageSignaturePacked.full(new byte[256])));
+        assertThrows(IllegalArgumentException.class, () -> MessageSignaturePacked.cached(-1), "id -1 은 서명 전체가 있어야 한다");
+        assertThrows(IllegalArgumentException.class, () -> table.encode(new ClientboundDeleteChatPacket(MessageSignaturePacked.cached(128)), Unpooled.buffer()), "서명 캐시는 127 까지");
+        Text hi = Text.text("Hi");
+        assertEquals("0800024869050800024869010800024869", ByteBufUtil.hexDump(body(new ClientboundDisguisedChatPacket(hi, new ChatTypeBound("minecraft:say_command", hi, Optional.of(hi))))));
+        roundTrip(new ClientboundDisguisedChatPacket(hi, new ChatTypeBound("minecraft:chat", hi)));
+        assertEquals("010201610162", ByteBufUtil.hexDump(body(new ClientboundCustomChatCompletionsPacket(ClientboundCustomChatCompletionsPacket.Action.REMOVE, List.of("a", "b")))));
+        roundTrip(new ClientboundCustomChatCompletionsPacket(ClientboundCustomChatCompletionsPacket.Action.SET, List.of()));
     }
 
     @Test
