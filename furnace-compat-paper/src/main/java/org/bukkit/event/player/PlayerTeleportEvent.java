@@ -15,7 +15,7 @@ public class PlayerTeleportEvent extends PlayerMoveEvent {
         this.cause = cause;
     }
 
-    /** Furnace 의 텔레포트 이벤트는 원인을 알리지 않아 UNKNOWN 이다(원인 사슬은 Furnace 의 CauseChain 이 따로 있다). */
+    /** 원인을 아는 곳은 관전 시점 이동(SPECTATE)뿐이고 나머지는 아직 UNKNOWN 이다(원인 사슬은 Furnace 의 CauseChain 이 따로 있다). */
     public TeleportCause getCause() { return cause; }
 
     public enum TeleportCause {

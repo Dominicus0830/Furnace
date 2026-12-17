@@ -87,6 +87,9 @@ public interface GameEvents {
     default boolean playerTeleport(Player p, double x, double y, double z, float yaw, float pitch) { return playerTeleport(p, x, y, z); }
 
     /** 다른 월드(dimension)로 가는 플러그인 텔레포트 — 이벤트의 도착 위치가 그 월드다. 기본은 같은 월드 판으로 모은다. */
+    /** 원인을 아는 같은 차원 보정 텔레포트(Bukkit TeleportCause 이름, 예: SPECTATE). */
+    default boolean playerTeleport(Player p, double x, double y, double z, float yaw, float pitch, String cause) { return playerTeleport(p, x, y, z, yaw, pitch); }
+
     default boolean playerTeleport(Player p, String dimension, double x, double y, double z, float yaw, float pitch) {
         return playerTeleport(p, x, y, z, yaw, pitch);
     }

@@ -34,6 +34,7 @@ class BukkitPlayerSpectatorApiTest {
                 if (cancel[0]) e.setCancelled(true);
             });
 
+            server.api().events().subscribe(plugin, org.domi.furnace.api.event.player.PlayerTeleportEvent.class, EventPriority.NORMAL, false, e -> log.add("tp " + e.cause()));
             assertEquals("Player must be in spectator mode", assertThrows(IllegalArgumentException.class, () -> pa.setSpectatorTarget(pb)).getMessage());
             pa.setGameMode(GameMode.SPECTATOR);
             server.tick(3);
@@ -43,20 +44,20 @@ class BukkitPlayerSpectatorApiTest {
             pa.setSpectatorTarget(pb);
             server.tick(5);
             assertNull(pa.getSpectatorTarget(), "취소하면 시점 그대로");
-            assertEquals(java.util.List.of("start Rhea Rhea->Sol"), log);
+            assertEquals(java.util.List.of("start Rhea Rhea->Sol"), log, "취소하면 보정 텔레포트도 없다");
 
             cancel[0] = false;
             log.clear();
             pa.setSpectatorTarget(pb);
             server.tick(5);
             assertEquals(pb.getUniqueId(), pa.getSpectatorTarget().getUniqueId());
-            assertEquals(java.util.List.of("start Rhea Rhea->Sol"), log);
+            assertEquals(java.util.List.of("start Rhea Rhea->Sol", "tp SPECTATE"), log);
 
             log.clear();
             pa.setSpectatorTarget(null);
             server.tick(5);
             assertNull(pa.getSpectatorTarget());
-            assertEquals(java.util.List.of("stop Rhea Sol"), log);
+            assertEquals(java.util.List.of("stop Rhea Sol", "tp SPECTATE"), log);
         }
     }
 

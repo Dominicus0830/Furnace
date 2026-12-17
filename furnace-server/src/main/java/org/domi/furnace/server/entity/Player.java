@@ -2712,8 +2712,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     }
 
     /** connection.teleport(x, y, z, yRot, xRot): 회전까지 정해 보정 텔레포트. */
-    public void teleportTo(double x, double y, double z, float yaw, float pitch) {
-        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z, yaw, pitch)) return;   // 플러그인 PlayerTeleportEvent 취소
+    public void teleportTo(double x, double y, double z, float yaw, float pitch) { teleportTo(x, y, z, yaw, pitch, "UNKNOWN"); }
+
+    /** 같은 보정 텔레포트에 원인(Bukkit TeleportCause 이름)을 붙여 PlayerTeleportEvent 를 거친다. */
+    public void teleportTo(double x, double y, double z, float yaw, float pitch, String cause) {
+        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z, yaw, pitch, cause)) return;   // 플러그인 PlayerTeleportEvent 취소
         if (wakeThen(() -> correctTo(x, y, z, yaw, pitch))) return;
         correctTo(x, y, z, yaw, pitch);
     }

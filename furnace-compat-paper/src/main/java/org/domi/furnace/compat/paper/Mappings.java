@@ -143,7 +143,7 @@ final class Mappings {
                     if (v.getX() != f.vx() || v.getY() != f.vy() || v.getZ() != f.vz()) f.setVelocity(v.getX(), v.getY(), v.getZ());
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTeleportEvent.class, org.bukkit.event.player.PlayerTeleportEvent.class,
-                f -> new org.bukkit.event.player.PlayerTeleportEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to())), (f, b) -> {});
+                f -> new org.bukkit.event.player.PlayerTeleportEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to()), teleportCause(f.cause())), (f, b) -> {});
         // Paper CraftEntity#teleport: 플레이어가 아닌 엔티티의 텔레포트. 처리기가 to 를 바꾸거나 비우면 Furnace 로 돌려준다(null 은 취소와 같다)
         // 엔드 관문으로 건너는 엔티티는 Paper EntityTeleportEndGatewayEvent(EntityTeleportEvent 의 처리기 목록을 같이 쓴다)
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityTeleportEvent.class, org.bukkit.event.entity.EntityTeleportEvent.class,
@@ -808,6 +808,14 @@ final class Mappings {
     }
 
     // ------------------------------------------------------------------ 블록 클릭·단축 칸·블록 갱신·화로 (FAWE 묶음)
+
+    static org.bukkit.event.player.PlayerTeleportEvent.TeleportCause teleportCause(String name) {
+        try {
+            return org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.valueOf(name);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.UNKNOWN;
+        }
+    }
 
     static org.bukkit.block.BlockFace face(String f) {
         return f == null ? null : org.bukkit.block.BlockFace.valueOf(f.toUpperCase(java.util.Locale.ROOT));

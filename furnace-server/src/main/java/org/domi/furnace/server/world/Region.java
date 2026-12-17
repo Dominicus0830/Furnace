@@ -3054,7 +3054,7 @@ public final class Region {
         if (across) {
             // 안쪽 setCamera(this): 자기 자리로 텔레포트 + 자기 id, 그다음 차원 이동, 바깥 쪽이 자기 id 를 또 보낸다
             p.cameraField(null);
-            p.teleportTo(p.x(), p.y(), p.z(), yaw, pitch);
+            p.teleportTo(p.x(), p.y(), p.z(), yaw, pitch, "SPECTATE");   // Paper: teleportTo(…, SPECTATE) — 취소돼도 카메라 패킷은 간다
             p.send(new org.domi.furnace.server.net.protocol.play.SetCamera(p.id()));
             world.otherWorld(dimension).addTicket((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4, 1, 5);
             if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p);
@@ -3070,7 +3070,7 @@ public final class Region {
         world.addTicket((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4, 1, 5);   // POST_TELEPORT 티켓
         if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p);
         if (p.isSleeping() && level != null) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, level, true, true);
-        p.teleportTo(x, y, z, yaw, pitch);
+        p.teleportTo(x, y, z, yaw, pitch, "SPECTATE");   // Paper: teleportTo(…, SPECTATE) — 취소돼도 카메라 패킷은 간다
         p.send(new org.domi.furnace.server.net.protocol.play.SetCamera(now.id()));
         done.run();
     }
