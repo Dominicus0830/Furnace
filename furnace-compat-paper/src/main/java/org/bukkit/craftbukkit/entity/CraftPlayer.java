@@ -1100,7 +1100,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     }
 
     /** Paper handlePushResourcePack. */
-    private void pushPack(org.domi.furnace.api.packet.GenericPacket push, boolean replace) {
+    private void pushPack(org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket push, boolean replace) {
         if (!handle.isOnline()) return;
         if (replace) removeResourcePacks();
         handle.sendPacket(push);
@@ -1117,15 +1117,8 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         return org.bukkit.craftbukkit.util.CraftChatMessage.fromStringOrOptional(prompt, true).map(net.minecraft.network.chat.Component::furnace).orElse(null);
     }
 
-    private static org.domi.furnace.api.packet.GenericPacket packPush(java.util.UUID id, String url, String hash, boolean required, org.domi.furnace.api.text.Text prompt) {
-        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
-        m.put("id", id);
-        m.put("url", url);
-        m.put("hash", hash);
-        m.put("required", required);
-        m.put("prompt", java.util.Optional.ofNullable(prompt));
-        return org.domi.furnace.api.packet.GenericPacket.of(org.domi.furnace.api.packet.PacketTypes.Clientbound.RESOURCE_PACK_PUSH,
-                org.domi.furnace.api.packet.PacketStruct.of(m));
+    private static org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket packPush(java.util.UUID id, String url, String hash, boolean required, org.domi.furnace.api.text.Text prompt) {
+        return new org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket(id, url, hash, required, java.util.Optional.ofNullable(prompt));
     }
 
     private static org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPopPacket packPop(java.util.UUID id) {
