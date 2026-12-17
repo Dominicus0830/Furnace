@@ -183,6 +183,8 @@ class PacketApiTest {
                 new ClientboundSetScorePacket("Steve", "obj", 7, java.util.Optional.of(Text.text("S")), java.util.Optional.of(org.domi.furnace.api.scoreboard.NumberFormat.blank())),
                 new ClientboundResetScorePacket("Steve", java.util.Optional.empty()),
                 new ClientboundSetDisplayObjectivePacket(ClientboundSetDisplayObjectivePacket.Slot.BELOW_NAME, "obj"),
+                ClientboundSetObjectivePacket.add("obj", new ClientboundSetObjectivePacket.Parameters(Text.text("O"), ClientboundSetObjectivePacket.RenderType.HEARTS)),
+                ClientboundSetPlayerTeamPacket.join("team", List.of("Steve")),
                 new ClientboundOpenScreenPacket(3, "minecraft:generic_9x3", Text.text("Shop")),
                 new ClientboundContainerSetSlotPacket(0, 5, 36, new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3)),
                 ClientboundSetEntityDataPacket.of(7,
