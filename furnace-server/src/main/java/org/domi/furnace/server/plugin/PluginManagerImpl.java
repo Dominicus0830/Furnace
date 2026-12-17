@@ -299,14 +299,36 @@ public final class PluginManagerImpl implements PluginManager {
             enablePending = false;
             b.beforePluginsEnable(host);   // 형식 어댑터의 "켜기 직전" 몫(Paper permissions.yml 먼저 읽기)
         }
-        if (b != null) for (Loaded l : plugins) if (b.enablesBeforeWorlds(l.description())) enable(l);
+        if (b != null) for (Loaded l : plugins) if (b.enablesBeforeWorlds(l.description())) {
+            beforeWorldsTried.add(l);
+            enable(l);
+        }
     }
+
+    /**
+     * 월드 전에 켜려고 한 플러그인. 켜다 실패했거나 스스로 꺼진 것도 뒤 절반에서 다시 켜지 않는다 — Bukkit 은 STARTUP 플러그인을 월드 뒤 차례(POSTWORLD)에
+     * 다시 켜지 않는다(두 번 켜면 플러그인이 등록을 두 번 해 중복 오류가 난다 — Terra 바이옴 등록).
+     */
+    private final java.util.Set<Loaded> beforeWorldsTried = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
     /** 데이터 팩 /reload 가 끝났음을 형식 어댑터에게 알린다(전역 스레드에서 부른다). */
     public void dataPacksReloaded() {
         PluginBootstrapper b = boot;
         if (b != null) b.dataPacksReloaded(host);
     }
+
+    /**
+     * 서버 시작 중 기본 월드 생성기를 고른 뒤, 처음 스폰·스폰 청크 전에 부른다(전역 스레드): 형식 어댑터가 월드를 드러내며 WorldInitEvent 를 보낸다
+     * (Paper initWorld). 한 번만 돈다. 부르지 않으면 {@link #enableAfterWorlds} 가 함께 맡는다.
+     */
+    public void initWorlds() {
+        PluginBootstrapper b = boot;
+        if (b == null || !worldsPending || worldsInitDone) return;
+        worldsInitDone = true;
+        b.worldsInit(host);
+    }
+
+    private volatile boolean worldsInitDone;
 
     /** 서버 시작의 뒤 절반: 형식 어댑터가 월드를 드러내고(WorldInitEvent·WorldLoadEvent), 나머지 플러그인을 켠다. */
     public void enableAfterWorlds() {
@@ -316,7 +338,7 @@ public final class PluginManagerImpl implements PluginManager {
             worldsPending = false;
             b.worldsPhase(host, false);
         }
-        for (Loaded l : plugins) enable(l);   // 이미 켠 것은 건너뛴다
+        for (Loaded l : plugins) if (!beforeWorldsTried.contains(l)) enable(l);   // 이미 켠 것은 건너뛴다
         if (startup) b.pluginsEnabled(host);   // 형식 어댑터의 "다 켠 뒤" 몫(Bukkit 기본 권한)
         failFastCheck("plugin.stage-enable");
     }

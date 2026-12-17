@@ -405,7 +405,7 @@ final class Mappings {
                     if (!Compat.worldVisible(f.world())) return null;
                     var w = Compat.world(f.world());
                     return w == null ? null : new org.bukkit.event.world.WorldInitEvent(w);
-                }, (f, b) -> {});
+                }, (f, b) -> org.domi.furnace.compat.nms.NmsGeneratorSwap.afterWorldInit(b.getWorld()));   // 생성 문맥을 바꿔 끼웠으면 서버 생성에 잇는다
         EventBridge.reg(org.domi.furnace.api.event.world.WorldUnloadEvent.class, org.bukkit.event.world.WorldUnloadEvent.class,
                 f -> {
                     var w = Compat.world(f.world());

@@ -89,7 +89,11 @@ public final class CompatFormat implements PluginFormat {
     @Override
     public void beforePluginsLoad(org.domi.furnace.api.Furnace server) { Compat.hideWorldsForStartup(server); }
 
-    /** STARTUP 플러그인을 다 켠 뒤 Paper 순서로 월드를 드러내며 WorldInitEvent·WorldLoadEvent 를 보낸다. */
+    /** STARTUP 플러그인을 다 켠 뒤, 스폰 청크 전에 Paper initWorld 순서로 월드를 드러내며 WorldInitEvent 를 보낸다. */
+    @Override
+    public void worldsInit(org.domi.furnace.api.Furnace server) { Compat.initWorldsAfterStartup(server); }
+
+    /** 스폰 청크를 만든 뒤 WorldLoadEvent 를 보낸다(worldsInit 이 아직이면 먼저). */
     @Override
     public void worldsReady(org.domi.furnace.api.Furnace server) { Compat.revealWorldsAfterStartup(server); }
 

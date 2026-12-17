@@ -62,6 +62,10 @@ public final class Compat {
         volatile List<String> visibleWorlds;
         /** 감출 때 이미 있던 월드(기본 차원·데이터 팩 차원) — Paper 가 loadWorld0 에서 만드는 몫. 그 뒤에 올라온 월드는 추가 월드. */
         volatile List<String> startupWorlds = List.of();
+        /** WorldInitEvent 를 보냈고 아직 WorldLoadEvent 를 보내지 않은 시작 월드(그 사이가 아니면 null). */
+        volatile List<String> initializedWorlds;
+        /** 감춘 사이 올라와 WorldLoadEvent 때 한 번 드러낼 추가 월드. */
+        volatile List<String> extraWorlds = List.of();
         /** 다음에 플레이어 표를 훑는 크기 문턱(T-073) — 훑은 뒤 남은 수의 2배(최소 {@link #PRUNE_AT}). 경쟁해도 정리 시점만 달라질 뿐이라 volatile 만. */
         volatile int playerPruneAt = PRUNE_AT;
         /** 플레이어가 아닌 엔티티(H6: 같은 엔티티는 같은 CraftEntity → 같은 getHandle()). 아무도 안 들고 있으면 놓는다. */
@@ -323,30 +327,48 @@ public final class Compat {
     }
 
     /**
-     * load: STARTUP 플러그인을 다 켠 뒤(없으면 나머지 플러그인을 켜기 직전) — Paper MinecraftServer.loadWorld0 순서로 월드를 드러낸다:
-     * 처음 만드는 몫의 월드마다 목록에 넣고 WorldInitEvent, 모두 넣은 뒤 월드마다 WorldLoadEvent. 받는 것은 그때 처리기를 단 플러그인
-     * (onLoad 에서 단 것과 STARTUP 플러그인)뿐이다(Paper 와 같다). Furnace 는 이 월드들의 Furnace WorldLoadEvent 를 보내지 않으므로
-     * Bukkit 이벤트를 여기서 직접 부른다. 감춘 사이 올라온 추가 월드(worlds.autoload)는 그 뒤 보이게 하며 WorldLoadEvent 를 한 번 보낸다
-     * (감춘 동안의 Furnace WorldLoadEvent 는 Bukkit 에 넘기지 않았다).
+     * Paper MinecraftServer.initWorld 몫 — load: STARTUP 플러그인을 다 켠 뒤, 서버가 기본 월드의 처음 스폰을 찾고 스폰 청크를 만들기 전:
+     * 처음 만드는 몫의 월드마다 목록에 넣고 WorldInitEvent(처리기가 생성 문맥을 바꿔 끼웠으면 서버 생성에 잇는다 — 스폰 청크부터 그 생성기로).
+     * 받는 것은 그때 처리기를 단 플러그인(onLoad 에서 단 것과 STARTUP 플러그인)뿐이다(Paper 와 같다). 한 번만 돈다.
      */
-    static void revealWorldsAfterStartup(org.domi.furnace.api.Furnace server) {
+    static void initWorldsAfterStartup(org.domi.furnace.api.Furnace server) {
         State st = state();
-        if (st.visibleWorlds == null) return;
+        if (st.visibleWorlds == null || st.initializedWorlds != null) return;
         List<String> first = st.startupWorlds;
         List<String> extra = new ArrayList<>();
         for (var w : server.worlds()) if (!first.contains(w.dimension())) extra.add(w.dimension());
+        st.initializedWorlds = first;
+        st.extraWorlds = extra;
         List<String> shown = new java.util.concurrent.CopyOnWriteArrayList<>();
         st.visibleWorlds = shown;
         try {
             for (String d : first) {
                 shown.add(d);
                 World w = world(d);
-                if (w != null) org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(w));
+                if (w != null) {
+                    org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(w));
+                    org.domi.furnace.compat.nms.NmsGeneratorSwap.afterWorldInit(w);   // 처리기가 생성 문맥을 바꿔 끼웠으면 서버 생성에 잇는다
+                }
             }
         } finally {
             st.visibleWorlds = null;
             st.startupWorlds = List.of();
         }
+    }
+
+    /**
+     * Paper MinecraftServer.loadWorld0 의 뒤 몫 — 스폰 청크를 만든 뒤(prepareLevels) 월드마다 WorldLoadEvent. 아직 {@link #initWorldsAfterStartup}
+     * 이 돌지 않았으면 먼저 돌린다. Furnace 는 이 월드들의 Furnace WorldLoadEvent 를 보내지 않으므로 Bukkit 이벤트를 여기서 직접 부른다.
+     * 감춘 사이 올라온 추가 월드(worlds.autoload)는 그 뒤 WorldInitEvent·WorldLoadEvent 를 한 번 보낸다(감춘 동안의 Furnace 이벤트는 넘기지 않았다).
+     */
+    static void revealWorldsAfterStartup(org.domi.furnace.api.Furnace server) {
+        initWorldsAfterStartup(server);
+        State st = state();
+        List<String> first = st.initializedWorlds;
+        if (first == null) return;
+        List<String> extra = st.extraWorlds;
+        st.initializedWorlds = null;
+        st.extraWorlds = List.of();
         for (String d : first) {
             World w = world(d);
             if (w != null) org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.WorldLoadEvent(w));
@@ -355,6 +377,7 @@ public final class Compat {
             World w = world(d);
             if (w == null) continue;
             org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(w));
+            org.domi.furnace.compat.nms.NmsGeneratorSwap.afterWorldInit(w);
             org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.WorldLoadEvent(w));
         }
     }

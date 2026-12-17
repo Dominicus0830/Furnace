@@ -14,7 +14,27 @@ class ChunkMap {
 
     private final ServerLevel level;
 
-    ChunkMap(ServerLevel level) { super(org.domi.furnace.compat.nms.ShimCtor.TAG); this.level = level; }
+    /**
+     * 바닐라(Paper 가 공개) 생성 문맥: 이 레벨의 청크를 만드는 생성기·구조물 템플릿·빛 엔진. 플러그인이 리플렉션으로 이 칸을 바꿔 생성기를 갈아 끼우면
+     * (Terra) 호환 계층이 WorldInitEvent 뒤에 알아보고 서버 생성 단계에 잇는다(NmsGeneratorSwap). 주 스레드 우편함은 받지 않는다(부르면 UnsupportedNmsCall).
+     */
+    public final net.minecraft.world.level.chunk.status.WorldGenContext worldGenContext;
+    /** Furnace: 레벨을 만들 때의 생성기(바꿔 끼우기 전) — 바꿔 끼운 생성기가 부르는 "원래 생성기". */
+    private final net.minecraft.world.level.chunk.ChunkGenerator furnaceNativeGenerator;
+
+    ChunkMap(ServerLevel level, ThreadedLevelLightEngine lightEngine) {
+        super(org.domi.furnace.compat.nms.ShimCtor.TAG);
+        this.level = level;
+        this.furnaceNativeGenerator = net.minecraft.world.level.chunk.ChunkGenerator.of(level.getWorld().furnaceHandle());
+        this.worldGenContext = new net.minecraft.world.level.chunk.status.WorldGenContext(level, furnaceNativeGenerator,
+                level.getStructureManager(), lightEngine, org.domi.furnace.compat.nms.NmsGeneratorSwap.MAIN_THREAD_MAILBOX);
+    }
+
+    /** 바닐라 generator: 생성 문맥의 생성기(바꿔 끼웠으면 그 생성기 — Paper ServerChunkCache#getGenerator 와 같다). */
+    protected net.minecraft.world.level.chunk.ChunkGenerator generator() { return worldGenContext.generator(); }
+
+    /** 호환 모듈 전용: 레벨을 만들 때의 생성기(바꿔 끼우기 전). */
+    public net.minecraft.world.level.chunk.ChunkGenerator furnaceNativeGenerator() { return furnaceNativeGenerator; }
 
     /** 로드된 청크의 자리(바닐라: 보이는 청크 자리 표). 아니면 null. 아무 스레드. */
     public ChunkHolder getVisibleChunkIfPresent(long pos) {

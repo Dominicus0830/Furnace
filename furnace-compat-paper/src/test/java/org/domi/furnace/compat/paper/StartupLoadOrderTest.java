@@ -27,6 +27,17 @@ class StartupLoadOrderTest {
     void reset() {
         StartupProbe.LOG.clear();
         StartupProbe.CREATE_ON_ENABLE = null;
+        StartupProbe.DISABLE_SELF = false;
+    }
+
+    /** Paper 는 STARTUP 플러그인을 월드 뒤 차례에 다시 켜지 않는다 — 켜다 스스로 꺼진 것도 한 번만 켠다. */
+    @Test
+    void startupPluginThatDisablesItselfIsNotEnabledAgainAfterWorlds() throws Exception {
+        StartupProbe.DISABLE_SELF = true;
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar("Early", "STARTUP")).start()) {
+            assertEquals(1, StartupProbe.LOG.stream().filter(l -> l.startsWith("Early:enable")).count(), StartupProbe.LOG.toString());
+            assertEquals(false, server.onGlobal(() -> org.bukkit.Bukkit.getPluginManager().getPlugin("Early").isEnabled()));
+        }
     }
 
     private Path jar(String name, String load) throws Exception {

@@ -7,3 +7,6 @@ class net.minecraft.world.entity.ai.sensing.Sensor
   isEntityTargetable(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z -> org.domi.furnace.compat.nms.NmsBrainLinks.isEntityTargetable read=any via=hand proof=review
   isEntityAttackable(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z -> org.domi.furnace.compat.nms.NmsBrainLinks.isEntityAttackable read=any via=hand proof=review
   isEntityAttackableIgnoringLineOfSight(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z -> org.domi.furnace.compat.nms.NmsBrainLinks.isEntityAttackableIgnoringLineOfSight read=any via=hand proof=review
+# 손 줄(2026-12-16, 생성기 바꿔 끼우기 — Terra): 구조물 지형 맞춤 밀도는 서버가 그 청크의 구조물 조각으로 계산한다 — 그 값을 주는 Beardifier 하위 클래스로.
+class net.minecraft.world.level.levelgen.Beardifier
+  forStructuresInChunk(Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/world/level/levelgen/Beardifier; -> org.domi.furnace.compat.nms.NmsGeneratorSwap.forStructuresInChunk read=any via=hand proof=review

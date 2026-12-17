@@ -7,9 +7,14 @@ package net.minecraft.world.level;
 class StructureManager {
 
     private final org.domi.furnace.api.world.World world;
+    /** 바닐라(Paper 가 공개) 칸: 이 관리자의 레벨. 생성 중에 받는 관리자도 서버 레벨이다(Furnace 는 생성 구역 레벨을 내주지 않는다). */
+    public final LevelAccessor level;
 
     /** 호환 모듈 전용. */
-    public StructureManager(org.domi.furnace.api.world.World world) { this.world = world; }
+    public StructureManager(org.domi.furnace.api.world.World world, LevelAccessor level) {
+        this.world = world;
+        this.level = level;
+    }
 
     /** 이 관리자를 가진 월드(호환 모듈 전용). */
     public final org.domi.furnace.api.world.World furnaceWorld() { return world; }

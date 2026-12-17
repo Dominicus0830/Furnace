@@ -7,4 +7,50 @@ class DebugLevelSource {
 
     /** 호환 모듈 전용. */
     public DebugLevelSource(org.domi.furnace.api.world.World world) { super(world); }
+
+    // ---- 원래 생성기 단계(생성기 바꿔 끼우기, 2026-12-16): 바꿔 끼운 플러그인 생성기가 이 원래 생성기 객체의 메서드를 부르는 자리다.
+    //      그 청크를 만드는 동안만 서버의 그 단계를 돌리고, 그 밖의 때는 UnsupportedNmsCall(NmsGeneratorSwap).
+
+    @Override
+    public java.util.concurrent.CompletableFuture<net.minecraft.world.level.chunk.ChunkAccess> fillFromNoise(net.minecraft.world.level.levelgen.blending.Blender blender,
+            RandomState randomState, net.minecraft.world.level.StructureManager structureManager, net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        org.domi.furnace.compat.nms.NmsGeneratorSwap.nativeStep(org.domi.furnace.compat.nms.NmsGeneratorSwap.Stage.NOISE, chunk);
+        return java.util.concurrent.CompletableFuture.completedFuture(chunk);
+    }
+
+    @Override
+    public void buildSurface(net.minecraft.server.level.WorldGenRegion region, net.minecraft.world.level.StructureManager structureManager, RandomState randomState,
+                             net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        org.domi.furnace.compat.nms.NmsGeneratorSwap.nativeStep(org.domi.furnace.compat.nms.NmsGeneratorSwap.Stage.SURFACE, chunk);
+    }
+
+    @Override
+    public void applyCarvers(net.minecraft.server.level.WorldGenRegion region, long seed, RandomState randomState, net.minecraft.world.level.biome.BiomeManager biomeManager,
+                             net.minecraft.world.level.StructureManager structureManager, net.minecraft.world.level.chunk.ChunkAccess chunk, GenerationStep.Carving step) {
+        org.domi.furnace.compat.nms.NmsGeneratorSwap.nativeStep(org.domi.furnace.compat.nms.NmsGeneratorSwap.Stage.CARVERS, chunk);
+    }
+
+    @Override
+    public void spawnOriginalMobs(net.minecraft.server.level.WorldGenRegion region) {
+        org.domi.furnace.compat.nms.NmsGeneratorSwap.nativeStep(org.domi.furnace.compat.nms.NmsGeneratorSwap.Stage.MOBS, null);
+    }
+
+    @Override
+    public int getGenDepth() { return org.domi.furnace.compat.nms.NmsGeneratorSwap.genDepth(this); }
+
+    @Override
+    public int getSeaLevel() { return org.domi.furnace.compat.nms.NmsGeneratorSwap.seaLevel(this); }
+
+    @Override
+    public int getMinY() { return org.domi.furnace.compat.nms.NmsGeneratorSwap.minY(this); }
+
+    @Override
+    public int getBaseHeight(int x, int z, Heightmap.Types type, net.minecraft.world.level.LevelHeightAccessor level, RandomState randomState) {
+        return org.domi.furnace.compat.nms.NmsGeneratorSwap.baseHeight(this, x, z, type);
+    }
+
+    @Override
+    public net.minecraft.world.level.NoiseColumn getBaseColumn(int x, int z, net.minecraft.world.level.LevelHeightAccessor level, RandomState randomState) {
+        return org.domi.furnace.compat.nms.NmsGeneratorSwap.baseColumn(this, x, z);
+    }
 }

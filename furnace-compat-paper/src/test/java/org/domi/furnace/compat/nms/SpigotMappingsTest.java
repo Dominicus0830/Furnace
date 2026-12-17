@@ -112,6 +112,28 @@ class SpigotMappingsTest {
     }
 
     @Test
+    void pluginSubclassOverridesOfNmsMethodsAreRenamedWithTheirAncestor() throws IOException {
+        SpigotMappings m = SpigotMappingsFixture.parse();
+        // spig/Gen extends spig/Base extends EntityPlayer — Spigot 서버에서 Gen.l()V 는 ServerPlayer.tick 을 덮어쓴다
+        Map<String, NmsSymbols.ClassHead> heads = Map.of(
+                "spig/Gen", new NmsSymbols.ClassHead("spig/Base", List.of(), Set.of("own I")),
+                "spig/Base", new NmsSymbols.ClassHead("net/minecraft/server/level/EntityPlayer", List.of(), Set.of("c Lspig/Gen;")),
+                "spig/Lone", new NmsSymbols.ClassHead("java/lang/Object", List.of(), Set.of()));
+        Set<String> own = heads.keySet();
+        SpigotRemapper r = new SpigotRemapper(m, NmsSymbols.RUNTIME, own, heads::get);
+        assertEquals("tick", r.mapMethodName("spig/Gen", "l", "()V"), "물려받은 NMS 메서드를 덮어쓴 선언·호출");
+        assertEquals("l", r.mapMethodName("spig/Gen", "l", "(I)V"), "서술자가 다르면 덮어쓰기가 아니다");
+        assertEquals("zzz", r.mapMethodName("spig/Gen", "zzz", "()V"));
+        assertEquals("l", r.mapMethodName("spig/Lone", "l", "()V"), "NMS 조상이 없는 플러그인 클래스는 그대로(클래스 사이 찾기 없음)");
+        assertEquals("<init>", r.mapMethodName("spig/Gen", "<init>", "()V"));
+        assertEquals("own", r.mapFieldName("spig/Gen", "own", "I"));
+        assertEquals("c", r.mapFieldName("spig/Gen", "c", "Lspig/Gen;"), "플러그인 클래스가 먼저 선언한 필드는 그대로");
+        assertEquals("tickCount", r.mapFieldName("spig/Gen", "af", "I"), "물려받은 NMS 필드");
+        SpigotRemapper noHeads = new SpigotRemapper(m, NmsSymbols.RUNTIME, own);
+        assertEquals("l", noHeads.mapMethodName("spig/Gen", "l", "()V"), "jar 머리를 모르면 전과 같이 그대로");
+    }
+
+    @Test
     void malformedInputIsRejected() {
         assertThrows(IOException.class, () -> SpigotMappings.parse(new StringReader("not a mapping"), new StringReader(SpigotMappingsFixture.CLASSES),
                 new StringReader("")));

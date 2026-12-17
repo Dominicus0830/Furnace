@@ -641,7 +641,7 @@ public final class FurnaceMain {
         Runtime.getRuntime().addShutdownHook(ShutdownSequence.jvmHook(stop, shutdown::countDown));
 
         // 바닐라 prepareLevels → overworld.setDefaultSpawnPos: 게임 규칙 spawnChunkRadius 의 START 티켓 — 플레이어가 없어도 스폰 청크가 올라와 돈다
-        // Paper 순서: 월드 전 플러그인(load: STARTUP) 켜기 → 기본 월드 생성기 고르기·스폰 → 스폰 청크 → 월드 드러내기 → 나머지 플러그인
+        // Paper 순서: 월드 전 플러그인(load: STARTUP) 켜기 → 기본 월드 생성기 고르기 → WorldInitEvent → 스폰 → 스폰 청크 → WorldLoadEvent → 나머지 플러그인
         onGlobal(scheduler, () -> core.plugins().pluginsImpl().enableBeforeWorlds());   // 위 loadAll 과 같은 까닭으로 전역 스레드에서
         org.domi.furnace.server.world.SpawnPoint startSpawn = defaultSpawn;
         if (!pluginGenerated.isEmpty()) {
@@ -660,6 +660,7 @@ public final class FurnaceMain {
             onGlobal(scheduler, () -> {
                 var hooks = org.domi.furnace.server.world.DefaultWorldGenerators.attach(targets, worldSettings,
                         core.plugins().pluginsImpl()::defaultWorldGeneration, blockRegistry, registries);
+                core.plugins().pluginsImpl().initWorlds();   // Paper initWorld: 기본 populator → WorldInitEvent → 처음 스폰(처리기가 바꾼 생성기로 찾는다)
                 if (spawnDeferred) {
                     var sp = org.domi.furnace.server.world.DefaultWorldGenerators.initialSpawn(world, levelName, hooks.get("minecraft:overworld"));
                     synchronized (level) {
@@ -685,6 +686,7 @@ public final class FurnaceMain {
                 if (w != null) w.startTicking();
             }
         }
+        onGlobal(scheduler, () -> core.plugins().pluginsImpl().initWorlds());   // 생성기 월드가 없으면 여기서(한 번만) — 스폰 청크보다 앞
         world.enableSpawnChunks();
         prepareSpawnArea(world, startSpawn, config.spawnChunkRadius());
         onGlobal(scheduler, () -> core.plugins().pluginsImpl().enableAfterWorlds());

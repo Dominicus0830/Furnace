@@ -18,6 +18,11 @@ public class ProtoChunk extends ChunkAccess {
         super(furnaceWorld, chunkX, chunkZ);
     }
 
+    /** 호환 모듈 전용: 생성 중 청크(서버 청크의 보기가 아니다 — {@code NmsStageChunk}). */
+    protected ProtoChunk(org.domi.furnace.api.world.World furnaceWorld, int chunkX, int chunkZ, boolean generating) {
+        super(furnaceWorld, chunkX, chunkZ, generating);
+    }
+
     @Override
     public BlockState getBlockState(BlockPos pos) { return getBlockState(pos.getX(), pos.getY(), pos.getZ()); }
 
