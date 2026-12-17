@@ -2,6 +2,7 @@ package net.minecraft.server.level;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.ChunkPos;
 
 /**
@@ -72,5 +73,33 @@ class ChunkMap {
     /** 바닐라: 그 청크들의 바이옴을 다시 보낸다 — Furnace 는 청크를 통째로 다시 보낸다(Paper World#refreshChunk). */
     public void resendBiomesForChunks(List<net.minecraft.world.level.chunk.ChunkAccess> chunks) {
         for (var c : chunks) level.getWorld().refreshChunk(c.getPos().x, c.getPos().z);
+    }
+
+    /**
+     * Paper: 그 엔티티를 추적하는 플레이어(자기 자신 제외)에게 패킷 — 추적 목록은 서버의 것({@code Internals#trackingPlayers}), 보내기는 접속마다
+     * {@code connection.send}(패킷 라이브러리가 가로챌 수 있는 같은 길). 월드에 없는 엔티티는 Paper 처럼 추적 표에 없어 아무것도 하지 않는다.
+     */
+    protected void broadcast(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet) {
+        send(entity, packet, false);
+    }
+
+    /** Paper: {@link #broadcast} 에 더해 엔티티가 플레이어면 그 자신에게도(추적 중일 때만 — 월드에 있는 플레이어는 늘 추적된다). */
+    protected void broadcastAndSend(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet) {
+        send(entity, packet, true);
+    }
+
+    private static void send(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet, boolean andSelf) {
+        org.domi.furnace.api.entity.Entity handle;
+        try {
+            handle = entity.getBukkitEntity().furnaceHandle();
+        } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall notInWorld) {
+            return;
+        }
+        var players = MinecraftServer.getServer().getPlayerList();
+        for (java.util.UUID id : org.domi.furnace.api.internal.Internals.get().trackingPlayers(handle)) {
+            ServerPlayer p = players.getPlayer(id);
+            if (p != null) p.connection.send(packet);
+        }
+        if (andSelf && entity instanceof ServerPlayer self) self.connection.send(packet);
     }
 }

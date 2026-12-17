@@ -1444,6 +1444,12 @@ public final class World {
         });
     }
 
+    /** 이 엔티티를 추적 중인 관찰자(자기 자신 제외)의 사본, 없으면 빈 목록. 아무 스레드. */
+    public List<Player> trackersOf(int eid) {
+        Set<Player> set = trackers.get(eid);
+        return set == null ? List.of() : List.copyOf(set);
+    }
+
     /** 이 엔티티를 추적 중인 관찰자 모두에게(자기 자신 제외) 패킷. */
     public void broadcastToTrackers(int eid, Packet pkt) {
         Set<Player> set = trackers.get(eid);
