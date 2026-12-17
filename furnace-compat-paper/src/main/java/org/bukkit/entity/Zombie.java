@@ -3,6 +3,14 @@ package org.bukkit.entity;
 /** 좀비(Paper 1.21.1). 주민 직업 멤버(getVillagerProfession 등)는 Villager.Profession 과 함께 들어온다. */
 public interface Zombie extends Monster, Ageable {
 
+    /** Paper: 항상 null(옛 구현). */
+    @Deprecated
+    Villager.Profession getVillagerProfession();
+
+    /** Paper: 지원 안 함(UnsupportedOperationException). */
+    @Deprecated
+    void setVillagerProfession(Villager.Profession profession);
+
     boolean isBaby();
 
     void setBaby(boolean flag);

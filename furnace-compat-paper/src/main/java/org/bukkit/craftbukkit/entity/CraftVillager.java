@@ -149,4 +149,86 @@ public class CraftVillager extends org.bukkit.craftbukkit.entity.CraftAbstractVi
         @Override
         public int hashCode() { return key.hashCode(); }
     }
+
+    @Override
+    public boolean increaseLevel(int amount) {
+        Preconditions.checkArgument(amount > 0, "Level earned must be positive");
+        int level = getVillagerLevel() + amount;
+        Preconditions.checkArgument(1 <= level && level <= 5, "Final level reached after the donation (%d) must be between [%d, %d]".formatted(level, 1, 5));
+        return EntityStates.read(furnaceHandle(), M, s -> s.villagerIncreaseLevel(amount), false, "Villager#increaseLevel");
+    }
+
+    @Override
+    public boolean addTrades(int amount) {
+        Preconditions.checkArgument(amount > 0, "Number of trades unlocked must be positive");
+        return EntityStates.read(furnaceHandle(), M, s -> s.villagerAddTrades(amount), false, "Villager#addTrades");
+    }
+
+    @Override
+    public int getRestocksToday() { return EntityStates.read(furnaceHandle(), M, MobState::villagerRestocksToday, 0, "Villager#getRestocksToday"); }
+
+    @Override
+    public void setRestocksToday(int restocksToday) { EntityStates.write(furnaceHandle(), M, s -> s.setVillagerRestocksToday(restocksToday), "Villager#setRestocksToday"); }
+
+    @Override
+    public boolean sleep(org.bukkit.Location location) {
+        Preconditions.checkArgument(location != null, "Location cannot be null");
+        Preconditions.checkArgument(location.getWorld() != null, "Location needs to be in a world");
+        Preconditions.checkArgument(location.getWorld().equals(getWorld()), "Cannot sleep across worlds");
+        int x = location.getBlockX(), y = location.getBlockY(), z = location.getBlockZ();
+        return EntityStates.read(furnaceHandle(), M, s -> s.villagerSleep(x, y, z), false, "Villager#sleep");
+    }
+
+    @Override
+    public void wakeup() {
+        Preconditions.checkState(isSleeping(), "Cannot wakeup if not sleeping");
+        EntityStates.write(furnaceHandle(), M, MobState::villagerWakeup, "Villager#wakeup");
+    }
+
+    @Override
+    public void shakeHead() { EntityStates.write(furnaceHandle(), M, MobState::villagerShakeHead, "Villager#shakeHead"); }
+
+    @Override
+    public org.bukkit.entity.ZombieVillager zombify() {
+        java.util.UUID id = EntityStates.read(furnaceHandle(), M, MobState::villagerZombify, null, "Villager#zombify");
+        return id == null ? null : (org.bukkit.entity.ZombieVillager) org.bukkit.Bukkit.getEntity(id);
+    }
+
+    private static final com.destroystokyo.paper.entity.villager.ReputationType[] REPUTATION_TYPES = com.destroystokyo.paper.entity.villager.ReputationType.values();
+
+    private static com.destroystokyo.paper.entity.villager.Reputation toReputation(java.util.Map<Integer, Integer> values) {
+        java.util.Map<com.destroystokyo.paper.entity.villager.ReputationType, Integer> map = new java.util.EnumMap<>(com.destroystokyo.paper.entity.villager.ReputationType.class);
+        values.forEach((k, v) -> map.put(REPUTATION_TYPES[k], v));
+        return new com.destroystokyo.paper.entity.villager.Reputation(map);
+    }
+
+    @Override
+    public com.destroystokyo.paper.entity.villager.Reputation getReputation(java.util.UUID uniqueId) {
+        var all = EntityStates.read(furnaceHandle(), M, MobState::villagerReputations, java.util.Map.<java.util.UUID, java.util.Map<Integer, Integer>>of(), "Villager#getReputation");
+        var one = all.get(uniqueId);
+        return one == null ? new com.destroystokyo.paper.entity.villager.Reputation(new java.util.EnumMap<>(com.destroystokyo.paper.entity.villager.ReputationType.class)) : toReputation(one);
+    }
+
+    @Override
+    public java.util.Map<java.util.UUID, com.destroystokyo.paper.entity.villager.Reputation> getReputations() {
+        var all = EntityStates.read(furnaceHandle(), M, MobState::villagerReputations, java.util.Map.<java.util.UUID, java.util.Map<Integer, Integer>>of(), "Villager#getReputations");
+        java.util.Map<java.util.UUID, com.destroystokyo.paper.entity.villager.Reputation> out = new java.util.HashMap<>();
+        all.forEach((k, v) -> out.put(k, toReputation(v)));
+        return out;
+    }
+
+    @Override
+    public void setReputation(java.util.UUID uniqueId, com.destroystokyo.paper.entity.villager.Reputation reputation) {
+        java.util.Map<Integer, Integer> values = new java.util.TreeMap<>();
+        for (var t : REPUTATION_TYPES) if (reputation.hasReputationSet(t)) values.put(t.ordinal(), reputation.getReputation(t));
+        EntityStates.write(furnaceHandle(), M, s -> s.setVillagerReputation(uniqueId, values), "Villager#setReputation");
+    }
+
+    @Override
+    public void setReputations(java.util.Map<java.util.UUID, com.destroystokyo.paper.entity.villager.Reputation> reputations) {
+        for (var e : reputations.entrySet()) setReputation(e.getKey(), e.getValue());
+    }
+
+    @Override
+    public void clearReputations() { EntityStates.write(furnaceHandle(), M, MobState::clearVillagerReputations, "Villager#clearReputations"); }
 }

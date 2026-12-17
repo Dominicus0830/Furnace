@@ -19,6 +19,44 @@ public interface Villager extends AbstractVillager {
 
     void setVillagerExperience(int experience);
 
+    /** Increases the level of this villager, unlocking the trades of each new level. */
+    boolean increaseLevel(int amount);
+
+    /** Unlocks the given number of trades of the villager's current level. */
+    boolean addTrades(int amount);
+
+    /** Gets the amount of times the villager has restocked today. */
+    public int getRestocksToday();
+
+    public void setRestocksToday(int restocksToday);
+
+    /** Attempts to make this villager sleep at the given location (a bed). */
+    public boolean sleep(@org.jetbrains.annotations.NotNull org.bukkit.Location location);
+
+    /** Causes this villager to wake up if they are not already awake. */
+    public void wakeup();
+
+    /** Shakes the head of the villager. */
+    public void shakeHead();
+
+    /** Transforms this villager to a zombie villager. */
+    public ZombieVillager zombify();
+
+    /** Gets the reputation of the given player on this villager. */
+    public com.destroystokyo.paper.entity.villager.Reputation getReputation(@org.jetbrains.annotations.NotNull java.util.UUID uniqueId);
+
+    /** Gets all the reputations from players on this villager. */
+    public java.util.Map<java.util.UUID, com.destroystokyo.paper.entity.villager.Reputation> getReputations();
+
+    /** Sets the reputation of the given player on this villager. */
+    public void setReputation(@org.jetbrains.annotations.NotNull java.util.UUID uniqueId, @org.jetbrains.annotations.NotNull com.destroystokyo.paper.entity.villager.Reputation reputation);
+
+    /** Sets the reputations of the given players on this villager. */
+    public void setReputations(@org.jetbrains.annotations.NotNull java.util.Map<java.util.UUID, com.destroystokyo.paper.entity.villager.Reputation> reputations);
+
+    /** Clears all the reputations from players on this villager. */
+    public void clearReputations();
+
     /** Paper Villager.Type: 레지스트리 값(키마다 한 객체). 상수는 VILLAGER_TYPE 에서 찾는다. */
     interface Type extends org.bukkit.util.OldEnum<Type>, org.bukkit.Keyed {
 

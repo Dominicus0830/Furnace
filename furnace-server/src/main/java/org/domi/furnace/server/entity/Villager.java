@@ -633,6 +633,31 @@ public final class Villager extends AgeableMob implements Merchant, InventoryCar
 
     public void setOffers(MerchantOffers o) { offers = o; }
 
+    /**
+     * Paper Villager.updateTrades(int): 현재 직업·레벨의 후보에서 amount 개를 더한다. 거래표가 없으면(무직·바보) false.
+     * (실험 거래 기능은 켜져 있지 않아 일반 표만 쓴다.)
+     */
+    public boolean updateTrades(int amount) {
+        var table = VillagerTrades.TRADES.get(profession());
+        int lvl = villagerLevel();
+        if (table == null || lvl < 1 || lvl > table.length) return false;
+        VillagerTrades.ItemListing[] listings = table[lvl - 1];
+        if (listings == null) return false;
+        if (offers == null) offers = new MerchantOffers();
+        addOffersFromItemListings(offers, listings, amount, random);
+        return true;
+    }
+
+    /** Paper increaseLevel 이 보는 거래표: 현재 직업에 표가 있고 비어 있지 않은가. */
+    public boolean hasTradeTable() {
+        var table = VillagerTrades.TRADES.get(profession());
+        return table != null && table.length > 0;
+    }
+
+    public int restocksToday() { return numberOfRestocksToday; }
+
+    public void setRestocksToday(int v) { numberOfRestocksToday = v; }
+
     /** 바닐라 updateTrades: 현재 직업·레벨의 후보에서 2개를 거래 목록에 더한다. 거래표가 없는 직업(무직·바보)은 아무것도 안 한다. */
     protected void updateTrades() { updateTrades(random); }
 
@@ -666,7 +691,7 @@ public final class Villager extends AgeableMob implements Merchant, InventoryCar
     }
 
     /** 바닐라 increaseMerchantCareer: 레벨을 하나 올리고 그 레벨의 거래를 더한다. */
-    private void increaseMerchantCareer() {
+    public void increaseMerchantCareer() {
         int[] d = villagerData();
         entityData.set(DATA_VILLAGER_DATA, new int[] {d[0], d[1], d[2] + 1});
         updateTrades();
