@@ -3,7 +3,7 @@ package org.bukkit.craftbukkit.entity;
 import org.domi.furnace.compat.paper.EntityStates;
 
 /** Paper 1.21.1 CraftMinecartContainer 와 같은 자리의 중간 계층(T-264). */
-public abstract class CraftMinecartContainer extends org.bukkit.craftbukkit.entity.CraftMinecart {
+public abstract class CraftMinecartContainer extends org.bukkit.craftbukkit.entity.CraftMinecart implements com.destroystokyo.paper.loottable.PaperLootableEntityInventory {
 
     protected CraftMinecartContainer(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 

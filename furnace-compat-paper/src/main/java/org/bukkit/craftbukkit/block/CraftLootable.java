@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.block;
 
 /** Paper CraftLootable 이름의 추상 칸. */
-public abstract class CraftLootable extends org.bukkit.craftbukkit.block.CraftContainer implements org.bukkit.Nameable, org.bukkit.loot.Lootable {
+public abstract class CraftLootable extends org.bukkit.craftbukkit.block.CraftContainer implements org.bukkit.Nameable, org.bukkit.loot.Lootable, com.destroystokyo.paper.loottable.PaperLootableBlockInventory {
 
     protected CraftLootable(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
 

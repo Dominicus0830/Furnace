@@ -566,6 +566,12 @@ public final class PluginHost implements Furnace {
     public String name() { return "Furnace"; }
 
     @Override
+    public org.domi.furnace.api.world.LootableRules lootableRules() {
+        var c = org.domi.furnace.server.config.LootableSettings.current();
+        return new org.domi.furnace.api.world.LootableRules(c.autoReplenish(), c.restrictPlayerReloot(), c.restrictPlayerRelootSeconds());
+    }
+
+    @Override
     public String version() {
         String v = PluginHost.class.getPackage().getImplementationVersion();
         return v != null ? v : "dev";

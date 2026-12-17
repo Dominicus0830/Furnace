@@ -1,6 +1,8 @@
-// 생성됨: tools/compat/gen-bukkit-block-state-classes.py — 손으로 고치려면 이 줄을 지운다.
 package com.destroystokyo.paper.loottable;
 
-/** Paper 1.21.1 LootableBlockInventory 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 LootableBlockInventory: 전리품을 만드는 블록 인벤토리(요새·폐광 상자 등). */
 public interface LootableBlockInventory extends LootableInventory {
+
+    /** 전리품 블록. */
+    org.bukkit.block.Block getBlock();
 }

@@ -48,6 +48,9 @@ public interface Furnace {
     /** "Furnace". */
     String name();
 
+    /** 전리품 상자 다시 채우기 설정(Paper lootables.*). 서버가 알려 주지 않으면 Paper 기본값. */
+    default org.domi.furnace.api.world.LootableRules lootableRules() { return org.domi.furnace.api.world.LootableRules.PAPER_DEFAULT; }
+
     String version();
 
     /** "1.21.1". */

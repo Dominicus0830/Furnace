@@ -141,6 +141,8 @@ class CancelContractTest {
         TABLE.put("PlayerHandshakeEvent", new Entry(Kind.SERVER_DRIVEN, "net.LoginPhaseEventsTest#cancelledHandshakeDisconnectsBeforeLogin"));
         // --- 전리품: 쪼개기·섞기 뒤에 불리고 취소하면 컨테이너를 건드리지 않는다(호환 계층 LootGenerateEventTest 가 Bukkit 쪽을 증명)
         TABLE.put("LootGenerateEvent", new Entry(Kind.SERVER_DRIVEN, "loot.LootGenerateReviewTest#cancelLeavesTheContainerUntouched"));
+        // 다시 채우기: 털 수 없으면 취소된 채로 시작, 취소하면 채우지 않고 표·기록 그대로(호환 계층 EventBridgeTest 가 Bukkit 쪽)
+        TABLE.put("LootableReplenishEvent", new Entry(Kind.SERVER_DRIVEN, "loot.LootableReplenishTest#cancelledReplenishLeavesContainerUntouched"));
         // --- 월드 경계(서버 설정자에서 불린다): 취소하면 크기·중심이 그대로, 처리기가 고친 값이 쓰인다
         TABLE.put("WorldBorderCenterChangeEvent", new Entry(Kind.SERVER_DRIVEN, "world.WorldBorderEventsTest#centerChangeCanBeCancelledAndChanged"));
         TABLE.put("WorldBorderBoundsChangeEvent", new Entry(Kind.SERVER_DRIVEN, "world.WorldBorderEventsTest#boundsChangeCanBeCancelledAndChanged"));

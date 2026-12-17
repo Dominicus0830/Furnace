@@ -145,6 +145,25 @@ class LootableReplenishTest {
         assertNull(data.getLastLooted(a));
     }
 
+    /** 이벤트(gate)가 취소하면 채우지 않는다 — 기록(횟수·다음 때·털어 간 사람)이 그대로. 털 수 없는 사람이면 취소된 채로 시작한다. */
+    @Test
+    void cancelledReplenishLeavesContainerUntouched() {
+        var data = new LootableData();
+        var cfg = replenish(true, -1);
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        data.shouldClearLootTable(cfg, a, () -> { });
+        data.setNextRefill(System.currentTimeMillis() - 1);
+        long next = data.nextRefill(), last = data.lastFill();
+        java.util.List<Boolean> starts = new java.util.ArrayList<>();
+        assertFalse(data.shouldReplenish(true, cfg, b, canLoot -> { starts.add(canLoot); return false; }));
+        assertFalse(data.shouldReplenish(true, cfg, a, canLoot -> { starts.add(canLoot); return false; }));
+        assertEquals(java.util.List.of(true, false), starts, "털 수 없는 플레이어(a)는 취소된 채로 시작");
+        assertEquals(1, data.numRefills());
+        assertEquals(next, data.nextRefill());
+        assertEquals(last, data.lastFill());
+        assertFalse(data.hasPlayerLooted(b));
+    }
+
     // ------------------------------------------------------------------ 저장
 
     @Test

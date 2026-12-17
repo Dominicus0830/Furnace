@@ -70,7 +70,7 @@ I io.papermc.paper.block.MovingPiston org.bukkit.block.TileState
 I org.bukkit.block.Container io.papermc.paper.block.LockableTileState io.papermc.paper.block.TileStateInventoryHolder
 I org.bukkit.block.EntityBlockStorage org.bukkit.block.TileState
 I org.bukkit.block.Banner org.bukkit.block.TileState org.bukkit.Nameable
-I org.bukkit.block.Barrel org.bukkit.block.Container org.bukkit.loot.Lootable org.bukkit.block.Lidded
+I org.bukkit.block.Barrel org.bukkit.block.Container com.destroystokyo.paper.loottable.LootableBlockInventory org.bukkit.block.Lidded
 I org.bukkit.block.Beacon io.papermc.paper.block.LockableTileState
 I org.bukkit.block.Bed org.bukkit.block.TileState org.bukkit.material.Colorable
 I org.bukkit.block.Beehive org.bukkit.block.EntityBlockStorage

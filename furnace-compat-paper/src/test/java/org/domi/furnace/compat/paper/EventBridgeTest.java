@@ -93,6 +93,7 @@ class EventBridgeTest {
             var itemEntity = server.await(server.overworld().spawnEntity("minecraft:item", p.location()));
             // 크리퍼 이벤트는 크리퍼 핸들이 필요하다(이 시험은 틱을 돌리지 않아 다가와 터지지 않는다)
             var creeper = server.await(server.overworld().spawnEntity("minecraft:creeper", to));
+            var lootCart = server.await(server.overworld().spawnEntity("minecraft:chest_minecart", to));   // 다시 채우기 이벤트의 용기
             var piglin = server.await(server.overworld().spawnEntity("minecraft:zombified_piglin", to));
             Map<Class<?>, Supplier<org.domi.furnace.api.event.Event>> fire = new java.util.LinkedHashMap<>();
             fire.put(org.bukkit.event.player.PlayerChannelEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChannelEvent(p, "mod:a",
@@ -145,6 +146,7 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.world.WorldUnloadEvent.class, () -> new org.domi.furnace.api.event.world.WorldUnloadEvent(w, "world", false));
             fire.put(org.bukkit.event.world.LootGenerateEvent.class, () -> new org.domi.furnace.api.event.world.LootGenerateEvent(w, "minecraft:chests/simple_dungeon",
                     null, null, null, null, new double[] {1, 64, 2}, 0f, null, null, java.util.List.of(), false));
+            fire.put(com.destroystokyo.paper.loottable.LootableInventoryReplenishEvent.class, () -> new org.domi.furnace.api.event.world.LootableReplenishEvent(w, p, null, lootCart, false));
             fire.put(org.bukkit.event.world.ChunkLoadEvent.class, () -> new org.domi.furnace.api.event.world.ChunkLoadEvent(w, 3, 4, true));
             fire.put(org.bukkit.event.world.ChunkUnloadEvent.class, () -> new org.domi.furnace.api.event.world.ChunkUnloadEvent(w, 3, 4));
             fire.put(io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent.class, () -> new org.domi.furnace.api.event.world.WorldBorderCenterChangeEvent(w, 0, 0, 5, 5));

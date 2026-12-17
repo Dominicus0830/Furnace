@@ -2,5 +2,5 @@
 package org.bukkit.block;
 
 /** Paper 1.21.1 Barrel 의 형(종류 가르기용). 메서드는 아직 없다. */
-public interface Barrel extends Container, org.bukkit.loot.Lootable, Lidded {
+public interface Barrel extends Container, com.destroystokyo.paper.loottable.LootableBlockInventory, Lidded {
 }

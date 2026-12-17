@@ -107,4 +107,19 @@ public interface VehicleState extends EntityState {
     default long lootSeed() { throw new UnsupportedOperationException("lootSeed"); }
 
     default void setLootSeed(long seed) { throw new UnsupportedOperationException("setLootSeed"); }
+
+    /** Paper LootableInventory#getLastFilled: 마지막으로 채운 때(벽시계 밀리초, 채운 적 없으면 -1). */
+    default long lootLastFill() { throw new UnsupportedOperationException("lootLastFill"); }
+
+    /** Paper getNextRefill: 다음에 다시 채울 수 있는 때(밀리초, 없으면 -1). */
+    default long lootNextRefill() { throw new UnsupportedOperationException("lootNextRefill"); }
+
+    /** Paper setNextRefill: 바꾸고 이전 값을 돌려준다. */
+    default long setLootNextRefill(long at) { throw new UnsupportedOperationException("setLootNextRefill"); }
+
+    /** Paper getLastLooted: 그 플레이어가 마지막으로 턴 때(없으면 null). */
+    default Long lootLastLooted(java.util.UUID player) { throw new UnsupportedOperationException("lootLastLooted"); }
+
+    /** Paper setPlayerLootedState: 털어 간 사람 목록에 넣거나(지금 시각) 뺀다. */
+    default void setLootLooted(java.util.UUID player, boolean looted) { throw new UnsupportedOperationException("setLootLooted"); }
 }

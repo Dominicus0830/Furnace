@@ -181,6 +181,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wTimeSkip;
     private final EventBusImpl.Flag wLightningStrike;
     private final EventBusImpl.Flag wLootGenerate;
+    private final EventBusImpl.Flag wLootReplenish;
     private final EventBusImpl.Flag wBorderCenter;
     private final EventBusImpl.Flag wBorderBounds;
     private final EventBusImpl.Flag wBorderFinish;
@@ -283,6 +284,7 @@ public final class PluginGameEvents implements GameEvents {
         wTimeSkip = b.flag(org.domi.furnace.api.event.world.TimeSkipEvent.class);
         wLightningStrike = b.flag(org.domi.furnace.api.event.entity.LightningStrikeEvent.class);
         wLootGenerate = b.flag(org.domi.furnace.api.event.world.LootGenerateEvent.class);
+        wLootReplenish = b.flag(org.domi.furnace.api.event.world.LootableReplenishEvent.class);
         wBorderCenter = b.flag(org.domi.furnace.api.event.world.WorldBorderCenterChangeEvent.class);
         wBorderBounds = b.flag(org.domi.furnace.api.event.world.WorldBorderBoundsChangeEvent.class);
         wBorderFinish = b.flag(org.domi.furnace.api.event.world.WorldBorderBoundsChangeFinishEvent.class);
@@ -1337,6 +1339,15 @@ public final class PluginGameEvents implements GameEvents {
                     : org.domi.furnace.server.ServerCore.toLootStack(ApiConvert.item(a)));
         }
         return out;
+    }
+
+    @Override
+    public boolean lootableReplenish(String dimension, org.domi.furnace.api.entity.Player player, org.domi.furnace.server.block.Pos containerBlock,
+            org.domi.furnace.api.entity.Entity containerEntity, boolean canPlayerLoot) {
+        if (!wLootReplenish.on()) return canPlayerLoot;
+        var ev = bus().call(new org.domi.furnace.api.event.world.LootableReplenishEvent(dimension, player,
+                containerBlock == null ? null : bp(containerBlock), containerEntity, !canPlayerLoot));
+        return !ev.isCancelled();
     }
 
     @Override

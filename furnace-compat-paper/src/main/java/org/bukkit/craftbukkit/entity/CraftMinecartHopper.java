@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 /** HOPPER_MINECART 의 감싸개(Paper CraftMinecartHopper). */
-public final class CraftMinecartHopper extends org.bukkit.craftbukkit.entity.CraftMinecartContainer implements org.bukkit.entity.minecart.HopperMinecart {
+public final class CraftMinecartHopper extends org.bukkit.craftbukkit.entity.CraftMinecartContainer implements org.bukkit.entity.minecart.HopperMinecart, com.destroystokyo.paper.loottable.PaperLootableEntityInventory {
 
     public CraftMinecartHopper(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 

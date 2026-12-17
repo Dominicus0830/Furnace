@@ -3,7 +3,7 @@ package org.bukkit.craftbukkit.entity;
 import org.domi.furnace.compat.paper.EntityStates;
 
 /** CHEST_BOAT 의 감싸개(Paper CraftChestBoat 이름·상위). */
-public class CraftChestBoat extends org.bukkit.craftbukkit.entity.CraftBoat implements org.bukkit.entity.ChestBoat {
+public class CraftChestBoat extends org.bukkit.craftbukkit.entity.CraftBoat implements org.bukkit.entity.ChestBoat, com.destroystokyo.paper.loottable.PaperLootableEntityInventory {
 
     public CraftChestBoat(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 

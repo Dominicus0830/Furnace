@@ -403,6 +403,21 @@ final class Mappings {
                     f.loot().clear();
                     for (var it : b.getLoot()) f.loot().add(it == null ? org.domi.furnace.api.item.ItemStack.EMPTY : CompatItems.toFurnace(it));
                 });
+        // Paper PaperLootableInventoryData.shouldReplenish: 다시 채우기 직전, 털 수 없으면 취소된 채로. 용기는 블록 상태(Paper getState(false))·엔티티.
+        EventBridge.reg(org.domi.furnace.api.event.world.LootableReplenishEvent.class, com.destroystokyo.paper.loottable.LootableInventoryReplenishEvent.class,
+                f -> {
+                    if (f.player() == null) return null;
+                    com.destroystokyo.paper.loottable.LootableInventory inv = null;
+                    if (f.containerBlock() != null) {
+                        inv = Compat.block(f.world(), f.containerBlock()).getState() instanceof com.destroystokyo.paper.loottable.LootableInventory li ? li : null;
+                    } else if (f.containerEntity() != null) {
+                        inv = Compat.entity(f.containerEntity()) instanceof com.destroystokyo.paper.loottable.LootableInventory li ? li : null;
+                    }
+                    if (inv == null) return null;
+                    var ev = new com.destroystokyo.paper.loottable.LootableInventoryReplenishEvent(p(f.player()), inv);
+                    ev.setCancelled(f.isCancelled());
+                    return ev;
+                }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.world.WorldLoadEvent.class, org.bukkit.event.world.WorldLoadEvent.class,
                 f -> {
                     // 플러그인 onLoad·STARTUP 단계에 올라온 추가 월드는 Bukkit 에 아직 안 보인다 — 드러낼 때 한 번 보낸다(Compat.revealWorldsAfterStartup)

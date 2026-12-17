@@ -3179,6 +3179,16 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setLootSeed(long seed) { var c = container(); if (writable()) c.setLootTableSeed(seed); }
 
+        @Override public long lootLastFill() { check(); return container().lootableData().lastFill(); }
+
+        @Override public long lootNextRefill() { check(); return container().lootableData().nextRefill(); }
+
+        @Override public long setLootNextRefill(long at) { var c = container(); return writable() ? c.lootableData().setNextRefill(at) : c.lootableData().nextRefill(); }
+
+        @Override public Long lootLastLooted(java.util.UUID player) { check(); return container().lootableData().getLastLooted(player); }
+
+        @Override public void setLootLooted(java.util.UUID player, boolean looted) { var c = container(); if (writable()) c.lootableData().setPlayerLootedState(player, looted); }
+
         @Override public int boatType() { check(); return boat().getVariant().ordinal(); }
 
         @Override
