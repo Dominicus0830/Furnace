@@ -126,7 +126,7 @@ class NmsBlockPlaceTest {
         tp.clearReceived();
         player.connection.ackBlockChangesUpTo(4321);
         server.tick(2);
-        var ack = tp.awaitPacket(PacketTypes.Clientbound.BLOCK_CHANGED_ACK, p -> Integer.valueOf(4321).equals(p.get(p.names().get(0))));
+        var ack = tp.awaitPacket(PacketTypes.Clientbound.BLOCK_CHANGED_ACK, p -> p.sequence() == 4321);
         assertNotNull(ack);
         var e = assertThrows(IllegalArgumentException.class, () -> player.connection.ackBlockChangesUpTo(-1));
         assertEquals("Expected packet sequence nr >= 0", e.getMessage());
@@ -145,7 +145,7 @@ class NmsBlockPlaceTest {
             return null;
         });
         server.tick(2);
-        tp.awaitPacket(PacketTypes.Clientbound.BLOCK_CHANGED_ACK, a -> Integer.valueOf(5555).equals(a.get(a.names().get(0))));
+        tp.awaitPacket(PacketTypes.Clientbound.BLOCK_CHANGED_ACK, a -> a.sequence() == 5555);
         List<org.domi.furnace.api.packet.Packet> got = tp.received();
         int update = -1, ack = -1;
         for (int i = 0; i < got.size(); i++) {

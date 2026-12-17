@@ -198,6 +198,9 @@ class PacketApiTest {
                 new ClientboundAddExperienceOrbPacket(7, 1, 2, 3, 5), new ClientboundHorseScreenOpenPacket(1, 3, 7), new ClientboundContainerSetDataPacket(1, 0, 200),
                 new ClientboundChunkBatchStartPacket(), new ClientboundChunkBatchFinishedPacket(9), new ClientboundPlayerCombatEnterPacket(),
                 new ClientboundPlayerCombatEndPacket(20), new ClientboundPlayerCombatKillPacket(7, Text.text("dead")), new ClientboundMoveVehiclePacket(1, 2, 3, 4f, 5f),
+                new ClientboundBlockChangedAckPacket(42), new ClientboundKeepAlivePacket(123456789L), new ClientboundPingPacket(-5),
+                new ClientboundForgetLevelChunkPacket(-3, 100), new ClientboundOpenBookPacket(Hand.OFF_HAND),
+                new ClientboundChangeDifficultyPacket(org.domi.furnace.api.world.Difficulty.HARD, true),
                 new ClientboundOpenScreenPacket(3, "minecraft:generic_9x3", Text.text("Shop")),
                 new ClientboundContainerSetSlotPacket(0, 5, 36, new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3)),
                 ClientboundSetEntityDataPacket.of(7,
@@ -505,7 +508,7 @@ class PacketApiTest {
         var api = host.player(p);
         assertThrows(IllegalArgumentException.class, () -> host.packets().send(api, GenericPacket.of(PacketTypes.Serverbound.PONG)), "방향이 다르다");
         assertThrows(IllegalArgumentException.class, () -> host.packets().receive(api, GenericPacket.unreadable(PacketTypes.Serverbound.PONG)), "내용 없는 패킷");
-        assertThrows(IllegalArgumentException.class, () -> host.packets().receive(api, GenericPacket.of(PacketTypes.Clientbound.PING)), "방향이 다르다");
+        assertThrows(IllegalArgumentException.class, () -> host.packets().receive(api, GenericPacket.of(PacketTypes.Clientbound.SET_CAMERA)), "방향이 다르다");
     }
 
     // ------------------------------------------------------------------ 번들 (E2)

@@ -255,7 +255,8 @@ class GenericPacketTest {
         assertTrue(e.getMessage().contains("Integer"), e.getMessage());
         e = assertThrows(IllegalArgumentException.class, () -> body(GenericPacket.of(Clientbound.CONTAINER_CLOSE).with("container_id", 256)));
         assertTrue(e.getMessage().contains("u8"), e.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> body(GenericPacket.of(Clientbound.OPEN_BOOK).with("hand", "LEFT_HAND")));
+        assertThrows(IllegalArgumentException.class, () -> body(GenericPacket.of(Clientbound.SOUND_ENTITY).with("sound", "minecraft:entity.pig.ambient")
+                .with("source", "LOUD").with("id", 1).with("volume", 1f).with("pitch", 1f).with("seed", 0L)), "모르는 enum 이름");
         assertThrows(IllegalArgumentException.class, () -> body(GenericPacket.unreadable(Clientbound.SET_CAMERA)));
         assertEquals(0, body(GenericPacket.of(Clientbound.BUNDLE_DELIMITER)).length, "번들 구분자 본문은 비었다(혼자 보내기는 PacketService 가 막는다)");
         assertThrows(IllegalArgumentException.class, () -> decode(Clientbound.SET_CAMERA, bytes(0x01, 0x02)), "본문이 남으면 실패");
