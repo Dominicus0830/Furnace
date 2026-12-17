@@ -1,8 +1,30 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.entity;
 
-/** TNT_MINECART 의 감싸개(Paper CraftMinecartTNT 이름·상위). */
+/** TNT_MINECART 의 감싸개(Paper CraftMinecartTNT). */
 public final class CraftMinecartTNT extends org.bukkit.craftbukkit.entity.CraftMinecart implements org.bukkit.entity.minecart.ExplosiveMinecart {
 
     public CraftMinecartTNT(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    private static final Class<org.domi.furnace.api.entity.VehicleState> V = org.domi.furnace.api.entity.VehicleState.class;
+
+    @Override
+    public void setFuseTicks(int ticks) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, s -> s.setMinecartFuse(ticks), "ExplosiveMinecart#setFuseTicks"); }
+
+    @Override
+    public int getFuseTicks() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), V, org.domi.furnace.api.entity.VehicleState::minecartFuse, -1, "ExplosiveMinecart#getFuseTicks"); }
+
+    @Override
+    public void ignite() { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, org.domi.furnace.api.entity.VehicleState::primeMinecart, "ExplosiveMinecart#ignite"); }
+
+    @Override
+    public boolean isIgnited() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), V, org.domi.furnace.api.entity.VehicleState::minecartPrimed, false, "ExplosiveMinecart#isIgnited"); }
+
+    @Override
+    public void explode() { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, s -> s.explodeMinecart(-1.0), "ExplosiveMinecart#explode"); }
+
+    @Override
+    public void explode(double power) {
+        com.google.common.base.Preconditions.checkArgument(0 <= power && power <= 5, "Power must be in range [0, 5] (got %s)", power);
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, s -> s.explodeMinecart(power), "ExplosiveMinecart#explode");
+    }
 }

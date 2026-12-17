@@ -25,6 +25,12 @@ public class MinecartTNT extends AbstractMinecart {
 
     public boolean isPrimed() { return fuse > -1; }
 
+    /** API 쓰기: 남은 심지를 그대로 정한다(Paper CraftMinecartTNT.setFuseTicks). */
+    public void setFuse(int v) { fuse = v; }
+
+    /** API 폭발(Paper CraftMinecartTNT.explode(power)). */
+    public void explodeByApi(double power) { explode(power); }
+
     @Override
     public void tick() {
         super.tick();

@@ -2771,6 +2771,20 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             return x;
         }
 
+        @Override
+        public int tropicalFishVariant() {
+            check();
+            if (m instanceof org.domi.furnace.server.entity.TropicalFish x) return x.getVariant();
+            throw new IllegalStateException(m.type().name() + " is not a TropicalFish");
+        }
+
+        @Override
+        public void setTropicalFishVariant(int v) {
+            if (!writable()) return;
+            if (m instanceof org.domi.furnace.server.entity.TropicalFish x) x.setVariant(v);
+            else throw new IllegalStateException(m.type().name() + " is not a TropicalFish");
+        }
+
         @Override public int snifferState() { check(); var x = asSniffer(); return x.getState().id(); }
 
         @Override public void setSnifferState(int v) { if (writable()) { var x = asSniffer(); x.transitionTo(org.domi.furnace.server.entity.Sniffer.State.byId(v)); } }
@@ -3113,6 +3127,40 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public int minecartDisplayOffset() { check(); return cart().getDisplayOffset(); }
         @Override public void setMinecartDisplayOffset(int v) { var m = cart(); if (writable()) m.setDisplayOffset(v); }
+
+        private org.domi.furnace.server.entity.MinecartFurnace furnaceCart() {
+            if (e instanceof org.domi.furnace.server.entity.MinecartFurnace m) return m;
+            throw new UnsupportedOperationException("not a furnace minecart");
+        }
+
+        private org.domi.furnace.server.entity.MinecartTNT tntCart() {
+            if (e instanceof org.domi.furnace.server.entity.MinecartTNT m) return m;
+            throw new UnsupportedOperationException("not a tnt minecart");
+        }
+
+        private org.domi.furnace.server.entity.MinecartHopper hopperCart() {
+            if (e instanceof org.domi.furnace.server.entity.MinecartHopper m) return m;
+            throw new UnsupportedOperationException("not a hopper minecart");
+        }
+
+        @Override public int minecartFuel() { check(); return furnaceCart().fuel(); }
+        @Override public void setMinecartFuel(int v) { var m = furnaceCart(); if (writable()) m.setFuel(v); }
+        @Override public double[] minecartPush() { check(); var m = furnaceCart(); return new double[] {m.xPush, m.zPush}; }
+        @Override public void setMinecartPush(double x, double z) { var m = furnaceCart(); if (writable()) { m.xPush = x; m.zPush = z; } }
+        @Override public int minecartFuse() { check(); return tntCart().getFuse(); }
+        @Override public void setMinecartFuse(int v) { var m = tntCart(); if (writable()) m.setFuse(v); }
+        @Override public boolean minecartPrimed() { check(); return tntCart().isPrimed(); }
+        @Override public void primeMinecart() { var m = tntCart(); if (writable()) m.primeFuse(); }
+
+        @Override
+        public void explodeMinecart(double power) {
+            var m = tntCart();
+            if (!writable()) return;
+            m.explodeByApi(power < 0 ? m.vx() * m.vx() + m.vz() * m.vz() : power);
+        }
+
+        @Override public boolean minecartHopperEnabled() { check(); return hopperCart().isEnabled(); }
+        @Override public void setMinecartHopperEnabled(boolean v) { var m = hopperCart(); if (writable()) m.setEnabled(v); }
 
         @Override
         public String minecartItem() {

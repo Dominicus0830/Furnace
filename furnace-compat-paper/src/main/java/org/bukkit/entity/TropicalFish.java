@@ -1,9 +1,8 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
 import org.bukkit.DyeColor;
 import org.jetbrains.annotations.NotNull;
-/** Paper 1.21.1 TropicalFish 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 TropicalFish. */
 public interface TropicalFish extends io.papermc.paper.entity.SchoolableFish {
 
     /**
@@ -26,4 +25,19 @@ public interface TropicalFish extends io.papermc.paper.entity.SchoolableFish {
         BETTY,
         CLAYFISH;
     }
+
+    @NotNull
+    DyeColor getPatternColor();
+
+    void setPatternColor(@NotNull DyeColor color);
+
+    @NotNull
+    DyeColor getBodyColor();
+
+    void setBodyColor(@NotNull DyeColor color);
+
+    @NotNull
+    Pattern getPattern();
+
+    void setPattern(@NotNull Pattern pattern);
 }

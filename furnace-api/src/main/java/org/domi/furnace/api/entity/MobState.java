@@ -958,4 +958,9 @@ public interface MobState extends LivingEntityState {
     default void setVillagerReputation(java.util.UUID target, java.util.Map<Integer, Integer> values) { throw new UnsupportedOperationException("setVillagerReputation"); }
 
     default void clearVillagerReputations() { throw new UnsupportedOperationException("clearVillagerReputations"); }
+
+    /** 열대어 변종 정수(바닐라 TropicalFish 의 DATA_ID_TYPE_VARIANT, Paper getPackedVariant). */
+    default int tropicalFishVariant() { throw new UnsupportedOperationException("tropicalFishVariant"); }
+
+    default void setTropicalFishVariant(int v) { throw new UnsupportedOperationException("setTropicalFishVariant"); }
 }
