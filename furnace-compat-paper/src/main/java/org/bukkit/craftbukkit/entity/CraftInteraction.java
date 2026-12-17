@@ -1,8 +1,53 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.entity;
 
-/** INTERACTION 의 감싸개(Paper CraftInteraction 이름·상위). */
+import com.google.common.base.Preconditions;
+import org.domi.furnace.api.entity.DisplayState;
+import org.domi.furnace.compat.paper.EntityStates;
+
+/** INTERACTION 의 감싸개(Paper CraftInteraction). */
 public class CraftInteraction extends org.bukkit.craftbukkit.entity.CraftEntity implements org.bukkit.entity.Interaction {
 
+    private static final Class<DisplayState> S = DisplayState.class;
+
     public CraftInteraction(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    @Override
+    public String toString() { return "CraftInteraction"; }
+
+    @Override public float getInteractionWidth() { return EntityStates.read(furnaceHandle(), S, DisplayState::interactionWidth, 1.0F, "Interaction#getInteractionWidth"); }
+
+    @Override public void setInteractionWidth(float width) { EntityStates.write(furnaceHandle(), S, s -> s.setInteractionWidth(width), "Interaction#setInteractionWidth"); }
+
+    @Override public float getInteractionHeight() { return EntityStates.read(furnaceHandle(), S, DisplayState::interactionHeight, 1.0F, "Interaction#getInteractionHeight"); }
+
+    @Override public void setInteractionHeight(float height) { EntityStates.write(furnaceHandle(), S, s -> s.setInteractionHeight(height), "Interaction#setInteractionHeight"); }
+
+    @Override public boolean isResponsive() { return EntityStates.read(furnaceHandle(), S, DisplayState::interactionResponsive, false, "Interaction#isResponsive"); }
+
+    @Override public void setResponsive(boolean response) { EntityStates.write(furnaceHandle(), S, s -> s.setInteractionResponsive(response), "Interaction#setResponsive"); }
+
+    private class CraftPreviousInteraction implements org.bukkit.entity.Interaction.PreviousInteraction {
+        private final java.util.UUID player;
+        private final long timestamp;
+
+        CraftPreviousInteraction(java.util.UUID player, long timestamp) { this.player = player; this.timestamp = timestamp; }
+
+        @Override public org.bukkit.OfflinePlayer getPlayer() { return org.bukkit.Bukkit.getOfflinePlayer(player); }
+
+        @Override public long getTimestamp() { return timestamp; }
+    }
+
+    @Override
+    public org.bukkit.entity.Interaction.PreviousInteraction getLastAttack() {
+        java.util.UUID p = EntityStates.read(furnaceHandle(), S, DisplayState::interactionLastAttackPlayer, null, "Interaction#getLastAttack");
+        if (p == null) return null;
+        return new CraftPreviousInteraction(p, EntityStates.read(furnaceHandle(), S, DisplayState::interactionLastAttackTime, 0L, "Interaction#getLastAttack"));
+    }
+
+    @Override
+    public org.bukkit.entity.Interaction.PreviousInteraction getLastInteraction() {
+        java.util.UUID p = EntityStates.read(furnaceHandle(), S, DisplayState::interactionLastInteractionPlayer, null, "Interaction#getLastInteraction");
+        if (p == null) return null;
+        return new CraftPreviousInteraction(p, EntityStates.read(furnaceHandle(), S, DisplayState::interactionLastInteractionTime, 0L, "Interaction#getLastInteraction"));
+    }
 }

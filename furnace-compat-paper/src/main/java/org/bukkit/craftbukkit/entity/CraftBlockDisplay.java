@@ -1,8 +1,26 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.entity;
 
-/** BLOCK_DISPLAY 의 감싸개(Paper CraftBlockDisplay 이름·상위). */
+import com.google.common.base.Preconditions;
+import org.domi.furnace.api.entity.DisplayState;
+import org.domi.furnace.compat.paper.EntityStates;
+
+/** BLOCK_DISPLAY 의 감싸개(Paper CraftBlockDisplay). */
 public class CraftBlockDisplay extends org.bukkit.craftbukkit.entity.CraftDisplay implements org.bukkit.entity.BlockDisplay {
 
     public CraftBlockDisplay(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    @Override
+    public String toString() { return "CraftBlockDisplay"; }
+
+    @Override
+    public org.bukkit.block.data.BlockData getBlock() {
+        return org.domi.furnace.compat.paper.CompatBlockData.of(EntityStates.read(furnaceHandle(), S, DisplayState::blockDisplayBlock, null, "BlockDisplay#getBlock"));
+    }
+
+    @Override
+    public void setBlock(org.bukkit.block.data.BlockData block) {
+        Preconditions.checkArgument(block != null, "Block cannot be null");
+        org.domi.furnace.api.world.BlockData d = ((org.domi.furnace.compat.paper.CompatBlockData) block).furnace();
+        EntityStates.write(furnaceHandle(), S, s -> s.setBlockDisplayBlock(d), "BlockDisplay#setBlock");
+    }
 }

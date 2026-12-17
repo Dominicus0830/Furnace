@@ -47,6 +47,10 @@ public class Interaction extends Entity {
         setDimensions((Float) entityData.get(DATA_WIDTH), h, h * 0.85F);
     }
 
+    public float width() { return (Float) entityData.get(DATA_WIDTH); }
+
+    public float height() { return (Float) entityData.get(DATA_HEIGHT); }
+
     public void setWidth(float w) { entityData.set(DATA_WIDTH, w); }
 
     public void setHeight(float h) { entityData.set(DATA_HEIGHT, h); }

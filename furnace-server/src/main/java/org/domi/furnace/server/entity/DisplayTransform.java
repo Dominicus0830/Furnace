@@ -93,7 +93,7 @@ public final class DisplayTransform {
     // ---------------------------------------------------------------- 행렬 → 이동·회전·크기·회전
 
     /** m: 행 우선 16개(JOML setRowColumn(i>>2, i&3)). */
-    static Decomposed fromMatrix(float[] m) {
+    public static Decomposed fromMatrix(float[] m) {
         float f = 1.0F / m[15];
         // JOML 필드 mCR 은 열 C 행 R: 행 우선 목록의 [R*4 + C].
         M3 mat = new M3(m[0], m[4], m[8], m[1], m[5], m[9], m[2], m[6], m[10]);
