@@ -48,6 +48,15 @@ public final class CraftChunk implements Chunk {
     }
 
     @Override
+    public boolean addPluginChunkTicket(org.bukkit.plugin.Plugin plugin) { return getWorld().addPluginChunkTicket(getX(), getZ(), plugin); }
+
+    @Override
+    public boolean removePluginChunkTicket(org.bukkit.plugin.Plugin plugin) { return getWorld().removePluginChunkTicket(getX(), getZ(), plugin); }
+
+    @Override
+    public java.util.Collection<org.bukkit.plugin.Plugin> getPluginChunkTickets() { return getWorld().getPluginChunkTickets(getX(), getZ()); }
+
+    @Override
     public World getWorld() { return pinned != null ? pinned : Compat.world(dimension); }
 
     @Override

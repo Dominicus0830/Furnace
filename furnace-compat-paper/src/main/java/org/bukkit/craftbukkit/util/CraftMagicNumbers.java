@@ -27,6 +27,9 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     private static Furnace f() { return Compat.furnace(); }
 
+    /** Paper: api-version 이 없는 플러그인이 옛 플러그인. */
+    public static boolean isLegacy(org.bukkit.plugin.PluginDescriptionFile pdf) { return pdf.getAPIVersion() == null; }
+
     @Override
     public org.bukkit.damage.DamageSource.Builder createDamageSourceBuilder(org.bukkit.damage.DamageType damageType) {
         return new org.bukkit.craftbukkit.damage.CraftDamageSourceBuilder(damageType);
@@ -229,6 +232,16 @@ public final class CraftMagicNumbers implements UnsafeValues {
     public String getStatisticCriteriaKey(org.bukkit.Statistic statistic) {
         if (statistic.getType() != org.bukkit.Statistic.Type.UNTYPED) return "minecraft.custom:minecraft." + statistic.getKey().getKey();
         return "minecraft.custom:minecraft." + org.domi.furnace.compat.paper.BukkitStatistics.vanillaCustomStat(statistic);
+    }
+
+    @Override
+    public org.bukkit.NamespacedKey getBiomeKey(org.bukkit.RegionAccessor accessor, int x, int y, int z) {
+        return org.domi.furnace.compat.paper.CompatBiomes.get(accessor, x, y, z);
+    }
+
+    @Override
+    public void setBiomeKey(org.bukkit.RegionAccessor accessor, int x, int y, int z, org.bukkit.NamespacedKey biomeKey) {
+        org.domi.furnace.compat.paper.CompatBiomes.set(accessor, x, y, z, biomeKey);
     }
 
     // ---- 번역 키·빈 스택·수리 재료(Paper CraftMagicNumbers 그대로)

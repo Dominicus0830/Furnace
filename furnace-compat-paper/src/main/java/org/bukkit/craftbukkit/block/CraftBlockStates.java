@@ -24,4 +24,34 @@ public final class CraftBlockStates {
 
     /** Paper: 그 블록의 사본(getState 와 같다). */
     public static org.bukkit.block.BlockState getBlockState(org.bukkit.block.Block block) { return block.getState(); }
+
+    /** Paper: 놓이지 않은 상태 + 블록 엔티티 NBT(없으면 null). 블록 엔티티가 있는 종류면 NBT 를 사본에 싣는다. */
+    public static org.bukkit.block.BlockState getBlockState(net.minecraft.core.RegistryAccess registry, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state, net.minecraft.nbt.CompoundTag tag) {
+        java.util.Objects.requireNonNull(pos, "blockPosition is null");
+        java.util.Objects.requireNonNull(state, "blockData is null");
+        org.bukkit.block.BlockState out = org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state).createBlockState();
+        if (tag != null && out instanceof CraftBlockEntityState e) e.furnaceLoadNbt((org.domi.furnace.api.nbt.NbtCompound) net.minecraft.nbt.NbtBridge.toFurnace(tag));
+        return out;
+    }
+
+    public static org.bukkit.block.BlockState getBlockState(net.minecraft.world.level.LevelReader world, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state, net.minecraft.nbt.CompoundTag tag) {
+        return getBlockState(world.registryAccess(), pos, state, tag);
+    }
+
+    public static org.bukkit.block.BlockState getBlockState(net.minecraft.world.level.block.state.BlockState state, net.minecraft.nbt.CompoundTag tag) {
+        return getBlockState((net.minecraft.core.RegistryAccess) net.minecraft.core.RegistryAccess.SERVER, net.minecraft.core.BlockPos.ZERO, state, tag);
+    }
+
+    public static org.bukkit.block.BlockState getBlockState(net.minecraft.core.RegistryAccess registry, net.minecraft.core.BlockPos pos, org.bukkit.Material material, net.minecraft.nbt.CompoundTag tag) {
+        java.util.Objects.requireNonNull(material, "material is null");
+        return getBlockState(registry, pos, ((org.bukkit.craftbukkit.block.data.CraftBlockData) org.bukkit.craftbukkit.block.data.CraftBlockData.newData(material, null)).getState(), tag);
+    }
+
+    public static org.bukkit.block.BlockState getBlockState(net.minecraft.world.level.LevelReader world, net.minecraft.core.BlockPos pos, org.bukkit.Material material, net.minecraft.nbt.CompoundTag tag) {
+        return getBlockState(world.registryAccess(), pos, material, tag);
+    }
+
+    public static org.bukkit.block.BlockState getBlockState(net.minecraft.core.BlockPos pos, org.bukkit.Material material, net.minecraft.nbt.CompoundTag tag) {
+        return getBlockState((net.minecraft.core.RegistryAccess) net.minecraft.core.RegistryAccess.SERVER, pos, material, tag);
+    }
 }

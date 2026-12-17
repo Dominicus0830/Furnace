@@ -19,4 +19,13 @@ public interface TNTPrimed extends Explosive {
 
     @NotNull
     org.bukkit.block.data.BlockData getBlockData();
+
+    /**
+     * 이 TNT 가 만들어진 자리.
+     * @deprecated {@link Entity#getOrigin()} 로 바뀌었다.
+     */
+    @Deprecated
+    default org.bukkit.Location getSourceLoc() {
+        return this.getOrigin();
+    }
 }

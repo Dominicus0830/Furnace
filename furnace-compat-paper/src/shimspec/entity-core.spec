@@ -191,6 +191,7 @@ ref net.minecraft.world.entity.EntityDimensions
   scalable
   withEyeHeight
   withAttachments
+  scale(FF)Lnet/minecraft/world/entity/EntityDimensions;
 ref net.minecraft.world.entity.EntityAttachments
   builder
 ref net.minecraft.world.entity.EntityAttachments$Builder

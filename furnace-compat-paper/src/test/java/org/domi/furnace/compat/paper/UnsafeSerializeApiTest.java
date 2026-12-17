@@ -83,4 +83,17 @@ class UnsafeSerializeApiTest {
         // 1.20.1(3465) 의 grass 는 1.20.3 부터 short_grass 다(Paper 는 데이터 픽서로 올린다)
         assertEquals(Material.SHORT_GRASS, Bukkit.getUnsafe().getMaterial("GRASS", 3465));
     }
+
+    @Test
+    void biomeKeyReadsAndWritesByKeyAndRejectsUnknownKeys() {
+        server.onRegion(at, () -> {
+            var u = Bukkit.getUnsafe();
+            u.setBiomeKey(world, at.x(), at.y(), at.z(), org.bukkit.NamespacedKey.minecraft("desert"));
+            assertEquals(org.bukkit.NamespacedKey.minecraft("desert"), u.getBiomeKey(world, at.x(), at.y(), at.z()));
+            IllegalStateException e = assertThrows(IllegalStateException.class,
+                    () -> u.setBiomeKey(world, at.x(), at.y(), at.z(), new org.bukkit.NamespacedKey("nope", "nothing")));
+            assertEquals("Missing key in ResourceKey[minecraft:root / minecraft:worldgen/biome]: ResourceKey[minecraft:worldgen/biome / nope:nothing]", e.getMessage());
+            return null;
+        });
+    }
 }

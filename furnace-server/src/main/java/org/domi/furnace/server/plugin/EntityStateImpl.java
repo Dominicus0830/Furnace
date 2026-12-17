@@ -345,6 +345,12 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     public void setTicksFrozen(int ticks) { if (writable()) e.setTicksFrozen(ticks); }
 
     @Override
+    public double[] spawnOrigin() { check(); return e.spawnOrigin(); }
+
+    @Override
+    public String spawnOriginDimension() { check(); return e.spawnOriginDimension(); }
+
+    @Override
     public boolean freezeLocked() { check(); return e.freezeLocked; }
 
     @Override

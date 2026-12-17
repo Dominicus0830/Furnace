@@ -184,6 +184,17 @@ class LivingEntity {
         else furnaceEditOf(what, op);
     }
 
+    // ------------------------------------------------------------------ Paper drops(죽음 전리품 가로채기 목록)
+
+    /** Paper {@code LivingEntity.drops}: dropAllDeathLoot 가 모으는 임시 목록(서버와 무관한 Paper 쪽 상태라 엔티티마다 제 목록을 쥔다). */
+    private volatile java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity> furnaceDrops = new java.util.ArrayList<>();
+
+    /** 호환 모듈 전용({@code drops} 필드 읽기): 이 엔티티의 같은 목록 객체. */
+    public java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity> furnaceDropsField() { return furnaceDrops; }
+
+    /** 호환 모듈 전용({@code drops} 필드 쓰기): 목록 통째 바꾸기. */
+    public void furnaceSetDropsField(java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity> value) { furnaceDrops = value; }
+
     // ------------------------------------------------------------------ 두뇌(2026-12-05)
 
     private volatile net.minecraft.world.entity.ai.Brain<?> furnaceBrain;

@@ -39,6 +39,7 @@ public final class NmsTickets {
         final int level;
         final Object value;
         final FurnacePlugin owner;
+        ChunkPos pos;   // 걸린 청크(월드 단위 조회용)
         final List<ChunkTicket> held = new ArrayList<>(2);   // LOCK 안에서만 만진다
         volatile long expiresAt;
 
@@ -75,6 +76,11 @@ public final class NmsTickets {
             NmsCaller.warnOnce("nms-ticket-owner", "compat.nms-ticket-owner-missing");
             return;
         }
+        addFor(level, type, pos, ticketLevel, value, owner);
+    }
+
+    /** 주인을 아는 걸기(Bukkit {@code World#addPluginChunkTicket} 등). 새로 걸렸으면 true, 이미 같은 티켓이 살아 있으면(만료만 미룸) false. */
+    public static <T> boolean addFor(ServerLevel level, TicketType<T> type, ChunkPos pos, int ticketLevel, T value, FurnacePlugin owner) {
         long now = Furnace.server().currentTick();
         String k = key(level, pos);
         var world = level.getWorld().furnaceHandle();
@@ -82,6 +88,7 @@ public final class NmsTickets {
         int loadRadius = 33 - ticketLevel;
         int tickRadius = 31 - ticketLevel;
         Entry fresh = new Entry(type, ticketLevel, value, owner);
+        fresh.pos = pos;
         fresh.expiresAt = type.timeout() > 0 ? now + type.timeout() : Long.MAX_VALUE;
         synchronized (LOCK) {
             List<Entry> list = BY_CHUNK.computeIfAbsent(k, x -> new ArrayList<>());
@@ -90,7 +97,7 @@ public final class NmsTickets {
                 if (!same(e, type, ticketLevel, value)) continue;
                 if (e.alive()) {
                     if (type.timeout() > 0) e.expiresAt = now + type.timeout();
-                    return;
+                    return false;
                 }
                 it.remove();   // 주인이 꺼지며 풀린 티켓의 낡은 항목 — 새로 건다
                 break;
@@ -102,11 +109,67 @@ public final class NmsTickets {
                 release(fresh);
                 if (list.isEmpty()) BY_CHUNK.remove(k);
                 LoggerFactory.getLogger("Furnace").warn(CompatLang.t("compat.nms-ticket-add-failed", type, pos.x, pos.z, ticketLevel, ex.toString()));
-                return;
+                return false;
             }
             list.add(fresh);
         }
         if (type.timeout() > 0) scheduleExpiry(level, pos, fresh, type.timeout());
+        return true;
+    }
+
+    /** 그 청크에 살아 있는 {@code type} 티켓의 값들(ChunkHolderManager#getPluginChunkTickets 의 바탕). */
+    @SuppressWarnings("unchecked")
+    public static <T> List<T> valuesAt(ServerLevel level, TicketType<T> type, ChunkPos pos) {
+        List<T> out = new ArrayList<>();
+        synchronized (LOCK) {
+            List<Entry> list = BY_CHUNK.get(key(level, pos));
+            if (list != null) for (Entry e : list) if (e.type == type && e.alive()) out.add((T) e.value);
+        }
+        return out;
+    }
+
+    /** 이 월드에서 살아 있는 {@code type} 티켓을 (값 → 청크 위치들)로. */
+    @SuppressWarnings("unchecked")
+    public static <T> java.util.Map<T, List<ChunkPos>> valuesIn(ServerLevel level, TicketType<T> type) {
+        java.util.Map<T, List<ChunkPos>> out = new java.util.LinkedHashMap<>();
+        String prefix = level.getWorld().getName() + "|";
+        synchronized (LOCK) {
+            for (var en : BY_CHUNK.entrySet()) {
+                if (!en.getKey().startsWith(prefix)) continue;
+                for (Entry e : en.getValue()) if (e.type == type && e.alive()) out.computeIfAbsent((T) e.value, v -> new ArrayList<>()).add(e.pos);
+            }
+        }
+        return out;
+    }
+
+    /** 바닐라 removeTicket 의 결과를 돌려주는 형(DistanceManager#removeRegionTicketAtDistance): 푼 티켓이 있었으면 true. */
+    public static <T> boolean removeFor(ServerLevel level, TicketType<T> type, ChunkPos pos, int ticketLevel, T value) {
+        boolean had = false;
+        synchronized (LOCK) {
+            List<Entry> list = BY_CHUNK.get(key(level, pos));
+            if (list != null) for (Entry e : list) if (same(e, type, ticketLevel, value)) { had = true; break; }
+        }
+        remove(level, type, pos, ticketLevel, value);
+        return had;
+    }
+
+    /** 이 월드에서 {@code type}·수준·값이 같은 티켓을 모두 푼다(DistanceManager#removeAllTicketsFor). */
+    public static <T> void removeAllFor(ServerLevel level, TicketType<T> type, int ticketLevel, T value) {
+        List<Entry> gone = new ArrayList<>();
+        String prefix = level.getWorld().getName() + "|";
+        synchronized (LOCK) {
+            for (var it = BY_CHUNK.entrySet().iterator(); it.hasNext(); ) {
+                var en = it.next();
+                if (!en.getKey().startsWith(prefix)) continue;
+                en.getValue().removeIf(e -> {
+                    if (!same(e, type, ticketLevel, value)) return false;
+                    gone.add(e);
+                    return true;
+                });
+                if (en.getValue().isEmpty()) it.remove();
+            }
+        }
+        for (Entry e : gone) release(e);
     }
 
     /** 바닐라 removeTicket: 같은 (종류, 수준, 값) 티켓을 푼다. 없으면 아무 일도 없다. */
@@ -173,6 +236,11 @@ public final class NmsTickets {
             }
             if (removed) release(e);
         }, Math.max(1, delay));
+    }
+
+    /** 스택에서 가장 가까운 Bukkit 플러그인 어댑터(없으면 null) — 로거가 필요한 호출용. */
+    public static org.domi.furnace.compat.paper.BukkitPluginAdapter callerAdapter() {
+        return (org.domi.furnace.compat.paper.BukkitPluginAdapter) callerPlugin();
     }
 
     /** 스택에서 가장 가까운 Bukkit 플러그인(없으면 null). */

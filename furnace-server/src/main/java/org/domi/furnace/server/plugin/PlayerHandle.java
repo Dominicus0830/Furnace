@@ -758,6 +758,33 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override public boolean textFilteringEnabled() { return p.isTextFilteringEnabled(); }
 
     @Override
+    public void applyClientInformation(String locale, int viewDistance, int chatVisibility, boolean chatColors, int skinParts, int mainHand,
+                                       boolean textFiltering, boolean allowsListing) {
+        if (chatVisibility < 0 || chatVisibility > 2) throw new IllegalArgumentException("chat visibility " + chatVisibility);
+        if (mainHand < 0 || mainHand > 1) throw new IllegalArgumentException("main hand " + mainHand);
+        try {
+            onOwner(() -> {
+                int clamped = Math.max(org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, Math.min(org.domi.furnace.server.config.Config.MAX_VIEW_DISTANCE, viewDistance));
+                p.locale(locale);
+                p.clientViewDistance(clamped);
+                p.viewDistance(Math.max(org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, Math.min(core().viewDistance(), clamped)));
+                p.chat().visibility(chatVisibility);
+                p.clientOptions(skinParts, mainHand);
+                p.allowsListing(allowsListing);
+                p.clientInfoRaw(viewDistance, chatColors, textFiltering);
+                return null;
+            }).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("client information update timed out", e);
+        }
+    }
+
+    @Override
     public java.net.InetSocketAddress haProxyAddress() {
         return p.haProxyAddress() instanceof java.net.InetSocketAddress a ? a : null;
     }
@@ -1420,6 +1447,39 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         return f;
     }
 
+    @Override public boolean recipeBookOpen(int type) { return type >= 0 && type < org.domi.furnace.server.recipe.RecipeBook.TYPES && p.recipeBook().isOpen(type); }
+    @Override public boolean recipeBookFiltering(int type) { return type >= 0 && type < org.domi.furnace.server.recipe.RecipeBook.TYPES && p.recipeBook().isFiltering(type); }
+    @Override public void setRecipeBookSetting(int type, boolean open, boolean filtering) { p.recipeBook().setBookSetting(type, open, filtering); }
+
+    @Override
+    public boolean recipeWillHighlight(String key) {
+        var id = org.domi.furnace.server.data.ResourceId.tryParse(key);
+        return id != null && p.recipeBook().willHighlight(id);
+    }
+
+    @Override
+    public java.util.Set<String> recipeHighlights() {
+        var out = new java.util.LinkedHashSet<String>();
+        for (var id : p.recipeBook().highlighted()) out.add(id.toString());
+        return out;
+    }
+
+    @Override
+    public void addRecipeHighlight(String key) {
+        var id = org.domi.furnace.server.data.ResourceId.tryParse(key);
+        if (id != null) p.recipeBook().addHighlight(id);
+    }
+
+    @Override
+    public void removeRecipeHighlight(String key) {
+        var id = org.domi.furnace.server.data.ResourceId.tryParse(key);
+        if (id != null) p.recipeBook().removeHighlight(id);
+    }
+
+    @Override public org.domi.furnace.api.nbt.NbtCompound recipeBookNbt() { return ApiNbt.toApi(p.recipeBook().save()); }
+
+    @Override public void loadRecipeBookNbt(org.domi.furnace.api.nbt.NbtCompound tag) { p.recipeBook().merge(ApiNbt.toServer(tag), host.core().recipes()); }
+
     @Override
     public java.util.concurrent.CompletableFuture<Integer> undiscoverRecipes(java.util.Collection<String> keys) {
         if (p.isDisconnected()) return RegionFuture.wrap(java.util.concurrent.CompletableFuture.completedFuture(0));
@@ -1566,6 +1626,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public void setTicksFrozen(int ticks) { p.vitals().setTicksFrozen(ticks); }
+
+    @Override
+    public double[] spawnOrigin() { return p.vitals().spawnOrigin(); }
+
+    @Override
+    public String spawnOriginDimension() { return p.vitals().spawnOriginDimension(); }
 
     @Override
     public boolean freezeLocked() { return p.vitals().freezeLocked(); }

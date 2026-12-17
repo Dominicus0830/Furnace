@@ -18,3 +18,39 @@ ref net.minecraft.advancements.DisplayInfo
 
 # 바닐라 명령 감싸개 생성자가 받는 형식(몸통은 안 부른다)
 ref net.minecraft.commands.Commands
+
+# CrashReport 손 몸통(Paper CrashReport 바이트코드)이 부르는 형식. 새 SystemReport 는 지연 생성(얇은 껍데기 시험에서 던지지 않게)
+ref net.minecraft.CrashReportCategory
+  <init>(Ljava/lang/String;)V
+  fillInStackTrace(I)I
+  validateStackTrace(Ljava/lang/StackTraceElement;Ljava/lang/StackTraceElement;)Z
+  getStacktrace()[Ljava/lang/StackTraceElement;
+  getDetails(Ljava/lang/StringBuilder;)V
+  setDetail(Ljava/lang/String;Ljava/lang/Object;)Lnet/minecraft/CrashReportCategory;
+ref net.minecraft.SystemReport
+  <init>()V
+  setDetail(Ljava/lang/String;Ljava/util/function/Supplier;)V
+  appendToCrashReportString(Ljava/lang/StringBuilder;)V
+ref net.minecraft.ReportType
+  CRASH
+  appendHeader(Ljava/lang/StringBuilder;Ljava/util/List;)V
+
+# ServerPlayer.textFilter: 채팅 필터가 없는 서버의 값(DUMMY)
+ref net.minecraft.server.network.TextFilter
+  join
+  leave
+
+# RCON 발신자(CraftRemoteConsoleCommandSender 생성자·getListener 가 받는 형식)
+ref net.minecraft.server.rcon.RconConsoleSource
+  sendSystemMessage
+
+# CraftRecipe.getCategory 가 이름으로 옮기는 레시피 책 갈래
+ref net.minecraft.world.item.crafting.CraftingBookCategory
+  BUILDING
+  REDSTONE
+  EQUIPMENT
+  MISC
+ref net.minecraft.world.item.crafting.CookingBookCategory
+  FOOD
+  BLOCKS
+  MISC

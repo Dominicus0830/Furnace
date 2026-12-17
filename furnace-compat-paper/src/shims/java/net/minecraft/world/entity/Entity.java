@@ -531,6 +531,9 @@ class Entity {
         return f().isValid();
     }
 
+    /** 호환 모듈 전용(Paper {@code Entity.dimensions} 필드): 지금 몸 크기 {너비, 키, 눈높이}(서버 값 또는 월드 밖 재생 값). */
+    public float[] furnaceDimsField() { return furnaceDims("Entity#dimensions"); }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedSensing}): 서버 몹의 시야 확인 하나(틱마다 비우는 캐시 포함). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public boolean furnaceSightEdit(String what, java.util.UUID target) {
         return (Boolean) furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSight(target));
