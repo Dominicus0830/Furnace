@@ -203,6 +203,12 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("LivingEntity#swingingArm", "the swinging arm follows the swing and cannot be assigned - use swing(hand)");
     }
 
+    /** Paper {@code LivingEntity.drops}: 죽음 전리품을 가로채 모으는 목록. 엔티티마다 같은 목록 객체(서버와 무관한 Paper 쪽 상태). */
+    public static java.util.ArrayList drops(net.minecraft.world.entity.LivingEntity self) { return self.furnaceDropsField(); }
+
+    /** {@code drops} 쓰기: 목록 통째 바꾸기. */
+    public static void drops(net.minecraft.world.entity.LivingEntity self, java.util.ArrayList value) { self.furnaceSetDropsField(value); }
+
     /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
     public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
 
