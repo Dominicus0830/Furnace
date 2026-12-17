@@ -91,7 +91,9 @@ class UnsafeSerializeApiTest {
             // 읽기는 바이옴 관리자가 흔든 값이라(Paper 도 같다) 둘레 칸을 모두 바꿔 흔들려도 같은 바이옴이 되게 한다
             for (int dx = -8; dx <= 8; dx += 4) for (int dy = -8; dy <= 8; dy += 4) for (int dz = -8; dz <= 8; dz += 4)
                 u.setBiomeKey(world, at.x() + dx, at.y() + dy, at.z() + dz, org.bukkit.NamespacedKey.minecraft("desert"));
-            assertEquals(org.bukkit.NamespacedKey.minecraft("desert"), u.getBiomeKey(world, at.x(), at.y(), at.z()));
+            // 쓴 값은 그 칸에 그대로 남고, 읽는 값은 흔든 바이옴(getComputedBiome)과 같다 — 흔들림이 이웃 청크로 넘어가도 안 흔들리는 검사
+            assertEquals(org.bukkit.block.Biome.DESERT, world.getBiome(at.x(), at.y(), at.z()));
+            assertEquals(world.getComputedBiome(at.x(), at.y(), at.z()).getKey(), u.getBiomeKey(world, at.x(), at.y(), at.z()));
             IllegalStateException e = assertThrows(IllegalStateException.class,
                     () -> u.setBiomeKey(world, at.x(), at.y(), at.z(), new org.bukkit.NamespacedKey("nope", "nothing")));
             assertEquals("Missing key in ResourceKey[minecraft:root / minecraft:worldgen/biome]: ResourceKey[minecraft:worldgen/biome / nope:nothing]", e.getMessage());
