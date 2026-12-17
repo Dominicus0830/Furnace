@@ -12,6 +12,7 @@ public class CraftWither extends org.bukkit.craftbukkit.entity.CraftMonster impl
     }
 
     /** Paper Boss#getBossBar(위더): 위더의 보스바 — 이름·색·깃발·보는 사람을 바꾸면 그 위더 막대가 바뀐다. */
+    @Override
     public org.bukkit.boss.BossBar getBossBar() { return bossBar; }
 
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;

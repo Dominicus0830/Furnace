@@ -67,6 +67,9 @@ public interface EnderDragon extends ComplexLivingEntity, Boss, Mob, Enemy {
 
     void setPhase(@NotNull Phase phase);
 
+    /** Paper: 이 드래곤이 속한 드래곤 전투(전투의 드래곤이 아니면 null). */
+    @Nullable org.bukkit.boss.DragonBattle getDragonBattle();
+
     int getDeathAnimationTicks();
 
     @NotNull Location getPodium();

@@ -15,6 +15,19 @@ public class CraftEnderDragon extends org.bukkit.craftbukkit.entity.CraftMob imp
         org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), M, s -> s.setDragonPhase(id), "EnderDragon#setPhase");
     }
 
+    /** Paper: 이 드래곤이 그 월드 전투의 드래곤일 때만(바닐라 EnderDragon.dragonFight). */
+    @Override
+    public org.bukkit.boss.DragonBattle getDragonBattle() {
+        boolean fight = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::dragonHasFight, false, "EnderDragon#getDragonBattle");
+        return fight ? new org.bukkit.craftbukkit.boss.CraftDragonBattle(((org.bukkit.craftbukkit.CraftWorld) getWorld()).furnaceHandle().dimension()) : null;
+    }
+
+    @Override
+    public org.bukkit.boss.BossBar getBossBar() {
+        org.bukkit.boss.DragonBattle battle = getDragonBattle();
+        return battle != null ? battle.getBossBar() : null;
+    }
+
     @Override public int getDeathAnimationTicks() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::dragonDeathTicks, 0, "EnderDragon#getDeathAnimationTicks"); }
 
     @Override

@@ -2933,6 +2933,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public int dragonDeathTicks() { check(); var x = asEnderDragon(); return x.dragonDeathTime; }
 
+        @Override public boolean dragonHasFight() { check(); return asEnderDragon().getDragonFight() != null; }
+
         @Override public org.domi.furnace.api.world.BlockPos dragonPodium() { check(); var x = asEnderDragon(); return new org.domi.furnace.api.world.BlockPos(x.getPodium().x(), x.getPodium().y(), x.getPodium().z()); }
 
         @Override public void setDragonPodium(org.domi.furnace.api.world.BlockPos pos) { if (writable()) { var x = asEnderDragon(); x.setPodium(pos == null ? null : new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z())); } }

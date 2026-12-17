@@ -881,6 +881,9 @@ public interface MobState extends LivingEntityState {
 
     default int dragonDeathTicks() { throw new UnsupportedOperationException("dragonDeathTicks"); }
 
+    /** 이 드래곤이 그 월드 드래곤 전투의 드래곤인지(바닐라 EnderDragon.getDragonFight() != null). */
+    default boolean dragonHasFight() { throw new UnsupportedOperationException("dragonHasFight"); }
+
     default org.domi.furnace.api.world.BlockPos dragonPodium() { throw new UnsupportedOperationException("dragonPodium"); }
 
     default void setDragonPodium(org.domi.furnace.api.world.BlockPos pos) { throw new UnsupportedOperationException("setDragonPodium"); }

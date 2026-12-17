@@ -1270,6 +1270,32 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public boolean hasDragonFight() { return world.dragonFight() != null; }
+
+    /** 전투는 엔드 (0,0) 청크 주인 region 이 돌린다(World.tickDragonFight). */
+    @Override
+    public boolean editDragonFightNow(java.util.function.Consumer<org.domi.furnace.api.world.DragonFightAccess> edit) {
+        java.util.Objects.requireNonNull(edit, "edit");
+        ownedRegion(new BlockPos(0, 0, 0), "editDragonFightNow");
+        var f = world.dragonFight();
+        if (f == null) return false;
+        edit.accept(new DragonFightAccessImpl(f));
+        return true;
+    }
+
+    @Override
+    public CompletableFuture<Boolean> editDragonFight(java.util.function.Consumer<org.domi.furnace.api.world.DragonFightAccess> edit) {
+        java.util.Objects.requireNonNull(edit, "edit");
+        CompletableFuture<Boolean> f = world.submitAtOwnedChunk(new ChunkPos(0, 0), r -> {
+            var fight = world.dragonFight();
+            if (fight == null) return false;
+            edit.accept(new DragonFightAccessImpl(fight));
+            return true;
+        });
+        return RegionFuture.wrap(f != null ? f : CompletableFuture.completedFuture(false));
+    }
+
+    @Override
     public CompletableFuture<Boolean> editRaid(BlockPos center, int id, java.util.function.Consumer<org.domi.furnace.api.world.RaidAccess> edit) {
         java.util.Objects.requireNonNull(edit, "edit");
         CompletableFuture<Boolean> hinted = onBlock(center, (r, p) -> {

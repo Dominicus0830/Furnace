@@ -547,6 +547,19 @@ public interface World {
      */
     default Optional<NbtCompound> blockEntityNbtNow(BlockPos pos) { throw new UnsupportedOperationException("blockEntityNbtNow"); }
 
+    /** 이 월드에 드래곤 전투가 있는지(엔드, 전투 데이터가 실렸고 중앙 주인이 만들었을 때). */
+    default boolean hasDragonFight() { throw new UnsupportedOperationException("hasDragonFight"); }
+
+    /**
+     * 드래곤 전투를 소유 스레드(엔드 (0,0) 청크 주인 region)에서 연다. 전투가 없으면 false. 그 스레드가 아니면 ThreadOwnershipException.
+     */
+    default boolean editDragonFightNow(java.util.function.Consumer<DragonFightAccess> edit) { throw new UnsupportedOperationException("editDragonFightNow"); }
+
+    /** {@link #editDragonFightNow} 를 그 스레드로 예약한다. 전투가 없으면 false 로 끝난다. */
+    default CompletableFuture<Boolean> editDragonFight(java.util.function.Consumer<DragonFightAccess> edit) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("editDragonFight"));
+    }
+
     /**
      * 소유 스레드에서 블록 엔티티 NBT 를 통째로 싣는다(/data 쓰기와 같은 길로 loadWithComponents, setChanged, 클라이언트 갱신 순서이며, 위치 키는 그 칸으로 맞춘다).
      * 블록 엔티티가 없거나 로드되지 않았으면 false. 그 칸을 가진 region 스레드에서만(아니면 ThreadOwnershipException).

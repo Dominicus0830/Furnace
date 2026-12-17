@@ -514,6 +514,11 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
+    public org.bukkit.boss.DragonBattle getEnderDragonBattle() {
+        return handle.hasDragonFight() ? new org.bukkit.craftbukkit.boss.CraftDragonBattle(handle.dimension()) : null;
+    }
+
+    @Override
     public org.bukkit.Raid getRaid(int id) {
         for (var info : awaitRaids(handle.allRaids())) if (info.id() == id) return new CraftRaid(info);
         return null;

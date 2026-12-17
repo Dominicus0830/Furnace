@@ -217,6 +217,9 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** Get a raid with the specific id from {@link Raid#getId} from this world. */
     @org.jetbrains.annotations.Nullable Raid getRaid(int id);
 
+    /** Paper: 이 월드의 드래곤 전투(엔드가 아니거나 없으면 null). */
+    @org.jetbrains.annotations.Nullable org.bukkit.boss.DragonBattle getEnderDragonBattle();
+
     /** Gets all raids that are going on over this world. */
     @org.jetbrains.annotations.NotNull java.util.List<Raid> getRaids();
     double getCoordinateScale();

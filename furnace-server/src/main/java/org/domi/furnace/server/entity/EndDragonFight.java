@@ -15,7 +15,6 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
-import org.domi.furnace.server.net.protocol.play.BossEvent;
 import org.domi.furnace.server.world.gen.carver.LegacyRandom;
 import org.domi.furnace.server.world.gen.feature.EndSpikeFeature;
 
@@ -33,11 +32,9 @@ public final class EndDragonFight {
     private java.util.function.Consumer<Boolean> ticketHook;
     private final Pos origin;
     private final List<Integer> gateways = new ArrayList<>();
-    private final UUID barId = UUID.randomUUID();
-    private final Set<Player> barPlayers = new HashSet<>();
-    private boolean barVisible = true;
-    private float barProgress = 1.0F;
-    private Text barName = Text.translatable("entity.minecraft.ender_dragon");
+    /** dragonEvent: 분홍·통짜 막대, 보스 음악·안개(바닐라 DEFAULT_BOSS_EVENT_NAME). */
+    private final org.domi.furnace.server.bossbar.ServerBossEvent dragonEvent = new org.domi.furnace.server.bossbar.ServerBossEvent(
+            Text.translatable("entity.minecraft.ender_dragon"), BAR_PINK, BAR_PROGRESS);
     private int ticksSinceDragonSeen, crystalsAlive, ticksSinceCrystalsScanned;
     /** 바닐라 초기값 21: 첫 틱에 바로 플레이어를 훑는다. */
     private int ticksSinceLastPlayerScan = 21;
@@ -53,6 +50,7 @@ public final class EndDragonFight {
     public EndDragonFight(ChunkLevel level, long seed, Pos origin) {
         this.level = level;
         this.origin = origin;
+        dragonEvent.setFlags(FLAG_MUSIC | FLAG_FOG);   // setPlayBossMusic(true).setCreateWorldFog(true)
         for (int i = 0; i < 20; i++) gateways.add(i);
         // Util.shuffle(gateways, RandomSource.create(seed))
         LegacyRandom r = new LegacyRandom(seed);
@@ -85,11 +83,13 @@ public final class EndDragonFight {
 
     public List<Integer> gateways() { return gateways; }
 
-    public float barProgress() { return barProgress; }
+    public org.domi.furnace.server.bossbar.ServerBossEvent dragonEvent() { return dragonEvent; }
 
-    public boolean barVisible() { return barVisible; }
+    public float barProgress() { return dragonEvent.progress(); }
 
-    public Set<Player> barPlayers() { return barPlayers; }
+    public boolean barVisible() { return dragonEvent.isVisible(); }
+
+    public Set<Player> barPlayers() { return dragonEvent.players(); }
 
     // ------------------------------------------------------------------ 틱
 
@@ -108,8 +108,8 @@ public final class EndDragonFight {
             updatePlayers();
             ticksSinceLastPlayerScan = 0;
         }
-        if (ticketHook != null) ticketHook.accept(!barPlayers.isEmpty());   // addRegionTicket / removeRegionTicket(DRAGON)
-        if (barPlayers.isEmpty()) return;
+        if (ticketHook != null) ticketHook.accept(!dragonEvent.players().isEmpty());   // addRegionTicket / removeRegionTicket(DRAGON)
+        if (dragonEvent.players().isEmpty()) return;
         // 의도한 차이: 바닐라는 받침대 높이를 볼 때 청크를 동기로 불러오지만 region 스레드에선 못 하므로,
         // 받침대 청크가 없으면 상태 훑기·부활·드래곤 찾기를 이 틱엔 건너뛰고 다음 틱에 다시 본다.
         boolean loaded = isArenaLoaded() && podiumChunksLoaded();
@@ -152,7 +152,7 @@ public final class EndDragonFight {
         return out;
     }
 
-    private Entity entityByUuid(UUID id) {
+    public Entity entityByUuid(UUID id) {
         if (id == null) return null;
         for (Entity e : level.entities().tickSnapshot()) if (id.equals(e.uuid()) && !e.isRemoved()) return e;
         return null;
@@ -209,39 +209,20 @@ public final class EndDragonFight {
             double dx = p.x() - cx, dy = p.y() - cy, dz = p.z() - cz;
             if (p.isAlive() && !p.isDisconnected() && dx * dx + dy * dy + dz * dz <= 192.0 * 192.0) now.add(p);
         });
-        for (Player p : now) if (barPlayers.add(p) && barVisible) p.send(addPacket());
-        for (Player p : new ArrayList<>(barPlayers)) {
-            if (!now.contains(p)) {
-                barPlayers.remove(p);
-                if (barVisible) p.send(BossEvent.remove(barId));
-            }
-        }
+        for (Player p : now) dragonEvent.addPlayer(p);
+        for (Player p : new ArrayList<>(dragonEvent.players())) if (!now.contains(p)) dragonEvent.removePlayer(p);
     }
 
-    private BossEvent addPacket() { return BossEvent.add(barId, barName, barProgress, BAR_PINK, BAR_PROGRESS, FLAG_MUSIC | FLAG_FOG); }
+    private void setBarVisible(boolean v) { dragonEvent.setVisible(v); }
 
-    private void setBarVisible(boolean v) {
-        if (v == barVisible) return;
-        barVisible = v;
-        for (Player p : barPlayers) p.send(v ? addPacket() : BossEvent.remove(barId));
-    }
+    private void setBarName(Text name) { dragonEvent.setName(name); }
 
-    private void setBarName(Text name) {
-        if (name.equals(barName)) return;
-        barName = name;
-        if (barVisible) for (Player p : barPlayers) p.send(BossEvent.name(barId, name));
-    }
-
-    private void setBarProgress(float f) {
-        if (f == barProgress) return;
-        barProgress = f;
-        if (barVisible) for (Player p : barPlayers) p.send(BossEvent.progress(barId, f));
-    }
+    private void setBarProgress(float f) { dragonEvent.setProgress(f); }
 
     // ------------------------------------------------------------------ 드래곤 알림
 
     /** 지금 보스 바 이름. */
-    public Text barName() { return barName; }
+    public Text barName() { return dragonEvent.name(); }
 
     public void updateDragon(EnderDragon d) {
         if (d.uuid().equals(dragonUUID)) {
@@ -290,7 +271,7 @@ public final class EndDragonFight {
         return level.getEntities(null, top, e -> e instanceof EndCrystal);
     }
 
-    private void resetSpikeCrystals() {
+    public void resetSpikeCrystals() {
         for (EndSpikeFeature.Spike s : EndSpikeFeature.spikesForSeed(level.worldSeed())) {
             for (Entity e : crystalsOn(s)) {
                 e.setInvulnerable(false);
@@ -301,16 +282,39 @@ public final class EndDragonFight {
 
     // ------------------------------------------------------------------ 구조물
 
-    /** spawnNewGateway: 섞인 목록 끝 번호 i 로 반지름 96 원 위 (x, 75, z) 에 관문(이벤트 3000). */
+    /** spawnNewGateway: 섞인 목록 끝 번호 i 로 반지름 96 원 위 (x, 75, z) 에 관문. */
     private void spawnNewGateway() {
         if (gateways.isEmpty()) return;
         int i = gateways.remove(gateways.size() - 1);
         int x = (int) Math.floor(96.0 * Math.cos(2.0 * (-Math.PI + 0.15707963267948966 * i)));
         int z = (int) Math.floor(96.0 * Math.sin(2.0 * (-Math.PI + 0.15707963267948966 * i)));
-        Pos p = new Pos(x, 75, z);
+        spawnNewGateway(new Pos(x, 75, z));
+    }
+
+    /** spawnNewGateway(pos)(Paper 공개): 이벤트 3000 뒤 그 자리에 관문. */
+    public void spawnNewGateway(Pos p) {
         level.levelEvent(null, 3000, p, 0);
         placeGateway(p);
     }
+
+    /** Paper spawnNewGatewayIfPossible: 남은 관문이 있으면 하나 열고 참. */
+    public boolean spawnNewGatewayIfPossible() {
+        if (gateways.isEmpty()) return false;
+        spawnNewGateway();
+        return true;
+    }
+
+    /** Paper getSpikeCrystals: 기둥 10개 꼭대기 상자 안의 수정(기둥 순). */
+    public List<EndCrystal> getSpikeCrystals() {
+        List<EndCrystal> out = new ArrayList<>();
+        for (EndSpikeFeature.Spike s : EndSpikeFeature.spikesForSeed(level.worldSeed())) for (Entity e : crystalsOn(s)) out.add((EndCrystal) e);
+        return out;
+    }
+
+    public List<EndCrystal> respawnCrystals() { return respawnCrystals; }
+
+    /** Paper CraftDragonBattle#setPreviouslyKilled(필드 직접). */
+    public void setPreviouslyKilled(boolean v) { previouslyKilled = v; }
 
     /** EndGatewayFeature(출구 없음)를 살아 있는 레벨에. */
     private void placeGateway(Pos o) {
@@ -398,7 +402,7 @@ public final class EndDragonFight {
      * (2) 없으면 MOTION_BLOCKING 높이부터 최저 높이까지 내려가며 찾는다. 찾은 패턴의 (3,3,3) = 포털 층 가운데를,
      * 기억한 위치가 없을 때만 기억한다. 여기선 (1) 없이 (2) 만, 가운데 기둥 x·z 가 origin 인 경우만 본다(가정: 받침대는 origin 에 놓인다).
      */
-    private Pos findExitPortal() {
+    public Pos findExitPortal() {
         int top = level.getMotionBlockingHeight(origin.x(), origin.z());
         for (int y = top; y >= level.minBuildHeight(); y--) {
             Pos p = new Pos(origin.x(), y, origin.z());
@@ -436,13 +440,13 @@ public final class EndDragonFight {
     // ------------------------------------------------------------------ 부활
 
     /** tryRespawn: 처치된 뒤 출구 포털 네 방향 2칸(포털 층 + 1) 칸마다 수정이 있으면 부활 시작. */
-    public void tryRespawn() {
-        if (!dragonKilled || respawnStage != null) return;
+    public boolean tryRespawn() {
+        if (!dragonKilled || respawnStage != null) return false;
         Pos p = portalLocation;
         if (p == null) {
             if (findExitPortal() == null) spawnExitPortal(true);
             p = portalLocation;
-            if (p == null) return;   // 받침대 청크가 아직 없다 — 다음에 다시
+            if (p == null) return false;   // 받침대 청크가 아직 없다 — 다음에 다시
         }
         List<EndCrystal> all = new ArrayList<>();
         Pos up = new Pos(p.x(), p.y() + 1, p.z());
@@ -450,15 +454,16 @@ public final class EndDragonFight {
         for (int[] o : off) {
             double x = up.x() + o[0], y = up.y(), z = up.z() + o[1];
             List<Entity> list = level.getEntities(null, new AABB(x, y, z, x + 1, y + 1, z + 1), e -> e instanceof EndCrystal);
-            if (list.isEmpty()) return;
+            if (list.isEmpty()) return false;
             for (Entity e : list) all.add((EndCrystal) e);
         }
-        respawnDragon(all);
+        return respawnDragon(all);
     }
 
-    private void respawnDragon(List<EndCrystal> crystals) {
-        if (!dragonKilled || respawnStage != null) return;
-        if (!podiumChunksLoaded()) return;   // 청크가 없으면 치환이 헛돈다 — 부활을 시작하지 않고 다음 시도에
+    /** Paper: 공개, 시작했으면 참(CraftDragonBattle#initiateRespawn(수정 목록)). */
+    public boolean respawnDragon(List<EndCrystal> crystals) {
+        if (!dragonKilled || respawnStage != null) return false;
+        if (!podiumChunksLoaded()) return false;   // 청크가 없으면 치환이 헛돈다 — 부활을 시작하지 않고 다음 시도에
         // 바닐라: 패턴을 못 찾을 때까지 되풀이해 찾은 상자(7×7, 포털 층 -1 ~ +3)의 기반암·포털을 엔드 돌로
         int endStone = B.defaultState("minecraft:end_stone");
         // 안전 상한: 바꿔도 같은 자리가 또 잡히면(청크 없음 등으로 setBlock 무효) region 스레드가 멈추지 않게 끊는다
@@ -479,6 +484,7 @@ public final class EndDragonFight {
         respawnTime = 0;
         spawnExitPortal(false);
         respawnCrystals = crystals;
+        return true;
     }
 
     public void setRespawnStage(RespawnStage stage) {
@@ -490,7 +496,7 @@ public final class EndDragonFight {
             EnderDragon dragon = createNewDragon();
             if (dragon != null) {   // 바닐라: 보스 바를 보는 플레이어 모두에게 summoned_entity(드래곤)
                 var snap = KillCredit.lootOf(dragon);
-                for (Player p : new ArrayList<>(barPlayers)) p.triggerAdvancement(a -> a.triggerSummoned(snap));
+                for (Player p : new ArrayList<>(dragonEvent.players())) p.triggerAdvancement(a -> a.triggerSummoned(snap));
             }
         } else {
             respawnStage = stage;
