@@ -285,4 +285,19 @@ class FieldBackedPacketTest {
         roundTrip(new ClientboundServerDataPacket(Text.text("motd"), null));
         roundTrip(new ClientboundServerDataPacket(Text.text("motd"), new byte[]{9, 8}));
     }
+
+    @Test
+    void contentLinksAndReportDetails() {
+        roundTrip(new ClientboundContainerSetContentPacket(2, 7, List.of(new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3), org.domi.furnace.api.item.ItemStack.EMPTY), org.domi.furnace.api.item.ItemStack.EMPTY));
+        roundTrip(new ClientboundContainerSetContentPacket(0, 0, List.of(), org.domi.furnace.api.item.ItemStack.EMPTY));
+        var links = new ClientboundServerLinksPacket(List.of(new ClientboundServerLinksPacket.Link(ClientboundServerLinksPacket.Known.ANNOUNCEMENTS, null, "https://a"),
+                new ClientboundServerLinksPacket.Link(null, Text.text("Hi"), "https://b")));
+        roundTrip(links);
+        assertEquals("0201090968747470733a2f2f610008", ByteBufUtil.hexDump(body(links)).substring(0, 30), "GenericHandPacketTest 의 바닐라 바이트 앞부분");
+        assertThrows(IllegalArgumentException.class, () -> new ClientboundServerLinksPacket.Link(ClientboundServerLinksPacket.Known.NEWS, Text.text("x"), "u"));
+        assertThrows(IllegalArgumentException.class, () -> new ClientboundServerLinksPacket.Link(null, null, "u"));
+        assertEquals("0106706c7567696e0178", ByteBufUtil.hexDump(body(new ClientboundCustomReportDetailsPacket(java.util.Map.of("plugin", "x")))));
+        roundTrip(new ClientboundCustomReportDetailsPacket(java.util.Map.of()));
+        assertThrows(IllegalArgumentException.class, () -> body(new ClientboundCustomReportDetailsPacket(java.util.Map.of("k".repeat(129), "x"))), "키는 128자까지");
+    }
 }

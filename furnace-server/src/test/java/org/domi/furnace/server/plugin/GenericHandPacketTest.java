@@ -340,13 +340,13 @@ class GenericHandPacketTest {
 
         vanilla("0800024869050800024869010800024869", g(Clientbound.DISGUISED_CHAT, "message", hi, "chat_type",
                 s("chat_type", "minecraft:say_command", "name", hi, "target_name", Optional.of(hi))));
-        vanilla("0201090968747470733a2f2f610008000248690968747470733a2f2f62", g(Clientbound.SERVER_LINKS, "links", List.of(
+        vanilla("0201090968747470733a2f2f610008000248690968747470733a2f2f62", raw(Clientbound.SERVER_LINKS, "links", List.of(
                 s("known_type", Optional.of("ANNOUNCEMENTS"), "label", Optional.empty(), "url", "https://a"),
                 s("known_type", Optional.empty(), "label", Optional.of(hi), "url", "https://b"))));
-        assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.SERVER_LINKS, "links", List.of(
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SERVER_LINKS, "links", List.of(
                 s("known_type", Optional.of("NEWS"), "label", Optional.of(hi), "url", "https://a")))), "종류와 이름 둘 다는 안 된다");
-        vanilla("0106706c7567696e0178", g(Clientbound.CUSTOM_REPORT_DETAILS, "details", s("plugin", "x")));
-        assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.CUSTOM_REPORT_DETAILS, "details", s("k".repeat(129), "x"))), "키는 128자까지");
+        vanilla("0106706c7567696e0178", raw(Clientbound.CUSTOM_REPORT_DETAILS, "details", s("plugin", "x")));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.CUSTOM_REPORT_DETAILS, "details", s("k".repeat(129), "x"))), "키는 128자까지");
 
         var signed = g(Serverbound.CHAT_COMMAND_SIGNED, "command", "msg Steve hi", "time_stamp", 1700000000123L, "salt", -5L,
                 "argument_signatures", List.of(s("name", "message", "signature", sig)), "last_seen_messages", s("offset", 3, "acknowledged", 0xF0F01));

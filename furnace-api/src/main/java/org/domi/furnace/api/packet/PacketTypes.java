@@ -13,6 +13,9 @@ import org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket
 import org.domi.furnace.api.packet.clientbound.ClientboundSetEntityDataPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundAnimatePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundDamageEventPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundContainerSetContentPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundCustomReportDetailsPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundPlaceGhostRecipePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundLoginPacket;
@@ -168,7 +171,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> COMMAND_SUGGESTIONS = generic("command_suggestions");
         public static final PacketType<GenericPacket> COMMANDS = generic("commands");
         public static final PacketType<GenericPacket> CONTAINER_CLOSE = generic("container_close");
-        public static final PacketType<GenericPacket> CONTAINER_SET_CONTENT = generic("container_set_content");
+        public static final PacketType<ClientboundContainerSetContentPacket> CONTAINER_SET_CONTENT = fields("container_set_content", ClientboundContainerSetContentPacket.class, ClientboundContainerSetContentPacket::of);
         public static final PacketType<ClientboundContainerSetDataPacket> CONTAINER_SET_DATA = fields("container_set_data", ClientboundContainerSetDataPacket.class, ClientboundContainerSetDataPacket::of);
         public static final PacketType<ClientboundContainerSetSlotPacket> CONTAINER_SET_SLOT = fields("container_set_slot", ClientboundContainerSetSlotPacket.class, ClientboundContainerSetSlotPacket::of);
         public static final PacketType<ClientboundCookieRequestPacket> COOKIE_REQUEST = fields("cookie_request", ClientboundCookieRequestPacket.class, ClientboundCookieRequestPacket::of);
@@ -271,8 +274,8 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> UPDATE_RECIPES = generic("update_recipes");
         public static final PacketType<GenericPacket> UPDATE_TAGS = generic("update_tags");
         public static final PacketType<ClientboundProjectilePowerPacket> PROJECTILE_POWER = fields("projectile_power", ClientboundProjectilePowerPacket.class, ClientboundProjectilePowerPacket::of);
-        public static final PacketType<GenericPacket> CUSTOM_REPORT_DETAILS = generic("custom_report_details");
-        public static final PacketType<GenericPacket> SERVER_LINKS = generic("server_links");
+        public static final PacketType<ClientboundCustomReportDetailsPacket> CUSTOM_REPORT_DETAILS = fields("custom_report_details", ClientboundCustomReportDetailsPacket.class, ClientboundCustomReportDetailsPacket::of);
+        public static final PacketType<ClientboundServerLinksPacket> SERVER_LINKS = fields("server_links", ClientboundServerLinksPacket.class, ClientboundServerLinksPacket::of);
     }
 
     /** 클라이언트에서 서버로 가는 패킷. */
