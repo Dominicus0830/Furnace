@@ -76,10 +76,10 @@ class ChunkMap {
     }
 
     /**
-     * Paper: 그 엔티티를 추적하는 플레이어(자기 자신 제외)에게 패킷 — 추적 목록은 서버의 것({@code Internals#trackingPlayers}), 보내기는 접속마다
+     * Paper(공개로 넓힘): 그 엔티티를 추적하는 플레이어(자기 자신 제외)에게 패킷 — 추적 목록은 서버의 것({@code Internals#trackingPlayers}), 보내기는 접속마다
      * {@code connection.send}(패킷 라이브러리가 가로챌 수 있는 같은 길). 월드에 없는 엔티티는 Paper 처럼 추적 표에 없어 아무것도 하지 않는다.
      */
-    protected void broadcast(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet) {
+    public void broadcast(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet) {
         send(entity, packet, false);
     }
 
