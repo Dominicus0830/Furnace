@@ -1599,6 +1599,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case DELTA_MOVEMENT -> new double[] {e.vx(), e.vy(), e.vz()};
             case SUPPORTING_BLOCK -> supportingBlock(e);
             case FLUID_HEIGHT -> new double[] {e.fluidHeight(true), e.fluidHeight(false)};
+            case ATTACHED_POS -> {
+                var pos = hanging(e).attachedPos();
+                yield new int[] {pos.x(), pos.y(), pos.z()};
+            }
         };
     }
 
@@ -1614,6 +1618,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
+            case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
         }
     }
 
@@ -2425,6 +2430,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 yield pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()};
             }
             case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
+            case ATTACHED_POS -> throw new IllegalArgumentException("a player is not a block-attached entity");
         };
     }
 
@@ -2442,6 +2448,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
+            case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
         }
     }
 

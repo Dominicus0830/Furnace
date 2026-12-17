@@ -194,6 +194,22 @@ public final class ShimControlProbe {
                         FieldRedirects.get$Entity$mainSupportingBlockPos(shimPlayer));
                 check(out, "player fluidHeight water", serverPlayer.motion().fluidHeight(true), FieldRedirects.get$Entity$fluidHeight(shimPlayer).getDouble(net.minecraft.tags.FluidTags.WATER));
 
+                // BlockAttachedEntity.pos: 걸이 엔티티가 걸린 칸(월드 밖에서 태그로 불러온 값), 다른 칸 쓰기는 거절
+                var frame = (net.minecraft.world.entity.decoration.BlockAttachedEntity) EntityType.ITEM_FRAME.create(level);
+                var frameTag = new net.minecraft.nbt.CompoundTag();
+                frameTag.putInt("TileX", at.x() + 9);
+                frameTag.putInt("TileY", at.y() + 1);
+                frameTag.putInt("TileZ", at.z() + 9);
+                frameTag.putByte("Facing", (byte) 2);
+                frame.load(frameTag);
+                check(out, "attached pos", new net.minecraft.core.BlockPos(at.x() + 9, at.y() + 1, at.z() + 9), FieldRedirects.get$BlockAttachedEntity$pos(frame));
+                try {
+                    FieldRedirects.set$BlockAttachedEntity$pos(frame, new net.minecraft.core.BlockPos(1, 2, 3));
+                    out.add("attached pos write of another cell must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 서버가 정한다
+                }
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());

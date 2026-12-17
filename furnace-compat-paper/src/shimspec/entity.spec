@@ -208,6 +208,8 @@ class net.minecraft.world.entity.vehicle.ChestBoat  owner=org.domi.furnace.compa
   clearContent -> NmsEntityOps.clearContent write
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   lootTableSeed:J => server read=owner write
+class net.minecraft.world.entity.decoration.BlockAttachedEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  pos => org.domi.furnace.compat.nms.NmsEntityFields.attachedPos read=owner write
 # 걸이 엔티티(Axiom 이 소환·조작 때 돌린다): 방향·돌림. 월드 밖 엔티티는 조각이 태그대로 들고 조작을 기록한다
 class net.minecraft.world.entity.decoration.HangingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   getDirection -> @hand read=owner

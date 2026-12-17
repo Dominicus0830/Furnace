@@ -1625,7 +1625,9 @@ public interface ChunkInternals {
         /** {@code Entity.mainSupportingBlockPos}: {@code int[] {x, y, z}} 또는 null(읽기 전용 — 지지 블록은 서버 이동 계산이 정한다). */
         SUPPORTING_BLOCK(int[].class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
-        FLUID_HEIGHT(double[].class);
+        FLUID_HEIGHT(double[].class),
+        /** {@code BlockAttachedEntity.pos}: {@code int[] {x, y, z}} 걸이 엔티티가 걸린 블록 칸(읽기 전용 — 걸이 엔티티만). */
+        ATTACHED_POS(int[].class);
 
         private final Class<?> type;
 

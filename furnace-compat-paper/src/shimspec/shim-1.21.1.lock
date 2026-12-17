@@ -1867,6 +1867,7 @@ F	net/minecraft/world/entity/decoration/ArmorStand	disabledSlots	I	1	-
 M	net/minecraft/world/entity/decoration/ArmorStand	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/decoration/ArmorStand;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/decoration/ArmorStand	<init>	(Lnet/minecraft/world/level/Level;DDD)V	1	-
 C	net/minecraft/world/entity/decoration/BlockAttachedEntity	1057	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/decoration/BlockAttachedEntity	pos	Lnet/minecraft/core/BlockPos;	4	-
 C	net/minecraft/world/entity/decoration/GlowItemFrame	33	net/minecraft/world/entity/decoration/ItemFrame	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/decoration/GlowItemFrame	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/decoration/ItemFrame;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/decoration/HangingEntity	1057	net/minecraft/world/entity/decoration/BlockAttachedEntity	-	-	-	paper-server-1.21.1

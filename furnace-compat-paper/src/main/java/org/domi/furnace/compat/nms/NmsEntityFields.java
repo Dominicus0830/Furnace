@@ -179,6 +179,18 @@ public final class NmsEntityFields {
         if (value) throw new UnsupportedNmsCall("Entity#collisionLoadChunks", "loading chunks on collision is not supported");
     }
 
+    /** 바닐라 {@code BlockAttachedEntity.pos}: 걸이 엔티티(액자·그림)가 걸린 블록 칸. 서버 값(월드 밖은 불러온 태그를 재생한 값). */
+    public static net.minecraft.core.BlockPos attachedPos(net.minecraft.world.entity.decoration.BlockAttachedEntity self) {
+        int[] p = (int[]) self.furnaceField("BlockAttachedEntity#pos", EntityField.ATTACHED_POS);
+        return new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
+    }
+
+    /** {@code pos} 쓰기: 걸린 칸은 서버가 정하는 값이라 같은 칸만 받는다(다른 값은 UnsupportedNmsCall). */
+    public static void attachedPos(net.minecraft.world.entity.decoration.BlockAttachedEntity self, net.minecraft.core.BlockPos value) {
+        if (value != null && value.equals(attachedPos(self))) return;
+        throw new UnsupportedNmsCall("BlockAttachedEntity#pos", "the attached block follows the server entity and cannot be assigned");
+    }
+
     /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
     public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
 
