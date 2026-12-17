@@ -40,6 +40,22 @@ public final class ShimPaperHelperProbe {
             check(out, "block entity NBT loaded", "key", locked.getLock());
             var byMaterial = org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(net.minecraft.core.BlockPos.ZERO, org.bukkit.Material.STONE, null);
             check(out, "plain state by material", org.bukkit.Material.STONE, byMaterial.getType());
+            var choice = new org.bukkit.inventory.RecipeChoice.MaterialChoice(org.bukkit.Material.STONE, org.bukkit.Material.DIRT);
+            var ingredient = org.bukkit.craftbukkit.inventory.CraftRecipe.toIngredient(choice, true);
+            check(out, "ingredient items", 2, ingredient.getItems().length);
+            check(out, "ingredient tests stone", true, ingredient.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)));
+            check(out, "ingredient round trip", java.util.List.of(org.bukkit.Material.STONE, org.bukkit.Material.DIRT),
+                    ((org.bukkit.inventory.RecipeChoice.MaterialChoice) org.bukkit.craftbukkit.inventory.CraftRecipe.toBukkit(ingredient)).getChoices());
+            check(out, "empty choice", org.bukkit.inventory.RecipeChoice.empty(), org.bukkit.craftbukkit.inventory.CraftRecipe.toBukkit(org.bukkit.craftbukkit.inventory.CraftRecipe.toIngredient(null, false)));
+            check(out, "category", org.bukkit.inventory.recipe.CraftingBookCategory.REDSTONE,
+                    org.bukkit.craftbukkit.inventory.CraftRecipe.getCategory(org.bukkit.craftbukkit.inventory.CraftRecipe.getCategory(org.bukkit.inventory.recipe.CraftingBookCategory.REDSTONE)));
+            check(out, "cooking category", org.bukkit.inventory.recipe.CookingBookCategory.FOOD,
+                    org.bukkit.craftbukkit.inventory.CraftRecipe.getCategory(org.bukkit.craftbukkit.inventory.CraftRecipe.getCategory(org.bukkit.inventory.recipe.CookingBookCategory.FOOD)));
+            var mix = new io.papermc.paper.potion.PaperPotionMix(new io.papermc.paper.potion.PotionMix(new org.bukkit.NamespacedKey("probe", "mix"),
+                    new org.bukkit.inventory.ItemStack(org.bukkit.Material.POTION), new org.bukkit.inventory.RecipeChoice.MaterialChoice(org.bukkit.Material.GLASS_BOTTLE),
+                    new org.bukkit.inventory.RecipeChoice.MaterialChoice(org.bukkit.Material.SUGAR)));
+            check(out, "potion mix input", true, mix.input().test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE)));
+            check(out, "potion mix ingredient rejects", false, mix.ingredient().test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)));
         } catch (Throwable t) {
             var w = new java.io.StringWriter();
             t.printStackTrace(new java.io.PrintWriter(w));
