@@ -64,14 +64,14 @@ class GenericHandPacketTest {
     @SuppressWarnings("unchecked")
     private static GenericPacket g(PacketType<?> t, Object... kv) { return GenericPacket.of((PacketType<GenericPacket>) t, s(kv)); }
 
-    private String body(GenericPacket p) {
+    private String body(org.domi.furnace.api.packet.Packet p) {
         ByteBuf b = Unpooled.buffer();
         codec.encode(p, b);
         return ByteBufUtil.hexDump(b);
     }
 
     /** 바닐라와 같은 바이트로 쓰고, 그 바이트를 읽으면 같은 패킷. */
-    private void vanilla(String hex, GenericPacket p) {
+    private void vanilla(String hex, org.domi.furnace.api.packet.Packet p) {
         assertEquals(hex, body(p), p.type().toString());
         assertEquals(p, codec.decode(p.type(), codec.ids(p.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(hex))), p.type().toString());
     }
@@ -81,7 +81,7 @@ class GenericHandPacketTest {
         vanilla("0d3d4ccccd3dcccccd", g(Clientbound.PLAYER_ABILITIES, "invulnerable", true, "is_flying", false, "can_fly", true, "instabuild", true,
                 "flying_speed", 0.05f, "walking_speed", 0.1f));
         // 와이어 순서(진행도, 레벨, 총량)가 바닐라 필드 순서(진행도, 총량, 레벨)와 달라 필드도 와이어 순서다
-        vanilla("3f0000001ef30a", g(Clientbound.SET_EXPERIENCE, "experience_progress", 0.5f, "experience_level", 30, "total_experience", 1395));
+        vanilla("3f0000001ef30a", new org.domi.furnace.api.packet.clientbound.ClientboundSetExperiencePacket(0.5f, 30, 1395));   // 필드 기반 타입 레코드
         assertEquals(List.of(PacketField.of("experience_progress", Float.class), PacketField.of("experience_level", Integer.class),
                 PacketField.of("total_experience", Integer.class)), core.plugins().packets().fields(Clientbound.SET_EXPERIENCE));
         vanilla("02", g(Serverbound.PLAYER_ABILITIES, "is_flying", true));
