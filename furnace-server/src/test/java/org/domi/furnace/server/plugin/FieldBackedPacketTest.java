@@ -243,4 +243,21 @@ class FieldBackedPacketTest {
         roundTrip(new ClientboundSoundEntityPacket("minecraft:entity.pig.ambient", true, null, org.domi.furnace.api.world.SoundCategory.MASTER, 1, 1f, 1f, 0L));
         roundTrip(new ClientboundSoundEntityPacket("minecraft:entity.pig.ambient", false, 24.5f, org.domi.furnace.api.world.SoundCategory.VOICE, 1, 1f, 1f, 0L));
     }
+
+    @Test
+    void sectionBlocksAndExplosion() {
+        var sec = new ClientboundSectionBlocksUpdatePacket(0x123456789L, List.of((short) 0, (short) 4095), List.of(org.domi.furnace.api.world.BlockData.of("minecraft:stone"), org.domi.furnace.api.world.BlockData.AIR));
+        roundTrip(sec);
+        roundTrip(new ClientboundSectionBlocksUpdatePacket(0L, List.of(), List.of()));
+        assertThrows(IllegalArgumentException.class, () -> new ClientboundSectionBlocksUpdatePacket(0L, List.of((short) 1), List.of()));
+        assertThrows(IllegalArgumentException.class, () -> new ClientboundSectionBlocksUpdatePacket(0L, List.of((short) 4096), List.of(org.domi.furnace.api.world.BlockData.AIR)));
+        var ex = new ClientboundExplodePacket(-10.5, 64, 3.99, 4f, List.of(new BlockPos(-11, 64, 3), new BlockPos(-138, 191, -124)), 0.1f, 0.2f, -0.3f,
+                ClientboundExplodePacket.BlockInteraction.DESTROY, Particle.of("minecraft:explosion"), Particle.of("minecraft:explosion_emitter"),
+                "minecraft:entity.generic.explode", false, null);
+        roundTrip(ex);
+        roundTrip(new ClientboundExplodePacket(0, 0, 0, 1f, List.of(), 0f, 0f, 0f, ClientboundExplodePacket.BlockInteraction.KEEP, Particle.of("minecraft:explosion"),
+                Particle.of("minecraft:explosion"), "myplugin:boom", true, 12.5f));
+        assertThrows(IllegalArgumentException.class, () -> body(new ClientboundExplodePacket(0, 0, 0, 1f, List.of(new BlockPos(128, 0, 0)), 0f, 0f, 0f,
+                ClientboundExplodePacket.BlockInteraction.KEEP, Particle.of("minecraft:explosion"), Particle.of("minecraft:explosion"), "minecraft:entity.generic.explode", false, null)));
+    }
 }
