@@ -2749,6 +2749,57 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setRaiderRaidId(int v) { if (writable()) { var x = asRaider(); x.setCurrentRaid(v < 0 ? null : m.level().raids().get(v)); } }
 
         @Override public String raiderCelebrateSound() { check(); var x = asRaider(); return x.getCelebrateSound(); }
+
+        @Override public int villagerRestocksToday() { check(); return villager().restocksToday(); }
+
+        @Override public void setVillagerRestocksToday(int count) { var v = villager(); if (writable()) v.setRestocksToday(count); }
+
+        @Override
+        public boolean villagerIncreaseLevel(int levels) {
+            var v = villager();
+            if (!writable()) return false;
+            int target = v.villagerLevel() + levels;
+            if (!v.hasTradeTable()) {
+                v.setVillagerData(org.domi.furnace.server.entity.Villager.TYPES.get(v.villagerData()[0]), v.profession(), target);
+                return false;
+            }
+            for (int i = levels; i > 0; i--) v.increaseMerchantCareer();
+            return true;
+        }
+
+        @Override
+        public boolean villagerAddTrades(int count) {
+            var v = villager();
+            return writable() && v.updateTrades(count);
+        }
+
+        @Override
+        public boolean villagerSleep(int x, int y, int z) {
+            var v = villager();
+            if (!writable()) return false;
+            var pos = new org.domi.furnace.server.block.Pos(x, y, z);
+            if (!(org.domi.furnace.server.block.B.behavior(v.level().getBlockState(pos)) instanceof org.domi.furnace.server.block.types.BedBlock)) return false;
+            v.startSleeping(pos);
+            return true;
+        }
+
+        @Override public void villagerWakeup() { var v = villager(); if (writable()) v.stopSleeping(); }
+
+        @Override public void villagerShakeHead() { var v = villager(); if (writable()) v.setUnhappy(); }
+
+        @Override
+        public java.util.UUID villagerZombify() {
+            var v = villager();
+            if (!writable()) return null;
+            var zv = org.domi.furnace.server.entity.Zombie.zombifyVillager(v.level(), v, v.blockPosition(), v.isSilent());
+            return zv == null ? null : zv.uuid();
+        }
+
+        @Override public java.util.Map<java.util.UUID, java.util.Map<Integer, Integer>> villagerReputations() { check(); return villager().getGossips().paperReputations(); }
+
+        @Override public void setVillagerReputation(java.util.UUID target, java.util.Map<Integer, Integer> values) { var v = villager(); if (writable()) v.getGossips().assignPaperReputation(target, values); }
+
+        @Override public void clearVillagerReputations() { var v = villager(); if (writable()) v.getGossips().clearAll(); }
     }
 
     static final class Stand extends Living implements org.domi.furnace.api.entity.ArmorStandState {

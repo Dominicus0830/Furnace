@@ -38,6 +38,10 @@ public class CraftZombie extends org.bukkit.craftbukkit.entity.CraftMonster impl
 
     @Override public void setVillager(boolean flag) { throw new UnsupportedOperationException("Not supported."); }
 
+    @Override public org.bukkit.entity.Villager.Profession getVillagerProfession() { return null; }
+
+    @Override public void setVillagerProfession(org.bukkit.entity.Villager.Profession profession) { throw new UnsupportedOperationException("Not supported."); }
+
     @Override public boolean isConverting() { return isDrowning(); }
 
     @Override
