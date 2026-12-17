@@ -1778,6 +1778,15 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public void hurtSource(String type, float amount, java.util.UUID causing, java.util.UUID direct, double[] position) {
+        onOwner(() -> {
+            var lv = p.currentLevel;
+            if (lv == null) return null;
+            return p.vitals().hurt(ApiDamage.source(lv, type, causing, direct, position), amount);
+        });
+    }
+
+    @Override
     public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { onOwner(() -> { p.vitals().heal(amount, reason, false); return null; }); }
 
     @Override

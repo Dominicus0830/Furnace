@@ -628,6 +628,19 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         else hurt(amount, "generic", null);
     }
 
+    /** Paper: CraftDamageSource 만 받는다. 원인·직접 엔티티는 uuid 로, 위치는 명시한 것만 넘긴다. */
+    @Override
+    public void damage(double amount, org.bukkit.damage.DamageSource damageSource) {
+        com.google.common.base.Preconditions.checkArgument(damageSource != null, "damageSource cannot be null");
+        var src = (org.bukkit.craftbukkit.damage.CraftDamageSource) damageSource;
+        var causing = src.getCausingEntity() == null ? null : src.getCausingEntity().getUniqueId();
+        var direct = src.getDirectEntity() == null ? null : src.getDirectEntity().getUniqueId();
+        var at = src.getDamageLocation();
+        double[] pos = at == null ? null : new double[] {at.getX(), at.getY(), at.getZ()};
+        String type = src.getDamageType().getKey().getKey();
+        lvWrite(s -> s.hurtSource(type, (float) amount, causing, direct, pos), "Damageable#damage");
+    }
+
     private void hurt(double amount, String type, java.util.UUID attacker) {
         lvWrite(s -> s.hurt(type, (float) amount, attacker), "Damageable#damage");
     }

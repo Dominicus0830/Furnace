@@ -27,6 +27,14 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     private static Furnace f() { return Compat.furnace(); }
 
+    @Override
+    public org.bukkit.damage.DamageSource.Builder createDamageSourceBuilder(org.bukkit.damage.DamageType damageType) {
+        return new org.bukkit.craftbukkit.damage.CraftDamageSourceBuilder(damageType);
+    }
+
+    @Override
+    public org.bukkit.damage.DamageEffect getDamageEffect(String key) { return org.bukkit.craftbukkit.damage.CraftDamageEffect.getById(key); }
+
     // ---- Material ↔ NMS
 
     public static Block getBlock(Material material) {
