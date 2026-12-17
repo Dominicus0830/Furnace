@@ -461,6 +461,29 @@ public final class GenHooks {
         }
 
         @Override
+        public org.domi.furnace.api.nbt.NbtCompound createEntity(String type, double x, double y, double z, float yaw, float pitch, boolean randomize) {
+            open();
+            var env = view.mobEnv();
+            if (env == null) throw new UnsupportedOperationException("this decoration path has no generation world for entities");
+            var made = org.domi.furnace.server.world.gen.structure.StructureMobs.createForPlugin(env, type, x, y, z, yaw, pitch, randomize);
+            return made == null ? null : org.domi.furnace.server.plugin.ApiNbt.toApi(made);
+        }
+
+        @Override
+        public boolean addEntity(org.domi.furnace.api.nbt.NbtCompound entity) {
+            open();
+            var tag = org.domi.furnace.server.plugin.ApiNbt.toServer(entity);
+            var pos = tag.getList("Pos");
+            if (pos.size() != 3 || !(pos.get(0) instanceof Number px) || !(pos.get(1) instanceof Number py) || !(pos.get(2) instanceof Number pz)) {
+                throw new IllegalArgumentException("entity NBT without Pos");
+            }
+            double x = px.doubleValue(), y = py.doubleValue(), z = pz.doubleValue();
+            if (!canWrite((int) Math.floor(x), Math.clamp((int) Math.floor(y), view.minY(), view.maxY()), (int) Math.floor(z))) return false;
+            view.addEntityNbt(tag, x, z);
+            return true;
+        }
+
+        @Override
         public int highestBlockY(int x, int z) {
             open();
             if (!canRead(x, view.minY(), z)) return view.minY() - 1;

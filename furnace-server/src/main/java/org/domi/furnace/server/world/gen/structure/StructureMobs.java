@@ -133,6 +133,24 @@ public final class StructureMobs {
         for (var r : riders) if (r instanceof Entity pe) env.addFresh(pe.spawnReason(reason));
     }
 
+    /**
+     * 플러그인 생성 영역 소환의 앞 절반(Paper CraftRegionAccessor.createEntity(생물: absMoveTo·setYHeadRot) → addEntity 의 randomize 면
+     * finalizeSpawn(world, world.getCurrentDifficultyAt(pos), COMMAND, null)). 저장 NBT(id 포함), 생물이 아니거나 만들 수 없으면 null.
+     */
+    public static NbtCompound createForPlugin(Env env, String id, double x, double y, double z, float yaw, float pitch, boolean randomize) {
+        env.askLevel();
+        Entity e = Entities.create(env.entityLevel(), id);
+        if (!(e instanceof org.domi.furnace.server.entity.LivingEntity living)) return null;
+        living.absMoveTo(x, y, z, yaw, pitch);
+        living.setYHeadRot(yaw);
+        if (randomize && e instanceof Mob mob) {
+            if (mob instanceof org.domi.furnace.server.entity.Villager v) v.setFinalizeReason(SpawnReason.COMMAND);
+            if (mob instanceof org.domi.furnace.server.entity.Raider rd) rd.setFinalizeReason(SpawnReason.COMMAND);
+            mob.finalizeSpawnGroup(env.random(), env.difficultyAt(mob.blockPosition()), null, SpawnReason.COMMAND);
+        }
+        return e.save();
+    }
+
     // ------------------------------------------------------------------ 월드젠(WorldGenRegion)
 
     /**

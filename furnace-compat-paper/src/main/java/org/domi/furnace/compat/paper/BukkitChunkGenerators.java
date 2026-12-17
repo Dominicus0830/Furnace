@@ -402,6 +402,7 @@ public final class BukkitChunkGenerators {
                     r.setDecorationSeed(seed, x, z);
                     p.populate(world, r, x, z, limited);
                 }
+                limited.saveEntities();   // Paper CustomChunkGenerator.applyBiomeDecoration: 모든 populator 뒤 saveEntities → breakLink
             } finally {
                 limited.breakLink();
             }
