@@ -1010,4 +1010,7 @@ public interface MobState extends LivingEntityState {
 
     /** 잡을 때 나는 소리의 키(getPickupSound). */
     default String bucketPickupSound() { throw new UnsupportedOperationException("bucketPickupSound"); }
+
+    /** Paper RangedEntity#rangedAttack: 원거리 공격 몹이 대상(UUID)에게 charge 세기로 쏜다. 대상이 없으면 무시. */
+    default void rangedAttack(java.util.UUID target, float charge) { throw new UnsupportedOperationException("rangedAttack"); }
 }

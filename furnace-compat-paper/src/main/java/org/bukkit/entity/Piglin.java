@@ -4,7 +4,7 @@ import java.util.Set;
 import org.bukkit.Material;
 import org.jetbrains.annotations.NotNull;
 
-public interface Piglin extends PiglinAbstract, org.bukkit.inventory.InventoryHolder {
+public interface Piglin extends PiglinAbstract, org.bukkit.inventory.InventoryHolder, com.destroystokyo.paper.entity.RangedEntity {
 
 
     boolean isAbleToHunt();

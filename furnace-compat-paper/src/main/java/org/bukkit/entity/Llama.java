@@ -4,7 +4,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import org.jetbrains.annotations.NotNull;
-public interface Llama extends ChestedHorse {
+public interface Llama extends ChestedHorse, com.destroystokyo.paper.entity.RangedEntity {
 
     /**
      * Represents the base color that the llama has.

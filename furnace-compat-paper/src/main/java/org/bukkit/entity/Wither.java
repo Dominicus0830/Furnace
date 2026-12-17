@@ -2,7 +2,7 @@ package org.bukkit.entity;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-public interface Wither extends Monster, Boss {
+public interface Wither extends Monster, Boss, com.destroystokyo.paper.entity.RangedEntity {
 
     /**
      * Represents one of the Wither's heads.

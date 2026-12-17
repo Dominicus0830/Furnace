@@ -1,6 +1,6 @@
 package org.bukkit.entity;
 
-public interface AbstractSkeleton extends Monster {
+public interface AbstractSkeleton extends Monster, com.destroystokyo.paper.entity.RangedEntity {
 
 
     @Deprecated

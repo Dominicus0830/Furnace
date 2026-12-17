@@ -1,6 +1,6 @@
 package org.bukkit.entity;
 
-public interface Witch extends Raider {
+public interface Witch extends Raider, com.destroystokyo.paper.entity.RangedEntity {
 
 
     boolean isDrinkingPotion();

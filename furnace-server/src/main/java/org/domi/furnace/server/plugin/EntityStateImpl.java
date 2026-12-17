@@ -2245,6 +2245,16 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             return false;
         }
 
+        @Override
+        public void rangedAttack(UUID target, float charge) {
+            check();
+            var level = m.level();
+            if (level == null || !writable()) return;
+            if (!(m instanceof org.domi.furnace.server.entity.RangedAttackMob r)) throw new IllegalStateException(m.type().name() + " is not a RangedAttackMob");
+            var t = level.getTargetableByUuid(target);
+            if (t != null) r.performRangedAttack(t, charge);
+        }
+
         private org.domi.furnace.server.entity.Slime asSlime() {
             if (!(m instanceof org.domi.furnace.server.entity.Slime x)) throw new IllegalStateException(m.type().name() + " is not a Slime");
             return x;

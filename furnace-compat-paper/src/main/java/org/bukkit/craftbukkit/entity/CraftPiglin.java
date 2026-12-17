@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 /** PIGLIN 의 감싸개(Paper CraftPiglin 이름·상위). */
-public class CraftPiglin extends org.bukkit.craftbukkit.entity.CraftPiglinAbstract implements org.bukkit.entity.Piglin {
+public class CraftPiglin extends org.bukkit.craftbukkit.entity.CraftPiglinAbstract implements org.bukkit.entity.Piglin, com.destroystokyo.paper.entity.CraftRangedEntity {
 
     public CraftPiglin(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 

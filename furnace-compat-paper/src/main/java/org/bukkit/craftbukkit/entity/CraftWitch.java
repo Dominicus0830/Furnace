@@ -5,7 +5,7 @@ import org.domi.furnace.compat.paper.EntityStates;
 import org.domi.furnace.api.entity.MobState;
 
 /** WITCH 의 감싸개(Paper CraftWitch 이름·상위). */
-public class CraftWitch extends org.bukkit.craftbukkit.entity.CraftRaider implements org.bukkit.entity.Witch {
+public class CraftWitch extends org.bukkit.craftbukkit.entity.CraftRaider implements org.bukkit.entity.Witch, com.destroystokyo.paper.entity.CraftRangedEntity {
 
     public CraftWitch(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 

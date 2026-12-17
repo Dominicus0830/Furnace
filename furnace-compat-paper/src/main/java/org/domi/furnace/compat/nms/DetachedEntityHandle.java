@@ -400,7 +400,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                 "setPandaOnBack", "setPandaEating", "setBeeHive", "setBeeFlower", "setBeeNectar", "setBeeStung", "setBeeHiveCooldown", "setBeeRollingOverride",
                 "setBeeCropsGrown", "setBeeTicksSincePollination", "setFoxType", "setFoxCrouching", "setFoxSleeping", "setFoxTrusted", "setFoxFaceplanted",
                 "setFoxInterested", "setFoxLeaping", "setFoxDefending", "setEndermanCarried", "setEndermanScreaming", "setEndermanStaredAt", "endermanTeleport",
-                "endermanTeleportTowards"}) {
+                "endermanTeleportTowards", "rangedAttack"}) {
             POLICY.put(ms + n, Policy.WRITE);
         }
         for (String n : new String[] {"attribute", "defaultValue", "baseValue", "value", "modifiers", "modifier", "hasModifier"}) POLICY.put(ai + n, Policy.READ);

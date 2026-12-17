@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 /** WITHER 의 감싸개(Paper CraftWither 이름·상위). */
-public class CraftWither extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.Wither {
+public class CraftWither extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.Wither, com.destroystokyo.paper.entity.CraftRangedEntity {
 
     public CraftWither(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 

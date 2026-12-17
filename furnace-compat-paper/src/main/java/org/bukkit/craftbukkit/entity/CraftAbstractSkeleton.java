@@ -5,7 +5,7 @@ import org.domi.furnace.compat.paper.EntityStates;
 import org.domi.furnace.api.entity.MobState;
 
 /** Paper 1.21.1 CraftAbstractSkeleton 와 같은 자리의 중간 계층(T-264). */
-public abstract class CraftAbstractSkeleton extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.AbstractSkeleton {
+public abstract class CraftAbstractSkeleton extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.AbstractSkeleton, com.destroystokyo.paper.entity.CraftRangedEntity {
 
     protected CraftAbstractSkeleton(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
