@@ -133,6 +133,94 @@ public final class ShimControlProbe {
                 check(out, "inWorld in world", true, FieldRedirects.get$Entity$inWorld(chicken));
                 check(out, "valid not added", false, FieldRedirects.get$Entity$valid(fresh));
 
+                // Entity.dimensions: 종류 기본 크기는 같은 객체, 아기(월드 밖 load)는 줄어든 크기, 같은 크기만 쓴다
+                var dimTypeDims = FieldRedirects.get$Entity$dimensions(chicken);
+                check(out, "dimensions width", chicken.getBbWidth(), dimTypeDims.width());
+                check(out, "dimensions height", chicken.getBbHeight(), dimTypeDims.height());
+                check(out, "dimensions eye", chicken.getEyeHeight(), dimTypeDims.eyeHeight());
+                FieldRedirects.set$Entity$dimensions(chicken, dimTypeDims);
+                try {
+                    FieldRedirects.set$Entity$dimensions(chicken, net.minecraft.world.entity.EntityDimensions.fixed(9.0F, 9.0F));
+                    out.add("dimensions write of another size must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 크기는 서버가 정한다
+                }
+                var babyTag = new net.minecraft.nbt.CompoundTag();
+                babyTag.putInt("Age", -24000);
+                var babyChicken = EntityType.CHICKEN.create(level);
+                babyChicken.load(babyTag);
+                var babyDims = FieldRedirects.get$Entity$dimensions(babyChicken);
+                check(out, "baby dimensions width", babyChicken.getBbWidth(), babyDims.width());
+                check(out, "baby dimensions height", babyChicken.getBbHeight(), babyDims.height());
+                check(out, "baby dimensions eye", babyChicken.getEyeHeight(), babyDims.eyeHeight());
+                check(out, "baby is smaller", true, babyDims.height() < dimTypeDims.height());
+
+                // Entity.mainSupportingBlockPos: 서버 지지 블록(없으면 비어 있고, 다른 값 쓰기는 거절)
+                var supOpt = FieldRedirects.get$Entity$mainSupportingBlockPos(chicken);
+                var supSrv = s.supportingBlockPos();
+                check(out, "supporting block", supSrv == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(supSrv.x(), supSrv.y(), supSrv.z())), supOpt);
+                FieldRedirects.set$Entity$mainSupportingBlockPos(chicken, supOpt);
+                try {
+                    FieldRedirects.set$Entity$mainSupportingBlockPos(chicken, java.util.Optional.of(new net.minecraft.core.BlockPos(1, 2, 3)));
+                    out.add("supporting block write of another cell must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 서버가 정한다
+                }
+
+                // Entity.fluidHeight: 걸친 유체 높이 표(수정 불가), collisionLoadChunks 는 늘 거짓
+                var fh = FieldRedirects.get$Entity$fluidHeight(chicken);
+                check(out, "fluidHeight water", s.fluidHeight(true), fh.getDouble(net.minecraft.tags.FluidTags.WATER));
+                check(out, "fluidHeight lava", s.fluidHeight(false), fh.getDouble(net.minecraft.tags.FluidTags.LAVA));
+                try {
+                    fh.put(net.minecraft.tags.FluidTags.WATER, 5.0);
+                    out.add("fluidHeight map must be read-only");
+                } catch (UnsupportedOperationException expected) {
+                    // 서버가 정한다
+                }
+                check(out, "collisionLoadChunks", false, FieldRedirects.get$Entity$collisionLoadChunks(chicken));
+                FieldRedirects.set$Entity$collisionLoadChunks(chicken, false);
+                try {
+                    FieldRedirects.set$Entity$collisionLoadChunks(chicken, true);
+                    out.add("collisionLoadChunks true must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 청크 불러오기 충돌 없음
+                }
+
+                // 접속한 플레이어: 지지 블록·유체 높이도 서버 값(어느 스레드에서든)
+                var shimPlayer = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+                var serverPlayer = ((org.domi.furnace.server.plugin.PlayerHandle) tp.player()).handle();
+                var ps = serverPlayer.motion().supportingBlockPos();
+                check(out, "player supporting block", ps == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(ps.x(), ps.y(), ps.z())),
+                        FieldRedirects.get$Entity$mainSupportingBlockPos(shimPlayer));
+                check(out, "player fluidHeight water", serverPlayer.motion().fluidHeight(true), FieldRedirects.get$Entity$fluidHeight(shimPlayer).getDouble(net.minecraft.tags.FluidTags.WATER));
+
+                // BlockAttachedEntity.pos: 걸이 엔티티가 걸린 칸(월드 밖에서 태그로 불러온 값), 다른 칸 쓰기는 거절
+                var frame = (net.minecraft.world.entity.decoration.BlockAttachedEntity) EntityType.ITEM_FRAME.create(level);
+                var frameTag = new net.minecraft.nbt.CompoundTag();
+                frameTag.putInt("TileX", at.x() + 9);
+                frameTag.putInt("TileY", at.y() + 1);
+                frameTag.putInt("TileZ", at.z() + 9);
+                frameTag.putByte("Facing", (byte) 2);
+                frame.load(frameTag);
+                check(out, "attached pos", new net.minecraft.core.BlockPos(at.x() + 9, at.y() + 1, at.z() + 9), FieldRedirects.get$BlockAttachedEntity$pos(frame));
+                try {
+                    FieldRedirects.set$BlockAttachedEntity$pos(frame, new net.minecraft.core.BlockPos(1, 2, 3));
+                    out.add("attached pos write of another cell must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 서버가 정한다
+                }
+
+                // LivingEntity.swingingArm: 서버가 마지막으로 휘두른 손(0 주 손)
+                check(out, "swingingArm default", net.minecraft.world.InteractionHand.MAIN_HAND, FieldRedirects.get$LivingEntity$swingingArm(chicken));
+                s.swing(1);
+                check(out, "swingingArm after server swing", net.minecraft.world.InteractionHand.OFF_HAND, FieldRedirects.get$LivingEntity$swingingArm(chicken));
+                try {
+                    FieldRedirects.set$LivingEntity$swingingArm(chicken, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    out.add("swingingArm write of another hand must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // swing 이 정한다
+                }
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());

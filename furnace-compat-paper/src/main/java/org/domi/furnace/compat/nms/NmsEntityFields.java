@@ -115,6 +115,94 @@ public final class NmsEntityFields {
         if (value != self.furnaceInWorld()) throw new UnsupportedNmsCall("Entity#inWorld", "inWorld follows the entity being in a world and cannot be assigned");
     }
 
+    /**
+     * 바닐라 {@code Entity.dimensions}: 지금 몸 크기. 종류 기본 크기와 같으면 그 객체(붙는 점 포함), 아기처럼 비율만 다르면 바닐라 getDimensions 처럼
+     * 종류 크기의 scale, 그 밖(자세별 크기)은 바닐라 POSES 표처럼 눈높이만 붙인 새 크기(붙는 점은 기본값).
+     * 차이: 바닐라는 refreshDimensions 가 정한 같은 객체를 쥐지만 여기서는 읽을 때마다 서버 값으로 맞춰 만든다.
+     */
+    public static net.minecraft.world.entity.EntityDimensions dimensions(net.minecraft.world.entity.Entity self) {
+        float[] d = self.furnaceDimsField();
+        net.minecraft.world.entity.EntityDimensions base = NmsEntityTypeFields.dimensions(self.getType());
+        if (d[0] == base.width() && d[1] == base.height() && d[2] == base.eyeHeight()) return base;
+        if (base.width() > 0.0F && base.height() > 0.0F) {
+            net.minecraft.world.entity.EntityDimensions s = base.scale(d[0] / base.width(), d[1] / base.height());
+            if (s.width() == d[0] && s.height() == d[1] && s.eyeHeight() == d[2]) return s;
+        }
+        net.minecraft.world.entity.EntityDimensions n = base.fixed()
+                ? net.minecraft.world.entity.EntityDimensions.fixed(d[0], d[1])
+                : net.minecraft.world.entity.EntityDimensions.scalable(d[0], d[1]);
+        return n.withEyeHeight(d[2]);
+    }
+
+    /** {@code dimensions} 쓰기: 몸 크기는 서버가 정하는 값이라 지금 값과 같은 크기만 받는다(다른 값은 UnsupportedNmsCall — 크기는 자세·크기 칸으로). */
+    public static void dimensions(net.minecraft.world.entity.Entity self, net.minecraft.world.entity.EntityDimensions value) {
+        float[] d = self.furnaceDimsField();
+        if (value != null && value.width() == d[0] && value.height() == d[1] && value.eyeHeight() == d[2]) return;
+        throw new UnsupportedNmsCall("Entity#dimensions", "the body size follows the server entity and cannot be assigned - change pose or size instead");
+    }
+
+    /** 바닐라 {@code Entity.mainSupportingBlockPos}: 발이 얹힌 블록 칸(없으면 비어 있음). 서버 이동 계산의 값이다. */
+    public static java.util.Optional<net.minecraft.core.BlockPos> mainSupportingBlockPos(net.minecraft.world.entity.Entity self) {
+        int[] p = (int[]) self.furnaceField("Entity#mainSupportingBlockPos", EntityField.SUPPORTING_BLOCK);
+        return p == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(p[0], p[1], p[2]));
+    }
+
+    /** {@code mainSupportingBlockPos} 쓰기: 서버 이동 계산이 정하는 값이라 같은 값만 받는다(다른 값은 UnsupportedNmsCall). */
+    public static void mainSupportingBlockPos(net.minecraft.world.entity.Entity self, java.util.Optional<net.minecraft.core.BlockPos> value) {
+        if (value != null && value.equals(mainSupportingBlockPos(self))) return;
+        throw new UnsupportedNmsCall("Entity#mainSupportingBlockPos", "the supporting block follows the server movement and cannot be assigned");
+    }
+
+    /**
+     * 바닐라 {@code Entity.fluidHeight}: 걸친 유체(물·용암)의 높이 표. 서버 값을 읽는 때마다 새로 만든 <b>수정 불가</b> 표 —
+     * 값을 넣거나 비우는 것은 서버 유체 계산이 하는 일이라 UnsupportedOperationException(바닐라 refresh 는 호출 안 된다).
+     */
+    public static it.unimi.dsi.fastutil.objects.Object2DoubleMap fluidHeight(net.minecraft.world.entity.Entity self) {
+        double[] h = (double[]) self.furnaceField("Entity#fluidHeight", EntityField.FLUID_HEIGHT);
+        var m = new it.unimi.dsi.fastutil.objects.Object2DoubleArrayMap<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>>(2);
+        m.put(net.minecraft.tags.FluidTags.WATER, h[0]);
+        m.put(net.minecraft.tags.FluidTags.LAVA, h[1]);
+        return it.unimi.dsi.fastutil.objects.Object2DoubleMaps.unmodifiable(m);
+    }
+
+    /** {@code fluidHeight} 쓰기: 서버가 정하는 값이라 같은 표만 받는다(다른 값은 UnsupportedNmsCall). */
+    public static void fluidHeight(net.minecraft.world.entity.Entity self, it.unimi.dsi.fastutil.objects.Object2DoubleMap value) {
+        if (value != null && value.equals(fluidHeight(self))) return;
+        throw new UnsupportedNmsCall("Entity#fluidHeight", "the fluid heights follow the server fluid calculation and cannot be assigned");
+    }
+
+    /** Paper {@code Entity.collisionLoadChunks}: 충돌 때 청크를 불러오는가 — Furnace 는 불러오지 않으므로 늘 거짓. */
+    public static boolean collisionLoadChunks(net.minecraft.world.entity.Entity self) { return false; }
+
+    /** {@code collisionLoadChunks} 쓰기: 거짓만 받는다(참은 청크 불러오기 충돌이 없어 UnsupportedNmsCall). */
+    public static void collisionLoadChunks(net.minecraft.world.entity.Entity self, boolean value) {
+        if (value) throw new UnsupportedNmsCall("Entity#collisionLoadChunks", "loading chunks on collision is not supported");
+    }
+
+    /** 바닐라 {@code BlockAttachedEntity.pos}: 걸이 엔티티(액자·그림)가 걸린 블록 칸. 서버 값(월드 밖은 불러온 태그를 재생한 값). */
+    public static net.minecraft.core.BlockPos attachedPos(net.minecraft.world.entity.decoration.BlockAttachedEntity self) {
+        int[] p = (int[]) self.furnaceField("BlockAttachedEntity#pos", EntityField.ATTACHED_POS);
+        return new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
+    }
+
+    /** {@code pos} 쓰기: 걸린 칸은 서버가 정하는 값이라 같은 칸만 받는다(다른 값은 UnsupportedNmsCall). */
+    public static void attachedPos(net.minecraft.world.entity.decoration.BlockAttachedEntity self, net.minecraft.core.BlockPos value) {
+        if (value != null && value.equals(attachedPos(self))) return;
+        throw new UnsupportedNmsCall("BlockAttachedEntity#pos", "the attached block follows the server entity and cannot be assigned");
+    }
+
+    /** 바닐라 {@code LivingEntity.swingingArm}: 마지막으로 휘두른 손(서버 값). */
+    public static net.minecraft.world.InteractionHand swingingArm(net.minecraft.world.entity.LivingEntity self) {
+        int h = (Integer) self.furnaceField("LivingEntity#swingingArm", EntityField.SWINGING_ARM);
+        return h == 0 ? net.minecraft.world.InteractionHand.MAIN_HAND : net.minecraft.world.InteractionHand.OFF_HAND;
+    }
+
+    /** {@code swingingArm} 쓰기: 휘두른 손은 swing 이 정하는 값이라 같은 손만 받는다(다른 값은 UnsupportedNmsCall). */
+    public static void swingingArm(net.minecraft.world.entity.LivingEntity self, net.minecraft.world.InteractionHand value) {
+        if (value == swingingArm(self)) return;
+        throw new UnsupportedNmsCall("LivingEntity#swingingArm", "the swinging arm follows the swing and cannot be assigned - use swing(hand)");
+    }
+
     /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
     public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
 

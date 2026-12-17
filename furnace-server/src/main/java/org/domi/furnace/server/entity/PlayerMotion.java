@@ -59,7 +59,7 @@ public final class PlayerMotion implements MotionBody {
     private boolean onGround;
     private boolean horizontalCollision, verticalCollision, verticalCollisionBelow;
     /** mainSupportingBlockPos · onGroundNoBlocks (Entity.checkSupportingBlock). */
-    private Pos supporting;
+    private volatile Pos supporting;   // 다른 스레드(호환 계층 읽기)도 본다 — 불변 값이라 volatile 로 충분
     private boolean onGroundNoBlocks;
     /** Paper lastJumpTime. */
     private long lastJumpTime;
@@ -73,7 +73,7 @@ public final class PlayerMotion implements MotionBody {
     // ---- 틱 안 임시(서버 move 의 그림자 자리·유체 상태)
     private ChunkLevel level;
     private double sx, sy, sz;
-    private double waterHeight, lavaHeight;
+    private volatile double waterHeight, lavaHeight;   // 다른 스레드(호환 계층 읽기)도 본다
     private boolean wasTouchingWater;
     private final double[] fluidScratch = new double[4];
 
@@ -552,6 +552,9 @@ public final class PlayerMotion implements MotionBody {
     @Override public boolean isInLava() { return lavaHeight > 0.0; }
     @Override public boolean isAffectedByFluids() { return !p.vitals().isFlying(); }
     @Override public boolean canStandOnFluidHere() { return false; }
+    /** mainSupportingBlockPos(없으면 null) — 어느 스레드에서든. */
+    public Pos supportingBlockPos() { return supporting; }
+
     @Override public double fluidHeight(boolean water) { return water ? waterHeight : lavaHeight; }
     @Override public double getFluidJumpThreshold() { return p.eyeHeight() < 0.4 ? 0.0 : 0.4; }
     @Override public float getWaterSlowDown() { return 0.8F; }
