@@ -99,6 +99,7 @@ import org.domi.furnace.api.packet.clientbound.ClientboundAwardStatsPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundDeleteChatPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundDisguisedChatPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundCustomChatCompletionsPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundPlayerChatPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundBlockChangedAckPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundKeepAlivePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundPingPacket;
@@ -213,7 +214,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundPongResponsePacket> PONG_RESPONSE = fields("pong_response", ClientboundPongResponsePacket.class, ClientboundPongResponsePacket::of);
         public static final PacketType<ClientboundPlaceGhostRecipePacket> PLACE_GHOST_RECIPE = fields("place_ghost_recipe", ClientboundPlaceGhostRecipePacket.class, ClientboundPlaceGhostRecipePacket::of);
         public static final PacketType<ClientboundPlayerAbilitiesPacket> PLAYER_ABILITIES = fields("player_abilities", ClientboundPlayerAbilitiesPacket.class, ClientboundPlayerAbilitiesPacket::of);
-        public static final PacketType<GenericPacket> PLAYER_CHAT = generic("player_chat");
+        public static final PacketType<ClientboundPlayerChatPacket> PLAYER_CHAT = fields("player_chat", ClientboundPlayerChatPacket.class, ClientboundPlayerChatPacket::of);
         public static final PacketType<ClientboundPlayerCombatEndPacket> PLAYER_COMBAT_END = fields("player_combat_end", ClientboundPlayerCombatEndPacket.class, ClientboundPlayerCombatEndPacket::of);
         public static final PacketType<ClientboundPlayerCombatEnterPacket> PLAYER_COMBAT_ENTER = fields("player_combat_enter", ClientboundPlayerCombatEnterPacket.class, ClientboundPlayerCombatEnterPacket::of);
         public static final PacketType<ClientboundPlayerCombatKillPacket> PLAYER_COMBAT_KILL = fields("player_combat_kill", ClientboundPlayerCombatKillPacket.class, ClientboundPlayerCombatKillPacket::of);
