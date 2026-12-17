@@ -89,6 +89,9 @@ public class MinecartCommandBlock extends AbstractMinecart {
         else if (index == DATA_ID_COMMAND_NAME) logic.setCommand((String) entityData.get(DATA_ID_COMMAND_NAME));
     }
 
+    /** 플러그인 API(Paper CraftMinecartCommand#setCommand·lastOutput 의 onUpdated)용: 명령·출력 칸 데이터를 지금 값으로 맞춘다. 소유 스레드에서만. */
+    public void syncCommandData() { syncData(); }
+
     /** set_command_minecart 적용(소유 region 스레드): 명령·출력 기록을 바꾸고 데이터를 동기화. */
     public void applyEdit(String command, boolean trackOutput) {
         logic.setCommand(command);

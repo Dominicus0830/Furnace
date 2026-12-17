@@ -3308,6 +3308,36 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             m.explodeByApi(power < 0 ? m.vx() * m.vx() + m.vz() * m.vz() : power);
         }
 
+        private org.domi.furnace.server.block.entity.BaseCommandBlock commandCart() {
+            if (e instanceof org.domi.furnace.server.entity.MinecartCommandBlock m) return m.commandBlock();
+            throw new UnsupportedOperationException("not a command block minecart");
+        }
+
+        @Override public String minecartCommand() { check(); return commandCart().command(); }
+
+        @Override
+        public void setMinecartCommand(String command) {
+            var c = commandCart();
+            if (!writable()) return;
+            c.setCommand(command == null ? "" : command);
+            ((org.domi.furnace.server.entity.MinecartCommandBlock) e).syncCommandData();
+        }
+
+        @Override public org.domi.furnace.api.text.Text minecartCommandName() { check(); return commandCart().name(); }
+        @Override public void setMinecartCommandName(org.domi.furnace.api.text.Text name) { var c = commandCart(); if (writable()) c.setCustomName(name); }
+        @Override public org.domi.furnace.api.text.Text minecartLastOutput() { check(); return commandCart().lastOutput(); }
+
+        @Override
+        public void setMinecartLastOutput(org.domi.furnace.api.text.Text output) {
+            var c = commandCart();
+            if (!writable()) return;
+            c.setLastOutput(output);
+            ((org.domi.furnace.server.entity.MinecartCommandBlock) e).syncCommandData();
+        }
+
+        @Override public int minecartSuccessCount() { check(); return commandCart().successCount(); }
+        @Override public void setMinecartSuccessCount(int count) { var c = commandCart(); if (writable()) c.setSuccessCount(count); }
+
         @Override public boolean minecartHopperEnabled() { check(); return hopperCart().isEnabled(); }
         @Override public void setMinecartHopperEnabled(boolean v) { var m = hopperCart(); if (writable()) m.setEnabled(v); }
 

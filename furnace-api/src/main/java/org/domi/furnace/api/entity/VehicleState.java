@@ -122,4 +122,28 @@ public interface VehicleState extends EntityState {
 
     /** Paper setPlayerLootedState: 털어 간 사람 목록에 넣거나(지금 시각) 뺀다. */
     default void setLootLooted(java.util.UUID player, boolean looted) { throw new UnsupportedOperationException("setLootLooted"); }
+
+    // ---- 명령 블록 수레(Paper CommandMinecart·CommandBlockHolder)
+
+    /** 실행할 명령(없으면 빈 문자열). */
+    default String minecartCommand() { throw new UnsupportedOperationException("minecartCommand"); }
+
+    /** 명령을 바꾼다(성공 횟수 0, 명령 칸 데이터 동기화 — Paper CraftMinecartCommand#setCommand). */
+    default void setMinecartCommand(String command) { throw new UnsupportedOperationException("setMinecartCommand"); }
+
+    /** 명령 블록 이름(사용자 지정 이름, 없으면 "@"). */
+    default org.domi.furnace.api.text.Text minecartCommandName() { throw new UnsupportedOperationException("minecartCommandName"); }
+
+    /** 명령 블록 사용자 지정 이름(null 이면 뗀다). */
+    default void setMinecartCommandName(org.domi.furnace.api.text.Text name) { throw new UnsupportedOperationException("setMinecartCommandName"); }
+
+    /** 마지막 출력(없으면 빈 글). */
+    default org.domi.furnace.api.text.Text minecartLastOutput() { throw new UnsupportedOperationException("minecartLastOutput"); }
+
+    /** 마지막 출력을 바꾸고 명령·출력 칸 데이터를 동기화한다(Paper lastOutput(Component) + onUpdated). */
+    default void setMinecartLastOutput(org.domi.furnace.api.text.Text output) { throw new UnsupportedOperationException("setMinecartLastOutput"); }
+
+    default int minecartSuccessCount() { throw new UnsupportedOperationException("minecartSuccessCount"); }
+
+    default void setMinecartSuccessCount(int count) { throw new UnsupportedOperationException("setMinecartSuccessCount"); }
 }
