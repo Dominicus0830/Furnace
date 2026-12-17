@@ -457,11 +457,13 @@ F	net/minecraft/world/entity/Entity	DATA_POSE	Lnet/minecraft/network/syncher/Ent
 F	net/minecraft/world/entity/Entity	DATA_SHARED_FLAGS_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
 F	net/minecraft/world/entity/Entity	activatedImmunityTick	J	1	-
 F	net/minecraft/world/entity/Entity	boardingCooldown	I	4	-
+F	net/minecraft/world/entity/Entity	collisionLoadChunks	Z	1	-
 F	net/minecraft/world/entity/Entity	crystalSoundIntensity	F	2	-
 F	net/minecraft/world/entity/Entity	dimensions	Lnet/minecraft/world/entity/EntityDimensions;	2	-
 F	net/minecraft/world/entity/Entity	fallDistance	F	1	-
 F	net/minecraft/world/entity/Entity	firstTick	Z	4	-
 F	net/minecraft/world/entity/Entity	fixedPose	Z	1	-
+F	net/minecraft/world/entity/Entity	fluidHeight	Lit/unimi/dsi/fastutil/objects/Object2DoubleMap;	4	Lit/unimi/dsi/fastutil/objects/Object2DoubleMap<Lnet/minecraft/tags/TagKey<Lnet/minecraft/world/level/material/Fluid;>;>;
 F	net/minecraft/world/entity/Entity	flyDist	F	1	-
 F	net/minecraft/world/entity/Entity	hasGlowingTag	Z	2	-
 F	net/minecraft/world/entity/Entity	hasImpulse	Z	1	-

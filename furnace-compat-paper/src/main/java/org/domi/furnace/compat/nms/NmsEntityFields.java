@@ -153,6 +153,32 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("Entity#mainSupportingBlockPos", "the supporting block follows the server movement and cannot be assigned");
     }
 
+    /**
+     * 바닐라 {@code Entity.fluidHeight}: 걸친 유체(물·용암)의 높이 표. 서버 값을 읽는 때마다 새로 만든 <b>수정 불가</b> 표 —
+     * 값을 넣거나 비우는 것은 서버 유체 계산이 하는 일이라 UnsupportedOperationException(바닐라 refresh 는 호출 안 된다).
+     */
+    public static it.unimi.dsi.fastutil.objects.Object2DoubleMap fluidHeight(net.minecraft.world.entity.Entity self) {
+        double[] h = (double[]) self.furnaceField("Entity#fluidHeight", EntityField.FLUID_HEIGHT);
+        var m = new it.unimi.dsi.fastutil.objects.Object2DoubleArrayMap<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>>(2);
+        m.put(net.minecraft.tags.FluidTags.WATER, h[0]);
+        m.put(net.minecraft.tags.FluidTags.LAVA, h[1]);
+        return it.unimi.dsi.fastutil.objects.Object2DoubleMaps.unmodifiable(m);
+    }
+
+    /** {@code fluidHeight} 쓰기: 서버가 정하는 값이라 같은 표만 받는다(다른 값은 UnsupportedNmsCall). */
+    public static void fluidHeight(net.minecraft.world.entity.Entity self, it.unimi.dsi.fastutil.objects.Object2DoubleMap value) {
+        if (value != null && value.equals(fluidHeight(self))) return;
+        throw new UnsupportedNmsCall("Entity#fluidHeight", "the fluid heights follow the server fluid calculation and cannot be assigned");
+    }
+
+    /** Paper {@code Entity.collisionLoadChunks}: 충돌 때 청크를 불러오는가 — Furnace 는 불러오지 않으므로 늘 거짓. */
+    public static boolean collisionLoadChunks(net.minecraft.world.entity.Entity self) { return false; }
+
+    /** {@code collisionLoadChunks} 쓰기: 거짓만 받는다(참은 청크 불러오기 충돌이 없어 UnsupportedNmsCall). */
+    public static void collisionLoadChunks(net.minecraft.world.entity.Entity self, boolean value) {
+        if (value) throw new UnsupportedNmsCall("Entity#collisionLoadChunks", "loading chunks on collision is not supported");
+    }
+
     /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
     public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
 

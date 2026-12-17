@@ -1623,7 +1623,9 @@ public interface ChunkInternals {
         /** {@code Entity.getDeltaMovement()}·{@code setDeltaMovement(x, y, z)}: {@code double[] {x, y, z}}. */
         DELTA_MOVEMENT(double[].class),
         /** {@code Entity.mainSupportingBlockPos}: {@code int[] {x, y, z}} 또는 null(읽기 전용 — 지지 블록은 서버 이동 계산이 정한다). */
-        SUPPORTING_BLOCK(int[].class);
+        SUPPORTING_BLOCK(int[].class),
+        /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
+        FLUID_HEIGHT(double[].class);
 
         private final Class<?> type;
 

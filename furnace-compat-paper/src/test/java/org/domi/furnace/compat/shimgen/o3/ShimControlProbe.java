@@ -167,6 +167,25 @@ public final class ShimControlProbe {
                     // 서버가 정한다
                 }
 
+                // Entity.fluidHeight: 걸친 유체 높이 표(수정 불가), collisionLoadChunks 는 늘 거짓
+                var fh = FieldRedirects.get$Entity$fluidHeight(chicken);
+                check(out, "fluidHeight water", s.fluidHeight(true), fh.getDouble(net.minecraft.tags.FluidTags.WATER));
+                check(out, "fluidHeight lava", s.fluidHeight(false), fh.getDouble(net.minecraft.tags.FluidTags.LAVA));
+                try {
+                    fh.put(net.minecraft.tags.FluidTags.WATER, 5.0);
+                    out.add("fluidHeight map must be read-only");
+                } catch (UnsupportedOperationException expected) {
+                    // 서버가 정한다
+                }
+                check(out, "collisionLoadChunks", false, FieldRedirects.get$Entity$collisionLoadChunks(chicken));
+                FieldRedirects.set$Entity$collisionLoadChunks(chicken, false);
+                try {
+                    FieldRedirects.set$Entity$collisionLoadChunks(chicken, true);
+                    out.add("collisionLoadChunks true must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 청크 불러오기 충돌 없음
+                }
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());
