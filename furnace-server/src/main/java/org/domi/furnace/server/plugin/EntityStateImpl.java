@@ -3338,6 +3338,39 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public int minecartSuccessCount() { check(); return commandCart().successCount(); }
         @Override public void setMinecartSuccessCount(int count) { var c = commandCart(); if (writable()) c.setSuccessCount(count); }
 
+        private org.domi.furnace.server.block.entity.BaseSpawner spawnerCart() {
+            if (e instanceof org.domi.furnace.server.entity.MinecartSpawner m) return m.spawner();
+            throw new UnsupportedOperationException("not a spawner minecart");
+        }
+
+        @Override public int minecartSpawnerInt(String key) { check(); return spawnerCart().intValue(key); }
+        @Override public void setMinecartSpawnerInt(String key, int value) { var s = spawnerCart(); if (writable()) s.setIntValue(key, value); }
+
+        @Override
+        public String minecartSpawnedType() {
+            check();
+            var d = spawnerCart().nextSpawnData();
+            return d == null ? null : d.entity().tags().get("id") instanceof String id ? id : "";
+        }
+
+        /** Paper CraftMinecartMobSpawner#setSpawnedType: null 이면 비우고, 아니면 setEntityId(레벨 난수, 수레 칸). */
+        @Override
+        public void setMinecartSpawnedType(String entityId) {
+            var s = spawnerCart();
+            if (!writable()) return;
+            if (entityId == null) s.clearSpawnedType();
+            else s.setEntityId(entityId, e.level(), e.level().random(), e.blockPosition());
+        }
+
+        @Override
+        public void setMinecartSpawnedEntity(org.domi.furnace.api.nbt.NbtCompound entity) {
+            var s = spawnerCart();
+            if (writable()) s.setNextEntity(e.level(), e.blockPosition(), ApiNbt.toServer(entity));
+        }
+
+        @Override public boolean minecartSpawnerActivated() { check(); return spawnerCart().isNearPlayer(e.level(), e.blockPosition()); }
+        @Override public void resetMinecartSpawnerTimer() { var s = spawnerCart(); if (writable()) s.resetTimer(e.level(), e.blockPosition()); }
+
         @Override public boolean minecartHopperEnabled() { check(); return hopperCart().isEnabled(); }
         @Override public void setMinecartHopperEnabled(boolean v) { var m = hopperCart(); if (writable()) m.setEnabled(v); }
 

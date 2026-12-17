@@ -76,4 +76,13 @@ public final class ItemNbtCodec {
         }
         return e;
     }
+
+    /** Paper PaperSharedSpawnerLogic#setSpawnedItem 의 엔티티 태그 {id:"minecraft:item", Item:{…}} — null·공기는 거절. */
+    public static NbtCompound spawnedItemEntity(org.bukkit.inventory.ItemStack item) {
+        if (item == null || item.getType().isAir()) throw new IllegalArgumentException("spawners cannot spawn air");
+        NbtCompound tag = new NbtCompound();
+        tag.putString("id", "minecraft:item");
+        tag.putCompound("Item", write(CompatItems.toFurnace(item)));
+        return tag;
+    }
 }

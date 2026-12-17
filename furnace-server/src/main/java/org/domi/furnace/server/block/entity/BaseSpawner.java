@@ -115,7 +115,7 @@ public abstract class BaseSpawner {
     }
 
     /** isNearPlayer: 칸 가운데에서 requiredPlayerRange 안에 살아 있는 관전자 아닌 플레이어. */
-    private boolean isNearPlayer(ChunkLevel level, Pos pos) {
+    public boolean isNearPlayer(ChunkLevel level, Pos pos) {
         return level.hasNearbyAlivePlayerThatAffectsSpawning(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, requiredPlayerRange);
     }
 
@@ -228,6 +228,48 @@ public abstract class BaseSpawner {
         SpawnData pick = pickPotential(r);
         if (pick != null) setNextSpawnData(level, pos, pick);
         broadcastEvent(level, pos, 1);
+    }
+
+    /** Paper Spawner#resetTimer(PaperSharedSpawnerLogic): 바닐라 delay 그대로(레벨 난수·이벤트 1). */
+    public void resetTimer(BlockLevel level, Pos pos) { delay(level, pos); }
+
+    /** Paper Spawner#setSpawnedItem: 다음 데이터를 그 엔티티 태그로(빛 조건 없음, 장비는 이전 것 유지). */
+    public void setNextEntity(BlockLevel level, Pos pos, NbtCompound entity) {
+        setNextSpawnData(level, pos, new SpawnData(entity, null, null, nextSpawnData == null ? null : nextSpawnData.equipment()));
+    }
+
+    /** Paper CraftMinecartMobSpawner#setSpawnedType(null): 후보를 비우고 빈 다음 데이터. */
+    public void clearSpawnedType() {
+        spawnPotentials = new ArrayList<>();
+        nextSpawnData = new SpawnData();
+    }
+
+    /** Paper Spawner 의 정수 값 읽기 — 이름은 저장 키(Delay·MinSpawnDelay·MaxSpawnDelay·SpawnCount·MaxNearbyEntities·RequiredPlayerRange·SpawnRange). */
+    public int intValue(String key) {
+        return switch (key) {
+            case "Delay" -> spawnDelay;
+            case "MinSpawnDelay" -> minSpawnDelay;
+            case "MaxSpawnDelay" -> maxSpawnDelay;
+            case "SpawnCount" -> spawnCount;
+            case "MaxNearbyEntities" -> maxNearbyEntities;
+            case "RequiredPlayerRange" -> requiredPlayerRange;
+            case "SpawnRange" -> spawnRange;
+            default -> throw new IllegalArgumentException(key);
+        };
+    }
+
+    /** Paper Spawner 의 정수 값 쓰기(필드에 그대로 — 검사는 부르는 쪽 몫, Paper CraftMinecartMobSpawner 와 같다). */
+    public void setIntValue(String key, int v) {
+        switch (key) {
+            case "Delay" -> spawnDelay = v;
+            case "MinSpawnDelay" -> minSpawnDelay = v;
+            case "MaxSpawnDelay" -> maxSpawnDelay = v;
+            case "SpawnCount" -> spawnCount = v;
+            case "MaxNearbyEntities" -> maxNearbyEntities = v;
+            case "RequiredPlayerRange" -> requiredPlayerRange = v;
+            case "SpawnRange" -> spawnRange = v;
+            default -> throw new IllegalArgumentException(key);
+        }
     }
 
     /** WeightedRandomList.getRandom: 합이 0 이면 없음, 아니면 nextInt(합) 으로 고른다. */

@@ -146,4 +146,27 @@ public interface VehicleState extends EntityState {
     default int minecartSuccessCount() { throw new UnsupportedOperationException("minecartSuccessCount"); }
 
     default void setMinecartSuccessCount(int count) { throw new UnsupportedOperationException("setMinecartSuccessCount"); }
+
+    // ---- 스포너 수레(Paper SpawnerMinecart·Spawner)
+
+    /** 스포너 정수 값 — 키는 저장 키 이름(Delay·MinSpawnDelay·MaxSpawnDelay·SpawnCount·MaxNearbyEntities·RequiredPlayerRange·SpawnRange). */
+    default int minecartSpawnerInt(String key) { throw new UnsupportedOperationException("minecartSpawnerInt"); }
+
+    /** 스포너 정수 값을 그대로 바꾼다(범위 검사는 부르는 쪽 몫). */
+    default void setMinecartSpawnerInt(String key, int value) { throw new UnsupportedOperationException("setMinecartSpawnerInt"); }
+
+    /** 다음 스폰 데이터의 엔티티 id(다음 데이터가 없으면 null, id 가 없으면 빈 문자열). */
+    default String minecartSpawnedType() { throw new UnsupportedOperationException("minecartSpawnedType"); }
+
+    /** 다음 스폰 데이터의 엔티티 id 를 바꾼다(바닐라 setEntityId). null 이면 후보를 비우고 빈 다음 데이터. */
+    default void setMinecartSpawnedType(String entityId) { throw new UnsupportedOperationException("setMinecartSpawnedType"); }
+
+    /** 다음 스폰 데이터를 이 엔티티 태그로(빛 조건 없음, 장비는 이전 것 — Paper setSpawnedItem). */
+    default void setMinecartSpawnedEntity(org.domi.furnace.api.nbt.NbtCompound entity) { throw new UnsupportedOperationException("setMinecartSpawnedEntity"); }
+
+    /** 근처에 스폰을 일으키는 살아 있는 플레이어가 있는지(바닐라 isNearPlayer, 수레 칸 기준). */
+    default boolean minecartSpawnerActivated() { throw new UnsupportedOperationException("minecartSpawnerActivated"); }
+
+    /** 지연을 새로 고르고 후보에서 다음 데이터를 뽑은 뒤 이벤트 1(바닐라 delay, 레벨 난수). */
+    default void resetMinecartSpawnerTimer() { throw new UnsupportedOperationException("resetMinecartSpawnerTimer"); }
 }

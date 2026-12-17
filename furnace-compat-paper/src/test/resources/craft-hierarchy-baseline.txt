@@ -23,13 +23,11 @@ extra org/bukkit/craftbukkit/CraftServer$OnlineView$Wrapped
 extra org/bukkit/craftbukkit/CraftServer$WorldsView
 extra org/bukkit/craftbukkit/inventory/CraftItemStack$Mirror
 interfaces org/bukkit/craftbukkit/CraftOfflinePlayer paper-only=org/bukkit/configuration/serialization/ConfigurationSerializable furnace-only=
-interfaces org/bukkit/craftbukkit/block/CraftCreatureSpawner paper-only=org/bukkit/craftbukkit/spawner/PaperSharedSpawnerLogic furnace-only=
 interfaces org/bukkit/craftbukkit/block/CraftEndPortal paper-only= furnace-only=org/bukkit/block/TileState
 interfaces org/bukkit/craftbukkit/block/CraftFurnaceFurnace paper-only= furnace-only=org/bukkit/block/Furnace
 interfaces org/bukkit/craftbukkit/block/banner/CraftPatternType paper-only=org/bukkit/craftbukkit/util/Handleable furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftAbstractVillager paper-only=org/bukkit/inventory/InventoryHolder furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftBoat paper-only=io/papermc/paper/entity/PaperLeashable furnace-only=
-interfaces org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner paper-only=org/bukkit/craftbukkit/spawner/PaperSharedSpawnerLogic furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftPlayer paper-only= furnace-only=org/domi/furnace/compat/paper/FurnacePermissibleSource
 interfaces org/bukkit/craftbukkit/entity/CraftThrownPotion paper-only=org/bukkit/entity/LingeringPotion,org/bukkit/entity/SplashPotion furnace-only=
 interfaces org/bukkit/craftbukkit/inventory/CraftMetaItem paper-only=org/bukkit/inventory/meta/BlockDataMeta furnace-only=
