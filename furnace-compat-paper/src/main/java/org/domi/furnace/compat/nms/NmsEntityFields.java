@@ -109,6 +109,18 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("Warden#angerManagement", "the anger table follows the server warden and cannot be replaced");
     }
 
+    /** Paper {@code AbstractVillager.tradingPlayer}: 거래 중인 플레이어(서버 거래 창이 정한다 — 같은 월드에서 UUID 로 찾는다, 없거나 나갔으면 null). */
+    public static net.minecraft.world.entity.player.Player tradingPlayer(net.minecraft.world.entity.npc.AbstractVillager self) {
+        java.util.UUID id = (java.util.UUID) self.furnaceField("AbstractVillager#tradingPlayer", EntityField.TRADING_PLAYER);
+        return id != null && self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.getPlayerByUUID(id) : null;
+    }
+
+    /** {@code tradingPlayer} 쓰기: 거래 창이 정하는 값이라 지금 값과 같은 것만 받는다(다른 값은 UnsupportedNmsCall — 거래는 플레이어가 창을 열어야 시작한다). */
+    public static void tradingPlayer(net.minecraft.world.entity.npc.AbstractVillager self, net.minecraft.world.entity.player.Player value) {
+        if (value == tradingPlayer(self)) return;
+        throw new UnsupportedNmsCall("AbstractVillager#tradingPlayer", "the trading player follows the open trade window and cannot be assigned");
+    }
+
     /** Paper {@code Entity.valid}: 월드에 들어가 지워지지 않았는가(핸들의 isValid). 월드 밖 엔티티는 거짓. */
     public static boolean valid(net.minecraft.world.entity.Entity self) { return self.furnaceInWorld(); }
 

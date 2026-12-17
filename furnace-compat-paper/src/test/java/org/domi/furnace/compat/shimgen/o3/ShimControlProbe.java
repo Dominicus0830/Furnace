@@ -78,7 +78,7 @@ public final class ShimControlProbe {
             var loc = tp.player().location();
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5);
+            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5);
             server.tick(2);
             on(() -> {
                 var s = serverMob(chicken);
@@ -250,6 +250,22 @@ public final class ShimControlProbe {
                     out.add("angerManagement write of another object must be refused");
                 } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
                     // 서버 분노 표는 바꿀 수 없다
+                }
+
+                // AbstractVillager.tradingPlayer: 거래 중이 아니면 null, 같은 값(null)만 쓸 수 있다
+                var villager = (net.minecraft.world.entity.npc.AbstractVillager) villagerMob;
+                check(out, "tradingPlayer none", null, FieldRedirects.get$AbstractVillager$tradingPlayer(villager));
+                FieldRedirects.set$AbstractVillager$tradingPlayer(villager, null);
+                var anyPlayer = level.players().isEmpty() ? null : level.players().get(0);
+                if (anyPlayer != null) {
+                    try {
+                        FieldRedirects.set$AbstractVillager$tradingPlayer(villager, anyPlayer);
+                        out.add("tradingPlayer write of a player must be refused");
+                    } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                        // 거래 창이 정한다
+                    }
+                } else {
+                    out.add("test needs a player in the level");
                 }
 
                 // 종류·같은 객체

@@ -1638,7 +1638,9 @@ public interface ChunkInternals {
         /** {@code BlockAttachedEntity.pos}: {@code int[] {x, y, z}} 걸이 엔티티가 걸린 블록 칸(읽기 전용 — 걸이 엔티티만). */
         ATTACHED_POS(int[].class),
         /** {@code LivingEntity.swingingArm}: 휘두른 손(0 주 손, 1 보조 손; 읽기 전용 — 휘두르기는 swing 이 정한다). */
-        SWINGING_ARM(Integer.class);
+        SWINGING_ARM(Integer.class),
+        /** {@code AbstractVillager.tradingPlayer}: 거래 중인 플레이어의 UUID(없으면 null; 읽기 전용 — 거래 창이 정한다). */
+        TRADING_PLAYER(java.util.UUID.class);
 
         private final Class<?> type;
 
