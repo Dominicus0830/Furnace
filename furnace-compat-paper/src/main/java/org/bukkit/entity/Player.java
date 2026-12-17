@@ -194,6 +194,12 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** Paper: 이 플레이어가 손으로 부순 것처럼 그 블록을 부순다(이벤트·드롭·도구 닳기). 같은 월드의 블록만. */
     boolean breakBlock(org.bukkit.block.Block block);
 
+    /** Paper: 관전 시점인 엔티티(자기 시점이면 null). */
+    org.bukkit.entity.Entity getSpectatorTarget();
+
+    /** Paper: 관전 시점을 옮긴다(null 이면 자기 시점). 관전 모드가 아니면 IllegalArgumentException("Player must be in spectator mode"). */
+    void setSpectatorTarget(org.bukkit.entity.Entity entity);
+
     /** Paper: 경험치 구슬 줍기 쿨다운 틱. */
     int getExpCooldown();
 

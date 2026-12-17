@@ -1615,6 +1615,18 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         return org.domi.furnace.compat.nms.NmsBreaking.destroyBlock(getHandle(), new net.minecraft.core.BlockPos(block.getX(), block.getY(), block.getZ()));
     }
 
+    @Override
+    public org.bukkit.entity.Entity getSpectatorTarget() {
+        var t = handle.spectatorTarget();
+        return t == null ? null : org.domi.furnace.compat.paper.Compat.entity(t);
+    }
+
+    @Override
+    public void setSpectatorTarget(org.bukkit.entity.Entity entity) {
+        com.google.common.base.Preconditions.checkArgument(getGameMode() == org.bukkit.GameMode.SPECTATOR, "Player must be in spectator mode");
+        handle.setSpectatorTarget(entity == null ? null : ((CraftEntity) entity).furnaceHandle());
+    }
+
     @Override public int getExpCooldown() { return handle.expCooldown(); }
 
     @Override public void setExpCooldown(int ticks) { handle.setExpCooldown(ticks); }

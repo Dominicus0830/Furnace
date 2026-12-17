@@ -35,6 +35,7 @@
 | `PlayerChangedWorldEvent`, `PlayerGameModeChangeEvent`, `PlayerToggleSneak/Sprint/FlightEvent` | 같은 이름 | 취소 |
 | `PlayerCommandPreprocessEvent` | 같은 이름 | 명령 문자열, 취소 |
 | `PlayerLevelChangeEvent`, `PlayerExpChangeEvent` | 같은 이름 | 경험치 양 |
+| `PlayerStartSpectatingEntityEvent`, `PlayerStopSpectatingEntityEvent` (Paper) | 같은 이름 | 관전 시점이 바뀌기 직전(관전 대상 클릭·/spectate·`setSpectatorTarget`·웅크리기 복귀), 취소하면 시점 그대로. 시점 이동 보정 텔레포트의 PlayerTeleportEvent(SPECTATE)는 아직 안 불린다 |
 | `PlayerExpCooldownChangeEvent` | 같은 이름 | 구슬 줍기 쿨다운이 바뀌기 직전(구슬 줍기·`setExpCooldown`), 새 쿨다운 바꾸기. 틱마다 줄 때는 안 불린다(Paper 와 같다) |
 | `BlockBreakEvent` | `BlockBreakEvent` | 취소 (플레이어가 깬 것만) |
 | `BlockPlaceEvent` | `BlockPlaceEvent` | 취소 또는 `setBuild(false)`(둘 다 막는다), 플레이어가 놓은 것만. `getBlockPlaced()` 가 놓일 상태를 보인다([아래](#세계-변화·스폰·버리기-이벤트-o12-h1-2026-11-12)) |

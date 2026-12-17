@@ -124,6 +124,8 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerKick;
     private final EventBusImpl.Flag wPlayerExpChange;
     private final EventBusImpl.Flag wPlayerExpCooldownChange;
+    private final EventBusImpl.Flag wPlayerStartSpectating;
+    private final EventBusImpl.Flag wPlayerStopSpectating;
     private final EventBusImpl.Flag wPlayerLevelChange;
     private final EventBusImpl.Flag wPlayerAdvancementDone;
     private final EventBusImpl.Flag wPlayerBedEnter;
@@ -220,6 +222,8 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerKick = b.flag(PlayerKickEvent.class);
         wPlayerExpChange = b.flag(PlayerExpChangeEvent.class);
         wPlayerExpCooldownChange = b.flag(PlayerExpCooldownChangeEvent.class);
+        wPlayerStartSpectating = b.flag(org.domi.furnace.api.event.player.PlayerStartSpectatingEntityEvent.class);
+        wPlayerStopSpectating = b.flag(org.domi.furnace.api.event.player.PlayerStopSpectatingEntityEvent.class);
         wPlayerLevelChange = b.flag(PlayerLevelChangeEvent.class);
         wPlayerAdvancementDone = b.flag(PlayerAdvancementDoneEvent.class);
         wPlayerBedEnter = b.flag(PlayerBedEnterEvent.class);
@@ -661,6 +665,16 @@ public final class PluginGameEvents implements GameEvents {
         if (ev.isCancelled()) return null;
         if (ev.hasLeaveMessage()) p.kickLeaveMessage(ev.leaveMessage());   // 퇴장 처리에서 PlayerQuitEvent 의 처음 메시지로 쓴다
         return ev.reason();
+    }
+
+    @Override
+    public boolean playerSpectate(Player p, org.domi.furnace.server.entity.Rider old, org.domi.furnace.server.entity.Rider target) {
+        if (target == p) {   // Paper: 자기 시점으로 — Stop 이벤트
+            if (!wPlayerStopSpectating.on()) return true;
+            return !bus().call(new org.domi.furnace.api.event.player.PlayerStopSpectatingEntityEvent(host.player(p), riderHandle(old))).isCancelled();
+        }
+        if (!wPlayerStartSpectating.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.player.PlayerStartSpectatingEntityEvent(host.player(p), riderHandle(old), riderHandle(target))).isCancelled();
     }
 
     @Override
