@@ -2420,8 +2420,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case HURT_DURATION -> v.hurtDuration();
             case HURT_MARKED -> sp.isHurtMarked();
             case DELTA_MOVEMENT -> sp.motion().velocity();   // 서버 물리 그림자의 공개 사본(어느 스레드에서든)
-            case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos of a connected player is not linked yet");
-            case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight of a connected player is not linked yet");
+            case SUPPORTING_BLOCK -> {
+                var pos = sp.motion().supportingBlockPos();
+                yield pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()};
+            }
+            case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
         };
     }
 

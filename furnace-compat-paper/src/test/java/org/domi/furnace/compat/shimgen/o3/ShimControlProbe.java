@@ -186,6 +186,14 @@ public final class ShimControlProbe {
                     // 청크 불러오기 충돌 없음
                 }
 
+                // 접속한 플레이어: 지지 블록·유체 높이도 서버 값(어느 스레드에서든)
+                var shimPlayer = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+                var serverPlayer = ((org.domi.furnace.server.plugin.PlayerHandle) tp.player()).handle();
+                var ps = serverPlayer.motion().supportingBlockPos();
+                check(out, "player supporting block", ps == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(ps.x(), ps.y(), ps.z())),
+                        FieldRedirects.get$Entity$mainSupportingBlockPos(shimPlayer));
+                check(out, "player fluidHeight water", serverPlayer.motion().fluidHeight(true), FieldRedirects.get$Entity$fluidHeight(shimPlayer).getDouble(net.minecraft.tags.FluidTags.WATER));
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());
