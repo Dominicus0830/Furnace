@@ -33,3 +33,29 @@ ref net.minecraft.world.item.crafting.CookingBookCategory
   FOOD
   BLOCKS
   MISC
+
+# CraftMerchantRecipe(MerchantOffer)·toMinecraft 가 이름으로 쓰는 상인 거래 형식
+ref net.minecraft.world.item.trading.MerchantOffer
+  <init>(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFIZLorg/bukkit/craftbukkit/inventory/CraftMerchantRecipe;)V
+  baseCostA
+  costB
+  result
+  uses
+  maxUses
+  rewardExp
+  specialPriceDiff
+  demand
+  priceMultiplier
+  xp
+  ignoreDiscounts
+  getSpecialPriceDiff
+ref net.minecraft.world.item.trading.ItemCost
+  <init>(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V
+  itemStack()Lnet/minecraft/world/item/ItemStack;
+ref net.minecraft.core.component.DataComponentPredicate
+  builder
+  EMPTY
+  test(Lnet/minecraft/core/component/DataComponentMap;)Z
+ref net.minecraft.core.component.DataComponentPredicate$Builder
+  expect
+  build

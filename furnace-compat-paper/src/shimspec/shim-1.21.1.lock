@@ -118,6 +118,15 @@ M	net/minecraft/core/component/DataComponentMap	iterator	()Ljava/util/Iterator;	
 M	net/minecraft/core/component/DataComponentMap	keySet	()Ljava/util/Set;	1025	()Ljava/util/Set<Lnet/minecraft/core/component/DataComponentType<*>;>;
 C	net/minecraft/core/component/DataComponentPatch	49	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/core/component/DataComponentPatch	map	Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap;	16	Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap<Lnet/minecraft/core/component/DataComponentType<*>;Ljava/util/Optional<*>;>;
+C	net/minecraft/core/component/DataComponentPredicate	49	java/lang/Object	java/util/function/Predicate	Ljava/lang/Object;Ljava/util/function/Predicate<Lnet/minecraft/core/component/DataComponentMap;>;	-	paper-server-1.21.1
+Q	net/minecraft/core/component/DataComponentPredicate
+F	net/minecraft/core/component/DataComponentPredicate	EMPTY	Lnet/minecraft/core/component/DataComponentPredicate;	25	-
+M	net/minecraft/core/component/DataComponentPredicate	builder	()Lnet/minecraft/core/component/DataComponentPredicate$Builder;	9	-
+M	net/minecraft/core/component/DataComponentPredicate	test	(Lnet/minecraft/core/component/DataComponentMap;)Z	1	-
+C	net/minecraft/core/component/DataComponentPredicate$Builder	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/core/component/DataComponentPredicate$Builder
+M	net/minecraft/core/component/DataComponentPredicate$Builder	build	()Lnet/minecraft/core/component/DataComponentPredicate;	1	-
+M	net/minecraft/core/component/DataComponentPredicate$Builder	expect	(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Lnet/minecraft/core/component/DataComponentPredicate$Builder;	1	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<-TT;>;TT;)Lnet/minecraft/core/component/DataComponentPredicate$Builder;
 C	net/minecraft/data/worldgen/BootstrapContext	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/data/worldgen/BootstrapContext
 M	net/minecraft/data/worldgen/BootstrapContext	lookup	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/HolderGetter;	1025	<S:Ljava/lang/Object;>(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<+TS;>;>;)Lnet/minecraft/core/HolderGetter<TS;>;
@@ -2546,8 +2555,31 @@ R	net/minecraft/world/item/crafting/RecipeHolder	id	Lnet/minecraft/resources/Res
 R	net/minecraft/world/item/crafting/RecipeHolder	value	Lnet/minecraft/world/item/crafting/Recipe;	TT;
 X	net/minecraft/world/item/crafting/RecipeHolder	equals,hashCode,toString
 C	net/minecraft/world/item/crafting/RecipeInput	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/trading/ItemCost	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/trading/ItemCost
+R	net/minecraft/world/item/trading/ItemCost	item	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;
+R	net/minecraft/world/item/trading/ItemCost	count	I	-
+R	net/minecraft/world/item/trading/ItemCost	components	Lnet/minecraft/core/component/DataComponentPredicate;	-
+R	net/minecraft/world/item/trading/ItemCost	itemStack	Lnet/minecraft/world/item/ItemStack;	-
+M	net/minecraft/world/item/trading/ItemCost	<init>	(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V	1	(Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V
+M	net/minecraft/world/item/trading/ItemCost	itemStack	()Lnet/minecraft/world/item/ItemStack;	1	-
 C	net/minecraft/world/item/trading/Merchant	1537	java/lang/Object	-	-	-	paper-server-1.21.1
-C	net/minecraft/world/item/trading/MerchantOffers	33	java/util/ArrayList	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/trading/MerchantOffer	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/trading/MerchantOffer
+F	net/minecraft/world/item/trading/MerchantOffer	baseCostA	Lnet/minecraft/world/item/trading/ItemCost;	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	costB	Ljava/util/Optional;	1	Ljava/util/Optional<Lnet/minecraft/world/item/trading/ItemCost;>;
+F	net/minecraft/world/item/trading/MerchantOffer	demand	I	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	ignoreDiscounts	Z	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	maxUses	I	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	priceMultiplier	F	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	result	Lnet/minecraft/world/item/ItemStack;	17	-
+F	net/minecraft/world/item/trading/MerchantOffer	rewardExp	Z	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	specialPriceDiff	I	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	uses	I	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	xp	I	1	-
+M	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFIZLorg/bukkit/craftbukkit/inventory/CraftMerchantRecipe;)V	1	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional<Lnet/minecraft/world/item/trading/ItemCost;>;Lnet/minecraft/world/item/ItemStack;IIIFIZLorg/bukkit/craftbukkit/inventory/CraftMerchantRecipe;)V
+M	net/minecraft/world/item/trading/MerchantOffer	getSpecialPriceDiff	()I	1	-
+C	net/minecraft/world/item/trading/MerchantOffers	33	java/util/ArrayList	-	Ljava/util/ArrayList<Lnet/minecraft/world/item/trading/MerchantOffer;>;	-	paper-server-1.21.1
 C	net/minecraft/world/level/BlockAndTintGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/BlockGetter	1537	java/lang/Object	net/minecraft/world/level/LevelHeightAccessor	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/ChunkPos	33	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -4080,6 +4112,7 @@ H	net/minecraft/world/item/trading/Merchant	getOffers	()Lnet/minecraft/world/ite
 H	net/minecraft/world/item/trading/Merchant	getTradingPlayer	()Lnet/minecraft/world/entity/player/Player;	1025	-
 H	net/minecraft/world/item/trading/Merchant	getVillagerXp	()I	1025	-
 H	net/minecraft/world/item/trading/Merchant	isClientSide	()Z	1025	-
+H	net/minecraft/world/item/trading/Merchant	notifyTrade	(Lnet/minecraft/world/item/trading/MerchantOffer;)V	1025	-
 H	net/minecraft/world/item/trading/Merchant	notifyTradeUpdated	(Lnet/minecraft/world/item/ItemStack;)V	1025	-
 H	net/minecraft/world/item/trading/Merchant	overrideOffers	(Lnet/minecraft/world/item/trading/MerchantOffers;)V	1025	-
 H	net/minecraft/world/item/trading/Merchant	overrideXp	(I)V	1025	-
