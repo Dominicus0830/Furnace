@@ -1127,6 +1127,27 @@ public final class CraftServer implements Server {
     @Override
     public java.io.File getUpdateFolderFile() { return new java.io.File(getPluginsFolder(), getUpdateFolder()); }
 
+    @Override
+    public org.bukkit.packs.ResourcePack getServerResourcePack() {
+        var p = settings().resourcePack();
+        if (p == null || p.url() == null || p.url().isEmpty()) return null;
+        String prompt = p.prompt() == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()
+                .serialize(net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(p.prompt()));
+        return new org.bukkit.craftbukkit.packs.CraftResourcePack(p.url(), p.hash(), prompt, p.required());
+    }
+
+    @Override
+    public org.bukkit.command.CommandSender createCommandSender(java.util.function.Consumer<? super net.kyori.adventure.text.Component> feedback) {
+        com.google.common.base.Preconditions.checkArgument(feedback != null, "feedback must not be null");
+        return new io.papermc.paper.commands.FeedbackForwardingSender(feedback, this);
+    }
+
+    @Override
+    public void reloadData() { org.domi.furnace.compat.nms.NmsChunks.bridge().reloadData(); }
+
+    @Override
+    public void updateResources() { org.domi.furnace.compat.nms.NmsChunks.bridge().updateResources(); }
+
     // ---- commands.yml (Paper CraftServer.commandsConfiguration)
 
     private static final String DEFAULT_COMMANDS_YML = """

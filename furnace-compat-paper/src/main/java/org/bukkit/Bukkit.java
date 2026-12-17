@@ -268,6 +268,14 @@ public final class Bukkit {
 
     public static void reloadWhitelist() { s().reloadWhitelist(); }
 
+    public static org.bukkit.packs.ResourcePack getServerResourcePack() { return s().getServerResourcePack(); }
+
+    public static org.bukkit.command.CommandSender createCommandSender(java.util.function.Consumer<? super net.kyori.adventure.text.Component> feedback) { return s().createCommandSender(feedback); }
+
+    public static void reloadData() { s().reloadData(); }
+
+    public static void updateResources() { s().updateResources(); }
+
     public static java.util.Map<String, String[]> getCommandAliases() { return s().getCommandAliases(); }
 
     public static boolean reloadCommandAliases() { return s().reloadCommandAliases(); }

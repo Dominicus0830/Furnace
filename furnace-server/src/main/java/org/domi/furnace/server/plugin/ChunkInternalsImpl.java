@@ -2722,6 +2722,26 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void updateResources() {
+        var core = host.core();
+        core.scheduler().global().execute(() -> {
+            var dp = core.dataPacks();
+            if (dp != null) core.reloadPlayerResources(dp);
+        });
+    }
+
+    /** 바닐라 ReloadCommand.reload: 선택된 팩 + 새로 찾은 팩으로 데이터를 다시 읽는다. */
+    @Override
+    public void reloadData() {
+        var m = host.core().dataPacks();
+        if (m == null) return;
+        m.reload(m.discoverNewPacks(m.repository().selectedIds()), java.util.concurrent.ForkJoinPool.commonPool()).exceptionally(e -> {
+            org.slf4j.LoggerFactory.getLogger(ChunkInternalsImpl.class).warn("Failed to execute reload", e);
+            return null;
+        });
+    }
+
+    @Override
     public boolean lootTableExists(String tableId) {
         var dp = host.core().dataPacks();
         return dp != null && dp.loot() != null && dp.loot().has(tableId);

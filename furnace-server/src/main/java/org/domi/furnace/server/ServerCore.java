@@ -166,27 +166,35 @@ public final class ServerCore {
             installFunctions(dp.functions());   // 리로드 스레드(background)에서 오므로 전역으로 넘긴다(설계 §4.4 I4)
             // Paper: 새 명령 트리를 만든 뒤 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부른다 — 형식 어댑터에 알린다(전역 스레드)
             if (pluginHost != null) scheduler.global().execute(() -> pluginHost.pluginsImpl().dataPacksReloaded());
-            // 바닐라 reloadResources: 플레이어 발전 과제를 저장한 뒤 새 매니저로 다시 읽는다(보내는 것은 다음 틱 flushDirty)
-            var advancements = dp.advancements();
-            for (Player p : players()) {
-                var adv = p.advancements();
-                if (adv != null && advancements != null) {
-                    adv.save();
-                    adv.reload(advancements);
-                }
-            }
-            // 바닐라 PlayerList.reloadResources: 태그 방송 → 플레이어마다 레시피 목록 + 레시피 북 INIT
-            var packet = new org.domi.furnace.server.net.protocol.play.UpdateTagsPlay(dp.tags());
-            for (Player p : players()) p.send(packet);
-            var recipes = dp.recipes();
-            if (recipes == null) return;
-            if (pluginHost != null) pluginHost.recipes().reapply(recipes);   // 플러그인 레시피·제거 기록을 새 매니저에 입힌다(보내기 전에)
-            var recipePacket = new org.domi.furnace.server.net.protocol.play.UpdateRecipes(recipes.networkBody());
-            for (Player p : players()) {
-                p.send(recipePacket);
-                p.send(p.recipeBook().initPacket());
-            }
+            reloadPlayerResources(dp);
         });
+    }
+
+    /**
+     * 바닐라 PlayerList.reloadResources: 발전 과제를 저장한 뒤 새 매니저로 다시 읽고, 태그를 방송한 뒤 플레이어마다 레시피 목록·레시피 북을 보낸다.
+     * /reload 가 끝났을 때와 호환 계층의 Server#updateResources 가 부른다(전역 스레드에서).
+     */
+    public void reloadPlayerResources(org.domi.furnace.server.data.DataPackManager dp) {
+        // 바닐라 reloadResources: 플레이어 발전 과제를 저장한 뒤 새 매니저로 다시 읽는다(보내는 것은 다음 틱 flushDirty)
+        var advancements = dp.advancements();
+        for (Player p : players()) {
+            var adv = p.advancements();
+            if (adv != null && advancements != null) {
+                adv.save();
+                adv.reload(advancements);
+            }
+        }
+        // 바닐라 PlayerList.reloadResources: 태그 방송 → 플레이어마다 레시피 목록 + 레시피 북 INIT
+        var packet = new org.domi.furnace.server.net.protocol.play.UpdateTagsPlay(dp.tags());
+        for (Player p : players()) p.send(packet);
+        var recipes = dp.recipes();
+        if (recipes == null) return;
+        if (pluginHost != null) pluginHost.recipes().reapply(recipes);   // 플러그인 레시피·제거 기록을 새 매니저에 입힌다(보내기 전에)
+        var recipePacket = new org.domi.furnace.server.net.protocol.play.UpdateRecipes(recipes.networkBody());
+        for (Player p : players()) {
+            p.send(recipePacket);
+            p.send(p.recipeBook().initPacket());
+        }
     }
 
     /**

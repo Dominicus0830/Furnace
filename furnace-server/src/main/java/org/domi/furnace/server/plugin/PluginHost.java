@@ -461,7 +461,25 @@ public final class PluginHost implements Furnace {
     /** API 발신자 → 명령 소스. */
     CommandSource source(CommandSender sender) {
         if (sender instanceof PlayerHandle ph) return CommandSource.player(core, ph.handle());
+        if (sender instanceof org.domi.furnace.api.command.RemoteConsoleSender r) return CommandSource.rcon(core, new SenderSink(r, core.world().defaultSpawn()));
         return CommandSource.console(core);
+    }
+
+    /** 출력을 받는 발신자(RCON 꼴·호환 계층의 결과 받는 발신자)로 명령을 돌릴 때의 소스 정보: 이름은 발신자 이름, 권한 4, 위치는 월드 스폰, 결과 글은 발신자로. */
+    private record SenderSink(org.domi.furnace.api.command.RemoteConsoleSender sender, org.domi.furnace.server.world.SpawnPoint spawn)
+            implements org.domi.furnace.server.block.BlockCommandSink {
+        @Override public String textName() { return sender.name(); }
+        @Override public Text displayName() { return Text.text(sender.name()); }
+        @Override public double x() { return spawn.x(); }
+        @Override public double y() { return spawn.y(); }
+        @Override public double z() { return spawn.z(); }
+        @Override public float xRot() { return 0f; }
+        @Override public float yRot() { return 0f; }
+        @Override public org.domi.furnace.server.entity.Rider entity() { return null; }
+        @Override public boolean acceptsSuccess() { return true; }
+        @Override public boolean acceptsFailure() { return true; }
+        @Override public boolean shouldInformAdmins() { return false; }
+        @Override public void sendSystemMessage(Text message) { sender.sendMessage(message); }
     }
 
     // ------------------------------------------------------------------ 플러그인 채널(minecraft:register)

@@ -465,6 +465,18 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** Paper: 플러그인 폴더 아래 업데이트 폴더. */
     java.io.File getUpdateFolderFile();
 
+    /** Paper: 서버 설정의 리소스 팩(없으면 null). */
+    @org.jetbrains.annotations.Nullable org.bukkit.packs.ResourcePack getServerResourcePack();
+
+    /** Paper: 명령 결과 글을 feedback 으로 넘기는 발신자(권한은 콘솔과 같다). */
+    org.bukkit.command.CommandSender createCommandSender(java.util.function.Consumer<? super net.kyori.adventure.text.Component> feedback);
+
+    /** Paper: 데이터(발전 과제·전리품 표·태그·레시피 등)만 다시 읽는다(바닐라 /reload 와 같다). */
+    void reloadData();
+
+    /** Paper: 발전 과제·태그·레시피를 접속자 전원에게 다시 보낸다. */
+    void updateResources();
+
     /** Paper: commands.yml 의 aliases(이름 → 실행할 명령 줄들). 파일에서 읽은 지금 값이다. */
     java.util.Map<String, String[]> getCommandAliases();
 

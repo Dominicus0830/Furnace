@@ -2159,6 +2159,12 @@ public interface ChunkInternals {
     /** 데이터 팩에 이 키의 전리품 표가 있는가(호환 계층 Server#getLootTable 이 없는 키는 null 로 돌려주려고 묻는다). */
     default boolean lootTableExists(String tableId) { throw new UnsupportedOperationException("lootTableExists"); }
 
+    /** 지금 데이터 팩의 발전 과제·태그·레시피를 접속자 전원에게 다시 보낸다(Paper Server#updateResources, 바닐라 PlayerList.reloadResources). 전역 스레드로 넘겨 돌린다. */
+    default void updateResources() { throw new UnsupportedOperationException("updateResources"); }
+
+    /** 데이터 팩을 다시 읽는다(바닐라 /reload 와 같다 — Paper Server#reloadData). 읽기는 뒤에서 끝난다. */
+    default void reloadData() { throw new UnsupportedOperationException("reloadData"); }
+
     /** 바닐라 {@code LootTable#getRandomItemsRaw}: {@link #lootRoll} 과 같되 스택을 나누지 않고 빈 스택도 그대로 돌려준다. 스레드 규칙은 같다. */
     default java.util.List<org.domi.furnace.api.item.ItemStack> lootRollRaw(World world, String tableId, LootRollParams params, long seed) {
         throw new UnsupportedOperationException("lootRollRaw");
