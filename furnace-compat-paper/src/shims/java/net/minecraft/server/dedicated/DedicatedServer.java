@@ -19,6 +19,13 @@ class DedicatedServer {
     /** 바닐라: server.properties sync-chunk-writes(지역 파일을 쓸 때마다 디스크에 내리는가). */
     public boolean forceSynchronousWrites() { return org.domi.furnace.api.Furnace.server().internals().chunks().syncChunkWrites(); }
 
+    /** 바닐라: server.properties 의 white-list 만 저장한다 — Furnace 서버 설정 파일로(Paper 몸통은 따로 쥔 사본을 써서 서버가 모른다). */
+    public void storeUsingWhiteList(boolean value) { org.domi.furnace.api.internal.Internals.get().storeWhiteList(value); }
+
+    /** 바닐라: 잠수 시간을 바꾸고 server.properties 에 저장한다 — Furnace 서버가 한 번에 한다(위와 같은 까닭으로 Paper 몸통을 막는다). */
+    @Override
+    public void setPlayerIdleTimeout(int minutes) { super.setPlayerIdleTimeout(minutes); }
+
     /** Paper 처럼 반환형이 전용 서버 목록이다(공변). */
     @Override
     public DedicatedPlayerList getPlayerList() { return DedicatedPlayerList.INSTANCE; }

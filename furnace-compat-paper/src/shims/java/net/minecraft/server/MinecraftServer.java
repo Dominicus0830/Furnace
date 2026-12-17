@@ -197,6 +197,12 @@ class MinecraftServer {
 
     public int getMaxPlayers() { return CraftServer.INSTANCE.getMaxPlayers(); }
 
+    /** 바닐라: 잠수 시간(분, 0 = 끔) — Furnace 서버의 server.properties 값. */
+    public int getPlayerIdleTimeout() { return CraftServer.INSTANCE.getIdleTimeout(); }
+
+    /** 바닐라 전용 서버: 잠수 시간을 바꾸고 server.properties 에 저장(Bukkit setIdleTimeout 과 같은 길). */
+    public void setPlayerIdleTimeout(int minutes) { CraftServer.INSTANCE.setIdleTimeout(minutes); }
+
     public String getMotd() { return CraftServer.INSTANCE.getMotd(); }
 
     /** 그 차원 키의 월드(없으면 null). */

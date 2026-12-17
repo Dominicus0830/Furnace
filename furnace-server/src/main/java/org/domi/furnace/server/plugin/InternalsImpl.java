@@ -102,6 +102,22 @@ public final class InternalsImpl implements Internals {
                 java.util.List.copyOf(p.initialDisabledPacks), core.defaultGameMode().key(), host.pluginsImpl().directory());
     }
 
+    /** server.properties 해석 하나(값이 바뀌면 새 객체)의 값 사본 — 같은 해석이면 같은 사본. */
+    private record PropsCopy(Object parsed, java.util.Properties copy) {}
+
+    private volatile PropsCopy propsCopy;
+
+    @Override
+    public java.util.Properties serverProperties() {
+        var p = host.core().settings().get();
+        PropsCopy c = propsCopy;
+        if (c == null || c.parsed() != p) propsCopy = c = new PropsCopy(p, p.cloneProperties());
+        return c.copy();
+    }
+
+    @Override
+    public void storeWhiteList(boolean value) { host.core().settings().update(p -> p.whiteList.with(value)); }
+
     @Override
     public void setMaxPlayers(int max) { host.core().maxPlayers(max); }
 
