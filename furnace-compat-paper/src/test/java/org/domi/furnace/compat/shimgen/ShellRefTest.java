@@ -319,4 +319,87 @@ class ShellRefTest {
         List<String> r = shells(b.compat(), inner).problems();
         assertTrue(r.stream().anyMatch(x -> x.contains("InnerClasses differ")), String.join("\n", r));
     }
+
+    /** 인스턴스 필드·생성자 틀(2026-12-17): 손 Craft 코드가 Paper 처럼 {@code new MerchantOffer(…)}·{@code offer.uses} 를 바로 쓴다. */
+    static final String OFFER_SPEC = "ref net.minecraft.zz.Offer\n  <init>\n  uses\n  result\n";
+    static final String OFFER_LOCK = String.join("\n",
+            "#furnace-shim-lock\t1\ttest",
+            "C\tnet/minecraft/zz/Offer\t33\tjava/lang/Object\t-\t-\t-\tt",
+            "Q\tnet/minecraft/zz/Offer",
+            "F\tnet/minecraft/zz/Offer\tresult\tLjava/lang/String;\t17\t-",
+            "F\tnet/minecraft/zz/Offer\tuses\tI\t1\t-",
+            "M\tnet/minecraft/zz/Offer\t<init>\t(I)V\t1\t-",
+            "");
+    static final String OFFER_PAPER = String.join("\n",
+            "#furnace-sig-table\t2\tpaper-server-test",
+            "C\t33\tnet/minecraft/zz/Offer\tjava/lang/Object\t-\t-\t-",
+            "F\t17\tnet/minecraft/zz/Offer\tresult\tLjava/lang/String;\t-",
+            "F\t1\tnet/minecraft/zz/Offer\tuses\tI\t-",
+            "M\t1\tnet/minecraft/zz/Offer\t<init>\t(I)V\t-",
+            "");
+    static final String OFFER_USER = """
+            package org.domi.furnace.compat.zz;
+            import net.minecraft.zz.Offer;
+            public final class RefUser {
+                public static Object use(int n) {
+                    Offer o = new Offer(n);
+                    o.uses = o.uses + 1;
+                    return o.result;
+                }
+            }
+            """;
+
+    @Test
+    void instanceFieldsAreUsableOnceThePaperConstructorsAreCopied() throws Exception {
+        Built b = build(OFFER_SPEC, OFFER_LOCK, OFFER_USER);
+        // 틀: 바닐라 final 은 final 그대로(javac 가 Paper 에서도 막힌 쓰기를 막는다), 상수값 없이
+        List<String> fields = new ArrayList<>();
+        new ClassReader(Files.readAllBytes(b.compat().resolve("net/minecraft/zz/Offer.class"))).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                fields.add(name + " final=" + ((access & Opcodes.ACC_FINAL) != 0) + " value=" + value);
+                return null;
+            }
+        }, 0);
+        assertEquals(List.of("result final=true value=null", "uses final=false value=null"), fields.stream().sorted().toList());
+        // 생성자를 옮기기 전: 생성자는 던지고 필드는 값이 없다
+        Shells s = shells(b.compat(), OFFER_PAPER);
+        assertEquals(3, s.problems().size(), String.join("\n", s.problems()));
+        assertTrue(s.problems().stream().anyMatch(x -> x.contains("throws in the full shell") && x.contains("Offer#<init>(I)V")), String.join("\n", s.problems()));
+        assertEquals(2, s.problems().stream().filter(x -> x.contains("has no value in the full shell (the Paper constructor net/minecraft/zz/Offer#<init>(I)V is not copied")).count(),
+                String.join("\n", s.problems()));
+        // 몸통 복사가 생성자를 옮긴 뒤(표지가 빠진다): 필드도 살아 있다
+        s.classes().put("net/minecraft/zz/Offer", copiedCtor(s.classes().get("net/minecraft/zz/Offer")));
+        assertEquals(List.of(), ShellRefChecks.check(s.g(), s.classes()));
+    }
+
+    @Test
+    void instanceFieldsOfClassesHandShimsExtendStopTheBuild() throws Exception {
+        String user = OFFER_USER.replace("public final class RefUser {", "public final class RefUser {\n    public static final class Wrap extends Offer { public Wrap() { super(0); } }");
+        Built b = build(OFFER_SPEC, OFFER_LOCK, user);
+        Shells s = shells(b.compat(), OFFER_PAPER);
+        s.classes().put("net/minecraft/zz/Offer", copiedCtor(s.classes().get("net/minecraft/zz/Offer")));
+        List<String> p = ShellRefChecks.check(s.g(), s.classes());
+        assertEquals(2, p.size(), String.join("\n", p));
+        assertTrue(p.stream().allMatch(x -> x.contains("hand shims extend net/minecraft/zz/Offer")), String.join("\n", p));
+    }
+
+    /** 몸통 복사 흉내: 생성자의 껍데기 표지를 뺀다. */
+    private static byte[] copiedCtor(byte[] shell) {
+        org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
+        new ClassReader(shell).accept(new ClassVisitor(Opcodes.ASM9, cw) {
+            @Override
+            public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                org.objectweb.asm.MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
+                if (!name.equals("<init>")) return mv;
+                return new org.objectweb.asm.MethodVisitor(Opcodes.ASM9, mv) {
+                    @Override
+                    public org.objectweb.asm.AnnotationVisitor visitAnnotation(String d, boolean visible) {
+                        return d.equals(FullShells.SHELL_MEMBER) ? null : super.visitAnnotation(d, visible);
+                    }
+                };
+            }
+        }, 0);
+        return cw.toByteArray();
+    }
 }
