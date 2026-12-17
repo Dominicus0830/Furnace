@@ -1,4 +1,4 @@
-// 범용 코덱(E4a) 왕복: 서버가 실제로 보낸 프레임 가운데 GenericPacket 으로 읽는 종류를 풀고 다시 써서 바이트가 똑같은지 본다.
+// 범용 코덱(E4a) 왕복: 서버가 실제로 보낸 프레임 가운데 범용 코덱으로 읽는 종류(GenericPacket·필드 기반 레코드 FieldBacked)를 풀고 다시 써서 바이트가 똑같은지 본다.
 // 서버 직렬화기는 실제 클라이언트·봇으로 시험된 것이라, 스키마 필드 순서·와이어가 어긋나면 여기서 드러난다(본문이 남거나 바이트가 다름).
 package org.domi.furnace.test;
 
@@ -45,10 +45,11 @@ class GenericPacketRoundTripTest {
             List<String> bad = new ArrayList<>();
             for (Frame f : frames) {
                 PacketType<?> t = codec.clientboundType(f.id());
-                if (t == null || t.typed() || !codec.readable(t)) continue;
+                if (t == null || !codec.readable(t)) continue;
                 try {
-                    var p = (GenericPacket) codec.decode(t, f.id(), Unpooled.wrappedBuffer(f.body()));
-                    assertTrue(p.readable());
+                    var p = codec.decode(t, f.id(), Unpooled.wrappedBuffer(f.body()));
+                    if (t.typed() && !(p instanceof org.domi.furnace.api.packet.FieldBacked)) continue;   // 손 코덱 레코드는 따로 시험한다
+                    if (p instanceof GenericPacket g) assertTrue(g.readable());
                     ByteBuf out = Unpooled.buffer();
                     int id = codec.encode(p, out);
                     byte[] again = ByteBufUtil.getBytes(out);
@@ -61,7 +62,7 @@ class GenericPacketRoundTripTest {
             }
             System.out.println("[E4a 왕복] 확인한 종류 " + seen.size() + ": " + seen);
             assertEquals(List.of(), bad);
-            assertTrue(seen.size() >= 15, "서버가 보낸 범용 종류가 너무 적다: " + seen);
+            assertTrue(seen.size() >= 15, "서버가 보낸 범용·필드 기반 종류가 너무 적다: " + seen);
         } finally {
             TestPlayer.frameTap = null;
         }
