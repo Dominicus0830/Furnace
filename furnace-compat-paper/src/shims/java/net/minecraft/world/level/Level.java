@@ -250,6 +250,20 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
 
     public boolean isClientSide() { return isClientSide; }
 
+    /**
+     * Paper Level#getTypeKey: 이 월드의 차원 줄기 키(차원 타입 이름 그대로 — 기본 세 차원은 {@link net.minecraft.world.level.dimension.LevelStem} 상수와 같은 객체).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public ResourceKey<net.minecraft.world.level.dimension.LevelStem> getTypeKey() {
+        String type = furnace().dimensionType();
+        return switch (type) {
+            case "minecraft:overworld" -> net.minecraft.world.level.dimension.LevelStem.OVERWORLD;
+            case "minecraft:the_nether" -> net.minecraft.world.level.dimension.LevelStem.NETHER;
+            case "minecraft:the_end" -> net.minecraft.world.level.dimension.LevelStem.END;
+            default -> (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, ResourceLocation.parse(type));
+        };
+    }
+
     /** 이 월드의 차원 키(minecraft:overworld 등). */
     public ResourceKey<Level> dimension() { return ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(furnace().dimension())); }
 

@@ -314,6 +314,13 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     @Override
     Spigot spigot();
 
+    /** 이 엔티티가 마지막으로 입은(취소되지 않은) 피해 이벤트. 없으면 null. */
+    @org.jetbrains.annotations.Nullable
+    org.bukkit.event.entity.EntityDamageEvent getLastDamageCause();
+
+    /** 마지막 피해 이벤트를 바꾼다(null 이면 지운다). */
+    void setLastDamageCause(@org.jetbrains.annotations.Nullable org.bukkit.event.entity.EntityDamageEvent event);
+
     /** Paper: 이 엔티티의 지금 상태 스냅샷(저장할 수 없는 엔티티는 null). */
     @org.jetbrains.annotations.Nullable
     @org.jetbrains.annotations.ApiStatus.Experimental

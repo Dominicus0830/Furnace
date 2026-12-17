@@ -31,6 +31,9 @@ public final class CraftServer implements Server {
 
     public static final CraftServer INSTANCE = new CraftServer();
 
+    /** Paper: 바닐라 명령 권한(minecraft.command.*) 검사를 건너뛸지(기본 거짓). 바닐라 몸통 복사가 읽는다. */
+    public boolean ignoreVanillaPermissions = false;
+
     private static final Logger LOG = Logger.getLogger("Minecraft");
 
     /**
@@ -1243,6 +1246,12 @@ public final class CraftServer implements Server {
     public org.bukkit.loot.LootTable getLootTable(org.bukkit.NamespacedKey key) {
         com.google.common.base.Preconditions.checkArgument(key != null, "NamespacedKey key cannot be null");
         return org.domi.furnace.compat.nms.NmsChunks.bridge().lootTableExists(key.toString()) ? CraftLootTable.ofKey(key) : null;
+    }
+
+    /** Paper CraftServer#selectEntities: 보내는 쪽의 자리로 선택자를 읽어 푼다(뒤에 남는 글이 있으면 오류). 몸통은 CompatSelectors(익명 클래스가 CraftServer$N 번호를 밀지 않게). */
+    @Override
+    public java.util.List<org.bukkit.entity.Entity> selectEntities(org.bukkit.command.CommandSender sender, String selector) {
+        return org.domi.furnace.compat.paper.CompatSelectors.select(sender, selector);
     }
 
     private final io.papermc.paper.potion.PaperPotionBrewer potionBrewer = new io.papermc.paper.potion.PaperPotionBrewer();

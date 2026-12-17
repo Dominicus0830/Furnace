@@ -116,6 +116,51 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public java.util.List<java.util.UUID> trackingPlayers(Entity entity) {
+        java.util.List<Player> viewers = java.util.List.of();
+        if (entity instanceof PlayerHandle ph) {
+            // 플레이어는 region 이 관찰자마다 추적하는 표(World.trackers)
+            int eid = ph.handle().entityId();
+            for (var w : host.core().worlds()) {
+                viewers = w.trackersOf(eid);
+                if (!viewers.isEmpty()) break;
+            }
+        } else if (entity instanceof EntityHandle eh && eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e && !e.isRemoved()) {
+            var t = e.tracker;   // 몹·물건은 엔티티의 추적기(바닐라 TrackedEntity)
+            if (t != null) viewers = t.viewersAnyThread();
+        }
+        java.util.List<java.util.UUID> out = new java.util.ArrayList<>(viewers.size());
+        for (Player p : viewers) if (!p.isDisconnected()) out.add(p.uuid());
+        return out;
+    }
+
+    private org.domi.furnace.server.players.StoredUserList<?, ?> storedList(String list) {
+        var l = host.core().lists();
+        return switch (list) {
+            case "ops" -> l.getOps();
+            case "banned-players" -> l.getBans();
+            case "banned-ips" -> l.getIpBans();
+            case "whitelist" -> l.getWhiteList();
+            default -> throw new IllegalArgumentException("unknown stored user list: " + list);
+        };
+    }
+
+    @Override
+    public java.util.Map<String, String> storedUserEntries(String list) { return storedList(list).entriesJson(); }
+
+    @Override
+    public String storedUserEntry(String list, String key) { return storedList(list).entryJson(key); }
+
+    @Override
+    public void putStoredUserEntry(String list, String key, String json) { storedList(list).putJson(key, json); }
+
+    @Override
+    public void removeStoredUserEntry(String list, String key) { storedList(list).removeKey(key); }
+
+    @Override
+    public void reloadStoredUserList(String list) throws java.io.IOException { storedList(list).load(); }
+
+    @Override
     public void storeWhiteList(boolean value) { host.core().settings().update(p -> p.whiteList.with(value)); }
 
     @Override

@@ -53,4 +53,105 @@ public final class PaperAdventure {
     public static final PlainComponentSerializer PLAIN = PlainComponentSerializer.builder().flattener(FLATTENER).build();
 
     private PaperAdventure() {}
+
+    public static net.minecraft.resources.ResourceLocation asVanilla(final net.kyori.adventure.key.Key key) {
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.namespace(), key.value());
+    }
+
+    public static net.minecraft.resources.ResourceLocation asVanillaNullable(final net.kyori.adventure.key.Key key) {
+        if (key == null) return null;
+        return asVanilla(key);
+    }
+
+    /** null 은 빈 글. 글은 JSON 을 거쳐 옮긴다(AdventureBridge). Paper 는 거울 감싸개(AdventureComponent)로 늦게 옮기지만 값은 같다. */
+    public static Component asAdventure(final net.minecraft.network.chat.Component component) {
+        return component == null ? Component.empty() : org.domi.furnace.compat.paper.AdventureBridge.component(net.minecraft.network.chat.Component.furnace(component));
+    }
+
+    public static java.util.ArrayList<Component> asAdventure(final List<? extends net.minecraft.network.chat.Component> vanillas) {
+        final java.util.ArrayList<Component> adventures = new java.util.ArrayList<>(vanillas.size());
+        for (final net.minecraft.network.chat.Component vanilla : vanillas) {
+            adventures.add(asAdventure(vanilla));
+        }
+        return adventures;
+    }
+
+    public static java.util.ArrayList<Component> asAdventureFromJson(final List<String> jsonStrings) {
+        final java.util.ArrayList<Component> adventures = new java.util.ArrayList<>(jsonStrings.size());
+        for (final String json : jsonStrings) {
+            adventures.add(net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(json));
+        }
+        return adventures;
+    }
+
+    public static List<String> asJson(final List<? extends Component> adventures) {
+        final List<String> jsons = new java.util.ArrayList<>(adventures.size());
+        for (final Component component : adventures) {
+            jsons.add(net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(component));
+        }
+        return jsons;
+    }
+
+    public static net.minecraft.network.chat.Component asVanillaNullToEmpty(final Component component) {
+        if (component == null) return net.minecraft.network.chat.CommonComponents.EMPTY;
+        return asVanilla(component);
+    }
+
+    public static net.minecraft.network.chat.Component asVanilla(final Component component) {
+        if (component == null) return null;
+        return net.minecraft.network.chat.Component.fromFurnace(org.domi.furnace.compat.paper.AdventureBridge.text(component));
+    }
+
+    public static List<net.minecraft.network.chat.Component> asVanilla(final List<? extends Component> adventures) {
+        final List<net.minecraft.network.chat.Component> vanillas = new java.util.ArrayList<>(adventures.size());
+        for (final Component adventure : adventures) {
+            vanillas.add(asVanilla(adventure));
+        }
+        return vanillas;
+    }
+
+    // 보스바: 두 쪽 열거형 상수 이름이 같다(PINK…WHITE, PROGRESS·NOTCHED_6…20) — Paper 는 switch 로 짝지을 뿐이다
+    public static net.minecraft.world.BossEvent.BossBarColor asVanilla(final net.kyori.adventure.bossbar.BossBar.Color color) {
+        return net.minecraft.world.BossEvent.BossBarColor.valueOf(color.name());
+    }
+
+    public static net.kyori.adventure.bossbar.BossBar.Color asAdventure(final net.minecraft.world.BossEvent.BossBarColor color) {
+        return net.kyori.adventure.bossbar.BossBar.Color.valueOf(color.name());
+    }
+
+    public static net.minecraft.world.BossEvent.BossBarOverlay asVanilla(final net.kyori.adventure.bossbar.BossBar.Overlay overlay) {
+        return net.minecraft.world.BossEvent.BossBarOverlay.valueOf(overlay.name());
+    }
+
+    public static net.kyori.adventure.bossbar.BossBar.Overlay asAdventure(final net.minecraft.world.BossEvent.BossBarOverlay overlay) {
+        return net.kyori.adventure.bossbar.BossBar.Overlay.valueOf(overlay.name());
+    }
+
+    public static void setFlag(final net.kyori.adventure.bossbar.BossBar bar, final net.kyori.adventure.bossbar.BossBar.Flag flag, final boolean value) {
+        if (value) {
+            bar.addFlag(flag);
+        } else {
+            bar.removeFlag(flag);
+        }
+    }
+
+    public static net.minecraft.sounds.SoundSource asVanilla(final net.kyori.adventure.sound.Sound.Source source) {
+        return switch (source) {
+            case MASTER -> net.minecraft.sounds.SoundSource.MASTER;
+            case MUSIC -> net.minecraft.sounds.SoundSource.MUSIC;
+            case RECORD -> net.minecraft.sounds.SoundSource.RECORDS;
+            case WEATHER -> net.minecraft.sounds.SoundSource.WEATHER;
+            case BLOCK -> net.minecraft.sounds.SoundSource.BLOCKS;
+            case HOSTILE -> net.minecraft.sounds.SoundSource.HOSTILE;
+            case NEUTRAL -> net.minecraft.sounds.SoundSource.NEUTRAL;
+            case PLAYER -> net.minecraft.sounds.SoundSource.PLAYERS;
+            case AMBIENT -> net.minecraft.sounds.SoundSource.AMBIENT;
+            case VOICE -> net.minecraft.sounds.SoundSource.VOICE;
+        };
+    }
+
+    public static net.minecraft.sounds.SoundSource asVanillaNullable(final net.kyori.adventure.sound.Sound.Source source) {
+        if (source == null) return null;
+        return asVanilla(source);
+    }
 }

@@ -40,6 +40,15 @@ public class SpigotConfig {
     /** players.disable-saving */
     public static boolean disablePlayerDataSaving = false;
 
+    /** messages.whitelist */
+    public static String whitelistMessage = "You are not whitelisted on this server!";
+    /** settings.user-cache-size */
+    public static int userCacheCap = 1000;
+    /** advancements.disabled */
+    public static java.util.List<String> disabledAdvancements = java.util.Arrays.asList("minecraft:story/disabled");
+    /** settings.log-villager-deaths */
+    public static boolean logVillagerDeaths = true;
+
     static {
         org.domi.furnace.api.Furnace f = org.domi.furnace.api.Furnace.serverOrNull();
         bungee = f != null && f.bungeeCordForwarding();

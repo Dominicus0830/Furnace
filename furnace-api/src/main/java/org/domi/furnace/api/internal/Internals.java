@@ -97,6 +97,29 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: MOTD 를 지금부터 바꾼다(Bukkit setMotd — server.properties 는 그대로). 원문은 motd-format 에 따라 해석된다. */
     default void setMotd(String raw) { throw new UnsupportedOperationException("setMotd"); }
 
+    /**
+     * <b>호환 어댑터 전용</b>: 목록 파일(이름 {@code ops}·{@code banned-players}·{@code banned-ips}·{@code whitelist})의 항목 — 키(바닐라
+     * {@code getKeyForUser}: UUID 문자열·IP) → 항목 JSON(바닐라 {@code serialize}) 사본, 서버 목록의 지도 순서. 만료 항목도 그대로. 불안정.
+     */
+    default java.util.Map<String, String> storedUserEntries(String list) { throw new UnsupportedOperationException("storedUserEntries"); }
+
+    /** <b>호환 어댑터 전용</b>: 그 키의 항목 JSON, 없으면 null. */
+    default String storedUserEntry(String list, String key) { throw new UnsupportedOperationException("storedUserEntry"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code StoredUserList#add} — 넣고 파일에 쓴다. 같은 JSON 이 이미 있으면 그대로 둔다. */
+    default void putStoredUserEntry(String list, String key, String json) { throw new UnsupportedOperationException("putStoredUserEntry"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code StoredUserList#remove} — 빼고 파일에 쓴다. */
+    default void removeStoredUserEntry(String list, String key) { throw new UnsupportedOperationException("removeStoredUserEntry"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code StoredUserList#load} — 파일에서 다시 읽는다(파일이 없으면 그대로). */
+    default void reloadStoredUserList(String list) throws java.io.IOException { throw new UnsupportedOperationException("reloadStoredUserList"); }
+
+    /**
+     * <b>호환 어댑터 전용</b>: 지금 그 엔티티를 추적하는(바닐라 {@code TrackedEntity.seenBy}) 플레이어의 UUID — 자기 자신은 빠진다. 사본, 아무 스레드.
+     */
+    default java.util.List<java.util.UUID> trackingPlayers(org.domi.furnace.api.entity.Entity entity) { throw new UnsupportedOperationException("trackingPlayers"); }
+
     /** <b>호환 어댑터 전용</b>: server.properties 의 white-list 만 저장한다(바닐라 {@code DedicatedServer#storeUsingWhiteList} — 지금 켜짐 여부는 그대로). */
     default void storeWhiteList(boolean value) { throw new UnsupportedOperationException("storeWhiteList"); }
 
