@@ -354,7 +354,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return new org.domi.furnace.api.world.StructureStartInfo.Box(a[o], a[o + 1], a[o + 2], a[o + 3], a[o + 4], a[o + 5]);
     }
 
-    private static org.domi.furnace.api.world.StructureStartInfo startInfo(org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref r) {
+    static org.domi.furnace.api.world.StructureStartInfo startInfo(org.domi.furnace.server.world.gen.structure.ChunkStructures.Ref r) {
         List<org.domi.furnace.api.world.StructureStartInfo.Box> pieces = new ArrayList<>(r.pieces().length / 6);
         for (int i = 0; i < r.pieces().length; i += 6) pieces.add(box(r.pieces(), i));
         return new org.domi.furnace.api.world.StructureStartInfo(r.id(), r.chunkX(), r.chunkZ(), box(r.box(), 0), pieces);
