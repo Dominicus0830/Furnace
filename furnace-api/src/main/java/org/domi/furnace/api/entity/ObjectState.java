@@ -85,6 +85,17 @@ public interface ObjectState extends EntityState {
 
     default void setItemFrictionState(int state) { throw new UnsupportedOperationException("setItemFrictionState"); }
 
+    // ---- 불길한 아이템 생성기(Paper CraftOminousItemSpawner)
+
+    default org.domi.furnace.api.item.ItemStack ominousItem() { throw new UnsupportedOperationException("ominousItem"); }
+
+    default void setOminousItem(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("setOminousItem"); }
+
+    /** 이 틱(엔티티 나이)이 되면 아이템을 내보낸다. */
+    default long ominousSpawnItemAfterTicks() { throw new UnsupportedOperationException("ominousSpawnItemAfterTicks"); }
+
+    default void setOminousSpawnItemAfterTicks(long ticks) { throw new UnsupportedOperationException("setOminousSpawnItemAfterTicks"); }
+
     default boolean itemUnlimitedLifetime() { throw new UnsupportedOperationException("itemUnlimitedLifetime"); }
 
     /** 끄면 나이를 지금까지 산 틱으로 되돌린다(Paper). */

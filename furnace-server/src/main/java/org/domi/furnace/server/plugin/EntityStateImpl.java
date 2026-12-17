@@ -42,7 +42,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud c) return new Cloud(host, c);
         if (e instanceof org.domi.furnace.server.entity.EvokerFangs f) return new Fangs(host, f);
         if (e instanceof org.domi.furnace.server.entity.LightningBolt b) return new Bolt(host, b);
-        if (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.FallingBlockEntity || e instanceof org.domi.furnace.server.entity.EndCrystal || e instanceof org.domi.furnace.server.entity.EyeOfEnder || e instanceof org.domi.furnace.server.entity.HangingEntity) return new Obj(host, e);
+        if (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.FallingBlockEntity || e instanceof org.domi.furnace.server.entity.EndCrystal || e instanceof org.domi.furnace.server.entity.EyeOfEnder || e instanceof org.domi.furnace.server.entity.HangingEntity || e instanceof org.domi.furnace.server.entity.OminousItemSpawner) return new Obj(host, e);
         if (e instanceof org.domi.furnace.server.entity.Display || e instanceof org.domi.furnace.server.entity.Interaction) return new Disp(host, e);
         if (e instanceof org.domi.furnace.server.entity.Boat || e instanceof org.domi.furnace.server.entity.AbstractMinecart) return new Vehicle(host, e);
         return new EntityStateImpl(host, e);
@@ -1193,6 +1193,23 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             if (e instanceof org.domi.furnace.server.entity.EndCrystal c) return c;
             throw new UnsupportedOperationException("not an end crystal");
         }
+
+        private org.domi.furnace.server.entity.OminousItemSpawner ominous() {
+            if (e instanceof org.domi.furnace.server.entity.OminousItemSpawner o) return o;
+            throw new UnsupportedOperationException("not an ominous item spawner");
+        }
+
+        @Override public org.domi.furnace.api.item.ItemStack ominousItem() { check(); return ApiConvert.item(ominous().getItem(), host.core().world().itemRegistry()); }
+
+        @Override
+        public void setOminousItem(org.domi.furnace.api.item.ItemStack stack) {
+            var o = ominous();
+            if (writable()) o.setItem(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()));
+        }
+
+        @Override public long ominousSpawnItemAfterTicks() { check(); return ominous().spawnItemAfterTicks(); }
+
+        @Override public void setOminousSpawnItemAfterTicks(long ticks) { var o = ominous(); if (writable()) o.setSpawnItemAfterTicks(ticks); }
 
         private org.domi.furnace.server.entity.HangingEntity hanging() {
             if (e instanceof org.domi.furnace.server.entity.HangingEntity h) return h;
