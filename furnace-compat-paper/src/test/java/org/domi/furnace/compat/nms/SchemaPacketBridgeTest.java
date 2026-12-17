@@ -67,7 +67,7 @@ class SchemaPacketBridgeTest {
             for (PacketDef d : PacketSchema.current().packets()) {
                 if (d.direction() != PacketDirection.CLIENTBOUND || !Set.of("game", "common", "cookie", "ping").contains(d.state())) continue;
                 PacketType<?> t = PacketTypes.byName(PacketDirection.CLIENTBOUND, "minecraft:" + d.wireName());
-                if (t == null || t.typed() || !d.custom() || !packets.isReadable(t)) continue;
+                if (t == null || (t.typed() && !t.fieldBacked()) || !d.custom() || !packets.isReadable(t)) continue;
                 (SchemaPacketBridge.supports(d) ? bridged : missing).add(d.wireName());
             }
             // E5 복잡한 종류(입자·폭발·명령 트리·서명 채팅·레시피 둘·발전 과제·번들 구분자)는 서버가 읽게 됐으나 아직 다리가 없다.
