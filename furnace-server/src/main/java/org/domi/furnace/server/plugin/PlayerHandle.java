@@ -603,6 +603,11 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         });
     }
 
+    @Override
+    public java.util.concurrent.CompletableFuture<Integer> applyMending(int amount) {
+        return onOwner(() -> org.domi.furnace.server.entity.ExperienceOrb.applyMendingOnce(p, amount));
+    }
+
     @Override public boolean affectsSpawning() { return p.affectsSpawning(); }
     @Override public void setAffectsSpawning(boolean affects) { p.affectsSpawning(affects); }
 

@@ -201,6 +201,10 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     void setSpectatorTarget(org.bukkit.entity.Entity entity);
 
     /** Paper: 경험치 구슬 줍기 쿨다운 틱. */
+    int applyMending(int amount);
+
+    void giveExp(int amount, boolean applyMending);
+
     java.util.Set<Long> getSentChunkKeys();
 
     java.util.Set<org.bukkit.Chunk> getSentChunks();

@@ -107,6 +107,7 @@ class CancelContractTest {
         TABLE.put("PlayerSetSpawnEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeCancelKeepsRespawnPoint"));
         TABLE.put("PlayerSpawnChangeEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeEventCancelKeepsRespawnPoint"));
         TABLE.put("PlayerBedEnterEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerSleepingTest#bedEnterCancelLeavesPlayerAwakeAndBedFree"));
+        TABLE.put("PlayerItemMendEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "mendEventAdjustsOrCancelsRepair"));
         TABLE.put("PlayerStartSpectatingEntityEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "spectateEventsCancelKeepCamera"));
         TABLE.put("PlayerStopSpectatingEntityEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "spectateEventsCancelKeepCamera"));
         TABLE.put("PlayerKickEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "kickEventChangesReasonOrCancels"));

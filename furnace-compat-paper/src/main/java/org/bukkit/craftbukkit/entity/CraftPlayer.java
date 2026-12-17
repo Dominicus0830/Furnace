@@ -1627,6 +1627,27 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         handle.setSpectatorTarget(entity == null ? null : ((CraftEntity) entity).furnaceHandle());
     }
 
+    @Override
+    public int applyMending(int amount) {
+        try {
+            var f = handle.applyMending(amount);
+            return f.isDone() ? f.join() : f.get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.CompletionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("applyMending did not finish in time", e);
+        }
+    }
+
+    @Override
+    public void giveExp(int amount, boolean applyMending) {
+        if (applyMending) amount = applyMending(amount);
+        handle.giveExperience(amount);
+    }
+
     @Override public java.util.Set<Long> getSentChunkKeys() { return handle.sentChunkKeys(); }
 
     @Override

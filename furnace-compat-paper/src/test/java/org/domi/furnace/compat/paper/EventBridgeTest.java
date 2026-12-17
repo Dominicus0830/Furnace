@@ -90,6 +90,7 @@ class EventBridgeTest {
             var recorder = server.plugin("Recorder");
             // 스폰·버리기 이벤트는 월드에 있는 엔티티 핸들이 필요하다(몹과 떨어진 아이템 엔티티)
             var pig = server.await(server.overworld().spawnEntity("minecraft:pig", p.location()));
+            var xpOrb = server.await(server.overworld().spawnEntity("minecraft:experience_orb", p.location()));
             var itemEntity = server.await(server.overworld().spawnEntity("minecraft:item", p.location()));
             // 크리퍼 이벤트는 크리퍼 핸들이 필요하다(이 시험은 틱을 돌리지 않아 다가와 터지지 않는다)
             var creeper = server.await(server.overworld().spawnEntity("minecraft:creeper", to));
@@ -123,6 +124,7 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSetSpawnEvent(p,
                     org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLUGIN, null, false, false, null));
             fire.put(org.bukkit.event.player.PlayerLevelChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLevelChangeEvent(p, 1, 2));
+            fire.put(org.bukkit.event.player.PlayerItemMendEvent.class, () -> new org.domi.furnace.api.event.player.PlayerItemMendEvent(p, xpOrb, org.domi.furnace.api.entity.EquipmentSlot.HEAD, org.domi.furnace.api.item.ItemStack.EMPTY, 4, 2));
             fire.put(com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStartSpectatingEntityEvent(p, p, p));
             fire.put(com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStopSpectatingEntityEvent(p, p));
             fire.put(org.bukkit.event.player.PlayerExpCooldownChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PLUGIN));
