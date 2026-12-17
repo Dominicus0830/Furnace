@@ -1271,13 +1271,11 @@ public final class CraftServer implements Server {
         return out;
     }
 
-    /** Paper VanillaCommandWrapper#getListener: 엔티티는 그 자리·그 엔티티로, 명령 블록은 블록 자리로, 콘솔은 주 월드 기본 스폰으로 푼다. */
+    /** Paper VanillaCommandWrapper#getListener 의 자리: 엔티티는 그 자리·그 엔티티로, 명령 블록은 블록 자리로, 콘솔은 주 월드 기본 스폰으로 푼다. */
     private org.domi.furnace.api.command.CommandSourceView selectorSource(org.bukkit.command.CommandSender sender) {
-        if (sender instanceof org.bukkit.craftbukkit.entity.CraftEntity ce0 && !(ce0.furnaceHandle() instanceof org.domi.furnace.api.command.CommandSender)) {
-            throw new org.domi.furnace.compat.paper.UnsupportedFeature("Server#selectEntities(" + sender.getClass().getSimpleName() + ")",
-                    "a non-player entity has no command permissions in Furnace yet, so it cannot be the sender of a selector");
-        }
-        org.domi.furnace.api.command.CommandSender fsender = Compat.furnaceSender(sender);
+        // Paper 는 EntityArgument.parse(reader, allowSelectors=true, overridePermissions=true) 로 읽는다 — 보내는 쪽의 권한은 보지 않고
+        // (비플레이어 엔티티도 보낼 수 있다) 자리·실행 엔티티만 쓴다. 그래서 권한은 콘솔(모두 허용)로 두고 자리만 보내는 쪽 것을 쓴다.
+        org.domi.furnace.api.command.CommandSender fsender = f().console();
         org.bukkit.Location l;
         org.domi.furnace.api.entity.Entity executor = null;
         if (sender instanceof org.bukkit.craftbukkit.entity.CraftEntity ce) {

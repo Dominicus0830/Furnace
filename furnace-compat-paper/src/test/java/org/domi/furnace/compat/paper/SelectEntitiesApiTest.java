@@ -50,12 +50,14 @@ class SelectEntitiesApiTest {
             org.bukkit.entity.Entity pig = world.spawnEntity(l, org.bukkit.entity.EntityType.PIG);
             var found = Bukkit.selectEntities(Bukkit.getConsoleSender(), "@e[type=pig]");
             assertTrue(found.stream().anyMatch(e -> e.getUniqueId().equals(pig.getUniqueId())));
+            // Paper 는 보내는 쪽 권한을 보지 않는다(overridePermissions) — 권한 없는 플레이어도, 비플레이어 엔티티도 @ 선택자를 쓴다
             org.bukkit.entity.Player player = Compat.player(tp.player());
-            // 권한 없는 플레이어는 @ 선택자를 못 쓰고(argument.entity.selector.not_allowed) 이름은 쓸 수 있다 — 바닐라·Paper 와 같다
-            assertThrows(IllegalArgumentException.class, () -> Bukkit.selectEntities(player, "@s"));
-            var self = Bukkit.selectEntities(player, "Sel");
+            var self = Bukkit.selectEntities(player, "@s");
             assertEquals(1, self.size());
             assertEquals(player.getUniqueId(), self.get(0).getUniqueId());
+            var pigSelf = Bukkit.selectEntities(pig, "@s");
+            assertEquals(1, pigSelf.size());
+            assertEquals(pig.getUniqueId(), pigSelf.get(0).getUniqueId());
             assertThrows(IllegalArgumentException.class, () -> Bukkit.selectEntities(Bukkit.getConsoleSender(), "@e[type="));
             assertThrows(IllegalArgumentException.class, () -> Bukkit.selectEntities(Bukkit.getConsoleSender(), "@e junk"));
             assertThrows(IllegalArgumentException.class, () -> Bukkit.selectEntities(Bukkit.getConsoleSender(), null));
