@@ -115,6 +115,11 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 바닐라 {@code StoredUserList#load} — 파일에서 다시 읽는다(파일이 없으면 그대로). */
     default void reloadStoredUserList(String list) throws java.io.IOException { throw new UnsupportedOperationException("reloadStoredUserList"); }
 
+    /**
+     * <b>호환 어댑터 전용</b>: 지금 그 엔티티를 추적하는(바닐라 {@code TrackedEntity.seenBy}) 플레이어의 UUID — 자기 자신은 빠진다. 사본, 아무 스레드.
+     */
+    default java.util.List<java.util.UUID> trackingPlayers(org.domi.furnace.api.entity.Entity entity) { throw new UnsupportedOperationException("trackingPlayers"); }
+
     /** <b>호환 어댑터 전용</b>: server.properties 의 white-list 만 저장한다(바닐라 {@code DedicatedServer#storeUsingWhiteList} — 지금 켜짐 여부는 그대로). */
     default void storeWhiteList(boolean value) { throw new UnsupportedOperationException("storeWhiteList"); }
 
