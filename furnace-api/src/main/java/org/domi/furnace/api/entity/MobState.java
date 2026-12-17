@@ -858,6 +858,9 @@ public interface MobState extends LivingEntityState {
 
     default java.util.UUID witherHeadTargetUuid(int head) { throw new UnsupportedOperationException("witherHeadTargetUuid"); }
 
+    /** 위더의 보스바(바닐라 WitherBoss.bossEvent)를 이 상태의 소유 스레드에서 그대로 읽고 고치는 접근 객체 — Paper Wither#getBossBar. */
+    default org.domi.furnace.api.bossbar.LiveBossBar witherBossBar() { throw new UnsupportedOperationException("witherBossBar"); }
+
     default int snifferState() { throw new UnsupportedOperationException("snifferState"); }
 
     default void setSnifferState(int v) { throw new UnsupportedOperationException("setSnifferState"); }

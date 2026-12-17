@@ -3,7 +3,16 @@ package org.bukkit.craftbukkit.entity;
 /** WITHER 의 감싸개(Paper CraftWither 이름·상위). */
 public class CraftWither extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.Wither, com.destroystokyo.paper.entity.CraftRangedEntity {
 
-    public CraftWither(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+    /** Paper: 만들 때 한 번 감싼 bossEvent(같은 객체를 돌려준다). */
+    private final org.bukkit.boss.BossBar bossBar;
+
+    public CraftWither(org.domi.furnace.api.entity.Mob handle) {
+        super(handle);
+        bossBar = new org.domi.furnace.compat.paper.WitherBossBar(handle);
+    }
+
+    /** Paper Boss#getBossBar(위더): 위더의 보스바 — 이름·색·깃발·보는 사람을 바꾸면 그 위더 막대가 바뀐다. */
+    public org.bukkit.boss.BossBar getBossBar() { return bossBar; }
 
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 

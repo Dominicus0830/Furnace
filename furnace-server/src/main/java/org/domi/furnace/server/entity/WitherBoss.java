@@ -6,7 +6,6 @@ package org.domi.furnace.server.entity;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.UUID;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
@@ -22,7 +21,6 @@ import org.domi.furnace.server.entity.ai.navigation.FlyingPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.targeting.TargetingConditions;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
-import org.domi.furnace.server.net.protocol.play.BossEvent;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.boss.wither.WitherBoss")
@@ -37,11 +35,13 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     private final int[] nextHeadUpdate = new int[2];
     private final int[] idleHeadUpdates = new int[2];
     private int destroyBlocksTick;
-    private final UUID bossId = UUID.randomUUID();
-    private final List<Player> bossViewers = new ArrayList<>();
+    /** bossEvent: 보라·통짜 막대, 화면 어둡게(이름은 만들 때의 getDisplayName). */
+    private final org.domi.furnace.server.bossbar.ServerBossEvent bossEvent;
 
     public WitherBoss(ChunkLevel level, int id) {
         super(EntityType.WITHER, level, id);
+        bossEvent = new org.domi.furnace.server.bossbar.ServerBossEvent(displayName(), 5, 0);   // PURPLE, PROGRESS
+        bossEvent.setFlags(org.domi.furnace.server.bossbar.ServerBossEvent.FLAG_DARKEN_SCREEN);
         moveControl = new FlyingMoveControl(this, 10, false);
         setHealth(maxHealth());
         xpReward = 50;
@@ -126,34 +126,19 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
     // ------------------------------------------------------------------ 보스 바
 
-    /** bossEvent 이름 = getDisplayName(커스텀 이름 반영). */
-    private Text bossName() { return displayName(); }
+    public org.domi.furnace.server.bossbar.ServerBossEvent bossEvent() { return bossEvent; }
 
-    /** WitherBoss.setCustomName: 보스 바 이름도 바꾼다. */
+    /** WitherBoss.setCustomName·readAdditionalSaveData: 보스 바 이름도 바꾼다. */
     @Override
-    protected void onCustomNameChanged() {
-        for (Player p : bossViewers) if (!p.isDisconnected()) p.send(BossEvent.name(bossId, bossName()));
-    }
+    protected void onCustomNameChanged() { bossEvent.setName(displayName()); }
 
     @Override
-    public void onStartSeenBy(Player p) {
-        bossViewers.add(p);
-        p.send(BossEvent.add(bossId, bossName(), health() / maxHealth(), 5, 0, 1));   // 보라, 화면 어둡게
-    }
+    public void onStartSeenBy(Player p) { bossEvent.addPlayer(p); }
 
     @Override
-    public void onStopSeenBy(Player p) {
-        bossViewers.remove(p);
-        p.send(BossEvent.remove(bossId));
-    }
+    public void onStopSeenBy(Player p) { bossEvent.removePlayer(p); }
 
-    private float lastBossProgress = -1.0F;
-
-    private void broadcastBossProgress(float progress) {
-        if (progress == lastBossProgress) return;
-        lastBossProgress = progress;
-        for (Player p : bossViewers) if (!p.isDisconnected()) p.send(BossEvent.progress(bossId, progress));
-    }
+    private void broadcastBossProgress(float progress) { bossEvent.setProgress(progress); }
 
     // ------------------------------------------------------------------ 움직임·AI
 

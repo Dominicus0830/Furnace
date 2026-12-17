@@ -2773,6 +2773,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public int witherInvulnerableTicks() { check(); var x = asWitherBoss(); return x.getInvulnerableTicks(); }
 
+        @Override public org.domi.furnace.api.bossbar.LiveBossBar witherBossBar() { check(); var x = asWitherBoss(); return new ServerBossBarAccess(x.bossEvent(), x.level()); }
+
         @Override public void setWitherInvulnerableTicks(int v) { if (writable()) { var x = asWitherBoss(); x.setInvulnerableTicks(v); } }
 
         @Override public boolean witherCharged() { check(); var x = asWitherBoss(); return x.isPowered(); }
