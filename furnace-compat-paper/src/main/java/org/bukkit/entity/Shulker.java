@@ -1,6 +1,6 @@
 package org.bukkit.entity;
 
-public interface Shulker extends Golem, Enemy {
+public interface Shulker extends Golem, Enemy, org.bukkit.material.Colorable {
 
 
     @org.jetbrains.annotations.Nullable org.bukkit.DyeColor getColor();

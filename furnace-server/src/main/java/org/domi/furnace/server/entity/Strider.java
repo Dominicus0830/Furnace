@@ -67,6 +67,8 @@ public class Strider extends Animal {
     /** Saddleable.isSaddled. */
     public boolean isSaddled() { return steering.hasSaddle(); }
 
+    public ItemBasedSteering steering() { return steering; }
+
     /** Saddleable.isSaddleable: 살아 있고 다 자랐다. */
     public boolean isSaddleable() { return isAlive() && !isBaby(); }
 

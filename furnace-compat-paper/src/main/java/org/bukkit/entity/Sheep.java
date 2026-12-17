@@ -2,5 +2,5 @@
 package org.bukkit.entity;
 
 /** Paper 1.21.1 Sheep 의 형(종류 가르기용). 메서드는 아직 없다. */
-public interface Sheep extends Animals, Shearable {
+public interface Sheep extends Animals, org.bukkit.material.Colorable, Shearable, io.papermc.paper.entity.Shearable {
 }

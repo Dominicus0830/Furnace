@@ -64,6 +64,8 @@ public class Pig extends Animal {
 
     public boolean isSaddled() { return steering.hasSaddle(); }
 
+    public ItemBasedSteering steering() { return steering; }
+
     public void setSaddled(boolean v) { steering.setSaddle(v); }
 
     /** 소유권 전제: 호출은 탄 플레이어의 스레드이고, 탄 돼지와 플레이어는 같은 region 이다(가정: 탑승 중 region 이 갈리지 않는다). */

@@ -33,7 +33,6 @@ interfaces org/bukkit/craftbukkit/entity/CraftAbstractSkeleton paper-only=com/de
 interfaces org/bukkit/craftbukkit/entity/CraftAbstractVillager paper-only=org/bukkit/inventory/InventoryHolder furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftAxolotl paper-only=io/papermc/paper/entity/PaperBucketable furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftBoat paper-only=io/papermc/paper/entity/PaperLeashable furnace-only=
-interfaces org/bukkit/craftbukkit/entity/CraftBogged paper-only=io/papermc/paper/entity/PaperShearable furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftChestBoat paper-only=com/destroystokyo/paper/loottable/PaperLootableEntityInventory furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftDrowned paper-only=com/destroystokyo/paper/entity/CraftRangedEntity furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftFish paper-only=io/papermc/paper/entity/PaperBucketable furnace-only=
@@ -45,12 +44,10 @@ interfaces org/bukkit/craftbukkit/entity/CraftMinecartContainer paper-only=com/d
 interfaces org/bukkit/craftbukkit/entity/CraftMinecartHopper paper-only=com/destroystokyo/paper/loottable/PaperLootableEntityInventory furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner paper-only=org/bukkit/craftbukkit/spawner/PaperSharedSpawnerLogic furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftMob paper-only=io/papermc/paper/entity/PaperLeashable furnace-only=
-interfaces org/bukkit/craftbukkit/entity/CraftMushroomCow paper-only=io/papermc/paper/entity/PaperShearable furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftPiglin paper-only=com/destroystokyo/paper/entity/CraftRangedEntity furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftPillager paper-only=com/destroystokyo/paper/entity/CraftRangedEntity furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftPlayer paper-only= furnace-only=org/domi/furnace/compat/paper/FurnacePermissibleSource
-interfaces org/bukkit/craftbukkit/entity/CraftSheep paper-only=io/papermc/paper/entity/PaperShearable furnace-only=
-interfaces org/bukkit/craftbukkit/entity/CraftSnowman paper-only=com/destroystokyo/paper/entity/CraftRangedEntity,io/papermc/paper/entity/PaperShearable furnace-only=
+interfaces org/bukkit/craftbukkit/entity/CraftSnowman paper-only=com/destroystokyo/paper/entity/CraftRangedEntity furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftThrownPotion paper-only=org/bukkit/entity/LingeringPotion,org/bukkit/entity/SplashPotion furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftWitch paper-only=com/destroystokyo/paper/entity/CraftRangedEntity furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftWither paper-only=com/destroystokyo/paper/entity/CraftRangedEntity furnace-only=

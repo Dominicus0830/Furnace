@@ -2771,6 +2771,74 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             return x;
         }
 
+        private org.domi.furnace.server.entity.ItemBasedSteering steering() {
+            if (m instanceof org.domi.furnace.server.entity.Pig x) return x.steering();
+            if (m instanceof org.domi.furnace.server.entity.Strider x) return x.steering();
+            throw new IllegalStateException(m.type().name() + " is not steerable");
+        }
+
+        @Override public boolean steerSaddle() { check(); return steering().hasSaddle(); }
+        @Override public void setSteerSaddle(boolean v) { var s = steering(); if (writable()) s.setSaddle(v); }
+        @Override public int steerBoostTicks() { check(); return steering().apiBoostTicks(); }
+        @Override public void setSteerBoostTicks(int v) { var s = steering(); if (writable()) s.setBoostTicks(v); }
+        @Override public int steerCurrentBoostTicks() { check(); return steering().apiCurrentBoostTicks(); }
+
+        @Override
+        public void setSteerCurrentBoostTicks(int v) {
+            var s = steering();
+            if (!writable() || !s.isBoosting()) return;
+            if (v < 0 || v > s.totalBoostTicks()) throw new IllegalArgumentException("boost ticks must not exceed 0 or " + s.totalBoostTicks() + " (inclusive)");
+            s.setBoostTime(v);
+        }
+
+        @Override
+        public boolean shearSheared() {
+            check();
+            if (m instanceof org.domi.furnace.server.entity.Sheep x) return x.isSheared();
+            if (m instanceof org.domi.furnace.server.entity.Bogged x) return x.isSheared();
+            throw new IllegalStateException(m.type().name() + " is not shearable");
+        }
+
+        @Override
+        public void setShearSheared(boolean v) {
+            if (m instanceof org.domi.furnace.server.entity.Sheep x) { if (writable()) x.setSheared(v); }
+            else if (m instanceof org.domi.furnace.server.entity.Bogged x) { if (writable()) x.setSheared(v); }
+            else throw new IllegalStateException(m.type().name() + " is not shearable");
+        }
+
+        @Override
+        public boolean shearReady() {
+            check();
+            if (m instanceof org.domi.furnace.server.entity.Sheep x) return x.readyForShearing();
+            if (m instanceof org.domi.furnace.server.entity.Bogged x) return x.readyForShearing();
+            if (m instanceof org.domi.furnace.server.entity.Mooshroom x) return x.readyForShearing();
+            if (m instanceof org.domi.furnace.server.entity.SnowGolem x) return x.readyForShearing();
+            throw new IllegalStateException(m.type().name() + " is not shearable");
+        }
+
+        @Override
+        public void shearMob(String source) {
+            if (!writable()) return;
+            if (m instanceof org.domi.furnace.server.entity.Sheep x) x.shear(source);
+            else if (m instanceof org.domi.furnace.server.entity.Bogged x) x.shear(source);
+            else if (m instanceof org.domi.furnace.server.entity.Mooshroom x) x.shear(source);
+            else if (m instanceof org.domi.furnace.server.entity.SnowGolem x) x.shear(source);
+            else throw new IllegalStateException(m.type().name() + " is not shearable");
+        }
+
+        @Override
+        public int sheepColor() {
+            check();
+            if (m instanceof org.domi.furnace.server.entity.Sheep x) return x.getColor().id();
+            throw new IllegalStateException(m.type().name() + " is not a Sheep");
+        }
+
+        @Override
+        public void setSheepColor(int id) {
+            if (!(m instanceof org.domi.furnace.server.entity.Sheep x)) throw new IllegalStateException(m.type().name() + " is not a Sheep");
+            if (writable()) x.setColor(org.domi.furnace.server.entity.DyeColor.byId(id));
+        }
+
         @Override
         public int tropicalFishVariant() {
             check();

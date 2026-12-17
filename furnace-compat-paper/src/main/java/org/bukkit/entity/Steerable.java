@@ -1,5 +1,19 @@
 package org.bukkit.entity;
 
-/** 안장을 얹고 조종하는 동물(Bukkit 계층 이름). 안장·가속 메서드는 아직 없다. */
+/** 안장을 얹고 조종하는 동물(돼지·스트라이더). */
 public interface Steerable extends Animals {
+
+    boolean hasSaddle();
+
+    void setSaddle(boolean saddled);
+
+    int getBoostTicks();
+
+    void setBoostTicks(int ticks);
+
+    int getCurrentBoostTicks();
+
+    void setCurrentBoostTicks(int ticks);
+
+    org.bukkit.Material getSteerMaterial();
 }

@@ -963,4 +963,37 @@ public interface MobState extends LivingEntityState {
     default int tropicalFishVariant() { throw new UnsupportedOperationException("tropicalFishVariant"); }
 
     default void setTropicalFishVariant(int v) { throw new UnsupportedOperationException("setTropicalFishVariant"); }
+
+    /** 돼지·스트라이더 안장(Paper Steerable.hasSaddle). */
+    default boolean steerSaddle() { throw new UnsupportedOperationException("steerSaddle"); }
+
+    default void setSteerSaddle(boolean v) { throw new UnsupportedOperationException("setSteerSaddle"); }
+
+    /** 가속 총 틱(가속 중이 아니면 0). */
+    default int steerBoostTicks() { throw new UnsupportedOperationException("steerBoostTicks"); }
+
+    /** 가속을 켜고 총 틱을 정한다. */
+    default void setSteerBoostTicks(int v) { throw new UnsupportedOperationException("setSteerBoostTicks"); }
+
+    /** 가속 경과 틱(가속 중이 아니면 0). */
+    default int steerCurrentBoostTicks() { throw new UnsupportedOperationException("steerCurrentBoostTicks"); }
+
+    /** 가속 중일 때만 경과를 정한다. 범위는 0~총 틱, 아니면 IllegalArgumentException. */
+    default void setSteerCurrentBoostTicks(int v) { throw new UnsupportedOperationException("setSteerCurrentBoostTicks"); }
+
+    /** 양·늪지 해골 깎인 상태(Shearable.isSheared). */
+    default boolean shearSheared() { throw new UnsupportedOperationException("shearSheared"); }
+
+    default void setShearSheared(boolean v) { throw new UnsupportedOperationException("setShearSheared"); }
+
+    /** 깎을 수 있는지(Paper readyToBeSheared: 양·늪지 해골·무쇼·눈사람). */
+    default boolean shearReady() { throw new UnsupportedOperationException("shearReady"); }
+
+    /** 깎는다. source 는 소리 출처 이름(소문자 Adventure Sound.Source). */
+    default void shearMob(String source) { throw new UnsupportedOperationException("shearMob"); }
+
+    /** 양 색(양털 번호 0~15). */
+    default int sheepColor() { throw new UnsupportedOperationException("sheepColor"); }
+
+    default void setSheepColor(int id) { throw new UnsupportedOperationException("setSheepColor"); }
 }

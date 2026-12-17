@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 /** MOOSHROOM 의 감싸개(Paper CraftMushroomCow 이름·상위). */
-public class CraftMushroomCow extends org.bukkit.craftbukkit.entity.CraftCow implements org.bukkit.entity.MushroomCow {
+public class CraftMushroomCow extends org.bukkit.craftbukkit.entity.CraftCow implements org.bukkit.entity.MushroomCow, io.papermc.paper.entity.PaperShearable {
 
     public CraftMushroomCow(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
