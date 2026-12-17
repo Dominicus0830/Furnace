@@ -1608,6 +1608,13 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public boolean isTransferred() { return handle.connection().isTransferred(); }
 
+    @Override
+    public boolean breakBlock(org.bukkit.block.Block block) {
+        com.google.common.base.Preconditions.checkArgument(block != null, "Block cannot be null");
+        com.google.common.base.Preconditions.checkArgument(block.getWorld().equals(getWorld()), "Cannot break blocks across worlds");
+        return org.domi.furnace.compat.nms.NmsBreaking.destroyBlock(getHandle(), new net.minecraft.core.BlockPos(block.getX(), block.getY(), block.getZ()));
+    }
+
     @Override public int getExpCooldown() { return handle.expCooldown(); }
 
     @Override public void setExpCooldown(int ticks) { handle.setExpCooldown(ticks); }

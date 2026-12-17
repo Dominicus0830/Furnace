@@ -191,6 +191,9 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 다른 서버에서 전송(transfer)으로 들어왔는가. */
     boolean isTransferred();
 
+    /** Paper: 이 플레이어가 손으로 부순 것처럼 그 블록을 부순다(이벤트·드롭·도구 닳기). 같은 월드의 블록만. */
+    boolean breakBlock(org.bukkit.block.Block block);
+
     /** Paper: 경험치 구슬 줍기 쿨다운 틱. */
     int getExpCooldown();
 
