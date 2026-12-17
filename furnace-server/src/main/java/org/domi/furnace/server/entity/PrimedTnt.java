@@ -43,6 +43,16 @@ public class PrimedTnt extends Entity {
 
     public void setFuse(int fuse) { entityData.set(DATA_FUSE_ID, fuse); }
 
+    /** Paper CraftTNTPrimed.setSource: 불붙인 쪽을 바꾼다(null 이면 없앤다). */
+    public void setOwner(Targetable o) {
+        owner = o;
+        ownerUuid = o == null ? null : NeutralMob.uuidOf(o);
+    }
+
+    public int getBlockState() { return (Integer) entityData.get(DATA_BLOCK_STATE_ID); }
+
+    public void setBlockState(int state) { entityData.set(DATA_BLOCK_STATE_ID, state); }
+
     public Targetable getOwner() {
         if (owner != null && owner.isAlive()) return owner;
         if (ownerUuid != null) owner = level.getTargetableByUuid(ownerUuid);

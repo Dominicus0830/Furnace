@@ -1,6 +1,17 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 EnderCrystal 의 형(종류 가르기용). 메서드는 아직 없다. */
+import org.bukkit.Location;
+import org.jetbrains.annotations.Nullable;
+
+/** Paper 1.21.1 EnderCrystal. */
 public interface EnderCrystal extends Entity {
+
+    public boolean isShowingBottom();
+
+    public void setShowingBottom(boolean showing);
+
+    @Nullable
+    public Location getBeamTarget();
+
+    public void setBeamTarget(@Nullable Location location);
 }

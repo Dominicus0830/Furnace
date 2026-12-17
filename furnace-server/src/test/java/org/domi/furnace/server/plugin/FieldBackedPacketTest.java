@@ -52,6 +52,7 @@ class FieldBackedPacketTest {
         assertEquals("0000004d09", ByteBufUtil.hexDump(body(new ClientboundEntityEventPacket(77, (byte) 9))), "entity_id i32 + event_id byte");
         assertEquals("013f000000", ByteBufUtil.hexDump(body(new ClientboundGameEventPacket(1, 0.5f))), "event u8 + param float");
         assertEquals("09020708", ByteBufUtil.hexDump(body(new ClientboundSetPassengersPacket(9, new int[]{7, 8}))), "vehicle varint + count + ids");
+        assertEquals("3f0000001ef30a", ByteBufUtil.hexDump(body(new ClientboundSetExperiencePacket(0.5f, 30, 1395))), "vanilla set_experience frame (GenericHandPacketTest)");
         assertEquals("0542b40000", ByteBufUtil.hexDump(body(new ClientboundHurtAnimationPacket(5, 90f))), "id varint + yaw float");
         assertEquals("40d000000e40000000", ByteBufUtil.hexDump(body(new ClientboundSetHealthPacket(6.5f, 14, 2f))), "health float + food varint + saturation float");
     }
