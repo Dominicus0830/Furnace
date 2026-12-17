@@ -15,6 +15,7 @@ import org.domi.furnace.api.packet.PacketType;
 import org.domi.furnace.api.packet.PacketTypes.Clientbound;
 import org.domi.furnace.api.bossbar.BossBar;
 import org.domi.furnace.api.nbt.NbtCompound;
+import org.domi.furnace.api.particle.Particle;
 import org.domi.furnace.api.scoreboard.NumberFormat;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.api.world.BlockPos;
@@ -130,6 +131,20 @@ class FieldBackedPacketTest {
         }
         assertEquals("UPDATE_PROGRESS", ((org.domi.furnace.api.packet.PacketStruct) new ClientboundBossEventPacket(id,
                 new ClientboundBossEventPacket.UpdateProgress(1f)).get("operation")).get("type"), "이름으로 읽기도 범용과 같다");
+    }
+
+    @Test
+    void levelParticlesCarryEveryParticleShape() {
+        var dust = new ClientboundLevelParticlesPacket(true, 1.5, -2.25, 1e7, 0.1f, 0.2f, 0.3f, 1f, 12, new Particle.Dust(1f, 0.5f, 0f, 2.5f));
+        assertEquals("013ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0d3f8000003f0000000000000040200000",
+                ByteBufUtil.hexDump(body(dust)), "GenericComplexPacketTest 의 바닐라 바이트");
+        var toEntity = new ClientboundLevelParticlesPacket(false, 0, 0, 0, 0f, 0f, 0f, 0f, 0, Particle.Vibration.toEntity(42, 1.62f, 5));
+        assertEquals("0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002d012a3fcf5c2905", ByteBufUtil.hexDump(body(toEntity)));
+        for (Particle p : List.of(Particle.of("flame"), Particle.block("minecraft:falling_dust", org.domi.furnace.api.world.BlockData.of("minecraft:sand")),
+                Particle.dustTransition(0xFF0000, 0x00FF00, 0.5f), Particle.entityEffect(0x80FF00FF), Particle.item(new org.domi.furnace.api.item.ItemStack("minecraft:apple", 1)),
+                new Particle.SculkCharge(0.5f), new Particle.Shriek(9), Particle.Vibration.toBlock(new BlockPos(1, 2, 3), 20), Particle.Vibration.toEntity(7, 0.5f, 3))) {
+            roundTrip(new ClientboundLevelParticlesPacket(p, 1, 2, 3, 4));
+        }
     }
 
     @Test

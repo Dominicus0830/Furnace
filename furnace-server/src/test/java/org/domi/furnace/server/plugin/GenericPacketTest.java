@@ -310,23 +310,23 @@ class GenericPacketTest {
             if (e.packet().event() == 1) e.setPacket(new org.domi.furnace.api.packet.clientbound.ClientboundGameEventPacket(1, 0.5f));
         });
         host.packets().listen(plugin, Clientbound.SET_CAMERA, EventPriority.NORMAL, e -> e.setCancelled(true));
-        List<GenericPacket> particles = new ArrayList<>();
-        host.packets().listen(plugin, Clientbound.LEVEL_PARTICLES, e -> {   // 본문이 깨져 못 읽는 패킷: 내용 없이 관찰·취소만
-            particles.add(e.packet());
-            assertThrows(UnsupportedOperationException.class, () -> e.setPacket(GenericPacket.of(Clientbound.LEVEL_PARTICLES)));
+        List<GenericPacket> offers = new ArrayList<>();
+        host.packets().listen(plugin, Clientbound.MERCHANT_OFFERS, e -> {   // 본문이 깨져 못 읽는 패킷: 내용 없이 관찰·취소만
+            offers.add(e.packet());
+            assertThrows(UnsupportedOperationException.class, () -> e.setPacket(GenericPacket.of(Clientbound.MERCHANT_OFFERS)));
             e.setCancelled(true);
         });
         // 서버 자신의 패킷(바이트로 나간 것)도 리스너가 이름 붙은 필드로 본다
         p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(1, 0f));
         host.packets().send(api, GenericPacket.of(Clientbound.SET_CAMERA).with("camera_id", 4));
-        p.send(new org.domi.furnace.server.net.protocol.RawPacket(codec.ids(Clientbound.LEVEL_PARTICLES)[0], new byte[]{1, 2, 3}, null, false));
+        p.send(new org.domi.furnace.server.net.protocol.RawPacket(codec.ids(Clientbound.MERCHANT_OFFERS)[0], new byte[]{1, 2, 3}, null, false));
         List<byte[]> out = sent(p);
-        assertEquals(1, out.size(), "set_camera·입자는 취소됐다");
+        assertEquals(1, out.size(), "set_camera·거래 목록은 취소됐다");
         ByteBuf b = Unpooled.wrappedBuffer(out.get(0));
         assertEquals(codec.ids(Clientbound.GAME_EVENT)[0], Types.readVarInt(b));
         assertEquals(1, b.readUnsignedByte());
         assertEquals(0.5f, b.readFloat(), "리스너가 바꾼 값");
         assertEquals(List.of(new org.domi.furnace.api.packet.clientbound.ClientboundGameEventPacket(1, 0f)), seen);
-        assertEquals(List.of(GenericPacket.unreadable(Clientbound.LEVEL_PARTICLES)), particles);
+        assertEquals(List.of(GenericPacket.unreadable(Clientbound.MERCHANT_OFFERS)), offers);
     }
 }

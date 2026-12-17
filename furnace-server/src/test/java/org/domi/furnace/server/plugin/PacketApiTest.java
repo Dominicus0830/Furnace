@@ -187,6 +187,7 @@ class PacketApiTest {
                 ClientboundSetPlayerTeamPacket.join("team", List.of("Steve")),
                 new ClientboundBossEventPacket(u, new ClientboundBossEventPacket.Add(Text.text("B"), 0.75f, org.domi.furnace.api.bossbar.BossBar.Color.BLUE,
                         org.domi.furnace.api.bossbar.BossBar.Overlay.NOTCHED_10, false, true, false)),
+                new ClientboundLevelParticlesPacket(org.domi.furnace.api.particle.Particle.dust(0xFF8000, 1.5f), 1, 2, 3, 4),
                 new ClientboundOpenScreenPacket(3, "minecraft:generic_9x3", Text.text("Shop")),
                 new ClientboundContainerSetSlotPacket(0, 5, 36, new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3)),
                 ClientboundSetEntityDataPacket.of(7,
@@ -365,13 +366,13 @@ class PacketApiTest {
     void unreadablePacketsCanBeObservedAndCancelledButNotChanged() {
         Player p = online("P");
         AtomicInteger n = new AtomicInteger();
-        host.packets().listen(a, PacketTypes.Clientbound.LEVEL_PARTICLES, e -> {   // 본문이 깨져 범용 코덱이 못 읽는 패킷
+        host.packets().listen(a, PacketTypes.Clientbound.MERCHANT_OFFERS, e -> {   // 본문이 깨져 범용 코덱이 못 읽는 패킷
             n.incrementAndGet();
             assertFalse(e.packet().readable());
             assertThrows(UnsupportedOperationException.class, () -> e.setPacket(e.packet()));
             e.setCancelled(true);
         });
-        p.send(new org.domi.furnace.server.net.protocol.RawPacket(codec.ids(PacketTypes.Clientbound.LEVEL_PARTICLES)[0], new byte[]{0}, null, false));
+        p.send(new org.domi.furnace.server.net.protocol.RawPacket(codec.ids(PacketTypes.Clientbound.MERCHANT_OFFERS)[0], new byte[]{0}, null, false));
         assertEquals(List.of(), sent(p));
         assertEquals(1, n.get());
     }

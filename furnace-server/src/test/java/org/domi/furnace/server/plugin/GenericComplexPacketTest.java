@@ -65,23 +65,31 @@ class GenericComplexPacketTest {
     @SuppressWarnings("unchecked")
     private static GenericPacket g(PacketType<?> t, Object... kv) { return GenericPacket.of((PacketType<GenericPacket>) t, s(kv)); }
 
-    private String hex(GenericPacket p) {
+    /** 필드 기반 타입 레코드 종류의 날 필드(레코드로 표현 못 하는 틀린 모양도 넣어 코덱의 거절을 시험한다). */
+    private record Raw(PacketType<?> type, PacketStruct fields) implements org.domi.furnace.api.packet.FieldBacked, org.domi.furnace.api.packet.ClientboundPacket {}
+
+    private static Raw raw(PacketType<?> t, Object... kv) { return new Raw(t, s(kv)); }
+
+    private String hex(org.domi.furnace.api.packet.Packet p) {
         ByteBuf b = Unpooled.buffer();
         codec.encode(p, b);
         return ByteBufUtil.hexDump(b);
     }
 
-    private GenericPacket decode(PacketType<?> t, String hex) {
-        return (GenericPacket) codec.decode(t, codec.ids(t)[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(hex)));
+    @SuppressWarnings("unchecked")
+    private <P extends org.domi.furnace.api.packet.Packet> P decode(PacketType<?> t, String hex) {
+        return (P) codec.decode(t, codec.ids(t)[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(hex)));
     }
 
     /** 바닐라 jar 로 읽고 다시 쓴 바이트와 같은 본문 — 쓰면 그 바이트, 읽으면 같은 값. */
-    private void vanilla(GenericPacket p, String hex) {
+    @SuppressWarnings("unchecked")
+    private void vanilla(org.domi.furnace.api.packet.Packet p, String hex) {
         assertEquals(hex, hex(p), p.type().toString());
-        assertEquals(p, decode(p.type(), hex), p.type() + " 되읽기");
+        Object want = p instanceof Raw r ? ((PacketType<org.domi.furnace.api.packet.Packet>) r.type()).ofFields(r.fields()) : p;
+        assertEquals(want, decode(p.type(), hex), p.type() + " 되읽기");
     }
 
-    private String rejected(GenericPacket p) {
+    private String rejected(org.domi.furnace.api.packet.Packet p) {
         return assertThrows(IllegalArgumentException.class, () -> hex(p)).getMessage();
     }
 
@@ -94,10 +102,10 @@ class GenericComplexPacketTest {
 
     @Test
     void particlesExplosionAndLightMatchVanillaBytes() {
-        vanilla(g(Clientbound.LEVEL_PARTICLES, "override_limiter", true, "x", 1.5, "y", -2.25, "z", 1e7, "x_dist", 0.1f, "y_dist", 0.2f, "z_dist", 0.3f,
+        vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", true, "x", 1.5, "y", -2.25, "z", 1e7, "x_dist", 0.1f, "y_dist", 0.2f, "z_dist", 0.3f,
                 "max_speed", 1f, "count", 12, "particle", s("type", "minecraft:dust", "color", v3(1f, 0.5f, 0f), "scale", 2.5f)),
                 "013ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0d3f8000003f0000000000000040200000");
-        vanilla(g(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f, "max_speed", 0f,
+        vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f, "max_speed", 0f,
                 "count", 0, "particle", s("type", "minecraft:vibration", "destination", s("type", "minecraft:entity", "entity_id", 42, "y_offset", 1.62f), "arrival_in_ticks", 5)),
                 "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002d012a3fcf5c2905");
         // to_blow 는 폭발 중심 칸(floor)에서 i8 차이 — -138·191 같은 먼 칸도 i8 안이면 그대로
@@ -171,14 +179,14 @@ class GenericComplexPacketTest {
         light = s("sky_y_mask", new long[]{1}, "block_y_mask", new long[0], "empty_sky_y_mask", new long[0], "empty_block_y_mask", new long[0],
                 "sky_updates", List.of(new byte[10]), "block_updates", List.of());
         assertTrue(rejected(g(Clientbound.LIGHT_UPDATE, "x", 0, "z", 0, "light_data", light)).contains("2048"));
-        assertTrue(rejected(g(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
+        assertTrue(rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
                 "max_speed", 0f, "count", 1, "particle", s("type", "minecraft:item", "item_stack", ItemStack.EMPTY))).contains("empty item"));
-        rejected(g(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
+        rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
                 "max_speed", 0f, "count", 1, "particle", s("type", "minecraft:flame", "scale", 1f)));   // 모르는 필드
-        rejected(g(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
+        rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
                 "max_speed", 0f, "count", 1, "particle", s("type", "minecraft:nope")));
         // 먼지 크기는 바닐라 생성자처럼 0.01~4 로 죈다
-        String clamped = hex(g(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
+        String clamped = hex(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
                 "max_speed", 0f, "count", 1, "particle", s("type", "dust", "color", v3(0, 0, 0), "scale", 9f)));
         assertTrue(clamped.endsWith("40800000"), clamped);
     }
@@ -290,7 +298,8 @@ class GenericComplexPacketTest {
         ByteBuf b = Unpooled.buffer();
         new org.domi.furnace.server.net.protocol.play.LevelParticles(true, 1, 2, 3, 0f, 0f, 0f, 0.5f, 4,
                 new org.domi.furnace.server.net.protocol.play.ParticleOptions.Shriek(9)).write(b);
-        GenericPacket p = decode(Clientbound.LEVEL_PARTICLES, ByteBufUtil.hexDump(b));
+        org.domi.furnace.api.packet.clientbound.ClientboundLevelParticlesPacket p = decode(Clientbound.LEVEL_PARTICLES, ByteBufUtil.hexDump(b));
+        assertEquals(new org.domi.furnace.api.particle.Particle.Shriek(9), p.particle());
         assertEquals(s("type", "minecraft:shriek", "delay", 9), p.get("particle"));
         assertEquals(4, p.get("count"));
         assertEquals(true, p.get("override_limiter"));
