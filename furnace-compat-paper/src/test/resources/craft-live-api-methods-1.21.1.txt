@@ -402,12 +402,12 @@ org/bukkit/craftbukkit/entity/CraftDragonFireball 157 c72ac7021badcb5a
 org/bukkit/craftbukkit/entity/CraftDrowned 302 6a4327518c4a4b91
 org/bukkit/craftbukkit/entity/CraftEgg 149 228e0bc39fbc72b6
 org/bukkit/craftbukkit/entity/CraftElderGuardian 284 42b9a273115a6f18
-org/bukkit/craftbukkit/entity/CraftEnderCrystal 135 766c589a98601e57
+org/bukkit/craftbukkit/entity/CraftEnderCrystal 139 cd8eb9845fe7a2fc
 org/bukkit/craftbukkit/entity/CraftEnderDragon 281 5810c8037ff4d773
 org/bukkit/craftbukkit/entity/CraftEnderDragonPart 135 5a9842f9d6bb5543
 org/bukkit/craftbukkit/entity/CraftEnderPearl 149 228e0bc39fbc72b6
-org/bukkit/craftbukkit/entity/CraftEnderSignal 135 766c589a98601e57
-org/bukkit/craftbukkit/entity/CraftEnderman 285 51679812af63ddcc
+org/bukkit/craftbukkit/entity/CraftEnderSignal 144 190f90307bc5510a
+org/bukkit/craftbukkit/entity/CraftEnderman 287 1cc781844974679e
 org/bukkit/craftbukkit/entity/CraftEndermite 280 dbc84127757af5c6
 org/bukkit/craftbukkit/entity/CraftEntity 135 766c589a98601e57
 org/bukkit/craftbukkit/entity/CraftEntity$1 0 e3b0c44298fc1c14
@@ -507,7 +507,7 @@ org/bukkit/craftbukkit/entity/CraftSpider 276 8fc4f209cdf804a2
 org/bukkit/craftbukkit/entity/CraftSquid 276 8fc4f209cdf804a2
 org/bukkit/craftbukkit/entity/CraftStray 280 9da44d2b440b2056
 org/bukkit/craftbukkit/entity/CraftStrider 294 c159d89b32e7db55
-org/bukkit/craftbukkit/entity/CraftTNTPrimed 139 e31ef1980ad7c866
+org/bukkit/craftbukkit/entity/CraftTNTPrimed 145 5f568b8b171c0e66
 org/bukkit/craftbukkit/entity/CraftTadpole 280 383718102f456b82
 org/bukkit/craftbukkit/entity/CraftTameableAnimal 297 1422bc7e2c2995fe
 org/bukkit/craftbukkit/entity/CraftTextDisplay 135 766c589a98601e57
