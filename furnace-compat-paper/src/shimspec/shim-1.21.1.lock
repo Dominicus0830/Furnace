@@ -466,6 +466,21 @@ C	net/minecraft/world/ContainerListener	1537	java/lang/Object	-	-	-	paper-server
 C	net/minecraft/world/MenuProvider	1537	java/lang/Object	net/minecraft/world/inventory/MenuConstructor	-	-	paper-server-1.21.1
 C	net/minecraft/world/Nameable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/RandomizableContainer	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
+C	net/minecraft/world/SimpleContainer	33	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1
+Q	net/minecraft/world/SimpleContainer
+M	net/minecraft/world/SimpleContainer	<init>	(I)V	1	-
+M	net/minecraft/world/SimpleContainer	addItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	1	-
+M	net/minecraft/world/SimpleContainer	canAddItem	(Lnet/minecraft/world/item/ItemStack;)Z	1	-
+M	net/minecraft/world/SimpleContainer	clearContent	()V	1	-
+M	net/minecraft/world/SimpleContainer	getContents	()Ljava/util/List;	1	()Ljava/util/List<Lnet/minecraft/world/item/ItemStack;>;
+M	net/minecraft/world/SimpleContainer	getItem	(I)Lnet/minecraft/world/item/ItemStack;	1	-
+M	net/minecraft/world/SimpleContainer	getItems	()Lnet/minecraft/core/NonNullList;	1	()Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+M	net/minecraft/world/SimpleContainer	isEmpty	()Z	1	-
+M	net/minecraft/world/SimpleContainer	removeAllItems	()Ljava/util/List;	1	()Ljava/util/List<Lnet/minecraft/world/item/ItemStack;>;
+M	net/minecraft/world/SimpleContainer	removeItem	(II)Lnet/minecraft/world/item/ItemStack;	1	-
+M	net/minecraft/world/SimpleContainer	removeItemNoUpdate	(I)Lnet/minecraft/world/item/ItemStack;	1	-
+M	net/minecraft/world/SimpleContainer	removeItemType	(Lnet/minecraft/world/item/Item;I)Lnet/minecraft/world/item/ItemStack;	1	-
+M	net/minecraft/world/SimpleContainer	setItem	(ILnet/minecraft/world/item/ItemStack;)V	1	-
 C	net/minecraft/world/WorldlyContainer	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
 C	net/minecraft/world/WorldlyContainerHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/AgeableMob	1057	net/minecraft/world/entity/PathfinderMob	-	-	-	paper-server-1.21.1
@@ -1857,6 +1872,7 @@ F	net/minecraft/world/entity/animal/horse/AbstractHorse	allowStandSliding	Z	4	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	canGallop	Z	4	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	eatingCounter	I	2	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	gallopSoundCounter	I	4	-
+F	net/minecraft/world/entity/animal/horse/AbstractHorse	inventory	Lnet/minecraft/world/SimpleContainer;	1	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	mouthCounter	I	2	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	sprintCounter	I	1	-
 F	net/minecraft/world/entity/animal/horse/AbstractHorse	standAnim	F	2	-
@@ -2098,6 +2114,7 @@ C	net/minecraft/world/entity/monster/warden/Warden	33	net/minecraft/world/entity
 F	net/minecraft/world/entity/monster/warden/Warden	angerManagement	Lnet/minecraft/world/entity/monster/warden/AngerManagement;	0	-
 M	net/minecraft/world/entity/monster/warden/Warden	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Monster;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/npc/AbstractVillager	1057	net/minecraft/world/entity/AgeableMob	net/minecraft/world/entity/npc/InventoryCarrier,net/minecraft/world/entity/npc/Npc,net/minecraft/world/item/trading/Merchant	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/npc/AbstractVillager	inventory	Lnet/minecraft/world/SimpleContainer;	18	-
 F	net/minecraft/world/entity/npc/AbstractVillager	tradingPlayer	Lnet/minecraft/world/entity/player/Player;	2	-
 C	net/minecraft/world/entity/npc/InventoryCarrier	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/npc/Npc	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -4059,6 +4076,7 @@ H	net/minecraft/world/entity/monster/CrossbowAttackMob	onCrossbowAttackPerformed
 H	net/minecraft/world/entity/monster/CrossbowAttackMob	setChargingCrossbow	(Z)V	1025	-
 H	net/minecraft/world/entity/monster/RangedAttackMob	performRangedAttack	(Lnet/minecraft/world/entity/LivingEntity;F)V	1025	-
 H	net/minecraft/world/entity/monster/hoglin/HoglinBase	getAttackAnimationRemainingTicks	()I	1025	-
+H	net/minecraft/world/entity/npc/InventoryCarrier	getInventory	()Lnet/minecraft/world/SimpleContainer;	1025	-
 H	net/minecraft/world/entity/npc/VillagerDataHolder	getVillagerData	()Lnet/minecraft/world/entity/npc/VillagerData;	1025	-
 H	net/minecraft/world/entity/npc/VillagerDataHolder	setVillagerData	(Lnet/minecraft/world/entity/npc/VillagerData;)V	1025	-
 H	net/minecraft/world/entity/projectile/ItemSupplier	getItem	()Lnet/minecraft/world/item/ItemStack;	1025	-

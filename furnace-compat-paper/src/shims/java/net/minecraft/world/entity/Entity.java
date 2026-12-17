@@ -549,6 +549,14 @@ class Entity {
         return (org.domi.furnace.api.world.RaidInfo) furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnRaid());
     }
 
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsEntityContainer}): 서버 엔티티의 칸에 대한 작업 하나를 주인 스레드에서 돈다. 월드 밖이면 UnsupportedNmsCall. */
+    public <T> T furnaceContainerCall(String what, java.util.function.Function<org.domi.furnace.api.inventory.Inventory, T> task) {
+        if (detached != null) throw notInWorld(what);
+        var h = f();
+        return org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, what,
+                () -> task.apply(h.containerNow().orElseThrow(() -> new UnsupportedNmsCall(what, "the entity has no inventory"))));
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedControls}): 서버 몹 제어(which — ControlEdit.MOVE 등)의 조작 하나. 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceControlEdit(String what, int which, org.domi.furnace.api.internal.ChunkInternals.ControlEdit edit) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnControl(which, edit));

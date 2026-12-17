@@ -104,6 +104,8 @@ class net.minecraft.world.entity.animal.horse.SkeletonHorse  owner=org.domi.furn
   isTrap:Z => server read=owner write
   trapTime:I => server read=owner write
 class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  # 말의 칸(서버 말의 칸에 묶인 NmsEntityContainer, 2026-12-17)
+  inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner write
   sprintCounter:I => server read=owner write
   tailCounter:I => server read=owner write
   standAnim:F => server read=owner write
@@ -356,3 +358,19 @@ ref net.minecraft.world.entity.monster.warden.AngerManagement
 # 거래 상인의 거래 중인 플레이어(AbstractVillager.tradingPlayer — 서버 거래 창의 상대, 2026-12-17)
 class net.minecraft.world.entity.npc.AbstractVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   tradingPlayer => org.domi.furnace.compat.nms.NmsEntityFields.tradingPlayer read=owner write
+  inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner
+# 몹 칸 보기의 상위(껍데기 SimpleContainer 의 Paper 몸통을 쓰고 공개 메서드만 서버 칸에 묶는다)
+ref net.minecraft.world.SimpleContainer
+  <init>(I)V
+  getItem
+  removeAllItems
+  removeItem
+  removeItemType
+  addItem
+  canAddItem
+  removeItemNoUpdate
+  setItem
+  isEmpty
+  clearContent
+  getContents
+  getItems

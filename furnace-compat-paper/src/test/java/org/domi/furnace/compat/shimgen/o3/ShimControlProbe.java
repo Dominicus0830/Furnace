@@ -78,7 +78,7 @@ public final class ShimControlProbe {
             var loc = tp.player().location();
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5);
+            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5), horseMob = spawn(EntityType.HORSE, 16.5);
             server.tick(2);
             on(() -> {
                 var s = serverMob(chicken);
@@ -284,6 +284,24 @@ public final class ShimControlProbe {
                 check(out, "plugin breedItem count", 2, bred == null ? -1 : bred.getCount());
                 FieldRedirects.set$Animal$breedItem(cow, null);
                 check(out, "breedItem cleared", null, FieldRedirects.get$Animal$breedItem(cow));
+
+                // AbstractVillager.inventory·AbstractHorse.inventory: 서버 몹의 칸에 묶인 같은 보기, 쓰기·읽기가 서버 칸에 닿는다
+                var vInv = FieldRedirects.get$AbstractVillager$inventory(villager);
+                check(out, "villager inventory same view", true, vInv == FieldRedirects.get$AbstractVillager$inventory(villager));
+                check(out, "villager inventory size", 8, vInv.getContainerSize());
+                var sVillager = (org.domi.furnace.server.entity.Villager) serverMob(villagerMob);
+                vInv.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 3));
+                check(out, "server villager slot after plugin set", "minecraft:wheat", org.domi.furnace.server.item.ItemTools.itemName(sVillager.getInventory().get(1)));
+                check(out, "server villager count after plugin set", 3, sVillager.getInventory().get(1).count());
+                vInv.getItem(1).shrink(1);
+                check(out, "server villager count after live shrink", 2, sVillager.getInventory().get(1).count());
+                check(out, "villager inventory not empty", false, vInv.isEmpty());
+                var horse = (net.minecraft.world.entity.animal.horse.AbstractHorse) horseMob;
+                var hInv = FieldRedirects.get$AbstractHorse$inventory(horse);
+                check(out, "horse inventory same view", true, hInv == FieldRedirects.get$AbstractHorse$inventory(horse));
+                check(out, "horse inventory has saddle and armor slots", true, hInv.getContainerSize() >= 2);
+                hInv.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SADDLE, 1));
+                check(out, "horse saddle read back", net.minecraft.world.item.Items.SADDLE, hInv.getItem(0).getItem());
 
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
