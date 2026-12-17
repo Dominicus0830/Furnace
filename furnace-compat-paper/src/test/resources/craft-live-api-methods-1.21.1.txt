@@ -428,12 +428,12 @@ org/bukkit/craftbukkit/entity/CraftFrog 296 9ed5811240205740
 org/bukkit/craftbukkit/entity/CraftFrog$CraftVariant 5 59bde4d87ae5f867
 org/bukkit/craftbukkit/entity/CraftGhast 280 c86e235659414f34
 org/bukkit/craftbukkit/entity/CraftGiant 276 8fc4f209cdf804a2
-org/bukkit/craftbukkit/entity/CraftGlowItemFrame 135 766c589a98601e57
+org/bukkit/craftbukkit/entity/CraftGlowItemFrame 149 e3cd5326bec1b440
 org/bukkit/craftbukkit/entity/CraftGlowSquid 278 26a810fa068ff3f3
 org/bukkit/craftbukkit/entity/CraftGoat 299 c81a7f9fa7ee7501
 org/bukkit/craftbukkit/entity/CraftGolem 276 8fc4f209cdf804a2
 org/bukkit/craftbukkit/entity/CraftGuardian 284 42b9a273115a6f18
-org/bukkit/craftbukkit/entity/CraftHanging 135 766c589a98601e57
+org/bukkit/craftbukkit/entity/CraftHanging 138 40483ec6a9c160f1
 org/bukkit/craftbukkit/entity/CraftHoglin 299 1baa20095dfd0bdf
 org/bukkit/craftbukkit/entity/CraftHorse 322 9631d3764dfe5ba6
 org/bukkit/craftbukkit/entity/CraftHumanEntity 309 5e5f2844e9c95371
@@ -445,9 +445,9 @@ org/bukkit/craftbukkit/entity/CraftInteraction$CraftPreviousInteraction 0 e3b0c4
 org/bukkit/craftbukkit/entity/CraftIronGolem 278 1b7f53862254273b
 org/bukkit/craftbukkit/entity/CraftItem 153 8e88a8456146214e
 org/bukkit/craftbukkit/entity/CraftItemDisplay 135 766c589a98601e57
-org/bukkit/craftbukkit/entity/CraftItemFrame 135 766c589a98601e57
+org/bukkit/craftbukkit/entity/CraftItemFrame 149 e3cd5326bec1b440
 org/bukkit/craftbukkit/entity/CraftLargeFireball 159 a7c1d4345444091e
-org/bukkit/craftbukkit/entity/CraftLeash 135 766c589a98601e57
+org/bukkit/craftbukkit/entity/CraftLeash 138 40483ec6a9c160f1
 org/bukkit/craftbukkit/entity/CraftLightningStrike 146 aa36e7099a7b02a9
 org/bukkit/craftbukkit/entity/CraftLightningStrike$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftLivingEntity 258 1df5eaea06c99773
@@ -470,7 +470,7 @@ org/bukkit/craftbukkit/entity/CraftMule 317 f57e9b8f2aa936ad
 org/bukkit/craftbukkit/entity/CraftMushroomCow 307 fcd6164c41d3950b
 org/bukkit/craftbukkit/entity/CraftOcelot 296 46a5c3b24145eb5f
 org/bukkit/craftbukkit/entity/CraftOminousItemSpawner 135 766c589a98601e57
-org/bukkit/craftbukkit/entity/CraftPainting 135 766c589a98601e57
+org/bukkit/craftbukkit/entity/CraftPainting 141 dcec6096f13934b2
 org/bukkit/craftbukkit/entity/CraftPanda 316 57c1c57c587e1f7b
 org/bukkit/craftbukkit/entity/CraftParrot 301 4f9ef62751bf508e
 org/bukkit/craftbukkit/entity/CraftPhantom 283 04ef82584796cda6
@@ -480,7 +480,7 @@ org/bukkit/craftbukkit/entity/CraftPiglin 306 36cd0066d896c3c5
 org/bukkit/craftbukkit/entity/CraftPiglinAbstract 292 eaa3b05c2e0c7e2a
 org/bukkit/craftbukkit/entity/CraftPiglinBrute 292 eaa3b05c2e0c7e2a
 org/bukkit/craftbukkit/entity/CraftPillager 291 7971e2dda0cf87f1
-org/bukkit/craftbukkit/entity/CraftPlayer 637 06b519bbc7ceba0b
+org/bukkit/craftbukkit/entity/CraftPlayer 638 909f048f6069a135
 org/bukkit/craftbukkit/entity/CraftPlayer$2 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftPolarBear 294 fc951fd58319be94
 org/bukkit/craftbukkit/entity/CraftProjectile 147 0143ae4fa7554d1f
