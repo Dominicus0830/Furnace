@@ -78,6 +78,28 @@ public interface UnsafeValues {
     io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> createPluginLifecycleEventManager(
             org.bukkit.plugin.java.JavaPlugin plugin, java.util.function.BooleanSupplier registrationCheck);
 
+    /** Paper 평탄기(번역 키는 서버 언어 en_us 로 푼다). */
+    net.kyori.adventure.text.flattener.ComponentFlattener componentFlattener();
+
+    /** Paper 의 평문 직렬기(위 평탄기를 쓴다). */
+    @Deprecated
+    net.kyori.adventure.text.serializer.plain.PlainComponentSerializer plainComponentSerializer();
+
+    /** Paper timings.server-name 설정(기본 "Unknown Server"). Furnace 에는 timings 설정이 없어 늘 기본값이다. */
+    String getTimingsServerName();
+
+    /** Paper: timings 보고서 만들기. timings 는 Paper 기본값처럼 꺼져 있어 보낼 것이 없다. */
+    void reportTimings();
+
+    /** Paper: 옛 이름(마법부여 등)을 지금 이름으로 바꾼다. 지금 API 판이라 이름은 그대로다. */
+    String get(Class<?> aClass, String value);
+
+    /** Paper: 레지스트리에서 키로 값을 찾는다(없으면 null). */
+    <T extends org.bukkit.Keyed> T get(org.bukkit.Registry<T> registry, NamespacedKey namespacedKey);
+
+    /** Paper: 플러그인 클래스 바이트를 올리기 전에 옛 API 호출을 지금 것으로 바꾼다. Furnace 는 올릴 때 바꾸지 않아 그대로 돌려준다. */
+    byte[] processClass(PluginDescriptionFile pdf, String path, byte[] clazz);
+
     // ---- 옛(1.13 전) 재료 변환. Furnace 의 Material 에는 LEGACY_ 상수가 없어 지금 상수는 그대로 돌려준다(Paper 가 "옛 상수가 아니면 그대로"인 것과 같다).
 
     Material toLegacy(Material material);

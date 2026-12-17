@@ -465,6 +465,15 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** Paper: 플러그인 폴더 아래 업데이트 폴더. */
     java.io.File getUpdateFolderFile();
 
+    /** Paper: commands.yml 의 aliases(이름 → 실행할 명령 줄들). 파일에서 읽은 지금 값이다. */
+    java.util.Map<String, String[]> getCommandAliases();
+
+    /** Paper: commands.yml 을 다시 읽어 서버 별칭을 새로 올린다. 읽기에 실패하면 false(예외는 서버 로그에). */
+    boolean reloadCommandAliases();
+
+    /** Paper: 데이터 팩 키로 전리품 표를 찾는다. 없는 키는 null. */
+    @org.jetbrains.annotations.Nullable org.bukkit.loot.LootTable getLootTable(org.bukkit.NamespacedKey key);
+
     /** Paper: 서버 종료 때 플레이어에게 보이는 문구(bukkit.yml settings.shutdown-message, 기본 "Server closed"). */
     String getShutdownMessage();
 

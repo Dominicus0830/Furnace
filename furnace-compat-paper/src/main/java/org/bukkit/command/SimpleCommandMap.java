@@ -128,6 +128,44 @@ public class SimpleCommandMap implements CommandMap {
     @Override
     public Map<String, Command> getKnownCommands() { return knownCommands; }
 
+    /**
+     * Paper: commands.yml 의 aliases 를 명령으로 올린다(없는 명령을 가리키거나 공백이 든 이름은 알리고 건너뛴다). 이미 있는 이름은 덮어써서 가장 앞선다.
+     * 대상이 비면 그 별칭 이름을 지운다.
+     */
+    public void registerServerAliases() {
+        Map<String, String[]> values = server.getCommandAliases();
+        for (Map.Entry<String, String[]> entry : values.entrySet()) {
+            String alias = entry.getKey();
+            if (alias.contains(" ")) {
+                server.getLogger().warning("Could not register alias " + alias + " because it contains illegal characters");
+                continue;
+            }
+            String[] commandStrings = entry.getValue();
+            List<String> targets = new ArrayList<>();
+            StringBuilder bad = new StringBuilder();
+            for (String commandString : commandStrings) {
+                String[] commandArgs = commandString.split(" ");
+                // Paper 의 knownCommands 에는 바닐라 명령 껍데기도 있다 — 여기는 플러그인 명령만 있으므로 서버 명령 트리도 함께 본다
+                boolean known = getCommand(commandArgs[0]) != null || Furnace.server().commands().hasCommand(commandArgs[0].toLowerCase(Locale.ROOT));
+                if (!known) {
+                    if (bad.length() > 0) bad.append(", ");
+                    bad.append(commandString);
+                } else {
+                    targets.add(commandString);
+                }
+            }
+            if (bad.length() > 0) {
+                server.getLogger().warning("Could not register alias " + alias + " because it contains commands that do not exist: " + bad);
+                continue;
+            }
+            if (targets.size() > 0) {
+                knownCommands.put(alias.toLowerCase(Locale.ROOT), new FormattedCommandAlias(alias.toLowerCase(Locale.ROOT), targets.toArray(new String[0])));
+            } else {
+                knownCommands.remove(alias.toLowerCase(Locale.ROOT));
+            }
+        }
+    }
+
     @Override
     public boolean dispatch(CommandSender sender, String commandLine) throws CommandException {
         // Paper 1.21.1: fix-empty-array-elements-in-command-arguments — StringUtils.split(commandLine, ' '). 빈 칸을 모두 버린다

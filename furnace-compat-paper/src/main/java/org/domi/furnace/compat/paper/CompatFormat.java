@@ -109,6 +109,7 @@ public final class CompatFormat implements PluginFormat {
      */
     @Override
     public void pluginsEnabled(org.domi.furnace.api.Furnace server) {
+        if (createdPlugin) Compat.commandMap().registerServerAliases();   // Paper enablePlugins(POSTWORLD): 서버 별칭(commands.yml)
         org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
         org.bukkit.craftbukkit.util.permissions.CraftDefaultPermissions.registerCorePermissions();
         if (createdPlugin && !CustomPermissions.beforePlugins()) CustomPermissions.load(org.bukkit.Bukkit.getServer());
