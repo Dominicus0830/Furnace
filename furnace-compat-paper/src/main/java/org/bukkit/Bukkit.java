@@ -285,6 +285,8 @@ public final class Bukkit {
 
     public static org.bukkit.loot.LootTable getLootTable(NamespacedKey key) { return s().getLootTable(key); }
 
+    public static org.bukkit.entity.EntityFactory getEntityFactory() { return s().getEntityFactory(); }
+
     @Deprecated
     public static boolean shouldSendChatPreviews() { return s().shouldSendChatPreviews(); }
 

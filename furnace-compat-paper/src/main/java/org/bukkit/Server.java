@@ -490,6 +490,9 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** Paper: 데이터 팩 키로 전리품 표를 찾는다. 없는 키는 null. */
     @org.jetbrains.annotations.Nullable org.bukkit.loot.LootTable getLootTable(org.bukkit.NamespacedKey key);
 
+    /** Paper: EntitySnapshot 을 문자열에서 만드는 공장. */
+    @org.jetbrains.annotations.NotNull org.bukkit.entity.EntityFactory getEntityFactory();
+
     /** Paper: 서버 종료 때 플레이어에게 보이는 문구(bukkit.yml settings.shutdown-message, 기본 "Server closed"). */
     String getShutdownMessage();
 

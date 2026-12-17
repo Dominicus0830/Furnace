@@ -350,6 +350,9 @@ public class CraftEntity implements Entity {
     private volatile org.bukkit.entity.EntityType kind;
 
     @Override
+    public org.bukkit.entity.EntitySnapshot createSnapshot() { return CraftEntitySnapshot.create(this); }
+
+    @Override
     public org.bukkit.entity.EntityType getType() {
         org.bukkit.entity.EntityType t = kind;
         if (t != null) return t;
