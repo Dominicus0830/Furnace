@@ -1246,7 +1246,7 @@ public final class CraftServer implements Server {
     }
 
     @Override
-    public org.bukkit.entity.EntityFactory getEntityFactory() { return org.bukkit.craftbukkit.entity.CraftEntityFactory.instance(); }
+    public org.bukkit.craftbukkit.entity.CraftEntityFactory getEntityFactory() { return org.bukkit.craftbukkit.entity.CraftEntityFactory.instance(); }
 
     @Override
     public String getShutdownMessage() { return "Server closed"; }
