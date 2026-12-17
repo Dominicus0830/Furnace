@@ -11,6 +11,10 @@ class net.minecraft.commands.arguments.blocks.BlockPredicateArgument
 class net.minecraft.commands.arguments.blocks.BlockStateParser
 class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
+  playerIdleTimeout:I => org.domi.furnace.compat.nms.NmsServerState.playerIdleTimeout port write
+  motd:Lnet/kyori/adventure/text/Component; => org.domi.furnace.compat.nms.NmsServerState.motd pure
+  localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp pure
+  preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
 class net.minecraft.server.ServerInfo

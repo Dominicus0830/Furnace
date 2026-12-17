@@ -272,6 +272,10 @@ C	net/minecraft/network/syncher/SynchedEntityData	33	java/lang/Object	-	-	-	pape
 C	net/minecraft/server/MinecraftServer	1057	net/minecraft/util/thread/ReentrantBlockableEventLoop	net/minecraft/server/ServerInfo,net/minecraft/world/level/chunk/storage/ChunkIOErrorReporter,net/minecraft/commands/CommandSource,java/lang/AutoCloseable	Lnet/minecraft/util/thread/ReentrantBlockableEventLoop<Lnet/minecraft/server/TickTask;>;Lnet/minecraft/server/ServerInfo;Lnet/minecraft/world/level/chunk/storage/ChunkIOErrorReporter;Lnet/minecraft/commands/CommandSource;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 F	net/minecraft/server/MinecraftServer	console	Lorg/bukkit/command/ConsoleCommandSender;	1	-
 F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
+F	net/minecraft/server/MinecraftServer	localIp	Ljava/lang/String;	2	-
+F	net/minecraft/server/MinecraftServer	motd	Lnet/kyori/adventure/text/Component;	2	-
+F	net/minecraft/server/MinecraftServer	playerIdleTimeout	I	2	-
+F	net/minecraft/server/MinecraftServer	preventProxyConnections	Z	2	-
 C	net/minecraft/server/ReloadableServerRegistries	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/ReloadableServerRegistries
 C	net/minecraft/server/ReloadableServerRegistries$Holder	33	java/lang/Object	-	-	9	paper-server-1.21.1
