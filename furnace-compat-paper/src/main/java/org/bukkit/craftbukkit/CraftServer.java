@@ -966,6 +966,11 @@ public final class CraftServer implements Server {
     @Override
     public String getResourcePack() { var p = settings().resourcePack(); return p == null ? "" : p.url(); }
 
+    private final org.bukkit.packs.DataPackManager dataPackManager = org.bukkit.craftbukkit.packs.CompatPacks.dataPackManager();
+
+    @Override
+    public org.bukkit.packs.DataPackManager getDataPackManager() { return dataPackManager; }
+
     @Override
     public String getResourcePackHash() { var p = settings().resourcePack(); return p == null ? "" : p.hash().toUpperCase(Locale.ROOT); }
 
