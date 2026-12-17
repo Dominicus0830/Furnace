@@ -303,6 +303,13 @@ public final class ShimControlProbe {
                 hInv.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SADDLE, 1));
                 check(out, "horse saddle read back", net.minecraft.world.item.Items.SADDLE, hInv.getItem(0).getItem());
 
+                // AbstractArrow.pickupItemStack: 서버 화살의 줍는 아이템 그대로, 쓰면 서버 값이 바뀐다
+                var abArrow = (net.minecraft.world.entity.projectile.AbstractArrow) arrow;
+                var sArrow = (org.domi.furnace.server.entity.AbstractArrow) Internals.get().entityNow(((CraftEntity) arrow.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Entity.class);
+                FieldRedirects.set$AbstractArrow$pickupItemStack(abArrow, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW, 1));
+                check(out, "server pickup after plugin set", "minecraft:arrow", org.domi.furnace.server.item.ItemTools.itemName(sArrow.pickupItemRaw()));
+                check(out, "plugin pickup read back", net.minecraft.world.item.Items.ARROW, FieldRedirects.get$AbstractArrow$pickupItemStack(abArrow).getItem());
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());

@@ -1645,7 +1645,9 @@ public interface ChunkInternals {
         /** {@code AbstractVillager.tradingPlayer}: 거래 중인 플레이어의 UUID(없으면 null; 읽기 전용 — 거래 창이 정한다). */
         TRADING_PLAYER(java.util.UUID.class),
         /** {@code Animal.breedItem}: 사랑 모드로 만든 먹이({@code org.domi.furnace.api.item.ItemStack}, 없으면 null). 읽고 쓸 수 있다(Paper 의 공개 필드). */
-        BREED_ITEM(org.domi.furnace.api.item.ItemStack.class);
+        BREED_ITEM(org.domi.furnace.api.item.ItemStack.class),
+        /** {@code AbstractArrow.pickupItemStack}: 줍는 아이템(저장된 값 그대로, 빈 스택 가능; 읽고 쓸 수 있다). */
+        PICKUP_ITEM(org.domi.furnace.api.item.ItemStack.class);
 
         private final Class<?> type;
 

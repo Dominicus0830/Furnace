@@ -159,6 +159,17 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("AbstractHorse#inventory", "the inventory follows the server horse and cannot be replaced");
     }
 
+    /** Paper {@code AbstractArrow.pickupItemStack}: 줍는 아이템(서버가 저장한 값 그대로 — 읽을 때마다 새 스택 객체). */
+    public static net.minecraft.world.item.ItemStack pickupItemStack(net.minecraft.world.entity.projectile.AbstractArrow self) {
+        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("AbstractArrow#pickupItemStack", EntityField.PICKUP_ITEM);
+        return net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
+    }
+
+    /** {@code pickupItemStack} 쓰기: 서버 화살의 줍는 아이템으로 기억한다(null 은 NullPointerException — 바닐라 필드는 널 아님). */
+    public static void pickupItemStack(net.minecraft.world.entity.projectile.AbstractArrow self, net.minecraft.world.item.ItemStack value) {
+        self.furnaceSetField("AbstractArrow#pickupItemStack", EntityField.PICKUP_ITEM, java.util.Objects.requireNonNull(value, "pickupItemStack").furnaceValue());
+    }
+
     /** Paper {@code Entity.valid}: 월드에 들어가 지워지지 않았는가(핸들의 isValid). 월드 밖 엔티티는 거짓. */
     public static boolean valid(net.minecraft.world.entity.Entity self) { return self.furnaceInWorld(); }
 

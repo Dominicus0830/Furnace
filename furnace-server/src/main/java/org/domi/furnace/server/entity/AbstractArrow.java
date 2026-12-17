@@ -465,6 +465,9 @@ public abstract class AbstractArrow extends Projectile {
     /** /item replace entity ... contents(0) 의 읽기: 바닐라 getPickupItem. */
     public ItemStack pickupItemStack() { return getPickupItem(); }
 
+    /** 저장된 줍는 아이템 그대로(Paper 의 공개 필드 pickupItemStack — getPickupItem 처럼 빈 값을 기본으로 바꾸지 않는다). */
+    public ItemStack pickupItemRaw() { return pickupItem; }
+
     /** 바닐라 setPickupItemStack(/item 칸 0 의 쓰기): 빈 스택이면 기본 줍는 아이템으로 되돌린다(getPickupItem 이 빈 값을 기본으로 읽는다). */
     public void setPickupItemStack(ItemStack stack) { pickupItem = stack; }
 
