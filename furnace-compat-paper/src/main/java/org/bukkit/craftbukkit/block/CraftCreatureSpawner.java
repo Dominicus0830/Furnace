@@ -8,7 +8,7 @@ import org.domi.furnace.api.nbt.NbtList;
  * Paper CraftCreatureSpawner: 생성기 블록 엔티티 NBT(바닐라 BaseSpawner — SpawnData·SpawnPotentials·Delay 등, 값은 short) 사본 위에서 읽고 쓴다.
  * 숫자 값은 int 필드로 들고 update 때 Paper 저장 규칙으로 적는다. 없는 값은 바닐라 BaseSpawner 의 처음 값(놓이지 않은 상태·빈 사본).
  */
-public class CraftCreatureSpawner extends CraftBlockEntityState implements org.bukkit.block.CreatureSpawner {
+public class CraftCreatureSpawner extends CraftBlockEntityState implements org.bukkit.block.CreatureSpawner, org.bukkit.craftbukkit.spawner.PaperSharedSpawnerLogic {
 
     private int delay;
     private int minSpawnDelay;
@@ -21,7 +21,10 @@ public class CraftCreatureSpawner extends CraftBlockEntityState implements org.b
     /** 값은 Paper 사본 BaseSpawner 처럼 int 로 든다(Paper 읽기 규칙: Paper.* int 키가 있으면 그것). 없는 값은 바닐라 처음 값. */
     public CraftCreatureSpawner(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) {
         super(dimension, pos, data);
-        NbtCompound n = snapshotNbt();
+        readFields(snapshotNbt());
+    }
+
+    private void readFields(NbtCompound n) {
         delay = n.contains("Paper.Delay") ? n.getInt("Paper.Delay") : n.contains("Delay") ? n.getShort("Delay") : 20;
         if (n.contains("Paper.MinSpawnDelay")) {
             minSpawnDelay = n.getInt("Paper.MinSpawnDelay");
@@ -40,7 +43,10 @@ public class CraftCreatureSpawner extends CraftBlockEntityState implements org.b
     @Override
     protected void applyToSnapshot() {
         super.applyToSnapshot();
-        NbtCompound n = snapshotNbt();
+        writeFields(snapshotNbt());
+    }
+
+    private void writeFields(NbtCompound n) {
         n.remove("Paper.Delay");
         n.remove("Paper.MinSpawnDelay");
         n.remove("Paper.MaxSpawnDelay");
@@ -171,4 +177,30 @@ public class CraftCreatureSpawner extends CraftBlockEntityState implements org.b
 
     @Override
     public void setSpawnRange(int spawnRange) { this.spawnRange = spawnRange; }
+
+    // ---- Paper PaperSharedSpawnerLogic: 사본 스포너를 진짜 월드·칸으로 돌린다(이벤트·갱신은 진짜 칸에) — 그 칸의 region 스레드에서
+
+    private org.domi.furnace.api.world.World liveWorld() { return org.domi.furnace.compat.paper.Compat.furnace().world(dimension()); }
+
+    /** Paper: 사본의 플레이어 거리로 진짜 월드에서 판정. */
+    @Override
+    public boolean isActivated() { return liveWorld().spawnerActivatedNow(position(), requiredPlayerRange); }
+
+    @Override
+    public void resetTimer() { runOnSnapshot(null); }
+
+    @Override
+    public void setSpawnedItem(org.bukkit.inventory.ItemStack itemStack) {
+        runOnSnapshot(org.domi.furnace.compat.paper.ItemNbtCodec.spawnedItemEntity(itemStack));
+    }
+
+    private void runOnSnapshot(NbtCompound nextEntity) {
+        NbtCompound n = snapshotNbt();
+        writeFields(n);
+        NbtCompound out = liveWorld().spawnerSnapshotNow(position(), n, nextEntity);
+        if (out == n) return;
+        for (String k : new String[] {"Paper.Delay", "Paper.MinSpawnDelay", "Paper.MaxSpawnDelay"}) n.remove(k);
+        for (String k : out.keys()) n.put(k, out.get(k));
+        readFields(n);
+    }
 }

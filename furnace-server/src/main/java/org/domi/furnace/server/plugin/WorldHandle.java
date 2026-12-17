@@ -1364,6 +1364,25 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public boolean spawnerActivatedNow(BlockPos pos, int requiredPlayerRange) {
+        var level = ownedLevelAt(pos, "spawnerActivatedNow(" + pos + ")");
+        return level != null && level.hasNearbyAlivePlayerThatAffectsSpawning(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, requiredPlayerRange);
+    }
+
+    /** Paper PaperSharedSpawnerLogic 을 블록 상태 사본에: 사본 BaseSpawner 를 진짜 레벨·칸으로 돌린다(이벤트·갱신은 진짜 칸으로). */
+    @Override
+    public org.domi.furnace.api.nbt.NbtCompound spawnerSnapshotNow(BlockPos pos, org.domi.furnace.api.nbt.NbtCompound snapshot, org.domi.furnace.api.nbt.NbtCompound nextEntity) {
+        var level = ownedLevelAt(pos, "spawnerSnapshotNow(" + pos + ")");
+        if (level == null) return snapshot;
+        Pos p = new Pos(pos.x(), pos.y(), pos.z());
+        var copy = new org.domi.furnace.server.block.entity.SpawnerBlockEntity(p, level.getBlockState(p)).spawner();
+        copy.load(ApiNbt.toServer(snapshot));
+        if (nextEntity == null) copy.resetTimer(level, p);
+        else copy.setNextEntity(level, p, ApiNbt.toServer(nextEntity));
+        return ApiNbt.toApi(copy.save(new org.domi.furnace.server.net.io.nbt.NbtCompound()));
+    }
+
+    @Override
     public boolean setBlockEntityNbtNow(BlockPos pos, org.domi.furnace.api.nbt.NbtCompound nbt) {
         java.util.Objects.requireNonNull(nbt, "nbt");
         Pos p = new Pos(pos.x(), pos.y(), pos.z());

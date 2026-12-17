@@ -561,6 +561,19 @@ public interface World {
     }
 
     /**
+     * 그 칸 둘레에 스폰을 일으키는 살아 있는 플레이어가 range 안에 있는지(바닐라 BaseSpawner.isNearPlayer — Paper 스포너 블록 상태 isActivated).
+     * 그 칸을 가진 region 스레드에서만(아니면 ThreadOwnershipException). 로드되지 않았으면 false.
+     */
+    default boolean spawnerActivatedNow(BlockPos pos, int requiredPlayerRange) { throw new UnsupportedOperationException("spawnerActivatedNow"); }
+
+    /**
+     * 스포너 블록 상태 사본(Paper CraftCreatureSpawner)에 바닐라 스포너 동작을 이 월드·칸으로 돌린다: nextEntity 가 null 이면 resetTimer(delay — 레벨 난수,
+     * 블록 이벤트 1), 아니면 다음 스폰 데이터를 그 엔티티로. 다음 데이터가 바뀌면 진짜 칸도 갱신을 다시 보낸다(Paper 와 같다). 사본의 스포너 키를 돌려준다.
+     * 그 칸을 가진 region 스레드에서만. 로드되지 않았으면 사본 그대로.
+     */
+    default NbtCompound spawnerSnapshotNow(BlockPos pos, NbtCompound snapshot, NbtCompound nextEntity) { throw new UnsupportedOperationException("spawnerSnapshotNow"); }
+
+    /**
      * 소유 스레드에서 블록 엔티티 NBT 를 통째로 싣는다(/data 쓰기와 같은 길로 loadWithComponents, setChanged, 클라이언트 갱신 순서이며, 위치 키는 그 칸으로 맞춘다).
      * 블록 엔티티가 없거나 로드되지 않았으면 false. 그 칸을 가진 region 스레드에서만(아니면 ThreadOwnershipException).
      */
