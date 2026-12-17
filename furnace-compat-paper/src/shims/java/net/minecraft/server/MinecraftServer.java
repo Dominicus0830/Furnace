@@ -24,6 +24,11 @@ class MinecraftServer {
 
     protected MinecraftServer() { super("Server"); }
 
+    private final ServerTickRateManager tickRateManager = new ServerTickRateManager(this);
+
+    /** 바닐라 MinecraftServer#tickRateManager: 틱 속도·정지·step·sprint 를 다루는 관리자(서버 안에 하나). */
+    public ServerTickRateManager tickRateManager() { return tickRateManager; }
+
     /**
      * Paper·CraftBukkit 의 틱 수(정적 필드, N2b-6). 이 클래스를 처음 쓸 때부터 전역 스레드가 틱마다 서버 틱 수로 고쳐 쓴다
      * ({@code Bukkit.getCurrentTick()} 과 같은 값 — 그 전 틱 동안은 한 틱 늦을 수 있다).

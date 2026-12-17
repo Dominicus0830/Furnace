@@ -311,6 +311,7 @@ M	net/minecraft/server/ServerScoreboard	onTeamRemoved	(Lnet/minecraft/world/scor
 M	net/minecraft/server/ServerScoreboard	removePlayerFromTeam	(Ljava/lang/String;Lnet/minecraft/world/scores/PlayerTeam;)V	1	-
 M	net/minecraft/server/ServerScoreboard	removePlayersFromTeam	(Ljava/util/Collection;Lnet/minecraft/world/scores/PlayerTeam;)V	1	(Ljava/util/Collection<Ljava/lang/String;>;Lnet/minecraft/world/scores/PlayerTeam;)V
 M	net/minecraft/server/ServerScoreboard	setDisplayObjective	(Lnet/minecraft/world/scores/DisplaySlot;Lnet/minecraft/world/scores/Objective;)V	1	-
+C	net/minecraft/server/ServerTickRateManager	33	net/minecraft/world/TickRateManager	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedPlayerList	33	net/minecraft/server/players/PlayerList	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedServer	33	net/minecraft/server/MinecraftServer	net/minecraft/server/ServerInterface	-	-	paper-server-1.21.1
@@ -468,6 +469,7 @@ C	net/minecraft/world/ContainerListener	1537	java/lang/Object	-	-	-	paper-server
 C	net/minecraft/world/MenuProvider	1537	java/lang/Object	net/minecraft/world/inventory/MenuConstructor	-	-	paper-server-1.21.1
 C	net/minecraft/world/Nameable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/RandomizableContainer	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
+C	net/minecraft/world/TickRateManager	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/WorldlyContainer	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
 C	net/minecraft/world/WorldlyContainerHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/AgeableMob	1057	net/minecraft/world/entity/PathfinderMob	-	-	-	paper-server-1.21.1
