@@ -132,7 +132,7 @@ class ServerChunkCache {
     @Override
     public int getLoadedChunksCount() { return level.getWorld().furnaceHandle().loadedChunkCount(); }
 
-    private final net.minecraft.world.level.storage.DimensionDataStorage dataStorage = new net.minecraft.world.level.storage.DimensionDataStorage();
+    private volatile net.minecraft.world.level.storage.DimensionDataStorage dataStorage;
 
     /**
      * 바닐라 getGenerator: 청크 지도 생성 문맥의 생성기(같은 월드는 같은 객체, T-203). 플러그인이 생성 문맥을 바꿔 끼웠으면 그 생성기다(Paper 와 같다 —
@@ -154,8 +154,28 @@ class ServerChunkCache {
         return r;
     }
 
-    /** 바닐라 getDataStorage(T-203 — {@link net.minecraft.world.level.storage.DimensionDataStorage} 설명: 표는 늘 비어 있다). */
-    public net.minecraft.world.level.storage.DimensionDataStorage getDataStorage() { return dataStorage; }
+    /**
+     * 바닐라 getDataStorage: 이 차원의 플러그인 저장 데이터 묶음(같은 레벨은 같은 객체). 서버 월드는 그 차원의 data 폴더에 서버 저장 차례로 쓴다
+     * ({@link net.minecraft.world.level.storage.DimensionDataStorage} 설명), 따로 떨어진 레벨은 폴더 없이 캐시만.
+     */
+    public net.minecraft.world.level.storage.DimensionDataStorage getDataStorage() {
+        var d = dataStorage;
+        if (d == null) {
+            synchronized (this) {
+                d = dataStorage;
+                if (d == null) dataStorage = d = openDataStorage();
+            }
+        }
+        return d;
+    }
+
+    private net.minecraft.world.level.storage.DimensionDataStorage openDataStorage() {
+        if (level.furnaceScratch()) return new net.minecraft.world.level.storage.DimensionDataStorage(null, null, level.registryAccess());
+        var world = level.getWorld().furnaceHandle();
+        var d = new net.minecraft.world.level.storage.DimensionDataStorage(world.folder().resolve("data").toFile(), null, level.registryAccess());
+        NmsChunks.bridge().onSavedDataSave(world, d::furnaceSaveNow);
+        return d;
+    }
 
     /**
      * 바닐라 pollTask: 주 스레드가 청크 작업 하나를 돌렸으면 참. Furnace 의 청크 작업은 region·생성 스레드가 돌리고 주 스레드가 대신 돌려 줄 것이 없다 — 늘 거짓

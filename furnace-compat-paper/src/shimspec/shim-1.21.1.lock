@@ -486,6 +486,9 @@ C	net/minecraft/util/RandomSource	1537	java/lang/Object	-	-	-	paper-server-1.21.
 C	net/minecraft/util/StringRepresentable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/TaskChainer	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/util/TaskChainer	Ljava/lang/FunctionalInterface;
+C	net/minecraft/util/datafix/DataFixTypes	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/util/datafix/DataFixTypes;>;	-	paper-server-1.21.1
+Q	net/minecraft/util/datafix/DataFixTypes
+E	net/minecraft/util/datafix/DataFixTypes	19
 C	net/minecraft/util/profiling/InactiveProfiler	33	java/lang/Object	net/minecraft/util/profiling/ProfileCollector	-	-	paper-server-1.21.1
 Q	net/minecraft/util/profiling/InactiveProfiler
 F	net/minecraft/util/profiling/InactiveProfiler	INSTANCE	Lnet/minecraft/util/profiling/InactiveProfiler;	25	-

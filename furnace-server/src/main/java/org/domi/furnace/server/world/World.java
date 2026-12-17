@@ -596,6 +596,11 @@ public final class World {
     /** 저장·종료용: 모든 region 의 dirty 청크 저장(각 region 스레드에서). 플레이어 저장은 각 연결의 channelInactive 가 한다. */
     public List<CompletableFuture<Void>> flushAll() { return flushAll(null); }
 
+    /** 이 차원의 저장 데이터를 쓸 때 함께 부르는 일(호환 계층의 플러그인 저장 데이터 — 바닐라 DimensionDataStorage.save). */
+    private final java.util.concurrent.CopyOnWriteArrayList<Runnable> savedDataHooks = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public void addSavedDataHook(Runnable save) { savedDataHooks.add(java.util.Objects.requireNonNull(save, "save")); }
+
     /** deferred 가 있으면 레인이 밀려 이번에 넣지 못한(자동 저장으로 넘긴) 청크 수를 더한다. */
     private List<CompletableFuture<Void>> flushAll(java.util.concurrent.atomic.AtomicInteger deferred) {
         org.domi.furnace.server.map.MapStore.saveDirty();   // 바뀐 지도 데이터·idcounts
@@ -619,6 +624,13 @@ public final class World {
             if (stale != null) stale.saveIfDirty();
             var gen = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
             if (gen != null) gen.structureEngine().references().saveIfDirty();   // 탐험 지도 references(A06-06)
+            for (Runnable hook : savedDataHooks) {
+                try {
+                    hook.run();
+                } catch (RuntimeException | LinkageError e) {
+                    org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.saved-data-hook-failed", dimension()), e);
+                }
+            }
             return null;
         }));
         return fs;

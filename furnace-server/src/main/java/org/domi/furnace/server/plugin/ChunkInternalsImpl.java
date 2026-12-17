@@ -2806,6 +2806,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 t.monsterSpawnLightMin(), t.monsterSpawnLightMax(), t.monsterSpawnBlockLightLimit());
     }
 
+    @Override
+    public void onSavedDataSave(org.domi.furnace.api.world.World world, Runnable save) { handle(world).handle().addSavedDataHook(save); }
+
     /** 차원 타입의 하늘 효과 키: 바닐라 내장 타입은 그 JSON 값, 플러그인 타입은 등록한 정의, 모르면 바닐라 코덱 기본값(overworld). */
     private String effectsOf(String typeKey) {
         switch (typeKey) {
