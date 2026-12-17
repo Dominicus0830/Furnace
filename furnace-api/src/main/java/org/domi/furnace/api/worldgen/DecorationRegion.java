@@ -56,4 +56,19 @@ public interface DecorationRegion {
 
     /** 그 열에서 공기가 아닌 가장 높은 블록 y(읽을 수 없거나 다 공기면 minY() - 1). */
     int highestBlockY(int x, int z);
+
+    /**
+     * 플러그인이 이 영역에 소환할 생물을 만든다 — Paper CraftLimitedRegion#spawn 의 앞 절반: 종류를 만들어 그 자리·방향으로 옮기고(absMoveTo·머리 방향),
+     * randomize 면 몹 finalizeSpawn(COMMAND). 난수·난이도는 이 장식의 레벨 난수·지역 난이도(WorldGenRegion)다. 아직 청크에 넣지 않은 저장 NBT
+     * ("id"·Pos 포함)를 돌려준다 — 넣기는 {@link #addEntity}. 생물이 아니거나 서버가 만들 수 없는 종류면 null.
+     */
+    default org.domi.furnace.api.nbt.NbtCompound createEntity(String type, double x, double y, double z, float yaw, float pitch, boolean randomize) {
+        throw new UnsupportedOperationException("createEntity");
+    }
+
+    /**
+     * 엔티티 저장 NBT("id"·Pos 포함)를 그 칸 청크에 넣는다 — WorldGenRegion.addFreshEntityWithPassengers(생성 중 청크는 NBT 로 담아 두었다가
+     * 청크가 올라올 때 엔티티가 된다). 쓰기 영역 밖이면 false.
+     */
+    default boolean addEntity(org.domi.furnace.api.nbt.NbtCompound entity) { throw new UnsupportedOperationException("addEntity"); }
 }
