@@ -13,6 +13,8 @@ import org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket
 import org.domi.furnace.api.packet.clientbound.ClientboundSetEntityDataPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundAnimatePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundDamageEventPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundExplodePacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundSectionBlocksUpdatePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundPlayerPositionPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSoundEntityPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundBlockUpdatePacket;
@@ -161,7 +163,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundDisconnectPacket> DISCONNECT = typed("disconnect", ClientboundDisconnectPacket.class);
         public static final PacketType<GenericPacket> DISGUISED_CHAT = generic("disguised_chat");
         public static final PacketType<ClientboundEntityEventPacket> ENTITY_EVENT = fields("entity_event", ClientboundEntityEventPacket.class, ClientboundEntityEventPacket::of);
-        public static final PacketType<GenericPacket> EXPLODE = generic("explode");
+        public static final PacketType<ClientboundExplodePacket> EXPLODE = fields("explode", ClientboundExplodePacket.class, ClientboundExplodePacket::of);
         public static final PacketType<ClientboundForgetLevelChunkPacket> FORGET_LEVEL_CHUNK = fields("forget_level_chunk", ClientboundForgetLevelChunkPacket.class, ClientboundForgetLevelChunkPacket::of);
         public static final PacketType<ClientboundGameEventPacket> GAME_EVENT = fields("game_event", ClientboundGameEventPacket.class, ClientboundGameEventPacket::of);
         public static final PacketType<ClientboundHorseScreenOpenPacket> HORSE_SCREEN_OPEN = fields("horse_screen_open", ClientboundHorseScreenOpenPacket.class, ClientboundHorseScreenOpenPacket::of);
@@ -202,7 +204,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> RESOURCE_PACK_PUSH = generic("resource_pack_push");
         public static final PacketType<GenericPacket> RESPAWN = generic("respawn");
         public static final PacketType<ClientboundRotateHeadPacket> ROTATE_HEAD = typed("rotate_head", ClientboundRotateHeadPacket.class);
-        public static final PacketType<GenericPacket> SECTION_BLOCKS_UPDATE = generic("section_blocks_update");
+        public static final PacketType<ClientboundSectionBlocksUpdatePacket> SECTION_BLOCKS_UPDATE = fields("section_blocks_update", ClientboundSectionBlocksUpdatePacket.class, ClientboundSectionBlocksUpdatePacket::of);
         public static final PacketType<GenericPacket> SELECT_ADVANCEMENTS_TAB = generic("select_advancements_tab");
         public static final PacketType<GenericPacket> SERVER_DATA = generic("server_data");
         public static final PacketType<ClientboundSetActionBarTextPacket> SET_ACTION_BAR_TEXT = typed("set_action_bar_text", ClientboundSetActionBarTextPacket.class);

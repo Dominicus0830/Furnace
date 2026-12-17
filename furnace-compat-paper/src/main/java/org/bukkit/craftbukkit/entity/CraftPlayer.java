@@ -1943,8 +1943,11 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     /** 구역 하나의 바뀜: 셀 좌표(Short)와 새 상태(BlockData)를 같은 차례로 쌓는다(합성 클래스를 만들지 않으려고 배열 두 목록). */
     private void sendSections(java.util.Map<Long, java.util.List<java.util.List<Object>>> sections) {
         for (var e : sections.entrySet()) {
-            sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.SECTION_BLOCKS_UPDATE, "section_pos", e.getKey(),
-                    "positions", e.getValue().get(0), "states", e.getValue().get(1));
+            java.util.List<Short> positions = new java.util.ArrayList<>();
+            java.util.List<org.domi.furnace.api.world.BlockData> states = new java.util.ArrayList<>();
+            for (Object o : e.getValue().get(0)) positions.add((Short) o);
+            for (Object o : e.getValue().get(1)) states.add((org.domi.furnace.api.world.BlockData) o);
+            handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSectionBlocksUpdatePacket(e.getKey(), positions, states));
         }
     }
 
