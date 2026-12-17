@@ -5,7 +5,7 @@ import org.bukkit.Material;
 import org.bukkit.TreeSpecies;
 import org.jetbrains.annotations.NotNull;
 /** Paper 1.21.1 Boat 의 형(종류 가르기용). 메서드는 아직 없다. */
-public interface Boat extends Vehicle {
+public interface Boat extends Vehicle, io.papermc.paper.entity.Leashable {
 
     @Deprecated
     @NotNull

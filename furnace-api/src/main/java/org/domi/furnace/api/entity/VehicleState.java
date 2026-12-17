@@ -3,7 +3,7 @@ package org.domi.furnace.api.entity;
 
 import org.domi.furnace.api.world.BlockData;
 
-public interface VehicleState extends EntityState {
+public interface VehicleState extends EntityState, LeashableState {
 
     // ---- 보트
 

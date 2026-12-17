@@ -1,7 +1,7 @@
 // AI 가 있는 몹의 지금 상태 손잡이(바닐라 Mob·AgeableMob 필드 + Paper aware·ageLocked). 같은 소유 스레드 규칙을 따른다.
 package org.domi.furnace.api.entity;
 
-public interface MobState extends LivingEntityState {
+public interface MobState extends LivingEntityState, LeashableState {
 
     /** Paper Mob.aware: 거짓이면 AI 를 건너뛴다. */
     default boolean aware() { throw new UnsupportedOperationException("aware"); }

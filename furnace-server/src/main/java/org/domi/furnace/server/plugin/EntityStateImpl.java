@@ -2263,33 +2263,11 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setLootSeed(long seed) { if (writable()) m.setDeathLootTableSeed(seed); }
 
-        @Override
-        public UUID leashHolder() {
-            check();
-            var h = m.getLeashHolder();
-            return h instanceof Entity e ? e.uuid() : h instanceof Player p ? p.uuid() : null;
-        }
+        @Override public UUID leashHolder() { check(); return leashHolderOf(m); }
 
-        @Override
-        public boolean unleash() {
-            check();
-            if (!writable() || !m.isLeashed()) return false;
-            m.dropLeash(true, false);
-            return true;
-        }
+        @Override public boolean unleash() { check(); return writable() && unleashOf(m); }
 
-        @Override
-        public boolean leashTo(UUID holder) {
-            check();
-            var level = m.level();
-            if (level == null || !writable()) return false;
-            var t = level.getTargetableByUuid(holder);
-            if (!(t instanceof org.domi.furnace.server.entity.Rider r)) return false;
-            if (r instanceof Entity e && e.isRemoved()) return false;
-            if (m.isLeashed()) m.dropLeash(true, false);
-            m.setLeashedTo(r, true);
-            return true;
-        }
+        @Override public boolean leashTo(UUID holder) { check(); return writable() && leashToOf(m, holder); }
 
         private org.domi.furnace.server.entity.Slime asSlime() {
             if (!(m instanceof org.domi.furnace.server.entity.Slime x)) throw new IllegalStateException(m.type().name() + " is not a Slime");
@@ -3156,6 +3134,30 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     /** 보트·광산 수레: Paper 멤버가 읽고 쓰는 값. */
+    // ---- 목줄(바닐라 Leashable: 몹·보트) 공용 — Paper PaperLeashable 몸통
+
+    static UUID leashHolderOf(org.domi.furnace.server.entity.Leashable l) {
+        var h = l.getLeashHolder();
+        return h instanceof Entity e ? e.uuid() : h instanceof Player p ? p.uuid() : null;
+    }
+
+    static boolean unleashOf(org.domi.furnace.server.entity.Leashable l) {
+        if (!l.isLeashed()) return false;
+        l.dropLeash(true, false);
+        return true;
+    }
+
+    static boolean leashToOf(org.domi.furnace.server.entity.Leashable l, UUID holder) {
+        var level = ((Entity) l).level();
+        if (level == null) return false;
+        var t = level.getTargetableByUuid(holder);
+        if (!(t instanceof org.domi.furnace.server.entity.Rider r)) return false;
+        if (r instanceof Entity e && e.isRemoved()) return false;
+        if (l.isLeashed()) l.dropLeash(true, false);
+        l.setLeashedTo(r, true);
+        return true;
+    }
+
     static final class Vehicle extends EntityStateImpl implements org.domi.furnace.api.entity.VehicleState {
 
         Vehicle(PluginHost host, Entity e) { super(host, e); }
@@ -3341,6 +3343,17 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public int minecartSuccessCount() { check(); return commandCart().successCount(); }
         @Override public void setMinecartSuccessCount(int count) { var c = commandCart(); if (writable()) c.setSuccessCount(count); }
+
+        private org.domi.furnace.server.entity.Leashable leashable() {
+            if (e instanceof org.domi.furnace.server.entity.Leashable l) return l;
+            throw new UnsupportedOperationException("not leashable");
+        }
+
+        @Override public UUID leashHolder() { check(); return leashHolderOf(leashable()); }
+
+        @Override public boolean unleash() { var l = leashable(); return writable() && unleashOf(l); }
+
+        @Override public boolean leashTo(UUID holder) { var l = leashable(); return writable() && leashToOf(l, holder); }
 
         @Override public boolean minecartHopperEnabled() { check(); return hopperCart().isEnabled(); }
         @Override public void setMinecartHopperEnabled(boolean v) { var m = hopperCart(); if (writable()) m.setEnabled(v); }
