@@ -8,7 +8,10 @@ G=/work/gate; SLOT=${GATE_SLOT:-1}; R=$G/repo; [ "$SLOT" != 1 ] && R=$G/repo-$SL
 REF=$1; MODE=${2:-verify}
 # 러너 작업·수동 실행이 같은 사본을 동시에 쓰지 않게 하나씩(먼저 온 것이 끝날 때까지 기다린다)
 exec 9>$G/state/gate-$SLOT.lock; flock 9
-export JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8 ORG_GRADLE_PROJECT_skipOracle=true
+# 힙이 모자라면 JVM 이 매달리지 말고 바로 끝나게(12-17 열차: 시험 JVM 이 OutOfMemoryError 뒤 1시간 51분 매달림)
+export JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8 -XX:+ExitOnOutOfMemoryError" ORG_GRADLE_PROJECT_skipOracle=true
+# 단계 하나가 이보다 오래 걸리면 멈춘 것으로 보고 끊는다(초)
+STEP_TIMEOUT=${STEP_TIMEOUT:-3600}
 cd "$R" || exit 2
 git fetch -q origin "$BASE" && BASE_SHA=$(git rev-parse FETCH_HEAD)
 if [[ $REF =~ ^[0-9]+$ ]]; then git fetch -q origin "pull/$REF/head" || exit 2; NAME="pr$REF"; else git fetch -q origin "$REF" || exit 2; NAME=${REF//\//_}; fi
@@ -34,7 +37,7 @@ step() {   # step <이름> <로그> <명령...>
   if [ $rc -eq 0 ]; then ROWS+=("| $n | 통과 | ${d}s |"); else ROWS+=("| $n | **실패** | ${d}s |"); FAIL=1; fi
   return $rc
 }
-gw() { ./gradlew --console=plain "$@"; }
+gw() { timeout --kill-after=60 "$STEP_TIMEOUT" ./gradlew --console=plain "$@"; local rc=$?; [ $rc = 124 ] && echo "단계 제한시간(${STEP_TIMEOUT}s) 초과 — 멈춘 것으로 보고 끊음"; return $rc; }
 # 시험은 메모리를 많이 쓴다(시험 JVM 힙 3GB). 러너 여럿이 같이 돌아도 시험 단계는 동시에 TEST_SLOTS 개까지만(컨테이너 16GB, 137 메모리 부족 방지)
 TEST_SLOTS=${TEST_SLOTS:-3}
 with_test_slot() {
