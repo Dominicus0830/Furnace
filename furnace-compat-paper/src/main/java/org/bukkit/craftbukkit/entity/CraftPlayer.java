@@ -1128,11 +1128,8 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
                 org.domi.furnace.api.packet.PacketStruct.of(m));
     }
 
-    private static org.domi.furnace.api.packet.GenericPacket packPop(java.util.UUID id) {
-        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
-        m.put("id", java.util.Optional.ofNullable(id));
-        return org.domi.furnace.api.packet.GenericPacket.of(org.domi.furnace.api.packet.PacketTypes.Clientbound.RESOURCE_PACK_POP,
-                org.domi.furnace.api.packet.PacketStruct.of(m));
+    private static org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPopPacket packPop(java.util.UUID id) {
+        return new org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPopPacket(java.util.Optional.ofNullable(id));
     }
 
     /** Paper: 표시 이름·이름·UUID·권한 검사·언어 포인터. */
@@ -1997,8 +1994,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         String type = tag.contains("id") ? tag.getString("id") : null;
         if (type == null || !TILES_WITH_UPDATE_PACKET.contains(type)) return;
         for (String k : new String[] {"id", "x", "y", "z", "PublicBukkitValues", "components", "SpawnPotentials"}) tag.remove(k);
-        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.BLOCK_ENTITY_DATA,
-                "pos", new org.domi.furnace.api.world.BlockPos(x, y, z), "type", type, "tag", tag);
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundBlockEntityDataPacket(new org.domi.furnace.api.world.BlockPos(x, y, z), type, tag));
     }
 
     @Override
@@ -2031,8 +2027,8 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         tag.putCompound("front_text", front);
         tag.putCompound("back_text", back);
         tag.putBoolean("is_waxed", false);
-        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.BLOCK_ENTITY_DATA,
-                "pos", new org.domi.furnace.api.world.BlockPos(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()), "type", "minecraft:sign", "tag", tag);
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundBlockEntityDataPacket(
+                new org.domi.furnace.api.world.BlockPos(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()), "minecraft:sign", tag));
     }
 
     @Override

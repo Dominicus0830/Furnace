@@ -88,7 +88,7 @@ class GenericHandPacketTest {
 
     @Test
     void flagBytesAndWireOrder() {
-        vanilla("0d3d4ccccd3dcccccd", g(Clientbound.PLAYER_ABILITIES, "invulnerable", true, "is_flying", false, "can_fly", true, "instabuild", true,
+        vanilla("0d3d4ccccd3dcccccd", raw(Clientbound.PLAYER_ABILITIES, "invulnerable", true, "is_flying", false, "can_fly", true, "instabuild", true,
                 "flying_speed", 0.05f, "walking_speed", 0.1f));
         // 와이어 순서(진행도, 레벨, 총량)가 바닐라 필드 순서(진행도, 총량, 레벨)와 달라 필드도 와이어 순서다
         vanilla("3f0000001ef30a", new org.domi.furnace.api.packet.clientbound.ClientboundSetExperiencePacket(0.5f, 30, 1395));   // 필드 기반 타입 레코드
@@ -111,11 +111,11 @@ class GenericHandPacketTest {
     @Test
     void conditionalParts() {
         vanilla("03051c6d696e6563726166743a656e746974792e7069672e616d6269656e74",
-                g(Clientbound.STOP_SOUND, "source", Optional.of("HOSTILE"), "name", Optional.of("minecraft:entity.pig.ambient")));
-        vanilla("020d6d79706c7567696e3a626f6f6d", g(Clientbound.STOP_SOUND, "source", Optional.empty(), "name", Optional.of("myplugin:boom")));
-        vanilla("0109", g(Clientbound.STOP_SOUND, "source", Optional.of("VOICE"), "name", Optional.empty()));
-        vanilla("00", g(Clientbound.STOP_SOUND, "source", Optional.empty(), "name", Optional.empty()));
-        vanilla("013ff000000000000040000000000000004008000000000000014d00", g(Clientbound.PLAYER_LOOK_AT, "from_anchor", "EYES", "x", 1.0, "y", 2.0, "z", 3.0,
+                raw(Clientbound.STOP_SOUND, "source", Optional.of("HOSTILE"), "name", Optional.of("minecraft:entity.pig.ambient")));
+        vanilla("020d6d79706c7567696e3a626f6f6d", raw(Clientbound.STOP_SOUND, "source", Optional.empty(), "name", Optional.of("myplugin:boom")));
+        vanilla("0109", raw(Clientbound.STOP_SOUND, "source", Optional.of("VOICE"), "name", Optional.empty()));
+        vanilla("00", raw(Clientbound.STOP_SOUND, "source", Optional.empty(), "name", Optional.empty()));
+        vanilla("013ff000000000000040000000000000004008000000000000014d00", raw(Clientbound.PLAYER_LOOK_AT, "from_anchor", "EYES", "x", 1.0, "y", 2.0, "z", 3.0,
                 "at_entity", Optional.of(s("entity", 77, "to_anchor", "FEET"))));
         vanilla("00146d696e6563726166743a73746f72792f726f6f74",
                 g(Serverbound.SEEN_ADVANCEMENTS, "action", "OPENED_TAB", "tab", Optional.of("minecraft:story/root")));
@@ -137,7 +137,7 @@ class GenericHandPacketTest {
                         "number_format", Optional.of(s("type", "minecraft:styled", "style", style))))));
         vanilla("055374657665036f626a0701080002486901020800024869", raw(Clientbound.SET_SCORE, "owner", "Steve", "objective_name", "obj", "score", 7,
                 "display", Optional.of(Text.text("Hi")), "number_format", Optional.of(s("type", "minecraft:fixed", "value", Text.text("Hi")))));
-        vanilla("0000004000009ffb2b0a00", g(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(1, -5, 9), "type", "minecraft:vault", "tag", new NbtCompound()));
+        vanilla("0000004000009ffb2b0a00", raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(1, -5, 9), "type", "minecraft:vault", "tag", new NbtCompound()));
         // 이름공간 없는 형식 이름은 minecraft: 로 읽힌다
         java.util.function.Function<PacketStruct, Raw> score = nf -> raw(Clientbound.SET_SCORE, "owner", "a", "objective_name", "o", "score", 1,
                 "display", Optional.empty(), "number_format", Optional.of(nf));
@@ -145,7 +145,7 @@ class GenericHandPacketTest {
         var e = assertThrows(IllegalArgumentException.class, () -> body(score.apply(s("type", "minecraft:fixed"))));
         assertTrue(e.getMessage().contains("[type, value]"), e.getMessage());
         assertThrows(IllegalArgumentException.class, () -> body(score.apply(s("type", "minecraft:rainbow"))));
-        assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(0, 0, 0), "type", "minecraft:oven",
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(0, 0, 0), "type", "minecraft:oven",
                 "tag", new NbtCompound())));
     }
 
@@ -379,9 +379,9 @@ class GenericHandPacketTest {
         body(push);
         var e = assertThrows(IllegalArgumentException.class, () -> body(push.with("hash", "a".repeat(41))));
         assertTrue(e.getMessage().contains("40"), e.getMessage());
-        var cookie = g(Clientbound.STORE_COOKIE, "key", "plug:c", "payload", new byte[5120]);
-        body(cookie);
-        assertThrows(IllegalArgumentException.class, () -> body(cookie.with("payload", new byte[5121])));
+        java.util.function.Function<Integer, Raw> cookie = n -> raw(Clientbound.STORE_COOKIE, "key", "plug:c", "payload", new byte[n]);
+        body(cookie.apply(5120));
+        assertThrows(IllegalArgumentException.class, () -> body(cookie.apply(5121)));
         var answer = g(Serverbound.COOKIE_RESPONSE, "key", "plug:c", "payload", Optional.of(new byte[5121]));
         assertThrows(IllegalArgumentException.class, () -> body(answer));
         body(answer.with("payload", Optional.empty()));

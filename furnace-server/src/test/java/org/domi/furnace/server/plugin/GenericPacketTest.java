@@ -156,11 +156,11 @@ class GenericPacketTest {
     @Test
     void nullableTagIsEndTagNotBoolHeader() {
         // 바닐라 ClientboundTagQueryPacket 은 writeNbt(tag) — 없으면 END(0) 한 바이트, 있으면 이름 없는 compound(bool 머리 없음)
-        var empty = GenericPacket.of(Clientbound.TAG_QUERY).with("transaction_id", 5).with("tag", Optional.empty());
+        var empty = new org.domi.furnace.api.packet.clientbound.ClientboundTagQueryPacket(5, Optional.empty());
         assertArrayEquals(bytes(0x05, 0x00), body(empty));
-        assertEquals(empty, decode(Clientbound.TAG_QUERY, bytes(0x05, 0x00)));
-        var some = decode(Clientbound.TAG_QUERY, bytes(0x05, 0x0A, 0x00));   // 빈 compound
-        assertEquals(Optional.of(new NbtCompound()), some.get("tag"));
+        assertEquals(empty, codec.decode(Clientbound.TAG_QUERY, codec.ids(Clientbound.TAG_QUERY)[0], Unpooled.wrappedBuffer(bytes(0x05, 0x00))));
+        var some = (org.domi.furnace.api.packet.clientbound.ClientboundTagQueryPacket) codec.decode(Clientbound.TAG_QUERY, codec.ids(Clientbound.TAG_QUERY)[0], Unpooled.wrappedBuffer(bytes(0x05, 0x0A, 0x00)));   // 빈 compound
+        assertEquals(Optional.of(new NbtCompound()), some.tag());
         assertArrayEquals(bytes(0x05, 0x0A, 0x00), body(some));
     }
 
@@ -278,10 +278,11 @@ class GenericPacketTest {
     @Test
     void namesAndStringsVanillaClientsRejectAreNotSent() {
         // 검토 R1: 바닐라 클라이언트가 디코드에 실패해 끊기는 값은 쓰지 않는다(바닐라 ResourceLocation 문법·writeUtf 상한)
-        var tab = GenericPacket.of(Clientbound.SELECT_ADVANCEMENTS_TAB);
-        assertArrayEquals(body(tab.with("tab", Optional.of("minecraft:story/root"))), body(tab.with("tab", Optional.of("story/root"))), "이름공간 없으면 minecraft:");
-        assertThrows(IllegalArgumentException.class, () -> body(tab.with("tab", Optional.of("minecraft:Bad Name"))));
-        assertThrows(IllegalArgumentException.class, () -> body(tab.with("tab", Optional.of("My:tab"))));
+        java.util.function.Function<String, org.domi.furnace.api.packet.clientbound.ClientboundSelectAdvancementsTabPacket> tab =
+                t -> new org.domi.furnace.api.packet.clientbound.ClientboundSelectAdvancementsTabPacket(Optional.of(t));
+        assertArrayEquals(body(tab.apply("minecraft:story/root")), body(tab.apply("story/root")), "이름공간 없으면 minecraft:");
+        assertThrows(IllegalArgumentException.class, () -> body(tab.apply("minecraft:Bad Name")));
+        assertThrows(IllegalArgumentException.class, () -> body(tab.apply("My:tab")));
         var sound = entitySound("myplugin:Bad Sound", "MASTER", 1, 0L);
         assertThrows(IllegalArgumentException.class, () -> body(sound));
         var slot = org.domi.furnace.api.packet.clientbound.ClientboundSetDisplayObjectivePacket.Slot.SIDEBAR;
