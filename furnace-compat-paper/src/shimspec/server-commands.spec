@@ -13,6 +13,8 @@ class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
+  ticksUntilAutosave:I => org.domi.furnace.compat.nms.NmsServerFields.ticksUntilAutosave pure
+  isSaving:Z => org.domi.furnace.compat.nms.NmsServerFields.isSaving pure
 class net.minecraft.server.ServerInfo
 class net.minecraft.server.TickTask
 class net.minecraft.server.dedicated.DedicatedPlayerList

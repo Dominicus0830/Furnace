@@ -2321,6 +2321,22 @@ public final class ServerCore {
 
     public void onSaveWorld(SaveWorld s) { this.saveWorld = s; }
 
+    private volatile java.util.function.BooleanSupplier savingState = () -> false;
+    /** 저장 진행 상태 공급자(FurnaceMain 이 저장 스레드의 상태를 건다). */
+    public void onSavingState(java.util.function.BooleanSupplier s) { this.savingState = s; }
+    /** 바닐라 MinecraftServer.isSaving: 저장(save-all·자동 저장·월드 저장)이 돌거나 줄에서 기다리는 동안 참. 아무 스레드. */
+    public boolean isSaving() { return savingState.getAsBoolean(); }
+
+    /** 다음 자동 저장(level.dat)이 돌 서버 틱 번호. 전역 스레드가 쓴다. */
+    private volatile long nextAutosaveTick = Long.MAX_VALUE;
+    public void nextAutosaveTick(long t) { this.nextAutosaveTick = t; }
+    /** 바닐라 MinecraftServer.ticksUntilAutosave: 다음 자동 저장까지 남은 서버 틱(이미 때가 지났으면 0, 예약이 없으면 자동 저장 주기). 아무 스레드. */
+    public int ticksUntilAutosave() {
+        long next = nextAutosaveTick;
+        if (next == Long.MAX_VALUE) return world.autosaveTicks();
+        return (int) Math.max(0L, Math.min(Integer.MAX_VALUE, next - serverTickCount));
+    }
+
     /** Paper World#save: 그 월드만 저장을 시작한다(플레이어는 저장하지 않는다). 기다림은 저장 스레드에서. */
     public java.util.concurrent.CompletableFuture<Void> saveWorldAsync(World world) { return saveWorld.save(world); }
 

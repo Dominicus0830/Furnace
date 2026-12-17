@@ -529,6 +529,7 @@ public final class FurnaceMain {
                 });
         core.onSaveAll(serverSave::save);
         core.onSaveWorld(serverSave::saveWorld);
+        core.onSavingState(serverSave::isSaving);
         worldManager.saveBarrier(serverSave::barrier);   // 추가 월드 내리기는 진행 중 save-all 이 끝난 뒤 저장소를 닫는다
         NetworkServer network = new NetworkServer(
                 config.port(), config.compressionThreshold(), loginContext, scheduler,
@@ -696,7 +697,9 @@ public final class FurnaceMain {
         network.start();
 
         // 바닐라 자동 저장 주기마다 level.dat 도 저장한다(/save-off 면 건너뜀).
+        core.nextAutosaveTick(core.serverTickCount() + config.autosaveTicks());
         scheduler.global().executeDelayed(new Repeating(scheduler, () -> {
+            core.nextAutosaveTick(core.serverTickCount() + config.autosaveTicks());
             if (world.autosaveEnabled()) {
                 saveLevelData.run();
                 worldManager.saveLevelData();

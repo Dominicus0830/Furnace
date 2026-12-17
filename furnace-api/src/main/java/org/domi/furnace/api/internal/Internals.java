@@ -71,6 +71,12 @@ public interface Internals {
      */
     default int autosavePeriodTicks() { return 6000; }
 
+    /** <b>호환 어댑터 전용</b>: 다음 자동 저장까지 남은 서버 틱(바닐라 {@code MinecraftServer.ticksUntilAutosave}). 불안정. */
+    default int ticksUntilAutosave() { return autosavePeriodTicks(); }
+
+    /** <b>호환 어댑터 전용</b>: 저장이 돌거나 기다리는 중인가(바닐라 {@code MinecraftServer.isSaving}). 불안정. */
+    default boolean isSaving() { return false; }
+
     /**
      * <b>호환 어댑터 전용</b>: server.properties 와 서버 실행 값(Paper CraftServer 의 설정 조회 자리). 부를 때마다 지금 값을 뜬다. 불안정.
      */
