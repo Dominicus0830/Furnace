@@ -435,6 +435,43 @@ class PluginApiStage3Test {
     }
 
     @Test
+    void spectateEventsCancelKeepCamera() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        boolean[] cancel = {true};
+        on(org.domi.furnace.api.event.player.PlayerStartSpectatingEntityEvent.class, e -> {
+            log.add("start");
+            if (cancel[0]) e.setCancelled(true);
+        });
+        on(org.domi.furnace.api.event.player.PlayerStopSpectatingEntityEvent.class, e -> {
+            log.add("stop");
+            if (cancel[0]) e.setCancelled(true);
+        });
+        Player p = player(8.5, -60, 8.5);
+        Object[] cams = at(r -> {
+            r.adopt(p);
+            Cow cow = new Cow(r.level(), r.level().nextEntityId());
+            cow.moveTo(9.5, -60, 9.5, 0, 0);
+            r.level().addFreshEntity(cow);
+            r.setCamera(p, cow);
+            Object cancelledStart = p.cameraTarget();       // 취소하면 그대로(null)
+            cancel[0] = false;
+            r.setCamera(p, cow);
+            Object started = p.cameraTarget();
+            cancel[0] = true;
+            r.setCamera(p, null);
+            Object cancelledStop = p.cameraTarget();         // 취소하면 소 시점 그대로
+            cancel[0] = false;
+            r.setCamera(p, null);
+            return new Object[] {cancelledStart, started, cancelledStop, p.cameraTarget(), cow};
+        });
+        assertNull(cams[0]);
+        assertSame(cams[4], cams[1]);
+        assertSame(cams[4], cams[2]);
+        assertNull(cams[3]);
+        assertEquals(List.of("start", "start", "stop", "stop"), log);
+    }
+
+    @Test
     void expOrbAmountCanBeChanged() throws Exception {
         on(PlayerExpChangeEvent.class, e -> e.setAmount(e.amount() * 10));
         Player p = player(8.5, -60, 8.5);
