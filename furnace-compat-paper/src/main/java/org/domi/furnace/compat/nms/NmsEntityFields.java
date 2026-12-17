@@ -84,6 +84,37 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("Projectile#cachedOwner", "assigning a different owner entity to the cache is not supported - use setOwner");
     }
 
+    /**
+     * Paper {@code PrimedTnt.owner}: 켠 생물. 서버 값이 곧 사실이라(주인 UUID 를 레벨에서 찾는다) 늘 지금 값을 돌려주고, 지워졌거나 못 찾으면 null.
+     * 차이: Paper 는 지워진 주인 객체도 그대로 쥐고 있지만 여기서는 null(의도한 차이 — 지워진 엔티티를 되살리지 않는다).
+     */
+    public static net.minecraft.world.entity.LivingEntity owner(net.minecraft.world.entity.item.PrimedTnt self) {
+        java.util.UUID id = (java.util.UUID) self.furnaceNamedField("PrimedTnt#owner", "PrimedTnt#ownerUuid");
+        if (id == null) return null;
+        return self.level() instanceof net.minecraft.server.level.ServerLevel l && l.getEntity(id) instanceof net.minecraft.world.entity.LivingEntity le ? le : null;
+    }
+
+    /** {@code PrimedTnt.owner} 쓰기: 서버 값과 같거나 null 만 받는다 — 다른 생물을 넣는 것은 서버 주인을 바꾸는 일이라 UnsupportedNmsCall. */
+    public static void owner(net.minecraft.world.entity.item.PrimedTnt self, net.minecraft.world.entity.LivingEntity value) {
+        if (value == null || value == owner(self)) return;
+        throw new UnsupportedNmsCall("PrimedTnt#owner", "assigning a different owner to a primed TNT is not supported");
+    }
+
+    /** Paper {@code Entity.valid}: 월드에 들어가 지워지지 않았는가(핸들의 isValid). 월드 밖 엔티티는 거짓. */
+    public static boolean valid(net.minecraft.world.entity.Entity self) { return self.furnaceInWorld(); }
+
+    /** {@code valid} 쓰기: 서버가 정하는 값이라 같은 값만 받는다(다른 값은 UnsupportedNmsCall). */
+    public static void valid(net.minecraft.world.entity.Entity self, boolean value) {
+        if (value != self.furnaceInWorld()) throw new UnsupportedNmsCall("Entity#valid", "valid follows the entity being in a world and cannot be assigned");
+    }
+
+    /** Paper {@code Entity.inWorld}: 월드에 들어가 있는가(서버에서는 {@code valid} 와 같은 때 참). */
+    public static boolean inWorld(net.minecraft.world.entity.Entity self) { return self.furnaceInWorld(); }
+
+    public static void inWorld(net.minecraft.world.entity.Entity self, boolean value) {
+        if (value != self.furnaceInWorld()) throw new UnsupportedNmsCall("Entity#inWorld", "inWorld follows the entity being in a world and cannot be assigned");
+    }
+
     /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
     public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
 

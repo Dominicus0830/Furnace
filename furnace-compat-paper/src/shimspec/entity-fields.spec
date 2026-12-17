@@ -338,3 +338,5 @@ class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.fu
 ref net.minecraft.world.entity.monster.SpellcasterIllager$IllagerSpell
 ref net.minecraft.world.entity.projectile.FishingHook$FishHookState
 ref net.minecraft.world.entity.vehicle.Boat$Status
+class net.minecraft.world.entity.item.PrimedTnt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  owner => org.domi.furnace.compat.nms.NmsEntityFields.owner read=owner write
