@@ -121,7 +121,7 @@ public final class GenericCodec {
         this.items = items;
         for (PacketDirection dir : PacketDirection.values()) {
             for (PacketType<?> t : PacketTypes.all(dir)) {
-                if (t.typed()) continue;
+                if (t.typed() && !t.fieldBacked()) continue;
                 PacketDef d = find(t);
                 if (d == null) {
                     unsupported.put(t, "not in the schema");
@@ -165,6 +165,28 @@ public final class GenericCodec {
         PacketStruct s = readStruct(c, b);
         if (b.isReadable()) throw new IllegalArgumentException(type + " has " + b.readableBytes() + " bytes left over (the schema and the wire differ)");
         return GenericPacket.of((PacketType<GenericPacket>) type, s);
+    }
+
+    /** 필드 기반 타입 레코드용: 본문을 필드 묶음으로 읽는다(남거나 모자라면 예외). */
+    public PacketStruct decodeFields(PacketType<?> type, ByteBuf b) {
+        Compiled c = packets.get(type);
+        if (c == null) throw new IllegalArgumentException("type not handled by the generic codec: " + type);
+        PacketStruct s = readStruct(c, b);
+        if (b.isReadable()) throw new IllegalArgumentException(type + " has " + b.readableBytes() + " bytes left over (the schema and the wire differ)");
+        return s;
+    }
+
+    /** 필드 기반 타입 레코드용: 필드 묶음을 본문으로 쓴다(실패하면 쓰던 만큼 되돌린다). */
+    public void encodeFields(PacketType<?> type, PacketStruct fields, ByteBuf o) {
+        Compiled c = packets.get(type);
+        if (c == null) throw new IllegalArgumentException("packet whose content cannot be written by this server version: " + type + " (" + unsupported.get(type) + ")");
+        int start = o.writerIndex();
+        try {
+            writeStruct(c, fields, o, type.toString());
+        } catch (RuntimeException e) {
+            o.writerIndex(start);
+            throw e;
+        }
     }
 
     /** 패킷 본문을 쓴다(id 는 부르는 쪽이). 필드가 빠졌거나 모르는 필드·종류가 다른 값이면 IllegalArgumentException. */

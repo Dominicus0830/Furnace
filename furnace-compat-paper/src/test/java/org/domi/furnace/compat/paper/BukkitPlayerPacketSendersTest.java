@@ -32,17 +32,17 @@ class BukkitPlayerPacketSendersTest {
             p.sendHurtAnimation(90F);
             server.tick(1);
             var hurt = tp.awaitPacket(Clientbound.HURT_ANIMATION, x -> true);
-            assertEquals(id, hurt.get("id"));
-            assertEquals(90F, hurt.get("yaw"));
+            assertEquals(id, hurt.entityId());
+            assertEquals(90F, hurt.yaw());
 
             p.sendBlockDamage(at, 0.5F);
             server.tick(1);
             var dmg = tp.awaitPacket(Clientbound.BLOCK_DESTRUCTION, x -> true);
-            assertEquals(id, dmg.get("id"));
-            assertEquals(4, dmg.get("progress"));
+            assertEquals(id, dmg.entityId());
+            assertEquals(4, dmg.progress());
             p.sendBlockDamage(at, 0F, 77);
             server.tick(1);
-            assertEquals(255, tp.awaitPacket(Clientbound.BLOCK_DESTRUCTION, x -> x.get("id").equals(77)).get("progress"));
+            assertEquals(255, tp.awaitPacket(Clientbound.BLOCK_DESTRUCTION, x -> x.entityId() == 77).progress());
             assertThrows(IllegalArgumentException.class, () -> p.sendBlockDamage(at, 1.5F));
 
             p.sendEquipmentChange(p, Map.of(EquipmentSlot.HAND, new ItemStack(Material.DIAMOND, 2)));
@@ -59,7 +59,7 @@ class BukkitPlayerPacketSendersTest {
             assertEquals(1, eff.get("effect_amplifier"));
             assertEquals(200, eff.get("effect_duration_ticks"));
             tp.awaitPacket(Clientbound.REMOVE_MOB_EFFECT, x -> true);
-            tp.awaitPacket(Clientbound.ENTITY_EVENT, x -> x.get("event_id").equals((byte) 27));
+            tp.awaitPacket(Clientbound.ENTITY_EVENT, x -> x.eventId() == (byte) 27);
             assertThrows(IllegalArgumentException.class, () -> p.sendOpLevel((byte) 5));
 
             p.playNote(at, Instrument.PLING, new Note(12));

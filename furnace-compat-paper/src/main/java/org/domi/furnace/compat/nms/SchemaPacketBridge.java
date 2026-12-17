@@ -109,7 +109,7 @@ public final class SchemaPacketBridge {
         }
         PacketType<?> t = PacketTypes.byName(d.direction(), "minecraft:" + d.wireName());
         if (t == null) return refuse(d, null, "not in the Furnace packet kind table");
-        if (t.typed()) {
+        if (t.typed() && !t.fieldBacked()) {
             return refuse(d, t, received ? "a Furnace typed record kind (ServerboundBridge handles it)"
                     : "a Furnace typed record kind, so there is no shim conversion yet - use the records of the Furnace packet API (docs/api/packets.md)");
         }
@@ -699,9 +699,12 @@ public final class SchemaPacketBridge {
      * shim → GenericPacket. 보낼 수 없는 종류이거나 이 서버가 그 종류를 읽고 쓰지 못하면 까닭을 밝힌 {@link UnsupportedNmsCall},
      * 값이 바닐라 모양이 아니면(필수 필드가 null 등) IllegalArgumentException.
      */
-    public static GenericPacket toFurnace(SchemaPacket packet) {
+    public static org.domi.furnace.api.packet.ClientboundPacket toFurnace(SchemaPacket packet) {
         PacketDef d = def(packet.schemaKey()).orElseThrow(() -> new UnsupportedNmsCall("send(" + packet.getClass().getName() + ")", "packet not in the schema"));
-        return convert(packet, d, plan(d), "ServerCommonPacketListenerImpl#send(" + d.binaryName() + ")");
+        Plan p = plan(d);
+        PacketStruct fields = convert(packet, d, p, "ServerCommonPacketListenerImpl#send(" + d.binaryName() + ")");
+        // 필드 기반 타입 레코드 종류는 레코드로(필드 묶음은 같다)
+        return p.type().fieldBacked() ? (org.domi.furnace.api.packet.ClientboundPacket) p.type().ofFields(fields) : generic(p, fields);
     }
 
     /**
@@ -710,11 +713,14 @@ public final class SchemaPacketBridge {
      */
     public static GenericPacket toFurnaceReceived(SchemaPacket packet) {
         PacketDef d = def(packet.schemaKey()).orElseThrow(() -> new UnsupportedNmsCall("read(" + packet.getClass().getName() + ")", "packet not in the schema"));
-        return convert(packet, d, planReceived(d), "Connection#read(" + d.binaryName() + ")");
+        Plan p = planReceived(d);
+        return generic(p, convert(packet, d, p, "Connection#read(" + d.binaryName() + ")"));
     }
 
     @SuppressWarnings("unchecked")
-    private static GenericPacket convert(SchemaPacket packet, PacketDef d, Plan p, String call) {
+    private static GenericPacket generic(Plan p, PacketStruct fields) { return GenericPacket.of((PacketType<GenericPacket>) p.type(), fields); }
+
+    private static PacketStruct convert(SchemaPacket packet, PacketDef d, Plan p, String call) {
         if (p.refusal() != null) throw new UnsupportedNmsCall(call, p.refusal());
         if (!Furnace.server().packets().isReadable(p.type())) throw new UnsupportedNmsCall(call, "this server version cannot use this packet");
         Object[] values = packet.schemaValues();
@@ -726,7 +732,7 @@ public final class SchemaPacketBridge {
             m = new LinkedHashMap<>();
             for (int i = 0; i < values.length; i++) m.put(p.names().get(i), p.convs().get(i).apply(values[i], d.wireName() + "." + p.fields().get(i)));
         }
-        return GenericPacket.of((PacketType<GenericPacket>) p.type(), PacketStruct.of(m));
+        return PacketStruct.of(m);
     }
 
     /**

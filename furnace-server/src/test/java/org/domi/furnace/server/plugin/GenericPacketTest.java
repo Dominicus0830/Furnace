@@ -113,7 +113,9 @@ class GenericPacketTest {
             for (PacketType<?> t : PacketTypes.all(d)) {
                 if (t.typed()) {
                     assertTrue(codec.readable(t), t + " 타입 레코드는 늘 읽힌다");
-                    assertEquals(List.of(), host.packets().fields(t));
+                    // 필드 기반 타입 레코드는 범용 코덱의 필드 나열도 그대로 보인다
+                    if (t.fieldBacked()) readable++;   // 범용 코덱이 와이어를 맡는 종류도 센다
+                    else assertEquals(List.of(), host.packets().fields(t));
                 } else if (codec.readable(t)) {
                     readable++;
                     assertNull(proto.whyUnreadable(t));
@@ -302,10 +304,10 @@ class GenericPacketTest {
     void listenerReadsAndChangesGenericPacketsAndUnreadableOnesAreObservable() {
         Player p = online("P");
         var api = host.player(p);
-        List<GenericPacket> seen = new ArrayList<>();
+        List<org.domi.furnace.api.packet.clientbound.ClientboundGameEventPacket> seen = new ArrayList<>();   // 필드 기반 타입 레코드도 같은 길
         host.packets().listen(plugin, Clientbound.GAME_EVENT, e -> {
             seen.add(e.packet());
-            if (e.packet().get("event").equals(1)) e.setPacket(e.packet().with("param", 0.5f));
+            if (e.packet().event() == 1) e.setPacket(new org.domi.furnace.api.packet.clientbound.ClientboundGameEventPacket(1, 0.5f));
         });
         host.packets().listen(plugin, Clientbound.SET_CAMERA, EventPriority.NORMAL, e -> e.setCancelled(true));
         List<GenericPacket> particles = new ArrayList<>();
@@ -324,7 +326,7 @@ class GenericPacketTest {
         assertEquals(codec.ids(Clientbound.GAME_EVENT)[0], Types.readVarInt(b));
         assertEquals(1, b.readUnsignedByte());
         assertEquals(0.5f, b.readFloat(), "리스너가 바꾼 값");
-        assertEquals(List.of(GenericPacket.of(Clientbound.GAME_EVENT).with("event", 1).with("param", 0f)), seen);
+        assertEquals(List.of(new org.domi.furnace.api.packet.clientbound.ClientboundGameEventPacket(1, 0f)), seen);
         assertEquals(List.of(GenericPacket.unreadable(Clientbound.LEVEL_PARTICLES)), particles);
     }
 }

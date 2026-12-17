@@ -165,6 +165,9 @@ class PacketApiTest {
                 new ClientboundSoundPacket("minecraft:entity.experience_orb.pickup", null, SoundCategory.PLAYERS, 1, 2, 3, 0.5f, 1.2f, 99L),
                 new ClientboundSoundPacket("mypack:custom.boom", 32f, SoundCategory.AMBIENT, 1, 2, 3, 1f, 1f, 5L),
                 new ClientboundCustomPayloadPacket("x:y", new byte[]{1, 2, 3}),
+                new ClientboundEntityEventPacket(7, (byte) 3), new ClientboundGameEventPacket(7, 0.5f), new ClientboundHurtAnimationPacket(7, 45f),
+                new ClientboundBlockDestructionPacket(7, new BlockPos(1, 2, 3), 4), new ClientboundSetHealthPacket(20f, 20, 5f),
+                new ClientboundTabListPacket(Text.text("h"), Text.text("f")),
                 ClientboundSetEntityDataPacket.of(7,
                         ClientboundSetEntityDataPacket.entry(0, ClientboundSetEntityDataPacket.Value.ofByte(0x22)),
                         ClientboundSetEntityDataPacket.entry(2, ClientboundSetEntityDataPacket.Value.ofOptionalText(Text.text("npc", NamedTextColor.GOLD))),
@@ -293,7 +296,7 @@ class PacketApiTest {
         assertEquals(new BlockPos(1, 2, 3), v.pos());
         assertEquals(BlockData.of("minecraft:stone"), v.block());
         assertThrows(IllegalArgumentException.class, () -> codec.encode(new ClientboundBlockUpdatePacket(new BlockPos(0, 0, 0), BlockData.of("nope:block")), Unpooled.buffer()));
-        assertThrows(IllegalArgumentException.class, () -> codec.encode(GenericPacket.unreadable(PacketTypes.Clientbound.GAME_EVENT), Unpooled.buffer()));
+        assertThrows(IllegalArgumentException.class, () -> codec.encode(GenericPacket.unreadable(PacketTypes.Clientbound.SET_CAMERA), Unpooled.buffer()));
     }
 
     // ------------------------------------------------------------------ 보내기
@@ -308,7 +311,7 @@ class PacketApiTest {
         assertEquals(2, out.size());
         assertArrayEquals(frame(new BlockUpdate(4, 5, 6, stone)), out.get(0));
         assertArrayEquals(frame(new SystemChat(Text.text("all"), false)), out.get(1));
-        assertThrows(IllegalArgumentException.class, () -> host.player(p).sendPacket(GenericPacket.of(PacketTypes.Clientbound.GAME_EVENT)));
+        assertThrows(IllegalArgumentException.class, () -> host.player(p).sendPacket(GenericPacket.of(PacketTypes.Clientbound.SET_CAMERA)));
     }
 
     // ------------------------------------------------------------------ 가로채기

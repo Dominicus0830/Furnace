@@ -82,6 +82,22 @@ public final class ProtocolTable implements ProtocolCodec {
         tmp.forEach((t, l) -> ids.put(t, l.stream().mapToInt(Integer::intValue).toArray()));
         registerClientbound();
         registerServerbound();
+        registerFieldBacked();
+    }
+
+    /** 필드 기반 타입 레코드({@link org.domi.furnace.api.packet.FieldBacked}): 와이어는 범용 코덱이 맡고 레코드는 필드 묶음에서 만든다. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void registerFieldBacked() {
+        for (PacketDirection dir : PacketDirection.values()) {
+            for (PacketType<?> t : PacketTypes.all(dir)) {
+                if (!t.fieldBacked() || !generic.readable(t)) continue;
+                PacketType type = t;
+                codecs.put(t, new Codec<>((id, b) -> (Packet) type.ofFields(generic.decodeFields(type, b)), (Packet p, ByteBuf o) -> {
+                    generic.encodeFields(type, ((org.domi.furnace.api.packet.FieldBacked) p).fields(), o);
+                    return id(type);
+                }));
+            }
+        }
     }
 
     private static volatile BlockRegistry fallbackBlocks;

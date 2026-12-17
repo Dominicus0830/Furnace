@@ -90,7 +90,7 @@ final class SchemaPacketReverse {
         PacketDef d = def(t).orElse(null);
         if (d == null) return refuse(null, "a kind not in the play connection schema");
         boolean in = d.direction() == PacketDirection.SERVERBOUND;
-        if (t.typed()) return refuse(d, "a Furnace typed record kind (" + (in ? "ServerboundBridge" : "TypedPacketBridge") + " handles it)");
+        if (t.typed() && !t.fieldBacked()) return refuse(d, "a Furnace typed record kind (" + (in ? "ServerboundBridge" : "TypedPacketBridge") + " handles it)");
         if (!in && ChunkPacketBridge.handles(d.wireName())) return new Back(d, List.of(), List.of(), null, null, null);   // 손으로 쓴 shim(T-182)
         String no = in ? SchemaPacketBridge.receivedRefusal(d) : SchemaPacketBridge.refusal(d);
         if (no != null) return refuse(d, "a kind with no shim -> Furnace conversion: " + no);
@@ -196,13 +196,22 @@ final class SchemaPacketReverse {
      * GenericPacket → shim. 거꾸로 못 바꾸는 종류면 {@link UnsupportedNmsCall}, 값이 이 다리가 모르는 모양이면(직접 정의 Holder 등)
      * IllegalArgumentException 이나 UnsupportedNmsCall.
      */
+    /** 필드 기반 타입 레코드 → shim(필드 묶음이 범용 패킷과 같아서 같은 길을 쓴다). */
+    static net.minecraft.network.protocol.Packet<?> fromFurnace(org.domi.furnace.api.packet.FieldBacked f) {
+        return fromFurnace(f.type(), f.fields(), null);
+    }
+
     static net.minecraft.network.protocol.Packet<?> fromFurnace(GenericPacket g) {
-        Back b = back(g.type());
-        String call = "fromFurnace(" + g.type() + ")";
+        return fromFurnace(g.type(), g.readable() ? g.fields() : null, g);
+    }
+
+    private static net.minecraft.network.protocol.Packet<?> fromFurnace(PacketType<?> type, org.domi.furnace.api.packet.PacketStruct fields, GenericPacket g) {
+        Back b = back(type);
+        String call = "fromFurnace(" + type + ")";
         if (b.refusal() != null) throw new UnsupportedNmsCall(call, b.refusal());
-        if (!g.readable()) throw new UnsupportedNmsCall(call, "a packet whose content could not be read");
+        if (fields == null) throw new UnsupportedNmsCall(call, "a packet whose content could not be read");
         if (b.unpack() == null) return ChunkPacketBridge.fromFurnace(g);
-        Object[] v = b.unpack().apply(g.fields(), b, b.def().wireName());
+        Object[] v = b.unpack().apply(fields, b, b.def().wireName());
         try {
             return (net.minecraft.network.protocol.Packet<?>) b.maker().make(v);
         } catch (java.lang.reflect.InvocationTargetException e) {
