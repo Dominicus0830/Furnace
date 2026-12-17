@@ -4,6 +4,8 @@ class net.minecraft.world.level.BlockGetter
 class net.minecraft.world.level.ChunkPos
 class net.minecraft.world.level.GameRules
 class net.minecraft.world.level.ItemLike
+class net.minecraft.world.level.LevelTimeAccess
+  dayTime                                                  # 바닐라가 추상 — 추상 선언(Paper 몸통 getMoonPhase·getTimeOfDay 가 부른다, 손 LevelAccessor 가 구현)
 class net.minecraft.world.level.LevelHeightAccessor
 class net.minecraft.world.level.LevelSettings
 class net.minecraft.world.level.StructureManager
