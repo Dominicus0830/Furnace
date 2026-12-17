@@ -264,6 +264,23 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public ChunkInternals.ChunkStructures chunkStructuresNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        ChunkColumn col = column(world, chunkX, chunkZ, "ChunkAccess#getAllStarts");
+        if (col == null) return null;
+        var cs = col.structures();
+        var own = cs.ownStarts();
+        List<org.domi.furnace.api.world.StructureStartInfo> starts = new java.util.ArrayList<>(own.length);
+        int[] refs = new int[own.length];
+        for (int i = 0; i < own.length; i++) {
+            starts.add(WorldHandle.startInfo(own[i]));
+            refs[i] = cs.referencesOf(own[i]);
+        }
+        java.util.Map<String, long[]> references = new java.util.LinkedHashMap<>();
+        cs.references().forEach((k, v) -> references.put(k, v.clone()));
+        return new ChunkInternals.ChunkStructures(starts, refs, references);
+    }
+
+    @Override
     public <T> T withoutPoiUpdatesNow(org.domi.furnace.api.world.World world, int x, int z, java.util.function.Supplier<T> action) {
         RegionLevel lv = ownedLevel(world, x, z, "Level#preventPoiUpdated");
         if (lv == null) return action.get();

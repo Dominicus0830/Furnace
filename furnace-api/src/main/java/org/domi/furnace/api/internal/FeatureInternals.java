@@ -84,6 +84,9 @@ public interface FeatureInternals {
 
         /** 바닐라 {@code getBoundingBox()}(지형 보정 넓힘 포함): minX, minY, minZ, maxX, maxY, maxZ. */
         int[] boundingBox();
+
+        /** 조각 상자들(생성 차례, 6개씩 — minX, minY, minZ, maxX, maxY, maxZ). 바닐라 {@code StructureManager#structureHasPieceAt} 이 보는 값. */
+        int[] pieceBoxes();
     }
 
     /**
