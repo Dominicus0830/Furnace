@@ -878,6 +878,9 @@ public interface MobState extends LivingEntityState, LeashableState {
 
     default void snifferRemoveExplored(org.domi.furnace.api.world.BlockPos pos) { throw new UnsupportedOperationException("snifferRemoveExplored"); }
 
+    /** Paper EnderDragon.getParts: 몸통 상자 8개(머리·목·몸통·꼬리 3·날개 2, 바닐라 subEntities 순서). */
+    default java.util.List<org.domi.furnace.api.world.Aabb> dragonPartBoxes() { throw new UnsupportedOperationException("dragonPartBoxes"); }
+
     default int dragonPhase() { throw new UnsupportedOperationException("dragonPhase"); }
 
     default void setDragonPhase(int v) { throw new UnsupportedOperationException("setDragonPhase"); }

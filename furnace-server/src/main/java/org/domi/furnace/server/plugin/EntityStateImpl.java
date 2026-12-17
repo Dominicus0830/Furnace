@@ -2966,6 +2966,17 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void snifferRemoveExplored(org.domi.furnace.api.world.BlockPos pos) { if (writable()) { var x = asSniffer(); x.removeExploredPosition(new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z())); } }
 
+        @Override public java.util.List<org.domi.furnace.api.world.Aabb> dragonPartBoxes() {
+            check();
+            var d = asEnderDragon();
+            var out = new java.util.ArrayList<org.domi.furnace.api.world.Aabb>(d.subEntities.length);
+            for (var part : d.subEntities) {
+                var b = part.boundingBox();
+                out.add(new org.domi.furnace.api.world.Aabb(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()));
+            }
+            return java.util.List.copyOf(out);
+        }
+
         @Override public int dragonPhase() { check(); var x = asEnderDragon(); return x.getPhaseManager().getCurrentPhase().id(); }
 
         @Override public void setDragonPhase(int v) { if (writable()) { var x = asEnderDragon(); x.getPhaseManager().setPhase(v); } }
