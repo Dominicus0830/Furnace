@@ -2255,6 +2255,34 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             if (t != null) r.performRangedAttack(t, charge);
         }
 
+        @Override
+        public UUID leashHolder() {
+            check();
+            var h = m.getLeashHolder();
+            return h instanceof Entity e ? e.uuid() : h instanceof Player p ? p.uuid() : null;
+        }
+
+        @Override
+        public boolean unleash() {
+            check();
+            if (!writable() || !m.isLeashed()) return false;
+            m.dropLeash(true, false);
+            return true;
+        }
+
+        @Override
+        public boolean leashTo(UUID holder) {
+            check();
+            var level = m.level();
+            if (level == null || !writable()) return false;
+            var t = level.getTargetableByUuid(holder);
+            if (!(t instanceof org.domi.furnace.server.entity.Rider r)) return false;
+            if (r instanceof Entity e && e.isRemoved()) return false;
+            if (m.isLeashed()) m.dropLeash(true, false);
+            m.setLeashedTo(r, true);
+            return true;
+        }
+
         private org.domi.furnace.server.entity.Slime asSlime() {
             if (!(m instanceof org.domi.furnace.server.entity.Slime x)) throw new IllegalStateException(m.type().name() + " is not a Slime");
             return x;

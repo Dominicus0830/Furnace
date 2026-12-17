@@ -1013,4 +1013,13 @@ public interface MobState extends LivingEntityState {
 
     /** Paper RangedEntity#rangedAttack: 원거리 공격 몹이 대상(UUID)에게 charge 세기로 쏜다. 대상이 없으면 무시. */
     default void rangedAttack(java.util.UUID target, float charge) { throw new UnsupportedOperationException("rangedAttack"); }
+
+    /** Paper Leashable#getLeashHolder: 목줄을 쥔 쪽의 UUID(안 매였으면 null). */
+    default java.util.UUID leashHolder() { throw new UnsupportedOperationException("leashHolder"); }
+
+    /** Paper PaperLeashable#setLeashHolder: 먼저 풀고(끈 아이템은 떨구지 않는다) holder 에 맨다. 쥘 수 없으면 false. */
+    default boolean leashTo(java.util.UUID holder) { throw new UnsupportedOperationException("leashTo"); }
+
+    /** Paper PaperLeashable#unleash: 매여 있으면 끈 아이템 없이 풀고 true. */
+    default boolean unleash() { throw new UnsupportedOperationException("unleash"); }
 }

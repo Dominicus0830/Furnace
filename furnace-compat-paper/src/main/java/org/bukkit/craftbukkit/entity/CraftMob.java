@@ -4,10 +4,17 @@ import org.domi.furnace.api.entity.MobState;
 import org.domi.furnace.compat.paper.EntityStates;
 
 /** AI 가 있는 몹(CraftBukkit 계층 칸). */
-public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.entity.Mob {
+public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.entity.Mob, io.papermc.paper.entity.PaperLeashable {
 
     /** 하위 종류가 부른다. */
     protected CraftMob(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    // Paper CraftMob: PaperLeashable 몸통을 그대로 쓴다.
+    @Override public boolean isLeashed() { return io.papermc.paper.entity.PaperLeashable.super.isLeashed(); }
+
+    @Override public org.bukkit.entity.Entity getLeashHolder() throws IllegalStateException { return io.papermc.paper.entity.PaperLeashable.super.getLeashHolder(); }
+
+    @Override public boolean setLeashHolder(org.bukkit.entity.Entity holder) { return io.papermc.paper.entity.PaperLeashable.super.setLeashHolder(holder); }
 
     @Override
     public org.bukkit.Sound getAmbientSound() {

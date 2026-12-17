@@ -442,6 +442,9 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public boolean setLeashHolder(org.bukkit.entity.Entity holder) { return false; }
 
+    @Override
+    public org.bukkit.entity.Entity getLeashHolder() throws IllegalStateException { throw new IllegalStateException("Entity not leashed"); }
+
     // ---- 쓰는 중인 아이템(Paper CraftLivingEntity)
 
     @Override

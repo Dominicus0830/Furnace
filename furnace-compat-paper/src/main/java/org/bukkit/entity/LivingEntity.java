@@ -212,6 +212,9 @@ public interface LivingEntity extends Entity, org.bukkit.attribute.Attributable,
     /** Paper CraftLivingEntity 는 목줄을 못 맨다: 늘 false. */
     boolean setLeashHolder(Entity holder);
 
+    /** Paper CraftLivingEntity 는 목줄이 없는 생물이라 늘 IllegalStateException("Entity not leashed"). */
+    Entity getLeashHolder() throws IllegalStateException;
+
     // ---- 쓰는 중인 아이템(Paper)
 
     boolean hasActiveItem();

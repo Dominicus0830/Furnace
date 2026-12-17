@@ -37,7 +37,6 @@ interfaces org/bukkit/craftbukkit/entity/CraftMinecartCommand paper-only=io/pape
 interfaces org/bukkit/craftbukkit/entity/CraftMinecartContainer paper-only=com/destroystokyo/paper/loottable/PaperLootableEntityInventory furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftMinecartHopper paper-only=com/destroystokyo/paper/loottable/PaperLootableEntityInventory furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner paper-only=org/bukkit/craftbukkit/spawner/PaperSharedSpawnerLogic furnace-only=
-interfaces org/bukkit/craftbukkit/entity/CraftMob paper-only=io/papermc/paper/entity/PaperLeashable furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftPlayer paper-only= furnace-only=org/domi/furnace/compat/paper/FurnacePermissibleSource
 interfaces org/bukkit/craftbukkit/entity/CraftThrownPotion paper-only=org/bukkit/entity/LingeringPotion,org/bukkit/entity/SplashPotion furnace-only=
 interfaces org/bukkit/craftbukkit/inventory/CraftMetaItem paper-only=org/bukkit/inventory/meta/BlockDataMeta furnace-only=
