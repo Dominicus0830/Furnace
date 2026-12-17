@@ -2517,6 +2517,19 @@ R	net/minecraft/world/item/component/ResolvableProfile	gameProfile	Lcom/mojang/a
 C	net/minecraft/world/item/component/TooltipProvider	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/component/Unbreakable	65585	java/lang/Record	net/minecraft/world/item/component/TooltipProvider	-	-	paper-server-1.21.1
 R	net/minecraft/world/item/component/Unbreakable	showInTooltip	Z	-
+C	net/minecraft/world/item/crafting/CookingBookCategory	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/item/crafting/CookingBookCategory;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/CookingBookCategory
+E	net/minecraft/world/item/crafting/CookingBookCategory	3
+F	net/minecraft/world/item/crafting/CookingBookCategory	BLOCKS	Lnet/minecraft/world/item/crafting/CookingBookCategory;	16409	-
+F	net/minecraft/world/item/crafting/CookingBookCategory	FOOD	Lnet/minecraft/world/item/crafting/CookingBookCategory;	16409	-
+F	net/minecraft/world/item/crafting/CookingBookCategory	MISC	Lnet/minecraft/world/item/crafting/CookingBookCategory;	16409	-
+C	net/minecraft/world/item/crafting/CraftingBookCategory	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/item/crafting/CraftingBookCategory;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/CraftingBookCategory
+E	net/minecraft/world/item/crafting/CraftingBookCategory	4
+F	net/minecraft/world/item/crafting/CraftingBookCategory	BUILDING	Lnet/minecraft/world/item/crafting/CraftingBookCategory;	16409	-
+F	net/minecraft/world/item/crafting/CraftingBookCategory	EQUIPMENT	Lnet/minecraft/world/item/crafting/CraftingBookCategory;	16409	-
+F	net/minecraft/world/item/crafting/CraftingBookCategory	MISC	Lnet/minecraft/world/item/crafting/CraftingBookCategory;	16409	-
+F	net/minecraft/world/item/crafting/CraftingBookCategory	REDSTONE	Lnet/minecraft/world/item/crafting/CraftingBookCategory;	16409	-
 C	net/minecraft/world/item/crafting/CraftingInput	33	java/lang/Object	net/minecraft/world/item/crafting/RecipeInput	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/crafting/CraftingRecipe	1537	java/lang/Object	net/minecraft/world/item/crafting/Recipe	Ljava/lang/Object;Lnet/minecraft/world/item/crafting/Recipe<Lnet/minecraft/world/item/crafting/CraftingInput;>;	-	paper-server-1.21.1
 C	net/minecraft/world/item/crafting/Recipe	1537	java/lang/Object	-	<T::Lnet/minecraft/world/item/crafting/RecipeInput;>Ljava/lang/Object;	-	paper-server-1.21.1
