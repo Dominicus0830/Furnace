@@ -1,6 +1,34 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Interaction 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 Interaction. */
 public interface Interaction extends Entity {
+
+    float getInteractionWidth();
+
+    void setInteractionWidth(float width);
+
+    float getInteractionHeight();
+
+    void setInteractionHeight(float height);
+
+    boolean isResponsive();
+
+    void setResponsive(boolean response);
+
+    /** Gets the last attack on this interaction, or null. */
+    @org.jetbrains.annotations.Nullable
+    PreviousInteraction getLastAttack();
+
+    /** Gets the last interaction (use) on this interaction, or null. */
+    @org.jetbrains.annotations.Nullable
+    PreviousInteraction getLastInteraction();
+
+    /** A previous interaction: who and when. */
+    interface PreviousInteraction {
+
+        @org.jetbrains.annotations.NotNull
+        org.bukkit.OfflinePlayer getPlayer();
+
+        long getTimestamp();
+    }
 }

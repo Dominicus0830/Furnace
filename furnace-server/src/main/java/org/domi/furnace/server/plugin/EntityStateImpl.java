@@ -43,6 +43,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof org.domi.furnace.server.entity.EvokerFangs f) return new Fangs(host, f);
         if (e instanceof org.domi.furnace.server.entity.LightningBolt b) return new Bolt(host, b);
         if (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.FallingBlockEntity || e instanceof org.domi.furnace.server.entity.EndCrystal || e instanceof org.domi.furnace.server.entity.EyeOfEnder || e instanceof org.domi.furnace.server.entity.HangingEntity) return new Obj(host, e);
+        if (e instanceof org.domi.furnace.server.entity.Display || e instanceof org.domi.furnace.server.entity.Interaction) return new Disp(host, e);
         if (e instanceof org.domi.furnace.server.entity.Boat || e instanceof org.domi.furnace.server.entity.AbstractMinecart) return new Vehicle(host, e);
         return new EntityStateImpl(host, e);
     }
@@ -1067,6 +1068,111 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     /** 엔드 수정. */
+
+    /** 표시 엔티티(블록·아이템·글자)와 상호작용 엔티티(Paper CraftDisplay 계열). */
+    static final class Disp extends EntityStateImpl implements org.domi.furnace.api.entity.DisplayState {
+
+        Disp(PluginHost host, Entity e) { super(host, e); }
+
+        private org.domi.furnace.server.entity.Display d() {
+            if (e instanceof org.domi.furnace.server.entity.Display x) return x;
+            throw new UnsupportedOperationException("not a display");
+        }
+
+        private org.domi.furnace.server.entity.Display.BlockDisplay bd() {
+            if (e instanceof org.domi.furnace.server.entity.Display.BlockDisplay x) return x;
+            throw new UnsupportedOperationException("not a block display");
+        }
+
+        private org.domi.furnace.server.entity.Display.ItemDisplay idp() {
+            if (e instanceof org.domi.furnace.server.entity.Display.ItemDisplay x) return x;
+            throw new UnsupportedOperationException("not an item display");
+        }
+
+        private org.domi.furnace.server.entity.Display.TextDisplay td() {
+            if (e instanceof org.domi.furnace.server.entity.Display.TextDisplay x) return x;
+            throw new UnsupportedOperationException("not a text display");
+        }
+
+        private org.domi.furnace.server.entity.Interaction ia() {
+            if (e instanceof org.domi.furnace.server.entity.Interaction x) return x;
+            throw new UnsupportedOperationException("not an interaction");
+        }
+
+        @Override public float[] displayTransformation() { check(); return d().displayTransformation(); }
+        @Override public void setDisplayTransformation(float[] v) { var x = d(); if (writable()) x.setDisplayTransformation(v); }
+        @Override
+        public void setDisplayTransformationMatrix(float[] m) {
+            var x = d();
+            if (!writable()) return;
+            var dec = org.domi.furnace.server.entity.DisplayTransform.fromMatrix(m);
+            x.setTransformation(dec.translation(), dec.leftRotation(), dec.scale(), dec.rightRotation());
+        }
+        @Override public int displayBillboard() { check(); return d().displayBillboard(); }
+        @Override public void setDisplayBillboard(int b) { var x = d(); if (writable()) x.setBillboard(b); }
+        @Override public int displayBrightness() { check(); return d().displayBrightness(); }
+        @Override public void setDisplayBrightness(int p) { var x = d(); if (writable()) x.setDisplayBrightness(p); }
+        @Override public float displayViewRange() { check(); return d().displayViewRange(); }
+        @Override public void setDisplayViewRange(float v) { var x = d(); if (writable()) x.setDisplayViewRange(v); }
+        @Override public float displayShadowRadius() { check(); return d().displayShadowRadius(); }
+        @Override public void setDisplayShadowRadius(float v) { var x = d(); if (writable()) x.setDisplayShadowRadius(v); }
+        @Override public float displayShadowStrength() { check(); return d().displayShadowStrength(); }
+        @Override public void setDisplayShadowStrength(float v) { var x = d(); if (writable()) x.setDisplayShadowStrength(v); }
+        @Override public float displayWidth() { check(); return d().displayWidth(); }
+        @Override public void setDisplayWidth(float v) { var x = d(); if (writable()) x.setDisplayWidth(v); }
+        @Override public float displayHeight() { check(); return d().displayHeight(); }
+        @Override public void setDisplayHeight(float v) { var x = d(); if (writable()) x.setDisplayHeight(v); }
+        @Override public int displayGlow() { check(); return d().displayGlow(); }
+        @Override public void setDisplayGlow(int argb) { var x = d(); if (writable()) x.setDisplayGlow(argb); }
+        @Override public int displayInterpolationDelay() { check(); return d().displayStartDelta(); }
+        @Override public void setDisplayInterpolationDelay(int v) { var x = d(); if (writable()) x.setDisplayStartDelta(v); }
+        @Override public int displayInterpolationDuration() { check(); return d().displayInterpolationDuration(); }
+        @Override public void setDisplayInterpolationDuration(int v) { var x = d(); if (writable()) x.setDisplayInterpolationDuration(v); }
+        @Override public int displayTeleportDuration() { check(); return d().displayTeleportDuration(); }
+        @Override public void setDisplayTeleportDuration(int v) { var x = d(); if (writable()) x.setDisplayTeleportDuration(v); }
+
+        @Override public org.domi.furnace.api.world.BlockData blockDisplayBlock() { check(); return ApiConvert.block(bd().blockState(), host.core().world().blockRegistry()); }
+
+        @Override
+        public void setBlockDisplayBlock(org.domi.furnace.api.world.BlockData block) {
+            var x = bd();
+            if (writable()) x.setBlockState(ApiConvert.stateId(block, host.core().world().blockRegistry()));
+        }
+
+        @Override public org.domi.furnace.api.item.ItemStack itemDisplayItem() { check(); return ApiConvert.item(idp().getItem(), host.core().world().itemRegistry()); }
+
+        @Override
+        public void setItemDisplayItem(org.domi.furnace.api.item.ItemStack stack) {
+            var x = idp();
+            if (writable()) x.setItem(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()));
+        }
+
+        @Override public int itemDisplayTransform() { check(); return idp().itemTransform(); }
+        @Override public void setItemDisplayTransform(int mode) { var x = idp(); if (writable()) x.setItemTransform(mode); }
+
+        @Override public org.domi.furnace.api.text.Text textDisplayText() { check(); return td().text(); }
+        @Override public void setTextDisplayText(org.domi.furnace.api.text.Text text) { var x = td(); if (writable()) x.setText(text == null ? org.domi.furnace.api.text.Text.empty() : text); }
+        @Override public int textDisplayLineWidth() { check(); return td().lineWidth(); }
+        @Override public void setTextDisplayLineWidth(int w) { var x = td(); if (writable()) x.setLineWidth(w); }
+        @Override public int textDisplayBackground() { check(); return td().background(); }
+        @Override public void setTextDisplayBackground(int argb) { var x = td(); if (writable()) x.setBackground(argb); }
+        @Override public byte textDisplayOpacity() { check(); return td().textOpacity(); }
+        @Override public void setTextDisplayOpacity(byte o) { var x = td(); if (writable()) x.setTextOpacity(o); }
+        @Override public byte textDisplayFlags() { check(); return td().flags(); }
+        @Override public void setTextDisplayFlags(byte f) { var x = td(); if (writable()) x.setFlags(f); }
+
+        @Override public float interactionWidth() { check(); return ia().width(); }
+        @Override public void setInteractionWidth(float v) { var x = ia(); if (writable()) x.setWidth(v); }
+        @Override public float interactionHeight() { check(); return ia().height(); }
+        @Override public void setInteractionHeight(float v) { var x = ia(); if (writable()) x.setHeight(v); }
+        @Override public boolean interactionResponsive() { check(); return ia().response(); }
+        @Override public void setInteractionResponsive(boolean v) { var x = ia(); if (writable()) x.setResponse(v); }
+        @Override public java.util.UUID interactionLastAttackPlayer() { check(); return ia().lastAttackPlayer(); }
+        @Override public long interactionLastAttackTime() { check(); return ia().lastAttackTime(); }
+        @Override public java.util.UUID interactionLastInteractionPlayer() { check(); return ia().lastInteractionPlayer(); }
+        @Override public long interactionLastInteractionTime() { check(); return ia().lastInteractionTime(); }
+    }
+
     static final class Obj extends EntityStateImpl implements org.domi.furnace.api.entity.ObjectState {
 
         Obj(PluginHost host, Entity e) { super(host, e); }
