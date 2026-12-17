@@ -70,6 +70,8 @@ class net.minecraft.world.level.storage.DataVersion
 class net.minecraft.world.level.storage.LevelData
 class net.minecraft.world.level.storage.LevelResource
 class net.minecraft.world.level.storage.LevelStorageSource
+# 저장 데이터 Factory 의 자료 고침 종류(DimensionDataStorage)
+ref net.minecraft.util.datafix.DataFixTypes
 # 월드 저장 손잡이의 레벨 폴더(Paper 몸통이 경로를 푼다)
 ref net.minecraft.world.level.storage.LevelStorageSource$LevelDirectory
   <init>

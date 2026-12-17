@@ -2118,6 +2118,13 @@ public interface ChunkInternals {
     record DimensionTypeExtras(long fixedTime, String infiniburn, String effects, boolean piglinSafe, boolean hasRaids,
                                int monsterSpawnLightMin, int monsterSpawnLightMax, int monsterSpawnBlockLightLimit) {}
 
+    /**
+     * 서버가 그 월드의 저장 데이터(data/*.dat — 습격·명령 저장소·강제 청크)를 쓸 때(자동 저장·/save-all·월드 저장·내리기·종료) 함께 부를 일을 건다
+     * (바닐라 ServerLevel.save 의 DimensionDataStorage.save 자리 — 플러그인 저장 데이터). 서버 저장과 같은 차례에서 부른 스레드로 돌고,
+     * 던진 오류는 로그만 남는다. 걸면 풀지 않는다(월드가 내려가면 같이 버려진다).
+     */
+    default void onSavedDataSave(World world, Runnable save) { throw new UnsupportedOperationException("onSavedDataSave"); }
+
     /** 그 월드 차원 타입의 {@link DimensionTypeExtras}. 고정 값 — 아무 스레드. */
     default DimensionTypeExtras dimensionTypeExtras(World world) { throw new UnsupportedOperationException("dimensionTypeExtras"); }
 
