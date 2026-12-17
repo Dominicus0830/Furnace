@@ -608,6 +608,40 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         return onOwner(() -> org.domi.furnace.server.entity.ExperienceOrb.applyMendingOnce(p, amount));
     }
 
+    @Override
+    public java.util.concurrent.CompletableFuture<Void> saveData() {
+        var written = new java.util.concurrent.CompletableFuture<Void>();
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null) written.completeExceptionally(new IllegalStateException("disconnected player: " + p.name()));
+        else ih.saveData(written);
+        return RegionFuture.wrap(written);
+    }
+
+    /** 읽기는 연결·IO 스레드, 입히기는 주인 스레드에서. 주인 스레드에서 불렀으면 읽기를 기다려 그 자리에서 입힌다(Paper 처럼 끝난 뒤 돌아온다). */
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> loadData() {
+        var read = new java.util.concurrent.CompletableFuture<org.domi.furnace.server.entity.PlayerData.Snapshot>();
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null) {
+            return RegionFuture.wrap(java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("disconnected player: " + p.name())));
+        }
+        ih.readData(read);
+        if (p.isOnOwnerThread()) {
+            try {
+                return RegionFuture.wrap(java.util.concurrent.CompletableFuture.completedFuture(
+                        PlayerDataReload.apply(p, read.get(10, java.util.concurrent.TimeUnit.SECONDS), core().recipes())));
+            } catch (java.util.concurrent.ExecutionException e) {
+                return RegionFuture.wrap(java.util.concurrent.CompletableFuture.failedFuture(e.getCause()));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return RegionFuture.wrap(java.util.concurrent.CompletableFuture.failedFuture(e));
+            } catch (java.util.concurrent.TimeoutException | RuntimeException e) {
+                return RegionFuture.wrap(java.util.concurrent.CompletableFuture.failedFuture(e));
+            }
+        }
+        return RegionFuture.wrap(read.thenCompose(s -> onOwner(() -> PlayerDataReload.apply(p, s, core().recipes()))));
+    }
+
     @Override public boolean affectsSpawning() { return p.affectsSpawning(); }
     @Override public void setAffectsSpawning(boolean affects) { p.affectsSpawning(affects); }
 

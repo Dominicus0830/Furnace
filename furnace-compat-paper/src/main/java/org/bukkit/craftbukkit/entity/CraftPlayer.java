@@ -1628,9 +1628,19 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     }
 
     @Override
-    public int applyMending(int amount) {
+    public int applyMending(int amount) { return await(handle.applyMending(amount), "applyMending"); }
+
+    /** Paper saveData: 플레이어 파일(통계·발전 과제 빼고)을 쓰고 돌아온다 — 돌아온 뒤 파일을 읽어도 지금 상태다. */
+    @Override
+    public void saveData() { await(handle.saveData(), "saveData"); }
+
+    /** Paper loadData: 플레이어 파일을 다시 읽어 입히고 돌아온다(파일이 없으면 그대로). */
+    @Override
+    public void loadData() { await(handle.loadData(), "loadData"); }
+
+    /** 소유 스레드·IO 로 넘긴 일을 Paper 처럼 끝날 때까지(10초) 기다린다. */
+    private static <T> T await(java.util.concurrent.CompletableFuture<T> f, String what) {
         try {
-            var f = handle.applyMending(amount);
             return f.isDone() ? f.join() : f.get(10, java.util.concurrent.TimeUnit.SECONDS);
         } catch (java.util.concurrent.ExecutionException | java.util.concurrent.CompletionException e) {
             throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
@@ -1638,7 +1648,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
         } catch (java.util.concurrent.TimeoutException e) {
-            throw new IllegalStateException("applyMending did not finish in time", e);
+            throw new IllegalStateException(what + " did not finish in time", e);
         }
     }
 

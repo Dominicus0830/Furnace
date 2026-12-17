@@ -124,12 +124,17 @@ public final class RecipeBook {
      * recipes 가 null(데이터 팩 없이 뜬 서버)이면 검사 없이 그대로 둔다(저장 때 잃지 않게).
      */
     public synchronized void load(NbtCompound tag, RecipeManager recipes) {
+        known.clear();
+        highlight.clear();
+        merge(tag, recipes);
+    }
+
+    /** 바닐라 ServerRecipeBook.fromNbt 그대로 — 아는 레시피를 지우지 않고 더한다(Paper loadData 로 살아 있는 플레이어에 다시 읽을 때). */
+    public synchronized void merge(NbtCompound tag, RecipeManager recipes) {
         for (int t = 0; t < TYPES; t++) {
             open[t] = tag.getBoolean(KEYS[t][0]);
             filtering[t] = tag.getBoolean(KEYS[t][1]);
         }
-        known.clear();
-        highlight.clear();
         read(tag, "recipes", known, recipes);
         read(tag, "toBeDisplayed", highlight, recipes);
     }

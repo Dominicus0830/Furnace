@@ -1477,6 +1477,42 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
             public void execute(Runnable task) { ctx.channel().eventLoop().execute(task); }
 
+            public void saveData(java.util.concurrent.CompletableFuture<Void> written) {
+                onConnection(() -> {   // 위치(ix…)는 이 연결 스레드의 것
+                    World w = world;
+                    writePlayerSnapshot(p, w, ix, iy, iz, iyaw, ipitch, ig, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
+                    var io = w.playerIo();
+                    var dir = w.worldDir();
+                    p.runOnOwner(() -> org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, io, dir));   // RootVehicle 은 주인 region 이 덧쓴다
+                }, written);
+            }
+
+            public void readData(java.util.concurrent.CompletableFuture<org.domi.furnace.server.entity.PlayerData.Snapshot> read) {
+                onConnection(() -> {
+                    World w = world;
+                    w.playerIo().execute(() -> {   // 저장과 같은 직렬 실행기 — 앞서 부른 saveData 가 쓴 파일을 읽는다
+                        try {
+                            read.complete(org.domi.furnace.server.entity.PlayerData.load(w.worldDir(), p.uuid()));
+                        } catch (Throwable t) {
+                            read.completeExceptionally(t);
+                        }
+                    });
+                }, read);
+            }
+
+            /** 이 연결 스레드에서(이미 그 스레드면 바로) 돌린다. 던지면 done 을 실패로. */
+            private void onConnection(Runnable task, java.util.concurrent.CompletableFuture<?> done) {
+                Runnable guarded = () -> {
+                    try {
+                        task.run();
+                    } catch (Throwable t) {
+                        done.completeExceptionally(t);
+                    }
+                };
+                if (ctx.executor().inEventLoop()) guarded.run();
+                else ctx.channel().eventLoop().execute(guarded);
+            }
+
             public void openEntityContainer(org.domi.furnace.server.entity.ContainerEntity entity) {
                 // createMenu: 전리품 표가 있으면 관전자는 못 열고, 아니면 연 플레이어로 표를 푼다(엔티티 region 에서)
                 boolean blocked = entity.lootTable() != null && p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR;
@@ -5020,6 +5056,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 인벤토리·나머지 필드를 지금 떠서 플레이어 데이터 직렬 실행기에 넣는다. 위치·순서 번호는 부르는 쪽이 뜬 값. 어느 스레드에서나. */
     private void writePlayerSnapshot(Player p, World world, double sx, double sy, double sz, float syaw, float spitch, boolean sg, long seq) {
+        writePlayerSnapshot(p, world, sx, sy, sz, syaw, spitch, sg, seq, true, null);
+    }
+
+    /**
+     * @param statsToo 통계·발전 과제도 쓴다(퇴장·자동 저장 — 바닐라 savePlayerData). Paper saveData 는 플레이어 파일만 쓴다.
+     * @param written 파일을 다 쓰면(또는 못 쓰면) 완료한다. null 이면 알리지 않는다.
+     */
+    private void writePlayerSnapshot(Player p, World world, double sx, double sy, double sz, float syaw, float spitch, boolean sg, long seq,
+                                     boolean statsToo, java.util.concurrent.CompletableFuture<Void> written) {
         final ItemStack[] snapshot = inv.snapshot();
         final var extra = p.vitals().saveData();
         extra.putInt("SelectedItemSlot", inv.selected());
@@ -5035,21 +5080,24 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.saveFire(extra);
         p.saveAttributes(extra);
         p.savePlayHistory(extra);
-        final var advancements = p.advancements();
-        final var statsToSave = p.stats();
+        final var advancements = statsToo ? p.advancements() : null;
+        final var statsToSave = statsToo ? p.stats() : null;
         try {
             world.playerIo().execute(() -> {   // 읽기와 같은 직렬 실행기(UUID 별 저장→재접속 읽기 순서)
                 try {
                     org.domi.furnace.server.entity.PlayerData.saveSequenced(seq, world.worldDir(), p.uuid(),
                             sx, sy, sz, syaw, spitch, sg, snapshot, extra);
+                    if (written != null) written.complete(null);
                     if (statsToSave != null) statsToSave.save();
                     if (advancements != null) advancements.save();   // 바닐라 savePlayerData: 플레이어 NBT·통계·발전 과제
                 } catch (RuntimeException e) {
                     log.error(Lang.t("net.player-save-failed", p.name()), e);
+                    if (written != null) written.completeExceptionally(e);
                 }
             });
         } catch (java.util.concurrent.RejectedExecutionException e) {
             log.error(Lang.t("net.player-save-refused", p.name()));
+            if (written != null) written.completeExceptionally(e);
         }
     }
 
