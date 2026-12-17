@@ -20,6 +20,25 @@ M	co/aikar/timings/TimingHandler	startTiming	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	startTimingIfSync	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	stopTiming	()V	1	-
 M	co/aikar/timings/TimingHandler	stopTimingIfSync	()V	1	-
+C	net/minecraft/CrashReportCategory	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/CrashReportCategory
+M	net/minecraft/CrashReportCategory	<init>	(Ljava/lang/String;)V	1	-
+M	net/minecraft/CrashReportCategory	fillInStackTrace	(I)I	1	-
+M	net/minecraft/CrashReportCategory	getDetails	(Ljava/lang/StringBuilder;)V	1	-
+M	net/minecraft/CrashReportCategory	getStacktrace	()[Ljava/lang/StackTraceElement;	1	-
+M	net/minecraft/CrashReportCategory	setDetail	(Ljava/lang/String;Ljava/lang/Object;)Lnet/minecraft/CrashReportCategory;	1	-
+M	net/minecraft/CrashReportCategory	validateStackTrace	(Ljava/lang/StackTraceElement;Ljava/lang/StackTraceElement;)Z	1	-
+C	net/minecraft/ReportType	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/ReportType
+R	net/minecraft/ReportType	header	Ljava/lang/String;	-
+R	net/minecraft/ReportType	nuggets	Ljava/util/List;	Ljava/util/List<Ljava/lang/String;>;
+F	net/minecraft/ReportType	CRASH	Lnet/minecraft/ReportType;	25	-
+M	net/minecraft/ReportType	appendHeader	(Ljava/lang/StringBuilder;Ljava/util/List;)V	1	(Ljava/lang/StringBuilder;Ljava/util/List<Ljava/lang/String;>;)V
+C	net/minecraft/SystemReport	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/SystemReport
+M	net/minecraft/SystemReport	<init>	()V	1	-
+M	net/minecraft/SystemReport	appendToCrashReportString	(Ljava/lang/StringBuilder;)V	1	-
+M	net/minecraft/SystemReport	setDetail	(Ljava/lang/String;Ljava/util/function/Supplier;)V	1	(Ljava/lang/String;Ljava/util/function/Supplier<Ljava/lang/String;>;)V
 C	net/minecraft/advancements/Advancement	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/advancements/Advancement	parent	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/resources/ResourceLocation;>;
 R	net/minecraft/advancements/Advancement	display	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/advancements/DisplayInfo;>;
