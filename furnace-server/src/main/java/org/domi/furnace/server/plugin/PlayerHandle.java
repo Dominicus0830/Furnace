@@ -606,6 +606,47 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override public boolean affectsSpawning() { return p.affectsSpawning(); }
     @Override public void setAffectsSpawning(boolean affects) { p.affectsSpawning(affects); }
 
+    @Override
+    public org.domi.furnace.api.entity.Entity spectatorTarget() {
+        var c = p.cameraOrSelf();
+        if (c == p) return null;
+        return c instanceof Player pl ? host.player(pl) : c instanceof org.domi.furnace.server.entity.Entity e ? EntityHandle.of(host, e) : null;
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Void> setSpectatorTarget(org.domi.furnace.api.entity.Entity target) {
+        org.domi.furnace.server.entity.Rider rider = null;
+        if (target instanceof PlayerHandle ph) rider = ph.p;
+        else if (target instanceof EntityHandle eh && eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) rider = e;
+        else if (target != null) throw new IllegalArgumentException("not a server entity: " + target);
+        if (rider == p) rider = null;
+        var cam = rider;
+        var at = cam == null ? p : cam;
+        String dim = at.dimensionKey();
+        double x = at.x(), y = at.y(), z = at.z();
+        var done = new java.util.concurrent.CompletableFuture<Void>();
+        runOnPlayerRegion(region -> {
+            try {
+                region.setCamera(p, cam, dim, x, y, z, () -> done.complete(null));
+            } catch (Throwable t) {
+                done.completeExceptionally(t);
+            }
+        }, () -> done.completeExceptionally(new IllegalStateException("could not find the region that owns the player: " + p.name())), 40);
+        return done;
+    }
+
+    /** 플레이어를 가진 region 스레드에서 task 를 돌린다(넘기기·차원 이동 중이면 한 틱 뒤 다시, 최대 tries 번). */
+    private void runOnPlayerRegion(java.util.function.Consumer<org.domi.furnace.server.world.Region> task, Runnable onFail, int tries) {
+        var world = host.core().world(p.dimension());
+        if (world == null) world = host.core().world();
+        world.runAt(p.x(), p.z(), region -> {
+            if (region.players().get(p.entityId()) == p) task.accept(region);
+            else if (!p.isDisconnected() && tries > 0) java.util.concurrent.CompletableFuture.delayedExecutor(50, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    .execute(() -> runOnPlayerRegion(task, onFail, tries - 1));
+            else onFail.run();
+        });
+    }
+
     @Override public int expCooldown() { return p.takeXpDelay; }
 
     @Override

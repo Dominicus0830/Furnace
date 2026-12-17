@@ -341,6 +341,10 @@ final class Mappings {
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerLevelChangeEvent.class, org.bukkit.event.player.PlayerLevelChangeEvent.class,
                 f -> new org.bukkit.event.player.PlayerLevelChangeEvent(p(f.player()), f.oldLevel(), f.newLevel()), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerStartSpectatingEntityEvent.class, com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent(p(f.player()), Compat.entity(f.current()), Compat.entity(f.target())), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerStopSpectatingEntityEvent.class, com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent(p(f.player()), Compat.entity(f.target())), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.class, org.bukkit.event.player.PlayerExpCooldownChangeEvent.class,
                 f -> new org.bukkit.event.player.PlayerExpCooldownChangeEvent(p(f.player()), f.newCooldown(), org.bukkit.event.player.PlayerExpCooldownChangeEvent.ChangeReason.valueOf(f.reason().name())),
                 (f, b) -> {

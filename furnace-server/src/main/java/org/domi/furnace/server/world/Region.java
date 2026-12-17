@@ -3045,6 +3045,11 @@ public final class Region {
             done.run();
             return;
         }
+        // Paper: 카메라가 바뀔 때 Start/StopSpectatingEntityEvent — 취소하면 시점 그대로(패킷·텔레포트 없음)
+        if (level != null && !level.gameEvents().playerSpectate(p, old, now)) {
+            done.run();
+            return;
+        }
         boolean across = target != null && !dimension.equals(p.dimension()) && world.otherWorld(dimension) != null;
         if (across) {
             // 안쪽 setCamera(this): 자기 자리로 텔레포트 + 자기 id, 그다음 차원 이동, 바깥 쪽이 자기 id 를 또 보낸다

@@ -412,6 +412,16 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     default void setAffectsSpawning(boolean affects) { throw new UnsupportedOperationException("setAffectsSpawning"); }
 
+    /** 관전 시점인 엔티티(Paper getSpectatorTarget). 자기 시점이면 null. */
+    default Entity spectatorTarget() { throw new UnsupportedOperationException("spectatorTarget"); }
+
+    /**
+     * Paper setSpectatorTarget: 관전 시점을 그 엔티티로 옮긴다(null 이면 자기 시점). 바닐라 setCamera 와 같다 — 대상 자리로 보정 텔레포트한 뒤 set_camera,
+     * Start/StopSpectatingEntityEvent 가 불리고 취소되면 그대로다. 관전 모드가 아니어도 막지 않는다(Paper 는 호출쪽 CraftPlayer 가 검사한다).
+     * 플레이어의 region 스레드에서 처리돼 끝나면 완료된다.
+     */
+    default CompletableFuture<Void> setSpectatorTarget(Entity target) { throw new UnsupportedOperationException("setSpectatorTarget"); }
+
     /** 경험치 구슬 줍기 쿨다운 틱(Paper getExpCooldown — 바닐라 takeXpDelay, 구슬을 주우면 2). */
     default int expCooldown() { throw new UnsupportedOperationException("expCooldown"); }
 

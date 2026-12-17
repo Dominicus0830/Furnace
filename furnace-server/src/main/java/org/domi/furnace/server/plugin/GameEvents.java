@@ -174,6 +174,9 @@ public interface GameEvents {
     /** 구슬 경험치를 받기 직전: 받을 양. */
     default int playerExpChange(Player p, int amount) { return amount; }
 
+    /** 관전 시점을 바꾸기 직전(Paper PlayerStart/StopSpectatingEntityEvent): old 는 지금 시점(자기 시점이면 p), target 이 p 이면 자기 시점으로 돌아오는 것. false 면 취소. */
+    default boolean playerSpectate(Player p, org.domi.furnace.server.entity.Rider old, org.domi.furnace.server.entity.Rider target) { return true; }
+
     /** 경험치 줍기 쿨다운이 바뀌기 직전: 새 쿨다운(구슬 줍기 PICKUP_ORB·플러그인 PLUGIN). */
     default int playerExpCooldownChange(Player p, int newCooldown, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason reason) { return newCooldown; }
 
