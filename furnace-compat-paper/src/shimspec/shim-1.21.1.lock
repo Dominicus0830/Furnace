@@ -2160,6 +2160,7 @@ M	net/minecraft/world/entity/projectile/LargeFireball	<init>	(Lnet/minecraft/wor
 C	net/minecraft/world/entity/projectile/LlamaSpit	33	net/minecraft/world/entity/projectile/Projectile	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/projectile/LlamaSpit	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/LlamaSpit;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/projectile/Projectile	1057	net/minecraft/world/entity/Entity	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/projectile/Projectile	cachedOwner	Lnet/minecraft/world/entity/Entity;	1	-
 F	net/minecraft/world/entity/projectile/Projectile	hasBeenShot	Z	1	-
 F	net/minecraft/world/entity/projectile/Projectile	hitCancelled	Z	4	-
 F	net/minecraft/world/entity/projectile/Projectile	leftOwner	Z	1	-
