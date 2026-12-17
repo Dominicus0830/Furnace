@@ -493,6 +493,10 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** Paper: EntitySnapshot 을 문자열에서 만드는 공장. */
     @org.jetbrains.annotations.NotNull org.bukkit.entity.EntityFactory getEntityFactory();
 
+    /** 선택자(@e[...] 따위)로 엔티티를 고른다. 틀리면 IllegalArgumentException. */
+    @org.jetbrains.annotations.NotNull java.util.List<org.bukkit.entity.Entity> selectEntities(@org.jetbrains.annotations.NotNull org.bukkit.command.CommandSender sender,
+            @org.jetbrains.annotations.NotNull String selector) throws IllegalArgumentException;
+
     /** Paper: 양조 레시피 관리. */
     @org.jetbrains.annotations.NotNull org.bukkit.potion.PotionBrewer getPotionBrewer();
 
