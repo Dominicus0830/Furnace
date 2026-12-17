@@ -1,7 +1,10 @@
 package org.bukkit.entity;
 
-/** AI 가 있는 몹(Bukkit 계층 이름). Paper 1.21.1 Mob 의 대상·인식·바라보기·손·경험치 멤버(길찾기·전리품 표·목줄은 아직 없다). */
+/** AI 가 있는 몹(Bukkit 계층 이름). Paper 1.21.1 Mob 의 대상·인식·바라보기·손·경험치 멤버. */
 public interface Mob extends LivingEntity, org.bukkit.loot.Lootable, io.papermc.paper.entity.Leashable {
+
+    /** Paper: 이 몹의 길찾기. */
+    com.destroystokyo.paper.entity.Pathfinder getPathfinder();
 
     @Override
     org.bukkit.inventory.EntityEquipment getEquipment();

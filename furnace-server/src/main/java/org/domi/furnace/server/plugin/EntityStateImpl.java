@@ -2263,6 +2263,49 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setLootSeed(long seed) { if (writable()) m.setDeathLootTableSeed(seed); }
 
+        // ---- 길찾기(Paper PaperPathfinder 몸통)
+
+        private MobPathImpl path(org.domi.furnace.server.entity.ai.navigation.Path p) { return p == null ? null : new MobPathImpl(p, this::check); }
+
+        @Override
+        public org.domi.furnace.api.entity.MobPath currentPath() {
+            check();
+            var p = m.getNavigation().getPath();
+            return p != null && !p.isDone() ? path(p) : null;
+        }
+
+        @Override public org.domi.furnace.api.entity.MobPath findPath(double x, double y, double z) { check(); return path(m.getNavigation().createPath(x, y, z, 0)); }
+
+        @Override
+        public org.domi.furnace.api.entity.MobPath findPathTo(UUID target) {
+            check();
+            var t = m.level().getTargetableByUuid(target);
+            return t == null ? null : path(m.getNavigation().createPath(t, 0));
+        }
+
+        @Override
+        public boolean followPath(org.domi.furnace.api.entity.MobPath p, double speed) {
+            check();
+            if (!(p instanceof MobPathImpl impl)) throw new IllegalArgumentException("path was not made by the server");
+            return writable() && m.getNavigation().moveTo(impl.path, speed);
+        }
+
+        @Override public void stopPathfinding() { if (writable()) m.getNavigation().stop(); }
+
+        @Override
+        public boolean pathOption(int option) {
+            check();
+            var n = m.getNavigation().getNodeEvaluator();
+            return switch (option) { case 0 -> n.canOpenDoors(); case 1 -> n.canPassDoors(); case 2 -> n.canFloat(); default -> throw new IllegalArgumentException("option " + option); };
+        }
+
+        @Override
+        public void setPathOption(int option, boolean value) {
+            var n = m.getNavigation().getNodeEvaluator();
+            if (!writable()) return;
+            switch (option) { case 0 -> n.setCanOpenDoors(value); case 1 -> n.setCanPassDoors(value); case 2 -> n.setCanFloat(value); default -> throw new IllegalArgumentException("option " + option); }
+        }
+
         @Override public UUID leashHolder() { check(); return leashHolderOf(m); }
 
         @Override public boolean unleash() { check(); return writable() && unleashOf(m); }

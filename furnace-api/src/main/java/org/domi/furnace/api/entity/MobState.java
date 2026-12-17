@@ -1020,6 +1020,27 @@ public interface MobState extends LivingEntityState, LeashableState {
     /** Paper RangedEntity#rangedAttack: 원거리 공격 몹이 대상(UUID)에게 charge 세기로 쏜다. 대상이 없으면 무시. */
     default void rangedAttack(java.util.UUID target, float charge) { throw new UnsupportedOperationException("rangedAttack"); }
 
+    // ---- 길찾기(Paper Pathfinder — 바닐라 PathNavigation)
+
+    /** 지금 따라가는 길(없거나 끝났으면 null). */
+    default MobPath currentPath() { throw new UnsupportedOperationException("currentPath"); }
+
+    /** 그 자리까지 길을 만든다(바닐라 createPath(x, y, z, 0)). 못 만들면 null. */
+    default MobPath findPath(double x, double y, double z) { throw new UnsupportedOperationException("findPath"); }
+
+    /** 그 엔티티까지 길을 만든다(바닐라 createPath(entity, 0)). 대상이 없거나 못 만들면 null. */
+    default MobPath findPathTo(java.util.UUID target) { throw new UnsupportedOperationException("findPathTo"); }
+
+    /** 이 몹의 findPath·currentPath 가 준 길을 그 빠르기로 따라간다(바닐라 moveTo(path, speed)). */
+    default boolean followPath(MobPath path, double speed) { throw new UnsupportedOperationException("followPath"); }
+
+    default void stopPathfinding() { throw new UnsupportedOperationException("stopPathfinding"); }
+
+    /** 길찾기 노드 평가기 설정 — 0 문 열기, 1 문 지나기, 2 물에 뜨기. */
+    default boolean pathOption(int option) { throw new UnsupportedOperationException("pathOption"); }
+
+    default void setPathOption(int option, boolean value) { throw new UnsupportedOperationException("setPathOption"); }
+
     /** Paper Leashable#getLeashHolder: 목줄을 쥔 쪽의 UUID(안 매였으면 null). */
     default java.util.UUID leashHolder() { throw new UnsupportedOperationException("leashHolder"); }
 

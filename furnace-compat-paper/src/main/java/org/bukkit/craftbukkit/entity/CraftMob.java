@@ -7,7 +7,16 @@ import org.domi.furnace.compat.paper.EntityStates;
 public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.entity.Mob, io.papermc.paper.entity.PaperLeashable {
 
     /** 하위 종류가 부른다. */
-    protected CraftMob(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+    protected CraftMob(org.domi.furnace.api.entity.Mob handle) {
+        super(handle);
+        paperPathfinder = new com.destroystokyo.paper.entity.PaperPathfinder(this);
+    }
+
+    /** Paper: 만들 때 한 번(같은 객체를 돌려준다). */
+    private final com.destroystokyo.paper.entity.PaperPathfinder paperPathfinder;
+
+    @Override
+    public com.destroystokyo.paper.entity.Pathfinder getPathfinder() { return paperPathfinder; }
 
     // Paper CraftMob: 몹의 전리품 표(DeathLootTable) — 정해 두지 않았으면 종류 기본 표.
     @Override public org.bukkit.loot.LootTable getLootTable() { return org.domi.furnace.compat.paper.CompatLoot.table(EntityStates.read(furnaceHandle(), M, MobState::lootTable, null, "Mob#getLootTable")); }
