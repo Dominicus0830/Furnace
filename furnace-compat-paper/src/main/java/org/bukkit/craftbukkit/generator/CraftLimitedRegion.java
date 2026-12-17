@@ -195,6 +195,18 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
         return org.domi.furnace.compat.paper.BukkitChunkGenerators.biomeOf(h().biome(x, y, z));
     }
 
+    /** UnsafeValues#getBiomeKey 용: 영역이 가진 바이옴 키 그대로. */
+    public String biomeKey(int x, int y, int z) {
+        check(x, y, z);
+        return h().biome(x, y, z);
+    }
+
+    /** UnsafeValues#setBiomeKey 용 — setBiome 과 같은 한계(T-218). */
+    public void setBiomeKey(int x, int y, int z, String biomeKey) {
+        check(x, y, z);
+        throw new UnsupportedFeature("LimitedRegion#setBiome", "changing biomes while decorating is not available yet (T-218)");
+    }
+
     @Override
     public void setBiome(int x, int y, int z, Biome biome) {
         if (biome == Biome.CUSTOM) throw new IllegalArgumentException("Cannot set the biome to " + biome);
