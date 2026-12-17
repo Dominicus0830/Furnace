@@ -71,6 +71,8 @@ public final class ShimPatchProbe {
             call(builder2, builderName, "copy", void.class, new Class<?>[] {patchClass}, patch);
             DataComponentPatch copy = (DataComponentPatch) call(builder2, builderName, "build", patchClass, new Class<?>[] {});
             check(out, "copy equals", patch, copy);
+            // 염료 byColor: 바닐라 Items 의 <색>_dye
+            check(out, "dye byColor", "minecraft:red_dye", net.minecraft.world.item.DyeItem.byColor(net.minecraft.world.item.DyeColor.RED).furnaceKey());
             check(out, "empty build", DataComponentPatch.EMPTY.size(), 0);
         } finally {
             server.close();

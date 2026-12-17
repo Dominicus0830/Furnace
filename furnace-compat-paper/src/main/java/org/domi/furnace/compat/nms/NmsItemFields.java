@@ -135,4 +135,10 @@ public final class NmsItemFields {
             net.minecraft.core.component.DataComponentPatch self) {
         return self.furnaceMapView();
     }
+
+    /** 바닐라 DyeItem.byColor(= ITEM_BY_COLOR.get): 색 하나에 염료 하나({@code <색>_dye}). 색이 null 이면 NullPointerException(바닐라 EnumMap 과 같게). */
+    public static net.minecraft.world.item.DyeItem dyeItem(net.minecraft.world.item.DyeColor color) {
+        java.util.Objects.requireNonNull(color, "color");
+        return (net.minecraft.world.item.DyeItem) Item.byKey("minecraft:" + color.getName() + "_dye");
+    }
 }
