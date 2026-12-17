@@ -32,8 +32,8 @@ packets.listen(this, PacketTypes.Clientbound.SYSTEM_CHAT, e ->
     e.setPacket(e.packet().withMessage(Text.text("[서버] ").append(e.packet().message()))));
 
 // 5) 타입 래퍼가 없는 종류는 GenericPacket — 이름 붙은 필드로 읽고 바꾸고 보낸다(E4a)
-packets.listen(this, PacketTypes.Clientbound.GAME_EVENT, e -> {
-    if (e.packet().get("event").equals(1)) e.setCancelled(true);       // 비 시작을 숨긴다
+packets.listen(this, PacketTypes.Clientbound.UPDATE_MOB_EFFECT, e -> {
+    if (e.packet().get("effect").equals("minecraft:invisibility")) e.setCancelled(true);   // 투명 효과를 숨긴다
 });
 player.sendPacket(GenericPacket.of(PacketTypes.Clientbound.SET_CAMERA).with("camera_id", npcId));
 
@@ -54,11 +54,21 @@ packets.listen(this, PacketTypes.Clientbound.LEVEL_PARTICLES, e -> e.setCancelle
 - 목록은 play 단계 전체(서버→클라이언트 124종, 클라이언트→서버 55종)다. 바닐라의 이동 패킷 넷(`move_player_pos`·`_pos_rot`·`_rot`·`_status_only`)은 `MOVE_PLAYER` 하나로 묶었다(버전마다 갈래가 달라질 수 있어서). 보낼 때 `hasPosition`·`hasRotation` 으로 알맞은 것이 골라진다.
 - 다른 버전에 없는 패킷은 `isSupported(type)` 가 false 이고, 구독해도 불리지 않는다.
 
-### 타입 래퍼가 있는 종류 (34)
+### 타입 래퍼가 있는 종류 (40)
 
-서버→클라이언트: `SYSTEM_CHAT`, `SET_ACTION_BAR_TEXT`, `SET_TITLE_TEXT`, `SET_SUBTITLE_TEXT`, `SET_TITLES_ANIMATION`, `CLEAR_TITLES`, `DISCONNECT`, `SET_TIME`, `BLOCK_UPDATE`, `ADD_ENTITY`, `SET_ENTITY_DATA`, `PLAYER_INFO_UPDATE`, `PLAYER_INFO_REMOVE`, `REMOVE_ENTITIES`, `TELEPORT_ENTITY`, `SET_ENTITY_MOTION`, `ROTATE_HEAD`, `ANIMATE`, `SOUND`, `CUSTOM_PAYLOAD`.
+서버→클라이언트: `SYSTEM_CHAT`, `SET_ACTION_BAR_TEXT`, `SET_TITLE_TEXT`, `SET_SUBTITLE_TEXT`, `SET_TITLES_ANIMATION`, `CLEAR_TITLES`, `DISCONNECT`, `SET_TIME`, `BLOCK_UPDATE`, `ADD_ENTITY`, `SET_ENTITY_DATA`, `PLAYER_INFO_UPDATE`, `PLAYER_INFO_REMOVE`, `REMOVE_ENTITIES`, `TELEPORT_ENTITY`, `SET_ENTITY_MOTION`, `ROTATE_HEAD`, `ANIMATE`, `SOUND`, `CUSTOM_PAYLOAD`, 그리고 필드 기반 6종 `ENTITY_EVENT`, `GAME_EVENT`, `HURT_ANIMATION`, `BLOCK_DESTRUCTION`, `SET_HEALTH`, `TAB_LIST`.
 
 클라이언트→서버: `CHAT`, `CHAT_COMMAND`, `CLIENT_COMMAND`, `CLIENT_INFORMATION`, `CUSTOM_PAYLOAD`, `INTERACT`, `MOVE_PLAYER`, `PLAYER_ACTION`, `PLAYER_COMMAND`, `SET_CARRIED_ITEM`, `SIGN_UPDATE`, `SWING`, `USE_ITEM`, `USE_ITEM_ON`.
+
+**필드 기반 타입 래퍼(`FieldBacked`, 2026-12-17).** 와이어는 아래 범용 패킷과 같고(필드 이름·순서·`packets.fields(type)` 도 그대로) 레코드가 타입 있는 접근을 더한다. 값은 와이어 단위 그대로다.
+새 종류를 늘리는 법: `clientbound/` 에 레코드(`FieldBacked` + `fields()` + `of(PacketStruct)`) 하나 → `PacketTypes` 의 `generic("이름")` 을 `fields("이름", 클래스, 클래스::of)` 로 바꾸기. 서버 코덱·ProtocolLib 다리는 자동으로 따라온다.
+
+```java
+packets.listen(this, PacketTypes.Clientbound.GAME_EVENT, e -> {
+    if (e.packet().event() == ClientboundGameEventPacket.START_RAINING) e.setCancelled(true);   // 비 시작을 숨긴다
+});
+player.sendPacket(new ClientboundSetHealthPacket(6f, 14, 2f));   // 이 플레이어 화면에만 체력 3칸
+```
 
 단위: 각도는 도(degree), 속도는 블록/틱(축마다 ±3.9 로 잘림), 좌표는 블록. 와이어의 1/256 바퀴 바이트·1/8000 short·×8 정수는 변환 계층이 맡는다.
 

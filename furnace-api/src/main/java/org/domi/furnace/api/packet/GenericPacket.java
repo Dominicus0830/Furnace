@@ -1,7 +1,7 @@
 // 타입 레코드가 없는 패킷 종류의 값. 이름 붙은 필드로 읽고, 바꾸고, 보낸다(PacketTypes 의 GenericPacket 종류).
 //
-//   packets.listen(this, PacketTypes.Clientbound.GAME_EVENT, e -> {
-//       if (e.packet().get(EVENT).equals(1)) e.setCancelled(true);              // 비 시작을 숨긴다
+//   packets.listen(this, PacketTypes.Clientbound.UPDATE_MOB_EFFECT, e -> {
+//       if (e.packet().get(EFFECT).equals("minecraft:invisibility")) e.setCancelled(true);   // 투명 효과를 숨긴다
 //   });
 //   player.sendPacket(GenericPacket.of(PacketTypes.Clientbound.SET_CAMERA).with("camera_id", npcId));
 //

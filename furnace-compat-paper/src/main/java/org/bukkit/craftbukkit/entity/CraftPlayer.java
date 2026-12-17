@@ -1442,7 +1442,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void sendHurtAnimation(float yaw) {
         if (!handle.isOnline()) return;
-        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.HURT_ANIMATION, "id", getEntityId(), "yaw", yaw);
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundHurtAnimationPacket(getEntityId(), yaw));
     }
 
     @Override
@@ -1461,8 +1461,8 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         if (!handle.isOnline()) return;
         int stage = (int) (9 * progress);   // 0..9, 0 이면 금을 지운다(바닐라는 -1 을 한 바이트로 써 255)
         if (progress == 0.0F) stage = 255;
-        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.BLOCK_DESTRUCTION, "id", sourceId,
-                "pos", new org.domi.furnace.api.world.BlockPos(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()), "progress", stage);
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundBlockDestructionPacket(sourceId,
+                new org.domi.furnace.api.world.BlockPos(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()), stage));
     }
 
     @Override
@@ -1508,7 +1508,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public void sendOpLevel(byte level) {
         com.google.common.base.Preconditions.checkArgument(level >= 0 && level <= 4, "Level must be within [0, 4]");
         if (!handle.isOnline()) return;
-        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.ENTITY_EVENT, "entity_id", getEntityId(), "event_id", (byte) (24 + level));
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundEntityEventPacket(getEntityId(), (byte) (24 + level)));
     }
 
     @Override

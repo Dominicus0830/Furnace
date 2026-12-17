@@ -45,7 +45,7 @@ class SchemaPacketBridgeTest {
             for (PacketDef d : PacketSchema.current().packets()) {
                 if (d.direction() != PacketDirection.CLIENTBOUND || !Set.of("game", "common", "cookie", "ping").contains(d.state())) continue;
                 PacketType<?> t = PacketTypes.byName(PacketDirection.CLIENTBOUND, "minecraft:" + d.wireName());
-                if (t == null || t.typed() || d.custom() || !packets.isReadable(t)) continue;
+                if (t == null || (t.typed() && !t.fieldBacked()) || d.custom() || !packets.isReadable(t)) continue;
                 (SchemaPacketBridge.supports(d) ? bridged : missing).add(d.wireName());
             }
             // 다리 없는 종류는 값 shim 이 아직 빈 껍데기다(BlockEntityType·MessageSignature.Packed·ChatType.Bound·GlobalPos·MenuType·ServerLinks.UntrustedEntry)
@@ -121,14 +121,14 @@ class SchemaPacketBridgeTest {
                         new net.minecraft.network.protocol.game.ClientboundSetChunkCacheCenterPacket(12, -8))));
                 return null;
             });
-            var health = tp.awaitPacket(PacketTypes.Clientbound.SET_HEALTH, g -> Integer.valueOf(13).equals(g.get("food")));
-            assertEquals(7.5f, health.get("health"));
-            assertEquals(2.25f, health.get("saturation"));
+            var health = tp.awaitPacket(PacketTypes.Clientbound.SET_HEALTH, g -> g.food() == 13);
+            assertEquals(7.5f, health.health());
+            assertEquals(2.25f, health.saturation());
             var sign = tp.awaitPacket(PacketTypes.Clientbound.OPEN_SIGN_EDITOR, g -> true);
             assertEquals(new org.domi.furnace.api.world.BlockPos(1, 64, -3), sign.get("pos"));
             assertEquals(false, sign.get("is_front_text"));
-            var rain = tp.awaitPacket(PacketTypes.Clientbound.GAME_EVENT, g -> Integer.valueOf(1).equals(g.get("event")));
-            assertEquals(0f, rain.get("param"));
+            var rain = tp.awaitPacket(PacketTypes.Clientbound.GAME_EVENT, g -> g.event() == 1);
+            assertEquals(0f, rain.param());
             var sound = tp.awaitPacket(PacketTypes.Clientbound.SOUND_ENTITY, g -> Long.valueOf(99L).equals(g.get("seed")));
             assertEquals("minecraft:entity.pig.ambient", sound.get("sound"));
             assertEquals("NEUTRAL", sound.get("source"));
@@ -138,12 +138,12 @@ class SchemaPacketBridgeTest {
             assertEquals("minecraft:diamond", got.type());
             assertEquals(3, got.amount());
             var tab = tp.awaitPacket(PacketTypes.Clientbound.TAB_LIST, g -> true);
-            assertEquals("head", ((org.domi.furnace.api.text.Text) tab.get("header")).plainText());
-            assertEquals("foot", ((org.domi.furnace.api.text.Text) tab.get("footer")).plainText());
+            assertEquals("head", tab.header().plainText());
+            assertEquals("foot", tab.footer().plainText());
             var block = tp.awaitPacket(PacketTypes.Clientbound.BLOCK_EVENT, g -> "minecraft:note_block".equals(g.get("block")));
             assertEquals("minecraft:note_block", block.get("block"));
             assertEquals(List.of(1, 2), List.of(block.get("b0"), block.get("b1")));
-            assertEquals(255, tp.awaitPacket(PacketTypes.Clientbound.BLOCK_DESTRUCTION, g -> Integer.valueOf(777).equals(g.get("id"))).get("progress"));
+            assertEquals(255, tp.awaitPacket(PacketTypes.Clientbound.BLOCK_DESTRUCTION, g -> g.entityId() == 777).progress());
             assertEquals(44, tp.awaitPacket(PacketTypes.Clientbound.BLOCK_EVENT, g -> "minecraft:chest".equals(g.get("block"))).get("b1"));
             assertEquals(-56, tp.awaitPacket(PacketTypes.Clientbound.CONTAINER_SET_SLOT, g -> Integer.valueOf(37).equals(g.get("slot"))).get("container_id"));
             var forget = tp.awaitPacket(PacketTypes.Clientbound.FORGET_LEVEL_CHUNK, g -> Long.valueOf(net.minecraft.world.level.ChunkPos.asLong(100, -7)).equals(g.get("pos")));
@@ -172,8 +172,8 @@ class SchemaPacketBridgeTest {
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSetHealthPacket(1f, 78, 0f));
                 return null;
             });
-            tp.awaitPacket(PacketTypes.Clientbound.SET_HEALTH, g -> Integer.valueOf(78).equals(g.get("food")));
-            assertTrue(tp.received(PacketTypes.Clientbound.SET_HEALTH).stream().noneMatch(g -> Integer.valueOf(77).equals(g.get("food")) || Integer.valueOf(79).equals(g.get("food"))),
+            tp.awaitPacket(PacketTypes.Clientbound.SET_HEALTH, g -> g.food() == 78);
+            assertTrue(tp.received(PacketTypes.Clientbound.SET_HEALTH).stream().noneMatch(g -> g.food() == 77 || g.food() == 79),
                     "실패한 묶음의 앞 패킷도 나가지 않는다");
         }
     }
@@ -328,8 +328,8 @@ class SchemaPacketBridgeTest {
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSetHealthPacket(1f, 83, 0f));
                 return null;
             });
-            tp.awaitPacket(PacketTypes.Clientbound.SET_HEALTH, g -> Integer.valueOf(83).equals(g.get("food")));
-            assertTrue(tp.received(PacketTypes.Clientbound.SET_HEALTH).stream().noneMatch(g -> Set.of(80, 81, 82).contains(g.get("food"))), "실패한 묶음은 나가지 않는다");
+            tp.awaitPacket(PacketTypes.Clientbound.SET_HEALTH, g -> g.food() == 83);
+            assertTrue(tp.received(PacketTypes.Clientbound.SET_HEALTH).stream().noneMatch(g -> Set.of(80, 81, 82).contains(g.food())), "실패한 묶음은 나가지 않는다");
             assertTrue(tp.received(PacketTypes.Clientbound.SOUND_ENTITY).isEmpty());
         }
     }

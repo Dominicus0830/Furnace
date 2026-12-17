@@ -41,6 +41,12 @@ import org.domi.furnace.api.packet.serverbound.ServerboundSignUpdatePacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundSwingPacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundUseItemOnPacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundUseItemPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundBlockDestructionPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundEntityEventPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundGameEventPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundHurtAnimationPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundSetHealthPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundTabListPacket;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -63,13 +69,17 @@ public final class PacketTypes {
 
         private static PacketType<GenericPacket> generic(String name) { return register(PacketDirection.CLIENTBOUND, name, GenericPacket.class); }
 
+        private static <P extends FieldBacked> PacketType<P> fields(String name, Class<P> c, java.util.function.Function<PacketStruct, P> of) {
+            return register(PacketDirection.CLIENTBOUND, name, c, of);
+        }
+
         public static final PacketType<GenericPacket> BUNDLE_DELIMITER = generic("bundle_delimiter");
         public static final PacketType<ClientboundAddEntityPacket> ADD_ENTITY = typed("add_entity", ClientboundAddEntityPacket.class);
         public static final PacketType<GenericPacket> ADD_EXPERIENCE_ORB = generic("add_experience_orb");
         public static final PacketType<ClientboundAnimatePacket> ANIMATE = typed("animate", ClientboundAnimatePacket.class);
         public static final PacketType<GenericPacket> AWARD_STATS = generic("award_stats");
         public static final PacketType<GenericPacket> BLOCK_CHANGED_ACK = generic("block_changed_ack");
-        public static final PacketType<GenericPacket> BLOCK_DESTRUCTION = generic("block_destruction");
+        public static final PacketType<ClientboundBlockDestructionPacket> BLOCK_DESTRUCTION = fields("block_destruction", ClientboundBlockDestructionPacket.class, ClientboundBlockDestructionPacket::of);
         public static final PacketType<GenericPacket> BLOCK_ENTITY_DATA = generic("block_entity_data");
         public static final PacketType<GenericPacket> BLOCK_EVENT = generic("block_event");
         public static final PacketType<ClientboundBlockUpdatePacket> BLOCK_UPDATE = typed("block_update", ClientboundBlockUpdatePacket.class);
@@ -94,12 +104,12 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> DELETE_CHAT = generic("delete_chat");
         public static final PacketType<ClientboundDisconnectPacket> DISCONNECT = typed("disconnect", ClientboundDisconnectPacket.class);
         public static final PacketType<GenericPacket> DISGUISED_CHAT = generic("disguised_chat");
-        public static final PacketType<GenericPacket> ENTITY_EVENT = generic("entity_event");
+        public static final PacketType<ClientboundEntityEventPacket> ENTITY_EVENT = fields("entity_event", ClientboundEntityEventPacket.class, ClientboundEntityEventPacket::of);
         public static final PacketType<GenericPacket> EXPLODE = generic("explode");
         public static final PacketType<GenericPacket> FORGET_LEVEL_CHUNK = generic("forget_level_chunk");
-        public static final PacketType<GenericPacket> GAME_EVENT = generic("game_event");
+        public static final PacketType<ClientboundGameEventPacket> GAME_EVENT = fields("game_event", ClientboundGameEventPacket.class, ClientboundGameEventPacket::of);
         public static final PacketType<GenericPacket> HORSE_SCREEN_OPEN = generic("horse_screen_open");
-        public static final PacketType<GenericPacket> HURT_ANIMATION = generic("hurt_animation");
+        public static final PacketType<ClientboundHurtAnimationPacket> HURT_ANIMATION = fields("hurt_animation", ClientboundHurtAnimationPacket.class, ClientboundHurtAnimationPacket::of);
         public static final PacketType<GenericPacket> INITIALIZE_BORDER = generic("initialize_border");
         public static final PacketType<GenericPacket> KEEP_ALIVE = generic("keep_alive");
         public static final PacketType<GenericPacket> LEVEL_CHUNK_WITH_LIGHT = generic("level_chunk_with_light");
@@ -156,7 +166,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundSetEntityMotionPacket> SET_ENTITY_MOTION = typed("set_entity_motion", ClientboundSetEntityMotionPacket.class);
         public static final PacketType<GenericPacket> SET_EQUIPMENT = generic("set_equipment");
         public static final PacketType<GenericPacket> SET_EXPERIENCE = generic("set_experience");
-        public static final PacketType<GenericPacket> SET_HEALTH = generic("set_health");
+        public static final PacketType<ClientboundSetHealthPacket> SET_HEALTH = fields("set_health", ClientboundSetHealthPacket.class, ClientboundSetHealthPacket::of);
         public static final PacketType<GenericPacket> SET_OBJECTIVE = generic("set_objective");
         public static final PacketType<GenericPacket> SET_PASSENGERS = generic("set_passengers");
         public static final PacketType<GenericPacket> SET_PLAYER_TEAM = generic("set_player_team");
@@ -172,7 +182,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> STOP_SOUND = generic("stop_sound");
         public static final PacketType<GenericPacket> STORE_COOKIE = generic("store_cookie");
         public static final PacketType<ClientboundSystemChatPacket> SYSTEM_CHAT = typed("system_chat", ClientboundSystemChatPacket.class);
-        public static final PacketType<GenericPacket> TAB_LIST = generic("tab_list");
+        public static final PacketType<ClientboundTabListPacket> TAB_LIST = fields("tab_list", ClientboundTabListPacket.class, ClientboundTabListPacket::of);
         public static final PacketType<GenericPacket> TAG_QUERY = generic("tag_query");
         public static final PacketType<GenericPacket> TAKE_ITEM_ENTITY = generic("take_item_entity");
         public static final PacketType<ClientboundTeleportEntityPacket> TELEPORT_ENTITY = typed("teleport_entity", ClientboundTeleportEntityPacket.class);
@@ -255,8 +265,10 @@ public final class PacketTypes {
         public static final PacketType<ServerboundUseItemPacket> USE_ITEM = typed("use_item", ServerboundUseItemPacket.class);
     }
 
-    private static <P extends Packet> PacketType<P> register(PacketDirection d, String name, Class<P> c) {
-        PacketType<P> t = new PacketType<>(d, "minecraft:" + name, c);
+    private static <P extends Packet> PacketType<P> register(PacketDirection d, String name, Class<P> c) { return register(d, name, c, null); }
+
+    private static <P extends Packet> PacketType<P> register(PacketDirection d, String name, Class<P> c, java.util.function.Function<PacketStruct, P> of) {
+        PacketType<P> t = new PacketType<>(d, "minecraft:" + name, c, of);
         Map<String, PacketType<?>> m = d == PacketDirection.CLIENTBOUND ? CLIENTBOUND_BY_NAME : SERVERBOUND_BY_NAME;
         if (m.putIfAbsent(t.name(), t) != null) throw new IllegalStateException("duplicate packet name: " + t);
         return t;

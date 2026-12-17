@@ -231,6 +231,6 @@ class BukkitGameRuleTest {
         assertTrue(server.execute("gamerule doImmediateRespawn true").success());
         assertFalse(rules.getBoolean("doImmediateRespawn"));
         server.tick(1);
-        assertNotNull(tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.GAME_EVENT, g -> Integer.valueOf(11).equals(g.get("event"))));
+        assertNotNull(tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.GAME_EVENT, g -> g.event() == 11));
     }
 }

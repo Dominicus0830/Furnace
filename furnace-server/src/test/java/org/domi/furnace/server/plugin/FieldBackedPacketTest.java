@@ -1,0 +1,66 @@
+// 필드 기반 타입 레코드(FieldBacked): 와이어는 범용 코덱 그대로이고 레코드가 그 위에 얹힌다. 왕복·고정 바이트·필드 나열.
+package org.domi.furnace.server.plugin;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import org.domi.furnace.api.packet.ClientboundPacket;
+import org.domi.furnace.api.packet.FieldBacked;
+import org.domi.furnace.api.packet.GenericPacket;
+import org.domi.furnace.api.packet.PacketField;
+import org.domi.furnace.api.packet.PacketType;
+import org.domi.furnace.api.packet.PacketTypes.Clientbound;
+import org.domi.furnace.api.text.Text;
+import org.domi.furnace.api.world.BlockPos;
+import org.domi.furnace.api.packet.clientbound.*;
+import org.domi.furnace.server.plugin.packet.ProtocolTable;
+import org.junit.jupiter.api.Test;
+
+class FieldBackedPacketTest {
+
+    private final ProtocolTable table = new ProtocolTable(() -> null);
+
+    private byte[] body(FieldBacked p) {
+        ByteBuf o = Unpooled.buffer();
+        table.encode(p, o);
+        return ByteBufUtil.getBytes(o);
+    }
+
+    private void roundTrip(FieldBacked p) {
+        byte[] b = body(p);
+        assertEquals(p, table.decode(p.type(), table.ids(p.type())[0], Unpooled.wrappedBuffer(b)));
+    }
+
+    @Test
+    void roundTripsAndMatchesGenericWire() {
+        roundTrip(new ClientboundEntityEventPacket(77, (byte) 9));
+        roundTrip(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, 0.25f));
+        roundTrip(new ClientboundHurtAnimationPacket(5, 90f));
+        roundTrip(new ClientboundBlockDestructionPacket(3, new BlockPos(1, -64, -5), 255));
+        roundTrip(new ClientboundSetHealthPacket(6.5f, 14, 2f));
+        roundTrip(new ClientboundTabListPacket(Text.text("head"), Text.text("foot")));
+    }
+
+    @Test
+    void fixedVanillaBytes() {
+        assertEquals("0000004d09", ByteBufUtil.hexDump(body(new ClientboundEntityEventPacket(77, (byte) 9))), "entity_id i32 + event_id byte");
+        assertEquals("013f000000", ByteBufUtil.hexDump(body(new ClientboundGameEventPacket(1, 0.5f))), "event u8 + param float");
+        assertEquals("0542b40000", ByteBufUtil.hexDump(body(new ClientboundHurtAnimationPacket(5, 90f))), "id varint + yaw float");
+        assertEquals("40d000000e40000000", ByteBufUtil.hexDump(body(new ClientboundSetHealthPacket(6.5f, 14, 2f))), "health float + food varint + saturation float");
+    }
+
+    @Test
+    void fieldListStaysThePlainSnakeCaseList() {
+        assertEquals(List.of("event", "param"), table.fields(Clientbound.GAME_EVENT).stream().map(PacketField::name).toList());
+        assertTrue(table.readable(Clientbound.TAB_LIST));
+    }
+
+    @Test
+    void badFieldShapeIsRejected() {
+        ClientboundPacket p = new ClientboundGameEventPacket(300, 0f);   // u8 범위 밖
+        assertThrows(IllegalArgumentException.class, () -> table.encode(p, Unpooled.buffer()));
+    }
+}

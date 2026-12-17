@@ -60,6 +60,7 @@ public final class PacketDelivery {
     /** Furnace 패킷 → shim(ProtocolLib 다리 2b-2: Furnace 가 스스로 보내는 패킷을 라이브러리에 보여 줄 때). 못 바꾸면 UnsupportedNmsCall·IllegalArgumentException. */
     public static Packet<?> fromFurnace(org.domi.furnace.api.packet.Packet packet) {
         if (packet instanceof org.domi.furnace.api.packet.GenericPacket g) return SchemaPacketReverse.fromFurnace(g);
+        if (packet instanceof org.domi.furnace.api.packet.FieldBacked f) return SchemaPacketReverse.fromFurnace(f);
         if (packet instanceof ClientboundPacket c) return TypedPacketBridge.fromFurnace(c);
         throw new UnsupportedNmsCall("fromFurnace(" + packet.type() + ")", "not a clientbound packet");
     }
@@ -74,7 +75,7 @@ public final class PacketDelivery {
 
     /** 이 종류를 shim 으로 되돌릴 수 있는가(종류만 본다 — 값에 따라 실패할 수는 있다). */
     public static boolean reversible(org.domi.furnace.api.packet.PacketType<?> t) {
-        return t.typed() ? TypedPacketBridge.supports(t) : SchemaPacketReverse.supports(t);
+        return t.typed() && !t.fieldBacked() ? TypedPacketBridge.supports(t) : SchemaPacketReverse.supports(t);
     }
 
     /**
@@ -92,7 +93,7 @@ public final class PacketDelivery {
 
     /** 되돌리지 못하는 까닭(되면 null). */
     public static String irreversibleReason(org.domi.furnace.api.packet.PacketType<?> t) {
-        if (t.typed()) return TypedPacketBridge.refusal(t);
+        if (t.typed() && !t.fieldBacked()) return TypedPacketBridge.refusal(t);
         return SchemaPacketReverse.refusal(t);
     }
 }

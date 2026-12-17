@@ -115,7 +115,7 @@ class BukkitAdventureAudienceTest {
         assertEquals(Component.text("head"), cp.playerListHeader());
         assertEquals(Component.text("foot"), cp.playerListFooter());
         tp.flushReceived();
-        List<GenericPacket> tabs = tp.received(PacketTypes.Clientbound.TAB_LIST);
+        List<org.domi.furnace.api.packet.clientbound.ClientboundTabListPacket> tabs = tp.received(PacketTypes.Clientbound.TAB_LIST);
         assertEquals(2, tabs.size(), "바꿀 때마다 둘 다 다시 보낸다");
     }
 

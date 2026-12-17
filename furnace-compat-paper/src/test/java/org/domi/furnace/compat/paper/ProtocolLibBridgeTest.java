@@ -142,9 +142,8 @@ class ProtocolLibBridgeTest {
                 player.sendMessage(Text.text("secret"));
                 player.sendMessage(Text.text("open"));
                 player.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetTitleTextPacket(Text.text("t")));
-                Furnace.server().packets().send(player, GenericPacket.of(PacketTypes.Clientbound.SET_HEALTH,
-                        PacketStruct.of(Map.of("health", 5f, "food", 11, "saturation", 0.5f))));
-                tp.awaitPacket(PacketTypes.Clientbound.SET_HEALTH, g -> Integer.valueOf(11).equals(g.get("food")));
+                Furnace.server().packets().send(player, new org.domi.furnace.api.packet.clientbound.ClientboundSetHealthPacket(5f, 11, 0.5f));
+                tp.awaitPacket(PacketTypes.Clientbound.SET_HEALTH, g -> g.food() == 11);
                 tp.flushReceived();
 
                 assertEquals(List.of("ClientboundSetTimePacket[gameTime=777, dayTime=888]"),
@@ -155,7 +154,7 @@ class ProtocolLibBridgeTest {
                 assertTrue(chat.contains("open"), chat.toString());
                 assertTrue(chat.contains("was title"), "다른 종류로 바꾼 것은 그것이 나간다: " + chat);
                 assertTrue(tp.received(PacketTypes.Clientbound.SET_TITLE_TEXT).isEmpty());
-                assertEquals(5f, tp.received(PacketTypes.Clientbound.SET_HEALTH).getLast().get("health"), "손대지 않은 것은 그대로");
+                assertEquals(5f, tp.received(PacketTypes.Clientbound.SET_HEALTH).getLast().health(), "손대지 않은 것은 그대로");
                 assertTrue(seen.stream().allMatch(Seen::primary), "가로채는 동안은 주 스레드다(ProtocolLib 이 주 스레드 리스너 때문에 1틱 미루지 않게)");
                 // 한 번씩만 본다: 바꾼 시간(라이브러리가 낸 것)이 다시 라이브러리를 지나지 않는다
                 long times = seen.stream().filter(s -> s.packet() instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t && t.getGameTime() == 777L).count();

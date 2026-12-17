@@ -33,7 +33,9 @@ class PacketTypesTest {
         assertNull(PacketTypes.byName(PacketDirection.SERVERBOUND, "move_player_pos"), "이동 넷은 하나로 묶였다");
         assertNotSame(PacketTypes.Clientbound.CUSTOM_PAYLOAD, PacketTypes.Serverbound.CUSTOM_PAYLOAD);
         assertTrue(PacketTypes.Clientbound.SYSTEM_CHAT.typed());
-        assertFalse(PacketTypes.Clientbound.GAME_EVENT.typed());
+        assertFalse(PacketTypes.Clientbound.SET_CAMERA.typed());
+        assertTrue(PacketTypes.Clientbound.GAME_EVENT.typed() && PacketTypes.Clientbound.GAME_EVENT.fieldBacked(), "필드 기반 타입 레코드");
+        assertFalse(PacketTypes.Clientbound.SYSTEM_CHAT.fieldBacked());
         assertEquals("clientbound/minecraft:system_chat", PacketTypes.Clientbound.SYSTEM_CHAT.toString());
     }
 

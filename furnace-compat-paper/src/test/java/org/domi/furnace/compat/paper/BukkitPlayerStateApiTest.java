@@ -86,7 +86,7 @@ class BukkitPlayerStateApiTest {
             assertTrue(p.isHealthScaled());
             var attrs = tp.awaitPacket(Clientbound.UPDATE_ATTRIBUTES, x -> maxHealthBase(x) == 10D);
             assertEquals(p.getEntityId(), attrs.get("entity_id"));
-            var health = tp.awaitPacket(Clientbound.SET_HEALTH, x -> x.get("health").equals(10F));
+            var health = tp.awaitPacket(Clientbound.SET_HEALTH, x -> x.health() == 10F);
             assertNotNull(health);
             assertEquals(20D, p.getHealth());   // 서버 체력은 그대로
 
@@ -94,7 +94,7 @@ class BukkitPlayerStateApiTest {
             server.tick(2);
             tp.sync();
             tp.awaitPacket(Clientbound.UPDATE_ATTRIBUTES, x -> maxHealthBase(x) == 20D);
-            tp.awaitPacket(Clientbound.SET_HEALTH, x -> x.get("health").equals(20F));
+            tp.awaitPacket(Clientbound.SET_HEALTH, x -> x.health() == 20F);
         }
     }
 
