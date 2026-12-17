@@ -117,7 +117,10 @@ class ServerChunkCache {
     }
 
     /** Paper: 월드의 시야 거리(바닐라 ChunkMap#setServerViewDistance). Furnace 는 서버 전체 값이라 {@code World#setViewDistance} 와 같다. */
-    public void setViewDistance(int viewDistance) { level.getWorld().setViewDistance(viewDistance); }
+    public void setViewDistance(int viewDistance) {
+        level.getWorld().setViewDistance(viewDistance);
+        chunkMap.serverViewDistance = Math.max(ChunkMap.MIN_VIEW_DISTANCE, Math.min(ChunkMap.MAX_VIEW_DISTANCE, viewDistance));
+    }
 
     /** Paper: 월드의 보내는 거리. {@code World#setSendViewDistance} 와 같다(Furnace 는 월드별 값이 없어 경고 한 번 뒤 무시). */
     public void setSendViewDistance(int viewDistance) { level.getWorld().setSendViewDistance(viewDistance); }

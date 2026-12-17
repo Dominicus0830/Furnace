@@ -13,7 +13,11 @@ class ChunkMap {
     public static final int MIN_VIEW_DISTANCE = 2;
     public static final int MAX_VIEW_DISTANCE = 32;
 
-    private final ServerLevel level;
+    /** 바닐라(Paper 가 공개): 이 지도가 속한 월드. */
+    public final ServerLevel level;
+
+    /** Paper: 월드의 서버 시야 거리(2~32로 맞춘 값) — {@code ServerChunkCache#setViewDistance} 가 바꾸면 따라 바뀐다. */
+    public int serverViewDistance;
 
     /**
      * 바닐라(Paper 가 공개) 생성 문맥: 이 레벨의 청크를 만드는 생성기·구조물 템플릿·빛 엔진. 플러그인이 리플렉션으로 이 칸을 바꿔 생성기를 갈아 끼우면
@@ -26,6 +30,7 @@ class ChunkMap {
     ChunkMap(ServerLevel level, ThreadedLevelLightEngine lightEngine) {
         super(org.domi.furnace.compat.nms.ShimCtor.TAG);
         this.level = level;
+        this.serverViewDistance = Math.max(MIN_VIEW_DISTANCE, Math.min(MAX_VIEW_DISTANCE, level.getWorld().getViewDistance()));
         this.furnaceNativeGenerator = net.minecraft.world.level.chunk.ChunkGenerator.of(level.getWorld().furnaceHandle());
         this.worldGenContext = new net.minecraft.world.level.chunk.status.WorldGenContext(level, furnaceNativeGenerator,
                 level.getStructureManager(), lightEngine, org.domi.furnace.compat.nms.NmsGeneratorSwap.MAIN_THREAD_MAILBOX);
