@@ -459,11 +459,11 @@ org/bukkit/craftbukkit/entity/CraftMinecart 152 8610b115b97bee38
 org/bukkit/craftbukkit/entity/CraftMinecartChest 152 8610b115b97bee38
 org/bukkit/craftbukkit/entity/CraftMinecartCommand 152 8610b115b97bee38
 org/bukkit/craftbukkit/entity/CraftMinecartContainer 152 8610b115b97bee38
-org/bukkit/craftbukkit/entity/CraftMinecartFurnace 152 8610b115b97bee38
-org/bukkit/craftbukkit/entity/CraftMinecartHopper 152 8610b115b97bee38
+org/bukkit/craftbukkit/entity/CraftMinecartFurnace 158 0ad9acadb30a6e7c
+org/bukkit/craftbukkit/entity/CraftMinecartHopper 156 b9a2bb04e40f1500
 org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner 152 8610b115b97bee38
 org/bukkit/craftbukkit/entity/CraftMinecartRideable 152 8610b115b97bee38
-org/bukkit/craftbukkit/entity/CraftMinecartTNT 152 8610b115b97bee38
+org/bukkit/craftbukkit/entity/CraftMinecartTNT 158 ed4d2ad9efad24f5
 org/bukkit/craftbukkit/entity/CraftMob 276 8fc4f209cdf804a2
 org/bukkit/craftbukkit/entity/CraftMonster 276 8fc4f209cdf804a2
 org/bukkit/craftbukkit/entity/CraftMule 317 f57e9b8f2aa936ad
@@ -516,7 +516,7 @@ org/bukkit/craftbukkit/entity/CraftThrownExpBottle 149 228e0bc39fbc72b6
 org/bukkit/craftbukkit/entity/CraftThrownPotion 153 91e7eaf79f5e93ff
 org/bukkit/craftbukkit/entity/CraftTraderLlama 328 18ef5147f60c753e
 org/bukkit/craftbukkit/entity/CraftTrident 178 15c340f70b1e40eb
-org/bukkit/craftbukkit/entity/CraftTropicalFish 276 8fc4f209cdf804a2
+org/bukkit/craftbukkit/entity/CraftTropicalFish 282 33249c3bf23cab15
 org/bukkit/craftbukkit/entity/CraftTurtle 299 bd184a96b7f6c30a
 org/bukkit/craftbukkit/entity/CraftVehicle 135 766c589a98601e57
 org/bukkit/craftbukkit/entity/CraftVex 289 5a560dc431731afb
