@@ -221,6 +221,15 @@ public final class ShimControlProbe {
                     // swing 이 정한다
                 }
 
+                // LivingEntity.drops: 엔티티마다 같은 빈 목록, 통째 바꾸기
+                var drops = FieldRedirects.get$LivingEntity$drops(chicken);
+                check(out, "drops empty", true, drops.isEmpty());
+                check(out, "drops same list", true, drops == FieldRedirects.get$LivingEntity$drops(chicken));
+                check(out, "drops per entity", false, drops == FieldRedirects.get$LivingEntity$drops(parrot));
+                var newDrops = new java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity>();
+                FieldRedirects.set$LivingEntity$drops(chicken, newDrops);
+                check(out, "drops replaced", true, newDrops == FieldRedirects.get$LivingEntity$drops(chicken));
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());

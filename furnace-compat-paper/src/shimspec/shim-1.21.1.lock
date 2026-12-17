@@ -843,6 +843,7 @@ F	net/minecraft/world/entity/LivingEntity	brain	Lnet/minecraft/world/entity/ai/B
 F	net/minecraft/world/entity/LivingEntity	collides	Z	1	-
 F	net/minecraft/world/entity/LivingEntity	dead	Z	4	-
 F	net/minecraft/world/entity/LivingEntity	deathTime	I	1	-
+F	net/minecraft/world/entity/LivingEntity	drops	Ljava/util/ArrayList;	1	-
 F	net/minecraft/world/entity/LivingEntity	hurtDuration	I	1	-
 F	net/minecraft/world/entity/LivingEntity	hurtTime	I	1	-
 F	net/minecraft/world/entity/LivingEntity	isTickingEffects	Z	2	-
