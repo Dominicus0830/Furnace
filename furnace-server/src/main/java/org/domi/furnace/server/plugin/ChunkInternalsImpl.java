@@ -2694,6 +2694,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public Object newStandaloneBorder() { return new org.domi.furnace.server.world.WorldBorder(); }
 
     @Override
+    public void setPlayerBorder(org.domi.furnace.api.entity.Player player, Object standaloneBorder) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
+        if (standaloneBorder != null && !(standaloneBorder instanceof org.domi.furnace.server.world.WorldBorder)) throw new IllegalArgumentException("not a standalone border: " + standaloneBorder);
+        ph.setClientBorder((org.domi.furnace.server.world.WorldBorder) standaloneBorder);
+    }
+
+    @Override
     public double[] borderSnapshot(Object standaloneBorder) {
         if (!(standaloneBorder instanceof org.domi.furnace.server.world.WorldBorder b)) throw new IllegalArgumentException("not a standalone border: " + standaloneBorder);
         return snapshotOf(b);

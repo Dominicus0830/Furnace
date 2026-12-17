@@ -2110,6 +2110,12 @@ public interface ChunkInternals {
      */
     default Object newStandaloneBorder() { throw new UnsupportedOperationException("newStandaloneBorder"); }
 
+    /**
+     * Paper Player#setWorldBorder: 이 플레이어 화면에만 보이는 가상 보더를 건다(서버 판정은 월드 보더 그대로).
+     * {@code standaloneBorder} 는 {@link #newStandaloneBorder()} 열쇠, null 이면 가상 보더를 풀고 지금 월드 보더를 다시 보낸다. 가상 보더가 바뀌면 이 플레이어에게만 알린다.
+     */
+    default void setPlayerBorder(org.domi.furnace.api.entity.Player player, Object standaloneBorder) { throw new UnsupportedOperationException("setPlayerBorder"); }
+
     /** {@link #newStandaloneBorder()} 열쇠의 {@link #borderSnapshot(World)} 와 같은 묶음. */
     default double[] borderSnapshot(Object standaloneBorder) { throw new UnsupportedOperationException("borderSnapshot(Object)"); }
 

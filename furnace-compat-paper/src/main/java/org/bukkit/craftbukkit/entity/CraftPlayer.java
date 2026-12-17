@@ -536,6 +536,22 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override public void setAffectsSpawning(boolean affects) { handle.setAffectsSpawning(affects); }
 
+    private volatile org.bukkit.craftbukkit.CraftWorldBorder clientWorldBorder;
+
+    @Override public org.bukkit.WorldBorder getWorldBorder() { return clientWorldBorder; }
+
+    @Override
+    public void setWorldBorder(org.bukkit.WorldBorder border) {
+        org.bukkit.craftbukkit.CraftWorldBorder craft = (org.bukkit.craftbukkit.CraftWorldBorder) border;
+        if (border != null && !craft.isVirtual() && !craft.getWorld().equals(getWorld())) {
+            throw new UnsupportedOperationException("Cannot set player world border to that of another world");
+        }
+        // Paper: 월드에 묶인 보더(또는 null)는 가상 보더를 풀고 월드 보더를 다시 보낸다
+        boolean virtual = craft != null && craft.isVirtual();
+        clientWorldBorder = virtual ? craft : null;
+        internals().setPlayerBorder(handle, virtual ? ((org.domi.furnace.compat.nms.port.PortPeer) craft.getHandle()).furnacePortKey() : null);
+    }
+
     @Override
     public void lookAt(double x, double y, double z, io.papermc.paper.entity.LookAnchor playerAnchor) {
         handle.lookAt(x, y, z, playerAnchor == io.papermc.paper.entity.LookAnchor.EYES, -1, false);

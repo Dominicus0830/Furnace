@@ -606,6 +606,11 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override public boolean affectsSpawning() { return p.affectsSpawning(); }
     @Override public void setAffectsSpawning(boolean affects) { p.affectsSpawning(affects); }
 
+    /** Paper CraftPlayer#setWorldBorder: border 가 null 이면 가상 보더를 풀고 지금 월드의 보더를 보낸다. */
+    public void setClientBorder(org.domi.furnace.server.world.WorldBorder border) {
+        p.setClientBorder(border, host.core().borderOf(p.dimension()));
+    }
+
     @Override
     public void lookAt(double x, double y, double z, boolean eyes, int entityId, boolean entityEyes) {
         if (p.isDisconnected()) return;

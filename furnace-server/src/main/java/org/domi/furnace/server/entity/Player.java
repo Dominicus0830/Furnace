@@ -2515,6 +2515,38 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public boolean affectsSpawning() { return affectsSpawning; }
     public void affectsSpawning(boolean v) { this.affectsSpawning = v; }
 
+    /** Paper CraftPlayer.clientWorldBorder: 이 플레이어 화면에만 보이는 가상 보더(서버 판정은 월드 보더 그대로). 없으면 null. */
+    private volatile org.domi.furnace.server.world.WorldBorder clientBorder;
+    private volatile org.domi.furnace.server.world.WorldBorder.Listener clientBorderListener;
+    public org.domi.furnace.server.world.WorldBorder clientBorder() { return clientBorder; }
+
+    /**
+     * Paper CraftPlayer#setWorldBorder: 이전 가상 보더의 듣는 이를 떼고, border(없으면 현재 월드 보더 [world])의 값 5개
+     * (크기·보간 크기·중심·경고 시간·경고 거리)를 보낸다. border 가 가상이면 그 변경을 이 플레이어에게만 이어 보낸다.
+     */
+    public synchronized void setClientBorder(org.domi.furnace.server.world.WorldBorder border, org.domi.furnace.server.world.WorldBorder world) {
+        var old = clientBorder;
+        if (old != null) old.removeListener(clientBorderListener);
+        clientBorder = border;
+        clientBorderListener = null;
+        var shown = border != null ? border : world;
+        if (border != null) {
+            clientBorderListener = new org.domi.furnace.server.world.WorldBorder.Listener() {
+                @Override public void onSizeSet(org.domi.furnace.server.world.WorldBorder b, double size) { send(org.domi.furnace.server.net.protocol.play.SetBorderSize.of(b)); }
+                @Override public void onSizeLerping(org.domi.furnace.server.world.WorldBorder b, double f, double t, long ms) { send(org.domi.furnace.server.net.protocol.play.SetBorderLerpSize.of(b)); }
+                @Override public void onCenterSet(org.domi.furnace.server.world.WorldBorder b, double x, double z) { send(org.domi.furnace.server.net.protocol.play.SetBorderCenter.of(b)); }
+                @Override public void onWarningTimeSet(org.domi.furnace.server.world.WorldBorder b, int s) { send(org.domi.furnace.server.net.protocol.play.SetBorderWarningDelay.of(b)); }
+                @Override public void onWarningBlocksSet(org.domi.furnace.server.world.WorldBorder b, int n) { send(org.domi.furnace.server.net.protocol.play.SetBorderWarningDistance.of(b)); }
+            };
+            border.addListener(clientBorderListener);
+        }
+        send(org.domi.furnace.server.net.protocol.play.SetBorderSize.of(shown));
+        send(org.domi.furnace.server.net.protocol.play.SetBorderLerpSize.of(shown));
+        send(org.domi.furnace.server.net.protocol.play.SetBorderCenter.of(shown));
+        send(org.domi.furnace.server.net.protocol.play.SetBorderWarningDelay.of(shown));
+        send(org.domi.furnace.server.net.protocol.play.SetBorderWarningDistance.of(shown));
+    }
+
     // 체력 비율(Paper CraftPlayer healthScale·scaledHealth): 클라이언트로 나가는 체력·최대 체력 속성만 바꾼다(ViewRewriter 가 자기 패킷에 적용).
     private volatile boolean healthScaled;
     private volatile double healthScale = 20;
