@@ -73,4 +73,36 @@ final class RegistryInternalsImpl implements RegistryInternals {
         for (String b : want) if (!now.contains(b)) LateBiomeTags.add(t, b);
         for (String b : now) if (!want.contains(b)) LateBiomeTags.remove(t, b);
     }
+
+    /** 리로드 한 번(자원 관리자 하나)의 폴더별 JSON 글. 관리자가 바뀌면 통째로 버린다. */
+    private record JsonCache(org.domi.furnace.server.data.ResourceManager rm, java.util.concurrent.ConcurrentHashMap<String, Map<String, String>> byDir) {}
+
+    private volatile JsonCache jsonCache;
+
+    @Override
+    public Map<String, String> dataPackJson(String directory) {
+        PluginHost h = host.get();
+        var packs = h != null && h.core() != null ? h.core().dataPacks() : null;
+        var rm = packs == null ? null : packs.resources();
+        if (rm == null) return Map.of();
+        JsonCache c = jsonCache;
+        if (c == null || c.rm() != rm) jsonCache = c = new JsonCache(rm, new java.util.concurrent.ConcurrentHashMap<>());
+        return c.byDir().computeIfAbsent(directory, dir -> readJson(rm, dir));
+    }
+
+    private static Map<String, String> readJson(org.domi.furnace.server.data.ResourceManager rm, String dir) {
+        Map<String, String> out = new LinkedHashMap<>();
+        String prefix = dir + "/";
+        for (var e : rm.listResources(dir, id -> id.path().endsWith(".json")).entrySet()) {
+            var file = e.getKey();
+            String id = file.withPath(file.path().substring(prefix.length(), file.path().length() - ".json".length())).toString();
+            try (java.io.InputStream in = e.getValue().open().get()) {
+                out.put(id, new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            } catch (Exception ex) {
+                // 바닐라 scanDirectory 와 같은 줄(읽지 못한 파일은 빼고 계속)
+                org.slf4j.LoggerFactory.getLogger(RegistryInternalsImpl.class).error("Couldn't parse data file {} from {}", id, file, ex);
+            }
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
 }
