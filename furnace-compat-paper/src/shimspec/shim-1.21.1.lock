@@ -347,6 +347,10 @@ C	net/minecraft/server/level/GenerationChunkHolder	1057	java/lang/Object	-	-	-	p
 C	net/minecraft/server/level/ServerChunkCache	33	net/minecraft/world/level/chunk/ChunkSource	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ServerLevel	33	net/minecraft/world/level/Level	net/minecraft/world/level/WorldGenLevel	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ServerPlayer	33	net/minecraft/world/entity/player/Player	-	-	-	paper-server-1.21.1
+M	net/minecraft/server/level/ServerPlayer	closeContainer	()V	1	-
+M	net/minecraft/server/level/ServerPlayer	closeContainer	(Lorg/bukkit/event/inventory/InventoryCloseEvent$Reason;)V	1	-
+M	net/minecraft/server/level/ServerPlayer	closeUnloadedInventory	(Lorg/bukkit/event/inventory/InventoryCloseEvent$Reason;)V	1	-
+M	net/minecraft/server/level/ServerPlayer	doCloseContainer	()V	1	-
 C	net/minecraft/server/level/ServerPlayerGameMode	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ServerPlayerGameMode	level	Lnet/minecraft/server/level/ServerLevel;	1	-
 C	net/minecraft/server/level/ThreadedLevelLightEngine	33	net/minecraft/world/level/lighting/LevelLightEngine	java/lang/AutoCloseable	-	-	paper-server-1.21.1
@@ -2216,6 +2220,8 @@ F	net/minecraft/world/entity/player/Player	DATA_PLAYER_MODE_CUSTOMISATION	Lnet/m
 F	net/minecraft/world/entity/player/Player	DATA_SHOULDER_LEFT	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/nbt/CompoundTag;>;
 F	net/minecraft/world/entity/player/Player	DATA_SHOULDER_RIGHT	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/nbt/CompoundTag;>;
 F	net/minecraft/world/entity/player/Player	abilities	Lnet/minecraft/world/entity/player/Abilities;	18	-
+F	net/minecraft/world/entity/player/Player	containerMenu	Lnet/minecraft/world/inventory/AbstractContainerMenu;	1	-
+F	net/minecraft/world/entity/player/Player	inventoryMenu	Lnet/minecraft/world/inventory/InventoryMenu;	17	-
 M	net/minecraft/world/entity/player/Player	isSwimming	()Z	1	-
 C	net/minecraft/world/entity/player/ProfilePublicKey	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/entity/player/ProfilePublicKey	data	Lnet/minecraft/world/entity/player/ProfilePublicKey$Data;	-

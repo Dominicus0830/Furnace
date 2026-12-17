@@ -182,6 +182,8 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   noJumpDelay:I => server read=owner write
 class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  containerMenu => org.domi.furnace.compat.nms.NmsEntityFields.containerMenu read=any write
+  inventoryMenu => org.domi.furnace.compat.nms.NmsEntityFields.inventoryMenu read=any
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_PLAYER_MAIN_HAND = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MAIN_HAND")
   DATA_PLAYER_MODE_CUSTOMISATION = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MODE_CUSTOMISATION")

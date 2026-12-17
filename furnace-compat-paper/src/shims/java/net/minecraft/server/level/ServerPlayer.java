@@ -64,9 +64,9 @@ class ServerPlayer {
      */
     public synchronized void furnaceRefreshMenus() {
         if (furnaceDetached) {
-            if (inventoryMenu == null) {
-                inventoryMenu = new net.minecraft.world.inventory.InventoryMenu(getInventory(), true, this);
-                containerMenu = inventoryMenu;
+            if (furnaceInventoryMenuRaw() == null) {
+                furnaceSetInventoryMenuRaw(new net.minecraft.world.inventory.InventoryMenu(getInventory(), true, this));
+                furnaceSetContainerMenuRaw(furnaceInventoryMenuRaw());
             }
             return;
         }
@@ -77,12 +77,12 @@ class ServerPlayer {
         } catch (UnsupportedOperationException noBridge) {
             return;
         }
-        if (inventoryMenu == null) inventoryMenu = net.minecraft.world.inventory.InventoryMenu.furnaceLive(getInventory(), this, handle);
+        if (furnaceInventoryMenuRaw() == null) furnaceSetInventoryMenuRaw(net.minecraft.world.inventory.InventoryMenu.furnaceLive(getInventory(), this, handle));
         if (token == null) {   // 서버가 아직 창을 만들지 않았다
-            if (containerMenu == null) containerMenu = inventoryMenu;
+            if (furnaceContainerMenuRaw() == null) furnaceSetContainerMenuRaw(furnaceInventoryMenuRaw());
             return;
         }
-        if (token == menuToken && containerMenu != null) return;
+        if (token == menuToken && furnaceContainerMenuRaw() != null) return;
         org.domi.furnace.api.internal.ChunkInternals.MenuLook look;
         try {
             look = org.domi.furnace.compat.nms.NmsChunks.bridge().menuLookNow(handle, -1);
@@ -90,8 +90,38 @@ class ServerPlayer {
             return;   // 그새 접속이 끊겼다 — 마지막 보기를 둔다
         }
         menuToken = token;
-        containerMenu = look.type() == null ? inventoryMenu
-                : org.domi.furnace.compat.nms.NmsMenus.view(org.domi.furnace.compat.nms.NmsMenus.open(handle, look.containerId()), getInventory(), look);
+        furnaceSetContainerMenuRaw(look.type() == null ? furnaceInventoryMenuRaw()
+                : org.domi.furnace.compat.nms.NmsMenus.view(org.domi.furnace.compat.nms.NmsMenus.open(handle, look.containerId()), getInventory(), look));
+    }
+
+    /**
+     * 바닐라 {@code ServerPlayer#closeContainer}·{@code doCloseContainer}·{@code closeUnloadedInventory}: 열린 창을 닫고 인벤토리 창으로 돌아간다. 서버가 창을 닫고
+     * (제 이벤트·클라이언트 알림) 필드를 서버 창에 다시 맞춘다. 차이: 닫는 이유(Reason)는 서버가 정한 값이 쓰인다. 월드에 없는 플레이어는 필드만 되돌린다(Paper 와 같다).
+     */
+    public void closeContainer() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#closeContainer");
+        furnaceCloseMenu();
+    }
+
+    public void closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#closeContainer");
+        furnaceCloseMenu();
+    }
+
+    public void closeUnloadedInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#closeUnloadedInventory");
+        furnaceCloseMenu();
+    }
+
+    public void doCloseContainer() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#doCloseContainer");
+        furnaceCloseMenu();
+    }
+
+    private void furnaceCloseMenu() {
+        if (!furnaceDetached) getBukkitEntity().furnaceHandle().closeMenu();
+        furnaceRefreshMenus();
+        if (furnaceDetached) furnaceSetContainerMenuRaw(furnaceInventoryMenuRaw());
     }
 
     /** 호환 모듈 전용 — 바닐라 생성자로 만든, 월드에 없는 플레이어인가. */

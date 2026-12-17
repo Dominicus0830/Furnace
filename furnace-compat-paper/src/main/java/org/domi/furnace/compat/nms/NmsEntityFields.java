@@ -170,6 +170,23 @@ public final class NmsEntityFields {
         self.furnaceSetField("AbstractArrow#pickupItemStack", EntityField.PICKUP_ITEM, java.util.Objects.requireNonNull(value, "pickupItemStack").furnaceValue());
     }
 
+    /** Paper {@code Player.containerMenu}: 지금 열린 창 — 읽을 때마다 서버 창에 맞춘 보기(플러그인이 넣은 창은 서버 창이 바뀔 때까지 그대로). */
+    public static net.minecraft.world.inventory.AbstractContainerMenu containerMenu(net.minecraft.world.entity.player.Player self) {
+        if (self instanceof net.minecraft.server.level.ServerPlayer sp) sp.furnaceRefreshMenus();
+        return self.furnaceContainerMenuRaw();
+    }
+
+    /** {@code containerMenu} 쓰기: 보기 칸에만 넣는다 — 서버는 모른다(플러그인이 직접 만든 창은 서버 창이 아니다). */
+    public static void containerMenu(net.minecraft.world.entity.player.Player self, net.minecraft.world.inventory.AbstractContainerMenu value) {
+        self.furnaceSetContainerMenuRaw(value);
+    }
+
+    /** Paper {@code Player.inventoryMenu}(final): 인벤토리 창 — 읽을 때마다 서버 창에 맞춘 보기. */
+    public static net.minecraft.world.inventory.InventoryMenu inventoryMenu(net.minecraft.world.entity.player.Player self) {
+        if (self instanceof net.minecraft.server.level.ServerPlayer sp) sp.furnaceRefreshMenus();
+        return self.furnaceInventoryMenuRaw();
+    }
+
     /** Paper {@code Entity.valid}: 월드에 들어가 지워지지 않았는가(핸들의 isValid). 월드 밖 엔티티는 거짓. */
     public static boolean valid(net.minecraft.world.entity.Entity self) { return self.furnaceInWorld(); }
 

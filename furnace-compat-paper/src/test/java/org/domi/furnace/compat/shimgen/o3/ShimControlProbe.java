@@ -310,6 +310,14 @@ public final class ShimControlProbe {
                 check(out, "server pickup after plugin set", "minecraft:arrow", org.domi.furnace.server.item.ItemTools.itemName(sArrow.pickupItemRaw()));
                 check(out, "plugin pickup read back", net.minecraft.world.item.Items.ARROW, FieldRedirects.get$AbstractArrow$pickupItemStack(abArrow).getItem());
 
+                // Player.containerMenu·inventoryMenu: 열린 창이 없으면 같은 인벤토리 창, 닫기를 불러도 같다
+                var sp = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+                var inventoryMenu = FieldRedirects.get$Player$inventoryMenu(sp);
+                check(out, "inventoryMenu present", true, inventoryMenu != null);
+                check(out, "containerMenu is the inventory menu when nothing is open", true, FieldRedirects.get$Player$containerMenu(sp) == inventoryMenu);
+                sp.closeContainer();
+                check(out, "containerMenu after close", true, FieldRedirects.get$Player$containerMenu(sp) == FieldRedirects.get$Player$inventoryMenu(sp));
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());
