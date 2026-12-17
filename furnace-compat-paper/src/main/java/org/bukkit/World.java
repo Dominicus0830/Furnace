@@ -66,6 +66,17 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     Chunk getChunkAt(int x, int z);
 
+    /** Paper: 플러그인 청크 티켓 걸기(반경 2). 새로 걸렸으면 true. */
+    boolean addPluginChunkTicket(int x, int z, org.bukkit.plugin.Plugin plugin);
+
+    boolean removePluginChunkTicket(int x, int z, org.bukkit.plugin.Plugin plugin);
+
+    void removePluginChunkTickets(org.bukkit.plugin.Plugin plugin);
+
+    Collection<org.bukkit.plugin.Plugin> getPluginChunkTickets(int x, int z);
+
+    Map<org.bukkit.plugin.Plugin, Collection<Chunk>> getPluginChunkTickets();
+
     default Chunk getChunkAt(Location location) { return getChunkAt(location.getBlockX() >> 4, location.getBlockZ() >> 4); }
 
     default Chunk getChunkAt(Block block) { return getChunkAt(block.getX() >> 4, block.getZ() >> 4); }

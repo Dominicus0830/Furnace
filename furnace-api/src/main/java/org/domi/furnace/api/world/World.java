@@ -719,6 +719,12 @@ public interface World {
     default java.nio.file.Path folder() { throw new UnsupportedOperationException("folder"); }
 
     /**
+     * 이 월드의 레벨 폴더(level.dat 이 있는 곳 — CraftBukkit 의 월드 저장 손잡이 levelDirectory). 기본 세 차원은 주 월드 폴더를 같이 쓰고
+     * (네더 청크는 그 아래 DIM-1), 추가 월드는 그 월드 폴더다. 아무 스레드.
+     */
+    default java.nio.file.Path levelFolder() { throw new UnsupportedOperationException("levelFolder"); }
+
+    /**
      * 이 월드의 모든 엔티티(플레이어 포함) 핸들 스냅숏이다. 아무 스레드. 서버의 엔티티 색인(동시 맵)을 읽을 뿐이라 region 상태를 건드리지 않는다.
      * 핸들로 상태를 읽고 쓰는 것은 여느 때처럼 소유 스레드 규칙을 따른다.
      */

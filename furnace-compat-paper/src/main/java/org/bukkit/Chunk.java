@@ -21,6 +21,13 @@ public interface Chunk {
 
     boolean isLoaded();
 
+    /** Paper: 이 청크에 플러그인 티켓을 건다(World#addPluginChunkTicket). */
+    boolean addPluginChunkTicket(org.bukkit.plugin.Plugin plugin);
+
+    boolean removePluginChunkTicket(org.bukkit.plugin.Plugin plugin);
+
+    java.util.Collection<org.bukkit.plugin.Plugin> getPluginChunkTickets();
+
     /**
      * 청크 안 좌표(x·z 0..15, y 는 월드 최저..최고 높이 — Paper 처럼 최고 높이도 받는다)의 블록. 범위 밖이면 Paper 와 같은 문구의 IllegalArgumentException.
      * 블록 읽기·쓰기는 Block 의 스레드 규칙을 따른다.
