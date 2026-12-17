@@ -1518,13 +1518,13 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         com.google.common.base.Preconditions.checkArgument(entity != null, "Entity cannot be null");
         com.google.common.base.Preconditions.checkArgument(items != null, "items cannot be null");
         if (!handle.isOnline()) return;
-        java.util.List<org.domi.furnace.api.packet.PacketStruct> slots = new java.util.ArrayList<>(items.size());
+        java.util.List<org.domi.furnace.api.packet.clientbound.ClientboundSetEquipmentPacket.Entry> slots = new java.util.ArrayList<>(items.size());
         for (var e : items.entrySet()) {
             com.google.common.base.Preconditions.checkArgument(e.getKey() != null, "Cannot set null EquipmentSlot");
             org.domi.furnace.api.item.ItemStack stack = e.getValue() == null ? org.domi.furnace.api.item.ItemStack.EMPTY : org.domi.furnace.compat.paper.CompatItems.toFurnace(e.getValue());
-            slots.add(org.domi.furnace.api.packet.PacketStruct.of(java.util.Map.of("slot", vanillaSlot(e.getKey()), "item", stack)));
+            slots.add(new org.domi.furnace.api.packet.clientbound.ClientboundSetEquipmentPacket.Entry(org.domi.furnace.api.packet.clientbound.ClientboundSetEquipmentPacket.Slot.valueOf(vanillaSlot(e.getKey())), stack));
         }
-        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.SET_EQUIPMENT, "entity", entity.getEntityId(), "slots", slots);
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetEquipmentPacket(entity.getEntityId(), slots));
     }
 
     @Override
