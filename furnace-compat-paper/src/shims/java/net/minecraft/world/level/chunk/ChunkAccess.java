@@ -27,6 +27,8 @@ class ChunkAccess {
 
     protected final World furnaceWorld;
     private final ChunkPos pos;
+    /** Paper 필드(보호): 같은 칸 좌표 객체 — {@link #getPos} 와 같은 값(Paper 몸통 중 이 필드를 직접 읽는 것이 산다). */
+    protected final ChunkPos chunkPos;
     /** 바닐라 필드: 섹션 배열(0 = 맨 아래). 처음엔 서버 섹션의 보기들. */
     protected final LevelChunkSection[] sections;
     /**
@@ -41,6 +43,7 @@ class ChunkAccess {
     protected ChunkAccess(World furnaceWorld, int chunkX, int chunkZ) {
         this.furnaceWorld = java.util.Objects.requireNonNull(furnaceWorld, "world");
         this.pos = new ChunkPos(chunkX, chunkZ);
+        this.chunkPos = this.pos;
         this.sections = new LevelChunkSection[NmsChunks.bridge().height(furnaceWorld) >> 4];
         int[][] counts = initialCounts(sections.length);
         for (int i = 0; i < sections.length; i++) sections[i] = LevelChunkSection.furnaceView(this, i, counts == null ? null : counts[i]);
@@ -55,6 +58,7 @@ class ChunkAccess {
     protected ChunkAccess(World furnaceWorld, int chunkX, int chunkZ, boolean generating) {
         this.furnaceWorld = java.util.Objects.requireNonNull(furnaceWorld, "world");
         this.pos = new ChunkPos(chunkX, chunkZ);
+        this.chunkPos = this.pos;
         this.sections = new LevelChunkSection[0];
         this.furnaceMirror = null;
     }
