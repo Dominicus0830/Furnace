@@ -27,6 +27,10 @@ class net.minecraft.server.level.FullChunkStatus
 class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
 class net.minecraft.server.level.ServerPlayer
+  server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.playerServer pure
+  camera:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsServerFields.playerCamera read=any
+  chatVisibility:Lnet/minecraft/world/entity/player/ChatVisiblity; => org.domi.furnace.compat.nms.NmsServerFields.playerChatVisibility read=any
+  language:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
 class net.minecraft.server.level.ServerPlayerGameMode
   level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.gameModeLevel read=any
 class net.minecraft.server.level.TicketType

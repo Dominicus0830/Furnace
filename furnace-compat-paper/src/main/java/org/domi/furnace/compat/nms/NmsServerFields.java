@@ -4,6 +4,7 @@ import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 
@@ -90,5 +91,32 @@ public final class NmsServerFields {
         var sender = self.getBukkitSender();
         if (sender instanceof org.bukkit.command.ConsoleCommandSender && self.getEntity() == null) return net.minecraft.network.chat.Component.literal("Server");
         throw new UnsupportedNmsCall("CommandSourceStack.displayName", "the display name of a " + sender.getClass().getSimpleName() + " source is not linked here (only the console)");
+    }
+
+    /** {@code ServerPlayer.server}. */
+    public static MinecraftServer playerServer(ServerPlayer self) { return MinecraftServer.getServer(); }
+
+    /**
+     * {@code ServerPlayer.camera}: 관전 중이면 보는 엔티티, 아니면 자기 자신(바닐라·Paper 처럼 늘 값이 있다).
+     * 월드 밖 플레이어(바닐라 생성자로 만든 것)는 관전할 수 없으니 자기 자신이다.
+     */
+    public static net.minecraft.world.entity.Entity playerCamera(ServerPlayer self) {
+        if (self.furnaceDetached()) return self;
+        var target = self.getBukkitEntity().furnaceHandle().spectatorTarget();
+        if (target == null) return self;
+        return ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(target)).getHandle();
+    }
+
+    /** {@code ServerPlayer.chatVisibility}: 클라이언트가 보낸 채팅 설정(월드 밖 플레이어는 바닐라 기본 FULL). */
+    public static net.minecraft.world.entity.player.ChatVisiblity playerChatVisibility(ServerPlayer self) {
+        if (self.furnaceDetached()) return net.minecraft.world.entity.player.ChatVisiblity.FULL;
+        return net.minecraft.world.entity.player.ChatVisiblity.valueOf(self.getBukkitEntity().furnaceHandle().chatVisibility());
+    }
+
+    /** {@code ServerPlayer.language}: 클라이언트 언어(소문자, 모르면 바닐라 기본 en_us — {@code Player#getLocale} 과 같은 값). */
+    public static String playerLanguage(ServerPlayer self) {
+        if (self.furnaceDetached()) return "en_us";
+        var locale = self.getBukkitEntity().furnaceHandle().locale();
+        return locale == null ? "en_us" : locale.toString().toLowerCase(java.util.Locale.ROOT);
     }
 }
