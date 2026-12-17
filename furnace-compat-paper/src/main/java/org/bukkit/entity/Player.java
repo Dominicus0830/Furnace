@@ -191,6 +191,12 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 다른 서버에서 전송(transfer)으로 들어왔는가. */
     boolean isTransferred();
 
+    /** Paper: 경험치 구슬 줍기 쿨다운 틱. */
+    int getExpCooldown();
+
+    /** Paper: 쿨다운을 바꾼다(PlayerExpCooldownChangeEvent PLUGIN 이 불려 값을 바꿀 수 있다). */
+    void setExpCooldown(int ticks);
+
     /** Paper: 클라이언트에 저장된 쿠키를 읽는다(구성·플레이 단계). 없으면 null 로 완료. */
     java.util.concurrent.CompletableFuture<byte[]> retrieveCookie(org.bukkit.NamespacedKey key);
 
