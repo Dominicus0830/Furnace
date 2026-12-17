@@ -47,6 +47,7 @@ import org.domi.furnace.api.packet.clientbound.ClientboundSetDisplayObjectivePac
 import org.domi.furnace.api.packet.clientbound.ClientboundSetObjectivePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetPlayerTeamPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundBossEventPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundLevelParticlesPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundBlockDestructionPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundEntityEventPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundGameEventPacket;
@@ -139,7 +140,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> KEEP_ALIVE = generic("keep_alive");
         public static final PacketType<GenericPacket> LEVEL_CHUNK_WITH_LIGHT = generic("level_chunk_with_light");
         public static final PacketType<ClientboundLevelEventPacket> LEVEL_EVENT = fields("level_event", ClientboundLevelEventPacket.class, ClientboundLevelEventPacket::of);
-        public static final PacketType<GenericPacket> LEVEL_PARTICLES = generic("level_particles");
+        public static final PacketType<ClientboundLevelParticlesPacket> LEVEL_PARTICLES = fields("level_particles", ClientboundLevelParticlesPacket.class, ClientboundLevelParticlesPacket::of);
         public static final PacketType<GenericPacket> LIGHT_UPDATE = generic("light_update");
         public static final PacketType<GenericPacket> LOGIN = generic("login");
         public static final PacketType<GenericPacket> MAP_ITEM_DATA = generic("map_item_data");

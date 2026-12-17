@@ -65,11 +65,11 @@ class GenericPacketApiTest {
         @SuppressWarnings({"unchecked", "rawtypes"})
         PacketType<GenericPacket> typed = (PacketType) PacketTypes.Clientbound.SET_TITLE_TEXT;
         assertThrows(IllegalArgumentException.class, () -> GenericPacket.of(typed), "타입 레코드 종류: " + ClientboundSetTitleTextPacket.class);
-        var u = GenericPacket.unreadable(PacketTypes.Clientbound.LEVEL_PARTICLES);
+        var u = GenericPacket.unreadable(PacketTypes.Clientbound.MERCHANT_OFFERS);
         assertFalse(u.readable());
         assertThrows(IllegalStateException.class, u::names);
         assertThrows(IllegalStateException.class, () -> u.with("x", 1));
-        assertNotEquals(u, GenericPacket.of(PacketTypes.Clientbound.LEVEL_PARTICLES));
+        assertNotEquals(u, GenericPacket.of(PacketTypes.Clientbound.MERCHANT_OFFERS));
         assertThrows(IllegalArgumentException.class, () -> PacketField.of("x", Object.class));
     }
 }
