@@ -199,6 +199,65 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public Chunk getChunkAt(int x, int z) { return scratchLevel != null ? new CraftChunk(this, x, z) : new CraftChunk(handle.dimension(), x, z); }
 
+    /** Paper 플러그인 티켓은 반경 2(수준 31) PLUGIN_TICKET, 값=플러그인. */
+    private static final int PLUGIN_TICKET_LEVEL = 31;
+
+    private static org.domi.furnace.api.plugin.FurnacePlugin ownerOf(org.bukkit.plugin.Plugin plugin) {
+        return org.domi.furnace.compat.paper.PluginLoaders.of(plugin.getClass().getClassLoader());
+    }
+
+    /** Paper CraftWorld#warnUnsafeChunk: 월드 끝(±1875000 청크) 밖이면 그 호출 플러그인의 로거로 경고(디버그 스택 덤프는 서버에 디버그 모드가 없어 생략). */
+    private static void warnUnsafeChunk(String what, int x, int z) {
+        if (x > 1875000 || z > 1875000 || x < -1875000 || z < -1875000) {
+            var caller = org.domi.furnace.compat.nms.NmsTickets.callerAdapter();
+            if (caller != null) caller.logger().warning("Plugin is %s at (%s, %s), this might cause issues.".formatted(what, x, z));
+        }
+    }
+
+    @Override
+    public boolean addPluginChunkTicket(int x, int z, org.bukkit.plugin.Plugin plugin) {
+        warnUnsafeChunk("adding a faraway chunk ticket", x, z);
+        com.google.common.base.Preconditions.checkArgument(plugin != null, "null plugin");
+        com.google.common.base.Preconditions.checkArgument(plugin.isEnabled(), "plugin is not enabled");
+        boolean added = org.domi.furnace.compat.nms.NmsTickets.addFor(getHandle(), net.minecraft.server.level.TicketType.PLUGIN_TICKET,
+                new net.minecraft.world.level.ChunkPos(x, z), PLUGIN_TICKET_LEVEL, plugin, ownerOf(plugin));
+        if (added) {
+            getChunkAt(x, z);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean removePluginChunkTicket(int x, int z, org.bukkit.plugin.Plugin plugin) {
+        com.google.common.base.Preconditions.checkNotNull(plugin, "null plugin");
+        return org.domi.furnace.compat.nms.NmsTickets.removeFor(getHandle(), net.minecraft.server.level.TicketType.PLUGIN_TICKET,
+                new net.minecraft.world.level.ChunkPos(x, z), PLUGIN_TICKET_LEVEL, plugin);
+    }
+
+    @Override
+    public void removePluginChunkTickets(org.bukkit.plugin.Plugin plugin) {
+        com.google.common.base.Preconditions.checkNotNull(plugin, "null plugin");
+        org.domi.furnace.compat.nms.NmsTickets.removeAllFor(getHandle(), net.minecraft.server.level.TicketType.PLUGIN_TICKET, PLUGIN_TICKET_LEVEL, plugin);
+    }
+
+    @Override
+    public java.util.Collection<org.bukkit.plugin.Plugin> getPluginChunkTickets(int x, int z) {
+        return java.util.List.copyOf(org.domi.furnace.compat.nms.NmsTickets.valuesAt(getHandle(), net.minecraft.server.level.TicketType.PLUGIN_TICKET,
+                new net.minecraft.world.level.ChunkPos(x, z)));
+    }
+
+    @Override
+    public java.util.Map<org.bukkit.plugin.Plugin, java.util.Collection<Chunk>> getPluginChunkTickets() {
+        java.util.Map<org.bukkit.plugin.Plugin, java.util.Collection<Chunk>> out = new java.util.HashMap<>();
+        for (var e : org.domi.furnace.compat.nms.NmsTickets.valuesIn(getHandle(), net.minecraft.server.level.TicketType.PLUGIN_TICKET).entrySet()) {
+            java.util.List<Chunk> chunks = new java.util.ArrayList<>();
+            for (net.minecraft.world.level.ChunkPos pos : e.getValue()) chunks.add(getChunkAt(pos.x, pos.z));
+            out.put(e.getKey(), java.util.List.copyOf(chunks));
+        }
+        return java.util.Map.copyOf(out);
+    }
+
     @Override
     public org.bukkit.entity.Entity spawnEntity(org.bukkit.Location loc, org.bukkit.entity.EntityType type) {
         if (type == null || type == org.bukkit.entity.EntityType.UNKNOWN) throw new IllegalArgumentException("Cannot spawn an entity of type " + type);

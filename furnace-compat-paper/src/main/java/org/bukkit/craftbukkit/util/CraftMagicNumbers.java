@@ -27,6 +27,9 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     private static Furnace f() { return Compat.furnace(); }
 
+    /** Paper: api-version 이 없는 플러그인이 옛 플러그인. */
+    public static boolean isLegacy(org.bukkit.plugin.PluginDescriptionFile pdf) { return pdf.getAPIVersion() == null; }
+
     @Override
     public org.bukkit.damage.DamageSource.Builder createDamageSourceBuilder(org.bukkit.damage.DamageType damageType) {
         return new org.bukkit.craftbukkit.damage.CraftDamageSourceBuilder(damageType);

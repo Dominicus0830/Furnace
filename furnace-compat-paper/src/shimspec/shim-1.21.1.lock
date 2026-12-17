@@ -20,6 +20,25 @@ M	co/aikar/timings/TimingHandler	startTiming	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	startTimingIfSync	()Lco/aikar/timings/Timing;	1	-
 M	co/aikar/timings/TimingHandler	stopTiming	()V	1	-
 M	co/aikar/timings/TimingHandler	stopTimingIfSync	()V	1	-
+C	net/minecraft/CrashReportCategory	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/CrashReportCategory
+M	net/minecraft/CrashReportCategory	<init>	(Ljava/lang/String;)V	1	-
+M	net/minecraft/CrashReportCategory	fillInStackTrace	(I)I	1	-
+M	net/minecraft/CrashReportCategory	getDetails	(Ljava/lang/StringBuilder;)V	1	-
+M	net/minecraft/CrashReportCategory	getStacktrace	()[Ljava/lang/StackTraceElement;	1	-
+M	net/minecraft/CrashReportCategory	setDetail	(Ljava/lang/String;Ljava/lang/Object;)Lnet/minecraft/CrashReportCategory;	1	-
+M	net/minecraft/CrashReportCategory	validateStackTrace	(Ljava/lang/StackTraceElement;Ljava/lang/StackTraceElement;)Z	1	-
+C	net/minecraft/ReportType	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/ReportType
+R	net/minecraft/ReportType	header	Ljava/lang/String;	-
+R	net/minecraft/ReportType	nuggets	Ljava/util/List;	Ljava/util/List<Ljava/lang/String;>;
+F	net/minecraft/ReportType	CRASH	Lnet/minecraft/ReportType;	25	-
+M	net/minecraft/ReportType	appendHeader	(Ljava/lang/StringBuilder;Ljava/util/List;)V	1	(Ljava/lang/StringBuilder;Ljava/util/List<Ljava/lang/String;>;)V
+C	net/minecraft/SystemReport	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/SystemReport
+M	net/minecraft/SystemReport	<init>	()V	1	-
+M	net/minecraft/SystemReport	appendToCrashReportString	(Ljava/lang/StringBuilder;)V	1	-
+M	net/minecraft/SystemReport	setDetail	(Ljava/lang/String;Ljava/util/function/Supplier;)V	1	(Ljava/lang/String;Ljava/util/function/Supplier<Ljava/lang/String;>;)V
 C	net/minecraft/advancements/Advancement	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/advancements/Advancement	parent	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/resources/ResourceLocation;>;
 R	net/minecraft/advancements/Advancement	display	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/advancements/DisplayInfo;>;
@@ -273,6 +292,9 @@ C	net/minecraft/server/MinecraftServer	1057	net/minecraft/util/thread/ReentrantB
 F	net/minecraft/server/MinecraftServer	console	Lorg/bukkit/command/ConsoleCommandSender;	1	-
 F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
 F	net/minecraft/server/MinecraftServer	isSaving	Z	66	-
+F	net/minecraft/server/MinecraftServer	onlineMode	Z	2	-
+F	net/minecraft/server/MinecraftServer	port	I	2	-
+F	net/minecraft/server/MinecraftServer	singleplayerProfile	Lcom/mojang/authlib/GameProfile;	2	-
 F	net/minecraft/server/MinecraftServer	ticksUntilAutosave	I	2	-
 C	net/minecraft/server/ReloadableServerRegistries	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/ReloadableServerRegistries
@@ -349,6 +371,14 @@ C	net/minecraft/server/level/GenerationChunkHolder	1057	java/lang/Object	-	-	-	p
 C	net/minecraft/server/level/ServerChunkCache	33	net/minecraft/world/level/chunk/ChunkSource	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ServerLevel	33	net/minecraft/world/level/Level	net/minecraft/world/level/WorldGenLevel	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ServerPlayer	33	net/minecraft/world/entity/player/Player	-	-	-	paper-server-1.21.1
+F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Entity;	2	-
+F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
+F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
+F	net/minecraft/server/level/ServerPlayer	language	Ljava/lang/String;	1	-
+F	net/minecraft/server/level/ServerPlayer	recipeBook	Lnet/minecraft/stats/ServerRecipeBook;	18	-
+F	net/minecraft/server/level/ServerPlayer	server	Lnet/minecraft/server/MinecraftServer;	17	-
+F	net/minecraft/server/level/ServerPlayer	stats	Lnet/minecraft/stats/ServerStatsCounter;	18	-
+F	net/minecraft/server/level/ServerPlayer	textFilter	Lnet/minecraft/server/network/TextFilter;	18	-
 C	net/minecraft/server/level/ServerPlayerGameMode	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ServerPlayerGameMode	level	Lnet/minecraft/server/level/ServerLevel;	1	-
 C	net/minecraft/server/level/ThreadedLevelLightEngine	33	net/minecraft/world/level/lighting/LevelLightEngine	java/lang/AutoCloseable	-	-	paper-server-1.21.1
@@ -359,6 +389,10 @@ F	net/minecraft/server/network/ServerCommonPacketListenerImpl	server	Lnet/minecr
 C	net/minecraft/server/network/ServerConnectionListener	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/ServerGamePacketListenerImpl	33	net/minecraft/server/network/ServerCommonPacketListenerImpl	net/minecraft/network/protocol/game/ServerGamePacketListener,net/minecraft/server/network/ServerPlayerConnection,net/minecraft/network/TickablePacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/ServerPlayerConnection	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/network/TextFilter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/network/TextFilter
+M	net/minecraft/server/network/TextFilter	join	()V	1025	-
+M	net/minecraft/server/network/TextFilter	leave	()V	1025	-
 C	net/minecraft/server/packs/PackLocationInfo	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/server/packs/PackLocationInfo	id	Ljava/lang/String;	-
 R	net/minecraft/server/packs/PackLocationInfo	title	Lnet/minecraft/network/chat/Component;	-
@@ -387,6 +421,12 @@ F	net/minecraft/server/packs/repository/PackCompatibility	TOO_OLD	Lnet/minecraft
 C	net/minecraft/server/packs/repository/PackSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/packs/repository/RepositorySource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/server/packs/repository/RepositorySource	Ljava/lang/FunctionalInterface;
+C	net/minecraft/server/packs/resources/PreparableReloadListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/resources/PreparableReloadListener
+C	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	1057	net/minecraft/server/packs/resources/SimplePreparableReloadListener	-	Lnet/minecraft/server/packs/resources/SimplePreparableReloadListener<Ljava/util/Map<Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonElement;>;>;	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener
+C	net/minecraft/server/packs/resources/SimplePreparableReloadListener	1057	java/lang/Object	net/minecraft/server/packs/resources/PreparableReloadListener	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/server/packs/resources/PreparableReloadListener;	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/resources/SimplePreparableReloadListener
 C	net/minecraft/server/players/IpBanList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/players/IpBanList
 C	net/minecraft/server/players/PlayerList	1057	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -409,8 +449,19 @@ Q	net/minecraft/server/players/UserWhiteList
 C	net/minecraft/server/rcon/RconConsoleSource	33	java/lang/Object	net/minecraft/commands/CommandSource	-	-	paper-server-1.21.1
 Q	net/minecraft/server/rcon/RconConsoleSource
 M	net/minecraft/server/rcon/RconConsoleSource	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V	1	-
+C	net/minecraft/stats/RecipeBook	33	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/stats/RecipeBook	bookSettings	Lnet/minecraft/stats/RecipeBookSettings;	18	-
+F	net/minecraft/stats/RecipeBook	highlight	Ljava/util/Set;	20	Ljava/util/Set<Lnet/minecraft/resources/ResourceLocation;>;
+F	net/minecraft/stats/RecipeBook	known	Ljava/util/Set;	17	Ljava/util/Set<Lnet/minecraft/resources/ResourceLocation;>;
 C	net/minecraft/stats/RecipeBookSettings	49	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/stats/RecipeBookSettings
+M	net/minecraft/stats/RecipeBookSettings	<init>	()V	1	-
+M	net/minecraft/stats/RecipeBookSettings	isFiltering	(Lnet/minecraft/world/inventory/RecipeBookType;)Z	1	-
+M	net/minecraft/stats/RecipeBookSettings	isOpen	(Lnet/minecraft/world/inventory/RecipeBookType;)Z	1	-
+M	net/minecraft/stats/RecipeBookSettings	setFiltering	(Lnet/minecraft/world/inventory/RecipeBookType;Z)V	1	-
+M	net/minecraft/stats/RecipeBookSettings	setOpen	(Lnet/minecraft/world/inventory/RecipeBookType;Z)V	1	-
+C	net/minecraft/stats/ServerRecipeBook	33	net/minecraft/stats/RecipeBook	-	-	-	paper-server-1.21.1
+C	net/minecraft/stats/ServerStatsCounter	33	net/minecraft/stats/StatsCounter	-	-	-	paper-server-1.21.1
 C	net/minecraft/stats/Stat	33	net/minecraft/world/scores/criteria/ObjectiveCriteria	-	<T:Ljava/lang/Object;>Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;	-	paper-server-1.21.1
 C	net/minecraft/stats/StatFormatter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/stats/StatFormatter
@@ -419,6 +470,7 @@ C	net/minecraft/stats/StatType	33	java/lang/Object	java/lang/Iterable	<T:Ljava/l
 Q	net/minecraft/stats/StatType
 M	net/minecraft/stats/StatType	getRegistry	()Lnet/minecraft/core/Registry;	1	()Lnet/minecraft/core/Registry<TT;>;
 M	net/minecraft/stats/StatType	iterator	()Ljava/util/Iterator;	1	()Ljava/util/Iterator<Lnet/minecraft/stats/Stat<TT;>;>;
+C	net/minecraft/stats/StatsCounter	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/tags/TagKey	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
 R	net/minecraft/tags/TagKey	registry	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<TT;>;>;
 R	net/minecraft/tags/TagKey	location	Lnet/minecraft/resources/ResourceLocation;	-
@@ -2548,6 +2600,8 @@ R	net/minecraft/world/item/crafting/RecipeHolder	id	Lnet/minecraft/resources/Res
 R	net/minecraft/world/item/crafting/RecipeHolder	value	Lnet/minecraft/world/item/crafting/Recipe;	TT;
 X	net/minecraft/world/item/crafting/RecipeHolder	equals,hashCode,toString
 C	net/minecraft/world/item/crafting/RecipeInput	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/crafting/RecipeManager	33	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/RecipeManager
 C	net/minecraft/world/item/trading/Merchant	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/trading/MerchantOffers	33	java/util/ArrayList	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/BlockAndTintGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.21.1
@@ -3709,6 +3763,11 @@ C	net/minecraft/world/level/storage/DataVersion	33	java/lang/Object	-	-	-	paper-
 C	net/minecraft/world/level/storage/LevelData	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/LevelResource	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/LevelStorageSource	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory
+R	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	path	Ljava/nio/file/Path;	-
+M	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	<init>	(Ljava/nio/file/Path;)V	1	-
+M	net/minecraft/world/level/storage/LevelStorageSource$LevelDirectory	iconFile	()Ljava/nio/file/Path;	1	-
 C	net/minecraft/world/level/storage/PrimaryLevelData	33	java/lang/Object	net/minecraft/world/level/storage/ServerLevelData,net/minecraft/world/level/storage/WorldData	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/ServerLevelData	1537	java/lang/Object	net/minecraft/world/level/storage/WritableLevelData	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/WorldData	1537	java/lang/Object	-	-	-	paper-server-1.21.1

@@ -70,6 +70,10 @@ class net.minecraft.world.level.storage.DataVersion
 class net.minecraft.world.level.storage.LevelData
 class net.minecraft.world.level.storage.LevelResource
 class net.minecraft.world.level.storage.LevelStorageSource
+# 월드 저장 손잡이의 레벨 폴더(Paper 몸통이 경로를 푼다)
+ref net.minecraft.world.level.storage.LevelStorageSource$LevelDirectory
+  <init>
+  iconFile
 class net.minecraft.world.level.storage.PrimaryLevelData
 class net.minecraft.world.level.storage.ServerLevelData
 class net.minecraft.world.level.storage.WorldData

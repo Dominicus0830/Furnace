@@ -41,6 +41,17 @@ class ServerPlayer {
         furnaceRefreshMenus();   // 바닐라처럼 inventoryMenu·containerMenu 가 처음부터 있다(제 칸의 인벤토리 창)
     }
 
+    /**
+     * 바닐라·Paper {@code updateOptionsNoEvents}: 클라이언트 설정(언어·시야·채팅·스킨 부위·주 손·필터·목록 공개)을 서버 플레이어에 적용한다.
+     * 서버가 상태를 가지므로 서버 쪽 한 호출로 넘기고 기다린다. 서버에 붙지 않은 플레이어는 들 상태가 없어 할 일이 없다.
+     */
+    public void updateOptionsNoEvents(ClientInformation info) {
+        if (furnaceDetached) return;
+        getBukkitEntity().furnaceHandle().applyClientInformation(info.language(), info.viewDistance(), info.chatVisibility().ordinal(),
+                info.chatColors(), info.modelCustomisation(), info.mainHand() == net.minecraft.world.entity.HumanoidArm.LEFT ? 0 : 1,
+                info.textFilteringEnabled(), info.allowsListing());
+    }
+
     private static CraftPlayer detachedCraftPlayer(ServerLevel level, com.mojang.authlib.GameProfile profile) {
         java.util.Objects.requireNonNull(level, "level");
         java.util.Objects.requireNonNull(profile, "profile");
