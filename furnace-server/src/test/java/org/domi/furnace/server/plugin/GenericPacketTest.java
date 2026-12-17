@@ -147,11 +147,9 @@ class GenericPacketTest {
     void simpleKindsWriteVanillaBytes() {
         assertArrayEquals(bytes(0xAC, 0x02), body(GenericPacket.of(Clientbound.SET_CAMERA).with("camera_id", 300)));
         // horse_screen_open: u8 containerId, varint 열 수, i32 엔티티(바닐라 vw.k·vw.c·vw.p)
-        assertArrayEquals(bytes(0xFF, 0x05, 0, 0, 0x01, 0x00), body(GenericPacket.of(Clientbound.HORSE_SCREEN_OPEN)
-                .with("container_id", 255).with("inventory_columns", 5).with("entity_id", 256)));
+        assertArrayEquals(bytes(0xFF, 0x05, 0, 0, 0x01, 0x00), body(new org.domi.furnace.api.packet.clientbound.ClientboundHorseScreenOpenPacket(255, 5, 256)));
         // container_set_data: u8, i16, i16
-        assertArrayEquals(bytes(0x02, 0xFF, 0xFF, 0x00, 0x07), body(GenericPacket.of(Clientbound.CONTAINER_SET_DATA)
-                .with("container_id", 2).with("id", -1).with("value", 7)));
+        assertArrayEquals(bytes(0x02, 0xFF, 0xFF, 0x00, 0x07), body(new org.domi.furnace.api.packet.clientbound.ClientboundContainerSetDataPacket(2, -1, 7)));
         assertEquals(GenericPacket.of(Clientbound.SET_CAMERA).with("camera_id", 300), decode(Clientbound.SET_CAMERA, bytes(0xAC, 0x02)));
     }
 
