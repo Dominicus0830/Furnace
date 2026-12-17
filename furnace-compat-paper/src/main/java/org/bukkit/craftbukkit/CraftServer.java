@@ -31,6 +31,9 @@ public final class CraftServer implements Server {
 
     public static final CraftServer INSTANCE = new CraftServer();
 
+    /** Paper: 바닐라 명령 권한(minecraft.command.*) 검사를 건너뛸지(기본 거짓). 바닐라 몸통 복사가 읽는다. */
+    public boolean ignoreVanillaPermissions = false;
+
     private static final Logger LOG = Logger.getLogger("Minecraft");
 
     /**
