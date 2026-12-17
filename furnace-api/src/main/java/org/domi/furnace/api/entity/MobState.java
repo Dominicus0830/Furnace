@@ -885,4 +885,8 @@ public interface MobState extends LivingEntityState {
     default boolean mushroomCowBrown() { throw new UnsupportedOperationException("mushroomCowBrown"); }
 
     default void setMushroomCowBrown(boolean value) { throw new UnsupportedOperationException("setMushroomCowBrown"); }
+
+    default java.util.List<java.util.Map.Entry<String, Integer>> mushroomCowStew() { throw new UnsupportedOperationException("mushroomCowStew"); }
+
+    default void setMushroomCowStew(java.util.List<java.util.Map.Entry<String, Integer>> value) { throw new UnsupportedOperationException("setMushroomCowStew"); }
 }
