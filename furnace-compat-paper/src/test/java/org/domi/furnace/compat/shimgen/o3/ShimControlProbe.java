@@ -133,6 +133,40 @@ public final class ShimControlProbe {
                 check(out, "inWorld in world", true, FieldRedirects.get$Entity$inWorld(chicken));
                 check(out, "valid not added", false, FieldRedirects.get$Entity$valid(fresh));
 
+                // Entity.dimensions: 종류 기본 크기는 같은 객체, 아기(월드 밖 load)는 줄어든 크기, 같은 크기만 쓴다
+                var dimTypeDims = FieldRedirects.get$Entity$dimensions(chicken);
+                check(out, "dimensions width", chicken.getBbWidth(), dimTypeDims.width());
+                check(out, "dimensions height", chicken.getBbHeight(), dimTypeDims.height());
+                check(out, "dimensions eye", chicken.getEyeHeight(), dimTypeDims.eyeHeight());
+                FieldRedirects.set$Entity$dimensions(chicken, dimTypeDims);
+                try {
+                    FieldRedirects.set$Entity$dimensions(chicken, net.minecraft.world.entity.EntityDimensions.fixed(9.0F, 9.0F));
+                    out.add("dimensions write of another size must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 크기는 서버가 정한다
+                }
+                var babyTag = new net.minecraft.nbt.CompoundTag();
+                babyTag.putInt("Age", -24000);
+                var babyChicken = EntityType.CHICKEN.create(level);
+                babyChicken.load(babyTag);
+                var babyDims = FieldRedirects.get$Entity$dimensions(babyChicken);
+                check(out, "baby dimensions width", babyChicken.getBbWidth(), babyDims.width());
+                check(out, "baby dimensions height", babyChicken.getBbHeight(), babyDims.height());
+                check(out, "baby dimensions eye", babyChicken.getEyeHeight(), babyDims.eyeHeight());
+                check(out, "baby is smaller", true, babyDims.height() < dimTypeDims.height());
+
+                // Entity.mainSupportingBlockPos: 서버 지지 블록(없으면 비어 있고, 다른 값 쓰기는 거절)
+                var supOpt = FieldRedirects.get$Entity$mainSupportingBlockPos(chicken);
+                var supSrv = s.supportingBlockPos();
+                check(out, "supporting block", supSrv == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(supSrv.x(), supSrv.y(), supSrv.z())), supOpt);
+                FieldRedirects.set$Entity$mainSupportingBlockPos(chicken, supOpt);
+                try {
+                    FieldRedirects.set$Entity$mainSupportingBlockPos(chicken, java.util.Optional.of(new net.minecraft.core.BlockPos(1, 2, 3)));
+                    out.add("supporting block write of another cell must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 서버가 정한다
+                }
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());

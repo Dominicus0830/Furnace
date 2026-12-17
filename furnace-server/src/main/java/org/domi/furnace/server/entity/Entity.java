@@ -1442,6 +1442,9 @@ public abstract non-sealed class Entity implements Rider {
         return new double[] {axis == 0 ? m : 0.0, axis == 1 ? m : 0.0, axis == 2 ? m : 0.0};
     }
 
+    /** mainSupportingBlockPos(없으면 null). */
+    public Pos supportingBlockPos() { return supportingBlock; }
+
     /** isSupportedBy: mainSupportingBlockPos 가 그 칸인가. */
     public boolean isSupportedBy(Pos pos) { return supportingBlock != null && supportingBlock.equals(pos); }
 

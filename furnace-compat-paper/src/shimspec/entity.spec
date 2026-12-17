@@ -14,6 +14,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   # <<< 엔티티 데이터 칸 상수
   valid => org.domi.furnace.compat.nms.NmsEntityFields.valid read=any write
   inWorld => org.domi.furnace.compat.nms.NmsEntityFields.inWorld read=any write
+  dimensions => org.domi.furnace.compat.nms.NmsEntityFields.dimensions read=owner write
+  mainSupportingBlockPos => org.domi.furnace.compat.nms.NmsEntityFields.mainSupportingBlockPos read=owner write
   yo:D => server read=owner write
   zo:D => server read=owner write
   lastCrystalSoundPlayTick:I => server read=owner write

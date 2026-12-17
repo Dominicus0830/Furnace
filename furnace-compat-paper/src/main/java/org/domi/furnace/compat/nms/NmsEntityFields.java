@@ -115,6 +115,44 @@ public final class NmsEntityFields {
         if (value != self.furnaceInWorld()) throw new UnsupportedNmsCall("Entity#inWorld", "inWorld follows the entity being in a world and cannot be assigned");
     }
 
+    /**
+     * 바닐라 {@code Entity.dimensions}: 지금 몸 크기. 종류 기본 크기와 같으면 그 객체(붙는 점 포함), 아기처럼 비율만 다르면 바닐라 getDimensions 처럼
+     * 종류 크기의 scale, 그 밖(자세별 크기)은 바닐라 POSES 표처럼 눈높이만 붙인 새 크기(붙는 점은 기본값).
+     * 차이: 바닐라는 refreshDimensions 가 정한 같은 객체를 쥐지만 여기서는 읽을 때마다 서버 값으로 맞춰 만든다.
+     */
+    public static net.minecraft.world.entity.EntityDimensions dimensions(net.minecraft.world.entity.Entity self) {
+        float[] d = self.furnaceDimsField();
+        net.minecraft.world.entity.EntityDimensions base = NmsEntityTypeFields.dimensions(self.getType());
+        if (d[0] == base.width() && d[1] == base.height() && d[2] == base.eyeHeight()) return base;
+        if (base.width() > 0.0F && base.height() > 0.0F) {
+            net.minecraft.world.entity.EntityDimensions s = base.scale(d[0] / base.width(), d[1] / base.height());
+            if (s.width() == d[0] && s.height() == d[1] && s.eyeHeight() == d[2]) return s;
+        }
+        net.minecraft.world.entity.EntityDimensions n = base.fixed()
+                ? net.minecraft.world.entity.EntityDimensions.fixed(d[0], d[1])
+                : net.minecraft.world.entity.EntityDimensions.scalable(d[0], d[1]);
+        return n.withEyeHeight(d[2]);
+    }
+
+    /** {@code dimensions} 쓰기: 몸 크기는 서버가 정하는 값이라 지금 값과 같은 크기만 받는다(다른 값은 UnsupportedNmsCall — 크기는 자세·크기 칸으로). */
+    public static void dimensions(net.minecraft.world.entity.Entity self, net.minecraft.world.entity.EntityDimensions value) {
+        float[] d = self.furnaceDimsField();
+        if (value != null && value.width() == d[0] && value.height() == d[1] && value.eyeHeight() == d[2]) return;
+        throw new UnsupportedNmsCall("Entity#dimensions", "the body size follows the server entity and cannot be assigned - change pose or size instead");
+    }
+
+    /** 바닐라 {@code Entity.mainSupportingBlockPos}: 발이 얹힌 블록 칸(없으면 비어 있음). 서버 이동 계산의 값이다. */
+    public static java.util.Optional<net.minecraft.core.BlockPos> mainSupportingBlockPos(net.minecraft.world.entity.Entity self) {
+        int[] p = (int[]) self.furnaceField("Entity#mainSupportingBlockPos", EntityField.SUPPORTING_BLOCK);
+        return p == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(p[0], p[1], p[2]));
+    }
+
+    /** {@code mainSupportingBlockPos} 쓰기: 서버 이동 계산이 정하는 값이라 같은 값만 받는다(다른 값은 UnsupportedNmsCall). */
+    public static void mainSupportingBlockPos(net.minecraft.world.entity.Entity self, java.util.Optional<net.minecraft.core.BlockPos> value) {
+        if (value != null && value.equals(mainSupportingBlockPos(self))) return;
+        throw new UnsupportedNmsCall("Entity#mainSupportingBlockPos", "the supporting block follows the server movement and cannot be assigned");
+    }
+
     /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
     public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
 

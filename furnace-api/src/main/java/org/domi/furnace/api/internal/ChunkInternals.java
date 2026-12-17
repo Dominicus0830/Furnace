@@ -1621,7 +1621,9 @@ public interface ChunkInternals {
         /** {@code Entity.hurtMarked}: 다음 추적 때 속도를 한 번 보낸다. */
         HURT_MARKED(Boolean.class),
         /** {@code Entity.getDeltaMovement()}·{@code setDeltaMovement(x, y, z)}: {@code double[] {x, y, z}}. */
-        DELTA_MOVEMENT(double[].class);
+        DELTA_MOVEMENT(double[].class),
+        /** {@code Entity.mainSupportingBlockPos}: {@code int[] {x, y, z}} 또는 null(읽기 전용 — 지지 블록은 서버 이동 계산이 정한다). */
+        SUPPORTING_BLOCK(int[].class);
 
         private final Class<?> type;
 
