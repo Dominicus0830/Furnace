@@ -168,6 +168,15 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** Paper applyMending: 경험치로 손상된 수선 장비를 고치고(PlayerItemMendEvent) 남은 경험치를 돌려준다. 소유 스레드로 넘겨 기다린다. */
     default CompletableFuture<Integer> applyMending(int amount) { return CompletableFuture.failedFuture(new UnsupportedOperationException("applyMending")); }
 
+    /** Paper saveData: 지금 상태를 플레이어 파일(world/playerdata/UUID.dat)에 쓴다(통계·발전 과제는 아니다). 파일을 다 쓰면 완료. */
+    default CompletableFuture<Void> saveData() { return CompletableFuture.failedFuture(new UnsupportedOperationException("saveData")); }
+
+    /**
+     * Paper loadData: 플레이어 파일을 다시 읽어 지금 플레이어에 입힌다(위치·인벤토리·체력·경험치·효과 등, 게임 모드·월드는 그대로).
+     * 파일이 없으면 아무것도 하지 않고 false. 앞서 부른 saveData 가 쓴 파일을 읽는다.
+     */
+    default CompletableFuture<Boolean> loadData() { return CompletableFuture.failedFuture(new UnsupportedOperationException("loadData")); }
+
     /** 바닐라 giveExperienceLevels(0 미만이면 0·진행도·총합 0). */
     default void giveExperienceLevels(int levels) { throw new UnsupportedOperationException("giveExperienceLevels"); }
 

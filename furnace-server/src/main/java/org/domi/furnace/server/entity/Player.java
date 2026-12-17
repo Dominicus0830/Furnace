@@ -186,6 +186,16 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 이 플레이어의 연결 스레드에서 실행한다. 어느 스레드에서든. */
         default void execute(Runnable task) { task.run(); }
 
+        /** Paper saveData: 지금 상태를 플레이어 파일(&lt;uuid&gt;.dat)에 쓴다(통계·발전 과제는 아니다). 다 쓰면 written 완료. 어느 스레드에서든. */
+        default void saveData(java.util.concurrent.CompletableFuture<Void> written) {
+            written.completeExceptionally(new IllegalStateException("not connected"));
+        }
+
+        /** Paper loadData 의 읽기: 플레이어 파일을 저장과 같은 순서로 읽는다(없으면 null). 어느 스레드에서든. */
+        default void readData(java.util.concurrent.CompletableFuture<PlayerData.Snapshot> read) {
+            read.completeExceptionally(new IllegalStateException("not connected"));
+        }
+
         /** ServerPlayer.openMenu(엔티티 용기 — 상자 배·상자/깔때기 수레): 그 엔티티가 있는 region 스레드에서 부른다. */
         default void openEntityContainer(ContainerEntity entity) {}
     }
@@ -740,6 +750,13 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public void loadPersistentData(org.domi.furnace.server.net.io.nbt.NbtCompound root) {
         synchronized (persistentData) {
             persistentData.tags().clear();
+            mergePersistentData(root);
+        }
+    }
+
+    /** CraftEntity.readBukkitValues 그대로 — 파일의 키를 덧쓰고 없는 키는 남긴다(Paper loadData 로 살아 있는 플레이어에 다시 읽을 때). */
+    public void mergePersistentData(org.domi.furnace.server.net.io.nbt.NbtCompound root) {
+        synchronized (persistentData) {
             if (root.tags().get("BukkitValues") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound c) persistentData.tags().putAll(c.copy().tags());
         }
     }

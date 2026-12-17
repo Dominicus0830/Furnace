@@ -498,6 +498,10 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
      */
     void updateInventory();
 
+    void saveData();
+
+    void loadData();
+
     /** 웅크리기 키를 누르고 있는가(Paper CraftPlayer: getHandle().isShiftKeyDown()). */
     @Override
     boolean isSneaking();

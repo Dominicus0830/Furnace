@@ -319,6 +319,22 @@ public final class PlayerVitals {
     }
 
     /**
+     * Paper loadData(살아 있는 플레이어에 파일 다시 입히기): {@link #load} 와 같되 바닐라 readAdditionalSaveData 처럼 파일에 없는 지금 효과는
+     * 남긴다(activeEffects 를 비우지 않는다). 읽은 효과는 클라이언트에 알리고, 체력·허기·경험치는 다음 틱에 다시 보낸다.
+     */
+    public synchronized void reload(NbtCompound tag) {
+        var before = new java.util.LinkedHashMap<>(effects);
+        load(tag);
+        for (MobEffectInstance e : effects.values()) {
+            pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e, false));
+        }
+        before.forEach(effects::putIfAbsent);
+        lastSentHealth = -1.0e8f;
+        lastSentFood = -99999999;
+        lastSentExp = -1;
+    }
+
+    /**
      * 바닐라 ServerPlayer.loadGameTypes + calculateGameModeForNewPlayer: force-gamemode 면 서버 기본값, 아니면 저장값,
      * 저장값이 없으면 서버 기본값. 이전 모드는 저장값 그대로.
      */
