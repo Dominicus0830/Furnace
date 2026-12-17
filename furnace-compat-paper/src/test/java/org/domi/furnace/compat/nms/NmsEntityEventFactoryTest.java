@@ -74,4 +74,23 @@ class NmsEntityEventFactoryTest {
             BlockDispenseLootEvent.getHandlerList().unregister(rl);
         }
     }
+
+    @Test
+    void levelChangeAndItemBreakEventsReachListeners() {
+        List<org.bukkit.event.Event> seen = new ArrayList<>();
+        var rl = new RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> seen.add(e), EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+        org.bukkit.event.player.PlayerLevelChangeEvent.getHandlerList().register(rl);
+        org.bukkit.event.player.PlayerItemBreakEvent.getHandlerList().register(rl);
+        try {
+            var level = CraftEventFactory.callPlayerLevelChangeEvent(player.getBukkitEntity(), 3, 4);
+            assertEquals(3, level.getOldLevel());
+            assertEquals(4, level.getNewLevel());
+            CraftEventFactory.callPlayerItemBreakEvent(player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE, 1));
+            assertEquals(2, seen.size());
+            assertEquals(Material.DIAMOND_PICKAXE, ((org.bukkit.event.player.PlayerItemBreakEvent) seen.get(1)).getBrokenItem().getType());
+        } finally {
+            org.bukkit.event.player.PlayerLevelChangeEvent.getHandlerList().unregister(rl);
+            org.bukkit.event.player.PlayerItemBreakEvent.getHandlerList().unregister(rl);
+        }
+    }
 }
