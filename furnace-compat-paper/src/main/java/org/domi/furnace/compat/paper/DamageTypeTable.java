@@ -31,7 +31,7 @@ public final class DamageTypeTable {
     private static List<Row> load() {
         String name = "registries/damage_types-1.21.1.txt";
         try (var in = DamageTypeTable.class.getClassLoader().getResourceAsStream(name)) {
-            if (in == null) throw new IllegalStateException(name + " is missing");
+            if (in == null) return List.of(); // 껍데기만 올린 환경(자원 없음)에서도 Registry 초기화가 깨지지 않게
             var r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             List<Row> out = new ArrayList<>();
             for (String line; (line = r.readLine()) != null; ) {
