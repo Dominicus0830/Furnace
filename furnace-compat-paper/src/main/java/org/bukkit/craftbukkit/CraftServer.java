@@ -966,7 +966,18 @@ public final class CraftServer implements Server {
     @Override
     public String getResourcePack() { var p = settings().resourcePack(); return p == null ? "" : p.url(); }
 
-    private final org.bukkit.packs.DataPackManager dataPackManager = org.bukkit.craftbukkit.packs.CompatPacks.dataPackManager();
+    private final org.bukkit.packs.DataPackManager dataPackManager = newDataPackManager();
+
+    /** Paper 의 PackRepository 인자 생성자는 두지 않았으므로(호환 껍데기에 없다) 패키지 안 생성자를 반사로 부른다. */
+    private static org.bukkit.packs.DataPackManager newDataPackManager() {
+        try {
+            var c = org.bukkit.craftbukkit.packs.CraftDataPackManager.class.getDeclaredConstructor();
+            c.setAccessible(true);
+            return c.newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     @Override
     public org.bukkit.packs.DataPackManager getDataPackManager() { return dataPackManager; }

@@ -19,7 +19,7 @@ import org.domi.furnace.compat.nms.NmsChunks;
 /** Paper CraftDataPackManager — packs() 위의 보기. 월드별 목록은 Furnace 에 월드별 팩 설정이 없어 서버 선택 목록을 쓴다. */
 public class CraftDataPackManager implements DataPackManager {
 
-    /** 만드는 곳은 {@link CompatPacks} 뿐이다(Paper 의 PackRepository 인자 생성자는 호환 껍데기에 PackRepository 가 없어 두지 않는다). */
+    /** 만드는 곳은 CraftServer(반사)뿐이다(Paper 의 PackRepository 인자 생성자는 호환 껍데기에 PackRepository 가 없어 두지 않는다). */
     CraftDataPackManager() {}
 
     private static DataPacks packs() { return Compat.furnace().dataPacks(); }
