@@ -469,16 +469,12 @@ type-missing	net/minecraft/world/item/enchantment/ItemEnchantments	-	#df582c8d1b
 type-missing	net/minecraft/world/level/block/Mirror	-	#683140e2fc3f	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	org/bukkit/craftbukkit/CraftOfflinePlayer	-	#9315bc151baa	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	org/bukkit/craftbukkit/CraftServer$1	-	#182022f11298	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	org/bukkit/craftbukkit/block/CraftCreatureSpawner	-	#25fb7184c53d	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	org/bukkit/craftbukkit/block/CraftCreatureSpawner	-	#5ff63f50216b	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	org/bukkit/craftbukkit/block/banner/CraftPatternType	-	#9e324518c54a	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftAbstractVillager	-	#6deb800b98e4	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftBoat	-	#5ef8507e95b5	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftBoat	-	#e9e4dd2d103f	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftChestBoat	-	#5ef8507e95b5	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftChestBoat	-	#e9e4dd2d103f	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
-type-missing	org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner	-	#25fb7184c53d	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
-type-missing	org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner	-	#5ff63f50216b	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftThrownPotion	-	#5735f0b0dd7f	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftThrownPotion	-	#c917ffe4b142	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftVillager	-	#6deb800b98e4	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다

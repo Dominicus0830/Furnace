@@ -63,7 +63,7 @@ org/bukkit/craftbukkit/block/CraftComparator 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftConduit 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftContainer 35 fb3f28bd01d568ee
 org/bukkit/craftbukkit/block/CraftCrafter 56 f83aca975bb487a4
-org/bukkit/craftbukkit/block/CraftCreatureSpawner 44 bcb18767c5df6049
+org/bukkit/craftbukkit/block/CraftCreatureSpawner 47 65c3e529caa10b27
 org/bukkit/craftbukkit/block/CraftDaylightDetector 26 16ad227cf745ff60
 org/bukkit/craftbukkit/block/CraftDecoratedPot 33 cf239de41f7cb164
 org/bukkit/craftbukkit/block/CraftDispenser 56 f83aca975bb487a4
@@ -461,7 +461,7 @@ org/bukkit/craftbukkit/entity/CraftMinecartCommand 159 3508198b6b703a7b
 org/bukkit/craftbukkit/entity/CraftMinecartContainer 175 3ae1e43956918882
 org/bukkit/craftbukkit/entity/CraftMinecartFurnace 158 0ad9acadb30a6e7c
 org/bukkit/craftbukkit/entity/CraftMinecartHopper 180 37958be7ed15572b
-org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner 152 8610b115b97bee38
+org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner 171 26c54ca45bb57d24
 org/bukkit/craftbukkit/entity/CraftMinecartRideable 152 8610b115b97bee38
 org/bukkit/craftbukkit/entity/CraftMinecartTNT 158 ed4d2ad9efad24f5
 org/bukkit/craftbukkit/entity/CraftMob 286 1809958bd12c6f9a
