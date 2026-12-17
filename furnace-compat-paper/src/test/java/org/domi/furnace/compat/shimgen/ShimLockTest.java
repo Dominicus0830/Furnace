@@ -119,7 +119,7 @@ class ShimLockTest {
     }
 
     @Test
-    void refLinesThatAreGeneratedAnywayOrNameInstanceFieldsAreRefused() {
+    void refLinesThatAreGeneratedAnywayAreRefusedAndInstanceFieldsAreListed() {
         ShimLock.ResolveException e = assertThrows(ShimLock.ResolveException.class, () -> ShimLock.resolve("t", spec("""
                 class net.minecraft.a.Thing
                 ref net.minecraft.a.Base
@@ -130,9 +130,10 @@ class ShimLockTest {
         List<String> p = e.problems;
         assertTrue(p.stream().anyMatch(x -> x.contains("ref net/minecraft/a/Base is generated anyway")), String.join("\n", p));
         assertTrue(p.stream().anyMatch(x -> x.contains("ref net/minecraft/a/Gone is already a shim")), String.join("\n", p));
-        assertTrue(p.stream().anyMatch(x -> x.contains("does not declare member hp") || x.contains("ref members cannot be instance fields")), String.join("\n", p));
-        ShimLock.ResolveException f = assertThrows(ShimLock.ResolveException.class, () -> ShimLock.resolve("t", spec("ref net.minecraft.a.Thing\n  hp\n"), List.of(table()), n -> false));
-        assertTrue(f.problems.stream().anyMatch(x -> x.contains("ref members cannot be instance fields")), String.join("\n", f.problems));
+        assertTrue(p.stream().anyMatch(x -> x.contains("does not declare member hp")), String.join("\n", p));
+        // 인스턴스 필드(2026-12-17): 잠금에 오른다 — 값이 있는지는 전체 껍데기 빌드의 검사 2(ShellRefTest)
+        ShimLock f = ShimLock.resolve("t", spec("ref net.minecraft.a.Thing\n  hp\n"), List.of(table()), n -> false);
+        assertEquals(List.of("hp I"), f.members("net/minecraft/a/Thing").stream().map(ShimLock.Member::key).toList());
     }
 
     @Test

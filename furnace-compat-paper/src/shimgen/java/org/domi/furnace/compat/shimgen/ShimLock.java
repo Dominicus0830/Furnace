@@ -226,9 +226,7 @@ final class ShimLock {
                     continue;
                 }
                 SigTable.Member sm = cand.get(0);
-                if (c.ref() && sm.kind() == 'F' && (sm.access() & 0x0008) == 0 && !(m.body() == ShimSpec.Body.REDIRECT && ShimSpec.isBoundField(m.target()))) {
-                    problems.add(m.where() + ": ref members cannot be instance fields (the full shell may not hold the value) - call its getter: " + owner + "#" + m.name());
-                }
+                // ref 인스턴스 필드(2026-12-17)도 적을 수 있다 — 값이 있는지(Paper 생성자가 다 옮겨졌는지)는 전체 껍데기 빌드의 ShellRefChecks 검사 2 가 본다
                 for (String r : JavaTypes.referencedClasses(sm.desc())) {
                     if (!inShim.test(r)) problems.add(m.where() + ": " + m.name() + " uses a type that is not in the shim: " + r + " (add it to the spec as a class line)");
                 }

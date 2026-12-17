@@ -157,6 +157,18 @@ final class ShellRefChecks {
             return interfaceMethod(owner, name, desc, new HashSet<>());
         }
 
+        /** 필드를 선언한 클래스(JVM 해석 순서: 자기 → 인터페이스 → 상위). 못 찾으면 null. */
+        String declaring(String owner, String name, String desc) {
+            Shape s = shape(owner);
+            if (s == null) return null;
+            if (s.member('F', name, desc) != null) return owner;
+            for (String i : s.interfaces()) {
+                String d = declaring(i, name, desc);
+                if (d != null) return d;
+            }
+            return s.superName() == null ? null : declaring(s.superName(), name, desc);
+        }
+
         private Mem interfaceMethod(String n, String name, String desc, Set<String> seen) {
             for (String c = n; c != null && seen.add(c); ) {
                 Shape s = shape(c);
@@ -215,14 +227,60 @@ final class ShellRefChecks {
         }
         // 2) 쓰는 멤버는 살아 있다
         List<Use> uses = uses(g.existing, refs);
+        Set<String> handAncestors = null;
         for (Use u : uses) {
             Mem m = w.resolve(u.kind(), u.owner(), u.name(), u.desc());
             String id = u.owner() + "#" + u.name() + (u.kind() == 'F' ? ":" : "") + u.desc();
             if (m == null) problems.add("ref member used by " + u.from() + " is not in the full shell: " + id);
+            else if (m.dead() && u.kind() == 'F' && (m.access() & Opcodes.ACC_STATIC) == 0) {
+                if (handAncestors == null) handAncestors = handAncestors(w, g);
+                String why = instanceFieldDeadWhy(w, g, handAncestors, u.owner(), u.name(), u.desc());
+                if (why != null) problems.add("ref instance field used by " + u.from() + " has no value in the full shell (" + why + "): " + id);
+            }
             else if (m.dead()) problems.add("ref member used by " + u.from() + " throws in the full shell (fill it or add a link line first): " + id);
         }
         System.out.println("[full-shells] shell refs: " + refs.size() + " checked, " + uses.size() + " member uses from compat classes");
         return problems;
+    }
+
+    private static final String MARKER_CTOR = "(Lorg/domi/furnace/compat/nms/ShimCtor;)V";
+
+    /**
+     * 인스턴스 필드(2026-12-17): 껍데기의 인스턴스 필드는 늘 표지가 있다(값은 객체마다). 그래도 그 클래스의 Paper 생성자가 다 옮겨졌으면(몸통 복사)
+     * 객체는 Paper 생성자로만 생기므로 값이 Paper 와 같다 — 몸통 복사가 Paper 몸통의 필드 읽기에 쓰는 규칙(BodyCopies "instance field of a class whose
+     * constructor cannot be copied")과 같다. 못 쓰는 까닭, 쓸 수 있으면 null.
+     */
+    static String instanceFieldDeadWhy(World w, FullShells g, Set<String> handAncestors, String owner, String name, String desc) {
+        String d = w.declaring(owner, name, desc);
+        if (d == null || !g.shells.contains(d)) return "not declared by a built full shell: " + d;
+        if (handAncestors.contains(d)) return "hand shims extend " + d + ", wrapper objects leave it empty";
+        for (RedirectFieldChecks.Redirect r : g.existing.redirects()) {
+            if (r.decl().equals(d)) return d + " has field redirects (bound views are made without the Paper constructor)";
+        }
+        for (String b : g.existing.boundCalls()) {
+            if (b.startsWith(d + "\t")) return d + " has bound calls (bound views are made without the Paper constructor)";
+        }
+        int ctors = 0;
+        for (Mem c : w.shape(d).members().values()) {
+            if (c.kind() != 'M' || !c.name().equals("<init>") || c.desc().equals(MARKER_CTOR)) continue;
+            ctors++;
+            if (c.dead()) return "the Paper constructor " + d + "#<init>" + c.desc() + " is not copied - fill it first";
+        }
+        return ctors == 0 ? d + " has no Paper constructor" : null;
+    }
+
+    /** 호환 클래스(틀 빼고)가 상위로 두는 껍데기 클래스 — 그 객체는 생성기 전용 생성자로 만들어져 필드가 비어 있을 수 있다. */
+    static Set<String> handAncestors(World w, FullShells g) {
+        Set<String> out = new HashSet<>();
+        for (String n : g.existing.dirClasses()) {
+            Shape s = w.shape(n);
+            for (String c = s == null ? null : s.superName(); c != null && !c.equals("java/lang/Object"); ) {
+                if (g.shells.contains(c)) out.add(c);
+                Shape cs = w.shape(c);
+                c = cs == null ? null : cs.superName();
+            }
+        }
+        return out;
     }
 
     /** 안쪽 틀: 실행 때 바깥과 껍데기 안쪽의 중첩 속성이 서로 맞는가. */
