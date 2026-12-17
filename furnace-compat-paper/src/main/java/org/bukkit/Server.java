@@ -174,6 +174,10 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     int getViewDistance();
 
+    /** Paper(폐기 예정): Bukkit 데이터 팩 보기. */
+    @Deprecated(forRemoval = true, since = "1.20")
+    org.bukkit.packs.DataPackManager getDataPackManager();
+
     /** Paper: 데이터 팩 목록·켜고 끄기(T-141 E4b). */
     default io.papermc.paper.datapack.DatapackManager getDatapackManager() { return org.domi.furnace.compat.paper.CompatDatapacks.INSTANCE; }
 

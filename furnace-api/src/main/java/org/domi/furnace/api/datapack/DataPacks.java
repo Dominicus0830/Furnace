@@ -21,7 +21,15 @@ public interface DataPacks {
      * displayName 은 바닐라 채팅 링크([이름 (출처)], 켜졌으면 초록·아니면 빨강).
      */
     record Pack(String id, Text title, Text description, boolean required, Compatibility compatibility,
-                Set<String> requestedFeatures, Source source, boolean enabled, Text displayName) {}
+                Set<String> requestedFeatures, Source source, boolean enabled, Text displayName,
+                int packFormat, int minFormat, int maxFormat) {
+
+        /** 형식 번호를 모를 때(시험용) — 1.21.1 데이터 팩 형식(48) 하나로 본다. */
+        public Pack(String id, Text title, Text description, boolean required, Compatibility compatibility,
+                    Set<String> requestedFeatures, Source source, boolean enabled, Text displayName) {
+            this(id, title, description, required, compatibility, requestedFeatures, source, enabled, displayName, 48, 48, 48);
+        }
+    }
 
     /** 폴더를 다시 훑어 새 팩·사라진 팩을 반영한다(켜진 목록은 그대로다. 바닐라 PackRepository.reload). */
     void refresh();

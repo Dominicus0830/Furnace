@@ -42,6 +42,16 @@ public final class CompatDatapacks implements DatapackManager {
         return Collections.unmodifiableList(out);
     }
 
+    /** 팩이 요청한 기능 플래그 이름 → 호환 FeatureFlag(알려진 것만, 요청 순서). */
+    public static Set<FeatureFlag> flags(Set<String> names) {
+        Set<FeatureFlag> out = new LinkedHashSet<>();
+        for (String k : names) {
+            String key = k.indexOf(':') < 0 ? "minecraft:" + k : k;
+            for (FeatureFlag f : FLAGS) if (f.getKey().toString().equals(key)) out.add(f);
+        }
+        return Collections.unmodifiableSet(out);
+    }
+
     /** 사본 하나 — Paper 처럼 만들 때의 켜짐 상태를 지닌다. equals 는 Object 그대로(Paper 와 같다). */
     static final class Pack implements Datapack {
 
@@ -59,14 +69,7 @@ public final class CompatDatapacks implements DatapackManager {
         public Compatibility getCompatibility() { return Compatibility.valueOf(pack.compatibility().name()); }
 
         @Override
-        public Set<FeatureFlag> getRequiredFeatures() {
-            Set<FeatureFlag> out = new LinkedHashSet<>();
-            for (String k : pack.requestedFeatures()) {
-                String key = k.indexOf(':') < 0 ? "minecraft:" + k : k;
-                for (FeatureFlag f : FLAGS) if (f.getKey().toString().equals(key)) out.add(f);
-            }
-            return Collections.unmodifiableSet(out);
-        }
+        public Set<FeatureFlag> getRequiredFeatures() { return flags(pack.requestedFeatures()); }
 
         @Override
         public boolean isEnabled() { return pack.enabled(); }
