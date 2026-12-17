@@ -723,6 +723,20 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 지금 레시피 북에 있는가(최근 값). */
     default boolean hasDiscoveredRecipe(String key) { return false; }
 
+    /** 레시피 책 설정: type 은 0 제작·1 화로·2 용광로·3 훈연기(바닐라 RecipeBookType 순서). */
+    default boolean recipeBookOpen(int type) { throw new UnsupportedOperationException("recipeBookOpen"); }
+    default boolean recipeBookFiltering(int type) { throw new UnsupportedOperationException("recipeBookFiltering"); }
+    default void setRecipeBookSetting(int type, boolean open, boolean filtering) { throw new UnsupportedOperationException("setRecipeBookSetting"); }
+
+    /** 레시피 책 강조(새 레시피 표시) 목록. */
+    default boolean recipeWillHighlight(String key) { return false; }
+    default void addRecipeHighlight(String key) { throw new UnsupportedOperationException("addRecipeHighlight"); }
+    default void removeRecipeHighlight(String key) { throw new UnsupportedOperationException("removeRecipeHighlight"); }
+
+    /** 바닐라 ServerRecipeBook.toNbt / fromNbt(아는 레시피를 지우지 않고 더한다, 모르는 레시피는 오류를 남기고 버린다). */
+    default org.domi.furnace.api.nbt.NbtCompound recipeBookNbt() { throw new UnsupportedOperationException("recipeBookNbt"); }
+    default void loadRecipeBookNbt(org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("loadRecipeBookNbt"); }
+
     /** 남은 불 틱(바닐라 Entity.getRemainingFireTicks). */
     default int fireTicks() { throw new UnsupportedOperationException("fireTicks"); }
 

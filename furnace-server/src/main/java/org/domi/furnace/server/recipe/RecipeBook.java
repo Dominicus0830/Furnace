@@ -52,6 +52,9 @@ public final class RecipeBook {
         filtering[type] = isFiltering;
     }
 
+    /** 바닐라 RecipeBook.addHighlight. */
+    public synchronized void addHighlight(ResourceId id) { highlight.add(id); }
+
     /** 바닐라 removeHighlight(recipe_book_seen_recipe). */
     public synchronized void removeHighlight(ResourceId id) { highlight.remove(id); }
 

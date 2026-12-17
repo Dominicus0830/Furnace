@@ -7,7 +7,10 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.RecipeBookMenu;
+import net.minecraft.world.inventory.RecipeBookType;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.domi.furnace.api.entity.Player;
 import org.domi.furnace.compat.paper.Compat;
@@ -16,7 +19,8 @@ import org.domi.furnace.compat.paper.Compat;
  * 플레이어 레시피 책 보기(Mojang 이름 shim, 12-17): 발견한 레시피는 서버 플레이어가 가진다 — 읽기·추가·제거를 그 길로 보낸다.
  * 서버의 추가·제거는 주인 스레드에서 비동기로 도니 Paper 처럼 바로 수를 돌려주도록 주인 스레드로 넘겨 처리하고 기다린다(코디네이터 확정, 도미니코 위임).
  * 서버가 클라이언트에 알리므로 {@code sendInitialRecipeBook} 은 할 일이 없다.
- * <p>Paper 와 다른 점: 책 설정(열림·필터)·강조 표시·NBT 저장은 아직 없다(Paper 몸통을 그대로 부른다).
+ * 책 설정(열림·필터)·강조 표시·NBT 도 서버 레시피 책의 것이다. 바닐라 {@code known}·{@code highlight} 필드는 쓰지 않는다.
+ * <p>Paper 와 다른 점: {@code known} 필드(공개 집합)는 비어 있다 — 발견 여부는 {@code contains} 로 본다.
  */
 class ServerRecipeBook {
 
@@ -64,6 +68,52 @@ class ServerRecipeBook {
     public boolean contains(ResourceLocation id) {
         Player p = handle();
         return p != null && p.hasDiscoveredRecipe(id.toString());
+    }
+
+    private static int index(RecipeBookType type) { return type.ordinal(); }
+
+    public boolean isOpen(RecipeBookType type) { Player p = handle(); return p != null && p.recipeBookOpen(index(type)); }
+
+    public boolean isFiltering(RecipeBookType type) { Player p = handle(); return p != null && p.recipeBookFiltering(index(type)); }
+
+    public boolean isFiltering(RecipeBookMenu<?, ?> menu) { return isFiltering(menu.getRecipeBookType()); }
+
+    public void setBookSetting(RecipeBookType type, boolean open, boolean filtering) {
+        Player p = handle();
+        if (p != null) p.setRecipeBookSetting(index(type), open, filtering);
+    }
+
+    public void setOpen(RecipeBookType type, boolean open) { setBookSetting(type, open, isFiltering(type)); }
+
+    public void setFiltering(RecipeBookType type, boolean filtering) { setBookSetting(type, isOpen(type), filtering); }
+
+    public RecipeBookSettings getBookSettings() {
+        RecipeBookSettings settings = new RecipeBookSettings();
+        for (RecipeBookType type : RecipeBookType.values()) {
+            settings.setOpen(type, isOpen(type));
+            settings.setFiltering(type, isFiltering(type));
+        }
+        return settings;
+    }
+
+    public void setBookSettings(RecipeBookSettings settings) {
+        for (RecipeBookType type : RecipeBookType.values()) setBookSetting(type, settings.isOpen(type), settings.isFiltering(type));
+    }
+
+    public boolean willHighlight(RecipeHolder<?> recipe) { Player p = handle(); return p != null && p.recipeWillHighlight(recipe.id().toString()); }
+
+    public void addHighlight(RecipeHolder<?> recipe) { Player p = handle(); if (p != null) p.addRecipeHighlight(recipe.id().toString()); }
+
+    public void removeHighlight(RecipeHolder<?> recipe) { Player p = handle(); if (p != null) p.removeRecipeHighlight(recipe.id().toString()); }
+
+    public CompoundTag toNbt() {
+        Player p = handle();
+        return p == null ? new CompoundTag() : CompoundTag.fromFurnace(p.recipeBookNbt());
+    }
+
+    public void fromNbt(CompoundTag tag, net.minecraft.world.item.crafting.RecipeManager recipes) {
+        Player p = handle();
+        if (p != null) p.loadRecipeBookNbt(tag.furnace());
     }
 
     public void sendInitialRecipeBook(ServerPlayer player) { }

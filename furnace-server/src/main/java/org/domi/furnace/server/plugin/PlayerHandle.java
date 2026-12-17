@@ -1447,6 +1447,32 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         return f;
     }
 
+    @Override public boolean recipeBookOpen(int type) { return type >= 0 && type < org.domi.furnace.server.recipe.RecipeBook.TYPES && p.recipeBook().isOpen(type); }
+    @Override public boolean recipeBookFiltering(int type) { return type >= 0 && type < org.domi.furnace.server.recipe.RecipeBook.TYPES && p.recipeBook().isFiltering(type); }
+    @Override public void setRecipeBookSetting(int type, boolean open, boolean filtering) { p.recipeBook().setBookSetting(type, open, filtering); }
+
+    @Override
+    public boolean recipeWillHighlight(String key) {
+        var id = org.domi.furnace.server.data.ResourceId.tryParse(key);
+        return id != null && p.recipeBook().willHighlight(id);
+    }
+
+    @Override
+    public void addRecipeHighlight(String key) {
+        var id = org.domi.furnace.server.data.ResourceId.tryParse(key);
+        if (id != null) p.recipeBook().addHighlight(id);
+    }
+
+    @Override
+    public void removeRecipeHighlight(String key) {
+        var id = org.domi.furnace.server.data.ResourceId.tryParse(key);
+        if (id != null) p.recipeBook().removeHighlight(id);
+    }
+
+    @Override public org.domi.furnace.api.nbt.NbtCompound recipeBookNbt() { return ApiNbt.toApi(p.recipeBook().save()); }
+
+    @Override public void loadRecipeBookNbt(org.domi.furnace.api.nbt.NbtCompound tag) { p.recipeBook().merge(ApiNbt.toServer(tag), host.core().recipes()); }
+
     @Override
     public java.util.concurrent.CompletableFuture<Integer> undiscoverRecipes(java.util.Collection<String> keys) {
         if (p.isDisconnected()) return RegionFuture.wrap(java.util.concurrent.CompletableFuture.completedFuture(0));

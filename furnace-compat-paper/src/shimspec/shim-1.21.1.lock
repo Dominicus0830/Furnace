@@ -419,6 +419,12 @@ F	net/minecraft/server/packs/repository/PackCompatibility	TOO_OLD	Lnet/minecraft
 C	net/minecraft/server/packs/repository/PackSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/packs/repository/RepositorySource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/server/packs/repository/RepositorySource	Ljava/lang/FunctionalInterface;
+C	net/minecraft/server/packs/resources/PreparableReloadListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/resources/PreparableReloadListener
+C	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	1057	net/minecraft/server/packs/resources/SimplePreparableReloadListener	-	Lnet/minecraft/server/packs/resources/SimplePreparableReloadListener<Ljava/util/Map<Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonElement;>;>;	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener
+C	net/minecraft/server/packs/resources/SimplePreparableReloadListener	1057	java/lang/Object	net/minecraft/server/packs/resources/PreparableReloadListener	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/server/packs/resources/PreparableReloadListener;	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/resources/SimplePreparableReloadListener
 C	net/minecraft/server/players/IpBanList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/players/IpBanList
 C	net/minecraft/server/players/PlayerList	1057	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -444,6 +450,11 @@ M	net/minecraft/server/rcon/RconConsoleSource	sendSystemMessage	(Lnet/minecraft/
 C	net/minecraft/stats/RecipeBook	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/stats/RecipeBookSettings	49	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/stats/RecipeBookSettings
+M	net/minecraft/stats/RecipeBookSettings	<init>	()V	1	-
+M	net/minecraft/stats/RecipeBookSettings	isFiltering	(Lnet/minecraft/world/inventory/RecipeBookType;)Z	1	-
+M	net/minecraft/stats/RecipeBookSettings	isOpen	(Lnet/minecraft/world/inventory/RecipeBookType;)Z	1	-
+M	net/minecraft/stats/RecipeBookSettings	setFiltering	(Lnet/minecraft/world/inventory/RecipeBookType;Z)V	1	-
+M	net/minecraft/stats/RecipeBookSettings	setOpen	(Lnet/minecraft/world/inventory/RecipeBookType;Z)V	1	-
 C	net/minecraft/stats/ServerRecipeBook	33	net/minecraft/stats/RecipeBook	-	-	-	paper-server-1.21.1
 C	net/minecraft/stats/ServerStatsCounter	33	net/minecraft/stats/StatsCounter	-	-	-	paper-server-1.21.1
 C	net/minecraft/stats/Stat	33	net/minecraft/world/scores/criteria/ObjectiveCriteria	-	<T:Ljava/lang/Object;>Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;	-	paper-server-1.21.1
@@ -2584,6 +2595,8 @@ R	net/minecraft/world/item/crafting/RecipeHolder	id	Lnet/minecraft/resources/Res
 R	net/minecraft/world/item/crafting/RecipeHolder	value	Lnet/minecraft/world/item/crafting/Recipe;	TT;
 X	net/minecraft/world/item/crafting/RecipeHolder	equals,hashCode,toString
 C	net/minecraft/world/item/crafting/RecipeInput	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/crafting/RecipeManager	33	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/RecipeManager
 C	net/minecraft/world/item/trading/Merchant	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/trading/MerchantOffers	33	java/util/ArrayList	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/BlockAndTintGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.21.1
