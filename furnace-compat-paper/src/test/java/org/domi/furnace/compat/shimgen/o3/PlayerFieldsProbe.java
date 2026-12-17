@@ -1,0 +1,121 @@
+package org.domi.furnace.compat.shimgen.o3;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import org.bukkit.Bukkit;
+import org.bukkit.craftbukkit.CraftServer;
+import org.domi.furnace.compat.CompatTestPlugin;
+import org.domi.furnace.compat.nms.gen.FieldRedirects;
+import org.domi.furnace.compat.paper.Compat;
+import org.domi.furnace.test.FurnaceTestServer;
+
+/** ServerPlayer 필드 리다이렉트(ServerPlayer server·camera·chatVisibility·language, MinecraftServer onlineMode·singleplayerProfile) — 전체 껍데기 로더에서({@link PlayerFieldsShimTest}). */
+public final class PlayerFieldsProbe {
+    private PlayerFieldsProbe() {}
+
+    public static List<String> run() {
+        FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
+        List<String> out = new ArrayList<>();
+        try {
+            Bukkit.setServer(CraftServer.INSTANCE);
+            var tp = server.join("FieldsProbe");
+            server.tick(3);
+            ServerPlayer sp = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+            if (FieldRedirects.get$ServerPlayer$server(sp) != MinecraftServer.getServer()) out.add("server field");
+            if (FieldRedirects.get$ServerPlayer$camera(sp) != sp) out.add("camera must be the player itself when not spectating");
+            check(out, "chatVisibility", "FULL", String.valueOf(FieldRedirects.get$ServerPlayer$chatVisibility(sp)));
+            check(out, "onlineMode", Compat.furnace().onlineMode(), FieldRedirects.get$MinecraftServer$onlineMode(MinecraftServer.getServer()));
+            check(out, "singleplayerProfile", null, FieldRedirects.get$MinecraftServer$singleplayerProfile(MinecraftServer.getServer()));
+            try {
+                Class<?> stats = Class.forName("net.minecraft.stats.Stats");
+                Object customType = stats.getField("CUSTOM").get(null);
+                Object jumpId = stats.getField("JUMP").get(null);
+                Object jump = customType.getClass().getMethod("get", Object.class).invoke(customType, jumpId);
+                net.minecraft.stats.ServerStatsCounter counter = FieldRedirects.get$ServerPlayer$stats(sp);
+                if (counter != FieldRedirects.get$ServerPlayer$stats(sp)) out.add("stats counter must be one per player");
+                net.minecraft.stats.Stat<?> jumpStat = (net.minecraft.stats.Stat<?>) jump;
+                var bukkit = sp.getBukkitEntity();
+                check(out, "stat start", bukkit.getStatistic(org.bukkit.Statistic.JUMP), counter.getValue(jumpStat));
+                counter.setValue(sp, jumpStat, 5);
+                check(out, "stat after set (server)", 5, bukkit.getStatistic(org.bukkit.Statistic.JUMP));
+                check(out, "stat after set (counter)", 5, counter.getValue(jumpStat));
+            } catch (ReflectiveOperationException e) {
+                out.add("stats: " + e);
+            }
+            if (FieldRedirects.get$ServerPlayer$textFilter(sp) == null) out.add("textFilter");
+            if (FieldRedirects.get$ServerPlayer$chatSession(sp) != null) out.add("chatSession");
+            String lang = FieldRedirects.get$ServerPlayer$language(sp);
+            check(out, "language", sp.getBukkitEntity().getLocale(), lang);
+            try {
+                net.minecraft.stats.ServerRecipeBook book = FieldRedirects.get$ServerPlayer$recipeBook(sp);
+                // 시험 서버에는 데이터 팩(레시피)이 없다 — 모르는 레시피는 0 개로 끝나고 주인 스레드 홉이 막히지 않는 것까지만 본다(발견·잊기 수는 서버 PluginRecipeApiTest 가 증명)
+                var id = net.minecraft.resources.ResourceLocation.parse("furnaceprobe:bones");
+                var holder = new net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.Recipe<?>>(id, null);
+                check(out, "recipe before", false, book.contains(id));
+                check(out, "recipe unknown add", 0, ticking(server, () -> book.addRecipes(List.of(holder), sp)));
+                check(out, "recipe unknown contains", false, book.contains(holder));
+                check(out, "recipe unknown remove", 0, ticking(server, () -> book.removeRecipes(List.of(holder), sp)));
+                var crafting = net.minecraft.world.inventory.RecipeBookType.CRAFTING;
+                var smoker = net.minecraft.world.inventory.RecipeBookType.SMOKER;
+                book.setBookSetting(smoker, true, true);
+                book.setOpen(crafting, true);
+                check(out, "setting open", true, book.isOpen(crafting));
+                check(out, "setting filter untouched", false, book.isFiltering(crafting));
+                check(out, "smoker", true, book.isOpen(smoker) && book.isFiltering(smoker));
+                var settings = book.getBookSettings();
+                check(out, "settings copy", true, settings.isOpen(smoker) && settings.isFiltering(smoker) && settings.isOpen(crafting));
+                book.setFiltering(crafting, true);
+                check(out, "setFiltering", true, book.isFiltering(crafting));
+                book.addHighlight(holder);
+                check(out, "highlight", true, book.willHighlight(holder));
+                var nbt = book.toNbt();
+                check(out, "nbt open", true, nbt.getBoolean("isGuiOpen"));
+                check(out, "nbt smoker", true, nbt.getBoolean("isSmokerFilteringCraftable"));
+                book.removeHighlight(holder);
+                check(out, "highlight removed", false, book.willHighlight(holder));
+                var tag = new net.minecraft.nbt.CompoundTag();
+                tag.putBoolean("isFurnaceGuiOpen", true);
+                book.fromNbt(tag, null);
+                check(out, "fromNbt furnace", true, book.isOpen(net.minecraft.world.inventory.RecipeBookType.FURNACE));
+                check(out, "fromNbt reset crafting", false, book.isOpen(crafting));
+                var view = FieldRedirects.get$RecipeBook$highlight(book);
+                check(out, "highlight view add", true, view.add(id));
+                check(out, "highlight view has", true, view.contains(id) && view.size() == 1 && book.willHighlight(holder));
+                check(out, "highlight view remove", true, view.remove(id) && view.isEmpty());
+                check(out, "known view empty", true, FieldRedirects.get$RecipeBook$known(book).isEmpty());
+                check(out, "bookSettings field", true, FieldRedirects.get$RecipeBook$bookSettings(book).isOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING) == book.isOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING));
+                check(out, "recipe book per player", true, book == FieldRedirects.get$ServerPlayer$recipeBook(sp));
+            } catch (Throwable e) {
+                out.add("recipeBook: " + e);
+            }
+            try {
+                ticking(server, () -> {
+                    sp.updateOptionsNoEvents(new net.minecraft.server.level.ClientInformation("de_de", 6, net.minecraft.world.entity.player.ChatVisiblity.SYSTEM,
+                            false, 0x7f, net.minecraft.world.entity.HumanoidArm.LEFT, false, false));
+                    return 0;
+                });
+                check(out, "language after options", "de_de", FieldRedirects.get$ServerPlayer$language(sp));
+                check(out, "chatVisibility after options", "SYSTEM", String.valueOf(FieldRedirects.get$ServerPlayer$chatVisibility(sp)));
+                check(out, "skin parts", 0x7f, sp.getBukkitEntity().furnaceHandle().skinParts());
+            } catch (Throwable e) {
+                out.add("updateOptions: " + e);
+            }
+        } finally {
+            server.close();
+        }
+        return out;
+    }
+
+    /** 주인 스레드로 넘겨 기다리는 호출은 시험 서버가 틱을 돌려야 끝난다 — 다른 스레드에서 부르고 끝날 때까지 틱한다. */
+    private static int ticking(FurnaceTestServer server, java.util.function.IntSupplier call) throws Exception {
+        var f = java.util.concurrent.CompletableFuture.supplyAsync(call::getAsInt);
+        for (int i = 0; i < 400 && !f.isDone(); i++) { server.tick(1); Thread.sleep(5); }
+        return f.get(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private static void check(List<String> out, String what, Object expected, Object actual) {
+        if (!java.util.Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
+    }
+}

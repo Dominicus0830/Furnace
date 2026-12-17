@@ -9,6 +9,12 @@ ref net.minecraft.network.protocol.status.ServerStatus
 ref net.minecraft.server.ServerLinks
 ref net.minecraft.server.ServerLinks$UntrustedEntry
 ref net.minecraft.stats.RecipeBookSettings
+  <init>()V
+  isOpen(Lnet/minecraft/world/inventory/RecipeBookType;)Z
+  setOpen(Lnet/minecraft/world/inventory/RecipeBookType;Z)V
+  isFiltering(Lnet/minecraft/world/inventory/RecipeBookType;)Z
+  setFiltering(Lnet/minecraft/world/inventory/RecipeBookType;Z)V
+ref net.minecraft.world.item.crafting.RecipeManager
 ref net.minecraft.tags.TagNetworkSerialization
 ref net.minecraft.tags.TagNetworkSerialization$NetworkPayload
 ref net.minecraft.world.level.Explosion
