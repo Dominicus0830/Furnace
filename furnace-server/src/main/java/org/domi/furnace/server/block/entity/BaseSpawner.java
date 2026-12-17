@@ -116,7 +116,7 @@ public abstract class BaseSpawner {
 
     /** isNearPlayer: 칸 가운데에서 requiredPlayerRange 안에 살아 있는 관전자 아닌 플레이어. */
     private boolean isNearPlayer(ChunkLevel level, Pos pos) {
-        return level.hasNearbyAlivePlayer(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, requiredPlayerRange);
+        return level.hasNearbyAlivePlayerThatAffectsSpawning(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, requiredPlayerRange);
     }
 
     public void serverTick(ChunkLevel level, Pos pos) {

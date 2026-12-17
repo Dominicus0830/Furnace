@@ -47,6 +47,7 @@ class BlockEntityParityM8Test {
         Lvl(long seed) { rnd = RandomSource.create(seed); }
         @Override public RandomSource random() { return rnd; }
         @Override public boolean hasNearbyAlivePlayer(double x, double y, double z, double range) { return true; }
+        @Override public boolean hasNearbyAlivePlayerThatAffectsSpawning(double x, double y, double z, double range) { return true; }
         @Override
         public List<ItemStack> lootItems(String table, double[] origin, LootEntity self, float luck, long seed, RandomSource random) {
             return loot.getOrDefault(table, List.of());

@@ -2510,6 +2510,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public boolean sleepingIgnored() { return sleepingIgnored; }
     public void sleepingIgnored(boolean v) { this.sleepingIgnored = v; }
 
+    /** Paper Player.affectsSpawning(기본 true): 거짓이면 이 플레이어는 스폰·사라짐·스포너 켜짐·좀비 지원군·해골 함정 판정에서 없는 사람이다. */
+    private volatile boolean affectsSpawning = true;
+    public boolean affectsSpawning() { return affectsSpawning; }
+    public void affectsSpawning(boolean v) { this.affectsSpawning = v; }
+
     // 체력 비율(Paper CraftPlayer healthScale·scaledHealth): 클라이언트로 나가는 체력·최대 체력 속성만 바꾼다(ViewRewriter 가 자기 패킷에 적용).
     private volatile boolean healthScaled;
     private volatile double healthScale = 20;

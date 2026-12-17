@@ -13,7 +13,7 @@ import org.domi.furnace.server.entity.PlayerSleeping;
 import org.domi.furnace.server.entity.Rider;
 import org.domi.furnace.server.world.World;
 
-final class Teleports {
+public final class Teleports {
     private Teleports() { }
 
     /** Level.isInSpawnableBounds(BlockPos.containing(x, y, z)). */
@@ -29,7 +29,7 @@ final class Teleports {
      * Entity.lookAt(anchor=발, 목표): 목표 점을 바라보는 {yaw, pitch}. 바라보는 쪽의 위치는 옮긴 뒤의 (x, y, z) 다.
      * Mth.atan2 는 바닐라의 표 기반 근사식이다.
      */
-    static float[] lookAt(double x, double y, double z, double[] target) {
+    public static float[] lookAt(double x, double y, double z, double[] target) {
         double dx = target[0] - x, dy = target[1] - y, dz = target[2] - z;
         double horizontal = Math.sqrt(dx * dx + dz * dz);
         float pitch = wrapDegrees((float) -(org.domi.furnace.server.entity.ai.control.Mth.atan2(dy, horizontal) * 180.0F / (float) Math.PI));

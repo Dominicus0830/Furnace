@@ -1472,10 +1472,19 @@ public abstract class ChunkLevel implements BlockLevel {
      * 무관하게 그런 플레이어가 하나라도 있으면 참이다(스포너 RequiredPlayerRange 음수 = 늘 켜짐).
      */
     public boolean hasNearbyAlivePlayer(double x, double y, double z, double range) {
+        return hasNearbyAlivePlayer(x, y, z, range, false);
+    }
+
+    /** EntityGetter.hasNearbyAlivePlayerThatAffectsSpawning(Paper): hasNearbyAlivePlayer 에서 affectsSpawning 이 거짓인 플레이어는 뺀다. */
+    public boolean hasNearbyAlivePlayerThatAffectsSpawning(double x, double y, double z, double range) {
+        return hasNearbyAlivePlayer(x, y, z, range, true);
+    }
+
+    private boolean hasNearbyAlivePlayer(double x, double y, double z, double range, boolean affectsSpawningOnly) {
         boolean[] found = {false};
         boolean anyDistance = range < 0.0;
         java.util.function.Consumer<Player> scan = p -> {
-            if (found[0] || p.isDisconnected() || p.isSpectator() || !p.isAlive()) return;
+            if (found[0] || p.isDisconnected() || p.isSpectator() || !p.isAlive() || affectsSpawningOnly && !p.affectsSpawning()) return;
             if (anyDistance) {
                 found[0] = true;
                 return;
@@ -1758,11 +1767,21 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** Level.getNearestPlayer(entity, 거리): 관전자가 아닌 가장 가까운 플레이어(거리 안에서), 없으면 null. */
     public Player getNearestPlayer(Entity from, double dist) {
+        return getNearestPlayer(from, dist, false);
+    }
+
+    /** Level.findNearbyPlayer(entity, 거리, EntitySelector.PLAYER_AFFECTS_SPAWNING)(Paper): 산·관전자 아닌·affectsSpawning 인 가장 가까운 플레이어. */
+    public Player getNearestPlayerAffectingSpawning(Entity from, double dist) {
+        return getNearestPlayer(from, dist, true);
+    }
+
+    private Player getNearestPlayer(Entity from, double dist, boolean affectsSpawningOnly) {
         Player[] best = new Player[1];
         double[] bestD = new double[1];
         double fx = from.x(), fy = from.y(), fz = from.z();
         java.util.function.Consumer<Player> scan = p -> {
             if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR || p.isDisconnected()) return;
+            if (affectsSpawningOnly && (!p.isAlive() || !p.affectsSpawning())) return;
             double dx = p.x() - fx, dy = p.y() - fy, dz = p.z() - fz;
             double d = dx * dx + dy * dy + dz * dz;
             if (d < bestD[0]) {

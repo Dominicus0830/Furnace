@@ -82,7 +82,7 @@ public class SkeletonHorse extends AbstractHorse {
             double x = horse.x(), y = horse.y(), z = horse.z(), d = 10.0;
             horse.level().forEachPlayerIn(new AABB(x - d, y - d, z - d, x + d, y + d, z + d), p -> {
                 double dx = p.x() - x, dy = p.y() - y, dz = p.z() - z;
-                if (p.vitals().health() > 0.0F && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && dx * dx + dy * dy + dz * dz < d * d) found[0] = true;
+                if (p.affectsSpawning() && p.vitals().health() > 0.0F && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && dx * dx + dy * dy + dz * dz < d * d) found[0] = true;
             });
             return found[0];
         }

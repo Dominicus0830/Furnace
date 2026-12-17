@@ -8,6 +8,7 @@ import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.domi.furnace.api.nbt.NbtCompound;
+import org.domi.furnace.api.packet.PacketTypes.Clientbound;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.domi.furnace.test.TestPlayer;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,30 @@ class BukkitPlayerHandsApiTest {
             assertFalse(p.getWorld().getEntities().stream().anyMatch(e -> e.getUniqueId().equals(released.getUniqueId())));
             p.setShoulderEntityRight(null);
             assertNull(p.getShoulderEntityRight());
+        }
+    }
+
+    @Test
+    void affectsSpawningRoundTripsAndLookAtTurnsTheServerRotation() throws Exception {
+        try (FurnaceTestServer s = FurnaceTestServer.builder().failFast(false).start()) {
+            this.server = s;
+            TestPlayer tp = server.join("Rhea");
+            server.tick(2);
+            Player p = Compat.player(tp.player());
+            assertTrue(p.getAffectsSpawning());
+            p.setAffectsSpawning(false);
+            assertFalse(p.getAffectsSpawning());
+            p.setAffectsSpawning(true);
+            assertTrue(p.getAffectsSpawning());
+
+            var at = p.getLocation();
+            // 발 기준으로 +x 쪽 같은 높이를 보면 yaw -90, pitch 0
+            p.lookAt(at.getX() + 5, at.getY(), at.getZ(), io.papermc.paper.entity.LookAnchor.FEET);
+            server.tick(2);
+            tp.sync();
+            tp.awaitPacket(Clientbound.PLAYER_LOOK_AT, x -> true);
+            assertEquals(-90.0F, p.getLocation().getYaw(), 0.01F);
+            assertEquals(0.0F, p.getLocation().getPitch(), 0.01F);
         }
     }
 }
