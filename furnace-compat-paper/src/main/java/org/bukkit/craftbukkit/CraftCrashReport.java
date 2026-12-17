@@ -12,7 +12,6 @@ import org.bukkit.plugin.PluginDescriptionFile;
 
 /**
  * Paper 1.21.1 {@code CraftCrashReport} — 오류 보고서의 "CraftBukkit Information" 칸(서버 이름·플러그인·스레드·강제 로드 청크).
- * 차이 둘: ① Furnace 에는 {@code ServerBuildInfo} 가 없어 BrandInfo 줄을 Bukkit 값으로 채운다(이름=Bukkit.getName, 키=papermc:paper, 버전=Bukkit.getVersion). ② World.getPluginChunkTickets 가 없어 강제 로드 칸의 플러그인별 청크 수는 비운다.
  */
 public class CraftCrashReport implements Supplier<String> {
 
@@ -23,7 +22,9 @@ public class CraftCrashReport implements Supplier<String> {
     public String get() {
         StringWriter value = new StringWriter();
         try {
-            value.append("\n   BrandInfo: ").append(String.format("%s (%s) version %s", Bukkit.getName(), "papermc:paper", Bukkit.getVersion()));
+            io.papermc.paper.ServerBuildInfo buildInfo = io.papermc.paper.ServerBuildInfo.buildInfo();
+            value.append("\n   BrandInfo: ").append(String.format("%s (%s) version %s", buildInfo.brandName(), buildInfo.brandId(),
+                    buildInfo.asString(io.papermc.paper.ServerBuildInfo.StringRepresentation.VERSION_FULL)));
             value.append("\n   Running: ").append(Bukkit.getName()).append(" version ").append(Bukkit.getVersion())
                     .append(" (Implementing API version ").append(Bukkit.getBukkitVersion()).append(") ")
                     .append(String.valueOf(Bukkit.getOnlineMode()));
@@ -45,7 +46,9 @@ public class CraftCrashReport implements Supplier<String> {
             value.append("\n   Force Loaded Chunks: {");
             for (World world : Bukkit.getWorlds()) {
                 value.append(' ').append(world.getName()).append(": {");
-                // 차이: World.getPluginChunkTickets 가 아직 없어 플러그인별 청크 수 칸은 비운다(user-todo 2026-12-17-crash-report.md)
+                for (Map.Entry<Plugin, java.util.Collection<org.bukkit.Chunk>> entry : world.getPluginChunkTickets().entrySet()) {
+                    value.append(' ').append(entry.getKey().getDescription().getFullName()).append(": ").append(Integer.toString(entry.getValue().size())).append(',');
+                }
                 value.append("},");
             }
             value.append("}");

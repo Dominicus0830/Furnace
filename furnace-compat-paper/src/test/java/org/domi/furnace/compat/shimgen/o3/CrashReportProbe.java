@@ -24,7 +24,7 @@ public final class CrashReportProbe {
         need(out, text, "Key: value");
         need(out, text, "-- System Details --");
         need(out, text, "CraftBukkit Information");
-        need(out, text, "BrandInfo:");
+        need(out, text, "BrandInfo: Furnace (papermc:paper) version " + io.papermc.paper.ServerBuildInfo.buildInfo().asString(io.papermc.paper.ServerBuildInfo.StringRepresentation.VERSION_FULL));
         need(out, report.getDetails(), "-- Head --");
         if (report.getSystemReport() == null) out.add("getSystemReport null");
         Path dir = Files.createTempDirectory("crash-probe");
