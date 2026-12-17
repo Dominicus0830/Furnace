@@ -123,6 +123,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerChangedWorld;
     private final EventBusImpl.Flag wPlayerKick;
     private final EventBusImpl.Flag wPlayerExpChange;
+    private final EventBusImpl.Flag wPlayerItemMend;
     private final EventBusImpl.Flag wPlayerExpCooldownChange;
     private final EventBusImpl.Flag wPlayerStartSpectating;
     private final EventBusImpl.Flag wPlayerStopSpectating;
@@ -222,6 +223,7 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerChangedWorld = b.flag(PlayerChangedWorldEvent.class);
         wPlayerKick = b.flag(PlayerKickEvent.class);
         wPlayerExpChange = b.flag(PlayerExpChangeEvent.class);
+        wPlayerItemMend = b.flag(org.domi.furnace.api.event.player.PlayerItemMendEvent.class);
         wPlayerExpCooldownChange = b.flag(PlayerExpCooldownChangeEvent.class);
         wPlayerStartSpectating = b.flag(org.domi.furnace.api.event.player.PlayerStartSpectatingEntityEvent.class);
         wPlayerStopSpectating = b.flag(org.domi.furnace.api.event.player.PlayerStopSpectatingEntityEvent.class);
@@ -688,6 +690,14 @@ public final class PluginGameEvents implements GameEvents {
     public int playerExpCooldownChange(Player p, int newCooldown, PlayerExpCooldownChangeEvent.Reason reason) {
         if (!wPlayerExpCooldownChange.on()) return newCooldown;
         return bus().call(new PlayerExpCooldownChangeEvent(host.player(p), newCooldown, reason)).newCooldown();
+    }
+
+    @Override
+    public int playerItemMend(Player p, org.domi.furnace.server.entity.ExperienceOrb orb, int slot, ItemStack item, int repair, int consumed) {
+        if (!wPlayerItemMend.on()) return repair;
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerItemMendEvent(host.player(p), EntityHandle.of(host, orb),
+                org.domi.furnace.api.entity.EquipmentSlot.values()[slot], ApiConvert.item(item, items()), repair, consumed));
+        return ev.isCancelled() ? -1 : ev.repairAmount();
     }
 
     @Override

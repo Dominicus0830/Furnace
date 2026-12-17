@@ -35,6 +35,7 @@
 | `PlayerChangedWorldEvent`, `PlayerGameModeChangeEvent`, `PlayerToggleSneak/Sprint/FlightEvent` | 같은 이름 | 취소 |
 | `PlayerCommandPreprocessEvent` | 같은 이름 | 명령 문자열, 취소 |
 | `PlayerLevelChangeEvent`, `PlayerExpChangeEvent` | 같은 이름 | 경험치 양 |
+| `PlayerItemMendEvent` | 같은 이름 | 수선으로 고치기 직전(구슬 줍기·`Player#applyMending`/`giveExp(n, true)`). 고칠 양을 바꾸거나 취소할 수 있고, 쓴 경험치는 처음 값 그대로 뺀다(Paper 와 같음) |
 | `PlayerStartSpectatingEntityEvent`, `PlayerStopSpectatingEntityEvent` (Paper) | 같은 이름 | 관전 시점이 바뀌기 직전(관전 대상 클릭·/spectate·`setSpectatorTarget`·웅크리기 복귀), 취소하면 시점 그대로. 시점 이동 보정 텔레포트는 `PlayerTeleportEvent`(원인 SPECTATE)로 거친다 |
 | `PlayerExpCooldownChangeEvent` | 같은 이름 | 구슬 줍기 쿨다운이 바뀌기 직전(구슬 줍기·`setExpCooldown`), 새 쿨다운 바꾸기. 틱마다 줄 때는 안 불린다(Paper 와 같다) |
 | `BlockBreakEvent` | `BlockBreakEvent` | 취소 (플레이어가 깬 것만) |

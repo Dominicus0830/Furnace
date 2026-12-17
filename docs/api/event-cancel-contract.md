@@ -93,6 +93,7 @@
 | `PlayerSpawnChangeEvent` | `SERVER_DRIVEN` | - | 리스폰 지점(취소는 뒤따르는 PlayerSetSpawnEvent 로 옮겨 간다) |
 | `PlayerSetSpawnEvent` | `SERVER_DRIVEN` | - | 리스폰 지점·알림 메시지 |
 | `PlayerBedEnterEvent` | `SERVER_DRIVEN` | - | 잠자기, 침대 점유. (리스폰 지점은 바닐라처럼 이벤트 앞 단계에서 이미 정해진다. Paper 처럼 못 자는 이유(`result`)가 있어도 불리고, `useBed` ALLOW 는 그 이유를 무시하고 잠든다) |
+| `PlayerItemMendEvent` | `SERVER_DRIVEN` | - | 수선(구슬 줍기·`applyMending`), 취소하면 고치지 않고 경험치도 안 쓴다 |
 | `PlayerStartSpectatingEntityEvent`, `PlayerStopSpectatingEntityEvent` | `SERVER_DRIVEN` | - | 관전 시점(취소하면 시점·텔레포트·패킷 없음) |
 | `PlayerKickEvent` | `SERVER_DRIVEN` | - | 연결 |
 | `AsyncChatEvent` | `SERVER_DRIVEN` | - | 채팅 방송(스팸 감시는 그대로 센다) |

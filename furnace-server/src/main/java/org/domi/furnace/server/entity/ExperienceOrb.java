@@ -200,24 +200,62 @@ public final class ExperienceOrb extends Entity {
 
     /** 수선(mending): 손상된 수선 장비 하나를 무작위로 골라 경험치를 2배로 고치고, 남은 만큼을 돌려준다(재귀). */
     private int repairPlayerItems(Player player, int amount) {
-        List<int[]> candidates = new ArrayList<>();   // {창 칸}
+        return repairItems(player, amount, this);
+    }
+
+    /**
+     * Paper ExperienceOrb.repairPlayerItems: 고치기 직전 PlayerItemMendEvent(고칠 양 변경·취소). 취소면 남은 양 그대로 돌려준다.
+     * Player.applyMending 은 월드에 없는 임시 구슬로 같은 길을 쓴다.
+     */
+    public static int repairItems(Player player, int amount, ExperienceOrb orb) {
+        List<int[]> candidates = new ArrayList<>();   // {창 칸, 장비 칸 번호}
         PlayerInventory inv = player.inventory();
-        int[] slots = {inv.heldWindowSlot(), 45, 8, 7, 6, 5};   // 주 손 · 왼손 · 발 · 다리 · 가슴 · 머리
-        for (int ws : slots) {
-            ItemStack s = inv.get(ws);
-            if (!s.isEmpty() && ItemTools.enchantmentLevel(s, "minecraft:mending") > 0 && ItemTools.damage(s) > 0) candidates.add(new int[]{ws});
+        int[] slots = {inv.heldWindowSlot(), 45, 8, 7, 6, 5};   // 주 손 · 왼손 · 발 · 다리 · 가슴 · 머리 (api EquipmentSlot 순서)
+        for (int i = 0; i < slots.length; i++) {
+            ItemStack s = inv.get(slots[i]);
+            if (!s.isEmpty() && ItemTools.enchantmentLevel(s, "minecraft:mending") > 0 && ItemTools.damage(s) > 0) candidates.add(new int[]{slots[i], i});
         }
         if (candidates.isEmpty()) return amount;
-        int ws = candidates.get(player.random().nextInt(candidates.size()))[0];
+        int[] pick = candidates.get(player.random().nextInt(candidates.size()));
+        int ws = pick[0];
         ItemStack s = inv.get(ws);
-        int repair = amount * 2;   // repair_with_xp: multiply 2
-        int fixed = Math.min(repair, ItemTools.damage(s));
+        int ratio = amount * 2;   // repair_with_xp: multiply 2
+        int fixed = Math.min(ratio, ItemTools.damage(s));
+        int consumed = fixed > 0 ? fixed * amount / ratio : 0;
+        fixed = orb.level.gameEvents().playerItemMend(player, orb, pick[1], s, fixed, consumed);
+        if (fixed < 0) return amount;   // 취소
         inv.set(ws, ItemTools.withDamage(s, ItemTools.damage(s) - fixed));
         if (fixed > 0) {
-            int left = amount - fixed * amount / repair;
-            if (left > 0) return repairPlayerItems(player, left);
+            int left = amount - fixed * amount / ratio;
+            if (left > 0) return repairItems(player, left, orb);
         }
         return 0;
+    }
+
+    /**
+     * Paper CraftPlayer.applyMending: 월드에 없는 임시 구슬(CUSTOM)로 한 번만 고친다(구슬 줍기와 달리 되풀이하지 않는다).
+     * PlayerItemMendEvent 에서 바꾼 고칠 양은 내구도에 쓰고, 쓴 경험치는 이벤트가 알려 준 값 그대로 뺀다. 취소면 아무것도 안 고친다.
+     */
+    public static int applyMendingOnce(Player player, int amount) {
+        List<int[]> candidates = new ArrayList<>();
+        PlayerInventory inv = player.inventory();
+        int[] slots = {inv.heldWindowSlot(), 45, 8, 7, 6, 5};
+        for (int i = 0; i < slots.length; i++) {
+            ItemStack s = inv.get(slots[i]);
+            if (!s.isEmpty() && ItemTools.enchantmentLevel(s, "minecraft:mending") > 0 && ItemTools.damage(s) > 0) candidates.add(new int[]{slots[i], i});
+        }
+        if (candidates.isEmpty()) return amount;
+        int[] pick = candidates.get(player.random().nextInt(candidates.size()));
+        ItemStack s = inv.get(pick[0]);
+        ExperienceOrb orb = new ExperienceOrb(player.currentLevel, player.currentLevel.nextEntityId(), player.x(), player.y(), player.z(), amount, CUSTOM, null, null);
+        int ratio = amount * 2;
+        int fixed = Math.min(ratio, ItemTools.damage(s));
+        int consumed = fixed > 0 ? fixed * amount / ratio : 0;
+        int repair = player.currentLevel.gameEvents().playerItemMend(player, orb, pick[1], s, fixed, consumed);
+        orb.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+        if (repair < 0) return amount;   // 취소
+        inv.set(pick[0], ItemTools.withDamage(s, ItemTools.damage(s) - repair));
+        return amount - consumed;
     }
 
     @Override

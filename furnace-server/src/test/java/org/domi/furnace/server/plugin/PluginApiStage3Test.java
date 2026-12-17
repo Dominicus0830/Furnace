@@ -435,6 +435,40 @@ class PluginApiStage3Test {
     }
 
     @Test
+    void mendEventAdjustsOrCancelsRepair() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        int[] mode = {0};   // 0 그대로 · 1 고칠 양 4 로 · 2 취소
+        on(org.domi.furnace.api.event.player.PlayerItemMendEvent.class, e -> {
+            log.add(e.slot() + " " + e.repairAmount() + "/" + e.consumedExperience());
+            if (mode[0] == 1) e.setRepairAmount(4);
+            if (mode[0] == 2) e.setCancelled(true);
+        });
+        Player p = player(8.5, -60, 8.5);
+        var items = core.world().itemRegistry();
+        Object[] out = at(r -> {
+            r.adopt(p);
+            p.currentLevel = r.level();
+            var pick = new org.domi.furnace.server.entity.ItemStack(items.idOf("minecraft:diamond_pickaxe"), 1, org.domi.furnace.server.item.ComponentPatch.of(
+                    java.util.Map.of("minecraft:enchantments", java.util.Map.of("levels", java.util.Map.of("minecraft:mending", 1)), "minecraft:damage", 100)));
+            int ws = p.inventory().heldWindowSlot();
+            p.inventory().set(ws, pick);
+            int[] rest = new int[3];
+            int[] dmg = new int[3];
+            for (int i = 0; i < 3; i++) {
+                mode[0] = i;
+                p.inventory().set(ws, pick);
+                rest[i] = org.domi.furnace.server.entity.ExperienceOrb.applyMendingOnce(p, 10);
+                dmg[i] = org.domi.furnace.server.item.ItemTools.damage(p.inventory().get(ws));
+            }
+            return new Object[] {rest, dmg};
+        });
+        assertArrayEquals(new int[] {0, 0, 10}, (int[]) out[0], "쓴 경험치는 이벤트가 알려 준 값 그대로, 취소면 그대로 돌려준다");
+        assertArrayEquals(new int[] {80, 96, 100}, (int[]) out[1], "20 고침 · 바꾼 4만 고침 · 취소면 그대로");
+        assertEquals(3, log.size());
+        assertTrue(log.get(0).endsWith("MAIN_HAND 20/10"), log.get(0));
+    }
+
+    @Test
     void spectateEventsCancelKeepCamera() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         boolean[] cancel = {true};

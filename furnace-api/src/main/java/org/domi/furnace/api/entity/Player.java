@@ -165,6 +165,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 총 경험치 필드만 바꾼다(Paper setTotalExperience). */
     default void setTotalExperience(int total) { throw new UnsupportedOperationException("setTotalExperience"); }
 
+    /** Paper applyMending: 경험치로 손상된 수선 장비를 고치고(PlayerItemMendEvent) 남은 경험치를 돌려준다. 소유 스레드로 넘겨 기다린다. */
+    default CompletableFuture<Integer> applyMending(int amount) { return CompletableFuture.failedFuture(new UnsupportedOperationException("applyMending")); }
+
     /** 바닐라 giveExperienceLevels(0 미만이면 0·진행도·총합 0). */
     default void giveExperienceLevels(int levels) { throw new UnsupportedOperationException("giveExperienceLevels"); }
 

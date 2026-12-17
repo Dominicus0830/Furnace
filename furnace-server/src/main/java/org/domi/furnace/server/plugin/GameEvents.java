@@ -174,6 +174,9 @@ public interface GameEvents {
     /** 내보내기 직전: 보낼 사유, null 이면 취소. 요청한 스레드에서. */
     default org.domi.furnace.api.text.Text playerKick(Player p, org.domi.furnace.api.text.Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause) { return reason; }
 
+    /** 수선으로 고치기 직전(Paper PlayerItemMendEvent): 고칠 내구도를 돌려준다(취소면 -1). orb 는 구슬(applyMending 은 임시 구슬). */
+    default int playerItemMend(Player p, org.domi.furnace.server.entity.ExperienceOrb orb, int slot, ItemStack item, int repair, int consumed) { return repair; }
+
     /** 구슬 경험치를 받기 직전: 받을 양. */
     default int playerExpChange(Player p, int amount) { return amount; }
 

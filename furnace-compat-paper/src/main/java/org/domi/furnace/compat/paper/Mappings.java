@@ -352,6 +352,17 @@ final class Mappings {
                 }, (f, b) -> {
                     if (b.getNewCooldown() != f.newCooldown()) b.setNewCooldown(f.newCooldown());
                 });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemMendEvent.class, org.bukkit.event.player.PlayerItemMendEvent.class,
+                f -> new org.bukkit.event.player.PlayerItemMendEvent(p(f.player()), CompatItems.copyOf(f.item()),
+                        org.bukkit.inventory.EquipmentSlot.values()[f.slot().ordinal()],
+                        (org.bukkit.entity.ExperienceOrb) Compat.entity(f.orb()), f.repairAmount(), f.consumedExperience()),
+                (f, b) -> {
+                    var e = (org.bukkit.event.player.PlayerItemMendEvent) b;
+                    if (e.getRepairAmount() != f.repairAmount()) f.setRepairAmount(e.getRepairAmount());
+                }, (f, b) -> {
+                    var e = (org.bukkit.event.player.PlayerItemMendEvent) b;
+                    if (e.getRepairAmount() != f.repairAmount()) e.setRepairAmount(f.repairAmount());
+                });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerExpChangeEvent.class, org.bukkit.event.player.PlayerExpChangeEvent.class,
                 f -> new org.bukkit.event.player.PlayerExpChangeEvent(p(f.player()), f.amount()),
                 (f, b) -> {
