@@ -29,9 +29,61 @@ public final class DataComponentPatch {
     private final Map<String, String> set;
     private final Set<String> removed;
 
+    /**
+     * 바닐라 {@code map}(Reference2ObjectMap) 필드 리다이렉트 거울(명세 {@code =>} 줄, 손 shim 이라 직접 선언): 반사 신원뿐 — 값은 늘
+     * {@code FieldRedirects} 접근자({@code NmsItemFields.patchMap} → {@link #furnaceMapView()})로 읽는다.
+     */
+    final it.unimi.dsi.fastutil.objects.Reference2ObjectMap<DataComponentType<?>, java.util.Optional<?>> map;
+    { map = null; }
+
+    /** {@link #furnaceMapView()} 의 사본(패치는 불변이라 한 번만 만든다). */
+    private volatile Object mapView;
+
     private DataComponentPatch(Map<String, String> set, Set<String> removed) {
         this.set = Map.copyOf(set);
         this.removed = Set.copyOf(removed);
+    }
+
+    /**
+     * 바닐라 패키지 전용 생성자 {@code DataComponentPatch(Reference2ObjectMap)}: 값이 있는 종류는 저장 꼴 SNBT 로, 빈 Optional 은 지움으로 옮긴다
+     * (Builder#build·forget 이 부른다). 값 변환 종류({@link DataComponents.Type})는 그 종류 변환, 나머지는 {@link org.domi.furnace.compat.nms.RawComponentValue}.
+     */
+    DataComponentPatch(it.unimi.dsi.fastutil.objects.Reference2ObjectMap<DataComponentType<?>, java.util.Optional<?>> entries) {
+        java.util.TreeMap<String, String> values = new java.util.TreeMap<>();
+        java.util.TreeSet<String> gone = new java.util.TreeSet<>();
+        for (var e : entries.reference2ObjectEntrySet()) {
+            String key = e.getKey().furnaceKey();
+            java.util.Optional<?> v = e.getValue();
+            if (v.isEmpty()) {
+                gone.add(key);
+            } else {
+                values.put(key, snbtOf(e.getKey(), v.get()));
+            }
+        }
+        this.set = Map.copyOf(values);
+        this.removed = Set.copyOf(gone);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String snbtOf(DataComponentType<?> type, Object value) {
+        if (value instanceof org.domi.furnace.compat.nms.RawComponentValue r) return r.snbt();
+        if (type instanceof DataComponents.Type<?, ?> t) return ((DataComponents.Type<?, Object>) t).toSnbt(value);
+        throw new IllegalArgumentException("Unsupported component value for " + type.furnaceKey() + ": " + value.getClass().getName());
+    }
+
+    /**
+     * 호환 모듈 전용: 바닐라 {@code map} 의 보기({@link #entrySet()} 와 같은 짝을 Reference2ObjectArrayMap 에, 값은 Optional·지움은 빈 Optional).
+     * 불변 패치라 한 번 만들어 둔다 — Paper 몸통(get·split·forget·Builder#copy)은 이 사본을 읽기만 한다.
+     */
+    @SuppressWarnings("unchecked")
+    public it.unimi.dsi.fastutil.objects.Reference2ObjectMap<DataComponentType<?>, java.util.Optional<?>> furnaceMapView() {
+        Object v = mapView;
+        if (v == null) {
+            var m = new it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<DataComponentType<?>, java.util.Optional<?>>();
+            for (var e : entrySet()) m.put(e.getKey(), e.getValue());
+            mapView = v = m;
+        }
+        return (it.unimi.dsi.fastutil.objects.Reference2ObjectMap<DataComponentType<?>, java.util.Optional<?>>) v;
     }
 
     /** 호환 모듈 전용: Furnace 아이템의 구성 요소 표에서. */

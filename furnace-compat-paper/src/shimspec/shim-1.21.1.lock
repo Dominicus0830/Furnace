@@ -91,6 +91,8 @@ Q	net/minecraft/core/component/DataComponentMap
 M	net/minecraft/core/component/DataComponentMap	get	(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object;	1025	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<+TT;>;)TT;
 M	net/minecraft/core/component/DataComponentMap	iterator	()Ljava/util/Iterator;	1	-
 M	net/minecraft/core/component/DataComponentMap	keySet	()Ljava/util/Set;	1025	()Ljava/util/Set<Lnet/minecraft/core/component/DataComponentType<*>;>;
+C	net/minecraft/core/component/DataComponentPatch	49	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/core/component/DataComponentPatch	map	Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap;	16	Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap<Lnet/minecraft/core/component/DataComponentType<*>;Ljava/util/Optional<*>;>;
 C	net/minecraft/data/worldgen/BootstrapContext	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/data/worldgen/BootstrapContext
 M	net/minecraft/data/worldgen/BootstrapContext	lookup	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/HolderGetter;	1025	<S:Ljava/lang/Object;>(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<+TS;>;>;)Lnet/minecraft/core/HolderGetter<TS;>;

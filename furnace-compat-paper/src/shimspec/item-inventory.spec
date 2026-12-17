@@ -61,3 +61,7 @@ ref net.minecraft.stats.StatType
   getRegistry
 ref net.minecraft.stats.StatFormatter
   format
+
+# 아이템 구성 요소 패치(12-17): Paper 몸통(get·forget·split·Builder#copy)이 읽는 map 을 손 패치의 보기로 잇는다. 패키지 전용 생성자는 손 조각이 가진다.
+class net.minecraft.core.component.DataComponentPatch
+  map => NmsItemFields.patchMap pure
