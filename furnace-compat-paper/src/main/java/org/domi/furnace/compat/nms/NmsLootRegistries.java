@@ -85,15 +85,7 @@ public final class NmsLootRegistries {
             b = get.get();
             if (b != null && b.server() == server && b.source() == src) return b.registry();
             NmsMappedRegistry<Object> r = new NmsMappedRegistry<>(key(dir));
-            if (!src.isEmpty()) {
-                com.mojang.serialization.Codec<Object> codec = codec(codecOwner, codecField);
-                RegistryOps<JsonElement> ops = RegistryOps.create(jsonOps(), net.minecraft.core.RegistryAccess.SERVER);
-                paperOrder(src).forEach((id, json) -> {
-                    var result = codec.parse(ops, json);
-                    result.error().ifPresent(e -> LOGGER.error("Couldn't parse element {}/{} - {}", "minecraft:" + dir, id, e.message()));
-                    result.result().ifPresent(v -> r.add(id, v));
-                });
-            }
+            if (!src.isEmpty()) Lib.decodeInto(r, paperOrder(src), dir, codecOwner, codecField);
             set.accept(new Built(server, src, r));
             return r;
         }
@@ -122,24 +114,43 @@ public final class NmsLootRegistries {
         return (ResourceKey<Registry<Object>>) (ResourceKey<?>) ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace(name));
     }
 
-    /** DFU JsonOps.INSTANCE — 호환 모듈은 DFU 대역(JsonOps 없음)으로 컴파일하고, 실행 때는 서버가 늘 붙이는 진짜 DFU 가 있다. */
-    @SuppressWarnings("unchecked")
-    private static com.mojang.serialization.DynamicOps<JsonElement> jsonOps() {
-        try {
-            return (com.mojang.serialization.DynamicOps<JsonElement>) Class.forName("com.mojang.serialization.JsonOps", true, NmsLootRegistries.class.getClassLoader())
-                    .getField("INSTANCE").get(null);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("DFU JsonOps is not on the class path", e);
-        }
-    }
+    /**
+     * DataFixerUpper 를 몸통에서 쓰는 부분(코덱으로 풀기). DFU 는 그것을 쓰는 플러그인이 있을 때만 서버가 붙이므로, 위 클래스가 DFU 없이도
+     * 링크되게 따로 뗀다({@code CompatLinkTest} — {@code $Lib} 만 실패 허용).
+     */
+    static final class Lib {
 
-    /** 코덱 정적 필드(껍데기 jar 의 Paper 값). 인터페이스·껍데기 멤버라 손 코드가 이름으로 못 써서 한 번 반사로 읽는다. */
-    @SuppressWarnings("unchecked")
-    private static com.mojang.serialization.Codec<Object> codec(String owner, String field) {
-        try {
-            return (com.mojang.serialization.Codec<Object>) Class.forName(owner, true, NmsLootRegistries.class.getClassLoader()).getField(field).get(null);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("loot codec " + owner + "." + field + " is not in the shell jar", e);
+        private Lib() {}
+
+        static void decodeInto(NmsMappedRegistry<Object> r, Map<ResourceLocation, JsonElement> src, String dir, String codecOwner, String codecField) {
+            com.mojang.serialization.Codec<Object> codec = codec(codecOwner, codecField);
+            RegistryOps<JsonElement> ops = RegistryOps.create(jsonOps(), net.minecraft.core.RegistryAccess.SERVER);
+            src.forEach((id, json) -> {
+                var result = codec.parse(ops, json);
+                result.error().ifPresent(e -> LOGGER.error("Couldn't parse element {}/{} - {}", "minecraft:" + dir, id, e.message()));
+                result.result().ifPresent(v -> r.add(id, v));
+            });
+        }
+
+        /** DFU JsonOps.INSTANCE — 호환 모듈은 DFU 대역(JsonOps 없음)으로 컴파일하므로 실행 때 붙은 진짜 DFU 에서 반사로 읽는다. */
+        @SuppressWarnings("unchecked")
+        private static com.mojang.serialization.DynamicOps<JsonElement> jsonOps() {
+            try {
+                return (com.mojang.serialization.DynamicOps<JsonElement>) Class.forName("com.mojang.serialization.JsonOps", true, NmsLootRegistries.class.getClassLoader())
+                        .getField("INSTANCE").get(null);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("DFU JsonOps is not on the class path", e);
+            }
+        }
+
+        /** 코덱 정적 필드(껍데기 jar 의 Paper 값). 인터페이스·껍데기 멤버라 손 코드가 이름으로 못 써서 한 번 반사로 읽는다. */
+        @SuppressWarnings("unchecked")
+        private static com.mojang.serialization.Codec<Object> codec(String owner, String field) {
+            try {
+                return (com.mojang.serialization.Codec<Object>) Class.forName(owner, true, NmsLootRegistries.class.getClassLoader()).getField(field).get(null);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("loot codec " + owner + "." + field + " is not in the shell jar", e);
+            }
         }
     }
 }
