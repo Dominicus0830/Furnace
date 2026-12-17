@@ -28,12 +28,12 @@ public class VanillaCommandWrapper extends BukkitCommand {
 
     @Override
     public boolean execute(CommandSender sender, String commandLabel, String[] args) {
-        throw new UnsupportedOperationException("VanillaCommandWrapper#execute — Furnace 는 바닐라 명령을 이 감싸개로 돌리지 않는다");
+        throw new UnsupportedOperationException("VanillaCommandWrapper#execute is not supported: Furnace runs vanilla commands through its own command tree");
     }
 
     @Override
     public List<String> tabComplete(CommandSender sender, String alias, String[] args, Location location) throws IllegalArgumentException {
-        throw new UnsupportedOperationException("VanillaCommandWrapper#tabComplete — Furnace 는 바닐라 명령을 이 감싸개로 돌리지 않는다");
+        throw new UnsupportedOperationException("VanillaCommandWrapper#tabComplete is not supported: Furnace completes vanilla commands through its own command tree");
     }
 
     public static CommandSourceStack getListener(CommandSender sender) {
