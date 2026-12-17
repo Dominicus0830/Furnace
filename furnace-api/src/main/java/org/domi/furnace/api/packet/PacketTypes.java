@@ -92,6 +92,10 @@ import org.domi.furnace.api.packet.clientbound.ClientboundPlayerCombatEnterPacke
 import org.domi.furnace.api.packet.clientbound.ClientboundPlayerCombatEndPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundPlayerCombatKillPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundMoveVehiclePacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundAwardStatsPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundDeleteChatPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundDisguisedChatPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundCustomChatCompletionsPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundBlockChangedAckPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundKeepAlivePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundPingPacket;
@@ -153,7 +157,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundAddEntityPacket> ADD_ENTITY = typed("add_entity", ClientboundAddEntityPacket.class);
         public static final PacketType<ClientboundAddExperienceOrbPacket> ADD_EXPERIENCE_ORB = fields("add_experience_orb", ClientboundAddExperienceOrbPacket.class, ClientboundAddExperienceOrbPacket::of);
         public static final PacketType<ClientboundAnimatePacket> ANIMATE = typed("animate", ClientboundAnimatePacket.class);
-        public static final PacketType<GenericPacket> AWARD_STATS = generic("award_stats");
+        public static final PacketType<ClientboundAwardStatsPacket> AWARD_STATS = fields("award_stats", ClientboundAwardStatsPacket.class, ClientboundAwardStatsPacket::of);
         public static final PacketType<ClientboundBlockChangedAckPacket> BLOCK_CHANGED_ACK = fields("block_changed_ack", ClientboundBlockChangedAckPacket.class, ClientboundBlockChangedAckPacket::of);
         public static final PacketType<ClientboundBlockDestructionPacket> BLOCK_DESTRUCTION = fields("block_destruction", ClientboundBlockDestructionPacket.class, ClientboundBlockDestructionPacket::of);
         public static final PacketType<ClientboundBlockEntityDataPacket> BLOCK_ENTITY_DATA = fields("block_entity_data", ClientboundBlockEntityDataPacket.class, ClientboundBlockEntityDataPacket::of);
@@ -173,13 +177,13 @@ public final class PacketTypes {
         public static final PacketType<ClientboundContainerSetSlotPacket> CONTAINER_SET_SLOT = fields("container_set_slot", ClientboundContainerSetSlotPacket.class, ClientboundContainerSetSlotPacket::of);
         public static final PacketType<ClientboundCookieRequestPacket> COOKIE_REQUEST = fields("cookie_request", ClientboundCookieRequestPacket.class, ClientboundCookieRequestPacket::of);
         public static final PacketType<ClientboundCooldownPacket> COOLDOWN = fields("cooldown", ClientboundCooldownPacket.class, ClientboundCooldownPacket::of);
-        public static final PacketType<GenericPacket> CUSTOM_CHAT_COMPLETIONS = generic("custom_chat_completions");
+        public static final PacketType<ClientboundCustomChatCompletionsPacket> CUSTOM_CHAT_COMPLETIONS = fields("custom_chat_completions", ClientboundCustomChatCompletionsPacket.class, ClientboundCustomChatCompletionsPacket::of);
         public static final PacketType<ClientboundCustomPayloadPacket> CUSTOM_PAYLOAD = typed("custom_payload", ClientboundCustomPayloadPacket.class);
         public static final PacketType<ClientboundDamageEventPacket> DAMAGE_EVENT = fields("damage_event", ClientboundDamageEventPacket.class, ClientboundDamageEventPacket::of);
         public static final PacketType<ClientboundDebugSamplePacket> DEBUG_SAMPLE = fields("debug_sample", ClientboundDebugSamplePacket.class, ClientboundDebugSamplePacket::of);
-        public static final PacketType<GenericPacket> DELETE_CHAT = generic("delete_chat");
+        public static final PacketType<ClientboundDeleteChatPacket> DELETE_CHAT = fields("delete_chat", ClientboundDeleteChatPacket.class, ClientboundDeleteChatPacket::of);
         public static final PacketType<ClientboundDisconnectPacket> DISCONNECT = typed("disconnect", ClientboundDisconnectPacket.class);
-        public static final PacketType<GenericPacket> DISGUISED_CHAT = generic("disguised_chat");
+        public static final PacketType<ClientboundDisguisedChatPacket> DISGUISED_CHAT = fields("disguised_chat", ClientboundDisguisedChatPacket.class, ClientboundDisguisedChatPacket::of);
         public static final PacketType<ClientboundEntityEventPacket> ENTITY_EVENT = fields("entity_event", ClientboundEntityEventPacket.class, ClientboundEntityEventPacket::of);
         public static final PacketType<ClientboundExplodePacket> EXPLODE = fields("explode", ClientboundExplodePacket.class, ClientboundExplodePacket::of);
         public static final PacketType<ClientboundForgetLevelChunkPacket> FORGET_LEVEL_CHUNK = fields("forget_level_chunk", ClientboundForgetLevelChunkPacket.class, ClientboundForgetLevelChunkPacket::of);
