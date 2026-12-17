@@ -1127,6 +1127,29 @@ public final class CraftServer implements Server {
     @Override
     public java.io.File getUpdateFolderFile() { return new java.io.File(getPluginsFolder(), getUpdateFolder()); }
 
+    @Override
+    public org.bukkit.packs.ResourcePack getServerResourcePack() {
+        var p = settings().resourcePack();
+        if (p == null || p.url() == null || p.url().isEmpty()) return null;
+        // 바닐라 DedicatedServer.getServerResourcePack: 번호는 주소의 이름 기반 UUID
+        var info = new net.minecraft.server.MinecraftServer.ServerResourcePackInfo(
+                java.util.UUID.nameUUIDFromBytes(p.url().getBytes(java.nio.charset.StandardCharsets.UTF_8)), p.url(), p.hash(), p.required(),
+                p.prompt() == null ? null : org.bukkit.craftbukkit.util.CraftChatMessage.fromJSONOrNull(p.prompt()));
+        return new org.bukkit.craftbukkit.packs.CraftResourcePack(info);
+    }
+
+    @Override
+    public org.bukkit.command.CommandSender createCommandSender(java.util.function.Consumer<? super net.kyori.adventure.text.Component> feedback) {
+        com.google.common.base.Preconditions.checkArgument(feedback != null, "feedback must not be null");
+        return new io.papermc.paper.commands.FeedbackForwardingSender(feedback, this);
+    }
+
+    @Override
+    public void reloadData() { org.domi.furnace.compat.nms.NmsChunks.bridge().reloadData(); }
+
+    @Override
+    public void updateResources() { org.domi.furnace.compat.nms.NmsChunks.bridge().updateResources(); }
+
     // ---- commands.yml (Paper CraftServer.commandsConfiguration)
 
     private static final String DEFAULT_COMMANDS_YML = """

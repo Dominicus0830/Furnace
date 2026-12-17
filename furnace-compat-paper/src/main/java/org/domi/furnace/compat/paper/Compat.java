@@ -779,6 +779,7 @@ public final class Compat {
         if (s instanceof CraftPlayer p) return p.furnaceHandle();
         if (s instanceof org.bukkit.craftbukkit.command.CraftConsoleCommandSender) return state().furnace.console();
         if (s instanceof org.bukkit.craftbukkit.command.CraftRemoteConsoleCommandSender r) return r.furnaceHandle();
+        if (s instanceof io.papermc.paper.commands.FeedbackForwardingSender f) return f.furnaceHandle();
         if (s instanceof CompatSender c) return c.handle();
         if (s instanceof CraftEntity e && e.furnaceHandle() instanceof org.domi.furnace.api.command.CommandSender cs) return cs;
         throw new IllegalArgumentException("CommandSender implementation unknown to Furnace: " + s.getClass().getName());
