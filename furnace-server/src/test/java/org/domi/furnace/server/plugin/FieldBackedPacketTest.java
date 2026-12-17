@@ -162,6 +162,26 @@ class FieldBackedPacketTest {
     }
 
     @Test
+    void viewAndTickPackets() {
+        assertEquals("fc", ByteBufUtil.hexDump(body(new ClientboundSetCarriedItemPacket(-4))), "i8");
+        assertEquals("0ff8ffffff0f", ByteBufUtil.hexDump(body(new ClientboundSetChunkCacheCenterPacket(15, -8))), "varint 두 개(음수는 5바이트)");
+        assertEquals("0c", ByteBufUtil.hexDump(body(new ClientboundSetChunkCacheRadiusPacket(12))));
+        assertEquals("0a", ByteBufUtil.hexDump(body(new ClientboundSetSimulationDistancePacket(10))));
+        assertTrue(ByteBufUtil.hexDump(body(new ClientboundCooldownPacket("minecraft:apple", 20))).endsWith("14"), "아이템 레지스트리 번호 + 틱(varint 20)");
+        assertEquals("41a0000001", ByteBufUtil.hexDump(body(new ClientboundTickingStatePacket(20f, true))));
+        assertEquals("05", ByteBufUtil.hexDump(body(new ClientboundTickingStepPacket(5))));
+        roundTrip(new ClientboundSetCarriedItemPacket(8));
+        roundTrip(new ClientboundSetChunkCacheCenterPacket(-100, 3));
+        roundTrip(new ClientboundSetChunkCacheRadiusPacket(32));
+        roundTrip(new ClientboundSetSimulationDistancePacket(5));
+        roundTrip(new ClientboundCooldownPacket("minecraft:ender_pearl", 20));
+        roundTrip(new ClientboundTickingStatePacket(2.5f, false));
+        roundTrip(new ClientboundTickingStepPacket(100));
+        ClientboundPacket bad = new ClientboundSetCarriedItemPacket(200);   // i8 범위 밖
+        assertThrows(IllegalArgumentException.class, () -> table.encode(bad, Unpooled.buffer()));
+    }
+
+    @Test
     void fieldListStaysThePlainSnakeCaseList() {
         assertEquals(List.of("event", "param"), table.fields(Clientbound.GAME_EVENT).stream().map(PacketField::name).toList());
         assertTrue(table.readable(Clientbound.TAB_LIST));
