@@ -149,7 +149,13 @@ public abstract class AbstractMinecart extends Entity {
     @Override protected double defaultGravity() { return isInWater() ? 0.005 : 0.04; }
 
     /** getMaxSpeed: 물속 4, 아니면 8 블록/초. */
-    protected double getMaxSpeed() { return (isInWater() ? 4.0 : 8.0) / 20.0; }
+    protected double getMaxSpeed() { return isInWater() ? maxSpeed / 2.0 : maxSpeed; }
+
+    /** Paper 필드: 최고 속도(기본 0.4 = 바닐라 8 블록/초)·빈 수레 감속·탈선 속도 배율(기본 0.5)·비행 속도 배율(기본 0.95). */
+    public double maxSpeed = 0.4;
+    public boolean slowWhenEmpty = true;
+    public double derailedX = 0.5, derailedY = 0.5, derailedZ = 0.5;
+    public double flyingX = 0.95, flyingY = 0.95, flyingZ = 0.95;
 
     /** getBlockSpeedFactor: 레일 위면 1. */
     @Override
@@ -295,9 +301,9 @@ public abstract class AbstractMinecart extends Entity {
     protected void comeOffTrack() {
         double d = getMaxSpeed();
         setDeltaMovement(Math.clamp(vx(), -d, d), vy(), Math.clamp(vz(), -d, d));
-        if (onGround()) setDeltaMovement(vx() * 0.5, vy() * 0.5, vz() * 0.5);
+        if (onGround()) setDeltaMovement(vx() * derailedX, vy() * derailedY, vz() * derailedZ);
         move(MOVER_SELF, vx(), vy(), vz());
-        if (!onGround()) setDeltaMovement(vx() * 0.95, vy() * 0.95, vz() * 0.95);
+        if (!onGround()) setDeltaMovement(vx() * flyingX, vy() * flyingY, vz() * flyingZ);
     }
 
     /** moveAlongTrack(pos, state): 바닐라 1.21.1 그대로. */
@@ -434,7 +440,7 @@ public abstract class AbstractMinecart extends Entity {
 
     /** applyNaturalSlowdown: 탔으면 0.997, 아니면 0.96(세로는 0), 물속이면 0.95 배 더. */
     protected void applyNaturalSlowdown() {
-        double d = isVehicle() ? 0.997 : 0.96;
+        double d = isVehicle() || !slowWhenEmpty ? 0.997 : 0.96;
         double x = vx() * d, y = vy() * 0.0, z = vz() * d;
         if (isInWater()) {
             x *= 0.95F;

@@ -1,0 +1,73 @@
+// 탈것(보트·광산 수레)의 지금 상태 손잡이(Paper Boat·Minecart 멤버용). 같은 소유 스레드 규칙을 따른다.
+package org.domi.furnace.api.entity;
+
+import org.domi.furnace.api.world.BlockData;
+
+public interface VehicleState extends EntityState {
+
+    // ---- 보트
+
+    /** 보트 종류 순번(oak, spruce, birch, jungle, acacia, cherry, dark_oak, mangrove, bamboo). */
+    default int boatType() { throw new UnsupportedOperationException("boatType"); }
+
+    default void setBoatType(int ordinal) { throw new UnsupportedOperationException("setBoatType"); }
+
+    /** 떨어뜨리는 아이템 이름(minecraft:oak_boat, 대나무는 bamboo_raft). */
+    default String boatDropItem() { throw new UnsupportedOperationException("boatDropItem"); }
+
+    /** 상태 순번: 0 월드 밖, 1 물 위, 2 물속, 3 흐르는 물속, 4 땅, 5 공중(Bukkit Boat.Status 순서). */
+    default int boatStatus() { throw new UnsupportedOperationException("boatStatus"); }
+
+    default double boatMaxSpeed() { throw new UnsupportedOperationException("boatMaxSpeed"); }
+
+    default void setBoatMaxSpeed(double v) { throw new UnsupportedOperationException("setBoatMaxSpeed"); }
+
+    default double boatOccupiedDeceleration() { throw new UnsupportedOperationException("boatOccupiedDeceleration"); }
+
+    default void setBoatOccupiedDeceleration(double v) { throw new UnsupportedOperationException("setBoatOccupiedDeceleration"); }
+
+    default double boatUnoccupiedDeceleration() { throw new UnsupportedOperationException("boatUnoccupiedDeceleration"); }
+
+    default void setBoatUnoccupiedDeceleration(double v) { throw new UnsupportedOperationException("setBoatUnoccupiedDeceleration"); }
+
+    default boolean boatWorkOnLand() { throw new UnsupportedOperationException("boatWorkOnLand"); }
+
+    default void setBoatWorkOnLand(boolean v) { throw new UnsupportedOperationException("setBoatWorkOnLand"); }
+
+    // ---- 광산 수레
+
+    default double minecartDamage() { throw new UnsupportedOperationException("minecartDamage"); }
+
+    default void setMinecartDamage(double v) { throw new UnsupportedOperationException("setMinecartDamage"); }
+
+    default double minecartMaxSpeed() { throw new UnsupportedOperationException("minecartMaxSpeed"); }
+
+    default void setMinecartMaxSpeed(double v) { throw new UnsupportedOperationException("setMinecartMaxSpeed"); }
+
+    default boolean minecartSlowWhenEmpty() { throw new UnsupportedOperationException("minecartSlowWhenEmpty"); }
+
+    default void setMinecartSlowWhenEmpty(boolean v) { throw new UnsupportedOperationException("setMinecartSlowWhenEmpty"); }
+
+    /** 탈선했을 때 땅 위 속도 배율 x,y,z. */
+    default double[] minecartDerailedMod() { throw new UnsupportedOperationException("minecartDerailedMod"); }
+
+    default void setMinecartDerailedMod(double x, double y, double z) { throw new UnsupportedOperationException("setMinecartDerailedMod"); }
+
+    /** 탈선해 공중일 때 속도 배율 x,y,z. */
+    default double[] minecartFlyingMod() { throw new UnsupportedOperationException("minecartFlyingMod"); }
+
+    default void setMinecartFlyingMod(double x, double y, double z) { throw new UnsupportedOperationException("setMinecartFlyingMod"); }
+
+    /** 보이는 블록(사용자 지정이 없으면 종류 기본). */
+    default BlockData minecartDisplayBlock() { throw new UnsupportedOperationException("minecartDisplayBlock"); }
+
+    /** 보이는 블록을 바꾼다. null 이면 공기로 두고 사용자 지정을 끈다. */
+    default void setMinecartDisplayBlock(BlockData data) { throw new UnsupportedOperationException("setMinecartDisplayBlock"); }
+
+    default int minecartDisplayOffset() { throw new UnsupportedOperationException("minecartDisplayOffset"); }
+
+    default void setMinecartDisplayOffset(int v) { throw new UnsupportedOperationException("setMinecartDisplayOffset"); }
+
+    /** 종류에 따른 아이템 이름(Paper CraftMinecart.getMinecartMaterial: 상자·화로·TNT·호퍼·명령 블록, 그 밖엔 minecart). */
+    default String minecartItem() { throw new UnsupportedOperationException("minecartItem"); }
+}

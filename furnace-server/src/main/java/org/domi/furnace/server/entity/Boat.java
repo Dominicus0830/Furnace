@@ -51,6 +51,9 @@ public class Boat extends Entity implements Leashable, HardCollider {
     private double waterLevel;
     private float landFriction;
     private Status status, oldStatus;
+    /** Paper 필드(바닐라 물리에는 쓰이지 않고 플러그인이 읽고 쓴다): 최고 속도·감속·육지 보트. */
+    public double maxSpeed = 0.4, occupiedDeceleration = 0.2, unoccupiedDeceleration = -1;
+    public boolean landBoats;
     private double lastYd;
     private boolean isAboveBubbleColumn, bubbleColumnDirectionIsDown;
 
@@ -105,6 +108,9 @@ public class Boat extends Entity implements Leashable, HardCollider {
     }
 
     public Status status() { return status; }
+
+    /** 아직 틱 전이라도 지금 상태를 계산해 돌려준다(Paper CraftBoat.getStatus). */
+    public Status currentStatus() { return getStatus(); }
 
     // ------------------------------------------------------------------ 성질
 

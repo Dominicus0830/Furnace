@@ -7,6 +7,48 @@ import org.jetbrains.annotations.NotNull;
 /** Paper 1.21.1 Boat 의 형(종류 가르기용). 메서드는 아직 없다. */
 public interface Boat extends Vehicle {
 
+    @Deprecated
+    @NotNull
+    TreeSpecies getWoodType();
+
+    @Deprecated
+    void setWoodType(@NotNull TreeSpecies species);
+
+    @NotNull
+    Type getBoatType();
+
+    void setBoatType(@NotNull Type type);
+
+    @Deprecated
+    public double getMaxSpeed();
+
+    @Deprecated
+    public void setMaxSpeed(double speed);
+
+    @Deprecated
+    public double getOccupiedDeceleration();
+
+    @Deprecated
+    public void setOccupiedDeceleration(double rate);
+
+    @Deprecated
+    public double getUnoccupiedDeceleration();
+
+    @Deprecated
+    public void setUnoccupiedDeceleration(double rate);
+
+    @Deprecated
+    public boolean getWorkOnLand();
+
+    @Deprecated
+    public void setWorkOnLand(boolean workOnLand);
+
+    @NotNull
+    public Status getStatus();
+
+    @NotNull
+    public Material getBoatMaterial();
+
     /**
      * Represents the status of the boat.
      */
