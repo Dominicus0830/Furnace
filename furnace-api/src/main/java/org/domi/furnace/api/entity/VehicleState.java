@@ -70,4 +70,31 @@ public interface VehicleState extends EntityState {
 
     /** 종류에 따른 아이템 이름(Paper CraftMinecart.getMinecartMaterial: 상자·화로·TNT·호퍼·명령 블록, 그 밖엔 minecart). */
     default String minecartItem() { throw new UnsupportedOperationException("minecartItem"); }
+
+    /** 화로 수레 연료 틱(Paper PoweredMinecart.getFuel). */
+    default int minecartFuel() { throw new UnsupportedOperationException("minecartFuel"); }
+
+    default void setMinecartFuel(int v) { throw new UnsupportedOperationException("setMinecartFuel"); }
+
+    /** 화로 수레 미는 방향 {x, z}(Paper getPushX·getPushZ). */
+    default double[] minecartPush() { throw new UnsupportedOperationException("minecartPush"); }
+
+    default void setMinecartPush(double x, double z) { throw new UnsupportedOperationException("setMinecartPush"); }
+
+    /** TNT 수레 남은 심지(Paper ExplosiveMinecart.getFuseTicks). */
+    default int minecartFuse() { throw new UnsupportedOperationException("minecartFuse"); }
+
+    default void setMinecartFuse(int v) { throw new UnsupportedOperationException("setMinecartFuse"); }
+
+    default boolean minecartPrimed() { throw new UnsupportedOperationException("minecartPrimed"); }
+
+    default void primeMinecart() { throw new UnsupportedOperationException("primeMinecart"); }
+
+    /** power 가 음수면 수레 속도 제곱(Paper explode()), 아니면 그 세기(explode(double)). */
+    default void explodeMinecart(double power) { throw new UnsupportedOperationException("explodeMinecart"); }
+
+    /** 호퍼 수레 켜짐(Paper HopperMinecart.isEnabled). */
+    default boolean minecartHopperEnabled() { throw new UnsupportedOperationException("minecartHopperEnabled"); }
+
+    default void setMinecartHopperEnabled(boolean v) { throw new UnsupportedOperationException("setMinecartHopperEnabled"); }
 }

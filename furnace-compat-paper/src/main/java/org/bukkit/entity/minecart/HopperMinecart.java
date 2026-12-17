@@ -1,6 +1,14 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity.minecart;
 
-/** Paper 1.21.1 HopperMinecart 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 HopperMinecart: 호퍼 수레. */
 public interface HopperMinecart extends org.bukkit.entity.Minecart {
+
+    boolean isEnabled();
+
+    void setEnabled(boolean enabled);
+
+    /** Paper 는 호퍼 수레에 쿨다운이 없어 읽기·쓰기 모두 UnsupportedOperationException. */
+    int getPickupCooldown();
+
+    void setPickupCooldown(int cooldown);
 }

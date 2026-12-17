@@ -1,6 +1,17 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity.minecart;
 
-/** Paper 1.21.1 ExplosiveMinecart 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 ExplosiveMinecart: TNT 수레. */
 public interface ExplosiveMinecart extends org.bukkit.entity.Minecart {
+
+    void setFuseTicks(int ticks);
+
+    int getFuseTicks();
+
+    void ignite();
+
+    boolean isIgnited();
+
+    void explode();
+
+    void explode(double power);
 }
