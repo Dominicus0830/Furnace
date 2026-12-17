@@ -211,7 +211,7 @@ class BukkitAdventureAudienceTest {
         assertTrue(tp.received(PacketTypes.Clientbound.BOSS_EVENT).isEmpty());
     }
 
-    private static String op(GenericPacket g) {
+    private static String op(org.domi.furnace.api.packet.FieldBacked g) {
         return String.valueOf(((org.domi.furnace.api.packet.PacketStruct) g.get("operation")).get("type"));
     }
 

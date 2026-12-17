@@ -13,6 +13,7 @@ import org.domi.furnace.api.packet.GenericPacket;
 import org.domi.furnace.api.packet.PacketField;
 import org.domi.furnace.api.packet.PacketType;
 import org.domi.furnace.api.packet.PacketTypes.Clientbound;
+import org.domi.furnace.api.bossbar.BossBar;
 import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.scoreboard.NumberFormat;
 import org.domi.furnace.api.text.Text;
@@ -78,6 +79,57 @@ class FieldBackedPacketTest {
         ClientboundPacket bad = new ClientboundSetScorePacket("a", "o", 1, java.util.Optional.empty(),
                 java.util.Optional.of(NumberFormat.styled(new NbtCompound().put("color", "notacolor"))));
         assertThrows(IllegalArgumentException.class, () -> table.encode(bad, Unpooled.buffer()));
+    }
+
+    @Test
+    void objectiveAndTeamPackets() {
+        var params = new ClientboundSetObjectivePacket.Parameters(Text.text("Hi"), ClientboundSetObjectivePacket.RenderType.INTEGER,
+                java.util.Optional.of(NumberFormat.blank()));
+        assertEquals("036f626a020800024869000100", ByteBufUtil.hexDump(body(ClientboundSetObjectivePacket.change("obj", params))), "GenericHandPacketTest 의 바닐라 바이트");
+        assertEquals("036f626a01", ByteBufUtil.hexDump(body(ClientboundSetObjectivePacket.remove("obj"))));
+        roundTrip(ClientboundSetObjectivePacket.add("o", new ClientboundSetObjectivePacket.Parameters(Text.text("x"), ClientboundSetObjectivePacket.RenderType.HEARTS)));
+        roundTrip(ClientboundSetObjectivePacket.change("obj", params));
+        roundTrip(ClientboundSetObjectivePacket.remove("obj"));
+        assertThrows(IllegalArgumentException.class, () -> new ClientboundSetObjectivePacket("o", ClientboundSetObjectivePacket.Method.REMOVE, java.util.Optional.of(params)));
+        assertThrows(IllegalArgumentException.class, () -> new ClientboundSetObjectivePacket("o", ClientboundSetObjectivePacket.Method.ADD, java.util.Optional.empty()));
+
+        Text hi = Text.text("Hi");
+        var team = new ClientboundSetPlayerTeamPacket.Parameters(hi, ClientboundSetPlayerTeamPacket.ALLOW_FRIENDLY_FIRE | ClientboundSetPlayerTeamPacket.SEE_FRIENDLY_INVISIBLES,
+                "hideForOtherTeams", "never", "RESET", hi, Text.empty());
+        assertEquals("047465616d000800024869031168696465466f724f746865725465616d73056e657665721508000248690800000205537465766504416c6578",
+                ByteBufUtil.hexDump(body(ClientboundSetPlayerTeamPacket.add("team", team, List.of("Steve", "Alex")))), "GenericHandPacketTest 의 바닐라 바이트");
+        assertEquals("047465616d01", ByteBufUtil.hexDump(body(ClientboundSetPlayerTeamPacket.remove("team"))));
+        assertEquals("047465616d0401055374657665", ByteBufUtil.hexDump(body(ClientboundSetPlayerTeamPacket.leave("team", List.of("Steve")))));
+        roundTrip(ClientboundSetPlayerTeamPacket.add("team", team, List.of()));
+        roundTrip(ClientboundSetPlayerTeamPacket.change("team", team));
+        roundTrip(ClientboundSetPlayerTeamPacket.join("team", List.of("Steve", "Alex")));
+        roundTrip(ClientboundSetPlayerTeamPacket.remove("team"));
+        assertThrows(IllegalArgumentException.class, () -> new ClientboundSetPlayerTeamPacket("t", ClientboundSetPlayerTeamPacket.Method.CHANGE, java.util.Optional.of(team), List.of("x")),
+                "CHANGE 는 선수 목록을 싣지 않는다");
+        assertThrows(IllegalArgumentException.class, () -> new ClientboundSetPlayerTeamPacket("t", ClientboundSetPlayerTeamPacket.Method.JOIN, java.util.Optional.of(team), List.of()));
+        ClientboundPacket longRule = ClientboundSetPlayerTeamPacket.change("t", new ClientboundSetPlayerTeamPacket.Parameters(hi, 0, "x".repeat(41), "always", "RED", hi, hi));
+        assertThrows(IllegalArgumentException.class, () -> table.encode(longRule, Unpooled.buffer()), "바닐라는 40자까지 읽는다");
+    }
+
+    @Test
+    void bossEventOperations() {
+        var id = new java.util.UUID(0x1122334455667788L, 0x99AABBCCDDEEFF00L);
+        String hex = "112233445566778899aabbccddeeff00";
+        var add = new ClientboundBossEventPacket(id, new ClientboundBossEventPacket.Add(Text.text("Hi"), 0.5f, BossBar.Color.PURPLE, BossBar.Overlay.NOTCHED_20,
+                true, false, true));
+        assertEquals(hex + "0008000248693f000000050405", ByteBufUtil.hexDump(body(add)), "GenericHandPacketTest 의 바닐라 바이트");
+        assertEquals(hex + "01", ByteBufUtil.hexDump(body(new ClientboundBossEventPacket(id, new ClientboundBossEventPacket.Remove()))));
+        assertEquals(hex + "040600", ByteBufUtil.hexDump(body(new ClientboundBossEventPacket(id,
+                new ClientboundBossEventPacket.UpdateStyle(BossBar.Color.WHITE, BossBar.Overlay.PROGRESS)))));
+        assertEquals(hex + "0502", ByteBufUtil.hexDump(body(new ClientboundBossEventPacket(id, new ClientboundBossEventPacket.UpdateProperties(false, true, false)))));
+        roundTrip(add);
+        for (ClientboundBossEventPacket.Operation op : List.of(new ClientboundBossEventPacket.Remove(), new ClientboundBossEventPacket.UpdateProgress(0.25f),
+                new ClientboundBossEventPacket.UpdateName(Text.text("n")), new ClientboundBossEventPacket.UpdateStyle(BossBar.Color.RED, BossBar.Overlay.NOTCHED_6),
+                new ClientboundBossEventPacket.UpdateProperties(true, true, false))) {
+            roundTrip(new ClientboundBossEventPacket(id, op));
+        }
+        assertEquals("UPDATE_PROGRESS", ((org.domi.furnace.api.packet.PacketStruct) new ClientboundBossEventPacket(id,
+                new ClientboundBossEventPacket.UpdateProgress(1f)).get("operation")).get("type"), "이름으로 읽기도 범용과 같다");
     }
 
     @Test

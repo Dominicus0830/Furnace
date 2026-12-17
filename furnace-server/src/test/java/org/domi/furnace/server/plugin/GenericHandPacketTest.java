@@ -120,8 +120,8 @@ class GenericHandPacketTest {
         vanilla("00146d696e6563726166743a73746f72792f726f6f74",
                 g(Serverbound.SEEN_ADVANCEMENTS, "action", "OPENED_TAB", "tab", Optional.of("minecraft:story/root")));
         vanilla("01", g(Serverbound.SEEN_ADVANCEMENTS, "action", "CLOSED_SCREEN", "tab", Optional.empty()));
-        vanilla("036f626a01", g(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 1, "parameters", Optional.empty()));
-        vanilla("036f626a020800024869000100", g(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 2,
+        vanilla("036f626a01", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 1, "parameters", Optional.empty()));
+        vanilla("036f626a020800024869000100", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 2,
                 "parameters", Optional.of(s("display_name", Text.text("Hi"), "render_type", "INTEGER", "number_format", Optional.of(s("type", "minecraft:blank"))))));
         vanilla("0509000000", g(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:fall", "source_cause_id", -1, "source_direct_id", -1,
                 "source_position", Optional.empty()));
@@ -132,7 +132,7 @@ class GenericHandPacketTest {
     @Test
     void numberFormatsAndBlockEntityTypes() {
         NbtCompound style = new NbtCompound().put("color", "red").put("bold", (byte) 1);
-        vanilla("036f626a0208000248690001010a080005636f6c6f720003726564010004626f6c640100", g(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 2,
+        vanilla("036f626a0208000248690001010a080005636f6c6f720003726564010004626f6c640100", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 2,
                 "parameters", Optional.of(s("display_name", Text.text("Hi"), "render_type", "INTEGER",
                         "number_format", Optional.of(s("type", "minecraft:styled", "style", style))))));
         vanilla("055374657665036f626a0701080002486901020800024869", raw(Clientbound.SET_SCORE, "owner", "Steve", "objective_name", "obj", "score", 7,
@@ -179,11 +179,11 @@ class GenericHandPacketTest {
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SET_EQUIPMENT, "entity", 1, "slots", List.of(s("slot", "TAIL", "item", dia)))));
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SET_EQUIPMENT, "entity", 1, "slots", List.of(s("slot", "HEAD")))));
 
-        var obj = g(Clientbound.SET_OBJECTIVE, "objective_name", "o", "method", 1, "parameters", Optional.of(s("display_name", Text.text("x"),
+        var obj = raw(Clientbound.SET_OBJECTIVE, "objective_name", "o", "method", 1, "parameters", Optional.of(s("display_name", Text.text("x"),
                 "render_type", "INTEGER", "number_format", Optional.empty())));
         e = assertThrows(IllegalArgumentException.class, () -> body(obj));
         assertTrue(e.getMessage().contains("method"), e.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> body(obj.with("method", 0).with("parameters", Optional.empty())));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SET_OBJECTIVE, "objective_name", "o", "method", 0, "parameters", Optional.empty())));
 
         assertThrows(IllegalArgumentException.class, () -> body(g(Serverbound.SEEN_ADVANCEMENTS, "action", "OPENED_TAB", "tab", Optional.empty())));
         assertThrows(IllegalArgumentException.class, () -> body(g(Serverbound.SEEN_ADVANCEMENTS, "action", "CLOSED_SCREEN", "tab", Optional.of("minecraft:a"))));
@@ -263,32 +263,32 @@ class GenericHandPacketTest {
     void bossBarOperationsAndTeams() {
         Text hi = Text.text("Hi");
         String id = "112233445566778899aabbccddeeff00";
-        vanilla(id + "0008000248693f000000050405", g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "ADD", "name", hi, "progress", 0.5f,
+        vanilla(id + "0008000248693f000000050405", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "ADD", "name", hi, "progress", 0.5f,
                 "color", "PURPLE", "overlay", "NOTCHED_20", "darken_screen", true, "play_music", false, "create_world_fog", true)));
-        vanilla(id + "01", g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "REMOVE")));
-        vanilla(id + "023e800000", g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_PROGRESS", "progress", 0.25f)));
-        vanilla(id + "040600", g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_STYLE", "color", "WHITE", "overlay", "PROGRESS")));
-        vanilla(id + "0502", g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_PROPERTIES", "darken_screen", false, "play_music", true,
+        vanilla(id + "01", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "REMOVE")));
+        vanilla(id + "023e800000", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_PROGRESS", "progress", 0.25f)));
+        vanilla(id + "040600", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_STYLE", "color", "WHITE", "overlay", "PROGRESS")));
+        vanilla(id + "0502", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_PROPERTIES", "darken_screen", false, "play_music", true,
                 "create_world_fog", false)));
-        var e = assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_NAME"))));
+        var e = assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_NAME"))));
         assertTrue(e.getMessage().contains("name"), e.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "HIDE"))));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "HIDE"))));
 
         vanilla("047465616d000800024869031168696465466f724f746865725465616d73056e657665721508000248690800000205537465766504416c6578",
-                g(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 0, "parameters", Optional.of(s("display_name", hi, "options", 3,
+                raw(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 0, "parameters", Optional.of(s("display_name", hi, "options", 3,
                         "nametag_visibility", "hideForOtherTeams", "collision_rule", "never", "color", "RESET", "player_prefix", hi, "player_suffix", Text.empty())),
                         "players", Optional.of(List.of("Steve", "Alex"))));
-        vanilla("047465616d01", g(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 1, "parameters", Optional.empty(), "players", Optional.empty()));
-        vanilla("047465616d0401055374657665", g(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 4, "parameters", Optional.empty(),
+        vanilla("047465616d01", raw(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 1, "parameters", Optional.empty(), "players", Optional.empty()));
+        vanilla("047465616d0401055374657665", raw(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 4, "parameters", Optional.empty(),
                 "players", Optional.of(List.of("Steve"))));
-        assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 3, "parameters", Optional.empty(),
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 3, "parameters", Optional.empty(),
                 "players", Optional.empty())), "method 3 은 선수 목록이 있어야 한다");
-        assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 2, "parameters", Optional.of(s("display_name", hi,
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 2, "parameters", Optional.of(s("display_name", hi,
                 "options", 0, "nametag_visibility", "x".repeat(41), "collision_rule", "always", "color", "RED", "player_prefix", hi, "player_suffix", hi)),
                 "players", Optional.empty())), "바닐라는 40자까지 읽는다");
-        assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 5, "parameters", Optional.empty(),
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 5, "parameters", Optional.empty(),
                 "players", Optional.empty())), "method 는 0~4");
-        var p = assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 2, "parameters", Optional.of("x"),
+        var p = assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 2, "parameters", Optional.of("x"),
                 "players", Optional.empty())));
         assertTrue(p.getMessage().contains("display_name"), p.getMessage());
     }

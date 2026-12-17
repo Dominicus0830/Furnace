@@ -1,4 +1,4 @@
-// 점수판 패킷이 같이 쓰는 숫자 형식 ↔ 필드 묶음 변환({type, style | value}, 범용 코덱 number_format 과 같은 꼴).
+// 점수판 패킷이 같이 쓰는 숫자 형식 ↔ 필드 묶음 변환({type, style | value}, 범용 코덱 number_format 과 같은 꼴)과 방식 번호.
 package org.domi.furnace.api.packet.clientbound;
 
 import java.util.Optional;
@@ -29,5 +29,11 @@ final class ScoreFormats {
                 default -> throw new IllegalArgumentException("unknown number format: " + s.get("type"));
             };
         });
+    }
+
+    /** 와이어 방식 번호 → 상수. 모르는 번호는 거부. */
+    static <E extends Enum<E>> E method(E[] values, int method) {
+        if (method < 0 || method >= values.length) throw new IllegalArgumentException("unknown method: " + method);
+        return values[method];
     }
 }
