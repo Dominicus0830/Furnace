@@ -64,6 +64,16 @@ class GenericHandPacketTest {
     @SuppressWarnings("unchecked")
     private static GenericPacket g(PacketType<?> t, Object... kv) { return GenericPacket.of((PacketType<GenericPacket>) t, s(kv)); }
 
+    /** 필드 기반 타입 레코드 종류의 날 필드(레코드로 표현 못 하는 틀린 모양도 넣어 코덱의 거절을 시험한다). */
+    private record Raw(PacketType<?> type, PacketStruct fields) implements org.domi.furnace.api.packet.FieldBacked, org.domi.furnace.api.packet.ClientboundPacket {}
+
+    private static Raw raw(PacketType<?> t, Object... kv) { return new Raw(t, s(kv)); }
+
+    @SuppressWarnings("unchecked")
+    private static org.domi.furnace.api.packet.Packet expected(org.domi.furnace.api.packet.Packet p) {
+        return p instanceof Raw r ? ((PacketType<org.domi.furnace.api.packet.Packet>) r.type()).ofFields(r.fields()) : p;
+    }
+
     private String body(org.domi.furnace.api.packet.Packet p) {
         ByteBuf b = Unpooled.buffer();
         codec.encode(p, b);
@@ -73,7 +83,7 @@ class GenericHandPacketTest {
     /** 바닐라와 같은 바이트로 쓰고, 그 바이트를 읽으면 같은 패킷. */
     private void vanilla(String hex, org.domi.furnace.api.packet.Packet p) {
         assertEquals(hex, body(p), p.type().toString());
-        assertEquals(p, codec.decode(p.type(), codec.ids(p.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(hex))), p.type().toString());
+        assertEquals(expected(p), codec.decode(p.type(), codec.ids(p.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(hex))), p.type().toString());
     }
 
     @Test
@@ -142,13 +152,13 @@ class GenericHandPacketTest {
     @Test
     void listsWithTheirOwnWire() {
         ItemStack dia = new ItemStack("minecraft:diamond", 3);
-        String diaHex = body(g(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "OFFHAND", "item", dia)))).substring(4);
-        vanilla("0901" + diaHex, g(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "OFFHAND", "item", dia))));
-        var three = g(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "MAINHAND", "item", dia), s("slot", "BODY", "item", ItemStack.EMPTY),
+        String diaHex = body(raw(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "OFFHAND", "item", dia)))).substring(4);
+        vanilla("0901" + diaHex, raw(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "OFFHAND", "item", dia))));
+        var three = raw(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "MAINHAND", "item", dia), s("slot", "BODY", "item", ItemStack.EMPTY),
                 s("slot", "HEAD", "item", new ItemStack("minecraft:diamond_helmet", 1))));
         String h = body(three);
         assertTrue(h.startsWith("0980" + diaHex + "8600" + "05"), "뒤에 더 있으면 0x80, 마지막은 없음: " + h);
-        assertEquals(three, codec.decode(three.type(), codec.ids(three.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(h))));
+        assertEquals(expected(three), codec.decode(three.type(), codec.ids(three.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(h))));
 
         var blocks = g(Clientbound.SECTION_BLOCKS_UPDATE, "section_pos", 0x123456789L, "positions", List.of((short) 0, (short) 4095, (short) 0x123),
                 "states", List.of(BlockData.of("minecraft:stone"), BlockData.AIR, BlockData.of("minecraft:oak_log").with("axis", "z")));
@@ -163,11 +173,11 @@ class GenericHandPacketTest {
     @Test
     void shapesVanillaCannotSendAreRefused() {
         ItemStack dia = new ItemStack("minecraft:diamond", 1);
-        var eq = g(Clientbound.SET_EQUIPMENT, "entity", 1, "slots", List.of());
+        var eq = raw(Clientbound.SET_EQUIPMENT, "entity", 1, "slots", List.of());
         var e = assertThrows(IllegalArgumentException.class, () -> body(eq));
         assertTrue(e.getMessage().contains("slots"), e.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> body(eq.with("slots", List.of(s("slot", "TAIL", "item", dia)))));
-        assertThrows(IllegalArgumentException.class, () -> body(eq.with("slots", List.of(s("slot", "HEAD")))));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SET_EQUIPMENT, "entity", 1, "slots", List.of(s("slot", "TAIL", "item", dia)))));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SET_EQUIPMENT, "entity", 1, "slots", List.of(s("slot", "HEAD")))));
 
         var obj = g(Clientbound.SET_OBJECTIVE, "objective_name", "o", "method", 1, "parameters", Optional.of(s("display_name", Text.text("x"),
                 "render_type", "INTEGER", "number_format", Optional.empty())));
@@ -240,7 +250,7 @@ class GenericHandPacketTest {
         // 검토 R8: 쓰기에 실패하면 버퍼에 아무것도 남기지 않는다
         ByteBuf b = Unpooled.buffer();
         b.writeByte(0x7F);
-        var bad = g(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "HEAD", "item", dia), s("slot", "TAIL", "item", dia)));
+        var bad = raw(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "HEAD", "item", dia), s("slot", "TAIL", "item", dia)));
         assertThrows(IllegalArgumentException.class, () -> codec.encode(bad, b));
         assertEquals(1, b.writerIndex());
     }
@@ -286,7 +296,7 @@ class GenericHandPacketTest {
     @Test
     void attributesMapsAndStats() {
         vanilla("0502153fb999999999999a02136d696e6563726166743a737072696e74696e673fd3333333333333020a6d79706c7567696e3a78bff00000000000000012403400000000000000",
-                g(Clientbound.UPDATE_ATTRIBUTES, "entity_id", 5, "attributes", List.of(
+                raw(Clientbound.UPDATE_ATTRIBUTES, "entity_id", 5, "attributes", List.of(
                         s("attribute", "minecraft:generic.movement_speed", "base", 0.1, "modifiers", List.of(
                                 s("id", "minecraft:sprinting", "amount", 0.3, "operation", "ADD_MULTIPLIED_TOTAL"),
                                 s("id", "myplugin:x", "amount", -1.0, "operation", "ADD_VALUE"))),

@@ -62,11 +62,8 @@ class BukkitPlayerStateApiTest {
         }
     }
 
-    private static double maxHealthBase(GenericPacket packet) {
-        for (Object o : (List<?>) packet.get("attributes")) {
-            PacketStruct s = (PacketStruct) o;
-            if ("minecraft:generic.max_health".equals(s.get("attribute"))) return (Double) s.get("base");
-        }
+    private static double maxHealthBase(org.domi.furnace.api.packet.clientbound.ClientboundUpdateAttributesPacket packet) {
+        for (var a : packet.attributes()) if ("minecraft:generic.max_health".equals(a.attribute())) return a.base();
         return Double.NaN;
     }
 
