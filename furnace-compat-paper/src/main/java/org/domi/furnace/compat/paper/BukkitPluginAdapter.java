@@ -46,6 +46,7 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
         try {
             List<Command> declared = PluginCommandYamlParser.parse(plugin);
             if (!declared.isEmpty()) Compat.commandMap().registerAll(bukkitDescription.getName(), declared);
+            EventBridge.watchDamage(this);   // Entity#getLastDamageCause 가 처리기 없이도 값을 갖게
             EventBridge.watchQuit(this);   // 이벤트를 안 듣는 플러그인도 퇴장 때 권한 구독이 걷히게
             try {
                 plugin.onEnable();
@@ -67,6 +68,7 @@ public final class BukkitPluginAdapter extends FurnacePlugin {
             org.domi.furnace.compat.lifecycle.LifecycleRunner.unregisterAllEventHandlersFor(plugin);   // Paper 처럼 이름으로 — 서버 명령은 서버가 내린다
             bridged.clear();
             EventBridge.unwatchQuit(this);
+            EventBridge.unwatchDamage(this);
             ProtocolLibBridge.pluginDisabled(this);
             org.domi.furnace.compat.nms.NmsReflect.pluginDisabled(bukkitDescription.getName());   // 다시 켜면 다시 켜는 중으로 모은다
             org.domi.furnace.compat.nms.NmsTickets.pluginDisabled(this);   // NMS 로 건 청크 티켓은 서버가 풀었다 — 표의 항목도 지운다
