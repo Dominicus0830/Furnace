@@ -164,47 +164,61 @@ class GenericPacketTest {
         assertArrayEquals(bytes(0x05, 0x0A, 0x00), body(some));
     }
 
+    /** 필드 기반 종류의 날 필드(틀린 모양도 넣어 코덱의 거절을 시험한다). */
+    private record Raw(PacketType<?> type, PacketStruct fields) implements org.domi.furnace.api.packet.FieldBacked, org.domi.furnace.api.packet.ClientboundPacket {}
+
+    /** SOUND_ENTITY 날 필드 — sound 값(String 또는 직접 정의 PacketStruct)만 바꿔 가며 쓴다. */
+    private static Raw entitySound(Object sound, String source, int id, long seed) {
+        var m = new LinkedHashMap<String, Object>();
+        m.put("sound", sound);
+        m.put("source", source);
+        m.put("id", id);
+        m.put("volume", 1f);
+        m.put("pitch", 1f);
+        m.put("seed", seed);
+        return new Raw(Clientbound.SOUND_ENTITY, PacketStruct.of(m));
+    }
+
+    private org.domi.furnace.api.packet.FieldBacked roundTripped(Raw p) {
+        var back = (org.domi.furnace.api.packet.FieldBacked) codec.decode(p.type(), codec.ids(p.type())[0], Unpooled.wrappedBuffer(body(p)));
+        assertEquals(p.fields(), back.fields(), "다시 쓰면 같은 바이트가 되는 값으로 읽는다");
+        return back;
+    }
+
     @Test
     void soundHolderIsIdPlusOneOrDirectName() {
         int pig = ItemContext.id("minecraft:sound_event", "minecraft:entity.pig.ambient");
-        var p = GenericPacket.of(Clientbound.SOUND_ENTITY).with("sound", "minecraft:entity.pig.ambient").with("source", "MASTER").with("id", 9)
-                .with("volume", 1f).with("pitch", 1f).with("seed", 0L);
+        var p = entitySound("minecraft:entity.pig.ambient", "MASTER", 9, 0L);
         ByteBuf b = Unpooled.wrappedBuffer(body(p));
         assertEquals(pig + 1, Types.readVarInt(b), "등록된 소리 = 번호 + 1(바닐라 holder(SOUND_EVENT, 직접 코덱))");
         assertEquals(0, Types.readVarInt(b), "SoundSource.MASTER 서수");
-        assertEquals(p, decode(Clientbound.SOUND_ENTITY, body(p)));
+        roundTripped(p);
 
-        var custom = p.with("sound", "myplugin:boom");
+        var custom = entitySound("myplugin:boom", "MASTER", 9, 0L);
         ByteBuf c = Unpooled.wrappedBuffer(body(custom));
         assertEquals(0, Types.readVarInt(c), "등록 안 된 소리는 직접 정의");
         assertEquals("myplugin:boom", Types.readString(c, 100));
         assertFalse(c.readBoolean(), "고정 범위 없음");
-        assertEquals(custom, decode(Clientbound.SOUND_ENTITY, body(custom)));
+        roundTripped(custom);
 
         // 직접 정의 값(PacketStruct{sound_id, range}): 이름이 등록돼 있어도 바닐라 Holder.direct 처럼 0 + 이름 + 고정 범위 Optional
-        // (with 는 필드 값 종류를 바꾸지 못한다 — String 자리에 PacketStruct 를 넣으려면 묶음을 새로 만든다)
         java.util.function.BiFunction<String, Optional<?>, PacketStruct> directSound = (id, range) -> {   // 바닐라 코덱 필드 순서 sound_id, range
             var m = new LinkedHashMap<String, Object>();
             m.put("sound_id", id);
             m.put("range", range);
             return PacketStruct.of(m);
         };
-        java.util.function.Function<Object, GenericPacket> sound = v -> {
-            var m = new LinkedHashMap<>(p.fields().asMap());
-            m.put("sound", v);
-            return GenericPacket.of(Clientbound.SOUND_ENTITY, PacketStruct.of(m));
-        };
-        var direct = sound.apply(directSound.apply("minecraft:entity.pig.ambient", Optional.of(24.5f)));
+        var direct = entitySound(directSound.apply("minecraft:entity.pig.ambient", Optional.of(24.5f)), "MASTER", 9, 0L);
         ByteBuf d = Unpooled.wrappedBuffer(body(direct));
         assertEquals(0, Types.readVarInt(d), "직접 정의");
         assertEquals("minecraft:entity.pig.ambient", Types.readString(d, 100));
         assertTrue(d.readBoolean(), "고정 범위 있음");
         assertEquals(24.5f, d.readFloat());
-        assertEquals(direct, decode(Clientbound.SOUND_ENTITY, body(direct)), "다시 쓰면 같은 바이트가 되는 값으로 읽는다");
-        var registeredDirect = sound.apply(directSound.apply("minecraft:entity.pig.ambient", Optional.empty()));
+        roundTripped(direct);
+        var registeredDirect = entitySound(directSound.apply("minecraft:entity.pig.ambient", Optional.empty()), "MASTER", 9, 0L);
         assertEquals(0, Unpooled.wrappedBuffer(body(registeredDirect)).getByte(0), "등록된 이름이라도 직접 정의");
-        assertEquals(registeredDirect, decode(Clientbound.SOUND_ENTITY, body(registeredDirect)));
-        assertThrows(IllegalArgumentException.class, () -> body(sound.apply(directSound.apply("a:b", Optional.of(1.0)))),
+        roundTripped(registeredDirect);
+        assertThrows(IllegalArgumentException.class, () -> body(entitySound(directSound.apply("a:b", Optional.of(1.0)), "MASTER", 9, 0L)),
                 "범위는 Float");
     }
 
@@ -255,8 +269,7 @@ class GenericPacketTest {
         assertTrue(e.getMessage().contains("Integer"), e.getMessage());
         e = assertThrows(IllegalArgumentException.class, () -> body(GenericPacket.of(Clientbound.CONTAINER_CLOSE).with("container_id", 256)));
         assertTrue(e.getMessage().contains("u8"), e.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> body(GenericPacket.of(Clientbound.SOUND_ENTITY).with("sound", "minecraft:entity.pig.ambient")
-                .with("source", "LOUD").with("id", 1).with("volume", 1f).with("pitch", 1f).with("seed", 0L)), "모르는 enum 이름");
+        assertThrows(IllegalArgumentException.class, () -> body(entitySound("minecraft:entity.pig.ambient", "LOUD", 1, 0L)), "모르는 enum 이름");
         assertThrows(IllegalArgumentException.class, () -> body(GenericPacket.unreadable(Clientbound.SET_CAMERA)));
         assertEquals(0, body(GenericPacket.of(Clientbound.BUNDLE_DELIMITER)).length, "번들 구분자 본문은 비었다(혼자 보내기는 PacketService 가 막는다)");
         assertThrows(IllegalArgumentException.class, () -> decode(Clientbound.SET_CAMERA, bytes(0x01, 0x02)), "본문이 남으면 실패");
@@ -269,8 +282,7 @@ class GenericPacketTest {
         assertArrayEquals(body(tab.with("tab", Optional.of("minecraft:story/root"))), body(tab.with("tab", Optional.of("story/root"))), "이름공간 없으면 minecraft:");
         assertThrows(IllegalArgumentException.class, () -> body(tab.with("tab", Optional.of("minecraft:Bad Name"))));
         assertThrows(IllegalArgumentException.class, () -> body(tab.with("tab", Optional.of("My:tab"))));
-        var sound = GenericPacket.of(Clientbound.SOUND_ENTITY).with("sound", "myplugin:Bad Sound").with("source", "MASTER").with("id", 1)
-                .with("volume", 1f).with("pitch", 1f).with("seed", 0L);
+        var sound = entitySound("myplugin:Bad Sound", "MASTER", 1, 0L);
         assertThrows(IllegalArgumentException.class, () -> body(sound));
         var slot = org.domi.furnace.api.packet.clientbound.ClientboundSetDisplayObjectivePacket.Slot.SIDEBAR;
         assertThrows(IllegalArgumentException.class, () -> body(new org.domi.furnace.api.packet.clientbound.ClientboundSetDisplayObjectivePacket(slot, "x".repeat(32768))));

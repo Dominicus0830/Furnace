@@ -104,7 +104,7 @@ class GenericHandPacketTest {
                         "integrity", 0.5f, "seed", 123456789012L, "ignore_entities", true, "show_air", false, "show_bounding_box", true));
         vanilla("ac020001fffe0003804000", raw(Clientbound.MOVE_ENTITY_POS_ROT, "entity_id", 300, "xa", (short) 1, "ya", (short) -2, "za", (short) 3,
                 "y_rot", (byte) -128, "x_rot", (byte) 64, "on_ground", false));
-        vanilla("3ff00000000000004050000000000000c00c00000000000042b40000c12000001505", g(Clientbound.PLAYER_POSITION, "x", 1.0, "y", 64.0, "z", -3.5,
+        vanilla("3ff00000000000004050000000000000c00c00000000000042b40000c12000001505", raw(Clientbound.PLAYER_POSITION, "x", 1.0, "y", 64.0, "z", -3.5,
                 "y_rot", 90f, "x_rot", -10f, "relative_arguments", List.of("X", "Z", "X_ROT"), "id", 5));
     }
 
@@ -123,9 +123,9 @@ class GenericHandPacketTest {
         vanilla("036f626a01", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 1, "parameters", Optional.empty()));
         vanilla("036f626a020800024869000100", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 2,
                 "parameters", Optional.of(s("display_name", Text.text("Hi"), "render_type", "INTEGER", "number_format", Optional.of(s("type", "minecraft:blank"))))));
-        vanilla("0509000000", g(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:fall", "source_cause_id", -1, "source_direct_id", -1,
+        vanilla("0509000000", raw(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:fall", "source_cause_id", -1, "source_direct_id", -1,
                 "source_position", Optional.empty()));
-        vanilla("05000809013ff8000000000000c000000000000000400a000000000000", g(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:arrow",
+        vanilla("05000809013ff8000000000000c000000000000000400a000000000000", raw(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:arrow",
                 "source_cause_id", 7, "source_direct_id", 8, "source_position", Optional.of(s("x", 1.5, "y", -2.0, "z", 3.25))));
     }
 
@@ -192,19 +192,19 @@ class GenericHandPacketTest {
         assertThrows(IllegalArgumentException.class, () -> body(blocks), "길이가 다르다");
         assertThrows(IllegalArgumentException.class, () -> body(blocks.with("positions", List.of((short) 4096)).with("states", List.of(BlockData.AIR))));
 
-        var pos = g(Clientbound.PLAYER_POSITION, "x", 0.0, "y", 0.0, "z", 0.0, "y_rot", 0f, "x_rot", 0f, "relative_arguments", List.of("X", "X"), "id", 1);
-        assertThrows(IllegalArgumentException.class, () -> body(pos));
-        assertThrows(IllegalArgumentException.class, () -> body(pos.with("relative_arguments", List.of("W"))));
+        java.util.function.Function<List<String>, Raw> pos = rel -> raw(Clientbound.PLAYER_POSITION, "x", 0.0, "y", 0.0, "z", 0.0, "y_rot", 0f, "x_rot", 0f, "relative_arguments", rel, "id", 1);
+        assertThrows(IllegalArgumentException.class, () -> body(pos.apply(List.of("X", "X"))));
+        assertThrows(IllegalArgumentException.class, () -> body(pos.apply(List.of("W"))));
 
         var click = g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0, "click_type", "PICKUP",
                 "changed_slots", List.of(s("slot", 1, "item", dia), s("slot", 1, "item", dia)), "carried_item", dia);
         e = assertThrows(IllegalArgumentException.class, () -> body(click));
         assertTrue(e.getMessage().contains("twice"), e.getMessage());
 
-        var dmg = g(Clientbound.DAMAGE_EVENT, "entity_id", 1, "source_type", "minecraft:fall", "source_cause_id", -2, "source_direct_id", -1,
-                "source_position", Optional.empty());
-        assertThrows(IllegalArgumentException.class, () -> body(dmg));
-        assertThrows(IllegalArgumentException.class, () -> body(dmg.with("source_cause_id", -1).with("source_position", Optional.of(s("x", 1.0, "y", 2.0)))));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.DAMAGE_EVENT, "entity_id", 1, "source_type", "minecraft:fall", "source_cause_id", -2, "source_direct_id", -1,
+                "source_position", Optional.empty())));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.DAMAGE_EVENT, "entity_id", 1, "source_type", "minecraft:fall", "source_cause_id", -1, "source_direct_id", -1,
+                "source_position", Optional.of(s("x", 1.0, "y", 2.0)))));
 
         var structure = g(Serverbound.SET_STRUCTURE_BLOCK, "pos", new BlockPos(0, 0, 0), "update_type", "UPDATE_DATA", "mode", "SAVE", "name", "",
                 "offset", new BlockPos(0, 200, 0), "size", new BlockPos(0, 0, 0), "mirror", "NONE", "rotation", "NONE", "data", "", "integrity", 1f, "seed", 0L,
