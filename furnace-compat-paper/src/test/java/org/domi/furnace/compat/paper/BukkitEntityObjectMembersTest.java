@@ -216,4 +216,58 @@ class BukkitEntityObjectMembersTest {
             owner(() -> { fb.remove(); return null; });
         }
     }
+
+    @Test
+    void hangingFrameAndPainting() {
+        ItemFrame frame = owner(() -> {
+            world.getBlockAt(origin.x(), origin.y(), origin.z() + 1).setType(Material.STONE);
+            return (ItemFrame) world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.ITEM_FRAME);
+        });
+        try {
+            owner(() -> {
+                assertEquals(org.bukkit.Material.AIR, frame.getItem().getType());
+                frame.setItem(new org.bukkit.inventory.ItemStack(Material.DIAMOND, 5), false);
+                assertEquals(Material.DIAMOND, frame.getItem().getType());
+                assertEquals(1, frame.getItem().getAmount());   // 액자엔 하나만
+                assertEquals(org.bukkit.Rotation.NONE, frame.getRotation());
+                frame.setRotation(org.bukkit.Rotation.FLIPPED_45);
+                assertEquals(org.bukkit.Rotation.FLIPPED_45, frame.getRotation());
+                assertThrows(IllegalArgumentException.class, () -> frame.setRotation(null));
+                assertEquals(1.0F, frame.getItemDropChance());
+                frame.setItemDropChance(0.25F);
+                assertEquals(0.25F, frame.getItemDropChance());
+                assertThrows(IllegalArgumentException.class, () -> frame.setItemDropChance(1.5F));
+                assertTrue(frame.isVisible());
+                frame.setVisible(false);
+                assertFalse(frame.isVisible());
+                assertFalse(frame.isFixed());
+                frame.setFixed(true);
+                assertTrue(frame.isFixed());
+                frame.setFixed(false);
+                org.bukkit.block.BlockFace face = frame.getFacing();
+                assertEquals(face.getOppositeFace(), frame.getAttachedFace());
+                assertThrows(IllegalArgumentException.class, () -> frame.setFacingDirection(org.bukkit.block.BlockFace.SELF, true));
+                assertTrue(frame.setFacingDirection(org.bukkit.block.BlockFace.EAST, true));   // force 는 못 붙어도 바꾼다
+                assertEquals(org.bukkit.block.BlockFace.EAST, frame.getFacing());
+                assertFalse(frame.setFacingDirection(org.bukkit.block.BlockFace.WEST, false));  // 벽이 없어 되돌린다
+                assertEquals(org.bukkit.block.BlockFace.EAST, frame.getFacing());
+                return null;
+            });
+        } finally {
+            owner(() -> { frame.remove(); return null; });
+        }
+        Painting painting = owner(() -> (Painting) world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y() + 3, origin.z() + 0.5), EntityType.PAINTING));
+        try {
+            owner(() -> {
+                org.bukkit.Art art = painting.getArt();
+                assertNotNull(art);
+                assertTrue(painting.setArt(org.bukkit.Art.KEBAB, true));
+                assertEquals(org.bukkit.Art.KEBAB, painting.getArt());
+                assertThrows(IllegalArgumentException.class, () -> painting.setArt(null));
+                return null;
+            });
+        } finally {
+            owner(() -> { painting.remove(); return null; });
+        }
+    }
 }

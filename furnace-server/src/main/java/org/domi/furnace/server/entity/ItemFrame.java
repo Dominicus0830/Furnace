@@ -127,12 +127,23 @@ public class ItemFrame extends HangingEntity {
         super.onSyncedDataUpdated(index);
     }
 
-    public void setItem(ItemStack stack, boolean updateNeighbours) {
+    public void setItem(ItemStack stack, boolean updateNeighbours) { setItem(stack, updateNeighbours, true); }
+
+    /** Paper ItemFrame.setItem(stack, updateNeighbours, playSound). */
+    public void setItem(ItemStack stack, boolean updateNeighbours, boolean playSound) {
         if (!stack.isEmpty()) stack = stack.withCount(1);
         entityData.set(DATA_ITEM, stack);
-        if (!stack.isEmpty()) playSound(sound("add_item"), 1.0F, 1.0F);
+        if (!stack.isEmpty() && playSound) playSound(sound("add_item"), 1.0F, 1.0F);
         if (updateNeighbours && blockPos != null) level.updateNeighbourForOutputSignal(blockPos, org.domi.furnace.server.block.B.id("minecraft:air"));
     }
+
+    public float dropChance() { return dropChance; }
+
+    public void setDropChance(float v) { dropChance = v; }
+
+    public boolean fixed() { return fixed; }
+
+    public void setFixed(boolean v) { fixed = v; }
 
     /** ItemFrame.getAnalogOutput: 빈 액자 0, 아니면 돌림 % 8 + 1(비교기가 읽는다). */
     public int getAnalogOutput() { return getItem().isEmpty() ? 0 : rotation() % 8 + 1; }

@@ -1,8 +1,32 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.entity;
 
-/** PAINTING 의 감싸개(Paper CraftPainting 이름·상위). */
+import org.bukkit.Art;
+import org.domi.furnace.api.entity.ObjectState;
+import org.domi.furnace.compat.paper.EntityStates;
+
+/** PAINTING 의 감싸개(Paper CraftPainting). */
 public class CraftPainting extends org.bukkit.craftbukkit.entity.CraftHanging implements org.bukkit.entity.Painting {
 
     public CraftPainting(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    @Override
+    public Art getArt() {
+        String v = EntityStates.read(furnaceHandle(), O, ObjectState::paintingVariant, "minecraft:kebab", "Painting#getArt");
+        String key = v.substring(v.indexOf(':') + 1);
+        for (Art a : Art.values()) if (a.getKey().getKey().equals(key)) return a;
+        throw new IllegalStateException("unknown painting variant " + v);
+    }
+
+    @Override
+    public boolean setArt(Art art) { return setArt(art, false); }
+
+    @Override
+    public boolean setArt(Art art, boolean force) {
+        com.google.common.base.Preconditions.checkArgument(art != null, "Art cannot be null");
+        String name = art.getKey().toString();
+        return EntityStates.read(furnaceHandle(), O, s -> s.setPaintingVariant(name, force), false, "Painting#setArt");
+    }
+
+    @Override
+    public String toString() { return "CraftPainting{art=" + getArt() + "}"; }
 }

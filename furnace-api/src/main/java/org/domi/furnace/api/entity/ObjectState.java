@@ -129,4 +129,37 @@ public interface ObjectState extends EntityState {
     default boolean fallingAutoExpire() { throw new UnsupportedOperationException("fallingAutoExpire"); }
 
     default void setFallingAutoExpire(boolean v) { throw new UnsupportedOperationException("setFallingAutoExpire"); }
+
+    // ---- 걸이(액자·그림) — 방향은 Direction 서수(0 DOWN·1 UP·2 NORTH·3 SOUTH·4 WEST·5 EAST)
+
+    default int hangingDirection() { throw new UnsupportedOperationException("hangingDirection"); }
+
+    /** Paper CraftHanging.setFacingDirection: force 가 아니고 못 붙으면 되돌리고 false. */
+    default boolean setHangingDirection(int direction, boolean force) { throw new UnsupportedOperationException("setHangingDirection"); }
+
+    // ---- 액자
+
+    default org.domi.furnace.api.item.ItemStack frameItem() { throw new UnsupportedOperationException("frameItem"); }
+
+    default void setFrameItem(org.domi.furnace.api.item.ItemStack stack, boolean playSound) { throw new UnsupportedOperationException("setFrameItem"); }
+
+    default int frameRotation() { throw new UnsupportedOperationException("frameRotation"); }
+
+    default void setFrameRotation(int rotation) { throw new UnsupportedOperationException("setFrameRotation"); }
+
+    default float frameDropChance() { throw new UnsupportedOperationException("frameDropChance"); }
+
+    default void setFrameDropChance(float chance) { throw new UnsupportedOperationException("setFrameDropChance"); }
+
+    default boolean frameFixed() { throw new UnsupportedOperationException("frameFixed"); }
+
+    default void setFrameFixed(boolean fixed) { throw new UnsupportedOperationException("setFrameFixed"); }
+
+    // ---- 그림
+
+    /** 그림 종류의 이름(예 minecraft:kebab). */
+    default String paintingVariant() { throw new UnsupportedOperationException("paintingVariant"); }
+
+    /** Paper CraftPainting.setArt: force 가 아니고 못 붙으면 되돌리고 false. */
+    default boolean setPaintingVariant(String variant, boolean force) { throw new UnsupportedOperationException("setPaintingVariant"); }
 }

@@ -42,7 +42,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud c) return new Cloud(host, c);
         if (e instanceof org.domi.furnace.server.entity.EvokerFangs f) return new Fangs(host, f);
         if (e instanceof org.domi.furnace.server.entity.LightningBolt b) return new Bolt(host, b);
-        if (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.FallingBlockEntity || e instanceof org.domi.furnace.server.entity.EndCrystal || e instanceof org.domi.furnace.server.entity.EyeOfEnder) return new Obj(host, e);
+        if (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.FallingBlockEntity || e instanceof org.domi.furnace.server.entity.EndCrystal || e instanceof org.domi.furnace.server.entity.EyeOfEnder || e instanceof org.domi.furnace.server.entity.HangingEntity) return new Obj(host, e);
         if (e instanceof org.domi.furnace.server.entity.Boat || e instanceof org.domi.furnace.server.entity.AbstractMinecart) return new Vehicle(host, e);
         return new EntityStateImpl(host, e);
     }
@@ -1074,6 +1074,57 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         private org.domi.furnace.server.entity.EndCrystal crystal() {
             if (e instanceof org.domi.furnace.server.entity.EndCrystal c) return c;
             throw new UnsupportedOperationException("not an end crystal");
+        }
+
+        private org.domi.furnace.server.entity.HangingEntity hanging() {
+            if (e instanceof org.domi.furnace.server.entity.HangingEntity h) return h;
+            throw new UnsupportedOperationException("not a hanging entity");
+        }
+
+        private org.domi.furnace.server.entity.ItemFrame frame() {
+            if (e instanceof org.domi.furnace.server.entity.ItemFrame f) return f;
+            throw new UnsupportedOperationException("not an item frame");
+        }
+
+        private org.domi.furnace.server.entity.Painting painting() {
+            if (e instanceof org.domi.furnace.server.entity.Painting p) return p;
+            throw new UnsupportedOperationException("not a painting");
+        }
+
+        @Override public int hangingDirection() { check(); return hanging().direction(); }
+
+        @Override
+        public boolean setHangingDirection(int direction, boolean force) {
+            var h = hanging();
+            return writable() && h.setDirectionByApi(direction, force);
+        }
+
+        @Override public org.domi.furnace.api.item.ItemStack frameItem() { check(); return ApiConvert.item(frame().getItem(), host.core().world().itemRegistry()); }
+
+        @Override
+        public void setFrameItem(org.domi.furnace.api.item.ItemStack stack, boolean playSound) {
+            var f = frame();
+            if (writable()) f.setItem(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()), true, playSound);
+        }
+
+        @Override public int frameRotation() { check(); return frame().rotation(); }
+
+        @Override public void setFrameRotation(int rotation) { var f = frame(); if (writable()) f.setRotation(rotation); }
+
+        @Override public float frameDropChance() { check(); return frame().dropChance(); }
+
+        @Override public void setFrameDropChance(float chance) { var f = frame(); if (writable()) f.setDropChance(chance); }
+
+        @Override public boolean frameFixed() { check(); return frame().fixed(); }
+
+        @Override public void setFrameFixed(boolean fixed) { var f = frame(); if (writable()) f.setFixed(fixed); }
+
+        @Override public String paintingVariant() { check(); return painting().variant(); }
+
+        @Override
+        public boolean setPaintingVariant(String variant, boolean force) {
+            var p = painting();
+            return writable() && p.setVariantByApi(variant, force);
         }
 
         private org.domi.furnace.server.entity.ItemEntity item() {

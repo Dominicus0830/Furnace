@@ -56,6 +56,18 @@ public abstract class HangingEntity extends Entity {
 
     public int direction() { return direction; }
 
+    /** Paper CraftHanging.setFacingDirection: 방향을 바꾸고, force 가 아닌데 못 붙으면 되돌려 false. 바뀐 모습은 보는 사람에게 다시 보낸다(update). */
+    public final boolean setDirectionByApi(int dir, boolean force) {
+        int old = direction;
+        setDirection(dir);
+        if (!force && !survives()) {
+            setDirection(old);
+            return false;
+        }
+        level.refreshViews(this, null, true);
+        return true;
+    }
+
     /** 방향을 정하고 회전·상자를 맞춘다(수평만 있는 종류는 호출 쪽이 검사). */
     protected void setDirection(int dir) {
         direction = dir;

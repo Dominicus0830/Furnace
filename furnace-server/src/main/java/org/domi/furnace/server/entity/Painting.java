@@ -76,6 +76,20 @@ public class Painting extends HangingEntity {
 
     public String variant() { return variant; }
 
+    /** Paper CraftPainting.setArt: 종류를 바꾸고 방향을 다시 맞춘 뒤, force 가 아닌데 못 붙으면 되돌려 false. */
+    public boolean setVariantByApi(String name, boolean force) {
+        String old = variant;
+        setVariant(name);
+        setDirection(direction);
+        if (!force && !survives()) {
+            setVariant(old);
+            setDirection(direction);
+            return false;
+        }
+        level.refreshViews(this, null, true);
+        return true;
+    }
+
     private int[] size() { return sizeOf(variant); }
 
     /** 변종 크기(가로, 세로). 데이터 팩·플러그인 변종은 시작 때 읽은 정의에서, 없으면 바닐라 표에서. */
