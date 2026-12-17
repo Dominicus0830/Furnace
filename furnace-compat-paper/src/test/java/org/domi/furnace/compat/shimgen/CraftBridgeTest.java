@@ -58,7 +58,9 @@ class CraftBridgeTest {
             "org/bukkit/craftbukkit/inventory/components/CraftFoodComponent",
             "org/bukkit/craftbukkit/inventory/components/CraftFoodComponent$CraftFoodEffect",
             "org/bukkit/craftbukkit/inventory/components/CraftToolComponent",
-            "org/bukkit/craftbukkit/inventory/components/CraftToolComponent$CraftToolRule");
+            "org/bukkit/craftbukkit/inventory/components/CraftToolComponent$CraftToolRule",
+            // 데이터 팩 보기(Paper 는 NMS Pack·PackRepository 핸들 — Furnace 는 Furnace.dataPacks() 의 값 사본이라 핸들이 없다)
+            "org/bukkit/craftbukkit/packs/CraftDataPack", "org/bukkit/craftbukkit/packs/CraftDataPackManager");
     /**
      * 던지는 몸통이 남아도 되는 자리(줄어들 목록이 아님): Craft 인터페이스 {@code CraftEnemy} 자기 선언 — 합치기가 추상 메서드에 던지는 몸통을 주지만,
      * 구현하는 손 클래스는 모두 P3 컴파일러 다리로 {@code getHandle()Enemy} 를 받아 이 몸통에 닿지 않는다(T-264 P4 검토).
