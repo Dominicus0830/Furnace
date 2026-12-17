@@ -54,4 +54,79 @@ public interface ObjectState extends EntityState {
 
     /** 목표 칸을 정한다. resetLife 가 참이면 수명을 0 으로 되돌리고 떨어뜨릴지를 다시 굴린다. */
     default void eyeSignalTo(BlockPos pos, boolean resetLife) { throw new UnsupportedOperationException("eyeSignalTo"); }
+
+    // ---- 떨어진 아이템
+
+    default org.domi.furnace.api.item.ItemStack itemStack() { throw new UnsupportedOperationException("itemStack"); }
+
+    default void setItemStack(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("setItemStack"); }
+
+    /** 스택이 지금 값과 같으면 바꾸고 참(살아있는 거울 쓰기용). */
+    default boolean replaceItemStack(org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next) { throw new UnsupportedOperationException("replaceItemStack"); }
+
+    default int itemPickupDelay() { throw new UnsupportedOperationException("itemPickupDelay"); }
+
+    default void setItemPickupDelay(int ticks) { throw new UnsupportedOperationException("setItemPickupDelay"); }
+
+    default UUID itemOwner() { throw new UnsupportedOperationException("itemOwner"); }
+
+    default void setItemOwner(UUID owner) { throw new UnsupportedOperationException("setItemOwner"); }
+
+    default UUID itemThrower() { throw new UnsupportedOperationException("itemThrower"); }
+
+    default void setItemThrower(UUID thrower) { throw new UnsupportedOperationException("setItemThrower"); }
+
+    default boolean itemCanMobPickup() { throw new UnsupportedOperationException("itemCanMobPickup"); }
+
+    default void setItemCanMobPickup(boolean v) { throw new UnsupportedOperationException("setItemCanMobPickup"); }
+
+    default boolean itemUnlimitedLifetime() { throw new UnsupportedOperationException("itemUnlimitedLifetime"); }
+
+    /** 끄면 나이를 지금까지 산 틱으로 되돌린다(Paper). */
+    default void setItemUnlimitedLifetime(boolean v) { throw new UnsupportedOperationException("setItemUnlimitedLifetime"); }
+
+    /** 나이(틱) 직접 쓰기: willAge 쪽 Paper 값(0 또는 -32768)용. */
+    default void setItemAge(int age) { throw new UnsupportedOperationException("setItemAge"); }
+
+    default int itemHealth() { throw new UnsupportedOperationException("itemHealth"); }
+
+    default void setItemHealth(int health) { throw new UnsupportedOperationException("setItemHealth"); }
+
+    // ---- 떨어지는 블록
+
+    default BlockData fallingBlock() { throw new UnsupportedOperationException("fallingBlock"); }
+
+    /** 블록 상태를 바꾼다(타일 데이터는 비운다). 바뀌었으면 보는 사람에게 다시 스폰한다. */
+    default void setFallingBlock(BlockData data) { throw new UnsupportedOperationException("setFallingBlock"); }
+
+    /** 내려앉은 뒤 블록 엔티티에 덮을 데이터. 없으면 null. */
+    default org.domi.furnace.api.nbt.NbtCompound fallingTileData() { throw new UnsupportedOperationException("fallingTileData"); }
+
+    default void setFallingTileData(org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("setFallingTileData"); }
+
+    default boolean fallingDropItem() { throw new UnsupportedOperationException("fallingDropItem"); }
+
+    default void setFallingDropItem(boolean v) { throw new UnsupportedOperationException("setFallingDropItem"); }
+
+    default boolean fallingCancelDrop() { throw new UnsupportedOperationException("fallingCancelDrop"); }
+
+    default void setFallingCancelDrop(boolean v) { throw new UnsupportedOperationException("setFallingCancelDrop"); }
+
+    default boolean fallingHurtEntities() { throw new UnsupportedOperationException("fallingHurtEntities"); }
+
+    default void setFallingHurtEntities(boolean v) { throw new UnsupportedOperationException("setFallingHurtEntities"); }
+
+    default float fallingDamagePerBlock() { throw new UnsupportedOperationException("fallingDamagePerBlock"); }
+
+    /** 0 보다 크면 피해 주기도 켠다(Paper). */
+    default void setFallingDamagePerBlock(float damage) { throw new UnsupportedOperationException("setFallingDamagePerBlock"); }
+
+    default int fallingMaxDamage() { throw new UnsupportedOperationException("fallingMaxDamage"); }
+
+    /** 0 보다 크면 피해 주기도 켠다(Paper). */
+    default void setFallingMaxDamage(int damage) { throw new UnsupportedOperationException("setFallingMaxDamage"); }
+
+    default boolean fallingAutoExpire() { throw new UnsupportedOperationException("fallingAutoExpire"); }
+
+    default void setFallingAutoExpire(boolean v) { throw new UnsupportedOperationException("setFallingAutoExpire"); }
 }

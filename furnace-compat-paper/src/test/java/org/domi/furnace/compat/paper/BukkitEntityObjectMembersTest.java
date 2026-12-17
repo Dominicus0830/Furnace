@@ -136,4 +136,84 @@ class BukkitEntityObjectMembersTest {
             owner(() -> { eye.remove(); return null; });
         }
     }
+
+    @Test
+    void droppedItem() {
+        Item item = owner(() -> world.dropItem(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), new org.bukkit.inventory.ItemStack(Material.STONE, 1)));
+        try {
+            owner(() -> {
+                item.setItemStack(new org.bukkit.inventory.ItemStack(Material.DIAMOND, 3));
+                assertEquals(Material.DIAMOND, item.getItemStack().getType());
+                assertEquals(3, item.getItemStack().getAmount());
+                item.getItemStack().setAmount(7);   // 살아있는 거울
+                assertEquals(7, item.getItemStack().getAmount());
+                item.setPickupDelay(100000);
+                assertEquals(32767, item.getPickupDelay());
+                assertFalse(item.canPlayerPickup());
+                item.setCanPlayerPickup(true);
+                assertEquals(0, item.getPickupDelay());
+                assertTrue(item.canMobPickup());
+                item.setCanMobPickup(false);
+                assertFalse(item.canMobPickup());
+                assertFalse(item.isUnlimitedLifetime());
+                item.setUnlimitedLifetime(true);
+                assertTrue(item.isUnlimitedLifetime());
+                assertFalse(item.willAge());
+                item.setWillAge(true);
+                assertTrue(item.willAge());
+                item.setWillAge(false);
+                assertFalse(item.willAge());
+                java.util.UUID id = java.util.UUID.randomUUID();
+                assertNull(item.getOwner());
+                item.setOwner(id);
+                assertEquals(id, item.getOwner());
+                item.setThrower(id);
+                assertEquals(id, item.getThrower());
+                assertEquals(5, item.getHealth());
+                item.setHealth(2);
+                assertEquals(2, item.getHealth());
+                item.setHealth(0);
+                assertFalse(item.isValid());
+                return null;
+            });
+        } finally {
+            owner(() -> { item.remove(); return null; });
+        }
+    }
+
+    @Test
+    void fallingBlock() {
+        FallingBlock fb = spawn(EntityType.FALLING_BLOCK);
+        try {
+            owner(() -> {
+                fb.setBlockData(Material.GRAVEL.createBlockData());
+                assertEquals(Material.GRAVEL, fb.getBlockData().getMaterial());
+                assertEquals(Material.GRAVEL, fb.getMaterial());
+                assertEquals(Material.GRAVEL, fb.getBlockState().getType());
+                assertThrows(IllegalArgumentException.class, () -> fb.setBlockData(null));
+                assertTrue(fb.getDropItem());
+                fb.setDropItem(false);
+                assertFalse(fb.getDropItem());
+                assertFalse(fb.getCancelDrop());
+                fb.setCancelDrop(true);
+                assertTrue(fb.getCancelDrop());
+                assertFalse(fb.canHurtEntities());
+                fb.setDamagePerBlock(2.0F);
+                assertEquals(2.0F, fb.getDamagePerBlock());
+                assertTrue(fb.canHurtEntities());   // 0 보다 크면 피해 주기가 켜진다
+                fb.setHurtEntities(false);
+                fb.setMaxDamage(10);
+                assertEquals(10, fb.getMaxDamage());
+                assertTrue(fb.canHurtEntities());
+                assertThrows(IllegalArgumentException.class, () -> fb.setMaxDamage(-1));
+                assertThrows(IllegalArgumentException.class, () -> fb.setDamagePerBlock(-1.0F));
+                assertTrue(fb.doesAutoExpire());
+                fb.shouldAutoExpire(false);
+                assertFalse(fb.doesAutoExpire());
+                return null;
+            });
+        } finally {
+            owner(() -> { fb.remove(); return null; });
+        }
+    }
 }

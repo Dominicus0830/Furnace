@@ -30,11 +30,25 @@ public class FallingBlockEntity extends Entity {
     private int blockState = B.defaultState("sand");
     public int time;
     public boolean dropItem = true;
-    private boolean cancelDrop, hurtEntities;
-    private int fallDamageMax = 40;
-    private float fallDamagePerDistance;
+    public boolean cancelDrop, hurtEntities;
+    public int fallDamageMax = 40;
+    public float fallDamagePerDistance;
+    /** Paper 필드: 오래 떠 있으면 저절로 사라지는가(기본 참). */
+    public boolean autoExpire = true;
     /** TileEntityData: 내려앉은 뒤 블록 엔티티에 덮어쓸 최상위 키들(없으면 null). */
     private NbtCompound blockData;
+
+    public NbtCompound blockData() { return blockData; }
+
+    public void setBlockData(NbtCompound tag) { blockData = tag; }
+
+    /** Paper CraftFallingBlock.setBlockData: 블록 상태를 바꾸고 타일 데이터를 비운다. 바뀌었으면 보는 사람에게 다시 스폰한다. */
+    public void setBlockStateByApi(int state) {
+        int old = blockState;
+        blockState = state;
+        blockData = null;
+        if (old != state && level != null) level.refreshViews(this, null, true);
+    }
 
     public FallingBlockEntity(ChunkLevel level, int id) { super(EntityType.FALLING_BLOCK, level, id); }
 
@@ -109,7 +123,7 @@ public class FallingBlockEntity extends Entity {
                 }
             }
             if (!onGround() && !waterConcrete) {
-                if (time > 100 && (pos.y() <= level.minBuildHeight() || pos.y() > level.maxBuildHeight()) || time > 600) {
+                if (autoExpire && (time > 100 && (pos.y() <= level.minBuildHeight() || pos.y() > level.maxBuildHeight()) || time > 600)) {
                     if (dropItem && level.gameRule("doEntityDrops")) spawnAtLocation(itemStack());
                     discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
                 }

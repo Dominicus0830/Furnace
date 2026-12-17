@@ -42,7 +42,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud c) return new Cloud(host, c);
         if (e instanceof org.domi.furnace.server.entity.EvokerFangs f) return new Fangs(host, f);
         if (e instanceof org.domi.furnace.server.entity.LightningBolt b) return new Bolt(host, b);
-        if (e instanceof org.domi.furnace.server.entity.EndCrystal || e instanceof org.domi.furnace.server.entity.EyeOfEnder) return new Obj(host, e);
+        if (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.FallingBlockEntity || e instanceof org.domi.furnace.server.entity.EndCrystal || e instanceof org.domi.furnace.server.entity.EyeOfEnder) return new Obj(host, e);
         if (e instanceof org.domi.furnace.server.entity.Boat || e instanceof org.domi.furnace.server.entity.AbstractMinecart) return new Vehicle(host, e);
         return new EntityStateImpl(host, e);
     }
@@ -1075,6 +1075,110 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             if (e instanceof org.domi.furnace.server.entity.EndCrystal c) return c;
             throw new UnsupportedOperationException("not an end crystal");
         }
+
+        private org.domi.furnace.server.entity.ItemEntity item() {
+            if (e instanceof org.domi.furnace.server.entity.ItemEntity i) return i;
+            throw new UnsupportedOperationException("not an item");
+        }
+
+        @Override public org.domi.furnace.api.item.ItemStack itemStack() { check(); return ApiConvert.item(item().getItem(), host.core().world().itemRegistry()); }
+
+        @Override
+        public void setItemStack(org.domi.furnace.api.item.ItemStack stack) {
+            var i = item();
+            if (writable()) i.setItem(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()));
+        }
+
+        @Override
+        public boolean replaceItemStack(org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next) {
+            check();
+            var i = item();
+            var reg = host.core().world().itemRegistry();
+            if (!ApiConvert.item(i.getItem(), reg).equals(expect)) return false;
+            if (writable()) i.setItem(next == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(next, reg));
+            return true;
+        }
+
+        @Override public int itemPickupDelay() { check(); return item().pickupDelay(); }
+
+        @Override public void setItemPickupDelay(int ticks) { var i = item(); if (writable()) i.setPickUpDelay(Math.min(ticks, 32767)); }
+
+        @Override public UUID itemOwner() { check(); return item().target(); }
+
+        @Override public void setItemOwner(UUID owner) { var i = item(); if (writable()) i.setTarget(owner); }
+
+        @Override public UUID itemThrower() { check(); return item().thrower(); }
+
+        @Override public void setItemThrower(UUID thrower) { var i = item(); if (writable()) i.setThrower(thrower); }
+
+        @Override public boolean itemCanMobPickup() { check(); return item().canMobPickup; }
+
+        @Override public void setItemCanMobPickup(boolean v) { var i = item(); if (writable()) i.canMobPickup = v; }
+
+        @Override public boolean itemUnlimitedLifetime() { check(); return item().age() == -32768; }
+
+        @Override public void setItemUnlimitedLifetime(boolean v) { var i = item(); if (writable()) i.setAge(v ? -32768 : i.tickCount); }
+
+        @Override public void setItemAge(int age) { var i = item(); if (writable()) i.setAge(age); }
+
+        @Override public int itemHealth() { check(); return item().health(); }
+
+        @Override public void setItemHealth(int health) { var i = item(); if (writable()) i.setHealthByApi(health); }
+
+        private org.domi.furnace.server.entity.FallingBlockEntity falling() {
+            if (e instanceof org.domi.furnace.server.entity.FallingBlockEntity f) return f;
+            throw new UnsupportedOperationException("not a falling block");
+        }
+
+        @Override public org.domi.furnace.api.world.BlockData fallingBlock() { check(); return ApiConvert.block(falling().blockState(), host.core().world().blockRegistry()); }
+
+        @Override
+        public void setFallingBlock(org.domi.furnace.api.world.BlockData data) {
+            var f = falling();
+            if (writable()) f.setBlockStateByApi(ApiConvert.stateId(data, host.core().world().blockRegistry()));
+        }
+
+        @Override
+        public org.domi.furnace.api.nbt.NbtCompound fallingTileData() {
+            check();
+            var d = falling().blockData();
+            return d == null ? null : ApiNbt.toApi(d);
+        }
+
+        @Override
+        public void setFallingTileData(org.domi.furnace.api.nbt.NbtCompound tag) {
+            var f = falling();
+            if (writable()) f.setBlockData(tag == null ? null : ApiNbt.toServer(tag));
+        }
+
+        @Override public boolean fallingDropItem() { check(); return falling().dropItem; }
+        @Override public void setFallingDropItem(boolean v) { var f = falling(); if (writable()) f.dropItem = v; }
+        @Override public boolean fallingCancelDrop() { check(); return falling().cancelDrop; }
+        @Override public void setFallingCancelDrop(boolean v) { var f = falling(); if (writable()) f.cancelDrop = v; }
+        @Override public boolean fallingHurtEntities() { check(); return falling().hurtEntities; }
+        @Override public void setFallingHurtEntities(boolean v) { var f = falling(); if (writable()) f.hurtEntities = v; }
+        @Override public float fallingDamagePerBlock() { check(); return falling().fallDamagePerDistance; }
+
+        @Override
+        public void setFallingDamagePerBlock(float damage) {
+            var f = falling();
+            if (!writable()) return;
+            f.fallDamagePerDistance = damage;
+            if (damage > 0.0) f.hurtEntities = true;
+        }
+
+        @Override public int fallingMaxDamage() { check(); return falling().fallDamageMax; }
+
+        @Override
+        public void setFallingMaxDamage(int damage) {
+            var f = falling();
+            if (!writable()) return;
+            f.fallDamageMax = damage;
+            if (damage > 0) f.hurtEntities = true;
+        }
+
+        @Override public boolean fallingAutoExpire() { check(); return falling().autoExpire; }
+        @Override public void setFallingAutoExpire(boolean v) { var f = falling(); if (writable()) f.autoExpire = v; }
 
         private org.domi.furnace.server.entity.EyeOfEnder eye() {
             if (e instanceof org.domi.furnace.server.entity.EyeOfEnder x) return x;
