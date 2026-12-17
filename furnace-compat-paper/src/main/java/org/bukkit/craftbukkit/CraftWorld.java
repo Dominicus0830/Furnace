@@ -1130,6 +1130,9 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         handle.setBiomeNow(new BlockPos(x, y, z), biome.getKey().toString());   // 로드되지 않은 청크면 Paper 처럼 아무 일도 없다
     }
 
+    /** UnsafeValues#setBiomeKey 용: 키로 바로 그 칸 바이옴을 바꾼다(로드되지 않은 청크면 아무 일도 없다). */
+    public void setBiomeKey(int x, int y, int z, String biomeKey) { handle.setBiomeNow(new BlockPos(x, y, z), biomeKey); }
+
     // ---- World 와 RegionAccessor 가 함께 기본 몸을 주는 멤버 — 월드는 World 쪽 몸을 쓴다(P2c-2)
 
     @Override

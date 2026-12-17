@@ -1248,6 +1248,12 @@ public final class CraftServer implements Server {
         return org.domi.furnace.compat.nms.NmsChunks.bridge().lootTableExists(key.toString()) ? CraftLootTable.ofKey(key) : null;
     }
 
+    /** Paper CraftServer#selectEntities: 보내는 쪽의 자리로 선택자를 읽어 푼다(뒤에 남는 글이 있으면 오류). 몸통은 CompatSelectors(익명 클래스가 CraftServer$N 번호를 밀지 않게). */
+    @Override
+    public java.util.List<org.bukkit.entity.Entity> selectEntities(org.bukkit.command.CommandSender sender, String selector) {
+        return org.domi.furnace.compat.paper.CompatSelectors.select(sender, selector);
+    }
+
     private final io.papermc.paper.potion.PaperPotionBrewer potionBrewer = new io.papermc.paper.potion.PaperPotionBrewer();
 
     @Override

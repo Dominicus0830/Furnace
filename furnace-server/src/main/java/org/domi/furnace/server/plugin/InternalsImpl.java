@@ -115,6 +115,25 @@ public final class InternalsImpl implements Internals {
         return c.copy();
     }
 
+    @Override
+    public java.util.List<java.util.UUID> trackingPlayers(Entity entity) {
+        java.util.List<Player> viewers = java.util.List.of();
+        if (entity instanceof PlayerHandle ph) {
+            // 플레이어는 region 이 관찰자마다 추적하는 표(World.trackers)
+            int eid = ph.handle().entityId();
+            for (var w : host.core().worlds()) {
+                viewers = w.trackersOf(eid);
+                if (!viewers.isEmpty()) break;
+            }
+        } else if (entity instanceof EntityHandle eh && eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e && !e.isRemoved()) {
+            var t = e.tracker;   // 몹·물건은 엔티티의 추적기(바닐라 TrackedEntity)
+            if (t != null) viewers = t.viewersAnyThread();
+        }
+        java.util.List<java.util.UUID> out = new java.util.ArrayList<>(viewers.size());
+        for (Player p : viewers) if (!p.isDisconnected()) out.add(p.uuid());
+        return out;
+    }
+
     private org.domi.furnace.server.players.StoredUserList<?, ?> storedList(String list) {
         var l = host.core().lists();
         return switch (list) {

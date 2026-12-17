@@ -166,6 +166,7 @@ public final class EventBridge {
         java.util.List<org.domi.furnace.api.event.EventSubscription> out = new java.util.ArrayList<>();
         for (Class<? extends org.bukkit.event.Event> owning : classes) out.addAll(ensure(owner, owning, registered.getPriority(), registered));
         if (registered.getPriority() == org.bukkit.event.EventPriority.MONITOR && classes.contains(org.bukkit.event.player.PlayerQuitEvent.class)) requeueQuitWatch();
+        if (registered.getPriority() == org.bukkit.event.EventPriority.MONITOR && classes.contains(org.bukkit.event.entity.EntityDamageEvent.class)) requeueDamageWatch();
         return out;
     }
 
@@ -207,6 +208,67 @@ public final class EventBridge {
      */
     static synchronized void watchQuit(BukkitPluginAdapter owner) {
         if (!QUIT_WATCH.containsKey(owner)) QUIT_WATCH.put(owner, subscribeQuitWatch(owner));
+    }
+
+    /** 플러그인별 마지막 피해 기록 구독(Entity#getLastDamageCause 용 — 피해 이벤트를 듣는 처리기가 없어도 Paper 처럼 남는다). */
+    private static final java.util.Map<BukkitPluginAdapter, java.util.List<org.domi.furnace.api.event.EventSubscription>> DAMAGE_WATCH = new java.util.IdentityHashMap<>();
+
+    /**
+     * Paper 는 취소되지 않은 피해 이벤트를 늘 엔티티에 남긴다. 처리기가 없으면 Furnace 가 이벤트를 만들지 않으므로, 플러그인이 켜지면 MONITOR 구독을 하나 건다
+     * (Bukkit 처리기들과 같은 Bukkit 이벤트 객체를 남긴다). 플레이어는 부활하면 새 엔티티라 비운다.
+     */
+    static synchronized void watchDamage(BukkitPluginAdapter owner) {
+        if (DAMAGE_WATCH.containsKey(owner)) return;
+        var subs = subscribeDamageWatch(owner);
+        if (subs != null) DAMAGE_WATCH.put(owner, subs);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.List<org.domi.furnace.api.event.EventSubscription> subscribeDamageWatch(BukkitPluginAdapter owner) {
+        var ms = BY_BUKKIT.get(org.bukkit.event.entity.EntityDamageEvent.class);
+        Mapping<org.domi.furnace.api.event.entity.EntityDamageEvent, org.bukkit.event.entity.EntityDamageEvent> m = null;
+        if (ms != null) for (var c : ms) if (c.furnace == org.domi.furnace.api.event.entity.EntityDamageEvent.class) m = (Mapping<org.domi.furnace.api.event.entity.EntityDamageEvent, org.bukkit.event.entity.EntityDamageEvent>) c;
+        if (m == null) return null;
+        var map = m;
+        var events = Furnace.server().events();
+        var damage = events.subscribe(owner, org.domi.furnace.api.event.entity.EntityDamageEvent.class,
+                org.domi.furnace.api.event.EventPriority.MONITOR, false, f -> {
+                    if (f.isCancelled()) return;
+                    var b = map.bukkitFor(f);
+                    if (b != null) Compat.lastDamageCause(f.entity().uniqueId(), b);
+                });
+        var respawn = events.subscribe(owner, org.domi.furnace.api.event.player.PlayerRespawnEvent.class,
+                org.domi.furnace.api.event.EventPriority.MONITOR, false, f -> Compat.lastDamageCause(f.player().uniqueId(), null));
+        return java.util.List.of(damage, respawn);
+    }
+
+    /** Bukkit 피해 MONITOR 처리기가 이어졌다 — 기록 구독을 떼었다 다시 걸어 같은 우선순위 맨 뒤로 보낸다(Paper 는 모든 처리기가 끝난 뒤에 기록한다). */
+    private static synchronized void requeueDamageWatch() {
+        for (var e : DAMAGE_WATCH.entrySet()) {
+            var old = e.getValue();
+            var fresh = subscribeDamageWatch(e.getKey());
+            if (fresh == null) continue;
+            e.setValue(fresh);
+            for (var sub : old) {
+                try {
+                    sub.unsubscribe();
+                } catch (RuntimeException gone) {
+                    // 서버가 이미 내려갔다
+                }
+            }
+        }
+    }
+
+    static synchronized void unwatchDamage(BukkitPluginAdapter owner) {
+        var subs = DAMAGE_WATCH.remove(owner);
+        if (subs == null) return;
+        for (var s : subs) {
+            try {
+                s.unsubscribe();
+            } catch (RuntimeException ignored) {
+                // 서버가 이미 내려갔다
+            }
+        }
     }
 
     /** 플러그인이 꺼진다 — 그 플러그인의 퇴장 정리 구독을 뗀다. */

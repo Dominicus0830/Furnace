@@ -36,6 +36,8 @@ public final class EntityTracker {
     private final boolean trackDelta;
     /** 보는 플레이어 → 이 region 에 없는 채로 지난 틱 수(넘겨진 플레이어를 잠시 기다린다). */
     private final Map<Player, Integer> seenBy = new LinkedHashMap<>();
+    /** seenBy 의 보는 사람 사본 — 바뀔 때만 다시 만든다. 다른 스레드가 읽는다(호환 계층의 NMS 추적 방송). */
+    private volatile List<Player> viewers = List.of();
     public long lastSectionKey;
     // ServerEntity
     private double baseX, baseY, baseZ;
@@ -94,7 +96,7 @@ public final class EntityTracker {
     /** 보임을 다시 정한다. 끝난 뒤 p 가 이 엔티티를 보는가(seenBy 에 있는가)를 돌려준다. */
     public boolean updatePlayer(Player p, Viewers v) {
         if (p.isDisconnected()) {
-            seenBy.remove(p);
+            if (seenBy.remove(p) != null) publish();
             return false;
         }
         double dx = p.x() - entity.x(), dz = p.z() - entity.z();
@@ -104,6 +106,7 @@ public final class EntityTracker {
         if (visible) {
             if (!seenBy.containsKey(p)) {
                 seenBy.put(p, 0);
+                publish();
                 v.startedSeeing(p, entity);
                 addPairing(p);
             } else {
@@ -111,6 +114,7 @@ public final class EntityTracker {
             }
             return true;
         } else if (seenBy.remove(p) != null) {
+            publish();
             removePairing(p);
         }
         return false;
@@ -120,6 +124,7 @@ public final class EntityTracker {
      * region 이 매 틱: 이 region 에 없는 보는 사람(다른 region 으로 넘겨졌거나 나감)을 grace 틱 뒤 뺀다. 나간 사람에게는 보내지 않는다.
      */
     public void dropAbsent(java.util.function.Predicate<Player> present, int graceTicks) {
+        int before = seenBy.size();
         for (Iterator<Map.Entry<Player, Integer>> it = seenBy.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
             Player p = e.getKey();
@@ -135,6 +140,7 @@ public final class EntityTracker {
                 e.setValue(e.getValue() + 1);
             }
         }
+        if (seenBy.size() != before) publish();
     }
 
     /** 엔티티가 없어졌다(broadcastRemoved) — 보는 사람 모두에게 지운다. */
@@ -145,18 +151,30 @@ public final class EntityTracker {
             entity.onStopSeenBy(p);
         }
         seenBy.clear();
+        publish();
     }
 
     public void removePlayer(Player p) {
-        if (seenBy.remove(p) != null) removePairing(p);
+        if (seenBy.remove(p) != null) {
+            publish();
+            removePairing(p);
+        }
     }
 
     /** 보는 사람 목록 사본(플러그인 모습 규칙이 바뀌어 다시 스폰할 때). */
     public List<Player> viewersSnapshot() { return new ArrayList<>(seenBy.keySet()); }
 
+    /** 보는 사람 사본(바닐라 seenBy) — 아무 스레드. 주인 스레드의 마지막 변경까지 보인다. */
+    public List<Player> viewersAnyThread() { return viewers; }
+
+    private void publish() { viewers = List.copyOf(seenBy.keySet()); }
+
     /** 패킷 없이 보는 사람에서 뺀다(차원 이동). */
     public void forgetPlayer(Player p) {
-        if (seenBy.remove(p) != null) entity.onStopSeenBy(p);
+        if (seenBy.remove(p) != null) {
+            publish();
+            entity.onStopSeenBy(p);
+        }
     }
 
     /** addPairing: 스폰 묶음(add_entity, 데이터, 속도). */
