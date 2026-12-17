@@ -287,6 +287,10 @@ public final class Bukkit {
 
     public static org.bukkit.entity.EntityFactory getEntityFactory() { return s().getEntityFactory(); }
 
+    public static java.util.List<org.bukkit.entity.Entity> selectEntities(org.bukkit.command.CommandSender sender, String selector) throws IllegalArgumentException {
+        return s().selectEntities(sender, selector);
+    }
+
     public static org.bukkit.potion.PotionBrewer getPotionBrewer() { return s().getPotionBrewer(); }
 
     @Deprecated
