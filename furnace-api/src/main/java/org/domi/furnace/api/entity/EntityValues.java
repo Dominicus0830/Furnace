@@ -57,7 +57,7 @@ public interface EntityValues {
     default double[] spawnOrigin() { return null; }
 
     /** origin 의 차원 키(null 이면 지금 있는 차원). */
-    default String spawnOriginDimension() { return null; }
+    default java.util.UUID spawnOriginWorld() { return null; }
 
     /** 언 틱이 스스로 바뀌지 않게 잠갔는가(Paper Entity.freezeLocked, NBT Paper.FreezeLock). */
     default boolean freezeLocked() { throw new UnsupportedOperationException("freezeLocked"); }

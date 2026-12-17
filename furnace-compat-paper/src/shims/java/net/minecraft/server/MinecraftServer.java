@@ -30,6 +30,23 @@ class MinecraftServer {
     public ServerTickRateManager tickRateManager() { return tickRateManager; }
 
     /**
+     * CraftBukkit: 주 월드(오버월드)의 저장 손잡이 — 컨테이너·레벨 이름·경로({@link net.minecraft.world.level.storage.LevelStorageSource#furnaceAccess}).
+     * 서버 없이 올린 시험이면 null.
+     */
+    public final net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess storageSource = furnaceStorageSource();
+
+    private static net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess furnaceStorageSource() {
+        org.domi.furnace.api.world.World overworld;
+        try {
+            overworld = org.domi.furnace.api.Furnace.server().world("minecraft:overworld");
+        } catch (RuntimeException | LinkageError notRunning) {
+            return null;   // 서버 없이 올린 시험
+        }
+        return overworld == null ? null
+                : net.minecraft.world.level.storage.LevelStorageSource.furnaceAccess(overworld, net.minecraft.world.level.dimension.LevelStem.OVERWORLD);
+    }
+
+    /**
      * Paper·CraftBukkit 의 틱 수(정적 필드, N2b-6). 이 클래스를 처음 쓸 때부터 전역 스레드가 틱마다 서버 틱 수로 고쳐 쓴다
      * ({@code Bukkit.getCurrentTick()} 과 같은 값 — 그 전 틱 동안은 한 틱 늦을 수 있다).
      */

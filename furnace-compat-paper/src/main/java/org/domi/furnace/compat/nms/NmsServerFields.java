@@ -4,6 +4,7 @@ import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 
@@ -97,4 +98,83 @@ public final class NmsServerFields {
         if (sender instanceof org.bukkit.command.ConsoleCommandSender && self.getEntity() == null) return net.minecraft.network.chat.Component.literal("Server");
         throw new UnsupportedNmsCall("CommandSourceStack.displayName", "the display name of a " + sender.getClass().getSimpleName() + " source is not linked here (only the console)");
     }
+
+    /** {@code ServerPlayer.server}. */
+    public static MinecraftServer playerServer(ServerPlayer self) { return MinecraftServer.getServer(); }
+
+    /**
+     * {@code ServerPlayer.camera}: 관전 중이면 보는 엔티티, 아니면 자기 자신(바닐라·Paper 처럼 늘 값이 있다).
+     * 월드 밖 플레이어(바닐라 생성자로 만든 것)는 관전할 수 없으니 자기 자신이다.
+     */
+    public static net.minecraft.world.entity.Entity playerCamera(ServerPlayer self) {
+        if (self.furnaceDetached()) return self;
+        var target = self.getBukkitEntity().furnaceHandle().spectatorTarget();
+        if (target == null) return self;
+        return ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(target)).getHandle();
+    }
+
+    /** {@code ServerPlayer.chatVisibility}: 클라이언트가 보낸 채팅 설정(월드 밖 플레이어는 바닐라 기본 FULL). */
+    public static net.minecraft.world.entity.player.ChatVisiblity playerChatVisibility(ServerPlayer self) {
+        if (self.furnaceDetached()) return net.minecraft.world.entity.player.ChatVisiblity.FULL;
+        return net.minecraft.world.entity.player.ChatVisiblity.valueOf(self.getBukkitEntity().furnaceHandle().chatVisibility());
+    }
+
+    /** {@code ServerPlayer.language}: 클라이언트 언어(소문자, 모르면 바닐라 기본 en_us — {@code Player#getLocale} 과 같은 값). */
+    public static String playerLanguage(ServerPlayer self) {
+        if (self.furnaceDetached()) return "en_us";
+        var locale = self.getBukkitEntity().furnaceHandle().locale();
+        return locale == null ? "en_us" : locale.toString().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** {@code MinecraftServer.onlineMode}: server.properties online-mode. */
+    public static boolean onlineMode(MinecraftServer self) { return org.domi.furnace.compat.paper.Compat.furnace().onlineMode(); }
+
+    /** {@code MinecraftServer.port}: 서버가 듣는 포트(바닐라 전용 서버는 시작 때 설정 값으로 맞춘다). */
+    public static int port(MinecraftServer self) { return org.domi.furnace.api.internal.Internals.get().serverSettings().port(); }
+
+    /** {@code MinecraftServer.singleplayerProfile}: 전용 서버는 늘 null(싱글플레이 열기 서버가 아니다). */
+    public static com.mojang.authlib.GameProfile singleplayerProfile(MinecraftServer self) { return null; }
+
+    private static final java.util.Map<java.util.UUID, net.minecraft.stats.ServerStatsCounter> STATS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** {@code ServerPlayer.stats}: 그 플레이어의 통계 보기(서버 통계로 이어진다, 플레이어마다 하나). 월드 밖 플레이어는 바닐라 생성자처럼 통계를 들지 않는다(S3). */
+    public static net.minecraft.stats.ServerStatsCounter playerStats(ServerPlayer self) {
+        return STATS.computeIfAbsent(self.getUUID(), id -> new net.minecraft.stats.ServerStatsCounter(id));
+    }
+
+    private static final java.util.Map<java.util.UUID, net.minecraft.stats.ServerRecipeBook> RECIPE_BOOKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** {@code ServerPlayer.recipeBook}: 그 플레이어의 레시피 책 보기(서버가 발견 목록을 가진다, 플레이어마다 하나). */
+    public static net.minecraft.stats.ServerRecipeBook playerRecipeBook(ServerPlayer self) {
+        return RECIPE_BOOKS.computeIfAbsent(self.getUUID(), id -> new net.minecraft.stats.ServerRecipeBook(id));
+    }
+
+    private static final java.util.Set<net.minecraft.resources.ResourceLocation> NO_KEYS = java.util.Set.of();
+
+    /** {@code RecipeBook.known}: 서버 레시피 책이면 발견 목록의 산 보기, 아니면 빈 집합. */
+    public static java.util.Set<net.minecraft.resources.ResourceLocation> recipeBookKnown(net.minecraft.stats.RecipeBook self) {
+        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.furnaceKnown() : NO_KEYS;
+    }
+
+    /** {@code RecipeBook.highlight}. */
+    public static java.util.Set<net.minecraft.resources.ResourceLocation> recipeBookHighlight(net.minecraft.stats.RecipeBook self) {
+        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.furnaceHighlight() : NO_KEYS;
+    }
+
+    /** {@code RecipeBook.bookSettings}: 서버 설정을 모은 사본(바꿔도 서버에 안 들어간다 — 바꾸는 길은 {@code setBookSetting}). */
+    public static net.minecraft.stats.RecipeBookSettings recipeBookSettings(net.minecraft.stats.RecipeBook self) {
+        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.getBookSettings() : new net.minecraft.stats.RecipeBookSettings();
+    }
+
+    /** {@code ServerPlayer.textFilter}: Furnace 는 채팅 필터 서비스를 쓰지 않아 바닐라·Paper 의 "필터 없음" 값(DUMMY)이다. */
+    public static net.minecraft.server.network.TextFilter playerTextFilter(ServerPlayer self) {
+        try {   // 인터페이스 필드는 ref 틀에 적을 수 없어 진짜 껍데기의 DUMMY 를 이름으로 읽는다
+            return (net.minecraft.server.network.TextFilter) net.minecraft.server.network.TextFilter.class.getField("DUMMY").get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** {@code ServerPlayer.chatSession}: Furnace 는 서명된 채팅 세션을 받지 않아 바닐라의 "세션 없음"(null)이다. */
+    public static net.minecraft.network.chat.RemoteChatSession playerChatSession(ServerPlayer self) { return null; }
 }

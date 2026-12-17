@@ -120,6 +120,17 @@ class BukkitEntityLastDamageTest {
         assertEquals(world, o.getWorld());
     }
 
+    /** Paper NBT: Paper.Origin(실수 3개) + Paper.OriginWorld(UUID 정수 4개). 월드 UID 는 서버 식과 CraftWorld.uidOf 가 같아야 한다. */
+    @Test
+    void originWorldUidIsTheSameAsCraftWorldUid() {
+        assertEquals(world.getUID(), org.domi.furnace.server.entity.OriginWorld.uid(world.getKey().toString()));
+        var nbt = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        org.domi.furnace.server.entity.OriginWorld.write(nbt, world.getUID());
+        assertEquals(4, nbt.getIntArray("Paper.OriginWorld").length);
+        assertEquals(world.getUID(), org.domi.furnace.server.entity.OriginWorld.read(nbt));
+        assertNull(org.domi.furnace.server.entity.OriginWorld.read(new org.domi.furnace.server.net.io.nbt.NbtCompound()));
+    }
+
     @Test
     void cancelledDamageIsNotRecorded() {
         Cow cow = (Cow) server.onRegion(origin, () -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.COW));

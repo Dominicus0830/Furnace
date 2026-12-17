@@ -270,7 +270,7 @@ public final class PlayerVitals {
         if (tag.contains("Paper.FreezeLock")) freezeLocked = tag.getBoolean("Paper.FreezeLock");
         if (tag.tags().get("Paper.Origin") instanceof org.domi.furnace.server.net.io.nbt.NbtList o && o.size() == 3 && o.get(0) instanceof Double && o.get(1) instanceof Double && o.get(2) instanceof Double) {
             spawnOrigin = new double[] {(Double) o.get(0), (Double) o.get(1), (Double) o.get(2)};
-            spawnOriginDimension = tag.contains("Furnace.OriginDimension") ? tag.getString("Furnace.OriginDimension") : null;
+            spawnOriginWorld = OriginWorld.read(tag);
         }
         if (tag.contains("Paper.FrictionState")) {
             frictionState = java.util.Arrays.asList(LivingEntity.FRICTION_NAMES).indexOf(tag.getString("Paper.FrictionState"));
@@ -379,7 +379,7 @@ public final class PlayerVitals {
             var o = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_DOUBLE);
             for (double d : spawnOrigin) o.add(d);
             tag.putList("Paper.Origin", o);
-            if (spawnOriginDimension != null) tag.putString("Furnace.OriginDimension", spawnOriginDimension);
+            OriginWorld.write(tag, spawnOriginWorld);
         }
         if (frictionState != 0) tag.putString("Paper.FrictionState", LivingEntity.FRICTION_NAMES[frictionState]);
         else tag.tags().remove("Paper.FrictionState");
@@ -1729,11 +1729,11 @@ public final class PlayerVitals {
 
     /** Paper Entity#getOrigin: 월드에 처음 들어간 자리(접속 때, 이미 있으면 그대로. 부활하면 새 자리). */
     private double[] spawnOrigin;
-    private String spawnOriginDimension;
+    private java.util.UUID spawnOriginWorld;
 
     public synchronized double[] spawnOrigin() { return spawnOrigin == null ? null : spawnOrigin.clone(); }
 
-    public synchronized String spawnOriginDimension() { return spawnOriginDimension; }
+    public synchronized java.util.UUID spawnOriginWorld() { return spawnOriginWorld; }
 
     public synchronized void markSpawnOrigin(double x, double y, double z, String dimension) {
         if (spawnOrigin == null) setSpawnOrigin(x, y, z, dimension);
@@ -1741,7 +1741,7 @@ public final class PlayerVitals {
 
     public synchronized void setSpawnOrigin(double x, double y, double z, String dimension) {
         spawnOrigin = new double[] {x, y, z};
-        spawnOriginDimension = dimension;
+        spawnOriginWorld = OriginWorld.uid(dimension);
     }
 
     // Paper LivingEntity 값(플레이어): 최대 공기(Bukkit.MaxAirSupply)·무적 시간·방패 지연·줍기 깃발(ServerPlayer 는 true)
