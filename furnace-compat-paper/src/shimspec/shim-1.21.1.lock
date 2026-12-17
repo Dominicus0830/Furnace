@@ -441,6 +441,7 @@ F	net/minecraft/world/entity/Entity	hasGlowingTag	Z	2	-
 F	net/minecraft/world/entity/Entity	hasImpulse	Z	1	-
 F	net/minecraft/world/entity/Entity	horizontalCollision	Z	1	-
 F	net/minecraft/world/entity/Entity	hurtMarked	Z	1	-
+F	net/minecraft/world/entity/Entity	inWorld	Z	1	-
 F	net/minecraft/world/entity/Entity	invulnerable	Z	2	-
 F	net/minecraft/world/entity/Entity	isInPowderSnow	Z	1	-
 F	net/minecraft/world/entity/Entity	lastCrystalSoundPlayTick	I	2	-
@@ -454,6 +455,7 @@ F	net/minecraft/world/entity/Entity	portalCooldown	I	1	-
 F	net/minecraft/world/entity/Entity	random	Lnet/minecraft/util/RandomSource;	17	-
 F	net/minecraft/world/entity/Entity	tickCount	I	1	-
 F	net/minecraft/world/entity/Entity	type	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
+F	net/minecraft/world/entity/Entity	valid	Z	1	-
 F	net/minecraft/world/entity/Entity	vehicle	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/world/entity/Entity	verticalCollision	Z	1	-
 F	net/minecraft/world/entity/Entity	wasEyeInWater	Z	4	-

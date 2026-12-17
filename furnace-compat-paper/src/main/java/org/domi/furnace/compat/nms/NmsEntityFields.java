@@ -100,6 +100,21 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("PrimedTnt#owner", "assigning a different owner to a primed TNT is not supported");
     }
 
+    /** Paper {@code Entity.valid}: 월드에 들어가 지워지지 않았는가(핸들의 isValid). 월드 밖 엔티티는 거짓. */
+    public static boolean valid(net.minecraft.world.entity.Entity self) { return self.furnaceInWorld(); }
+
+    /** {@code valid} 쓰기: 서버가 정하는 값이라 같은 값만 받는다(다른 값은 UnsupportedNmsCall). */
+    public static void valid(net.minecraft.world.entity.Entity self, boolean value) {
+        if (value != self.furnaceInWorld()) throw new UnsupportedNmsCall("Entity#valid", "valid follows the entity being in a world and cannot be assigned");
+    }
+
+    /** Paper {@code Entity.inWorld}: 월드에 들어가 있는가(서버에서는 {@code valid} 와 같은 때 참). */
+    public static boolean inWorld(net.minecraft.world.entity.Entity self) { return self.furnaceInWorld(); }
+
+    public static void inWorld(net.minecraft.world.entity.Entity self, boolean value) {
+        if (value != self.furnaceInWorld()) throw new UnsupportedNmsCall("Entity#inWorld", "inWorld follows the entity being in a world and cannot be assigned");
+    }
+
     /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
     public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
 

@@ -127,6 +127,12 @@ public final class ShimControlProbe {
                     // 서버 주인은 켠 생물이 정한다
                 }
 
+                // Entity.valid·inWorld: 월드에 넣은 엔티티는 참, 만들기만 한 것은 거짓
+                var fresh = EntityType.CHICKEN.create(level);
+                check(out, "valid in world", true, FieldRedirects.get$Entity$valid(chicken));
+                check(out, "inWorld in world", true, FieldRedirects.get$Entity$inWorld(chicken));
+                check(out, "valid not added", false, FieldRedirects.get$Entity$valid(fresh));
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());

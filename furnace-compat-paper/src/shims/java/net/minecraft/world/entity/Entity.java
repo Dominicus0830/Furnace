@@ -525,6 +525,12 @@ class Entity {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnMalus(type, set, value));
     }
 
+    /** 호환 모듈 전용(Paper {@code valid}·{@code inWorld} 필드): 월드에 들어가 지워지지 않았는가. 월드 밖(만들기만 한) 엔티티는 거짓 — Paper 도 {@code addFreshEntity} 전에는 거짓이다. */
+    public boolean furnaceInWorld() {
+        if (detached != null || bukkit == null) return false;
+        return f().isValid();
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedSensing}): 서버 몹의 시야 확인 하나(틱마다 비우는 캐시 포함). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public boolean furnaceSightEdit(String what, java.util.UUID target) {
         return (Boolean) furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSight(target));
