@@ -88,7 +88,9 @@ class UnsafeSerializeApiTest {
     void biomeKeyReadsAndWritesByKeyAndRejectsUnknownKeys() {
         server.onRegion(at, () -> {
             var u = Bukkit.getUnsafe();
-            u.setBiomeKey(world, at.x(), at.y(), at.z(), org.bukkit.NamespacedKey.minecraft("desert"));
+            // 읽기는 바이옴 관리자가 흔든 값이라(Paper 도 같다) 둘레 칸을 모두 바꿔 흔들려도 같은 바이옴이 되게 한다
+            for (int dx = -8; dx <= 8; dx += 4) for (int dy = -8; dy <= 8; dy += 4) for (int dz = -8; dz <= 8; dz += 4)
+                u.setBiomeKey(world, at.x() + dx, at.y() + dy, at.z() + dz, org.bukkit.NamespacedKey.minecraft("desert"));
             assertEquals(org.bukkit.NamespacedKey.minecraft("desert"), u.getBiomeKey(world, at.x(), at.y(), at.z()));
             IllegalStateException e = assertThrows(IllegalStateException.class,
                     () -> u.setBiomeKey(world, at.x(), at.y(), at.z(), new org.bukkit.NamespacedKey("nope", "nothing")));
