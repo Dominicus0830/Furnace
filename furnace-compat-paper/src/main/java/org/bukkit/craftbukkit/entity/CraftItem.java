@@ -14,6 +14,10 @@ public class CraftItem extends CraftEntity implements Item {
 
     @Override
     public org.bukkit.inventory.ItemStack getItemStack() {
+        if (!EntityStates.live(furnaceHandle())) {   // 소유 스레드가 아니면 핸들을 만든 순간의 스냅숏(옛 동작 그대로 — 이벤트 처리 스레드가 읽는다)
+            var snap = furnaceHandle().droppedItem();
+            return snap == null ? new org.bukkit.inventory.ItemStack(org.bukkit.Material.AIR) : org.domi.furnace.compat.paper.CompatItems.copyOf(snap);
+        }
         org.domi.furnace.api.item.ItemStack now = EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::itemStack, org.domi.furnace.api.item.ItemStack.EMPTY, "Item#getItemStack");
         var nms = net.minecraft.world.item.ItemStack.liveContainerSlot((expect, next) -> EntityStates.read(furnaceHandle(), O, s -> s.replaceItemStack(expect, next), false, "Item#getItemStack"), now);
         return org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(nms);
@@ -25,7 +29,9 @@ public class CraftItem extends CraftEntity implements Item {
         EntityStates.write(furnaceHandle(), O, s -> s.setItemStack(f), "Item#setItemStack");
     }
 
-    @Override public int getPickupDelay() { return EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::itemPickupDelay, 0, "Item#getPickupDelay"); }
+    @Override public int getPickupDelay() {
+        if (!EntityStates.live(furnaceHandle())) return Math.max(0, furnaceHandle().pickupDelay());
+        return EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::itemPickupDelay, 0, "Item#getPickupDelay"); }
 
     @Override public void setPickupDelay(int delay) { EntityStates.write(furnaceHandle(), O, s -> s.setItemPickupDelay(delay), "Item#setPickupDelay"); }
 

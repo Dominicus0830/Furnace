@@ -318,7 +318,7 @@ class WorldChangeEventsTest {
             assertEquals(3, item.getItemStack().getAmount());
             assertEquals(org.bukkit.entity.EntityType.ITEM, items.get(0).getEntityType());
             assertEquals(0, item.getPickupDelay() < 0 ? 1 : 0);
-            assertThrows(UnsupportedFeature.class, () -> item.setItemStack(new org.bukkit.inventory.ItemStack(Material.DIRT)));
+            org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> item.setItemStack(new org.bukkit.inventory.ItemStack(Material.DIRT)));   // 이제 소유 스레드로 예약해 쓴다(옛: UnsupportedFeature)
             // 같은 UUID 는 같은 CraftEntity (캐시)
             assertEquals(item, org.domi.furnace.compat.paper.Compat.entity(items.get(0).getEntity() instanceof org.bukkit.craftbukkit.entity.CraftEntity c ? c.furnaceHandle() : null));
         }
