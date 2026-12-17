@@ -100,6 +100,87 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
+    public Material getMaterial(String material, int version) {
+        com.google.common.base.Preconditions.checkArgument(material != null, "material == null");
+        com.google.common.base.Preconditions.checkArgument(version <= getDataVersion(), "Newer version! Server downgrades are not supported!");
+        if (version == getDataVersion()) return Material.getMaterial(material);
+        var fixer = org.domi.furnace.api.Furnace.server().dataFixer();
+        String name = material.toLowerCase(java.util.Locale.ROOT);
+        String fixed = fixer.fixItemName("minecraft:" + name, version);
+        if (fixed.equals("minecraft:" + name)) fixed = fixer.fixBlockName("minecraft:" + name, version);
+        return Material.matchMaterial(fixed);
+    }
+
+    private int dataVersionOfTag(net.minecraft.nbt.CompoundTag tag) {
+        int version = tag.getInt("DataVersion");
+        com.google.common.base.Preconditions.checkArgument(version <= getDataVersion(), "Newer version! Server downgrades are not supported!");
+        return version;
+    }
+
+    private byte[] serializeNbtToBytes(net.minecraft.nbt.CompoundTag tag) {
+        tag.putInt("DataVersion", getDataVersion());
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try {
+            net.minecraft.nbt.NbtIo.writeCompressed(tag, out);
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
+        }
+        return out.toByteArray();
+    }
+
+    private net.minecraft.nbt.CompoundTag deserializeNbtFromBytes(byte[] data) {
+        try {
+            return net.minecraft.nbt.NbtIo.readCompressed(new java.io.ByteArrayInputStream(data), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public byte[] serializeItem(org.bukkit.inventory.ItemStack item) {
+        com.google.common.base.Preconditions.checkNotNull(item, "null cannot be serialized");
+        com.google.common.base.Preconditions.checkArgument(item.getType() != Material.AIR, "air cannot be serialized");
+        var api = org.domi.furnace.compat.paper.CompatItems.toFurnace(item);
+        return serializeNbtToBytes(net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.compat.nms.NmsChunks.bridge().itemToNbt(api)));
+    }
+
+    @Override
+    public org.bukkit.inventory.ItemStack deserializeItem(byte[] data) {
+        com.google.common.base.Preconditions.checkNotNull(data, "null cannot be deserialized");
+        com.google.common.base.Preconditions.checkArgument(data.length > 0, "cannot deserialize nothing");
+        net.minecraft.nbt.CompoundTag tag = deserializeNbtFromBytes(data);
+        int version = dataVersionOfTag(tag);
+        var nbt = tag.furnace();
+        if (version < getDataVersion()) nbt = org.domi.furnace.api.Furnace.server().dataFixer().fixItemStack(nbt, version);
+        var stack = org.domi.furnace.compat.nms.NmsChunks.bridge().itemFromNbt(nbt);
+        if (stack == null) throw new IllegalArgumentException("Could not parse the item");
+        return org.domi.furnace.compat.paper.CompatItems.copyOf(stack);
+    }
+
+    @Override
+    public byte[] serializeEntity(org.bukkit.entity.Entity entity) {
+        com.google.common.base.Preconditions.checkNotNull(entity, "null cannot be serialized");
+        com.google.common.base.Preconditions.checkArgument(entity instanceof org.bukkit.craftbukkit.entity.CraftEntity, "only CraftEntities can be serialized");
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        // Paper Entity#serializeEntity: 승객을 잠시 떼고 save — 승객은 저장하지 않는다.
+        ((org.bukkit.craftbukkit.entity.CraftEntity) entity).getHandle().save(tag);
+        tag.remove("Passengers");
+        return serializeNbtToBytes(tag);
+    }
+
+    @Override
+    public org.bukkit.entity.Entity deserializeEntity(byte[] data, org.bukkit.World world, boolean preserveUUID) {
+        com.google.common.base.Preconditions.checkNotNull(data, "null cannot be deserialized");
+        com.google.common.base.Preconditions.checkArgument(data.length > 0, "cannot deserialize nothing");
+        net.minecraft.nbt.CompoundTag tag = deserializeNbtFromBytes(data);
+        int version = dataVersionOfTag(tag);
+        if (version < getDataVersion()) tag = net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.api.Furnace.server().dataFixer().fixEntity(tag.furnace(), version));
+        if (!preserveUUID) tag.remove("UUID");
+        return net.minecraft.world.entity.EntityType.create(tag, ((org.bukkit.craftbukkit.CraftWorld) world).getHandle())
+                .orElseThrow(() -> new IllegalArgumentException("An ID was not found for the data. Did you downgrade?")).getBukkitEntity();
+    }
+
+    @Override
     public int getDataVersion() { return dataVersionOf(f().minecraftVersion()); }
 
     @Override

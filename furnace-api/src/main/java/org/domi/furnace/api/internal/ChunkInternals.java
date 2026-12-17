@@ -2172,6 +2172,12 @@ public interface ChunkInternals {
     default void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
                               java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) { throw new UnsupportedOperationException("addPotionMix"); }
 
+    /** 바닐라 {@code ItemStack.save}: {id, count, components} 저장 NBT(빈 스택은 빈 태그). 아무 스레드. */
+    default org.domi.furnace.api.nbt.NbtCompound itemToNbt(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemToNbt"); }
+
+    /** 바닐라 {@code ItemStack.parse}: {@link #itemToNbt} 의 반대. 읽을 수 없는 태그(모르는 아이템·count 없음)면 null. 아무 스레드. */
+    default org.domi.furnace.api.item.ItemStack itemFromNbt(org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("itemFromNbt"); }
+
     /** Paper PotionBrewing#removePotionMix: 지웠으면 true. */
     default boolean removePotionMix(String key) { throw new UnsupportedOperationException("removePotionMix"); }
 
