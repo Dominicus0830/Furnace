@@ -544,6 +544,11 @@ class Entity {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnAnger(op, target, amount));
     }
 
+    /** 호환 모듈 전용(필드 리다이렉트 {@code Raider.raid}): 서버 습격자가 속한 습격의 공개 사본(없으면 null). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public org.domi.furnace.api.world.RaidInfo furnaceRaidEdit(String what) {
+        return (org.domi.furnace.api.world.RaidInfo) furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnRaid());
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedControls}): 서버 몹 제어(which — ControlEdit.MOVE 등)의 조작 하나. 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceControlEdit(String what, int which, org.domi.furnace.api.internal.ChunkInternals.ControlEdit edit) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnControl(which, edit));

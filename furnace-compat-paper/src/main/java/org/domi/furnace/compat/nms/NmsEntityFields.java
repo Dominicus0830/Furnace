@@ -121,6 +121,18 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("AbstractVillager#tradingPlayer", "the trading player follows the open trade window and cannot be assigned");
     }
 
+    /** Paper {@code Raider.raid}: 속한 습격(서버 습격자의 현재 습격 — 레벨의 습격 보기에서 같은 객체, 없으면 null). */
+    public static net.minecraft.world.entity.raid.Raid raid(net.minecraft.world.entity.raid.Raider self) {
+        var info = self.furnaceRaidEdit("Raider#raid");
+        return info != null && self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.furnaceRaids().furnaceViewOf(info) : null;
+    }
+
+    /** {@code raid} 쓰기: 속한 습격은 서버 습격이 정하는 값이라 지금 값과 같은 것만 받는다(다른 값은 UnsupportedNmsCall — {@code Raid.joinRaid} 가 한다). */
+    public static void raid(net.minecraft.world.entity.raid.Raider self, net.minecraft.world.entity.raid.Raid value) {
+        if (value == raid(self)) return;
+        throw new UnsupportedNmsCall("Raider#raid", "the raid follows the server raid membership and cannot be assigned");
+    }
+
     /** Paper {@code Entity.valid}: 월드에 들어가 지워지지 않았는가(핸들의 isValid). 월드 밖 엔티티는 거짓. */
     public static boolean valid(net.minecraft.world.entity.Entity self) { return self.furnaceInWorld(); }
 

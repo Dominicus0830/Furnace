@@ -1107,6 +1107,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     default -> throw new IllegalArgumentException("unknown anger op " + a.op());
                 };
             }
+            case EntityEdit.OnRaid ignored -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Raider raider)) throw new IllegalArgumentException("not a raider: " + e);
+                var raid = raider.getCurrentRaid();
+                return raid == null ? null : WorldHandle.raidInfo(e.level().dimension(), raid);
+            }
             case EntityEdit.OnControl c -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
                 return ControlBridge.apply(mob, c.which(), c.edit());

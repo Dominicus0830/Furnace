@@ -2292,6 +2292,7 @@ C	net/minecraft/world/entity/raid/Raid	33	java/lang/Object	-	-	-	paper-server-1.
 C	net/minecraft/world/entity/raid/Raider	1057	net/minecraft/world/entity/monster/PatrollingMonster	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/raid/Raider	IS_CELEBRATING	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
 F	net/minecraft/world/entity/raid/Raider	canJoinRaid	Z	2	-
+F	net/minecraft/world/entity/raid/Raider	raid	Lnet/minecraft/world/entity/raid/Raid;	4	-
 F	net/minecraft/world/entity/raid/Raider	ticksOutsideRaid	I	2	-
 F	net/minecraft/world/entity/raid/Raider	wave	I	2	-
 C	net/minecraft/world/entity/raid/Raids	33	net/minecraft/world/level/saveddata/SavedData	-	-	-	paper-server-1.21.1

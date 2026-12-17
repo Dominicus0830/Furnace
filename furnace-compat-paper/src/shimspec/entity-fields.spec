@@ -321,6 +321,7 @@ class net.minecraft.world.entity.raid.Raider  owner=org.domi.furnace.compat.nms.
   # <<< 엔티티 데이터 칸 상수
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   canJoinRaid:Z => server read=owner write
+  raid => org.domi.furnace.compat.nms.NmsEntityFields.raid read=owner write
   ticksOutsideRaid:I => server read=owner write
   wave:I => server read=owner write
 class net.minecraft.world.entity.vehicle.AbstractMinecart  owner=org.domi.furnace.compat.nms.NmsEntityOwner

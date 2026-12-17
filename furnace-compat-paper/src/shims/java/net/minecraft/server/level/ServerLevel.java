@@ -36,6 +36,9 @@ class ServerLevel {
      */
     protected final net.minecraft.world.entity.raid.Raids raids = new net.minecraft.world.entity.raid.Raids(this, getWorld().furnaceHandle());
 
+    /** 호환 모듈 전용: 이 레벨의 습격 목록 보기(Raider.raid 가 같은 습격 객체를 찾는다). */
+    public net.minecraft.world.entity.raid.Raids furnaceRaids() { return raids; }
+
     /** 바닐라(CraftBukkit 이 연) 레벨 데이터 칸. 서버 월드는 그 월드에서 그때그때 읽는 값({@link net.minecraft.world.level.storage.PrimaryLevelData#of}). */
     public final net.minecraft.world.level.storage.PrimaryLevelData serverLevelData;
     /** 바닐라 저장 끔 칸(/save-off). Furnace 서버 월드의 저장은 서버가 정한다 — 이 칸은 {@link #save} 의 기본 인자일 뿐이다. */

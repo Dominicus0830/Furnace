@@ -78,7 +78,7 @@ public final class ShimControlProbe {
             var loc = tp.player().location();
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5);
+            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5);
             server.tick(2);
             on(() -> {
                 var s = serverMob(chicken);
@@ -267,6 +267,11 @@ public final class ShimControlProbe {
                 } else {
                     out.add("test needs a player in the level");
                 }
+
+                // Raider.raid: 습격에 안 든 습격자는 null, 같은 값(null)만 쓸 수 있다
+                var pillager = (net.minecraft.world.entity.raid.Raider) pillagerMob;
+                check(out, "raid none", null, FieldRedirects.get$Raider$raid(pillager));
+                FieldRedirects.set$Raider$raid(pillager, null);
 
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
