@@ -429,9 +429,11 @@ class EntityInventoryMenuTest {
         cb.setLootTable("minecraft:chests/shipwreck_treasure", 42L);
         var tag = cb.save();
         assertEquals("minecraft:chests/shipwreck_treasure", tag.getString("LootTable"));
-        assertFalse(tag.contains("Items"), "표가 있으면 아이템 대신");
+        // Paper(LootTable-API-and-replenishable-lootables): 표가 남아 있어도 아이템은 늘 저장·읽기(바닐라는 표가 있으면 아이템을 뺀다)
+        assertTrue(tag.contains("Items"), "Paper 는 표가 있어도 아이템을 저장");
         ChestBoat l2 = (ChestBoat) Entities.load(level, tag);
         assertEquals("minecraft:chests/shipwreck_treasure", l2.lootTable());
+        assertEquals(3, l2.getItem(4).count(), "아이템도 읽힌다");
         assertEquals(42L, l2.lootTableSeed());
 
         MinecartChest mc = new MinecartChest(level, level.nextEntityId());
