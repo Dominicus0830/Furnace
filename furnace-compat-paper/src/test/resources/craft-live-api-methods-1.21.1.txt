@@ -21,7 +21,7 @@ org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$9 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftRaid 16 7caaf34babca1d90
 org/bukkit/craftbukkit/CraftRegionAccessor 38 14d53f5c3e0dc376
 org/bukkit/craftbukkit/CraftRegistry 6 2561a56062a208ed
-org/bukkit/craftbukkit/CraftServer 199 2dafcb23a783664c
+org/bukkit/craftbukkit/CraftServer 203 67554c8801182738
 org/bukkit/craftbukkit/CraftServer$5 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks 8 c5aaf594a9851387
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 4 8d15f2843fdd4dc4
@@ -417,7 +417,7 @@ org/bukkit/craftbukkit/entity/CraftEntitySnapshot 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftEvoker 297 e04c9859cd40674e
 org/bukkit/craftbukkit/entity/CraftEvokerFangs 139 b5404dbb01eaa569
 org/bukkit/craftbukkit/entity/CraftExperienceOrb 143 21f98b22d221fae9
-org/bukkit/craftbukkit/entity/CraftFallingBlock 135 766c589a98601e57
+org/bukkit/craftbukkit/entity/CraftFallingBlock 152 d29ab27878115bbb
 org/bukkit/craftbukkit/entity/CraftFireball 157 c72ac7021badcb5a
 org/bukkit/craftbukkit/entity/CraftFirework 147 0143ae4fa7554d1f
 org/bukkit/craftbukkit/entity/CraftFish 276 8fc4f209cdf804a2
@@ -443,7 +443,7 @@ org/bukkit/craftbukkit/entity/CraftIllusioner 293 3c5437562140bffc
 org/bukkit/craftbukkit/entity/CraftInteraction 135 766c589a98601e57
 org/bukkit/craftbukkit/entity/CraftInteraction$CraftPreviousInteraction 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftIronGolem 278 1b7f53862254273b
-org/bukkit/craftbukkit/entity/CraftItem 139 38a3941d0dab8a0f
+org/bukkit/craftbukkit/entity/CraftItem 153 8e88a8456146214e
 org/bukkit/craftbukkit/entity/CraftItemDisplay 135 766c589a98601e57
 org/bukkit/craftbukkit/entity/CraftItemFrame 135 766c589a98601e57
 org/bukkit/craftbukkit/entity/CraftLargeFireball 159 a7c1d4345444091e
@@ -480,7 +480,7 @@ org/bukkit/craftbukkit/entity/CraftPiglin 306 36cd0066d896c3c5
 org/bukkit/craftbukkit/entity/CraftPiglinAbstract 292 eaa3b05c2e0c7e2a
 org/bukkit/craftbukkit/entity/CraftPiglinBrute 292 eaa3b05c2e0c7e2a
 org/bukkit/craftbukkit/entity/CraftPillager 291 7971e2dda0cf87f1
-org/bukkit/craftbukkit/entity/CraftPlayer 635 5fcd2cf42e39b55d
+org/bukkit/craftbukkit/entity/CraftPlayer 637 06b519bbc7ceba0b
 org/bukkit/craftbukkit/entity/CraftPlayer$2 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftPolarBear 294 fc951fd58319be94
 org/bukkit/craftbukkit/entity/CraftProjectile 147 0143ae4fa7554d1f
@@ -668,7 +668,7 @@ org/bukkit/craftbukkit/metadata/PlayerMetadataStore 5 96212247b7c10ceb
 org/bukkit/craftbukkit/metadata/WorldMetadataStore 5 96212247b7c10ceb
 org/bukkit/craftbukkit/packs/CraftDataPack 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/packs/CraftDataPackManager 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/packs/CraftResourcePack 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/packs/CraftResourcePack 5 10d53ca9287d9104
 org/bukkit/craftbukkit/persistence/CraftPersistentDataAdapterContext 1 199382bef6186610
 org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer 14 f65d09bb2b7a8015
 org/bukkit/craftbukkit/persistence/DirtyCraftPersistentDataContainer 12 ba6f3194f2d4518b
