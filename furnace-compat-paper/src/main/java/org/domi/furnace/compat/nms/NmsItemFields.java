@@ -129,4 +129,10 @@ public final class NmsItemFields {
             throw new IllegalStateException("Tiers unavailable", e);
         }
     }
+
+    /** 바닐라 DataComponentPatch.map: 패치의 (종류 → 값/지움) 사본 — 불변 패치의 보기라 어느 스레드든 읽는다(pure). */
+    public static it.unimi.dsi.fastutil.objects.Reference2ObjectMap<net.minecraft.core.component.DataComponentType<?>, java.util.Optional<?>> patchMap(
+            net.minecraft.core.component.DataComponentPatch self) {
+        return self.furnaceMapView();
+    }
 }
