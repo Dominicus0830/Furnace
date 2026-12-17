@@ -387,7 +387,7 @@ org/bukkit/craftbukkit/entity/CraftCamel 319 8c19c6155eeadbc5
 org/bukkit/craftbukkit/entity/CraftCat 307 5df807d739fc883f
 org/bukkit/craftbukkit/entity/CraftCat$CraftType 5 59bde4d87ae5f867
 org/bukkit/craftbukkit/entity/CraftCaveSpider 276 8fc4f209cdf804a2
-org/bukkit/craftbukkit/entity/CraftChestBoat 149 8f896ea014df1a4b
+org/bukkit/craftbukkit/entity/CraftChestBoat 150 fcba37db2827c87b
 org/bukkit/craftbukkit/entity/CraftChestedHorse 317 f57e9b8f2aa936ad
 org/bukkit/craftbukkit/entity/CraftChicken 296 800001640a234678
 org/bukkit/craftbukkit/entity/CraftCod 281 97c5028a12b5c30b
@@ -456,11 +456,11 @@ org/bukkit/craftbukkit/entity/CraftLlamaSpit 147 0143ae4fa7554d1f
 org/bukkit/craftbukkit/entity/CraftMagmaCube 280 995d1f34f230024c
 org/bukkit/craftbukkit/entity/CraftMarker 135 766c589a98601e57
 org/bukkit/craftbukkit/entity/CraftMinecart 152 8610b115b97bee38
-org/bukkit/craftbukkit/entity/CraftMinecartChest 152 8610b115b97bee38
+org/bukkit/craftbukkit/entity/CraftMinecartChest 153 2c5c1fb464aebe36
 org/bukkit/craftbukkit/entity/CraftMinecartCommand 152 8610b115b97bee38
 org/bukkit/craftbukkit/entity/CraftMinecartContainer 152 8610b115b97bee38
 org/bukkit/craftbukkit/entity/CraftMinecartFurnace 158 0ad9acadb30a6e7c
-org/bukkit/craftbukkit/entity/CraftMinecartHopper 156 b9a2bb04e40f1500
+org/bukkit/craftbukkit/entity/CraftMinecartHopper 157 818121b43cc7a2c6
 org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner 152 8610b115b97bee38
 org/bukkit/craftbukkit/entity/CraftMinecartRideable 152 8610b115b97bee38
 org/bukkit/craftbukkit/entity/CraftMinecartTNT 158 ed4d2ad9efad24f5
@@ -479,7 +479,7 @@ org/bukkit/craftbukkit/entity/CraftPigZombie 308 1951e19941822b4a
 org/bukkit/craftbukkit/entity/CraftPiglin 306 36cd0066d896c3c5
 org/bukkit/craftbukkit/entity/CraftPiglinAbstract 292 eaa3b05c2e0c7e2a
 org/bukkit/craftbukkit/entity/CraftPiglinBrute 292 eaa3b05c2e0c7e2a
-org/bukkit/craftbukkit/entity/CraftPillager 291 7971e2dda0cf87f1
+org/bukkit/craftbukkit/entity/CraftPillager 292 cfe1b9e279d4295a
 org/bukkit/craftbukkit/entity/CraftPlayer 643 c06e5eaefb3c1771
 org/bukkit/craftbukkit/entity/CraftPlayer$2 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/entity/CraftPolarBear 294 fc951fd58319be94
