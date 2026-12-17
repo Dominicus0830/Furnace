@@ -543,6 +543,36 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     @Deprecated
     void sendSignChange(org.bukkit.Location loc, String[] lines, org.bukkit.DyeColor dyeColor, boolean hasGlowingText) throws IllegalArgumentException;
 
+    /** Paper getHealthScale: 하트 표시 비율 값(기본 20). */
+    double getHealthScale();
+
+    /** Paper setHealthScale: 하트 표시를 이 값에 비례하게 하고 켠다. 0 이하면 IllegalArgumentException. */
+    void setHealthScale(double scale) throws IllegalArgumentException;
+
+    /** Paper isHealthScaled. */
+    boolean isHealthScaled();
+
+    /** Paper setHealthScaled. */
+    void setHealthScaled(boolean scale);
+
+    /** Paper listPlayer: 숨긴 플레이어를 이 플레이어의 탭 목록에 다시 올린다. 올렸으면 true. 볼 수 없는 플레이어면 IllegalStateException. */
+    boolean listPlayer(Player other);
+
+    /** Paper unlistPlayer: 이 플레이어의 탭 목록에서 그 플레이어를 뺀다(엔티티는 그대로 보인다). 뺐으면 true. */
+    boolean unlistPlayer(Player other);
+
+    /** Paper isListed: 그 플레이어가 이 플레이어의 탭 목록에 올라 있는가. */
+    boolean isListed(Player other);
+
+    /** Paper getClientOption: 클라이언트가 보낸 설정 값. */
+    <T> T getClientOption(com.destroystokyo.paper.ClientOption<T> type);
+
+    /** Paper getHAProxyAddress: PROXY 프로토콜로 접속했으면 프록시(소켓 상대) 주소, 아니면 null. */
+    java.net.InetSocketAddress getHAProxyAddress();
+
+    /** Paper chat: 이 플레이어가 그 글을 친 것처럼 처리한다('/' 로 시작하면 명령). */
+    void chat(String msg);
+
     /** Paper sendLinks: 그 서버 링크 목록을 이 플레이어에게 보낸다(일시정지 메뉴의 서버 링크). */
     void sendLinks(org.bukkit.ServerLinks links);
 
