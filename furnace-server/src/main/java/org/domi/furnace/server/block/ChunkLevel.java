@@ -2968,6 +2968,7 @@ public abstract class ChunkLevel implements BlockLevel {
             e.setLevel(before);
             return ADD_DUPLICATE;
         }
+        e.markOrigin(dimension());   // Paper Entity#getOrigin(이미 있으면 그대로)
         if (fireEvent && !gameEvents().entitySpawn(e)) {   // 플러그인 EntitySpawnEvent 취소: 추적·리스너 등록 전이라 목록과 레벨만 되돌린다
             entities.remove(e);
             indexEntity(e, false);   // 위에서 잡은 UUID 자리를 놓는다
@@ -3033,6 +3034,7 @@ public abstract class ChunkLevel implements BlockLevel {
             eventsFired.add(x);
             before.add(x.level());
             x.setLevel(this);
+            x.markOrigin(dimension());   // Paper Entity#getOrigin
             if (!gameEvents().entitySpawn(x)) {
                 for (int i = 0; i < eventsFired.size(); i++) {
                     eventsFired.get(i).setLevel(before.get(i));

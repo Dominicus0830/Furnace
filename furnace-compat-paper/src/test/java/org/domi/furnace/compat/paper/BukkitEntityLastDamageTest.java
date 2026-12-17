@@ -68,6 +68,28 @@ class BukkitEntityLastDamageTest {
     }
 
     @Test
+    void originIsTheSpawnLocationAndSourceLocFollowsIt() {
+        var at = new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5);
+        var tnt = (org.bukkit.entity.TNTPrimed) server.onRegion(origin, () -> world.spawnEntity(at, EntityType.TNT));
+        var sand = (org.bukkit.entity.FallingBlock) server.onRegion(origin, () -> world.spawnEntity(at, EntityType.FALLING_BLOCK));
+        try {
+            var o = server.onRegion(origin, tnt::getOrigin);
+            assertNotNull(o);
+            assertEquals(at.getX(), o.getX());
+            assertEquals(at.getY(), o.getY());
+            assertEquals(at.getZ(), o.getZ());
+            assertEquals(world, o.getWorld());
+            assertEquals(o, server.onRegion(origin, tnt::getSourceLoc));
+            assertEquals(at.getX(), server.onRegion(origin, sand::getSourceLoc).getX());
+            // 옮겨도 처음 자리는 그대로
+            server.onRegion(origin, () -> tnt.teleport(at.clone().add(3, 0, 0)));
+            assertEquals(at.getX(), server.onRegion(origin, tnt::getOrigin).getX());
+        } finally {
+            server.onRegion(origin, () -> { tnt.remove(); sand.remove(); return null; });
+        }
+    }
+
+    @Test
     void cancelledDamageIsNotRecorded() {
         Cow cow = (Cow) server.onRegion(origin, () -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.COW));
         try {
