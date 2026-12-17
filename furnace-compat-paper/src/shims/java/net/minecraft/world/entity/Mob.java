@@ -115,4 +115,19 @@ class Mob {
             return null;
         });
     }
+
+    /**
+     * 바닐라·Paper {@code getPathfindingMalus(type)}: 조종하는 탈것이 비용을 물려주는 몹(스트라이더)이면 그 몹의 표, 아니면 이 몹의 표, 표에 없으면 종류 기본값.
+     * 서버 몹의 표를 읽는다(월드 밖 몹은 UnsupportedNmsCall).
+     */
+    public float getPathfindingMalus(net.minecraft.world.level.pathfinder.PathType type) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Mob#getPathfindingMalus");
+        return (Float) furnaceMalusEdit("Mob#getPathfindingMalus", type.name(), false, 0F);
+    }
+
+    /** 바닐라·Paper {@code setPathfindingMalus(type, malus)}: 이 몹의 표에 넣는다(탈것이 아니라 자기 표). */
+    public void setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType type, float malus) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#setPathfindingMalus");
+        furnaceMalusEdit("Mob#setPathfindingMalus", type.name(), true, malus);
+    }
 }

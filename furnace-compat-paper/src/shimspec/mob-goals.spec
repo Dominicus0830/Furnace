@@ -346,6 +346,9 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   getLookControl -> @hand read=owner
   getJumpControl -> @hand read=owner
   # 공격 대상(서버 몹의 target — 월드 밖 몹은 setTarget 이 UnsupportedNmsCall)
+  # 길 종류별 비용(Mob.pathfindingMalus 는 private — 두 접근자가 서버 몹의 표를 읽고 쓴다, 2026-12-17)
+  getPathfindingMalus -> @hand read=owner
+  setPathfindingMalus -> @hand write
   getTarget -> @hand read=owner
   setTarget(Lnet/minecraft/world/entity/LivingEntity;)V -> @hand write
   setTarget(Lnet/minecraft/world/entity/LivingEntity;Lorg/bukkit/event/entity/EntityTargetEvent$TargetReason;Z)Z -> @hand write

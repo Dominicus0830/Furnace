@@ -1071,6 +1071,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
                 return NavBridge.apply(mob, n.edit());
             }
+            case EntityEdit.OnMalus m -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
+                var type = org.domi.furnace.server.entity.ai.navigation.PathType.valueOf(m.type());
+                if (!m.set()) return mob.getPathfindingMalus(type);
+                mob.setPathfindingMalus(type, m.value());
+                return null;
+            }
             case EntityEdit.OnControl c -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
                 return ControlBridge.apply(mob, c.which(), c.edit());
