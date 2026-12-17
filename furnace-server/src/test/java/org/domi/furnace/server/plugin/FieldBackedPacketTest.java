@@ -202,6 +202,20 @@ class FieldBackedPacketTest {
     }
 
     @Test
+    void acksPingsChunksBooksAndDifficulty() {
+        assertEquals("ac02", ByteBufUtil.hexDump(body(new ClientboundBlockChangedAckPacket(300))));
+        assertEquals("00000000075bcd15", ByteBufUtil.hexDump(body(new ClientboundKeepAlivePacket(123456789L))), "i64");
+        assertEquals("fffffffb", ByteBufUtil.hexDump(body(new ClientboundPingPacket(-5))), "i32");
+        assertEquals("00000064fffffffd", ByteBufUtil.hexDump(body(new ClientboundForgetLevelChunkPacket(-3, 100))), "ChunkPos.asLong: z 위 32비트, x 아래 32비트");
+        assertEquals("01", ByteBufUtil.hexDump(body(new ClientboundOpenBookPacket(org.domi.furnace.api.entity.Hand.OFF_HAND))));
+        assertEquals("0301", ByteBufUtil.hexDump(body(new ClientboundChangeDifficultyPacket(org.domi.furnace.api.world.Difficulty.HARD, true))), "u8 + bool");
+        roundTrip(new ClientboundForgetLevelChunkPacket(-3, 100));
+        roundTrip(new ClientboundForgetLevelChunkPacket(Integer.MIN_VALUE, -1));
+        roundTrip(new ClientboundChangeDifficultyPacket(org.domi.furnace.api.world.Difficulty.PEACEFUL, false));
+        roundTrip(new ClientboundOpenBookPacket(org.domi.furnace.api.entity.Hand.MAIN_HAND));
+    }
+
+    @Test
     void fieldListStaysThePlainSnakeCaseList() {
         assertEquals(List.of("event", "param"), table.fields(Clientbound.GAME_EVENT).stream().map(PacketField::name).toList());
         assertTrue(table.readable(Clientbound.TAB_LIST));
