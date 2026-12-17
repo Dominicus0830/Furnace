@@ -313,4 +313,9 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     @Override
     Spigot spigot();
+
+    /** Paper: 이 엔티티의 지금 상태 스냅샷(저장할 수 없는 엔티티는 null). */
+    @org.jetbrains.annotations.Nullable
+    @org.jetbrains.annotations.ApiStatus.Experimental
+    EntitySnapshot createSnapshot();
 }
