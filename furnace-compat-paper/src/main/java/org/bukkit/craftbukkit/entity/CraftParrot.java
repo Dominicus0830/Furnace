@@ -8,6 +8,8 @@ public class CraftParrot extends org.bukkit.craftbukkit.entity.CraftTameableAnim
 
     public CraftParrot(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    @Override public boolean isDancing() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::parrotDancing, false, "Parrot#isDancing"); }
+
     @Override public Variant getVariant() { return Variant.values()[EntityStates.read(furnaceHandle(), MobState.class, MobState::parrotVariant, 0, "Parrot#getVariant")]; }
 
     @Override

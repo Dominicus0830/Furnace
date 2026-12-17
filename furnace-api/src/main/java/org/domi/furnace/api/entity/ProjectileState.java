@@ -99,6 +99,9 @@ public interface ProjectileState extends EntityState {
 
     default void setTridentDealtDamage(boolean value) { throw new UnsupportedOperationException("setTridentDealtDamage"); }
 
+    /** Paper CraftAbstractWindCharge.explode: 지금 자리에서 터뜨리고 EXPLODE 로 지운다. */
+    default void windChargeExplode() { throw new UnsupportedOperationException("windChargeExplode"); }
+
     // ---- 불덩이(Paper CraftFireball·CraftSizedFireball)
 
     /** 방향 벡터와 속도(=벡터 길이)로 이동 벡터를 정하고 속도를 바로 보낸다(Paper setAcceleration → assignDirectionalMovement + update). */

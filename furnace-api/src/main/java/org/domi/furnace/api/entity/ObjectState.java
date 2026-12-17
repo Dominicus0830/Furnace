@@ -80,6 +80,11 @@ public interface ObjectState extends EntityState {
 
     default void setItemCanMobPickup(boolean v) { throw new UnsupportedOperationException("setItemCanMobPickup"); }
 
+    /** Paper Frictional.frictionState(0 NOT_SET, 1 FALSE, 2 TRUE). */
+    default int itemFrictionState() { throw new UnsupportedOperationException("itemFrictionState"); }
+
+    default void setItemFrictionState(int state) { throw new UnsupportedOperationException("setItemFrictionState"); }
+
     default boolean itemUnlimitedLifetime() { throw new UnsupportedOperationException("itemUnlimitedLifetime"); }
 
     /** 끄면 나이를 지금까지 산 틱으로 되돌린다(Paper). */

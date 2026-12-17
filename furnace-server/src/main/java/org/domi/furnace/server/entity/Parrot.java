@@ -162,11 +162,33 @@ public class Parrot extends TamableAnimal {
         setVariant(Math.floorMod(tag.getIntOr0("Variant"), 5));
     }
 
+    /** 바닐라 Parrot.jukebox·partyParrot: 서버는 setRecordPlayingNearby 를 부르지 않는다(클라이언트가 부른다) — 그래서 서버에선 늘 false. */
+    private org.domi.furnace.server.block.Pos jukebox;
+    private boolean partyParrot;
+
+    public boolean isPartyParrot() { return partyParrot; }
+
+    public void setRecordPlayingNearby(org.domi.furnace.server.block.Pos pos, boolean playing) {
+        jukebox = pos;
+        partyParrot = playing;
+    }
+
     @Override
     protected void aiStep() {
+        if (jukebox == null || !closerToCenterThan(jukebox, 3.46)
+                || !org.domi.furnace.server.block.B.is(level.getBlockState(jukebox), org.domi.furnace.server.block.B.id("jukebox"))) {
+            partyParrot = false;
+            jukebox = null;
+        }
         if (level.random().nextInt(400) == 0) imitateNearbyMobs();
         super.aiStep();
         if (!onGround() && vy() < 0.0) setDeltaMovement(vx(), vy() * 0.6, vz());
+    }
+
+    /** Vec3i.closerToCenterThan(position, distance): 칸 가운데와 이 몹의 거리가 distance 보다 작다. */
+    private boolean closerToCenterThan(org.domi.furnace.server.block.Pos p, double d) {
+        double dx = p.x() + 0.5 - x(), dy = p.y() + 0.5 - y(), dz = p.z() + 0.5 - z();
+        return dx * dx + dy * dy + dz * dz < d * d;
     }
 
     private void imitateNearbyMobs() { imitateNearbyMobs(level, isAlive() && !isSilent(), boundingBox(), x(), y(), z(), "neutral"); }

@@ -559,7 +559,7 @@ public final class PlayerMotion implements MotionBody {
     @Override public boolean hasEffect(MobEffect e) { return p.vitals().hasEffect(e); }
     @Override public MobEffectInstance getEffect(MobEffect e) { return p.vitals().getEffect(e); }
     @Override public boolean isNoGravity() { return false; }
-    @Override public boolean shouldDiscardFriction() { return false; }
+    @Override public boolean shouldDiscardFriction() { return p.vitals().frictionState() == 1; }   // Paper: !state.toBooleanOrElse(true)
 
     /** LivingEntity.isSuppressingSlidingDownLadder(웅크림) — handleOnClimbable 에서 플레이어만, 비계 칸이면 제외. */
     @Override

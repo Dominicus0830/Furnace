@@ -268,6 +268,10 @@ public final class PlayerVitals {
         persist = !tag.contains("Bukkit.persist") || tag.getBoolean("Bukkit.persist");
         if (tag.contains("Bukkit.invisible")) persistentInvisibility = tag.getBoolean("Bukkit.invisible");
         if (tag.contains("Paper.FreezeLock")) freezeLocked = tag.getBoolean("Paper.FreezeLock");
+        if (tag.contains("Paper.FrictionState")) {
+            frictionState = java.util.Arrays.asList(LivingEntity.FRICTION_NAMES).indexOf(tag.getString("Paper.FrictionState"));
+            if (frictionState < 0) frictionState = 0;
+        }
         if (tag.contains("Bukkit.MaxAirSupply")) maxAir = tag.getIntOr0("Bukkit.MaxAirSupply");
         ignoreFallFromImpulse = tag.getBoolean("ignore_fall_damage_from_current_explosion");
         impulseGrace = tag.getIntOr0("current_impulse_context_reset_grace_time");
@@ -351,6 +355,8 @@ public final class PlayerVitals {
         else tag.tags().remove("Bukkit.persist");
         flag(tag, "Bukkit.invisible", persistentInvisibility);
         flag(tag, "Paper.FreezeLock", freezeLocked);
+        if (frictionState != 0) tag.putString("Paper.FrictionState", LivingEntity.FRICTION_NAMES[frictionState]);
+        else tag.tags().remove("Paper.FrictionState");
         if (maxAir != MAX_AIR) tag.putInt("Bukkit.MaxAirSupply", maxAir);
         else tag.tags().remove("Bukkit.MaxAirSupply");
         tag.putBoolean("ignore_fall_damage_from_current_explosion", ignoreFallFromImpulse);
@@ -1698,6 +1704,11 @@ public final class PlayerVitals {
     // Paper LivingEntity 값(플레이어): 최대 공기(Bukkit.MaxAirSupply)·무적 시간·방패 지연·줍기 깃발(ServerPlayer 는 true)
     private int maxAir = MAX_AIR, invulnerableDuration = 20, shieldBlockingDelay = Shields.BLOCK_DELAY;
     private boolean pickUpLoot = true;
+    private int frictionState;   // Paper.FrictionState(0 NOT_SET, 1 FALSE, 2 TRUE)
+
+    public synchronized int frictionState() { return frictionState; }
+
+    public synchronized void setFrictionState(int v) { frictionState = v; }
 
     public synchronized int maxAir() { return maxAir; }
 

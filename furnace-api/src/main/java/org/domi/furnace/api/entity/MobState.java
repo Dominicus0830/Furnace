@@ -476,6 +476,9 @@ public interface MobState extends LivingEntityState, LeashableState {
 
     default void setRabbitVariant(int value) { throw new UnsupportedOperationException("setRabbitVariant"); }
 
+    /** Paper Parrot.isDancing(바닐라 isPartyParrot — 서버에선 늘 false). */
+    default boolean parrotDancing() { throw new UnsupportedOperationException("parrotDancing"); }
+
     default int parrotVariant() { throw new UnsupportedOperationException("parrotVariant"); }
 
     default void setParrotVariant(int value) { throw new UnsupportedOperationException("setParrotVariant"); }

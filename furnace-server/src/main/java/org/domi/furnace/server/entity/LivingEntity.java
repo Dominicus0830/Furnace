@@ -1930,7 +1930,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         @Override public boolean hasEffect(org.domi.furnace.server.effect.MobEffect e) { return LivingEntity.this.hasEffect(e); }
         @Override public org.domi.furnace.server.effect.MobEffectInstance getEffect(org.domi.furnace.server.effect.MobEffect e) { return LivingEntity.this.getEffect(e); }
         @Override public boolean isNoGravity() { return LivingEntity.this.isNoGravity(); }
-        @Override public boolean shouldDiscardFriction() { return discardFriction; }
+        @Override public boolean shouldDiscardFriction() { return LivingEntity.this.shouldDiscardFriction(); }
         @Override public boolean suppressSlidingDownLadder() { return false; }   // "this instanceof Player" 갈래 — 몹은 아니다
         @Override public boolean inWalkablePowderSnow() {
             return org.domi.furnace.server.block.B.is(inBlockState(), org.domi.furnace.server.block.B.id("powder_snow"))
@@ -1951,9 +1951,15 @@ public abstract class LivingEntity extends Entity implements Targetable {
         return e == null ? 0.0F : 0.1F * (e.amplifier() + 1.0F);
     }
 
+    static final String[] FRICTION_NAMES = {"NOT_SET", "FALSE", "TRUE"};
+
     private boolean discardFriction;
 
-    public boolean shouldDiscardFriction() { return discardFriction; }
+    /** Paper Frictional.frictionState(0 NOT_SET, 1 FALSE, 2 TRUE) — 저장 키 Paper.FrictionState. */
+    public int frictionState;
+
+    /** Paper: !frictionState.toBooleanOrElse(!discardFriction). */
+    public boolean shouldDiscardFriction() { return frictionState == 0 ? discardFriction : frictionState == 1; }
 
     public void setDiscardFriction(boolean v) { discardFriction = v; }
 
@@ -2095,6 +2101,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
+        if (frictionState != 0) tag.putString("Paper.FrictionState", FRICTION_NAMES[frictionState]);
         tag.putFloat("Health", health());
         tag.putShort("HurtTime", (short) hurtTime);
         tag.putInt("HurtByTimestamp", hurtByTimestamp);
@@ -2133,6 +2140,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
             var board = level.scoreboard();
             var team = board.getPlayerTeam(teamName);
             if (team != null) board.addPlayerToTeam(uuid.toString(), team);
+        }
+        if (tag.contains("Paper.FrictionState")) {
+            frictionState = java.util.Arrays.asList(FRICTION_NAMES).indexOf(tag.getString("Paper.FrictionState"));
+            if (frictionState < 0) frictionState = 0;   // Paper: valueOf 실패는 경고만 남기고 그대로
         }
         if (tag.contains("Health")) setHealth(tag.getFloat("Health"));
         hurtTime = tag.getShort("HurtTime");
