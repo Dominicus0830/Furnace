@@ -997,6 +997,9 @@ public interface MobState extends LivingEntityState {
 
     default void setSheepColor(int id) { throw new UnsupportedOperationException("setSheepColor"); }
 
+    /** 몹의 주변 소리 키(Paper getAmbientSound: 없으면 null). */
+    default String mobAmbientSound() { throw new UnsupportedOperationException("mobAmbientSound"); }
+
     /** 양동이로 잡은 몹인지(Bucketable.fromBucket: 물고기·아홀로틀·올챙이). */
     default boolean bucketFromBucket() { throw new UnsupportedOperationException("bucketFromBucket"); }
 

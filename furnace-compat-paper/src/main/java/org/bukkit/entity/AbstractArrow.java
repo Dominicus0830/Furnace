@@ -15,6 +15,24 @@ public interface AbstractArrow extends Projectile {
     }
 
     /**
+     * Paper: 줍기 규칙(PickupStatus 와 같은 이름).
+     *
+     * @deprecated Use {@link #getPickupStatus()}
+     */
+    @Deprecated
+    default PickupRule getPickupRule() {
+        return PickupRule.valueOf(this.getPickupStatus().name());
+    }
+
+    /**
+     * @deprecated Use {@link #setPickupStatus(PickupStatus)}
+     */
+    @Deprecated
+    default void setPickupRule(PickupRule rule) {
+        this.setPickupStatus(PickupStatus.valueOf(rule.name()));
+    }
+
+    /**
      * Represents the pickup status of this arrow.
      */
     public enum PickupStatus {

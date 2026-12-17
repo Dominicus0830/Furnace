@@ -1511,6 +1511,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             this.m = m;
         }
 
+        @Override public String mobAmbientSound() { check(); return m.ambientSoundForSpawn(); }
+
         @Override public boolean aware() { check(); return m.aware; }
 
         @Override public void setAware(boolean aware) { if (writable()) m.aware = aware; }

@@ -9,6 +9,15 @@ public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.e
     /** 하위 종류가 부른다. */
     protected CraftMob(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    @Override
+    public org.bukkit.Sound getAmbientSound() {
+        String key = EntityStates.read(furnaceHandle(), MobState.class, MobState::mobAmbientSound, null, "Mob#getAmbientSound");
+        if (key == null) return null;
+        org.bukkit.Sound sound = org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(key));
+        if (sound == null) throw new IllegalArgumentException();
+        return sound;
+    }
+
     private org.domi.furnace.api.entity.Mob mob() { return (org.domi.furnace.api.entity.Mob) furnaceHandle(); }
 
     /**

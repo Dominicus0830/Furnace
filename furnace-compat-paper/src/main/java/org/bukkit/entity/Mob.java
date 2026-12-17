@@ -51,4 +51,8 @@ public interface Mob extends LivingEntity {
 
     /** 죽인 자가 없을 때 떨어뜨릴 경험치(바닐라 getExperienceReward — 장비 덤은 몹 난수). */
     int getPossibleExperienceReward();
+
+    /** Paper getAmbientSound: 가끔 내는 주변 소리, 없으면 null. */
+    @org.jetbrains.annotations.Nullable
+    org.bukkit.Sound getAmbientSound();
 }
