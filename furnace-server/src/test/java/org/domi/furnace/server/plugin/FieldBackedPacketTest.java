@@ -182,6 +182,26 @@ class FieldBackedPacketTest {
     }
 
     @Test
+    void orbsContainersChunkBatchesAndCombat() {
+        assertEquals("05" + "4000000000000000" + "0000000000000000" + "c008000000000000" + "000a",
+                ByteBufUtil.hexDump(body(new ClientboundAddExperienceOrbPacket(5, 2.0, 0.0, -3.0, 10))), "varint id, f64 셋, i16 값");
+        assertEquals("", ByteBufUtil.hexDump(body(new ClientboundChunkBatchStartPacket())), "본문 없음");
+        assertEquals("", ByteBufUtil.hexDump(body(new ClientboundPlayerCombatEnterPacket())));
+        assertEquals("19", ByteBufUtil.hexDump(body(new ClientboundChunkBatchFinishedPacket(25))));
+        roundTrip(new ClientboundAddExperienceOrbPacket(5, 2.0, 0.0, -3.0, 10));
+        roundTrip(new ClientboundHorseScreenOpenPacket(255, 5, 256));
+        roundTrip(new ClientboundContainerSetDataPacket(2, -1, 7));
+        roundTrip(new ClientboundChunkBatchStartPacket());
+        roundTrip(new ClientboundChunkBatchFinishedPacket(25));
+        roundTrip(new ClientboundPlayerCombatEnterPacket());
+        roundTrip(new ClientboundPlayerCombatEndPacket(40));
+        roundTrip(new ClientboundPlayerCombatKillPacket(7, Text.text("You died")));
+        roundTrip(new ClientboundMoveVehiclePacket(1.5, 64, -2.5, 90f, -10f));
+        ClientboundPacket bigOrb = new ClientboundAddExperienceOrbPacket(5, 0, 0, 0, 40000);   // i16 범위 밖
+        assertThrows(IllegalArgumentException.class, () -> table.encode(bigOrb, Unpooled.buffer()));
+    }
+
+    @Test
     void fieldListStaysThePlainSnakeCaseList() {
         assertEquals(List.of("event", "param"), table.fields(Clientbound.GAME_EVENT).stream().map(PacketField::name).toList());
         assertTrue(table.readable(Clientbound.TAB_LIST));
