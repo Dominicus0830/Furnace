@@ -226,4 +226,21 @@ class FieldBackedPacketTest {
         ClientboundPacket p = new ClientboundGameEventPacket(300, 0f);   // u8 범위 밖
         assertThrows(IllegalArgumentException.class, () -> table.encode(p, Unpooled.buffer()));
     }
+
+    @Test
+    void positionDamageAndEntitySound() {
+        var pos = new ClientboundPlayerPositionPacket(1.5, 64, -2.5, 90f, -10f, java.util.EnumSet.of(ClientboundPlayerPositionPacket.Relative.X, ClientboundPlayerPositionPacket.Relative.Y_ROT), 5);
+        roundTrip(pos);
+        assertEquals("3ff80000000000004050000000000000c004000000000000" + "42b40000c1200000" + "0905", ByteBufUtil.hexDump(body(pos)), "xyz f64 + 회전 f32 + 상대 비트(X=1, Y_ROT=8) + id varint");
+        roundTrip(new ClientboundPlayerPositionPacket(0, 0, 0, 0f, 0f, java.util.Set.of(), 1));
+        roundTrip(new ClientboundDamageEventPacket(7, "minecraft:fall", -1, -1, null));
+        roundTrip(new ClientboundDamageEventPacket(7, "minecraft:player_attack", 3, 4, new double[]{1, 2, 3}));
+        assertEquals("07", ByteBufUtil.hexDump(body(new ClientboundDamageEventPacket(7, "minecraft:in_fire", -1, -1, null))).substring(0, 2));
+        assertThrows(IllegalArgumentException.class, () -> new ClientboundDamageEventPacket(1, "minecraft:fall", -2, -1, null));
+        var snd = new ClientboundSoundEntityPacket("minecraft:entity.pig.ambient", org.domi.furnace.api.world.SoundCategory.NEUTRAL, 9, 1f, 0.5f, 99L);
+        roundTrip(snd);
+        roundTrip(new ClientboundSoundEntityPacket("myplugin:boom", org.domi.furnace.api.world.SoundCategory.MASTER, 1, 1f, 1f, 0L));
+        roundTrip(new ClientboundSoundEntityPacket("minecraft:entity.pig.ambient", true, null, org.domi.furnace.api.world.SoundCategory.MASTER, 1, 1f, 1f, 0L));
+        roundTrip(new ClientboundSoundEntityPacket("minecraft:entity.pig.ambient", false, 24.5f, org.domi.furnace.api.world.SoundCategory.VOICE, 1, 1f, 1f, 0L));
+    }
 }

@@ -12,6 +12,9 @@ import org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoRemovePacket
 import org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetEntityDataPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundAnimatePacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundDamageEventPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundPlayerPositionPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundSoundEntityPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundBlockUpdatePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundClearTitlesPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundCustomPayloadPacket;
@@ -152,7 +155,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundCooldownPacket> COOLDOWN = fields("cooldown", ClientboundCooldownPacket.class, ClientboundCooldownPacket::of);
         public static final PacketType<GenericPacket> CUSTOM_CHAT_COMPLETIONS = generic("custom_chat_completions");
         public static final PacketType<ClientboundCustomPayloadPacket> CUSTOM_PAYLOAD = typed("custom_payload", ClientboundCustomPayloadPacket.class);
-        public static final PacketType<GenericPacket> DAMAGE_EVENT = generic("damage_event");
+        public static final PacketType<ClientboundDamageEventPacket> DAMAGE_EVENT = fields("damage_event", ClientboundDamageEventPacket.class, ClientboundDamageEventPacket::of);
         public static final PacketType<GenericPacket> DEBUG_SAMPLE = generic("debug_sample");
         public static final PacketType<GenericPacket> DELETE_CHAT = generic("delete_chat");
         public static final PacketType<ClientboundDisconnectPacket> DISCONNECT = typed("disconnect", ClientboundDisconnectPacket.class);
@@ -190,7 +193,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundPlayerInfoRemovePacket> PLAYER_INFO_REMOVE = typed("player_info_remove", ClientboundPlayerInfoRemovePacket.class);
         public static final PacketType<ClientboundPlayerInfoUpdatePacket> PLAYER_INFO_UPDATE = typed("player_info_update", ClientboundPlayerInfoUpdatePacket.class);
         public static final PacketType<GenericPacket> PLAYER_LOOK_AT = generic("player_look_at");
-        public static final PacketType<GenericPacket> PLAYER_POSITION = generic("player_position");
+        public static final PacketType<ClientboundPlayerPositionPacket> PLAYER_POSITION = fields("player_position", ClientboundPlayerPositionPacket.class, ClientboundPlayerPositionPacket::of);
         public static final PacketType<GenericPacket> RECIPE = generic("recipe");
         public static final PacketType<ClientboundRemoveEntitiesPacket> REMOVE_ENTITIES = typed("remove_entities", ClientboundRemoveEntitiesPacket.class);
         public static final PacketType<ClientboundRemoveMobEffectPacket> REMOVE_MOB_EFFECT = fields("remove_mob_effect", ClientboundRemoveMobEffectPacket.class, ClientboundRemoveMobEffectPacket::of);
@@ -229,7 +232,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundSetTimePacket> SET_TIME = typed("set_time", ClientboundSetTimePacket.class);
         public static final PacketType<ClientboundSetTitleTextPacket> SET_TITLE_TEXT = typed("set_title_text", ClientboundSetTitleTextPacket.class);
         public static final PacketType<ClientboundSetTitlesAnimationPacket> SET_TITLES_ANIMATION = typed("set_titles_animation", ClientboundSetTitlesAnimationPacket.class);
-        public static final PacketType<GenericPacket> SOUND_ENTITY = generic("sound_entity");
+        public static final PacketType<ClientboundSoundEntityPacket> SOUND_ENTITY = fields("sound_entity", ClientboundSoundEntityPacket.class, ClientboundSoundEntityPacket::of);
         public static final PacketType<ClientboundSoundPacket> SOUND = typed("sound", ClientboundSoundPacket.class);
         public static final PacketType<GenericPacket> START_CONFIGURATION = generic("start_configuration");
         public static final PacketType<GenericPacket> STOP_SOUND = generic("stop_sound");
