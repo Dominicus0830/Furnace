@@ -93,4 +93,11 @@ class NmsEntityEventFactoryTest {
             org.bukkit.event.player.PlayerItemBreakEvent.getHandlerList().unregister(rl);
         }
     }
+
+    @Test
+    void exhaustionEventCarriesReasonAndAmount() {
+        var event = CraftEventFactory.callPlayerExhaustionEvent(player, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP, 0.05f);
+        assertEquals(org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP, event.getExhaustionReason());
+        assertEquals(0.05f, event.getExhaustion());
+    }
 }
