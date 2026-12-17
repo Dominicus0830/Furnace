@@ -1627,6 +1627,18 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         handle.setSpectatorTarget(entity == null ? null : ((CraftEntity) entity).furnaceHandle());
     }
 
+    @Override public java.util.Set<Long> getSentChunkKeys() { return handle.sentChunkKeys(); }
+
+    @Override
+    public java.util.Set<org.bukkit.Chunk> getSentChunks() {
+        org.bukkit.World world = getWorld();
+        java.util.Set<org.bukkit.Chunk> out = new java.util.HashSet<>();
+        for (long key : handle.sentChunkKeys()) out.add(world.getChunkAt((int) key, (int) (key >> 32)));
+        return out;
+    }
+
+    @Override public boolean isChunkSent(long chunkKey) { return handle.sentChunkKeys().contains(chunkKey); }
+
     @Override public int getExpCooldown() { return handle.expCooldown(); }
 
     @Override public void setExpCooldown(int ticks) { handle.setExpCooldown(ticks); }

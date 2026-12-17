@@ -685,6 +685,12 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("discoverRecipes"));
     }
 
+    /**
+     * 클라이언트에 이미 보낸 청크 키 전부(Paper getSentChunkKeys). 키는 {@code (x & 0xFFFFFFFFL) | (z & 0xFFFFFFFFL) << 32}.
+     * 보내려고 대기열에 올렸지만 아직 안 보낸 청크는 뺀다. 소유 스레드가 아니면 소유 스레드로 넘겨 기다린다.
+     */
+    default java.util.Set<Long> sentChunkKeys() { throw new UnsupportedOperationException("sentChunkKeys"); }
+
     /** 레시피 북에 있는 레시피 키 전부(Paper getDiscoveredRecipes). */
     default java.util.Set<String> discoveredRecipes() { throw new UnsupportedOperationException("discoveredRecipes"); }
 

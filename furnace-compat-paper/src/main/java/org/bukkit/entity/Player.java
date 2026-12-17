@@ -201,6 +201,12 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     void setSpectatorTarget(org.bukkit.entity.Entity entity);
 
     /** Paper: 경험치 구슬 줍기 쿨다운 틱. */
+    java.util.Set<Long> getSentChunkKeys();
+
+    java.util.Set<org.bukkit.Chunk> getSentChunks();
+
+    boolean isChunkSent(long chunkKey);
+
     int getExpCooldown();
 
     /** Paper: 쿨다운을 바꾼다(PlayerExpCooldownChangeEvent PLUGIN 이 불려 값을 바꿀 수 있다). */

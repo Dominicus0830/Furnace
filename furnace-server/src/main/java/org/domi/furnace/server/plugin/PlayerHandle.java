@@ -1419,6 +1419,26 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public java.util.Set<Long> sentChunkKeys() {
+        try {
+            return onOwner(() -> {
+            var out = new java.util.HashSet<Long>();
+            for (var cp : p.loadedChunks()) {
+                if (!p.pendingChunks().contains(cp)) out.add((cp.x() & 0xFFFFFFFFL) | ((cp.z() & 0xFFFFFFFFL) << 32));
+            }
+            return java.util.Collections.unmodifiableSet(out);
+        }).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("sent chunk read did not finish in time", e);
+        }
+    }
+
+    @Override
     public java.util.Set<String> discoveredRecipes() {
         java.util.Set<String> out = new java.util.LinkedHashSet<>();
         for (var id : p.recipeBook().knownRecipes()) out.add(id.toString());
