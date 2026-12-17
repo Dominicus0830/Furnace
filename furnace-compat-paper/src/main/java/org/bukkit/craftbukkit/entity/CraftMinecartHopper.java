@@ -18,4 +18,7 @@ public final class CraftMinecartHopper extends org.bukkit.craftbukkit.entity.Cra
 
     @Override
     public void setPickupCooldown(int cooldown) { throw new UnsupportedOperationException("Hopper minecarts don't have cooldowns"); }
+
+    @Override
+    public org.bukkit.inventory.Inventory getInventory() { return org.domi.furnace.compat.paper.EntityInventories.of(this, furnaceHandle(), org.bukkit.event.inventory.InventoryType.HOPPER); }
 }

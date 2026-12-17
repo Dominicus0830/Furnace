@@ -1,7 +1,7 @@
 package org.bukkit.entity.minecart;
 
 /** Paper 1.21.1 HopperMinecart: 호퍼 수레. */
-public interface HopperMinecart extends org.bukkit.entity.Minecart {
+public interface HopperMinecart extends org.bukkit.entity.Minecart, org.bukkit.inventory.InventoryHolder {
 
     boolean isEnabled();
 

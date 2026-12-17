@@ -11,8 +11,13 @@ public final class EntityInventories {
 
     /** 엔티티의 칸. 칸이 없는 엔티티면 IllegalStateException. 읽기·쓰기는 그 엔티티를 가진 region 스레드 규칙(Owned)을 따른다. */
     public static <E extends org.bukkit.entity.Entity & InventoryHolder> CraftInventory of(E owner, org.domi.furnace.api.entity.Entity handle) {
+        return of(owner, handle, InventoryType.CHEST);
+    }
+
+    /** 위와 같되 인벤토리 종류를 정한다(호퍼 수레는 HOPPER). */
+    public static <E extends org.bukkit.entity.Entity & InventoryHolder> CraftInventory of(E owner, org.domi.furnace.api.entity.Entity handle, InventoryType type) {
         var inv = handle.containerNow().orElseThrow(() -> new IllegalStateException("entity has no inventory: " + owner.getType()));
-        return new CraftInventory(inv, InventoryType.CHEST, () -> owner) {
+        return new CraftInventory(inv, type, () -> owner) {
             @Override
             public org.bukkit.Location getLocation() { return owner.getLocation(); }
         };
