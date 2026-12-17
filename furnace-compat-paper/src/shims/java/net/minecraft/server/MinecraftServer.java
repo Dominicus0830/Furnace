@@ -197,6 +197,9 @@ class MinecraftServer {
 
     public int getMaxPlayers() { return CraftServer.INSTANCE.getMaxPlayers(); }
 
+    /** 바닐라: 혼자 하기 주인 프로필이 있는가 — 전용 서버는 없다. */
+    public boolean isSingleplayer() { return false; }
+
     /** 바닐라: 잠수 시간(분, 0 = 끔) — Furnace 서버의 server.properties 값. */
     public int getPlayerIdleTimeout() { return CraftServer.INSTANCE.getIdleTimeout(); }
 

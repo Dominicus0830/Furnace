@@ -111,6 +111,53 @@ public abstract class StoredUserList<K, V extends StoredUserEntry<K>> {
         }
     }
 
+    // ------------------------------------------------------------------ 호환 다리(NMS StoredUserList 보기)
+
+    /** 키 → 항목 JSON(바닐라 serialize) 사본, 지도 순서. 만료 항목은 지우지 않는다(바닐라 지도 그대로). */
+    public synchronized java.util.LinkedHashMap<String, String> entriesJson() {
+        java.util.LinkedHashMap<String, String> out = new java.util.LinkedHashMap<>();
+        map.forEach((k, v) -> out.put(k, json(v)));
+        return out;
+    }
+
+    /** 키의 항목 JSON, 없으면 null(만료를 지우지 않는다 — 바닐라 map.get). */
+    public synchronized String entryJson(String key) {
+        V v = map.get(key);
+        return v == null ? null : json(v);
+    }
+
+    /**
+     * 바닐라 map.put 다음 save 와 같다(StoredUserList#add). 같은 키에 같은 JSON 이 이미 있으면 아무것도 하지 않는다 — NMS 목록을 파일에서 다시
+     * 읽을 때(바닐라 load 는 지운 뒤 항목마다 넣는다) 이 목록이 먼저 같은 파일을 읽어 두므로, 항목마다 파일을 다시 쓰지 않게.
+     */
+    @SuppressWarnings("unchecked")
+    public synchronized void putJson(String key, String json) {
+        V old = map.get(key);
+        if (old != null && json(old).equals(json)) return;
+        map.put(key, (V) createEntry(com.google.gson.JsonParser.parseString(json).getAsJsonObject()));
+        try {
+            save();
+        } catch (IOException e) {
+            log.warn("Could not save the list after adding a user.", e);
+        }
+    }
+
+    /** 바닐라 map.remove 다음 save(StoredUserList#remove). */
+    public synchronized void removeKey(String key) {
+        map.remove(key);
+        try {
+            save();
+        } catch (IOException e) {
+            log.warn("Could not save the list after removing a user.", e);
+        }
+    }
+
+    private static String json(StoredUserEntry<?> v) {
+        JsonObject o = new JsonObject();
+        v.serialize(o);
+        return o.toString();
+    }
+
     /** GsonHelper.getType. */
     static String typeName(JsonElement el) {
         String s = String.valueOf(el);
