@@ -730,6 +730,7 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /** 레시피 책 강조(새 레시피 표시) 목록. */
     default boolean recipeWillHighlight(String key) { return false; }
+    default java.util.Set<String> recipeHighlights() { throw new UnsupportedOperationException("recipeHighlights"); }
     default void addRecipeHighlight(String key) { throw new UnsupportedOperationException("addRecipeHighlight"); }
     default void removeRecipeHighlight(String key) { throw new UnsupportedOperationException("removeRecipeHighlight"); }
 

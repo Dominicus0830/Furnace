@@ -80,6 +80,12 @@ public final class PlayerFieldsProbe {
                 book.fromNbt(tag, null);
                 check(out, "fromNbt furnace", true, book.isOpen(net.minecraft.world.inventory.RecipeBookType.FURNACE));
                 check(out, "fromNbt reset crafting", false, book.isOpen(crafting));
+                var view = FieldRedirects.get$RecipeBook$highlight(book);
+                check(out, "highlight view add", true, view.add(id));
+                check(out, "highlight view has", true, view.contains(id) && view.size() == 1 && book.willHighlight(holder));
+                check(out, "highlight view remove", true, view.remove(id) && view.isEmpty());
+                check(out, "known view empty", true, FieldRedirects.get$RecipeBook$known(book).isEmpty());
+                check(out, "bookSettings field", true, FieldRedirects.get$RecipeBook$bookSettings(book).isOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING) == book.isOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING));
                 check(out, "recipe book per player", true, book == FieldRedirects.get$ServerPlayer$recipeBook(sp));
             } catch (Throwable e) {
                 out.add("recipeBook: " + e);

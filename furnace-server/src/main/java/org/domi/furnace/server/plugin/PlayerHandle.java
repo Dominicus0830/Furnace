@@ -1458,6 +1458,13 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public java.util.Set<String> recipeHighlights() {
+        var out = new java.util.LinkedHashSet<String>();
+        for (var id : p.recipeBook().highlighted()) out.add(id.toString());
+        return out;
+    }
+
+    @Override
     public void addRecipeHighlight(String key) {
         var id = org.domi.furnace.server.data.ResourceId.tryParse(key);
         if (id != null) p.recipeBook().addHighlight(id);

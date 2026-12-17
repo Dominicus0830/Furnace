@@ -448,6 +448,9 @@ C	net/minecraft/server/rcon/RconConsoleSource	33	java/lang/Object	net/minecraft/
 Q	net/minecraft/server/rcon/RconConsoleSource
 M	net/minecraft/server/rcon/RconConsoleSource	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V	1	-
 C	net/minecraft/stats/RecipeBook	33	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/stats/RecipeBook	bookSettings	Lnet/minecraft/stats/RecipeBookSettings;	18	-
+F	net/minecraft/stats/RecipeBook	highlight	Ljava/util/Set;	20	Ljava/util/Set<Lnet/minecraft/resources/ResourceLocation;>;
+F	net/minecraft/stats/RecipeBook	known	Ljava/util/Set;	17	Ljava/util/Set<Lnet/minecraft/resources/ResourceLocation;>;
 C	net/minecraft/stats/RecipeBookSettings	49	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/stats/RecipeBookSettings
 M	net/minecraft/stats/RecipeBookSettings	<init>	()V	1	-

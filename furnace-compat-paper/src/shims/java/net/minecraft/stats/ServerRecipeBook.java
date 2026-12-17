@@ -70,6 +70,62 @@ class ServerRecipeBook {
         return p != null && p.hasDiscoveredRecipe(id.toString());
     }
 
+    /** 바닐라 {@code known}: 발견한 레시피 번호의 산 집합 보기(넣기·빼기는 발견·잊기와 같다). */
+    public java.util.Set<ResourceLocation> furnaceKnown() {
+        return new KeyView(false);
+    }
+
+    /** 바닐라 {@code highlight}: 강조 중인 레시피 번호의 산 집합 보기. */
+    public java.util.Set<ResourceLocation> furnaceHighlight() {
+        return new KeyView(true);
+    }
+
+    private final class KeyView extends java.util.AbstractSet<ResourceLocation> {
+        private final boolean highlight;
+
+        KeyView(boolean highlight) { this.highlight = highlight; }
+
+        private java.util.Set<String> keys() {
+            Player p = handle();
+            if (p == null) return java.util.Set.of();
+            return highlight ? p.recipeHighlights() : p.discoveredRecipes();
+        }
+
+        @Override public int size() { return keys().size(); }
+
+        @Override public boolean contains(Object o) { return o instanceof ResourceLocation id && keys().contains(id.toString()); }
+
+        @Override public java.util.Iterator<ResourceLocation> iterator() {
+            java.util.Iterator<String> it = new ArrayList<>(keys()).iterator();
+            return new java.util.Iterator<>() {
+                @Override public boolean hasNext() { return it.hasNext(); }
+                @Override public ResourceLocation next() { return ResourceLocation.parse(it.next()); }
+            };
+        }
+
+        @Override public boolean add(ResourceLocation id) {
+            Player p = handle();
+            if (p == null) return false;
+            if (highlight) {
+                boolean had = p.recipeWillHighlight(id.toString());
+                p.addRecipeHighlight(id.toString());
+                return !had;
+            }
+            return await(p.discoverRecipes(List.of(id.toString()))) > 0;
+        }
+
+        @Override public boolean remove(Object o) {
+            Player p = handle();
+            if (p == null || !(o instanceof ResourceLocation id)) return false;
+            if (highlight) {
+                boolean had = p.recipeWillHighlight(id.toString());
+                p.removeRecipeHighlight(id.toString());
+                return had;
+            }
+            return await(p.undiscoverRecipes(List.of(id.toString()))) > 0;
+        }
+    }
+
     private static int index(RecipeBookType type) { return type.ordinal(); }
 
     public boolean isOpen(RecipeBookType type) { Player p = handle(); return p != null && p.recipeBookOpen(index(type)); }
