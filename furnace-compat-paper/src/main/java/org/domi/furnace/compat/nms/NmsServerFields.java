@@ -136,6 +136,13 @@ public final class NmsServerFields {
         return STATS.computeIfAbsent(self.getUUID(), id -> new net.minecraft.stats.ServerStatsCounter(id));
     }
 
+    private static final java.util.Map<java.util.UUID, net.minecraft.stats.ServerRecipeBook> RECIPE_BOOKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** {@code ServerPlayer.recipeBook}: 그 플레이어의 레시피 책 보기(서버가 발견 목록을 가진다, 플레이어마다 하나). */
+    public static net.minecraft.stats.ServerRecipeBook playerRecipeBook(ServerPlayer self) {
+        return RECIPE_BOOKS.computeIfAbsent(self.getUUID(), id -> new net.minecraft.stats.ServerRecipeBook(id));
+    }
+
     /** {@code ServerPlayer.textFilter}: Furnace 는 채팅 필터 서비스를 쓰지 않아 바닐라·Paper 의 "필터 없음" 값(DUMMY)이다. */
     public static net.minecraft.server.network.TextFilter playerTextFilter(ServerPlayer self) {
         try {   // 인터페이스 필드는 ref 틀에 적을 수 없어 진짜 껍데기의 DUMMY 를 이름으로 읽는다

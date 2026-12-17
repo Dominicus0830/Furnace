@@ -14,6 +14,8 @@ class net.minecraft.world.scores.criteria.ObjectiveCriteria
 class net.minecraft.stats.Stat
 class net.minecraft.stats.StatsCounter
 class net.minecraft.stats.ServerStatsCounter
+class net.minecraft.stats.RecipeBook
+class net.minecraft.stats.ServerRecipeBook
 
 # 아이템 하위 클래스 필드(12-05): 아이템 객체는 아이템 표가 ShimCtor 로 만들어 Paper 생성자 필드가 비어 있다 — 바닐라 Items 등록 인자로 잇는다
 class net.minecraft.world.item.Item

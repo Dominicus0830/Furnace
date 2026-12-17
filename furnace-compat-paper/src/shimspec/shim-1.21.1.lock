@@ -373,6 +373,7 @@ F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Ent
 F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
 F	net/minecraft/server/level/ServerPlayer	language	Ljava/lang/String;	1	-
+F	net/minecraft/server/level/ServerPlayer	recipeBook	Lnet/minecraft/stats/ServerRecipeBook;	18	-
 F	net/minecraft/server/level/ServerPlayer	server	Lnet/minecraft/server/MinecraftServer;	17	-
 F	net/minecraft/server/level/ServerPlayer	stats	Lnet/minecraft/stats/ServerStatsCounter;	18	-
 F	net/minecraft/server/level/ServerPlayer	textFilter	Lnet/minecraft/server/network/TextFilter;	18	-
@@ -440,8 +441,10 @@ Q	net/minecraft/server/players/UserWhiteList
 C	net/minecraft/server/rcon/RconConsoleSource	33	java/lang/Object	net/minecraft/commands/CommandSource	-	-	paper-server-1.21.1
 Q	net/minecraft/server/rcon/RconConsoleSource
 M	net/minecraft/server/rcon/RconConsoleSource	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V	1	-
+C	net/minecraft/stats/RecipeBook	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/stats/RecipeBookSettings	49	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/stats/RecipeBookSettings
+C	net/minecraft/stats/ServerRecipeBook	33	net/minecraft/stats/RecipeBook	-	-	-	paper-server-1.21.1
 C	net/minecraft/stats/ServerStatsCounter	33	net/minecraft/stats/StatsCounter	-	-	-	paper-server-1.21.1
 C	net/minecraft/stats/Stat	33	net/minecraft/world/scores/criteria/ObjectiveCriteria	-	<T:Ljava/lang/Object;>Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;	-	paper-server-1.21.1
 C	net/minecraft/stats/StatFormatter	1537	java/lang/Object	-	-	-	paper-server-1.21.1

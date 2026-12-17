@@ -48,10 +48,42 @@ public final class PlayerFieldsProbe {
             if (FieldRedirects.get$ServerPlayer$chatSession(sp) != null) out.add("chatSession");
             String lang = FieldRedirects.get$ServerPlayer$language(sp);
             check(out, "language", sp.getBukkitEntity().getLocale(), lang);
+            try {
+                net.minecraft.stats.ServerRecipeBook book = FieldRedirects.get$ServerPlayer$recipeBook(sp);
+                // 시험 서버에는 데이터 팩(레시피)이 없다 — 모르는 레시피는 0 개로 끝나고 주인 스레드 홉이 막히지 않는 것까지만 본다(발견·잊기 수는 서버 PluginRecipeApiTest 가 증명)
+                var id = net.minecraft.resources.ResourceLocation.parse("furnaceprobe:bones");
+                var holder = new net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.Recipe<?>>(id, null);
+                check(out, "recipe before", false, book.contains(id));
+                check(out, "recipe unknown add", 0, ticking(server, () -> book.addRecipes(List.of(holder), sp)));
+                check(out, "recipe unknown contains", false, book.contains(holder));
+                check(out, "recipe unknown remove", 0, ticking(server, () -> book.removeRecipes(List.of(holder), sp)));
+                check(out, "recipe book per player", true, book == FieldRedirects.get$ServerPlayer$recipeBook(sp));
+            } catch (Throwable e) {
+                out.add("recipeBook: " + e);
+            }
+            try {
+                ticking(server, () -> {
+                    sp.updateOptionsNoEvents(new net.minecraft.server.level.ClientInformation("de_de", 6, net.minecraft.world.entity.player.ChatVisiblity.SYSTEM,
+                            false, 0x7f, net.minecraft.world.entity.HumanoidArm.LEFT, false, false));
+                    return 0;
+                });
+                check(out, "language after options", "de_de", FieldRedirects.get$ServerPlayer$language(sp));
+                check(out, "chatVisibility after options", "SYSTEM", String.valueOf(FieldRedirects.get$ServerPlayer$chatVisibility(sp)));
+                check(out, "skin parts", 0x7f, sp.getBukkitEntity().furnaceHandle().skinParts());
+            } catch (Throwable e) {
+                out.add("updateOptions: " + e);
+            }
         } finally {
             server.close();
         }
         return out;
+    }
+
+    /** 주인 스레드로 넘겨 기다리는 호출은 시험 서버가 틱을 돌려야 끝난다 — 다른 스레드에서 부르고 끝날 때까지 틱한다. */
+    private static int ticking(FurnaceTestServer server, java.util.function.IntSupplier call) throws Exception {
+        var f = java.util.concurrent.CompletableFuture.supplyAsync(call::getAsInt);
+        for (int i = 0; i < 400 && !f.isDone(); i++) { server.tick(1); Thread.sleep(5); }
+        return f.get(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     private static void check(List<String> out, String what, Object expected, Object actual) {

@@ -758,6 +758,33 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override public boolean textFilteringEnabled() { return p.isTextFilteringEnabled(); }
 
     @Override
+    public void applyClientInformation(String locale, int viewDistance, int chatVisibility, boolean chatColors, int skinParts, int mainHand,
+                                       boolean textFiltering, boolean allowsListing) {
+        if (chatVisibility < 0 || chatVisibility > 2) throw new IllegalArgumentException("chat visibility " + chatVisibility);
+        if (mainHand < 0 || mainHand > 1) throw new IllegalArgumentException("main hand " + mainHand);
+        try {
+            onOwner(() -> {
+                int clamped = Math.max(org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, Math.min(org.domi.furnace.server.config.Config.MAX_VIEW_DISTANCE, viewDistance));
+                p.locale(locale);
+                p.clientViewDistance(clamped);
+                p.viewDistance(Math.max(org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, Math.min(core().viewDistance(), clamped)));
+                p.chat().visibility(chatVisibility);
+                p.clientOptions(skinParts, mainHand);
+                p.allowsListing(allowsListing);
+                p.clientInfoRaw(viewDistance, chatColors, textFiltering);
+                return null;
+            }).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("client information update timed out", e);
+        }
+    }
+
+    @Override
     public java.net.InetSocketAddress haProxyAddress() {
         return p.haProxyAddress() instanceof java.net.InetSocketAddress a ? a : null;
     }

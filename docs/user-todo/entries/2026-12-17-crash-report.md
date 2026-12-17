@@ -5,4 +5,5 @@
 - `StacktraceDeobfuscator` 는 Mojang 이름 실행이라 입력을 그대로 돌려준다(Paper 도 reobf 가 아니면 같다).
 - `ServerPlayer.stats`(`ServerStatsCounter`): 값은 서버 통계 파일의 것을 그대로 읽고 쓴다(Spigot 의 disable-stat-saving·forced-stats 검사 포함). 파일 읽기(`parseLocal`)·클라이언트로 보내기(`sendStats`)·변경 표시(`markAllDirty`)는 아직 없다. 월드 밖 플레이어도 같은 UUID 의 서버 통계를 본다(Paper 는 그 UUID 파일을 따로 읽는다).
 - `ServerPlayer.textFilter` 는 필터 없음(DUMMY), `chatSession` 은 세션 없음(null) — Furnace 는 서명된 채팅 세션과 채팅 필터 서비스를 쓰지 않는다.
-- `ServerPlayer.recipeBook`: 아직 안 함. 서버 레시피 책은 있지만 API(`discoverRecipes`)가 비동기(Future)라, Paper 처럼 `addRecipes` 가 곧바로 추가된 수를 돌려주려면 스레드 규칙 결정이 필요하다(결정 대기).
+- `ServerPlayer.recipeBook`(코디네이터 확정, 도미니코 위임 — 12-05 결정 "주인 스레드로 넘겨 처리하고 기다리기"): `ServerRecipeBook` 의 `addRecipes`·`removeRecipes` 는 Paper 처럼 바로 수를 돌려주되 서버 쪽 일은 주인 스레드로 넘기고 기다린다(최대 10초). `contains` 는 서버가 가진 발견 목록을 본다. Paper 와 다른 점: 책 설정(열림·필터)·강조·NBT 저장·`known` 필드는 아직 없다.
+- `ServerPlayer.updateOptionsNoEvents`(코디네이터 확정, 도미니코 위임): 서버에 클라이언트 설정을 바꾸는 길(`Player.applyClientInformation`)을 새로 만들어 언어·시야·채팅 보이기·스킨 부위·주 손·필터·목록 공개를 바꾼다. 이벤트를 내는 `updateOptions` 는 Paper 몸통 그대로.
