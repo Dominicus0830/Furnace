@@ -1,6 +1,6 @@
 # T-264 Craft API classes: live (non-abstract, non-shell) API methods - count and sha256/16 of the sorted set. Only grows.
 # Rewrite: ./gradlew -PskipOracle=true :furnace-compat-paper:fullShellsTest -Dfurnace.craftLive.write=true (only after checking nothing went away)
-org/bukkit/craftbukkit/CraftChunk 11 0c6d3c5cb09d6a42
+org/bukkit/craftbukkit/CraftChunk 14 a335d07e1dda4e6b
 org/bukkit/craftbukkit/CraftChunkSnapshot 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftJukeboxSong 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftLootTable 3 f194764577ad1c53
@@ -27,7 +27,7 @@ org/bukkit/craftbukkit/CraftServerLinks 8 c5aaf594a9851387
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 4 8d15f2843fdd4dc4
 org/bukkit/craftbukkit/CraftServerTickManager 13 478025dac1776754
 org/bukkit/craftbukkit/CraftSoundGroup 7 7c4c6bfa0a421b8c
-org/bukkit/craftbukkit/CraftWorld 302 c604c8978a35070f
+org/bukkit/craftbukkit/CraftWorld 307 982e0ff80b7257b0
 org/bukkit/craftbukkit/CraftWorld$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorld$4 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorldBorder 20 8829d9da53d8f064
