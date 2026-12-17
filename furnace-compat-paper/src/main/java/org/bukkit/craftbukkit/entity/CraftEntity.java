@@ -96,6 +96,12 @@ public class CraftEntity implements Entity {
     @Override
     public UUID getUniqueId() { return handle.uniqueId(); }
 
+    @Override
+    public org.bukkit.event.entity.EntityDamageEvent getLastDamageCause() { return Compat.lastDamageCause(getUniqueId()); }
+
+    @Override
+    public void setLastDamageCause(org.bukkit.event.entity.EntityDamageEvent event) { Compat.lastDamageCause(getUniqueId(), event); }
+
     /**
      * 지금 위치. 소유 스레드(이벤트 처리기·entityScheduler 작업·옛 동기 작업의 빌림 구간)면 엔티티의 지금 값을 읽는다 — CraftBukkit 의 NMS 엔티티는
      * 살아 있는 객체라 {@code teleport} 직후 {@code getLocation} 이 바뀐 값을 준다. 소유 스레드가 아니거나 상태 손잡이가 없는 플레이어면 핸들 시점 값

@@ -9,6 +9,10 @@ public class CraftComplexPart extends org.bukkit.craftbukkit.entity.CraftEntity 
         return (org.bukkit.entity.ComplexLivingEntity) org.domi.furnace.compat.paper.Compat.entity(((org.domi.furnace.compat.paper.DragonPartHandle) furnaceHandle()).parent());
     }
 
+    @Override public org.bukkit.event.entity.EntityDamageEvent getLastDamageCause() { return getParent().getLastDamageCause(); }
+
+    @Override public void setLastDamageCause(org.bukkit.event.entity.EntityDamageEvent event) { getParent().setLastDamageCause(event); }
+
     @Override public boolean isValid() { return getParent().isValid(); }
 
     @Override public String toString() { return "CraftComplexPart"; }
