@@ -2255,6 +2255,14 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             if (t != null) r.performRangedAttack(t, charge);
         }
 
+        @Override public String lootTable() { check(); return m.deathLootTable() != null ? m.deathLootTable() : m.lootTable(); }
+
+        @Override public void setLootTable(String key) { if (writable()) m.setDeathLootTable(key); }
+
+        @Override public long lootSeed() { check(); return m.deathLootTableSeed(); }
+
+        @Override public void setLootSeed(long seed) { if (writable()) m.setDeathLootTableSeed(seed); }
+
         @Override
         public UUID leashHolder() {
             check();
@@ -3157,6 +3165,19 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             if (e instanceof org.domi.furnace.server.entity.AbstractMinecart m) return m;
             throw new UnsupportedOperationException("not a minecart");
         }
+
+        private org.domi.furnace.server.entity.ContainerEntity container() {
+            if (e instanceof org.domi.furnace.server.entity.ContainerEntity c) return c;
+            throw new UnsupportedOperationException("not a container vehicle");
+        }
+
+        @Override public String lootTable() { check(); return container().lootTable(); }
+
+        @Override public void setLootTable(String key) { var c = container(); if (writable()) c.setLootTable(key); }
+
+        @Override public long lootSeed() { check(); return container().lootTableSeed(); }
+
+        @Override public void setLootSeed(long seed) { var c = container(); if (writable()) c.setLootTableSeed(seed); }
 
         @Override public int boatType() { check(); return boat().getVariant().ordinal(); }
 

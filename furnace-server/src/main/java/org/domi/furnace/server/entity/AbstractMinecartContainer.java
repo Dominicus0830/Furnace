@@ -33,6 +33,8 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 
     @Override public long lootTableSeed() { return lootTableSeed; }
 
+    @Override public void setLootTableSeed(long seed) { lootTableSeed = seed; }
+
     public void setLootTable(String t, long seed) {
         lootTable = t;
         lootTableSeed = seed;

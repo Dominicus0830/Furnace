@@ -97,4 +97,14 @@ public interface VehicleState extends EntityState {
     default boolean minecartHopperEnabled() { throw new UnsupportedOperationException("minecartHopperEnabled"); }
 
     default void setMinecartHopperEnabled(boolean v) { throw new UnsupportedOperationException("setMinecartHopperEnabled"); }
+
+    /** Paper Lootable#getLootTable(상자 배·상자/깔때기 수레): 전리품 표 키(몹은 정해 두지 않았으면 종류 기본 표, 수레·배는 없으면 null). */
+    default String lootTable() { throw new UnsupportedOperationException("lootTable"); }
+
+    /** Paper Lootable#setLootTable: 표 키를 바꾼다(null 이면 지운다). */
+    default void setLootTable(String key) { throw new UnsupportedOperationException("setLootTable"); }
+
+    default long lootSeed() { throw new UnsupportedOperationException("lootSeed"); }
+
+    default void setLootSeed(long seed) { throw new UnsupportedOperationException("setLootSeed"); }
 }

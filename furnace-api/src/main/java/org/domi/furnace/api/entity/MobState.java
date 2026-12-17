@@ -1022,4 +1022,14 @@ public interface MobState extends LivingEntityState {
 
     /** Paper PaperLeashable#unleash: 매여 있으면 끈 아이템 없이 풀고 true. */
     default boolean unleash() { throw new UnsupportedOperationException("unleash"); }
+
+    /** Paper Lootable#getLootTable(몹): 전리품 표 키(몹은 정해 두지 않았으면 종류 기본 표, 수레·배는 없으면 null). */
+    default String lootTable() { throw new UnsupportedOperationException("lootTable"); }
+
+    /** Paper Lootable#setLootTable: 표 키를 바꾼다(null 이면 지운다). */
+    default void setLootTable(String key) { throw new UnsupportedOperationException("setLootTable"); }
+
+    default long lootSeed() { throw new UnsupportedOperationException("lootSeed"); }
+
+    default void setLootSeed(long seed) { throw new UnsupportedOperationException("setLootSeed"); }
 }

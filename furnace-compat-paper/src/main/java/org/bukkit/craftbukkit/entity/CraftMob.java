@@ -9,6 +9,17 @@ public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.e
     /** 하위 종류가 부른다. */
     protected CraftMob(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    // Paper CraftMob: 몹의 전리품 표(DeathLootTable) — 정해 두지 않았으면 종류 기본 표.
+    @Override public org.bukkit.loot.LootTable getLootTable() { return org.domi.furnace.compat.paper.CompatLoot.table(EntityStates.read(furnaceHandle(), M, MobState::lootTable, null, "Mob#getLootTable")); }
+
+    @Override public void setLootTable(org.bukkit.loot.LootTable table) { String k = org.domi.furnace.compat.paper.CompatLoot.key(table); EntityStates.write(furnaceHandle(), M, s -> s.setLootTable(k), "Mob#setLootTable"); }
+
+    @Override public void setLootTable(org.bukkit.loot.LootTable table, long seed) { setLootTable(table); setSeed(seed); }
+
+    @Override public void setSeed(long seed) { EntityStates.write(furnaceHandle(), M, s -> s.setLootSeed(seed), "Mob#setSeed"); }
+
+    @Override public long getSeed() { return EntityStates.read(furnaceHandle(), M, MobState::lootSeed, 0L, "Mob#getSeed"); }
+
     // Paper CraftMob: PaperLeashable 몸통을 그대로 쓴다.
     @Override public boolean isLeashed() { return io.papermc.paper.entity.PaperLeashable.super.isLeashed(); }
 

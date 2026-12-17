@@ -1309,6 +1309,15 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected boolean shouldDropLoot() { return true; }
 
+    /** Paper Mob.lootTable(DeathLootTable): 정해 둔 표(없으면 null — 종류 기본 표를 쓴다). */
+    public String deathLootTable() { return deathLootTable; }
+
+    public void setDeathLootTable(String table) { deathLootTable = table; }
+
+    public long deathLootTableSeed() { return deathLootTableSeed; }
+
+    public void setDeathLootTableSeed(long seed) { deathLootTableSeed = seed; }
+
     /** 종류의 기본 표: minecraft:entities/<이름>. */
     public String lootTable() { return "minecraft:entities/" + type.name().substring("minecraft:".length()); }
 

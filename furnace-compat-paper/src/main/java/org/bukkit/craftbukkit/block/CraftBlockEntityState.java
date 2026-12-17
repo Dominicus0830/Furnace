@@ -69,6 +69,9 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     /** 블록 엔티티 NBT 사본(바꾸면 update 때 싣는다). */
     protected final NbtCompound snapshotNbt() { return snapshot; }
 
+    /** 호환 계층 도우미용: 사본 NBT 를 그대로 돌려준다(손대면 update 때 블록 엔티티에 실린다). */
+    public final NbtCompound furnaceSnapshotNbt() { return snapshot; }
+
     /**
      * 호환 모듈 전용: 블록 엔티티 NBT 를 사본에 싣는다(Paper CraftBlockStates.getBlockState(…, tag) 의 loadWithComponents — 명령 블록 상태 인자).
      * 종류(id)는 이 상태의 것을 그대로 둔다.

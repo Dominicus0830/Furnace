@@ -14,6 +14,8 @@ public interface ContainerEntity {
 
     long lootTableSeed();
 
+    void setLootTableSeed(long seed);
+
     Entity asEntity();
 
     /** Container.stopOpen(player): 창을 닫았다 — 엔티티의 region 스레드에서 부른다. 상자 배·상자 수레는 container_close(깔때기 수레는 없음). */

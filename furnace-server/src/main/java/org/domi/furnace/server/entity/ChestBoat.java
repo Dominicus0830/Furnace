@@ -32,6 +32,8 @@ public class ChestBoat extends Boat implements ContainerEntity {
 
     @Override public long lootTableSeed() { return lootTableSeed; }
 
+    @Override public void setLootTableSeed(long seed) { lootTableSeed = seed; }
+
     public void setLootTable(String t, long seed) {
         lootTable = t;
         lootTableSeed = seed;
