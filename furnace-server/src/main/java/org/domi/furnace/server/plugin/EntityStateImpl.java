@@ -42,6 +42,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud c) return new Cloud(host, c);
         if (e instanceof org.domi.furnace.server.entity.EvokerFangs f) return new Fangs(host, f);
         if (e instanceof org.domi.furnace.server.entity.LightningBolt b) return new Bolt(host, b);
+        if (e instanceof org.domi.furnace.server.entity.Boat || e instanceof org.domi.furnace.server.entity.AbstractMinecart) return new Vehicle(host, e);
         return new EntityStateImpl(host, e);
     }
 
@@ -2562,6 +2563,123 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public void setCanTick(boolean canTick) {
             if (writable()) a.setCanTickByApi(canTick);
+        }
+    }
+
+    /** 보트·광산 수레: Paper 멤버가 읽고 쓰는 값. */
+    static final class Vehicle extends EntityStateImpl implements org.domi.furnace.api.entity.VehicleState {
+
+        Vehicle(PluginHost host, Entity e) { super(host, e); }
+
+        private org.domi.furnace.server.entity.Boat boat() {
+            if (e instanceof org.domi.furnace.server.entity.Boat b) return b;
+            throw new UnsupportedOperationException("not a boat");
+        }
+
+        private org.domi.furnace.server.entity.AbstractMinecart cart() {
+            if (e instanceof org.domi.furnace.server.entity.AbstractMinecart m) return m;
+            throw new UnsupportedOperationException("not a minecart");
+        }
+
+        @Override public int boatType() { check(); return boat().getVariant().ordinal(); }
+
+        @Override
+        public void setBoatType(int ordinal) {
+            var b = boat();
+            if (writable()) b.setVariant(org.domi.furnace.server.entity.Boat.Type.byId(ordinal));
+        }
+
+        @Override public String boatDropItem() { check(); return boat().dropItem(); }
+
+        @Override
+        public int boatStatus() {
+            check();
+            var b = boat();
+            var s = b.status();
+            if (s == null) return e.isRemoved() ? 0 : b.currentStatus().ordinal() + 1;
+            return s.ordinal() + 1;
+        }
+
+        @Override public double boatMaxSpeed() { check(); return boat().maxSpeed; }
+        @Override public void setBoatMaxSpeed(double v) { var b = boat(); if (writable() && v >= 0) b.maxSpeed = v; }
+        @Override public double boatOccupiedDeceleration() { check(); return boat().occupiedDeceleration; }
+        @Override public void setBoatOccupiedDeceleration(double v) { var b = boat(); if (writable() && v >= 0) b.occupiedDeceleration = v; }
+        @Override public double boatUnoccupiedDeceleration() { check(); return boat().unoccupiedDeceleration; }
+        @Override public void setBoatUnoccupiedDeceleration(double v) { var b = boat(); if (writable()) b.unoccupiedDeceleration = v; }
+        @Override public boolean boatWorkOnLand() { check(); return boat().landBoats; }
+        @Override public void setBoatWorkOnLand(boolean v) { var b = boat(); if (writable()) b.landBoats = v; }
+
+        @Override public double minecartDamage() { check(); return cart().getDamage(); }
+        @Override public void setMinecartDamage(double v) { var m = cart(); if (writable()) m.setDamage((float) v); }
+        @Override public double minecartMaxSpeed() { check(); return cart().maxSpeed; }
+        @Override public void setMinecartMaxSpeed(double v) { var m = cart(); if (writable() && v >= 0) m.maxSpeed = v; }
+        @Override public boolean minecartSlowWhenEmpty() { check(); return cart().slowWhenEmpty; }
+        @Override public void setMinecartSlowWhenEmpty(boolean v) { var m = cart(); if (writable()) m.slowWhenEmpty = v; }
+
+        @Override
+        public double[] minecartDerailedMod() {
+            check();
+            var m = cart();
+            return new double[] {m.derailedX, m.derailedY, m.derailedZ};
+        }
+
+        @Override
+        public void setMinecartDerailedMod(double x, double y, double z) {
+            var m = cart();
+            if (!writable()) return;
+            m.derailedX = x;
+            m.derailedY = y;
+            m.derailedZ = z;
+        }
+
+        @Override
+        public double[] minecartFlyingMod() {
+            check();
+            var m = cart();
+            return new double[] {m.flyingX, m.flyingY, m.flyingZ};
+        }
+
+        @Override
+        public void setMinecartFlyingMod(double x, double y, double z) {
+            var m = cart();
+            if (!writable()) return;
+            m.flyingX = x;
+            m.flyingY = y;
+            m.flyingZ = z;
+        }
+
+        @Override
+        public org.domi.furnace.api.world.BlockData minecartDisplayBlock() {
+            check();
+            return ApiConvert.block(cart().getDisplayBlockState(), host.core().world().blockRegistry());
+        }
+
+        @Override
+        public void setMinecartDisplayBlock(org.domi.furnace.api.world.BlockData data) {
+            var m = cart();
+            if (!writable()) return;
+            if (data != null) {
+                m.setDisplayBlockState(ApiConvert.stateId(data, host.core().world().blockRegistry()));
+            } else {
+                m.setDisplayBlockState(org.domi.furnace.server.block.B.defaultState("air"));
+                m.setCustomDisplay(false);
+            }
+        }
+
+        @Override public int minecartDisplayOffset() { check(); return cart().getDisplayOffset(); }
+        @Override public void setMinecartDisplayOffset(int v) { var m = cart(); if (writable()) m.setDisplayOffset(v); }
+
+        @Override
+        public String minecartItem() {
+            check();
+            return switch (cart().getMinecartType()) {
+                case CHEST -> "minecraft:chest_minecart";
+                case FURNACE -> "minecraft:furnace_minecart";
+                case TNT -> "minecraft:tnt_minecart";
+                case HOPPER -> "minecraft:hopper_minecart";
+                case COMMAND_BLOCK -> "minecraft:command_block_minecart";
+                default -> "minecraft:minecart";
+            };
         }
     }
 
