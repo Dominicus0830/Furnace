@@ -274,6 +274,33 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
         return out;
     }
 
+    private static <T> T awaitFuture(java.util.concurrent.CompletableFuture<T> f) {
+        try {
+            return f.isDone() ? f.join() : f.get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.CompletionException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException("sleep update did not finish in time", e);
+        }
+    }
+
+    @Override
+    public boolean sleep(org.bukkit.Location location, boolean force) {
+        com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(location.getWorld() != null, "Location needs to be in a world");
+        com.google.common.base.Preconditions.checkArgument(location.getWorld().equals(getWorld()), "Cannot sleep across worlds");
+        return awaitFuture(human().startSleepInBed(new org.domi.furnace.api.world.BlockPos(location.getBlockX(), location.getBlockY(), location.getBlockZ()), force));
+    }
+
+    @Override
+    public void wakeup(boolean setSpawnLocation) {
+        com.google.common.base.Preconditions.checkState(isSleeping(), "Cannot wakeup if not sleeping");
+        awaitFuture(human().wakeUp(setSpawnLocation));
+    }
+
     @Override
     public boolean discoverRecipe(org.bukkit.NamespacedKey recipe) { return discoverRecipes(java.util.Arrays.asList(recipe)) != 0; }
 

@@ -154,4 +154,10 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
 
     /** Paper openSign: 그 표지판의 글 편집 화면을 연다(같은 월드의 놓인 표지판만). */
     void openSign(org.bukkit.block.Sign sign, org.bukkit.block.sign.Side side);
+
+    /** Paper sleep: 그 위치의 침대에서 자게 한다. force 면 침대 판정의 문제를 무시한다. 침대가 아니거나 막히면 false. */
+    boolean sleep(org.bukkit.Location location, boolean force);
+
+    /** Paper wakeup: 깨운다(자고 있지 않으면 IllegalStateException). setSpawnLocation 은 그 차원 자는 사람 목록을 다시 세는지(Paper 와 같은 자리). */
+    void wakeup(boolean setSpawnLocation);
 }

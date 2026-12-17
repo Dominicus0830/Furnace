@@ -14,11 +14,19 @@ public final class SleepStatus {
     /** areEnoughSleeping(percentage): 자는 사람 수가 필요 수 이상. */
     public synchronized boolean areEnoughSleeping(int percentage) { return sleepingPlayers >= sleepersNeeded(percentage); }
 
-    /** areEnoughDeepSleeping(percentage, players): 100틱 넘게 잔(isSleepingLongEnough) 사람 수가 필요 수 이상. */
+    /**
+     * areEnoughDeepSleeping(percentage, players): Paper — 100틱 넘게 잔 사람이 한 명이라도 있고, (100틱 넘게 잔 사람 + 잠 무시한 사람)이 필요 수 이상.
+     * (바닐라는 100틱 넘게 잔 사람 수만 센다.)
+     */
     public synchronized boolean areEnoughDeepSleeping(int percentage, Collection<Player> players) {
         int n = 0;
-        for (Player p : players) if (p.isSleepingLongEnough()) n++;
-        return n >= sleepersNeeded(percentage);
+        boolean anyDeep = false;
+        for (Player p : players) {
+            boolean deep = p.isSleepingLongEnough();
+            if (deep) anyDeep = true;
+            if (deep || p.sleepingIgnored()) n++;
+        }
+        return anyDeep && n >= sleepersNeeded(percentage);
     }
 
     /** sleepersNeeded(percentage) = max(1, ceil(active × percentage / 100)). */
@@ -40,17 +48,22 @@ public final class SleepStatus {
 
     public synchronized int activePlayers() { return activePlayers; }
 
-    /** update(players): 다시 센다. 자는 사람이 있었거나 생겼고 수가 바뀌었으면 true(메시지를 알린다). */
+    /**
+     * update(players): 다시 센다. Paper — 잠 무시(fauxSleeping)한 사람도 자는 사람으로 세고, 실제로 자는 사람이 한 명이라도 있을 때만
+     * 수가 바뀐 것을 알린다(자는 사람이 있었거나 생겼고 수가 바뀌었으면 true).
+     */
     public synchronized boolean update(Collection<Player> players) {
         int oldActive = activePlayers, oldSleeping = sleepingPlayers;
         activePlayers = 0;
         sleepingPlayers = 0;
+        boolean anySleeping = false;
         for (Player p : players) {
             if (!p.isSpectator()) {
                 activePlayers++;
-                if (p.isSleeping()) sleepingPlayers++;
+                if (p.isSleeping() || p.sleepingIgnored()) sleepingPlayers++;
+                if (p.isSleeping()) anySleeping = true;
             }
         }
-        return (oldSleeping > 0 || sleepingPlayers > 0) && (oldActive != activePlayers || oldSleeping != sleepingPlayers);
+        return anySleeping && (oldSleeping > 0 || sleepingPlayers > 0) && (oldActive != activePlayers || oldSleeping != sleepingPlayers);
     }
 }

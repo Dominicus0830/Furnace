@@ -2505,6 +2505,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public void allowsListing(boolean v) { this.allowsListing = v; }
 
+    /** 잠 무시(Paper fauxSleeping): 밤 건너뛰기 판정에서 자는 사람으로 센다. */
+    private volatile boolean sleepingIgnored;
+    public boolean sleepingIgnored() { return sleepingIgnored; }
+    public void sleepingIgnored(boolean v) { this.sleepingIgnored = v; }
+
     // 체력 비율(Paper CraftPlayer healthScale·scaledHealth): 클라이언트로 나가는 체력·최대 체력 속성만 바꾼다(ViewRewriter 가 자기 패킷에 적용).
     private volatile boolean healthScaled;
     private volatile double healthScale = 20;

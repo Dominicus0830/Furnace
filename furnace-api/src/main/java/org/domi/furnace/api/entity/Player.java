@@ -374,6 +374,25 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      */
     default void kick(Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause) { kick(reason); }
 
+    /** 잠 무시(Paper isSleepingIgnored): 켜면 밤 건너뛰기 판정에서 자는 사람으로 센다. */
+    default boolean sleepingIgnored() { throw new UnsupportedOperationException("sleepingIgnored"); }
+
+    /** 잠 무시를 켜고 끈다(Paper setSleepingIgnored). 그 차원의 자는 사람 수를 바로 다시 센다. */
+    default void setSleepingIgnored(boolean ignored) { throw new UnsupportedOperationException("setSleepingIgnored"); }
+
+    /**
+     * 그 침대 칸에서 자게 한다(Paper HumanEntity.sleep). force 면 침대 판정의 문제(낮·멀리·괴물 등)를 무시한다. 이미 자거나 침대가 아니거나
+     * 막히면 false. 침대 칸이 이 플레이어와 같은 차원이어야 한다. 플레이어를 가진 region 스레드에서 돈다.
+     */
+    default java.util.concurrent.CompletableFuture<Boolean> startSleepInBed(org.domi.furnace.api.world.BlockPos pos, boolean force) {
+        throw new UnsupportedOperationException("startSleepInBed");
+    }
+
+    /** 깨운다(Paper HumanEntity.wakeup): 바로 일어난다. updateLevelList 면 그 차원의 자는 사람 수를 다시 센다. 자고 있지 않으면 아무것도 안 한다. */
+    default java.util.concurrent.CompletableFuture<Void> wakeUp(boolean updateLevelList) {
+        throw new UnsupportedOperationException("wakeUp");
+    }
+
     /** 체력 비율: 하트 표시를 이 값(최대 체력 대신)으로 비례해 보낸다(Paper getHealthScale, 기본 20). 서버 체력은 그대로다. */
     default double healthScale() { throw new UnsupportedOperationException("healthScale"); }
 
