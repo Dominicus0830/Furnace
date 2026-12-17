@@ -65,6 +65,25 @@ public final class NmsEntityFields {
     /** 바닐라 {@code LivingEntity.brain}: 몹은 서버 두뇌에 잇는 보기, 아니면 빈 두뇌(손 getBrain 과 같은 객체). */
     public static net.minecraft.world.entity.ai.Brain<?> brain(net.minecraft.world.entity.LivingEntity self) { return self.furnaceBrainField(); }
 
+    /**
+     * Paper {@code Projectile.cachedOwner}: 주인 엔티티의 캐시. 서버 값이 곧 사실이라(주인 UUID 를 레벨에서 찾는다 — 바닐라 getOwner 의 갱신 식과 같다)
+     * 늘 지금 값을 돌려주고, 지워졌거나 못 찾으면 null. 월드 밖 발사체는 주인 UUID 를 읽을 수 없어 UnsupportedNmsCall.
+     */
+    public static net.minecraft.world.entity.Entity cachedOwner(net.minecraft.world.entity.projectile.Projectile self) {
+        java.util.UUID id = (java.util.UUID) self.furnaceNamedField("Projectile#cachedOwner", "Projectile#ownerUUID");
+        if (id == null) return null;
+        return self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.getEntity(id) : null;
+    }
+
+    /**
+     * {@code cachedOwner} 쓰기: 캐시라 서버 값과 같거나 null(Paper getOwner 가 못 찾았을 때 비우는 대입)만 받는다 — 다른 엔티티를 넣는 것은
+     * 서버 주인을 바꾸는 일이라 UnsupportedNmsCall(주인은 setOwner 로).
+     */
+    public static void cachedOwner(net.minecraft.world.entity.projectile.Projectile self, net.minecraft.world.entity.Entity value) {
+        if (value == null || value == cachedOwner(self)) return;
+        throw new UnsupportedNmsCall("Projectile#cachedOwner", "assigning a different owner entity to the cache is not supported - use setOwner");
+    }
+
     /** 바닐라 {@code Entity.type}: 엔티티 종류(만들 때 정해져 안 바뀐다 — 손 getType 과 같은 값). */
     public static net.minecraft.world.entity.EntityType<?> type(net.minecraft.world.entity.Entity self) { return self.getType(); }
 

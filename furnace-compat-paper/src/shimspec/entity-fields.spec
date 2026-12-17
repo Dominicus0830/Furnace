@@ -12,6 +12,7 @@ class net.minecraft.world.entity.projectile.Projectile  owner=org.domi.furnace.c
   leftOwner:Z => server read=owner write
   hitCancelled:Z => server read=owner write
   ownerUUID:Ljava/util/UUID; => server read=owner
+  cachedOwner => org.domi.furnace.compat.nms.NmsEntityFields.cachedOwner read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
 class net.minecraft.world.entity.projectile.AbstractHurtingProjectile  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   accelerationPower:D => server read=owner write

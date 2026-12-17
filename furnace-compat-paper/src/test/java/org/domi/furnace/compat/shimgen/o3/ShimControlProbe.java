@@ -97,6 +97,19 @@ public final class ShimControlProbe {
                 s.setPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.LAVA, 0.0F);
                 check(out, "malus after server set", 0.0F, chicken.getPathfindingMalus(lava));
 
+                // Projectile.cachedOwner: 주인 없는 화살은 null, null 쓰기는 받고 다른 엔티티는 거절
+                var arrow = (net.minecraft.world.entity.projectile.Projectile) EntityType.ARROW.create(level);
+                arrow.moveTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+                level.addFreshEntity(arrow, SpawnReason.CUSTOM);
+                check(out, "cachedOwner none", null, FieldRedirects.get$Projectile$cachedOwner(arrow));
+                FieldRedirects.set$Projectile$cachedOwner(arrow, null);
+                try {
+                    FieldRedirects.set$Projectile$cachedOwner(arrow, chicken);
+                    out.add("cachedOwner write of another entity must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 서버 주인은 setOwner 로
+                }
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());
