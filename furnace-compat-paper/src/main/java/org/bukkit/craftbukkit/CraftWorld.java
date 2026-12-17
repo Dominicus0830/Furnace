@@ -206,8 +206,17 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return org.domi.furnace.compat.paper.PluginLoaders.of(plugin.getClass().getClassLoader());
     }
 
+    /** Paper CraftWorld#warnUnsafeChunk: 월드 끝(±1875000 청크) 밖이면 그 호출 플러그인의 로거로 경고(디버그 스택 덤프는 서버에 디버그 모드가 없어 생략). */
+    private static void warnUnsafeChunk(String what, int x, int z) {
+        if (x > 1875000 || z > 1875000 || x < -1875000 || z < -1875000) {
+            var caller = org.domi.furnace.compat.nms.NmsTickets.callerAdapter();
+            if (caller != null) caller.logger().warning("Plugin is %s at (%s, %s), this might cause issues.".formatted(what, x, z));
+        }
+    }
+
     @Override
     public boolean addPluginChunkTicket(int x, int z, org.bukkit.plugin.Plugin plugin) {
+        warnUnsafeChunk("adding a faraway chunk ticket", x, z);
         com.google.common.base.Preconditions.checkArgument(plugin != null, "null plugin");
         com.google.common.base.Preconditions.checkArgument(plugin.isEnabled(), "plugin is not enabled");
         boolean added = org.domi.furnace.compat.nms.NmsTickets.addFor(getHandle(), net.minecraft.server.level.TicketType.PLUGIN_TICKET,

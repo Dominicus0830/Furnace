@@ -13,6 +13,9 @@ class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
+  onlineMode:Z => org.domi.furnace.compat.nms.NmsServerFields.onlineMode pure
+  port:I => org.domi.furnace.compat.nms.NmsServerFields.port pure
+  singleplayerProfile:Lcom/mojang/authlib/GameProfile; => org.domi.furnace.compat.nms.NmsServerFields.singleplayerProfile pure
 class net.minecraft.server.ServerInfo
 class net.minecraft.server.TickTask
 class net.minecraft.server.dedicated.DedicatedPlayerList

@@ -238,6 +238,11 @@ public final class NmsTickets {
         }, Math.max(1, delay));
     }
 
+    /** 스택에서 가장 가까운 Bukkit 플러그인 어댑터(없으면 null) — 로거가 필요한 호출용. */
+    public static org.domi.furnace.compat.paper.BukkitPluginAdapter callerAdapter() {
+        return (org.domi.furnace.compat.paper.BukkitPluginAdapter) callerPlugin();
+    }
+
     /** 스택에서 가장 가까운 Bukkit 플러그인(없으면 null). */
     static FurnacePlugin callerPlugin() {
         return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
