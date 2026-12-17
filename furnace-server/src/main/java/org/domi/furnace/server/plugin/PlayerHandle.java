@@ -571,6 +571,38 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         });
     }
 
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> dropSelected(boolean all) {
+        var done = new java.util.concurrent.CompletableFuture<Boolean>();
+        if (p.isDisconnected()) { done.completeExceptionally(new IllegalStateException("disconnected player: " + p.name())); return RegionFuture.wrap(done); }
+        serverWorldNow().runAt(p.x(), p.z(), region -> {
+            try {
+                done.complete(org.domi.furnace.server.net.ConnectionHandler.dropSelected(region, p, all, ws -> { }));
+            } catch (Throwable t) {
+                done.completeExceptionally(t);
+            }
+        });
+        return RegionFuture.wrap(done);
+    }
+
+    @Override
+    public org.domi.furnace.api.nbt.NbtCompound shoulderEntity(boolean left) {
+        return ApiNbt.toApi(org.domi.furnace.server.entity.PlayerShoulders.get(p, left));
+    }
+
+    @Override
+    public void setShoulderEntity(boolean left, org.domi.furnace.api.nbt.NbtCompound tag) {
+        org.domi.furnace.server.entity.PlayerShoulders.set(p, left, tag == null ? new org.domi.furnace.server.net.io.nbt.NbtCompound() : ApiNbt.toServer(tag));
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<org.domi.furnace.api.entity.Entity> releaseShoulderEntity(boolean left) {
+        return onOwner(() -> {
+            var e = org.domi.furnace.server.entity.PlayerShoulders.release(p, left);
+            return e == null ? null : (org.domi.furnace.api.entity.Entity) EntityHandle.of(host, e);
+        });
+    }
+
     @Override public double healthScale() { return p.healthScale(); }
     @Override public boolean isHealthScaled() { return p.healthScaled(); }
 

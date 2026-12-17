@@ -393,6 +393,20 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
         throw new UnsupportedOperationException("wakeUp");
     }
 
+    /** 든 칸에서 하나(all 이면 전부) 던진다(Paper HumanEntity.dropItem). 던졌으면 true(칸이 비었거나 PlayerDropItemEvent 가 취소하면 false). */
+    default java.util.concurrent.CompletableFuture<Boolean> dropSelected(boolean all) {
+        throw new UnsupportedOperationException("dropSelected");
+    }
+
+    /** 어깨에 앉은 몹의 저장 NBT 사본(왼쪽이면 left). 비었으면 빈 묶음(Paper getShoulderEntityLeft/Right 의 원본). */
+    default org.domi.furnace.api.nbt.NbtCompound shoulderEntity(boolean left) { throw new UnsupportedOperationException("shoulderEntity"); }
+
+    /** 어깨의 몹 NBT 를 그대로 바꾼다(빈 묶음이면 비움). 들고 온 엔티티를 지우는 일은 호출한 쪽이 한다(Paper setShoulderEntityLeft/Right). */
+    default void setShoulderEntity(boolean left, org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("setShoulderEntity"); }
+
+    /** 어깨 몹을 플레이어 자리에 세우고 그 엔티티를 돌려준다(Paper releaseLeft/RightShoulderEntity). 비었거나 못 세우면 null. */
+    default CompletableFuture<Entity> releaseShoulderEntity(boolean left) { throw new UnsupportedOperationException("releaseShoulderEntity"); }
+
     /** 체력 비율: 하트 표시를 이 값(최대 체력 대신)으로 비례해 보낸다(Paper getHealthScale, 기본 20). 서버 체력은 그대로다. */
     default double healthScale() { throw new UnsupportedOperationException("healthScale"); }
 

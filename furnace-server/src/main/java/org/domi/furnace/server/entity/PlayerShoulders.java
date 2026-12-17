@@ -83,14 +83,37 @@ public final class PlayerShoulders {
         }
     }
 
-    /** Player.respawnEntityOnShoulder: 주인(TamableAnimal)을 이 플레이어로 하고 (x, y + 0.7, z) 에 다시 세운다. */
-    private static void respawn(Player p, ChunkLevel level, NbtCompound tag) {
-        if (tag == null || tag.tags().isEmpty()) return;
+    /** Player.respawnEntityOnShoulder: 주인(TamableAnimal)을 이 플레이어로 하고 (x, y + 0.7, z) 에 다시 세운다. 세웠으면 그 엔티티, 못 세웠으면 null. */
+    private static Entity respawn(Player p, ChunkLevel level, NbtCompound tag) {
+        if (tag == null || tag.tags().isEmpty()) return null;
         Entity e = Entities.load(level, tag);
-        if (e == null) return;
+        if (e == null) return null;
         if (e instanceof TamableAnimal t) t.setOwnerUUID(p.uuid());
         e.setPos(p.x(), p.y() + 0.7F, p.z());
-        level.addFreshEntity(e.spawnReason("SHOULDER_ENTITY"));
+        return level.addFreshEntity(e.spawnReason("SHOULDER_ENTITY")) ? e : null;
+    }
+
+    /** 어깨 NBT 의 사본(비면 빈 묶음). 아무 스레드. */
+    public static NbtCompound get(Player p, boolean left) {
+        synchronized (p.shoulderLock()) { return (NbtCompound) NbtTags.copy(left ? p.shoulderLeft() : p.shoulderRight()); }
+    }
+
+    /** Player.setShoulderEntityLeft/Right: 어깨 NBT 를 그대로 바꾼다(앉힌 시각은 안 건드림). 아무 스레드. */
+    public static void set(Player p, boolean left, NbtCompound tag) {
+        synchronized (p.shoulderLock()) { if (left) p.setShoulderLeft(tag); else p.setShoulderRight(tag); }
+    }
+
+    /**
+     * Player.releaseLeft/RightShoulderEntity: 어깨 몹을 지금 세상에 세우고(CraftBukkit 은 세운 엔티티를 돌려준다) 세웠으면 그 어깨를 비운다.
+     * 플레이어를 가진 region 스레드에서만. 비었거나 못 세우면 null.
+     */
+    public static Entity release(Player p, boolean left) {
+        ChunkLevel level = p.currentLevel;
+        if (level == null) return null;
+        NbtCompound tag = get(p, left);
+        Entity e = respawn(p, level, tag);
+        if (e != null) set(p, left, new NbtCompound());
+        return e;
     }
 
     /** Player.playShoulderEntityAmbientSound: 1/200 로 앉은 앵무새가 소리를 낸다(근처 몹 흉내, 아니면 앵무새 울음). */

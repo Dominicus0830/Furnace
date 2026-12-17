@@ -3781,20 +3781,27 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 아는 것으로 맞춘다(setRemoteSlot).
      */
     private void dropFromSelected(org.domi.furnace.server.world.Region region, Player p, boolean all) {
-        if (p.vitals().isDeadOrDying()) return;   // 죽은 플레이어의 버리기는 무시(Paper isImmobile) — 사망 드롭을 가져간 무덤 플러그인과 바닥에 둘 다 생기는 복제를 막는다
+        dropSelected(region, p, all, ws -> ctx.channel().eventLoop().execute(() -> fireInventoryChanged(ws)));
+    }
+
+    /** ServerPlayer.drop(all) 몸통(연결과 무관 — 플러그인 dropItem 도 쓴다). 던진 아이템이 있으면 true(비었거나 죽은 중이거나 취소면 false). */
+    public static boolean dropSelected(org.domi.furnace.server.world.Region region, Player p, boolean all, java.util.function.IntConsumer changed) {
+        if (p.vitals().isDeadOrDying()) return false;   // 죽은 플레이어의 버리기는 무시(Paper isImmobile) — 사망 드롭을 가져간 무덤 플러그인과 바닥에 둘 다 생기는 복제를 막는다
+        var inv = p.inventory();
         int ws = inv.heldWindowSlot();
         ItemStack held = inv.get(ws);
         ItemStack left = held;
+        boolean dropped = false;
         if (!held.isEmpty()) {
             int n = all ? held.count() : 1;
             left = held.withCount(held.count() - n);
             // 죽음 확인과 칸 바꾸기를 인벤토리 잠금 안에서 함께 한다: 사망 스냅샷(같은 잠금)이 먼저면 이 확인에서 막히고, 이 바꾸기가 먼저면 스냅샷에 반영된다
             try (var slotsHeld = inv.holdSlots()) {
-                if (p.vitals().isDeadOrDying()) return;
-                if (!inv.replace(ws, held, left)) return;
+                if (p.vitals().isDeadOrDying()) return false;
+                if (!inv.replace(ws, held, left)) return false;
             }
-            ctx.channel().eventLoop().execute(() -> fireInventoryChanged(ws));
-            region.playerDrop(p, held.withCount(n), false, true);
+            changed.accept(ws);
+            dropped = region.playerDrop(p, held.withCount(n), false, true) != null;
         }
         if (p.containerMenu() != null) {
             try (var menuHeld = p.menuLock().hold()) {
@@ -3803,6 +3810,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (idx >= 0) menu.setRemoteSlot(idx, left);
             }
         }
+        return dropped;
     }
 
     /** 인벤토리 줄의 작업 하나. 다른 region 으로 넘겨 끝을 기다려야 하면 그 Future 를, 아니면 null 을 돌려준다(그동안 줄은 멈춘다). */

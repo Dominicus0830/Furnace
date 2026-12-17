@@ -283,7 +283,7 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
         } catch (java.util.concurrent.TimeoutException e) {
-            throw new IllegalStateException("sleep update did not finish in time", e);
+            throw new IllegalStateException("the update did not finish in time", e);
         }
     }
 
@@ -293,6 +293,52 @@ public abstract class CraftHumanEntity extends CraftLivingEntity implements Huma
         com.google.common.base.Preconditions.checkArgument(location.getWorld() != null, "Location needs to be in a world");
         com.google.common.base.Preconditions.checkArgument(location.getWorld().equals(getWorld()), "Cannot sleep across worlds");
         return awaitFuture(human().startSleepInBed(new org.domi.furnace.api.world.BlockPos(location.getBlockX(), location.getBlockY(), location.getBlockZ()), force));
+    }
+
+    /** Paper getShoulderEntityLeft/Right: 어깨 NBT 로 월드 밖 엔티티를 만들어 돌려준다(비었거나 못 만들면 null). */
+    private org.bukkit.entity.Entity shoulder(boolean left) {
+        org.domi.furnace.api.nbt.NbtCompound nbt = human().shoulderEntity(left);
+        if (nbt == null || nbt.isEmpty()) return null;
+        var level = ((org.bukkit.craftbukkit.CraftWorld) getWorld()).getHandle();
+        var made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(nbt), level);
+        return made.isPresent() ? made.get().getBukkitEntity() : null;
+    }
+
+    /** Paper setShoulderEntityLeft/Right: 엔티티를 NBT 로 저장해 어깨에 두고 그 엔티티는 지운다(null 이면 비운다). */
+    private void setShoulder(boolean left, org.bukkit.entity.Entity entity) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        if (entity != null) ((CraftEntity) entity).getHandle().saveAsPassenger(tag);
+        human().setShoulderEntity(left, tag.furnace());
+        if (entity != null) entity.remove();
+    }
+
+    @Override
+    public org.bukkit.entity.Entity getShoulderEntityLeft() { return shoulder(true); }
+
+    @Override
+    public org.bukkit.entity.Entity getShoulderEntityRight() { return shoulder(false); }
+
+    @Override
+    public void setShoulderEntityLeft(org.bukkit.entity.Entity entity) { setShoulder(true, entity); }
+
+    @Override
+    public void setShoulderEntityRight(org.bukkit.entity.Entity entity) { setShoulder(false, entity); }
+
+    @Override
+    public org.bukkit.entity.Entity releaseLeftShoulderEntity() { return release(true); }
+
+    @Override
+    public org.bukkit.entity.Entity releaseRightShoulderEntity() { return release(false); }
+
+    private org.bukkit.entity.Entity release(boolean left) {
+        if (human().shoulderEntity(left).isEmpty()) return null;
+        var e = awaitFuture(human().releaseShoulderEntity(left));
+        return e == null ? null : org.domi.furnace.compat.paper.Compat.entity(e);
+    }
+
+    @Override
+    public boolean dropItem(boolean dropAll) {
+        return awaitFuture(human().dropSelected(dropAll));
     }
 
     @Override

@@ -160,4 +160,22 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
 
     /** Paper wakeup: 깨운다(자고 있지 않으면 IllegalStateException). setSpawnLocation 은 그 차원 자는 사람 목록을 다시 세는지(Paper 와 같은 자리). */
     void wakeup(boolean setSpawnLocation);
+
+    /** Paper dropItem: 든 칸에서 하나(dropAll 이면 전부) 던진다. 던졌으면 true. */
+    boolean dropItem(boolean dropAll);
+
+    /** Paper: 어깨(왼쪽)에 앉은 몹을 월드 밖 엔티티로 만들어 돌려준다. 비었으면 null. */
+    org.bukkit.entity.Entity getShoulderEntityLeft();
+
+    /** Paper: 왼쪽 어깨에 이 엔티티를 앉히고(NBT 로 저장) 원래 엔티티는 지운다. null 이면 비운다. */
+    void setShoulderEntityLeft(org.bukkit.entity.Entity entity);
+
+    org.bukkit.entity.Entity getShoulderEntityRight();
+
+    void setShoulderEntityRight(org.bukkit.entity.Entity entity);
+
+    /** Paper: 왼쪽 어깨 몹을 지금 세상에 내려놓고 그 엔티티를 돌려준다. 비었거나 못 세우면 null. */
+    org.bukkit.entity.Entity releaseLeftShoulderEntity();
+
+    org.bukkit.entity.Entity releaseRightShoulderEntity();
 }
