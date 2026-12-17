@@ -1700,6 +1700,7 @@ C	net/minecraft/world/entity/animal/AbstractGolem	1057	net/minecraft/world/entit
 C	net/minecraft/world/entity/animal/AbstractSchoolingFish	1057	net/minecraft/world/entity/animal/AbstractFish	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/AbstractSchoolingFish	schoolSize	I	1	-
 C	net/minecraft/world/entity/animal/Animal	1057	net/minecraft/world/entity/AgeableMob	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/animal/Animal	breedItem	Lnet/minecraft/world/item/ItemStack;	1	-
 F	net/minecraft/world/entity/animal/Animal	loveCause	Ljava/util/UUID;	1	-
 C	net/minecraft/world/entity/animal/Bee	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/NeutralMob,net/minecraft/world/entity/animal/FlyingAnimal	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/Bee	numCropsGrownSincePollination	I	1	-

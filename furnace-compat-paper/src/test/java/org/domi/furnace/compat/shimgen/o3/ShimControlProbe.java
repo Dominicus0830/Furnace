@@ -78,7 +78,7 @@ public final class ShimControlProbe {
             var loc = tp.player().location();
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5);
+            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5);
             server.tick(2);
             on(() -> {
                 var s = serverMob(chicken);
@@ -272,6 +272,18 @@ public final class ShimControlProbe {
                 var pillager = (net.minecraft.world.entity.raid.Raider) pillagerMob;
                 check(out, "raid none", null, FieldRedirects.get$Raider$raid(pillager));
                 FieldRedirects.set$Raider$raid(pillager, null);
+
+                // Animal.breedItem: 먹이를 안 먹였으면 null, 쓰면 서버 동물이 기억하고 읽으면 같은 먹이
+                var cow = (net.minecraft.world.entity.animal.Animal) cowMob;
+                var sCow = (org.domi.furnace.server.entity.Animal) serverMob(cowMob);
+                check(out, "breedItem none", null, FieldRedirects.get$Animal$breedItem(cow));
+                FieldRedirects.set$Animal$breedItem(cow, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 2));
+                check(out, "server breedItem", "minecraft:wheat", sCow.breedItem() == null ? null : org.domi.furnace.server.item.ItemTools.itemName(sCow.breedItem()));
+                var bred = FieldRedirects.get$Animal$breedItem(cow);
+                check(out, "plugin breedItem item", net.minecraft.world.item.Items.WHEAT, bred == null ? null : bred.getItem());
+                check(out, "plugin breedItem count", 2, bred == null ? -1 : bred.getCount());
+                FieldRedirects.set$Animal$breedItem(cow, null);
+                check(out, "breedItem cleared", null, FieldRedirects.get$Animal$breedItem(cow));
 
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();

@@ -243,7 +243,7 @@ public class Camel extends AbstractHorse {
         boolean canHeal = health() < maxHealth();
         if (canHeal) heal(2.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
         boolean canAge = isTamed() && getAge() == 0 && canFallInLove();
-        if (canAge) setInLove(p);
+        if (canAge) setInLove(p, s);
         boolean baby = isBaby();
         if (baby) ageUp(10);
         if (!canHeal && !canAge && !baby) return false;

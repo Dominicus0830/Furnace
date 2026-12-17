@@ -133,6 +133,20 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("Raider#raid", "the raid follows the server raid membership and cannot be assigned");
     }
 
+    /**
+     * Paper {@code Animal.breedItem}: 사랑 모드로 만든 먹이(없으면 null). 서버는 값(불변 스택)을 들고 있어 읽을 때마다 새 스택 객체를 돌려준다 —
+     * 차이: Paper 는 같은 객체를 쥐고 있어 고치면 그대로 보이지만 여기서는 쓰기({@code breedItem = 스택})로만 바꾼다.
+     */
+    public static net.minecraft.world.item.ItemStack breedItem(net.minecraft.world.entity.animal.Animal self) {
+        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("Animal#breedItem", EntityField.BREED_ITEM);
+        return v == null ? null : net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
+    }
+
+    /** {@code breedItem} 쓰기: 스택을 서버 값으로 기억한다(null 은 빈 스택으로 보내 서버가 지운다). */
+    public static void breedItem(net.minecraft.world.entity.animal.Animal self, net.minecraft.world.item.ItemStack value) {
+        self.furnaceSetField("Animal#breedItem", EntityField.BREED_ITEM, value == null ? org.domi.furnace.api.item.ItemStack.EMPTY : value.furnaceValue());
+    }
+
     /** Paper {@code Entity.valid}: 월드에 들어가 지워지지 않았는가(핸들의 isValid). 월드 밖 엔티티는 거짓. */
     public static boolean valid(net.minecraft.world.entity.Entity self) { return self.furnaceInWorld(); }
 

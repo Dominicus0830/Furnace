@@ -586,14 +586,14 @@ public abstract class AbstractHorse extends Animal {
                 heal = 4.0F; age = 60; temperDelta = 5;
                 if (isTamed() && getAge() == 0 && canFallInLove()) {
                     used = true;
-                    setInLove(p);
+                    setInLove(p, s);
                 }
             }
             case "minecraft:golden_apple", "minecraft:enchanted_golden_apple" -> {
                 heal = 10.0F; age = 240; temperDelta = 10;
                 if (isTamed() && getAge() == 0 && canFallInLove()) {
                     used = true;
-                    setInLove(p);
+                    setInLove(p, s);
                 }
             }
             default -> { }

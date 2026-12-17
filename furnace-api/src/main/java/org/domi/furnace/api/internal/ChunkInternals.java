@@ -1643,7 +1643,9 @@ public interface ChunkInternals {
         /** {@code LivingEntity.swingingArm}: 휘두른 손(0 주 손, 1 보조 손; 읽기 전용 — 휘두르기는 swing 이 정한다). */
         SWINGING_ARM(Integer.class),
         /** {@code AbstractVillager.tradingPlayer}: 거래 중인 플레이어의 UUID(없으면 null; 읽기 전용 — 거래 창이 정한다). */
-        TRADING_PLAYER(java.util.UUID.class);
+        TRADING_PLAYER(java.util.UUID.class),
+        /** {@code Animal.breedItem}: 사랑 모드로 만든 먹이({@code org.domi.furnace.api.item.ItemStack}, 없으면 null). 읽고 쓸 수 있다(Paper 의 공개 필드). */
+        BREED_ITEM(org.domi.furnace.api.item.ItemStack.class);
 
         private final Class<?> type;
 
