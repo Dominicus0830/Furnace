@@ -2,6 +2,7 @@ package org.domi.furnace.compat.shimgen.o3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -82,11 +83,85 @@ public final class ShimBrainProbe {
             server.tick(2);
             List<String> out = new ArrayList<>(on(() -> probe(villager, pig, (LivingEntity) ((CraftEntity) Compat.player(tp.player())).getHandle())));
             behaviors(villager, out);
+            boundFields(villager, out);
             return out;
         } finally {
             server.close();
             server = null;
         }
+    }
+
+    /** 시험용 반사: 서버 객체의 선언 필드. */
+    static Object serverField(Object o, Class<?> decl, String name) {
+        try {
+            var f = decl.getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(o);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * 묶인 두뇌 필드(2026-12-17, => bound): Brain.lastScheduleUpdate·sensors, 감지기 scanRate·timeToTick·NearestBedSensor.lastUpdate, 기억 값 timeToLive 가
+     * 서버 객체에 닿고, 몹에 안 붙은 두뇌·플러그인이 만든 값은 제 칸이다. 플러그인 GETFIELD·PUTFIELD 는 링커가 같은 접근자로 바꾸므로 접근자를 부른다.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void boundFields(Mob villager, List<String> out) {
+        on(() -> {
+            try {
+                var FR = org.domi.furnace.compat.nms.gen.FieldRedirects.class;
+                Brain b = villager.getBrain();
+                var sb = serverMob(villager).getBrain();
+                Class<?> sBrain = org.domi.furnace.server.entity.ai.brain.Brain.class;
+                // 두뇌 일정 시각
+                org.domi.furnace.compat.nms.gen.FieldRedirects.set$Brain$lastScheduleUpdate(b, 1234L);
+                check(out, "server lastScheduleUpdate", 1234L, serverField(sb, sBrain, "lastScheduleUpdate"));
+                check(out, "lastScheduleUpdate", 1234L, org.domi.furnace.compat.nms.gen.FieldRedirects.get$Brain$lastScheduleUpdate(b));
+                check(out, "empty brain lastScheduleUpdate is its own", -9999L,
+                        org.domi.furnace.compat.nms.gen.FieldRedirects.get$Brain$lastScheduleUpdate(NmsLinkedBrain.empty()));
+                // 감지기 지도
+                Map<Object, Object> sensors = (Map<Object, Object>) org.domi.furnace.compat.nms.gen.FieldRedirects.get$Brain$sensors(b);
+                check(out, "same sensors map", true, sensors == org.domi.furnace.compat.nms.gen.FieldRedirects.get$Brain$sensors(b));
+                check(out, "sensor count", ((List<?>) sb.vanillaSensorKeys()).size(), sensors.size());
+                Object bedType = constant(net.minecraft.world.entity.ai.sensing.SensorType.class, "NEAREST_BED");
+                Object bed = sensors.get(bedType);
+                check(out, "bed sensor class", "net.minecraft.world.entity.ai.sensing.NearestBedSensor", bed == null ? null : bed.getClass().getName());
+                if (bed != null) {
+                    var serverBed = sb.vanillaSensors().get("minecraft:nearest_bed");
+                    Class<?> sSensor = org.domi.furnace.server.entity.ai.brain.Sensor.class;
+                    var vb = (net.minecraft.world.entity.ai.sensing.NearestBedSensor) bed;
+                    check(out, "bed sensor is bound", true, org.domi.furnace.compat.nms.NmsBoundCalls.bound(bed));
+                    check(out, "scanRate", serverField(serverBed, sSensor, "scanRate"), org.domi.furnace.compat.nms.gen.FieldRedirects.get$Sensor$scanRate(vb));
+                    check(out, "lastUpdate", serverField(serverBed, serverBed.getClass(), "lastUpdate"),
+                            org.domi.furnace.compat.nms.gen.FieldRedirects.get$NearestBedSensor$lastUpdate(vb));
+                    org.domi.furnace.compat.nms.gen.FieldRedirects.set$Sensor$timeToTick(vb, 5L);
+                    check(out, "server timeToTick after write", 5L, serverField(serverBed, sSensor, "timeToTick"));
+                    vb.tick(level, villager);
+                    check(out, "server timeToTick after tick", 4L, serverField(serverBed, sSensor, "timeToTick"));
+                    check(out, "timeToTick after tick", 4L, org.domi.furnace.compat.nms.gen.FieldRedirects.get$Sensor$timeToTick(vb));
+                }
+                // 기억 값 남은 틱
+                MemoryModuleType<Integer> cd = mem("ITEM_PICKUP_COOLDOWN_TICKS");
+                b.setMemoryWithExpiry(cd, 30, 100L);
+                var ev = (net.minecraft.world.entity.ai.memory.ExpirableValue<?>) ((Map<Object, Optional<?>>) (Map) b.getMemories()).get(cd).orElseThrow();
+                check(out, "ttl", 100L, ev.getTimeToLive());
+                org.domi.furnace.compat.nms.gen.FieldRedirects.set$ExpirableValue$timeToLive(ev, 77L);
+                var sv = sb.memoryValue(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.ITEM_PICKUP_COOLDOWN_TICKS);
+                check(out, "server ttl after write", 77L, sv.getTimeToLive());
+                ev.tick();
+                check(out, "server ttl after tick", 76L, sv.getTimeToLive());
+                var own = net.minecraft.world.entity.ai.memory.ExpirableValue.of("x", 5L);
+                own.tick();
+                check(out, "own ttl", 4L, org.domi.furnace.compat.nms.gen.FieldRedirects.get$ExpirableValue$timeToLive(own));
+                check(out, "server ttl untouched", 76L, sv.getTimeToLive());
+            } catch (Throwable t) {
+                var w = new java.io.StringWriter();
+                t.printStackTrace(new java.io.PrintWriter(w));
+                out.add("bound brain fields threw: " + w);
+            }
+            return null;
+        });
     }
 
     /** 플러그인이 넣는 행동(BehaviorControl 을 직접 구현한 것): 시작하면 멈추지 않고 틱을 센다. */

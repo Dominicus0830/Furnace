@@ -3528,7 +3528,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     if (t == null || !brain.memoryEntries().containsKey(t)) return null;
                     var v = brain.memoryValue(t);
                     if (v == null) return new ChunkInternals.BrainSlot(false, null, 0L);
-                    return new ChunkInternals.BrainSlot(true, toNeutral(BrainValues.shape(t), v.getValue()), v.getTimeToLive());
+                    return new ChunkInternals.BrainSlot(true, toNeutral(BrainValues.shape(t), v.getValue()), v.getTimeToLive(), v);
                 }
                 case ChunkInternals.BrainEdit.SetMemory m -> {
                     var t = memory(m.memory());
@@ -3590,8 +3590,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                         case DEBUG_STRING -> b.debugString();
                     };
                 }
-                case ChunkInternals.BrainEdit.GetServerBehaviorField g -> { return NamedFields.read(g.token(), g.key()); }
-                case ChunkInternals.BrainEdit.SetServerBehaviorField f -> {
+                case ChunkInternals.BrainEdit.GetServerField g -> { return NamedFields.read(g.token(), g.key()); }
+                case ChunkInternals.BrainEdit.SetServerField f -> {
                     NamedFields.write(f.token(), f.key(), f.value());
                     return null;
                 }
@@ -3612,6 +3612,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 }
                 case ChunkInternals.BrainEdit.Save sv -> {
                     return ApiNbt.toApi(brain.save());
+                }
+                case ChunkInternals.BrainEdit.GetBrainField g -> { return NamedFields.read(brain, g.key()); }
+                case ChunkInternals.BrainEdit.SetBrainField f -> {
+                    NamedFields.write(brain, f.key(), f.value());
+                    return null;
+                }
+                case ChunkInternals.BrainEdit.Sensors ss -> {
+                    List<Object> out = new java.util.ArrayList<>();
+                    brain.vanillaSensors().forEach((k, v) -> out.add(new ChunkInternals.ServerSensor(v, k)));
+                    return out;
+                }
+                case ChunkInternals.BrainEdit.TickServerSensor ts -> {
+                    ((org.domi.furnace.server.entity.ai.brain.Sensor<org.domi.furnace.server.entity.Mob>) ts.token()).tick(mob.level(), mob);
+                    return null;
                 }
                 case ChunkInternals.BrainEdit.SensorNames sn -> {
                     return List.copyOf(brain.vanillaSensorKeys());

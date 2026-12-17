@@ -11,3 +11,5 @@
   원래 몸통이 그 자리에 틀을 두면 그것을 씀). 행동 보기는 생성자 없이 할당 — 묶이지 않은 필드(entryCondition 등)는 null 이라 머리 없는 protected 몸통은 부르면 안 된다(플러그인은 못 부름).
 - 공개 아닌 열거형 필드(`CrossbowAttack$CrossbowState`, `ShootTongue$State`)는 생성 접근자 서명에 쓸 수 없어 javac 가 막는다 — 명세에서 뺌.
 - `NmsEntityObjectFieldTest.typeVehicleAndPassengersFollowTheHandGetters` 한 번 간헐 실패(다시 돌리면 통과, 이 변경과 무관한 탈것 시험).
+- (3차, 12-17) 감지기 보기는 생성자 없이 할당하지 않고 바닐라 `SensorType.create()` 로 만든다 — 서버·바닐라 클래스 이름이 다른 감지기(서버 ArmadilloScareDetectedSensor ↔ 바닐라 MobSensor 등)도 바른 클래스가 된다. ref `SensorType` 줄에 `create` 를 적어야 틀이 컴파일된다.
+- 손 shim(조각)에 `=> bound` 를 달면 생성기가 거울(제 칸)을 내므로 손 코드는 필드를 선언하지 않고 `NmsBoundFields` 로만 만진다(ExpirableValue). 바닐라 값 대조 9/9 같음 그대로.
