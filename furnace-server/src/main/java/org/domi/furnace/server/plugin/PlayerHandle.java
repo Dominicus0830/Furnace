@@ -1568,6 +1568,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void setTicksFrozen(int ticks) { p.vitals().setTicksFrozen(ticks); }
 
     @Override
+    public double[] spawnOrigin() { return p.vitals().spawnOrigin(); }
+
+    @Override
+    public String spawnOriginDimension() { return p.vitals().spawnOriginDimension(); }
+
+    @Override
     public boolean freezeLocked() { return p.vitals().freezeLocked(); }
 
     @Override
