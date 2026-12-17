@@ -1,14 +1,14 @@
 # 결과 동일 금 파일 — scene-village. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
-village tick 0 entities 6f6343863f98b79d
+village tick 0 entities cfb1e70c858a185f
 village tick 0 random 702d3386b3a432cf
 village tick 0 villagers=16 employed=0
-village tick 100 entities bca11294d6e6f3d3
+village tick 100 entities 392caf319c2328cd
 village tick 100 random 2e2224f3f3f9a58b
 village tick 100 villagers=16 employed=13
-village tick 200 entities c9bb7010cc7f1e1d
+village tick 200 entities d3214a1ada9ba5af
 village tick 200 random 1590cbf300f289a7
 village tick 200 villagers=16 employed=16
-village tick 300 entities b3abcf03313725a8
+village tick 300 entities 880b52ed8b12cc3a
 village tick 300 random 434fa24dafa64518
 village tick 300 villagers=16 employed=16
-TOTAL 61b053b4fc968b69 lines=12
+TOTAL 08a5b6fc4aaccb5b lines=12

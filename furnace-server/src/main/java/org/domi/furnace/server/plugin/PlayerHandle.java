@@ -1631,7 +1631,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public double[] spawnOrigin() { return p.vitals().spawnOrigin(); }
 
     @Override
-    public String spawnOriginDimension() { return p.vitals().spawnOriginDimension(); }
+    public java.util.UUID spawnOriginWorld() { return p.vitals().spawnOriginWorld(); }
 
     @Override
     public boolean freezeLocked() { return p.vitals().freezeLocked(); }
