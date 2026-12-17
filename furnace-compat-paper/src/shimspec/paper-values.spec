@@ -24,3 +24,5 @@ ref net.minecraft.network.chat.FilterMask
 ref net.minecraft.world.level.WorldDataConfiguration
   DEFAULT
 ref net.minecraft.world.level.DataPackConfig
+ref net.minecraft.core.RegistrationInfo
+  BUILT_IN
