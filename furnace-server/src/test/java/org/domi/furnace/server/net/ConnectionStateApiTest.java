@@ -291,17 +291,23 @@ class ConnectionStateApiTest {
     }
 
     @Test
-    void configOnlyCallsFailOutsideConfiguration() throws Exception {
+    void cookiesWorkInPlayStateToo() throws Exception {
         AtomicReference<PlayerConnection> conn = new AtomicReference<>();
         on(AsyncPlayerConfigureEvent.class, e -> conn.set(e.connection()));
         try (TestClient c = TestClient.open(port)) {
             toConfigure(c, "Late");
             toPlay(c);
             awaitPlayer("Late");
-            var f = conn.get().requestCookie("test:x");
-            assertTrue(f.isCompletedExceptionally());
-            assertInstanceOf(IllegalStateException.class, assertThrows(ExecutionException.class, f::get).getCause());
-            assertThrows(IllegalStateException.class, () -> conn.get().storeCookie("test:x", new byte[0]));
+            var f = conn.get().requestCookie("test:x");           // Paper: 플레이 단계도 된다
+            ByteBuf req = c.await(0x16);                          // play cookie_request
+            assertEquals("test:x", Types.readString(req, 32767));
+            assertFalse(f.isDone());
+            c.write(0x11, b -> { Types.writeString(b, "test:x"); b.writeBoolean(true); Types.writeVarInt(b, 2); b.writeBytes(new byte[]{4, 5}); });
+            assertArrayEquals(new byte[]{4, 5}, f.get(10, TimeUnit.SECONDS));
+            conn.get().storeCookie("test:y", new byte[]{1});
+            ByteBuf store = c.await(0x6B);                        // play store_cookie
+            assertEquals("test:y", Types.readString(store, 32767));
+            assertEquals(1, Types.readVarInt(store));
         }
     }
 
