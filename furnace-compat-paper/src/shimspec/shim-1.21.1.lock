@@ -385,7 +385,25 @@ F	net/minecraft/server/packs/repository/PackCompatibility	TOO_OLD	Lnet/minecraft
 C	net/minecraft/server/packs/repository/PackSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/packs/repository/RepositorySource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/server/packs/repository/RepositorySource	Ljava/lang/FunctionalInterface;
+C	net/minecraft/server/players/IpBanList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/players/IpBanList
 C	net/minecraft/server/players/PlayerList	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/server/players/PlayerList	allowCommandsForAllPlayers	Z	2	-
+F	net/minecraft/server/players/PlayerList	bans	Lnet/minecraft/server/players/UserBanList;	18	-
+F	net/minecraft/server/players/PlayerList	doWhiteList	Z	2	-
+F	net/minecraft/server/players/PlayerList	ipBans	Lnet/minecraft/server/players/IpBanList;	18	-
+F	net/minecraft/server/players/PlayerList	ops	Lnet/minecraft/server/players/ServerOpList;	18	-
+F	net/minecraft/server/players/PlayerList	whitelist	Lnet/minecraft/server/players/UserWhiteList;	18	-
+C	net/minecraft/server/players/ServerOpList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/players/ServerOpList
+C	net/minecraft/server/players/StoredUserEntry	1057	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/server/players/StoredUserEntry
+C	net/minecraft/server/players/StoredUserList	1057	java/lang/Object	-	<K:Ljava/lang/Object;V:Lnet/minecraft/server/players/StoredUserEntry<TK;>;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/server/players/StoredUserList
+C	net/minecraft/server/players/UserBanList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/players/UserBanList
+C	net/minecraft/server/players/UserWhiteList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/players/UserWhiteList
 C	net/minecraft/stats/RecipeBookSettings	49	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/stats/RecipeBookSettings
 C	net/minecraft/stats/Stat	33	net/minecraft/world/scores/criteria/ObjectiveCriteria	-	<T:Ljava/lang/Object;>Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;	-	paper-server-1.21.1

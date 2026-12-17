@@ -115,6 +115,32 @@ public final class InternalsImpl implements Internals {
         return c.copy();
     }
 
+    private org.domi.furnace.server.players.StoredUserList<?, ?> storedList(String list) {
+        var l = host.core().lists();
+        return switch (list) {
+            case "ops" -> l.getOps();
+            case "banned-players" -> l.getBans();
+            case "banned-ips" -> l.getIpBans();
+            case "whitelist" -> l.getWhiteList();
+            default -> throw new IllegalArgumentException("unknown stored user list: " + list);
+        };
+    }
+
+    @Override
+    public java.util.Map<String, String> storedUserEntries(String list) { return storedList(list).entriesJson(); }
+
+    @Override
+    public String storedUserEntry(String list, String key) { return storedList(list).entryJson(key); }
+
+    @Override
+    public void putStoredUserEntry(String list, String key, String json) { storedList(list).putJson(key, json); }
+
+    @Override
+    public void removeStoredUserEntry(String list, String key) { storedList(list).removeKey(key); }
+
+    @Override
+    public void reloadStoredUserList(String list) throws java.io.IOException { storedList(list).load(); }
+
     @Override
     public void storeWhiteList(boolean value) { host.core().settings().update(p -> p.whiteList.with(value)); }
 

@@ -47,6 +47,12 @@ class net.minecraft.server.packs.repository.PackCompatibility
 class net.minecraft.server.packs.repository.PackSource
 class net.minecraft.server.packs.repository.RepositorySource
 class net.minecraft.server.players.PlayerList
+  ops:Lnet/minecraft/server/players/ServerOpList; => org.domi.furnace.compat.nms.NmsStoredLists.ops pure
+  bans:Lnet/minecraft/server/players/UserBanList; => org.domi.furnace.compat.nms.NmsStoredLists.bans pure
+  ipBans:Lnet/minecraft/server/players/IpBanList; => org.domi.furnace.compat.nms.NmsStoredLists.ipBans pure
+  whitelist:Lnet/minecraft/server/players/UserWhiteList; => org.domi.furnace.compat.nms.NmsStoredLists.whitelist pure
+  allowCommandsForAllPlayers:Z => org.domi.furnace.compat.nms.NmsStoredLists.allowCommandsForAllPlayers port write
+  doWhiteList:Z => org.domi.furnace.compat.nms.NmsStoredLists.doWhiteList pure
 class net.minecraft.server.level.ChunkMap
 class net.minecraft.server.level.ChunkHolder
   playerProvider = @hand
@@ -90,3 +96,10 @@ ref net.minecraft.server.dedicated.DedicatedServerProperties
   <init>
 ref net.minecraft.server.dedicated.DedicatedServerSettings
   getProperties
+# 관리자·차단·IP 차단·허용 목록(2026-12-17): PlayerList 목록 필드가 서버 목록을 비추는 Paper 목록 객체를 준다(NmsStoredLists).
+ref net.minecraft.server.players.StoredUserEntry
+ref net.minecraft.server.players.StoredUserList
+ref net.minecraft.server.players.ServerOpList
+ref net.minecraft.server.players.UserBanList
+ref net.minecraft.server.players.IpBanList
+ref net.minecraft.server.players.UserWhiteList

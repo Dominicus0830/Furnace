@@ -56,4 +56,17 @@ class PlayerList {
             if (m != null) p.sendSystemMessage(m, overlay);
         }
     }
+
+    /**
+     * Paper: 권한 단계 엔티티 이벤트(24 + 단계, 0~4 로 자름)를 보내고, recalculatePermissions 면 Bukkit 권한을 다시 계산해 명령 트리를 다시 보낸다.
+     * 단계 없는 형태들(Paper 몸통)은 서버가 보는 OP 단계로 이것을 부른다.
+     */
+    public void sendPlayerPermissionLevel(ServerPlayer player, int level, boolean recalculatePermissions) {
+        CraftPlayer p = player.getBukkitEntity();
+        p.sendOpLevel((byte) Math.max(0, Math.min(4, level)));
+        if (recalculatePermissions) {
+            p.recalculatePermissions();
+            p.updateCommands();
+        }
+    }
 }
