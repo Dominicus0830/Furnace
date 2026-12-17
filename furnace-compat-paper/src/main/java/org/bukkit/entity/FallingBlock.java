@@ -44,4 +44,13 @@ public interface FallingBlock extends Entity {
     boolean doesAutoExpire();
 
     void shouldAutoExpire(boolean autoExpires);
+
+    /**
+     * 이 FallingBlock 가 만들어진 자리.
+     * @deprecated {@link Entity#getOrigin()} 로 바뀌었다.
+     */
+    @Deprecated
+    default org.bukkit.Location getSourceLoc() {
+        return this.getOrigin();
+    }
 }

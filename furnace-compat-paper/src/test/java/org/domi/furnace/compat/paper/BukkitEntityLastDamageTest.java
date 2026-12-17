@@ -68,6 +68,59 @@ class BukkitEntityLastDamageTest {
     }
 
     @Test
+    void originIsTheSpawnLocationAndSourceLocFollowsIt() {
+        var at = new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5);
+        var tnt = (org.bukkit.entity.TNTPrimed) server.onRegion(origin, () -> world.spawnEntity(at, EntityType.TNT));
+        var sand = (org.bukkit.entity.FallingBlock) server.onRegion(origin, () -> world.spawnEntity(at, EntityType.FALLING_BLOCK));
+        try {
+            var o = server.onRegion(origin, tnt::getOrigin);
+            assertNotNull(o);
+            assertEquals(at.getX(), o.getX());
+            assertEquals(at.getY(), o.getY());
+            assertEquals(at.getZ(), o.getZ());
+            assertEquals(world, o.getWorld());
+            assertEquals(o, server.onRegion(origin, tnt::getSourceLoc));
+            assertEquals(at.getX(), server.onRegion(origin, sand::getSourceLoc).getX());
+            // 옮겨도 처음 자리는 그대로
+            server.onRegion(origin, () -> tnt.teleport(at.clone().add(3, 0, 0)));
+            assertEquals(at.getX(), server.onRegion(origin, tnt::getOrigin).getX());
+        } finally {
+            server.onRegion(origin, () -> { tnt.remove(); sand.remove(); return null; });
+        }
+    }
+
+    /** Paper 는 모든 처리기가 끝난 뒤 기록한다 — 다른 MONITOR 처리기는 아직 이전 값을 본다. */
+    @Test
+    void monitorHandlersStillSeeThePreviousCause() {
+        Cow cow = (Cow) server.onRegion(origin, () -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.COW));
+        var seen = new java.util.concurrent.atomic.AtomicReference<Object>("unset");
+        var listener = new org.bukkit.event.Listener() {
+            @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+            public void on(EntityDamageEvent e) { seen.set(e.getEntity().getLastDamageCause()); }
+        };
+        var plugin = Bukkit.getPluginManager().getPlugin("Order");
+        Bukkit.getPluginManager().registerEvents(listener, plugin);
+        try {
+            var handle = ((org.bukkit.craftbukkit.entity.CraftEntity) cow).furnaceHandle();
+            server.api().events().call(new org.domi.furnace.api.event.entity.EntityDamageEvent(handle, "minecraft:fall", 3f));
+            assertNull(seen.get());
+            assertNotNull(cow.getLastDamageCause());
+        } finally {
+            org.bukkit.event.HandlerList.unregisterAll(listener);
+            server.onRegion(origin, () -> { cow.remove(); return null; });
+        }
+    }
+
+    @Test
+    void playerOriginIsWhereTheyJoined() {
+        var p = Bukkit.getPlayerExact("LastDmg");
+        assertNotNull(p);
+        var o = p.getOrigin();
+        assertNotNull(o);
+        assertEquals(world, o.getWorld());
+    }
+
+    @Test
     void cancelledDamageIsNotRecorded() {
         Cow cow = (Cow) server.onRegion(origin, () -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.COW));
         try {

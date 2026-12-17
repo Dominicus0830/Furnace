@@ -2243,6 +2243,12 @@ public abstract non-sealed class Entity implements Rider {
         if (!persist) tag.putBoolean("Bukkit.persist", false);   // Paper 더한 키: 기본값이 아닐 때만
         if (persistentInvisibility) tag.putBoolean("Bukkit.invisible", true);
         if (freezeLocked) tag.putBoolean("Paper.FreezeLock", true);
+        if (spawnOrigin != null) {   // Paper Entity#getOrigin: NBT Paper.Origin(x,y,z). 월드는 Paper 가 UUID 라 Furnace 는 차원 키를 따로 쓴다
+            NbtList o = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_DOUBLE);
+            for (double d : spawnOrigin) o.add(d);
+            tag.put("Paper.Origin", o);
+            if (spawnOriginDimension != null) tag.putString("Furnace.OriginDimension", spawnOriginDimension);
+        }
         if (maxAirSupplyNow() != getMaxAirSupply()) tag.putInt("Bukkit.MaxAirSupply", maxAirSupplyNow());
         if (!commandTags.isEmpty()) {
             NbtList tagList = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
@@ -2326,6 +2332,10 @@ public abstract non-sealed class Entity implements Rider {
             persistentInvisibility = inv;
         }
         if (tag.contains("Paper.FreezeLock")) freezeLocked = tag.getBoolean("Paper.FreezeLock");
+        if (tag.tags().get("Paper.Origin") instanceof NbtList o && o.size() == 3 && o.get(0) instanceof Double && o.get(1) instanceof Double && o.get(2) instanceof Double) {
+            spawnOrigin = new double[] {(Double) o.get(0), (Double) o.get(1), (Double) o.get(2)};
+            spawnOriginDimension = tag.contains("Furnace.OriginDimension") ? tag.getString("Furnace.OriginDimension") : null;
+        }
         if (tag.contains("Bukkit.MaxAirSupply")) maxAirTicks = tag.getIntOr0("Bukkit.MaxAirSupply");
         commandTags.clear();
         if (tag.tags().get("Tags") instanceof NbtList tagList) {
@@ -2632,6 +2642,22 @@ public abstract non-sealed class Entity implements Rider {
     public void stopRiding() { removeVehicle(); }
 
     private boolean dismountForced;
+
+    /** Paper Entity#getOrigin: 이 엔티티가 처음 월드에 들어간 자리(청크에서 읽혀 들어온 것은 저장된 값, 없으면 null). */
+    private double[] spawnOrigin;
+    /** spawnOrigin 의 차원 키(null 이면 지금 있는 차원). */
+    private String spawnOriginDimension;
+
+    public double[] spawnOrigin() { return spawnOrigin == null ? null : spawnOrigin.clone(); }
+
+    public String spawnOriginDimension() { return spawnOriginDimension; }
+
+    /** 처음 레벨에 넣을 때 한 번(이미 있으면 그대로) — 바닐라 밖 Paper 규칙. */
+    public void markOrigin(String dimension) {
+        if (spawnOrigin != null) return;
+        spawnOrigin = new double[] {x, y, z};
+        spawnOriginDimension = dimension;
+    }
 
     /** 플러그인 CreatureSpawnEvent 의 스폰 이유(CraftBukkit SpawnReason 이름). 레벨에 넣기 전에 정하며, 없으면 DEFAULT. */
     private String spawnReason;

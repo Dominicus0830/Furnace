@@ -53,6 +53,12 @@ public interface EntityValues {
     /** 바닐라 setTicksFrozen. */
     default void setTicksFrozen(int ticks) { throw new UnsupportedOperationException("setTicksFrozen"); }
 
+    /** Paper Entity#getOrigin: 처음 월드에 들어간 자리 {x, y, z}(아직 안 들어갔거나 모르면 null, 플레이어는 늘 null). */
+    default double[] spawnOrigin() { return null; }
+
+    /** origin 의 차원 키(null 이면 지금 있는 차원). */
+    default String spawnOriginDimension() { return null; }
+
     /** 언 틱이 스스로 바뀌지 않게 잠갔는가(Paper Entity.freezeLocked, NBT Paper.FreezeLock). */
     default boolean freezeLocked() { throw new UnsupportedOperationException("freezeLocked"); }
 
