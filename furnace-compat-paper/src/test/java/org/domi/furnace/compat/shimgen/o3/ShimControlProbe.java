@@ -78,7 +78,7 @@ public final class ShimControlProbe {
             var loc = tp.player().location();
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5);
+            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5), horseMob = spawn(EntityType.HORSE, 16.5);
             server.tick(2);
             on(() -> {
                 var s = serverMob(chicken);
@@ -229,6 +229,94 @@ public final class ShimControlProbe {
                 var newDrops = new java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity>();
                 FieldRedirects.set$LivingEntity$drops(chicken, newDrops);
                 check(out, "drops replaced", true, newDrops == FieldRedirects.get$LivingEntity$drops(chicken));
+
+                // Warden.angerManagement: 서버 워든 분노 표에 묶인 보기(같은 객체), 분노 더하기·읽기·지우기가 서버 표에 닿는다
+                var warden = (net.minecraft.world.entity.monster.warden.Warden) wardenMob;
+                var sw = (org.domi.furnace.server.entity.Warden) serverMob(wardenMob);
+                var sChicken = serverMob(chicken);
+                var anger = FieldRedirects.get$Warden$angerManagement(warden);
+                check(out, "anger same view", true, anger == FieldRedirects.get$Warden$angerManagement(warden));
+                check(out, "anger none", 0, anger.getActiveAnger(chicken));
+                check(out, "anger increase", 40, anger.increaseAnger(chicken, 40));
+                check(out, "server anger after plugin increase", 40, sw.angerManagement().getActiveAnger(sChicken));
+                sw.angerManagement().increaseAnger(sChicken, 20);
+                check(out, "plugin anger after server increase", 60, anger.getActiveAnger(chicken));
+                check(out, "anger top suspect", sw.angerManagement().getActiveEntity().isPresent(), anger.getActiveEntity().isPresent());
+                anger.clearAnger(chicken);
+                check(out, "anger cleared on server", 0, sw.angerManagement().getActiveAnger(sChicken));
+                FieldRedirects.set$Warden$angerManagement(warden, anger);
+                try {
+                    FieldRedirects.set$Warden$angerManagement(warden, new net.minecraft.world.entity.monster.warden.AngerManagement(e -> true, java.util.List.of()));
+                    out.add("angerManagement write of another object must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 서버 분노 표는 바꿀 수 없다
+                }
+
+                // AbstractVillager.tradingPlayer: 거래 중이 아니면 null, 같은 값(null)만 쓸 수 있다
+                var villager = (net.minecraft.world.entity.npc.AbstractVillager) villagerMob;
+                check(out, "tradingPlayer none", null, FieldRedirects.get$AbstractVillager$tradingPlayer(villager));
+                FieldRedirects.set$AbstractVillager$tradingPlayer(villager, null);
+                var anyPlayer = level.players().isEmpty() ? null : level.players().get(0);
+                if (anyPlayer != null) {
+                    try {
+                        FieldRedirects.set$AbstractVillager$tradingPlayer(villager, anyPlayer);
+                        out.add("tradingPlayer write of a player must be refused");
+                    } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                        // 거래 창이 정한다
+                    }
+                } else {
+                    out.add("test needs a player in the level");
+                }
+
+                // Raider.raid: 습격에 안 든 습격자는 null, 같은 값(null)만 쓸 수 있다
+                var pillager = (net.minecraft.world.entity.raid.Raider) pillagerMob;
+                check(out, "raid none", null, FieldRedirects.get$Raider$raid(pillager));
+                FieldRedirects.set$Raider$raid(pillager, null);
+
+                // Animal.breedItem: 먹이를 안 먹였으면 null, 쓰면 서버 동물이 기억하고 읽으면 같은 먹이
+                var cow = (net.minecraft.world.entity.animal.Animal) cowMob;
+                var sCow = (org.domi.furnace.server.entity.Animal) serverMob(cowMob);
+                check(out, "breedItem none", null, FieldRedirects.get$Animal$breedItem(cow));
+                FieldRedirects.set$Animal$breedItem(cow, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 2));
+                check(out, "server breedItem", "minecraft:wheat", sCow.breedItem() == null ? null : org.domi.furnace.server.item.ItemTools.itemName(sCow.breedItem()));
+                var bred = FieldRedirects.get$Animal$breedItem(cow);
+                check(out, "plugin breedItem item", net.minecraft.world.item.Items.WHEAT, bred == null ? null : bred.getItem());
+                check(out, "plugin breedItem count", 2, bred == null ? -1 : bred.getCount());
+                FieldRedirects.set$Animal$breedItem(cow, null);
+                check(out, "breedItem cleared", null, FieldRedirects.get$Animal$breedItem(cow));
+
+                // AbstractVillager.inventory·AbstractHorse.inventory: 서버 몹의 칸에 묶인 같은 보기, 쓰기·읽기가 서버 칸에 닿는다
+                var vInv = FieldRedirects.get$AbstractVillager$inventory(villager);
+                check(out, "villager inventory same view", true, vInv == FieldRedirects.get$AbstractVillager$inventory(villager));
+                check(out, "villager inventory size", 8, vInv.getContainerSize());
+                var sVillager = (org.domi.furnace.server.entity.Villager) serverMob(villagerMob);
+                vInv.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 3));
+                check(out, "server villager slot after plugin set", "minecraft:wheat", org.domi.furnace.server.item.ItemTools.itemName(sVillager.getInventory().get(1)));
+                check(out, "server villager count after plugin set", 3, sVillager.getInventory().get(1).count());
+                vInv.getItem(1).shrink(1);
+                check(out, "server villager count after live shrink", 2, sVillager.getInventory().get(1).count());
+                check(out, "villager inventory not empty", false, vInv.isEmpty());
+                var horse = (net.minecraft.world.entity.animal.horse.AbstractHorse) horseMob;
+                var hInv = FieldRedirects.get$AbstractHorse$inventory(horse);
+                check(out, "horse inventory same view", true, hInv == FieldRedirects.get$AbstractHorse$inventory(horse));
+                check(out, "horse inventory has saddle and armor slots", true, hInv.getContainerSize() >= 2);
+                hInv.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SADDLE, 1));
+                check(out, "horse saddle read back", net.minecraft.world.item.Items.SADDLE, hInv.getItem(0).getItem());
+
+                // AbstractArrow.pickupItemStack: 서버 화살의 줍는 아이템 그대로, 쓰면 서버 값이 바뀐다
+                var abArrow = (net.minecraft.world.entity.projectile.AbstractArrow) arrow;
+                var sArrow = (org.domi.furnace.server.entity.AbstractArrow) Internals.get().entityNow(((CraftEntity) arrow.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Entity.class);
+                FieldRedirects.set$AbstractArrow$pickupItemStack(abArrow, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW, 1));
+                check(out, "server pickup after plugin set", "minecraft:arrow", org.domi.furnace.server.item.ItemTools.itemName(sArrow.pickupItemRaw()));
+                check(out, "plugin pickup read back", net.minecraft.world.item.Items.ARROW, FieldRedirects.get$AbstractArrow$pickupItemStack(abArrow).getItem());
+
+                // Player.containerMenu·inventoryMenu: 열린 창이 없으면 같은 인벤토리 창, 닫기를 불러도 같다
+                var sp = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+                var inventoryMenu = FieldRedirects.get$Player$inventoryMenu(sp);
+                check(out, "inventoryMenu present", true, inventoryMenu != null);
+                check(out, "containerMenu is the inventory menu when nothing is open", true, FieldRedirects.get$Player$containerMenu(sp) == inventoryMenu);
+                sp.closeContainer();
+                check(out, "containerMenu after close", true, FieldRedirects.get$Player$containerMenu(sp) == FieldRedirects.get$Player$inventoryMenu(sp));
 
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();

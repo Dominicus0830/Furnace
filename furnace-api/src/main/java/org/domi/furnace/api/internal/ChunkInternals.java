@@ -1248,6 +1248,18 @@ public interface ChunkInternals {
         }
 
         /**
+         * 워든 분노 관리({@code Warden.angerManagement} 의 묶인 보기 — 바닐라 {@code AngerManagement} 의 같은 이름 메서드). op 는 {@code increase}(target 에 amount 더함, 돌려줌 Integer),
+         * {@code clear}(target 분노 지움, null), {@code active}(target 의 분노 — target 이 null 이면 가장 높은 값, Integer), {@code activeEntity}(필터를 통과한 맨 위 용의자의 UUID 또는 null),
+         * {@code tick}(분노 식히기·UUID 변환 한 번, null). target 은 같은 레벨 엔티티·플레이어 UUID(없으면 IllegalArgumentException). 워든이 아니면 IllegalArgumentException.
+         */
+        record OnAnger(String op, java.util.UUID target, int amount) implements EntityEdit {
+            public OnAnger { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
+        /** 습격자가 속한 습격({@code Raider.raid} — 읽기 전용): 돌려줌 {@code org.domi.furnace.api.world.RaidInfo}, 습격 밖이면 null. 습격자가 아니면 IllegalArgumentException. */
+        record OnRaid() implements EntityEdit {}
+
+        /**
          * 몹 제어 조작({@link ControlEdit} — 바닐라 {@code MoveControl}·{@code LookControl}·{@code JumpControl}·{@code BodyRotationControl} 의 같은 이름 메서드,
          * 호환 {@code Mob.getMoveControl} 등의 묶인 보기). which 는 {@link ControlEdit#MOVE}·{@link ControlEdit#LOOK}·{@link ControlEdit#JUMP}·{@link ControlEdit#BODY}.
          * 서버 몹의 지금 제어 객체(바닐라 필드)에서. 몹이 아니면 IllegalArgumentException.
@@ -1640,7 +1652,13 @@ public interface ChunkInternals {
         /** {@code BlockAttachedEntity.pos}: {@code int[] {x, y, z}} 걸이 엔티티가 걸린 블록 칸(읽기 전용 — 걸이 엔티티만). */
         ATTACHED_POS(int[].class),
         /** {@code LivingEntity.swingingArm}: 휘두른 손(0 주 손, 1 보조 손; 읽기 전용 — 휘두르기는 swing 이 정한다). */
-        SWINGING_ARM(Integer.class);
+        SWINGING_ARM(Integer.class),
+        /** {@code AbstractVillager.tradingPlayer}: 거래 중인 플레이어의 UUID(없으면 null; 읽기 전용 — 거래 창이 정한다). */
+        TRADING_PLAYER(java.util.UUID.class),
+        /** {@code Animal.breedItem}: 사랑 모드로 만든 먹이({@code org.domi.furnace.api.item.ItemStack}, 없으면 null). 읽고 쓸 수 있다(Paper 의 공개 필드). */
+        BREED_ITEM(org.domi.furnace.api.item.ItemStack.class),
+        /** {@code AbstractArrow.pickupItemStack}: 줍는 아이템(저장된 값 그대로, 빈 스택 가능; 읽고 쓸 수 있다). */
+        PICKUP_ITEM(org.domi.furnace.api.item.ItemStack.class);
 
         private final Class<?> type;
 
