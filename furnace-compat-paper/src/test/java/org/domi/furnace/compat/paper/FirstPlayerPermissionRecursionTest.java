@@ -218,6 +218,27 @@ class FirstPlayerPermissionRecursionTest {
         return false;
     }
 
+    /**
+     * 기본 commands.yml 별칭(icanhasbukkit)이 있으면 명령 트리를 보낼 때 접속자가 접속 순간에 감싸진다(Paper 는 접속 때 전원이 CraftPlayer 를 가진다).
+     * 그 경로에서도 권한 재계산이 접속자 수만큼 중첩되지 않고 구독자가 전원이다.
+     */
+    @Test
+    void defaultAliasWrapsAtJoinWithoutNesting() throws Exception {
+        int n = 40;
+        Path jar = JarCompiler.jar(tmp.resolve("fp4.jar"), YML, Map.of("fp.FirstPerm", PROBE));
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).maxPlayers(n + 5).pluginJar(jar).start()) {
+            assertNotNull(Compat.commandMap().getKnownCommands().get("icanhasbukkit"));
+            var calls = (java.util.concurrent.atomic.AtomicInteger) WiringProbe.plugin.getClass().getField("CALLS").get(null);
+            calls.set(0);
+            for (int i = 0; i < n; i++) server.join("P" + i);
+            server.tick(2);
+            for (int i = 0; i < n; i++) assertNotNull(Compat.existingPlayer(handle("P" + i)), "접속 때 감싸진다");
+            assertTrue(calls.get() <= 4 * n, "재계산이 접속자 수에 비례하는 정도를 넘지 않는다: " + calls.get());
+            assertTrue(Bukkit.getPluginManager().getDefaultPermSubscriptions(false).size() >= n);
+            for (int i = 0; i < n; i++) assertTrue(Bukkit.getPlayer("P" + i).hasPermission("fp.probe"));
+        }
+    }
+
     /** 안 감싼 접속자가 많아도 첫 감싸기의 권한 재계산이 접속자 수만큼 중첩되지 않는다(생성 중에는 이미 감싼 것만 본다). 생성 밖에서는 전원이 구독자다. */
     @Test
     void firstWrapDoesNotNestPerUnwrappedPlayer() throws Exception {
