@@ -5,7 +5,7 @@ import org.domi.furnace.compat.paper.EntityStates;
 import org.domi.furnace.api.entity.MobState;
 
 /** AXOLOTL 의 감싸개(Paper CraftAxolotl 이름·상위). */
-public class CraftAxolotl extends org.bukkit.craftbukkit.entity.CraftAnimals implements org.bukkit.entity.Axolotl {
+public class CraftAxolotl extends org.bukkit.craftbukkit.entity.CraftAnimals implements org.bukkit.entity.Axolotl, io.papermc.paper.entity.PaperBucketable {
 
     public CraftAxolotl(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 

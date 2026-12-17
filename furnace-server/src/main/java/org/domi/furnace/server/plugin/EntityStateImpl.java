@@ -2839,6 +2839,16 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             if (writable()) x.setColor(org.domi.furnace.server.entity.DyeColor.byId(id));
         }
 
+        private org.domi.furnace.server.entity.Bucketable asBucketable() {
+            if (m instanceof org.domi.furnace.server.entity.Bucketable b) return b;
+            throw new IllegalStateException(m.type().name() + " is not Bucketable");
+        }
+
+        @Override public boolean bucketFromBucket() { check(); return asBucketable().fromBucket(); }
+        @Override public void setBucketFromBucket(boolean v) { var b = asBucketable(); if (writable()) b.setFromBucket(v); }
+        @Override public org.domi.furnace.api.item.ItemStack bucketItem() { check(); return ApiConvert.item(asBucketable().getBucketItemStack(), host.core().world().itemRegistry()); }
+        @Override public String bucketPickupSound() { check(); return asBucketable().getPickupSound(); }
+
         @Override
         public int tropicalFishVariant() {
             check();

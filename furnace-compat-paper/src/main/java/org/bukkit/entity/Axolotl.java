@@ -1,7 +1,7 @@
 package org.bukkit.entity;
 
 import org.jetbrains.annotations.NotNull;
-public interface Axolotl extends Animals {
+public interface Axolotl extends Animals, io.papermc.paper.entity.Bucketable {
 
     /**
      * Represents the variant of a axolotl - ie its color.

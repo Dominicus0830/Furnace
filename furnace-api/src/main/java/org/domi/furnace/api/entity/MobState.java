@@ -996,4 +996,15 @@ public interface MobState extends LivingEntityState {
     default int sheepColor() { throw new UnsupportedOperationException("sheepColor"); }
 
     default void setSheepColor(int id) { throw new UnsupportedOperationException("setSheepColor"); }
+
+    /** 양동이로 잡은 몹인지(Bucketable.fromBucket: 물고기·아홀로틀·올챙이). */
+    default boolean bucketFromBucket() { throw new UnsupportedOperationException("bucketFromBucket"); }
+
+    default void setBucketFromBucket(boolean v) { throw new UnsupportedOperationException("setBucketFromBucket"); }
+
+    /** 기본 양동이 아이템(getBucketItemStack). */
+    default org.domi.furnace.api.item.ItemStack bucketItem() { throw new UnsupportedOperationException("bucketItem"); }
+
+    /** 잡을 때 나는 소리의 키(getPickupSound). */
+    default String bucketPickupSound() { throw new UnsupportedOperationException("bucketPickupSound"); }
 }

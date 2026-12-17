@@ -31,11 +31,9 @@ interfaces org/bukkit/craftbukkit/block/CraftLootable paper-only=com/destroystok
 interfaces org/bukkit/craftbukkit/block/banner/CraftPatternType paper-only=org/bukkit/craftbukkit/util/Handleable furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftAbstractSkeleton paper-only=com/destroystokyo/paper/entity/CraftRangedEntity furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftAbstractVillager paper-only=org/bukkit/inventory/InventoryHolder furnace-only=
-interfaces org/bukkit/craftbukkit/entity/CraftAxolotl paper-only=io/papermc/paper/entity/PaperBucketable furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftBoat paper-only=io/papermc/paper/entity/PaperLeashable furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftChestBoat paper-only=com/destroystokyo/paper/loottable/PaperLootableEntityInventory furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftDrowned paper-only=com/destroystokyo/paper/entity/CraftRangedEntity furnace-only=
-interfaces org/bukkit/craftbukkit/entity/CraftFish paper-only=io/papermc/paper/entity/PaperBucketable furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftIllusioner paper-only=com/destroystokyo/paper/entity/CraftRangedEntity furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftLlama paper-only=com/destroystokyo/paper/entity/CraftRangedEntity furnace-only=
 interfaces org/bukkit/craftbukkit/entity/CraftMinecartChest paper-only=com/destroystokyo/paper/loottable/PaperLootableEntityInventory furnace-only=
