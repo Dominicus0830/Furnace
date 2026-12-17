@@ -14,6 +14,10 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   # <<< 엔티티 데이터 칸 상수
   valid => org.domi.furnace.compat.nms.NmsEntityFields.valid read=any write
   inWorld => org.domi.furnace.compat.nms.NmsEntityFields.inWorld read=any write
+  dimensions => org.domi.furnace.compat.nms.NmsEntityFields.dimensions read=owner write
+  mainSupportingBlockPos => org.domi.furnace.compat.nms.NmsEntityFields.mainSupportingBlockPos read=owner write
+  fluidHeight => org.domi.furnace.compat.nms.NmsEntityFields.fluidHeight read=owner write
+  collisionLoadChunks => org.domi.furnace.compat.nms.NmsEntityFields.collisionLoadChunks read=any write
   yo:D => server read=owner write
   zo:D => server read=owner write
   lastCrystalSoundPlayTick:I => server read=owner write
@@ -139,6 +143,8 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   DATA_LIVING_ENTITY_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_LIVING_ENTITY_FLAGS")
   # <<< 엔티티 데이터 칸 상수
   yya:F => server read=owner write
+  swingingArm => org.domi.furnace.compat.nms.NmsEntityFields.swingingArm read=owner write
+  drops => org.domi.furnace.compat.nms.NmsEntityFields.drops read=any write
   swingTime:I => server read=owner write
   # 몹 두뇌(2026-12-05, entity-brain.spec): 몹은 서버 두뇌에 잇는 보기, 아니면 바닐라 빈 두뇌
   brain => NmsEntityFields.brain read=owner
@@ -204,6 +210,8 @@ class net.minecraft.world.entity.vehicle.ChestBoat  owner=org.domi.furnace.compa
   clearContent -> NmsEntityOps.clearContent write
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   lootTableSeed:J => server read=owner write
+class net.minecraft.world.entity.decoration.BlockAttachedEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  pos => org.domi.furnace.compat.nms.NmsEntityFields.attachedPos read=owner write
 # 걸이 엔티티(Axiom 이 소환·조작 때 돌린다): 방향·돌림. 월드 밖 엔티티는 조각이 태그대로 들고 조작을 기록한다
 class net.minecraft.world.entity.decoration.HangingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   getDirection -> @hand read=owner

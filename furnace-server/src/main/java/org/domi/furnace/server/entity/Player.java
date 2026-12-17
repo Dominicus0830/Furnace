@@ -1529,6 +1529,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     private boolean swinging;
     private int swingTime;
+    private volatile int swingingArm;
+
+    /** 바닐라 swingingArm(0 주 손, 1 보조 손) — 마지막으로 휘두른 손. */
+    public int swingingArmIndex() { return swingingArm; }
 
     public boolean isSwinging() { return swinging; }
 
@@ -1552,6 +1556,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (!swinging || swingTime >= currentSwingDuration() / 2 || swingTime < 0) {
             swingTime = -1;
             swinging = true;
+            swingingArm = hand;
             var pkt = new org.domi.furnace.server.net.protocol.play.Animate(entityId,
                     hand == 0 ? org.domi.furnace.server.net.protocol.play.Animate.SWING_MAIN_HAND : org.domi.furnace.server.net.protocol.play.Animate.SWING_OFF_HAND);
             if (updateSelf) send(pkt);

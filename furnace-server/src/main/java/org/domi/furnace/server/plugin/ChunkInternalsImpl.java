@@ -1597,6 +1597,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case HURT_DURATION -> living(e, "hurtDuration").hurtDuration;
             case HURT_MARKED -> e.hurtMarked;
             case DELTA_MOVEMENT -> new double[] {e.vx(), e.vy(), e.vz()};
+            case SUPPORTING_BLOCK -> supportingBlock(e);
+            case FLUID_HEIGHT -> new double[] {e.fluidHeight(true), e.fluidHeight(false)};
+            case SWINGING_ARM -> living(e, "swingingArm").swingingArmIndex();
+            case ATTACHED_POS -> {
+                var pos = hanging(e).attachedPos();
+                yield new int[] {pos.x(), pos.y(), pos.z()};
+            }
         };
     }
 
@@ -1610,7 +1617,16 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 double[] v = (double[]) f.value();
                 e.setDeltaMovement(v[0], v[1], v[2]);
             }
+            case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
+            case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
+            case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
+            case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
         }
+    }
+
+    private static int[] supportingBlock(org.domi.furnace.server.entity.Entity e) {
+        var p = e.supportingBlockPos();
+        return p == null ? null : new int[] {p.x(), p.y(), p.z()};
     }
 
     private static org.domi.furnace.server.entity.ItemFrame itemFrame(org.domi.furnace.server.entity.Entity e) {
@@ -2411,6 +2427,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case HURT_DURATION -> v.hurtDuration();
             case HURT_MARKED -> sp.isHurtMarked();
             case DELTA_MOVEMENT -> sp.motion().velocity();   // 서버 물리 그림자의 공개 사본(어느 스레드에서든)
+            case SUPPORTING_BLOCK -> {
+                var pos = sp.motion().supportingBlockPos();
+                yield pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()};
+            }
+            case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
+            case ATTACHED_POS -> throw new IllegalArgumentException("a player is not a block-attached entity");
+            case SWINGING_ARM -> sp.swingingArmIndex();
         };
     }
 
@@ -2426,6 +2449,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 double[] d = (double[]) value;
                 sp.setDeltaMovement(d[0], d[1], d[2]);
             }
+            case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
+            case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
+            case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
+            case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
         }
     }
 

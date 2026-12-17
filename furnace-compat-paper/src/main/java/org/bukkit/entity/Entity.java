@@ -318,6 +318,10 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     @org.jetbrains.annotations.Nullable
     org.bukkit.event.entity.EntityDamageEvent getLastDamageCause();
 
+    /** 이 엔티티가 처음 월드에 들어간 자리. 아직 안 들어갔으면 null. */
+    @org.jetbrains.annotations.Nullable
+    Location getOrigin();
+
     /** 마지막 피해 이벤트를 바꾼다(null 이면 지운다). */
     void setLastDamageCause(@org.jetbrains.annotations.Nullable org.bukkit.event.entity.EntityDamageEvent event);
 
