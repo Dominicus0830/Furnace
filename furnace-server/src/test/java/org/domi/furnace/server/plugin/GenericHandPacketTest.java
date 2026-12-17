@@ -263,16 +263,16 @@ class GenericHandPacketTest {
     void bossBarOperationsAndTeams() {
         Text hi = Text.text("Hi");
         String id = "112233445566778899aabbccddeeff00";
-        vanilla(id + "0008000248693f000000050405", g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "ADD", "name", hi, "progress", 0.5f,
+        vanilla(id + "0008000248693f000000050405", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "ADD", "name", hi, "progress", 0.5f,
                 "color", "PURPLE", "overlay", "NOTCHED_20", "darken_screen", true, "play_music", false, "create_world_fog", true)));
-        vanilla(id + "01", g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "REMOVE")));
-        vanilla(id + "023e800000", g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_PROGRESS", "progress", 0.25f)));
-        vanilla(id + "040600", g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_STYLE", "color", "WHITE", "overlay", "PROGRESS")));
-        vanilla(id + "0502", g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_PROPERTIES", "darken_screen", false, "play_music", true,
+        vanilla(id + "01", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "REMOVE")));
+        vanilla(id + "023e800000", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_PROGRESS", "progress", 0.25f)));
+        vanilla(id + "040600", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_STYLE", "color", "WHITE", "overlay", "PROGRESS")));
+        vanilla(id + "0502", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_PROPERTIES", "darken_screen", false, "play_music", true,
                 "create_world_fog", false)));
-        var e = assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_NAME"))));
+        var e = assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_NAME"))));
         assertTrue(e.getMessage().contains("name"), e.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "HIDE"))));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "HIDE"))));
 
         vanilla("047465616d000800024869031168696465466f724f746865725465616d73056e657665721508000248690800000205537465766504416c6578",
                 raw(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 0, "parameters", Optional.of(s("display_name", hi, "options", 3,

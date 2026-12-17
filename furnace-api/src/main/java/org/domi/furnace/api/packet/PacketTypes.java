@@ -46,6 +46,7 @@ import org.domi.furnace.api.packet.clientbound.ClientboundResetScorePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetDisplayObjectivePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetObjectivePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetPlayerTeamPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundBossEventPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundBlockDestructionPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundEntityEventPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundGameEventPacket;
@@ -107,7 +108,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> BLOCK_ENTITY_DATA = generic("block_entity_data");
         public static final PacketType<ClientboundBlockEventPacket> BLOCK_EVENT = fields("block_event", ClientboundBlockEventPacket.class, ClientboundBlockEventPacket::of);
         public static final PacketType<ClientboundBlockUpdatePacket> BLOCK_UPDATE = typed("block_update", ClientboundBlockUpdatePacket.class);
-        public static final PacketType<GenericPacket> BOSS_EVENT = generic("boss_event");
+        public static final PacketType<ClientboundBossEventPacket> BOSS_EVENT = fields("boss_event", ClientboundBossEventPacket.class, ClientboundBossEventPacket::of);
         public static final PacketType<GenericPacket> CHANGE_DIFFICULTY = generic("change_difficulty");
         public static final PacketType<GenericPacket> CHUNK_BATCH_FINISHED = generic("chunk_batch_finished");
         public static final PacketType<GenericPacket> CHUNK_BATCH_START = generic("chunk_batch_start");
