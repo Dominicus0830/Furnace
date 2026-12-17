@@ -48,6 +48,11 @@ import org.domi.furnace.api.packet.clientbound.ClientboundSetObjectivePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetPlayerTeamPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundBossEventPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundLevelParticlesPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundMoveEntityPosPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundMoveEntityPosRotPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundMoveEntityRotPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundSetEntityLinkPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundProjectilePowerPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundBlockDestructionPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundEntityEventPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundGameEventPacket;
@@ -145,9 +150,9 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> LOGIN = generic("login");
         public static final PacketType<GenericPacket> MAP_ITEM_DATA = generic("map_item_data");
         public static final PacketType<GenericPacket> MERCHANT_OFFERS = generic("merchant_offers");
-        public static final PacketType<GenericPacket> MOVE_ENTITY_POS = generic("move_entity_pos");
-        public static final PacketType<GenericPacket> MOVE_ENTITY_POS_ROT = generic("move_entity_pos_rot");
-        public static final PacketType<GenericPacket> MOVE_ENTITY_ROT = generic("move_entity_rot");
+        public static final PacketType<ClientboundMoveEntityPosPacket> MOVE_ENTITY_POS = fields("move_entity_pos", ClientboundMoveEntityPosPacket.class, ClientboundMoveEntityPosPacket::of);
+        public static final PacketType<ClientboundMoveEntityPosRotPacket> MOVE_ENTITY_POS_ROT = fields("move_entity_pos_rot", ClientboundMoveEntityPosRotPacket.class, ClientboundMoveEntityPosRotPacket::of);
+        public static final PacketType<ClientboundMoveEntityRotPacket> MOVE_ENTITY_ROT = fields("move_entity_rot", ClientboundMoveEntityRotPacket.class, ClientboundMoveEntityRotPacket::of);
         public static final PacketType<GenericPacket> MOVE_VEHICLE = generic("move_vehicle");
         public static final PacketType<GenericPacket> OPEN_BOOK = generic("open_book");
         public static final PacketType<ClientboundOpenScreenPacket> OPEN_SCREEN = fields("open_screen", ClientboundOpenScreenPacket.class, ClientboundOpenScreenPacket::of);
@@ -188,7 +193,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundSetDefaultSpawnPositionPacket> SET_DEFAULT_SPAWN_POSITION = fields("set_default_spawn_position", ClientboundSetDefaultSpawnPositionPacket.class, ClientboundSetDefaultSpawnPositionPacket::of);
         public static final PacketType<ClientboundSetDisplayObjectivePacket> SET_DISPLAY_OBJECTIVE = fields("set_display_objective", ClientboundSetDisplayObjectivePacket.class, ClientboundSetDisplayObjectivePacket::of);
         public static final PacketType<ClientboundSetEntityDataPacket> SET_ENTITY_DATA = typed("set_entity_data", ClientboundSetEntityDataPacket.class);
-        public static final PacketType<GenericPacket> SET_ENTITY_LINK = generic("set_entity_link");
+        public static final PacketType<ClientboundSetEntityLinkPacket> SET_ENTITY_LINK = fields("set_entity_link", ClientboundSetEntityLinkPacket.class, ClientboundSetEntityLinkPacket::of);
         public static final PacketType<ClientboundSetEntityMotionPacket> SET_ENTITY_MOTION = typed("set_entity_motion", ClientboundSetEntityMotionPacket.class);
         public static final PacketType<ClientboundSetEquipmentPacket> SET_EQUIPMENT = fields("set_equipment", ClientboundSetEquipmentPacket.class, ClientboundSetEquipmentPacket::of);
         public static final PacketType<ClientboundSetExperiencePacket> SET_EXPERIENCE = fields("set_experience", ClientboundSetExperiencePacket.class, ClientboundSetExperiencePacket::of);
@@ -220,7 +225,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundUpdateMobEffectPacket> UPDATE_MOB_EFFECT = fields("update_mob_effect", ClientboundUpdateMobEffectPacket.class, ClientboundUpdateMobEffectPacket::of);
         public static final PacketType<GenericPacket> UPDATE_RECIPES = generic("update_recipes");
         public static final PacketType<GenericPacket> UPDATE_TAGS = generic("update_tags");
-        public static final PacketType<GenericPacket> PROJECTILE_POWER = generic("projectile_power");
+        public static final PacketType<ClientboundProjectilePowerPacket> PROJECTILE_POWER = fields("projectile_power", ClientboundProjectilePowerPacket.class, ClientboundProjectilePowerPacket::of);
         public static final PacketType<GenericPacket> CUSTOM_REPORT_DETAILS = generic("custom_report_details");
         public static final PacketType<GenericPacket> SERVER_LINKS = generic("server_links");
     }

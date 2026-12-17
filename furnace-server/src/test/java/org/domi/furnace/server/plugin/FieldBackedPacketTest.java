@@ -148,6 +148,20 @@ class FieldBackedPacketTest {
     }
 
     @Test
+    void relativeMovesAndLinks() {
+        var posRot = new ClientboundMoveEntityPosRotPacket(300, (short) 1, (short) -2, (short) 3, (byte) -128, (byte) 64, false);
+        assertEquals("ac020001fffe0003804000", ByteBufUtil.hexDump(body(posRot)), "GenericHandPacketTest 의 바닐라 바이트");
+        roundTrip(posRot);
+        assertEquals("ac020001fffe000301", ByteBufUtil.hexDump(body(new ClientboundMoveEntityPosPacket(300, (short) 1, (short) -2, (short) 3, true))));
+        assertEquals("05804001", ByteBufUtil.hexDump(body(new ClientboundMoveEntityRotPacket(5, (byte) -128, (byte) 64, true))));
+        roundTrip(new ClientboundMoveEntityPosPacket(7, Short.MIN_VALUE, (short) 0, Short.MAX_VALUE, false));
+        roundTrip(new ClientboundMoveEntityRotPacket(7, (byte) 1, (byte) -1, false));
+        assertEquals("0000000700000000", ByteBufUtil.hexDump(body(new ClientboundSetEntityLinkPacket(7, 0))), "i32 두 개");
+        roundTrip(new ClientboundSetEntityLinkPacket(7, 9));
+        roundTrip(new ClientboundProjectilePowerPacket(7, 0.1));
+    }
+
+    @Test
     void fieldListStaysThePlainSnakeCaseList() {
         assertEquals(List.of("event", "param"), table.fields(Clientbound.GAME_EVENT).stream().map(PacketField::name).toList());
         assertTrue(table.readable(Clientbound.TAB_LIST));

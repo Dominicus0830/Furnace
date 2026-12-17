@@ -102,7 +102,7 @@ class GenericHandPacketTest {
                 g(Serverbound.SET_STRUCTURE_BLOCK, "pos", new BlockPos(3, 4, 5), "update_type", "SCAN_AREA", "mode", "CORNER", "name", "minecraft:house",
                         "offset", new BlockPos(-3, 0, 48), "size", new BlockPos(48, 1, 0), "mirror", "FRONT_BACK", "rotation", "COUNTERCLOCKWISE_90", "data", "x",
                         "integrity", 0.5f, "seed", 123456789012L, "ignore_entities", true, "show_air", false, "show_bounding_box", true));
-        vanilla("ac020001fffe0003804000", g(Clientbound.MOVE_ENTITY_POS_ROT, "entity_id", 300, "xa", (short) 1, "ya", (short) -2, "za", (short) 3,
+        vanilla("ac020001fffe0003804000", raw(Clientbound.MOVE_ENTITY_POS_ROT, "entity_id", 300, "xa", (short) 1, "ya", (short) -2, "za", (short) 3,
                 "y_rot", (byte) -128, "x_rot", (byte) 64, "on_ground", false));
         vanilla("3ff00000000000004050000000000000c00c00000000000042b40000c12000001505", g(Clientbound.PLAYER_POSITION, "x", 1.0, "y", 64.0, "z", -3.5,
                 "y_rot", 90f, "x_rot", -10f, "relative_arguments", List.of("X", "Z", "X_ROT"), "id", 5));
