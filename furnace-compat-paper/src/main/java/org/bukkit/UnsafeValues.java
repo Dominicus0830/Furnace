@@ -79,6 +79,12 @@ public interface UnsafeValues {
     /** Paper: 월드에 넣지 않은 새 엔티티(preserveUUID 가 거짓이면 UUID 를 새로 정한다). */
     org.bukkit.entity.Entity deserializeEntity(byte[] data, World world, boolean preserveUUID);
 
+    /** Paper: 그 칸의 바이옴 키(월드는 흔든 값). */
+    NamespacedKey getBiomeKey(RegionAccessor accessor, int x, int y, int z);
+
+    /** Paper: 키로 그 칸 바이옴을 바꾼다. 없는 키는 IllegalStateException. */
+    void setBiomeKey(RegionAccessor accessor, int x, int y, int z, NamespacedKey biomeKey);
+
     /** 빈 스택(공기, 개수 0). */
     org.bukkit.inventory.ItemStack createEmptyStack();
 

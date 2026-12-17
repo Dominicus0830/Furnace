@@ -39,3 +39,18 @@ ref net.minecraft.ReportType
 ref net.minecraft.server.network.TextFilter
   join
   leave
+
+# RCON 발신자(CraftRemoteConsoleCommandSender 생성자·getListener 가 받는 형식)
+ref net.minecraft.server.rcon.RconConsoleSource
+  sendSystemMessage
+
+# CraftRecipe.getCategory 가 이름으로 옮기는 레시피 책 갈래
+ref net.minecraft.world.item.crafting.CraftingBookCategory
+  BUILDING
+  REDSTONE
+  EQUIPMENT
+  MISC
+ref net.minecraft.world.item.crafting.CookingBookCategory
+  FOOD
+  BLOCKS
+  MISC

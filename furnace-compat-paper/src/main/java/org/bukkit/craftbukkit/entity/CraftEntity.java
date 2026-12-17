@@ -96,6 +96,23 @@ public class CraftEntity implements Entity {
     @Override
     public UUID getUniqueId() { return handle.uniqueId(); }
 
+    /** Paper: 처음 월드에 들어간 자리(아직이면 null). 차원은 저장돼 있으면 그 월드, 없으면 지금 월드. */
+    @Override
+    public Location getOrigin() {
+        double[] o;
+        String dim;
+        if (handle instanceof org.domi.furnace.api.entity.Player pl) {   // 플레이어는 상태 쓰기 API 없이 값 접근자로 읽는다(어느 스레드에서나)
+            o = pl.spawnOrigin();
+            dim = pl.spawnOriginDimension();
+        } else {
+            o = EntityStates.read(handle, EntityState.class, EntityState::spawnOrigin, null, "Entity#getOrigin");
+            dim = EntityStates.read(handle, EntityState.class, EntityState::spawnOriginDimension, null, "Entity#getOrigin");
+        }
+        if (o == null) return null;
+        World w = dim == null ? getWorld() : Compat.world(dim);
+        return new Location(w == null ? getWorld() : w, o[0], o[1], o[2]);
+    }
+
     @Override
     public org.bukkit.event.entity.EntityDamageEvent getLastDamageCause() { return Compat.lastDamageCause(getUniqueId()); }
 

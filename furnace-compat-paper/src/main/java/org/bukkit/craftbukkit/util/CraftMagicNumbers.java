@@ -234,6 +234,16 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return "minecraft.custom:minecraft." + org.domi.furnace.compat.paper.BukkitStatistics.vanillaCustomStat(statistic);
     }
 
+    @Override
+    public org.bukkit.NamespacedKey getBiomeKey(org.bukkit.RegionAccessor accessor, int x, int y, int z) {
+        return org.domi.furnace.compat.paper.CompatBiomes.get(accessor, x, y, z);
+    }
+
+    @Override
+    public void setBiomeKey(org.bukkit.RegionAccessor accessor, int x, int y, int z, org.bukkit.NamespacedKey biomeKey) {
+        org.domi.furnace.compat.paper.CompatBiomes.set(accessor, x, y, z, biomeKey);
+    }
+
     // ---- 번역 키·빈 스택·수리 재료(Paper CraftMagicNumbers 그대로)
 
     @Override

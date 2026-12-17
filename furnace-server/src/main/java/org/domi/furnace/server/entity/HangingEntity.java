@@ -17,6 +17,9 @@ public abstract class HangingEntity extends Entity {
     public void thunderHit(org.domi.furnace.server.block.ChunkLevel level, LightningBolt bolt) {}
 
     protected Pos blockPos;
+
+    /** 바닐라 BlockAttachedEntity.pos(걸린 블록 칸). */
+    public Pos attachedPos() { return blockPos; }
     protected int direction = Dir.SOUTH;
     private int checkInterval;
 
