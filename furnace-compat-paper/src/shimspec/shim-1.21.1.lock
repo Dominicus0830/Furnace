@@ -2503,6 +2503,7 @@ C	net/minecraft/world/level/LevelSettings	49	java/lang/Object	-	-	-	paper-server
 C	net/minecraft/world/level/LevelSimulatedRW	1537	java/lang/Object	net/minecraft/world/level/LevelSimulatedReader,net/minecraft/world/level/LevelWriter	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LevelSimulatedReader	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LevelTimeAccess	1537	java/lang/Object	net/minecraft/world/level/LevelReader	-	-	paper-server-1.21.1
+M	net/minecraft/world/level/LevelTimeAccess	dayTime	()J	1025	-
 C	net/minecraft/world/level/LevelWriter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LightLayer	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/LightLayer;>;	-	paper-server-1.21.1
 E	net/minecraft/world/level/LightLayer	2
@@ -4012,7 +4013,6 @@ H	net/minecraft/world/level/LevelSimulatedReader	getBlockEntity	(Lnet/minecraft/
 H	net/minecraft/world/level/LevelSimulatedReader	getHeightmapPos	(Lnet/minecraft/world/level/levelgen/Heightmap$Types;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/BlockPos;	1025	-
 H	net/minecraft/world/level/LevelSimulatedReader	isFluidAtPosition	(Lnet/minecraft/core/BlockPos;Ljava/util/function/Predicate;)Z	1025	(Lnet/minecraft/core/BlockPos;Ljava/util/function/Predicate<Lnet/minecraft/world/level/material/FluidState;>;)Z
 H	net/minecraft/world/level/LevelSimulatedReader	isStateAtPosition	(Lnet/minecraft/core/BlockPos;Ljava/util/function/Predicate;)Z	1025	(Lnet/minecraft/core/BlockPos;Ljava/util/function/Predicate<Lnet/minecraft/world/level/block/state/BlockState;>;)Z
-H	net/minecraft/world/level/LevelTimeAccess	dayTime	()J	1025	-
 H	net/minecraft/world/level/Spawner	setEntityId	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/util/RandomSource;)V	1025	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/util/RandomSource;)V
 H	net/minecraft/world/level/biome/BiomeManager$NoiseBiomeSource	getNoiseBiome	(III)Lnet/minecraft/core/Holder;	1025	(III)Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/biome/Biome;>;
 H	net/minecraft/world/level/biome/BiomeResolver	getNoiseBiome	(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder;	1025	(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/biome/Biome;>;

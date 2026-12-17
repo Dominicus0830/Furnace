@@ -901,13 +901,28 @@ final class BodyCopies {
         if (pc == null) return false;
         Set<String> writers = jarIndex().writers.get(owner + "." + name + ":" + desc);
         if (writers == null || writers.isEmpty()) return false;
-        for (String w : writers) {
-            Set<String> callers = jarIndex().callers.get(w);
-            if (callers == null || callers.stream().allMatch(w::equals)) return false;
-        }
+        for (String w : writers) if (!calledInPaper(w)) return false;
         for (var f : pc.fields)
             if (f.name.equals(name) && f.desc.equals(desc))
                 return f.value == null && (f.access & (Opcodes.ACC_STATIC | Opcodes.ACC_FINAL)) == Opcodes.ACC_STATIC;
+        return false;
+    }
+    /** 그 메서드("클래스#이름서술자")를 Paper 의 다른 메서드가 부르는가 — 상위 클래스·인터페이스가 같은 서명으로 선언한 것을 부르는 것(가상 호출)도 센다. */
+    private boolean calledInPaper(String site) {
+        String cls = site.substring(0, site.indexOf('#')), nd = site.substring(site.indexOf('#') + 1);
+        ArrayDeque<String> todo = new ArrayDeque<>(List.of(cls));
+        Set<String> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            String c = todo.poll();
+            if (!seen.add(c)) continue;
+            String key = c + "#" + nd;
+            Set<String> callers = jarIndex().callers.get(key);
+            if (callers != null && callers.stream().anyMatch(x -> !x.equals(site))) return true;
+            ClassNode n = paperNode(c);
+            if (n == null) continue;
+            if (n.superName != null) todo.add(n.superName);
+            todo.addAll(n.interfaces);
+        }
         return false;
     }
     private JarIndex jarIndex;
