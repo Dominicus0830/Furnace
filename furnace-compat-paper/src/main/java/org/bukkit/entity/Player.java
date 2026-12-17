@@ -191,6 +191,12 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 다른 서버에서 전송(transfer)으로 들어왔는가. */
     boolean isTransferred();
 
+    /** Paper: 클라이언트에 저장된 쿠키를 읽는다(구성·플레이 단계). 없으면 null 로 완료. */
+    java.util.concurrent.CompletableFuture<byte[]> retrieveCookie(org.bukkit.NamespacedKey key);
+
+    /** Paper: 클라이언트에 쿠키를 저장한다(구성·플레이 단계만, 값 5120바이트 이하). */
+    void storeCookie(org.bukkit.NamespacedKey key, byte[] value);
+
     /** 이 클라이언트를 다른 서버로 옮긴다(받는 서버가 전송을 받아야 한다). */
     void transfer(String host, int port);
 

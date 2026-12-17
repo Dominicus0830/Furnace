@@ -1608,6 +1608,20 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public boolean isTransferred() { return handle.connection().isTransferred(); }
 
+    @Override
+    public java.util.concurrent.CompletableFuture<byte[]> retrieveCookie(org.bukkit.NamespacedKey key) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "Cookie key cannot be null");
+        return handle.connection().requestCookie(key.toString());
+    }
+
+    @Override
+    public void storeCookie(org.bukkit.NamespacedKey key, byte[] value) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "Cookie key cannot be null");
+        com.google.common.base.Preconditions.checkArgument(value != null, "Cookie value cannot be null");
+        com.google.common.base.Preconditions.checkArgument(value.length <= 5120, "Cookie value too large, must be smaller than 5120 bytes");
+        handle.connection().storeCookie(key.toString(), value);
+    }
+
     /** Paper: 구성·플레이 단계에서만(그 밖이면 IllegalStateException). 접속이 끊겼으면 아무것도 안 한다. */
     @Override
     public void transfer(String host, int port) {

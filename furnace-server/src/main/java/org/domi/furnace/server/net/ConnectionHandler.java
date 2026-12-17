@@ -1982,6 +1982,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     correctionTpId = -1;   // 보정 완료 — 이후 위치 패킷 수락 재개
                 }
             }
+            case PacketIds.PLAY_SERVERBOUND_COOKIE_RESPONSE -> handleCookieResponse(ctx, frame); // cookie_response(play): 플러그인이 requestCookie 로 요청한 것만 받는다
             case PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION -> readClientInformation(ctx, frame); // Client Information(play): 게임중 렌더거리 변경
             case PacketIds.PLAY_SERVERBOUND_CHAT_ACK -> handleChatAck(Types.readVarInt(frame));                    // chat_ack
             case PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND -> handleChatCommand(Types.readString(frame, limits().commandLength()));          // chat_command
@@ -5304,10 +5305,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (st != ConnectionState.CONFIGURATION && st != ConnectionState.PLAY) throw new IllegalStateException("only usable in the configuration and play states: " + st);
     }
 
-    private void requireConfiguration(String what) {
-        if (state != ConnectionState.CONFIGURATION) throw new IllegalStateException(what + " is only usable in the configuration state: " + state);
-    }
-
     private static String checkCookieKey(String key) {
         java.util.Objects.requireNonNull(key, "key");
         if (key.length() > 32767 || !COOKIE_KEY.matcher(key).matches()) throw new IllegalArgumentException("a cookie key must look like namespace:path: " + key);
@@ -5318,18 +5315,18 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         checkCookieKey(key);
         ChannelHandlerContext c = this.ctx;
         if (c == null || !c.channel().isActive()) return java.util.concurrent.CompletableFuture.failedFuture(new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
-        if (state != ConnectionState.CONFIGURATION) return notAllowed("A cookie request can only be used in the configuration stage: " + state);
+        if (state != ConnectionState.CONFIGURATION && state != ConnectionState.PLAY) return notAllowed("A cookie request can only be used in the configuration and play stages: " + state);
         var fresh = new java.util.concurrent.CompletableFuture<byte[]>();
         var prev = pendingCookies.putIfAbsent(key, fresh);
         if (prev != null) return prev;
         if (!eventLoopRun(c, () -> {
-            if (!c.channel().isActive() || state != ConnectionState.CONFIGURATION || finishConfigSent) {
+            if (!c.channel().isActive() || !canSendDuringConfigurationOrPlay()) {
                 pendingCookies.remove(key, fresh);
                 fresh.completeExceptionally(c.channel().isActive() ? new IllegalStateException("cookies cannot be requested in this state: " + state)
                         : new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
                 return;
             }
-            send(c, new CookieRequest(key));
+            send(c, state == ConnectionState.PLAY ? new org.domi.furnace.server.net.protocol.play.PlayCookieRequest(key) : new CookieRequest(key));
         })) {
             pendingCookies.remove(key, fresh);
             fresh.completeExceptionally(new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
@@ -5342,9 +5339,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var pkt = new StoreCookie(key, java.util.Objects.requireNonNull(value, "value").clone());
         ChannelHandlerContext c = this.ctx;
         if (c == null || !c.channel().isActive()) return;
-        requireConfiguration("storing a cookie");
+        requireConfigurationOrPlay();   // Paper CraftPlayer#storeCookie: 구성·플레이 단계만
         eventLoopRun(c, () -> {
-            if (c.channel().isActive() && state == ConnectionState.CONFIGURATION && !finishConfigSent) send(c, pkt);
+            if (c.channel().isActive() && canSendDuringConfigurationOrPlay()) send(c, state == ConnectionState.PLAY ? new org.domi.furnace.server.net.protocol.play.PlayStoreCookie(pkt.key(), pkt.payload()) : pkt);
         });
     }
 

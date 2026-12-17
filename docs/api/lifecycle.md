@@ -61,8 +61,8 @@ API 는 버전 중립이다: 내부 패킷 타입을 드러내지 않고, 단계
 |---|---|---|
 | `sendResourcePack(ResourcePack)` → `Future<ResourcePackStatus>` | 구성·플레이 | 리소스 팩을 내려받게 하고, **끝 상태 응답**(적용 성공·거절·다운로드 실패·잘못된 주소·재적용 실패·버림)이 오면 완료. `ACCEPTED`·`DOWNLOADED` 는 중간 상태라 Future 가 안 끝난다. 필수 팩을 거절하면 서버가 내보낸다(Future 는 `DECLINED`) |
 | `removeResourcePack(id)` / `removeAllResourcePacks()` | 구성·플레이 | 팩을 빼고, 기다리던 Future 는 `DISCARDED` 로 완료 |
-| `requestCookie(key)` → `Future<byte[]>` | 구성 | 클라이언트에 저장된 쿠키 읽기(없으면 `null`). 요청하지 않은 쿠키 응답은 버린다 |
-| `storeCookie(key, value)` | 구성 | 쿠키 저장(키 `namespace:path`, 값 최대 5120바이트) |
+| `requestCookie(key)` → `Future<byte[]>` | 구성·플레이 | 클라이언트에 저장된 쿠키 읽기(없으면 `null`). 요청하지 않은 쿠키 응답은 버린다 |
+| `storeCookie(key, value)` | 구성·플레이 | 쿠키 저장(키 `namespace:path`, 값 최대 5120바이트) |
 | `transfer(host, port)` | 구성·플레이 | 다른 서버로 옮기기 |
 | `quitReason()` | 끊긴 뒤 | 끊긴 이유(아래) |
 
