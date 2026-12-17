@@ -343,6 +343,15 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     public boolean canBreatheUnderwater() { return lv(org.domi.furnace.api.entity.LivingValues::canBreatheUnderwater, false, "LivingEntity#canBreatheUnderwater"); }
 
     @Override
+    public net.kyori.adventure.util.TriState getFrictionState() { return net.kyori.adventure.util.TriState.values()[lv(org.domi.furnace.api.entity.LivingValues::frictionState, 0, "LivingEntity#getFrictionState")]; }
+
+    @Override
+    public void setFrictionState(net.kyori.adventure.util.TriState state) {
+        java.util.Objects.requireNonNull(state, "state may not be null");
+        lvWrite(s -> s.setFrictionState(state.ordinal()), "LivingEntity#setFrictionState");
+    }
+
+    @Override
     public int getShieldBlockingDelay() { return lv(org.domi.furnace.api.entity.LivingValues::shieldBlockingDelay, 5, "LivingEntity#getShieldBlockingDelay"); }
 
     @Override

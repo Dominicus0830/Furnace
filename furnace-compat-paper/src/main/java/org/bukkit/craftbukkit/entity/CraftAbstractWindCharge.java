@@ -5,4 +5,9 @@ package org.bukkit.craftbukkit.entity;
 public abstract class CraftAbstractWindCharge extends org.bukkit.craftbukkit.entity.CraftFireball implements org.bukkit.entity.AbstractWindCharge {
 
     protected CraftAbstractWindCharge(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    @Override
+    public void explode() {
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.ProjectileState.class, org.domi.furnace.api.entity.ProjectileState::windChargeExplode, "AbstractWindCharge#explode");
+    }
 }

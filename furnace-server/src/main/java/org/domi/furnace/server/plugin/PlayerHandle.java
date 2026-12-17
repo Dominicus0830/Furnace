@@ -1646,6 +1646,12 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public boolean canBreatheUnderwater() { return false; }
 
     @Override
+    public int frictionState() { return p.vitals().frictionState(); }
+
+    @Override
+    public void setFrictionState(int state) { p.vitals().setFrictionState(state); }
+
+    @Override
     public int shieldBlockingDelay() { return p.vitals().shieldBlockingDelay(); }
 
     @Override

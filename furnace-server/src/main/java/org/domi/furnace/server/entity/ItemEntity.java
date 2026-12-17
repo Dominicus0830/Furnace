@@ -31,6 +31,9 @@ public final class ItemEntity extends Entity {
     private int health = 5;
     /** Paper 필드: 몹이 주울 수 있는가(Mob.aiStep 이 본다). */
     public boolean canMobPickup = true;
+
+    /** Paper Frictional.frictionState(0 NOT_SET, 1 FALSE, 2 TRUE) — 저장 키 Paper.FrictionState. */
+    public int frictionState;
     private UUID thrower;
     private UUID target;
     public final float bobOffs;
@@ -137,7 +140,8 @@ public final class ItemEntity extends Entity {
         if (!onGround() || vx() * vx() + vz() * vz() > 1.0E-5F || (tickCount + id()) % 4 == 0) {
             move(MOVER_SELF, vx(), vy(), vz());
             float f = 0.98F;
-            if (onGround()) f = frictionBelow() * 0.98F;
+            if (frictionState == 1) f = 1.0F;
+            else if (onGround()) f = frictionBelow() * 0.98F;
             setDeltaMovement(vx() * f, vy() * 0.98, vz() * f);
             if (onGround() && vy() < 0.0) setDeltaMovement(vx(), vy() * -0.5, vz());
         }
@@ -327,6 +331,7 @@ public final class ItemEntity extends Entity {
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
+        if (frictionState != 0) tag.putString("Paper.FrictionState", LivingEntity.FRICTION_NAMES[frictionState]);
         tag.putShort("Health", (short) health);
         tag.putShort("Age", (short) age);
         tag.putShort("PickupDelay", (short) pickupDelay);
@@ -346,6 +351,10 @@ public final class ItemEntity extends Entity {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         health = tag.getShort("Health");
+        if (tag.contains("Paper.FrictionState")) {
+            frictionState = java.util.Arrays.asList(LivingEntity.FRICTION_NAMES).indexOf(tag.getString("Paper.FrictionState"));
+            if (frictionState < 0) frictionState = 0;
+        }
         age = tag.getShort("Age");
         if (tag.contains("PickupDelay")) pickupDelay = tag.getShort("PickupDelay");
         if (tag.tags().get("Owner") instanceof int[] o && o.length == 4) target = ints(o);

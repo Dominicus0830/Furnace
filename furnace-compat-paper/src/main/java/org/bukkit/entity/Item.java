@@ -6,7 +6,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** Paper 1.21.1 Item(떨어진 아이템). */
-public interface Item extends Entity {
+public interface Item extends Entity, io.papermc.paper.entity.Frictional {
 
     @NotNull
     public ItemStack getItemStack();

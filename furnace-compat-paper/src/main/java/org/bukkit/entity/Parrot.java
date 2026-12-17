@@ -31,5 +31,8 @@ public interface Parrot extends Tameable, Sittable {
 
     Variant getVariant();
 
+    /** 주크박스 근처에서 춤추는가. */
+    boolean isDancing();
+
     void setVariant(Variant variant);
 }

@@ -47,6 +47,13 @@ public class CraftItem extends CraftEntity implements Item {
 
     @Override public java.util.UUID getThrower() { return EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::itemThrower, null, "Item#getThrower"); }
 
+    @Override public net.kyori.adventure.util.TriState getFrictionState() { return net.kyori.adventure.util.TriState.values()[EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::itemFrictionState, 0, "Item#getFrictionState")]; }
+
+    @Override public void setFrictionState(net.kyori.adventure.util.TriState state) {
+        java.util.Objects.requireNonNull(state, "state may not be null");
+        EntityStates.write(furnaceHandle(), O, s -> s.setItemFrictionState(state.ordinal()), "Item#setFrictionState");
+    }
+
     @Override public boolean canMobPickup() { return EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::itemCanMobPickup, true, "Item#canMobPickup"); }
 
     @Override public void setCanMobPickup(boolean canMobPickup) { EntityStates.write(furnaceHandle(), O, s -> s.setItemCanMobPickup(canMobPickup), "Item#setCanMobPickup"); }

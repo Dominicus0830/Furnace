@@ -73,6 +73,11 @@ public interface LivingValues extends EntityValues {
     /** 물속에서 숨 쉬는가(#can_breathe_under_water). */
     default boolean canBreatheUnderwater() { throw new UnsupportedOperationException("canBreatheUnderwater"); }
 
+    /** Paper Frictional.frictionState(adventure TriState 순서: 0 NOT_SET, 1 FALSE, 2 TRUE). */
+    default int frictionState() { throw new UnsupportedOperationException("frictionState"); }
+
+    default void setFrictionState(int state) { throw new UnsupportedOperationException("setFrictionState"); }
+
     /** 방패를 든 뒤 막기 시작까지 틱(Paper shieldBlockingDelay, 기본 5). */
     default int shieldBlockingDelay() { throw new UnsupportedOperationException("shieldBlockingDelay"); }
 

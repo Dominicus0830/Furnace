@@ -506,6 +506,10 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public boolean canBreatheUnderwater() { check(); return le.canBreatheUnderwater(); }
 
+        @Override public int frictionState() { check(); return le.frictionState; }
+
+        @Override public void setFrictionState(int state) { if (writable()) le.frictionState = state; }
+
         @Override
         public int shieldBlockingDelay() { check(); return le.shieldBlockingDelay; }
 
@@ -964,6 +968,14 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         }
 
         @Override
+        public void windChargeExplode() {
+            if (!writable()) return;
+            if (!(p instanceof org.domi.furnace.server.entity.AbstractWindCharge w)) throw new IllegalStateException(p.type().name() + " is not a wind charge");
+            w.explodeAt(w.x(), w.y(), w.z());
+            w.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
+        }
+
+        @Override
         public void fireballAssignMovement(double x, double y, double z, double speed) {
             if (!writable()) return;
             var h = hurting();
@@ -1271,6 +1283,10 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public boolean itemCanMobPickup() { check(); return item().canMobPickup; }
 
         @Override public void setItemCanMobPickup(boolean v) { var i = item(); if (writable()) i.canMobPickup = v; }
+
+        @Override public int itemFrictionState() { check(); return item().frictionState; }
+
+        @Override public void setItemFrictionState(int state) { var i = item(); if (writable()) i.frictionState = state; }
 
         @Override public boolean itemUnlimitedLifetime() { check(); return item().age() == -32768; }
 
@@ -2110,6 +2126,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public int rabbitVariant() { check(); var x = asRabbit(); return x.getVariant(); }
 
         @Override public void setRabbitVariant(int v) { if (writable()) asRabbit().setVariant(v); }
+
+        @Override public boolean parrotDancing() { check(); return asParrot().isPartyParrot(); }
 
         @Override public int parrotVariant() { check(); var x = asParrot(); return x.getVariant(); }
 
