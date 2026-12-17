@@ -1245,63 +1245,10 @@ public final class CraftServer implements Server {
         return org.domi.furnace.compat.nms.NmsChunks.bridge().lootTableExists(key.toString()) ? CraftLootTable.ofKey(key) : null;
     }
 
-    /** Paper CraftServer#selectEntities: 보내는 쪽의 자리·권한으로 선택자를 읽어 푼다(뒤에 남는 글이 있으면 오류). */
+    /** Paper CraftServer#selectEntities: 보내는 쪽의 자리로 선택자를 읽어 푼다(뒤에 남는 글이 있으면 오류). 몸통은 CompatSelectors(익명 클래스가 CraftServer$N 번호를 밀지 않게). */
     @Override
     public java.util.List<org.bukkit.entity.Entity> selectEntities(org.bukkit.command.CommandSender sender, String selector) {
-        com.google.common.base.Preconditions.checkArgument(selector != null, "selector cannot be null");
-        com.google.common.base.Preconditions.checkArgument(sender != null, "CommandSender sender cannot be null");
-        final String[] text = {selector};
-        final int[] cursor = {0};
-        org.domi.furnace.api.command.CommandBuilder.ArgReader reader = new org.domi.furnace.api.command.CommandBuilder.ArgReader() {
-            public String input() { return text[0]; }
-            public int cursor() { return cursor[0]; }
-            public void cursor(int c) { cursor[0] = c; }
-        };
-        java.util.List<org.domi.furnace.api.entity.Entity> found;
-        try {
-            var parsed = (org.domi.furnace.api.command.VanillaArg.Selector) f().commands().parseVanilla(
-                    new org.domi.furnace.api.command.CommandBuilder.ArgType.Vanilla(org.domi.furnace.api.command.VanillaArg.ENTITIES, 0), reader);
-            found = parsed.resolve(selectorSource(sender));
-        } catch (org.domi.furnace.api.command.CommandParseException e) {
-            throw new IllegalArgumentException("Could not parse selector: " + selector, e);
-        }
-        com.google.common.base.Preconditions.checkArgument(cursor[0] >= selector.length(), "Spurious trailing data in selector: %s", selector);
-        java.util.List<org.bukkit.entity.Entity> out = new ArrayList<>();
-        for (var e : found) out.add(Compat.entity(e));
-        return out;
-    }
-
-    /** Paper VanillaCommandWrapper#getListener 의 자리: 엔티티는 그 자리·그 엔티티로, 명령 블록은 블록 자리로, 콘솔은 주 월드 기본 스폰으로 푼다. */
-    private org.domi.furnace.api.command.CommandSourceView selectorSource(org.bukkit.command.CommandSender sender) {
-        // Paper 는 EntityArgument.parse(reader, allowSelectors=true, overridePermissions=true) 로 읽는다 — 보내는 쪽의 권한은 보지 않고
-        // (비플레이어 엔티티도 보낼 수 있다) 자리·실행 엔티티만 쓴다. 그래서 권한은 콘솔(모두 허용)로 두고 자리만 보내는 쪽 것을 쓴다.
-        org.domi.furnace.api.command.CommandSender fsender = f().console();
-        org.bukkit.Location l;
-        org.domi.furnace.api.entity.Entity executor = null;
-        if (sender instanceof org.bukkit.craftbukkit.entity.CraftEntity ce) {
-            l = ce.getLocation();
-            executor = ce.furnaceHandle();
-        } else if (sender instanceof org.bukkit.command.BlockCommandSender b) {
-            l = b.getBlock().getLocation().add(0.5, 0, 0.5);
-        } else {
-            org.bukkit.World main = getWorlds().get(0);
-            l = main.getSpawnLocation();
-            l.setX(l.getBlockX());
-            l.setZ(l.getBlockZ());
-        }
-        final org.domi.furnace.api.world.World world = Compat.furnaceWorld(((org.bukkit.craftbukkit.CraftWorld) l.getWorld()).furnaceHandle().dimension());
-        final org.bukkit.Location at = l;
-        final org.domi.furnace.api.entity.Entity ex = executor;
-        return new org.domi.furnace.api.command.CommandSourceView() {
-            public org.domi.furnace.api.command.CommandSender sender() { return fsender; }
-            public org.domi.furnace.api.world.World world() { return world; }
-            public double x() { return at.getX(); }
-            public double y() { return at.getY(); }
-            public double z() { return at.getZ(); }
-            public float yaw() { return at.getYaw(); }
-            public float pitch() { return at.getPitch(); }
-            public org.domi.furnace.api.entity.Entity executor() { return ex; }
-        };
+        return org.domi.furnace.compat.paper.CompatSelectors.select(sender, selector);
     }
 
     private final io.papermc.paper.potion.PaperPotionBrewer potionBrewer = new io.papermc.paper.potion.PaperPotionBrewer();
