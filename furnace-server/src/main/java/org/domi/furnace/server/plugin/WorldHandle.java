@@ -1588,6 +1588,9 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public java.nio.file.Path levelFolder() { return world.levelRoot(); }
+
+    @Override
     public java.nio.file.Path folder() {
         // CraftBukkit getDimensionPath = DimensionType.getStorageFolder(레벨 폴더, 차원 종류): 청크 저장소와 같은 폴더
         // (네더 환경 추가 월드는 <이름>/DIM-1, 엔드 환경은 <이름>/DIM1).

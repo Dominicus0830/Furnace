@@ -2702,6 +2702,26 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public boolean hasCeiling(org.domi.furnace.api.world.World world) { return handle(world).handle().dimensionType().hasCeiling(); }
 
     @Override
+    public DimensionTypeExtras dimensionTypeExtras(org.domi.furnace.api.world.World world) {
+        var t = handle(world).handle().dimensionType();
+        return new DimensionTypeExtras(t.fixedTime(), t.infiniburn(), effectsOf(t.typeKey()), t.piglinSafe(), t.hasRaids(),
+                t.monsterSpawnLightMin(), t.monsterSpawnLightMax(), t.monsterSpawnBlockLightLimit());
+    }
+
+    /** 차원 타입의 하늘 효과 키: 바닐라 내장 타입은 그 JSON 값, 플러그인 타입은 등록한 정의, 모르면 바닐라 코덱 기본값(overworld). */
+    private String effectsOf(String typeKey) {
+        switch (typeKey) {
+            case "minecraft:the_nether": return org.domi.furnace.api.worldgen.DimensionTypeDefinition.EFFECTS_NETHER;
+            case "minecraft:the_end": return org.domi.furnace.api.worldgen.DimensionTypeDefinition.EFFECTS_END;
+            case "minecraft:overworld", "minecraft:overworld_caves": return org.domi.furnace.api.worldgen.DimensionTypeDefinition.EFFECTS_OVERWORLD;
+            default: break;
+        }
+        GameRegistryStore store = host.pluginsImpl().gameRegistries();
+        var custom = store == null ? null : store.dimensionType(typeKey);
+        return custom != null ? custom.definition().effects() : org.domi.furnace.api.worldgen.DimensionTypeDefinition.EFFECTS_OVERWORLD;
+    }
+
+    @Override
     public double[] borderCenterAndSize(org.domi.furnace.api.world.World world) {
         var b = handle(world).handle().border();
         synchronized (b) { return new double[] {b.getCenterX(), b.getCenterZ(), b.getSize()}; }
