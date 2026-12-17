@@ -37,20 +37,21 @@ class BukkitPlayerWorldBorderApiTest {
             server.tick(2);
             assertEquals(sizeBefore + 2, a.received(PacketTypes.Clientbound.SET_BORDER_SIZE).size());
 
-            // 월드 보더가 바뀌어도 가상 보더를 가진 플레이어는 못 받는다
+            // Paper PlayerList 보더 듣는 이는 가상 보더를 보지 않고 그 월드 모두에게 보낸다 — 월드 보더 변경이 화면을 덮는다
             pa.getWorld().getWorldBorder().setSize(1000);
             server.tick(2);
-            assertEquals(sizeBefore + 2, a.received(PacketTypes.Clientbound.SET_BORDER_SIZE).size());
+            assertEquals(sizeBefore + 3, a.received(PacketTypes.Clientbound.SET_BORDER_SIZE).size());
             assertEquals(bBefore + 1, b.received(PacketTypes.Clientbound.SET_BORDER_SIZE).size());
+            assertSame(virtual, pa.getWorldBorder(), "getWorldBorder 는 건 값 그대로");
 
             // 풀면 월드 보더를 다시 보낸다
             pa.setWorldBorder(null);
             server.tick(2);
             assertNull(pa.getWorldBorder());
-            assertEquals(sizeBefore + 3, a.received(PacketTypes.Clientbound.SET_BORDER_SIZE).size());
+            assertEquals(sizeBefore + 4, a.received(PacketTypes.Clientbound.SET_BORDER_SIZE).size());
             virtual.setSize(90);
             server.tick(2);
-            assertEquals(sizeBefore + 3, a.received(PacketTypes.Clientbound.SET_BORDER_SIZE).size(), "듣는 이는 떼였다");
+            assertEquals(sizeBefore + 4, a.received(PacketTypes.Clientbound.SET_BORDER_SIZE).size(), "듣는 이는 떼였다");
         }
     }
 

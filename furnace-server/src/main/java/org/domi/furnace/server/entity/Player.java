@@ -2515,10 +2515,9 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public boolean affectsSpawning() { return affectsSpawning; }
     public void affectsSpawning(boolean v) { this.affectsSpawning = v; }
 
-    /** Paper CraftPlayer.clientWorldBorder: 이 플레이어 화면에만 보이는 가상 보더(서버 판정은 월드 보더 그대로). 없으면 null. */
+    /** Paper CraftPlayer.clientWorldBorder: 이 플레이어 화면에만 보이는 가상 보더(서버 판정은 월드 보더 그대로). 없으면 null. Paper 와 같게 월드 보더 방송·차원 이동 때의 보더 전송은 이 값을 보지 않는다(월드 보더가 그 순간 화면을 덮는다). */
     private volatile org.domi.furnace.server.world.WorldBorder clientBorder;
     private volatile org.domi.furnace.server.world.WorldBorder.Listener clientBorderListener;
-    public org.domi.furnace.server.world.WorldBorder clientBorder() { return clientBorder; }
 
     /**
      * Paper CraftPlayer#setWorldBorder: 이전 가상 보더의 듣는 이를 떼고, border(없으면 현재 월드 보더 [world])의 값 5개
