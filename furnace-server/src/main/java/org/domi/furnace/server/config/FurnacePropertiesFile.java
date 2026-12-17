@@ -108,6 +108,11 @@ public final class FurnacePropertiesFile {
                     "cfg.help.collisions.allow-player-cramming-damage"));
             s.add(new Section(Lang.t("cfg.section.entity-handles"), l));
         }
+        {   // 전리품 상자 다시 채우기 — 키 이름은 Paper paper-world-defaults.yml lootables.* 와 같다
+            List<Option> l = new ArrayList<>();
+            for (String[] k : LootableSettings.KEYS) l.add(optText(LootableSettings.PREFIX + k[0], k[2], Lang.t(k[3])));
+            s.add(new Section(Lang.t("cfg.section.lootables"), l));
+        }
         s.add(new Section(Lang.t("cfg.section.chat-ops"), List.of(
                 opt("chat.strict-order", o.strictChatOrder(), "cfg.help.chat.strict-order"),
                 opt("chat.unsigned-as-system", o.unsignedChatAsSystem(), "cfg.help.chat.unsigned-as-system"),

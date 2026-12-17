@@ -18,6 +18,9 @@ public interface ContainerEntity {
 
     Entity asEntity();
 
+    /** Paper ContainerEntity.lootableData(): 다시 채우기 기록(상자·깔때기 수레, 상자 배). */
+    org.domi.furnace.server.loot.LootableData lootableData();
+
     /** Container.stopOpen(player): 창을 닫았다 — 엔티티의 region 스레드에서 부른다. 상자 배·상자 수레는 container_close(깔때기 수레는 없음). */
     default void stopOpen(Player p) { }
 

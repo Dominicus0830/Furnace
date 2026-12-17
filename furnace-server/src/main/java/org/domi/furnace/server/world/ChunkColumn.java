@@ -721,6 +721,7 @@ public final class ChunkColumn {
         ChestBlockEntity c = ChestBlockEntity.empty((String) id, x, y, z);
         if (nbt.tags().get("LootTable") instanceof String t) {
             c.lootTable = t;
+            c.lootableData().load(nbt);   // Paper tryLoadLootTable
             c.lootSeed = nbt.tags().get("LootTableSeed") instanceof Long l ? l : 0L;
         }
         // 구조물 템플릿(데이터 팩·Paper 서버에서 저장한 것) 상자의 이름·잠금·컴포넌트·영속 데이터도 디스크 읽기와 같이 옮긴다

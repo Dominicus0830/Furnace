@@ -647,25 +647,50 @@ public final class ServerCore {
     /**
      * 바닐라 RandomizableContainer.unpackLootTable — 열지 않은 전리품 상자를 채운다(region 스레드에서).
      * 표 이름을 먼저 지우고, 위치는 상자 중심, 연 플레이어가 this_entity. {@code w} 는 상자가 있는 월드(탐험 지도·바이옴 조건이 그 월드를 본다).
+     * Paper "replenishable lootables": 다시 채울 수 있는 용기는 {@link org.domi.furnace.server.loot.LootableData} 가 채울지·표를 남길지 정한다.
      */
     public void unpackLoot(World w, org.domi.furnace.server.block.entity.ContainerBlockEntity chest, Player opener) {
+        unpackLoot(w, chest, opener, false);
+    }
+
+    /** Paper unpackLootTable(player, forceClearLootTable): 셜커 상자를 플레이어가 부술 때 표를 반드시 지운다(아이템에 기록이 남지 않게). */
+    public void unpackLoot(World w, org.domi.furnace.server.block.entity.ContainerBlockEntity chest, Player opener, boolean forceClear) {
         // 바닐라는 표를 찾지 못해도(LootTable.EMPTY) 표 이름을 지운다 — 데이터 팩이 없을 때도 같다(채우기만 건너뜀)
         if (chest.lootTable == null) return;
         String table = chest.lootTable;
-        chest.lootTable = null;
+        var cfg = org.domi.furnace.server.config.LootableSettings.current();
+        var data = chest.lootableData();
+        java.util.UUID who = opener == null ? null : opener.uuid();
+        var pos = new org.domi.furnace.server.block.Pos(chest.pos().x(), chest.pos().y(), chest.pos().z());
+        if (data != null && !data.shouldReplenish(true, cfg, who, canLoot -> replenishEvent(w, opener, pos, null, canLoot))) {
+            if (forceClear) chest.lootTable = null;
+            return;
+        }
         generatedLoot(opener, table);
+        if (forceClear || data == null || data.shouldClearLootTable(cfg, who, () -> chest.lootSeed = 0L)) chest.lootTable = null;
+        // 씨앗은 지운 뒤에 읽는다(Paper: reset-seed-on-fill 이면 0 = 무작위)
         fillLoot(w, chest.items, table, chest.lootSeed, new double[]{chest.pos().x() + 0.5, chest.pos().y() + 0.5, chest.pos().z() + 0.5}, opener,
-                new org.domi.furnace.server.block.Pos(chest.pos().x(), chest.pos().y(), chest.pos().z()), null);
+                pos, null);
     }
 
     /** 바닐라 ContainerEntity.unpackChestVehicleLootTable — 엔티티 용기의 전리품 표를 푼다(그 엔티티의 region 스레드에서). 위치는 엔티티 위치. */
     public void unpackLoot(World w, org.domi.furnace.server.entity.ContainerEntity entity, Player opener) {
         String table = entity.lootTable();
-        if (table == null) return;   // 데이터 팩이 없어도 표 이름은 지운다(바닐라 EMPTY 표와 같음, 채우기만 건너뜀)
-        entity.setLootTable(null);
+        var cfg = org.domi.furnace.server.config.LootableSettings.current();
+        java.util.UUID who = opener == null ? null : opener.uuid();
+        // Paper: 표가 없으면 shouldReplenish 가 거짓. 데이터 팩이 없어도 표 이름은 지운다(바닐라 EMPTY 표와 같음, 채우기만 건너뜀)
+        if (!entity.lootableData().shouldReplenish(table != null, cfg, who,
+                canLoot -> replenishEvent(w, opener, null, entity.asEntity(), canLoot))) return;
         generatedLoot(opener, table);
+        if (entity.lootableData().shouldClearLootTable(cfg, who, () -> entity.setLootTableSeed(0L))) entity.setLootTable(null);
         var e = entity.asEntity();
         fillLoot(w, entity.chestVehicleItems(), table, entity.lootTableSeed(), new double[]{e.x(), e.y(), e.z()}, opener, null, e);
+    }
+
+    /** Paper LootableInventoryReplenishEvent: 다시 채우기 직전, 털 수 없으면 취소된 채로 시작. 플러그인 호스트가 없으면 그 값 그대로. */
+    private boolean replenishEvent(World w, Player opener, org.domi.furnace.server.block.Pos block, org.domi.furnace.server.entity.Entity entity, boolean canLoot) {
+        if (pluginHost == null || opener == null) return canLoot;
+        return gameEvents().lootableReplenish(w.dimension(), pluginHost.player(opener), block, entity == null ? null : org.domi.furnace.server.plugin.EntityHandle.of(pluginHost, entity), canLoot);
     }
 
     /** 바닐라 unpackLootTable: 플레이어가 열어 전리품이 풀리면 전리품을 만들기 전에 player_generates_container_loot. */
@@ -1741,6 +1766,10 @@ public final class ServerCore {
             return dp == null ? null : dp.loot();
         }
         public void unpackContainerLoot(Object container) { unpackContainerLootIn(world, container); }
+        public void unpackContainerLootForced(Object container) {
+            if (container instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity c) unpackLoot(world, c, null, true);
+            else unpackContainerLootIn(world, container);
+        }
     };
 
     private volatile org.domi.furnace.server.world.Dimensions dimensions;
@@ -1951,6 +1980,10 @@ public final class ServerCore {
 
         @Override public String dimension() { return w.dimension(); }
         @Override public void unpackContainerLoot(Object container) { unpackContainerLootIn(w, container); }
+        @Override public void unpackContainerLootForced(Object container) {
+            if (container instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity c) unpackLoot(w, c, null, true);
+            else unpackContainerLootIn(w, container);
+        }
         @Override public boolean runSignCommand(Player player, int x, int y, int z, boolean front, String command) {
             return signCommand(w, player, x, y, z, front, command);
         }

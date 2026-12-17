@@ -76,10 +76,30 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
                                 .normalizedFor(org.domi.furnace.server.item.ItemTools.itemName(stack)));
                 level.spawnItemEntity(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, stack);
             } else {
-                level.unpackContainerLoot(sb);   // unpackLootTable(player) — 플레이어 문맥은 가정(null)
+                level.unpackContainerLootForced(sb);   // Paper unpackLootTable(player, true) — 플레이어 문맥은 가정(null)
             }
         }
         return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /**
+     * Paper ShulkerBoxBlock.getDrops: 이미 한 번 채운 상자(다시 채우기 기록이 있음)거나 retain-unlooted…=false 면
+     * 드롭을 만드는 동안만 표를 떼어 아이템에 container_loot 가 실리지 않게 하고, 끝나면 표를 되돌린다.
+     */
+    @Override
+    public java.util.List<org.domi.furnace.server.entity.ItemStack> getDrops(int state, BlockLevel level, Pos pos, Object blockEntity, BlockActor entity,
+            org.domi.furnace.server.entity.ItemStack tool, Float explosionRadius) {
+        if (blockEntity instanceof ShulkerBoxBlockEntity sb && (sb.lootableData().lastFill() != -1
+                || !org.domi.furnace.server.config.LootableSettings.current().retainUnlootedShulkerBoxLootTableOnNonPlayerBreak())) {
+            String table = sb.lootTable;
+            sb.lootTable = null;
+            try {
+                return super.getDrops(state, level, pos, blockEntity, entity, tool, explosionRadius);
+            } finally {
+                sb.lootTable = table;
+            }
+        }
+        return super.getDrops(state, level, pos, blockEntity, entity, tool, explosionRadius);
     }
 
     @Override

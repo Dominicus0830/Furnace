@@ -14,6 +14,8 @@ public class ChestBoat extends Boat implements ContainerEntity {
     /** 열지 않은 전리품 표와 씨앗. */
     private String lootTable;
     private long lootTableSeed;
+    /** Paper lootableData: 다시 채우기 기록(Paper.LootableData). */
+    private final org.domi.furnace.server.loot.LootableData lootableData = new org.domi.furnace.server.loot.LootableData();
 
     public ChestBoat(ChunkLevel level, int id) {
         super(EntityType.CHEST_BOAT, level, id);
@@ -27,6 +29,8 @@ public class ChestBoat extends Boat implements ContainerEntity {
     @Override public ItemStack[] chestVehicleItems() { return items; }
 
     @Override public String lootTable() { return lootTable; }
+
+    @Override public org.domi.furnace.server.loot.LootableData lootableData() { return lootableData; }
 
     @Override public void setLootTable(String t) { lootTable = t; }
 
@@ -102,11 +106,12 @@ public class ChestBoat extends Boat implements ContainerEntity {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        if (lootTable != null) {   // addChestVehicleSaveData: 표가 있으면 아이템 대신
+        if (lootTable != null) {   // addChestVehicleSaveData
             tag.putString("LootTable", lootTable);
+            lootableData.save(tag);   // Paper.LootableData
             if (lootTableSeed != 0L) tag.putLong("LootTableSeed", lootTableSeed);
-            return;
         }
+        // Paper: 표가 남아 있을 수 있어 아이템도 늘 쓴다
         NbtList list = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
         for (int i = 0; i < SIZE; i++) {
             if (items[i].isEmpty()) continue;
@@ -121,12 +126,13 @@ public class ChestBoat extends Boat implements ContainerEntity {
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         java.util.Arrays.fill(items, ItemStack.EMPTY);
+        lootTable = null;
         if (tag.tags().get("LootTable") instanceof String t) {   // readChestVehicleSaveData
             lootTable = t;
+            lootableData.load(tag);   // Paper.LootableData
             lootTableSeed = tag.tags().get("LootTableSeed") instanceof Long seed ? seed : 0L;
-            return;
         }
-        lootTable = null;
+        // Paper: 표가 있어도 아이템을 읽는다
         NbtList list = tag.getList("Items");
         if (list == null) return;
         for (Object o : list.items()) {

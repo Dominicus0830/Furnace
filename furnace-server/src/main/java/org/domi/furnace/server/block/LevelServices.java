@@ -235,6 +235,9 @@ public interface LevelServices {
     /** RandomizableContainer.unpackLootTable(null): 열지 않은 전리품 상자를 채운다(부술 때). 데이터 팩이 없으면 아무것도. */
     default void unpackContainerLoot(Object container) {}
 
+    /** Paper unpackLootTable(player, true) — {@link BlockLevel#unpackContainerLootForced}. */
+    default void unpackContainerLootForced(Object container) { unpackContainerLoot(container); }
+
     /** 서버 레시피 매니저(RecipeManager, 없으면 null) — 화로 굽기 등. */
     default Object recipes() { return null; }
 
@@ -381,6 +384,7 @@ public interface LevelServices {
         public boolean flightAllowed() { return d.flightAllowed(); }
         public boolean tickRunsNormally() { return d.tickRunsNormally(); }
         public void unpackContainerLoot(Object container) { d.unpackContainerLoot(container); }
+        public void unpackContainerLootForced(Object container) { d.unpackContainerLootForced(container); }
         public Object recipes() { return d.recipes(); }
         public org.domi.furnace.server.loot.LootData loot() { return d.loot(); }
         public boolean biomeIs(int x, int y, int z, String tag) { return d.biomeIs(x, y, z, tag); }

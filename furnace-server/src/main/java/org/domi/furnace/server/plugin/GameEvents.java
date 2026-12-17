@@ -521,6 +521,14 @@ public interface GameEvents {
             org.domi.furnace.api.entity.Entity containerEntity, Object holderToken, double[] origin, float luck,
             java.util.List<org.domi.furnace.server.loot.LootStack> loot, boolean plugin) { return loot; }
 
+    /**
+     * 전리품 용기를 다시 채우기 직전(Paper LootableInventoryReplenishEvent, lootables.auto-replenish 일 때만): 연 플레이어와
+     * 용기(블록이면 {@code containerBlock}, 엔티티면 {@code containerEntity}). 이벤트는 "털 수 없음"이면 취소된 채로 시작한다.
+     * 채우면 참. 처리기가 없으면 {@code canPlayerLoot} 그대로.
+     */
+    default boolean lootableReplenish(String dimension, org.domi.furnace.api.entity.Player player, Pos containerBlock,
+            org.domi.furnace.api.entity.Entity containerEntity, boolean canPlayerLoot) { return canPlayerLoot; }
+
     /** 월드 경계 중심을 바꾸기 직전(Paper WorldBorderCenterChangeEvent): 쓸 새 중심 {x, z}, 취소면 null. */
     default double[] borderCenterChange(String dimension, double oldX, double oldZ, double newX, double newZ) { return new double[] {newX, newZ}; }
 

@@ -24,6 +24,8 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     /** 아직 열지 않은 전리품 상자의 표(바닐라 RandomizableContainer LootTable) — 열면 채우고 null 로. */
     public String lootTable;
     public long lootSeed;
+    /** Paper lootableData(RandomizableContainerBlockEntity 만, {@link #lootableData()}): 다시 채우기 기록. */
+    private final org.domi.furnace.server.loot.LootableData lootableData = new org.domi.furnace.server.loot.LootableData();
     /** 사용자 지정 이름(JSON 문자열 그대로 — 모루로 지은 이름). */
     public String customName;
     /** 잠금(1.21.1 LockCode: 열쇠 이름 문자열) — 그대로 보존. */
@@ -88,8 +90,9 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
         lootSeed = 0L;
         if (tag.tags().get("LootTable") instanceof String t) {   // 열지 않은 전리품 상자는 아이템 대신 표를 든다
             lootTable = t;
+            if (randomizable()) lootableData.load(tag);   // Paper tryLoadLootTable: 다시 채우기 기록
             lootSeed = tag.tags().get("LootTableSeed") instanceof Long seed ? seed : 0L;
-            return;
+            if (!randomizable()) return;   // Paper: 다시 채울 수 있는 용기는 표가 있어도 아이템을 읽는다(표가 남아 있을 수 있음)
         }
         if (!tag.contains("Items") || !ItemContext.installed()) return;
         for (Object o : tag.getList("Items").items()) {
@@ -140,8 +143,9 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
         if (lock != null) tag.putString("Lock", lock);
         if (lootTable != null) {   // 바닐라 trySaveLootTable: 표가 있으면 아이템은 쓰지 않는다
             tag.putString("LootTable", lootTable);
+            if (randomizable()) lootableData.save(tag);
             if (lootSeed != 0L) tag.putLong("LootTableSeed", lootSeed);
-            return;
+            if (!randomizable()) return;   // Paper: 다시 채울 수 있는 용기는 아이템도 쓴다
         }
         NbtList list = new NbtList(NbtIo.TAG_COMPOUND);
         for (int i = 0; i < items.length && ItemContext.installed(); i++) {   // 아이템 레지스트리가 없으면(서버 밖 도구·시험) 이름을 알 수 없다
@@ -164,6 +168,9 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
 
     /** RandomizableContainerBlockEntity 인가(container_loot 를 주고받는다). 상자·통·발사기·공급기·깔때기·셜커·제작기. */
     protected boolean randomizable() { return false; }
+
+    /** Paper RandomizableContainer.lootableData(): 다시 채울 수 있는 용기만, 아니면 null(장식 항아리 등). */
+    public final org.domi.furnace.server.loot.LootableData lootableData() { return randomizable() ? lootableData : null; }
 
     @Override
     protected void applyImplicitComponents(ComponentInput in) {

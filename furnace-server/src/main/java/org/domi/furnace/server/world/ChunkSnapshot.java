@@ -151,6 +151,7 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
             if (ce.lootTable != null) {
                 if (tag == null) tag = new NbtCompound();
                 tag.putString("LootTable", ce.lootTable);
+                ce.lootableData().save(tag);   // Paper.LootableData(다시 채우기 기록)
                 if (ce.lootSeed != 0L) tag.putLong("LootTableSeed", ce.lootSeed);
             }
             if (ce.customName != null || ce.lock != null || !ce.components().isEmpty()) {   // 이름·잠금·남은 컴포넌트

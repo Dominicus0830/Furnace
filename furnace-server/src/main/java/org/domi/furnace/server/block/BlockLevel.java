@@ -482,6 +482,9 @@ public interface BlockLevel {
     /** 열지 않은 전리품 상자를 먼저 채운다(RandomizableContainer.getItem 의 unpackLootTable(null)). */
     default void unpackContainerLoot(Object container) {}
 
+    /** Paper unpackLootTable(player, true): 표를 반드시 지우며 푼다(플레이어가 셜커 상자를 부술 때 — 아이템에 다시 채우기 기록이 남지 않게). */
+    default void unpackContainerLootForced(Object container) { unpackContainerLoot(container); }
+
     /** 서버 레시피 매니저(org.domi.furnace.server.recipe.RecipeManager, 없으면 null). */
     default Object recipes() { return null; }
 

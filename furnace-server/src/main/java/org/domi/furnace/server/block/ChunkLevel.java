@@ -1635,6 +1635,9 @@ public abstract class ChunkLevel implements BlockLevel {
     public void unpackContainerLoot(Object container) { services().unpackContainerLoot(container); }
 
     @Override
+    public void unpackContainerLootForced(Object container) { services().unpackContainerLootForced(container); }
+
+    @Override
     public Object recipes() { return services().recipes(); }
 
     /**

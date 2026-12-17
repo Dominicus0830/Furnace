@@ -240,6 +240,7 @@ public final class FurnaceMain {
         org.domi.furnace.server.config.LightSettings.install(org.domi.furnace.server.config.LightSettings.load(furnaceProps, log::warn));
         org.domi.furnace.server.config.EntityActivationSettings.install(org.domi.furnace.server.config.EntityActivationSettings.load(furnaceProps, log::info));   // "바닐라와 다르다" 알림 — 경고가 아니라 한 줄 안내
         org.domi.furnace.server.config.EntityHandleSettings.install(org.domi.furnace.server.config.EntityHandleSettings.load(furnaceProps, log::info));   // T-122 — 위와 같은 안내
+        org.domi.furnace.server.config.LootableSettings.install(org.domi.furnace.server.config.LootableSettings.load(furnaceProps, log::info));   // Paper lootables.* — 켜면 한 줄 안내
         org.domi.furnace.server.world.SharedScheduler regionPool = regionPoolSettings.shared()
                 ? org.domi.furnace.server.world.SharedScheduler.startShared(config.regionThreads(), "furnace-region-",
                         regionPoolSettings.dimCap(), regionPoolSettings.starveTicks()) : null;
