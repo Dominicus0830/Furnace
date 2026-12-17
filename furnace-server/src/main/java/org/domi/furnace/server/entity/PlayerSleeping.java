@@ -43,7 +43,10 @@ public final class PlayerSleeping {
      * ServerPlayer.startSleepInBed(pos) — pos 는 침대 머리 칸. 성공이면 null. 침대 범위·막힘 검사를 통과하면 (낮이어도) 스폰 지점을
      * 이 침대로 정한다(메시지 포함). 낮이면 no_sleep, 크리에이티브가 아니고 침대 둘레 ±8·±5·±8 에 잠을 막는 괴물이 있으면 not_safe.
      */
-    public static Problem startSleepInBed(Player p, ChunkLevel level, Pos pos) {
+    public static Problem startSleepInBed(Player p, ChunkLevel level, Pos pos) { return startSleepInBed(p, level, pos, false); }
+
+    /** force(Paper ServerPlayer.startSleepInBed(pos, force)): 침대 판정에서 나온 문제를 무시하고(이벤트는 문제 없음으로) 잠든다. 이미 자거나 죽었으면 force 여도 못 한다. */
+    public static Problem startSleepInBed(Player p, ChunkLevel level, Pos pos, boolean force) {
         int facing = Dir.byName(B.prop("facing").valueName(level.getBlockState(pos)));
         if (p.isSleeping() || !p.isAlive()) return Problem.OTHER_PROBLEM;   // Paper: 플러그인이 바꿀 수 없는 결과라 이벤트 없이 바로 돌아간다
         Problem problem = null;   // Paper getBedResult
@@ -59,6 +62,7 @@ public final class PlayerSleeping {
                 if (!level.getEntitiesOfClass(Monster.class, box, m -> m.isPreventingPlayerRest(p)).isEmpty()) problem = Problem.NOT_SAFE;
             }
         }
+        if (force) problem = null;   // Paper: 판정이 OTHER_PROBLEM 이 아니면 force 가 결과를 문제 없음으로 바꾼 뒤 이벤트를 부른다
         // 플러그인 PlayerBedEnterEvent(CraftEventFactory.callPlayerBedEnterEvent): 결과가 문제여도 불린다. ALLOW 면 문제를 무시하고 잠들고, DENY 면 OTHER_PROBLEM(메시지 없음).
         int use = level.gameEvents().playerBedEnter(p, level.dimension(), pos.x(), pos.y(), pos.z(), level.getBlockState(pos), bedResult(problem));
         if (use == org.domi.furnace.server.plugin.GameEvents.BED_DENY) return Problem.OTHER_PROBLEM;

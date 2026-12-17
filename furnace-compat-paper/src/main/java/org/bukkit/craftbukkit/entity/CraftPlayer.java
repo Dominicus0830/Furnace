@@ -532,6 +532,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void setFoodLevel(int value) { handle.setFoodLevel(value); }
 
+    @Override public boolean isSleepingIgnored() { return handle.sleepingIgnored(); }
+    @Override public void setSleepingIgnored(boolean isSleeping) { handle.setSleepingIgnored(isSleeping); }
+
     @Override public double getHealthScale() { return handle.healthScale(); }
     @Override public boolean isHealthScaled() { return handle.isHealthScaled(); }
 
