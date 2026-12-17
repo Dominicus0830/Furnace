@@ -42,6 +42,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud c) return new Cloud(host, c);
         if (e instanceof org.domi.furnace.server.entity.EvokerFangs f) return new Fangs(host, f);
         if (e instanceof org.domi.furnace.server.entity.LightningBolt b) return new Bolt(host, b);
+        if (e instanceof org.domi.furnace.server.entity.EndCrystal || e instanceof org.domi.furnace.server.entity.EyeOfEnder) return new Obj(host, e);
         if (e instanceof org.domi.furnace.server.entity.Boat || e instanceof org.domi.furnace.server.entity.AbstractMinecart) return new Vehicle(host, e);
         return new EntityStateImpl(host, e);
     }
@@ -1025,7 +1026,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     /** 점화된 TNT: Paper yield·isIncendiary. */
-    static final class Tnt extends EntityStateImpl implements org.domi.furnace.api.entity.ExplosiveState {
+    static final class Tnt extends EntityStateImpl implements org.domi.furnace.api.entity.ExplosiveState, org.domi.furnace.api.entity.ObjectState {
 
         private final org.domi.furnace.server.entity.PrimedTnt t;
 
@@ -1041,6 +1042,90 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public boolean incendiary() { check(); return t.isIncendiary; }
 
         @Override public void setIncendiary(boolean incendiary) { if (writable()) t.isIncendiary = incendiary; }
+
+        @Override public int tntFuse() { check(); return t.getFuse(); }
+
+        @Override public void setTntFuse(int ticks) { if (writable()) t.setFuse(ticks); }
+
+        @Override
+        public UUID tntSource() {
+            check();
+            var o = t.getOwner();
+            return o instanceof org.domi.furnace.server.entity.LivingEntity le ? le.uuid() : null;
+        }
+
+        @Override
+        public void setTntSource(UUID source) {
+            if (!writable()) return;
+            Object o = source == null ? null : t.level().getTargetableByUuid(source);
+            t.setOwner(o instanceof org.domi.furnace.server.entity.LivingEntity le ? le : null);
+        }
+
+        @Override public org.domi.furnace.api.world.BlockData tntBlock() { check(); return ApiConvert.block(t.getBlockState(), host.core().world().blockRegistry()); }
+
+        @Override public void setTntBlock(org.domi.furnace.api.world.BlockData data) { if (writable()) t.setBlockState(ApiConvert.stateId(data, host.core().world().blockRegistry())); }
+    }
+
+    /** 엔드 수정. */
+    static final class Obj extends EntityStateImpl implements org.domi.furnace.api.entity.ObjectState {
+
+        Obj(PluginHost host, Entity e) { super(host, e); }
+
+        private org.domi.furnace.server.entity.EndCrystal crystal() {
+            if (e instanceof org.domi.furnace.server.entity.EndCrystal c) return c;
+            throw new UnsupportedOperationException("not an end crystal");
+        }
+
+        private org.domi.furnace.server.entity.EyeOfEnder eye() {
+            if (e instanceof org.domi.furnace.server.entity.EyeOfEnder x) return x;
+            throw new UnsupportedOperationException("not an eye of ender");
+        }
+
+        @Override public int eyeDespawnTimer() { check(); return eye().life(); }
+
+        @Override public void setEyeDespawnTimer(int ticks) { var x = eye(); if (writable()) x.setLife(ticks); }
+
+        @Override public boolean eyeDropItem() { check(); return eye().surviveAfterDeath(); }
+
+        @Override public void setEyeDropItem(boolean drop) { var x = eye(); if (writable()) x.setSurviveAfterDeath(drop); }
+
+        @Override public org.domi.furnace.api.item.ItemStack eyeItem() { check(); return ApiConvert.item(eye().getItem(), host.core().world().itemRegistry()); }
+
+        @Override
+        public void setEyeItem(org.domi.furnace.api.item.ItemStack stack) {
+            var x = eye();
+            if (writable()) x.setItem(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()));
+        }
+
+        @Override
+        public double[] eyeTarget() {
+            check();
+            var x = eye();
+            return new double[] {x.targetX(), x.targetY(), x.targetZ()};
+        }
+
+        @Override
+        public void eyeSignalTo(org.domi.furnace.api.world.BlockPos pos, boolean resetLife) {
+            var x = eye();
+            if (writable()) x.signalTo(new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z()), resetLife);
+        }
+
+        @Override public boolean crystalShowBottom() { check(); return crystal().showsBottom(); }
+
+        @Override public void setCrystalShowBottom(boolean v) { var c = crystal(); if (writable()) c.setShowBottom(v); }
+
+        @Override
+        public org.domi.furnace.api.world.BlockPos crystalBeamTarget() {
+            check();
+            var p = crystal().getBeamTarget();
+            return p == null ? null : new org.domi.furnace.api.world.BlockPos(p.x(), p.y(), p.z());
+        }
+
+        @Override
+        public void setCrystalBeamTarget(org.domi.furnace.api.world.BlockPos pos) {
+            var c = crystal();
+            if (writable()) c.setBeamTarget(pos == null ? null : new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z()));
+        }
     }
 
     /** 경험치 구슬. */

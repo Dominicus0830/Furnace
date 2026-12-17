@@ -1,6 +1,22 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 TNTPrimed 의 형(종류 가르기용). 메서드는 아직 없다. */
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+/** Paper 1.21.1 TNTPrimed. */
 public interface TNTPrimed extends Explosive {
+
+    public void setFuseTicks(int fuseTicks);
+
+    public int getFuseTicks();
+
+    @Nullable
+    public Entity getSource();
+
+    public void setSource(@Nullable Entity source);
+
+    void setBlockData(@NotNull org.bukkit.block.data.BlockData data);
+
+    @NotNull
+    org.bukkit.block.data.BlockData getBlockData();
 }

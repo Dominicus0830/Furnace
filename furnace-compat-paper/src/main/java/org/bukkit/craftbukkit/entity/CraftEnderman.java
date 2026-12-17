@@ -41,4 +41,15 @@ public class CraftEnderman extends org.bukkit.craftbukkit.entity.CraftMonster im
         java.util.UUID id = entity.getUniqueId();
         return EntityStates.read(furnaceHandle(), M, s -> s.endermanTeleportTowards(id), false, "Enderman#teleportTowards");
     }
+
+    @Override
+    public org.bukkit.material.MaterialData getCarriedMaterial() {
+        org.bukkit.block.data.BlockData d = getCarriedBlock();
+        return new org.bukkit.material.MaterialData(d == null ? org.bukkit.Material.AIR : d.getMaterial());
+    }
+
+    @Override
+    public void setCarriedMaterial(org.bukkit.material.MaterialData data) {
+        setCarriedBlock(data.getItemType().createBlockData());
+    }
 }

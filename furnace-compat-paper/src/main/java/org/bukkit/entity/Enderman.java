@@ -20,4 +20,11 @@ public interface Enderman extends Monster {
     boolean hasBeenStaredAt();
 
     void setHasBeenStaredAt(boolean hasBeenStaredAt);
+
+    @Deprecated
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.material.MaterialData getCarriedMaterial();
+
+    @Deprecated
+    void setCarriedMaterial(@org.jetbrains.annotations.NotNull org.bukkit.material.MaterialData data);
 }
