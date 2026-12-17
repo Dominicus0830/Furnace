@@ -1,11 +1,9 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
 import java.util.List;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.jetbrains.annotations.NotNull;
-/** Paper 1.21.1 MushroomCow 의 형(종류 가르기용). 메서드는 아직 없다. */
 public interface MushroomCow extends Cow {
 
     /**
@@ -77,4 +75,8 @@ public interface MushroomCow extends Cow {
     default void setStewEffect(@org.jetbrains.annotations.Nullable org.bukkit.potion.PotionEffectType type) {
         throw new UnsupportedOperationException("Mushroom cows can now hold multiple effects. Use #setStewEffects");
     }
+
+    @NotNull Variant getVariant();
+
+    void setVariant(@NotNull Variant variant);
 }

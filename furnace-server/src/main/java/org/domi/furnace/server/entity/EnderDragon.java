@@ -43,6 +43,8 @@ public class EnderDragon extends Mob implements Enemy {
     public EndCrystal nearestCrystal;
     private EndDragonFight dragonFight;
     private Pos fightOrigin = new Pos(0, 0, 0);
+    /** Paper EnderDragon.podium: API 로 정한 연단 위치(없으면 싸움 원점). */
+    private Pos podium;
     private final PhaseManager phaseManager;
     private float sittingDamageReceived;
     private final Node[] nodes = new Node[24];
@@ -85,6 +87,11 @@ public class EnderDragon extends Mob implements Enemy {
     public void setDragonFight(EndDragonFight f) { dragonFight = f; }
 
     public Pos getFightOrigin() { return fightOrigin; }
+
+    /** Paper getPodium(): podium 이 없으면 EndPodiumFeature.getLocation(싸움 원점)(= 원점). */
+    public Pos getPodium() { return podium == null ? fightOrigin : podium; }
+
+    public void setPodium(Pos p) { podium = p; }
 
     public void setFightOrigin(Pos p) { fightOrigin = p; }
 
