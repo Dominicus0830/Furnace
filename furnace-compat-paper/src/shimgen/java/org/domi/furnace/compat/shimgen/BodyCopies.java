@@ -880,7 +880,7 @@ final class BodyCopies {
         return -1;
     }
 
-    private record JarIndex(Map<String, Set<String>> fieldUsers, Map<String, Set<String>> callers, Set<String> staticPuts) {}
+    private record JarIndex(Map<String, Set<String>> fieldUsers, Map<String, Set<String>> callers, Set<String> staticPuts, Set<String> clinitPuts, Map<String, Set<String>> writers) {}
 
     /** Paper 어디서도(초기화 포함) 넣지 않고 상수 값도 없는 정적 필드 — Paper 의 값은 늘 JVM 기본값(0·false·null)이라 껍데기 필드와 같다. */
     private boolean neverWritten(String owner, String name, String desc) {
@@ -890,13 +890,34 @@ final class BodyCopies {
         for (var f : pc.fields) if (f.name.equals(name) && f.desc.equals(desc)) return f.value == null && (f.access & Opcodes.ACC_STATIC) != 0;
         return false;
     }
+    /**
+     * 초기화(<clinit>)가 값을 넣지 않고 상수 값도 없는 정적 필드(메서드가 나중에 바꾸는 상태) — Paper 의 처음 값은 JVM 기본값이라 껍데기 필드와 같다.
+     * 바꾸는 메서드가 모두 Paper 안의 다른 메서드에게 불려야 한다(StrongholdPieces.resetPieces 처럼 Paper 코드가 스스로 상태를 세우는 것) —
+     * 부르는 쪽이 Paper 밖(서버 기동·클라이언트)인 상태(GrassColor.pixels)는 껍데기에서 영영 안 세워져 말없이 틀린 값을 읽으므로 안 된다. 순수 껍데기 클래스만.
+     */
+    private boolean defaultInitialized(String owner, String name, String desc, Model m) {
+        if (!m.generated || m.hand || jarIndex().clinitPuts.contains(owner + "." + name + ":" + desc)) return false;
+        ClassNode pc = paperNode(owner);
+        if (pc == null) return false;
+        Set<String> writers = jarIndex().writers.get(owner + "." + name + ":" + desc);
+        if (writers == null || writers.isEmpty()) return false;
+        for (String w : writers) {
+            Set<String> callers = jarIndex().callers.get(w);
+            if (callers == null || callers.stream().allMatch(w::equals)) return false;
+        }
+        for (var f : pc.fields)
+            if (f.name.equals(name) && f.desc.equals(desc))
+                return f.value == null && (f.access & (Opcodes.ACC_STATIC | Opcodes.ACC_FINAL)) == Opcodes.ACC_STATIC;
+        return false;
+    }
     private JarIndex jarIndex;
 
     /** Paper jar 전체: 필드 "클래스.이름:서술자" → 닿는 클래스, 메서드 "클래스#이름서술자" → 부르는(또는 핸들로 가리키는) "클래스#이름서술자". */
     private JarIndex jarIndex() {
         if (jarIndex != null) return jarIndex;
         Map<String, Set<String>> fu = new HashMap<>(), ca = new HashMap<>();
-        Set<String> sp = new HashSet<>();
+        Set<String> sp = new HashSet<>(), cp = new HashSet<>();
+        Map<String, Set<String>> wr = new HashMap<>();   // 정적 필드 → <clinit> 밖에서 넣는 메서드("클래스#이름서술자")
         var en = paper.entries();
         while (en.hasMoreElements()) {
             ZipEntry e = en.nextElement();
@@ -917,7 +938,11 @@ final class BodyCopies {
                             @Override
                             public void visitFieldInsn(int opcode, String owner, String name, String desc) {
                                 fu.computeIfAbsent(owner + "." + name + ":" + desc, x -> new HashSet<>()).add(cls);
-                                if (opcode == Opcodes.PUTSTATIC) sp.add(owner + "." + name + ":" + desc);
+                                if (opcode == Opcodes.PUTSTATIC) {
+                                    sp.add(owner + "." + name + ":" + desc);
+                                    if (mName.equals("<clinit>")) cp.add(owner + "." + name + ":" + desc);
+                                    else wr.computeIfAbsent(owner + "." + name + ":" + desc, x -> new HashSet<>()).add(site);
+                                }
                             }
 
                             @Override
@@ -938,7 +963,10 @@ final class BodyCopies {
                             private void handle(Object a) {
                                 if (!(a instanceof org.objectweb.asm.Handle h)) return;
                                 if (h.getTag() <= Opcodes.H_PUTSTATIC) fu.computeIfAbsent(h.getOwner() + "." + h.getName() + ":" + h.getDesc(), x -> new HashSet<>()).add(cls);
-                                if (h.getTag() == Opcodes.H_PUTSTATIC) sp.add(h.getOwner() + "." + h.getName() + ":" + h.getDesc());
+                                if (h.getTag() == Opcodes.H_PUTSTATIC) {
+                                    sp.add(h.getOwner() + "." + h.getName() + ":" + h.getDesc());
+                                    cp.add(h.getOwner() + "." + h.getName() + ":" + h.getDesc());   // 핸들로 넣는 곳은 어디서든 초기 값을 장담 못 한다
+                                }
                                 else ca.computeIfAbsent(h.getOwner() + "#" + h.getName() + h.getDesc(), x -> new HashSet<>()).add(site);
                             }
                         };
@@ -948,7 +976,7 @@ final class BodyCopies {
                 throw new java.io.UncheckedIOException(x);
             }
         }
-        return jarIndex = new JarIndex(fu, ca, sp);
+        return jarIndex = new JarIndex(fu, ca, sp, cp, wr);
     }
 
     /** 담긴 것이 바뀌는 형식(모음·동시성·원자 카운터·ThreadLocal·StringBuilder). */
@@ -1574,7 +1602,7 @@ final class BodyCopies {
             else if (m.shellFields.contains(name + ":" + desc) && !bootstrapTrigger(self)) {
                 Key s = fieldSlice.get(f.owner + "." + name + ":" + desc);
                 if (s == null || !(alive.contains(s) || deps.containsKey(s))) {
-                    if (!neverWritten(f.owner, name, desc)) d.dead("static field without a value", f.owner + "." + name + ":" + desc);
+                    if (!neverWritten(f.owner, name, desc) && !defaultInitialized(f.owner, name, desc, m)) d.dead("static field without a value", f.owner + "." + name + ":" + desc);
                 }
                 else if (!s.equals(self)) d.needs.add(s);
             }

@@ -343,6 +343,9 @@ class BodyCopiesStaticsTest {
                 "M\t9\t" + G + "\tcount\t()I\t-",
                 "F\t9\t" + G + "\tZ\tI\t-",
                 "M\t9\t" + G + "\treadZ\t()I\t-",
+                "F\t9\t" + G + "\tW\tI\t-",
+                "M\t9\t" + G + "\tbump\t()I\t-",
+                "M\t9\t" + G + "\tagain\t()I\t-",
                 "");
         Path compat = tmp.resolve("compat-g");
         Files.createDirectories(compat);
@@ -392,9 +395,29 @@ class BodyCopiesStaticsTest {
         mv.visitInsn(Opcodes.IRETURN);
         mv.visitMaxs(0, 0);
         mv.visitEnd();
+        // W: 초기화는 넣지 않고 메서드(bump)만 바꾸는 정적 상태(StrongholdPieces.totalWeight 꼴) — 처음 값은 늘 0 이라 껍데기 기본값과 같아 bump 도 옮긴다
+        cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "W", "I", null, null).visitEnd();
+        mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "bump", "()I", null, null);
+        mv.visitCode();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, G, "W", "I");
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IADD);
+        mv.visitFieldInsn(Opcodes.PUTSTATIC, G, "W", "I");
+        mv.visitFieldInsn(Opcodes.GETSTATIC, G, "W", "I");
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        // again: Paper 안의 다른 메서드가 bump 를 부른다 — 바꾸는 쪽이 Paper 코드라 껍데기에서도 같은 차례로 세워진다
+        mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "again", "()I", null, null);
+        mv.visitCode();
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, G, "bump", "()I", false);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
         cw.visitEnd();
         BodyCopies c = BodyCopies.apply(g, out, jar("paper-g.jar", Map.of(G, cw.toByteArray())));
         assertTrue(c.index().contains(G + "#readZ()I"), c.index());
+        assertTrue(c.index().contains(G + "#bump()I"), c.index());
         assertEquals(1, c.mutableGroups, c.index());
         assertEquals(3, c.copiedStatics, c.index());
         Path dir = tmp.resolve("shells-g");
@@ -409,6 +432,8 @@ class BodyCopiesStaticsTest {
             assertEquals("b", gc.getField("Y").get(null));
             assertEquals(2, gc.getMethod("count").invoke(null));
             assertEquals(0, gc.getMethod("readZ").invoke(null));
+            assertEquals(1, gc.getMethod("again").invoke(null));
+            assertEquals(2, gc.getMethod("bump").invoke(null));
         }
     }
 

@@ -80,6 +80,11 @@ F	net/minecraft/core/AxisCycle	NONE	Lnet/minecraft/core/AxisCycle;	16409	-
 C	net/minecraft/core/HolderGetter	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup	1537	java/lang/Object	net/minecraft/core/HolderGetter	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/core/HolderGetter<TT;>;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup$Provider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+C	net/minecraft/core/RegistrationInfo	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/core/RegistrationInfo
+R	net/minecraft/core/RegistrationInfo	knownPackInfo	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/server/packs/repository/KnownPack;>;
+R	net/minecraft/core/RegistrationInfo	lifecycle	Lcom/mojang/serialization/Lifecycle;	-
+F	net/minecraft/core/RegistrationInfo	BUILT_IN	Lnet/minecraft/core/RegistrationInfo;	25	-
 C	net/minecraft/core/RegistrySynchronization	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/core/RegistrySynchronization
 C	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry	65585	java/lang/Record	-	-	25	paper-server-1.21.1
@@ -3494,12 +3499,11 @@ C	net/minecraft/world/level/levelgen/feature/CoralFeature	1057	net/minecraft/wor
 C	net/minecraft/world/level/levelgen/feature/CoralMushroomFeature	33	net/minecraft/world/level/levelgen/feature/CoralFeature	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/CoralTreeFeature	33	net/minecraft/world/level/levelgen/feature/CoralFeature	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/Feature	1057	java/lang/Object	-	<FC::Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;>Ljava/lang/Object;	-	paper-server-1.21.1
-C	net/minecraft/world/level/levelgen/feature/TreeFeature	33	net/minecraft/world/level/levelgen/feature/Feature	-	Lnet/minecraft/world/level/levelgen/feature/Feature<Lnet/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration;>;	-	paper-server-1.21.1
+C	net/minecraft/world/level/levelgen/feature/TreeFeature	33	net/minecraft/world/level/levelgen/feature/Feature	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	INSTANCE	Lnet/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration;	25	-
 M	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	<init>	()V	1	-
-C	net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/structure/BoundingBox	33	java/lang/Object	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	(IIIIII)V	1	-
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	(Lnet/minecraft/core/BlockPos;)V	1	-
