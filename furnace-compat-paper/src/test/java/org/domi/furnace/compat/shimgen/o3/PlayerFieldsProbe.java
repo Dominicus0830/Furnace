@@ -28,6 +28,22 @@ public final class PlayerFieldsProbe {
             check(out, "chatVisibility", "FULL", String.valueOf(FieldRedirects.get$ServerPlayer$chatVisibility(sp)));
             check(out, "onlineMode", Compat.furnace().onlineMode(), FieldRedirects.get$MinecraftServer$onlineMode(MinecraftServer.getServer()));
             check(out, "singleplayerProfile", null, FieldRedirects.get$MinecraftServer$singleplayerProfile(MinecraftServer.getServer()));
+            try {
+                Class<?> stats = Class.forName("net.minecraft.stats.Stats");
+                Object customType = stats.getField("CUSTOM").get(null);
+                Object jumpId = stats.getField("JUMP").get(null);
+                Object jump = customType.getClass().getMethod("get", Object.class).invoke(customType, jumpId);
+                net.minecraft.stats.ServerStatsCounter counter = FieldRedirects.get$ServerPlayer$stats(sp);
+                if (counter != FieldRedirects.get$ServerPlayer$stats(sp)) out.add("stats counter must be one per player");
+                net.minecraft.stats.Stat<?> jumpStat = (net.minecraft.stats.Stat<?>) jump;
+                var bukkit = sp.getBukkitEntity();
+                check(out, "stat start", bukkit.getStatistic(org.bukkit.Statistic.JUMP), counter.getValue(jumpStat));
+                counter.setValue(sp, jumpStat, 5);
+                check(out, "stat after set (server)", 5, bukkit.getStatistic(org.bukkit.Statistic.JUMP));
+                check(out, "stat after set (counter)", 5, counter.getValue(jumpStat));
+            } catch (ReflectiveOperationException e) {
+                out.add("stats: " + e);
+            }
             String lang = FieldRedirects.get$ServerPlayer$language(sp);
             check(out, "language", sp.getBukkitEntity().getLocale(), lang);
         } finally {

@@ -33,6 +33,7 @@ class net.minecraft.server.level.ServerPlayer
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.playerServer pure
   camera:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsServerFields.playerCamera read=any
   chatVisibility:Lnet/minecraft/world/entity/player/ChatVisiblity; => org.domi.furnace.compat.nms.NmsServerFields.playerChatVisibility read=any
+  stats:Lnet/minecraft/stats/ServerStatsCounter; => org.domi.furnace.compat.nms.NmsServerFields.playerStats read=any
   language:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
 class net.minecraft.server.level.ServerPlayerGameMode
   level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.gameModeLevel read=any

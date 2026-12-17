@@ -373,6 +373,7 @@ F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Ent
 F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
 F	net/minecraft/server/level/ServerPlayer	language	Ljava/lang/String;	1	-
 F	net/minecraft/server/level/ServerPlayer	server	Lnet/minecraft/server/MinecraftServer;	17	-
+F	net/minecraft/server/level/ServerPlayer	stats	Lnet/minecraft/stats/ServerStatsCounter;	18	-
 C	net/minecraft/server/level/ServerPlayerGameMode	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ServerPlayerGameMode	level	Lnet/minecraft/server/level/ServerLevel;	1	-
 C	net/minecraft/server/level/ThreadedLevelLightEngine	33	net/minecraft/world/level/lighting/LevelLightEngine	java/lang/AutoCloseable	-	-	paper-server-1.21.1
@@ -432,6 +433,7 @@ C	net/minecraft/server/players/UserWhiteList	33	net/minecraft/server/players/Sto
 Q	net/minecraft/server/players/UserWhiteList
 C	net/minecraft/stats/RecipeBookSettings	49	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/stats/RecipeBookSettings
+C	net/minecraft/stats/ServerStatsCounter	33	net/minecraft/stats/StatsCounter	-	-	-	paper-server-1.21.1
 C	net/minecraft/stats/Stat	33	net/minecraft/world/scores/criteria/ObjectiveCriteria	-	<T:Ljava/lang/Object;>Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;	-	paper-server-1.21.1
 C	net/minecraft/stats/StatFormatter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/stats/StatFormatter
@@ -440,6 +442,7 @@ C	net/minecraft/stats/StatType	33	java/lang/Object	java/lang/Iterable	<T:Ljava/l
 Q	net/minecraft/stats/StatType
 M	net/minecraft/stats/StatType	getRegistry	()Lnet/minecraft/core/Registry;	1	()Lnet/minecraft/core/Registry<TT;>;
 M	net/minecraft/stats/StatType	iterator	()Ljava/util/Iterator;	1	()Ljava/util/Iterator<Lnet/minecraft/stats/Stat<TT;>;>;
+C	net/minecraft/stats/StatsCounter	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/tags/TagKey	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
 R	net/minecraft/tags/TagKey	registry	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<TT;>;>;
 R	net/minecraft/tags/TagKey	location	Lnet/minecraft/resources/ResourceLocation;	-
