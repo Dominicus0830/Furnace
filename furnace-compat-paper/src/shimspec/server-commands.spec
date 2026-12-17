@@ -74,3 +74,11 @@ class net.minecraft.commands.CommandResultCallback
 class net.minecraft.commands.CommandSigningContext
 class net.minecraft.commands.arguments.EntityAnchorArgument
 class net.minecraft.util.TaskChainer
+# 다시 읽히는 레지스트리 손잡이(2026-12-17): MinecraftServer#reloadableRegistries 가 서버 레지스트리 묶음(전리품 층 포함)으로 만든다
+ref net.minecraft.server.ReloadableServerRegistries
+ref net.minecraft.server.ReloadableServerRegistries$Holder
+  <init>
+  get
+  lookup
+  getKeys
+  getLootTable

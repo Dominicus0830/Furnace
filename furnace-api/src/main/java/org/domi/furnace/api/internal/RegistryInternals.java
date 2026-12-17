@@ -28,4 +28,11 @@ public interface RegistryInternals {
 
     /** 바이옴 태그 구성원을 바꾼다(지금과의 차이만 적용). 없는 태그는 새로 만든다. 늦은 등록 창과 무관하게 받는다. */
     void setBiomeTag(String tag, List<String> members);
+
+    /**
+     * 지금 걸린 데이터 팩에서 그 폴더(예: {@code loot_table}·{@code predicate}·{@code item_modifier})의 {@code .json} 글 전부. 열쇠는 파일 id
+     * ({@code minecraft:blocks/stone}), id 순. 바닐라 {@code SimpleJsonResourceReloadListener.scanDirectory} 가 읽는 파일과 같다(가장 위 팩의 것).
+     * 같은 리로드 안에서는 같은 지도 객체를 돌려주므로 호출하는 쪽은 객체가 바뀌었는지로 리로드를 안다. 서버·데이터 팩이 없으면 빈 지도.
+     */
+    default Map<String, String> dataPackJson(String directory) { throw new UnsupportedOperationException("dataPackJson"); }
 }
