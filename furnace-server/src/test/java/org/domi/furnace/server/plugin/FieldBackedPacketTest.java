@@ -13,6 +13,8 @@ import org.domi.furnace.api.packet.GenericPacket;
 import org.domi.furnace.api.packet.PacketField;
 import org.domi.furnace.api.packet.PacketType;
 import org.domi.furnace.api.packet.PacketTypes.Clientbound;
+import org.domi.furnace.api.nbt.NbtCompound;
+import org.domi.furnace.api.scoreboard.NumberFormat;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.api.world.BlockPos;
 import org.domi.furnace.api.packet.clientbound.*;
@@ -55,6 +57,27 @@ class FieldBackedPacketTest {
         assertEquals("3f0000001ef30a", ByteBufUtil.hexDump(body(new ClientboundSetExperiencePacket(0.5f, 30, 1395))), "vanilla set_experience frame (GenericHandPacketTest)");
         assertEquals("0542b40000", ByteBufUtil.hexDump(body(new ClientboundHurtAnimationPacket(5, 90f))), "id varint + yaw float");
         assertEquals("40d000000e40000000", ByteBufUtil.hexDump(body(new ClientboundSetHealthPacket(6.5f, 14, 2f))), "health float + food varint + saturation float");
+    }
+
+    @Test
+    void scoreboardPackets() {
+        var fixed = new ClientboundSetScorePacket("Steve", "obj", 7, java.util.Optional.of(Text.text("Hi")), java.util.Optional.of(NumberFormat.fixed(Text.text("Hi"))));
+        assertEquals("055374657665036f626a0701080002486901020800024869", ByteBufUtil.hexDump(body(fixed)), "GenericHandPacketTest 의 바닐라 바이트");
+        roundTrip(fixed);
+        roundTrip(new ClientboundSetScorePacket("a", "o", -3));
+        roundTrip(new ClientboundSetScorePacket("a", "o", 1, java.util.Optional.empty(), java.util.Optional.of(NumberFormat.blank())));
+        roundTrip(new ClientboundSetScorePacket("a", "o", 1, java.util.Optional.empty(),
+                java.util.Optional.of(NumberFormat.styled(new NbtCompound().put("color", "red").put("bold", (byte) 1)))));
+        assertEquals("016100", ByteBufUtil.hexDump(body(new ClientboundResetScorePacket("a", java.util.Optional.empty()))), "owner + 없음(모든 목표)");
+        roundTrip(new ClientboundResetScorePacket("a", java.util.Optional.of("obj")));
+        var shown = new ClientboundSetDisplayObjectivePacket(ClientboundSetDisplayObjectivePacket.Slot.SIDEBAR, "obj");
+        assertEquals("01036f626a", ByteBufUtil.hexDump(body(shown)), "DisplaySlot 서수 varint + 이름");
+        roundTrip(shown);
+        roundTrip(new ClientboundSetDisplayObjectivePacket(ClientboundSetDisplayObjectivePacket.Slot.TEAM_WHITE, ""));
+        // 바닐라가 못 읽는 스타일은 레코드로 만들어도 보낼 때 거부된다
+        ClientboundPacket bad = new ClientboundSetScorePacket("a", "o", 1, java.util.Optional.empty(),
+                java.util.Optional.of(NumberFormat.styled(new NbtCompound().put("color", "notacolor"))));
+        assertThrows(IllegalArgumentException.class, () -> table.encode(bad, Unpooled.buffer()));
     }
 
     @Test

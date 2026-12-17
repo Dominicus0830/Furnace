@@ -87,7 +87,7 @@ class GenericPacketTest {
         return out;
     }
 
-    private byte[] body(GenericPacket p) {
+    private byte[] body(org.domi.furnace.api.packet.Packet p) {
         ByteBuf b = Unpooled.buffer();
         codec.encode(p, b);
         return ByteBufUtil.getBytes(b);
@@ -273,9 +273,9 @@ class GenericPacketTest {
         var sound = GenericPacket.of(Clientbound.SOUND_ENTITY).with("sound", "myplugin:Bad Sound").with("source", "MASTER").with("id", 1)
                 .with("volume", 1f).with("pitch", 1f).with("seed", 0L);
         assertThrows(IllegalArgumentException.class, () -> body(sound));
-        var obj = GenericPacket.of(Clientbound.SET_DISPLAY_OBJECTIVE).with("slot", "SIDEBAR");
-        assertThrows(IllegalArgumentException.class, () -> body(obj.with("objective_name", "x".repeat(32768))));
-        body(obj.with("objective_name", "x".repeat(32767)));
+        var slot = org.domi.furnace.api.packet.clientbound.ClientboundSetDisplayObjectivePacket.Slot.SIDEBAR;
+        assertThrows(IllegalArgumentException.class, () -> body(new org.domi.furnace.api.packet.clientbound.ClientboundSetDisplayObjectivePacket(slot, "x".repeat(32768))));
+        body(new org.domi.furnace.api.packet.clientbound.ClientboundSetDisplayObjectivePacket(slot, "x".repeat(32767)));
     }
 
     @Test

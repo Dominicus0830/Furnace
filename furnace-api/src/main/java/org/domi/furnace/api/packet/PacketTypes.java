@@ -41,6 +41,9 @@ import org.domi.furnace.api.packet.serverbound.ServerboundSignUpdatePacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundSwingPacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundUseItemOnPacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundUseItemPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundSetScorePacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundResetScorePacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundSetDisplayObjectivePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundBlockDestructionPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundEntityEventPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundGameEventPacket;
@@ -160,7 +163,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> RECIPE = generic("recipe");
         public static final PacketType<ClientboundRemoveEntitiesPacket> REMOVE_ENTITIES = typed("remove_entities", ClientboundRemoveEntitiesPacket.class);
         public static final PacketType<ClientboundRemoveMobEffectPacket> REMOVE_MOB_EFFECT = fields("remove_mob_effect", ClientboundRemoveMobEffectPacket.class, ClientboundRemoveMobEffectPacket::of);
-        public static final PacketType<GenericPacket> RESET_SCORE = generic("reset_score");
+        public static final PacketType<ClientboundResetScorePacket> RESET_SCORE = fields("reset_score", ClientboundResetScorePacket.class, ClientboundResetScorePacket::of);
         public static final PacketType<GenericPacket> RESOURCE_PACK_POP = generic("resource_pack_pop");
         public static final PacketType<GenericPacket> RESOURCE_PACK_PUSH = generic("resource_pack_push");
         public static final PacketType<GenericPacket> RESPAWN = generic("respawn");
@@ -179,7 +182,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> SET_CHUNK_CACHE_CENTER = generic("set_chunk_cache_center");
         public static final PacketType<GenericPacket> SET_CHUNK_CACHE_RADIUS = generic("set_chunk_cache_radius");
         public static final PacketType<ClientboundSetDefaultSpawnPositionPacket> SET_DEFAULT_SPAWN_POSITION = fields("set_default_spawn_position", ClientboundSetDefaultSpawnPositionPacket.class, ClientboundSetDefaultSpawnPositionPacket::of);
-        public static final PacketType<GenericPacket> SET_DISPLAY_OBJECTIVE = generic("set_display_objective");
+        public static final PacketType<ClientboundSetDisplayObjectivePacket> SET_DISPLAY_OBJECTIVE = fields("set_display_objective", ClientboundSetDisplayObjectivePacket.class, ClientboundSetDisplayObjectivePacket::of);
         public static final PacketType<ClientboundSetEntityDataPacket> SET_ENTITY_DATA = typed("set_entity_data", ClientboundSetEntityDataPacket.class);
         public static final PacketType<GenericPacket> SET_ENTITY_LINK = generic("set_entity_link");
         public static final PacketType<ClientboundSetEntityMotionPacket> SET_ENTITY_MOTION = typed("set_entity_motion", ClientboundSetEntityMotionPacket.class);
@@ -189,7 +192,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> SET_OBJECTIVE = generic("set_objective");
         public static final PacketType<ClientboundSetPassengersPacket> SET_PASSENGERS = fields("set_passengers", ClientboundSetPassengersPacket.class, ClientboundSetPassengersPacket::of);
         public static final PacketType<GenericPacket> SET_PLAYER_TEAM = generic("set_player_team");
-        public static final PacketType<GenericPacket> SET_SCORE = generic("set_score");
+        public static final PacketType<ClientboundSetScorePacket> SET_SCORE = fields("set_score", ClientboundSetScorePacket.class, ClientboundSetScorePacket::of);
         public static final PacketType<GenericPacket> SET_SIMULATION_DISTANCE = generic("set_simulation_distance");
         public static final PacketType<ClientboundSetSubtitleTextPacket> SET_SUBTITLE_TEXT = typed("set_subtitle_text", ClientboundSetSubtitleTextPacket.class);
         public static final PacketType<ClientboundSetTimePacket> SET_TIME = typed("set_time", ClientboundSetTimePacket.class);

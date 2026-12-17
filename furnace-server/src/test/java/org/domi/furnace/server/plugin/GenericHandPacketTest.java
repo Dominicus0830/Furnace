@@ -135,16 +135,16 @@ class GenericHandPacketTest {
         vanilla("036f626a0208000248690001010a080005636f6c6f720003726564010004626f6c640100", g(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 2,
                 "parameters", Optional.of(s("display_name", Text.text("Hi"), "render_type", "INTEGER",
                         "number_format", Optional.of(s("type", "minecraft:styled", "style", style))))));
-        vanilla("055374657665036f626a0701080002486901020800024869", g(Clientbound.SET_SCORE, "owner", "Steve", "objective_name", "obj", "score", 7,
+        vanilla("055374657665036f626a0701080002486901020800024869", raw(Clientbound.SET_SCORE, "owner", "Steve", "objective_name", "obj", "score", 7,
                 "display", Optional.of(Text.text("Hi")), "number_format", Optional.of(s("type", "minecraft:fixed", "value", Text.text("Hi")))));
         vanilla("0000004000009ffb2b0a00", g(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(1, -5, 9), "type", "minecraft:vault", "tag", new NbtCompound()));
         // 이름공간 없는 형식 이름은 minecraft: 로 읽힌다
-        var blank = g(Clientbound.SET_SCORE, "owner", "a", "objective_name", "o", "score", 1, "display", Optional.empty(),
-                "number_format", Optional.of(s("type", "blank")));
-        assertTrue(body(blank).endsWith("00" + "01" + "00"), "표시 없음, 형식 있음, blank = 0");
-        var e = assertThrows(IllegalArgumentException.class, () -> body(blank.with("number_format", Optional.of(s("type", "minecraft:fixed")))));
+        java.util.function.Function<PacketStruct, Raw> score = nf -> raw(Clientbound.SET_SCORE, "owner", "a", "objective_name", "o", "score", 1,
+                "display", Optional.empty(), "number_format", Optional.of(nf));
+        assertTrue(body(score.apply(s("type", "blank"))).endsWith("00" + "01" + "00"), "표시 없음, 형식 있음, blank = 0");
+        var e = assertThrows(IllegalArgumentException.class, () -> body(score.apply(s("type", "minecraft:fixed"))));
         assertTrue(e.getMessage().contains("[type, value]"), e.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> body(blank.with("number_format", Optional.of(s("type", "minecraft:rainbow")))));
+        assertThrows(IllegalArgumentException.class, () -> body(score.apply(s("type", "minecraft:rainbow"))));
         assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(0, 0, 0), "type", "minecraft:oven",
                 "tag", new NbtCompound())));
     }
@@ -220,8 +220,8 @@ class GenericHandPacketTest {
     @Test
     void styledNumberFormatRejectsStylesVanillaCannotRead() {
         // 검토 R2: 바닐라 클라이언트가 읽지 못하는 스타일은 접속을 끊는다 — 쓰기에서 막는다
-        var p = g(Clientbound.SET_SCORE, "owner", "a", "objective_name", "o", "score", 1, "display", Optional.empty(), "number_format", Optional.empty());
-        java.util.function.Function<NbtCompound, GenericPacket> styled = st -> p.with("number_format", Optional.of(s("type", "minecraft:styled", "style", st)));
+        java.util.function.Function<NbtCompound, Raw> styled = st -> raw(Clientbound.SET_SCORE, "owner", "a", "objective_name", "o", "score", 1,
+                "display", Optional.empty(), "number_format", Optional.of(s("type", "minecraft:styled", "style", st)));
         body(styled.apply(new NbtCompound().put("color", "dark_red").put("bold", (byte) 1).put("italic", 0)));
         body(styled.apply(new NbtCompound().put("color", "#fff").put("insertion", "x").put("zzz", 1)));   // 바닐라 parseColor 는 짧은 16진수도 받고, 모르는 키는 버린다
         body(styled.apply(new NbtCompound()));
