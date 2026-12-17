@@ -1574,26 +1574,26 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     // ---- 사용자 정의 채팅 자동완성(Paper: 서버는 목록을 들고 있지 않고 패킷만 보낸다)
 
-    private void sendCompletions(String action, java.util.Collection<String> completions) {
+    private void sendCompletions(org.domi.furnace.api.packet.clientbound.ClientboundCustomChatCompletionsPacket.Action action, java.util.Collection<String> completions) {
         com.google.common.base.Preconditions.checkArgument(completions != null, "completions cannot be null");
         if (!handle.isOnline()) return;
-        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.CUSTOM_CHAT_COMPLETIONS, "action", action, "entries", new java.util.ArrayList<>(completions));
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundCustomChatCompletionsPacket(action, new java.util.ArrayList<>(completions)));
     }
 
     @Override
-    public void addCustomChatCompletions(java.util.Collection<String> completions) { sendCompletions("ADD", completions); }
+    public void addCustomChatCompletions(java.util.Collection<String> completions) { sendCompletions(org.domi.furnace.api.packet.clientbound.ClientboundCustomChatCompletionsPacket.Action.ADD, completions); }
 
     @Override
-    public void removeCustomChatCompletions(java.util.Collection<String> completions) { sendCompletions("REMOVE", completions); }
+    public void removeCustomChatCompletions(java.util.Collection<String> completions) { sendCompletions(org.domi.furnace.api.packet.clientbound.ClientboundCustomChatCompletionsPacket.Action.REMOVE, completions); }
 
     @Override
-    public void setCustomChatCompletions(java.util.Collection<String> completions) { sendCompletions("SET", completions); }
+    public void setCustomChatCompletions(java.util.Collection<String> completions) { sendCompletions(org.domi.furnace.api.packet.clientbound.ClientboundCustomChatCompletionsPacket.Action.SET, completions); }
 
     @Override
-    public void addAdditionalChatCompletions(java.util.Collection<String> completions) { sendCompletions("ADD", completions); }
+    public void addAdditionalChatCompletions(java.util.Collection<String> completions) { sendCompletions(org.domi.furnace.api.packet.clientbound.ClientboundCustomChatCompletionsPacket.Action.ADD, completions); }
 
     @Override
-    public void removeAdditionalChatCompletions(java.util.Collection<String> completions) { sendCompletions("REMOVE", completions); }
+    public void removeAdditionalChatCompletions(java.util.Collection<String> completions) { sendCompletions(org.domi.furnace.api.packet.clientbound.ClientboundCustomChatCompletionsPacket.Action.REMOVE, completions); }
 
     @Override
     public boolean isTransferred() { return handle.connection().isTransferred(); }
