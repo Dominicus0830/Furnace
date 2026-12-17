@@ -114,6 +114,19 @@ public final class ShimControlProbe {
                 check(out, "same sensing", true, chicken.getSensing() == chicken.getSensing());
                 check(out, "sensing sight", s.hasLineOfSight(serverMob(parrot)), chicken.getSensing().hasLineOfSight(parrot));
 
+                // PrimedTnt.owner: 주인 없는 TNT 는 null, null 쓰기는 받고 다른 생물은 거절
+                var tnt = (net.minecraft.world.entity.item.PrimedTnt) EntityType.TNT.create(level);
+                tnt.moveTo(at.x() + 7.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+                level.addFreshEntity(tnt, SpawnReason.CUSTOM);
+                check(out, "tnt owner none", null, FieldRedirects.get$PrimedTnt$owner(tnt));
+                FieldRedirects.set$PrimedTnt$owner(tnt, null);
+                try {
+                    FieldRedirects.set$PrimedTnt$owner(tnt, chicken);
+                    out.add("tnt owner write of another entity must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 서버 주인은 켠 생물이 정한다
+                }
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());

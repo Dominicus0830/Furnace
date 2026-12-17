@@ -1874,6 +1874,7 @@ F	net/minecraft/world/entity/item/ItemEntity	target	Ljava/util/UUID;	1	-
 M	net/minecraft/world/entity/item/ItemEntity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/item/ItemEntity;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/item/ItemEntity	getItem	()Lnet/minecraft/world/item/ItemStack;	1	-
 C	net/minecraft/world/entity/item/PrimedTnt	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/item/PrimedTnt	owner	Lnet/minecraft/world/entity/LivingEntity;	1	-
 M	net/minecraft/world/entity/item/PrimedTnt	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/item/PrimedTnt;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/AbstractIllager	1057	net/minecraft/world/entity/raid/Raider	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/monster/AbstractSkeleton	1057	net/minecraft/world/entity/monster/Monster	net/minecraft/world/entity/monster/RangedAttackMob	-	-	paper-server-1.21.1
