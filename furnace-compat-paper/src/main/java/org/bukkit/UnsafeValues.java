@@ -78,6 +78,18 @@ public interface UnsafeValues {
     io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> createPluginLifecycleEventManager(
             org.bukkit.plugin.java.JavaPlugin plugin, java.util.function.BooleanSupplier registrationCheck);
 
+    // ---- 옛(1.13 전) 재료 변환. Furnace 의 Material 에는 LEGACY_ 상수가 없어 지금 상수는 그대로 돌려준다(Paper 가 "옛 상수가 아니면 그대로"인 것과 같다).
+
+    Material toLegacy(Material material);
+
+    Material fromLegacy(Material material);
+
+    Material fromLegacy(org.bukkit.material.MaterialData material);
+
+    Material fromLegacy(org.bukkit.material.MaterialData material, boolean itemPriority);
+
+    org.bukkit.block.data.BlockData fromLegacy(Material material, byte data);
+
     @Deprecated(forRemoval = true)
     static boolean isLegacyPlugin(org.bukkit.plugin.Plugin plugin) {
         return !Bukkit.getUnsafe().isSupportedApiVersion(plugin.getDescription().getAPIVersion());

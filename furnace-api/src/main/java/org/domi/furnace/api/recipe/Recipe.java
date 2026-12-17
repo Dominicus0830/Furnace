@@ -118,6 +118,21 @@ public sealed interface Recipe {
         public String type() { return "minecraft:smithing_transform"; }
     }
 
+    /** 대장장이 작업대 장식(갑옷 장식 무늬 입히기). 결과는 밑감에 장식을 입힌 것이라 값으로 갖지 않는다. */
+    record SmithingTrim(RecipeChoice template, RecipeChoice base, RecipeChoice addition) implements Recipe {
+        public SmithingTrim {
+            Objects.requireNonNull(template, "template");
+            Objects.requireNonNull(base, "base");
+            Objects.requireNonNull(addition, "addition");
+        }
+
+        public ItemStack result() { return ItemStack.EMPTY; }
+
+        public String group() { return ""; }
+
+        public String type() { return "minecraft:smithing_trim"; }
+    }
+
     /**
      * 읽기 전용: 서버가 값으로 옮기지 못하는 레시피(갑옷 염색 같은 특수 제작, 대장장이 장식). type 만 알려 주고 등록에는 쓸 수 없다.
      */

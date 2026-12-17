@@ -50,4 +50,32 @@ public interface RecipeRegistry {
     default java.util.OptionalInt cookingTime(Recipe.CookingKind kind, org.domi.furnace.api.item.ItemStack input) {
         throw new UnsupportedOperationException("cookingTime");
     }
+
+    /**
+     * 소유 플러그인 없이 레시피를 올린다(Bukkit addRecipe 처럼 플러그인이 꺼져도 남는다). 검사는 {@link #register} 와 같다.
+     */
+    default void registerPermanent(String key, Recipe recipe) { throw new UnsupportedOperationException("registerPermanent"); }
+
+    /** 올라 있는 모든 레시피(데이터 팩·플러그인)를 내린다. 접속자에게는 빈 목록을 보낸다. 내려간 데이터 팩 레시피는 {@link #reset} 으로 되돌린다. */
+    default void clear() { throw new UnsupportedOperationException("clear"); }
+
+    /** 데이터 팩 레시피를 모두 되돌리고 플러그인 레시피는 모두 내린다(바닐라 처음 상태). */
+    default void reset() { throw new UnsupportedOperationException("reset"); }
+
+    /**
+     * 제작 칸 결과. result 는 만들어지는 아이템, remaining 은 남는 아이템(빈 병·양동이 같은 것)으로, 바닐라 getRemainingItemsFor 처럼 맞춘 입력(앞뒤 빈 줄·열을 자른 것)의 칸 순서다.
+     */
+    record CraftMatch(String key, Recipe recipe, org.domi.furnace.api.item.ItemStack result,
+                      java.util.List<org.domi.furnace.api.item.ItemStack> remaining) {}
+
+    /**
+     * 3×3 칸(앞에서부터 채우고 모자라면 빈 칸)에 맞는 제작대 레시피를 서버 순서대로 찾는다(바닐라 getRecipeFor(CRAFTING)). 없으면 empty.
+     * 칸은 9개 이하여야 한다(넘으면 IllegalArgumentException).
+     */
+    default Optional<CraftMatch> findCrafting(java.util.List<org.domi.furnace.api.item.ItemStack> grid) {
+        throw new UnsupportedOperationException("findCrafting");
+    }
+
+    /** 접속자 모두에게 지금 레시피 목록을 다시 보낸다(레시피 북 갱신 없이 목록만). */
+    default void resend() { throw new UnsupportedOperationException("resend"); }
 }

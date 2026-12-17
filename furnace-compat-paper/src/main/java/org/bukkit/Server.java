@@ -659,4 +659,45 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     org.bukkit.inventory.ItemStack createExplorerMap(@org.jetbrains.annotations.NotNull World world, @org.jetbrains.annotations.NotNull Location location,
             @org.jetbrains.annotations.NotNull org.bukkit.generator.structure.StructureType structureType, @org.jetbrains.annotations.NotNull org.bukkit.map.MapCursor.Type mapIcon,
             int radius, boolean findUnexplored);
+
+    // ---- 레시피 (Paper Server.java 와 같은 선언)
+    void updateRecipes();
+
+    boolean addRecipe(@org.jetbrains.annotations.Nullable org.bukkit.inventory.Recipe recipe);
+
+    boolean addRecipe(@org.jetbrains.annotations.Nullable org.bukkit.inventory.Recipe recipe, boolean resendRecipes);
+
+    @org.jetbrains.annotations.NotNull
+    List<org.bukkit.inventory.Recipe> getRecipesFor(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack result);
+
+    @org.jetbrains.annotations.Nullable
+    org.bukkit.inventory.Recipe getRecipe(@org.jetbrains.annotations.NotNull NamespacedKey recipeKey);
+
+    @org.jetbrains.annotations.Nullable
+    org.bukkit.inventory.Recipe getCraftingRecipe(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack[] craftingMatrix, @org.jetbrains.annotations.NotNull World world);
+
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.inventory.ItemStack craftItem(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack[] craftingMatrix, @org.jetbrains.annotations.NotNull World world,
+            @org.jetbrains.annotations.NotNull org.bukkit.entity.Player player);
+
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.inventory.ItemStack craftItem(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack[] craftingMatrix, @org.jetbrains.annotations.NotNull World world);
+
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.inventory.ItemCraftResult craftItemResult(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack[] craftingMatrix, @org.jetbrains.annotations.NotNull World world,
+            @org.jetbrains.annotations.NotNull org.bukkit.entity.Player player);
+
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.inventory.ItemCraftResult craftItemResult(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack[] craftingMatrix, @org.jetbrains.annotations.NotNull World world);
+
+    @org.jetbrains.annotations.NotNull
+    java.util.Iterator<org.bukkit.inventory.Recipe> recipeIterator();
+
+    void clearRecipes();
+
+    void resetRecipes();
+
+    boolean removeRecipe(@org.jetbrains.annotations.NotNull NamespacedKey key);
+
+    boolean removeRecipe(@org.jetbrains.annotations.NotNull NamespacedKey key, boolean resendRecipes);
 }

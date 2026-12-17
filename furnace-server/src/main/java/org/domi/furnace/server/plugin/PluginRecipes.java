@@ -70,8 +70,15 @@ public final class PluginRecipes implements RecipeRegistry {
     }
 
     @Override
-    public synchronized void register(FurnacePlugin owner, String key, org.domi.furnace.api.recipe.Recipe recipe) {
+    public void register(FurnacePlugin owner, String key, org.domi.furnace.api.recipe.Recipe recipe) {
         java.util.Objects.requireNonNull(owner, "owner");
+        add(owner, key, recipe);
+    }
+
+    @Override
+    public void registerPermanent(String key, org.domi.furnace.api.recipe.Recipe recipe) { add(null, key, recipe); }
+
+    private synchronized void add(FurnacePlugin owner, String key, org.domi.furnace.api.recipe.Recipe recipe) {
         java.util.Objects.requireNonNull(recipe, "recipe");
         ResourceId id = key(key);
         RecipeManager rm = manager();
@@ -96,6 +103,62 @@ public final class PluginRecipes implements RecipeRegistry {
         List<ResourceId> gone = rm.change(Map.of(), List.of(id));
         broadcast(rm, gone);
         return !gone.isEmpty();
+    }
+
+    @Override
+    public synchronized void clear() {
+        RecipeManager rm = manager();
+        List<ResourceId> all = new ArrayList<>(rm.ids());
+        if (all.isEmpty()) return;
+        for (ResourceId id : all) {
+            Entry mine = plugin.remove(id);
+            if (mine == null) {
+                Recipe original = rm.recipe(id);
+                if (original != null) removed.put(id, original);
+            }
+        }
+        broadcast(rm, rm.change(Map.of(), all));
+    }
+
+    @Override
+    public synchronized void resend() { broadcast(manager(), List.of()); }
+
+    @Override
+    public synchronized void reset() {
+        RecipeManager rm = manager();
+        List<ResourceId> mine = new ArrayList<>(plugin.keySet());
+        plugin.clear();
+        Map<ResourceId, Recipe> back = new LinkedHashMap<>(removed);
+        removed.clear();
+        List<ResourceId> gone = mine.isEmpty() ? List.of() : rm.change(Map.of(), mine);
+        if (!back.isEmpty()) rm.change(back, List.of());
+        broadcast(rm, gone);
+    }
+
+    @Override
+    public Optional<CraftMatch> findCrafting(List<org.domi.furnace.api.item.ItemStack> grid) {
+        java.util.Objects.requireNonNull(grid, "grid");
+        if (grid.size() > 9) throw new IllegalArgumentException("a crafting matrix has at most 9 slots: " + grid.size());
+        RecipeManager rm = host.core().recipes();
+        if (rm == null) return Optional.empty();
+        var conv = toServer();
+        List<org.domi.furnace.server.entity.ItemStack> cells = new ArrayList<>(9);
+        for (int i = 0; i < 9; i++) {
+            var a = i < grid.size() ? grid.get(i) : null;
+            cells.add(a == null || a.isEmpty() ? org.domi.furnace.server.entity.ItemStack.EMPTY : conv.apply(a));
+        }
+        var pos = org.domi.furnace.server.recipe.CraftingInput.positioned(3, 3, cells);
+        var entry = rm.findCrafting(pos.input(), null);
+        if (entry == null) return Optional.empty();
+        var ctx = rm.context();
+        var out = toApi();
+        var result = entry.recipe().assemble(pos.input(), ctx);
+        var rest = entry.recipe().remainingItems(pos.input(), ctx);
+        // 바닐라처럼 맞춘 입력(빈 줄·열을 자른 것)의 칸 순서 그대로 둔다 — Paper craftItemResult 가 이 목록을 칸 번호로 그대로 쓴다
+        List<org.domi.furnace.api.item.ItemStack> remaining = new ArrayList<>(rest.size());
+        for (var r : rest) remaining.add(r == null || r.isEmpty() ? org.domi.furnace.api.item.ItemStack.EMPTY : out.apply(r));
+        return Optional.of(new CraftMatch(entry.id().toString(), ApiRecipes.toApi(entry.recipe(), ctx, out), result.isEmpty()
+                ? org.domi.furnace.api.item.ItemStack.EMPTY : out.apply(result), List.copyOf(remaining)));
     }
 
     @Override

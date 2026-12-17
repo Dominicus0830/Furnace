@@ -1,11 +1,25 @@
 package org.bukkit.util;
 
-/** 서버 목록에 보일 아이콘(64x64 PNG). {@link org.bukkit.Server#loadServerIcon} 로 만든다. */
+import org.bukkit.Server;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * This is a cached version of a server-icon. Its internal representation
+ * and implementation is undefined.
+ *
+ * @see Server#getServerIcon()
+ * @see Server#loadServerIcon(java.awt.image.BufferedImage)
+ * @see Server#loadServerIcon(java.io.File)
+ * @see ServerListPingEvent#setServerIcon(CachedServerIcon)
+ */
 public interface CachedServerIcon {
 
-    /** "data:image/png;base64,…" 로 부호화한 PNG(비었으면 null). */
-    String getData();
+    @Nullable
+    public String getData(); // Paper
 
-    /** 비어 있는 아이콘인가. */
-    default boolean isEmpty() { return getData() == null; }
+    // Paper start
+    default boolean isEmpty() {
+        return getData() == null;
+    }
+    // Paper end
 }

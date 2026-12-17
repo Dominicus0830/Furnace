@@ -33,15 +33,17 @@ public final class ApiRecipes {
                 if (s.ingredients().isEmpty()) throw new IllegalArgumentException("No ingredients for shapeless recipe");
                 if (s.ingredients().size() > 9) throw new IllegalArgumentException("Too many ingredients for shapeless recipe");
                 List<Ingredient> ings = new ArrayList<>();
-                for (RecipeChoice c : s.ingredients()) ings.add(ingredient(c, ctx, false));
+                for (RecipeChoice c : s.ingredients()) ings.add(ingredient(c, ctx, items, false));
                 yield new Recipe.Shapeless(s.group(), craftingCategory(s.category()), result(s.result(), ctx, items), List.copyOf(ings));
             }
             case org.domi.furnace.api.recipe.Recipe.Cooking c -> new Recipe.Cooking(c.kind().type(), c.group(), cookingCategory(c.category()),
-                    ingredient(c.ingredient(), ctx, false), result(c.result(), ctx, items), c.experience(), c.cookingTime());
-            case org.domi.furnace.api.recipe.Recipe.Stonecutting s -> new Recipe.Stonecutting(s.group(), ingredient(s.ingredient(), ctx, false),
+                    ingredient(c.ingredient(), ctx, items, false), result(c.result(), ctx, items), c.experience(), c.cookingTime());
+            case org.domi.furnace.api.recipe.Recipe.Stonecutting s -> new Recipe.Stonecutting(s.group(), ingredient(s.ingredient(), ctx, items, false),
                     result(s.result(), ctx, items));
-            case org.domi.furnace.api.recipe.Recipe.SmithingTransform s -> new Recipe.SmithingTransform(ingredient(s.template(), ctx, true),
-                    ingredient(s.base(), ctx, true), ingredient(s.addition(), ctx, true), result(s.result(), ctx, items));
+            case org.domi.furnace.api.recipe.Recipe.SmithingTransform s -> new Recipe.SmithingTransform(ingredient(s.template(), ctx, items, true),
+                    ingredient(s.base(), ctx, items, true), ingredient(s.addition(), ctx, items, true), result(s.result(), ctx, items));
+            case org.domi.furnace.api.recipe.Recipe.SmithingTrim t -> new Recipe.SmithingTrim(ingredient(t.template(), ctx, items, true),
+                    ingredient(t.base(), ctx, items, true), ingredient(t.addition(), ctx, items, true));
             case org.domi.furnace.api.recipe.Recipe.Special sp -> throw new IllegalArgumentException("a special recipe cannot be registered: " + sp.type());
         };
     }
@@ -57,7 +59,7 @@ public final class ApiRecipes {
         Map<Character, Ingredient> key = new HashMap<>();
         for (var e : s.ingredients().entrySet()) {
             if (e.getKey() == ' ') throw new IllegalArgumentException("Invalid key entry: ' ' is a reserved symbol.");
-            key.put(e.getKey(), ingredient(e.getValue(), ctx, false));
+            key.put(e.getKey(), ingredient(e.getValue(), ctx, items, false));
         }
         String[] rows = Recipe.Shaped.shrink(pattern);
         if (rows.length == 0) throw new IllegalArgumentException("Invalid pattern: pattern is empty");
@@ -99,14 +101,15 @@ public final class ApiRecipes {
     }
 
     /** 아이템 존재·태그 존재를 확인한다(알 수 없으면 IllegalArgumentException). allowEmpty 가 아니면 빈 재료는 오류. */
-    static Ingredient ingredient(RecipeChoice c, RecipeContext ctx, boolean allowEmpty) {
+    static Ingredient ingredient(RecipeChoice c, RecipeContext ctx, ToServer items, boolean allowEmpty) {
         List<Ingredient.Value> vs = new ArrayList<>();
-        collect(c, ctx, vs);
-        if (vs.isEmpty() && !allowEmpty) throw new IllegalArgumentException("Item array cannot be empty, at least one item must be defined");
-        return vs.isEmpty() ? Ingredient.EMPTY : new Ingredient(List.copyOf(vs));
+        List<ItemStack> exact = new ArrayList<>();
+        collect(c, ctx, items, vs, exact);
+        if (vs.isEmpty() && exact.isEmpty() && !allowEmpty) throw new IllegalArgumentException("Item array cannot be empty, at least one item must be defined");
+        return vs.isEmpty() && exact.isEmpty() ? Ingredient.EMPTY : new Ingredient(List.copyOf(vs), List.copyOf(exact));
     }
 
-    private static void collect(RecipeChoice c, RecipeContext ctx, List<Ingredient.Value> out) {
+    private static void collect(RecipeChoice c, RecipeContext ctx, ToServer items, List<Ingredient.Value> out, List<ItemStack> exact) {
         switch (c) {
             case RecipeChoice.Items it -> {
                 for (String name : it.items()) {
@@ -120,8 +123,16 @@ public final class ApiRecipes {
                 if (ctx.itemTag(id) == null) throw new IllegalArgumentException("Unknown item tag: " + id);
                 out.add(new Ingredient.Value(true, id));
             }
+            case RecipeChoice.Exact e -> {
+                for (var st : e.stacks()) {
+                    ResourceId id = ResourceId.parse(st.type());
+                    if (ctx.itemId(id) == null || id.equals(ResourceId.parse("minecraft:air"))) throw new IllegalArgumentException("Unknown item: " + id);
+                    ItemStack conv = items.apply(st);   // 알 수 없는 컴포넌트면 IllegalArgumentException
+                    exact.add(new ItemStack(conv.itemId(), 1, conv.patch().normalizedFor(id.toString())));
+                }
+            }
             case RecipeChoice.Any a -> {
-                for (RecipeChoice x : a.choices()) collect(x, ctx, out);
+                for (RecipeChoice x : a.choices()) collect(x, ctx, items, out, exact);
             }
         }
     }
@@ -155,7 +166,7 @@ public final class ApiRecipes {
                         if (ch == null) {
                             ch = (char) ('A' + letters.size());
                             letters.put(ing, ch);
-                            key.put(ch, choice(ing));
+                            key.put(ch, choice(ing, items));
                         }
                         rows[y].append(ch);
                     }
@@ -167,7 +178,7 @@ public final class ApiRecipes {
             }
             case Recipe.Shapeless s -> {
                 List<RecipeChoice> ings = new ArrayList<>();
-                for (Ingredient i : s.ingredients()) ings.add(choice(i));
+                for (Ingredient i : s.ingredients()) ings.add(choice(i, items));
                 yield new org.domi.furnace.api.recipe.Recipe.Shapeless(s.group(), category(s.category()), ings, result(s.result(), ctx, items));
             }
             case Recipe.Cooking c -> {
@@ -177,12 +188,14 @@ public final class ApiRecipes {
                     case "minecraft:smoking" -> org.domi.furnace.api.recipe.Recipe.CookingKind.SMOKING;
                     default -> org.domi.furnace.api.recipe.Recipe.CookingKind.CAMPFIRE;
                 };
-                yield new org.domi.furnace.api.recipe.Recipe.Cooking(kind, c.group(), category(c.category()), choice(c.ingredient()),
+                yield new org.domi.furnace.api.recipe.Recipe.Cooking(kind, c.group(), category(c.category()), choice(c.ingredient(), items),
                         result(c.result(), ctx, items), c.experience(), c.cookingTime());
             }
-            case Recipe.Stonecutting s -> new org.domi.furnace.api.recipe.Recipe.Stonecutting(s.group(), choice(s.ingredient()), result(s.result(), ctx, items));
-            case Recipe.SmithingTransform s -> new org.domi.furnace.api.recipe.Recipe.SmithingTransform(choice(s.template()), choice(s.base()),
-                    choice(s.addition()), result(s.result(), ctx, items));
+            case Recipe.Stonecutting s -> new org.domi.furnace.api.recipe.Recipe.Stonecutting(s.group(), choice(s.ingredient(), items), result(s.result(), ctx, items));
+            case Recipe.SmithingTransform s -> new org.domi.furnace.api.recipe.Recipe.SmithingTransform(choice(s.template(), items), choice(s.base(), items),
+                    choice(s.addition(), items), result(s.result(), ctx, items));
+            case Recipe.SmithingTrim t -> new org.domi.furnace.api.recipe.Recipe.SmithingTrim(choice(t.template(), items), choice(t.base(), items),
+                    choice(t.addition(), items));
             case Recipe.Smithing t -> new org.domi.furnace.api.recipe.Recipe.Special(t.type());
             case Recipe.Special sp -> new org.domi.furnace.api.recipe.Recipe.Special(sp.type());
         };
@@ -196,7 +209,7 @@ public final class ApiRecipes {
         return items.apply(r.stack(ctx));
     }
 
-    static RecipeChoice choice(Ingredient ing) {
+    static RecipeChoice choice(Ingredient ing, ToApi items) {
         if (ing.isEmpty()) return RecipeChoice.NONE;
         List<String> itemNames = new ArrayList<>();
         List<RecipeChoice> parts = new ArrayList<>();
@@ -206,6 +219,7 @@ public final class ApiRecipes {
             else itemNames.add(v.id().toString());
         }
         if (!itemNames.isEmpty()) parts.add(0, new RecipeChoice.Items(itemNames));
+        if (!ing.exact().isEmpty()) parts.add(new RecipeChoice.Exact(ing.exact().stream().map(items).toList()));
         return parts.size() == 1 ? parts.get(0) : new RecipeChoice.Any(parts);
     }
 }

@@ -1,52 +1,126 @@
 package org.bukkit;
 
 import org.bukkit.entity.Entity;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * 서버 틱 속도·정지·sprint 제어(Paper API). /tick 명령과 같은 상태를 바꾼다.
- * Furnace 는 region 마다 따로 틱하므로 속도·정지는 모든 region 에 함께 걸린다.
+ * Manages ticking within a server.
+ * <p>
+ * To learn more about the features surrounding this interface.
+ *
+ * @see <a href="https://minecraft.wiki/w/Commands/tick">Tick Command</a>
  */
 public interface ServerTickManager {
 
-    /** 서버 틱이 정상으로(정지 아니거나 정지 중 한 걸음이 남아) 도는가. */
+    /**
+     * Checks if the server is running normally.
+     * <p>
+     * When the server is running normally it indicates that the server is not
+     * currently frozen.
+     *
+     * @return true if the server is running normally, otherwise false
+     */
     boolean isRunningNormally();
 
-    /** 정지 중 한 걸음씩 진행하고 있는가. */
+    /**
+     * Checks if the server is currently stepping.
+     *
+     * @return true if stepping, otherwise false
+     */
     boolean isStepping();
 
-    /** sprint 중인가. */
+    /**
+     * Checks if the server is currently sprinting.
+     *
+     * @return true if sprinting, otherwise false
+     */
     boolean isSprinting();
 
-    /** 정지 중인가. */
+    /**
+     * Checks if the server is currently frozen.
+     *
+     * @return true if the server is frozen, otherwise false
+     */
     boolean isFrozen();
 
-    /** 정지/해제. */
-    void setFrozen(boolean frozen);
-
-    /** 목표 틱 속도. */
+    /**
+     * Gets the current tick rate of the server.
+     *
+     * @return the current tick rate of the server
+     */
     float getTickRate();
 
-    /** 목표 틱 속도(1 이상). */
+    /**
+     * Sets the tick rate of the server.
+     * <p>
+     * The normal tick rate of the server is 20. No tick rate below 1.0F or
+     * above 10,000 can be applied to the server.
+     *
+     * @param tick the tick rate to set the server to
+     * @throws IllegalArgumentException if tick rate is too low or too high for
+     * the server to handle
+     */
     void setTickRate(float tick);
 
-    /** ticks 만큼 sprint 를 요청한다. 이미 sprint 중이었으면 true. */
-    boolean requestGameToSprint(int ticks);
+    /**
+     * Sets the server to a frozen state that does not tick most things.
+     *
+     * @param frozen true to freeze the server, otherwise false
+     */
+    void setFrozen(boolean frozen);
 
-    /** sprint 를 멈춘다. sprint 중이었으면 true. */
-    boolean stopSprinting();
+    /**
+     * Steps the game a certain amount of ticks if the server is currently
+     * frozen.
+     * <p>
+     * Steps occur when the server is in a frozen state which can be started by
+     * either using the in game /tick freeze command or the
+     * {@link #setFrozen(boolean)} method.
+     *
+     * @param ticks the amount of ticks to step the game for
+     * @return true if the game is now stepping. False if the game is not frozen
+     * so the request could not be fulfilled.
+     */
+    boolean stepGameIfFrozen(int ticks);
 
-    /** 정지 중일 때 ticks 만큼 진행한다. 정지 중이 아니면 false. */
-    boolean stepGameIfPaused(int ticks);
-
-    /** 진행(step)을 멈춘다. 진행 중이었으면 true. */
+    /**
+     * Stops the current stepping if stepping is occurring.
+     *
+     * @return true if the game is no-longer stepping. False if the server was
+     * not stepping or was already done stepping.
+     */
     boolean stopStepping();
 
-    /** sprint 가 남긴 틱 수. */
-    int getRemainingSprintTicks();
+    /**
+     * Attempts to initiate a sprint, which executes all server ticks at a
+     * faster rate then normal.
+     *
+     * @param ticks the amount of ticks to sprint for
+     * @return true if a sprint was already initiated and was stopped, otherwise
+     * false
+     */
+    boolean requestGameToSprint(int ticks);
 
-    /** 정지 중 남은 진행 틱 수. */
+    /**
+     * Stops the current sprint if one is currently happening.
+     *
+     * @return true if the game is no-longer sprinting, false if the server was
+     * not sprinting or was already done sprinting
+     */
+    boolean stopSprinting();
+
+    /**
+     * Checks if a given entity is frozen.
+     *
+     * @param entity the entity to check if frozen.
+     * @return true if the entity is currently frozen otherwise false.
+     */
+    boolean isFrozen(@NotNull Entity entity);
+
+    /**
+     * Gets the amount of frozen ticks left to run.
+     *
+     * @return the amount of frozen ticks left to run
+     */
     int getFrozenTicksToRun();
-
-    /** 이 엔티티가 지금 정지돼 있는가(플레이어는 정지되지 않는다). */
-    boolean isFrozen(Entity entity);
 }

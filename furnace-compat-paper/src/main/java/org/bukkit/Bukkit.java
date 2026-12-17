@@ -428,4 +428,34 @@ public final class Bukkit {
                                                                    org.bukkit.map.MapCursor.Type mapIcon, int radius, boolean findUnexplored) {
         return s().createExplorerMap(world, location, structureType, mapIcon, radius, findUnexplored);
     }
+
+    public static void updateRecipes() { s().updateRecipes(); }
+
+    public static boolean addRecipe(org.bukkit.inventory.Recipe recipe) { return s().addRecipe(recipe); }
+
+    public static boolean addRecipe(org.bukkit.inventory.Recipe recipe, boolean resendRecipes) { return s().addRecipe(recipe, resendRecipes); }
+
+    public static List<org.bukkit.inventory.Recipe> getRecipesFor(org.bukkit.inventory.ItemStack result) { return s().getRecipesFor(result); }
+
+    public static org.bukkit.inventory.Recipe getRecipe(NamespacedKey recipeKey) { return s().getRecipe(recipeKey); }
+
+    public static org.bukkit.inventory.Recipe getCraftingRecipe(org.bukkit.inventory.ItemStack[] craftingMatrix, World world) { return s().getCraftingRecipe(craftingMatrix, world); }
+
+    public static org.bukkit.inventory.ItemStack craftItem(org.bukkit.inventory.ItemStack[] craftingMatrix, World world, org.bukkit.entity.Player player) { return s().craftItem(craftingMatrix, world, player); }
+
+    public static org.bukkit.inventory.ItemStack craftItem(org.bukkit.inventory.ItemStack[] craftingMatrix, World world) { return s().craftItem(craftingMatrix, world); }
+
+    public static org.bukkit.inventory.ItemCraftResult craftItemResult(org.bukkit.inventory.ItemStack[] craftingMatrix, World world, org.bukkit.entity.Player player) { return s().craftItemResult(craftingMatrix, world, player); }
+
+    public static org.bukkit.inventory.ItemCraftResult craftItemResult(org.bukkit.inventory.ItemStack[] craftingMatrix, World world) { return s().craftItemResult(craftingMatrix, world); }
+
+    public static java.util.Iterator<org.bukkit.inventory.Recipe> recipeIterator() { return s().recipeIterator(); }
+
+    public static void clearRecipes() { s().clearRecipes(); }
+
+    public static void resetRecipes() { s().resetRecipes(); }
+
+    public static boolean removeRecipe(NamespacedKey key) { return s().removeRecipe(key); }
+
+    public static boolean removeRecipe(NamespacedKey key, boolean resendRecipes) { return s().removeRecipe(key, resendRecipes); }
 }

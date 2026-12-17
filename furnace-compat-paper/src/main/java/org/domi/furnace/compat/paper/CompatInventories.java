@@ -90,6 +90,18 @@ public final class CompatInventories {
         }
     }
 
+    /**
+     * Server.craftItemResult 가 PrepareItemCraftEvent 에 넘기는 제작 창(Paper CraftingMenu 와 같게 3×3, 칸 0 이 결과). 결과 칸만 쓸 수 있다.
+     * grid 는 9칸까지(모자라면 빈 칸), recipe 는 맞은 레시피(없으면 null).
+     */
+    public static CraftInventoryView craftingView(CraftPlayer p, java.util.List<ItemStack> grid, org.bukkit.inventory.Recipe recipe, ItemStack result) {
+        java.util.List<ItemStack> contents = new java.util.ArrayList<>(10);
+        contents.add(result == null ? ItemStack.EMPTY : result);
+        for (int i = 0; i < 9; i++) contents.add(i < grid.size() ? grid.get(i) : ItemStack.EMPTY);
+        var inv = new CraftInventoryCrafting(SnapshotInventory.slots("minecraft:crafting_table", contents, 10, i -> i == 0), InventoryType.WORKBENCH, recipe);
+        return new CraftInventoryView(p, inv, InventoryType.WORKBENCH, InventoryType.WORKBENCH.getDefaultTitle(), null);
+    }
+
     /** 이벤트 밖(getOpenInventory): 지금 열린 화면. 플러그인 메뉴가 아니면 위쪽 칸 내용은 모른다. */
     public static CraftInventoryView openView(CraftPlayer p) {
         var fp = p.furnaceHandle();

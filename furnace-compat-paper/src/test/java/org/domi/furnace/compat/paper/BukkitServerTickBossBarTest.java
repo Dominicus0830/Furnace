@@ -34,12 +34,12 @@ class BukkitServerTickBossBarTest {
             assertEquals(40.0F, server.internals().tickState().rate());
             tm.setTickRate(20.0F);
 
-            assertFalse(tm.stepGameIfPaused(3), "정지 중이 아니면 걸음을 받지 않는다");
+            assertFalse(tm.stepGameIfFrozen(3), "정지 중이 아니면 걸음을 받지 않는다");
             tm.setFrozen(true);
             assertTrue(tm.isFrozen());
             assertTrue(server.internals().tickState().frozen());
             assertFalse(tm.isRunningNormally());
-            assertTrue(tm.stepGameIfPaused(5));
+            assertTrue(tm.stepGameIfFrozen(5));
             assertTrue(tm.isStepping());
             assertEquals(5, tm.getFrozenTicksToRun());
             assertTrue(tm.stopStepping());

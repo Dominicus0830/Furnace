@@ -37,11 +37,9 @@ final class CraftServerTickManager implements ServerTickManager {
 
     @Override public boolean stopSprinting() { return c().stopSprinting(); }
 
-    @Override public boolean stepGameIfPaused(int ticks) { return c().step(ticks); }
+    @Override public boolean stepGameIfFrozen(int ticks) { return c().step(ticks); }
 
     @Override public boolean stopStepping() { return c().stopStepping(); }
-
-    @Override public int getRemainingSprintTicks() { return c().remainingSprintTicks(); }
 
     @Override public int getFrozenTicksToRun() { return c().remainingSteps(); }
 
