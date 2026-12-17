@@ -1361,7 +1361,7 @@ public final class ServerCore {
     /** 바닐라 PlayerList 의 보더 리스너: 변경을 모든 접속자에게 알린다(피해량·안전 거리 변경은 아무것도 보내지 않는다). */
     private final class BorderBroadcaster implements org.domi.furnace.server.world.WorldBorder.Listener {
         private void broadcast(org.domi.furnace.server.net.protocol.Packet packet) {
-            for (Player p : players()) p.send(packet);
+            for (Player p : players()) if (p.clientBorder() == null) p.send(packet);   // Paper: 가상 보더를 가진 플레이어에겐 월드 보더 변경을 안 보낸다
         }
 
         @Override

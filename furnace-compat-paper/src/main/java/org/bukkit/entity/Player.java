@@ -548,6 +548,12 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     void setAffectsSpawning(boolean affects);
 
+    /** Paper: 이 플레이어에게만 보이는 가상 보더(없으면 null — 월드 보더를 본다). */
+    org.bukkit.WorldBorder getWorldBorder();
+
+    /** Paper: 이 플레이어 화면에만 보이는 보더를 건다(null 이거나 월드에 묶인 보더면 월드 보더로 되돌림). 다른 월드의 보더는 UnsupportedOperationException. */
+    void setWorldBorder(org.bukkit.WorldBorder border);
+
     /** Paper lookAt: 클라이언트 시선을 그 자리로 돌린다(playerAnchor 기준). */
     void lookAt(double x, double y, double z, io.papermc.paper.entity.LookAnchor playerAnchor);
 
