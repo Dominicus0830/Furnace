@@ -28,12 +28,9 @@ public final class CraftEffect {
     }
 
     /** level_event 패킷(전역 아님). 위치는 Location 의 블록 칸(CraftLocation.toBlockPosition). */
-    public static org.domi.furnace.api.packet.GenericPacket packet(org.bukkit.Location loc, Effect effect, int data) {
-        return org.domi.furnace.api.packet.GenericPacket.of(org.domi.furnace.api.packet.PacketTypes.Clientbound.LEVEL_EVENT)
-                .with("type", effect.getId())
-                .with("pos", new org.domi.furnace.api.world.BlockPos(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()))
-                .with("data", data)
-                .with("global_event", false);
+    public static org.domi.furnace.api.packet.clientbound.ClientboundLevelEventPacket packet(org.bukkit.Location loc, Effect effect, int data) {
+        return new org.domi.furnace.api.packet.clientbound.ClientboundLevelEventPacket(effect.getId(),
+                new org.domi.furnace.api.world.BlockPos(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()), data, false);
     }
 
     public static <T> int getDataValue(Effect effect, T data) {

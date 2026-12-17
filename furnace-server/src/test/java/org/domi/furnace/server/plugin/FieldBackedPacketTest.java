@@ -42,12 +42,16 @@ class FieldBackedPacketTest {
         roundTrip(new ClientboundBlockDestructionPacket(3, new BlockPos(1, -64, -5), 255));
         roundTrip(new ClientboundSetHealthPacket(6.5f, 14, 2f));
         roundTrip(new ClientboundTabListPacket(Text.text("head"), Text.text("foot")));
+        roundTrip(new ClientboundSetPassengersPacket(9, new int[]{7, 8}));
+        roundTrip(new ClientboundUpdateMobEffectPacket(7, "minecraft:speed", 1, 200, (byte) 14));
+        roundTrip(new ClientboundBlockEventPacket(new BlockPos(1, 2, 3), 1, 2, "minecraft:chest"));
     }
 
     @Test
     void fixedVanillaBytes() {
         assertEquals("0000004d09", ByteBufUtil.hexDump(body(new ClientboundEntityEventPacket(77, (byte) 9))), "entity_id i32 + event_id byte");
         assertEquals("013f000000", ByteBufUtil.hexDump(body(new ClientboundGameEventPacket(1, 0.5f))), "event u8 + param float");
+        assertEquals("09020708", ByteBufUtil.hexDump(body(new ClientboundSetPassengersPacket(9, new int[]{7, 8}))), "vehicle varint + count + ids");
         assertEquals("0542b40000", ByteBufUtil.hexDump(body(new ClientboundHurtAnimationPacket(5, 90f))), "id varint + yaw float");
         assertEquals("40d000000e40000000", ByteBufUtil.hexDump(body(new ClientboundSetHealthPacket(6.5f, 14, 2f))), "health float + food varint + saturation float");
     }
