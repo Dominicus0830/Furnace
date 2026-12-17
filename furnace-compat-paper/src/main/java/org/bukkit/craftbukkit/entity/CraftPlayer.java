@@ -1608,6 +1608,10 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public boolean isTransferred() { return handle.connection().isTransferred(); }
 
+    @Override public int getExpCooldown() { return handle.expCooldown(); }
+
+    @Override public void setExpCooldown(int ticks) { handle.setExpCooldown(ticks); }
+
     @Override
     public java.util.concurrent.CompletableFuture<byte[]> retrieveCookie(org.bukkit.NamespacedKey key) {
         com.google.common.base.Preconditions.checkArgument(key != null, "Cookie key cannot be null");

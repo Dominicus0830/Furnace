@@ -174,6 +174,9 @@ public interface GameEvents {
     /** 구슬 경험치를 받기 직전: 받을 양. */
     default int playerExpChange(Player p, int amount) { return amount; }
 
+    /** 경험치 줍기 쿨다운이 바뀌기 직전: 새 쿨다운(구슬 줍기 PICKUP_ORB·플러그인 PLUGIN). */
+    default int playerExpCooldownChange(Player p, int newCooldown, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason reason) { return newCooldown; }
+
     /** 레벨이 바뀐 뒤(틱 끝). */
     default void playerLevelChange(Player p, int oldLevel, int newLevel) {}
 

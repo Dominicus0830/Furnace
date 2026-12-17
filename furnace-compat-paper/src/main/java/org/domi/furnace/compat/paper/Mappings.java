@@ -341,6 +341,13 @@ final class Mappings {
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerLevelChangeEvent.class, org.bukkit.event.player.PlayerLevelChangeEvent.class,
                 f -> new org.bukkit.event.player.PlayerLevelChangeEvent(p(f.player()), f.oldLevel(), f.newLevel()), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.class, org.bukkit.event.player.PlayerExpCooldownChangeEvent.class,
+                f -> new org.bukkit.event.player.PlayerExpCooldownChangeEvent(p(f.player()), f.newCooldown(), org.bukkit.event.player.PlayerExpCooldownChangeEvent.ChangeReason.valueOf(f.reason().name())),
+                (f, b) -> {
+                    if (b.getNewCooldown() != f.newCooldown()) f.setNewCooldown(b.getNewCooldown());
+                }, (f, b) -> {
+                    if (b.getNewCooldown() != f.newCooldown()) b.setNewCooldown(f.newCooldown());
+                });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerExpChangeEvent.class, org.bukkit.event.player.PlayerExpChangeEvent.class,
                 f -> new org.bukkit.event.player.PlayerExpChangeEvent(p(f.player()), f.amount()),
                 (f, b) -> {

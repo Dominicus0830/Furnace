@@ -412,6 +412,12 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     default void setAffectsSpawning(boolean affects) { throw new UnsupportedOperationException("setAffectsSpawning"); }
 
+    /** 경험치 구슬 줍기 쿨다운 틱(Paper getExpCooldown — 바닐라 takeXpDelay, 구슬을 주우면 2). */
+    default int expCooldown() { throw new UnsupportedOperationException("expCooldown"); }
+
+    /** Paper setExpCooldown: 쿨다운을 바꾼다. {@link org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent}(PLUGIN)가 불려 값을 바꿀 수 있다. */
+    default void setExpCooldown(int ticks) { throw new UnsupportedOperationException("setExpCooldown"); }
+
     /**
      * 바라보게 하기(Paper lookAt, 바닐라 ServerPlayer.lookAt): 서버 회전을 (x,y,z) 쪽으로 돌리고 클라이언트에 player_look_at 을 보낸다.
      * eyes 는 바라보는 쪽 기준이 눈인지(아니면 발). entityId 가 0 이상이면 클라이언트가 그 엔티티(entityEyes 면 눈)를 따라 바라본다.

@@ -122,6 +122,7 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSetSpawnEvent(p,
                     org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLUGIN, null, false, false, null));
             fire.put(org.bukkit.event.player.PlayerLevelChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLevelChangeEvent(p, 1, 2));
+            fire.put(org.bukkit.event.player.PlayerExpCooldownChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PLUGIN));
             fire.put(org.bukkit.event.player.PlayerExpChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7));
             fire.put(org.bukkit.event.block.BlockBreakEvent.class, () -> new org.domi.furnace.api.event.block.BlockBreakEvent(w, new BlockPos(1, 64, 2), "minecraft:stone", p));
             fire.put(org.bukkit.event.entity.EntityDamageEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDamageEvent(p, "minecraft:fall", 3f));
@@ -433,6 +434,9 @@ class EventBridgeTest {
 
             RecorderPlugin.ACTIONS.put("PlayerExpChangeEvent", e -> ((org.bukkit.event.player.PlayerExpChangeEvent) e).setAmount(99));
             assertEquals(99, bus.call(new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7)).amount());
+
+            RecorderPlugin.ACTIONS.put("PlayerExpCooldownChangeEvent", e -> ((org.bukkit.event.player.PlayerExpCooldownChangeEvent) e).setNewCooldown(9));
+            assertEquals(9, bus.call(new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PICKUP_ORB)).newCooldown());
 
             RecorderPlugin.ACTIONS.put("EntityDamageEvent", e -> ((org.bukkit.event.entity.EntityDamageEvent) e).setDamage(1.5));
             assertEquals(1.5f, bus.call(new org.domi.furnace.api.event.entity.EntityDamageEvent(p, "minecraft:fall", 3f)).damage());

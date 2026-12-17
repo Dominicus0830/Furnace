@@ -189,7 +189,7 @@ public final class ExperienceOrb extends Entity {
     @Override
     public void playerTouch(Player player) {
         if (player.takeXpDelay == 0) {
-            player.takeXpDelay = 2;
+            player.takeXpDelay = level.gameEvents().playerExpCooldownChange(player, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PICKUP_ORB);   // Paper PlayerExpCooldownChangeEvent
             player.take(this, 1);
             int rest = repairPlayerItems(player, value);
             if (rest > 0) player.vitals().giveExperiencePoints(level.gameEvents().playerExpChange(player, rest));   // 플러그인 PlayerExpChangeEvent

@@ -32,6 +32,7 @@ import org.domi.furnace.api.event.player.PlayerBedEnterEvent;
 import org.domi.furnace.api.event.player.PlayerBedLeaveEvent;
 import org.domi.furnace.api.event.player.PlayerChangedWorldEvent;
 import org.domi.furnace.api.event.player.PlayerExpChangeEvent;
+import org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent;
 import org.domi.furnace.api.event.player.PlayerItemConsumeEvent;
 import org.domi.furnace.api.event.player.PlayerItemHeldEvent;
 import org.domi.furnace.api.event.player.PlayerKickEvent;
@@ -122,6 +123,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerChangedWorld;
     private final EventBusImpl.Flag wPlayerKick;
     private final EventBusImpl.Flag wPlayerExpChange;
+    private final EventBusImpl.Flag wPlayerExpCooldownChange;
     private final EventBusImpl.Flag wPlayerLevelChange;
     private final EventBusImpl.Flag wPlayerAdvancementDone;
     private final EventBusImpl.Flag wPlayerBedEnter;
@@ -217,6 +219,7 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerChangedWorld = b.flag(PlayerChangedWorldEvent.class);
         wPlayerKick = b.flag(PlayerKickEvent.class);
         wPlayerExpChange = b.flag(PlayerExpChangeEvent.class);
+        wPlayerExpCooldownChange = b.flag(PlayerExpCooldownChangeEvent.class);
         wPlayerLevelChange = b.flag(PlayerLevelChangeEvent.class);
         wPlayerAdvancementDone = b.flag(PlayerAdvancementDoneEvent.class);
         wPlayerBedEnter = b.flag(PlayerBedEnterEvent.class);
@@ -658,6 +661,12 @@ public final class PluginGameEvents implements GameEvents {
         if (ev.isCancelled()) return null;
         if (ev.hasLeaveMessage()) p.kickLeaveMessage(ev.leaveMessage());   // 퇴장 처리에서 PlayerQuitEvent 의 처음 메시지로 쓴다
         return ev.reason();
+    }
+
+    @Override
+    public int playerExpCooldownChange(Player p, int newCooldown, PlayerExpCooldownChangeEvent.Reason reason) {
+        if (!wPlayerExpCooldownChange.on()) return newCooldown;
+        return bus().call(new PlayerExpCooldownChangeEvent(host.player(p), newCooldown, reason)).newCooldown();
     }
 
     @Override
