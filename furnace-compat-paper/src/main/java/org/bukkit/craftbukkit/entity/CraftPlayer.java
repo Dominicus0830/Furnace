@@ -2076,20 +2076,14 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public void sendLinks(org.bukkit.ServerLinks links) {
         com.google.common.base.Preconditions.checkArgument(links != null, "links cannot be null");
         if (!handle.isOnline()) return;
-        java.util.List<org.domi.furnace.api.packet.PacketStruct> entries = new java.util.ArrayList<>();
+        var entries = new java.util.ArrayList<org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket.Link>();
         for (org.bukkit.ServerLinks.ServerLink l : links.getLinks()) {
-            java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
-            if (l.getType() != null) {
-                m.put("known_type", java.util.Optional.of(KNOWN_LINK_NAMES[l.getType().ordinal()]));
-                m.put("label", java.util.Optional.empty());
-            } else {
-                m.put("known_type", java.util.Optional.empty());
-                m.put("label", java.util.Optional.of(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
-                        net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(l.displayName()))));
-            }
-            m.put("url", l.getUrl().toString());
-            entries.add(org.domi.furnace.api.packet.PacketStruct.of(m));
+            org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket.Known known = l.getType() == null ? null
+                    : org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket.Known.valueOf(KNOWN_LINK_NAMES[l.getType().ordinal()]);
+            org.domi.furnace.api.text.Text label = l.getType() != null ? null : org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
+                    net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(l.displayName()));
+            entries.add(new org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket.Link(known, label, l.getUrl().toString()));
         }
-        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.SERVER_LINKS, "links", entries);
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket(entries));
     }
 }
