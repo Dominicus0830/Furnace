@@ -375,9 +375,9 @@ class GenericHandPacketTest {
     @Test
     void fieldLengthLimitsMatchVanillaReads() {
         // 바닐라 바이트코드의 readUtf(n)·stringUtf8(n)·byteArray(n) 상수(검토 PR #259 R2)
-        var push = g(Clientbound.RESOURCE_PACK_PUSH, "id", BOSS, "url", "https://x", "hash", "a".repeat(40), "required", true, "prompt", Optional.empty());
-        body(push);
-        var e = assertThrows(IllegalArgumentException.class, () -> body(push.with("hash", "a".repeat(41))));
+        java.util.function.Function<Integer, Raw> push = n -> raw(Clientbound.RESOURCE_PACK_PUSH, "id", BOSS, "url", "https://x", "hash", "a".repeat(n), "required", true, "prompt", Optional.empty());
+        body(push.apply(40));
+        var e = assertThrows(IllegalArgumentException.class, () -> body(push.apply(41)));
         assertTrue(e.getMessage().contains("40"), e.getMessage());
         java.util.function.Function<Integer, Raw> cookie = n -> raw(Clientbound.STORE_COOKIE, "key", "plug:c", "payload", new byte[n]);
         body(cookie.apply(5120));
