@@ -190,19 +190,27 @@ public class Zombie extends Monster {
         int diff = level.difficulty();
         if ((diff == 2 || diff == 3) && victim instanceof Villager v) {
             if (diff != 3 && random.nextBoolean()) return ok;
-            // 바닐라: villager.convertTo(ZOMBIE_VILLAGER) 가 먼저 새 몹을 추가하고(이름·무적·고집 복사), 그다음 finalizeSpawn(CONVERSION)·데이터를 채운다
-            ZombieVillager zv = v.convertTo(new ZombieVillager(level, level.nextEntityId()), false, "INFECTION");
-            if (zv == null) return ok;
-            int[] d = v.villagerData();
-            zv.finalizeSpawnForConversion(level.random(), level.getCurrentDifficultyAt(zv.blockPosition()));
-            zv.setVillagerData(Villager.TYPES.get(d[0]), Villager.PROFESSIONS.get(d[1]), d[2]);
-            zv.setGossips(v.getGossips().store());
-            zv.setOffers(v.offers());
-            zv.setVillagerXp(v.villagerXp());
-            if (!isSilent()) level.levelEvent(null, 1026, blockPosition(), 0);
+            if (zombifyVillager(level, v, blockPosition(), isSilent()) == null) return ok;
             ok = false;
         }
         return ok;
+    }
+
+    /**
+     * 바닐라(Paper) Zombie.zombifyVillager: 주민을 좀비 주민으로 바꾼다 — convertTo 가 먼저 새 몹을 추가하고(이름·무적·고집 복사),
+     * 그다음 finalizeSpawn(CONVERSION)·데이터·소문·거래·경험치를 채운다. 못 바꾸면 null.
+     */
+    public static ZombieVillager zombifyVillager(ChunkLevel level, Villager v, org.domi.furnace.server.block.Pos pos, boolean silent) {
+        ZombieVillager zv = v.convertTo(new ZombieVillager(level, level.nextEntityId()), false, "INFECTION");
+        if (zv == null) return null;
+        int[] d = v.villagerData();
+        zv.finalizeSpawnForConversion(level.random(), level.getCurrentDifficultyAt(zv.blockPosition()));
+        zv.setVillagerData(Villager.TYPES.get(d[0]), Villager.PROFESSIONS.get(d[1]), d[2]);
+        zv.setGossips(v.getGossips().store());
+        zv.setOffers(v.offers());
+        zv.setVillagerXp(v.villagerXp());
+        if (!silent) level.levelEvent(null, 1026, pos, 0);
+        return zv;
     }
 
     public boolean canBreakDoors() { return canBreakDoors; }

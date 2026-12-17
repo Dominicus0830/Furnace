@@ -58,6 +58,8 @@ import org.domi.furnace.api.packet.clientbound.ClientboundSetDefaultSpawnPositio
 import org.domi.furnace.api.packet.clientbound.ClientboundContainerSetSlotPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundOpenScreenPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetExperiencePacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundSetEquipmentPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundUpdateAttributesPacket;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -175,7 +177,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundSetEntityDataPacket> SET_ENTITY_DATA = typed("set_entity_data", ClientboundSetEntityDataPacket.class);
         public static final PacketType<GenericPacket> SET_ENTITY_LINK = generic("set_entity_link");
         public static final PacketType<ClientboundSetEntityMotionPacket> SET_ENTITY_MOTION = typed("set_entity_motion", ClientboundSetEntityMotionPacket.class);
-        public static final PacketType<GenericPacket> SET_EQUIPMENT = generic("set_equipment");
+        public static final PacketType<ClientboundSetEquipmentPacket> SET_EQUIPMENT = fields("set_equipment", ClientboundSetEquipmentPacket.class, ClientboundSetEquipmentPacket::of);
         public static final PacketType<ClientboundSetExperiencePacket> SET_EXPERIENCE = fields("set_experience", ClientboundSetExperiencePacket.class, ClientboundSetExperiencePacket::of);
         public static final PacketType<ClientboundSetHealthPacket> SET_HEALTH = fields("set_health", ClientboundSetHealthPacket.class, ClientboundSetHealthPacket::of);
         public static final PacketType<GenericPacket> SET_OBJECTIVE = generic("set_objective");
@@ -201,7 +203,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> TICKING_STEP = generic("ticking_step");
         public static final PacketType<GenericPacket> TRANSFER = generic("transfer");
         public static final PacketType<GenericPacket> UPDATE_ADVANCEMENTS = generic("update_advancements");
-        public static final PacketType<GenericPacket> UPDATE_ATTRIBUTES = generic("update_attributes");
+        public static final PacketType<ClientboundUpdateAttributesPacket> UPDATE_ATTRIBUTES = fields("update_attributes", ClientboundUpdateAttributesPacket.class, ClientboundUpdateAttributesPacket::of);
         public static final PacketType<ClientboundUpdateMobEffectPacket> UPDATE_MOB_EFFECT = fields("update_mob_effect", ClientboundUpdateMobEffectPacket.class, ClientboundUpdateMobEffectPacket::of);
         public static final PacketType<GenericPacket> UPDATE_RECIPES = generic("update_recipes");
         public static final PacketType<GenericPacket> UPDATE_TAGS = generic("update_tags");

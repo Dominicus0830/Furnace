@@ -99,6 +99,31 @@ public final class GossipContainer {
         return out;
     }
 
+    /** Paper getReputations: 대상별 종류 서수(GossipType 선언 순서 = ReputationType) → 값. */
+    public Map<UUID, Map<Integer, Integer>> paperReputations() {
+        Map<UUID, Map<Integer, Integer>> out = new HashMap<>();
+        gossips.forEach((k, v) -> {
+            Map<Integer, Integer> m = new java.util.TreeMap<>();
+            v.entries.forEach((t, n) -> m.put(t.ordinal(), n));
+            out.put(k, m);
+        });
+        return out;
+    }
+
+    /** Paper assignFromPaperReputation: 값이 있는 종류만 — 0 이면 지우고 아니면 그대로(한도 없이) 넣는다. 대상이 없으면 만든다. */
+    public void assignPaperReputation(UUID target, Map<Integer, Integer> values) {
+        EntityGossips g = gossips.computeIfAbsent(target, k -> new EntityGossips());
+        GossipType[] types = GossipType.values();
+        for (var e : values.entrySet()) {
+            GossipType t = types[e.getKey()];
+            if (e.getValue() == 0) g.entries.remove(t);
+            else g.entries.put(t, e.getValue());
+        }
+    }
+
+    /** Paper clearReputations: 모든 소문을 지운다. */
+    public void clearAll() { gossips.clear(); }
+
     /** decay: 하루치 감쇠, 빈 대상은 지운다. */
     public void decay() {
         Iterator<EntityGossips> it = gossips.values().iterator();

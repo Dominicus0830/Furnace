@@ -927,4 +927,35 @@ public interface MobState extends LivingEntityState {
     default void setRaiderRaidId(int value) { throw new UnsupportedOperationException("setRaiderRaidId"); }
 
     default String raiderCelebrateSound() { throw new UnsupportedOperationException("raiderCelebrateSound"); }
+
+    // ---- 주민 거래·평판·잠(Paper CraftVillager)
+
+    /** 오늘 보충한 횟수. */
+    default int villagerRestocksToday() { throw new UnsupportedOperationException("villagerRestocksToday"); }
+
+    default void setVillagerRestocksToday(int count) { throw new UnsupportedOperationException("setVillagerRestocksToday"); }
+
+    /** Paper increaseLevel: 레벨을 n 올리며 거래를 더한다. 이 직업에 거래표가 없으면 레벨만 바꾸고 false. */
+    default boolean villagerIncreaseLevel(int levels) { throw new UnsupportedOperationException("villagerIncreaseLevel"); }
+
+    /** Paper addTrades: 지금 레벨의 거래를 n 개 더한다. 거래표가 없으면 false. */
+    default boolean villagerAddTrades(int count) { throw new UnsupportedOperationException("villagerAddTrades"); }
+
+    /** Paper sleep: 그 칸이 침대면 거기서 자기 시작해 true. */
+    default boolean villagerSleep(int x, int y, int z) { throw new UnsupportedOperationException("villagerSleep"); }
+
+    default void villagerWakeup() { throw new UnsupportedOperationException("villagerWakeup"); }
+
+    default void villagerShakeHead() { throw new UnsupportedOperationException("villagerShakeHead"); }
+
+    /** Paper zombify: 좀비 주민으로 바꾸고 그 엔티티의 UUID(못 바꾸면 null). */
+    default java.util.UUID villagerZombify() { throw new UnsupportedOperationException("villagerZombify"); }
+
+    /** 대상별 평판: 종류 서수(MAJOR_NEGATIVE 0·MINOR_NEGATIVE 1·MINOR_POSITIVE 2·MAJOR_POSITIVE 3·TRADING 4) → 값. */
+    default java.util.Map<java.util.UUID, java.util.Map<Integer, Integer>> villagerReputations() { throw new UnsupportedOperationException("villagerReputations"); }
+
+    /** Paper setReputation: 값이 있는 종류만 덮는다(0 이면 지움). */
+    default void setVillagerReputation(java.util.UUID target, java.util.Map<Integer, Integer> values) { throw new UnsupportedOperationException("setVillagerReputation"); }
+
+    default void clearVillagerReputations() { throw new UnsupportedOperationException("clearVillagerReputations"); }
 }
