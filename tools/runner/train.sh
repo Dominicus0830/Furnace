@@ -119,10 +119,14 @@ once() {
 
 case "${1:-once}" in
   once) once ;;
-  loop)   # 줄 선 PR 이 없으면 끝낸다(다음 라벨이 다시 건다). 있으면 15분마다 — 그사이 붙은 PR 이 다음 열차에 같이 탄다
+  loop)   # 라벨 이벤트가 실행을 만들지 않는 일이 있어(12-16 밤, 3시간 멈춤) 줄이 비어도 끝내지 않고 5분마다 본다.
+           # 정해진 시간이 지나면 자기 자신을 다시 걸어(workflow_dispatch) 끊기지 않게 한다. 열차가 있으면 15분 간격.
     end=$(( $(date +%s) + ${2:-1200} * 60 ))
     while [ $(date +%s) -lt $end ]; do
-      [ -z "$(queue)" ] && { say "줄 선 PR 없음 — 끝"; break; }
+      if [ -z "$(queue)" ]; then sleep 300; continue; fi
       once; sleep 900
-    done ;;
+    done
+    say "정해진 시간이 끝나 다음 열차 실행을 건다"
+    api -o /dev/null -w "dispatch %{http_code}\n" -X POST -d "{\"ref\":\"$BASE\"}" \
+      "https://api.github.com/repos/$REPO/actions/workflows/runner-train.yml/dispatches" | tee -a "$LOGD/train.log" ;;
 esac
