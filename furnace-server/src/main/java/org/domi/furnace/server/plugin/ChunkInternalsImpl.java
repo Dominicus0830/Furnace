@@ -1088,6 +1088,25 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (player == null) throw new IllegalArgumentException("no entity " + sight.target() + " in the mob's level");
                 return mob.hasLineOfSight(player);
             }
+            case EntityEdit.OnAnger a -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Warden warden)) throw new IllegalArgumentException("not a warden: " + e);
+                var anger = warden.angerManagement();
+                org.domi.furnace.server.entity.Targetable who = null;
+                if (a.target() != null) {
+                    var other = warden.level().entities().get(a.target());
+                    if (other instanceof org.domi.furnace.server.entity.Targetable t && !other.isRemoved()) who = t;
+                    else who = warden.level().playerByUuid(a.target());
+                    if (who == null) throw new IllegalArgumentException("no entity " + a.target() + " in the warden's level");
+                }
+                return switch (a.op()) {
+                    case "increase" -> anger.increaseAnger(who, a.amount());
+                    case "clear" -> { anger.clearAnger(who); yield null; }
+                    case "active" -> anger.getActiveAnger(who);
+                    case "activeEntity" -> anger.getActiveEntity().map(org.domi.furnace.server.entity.AngerManagement::uuidOf).orElse(null);
+                    case "tick" -> { warden.tickAnger(); yield null; }
+                    default -> throw new IllegalArgumentException("unknown anger op " + a.op());
+                };
+            }
             case EntityEdit.OnControl c -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
                 return ControlBridge.apply(mob, c.which(), c.edit());

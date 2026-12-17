@@ -151,10 +151,7 @@ public class Warden extends Monster implements VibrationSystem {
         getBrain().tick(level, this);
         super.customServerAiStep();
         if ((tickCount + id()) % DARKNESS_INTERVAL == 0) applyDarknessAround(level, new Vec3(x(), y(), z()), this, DARKNESS_RADIUS);
-        if (tickCount % ANGERMANAGEMENT_TICK_DELAY == 0) {
-            angerManagement.tick(level, this::canTargetEntity);
-            syncClientAngerLevel();
-        }
+        if (tickCount % ANGERMANAGEMENT_TICK_DELAY == 0) tickAnger();
         WardenAi.updateActivity(this);
     }
 
@@ -190,6 +187,12 @@ public class Warden extends Monster implements VibrationSystem {
     // ------------------------------------------------------------------ 분노
 
     public AngerManagement angerManagement() { return angerManagement; }
+
+    /** 분노 식히기·UUID 변환 한 번(20틱마다 customServerAiStep 이, 호환 계층의 AngerManagement.tick 이 부른다). */
+    public void tickAnger() {
+        angerManagement.tick(level, this::canTargetEntity);
+        syncClientAngerLevel();
+    }
 
     public AngerManagement.AngerLevel getAngerLevel() { return AngerManagement.AngerLevel.byAnger(getActiveAnger()); }
 

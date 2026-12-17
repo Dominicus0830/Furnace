@@ -78,7 +78,7 @@ public final class ShimControlProbe {
             var loc = tp.player().location();
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5);
+            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5);
             server.tick(2);
             on(() -> {
                 var s = serverMob(chicken);
@@ -229,6 +229,28 @@ public final class ShimControlProbe {
                 var newDrops = new java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity>();
                 FieldRedirects.set$LivingEntity$drops(chicken, newDrops);
                 check(out, "drops replaced", true, newDrops == FieldRedirects.get$LivingEntity$drops(chicken));
+
+                // Warden.angerManagement: 서버 워든 분노 표에 묶인 보기(같은 객체), 분노 더하기·읽기·지우기가 서버 표에 닿는다
+                var warden = (net.minecraft.world.entity.monster.warden.Warden) wardenMob;
+                var sw = (org.domi.furnace.server.entity.Warden) serverMob(wardenMob);
+                var sChicken = serverMob(chicken);
+                var anger = FieldRedirects.get$Warden$angerManagement(warden);
+                check(out, "anger same view", true, anger == FieldRedirects.get$Warden$angerManagement(warden));
+                check(out, "anger none", 0, anger.getActiveAnger(chicken));
+                check(out, "anger increase", 40, anger.increaseAnger(chicken, 40));
+                check(out, "server anger after plugin increase", 40, sw.angerManagement().getActiveAnger(sChicken));
+                sw.angerManagement().increaseAnger(sChicken, 20);
+                check(out, "plugin anger after server increase", 60, anger.getActiveAnger(chicken));
+                check(out, "anger top suspect", sw.angerManagement().getActiveEntity().isPresent(), anger.getActiveEntity().isPresent());
+                anger.clearAnger(chicken);
+                check(out, "anger cleared on server", 0, sw.angerManagement().getActiveAnger(sChicken));
+                FieldRedirects.set$Warden$angerManagement(warden, anger);
+                try {
+                    FieldRedirects.set$Warden$angerManagement(warden, new net.minecraft.world.entity.monster.warden.AngerManagement(e -> true, java.util.List.of()));
+                    out.add("angerManagement write of another object must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 서버 분노 표는 바꿀 수 없다
+                }
 
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();

@@ -100,6 +100,15 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("PrimedTnt#owner", "assigning a different owner to a primed TNT is not supported");
     }
 
+    /** Paper {@code Warden.angerManagement}: 서버 워든 분노 관리에 묶인 보기(워든마다 같은 객체). */
+    public static net.minecraft.world.entity.monster.warden.AngerManagement angerManagement(net.minecraft.world.entity.monster.warden.Warden self) { return self.furnaceAngerField(); }
+
+    /** {@code angerManagement} 쓰기: 같은 객체나 null 아닌 보기 자신만 받는다 — 다른 관리 객체를 넣으면 서버 분노 표를 바꾸는 일이라 UnsupportedNmsCall. */
+    public static void angerManagement(net.minecraft.world.entity.monster.warden.Warden self, net.minecraft.world.entity.monster.warden.AngerManagement value) {
+        if (value == self.furnaceAngerField()) return;
+        throw new UnsupportedNmsCall("Warden#angerManagement", "the anger table follows the server warden and cannot be replaced");
+    }
+
     /** Paper {@code Entity.valid}: 월드에 들어가 지워지지 않았는가(핸들의 isValid). 월드 밖 엔티티는 거짓. */
     public static boolean valid(net.minecraft.world.entity.Entity self) { return self.furnaceInWorld(); }
 

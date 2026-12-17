@@ -2085,7 +2085,16 @@ F	net/minecraft/world/entity/monster/piglin/Piglin	cannotHunt	Z	1	-
 M	net/minecraft/world/entity/monster/piglin/Piglin	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/piglin/AbstractPiglin;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/piglin/PiglinBrute	33	net/minecraft/world/entity/monster/piglin/AbstractPiglin	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/monster/piglin/PiglinBrute	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/piglin/PiglinBrute;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/monster/warden/AngerManagement	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/monster/warden/AngerManagement
+M	net/minecraft/world/entity/monster/warden/AngerManagement	<init>	(Ljava/util/function/Predicate;Ljava/util/List;)V	1	(Ljava/util/function/Predicate<Lnet/minecraft/world/entity/Entity;>;Ljava/util/List<Lcom/mojang/datafixers/util/Pair<Ljava/util/UUID;Ljava/lang/Integer;>;>;)V
+M	net/minecraft/world/entity/monster/warden/AngerManagement	clearAnger	(Lnet/minecraft/world/entity/Entity;)V	1	-
+M	net/minecraft/world/entity/monster/warden/AngerManagement	getActiveAnger	(Lnet/minecraft/world/entity/Entity;)I	1	-
+M	net/minecraft/world/entity/monster/warden/AngerManagement	getActiveEntity	()Ljava/util/Optional;	1	()Ljava/util/Optional<Lnet/minecraft/world/entity/LivingEntity;>;
+M	net/minecraft/world/entity/monster/warden/AngerManagement	increaseAnger	(Lnet/minecraft/world/entity/Entity;I)I	1	-
+M	net/minecraft/world/entity/monster/warden/AngerManagement	tick	(Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Predicate;)V	1	(Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Predicate<Lnet/minecraft/world/entity/Entity;>;)V
 C	net/minecraft/world/entity/monster/warden/Warden	33	net/minecraft/world/entity/monster/Monster	net/minecraft/world/level/gameevent/vibrations/VibrationSystem	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/monster/warden/Warden	angerManagement	Lnet/minecraft/world/entity/monster/warden/AngerManagement;	0	-
 M	net/minecraft/world/entity/monster/warden/Warden	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Monster;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/npc/AbstractVillager	1057	net/minecraft/world/entity/AgeableMob	net/minecraft/world/entity/npc/InventoryCarrier,net/minecraft/world/entity/npc/Npc,net/minecraft/world/item/trading/Merchant	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/npc/InventoryCarrier	1537	java/lang/Object	-	-	-	paper-server-1.21.1

@@ -340,3 +340,14 @@ ref net.minecraft.world.entity.projectile.FishingHook$FishHookState
 ref net.minecraft.world.entity.vehicle.Boat$Status
 class net.minecraft.world.entity.item.PrimedTnt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   owner => org.domi.furnace.compat.nms.NmsEntityFields.owner read=owner write
+
+# 워든 분노 관리(Warden.angerManagement — 서버 워든 분노 표에 묶인 보기 NmsLinkedAnger, 2026-12-17)
+class net.minecraft.world.entity.monster.warden.Warden  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  angerManagement => org.domi.furnace.compat.nms.NmsEntityFields.angerManagement read=owner write
+ref net.minecraft.world.entity.monster.warden.AngerManagement
+  <init>(Ljava/util/function/Predicate;Ljava/util/List;)V
+  tick
+  increaseAnger
+  clearAnger
+  getActiveAnger
+  getActiveEntity

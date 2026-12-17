@@ -1237,6 +1237,15 @@ public interface ChunkInternals {
         }
 
         /**
+         * 워든 분노 관리({@code Warden.angerManagement} 의 묶인 보기 — 바닐라 {@code AngerManagement} 의 같은 이름 메서드). op 는 {@code increase}(target 에 amount 더함, 돌려줌 Integer),
+         * {@code clear}(target 분노 지움, null), {@code active}(target 의 분노 — target 이 null 이면 가장 높은 값, Integer), {@code activeEntity}(필터를 통과한 맨 위 용의자의 UUID 또는 null),
+         * {@code tick}(분노 식히기·UUID 변환 한 번, null). target 은 같은 레벨 엔티티·플레이어 UUID(없으면 IllegalArgumentException). 워든이 아니면 IllegalArgumentException.
+         */
+        record OnAnger(String op, java.util.UUID target, int amount) implements EntityEdit {
+            public OnAnger { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
+        /**
          * 몹 제어 조작({@link ControlEdit} — 바닐라 {@code MoveControl}·{@code LookControl}·{@code JumpControl}·{@code BodyRotationControl} 의 같은 이름 메서드,
          * 호환 {@code Mob.getMoveControl} 등의 묶인 보기). which 는 {@link ControlEdit#MOVE}·{@link ControlEdit#LOOK}·{@link ControlEdit#JUMP}·{@link ControlEdit#BODY}.
          * 서버 몹의 지금 제어 객체(바닐라 필드)에서. 몹이 아니면 IllegalArgumentException.

@@ -146,4 +146,19 @@ class Mob {
         }
         return s;
     }
+
+    /** 분노 관리 보기(워든만 — 한 번 만든다, 바닐라처럼 같은 객체). */
+    private volatile net.minecraft.world.entity.monster.warden.AngerManagement furnaceAnger;
+
+    /** 호환 모듈 전용(필드 리다이렉트 {@code Warden.angerManagement}): 서버 워든 분노 관리에 묶인 보기. */
+    public net.minecraft.world.entity.monster.warden.AngerManagement furnaceAngerField() {
+        var a = furnaceAnger;
+        if (a == null) {
+            synchronized (this) {
+                a = furnaceAnger;
+                if (a == null) furnaceAnger = a = new org.domi.furnace.compat.nms.NmsLinkedAnger(this);
+            }
+        }
+        return a;
+    }
 }
