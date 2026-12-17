@@ -38,6 +38,9 @@ class BukkitEntityMinecartFishMembersTest {
     }
 
 
+    @AfterAll
+    void stop() { server.close(); }
+
     <T> T owner(Supplier<T> task) { return server.onRegion(origin, task); }
 
     @SuppressWarnings("unchecked")
