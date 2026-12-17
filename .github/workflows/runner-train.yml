@@ -12,6 +12,7 @@ permissions:
   contents: write
   pull-requests: write
   statuses: write
+  actions: write   # 루프가 끝날 때 자기 자신을 다시 건다(workflow_dispatch)
 concurrency:
   group: runner-train
   cancel-in-progress: false
