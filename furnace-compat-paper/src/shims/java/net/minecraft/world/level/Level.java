@@ -486,11 +486,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
      * except 는 뺀다. 이 서버는 이 이벤트를 받는 쪽 클라이언트에만 알린다 — 서버 상태는 바뀌지 않는다.
      */
     public void levelEvent(net.minecraft.world.entity.player.Player except, int type, BlockPos pos, int data) {
-        var packet = org.domi.furnace.api.packet.GenericPacket.of(org.domi.furnace.api.packet.PacketTypes.Clientbound.LEVEL_EVENT)
-                .with("type", type)
-                .with("pos", new org.domi.furnace.api.world.BlockPos(pos.getX(), pos.getY(), pos.getZ()))
-                .with("data", data)
-                .with("global_event", false);
+        var packet = new org.domi.furnace.api.packet.clientbound.ClientboundLevelEventPacket(type, new org.domi.furnace.api.world.BlockPos(pos.getX(), pos.getY(), pos.getZ()), data, false);
         for (org.bukkit.entity.Player player : world.getPlayers()) {
             if (!(player instanceof org.bukkit.craftbukkit.entity.CraftPlayer cp) || !cp.furnaceHandle().isOnline()) continue;
             if (except != null && except.getBukkitEntity() == cp) continue;

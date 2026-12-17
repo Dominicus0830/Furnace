@@ -1508,9 +1508,8 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         com.google.common.base.Preconditions.checkArgument(effect != null, "Effect cannot be null");
         if (!handle.isOnline()) return;
         int flags = (effect.isAmbient() ? 1 : 0) | (effect.hasParticles() ? 2 : 0) | (effect.hasIcon() ? 4 : 0) | 8;   // 8 = blend(Paper 는 늘 true)
-        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.UPDATE_MOB_EFFECT, "entity_id", entity.getEntityId(),
-                "effect", effect.getType().getKey().toString(), "effect_amplifier", effect.getAmplifier(),
-                "effect_duration_ticks", effect.getDuration(), "flags", (byte) flags);
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateMobEffectPacket(entity.getEntityId(),
+                effect.getType().getKey().toString(), effect.getAmplifier(), effect.getDuration(), (byte) flags));
     }
 
     @Override
@@ -1518,7 +1517,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         com.google.common.base.Preconditions.checkArgument(entity != null, "Entity cannot be null");
         com.google.common.base.Preconditions.checkArgument(type != null, "Type cannot be null");
         if (!handle.isOnline()) return;
-        sendGeneric(org.domi.furnace.api.packet.PacketTypes.Clientbound.REMOVE_MOB_EFFECT, "entity_id", entity.getEntityId(), "effect", type.getKey().toString());
+        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundRemoveMobEffectPacket(entity.getEntityId(), type.getKey().toString()));
     }
 
     /** Paper: 권한 수준을 클라이언트에 알린다(엔티티 이벤트 24+수준, 자기 자신). */

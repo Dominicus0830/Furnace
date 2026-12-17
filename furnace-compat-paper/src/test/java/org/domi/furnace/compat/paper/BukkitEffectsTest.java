@@ -237,7 +237,7 @@ class BukkitEffectsTest {
 
     // ---- 레벨 이벤트(Effect·playEffect)와 웅크림 — FAWE 2.16.2 가 BukkitWorld 초기화·브러시 리스너에서 쓴다(사용자 로그 11-14)
 
-    private static List<org.domi.furnace.api.packet.GenericPacket> events(TestPlayer t) {
+    private static List<org.domi.furnace.api.packet.clientbound.ClientboundLevelEventPacket> events(TestPlayer t) {
         return t.received(PacketTypes.Clientbound.LEVEL_EVENT);
     }
 
