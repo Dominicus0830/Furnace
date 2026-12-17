@@ -34,6 +34,7 @@ class ContainerEntityParityTest {
         @Override public RandomSource random() { return rnd; }
 
         @Override public boolean hasNearbyAlivePlayer(double x, double y, double z, double range) { return playerNear; }
+        @Override public boolean hasNearbyAlivePlayerThatAffectsSpawning(double x, double y, double z, double range) { return playerNear; }
 
         @Override
         public void unpackContainerLoot(Object c) {

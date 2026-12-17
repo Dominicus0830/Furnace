@@ -512,7 +512,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (level.difficulty() == 0 && shouldDespawnInPeaceful()) {
             discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         } else if (!isPersistenceRequired() && !requiresCustomPersistence()) {
-            Player nearest = level.getNearestPlayer(this, -1.0);
+            Player nearest = level.getNearestPlayerAffectingSpawning(this, -1.0);
             if (nearest != null) {
                 double dx = nearest.x() - x(), dy = nearest.y() - y(), dz = nearest.z() - z();
                 double d = dx * dx + dy * dy + dz * dz;

@@ -543,6 +543,21 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     @Deprecated
     void sendSignChange(org.bukkit.Location loc, String[] lines, org.bukkit.DyeColor dyeColor, boolean hasGlowingText) throws IllegalArgumentException;
 
+    /** Paper getAffectsSpawning: 스폰·사라짐 등에 이 플레이어를 세는가(기본 true). */
+    boolean getAffectsSpawning();
+
+    void setAffectsSpawning(boolean affects);
+
+    /** Paper lookAt: 클라이언트 시선을 그 자리로 돌린다(playerAnchor 기준). */
+    void lookAt(double x, double y, double z, io.papermc.paper.entity.LookAnchor playerAnchor);
+
+    default void lookAt(io.papermc.paper.math.Position position, io.papermc.paper.entity.LookAnchor playerAnchor) {
+        this.lookAt(position.x(), position.y(), position.z(), playerAnchor);
+    }
+
+    /** Paper lookAt: 엔티티(entityAnchor 자리)를 바라본다. 클라이언트는 그 엔티티를 따라 본다. */
+    void lookAt(org.bukkit.entity.Entity entity, io.papermc.paper.entity.LookAnchor playerAnchor, io.papermc.paper.entity.LookAnchor entityAnchor);
+
     /** Paper isSleepingIgnored: 밤 건너뛰기에서 자는 사람으로 세는가. */
     boolean isSleepingIgnored();
 

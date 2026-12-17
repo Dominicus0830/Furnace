@@ -603,6 +603,23 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         });
     }
 
+    @Override public boolean affectsSpawning() { return p.affectsSpawning(); }
+    @Override public void setAffectsSpawning(boolean affects) { p.affectsSpawning(affects); }
+
+    @Override
+    public void lookAt(double x, double y, double z, boolean eyes, int entityId, boolean entityEyes) {
+        if (p.isDisconnected()) return;
+        p.runOnOwner(() -> {
+            // Entity.lookAt(anchor, 점): 기준 자리(발·눈)에서 점까지의 yaw·pitch 로 서버 회전을 바꾼다
+            double fromY = eyes ? p.eyeY() : p.y();
+            float[] r = org.domi.furnace.server.command.builtin.Teleports.lookAt(p.x(), fromY, p.z(), new double[] {x, y, z});
+            p.setRotRaw(r[0], r[1]);
+            p.send(entityId >= 0
+                    ? new org.domi.furnace.server.net.protocol.play.PlayerLookAt(eyes ? 1 : 0, x, y, z, entityId, entityEyes ? 1 : 0)
+                    : org.domi.furnace.server.net.protocol.play.PlayerLookAt.atPosition(eyes ? 1 : 0, x, y, z));
+        });
+    }
+
     @Override public double healthScale() { return p.healthScale(); }
     @Override public boolean isHealthScaled() { return p.healthScaled(); }
 

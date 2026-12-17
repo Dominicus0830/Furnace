@@ -165,7 +165,7 @@ public class Zombie extends Monster {
         boolean[] found = {false};
         level.forEachPlayerIn(new AABB(x - dist, y - dist, z - dist, x + dist, y + dist, z + dist), p -> {
             double dx = p.x() - x, dy = p.y() - y, dz = p.z() - z;
-            if (p.vitals().health() > 0.0F && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && dx * dx + dy * dy + dz * dz < dist * dist) found[0] = true;
+            if (p.affectsSpawning() && p.vitals().health() > 0.0F && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && dx * dx + dy * dy + dz * dz < dist * dist) found[0] = true;
         });
         return found[0];
     }

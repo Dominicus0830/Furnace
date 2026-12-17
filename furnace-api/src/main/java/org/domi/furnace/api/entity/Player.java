@@ -407,6 +407,19 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 어깨 몹을 플레이어 자리에 세우고 그 엔티티를 돌려준다(Paper releaseLeft/RightShoulderEntity). 비었거나 못 세우면 null. */
     default CompletableFuture<Entity> releaseShoulderEntity(boolean left) { throw new UnsupportedOperationException("releaseShoulderEntity"); }
 
+    /** 스폰·사라짐·스포너·좀비 지원군·해골 함정 판정에 이 플레이어를 셀지(Paper getAffectsSpawning, 기본 true). */
+    default boolean affectsSpawning() { throw new UnsupportedOperationException("affectsSpawning"); }
+
+    default void setAffectsSpawning(boolean affects) { throw new UnsupportedOperationException("setAffectsSpawning"); }
+
+    /**
+     * 바라보게 하기(Paper lookAt, 바닐라 ServerPlayer.lookAt): 서버 회전을 (x,y,z) 쪽으로 돌리고 클라이언트에 player_look_at 을 보낸다.
+     * eyes 는 바라보는 쪽 기준이 눈인지(아니면 발). entityId 가 0 이상이면 클라이언트가 그 엔티티(entityEyes 면 눈)를 따라 바라본다.
+     */
+    default void lookAt(double x, double y, double z, boolean eyes, int entityId, boolean entityEyes) {
+        throw new UnsupportedOperationException("lookAt");
+    }
+
     /** 체력 비율: 하트 표시를 이 값(최대 체력 대신)으로 비례해 보낸다(Paper getHealthScale, 기본 20). 서버 체력은 그대로다. */
     default double healthScale() { throw new UnsupportedOperationException("healthScale"); }
 

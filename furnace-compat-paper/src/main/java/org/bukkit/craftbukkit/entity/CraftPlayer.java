@@ -532,6 +532,24 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void setFoodLevel(int value) { handle.setFoodLevel(value); }
 
+    @Override public boolean getAffectsSpawning() { return handle.affectsSpawning(); }
+
+    @Override public void setAffectsSpawning(boolean affects) { handle.setAffectsSpawning(affects); }
+
+    @Override
+    public void lookAt(double x, double y, double z, io.papermc.paper.entity.LookAnchor playerAnchor) {
+        handle.lookAt(x, y, z, playerAnchor == io.papermc.paper.entity.LookAnchor.EYES, -1, false);
+    }
+
+    @Override
+    public void lookAt(org.bukkit.entity.Entity entity, io.papermc.paper.entity.LookAnchor playerAnchor, io.papermc.paper.entity.LookAnchor entityAnchor) {
+        var target = ((CraftEntity) entity).getHandle();
+        boolean entityEyes = entityAnchor == io.papermc.paper.entity.LookAnchor.EYES;
+        // EntityAnchorArgument.Anchor.apply(entity): 발은 위치, 눈은 getEyePosition(y + 눈높이)
+        double ty = target.getY() + (entityEyes ? target.getEyeHeight() : 0.0);
+        handle.lookAt(target.getX(), ty, target.getZ(), playerAnchor == io.papermc.paper.entity.LookAnchor.EYES, entity.getEntityId(), entityEyes);
+    }
+
     @Override public boolean isSleepingIgnored() { return handle.sleepingIgnored(); }
     @Override public void setSleepingIgnored(boolean isSleeping) { handle.setSleepingIgnored(isSleeping); }
 

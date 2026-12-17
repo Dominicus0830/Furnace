@@ -24,6 +24,7 @@ class SpawnerBlockEntityTest {
         Lvl(long seed) { rnd = RandomSource.create(seed); }
         @Override public RandomSource random() { return rnd; }
         @Override public boolean hasNearbyAlivePlayer(double x, double y, double z, double range) { return playerNear; }
+        @Override public boolean hasNearbyAlivePlayerThatAffectsSpawning(double x, double y, double z, double range) { return playerNear; }
         @Override public void blockEvent(Pos pos, int block, int type, int data) { blockEvents.add(new int[] {type, data}); }
     }
 
