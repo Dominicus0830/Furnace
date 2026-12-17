@@ -25,6 +25,8 @@ public final class DragonPartHandle implements Entity {
     private final Entity parent;
     private final int index;
     private volatile Aabb box;
+    /** Paper 파트는 만들 때 무작위 UUID 를 받는다(Entity 생성자) — 같은 파트 객체 동안 그대로. */
+    private final UUID uuid = UUID.randomUUID();
 
     public DragonPartHandle(Entity parent, int index, Aabb box) {
         this.parent = parent;
@@ -36,7 +38,7 @@ public final class DragonPartHandle implements Entity {
 
     public int index() { return index; }
 
-    @Override public UUID uniqueId() { return UUID.nameUUIDFromBytes((parent.uniqueId() + "#part" + index).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+    @Override public UUID uniqueId() { return uuid; }
 
     @Override public int entityId() { return parent.entityId() + 1 + index; }
 
