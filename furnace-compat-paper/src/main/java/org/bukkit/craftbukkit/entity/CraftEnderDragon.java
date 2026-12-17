@@ -7,6 +7,23 @@ public class CraftEnderDragon extends org.bukkit.craftbukkit.entity.CraftMob imp
 
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
+    private volatile java.util.Set<org.bukkit.entity.ComplexEntityPart> parts;
+
+    /** Paper: 바닐라 subEntities 순서(머리·목·몸통·꼬리 3·날개 2)의 부분들, 같은 객체를 돌려준다. */
+    @Override
+    public java.util.Set<org.bukkit.entity.ComplexEntityPart> getParts() {
+        var cur = parts;
+        if (cur != null) return cur;
+        var boxes = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::dragonPartBoxes, null, "EnderDragon#getParts");
+        var set = new java.util.LinkedHashSet<org.bukkit.entity.ComplexEntityPart>();
+        if (boxes != null) {
+            for (int i = 0; i < boxes.size(); i++) set.add(new CraftEnderDragonPart(new org.domi.furnace.compat.paper.DragonPartHandle(furnaceHandle(), i, boxes.get(i))));
+            parts = cur = java.util.Collections.unmodifiableSet(set);
+            return cur;
+        }
+        return java.util.Collections.emptySet();
+    }
+
     @Override public org.bukkit.entity.EnderDragon.Phase getPhase() { return org.bukkit.entity.EnderDragon.Phase.values()[org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::dragonPhase, 0, "EnderDragon#getPhase")]; }
 
     @Override
