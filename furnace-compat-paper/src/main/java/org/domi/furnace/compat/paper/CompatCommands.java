@@ -99,7 +99,43 @@ public final class CompatCommands {
     /** 이 명령의 이름을 모두 트리에서 뺀다. */
     public static void detachAll(Attached a) { Compat.commands().unregister(a.core); }
 
+    /**
+     * 서버가 직접 올리는 명령(commands.yml 별칭 — Paper 는 knownCommands 에 바로 넣는다)의 주인. Furnace 명령 트리에는 주인이 있어야 하므로
+     * 플러그인 목록에 오르지 않는 "minecraft" 이름의 껍데기 하나를 쓴다. 바닐라 이름과 겹치면 바닐라가 이긴다(Paper 는 별칭이 이긴다 — 알려진 차이).
+     */
+    private static BukkitPluginAdapter serverOwner() {
+        return Compat.serverCommandOwner(CompatCommands::newServerOwner);
+    }
+
+    private static BukkitPluginAdapter newServerOwner() {
+        {
+            var furnace = org.domi.furnace.api.Furnace.server();
+            var description = new org.domi.furnace.api.plugin.PluginDescription("minecraft", org.domi.furnace.api.GameVersion.MINECRAFT, "none", "", List.of(), null, null,
+                    List.of(), List.of(), List.of(), null, java.util.Map.of(), List.of(), null);
+            var adapter = new BukkitPluginAdapter(new org.bukkit.plugin.PluginDescriptionFile("minecraft", org.domi.furnace.api.GameVersion.MINECRAFT, "none"));
+            java.nio.file.Path dir = java.nio.file.Path.of("");
+            try {
+                dir = furnace.internals().serverDirectory();
+            } catch (UnsupportedOperationException ignored) {
+                // 서버 폴더를 모르면 작업 폴더
+            }
+            final java.nio.file.Path root = dir;
+            adapter.init(new org.domi.furnace.api.plugin.PluginContext() {
+                public org.domi.furnace.api.plugin.PluginDescription description() { return description; }
+                public org.domi.furnace.api.Furnace server() { return furnace; }
+                public java.util.logging.Logger logger() { return java.util.logging.Logger.getLogger("Minecraft"); }
+                public java.nio.file.Path configFolder() { return root; }
+                public java.nio.file.Path dataFolder() { return root; }
+                public java.nio.file.Path file() { return root.resolve("commands.yml"); }
+                public ClassLoader classLoader() { return CompatCommands.class.getClassLoader(); }
+                public org.domi.furnace.api.registry.PluginRegistries registries() { return null; }
+            });
+            return adapter;
+        }
+    }
+
     static BukkitPluginAdapter ownerOf(Command command) {
+        if (command instanceof org.bukkit.command.FormattedCommandAlias) return serverOwner();
         if (command instanceof PluginIdentifiableCommand pic) return CompatPluginManager.adapter(pic.getPlugin());
         BukkitPluginAdapter byLoader = PluginLoaders.of(command.getClass().getClassLoader());
         if (byLoader != null) return byLoader;

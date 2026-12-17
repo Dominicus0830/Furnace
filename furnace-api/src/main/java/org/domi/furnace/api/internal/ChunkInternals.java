@@ -2156,6 +2156,9 @@ public interface ChunkInternals {
     /** 데이터 팩 전리품 표 {@code tableId} 의 매개변수 집합 이름(minecraft:chest …). 표가 없거나 데이터 팩이 없으면 minecraft:empty. */
     default String lootParamSet(String tableId) { throw new UnsupportedOperationException("lootParamSet"); }
 
+    /** 데이터 팩에 이 키의 전리품 표가 있는가(호환 계층 Server#getLootTable 이 없는 키는 null 로 돌려주려고 묻는다). */
+    default boolean lootTableExists(String tableId) { throw new UnsupportedOperationException("lootTableExists"); }
+
     /** 바닐라 {@code LootTable#getRandomItemsRaw}: {@link #lootRoll} 과 같되 스택을 나누지 않고 빈 스택도 그대로 돌려준다. 스레드 규칙은 같다. */
     default java.util.List<org.domi.furnace.api.item.ItemStack> lootRollRaw(World world, String tableId, LootRollParams params, long seed) {
         throw new UnsupportedOperationException("lootRollRaw");

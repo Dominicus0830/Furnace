@@ -32,7 +32,7 @@ public final class CustomPermissions {
     public static boolean beforePlugins() { return !"false".equals(CompatOptions.get(Furnace.server(), BEFORE_PLUGINS_KEY)); }
 
     /** 서버 작업 디렉터리 기준 파일. */
-    private static File file(String name) {
+    public static File file(String name) {
         File f = new File(name);
         if (f.isAbsolute()) return f;
         java.nio.file.Path dir;

@@ -56,7 +56,10 @@ class FirstPlayerPermissionRecursionTest {
 
     private FurnaceTestServer start() throws Exception {
         Path jar = JarCompiler.jar(tmp.resolve("fp.jar"), YML, Map.of("fp.FirstPerm", PLUGIN));
-        return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
+        FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
+        // 기본 commands.yml 별칭(icanhasbukkit)은 접속마다 명령 트리를 보낼 때 권한 검사로 접속자를 먼저 감싼다 — 이 시험은 "안 감싼 접속"이 전제라 뺀다
+        Compat.commandMap().getKnownCommands().keySet().removeIf(k -> k.endsWith("icanhasbukkit"));
+        return server;
     }
 
     @Test
@@ -221,6 +224,7 @@ class FirstPlayerPermissionRecursionTest {
         int n = 40;
         Path jar = JarCompiler.jar(tmp.resolve("fp3.jar"), YML, Map.of("fp.FirstPerm", PROBE));
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).maxPlayers(n + 5).pluginJar(jar).start()) {
+            Compat.commandMap().getKnownCommands().keySet().removeIf(k -> k.endsWith("icanhasbukkit"));   // 기본 별칭의 권한 검사가 접속자를 먼저 감싼다
             for (int i = 0; i < n; i++) server.join("P" + i);
             server.tick(2);
             assertNull(Compat.existingPlayer(handle("P0")), "안 감싼 접속자여야 한다");

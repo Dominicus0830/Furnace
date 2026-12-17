@@ -2722,6 +2722,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public boolean lootTableExists(String tableId) {
+        var dp = host.core().dataPacks();
+        return dp != null && dp.loot() != null && dp.loot().has(tableId);
+    }
+
+    @Override
     public String lootParamSet(String tableId) {
         var dp = host.core().dataPacks();
         if (dp == null || dp.loot() == null) return "minecraft:empty";

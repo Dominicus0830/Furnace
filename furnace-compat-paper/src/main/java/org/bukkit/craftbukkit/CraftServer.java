@@ -1127,6 +1127,85 @@ public final class CraftServer implements Server {
     @Override
     public java.io.File getUpdateFolderFile() { return new java.io.File(getPluginsFolder(), getUpdateFolder()); }
 
+    // ---- commands.yml (Paper CraftServer.commandsConfiguration)
+
+    private static final String DEFAULT_COMMANDS_YML = """
+            # This is the commands configuration file for Bukkit.
+            # For documentation on the options, see:
+            #   https://bukkit.fandom.com/wiki/Commands.yml
+
+            command-block-overrides: []
+            ignore-vanilla-permissions: false
+            aliases:
+              icanhasbukkit:
+              - version $1-
+            """;
+    private volatile org.bukkit.configuration.file.YamlConfiguration commandsConfiguration;
+
+    /** Paper: 서버 폴더의 commands.yml. */
+    public java.io.File getCommandsConfigFile() { return org.domi.furnace.compat.paper.CustomPermissions.file("commands.yml"); }
+
+    private org.bukkit.configuration.file.YamlConfiguration commandsConfiguration() {
+        var c = commandsConfiguration;
+        if (c == null) {
+            synchronized (this) {
+                c = commandsConfiguration;
+                if (c == null) {
+                    java.io.File file = getCommandsConfigFile();
+                    if (!file.exists()) {   // Paper(Main)는 처음 켜질 때 기본 파일을 만든다
+                        try {
+                            java.nio.file.Files.writeString(file.toPath(), DEFAULT_COMMANDS_YML);
+                        } catch (java.io.IOException ignored) {
+                            // 쓸 수 없으면 아래에서 기본값을 메모리에서 쓴다
+                        }
+                    }
+                    c = file.exists() ? org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file) : new org.bukkit.configuration.file.YamlConfiguration();
+                    commandsConfiguration = c;
+                }
+            }
+        }
+        return c;
+    }
+
+    @Override
+    public java.util.Map<String, String[]> getCommandAliases() {
+        org.bukkit.configuration.ConfigurationSection section = commandsConfiguration().getConfigurationSection("aliases");
+        java.util.Map<String, String[]> result = new java.util.LinkedHashMap<>();
+        if (section != null) {
+            for (String key : section.getKeys(false)) {
+                java.util.List<String> commands;
+                if (section.isList(key)) {
+                    commands = section.getStringList(key);
+                } else {
+                    commands = com.google.common.collect.ImmutableList.of(section.getString(key));
+                }
+                result.put(key, commands.toArray(new String[0]));
+            }
+        }
+        return result;
+    }
+
+    @Override
+    public boolean reloadCommandAliases() {
+        java.util.Set<String> removedAliasCommands = getCommandAliases().keySet().stream()
+                .map(key -> key.toLowerCase(Locale.ROOT)).collect(java.util.stream.Collectors.toSet());
+        getCommandMap().getKnownCommands().keySet().removeIf(removedAliasCommands::contains);
+        try {
+            commandsConfiguration().load(getCommandsConfigFile());
+        } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException ex) {
+            getLogger().log(java.util.logging.Level.SEVERE, "Could not load " + getCommandsConfigFile(), ex);
+            return false;
+        }
+        getCommandMap().registerServerAliases();
+        return true;
+    }
+
+    @Override
+    public org.bukkit.loot.LootTable getLootTable(org.bukkit.NamespacedKey key) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "NamespacedKey key cannot be null");
+        return org.domi.furnace.compat.nms.NmsChunks.bridge().lootTableExists(key.toString()) ? CraftLootTable.ofKey(key) : null;
+    }
+
     @Override
     public String getShutdownMessage() { return "Server closed"; }
 

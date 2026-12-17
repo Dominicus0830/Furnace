@@ -268,6 +268,12 @@ public final class Bukkit {
 
     public static void reloadWhitelist() { s().reloadWhitelist(); }
 
+    public static java.util.Map<String, String[]> getCommandAliases() { return s().getCommandAliases(); }
+
+    public static boolean reloadCommandAliases() { return s().reloadCommandAliases(); }
+
+    public static org.bukkit.loot.LootTable getLootTable(NamespacedKey key) { return s().getLootTable(key); }
+
     @Deprecated
     public static boolean shouldSendChatPreviews() { return s().shouldSendChatPreviews(); }
 

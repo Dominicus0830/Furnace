@@ -194,6 +194,28 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
+    public net.kyori.adventure.text.flattener.ComponentFlattener componentFlattener() { return io.papermc.paper.adventure.PaperAdventure.FLATTENER; }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.kyori.adventure.text.serializer.plain.PlainComponentSerializer plainComponentSerializer() { return io.papermc.paper.adventure.PaperAdventure.PLAIN; }
+
+    @Override
+    public String getTimingsServerName() { return "Unknown Server"; }
+
+    @Override
+    public void reportTimings() {}
+
+    @Override
+    public String get(Class<?> aClass, String value) { return value; }
+
+    @Override
+    public <T extends org.bukkit.Keyed> T get(org.bukkit.Registry<T> registry, org.bukkit.NamespacedKey namespacedKey) { return registry.get(namespacedKey); }
+
+    @Override
+    public byte[] processClass(PluginDescriptionFile pdf, String path, byte[] clazz) { return clazz; }
+
+    @Override
     public io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> createPluginLifecycleEventManager(
             org.bukkit.plugin.java.JavaPlugin plugin, java.util.function.BooleanSupplier registrationCheck) {
         return new org.domi.furnace.compat.lifecycle.PluginLifecycleManager<>(plugin, registrationCheck);
