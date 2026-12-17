@@ -29,6 +29,8 @@ public final class ItemEntity extends Entity {
 
     private int pickupDelay;
     private int health = 5;
+    /** Paper 필드: 몹이 주울 수 있는가(Mob.aiStep 이 본다). */
+    public boolean canMobPickup = true;
     private UUID thrower;
     private UUID target;
     public final float bobOffs;
@@ -297,6 +299,22 @@ public final class ItemEntity extends Entity {
     public void setThrower(Entity e) { thrower = e.uuid(); }
 
     public void setThrower(UUID u) { thrower = u; }
+
+    public UUID target() { return target; }
+
+    public int health() { return health; }
+
+    /** Paper CraftItem.setHealth: 0 이하면 부서뜨려 지우고(PLUGIN), 아니면 값만 바꾼다. */
+    public void setHealthByApi(int v) {
+        if (v <= 0) {
+            onDestroyed(getItem());
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLUGIN);
+        } else {
+            health = v;
+        }
+    }
+
+    public void setAge(int v) { age = v; }
 
     public UUID thrower() { return thrower; }
 

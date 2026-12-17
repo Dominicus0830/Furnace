@@ -368,7 +368,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         super.aiStep();
         if (canPickUpLoot() && isAlive() && level.gameRule("mobGriefing")) {
             for (ItemEntity ie : level.getEntitiesOfClass(ItemEntity.class, boundingBox().inflate(1.0, 0.0, 1.0), x -> true)) {
-                if (!ie.isRemoved() && !ie.getItem().isEmpty() && !ie.hasPickUpDelay() && wantsToPickUp(ie.getItem())) pickUpItem(ie);
+                if (!ie.isRemoved() && !ie.getItem().isEmpty() && !ie.hasPickUpDelay() && wantsToPickUp(ie.getItem()) && ie.canMobPickup) pickUpItem(ie);
             }
         }
     }

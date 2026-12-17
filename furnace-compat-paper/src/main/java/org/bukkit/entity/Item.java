@@ -1,15 +1,49 @@
 package org.bukkit.entity;
 
+import java.util.UUID;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-/** 떨어진 아이템 엔티티(Bukkit 의 일부). 호환 계층은 아직 아이템 엔티티를 이 타입으로 보이지 않는다(CraftItem 없음). */
+/** Paper 1.21.1 Item(떨어진 아이템). */
 public interface Item extends Entity {
 
-    ItemStack getItemStack();
+    @NotNull
+    public ItemStack getItemStack();
 
-    void setItemStack(ItemStack stack);
+    public void setItemStack(@NotNull ItemStack stack);
 
-    int getPickupDelay();
+    public int getPickupDelay();
 
-    void setPickupDelay(int delay);
+    public void setPickupDelay(int delay);
+
+    public void setUnlimitedLifetime(boolean unlimited);
+
+    public boolean isUnlimitedLifetime();
+
+    public void setOwner(@Nullable UUID owner);
+
+    @Nullable
+    public UUID getOwner();
+
+    public void setThrower(@Nullable UUID uuid);
+
+    @Nullable
+    public UUID getThrower();
+
+    public boolean canMobPickup();
+
+    public void setCanMobPickup(boolean canMobPickup);
+
+    public boolean canPlayerPickup();
+
+    public void setCanPlayerPickup(boolean canPlayerPickup);
+
+    public boolean willAge();
+
+    public void setWillAge(boolean willAge);
+
+    public int getHealth();
+
+    public void setHealth(int health);
 }
