@@ -83,17 +83,6 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
     }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        return spawn(location, clazz, null, true);
-    }
-
-    @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason,
-            java.util.function.Consumer<? super T> function) {
-        return spawn(location, clazz, function, true);
-    }
-
-    @Override
     public <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         return spawn(location, clazz, function, true);
