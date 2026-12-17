@@ -80,6 +80,11 @@ F	net/minecraft/core/AxisCycle	NONE	Lnet/minecraft/core/AxisCycle;	16409	-
 C	net/minecraft/core/HolderGetter	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup	1537	java/lang/Object	net/minecraft/core/HolderGetter	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/core/HolderGetter<TT;>;	-	paper-server-1.21.1
 C	net/minecraft/core/HolderLookup$Provider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+C	net/minecraft/core/RegistrationInfo	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/core/RegistrationInfo
+R	net/minecraft/core/RegistrationInfo	knownPackInfo	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/server/packs/repository/KnownPack;>;
+R	net/minecraft/core/RegistrationInfo	lifecycle	Lcom/mojang/serialization/Lifecycle;	-
+F	net/minecraft/core/RegistrationInfo	BUILT_IN	Lnet/minecraft/core/RegistrationInfo;	25	-
 C	net/minecraft/core/RegistrySynchronization	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/core/RegistrySynchronization
 C	net/minecraft/core/RegistrySynchronization$PackedRegistryEntry	65585	java/lang/Record	-	-	25	paper-server-1.21.1
@@ -247,6 +252,15 @@ C	net/minecraft/network/syncher/SynchedEntityData	33	java/lang/Object	-	-	-	pape
 C	net/minecraft/server/MinecraftServer	1057	net/minecraft/util/thread/ReentrantBlockableEventLoop	net/minecraft/server/ServerInfo,net/minecraft/world/level/chunk/storage/ChunkIOErrorReporter,net/minecraft/commands/CommandSource,java/lang/AutoCloseable	Lnet/minecraft/util/thread/ReentrantBlockableEventLoop<Lnet/minecraft/server/TickTask;>;Lnet/minecraft/server/ServerInfo;Lnet/minecraft/world/level/chunk/storage/ChunkIOErrorReporter;Lnet/minecraft/commands/CommandSource;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 F	net/minecraft/server/MinecraftServer	console	Lorg/bukkit/command/ConsoleCommandSender;	1	-
 F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
+C	net/minecraft/server/ReloadableServerRegistries	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/ReloadableServerRegistries
+C	net/minecraft/server/ReloadableServerRegistries$Holder	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/server/ReloadableServerRegistries$Holder
+M	net/minecraft/server/ReloadableServerRegistries$Holder	<init>	(Lnet/minecraft/core/RegistryAccess$Frozen;)V	1	-
+M	net/minecraft/server/ReloadableServerRegistries$Holder	get	()Lnet/minecraft/core/RegistryAccess$Frozen;	1	-
+M	net/minecraft/server/ReloadableServerRegistries$Holder	getKeys	(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Collection;	1	(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<*>;>;)Ljava/util/Collection<Lnet/minecraft/resources/ResourceLocation;>;
+M	net/minecraft/server/ReloadableServerRegistries$Holder	getLootTable	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/level/storage/loot/LootTable;	1	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;)Lnet/minecraft/world/level/storage/loot/LootTable;
+M	net/minecraft/server/ReloadableServerRegistries$Holder	lookup	()Lnet/minecraft/core/HolderGetter$Provider;	1	-
 C	net/minecraft/server/ServerInfo	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/ServerInterface	1537	java/lang/Object	net/minecraft/server/ServerInfo	-	-	paper-server-1.21.1
 C	net/minecraft/server/ServerLinks	65585	java/lang/Record	-	-	-	paper-server-1.21.1
@@ -278,6 +292,15 @@ M	net/minecraft/server/ServerScoreboard	setDisplayObjective	(Lnet/minecraft/worl
 C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedPlayerList	33	net/minecraft/server/players/PlayerList	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedServer	33	net/minecraft/server/MinecraftServer	net/minecraft/server/ServerInterface	-	-	paper-server-1.21.1
+F	net/minecraft/server/dedicated/DedicatedServer	settings	Lnet/minecraft/server/dedicated/DedicatedServerSettings;	1	-
+C	net/minecraft/server/dedicated/DedicatedServerProperties	33	net/minecraft/server/dedicated/Settings	-	Lnet/minecraft/server/dedicated/Settings<Lnet/minecraft/server/dedicated/DedicatedServerProperties;>;	-	paper-server-1.21.1
+Q	net/minecraft/server/dedicated/DedicatedServerProperties
+M	net/minecraft/server/dedicated/DedicatedServerProperties	<init>	(Ljava/util/Properties;Ljoptsimple/OptionSet;)V	1	-
+C	net/minecraft/server/dedicated/DedicatedServerSettings	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/dedicated/DedicatedServerSettings
+M	net/minecraft/server/dedicated/DedicatedServerSettings	getProperties	()Lnet/minecraft/server/dedicated/DedicatedServerProperties;	1	-
+C	net/minecraft/server/dedicated/Settings	1057	java/lang/Object	-	<T:Lnet/minecraft/server/dedicated/Settings<TT;>;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/server/dedicated/Settings
 C	net/minecraft/server/level/ChunkHolder	33	net/minecraft/server/level/GenerationChunkHolder	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ChunkHolder	playerProvider	Lnet/minecraft/server/level/ChunkHolder$PlayerProvider;	17	-
 C	net/minecraft/server/level/ChunkHolder$PlayerProvider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
@@ -443,6 +466,7 @@ F	net/minecraft/world/entity/Entity	hasGlowingTag	Z	2	-
 F	net/minecraft/world/entity/Entity	hasImpulse	Z	1	-
 F	net/minecraft/world/entity/Entity	horizontalCollision	Z	1	-
 F	net/minecraft/world/entity/Entity	hurtMarked	Z	1	-
+F	net/minecraft/world/entity/Entity	inWorld	Z	1	-
 F	net/minecraft/world/entity/Entity	invulnerable	Z	2	-
 F	net/minecraft/world/entity/Entity	isInPowderSnow	Z	1	-
 F	net/minecraft/world/entity/Entity	lastCrystalSoundPlayTick	I	2	-
@@ -456,6 +480,7 @@ F	net/minecraft/world/entity/Entity	portalCooldown	I	1	-
 F	net/minecraft/world/entity/Entity	random	Lnet/minecraft/util/RandomSource;	17	-
 F	net/minecraft/world/entity/Entity	tickCount	I	1	-
 F	net/minecraft/world/entity/Entity	type	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
+F	net/minecraft/world/entity/Entity	valid	Z	1	-
 F	net/minecraft/world/entity/Entity	vehicle	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/world/entity/Entity	verticalCollision	Z	1	-
 F	net/minecraft/world/entity/Entity	wasEyeInWater	Z	4	-
@@ -821,9 +846,12 @@ M	net/minecraft/world/entity/Mob	getJumpControl	()Lnet/minecraft/world/entity/ai
 M	net/minecraft/world/entity/Mob	getLookControl	()Lnet/minecraft/world/entity/ai/control/LookControl;	1	-
 M	net/minecraft/world/entity/Mob	getMoveControl	()Lnet/minecraft/world/entity/ai/control/MoveControl;	1	-
 M	net/minecraft/world/entity/Mob	getNavigation	()Lnet/minecraft/world/entity/ai/navigation/PathNavigation;	1	-
+M	net/minecraft/world/entity/Mob	getPathfindingMalus	(Lnet/minecraft/world/level/pathfinder/PathType;)F	1	-
+M	net/minecraft/world/entity/Mob	getSensing	()Lnet/minecraft/world/entity/ai/sensing/Sensing;	1	-
 M	net/minecraft/world/entity/Mob	getTarget	()Lnet/minecraft/world/entity/LivingEntity;	1	-
 M	net/minecraft/world/entity/Mob	isNoAi	()Z	1	-
 M	net/minecraft/world/entity/Mob	setNoAi	(Z)V	1	-
+M	net/minecraft/world/entity/Mob	setPathfindingMalus	(Lnet/minecraft/world/level/pathfinder/PathType;F)V	1	-
 M	net/minecraft/world/entity/Mob	setTarget	(Lnet/minecraft/world/entity/LivingEntity;)V	1	-
 M	net/minecraft/world/entity/Mob	setTarget	(Lnet/minecraft/world/entity/LivingEntity;Lorg/bukkit/event/entity/EntityTargetEvent$TargetReason;Z)Z	1	-
 C	net/minecraft/world/entity/NeutralMob	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -1595,6 +1623,11 @@ M	net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation	isStableDest
 C	net/minecraft/world/entity/ai/sensing/NearestBedSensor	33	net/minecraft/world/entity/ai/sensing/Sensor	-	Lnet/minecraft/world/entity/ai/sensing/Sensor<Lnet/minecraft/world/entity/Mob;>;	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/sensing/NearestBedSensor
 F	net/minecraft/world/entity/ai/sensing/NearestBedSensor	lastUpdate	J	2	-
+C	net/minecraft/world/entity/ai/sensing/Sensing	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/sensing/Sensing
+M	net/minecraft/world/entity/ai/sensing/Sensing	<init>	(Lnet/minecraft/world/entity/Mob;)V	1	-
+M	net/minecraft/world/entity/ai/sensing/Sensing	hasLineOfSight	(Lnet/minecraft/world/entity/Entity;)Z	1	-
+M	net/minecraft/world/entity/ai/sensing/Sensing	tick	()V	1	-
 C	net/minecraft/world/entity/ai/sensing/Sensor	1057	java/lang/Object	-	<E:Lnet/minecraft/world/entity/LivingEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/sensing/Sensor
 F	net/minecraft/world/entity/ai/sensing/Sensor	scanRate	I	18	-
@@ -1868,6 +1901,7 @@ F	net/minecraft/world/entity/item/ItemEntity	target	Ljava/util/UUID;	1	-
 M	net/minecraft/world/entity/item/ItemEntity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/item/ItemEntity;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/item/ItemEntity	getItem	()Lnet/minecraft/world/item/ItemStack;	1	-
 C	net/minecraft/world/entity/item/PrimedTnt	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/item/PrimedTnt	owner	Lnet/minecraft/world/entity/LivingEntity;	1	-
 M	net/minecraft/world/entity/item/PrimedTnt	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/item/PrimedTnt;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/AbstractIllager	1057	net/minecraft/world/entity/raid/Raider	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/monster/AbstractSkeleton	1057	net/minecraft/world/entity/monster/Monster	net/minecraft/world/entity/monster/RangedAttackMob	-	-	paper-server-1.21.1
@@ -2158,6 +2192,7 @@ M	net/minecraft/world/entity/projectile/LargeFireball	<init>	(Lnet/minecraft/wor
 C	net/minecraft/world/entity/projectile/LlamaSpit	33	net/minecraft/world/entity/projectile/Projectile	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/entity/projectile/LlamaSpit	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/LlamaSpit;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/projectile/Projectile	1057	net/minecraft/world/entity/Entity	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/projectile/Projectile	cachedOwner	Lnet/minecraft/world/entity/Entity;	1	-
 F	net/minecraft/world/entity/projectile/Projectile	hasBeenShot	Z	1	-
 F	net/minecraft/world/entity/projectile/Projectile	hitCancelled	Z	4	-
 F	net/minecraft/world/entity/projectile/Projectile	leftOwner	Z	1	-
@@ -2489,6 +2524,7 @@ C	net/minecraft/world/level/LevelSettings	49	java/lang/Object	-	-	-	paper-server
 C	net/minecraft/world/level/LevelSimulatedRW	1537	java/lang/Object	net/minecraft/world/level/LevelSimulatedReader,net/minecraft/world/level/LevelWriter	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LevelSimulatedReader	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LevelTimeAccess	1537	java/lang/Object	net/minecraft/world/level/LevelReader	-	-	paper-server-1.21.1
+M	net/minecraft/world/level/LevelTimeAccess	dayTime	()J	1025	-
 C	net/minecraft/world/level/LevelWriter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/LightLayer	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/LightLayer;>;	-	paper-server-1.21.1
 E	net/minecraft/world/level/LightLayer	2
@@ -3496,12 +3532,11 @@ C	net/minecraft/world/level/levelgen/feature/CoralFeature	1057	net/minecraft/wor
 C	net/minecraft/world/level/levelgen/feature/CoralMushroomFeature	33	net/minecraft/world/level/levelgen/feature/CoralFeature	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/CoralTreeFeature	33	net/minecraft/world/level/levelgen/feature/CoralFeature	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/Feature	1057	java/lang/Object	-	<FC::Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;>Ljava/lang/Object;	-	paper-server-1.21.1
-C	net/minecraft/world/level/levelgen/feature/TreeFeature	33	net/minecraft/world/level/levelgen/feature/Feature	-	Lnet/minecraft/world/level/levelgen/feature/Feature<Lnet/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration;>;	-	paper-server-1.21.1
+C	net/minecraft/world/level/levelgen/feature/TreeFeature	33	net/minecraft/world/level/levelgen/feature/Feature	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	INSTANCE	Lnet/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration;	25	-
 M	net/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration	<init>	()V	1	-
-C	net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration	33	java/lang/Object	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/levelgen/structure/BoundingBox	33	java/lang/Object	-	-	-	paper-server-1.21.1
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	(IIIIII)V	1	-
 M	net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	(Lnet/minecraft/core/BlockPos;)V	1	-
@@ -3863,6 +3898,7 @@ H	net/minecraft/network/protocol/ping/ServerPingPacketListener	handlePingRequest
 H	net/minecraft/server/ServerInterface	getLevelIdName	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getPlayerNames	()[Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getPluginNames	()Ljava/lang/String;	1025	-
+H	net/minecraft/server/ServerInterface	getProperties	()Lnet/minecraft/server/dedicated/DedicatedServerProperties;	1025	-
 H	net/minecraft/server/ServerInterface	getServerIp	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getServerName	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getServerPort	()I	1025	-
@@ -3999,7 +4035,6 @@ H	net/minecraft/world/level/LevelSimulatedReader	getBlockEntity	(Lnet/minecraft/
 H	net/minecraft/world/level/LevelSimulatedReader	getHeightmapPos	(Lnet/minecraft/world/level/levelgen/Heightmap$Types;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/BlockPos;	1025	-
 H	net/minecraft/world/level/LevelSimulatedReader	isFluidAtPosition	(Lnet/minecraft/core/BlockPos;Ljava/util/function/Predicate;)Z	1025	(Lnet/minecraft/core/BlockPos;Ljava/util/function/Predicate<Lnet/minecraft/world/level/material/FluidState;>;)Z
 H	net/minecraft/world/level/LevelSimulatedReader	isStateAtPosition	(Lnet/minecraft/core/BlockPos;Ljava/util/function/Predicate;)Z	1025	(Lnet/minecraft/core/BlockPos;Ljava/util/function/Predicate<Lnet/minecraft/world/level/block/state/BlockState;>;)Z
-H	net/minecraft/world/level/LevelTimeAccess	dayTime	()J	1025	-
 H	net/minecraft/world/level/Spawner	setEntityId	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/util/RandomSource;)V	1025	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/util/RandomSource;)V
 H	net/minecraft/world/level/biome/BiomeManager$NoiseBiomeSource	getNoiseBiome	(III)Lnet/minecraft/core/Holder;	1025	(III)Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/biome/Biome;>;
 H	net/minecraft/world/level/biome/BiomeResolver	getNoiseBiome	(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder;	1025	(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/biome/Biome;>;

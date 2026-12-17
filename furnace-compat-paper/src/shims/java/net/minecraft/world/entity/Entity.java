@@ -520,6 +520,22 @@ class Entity {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnNav(edit));
     }
 
+    /** 호환 모듈 전용({@code Mob#getPathfindingMalus}·{@code setPathfindingMalus}): 서버 몹 길 종류 비용 표의 읽기·쓰기 하나. 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceMalusEdit(String what, String type, boolean set, float value) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnMalus(type, set, value));
+    }
+
+    /** 호환 모듈 전용(Paper {@code valid}·{@code inWorld} 필드): 월드에 들어가 지워지지 않았는가. 월드 밖(만들기만 한) 엔티티는 거짓 — Paper 도 {@code addFreshEntity} 전에는 거짓이다. */
+    public boolean furnaceInWorld() {
+        if (detached != null || bukkit == null) return false;
+        return f().isValid();
+    }
+
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedSensing}): 서버 몹의 시야 확인 하나(틱마다 비우는 캐시 포함). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public boolean furnaceSightEdit(String what, java.util.UUID target) {
+        return (Boolean) furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSight(target));
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedControls}): 서버 몹 제어(which — ControlEdit.MOVE 등)의 조작 하나. 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceControlEdit(String what, int which, org.domi.furnace.api.internal.ChunkInternals.ControlEdit edit) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnControl(which, edit));

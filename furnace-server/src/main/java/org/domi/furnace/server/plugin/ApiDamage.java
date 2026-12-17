@@ -10,6 +10,14 @@ final class ApiDamage {
 
     private ApiDamage() {}
 
+    /** Paper DamageSource(type, direct, causing, position) — 엔티티는 uuid 로 그 레벨에서 찾는다(못 찾으면 없는 것). */
+    static org.domi.furnace.server.entity.damage.DamageSource source(org.domi.furnace.server.block.ChunkLevel level, String type, java.util.UUID causing, java.util.UUID direct, double[] position) {
+        var c = causing == null ? null : level.getTargetableByUuid(causing);
+        var d = direct == null ? null : level.getTargetableByUuid(direct);
+        return new org.domi.furnace.server.entity.damage.DamageSource(DamageType.byKey(type),
+                c instanceof org.domi.furnace.server.entity.Rider r ? r : null, d instanceof org.domi.furnace.server.entity.Rider r ? r : null, position);
+    }
+
     static Damage of(String type, Targetable attacker) {
         if ("player_attack".equals(type)) return Damage.playerAttack(attacker instanceof Player p ? p : null);
         return Damage.of(DamageType.byKey(type));

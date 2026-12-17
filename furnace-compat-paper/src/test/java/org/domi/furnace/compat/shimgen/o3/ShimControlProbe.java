@@ -86,6 +86,53 @@ public final class ShimControlProbe {
                 Class<?> sLook = org.domi.furnace.server.entity.ai.control.LookControl.class;
                 Class<?> sNav = org.domi.furnace.server.entity.ai.navigation.PathNavigation.class;
 
+                // 길 종류별 비용(Mob.getPathfindingMalus·setPathfindingMalus): 서버 몹의 표, 표에 없으면 종류 기본값
+                var water = net.minecraft.world.level.pathfinder.PathType.valueOf("WATER");
+                var lava = net.minecraft.world.level.pathfinder.PathType.valueOf("LAVA");
+                check(out, "malus default water", 8.0F, chicken.getPathfindingMalus(water));
+                check(out, "malus default lava", -1.0F, chicken.getPathfindingMalus(lava));
+                chicken.setPathfindingMalus(water, 3.5F);
+                check(out, "malus after set", 3.5F, chicken.getPathfindingMalus(water));
+                check(out, "server malus", 3.5F, s.getPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.WATER));
+                s.setPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.LAVA, 0.0F);
+                check(out, "malus after server set", 0.0F, chicken.getPathfindingMalus(lava));
+
+                // Projectile.cachedOwner: 주인 없는 화살은 null, null 쓰기는 받고 다른 엔티티는 거절
+                var arrow = (net.minecraft.world.entity.projectile.Projectile) EntityType.ARROW.create(level);
+                arrow.moveTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+                level.addFreshEntity(arrow, SpawnReason.CUSTOM);
+                check(out, "cachedOwner none", null, FieldRedirects.get$Projectile$cachedOwner(arrow));
+                FieldRedirects.set$Projectile$cachedOwner(arrow, null);
+                try {
+                    FieldRedirects.set$Projectile$cachedOwner(arrow, chicken);
+                    out.add("cachedOwner write of another entity must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 서버 주인은 setOwner 로
+                }
+
+                // Mob.getSensing: 같은 객체, 시야 확인이 서버 몹의 답(닫힌 곳 밖의 청크 안 몹끼리는 보인다)
+                check(out, "same sensing", true, chicken.getSensing() == chicken.getSensing());
+                check(out, "sensing sight", s.hasLineOfSight(serverMob(parrot)), chicken.getSensing().hasLineOfSight(parrot));
+
+                // PrimedTnt.owner: 주인 없는 TNT 는 null, null 쓰기는 받고 다른 생물은 거절
+                var tnt = (net.minecraft.world.entity.item.PrimedTnt) EntityType.TNT.create(level);
+                tnt.moveTo(at.x() + 7.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+                level.addFreshEntity(tnt, SpawnReason.CUSTOM);
+                check(out, "tnt owner none", null, FieldRedirects.get$PrimedTnt$owner(tnt));
+                FieldRedirects.set$PrimedTnt$owner(tnt, null);
+                try {
+                    FieldRedirects.set$PrimedTnt$owner(tnt, chicken);
+                    out.add("tnt owner write of another entity must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 서버 주인은 켠 생물이 정한다
+                }
+
+                // Entity.valid·inWorld: 월드에 넣은 엔티티는 참, 만들기만 한 것은 거짓
+                var fresh = EntityType.CHICKEN.create(level);
+                check(out, "valid in world", true, FieldRedirects.get$Entity$valid(chicken));
+                check(out, "inWorld in world", true, FieldRedirects.get$Entity$inWorld(chicken));
+                check(out, "valid not added", false, FieldRedirects.get$Entity$valid(fresh));
+
                 // 종류·같은 객체
                 MoveControl move = chicken.getMoveControl();
                 check(out, "chicken move control", MoveControl.class.getName(), move.getClass().getSuperclass().getName());

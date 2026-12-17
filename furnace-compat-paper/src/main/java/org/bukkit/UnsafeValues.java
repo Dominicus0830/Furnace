@@ -17,6 +17,12 @@ import org.bukkit.plugin.PluginDescriptionFile;
 @Deprecated
 public interface UnsafeValues {
 
+    /** Paper: 피해 출처 만들개(DamageSource#builder 가 부른다). */
+    org.bukkit.damage.DamageSource.Builder createDamageSourceBuilder(org.bukkit.damage.DamageType damageType);
+
+    /** Paper: 피해 효과(소리)를 직렬화 이름으로 찾는다(hurt·thorns·drowning·burning·poking·freezing), 없으면 null. */
+    org.bukkit.damage.DamageEffect getDamageEffect(String key);
+
     /** Paper: 통계의 점수판 기준 이름(통계 기준 만들기 Criteria.statistic 이 쓴다). */
     String getStatisticCriteriaKey(Statistic statistic);
 
@@ -55,6 +61,23 @@ public interface UnsafeValues {
 
     /** 블록 번역 키(블록이 아니면 null) = {@link Material#getBlockTranslationKey()}. */
     String getBlockTranslationKey(Material material);
+
+    /** Paper: 옛 데이터 버전의 아이템 이름을 지금 Material 로(서버보다 새 버전이면 IllegalArgumentException). */
+    Material getMaterial(String material, int version);
+
+    /** Paper: 아이템을 gzip NBT 바이트로(DataVersion 포함). 공기·null 은 IllegalArgumentException·NullPointerException. */
+    byte[] serializeItem(org.bukkit.inventory.ItemStack item);
+
+    /** Paper: {@link #serializeItem} 의 반대(옛 DataVersion 은 올려서 읽는다). */
+    org.bukkit.inventory.ItemStack deserializeItem(byte[] data);
+
+    /** Paper: 엔티티를 승객 없이 gzip NBT 바이트로. */
+    byte[] serializeEntity(org.bukkit.entity.Entity entity);
+
+    default org.bukkit.entity.Entity deserializeEntity(byte[] data, World world) { return deserializeEntity(data, world, false); }
+
+    /** Paper: 월드에 넣지 않은 새 엔티티(preserveUUID 가 거짓이면 UUID 를 새로 정한다). */
+    org.bukkit.entity.Entity deserializeEntity(byte[] data, World world, boolean preserveUUID);
 
     /** 빈 스택(공기, 개수 0). */
     org.bukkit.inventory.ItemStack createEmptyStack();

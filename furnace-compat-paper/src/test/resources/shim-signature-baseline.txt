@@ -68,7 +68,6 @@ class-access	org/bukkit/craftbukkit/metadata/BlockMetadataStore	-	shim 만 final
 class-access	org/bukkit/craftbukkit/metadata/EntityMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/metadata/PlayerMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/metadata/WorldMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-class-kind	net/minecraft/core/RegistrationInfo	-	shim=class ref=record	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/world/item/enchantment/Enchantment	-	shim=class ref=record	미분류 — 클래스 종류(인터페이스·열거형·레코드)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/world/level/biome/Biome$ClimateSettings	-	shim=class ref=record	미분류 — 클래스 종류(인터페이스·열거형·레코드)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/world/level/dimension/DimensionType	-	shim=class ref=record	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -201,6 +200,9 @@ descriptor	org/bukkit/craftbukkit/block/sign/CraftSignSide	<init>(Lorg/domi/furn
 descriptor	org/bukkit/craftbukkit/boss/CraftDragonBattle	<init>(Ljava/lang/String;)V	기준=#6d7549b52b4f	의도한 차이 — Paper 는 NMS EndDragonFight 를 감싸지만 Furnace 는 엔드 차원 이름을 쥐고 주인 스레드에서 전투를 찾는다
 descriptor	org/bukkit/craftbukkit/boss/CraftKeyedBossbar	<init>(Lorg/domi/furnace/api/bossbar/ServerBossBars$Entry;)V	기준=#fa94168d18bb	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/command/CraftRemoteConsoleCommandSender	<init>(Lorg/domi/furnace/api/command/RemoteConsoleSender;)V	기준=#ebadddb7a050	T-264 P2a: Furnace 클래스를 Paper 이름으로 옮김 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
+descriptor	org/bukkit/craftbukkit/damage/CraftDamageSource	<init>(Lorg/bukkit/damage/DamageType;Lorg/bukkit/entity/Entity;Lorg/bukkit/entity/Entity;Lorg/bukkit/Location;)V	기준=#85075bddc9cf	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/damage/CraftDamageType	<init>(Lorg/bukkit/NamespacedKey;Lorg/domi/furnace/compat/paper/DamageTypeTable$Row;)V	기준=#02143a6d8f27	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/damage/CraftDamageType	getHandle()Lorg/domi/furnace/compat/paper/DamageTypeTable$Row;	기준=#37a3b7e8ae25	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/AbstractProjectile	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#5b8fa626cbe2	T-264 P1: Paper 상위 사슬의 중간 계층을 새로 만듦 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/entity/CraftAbstractArrow	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#db9a69f60d46	T-264 P1: Paper 상위 사슬의 중간 계층을 새로 만듦 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/entity/CraftAbstractHorse	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#8d2d96cd6ebf	T-264 P1: Paper 상위 사슬의 중간 계층을 새로 만듦 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
@@ -422,7 +424,6 @@ member-access	net/minecraft/world/item/context/BlockPlaceContext	<init>(Lnet/min
 member-access	net/minecraft/world/item/context/UseOnContext	<init>(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/phys/BlockHitResult;)V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 member-access	net/minecraft/world/level/block/entity/SignBlockEntity	<init>(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 member-access	net/minecraft/world/level/chunk/ChunkSource	<init>()V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-super	net/minecraft/core/RegistrationInfo	-	shim=java/lang/Object ref=#e7f93413726d	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/server/level/ServerChunkCache$MainThreadExecutor	-	shim=java/lang/Object ref=#6311fde52300	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/server/packs/PathPackResources	-	shim=java/lang/Object ref=#04d911169251	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/world/entity/ai/village/poi/PoiManager	-	shim=java/lang/Object ref=#fb4f299dafde	의도 — 관심 지점은 서버가 청크마다 들고 있어 구역 저장소(파일·코덱)를 상속하지 않는다. shim 은 ServerLevel#getPoiManager 로 얻는 보기이고 넣기·지우기를 서버의 같은 코드로 넘긴다(NMS shim 5d). 상속 메서드(getOrCreate 등)는 두지 않는다 — 부르면 호환 보고가 '없음'으로 센다

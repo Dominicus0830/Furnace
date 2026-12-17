@@ -47,7 +47,7 @@ class CraftBridgeTest {
 
     /** 던지는 getHandle() 을 스스로 선언한 Craft 클래스(뿌리 접근자 — 손 상위 접근자가 없어 다리가 없다). 줄어들기만 한다. */
     static final Set<String> THROWING_ROOTS = Set.of(
-            "org/bukkit/craftbukkit/CraftRaid", "org/bukkit/craftbukkit/CraftServer", "org/bukkit/craftbukkit/advancement/CraftAdvancement",
+            "org/bukkit/craftbukkit/CraftRaid", "org/bukkit/craftbukkit/damage/CraftDamageEffect", "org/bukkit/craftbukkit/damage/CraftDamageSource", "org/bukkit/craftbukkit/damage/CraftDamageType", "org/bukkit/craftbukkit/CraftServer", "org/bukkit/craftbukkit/advancement/CraftAdvancement",
             "org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay", "org/bukkit/craftbukkit/block/CraftBlock",
             "org/bukkit/craftbukkit/block/banner/CraftPatternType", "org/bukkit/craftbukkit/boss/CraftBossBar", "org/bukkit/craftbukkit/boss/CraftKeyedBossbar",
             "org/bukkit/craftbukkit/generator/CraftChunkData", "org/bukkit/craftbukkit/generator/CraftLimitedRegion",

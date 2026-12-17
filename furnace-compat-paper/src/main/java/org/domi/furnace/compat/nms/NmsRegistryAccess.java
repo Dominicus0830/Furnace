@@ -11,7 +11,8 @@ import net.minecraft.resources.ResourceKey;
 /**
  * 서버의 레지스트리 묶음 shim({@link RegistryAccess#SERVER}, N2b-6). 키 이름으로 {@link Registry} 를 꺼낸다 —
  * 블록·아이템·유체·소리·상태 효과·지도 표시 종류·주민 종류·직업·고양이/개구리 무늬(내장), 늑대·그림 무늬(데이터 팩, {@link NmsVariants}), 피해 형식(데이터 팩, {@link NmsDamageTypes}), 마법 부여(데이터 팩, {@link NmsEnchantments}), 바이옴({@link NmsBiomes}), 설정된/배치된 지형지물·구조물({@link NmsWorldgen}),
- * 그 밖의 내장 레지스트리(속성·데이터 성분·블록 엔티티 종류·청크 단계·관심 지점 — 바닐라처럼 내장 레지스트리 전부가 보인다).
+ * 그 밖의 내장 레지스트리(속성·데이터 성분·블록 엔티티 종류·청크 단계·관심 지점 — 바닐라처럼 내장 레지스트리 전부가 보인다),
+ * 다시 읽히는 전리품 표·조건·아이템 수정자({@link NmsLootRegistries}).
  * 그 밖의 키는 비어 있다({@code registryOrThrow} 는 바닐라 문구 {@code Missing registry: …} 로 던진다).
  */
 public final class NmsRegistryAccess implements RegistryAccess.Frozen {
@@ -21,6 +22,12 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             Registries.VILLAGER_TYPE, Registries.VILLAGER_PROFESSION, Registries.CAT_VARIANT, Registries.FROG_VARIANT, Registries.WOLF_VARIANT, Registries.PAINTING_VARIANT, Registries.DAMAGE_TYPE, Registries.ENCHANTMENT,
             Registries.BIOME, Registries.CONFIGURED_FEATURE, Registries.PLACED_FEATURE, Registries.STRUCTURE,
             Registries.ATTRIBUTE, Registries.DATA_COMPONENT_TYPE, Registries.BLOCK_ENTITY_TYPE, Registries.CHUNK_STATUS, Registries.POINT_OF_INTEREST_TYPE);
+
+    /** 다시 읽히는 층(바닐라 RegistryLayer.RELOADABLE — 서버 registryAccess 에 함께 보인다, {@link NmsLootRegistries}). */
+    private static final java.util.List<ResourceKey<? extends Registry<?>>> RELOADABLE = java.util.List.of(
+            ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("loot_table")),
+            ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("predicate")),
+            ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("item_modifier")));
 
     @SuppressWarnings("unchecked")
     @Override
@@ -52,6 +59,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:block_entity_type" -> BuiltInRegistries.BLOCK_ENTITY_TYPE;
             case "minecraft:chunk_status" -> BuiltInRegistries.CHUNK_STATUS;
             case "minecraft:point_of_interest_type" -> BuiltInRegistries.POINT_OF_INTEREST_TYPE;
+            case "minecraft:loot_table", "minecraft:predicate", "minecraft:item_modifier" -> NmsLootRegistries.registry(key.location().toString());
             default -> builtIn().get(key.location().toString());
         };
         return Optional.ofNullable((Registry<E>) r);
@@ -82,7 +90,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
 
     @Override
     public Stream<RegistryEntry<?>> registries() {
-        return KEYS.stream().<RegistryEntry<?>>map(this::entry);
+        return Stream.concat(KEYS.stream(), RELOADABLE.stream()).<RegistryEntry<?>>map(this::entry);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

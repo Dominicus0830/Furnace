@@ -36,7 +36,13 @@ public class OminousItemSpawner extends Entity {
 
     public ItemStack getItem() { return (ItemStack) entityData.get(DATA_ITEM); }
 
-    private void setItem(ItemStack s) { entityData.set(DATA_ITEM, s); }
+    /** Paper 가 공개로 연 setItem(바닐라는 private). */
+    public void setItem(ItemStack s) { entityData.set(DATA_ITEM, s); }
+
+    public long spawnItemAfterTicks() { return spawnItemAfterTicks; }
+
+    /** Paper 가 연 필드 spawnItemAfterTicks 쓰기. */
+    public void setSpawnItemAfterTicks(long v) { spawnItemAfterTicks = v; }
 
     @Override
     public void tick() {

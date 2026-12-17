@@ -17,6 +17,7 @@ class net.minecraft.server.ServerInfo
 class net.minecraft.server.TickTask
 class net.minecraft.server.dedicated.DedicatedPlayerList
 class net.minecraft.server.dedicated.DedicatedServer
+  settings:Lnet/minecraft/server/dedicated/DedicatedServerSettings; => org.domi.furnace.compat.nms.NmsDedicatedSettings.settings pure
 class net.minecraft.server.level.ChunkResult
 class net.minecraft.server.level.FullChunkStatus
   INACCESSIBLE
@@ -74,3 +75,18 @@ class net.minecraft.commands.CommandResultCallback
 class net.minecraft.commands.CommandSigningContext
 class net.minecraft.commands.arguments.EntityAnchorArgument
 class net.minecraft.util.TaskChainer
+# 다시 읽히는 레지스트리 손잡이(2026-12-17): MinecraftServer#reloadableRegistries 가 서버 레지스트리 묶음(전리품 층 포함)으로 만든다
+ref net.minecraft.server.ReloadableServerRegistries
+ref net.minecraft.server.ReloadableServerRegistries$Holder
+  <init>
+  get
+  lookup
+  getKeys
+  getLootTable
+# 전용 서버 설정 보기(2026-12-17): DedicatedServer.settings 를 읽는 Paper 몸통(getProperties·isSpawningMonsters 등 31개)이 살도록, 지금
+# server.properties 값으로 만든 Paper DedicatedServerProperties 를 쥔 DedicatedServerSettings 를 돌려준다(NmsDedicatedSettings).
+ref net.minecraft.server.dedicated.Settings
+ref net.minecraft.server.dedicated.DedicatedServerProperties
+  <init>
+ref net.minecraft.server.dedicated.DedicatedServerSettings
+  getProperties

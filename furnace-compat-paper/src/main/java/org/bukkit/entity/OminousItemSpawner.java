@@ -1,6 +1,15 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 OminousItemSpawner 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper API: 불길한 시련 방이 아이템을 내보내기 전에 머무는 보이지 않는 엔티티. */
 public interface OminousItemSpawner extends Entity {
+
+    /** 내보낼 아이템(사본). */
+    org.bukkit.inventory.ItemStack getItem();
+
+    void setItem(org.bukkit.inventory.ItemStack item);
+
+    /** 엔티티 나이가 이 값이 되면 아이템을 내보낸다. */
+    long getSpawnItemAfterTicks();
+
+    void setSpawnItemAfterTicks(long ticks);
 }

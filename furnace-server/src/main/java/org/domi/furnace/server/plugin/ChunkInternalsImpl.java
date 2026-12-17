@@ -1071,6 +1071,23 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
                 return NavBridge.apply(mob, n.edit());
             }
+            case EntityEdit.OnMalus m -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
+                var type = org.domi.furnace.server.entity.ai.navigation.PathType.valueOf(m.type());
+                if (!m.set()) return mob.getPathfindingMalus(type);
+                mob.setPathfindingMalus(type, m.value());
+                return null;
+            }
+            case EntityEdit.OnSight sight -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
+                var other = mob.level().entities().get(sight.target());
+                if (other != null && !other.isRemoved()) {
+                    return other instanceof org.domi.furnace.server.entity.Targetable t ? mob.hasLineOfSight(t) : mob.hasLineOfSightToEntity(other);
+                }
+                var player = mob.level().playerByUuid(sight.target());
+                if (player == null) throw new IllegalArgumentException("no entity " + sight.target() + " in the mob's level");
+                return mob.hasLineOfSight(player);
+            }
             case EntityEdit.OnControl c -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
                 return ControlBridge.apply(mob, c.which(), c.edit());
@@ -2752,6 +2769,17 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
                              java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) {
         org.domi.furnace.server.item.PotionBrewing.addCustomMix(key, ApiConvert.item(result), s -> input.test(apiItem(s)), s -> ingredient.test(apiItem(s)));
+    }
+
+    @Override
+    public org.domi.furnace.api.nbt.NbtCompound itemToNbt(org.domi.furnace.api.item.ItemStack stack) {
+        return ApiNbt.toApi(org.domi.furnace.server.entity.ItemStackNbt.write(ApiConvert.item(stack)));
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack itemFromNbt(org.domi.furnace.api.nbt.NbtCompound tag) {
+        var s = org.domi.furnace.server.entity.ItemStackNbt.read(ApiNbt.toServer(tag));
+        return s.isEmpty() ? null : apiItem(s);
     }
 
     @Override

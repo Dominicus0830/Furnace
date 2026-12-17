@@ -346,6 +346,10 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   getLookControl -> @hand read=owner
   getJumpControl -> @hand read=owner
   # 공격 대상(서버 몹의 target — 월드 밖 몹은 setTarget 이 UnsupportedNmsCall)
+  # 길 종류별 비용(Mob.pathfindingMalus 는 private — 두 접근자가 서버 몹의 표를 읽고 쓴다, 2026-12-17)
+  getPathfindingMalus -> @hand read=owner
+  setPathfindingMalus -> @hand write
+  getSensing -> @hand read=owner
   getTarget -> @hand read=owner
   setTarget(Lnet/minecraft/world/entity/LivingEntity;)V -> @hand write
   setTarget(Lnet/minecraft/world/entity/LivingEntity;Lorg/bukkit/event/entity/EntityTargetEvent$TargetReason;Z)Z -> @hand write
@@ -355,3 +359,9 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   xpReward:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   restrictRadius:F => server read=owner write
+
+# 감각(Mob.getSensing 이 돌려준다 — 생성자·필드는 Paper 몸통, 보기는 NmsLinkedSensing)
+ref net.minecraft.world.entity.ai.sensing.Sensing
+  <init>(Lnet/minecraft/world/entity/Mob;)V
+  tick
+  hasLineOfSight

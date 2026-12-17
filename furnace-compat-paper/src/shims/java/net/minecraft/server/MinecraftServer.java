@@ -169,6 +169,15 @@ class MinecraftServer {
     /** 서버 레지스트리 묶음(H7b). Component·데이터 컴포넌트 직렬화 인자로만 쓰인다 — 레지스트리 내용은 내보내지 않는다. */
     public net.minecraft.core.RegistryAccess.Frozen registryAccess() { return net.minecraft.core.RegistryAccess.SERVER; }
 
+    private static volatile net.minecraft.server.ReloadableServerRegistries.Holder reloadable;   // 처음 부를 때(축소 빌드의 틀 생성자는 던지므로 클래스 초기화에 두지 않는다)
+
+    /** 바닐라: 리로드 결과의 전리품 층 손잡이. 서버 묶음이 데이터 팩 리로드를 따라가므로({@code NmsLootRegistries}) 손잡이 하나로 늘 지금 값을 본다. */
+    public net.minecraft.server.ReloadableServerRegistries.Holder reloadableRegistries() {
+        var h = reloadable;
+        if (h == null) reloadable = h = new net.minecraft.server.ReloadableServerRegistries.Holder(net.minecraft.core.RegistryAccess.SERVER);
+        return h;
+    }
+
     /** 바닐라 getStructureManager: 서버의 구조물 템플릿 관리자(T-211 2단계). */
     public net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager getStructureManager() {
         return net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager.of();
@@ -187,6 +196,12 @@ class MinecraftServer {
     public int getPlayerCount() { return CraftServer.INSTANCE.getOnlinePlayers().size(); }
 
     public int getMaxPlayers() { return CraftServer.INSTANCE.getMaxPlayers(); }
+
+    /** 바닐라: 잠수 시간(분, 0 = 끔) — Furnace 서버의 server.properties 값. */
+    public int getPlayerIdleTimeout() { return CraftServer.INSTANCE.getIdleTimeout(); }
+
+    /** 바닐라 전용 서버: 잠수 시간을 바꾸고 server.properties 에 저장(Bukkit setIdleTimeout 과 같은 길). */
+    public void setPlayerIdleTimeout(int minutes) { CraftServer.INSTANCE.setIdleTimeout(minutes); }
 
     public String getMotd() { return CraftServer.INSTANCE.getMotd(); }
 

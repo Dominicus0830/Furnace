@@ -9,6 +9,8 @@ public class CraftEnderDragonPart extends org.bukkit.craftbukkit.entity.CraftCom
 
     @Override public String toString() { return "CraftEnderDragonPart"; }
 
+    @Override public void damage(double amount, org.bukkit.damage.DamageSource source) { getParent().damage(amount, source); }
+
     @Override public void damage(double amount) { getParent().damage(amount); }
 
     @Override public void damage(double amount, org.bukkit.entity.Entity source) { getParent().damage(amount, source); }

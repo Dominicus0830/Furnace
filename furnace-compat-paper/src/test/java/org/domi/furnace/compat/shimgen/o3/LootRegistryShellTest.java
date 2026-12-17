@@ -1,0 +1,125 @@
+package org.domi.furnace.compat.shimgen.o3;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStream;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/**
+ * 12-17 다시 읽히는 전리품 레지스트리(MinecraftServer#reloadableRegistries) 정답기. 정답은 바닐라 서버 jar 의 내장 팩
+ * (data/minecraft/loot_table/*.json 의 id 와 type — 없으면 generic)에 바닐라처럼 minecraft:empty 를 더한 것.
+ * 내장 팩에는 조건·아이템 수정자 파일이 없어서, 시험 뿌리에 하나씩 더해 Paper 코덱으로 풀고 다시 쓴 JSON 이 원문과 값으로 같은지 본다.
+ * CI 로그에는 숫자만.
+ */
+@Tag("full-shells")
+class LootRegistryShellTest {
+
+    static final String PREDICATE = "{\"condition\":\"minecraft:random_chance\",\"chance\":0.25}";
+    static final String MODIFIER = "{\"function\":\"minecraft:set_count\",\"count\":3.0,\"add\":false}";
+
+    @Test
+    void reloadableLootRegistriesMatchTheVanillaBuiltInPack() throws Exception {
+        Path jar = null;
+        for (String line : Files.readAllLines(Path.of(System.getProperty("furnace.vdiff.classpath")), StandardCharsets.UTF_8)) {
+            if (line.isBlank()) continue;
+            try (ZipFile z = new ZipFile(line.trim())) {
+                if (z.getEntry("data/minecraft/loot_table/blocks/stone.json") != null) {
+                    jar = Path.of(line.trim());
+                    break;
+                }
+            } catch (java.io.IOException notAZip) {
+                // 폴더·다른 것
+            }
+        }
+        assertTrue(jar != null, "no vanilla jar with the built-in data pack on the vanilla classpath");
+        Path root = Files.createTempDirectory("o3-loot-vanilla");
+        Map<String, String> want = new TreeMap<>();
+        String prefix = "data/minecraft/loot_table/";
+        try (ZipFile z = new ZipFile(jar.toFile())) {
+            var it = z.entries();
+            while (it.hasMoreElements()) {
+                ZipEntry e = it.nextElement();
+                String n = e.getName();
+                if (e.isDirectory() || !n.startsWith("data/")) continue;
+                Path target = root.resolve(n).normalize();
+                assertTrue(target.startsWith(root), n);
+                Files.createDirectories(target.getParent());
+                try (InputStream in = z.getInputStream(e)) {
+                    Files.copy(in, target);
+                }
+                if (n.startsWith(prefix) && n.endsWith(".json")) {
+                    JsonObject j = JsonParser.parseString(Files.readString(target)).getAsJsonObject();
+                    String type = j.has("type") ? j.get("type").getAsString() : "minecraft:generic";
+                    want.put("minecraft:" + n.substring(prefix.length(), n.length() - ".json".length()), type.substring(type.indexOf(':') + 1));
+                }
+            }
+        }
+        want.putIfAbsent("minecraft:empty", "empty");   // 바닐라 createUpdatedRegistries 가 BuiltInLootTables.EMPTY 를 더한다
+        Files.createDirectories(root.resolve("data/furnace_test/predicate"));
+        Files.createDirectories(root.resolve("data/furnace_test/item_modifier"));
+        Files.writeString(root.resolve("data/furnace_test/predicate/quarter.json"), PREDICATE);
+        Files.writeString(root.resolve("data/furnace_test/item_modifier/three.json"), MODIFIER);
+
+        ClassLoader old = Thread.currentThread().getContextClassLoader();
+        String tables, predicate, modifier;
+        try (URLClassLoader shim = new URLClassLoader("shim", ShimLoaderUrls.urls().toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
+            Class<?> sp = Class.forName(ShimLootProbe.class.getName(), true, shim);
+            assertTrue(sp.getClassLoader() == shim, "shim probe must come from the isolated loader");
+            Thread.currentThread().setContextClassLoader(shim);
+            sp.getMethod("init", String.class).invoke(null, root.toString());
+            try {
+                tables = (String) sp.getMethod("tables").invoke(null);
+                var decoded = sp.getMethod("decoded", String.class, String.class, String.class, String.class);
+                predicate = (String) decoded.invoke(null, "predicate", "furnace_test:quarter",
+                        "net.minecraft.world.level.storage.loot.predicates.LootItemCondition", "DIRECT_CODEC");
+                modifier = (String) decoded.invoke(null, "item_modifier", "furnace_test:three",
+                        "net.minecraft.world.level.storage.loot.functions.LootItemFunctions", "ROOT_CODEC");
+            } finally {
+                sp.getMethod("close").invoke(null);
+            }
+        } finally {
+            Thread.currentThread().setContextClassLoader(old);
+        }
+        StringBuilder expected = new StringBuilder();
+        want.forEach((id, type) -> expected.append(id).append(' ').append(type).append('\n'));
+        String[] w = expected.toString().split("\n"), g = tables.split("\n");
+        List<String> differ = new ArrayList<>();
+        StringBuilder table = new StringBuilder("# loot registry oracle (names - build output only)\n\n");
+        for (int i = 0; i < Math.max(w.length, g.length); i++) {
+            String a = i < w.length ? w[i] : "-", b = i < g.length ? g[i] : "-";
+            if (!a.equals(b)) {
+                differ.add(a);
+                table.append("- vanilla: ").append(a).append("\n  shim:    ").append(b).append('\n');
+            }
+        }
+        boolean predicateSame = predicate.startsWith("predicate furnace_test:quarter {")
+                && EnchantmentOracleTest.sameJson(JsonParser.parseString(PREDICATE), JsonParser.parseString(predicate.substring("predicate furnace_test:quarter ".length())));
+        boolean modifierSame = modifier.startsWith("item_modifier furnace_test:three {")
+                && EnchantmentOracleTest.sameJson(JsonParser.parseString(MODIFIER), JsonParser.parseString(modifier.substring("item_modifier furnace_test:three ".length())));
+        table.append("\n").append(predicate).append('\n').append(modifier).append('\n');
+        Path report = Path.of("build/reports/loot-registry-oracle.md");
+        Files.createDirectories(report.getParent());
+        Files.writeString(report, table);
+        System.out.printf("[loot registry oracle] tables=%d same=%d differ=%d predicate=%s modifier=%s%n", w.length, w.length - differ.size(), differ.size(),
+                predicateSame, modifierSame);
+        assertTrue(w.length > 1000, "vanilla 1.21.1 has over a thousand loot tables: " + w.length);
+        assertEquals(List.of(), differ, "see build/reports/loot-registry-oracle.md");
+        assertTrue(predicateSame, predicate);
+        assertTrue(modifierSame, modifier);
+    }
+}

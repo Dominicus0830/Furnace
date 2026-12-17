@@ -1220,6 +1220,23 @@ public interface ChunkInternals {
         }
 
         /**
+         * 몹 길 종류별 비용({@code Mob.getPathfindingMalus}·{@code setPathfindingMalus}). type 은 바닐라 {@code PathType} 상수 이름. set 이 거짓이면 읽기 —
+         * 돌려줌: Float(조종하는 탈것이 비용을 물려주면 그 몹의 표, 표에 없으면 종류 기본값). set 이 참이면 이 몹의 표에 넣고 null 을 돌려준다.
+         * 몹이 아니면 IllegalArgumentException, 모르는 이름이면 IllegalArgumentException.
+         */
+        record OnMalus(String type, boolean set, float value) implements EntityEdit {
+            public OnMalus { java.util.Objects.requireNonNull(type, "type"); }
+        }
+
+        /**
+         * 몹 시야 확인({@code Mob.getSensing().hasLineOfSight(target)} — 틱마다 비우는 캐시). target 은 같은 레벨 엔티티·플레이어 UUID(없으면 IllegalArgumentException).
+         * 돌려줌: Boolean. 몹이 아니면 IllegalArgumentException.
+         */
+        record OnSight(java.util.UUID target) implements EntityEdit {
+            public OnSight { java.util.Objects.requireNonNull(target, "target"); }
+        }
+
+        /**
          * 몹 제어 조작({@link ControlEdit} — 바닐라 {@code MoveControl}·{@code LookControl}·{@code JumpControl}·{@code BodyRotationControl} 의 같은 이름 메서드,
          * 호환 {@code Mob.getMoveControl} 등의 묶인 보기). which 는 {@link ControlEdit#MOVE}·{@link ControlEdit#LOOK}·{@link ControlEdit#JUMP}·{@link ControlEdit#BODY}.
          * 서버 몹의 지금 제어 객체(바닐라 필드)에서. 몹이 아니면 IllegalArgumentException.
@@ -2171,6 +2188,12 @@ public interface ChunkInternals {
      */
     default void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
                               java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) { throw new UnsupportedOperationException("addPotionMix"); }
+
+    /** 바닐라 {@code ItemStack.save}: {id, count, components} 저장 NBT(빈 스택은 빈 태그). 아무 스레드. */
+    default org.domi.furnace.api.nbt.NbtCompound itemToNbt(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemToNbt"); }
+
+    /** 바닐라 {@code ItemStack.parse}: {@link #itemToNbt} 의 반대. 읽을 수 없는 태그(모르는 아이템·count 없음)면 null. 아무 스레드. */
+    default org.domi.furnace.api.item.ItemStack itemFromNbt(org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("itemFromNbt"); }
 
     /** Paper PotionBrewing#removePotionMix: 지웠으면 true. */
     default boolean removePotionMix(String key) { throw new UnsupportedOperationException("removePotionMix"); }
