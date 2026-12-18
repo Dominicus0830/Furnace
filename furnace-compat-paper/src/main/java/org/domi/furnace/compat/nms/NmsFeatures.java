@@ -214,10 +214,10 @@ public final class NmsFeatures {
     }
 
     /** 그 레벨 클래스가 이 공개 메서드를 가졌는가(바닐라 기본이 없는 메서드 — 있으면 레벨이 직접 정의했다). */
+    /** 플러그인 레벨이 이 메서드를 직접 가졌나 — LevelWriter 기본(바닐라처럼 false 만 돌려줌)은 안 가진 것으로 본다. */
     private static boolean declares(Object level, String name, Class<?>... params) {
         try {
-            level.getClass().getMethod(name, params);
-            return true;
+            return level.getClass().getMethod(name, params).getDeclaringClass() != net.minecraft.world.level.LevelWriter.class;
         } catch (NoSuchMethodException e) {
             return false;
         }

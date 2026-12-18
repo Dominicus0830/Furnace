@@ -427,6 +427,12 @@ public final class NmsGoals {
     }
 
     /** 서버 깃발 비트({@code GoalControl} 순서: MOVE·LOOK·JUMP·TARGET). */
+    /** 서버 목표의 바닐라 클래스 이름 그대로({@link ChunkInternals.MobGoals#goalName} — Paper 목표 이름표용). 서버 목표를 보지 않는 shim 이면 null. */
+    public static String goalName(Goal self) {
+        Backing b = self.furnaceBacking();
+        return b == null ? null : call(b, "Goal#getClass", false, ChunkInternals.MobGoals::goalName);
+    }
+
     public static int flags(Backing b) { return call(b, "Goal#getFlags", false, ChunkInternals.MobGoals::flags); }
 
     public static void setFlags(Backing b, java.util.EnumSet<Goal.Flag> flags) {

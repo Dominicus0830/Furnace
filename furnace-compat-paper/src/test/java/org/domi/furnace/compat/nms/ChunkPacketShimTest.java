@@ -179,7 +179,7 @@ class ChunkPacketShimTest {
             m.put("z", 123456);
             m.put("chunk_data", PacketStruct.of(chunkData));
             m.put("light_data", PacketStruct.of(lightData));
-            GenericPacket api = GenericPacket.of(PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT, PacketStruct.of(m));
+            var api = PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT.ofFields(PacketStruct.of(m));
 
             var shim = assertInstanceOf(ClientboundLevelChunkWithLightPacket.class, PacketDelivery.fromFurnace(api));
             assertEquals(-7, shim.getX());
@@ -209,7 +209,7 @@ class ChunkPacketShimTest {
             lm.put("x", 3);
             lm.put("z", -4);
             lm.put("light_data", PacketStruct.of(lightData));
-            GenericPacket update = GenericPacket.of(PacketTypes.Clientbound.LIGHT_UPDATE, PacketStruct.of(lm));
+            var update = PacketTypes.Clientbound.LIGHT_UPDATE.ofFields(PacketStruct.of(lm));
             var lshim = assertInstanceOf(ClientboundLightUpdatePacket.class, PacketDelivery.fromFurnace(update));
             assertEquals(update, lshim.toFurnace());
             assertTrue(PacketDelivery.reversible(PacketTypes.Clientbound.LIGHT_UPDATE));

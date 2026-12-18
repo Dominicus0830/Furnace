@@ -453,13 +453,13 @@ class ProtocolLibBridgeTest {
             var loc = Bukkit.getPlayer("Lib").getLocation();
             int cx = loc.getBlockX() >> 4, cz = loc.getBlockZ() >> 4;
             // 접속 직후라 주변 청크가 아직 흘러 들어온다: 다시 보낸 그 청크만 본다
-            java.util.function.Predicate<GenericPacket> here = p -> Integer.valueOf(cx).equals(p.get("x")) && Integer.valueOf(cz).equals(p.get("z"));
+            java.util.function.Predicate<org.domi.furnace.api.packet.clientbound.ClientboundLevelChunkWithLightPacket> here = p -> p.x() == cx && p.z() == cz;
 
             // 바탕: 라이브러리 없이 다시 보낸 청크
             tp.clearReceived();
             assertTrue(world.refreshChunk(cx, cz));
             server.tick(2);
-            GenericPacket plain = tp.awaitPacket(PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT, here);
+            var plain = tp.awaitPacket(PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT, here);
 
             var shimClass = net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket.class;
             ProtocolLibBridge bridge = ProtocolLibBridge.start(owner(), () -> List.of(shimClass));
@@ -488,7 +488,7 @@ class ProtocolLibBridgeTest {
                 tp.clearReceived();
                 assertTrue(world.refreshChunk(cx, cz));
                 server.tick(2);
-                GenericPacket same = tp.awaitPacket(PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT, here);
+                var same = tp.awaitPacket(PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT, here);
                 assertEquals(plain, same, "손대지 않으면 원래 값 그대로");
                 assertTrue(seen.stream().anyMatch(s -> shimClass.isInstance(s.packet())), "라이브러리가 청크 패킷을 본다");
 
@@ -510,11 +510,11 @@ class ProtocolLibBridgeTest {
                 tp.clearReceived();
                 assertTrue(world.refreshChunk(cx, cz));
                 server.tick(2);
-                GenericPacket changed = tp.awaitPacket(PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT, here);
-                var chunkData = (PacketStruct) changed.get("chunk_data");
+                var changed = tp.awaitPacket(PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT, here);
+                var chunkData = changed.chunkData();
                 org.junit.jupiter.api.Assertions.assertArrayEquals(rewrite[0], (byte[]) chunkData.get("buffer"), "라이브러리가 바꾼 구역 데이터가 나간다");
-                assertEquals(((PacketStruct) plain.get("chunk_data")).get("heightmaps"), chunkData.get("heightmaps"), "다른 값은 그대로");
-                assertEquals(plain.get("light_data"), changed.get("light_data"));
+                assertEquals(plain.chunkData().get("heightmaps"), chunkData.get("heightmaps"), "다른 값은 그대로");
+                assertEquals(plain.lightData(), changed.lightData());
 
                 // 변환 비용: 되돌리기(Furnace → shim) + 비교용 변환(shim → Furnace) 한 번씩
                 int n = 50;
@@ -524,7 +524,7 @@ class ProtocolLibBridgeTest {
                     org.domi.furnace.compat.nms.PacketDelivery.convert(s);
                 }
                 System.out.printf("[T-182] 청크 패킷 하나 변환(되돌리기+비교 변환) 평균 %.1f µs, buffer %d 바이트%n",
-                        (System.nanoTime() - t0) / 1000.0 / n, ((byte[]) ((PacketStruct) plain.get("chunk_data")).get("buffer")).length);
+                        (System.nanoTime() - t0) / 1000.0 / n, ((byte[]) plain.chunkData().get("buffer")).length);
             } finally {
                 bridge.stop();
             }
