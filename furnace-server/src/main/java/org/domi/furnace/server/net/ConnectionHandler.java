@@ -434,7 +434,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     listing.add(p.allowsListing());
                 }
                 java.net.InetAddress addr = clientAddress(ctx) instanceof java.net.InetSocketAddress isa ? isa.getAddress() : null;
-                send(ctx, new StatusResponse(login.statusJson(online, listing, pluginEvents(), addr)));   // 플러그인 ServerListPingEvent
+                var json = login.statusJson(online, listing, pluginEvents(),
+                        new org.domi.furnace.server.plugin.GameEvents.StatusRequest(addr, info.hostname, info.hostPort, info.protocolVersion));   // 플러그인 ServerListPingEvent
+                if (json == null) { closeFlushed(ctx); return; }   // 처리기가 취소: 응답 없이 닫는다(Paper)
+                send(ctx, new StatusResponse(json));
             }
             case PacketIds.STATUS_SERVERBOUND_PING_REQUEST -> { // Ping Request → Pong 후 종료(바닐라)
                 ByteBuf buf = ctx.alloc().buffer();
