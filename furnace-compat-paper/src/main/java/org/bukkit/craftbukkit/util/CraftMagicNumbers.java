@@ -335,6 +335,16 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
+    public java.util.List<net.kyori.adventure.text.Component> computeTooltipLines(org.bukkit.inventory.ItemStack itemStack,
+            io.papermc.paper.inventory.tooltip.TooltipContext tooltipContext, org.bukkit.entity.Player player) {
+        com.google.common.base.Preconditions.checkArgument(tooltipContext != null, "tooltipContext cannot be null");
+        var lines = org.domi.furnace.compat.nms.NmsChunks.bridge().tooltipLines(itemStack == null ? null : itemStack.asFurnace(),
+                tooltipContext.isAdvanced(), tooltipContext.isCreative(),
+                player == null ? null : ((org.bukkit.craftbukkit.entity.CraftPlayer) player).furnaceHandle());
+        return lines.stream().map(org.domi.furnace.compat.paper.AdventureBridge::component).toList();
+    }
+
+    @Override
     public net.kyori.adventure.text.serializer.gson.GsonComponentSerializer gsonComponentSerializer() {
         return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson();
     }

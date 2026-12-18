@@ -119,6 +119,10 @@ public interface UnsafeValues {
     /** 이 재료로 이 아이템을 모루에서 고칠 수 있는가(바닐라 Item.isValidRepairItem). 둘 중 하나가 아이템이 아니면 false. */
     boolean isValidRepairItemStack(org.bukkit.inventory.ItemStack itemToBeRepaired, org.bukkit.inventory.ItemStack repairMaterial);
 
+    /** Paper: 아이템 설명 줄(바닐라 ItemStack.getTooltipLines) — 고급·창작 표시는 tooltipContext, player 는 보는 플레이어(null 가능). */
+    java.util.List<net.kyori.adventure.text.Component> computeTooltipLines(org.bukkit.inventory.ItemStack itemStack,
+            io.papermc.paper.inventory.tooltip.TooltipContext tooltipContext, org.bukkit.entity.Player player);
+
     /** Adventure 기본 JSON 직렬기(GsonComponentSerializer.gson()). */
     net.kyori.adventure.text.serializer.gson.GsonComponentSerializer gsonComponentSerializer();
 

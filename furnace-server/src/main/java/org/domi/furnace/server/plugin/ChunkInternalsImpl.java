@@ -2801,6 +2801,17 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public java.util.List<org.domi.furnace.api.text.Text> tooltipLines(org.domi.furnace.api.item.ItemStack stack, boolean advanced, boolean creative,
+                                                                      org.domi.furnace.api.entity.Player player) {
+        var dp = host.core().dataPacks();
+        var regs = dp == null || dp.loot() == null ? null : dp.loot().registries();
+        var ctx = new org.domi.furnace.server.item.ItemTooltip.Context(regs, 20.0F, id -> null);   // Paper: Item.TooltipContext.of(registries)
+        org.domi.furnace.server.entity.Player p = player instanceof PlayerHandle ph ? ph.handle() : null;
+        return org.domi.furnace.server.item.ItemTooltip.lines(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack), ctx, p,
+                new org.domi.furnace.server.item.ItemTooltip.Flag(advanced, creative));
+    }
+
+    @Override
     public boolean stateRequiresCorrectTool(int stateId) {
         if (stateId < 0 || stateId >= org.domi.furnace.server.block.Blocks.get().stateCount()) return false;
         var blocks = org.domi.furnace.server.block.Blocks.get();

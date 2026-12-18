@@ -129,4 +129,90 @@ class ItemTooltipTest {
         assertEquals(NamedTextColor.DARK_GRAY, l.get(3).color());
         assertEquals("block.minecraft.dirt", key(l.get(4)));
     }
+    @Test
+    void potionEffectLines() {
+        ItemStack strength = ItemTools.with(stack("minecraft:potion"), "minecraft:potion_contents", Map.of("potion", "minecraft:strong_strength"));
+        List<Text> l = lines(strength, NORMAL);
+        // 힘 II 1:30: potion.withDuration(potion.withAmplifier(effect, potency.1), "01:30"), 파랑 — 마셨을 때 공격력 +6
+        Text e = l.get(1);
+        assertEquals("potion.withDuration", key(e));
+        assertEquals(NamedTextColor.BLUE, e.color());
+        Text amp = (Text) args(e).get(0);
+        assertEquals("potion.withAmplifier", key(amp));
+        assertEquals("effect.minecraft.strength", key((Text) args(amp).get(0)));
+        assertEquals("01:30", ((Text) args(e).get(1)).literal());
+        assertEquals(Text.empty(), l.get(2));
+        assertEquals("potion.whenDrank", key(l.get(3)));
+        assertEquals("attribute.modifier.plus.0", key(l.get(4)));
+        assertEquals("6", args(l.get(4)).get(0));
+        // 물약 화살은 지속 1/8, 효과 없는 물약은 "효과 없음"
+        Text arrow = lines(ItemTools.with(stack("minecraft:tipped_arrow"), "minecraft:potion_contents", Map.of("potion", "minecraft:strong_strength")), NORMAL).get(1);
+        assertEquals("00:11", ((Text) args(arrow).get(1)).literal());
+        assertEquals("effect.none", key(lines(stack("minecraft:potion"), NORMAL).get(1)));
+        // 불길한 병: 흉조 100분 → "01:40:00"
+        Text omen = lines(stack("minecraft:ominous_bottle"), NORMAL).get(1);
+        assertEquals("01:40:00", ((Text) args(omen).get(1)).literal());
+        // 수상한 스튜는 창작 표시에서만
+        ItemStack stew = ItemTools.with(stack("minecraft:suspicious_stew"), "minecraft:suspicious_stew_effects", List.of(Map.of("id", "minecraft:night_vision", "duration", 100)));
+        assertEquals(1, lines(stew, NORMAL).size());
+        assertEquals("potion.withDuration", key(lines(stew, new ItemTooltip.Flag(false, true)).get(1)));
+    }
+
+    @Test
+    void fireworkAndCrossbowLines() {
+        Map<String, Object> boom = Map.of("shape", "star", "colors", List.of(11743532, 123), "has_trail", true);
+        ItemStack rocket = ItemTools.with(stack("minecraft:firework_rocket"), "minecraft:fireworks", Map.of("flight_duration", 2, "explosions", List.of(boom)));
+        List<Text> l = lines(rocket, NORMAL);
+        assertEquals("item.minecraft.firework_rocket.flight", key(l.get(1)));
+        assertEquals("item.minecraft.firework_star.shape.star", key(l.get(2)));
+        assertEquals("  ", l.get(3).literal());
+        Text colors = l.get(3).children().get(0);
+        assertEquals("item.minecraft.firework_star.red", key(colors.children().get(0)));
+        assertEquals("item.minecraft.firework_star.custom_color", key(colors.children().get(2)));
+        assertEquals("item.minecraft.firework_star.trail", key(l.get(4).children().get(0)));
+
+        ItemStack bow = ItemTools.with(stack("minecraft:crossbow"), "minecraft:charged_projectiles",
+                List.of(Map.of("id", "minecraft:firework_rocket", "count", 1, "components", Map.of("minecraft:fireworks", Map.of("flight_duration", 1)))));
+        List<Text> b = lines(bow, ADVANCED);
+        assertEquals("item.minecraft.crossbow.projectile", key(b.get(1)));
+        assertEquals("  ", b.get(2).literal());
+        assertEquals(NamedTextColor.GRAY, b.get(2).color());
+    }
+
+    @Test
+    void mapSpawnerBucketAndTemplateLines() {
+        ItemStack map = ItemTools.with(stack("minecraft:filled_map"), "minecraft:map_id", 7);
+        assertEquals("filled_map.id", key(lines(map, NORMAL).get(1)));
+        assertEquals("filled_map.unknown", key(lines(map, ADVANCED).get(1)));   // 지도 데이터 없음(Paper TooltipContext.of)
+        ItemTooltip.Context ctx = new ItemTooltip.Context(null, 20.0F, id -> new ItemTooltip.MapState(true, 2));
+        List<Text> m = ItemTooltip.lines(map, ctx, null, ADVANCED);
+        assertEquals("filled_map.locked", key(m.get(1)));
+        assertEquals("filled_map.id", key(m.get(2)));
+        assertEquals(List.of(4), args(m.get(3)));
+
+        List<Text> sp = lines(stack("minecraft:spawner"), NORMAL);
+        assertEquals("block.minecraft.spawner.desc1", key(sp.get(2)));
+        var data = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        var spawn = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        var entity = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        entity.putString("id", "minecraft:zombie");
+        spawn.put("entity", entity);
+        data.put("SpawnData", spawn);
+        data.putString("id", "minecraft:mob_spawner");
+        assertEquals("entity.minecraft.zombie", key(lines(ItemTools.with(stack("minecraft:spawner"), "minecraft:block_entity_data", data), NORMAL).get(1)));
+
+        var fish = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        fish.putInt("BucketVariantTag", 1 | 7 << 16 | 7 << 24);   // flopper, 회색, 회색 = 미리 정해진 1번
+        Text f = lines(ItemTools.with(stack("minecraft:tropical_fish_bucket"), "minecraft:bucket_entity_data", fish), NORMAL).get(1);
+        assertEquals("entity.minecraft.tropical_fish.predefined.1", key(f));
+        fish.putInt("BucketVariantTag", 0 | 14 << 16 | 4 << 24);   // kob, 빨강, 노랑 — 미리 정해진 것이 아님
+        List<Text> f2 = lines(ItemTools.with(stack("minecraft:tropical_fish_bucket"), "minecraft:bucket_entity_data", fish), NORMAL);
+        assertEquals("entity.minecraft.tropical_fish.type.kob", key(f2.get(1)));
+        assertEquals("color.minecraft.red", key(f2.get(2)));
+        assertEquals("color.minecraft.yellow", key(f2.get(2).children().get(1)));
+
+        List<Text> t = lines(stack("minecraft:coast_armor_trim_smithing_template"), NORMAL);
+        assertEquals("trim_pattern.minecraft.coast", key(t.get(1)));
+        assertEquals("item.minecraft.smithing_template.armor_trim.ingredients", key(t.get(6).children().get(0)));
+    }
 }

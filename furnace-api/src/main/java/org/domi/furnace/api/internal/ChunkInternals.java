@@ -1054,6 +1054,16 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("correctToolForDrops");
     }
 
+    /**
+     * 바닐라 {@code ItemStack#getTooltipLines(Item.TooltipContext.of(registries), player, flag)}(Paper {@code UnsafeValues#computeTooltipLines}):
+     * 아이템 설명 줄. advanced 는 고급 정보(F3+H), creative 는 창작 보관함 표시, player 는 보는 플레이어(null 가능 — 기본 공격력·속도를 더할지).
+     * Paper 처럼 틱 속도 20, 지도 데이터 없음으로 본다. 아무 스레드.
+     */
+    default java.util.List<org.domi.furnace.api.text.Text> tooltipLines(org.domi.furnace.api.item.ItemStack stack, boolean advanced, boolean creative,
+                                                                         org.domi.furnace.api.entity.Player player) {
+        throw new UnsupportedOperationException("tooltipLines");
+    }
+
     /** 바닐라 {@code BlockState#requiresCorrectToolForDrops()}. 모르는 번호면 false. 고정 표 — 아무 스레드. */
     default boolean stateRequiresCorrectTool(int stateId) { throw new UnsupportedOperationException("stateRequiresCorrectTool"); }
 
