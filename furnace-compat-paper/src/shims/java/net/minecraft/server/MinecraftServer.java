@@ -24,6 +24,11 @@ class MinecraftServer {
 
     protected MinecraftServer() { super("Server"); }
 
+    private final ServerTickRateManager tickRateManager = new ServerTickRateManager(this);
+
+    /** 바닐라 MinecraftServer#tickRateManager: 틱 속도·정지·step·sprint 를 다루는 관리자(서버 안에 하나). */
+    public ServerTickRateManager tickRateManager() { return tickRateManager; }
+
     /**
      * CraftBukkit: 주 월드(오버월드)의 저장 손잡이 — 컨테이너·레벨 이름·경로({@link net.minecraft.world.level.storage.LevelStorageSource#furnaceAccess}).
      * 서버 없이 올린 시험이면 null.
