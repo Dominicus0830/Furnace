@@ -671,4 +671,22 @@ class PluginApiStage3Test {
         on(ServerListPingEvent.class, e -> e.setCancelled(true));
         assertNull(org.domi.furnace.server.net.ServerLoginContextAccess.statusJson(ctx, host.gameEvents(), "h", 1, 1, java.util.List.of()));
     }
+
+    @Test
+    void unknownCommandEventCanReplaceOrSilenceTheFailure() throws Exception {
+        var out = new java.util.ArrayList<String>();
+        host.core().addConsoleListener(t -> out.add(t.getString()));
+        var run = (java.util.function.Consumer<String>) c -> host.core().commands().performPrefixedCommandAsync(
+                org.domi.furnace.server.command.CommandSource.console(host.core()), c).join();
+        on(org.domi.furnace.api.event.server.UnknownCommandEvent.class, e -> {
+            assertEquals("nope", e.commandLine());
+            e.message(e.commandLine().equals("nope") ? Text.text("custom") : null);
+        });
+        run.accept("nope");
+        assertEquals(java.util.List.of("custom"), out);
+        out.clear();
+        on(org.domi.furnace.api.event.server.UnknownCommandEvent.class, e -> e.message(null));
+        run.accept("nope");
+        assertTrue(out.isEmpty(), out.toString());
+    }
 }
