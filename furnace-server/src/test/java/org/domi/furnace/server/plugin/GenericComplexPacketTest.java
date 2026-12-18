@@ -123,7 +123,7 @@ class GenericComplexPacketTest {
     void recipeBookTagsMerchantAndChatMatchVanillaBytes() {
         PacketStruct settings = s("crafting_open", true, "crafting_filtering", false, "furnace_open", false, "furnace_filtering", true,
                 "blast_furnace_open", true, "blast_furnace_filtering", true, "smoker_open", false, "smoker_filtering", true);
-        vanilla(g(Clientbound.RECIPE, "state", "ADD", "book_settings", settings, "recipes", List.of("minecraft:a"), "to_highlight", Optional.empty()),
+        vanilla(raw(Clientbound.RECIPE, "state", "ADD", "book_settings", settings, "recipes", List.of("minecraft:a"), "to_highlight", Optional.empty()),
                 "010100000101010001010b6d696e6563726166743a61");
         vanilla(g(Clientbound.UPDATE_TAGS, "tags", List.of(
                 s("registry", "minecraft:block", "tags", List.of(s("name", "minecraft:logs", "entries", new int[]{1, 2, 300}), s("name", "x:empty", "entries", new int[0]))),
@@ -231,13 +231,13 @@ class GenericComplexPacketTest {
         ItemStack stone = new ItemStack("minecraft:stone", 1);
         PacketStruct shaped = s("id", "x:a", "type", "minecraft:crafting_shaped", "group", "", "category", "MISC", "width", 2, "height", 1,
                 "ingredients", List.of(List.of(stone), List.of()), "result", stone, "show_notification", true);
-        GenericPacket ok = g(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped));
-        assertEquals(ok, decode(Clientbound.UPDATE_RECIPES, hex(ok)));
-        assertTrue(rejected(g(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped, shaped))).contains("twice"));
-        assertTrue(rejected(g(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("width", 3)))).contains("width×height"));
-        assertTrue(rejected(g(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("result", ItemStack.EMPTY)))).contains("empty item"));
-        rejected(g(Clientbound.UPDATE_RECIPES, "recipes", List.of(s("id", "x:b", "type", "minecraft:stonecutting", "group", "", "ingredient", List.of(ItemStack.EMPTY), "result", stone))));
-        assertTrue(rejected(g(Clientbound.RECIPE, "state", "ADD", "book_settings", s("crafting_open", true, "crafting_filtering", false, "furnace_open", false,
+        var ok = raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped));
+        assertEquals(Clientbound.UPDATE_RECIPES.ofFields(ok.fields()), decode(Clientbound.UPDATE_RECIPES, hex(ok)));
+        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped, shaped))).contains("twice"));
+        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("width", 3)))).contains("width×height"));
+        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("result", ItemStack.EMPTY)))).contains("empty item"));
+        rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(s("id", "x:b", "type", "minecraft:stonecutting", "group", "", "ingredient", List.of(ItemStack.EMPTY), "result", stone))));
+        assertTrue(rejected(raw(Clientbound.RECIPE, "state", "ADD", "book_settings", s("crafting_open", true, "crafting_filtering", false, "furnace_open", false,
                 "furnace_filtering", true, "blast_furnace_open", true, "blast_furnace_filtering", true, "smoker_open", false, "smoker_filtering", true),
                 "recipes", List.of(), "to_highlight", Optional.of(List.of()))).contains("INIT"));
         PacketStruct crit = s("name", "a", "obtained", Optional.empty());
