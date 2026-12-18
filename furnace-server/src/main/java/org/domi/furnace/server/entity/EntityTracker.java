@@ -212,6 +212,23 @@ public final class EntityTracker {
     /** addPairing: 스폰 묶음(add_entity, 데이터, 속도). */
     private void addPairing(Player p) {
         if (entity.level() != null) entity.level().gameEvents().playerTrackEntity(p, entity);   // 플러그인 PlayerTrackEntityEvent(구독자가 있을 때만)
+        sendPairing(p);
+    }
+
+    /** ServerEntity.addPairing 의 보내기(플러그인이 직접 부를 때 — 보는 사람 목록·사건은 건드리지 않는다): 묶음 하나로 보내고 보기 시작을 알린다. */
+    public void sendPairing(Player p) {
+        p.sendBundle(pairingPackets());   // ServerEntity.addPairing: ClientboundBundlePacket — 한 작업으로 써서 다른 패킷이 끼지 않는다
+        entity.onStartSeenBy(p);
+    }
+
+    /** ServerEntity.removePairing(플러그인이 직접 부를 때 — 보는 사람 목록은 건드리지 않는다). */
+    public void sendUnpairing(Player p) { removePairing(p); }
+
+    /** 마지막으로 보낸 값 {baseX, baseY, baseZ, 속도 x, y, z, yRotp, xRotp, yHeadRotp}(ServerEntity.getPositionBase·getLastSent*). 주인 스레드. */
+    public double[] sentState() { return new double[] {baseX, baseY, baseZ, lastVx, lastVy, lastVz, yRotp, xRotp, yHeadRotp}; }
+
+    /** ServerEntity.sendPairingData: 스폰 묶음의 패킷들(보는 사람과 상관없음). 주인 스레드. */
+    public List<Packet> pairingPackets() {
         List<Packet> list = new ArrayList<>(4);
         Packet custom = entity.customSpawnPacket(baseX, baseY, baseZ);
         list.add(custom != null ? custom : new AddEntity(entity.id(), entity.uuid(), entity.type().id(), baseX, baseY, baseZ, xRotp, yRotp, yHeadRotp,
@@ -233,8 +250,7 @@ public final class EntityTracker {
         if (entity.isVehicle()) list.add(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity));
         if (entity.isPassenger()) list.add(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity.vehicle()));
         if (entity instanceof Leashable m && m.isLeashed()) list.add(new org.domi.furnace.server.net.protocol.play.SetEntityLink(entity.id(), m.getLeashHolder().id()));   // aqt.addPairing
-        p.sendBundle(list);   // ServerEntity.addPairing: ClientboundBundlePacket — 한 작업으로 써서 다른 패킷이 끼지 않는다
-        entity.onStartSeenBy(p);
+        return list;
     }
 
     private void removePairing(Player p) {

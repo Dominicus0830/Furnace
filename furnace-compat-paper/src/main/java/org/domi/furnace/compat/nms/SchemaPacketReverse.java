@@ -259,7 +259,8 @@ final class SchemaPacketReverse {
             case "set_equipment" -> SchemaPacketReverse::equipment;
             case "section_blocks_update" -> SchemaPacketReverse::sectionBlocks;
             case "damage_event" -> SchemaPacketReverse::damageEvent;
-            default -> null;   // set_player_team·set_objective·update_attributes·map_item_data 는 2b-4
+            case "update_attributes" -> SchemaPacketReverse::attributes;
+            default -> null;   // set_player_team·set_objective·map_item_data 는 2b-4
         };
     }
 
@@ -366,6 +367,29 @@ final class SchemaPacketReverse {
                 reference(net.minecraft.core.registries.Registries.DAMAGE_TYPE, (String) need(m.get("source_type"), at + ".source_type"), null),
                 num(m.get("source_cause_id"), at + ".source_cause_id").intValue(), num(m.get("source_direct_id"), at + ".source_direct_id").intValue(),
                 inv(b, idx(b, "source_position"), m.get("source_position"), at)};
+    }
+
+    /** 속성 갱신(SchemaPacketBridge.attributes 의 반대): 속성은 레지스트리의 Holder, 수정자는 (id, amount, operation 이름). */
+    private static Object[] attributes(PacketStruct m, Back b, String at) {
+        List<Object> out = new ArrayList<>();
+        int i = 0;
+        for (Object o : (Collection<?>) need(m.get("attributes"), at + ".attributes")) {
+            String here = at + ".attributes[" + i++ + "]";
+            var a = (PacketStruct) need(o, here);
+            List<net.minecraft.world.entity.ai.attributes.AttributeModifier> mods = new ArrayList<>();
+            int j = 0;
+            for (Object mo : (Collection<?>) need(a.get("modifiers"), here + ".modifiers")) {
+                String mh = here + ".modifiers[" + j++ + "]";
+                var e = (PacketStruct) need(mo, mh);
+                mods.add(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                        net.minecraft.resources.ResourceLocation.parse((String) need(e.get("id"), mh + ".id")), num(e.get("amount"), mh + ".amount").doubleValue(),
+                        net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.valueOf((String) need(e.get("operation"), mh + ".operation"))));
+            }
+            @SuppressWarnings("unchecked")
+            var h = (net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>) holder(a.get("attribute"), "Attribute", here + ".attribute");
+            out.add(new net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot(h, num(a.get("base"), here + ".base").doubleValue(), mods));
+        }
+        return new Object[] {num(m.get("entity_id"), at + ".entity_id").intValue(), out};
     }
 
     // ------------------------------------------------------------------ 값 하나의 역변환

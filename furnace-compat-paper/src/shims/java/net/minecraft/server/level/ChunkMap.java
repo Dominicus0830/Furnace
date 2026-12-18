@@ -158,9 +158,13 @@ class ChunkMap {
         /** 바닐라 seenBy: 이 엔티티를 보는 플레이어의 접속(읽기 전용 보기 — 읽을 때마다 서버 추적 목록). 아무 스레드. */
         public final java.util.Set<net.minecraft.server.network.ServerPlayerConnection> seenBy;
 
+        /** 바닐라 serverEntity: 서버 추적기를 비추는 엔티티마다 하나인 ServerEntity(엔티티 추적 E3 — 스폰 묶음·마지막으로 보낸 값). */
+        public final net.minecraft.server.level.ServerEntity serverEntity;
+
         TrackedEntity(net.minecraft.world.entity.Entity entity) {
             this.entity = entity;
             this.seenBy = new SeenBy(entity);
+            this.serverEntity = org.domi.furnace.compat.nms.NmsServerEntity.of(level, entity, p -> send(entity, p, false), seenBy);
         }
 
         /** 바닐라 broadcast: 보는 사람 모두에게. */

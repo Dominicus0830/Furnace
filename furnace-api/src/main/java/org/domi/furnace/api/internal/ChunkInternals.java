@@ -1772,7 +1772,7 @@ public interface ChunkInternals {
     }
 
     /**
-     * 월드에 있는 엔티티(플레이어 제외)의 칸 보기(엔티티 데이터 설계 D5). 주인 스레드에서 부른다. 처음 부르면 서버가 그 엔티티의 칸 사본을 만들고, 그 뒤 칸이
+     * 월드에 있는 엔티티의 칸 보기(엔티티 데이터 설계 D5). 주인 스레드에서 부른다(플레이어는 아무 스레드 — 소유 스레드가 틱마다 갈아 끼우는 전체 사본). 처음 부르면 서버가 그 엔티티의 칸 사본을 만들고, 그 뒤 칸이
      * 바뀔 때마다 주인 스레드에서 사본을 갈아 끼운다 — {@link WatchedEntityData#slots()} 는 어느 스레드에서도 막히지 않고 최근 사본을 읽는다.
      * 같은 엔티티는 같은 객체를 돌려준다. 칸 쓰기는 {@link #entityEditNow} 의 {@link EntityEdit.SetData}·{@link EntityEdit.SetDataFlag}.
      */

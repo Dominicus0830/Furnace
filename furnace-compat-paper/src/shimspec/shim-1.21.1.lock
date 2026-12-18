@@ -425,6 +425,18 @@ M	net/minecraft/server/level/PlayerMap	ignored	(Lnet/minecraft/server/level/Serv
 C	net/minecraft/server/level/ServerBossEvent	33	net/minecraft/world/BossEvent	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/level/ServerBossEvent
 C	net/minecraft/server/level/ServerChunkCache	33	net/minecraft/world/level/chunk/ChunkSource	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/level/ServerEntity	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/level/ServerEntity
+M	net/minecraft/server/level/ServerEntity	<init>	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;IZLjava/util/function/Consumer;Ljava/util/Set;)V	1	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;IZLjava/util/function/Consumer<Lnet/minecraft/network/protocol/Packet<*>;>;Ljava/util/Set<Lnet/minecraft/server/network/ServerPlayerConnection;>;)V
+M	net/minecraft/server/level/ServerEntity	addPairing	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	net/minecraft/server/level/ServerEntity	getLastSentMovement	()Lnet/minecraft/world/phys/Vec3;	1	-
+M	net/minecraft/server/level/ServerEntity	getLastSentXRot	()F	1	-
+M	net/minecraft/server/level/ServerEntity	getLastSentYHeadRot	()F	1	-
+M	net/minecraft/server/level/ServerEntity	getLastSentYRot	()F	1	-
+M	net/minecraft/server/level/ServerEntity	getPositionBase	()Lnet/minecraft/world/phys/Vec3;	1	-
+M	net/minecraft/server/level/ServerEntity	removePairing	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	net/minecraft/server/level/ServerEntity	sendChanges	()V	1	-
+M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V	1	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer<Lnet/minecraft/network/protocol/Packet<Lnet/minecraft/network/protocol/game/ClientGamePacketListener;>;>;)V
 C	net/minecraft/server/level/ServerLevel	33	net/minecraft/world/level/Level	net/minecraft/world/level/WorldGenLevel	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ServerLevel	sleepStatus	Lnet/minecraft/server/players/SleepStatus;	18	-
 C	net/minecraft/server/level/ServerPlayer	33	net/minecraft/world/entity/player/Player	-	-	-	paper-server-1.21.1
