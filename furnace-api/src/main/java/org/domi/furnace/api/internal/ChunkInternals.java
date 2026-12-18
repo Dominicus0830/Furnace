@@ -1730,6 +1730,8 @@ public interface ChunkInternals {
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
         FLUID_HEIGHT(double[].class),
         /** {@code Player.experienceLevel}: 경험치 레벨(플레이어만; 필드만 바꾼다 — 진행도·총량·패킷은 건드리지 않는다, 바닐라 필드 대입과 같다). */
+        /** Paper {@code Player.affectsSpawning}: 스폰·사라짐 판정에 들어가는 플레이어인가(플레이어만). */
+        AFFECTS_SPAWNING(Boolean.class),
         EXPERIENCE_LEVEL(Integer.class),
         /** {@code Player.totalExperience}: 총 경험치(플레이어만; 필드만 바꾼다 — 다음 틱 값이 달라졌으면 클라이언트에 알린다). */
         EXPERIENCE_TOTAL(Integer.class),

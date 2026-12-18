@@ -187,6 +187,24 @@ public final class ShimControlProbe {
                 } catch (UnsupportedOperationException expected) {
                     // 서버가 정한다
                 }
+                // ItemEntity.thrower·cachedThrower: 던진 사람의 UUID 는 서버 값, 캐시는 그 UUID 로 찾은 엔티티(없으면 null)
+                var itemEnt = (net.minecraft.world.entity.item.ItemEntity) EntityType.ITEM.create(level);
+                itemEnt.moveTo(at.x() + 8.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+                level.addFreshEntity(itemEnt, SpawnReason.CUSTOM);
+                check(out, "thrower none", null, FieldRedirects.get$ItemEntity$thrower(itemEnt));
+                check(out, "cachedThrower none", null, FieldRedirects.get$ItemEntity$cachedThrower(itemEnt));
+                FieldRedirects.set$ItemEntity$thrower(itemEnt, chicken.getUUID());
+                check(out, "thrower written", chicken.getUUID(), FieldRedirects.get$ItemEntity$thrower(itemEnt));
+                check(out, "cachedThrower follows the thrower", true, FieldRedirects.get$ItemEntity$cachedThrower(itemEnt) == chicken);
+                FieldRedirects.set$ItemEntity$cachedThrower(itemEnt, null);
+                try {
+                    FieldRedirects.set$ItemEntity$cachedThrower(itemEnt, parrot);
+                    out.add("cachedThrower write of another entity must be refused");
+                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                    // 던진 사람은 setThrower 로
+                }
+                FieldRedirects.set$ItemEntity$thrower(itemEnt, null);
+                check(out, "cachedThrower after the thrower is cleared", null, FieldRedirects.get$ItemEntity$cachedThrower(itemEnt));
                 // Entity.forceDrops: Paper 쪽 상태 — 엔티티마다 제 값(몸통이 읽는다)
                 check(out, "forceDrops default", false, FieldRedirects.get$Entity$forceDrops(chicken));
                 FieldRedirects.set$Entity$forceDrops(chicken, true);
@@ -215,10 +233,16 @@ public final class ShimControlProbe {
                 var ps = serverPlayer.motion().supportingBlockPos();
                 check(out, "player supporting block", ps == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(ps.x(), ps.y(), ps.z())),
                         FieldRedirects.get$Entity$mainSupportingBlockPos(shimPlayer));
+                // Player.affectsSpawning: 서버 플레이어의 값(기본 참), 쓰면 서버가 바뀐다
+                check(out, "affectsSpawning default", true, FieldRedirects.get$Player$affectsSpawning(shimPlayer));
+                FieldRedirects.set$Player$affectsSpawning(shimPlayer, false);
+                check(out, "affectsSpawning written reaches the server", false, serverPlayer.affectsSpawning());
+                FieldRedirects.set$Player$affectsSpawning(shimPlayer, true);
+                check(out, "affectsSpawning restored", true, FieldRedirects.get$Player$affectsSpawning(shimPlayer));
                 // Player.experienceLevel·totalExperience·experienceProgress: 서버 플레이어의 값, 쓰면 필드만 바뀐다
                 var shimPl = (net.minecraft.world.entity.player.Player) shimPlayer;
-                check(out, "experienceLevel read", serverPlayer.vitals().xpLevel(), FieldRedirects.get$Player$experienceLevel(shimPl));
-                FieldRedirects.set$Player$experienceLevel(shimPl, 7);
+                check(out, "experienceLevel read", serverPlayer.vitals().xpLevel(), FieldRedirects.get$Player$experienceLevel(shimPlayer));
+                FieldRedirects.set$Player$experienceLevel(shimPlayer, 7);
                 check(out, "experienceLevel written reaches the server", 7, serverPlayer.vitals().xpLevel());
                 FieldRedirects.set$Player$totalExperience(shimPl, 123);
                 check(out, "totalExperience written", 123, serverPlayer.vitals().xpTotal());

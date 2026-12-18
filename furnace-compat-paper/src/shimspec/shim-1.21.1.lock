@@ -2256,10 +2256,12 @@ M	net/minecraft/world/entity/item/FallingBlockEntity	<init>	(Lnet/minecraft/worl
 C	net/minecraft/world/entity/item/ItemEntity	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/item/ItemEntity	age	I	1	-
 F	net/minecraft/world/entity/item/ItemEntity	bobOffs	F	17	-
+F	net/minecraft/world/entity/item/ItemEntity	cachedThrower	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/world/entity/item/ItemEntity	despawnRate	I	2	-
 F	net/minecraft/world/entity/item/ItemEntity	health	I	1	-
 F	net/minecraft/world/entity/item/ItemEntity	pickupDelay	I	1	-
 F	net/minecraft/world/entity/item/ItemEntity	target	Ljava/util/UUID;	1	-
+F	net/minecraft/world/entity/item/ItemEntity	thrower	Ljava/util/UUID;	1	-
 M	net/minecraft/world/entity/item/ItemEntity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/item/ItemEntity;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/item/ItemEntity	getItem	()Lnet/minecraft/world/item/ItemStack;	1	-
 C	net/minecraft/world/entity/item/PrimedTnt	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.1
@@ -2513,6 +2515,7 @@ F	net/minecraft/world/entity/player/Player	DATA_PLAYER_MODE_CUSTOMISATION	Lnet/m
 F	net/minecraft/world/entity/player/Player	DATA_SHOULDER_LEFT	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/nbt/CompoundTag;>;
 F	net/minecraft/world/entity/player/Player	DATA_SHOULDER_RIGHT	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/nbt/CompoundTag;>;
 F	net/minecraft/world/entity/player/Player	abilities	Lnet/minecraft/world/entity/player/Abilities;	18	-
+F	net/minecraft/world/entity/player/Player	affectsSpawning	Z	1	-
 F	net/minecraft/world/entity/player/Player	containerMenu	Lnet/minecraft/world/inventory/AbstractContainerMenu;	1	-
 F	net/minecraft/world/entity/player/Player	experienceLevel	I	1	-
 F	net/minecraft/world/entity/player/Player	experienceProgress	F	1	-

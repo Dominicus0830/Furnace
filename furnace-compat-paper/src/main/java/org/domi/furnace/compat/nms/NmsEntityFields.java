@@ -85,6 +85,22 @@ public final class NmsEntityFields {
     }
 
     /**
+     * Paper {@code ItemEntity.cachedThrower}: 던진 엔티티의 캐시. 서버 {@code thrower} UUID 를 레벨에서 찾아 늘 지금 값을 돌려주고(Paper getOwner 가 캐시가
+     * 지워졌을 때 UUID 로 다시 찾는 식과 같다), 지워졌거나 못 찾으면 null. 월드 밖 아이템은 기록한 UUID 로 찾아 레벨이 없으면 null.
+     */
+    public static net.minecraft.world.entity.Entity cachedThrower(net.minecraft.world.entity.item.ItemEntity self) {
+        java.util.UUID id = (java.util.UUID) self.furnaceNamedField("ItemEntity#cachedThrower", "ItemEntity#thrower");
+        if (id == null) return null;
+        return self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.getEntity(id) : null;
+    }
+
+    /** {@code cachedThrower} 쓰기: 캐시라 서버 값과 같거나 null(Paper getOwner 가 지워진 캐시를 비우는 대입)만 받는다 — 던진 사람은 setThrower 로. */
+    public static void cachedThrower(net.minecraft.world.entity.item.ItemEntity self, net.minecraft.world.entity.Entity value) {
+        if (value == null || value == cachedThrower(self)) return;
+        throw new UnsupportedNmsCall("ItemEntity#cachedThrower", "assigning a different thrower entity to the cache is not supported - use setThrower");
+    }
+
+    /**
      * Paper {@code PrimedTnt.owner}: 켠 생물. 서버 값이 곧 사실이라(주인 UUID 를 레벨에서 찾는다) 늘 지금 값을 돌려주고, 지워졌거나 못 찾으면 null.
      * 차이: Paper 는 지워진 주인 객체도 그대로 쥐고 있지만 여기서는 null(의도한 차이 — 지워진 엔티티를 되살리지 않는다).
      */
@@ -313,6 +329,11 @@ public final class NmsEntityFields {
         if (value == swingingArm(self)) return;
         throw new UnsupportedNmsCall("LivingEntity#swingingArm", "the swinging arm follows the swing and cannot be assigned - use swing(hand)");
     }
+
+    /** Paper {@code Player.affectsSpawning}: 서버 플레이어의 값(스폰·사라짐 판정이 본다). */
+    public static boolean affectsSpawning(net.minecraft.world.entity.player.Player self) { return (Boolean) self.furnaceField("Player#affectsSpawning", EntityField.AFFECTS_SPAWNING); }
+
+    public static void affectsSpawning(net.minecraft.world.entity.player.Player self, boolean value) { self.furnaceSetField("Player#affectsSpawning", EntityField.AFFECTS_SPAWNING, value); }
 
     /** Paper {@code Player.experienceLevel}: 서버 플레이어의 경험치 레벨(월드 밖 플레이어는 껍데기 자신의 값은 없어 UnsupportedNmsCall). */
     public static int experienceLevel(net.minecraft.world.entity.player.Player self) { return (Integer) self.furnaceField("Player#experienceLevel", EntityField.EXPERIENCE_LEVEL); }

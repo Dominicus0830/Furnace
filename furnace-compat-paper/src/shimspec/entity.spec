@@ -192,6 +192,7 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   DATA_SHOULDER_RIGHT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_RIGHT")
   # <<< 엔티티 데이터 칸 상수
   containerMenu => org.domi.furnace.compat.nms.NmsEntityFields.containerMenu read=any write
+  affectsSpawning => org.domi.furnace.compat.nms.NmsEntityFields.affectsSpawning read=owner write
   experienceLevel => org.domi.furnace.compat.nms.NmsEntityFields.experienceLevel read=owner write
   totalExperience => org.domi.furnace.compat.nms.NmsEntityFields.totalExperience read=owner write
   experienceProgress => org.domi.furnace.compat.nms.NmsEntityFields.experienceProgress read=owner write
@@ -208,6 +209,8 @@ class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.
   despawnRate:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   target:Ljava/util/UUID; => server read=owner write
+  thrower:Ljava/util/UUID; => server read=owner write
+  cachedThrower => org.domi.furnace.compat.nms.NmsEntityFields.cachedThrower read=owner write
 # 담는 탈것(상자 배·상자/깔때기 수레): 손 shim Clearable 의 추상 메서드를 바닐라처럼 이 둘이 갖는다
 import org.domi.furnace.compat.nms.NmsEntityOps
 class net.minecraft.world.entity.vehicle.AbstractMinecartContainer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
