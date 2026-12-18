@@ -74,6 +74,36 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 다음 자동 저장까지 남은 서버 틱(바닐라 {@code MinecraftServer.ticksUntilAutosave}). 불안정. */
     default int ticksUntilAutosave() { return autosavePeriodTicks(); }
 
+    /** <b>호환 어댑터 전용</b>: 서버 틱 속도(바닐라 {@code ServerTickRateManager.tickrate}, 기본 20). 불안정. */
+    default float tickRate() { return 20.0f; }
+
+    /** <b>호환 어댑터 전용</b>: 틱 속도를 바꾸고 접속자에게 알린다(바닐라 {@code setTickRate}). 불안정. */
+    default void setTickRate(float rate) { throw new UnsupportedOperationException("setTickRate"); }
+
+    /** <b>호환 어댑터 전용</b>: 서버 틱이 정지(/tick freeze) 중인가. 불안정. */
+    default boolean tickFrozen() { return false; }
+
+    /** <b>호환 어댑터 전용</b>: 정지·해제(바닐라 {@code setFrozen}: 정지 전에 sprint 를 멈춘다). 불안정. */
+    default void setTickFrozen(boolean frozen) { throw new UnsupportedOperationException("setTickFrozen"); }
+
+    /** <b>호환 어댑터 전용</b>: 정지 중 남은 step 수(바닐라 {@code frozenTicksToRun}). 불안정. */
+    default int tickStepsLeft() { return 0; }
+
+    /** <b>호환 어댑터 전용</b>: 정지 중이면 n 틱 진행을 요청하고 참(바닐라 {@code stepGameIfPaused}). 불안정. */
+    default boolean stepTicks(int ticks) { return false; }
+
+    /** <b>호환 어댑터 전용</b>: 진행 중이던 step 을 멈춘다(있었으면 참). 불안정. */
+    default boolean stopStepping() { return false; }
+
+    /** <b>호환 어댑터 전용</b>: sprint 중인가. 불안정. */
+    default boolean tickSprinting() { return false; }
+
+    /** <b>호환 어댑터 전용</b>: n 틱 sprint 를 요청한다(이미 sprint 중이었으면 참, 바닐라 {@code requestGameToSprint}). 불안정. */
+    default boolean requestTickSprint(int ticks) { return false; }
+
+    /** <b>호환 어댑터 전용</b>: sprint 를 끝내고 보고한다(sprint 중이었으면 참). 불안정. */
+    default boolean stopTickSprint() { return false; }
+
     /** <b>호환 어댑터 전용</b>: 저장이 돌거나 기다리는 중인가(바닐라 {@code MinecraftServer.isSaving}). 불안정. */
     default boolean isSaving() { return false; }
 
@@ -160,6 +190,15 @@ public interface Internals {
     default void trackerEdit(org.domi.furnace.api.entity.Entity target, org.domi.furnace.api.entity.Player viewer, int op) {
         throw new UnsupportedOperationException("trackerEdit");
     }
+
+    /**
+     * <b>호환 어댑터 전용</b>: 그 플레이어의 지금 서명 채팅 세션(바닐라 {@code ServerPlayer.chatSession} — 클라이언트가 보내 서버가 검증한 것). 없으면 null.
+     * 세션은 채팅 사슬(전역 스레드)에서 바뀌고 읽기는 아무 스레드.
+     */
+    default ChatSession chatSession(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("chatSession"); }
+
+    /** {@link #chatSession} 의 값: 세션 번호와 공개 키(만료 시각, X.509 RSA 키, Mojang 키 서명 — 사본). */
+    record ChatSession(java.util.UUID sessionId, java.time.Instant expiresAt, java.security.PublicKey key, byte[] keySignature) {}
 
     /** <b>호환 어댑터 전용</b>: server.properties 의 white-list 만 저장한다(바닐라 {@code DedicatedServer#storeUsingWhiteList} — 지금 켜짐 여부는 그대로). */
     default void storeWhiteList(boolean value) { throw new UnsupportedOperationException("storeWhiteList"); }

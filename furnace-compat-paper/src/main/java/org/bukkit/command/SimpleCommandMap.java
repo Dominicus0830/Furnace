@@ -56,6 +56,8 @@ public class SimpleCommandMap implements CommandMap {
         String lower = label.toLowerCase(Locale.ROOT).trim();
         CompatCommands.Attached at;
         synchronized (this) {
+            CompatCommands.Attached prev = attached.get(command);
+            if (prev != null && !lower.equals(command.getLabel())) return addName(command, prev, lower);
             CompatCommands.Attached old = attached.remove(command);
             if (old != null) {   // 같은 명령을 다시 올린다 — 앞의 등록을 치운다
                 forget(command, old);
@@ -73,6 +75,28 @@ public class SimpleCommandMap implements CommandMap {
         // 별칭 중 다른 명령에 막힌 것은 활성 별칭에서 뺀다
         command.getAliases().removeIf(a -> a == null || !at.names().contains(a.toLowerCase(Locale.ROOT).trim()));
         command.setLabel(registered ? lower : at.namespace() + ":" + lower);
+        command.register(this);
+        return registered;
+    }
+
+    /**
+     * 이미 올라간 명령을 다른 이름으로 또 올린다 — Bukkit 은 앞 이름을 그대로 두고 이름을 더한다
+     * (PlugMan 류가 {@code register(이름)} 뒤 별칭마다 {@code register(별칭)} 을 또 부른다). 본 이름으로 더했으면 그 이름이 라벨이 되고,
+     * 이미 올라간 별칭은 Paper 처럼 활성 별칭에서 빠진다.
+     */
+    private boolean addName(Command command, CompatCommands.Attached at, String lower) {
+        String ns = CompatCommands.namespaceOf(command);
+        Command prefixed = names.get(ns + ":" + lower);
+        if (prefixed != null && prefixed != command) removeName(ns + ":" + lower);
+        Command current = names.get(lower);
+        if (current != null && current != command && !lower.equals(current.getLabel())) removeName(lower);
+        if (names.get(lower) != command) {   // 별칭으로 이미 올라간 이름이면 본 이름으로 올리기만 한다
+            java.util.Collection<String> added = CompatCommands.attachExtraName(at, lower);
+            for (String n : added) names.putIfAbsent(n, command);
+        }
+        boolean registered = names.get(lower) == command;
+        command.getAliases().removeIf(a -> a == null || names.get(a.toLowerCase(Locale.ROOT).trim()) == command);
+        command.setLabel(registered ? lower : ns + ":" + lower);
         command.register(this);
         return registered;
     }

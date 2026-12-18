@@ -158,6 +158,17 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 임의 스레드(플러그인 텔레포트)에서 부르는 창 닫기 — 블록에 매인 창은 그 블록의 region 스레드로 넘겨 닫는다. 기본은 closeContainer. */
         default void closeContainerFromAnyThread(org.domi.furnace.server.menu.AbstractContainerMenu expect, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason) { closeContainer(expect, reason); }
 
+        /**
+         * 플러그인이 NMS 로 부른 닫기 조각 — 메뉴 잠금 안(블록 매인 창은 그 칸 region 문맥)에서. 열린 창이 expect 일 때만: reason 이 있으면 닫기 이벤트,
+         * close 면 (packet 이면 클라이언트에 알리고) 창을 닫는다(removed 면 커서·격자 돌려주기). skipIfImmobile 이면 죽었거나 자는 동안 아무것도 안 한다.
+         */
+        default void nmsCloseContainer(org.domi.furnace.server.menu.AbstractContainerMenu expect, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason,
+                                       boolean close, boolean packet, boolean removed, boolean skipIfImmobile) {}
+
+        /** {@link #nmsCloseContainer} 를 블록 매인 창(expect)의 칸 region 에 넘기고 기다리지 않는다 — 다른 region 의 틱 스레드가 부를 때(교착 방지). */
+        default void nmsCloseContainerLater(org.domi.furnace.server.menu.AbstractContainerMenu expect, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason,
+                                            boolean close, boolean packet, boolean removed, boolean skipIfImmobile) {}
+
         /** 블록에 매이지 않은 열린 창이 아직 유효한가(AbstractContainerMenu.stillValid). */
         default boolean menuStillValid(org.domi.furnace.server.menu.AbstractContainerMenu menu) { return true; }
 

@@ -30,9 +30,12 @@ public final class StructureTemplate {
 
     public record EntityInfo(double x, double y, double z, int bx, int by, int bz, NbtCompound nbt) {}
 
-    public final int sizeX, sizeY, sizeZ;
-    private final List<List<BlockInfo>> palettes;
-    private final List<EntityInfo> entities;
+    // 바닐라 템플릿은 fillFromWorld 가 제자리에서 고치는 객체다(Bukkit Structure#fill·구조물 블록 저장이 저장소의 같은 템플릿을 바꾼다) — fillWith 만 바꾼다
+    public int sizeX, sizeY, sizeZ;
+    private List<List<BlockInfo>> palettes;
+    private List<EntityInfo> entities;
+    /** Paper StructureTemplate.persistentDataContainer — 플러그인 영속 데이터(BukkitValues). 이 객체로 잠그고 고친다. */
+    private final NbtCompound bukkitValues = new NbtCompound();
 
     /** 바닐라 StructureTemplate.author — 파일에는 저장되지 않는다(구조물 블록의 작성자 칸 전달용). */
     private volatile String author = "";
@@ -62,6 +65,22 @@ public final class StructureTemplate {
         t.author = author;
         return t;
     }
+
+    /**
+     * 바닐라 fillFromWorld 가 this 를 고치는 것처럼 filled(fillFromWorld 결과)의 크기·팔레트·엔티티로 갈아 끼운다. 작성자·영속 데이터는 그대로다
+     * (바닐라 fillFromWorld 는 둘을 건드리지 않는다).
+     */
+    public synchronized void fillWith(StructureTemplate filled) {
+        this.palettes = filled.palettes;
+        this.entities = filled.entities;
+        this.sizeX = filled.sizeX;
+        this.sizeY = filled.sizeY;
+        this.sizeZ = filled.sizeZ;
+        blocksByName.clear();
+    }
+
+    /** 영속 데이터(BukkitValues) compound — 읽고 쓸 때 이 객체로 잠근다. */
+    public NbtCompound bukkitValues() { return bukkitValues; }
 
     public String author() { return author; }
 
@@ -107,8 +126,9 @@ public final class StructureTemplate {
     }
 
     public static StructureTemplate fromNbt(BlockRegistry registry, NbtCompound root) {
-        NbtList size = root.getList("size");
-        int sx = (Integer) size.get(0), sy = (Integer) size.get(1), sz = (Integer) size.get(2);
+        // 바닐라 getList("size", 3).getInt(i): 없거나 종류가 다르면 0
+        NbtList size = root.getList("size", NbtIo.TAG_INT);
+        int sx = intAt(size, 0), sy = intAt(size, 1), sz = intAt(size, 2);
         NbtList blocks = root.getList("blocks");
         List<List<BlockInfo>> palettes = new ArrayList<>();
         BlockAttrs attrs = BlockAttrs.get();
@@ -130,8 +150,13 @@ public final class StructureTemplate {
                     (Integer) bpos.get(0), (Integer) bpos.get(1), (Integer) bpos.get(2), e.getCompound("nbt")));
             }
         }
-        return new StructureTemplate(sx, sy, sz, palettes, entities);
+        StructureTemplate t = new StructureTemplate(sx, sy, sz, palettes, entities);
+        // Paper load: BukkitValues 가 compound 면 영속 데이터로 싣는다
+        if (root.tags().get("BukkitValues") instanceof NbtCompound pdc) t.bukkitValues.tags().putAll(pdc.copy().tags());
+        return t;
     }
+
+    private static int intAt(NbtList l, int i) { return i < l.size() && l.get(i) instanceof Integer v ? v : 0; }
 
     private static List<BlockInfo> loadPalette(BlockRegistry registry, BlockAttrs attrs, NbtList palette, NbtList blocks) {
         int[] states = new int[palette.size()];
@@ -244,6 +269,9 @@ public final class StructureTemplate {
         }
         root.putList("entities", es);
         root.putList("size", intList(sizeX, sizeY, sizeZ));
+        synchronized (bukkitValues) {
+            if (!bukkitValues.tags().isEmpty()) root.putCompound("BukkitValues", bukkitValues.copy());   // Paper save: 비어 있지 않을 때만
+        }
         root.putInt("DataVersion", DATA_VERSION);
         return root;
     }

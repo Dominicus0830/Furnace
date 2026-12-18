@@ -215,6 +215,15 @@ class PacketApiTest {
                 new ClientboundResourcePackPopPacket(Optional.empty()), new ClientboundSelectAdvancementsTabPacket(Optional.of("minecraft:story/root")),
                 new ClientboundTransferPacket("play.example.com", 25566), new ClientboundStartConfigurationPacket(), new ClientboundCookieRequestPacket("a:b"),
                 new ClientboundStoreCookiePacket("a:b", new byte[]{1, 2}), new ClientboundTagQueryPacket(5, Optional.empty()),
+                new org.domi.furnace.api.packet.clientbound.ClientboundMapItemDataPacket(3, (byte) 1, false, Optional.empty(), Optional.of(new org.domi.furnace.api.packet.clientbound.ClientboundMapItemDataPacket.ColorPatch(2, 1, 0, 0, new byte[]{1, 2}))),
+                new org.domi.furnace.api.packet.clientbound.ClientboundMerchantOffersPacket(1, List.of(new org.domi.furnace.api.packet.clientbound.ClientboundMerchantOffersPacket.Offer(new org.domi.furnace.api.item.ItemStack("minecraft:emerald", 3), new org.domi.furnace.api.item.ItemStack("minecraft:bread", 2), Optional.empty(), false, 0, 8, 1, 0, 0.05f, 0)), 2, 10, true, false),
+                new org.domi.furnace.api.packet.clientbound.ClientboundUpdateTagsPacket(List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateTagsPacket.RegistryTags("minecraft:block", List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateTagsPacket.Tag("minecraft:logs", List.of(1, 2, 300)))))),
+                new org.domi.furnace.api.packet.clientbound.ClientboundUpdateAdvancementsPacket(true, List.of(), List.of("x:a"), List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateAdvancementsPacket.Progress("x:b", List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateAdvancementsPacket.Criterion("c", Optional.of(5L)))))),
+                new org.domi.furnace.api.packet.clientbound.ClientboundRecipePacket(org.domi.furnace.api.packet.clientbound.ClientboundRecipePacket.State.INIT, new org.domi.furnace.api.packet.clientbound.ClientboundRecipePacket.BookSettings(true, false, true, true, false, false, true, false), List.of("minecraft:a"), Optional.of(List.of("minecraft:b"))),
+                new org.domi.furnace.api.packet.clientbound.ClientboundUpdateRecipesPacket(List.of()),
+                new org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket(List.of(new org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.Node(org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.NodeType.ROOT, false, List.of(1), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()),
+                        new org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.Node(org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.NodeType.LITERAL, true, List.of(), Optional.empty(), Optional.of("hi"), Optional.empty(), Optional.empty())), 0),
+                new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket(3, 1, 2, List.of(new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket.Suggestion("a", Optional.of(Text.text("t"))))),
                 new ClientboundBlockEntityDataPacket(new org.domi.furnace.api.world.BlockPos(1, 2, 3), "minecraft:sign", new org.domi.furnace.api.nbt.NbtCompound()),
                 ClientboundPlayerLookAtPacket.atPoint(ClientboundPlayerLookAtPacket.Anchor.EYES, 1, 2, 3),
                 new ClientboundServerDataPacket(Text.text("m"), null),
@@ -411,13 +420,13 @@ class PacketApiTest {
     void unreadablePacketsCanBeObservedAndCancelledButNotChanged() {
         Player p = online("P");
         AtomicInteger n = new AtomicInteger();
-        host.packets().listen(a, PacketTypes.Clientbound.MERCHANT_OFFERS, e -> {   // 본문이 깨져 범용 코덱이 못 읽는 패킷
+        host.packets().listen(a, PacketTypes.Clientbound.LIGHT_UPDATE, e -> {   // 본문이 깨져 범용 코덱이 못 읽는 패킷
             n.incrementAndGet();
             assertFalse(e.packet().readable());
             assertThrows(UnsupportedOperationException.class, () -> e.setPacket(e.packet()));
             e.setCancelled(true);
         });
-        p.send(new org.domi.furnace.server.net.protocol.RawPacket(codec.ids(PacketTypes.Clientbound.MERCHANT_OFFERS)[0], new byte[]{0}, null, false));
+        p.send(new org.domi.furnace.server.net.protocol.RawPacket(codec.ids(PacketTypes.Clientbound.LIGHT_UPDATE)[0], new byte[]{0}, null, false));
         assertEquals(List.of(), sent(p));
         assertEquals(1, n.get());
     }

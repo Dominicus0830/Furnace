@@ -509,7 +509,8 @@ final class Mappings {
                     if (!Objects.equals(b.getCommand(), f.command())) b.setCommand(f.command());
                 });
         EventBridge.reg(org.domi.furnace.api.event.server.ServerLoadEvent.class, org.bukkit.event.server.ServerLoadEvent.class,
-                f -> new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP), (f, b) -> {});
+                f -> new org.bukkit.event.server.ServerLoadEvent(f.reload()
+                        ? org.bukkit.event.server.ServerLoadEvent.LoadType.RELOAD : org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP), (f, b) -> {});
         // 지도 데이터가 처음 올라올 때(Paper ServerLevel#getMapData·setMapData) — 플러그인이 그리기 도구를 붙이는 자리
         EventBridge.reg(org.domi.furnace.api.event.server.MapInitializeEvent.class, org.bukkit.event.server.MapInitializeEvent.class,
                 f -> new org.bukkit.event.server.MapInitializeEvent(org.bukkit.Bukkit.getMap(f.mapId())), (f, b) -> {});
@@ -615,7 +616,8 @@ final class Mappings {
                 }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.inventory.InventoryOpenEvent.class, org.bukkit.event.inventory.InventoryOpenEvent.class,
                 f -> new org.bukkit.event.inventory.InventoryOpenEvent(CompatInventories.view(f.player(), f.inventory(), f.menu(),
-                        org.domi.furnace.api.item.ItemStack.EMPTY)), (f, b) -> {});
+                        org.domi.furnace.api.item.ItemStack.EMPTY)),
+                (f, b) -> f.titleOverride(b.titleOverride() == null ? null : AdventureBridge.text(b.titleOverride())));   // Paper 제목 덮개
         EventBridge.reg(org.domi.furnace.api.event.inventory.TradeSelectEvent.class, org.bukkit.event.inventory.TradeSelectEvent.class,
                 f -> new org.bukkit.event.inventory.TradeSelectEvent((org.bukkit.inventory.view.MerchantView) CompatInventories.view(f.player(), f.inventory(), null,
                         org.domi.furnace.api.item.ItemStack.EMPTY), f.index()), (f, b) -> {});

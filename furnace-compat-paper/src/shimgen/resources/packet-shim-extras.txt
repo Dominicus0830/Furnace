@@ -328,9 +328,15 @@ private static class InteractionAtLocationAction implements Action {
     @Override public ActionType getType() { return ActionType.INTERACT_AT; }
 }
 
+// Paper 가 더한 접근자: 대상 엔티티 번호, 때리기인가
+public int getEntityId() { return entityId; }
+
+public boolean isAttack() { return action.getType() == ActionType.ATTACK; }
+
 @@ net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket
 // Paper 편의 생성자(Orebfuscator): 칸 집합을 그 순서대로 위치 배열로, 상태 배열은 받은 그대로.
 public ClientboundSectionBlocksUpdatePacket(net.minecraft.core.SectionPos sectionPos, it.unimi.dsi.fastutil.shorts.ShortSet positions,
         net.minecraft.world.level.block.state.BlockState[] states) {
     this(sectionPos, positions.toShortArray(), states);
 }
+

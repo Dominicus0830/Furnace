@@ -24,6 +24,26 @@ class Entity {
     public boolean generation;
     /** Paper 필드: 스폰 이유. NMS 로 만든 엔티티를 넣을 때 엔티티에 붙는다. 월드의 엔티티 shim 에서는 읽어도 null 이다(채워 두지 않는다). */
     public org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason;
+    /** Paper 필드 {@code Entity.forceDrops} 의 저장 칸 — 서버에 같은 개념이 없는 Paper 쪽 상태라 엔티티마다 제 값을 쥔다(필드 리다이렉트로만 읽고 쓴다). */
+    private volatile boolean furnaceForceDrops;
+
+    /** {@code projectileSource} 를 아직 쓴 적 없음을 뜻하는 표지(null 도 쓸 수 있는 값이라 따로 둔다). */
+    public static final Object FURNACE_UNSET = new Object();
+
+    /** Paper 필드 {@code Entity.projectileSource} 의 저장 칸(명시한 값, 쓴 적 없으면 {@link #FURNACE_UNSET}) — Paper 쪽 상태. */
+    private volatile Object furnaceProjectileSource = FURNACE_UNSET;
+
+    /** 호환 모듈 전용({@code projectileSource} 필드 읽기): 명시한 값 또는 {@link #FURNACE_UNSET}. */
+    public Object furnaceProjectileSourceRaw() { return furnaceProjectileSource; }
+
+    /** 호환 모듈 전용({@code projectileSource} 필드 쓰기). */
+    public void furnaceSetProjectileSourceRaw(Object value) { furnaceProjectileSource = value; }
+
+    /** 호환 모듈 전용({@code forceDrops} 필드 읽기). */
+    public boolean furnaceForceDropsField() { return furnaceForceDrops; }
+
+    /** 호환 모듈 전용({@code forceDrops} 필드 쓰기). */
+    public void furnaceSetForceDropsField(boolean value) { furnaceForceDrops = value; }
 
     /**
      * 생성기 전용 생성자(T-232): 엔티티 객체는 그 종류의 바닐라 클래스로 만든다({@link org.domi.furnace.compat.nms.NmsEntityKinds}). 재료는 표지에 실려 온다 —
@@ -547,6 +567,12 @@ class Entity {
     /** 호환 모듈 전용(필드 리다이렉트 {@code Raider.raid}): 서버 습격자가 속한 습격의 공개 사본(없으면 null). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public org.domi.furnace.api.world.RaidInfo furnaceRaidEdit(String what) {
         return (org.domi.furnace.api.world.RaidInfo) furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnRaid());
+    }
+
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedOffers}): 서버 상인의 거래 목록 조작 하나(op 는 EntityEdit.OnOffers). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    @SuppressWarnings("unchecked")
+    public Object furnaceOffersEdit(String what, String op, java.util.List<org.domi.furnace.api.entity.MerchantRecipe> recipes, Runnable pull) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnOffers(op, recipes, pull));
     }
 
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsEntityContainer}): 서버 엔티티의 칸에 대한 작업 하나를 주인 스레드에서 돈다. 월드 밖이면 UnsupportedNmsCall. */

@@ -22,23 +22,37 @@ public interface PluginManager {
      *
      * <p>다시 켤 때 돌아오는 것은 {@code onEnable} 과 설명 파일의 권한·명령뿐이다.
      * 부트스트랩과 {@code onLoad} 에서 한 등록(수명주기 처리기, 플러그인 레지스트리 정의, 월드젠 훅)은 끌 때 지워져 되살아나지 않는다.
-     * 그런 플러그인은 서버를 다시 켜거나 개발 모드의 {@link #reload} 를 쓴다.
+     * 그런 플러그인은 서버를 다시 켜거나 {@link #reload} 를 쓴다.
      */
     default void enable(FurnacePlugin plugin) { throw new UnsupportedOperationException("this server cannot re-enable plugins"); }
 
     /** 플러그인 로거의 수준을 바꾼다(서버 설정 plugins.log-level.<이름> 으로 시작값을 줄 수 있다). */
     void setLogLevel(String pluginName, java.util.logging.Level level);
 
-    /** 개발 모드(furnace.properties plugins.dev-mode=true)인가. 핫 리로드는 개발 모드에서만 된다. */
+    /** 개발 모드(furnace.properties plugins.dev-mode=true)인가. 개발 모드는 jar 사본을 읽고(원본을 언제든 덮어써도 된다) 자동 감시를 켤 수 있다. */
     default boolean devMode() { return false; }
 
     /**
-     * 개발 모드 전용 핫 리로드다. 그 플러그인을 끄고(자동 정리 포함) jar 를 새 클래스로더로 다시 읽어 켠다.
+     * 플러그인 하나를 다시 읽는다. 그 플러그인을 끄고(자동 정리 포함) jar 를 새 클래스로더로 다시 읽어 켠다.
      * 그 플러그인에 기대는 플러그인(depend·softdepend·loadbefore 로 걸렸거나 실제로 그 jar 의 클래스를 가져다 쓴 플러그인)도 함께 다시 읽는다.
      * 불러오지 않은 이름이라도 plugins/ 에 그 이름의 jar 가 있으면 새로 불러오고, jar 가 없어졌으면 내리기만 한다.
-     * 작업은 전역 스레드에서 돌고, 결과는 다시 켠 플러그인 이름이다(켠 순서). 개발 모드가 아니면 IllegalStateException 으로 끝난다.
+     * 작업은 전역 스레드에서 돌고, 결과는 다시 켠 플러그인 이름이다(켠 순서).
      */
     default java.util.concurrent.CompletableFuture<java.util.List<String>> reload(String name) {
-        return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("hot reload only works in development mode (plugins.dev-mode=true)"));
+        return java.util.concurrent.CompletableFuture.failedFuture(new UnsupportedOperationException("this server cannot reload plugins"));
     }
+
+    /**
+     * 플러그인 전체를 다시 읽는다: 모두 끄고 plugins/ 를 다시 훑어(새 jar 포함, 없어진 jar 는 내림) 서버 시작과 같은 순서로 불러와 켠다.
+     * 작업은 전역 스레드에서 돌고, 결과는 켜진 플러그인 이름이다(켠 순서).
+     */
+    default java.util.concurrent.CompletableFuture<java.util.List<String>> reloadAll() {
+        return java.util.concurrent.CompletableFuture.failedFuture(new UnsupportedOperationException("this server cannot reload plugins"));
+    }
+
+    /**
+     * jar 하나를 지금 불러온다(켜지 않고 onLoad 도 부르지 않는다 — Bukkit {@code PluginManager#loadPlugin} 과 같은 몫). 같은 이름이 꺼진 채 남아 있으면 바꾼다.
+     * 켜져 있거나 필수 의존이 없으면 IllegalStateException, 플러그인 jar 가 아니면 IllegalArgumentException.
+     */
+    default FurnacePlugin loadFile(java.nio.file.Path jar) { throw new UnsupportedOperationException("this server cannot load plugins at runtime"); }
 }

@@ -736,6 +736,15 @@ public abstract class ChunkLevel implements BlockLevel {
     @Override
     public boolean willTickThisTick(Pos pos, int block) { return blockTicks.willTickThisTick(pos, block); }
 
+    /** 유체 예약이 있는가(바닐라 getFluidTicks().hasScheduledTick — 종류는 유체 종류 0..4). */
+    public boolean hasScheduledFluidTick(Pos pos, int fluidType) { return fluidTicks.hasScheduledTick(pos, fluidType); }
+
+    /** 이번 틱에 돌 유체 예약인가(바닐라 getFluidTicks().willTickThisTick). */
+    public boolean willFluidTickThisTick(Pos pos, int fluidType) { return fluidTicks.willTickThisTick(pos, fluidType); }
+
+    /** 이 레벨의 예약 틱 수(바닐라 LevelTicks#count) — 주인 스레드. */
+    public int scheduledTickCount(boolean fluid) { return (fluid ? fluidTicks : blockTicks).size(); }
+
     /** 레벨 틱의 블록 틱 → 유체 틱(바닐라 ServerLevel.tick 순서). 지역 시계를 한 틱 진행한다. 모든 청크가 틱 범위다. */
     public void runScheduledTicks() { runScheduledTicks(null); }
 

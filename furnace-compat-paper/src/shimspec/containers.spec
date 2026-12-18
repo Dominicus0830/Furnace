@@ -32,6 +32,11 @@ class net.minecraft.world.inventory.RecipeBookMenu
   shouldMoveToInventory
 # 위 메서드의 서술자에 나오는 형식(선언만)
 ref net.minecraft.world.entity.player.StackedContents
+  <init>()V
+  contents
+  getStackingIndex
+  take
+  put
 class net.minecraft.world.inventory.RecipeBookType
   CRAFTING
   FURNACE
