@@ -307,6 +307,7 @@ F	net/minecraft/server/MinecraftServer	onlineMode	Z	2	-
 F	net/minecraft/server/MinecraftServer	playerIdleTimeout	I	2	-
 F	net/minecraft/server/MinecraftServer	port	I	2	-
 F	net/minecraft/server/MinecraftServer	preventProxyConnections	Z	2	-
+F	net/minecraft/server/MinecraftServer	profiler	Lnet/minecraft/util/profiling/ProfilerFiller;	2	-
 F	net/minecraft/server/MinecraftServer	singleplayerProfile	Lcom/mojang/authlib/GameProfile;	2	-
 F	net/minecraft/server/MinecraftServer	ticksUntilAutosave	I	2	-
 C	net/minecraft/server/ReloadableServerRegistries	33	java/lang/Object	-	-	-	paper-server-1.21.1

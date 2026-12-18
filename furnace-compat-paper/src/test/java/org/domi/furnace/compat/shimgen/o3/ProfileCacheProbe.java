@@ -57,6 +57,7 @@ public final class ProfileCacheProbe {
             check(out, "recording metrics during /perf", true, ms.isRecordingMetrics());
             var prof = ms.getProfiler();
             if (prof != org.domi.furnace.compat.nms.NmsPerfProfiler.INSTANCE) out.add("profiler during /perf must record plugin sections");
+            if (org.domi.furnace.compat.nms.gen.FieldRedirects.get$MinecraftServer$profiler(ms) != prof) out.add("profiler field must be getProfiler()");
             prof.push("probe");
             prof.incrementCounter("hits", 2);
             prof.pop();

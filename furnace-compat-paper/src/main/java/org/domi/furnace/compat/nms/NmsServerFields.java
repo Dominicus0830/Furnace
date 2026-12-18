@@ -177,4 +177,7 @@ public final class NmsServerFields {
 
     /** {@code ServerPlayer.chatSession}: Furnace 는 서명된 채팅 세션을 받지 않아 바닐라의 "세션 없음"(null)이다. */
     public static net.minecraft.network.chat.RemoteChatSession playerChatSession(ServerPlayer self) { return null; }
+
+    /** {@code MinecraftServer.profiler}: {@code getProfiler()} 와 같은 값(/perf 기록 중이면 플러그인 구간을 보고서에 넣는 프로파일러, 아니면 비활성). */
+    public static net.minecraft.util.profiling.ProfilerFiller profiler(MinecraftServer self) { return self.getProfiler(); }
 }
