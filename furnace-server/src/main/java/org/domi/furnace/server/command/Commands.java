@@ -165,8 +165,8 @@ public final class Commands {
     }
 
     /**
-     * 바닐라 finishParsing 의 실패 표시: 사유 + "...입력<빨간 밑줄 나머지>[HERE]" 두 줄. UnknownCommandEvent 구독자가 있으면 Paper 처럼 한 문구
-     * (줄바꿈으로 이음)로 이벤트를 거친 뒤 보낸다(처리기가 null 로 바꾸면 보내지 않는다). 구독자가 없으면 바닐라 그대로 두 번 보낸다.
+     * 바닐라 finishParsing 의 실패 표시: 사유 + "...입력<빨간 밑줄 나머지>[HERE]" Paper 처럼 한 문구(줄바꿈으로 이음)로
+     * 보낸다. UnknownCommandEvent 구독자가 있으면 그 문구를 이벤트에 거친다(처리기가 null 로 바꾸면 보내지 않는다).
      */
     private void sendSyntaxFailure(CommandSource source, CommandSyntaxException e, String command) {
         Text context = null;
@@ -180,15 +180,12 @@ public final class Commands {
             }
             context = context.append(Text.translatable("command.context.here").color(org.domi.furnace.api.text.NamedTextColor.RED).decoration(org.domi.furnace.api.text.TextDecoration.ITALIC, true));
         }
-        if (server.events().hasSubscribers(org.domi.furnace.api.event.server.UnknownCommandEvent.class)) {
-            Text message = Text.empty().color(org.domi.furnace.api.text.NamedTextColor.RED).append(e.getRawMessage());
-            if (context != null) message = message.append(Text.text("\n")).append(context);
-            Text out = server.gameEvents().unknownCommand(source, command, message);
-            if (out != null) source.sendFailure(out);
-            return;
-        }
-        source.sendFailure(e.getRawMessage());
-        if (context != null) source.sendFailure(context);
+        // Paper 와 같게 한 문구(사유 + 줄바꿈 + 문맥)로 보낸다. 이벤트는 구독자가 있을 때만 만든다
+        Text message = Text.empty().color(org.domi.furnace.api.text.NamedTextColor.RED).append(e.getRawMessage());
+        if (context != null) message = message.append(Text.text("\n")).append(context);
+        Text out = server.events().hasSubscribers(org.domi.furnace.api.event.server.UnknownCommandEvent.class)
+                ? server.gameEvents().unknownCommand(source, command, message) : message;
+        if (out != null) source.sendFailure(out);
     }
 
     /** 플레이어가 쓸 수 있는 노드만 담은 명령 트리를 보낸다. */
