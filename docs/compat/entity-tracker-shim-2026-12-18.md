@@ -39,3 +39,17 @@ Paper `ChunkMap#addEntity`·`removeEntity` 몸통은 모스라이즈·거리 관
   표지가 바뀌면 몹은 `ChunkLevel#trackEntities` 끝(`recheckHeldTracks`)에서, 플레이어 대상은 관찰자 region 의 `updateVisibility` 에서 풀고 다시 본다.
   몹이 다른 region 으로 건너가면(청크가 바뀜) 푼다. 차원을 옮기면 모두 푼다.
 - 플레이어 대상의 `removePlayer` 는 관찰자 주인 스레드에서 `Region#untrackPlayerEntity`.
+
+## E3 동작(완료)
+
+- `TrackedEntity.serverEntity` = `NmsServerEntity`(껍데기 `ServerEntity` 하위, NMS 엔티티마다 하나). Paper 생성자 몸통이 엔티티를 읽으므로(위치·속도·각도·`onGround`·
+  `getEntityData().getNonDefaultValues()`) 몹은 주인 스레드(`NmsEntities.call`)에서, 플레이어는 바로 만든다(플레이어 읽기는 아무 스레드 규칙).
+- `sendPairingData(player, consumer)` = `Internals#trackerPairing`(몹은 `EntityTracker#pairingPackets`, 플레이어는 `Region#playerPairing`) → API 패킷
+  (`PacketServiceImpl#toApi`) → NMS 패킷(`PacketDelivery.fromFurnace`). 속성 갱신(`update_attributes`) 역변환을 `SchemaPacketReverse` 에 더했다.
+- `addPairing`·`removePairing`·`sendChanges` = `trackerEdit` 의 ADD_PAIRING·REMOVE_PAIRING·SEND_CHANGES(서버 `EntityTracker#sendPairing`·`sendUnpairing`·
+  `sendChanges`, 플레이어 대상은 `Region#sendPlayerChanges` — 관찰자에게 보낸 마지막 값과 다르면 움직임 패킷).
+- `getPositionBase`·`getLastSentMovement`·`getLastSentXRot/YRot/YHeadRot` = `Internals#trackerSentState`(몹은 추적기가 마지막으로 보낸 값, 플레이어는 지금 값을
+  바닐라처럼 1/256 바퀴로 깎은 각도·속도 0 — 서버가 플레이어 속도를 보내지 않는다).
+- 이 단계에서 같이 연결: 접속한 플레이어의 `getEntityData()`(서버 플레이어가 틱마다 갈아 끼우는 0..20 칸 전체 사본, `ChunkInternalsImpl.WatchedPlayer`),
+  플레이어 `onGround()`(손 `Player` shim — `Entity` 쪽 이식 줄은 kind=entity 라 플레이어를 거절). 플레이어 칸 **쓰기**는 아직 Bukkit API 로 안내하는 거절 —
+  칸마다 서버 상태가 달라(건강·흡수·어깨·자세 등) 따로 잇는다.

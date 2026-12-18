@@ -132,6 +132,26 @@ public interface Internals {
     int TRACKER_REMOVE = 1;
     /** {@link #trackerEdit} 의 op: 보는 사람 모두에게 지우되 보는 사람 목록은 둔다(바닐라 {@code TrackedEntity.broadcastRemoved}, viewer 는 null). */
     int TRACKER_REMOVED_ALL = 2;
+    /** {@link #trackerEdit} 의 op: 그 관찰자에게 스폰 묶음을 보낸다 — 보는 사람 목록은 그대로(바닐라 {@code ServerEntity.addPairing}). */
+    int TRACKER_ADD_PAIRING = 3;
+    /** {@link #trackerEdit} 의 op: 그 관찰자에게 지운다 — 보는 사람 목록은 그대로(바닐라 {@code ServerEntity.removePairing}). */
+    int TRACKER_REMOVE_PAIRING = 4;
+    /** {@link #trackerEdit} 의 op: 바뀐 위치·회전·데이터를 지금 보는 사람에게 보낸다(바닐라 {@code ServerEntity.sendChanges}, viewer 는 null). */
+    int TRACKER_SEND_CHANGES = 5;
+
+    /**
+     * <b>호환 어댑터 전용</b>: 그 엔티티의 스폰 묶음(바닐라 {@code ServerEntity.sendPairingData}). 몹·물건은 그 엔티티를 가진 스레드, 플레이어는
+     * 그 플레이어를 가진 스레드에서. 추적하지 않는 엔티티면 빈 목록.
+     */
+    default java.util.List<org.domi.furnace.api.packet.ClientboundPacket> trackerPairing(org.domi.furnace.api.entity.Entity target) {
+        throw new UnsupportedOperationException("trackerPairing");
+    }
+
+    /**
+     * <b>호환 어댑터 전용</b>: 마지막으로 보는 사람에게 보낸 값 {x, y, z, 속도 x, y, z, 몸 yaw, pitch, 머리 yaw}(도 단위 — 바닐라
+     * {@code ServerEntity.getPositionBase·getLastSentMovement·getLastSent*Rot}). 추적하지 않으면 null. 호출 스레드는 {@link #trackerPairing} 과 같다.
+     */
+    default double[] trackerSentState(org.domi.furnace.api.entity.Entity target) { throw new UnsupportedOperationException("trackerSentState"); }
 
     /**
      * <b>호환 어댑터 전용</b>: 서버 엔티티 추적기를 고친다(op 는 {@code TRACKER_*}). 몹·물건은 그 엔티티를 가진 스레드에서 불러야 한다.
@@ -195,6 +215,9 @@ public interface Internals {
      * typeKey 는 "minecraft:zombie" 꼴. 모르는 종류는 null. 불안정.
      */
     default EntityTypeProps entityTypeProps(String typeKey) { throw new UnsupportedOperationException("entityTypeProps"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code EntityType#trackDeltas} — 추적기가 속도를 보내는 종류인가. 서버가 모르는 종류는 false. */
+    default boolean entityTrackDeltas(String typeKey) { return false; }
 
     /**
      * {@link #entityTypeProps} 의 답. features·immuneTo 는 이름("minecraft:vanilla"·"minecraft:wither_rose"),

@@ -157,6 +157,16 @@ public final class InternalsImpl implements Internals {
             } else if (op == TRACKER_REMOVED_ALL) {
                 var pkt = new org.domi.furnace.server.net.protocol.play.RemoveEntities(java.util.List.of(eid));
                 for (var w : host.core().worlds()) for (Player p : w.trackersOf(eid)) if (!p.isDisconnected()) p.send(pkt);
+            } else if (op == TRACKER_ADD_PAIRING) {
+                var w = worldOf(t);
+                if (v != null && v != t && w != null) v.sendBundle(org.domi.furnace.server.world.Region.playerPairing(w, org.domi.furnace.server.entity.EntityView.of(t)));
+            } else if (op == TRACKER_REMOVE_PAIRING) {
+                if (v != null && v != t) v.send(new org.domi.furnace.server.net.protocol.play.RemoveEntities(java.util.List.of(eid)));
+            } else if (op == TRACKER_SEND_CHANGES) {
+                t.runOnOwner(() -> {   // 대상 플레이어 주인 스레드에서(관찰자도 같은 region)
+                    var r = t.ownerRegion;
+                    if (r != null) r.sendPlayerChanges(t);
+                });
             }
             return;
         }
@@ -177,9 +187,51 @@ public final class InternalsImpl implements Internals {
                 }
             }
             case TRACKER_REMOVED_ALL -> t.sendRemovedKeepViewers();
+            case TRACKER_ADD_PAIRING -> { if (v != null) t.sendPairing(v); }
+            case TRACKER_REMOVE_PAIRING -> { if (v != null) t.sendUnpairing(v); }
+            case TRACKER_SEND_CHANGES -> t.sendChanges();
             default -> throw new IllegalArgumentException("tracker op " + op);
         }
     }
+
+    private org.domi.furnace.server.world.World worldOf(Player p) {
+        for (var w : host.core().worlds()) if (w.onlinePlayer(p.entityId()) == p) return w;
+        return null;
+    }
+
+    @Override
+    public java.util.List<org.domi.furnace.api.packet.ClientboundPacket> trackerPairing(Entity target) {
+        java.util.List<org.domi.furnace.server.net.protocol.Packet> list;
+        if (target instanceof PlayerHandle ph) {
+            var w = worldOf(ph.handle());
+            if (w == null) return java.util.List.of();
+            list = org.domi.furnace.server.world.Region.playerPairing(w, org.domi.furnace.server.entity.EntityView.of(ph.handle()));
+        } else if (target instanceof EntityHandle eh && eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e && !e.isRemoved() && e.tracker != null) {
+            list = e.tracker.pairingPackets();
+        } else {
+            return java.util.List.of();
+        }
+        return host.packetsImpl().toApi(list);
+    }
+
+    @Override
+    public double[] trackerSentState(Entity target) {
+        if (target instanceof PlayerHandle ph) {
+            // 플레이어는 관찰자 region 이 매 틱 모든 관찰자에게 지금 자리·회전을 보낸다 — 마지막으로 보낸 값은 공개된 지금 값(한 틱 안)
+            var v = org.domi.furnace.server.entity.EntityView.of(ph.handle());
+            // 서버는 플레이어 속도를 추적 패킷으로 보내지 않는다(스폰 묶음의 속도도 0) — 마지막으로 보낸 속도는 0
+            return new double[] {v.x(), v.y(), v.z(), 0, 0, 0, packed(v.yaw()), packed(v.pitch()), packed(v.yaw())};
+        }
+        if (!(target instanceof EntityHandle eh) || !(eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) || e.isRemoved() || e.tracker == null) return null;
+        double[] s = e.tracker.sentState();
+        return new double[] {s[0], s[1], s[2], s[3], s[4], s[5], unpack((int) s[6]), unpack((int) s[7]), unpack((int) s[8])};
+    }
+
+    /** Mth.packDegrees 뒤 unpackDegrees: 256 분할로 내린 각도(도). */
+    private static double packed(float deg) { return unpack((int) Math.floor(deg * 256.0F / 360.0F)); }
+
+    /** Mth.unpackDegrees(byte): 부호 있는 바이트 × 360 / 256. */
+    private static double unpack(int rotp) { return (byte) rotp * 360.0F / 256.0F; }
 
     private org.domi.furnace.server.players.StoredUserList<?, ?> storedList(String list) {
         var l = host.core().lists();
@@ -247,6 +299,12 @@ public final class InternalsImpl implements Internals {
     public EntityTypeMeta entityTypeMeta(String typeKey) {
         var i = org.domi.furnace.server.entity.spawn.EntityMeta.of(typeKey);
         return new EntityTypeMeta(i.category().key(), i.canSummon(), i.canSpawnFarFromPlayer(), i.fireImmune());
+    }
+
+    @Override
+    public boolean entityTrackDeltas(String typeKey) {
+        var t = org.domi.furnace.server.entity.EntityType.byName(typeKey);
+        return t != null && t.trackDeltas();
     }
 
     @Override

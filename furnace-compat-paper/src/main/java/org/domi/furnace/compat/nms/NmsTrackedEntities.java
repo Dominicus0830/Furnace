@@ -30,8 +30,12 @@ public final class NmsTrackedEntities extends AbstractInt2ObjectMap<ChunkMap.Tra
         return map.furnaceTracked(e);
     }
 
+    /** 추적 보기를 만들지 않고 본다(보기의 serverEntity 는 처음 만들 때 엔티티를 읽는다 — 키만 볼 때는 엔티티 읽기 규칙을 타지 않게). */
     @Override
-    public boolean containsKey(int id) { return get(id) != null; }
+    public boolean containsKey(int id) {
+        Entity e = map.level.getEntity(id);
+        return e != null && tracked(e.getBukkitEntity());
+    }
 
     private List<Entity> all() {
         List<Entity> out = new ArrayList<>();
@@ -55,7 +59,13 @@ public final class NmsTrackedEntities extends AbstractInt2ObjectMap<ChunkMap.Tra
 
                     @Override public Entry<ChunkMap.TrackedEntity> next() {
                         Entity e = it.next();
-                        return new BasicEntry<>(e.getId(), map.furnaceTracked(e));
+                        return new BasicEntry<>(e.getId(), null) {   // 값(추적 보기)은 물을 때 만든다 — 키만 훑으면 엔티티를 읽지 않는다
+                            @Override
+                            public ChunkMap.TrackedEntity getValue() {
+                                if (value == null) value = map.furnaceTracked(e);
+                                return value;
+                            }
+                        };
                     }
                 };
             }

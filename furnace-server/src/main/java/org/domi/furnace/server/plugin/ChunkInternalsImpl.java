@@ -1156,7 +1156,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public WatchedEntityData watchEntityData(org.domi.furnace.api.entity.Entity entity) {
-        if (entity instanceof PlayerHandle) throw new IllegalArgumentException("the data slots of a player are not reachable this way");
+        if (entity instanceof PlayerHandle ph) return new WatchedPlayer(ph.handle());
         var e = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
         return e.entityData().watch(() -> new Watched(e.entityData()));
     }
@@ -1594,6 +1594,37 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
         @Override
         public List<EntityDataSlot> slots() { return published; }
+    }
+
+    /**
+     * 플레이어 칸 보기: 서버 플레이어는 칸 객체가 없고 상태가 흩어져 있다 — 소유 스레드가 틱마다 갈아 끼우는 전체 사본
+     * ({@link org.domi.furnace.server.entity.Player#watchedEntityData})을 칸으로 바꾼다. 같은 사본이면 같은 목록. 아무 스레드.
+     */
+    private static final class WatchedPlayer implements WatchedEntityData {
+        private static volatile List<org.domi.furnace.api.packet.clientbound.ClientboundSetEntityDataPacket.Value> defaults;
+
+        private final org.domi.furnace.server.entity.Player player;
+        private org.domi.furnace.server.net.protocol.play.SetEntityData seen;
+        private List<EntityDataSlot> slots;
+
+        WatchedPlayer(org.domi.furnace.server.entity.Player player) { this.player = player; }
+
+        @Override
+        public synchronized List<EntityDataSlot> slots() {
+            var now = player.watchedEntityData();
+            if (now == seen) return slots;
+            var conv = entityData();
+            var def = defaults;
+            if (def == null) {
+                var l = new java.util.ArrayList<org.domi.furnace.api.packet.clientbound.ClientboundSetEntityDataPacket.Value>();
+                for (var it : org.domi.furnace.server.entity.Player.defaultEntityData()) l.add(conv.toApi(it.serializer(), it.value()));
+                defaults = def = List.copyOf(l);
+            }
+            var out = new EntityDataSlot[now.items().size()];
+            for (var it : now.items()) out[it.index()] = new EntityDataSlot(it.index(), def.get(it.index()), conv.toApi(it.serializer(), it.value()), false);
+            seen = now;
+            return slots = List.of(out);
+        }
     }
 
     /** 월드의 엔티티와 아직 월드에 없는 엔티티(재생)가 함께 쓰는 단순 설정({@link EntityEdit.SetPos} 등). */

@@ -1779,6 +1779,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 바뀐 엔티티 데이터(공유 플래그 0·자세 6·사용 중 플래그 8·효과 입자 10·11 등)를 본인과 보는 사람에게(ServerEntity.sendDirtyEntityData). */
     public void syncLivingFlags() {
+        if (entityDataWatched) entityDataSnap = allEntityData();   // 호환 칸 보기가 있으면 틱마다 최근 사본(아래 watchedEntityData)
         boolean reset = resendEntityData;
         if (reset) {   // 리스폰: 클라가 기본값 엔티티를 새로 만들었다 — 기본값과 다른 것을 다시 보낸다
             resendEntityData = false;
@@ -2129,6 +2130,54 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (sentShoulderLeft != null && !sentShoulderLeft.tags().isEmpty()) items.add(shoulderItem(DATA_SHOULDER_LEFT, sentShoulderLeft));
         if (sentShoulderRight != null && !sentShoulderRight.tags().isEmpty()) items.add(shoulderItem(DATA_SHOULDER_RIGHT, sentShoulderRight));
         return items.isEmpty() ? null : new org.domi.furnace.server.net.protocol.play.SetEntityData(entityId, java.util.List.copyOf(items));
+    }
+
+    /** 호환 칸 보기(NMS getEntityData)가 이 플레이어를 보는가 — 켜지면 소유 스레드가 틱마다 {@link #entityDataSnap} 을 갈아 끼운다. */
+    private volatile boolean entityDataWatched;
+    private volatile org.domi.furnace.server.net.protocol.play.SetEntityData entityDataSnap;
+
+    /**
+     * 이 플레이어 엔티티 데이터 전부(0..20)의 최근 사본 — 아무 스레드. 처음 부르면 그 자리에서 한 번 읽고(플레이어의 다른 읽기처럼 경쟁 읽기 —
+     * 효과·어깨는 잠금으로 읽는다), 그 뒤로는 소유 스레드가 틱마다(syncLivingFlags) 갈아 끼운 값.
+     */
+    public org.domi.furnace.server.net.protocol.play.SetEntityData watchedEntityData() {
+        entityDataWatched = true;
+        var s = entityDataSnap;
+        if (s == null) entityDataSnap = s = allEntityData();
+        return s;
+    }
+
+    /** 바닐라 플레이어 칸 정의 값(SynchedEntityData.Builder 의 define 값, 0..20 번호 순). */
+    public static java.util.List<org.domi.furnace.server.net.protocol.play.SetEntityData.Item> defaultEntityData() {
+        var items = new java.util.ArrayList<org.domi.furnace.server.net.protocol.play.SetEntityData.Item>(21);
+        items.add(flagItem(0, (byte) 0));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.AIR_SUPPLY,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 300));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(2, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_OPTIONAL_COMPONENT, null));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(3, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(4, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(5, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
+        items.add(poseItem(0));
+        items.add(ticksFrozenItem(0));
+        items.add(flagItem(LivingEntity.DATA_LIVING_FLAGS, (byte) 0));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_HEALTH,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, 1.0f));
+        items.add(effectParticlesItem(java.util.List.of()));
+        items.add(effectAmbientItem(false));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
+        items.add(sleepingPosItem(null));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.PLAYER_ABSORPTION,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, 0.0f));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.SCORE,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
+        items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 0));
+        items.add(flagItem(DATA_PLAYER_MAIN_HAND, (byte) 1));
+        items.add(shoulderItem(DATA_SHOULDER_LEFT, null));
+        items.add(shoulderItem(DATA_SHOULDER_RIGHT, null));
+        return items;
     }
 
     /**
