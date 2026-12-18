@@ -459,39 +459,40 @@ public final class StructuresImpl implements Structures {
 
     @Override
     public boolean placeTemplateNow(org.domi.furnace.api.structure.Template template, org.domi.furnace.api.world.World world, BlockPos origin,
-                                    PlaceOptions o, java.util.Random random) {
+                                    PlaceOptions o, java.util.Random random, org.domi.furnace.api.structure.TemplateTransform transform) {
         StructureTemplate t = TemplateRef.unwrap(template);
         Objects.requireNonNull(origin, "origin");
         Objects.requireNonNull(o, "options");
         Objects.requireNonNull(random, "random");
         if (t.palettes().isEmpty()) return false;   // 바닐라 placeInWorld 의 첫 검사(팔레트 번호 검사보다 먼저)
         World w = server(world);
-        int rotation = o.rotation().ordinal(), mirror = o.mirror().ordinal();
         int ox = origin.x(), oy = origin.y(), oz = origin.z();
-        int[] bb = t.boundingBox(ox, oy, oz, rotation, 0, 0, mirror);
+        int[] bb = t.boundingBox(ox, oy, oz, o.rotation().ordinal(), 0, 0, o.mirror().ordinal());
         if (outOfCoordinates(origin) || outOfCoordinates(new BlockPos(bb[3], 0, bb[5])) || outOfCoordinates(new BlockPos(bb[0], 0, bb[2]))) {
             throw new IllegalStateException("Structure#place: the area is outside the world border coordinates");
         }
         int minCx = Math.min(ox >> 4, (bb[0] - 1) >> 4), minCz = Math.min(oz >> 4, (bb[2] - 1) >> 4);
         int maxCx = Math.max(ox >> 4, (bb[3] + 1) >> 4), maxCz = Math.max(oz >> 4, (bb[5] + 1) >> 4);
+        if (transform != null) {   // 변형기가 받는 영역(Paper LimitedRegion: 원점 청크 둘레)도 격자에 든다
+            minCx = Math.min(minCx, (ox >> 4) - 2);
+            minCz = Math.min(minCz, (oz >> 4) - 2);
+            maxCx = Math.max(maxCx, (ox >> 4) + 2);
+            maxCz = Math.max(maxCz, (oz >> 4) + 2);
+        }
         if (new Cover(minCx, minCz, maxCx, maxCz).radius() > LiveGrid.MAX_GRID_RADIUS) {
             throw new IllegalStateException("Structure#place: the structure is too large to place at once (at most " + (2 * LiveGrid.MAX_GRID_RADIUS + 1) + " chunks across)");
         }
         RegionLevel level = ownedLevel(w, minCx, minCz, maxCx, maxCz, "Structure#place");
-        // Paper CraftStructure#place: 같은 RandomSource 가 설정 난수(팔레트·완전성)와 배치 난수(상자 전리품 시드)를 겸하고, 완전성 프로세서는 1 이어도 걸린다
         org.domi.furnace.server.world.gen.carver.LegacyRandom rs = new JavaRandomSource(random);
-        PlaceSettings st = new PlaceSettings();
-        st.mirror = mirror;
-        st.rotation = rotation;
-        st.ignoreEntities = !o.includeEntities();
-        st.processors.add(new Processors.BlockRot(null, o.integrity()));
-        st.random = rs;
-        st.palette = o.palette();
         TemplateManager mgr = manager(w);
         LiveGrid grid = LiveGrid.covering(level, minCx, minCz, maxCx, maxCz, host.core().seedOf(w));
-        BlockStateTable table = mgr.table();
-        boolean ok = TemplatePlacer.placeInWorld(t, grid.view, BlockShapes.of(mgr.registry()), table, new Processor.Ctx(grid.view, table),
-                ox, oy, oz, ox, oy, oz, st, rs, 2);
+        org.domi.furnace.api.worldgen.DecorationRegion region = null;
+        if (transform != null) {
+            grid.mobsWith(rs);   // 변형기가 영역에 몹을 소환할 수 있게(Paper CraftLimitedRegion#spawn)
+            region = org.domi.furnace.server.world.gen.GenHooks.regionOver(grid.view, ox >> 4, oz >> 4, w.dimension(), host.core().seedOf(w), mgr.registry(),
+                    host.core().registries().entries("minecraft:worldgen/biome"));
+        }
+        boolean ok = place(t, grid.view, mgr, origin, o, rs, transform, region);
         if (!ok) return false;
         try {
             grid.checkComplete();
@@ -500,6 +501,71 @@ public final class StructuresImpl implements Structures {
         }
         grid.commit(2);
         return true;
+    }
+
+    @Override
+    public boolean placeTemplateInto(org.domi.furnace.api.structure.Template template, org.domi.furnace.api.worldgen.DecorationRegion target, BlockPos origin,
+                                     PlaceOptions o, java.util.Random random, org.domi.furnace.api.structure.TemplateTransform transform) {
+        StructureTemplate t = TemplateRef.unwrap(template);
+        Objects.requireNonNull(target, "region");
+        Objects.requireNonNull(origin, "origin");
+        Objects.requireNonNull(o, "options");
+        Objects.requireNonNull(random, "random");
+        org.domi.furnace.server.world.gen.feature.FeatureWorldView view = org.domi.furnace.server.world.gen.GenHooks.viewOf(target);
+        if (view == null) throw new IllegalArgumentException("not a generation region of this server: " + target);
+        if (t.palettes().isEmpty()) return false;
+        TemplateManager mgr = manager(server(host.world(target.world())));
+        org.domi.furnace.server.world.gen.carver.LegacyRandom rs = new JavaRandomSource(random);
+        org.domi.furnace.api.worldgen.DecorationRegion region = transform == null ? null
+                : org.domi.furnace.server.world.gen.GenHooks.regionOver(view, origin.x() >> 4, origin.z() >> 4, target.world(), target.seed(), mgr.registry(),
+                        host.core().registries().entries("minecraft:worldgen/biome"));
+        return place(t, view, mgr, origin, o, rs, transform, region);
+    }
+
+    /**
+     * Paper CraftStructure#place 의 배치: 같은 난수가 설정 난수(팔레트·완전성)와 배치 난수(상자 전리품 시드)를 겸하고, 완전성 프로세서는 1 이어도 걸린다(flag 2).
+     * 변형기가 있으면 Paper CraftStructureTransformer 처럼 칸·엔티티마다 부르고, 끝나면 영역을 닫는다(discard).
+     */
+    private static boolean place(StructureTemplate t, org.domi.furnace.server.world.gen.feature.FeatureWorldView view, TemplateManager mgr, BlockPos origin,
+                                 PlaceOptions o, org.domi.furnace.server.world.gen.carver.LegacyRandom rs,
+                                 org.domi.furnace.api.structure.TemplateTransform transform, org.domi.furnace.api.worldgen.DecorationRegion region) {
+        PlaceSettings st = new PlaceSettings();
+        st.mirror = o.mirror().ordinal();
+        st.rotation = o.rotation().ordinal();
+        st.ignoreEntities = !o.includeEntities();
+        st.processors.add(new Processors.BlockRot(null, o.integrity()));
+        st.random = rs;
+        st.palette = o.palette();
+        if (transform != null) st.hook = new TransformHook(transform, region, mgr.registry());
+        BlockStateTable table = mgr.table();
+        int ox = origin.x(), oy = origin.y(), oz = origin.z();
+        try {
+            boolean ok = TemplatePlacer.placeInWorld(t, view, BlockShapes.of(mgr.registry()), table, new Processor.Ctx(view, table), ox, oy, oz, ox, oy, oz, st, rs, 2);
+            if (transform != null) transform.finish(region);
+            return ok;
+        } finally {
+            if (region != null) org.domi.furnace.server.world.gen.GenHooks.close(region);
+        }
+    }
+
+    /** API 변형기를 배치기 갈고리로. */
+    private record TransformHook(org.domi.furnace.api.structure.TemplateTransform transform, org.domi.furnace.api.worldgen.DecorationRegion region,
+                                 org.domi.furnace.server.world.BlockRegistry registry) implements org.domi.furnace.server.world.gen.structure.template.PlaceHook {
+
+        @Override public boolean transformsBlocks() { return transform.transformsBlocks(); }
+
+        @Override
+        public StructureTemplate.BlockInfo block(StructureTemplate.BlockInfo c) {
+            var in = new org.domi.furnace.api.structure.TemplateBlock(c.x(), c.y(), c.z(), ApiConvert.block(c.state(), registry), c.nbt() == null ? null : ApiNbt.toApi(c.nbt()));
+            var out = Objects.requireNonNull(transform.block(region, in), "BlockState can't be null");
+            return new StructureTemplate.BlockInfo(c.x(), c.y(), c.z(), ApiConvert.stateId(out.data(), registry), out.nbt() == null ? null : ApiNbt.toServer(out.nbt()));
+        }
+
+        @Override
+        public org.domi.furnace.server.net.io.nbt.NbtCompound entity(org.domi.furnace.server.net.io.nbt.NbtCompound entity) {
+            NbtCompound out = transform.entity(region, ApiNbt.toApi(entity));
+            return out == null ? null : ApiNbt.toServer(out);
+        }
     }
 
     /** 바닐라 월드 경계(±30,000,000) 밖 좌표 — 청크 계산이 넘치지 않게 먼저 거른다. */

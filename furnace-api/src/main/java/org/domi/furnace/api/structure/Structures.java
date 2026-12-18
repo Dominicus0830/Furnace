@@ -124,7 +124,24 @@ public interface Structures {
      * 팔레트 번호가 범위 밖이면 IllegalArgumentException. 놓았으면 true(템플릿이 비었으면 false).
      */
     default boolean placeTemplateNow(Template template, World world, BlockPos origin, PlaceOptions options, java.util.Random random) {
+        return placeTemplateNow(template, world, origin, options, random, null);
+    }
+
+    /**
+     * {@link #placeTemplateNow(Template, World, BlockPos, PlaceOptions, java.util.Random)} 에 변형기(null 이면 없음)를 건다. 변형기가 있으면
+     * 원점 청크 둘레 ±2 청크도 올라와 있어야 한다(변형기가 받는 영역).
+     */
+    default boolean placeTemplateNow(Template template, World world, BlockPos origin, PlaceOptions options, java.util.Random random, TemplateTransform transform) {
         throw new UnsupportedOperationException("placeTemplateNow");
+    }
+
+    /**
+     * Paper CraftStructure#place(LimitedRegion …): 생성 중인 영역(청크 생성 훅·장식이 받은 DecorationRegion)에 지금 곧바로 놓는다. 그 영역이 쓸 수 있는 칸에만 놓인다.
+     * 이 서버가 만든 영역이 아니면 IllegalArgumentException, 닫힌 영역이면 IllegalStateException.
+     */
+    default boolean placeTemplateInto(Template template, org.domi.furnace.api.worldgen.DecorationRegion region, BlockPos origin, PlaceOptions options,
+                                      java.util.Random random, TemplateTransform transform) {
+        throw new UnsupportedOperationException("placeTemplateInto");
     }
 
     // ------------------------------------------------------------------ 찾기

@@ -78,16 +78,24 @@ public final class TemplatePlacer {
                 view.trySetBlock(x, y, z, table.registry().defaultStateId("minecraft:barrier"));
                 view.setLiveWriteFlags(flags);
             }
+            NbtCompound beNbt = info.nbt();
+            boolean transformed = st.hook != null && st.hook.transformsBlocks();
+            if (transformed) {
+                // Paper: 변형기가 있으면 놓기 직전 상태(상자면 전리품 시드를 먼저 뽑아 실은)를 변형기에 넘기고 돌려받은 상태·NBT 를 놓는다
+                BlockInfo t2 = st.hook.block(new BlockInfo(x, y, z, state, beNbt == null ? null : beNbt.copy()));
+                state = t2.state();
+                beNbt = t2.nbt();
+            }
             if (!view.trySetBlock(x, y, z, state)) continue;
             minX = Math.min(minX, x); minY = Math.min(minY, y); minZ = Math.min(minZ, z);
             maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); maxZ = Math.max(maxZ, z);
-            placed.add(new BlockInfo(x, y, z, state, info.nbt()));
-            if (info.nbt() != null && sink) {
+            placed.add(new BlockInfo(x, y, z, state, beNbt));
+            if (beNbt != null && sink) {
                 // getBlockEntity(pos) 가 있을 때만 LootTableSeed 를 뽑고 내용을 넣는다 — 플러그인 레벨의 블록 엔티티는 바꿀 수 없어 있으면 오류, 없으면 뽑지 않는다
                 view.requireNoBlockEntity(x, y, z);
-            } else if (info.nbt() != null) {
-                NbtCompound nbt = info.nbt();
-                if (isRandomizableContainer(table.name(state))) nbt.putLong("LootTableSeed", random.nextLong());
+            } else if (beNbt != null) {
+                NbtCompound nbt = beNbt;
+                if (!transformed && isRandomizableContainer(table.name(state))) nbt.putLong("LootTableSeed", random.nextLong());
                 nbt.putInt("x", x); nbt.putInt("y", y); nbt.putInt("z", z);
                 view.putGeneratedBlockEntity(x, y, z, nbt);
             }
@@ -230,6 +238,10 @@ public final class TemplatePlacer {
             String eid = nbt.tags().get("id") instanceof String sid ? sid : "";
             // finalizeEntities 이고 몹이면: 만들어 moveTo → finalizeSpawn(world, …, STRUCTURE) → addFreshEntityWithPassengers(T-221)
             if (st.finalizeEntities && !NOT_MOBS.contains(eid) && view.addTemplateMob(nbt, wx, wy, wz, newYaw, xRot)) continue;
+            if (st.hook != null) {   // Paper TransformerGeneratorAccess#addFreshEntity → transformEntity
+                nbt = st.hook.entity(nbt);
+                if (nbt == null) continue;
+            }
             // 플러그인 배치(T-211 2단계): getLevel → 레벨의 addFreshEntityWithPassengers
             if (view.pluginTemplateEntity(eid, wx, wy, wz)) continue;
             view.addEntityNbt(nbt, wx, wz);
