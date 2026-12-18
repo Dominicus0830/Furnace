@@ -107,6 +107,9 @@ public class BeaconBlockEntity extends BlockEntity {
                 level.playSound(null, pos, "minecraft:block.beacon.ambient", "blocks", 1.0F, 1.0F);
             }
         }
+        // 플러그인 BeaconActivated/DeactivatedEvent: Paper 와 같은 자리(80틱 점검 직후, 단 수가 켜짐/꺼짐 경계를 넘을 때)
+        if (before <= 0 && levels > 0) level.gameEvents().beaconActivated(level.dimension(), pos);
+        else if (before > 0 && levels <= 0) level.gameEvents().beaconDeactivated(level.dimension(), pos);
         if (lastCheckY >= topY) {
             lastCheckY = level.minBuildHeight() - 1;
             boolean wasActive = before > 0;
@@ -147,11 +150,17 @@ public class BeaconBlockEntity extends BlockEntity {
         List<Player> players = new ArrayList<>();
         if (range <= 128.0) level.forEachPlayerIn(box, players::add);
         else level.forEachPlayerIn(box, pl -> { if (!pl.isSpectator()) players.add(pl); });
-        for (Player pl : players) pl.vitals().addEffect(new MobEffectInstance(p, duration, amp, true, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.BEACON);
+        for (Player pl : players) giveEffect(level, pos, pl, new MobEffectInstance(p, duration, amp, true, true), true);
         MobEffect s = secondary == null ? null : MobEffect.byName(secondary);
         if (levels >= 4 && !primary.equals(secondary) && s != null) {
-            for (Player pl : players) pl.vitals().addEffect(new MobEffectInstance(s, duration, 0, true, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.BEACON);
+            for (Player pl : players) giveEffect(level, pos, pl, new MobEffectInstance(s, duration, 0, true, true), false);
         }
+    }
+
+    /** Paper applyEffect 의 플레이어 한 명 몫: BeaconEffectEvent(플레이어마다, 취소·효과 바꾸기) 뒤에 BEACON 원인으로 건다. */
+    private static void giveEffect(BlockLevel level, Pos pos, Player pl, MobEffectInstance effect, boolean primary) {
+        var given = level.gameEvents().beaconEffect(level.dimension(), pos, pl, effect, primary);
+        if (given != null) pl.vitals().addEffect(given, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.BEACON);
     }
 
     /** 바닐라 updateBase: 단 1..4 가 각각 전부 beacon_base_blocks 인 단 수. */

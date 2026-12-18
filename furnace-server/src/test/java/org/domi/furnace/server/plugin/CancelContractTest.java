@@ -82,6 +82,7 @@ class CancelContractTest {
         TABLE.put("AnvilDamagedEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginBlockMenuE2ETest#anvilDamageCancelKeepsBlockAndPluginCanChooseTheShape"));
         TABLE.put("InventoryOpenEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "inventoryOpenCancelOpensNothing"));
         TABLE.put("InventoryMoveItemEvent", new Entry(Kind.SERVER_DRIVEN, BLOCKS + "hopperMoveCanChangeItemAndCancel"));
+        TABLE.put("BeaconEffectEvent", new Entry(Kind.SERVER_DRIVEN, "block.BeaconEffectsTest#beaconEffectEventCanChangeOrCancelPerEffect"));
         TABLE.put("FurnaceBurnEvent", new Entry(Kind.SERVER_DRIVEN, "block.FurnaceBlockEntityTest#furnaceBurnCancelKeepsFuelAndFireOut"));
         TABLE.put("FurnaceSmeltEvent", new Entry(Kind.SERVER_DRIVEN, "block.FurnaceBlockEntityTest#furnaceSmeltCancelKeepsInputAndOutput"));
         // --- 플레이어
