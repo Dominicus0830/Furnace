@@ -134,7 +134,10 @@ public interface GameEvents {
 
     default boolean inventoryClick(Player p, AbstractContainerMenu menu, int slot, int button, ClickType type) { return true; }
 
-    default boolean inventoryOpen(Player p, AbstractContainerMenu menu) { return true; }
+    default boolean inventoryOpen(Player p, AbstractContainerMenu menu) { return inventoryOpen(p, menu, org.domi.furnace.api.text.Text.empty()) != null; }
+
+    /** 창 열기 이벤트(Paper callInventoryOpenEventWithTitle): 취소되면 null, 아니면 열기 패킷에 쓸 제목(처리기가 정한 덮개, 없으면 title). */
+    default org.domi.furnace.api.text.Text inventoryOpen(Player p, AbstractContainerMenu menu, org.domi.furnace.api.text.Text title) { return title; }
 
     /** 거래 창에서 거래 번호 고르기(바닐라 handleSelectTrade 가 지불 칸으로 옮기기 전). 취소하면 거짓. */
     default boolean tradeSelect(Player p, org.domi.furnace.server.menu.MerchantMenu menu, int index) { return true; }

@@ -727,6 +727,35 @@ class CancelResyncE2ETest {
     }
 
     @Test
+    void chestOpenFiresEventAndCancelOpensNothing() throws Exception {
+        int chest = B.defaultState("minecraft:chest");
+        at(r -> { r.level().setBlock(new Pos(gx, GY + 1, gz), chest, 3); return null; });
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.inventory.InventoryOpenEvent.class, e -> { log.add(e.inventory().type()); e.setCancelled(true); });
+        tick(2);
+        drain();
+        out.clear();
+        useItemOn(0, gx, GY + 1, gz, 1, 8);
+        until(() -> !log.isEmpty(), "상자 열기 이벤트(Paper ServerPlayer.openMenu)");
+        assertTrue(none(org.domi.furnace.server.net.protocol.play.OpenScreen.ID, k -> true), "취소하면 창을 열라는 패킷이 나가지 않는다");
+        assertSame(p.inventoryMenu(), p.containerMenu(), "취소하면 열린 창이 없다");
+    }
+
+    @Test
+    void openTitleOverrideRenamesTheScreen() throws Exception {
+        int chest = B.defaultState("minecraft:chest");
+        at(r -> { r.level().setBlock(new Pos(gx, GY + 1, gz), chest, 3); return null; });
+        on(org.domi.furnace.api.event.inventory.InventoryOpenEvent.class, e -> e.titleOverride(org.domi.furnace.api.text.Text.text("Renamed Box")));
+        tick(2);
+        drain();
+        out.clear();
+        useItemOn(0, gx, GY + 1, gz, 1, 8);
+        await(org.domi.furnace.server.net.protocol.play.OpenScreen.ID,
+                k -> new String(k.body(), java.nio.charset.StandardCharsets.UTF_8).contains("Renamed Box"), "덮어쓴 제목의 열기 패킷");
+        assertTrue(p.containerMenu() != p.inventoryMenu(), "창이 열렸다");
+    }
+
+    @Test
     void tradeSelectCancelKeepsSelectionAndResendsWindow() throws Exception {
         var merchant = new org.domi.furnace.server.trade.PluginMerchant(org.domi.furnace.api.text.Text.text("Shop"));
         p.inventoryHost().openMerchant(merchant, org.domi.furnace.api.text.Text.text("Shop"), 1);
