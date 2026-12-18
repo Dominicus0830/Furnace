@@ -4012,6 +4012,28 @@ F	net/minecraft/world/scores/Team$Visibility	NEVER	Lnet/minecraft/world/scores/T
 C	net/minecraft/world/scores/criteria/ObjectiveCriteria	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem$BlockContainerSingleItem	1537	java/lang/Object	net/minecraft/world/ticks/ContainerSingleItem	-	1545	paper-server-1.21.1
+C	net/minecraft/world/ticks/LevelTickAccess	1537	java/lang/Object	net/minecraft/world/ticks/TickAccess	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/ticks/TickAccess<TT;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/ticks/LevelTickAccess
+C	net/minecraft/world/ticks/LevelTicks	33	java/lang/Object	net/minecraft/world/ticks/LevelTickAccess	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/ticks/LevelTickAccess<TT;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/ticks/LevelTicks
+M	net/minecraft/world/ticks/LevelTicks	<init>	(Ljava/util/function/LongPredicate;Ljava/util/function/Supplier;)V	1	(Ljava/util/function/LongPredicate;Ljava/util/function/Supplier<Lnet/minecraft/util/profiling/ProfilerFiller;>;)V
+M	net/minecraft/world/ticks/LevelTicks	count	()I	1	-
+M	net/minecraft/world/ticks/LevelTicks	hasScheduledTick	(Lnet/minecraft/core/BlockPos;Ljava/lang/Object;)Z	1	(Lnet/minecraft/core/BlockPos;TT;)Z
+M	net/minecraft/world/ticks/LevelTicks	schedule	(Lnet/minecraft/world/ticks/ScheduledTick;)V	1	(Lnet/minecraft/world/ticks/ScheduledTick<TT;>;)V
+M	net/minecraft/world/ticks/LevelTicks	willTickThisTick	(Lnet/minecraft/core/BlockPos;Ljava/lang/Object;)Z	1	(Lnet/minecraft/core/BlockPos;TT;)Z
+C	net/minecraft/world/ticks/ScheduledTick	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
+Q	net/minecraft/world/ticks/ScheduledTick
+R	net/minecraft/world/ticks/ScheduledTick	type	Ljava/lang/Object;	TT;
+R	net/minecraft/world/ticks/ScheduledTick	pos	Lnet/minecraft/core/BlockPos;	-
+R	net/minecraft/world/ticks/ScheduledTick	triggerTick	J	-
+R	net/minecraft/world/ticks/ScheduledTick	priority	Lnet/minecraft/world/ticks/TickPriority;	-
+R	net/minecraft/world/ticks/ScheduledTick	subTickOrder	J	-
+M	net/minecraft/world/ticks/ScheduledTick	pos	()Lnet/minecraft/core/BlockPos;	1	-
+M	net/minecraft/world/ticks/ScheduledTick	priority	()Lnet/minecraft/world/ticks/TickPriority;	1	-
+M	net/minecraft/world/ticks/ScheduledTick	triggerTick	()J	1	-
+M	net/minecraft/world/ticks/ScheduledTick	type	()Ljava/lang/Object;	1	()TT;
+C	net/minecraft/world/ticks/TickAccess	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/ticks/TickAccess
 C	org/bukkit/craftbukkit/entity/CraftEntity	1057	java/lang/Object	org/bukkit/entity/Entity	-	-	paper-server-1.21.1
 C	org/bukkit/craftbukkit/entity/CraftHumanEntity	33	org/bukkit/craftbukkit/entity/CraftLivingEntity	org/bukkit/entity/HumanEntity	-	-	paper-server-1.21.1
 C	org/bukkit/craftbukkit/entity/CraftLivingEntity	33	org/bukkit/craftbukkit/entity/CraftEntity	org/bukkit/entity/LivingEntity	-	-	paper-server-1.21.1

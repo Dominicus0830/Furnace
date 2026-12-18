@@ -472,7 +472,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
             "Level#updateNeighbourForOutputSignal", "Level#onBlockStateChange", "BlockState#onPlace", "BlockState#handleNeighborChanged",
             "BlockState#updateNeighbourShapes", "BlockState#updateIndirectNeighbourShapes", "BlockState#triggerEvent", "Block#updateFromNeighbourShapes",
             "Level#scheduleTick(Block)", "Level#scheduleTick(Fluid)",
-            "PoiManager#add", "PoiManager#remove"};
+            "PoiManager#add", "PoiManager#remove",
+            "LevelTicks#hasScheduledTick(Block)", "LevelTicks#willTickThisTick(Block)", "LevelTicks#hasScheduledTick(Fluid)", "LevelTicks#willTickThisTick(Fluid)"};
 
     /** T-204: 쪼갠 Level.setBlock 조각 — 서버 setBlock 과 같은 코드(ChunkLevel·BlockBehavior·B). */
     @Override
@@ -491,6 +492,17 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 lv.scheduleFluidTick(p, a, b, c);
             }
             return 0;
+        }
+        if (kind >= EFFECT_HAS_BLOCK_TICK && kind <= EFFECT_WILL_FLUID_TICK) {
+            Pos p = new Pos(x, y, z);
+            boolean will = kind == EFFECT_WILL_BLOCK_TICK || kind == EFFECT_WILL_FLUID_TICK;
+            if (kind == EFFECT_HAS_BLOCK_TICK || kind == EFFECT_WILL_BLOCK_TICK) {
+                checkState(a);
+                int block = org.domi.furnace.server.block.B.block(a);
+                return (will ? lv.willTickThisTick(p, block) : lv.hasScheduledTick(p, block)) ? 1 : 0;
+            }
+            if (a < 0 || a > 4) throw new IllegalArgumentException("unknown fluid type " + a);
+            return (will ? lv.willFluidTickThisTick(p, a) : lv.hasScheduledFluidTick(p, a)) ? 1 : 0;
         }
         if (kind == EFFECT_POI_ADD || kind == EFFECT_POI_REMOVE) {
             Pos p = new Pos(x, y, z);
@@ -2791,6 +2803,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
         be.loadWithBukkitValues(t);
         be.loadComponents(t);
         return be;
+    }
+
+    @Override
+    public int scheduledTickCount(org.domi.furnace.api.world.World world, boolean fluid) {
+        return handle(world).handle().regionizer().observedScheduledTicks(fluid);
     }
 
     @Override
