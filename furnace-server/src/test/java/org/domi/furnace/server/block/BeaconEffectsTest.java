@@ -24,7 +24,7 @@ class BeaconEffectsTest {
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
     }
 
-    static final class Lvl extends BlockPlacementTest.TestLevel {
+    static class Lvl extends BlockPlacementTest.TestLevel {
         final List<Player> players = new ArrayList<>();
         AABB lastBox;
         @Override public void forEachPlayerIn(AABB box, Consumer<Player> c) {
@@ -80,5 +80,30 @@ class BeaconEffectsTest {
         Player q = player(l2, 0.5, -60, 0.5);
         BeaconBlockEntity.applyEffects(l2, new Pos(0, -62, 0), 3, "minecraft:speed", "minecraft:regeneration");
         assertNull(q.vitals().getEffect(MobEffect.REGENERATION));
+    }
+
+    /** BeaconEffectEvent: 플레이어마다 불리고(1차 true·2차 false), 처리기가 효과를 바꾸거나 취소할 수 있다. */
+    @Test
+    void beaconEffectEventCanChangeOrCancelPerEffect() {
+        List<String> asked = new ArrayList<>();
+        Lvl l = new Lvl() {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public org.domi.furnace.server.effect.MobEffectInstance beaconEffect(String dimension, Pos pos, Player player,
+                            org.domi.furnace.server.effect.MobEffectInstance effect, boolean primary) {
+                        asked.add(effect.effect().name() + ":" + primary);
+                        if (!primary) return null;   // 2차 효과는 취소
+                        return new org.domi.furnace.server.effect.MobEffectInstance(effect.effect(), 100, 5, true, true);
+                    }
+                };
+            }
+        };
+        Player p = player(l, 0.5, -60, 0.5);
+        BeaconBlockEntity.applyEffects(l, new Pos(0, -62, 0), 4, "minecraft:speed", "minecraft:regeneration");
+        assertEquals(List.of("minecraft:speed:true", "minecraft:regeneration:false"), asked);
+        var e = p.vitals().getEffect(MobEffect.SPEED);
+        assertEquals(5, e.amplifier());
+        assertEquals(100, e.duration());
+        assertNull(p.vitals().getEffect(MobEffect.REGENERATION), "취소한 2차 효과는 걸리지 않는다");
     }
 }

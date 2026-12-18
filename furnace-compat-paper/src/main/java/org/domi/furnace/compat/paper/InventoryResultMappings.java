@@ -242,6 +242,21 @@ final class InventoryResultMappings {
                 },
                 (f, b) -> { if (b.getTotalCookTime() != f.totalCookTime()) f.setTotalCookTime(b.getTotalCookTime()); },
                 (f, b) -> { if (b.getTotalCookTime() != f.totalCookTime()) b.setTotalCookTime(f.totalCookTime()); });
+        EventBridge.reg(org.domi.furnace.api.event.block.BeaconActivatedEvent.class, io.papermc.paper.event.block.BeaconActivatedEvent.class,
+                f -> new io.papermc.paper.event.block.BeaconActivatedEvent(Compat.block(f.world(), f.pos())), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.block.BeaconDeactivatedEvent.class, io.papermc.paper.event.block.BeaconDeactivatedEvent.class,
+                f -> new io.papermc.paper.event.block.BeaconDeactivatedEvent(Compat.block(f.world(), f.pos())), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.block.BeaconEffectEvent.class, com.destroystokyo.paper.event.block.BeaconEffectEvent.class,
+                f -> new com.destroystokyo.paper.event.block.BeaconEffectEvent(Compat.block(f.world(), f.pos()),
+                        org.bukkit.craftbukkit.entity.CraftLivingEntity.toBukkit(f.effect()), Compat.player(f.player()), f.isPrimary()),
+                (f, b) -> {
+                    var e = b.getEffect();
+                    var now = new org.domi.furnace.api.entity.MobEffect(e.getType().getKey().toString(), e.getDuration(), e.getAmplifier(), e.isAmbient(), e.hasParticles(), e.hasIcon());
+                    if (!now.equals(f.effect())) f.setEffect(now);
+                }, (f, b) -> {
+                    var cur = org.bukkit.craftbukkit.entity.CraftLivingEntity.toBukkit(f.effect());
+                    if (!cur.equals(b.getEffect())) b.setEffect(cur);
+                });
         EventBridge.reg(org.domi.furnace.api.event.inventory.BrewingStartEvent.class, org.bukkit.event.block.BrewingStartEvent.class,
                 f -> new org.bukkit.event.block.BrewingStartEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.source()), f.brewingTime()),
                 (f, b) -> {

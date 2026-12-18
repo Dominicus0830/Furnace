@@ -60,6 +60,9 @@ import org.domi.furnace.api.event.block.LeavesDecayEvent;
 import org.domi.furnace.api.event.inventory.BrewEvent;
 import org.domi.furnace.api.event.inventory.BrewingStandFuelEvent;
 import org.domi.furnace.api.event.inventory.BrewingStartEvent;
+import org.domi.furnace.api.event.block.BeaconActivatedEvent;
+import org.domi.furnace.api.event.block.BeaconDeactivatedEvent;
+import org.domi.furnace.api.event.block.BeaconEffectEvent;
 import org.domi.furnace.api.event.inventory.CampfireStartEvent;
 import org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent;
 import org.domi.furnace.api.event.inventory.CraftItemEvent;
@@ -173,6 +176,9 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBrew;
     private final EventBusImpl.Flag wBrewingStandFuel;
     private final EventBusImpl.Flag wBrewingStart;
+    private final EventBusImpl.Flag wBeaconActivated;
+    private final EventBusImpl.Flag wBeaconDeactivated;
+    private final EventBusImpl.Flag wBeaconEffect;
     private final EventBusImpl.Flag wFurnaceStartSmelt;
     private final EventBusImpl.Flag wCampfireStart;
     private final EventBusImpl.Flag wVehicleEnter;
@@ -282,6 +288,9 @@ public final class PluginGameEvents implements GameEvents {
         wBrew = b.flag(BrewEvent.class);
         wBrewingStandFuel = b.flag(BrewingStandFuelEvent.class);
         wBrewingStart = b.flag(BrewingStartEvent.class);
+        wBeaconActivated = b.flag(BeaconActivatedEvent.class);
+        wBeaconDeactivated = b.flag(BeaconDeactivatedEvent.class);
+        wBeaconEffect = b.flag(BeaconEffectEvent.class);
         wFurnaceStartSmelt = b.flag(FurnaceStartSmeltEvent.class);
         wCampfireStart = b.flag(CampfireStartEvent.class);
         wVehicleEnter = b.flag(VehicleEnterEvent.class);
@@ -1225,6 +1234,28 @@ public final class PluginGameEvents implements GameEvents {
         if (!wBrewingStandFuel.on()) return new BrewFuel(fuelPower, true);
         var ev = bus().call(new BrewingStandFuelEvent(dimension, bp(pos), ApiConvert.item(fuel, items()), fuelPower));
         return ev.isCancelled() ? null : new BrewFuel(ev.fuelPower(), ev.isConsuming());
+    }
+
+    @Override
+    public void beaconActivated(String dimension, org.domi.furnace.server.block.Pos pos) {
+        if (wBeaconActivated.on()) bus().call(new BeaconActivatedEvent(dimension, bp(pos)));
+    }
+
+    @Override
+    public void beaconDeactivated(String dimension, org.domi.furnace.server.block.Pos pos) {
+        if (wBeaconDeactivated.on()) bus().call(new BeaconDeactivatedEvent(dimension, bp(pos)));
+    }
+
+    @Override
+    public org.domi.furnace.server.effect.MobEffectInstance beaconEffect(String dimension, org.domi.furnace.server.block.Pos pos, Player player,
+                                                                         org.domi.furnace.server.effect.MobEffectInstance effect, boolean primary) {
+        if (!wBeaconEffect.on()) return effect;
+        var ev = bus().call(new BeaconEffectEvent(dimension, bp(pos), host.player(player), EntityStateImpl.Living.toApi(effect), primary));
+        if (ev.isCancelled()) return null;
+        var now = ev.effect();
+        if (now.equals(EntityStateImpl.Living.toApi(effect))) return effect;
+        var type = org.domi.furnace.server.effect.MobEffect.byName(now.type());
+        return type == null ? effect : new org.domi.furnace.server.effect.MobEffectInstance(type, now.duration(), now.amplifier(), now.ambient(), now.particles(), now.icon());
     }
 
     @Override

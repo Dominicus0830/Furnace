@@ -226,6 +226,10 @@ class EventBridgeTest {
                     org.domi.furnace.api.recipe.RecipeChoice.item("beef"), org.domi.furnace.api.item.ItemStack.of("minecraft:cooked_beef"), 0.35f));
             fire.put(org.bukkit.event.inventory.FurnaceStartSmeltEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_smoking", 100));
+            fire.put(io.papermc.paper.event.block.BeaconActivatedEvent.class, () -> new org.domi.furnace.api.event.block.BeaconActivatedEvent(w, bp));
+            fire.put(io.papermc.paper.event.block.BeaconDeactivatedEvent.class, () -> new org.domi.furnace.api.event.block.BeaconDeactivatedEvent(w, bp));
+            fire.put(com.destroystokyo.paper.event.block.BeaconEffectEvent.class, () -> new org.domi.furnace.api.event.block.BeaconEffectEvent(w, bp, p,
+                    org.domi.furnace.api.entity.MobEffect.of("minecraft:speed", 200, 0), true));
             fire.put(org.bukkit.event.block.CampfireStartEvent.class, () -> new org.domi.furnace.api.event.inventory.CampfireStartEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_campfire_cooking", 600));
             fire.put(org.bukkit.event.inventory.InventoryMoveItemEvent.class, () -> new org.domi.furnace.api.event.inventory.InventoryMoveItemEvent(
