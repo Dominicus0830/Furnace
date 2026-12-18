@@ -164,6 +164,11 @@ class MinecraftServer {
         org.domi.furnace.api.Furnace.server().console().sendMessage(net.minecraft.network.chat.Component.furnace(message));
     }
 
+    /** 바닐라 createCommandSourceStack: 서버 콘솔 출처(이름·표시 "Server", 권한 4, 오버월드 월드 스폰 칸 아래 모서리, 시선 영) — 콘솔 보낸이 출처가 그 값들을 준다. */
+    public net.minecraft.commands.CommandSourceStack createCommandSourceStack() {
+        return net.minecraft.commands.CommandSourceStack.furnaceOf(CraftServer.INSTANCE.getConsoleSender());
+    }
+
     /** Paper reloadResources(이름들): 플러그인이 부른 다시 읽기. */
     public java.util.concurrent.CompletableFuture<Void> reloadResources(java.util.Collection<String> dataPacks) {
         return reloadResources(dataPacks, io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause.PLUGIN);
