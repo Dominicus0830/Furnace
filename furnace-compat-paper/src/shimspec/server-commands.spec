@@ -22,6 +22,19 @@ class net.minecraft.server.MinecraftServer
   onlineMode:Z => org.domi.furnace.compat.nms.NmsServerFields.onlineMode pure
   port:I => org.domi.furnace.compat.nms.NmsServerFields.port pure
   singleplayerProfile:Lcom/mojang/authlib/GameProfile; => org.domi.furnace.compat.nms.NmsServerFields.singleplayerProfile pure
+  # 틱 반복 상태(2026-12-18)
+  tickCount:I => org.domi.furnace.compat.nms.NmsServerState.tickCount pure
+  running:Z => org.domi.furnace.compat.nms.NmsServerState.running pure
+  hasStopped:Z => org.domi.furnace.compat.nms.NmsServerState.hasStopped pure
+  stopLock:Ljava/lang/Object; => org.domi.furnace.compat.nms.NmsServerState.stopLock pure
+  stopped:Z => org.domi.furnace.compat.nms.NmsServerState.stopped pure
+  tickTimesNanos:[J => org.domi.furnace.compat.nms.NmsServerState.tickTimesNanos pure
+  aggregatedTickTimesNanos:J => org.domi.furnace.compat.nms.NmsServerState.aggregatedTickTimesNanos pure
+  smoothedTickTimeMillis:F => org.domi.furnace.compat.nms.NmsServerState.smoothedTickTimeMillis pure
+  enforceWhitelist:Z => org.domi.furnace.compat.nms.NmsServerState.enforceWhitelist port write
+  serverThread:Ljava/lang/Thread; => org.domi.furnace.compat.nms.NmsServerState.serverThread pure
+  nextTickTimeNanos:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTimeNanos pure
+  lastTick:J => org.domi.furnace.compat.nms.NmsServerState.lastTick pure
 class net.minecraft.server.ServerInfo
 class net.minecraft.server.ServerTickRateManager
 class net.minecraft.world.TickRateManager

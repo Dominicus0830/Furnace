@@ -101,6 +101,12 @@ public final class InternalsImpl implements Internals {
     @Override
     public boolean isSaving() { return host.core().isSaving(); }
 
+    @Override public Thread serverThread() { return host.core().serverThread(); }
+
+    @Override public long lastTickStartNanos() { return host.core().lastTickStartNanos(); }
+
+    @Override public long nextTickNanos() { return host.core().nextTickNanos(); }
+
     @Override
     public ServerGlobals serverGlobals() {
         var core = host.core();

@@ -1111,6 +1111,24 @@ public final class ServerCore {
      */
     private long prevTickStart;   // 전역 스레드만(debug_sample 의 틱 간격)
 
+    /** 전역 박동의 다음 마감(바닐라 nextTickTimeNanos, System.nanoTime 기준) — 박동이 없으면(시험) 0. */
+    private volatile java.util.function.LongSupplier tickDeadline = () -> 0L;
+
+    public void tickDeadline(java.util.function.LongSupplier s) { this.tickDeadline = s; }
+
+    /** 바닐라 MinecraftServer.nextTickTimeNanos: 다음 서버 틱 마감(nanoTime). 아무 스레드. */
+    public long nextTickNanos() { return tickDeadline.getAsLong(); }
+
+    /** Paper MinecraftServer.lastTick: 마지막 서버 틱이 시작한 시각(nanoTime, 아직 없으면 0). 아무 스레드. */
+    public long lastTickStartNanos() { return globalBeat; }
+
+    /** 바닐라 MinecraftServer.serverThread: 서버 틱(전역 틱)을 도는 스레드 — 첫 틱 전이면 전역 스레드(운영 서버는 그 스레드가 틱을 돈다). */
+    public Thread serverThread() {
+        Thread t = globalTickThread;
+        if (t != null) return t;
+        return scheduler.global() instanceof org.domi.furnace.server.sched.GlobalThread g ? g.thread() : null;
+    }
+
     public void scheduledTick() {
         long t0 = System.nanoTime();
         globalBeat = t0;   // 워치독이 보는 전역 틱 박동

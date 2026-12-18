@@ -107,6 +107,15 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 저장이 돌거나 기다리는 중인가(바닐라 {@code MinecraftServer.isSaving}). 불안정. */
     default boolean isSaving() { return false; }
 
+    /** <b>호환 어댑터 전용</b>: 서버 틱을 도는 스레드(바닐라 {@code MinecraftServer.serverThread} — Furnace 는 전역 틱 스레드). 불안정. */
+    default Thread serverThread() { return null; }
+
+    /** <b>호환 어댑터 전용</b>: 마지막 서버 틱이 시작한 시각(nanoTime, Paper {@code MinecraftServer.lastTick}). 아직 없으면 0. 불안정. */
+    default long lastTickStartNanos() { return 0L; }
+
+    /** <b>호환 어댑터 전용</b>: 다음 서버 틱 마감(nanoTime, 바닐라 {@code MinecraftServer.nextTickTimeNanos}). 박동이 없으면 0. 불안정. */
+    default long nextTickNanos() { return 0L; }
+
     /**
      * <b>호환 어댑터 전용</b>: server.properties 와 서버 실행 값(Paper CraftServer 의 설정 조회 자리). 부를 때마다 지금 값을 뜬다. 불안정.
      */
