@@ -939,6 +939,19 @@ public interface ChunkInternals {
     }
 
     /**
+     * 바닐라 {@code ComponentUtils#updateForEntity(source, text, subject, 0)}(Paper {@code UnsafeValues#resolveWithContext}): 글 안의 선택자·점수·NBT 를
+     * 값으로 풀어 쓴다. context 는 명령 소스(보내는 쪽·자리·실행 엔티티 — null 이면 바닐라처럼 선택자·점수·NBT 는 빈 글), subject 는
+     * {@code {"score":{"name":"*"}}} 가 가리키는 엔티티(null 가능). selectorsAllowed 면 소스 권한과 관계없이 선택자를 쓸 수 있고(Paper bypassSelectorPermissions),
+     * 아니면 선택자는 권한 0 처럼 거부된다. 서버 스레드면 엔티티·칸의 region 을 빌려 바로, 다른 스레드면 주인 스레드의 결과를 기다린다.
+     * 선택자 권한·대상이 여럿인 점수 이름 같은 명령 오류는 {@link org.domi.furnace.api.command.CommandParseException}.
+     */
+    default org.domi.furnace.api.text.Text resolveText(org.domi.furnace.api.text.Text text, org.domi.furnace.api.command.CommandSourceView context,
+                                                      org.domi.furnace.api.entity.Entity subject, boolean selectorsAllowed)
+            throws org.domi.furnace.api.command.CommandParseException {
+        throw new UnsupportedOperationException("resolveText");
+    }
+
+    /**
      * 칸 (x, z) 의 주인 스레드(전역 빌림 포함). 바닐라 {@code ServerPlayerGameMode#destroyBlock(pos)}(NMS shim 3번 묶음): 그 플레이어가 손으로 부순 것과
      * 같은 길이다 — 블록 부수기 이벤트(취소하면 안 부수고 블록을 되돌려 보낸다)·드롭·경험치·도구 닳기·허기.
      * <ul>

@@ -2535,6 +2535,22 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public org.domi.furnace.api.text.Text resolveText(org.domi.furnace.api.text.Text text, org.domi.furnace.api.command.CommandSourceView context,
+                                                      org.domi.furnace.api.entity.Entity subject, boolean selectorsAllowed) {
+        org.domi.furnace.server.command.CommandSource src = null;
+        if (context != null) {
+            src = VanillaArgs.source(host, context);
+            // Paper bypassSelectorPermissions: 글 해석에서 권한을 보는 곳은 선택자(EntitySelector.checkPermissions — 단계 2)뿐이다
+            src = selectorsAllowed ? src.withMaximumPermission(2) : src.withPermission(0);
+        }
+        try {
+            return org.domi.furnace.server.command.ComponentUtils.resolveNow(src, text, subject == null ? null : PluginCommandNodes.rider(subject));
+        } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
+            throw VanillaArgs.error(e);
+        }
+    }
+
+    @Override
     public BlockDestroy destroyBlockAsPlayer(org.domi.furnace.api.world.World world, org.domi.furnace.api.entity.Player player, int x, int y, int z,
                                              org.domi.furnace.api.item.ItemStack main, org.domi.furnace.api.item.ItemStack off) {
         String what = "ServerPlayerGameMode#destroyBlock";
