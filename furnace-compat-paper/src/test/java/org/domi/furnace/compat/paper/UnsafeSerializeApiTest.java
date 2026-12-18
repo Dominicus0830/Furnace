@@ -100,4 +100,20 @@ class UnsafeSerializeApiTest {
             return null;
         });
     }
+
+    @Test
+    void creativeCategoryTagsAndVersionFetcherFollowPaper() {
+        var unsafe = Bukkit.getUnsafe();
+        assertEquals(org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS, unsafe.getCreativeCategory(Material.STONE));
+        assertEquals(null, unsafe.getCreativeCategory(Material.WATER));
+        var fluids = io.papermc.paper.registry.tag.TagKey.create(io.papermc.paper.registry.RegistryKey.FLUID, net.kyori.adventure.key.Key.key("minecraft:water"));
+        var tag = unsafe.getTag(fluids);
+        assertEquals(fluids, tag.tagKey());
+        assertEquals(true, tag.values().stream().anyMatch(v -> v.key().asString().equals("minecraft:flowing_water")));
+        var missing = io.papermc.paper.registry.tag.TagKey.create(io.papermc.paper.registry.RegistryKey.ENTITY_TYPE, net.kyori.adventure.key.Key.key("furnace:nope"));
+        assertEquals(null, unsafe.getTag(missing));
+        var blocks = io.papermc.paper.registry.tag.TagKey.create(io.papermc.paper.registry.RegistryKey.BLOCK, net.kyori.adventure.key.Key.key("minecraft:logs"));
+        assertThrows(UnsupportedOperationException.class, () -> unsafe.getTag(blocks));
+        assertEquals(-1L, unsafe.getVersionFetcher().getCacheTime());
+    }
 }

@@ -302,6 +302,28 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @SuppressWarnings("deprecation")
     public net.kyori.adventure.text.serializer.plain.PlainComponentSerializer plainComponentSerializer() { return io.papermc.paper.adventure.PaperAdventure.PLAIN; }
 
+    /** Paper: Material.getCreativeCategory → ItemType.getCreativeCategory 는 늘 BUILDING_BLOCKS(아이템이 아니면 null). */
+    @Override
+    public org.bukkit.inventory.CreativeCategory getCreativeCategory(Material material) {
+        return material.isItem() ? org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS : null;
+    }
+
+    /** Paper: 엔티티 종류·유체 태그만. 태그가 없으면 null, 있으면 지금 내용을 읽는 이름 붙은 태그(데이터 팩 리로드 뒤 새 내용). */
+    @Override
+    public <A extends org.bukkit.Keyed, M> io.papermc.paper.registry.tag.Tag<A> getTag(io.papermc.paper.registry.tag.TagKey<A> tagKey) {
+        var registryKey = tagKey.registryKey();
+        if (registryKey != io.papermc.paper.registry.RegistryKey.ENTITY_TYPE && registryKey != io.papermc.paper.registry.RegistryKey.FLUID) {
+            throw new UnsupportedOperationException(registryKey + " doesn't have tags");
+        }
+        String registry = registryKey.key().asString();
+        String tag = tagKey.key().asString();
+        var values = org.domi.furnace.compat.paper.CompatTags.registries().tag(registry, tag);
+        if (values.isEmpty()) return null;
+        return new io.papermc.paper.registry.set.NamedRegistryKeySetImpl<>(tagKey, () ->
+                org.domi.furnace.compat.paper.CompatTags.registries().tag(registry, tag).orElse(java.util.List.of()).stream()
+                        .map(id -> io.papermc.paper.registry.TypedKey.create(registryKey, net.kyori.adventure.key.Key.key(id))).toList());
+    }
+
     @Override
     public String getTimingsServerName() { return "Unknown Server"; }
 
