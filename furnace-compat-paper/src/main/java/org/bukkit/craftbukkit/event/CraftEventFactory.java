@@ -1147,15 +1147,6 @@ public class CraftEventFactory {
         return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getPotion());
     }
 
-    public static org.bukkit.event.player.PlayerExpCooldownChangeEvent callPlayerXpCooldownEvent(net.minecraft.world.entity.player.Player entity,
-            int newCooldown, org.bukkit.event.player.PlayerExpCooldownChangeEvent.ChangeReason reason) {
-        org.bukkit.entity.Player player = (org.bukkit.entity.Player) entity.getBukkitEntity();
-        org.bukkit.event.player.PlayerExpCooldownChangeEvent event = new org.bukkit.event.player.PlayerExpCooldownChangeEvent(player, newCooldown, reason);
-        Bukkit.getPluginManager().callEvent(event);
-        return event;
-    }
-
-    public static boolean handleBellRingEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos position,
             net.minecraft.core.Direction direction, net.minecraft.world.entity.Entity entity) {
         Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, position);
         org.bukkit.block.BlockFace direction2 = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction);
