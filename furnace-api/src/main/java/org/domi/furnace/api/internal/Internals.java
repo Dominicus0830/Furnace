@@ -126,6 +126,15 @@ public interface Internals {
      */
     default java.util.List<java.util.UUID> trackingPlayers(org.domi.furnace.api.entity.Entity entity) { throw new UnsupportedOperationException("trackingPlayers"); }
 
+    /**
+     * <b>호환 어댑터 전용</b>: 그 플레이어의 지금 서명 채팅 세션(바닐라 {@code ServerPlayer.chatSession} — 클라이언트가 보내 서버가 검증한 것). 없으면 null.
+     * 세션은 채팅 사슬(전역 스레드)에서 바뀌고 읽기는 아무 스레드.
+     */
+    default ChatSession chatSession(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("chatSession"); }
+
+    /** {@link #chatSession} 의 값: 세션 번호와 공개 키(만료 시각, X.509 RSA 키, Mojang 키 서명 — 사본). */
+    record ChatSession(java.util.UUID sessionId, java.time.Instant expiresAt, java.security.PublicKey key, byte[] keySignature) {}
+
     /** <b>호환 어댑터 전용</b>: server.properties 의 white-list 만 저장한다(바닐라 {@code DedicatedServer#storeUsingWhiteList} — 지금 켜짐 여부는 그대로). */
     default void storeWhiteList(boolean value) { throw new UnsupportedOperationException("storeWhiteList"); }
 

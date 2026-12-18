@@ -140,6 +140,15 @@ public final class InternalsImpl implements Internals {
         return out;
     }
 
+    @Override
+    public ChatSession chatSession(org.domi.furnace.api.entity.Player player) {
+        if (!(player instanceof PlayerHandle ph)) return null;
+        var s = ph.handle().chat().session();
+        if (s == null) return null;
+        var k = s.profilePublicKey().data();
+        return new ChatSession(s.sessionId(), k.expiresAt(), k.key(), k.keySignature().clone());
+    }
+
     private org.domi.furnace.server.players.StoredUserList<?, ?> storedList(String list) {
         var l = host.core().lists();
         return switch (list) {
