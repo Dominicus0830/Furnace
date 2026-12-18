@@ -136,6 +136,9 @@ public interface UnsafeValues {
     /** Paper: 레지스트리 태그(엔티티 종류·유체만 지원). 없는 태그면 null, 다른 레지스트리면 UnsupportedOperationException. */
     <A extends org.bukkit.Keyed, M> io.papermc.paper.registry.tag.Tag<A> getTag(io.papermc.paper.registry.tag.TagKey<A> tagKey);
 
+    /** Paper: 그 엔티티 종류의 스폰 알 색(layer 0 배경, 그 밖 점). 스폰 알이 없는 종류면 null. */
+    @org.jetbrains.annotations.Nullable org.bukkit.Color getSpawnEggLayerColor(org.bukkit.entity.EntityType entityType, int layer);
+
     /** Paper: 버전 확인기(기본은 아무 일도 못 하는 더미). */
     default com.destroystokyo.paper.util.VersionFetcher getVersionFetcher() {
         return new com.destroystokyo.paper.util.VersionFetcher.DummyVersionFetcher();

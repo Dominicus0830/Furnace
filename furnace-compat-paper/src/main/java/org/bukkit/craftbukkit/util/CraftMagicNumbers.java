@@ -308,6 +308,13 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return material.isItem() ? org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS : null;
     }
 
+    /** Paper: SpawnEggItem.byId(종류) 가 없으면 null, 있으면 getColor(layer) 의 RGB. */
+    @Override
+    public org.bukkit.Color getSpawnEggLayerColor(org.bukkit.entity.EntityType entityType, int layer) {
+        int rgb = f().gameRegistries().spawnEggColor(entityType.getKey().toString(), layer);
+        return rgb < 0 ? null : org.bukkit.Color.fromRGB(rgb);
+    }
+
     /** Paper: 엔티티 종류·유체 태그만. 태그가 없으면 null, 있으면 지금 내용을 읽는 이름 붙은 태그(데이터 팩 리로드 뒤 새 내용). */
     @Override
     public <A extends org.bukkit.Keyed, M> io.papermc.paper.registry.tag.Tag<A> getTag(io.papermc.paper.registry.tag.TagKey<A> tagKey) {

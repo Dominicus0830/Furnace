@@ -116,4 +116,12 @@ class UnsafeSerializeApiTest {
         assertThrows(UnsupportedOperationException.class, () -> unsafe.getTag(blocks));
         assertEquals(-1L, unsafe.getVersionFetcher().getCacheTime());
     }
+
+    @Test
+    void spawnEggColorsComeFromTheVanillaEggTable() {
+        var unsafe = Bukkit.getUnsafe();
+        assertEquals(org.bukkit.Color.fromRGB(56063), unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ALLAY, 0));
+        assertEquals(org.bukkit.Color.fromRGB(44543), unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ALLAY, 1));
+        assertEquals(null, unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ARROW, 0));
+    }
 }
