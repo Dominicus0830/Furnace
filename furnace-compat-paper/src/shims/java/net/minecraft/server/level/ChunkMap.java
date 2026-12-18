@@ -73,6 +73,21 @@ class ChunkMap {
     }
 
     /**
+     * 바닐라 getPlayersCloseForSpawning(몹 수 상한 계산 LocalMobCapCalculator 가 부른다): 이 레벨의 관전자 아닌 플레이어 가운데 청크 가운데(블록 8, 8)에서
+     * 수평 거리 제곱이 16384(128칸) 미만인 이, 플레이어 지도 순서. 바닐라는 먼저 거리 관리자(플레이어 둘레 청크 표)로 거르지만 128칸이 더 좁아 결과는 같다.
+     */
+    public List<ServerPlayer> getPlayersCloseForSpawning(ChunkPos pos) {
+        com.google.common.collect.ImmutableList.Builder<ServerPlayer> out = com.google.common.collect.ImmutableList.builder();
+        double cx = (pos.x << 4) + 8, cz = (pos.z << 4) + 8;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator()) continue;
+            double dx = cx - p.getX(), dz = cz - p.getZ();
+            if (dx * dx + dz * dz < 16384.0) out.add(p);
+        }
+        return out.build();
+    }
+
+    /**
      * 바닐라 ChunkStorage#read(NMS shim 5e — voxy): 디스크에 저장된 그 청크의 NBT 그대로(옛 판 올림 없이), 없으면 빈 값. 서버의 IO 차례에서 읽어 앞서 넣은
      * 저장 뒤에 선다. 바닐라처럼 기다리지 않는 future 다(Paper 는 부른 스레드에서 막고 읽어 끝난 future 를 준다). 읽기 실패는 실패한 future. 아무 스레드.
      */

@@ -1293,6 +1293,11 @@ public final class CraftServer implements Server {
     @Override
     public io.papermc.paper.potion.PaperPotionBrewer getPotionBrewer() { return potionBrewer; }
 
+    private com.destroystokyo.paper.entity.ai.MobGoals mobGoals = new com.destroystokyo.paper.entity.ai.PaperMobGoals();
+
+    @Override
+    public com.destroystokyo.paper.entity.ai.MobGoals getMobGoals() { return mobGoals; }
+
     @Override
     public org.bukkit.craftbukkit.entity.CraftEntityFactory getEntityFactory() { return org.bukkit.craftbukkit.entity.CraftEntityFactory.instance(); }
 

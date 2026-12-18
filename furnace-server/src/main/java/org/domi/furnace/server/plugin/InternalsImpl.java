@@ -133,6 +133,51 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public void profileCacheAdd(org.domi.furnace.api.entity.ProfileData profile) {
+        host.core().profileCache().add(new org.domi.furnace.server.players.GameProfile(profile.id(), profile.name(), profile.properties().stream()
+                .map(x -> new org.domi.furnace.server.players.GameProfile.Property(x.name(), x.value(), x.signature())).toList()));
+    }
+
+    @Override
+    public java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheTouch(String name) {
+        return host.core().profileCache().touchIfCached(name).map(PluginHost::profileData);
+    }
+
+    @Override
+    public java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheGet(String name) {
+        Player online = host.core().playerByName(name);   // 로그인 때 캐시에 넣은 그 프로필(속성 포함)
+        if (online != null) return java.util.Optional.of(PluginHost.profileData(org.domi.furnace.server.ServerCore.profileOf(online)));
+        return host.core().profileCache().get(name, true).map(PluginHost::profileData);
+    }
+
+    @Override
+    public void profileCacheSave() { host.core().profileCache().save(); }
+
+    @Override
+    public boolean timeProfilerRunning() { return host.core().isTickProfiling(); }
+
+    @Override
+    public boolean recordingMetrics() { return host.core().perfRecorder().isRecording(); }
+
+    @Override
+    public void perfPush(String name) {
+        var s = host.core().perfRecorder().sections();
+        if (s != null) s.push(name);
+    }
+
+    @Override
+    public void perfPop() {
+        var s = host.core().perfRecorder().sections();
+        if (s != null) s.pop();
+    }
+
+    @Override
+    public void perfCount(String name, int amount) {
+        var s = host.core().perfRecorder().sections();
+        if (s != null) s.count(name, amount);
+    }
+
+    @Override
     public java.util.List<java.util.UUID> trackingPlayers(Entity entity) {
         java.util.List<Player> viewers = java.util.List.of();
         if (entity instanceof PlayerHandle ph) {
@@ -244,6 +289,44 @@ public final class InternalsImpl implements Internals {
     /** Mth.unpackDegrees(byte): 부호 있는 바이트 × 360 / 256. */
     private static double unpack(int rotp) { return (byte) rotp * 360.0F / 256.0F; }
 
+
+    @Override
+    public int[] sleepCounts(org.domi.furnace.api.world.World world) {
+        var st = worldHandle(world).handle().sleepStatus();
+        synchronized (st) {
+            return new int[] {st.activePlayers(), st.amountSleeping()};
+        }
+    }
+
+    @Override
+    public boolean sleepUpdate(org.domi.furnace.api.world.World world, java.util.List<java.util.UUID> players) {
+        var w = worldHandle(world).handle();
+        return w.sleepStatus().update(playersHere(w, players));
+    }
+
+    @Override
+    public boolean sleepEnoughDeep(org.domi.furnace.api.world.World world, int percentage, java.util.List<java.util.UUID> players) {
+        var w = worldHandle(world).handle();
+        return w.sleepStatus().areEnoughDeepSleeping(percentage, playersHere(w, players));
+    }
+
+    @Override
+    public void sleepRemoveAll(org.domi.furnace.api.world.World world) { worldHandle(world).handle().sleepStatus().removeAllSleepers(); }
+
+    @Override
+    public void updateSleepingPlayerList(org.domi.furnace.api.world.World world) { worldHandle(world).handle().updateSleepingPlayerList(); }
+
+    /** 그 UUID 들 가운데 그 차원에 있는 플레이어(목록 순서대로 — 없는 이는 빠진다). */
+    private static java.util.List<Player> playersHere(org.domi.furnace.server.world.World w, java.util.List<java.util.UUID> ids) {
+        java.util.Map<java.util.UUID, Player> here = new java.util.HashMap<>();
+        for (Player p : w.playersHere()) here.put(p.uuid(), p);
+        java.util.List<Player> out = new java.util.ArrayList<>(ids.size());
+        for (java.util.UUID id : ids) {
+            Player p = here.get(id);
+            if (p != null) out.add(p);
+        }
+        return out;
+    }
 
     @Override
     public ChatSession chatSession(org.domi.furnace.api.entity.Player player) {
@@ -523,5 +606,61 @@ public final class InternalsImpl implements Internals {
             if (h != null) return h;
         }
         throw new IllegalArgumentException("not a world of this server: " + (internalWorld == null ? "null" : internalWorld.getClass().getName()));
+    }
+
+    /** 데이터 팩 저장소(없는 서버면 null). */
+    private org.domi.furnace.server.data.PackRepository packs() {
+        var m = host.core().dataPacks();
+        return m == null ? null : m.repository();
+    }
+
+    @Override
+    public PackPlacement packPlacement(String id) {
+        var repo = packs();
+        var p = repo == null ? null : repo.pack(java.util.Objects.requireNonNull(id, "id"));
+        if (p == null) return null;
+        // 바닐라 ServerPacksSource: 바닐라 팩은 KnownPack "core", 기능 팩·Paper 팩은 제 이름. 폴더·플러그인 팩은 없음.
+        String known = switch (p.source()) {
+            case BUILT_IN -> org.domi.furnace.server.data.PackRepository.VANILLA.equals(p.id()) ? "core" : p.id();
+            case FEATURE -> p.id();
+            default -> null;
+        };
+        return new PackPlacement(p.fixedPosition(), p.defaultPosition() == org.domi.furnace.server.data.Pack.Position.TOP,
+                p.metadata().activeOverlays(org.domi.furnace.server.data.PackRepository.DATA_PACK_FORMAT), known);
+    }
+
+    @Override
+    public void packSetSelected(java.util.Collection<String> ids) {
+        var repo = packs();
+        if (repo == null) throw new UnsupportedOperationException("this server has no data packs");
+        repo.setSelected(java.util.List.copyOf(ids));
+    }
+
+    @Override
+    public boolean packAdd(String id) {
+        var repo = packs();
+        return repo != null && repo.addPack(java.util.Objects.requireNonNull(id, "id"));
+    }
+
+    @Override
+    public boolean packRemove(String id) {
+        var repo = packs();
+        return repo != null && repo.removePack(java.util.Objects.requireNonNull(id, "id"));
+    }
+
+    @Override
+    public CompletableFuture<Void> reloadDataPacks(java.util.Collection<String> ids, boolean plugin) {
+        var core = host.core();
+        var m = core.dataPacks();
+        if (m == null) throw new UnsupportedOperationException("this server has no data packs");
+        var cause = plugin ? org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.PLUGIN
+                : org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.COMMAND;
+        // 다시 읽기 리스너가 전역에 넘긴 일(명령 트리 알림·이벤트)이 끝난 뒤 완료 — 전역 실행기는 들어온 차례대로 돈다
+        return m.reload(java.util.List.copyOf(ids), java.util.concurrent.ForkJoinPool.commonPool(), cause)
+                .thenCompose(v -> {
+                    var done = new CompletableFuture<Void>();
+                    core.scheduler().global().execute(() -> done.complete(null));
+                    return done;
+                });
     }
 }

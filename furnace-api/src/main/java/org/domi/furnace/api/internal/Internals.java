@@ -156,6 +156,39 @@ public interface Internals {
      */
     default java.util.List<java.util.UUID> trackingPlayers(org.domi.furnace.api.entity.Entity entity) { throw new UnsupportedOperationException("trackingPlayers"); }
 
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code GameProfileCache#add} — 사용자 캐시(usercache.json)에 넣고(만료 한 달 뒤) 저장한다. 아무 스레드. */
+    default void profileCacheAdd(org.domi.furnace.api.entity.ProfileData profile) { throw new UnsupportedOperationException("profileCacheAdd"); }
+
+    /** <b>호환 어댑터 전용</b>: Paper {@code GameProfileCache#getProfileIfCached} — 캐시에 있으면(만료는 보지 않음) 접근 순서를 올리고 돌려준다. 조회·생성 없음. */
+    default java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheTouch(String name) { throw new UnsupportedOperationException("profileCacheTouch"); }
+
+    /**
+     * <b>호환 어댑터 전용</b>: Paper {@code GameProfileCache#get(String)} — 캐시(만료 확인), 없으면 서버 조회기, 그래도 없으면 오프라인 모드에서
+     * 받은 이름 그대로의 오프라인 프로필을 만들어 넣는다(Paper 는 원래 이름, 바닐라는 소문자). Mojang 에 묻지는 않는다.
+     */
+    default java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheGet(String name) { throw new UnsupportedOperationException("profileCacheGet"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code GameProfileCache#save} — usercache.json 에 쓴다. */
+    default void profileCacheSave() { throw new UnsupportedOperationException("profileCacheSave"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code MinecraftServer#isTimeProfilerRunning} — /debug start 가 요청됐거나 진행 중인가. */
+    default boolean timeProfilerRunning() { return false; }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code MinecraftServer#isRecordingMetrics} — /perf start 기록이 진행 중인가. */
+    default boolean recordingMetrics() { return false; }
+
+    /**
+     * <b>호환 어댑터 전용</b>: /perf 기록 중이면 플러그인 프로파일러 구간을 연다(바닐라 {@code ProfilerFiller#push} — Paper 는 기록 중 getProfiler 가
+     * 활성 프로파일러다). 기록 중이 아니면 아무것도 안 한다. 아무 스레드(스레드마다 경로를 따로 쌓는다).
+     */
+    default void perfPush(String name) {}
+
+    /** <b>호환 어댑터 전용</b>: {@link #perfPush} 로 연 구간을 닫는다. */
+    default void perfPop() {}
+
+    /** <b>호환 어댑터 전용</b>: /perf 기록 중이면 지금 구간에 센 값을 더한다(바닐라 {@code ProfilerFiller#incrementCounter}). */
+    default void perfCount(String name, int amount) {}
+
     /** {@link #trackerEdit} 의 op: 그 관찰자에 대해 보임을 지금 다시 정한다(바닐라 {@code TrackedEntity.updatePlayer}). */
     int TRACKER_UPDATE = 0;
     /** {@link #trackerEdit} 의 op: 그 관찰자를 보는 사람에서 빼고 지운다(바닐라 {@code TrackedEntity.removePlayer}). */
@@ -190,6 +223,26 @@ public interface Internals {
     default void trackerEdit(org.domi.furnace.api.entity.Entity target, org.domi.furnace.api.entity.Player viewer, int op) {
         throw new UnsupportedOperationException("trackerEdit");
     }
+
+    /**
+     * <b>호환 어댑터 전용</b>: 그 월드의 잠 상태(바닐라 {@code ServerLevel.sleepStatus}) — {활동 중인 접속자 수, 자는 사람 수}(같은 순간의 사본).
+     * 서버 잠 상태는 동기화돼 있어 아무 스레드.
+     */
+    default int[] sleepCounts(org.domi.furnace.api.world.World world) { throw new UnsupportedOperationException("sleepCounts"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code SleepStatus#update(players)} — 그 월드에 있는 그 플레이어들로 다시 센다. 수가 바뀌어 알릴 일이면 참. 아무 스레드. */
+    default boolean sleepUpdate(org.domi.furnace.api.world.World world, java.util.List<java.util.UUID> players) { throw new UnsupportedOperationException("sleepUpdate"); }
+
+    /** <b>호환 어댑터 전용</b>: Paper {@code SleepStatus#areEnoughDeepSleeping(percentage, players)} — 그 월드에 있는 그 플레이어들로 본다. 아무 스레드. */
+    default boolean sleepEnoughDeep(org.domi.furnace.api.world.World world, int percentage, java.util.List<java.util.UUID> players) {
+        throw new UnsupportedOperationException("sleepEnoughDeep");
+    }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code SleepStatus#removeAllSleepers} — 자는 사람 수만 0 으로(플레이어는 깨우지 않는다). 아무 스레드. */
+    default void sleepRemoveAll(org.domi.furnace.api.world.World world) { throw new UnsupportedOperationException("sleepRemoveAll"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code ServerLevel#updateSleepingPlayerList} — 다시 세어 바뀌었으면 그 차원에 알린다(서버 잠자기와 같은 길). 아무 스레드. */
+    default void updateSleepingPlayerList(org.domi.furnace.api.world.World world) { throw new UnsupportedOperationException("updateSleepingPlayerList"); }
 
     /**
      * <b>호환 어댑터 전용</b>: 그 플레이어의 지금 서명 채팅 세션(바닐라 {@code ServerPlayer.chatSession} — 클라이언트가 보내 서버가 검증한 것). 없으면 null.
@@ -358,4 +411,30 @@ public interface Internals {
 
     /** 생성기 덮어쓰기 다리(호환 계층 전용 — NMS ChunkMap.worldGenContext 생성기 바꿔 끼우기). */
     default GeneratorInternals generators() { throw new UnsupportedOperationException("generators"); }
+
+    /**
+     * 데이터 팩 하나의 고르는 규칙·내용 정보(호환 계층의 NMS {@code Pack} 용): 고정 자리인가, 기본 자리가 위인가, 이 판에서 켜지는 overlay 폴더,
+     * 클라이언트와 서로 아는 팩이면 그 이름(바닐라 KnownPack — 이름공간 minecraft, 없으면 null).
+     */
+    record PackPlacement(boolean fixedPosition, boolean defaultTop, java.util.List<String> overlays, String knownPackId) {}
+
+    /** 그 팩의 {@link PackPlacement}(없는 팩이면 null). */
+    default PackPlacement packPlacement(String id) { throw new UnsupportedOperationException("packPlacement"); }
+
+    /** 바닐라 PackRepository.setSelected: 켤 목록을 바꾼다(필수 팩을 더하고 고정 자리 규칙대로 정렬, 다시 읽지는 않음). */
+    default void packSetSelected(java.util.Collection<String> ids) { throw new UnsupportedOperationException("packSetSelected"); }
+
+    /** 바닐라 PackRepository.addPack: 켤 목록 끝에 넣는다. 없는 팩이거나 이미 있으면 거짓. 다시 읽지는 않는다. */
+    default boolean packAdd(String id) { throw new UnsupportedOperationException("packAdd"); }
+
+    /** 바닐라 PackRepository.removePack: 켤 목록에서 뺀다(바닐라처럼 필수 팩도 뺀다 — 다음 setSelected 가 되돌린다). 다시 읽지는 않는다. */
+    default boolean packRemove(String id) { throw new UnsupportedOperationException("packRemove"); }
+
+    /**
+     * 바닐라 MinecraftServer.reloadResources: 이 순서의 팩으로 데이터를 다시 읽는다. 새 데이터 적용·명령 트리 다시 알림·다시 읽기 이벤트까지 끝나면 완료.
+     * plugin 이면 이벤트 까닭이 플러그인(아니면 명령).
+     */
+    default java.util.concurrent.CompletableFuture<Void> reloadDataPacks(java.util.Collection<String> ids, boolean plugin) {
+        throw new UnsupportedOperationException("reloadDataPacks");
+    }
 }

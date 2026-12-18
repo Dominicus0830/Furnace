@@ -115,7 +115,7 @@ class GenericComplexPacketTest {
                 "small_explosion_particles", s("type", "minecraft:explosion"), "large_explosion_particles", s("type", "minecraft:dust", "color", v3(1f, 0.5f, 0f), "scale", 2.5f),
                 "explosion_sound", "minecraft:entity.generic.explode"),
                 "c0250000000000004050000000000000400feb851eb851ec4080000003000000817f817f007f3dcccccd3e4ccccdbe99999a01160d3f8000003f0000000000000040200000c104");
-        vanilla(g(Clientbound.LIGHT_UPDATE, "x", -5, "z", 100000, "light_data", NO_LIGHT), "fbffffff0fa08d06000000000000");
+        vanilla(raw(Clientbound.LIGHT_UPDATE, "x", -5, "z", 100000, "light_data", NO_LIGHT), "fbffffff0fa08d06000000000000");
         vanilla(g(Clientbound.BUNDLE_DELIMITER), "");
     }
 
@@ -170,15 +170,15 @@ class GenericComplexPacketTest {
                 "explosion_sound", "minecraft:entity.generic.explode")).contains("i8"));
         PacketStruct light = s("sky_y_mask", new long[]{3}, "block_y_mask", new long[0], "empty_sky_y_mask", new long[0], "empty_block_y_mask", new long[0],
                 "sky_updates", List.of(new byte[2048]), "block_updates", List.of());
-        assertTrue(rejected(g(Clientbound.LIGHT_UPDATE, "x", 0, "z", 0, "light_data", light)).contains("bits of"));
+        assertTrue(rejected(raw(Clientbound.LIGHT_UPDATE, "x", 0, "z", 0, "light_data", light)).contains("bits of"));
         // 남는 배열은 클라이언트가 읽고 버린다 — 바닐라·Paper 처럼 쓴다(PR #399 검토 S1)
         PacketStruct extra = s("sky_y_mask", new long[]{1}, "block_y_mask", new long[0], "empty_sky_y_mask", new long[0], "empty_block_y_mask", new long[0],
                 "sky_updates", List.of(new byte[2048], new byte[2048]), "block_updates", List.of());
-        GenericPacket more = g(Clientbound.LIGHT_UPDATE, "x", 0, "z", 0, "light_data", extra);
-        assertEquals(more, decode(Clientbound.LIGHT_UPDATE, hex(more)));
+        var more = raw(Clientbound.LIGHT_UPDATE, "x", 0, "z", 0, "light_data", extra);
+        assertEquals(Clientbound.LIGHT_UPDATE.ofFields(more.fields()), decode(Clientbound.LIGHT_UPDATE, hex(more)));
         light = s("sky_y_mask", new long[]{1}, "block_y_mask", new long[0], "empty_sky_y_mask", new long[0], "empty_block_y_mask", new long[0],
                 "sky_updates", List.of(new byte[10]), "block_updates", List.of());
-        assertTrue(rejected(g(Clientbound.LIGHT_UPDATE, "x", 0, "z", 0, "light_data", light)).contains("2048"));
+        assertTrue(rejected(raw(Clientbound.LIGHT_UPDATE, "x", 0, "z", 0, "light_data", light)).contains("2048"));
         assertTrue(rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
                 "max_speed", 0f, "count", 1, "particle", s("type", "minecraft:item", "item_stack", ItemStack.EMPTY))).contains("empty item"));
         rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,

@@ -13,13 +13,16 @@ class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
   playerIdleTimeout:I => org.domi.furnace.compat.nms.NmsServerState.playerIdleTimeout port write
   motd:Lnet/kyori/adventure/text/Component; => org.domi.furnace.compat.nms.NmsServerState.motd pure
+  customBossEvents:Lnet/minecraft/server/bossevents/CustomBossEvents; => org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents pure
   localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp pure
   preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections pure
+  profiler:Lnet/minecraft/util/profiling/ProfilerFiller; => org.domi.furnace.compat.nms.NmsServerFields.profiler pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
   ticksUntilAutosave:I => org.domi.furnace.compat.nms.NmsServerFields.ticksUntilAutosave pure
   isSaving:Z => org.domi.furnace.compat.nms.NmsServerFields.isSaving pure
   onlineMode:Z => org.domi.furnace.compat.nms.NmsServerFields.onlineMode pure
+  packRepository:Lnet/minecraft/server/packs/repository/PackRepository; => org.domi.furnace.compat.nms.NmsPackRepository.packRepository pure
   port:I => org.domi.furnace.compat.nms.NmsServerFields.port pure
   singleplayerProfile:Lcom/mojang/authlib/GameProfile; => org.domi.furnace.compat.nms.NmsServerFields.singleplayerProfile pure
 class net.minecraft.server.ServerInfo
@@ -37,6 +40,7 @@ class net.minecraft.server.level.FullChunkStatus
   ENTITY_TICKING
 class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
+  sleepStatus:Lnet/minecraft/server/players/SleepStatus; => org.domi.furnace.compat.nms.NmsServerFields.levelSleepStatus pure
 class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # 열린 창 닫기(Player.containerMenu 리다이렉트와 짝 — 서버가 창을 닫고 필드를 맞춘다, 2026-12-17)
   closeContainer()V -> @hand write
@@ -51,6 +55,11 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   textFilter:Lnet/minecraft/server/network/TextFilter; => org.domi.furnace.compat.nms.NmsServerFields.playerTextFilter pure
   chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.playerChatSession read=any
   language:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
+  weather:Lorg/bukkit/WeatherType; => org.domi.furnace.compat.nms.NmsPlayerState.weather read=any
+  respawnDimension:Lnet/minecraft/resources/ResourceKey; => org.domi.furnace.compat.nms.NmsPlayerState.respawnDimension read=any
+  respawnPosition:Lnet/minecraft/core/BlockPos; => org.domi.furnace.compat.nms.NmsPlayerState.respawnPosition read=any
+  respawnAngle:F => org.domi.furnace.compat.nms.NmsPlayerState.respawnAngle read=any
+  respawnForced:Z => org.domi.furnace.compat.nms.NmsPlayerState.respawnForced read=any
 class net.minecraft.server.level.ServerPlayerGameMode
   level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.gameModeLevel read=any
 class net.minecraft.server.level.TicketType
@@ -79,6 +88,7 @@ class net.minecraft.server.players.PlayerList
   allowCommandsForAllPlayers:Z => org.domi.furnace.compat.nms.NmsStoredLists.allowCommandsForAllPlayers port write
   doWhiteList:Z => org.domi.furnace.compat.nms.NmsStoredLists.doWhiteList pure
 class net.minecraft.server.level.ChunkMap
+  playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
 class net.minecraft.server.level.ChunkHolder
   playerProvider = @hand
 class net.minecraft.server.level.ChunkHolder$PlayerProvider
@@ -128,3 +138,17 @@ ref net.minecraft.server.players.ServerOpList
 ref net.minecraft.server.players.UserBanList
 ref net.minecraft.server.players.IpBanList
 ref net.minecraft.server.players.UserWhiteList
+# 잠 상태·플레이어 지도(2026-12-18): ServerLevel.sleepStatus 는 서버 잠 상태 보기(NmsSleepStatus), ChunkMap.playerMap 은 접속자 사본.
+ref net.minecraft.server.players.SleepStatus
+  <init>
+  areEnoughSleeping
+  areEnoughDeepSleeping
+  sleepersNeeded
+  removeAllSleepers
+  amountSleeping
+  update
+ref net.minecraft.server.level.PlayerMap
+  <init>
+  addPlayer
+  getAllPlayers
+  ignored
