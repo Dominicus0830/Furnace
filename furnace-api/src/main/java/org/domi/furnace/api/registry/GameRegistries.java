@@ -41,6 +41,12 @@ public interface GameRegistries {
     default List<String> builtIn(String registry) { throw new UnsupportedOperationException("builtIn"); }
 
     /**
+     * 엔티티 종류("minecraft:pig")의 기본 속성(바닐라 DefaultAttributes): 속성 이름 → 기본값(속성 레지스트리 순, 읽기 전용).
+     * 기본 속성이 없는 종류(살아 있지 않은 엔티티)나 모르는 종류면 null.
+     */
+    default java.util.Map<String, Double> defaultEntityAttributes(String entityType) { throw new UnsupportedOperationException("defaultEntityAttributes"); }
+
+    /**
      * 지금 걸린 태그 id(데이터 팩 리로드 뒤 값, 예: minecraft:logs). 클라에 태그를 보내는 레지스트리(블록·아이템·유체·엔티티 종류·바이옴·게임 이벤트 등)만
      * 다룬다. 그 밖의 레지스트리면 빈 집합이다.
      */

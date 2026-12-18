@@ -270,6 +270,24 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return org.domi.furnace.compat.paper.CompatBiomes.get(accessor, x, y, z);
     }
 
+    /** Paper: BuiltInRegistries.ENTITY_TYPE.get(키) — 없는 키는 기본값 minecraft:pig. */
+    private static java.util.Map<String, Double> defaultEntityAttributes(org.bukkit.NamespacedKey key) {
+        var reg = f().gameRegistries();
+        String id = key.toString();
+        if (!reg.builtIn("minecraft:entity_type").contains(id)) id = "minecraft:pig";
+        return reg.defaultEntityAttributes(id);
+    }
+
+    @Override
+    public boolean hasDefaultEntityAttributes(org.bukkit.NamespacedKey bukkitEntityKey) { return defaultEntityAttributes(bukkitEntityKey) != null; }
+
+    @Override
+    public org.bukkit.attribute.Attributable getDefaultEntityAttributes(org.bukkit.NamespacedKey bukkitEntityKey) {
+        var supplier = defaultEntityAttributes(bukkitEntityKey);
+        com.google.common.base.Preconditions.checkArgument(supplier != null, bukkitEntityKey + " doesn't have default attributes");
+        return new io.papermc.paper.attribute.UnmodifiableAttributeMap(supplier);
+    }
+
     @Override
     public void setBiomeKey(org.bukkit.RegionAccessor accessor, int x, int y, int z, org.bukkit.NamespacedKey biomeKey) {
         org.domi.furnace.compat.paper.CompatBiomes.set(accessor, x, y, z, biomeKey);
