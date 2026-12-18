@@ -802,10 +802,12 @@ F	net/minecraft/world/entity/Entity	fluidHeight	Lit/unimi/dsi/fastutil/objects/O
 F	net/minecraft/world/entity/Entity	fluidOnEyes	Ljava/util/Set;	18	Ljava/util/Set<Lnet/minecraft/tags/TagKey<Lnet/minecraft/world/level/material/Fluid;>;>;
 F	net/minecraft/world/entity/Entity	flyDist	F	1	-
 F	net/minecraft/world/entity/Entity	forceDrops	Z	1	-
+F	net/minecraft/world/entity/Entity	generation	Z	1	-
 F	net/minecraft/world/entity/Entity	hasGlowingTag	Z	2	-
 F	net/minecraft/world/entity/Entity	hasImpulse	Z	1	-
 F	net/minecraft/world/entity/Entity	horizontalCollision	Z	1	-
 F	net/minecraft/world/entity/Entity	hurtMarked	Z	1	-
+F	net/minecraft/world/entity/Entity	id	I	2	-
 F	net/minecraft/world/entity/Entity	inWorld	Z	1	-
 F	net/minecraft/world/entity/Entity	invulnerable	Z	2	-
 F	net/minecraft/world/entity/Entity	isInPowderSnow	Z	1	-
@@ -2561,8 +2563,12 @@ F	net/minecraft/world/entity/projectile/AbstractArrow	baseDamage	D	2	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	inGround	Z	1	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	inGroundTime	I	4	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	life	I	1	-
+F	net/minecraft/world/entity/projectile/AbstractArrow	pickup	Lnet/minecraft/world/entity/projectile/AbstractArrow$Pickup;	1	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	pickupItemStack	Lnet/minecraft/world/item/ItemStack;	1	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	shakeTime	I	1	-
+C	net/minecraft/world/entity/projectile/AbstractArrow$Pickup	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/projectile/AbstractArrow$Pickup;>;	16409	paper-server-1.21.1
+Q	net/minecraft/world/entity/projectile/AbstractArrow$Pickup
+E	net/minecraft/world/entity/projectile/AbstractArrow$Pickup	3
 C	net/minecraft/world/entity/projectile/AbstractHurtingProjectile	1057	net/minecraft/world/entity/projectile/Projectile	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/projectile/AbstractHurtingProjectile	accelerationPower	D	1	-
 C	net/minecraft/world/entity/projectile/Arrow	33	net/minecraft/world/entity/projectile/AbstractArrow	-	-	-	paper-server-1.21.1

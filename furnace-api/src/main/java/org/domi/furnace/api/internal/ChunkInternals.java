@@ -1351,13 +1351,13 @@ public interface ChunkInternals {
             }
         }
 
-        /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
+        /** {@link GetNamedField} 의 쓰기(값은 필드 형식의 상자 꼴 그대로, UUID 필드는 UUID 나 null, 열거형 필드는 상수 이름 문자열). 바닐라 필드 대입처럼 다른 일은 하지 않는다. 월드 밖 엔티티는 기록했다가 넣을 때 재생. 돌려줌: null. */
         record SetNamedField(String key, Object value) implements EntityEdit, EntityOp {
             public SetNamedField {
                 java.util.Objects.requireNonNull(key, "key");
-                if (!(value == null || value instanceof java.util.UUID || value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
+                if (!(value == null || value instanceof java.util.UUID || value instanceof String || value instanceof Boolean || value instanceof Byte || value instanceof Short || value instanceof Character || value instanceof Integer
                         || value instanceof Long || value instanceof Float || value instanceof Double)) {
-                    throw new IllegalArgumentException(key + " takes a primitive or UUID value: " + value);
+                    throw new IllegalArgumentException(key + " takes a primitive, UUID or enum constant name: " + value);
                 }
             }
         }
