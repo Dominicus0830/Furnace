@@ -511,6 +511,10 @@ final class Mappings {
         EventBridge.reg(org.domi.furnace.api.event.server.ServerLoadEvent.class, org.bukkit.event.server.ServerLoadEvent.class,
                 f -> new org.bukkit.event.server.ServerLoadEvent(f.reload()
                         ? org.bukkit.event.server.ServerLoadEvent.LoadType.RELOAD : org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP), (f, b) -> {});
+        // Paper MinecraftServer.reloadResources 끝(새 데이터·명령 트리 적용 뒤): 데이터 팩 다시 읽기 까닭(명령/플러그인)
+        EventBridge.reg(org.domi.furnace.api.event.server.DataPacksReloadedEvent.class, io.papermc.paper.event.server.ServerResourcesReloadedEvent.class,
+                f -> new io.papermc.paper.event.server.ServerResourcesReloadedEvent(
+                        io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause.valueOf(f.cause().name())), (f, b) -> {});
         // 지도 데이터가 처음 올라올 때(Paper ServerLevel#getMapData·setMapData) — 플러그인이 그리기 도구를 붙이는 자리
         EventBridge.reg(org.domi.furnace.api.event.server.MapInitializeEvent.class, org.bukkit.event.server.MapInitializeEvent.class,
                 f -> new org.bukkit.event.server.MapInitializeEvent(org.bukkit.Bukkit.getMap(f.mapId())), (f, b) -> {});

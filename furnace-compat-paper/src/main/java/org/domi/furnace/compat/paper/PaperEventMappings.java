@@ -64,6 +64,17 @@ final class PaperEventMappings {
     }
 
     private static void registerServer() {
+        // Paper UnknownCommandEvent: 문법 오류 문구(null 이면 보내지 않음)를 처리기가 바꿀 수 있다
+        EventBridge.reg(org.domi.furnace.api.event.server.UnknownCommandEvent.class, org.bukkit.event.command.UnknownCommandEvent.class,
+                f -> new org.bukkit.event.command.UnknownCommandEvent(Compat.sender(f.sender()), f.commandLine(),
+                        f.message() == null ? null : AdventureBridge.component(f.message())),
+                (f, b) -> f.message(b.message() == null ? null : AdventureBridge.text(b.message())),
+                (f, b) -> {});
+        // Paper ServerTickStartEvent·ServerTickEndEvent (전역 스레드, 값 되돌리기 없음)
+        EventBridge.reg(org.domi.furnace.api.event.server.ServerTickStartEvent.class, com.destroystokyo.paper.event.server.ServerTickStartEvent.class,
+                f -> new com.destroystokyo.paper.event.server.ServerTickStartEvent(f.tickNumber()), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.server.ServerTickEndEvent.class, com.destroystokyo.paper.event.server.ServerTickEndEvent.class,
+                f -> new com.destroystokyo.paper.event.server.ServerTickEndEvent(f.tickNumber(), f.tickDurationMillis(), f.timeRemainingNanos()), (f, b) -> {});
         // Paper PlayerHandshakeEvent: 처리기가 failed 로 두면 failMessage 로 끊는다. (Paper 의 취소=처리기가 포워딩을 맡음 — 아직 서버에 적용하지 않는다, user-todo 참고)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerHandshakeEvent.class, com.destroystokyo.paper.event.player.PlayerHandshakeEvent.class,
                 f -> new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(f.originalHandshake() == null ? "" : f.originalHandshake(),
