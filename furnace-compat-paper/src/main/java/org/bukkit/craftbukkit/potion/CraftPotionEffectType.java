@@ -57,4 +57,28 @@ public class CraftPotionEffectType extends PotionEffectType {
     }
 
     private volatile net.minecraft.world.effect.MobEffect handle;
+
+    private static final String WHERE = "org.bukkit.craftbukkit.potion.CraftPotionEffectType";
+
+    /** Paper: 홀더의 값을 Bukkit 효과 종류로. */
+    public static PotionEffectType minecraftHolderToBukkit(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> minecraft) {
+        return minecraftToBukkit(minecraft.value());
+    }
+
+    public static PotionEffectType minecraftToBukkit(net.minecraft.world.effect.MobEffect minecraft) {
+        return (PotionEffectType) org.domi.furnace.compat.nms.CraftConvert.minecraftToBukkit(minecraft,
+                net.minecraft.core.registries.Registries.MOB_EFFECT, PotionEffectType.class, true, WHERE + "#minecraftToBukkit");
+    }
+
+    public static net.minecraft.world.effect.MobEffect bukkitToMinecraft(PotionEffectType bukkit) {
+        return (net.minecraft.world.effect.MobEffect) org.domi.furnace.compat.nms.CraftConvert.bukkitToMinecraft(bukkit,
+                net.minecraft.core.registries.Registries.MOB_EFFECT, WHERE + "#bukkitToMinecraft");
+    }
+
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> bukkitToMinecraftHolder(PotionEffectType bukkit) {
+        return (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) org.domi.furnace.compat.nms.CraftConvert.bukkitToMinecraftHolder(bukkit,
+                net.minecraft.core.registries.Registries.MOB_EFFECT,
+                ", this can happen if a plugin creates its own registry entry with out properly registering it.", WHERE + "#bukkitToMinecraftHolder");
+    }
 }
