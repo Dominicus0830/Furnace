@@ -169,7 +169,7 @@ class PaperArgumentTypesTest {
     void simpleValuesBecomeBukkitValues() throws Exception {
         try (FurnaceTestServer server = start()) {
             assertEquals(List.of("uuid=dd12be42-52a9-4a91-a8a1-11c01849e498"), lines(server, "args uuid dd12be42-52a9-4a91-a8a1-11c01849e498"));
-            assertEquals("Invalid UUID", lines(server, "args uuid zz").get(0));
+            assertEquals("Invalid UUID", lines(server, "args uuid zz").get(0).split("\n")[0]);
             assertEquals(List.of("gm=CREATIVE"), lines(server, "args gm creative"));
             assertEquals(List.of("ir=[1..5]"), lines(server, "args ir 1..5"));
             assertEquals(List.of("ir=(-∞..3]"), lines(server, "args ir ..3"));

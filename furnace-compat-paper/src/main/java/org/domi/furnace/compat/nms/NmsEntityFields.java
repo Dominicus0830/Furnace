@@ -147,6 +147,12 @@ public final class NmsEntityFields {
         self.furnaceSetField("Animal#breedItem", EntityField.BREED_ITEM, value == null ? org.domi.furnace.api.item.ItemStack.EMPTY : value.furnaceValue());
     }
 
+    /** Paper {@code Mob.handItems}(final): 손 2칸 — 서버 몹의 장비 칸에 묶인 목록(몹마다 같은 객체). */
+    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> handItems(net.minecraft.world.entity.Mob self) { return self.furnaceEquipmentField(true); }
+
+    /** Paper {@code Mob.armorItems}(final): 방어구 4칸(발·다리·가슴·머리) — 서버 몹의 장비 칸에 묶인 목록. */
+    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> armorItems(net.minecraft.world.entity.Mob self) { return self.furnaceEquipmentField(false); }
+
     /** Paper {@code AbstractVillager.inventory}: 주민의 가방(8칸) — 서버 몹의 칸에 묶인 보기(몹마다 같은 객체). */
     public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.npc.AbstractVillager self) { return self.furnaceInventoryField(() -> 8); }
 
