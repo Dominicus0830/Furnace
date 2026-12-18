@@ -62,6 +62,7 @@ class ConnectionFieldsShimTest {
             assertEquals(9, map.serverViewDistance);
             level.getChunkSource().setViewDistance(32);
             assertEquals(32, map.serverViewDistance);
+            assertEquals(level.getWorld().getWorldFolder().getName(), map.getStorageName(), "오버월드: 저장 폴더 이름");
         }
     }
 }

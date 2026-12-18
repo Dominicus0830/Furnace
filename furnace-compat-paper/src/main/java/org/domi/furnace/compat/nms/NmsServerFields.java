@@ -70,6 +70,14 @@ public final class NmsServerFields {
     /** {@code MinecraftServer.ticksUntilAutosave}: 서버의 다음 자동 저장까지 남은 틱. */
     public static int ticksUntilAutosave(MinecraftServer self) { return org.domi.furnace.api.internal.Internals.get().ticksUntilAutosave(); }
 
+    /** {@code ServerPlayer.seenCredits}: 엔드 크레딧을 본 적 있는가(저장되는 값). */
+    public static boolean seenCredits(net.minecraft.server.level.ServerPlayer self) { return self.getBukkitEntity().furnaceHandle().seenCredits(); }
+
+    public static void seenCredits(net.minecraft.server.level.ServerPlayer self, boolean value) { self.getBukkitEntity().furnaceHandle().setSeenCredits(value); }
+
+    /** {@code ServerPlayer.wonGame}: 크레딧 화면을 보는 중인가. */
+    public static boolean wonGame(net.minecraft.server.level.ServerPlayer self) { return self.getBukkitEntity().furnaceHandle().wonGame(); }
+
     /** {@code MinecraftServer.isSaving}: 저장이 돌거나 줄에서 기다리는 동안 참. */
     public static boolean isSaving(MinecraftServer self) { return org.domi.furnace.api.internal.Internals.get().isSaving(); }
 

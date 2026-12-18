@@ -143,6 +143,18 @@ class NmsServerFieldTest {
     }
 
     @Test
+    void playerCreditsFieldsFollowTheServerPlayer() {
+        var handle = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+        assertFalse(NmsServerFields.seenCredits(handle));
+        assertFalse(NmsServerFields.wonGame(handle));
+        NmsServerFields.seenCredits(handle, true);
+        assertTrue(NmsServerFields.seenCredits(handle));
+        assertTrue(Compat.player(tp.player()).hasSeenWinScreen(), "Bukkit 쪽도 같은 서버 값");
+        NmsServerFields.seenCredits(handle, false);
+        assertFalse(NmsServerFields.seenCredits(handle));
+    }
+
+    @Test
     void stackPositionLevelEntityAndConsoleDisplayName() {
         var player = Compat.player(tp.player());
         var stack = CommandSourceStack.furnaceOf(player);

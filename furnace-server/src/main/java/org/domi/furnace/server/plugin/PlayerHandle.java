@@ -373,6 +373,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public boolean seenCredits() { return p.seenCredits; }
 
     @Override
+    public boolean wonGame() { return p.wonGame; }
+
+    @Override
     public void setSeenCredits(boolean seen) { p.seenCredits = seen; }
 
     @Override

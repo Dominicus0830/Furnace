@@ -16,6 +16,9 @@ class ChunkMap {
     /** 바닐라(Paper 가 공개): 이 지도가 속한 월드. */
     public final ServerLevel level;
 
+    /** 바닐라 ChunkMap.storageName(Paper 가 둠): 차원 저장 폴더 이름 — 오버월드는 월드 폴더, 네더 DIM-1, 엔드 DIM1, 그 밖은 차원 키의 경로(서버 저장 로그와 같은 이름). */
+    private final String storageName;
+
     /** Paper: 월드의 서버 시야 거리(2~32로 맞춘 값) — {@code ServerChunkCache#setViewDistance} 가 바꾸면 따라 바뀐다. */
     public int serverViewDistance;
 
@@ -30,10 +33,23 @@ class ChunkMap {
     ChunkMap(ServerLevel level, ThreadedLevelLightEngine lightEngine) {
         super(org.domi.furnace.compat.nms.ShimCtor.TAG);
         this.level = level;
+        this.storageName = storageNameOf(level.getWorld());
         this.serverViewDistance = Math.max(MIN_VIEW_DISTANCE, Math.min(MAX_VIEW_DISTANCE, level.getWorld().getViewDistance()));
         this.furnaceNativeGenerator = net.minecraft.world.level.chunk.ChunkGenerator.of(level.getWorld().furnaceHandle());
         this.worldGenContext = new net.minecraft.world.level.chunk.status.WorldGenContext(level, furnaceNativeGenerator,
                 level.getStructureManager(), lightEngine, org.domi.furnace.compat.nms.NmsGeneratorSwap.MAIN_THREAD_MAILBOX);
+    }
+
+    /** 바닐라 ChunkMap#getStorageName. */
+    public String getStorageName() { return storageName; }
+
+    private static String storageNameOf(org.bukkit.craftbukkit.CraftWorld w) {
+        return switch (w.getEnvironment()) {
+            case NORMAL -> w.getKey().getKey().equals("overworld") ? w.getWorldFolder().getName() : w.getKey().getKey();
+            case NETHER -> "DIM-1";
+            case THE_END -> "DIM1";
+            default -> w.getKey().getKey();
+        };
     }
 
     /** 바닐라 generator: 생성 문맥의 생성기(바꿔 끼웠으면 그 생성기 — Paper ServerChunkCache#getGenerator 와 같다). */

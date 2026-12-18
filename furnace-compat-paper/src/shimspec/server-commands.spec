@@ -36,6 +36,8 @@ class net.minecraft.server.level.FullChunkStatus
 class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
 class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  seenCredits:Z => org.domi.furnace.compat.nms.NmsServerFields.seenCredits read=any write
+  wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any
   # 열린 창 닫기(Player.containerMenu 리다이렉트와 짝 — 서버가 창을 닫고 필드를 맞춘다, 2026-12-17)
   closeContainer()V -> @hand write
   closeContainer(Lorg/bukkit/event/inventory/InventoryCloseEvent$Reason;)V -> @hand write

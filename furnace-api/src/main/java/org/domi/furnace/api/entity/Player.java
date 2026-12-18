@@ -278,6 +278,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 엔드 크레딧을 본 적 있는가(바닐라 seenCredits — 저장). */
     default boolean seenCredits() { throw new UnsupportedOperationException("seenCredits"); }
 
+    /** 엔드 크레딧 화면을 보는 중인가(바닐라 {@code ServerPlayer.wonGame} — 저장하지 않는다). */
+    default boolean wonGame() { return false; }
+
     default void setSeenCredits(boolean seen) { throw new UnsupportedOperationException("setSeenCredits"); }
 
     /** 워든 경고 추적(바닐라 WardenSpawnTracker): 단계 증가 대기 틱. */
