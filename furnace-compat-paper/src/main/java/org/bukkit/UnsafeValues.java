@@ -29,6 +29,15 @@ public interface UnsafeValues {
     /** 이 서버의 저장 데이터 버전(1.21.1 = 3955). adventure-platform 같은 라이브러리가 JSON 형식을 고를 때 쓴다. */
     int getDataVersion();
 
+    /**
+     * Paper: 과제 JSON 을 지금 서버에 더하고 bukkit 데이터 팩 폴더에 저장한다. 이미 있는 키면 IllegalArgumentException,
+     * 틀린 JSON 이면 JsonSyntaxException·JsonParseException. 더한 과제를 돌려준다.
+     */
+    org.bukkit.advancement.Advancement loadAdvancement(NamespacedKey key, String advancement);
+
+    /** Paper: loadAdvancement 가 쓴 파일만 지운다(지금 서버의 과제는 그대로, 다음 리로드부터 빠진다). 지웠으면 true. */
+    boolean removeAdvancement(NamespacedKey key);
+
     /** 클라이언트 프로토콜 번호(1.21.1 = 767). Paper API. */
     int getProtocolVersion();
 

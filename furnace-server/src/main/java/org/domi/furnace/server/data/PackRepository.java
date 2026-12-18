@@ -48,6 +48,9 @@ public final class PackRepository {
         this.worldPacks = worldPacks;
     }
 
+    /** 월드 데이터 팩 폴더(바닐라 LevelResource.DATAPACK_DIR, "<월드>/datapacks"). 없으면 null(시험). */
+    public Path worldPacksDir() { return worldPacks; }
+
     /** 플러그인 팩 공급자를 단다(다음 reload 부터 반영). */
     public void pluginPacks(java.util.function.Supplier<List<JarPack>> supplier) { this.pluginPacks = supplier; }
 

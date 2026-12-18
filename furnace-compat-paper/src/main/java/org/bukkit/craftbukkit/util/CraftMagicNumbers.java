@@ -205,6 +205,16 @@ public final class CraftMagicNumbers implements UnsafeValues {
     public int getDataVersion() { return dataVersionOf(f().minecraftVersion()); }
 
     @Override
+    public org.bukkit.advancement.Advancement loadAdvancement(org.bukkit.NamespacedKey key, String advancement) {
+        com.google.common.base.Preconditions.checkArgument(org.bukkit.Bukkit.getAdvancement(key) == null, "Advancement %s already exists", key);
+        if (!f().advancements().load(key.toString(), advancement)) return null;
+        return org.bukkit.Bukkit.getAdvancement(key);
+    }
+
+    @Override
+    public boolean removeAdvancement(org.bukkit.NamespacedKey key) { return f().advancements().deleteFile(key.toString()); }
+
+    @Override
     public int getProtocolVersion() { return f().packets().protocolVersion(); }
 
     @Override
