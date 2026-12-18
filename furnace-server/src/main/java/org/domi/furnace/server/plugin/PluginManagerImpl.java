@@ -479,7 +479,7 @@ public final class PluginManagerImpl implements PluginManager {
         }
     }
 
-    // ------------------------------------------------------------------ 핫 리로드(개발 모드, D4)
+    // ------------------------------------------------------------------ 다시 읽기(플러그인 하나·전체, D4 — 개발 모드는 jar 사본·자동 감시만 더한다)
 
     /** 다시 읽기는 한 번에 하나(전역 스레드 + 종료 경로). */
     private final Object reloadLock = new Object();
@@ -496,7 +496,6 @@ public final class PluginManagerImpl implements PluginManager {
 
     @Override
     public CompletableFuture<List<String>> reload(String name) {
-        if (!settings.devMode()) return PluginManager.super.reload(name);
         if (name == null || name.isBlank()) return CompletableFuture.failedFuture(new IllegalArgumentException("no plugin name given"));
         // 전역 스레드의 다음 차례에 돈다 — 플러그인이 자기 명령 처리기 안에서 자기를 다시 읽게 해도 자기 코드가 스택에 없을 때 바뀐다
         return host.scheduler().global().submit(() -> reloadNow(name));
@@ -540,7 +539,6 @@ public final class PluginManagerImpl implements PluginManager {
      * → 옛 클래스로더는 retireDelayTicks 뒤에 닫는다.
      */
     List<String> reloadNow(String name) {
-        if (!settings.devMode()) throw new IllegalStateException("hot reload only works in development mode (plugins.dev-mode=true)");
         PluginBootstrapper b = boot;
         if (b == null) throw new IllegalStateException("plugins have not been loaded yet");
         synchronized (reloadLock) {
@@ -557,18 +555,8 @@ public final class PluginManagerImpl implements PluginManager {
             List<String> names = new ArrayList<>();
             if (target == null) names.add(fresh.description().name());
             for (Loaded l : group) names.add(l.description().name());
-            // 2. 끄기(역순) + 범위에서 빼기
-            List<Loaded> rev = new ArrayList<>(group);
-            java.util.Collections.reverse(rev);
-            for (Loaded l : rev) {
-                disable(l.plugin());
-                plugins.remove(l);
-                host.profiler().forget(l.plugin());   // 프로파일러 구간이 옛 인스턴스를 쥐고 있지 않게
-                PluginBootstrapper.Prepared prep = b.find(l.description().name());
-                if (prep != null && prep.loader() == l.loader()) b.detach(prep);
-            }
-            // 2b. 끈 플러그인의 남은 비동기 일(Bukkit 비동기 작업 등)이 끝나기를 기다린다 — 서버 종료와 같은 규칙(최대 asyncWaitMillis=Paper reload 의 2.5초, 남으면 Nag)
-            if (!rev.isEmpty()) b.awaitPluginTasks(host, rev.stream().map(Loaded::plugin).toList(), asyncWaitMillis);
+            // 2. 끄기(역순) + 범위에서 빼기 + 남은 비동기 일 기다리기
+            unloadGroup(b, group);
             // 3. 다시 읽기(켠 순서). 대상 jar 가 없어졌으면 대상은 내리기만 한다
             List<String> back = new ArrayList<>();
             for (String n : names) {
@@ -589,6 +577,60 @@ public final class PluginManagerImpl implements PluginManager {
             log.info(Lang.t("hotreload.reloaded", names, back, (System.nanoTime() - t0) / 1_000_000));
             return back;
         }
+    }
+
+    /** 플러그인 전체를 다시 읽는다(전역 스레드의 다음 차례). plugins/ 에 새로 넣은 jar 도 불러오고 없어진 jar 의 플러그인은 내린다. 결과는 켜진 플러그인 이름(켠 순서). */
+    @Override
+    public CompletableFuture<List<String>> reloadAll() {
+        return host.scheduler().global().submit(this::reloadAllNow);
+    }
+
+    /**
+     * 지금 스레드에서 전체를 다시 읽는다(전역 스레드에서 부른다). 서버 시작과 같은 순서: 모두 끄기(역순·자동 정리) → 남은 비동기 일 기다리기
+     * → jar 를 다시 훑어 순서 정하기 → 모두 준비(서로의 클래스를 찾을 수 있게) → onLoad → 월드 전 플러그인(Bukkit STARTUP) 먼저, 나머지 켜기
+     * → 형식 어댑터의 "다 켠 뒤" 몫 → 옛 클래스로더는 retireDelayTicks 뒤에 닫는다.
+     */
+    List<String> reloadAllNow() {
+        PluginBootstrapper b = boot;
+        if (b == null) throw new IllegalStateException("plugins have not been loaded yet");
+        synchronized (reloadLock) {
+            long t0 = System.nanoTime();
+            List<Loaded> old = new ArrayList<>(plugins);
+            unloadGroup(b, old);
+            List<PluginBootstrapper.Prepared> preps = new ArrayList<>();
+            for (PluginBootstrapper.Candidate c : b.scanOrdered()) {
+                PluginBootstrapper.Prepared prep = b.reprepare(c);
+                if (prep != null) preps.add(prep);
+            }
+            List<Loaded> fresh = new ArrayList<>();
+            for (PluginBootstrapper.Prepared prep : preps) {
+                Loaded l = load(prep);
+                if (l != null) fresh.add(l);
+            }
+            for (Loaded l : fresh) if (b.enablesBeforeWorlds(l.description())) enable(l);
+            for (Loaded l : fresh) if (!b.enablesBeforeWorlds(l.description())) enable(l);
+            b.pluginsEnabled(host);
+            List<String> back = new ArrayList<>();
+            for (Loaded l : fresh) if (l.plugin().isEnabled()) back.add(l.description().name());
+            for (Loaded l : old) retireLater(l);
+            log.info(Lang.t("hotreload.reloaded-all", old.size(), back, (System.nanoTime() - t0) / 1_000_000));
+            return back;
+        }
+    }
+
+    /** 켠 순서의 반대로 끄고 등록소·클래스 찾기 범위에서 뺀 뒤, 남은 비동기 일(Bukkit 비동기 작업 등)을 기다린다 — 최대 asyncWaitMillis(Paper reload 의 2.5초, 남으면 Nag). */
+    private void unloadGroup(PluginBootstrapper b, List<Loaded> group) {
+        List<Loaded> rev = new ArrayList<>(group);
+        java.util.Collections.reverse(rev);
+        for (Loaded l : rev) {
+            disable(l.plugin());
+            plugins.remove(l);
+            beforeWorldsTried.remove(l);
+            host.profiler().forget(l.plugin());   // 프로파일러 구간이 옛 인스턴스를 쥐고 있지 않게
+            PluginBootstrapper.Prepared prep = b.find(l.description().name());
+            if (prep != null && prep.loader() == l.loader()) b.detach(prep);
+        }
+        if (!rev.isEmpty()) b.awaitPluginTasks(host, rev.stream().map(Loaded::plugin).toList(), asyncWaitMillis);
     }
 
     /** 대상과, 대상에 (연쇄로) 기대는 불러온 플러그인 — 켠 순서. */

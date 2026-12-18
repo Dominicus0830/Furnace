@@ -47,8 +47,8 @@ public final class FurnaceCommands {
             c.getSource().sendSuccess(() -> Text.text(pluginsLine(list, pm)), false);
             return list.size();
         })
-                // 개발 모드(plugins.dev-mode=true)에서만 보이는 핫 리로드 — 기본 서버의 명령 트리는 그대로다
-                .then(literal("reload").requires(s -> server.plugins().devMode() && s.hasPermission(3))
+                // 플러그인 하나 다시 읽기(권한 3) — /reload plugin <이름> 과 같다
+                .then(literal("reload").requires(s -> s.hasPermission(3))
                         .then(argument("plugin", Arguments.word())
                                 .suggests((c, b) -> SharedSuggestions.suggest(pluginNames(server), b))
                                 .executes(c -> reload(c.getSource(), server, c.getArgument("plugin", String.class))))));
