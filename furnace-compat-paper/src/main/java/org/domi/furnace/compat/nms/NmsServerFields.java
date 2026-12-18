@@ -177,4 +177,21 @@ public final class NmsServerFields {
 
     /** {@code ServerPlayer.chatSession}: Furnace 는 서명된 채팅 세션을 받지 않아 바닐라의 "세션 없음"(null)이다. */
     public static net.minecraft.network.chat.RemoteChatSession playerChatSession(ServerPlayer self) { return null; }
+
+    /** 바닐라 ServerLevel.sleepStatus: 그 차원 서버 잠 상태의 보기({@link NmsSleepStatus}, 레벨마다 하나). */
+    public static net.minecraft.server.players.SleepStatus levelSleepStatus(ServerLevel self) { return self.furnaceSleepStatus(); }
+
+    /**
+     * 바닐라 ChunkMap.playerMap: 그 레벨 접속자의 지금 사본(바닐라 PlayerMap — 관전자는 spectatorsGenerateChunks 가 거짓이면 "무시"로). 서버가 청크·추적을
+     * 스스로 맞추므로 사본에 넣고 빼도 서버는 바뀌지 않는다(바닐라도 이 지도는 ChunkMap 안에서만 바뀐다). 아무 스레드.
+     */
+    public static net.minecraft.server.level.PlayerMap chunkMapPlayerMap(net.minecraft.server.level.ChunkMap self) {
+        var map = new net.minecraft.server.level.PlayerMap();
+        var bukkit = self.level.getWorld();
+        boolean spectatorsLoad = Boolean.TRUE.equals(bukkit.getGameRuleValue(org.bukkit.GameRule.SPECTATORS_GENERATE_CHUNKS));
+        for (ServerPlayer p : self.level.players()) {
+            map.addPlayer(p, !spectatorsLoad && p.getBukkitEntity().getGameMode() == org.bukkit.GameMode.SPECTATOR);
+        }
+        return map;
+    }
 }

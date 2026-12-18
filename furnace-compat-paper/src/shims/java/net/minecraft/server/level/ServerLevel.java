@@ -191,6 +191,18 @@ class ServerLevel {
         };
     }
 
+    private volatile org.domi.furnace.compat.nms.NmsSleepStatus furnaceSleepStatus;
+
+    /** 호환 모듈 전용: 바닐라 sleepStatus 필드가 주는 서버 잠 상태 보기(처음 부를 때 만든다). */
+    public net.minecraft.server.players.SleepStatus furnaceSleepStatus() {
+        var s = furnaceSleepStatus;
+        if (s == null) furnaceSleepStatus = s = new org.domi.furnace.compat.nms.NmsSleepStatus(this);
+        return s;
+    }
+
+    /** 바닐라 updateSleepingPlayerList: 서버 잠 상태를 다시 세어 바뀌었으면 그 차원에 알린다(서버 잠자기와 같은 길). */
+    public void updateSleepingPlayerList() { org.domi.furnace.api.internal.Internals.get().updateSleepingPlayerList(getWorld().furnaceHandle()); }
+
     /** 바닐라 isDebug: 모든 블록 상태 격자 월드인가. */
     public boolean isDebug() { return scratch ? debug : serverLevelData.isDebugWorld(); }
 
