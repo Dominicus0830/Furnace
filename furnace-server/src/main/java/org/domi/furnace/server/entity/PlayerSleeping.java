@@ -207,7 +207,10 @@ public final class PlayerSleeping {
      */
     public static void tick(Player p, ChunkLevel level) {
         if (p.isSleeping()) {
-            p.sleepCounter(Math.min(100, p.sleepCounter() + 1));
+            int next = p.sleepCounter() + 1;
+            // 플러그인 PlayerDeepSleepEvent(Paper Player.tick: 증가 직후 카운터가 정확히 100): 취소하면 카운터를 Integer.MIN_VALUE 로 보낸다
+            if (next == 100 && !level.gameEvents().playerDeepSleep(p)) next = Integer.MIN_VALUE;
+            p.sleepCounter(Math.min(100, next));
             if (isDay(level)) stopSleepInBed(p, level, false, true);
             else if (level.gameTime() % 20 == 0) refreshStandUp(p, level);
         } else if (p.sleepCounter() > 0) {
