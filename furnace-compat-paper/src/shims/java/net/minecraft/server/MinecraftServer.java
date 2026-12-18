@@ -246,10 +246,12 @@ class MinecraftServer {
     }
 
     /**
-     * 바닐라 getProfiler: Paper 기본은 기록기가 꺼져 있어 늘 비활성 프로파일러다. Furnace 의 /perf 는 서버 쪽에서 재므로 플러그인 구간은 넣지 않는다
-     * (Paper 는 /perf 기록 중에만 플러그인이 push 한 구간이 보고서에 들어간다).
+     * 바닐라 getProfiler: /perf 기록 중이 아니면 비활성 프로파일러(Paper 기본), 기록 중이면 플러그인이 push 한 구간을 서버 /perf 보고서
+     * (server/plugin-profiling.txt)에 넣는 프로파일러 — Paper 는 기록 중 ActiveProfiler 를 주어 그 구간이 보고서에 들어간다.
      */
-    public net.minecraft.util.profiling.ProfilerFiller getProfiler() { return net.minecraft.util.profiling.InactiveProfiler.INSTANCE; }
+    public net.minecraft.util.profiling.ProfilerFiller getProfiler() {
+        return isRecordingMetrics() ? org.domi.furnace.compat.nms.NmsPerfProfiler.INSTANCE : net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
+    }
 
     /** 바닐라 isTimeProfilerRunning: /debug start 가 요청됐거나 진행 중인가. */
     public boolean isTimeProfilerRunning() { return org.domi.furnace.api.internal.Internals.get().timeProfilerRunning(); }

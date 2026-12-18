@@ -523,6 +523,27 @@ C	net/minecraft/util/profiling/ProfileCollector	1537	java/lang/Object	net/minecr
 Q	net/minecraft/util/profiling/ProfileCollector
 C	net/minecraft/util/profiling/ProfilerFiller	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/util/profiling/ProfilerFiller
+M	net/minecraft/util/profiling/ProfilerFiller	endTick	()V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	incrementCounter	(Ljava/lang/String;I)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	incrementCounter	(Ljava/util/function/Supplier;I)V	1025	(Ljava/util/function/Supplier<Ljava/lang/String;>;I)V
+M	net/minecraft/util/profiling/ProfilerFiller	markForCharting	(Lnet/minecraft/util/profiling/metrics/MetricCategory;)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	pop	()V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	popPush	(Ljava/lang/String;)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	popPush	(Ljava/util/function/Supplier;)V	1025	(Ljava/util/function/Supplier<Ljava/lang/String;>;)V
+M	net/minecraft/util/profiling/ProfilerFiller	push	(Ljava/lang/String;)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	push	(Ljava/util/function/Supplier;)V	1025	(Ljava/util/function/Supplier<Ljava/lang/String;>;)V
+M	net/minecraft/util/profiling/ProfilerFiller	startTick	()V	1025	-
+C	net/minecraft/util/profiling/metrics/MetricCategory	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/util/profiling/metrics/MetricCategory;>;	-	paper-server-1.21.1
+E	net/minecraft/util/profiling/metrics/MetricCategory	9
+F	net/minecraft/util/profiling/metrics/MetricCategory	CHUNK_RENDERING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	CHUNK_RENDERING_DISPATCHING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	CPU	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	EVENT_LOOPS	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	GPU	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	JVM	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	MAIL_BOXES	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	PATH_FINDING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	TICK_LOOP	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
 C	net/minecraft/util/profiling/metrics/ProfilerMeasured	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/thread/BlockableEventLoop	1057	java/lang/Object	net/minecraft/util/profiling/metrics/ProfilerMeasured,net/minecraft/util/thread/ProcessorHandle,java/util/concurrent/Executor	<R::Ljava/lang/Runnable;>Ljava/lang/Object;Lnet/minecraft/util/profiling/metrics/ProfilerMeasured;Lnet/minecraft/util/thread/ProcessorHandle<TR;>;Ljava/util/concurrent/Executor;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ProcessorHandle	1537	java/lang/Object	java/lang/AutoCloseable	<Msg:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1

@@ -160,6 +160,24 @@ public final class InternalsImpl implements Internals {
     public boolean recordingMetrics() { return host.core().perfRecorder().isRecording(); }
 
     @Override
+    public void perfPush(String name) {
+        var s = host.core().perfRecorder().sections();
+        if (s != null) s.push(name);
+    }
+
+    @Override
+    public void perfPop() {
+        var s = host.core().perfRecorder().sections();
+        if (s != null) s.pop();
+    }
+
+    @Override
+    public void perfCount(String name, int amount) {
+        var s = host.core().perfRecorder().sections();
+        if (s != null) s.count(name, amount);
+    }
+
+    @Override
     public java.util.List<java.util.UUID> trackingPlayers(Entity entity) {
         java.util.List<Player> viewers = java.util.List.of();
         if (entity instanceof PlayerHandle ph) {

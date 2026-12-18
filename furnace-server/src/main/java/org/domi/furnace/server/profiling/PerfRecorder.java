@@ -1,7 +1,8 @@
 // 바닐라 /perf start|stop: 10초(또는 stop 까지) 틱 속도와 JVM 표본을 모아 debug/profiling/<날짜>-<월드>-<버전>.zip 보고서를 만든다.
 // 바닐라는 MetricsRecorder 로 서버 틱 하나마다 표본(틱 소요·CPU·GC)을 모은다. Furnace 는 region 이 따로 틱하므로 틱 수는 전역 박동 기준이고,
 // 차원별 region 틱은 따로 합산한다. 표본은 SAMPLE_MILLIS 마다 타이머 스레드가 읽기 전용 계측만 보고 적는다(틱 경로에 일을 더하지 않는다).
-// 보고서 내용(바닐라와 다름): system.txt(JVM·OS), profiling.txt(요약), metrics/ticking.csv(표본별 틱 수·소요), metrics/jvm.csv(힙·CPU·GC·스레드).
+// 보고서 내용(바닐라와 다름): system.txt(JVM·OS), profiling.txt(요약), metrics/ticking.csv(표본별 틱 수·소요), metrics/jvm.csv(힙·CPU·GC·스레드),
+// server/plugin-profiling.txt(기록 중 플러그인이 프로파일러에 push 한 구간 — 있을 때만).
 package org.domi.furnace.server.profiling;
 
 import org.domi.furnace.api.GameVersion;
@@ -74,6 +75,8 @@ public final class PerfRecorder {
     private final boolean ownsTimer;
 
     private boolean recording;
+    /** 기록 중 플러그인 프로파일러 구간(기록 중이 아니면 null). 아무 스레드가 읽는다. */
+    private volatile PluginSections sections;
     private long startNanos;
     private List<DimTicks> startDims;
     private final List<Row> rows = new ArrayList<>();
@@ -107,6 +110,7 @@ public final class PerfRecorder {
         this.onReport = onReport;
         this.onReportFailed = onReportFailed;
         rows.clear();
+        sections = new PluginSections();
         startNanos = System.nanoTime();
         startDims = source.dimensions();
         rows.add(row());
@@ -114,6 +118,9 @@ public final class PerfRecorder {
         deadline = timer.schedule(this::stop, MAX_NANOS, TimeUnit.NANOSECONDS);
         return true;
     }
+
+    /** 기록 중이면 플러그인 구간 모음, 아니면 null(Paper: 기록 중일 때만 getProfiler 가 활성 프로파일러). */
+    public PluginSections sections() { return sections; }
 
     private synchronized void sample() {
         if (recording) rows.add(row());
@@ -138,6 +145,7 @@ public final class PerfRecorder {
         Consumer<Throwable> failed;
         List<Row> snapshot;
         List<DimTicks> endDims;
+        PluginSections plugin;
         long start, end;
         synchronized (this) {
             if (!recording) return;
@@ -147,6 +155,8 @@ public final class PerfRecorder {
             start = startNanos;
             snapshot = new ArrayList<>(rows);
             endDims = source.dimensions();
+            plugin = sections;
+            sections = null;
             stopped = onStopped;
             report = onReport;
             failed = onReportFailed;
@@ -157,7 +167,7 @@ public final class PerfRecorder {
         Result result = new Result((end - start) / 1.0E9, last.globalTicks() - first.globalTicks());
         if (stopped != null) stopped.accept(result);
         try {
-            Path zip = writeReport(snapshot, result, startDims, endDims);
+            Path zip = writeReport(snapshot, result, startDims, endDims, plugin);
             if (report != null) report.accept(zip);
         } catch (IOException | RuntimeException e) {
             log.error("Failed to save profiling report", e);
@@ -172,7 +182,7 @@ public final class PerfRecorder {
 
     // ------------------------------------------------------------------ 보고서
 
-    Path writeReport(List<Row> rows, Result result, List<DimTicks> startDims, List<DimTicks> endDims) throws IOException {
+    Path writeReport(List<Row> rows, Result result, List<DimTicks> startDims, List<DimTicks> endDims, PluginSections plugin) throws IOException {
         Path dir = baseDir.resolve(RESULTS_DIR);
         Files.createDirectories(dir);
         String base = String.format(Locale.ROOT, "%s-%s-%s", FILE_STAMP.format(LocalDateTime.now()), source.levelName(), GameVersion.MINECRAFT);
@@ -182,6 +192,7 @@ public final class PerfRecorder {
             put(out, "profiling.txt", summary(rows, result, startDims, endDims));
             put(out, "metrics/ticking.csv", tickingCsv(rows));
             put(out, "metrics/jvm.csv", jvmCsv(rows));
+            if (plugin != null && !plugin.isEmpty()) put(out, "server/plugin-profiling.txt", plugin.report());   // 플러그인이 getProfiler 로 잰 구간
         }
         return zip;
     }

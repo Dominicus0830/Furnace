@@ -177,6 +177,18 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 바닐라 {@code MinecraftServer#isRecordingMetrics} — /perf start 기록이 진행 중인가. */
     default boolean recordingMetrics() { return false; }
 
+    /**
+     * <b>호환 어댑터 전용</b>: /perf 기록 중이면 플러그인 프로파일러 구간을 연다(바닐라 {@code ProfilerFiller#push} — Paper 는 기록 중 getProfiler 가
+     * 활성 프로파일러다). 기록 중이 아니면 아무것도 안 한다. 아무 스레드(스레드마다 경로를 따로 쌓는다).
+     */
+    default void perfPush(String name) {}
+
+    /** <b>호환 어댑터 전용</b>: {@link #perfPush} 로 연 구간을 닫는다. */
+    default void perfPop() {}
+
+    /** <b>호환 어댑터 전용</b>: /perf 기록 중이면 지금 구간에 센 값을 더한다(바닐라 {@code ProfilerFiller#incrementCounter}). */
+    default void perfCount(String name, int amount) {}
+
     /** <b>호환 어댑터 전용</b>: server.properties 의 white-list 만 저장한다(바닐라 {@code DedicatedServer#storeUsingWhiteList} — 지금 켜짐 여부는 그대로). */
     default void storeWhiteList(boolean value) { throw new UnsupportedOperationException("storeWhiteList"); }
 

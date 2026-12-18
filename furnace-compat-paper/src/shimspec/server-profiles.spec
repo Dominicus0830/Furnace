@@ -10,3 +10,15 @@ ref net.minecraft.server.players.GameProfileCache
   setExecutor
   clearExecutor
   save
+
+# /perf 기록 중 getProfiler 가 주는 NmsPerfProfiler(ProfilerFiller 구현, level-chunk.spec 의 ref 틀)의 markForCharting 인자 형식
+class net.minecraft.util.profiling.metrics.MetricCategory
+  PATH_FINDING = ("pathfinding")
+  EVENT_LOOPS = ("event-loops")
+  MAIL_BOXES = ("mailboxes")
+  TICK_LOOP = ("ticking")
+  JVM = ("jvm")
+  CHUNK_RENDERING = ("chunk rendering")
+  CHUNK_RENDERING_DISPATCHING = ("chunk rendering dispatching")
+  CPU = ("cpu")
+  GPU = ("gpu")
