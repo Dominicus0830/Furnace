@@ -212,8 +212,7 @@ class PaperLifecycleCommandsTest {
             assertEquals(List.of("sum=5"), lines(server, "lc:cl add 2 3"));
 
             List<String> err = lines(server, "calc add 11 1");
-            assertEquals("Integer must not be more than 10, found 11", err.get(0), "바닐라 번역 오류: " + err);
-            assertEquals("calc add 11 1<--[HERE]", err.get(1), "커서는 읽기 시작 자리(바닐라 문맥 줄)");
+            assertEquals("Integer must not be more than 10, found 11\ncalc add 11 1<--[HERE]", err.get(0), "Paper 처럼 한 문구(바닐라 번역 오류 + 문맥 줄): " + err);
 
             assertEquals(List.of("color=RED"), lines(server, "calc color red"));
             assertEquals("bad color green", lines(server, "calc color green").get(0));
