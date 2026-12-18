@@ -1741,4 +1741,30 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
         if (consumer != null) consumer.accept(data);
         return data;
     }
+
+    // ---- 아이템 기본 속성(Paper 1.21.1 Material → ItemType)
+
+    /** Paper: 대응하는 아이템 종류(Registry.ITEM), 아이템이 아니면 null. */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public org.bukkit.inventory.ItemType asItemType() { return Registry.ITEM.get(getKey()); }
+
+    /** Paper: 기본 속성 수정자(모든 칸). 아이템이 아니면 IllegalArgumentException. */
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers() {
+        final org.bukkit.inventory.ItemType type = this.asItemType();
+        com.google.common.base.Preconditions.checkArgument(type != null, "The Material is not an item!");
+        return type.getDefaultAttributeModifiers();
+    }
+
+    /** Paper: 그 칸의 기본 속성 수정자. 아이템이 아니면 IllegalArgumentException. */
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(org.bukkit.inventory.EquipmentSlot slot) {
+        org.bukkit.inventory.ItemType type = asItemType();
+        com.google.common.base.Preconditions.checkArgument(type != null, "The Material is not an item!");
+        return type.getDefaultAttributeModifiers(slot);
+    }
+
+    /** Paper(옛 이름): {@link #getDefaultAttributeModifiers(org.bukkit.inventory.EquipmentSlot)}. */
+    @Deprecated(forRemoval = true, since = "1.20.5")
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getItemAttributes(org.bukkit.inventory.EquipmentSlot equipmentSlot) {
+        return this.getDefaultAttributeModifiers(equipmentSlot);
+    }
 }

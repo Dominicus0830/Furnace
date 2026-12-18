@@ -192,7 +192,27 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
+    public com.google.gson.JsonObject serializeItemAsJson(org.bukkit.inventory.ItemStack itemStack) {
+        return org.domi.furnace.compat.paper.CompatItemJson.serialize(itemStack);
+    }
+
+    @Override
+    public org.bukkit.inventory.ItemStack deserializeItemFromJson(com.google.gson.JsonObject data) throws IllegalArgumentException {
+        return org.domi.furnace.compat.paper.CompatItemJson.deserialize(data);
+    }
+
+    @Override
     public int getDataVersion() { return dataVersionOf(f().minecraftVersion()); }
+
+    @Override
+    public org.bukkit.advancement.Advancement loadAdvancement(org.bukkit.NamespacedKey key, String advancement) {
+        com.google.common.base.Preconditions.checkArgument(org.bukkit.Bukkit.getAdvancement(key) == null, "Advancement %s already exists", key);
+        if (!f().advancements().load(key.toString(), advancement)) return null;
+        return org.bukkit.Bukkit.getAdvancement(key);
+    }
+
+    @Override
+    public boolean removeAdvancement(org.bukkit.NamespacedKey key) { return f().advancements().deleteFile(key.toString()); }
 
     @Override
     public int getProtocolVersion() { return f().packets().protocolVersion(); }
@@ -234,9 +254,48 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return "minecraft.custom:minecraft." + org.domi.furnace.compat.paper.BukkitStatistics.vanillaCustomStat(statistic);
     }
 
+    /** Paper: 사본에 컴포넌트를 덧붙여 그 메타를 stack 에 쓴다. 문법 오류는 "Exception modifying ItemStack" 오류 로그(메타는 그대로 다시 쓴다). */
+    @Override
+    public org.bukkit.inventory.ItemStack modifyItemStack(org.bukkit.inventory.ItemStack stack, String arguments) {
+        var copy = org.domi.furnace.compat.paper.CompatItems.toFurnace(stack);
+        try {
+            copy = org.domi.furnace.compat.nms.NmsChunks.bridge().applyItemArguments(copy, arguments);
+        } catch (IllegalArgumentException e) {
+            org.slf4j.LoggerFactory.getLogger(CraftMagicNumbers.class).error("Exception modifying ItemStack", new Throwable(e));
+        }
+        stack.setItemMeta(org.domi.furnace.compat.paper.CompatItems.copyOf(copy).getItemMeta());
+        return stack;
+    }
+
+    @Override
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(
+            Material material, org.bukkit.inventory.EquipmentSlot slot) {
+        org.bukkit.inventory.ItemType item = material.asItemType();
+        com.google.common.base.Preconditions.checkArgument(item != null, material + " is not an item and does not have default attributes");
+        return item.getDefaultAttributeModifiers(slot);
+    }
+
     @Override
     public org.bukkit.NamespacedKey getBiomeKey(org.bukkit.RegionAccessor accessor, int x, int y, int z) {
         return org.domi.furnace.compat.paper.CompatBiomes.get(accessor, x, y, z);
+    }
+
+    /** Paper: BuiltInRegistries.ENTITY_TYPE.get(키) — 없는 키는 기본값 minecraft:pig. */
+    private static java.util.Map<String, Double> defaultEntityAttributes(org.bukkit.NamespacedKey key) {
+        var reg = f().gameRegistries();
+        String id = key.toString();
+        if (!reg.builtIn("minecraft:entity_type").contains(id)) id = "minecraft:pig";
+        return reg.defaultEntityAttributes(id);
+    }
+
+    @Override
+    public boolean hasDefaultEntityAttributes(org.bukkit.NamespacedKey bukkitEntityKey) { return defaultEntityAttributes(bukkitEntityKey) != null; }
+
+    @Override
+    public org.bukkit.attribute.Attributable getDefaultEntityAttributes(org.bukkit.NamespacedKey bukkitEntityKey) {
+        var supplier = defaultEntityAttributes(bukkitEntityKey);
+        com.google.common.base.Preconditions.checkArgument(supplier != null, bukkitEntityKey + " doesn't have default attributes");
+        return new io.papermc.paper.attribute.UnmodifiableAttributeMap(supplier);
     }
 
     @Override
@@ -276,6 +335,16 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
+    public java.util.List<net.kyori.adventure.text.Component> computeTooltipLines(org.bukkit.inventory.ItemStack itemStack,
+            io.papermc.paper.inventory.tooltip.TooltipContext tooltipContext, org.bukkit.entity.Player player) {
+        com.google.common.base.Preconditions.checkArgument(tooltipContext != null, "tooltipContext cannot be null");
+        var lines = org.domi.furnace.compat.nms.NmsChunks.bridge().tooltipLines(itemStack == null ? null : itemStack.asFurnace(),
+                tooltipContext.isAdvanced(), tooltipContext.isCreative(),
+                player == null ? null : ((org.bukkit.craftbukkit.entity.CraftPlayer) player).furnaceHandle());
+        return lines.stream().map(org.domi.furnace.compat.paper.AdventureBridge::component).toList();
+    }
+
+    @Override
     public net.kyori.adventure.text.serializer.gson.GsonComponentSerializer gsonComponentSerializer() {
         return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson();
     }
@@ -296,11 +365,61 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
+    public net.kyori.adventure.text.Component resolveWithContext(net.kyori.adventure.text.Component component, org.bukkit.command.CommandSender context,
+                                                                 org.bukkit.entity.Entity scoreboardSubject, boolean bypassPermissions) throws java.io.IOException {
+        return io.papermc.paper.adventure.PaperAdventure.resolveWithContext(component, context, scoreboardSubject, bypassPermissions);
+    }
+
+    @Override
     public net.kyori.adventure.text.flattener.ComponentFlattener componentFlattener() { return io.papermc.paper.adventure.PaperAdventure.FLATTENER; }
 
     @Override
     @SuppressWarnings("deprecation")
     public net.kyori.adventure.text.serializer.plain.PlainComponentSerializer plainComponentSerializer() { return io.papermc.paper.adventure.PaperAdventure.PLAIN; }
+
+    /** Paper: Material.getCreativeCategory → ItemType.getCreativeCategory 는 늘 BUILDING_BLOCKS(아이템이 아니면 null). */
+    @Override
+    public org.bukkit.inventory.CreativeCategory getCreativeCategory(Material material) {
+        return material.isItem() ? org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS : null;
+    }
+
+    /** Paper: SpawnEggItem.byId(종류) 가 없으면 null, 있으면 getColor(layer) 의 RGB. */
+    @Override
+    public org.bukkit.Color getSpawnEggLayerColor(org.bukkit.entity.EntityType entityType, int layer) {
+        int rgb = f().gameRegistries().spawnEggColor(entityType.getKey().toString(), layer);
+        return rgb < 0 ? null : org.bukkit.Color.fromRGB(rgb);
+    }
+
+    /** Paper: 레지스트리 물약을 찾아(없으면 NoSuchElementException) 그 효과·강화·연장 값을 돌려준다. */
+    @Override
+    public org.bukkit.potion.PotionType.InternalPotionData getInternalPotionData(org.bukkit.NamespacedKey key) {
+        var type = org.bukkit.potion.PotionType.byKey(key);
+        if (type == null) throw new java.util.NoSuchElementException("No value present");
+        return new org.bukkit.potion.PotionType.InternalPotionData() {
+            @Override public org.bukkit.potion.PotionEffectType getEffectType() { return type.getEffectType(); }
+            @Override public java.util.List<org.bukkit.potion.PotionEffect> getPotionEffects() { return type.getPotionEffects(); }
+            @Override public boolean isInstant() { return type.isInstant(); }
+            @Override public boolean isUpgradeable() { return type.isUpgradeable(); }
+            @Override public boolean isExtendable() { return type.isExtendable(); }
+            @Override public int getMaxLevel() { return type.getMaxLevel(); }
+        };
+    }
+
+    /** Paper: 엔티티 종류·유체 태그만. 태그가 없으면 null, 있으면 지금 내용을 읽는 이름 붙은 태그(데이터 팩 리로드 뒤 새 내용). */
+    @Override
+    public <A extends org.bukkit.Keyed, M> io.papermc.paper.registry.tag.Tag<A> getTag(io.papermc.paper.registry.tag.TagKey<A> tagKey) {
+        var registryKey = tagKey.registryKey();
+        if (registryKey != io.papermc.paper.registry.RegistryKey.ENTITY_TYPE && registryKey != io.papermc.paper.registry.RegistryKey.FLUID) {
+            throw new UnsupportedOperationException(registryKey + " doesn't have tags");
+        }
+        String registry = registryKey.key().asString();
+        String tag = tagKey.key().asString();
+        var values = org.domi.furnace.compat.paper.CompatTags.registries().tag(registry, tag);
+        if (values.isEmpty()) return null;
+        return new io.papermc.paper.registry.set.NamedRegistryKeySetImpl<>(tagKey, () ->
+                org.domi.furnace.compat.paper.CompatTags.registries().tag(registry, tag).orElse(java.util.List.of()).stream()
+                        .map(id -> io.papermc.paper.registry.TypedKey.create(registryKey, net.kyori.adventure.key.Key.key(id))).toList());
+    }
 
     @Override
     public String getTimingsServerName() { return "Unknown Server"; }

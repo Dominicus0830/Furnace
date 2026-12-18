@@ -46,6 +46,26 @@ public final class NmsStackComponents implements DataComponentMap {
         return java.util.Collections.unmodifiableSet(out);
     }
 
+    /** 바닐라 SimpleDataComponentMap·PatchedDataComponentMap 처럼 값으로 같다(같은 종류들에 같은 값). 스택이 달라도 내용이 같으면 같다 — ItemStackLinkedSet 이 해시 키로 쓴다. */
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) return true;
+        if (!(other instanceof NmsStackComponents that)) return false;
+        Set<DataComponentType<?>> keys = keySet();
+        if (!keys.equals(that.keySet())) return false;
+        for (DataComponentType<?> t : keys) {
+            if (!java.util.Objects.equals(get(t), that.get(t))) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public int hashCode() {
+        int h = 0;
+        for (DataComponentType<?> t : keySet()) h += t.hashCode() ^ java.util.Objects.hashCode(get(t));
+        return h;
+    }
+
     @Override
     public String toString() { return keySet().toString(); }
 }

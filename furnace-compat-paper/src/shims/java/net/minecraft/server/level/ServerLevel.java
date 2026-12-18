@@ -203,6 +203,23 @@ class ServerLevel {
     /** 바닐라 updateSleepingPlayerList: 서버 잠 상태를 다시 세어 바뀌었으면 그 차원에 알린다(서버 잠자기와 같은 길). */
     public void updateSleepingPlayerList() { org.domi.furnace.api.internal.Internals.get().updateSleepingPlayerList(getWorld().furnaceHandle()); }
 
+    private volatile net.minecraft.world.ticks.LevelTicks<net.minecraft.world.level.block.Block> blockTicks;
+    private volatile net.minecraft.world.ticks.LevelTicks<net.minecraft.world.level.material.Fluid> fluidTicks;
+
+    /** 바닐라 getBlockTicks: 서버 블록 예약 틱에 건 보기({@link org.domi.furnace.compat.nms.NmsLevelTicks}, 처음 부를 때 만든다). */
+    public net.minecraft.world.ticks.LevelTicks<net.minecraft.world.level.block.Block> getBlockTicks() {
+        var t = blockTicks;
+        if (t == null) blockTicks = t = new org.domi.furnace.compat.nms.NmsLevelTicks<>(this, false);
+        return t;
+    }
+
+    /** 바닐라 getFluidTicks: 서버 유체 예약 틱에 건 보기. */
+    public net.minecraft.world.ticks.LevelTicks<net.minecraft.world.level.material.Fluid> getFluidTicks() {
+        var t = fluidTicks;
+        if (t == null) fluidTicks = t = new org.domi.furnace.compat.nms.NmsLevelTicks<>(this, true);
+        return t;
+    }
+
     /** 바닐라 isDebug: 모든 블록 상태 격자 월드인가. */
     public boolean isDebug() { return scratch ? debug : serverLevelData.isDebugWorld(); }
 

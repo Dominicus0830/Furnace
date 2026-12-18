@@ -23,6 +23,30 @@ public class TropicalFish extends AbstractSchoolingFish {
         {CLAYFISH, WHITE, ORANGE}, {DASHER, CYAN, PINK}, {BRINELY, LIME, LIGHT_BLUE}, {BETTY, RED, WHITE}, {SNOOPER, GRAY, RED}, {BLOCKFISH, RED, WHITE},
         {FLOPPER, WHITE, YELLOW}, {KOB, RED, WHITE}, {SUNSTREAK, GRAY, WHITE}, {DASHER, CYAN, YELLOW}, {FLOPPER, YELLOW, YELLOW}};
 
+    private static final String[] PATTERN_NAMES = {"kob", "sunstreak", "snooper", "dasher", "brinely", "spotty", "flopper", "stripey", "glitter",
+            "blockfish", "betty", "clayfish"};
+
+    /** 바닐라 TropicalFish.Variant(packed): {무늬 번호, 몸 색, 무늬 색} — 모르는 무늬는 kob(Pattern.byId), 범위 밖 색은 흰색(DyeColor.byId). */
+    public static int[] variantOf(int packed) {
+        int pattern = packed & 65535;
+        boolean known = false;
+        for (int p : PATTERNS) if (p == pattern) known = true;
+        int base = packed >> 16 & 0xFF, patternColor = packed >> 24 & 0xFF;
+        return new int[] {known ? pattern : KOB, base < 16 ? base : 0, patternColor < 16 ? patternColor : 0};
+    }
+
+    /** COMMON_VARIANTS.indexOf(variant) — 미리 정해진 22가지 중 몇 번째(없으면 -1). */
+    public static int commonVariantIndex(int[] variant) {
+        for (int i = 0; i < COMMON_VARIANTS.length; i++) if (java.util.Arrays.equals(COMMON_VARIANTS[i], variant)) return i;
+        return -1;
+    }
+
+    /** 무늬 번호의 이름(Pattern.getSerializedName). */
+    public static String patternName(int pattern) {
+        for (int i = 0; i < PATTERNS.length; i++) if (PATTERNS[i] == pattern) return PATTERN_NAMES[i];
+        return PATTERN_NAMES[0];
+    }
+
     private boolean isSchool = true;
 
     public TropicalFish(ChunkLevel level, int id) { super(EntityType.TROPICAL_FISH, level, id); }

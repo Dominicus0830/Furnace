@@ -81,6 +81,9 @@ public final class NmsPoiTypes {
         return t < 0 ? null : built().byIndex.get(t);
     }
 
+    /** 번호의 종류 손잡이(서버 {@code PoiTypes} 등록 순서). */
+    public static Holder<PoiType> holder(int index) { return built().byIndex.get(index); }
+
     /** 레지스트리의 종류 손잡이(또는 그 값을 든 손잡이)의 번호. 레지스트리에 없는 종류면 UnsupportedNmsCall. */
     public static int indexOf(Holder<PoiType> type, String what) {
         var list = built().byIndex;
