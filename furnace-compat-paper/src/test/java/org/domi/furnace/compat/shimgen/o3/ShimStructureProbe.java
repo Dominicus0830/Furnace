@@ -71,11 +71,13 @@ public final class ShimStructureProbe {
     public static List<String> run() {
         List<String> out = new ArrayList<>();
         FurnaceTestServer server = null;
+        CraftWorld created = null;
         try {
             server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).multiWorld(true).start();
             Bukkit.setServer(CraftServer.INSTANCE);
             // 운영 서버와 같은 길로 만든 월드(구조물 생성 켜짐) — BukkitWorldStructuresTest 와 같은 준비
             CraftWorld w = (CraftWorld) Bukkit.createWorld(new org.bukkit.WorldCreator("structs").seed(SEED));
+            created = w;
             ServerLevel level = w.getHandle();
             var found = w.locateNearestStructure(new Location(w, 0, 64, 0), org.bukkit.generator.structure.Structure.BURIED_TREASURE, 100, false);
             if (found == null) { out.add("no buried treasure found"); return out; }
@@ -148,6 +150,14 @@ public final class ShimStructureProbe {
             t.printStackTrace(new java.io.PrintWriter(sw));
             out.add("threw: " + sw);
         } finally {
+            // 추가 월드를 먼저 내린다(청크·구조물을 들고 있는 채로 남으면 한 JVM 에서 다음 시험까지 힙을 차지한다)
+            if (server != null && created != null) {
+                try {
+                    if (!server.api().unloadWorld(created.furnaceHandle(), false).get(60, java.util.concurrent.TimeUnit.SECONDS)) out.add("structs world did not unload");
+                } catch (Throwable t) {
+                    out.add("unload threw: " + t);
+                }
+            }
             if (server != null) server.close();
         }
         return out;

@@ -627,7 +627,10 @@ tasks.register<Test>("fullShellsTest") {
     classpath = test.runtimeClasspath
     useJUnitPlatform { includeTags("full-shells") }
     enableAssertions = true
-    maxHeapSize = "2g"
+    // 시험마다 전체 껍데기 로더·시험 서버를 새로 올리는데 닫은 로더가 다 풀리지 않는다(서버 정적 스레드 풀 등 여러 뿌리) — 한 JVM 에
+    // 쌓이면 힙이 차서 42번째 시험에서 러너 JVM 이 OutOfMemoryError 로 내려갔다. 클래스 8개마다 새 JVM 으로 나눠 쌓임을 끊고 힙도 넉넉히
+    maxHeapSize = "4g"
+    forkEvery = 8
     dependsOn(fullShellsJar, fullShellsServerRes)
     inputs.files(fullShellsJar)
     inputs.files(fullShellsServerRes)

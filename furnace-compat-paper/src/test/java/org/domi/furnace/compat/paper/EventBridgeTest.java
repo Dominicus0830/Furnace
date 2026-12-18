@@ -138,6 +138,9 @@ class EventBridgeTest {
                     "play.example.org", 25565, 767, Text.text("motd"), 1, 20, false, "1.21.1", 767, java.util.List.of()));
             fire.put(com.destroystokyo.paper.event.player.PlayerHandshakeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerHandshakeEvent(p.connection(), "play.example.org", "127.0.0.1"));
             fire.put(org.spigotmc.event.player.PlayerSpawnLocationEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSpawnLocationEvent(p, at, false));
+            fire.put(com.destroystokyo.paper.event.server.ServerTickStartEvent.class, () -> new org.domi.furnace.api.event.server.ServerTickStartEvent(7));
+            fire.put(com.destroystokyo.paper.event.server.ServerTickEndEvent.class, () -> new org.domi.furnace.api.event.server.ServerTickEndEvent(7, 12.5, 37_000_000L));
+            fire.put(org.bukkit.event.command.UnknownCommandEvent.class, () -> new org.domi.furnace.api.event.server.UnknownCommandEvent(server.api().console(), "nope", Text.text("Unknown")));
             fire.put(org.bukkit.event.server.ServerLoadEvent.class, org.domi.furnace.api.event.server.ServerLoadEvent::new);
             fire.put(io.papermc.paper.event.server.ServerResourcesReloadedEvent.class, () -> new org.domi.furnace.api.event.server.DataPacksReloadedEvent(
                     org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.PLUGIN));
@@ -481,6 +484,8 @@ class EventBridgeTest {
                     new org.bukkit.Location(((org.spigotmc.event.player.PlayerSpawnLocationEvent) e).getSpawnLocation().getWorld(), 5, 70, 6)));
             var spawn = bus.call(new org.domi.furnace.api.event.player.PlayerSpawnLocationEvent(p, at, false));
             assertEquals(5.0, spawn.spawnLocation().x());
+            RecorderPlugin.ACTIONS.put("UnknownCommandEvent", e -> ((org.bukkit.event.command.UnknownCommandEvent) e).message(null));
+            assertEquals(null, bus.call(new org.domi.furnace.api.event.server.UnknownCommandEvent(server.api().console(), "nope", Text.text("Unknown"))).message());
             RecorderPlugin.ACTIONS.put("ServerCommandEvent", e -> ((org.bukkit.event.server.ServerCommandEvent) e).setCommand("seed"));
             assertEquals("seed", bus.call(new org.domi.furnace.api.event.server.ServerCommandEvent(server.api().console(), "list")).command());
 
