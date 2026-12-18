@@ -27,6 +27,18 @@ class Entity {
     /** Paper 필드 {@code Entity.forceDrops} 의 저장 칸 — 서버에 같은 개념이 없는 Paper 쪽 상태라 엔티티마다 제 값을 쥔다(필드 리다이렉트로만 읽고 쓴다). */
     private volatile boolean furnaceForceDrops;
 
+    /** {@code projectileSource} 를 아직 쓴 적 없음을 뜻하는 표지(null 도 쓸 수 있는 값이라 따로 둔다). */
+    public static final Object FURNACE_UNSET = new Object();
+
+    /** Paper 필드 {@code Entity.projectileSource} 의 저장 칸(명시한 값, 쓴 적 없으면 {@link #FURNACE_UNSET}) — Paper 쪽 상태. */
+    private volatile Object furnaceProjectileSource = FURNACE_UNSET;
+
+    /** 호환 모듈 전용({@code projectileSource} 필드 읽기): 명시한 값 또는 {@link #FURNACE_UNSET}. */
+    public Object furnaceProjectileSourceRaw() { return furnaceProjectileSource; }
+
+    /** 호환 모듈 전용({@code projectileSource} 필드 쓰기). */
+    public void furnaceSetProjectileSourceRaw(Object value) { furnaceProjectileSource = value; }
+
     /** 호환 모듈 전용({@code forceDrops} 필드 읽기). */
     public boolean furnaceForceDropsField() { return furnaceForceDrops; }
 

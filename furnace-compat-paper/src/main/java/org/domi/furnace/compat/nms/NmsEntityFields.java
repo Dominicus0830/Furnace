@@ -309,6 +309,23 @@ public final class NmsEntityFields {
     }
 
     /**
+     * Paper {@code Entity.projectileSource}: 이 엔티티를 쏜 쪽의 Bukkit 보기. 쓴 값이 있으면 그것이고(null 도 쓴 값 — Paper 처럼), 쓴 적이 없으면 투사체의 서버 주인에서
+     * 얻는다(Paper 의 {@code Projectile.setOwner}·{@code refreshProjectileSource} 가 하는 일: 주인의 Bukkit 엔티티가 ProjectileSource 면 그것, 아니면 null).
+     */
+    public static org.bukkit.projectiles.ProjectileSource projectileSource(net.minecraft.world.entity.Entity self) {
+        Object v = self.furnaceProjectileSourceRaw();
+        if (v != net.minecraft.world.entity.Entity.FURNACE_UNSET) return (org.bukkit.projectiles.ProjectileSource) v;
+        if (self instanceof net.minecraft.world.entity.projectile.Projectile p) {
+            net.minecraft.world.entity.Entity owner = cachedOwner(p);
+            if (owner != null && owner.getBukkitEntity() instanceof org.bukkit.projectiles.ProjectileSource ps) return ps;
+        }
+        return null;
+    }
+
+    /** {@code projectileSource} 쓰기: Paper 쪽 상태라 쓴 값을 그대로 기억한다(서버 주인은 바뀌지 않는다 — 주인은 setOwner 가 정한다). */
+    public static void projectileSource(net.minecraft.world.entity.Entity self, org.bukkit.projectiles.ProjectileSource value) { self.furnaceSetProjectileSourceRaw(value); }
+
+    /**
      * Paper {@code Entity.forceDrops}: 살아 있는 엔티티가 spawnAtLocation 을 부를 때 전리품을 {@code LivingEntity.drops} 에 모으지 않고 곧장 떨어뜨리게 하는 Paper 쪽 상태(서버에 같은 개념 없음).
      * 엔티티마다 제 값이고, 이 값을 읽는 것은 Paper 의 spawnAtLocation 몸통(껍데기)이다.
      */

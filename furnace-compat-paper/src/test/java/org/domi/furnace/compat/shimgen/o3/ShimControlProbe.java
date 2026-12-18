@@ -193,6 +193,13 @@ public final class ShimControlProbe {
                 check(out, "forceDrops set", true, FieldRedirects.get$Entity$forceDrops(chicken));
                 check(out, "forceDrops per entity", false, FieldRedirects.get$Entity$forceDrops(parrot));
                 FieldRedirects.set$Entity$forceDrops(chicken, false);
+                // Entity.projectileSource: 쓴 값(null 도)을 그대로 기억한다, 쓴 적 없으면 투사체의 서버 주인에서 얻는다(몹이라 null)
+                check(out, "projectileSource unset", null, FieldRedirects.get$Entity$projectileSource(chicken));
+                var fakeSource = (org.bukkit.projectiles.ProjectileSource) java.lang.reflect.Proxy.newProxyInstance(org.bukkit.projectiles.ProjectileSource.class.getClassLoader(), new Class<?>[] {org.bukkit.projectiles.ProjectileSource.class}, (pr, m, a) -> null);
+                FieldRedirects.set$Entity$projectileSource(chicken, fakeSource);
+                check(out, "projectileSource written", true, FieldRedirects.get$Entity$projectileSource(chicken) == fakeSource);
+                check(out, "projectileSource per entity", null, FieldRedirects.get$Entity$projectileSource(parrot));
+                FieldRedirects.set$Entity$projectileSource(chicken, null);
                 check(out, "collisionLoadChunks", false, FieldRedirects.get$Entity$collisionLoadChunks(chicken));
                 FieldRedirects.set$Entity$collisionLoadChunks(chicken, false);
                 try {
