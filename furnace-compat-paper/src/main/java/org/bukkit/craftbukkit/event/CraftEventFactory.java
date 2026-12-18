@@ -1147,6 +1147,7 @@ public class CraftEventFactory {
         return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getPotion());
     }
 
+    public static boolean handleBellRingEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos position,
             net.minecraft.core.Direction direction, net.minecraft.world.entity.Entity entity) {
         Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, position);
         org.bukkit.block.BlockFace direction2 = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction);
