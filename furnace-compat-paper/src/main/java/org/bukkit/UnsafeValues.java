@@ -139,6 +139,9 @@ public interface UnsafeValues {
     /** Paper: 그 엔티티 종류의 스폰 알 색(layer 0 배경, 그 밖 점). 스폰 알이 없는 종류면 null. */
     @org.jetbrains.annotations.Nullable org.bukkit.Color getSpawnEggLayerColor(org.bukkit.entity.EntityType entityType, int layer);
 
+    /** Paper: 물약 종류의 내부 값(레지스트리에 없는 키면 NoSuchElementException). */
+    org.bukkit.potion.PotionType.InternalPotionData getInternalPotionData(NamespacedKey key);
+
     /** Paper: 버전 확인기(기본은 아무 일도 못 하는 더미). */
     default com.destroystokyo.paper.util.VersionFetcher getVersionFetcher() {
         return new com.destroystokyo.paper.util.VersionFetcher.DummyVersionFetcher();

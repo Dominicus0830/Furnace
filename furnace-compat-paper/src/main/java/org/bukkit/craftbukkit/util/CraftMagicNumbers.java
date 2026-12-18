@@ -315,6 +315,21 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return rgb < 0 ? null : org.bukkit.Color.fromRGB(rgb);
     }
 
+    /** Paper: 레지스트리 물약을 찾아(없으면 NoSuchElementException) 그 효과·강화·연장 값을 돌려준다. */
+    @Override
+    public org.bukkit.potion.PotionType.InternalPotionData getInternalPotionData(org.bukkit.NamespacedKey key) {
+        var type = org.bukkit.potion.PotionType.byKey(key);
+        if (type == null) throw new java.util.NoSuchElementException("No value present");
+        return new org.bukkit.potion.PotionType.InternalPotionData() {
+            @Override public org.bukkit.potion.PotionEffectType getEffectType() { return type.getEffectType(); }
+            @Override public java.util.List<org.bukkit.potion.PotionEffect> getPotionEffects() { return type.getPotionEffects(); }
+            @Override public boolean isInstant() { return type.isInstant(); }
+            @Override public boolean isUpgradeable() { return type.isUpgradeable(); }
+            @Override public boolean isExtendable() { return type.isExtendable(); }
+            @Override public int getMaxLevel() { return type.getMaxLevel(); }
+        };
+    }
+
     /** Paper: 엔티티 종류·유체 태그만. 태그가 없으면 null, 있으면 지금 내용을 읽는 이름 붙은 태그(데이터 팩 리로드 뒤 새 내용). */
     @Override
     public <A extends org.bukkit.Keyed, M> io.papermc.paper.registry.tag.Tag<A> getTag(io.papermc.paper.registry.tag.TagKey<A> tagKey) {

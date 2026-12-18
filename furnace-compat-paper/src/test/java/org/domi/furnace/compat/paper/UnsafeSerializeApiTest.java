@@ -124,4 +124,13 @@ class UnsafeSerializeApiTest {
         assertEquals(org.bukkit.Color.fromRGB(44543), unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ALLAY, 1));
         assertEquals(null, unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ARROW, 0));
     }
+
+    @Test
+    void internalPotionDataMirrorsThePotionType() {
+        var data = Bukkit.getUnsafe().getInternalPotionData(org.bukkit.NamespacedKey.minecraft("strong_swiftness"));
+        assertEquals(org.bukkit.potion.PotionEffectType.SPEED, data.getEffectType());
+        assertEquals(1, data.getPotionEffects().size());
+        assertEquals(1, data.getPotionEffects().get(0).getAmplifier());
+        assertThrows(java.util.NoSuchElementException.class, () -> Bukkit.getUnsafe().getInternalPotionData(org.bukkit.NamespacedKey.minecraft("nope")));
+    }
 }
