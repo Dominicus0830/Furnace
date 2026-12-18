@@ -215,6 +215,7 @@ class PacketApiTest {
                 new ClientboundResourcePackPopPacket(Optional.empty()), new ClientboundSelectAdvancementsTabPacket(Optional.of("minecraft:story/root")),
                 new ClientboundTransferPacket("play.example.com", 25566), new ClientboundStartConfigurationPacket(), new ClientboundCookieRequestPacket("a:b"),
                 new ClientboundStoreCookiePacket("a:b", new byte[]{1, 2}), new ClientboundTagQueryPacket(5, Optional.empty()),
+                new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket(3, 1, 2, List.of(new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket.Suggestion("a", Optional.of(Text.text("t"))))),
                 new ClientboundBlockEntityDataPacket(new org.domi.furnace.api.world.BlockPos(1, 2, 3), "minecraft:sign", new org.domi.furnace.api.nbt.NbtCompound()),
                 ClientboundPlayerLookAtPacket.atPoint(ClientboundPlayerLookAtPacket.Anchor.EYES, 1, 2, 3),
                 new ClientboundServerDataPacket(Text.text("m"), null),

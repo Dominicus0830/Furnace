@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.domi.furnace.api.packet.GenericPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket;
 import org.domi.furnace.api.packet.PacketStruct;
 import org.domi.furnace.api.packet.PacketTypes;
 import org.domi.furnace.compat.paper.fixtures.Jars;
@@ -66,13 +67,10 @@ class TabCompleteAndCommandSendTest {
         }
     }
 
-    private static boolean idIs(GenericPacket p, int id) { return ((Integer) p.get("id")) == id; }
+    private static boolean idIs(ClientboundCommandSuggestionsPacket p, int id) { return p.id() == id; }
 
-    @SuppressWarnings("unchecked")
-    private static List<String> texts(GenericPacket p) {
-        List<String> out = new ArrayList<>();
-        for (Object o : (List<Object>) p.get("suggestions")) out.add((String) ((PacketStruct) o).get("text"));
-        return out;
+    private static List<String> texts(ClientboundCommandSuggestionsPacket p) {
+        return p.suggestions().stream().map(ClientboundCommandSuggestionsPacket.Suggestion::text).toList();
     }
 
     @SuppressWarnings("unchecked")
@@ -99,9 +97,9 @@ class TabCompleteAndCommandSendTest {
                 t.setCompletions(List.of("Beta", "alpha", "12", "-3", "+4", "007"));
             });
             suggest(tp, 7, "/foo ");
-            GenericPacket r = tp.awaitPacket(PacketTypes.Clientbound.COMMAND_SUGGESTIONS, p -> idIs(p, 7));
+            ClientboundCommandSuggestionsPacket r = tp.awaitPacket(PacketTypes.Clientbound.COMMAND_SUGGESTIONS, p -> idIs(p, 7));
             // 바꿀 자리는 마지막 공백 뒤, 정렬은 대소문자 무시(Brigadier Suggestions.create), 정수 꼴은 정수 후보(앞의 '+' 는 문자열)
-            assertEquals(5, r.get("start"));
+            assertEquals(5, r.start());
             assertEquals(6, texts(r).size());
             assertTrue(texts(r).containsAll(List.of("alpha", "Beta", "+4", "12", "-3", "7")), texts(r).toString());
             assertFalse(texts(r).contains("007"), "정수 꼴 후보는 정수로 낸다(Guava Ints.tryParse)");
@@ -124,7 +122,7 @@ class TabCompleteAndCommandSendTest {
                 assertEquals(null, t.completions().get(2).tooltip());
             });
             suggest(tp, 9, "/foo ");
-            GenericPacket r = tp.awaitPacket(PacketTypes.Clientbound.COMMAND_SUGGESTIONS, p -> idIs(p, 9));
+            ClientboundCommandSuggestionsPacket r = tp.awaitPacket(PacketTypes.Clientbound.COMMAND_SUGGESTIONS, p -> idIs(p, 9));
             assertEquals(List.of("alpha", "beta", "gamma"), texts(r));
             @SuppressWarnings("unchecked")
             var first = ((List<PacketStruct>) (List<?>) r.get("suggestions")).get(0);
@@ -139,7 +137,7 @@ class TabCompleteAndCommandSendTest {
             server.tick(2);
             // 처리기가 아무것도 안 하면 서버가 평소처럼 후보를 만든다
             suggest(tp, 1, "/lis");
-            GenericPacket r = tp.awaitPacket(PacketTypes.Clientbound.COMMAND_SUGGESTIONS, p -> idIs(p, 1));
+            ClientboundCommandSuggestionsPacket r = tp.awaitPacket(PacketTypes.Clientbound.COMMAND_SUGGESTIONS, p -> idIs(p, 1));
             assertTrue(texts(r).contains("list"), texts(r).toString());
             // 취소 — 응답이 없다(뒤의 요청이 답을 받은 뒤에도)
             // 이벤트는 자동완성 전용 스레드(4개)에서 돌아 sendPacket 의 장벽이 덮지 못한다 — 처리기를 바꾸기 전에 앞 요청의 처리기가 끝났는지 기다린다.
