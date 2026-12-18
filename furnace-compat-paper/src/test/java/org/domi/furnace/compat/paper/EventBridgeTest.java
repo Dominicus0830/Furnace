@@ -93,6 +93,8 @@ class EventBridgeTest {
             var xpOrb = server.await(server.overworld().spawnEntity("minecraft:experience_orb", p.location()));
             var itemEntity = server.await(server.overworld().spawnEntity("minecraft:item", p.location()));
             var sheep = server.await(server.overworld().spawnEntity("minecraft:sheep", p.location()));
+            var witch = server.await(server.overworld().spawnEntity("minecraft:witch", p.location()));
+            var turtle = server.await(server.overworld().spawnEntity("minecraft:turtle", p.location()));
             // 크리퍼 이벤트는 크리퍼 핸들이 필요하다(이 시험은 틱을 돌리지 않아 다가와 터지지 않는다)
             var creeper = server.await(server.overworld().spawnEntity("minecraft:creeper", to));
             var lootCart = server.await(server.overworld().spawnEntity("minecraft:chest_minecart", to));   // 다시 채우기 이벤트의 용기
@@ -228,6 +230,10 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.inventory.FurnaceStartSmeltEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_smoking", 100));
             fire.put(org.bukkit.event.entity.SheepDyeWoolEvent.class, () -> new org.domi.furnace.api.event.entity.SheepDyeWoolEvent(sheep, p, 1));
+            fire.put(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class, () -> new org.domi.furnace.api.event.entity.WitchConsumePotionEvent(witch,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:potion")));
+            fire.put(com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleStartDiggingEvent(turtle, p.location()));
+            fire.put(com.destroystokyo.paper.event.entity.TurtleLayEggEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleLayEggEvent(turtle, p.location(), 2));
             fire.put(io.papermc.paper.event.player.PlayerDeepSleepEvent.class, () -> new org.domi.furnace.api.event.player.PlayerDeepSleepEvent(p));
             fire.put(io.papermc.paper.event.block.CompostItemEvent.class, () -> new org.domi.furnace.api.event.block.CompostItemEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:wheat"), true));

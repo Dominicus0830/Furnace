@@ -185,6 +185,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
+    private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
     private final EventBusImpl.Flag wBeaconEffect;
     private final EventBusImpl.Flag wFurnaceStartSmelt;
@@ -301,6 +302,9 @@ public final class PluginGameEvents implements GameEvents {
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
+        wWitchConsumePotion = b.flag(org.domi.furnace.api.event.entity.WitchConsumePotionEvent.class);
+        wTurtleStartDigging = b.flag(org.domi.furnace.api.event.entity.TurtleStartDiggingEvent.class);
+        wTurtleLayEgg = b.flag(org.domi.furnace.api.event.entity.TurtleLayEggEvent.class);
         wBeaconDeactivated = b.flag(BeaconDeactivatedEvent.class);
         wBeaconEffect = b.flag(BeaconEffectEvent.class);
         wFurnaceStartSmelt = b.flag(FurnaceStartSmeltEvent.class);
@@ -1268,6 +1272,28 @@ public final class PluginGameEvents implements GameEvents {
     public boolean playerDeepSleep(Player p) {
         if (!wPlayerDeepSleep.on()) return true;
         return !bus().call(new PlayerDeepSleepEvent(host.player(p))).isCancelled();
+    }
+
+    @Override
+    public ItemStack witchConsumePotion(org.domi.furnace.server.entity.Witch witch, ItemStack potion) {
+        if (!wWitchConsumePotion.on()) return potion;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.WitchConsumePotionEvent(EntityHandle.of(host, witch), ApiConvert.item(potion, items())));
+        return ev.isCancelled() ? null : ApiConvert.item(ev.potion(), items());
+    }
+
+    @Override
+    public boolean turtleStartDigging(org.domi.furnace.server.entity.Turtle turtle, org.domi.furnace.server.block.Pos pos) {
+        if (!wTurtleStartDigging.on()) return true;
+        var loc = new Location(turtle.level().dimension(), pos.x(), pos.y(), pos.z());
+        return !bus().call(new org.domi.furnace.api.event.entity.TurtleStartDiggingEvent(EntityHandle.of(host, turtle), loc)).isCancelled();
+    }
+
+    @Override
+    public int turtleLayEgg(org.domi.furnace.server.entity.Turtle turtle, org.domi.furnace.server.block.Pos pos, int eggs) {
+        if (!wTurtleLayEgg.on()) return eggs;
+        var loc = new Location(turtle.level().dimension(), pos.x(), pos.y(), pos.z());
+        var ev = bus().call(new org.domi.furnace.api.event.entity.TurtleLayEggEvent(EntityHandle.of(host, turtle), loc, eggs));
+        return ev.isCancelled() ? 0 : ev.eggCount();
     }
 
     @Override

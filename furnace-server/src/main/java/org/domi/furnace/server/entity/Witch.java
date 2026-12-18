@@ -91,7 +91,9 @@ public class Witch extends Raider implements RangedAttackMob {
                     ItemStack held = getItemBySlot(EquipmentSlot.MAINHAND);
                     setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
                     if (ItemTools.itemName(held).equals("minecraft:potion")) {
-                        for (MobEffectInstance e : Consuming.potionEffects(held)) addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+                        // Paper: 플러그인 WitchConsumePotionEvent — 취소하면 효과 없음, 처리기가 바꾼 물약의 효과를 받는다(구독자 없으면 그대로)
+                        held = level.gameEvents().witchConsumePotion(this, held);
+                        if (held != null) for (MobEffectInstance e : Consuming.potionEffects(held)) addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
                     }
                     gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.DRINK);   // ckt:81
                     attributes().get(Attribute.MOVEMENT_SPEED).removeModifier(SPEED_MODIFIER_DRINKING_ID);

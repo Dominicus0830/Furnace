@@ -248,6 +248,25 @@ final class InventoryResultMappings {
                         : null,
                 (f, b) -> { if (b.getColor().getWoolData() != f.color()) f.setColor(b.getColor().getWoolData()); },
                 (f, b) -> { if (b.getColor().getWoolData() != f.color()) b.setColor(org.bukkit.DyeColor.getByWoolData((byte) f.color())); });
+        // Paper WitchConsumePotionEvent: 마신 물약이 오가고, 취소하거나 null 로 두면 효과를 받지 않는다
+        EventBridge.reg(org.domi.furnace.api.event.entity.WitchConsumePotionEvent.class, com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Witch w
+                        ? new com.destroystokyo.paper.event.entity.WitchConsumePotionEvent(w, f.potion() == null ? null : CompatItems.copyOf(f.potion())) : null,
+                (f, b) -> {
+                    var np = b.getPotion() == null ? null : CompatItems.toFurnace(b.getPotion());
+                    if (!java.util.Objects.equals(np, f.potion())) f.potion(np);
+                },
+                (f, b) -> { if (f.potion() != null) b.setPotion(CompatItems.copyOf(f.potion())); else b.setPotion(null); });
+        // Paper TurtleStartDiggingEvent·TurtleLayEggEvent: 알 개수는 1~4 로 오가고 1 미만이면 취소
+        EventBridge.reg(org.domi.furnace.api.event.entity.TurtleStartDiggingEvent.class, com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Turtle t
+                        ? new com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent(t, Compat.location(f.location())) : null,
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.TurtleLayEggEvent.class, com.destroystokyo.paper.event.entity.TurtleLayEggEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Turtle t
+                        ? new com.destroystokyo.paper.event.entity.TurtleLayEggEvent(t, Compat.location(f.location()), f.eggCount()) : null,
+                (f, b) -> { if (b.getEggCount() != f.eggCount()) f.eggCount(b.getEggCount()); },
+                (f, b) -> { if (b.getEggCount() != f.eggCount()) b.setEggCount(f.eggCount()); });
         // Paper CompostItemEvent(호퍼 등)·EntityCompostItemEvent(엔티티): 단계가 오를지(willRaiseLevel)를 오간다. Furnace 쪽 하위 이벤트가 기본 매핑에 또 잡히지 않게 거른다
         EventBridge.reg(org.domi.furnace.api.event.block.CompostItemEvent.class, io.papermc.paper.event.block.CompostItemEvent.class,
                 f -> f instanceof org.domi.furnace.api.event.block.EntityCompostItemEvent ? null
