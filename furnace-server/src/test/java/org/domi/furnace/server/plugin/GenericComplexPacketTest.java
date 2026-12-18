@@ -123,7 +123,7 @@ class GenericComplexPacketTest {
     void recipeBookTagsMerchantAndChatMatchVanillaBytes() {
         PacketStruct settings = s("crafting_open", true, "crafting_filtering", false, "furnace_open", false, "furnace_filtering", true,
                 "blast_furnace_open", true, "blast_furnace_filtering", true, "smoker_open", false, "smoker_filtering", true);
-        vanilla(g(Clientbound.RECIPE, "state", "ADD", "book_settings", settings, "recipes", List.of("minecraft:a"), "to_highlight", Optional.empty()),
+        vanilla(raw(Clientbound.RECIPE, "state", "ADD", "book_settings", settings, "recipes", List.of("minecraft:a"), "to_highlight", Optional.empty()),
                 "010100000101010001010b6d696e6563726166743a61");
         vanilla(g(Clientbound.UPDATE_TAGS, "tags", List.of(
                 s("registry", "minecraft:block", "tags", List.of(s("name", "minecraft:logs", "entries", new int[]{1, 2, 300}), s("name", "x:empty", "entries", new int[0]))),
@@ -202,27 +202,27 @@ class GenericComplexPacketTest {
         PacketStruct tp = node("LITERAL", new int[]{3}, Optional.empty(), "tp", null);
         PacketStruct alias = node("LITERAL", new int[0], Optional.of(1), "teleport", null);
         PacketStruct arg = node("ARGUMENT", new int[0], Optional.empty(), "n", s("parser", "brigadier:integer", "min", Optional.of(0), "max", Optional.empty()));
-        GenericPacket ok = g(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, arg), "root_index", 0);
-        assertEquals(ok, decode(Clientbound.COMMANDS, hex(ok)));
+        var ok = raw(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, arg), "root_index", 0);
+        assertEquals(Clientbound.COMMANDS.ofFields(ok.fields()), decode(Clientbound.COMMANDS, hex(ok)));
         // 자식 순환(1 → 3 → 1)·리다이렉트 순환(2 ↔ 4)은 바닐라 validateEntries 가 막는다
         PacketStruct loop = node("ARGUMENT", new int[]{1}, Optional.empty(), "n", s("parser", "brigadier:bool"));
-        assertTrue(rejected(g(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, loop), "root_index", 0)).contains("has a cycle"));
+        assertTrue(rejected(raw(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, loop), "root_index", 0)).contains("has a cycle"));
         PacketStruct r2 = node("LITERAL", new int[0], Optional.of(3), "a", null), r3 = node("LITERAL", new int[0], Optional.of(2), "b", null);
-        assertTrue(rejected(g(Clientbound.COMMANDS, "entries", List.of(node("ROOT", new int[]{2, 3}, Optional.empty(), null, null), tp, r2, r3), "root_index", 0)).contains("redirect"));
-        assertTrue(rejected(g(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, arg), "root_index", 1)).contains("ROOT"));
-        assertTrue(rejected(g(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, node("LITERAL", new int[]{9}, Optional.empty(), "x", null)), "root_index", 0)).contains("outside the list"));
-        rejected(g(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, node("LITERAL", new int[0], Optional.empty(), null, null)), "root_index", 0));   // 이름 없는 리터럴
-        rejected(g(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, node("ARGUMENT", new int[0], Optional.empty(), "n", s("parser", "brigadier:string", "type", "WORDS"))), "root_index", 0));
+        assertTrue(rejected(raw(Clientbound.COMMANDS, "entries", List.of(node("ROOT", new int[]{2, 3}, Optional.empty(), null, null), tp, r2, r3), "root_index", 0)).contains("redirect"));
+        assertTrue(rejected(raw(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, arg), "root_index", 1)).contains("ROOT"));
+        assertTrue(rejected(raw(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, node("LITERAL", new int[]{9}, Optional.empty(), "x", null)), "root_index", 0)).contains("outside the list"));
+        rejected(raw(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, node("LITERAL", new int[0], Optional.empty(), null, null)), "root_index", 0));   // 이름 없는 리터럴
+        rejected(raw(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, node("ARGUMENT", new int[0], Optional.empty(), "n", s("parser", "brigadier:string", "type", "WORDS"))), "root_index", 0));
         // resource·resource_or_tag 는 받은 클라이언트가 레지스트리를 찾는다 — 클라이언트에 없는 레지스트리면 끊긴다. *_key 는 찾지 않는다
         for (String parser : List.of("minecraft:resource", "resource_or_tag")) {
             PacketStruct bad = node("ARGUMENT", new int[0], Optional.empty(), "n", s("parser", parser, "registry_key", "x:nope"));
-            assertTrue(rejected(g(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, bad), "root_index", 0)).contains("registry"), parser);
+            assertTrue(rejected(raw(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, bad), "root_index", 0)).contains("registry"), parser);
             for (String reg : List.of("minecraft:enchantment", "entity_type", "worldgen/structure_type")) {
                 PacketStruct good = node("ARGUMENT", new int[0], Optional.empty(), "n", s("parser", parser, "registry_key", reg));
-                hex(g(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, good), "root_index", 0));
+                hex(raw(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, good), "root_index", 0));
             }
         }
-        hex(g(Clientbound.COMMANDS, "entries", List.of(root, tp, alias,
+        hex(raw(Clientbound.COMMANDS, "entries", List.of(root, tp, alias,
                 node("ARGUMENT", new int[0], Optional.empty(), "n", s("parser", "minecraft:resource_key", "registry_key", "x:nope"))), "root_index", 0));
     }
 
@@ -231,13 +231,13 @@ class GenericComplexPacketTest {
         ItemStack stone = new ItemStack("minecraft:stone", 1);
         PacketStruct shaped = s("id", "x:a", "type", "minecraft:crafting_shaped", "group", "", "category", "MISC", "width", 2, "height", 1,
                 "ingredients", List.of(List.of(stone), List.of()), "result", stone, "show_notification", true);
-        GenericPacket ok = g(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped));
-        assertEquals(ok, decode(Clientbound.UPDATE_RECIPES, hex(ok)));
-        assertTrue(rejected(g(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped, shaped))).contains("twice"));
-        assertTrue(rejected(g(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("width", 3)))).contains("width×height"));
-        assertTrue(rejected(g(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("result", ItemStack.EMPTY)))).contains("empty item"));
-        rejected(g(Clientbound.UPDATE_RECIPES, "recipes", List.of(s("id", "x:b", "type", "minecraft:stonecutting", "group", "", "ingredient", List.of(ItemStack.EMPTY), "result", stone))));
-        assertTrue(rejected(g(Clientbound.RECIPE, "state", "ADD", "book_settings", s("crafting_open", true, "crafting_filtering", false, "furnace_open", false,
+        var ok = raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped));
+        assertEquals(Clientbound.UPDATE_RECIPES.ofFields(ok.fields()), decode(Clientbound.UPDATE_RECIPES, hex(ok)));
+        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped, shaped))).contains("twice"));
+        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("width", 3)))).contains("width×height"));
+        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("result", ItemStack.EMPTY)))).contains("empty item"));
+        rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(s("id", "x:b", "type", "minecraft:stonecutting", "group", "", "ingredient", List.of(ItemStack.EMPTY), "result", stone))));
+        assertTrue(rejected(raw(Clientbound.RECIPE, "state", "ADD", "book_settings", s("crafting_open", true, "crafting_filtering", false, "furnace_open", false,
                 "furnace_filtering", true, "blast_furnace_open", true, "blast_furnace_filtering", true, "smoker_open", false, "smoker_filtering", true),
                 "recipes", List.of(), "to_highlight", Optional.of(List.of()))).contains("INIT"));
         PacketStruct crit = s("name", "a", "obtained", Optional.empty());
