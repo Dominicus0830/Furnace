@@ -82,6 +82,13 @@ public interface UnsafeValues {
     /** Paper: 그 칸의 바이옴 키(월드는 흔든 값). */
     NamespacedKey getBiomeKey(RegionAccessor accessor, int x, int y, int z);
 
+    /** Paper: 명령 아이템 문법(아이템[컴포넌트=값])의 컴포넌트를 stack 에 덧붙이고 그 stack 을 돌려준다. 읽을 수 없으면 오류 로그만 남긴다. */
+    org.bukkit.inventory.ItemStack modifyItemStack(org.bukkit.inventory.ItemStack stack, String arguments);
+
+    /** Paper: 재료의 그 칸 기본 속성 수정자. 아이템이 아니면 IllegalArgumentException. */
+    com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(
+            Material material, org.bukkit.inventory.EquipmentSlot slot);
+
     /** Paper: 키로 그 칸 바이옴을 바꾼다. 없는 키는 IllegalStateException. */
     void setBiomeKey(RegionAccessor accessor, int x, int y, int z, NamespacedKey biomeKey);
 

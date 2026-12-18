@@ -2237,6 +2237,14 @@ public interface ChunkInternals {
     default boolean lootTableExists(String tableId) { throw new UnsupportedOperationException("lootTableExists"); }
 
     /**
+     * Paper UnsafeValues#modifyItemStack: arguments 를 명령 아이템 문법("아이템[컴포넌트=값,!컴포넌트]")으로 읽어 그 컴포넌트만 stack 에 덧붙인
+     * 새 스택(바닐라 ItemStack.applyComponents — 아이템 종류는 바꾸지 않는다). 읽을 수 없으면 IllegalArgumentException(명령 오류 문구). 아무 스레드.
+     */
+    default org.domi.furnace.api.item.ItemStack applyItemArguments(org.domi.furnace.api.item.ItemStack stack, String arguments) {
+        throw new UnsupportedOperationException("applyItemArguments");
+    }
+
+    /**
      * Paper PotionBrewing#addPotionMix: 플러그인 양조 레시피를 더한다(나중에 더한 것이 먼저 맞춰진다). 같은 키가 이미 있으면 IllegalArgumentException.
      * 조건은 서버 스레드 어디서든 불릴 수 있다. 아무 스레드.
      */

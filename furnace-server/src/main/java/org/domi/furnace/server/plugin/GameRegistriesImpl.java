@@ -16,6 +16,18 @@ import org.domi.furnace.server.net.registry.RegistrySet;
 final class GameRegistriesImpl implements GameRegistries {
 
     @Override
+    public List<org.domi.furnace.api.item.AttributeModifiers.Entry> defaultItemAttributeModifiers(String item) {
+        Integer id = item == null ? null : org.domi.furnace.server.item.ItemContext.id("minecraft:item", normalize(item));
+        if (id == null || id <= 0) return List.of();
+        var out = new java.util.ArrayList<org.domi.furnace.api.item.AttributeModifiers.Entry>();
+        for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(new org.domi.furnace.server.entity.ItemStack(id, 1))) {
+            out.add(new org.domi.furnace.api.item.AttributeModifiers.Entry(e.type(), e.id(), e.amount(),
+                    org.domi.furnace.api.item.AttributeModifiers.Operation.byId(e.operation()), e.slot()));
+        }
+        return out;
+    }
+
+    @Override
     public List<String> entries(String registry) { return List.copyOf(RegistrySet.current().entries(normalize(registry))); }
 
     @Override
