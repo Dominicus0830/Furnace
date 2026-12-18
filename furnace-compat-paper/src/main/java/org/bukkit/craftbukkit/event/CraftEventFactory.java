@@ -49,6 +49,42 @@ public class CraftEventFactory {
         return event;
     }
 
+    public static org.bukkit.event.entity.EntityPotionEffectEvent callEntityPotionEffectChangeEvent(net.minecraft.world.entity.LivingEntity entity,
+            net.minecraft.world.effect.MobEffectInstance oldEffect, net.minecraft.world.effect.MobEffectInstance newEffect,
+            org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        return callEntityPotionEffectChangeEvent(entity, oldEffect, newEffect, cause, true);
+    }
+
+    public static org.bukkit.event.entity.EntityPotionEffectEvent callEntityPotionEffectChangeEvent(net.minecraft.world.entity.LivingEntity entity,
+            net.minecraft.world.effect.MobEffectInstance oldEffect, net.minecraft.world.effect.MobEffectInstance newEffect,
+            org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause, org.bukkit.event.entity.EntityPotionEffectEvent.Action action) {
+        return callEntityPotionEffectChangeEvent(entity, oldEffect, newEffect, cause, action, true);
+    }
+
+    public static org.bukkit.event.entity.EntityPotionEffectEvent callEntityPotionEffectChangeEvent(net.minecraft.world.entity.LivingEntity entity,
+            net.minecraft.world.effect.MobEffectInstance oldEffect, net.minecraft.world.effect.MobEffectInstance newEffect,
+            org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause, boolean willOverride) {
+        org.bukkit.event.entity.EntityPotionEffectEvent.Action action = org.bukkit.event.entity.EntityPotionEffectEvent.Action.CHANGED;
+        if (oldEffect == null) {
+            action = org.bukkit.event.entity.EntityPotionEffectEvent.Action.ADDED;
+        } else if (newEffect == null) {
+            action = org.bukkit.event.entity.EntityPotionEffectEvent.Action.REMOVED;
+        }
+        return callEntityPotionEffectChangeEvent(entity, oldEffect, newEffect, cause, action, willOverride);
+    }
+
+    public static org.bukkit.event.entity.EntityPotionEffectEvent callEntityPotionEffectChangeEvent(net.minecraft.world.entity.LivingEntity entity,
+            net.minecraft.world.effect.MobEffectInstance oldEffect, net.minecraft.world.effect.MobEffectInstance newEffect,
+            org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause, org.bukkit.event.entity.EntityPotionEffectEvent.Action action, boolean willOverride) {
+        org.bukkit.potion.PotionEffect bukkitOldEffect = oldEffect == null ? null : org.bukkit.craftbukkit.potion.CraftPotionUtil.toBukkit(oldEffect);
+        org.bukkit.potion.PotionEffect bukkitNewEffect = newEffect == null ? null : org.bukkit.craftbukkit.potion.CraftPotionUtil.toBukkit(newEffect);
+        com.google.common.base.Preconditions.checkState(bukkitOldEffect != null || bukkitNewEffect != null, "Old and new potion effect are both null");
+        org.bukkit.event.entity.EntityPotionEffectEvent event = new org.bukkit.event.entity.EntityPotionEffectEvent(
+                (org.bukkit.entity.LivingEntity) entity.getBukkitEntity(), bukkitOldEffect, bukkitNewEffect, cause, action, willOverride);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
     public static org.bukkit.event.weather.LightningStrikeEvent callLightningStrikeEvent(org.bukkit.entity.LightningStrike lightning,
             org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
         org.bukkit.event.weather.LightningStrikeEvent event = new org.bukkit.event.weather.LightningStrikeEvent(lightning.getWorld(), lightning, cause);
