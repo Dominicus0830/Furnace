@@ -10,6 +10,8 @@ package org.domi.furnace.api.packet;
 import org.domi.furnace.api.packet.clientbound.ClientboundAddEntityPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundRecipePacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundUpdateRecipesPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoRemovePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetEntityDataPacket;
@@ -224,7 +226,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundPlayerInfoUpdatePacket> PLAYER_INFO_UPDATE = typed("player_info_update", ClientboundPlayerInfoUpdatePacket.class);
         public static final PacketType<ClientboundPlayerLookAtPacket> PLAYER_LOOK_AT = fields("player_look_at", ClientboundPlayerLookAtPacket.class, ClientboundPlayerLookAtPacket::of);
         public static final PacketType<ClientboundPlayerPositionPacket> PLAYER_POSITION = fields("player_position", ClientboundPlayerPositionPacket.class, ClientboundPlayerPositionPacket::of);
-        public static final PacketType<GenericPacket> RECIPE = generic("recipe");
+        public static final PacketType<ClientboundRecipePacket> RECIPE = fields("recipe", ClientboundRecipePacket.class, ClientboundRecipePacket::of);
         public static final PacketType<ClientboundRemoveEntitiesPacket> REMOVE_ENTITIES = typed("remove_entities", ClientboundRemoveEntitiesPacket.class);
         public static final PacketType<ClientboundRemoveMobEffectPacket> REMOVE_MOB_EFFECT = fields("remove_mob_effect", ClientboundRemoveMobEffectPacket.class, ClientboundRemoveMobEffectPacket::of);
         public static final PacketType<ClientboundResetScorePacket> RESET_SCORE = fields("reset_score", ClientboundResetScorePacket.class, ClientboundResetScorePacket::of);
@@ -278,7 +280,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> UPDATE_ADVANCEMENTS = generic("update_advancements");
         public static final PacketType<ClientboundUpdateAttributesPacket> UPDATE_ATTRIBUTES = fields("update_attributes", ClientboundUpdateAttributesPacket.class, ClientboundUpdateAttributesPacket::of);
         public static final PacketType<ClientboundUpdateMobEffectPacket> UPDATE_MOB_EFFECT = fields("update_mob_effect", ClientboundUpdateMobEffectPacket.class, ClientboundUpdateMobEffectPacket::of);
-        public static final PacketType<GenericPacket> UPDATE_RECIPES = generic("update_recipes");
+        public static final PacketType<ClientboundUpdateRecipesPacket> UPDATE_RECIPES = fields("update_recipes", ClientboundUpdateRecipesPacket.class, ClientboundUpdateRecipesPacket::of);
         public static final PacketType<GenericPacket> UPDATE_TAGS = generic("update_tags");
         public static final PacketType<ClientboundProjectilePowerPacket> PROJECTILE_POWER = fields("projectile_power", ClientboundProjectilePowerPacket.class, ClientboundProjectilePowerPacket::of);
         public static final PacketType<ClientboundCustomReportDetailsPacket> CUSTOM_REPORT_DETAILS = fields("custom_report_details", ClientboundCustomReportDetailsPacket.class, ClientboundCustomReportDetailsPacket::of);
