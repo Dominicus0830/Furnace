@@ -178,6 +178,9 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     @Deprecated(forRemoval = true, since = "1.20")
     org.bukkit.packs.DataPackManager getDataPackManager();
 
+    /** Gets the structure manager for loading and saving structures. */
+    org.bukkit.structure.StructureManager getStructureManager();
+
     /** Paper: 데이터 팩 목록·켜고 끄기(T-141 E4b). */
     default io.papermc.paper.datapack.DatapackManager getDatapackManager() { return org.domi.furnace.compat.paper.CompatDatapacks.INSTANCE; }
 
@@ -478,6 +481,9 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** Paper: 데이터(발전 과제·전리품 표·태그·레시피 등)만 다시 읽는다(바닐라 /reload 와 같다). */
     void reloadData();
 
+    /** Paper: 설정·데이터 팩·플러그인을 모두 다시 읽는다(/reload confirm). */
+    void reload();
+
     /** Paper: 발전 과제·태그·레시피를 접속자 전원에게 다시 보낸다. */
     void updateResources();
 
@@ -499,6 +505,9 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     /** Paper: 양조 레시피 관리. */
     @org.jetbrains.annotations.NotNull org.bukkit.potion.PotionBrewer getPotionBrewer();
+
+    /** Paper: 몹 목표(goal) 넣기·빼기·보기. */
+    @org.jetbrains.annotations.NotNull com.destroystokyo.paper.entity.ai.MobGoals getMobGoals();
 
     /** Paper: 서버 종료 때 플레이어에게 보이는 문구(bukkit.yml settings.shutdown-message, 기본 "Server closed"). */
     String getShutdownMessage();

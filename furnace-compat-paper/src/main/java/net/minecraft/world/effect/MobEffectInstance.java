@@ -27,7 +27,7 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
     private boolean ambient;
     private boolean visible;
     private boolean showIcon;
-    private MobEffectInstance hiddenEffect;
+    public MobEffectInstance hiddenEffect;
 
     public MobEffectInstance(Holder<MobEffect> effect) { this(effect, 0, 0); }
 

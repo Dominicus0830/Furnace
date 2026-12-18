@@ -500,6 +500,20 @@ class JavaPluginWiringTest {
             WiringProbe.LOG.clear();
             server.execute("wiring:plain z");
             assertEquals(List.of("taker:wiring:plain|z"), WiringProbe.LOG);
+
+            // PlugMan 류: 이름으로 올린 뒤 별칭마다 같은 명령을 또 올린다 — 앞 이름이 남는다(Paper 와 같게)
+            Command pm = new Taker("pmtest");
+            pm.setAliases(List.of("pmt"));
+            assertTrue(map.register("pmtest", "wiring", pm));
+            assertTrue(map.register("pmt", "wiring", pm));
+            assertSame(pm, map.getCommand("pmtest"), "첫 이름이 그대로 남는다");
+            assertSame(pm, map.getCommand("pmt"));
+            assertSame(pm, map.getCommand("wiring:pmtest"));
+            assertEquals("pmtest", pm.getLabel(), "Paper 처럼 이미 올라간 명령의 라벨은 안 바뀐다(setLabel 은 다음 등록 때)");
+            WiringProbe.LOG.clear();
+            server.execute("pmtest a");
+            server.execute("pmt b");
+            assertEquals(List.of("taker:pmtest|a", "taker:pmt|b"), WiringProbe.LOG);
         }
     }
 

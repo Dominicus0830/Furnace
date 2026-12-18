@@ -651,4 +651,24 @@ class PluginApiStage3Test {
         assertTrue(json.contains("\"max\":5"), json);
         assertTrue(json.contains("\"online\":3"), json);
     }
+
+    @Test
+    void serverListPingSeesHandshakeAndEditsSampleAndCancels() throws Exception {
+        var ctx = org.domi.furnace.server.net.ServerLoginContextAccess.offline("hello");
+        var a = new org.domi.furnace.server.players.GameProfile(java.util.UUID.randomUUID(), "Alice");
+        on(ServerListPingEvent.class, e -> {
+            assertEquals("play.example.org", e.hostname());
+            assertEquals(25570, e.hostPort());
+            assertEquals(765, e.clientProtocol());
+            assertEquals(1, e.sample().size());
+            e.sample().clear();
+            e.setVersionName("MyProxy 1.0");
+            e.setProtocol(7);
+        });
+        String json = org.domi.furnace.server.net.ServerLoginContextAccess.statusJson(ctx, host.gameEvents(), "play.example.org", 25570, 765, java.util.List.of(a));
+        assertTrue(json.contains("MyProxy 1.0") && json.contains("\"protocol\":7"), json);
+        assertFalse(json.contains("Alice"), json);
+        on(ServerListPingEvent.class, e -> e.setCancelled(true));
+        assertNull(org.domi.furnace.server.net.ServerLoginContextAccess.statusJson(ctx, host.gameEvents(), "h", 1, 1, java.util.List.of()));
+    }
 }

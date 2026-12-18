@@ -48,13 +48,50 @@ public final class ComponentUtils {
         return resolve(source, component, entity, 0);
     }
 
+    /**
+     * {@link #resolve} 의 동기판(Paper {@code PaperAdventure.resolveWithContext} 가 결과를 바로 돌려받는 자리). 서버 스레드(전역·region, 빌림 구간)면
+     * 빌림 구간을 열고 선택자·엔티티·블록 NBT 를 각 region 을 빌려 그 자리에서 읽고(빌리지 못한 region 은 건너뛴다 — 선택자 Now 해석과 같다),
+     * 그 밖의 스레드(플러그인 비동기 작업)는 각 주인 스레드에 맡긴 결과를 기다린다. source 가 null 이면 바닐라처럼 선택자·점수·NBT 는 빈 글.
+     */
+    public static Text resolveNow(CommandSource source, Text component, Rider entity) throws CommandSyntaxException {
+        CompletableFuture<Text> f;
+        if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread() || org.domi.furnace.server.world.Regionizer.isRegionWorkerThread()
+                || org.domi.furnace.server.world.RegionBorrow.active()) {
+            Boolean outer = NOW.get();
+            NOW.set(Boolean.TRUE);
+            try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
+                f = resolve(source, component, entity, 0);
+            } finally {
+                if (outer == null) NOW.remove();
+            }
+            if (!f.isDone()) throw new IllegalStateException("text resolution did not finish on the server thread");
+        } else {
+            f = resolve(source, component, entity, 0);
+        }
+        try {
+            return f.join();
+        } catch (java.util.concurrent.CompletionException e) {
+            if (e.getCause() instanceof CommandSyntaxException cse) throw cse;
+            if (e.getCause() instanceof RuntimeException re) throw re;
+            throw e;
+        }
+    }
+
+    /** resolveNow 안인가 — 그러면 선택자·NBT 출처를 빌려 그 자리에서 읽는다. */
+    private static final ThreadLocal<Boolean> NOW = new ThreadLocal<>();
+
+    private static boolean now() { return NOW.get() != null; }
+
     static CompletableFuture<Text> resolve(CommandSource source, Text component, Rider entity, int depth) {
-        if (source == null || depth > MAX_DEPTH) return CompletableFuture.completedFuture(component);
+        if (depth > MAX_DEPTH) return CompletableFuture.completedFuture(component);
         int d = depth + 1;
         Content content = component.content();
         CompletableFuture<Text> head;
         try {
-            if (content instanceof Content.Selector sel) {
+            if (source == null && (content instanceof Content.Selector || content instanceof Content.Score || content instanceof Content.Nbt)) {
+                // 바닐라 SelectorContents·ScoreContents·NbtContents.resolve: 소스가 없으면 빈 글
+                head = CompletableFuture.completedFuture(Text.empty());
+            } else if (content instanceof Content.Selector sel) {
                 head = resolveSelector(source, sel, entity, d);
             } else if (content instanceof Content.Score score) {
                 head = resolveScore(source, score, entity);
@@ -117,7 +154,7 @@ public final class ComponentUtils {
         }
         CompletableFuture<Text> sep = sel.separator() == null ? CompletableFuture.completedFuture(defaultSeparator())
                 : resolve(source, sel.separator(), entity, depth);
-        CompletableFuture<List<Rider>> found = selector.findRiders(source);
+        CompletableFuture<List<Rider>> found = riders(selector, source);
         return then(source, CompletableFuture.allOf(sep, found), v -> formatList(found.join(), sep.join()));
     }
 
@@ -149,7 +186,7 @@ public final class ComponentUtils {
             }
         }
         if (selector == null) return CompletableFuture.completedFuture(scoreText(source, ScoreHolder.forNameOnly(score.name()), entity, score.objective()));
-        return then(source, selector.findRiders(source), found -> {
+        return then(source, riders(selector, source), found -> {
             if (found.size() > 1) throw EntityArgument.ERROR_NOT_SINGLE_ENTITY.create();
             ScoreHolder holder = found.isEmpty() ? ScoreHolder.forNameOnly(score.name()) : ScoreHolder.of(found.get(0));
             return scoreText(source, holder, entity, score.objective());
@@ -182,8 +219,9 @@ public final class ComponentUtils {
         }
         CompletableFuture<Text> sep = nbt.separator() == null ? CompletableFuture.completedFuture(defaultNoStyleSeparator())
                 : resolve(source, nbt.separator(), entity, depth);
-        CompletableFuture<List<org.domi.furnace.server.net.io.nbt.NbtCompound>> roots =
-                org.domi.furnace.server.command.builtin.DataCommands.textSources(source, nbt.source());
+        CompletableFuture<List<org.domi.furnace.server.net.io.nbt.NbtCompound>> roots = now()
+                ? CompletableFuture.completedFuture(org.domi.furnace.server.command.builtin.DataCommands.textSourcesNow(source, nbt.source()))
+                : org.domi.furnace.server.command.builtin.DataCommands.textSources(source, nbt.source());
         CompletableFuture<List<Object>> tags = roots.thenApply(list -> {
             List<Object> out = new ArrayList<>();
             for (var root : list) {
@@ -239,6 +277,11 @@ public final class ComponentUtils {
     }
 
     // ---------------------------------------------------------------- 보조
+
+    /** 선택자 해석 — resolveNow 안이면 region 을 빌려 그 자리에서(EntitySelector.findRidersNow). */
+    private static CompletableFuture<List<Rider>> riders(EntitySelector selector, CommandSource source) throws CommandSyntaxException {
+        return now() ? CompletableFuture.completedFuture(selector.findRidersNow(source)) : selector.findRiders(source);
+    }
 
     private static <T, R> CompletableFuture<R> then(CommandSource source, CompletableFuture<T> f, EntityOps.ThrowingFunction<T, R> fn) {
         return EntityOps.thenOnGlobal(source, f, fn);

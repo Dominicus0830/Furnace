@@ -796,6 +796,7 @@ public final class Regionizer {
         tickWindows.record(start, took);
         r.tickStarts.record(start);
         r.observedPlayers = r.players().size();
+        r.noteScheduledTicks();
         r.lastTickNanos = took;
         if (took > r.maxTickNanos) r.maxTickNanos = took;
     }
@@ -1532,6 +1533,18 @@ public final class Regionizer {
             lock.unlock();
         }
         return out;
+    }
+
+    /** 이 차원의 예약 틱 수(바닐라 LevelTicks#count) — region 마다 마지막 게임 틱 끝에 잰 값의 합. 아무 스레드. */
+    public int observedScheduledTicks(boolean fluid) {
+        int n = 0;
+        lock.lock();
+        try {
+            for (Region r : regions) n += fluid ? r.observedFluidTicks : r.observedBlockTicks;
+        } finally {
+            lock.unlock();
+        }
+        return n;
     }
 
     /** region 하나의 관측 사본(잠금 안). */

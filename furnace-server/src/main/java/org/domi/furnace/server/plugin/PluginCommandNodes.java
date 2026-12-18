@@ -246,7 +246,7 @@ final class PluginCommandNodes {
         return s;
     }
 
-    private static Rider rider(org.domi.furnace.api.entity.Entity e) {
+    static Rider rider(org.domi.furnace.api.entity.Entity e) {
         if (e instanceof PlayerHandle ph) return ph.handle();
         if (e instanceof EntityHandle eh && eh.tasks().owner() instanceof Entity se && !se.isRemoved()) return se;
         throw ChunkInternalsImpl.ForeignEntity.reject(e, "not an entity handle created by the Furnace server");
