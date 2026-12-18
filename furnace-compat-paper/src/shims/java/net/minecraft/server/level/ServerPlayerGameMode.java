@@ -20,6 +20,11 @@ class ServerPlayerGameMode {
     /** 바닐라: 지금 게임 모드. */
     public GameType getGameModeForPlayer() { return GameType.valueOf(player.getBukkitEntity().getGameMode().name()); }
 
+    /** 바닐라: 바로 앞 게임 모드(바꾼 적이 없으면 null — 서버 플레이어의 것, 저장·접속 사이에도 이어진다). */
+    public GameType getPreviousGameModeForPlayer() {
+        return ((org.bukkit.craftbukkit.entity.CraftPlayer) player.getBukkitEntity()).furnaceHandle().previousGameMode().map(m -> GameType.valueOf(m.name())).orElse(null);
+    }
+
     /** 바닐라: 서바이벌·모험이면 참. */
     public boolean isSurvival() { return getGameModeForPlayer().isSurvival(); }
 
