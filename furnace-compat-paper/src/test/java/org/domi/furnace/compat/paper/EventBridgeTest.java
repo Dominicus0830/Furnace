@@ -124,6 +124,7 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSetSpawnEvent(p,
                     org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLUGIN, null, false, false, null));
             fire.put(org.bukkit.event.player.PlayerLevelChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLevelChangeEvent(p, 1, 2));
+            fire.put(com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickupExperienceEvent(p, xpOrb));
             fire.put(org.bukkit.event.player.PlayerItemMendEvent.class, () -> new org.domi.furnace.api.event.player.PlayerItemMendEvent(p, xpOrb, org.domi.furnace.api.entity.EquipmentSlot.HEAD, org.domi.furnace.api.item.ItemStack.EMPTY, 4, 2));
             fire.put(com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStartSpectatingEntityEvent(p, p, p));
             fire.put(com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStopSpectatingEntityEvent(p, p));

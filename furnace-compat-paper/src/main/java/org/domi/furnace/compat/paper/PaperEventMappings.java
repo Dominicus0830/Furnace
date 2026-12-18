@@ -16,6 +16,10 @@ final class PaperEventMappings {
     }
 
     private static void registerPlayer() {
+        // Paper PlayerPickupExperienceEvent: 취소하면 구슬이 남는다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerPickupExperienceEvent.class, com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent.class,
+                f -> Compat.entity(f.orb()) instanceof org.bukkit.entity.ExperienceOrb o ? new com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent(p(f.player()), o) : null,
+                (f, b) -> {});
         // Paper PlayerBedEnterEvent: 검사 결과(result)와 useBed 가 오간다. 취소 규칙(DENY 이거나 DEFAULT 인데 OK 가 아님)은 두 이벤트가 같다.
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedEnterEvent.class, org.bukkit.event.player.PlayerBedEnterEvent.class,
                 f -> new org.bukkit.event.player.PlayerBedEnterEvent(p(f.player()), Compat.block(f.bed().world(), f.bed().pos()),

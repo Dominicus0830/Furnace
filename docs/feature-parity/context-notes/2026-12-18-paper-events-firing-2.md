@@ -4,3 +4,5 @@
 - ServerTickStart/End: `ServerCore.scheduledTick` 에서 구독자가 있을 때만(전역 스레드). tick 번호 = 전역 틱 기록 수 + 1, 남은 시간 = 50ms − 걸린 시간.
 - ServerResourcesReloadedEvent 는 PR 1095(DataPacksReloadedEvent)가 발사한다 — 겹치지 않게 이 묶음에서 뺐다.
 - UnknownCommandEvent (4차): Paper `Commands.finishParsing` 는 **문법 오류가 나면 전부**(없는 명령만이 아님) 이 이벤트를 부르고, 기본 문구는 `사유\n문맥` 한 문구다(javap 로 확인). 구독자가 없어도 Paper 와 같은 한 문구(사유+줄바꿈+문맥)로 보낸다(코디네이터 지시) — 기존에는 두 번 나눠 보냈고, 시험의 기대값을 한 문구로 고쳤다. SpigotConfig.unknownCommandMessage 가 빈 문자열이면 null 문구인 것은 Furnace 에 해당 설정이 없어 아직 반영 안 함.
+- PlayerPickupExperienceEvent (5차): Paper `ExperienceOrb.playerTouch` — takeXpDelay==0 일 때만 이벤트, 취소면 대기 시간·경험치·구슬 그대로(javap 확인). Furnace `ExperienceOrb.playerTouch` 에 후크.
+- 보류(선행 설계 필요): PlayerElytraBoostEvent·PlayerLaunchProjectileEvent 는 Paper 가 **월드에 넣기 전** 발사체(Firework 등)를 Bukkit 엔티티로 이벤트에 넘기고(shouldConsume 포함) 취소하면 addFreshEntity 를 건너뛴다. 월드 밖 엔티티의 Bukkit 핸들(detached)을 이벤트에 싣는 길이 먼저 필요하다. PlayerArmSwingEvent 는 Furnace 에 PlayerAnimationEvent 부터 없다.

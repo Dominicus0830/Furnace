@@ -521,6 +521,21 @@ class PluginApiStage3Test {
     }
 
     @Test
+    void pickupExperienceCancelKeepsOrbAndCooldown() throws Exception {
+        on(org.domi.furnace.api.event.player.PlayerPickupExperienceEvent.class, e -> e.setCancelled(true));
+        Player p = player(8.5, -60, 8.5);
+        int[] res = at(r -> {
+            r.adopt(p);
+            var orb = new ExperienceOrb(r.level(), r.level().nextEntityId(), 8.5, -60, 8.5, 3);
+            r.level().addFreshEntity(orb);
+            p.takeXpDelay = 0;
+            orb.playerTouch(p);
+            return new int[] {p.vitals().xpTotal(), p.takeXpDelay, orb.isRemoved() ? 1 : 0};
+        });
+        assertArrayEquals(new int[] {0, 0, 0}, res, "취소하면 경험치도 대기 시간도 구슬도 그대로");
+    }
+
+    @Test
     void regainHealthCancelKeepsHealthAndAmountIsUsed() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.entity.EntityRegainHealthEvent.class, e -> {
