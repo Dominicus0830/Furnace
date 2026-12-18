@@ -32,7 +32,10 @@ Paper `ChunkMap#addEntity`·`removeEntity` 몸통은 모스라이즈·거리 관
 ## E2 동작(완료)
 
 - `Internals#trackerEdit(대상, 관찰자, op)` 하나로 서버 추적기에 맡긴다. 몹·물건은 `NmsEntities.call` 로 엔티티 주인 스레드에서.
-- `updatePlayer` = `ChunkLevel#refreshViews(e, 관찰자, false)`, `removePlayer` = `EntityTracker#removePlayer`(다음 이동 때 다시 판정 — Paper 도 근처 플레이어가 바뀔 때만 다시 본다),
-  `broadcastRemoved` = 새 `EntityTracker#sendRemovedKeepViewers`(바닐라처럼 seenBy 는 그대로라 다시 보이지 않는다), `moonrise$clearPlayers` = 보는 사람마다 removePlayer.
-- 플레이어 대상: 관찰자 region 이 매 틱 관찰자마다 보임을 다시 본다. `updatePlayer` 는 그 틱이 하고, `removePlayer` 는 관찰자 주인 스레드에서
-  `Region#untrackPlayerEntity`(지우고 다음 틱 다시 판정 — 바닐라 `ChunkMap#move` 가 매 틱 다시 보는 것과 같다. Paper 는 근처 플레이어가 바뀔 때만이라 한 틱 뒤 다시 보이는 점이 다르다).
+- `updatePlayer` = 붙잡기를 풀고 `ChunkLevel#refreshViews(e, 관찰자, false)`, `broadcastRemoved` = 새 `EntityTracker#sendRemovedKeepViewers`
+  (바닐라처럼 seenBy 는 그대로라 다시 보이지 않는다), `moonrise$clearPlayers` = 보는 사람마다 removePlayer.
+- `removePlayer` = 서버 추적에서 빼고 **붙잡는다**(`Player#holdTrack`): Paper(모스라이즈) 추적기는 엔티티 청크의 주변 플레이어(청크가 시야 안에 드는 플레이어)가
+  바뀔 때만 다시 보므로, 뺄 때의 표지(`EntityTracker#nearbyKey` = 청크 + 주변 플레이어 번호)가 같은 동안은 이동·구역 변경이 있어도 다시 스폰하지 않는다.
+  표지가 바뀌면 몹은 `ChunkLevel#trackEntities` 끝(`recheckHeldTracks`)에서, 플레이어 대상은 관찰자 region 의 `updateVisibility` 에서 풀고 다시 본다.
+  몹이 다른 region 으로 건너가면(청크가 바뀜) 푼다. 차원을 옮기면 모두 푼다.
+- 플레이어 대상의 `removePlayer` 는 관찰자 주인 스레드에서 `Region#untrackPlayerEntity`.

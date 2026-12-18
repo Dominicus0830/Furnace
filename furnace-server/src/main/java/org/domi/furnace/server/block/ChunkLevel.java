@@ -2928,7 +2928,27 @@ public abstract class ChunkLevel implements BlockLevel {
 
         @Override
         public void startedSeeing(Player p, Entity e) { noteSeen(p, e); }
+
+        @Override
+        public boolean held(Player p, Entity e) { return p.trackHeld(e.id(), false, () -> trackHoldKey(e)); }
     };
+
+    /** 엔티티 청크의 주변 플레이어 표지(플러그인 removePlayer 붙잡기 — {@link Player#holdTrack}). */
+    public long trackHoldKey(Entity e) { return EntityTracker.nearbyKey(e.chunkX(), e.chunkZ(), trackingPlayers(), this::viewDistanceFor); }
+
+    /** 붙잡힌 추적 가운데 주변이 바뀐 것은 풀고 다시 본다(Paper 추적 틱이 주변 변화 때 updatePlayers 하는 것). */
+    private void recheckHeldTracks(Iterable<Player> players) {
+        for (Player p : players) {
+            for (int eid : p.heldEntityTracks()) {
+                Entity e = entities.get(eid);
+                if (e == null || e.isRemoved() || e.tracker == null) {
+                    p.releaseTrack(eid, false);   // 사라졌거나 다른 region 으로 건너갔다(청크가 바뀌면 Paper 도 다시 본다)
+                    continue;
+                }
+                if (!p.trackHeld(eid, false, () -> trackHoldKey(e))) e.tracker.updatePlayer(p, viewers);
+            }
+        }
+    }
 
     public EntityTracker.Viewers viewers() { return viewers; }
 
@@ -3238,6 +3258,7 @@ public abstract class ChunkLevel implements BlockLevel {
             if (changed || ticking.test((long) e.chunkX() << 32 | e.chunkZ() & 0xFFFFFFFFL)) t.sendChanges();
         }
         pruneAbsentSeen(present);
+        recheckHeldTracks(players == null ? trackingPlayers() : players);
     }
 
     /**
@@ -3510,6 +3531,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 플레이어가 다른 차원으로 갔다 — 추적만 지운다(클라이언트는 리스폰 패킷에서 엔티티를 모두 버리므로 제거 패킷은 보내지 않는다). */
     public void playerChangedDimension(Player p) {
+        p.releaseAllTracks();
         for (Entity e : entities.all()) if (e.tracker != null) e.tracker.forgetPlayer(p);
         seenIndex.remove(p);
     }

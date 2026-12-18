@@ -28,6 +28,9 @@ public final class EntityTracker {
 
         /** p 가 e 를 새로 보기 시작했다(seenBy 에 들어감) — 레벨이 플레이어별 "보는 엔티티" 색인을 고친다(T-017). */
         default void startedSeeing(Player p, Entity e) {}
+
+        /** 플러그인 removePlayer 로 붙잡혀 주변이 바뀌기 전까지 다시 보이면 안 되는가({@link Player#holdTrack}). */
+        default boolean held(Player p, Entity e) { return false; }
     }
 
     private final Entity entity;
@@ -70,6 +73,26 @@ public final class EntityTracker {
         this.trackedDataValues = entity.entityData().nonDefaultValues();
     }
 
+    /**
+     * Paper(모스라이즈) NearbyPlayers 의 "그 청크 주변 플레이어" 표지: 청크 (cx, cz) 가 시야(청크) 안에 드는 플레이어 번호 집합과 청크 자체.
+     * 같은 값이면 Paper 추적기가 다시 보지 않는 상태다.
+     */
+    public static long nearbyKey(int cx, int cz, Iterable<Player> players, java.util.function.ToIntFunction<Player> viewDistance) {
+        int[] ids = new int[8];
+        int n = 0;
+        for (Player p : players) {
+            if (p.isDisconnected()) continue;
+            var c = p.chunkPos();
+            if (Math.max(Math.abs(c.x() - cx), Math.abs(c.z() - cz)) > viewDistance.applyAsInt(p)) continue;
+            if (n == ids.length) ids = java.util.Arrays.copyOf(ids, n * 2);
+            ids[n++] = p.entityId();
+        }
+        java.util.Arrays.sort(ids, 0, n);
+        long h = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+        for (int i = 0; i < n; i++) h = (h ^ ids[i]) * 0x9E3779B97F4A7C15L;
+        return h ^ n;
+    }
+
     /** Mth.floor(deg * 256 / 360). */
     static int angle(float deg) { return Entity.floor(deg * 256.0F / 360.0F); }
 
@@ -105,6 +128,7 @@ public final class EntityTracker {
                 && org.domi.furnace.server.entity.view.EntityViewRules.canSee(p, entity.uuid());   // 플러그인 숨기기(규칙이 없으면 바로 참)
         if (visible) {
             if (!seenBy.containsKey(p)) {
+                if (v.held(p, entity)) return false;
                 seenBy.put(p, 0);
                 publish();
                 v.startedSeeing(p, entity);

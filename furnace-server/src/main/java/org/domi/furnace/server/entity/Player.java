@@ -2210,6 +2210,45 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (b != null) b.onStat(this, stat, amount);   // 바닐라 ServerPlayer.awardStat: 통계 기준 목표에 더한다
     }
 
+    /**
+     * 플러그인 removePlayer(Paper TrackedEntity) 로 이 플레이어의 추적에서 뺀 엔티티 번호 → 그때의 주변 표지({@link EntityTracker#nearbyKey}).
+     * Paper(모스라이즈) 추적기는 엔티티 청크의 주변 플레이어가 바뀔 때만 다시 보므로, 표지가 같은 동안은 다시 스폰하지 않는다. 주인 스레드만.
+     */
+    private java.util.HashMap<Integer, Long> trackHolds, playerTrackHolds;
+
+    private java.util.HashMap<Integer, Long> holds(boolean playerTarget, boolean create) {
+        if (playerTarget) {
+            if (playerTrackHolds == null && create) playerTrackHolds = new java.util.HashMap<>();
+            return playerTrackHolds;
+        }
+        if (trackHolds == null && create) trackHolds = new java.util.HashMap<>();
+        return trackHolds;
+    }
+
+    /** playerTarget: 대상이 플레이어(관찰자 region 이 추적)인가, 몹·물건(레벨 추적기)인가 — 번호 공간이 같아도 표를 나눈다. */
+    public void holdTrack(int eid, boolean playerTarget, long key) { holds(playerTarget, true).put(eid, key); }
+
+    public void releaseTrack(int eid, boolean playerTarget) {
+        var m = holds(playerTarget, false);
+        if (m != null) m.remove(eid);
+    }
+
+    public void releaseAllTracks() { trackHolds = playerTrackHolds = null; }
+
+    /** 붙잡힌 몹·물건 번호들의 사본(없으면 빈). */
+    public java.util.Set<Integer> heldEntityTracks() { return trackHolds == null || trackHolds.isEmpty() ? java.util.Set.of() : java.util.Set.copyOf(trackHolds.keySet()); }
+
+    /** 아직 붙잡혀 있는가: 붙잡힌 표지와 지금 표지가 같으면 참, 다르면 풀고 거짓. */
+    public boolean trackHeld(int eid, boolean playerTarget, java.util.function.LongSupplier keyNow) {
+        var m = holds(playerTarget, false);
+        if (m == null) return false;
+        Long k = m.get(eid);
+        if (k == null) return false;
+        if (k == keyNow.getAsLong()) return true;
+        m.remove(eid);
+        return false;
+    }
+
     /** 마지막으로 이 플레이어를 틱한 region(주인 판별용, 낡을 수 있다 — ownsPlayer 로 확인). */
     public volatile org.domi.furnace.server.world.Region ownerRegion;
     private final java.util.concurrent.ConcurrentLinkedQueue<Runnable> ownerTasks = new java.util.concurrent.ConcurrentLinkedQueue<>();
