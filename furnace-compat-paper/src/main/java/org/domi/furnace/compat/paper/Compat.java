@@ -183,6 +183,7 @@ public final class Compat {
                 if (s == null || s.furnace != f) {
                     if (s != null) s.close();   // 다른 서버로 바뀌었다(시험처럼 서버를 다시 띄움) — 옛 박동을 닫는다
                     state = s = new State(f);
+                    CraftServer.INSTANCE.getCommandMap();   // Paper 의 CraftServer.commandMap 필드를 새 서버의 지도로(리플렉션으로 읽는 플러그인용)
                 }
             }
         }

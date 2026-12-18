@@ -180,12 +180,28 @@ public final class ServerLoginContext {
      * sample: 접속자 중 임의 시작점부터 최대 12명, 목록 공개를 끈 사람은 익명, 섞어서. hide-online-players 면 생략.
      */
     String statusJson(List<GameProfile> online, List<Boolean> allowsListing) {
-        return statusJson(online, allowsListing, org.domi.furnace.server.plugin.GameEvents.NONE, null);
+        return statusJson(online, allowsListing, org.domi.furnace.server.plugin.GameEvents.NONE, (java.net.InetAddress) null);
     }
 
     /** 플러그인 ServerListPingEvent 가 MOTD·인원·목록 숨김을 바꿀 수 있다(바꾸지 않으면 위와 같은 JSON). */
     String statusJson(List<GameProfile> online, List<Boolean> allowsListing, org.domi.furnace.server.plugin.GameEvents events, java.net.InetAddress address) {
-        var ov = events.serverListPing(address, motd, online.size(), maxPlayers, hideOnlinePlayers);
+        return statusJson(online, allowsListing, events, new org.domi.furnace.server.plugin.GameEvents.StatusRequest(address, null, 0, -1));
+    }
+
+    /** 위와 같고, 핸드셰이크 값(접속 주소·프로토콜)을 이벤트에 보인다. 처리기가 취소하면 null(응답을 보내지 않는다). */
+    String statusJson(List<GameProfile> online, List<Boolean> allowsListing, org.domi.furnace.server.plugin.GameEvents events,
+                      org.domi.furnace.server.plugin.GameEvents.StatusRequest req) {
+        // 바닐라·Paper 처럼 sample 을 먼저 만들고(난수 순서 그대로) 이벤트가 고칠 수 있게 한다
+        List<GameProfile> sample = new ArrayList<>();
+        if (!online.isEmpty()) {
+            int n = Math.min(online.size(), MAX_SAMPLE);
+            int start = online.size() - n == 0 ? 0 : random.nextInt(online.size() - n + 1);
+            for (int i = 0; i < n; i++) sample.add(allowsListing.get(start + i) ? online.get(start + i) : ANONYMOUS);
+            Collections.shuffle(sample, random);
+        }
+        var ov = events.serverListPing(req, motd, online.size(), maxPlayers, hideOnlinePlayers, sample);
+        if (ov != null && ov.cancelled()) return null;
+        if (ov != null && ov.sample() != null) sample = ov.sample();
         JsonObject o = new JsonObject();
         if (ov != null && ov.motdJson() != null) o.add("description", com.google.gson.JsonParser.parseString(ov.motdJson()));
         else if (Motd.isRich()) o.add("description", com.google.gson.JsonParser.parseString(Motd.parse(motd).toJson()));
@@ -194,12 +210,7 @@ public final class ServerLoginContext {
         players.addProperty("max", ov != null ? ov.max() : maxPlayers);
         players.addProperty("online", ov != null ? ov.online() : online.size());
         boolean hide = ov != null ? ov.hidePlayers() : hideOnlinePlayers;
-        if (!hide && !online.isEmpty()) {
-            int n = Math.min(online.size(), MAX_SAMPLE);
-            int start = online.size() - n == 0 ? 0 : random.nextInt(online.size() - n + 1);
-            List<GameProfile> sample = new ArrayList<>(n);
-            for (int i = 0; i < n; i++) sample.add(allowsListing.get(start + i) ? online.get(start + i) : ANONYMOUS);
-            Collections.shuffle(sample, random);
+        if (!hide && !sample.isEmpty()) {
             JsonArray arr = new JsonArray();
             for (GameProfile g : sample) {
                 JsonObject e = new JsonObject();
@@ -211,8 +222,8 @@ public final class ServerLoginContext {
         }
         o.add("players", players);
         JsonObject version = new JsonObject();
-        version.addProperty("name", GameVersion.MINECRAFT);
-        version.addProperty("protocol", GameVersion.PROTOCOL);
+        version.addProperty("name", ov != null && ov.versionName() != null ? ov.versionName() : GameVersion.MINECRAFT);
+        version.addProperty("protocol", ov != null ? ov.protocol() : GameVersion.PROTOCOL);
         o.add("version", version);
         if (favicon != null) o.addProperty("favicon", favicon);
         o.addProperty("enforcesSecureChat", core != null ? core.enforceSecureProfile() : enforceSecureChat);

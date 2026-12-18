@@ -41,17 +41,9 @@ class SendCommandsEventTest {
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<PacketStruct> entries(GenericPacket tree) { return (List<PacketStruct>) (List<?>) tree.get("entries"); }
-
-    private static List<String> rootNames(GenericPacket tree) {
+    private static List<String> rootNames(org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket tree) {
         List<String> out = new ArrayList<>();
-        int root = (Integer) tree.get("root_index");
-        for (int c : (int[]) entries(tree).get(root).get("children")) {
-            @SuppressWarnings("unchecked")
-            var n = (java.util.Optional<String>) entries(tree).get(c).get("name");
-            out.add(n.orElse("?"));
-        }
+        for (int c : tree.entries().get(tree.rootIndex()).children()) out.add(tree.entries().get(c).name().orElse("?"));
         return out;
     }
 

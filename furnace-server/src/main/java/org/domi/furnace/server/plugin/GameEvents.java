@@ -134,7 +134,10 @@ public interface GameEvents {
 
     default boolean inventoryClick(Player p, AbstractContainerMenu menu, int slot, int button, ClickType type) { return true; }
 
-    default boolean inventoryOpen(Player p, AbstractContainerMenu menu) { return true; }
+    default boolean inventoryOpen(Player p, AbstractContainerMenu menu) { return inventoryOpen(p, menu, org.domi.furnace.api.text.Text.empty()) != null; }
+
+    /** 창 열기 이벤트(Paper callInventoryOpenEventWithTitle): 취소되면 null, 아니면 열기 패킷에 쓸 제목(처리기가 정한 덮개, 없으면 title). */
+    default org.domi.furnace.api.text.Text inventoryOpen(Player p, AbstractContainerMenu menu, org.domi.furnace.api.text.Text title) { return title; }
 
     /** 거래 창에서 거래 번호 고르기(바닐라 handleSelectTrade 가 지불 칸으로 옮기기 전). 취소하면 거짓. */
     default boolean tradeSelect(Player p, org.domi.furnace.server.menu.MerchantMenu menu, int index) { return true; }
@@ -143,6 +146,9 @@ public interface GameEvents {
 
     /** 창이 닫히기 직전 — reason 은 닫힌 까닭(Paper InventoryCloseEvent.Reason). */
     default void inventoryClose(Player p, AbstractContainerMenu menu, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason) {}
+
+    /** 닫기 이벤트만(창은 그대로 — 플러그인이 NMS 로 부른 Paper CraftEventFactory.handleInventoryCloseEvent). 메뉴 세션은 끝내지 않는다. */
+    default void inventoryCloseEvent(Player p, AbstractContainerMenu menu, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason) {}
 
     default void chunkLoad(String dimension, int cx, int cz) {}
 
@@ -315,7 +321,8 @@ public interface GameEvents {
     }
 
     /** 서버 목록 응답: 바꿀 값, null 이면 그대로. 네트워크 스레드에서. */
-    default StatusOverride serverListPing(java.net.InetAddress address, String motd, int online, int max, boolean hidePlayers) { return null; }
+    default StatusOverride serverListPing(StatusRequest req, String motd, int online, int max, boolean hidePlayers,
+                                          java.util.List<org.domi.furnace.server.players.GameProfile> sample) { return null; }
 
     /** 데이터 팩 함수 실행 직전(구독자가 없으면 호출되지 않는 것과 같다): false 면 함수 본문을 건너뛴다. */
     default boolean functionExecute(org.domi.furnace.server.command.CommandSource source, String function,
@@ -334,7 +341,11 @@ public interface GameEvents {
     default String gameRuleChange(org.domi.furnace.server.command.CommandSource source, String rule, String value) { return value; }
 
     /** 서버 목록 응답 덮어쓰기(motdJson 이 null 이면 MOTD 는 그대로). */
-    record StatusOverride(String motdJson, int online, int max, boolean hidePlayers) {}
+    record StatusOverride(String motdJson, int online, int max, boolean hidePlayers, boolean cancelled, String versionName, int protocol,
+                          java.util.List<org.domi.furnace.server.players.GameProfile> sample) {}
+
+    /** 상태 요청을 보낸 연결: 주소와 핸드셰이크 값(모르면 null·-1). */
+    record StatusRequest(java.net.InetAddress address, String hostname, int hostPort, int clientProtocol) {}
 
     // ------------------------------------------------------------------ 3단계 둘째 묶음: 블록(모두 그 블록의 region 스레드)
 

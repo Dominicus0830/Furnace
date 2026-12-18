@@ -137,6 +137,16 @@ M	net/minecraft/core/component/DataComponentMap	iterator	()Ljava/util/Iterator;	
 M	net/minecraft/core/component/DataComponentMap	keySet	()Ljava/util/Set;	1025	()Ljava/util/Set<Lnet/minecraft/core/component/DataComponentType<*>;>;
 C	net/minecraft/core/component/DataComponentPatch	49	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/core/component/DataComponentPatch	map	Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap;	16	Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap<Lnet/minecraft/core/component/DataComponentType<*>;Ljava/util/Optional<*>;>;
+C	net/minecraft/core/component/DataComponentPredicate	49	java/lang/Object	java/util/function/Predicate	Ljava/lang/Object;Ljava/util/function/Predicate<Lnet/minecraft/core/component/DataComponentMap;>;	-	paper-server-1.21.1
+Q	net/minecraft/core/component/DataComponentPredicate
+F	net/minecraft/core/component/DataComponentPredicate	EMPTY	Lnet/minecraft/core/component/DataComponentPredicate;	25	-
+M	net/minecraft/core/component/DataComponentPredicate	allOf	(Lnet/minecraft/core/component/DataComponentMap;)Lnet/minecraft/core/component/DataComponentPredicate;	9	-
+M	net/minecraft/core/component/DataComponentPredicate	builder	()Lnet/minecraft/core/component/DataComponentPredicate$Builder;	9	-
+M	net/minecraft/core/component/DataComponentPredicate	test	(Lnet/minecraft/core/component/DataComponentMap;)Z	1	-
+C	net/minecraft/core/component/DataComponentPredicate$Builder	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/core/component/DataComponentPredicate$Builder
+M	net/minecraft/core/component/DataComponentPredicate$Builder	build	()Lnet/minecraft/core/component/DataComponentPredicate;	1	-
+M	net/minecraft/core/component/DataComponentPredicate$Builder	expect	(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Lnet/minecraft/core/component/DataComponentPredicate$Builder;	1	<T:Ljava/lang/Object;>(Lnet/minecraft/core/component/DataComponentType<-TT;>;TT;)Lnet/minecraft/core/component/DataComponentPredicate$Builder;
 C	net/minecraft/data/worldgen/BootstrapContext	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/data/worldgen/BootstrapContext
 M	net/minecraft/data/worldgen/BootstrapContext	lookup	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/HolderGetter;	1025	<S:Ljava/lang/Object;>(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<+TS;>;>;)Lnet/minecraft/core/HolderGetter<TS;>;
@@ -337,6 +347,7 @@ M	net/minecraft/server/ServerScoreboard	onTeamRemoved	(Lnet/minecraft/world/scor
 M	net/minecraft/server/ServerScoreboard	removePlayerFromTeam	(Ljava/lang/String;Lnet/minecraft/world/scores/PlayerTeam;)V	1	-
 M	net/minecraft/server/ServerScoreboard	removePlayersFromTeam	(Ljava/util/Collection;Lnet/minecraft/world/scores/PlayerTeam;)V	1	(Ljava/util/Collection<Ljava/lang/String;>;Lnet/minecraft/world/scores/PlayerTeam;)V
 M	net/minecraft/server/ServerScoreboard	setDisplayObjective	(Lnet/minecraft/world/scores/DisplaySlot;Lnet/minecraft/world/scores/Objective;)V	1	-
+C	net/minecraft/server/ServerTickRateManager	33	net/minecraft/world/TickRateManager	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedPlayerList	33	net/minecraft/server/players/PlayerList	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedServer	33	net/minecraft/server/MinecraftServer	net/minecraft/server/ServerInterface	-	-	paper-server-1.21.1
@@ -396,6 +407,7 @@ C	net/minecraft/server/network/ServerCommonPacketListenerImpl	1057	java/lang/Obj
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	server	Lnet/minecraft/server/MinecraftServer;	20	-
 C	net/minecraft/server/network/ServerConnectionListener	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/ServerGamePacketListenerImpl	33	net/minecraft/server/network/ServerCommonPacketListenerImpl	net/minecraft/network/protocol/game/ServerGamePacketListener,net/minecraft/server/network/ServerPlayerConnection,net/minecraft/network/TickablePacketListener	-	-	paper-server-1.21.1
+F	net/minecraft/server/network/ServerGamePacketListenerImpl	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
 C	net/minecraft/server/network/ServerPlayerConnection	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/TextFilter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/network/TextFilter
@@ -546,6 +558,7 @@ M	net/minecraft/world/SimpleContainer	removeItem	(II)Lnet/minecraft/world/item/I
 M	net/minecraft/world/SimpleContainer	removeItemNoUpdate	(I)Lnet/minecraft/world/item/ItemStack;	1	-
 M	net/minecraft/world/SimpleContainer	removeItemType	(Lnet/minecraft/world/item/Item;I)Lnet/minecraft/world/item/ItemStack;	1	-
 M	net/minecraft/world/SimpleContainer	setItem	(ILnet/minecraft/world/item/ItemStack;)V	1	-
+C	net/minecraft/world/TickRateManager	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/WorldlyContainer	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
 C	net/minecraft/world/WorldlyContainerHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/AgeableMob	1057	net/minecraft/world/entity/PathfinderMob	-	-	-	paper-server-1.21.1
@@ -585,7 +598,9 @@ F	net/minecraft/world/entity/Entity	fallDistance	F	1	-
 F	net/minecraft/world/entity/Entity	firstTick	Z	4	-
 F	net/minecraft/world/entity/Entity	fixedPose	Z	1	-
 F	net/minecraft/world/entity/Entity	fluidHeight	Lit/unimi/dsi/fastutil/objects/Object2DoubleMap;	4	Lit/unimi/dsi/fastutil/objects/Object2DoubleMap<Lnet/minecraft/tags/TagKey<Lnet/minecraft/world/level/material/Fluid;>;>;
+F	net/minecraft/world/entity/Entity	fluidOnEyes	Ljava/util/Set;	18	Ljava/util/Set<Lnet/minecraft/tags/TagKey<Lnet/minecraft/world/level/material/Fluid;>;>;
 F	net/minecraft/world/entity/Entity	flyDist	F	1	-
+F	net/minecraft/world/entity/Entity	forceDrops	Z	1	-
 F	net/minecraft/world/entity/Entity	hasGlowingTag	Z	2	-
 F	net/minecraft/world/entity/Entity	hasImpulse	Z	1	-
 F	net/minecraft/world/entity/Entity	horizontalCollision	Z	1	-
@@ -602,6 +617,7 @@ F	net/minecraft/world/entity/Entity	onGroundNoBlocks	Z	2	-
 F	net/minecraft/world/entity/Entity	passengers	Lcom/google/common/collect/ImmutableList;	1	Lcom/google/common/collect/ImmutableList<Lnet/minecraft/world/entity/Entity;>;
 F	net/minecraft/world/entity/Entity	pistonDeltasGameTime	J	2	-
 F	net/minecraft/world/entity/Entity	portalCooldown	I	1	-
+F	net/minecraft/world/entity/Entity	projectileSource	Lorg/bukkit/projectiles/ProjectileSource;	1	-
 F	net/minecraft/world/entity/Entity	random	Lnet/minecraft/util/RandomSource;	17	-
 F	net/minecraft/world/entity/Entity	tickCount	I	1	-
 F	net/minecraft/world/entity/Entity	type	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
@@ -1767,6 +1783,43 @@ M	net/minecraft/world/entity/ai/sensing/Sensor	tick	(Lnet/minecraft/server/level
 C	net/minecraft/world/entity/ai/sensing/SensorType	33	java/lang/Object	-	<U:Lnet/minecraft/world/entity/ai/sensing/Sensor<*>;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/ai/sensing/SensorType
 M	net/minecraft/world/entity/ai/sensing/SensorType	create	()Lnet/minecraft/world/entity/ai/sensing/Sensor;	1	()TU;
+C	net/minecraft/world/entity/ai/village/poi/PoiManager	33	net/minecraft/world/level/chunk/storage/SectionStorage	-	Lnet/minecraft/world/level/chunk/storage/SectionStorage<Lnet/minecraft/world/entity/ai/village/poi/PoiSection;>;	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/village/poi/PoiManager	world	Lnet/minecraft/server/level/ServerLevel;	18	-
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	add	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;)V	1	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;)V
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	checkConsistencyWithBlocks	(Lnet/minecraft/core/SectionPos;Lnet/minecraft/world/level/chunk/LevelChunkSection;)V	1	-
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	ensureLoadedAndValid	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;I)V	1	-
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	exists	(Lnet/minecraft/core/BlockPos;Ljava/util/function/Predicate;)Z	1	(Lnet/minecraft/core/BlockPos;Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;)Z
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	existsAtPosition	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/BlockPos;)Z	1	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;Lnet/minecraft/core/BlockPos;)Z
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	find	(Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/Optional;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Ljava/util/function/Predicate<Lnet/minecraft/core/BlockPos;>;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/Optional<Lnet/minecraft/core/BlockPos;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	findAll	(Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Ljava/util/function/Predicate<Lnet/minecraft/core/BlockPos;>;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream<Lnet/minecraft/core/BlockPos;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	findAllClosestFirstWithType	(Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Ljava/util/function/Predicate<Lnet/minecraft/core/BlockPos;>;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream<Lcom/mojang/datafixers/util/Pair<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;Lnet/minecraft/core/BlockPos;>;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	findAllWithType	(Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Ljava/util/function/Predicate<Lnet/minecraft/core/BlockPos;>;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream<Lcom/mojang/datafixers/util/Pair<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;Lnet/minecraft/core/BlockPos;>;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	findClosest	(Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/Optional;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Ljava/util/function/Predicate<Lnet/minecraft/core/BlockPos;>;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/Optional<Lnet/minecraft/core/BlockPos;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	findClosest	(Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/Optional;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/Optional<Lnet/minecraft/core/BlockPos;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	findClosestWithType	(Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/Optional;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/Optional<Lcom/mojang/datafixers/util/Pair<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;Lnet/minecraft/core/BlockPos;>;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	getCountInRange	(Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)J	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)J
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	getFreeTickets	(Lnet/minecraft/core/BlockPos;)I	131073	-
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	getInChunk	(Ljava/util/function/Predicate;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream<Lnet/minecraft/world/entity/ai/village/poi/PoiRecord;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	getInRange	(Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream<Lnet/minecraft/world/entity/ai/village/poi/PoiRecord;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	getInSquare	(Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream<Lnet/minecraft/world/entity/ai/village/poi/PoiRecord;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	getRandom	(Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;Lnet/minecraft/core/BlockPos;ILnet/minecraft/util/RandomSource;)Ljava/util/Optional;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Ljava/util/function/Predicate<Lnet/minecraft/core/BlockPos;>;Lnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;Lnet/minecraft/core/BlockPos;ILnet/minecraft/util/RandomSource;)Ljava/util/Optional<Lnet/minecraft/core/BlockPos;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	getType	(Lnet/minecraft/core/BlockPos;)Ljava/util/Optional;	1	(Lnet/minecraft/core/BlockPos;)Ljava/util/Optional<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	release	(Lnet/minecraft/core/BlockPos;)Z	1	-
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	remove	(Lnet/minecraft/core/BlockPos;)V	1	-
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	sectionsToVillage	(Lnet/minecraft/core/SectionPos;)I	1	-
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	setDirty	(J)V	1	-
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	take	(Ljava/util/function/Predicate;Ljava/util/function/BiPredicate;Lnet/minecraft/core/BlockPos;I)Ljava/util/Optional;	1	(Ljava/util/function/Predicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;>;Ljava/util/function/BiPredicate<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;Lnet/minecraft/core/BlockPos;>;Lnet/minecraft/core/BlockPos;I)Ljava/util/Optional<Lnet/minecraft/core/BlockPos;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiManager	tick	(Ljava/util/function/BooleanSupplier;)V	1	-
+C	net/minecraft/world/entity/ai/village/poi/PoiRecord	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/village/poi/PoiRecord
+M	net/minecraft/world/entity/ai/village/poi/PoiRecord	<init>	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;Ljava/lang/Runnable;)V	1	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;Ljava/lang/Runnable;)V
+M	net/minecraft/world/entity/ai/village/poi/PoiRecord	acquireTicket	()Z	4	-
+M	net/minecraft/world/entity/ai/village/poi/PoiRecord	getPoiType	()Lnet/minecraft/core/Holder;	1	()Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;
+M	net/minecraft/world/entity/ai/village/poi/PoiRecord	getPos	()Lnet/minecraft/core/BlockPos;	1	-
+M	net/minecraft/world/entity/ai/village/poi/PoiRecord	hasSpace	()Z	1	-
+M	net/minecraft/world/entity/ai/village/poi/PoiRecord	isOccupied	()Z	1	-
+C	net/minecraft/world/entity/ai/village/poi/PoiSection	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/ai/village/poi/PoiSection
 C	net/minecraft/world/entity/ai/village/poi/PoiType	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/entity/ai/village/poi/PoiType	matchingStates	Ljava/util/Set;	Ljava/util/Set<Lnet/minecraft/world/level/block/state/BlockState;>;
 R	net/minecraft/world/entity/ai/village/poi/PoiType	maxTickets	I	-
@@ -2180,6 +2233,7 @@ F	net/minecraft/world/entity/monster/warden/Warden	angerManagement	Lnet/minecraf
 M	net/minecraft/world/entity/monster/warden/Warden	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Monster;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/npc/AbstractVillager	1057	net/minecraft/world/entity/AgeableMob	net/minecraft/world/entity/npc/InventoryCarrier,net/minecraft/world/entity/npc/Npc,net/minecraft/world/item/trading/Merchant	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/npc/AbstractVillager	inventory	Lnet/minecraft/world/SimpleContainer;	18	-
+F	net/minecraft/world/entity/npc/AbstractVillager	offers	Lnet/minecraft/world/item/trading/MerchantOffers;	4	-
 F	net/minecraft/world/entity/npc/AbstractVillager	tradingPlayer	Lnet/minecraft/world/entity/player/Player;	2	-
 C	net/minecraft/world/entity/npc/InventoryCarrier	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/npc/Npc	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -2282,12 +2336,20 @@ F	net/minecraft/world/entity/player/Player	DATA_SHOULDER_LEFT	Lnet/minecraft/net
 F	net/minecraft/world/entity/player/Player	DATA_SHOULDER_RIGHT	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/nbt/CompoundTag;>;
 F	net/minecraft/world/entity/player/Player	abilities	Lnet/minecraft/world/entity/player/Abilities;	18	-
 F	net/minecraft/world/entity/player/Player	containerMenu	Lnet/minecraft/world/inventory/AbstractContainerMenu;	1	-
+F	net/minecraft/world/entity/player/Player	experienceLevel	I	1	-
+F	net/minecraft/world/entity/player/Player	experienceProgress	F	1	-
 F	net/minecraft/world/entity/player/Player	inventoryMenu	Lnet/minecraft/world/inventory/InventoryMenu;	17	-
+F	net/minecraft/world/entity/player/Player	totalExperience	I	1	-
 M	net/minecraft/world/entity/player/Player	isSwimming	()Z	1	-
 C	net/minecraft/world/entity/player/ProfilePublicKey	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/entity/player/ProfilePublicKey	data	Lnet/minecraft/world/entity/player/ProfilePublicKey$Data;	-
 C	net/minecraft/world/entity/player/StackedContents	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/player/StackedContents
+F	net/minecraft/world/entity/player/StackedContents	contents	Lit/unimi/dsi/fastutil/ints/Int2IntMap;	17	-
+M	net/minecraft/world/entity/player/StackedContents	<init>	()V	1	-
+M	net/minecraft/world/entity/player/StackedContents	getStackingIndex	(Lnet/minecraft/world/item/ItemStack;)I	9	-
+M	net/minecraft/world/entity/player/StackedContents	put	(II)V	1	-
+M	net/minecraft/world/entity/player/StackedContents	take	(II)I	1	-
 C	net/minecraft/world/entity/projectile/AbstractArrow	1057	net/minecraft/world/entity/projectile/Projectile	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/projectile/AbstractArrow	baseDamage	D	2	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	inGround	Z	1	-
@@ -2454,6 +2516,11 @@ C	net/minecraft/world/inventory/BlastFurnaceMenu	33	net/minecraft/world/inventor
 C	net/minecraft/world/inventory/BrewingStandMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CartographyTableMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/ChestMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/ContainerLevelAccess	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/inventory/ContainerLevelAccess
+M	net/minecraft/world/inventory/ContainerLevelAccess	getPosition	()Lnet/minecraft/core/BlockPos;	1	-
+M	net/minecraft/world/inventory/ContainerLevelAccess	getWorld	()Lnet/minecraft/world/level/Level;	1	-
+M	net/minecraft/world/inventory/ContainerLevelAccess	isBlock	()Z	1	-
 C	net/minecraft/world/inventory/ContainerListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CrafterMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	net/minecraft/world/inventory/ContainerListener	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CraftingContainer	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1
@@ -2566,6 +2633,9 @@ F	net/minecraft/world/item/Item	builtInRegistryHolder	Lnet/minecraft/core/Holder
 F	net/minecraft/world/item/Item	craftingRemainingItem	Lnet/minecraft/world/item/Item;	18	-
 C	net/minecraft/world/item/ItemFrameItem	33	net/minecraft/world/item/HangingEntityItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ItemNameBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/ItemStackLinkedSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/ItemStackLinkedSet
+F	net/minecraft/world/item/ItemStackLinkedSet	TYPE_AND_TAG	Lit/unimi/dsi/fastutil/Hash$Strategy;	25	Lit/unimi/dsi/fastutil/Hash$Strategy<-Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/item/KnowledgeBookItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/LeadItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/LingeringPotionItem	33	net/minecraft/world/item/ThrowablePotionItem	-	-	-	paper-server-1.21.1
@@ -2645,8 +2715,44 @@ X	net/minecraft/world/item/crafting/RecipeHolder	equals,hashCode,toString
 C	net/minecraft/world/item/crafting/RecipeInput	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/crafting/RecipeManager	33	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/item/crafting/RecipeManager
+C	net/minecraft/world/item/trading/ItemCost	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/trading/ItemCost
+R	net/minecraft/world/item/trading/ItemCost	item	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;
+R	net/minecraft/world/item/trading/ItemCost	count	I	-
+R	net/minecraft/world/item/trading/ItemCost	components	Lnet/minecraft/core/component/DataComponentPredicate;	-
+R	net/minecraft/world/item/trading/ItemCost	itemStack	Lnet/minecraft/world/item/ItemStack;	-
+M	net/minecraft/world/item/trading/ItemCost	<init>	(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V	1	(Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V
+M	net/minecraft/world/item/trading/ItemCost	itemStack	()Lnet/minecraft/world/item/ItemStack;	1	-
 C	net/minecraft/world/item/trading/Merchant	1537	java/lang/Object	-	-	-	paper-server-1.21.1
-C	net/minecraft/world/item/trading/MerchantOffers	33	java/util/ArrayList	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/trading/MerchantOffer	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/trading/MerchantOffer
+F	net/minecraft/world/item/trading/MerchantOffer	baseCostA	Lnet/minecraft/world/item/trading/ItemCost;	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	costB	Ljava/util/Optional;	1	Ljava/util/Optional<Lnet/minecraft/world/item/trading/ItemCost;>;
+F	net/minecraft/world/item/trading/MerchantOffer	demand	I	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	ignoreDiscounts	Z	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	maxUses	I	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	priceMultiplier	F	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	result	Lnet/minecraft/world/item/ItemStack;	17	-
+F	net/minecraft/world/item/trading/MerchantOffer	rewardExp	Z	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	specialPriceDiff	I	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	uses	I	1	-
+F	net/minecraft/world/item/trading/MerchantOffer	xp	I	1	-
+M	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V	1	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional<Lnet/minecraft/world/item/trading/ItemCost;>;Lnet/minecraft/world/item/ItemStack;IIIFI)V
+M	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFIZLorg/bukkit/craftbukkit/inventory/CraftMerchantRecipe;)V	1	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional<Lnet/minecraft/world/item/trading/ItemCost;>;Lnet/minecraft/world/item/ItemStack;IIIFIZLorg/bukkit/craftbukkit/inventory/CraftMerchantRecipe;)V
+M	net/minecraft/world/item/trading/MerchantOffer	getDemand	()I	1	-
+M	net/minecraft/world/item/trading/MerchantOffer	getItemCostA	()Lnet/minecraft/world/item/trading/ItemCost;	1	-
+M	net/minecraft/world/item/trading/MerchantOffer	getItemCostB	()Ljava/util/Optional;	1	()Ljava/util/Optional<Lnet/minecraft/world/item/trading/ItemCost;>;
+M	net/minecraft/world/item/trading/MerchantOffer	getMaxUses	()I	1	-
+M	net/minecraft/world/item/trading/MerchantOffer	getPriceMultiplier	()F	1	-
+M	net/minecraft/world/item/trading/MerchantOffer	getResult	()Lnet/minecraft/world/item/ItemStack;	1	-
+M	net/minecraft/world/item/trading/MerchantOffer	getSpecialPriceDiff	()I	1	-
+M	net/minecraft/world/item/trading/MerchantOffer	getUses	()I	1	-
+M	net/minecraft/world/item/trading/MerchantOffer	getXp	()I	1	-
+M	net/minecraft/world/item/trading/MerchantOffer	increaseUses	()V	1	-
+M	net/minecraft/world/item/trading/MerchantOffer	shouldRewardExp	()Z	1	-
+C	net/minecraft/world/item/trading/MerchantOffers	33	java/util/ArrayList	-	Ljava/util/ArrayList<Lnet/minecraft/world/item/trading/MerchantOffer;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/item/trading/MerchantOffers
+M	net/minecraft/world/item/trading/MerchantOffers	<init>	()V	1	-
 C	net/minecraft/world/level/BlockAndTintGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/BlockGetter	1537	java/lang/Object	net/minecraft/world/level/LevelHeightAccessor	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/ChunkPos	33	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -3515,6 +3621,7 @@ C	net/minecraft/world/level/chunk/storage/RegionStorageInfo	65585	java/lang/Reco
 R	net/minecraft/world/level/chunk/storage/RegionStorageInfo	level	Ljava/lang/String;	-
 R	net/minecraft/world/level/chunk/storage/RegionStorageInfo	dimension	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/Level;>;
 R	net/minecraft/world/level/chunk/storage/RegionStorageInfo	type	Ljava/lang/String;	-
+C	net/minecraft/world/level/chunk/storage/SectionStorage	1057	java/lang/Object	java/lang/AutoCloseable	<R:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 C	net/minecraft/world/level/dimension/LevelStem	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/level/dimension/LevelStem	type	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/level/dimension/DimensionType;>;
 R	net/minecraft/world/level/dimension/LevelStem	generator	Lnet/minecraft/world/level/chunk/ChunkGenerator;	-
@@ -3978,6 +4085,28 @@ F	net/minecraft/world/scores/Team$Visibility	NEVER	Lnet/minecraft/world/scores/T
 C	net/minecraft/world/scores/criteria/ObjectiveCriteria	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
 C	net/minecraft/world/ticks/ContainerSingleItem$BlockContainerSingleItem	1537	java/lang/Object	net/minecraft/world/ticks/ContainerSingleItem	-	1545	paper-server-1.21.1
+C	net/minecraft/world/ticks/LevelTickAccess	1537	java/lang/Object	net/minecraft/world/ticks/TickAccess	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/ticks/TickAccess<TT;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/ticks/LevelTickAccess
+C	net/minecraft/world/ticks/LevelTicks	33	java/lang/Object	net/minecraft/world/ticks/LevelTickAccess	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/ticks/LevelTickAccess<TT;>;	-	paper-server-1.21.1
+Q	net/minecraft/world/ticks/LevelTicks
+M	net/minecraft/world/ticks/LevelTicks	<init>	(Ljava/util/function/LongPredicate;Ljava/util/function/Supplier;)V	1	(Ljava/util/function/LongPredicate;Ljava/util/function/Supplier<Lnet/minecraft/util/profiling/ProfilerFiller;>;)V
+M	net/minecraft/world/ticks/LevelTicks	count	()I	1	-
+M	net/minecraft/world/ticks/LevelTicks	hasScheduledTick	(Lnet/minecraft/core/BlockPos;Ljava/lang/Object;)Z	1	(Lnet/minecraft/core/BlockPos;TT;)Z
+M	net/minecraft/world/ticks/LevelTicks	schedule	(Lnet/minecraft/world/ticks/ScheduledTick;)V	1	(Lnet/minecraft/world/ticks/ScheduledTick<TT;>;)V
+M	net/minecraft/world/ticks/LevelTicks	willTickThisTick	(Lnet/minecraft/core/BlockPos;Ljava/lang/Object;)Z	1	(Lnet/minecraft/core/BlockPos;TT;)Z
+C	net/minecraft/world/ticks/ScheduledTick	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.1
+Q	net/minecraft/world/ticks/ScheduledTick
+R	net/minecraft/world/ticks/ScheduledTick	type	Ljava/lang/Object;	TT;
+R	net/minecraft/world/ticks/ScheduledTick	pos	Lnet/minecraft/core/BlockPos;	-
+R	net/minecraft/world/ticks/ScheduledTick	triggerTick	J	-
+R	net/minecraft/world/ticks/ScheduledTick	priority	Lnet/minecraft/world/ticks/TickPriority;	-
+R	net/minecraft/world/ticks/ScheduledTick	subTickOrder	J	-
+M	net/minecraft/world/ticks/ScheduledTick	pos	()Lnet/minecraft/core/BlockPos;	1	-
+M	net/minecraft/world/ticks/ScheduledTick	priority	()Lnet/minecraft/world/ticks/TickPriority;	1	-
+M	net/minecraft/world/ticks/ScheduledTick	triggerTick	()J	1	-
+M	net/minecraft/world/ticks/ScheduledTick	type	()Ljava/lang/Object;	1	()TT;
+C	net/minecraft/world/ticks/TickAccess	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/ticks/TickAccess
 C	org/bukkit/craftbukkit/entity/CraftEntity	1057	java/lang/Object	org/bukkit/entity/Entity	-	-	paper-server-1.21.1
 C	org/bukkit/craftbukkit/entity/CraftHumanEntity	33	org/bukkit/craftbukkit/entity/CraftLivingEntity	org/bukkit/entity/HumanEntity	-	-	paper-server-1.21.1
 C	org/bukkit/craftbukkit/entity/CraftLivingEntity	33	org/bukkit/craftbukkit/entity/CraftEntity	org/bukkit/entity/LivingEntity	-	-	paper-server-1.21.1
@@ -4185,6 +4314,7 @@ H	net/minecraft/world/item/trading/Merchant	getOffers	()Lnet/minecraft/world/ite
 H	net/minecraft/world/item/trading/Merchant	getTradingPlayer	()Lnet/minecraft/world/entity/player/Player;	1025	-
 H	net/minecraft/world/item/trading/Merchant	getVillagerXp	()I	1025	-
 H	net/minecraft/world/item/trading/Merchant	isClientSide	()Z	1025	-
+H	net/minecraft/world/item/trading/Merchant	notifyTrade	(Lnet/minecraft/world/item/trading/MerchantOffer;)V	1025	-
 H	net/minecraft/world/item/trading/Merchant	notifyTradeUpdated	(Lnet/minecraft/world/item/ItemStack;)V	1025	-
 H	net/minecraft/world/item/trading/Merchant	overrideOffers	(Lnet/minecraft/world/item/trading/MerchantOffers;)V	1025	-
 H	net/minecraft/world/item/trading/Merchant	overrideXp	(I)V	1025	-

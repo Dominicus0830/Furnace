@@ -63,6 +63,12 @@ public final class PlayerLists {
         settings.update(p -> p.whiteList.with(v));
     }
 
+    /** Paper CraftServer.reload: 밴·IP 밴 목록을 파일에서 다시 읽는다. */
+    public void reloadBans() {
+        try { ipBans.load(); } catch (Exception e) { log.warn("Failed to load ip banlist: ", e); }
+        try { bans.load(); } catch (Exception e) { log.warn("Failed to load user banlist: ", e); }
+    }
+
     public void reloadWhiteList() {
         try { whitelist.load(); } catch (Exception e) { log.warn("Failed to load white-list: ", e); }
     }

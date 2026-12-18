@@ -75,6 +75,8 @@ public final class Region {
     volatile long lastTickNanos, maxTickNanos;
     /** 관측용(/tps): 이 region 의 플레이어 수 — 틱이 끝날 때와 합치기·나누기·편입 때 갱신한다(아무 스레드가 읽는다). */
     volatile int observedPlayers;
+    /** 관측용(NMS LevelTicks#count): 이 region 의 블록·유체 예약 틱 수 — 게임 틱이 끝날 때 갱신한다(아무 스레드가 읽는다). */
+    volatile int observedBlockTicks, observedFluidTicks;
     /** 관측용(/tps): 최근 게임 틱 시작 시각. 이 region 을 돌린 워커만 쓴다(한 번에 한 워커). 20 TPS 로 6.4초를 덮는다. */
     final org.domi.furnace.server.sched.TickStartRing tickStarts = new org.domi.furnace.server.sched.TickStartRing(128);
     /** -Dfurnace.tickstats: [0]=직전 시작, [1]=개수, 이후 (간격, 소요) 쌍. 틱 중(이 region 이 RUNNING)에만 만진다. */
@@ -1051,6 +1053,13 @@ public final class Region {
         ChunkColumn col = ownedChunk(bx >> 4, bz >> 4);
         if (col == null) return;
         org.domi.furnace.server.plugin.ClientResync.block(actor, level(), new org.domi.furnace.server.block.Pos(bx, by, bz));
+    }
+
+    /** 틱 끝(이 region 을 돌린 워커): 관측용 예약 틱 수를 맞춘다. 블록 레벨을 아직 만들지 않았으면 예약도 없다. */
+    void noteScheduledTicks() {
+        RegionLevel l = level;
+        observedBlockTicks = l == null ? 0 : l.scheduledTickCount(false);
+        observedFluidTicks = l == null ? 0 : l.scheduledTickCount(true);
     }
 
     /** 이 region 의 블록 레벨(처음 쓸 때 만든다 — 블록 자료 적재가 무겁다). */
