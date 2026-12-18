@@ -185,7 +185,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
-    private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn;
+    private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
     private final EventBusImpl.Flag wBeaconEffect;
@@ -303,6 +303,7 @@ public final class PluginGameEvents implements GameEvents {
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
+        wGenericGameEvent = b.flag(org.domi.furnace.api.event.world.GenericGameEvent.class);
         wPlayerPostRespawn = b.flag(org.domi.furnace.api.event.player.PlayerPostRespawnEvent.class);
         wPlayerTeleportEndGateway = b.flag(org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent.class);
         wWitchConsumePotion = b.flag(org.domi.furnace.api.event.entity.WitchConsumePotionEvent.class);
@@ -1275,6 +1276,18 @@ public final class PluginGameEvents implements GameEvents {
     public boolean playerDeepSleep(Player p) {
         if (!wPlayerDeepSleep.on()) return true;
         return !bus().call(new PlayerDeepSleepEvent(host.player(p))).isCancelled();
+    }
+
+    @Override
+    public boolean listensGenericGameEvent() { return wGenericGameEvent.on(); }
+
+    @Override
+    public int genericGameEvent(String dimension, String event, org.domi.furnace.server.block.Pos pos, Object source, int radius) {
+        if (!wGenericGameEvent.on()) return radius;
+        org.domi.furnace.api.entity.Entity who = source instanceof Player pl ? host.player(pl) : source instanceof Entity en ? EntityHandle.of(host, en) : null;
+        var ev = bus().call(new org.domi.furnace.api.event.world.GenericGameEvent(dimension, event,
+                new Location(dimension, pos.x(), pos.y(), pos.z()), who, radius));
+        return ev.isCancelled() ? -1 : ev.radius();
     }
 
     @Override

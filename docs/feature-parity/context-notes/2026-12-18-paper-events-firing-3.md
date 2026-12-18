@@ -12,3 +12,7 @@
 ## PlayerPostRespawnEvent
 - Paper `PlayerList.respawn`: 위치를 넘기지 않은 길(죽은 뒤 리스폰, 엔드 크레딧 뒤 keepAll)이면 맨 끝(PlayerChangedWorldEvent 다음)에 `PlayerPostRespawnEvent(플레이어, 리스폰 위치, isBedSpawn)`. javap 로 보면 `isBedSpawn` 지역변수는 0 으로 두고 한 번도 안 바뀐다 — Paper 1.21.1 은 항상 false 를 넘긴다(Furnace 도 같다). 위치는 PlayerRespawnEvent 가 바꾼 값이 반영된 전이 위치.
 - 서버: `ConnectionHandler.finishRespawn`(다른 차원이면 region 편입 뒤 PlayerChangedWorldEvent 다음, 같은 차원이면 소유 스레드로 넘겨) 와 `finishWinRespawn` 끝에서. 실제 접속으로 리스폰을 도는 시험 틀은 아직 없어 이 훅은 EventBridgeTest(다리)와 컴파일로만 확인했다(봇 시험 대기).
+
+## GenericGameEvent
+- Paper `GameEventDispatcher.post`: 맨 앞에서 `GenericGameEvent(게임 이벤트, 위치=BlockPos.containing(pos), 일으킨 엔티티 또는 null, 반경=notificationRadius, async=!주 스레드)` → 취소면 return, 아니면 `getRadius()` 로 훑을 청크 구역을 정한다. Furnace `GameEventDispatcher.post` 같은 자리. 반경은 구역 훑기에만 쓰이고 리스너별 거리 검사는 이벤트 종류의 알림 반경 그대로다(Paper 도 같다).
+- 매우 잦은 호출이라 구독자가 없으면(`listensGenericGameEvent`) 객체를 만들지 않는다. 호환 쪽 Bukkit 이벤트의 async 는 항상 false.

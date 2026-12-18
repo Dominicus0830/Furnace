@@ -19,6 +19,12 @@ public final class GameEventDispatcher {
     public static void post(ChunkLevel level, GameEvent event, Vec3 pos, GameEventContext ctx) {
         int r = event.notificationRadius;
         int bx = (int) Math.floor(pos.x()), by = (int) Math.floor(pos.y()), bz = (int) Math.floor(pos.z());
+        // Paper: 퍼지기 직전 GenericGameEvent — 취소하면 아무도 못 받고, 바꾼 반경으로 구역을 훑는다(구독자가 없으면 건너뛴다)
+        var events = level.gameEvents();
+        if (events.listensGenericGameEvent()) {
+            r = events.genericGameEvent(level.dimension(), event.name, new org.domi.furnace.server.block.Pos(bx, by, bz), ctx == null ? null : ctx.sourceEntity(), r);
+            if (r < 0) return;
+        }
         int x0 = (bx - r) >> 4, y0 = (by - r) >> 4, z0 = (bz - r) >> 4;
         int x1 = (bx + r) >> 4, y1 = (by + r) >> 4, z1 = (bz + r) >> 4;
         List<ListenerInfo> byDistance = new ArrayList<>();
