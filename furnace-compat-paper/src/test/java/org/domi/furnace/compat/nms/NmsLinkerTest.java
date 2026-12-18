@@ -64,7 +64,7 @@ class NmsLinkerTest {
                     package net.minecraft.server;
                     public abstract class MinecraftServer {
                         public static MinecraftServer getServer() { return null; }
-                        public static int tickCount;
+                        public static int missingCounter;   // 서버 shim 에 없는 정적 필드(tickCount 는 이제 연결됨)
                         public String getServerVersion() { return null; }
                     }
                     """);
@@ -83,7 +83,7 @@ class NmsLinkerTest {
                 public static boolean missingInstanceof(Object o) { return o instanceof UpgradeData; }
                 public static Object missingCast(Object o) { return (UpgradeData) o; }
                 public static Object missingLdc() { return UpgradeData.class; }
-                public static int missingStaticField() { return net.minecraft.server.MinecraftServer.tickCount; }
+                public static int missingStaticField() { return net.minecraft.server.MinecraftServer.missingCounter; }
                 public static void missingPutStatic() { ServerLevel.staticCounter = 3; }
                 public static int missingField(ServerLevel l) { return l.instanceCounter; }
                 public static void missingPutField(ServerLevel l) { l.instanceCounter = 4; }
@@ -248,7 +248,7 @@ class NmsLinkerTest {
         assertTrue(trapped(c, "missingWide", level()).getMessage().contains("#mixed(long, double, int)"));
         Error f = trapped(c, "missingStaticField");
         assertInstanceOf(NoSuchFieldError.class, f);
-        assertTrue(f.getMessage().contains("MinecraftServer#tickCount"));
+        assertTrue(f.getMessage().contains("MinecraftServer#missingCounter"));
         trapped(c, "missingPutStatic");
         trapped(c, "missingField", level());
         trapped(c, "missingPutField", level());
@@ -450,7 +450,7 @@ class NmsLinkerTest {
         List<org.domi.furnace.api.plugin.CompatGap> g = NmsGaps.snapshot();
         for (String target : List.of("net.minecraft.server.level.ServerLevel#getProtoChunkAt(BlockPos)",
                 "net.minecraft.server.level.ServerLevel#instanceCounter : int",
-                "net.minecraft.server.MinecraftServer#tickCount : int")) {
+                "net.minecraft.server.MinecraftServer#missingCounter : int")) {
             List<org.domi.furnace.api.plugin.CompatGap> rows = g.stream().filter(x -> x.target().equals(target)).toList();
             assertEquals(1, rows.size(), target + " 은 한 줄이어야 한다: " + g);
             assertTrue(rows.get(0).referenced(), target);
