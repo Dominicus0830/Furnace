@@ -73,12 +73,9 @@ class TabCompleteAndCommandSendTest {
         return p.suggestions().stream().map(ClientboundCommandSuggestionsPacket.Suggestion::text).toList();
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<String> rootNames(GenericPacket tree) {
-        List<PacketStruct> entries = (List<PacketStruct>) (List<?>) tree.get("entries");
-        int root = (Integer) tree.get("root_index");
+    private static List<String> rootNames(org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket tree) {
         List<String> out = new ArrayList<>();
-        for (int c : (int[]) entries.get(root).get("children")) out.add(((java.util.Optional<String>) entries.get(c).get("name")).orElse("?"));
+        for (int c : tree.entries().get(tree.rootIndex()).children()) out.add(tree.entries().get(c).name().orElse("?"));
         return out;
     }
 
