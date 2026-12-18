@@ -162,6 +162,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.inventory.BrewEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.inventory.BrewingStandFuelEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.block.BrewingStartEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.inventory.InventoryMoveItemEvent e) { rec(e); }
 

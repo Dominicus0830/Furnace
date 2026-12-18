@@ -137,11 +137,8 @@ public final class EventBridge {
                     m = new java.util.IdentityHashMap<>();
                     for (Class<?> raw : BY_BUKKIT.keySet()) {
                         Class<? extends org.bukkit.event.Event> c = raw.asSubclass(org.bukkit.event.Event.class);
-                        try {
-                            m.computeIfAbsent(CompatPluginManager.handlerList(c), k -> new java.util.ArrayList<>(1)).add(c);
-                        } catch (RuntimeException notDeclared) {
-                            // getHandlerList 를 직접 갖지 않는 클래스 — 부모 목록으로 등록되므로 부모 쪽에서 잡힌다
-                        }
+                        // getHandlerList 를 직접 갖지 않는 클래스(Paper 의 InventoryBlockStartEvent 하위 등)는 가장 가까운 부모의 목록에 등록된다
+                        m.computeIfAbsent(CompatPluginManager.handlerList(CompatPluginManager.registrationClass(c)), k -> new java.util.ArrayList<>(1)).add(c);
                     }
                     owners = m;
                 }

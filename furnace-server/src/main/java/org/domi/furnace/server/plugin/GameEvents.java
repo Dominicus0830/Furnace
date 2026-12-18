@@ -454,6 +454,12 @@ public interface GameEvents {
     /** 블레이즈 가루를 연료로 쓰기 직전: null 이면 취소(그 틱 전체를 멈춘다). */
     default BrewFuel brewingFuel(String dimension, Pos pos, ItemStack fuel, int fuelPower) { return new BrewFuel(fuelPower, true); }
 
+    /** 양조 시작 결과(Paper 처럼 남은 시간과 레시피 시간을 처리기가 바꿀 수 있다). */
+    record BrewStart(int brewingTime, int recipeBrewTime) {}
+
+    /** 양조를 시작할 때(연료 1 소모 직후): 구독자가 없으면 기본값. */
+    default BrewStart brewingStart(String dimension, Pos pos, ItemStack source, int brewingTime) { return new BrewStart(brewingTime, 400); }
+
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 탈것
 
     /** 탈것에 타기 직전(탈것의 region 스레드). false 면 취소. */

@@ -218,6 +218,15 @@ final class InventoryResultMappings {
                     if (b.getFuelPower() != f.fuelPower()) b.setFuelPower(f.fuelPower());
                     if (b.isConsuming() != f.isConsuming()) b.setConsuming(f.isConsuming());
                 });
+        EventBridge.reg(org.domi.furnace.api.event.inventory.BrewingStartEvent.class, org.bukkit.event.block.BrewingStartEvent.class,
+                f -> new org.bukkit.event.block.BrewingStartEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.source()), f.brewingTime()),
+                (f, b) -> {
+                    if (b.getBrewingTime() != f.brewingTime()) f.setBrewingTime(b.getBrewingTime());
+                    if (b.getRecipeBrewTime() != f.recipeBrewTime()) f.setRecipeBrewTime(b.getRecipeBrewTime());
+                }, (f, b) -> {
+                    if (b.getBrewingTime() != f.brewingTime()) b.setBrewingTime(f.brewingTime());
+                    if (b.getRecipeBrewTime() != f.recipeBrewTime()) b.setRecipeBrewTime(f.recipeBrewTime());
+                });
     }
 
     // ------------------------------------------------------------------ 깔때기 옮기기

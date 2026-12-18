@@ -365,6 +365,32 @@ class PluginApiFormEventsTest {
         assertEquals(2, res[3]);
     }
 
+    /** BrewingStartEvent: 연료를 줄인 직후 불리고, 처리기가 바꾼 남은 시간이 그대로 쓰인다. */
+    @Test
+    void brewingStartEventSetsBrewTime() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.inventory.BrewingStartEvent.class, e -> {
+            log.add(e.source().type() + ":" + e.brewingTime());
+            e.setBrewingTime(100);
+            e.setRecipeBrewTime(200);
+        });
+        Pos p = new Pos(8, -50, 8);
+        int[] res = at(r -> {
+            var l = r.level();
+            l.setBlock(p, B.defaultState("minecraft:brewing_stand"), 3);
+            var be = (BrewingStandBlockEntity) l.getBlockEntity(p);
+            be.items[0] = org.domi.furnace.server.item.ItemTools.with(B.stack("minecraft:potion", 1), "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:water"));
+            be.items[3] = B.stack("minecraft:nether_wart", 2);
+            be.items[4] = B.stack("minecraft:blaze_powder", 3);
+            be.tick(l);
+            return new int[] {be.brewTime, be.recipeBrewTime, be.fuel};
+        });
+        assertEquals(100, res[0]);
+        assertEquals(200, res[1]);
+        assertEquals(19, res[2], "연료는 20 으로 찬 뒤 시작하며 하나 줄었다");
+        assertEquals(List.of("minecraft:nether_wart:400"), log);
+    }
+
     // ------------------------------------------------------------------ 양조
 
     @Test

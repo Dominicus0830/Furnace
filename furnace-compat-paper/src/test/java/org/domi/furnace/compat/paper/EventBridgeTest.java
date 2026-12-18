@@ -218,6 +218,8 @@ class EventBridgeTest {
                     new org.domi.furnace.api.inventory.InventorySnapshot("minecraft:brewing_stand", java.util.Collections.nCopies(5, org.domi.furnace.api.item.ItemStack.EMPTY)), 10));
             fire.put(org.bukkit.event.inventory.BrewingStandFuelEvent.class, () -> new org.domi.furnace.api.event.inventory.BrewingStandFuelEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:blaze_powder"), 20));
+            fire.put(org.bukkit.event.block.BrewingStartEvent.class, () -> new org.domi.furnace.api.event.inventory.BrewingStartEvent(w, bp,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:nether_wart"), 400));
             fire.put(org.bukkit.event.inventory.InventoryMoveItemEvent.class, () -> new org.domi.furnace.api.event.inventory.InventoryMoveItemEvent(
                     new org.domi.furnace.api.inventory.InventorySnapshot("minecraft:chest", java.util.Collections.nCopies(27, org.domi.furnace.api.item.ItemStack.EMPTY)),
                     new Location(w, 1.5, 65.5, 2.5),
