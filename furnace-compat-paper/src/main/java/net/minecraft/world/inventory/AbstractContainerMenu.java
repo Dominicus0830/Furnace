@@ -139,4 +139,13 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
         if (mirror != null) return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$quickMoveStack(this, player, slot);
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#quickMoveStack", "a menu object a plugin created must override quickMoveStack (abstract in vanilla)");
     }
+
+    /** {@link #stillValid} 와 같은 까닭의 몸통: 서버가 연 창이면 서버 창의 바뀐 칸 알리기(메뉴 잠금 안), 플러그인이 만든 창은 바닐라처럼 하위 클래스의 몫이라 던진다. */
+    public void broadcastChanges() {
+        if (mirror != null) {
+            org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$broadcastChanges(this);
+            return;
+        }
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#broadcastChanges", "a menu object a plugin created is not a window of the server");
+    }
 }
