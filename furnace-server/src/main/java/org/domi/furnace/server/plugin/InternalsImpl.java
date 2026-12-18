@@ -152,6 +152,47 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public void trackerEdit(Entity target, org.domi.furnace.api.entity.Player viewer, int op) {
+        Player v = viewer instanceof PlayerHandle vh ? vh.handle() : null;
+        if (target instanceof PlayerHandle ph) {
+            // 플레이어는 관찰자 region 이 매 틱 관찰자마다 다시 본다(World.trackers) — 다시 정하기는 그 틱이 한다
+            Player t = ph.handle();
+            int eid = t.entityId();
+            if (op == TRACKER_UPDATE) {
+                if (v != null && v != t) v.runOnOwner(() -> v.releaseTrack(eid, true));   // 붙잡기를 풀면 관찰자 region 이 이번 틱에 다시 본다
+            } else if (op == TRACKER_REMOVE) {
+                if (v != null && v != t) v.runOnOwner(() -> {
+                    var r = v.ownerRegion;
+                    if (r != null) r.untrackPlayerEntity(v, eid);
+                });
+            } else if (op == TRACKER_REMOVED_ALL) {
+                var pkt = new org.domi.furnace.server.net.protocol.play.RemoveEntities(java.util.List.of(eid));
+                for (var w : host.core().worlds()) for (Player p : w.trackersOf(eid)) if (!p.isDisconnected()) p.send(pkt);
+            }
+            return;
+        }
+        if (!(target instanceof EntityHandle eh) || !(eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) || e.isRemoved()) return;
+        var t = e.tracker;
+        var level = e.level();
+        if (t == null || level == null) return;   // 레벨에 없거나 추적하지 않는 엔티티(표지) — 바닐라도 추적 표에 없다
+        switch (op) {
+            case TRACKER_UPDATE -> {
+                if (v == null) return;
+                v.releaseTrack(e.id(), false);   // 직접 부른 updatePlayer 는 붙잡기와 상관없이 다시 본다(Paper)
+                level.refreshViews(e, v, false);
+            }
+            case TRACKER_REMOVE -> {
+                if (v != null && t.isSeenBy(v)) {
+                    t.removePlayer(v);
+                    v.holdTrack(e.id(), false, level.trackHoldKey(e));   // Paper: 주변 플레이어가 바뀔 때까지 다시 보이지 않는다
+                }
+            }
+            case TRACKER_REMOVED_ALL -> t.sendRemovedKeepViewers();
+            default -> throw new IllegalArgumentException("tracker op " + op);
+        }
+    }
+
+    @Override
     public int[] sleepCounts(org.domi.furnace.api.world.World world) {
         var st = worldHandle(world).handle().sleepStatus();
         synchronized (st) {
