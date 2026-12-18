@@ -51,6 +51,22 @@ C	net/minecraft/advancements/AdvancementHolder	65585	java/lang/Record	-	-	-	pape
 R	net/minecraft/advancements/AdvancementHolder	id	Lnet/minecraft/resources/ResourceLocation;	-
 R	net/minecraft/advancements/AdvancementHolder	value	Lnet/minecraft/advancements/Advancement;	-
 X	net/minecraft/advancements/AdvancementHolder	equals,hashCode,toString
+C	net/minecraft/advancements/AdvancementProgress	33	java/lang/Object	java/lang/Comparable	Ljava/lang/Object;Ljava/lang/Comparable<Lnet/minecraft/advancements/AdvancementProgress;>;	-	paper-server-1.21.1
+Q	net/minecraft/advancements/AdvancementProgress
+M	net/minecraft/advancements/AdvancementProgress	<init>	()V	1	-
+M	net/minecraft/advancements/AdvancementProgress	compareTo	(Lnet/minecraft/advancements/AdvancementProgress;)I	1	-
+M	net/minecraft/advancements/AdvancementProgress	getCompletedCriteria	()Ljava/lang/Iterable;	1	()Ljava/lang/Iterable<Ljava/lang/String;>;
+M	net/minecraft/advancements/AdvancementProgress	getCriterion	(Ljava/lang/String;)Lnet/minecraft/advancements/CriterionProgress;	1	-
+M	net/minecraft/advancements/AdvancementProgress	getFirstProgressDate	()Ljava/time/Instant;	1	-
+M	net/minecraft/advancements/AdvancementProgress	getPercent	()F	1	-
+M	net/minecraft/advancements/AdvancementProgress	getProgressText	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/advancements/AdvancementProgress	getRemainingCriteria	()Ljava/lang/Iterable;	1	()Ljava/lang/Iterable<Ljava/lang/String;>;
+M	net/minecraft/advancements/AdvancementProgress	grantProgress	(Ljava/lang/String;)Z	1	-
+M	net/minecraft/advancements/AdvancementProgress	hasProgress	()Z	1	-
+M	net/minecraft/advancements/AdvancementProgress	isDone	()Z	1	-
+M	net/minecraft/advancements/AdvancementProgress	revokeProgress	(Ljava/lang/String;)Z	1	-
+M	net/minecraft/advancements/AdvancementProgress	serializeToNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)V	1	-
+M	net/minecraft/advancements/AdvancementProgress	update	(Lnet/minecraft/advancements/AdvancementRequirements;)V	1	-
 C	net/minecraft/advancements/AdvancementRequirements	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/advancements/AdvancementRequirements	requirements	Ljava/util/List;	Ljava/util/List<Ljava/util/List<Ljava/lang/String;>;>;
 X	net/minecraft/advancements/AdvancementRequirements	toString
@@ -65,6 +81,13 @@ E	net/minecraft/advancements/AdvancementType	3
 F	net/minecraft/advancements/AdvancementType	CHALLENGE	Lnet/minecraft/advancements/AdvancementType;	16409	-
 F	net/minecraft/advancements/AdvancementType	GOAL	Lnet/minecraft/advancements/AdvancementType;	16409	-
 F	net/minecraft/advancements/AdvancementType	TASK	Lnet/minecraft/advancements/AdvancementType;	16409	-
+C	net/minecraft/advancements/CriterionProgress	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/advancements/CriterionProgress
+M	net/minecraft/advancements/CriterionProgress	<init>	()V	1	-
+M	net/minecraft/advancements/CriterionProgress	<init>	(Ljava/time/Instant;)V	1	-
+M	net/minecraft/advancements/CriterionProgress	getObtained	()Ljava/time/Instant;	1	-
+M	net/minecraft/advancements/CriterionProgress	isDone	()Z	1	-
+M	net/minecraft/advancements/CriterionProgress	serializeToNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)V	1	-
 C	net/minecraft/advancements/DisplayInfo	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/advancements/DisplayInfo
 M	net/minecraft/advancements/DisplayInfo	getBackground	()Ljava/util/Optional;	1	()Ljava/util/Optional<Lnet/minecraft/resources/ResourceLocation;>;
@@ -361,6 +384,8 @@ M	net/minecraft/server/ReloadableServerRegistries$Holder	get	()Lnet/minecraft/co
 M	net/minecraft/server/ReloadableServerRegistries$Holder	getKeys	(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Collection;	1	(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<*>;>;)Ljava/util/Collection<Lnet/minecraft/resources/ResourceLocation;>;
 M	net/minecraft/server/ReloadableServerRegistries$Holder	getLootTable	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/level/storage/loot/LootTable;	1	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;)Lnet/minecraft/world/level/storage/loot/LootTable;
 M	net/minecraft/server/ReloadableServerRegistries$Holder	lookup	()Lnet/minecraft/core/HolderGetter$Provider;	1	-
+C	net/minecraft/server/ServerAdvancementManager	33	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/ServerAdvancementManager
 C	net/minecraft/server/ServerFunctionLibrary	33	java/lang/Object	net/minecraft/server/packs/resources/PreparableReloadListener	-	-	paper-server-1.21.1
 Q	net/minecraft/server/ServerFunctionLibrary
 M	net/minecraft/server/ServerFunctionLibrary	<init>	(ILcom/mojang/brigadier/CommandDispatcher;)V	1	(ILcom/mojang/brigadier/CommandDispatcher<Lnet/minecraft/commands/CommandSourceStack;>;)V

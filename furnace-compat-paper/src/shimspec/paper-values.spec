@@ -32,3 +32,29 @@ ref net.minecraft.world.level.WorldDataConfiguration
 ref net.minecraft.world.level.DataPackConfig
 ref net.minecraft.core.RegistrationInfo
   BUILT_IN
+
+# 발전 과제 진행(2026-12-18): Paper 값 클래스 그대로 — 손 PlayerAdvancements.getOrStartProgress 의 NmsAdvancementProgress 가 하위 클래스로 서버 진행을 비춘다.
+# 하위 클래스가 덮는 멤버(Comparable.compareTo 포함 — 틀이 인터페이스 추상 메서드를 갖춰야 컴파일된다)를 적는다.
+ref net.minecraft.advancements.AdvancementProgress
+  <init>()V
+  update(Lnet/minecraft/advancements/AdvancementRequirements;)V
+  isDone()Z
+  hasProgress()Z
+  grantProgress(Ljava/lang/String;)Z
+  revokeProgress(Ljava/lang/String;)Z
+  serializeToNetwork(Lnet/minecraft/network/FriendlyByteBuf;)V
+  getCriterion(Ljava/lang/String;)Lnet/minecraft/advancements/CriterionProgress;
+  getPercent()F
+  getProgressText()Lnet/minecraft/network/chat/Component;
+  getRemainingCriteria()Ljava/lang/Iterable;
+  getCompletedCriteria()Ljava/lang/Iterable;
+  getFirstProgressDate()Ljava/time/Instant;
+  compareTo(Lnet/minecraft/advancements/AdvancementProgress;)I
+ref net.minecraft.advancements.CriterionProgress
+  <init>()V
+  <init>(Ljava/time/Instant;)V
+  isDone()Z
+  getObtained()Ljava/time/Instant;
+  serializeToNetwork(Lnet/minecraft/network/FriendlyByteBuf;)V
+# PlayerAdvancements.reload 의 인자 형식(과제 표는 서버 것이라 손 몸통은 인자를 쓰지 않는다)
+ref net.minecraft.server.ServerAdvancementManager

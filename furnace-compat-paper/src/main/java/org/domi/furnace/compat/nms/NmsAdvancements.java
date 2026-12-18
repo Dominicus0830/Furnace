@@ -71,15 +71,40 @@ public final class NmsAdvancements {
         return a;
     }
 
+    /**
+     * 바닐라 stopListening 의 앞 절반: 등록된 트리거마다 {@code removePlayerListeners(advancements)}(Paper 몸통 — SimpleCriterionTrigger 는 criterionData 에서,
+     * 플러그인 트리거는 자기 표에서 뗀다).
+     */
+    public static void removeTriggerListeners(PlayerAdvancements advancements) {
+        var reg = triggers();
+        if (reg == null) return;
+        try {
+            Class<?> type = Class.forName("net.minecraft.advancements.CriterionTrigger", false, NmsAdvancements.class.getClassLoader());
+            var remove = java.lang.invoke.MethodHandles.publicLookup().findVirtual(type, "removePlayerListeners",
+                    java.lang.invoke.MethodType.methodType(void.class, PlayerAdvancements.class));
+            for (Object t : reg) remove.invoke(t, advancements);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException("removePlayerListeners", t);
+        }
+    }
+
     // ------------------------------------------------------------------ 트리거 이름
 
     private static volatile net.minecraft.core.Registry<Object> triggerTypes;
 
-    /** 그 트리거 객체의 등록 이름(바닐라 CriteriaTriggers.register). 등록되지 않은 객체(플러그인이 new 만 한 것)는 null. */
+    /** 바닐라 BuiltInRegistries.TRIGGER_TYPES(이름으로 찾는다 — 트리거 형식은 전체 껍데기에만 있다). */
     @SuppressWarnings("unchecked")
-    static String triggerId(Object trigger) {
+    private static net.minecraft.core.Registry<Object> triggers() {
         var r = triggerTypes;
         if (r == null) triggerTypes = r = (net.minecraft.core.Registry<Object>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(ResourceLocation.withDefaultNamespace("trigger_type"));
+        return r;
+    }
+
+    /** 그 트리거 객체의 등록 이름(바닐라 CriteriaTriggers.register). 등록되지 않은 객체(플러그인이 new 만 한 것)는 null. */
+    static String triggerId(Object trigger) {
+        var r = triggers();
         ResourceLocation id = r == null ? null : r.getKey(trigger);
         return id == null ? null : id.toString();
     }

@@ -176,5 +176,16 @@ final class AdvancementsImpl implements Advancements {
         @Override public List<String> remainingCriteria() { return handle().remainingCriteria(); }
 
         @Override public List<String> awardedCriteria() { return handle().completedCriteria(); }
+
+        @Override
+        public Snapshot snapshot() {
+            synchronized (data) {   // 진행 맵은 PlayerAdvancements 잠금 아래에서 바뀐다
+                var h = handle();
+                var names = h.criteriaNames();
+                List<Instant> dates = new java.util.ArrayList<>(names.size());
+                for (String n : names) dates.add(h.obtained(n));
+                return new Snapshot(names, dates, h.requirements());
+            }
+        }
     }
 }

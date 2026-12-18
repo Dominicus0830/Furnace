@@ -70,6 +70,29 @@ public final class AdvancementsProbe {
             check(out, "award unknown criterion", false, adv.award(mineStone, "nope"));
             check(out, "revoke", true, adv.revoke(mineStone, "get_stone"));
             check(out, "not done after revoke", false, api.progress(tp.player(), "minecraft:story/mine_stone").isDone());
+            // 진행 객체: 같은 과제면 같은 객체, 서버 진행이 바로 보인다
+            var prog = adv.getOrStartProgress(mineStone);
+            check(out, "same progress", true, prog == adv.getOrStartProgress(mineStone));
+            check(out, "progress not done", false, prog.isDone());
+            check(out, "progress text single requirement", null, prog.getProgressText());
+            check(out, "progress toString", "AdvancementProgress{criteria={get_stone=CriterionProgress{obtained=false}}, requirements=[[get_stone]]}", prog.toString());
+            check(out, "grantProgress", true, prog.grantProgress("get_stone"));
+            check(out, "server sees grant", true, api.progress(tp.player(), "minecraft:story/mine_stone").isDone());
+            check(out, "progress live done", true, prog.isDone());
+            check(out, "progress has progress", true, prog.hasProgress());
+            check(out, "progress percent", 1.0F, prog.getPercent());
+            check(out, "criterion done", true, prog.getCriterion("get_stone").isDone());
+            check(out, "criterion date", api.progress(tp.player(), "minecraft:story/mine_stone").dateAwarded("get_stone"), prog.getCriterion("get_stone").getObtained());
+            check(out, "first date", api.progress(tp.player(), "minecraft:story/mine_stone").dateAwarded("get_stone"), prog.getFirstProgressDate());
+            check(out, "completed", List.of("get_stone"), list(prog.getCompletedCriteria()));
+            check(out, "unknown criterion", null, prog.getCriterion("nope"));
+            check(out, "revokeProgress", true, prog.revokeProgress("get_stone"));
+            check(out, "progress live undone", false, prog.isDone());
+            check(out, "remaining", List.of("get_stone"), list(prog.getRemainingCriteria()));
+            var unknown = adv.getOrStartProgress(new AdvancementHolder(ResourceLocation.parse("furnace:none"), null));
+            check(out, "unknown advancement empty", java.util.Arrays.asList(false, 0.0F, null), java.util.Arrays.asList(unknown.isDone(), unknown.getPercent(), unknown.getProgressText()));
+            check(out, "listener table empty", true, adv.criterionData.isEmpty());
+
             adv.flushDirty(sp);
             adv.setSelectedTab(new AdvancementHolder(ResourceLocation.parse("minecraft:story/root"), null));
             adv.save();
@@ -89,6 +112,26 @@ public final class AdvancementsProbe {
             trigger("CHANGED_DIMENSION", sp, Level.OVERWORLD, Level.NETHER);
             server.tick(2);
             check(out, "entered nether", true, api.progress(tp.player(), "minecraft:story/enter_the_nether").isDone());
+
+            // 여러 요구사항 과제의 진행 글·비율(바닐라 advancements.progress)
+            var dietHolder = new AdvancementHolder(ResourceLocation.parse("minecraft:husbandry/balanced_diet"), null);
+            var dietProg = adv.getOrStartProgress(dietHolder);
+            int groups = api.progress(tp.player(), "minecraft:husbandry/balanced_diet").snapshot().requirements().size();
+            check(out, "diet percent", 1.0F / groups, dietProg.getPercent());
+            check(out, "diet text", net.minecraft.network.chat.Component.translatable("advancements.progress", 1, groups), dietProg.getProgressText());
+
+            // 리스너 떼기 → 트리거가 안 먹는다, 다시 읽기 → 저장한 진행으로 돌아가고 다시 먹는다
+            adv.save();
+            adv.stopListening();
+            trigger("CONSUME_ITEM", sp, item("minecraft:bread"));
+            server.tick(2);
+            check(out, "no trigger after stopListening", false, api.progress(tp.player(), "minecraft:husbandry/balanced_diet").awardedCriteria().contains("bread"));
+            adv.reload(null);
+            server.tick(1);
+            check(out, "reload keeps saved", true, api.progress(tp.player(), "minecraft:husbandry/balanced_diet").awardedCriteria().contains("apple"));
+            trigger("CONSUME_ITEM", sp, item("minecraft:bread"));
+            server.tick(2);
+            check(out, "trigger after reload", true, api.progress(tp.player(), "minecraft:husbandry/balanced_diet").awardedCriteria().contains("bread"));
 
             // 엔티티 인자: 주인 region 에서
             var loc = tp.player().location();
@@ -119,6 +162,12 @@ public final class AdvancementsProbe {
     static ItemStack item(String id) { return ItemStack.fromFurnace(org.domi.furnace.api.item.ItemStack.of(id), 1); }
 
     /** 트리거 상수는 껍데기 jar 에만 값이 있다 — 이름으로 읽어 이름이 trigger 인 공개 메서드(인자 수가 맞는 것)를 부른다. */
+    static List<String> list(Iterable<String> it) {
+        List<String> l = new ArrayList<>();
+        it.forEach(l::add);
+        return l;
+    }
+
     static void trigger(String field, Object... args) {
         try {
             Object t = Class.forName("net.minecraft.advancements.CriteriaTriggers").getField(field).get(null);

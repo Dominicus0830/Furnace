@@ -53,7 +53,19 @@ public interface Advancements {
 
         /** 달성한 기준(바닐라 getCompletedCriteria 순서). */
         List<String> awardedCriteria();
+
+        /** 한 번에 뜬 진행 전체(NMS AdvancementProgress 보기용). */
+        default Snapshot snapshot() { throw new UnsupportedOperationException("snapshot"); }
     }
+
+    /**
+     * 진행 한 장(바닐라 AdvancementProgress 의 criteria 맵 + requirements).
+     *
+     * @param criteria 기준 이름(진행 맵 순서)
+     * @param obtained 같은 자리 기준의 달성 시각, 달성 전이면 null
+     * @param requirements 요구사항 묶음(묶음마다 하나만 이루면 된다)
+     */
+    record Snapshot(List<String> criteria, List<Instant> obtained, List<List<String>> requirements) {}
 
     /** 모든 과제 id(불러온 순서). */
     List<String> keys();

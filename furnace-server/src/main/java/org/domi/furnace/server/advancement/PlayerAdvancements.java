@@ -171,6 +171,9 @@ public final class PlayerAdvancements {
         load();
     }
 
+    /** 바닐라 stopListening: 이 플레이어의 트리거 리스너를 모두 뗀다(다시 붙이는 것은 reload). */
+    public synchronized void stopListening() { listeners.clear(); }
+
     // ------------------------------------------------------------------ 진행
 
     public synchronized AdvancementProgress getOrStartProgress(Advancement a) {

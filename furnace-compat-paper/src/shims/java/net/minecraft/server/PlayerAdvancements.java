@@ -8,12 +8,19 @@ import net.minecraft.server.level.ServerPlayer;
  * 가진다 — 달성·취소·보내기·탭 고르기·저장을 그 길로 보낸다. {@code ServerPlayer.advancements} 리다이렉트가 플레이어마다 하나를 준다
  * ({@code NmsAdvancements.playerAdvancements}). 트리거({@code CriteriaTriggers.*.trigger})는 이 객체를 거치지 않고 서버 트리거로 간다
  * (연결 줄 8-server-commands-stats.links).
- * <p>Paper 와 다른 점: 트리거 리스너 표({@code criterionData})·진행 객체({@code getOrStartProgress})·파일 다시 읽기({@code reload})·리스너 떼기({@code stopListening})는 없다(부르면 던진다 — 서버가 진행을 들고, NMS 진행 객체는 다음 차례 후보).
+ * 진행 객체({@code getOrStartProgress})는 서버 진행을 부를 때마다 비추는 {@code NmsAdvancementProgress}(과제마다 하나).
+ * <p>Paper 와 다른 점: 리스너 표({@code criterionData})는 Paper 처럼 있지만 바닐라 과제의 리스너는 서버가 들어 비어서 시작한다 —
+ * 플러그인이 붙인 리스너(자기 트리거)는 Paper 몸통 그대로 돈다.
  * 월드 밖 플레이어(플러그인이 만든 가짜 플레이어)는 서버 발전 과제가 없어 달성·취소가 늘 거짓이다(Paper 는 저장되지 않는 메모리 진행을 든다).
  */
 class PlayerAdvancements {
 
     private ServerPlayer player;
+
+    /** Paper criterionData: 트리거마다 이 플레이어의 리스너(SimpleCriterionTrigger 의 Paper 몸통이 읽고 쓴다). 바닐라 과제의 리스너는 서버가 든다. */
+    public final java.util.Map<Object, java.util.Set<Object>> criterionData = new java.util.IdentityHashMap<>();
+
+    private final java.util.Map<String, net.minecraft.advancements.AdvancementProgress> furnaceProgress = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 호환 모듈 전용. */
     public PlayerAdvancements(ServerPlayer player) {
@@ -30,8 +37,32 @@ class PlayerAdvancements {
     }
 
     private org.domi.furnace.api.advancement.Advancements.Progress progress(AdvancementHolder advancement) {
+        return progress(advancement.id().toString());
+    }
+
+    private org.domi.furnace.api.advancement.Advancements.Progress progress(String id) {
         var api = api();
-        return api == null ? null : org.domi.furnace.api.Furnace.server().advancements().progress(api, advancement.id().toString());
+        return api == null ? null : org.domi.furnace.api.Furnace.server().advancements().progress(api, id);
+    }
+
+    /** 바닐라 getOrStartProgress: 그 과제의 진행(같은 과제면 같은 객체, 서버 진행을 비춘다 — 모르는 과제·월드 밖 플레이어는 빈 진행). */
+    public net.minecraft.advancements.AdvancementProgress getOrStartProgress(AdvancementHolder advancement) {
+        return furnaceProgress.computeIfAbsent(advancement.id().toString(),
+                id -> new org.domi.furnace.compat.nms.NmsAdvancementProgress(() -> progress(id)));
+    }
+
+    /** 바닐라 stopListening: 모든 트리거에서 이 플레이어의 리스너를 떼고(Paper 몸통), 서버 리스너도 뗀다 — 다시 붙이는 것은 reload. */
+    public void stopListening() {
+        org.domi.furnace.compat.nms.NmsAdvancements.removeTriggerListeners(this);
+        var api = api();
+        if (api != null) org.domi.furnace.compat.nms.NmsChunks.bridge().advancementsStopListening(api);
+    }
+
+    /** 바닐라 reload: 리스너를 떼고 저장 파일을 지금 과제 표로 다시 읽는다(저장하지 않은 진행은 버린다). 과제 표는 서버 것이라 인자는 쓰지 않는다. */
+    public void reload(ServerAdvancementManager manager) {
+        stopListening();
+        var api = api();
+        if (api != null) org.domi.furnace.compat.nms.NmsChunks.bridge().advancementsReload(api);
     }
 
     /** 바닐라 award: 그 기준을 달성(이미 했거나 없는 기준이면 거짓). 과제를 다 이루면 서버가 보상·알림·이벤트를 바닐라 순서대로 낸다. */
