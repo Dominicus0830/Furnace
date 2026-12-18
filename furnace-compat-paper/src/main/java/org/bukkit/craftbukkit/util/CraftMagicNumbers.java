@@ -192,6 +192,16 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
+    public com.google.gson.JsonObject serializeItemAsJson(org.bukkit.inventory.ItemStack itemStack) {
+        return org.domi.furnace.compat.paper.CompatItemJson.serialize(itemStack);
+    }
+
+    @Override
+    public org.bukkit.inventory.ItemStack deserializeItemFromJson(com.google.gson.JsonObject data) throws IllegalArgumentException {
+        return org.domi.furnace.compat.paper.CompatItemJson.deserialize(data);
+    }
+
+    @Override
     public int getDataVersion() { return dataVersionOf(f().minecraftVersion()); }
 
     @Override
