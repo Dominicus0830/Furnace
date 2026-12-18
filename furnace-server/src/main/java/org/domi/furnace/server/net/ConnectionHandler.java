@@ -413,7 +413,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // 플러그인 PlayerHandshakeEvent: 버전·포워딩 검사를 통과한 로그인 연결만(상태 조회는 ServerListPingEvent). 구독자 없으면 객체도 안 만든다.
         org.domi.furnace.server.ServerCore core = login.core;
         if (core != null && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerHandshakeEvent.class)) {
-            var ev = core.events().call(new org.domi.furnace.api.event.player.PlayerHandshakeEvent(info));
+            var ev = core.events().call(new org.domi.furnace.api.event.player.PlayerHandshakeEvent(info, hs.serverAddress(),
+                    ctx.channel().remoteAddress() instanceof java.net.InetSocketAddress ra && ra.getAddress() != null ? ra.getAddress().getHostAddress() : null));
             if (ev.isCancelled()) {
                 disconnect(ctx, ev.kickMessage());
                 return;

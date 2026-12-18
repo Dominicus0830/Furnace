@@ -215,6 +215,9 @@ class PacketApiTest {
                 new ClientboundResourcePackPopPacket(Optional.empty()), new ClientboundSelectAdvancementsTabPacket(Optional.of("minecraft:story/root")),
                 new ClientboundTransferPacket("play.example.com", 25566), new ClientboundStartConfigurationPacket(), new ClientboundCookieRequestPacket("a:b"),
                 new ClientboundStoreCookiePacket("a:b", new byte[]{1, 2}), new ClientboundTagQueryPacket(5, Optional.empty()),
+                new org.domi.furnace.api.packet.clientbound.ClientboundChunksBiomesPacket(List.of(new org.domi.furnace.api.packet.clientbound.ClientboundChunksBiomesPacket.ChunkBiomeData(5L, new byte[]{1, 2}))),
+                new org.domi.furnace.api.packet.clientbound.ClientboundLightUpdatePacket(1, -2, org.domi.furnace.api.packet.PacketStruct.of().with("sky_y_mask", new long[0]).with("block_y_mask", new long[0]).with("empty_sky_y_mask", new long[0]).with("empty_block_y_mask", new long[0]).with("sky_updates", List.of()).with("block_updates", List.of())),
+                new org.domi.furnace.api.packet.clientbound.ClientboundLevelChunkWithLightPacket(1, -2, org.domi.furnace.api.packet.PacketStruct.of().with("heightmaps", new org.domi.furnace.api.nbt.NbtCompound()).with("buffer", new byte[0]).with("block_entities_data", List.of()), org.domi.furnace.api.packet.PacketStruct.of().with("sky_y_mask", new long[0]).with("block_y_mask", new long[0]).with("empty_sky_y_mask", new long[0]).with("empty_block_y_mask", new long[0]).with("sky_updates", List.of()).with("block_updates", List.of())),
                 new org.domi.furnace.api.packet.clientbound.ClientboundMapItemDataPacket(3, (byte) 1, false, Optional.empty(), Optional.of(new org.domi.furnace.api.packet.clientbound.ClientboundMapItemDataPacket.ColorPatch(2, 1, 0, 0, new byte[]{1, 2}))),
                 new org.domi.furnace.api.packet.clientbound.ClientboundMerchantOffersPacket(1, List.of(new org.domi.furnace.api.packet.clientbound.ClientboundMerchantOffersPacket.Offer(new org.domi.furnace.api.item.ItemStack("minecraft:emerald", 3), new org.domi.furnace.api.item.ItemStack("minecraft:bread", 2), Optional.empty(), false, 0, 8, 1, 0, 0.05f, 0)), 2, 10, true, false),
                 new org.domi.furnace.api.packet.clientbound.ClientboundUpdateTagsPacket(List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateTagsPacket.RegistryTags("minecraft:block", List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateTagsPacket.Tag("minecraft:logs", List.of(1, 2, 300)))))),
@@ -420,13 +423,13 @@ class PacketApiTest {
     void unreadablePacketsCanBeObservedAndCancelledButNotChanged() {
         Player p = online("P");
         AtomicInteger n = new AtomicInteger();
-        host.packets().listen(a, PacketTypes.Clientbound.LIGHT_UPDATE, e -> {   // 본문이 깨져 범용 코덱이 못 읽는 패킷
+        host.packets().listen(a, PacketTypes.Clientbound.CONTAINER_CLOSE, e -> {   // 본문이 깨져 범용 코덱이 못 읽는 패킷
             n.incrementAndGet();
             assertFalse(e.packet().readable());
             assertThrows(UnsupportedOperationException.class, () -> e.setPacket(e.packet()));
             e.setCancelled(true);
         });
-        p.send(new org.domi.furnace.server.net.protocol.RawPacket(codec.ids(PacketTypes.Clientbound.LIGHT_UPDATE)[0], new byte[]{0}, null, false));
+        p.send(new org.domi.furnace.server.net.protocol.RawPacket(codec.ids(PacketTypes.Clientbound.CONTAINER_CLOSE)[0], new byte[0], null, false));
         assertEquals(List.of(), sent(p));
         assertEquals(1, n.get());
     }
@@ -488,10 +491,10 @@ class PacketApiTest {
         AtomicInteger seen = new AtomicInteger();
         host.packets().listen(a, PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT, e -> {
             seen.incrementAndGet();
-            assertEquals(2, e.packet().get("x"));
+            assertEquals(2, e.packet().x());
             switch (mode.get()) {
                 case "cancel" -> e.setCancelled(true);
-                case "move" -> e.setPacket(e.packet().with("x", 9));
+                case "move" -> e.setPacket(new org.domi.furnace.api.packet.clientbound.ClientboundLevelChunkWithLightPacket(9, e.packet().z(), e.packet().chunkData(), e.packet().lightData()));
                 default -> { }
             }
         });

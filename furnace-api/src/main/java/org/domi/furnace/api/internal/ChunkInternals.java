@@ -233,12 +233,14 @@ public interface ChunkInternals {
      *   <li>POI_REMOVE: PoiManager.remove(pos) — 없으면 바닐라처럼 오류 기록만</li>
      *   <li>HAS_BLOCK_TICK·WILL_BLOCK_TICK(a 블록): getBlockTicks().hasScheduledTick·willTickThisTick — 1/0</li>
      *   <li>HAS_FLUID_TICK·WILL_FLUID_TICK(a 유체 종류 0..4): getFluidTicks().hasScheduledTick·willTickThisTick — 1/0</li>
+     *   <li>BLOCK_EVENT(a 블록의 아무 상태, b 종류, c 값): ServerLevel.blockEvent — 틱 끝 블록 이벤트 큐에 넣는다(같은 것이 있으면 한 번, 바닐라)</li>
      * </ul>
      */
     int EFFECT_SEND_BLOCK_UPDATED = 0, EFFECT_BLOCK_CHANGED = 1, EFFECT_UPDATE_NEIGHBORS = 2, EFFECT_OUTPUT_SIGNAL = 3, EFFECT_POI = 4,
             EFFECT_ON_PLACE = 5, EFFECT_NEIGHBOR_CHANGED = 6, EFFECT_NEIGHBOUR_SHAPES = 7, EFFECT_INDIRECT_SHAPES = 8, EFFECT_TRIGGER_EVENT = 9,
             EFFECT_FROM_NEIGHBOUR_SHAPES = 10, EFFECT_SCHEDULE_BLOCK_TICK = 11, EFFECT_SCHEDULE_FLUID_TICK = 12, EFFECT_POI_ADD = 13, EFFECT_POI_REMOVE = 14,
-            EFFECT_HAS_BLOCK_TICK = 15, EFFECT_WILL_BLOCK_TICK = 16, EFFECT_HAS_FLUID_TICK = 17, EFFECT_WILL_FLUID_TICK = 18;
+            EFFECT_HAS_BLOCK_TICK = 15, EFFECT_WILL_BLOCK_TICK = 16, EFFECT_HAS_FLUID_TICK = 17, EFFECT_WILL_FLUID_TICK = 18,
+            EFFECT_BLOCK_EVENT = 19;
 
     /**
      * 그 칸의 주인 스레드에서 쪼갠 Level.setBlock 조각 하나를 서버의 같은 코드로 한다(T-204). 원점 칸의 청크가 로드돼 있지 않으면 -1, 값이 있는 종류는
@@ -1933,6 +1935,13 @@ public interface ChunkInternals {
 
         /** 이 서버 목표에 가장 가까운 바닐라 목표 클래스 이름({@code net.minecraft.world.entity.ai.goal.…}). 감싼 목표면 {@code …WrappedGoal}. */
         String vanillaClass(Object goal);
+
+        /**
+         * 목표의 바닐라 클래스 이름 그대로(Paper 목표 이름표용 — 패키지 없이, 몹 안쪽 클래스는 {@code Bee$BeeAttackGoal}, 바닐라에도 이름 없는 클래스는
+         * {@code AbstractSkeleton$1}). {@link #vanillaClass} 와 달리 가장 가까운 이식 부모로 올라가지 않는다. {@link #adopt} 로 넣은 플러그인 목표면 null,
+         * Furnace API 로 넣은 목표면 그 이름표 {@code 이름공간:이름}.
+         */
+        default String goalName(Object goal) { throw new UnsupportedOperationException("goalName"); }
 
         /** 이 서버 객체에 붙인 호환 객체(없으면 null)와 붙이기. */
         Object view(Object serverObject);
