@@ -210,7 +210,7 @@ final class SchemaPacketReverse {
         String call = "fromFurnace(" + type + ")";
         if (b.refusal() != null) throw new UnsupportedNmsCall(call, b.refusal());
         if (fields == null) throw new UnsupportedNmsCall(call, "a packet whose content could not be read");
-        if (b.unpack() == null) return ChunkPacketBridge.fromFurnace(g);
+        if (b.unpack() == null) return ChunkPacketBridge.fromFurnace(type, fields);
         Object[] v = b.unpack().apply(fields, b, b.def().wireName());
         try {
             return (net.minecraft.network.protocol.Packet<?>) b.maker().make(v);
