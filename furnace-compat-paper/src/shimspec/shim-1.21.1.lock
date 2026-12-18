@@ -1079,8 +1079,10 @@ C	net/minecraft/world/entity/Marker	33	net/minecraft/world/entity/Entity	-	-	-	p
 M	net/minecraft/world/entity/Marker	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/Mob	1057	net/minecraft/world/entity/LivingEntity	net/minecraft/world/entity/EquipmentUser,net/minecraft/world/entity/Leashable,net/minecraft/world/entity/Targeting	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/Mob	ambientSoundTime	I	1	-
+F	net/minecraft/world/entity/Mob	armorItems	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/entity/Mob	bodyRotationControl	Lnet/minecraft/world/entity/ai/control/BodyRotationControl;	18	-
 F	net/minecraft/world/entity/Mob	goalSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;	1	-
+F	net/minecraft/world/entity/Mob	handItems	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/entity/Mob	jumpControl	Lnet/minecraft/world/entity/ai/control/JumpControl;	4	-
 F	net/minecraft/world/entity/Mob	lookControl	Lnet/minecraft/world/entity/ai/control/LookControl;	4	-
 F	net/minecraft/world/entity/Mob	moveControl	Lnet/minecraft/world/entity/ai/control/MoveControl;	4	-

@@ -92,7 +92,7 @@ class NamespacedCommandsTest {
         // execute 안에서도 루트 명령이므로 접두 이름이 통한다
         assertTrue(run("execute run minecraft:say nested").get(0).endsWith("[Server] nested"));
         // 틀린 인자는 원래 명령과 같은 오류
-        assertEquals(run("time set").get(0), run("minecraft:time set").get(0));   // 둘째 줄은 친 명령이 보이는 위치 표시라 다르다
+        assertEquals(run("time set").get(0).split("\n")[0], run("minecraft:time set").get(0).split("\n")[0]);   // 둘째 줄은 친 명령이 보이는 위치 표시라 다르다
         assertFalse(run("minecraft:time bogus").isEmpty());
     }
 
