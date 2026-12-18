@@ -28,6 +28,40 @@ public class CraftEventFactory {
         return hand == InteractionHand.MAIN_HAND ? player.getInventory().getItemInMainHand() : player.getInventory().getItemInOffHand();
     }
 
+    public static org.bukkit.event.block.BlockDamageEvent callBlockDamageEvent(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos,
+            net.minecraft.core.Direction face, net.minecraft.world.item.ItemStack itemInHand, boolean instaBreak) {
+        org.bukkit.entity.Player bukkitPlayer = player.getBukkitEntity();
+        org.bukkit.craftbukkit.inventory.CraftItemStack item = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemInHand);
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(player.level(), pos);
+        org.bukkit.event.block.BlockDamageEvent event = new org.bukkit.event.block.BlockDamageEvent(bukkitPlayer, block,
+                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face), item, instaBreak);
+        bukkitPlayer.getServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.block.BlockDamageAbortEvent callBlockDamageAbortEvent(net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack itemInHand) {
+        org.bukkit.entity.Player bukkitPlayer = player.getBukkitEntity();
+        org.bukkit.craftbukkit.inventory.CraftItemStack item = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemInHand);
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(player.level(), pos);
+        org.bukkit.event.block.BlockDamageAbortEvent event = new org.bukkit.event.block.BlockDamageAbortEvent(bukkitPlayer, block, item);
+        bukkitPlayer.getServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.weather.LightningStrikeEvent callLightningStrikeEvent(org.bukkit.entity.LightningStrike lightning,
+            org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
+        org.bukkit.event.weather.LightningStrikeEvent event = new org.bukkit.event.weather.LightningStrikeEvent(lightning.getWorld(), lightning, cause);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static void callEntityRemoveEvent(net.minecraft.world.entity.Entity entity, org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer) return;
+        if (cause == null) return;
+        Bukkit.getPluginManager().callEvent(new org.bukkit.event.entity.EntityRemoveEvent(entity.getBukkitEntity(), cause));
+    }
+
     /** Paper: 한 칸 놓기 이벤트를 만들어 부른다. 놓인 칸은 바뀐 상태의 칸, 기댄 칸은 (clickedX, clickedY, clickedZ). */
     public static BlockPlaceEvent callBlockPlaceEvent(ServerLevel world, net.minecraft.world.entity.player.Player who, InteractionHand hand,
                                                       BlockState replacedBlockState, int clickedX, int clickedY, int clickedZ) {
@@ -319,5 +353,145 @@ public class CraftEventFactory {
                 (org.bukkit.entity.Strider) strider.getBukkitEntity(), shivering);
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
+    }
+
+    // ---- 2026-12-17 도우미 뿌리 2차: 단순 이벤트 호출(Paper 바이트코드 그대로) ----
+
+    public static org.bukkit.event.player.PlayerLevelChangeEvent callPlayerLevelChangeEvent(org.bukkit.entity.Player player, int oldLevel, int newLevel) {
+        org.bukkit.event.player.PlayerLevelChangeEvent event = new org.bukkit.event.player.PlayerLevelChangeEvent(player, oldLevel, newLevel);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.player.PlayerExpChangeEvent callPlayerExpChangeEvent(net.minecraft.world.entity.player.Player entity, int expAmount) {
+        org.bukkit.entity.Player player = (org.bukkit.entity.Player) entity.getBukkitEntity();
+        org.bukkit.event.player.PlayerExpChangeEvent event = new org.bukkit.event.player.PlayerExpChangeEvent(player, expAmount);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.player.PlayerExpChangeEvent callPlayerExpChangeEvent(net.minecraft.world.entity.player.Player entity, net.minecraft.world.entity.ExperienceOrb source) {
+        org.bukkit.entity.Player player = (org.bukkit.entity.Player) entity.getBukkitEntity();
+        org.bukkit.entity.ExperienceOrb bukkitSource = (org.bukkit.entity.ExperienceOrb) source.getBukkitEntity();
+        int expAmount = bukkitSource.getExperience();
+        org.bukkit.event.player.PlayerExpChangeEvent event = new org.bukkit.event.player.PlayerExpChangeEvent(player, bukkitSource, expAmount);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static boolean callHorseJumpEvent(net.minecraft.world.entity.Entity horse, float power) {
+        org.bukkit.event.entity.HorseJumpEvent event = new org.bukkit.event.entity.HorseJumpEvent((org.bukkit.entity.AbstractHorse) horse.getBukkitEntity(), power);
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    public static org.bukkit.event.entity.EntityEnterLoveModeEvent callEntityEnterLoveModeEvent(net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.entity.animal.Animal animal, int loveTicks) {
+        org.bukkit.event.entity.EntityEnterLoveModeEvent event = new org.bukkit.event.entity.EntityEnterLoveModeEvent(
+                (org.bukkit.entity.Animals) animal.getBukkitEntity(), player != null ? (org.bukkit.entity.HumanEntity) player.getBukkitEntity() : null, loveTicks);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityToggleSwimEvent callToggleSwimEvent(net.minecraft.world.entity.LivingEntity entity, boolean isSwimming) {
+        org.bukkit.event.entity.EntityToggleSwimEvent event = new org.bukkit.event.entity.EntityToggleSwimEvent((org.bukkit.entity.LivingEntity) entity.getBukkitEntity(), isSwimming);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static boolean callEntityInteractEvent(net.minecraft.world.entity.Entity entity, Block block) {
+        org.bukkit.event.entity.EntityInteractEvent event = new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), block);
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    public static org.bukkit.event.block.FluidLevelChangeEvent callFluidLevelChangeEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos block,
+            net.minecraft.world.level.block.state.BlockState newState) {
+        org.bukkit.event.block.FluidLevelChangeEvent event = new org.bukkit.event.block.FluidLevelChangeEvent(
+                org.bukkit.craftbukkit.block.CraftBlock.at(world, block), org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(newState));
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityBreakDoorEvent callEntityBreakDoorEvent(net.minecraft.world.entity.Entity entity, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState newState) {
+        org.bukkit.entity.Entity entity1 = entity.getBukkitEntity();
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(entity.level(), pos);
+        org.bukkit.event.entity.EntityBreakDoorEvent event = new org.bukkit.event.entity.EntityBreakDoorEvent((org.bukkit.entity.LivingEntity) entity1, block,
+                org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(newState));
+        entity1.getServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.PigZapEvent callPigZapEvent(net.minecraft.world.entity.Entity pig, net.minecraft.world.entity.Entity lightning, net.minecraft.world.entity.Entity pigzombie) {
+        org.bukkit.event.entity.PigZapEvent event = new org.bukkit.event.entity.PigZapEvent((org.bukkit.entity.Pig) pig.getBukkitEntity(),
+                (org.bukkit.entity.LightningStrike) lightning.getBukkitEntity(), (org.bukkit.entity.PigZombie) pigzombie.getBukkitEntity());
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static com.destroystokyo.paper.event.entity.EntityZapEvent callEntityZapEvent(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Entity lightning,
+            net.minecraft.world.entity.Entity changedEntity) {
+        com.destroystokyo.paper.event.entity.EntityZapEvent event = new com.destroystokyo.paper.event.entity.EntityZapEvent(entity.getBukkitEntity(),
+                (org.bukkit.entity.LightningStrike) lightning.getBukkitEntity(), changedEntity.getBukkitEntity());
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.vehicle.VehicleCreateEvent callVehicleCreateEvent(net.minecraft.world.entity.Entity entity) {
+        org.bukkit.event.vehicle.VehicleCreateEvent event = new org.bukkit.event.vehicle.VehicleCreateEvent((org.bukkit.entity.Vehicle) entity.getBukkitEntity());
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.ArrowBodyCountChangeEvent callArrowBodyCountChangeEvent(net.minecraft.world.entity.LivingEntity entity, int oldAmount, int newAmount, boolean isReset) {
+        org.bukkit.entity.LivingEntity bukkitEntity = (org.bukkit.entity.LivingEntity) entity.getBukkitEntity();
+        org.bukkit.event.entity.ArrowBodyCountChangeEvent event = new org.bukkit.event.entity.ArrowBodyCountChangeEvent(bukkitEntity, oldAmount, newAmount, isReset);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static void callPlayerItemBreakEvent(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.ItemStack brokenItem) {
+        org.bukkit.craftbukkit.inventory.CraftItemStack item = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(brokenItem);
+        org.bukkit.event.player.PlayerItemBreakEvent event = new org.bukkit.event.player.PlayerItemBreakEvent(player.getBukkitEntity(), item);
+        Bukkit.getPluginManager().callEvent(event);
+    }
+
+    public static void callPlayerRiptideEvent(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack stack, float x, float y, float z) {
+        org.bukkit.event.player.PlayerRiptideEvent event = new org.bukkit.event.player.PlayerRiptideEvent((org.bukkit.entity.Player) player.getBukkitEntity(),
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack), new org.bukkit.util.Vector(x, y, z));
+        Bukkit.getPluginManager().callEvent(event);
+    }
+
+    public static org.bukkit.event.entity.ProjectileLaunchEvent callProjectileLaunchEvent(net.minecraft.world.entity.Entity entity) {
+        org.bukkit.entity.Projectile bukkitEntity = (org.bukkit.entity.Projectile) entity.getBukkitEntity();
+        org.bukkit.event.entity.ProjectileLaunchEvent event = new org.bukkit.event.entity.ProjectileLaunchEvent(bukkitEntity);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.FireworkExplodeEvent callFireworkExplodeEvent(net.minecraft.world.entity.projectile.FireworkRocketEntity firework) {
+        org.bukkit.event.entity.FireworkExplodeEvent event = new org.bukkit.event.entity.FireworkExplodeEvent((org.bukkit.entity.Firework) firework.getBukkitEntity());
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static boolean callTNTPrimeEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause cause,
+            net.minecraft.world.entity.Entity causingEntity, net.minecraft.core.BlockPos causePos) {
+        org.bukkit.entity.Entity bukkitEntity = causingEntity == null ? null : causingEntity.getBukkitEntity();
+        Block causeBlock = causePos == null ? null : org.bukkit.craftbukkit.block.CraftBlock.at(world, causePos);
+        org.bukkit.event.block.TNTPrimeEvent event = new org.bukkit.event.block.TNTPrimeEvent(org.bukkit.craftbukkit.block.CraftBlock.at(world, pos), cause, bukkitEntity, causeBlock);
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    public static org.bukkit.event.player.PlayerHarvestBlockEvent callPlayerHarvestBlockEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.entity.player.Player player, InteractionHand hand, List<net.minecraft.world.item.ItemStack> itemsToHarvest) {
+        List<ItemStack> bukkitItemsToHarvest = new java.util.ArrayList<>(itemsToHarvest.stream().map(org.bukkit.craftbukkit.inventory.CraftItemStack::asBukkitCopy).collect(java.util.stream.Collectors.toList()));
+        org.bukkit.entity.Player bukkitPlayer = (org.bukkit.entity.Player) player.getBukkitEntity();
+        org.bukkit.event.player.PlayerHarvestBlockEvent event = new org.bukkit.event.player.PlayerHarvestBlockEvent(bukkitPlayer, org.bukkit.craftbukkit.block.CraftBlock.at(world, pos),
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), bukkitItemsToHarvest);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
     }
 }

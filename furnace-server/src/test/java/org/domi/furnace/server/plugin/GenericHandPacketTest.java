@@ -318,27 +318,27 @@ class GenericHandPacketTest {
         assertEquals("00000000" + "8080" + "0000" + "808001" + "00".repeat(16384),
                 body(empty.with("color_patch", Optional.of(s("width", 128, "height", 128, "start_x", 0, "start_y", 0, "map_colors", new byte[16384])))), "지도 전체 조각");
         // 통계 하나씩(바닐라는 해시 맵이라 둘 이상이면 다시 쓴 순서가 다를 수 있다)
-        vanilla("01000103", g(Clientbound.AWARD_STATS, "stats", List.of(s("type", "minecraft:mined", "value", "minecraft:stone", "amount", 3))));
-        vanilla("010815ac02", g(Clientbound.AWARD_STATS, "stats", List.of(s("type", "minecraft:custom", "value", "minecraft:jump", "amount", 300))));
-        assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.AWARD_STATS, "stats", List.of(
+        vanilla("01000103", raw(Clientbound.AWARD_STATS, "stats", List.of(s("type", "minecraft:mined", "value", "minecraft:stone", "amount", 3))));
+        vanilla("010815ac02", raw(Clientbound.AWARD_STATS, "stats", List.of(s("type", "minecraft:custom", "value", "minecraft:jump", "amount", 300))));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.AWARD_STATS, "stats", List.of(
                 s("type", "minecraft:mined", "value", "minecraft:stone", "amount", 3), s("type", "mined", "value", "stone", "amount", 4)))), "같은 통계 두 번");
-        assertThrows(IllegalArgumentException.class, () -> body(g(Clientbound.AWARD_STATS, "stats", List.of(
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.AWARD_STATS, "stats", List.of(
                 s("type", "minecraft:mined", "value", "minecraft:zombie", "amount", 3)))), "블록 통계에 엔티티 이름");
     }
 
     @Test
     void chatAndCommonKinds() throws Exception {
         Text hi = Text.text("Hi");
-        vanilla("2a", g(Clientbound.DELETE_CHAT, "message_signature", s("id", 41, "full_signature", Optional.empty())));
+        vanilla("2a", raw(Clientbound.DELETE_CHAT, "message_signature", s("id", 41, "full_signature", Optional.empty())));
         byte[] sig = new byte[256];
         for (int i = 0; i < 256; i++) sig[i] = (byte) i;
-        var full = g(Clientbound.DELETE_CHAT, "message_signature", s("id", -1, "full_signature", Optional.of(sig)));
+        var full = raw(Clientbound.DELETE_CHAT, "message_signature", s("id", -1, "full_signature", Optional.of(sig)));
         assertEquals("00" + ByteBufUtil.hexDump(sig), body(full));
-        assertEquals(full, codec.decode(full.type(), codec.ids(full.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(body(full)))));
-        assertThrows(IllegalArgumentException.class, () -> body(full.with("message_signature", s("id", 3, "full_signature", Optional.of(sig)))));
-        assertThrows(IllegalArgumentException.class, () -> body(full.with("message_signature", s("id", -1, "full_signature", Optional.of(new byte[255])))));
+        assertEquals(expected(full), codec.decode(full.type(), codec.ids(full.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(body(full)))));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.DELETE_CHAT, "message_signature", s("id", 3, "full_signature", Optional.of(sig)))));
+        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.DELETE_CHAT, "message_signature", s("id", -1, "full_signature", Optional.of(new byte[255])))));
 
-        vanilla("0800024869050800024869010800024869", g(Clientbound.DISGUISED_CHAT, "message", hi, "chat_type",
+        vanilla("0800024869050800024869010800024869", raw(Clientbound.DISGUISED_CHAT, "message", hi, "chat_type",
                 s("chat_type", "minecraft:say_command", "name", hi, "target_name", Optional.of(hi))));
         vanilla("0201090968747470733a2f2f610008000248690968747470733a2f2f62", raw(Clientbound.SERVER_LINKS, "links", List.of(
                 s("known_type", Optional.of("ANNOUNCEMENTS"), "label", Optional.empty(), "url", "https://a"),

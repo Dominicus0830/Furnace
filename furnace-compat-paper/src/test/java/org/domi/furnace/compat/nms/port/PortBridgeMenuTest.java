@@ -181,7 +181,7 @@ class PortBridgeMenuTest {
         });
         var shimPlayer = (net.minecraft.server.level.ServerPlayer) ((org.bukkit.craftbukkit.entity.CraftPlayer) org.domi.furnace.compat.paper.Compat.player(handle)).getHandle();
         shimPlayer.furnaceRefreshMenus();
-        var view = shimPlayer.containerMenu;
+        var view = org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$containerMenu(shimPlayer);
         assertTrue(view instanceof net.minecraft.world.inventory.ChestMenu, "generic_9x1 is a ChestMenu in vanilla: " + view.getClass());
         assertEquals(TEST_ID, view.containerId);
         assertSame(handle, ((PortMenuPeer) view).furnacePortPlayer());
@@ -201,7 +201,7 @@ class PortBridgeMenuTest {
         });
         var shimPlayer = (net.minecraft.server.level.ServerPlayer) ((org.bukkit.craftbukkit.entity.CraftPlayer) org.domi.furnace.compat.paper.Compat.player(handle)).getHandle();
         shimPlayer.furnaceRefreshMenus();
-        var view = (net.minecraft.world.inventory.ChestMenu) shimPlayer.containerMenu;
+        var view = (net.minecraft.world.inventory.ChestMenu) org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$containerMenu(shimPlayer);
         assertEquals(3, ItemInventoryPorts.ChestMenu$getRowCount(view), "rows come from the server window");
         ItemInventoryPorts.AbstractContainerMenu$broadcastChanges(view);   // 서버 창의 바뀐 것 알리기가 메뉴 잠금 안에서 돈다
         ItemInventoryPorts.AbstractContainerMenu$resetQuickCraft(view);

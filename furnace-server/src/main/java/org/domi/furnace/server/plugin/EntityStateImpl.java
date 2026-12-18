@@ -348,7 +348,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     public double[] spawnOrigin() { check(); return e.spawnOrigin(); }
 
     @Override
-    public String spawnOriginDimension() { check(); return e.spawnOriginDimension(); }
+    public java.util.UUID spawnOriginWorld() { check(); return e.spawnOriginWorld(); }
 
     @Override
     public boolean freezeLocked() { check(); return e.freezeLocked; }

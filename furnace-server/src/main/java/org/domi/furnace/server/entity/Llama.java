@@ -165,7 +165,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
             heal = 10.0F;
             if (isTamed() && getAge() == 0 && canFallInLove()) {
                 used = true;
-                setInLove(p);
+                setInLove(p, s);
             }
         }
         if (health() < maxHealth() && heal > 0.0F) {

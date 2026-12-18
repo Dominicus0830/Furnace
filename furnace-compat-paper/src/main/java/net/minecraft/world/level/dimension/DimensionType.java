@@ -51,6 +51,53 @@ public final class DimensionType implements org.domi.furnace.compat.nms.port.Por
         return levelFolder.resolve("dimensions").resolve(dimensionKey.location().getNamespace()).resolve(dimensionKey.location().getPath());
     }
 
+    /** 바닐라 DimensionType.MonsterSettings: 피글린 안전·습격·몬스터 스폰 빛 시험·블록 빛 한계. */
+    public record MonsterSettings(boolean piglinSafe, boolean hasRaids, net.minecraft.util.valueproviders.IntProvider monsterSpawnLightTest,
+                                  int monsterSpawnBlockLightLimit) {}
+
+    /** 서버 차원 타입의 나머지 값(고정 — 한 번 읽는다). */
+    private volatile org.domi.furnace.api.internal.ChunkInternals.DimensionTypeExtras extras;
+    private volatile MonsterSettings monsterSettings;
+
+    private org.domi.furnace.api.internal.ChunkInternals.DimensionTypeExtras extras() {
+        var e = extras;
+        if (e == null) extras = e = org.domi.furnace.compat.nms.NmsChunks.bridge().dimensionTypeExtras(world);
+        return e;
+    }
+
+    /** 바닐라 fixedTime: 고정 시각(네더 18000, 엔드 6000), 없으면 빈 값. */
+    public java.util.OptionalLong fixedTime() {
+        long t = extras().fixedTime();
+        return t >= 0L ? java.util.OptionalLong.of(t) : java.util.OptionalLong.empty();
+    }
+
+    /** 바닐라 infiniburn: 그 위에서 불이 꺼지지 않는 블록 태그. */
+    public net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> infiniburn() {
+        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, net.minecraft.resources.ResourceLocation.parse(extras().infiniburn()));
+    }
+
+    /** 바닐라 effectsLocation: 클라이언트 하늘 효과 키(minecraft:overworld · the_nether · the_end). */
+    public net.minecraft.resources.ResourceLocation effectsLocation() { return net.minecraft.resources.ResourceLocation.parse(extras().effects()); }
+
+    /**
+     * 바닐라 monsterSettings. 빛 시험은 범위가 한 값이면 {@code ConstantInt}(난수를 쓰지 않는다), 아니면 {@code UniformInt} — 바닐라 코덱이 읽는 모양과 같다.
+     * 같은 차원 타입은 같은 객체.
+     */
+    public MonsterSettings monsterSettings() {
+        var m = monsterSettings;
+        if (m == null) {
+            var e = extras();
+            net.minecraft.util.valueproviders.IntProvider light = e.monsterSpawnLightMin() == e.monsterSpawnLightMax()
+                    ? net.minecraft.util.valueproviders.ConstantInt.of(e.monsterSpawnLightMin())
+                    : net.minecraft.util.valueproviders.UniformInt.of(e.monsterSpawnLightMin(), e.monsterSpawnLightMax());
+            monsterSettings = m = new MonsterSettings(e.piglinSafe(), e.hasRaids(), light, e.monsterSpawnBlockLightLimit());
+        }
+        return m;
+    }
+
+    /** 바닐라 monsterSpawnLightTest: 몬스터가 스폰할 수 있는 가장 밝은 빛을 고른다. */
+    public net.minecraft.util.valueproviders.IntProvider monsterSpawnLightTest() { return monsterSettings().monsterSpawnLightTest(); }
+
     public boolean hasCeiling() { return org.domi.furnace.compat.nms.NmsChunks.bridge().hasCeiling(world); }
 
     public int minY() { return org.domi.furnace.compat.nms.NmsChunks.bridge().minY(world); }

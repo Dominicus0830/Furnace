@@ -140,22 +140,22 @@ class GenericComplexPacketTest {
                 "0502a606030002c60602000508000248690110019d070202050800024869011000000000010000000c00000005fffffffe3d4ccccd00000003a606400006d706000000010000000c0000000c00000000000000003e4ccccd0000000003780100");
         // 플레이어 채팅 — 바닐라 jar 가 쓴 프레임(서명·마지막 확인 목록·부분 거름 / 서명 없음·채팅 종류 대상 이름)을 읽고 그대로 다시 쓴다.
         UUID u = new UUID(0x1122334455667788L, 0x99AABBCCDDEEFF00L);
-        GenericPacket chat = vanillaRoundTrip(Clientbound.PLAYER_CHAT, CHAT_PARTIALLY_FILTERED);
-        assertEquals(u, chat.fields().get("sender"));
-        assertEquals("hello", ((PacketStruct) chat.fields().get("body")).get("content"));
-        assertEquals("PARTIALLY_FILTERED", ((PacketStruct) chat.fields().get("filter_mask")).get("type"));
-        assertTrue(((Optional<?>) chat.fields().get("signature")).isPresent());
-        chat = vanillaRoundTrip(Clientbound.PLAYER_CHAT, CHAT_UNSIGNED);
-        assertEquals(Optional.empty(), chat.fields().get("signature"));
-        assertEquals("PASS_THROUGH", ((PacketStruct) chat.fields().get("filter_mask")).get("type"));
+        var chat = (org.domi.furnace.api.packet.clientbound.ClientboundPlayerChatPacket) vanillaRoundTrip(Clientbound.PLAYER_CHAT, CHAT_PARTIALLY_FILTERED);
+        assertEquals(u, chat.sender());
+        assertEquals("hello", chat.body().content());
+        assertEquals(org.domi.furnace.api.packet.clientbound.ChatFilterMask.Type.PARTIALLY_FILTERED, chat.filterMask().type());
+        assertTrue(chat.signature().isPresent());
+        chat = (org.domi.furnace.api.packet.clientbound.ClientboundPlayerChatPacket) vanillaRoundTrip(Clientbound.PLAYER_CHAT, CHAT_UNSIGNED);
+        assertEquals(Optional.empty(), chat.signature());
+        assertEquals(org.domi.furnace.api.packet.clientbound.ChatFilterMask.Type.PASS_THROUGH, chat.filterMask().type());
     }
 
     private static final String CHAT_PARTIALLY_FILTERED = "112233445566778899aabbccddeeff000301000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff0568656c6c6f000001931f7b627bffffffffffffffb3020500000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff0108000268690201000000000000000a01080003426f6200";
     private static final String CHAT_UNSIGNED = "112233445566778899aabbccddeeff0000008002787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780000000000000000000000000000000000000005080001410108000142";
 
     /** 바닐라 본문을 읽어 다시 쓰면 같은 바이트. */
-    private GenericPacket vanillaRoundTrip(PacketType<?> t, String hex) {
-        GenericPacket p = decode(t, hex);
+    private org.domi.furnace.api.packet.Packet vanillaRoundTrip(PacketType<?> t, String hex) {
+        org.domi.furnace.api.packet.Packet p = decode(t, hex);
         assertEquals(hex, hex(p), t + " 다시 쓰기");
         return p;
     }
@@ -246,8 +246,8 @@ class GenericComplexPacketTest {
         rejected(g(Clientbound.UPDATE_ADVANCEMENTS, "reset", false, "added", List.of(), "removed", List.of("x:a", "x:a"), "progress", List.of()));
         rejected(g(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "minecraft:item", "tags", List.of()), s("registry", "item", "tags", List.of()))));
         // 서명 캐시 번호는 127 까지(클라이언트 MessageSignatureCache 128칸) — delete_chat 과 player_chat 의 last_seen 이 같은 노드
-        assertTrue(rejected(g(Clientbound.DELETE_CHAT, "message_signature", s("id", 128, "full_signature", Optional.empty()))).contains("127"));
-        hex(g(Clientbound.DELETE_CHAT, "message_signature", s("id", 127, "full_signature", Optional.empty())));
+        assertTrue(rejected(raw(Clientbound.DELETE_CHAT, "message_signature", s("id", 128, "full_signature", Optional.empty()))).contains("127"));
+        hex(raw(Clientbound.DELETE_CHAT, "message_signature", s("id", 127, "full_signature", Optional.empty())));
         // 클라이언트에 없는 레지스트리는 빈 태그 목록이라도 TagCollector 가 끊는다
         assertTrue(rejected(g(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "x:nope", "tags", List.of())))).contains("registry"));
         hex(g(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "worldgen/biome", "tags", List.of()), s("registry", "minecraft:enchantment", "tags", List.of()))));

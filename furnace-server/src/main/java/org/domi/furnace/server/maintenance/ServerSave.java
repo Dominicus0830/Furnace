@@ -59,6 +59,8 @@ public final class ServerSave implements AutoCloseable {
     }
 
     private final Hooks hooks;
+    /** 저장 스레드에 넣었지만 아직 안 끝난 저장 수(바닐라 MinecraftServer.isSaving 의 근거). */
+    private final java.util.concurrent.atomic.AtomicInteger pending = new java.util.concurrent.atomic.AtomicInteger();
     private final ExecutorService exec;
     /** 종료 중: 돌던 저장은 남은 단계를 건너뛴다(종료 저장이 대신 한다 — 검토 R5). */
     private volatile boolean stopping;
@@ -94,7 +96,7 @@ public final class ServerSave implements AutoCloseable {
         }
         CompletableFuture<Void> out = new CompletableFuture<>();
         try {
-            exec.execute(() -> {
+            execTracked(() -> {
                 try {
                     run(flush, worlds, players);
                     out.complete(null);
@@ -116,7 +118,7 @@ public final class ServerSave implements AutoCloseable {
     public CompletableFuture<Void> saveWorld(World w) {
         CompletableFuture<Void> out = new CompletableFuture<>();
         try {
-            exec.execute(() -> {
+            execTracked(() -> {
                 try {
                     if (!stopping && !w.isUnloaded()) {
                         int left = w.flushAllDrained(Math.min(CHUNK_TIMEOUT_NANOS, totalTimeoutNanos));
@@ -135,6 +137,25 @@ public final class ServerSave implements AutoCloseable {
         }
         return out;
     }
+
+    private void execTracked(Runnable r) {
+        pending.incrementAndGet();
+        try {
+            exec.execute(() -> {
+                try {
+                    r.run();
+                } finally {
+                    pending.decrementAndGet();
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            pending.decrementAndGet();
+            throw e;
+        }
+    }
+
+    /** 저장이 돌고 있거나 줄에서 기다리는가(바닐라 MinecraftServer.isSaving: 저장하는 동안 참). 아무 스레드. */
+    public boolean isSaving() { return pending.get() > 0; }
 
     /** 끝날 때까지 기다리는 판(유지보수 스레드 전용 — 전역·region 스레드에서 부르지 않는다). */
     public void saveAndWait(boolean flush) {

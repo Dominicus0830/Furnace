@@ -679,7 +679,11 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     /** 바닐라 Level#getWorldBorder: 이 월드의 경계(서버 경계를 비춘다 — 판정만). */
     public net.minecraft.world.level.border.WorldBorder getWorldBorder() {
         var b = furnaceBorder;
-        if (b == null) furnaceBorder = b = new net.minecraft.world.level.border.WorldBorder(furnace());
+        if (b == null) {
+            b = new net.minecraft.world.level.border.WorldBorder(furnace());
+            if (this instanceof net.minecraft.server.level.ServerLevel level) b.world = level;   // CraftBukkit: ServerLevel 생성자가 경계에 레벨을 단다
+            furnaceBorder = b;
+        }
         return b;
     }
 

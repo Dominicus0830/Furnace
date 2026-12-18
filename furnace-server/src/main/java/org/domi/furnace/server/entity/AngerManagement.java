@@ -106,7 +106,7 @@ public final class AngerManagement {
         return null;
     }
 
-    static UUID uuidOf(Targetable t) { return t instanceof Player p ? p.uuid() : ((Entity) t).uuid(); }
+    public static UUID uuidOf(Targetable t) { return t instanceof Player p ? p.uuid() : ((Entity) t).uuid(); }
 
     private void sortAndUpdateHighestAnger() {
         highestAnger = 0;

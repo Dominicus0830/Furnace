@@ -250,6 +250,88 @@ class ChunkAccess {
         public int size() { return furnaceBlockEntities().size(); }
     };
 
+    // ---------------------------------------------------------------- 구조물(바닐라 structureStarts·structuresRefences 의 보기)
+
+    /**
+     * 서버 청크의 구조물 시작점·참조를 그 청크 주인에게서 읽는다(다른 스레드는 {@code getInhabitedTime} 과 같은 왕복). 부를 때마다 그때 값이다 —
+     * 시작점 객체도 부를 때마다 새로 만든다(Paper 는 청크가 든 같은 객체). 로드돼 있지 않으면 IllegalStateException.
+     */
+    private org.domi.furnace.api.internal.ChunkInternals.ChunkStructures furnaceStructures(String what) {
+        var s = org.domi.furnace.compat.nms.NmsOwner.call(furnaceWorld, pos.getMinBlockX(), org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, pos.getMinBlockZ(),
+                what, () -> NmsChunks.bridge().chunkStructuresNow(furnaceWorld, pos.x, pos.z));
+        if (s == null) throw notLoaded(what);
+        return s;
+    }
+
+    private static net.minecraft.world.level.levelgen.structure.Structure furnaceStructure(String id) {
+        return org.domi.furnace.compat.nms.NmsWorldgen.structures().get(net.minecraft.resources.ResourceLocation.parse(id));
+    }
+
+    /** 바닐라 getStartForStructure: 이 청크가 시작점인 그 구조물의 시작(없으면 null). */
+    public net.minecraft.world.level.levelgen.structure.StructureStart getStartForStructure(net.minecraft.world.level.levelgen.structure.Structure structure) {
+        var s = furnaceStructures("ChunkAccess#getStartForStructure");
+        for (int i = 0; i < s.starts().size(); i++) {
+            var info = s.starts().get(i);
+            if (furnaceStructure(info.structure()) == structure) {
+                return net.minecraft.world.level.levelgen.structure.StructureStart.furnaceStored(structure, info, s.startReferences()[i]);
+            }
+        }
+        return null;
+    }
+
+    /** 바닐라 getAllStarts: 이 청크가 시작점인 것 전부(수정 불가). 레지스트리에 없는 구조물(바닐라는 불러올 때 버린다)은 뺀다. */
+    public java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.levelgen.structure.StructureStart> getAllStarts() {
+        var s = furnaceStructures("ChunkAccess#getAllStarts");
+        java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.levelgen.structure.StructureStart> out = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < s.starts().size(); i++) {
+            var info = s.starts().get(i);
+            var st = furnaceStructure(info.structure());
+            if (st != null) out.put(st, net.minecraft.world.level.levelgen.structure.StructureStart.furnaceStored(st, info, s.startReferences()[i]));
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    /** 바닐라 getReferencesForStructure: 그 구조물을 참조한 시작 청크들({@code ChunkPos.asLong}, 없으면 빈 집합). 사본이다. */
+    public it.unimi.dsi.fastutil.longs.LongSet getReferencesForStructure(net.minecraft.world.level.levelgen.structure.Structure structure) {
+        var key = org.domi.furnace.compat.nms.NmsWorldgen.structures().getKey(structure);
+        long[] r = key == null ? null : furnaceStructures("ChunkAccess#getReferencesForStructure").references().get(key.toString());
+        return r == null ? new it.unimi.dsi.fastutil.longs.LongOpenHashSet() : new it.unimi.dsi.fastutil.longs.LongOpenHashSet(r);
+    }
+
+    /** 바닐라 getAllReferences: 구조물 → 참조 시작 청크(수정 불가 사본). */
+    public java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, it.unimi.dsi.fastutil.longs.LongSet> getAllReferences() {
+        java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, it.unimi.dsi.fastutil.longs.LongSet> out = new java.util.LinkedHashMap<>();
+        furnaceStructures("ChunkAccess#getAllReferences").references().forEach((id, r) -> {
+            var st = furnaceStructure(id);
+            if (st != null) out.put(st, new it.unimi.dsi.fastutil.longs.LongOpenHashSet(r));
+        });
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    /** 바닐라 hasAnyStructureReferences. */
+    public boolean hasAnyStructureReferences() { return !furnaceStructures("ChunkAccess#hasAnyStructureReferences").references().isEmpty(); }
+
+    /** 구조물 시작점·참조 쓰기는 생성 단계의 일이다 — 서버가 생성한 청크의 값은 바꾸지 않는다(거절). */
+    private org.domi.furnace.compat.nms.UnsupportedNmsCall furnaceStructureWrite(String what) {
+        return new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "structure starts and references of a generated chunk are kept by the server");
+    }
+
+    public void setStartForStructure(net.minecraft.world.level.levelgen.structure.Structure structure, net.minecraft.world.level.levelgen.structure.StructureStart start) {
+        throw furnaceStructureWrite("ChunkAccess#setStartForStructure");
+    }
+
+    public void setAllStarts(java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.levelgen.structure.StructureStart> starts) {
+        throw furnaceStructureWrite("ChunkAccess#setAllStarts");
+    }
+
+    public void addReferenceForStructure(net.minecraft.world.level.levelgen.structure.Structure structure, long reference) {
+        throw furnaceStructureWrite("ChunkAccess#addReferenceForStructure");
+    }
+
+    public void setAllReferences(java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, it.unimi.dsi.fastutil.longs.LongSet> references) {
+        throw furnaceStructureWrite("ChunkAccess#setAllReferences");
+    }
+
     /**
      * 바닐라 ChunkAccess#getInhabitedTime: 플레이어가 이 청크 가까이 머문 틱 수(저장되는 값). 그 청크를 가진 스레드가 아니면 주인에게 넘겨 읽는다.
      * 로드돼 있지 않으면 0(Furnace 의 청크 보기는 로드된 동안만 산다).

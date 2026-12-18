@@ -439,7 +439,7 @@ public class Panda extends Animal {
                 ageUp((int) (-getAge() / 20 * 0.1F), true);
             } else if (getAge() == 0 && canFallInLove()) {
                 usePlayerItem(p, hand, held);
-                setInLove(p);
+                setInLove(p, held);
             } else {
                 if (isSitting() || isInWater()) return false;
                 tryToSit();

@@ -85,6 +85,12 @@ public final class InternalsImpl implements Internals {
     public int autosavePeriodTicks() { return host.core().world().autosaveTicks(); }
 
     @Override
+    public int ticksUntilAutosave() { return host.core().ticksUntilAutosave(); }
+
+    @Override
+    public boolean isSaving() { return host.core().isSaving(); }
+
+    @Override
     public ServerGlobals serverGlobals() {
         var core = host.core();
         var l = core.connectionLimits();

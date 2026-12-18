@@ -56,7 +56,7 @@ public abstract class Animal extends AgeableMob {
             int a = getAge();
             if (a == 0 && canFallInLove()) {
                 usePlayerItem(p, hand, held);
-                setInLove(p);
+                setInLove(p, held);
                 return true;
             }
             if (isBaby()) {
@@ -81,6 +81,19 @@ public abstract class Animal extends AgeableMob {
     }
 
     public boolean canFallInLove() { return inLove <= 0; }
+
+    /** Paper {@code Animal.breedItem}: 사랑 모드로 만든 먹이(없으면 null). Paper 처럼 먹여서 넣을 때만 정해지고 번식 뒤에도 남는다. */
+    private ItemStack breedItem;
+
+    public ItemStack breedItem() { return breedItem; }
+
+    public void setBreedItem(ItemStack item) { breedItem = item; }
+
+    /** Paper {@code setInLove(Player, ItemStack)}: 먹이가 null 이 아니면 breedItem 으로 기억한 뒤 사랑 모드. */
+    public void setInLove(Player cause, ItemStack item) {
+        if (item != null) breedItem = item;
+        setInLove(cause);
+    }
 
     public void setInLove(Player cause) {
         inLove = 600;

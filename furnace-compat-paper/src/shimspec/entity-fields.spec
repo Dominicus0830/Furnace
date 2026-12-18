@@ -24,6 +24,7 @@ class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnac
   shakeTime:I => server read=owner write
   inGround:Z => server read=owner write
   inGroundTime:I => server read=owner write
+  pickupItemStack => org.domi.furnace.compat.nms.NmsEntityFields.pickupItemStack read=owner write
   life:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   baseDamage:D => server read=owner write
@@ -104,6 +105,8 @@ class net.minecraft.world.entity.animal.horse.SkeletonHorse  owner=org.domi.furn
   isTrap:Z => server read=owner write
   trapTime:I => server read=owner write
 class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  # 말의 칸(서버 말의 칸에 묶인 NmsEntityContainer, 2026-12-17)
+  inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner write
   sprintCounter:I => server read=owner write
   tailCounter:I => server read=owner write
   standAnim:F => server read=owner write
@@ -218,6 +221,7 @@ class net.minecraft.world.entity.monster.Blaze  owner=org.domi.furnace.compat.nm
   allowedHeightOffset:F => server read=owner write
 class net.minecraft.world.entity.animal.Animal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   loveCause:Ljava/util/UUID; => server read=owner write
+  breedItem => org.domi.furnace.compat.nms.NmsEntityFields.breedItem read=owner write
 class net.minecraft.world.entity.animal.horse.Llama  owner=org.domi.furnace.compat.nms.NmsEntityOwner
 class net.minecraft.world.entity.animal.IronGolem  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
@@ -321,6 +325,7 @@ class net.minecraft.world.entity.raid.Raider  owner=org.domi.furnace.compat.nms.
   # <<< 엔티티 데이터 칸 상수
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   canJoinRaid:Z => server read=owner write
+  raid => org.domi.furnace.compat.nms.NmsEntityFields.raid read=owner write
   ticksOutsideRaid:I => server read=owner write
   wave:I => server read=owner write
 class net.minecraft.world.entity.vehicle.AbstractMinecart  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -340,3 +345,33 @@ ref net.minecraft.world.entity.projectile.FishingHook$FishHookState
 ref net.minecraft.world.entity.vehicle.Boat$Status
 class net.minecraft.world.entity.item.PrimedTnt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   owner => org.domi.furnace.compat.nms.NmsEntityFields.owner read=owner write
+
+# 워든 분노 관리(Warden.angerManagement — 서버 워든 분노 표에 묶인 보기 NmsLinkedAnger, 2026-12-17)
+class net.minecraft.world.entity.monster.warden.Warden  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  angerManagement => org.domi.furnace.compat.nms.NmsEntityFields.angerManagement read=owner write
+ref net.minecraft.world.entity.monster.warden.AngerManagement
+  <init>(Ljava/util/function/Predicate;Ljava/util/List;)V
+  tick
+  increaseAnger
+  clearAnger
+  getActiveAnger
+  getActiveEntity
+# 거래 상인의 거래 중인 플레이어(AbstractVillager.tradingPlayer — 서버 거래 창의 상대, 2026-12-17)
+class net.minecraft.world.entity.npc.AbstractVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  tradingPlayer => org.domi.furnace.compat.nms.NmsEntityFields.tradingPlayer read=owner write
+  inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner
+# 몹 칸 보기의 상위(껍데기 SimpleContainer 의 Paper 몸통을 쓰고 공개 메서드만 서버 칸에 묶는다)
+ref net.minecraft.world.SimpleContainer
+  <init>(I)V
+  getItem
+  removeAllItems
+  removeItem
+  removeItemType
+  addItem
+  canAddItem
+  removeItemNoUpdate
+  setItem
+  isEmpty
+  clearContent
+  getContents
+  getItems

@@ -41,6 +41,17 @@ class ServerPlayer {
         furnaceRefreshMenus();   // 바닐라처럼 inventoryMenu·containerMenu 가 처음부터 있다(제 칸의 인벤토리 창)
     }
 
+    /**
+     * 바닐라·Paper {@code updateOptionsNoEvents}: 클라이언트 설정(언어·시야·채팅·스킨 부위·주 손·필터·목록 공개)을 서버 플레이어에 적용한다.
+     * 서버가 상태를 가지므로 서버 쪽 한 호출로 넘기고 기다린다. 서버에 붙지 않은 플레이어는 들 상태가 없어 할 일이 없다.
+     */
+    public void updateOptionsNoEvents(ClientInformation info) {
+        if (furnaceDetached) return;
+        getBukkitEntity().furnaceHandle().applyClientInformation(info.language(), info.viewDistance(), info.chatVisibility().ordinal(),
+                info.chatColors(), info.modelCustomisation(), info.mainHand() == net.minecraft.world.entity.HumanoidArm.LEFT ? 0 : 1,
+                info.textFilteringEnabled(), info.allowsListing());
+    }
+
     private static CraftPlayer detachedCraftPlayer(ServerLevel level, com.mojang.authlib.GameProfile profile) {
         java.util.Objects.requireNonNull(level, "level");
         java.util.Objects.requireNonNull(profile, "profile");
@@ -64,9 +75,9 @@ class ServerPlayer {
      */
     public synchronized void furnaceRefreshMenus() {
         if (furnaceDetached) {
-            if (inventoryMenu == null) {
-                inventoryMenu = new net.minecraft.world.inventory.InventoryMenu(getInventory(), true, this);
-                containerMenu = inventoryMenu;
+            if (furnaceInventoryMenuRaw() == null) {
+                furnaceSetInventoryMenuRaw(new net.minecraft.world.inventory.InventoryMenu(getInventory(), true, this));
+                furnaceSetContainerMenuRaw(furnaceInventoryMenuRaw());
             }
             return;
         }
@@ -77,12 +88,12 @@ class ServerPlayer {
         } catch (UnsupportedOperationException noBridge) {
             return;
         }
-        if (inventoryMenu == null) inventoryMenu = net.minecraft.world.inventory.InventoryMenu.furnaceLive(getInventory(), this, handle);
+        if (furnaceInventoryMenuRaw() == null) furnaceSetInventoryMenuRaw(net.minecraft.world.inventory.InventoryMenu.furnaceLive(getInventory(), this, handle));
         if (token == null) {   // 서버가 아직 창을 만들지 않았다
-            if (containerMenu == null) containerMenu = inventoryMenu;
+            if (furnaceContainerMenuRaw() == null) furnaceSetContainerMenuRaw(furnaceInventoryMenuRaw());
             return;
         }
-        if (token == menuToken && containerMenu != null) return;
+        if (token == menuToken && furnaceContainerMenuRaw() != null) return;
         org.domi.furnace.api.internal.ChunkInternals.MenuLook look;
         try {
             look = org.domi.furnace.compat.nms.NmsChunks.bridge().menuLookNow(handle, -1);
@@ -90,8 +101,38 @@ class ServerPlayer {
             return;   // 그새 접속이 끊겼다 — 마지막 보기를 둔다
         }
         menuToken = token;
-        containerMenu = look.type() == null ? inventoryMenu
-                : org.domi.furnace.compat.nms.NmsMenus.view(org.domi.furnace.compat.nms.NmsMenus.open(handle, look.containerId()), getInventory(), look);
+        furnaceSetContainerMenuRaw(look.type() == null ? furnaceInventoryMenuRaw()
+                : org.domi.furnace.compat.nms.NmsMenus.view(org.domi.furnace.compat.nms.NmsMenus.open(handle, look.containerId()), getInventory(), look));
+    }
+
+    /**
+     * 바닐라 {@code ServerPlayer#closeContainer}·{@code doCloseContainer}·{@code closeUnloadedInventory}: 열린 창을 닫고 인벤토리 창으로 돌아간다. 서버가 창을 닫고
+     * (제 이벤트·클라이언트 알림) 필드를 서버 창에 다시 맞춘다. 차이: 닫는 이유(Reason)는 서버가 정한 값이 쓰인다. 월드에 없는 플레이어는 필드만 되돌린다(Paper 와 같다).
+     */
+    public void closeContainer() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#closeContainer");
+        furnaceCloseMenu();
+    }
+
+    public void closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#closeContainer");
+        furnaceCloseMenu();
+    }
+
+    public void closeUnloadedInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#closeUnloadedInventory");
+        furnaceCloseMenu();
+    }
+
+    public void doCloseContainer() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#doCloseContainer");
+        furnaceCloseMenu();
+    }
+
+    private void furnaceCloseMenu() {
+        if (!furnaceDetached) getBukkitEntity().furnaceHandle().closeMenu();
+        furnaceRefreshMenus();
+        if (furnaceDetached) furnaceSetContainerMenuRaw(furnaceInventoryMenuRaw());
     }
 
     /** 호환 모듈 전용 — 바닐라 생성자로 만든, 월드에 없는 플레이어인가. */

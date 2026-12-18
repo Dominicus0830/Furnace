@@ -100,6 +100,93 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("PrimedTnt#owner", "assigning a different owner to a primed TNT is not supported");
     }
 
+    /** Paper {@code Warden.angerManagement}: 서버 워든 분노 관리에 묶인 보기(워든마다 같은 객체). */
+    public static net.minecraft.world.entity.monster.warden.AngerManagement angerManagement(net.minecraft.world.entity.monster.warden.Warden self) { return self.furnaceAngerField(); }
+
+    /** {@code angerManagement} 쓰기: 같은 객체나 null 아닌 보기 자신만 받는다 — 다른 관리 객체를 넣으면 서버 분노 표를 바꾸는 일이라 UnsupportedNmsCall. */
+    public static void angerManagement(net.minecraft.world.entity.monster.warden.Warden self, net.minecraft.world.entity.monster.warden.AngerManagement value) {
+        if (value == self.furnaceAngerField()) return;
+        throw new UnsupportedNmsCall("Warden#angerManagement", "the anger table follows the server warden and cannot be replaced");
+    }
+
+    /** Paper {@code AbstractVillager.tradingPlayer}: 거래 중인 플레이어(서버 거래 창이 정한다 — 같은 월드에서 UUID 로 찾는다, 없거나 나갔으면 null). */
+    public static net.minecraft.world.entity.player.Player tradingPlayer(net.minecraft.world.entity.npc.AbstractVillager self) {
+        java.util.UUID id = (java.util.UUID) self.furnaceField("AbstractVillager#tradingPlayer", EntityField.TRADING_PLAYER);
+        return id != null && self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.getPlayerByUUID(id) : null;
+    }
+
+    /** {@code tradingPlayer} 쓰기: 거래 창이 정하는 값이라 지금 값과 같은 것만 받는다(다른 값은 UnsupportedNmsCall — 거래는 플레이어가 창을 열어야 시작한다). */
+    public static void tradingPlayer(net.minecraft.world.entity.npc.AbstractVillager self, net.minecraft.world.entity.player.Player value) {
+        if (value == tradingPlayer(self)) return;
+        throw new UnsupportedNmsCall("AbstractVillager#tradingPlayer", "the trading player follows the open trade window and cannot be assigned");
+    }
+
+    /** Paper {@code Raider.raid}: 속한 습격(서버 습격자의 현재 습격 — 레벨의 습격 보기에서 같은 객체, 없으면 null). */
+    public static net.minecraft.world.entity.raid.Raid raid(net.minecraft.world.entity.raid.Raider self) {
+        var info = self.furnaceRaidEdit("Raider#raid");
+        return info != null && self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.furnaceRaids().furnaceViewOf(info) : null;
+    }
+
+    /** {@code raid} 쓰기: 속한 습격은 서버 습격이 정하는 값이라 지금 값과 같은 것만 받는다(다른 값은 UnsupportedNmsCall — {@code Raid.joinRaid} 가 한다). */
+    public static void raid(net.minecraft.world.entity.raid.Raider self, net.minecraft.world.entity.raid.Raid value) {
+        if (value == raid(self)) return;
+        throw new UnsupportedNmsCall("Raider#raid", "the raid follows the server raid membership and cannot be assigned");
+    }
+
+    /**
+     * Paper {@code Animal.breedItem}: 사랑 모드로 만든 먹이(없으면 null). 서버는 값(불변 스택)을 들고 있어 읽을 때마다 새 스택 객체를 돌려준다 —
+     * 차이: Paper 는 같은 객체를 쥐고 있어 고치면 그대로 보이지만 여기서는 쓰기({@code breedItem = 스택})로만 바꾼다.
+     */
+    public static net.minecraft.world.item.ItemStack breedItem(net.minecraft.world.entity.animal.Animal self) {
+        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("Animal#breedItem", EntityField.BREED_ITEM);
+        return v == null ? null : net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
+    }
+
+    /** {@code breedItem} 쓰기: 스택을 서버 값으로 기억한다(null 은 빈 스택으로 보내 서버가 지운다). */
+    public static void breedItem(net.minecraft.world.entity.animal.Animal self, net.minecraft.world.item.ItemStack value) {
+        self.furnaceSetField("Animal#breedItem", EntityField.BREED_ITEM, value == null ? org.domi.furnace.api.item.ItemStack.EMPTY : value.furnaceValue());
+    }
+
+    /** Paper {@code AbstractVillager.inventory}: 주민의 가방(8칸) — 서버 몹의 칸에 묶인 보기(몹마다 같은 객체). */
+    public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.npc.AbstractVillager self) { return self.furnaceInventoryField(() -> 8); }
+
+    /** Paper {@code AbstractHorse.inventory}: 말의 칸(0 안장, 1 몸통 갑옷, 2.. 상자) — 서버 몹의 칸에 묶인 보기. 월드 밖이면 안장·갑옷 2칸짜리 제 칸(상자 칸은 서버가 만든 뒤에야 안다). */
+    public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.animal.horse.AbstractHorse self) { return self.furnaceInventoryField(() -> 2); }
+
+    /** {@code inventory} 쓰기: 같은 보기만 받는다. */
+    public static void inventory(net.minecraft.world.entity.animal.horse.AbstractHorse self, net.minecraft.world.SimpleContainer value) {
+        if (value == inventory(self)) return;
+        throw new UnsupportedNmsCall("AbstractHorse#inventory", "the inventory follows the server horse and cannot be replaced");
+    }
+
+    /** Paper {@code AbstractArrow.pickupItemStack}: 줍는 아이템(서버가 저장한 값 그대로 — 읽을 때마다 새 스택 객체). */
+    public static net.minecraft.world.item.ItemStack pickupItemStack(net.minecraft.world.entity.projectile.AbstractArrow self) {
+        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("AbstractArrow#pickupItemStack", EntityField.PICKUP_ITEM);
+        return net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
+    }
+
+    /** {@code pickupItemStack} 쓰기: 서버 화살의 줍는 아이템으로 기억한다(null 은 NullPointerException — 바닐라 필드는 널 아님). */
+    public static void pickupItemStack(net.minecraft.world.entity.projectile.AbstractArrow self, net.minecraft.world.item.ItemStack value) {
+        self.furnaceSetField("AbstractArrow#pickupItemStack", EntityField.PICKUP_ITEM, java.util.Objects.requireNonNull(value, "pickupItemStack").furnaceValue());
+    }
+
+    /** Paper {@code Player.containerMenu}: 지금 열린 창 — 읽을 때마다 서버 창에 맞춘 보기(플러그인이 넣은 창은 서버 창이 바뀔 때까지 그대로). */
+    public static net.minecraft.world.inventory.AbstractContainerMenu containerMenu(net.minecraft.world.entity.player.Player self) {
+        if (self instanceof net.minecraft.server.level.ServerPlayer sp) sp.furnaceRefreshMenus();
+        return self.furnaceContainerMenuRaw();
+    }
+
+    /** {@code containerMenu} 쓰기: 보기 칸에만 넣는다 — 서버는 모른다(플러그인이 직접 만든 창은 서버 창이 아니다). */
+    public static void containerMenu(net.minecraft.world.entity.player.Player self, net.minecraft.world.inventory.AbstractContainerMenu value) {
+        self.furnaceSetContainerMenuRaw(value);
+    }
+
+    /** Paper {@code Player.inventoryMenu}(final): 인벤토리 창 — 읽을 때마다 서버 창에 맞춘 보기. */
+    public static net.minecraft.world.inventory.InventoryMenu inventoryMenu(net.minecraft.world.entity.player.Player self) {
+        if (self instanceof net.minecraft.server.level.ServerPlayer sp) sp.furnaceRefreshMenus();
+        return self.furnaceInventoryMenuRaw();
+    }
+
     /** Paper {@code Entity.valid}: 월드에 들어가 지워지지 않았는가(핸들의 isValid). 월드 밖 엔티티는 거짓. */
     public static boolean valid(net.minecraft.world.entity.Entity self) { return self.furnaceInWorld(); }
 
