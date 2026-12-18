@@ -460,6 +460,9 @@ public interface GameEvents {
     /** 모닥불에 음식을 올릴 때: 처리기가 정한 총 굽는 시간. 구독자가 없으면 그대로. */
     default int campfireStart(String dimension, Pos pos, ItemStack source, String recipeId, int totalCookTime) { return totalCookTime; }
 
+    /** 염료로 양털을 물들이기 직전: 처리기가 정한 색 번호, 취소면 -1. 구독자가 없으면 color 그대로. */
+    default int sheepDyeWool(org.domi.furnace.server.entity.Player player, org.domi.furnace.server.entity.Sheep sheep, int color) { return color; }
+
     /** 비콘이 켜졌다(80틱 점검에서 단 수 0 → 1 이상). */
     default void beaconActivated(String dimension, Pos pos) {}
 
