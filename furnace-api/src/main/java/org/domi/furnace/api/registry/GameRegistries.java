@@ -65,6 +65,9 @@ public interface GameRegistries {
     /** 아이템 tool 을 재료 repair 로 모루에서 고칠 수 있는가(바닐라 Item.isValidRepairItem — 도구 티어·갑옷 재질·겉날개·철퇴·방패·늑대 갑옷). 모르는 아이템이면 false. */
     default boolean isValidRepairItem(String tool, String repair) { throw new UnsupportedOperationException("isValidRepairItem"); }
 
+    /** 그 엔티티 종류("minecraft:pig")의 스폰 알 색 RGB(바닐라 SpawnEggItem.getColor — layer 0 은 배경, 그 밖은 점). 스폰 알이 없는 종류면 -1. */
+    default int spawnEggColor(String entityType, int layer) { throw new UnsupportedOperationException("spawnEggColor"); }
+
     /** 그 스택을 쓰는(먹기·당기기·막기 …) 최대 틱(바닐라 ItemStack.getUseDuration — 음식 eat_seconds×20, 활 72000, 쇠뇌 장전+3 등). 못 쓰는 아이템은 0. */
     default int itemUseDuration(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemUseDuration"); }
 

@@ -87,6 +87,17 @@ public final class InternalsImpl implements Internals {
     @Override
     public int ticksUntilAutosave() { return host.core().ticksUntilAutosave(); }
 
+    @Override public float tickRate() { return host.core().tickState().rate(); }
+    @Override public void setTickRate(float rate) { host.core().setTickRate(rate); }
+    @Override public boolean tickFrozen() { return host.core().tickState().frozen(); }
+    @Override public void setTickFrozen(boolean frozen) { host.core().setTickFrozen(frozen); }
+    @Override public int tickStepsLeft() { return host.core().tickState().globalStepsLeft(); }
+    @Override public boolean stepTicks(int ticks) { return host.core().stepTicks(ticks); }
+    @Override public boolean stopStepping() { return host.core().stopStepping(); }
+    @Override public boolean tickSprinting() { return host.core().tickState().sprinting(); }
+    @Override public boolean requestTickSprint(int ticks) { return host.core().startSprint(ticks); }
+    @Override public boolean stopTickSprint() { return host.core().finishSprint(); }
+
     @Override
     public boolean isSaving() { return host.core().isSaving(); }
 

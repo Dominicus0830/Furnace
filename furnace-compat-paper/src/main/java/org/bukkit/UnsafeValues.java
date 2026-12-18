@@ -129,6 +129,24 @@ public interface UnsafeValues {
     /** Paper: 플러그인 클래스 바이트를 올리기 전에 옛 API 호출을 지금 것으로 바꾼다. Furnace 는 올릴 때 바꾸지 않아 그대로 돌려준다. */
     byte[] processClass(PluginDescriptionFile pdf, String path, byte[] clazz);
 
+    /** Paper: 아이템의 창작 모드 분류(아이템이 아니면 null). 1.21.1 Paper 는 모든 아이템을 BUILDING_BLOCKS 로 돌려준다. */
+    @Deprecated
+    org.bukkit.inventory.CreativeCategory getCreativeCategory(Material material);
+
+    /** Paper: 레지스트리 태그(엔티티 종류·유체만 지원). 없는 태그면 null, 다른 레지스트리면 UnsupportedOperationException. */
+    <A extends org.bukkit.Keyed, M> io.papermc.paper.registry.tag.Tag<A> getTag(io.papermc.paper.registry.tag.TagKey<A> tagKey);
+
+    /** Paper: 그 엔티티 종류의 스폰 알 색(layer 0 배경, 그 밖 점). 스폰 알이 없는 종류면 null. */
+    @org.jetbrains.annotations.Nullable org.bukkit.Color getSpawnEggLayerColor(org.bukkit.entity.EntityType entityType, int layer);
+
+    /** Paper: 물약 종류의 내부 값(레지스트리에 없는 키면 NoSuchElementException). */
+    org.bukkit.potion.PotionType.InternalPotionData getInternalPotionData(NamespacedKey key);
+
+    /** Paper: 버전 확인기(기본은 아무 일도 못 하는 더미). */
+    default com.destroystokyo.paper.util.VersionFetcher getVersionFetcher() {
+        return new com.destroystokyo.paper.util.VersionFetcher.DummyVersionFetcher();
+    }
+
     // ---- 옛(1.13 전) 재료 변환. Furnace 의 Material 에는 LEGACY_ 상수가 없어 지금 상수는 그대로 돌려준다(Paper 가 "옛 상수가 아니면 그대로"인 것과 같다).
 
     Material toLegacy(Material material);

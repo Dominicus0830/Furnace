@@ -95,6 +95,21 @@ public enum PotionType implements Keyed {
     /** 강화 판이 있으면 2, 아니면 1. */
     public int getMaxLevel() { return upgradeable ? 2 : 1; }
 
+    /** Paper 내부 값(PotionType 안 중첩 인터페이스, UnsafeValues#getInternalPotionData 가 돌려준다). */
+    public interface InternalPotionData {
+        PotionEffectType getEffectType();
+
+        List<PotionEffect> getPotionEffects();
+
+        boolean isInstant();
+
+        boolean isUpgradeable();
+
+        boolean isExtendable();
+
+        int getMaxLevel();
+    }
+
     @Override
     public NamespacedKey getKey() { return key; }
 

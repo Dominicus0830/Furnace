@@ -23,6 +23,8 @@ class net.minecraft.server.MinecraftServer
   port:I => org.domi.furnace.compat.nms.NmsServerFields.port pure
   singleplayerProfile:Lcom/mojang/authlib/GameProfile; => org.domi.furnace.compat.nms.NmsServerFields.singleplayerProfile pure
 class net.minecraft.server.ServerInfo
+class net.minecraft.server.ServerTickRateManager
+class net.minecraft.world.TickRateManager
 class net.minecraft.server.TickTask
 class net.minecraft.server.dedicated.DedicatedPlayerList
 class net.minecraft.server.dedicated.DedicatedServer

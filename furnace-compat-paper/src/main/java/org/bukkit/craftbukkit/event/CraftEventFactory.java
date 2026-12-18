@@ -494,4 +494,81 @@ public class CraftEventFactory {
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
+
+    public static org.bukkit.event.entity.ItemSpawnEvent callItemSpawnEvent(net.minecraft.world.entity.item.ItemEntity entityitem) {
+        org.bukkit.entity.Item entity = (org.bukkit.entity.Item) entityitem.getBukkitEntity();
+        org.bukkit.event.entity.ItemSpawnEvent event = new org.bukkit.event.entity.ItemSpawnEvent(entity);
+        ((org.bukkit.craftbukkit.CraftServer) entity.getServer()).getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.SpawnerSpawnEvent callSpawnerSpawnEvent(net.minecraft.world.entity.Entity entity, net.minecraft.core.BlockPos pos) {
+        org.bukkit.craftbukkit.entity.CraftEntity bukkitEntity = entity.getBukkitEntity();
+        org.bukkit.block.BlockState state = org.bukkit.craftbukkit.block.CraftBlock.at(entity.level(), pos).getState();
+        org.bukkit.block.CreatureSpawner spawner = state instanceof org.bukkit.block.CreatureSpawner cs ? cs : null;
+        org.bukkit.event.entity.SpawnerSpawnEvent event = new org.bukkit.event.entity.SpawnerSpawnEvent(bukkitEntity, spawner);
+        bukkitEntity.getServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.block.BlockDispenseLootEvent callBlockDispenseLootEvent(ServerLevel level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.entity.player.Player player, List<net.minecraft.world.item.ItemStack> items) {
+        List<ItemStack> drops = items.stream().map(org.bukkit.craftbukkit.inventory.CraftItemStack::asBukkitCopy).collect(java.util.stream.Collectors.toList());
+        org.bukkit.event.block.BlockDispenseLootEvent event = new org.bukkit.event.block.BlockDispenseLootEvent(
+                player == null ? null : (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), drops);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static com.destroystokyo.paper.event.entity.ProjectileCollideEvent callProjectileCollideEvent(net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.phys.EntityHitResult result) {
+        org.bukkit.entity.Projectile projectile = (org.bukkit.entity.Projectile) entity.getBukkitEntity();
+        org.bukkit.entity.Entity collided = result.getEntity().getBukkitEntity();
+        com.destroystokyo.paper.event.entity.ProjectileCollideEvent event = new com.destroystokyo.paper.event.entity.ProjectileCollideEvent(projectile, collided);
+        if (projectile.getShooter() instanceof org.bukkit.entity.Player shooter && collided instanceof org.bukkit.entity.Player target && !shooter.canSee(target)) {
+            event.setCancelled(true);
+            return event;
+        }
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.ProjectileHitEvent callProjectileHitEvent(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.HitResult position) {
+        if (position.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return null;
+        Block hitBlock = null;
+        org.bukkit.block.BlockFace hitFace = null;
+        if (position.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            net.minecraft.world.phys.BlockHitResult blockHit = (net.minecraft.world.phys.BlockHitResult) position;
+            hitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(entity.level(), blockHit.getBlockPos());
+            hitFace = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(blockHit.getDirection());
+        }
+        org.bukkit.entity.Entity hitEntity = null;
+        if (position.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY) {
+            hitEntity = ((net.minecraft.world.phys.EntityHitResult) position).getEntity().getBukkitEntity();
+        }
+        boolean cancelled = false;
+        if (hitEntity != null && position instanceof net.minecraft.world.phys.EntityHitResult entityHit) {
+            cancelled = callProjectileCollideEvent(entity, entityHit).isCancelled();
+        }
+        org.bukkit.event.entity.ProjectileHitEvent event = new org.bukkit.event.entity.ProjectileHitEvent(
+                (org.bukkit.entity.Projectile) entity.getBukkitEntity(), hitEntity, hitBlock, hitFace);
+        event.setCancelled(cancelled);
+        entity.level().getCraftServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityExhaustionEvent callPlayerExhaustionEvent(net.minecraft.world.entity.player.Player player,
+            org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason reason, float exhaustion) {
+        org.bukkit.event.entity.EntityExhaustionEvent event = new org.bukkit.event.entity.EntityExhaustionEvent(player.getBukkitEntity(), reason, exhaustion);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.VillagerCareerChangeEvent callVillagerCareerChangeEvent(net.minecraft.world.entity.npc.Villager villager,
+            org.bukkit.entity.Villager.Profession profession, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason reason) {
+        org.bukkit.event.entity.VillagerCareerChangeEvent event = new org.bukkit.event.entity.VillagerCareerChangeEvent(
+                (org.bukkit.entity.Villager) villager.getBukkitEntity(), profession, reason);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
 }

@@ -378,27 +378,5 @@ ref net.minecraft.world.SimpleContainer
   getItems
 
 # 거래 목록 보기(AbstractVillager.offers, 2026-12-18): 손 코드가 껍데기의 Paper 거래 값 클래스를 쓴다
-ref net.minecraft.world.item.trading.MerchantOffer
-  <init>(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V
-  getItemCostA
-  getItemCostB
-  getResult
-  getUses
-  getMaxUses
-  getXp
-  getPriceMultiplier
-  shouldRewardExp
-  getDemand
-  getSpecialPriceDiff
-  increaseUses
-  specialPriceDiff
-  rewardExp
-  ignoreDiscounts
-ref net.minecraft.world.item.trading.ItemCost
-  <init>(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V
-  itemStack()Lnet/minecraft/world/item/ItemStack;
-ref net.minecraft.core.component.DataComponentPredicate
-  allOf
-  test(Lnet/minecraft/core/component/DataComponentMap;)Z
 ref net.minecraft.world.item.trading.MerchantOffers
   <init>()V
