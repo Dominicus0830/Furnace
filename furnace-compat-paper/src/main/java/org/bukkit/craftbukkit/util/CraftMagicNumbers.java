@@ -244,6 +244,27 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return "minecraft.custom:minecraft." + org.domi.furnace.compat.paper.BukkitStatistics.vanillaCustomStat(statistic);
     }
 
+    /** Paper: 사본에 컴포넌트를 덧붙여 그 메타를 stack 에 쓴다. 문법 오류는 "Exception modifying ItemStack" 오류 로그(메타는 그대로 다시 쓴다). */
+    @Override
+    public org.bukkit.inventory.ItemStack modifyItemStack(org.bukkit.inventory.ItemStack stack, String arguments) {
+        var copy = org.domi.furnace.compat.paper.CompatItems.toFurnace(stack);
+        try {
+            copy = org.domi.furnace.compat.nms.NmsChunks.bridge().applyItemArguments(copy, arguments);
+        } catch (IllegalArgumentException e) {
+            org.slf4j.LoggerFactory.getLogger(CraftMagicNumbers.class).error("Exception modifying ItemStack", new Throwable(e));
+        }
+        stack.setItemMeta(org.domi.furnace.compat.paper.CompatItems.copyOf(copy).getItemMeta());
+        return stack;
+    }
+
+    @Override
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(
+            Material material, org.bukkit.inventory.EquipmentSlot slot) {
+        org.bukkit.inventory.ItemType item = material.asItemType();
+        com.google.common.base.Preconditions.checkArgument(item != null, material + " is not an item and does not have default attributes");
+        return item.getDefaultAttributeModifiers(slot);
+    }
+
     @Override
     public org.bukkit.NamespacedKey getBiomeKey(org.bukkit.RegionAccessor accessor, int x, int y, int z) {
         return org.domi.furnace.compat.paper.CompatBiomes.get(accessor, x, y, z);

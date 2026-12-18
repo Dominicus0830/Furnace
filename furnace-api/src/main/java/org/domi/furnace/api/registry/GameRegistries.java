@@ -21,6 +21,14 @@ public interface GameRegistries {
     String TRIM_PATTERN = "minecraft:trim_pattern";
     String JUKEBOX_SONG = "minecraft:jukebox_song";
 
+    /**
+     * 아이템 종류("minecraft:diamond_sword")의 기본 속성 수정자(Paper CraftItemType#getDefaultAttributeModifiers): 원형 attribute_modifiers 컴포넌트,
+     * 비었으면 코드 기본값(Item.getDefaultAttributeModifiers — 1.21.1 방어구). 모르는 아이템이면 빈 목록.
+     */
+    default List<org.domi.furnace.api.item.AttributeModifiers.Entry> defaultItemAttributeModifiers(String item) {
+        throw new UnsupportedOperationException("defaultItemAttributeModifiers");
+    }
+
     /** 그 레지스트리의 항목 id(클라 번호 순). 모르는 레지스트리면 빈 목록. */
     List<String> entries(String registry);
 
