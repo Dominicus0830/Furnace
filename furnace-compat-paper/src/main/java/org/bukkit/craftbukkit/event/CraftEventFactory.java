@@ -28,6 +28,29 @@ public class CraftEventFactory {
         return hand == InteractionHand.MAIN_HAND ? player.getInventory().getItemInMainHand() : player.getInventory().getItemInOffHand();
     }
 
+    // ------------------------------------------------------------------ 창 닫기(설계 inventory-open-close-nms-2026-12-18)
+
+    public static void handleInventoryCloseEvent(net.minecraft.world.entity.player.Player human) {
+        handleInventoryCloseEvent(human, org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNKNOWN);
+    }
+
+    /**
+     * Paper: 지금 창의 닫기 이벤트를 내고 보는 사람 장부를 인벤토리 창으로 옮긴다(창은 닫지 않는다 — 뒤이어 {@code doCloseContainer} 가 닫는다). 접속한 플레이어는
+     * 서버가 스스로 닫을 때와 같은 이벤트(Furnace 처리기·Bukkit 처리기 모두)를 서버 창으로 낸다 — 서버 창의 보는 사람은 서버가 실제로 닫을 때 정한다.
+     * 월드에 없는 플레이어는 Paper 순서 그대로 그 창의 Bukkit 보기로 Bukkit 처리기에 낸다.
+     */
+    public static void handleInventoryCloseEvent(net.minecraft.world.entity.player.Player human, org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        if (human instanceof net.minecraft.server.level.ServerPlayer sp && !sp.furnaceDetached()) {
+            sp.furnaceCloseEventOnly(reason);
+            return;
+        }
+        net.minecraft.world.inventory.AbstractContainerMenu open = org.domi.furnace.compat.nms.NmsEntityFields.containerMenu(human);
+        org.bukkit.event.inventory.InventoryCloseEvent event = new org.bukkit.event.inventory.InventoryCloseEvent(open.getBukkitView(), reason);
+        human.level().getCraftServer().getPluginManager().callEvent(event);
+        org.domi.furnace.compat.nms.NmsEntityFields.containerMenu(human).transferTo(
+                org.domi.furnace.compat.nms.NmsEntityFields.inventoryMenu(human), (org.bukkit.craftbukkit.entity.CraftHumanEntity) human.getBukkitEntity());
+    }
+
     public static org.bukkit.event.block.BlockDamageEvent callBlockDamageEvent(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos,
             net.minecraft.core.Direction face, net.minecraft.world.item.ItemStack itemInHand, boolean instaBreak) {
         org.bukkit.entity.Player bukkitPlayer = player.getBukkitEntity();

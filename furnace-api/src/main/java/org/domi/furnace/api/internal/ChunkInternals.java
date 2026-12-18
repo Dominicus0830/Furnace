@@ -976,6 +976,19 @@ public interface ChunkInternals {
      */
     default MenuLook menuLookNow(org.domi.furnace.api.entity.Player player, int containerId) { throw new UnsupportedOperationException("menuLookNow"); }
 
+    /**
+     * Paper 창 닫기 조각(플러그인이 NMS 로 부른 닫기 — {@code CraftEventFactory.handleInventoryCloseEvent}·{@code ServerPlayer.closeContainer}·
+     * {@code doCloseContainer}·{@code closeUnloadedInventory}·{@code ServerGamePacketListenerImpl.handleContainerClose}). 지금 창(없으면 인벤토리 창)에 대해 차례로:
+     * {@code reason} 이 null 이 아니면 닫기 이벤트(Furnace 처리기와 Bukkit 다리 모두 — 서버가 스스로 닫을 때와 같은 이벤트), {@code close} 면 {@code packet} 일 때
+     * 클라이언트에 닫으라 알리고, {@code removed} 면 창의 removed(커서·격자 돌려주기)·동기 상태 넘기기 뒤, 인벤토리 창으로 돌아간다.
+     * {@code skipIfImmobile} 이면 죽었거나 자는 플레이어에게는 아무것도 하지 않는다(Paper handleContainerClose).
+     * 블록에 매이지 않은 창은 지금 스레드에서, 매인 창은 그 칸의 주인 region 에서 메뉴 잠금 안에서 돌고 끝날 때까지 기다린다 — 다른 region 의 틱 스레드면
+     * 기다리지 않고 그 region 에 넘긴다(교착 방지). 접속하지 않은 플레이어는 IllegalArgumentException.
+     */
+    default void closeMenuNow(org.domi.furnace.api.entity.Player player, String reason, boolean close, boolean packet, boolean removed, boolean skipIfImmobile) {
+        throw new UnsupportedOperationException("closeMenuNow");
+    }
+
     /** {@link #menuLookNow} 의 결과. */
     record MenuLook(int containerId, String type, int stateId, org.domi.furnace.api.item.ItemStack carried, int[] playerIndex, int[] containerGroup,
                     int[] containerIndex) {

@@ -1424,6 +1424,20 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
             }
 
+            public void nmsCloseContainer(org.domi.furnace.server.menu.AbstractContainerMenu expect, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason,
+                                          boolean close, boolean packet, boolean removed, boolean skipIfImmobile) {
+                if (p.containerMenu() != expect) return;
+                if (skipIfImmobile && (p.vitals().isDeadOrDying() || p.isSleeping())) return;   // Paper handleContainerClose: isImmobile
+                ConnectionHandler.this.nmsCloseContainer(p, expect, reason, close, packet, removed);
+            }
+
+            public void nmsCloseContainerLater(org.domi.furnace.server.menu.AbstractContainerMenu expect, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason,
+                                               boolean close, boolean packet, boolean removed, boolean skipIfImmobile) {
+                int[] bp = expect.containerBlockPos();   // 블록 매인 창만 온다(다른 region 의 틱 스레드가 기다릴 수 없을 때)
+                world.runAt(bp[0], bp[2], region -> runOnBlockRegion(region, p, expect, bp,
+                        () -> nmsCloseContainer(expect, reason, close, packet, removed, skipIfImmobile)));
+            }
+
             public boolean menuStillValid(org.domi.furnace.server.menu.AbstractContainerMenu menu) { return menu.stillValid(menus); }
 
             public void validateBlockMenu(org.domi.furnace.server.world.Region region, org.domi.furnace.server.menu.AbstractContainerMenu menu) {
@@ -3457,13 +3471,40 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return runOnMenuBlock(here, p, menu, bp, close);
     }
 
-    /** ServerPlayer.doCloseContainer: 창의 removed(커서·제작 격자 돌려주기) → 동기 상태를 인벤토리 창에 넘기고 인벤토리 창으로 돌아간다. */
+    /**
+     * 서버가 스스로 닫을 때(Paper handleContainerClose·closeContainer 의 이벤트 + doCloseContainer): 닫기 이벤트 → 창의 removed(커서·제작 격자 돌려주기) →
+     * 동기 상태를 인벤토리 창에 넘기고 인벤토리 창으로 돌아간다.
+     */
     private void doCloseContainer(Player p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason) {
         var menu = p.containerMenu();
-        if (login.core != null) login.core.gameEvents().inventoryClose(p, menu, reason);   // 플러그인 InventoryCloseEvent
-        menu.removed(menus);
-        p.inventoryMenu().transferState(menu);
+        if (login.core != null) login.core.gameEvents().inventoryClose(p, menu, reason);   // 플러그인 InventoryCloseEvent(메뉴 세션은 이벤트 뒤에 끝난다)
+        closeMenuQuietly(p, menu, true);
+    }
+
+    /**
+     * Paper ServerPlayer.doCloseContainer(이벤트 없이): removed 면 창의 removed·동기 상태 넘기기 뒤 인벤토리 창으로 돌아간다. 플러그인 메뉴 세션은 여기서 끝난다
+     * (이벤트를 낸 닫기는 이미 끝냈다 — 두 번 끝나지 않는다).
+     */
+    private void closeMenuQuietly(Player p, org.domi.furnace.server.menu.AbstractContainerMenu menu, boolean removed) {
+        if (menu.pluginOwner() instanceof org.domi.furnace.server.plugin.MenuSession ms) ms.closed();
+        if (removed) {
+            menu.removed(menus);
+            p.inventoryMenu().transferState(menu);
+        }
         p.setContainerMenu(p.inventoryMenu());
+    }
+
+    /**
+     * 플러그인이 NMS 로 부른 닫기 조각(ChunkInternals#closeMenuNow — 메뉴 잠금 안, 블록 매인 창은 그 칸 region 문맥). reason 이 있으면 이벤트만 내고(Paper
+     * CraftEventFactory.handleInventoryCloseEvent — 창은 그대로), close 면 packet 일 때 알리고 조용히 닫는다(Paper doCloseContainer·closeUnloadedInventory).
+     */
+    void nmsCloseContainer(Player p, org.domi.furnace.server.menu.AbstractContainerMenu menu,
+                           org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason, boolean close, boolean packet, boolean removed) {
+        if (reason != null && login.core != null) login.core.gameEvents().inventoryCloseEvent(p, menu, reason);
+        if (!close) return;
+        var now = p.containerMenu();   // Paper 처럼 이벤트 뒤의 지금 창(처리기가 다른 창을 열었으면 그 창)을 닫는다
+        if (packet) menus.out(new ContainerClose(now.containerId));
+        closeMenuQuietly(p, now, removed);
     }
 
     /** ServerPlayer.closeContainer: 클라이언트에 닫으라고 알리고 닫는다. */
