@@ -103,6 +103,7 @@
 | `BlockFadeEvent` | `SERVER_DRIVEN` | - | 사라지려던 블록(산호·얼음·불 등) |
 | `BlockFormEvent` | `SERVER_DRIVEN` | - | 생기려던 블록(흑요석·눈·번지는 버섯 — `BlockSpreadEvent` 포함) |
 | `BrewEvent` | `SERVER_DRIVEN` | - | 병, 재료 |
+| `SheepDyeWoolEvent` | `SERVER_DRIVEN` | - | 양털 색, 염료 |
 | `BeaconEffectEvent` | `SERVER_DRIVEN` | - | 그 플레이어에게 주는 비콘 효과 |
 | `BrewingStandFuelEvent` | `SERVER_DRIVEN` | - | 블레이즈 가루, 연료 |
 | `PrepareItemEnchantEvent` | `SERVER_DRIVEN` | - | 제안 세 칸이 모두 비고, 재료는 그대로 |
