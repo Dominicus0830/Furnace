@@ -109,6 +109,7 @@ class CancelContractTest {
         TABLE.put("PlayerSetSpawnEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeCancelKeepsRespawnPoint"));
         TABLE.put("PlayerSpawnChangeEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeEventCancelKeepsRespawnPoint"));
         TABLE.put("PlayerDeepSleepEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerSleepingTest#deepSleepCancelKeepsTheCounterFromReachingOneHundred"));
+        TABLE.put("EntityCompostItemEvent", new Entry(Kind.SERVER_DRIVEN, "block.ComposterEventTest#compostEventsCanCancelOrChangeTheLevelRaise"));
         TABLE.put("PlayerBedEnterEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerSleepingTest#bedEnterCancelLeavesPlayerAwakeAndBedFree"));
         TABLE.put("PlayerPickupExperienceEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "pickupExperienceCancelKeepsOrbAndCooldown"));
         TABLE.put("PlayerItemMendEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "mendEventAdjustsOrCancelsRepair"));

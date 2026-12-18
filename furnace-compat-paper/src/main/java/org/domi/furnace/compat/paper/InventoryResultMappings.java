@@ -248,6 +248,19 @@ final class InventoryResultMappings {
                         : null,
                 (f, b) -> { if (b.getColor().getWoolData() != f.color()) f.setColor(b.getColor().getWoolData()); },
                 (f, b) -> { if (b.getColor().getWoolData() != f.color()) b.setColor(org.bukkit.DyeColor.getByWoolData((byte) f.color())); });
+        // Paper CompostItemEvent(호퍼 등)·EntityCompostItemEvent(엔티티): 단계가 오를지(willRaiseLevel)를 오간다. Furnace 쪽 하위 이벤트가 기본 매핑에 또 잡히지 않게 거른다
+        EventBridge.reg(org.domi.furnace.api.event.block.CompostItemEvent.class, io.papermc.paper.event.block.CompostItemEvent.class,
+                f -> f instanceof org.domi.furnace.api.event.block.EntityCompostItemEvent ? null
+                        : new io.papermc.paper.event.block.CompostItemEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item()), f.willRaiseLevel()),
+                (f, b) -> { if (b.willRaiseLevel() != f.willRaiseLevel()) f.setWillRaiseLevel(b.willRaiseLevel()); },
+                (f, b) -> { if (b.willRaiseLevel() != f.willRaiseLevel()) b.setWillRaiseLevel(f.willRaiseLevel()); });
+        EventBridge.reg(org.domi.furnace.api.event.block.EntityCompostItemEvent.class, io.papermc.paper.event.entity.EntityCompostItemEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    return e == null ? null : new io.papermc.paper.event.entity.EntityCompostItemEvent(e, Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item()), f.willRaiseLevel());
+                },
+                (f, b) -> { if (b.willRaiseLevel() != f.willRaiseLevel()) f.setWillRaiseLevel(b.willRaiseLevel()); },
+                (f, b) -> { if (b.willRaiseLevel() != f.willRaiseLevel()) b.setWillRaiseLevel(f.willRaiseLevel()); });
         EventBridge.reg(org.domi.furnace.api.event.block.BeaconActivatedEvent.class, io.papermc.paper.event.block.BeaconActivatedEvent.class,
                 f -> new io.papermc.paper.event.block.BeaconActivatedEvent(Compat.block(f.world(), f.pos())), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.block.BeaconDeactivatedEvent.class, io.papermc.paper.event.block.BeaconDeactivatedEvent.class,

@@ -133,7 +133,19 @@ public class ComposterBlock extends BlockBehavior {
     static int addItem(BlockActor entity, org.domi.furnace.server.entity.Rider who, int state, BlockLevel level, Pos pos, ItemStack stack) {
         int lvl = LEVEL.intValue(state);
         float chance = COMPOSTABLES.getOrDefault(stack.itemId(), -1.0F);
-        if ((lvl != 0 || !(chance > 0.0F)) && !(level.random().nextDouble() < chance)) return state;
+        var ge = level.gameEvents();
+        boolean raise;
+        if (ge.wantsCompostEvent()) {
+            // Paper: 난수를 먼저 뽑고(늘) 플러그인 CompostItemEvent/EntityCompostItemEvent 가 단계가 오를지를 바꾼다 — 구독자가 있을 때만 이 순서
+            double roll = level.random().nextDouble();
+            raise = (lvl == 0 && chance > 0.0F) || roll < chance;
+            int verdict = ge.compostItem(who, level.dimension(), pos, stack, raise);
+            if (verdict < 0) return -1;
+            raise = verdict == 1;
+        } else {
+            raise = !((lvl != 0 || !(chance > 0.0F)) && !(level.random().nextDouble() < chance));
+        }
+        if (!raise) return state;
         int nl = lvl + 1;
         int ns = LEVEL.withInt(state, nl);
         if (who != null && !B.entityChange(level, who, pos, ns)) return -1;

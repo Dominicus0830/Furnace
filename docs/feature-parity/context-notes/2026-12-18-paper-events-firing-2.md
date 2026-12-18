@@ -27,3 +27,8 @@
 ## PlayerDeepSleepEvent
 - Paper `Player.tick`: 자는 동안 `sleepCounter++` 직후 값이 정확히 100 이면 이벤트, 취소면 `sleepCounter = Integer.MIN_VALUE`(깨어난 뒤에도 `> 0` 이 아니라 그대로 남고 다음 `startSleeping` 이 0 으로 되돌린다). 서버는 `PlayerSleeping.tick` 같은 자리.
 - 미구현: `PlayerBedFailEnterEvent`(BedBlock 쪽 호출), `PlayerChangeBeaconEffectEvent`, 비콘이 치워질 때 Deactivated.
+
+## CompostItemEvent·EntityCompostItemEvent
+- Paper `ComposterBlock.addItem`: 호출한 쪽이 난수(`nextDouble`)를 **늘** 먼저 뽑아 넘기고, `willRaise = (level==0 && chance>0) || roll < chance`. 엔티티(플레이어·주민 포함)가 없으면 `CompostItemEvent`, 있으면 `EntityCompostItemEvent`(취소 가능). 취소면 null(아이템·통 그대로), 아니면 이벤트의 willRaiseLevel 로 단계 +1 여부를 정하고 그 뒤 EntityChangeBlockEvent.
+- 서버는 바닐라 단락 평가라 난수를 덜 뽑는다. 구독자가 있을 때만 Paper 순서(먼저 뽑기)를 따르고 없으면 바닐라 난수열 그대로(`GameEvents.wantsCompostEvent`).
+- 함정: Furnace 의 `EntityCompostItemEvent` 가 `CompostItemEvent` 의 하위 클래스라 기본 매핑이 또 잡는다 → 기본 매핑 create 에서 하위 인스턴스는 null. Bukkit 쪽 처리기 하나가 둘 다 받는다.
