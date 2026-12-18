@@ -26,7 +26,7 @@ class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnac
   inGroundTime:I => server read=owner write
   pickupItemStack => org.domi.furnace.compat.nms.NmsEntityFields.pickupItemStack read=owner write
   life:I => server read=owner write
-  pickup:Lnet/minecraft/world/entity/projectile/AbstractArrow$Pickup; => server read=owner write
+  pickup => org.domi.furnace.compat.nms.NmsEntityFields.pickup read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   baseDamage:D => server read=owner write
 class net.minecraft.world.entity.projectile.SpectralArrow  owner=org.domi.furnace.compat.nms.NmsEntityOwner
