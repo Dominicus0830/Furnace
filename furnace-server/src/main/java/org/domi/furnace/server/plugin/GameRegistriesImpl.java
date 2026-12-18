@@ -217,6 +217,11 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public int spawnEggColor(String entityType, int layer) {
+        return entityType == null ? -1 : org.domi.furnace.server.item.SpawnEggColors.color(normalize(entityType), layer);
+    }
+
+    @Override
     public int itemUseDuration(org.domi.furnace.api.item.ItemStack stack) {
         if (stack == null || stack.isEmpty()) return 0;
         return org.domi.furnace.server.entity.MobItemUse.duration(ApiConvert.item(stack));
