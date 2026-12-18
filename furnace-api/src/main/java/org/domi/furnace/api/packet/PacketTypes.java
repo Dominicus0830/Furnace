@@ -12,6 +12,8 @@ import org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPack
 import org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundRecipePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundUpdateRecipesPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundUpdateTagsPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundUpdateAdvancementsPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoRemovePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetEntityDataPacket;
@@ -277,11 +279,11 @@ public final class PacketTypes {
         public static final PacketType<ClientboundTickingStatePacket> TICKING_STATE = fields("ticking_state", ClientboundTickingStatePacket.class, ClientboundTickingStatePacket::of);
         public static final PacketType<ClientboundTickingStepPacket> TICKING_STEP = fields("ticking_step", ClientboundTickingStepPacket.class, ClientboundTickingStepPacket::of);
         public static final PacketType<ClientboundTransferPacket> TRANSFER = fields("transfer", ClientboundTransferPacket.class, ClientboundTransferPacket::of);
-        public static final PacketType<GenericPacket> UPDATE_ADVANCEMENTS = generic("update_advancements");
+        public static final PacketType<ClientboundUpdateAdvancementsPacket> UPDATE_ADVANCEMENTS = fields("update_advancements", ClientboundUpdateAdvancementsPacket.class, ClientboundUpdateAdvancementsPacket::of);
         public static final PacketType<ClientboundUpdateAttributesPacket> UPDATE_ATTRIBUTES = fields("update_attributes", ClientboundUpdateAttributesPacket.class, ClientboundUpdateAttributesPacket::of);
         public static final PacketType<ClientboundUpdateMobEffectPacket> UPDATE_MOB_EFFECT = fields("update_mob_effect", ClientboundUpdateMobEffectPacket.class, ClientboundUpdateMobEffectPacket::of);
         public static final PacketType<ClientboundUpdateRecipesPacket> UPDATE_RECIPES = fields("update_recipes", ClientboundUpdateRecipesPacket.class, ClientboundUpdateRecipesPacket::of);
-        public static final PacketType<GenericPacket> UPDATE_TAGS = generic("update_tags");
+        public static final PacketType<ClientboundUpdateTagsPacket> UPDATE_TAGS = fields("update_tags", ClientboundUpdateTagsPacket.class, ClientboundUpdateTagsPacket::of);
         public static final PacketType<ClientboundProjectilePowerPacket> PROJECTILE_POWER = fields("projectile_power", ClientboundProjectilePowerPacket.class, ClientboundProjectilePowerPacket::of);
         public static final PacketType<ClientboundCustomReportDetailsPacket> CUSTOM_REPORT_DETAILS = fields("custom_report_details", ClientboundCustomReportDetailsPacket.class, ClientboundCustomReportDetailsPacket::of);
         public static final PacketType<ClientboundServerLinksPacket> SERVER_LINKS = fields("server_links", ClientboundServerLinksPacket.class, ClientboundServerLinksPacket::of);
