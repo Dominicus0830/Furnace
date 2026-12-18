@@ -445,6 +445,17 @@ C	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	1057	net
 Q	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener
 C	net/minecraft/server/packs/resources/SimplePreparableReloadListener	1057	java/lang/Object	net/minecraft/server/packs/resources/PreparableReloadListener	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/server/packs/resources/PreparableReloadListener;	-	paper-server-1.21.1
 Q	net/minecraft/server/packs/resources/SimplePreparableReloadListener
+C	net/minecraft/server/players/GameProfileCache	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/players/GameProfileCache
+M	net/minecraft/server/players/GameProfileCache	<init>	(Lcom/mojang/authlib/GameProfileRepository;Ljava/io/File;)V	1	-
+M	net/minecraft/server/players/GameProfileCache	add	(Lcom/mojang/authlib/GameProfile;)V	1	-
+M	net/minecraft/server/players/GameProfileCache	clearExecutor	()V	1	-
+M	net/minecraft/server/players/GameProfileCache	get	(Ljava/lang/String;)Ljava/util/Optional;	1	(Ljava/lang/String;)Ljava/util/Optional<Lcom/mojang/authlib/GameProfile;>;
+M	net/minecraft/server/players/GameProfileCache	get	(Ljava/util/UUID;)Ljava/util/Optional;	1	(Ljava/util/UUID;)Ljava/util/Optional<Lcom/mojang/authlib/GameProfile;>;
+M	net/minecraft/server/players/GameProfileCache	getAsync	(Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;	1	(Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture<Ljava/util/Optional<Lcom/mojang/authlib/GameProfile;>;>;
+M	net/minecraft/server/players/GameProfileCache	getProfileIfCached	(Ljava/lang/String;)Lcom/mojang/authlib/GameProfile;	1	-
+M	net/minecraft/server/players/GameProfileCache	save	(Z)V	1	-
+M	net/minecraft/server/players/GameProfileCache	setExecutor	(Ljava/util/concurrent/Executor;)V	1	-
 C	net/minecraft/server/players/IpBanList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/players/IpBanList
 C	net/minecraft/server/players/PlayerList	1057	java/lang/Object	-	-	-	paper-server-1.21.1

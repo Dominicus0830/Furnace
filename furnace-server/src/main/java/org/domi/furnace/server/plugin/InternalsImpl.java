@@ -133,6 +133,33 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public void profileCacheAdd(org.domi.furnace.api.entity.ProfileData profile) {
+        host.core().profileCache().add(new org.domi.furnace.server.players.GameProfile(profile.id(), profile.name(), profile.properties().stream()
+                .map(x -> new org.domi.furnace.server.players.GameProfile.Property(x.name(), x.value(), x.signature())).toList()));
+    }
+
+    @Override
+    public java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheTouch(String name) {
+        return host.core().profileCache().touchIfCached(name).map(PluginHost::profileData);
+    }
+
+    @Override
+    public java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheGet(String name) {
+        Player online = host.core().playerByName(name);   // 로그인 때 캐시에 넣은 그 프로필(속성 포함)
+        if (online != null) return java.util.Optional.of(PluginHost.profileData(org.domi.furnace.server.ServerCore.profileOf(online)));
+        return host.core().profileCache().get(name, true).map(PluginHost::profileData);
+    }
+
+    @Override
+    public void profileCacheSave() { host.core().profileCache().save(); }
+
+    @Override
+    public boolean timeProfilerRunning() { return host.core().isTickProfiling(); }
+
+    @Override
+    public boolean recordingMetrics() { return host.core().perfRecorder().isRecording(); }
+
+    @Override
     public java.util.List<java.util.UUID> trackingPlayers(Entity entity) {
         java.util.List<Player> viewers = java.util.List.of();
         if (entity instanceof PlayerHandle ph) {

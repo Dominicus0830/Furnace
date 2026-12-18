@@ -156,6 +156,27 @@ public interface Internals {
      */
     default java.util.List<java.util.UUID> trackingPlayers(org.domi.furnace.api.entity.Entity entity) { throw new UnsupportedOperationException("trackingPlayers"); }
 
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code GameProfileCache#add} — 사용자 캐시(usercache.json)에 넣고(만료 한 달 뒤) 저장한다. 아무 스레드. */
+    default void profileCacheAdd(org.domi.furnace.api.entity.ProfileData profile) { throw new UnsupportedOperationException("profileCacheAdd"); }
+
+    /** <b>호환 어댑터 전용</b>: Paper {@code GameProfileCache#getProfileIfCached} — 캐시에 있으면(만료는 보지 않음) 접근 순서를 올리고 돌려준다. 조회·생성 없음. */
+    default java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheTouch(String name) { throw new UnsupportedOperationException("profileCacheTouch"); }
+
+    /**
+     * <b>호환 어댑터 전용</b>: Paper {@code GameProfileCache#get(String)} — 캐시(만료 확인), 없으면 서버 조회기, 그래도 없으면 오프라인 모드에서
+     * 받은 이름 그대로의 오프라인 프로필을 만들어 넣는다(Paper 는 원래 이름, 바닐라는 소문자). Mojang 에 묻지는 않는다.
+     */
+    default java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheGet(String name) { throw new UnsupportedOperationException("profileCacheGet"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code GameProfileCache#save} — usercache.json 에 쓴다. */
+    default void profileCacheSave() { throw new UnsupportedOperationException("profileCacheSave"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code MinecraftServer#isTimeProfilerRunning} — /debug start 가 요청됐거나 진행 중인가. */
+    default boolean timeProfilerRunning() { return false; }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code MinecraftServer#isRecordingMetrics} — /perf start 기록이 진행 중인가. */
+    default boolean recordingMetrics() { return false; }
+
     /** <b>호환 어댑터 전용</b>: server.properties 의 white-list 만 저장한다(바닐라 {@code DedicatedServer#storeUsingWhiteList} — 지금 켜짐 여부는 그대로). */
     default void storeWhiteList(boolean value) { throw new UnsupportedOperationException("storeWhiteList"); }
 
