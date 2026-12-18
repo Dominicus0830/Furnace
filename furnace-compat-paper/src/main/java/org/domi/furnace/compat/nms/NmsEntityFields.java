@@ -84,6 +84,11 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("Projectile#cachedOwner", "assigning a different owner entity to the cache is not supported - use setOwner");
     }
 
+    /** Paper {@code ItemEntity.thrower}: 던진 사람의 UUID(서버 값 — 서버에 쓰기 메서드가 둘이라 이름 필드로 직접). */
+    public static java.util.UUID thrower(net.minecraft.world.entity.item.ItemEntity self) { return (java.util.UUID) self.furnaceNamedField("ItemEntity#thrower", "ItemEntity#thrower"); }
+
+    public static void thrower(net.minecraft.world.entity.item.ItemEntity self, java.util.UUID value) { self.furnaceSetNamedField("ItemEntity#thrower", "ItemEntity#thrower", value); }
+
     /**
      * Paper {@code ItemEntity.cachedThrower}: 던진 엔티티의 캐시. 서버 {@code thrower} UUID 를 레벨에서 찾아 늘 지금 값을 돌려주고(Paper getOwner 가 캐시가
      * 지워졌을 때 UUID 로 다시 찾는 식과 같다), 지워졌거나 못 찾으면 null. 월드 밖 아이템은 기록한 UUID 로 찾아 레벨이 없으면 null.
