@@ -16,10 +16,27 @@ import org.domi.furnace.server.net.registry.RegistrySet;
 final class GameRegistriesImpl implements GameRegistries {
 
     @Override
+    public List<org.domi.furnace.api.item.AttributeModifiers.Entry> defaultItemAttributeModifiers(String item) {
+        Integer id = item == null ? null : org.domi.furnace.server.item.ItemContext.id("minecraft:item", normalize(item));
+        if (id == null || id <= 0) return List.of();
+        var out = new java.util.ArrayList<org.domi.furnace.api.item.AttributeModifiers.Entry>();
+        for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(new org.domi.furnace.server.entity.ItemStack(id, 1))) {
+            out.add(new org.domi.furnace.api.item.AttributeModifiers.Entry(e.type(), e.id(), e.amount(),
+                    org.domi.furnace.api.item.AttributeModifiers.Operation.byId(e.operation()), e.slot()));
+        }
+        return out;
+    }
+
+    @Override
     public List<String> entries(String registry) { return List.copyOf(RegistrySet.current().entries(normalize(registry))); }
 
     @Override
     public List<String> builtIn(String registry) { return BuiltIn.TABLE.getOrDefault(normalize(registry), List.of()); }
+
+    @Override
+    public java.util.Map<String, Double> defaultEntityAttributes(String entityType) {
+        return entityType == null ? null : org.domi.furnace.server.attribute.DefaultAttributes.of(normalize(entityType));
+    }
 
     @Override
     public java.util.Map<String, String> worldgen(String registry) {
@@ -214,6 +231,11 @@ final class GameRegistriesImpl implements GameRegistries {
         if (t <= 0 || r <= 0) return false;
         return org.domi.furnace.server.item.RepairMaterials.isValidRepairItem(
                 new org.domi.furnace.server.entity.ItemStack(t, 1), new org.domi.furnace.server.entity.ItemStack(r, 1));
+    }
+
+    @Override
+    public int spawnEggColor(String entityType, int layer) {
+        return entityType == null ? -1 : org.domi.furnace.server.item.SpawnEggColors.color(normalize(entityType), layer);
     }
 
     @Override

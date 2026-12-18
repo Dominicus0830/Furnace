@@ -106,33 +106,50 @@ class ServerPlayer {
     }
 
     /**
-     * 바닐라 {@code ServerPlayer#closeContainer}·{@code doCloseContainer}·{@code closeUnloadedInventory}: 열린 창을 닫고 인벤토리 창으로 돌아간다. 서버가 창을 닫고
-     * (제 이벤트·클라이언트 알림) 필드를 서버 창에 다시 맞춘다. 차이: 닫는 이유(Reason)는 서버가 정한 값이 쓰인다. 월드에 없는 플레이어는 필드만 되돌린다(Paper 와 같다).
+     * Paper {@code ServerPlayer#closeContainer(Reason)}: 닫기 이벤트(그 까닭) → 클라이언트에 닫으라 알림 → {@link #doCloseContainer}. 서버가 메뉴 잠금 안에서 한 번에
+     * 하고(블록 매인 창은 그 칸 region 에서, 다른 region 의 틱 스레드면 그 region 에 넘기고 기다리지 않는다) 필드를 서버 창에 다시 맞춘다. 이벤트는 서버가 스스로
+     * 닫을 때와 같은 길(Furnace 처리기·Bukkit 처리기 모두)이다. 월드에 없는 플레이어는 필드만 되돌린다(Paper 는 이벤트 뒤 connection 이 없어 던진다).
      */
     public void closeContainer() {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#closeContainer");
-        furnaceCloseMenu();
+        furnaceCloseMenu(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNKNOWN, true, true);
     }
 
     public void closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#closeContainer");
-        furnaceCloseMenu();
+        furnaceCloseMenu(reason, true, true);
     }
 
+    /** Paper: 닫기 이벤트 → 알림 → 창의 removed·동기 상태 넘기기 없이 인벤토리 창으로(청크가 내려간 창 — 커서에 든 것은 돌려주지 않는다). */
     public void closeUnloadedInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#closeUnloadedInventory");
-        furnaceCloseMenu();
+        furnaceCloseMenu(reason, true, false);
     }
 
+    /** Paper: 이벤트 없이 창의 removed(커서·격자 돌려주기) → 동기 상태를 인벤토리 창에 넘기고 인벤토리 창으로. 클라이언트에는 알리지 않는다. */
     public void doCloseContainer() {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#doCloseContainer");
-        furnaceCloseMenu();
+        furnaceCloseMenu(null, false, true);
     }
 
-    private void furnaceCloseMenu() {
-        if (!furnaceDetached) getBukkitEntity().furnaceHandle().closeMenu();
+    /** 호환 모듈 전용 — 닫기 조각(이벤트 까닭 null 이면 이벤트 없음)을 서버에 맡기고 필드를 맞춘다. 패킷 처리자 닫기({@code handleContainerClose})도 쓴다. */
+    public void furnaceCloseMenu(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason, boolean packet, boolean removed) {
+        furnaceCloseMenu(reason, packet, removed, false);
+    }
+
+    public void furnaceCloseMenu(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason, boolean packet, boolean removed, boolean skipIfImmobile) {
+        if (furnaceDetached) {
+            furnaceSetContainerMenuRaw(furnaceInventoryMenuRaw());
+            return;
+        }
+        org.domi.furnace.compat.nms.NmsChunks.bridge().closeMenuNow(getBukkitEntity().furnaceHandle(), reason == null ? null : reason.name(), true, packet, removed,
+                skipIfImmobile);
         furnaceRefreshMenus();
-        if (furnaceDetached) furnaceSetContainerMenuRaw(furnaceInventoryMenuRaw());
+    }
+
+    /** 호환 모듈 전용 — Paper {@code CraftEventFactory.handleInventoryCloseEvent}: 지금 창의 닫기 이벤트만 낸다(창은 그대로). */
+    public void furnaceCloseEventOnly(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        org.domi.furnace.compat.nms.NmsChunks.bridge().closeMenuNow(getBukkitEntity().furnaceHandle(), reason.name(), false, false, false, false);
     }
 
     /** 호환 모듈 전용 — 바닐라 생성자로 만든, 월드에 없는 플레이어인가. */
@@ -284,4 +301,15 @@ class ServerPlayer {
         org.domi.furnace.compat.nms.NmsChunks.bridge().moveDetachedPlayer(getBukkitEntity().furnaceHandle(), Math.clamp(x, -3.0E7, 3.0E7), y,
                 Math.clamp(z, -3.0E7, 3.0E7), yRot % 360.0F, Math.clamp(xRot, -90.0F, 90.0F) % 360.0F);
     }
+
+    /** Paper getPlayerWeather: 그 플레이어만의 날씨(없으면 null). */
+    public org.bukkit.WeatherType getPlayerWeather() { return org.domi.furnace.compat.nms.NmsPlayerState.weather(this); }
+
+    /** Paper setPlayerWeather: 플러그인이 정한 것이면 기억하고, 그 플레이어에게 비·맑음을 알린다(서버 Player.setPlayerWeather). */
+    public void setPlayerWeather(org.bukkit.WeatherType type, boolean plugin) {
+        getBukkitEntity().furnaceHandle().setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather.valueOf(type.name()), plugin);
+    }
+
+    /** Paper resetPlayerWeather: 플레이어 날씨를 없애고 월드 날씨로 돌린다. */
+    public void resetPlayerWeather() { getBukkitEntity().furnaceHandle().resetPlayerWeather(); }
 }

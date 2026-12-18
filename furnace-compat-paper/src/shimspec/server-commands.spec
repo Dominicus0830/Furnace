@@ -13,6 +13,7 @@ class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
   playerIdleTimeout:I => org.domi.furnace.compat.nms.NmsServerState.playerIdleTimeout port write
   motd:Lnet/kyori/adventure/text/Component; => org.domi.furnace.compat.nms.NmsServerState.motd pure
+  customBossEvents:Lnet/minecraft/server/bossevents/CustomBossEvents; => org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents pure
   localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp pure
   preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
@@ -49,8 +50,13 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   stats:Lnet/minecraft/stats/ServerStatsCounter; => org.domi.furnace.compat.nms.NmsServerFields.playerStats read=any
   recipeBook:Lnet/minecraft/stats/ServerRecipeBook; => org.domi.furnace.compat.nms.NmsServerFields.playerRecipeBook read=any
   textFilter:Lnet/minecraft/server/network/TextFilter; => org.domi.furnace.compat.nms.NmsServerFields.playerTextFilter pure
-  chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.playerChatSession pure
+  chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.playerChatSession read=any
   language:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
+  weather:Lorg/bukkit/WeatherType; => org.domi.furnace.compat.nms.NmsPlayerState.weather read=any
+  respawnDimension:Lnet/minecraft/resources/ResourceKey; => org.domi.furnace.compat.nms.NmsPlayerState.respawnDimension read=any
+  respawnPosition:Lnet/minecraft/core/BlockPos; => org.domi.furnace.compat.nms.NmsPlayerState.respawnPosition read=any
+  respawnAngle:F => org.domi.furnace.compat.nms.NmsPlayerState.respawnAngle read=any
+  respawnForced:Z => org.domi.furnace.compat.nms.NmsPlayerState.respawnForced read=any
 class net.minecraft.server.level.ServerPlayerGameMode
   level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.gameModeLevel read=any
 class net.minecraft.server.level.TicketType
@@ -59,6 +65,7 @@ class net.minecraft.server.network.ServerCommonPacketListenerImpl
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.packetListenerServer pure
 class net.minecraft.server.network.ServerConnectionListener
 class net.minecraft.server.network.ServerGamePacketListenerImpl
+  chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.listenerChatSession read=any
 class net.minecraft.server.packs.PackResources
 class net.minecraft.server.packs.PackType
   CLIENT_RESOURCES = ("assets")
