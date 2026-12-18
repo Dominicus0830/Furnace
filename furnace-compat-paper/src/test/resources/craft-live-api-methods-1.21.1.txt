@@ -21,7 +21,7 @@ org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$9 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftRaid 16 7caaf34babca1d90
 org/bukkit/craftbukkit/CraftRegionAccessor 38 14d53f5c3e0dc376
 org/bukkit/craftbukkit/CraftRegistry 6 2561a56062a208ed
-org/bukkit/craftbukkit/CraftServer 208 71584d8555eeccdc
+org/bukkit/craftbukkit/CraftServer 209 e17994f323f1e36b
 org/bukkit/craftbukkit/CraftServer$5 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks 8 c5aaf594a9851387
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 4 8d15f2843fdd4dc4
@@ -691,9 +691,9 @@ org/bukkit/craftbukkit/scoreboard/CraftScore 14 aee9de3e95a29f99
 org/bukkit/craftbukkit/scoreboard/CraftScoreboard 29 f91ec2e2f9606927
 org/bukkit/craftbukkit/scoreboard/CraftScoreboardManager 2 51cf11d61cfa2c12
 org/bukkit/craftbukkit/scoreboard/CraftTeam 48 8e2981681eca12aa
-org/bukkit/craftbukkit/structure/CraftPalette 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/structure/CraftStructure 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/structure/CraftStructureManager 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/structure/CraftPalette 2 c484ac10438a8831
+org/bukkit/craftbukkit/structure/CraftStructure 13 ebaa2a230fa452d7
+org/bukkit/craftbukkit/structure/CraftStructureManager 17 a97d4a0f73a24674
 org/bukkit/craftbukkit/tag/CraftBlockTag 3 61b2985f67f3a22e
 org/bukkit/craftbukkit/tag/CraftEntityTag 3 61b2985f67f3a22e
 org/bukkit/craftbukkit/tag/CraftFluidTag 3 61b2985f67f3a22e
