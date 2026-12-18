@@ -349,6 +349,24 @@ public final class ShimControlProbe {
                 check(out, "poi free tickets after release", poiType.value().maxTickets(), poiMgr.getFreeTickets(poiPos));
                 poiMgr.remove(poiPos);
                 check(out, "poi gone after remove", false, poiMgr.exists(poiPos, h -> true));
+                // Mob.handItems·armorItems: 서버 몹의 장비 칸에 묶인 목록(몹마다 같은 객체)
+                @SuppressWarnings("unchecked") net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> hands = FieldRedirects.get$Mob$handItems(chicken);
+                @SuppressWarnings("unchecked") net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> armor = FieldRedirects.get$Mob$armorItems(chicken);
+                check(out, "handItems same object", true, hands == FieldRedirects.get$Mob$handItems(chicken));
+                check(out, "handItems size", 2, hands.size());
+                check(out, "armorItems size", 4, armor.size());
+                check(out, "handItems start empty", true, hands.get(0).isEmpty());
+                hands.set(0, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 3, java.util.Map.of(), java.util.Set.of()), 3));
+                check(out, "handItems main hand written", 3, hands.get(0).getCount());
+                check(out, "handItems off hand untouched", true, hands.get(1).isEmpty());
+                armor.set(3, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:carved_pumpkin", 1, java.util.Map.of(), java.util.Set.of()), 1));
+                check(out, "armorItems head written", false, armor.get(3).isEmpty());
+                check(out, "armorItems feet untouched", true, armor.get(0).isEmpty());
+                hands.get(0).shrink(1);   // 칸에 묶인 스택을 고치면 서버 칸이 바뀐다
+                check(out, "handItems live stack edits the slot", 2, hands.get(0).getCount());
+                check(out, "handItems set returns the old stack", 2, hands.set(0, net.minecraft.world.item.ItemStack.EMPTY).getCount());
+                check(out, "handItems cleared", true, hands.get(0).isEmpty());
+                armor.set(3, net.minecraft.world.item.ItemStack.EMPTY);
                 // AbstractVillager.offers: 서버 거래 목록에 묶인 같은 목록, 고치면 서버로 되쓰고 서버가 바꾸면 따라온다
                 // 직업 없는 주민은 목록이 비어 있다 — 서버에 거래 둘을 넣고(다른 거래 값 모양: 재료 하나·둘) 껍데기가 따라오는지 본다
                 java.util.function.BiFunction<String, Integer, org.domi.furnace.api.item.ItemStack> api = (id, n) -> new org.domi.furnace.api.item.ItemStack(id, n, java.util.Map.of(), java.util.Set.of());

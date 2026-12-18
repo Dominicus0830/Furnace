@@ -583,6 +583,17 @@ class Entity {
                 () -> task.apply(h.containerNow().orElseThrow(() -> new UnsupportedNmsCall(what, "the entity has no inventory"))));
     }
 
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedEquipment}): 서버 생물의 장비 상태에 대한 작업 하나를 주인 스레드에서 돈다. 월드 밖이면 UnsupportedNmsCall. */
+    public <T> T furnaceEquipmentCall(String what, java.util.function.Function<org.domi.furnace.api.entity.LivingEntityState, T> task) {
+        if (detached != null) throw notInWorld(what);
+        var h = f();
+        return org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, what, () -> {
+            var st = h.stateNow().orElseThrow(() -> new UnsupportedNmsCall(what, "the entity is gone"));
+            if (!(st instanceof org.domi.furnace.api.entity.LivingEntityState l)) throw new UnsupportedNmsCall(what, "the entity has no equipment");
+            return task.apply(l);
+        });
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedControls}): 서버 몹 제어(which — ControlEdit.MOVE 등)의 조작 하나. 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceControlEdit(String what, int which, org.domi.furnace.api.internal.ChunkInternals.ControlEdit edit) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnControl(which, edit));
