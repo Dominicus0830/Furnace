@@ -107,6 +107,24 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 저장이 돌거나 기다리는 중인가(바닐라 {@code MinecraftServer.isSaving}). 불안정. */
     default boolean isSaving() { return false; }
 
+    /** <b>호환 어댑터 전용</b>: 명령 저장소(/data storage, 바닐라 {@code CommandStorage#get}) 한 칸의 사본 — 없으면 빈 compound. 아무 스레드. 불안정. */
+    default org.domi.furnace.api.nbt.NbtCompound commandStorageGet(String id) { throw new UnsupportedOperationException("commandStorageGet"); }
+
+    /** <b>호환 어댑터 전용</b>: 명령 저장소 한 칸을 바꾼다(빈 compound 면 지운다 — 바닐라 {@code CommandStorage#set}). 아무 스레드. 불안정. */
+    default void commandStorageSet(String id, org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("commandStorageSet"); }
+
+    /** <b>호환 어댑터 전용</b>: 명령 저장소에 든 모든 id(바닐라 {@code CommandStorage#keys}). 아무 스레드. 불안정. */
+    default java.util.List<String> commandStorageKeys() { throw new UnsupportedOperationException("commandStorageKeys"); }
+
+    /** <b>호환 어댑터 전용</b>: 서버 틱을 도는 스레드(바닐라 {@code MinecraftServer.serverThread} — Furnace 는 전역 틱 스레드). 불안정. */
+    default Thread serverThread() { return null; }
+
+    /** <b>호환 어댑터 전용</b>: 마지막 서버 틱이 시작한 시각(nanoTime, Paper {@code MinecraftServer.lastTick}). 아직 없으면 0. 불안정. */
+    default long lastTickStartNanos() { return 0L; }
+
+    /** <b>호환 어댑터 전용</b>: 다음 서버 틱 마감(nanoTime, 바닐라 {@code MinecraftServer.nextTickTimeNanos}). 박동이 없으면 0. 불안정. */
+    default long nextTickNanos() { return 0L; }
+
     /**
      * <b>호환 어댑터 전용</b>: server.properties 와 서버 실행 값(Paper CraftServer 의 설정 조회 자리). 부를 때마다 지금 값을 뜬다. 불안정.
      */

@@ -45,6 +45,9 @@ public final class GlobalThread implements GlobalScheduler, ThreadOwner, AutoClo
         CompletableFuture.delayedExecutor(1, TimeUnit.MILLISECONDS).execute(() -> {});
     }
 
+    /** 이 전역 스레드(생성자에서 미리 만든다). */
+    public Thread thread() { return thread; }
+
     private static final ThreadLocal<Boolean> GLOBAL = ThreadLocal.withInitial(() -> false);
 
     /** 지금 스레드가 (어느 서버든) 전역 스레드인가 — 명령이 region 에 보내는 작업을 가려낼 때 쓴다. */
