@@ -63,7 +63,7 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   stats:Lnet/minecraft/stats/ServerStatsCounter; => org.domi.furnace.compat.nms.NmsServerFields.playerStats read=any
   recipeBook:Lnet/minecraft/stats/ServerRecipeBook; => org.domi.furnace.compat.nms.NmsServerFields.playerRecipeBook read=any
   textFilter:Lnet/minecraft/server/network/TextFilter; => org.domi.furnace.compat.nms.NmsServerFields.playerTextFilter pure
-  chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.playerChatSession pure
+  chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.playerChatSession read=any
   language:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
 class net.minecraft.server.level.ServerPlayerGameMode
   level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.gameModeLevel read=any
@@ -73,6 +73,7 @@ class net.minecraft.server.network.ServerCommonPacketListenerImpl
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.packetListenerServer pure
 class net.minecraft.server.network.ServerConnectionListener
 class net.minecraft.server.network.ServerGamePacketListenerImpl
+  chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.listenerChatSession read=any
 class net.minecraft.server.packs.PackResources
 class net.minecraft.server.packs.PackType
   CLIENT_RESOURCES = ("assets")

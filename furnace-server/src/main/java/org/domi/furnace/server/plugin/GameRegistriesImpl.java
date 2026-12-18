@@ -16,10 +16,27 @@ import org.domi.furnace.server.net.registry.RegistrySet;
 final class GameRegistriesImpl implements GameRegistries {
 
     @Override
+    public List<org.domi.furnace.api.item.AttributeModifiers.Entry> defaultItemAttributeModifiers(String item) {
+        Integer id = item == null ? null : org.domi.furnace.server.item.ItemContext.id("minecraft:item", normalize(item));
+        if (id == null || id <= 0) return List.of();
+        var out = new java.util.ArrayList<org.domi.furnace.api.item.AttributeModifiers.Entry>();
+        for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(new org.domi.furnace.server.entity.ItemStack(id, 1))) {
+            out.add(new org.domi.furnace.api.item.AttributeModifiers.Entry(e.type(), e.id(), e.amount(),
+                    org.domi.furnace.api.item.AttributeModifiers.Operation.byId(e.operation()), e.slot()));
+        }
+        return out;
+    }
+
+    @Override
     public List<String> entries(String registry) { return List.copyOf(RegistrySet.current().entries(normalize(registry))); }
 
     @Override
     public List<String> builtIn(String registry) { return BuiltIn.TABLE.getOrDefault(normalize(registry), List.of()); }
+
+    @Override
+    public java.util.Map<String, Double> defaultEntityAttributes(String entityType) {
+        return entityType == null ? null : org.domi.furnace.server.attribute.DefaultAttributes.of(normalize(entityType));
+    }
 
     @Override
     public java.util.Map<String, String> worldgen(String registry) {

@@ -427,6 +427,12 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         return Objects.hash(s.type(), getAmount(), s.components(), s.removedComponents());
     }
 
+    /** Paper: 이 아이템의 설명 줄(Bukkit.getUnsafe().computeTooltipLines). */
+    public java.util.List<net.kyori.adventure.text.Component> computeTooltipLines(final io.papermc.paper.inventory.tooltip.TooltipContext tooltipContext,
+                                                                                 final org.bukkit.entity.Player player) {
+        return org.bukkit.Bukkit.getUnsafe().computeTooltipLines(this, tooltipContext, player);
+    }
+
     @Override
     public ItemStack clone() { return new ItemStack(this); }
 
