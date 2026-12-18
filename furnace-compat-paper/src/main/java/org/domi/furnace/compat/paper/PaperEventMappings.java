@@ -12,6 +12,7 @@ final class PaperEventMappings {
     static void register() {
         registerPlayer();
         registerWorld();
+        registerServer();
     }
 
     private static void registerPlayer() {
@@ -47,6 +48,72 @@ final class PaperEventMappings {
                 },
                 (f, b) -> f.setExpToDrop(b.getExpToDrop()),
                 (f, b) -> b.setExpToDrop(f.expToDrop()));
+    }
+
+    /** 상태 조회를 보낸 쪽(Paper StatusClient): 주소·핸드셰이크 프로토콜·접속 주소. */
+    private record PingClient(java.net.InetSocketAddress address, int protocol, java.net.InetSocketAddress virtualHost) implements com.destroystokyo.paper.network.StatusClient {
+        @Override public java.net.InetSocketAddress getAddress() { return address; }
+        @Override public int getProtocolVersion() { return protocol; }
+        @Override public java.net.InetSocketAddress getVirtualHost() { return virtualHost; }
+    }
+
+    private static java.util.List<org.domi.furnace.api.event.server.ServerListPingEvent.Sample> pingSample(com.destroystokyo.paper.event.server.PaperServerListPingEvent b) {
+        var out = new java.util.ArrayList<org.domi.furnace.api.event.server.ServerListPingEvent.Sample>();
+        for (var i : b.getListedPlayers()) out.add(new org.domi.furnace.api.event.server.ServerListPingEvent.Sample(i.name(), i.id()));
+        return out;
+    }
+
+    private static void registerServer() {
+        // Paper PlayerHandshakeEvent: 처리기가 failed 로 두면 failMessage 로 끊는다. (Paper 의 취소=처리기가 포워딩을 맡음 — 아직 서버에 적용하지 않는다, user-todo 참고)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerHandshakeEvent.class, com.destroystokyo.paper.event.player.PlayerHandshakeEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(f.originalHandshake() == null ? "" : f.originalHandshake(),
+                        f.socketHostname() == null ? "127.0.0.1" : f.socketHostname(), false),
+                (f, b) -> { if (b.isFailed()) f.kickMessage(AdventureBridge.text(b.failMessage())); },
+                (f, b) -> {},
+                com.destroystokyo.paper.event.player.PlayerHandshakeEvent::isFailed, (b, c) -> b.setFailed(c));
+        // Spigot PlayerSpawnLocationEvent: 접속 첫 위치(없는 차원이면 서버가 무시한다)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerSpawnLocationEvent.class, org.spigotmc.event.player.PlayerSpawnLocationEvent.class,
+                f -> new org.spigotmc.event.player.PlayerSpawnLocationEvent(p(f.player()), Compat.location(f.spawnLocation())),
+                (f, b) -> { var now = Compat.location(b.getSpawnLocation()); if (!now.equals(f.spawnLocation())) f.spawnLocation(now); },
+                (f, b) -> { var cur = Compat.location(f.spawnLocation()); if (!cur.equals(b.getSpawnLocation())) b.setSpawnLocation(cur); });
+        // Paper PaperServerListPingEvent(= Bukkit ServerListPingEvent 처리기도 받는다): 네트워크 스레드에서, 취소하면 응답 없이 연결을 닫는다.
+        EventBridge.reg(org.domi.furnace.api.event.server.ServerListPingEvent.class, org.bukkit.event.server.ServerListPingEvent.class,
+                f -> {
+                    var addr = f.address() == null ? java.net.InetAddress.getLoopbackAddress() : f.address();
+                    var vhost = f.hostname() == null ? null : java.net.InetSocketAddress.createUnresolved(f.hostname(), f.hostPort());
+                    var b = new com.destroystokyo.paper.event.server.PaperServerListPingEvent(new PingClient(new java.net.InetSocketAddress(addr, 0), f.clientProtocol(), vhost),
+                            AdventureBridge.component(f.motd()), f.numPlayers(), f.maxPlayers(), f.versionName(), f.protocol(), null);
+                    b.setHidePlayers(f.hidePlayers());
+                    for (var e : f.sample()) b.getListedPlayers().add(new com.destroystokyo.paper.event.server.PaperServerListPingEvent.ListedPlayerInfo(e.name(), e.id()));
+                    return b;
+                },
+                (f, bb) -> {
+                    var b = (com.destroystokyo.paper.event.server.PaperServerListPingEvent) bb;
+                    if (!AdventureBridge.text(b.motd()).toJson().equals(f.motd().toJson())) f.setMotd(AdventureBridge.text(b.motd()));
+                    if (!b.shouldHidePlayers() && b.getNumPlayers() != f.numPlayers()) f.setNumPlayers(b.getNumPlayers());
+                    if (!b.shouldHidePlayers() && b.getMaxPlayers() != f.maxPlayers()) f.setMaxPlayers(b.getMaxPlayers());
+                    if (b.shouldHidePlayers() != f.hidePlayers()) f.setHidePlayers(b.shouldHidePlayers());
+                    if (!b.getVersion().equals(f.versionName())) f.setVersionName(b.getVersion());
+                    if (b.getProtocolVersion() != f.protocol()) f.setProtocol(b.getProtocolVersion());
+                    var now = pingSample(b);
+                    if (!now.equals(f.sample())) { f.sample().clear(); f.sample().addAll(now); }
+                    if (b.isCancelled() != f.isCancelled()) f.setCancelled(b.isCancelled());
+                },
+                (f, bb) -> {
+                    var b = (com.destroystokyo.paper.event.server.PaperServerListPingEvent) bb;
+                    // 앞선 Furnace 처리기가 바꾼 값을 먼저 보인다(바뀐 것만 — push 가 낡은 값을 되쓰지 않게)
+                    if (!AdventureBridge.text(b.motd()).toJson().equals(f.motd().toJson())) b.motd(AdventureBridge.component(f.motd()));
+                    if (b.shouldHidePlayers() != f.hidePlayers()) b.setHidePlayers(f.hidePlayers());
+                    if (!f.hidePlayers() && b.getNumPlayers() != f.numPlayers()) b.setNumPlayers(f.numPlayers());
+                    if (!f.hidePlayers() && b.getMaxPlayers() != f.maxPlayers()) b.setMaxPlayers(f.maxPlayers());
+                    if (!b.getVersion().equals(f.versionName())) b.setVersion(f.versionName());
+                    if (b.getProtocolVersion() != f.protocol()) b.setProtocolVersion(f.protocol());
+                    if (!pingSample(b).equals(f.sample())) {
+                        b.getListedPlayers().clear();
+                        for (var e : f.sample()) b.getListedPlayers().add(new com.destroystokyo.paper.event.server.PaperServerListPingEvent.ListedPlayerInfo(e.name(), e.id()));
+                    }
+                    if (b.isCancelled() != f.isCancelled()) b.setCancelled(f.isCancelled());
+                });
     }
 
     private static void registerWorld() {

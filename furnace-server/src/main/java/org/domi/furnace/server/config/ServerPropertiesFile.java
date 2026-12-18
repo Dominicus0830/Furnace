@@ -22,6 +22,12 @@ public final class ServerPropertiesFile {
 
     public void forceSave() { properties.store(source); }
 
+    /** 파일을 다시 읽는다(/reload config — Paper CraftServer.reload 처럼 새 값으로 바꾼다). 저장하지 않는다. 새 값을 돌려준다. */
+    public synchronized ServerProperties reload() {
+        properties = ServerProperties.fromFile(source);
+        return properties;
+    }
+
     /** 바뀐 Properties 로 다시 해석하고 저장한다. 예: update(p -> p.whiteList.with(true)). */
     public synchronized ServerPropertiesFile update(java.util.function.Function<ServerProperties, Properties> op) {
         properties = new ServerProperties(op.apply(properties));

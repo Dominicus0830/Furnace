@@ -28,6 +28,9 @@ public final class CraftRaid implements Raid {
 
     public CraftRaid(RaidInfo info) { this.ref = new RaidRef(info); }
 
+    /** Paper CraftRaid(Raid): NMS 습격 보기가 비추는 서버 습격(같은 습격이면 같은 값을 읽는다). */
+    public CraftRaid(net.minecraft.world.entity.raid.Raid handle) { this.ref = handle.furnaceRef(); }
+
     @Override
     public boolean isStarted() { return ref.info().started(); }
 

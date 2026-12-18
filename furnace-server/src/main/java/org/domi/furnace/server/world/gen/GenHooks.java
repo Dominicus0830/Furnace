@@ -234,6 +234,27 @@ public final class GenHooks {
         }
     }
 
+    /**
+     * Paper CraftLimitedRegion(level, chunkPos) 자리: view 위에서 원점 청크(ox, oz) 둘레를 읽고(±2) 쓰는(±1) 영역 — 플러그인 Structure#place 의 변형기가 받는다.
+     * 다 쓰면 {@link #close} 로 닫는다.
+     */
+    public static DecorationRegion regionOver(FeatureWorldView view, int ox, int oz, String world, long seed, BlockRegistry blocks, List<String> biomeNames) {
+        GenHooks h = new GenHooks(null, k -> null, world, seed, blocks, biomeNames, 0);
+        return h.new RegionView(view, ox, oz, decorationSeed(seed, ox, oz));
+    }
+
+    /** {@link #regionOver}·장식 영역을 닫는다(그 뒤 읽기·쓰기는 IllegalStateException). */
+    public static void close(DecorationRegion region) {
+        if (region instanceof RegionView r) r.closed = true;
+    }
+
+    /** 이 서버가 만든 장식 영역이면 그 생성 보기(구조물을 그 영역에 놓을 때), 아니면 null. */
+    public static FeatureWorldView viewOf(DecorationRegion region) {
+        if (!(region instanceof RegionView r)) return null;
+        r.open();
+        return r.view;
+    }
+
     /** 바닐라 WorldgenRandom.setDecorationSeed(seed, x, z) 의 값(Xoroshiro 판 — 바닐라 장식과 같은 씨앗). */
     public static long decorationSeed(long seed, int ox, int oz) {
         return new org.domi.furnace.server.world.gen.carver.XoroshiroWorldgenRandom().setDecorationSeed(seed, ox * 16, oz * 16);

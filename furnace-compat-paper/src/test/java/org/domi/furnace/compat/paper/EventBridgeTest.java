@@ -134,6 +134,10 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.server.PluginEnableEvent.class, () -> new org.domi.furnace.api.event.server.PluginEnableEvent(recorder));
             fire.put(org.bukkit.event.server.PluginDisableEvent.class, () -> new org.domi.furnace.api.event.server.PluginDisableEvent(recorder));
             fire.put(org.bukkit.event.server.ServerCommandEvent.class, () -> new org.domi.furnace.api.event.server.ServerCommandEvent(server.api().console(), "list"));
+            fire.put(org.bukkit.event.server.ServerListPingEvent.class, () -> new org.domi.furnace.api.event.server.ServerListPingEvent(java.net.InetAddress.getLoopbackAddress(),
+                    "play.example.org", 25565, 767, Text.text("motd"), 1, 20, false, "1.21.1", 767, java.util.List.of()));
+            fire.put(com.destroystokyo.paper.event.player.PlayerHandshakeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerHandshakeEvent(p.connection(), "play.example.org", "127.0.0.1"));
+            fire.put(org.spigotmc.event.player.PlayerSpawnLocationEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSpawnLocationEvent(p, at, false));
             fire.put(org.bukkit.event.server.ServerLoadEvent.class, org.domi.furnace.api.event.server.ServerLoadEvent::new);
             // 지도 번호는 미리 만들어 둔다(만드는 일 자체가 이 이벤트를 부른다) — 아래에서는 같은 번호로 다시 내보낸다
             int mapId = org.domi.furnace.compat.nms.NmsChunks.bridge().mapCreate("minecraft:overworld", 0, 0, (byte) 3, false, false);
@@ -447,6 +451,30 @@ class EventBridgeTest {
             RecorderPlugin.ACTIONS.put("EntityDamageEvent", e -> ((org.bukkit.event.entity.EntityDamageEvent) e).setDamage(1.5));
             assertEquals(1.5f, bus.call(new org.domi.furnace.api.event.entity.EntityDamageEvent(p, "minecraft:fall", 3f)).damage());
 
+            RecorderPlugin.ACTIONS.put("PaperServerListPingEvent", e -> {
+                var b = (com.destroystokyo.paper.event.server.PaperServerListPingEvent) e;
+                assertEquals("play.example.org", b.getClient().getVirtualHost().getHostString());
+                assertEquals(767, b.getClient().getProtocolVersion());
+                b.setMaxPlayers(7);
+                b.setVersion("Proxy");
+                b.setCancelled(true);
+            });
+            var ping = bus.call(new org.domi.furnace.api.event.server.ServerListPingEvent(java.net.InetAddress.getLoopbackAddress(),
+                    "play.example.org", 25565, 767, Text.text("motd"), 1, 20, false, "1.21.1", 767, java.util.List.of()));
+            assertEquals(7, ping.maxPlayers());
+            assertEquals("Proxy", ping.versionName());
+            assertTrue(ping.isCancelled());
+            RecorderPlugin.ACTIONS.put("PlayerHandshakeEvent", e -> {
+                var b = (com.destroystokyo.paper.event.player.PlayerHandshakeEvent) e;
+                assertEquals("play.example.org", b.getOriginalHandshake());
+                b.setFailed(true);
+            });
+            var hs = bus.call(new org.domi.furnace.api.event.player.PlayerHandshakeEvent(p.connection(), "play.example.org", "127.0.0.1"));
+            assertTrue(hs.isCancelled());
+            RecorderPlugin.ACTIONS.put("PlayerSpawnLocationEvent", e -> ((org.spigotmc.event.player.PlayerSpawnLocationEvent) e).setSpawnLocation(
+                    new org.bukkit.Location(((org.spigotmc.event.player.PlayerSpawnLocationEvent) e).getSpawnLocation().getWorld(), 5, 70, 6)));
+            var spawn = bus.call(new org.domi.furnace.api.event.player.PlayerSpawnLocationEvent(p, at, false));
+            assertEquals(5.0, spawn.spawnLocation().x());
             RecorderPlugin.ACTIONS.put("ServerCommandEvent", e -> ((org.bukkit.event.server.ServerCommandEvent) e).setCommand("seed"));
             assertEquals("seed", bus.call(new org.domi.furnace.api.event.server.ServerCommandEvent(server.api().console(), "list")).command());
 

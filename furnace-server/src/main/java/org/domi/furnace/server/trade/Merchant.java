@@ -29,4 +29,7 @@ public interface Merchant {
     String notifyTradeSound();
 
     default boolean canRestock() { return false; }
+
+    /** 호환 계층의 NMS 거래 목록 보기가 서버 목록을 읽기 전에 되쓰는 갈고리(없으면 아무것도 안 한다). */
+    default void setOffersPull(Runnable pull) {}
 }

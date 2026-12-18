@@ -123,7 +123,6 @@ descriptor	net/minecraft/world/level/levelgen/structure/StructureStart	<init>(Ln
 descriptor	net/minecraft/world/level/lighting/LevelLightEngine	<init>(Lnet/minecraft/world/level/Level;)V	기준=#1bebfd298383	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/CraftChunk	<init>(Ljava/lang/String;II)V	기준=#cce1bd5b11c6	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/CraftChunk	<init>(Lorg/bukkit/craftbukkit/CraftWorld;II)V	기준=#cce1bd5b11c6	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	org/bukkit/craftbukkit/CraftRaid	<init>(Lorg/domi/furnace/api/world/RaidInfo;)V	기준=#b52ffae7e254	의도한 차이 — Paper 는 NMS Raid 를 감싸지만 Furnace 는 습격의 관측 사본(RaidInfo)과 끈(RaidRef)을 쥔다
 descriptor	org/bukkit/craftbukkit/CraftRegistry	<init>(Lorg/bukkit/Registry;)V	기준=#0c6905bfb000	T-264 P2d: Furnace 레지스트리 본체를 감싸는 얇은 Craft 래퍼 — Furnace 생성자(본체, WritableCraftRegistry 가 다른 패키지라 protected)는 그대로 둔다(설계 3.1, P3 에서 함께 정리), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/CraftServer	getGlobalRegionScheduler()Lio/papermc/paper/threadedregions/scheduler/GlobalRegionScheduler;	기준=#9230d4d483c6	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/CraftServer	getOnlinePlayers()Ljava/util/Collection;	기준=#a40f2ec84257	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -137,6 +136,7 @@ descriptor	org/bukkit/craftbukkit/advancement/CraftAdvancement	<init>(Ljava/lang
 descriptor	org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay	<init>(Lorg/domi/furnace/api/advancement/Advancements$Display;)V	기준=#81a0e93e7dda	의도한 차이 — Paper 는 NMS DisplayInfo 를 받지만 Furnace 는 API 표시 정보(Advancements.Display)를 받는다
 descriptor	org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay	getHandle()Lorg/domi/furnace/api/advancement/Advancements$Display;	기준=#6dc1217a8cae	의도한 차이 — Paper 는 NMS DisplayInfo 를 돌려주지만 Furnace 는 API 표시 정보(Advancements.Display)를 돌려준다
 descriptor	org/bukkit/craftbukkit/advancement/CraftAdvancementProgress	<init>(Lorg/bukkit/craftbukkit/advancement/CraftAdvancement;Lorg/domi/furnace/api/entity/Player;Lorg/domi/furnace/api/advancement/Advancements$Progress;)V	기준=#3d1d176789d5	의도한 차이 — Paper 는 NMS PlayerAdvancements·AdvancementProgress 를 받지만 Furnace 는 API 진행(Advancements.Progress)을 받는다
+descriptor	org/bukkit/craftbukkit/attribute/CraftAttributeInstance	<init>(Lorg/bukkit/attribute/Attribute;D)V	기준=#ab1ac72e3b9f	의도한 차이 — Paper 는 NMS AttributeInstance 를 감싸지만 Furnace 는 엔티티 손잡이 위 보기라, 엔티티 없는 기본 속성 보기(UnmodifiableAttributeInstance 의 상위)는 기본값을 받는 protected 생성자로 만든다
 descriptor	org/bukkit/craftbukkit/ban/CraftIpBanList	<init>()V	기준=#7b04dc7b7d23	의도한 차이 — Paper 생성자는 서버 밴 목록(NMS)을 받지만 Furnace 는 Furnace API(access())로 읽고 써서 인자가 없다
 descriptor	org/bukkit/craftbukkit/ban/CraftProfileBanList	<init>()V	기준=#b366f29075c7	의도한 차이 — Paper 생성자는 서버 밴 목록(NMS)을 받지만 Furnace 는 Furnace API(access())로 읽고 써서 인자가 없다
 descriptor	org/bukkit/craftbukkit/block/CraftBanner	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#87eb0b48c457	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -422,7 +422,6 @@ member-access	net/minecraft/world/level/block/entity/SignBlockEntity	<init>(Lnet
 member-access	net/minecraft/world/level/chunk/ChunkSource	<init>()V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/server/level/ServerChunkCache$MainThreadExecutor	-	shim=java/lang/Object ref=#6311fde52300	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/server/packs/PathPackResources	-	shim=java/lang/Object ref=#04d911169251	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-super	net/minecraft/world/entity/ai/village/poi/PoiManager	-	shim=java/lang/Object ref=#fb4f299dafde	의도 — 관심 지점은 서버가 청크마다 들고 있어 구역 저장소(파일·코덱)를 상속하지 않는다. shim 은 ServerLevel#getPoiManager 로 얻는 보기이고 넣기·지우기를 서버의 같은 코드로 넘긴다(NMS shim 5d). 상속 메서드(getOrCreate 등)는 두지 않는다 — 부르면 호환 보고가 '없음'으로 센다
 super	net/minecraft/world/item/enchantment/Enchantment	-	shim=java/lang/Object ref=#e7f93413726d	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/world/level/biome/Biome$ClimateSettings	-	shim=java/lang/Object ref=#e7f93413726d	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/world/level/chunk/LevelChunk$1	-	shim=java/util/AbstractMap ref=#c1307bf3492c	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다

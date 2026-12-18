@@ -87,6 +87,12 @@ public final class PluginHost implements Furnace {
     public ServerCore core() { return core; }
 
     @Override
+    public java.util.concurrent.CompletableFuture<Void> reload() {
+        return scheduler().global().submit(() -> org.domi.furnace.server.ServerReload.all(core, java.nio.file.Path.of("furnace.properties")))
+                .thenCompose(f -> f).thenApply(r -> null);
+    }
+
+    @Override
     public java.util.concurrent.CompletableFuture<Void> saveOnlinePlayers() {
         java.util.List<java.util.concurrent.CompletableFuture<Void>> out = new java.util.ArrayList<>();
         for (var p : core.players()) out.add(p.requestSave());

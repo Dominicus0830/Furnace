@@ -358,6 +358,8 @@ public final class CompatFormat implements PluginFormat {
         PluginInit.expect(new PluginInit(adapter, pdf, context.logger(), context.dataFolder().toFile(), context.file().toFile(), context.classLoader()));
         try {
             io.papermc.paper.plugin.bootstrap.PluginBootstrap boot = bootstraps.bootstrapOf(d.name());
+            // 다시 읽은 플러그인: 시작 때의 부트스트래퍼는 옛 클래스로더의 것이라 옛 클래스로 플러그인을 만든다 — 쓰지 않고 메인 클래스로 만든다(가정: Paper 도 다시 읽기 때 부트스트래퍼를 다시 돌리지 않는다)
+            if (boot != null && boot.getClass().getClassLoader() != context.classLoader()) boot = null;
             if (boot != null) {
                 // Paper PaperServerPluginProvider.createInstance: 부트스트래퍼가 플러그인을 만든다(안 만들면 기본은 메인 클래스)
                 JavaPlugin made = boot.createPlugin(bootstraps.providerContext(pdf, context.configFolder().getParent(), context.file(), context.logger()));

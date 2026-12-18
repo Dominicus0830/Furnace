@@ -187,6 +187,31 @@ public final class AdvancementManager {
         return true;
     }
 
+    /** 이 매니저의 레지스트리로 과제 JSON 하나를 읽는다(바닐라 Advancement.CODEC). 틀리면 RuntimeException(코덱 오류 문구). */
+    public Advancement parse(ResourceId id, JsonElement json) { return Advancement.parse(id, json, regs); }
+
+    /**
+     * Paper UnsafeValues#loadAdvancement: 과제 하나를 더한 새 매니저. 옛 트리는 같은 순서로 다시 넣어 같은 모양이 되고,
+     * 새 과제는 AdvancementTree.addAll(List.of(과제)) 처럼 넣는다(부모가 없으면 오류 로그, 표에는 남음). 넣었고 뿌리에 화면이 있으면 그 트리 배치를 다시 한다.
+     */
+    public AdvancementManager withAdded(Advancement a, org.domi.furnace.server.loot.NetworkComponents items) {
+        Map<ResourceId, Advancement> all = new LinkedHashMap<>(advancements);
+        all.put(a.id(), a);
+        AdvancementManager m = new AdvancementManager(all);
+        m.regs = regs;
+        List<Advancement> old = new ArrayList<>(advancements.values());
+        while (!old.isEmpty() && old.removeIf(m::tryInsert)) { }   // 옛 고아는 load 때 이미 알렸다
+        if (m.tryInsert(a)) {
+            AdvancementNode root = m.nodes.get(a.id()).root();
+            if (root.advancement().display() != null) TreeNodePosition.run(root);
+        } else {
+            log.error("Couldn't load advancements: {}", List.of(a.id()));
+        }
+        log.info("Loaded {} advancements", m.nodes.size());
+        for (Advancement x : m.advancements.values()) m.encoded.put(x.id(), encode(x, items));
+        return m;
+    }
+
     public Advancement get(ResourceId id) { return advancements.get(id); }
 
     /** 전부(트리에 못 들어간 고아 포함), 바닐라 순서. */

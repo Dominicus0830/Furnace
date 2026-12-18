@@ -23,6 +23,23 @@ public interface ServerBossBars {
     /** 보스바를 지운다(보던 사람에게서도 지운다). 있었으면 true. */
     boolean remove(String key);
 
+    /**
+     * 바닐라 CustomBossEvents.remove: 맵에서만 뺀다 — 보던 사람에게는 남고, 이미 받은 {@link Entry} 로는 계속 바꿀 수 있다. 있었으면 true.
+     */
+    boolean forget(String key);
+
+    /** 바닐라 CustomBossEvents.save: 키마다 Name(JSON)·Visible·Value·Max·Color·Overlay·DarkenScreen·PlayBossMusic·CreateWorldFog·Players. */
+    org.domi.furnace.api.nbt.NbtCompound save();
+
+    /** 바닐라 CustomBossEvents.load: 저장 형식의 보스바를 만들어 같은 키를 덮어쓴다(다른 키는 그대로). */
+    void load(org.domi.furnace.api.nbt.NbtCompound tag);
+
+    /** 바닐라 onPlayerConnect: 대상 목록에 이 플레이어가 있는 보스바를 보여 준다. */
+    void onPlayerConnect(Player player);
+
+    /** 바닐라 onPlayerDisconnect: 보여 주던 보스바를 거둔다(대상 목록에는 남는다). */
+    void onPlayerDisconnect(Player player);
+
     /** 서버 보스바 하나. */
     interface Entry {
         String key();
@@ -62,5 +79,35 @@ public interface ServerBossBars {
 
         /** 모든 대상(오프라인 포함)을 뺀다. */
         void removeAll();
+
+        /** 클라이언트가 이 보스바를 구분하는 UUID(보스바 패킷의 id). */
+        java.util.UUID uuid();
+
+        /** /bossbar set value 의 값. */
+        int value();
+
+        /** 값을 정하고 진행도를 값/최대(0..1 로 자름)로 맞춘다. */
+        void value(int value);
+
+        /** /bossbar set max 의 최대(기본 100). */
+        int max();
+
+        /** 최대를 정하고 진행도를 값/최대(0..1 로 자름)로 맞춘다. */
+        void max(int max);
+
+        /** 저장되는 모든 대상(오프라인 포함)의 UUID. */
+        java.util.Set<java.util.UUID> playerIds();
+
+        /** 바닐라 onPlayerDisconnect: 이 사람에게 보여 주던 것만 거둔다(대상 목록에는 남아 다시 접속하면 보인다). */
+        void hide(Player player);
+
+        /** 오프라인 대상을 목록에만 넣는다(접속하면 보인다). */
+        void addOfflinePlayer(java.util.UUID id);
+
+        /** 바닐라 setPlayers: 목록에 없는 대상은 빼고 새 대상은 넣는다. 바뀐 것이 있으면 true. */
+        boolean setPlayers(Collection<Player> players);
+
+        /** 바닐라 getDisplayName: "[이름]" 에 보스바 색·호버(키)·삽입(키). */
+        Text displayName();
     }
 }

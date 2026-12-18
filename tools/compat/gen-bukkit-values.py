@@ -70,6 +70,21 @@ public enum Sound implements Keyed {
 
     /** @deprecated Paper 처럼 Registry#getKey 를 쓰라는 표시만 있다(값은 같다). */
     @Deprecated
+    /** Paper 내부 값(PotionType 안 중첩 인터페이스, UnsafeValues#getInternalPotionData 가 돌려준다). */
+    public interface InternalPotionData {
+        PotionEffectType getEffectType();
+
+        List<PotionEffect> getPotionEffects();
+
+        boolean isInstant();
+
+        boolean isUpgradeable();
+
+        boolean isExtendable();
+
+        int getMaxLevel();
+    }
+
     @Override
     public NamespacedKey getKey() { return key; }
 

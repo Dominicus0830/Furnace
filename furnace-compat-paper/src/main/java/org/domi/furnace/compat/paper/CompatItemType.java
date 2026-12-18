@@ -18,6 +18,17 @@ public final class CompatItemType implements ItemType {
     public Material asMaterial() { return this.material; }
 
     @Override
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers() {
+        return CompatItemAttributes.defaults(this.material, null);
+    }
+
+    @Override
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(
+            final org.bukkit.inventory.EquipmentSlot slot) {
+        return CompatItemAttributes.defaults(this.material, slot);
+    }
+
+    @Override
     public boolean equals(final Object o) { return o instanceof CompatItemType t && t.material == this.material; }
 
     @Override
