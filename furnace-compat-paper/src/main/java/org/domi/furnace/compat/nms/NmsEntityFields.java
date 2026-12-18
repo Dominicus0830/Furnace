@@ -150,6 +150,12 @@ public final class NmsEntityFields {
     /** Paper {@code AbstractVillager.inventory}: 주민의 가방(8칸) — 서버 몹의 칸에 묶인 보기(몹마다 같은 객체). */
     public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.npc.AbstractVillager self) { return self.furnaceInventoryField(() -> 8); }
 
+    /** Paper {@code AbstractVillager.offers}: 거래 목록(서버 상인의 목록에 묶인 같은 객체 — 없으면 바닐라처럼 만든다). */
+    public static net.minecraft.world.item.trading.MerchantOffers offers(net.minecraft.world.entity.npc.AbstractVillager self) { return self.furnaceOffersField().view(); }
+
+    /** {@code offers} 쓰기: 그 목록을 서버 거래 목록으로 삼는다(null 은 버리고 다시 만든다 — Paper 의 {@code resetOffers}). */
+    public static void offers(net.minecraft.world.entity.npc.AbstractVillager self, net.minecraft.world.item.trading.MerchantOffers value) { self.furnaceOffersField().assign(value); }
+
     /** Paper {@code AbstractHorse.inventory}: 말의 칸(0 안장, 1 몸통 갑옷, 2.. 상자) — 서버 몹의 칸에 묶인 보기. 월드 밖이면 안장·갑옷 2칸짜리 제 칸(상자 칸은 서버가 만든 뒤에야 안다). */
     public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.animal.horse.AbstractHorse self) { return self.furnaceInventoryField(() -> 2); }
 
@@ -258,6 +264,18 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("Entity#fluidHeight", "the fluid heights follow the server fluid calculation and cannot be assigned");
     }
 
+    /**
+     * 바닐라 {@code Entity.fluidOnEyes}: 눈이 든 유체 태그 집합(물·용암 중 하나이거나 비어 있다). 서버 값을 읽는 때마다 새로 만든 <b>수정 불가</b> 집합 —
+     * 눈 유체는 서버 유체 계산이 정한다.
+     */
+    public static java.util.Set fluidOnEyes(net.minecraft.world.entity.Entity self) {
+        boolean[] f = (boolean[]) self.furnaceField("Entity#fluidOnEyes", EntityField.FLUID_ON_EYES);
+        var set = new java.util.HashSet<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>>(2);
+        if (f[0]) set.add(net.minecraft.tags.FluidTags.WATER);
+        if (f[1]) set.add(net.minecraft.tags.FluidTags.LAVA);
+        return java.util.Collections.unmodifiableSet(set);
+    }
+
     /** Paper {@code Entity.collisionLoadChunks}: 충돌 때 청크를 불러오는가 — Furnace 는 불러오지 않으므로 늘 거짓. */
     public static boolean collisionLoadChunks(net.minecraft.world.entity.Entity self) { return false; }
 
@@ -289,6 +307,51 @@ public final class NmsEntityFields {
         if (value == swingingArm(self)) return;
         throw new UnsupportedNmsCall("LivingEntity#swingingArm", "the swinging arm follows the swing and cannot be assigned - use swing(hand)");
     }
+
+    /** Paper {@code Player.experienceLevel}: 서버 플레이어의 경험치 레벨(월드 밖 플레이어는 껍데기 자신의 값은 없어 UnsupportedNmsCall). */
+    public static int experienceLevel(net.minecraft.world.entity.player.Player self) { return (Integer) self.furnaceField("Player#experienceLevel", EntityField.EXPERIENCE_LEVEL); }
+
+    /** {@code experienceLevel} 쓰기: 필드만 바꾼다(진행도·총량·패킷은 그대로 — 바닐라 필드 대입과 같다). */
+    public static void experienceLevel(net.minecraft.world.entity.player.Player self, int value) { self.furnaceSetField("Player#experienceLevel", EntityField.EXPERIENCE_LEVEL, value); }
+
+    /** Paper {@code Player.totalExperience}. */
+    public static int totalExperience(net.minecraft.world.entity.player.Player self) { return (Integer) self.furnaceField("Player#totalExperience", EntityField.EXPERIENCE_TOTAL); }
+
+    public static void totalExperience(net.minecraft.world.entity.player.Player self, int value) { self.furnaceSetField("Player#totalExperience", EntityField.EXPERIENCE_TOTAL, value); }
+
+    /** Paper {@code Player.experienceProgress}. */
+    public static float experienceProgress(net.minecraft.world.entity.player.Player self) { return (Float) self.furnaceField("Player#experienceProgress", EntityField.EXPERIENCE_PROGRESS); }
+
+    public static void experienceProgress(net.minecraft.world.entity.player.Player self, float value) { self.furnaceSetField("Player#experienceProgress", EntityField.EXPERIENCE_PROGRESS, value); }
+
+    /**
+     * Paper {@code Entity.projectileSource}: 이 엔티티를 쏜 쪽의 Bukkit 보기. 쓴 값이 있으면 그것이고(null 도 쓴 값 — Paper 처럼), 쓴 적이 없으면 투사체의 서버 주인에서
+     * 얻는다(Paper 의 {@code Projectile.setOwner}·{@code refreshProjectileSource} 가 하는 일: 주인의 Bukkit 엔티티가 ProjectileSource 면 그것, 아니면 null).
+     */
+    public static org.bukkit.projectiles.ProjectileSource projectileSource(net.minecraft.world.entity.Entity self) {
+        Object v = self.furnaceProjectileSourceRaw();
+        if (v != net.minecraft.world.entity.Entity.FURNACE_UNSET) return (org.bukkit.projectiles.ProjectileSource) v;
+        if (self instanceof net.minecraft.world.entity.projectile.Projectile p) {
+            net.minecraft.world.entity.Entity owner = cachedOwner(p);
+            if (owner != null && owner.getBukkitEntity() instanceof org.bukkit.projectiles.ProjectileSource ps) return ps;
+        }
+        return null;
+    }
+
+    /** {@code projectileSource} 쓰기: Paper 쪽 상태라 쓴 값을 그대로 기억한다(서버 주인은 바뀌지 않는다 — 주인은 setOwner 가 정한다). */
+    public static void projectileSource(net.minecraft.world.entity.Entity self, org.bukkit.projectiles.ProjectileSource value) { self.furnaceSetProjectileSourceRaw(value); }
+
+    /**
+     * Paper {@code Entity.forceDrops}: 살아 있는 엔티티가 spawnAtLocation 을 부를 때 전리품을 {@code LivingEntity.drops} 에 모으지 않고 곧장 떨어뜨리게 하는 Paper 쪽 상태(서버에 같은 개념 없음).
+     * 엔티티마다 제 값이고, 이 값을 읽는 것은 Paper 의 spawnAtLocation 몸통(껍데기)이다.
+     */
+    public static boolean forceDrops(net.minecraft.world.entity.Entity self) { return self.furnaceForceDropsField(); }
+
+    /** {@code forceDrops} 쓰기. */
+    public static void forceDrops(net.minecraft.world.entity.Entity self, boolean value) { self.furnaceSetForceDropsField(value); }
+
+    /** Paper {@code PoiManager.world}: 이 저장소가 속한 레벨. */
+    public static net.minecraft.server.level.ServerLevel poiWorld(net.minecraft.world.entity.ai.village.poi.PoiManager self) { return self.furnaceLevel(); }
 
     /** Paper {@code LivingEntity.drops}: 죽음 전리품을 가로채 모으는 목록. 엔티티마다 같은 목록 객체(서버와 무관한 Paper 쪽 상태). */
     public static java.util.ArrayList drops(net.minecraft.world.entity.LivingEntity self) { return self.furnaceDropsField(); }

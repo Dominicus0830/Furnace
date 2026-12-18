@@ -812,6 +812,62 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public Object poiQueryNow(org.domi.furnace.api.world.World world, int op, int x, int y, int z, int radius, int occupancy,
+                              java.util.function.IntPredicate typePred, PoiTest test) {
+        boolean sectionOp = op == POI_SECTIONS_TO_VILLAGE;
+        int cx = op == POI_CHUNK ? x : sectionOp ? x : x >> 4, cz = op == POI_CHUNK ? z : sectionOp ? z : z >> 4;
+        RegionLevel lv = ownedLevel(world, cx << 4, cz << 4, "PoiManager#query");
+        var types = org.domi.furnace.server.world.poi.PoiTypes.all();
+        if (lv == null) {
+            return switch (op) {
+                case POI_RANGE, POI_SQUARE, POI_CHUNK -> new int[0][];
+                case POI_TYPE -> -1;
+                case POI_RELEASE, POI_EXISTS -> false;
+                case POI_FREE_TICKETS -> 0;
+                case POI_SECTIONS_TO_VILLAGE -> org.domi.furnace.server.world.poi.PoiManager.MAX_VILLAGE_DISTANCE + 1;
+                default -> null;
+            };
+        }
+        var poi = lv.poiManager();
+        java.util.function.Predicate<org.domi.furnace.server.world.poi.PoiType> tp = typePred == null ? t -> true : t -> typePred.test(types.indexOf(t));
+        var occ = org.domi.furnace.server.world.poi.PoiManager.Occupancy.values()[occupancy];
+        Pos p = new Pos(x, y, z);
+        switch (op) {
+            case POI_RANGE, POI_SQUARE -> {
+                var list = op == POI_RANGE ? poi.getInRange(tp, p, radius, occ) : poi.getInSquare(tp, p, radius, occ);
+                return poiRows(list, types);
+            }
+            case POI_CHUNK -> {
+                var list = new java.util.ArrayList<org.domi.furnace.server.world.poi.PoiRecord>();
+                poi.getInChunk(tp, x, z, occ, list::add);
+                return poiRows(list, types);
+            }
+            case POI_TAKE -> {
+                var got = poi.take(tp, (t, q) -> test.test(types.indexOf(t), q.x(), q.y(), q.z()), p, radius);
+                return got == null ? null : new int[] {got.x(), got.y(), got.z()};
+            }
+            case POI_RELEASE -> { return poi.release(p); }
+            case POI_EXISTS -> { return poi.exists(p, tp); }
+            case POI_TYPE -> {
+                var t = poi.getType(p);
+                return t == null ? -1 : types.indexOf(t);
+            }
+            case POI_FREE_TICKETS -> { return poi.getFreeTickets(p); }
+            case POI_SECTIONS_TO_VILLAGE -> { return poi.sectionsToVillage(x, y, z); }
+            default -> throw new IllegalArgumentException("unknown poi query " + op);
+        }
+    }
+
+    private static int[][] poiRows(java.util.List<org.domi.furnace.server.world.poi.PoiRecord> list, java.util.List<org.domi.furnace.server.world.poi.PoiType> types) {
+        int[][] rows = new int[list.size()][];
+        for (int i = 0; i < rows.length; i++) {
+            var r = list.get(i);
+            rows[i] = new int[] {r.pos().x(), r.pos().y(), r.pos().z(), types.indexOf(r.type()), r.freeTickets()};
+        }
+        return rows;
+    }
+
+    @Override
     public Object blockEntityNow(org.domi.furnace.api.world.World world, int x, int y, int z, boolean create) {
         RegionLevel lv = ownedLevel(world, x, z, "LevelChunk#getBlockEntity");
         if (lv == null || lv.isOutsideBuildHeight(y)) return null;
@@ -1140,6 +1196,30 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (!(e instanceof org.domi.furnace.server.entity.Raider raider)) throw new IllegalArgumentException("not a raider: " + e);
                 var raid = raider.getCurrentRaid();
                 return raid == null ? null : WorldHandle.raidInfo(e.level().dimension(), raid);
+            }
+            case EntityEdit.OnOffers o -> {
+                if (!(e instanceof org.domi.furnace.server.trade.Merchant m)) throw new IllegalArgumentException("not a merchant: " + e);
+                var items = host.core().world().itemRegistry();
+                switch (o.op()) {
+                    case "read" -> {
+                        var out = new java.util.ArrayList<org.domi.furnace.api.entity.MerchantRecipe>();
+                        for (var offer : m.offers()) out.add(EntityHandle.MerchantHandle.toApi(offer, items));
+                        return out;
+                    }
+                    case "write" -> {
+                        var offers = new org.domi.furnace.server.trade.MerchantOffers();
+                        for (var r : o.recipes()) offers.add(EntityHandle.MerchantHandle.toServer(r, items));
+                        if (e instanceof org.domi.furnace.server.entity.Villager v) v.setOffers(offers);
+                        else if (e instanceof org.domi.furnace.server.entity.WanderingTrader t) t.setOffers(offers);
+                    }
+                    case "reset" -> {
+                        if (e instanceof org.domi.furnace.server.entity.Villager v) { v.setOffers(null); v.offers(); }
+                        else if (e instanceof org.domi.furnace.server.entity.WanderingTrader t) { t.setOffers(null); t.offers(); }
+                    }
+                    case "hook" -> m.setOffersPull(o.pull());
+                    default -> throw new IllegalArgumentException("unknown offers op " + o.op());
+                }
+                return null;
             }
             case EntityEdit.OnControl c -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
@@ -1652,6 +1732,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case DELTA_MOVEMENT -> new double[] {e.vx(), e.vy(), e.vz()};
             case SUPPORTING_BLOCK -> supportingBlock(e);
             case FLUID_HEIGHT -> new double[] {e.fluidHeight(true), e.fluidHeight(false)};
+            case FLUID_ON_EYES -> new boolean[] {e.isEyeInWater(), e.isEyeInLava()};
+            case EXPERIENCE_LEVEL, EXPERIENCE_TOTAL, EXPERIENCE_PROGRESS -> throw new IllegalArgumentException("only a player has experience: " + e);
             case SWINGING_ARM -> living(e, "swingingArm").swingingArmIndex();
             case PICKUP_ITEM -> apiItem(arrow(e).pickupItemRaw());
             case BREED_ITEM -> {
@@ -1683,9 +1765,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
+            case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
+            case EXPERIENCE_LEVEL, EXPERIENCE_TOTAL, EXPERIENCE_PROGRESS -> throw new IllegalArgumentException("only a player has experience: " + e);
             case PICKUP_ITEM -> arrow(e).setPickupItemStack(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
             case BREED_ITEM -> animal(e).setBreedItem(((org.domi.furnace.api.item.ItemStack) f.value()).isEmpty() ? null : ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
         }
@@ -2509,6 +2593,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 yield pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()};
             }
             case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
+            case FLUID_ON_EYES -> new boolean[] {sp.motion().eyeInWater(), sp.motion().eyeInLava()};
+            case EXPERIENCE_LEVEL -> sp.vitals().xpLevel();
+            case EXPERIENCE_TOTAL -> sp.vitals().xpTotal();
+            case EXPERIENCE_PROGRESS -> sp.vitals().xpProgress();
             case ATTACHED_POS -> throw new IllegalArgumentException("a player is not a block-attached entity");
             case SWINGING_ARM -> sp.swingingArmIndex();
             case TRADING_PLAYER -> throw new IllegalArgumentException("a player is not a merchant");
@@ -2531,6 +2619,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
+            case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
+            case EXPERIENCE_LEVEL -> v.setXpLevelRaw((Integer) value);
+            case EXPERIENCE_TOTAL -> v.setXpTotalRaw((Integer) value);
+            case EXPERIENCE_PROGRESS -> v.setXpProgressRaw((Float) value);
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");

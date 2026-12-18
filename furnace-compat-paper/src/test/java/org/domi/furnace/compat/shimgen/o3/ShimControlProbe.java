@@ -177,6 +177,29 @@ public final class ShimControlProbe {
                 } catch (UnsupportedOperationException expected) {
                     // 서버가 정한다
                 }
+                // Entity.fluidOnEyes: 눈이 든 유체 집합(수정 불가, 서버 값)
+                var foe = FieldRedirects.get$Entity$fluidOnEyes(chicken);
+                check(out, "fluidOnEyes water", s.isEyeInWater(), foe.contains(net.minecraft.tags.FluidTags.WATER));
+                check(out, "fluidOnEyes lava", s.isEyeInLava(), foe.contains(net.minecraft.tags.FluidTags.LAVA));
+                try {
+                    foe.add(net.minecraft.tags.FluidTags.LAVA);
+                    out.add("fluidOnEyes set must be read-only");
+                } catch (UnsupportedOperationException expected) {
+                    // 서버가 정한다
+                }
+                // Entity.forceDrops: Paper 쪽 상태 — 엔티티마다 제 값(몸통이 읽는다)
+                check(out, "forceDrops default", false, FieldRedirects.get$Entity$forceDrops(chicken));
+                FieldRedirects.set$Entity$forceDrops(chicken, true);
+                check(out, "forceDrops set", true, FieldRedirects.get$Entity$forceDrops(chicken));
+                check(out, "forceDrops per entity", false, FieldRedirects.get$Entity$forceDrops(parrot));
+                FieldRedirects.set$Entity$forceDrops(chicken, false);
+                // Entity.projectileSource: 쓴 값(null 도)을 그대로 기억한다, 쓴 적 없으면 투사체의 서버 주인에서 얻는다(몹이라 null)
+                check(out, "projectileSource unset", null, FieldRedirects.get$Entity$projectileSource(chicken));
+                var fakeSource = (org.bukkit.projectiles.ProjectileSource) java.lang.reflect.Proxy.newProxyInstance(org.bukkit.projectiles.ProjectileSource.class.getClassLoader(), new Class<?>[] {org.bukkit.projectiles.ProjectileSource.class}, (pr, m, a) -> null);
+                FieldRedirects.set$Entity$projectileSource(chicken, fakeSource);
+                check(out, "projectileSource written", true, FieldRedirects.get$Entity$projectileSource(chicken) == fakeSource);
+                check(out, "projectileSource per entity", null, FieldRedirects.get$Entity$projectileSource(parrot));
+                FieldRedirects.set$Entity$projectileSource(chicken, null);
                 check(out, "collisionLoadChunks", false, FieldRedirects.get$Entity$collisionLoadChunks(chicken));
                 FieldRedirects.set$Entity$collisionLoadChunks(chicken, false);
                 try {
@@ -192,6 +215,18 @@ public final class ShimControlProbe {
                 var ps = serverPlayer.motion().supportingBlockPos();
                 check(out, "player supporting block", ps == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(ps.x(), ps.y(), ps.z())),
                         FieldRedirects.get$Entity$mainSupportingBlockPos(shimPlayer));
+                // Player.experienceLevel·totalExperience·experienceProgress: 서버 플레이어의 값, 쓰면 필드만 바뀐다
+                var shimPl = (net.minecraft.world.entity.player.Player) shimPlayer;
+                check(out, "experienceLevel read", serverPlayer.vitals().xpLevel(), FieldRedirects.get$Player$experienceLevel(shimPl));
+                FieldRedirects.set$Player$experienceLevel(shimPl, 7);
+                check(out, "experienceLevel written reaches the server", 7, serverPlayer.vitals().xpLevel());
+                FieldRedirects.set$Player$totalExperience(shimPl, 123);
+                check(out, "totalExperience written", 123, serverPlayer.vitals().xpTotal());
+                FieldRedirects.set$Player$experienceProgress(shimPl, 0.5f);
+                check(out, "experienceProgress written", 0.5f, serverPlayer.vitals().xpProgress());
+                check(out, "experience read back", "7/123/0.5", FieldRedirects.get$Player$experienceLevel(shimPl) + "/" + FieldRedirects.get$Player$totalExperience(shimPl) + "/" + FieldRedirects.get$Player$experienceProgress(shimPl));
+                check(out, "player fluidOnEyes lava", serverPlayer.motion().eyeInLava(), FieldRedirects.get$Entity$fluidOnEyes(shimPlayer).contains(net.minecraft.tags.FluidTags.LAVA));
+                check(out, "player fluidOnEyes water", serverPlayer.motion().eyeInWater(), FieldRedirects.get$Entity$fluidOnEyes(shimPlayer).contains(net.minecraft.tags.FluidTags.WATER));
                 check(out, "player fluidHeight water", serverPlayer.motion().fluidHeight(true), FieldRedirects.get$Entity$fluidHeight(shimPlayer).getDouble(net.minecraft.tags.FluidTags.WATER));
 
                 // BlockAttachedEntity.pos: 걸이 엔티티가 걸린 칸(월드 밖에서 태그로 불러온 값), 다른 칸 쓰기는 거절
@@ -296,6 +331,54 @@ public final class ShimControlProbe {
                 vInv.getItem(1).shrink(1);
                 check(out, "server villager count after live shrink", 2, sVillager.getInventory().get(1).count());
                 check(out, "villager inventory not empty", false, vInv.isEmpty());
+                // PoiManager: SectionStorage 를 상속하고, 조회·티켓은 서버 관심 지점 저장소로 간다
+                var poiMgr = level.getPoiManager();
+                check(out, "poi manager is a section storage", true, poiMgr instanceof net.minecraft.world.level.chunk.storage.SectionStorage);
+                var poiPos = new net.minecraft.core.BlockPos(at.x(), at.y() + 3, at.z());
+                var poiType = org.domi.furnace.compat.nms.NmsPoiTypes.holder(0);
+                poiMgr.add(poiPos, poiType);
+                check(out, "poi range finds the added point", true, poiMgr.getInRange(h -> true, poiPos, 4, net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).anyMatch(r -> r.getPos().equals(poiPos)));
+                check(out, "poi type read back", true, poiMgr.getType(poiPos).map(h -> h.value() == poiType.value()).orElse(false));
+                check(out, "poi free tickets", poiType.value().maxTickets(), poiMgr.getFreeTickets(poiPos));
+                check(out, "poi exists", true, poiMgr.exists(poiPos, h -> true));
+                check(out, "poi findClosest", java.util.Optional.of(poiPos), poiMgr.findClosest(h -> true, poiPos, 4, net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY));
+                check(out, "poi take returns the point", java.util.Optional.of(poiPos), poiMgr.take(h -> true, (h, p) -> p.equals(poiPos), poiPos, 4));
+                check(out, "poi free tickets after take", 0, poiMgr.getFreeTickets(poiPos));
+                check(out, "poi has-space range excludes a full point", false, poiMgr.getInRange(h -> true, poiPos, 4, net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.HAS_SPACE).anyMatch(r -> r.getPos().equals(poiPos)));
+                check(out, "poi release", true, poiMgr.release(poiPos));
+                check(out, "poi free tickets after release", poiType.value().maxTickets(), poiMgr.getFreeTickets(poiPos));
+                poiMgr.remove(poiPos);
+                check(out, "poi gone after remove", false, poiMgr.exists(poiPos, h -> true));
+                // AbstractVillager.offers: 서버 거래 목록에 묶인 같은 목록, 고치면 서버로 되쓰고 서버가 바꾸면 따라온다
+                // 직업 없는 주민은 목록이 비어 있다 — 서버에 거래 둘을 넣고(다른 거래 값 모양: 재료 하나·둘) 껍데기가 따라오는지 본다
+                java.util.function.BiFunction<String, Integer, org.domi.furnace.api.item.ItemStack> api = (id, n) -> new org.domi.furnace.api.item.ItemStack(id, n, java.util.Map.of(), java.util.Set.of());
+                villager.furnaceOffersEdit("probe offers", "write", java.util.List.of(
+                        new org.domi.furnace.api.entity.MerchantRecipe(api.apply("minecraft:emerald", 3), api.apply("minecraft:paper", 1), api.apply("minecraft:bread", 2), 1, 8, 5, 0.25f, false, 4, 2, true),
+                        org.domi.furnace.api.entity.MerchantRecipe.of(api.apply("minecraft:wheat", 20), org.domi.furnace.api.item.ItemStack.EMPTY, api.apply("minecraft:emerald", 1), 16)), null);
+                var offers = FieldRedirects.get$AbstractVillager$offers(villager);
+                check(out, "offers two from server", 2, offers.size());
+                var o0 = offers.get(0);
+                check(out, "offers[0] fields", "1/8/5/0.25/false/4/2/true", o0.getUses() + "/" + o0.getMaxUses() + "/" + o0.getXp() + "/" + o0.getPriceMultiplier() + "/" + o0.shouldRewardExp() + "/" + o0.getDemand() + "/" + o0.getSpecialPriceDiff() + "/" + o0.ignoreDiscounts);
+                check(out, "offers[0] costB present", true, o0.getItemCostB().isPresent());
+                check(out, "offers[1] costB empty", false, offers.get(1).getItemCostB().isPresent());
+                check(out, "offers same list", true, offers == FieldRedirects.get$AbstractVillager$offers(villager));
+                var sOffers = sVillager.offers();
+                check(out, "offers size follows server", sOffers.size(), offers.size());
+                var first = sOffers.isEmpty() ? null : sOffers.get(0);
+                if (first != null) {
+                    check(out, "offers uses read", first.uses(), offers.get(0).getUses());
+                    check(out, "offers maxUses read", first.maxUses(), offers.get(0).getMaxUses());
+                    check(out, "offers result item", org.domi.furnace.server.item.ItemTools.itemName(first.result()), net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(offers.get(0).getResult().getItem()).toString());
+                    offers.get(0).increaseUses();
+                    var after = FieldRedirects.get$AbstractVillager$offers(villager);
+                    check(out, "offers plugin increaseUses reaches server", offers.get(0).getUses(), sVillager.offers().get(0).uses());
+                    check(out, "offers keeps list object", true, after == offers);
+                    sVillager.offers().get(0).resetUses();
+                    check(out, "offers server reset follows", 0, FieldRedirects.get$AbstractVillager$offers(villager).get(0).getUses());
+                    offers = FieldRedirects.get$AbstractVillager$offers(villager);
+                    offers.remove(offers.size() - 1);
+                    check(out, "offers plugin remove reaches server", offers.size(), sVillager.offers().size());
+                }
                 var horse = (net.minecraft.world.entity.animal.horse.AbstractHorse) horseMob;
                 var hInv = FieldRedirects.get$AbstractHorse$inventory(horse);
                 check(out, "horse inventory same view", true, hInv == FieldRedirects.get$AbstractHorse$inventory(horse));
