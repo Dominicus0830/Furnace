@@ -231,11 +231,14 @@ public interface ChunkInternals {
      *   <li>SCHEDULE_FLUID_TICK(a 유체 종류 0..4 — 빈 것·흐르는 물·물·흐르는 용암·용암, b 지연, c 우선순위): LevelAccessor.scheduleTick(pos, Fluid, …)</li>
      *   <li>POI_ADD(a 관심 지점 종류 번호 — {@link BlockStateInternals#poiTypes()} 인덱스): PoiManager.add(pos, type) — 그 칸 블록과 상관없이 넣는다(바닐라)</li>
      *   <li>POI_REMOVE: PoiManager.remove(pos) — 없으면 바닐라처럼 오류 기록만</li>
+     *   <li>HAS_BLOCK_TICK·WILL_BLOCK_TICK(a 블록): getBlockTicks().hasScheduledTick·willTickThisTick — 1/0</li>
+     *   <li>HAS_FLUID_TICK·WILL_FLUID_TICK(a 유체 종류 0..4): getFluidTicks().hasScheduledTick·willTickThisTick — 1/0</li>
      * </ul>
      */
     int EFFECT_SEND_BLOCK_UPDATED = 0, EFFECT_BLOCK_CHANGED = 1, EFFECT_UPDATE_NEIGHBORS = 2, EFFECT_OUTPUT_SIGNAL = 3, EFFECT_POI = 4,
             EFFECT_ON_PLACE = 5, EFFECT_NEIGHBOR_CHANGED = 6, EFFECT_NEIGHBOUR_SHAPES = 7, EFFECT_INDIRECT_SHAPES = 8, EFFECT_TRIGGER_EVENT = 9,
-            EFFECT_FROM_NEIGHBOUR_SHAPES = 10, EFFECT_SCHEDULE_BLOCK_TICK = 11, EFFECT_SCHEDULE_FLUID_TICK = 12, EFFECT_POI_ADD = 13, EFFECT_POI_REMOVE = 14;
+            EFFECT_FROM_NEIGHBOUR_SHAPES = 10, EFFECT_SCHEDULE_BLOCK_TICK = 11, EFFECT_SCHEDULE_FLUID_TICK = 12, EFFECT_POI_ADD = 13, EFFECT_POI_REMOVE = 14,
+            EFFECT_HAS_BLOCK_TICK = 15, EFFECT_WILL_BLOCK_TICK = 16, EFFECT_HAS_FLUID_TICK = 17, EFFECT_WILL_FLUID_TICK = 18;
 
     /**
      * 그 칸의 주인 스레드에서 쪼갠 Level.setBlock 조각 하나를 서버의 같은 코드로 한다(T-204). 원점 칸의 청크가 로드돼 있지 않으면 -1, 값이 있는 종류는
@@ -245,6 +248,12 @@ public interface ChunkInternals {
 
     /** Paper LevelChunk.setBlockState(pos, state, moved, doPlace): doPlace 가 거짓이면 놓기 반응(onPlace)을 건너뛴다. 그 밖은 {@link #setBlockStateNow}. */
     int setBlockStateNow(World world, int x, int y, int z, int stateId, boolean moved, boolean doPlace);
+
+    /**
+     * 그 월드의 예약 틱 수(바닐라 LevelTicks#count — fluid 면 유체 틱). region 마다 마지막 틱 끝에 잰 값의 합이라 아무 스레드에서 읽는다
+     * (region 이 합쳐지거나 나뉜 직후에는 한 틱쯤 낡을 수 있다 — Paper 도 감시 스레드에서 이 값을 잠금 없이 읽는다).
+     */
+    int scheduledTickCount(World world, boolean fluid);
 
     /** 그 월드 차원의 바닐라 dimensionType().ultraWarm()(네더 참). 고정 값 — 아무 스레드. */
     boolean ultraWarm(World world);
