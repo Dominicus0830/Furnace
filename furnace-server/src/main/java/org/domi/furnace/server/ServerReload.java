@@ -86,15 +86,23 @@ public final class ServerReload {
 
     /** /reload datapacks — 바닐라 ReloadCommand 와 같다. 끝나면 완료. */
     public static CompletableFuture<Void> dataPacks(ServerCore core) {
+        return dataPacks(core, org.domi.furnace.api.event.server.ServerResourcesReloadedEvent.Cause.COMMAND);
+    }
+
+    /** 끝나면 ServerResourcesReloadedEvent(cause)를 전역 스레드에서 낸다(구독자가 없으면 만들지 않는다). */
+    public static CompletableFuture<Void> dataPacks(ServerCore core, org.domi.furnace.api.event.server.ServerResourcesReloadedEvent.Cause cause) {
         var m = core.dataPacks();
         if (m == null) return CompletableFuture.completedFuture(null);
-        return m.reload(m.discoverNewPacks(m.repository().selectedIds()), ForkJoinPool.commonPool());
+        return m.reload(m.discoverNewPacks(m.repository().selectedIds()), ForkJoinPool.commonPool()).thenCompose(v -> {
+            if (!core.events().hasSubscribers(org.domi.furnace.api.event.server.ServerResourcesReloadedEvent.class)) return CompletableFuture.<Void>completedFuture(null);
+            return core.scheduler().global().submit(() -> { core.events().call(new org.domi.furnace.api.event.server.ServerResourcesReloadedEvent(cause)); return (Void) null; });
+        });
     }
 
     /** /reload confirm·Server.reload() — 설정 → 데이터 팩 → 플러그인 → ServerLoadEvent(다시 읽기). 전역 스레드에서 부른다. */
     public static CompletableFuture<ConfigResult> all(ServerCore core, Path furnaceProps) {
         ConfigResult cfg = config(core, furnaceProps);
-        return dataPacks(core)
+        return dataPacks(core, org.domi.furnace.api.event.server.ServerResourcesReloadedEvent.Cause.PLUGIN)
                 .thenCompose(v -> core.plugins().plugins().reloadAll())
                 .thenApply(names -> {
                     core.events().call(new org.domi.furnace.api.event.server.ServerLoadEvent(true));
