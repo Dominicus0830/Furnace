@@ -17,7 +17,10 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   dimensions => org.domi.furnace.compat.nms.NmsEntityFields.dimensions read=owner write
   mainSupportingBlockPos => org.domi.furnace.compat.nms.NmsEntityFields.mainSupportingBlockPos read=owner write
   fluidHeight => org.domi.furnace.compat.nms.NmsEntityFields.fluidHeight read=owner write
+  fluidOnEyes => org.domi.furnace.compat.nms.NmsEntityFields.fluidOnEyes read=owner
   collisionLoadChunks => org.domi.furnace.compat.nms.NmsEntityFields.collisionLoadChunks read=any write
+  forceDrops => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write
+  projectileSource => org.domi.furnace.compat.nms.NmsEntityFields.projectileSource read=any write
   yo:D => server read=owner write
   zo:D => server read=owner write
   lastCrystalSoundPlayTick:I => server read=owner write
@@ -189,6 +192,9 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   DATA_SHOULDER_RIGHT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_RIGHT")
   # <<< 엔티티 데이터 칸 상수
   containerMenu => org.domi.furnace.compat.nms.NmsEntityFields.containerMenu read=any write
+  experienceLevel => org.domi.furnace.compat.nms.NmsEntityFields.experienceLevel read=owner write
+  totalExperience => org.domi.furnace.compat.nms.NmsEntityFields.totalExperience read=owner write
+  experienceProgress => org.domi.furnace.compat.nms.NmsEntityFields.experienceProgress read=owner write
   inventoryMenu => org.domi.furnace.compat.nms.NmsEntityFields.inventoryMenu read=any
   abilities:Lnet/minecraft/world/entity/player/Abilities; => NmsEntityFields.abilities read=any
   isSwimming -> @hand read=owner

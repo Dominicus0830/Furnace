@@ -21,6 +21,14 @@ public interface GameRegistries {
     String TRIM_PATTERN = "minecraft:trim_pattern";
     String JUKEBOX_SONG = "minecraft:jukebox_song";
 
+    /**
+     * 아이템 종류("minecraft:diamond_sword")의 기본 속성 수정자(Paper CraftItemType#getDefaultAttributeModifiers): 원형 attribute_modifiers 컴포넌트,
+     * 비었으면 코드 기본값(Item.getDefaultAttributeModifiers — 1.21.1 방어구). 모르는 아이템이면 빈 목록.
+     */
+    default List<org.domi.furnace.api.item.AttributeModifiers.Entry> defaultItemAttributeModifiers(String item) {
+        throw new UnsupportedOperationException("defaultItemAttributeModifiers");
+    }
+
     /** 그 레지스트리의 항목 id(클라 번호 순). 모르는 레지스트리면 빈 목록. */
     List<String> entries(String registry);
 
@@ -31,6 +39,12 @@ public interface GameRegistries {
      * 모르는 레지스트리·동기화 레지스트리면 빈 목록. 번호는 버전마다 바뀌므로 저장하지 않는다(NMS 호환용).
      */
     default List<String> builtIn(String registry) { throw new UnsupportedOperationException("builtIn"); }
+
+    /**
+     * 엔티티 종류("minecraft:pig")의 기본 속성(바닐라 DefaultAttributes): 속성 이름 → 기본값(속성 레지스트리 순, 읽기 전용).
+     * 기본 속성이 없는 종류(살아 있지 않은 엔티티)나 모르는 종류면 null.
+     */
+    default java.util.Map<String, Double> defaultEntityAttributes(String entityType) { throw new UnsupportedOperationException("defaultEntityAttributes"); }
 
     /**
      * 지금 걸린 태그 id(데이터 팩 리로드 뒤 값, 예: minecraft:logs). 클라에 태그를 보내는 레지스트리(블록·아이템·유체·엔티티 종류·바이옴·게임 이벤트 등)만

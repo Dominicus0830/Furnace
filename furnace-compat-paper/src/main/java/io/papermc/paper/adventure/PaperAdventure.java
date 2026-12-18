@@ -102,6 +102,12 @@ public final class PaperAdventure {
         return jsons;
     }
 
+    /** Paper: 보내는 쪽의 명령 소스로 글을 풀어 쓴다(ComponentUtils.updateForEntity). 몸통은 CompatSelectors. */
+    public static Component resolveWithContext(final Component component, final org.bukkit.command.CommandSender context,
+                                               final org.bukkit.entity.Entity scoreboardSubject, final boolean bypassPermissions) throws java.io.IOException {
+        return org.domi.furnace.compat.paper.CompatSelectors.resolveText(component, context, scoreboardSubject, bypassPermissions);
+    }
+
     public static net.minecraft.network.chat.Component asVanillaNullToEmpty(final Component component) {
         if (component == null) return net.minecraft.network.chat.CommonComponents.EMPTY;
         return asVanilla(component);

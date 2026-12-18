@@ -131,7 +131,7 @@ class GenericComplexPacketTest {
                 "020f6d696e6563726166743a626c6f636b020e6d696e6563726166743a6c6f6773030102ac0207783a656d707479000e6d696e6563726166743a6974656d00");
         ItemStack named = new ItemStack("minecraft:diamond_sword", 2, Map.of("minecraft:custom_name", "'\"Hi\"'", "minecraft:max_stack_size", "16"), Set.of());
         ItemStack book = new ItemStack("minecraft:book", 2, Map.of("minecraft:custom_name", "'\"Hi\"'", "minecraft:max_stack_size", "16"), Set.of());
-        vanilla(g(Clientbound.MERCHANT_OFFERS, "container_id", 5, "offers", List.of(
+        vanilla(raw(Clientbound.MERCHANT_OFFERS, "container_id", 5, "offers", List.of(
                         s("base_cost_a", new ItemStack("minecraft:emerald", 3), "result", named, "cost_b", Optional.of(book), "out_of_stock", false,
                                 "uses", 1, "max_uses", 12, "xp", 5, "special_price_diff", -2, "price_multiplier", 0.05f, "demand", 3),
                         s("base_cost_a", new ItemStack("minecraft:emerald", 64), "result", new ItemStack("minecraft:bread", 6), "cost_b", Optional.empty(), "out_of_stock", true,
@@ -251,7 +251,7 @@ class GenericComplexPacketTest {
         // 클라이언트에 없는 레지스트리는 빈 태그 목록이라도 TagCollector 가 끊는다
         assertTrue(rejected(raw(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "x:nope", "tags", List.of())))).contains("registry"));
         hex(raw(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "worldgen/biome", "tags", List.of()), s("registry", "minecraft:enchantment", "tags", List.of()))));
-        assertTrue(rejected(g(Clientbound.MERCHANT_OFFERS, "container_id", 1, "offers", List.of(s("base_cost_a",
+        assertTrue(rejected(raw(Clientbound.MERCHANT_OFFERS, "container_id", 1, "offers", List.of(s("base_cost_a",
                 new ItemStack("minecraft:emerald", 1, Map.of(), Set.of("minecraft:max_stack_size")), "result", stone, "cost_b", Optional.empty(), "out_of_stock", false,
                 "uses", 0, "max_uses", 1, "xp", 0, "special_price_diff", 0, "price_multiplier", 0f, "demand", 0)),
                 "villager_level", 1, "villager_xp", 0, "show_progress", false, "can_restock", false)).contains("removed components"));

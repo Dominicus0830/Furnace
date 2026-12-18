@@ -8,7 +8,6 @@ import org.jetbrains.annotations.ApiStatus;
  * Called when resources such as datapacks are reloaded (e.g. /minecraft:reload)
  * <p>
  * Intended for use to re-register custom recipes, advancements that may be lost during a reload like this.
- * This can also be used after {@link org.bukkit.Bukkit#reloadData()}, which is a similar operation.
  */
 public class ServerResourcesReloadedEvent extends ServerEvent {
 
@@ -30,12 +29,12 @@ public class ServerResourcesReloadedEvent extends ServerEvent {
         return this.cause;
     }
 
-    @Override
-    public HandlerList getHandlers() {
+    public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
 
-    public static HandlerList getHandlerList() {
+    @Override
+    public HandlerList getHandlers() {
         return HANDLER_LIST;
     }
 

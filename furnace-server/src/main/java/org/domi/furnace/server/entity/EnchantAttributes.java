@@ -9,7 +9,7 @@ import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeModifier;
 import org.domi.furnace.server.item.ItemTools;
 
-final class EnchantAttributes {
+public final class EnchantAttributes {
     private EnchantAttributes() {}
 
     private interface Amount { double at(int level); }
@@ -55,6 +55,28 @@ final class EnchantAttributes {
             out.add(new AttributeModifier(id, e.amount.at(l), e.op));
         }
         return out;
+    }
+
+    /** 인챈트 정의의 slots(칸 그룹 이름) — 위 표의 인챈트마다 하나(data/minecraft/enchantment/*.json). */
+    private static final java.util.Map<String, String> GROUPS = java.util.Map.of(
+            "minecraft:efficiency", "mainhand", "minecraft:sweeping_edge", "mainhand", "minecraft:aqua_affinity", "head",
+            "minecraft:respiration", "head", "minecraft:depth_strider", "feet", "minecraft:fire_protection", "armor",
+            "minecraft:blast_protection", "armor", "minecraft:swift_sneak", "legs");
+
+    /**
+     * 바닐라 EnchantmentHelper.forEachModifier(stack, EquipmentSlotGroup, action): 아이템 enchantments 의 순서대로, 인챈트의 slots 가 그 칸 그룹이면
+     * 그 속성 효과의 수정자(id = 인챈트 id + "/" + 그룹 이름). 아이템 설명 줄의 속성 줄이 쓴다.
+     */
+    public static void forEachInGroup(ItemStack stack, String group, java.util.function.BiConsumer<Attribute, AttributeModifier> sink) {
+        for (var en : org.domi.furnace.server.item.EnchantTools.levels(stack, org.domi.furnace.server.item.EnchantTools.ENCHANTMENTS).entrySet()) {
+            if (en.getValue() <= 0 || !group.equals(GROUPS.get(en.getKey()))) continue;
+            for (Eff e : EFFECTS) {
+                if (!e.enchant.equals(en.getKey())) continue;
+                String id = "minecraft:enchantment." + e.enchant.substring("minecraft:".length()) + "/" + group;
+                sink.accept(e.attr, new AttributeModifier(id, e.amount.at(en.getValue()), e.op));
+                break;   // 칸마다 같은 효과를 여러 줄 적어 둔 표 — 인챈트 효과는 하나
+            }
+        }
     }
 
     /** 그 칸의 그 아이템이 다는 인챈트 수정자 전부(속성별) — 몹 장비 교체 때 달고 떼는 데 쓴다. */

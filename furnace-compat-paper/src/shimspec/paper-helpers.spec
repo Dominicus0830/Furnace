@@ -70,13 +70,35 @@ ref net.minecraft.world.item.trading.MerchantOffer
   xp
   ignoreDiscounts
   getSpecialPriceDiff
+  <init>(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V
+  getItemCostA
+  getItemCostB
+  getResult
+  getUses
+  getMaxUses
+  getXp
+  getPriceMultiplier
+  shouldRewardExp
+  getDemand
+  increaseUses
 ref net.minecraft.world.item.trading.ItemCost
   <init>(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V
   itemStack()Lnet/minecraft/world/item/ItemStack;
 ref net.minecraft.core.component.DataComponentPredicate
+  allOf
   builder
   EMPTY
   test(Lnet/minecraft/core/component/DataComponentMap;)Z
 ref net.minecraft.core.component.DataComponentPredicate$Builder
   expect
   build
+
+# StackedContentsExtraMap(손 복사)이 부르는 형식. 몸통은 전체 껍데기가 정한다
+ref net.minecraft.world.item.ItemStackLinkedSet
+  TYPE_AND_TAG
+
+# CraftBlockInventoryHolder 가 받는 블록 창 접근(몸통은 전체 껍데기가 정한다)
+ref net.minecraft.world.inventory.ContainerLevelAccess
+  isBlock
+  getWorld
+  getPosition

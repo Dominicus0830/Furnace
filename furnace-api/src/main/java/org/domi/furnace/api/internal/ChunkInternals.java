@@ -246,6 +246,30 @@ public interface ChunkInternals {
      */
     int blockEffectNow(World world, int kind, int x, int y, int z, int a, int b, int c, long other);
 
+    /** 관심 지점 조회의 종류({@link #poiQueryNow}): 반경 안 기록 목록. */
+    int POI_RANGE = 0, POI_SQUARE = 1, POI_CHUNK = 2, POI_TAKE = 3, POI_RELEASE = 4, POI_EXISTS = 5, POI_TYPE = 6, POI_FREE_TICKETS = 7, POI_SECTIONS_TO_VILLAGE = 8;
+
+    /** {@link #poiQueryNow} 의 한 칸 시험(종류 번호와 칸). */
+    @FunctionalInterface
+    interface PoiTest { boolean test(int type, int x, int y, int z); }
+
+    /**
+     * 그 칸의 주인 스레드에서 서버 관심 지점 저장소({@code PoiManager})의 조회 하나를 한다(NMS {@code PoiManager} 보기). 종류 번호는 {@link BlockStateInternals#poiTypes()} 인덱스,
+     * occupancy 는 0 HAS_SPACE · 1 IS_OCCUPIED · 2 ANY. typePred 가 null 이면 모든 종류.
+     * <ul>
+     *   <li>RANGE·SQUARE(x,y,z 중심, radius, occupancy, typePred): 기록 {@code int[][] {x,y,z,type,freeTickets}} — 서버 순서(청크·섹션 순)</li>
+     *   <li>CHUNK(x,z 는 청크 번호, occupancy, typePred): 같은 모양</li>
+     *   <li>TAKE(중심, radius, typePred, test): 빈자리 있는 첫 기록 중 test 를 만족하는 것의 티켓을 잡고 {@code int[]{x,y,z}}, 없으면 null</li>
+     *   <li>RELEASE(칸): 티켓을 놓았나(Boolean; 등록 안 된 칸이면 IllegalStateException)</li>
+     *   <li>EXISTS(칸, typePred): Boolean · TYPE(칸): 종류 번호(Integer, 없으면 -1) · FREE_TICKETS(칸): Integer</li>
+     *   <li>SECTIONS_TO_VILLAGE(x,y,z 는 구역 번호): Integer</li>
+     * </ul>
+     * 청크가 로드돼 있지 않으면 빈 결과(목록 빈 배열, TAKE·TYPE 은 null·-1, 나머지 false·0). 소유 스레드가 아니면 ThreadOwnershipException.
+     */
+    default Object poiQueryNow(World world, int op, int x, int y, int z, int radius, int occupancy, java.util.function.IntPredicate typePred, PoiTest test) {
+        throw new UnsupportedOperationException("poiQueryNow");
+    }
+
     /** Paper LevelChunk.setBlockState(pos, state, moved, doPlace): doPlace 가 거짓이면 놓기 반응(onPlace)을 건너뛴다. 그 밖은 {@link #setBlockStateNow}. */
     int setBlockStateNow(World world, int x, int y, int z, int stateId, boolean moved, boolean doPlace);
 
@@ -915,6 +939,19 @@ public interface ChunkInternals {
     }
 
     /**
+     * 바닐라 {@code ComponentUtils#updateForEntity(source, text, subject, 0)}(Paper {@code UnsafeValues#resolveWithContext}): 글 안의 선택자·점수·NBT 를
+     * 값으로 풀어 쓴다. context 는 명령 소스(보내는 쪽·자리·실행 엔티티 — null 이면 바닐라처럼 선택자·점수·NBT 는 빈 글), subject 는
+     * {@code {"score":{"name":"*"}}} 가 가리키는 엔티티(null 가능). selectorsAllowed 면 소스 권한과 관계없이 선택자를 쓸 수 있고(Paper bypassSelectorPermissions),
+     * 아니면 선택자는 권한 0 처럼 거부된다. 서버 스레드면 엔티티·칸의 region 을 빌려 바로, 다른 스레드면 주인 스레드의 결과를 기다린다.
+     * 선택자 권한·대상이 여럿인 점수 이름 같은 명령 오류는 {@link org.domi.furnace.api.command.CommandParseException}.
+     */
+    default org.domi.furnace.api.text.Text resolveText(org.domi.furnace.api.text.Text text, org.domi.furnace.api.command.CommandSourceView context,
+                                                      org.domi.furnace.api.entity.Entity subject, boolean selectorsAllowed)
+            throws org.domi.furnace.api.command.CommandParseException {
+        throw new UnsupportedOperationException("resolveText");
+    }
+
+    /**
      * 칸 (x, z) 의 주인 스레드(전역 빌림 포함). 바닐라 {@code ServerPlayerGameMode#destroyBlock(pos)}(NMS shim 3번 묶음): 그 플레이어가 손으로 부순 것과
      * 같은 길이다 — 블록 부수기 이벤트(취소하면 안 부수고 블록을 되돌려 보낸다)·드롭·경험치·도구 닳기·허기.
      * <ul>
@@ -985,6 +1022,19 @@ public interface ChunkInternals {
      */
     default MenuLook menuLookNow(org.domi.furnace.api.entity.Player player, int containerId) { throw new UnsupportedOperationException("menuLookNow"); }
 
+    /**
+     * Paper 창 닫기 조각(플러그인이 NMS 로 부른 닫기 — {@code CraftEventFactory.handleInventoryCloseEvent}·{@code ServerPlayer.closeContainer}·
+     * {@code doCloseContainer}·{@code closeUnloadedInventory}·{@code ServerGamePacketListenerImpl.handleContainerClose}). 지금 창(없으면 인벤토리 창)에 대해 차례로:
+     * {@code reason} 이 null 이 아니면 닫기 이벤트(Furnace 처리기와 Bukkit 다리 모두 — 서버가 스스로 닫을 때와 같은 이벤트), {@code close} 면 {@code packet} 일 때
+     * 클라이언트에 닫으라 알리고, {@code removed} 면 창의 removed(커서·격자 돌려주기)·동기 상태 넘기기 뒤, 인벤토리 창으로 돌아간다.
+     * {@code skipIfImmobile} 이면 죽었거나 자는 플레이어에게는 아무것도 하지 않는다(Paper handleContainerClose).
+     * 블록에 매이지 않은 창은 지금 스레드에서, 매인 창은 그 칸의 주인 region 에서 메뉴 잠금 안에서 돌고 끝날 때까지 기다린다 — 다른 region 의 틱 스레드면
+     * 기다리지 않고 그 region 에 넘긴다(교착 방지). 접속하지 않은 플레이어는 IllegalArgumentException.
+     */
+    default void closeMenuNow(org.domi.furnace.api.entity.Player player, String reason, boolean close, boolean packet, boolean removed, boolean skipIfImmobile) {
+        throw new UnsupportedOperationException("closeMenuNow");
+    }
+
     /** {@link #menuLookNow} 의 결과. */
     record MenuLook(int containerId, String type, int stateId, org.domi.furnace.api.item.ItemStack carried, int[] playerIndex, int[] containerGroup,
                     int[] containerIndex) {
@@ -1015,6 +1065,16 @@ public interface ChunkInternals {
     /** 바닐라 {@code ItemStack#isCorrectToolForDrops(state)}: 그 도구의 Tool 규칙이 이 블록 상태(상태 번호)를 맞는 도구로 치는가. 고정 표 — 아무 스레드. */
     default boolean correctToolForDrops(org.domi.furnace.api.item.ItemStack tool, int stateId) {
         throw new UnsupportedOperationException("correctToolForDrops");
+    }
+
+    /**
+     * 바닐라 {@code ItemStack#getTooltipLines(Item.TooltipContext.of(registries), player, flag)}(Paper {@code UnsafeValues#computeTooltipLines}):
+     * 아이템 설명 줄. advanced 는 고급 정보(F3+H), creative 는 창작 보관함 표시, player 는 보는 플레이어(null 가능 — 기본 공격력·속도를 더할지).
+     * Paper 처럼 틱 속도 20, 지도 데이터 없음으로 본다. 아무 스레드.
+     */
+    default java.util.List<org.domi.furnace.api.text.Text> tooltipLines(org.domi.furnace.api.item.ItemStack stack, boolean advanced, boolean creative,
+                                                                         org.domi.furnace.api.entity.Player player) {
+        throw new UnsupportedOperationException("tooltipLines");
     }
 
     /** 바닐라 {@code BlockState#requiresCorrectToolForDrops()}. 모르는 번호면 false. 고정 표 — 아무 스레드. */
@@ -1267,6 +1327,15 @@ public interface ChunkInternals {
 
         /** 습격자가 속한 습격({@code Raider.raid} — 읽기 전용): 돌려줌 {@code org.domi.furnace.api.world.RaidInfo}, 습격 밖이면 null. 습격자가 아니면 IllegalArgumentException. */
         record OnRaid() implements EntityEdit {}
+
+        /**
+         * 상인의 거래 목록({@code AbstractVillager.offers} 의 NMS 보기가 쓴다). op: {@code read}(거래 {@code List<MerchantRecipe>} 사본, 목록이 없으면 바닐라처럼 만든다),
+         * {@code write}(recipes 로 통째로 바꾼다 — 다시 채우지 않는다), {@code reset}(버리고 처음 열 때처럼 다시 만든다),
+         * {@code hook}(pull 을 서버 거래 목록을 읽기 전에 부르도록 건다; pull 이 null 이면 뗀다). 상인(주민·떠돌이 상인)이 아니면 IllegalArgumentException.
+         */
+        record OnOffers(String op, java.util.List<org.domi.furnace.api.entity.MerchantRecipe> recipes, Runnable pull) implements EntityEdit {
+            public OnOffers { java.util.Objects.requireNonNull(op, "op"); }
+        }
 
         /**
          * 몹 제어 조작({@link ControlEdit} — 바닐라 {@code MoveControl}·{@code LookControl}·{@code JumpControl}·{@code BodyRotationControl} 의 같은 이름 메서드,
@@ -1658,6 +1727,14 @@ public interface ChunkInternals {
         SUPPORTING_BLOCK(int[].class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
         FLUID_HEIGHT(double[].class),
+        /** {@code Player.experienceLevel}: 경험치 레벨(플레이어만; 필드만 바꾼다 — 진행도·총량·패킷은 건드리지 않는다, 바닐라 필드 대입과 같다). */
+        EXPERIENCE_LEVEL(Integer.class),
+        /** {@code Player.totalExperience}: 총 경험치(플레이어만; 필드만 바꾼다 — 다음 틱 값이 달라졌으면 클라이언트에 알린다). */
+        EXPERIENCE_TOTAL(Integer.class),
+        /** {@code Player.experienceProgress}: 다음 레벨까지의 진행도 0..1(플레이어만; 필드만 바꾼다). */
+        EXPERIENCE_PROGRESS(Float.class),
+        /** {@code Entity.fluidOnEyes}: {@code boolean[] {물, 용암}} 눈이 어느 유체 안인가(읽기 전용 — 서버 유체 계산이 정한다). */
+        FLUID_ON_EYES(boolean[].class),
         /** {@code BlockAttachedEntity.pos}: {@code int[] {x, y, z}} 걸이 엔티티가 걸린 블록 칸(읽기 전용 — 걸이 엔티티만). */
         ATTACHED_POS(int[].class),
         /** {@code LivingEntity.swingingArm}: 휘두른 손(0 주 손, 1 보조 손; 읽기 전용 — 휘두르기는 swing 이 정한다). */
@@ -2244,6 +2321,14 @@ public interface ChunkInternals {
 
     /** 데이터 팩에 이 키의 전리품 표가 있는가(호환 계층 Server#getLootTable 이 없는 키는 null 로 돌려주려고 묻는다). */
     default boolean lootTableExists(String tableId) { throw new UnsupportedOperationException("lootTableExists"); }
+
+    /**
+     * Paper UnsafeValues#modifyItemStack: arguments 를 명령 아이템 문법("아이템[컴포넌트=값,!컴포넌트]")으로 읽어 그 컴포넌트만 stack 에 덧붙인
+     * 새 스택(바닐라 ItemStack.applyComponents — 아이템 종류는 바꾸지 않는다). 읽을 수 없으면 IllegalArgumentException(명령 오류 문구). 아무 스레드.
+     */
+    default org.domi.furnace.api.item.ItemStack applyItemArguments(org.domi.furnace.api.item.ItemStack stack, String arguments) {
+        throw new UnsupportedOperationException("applyItemArguments");
+    }
 
     /**
      * Paper PotionBrewing#addPotionMix: 플러그인 양조 레시피를 더한다(나중에 더한 것이 먼저 맞춰진다). 같은 키가 이미 있으면 IllegalArgumentException.

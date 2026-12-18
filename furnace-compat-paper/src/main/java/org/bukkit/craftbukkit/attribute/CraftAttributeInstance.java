@@ -22,11 +22,22 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
     private final org.domi.furnace.api.entity.LivingEntity handle;
     private final Attribute attribute;
     private final org.domi.furnace.api.entity.attribute.Attribute api;
+    /** 엔티티 없는 보기(Paper 의 AttributeSupplier 안 AttributeInstance — 기본값만, 수정자 없음)의 기본값. handle 이 null 일 때만 쓴다. */
+    private final double detachedBase;
 
     private CraftAttributeInstance(org.domi.furnace.api.entity.LivingEntity handle, Attribute attribute) {
         this.handle = handle;
         this.attribute = attribute;
         this.api = BukkitAttributes.api(attribute);
+        this.detachedBase = 0;
+    }
+
+    /** 엔티티 없는 속성 보기(기본값 base, 수정자 없음) — Paper UnmodifiableAttributeInstance 가 AttributeSupplier 의 인스턴스를 감싸는 자리. */
+    protected CraftAttributeInstance(Attribute attribute, double base) {
+        this.handle = null;
+        this.attribute = attribute;
+        this.api = BukkitAttributes.api(attribute);
+        this.detachedBase = base;
     }
 
     /** 엔티티 손잡이 위의 속성 보기(Paper 생성자는 NMS AttributeInstance 를 받아 서명이 달라 정적 함수로 만든다). */
@@ -38,12 +49,14 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
 
     /** 읽기: 몹은 소유 스레드 지금 값, 플레이어는 핸들 시점 값. 속성이 없어졌으면 absent. */
     private <T> T read(Function<org.domi.furnace.api.entity.attribute.AttributeInstance, T> live, Function<AttributeHandle, T> snapshot, T absent, String what) {
+        if (handle == null) throw new IllegalStateException("detached attribute instance");
         if (player()) return handle.attribute(api).map(snapshot).orElse(absent);
         return EntityStates.read(handle, LivingEntityState.class, s -> s.attribute(api).map(live).orElse(absent), absent, what);
     }
 
     /** 쓰기: 소유 스레드면 바로(예외도 그대로), 아니면 소유 스레드로 미룬다. */
     private void write(Consumer<org.domi.furnace.api.entity.attribute.AttributeInstance> op, String what) {
+        if (handle == null) return;   // 엔티티 없는 보기: 수정자가 없어 지울 것도 없다(Paper 도 공급자 인스턴스에서 지우면 아무 일 없음)
         if (player()) {
             handle.attribute(api).ifPresent(h -> rethrowIfDone(h.edit(i -> {
                 op.accept(i);
@@ -69,6 +82,7 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
 
     @Override
     public double getBaseValue() {
+        if (handle == null) return detachedBase;
         return read(org.domi.furnace.api.entity.attribute.AttributeInstance::baseValue, AttributeHandle::baseValue, api.defaultValue(), "AttributeInstance#getBaseValue");
     }
 
@@ -77,6 +91,7 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
 
     @Override
     public Collection<AttributeModifier> getModifiers() {
+        if (handle == null) return new java.util.ArrayList<>();
         return read(i -> BukkitAttributes.bukkit(i.modifiers()), h -> BukkitAttributes.bukkit(h.modifiers()), new java.util.ArrayList<>(), "AttributeInstance#getModifiers");
     }
 
@@ -84,6 +99,7 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
     public AttributeModifier getModifier(net.kyori.adventure.key.Key key) {
         if (key == null) throw new IllegalArgumentException("Key cannot be null");
         String id = key.asString();
+        if (handle == null) return null;
         return read(i -> i.modifier(id).map(BukkitAttributes::bukkit).orElse(null), h -> h.modifier(id).map(BukkitAttributes::bukkit).orElse(null), null,
                 "AttributeInstance#getModifier");
     }
@@ -132,6 +148,7 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
 
     @Override
     public double getValue() {
+        if (handle == null) return detachedBase;   // 수정자 없음: 기본값(바닐라 기본값은 모두 속성 범위 안이라 sanitizeValue 가 그대로 둔다)
         return read(org.domi.furnace.api.entity.attribute.AttributeInstance::value, AttributeHandle::value, api.defaultValue(), "AttributeInstance#getValue");
     }
 

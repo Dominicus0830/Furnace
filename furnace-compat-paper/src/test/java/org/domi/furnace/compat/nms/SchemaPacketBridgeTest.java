@@ -505,17 +505,17 @@ class SchemaPacketBridgeTest {
             assertEquals(List.of("minecraft:generic.scale", 2.0), List.of(snap.get("attribute"), snap.get("base")));
             var mod = ((List<org.domi.furnace.api.packet.PacketStruct>) snap.get("modifiers")).get(0);
             assertEquals(List.of("plug:grow", 0.5, "ADD_MULTIPLIED_BASE"), List.of(mod.get("id"), mod.get("amount"), mod.get("operation")));
-            var map = tp.awaitPacket(PacketTypes.Clientbound.MAP_ITEM_DATA, g -> Integer.valueOf(77).equals(g.get("map_id")));
-            assertEquals(List.of((byte) 2, true), List.of(map.get("scale"), map.get("locked")));
-            var decos = (List<org.domi.furnace.api.packet.PacketStruct>) ((java.util.Optional<?>) map.get("decorations")).orElseThrow();
-            assertEquals(List.of("minecraft:red_x", "minecraft:trial_chambers"), decos.stream().map(x -> x.get("type")).toList());
-            assertEquals(List.of((byte) 10, (byte) -10, (byte) 4), List.of(decos.get(0).get("x"), decos.get(0).get("y"), decos.get(0).get("rot")));
-            assertEquals("X", ((org.domi.furnace.api.text.Text) ((java.util.Optional<?>) decos.get(0).get("name")).orElseThrow()).plainText());
-            var patch = (org.domi.furnace.api.packet.PacketStruct) ((java.util.Optional<?>) map.get("color_patch")).orElseThrow();
-            assertEquals(List.of(3, 2, 5, 6), List.of(patch.get("width"), patch.get("height"), patch.get("start_x"), patch.get("start_y")));
-            assertTrue(java.util.Arrays.equals(new byte[] {1, 2, 3, 4, 5, 6}, (byte[]) patch.get("map_colors")));
-            var bare = tp.awaitPacket(PacketTypes.Clientbound.MAP_ITEM_DATA, g -> Integer.valueOf(78).equals(g.get("map_id")));
-            assertEquals(List.of(java.util.Optional.empty(), java.util.Optional.empty()), List.of(bare.get("decorations"), bare.get("color_patch")));
+            var map = tp.awaitPacket(PacketTypes.Clientbound.MAP_ITEM_DATA, g -> g.mapId() == 77);
+            assertEquals(List.of((byte) 2, true), List.of(map.scale(), map.locked()));
+            var decos = map.decorations().orElseThrow();
+            assertEquals(List.of("minecraft:red_x", "minecraft:trial_chambers"), decos.stream().map(x -> x.type()).toList());
+            assertEquals(List.of((byte) 10, (byte) -10, (byte) 4), List.of(decos.get(0).x(), decos.get(0).y(), decos.get(0).rot()));
+            assertEquals("X", decos.get(0).name().orElseThrow().plainText());
+            var patch = map.colorPatch().orElseThrow();
+            assertEquals(List.of(3, 2, 5, 6), List.of(patch.width(), patch.height(), patch.startX(), patch.startY()));
+            assertTrue(java.util.Arrays.equals(new byte[] {1, 2, 3, 4, 5, 6}, patch.mapColors()));
+            var bare = tp.awaitPacket(PacketTypes.Clientbound.MAP_ITEM_DATA, g -> g.mapId() == 78);
+            assertEquals(List.of(java.util.Optional.empty(), java.util.Optional.empty()), List.of(bare.decorations(), bare.colorPatch()));
             assertEquals(failuresBefore, tp.decodeFailures(), () -> "보낸 것은 모두 바닐라 와이어로 읽혔다 — 최근 실패 " + tp.recentDecodeFailures());
 
             // 바닐라도 쓰다 실패하는 값은 아무것도 보내지 않고 IllegalArgumentException

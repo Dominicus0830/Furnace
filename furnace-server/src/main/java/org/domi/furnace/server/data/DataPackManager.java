@@ -341,6 +341,9 @@ public final class DataPackManager implements AutoCloseable {
     /** 발전 과제(바닐라 ServerAdvancementManager). */
     public org.domi.furnace.server.advancement.AdvancementManager advancements() { return advancements; }
 
+    /** 플러그인이 과제를 더한 새 매니저로 바꾼다(Paper UnsafeValues#loadAdvancement). 다음 /reload 는 데이터 팩에서 다시 읽는다. */
+    public void replaceAdvancements(org.domi.furnace.server.advancement.AdvancementManager m) { advancements = m; }
+
     /** 전리품 표·조건·아이템 수정자. */
     public org.domi.furnace.server.loot.LootData loot() { return loot; }
 
