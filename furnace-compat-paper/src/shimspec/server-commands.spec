@@ -26,6 +26,7 @@ class net.minecraft.server.ServerInfo
 class net.minecraft.server.ServerTickRateManager
 class net.minecraft.world.TickRateManager
 class net.minecraft.server.TickTask
+class net.minecraft.server.PlayerAdvancements
 class net.minecraft.server.dedicated.DedicatedPlayerList
 class net.minecraft.server.dedicated.DedicatedServer
   settings:Lnet/minecraft/server/dedicated/DedicatedServerSettings; => org.domi.furnace.compat.nms.NmsDedicatedSettings.settings pure
@@ -51,6 +52,8 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   textFilter:Lnet/minecraft/server/network/TextFilter; => org.domi.furnace.compat.nms.NmsServerFields.playerTextFilter pure
   chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.playerChatSession read=any
   language:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
+  # 발전 과제(2026-12-18): 플레이어마다 하나인 보기 — 달성·취소·보내기는 서버 진행으로, 트리거는 연결 줄(8-server-commands-stats.links)이 서버로
+  advancements:Lnet/minecraft/server/PlayerAdvancements; => org.domi.furnace.compat.nms.NmsAdvancements.playerAdvancements read=any
 class net.minecraft.server.level.ServerPlayerGameMode
   level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.gameModeLevel read=any
 class net.minecraft.server.level.TicketType

@@ -2454,4 +2454,43 @@ public interface ChunkInternals {
     record EntityLook(byte sharedFlags, int pose, double knownX, double knownY, double knownZ, boolean flying, boolean spectator,
                       int permissionLevel, java.util.UUID vehicle, java.util.List<java.util.UUID> passengers,
                       float bbWidth, float bbHeight, float eyeHeight, byte livingFlags) {}
+    // ------------------------------------------------------------------ 발전 과제 트리거(NMS CriteriaTriggers, 2026-12-18)
+
+    /**
+     * {@link #advancementTrigger} 의 사건 값(바닐라 {@code *Trigger.trigger(player, …)} 인자를 API 값으로). 트리거마다 쓰는 칸만 채우고 나머지는 null·0.
+     * <ul>
+     * <li>{@code entity}·{@code entity2}·{@code entity3}: 상대 엔티티 차례대로(죽은 것·길들인 것 / 부모·짝·새끼 / 좀비·주민 / 낚시 문맥 엔티티 / 번개 …)</li>
+     * <li>{@code entities}: 엔티티 목록(번개 맞은 것·쇠뇌로 죽인 것·번개 근처), {@code item}: 아이템, {@code items}: 아이템 목록(낚은 것·재료)</li>
+     * <li>{@code blockState}: 블록 상태 번호, {@code blockPos}: 칸 {x, y, z}, {@code position}: 위치 {x, y, z}(시작 위치 등)</li>
+     * <li>{@code value}: 정수(새 피해 값·레벨·신호 세기·벌 수·지속 틱), {@code distanceSqr}: used_ender_eye 의 수평 거리 제곱</li>
+     * <li>{@code dealt}·{@code taken}·{@code blocked}: 피해 트리거 값, {@code damageType}·{@code damageEntity}·{@code damageDirect}: 피해 원인(종류 id·원인·직접 가해자)</li>
+     * <li>{@code id}·{@code id2}: 이름(물약·차원 출발/도착·레시피·전리품 표)</li>
+     * </ul>
+     */
+    record AdvancementTriggerArgs(org.domi.furnace.api.entity.Entity entity, org.domi.furnace.api.entity.Entity entity2, org.domi.furnace.api.entity.Entity entity3,
+                                  java.util.List<org.domi.furnace.api.entity.Entity> entities,
+                                  org.domi.furnace.api.item.ItemStack item, java.util.List<org.domi.furnace.api.item.ItemStack> items,
+                                  Integer blockState, int[] blockPos, double[] position, int value, double distanceSqr,
+                                  float dealt, float taken, boolean blocked,
+                                  String damageType, org.domi.furnace.api.entity.Entity damageEntity, org.domi.furnace.api.entity.Entity damageDirect,
+                                  String id, String id2) {}
+
+    /**
+     * <b>호환 어댑터 전용</b>: 바닐라 {@code CriteriaTriggers.<트리거>.trigger(player, …)} — 그 플레이어의 서버 발전 과제에서 이 트리거를 기다리는 기준을
+     * 서버 게임 진행과 같은 코드로 판정해 달성한다. {@code trigger} 는 등록 이름(예: {@code minecraft:item_durability_changed}).
+     * 엔티티·아이템·블록 값은 지금 스레드에서 떠 두고(엔티티는 이 스레드가 주인이어야 한다 — 아니면 ThreadOwnershipException), 판정은 플레이어 주인
+     * 스레드에서 한다(지금 스레드가 주인이면 바로, 아니면 그 플레이어의 다음 틱). 발전 과제가 없는 플레이어(월드 밖 등)는 아무것도 안 한다. 불안정.
+     */
+    default void advancementTrigger(org.domi.furnace.api.entity.Player player, String trigger, AdvancementTriggerArgs args) {
+        throw new UnsupportedOperationException("advancementTrigger");
+    }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code PlayerAdvancements#flushDirty} — 바뀐 진행·보이는 집합을 플레이어 주인 스레드에서 바로 보낸다. 불안정. */
+    default void advancementsFlush(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("advancementsFlush"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code PlayerAdvancements#setSelectedTab} — 보이는 뿌리 과제면 그 탭(아니면 없음), 바뀌면 알린다. {@code id} 는 null 가능. 불안정. */
+    default void advancementsSelectTab(org.domi.furnace.api.entity.Player player, String id) { throw new UnsupportedOperationException("advancementsSelectTab"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code PlayerAdvancements#save} — 그 플레이어의 진행을 지금 파일에 쓴다. 불안정. */
+    default void advancementsSave(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("advancementsSave"); }
 }

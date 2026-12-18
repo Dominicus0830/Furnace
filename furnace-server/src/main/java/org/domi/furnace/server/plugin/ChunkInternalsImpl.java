@@ -13,6 +13,20 @@ import org.domi.furnace.server.world.HeightmapType;
 import org.domi.furnace.server.world.Region;
 import org.domi.furnace.server.world.RegionLevel;
 import org.domi.furnace.server.block.Pos;
+import java.util.ArrayList;
+import java.util.function.Consumer;
+import org.domi.furnace.api.internal.ChunkInternals.AdvancementTriggerArgs;
+import org.domi.furnace.server.ServerCore;
+import org.domi.furnace.server.advancement.Criterion;
+import org.domi.furnace.server.advancement.PlayerAdvancements;
+import org.domi.furnace.server.data.ResourceId;
+import org.domi.furnace.server.entity.KillCredit;
+import org.domi.furnace.server.entity.Player;
+import org.domi.furnace.server.entity.Rider;
+import org.domi.furnace.server.loot.LootBlockState;
+import org.domi.furnace.server.loot.LootDamageSource;
+import org.domi.furnace.server.loot.LootEntity;
+import org.domi.furnace.server.loot.LootStack;
 
 final class ChunkInternalsImpl implements ChunkInternals {
 
@@ -3206,6 +3220,32 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void advancementTrigger(org.domi.furnace.api.entity.Player player, String trigger, AdvancementTriggerArgs args) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
+        AdvancementTriggerBridge.trigger(ph.handle(), trigger, args);
+    }
+
+    @Override
+    public void advancementsFlush(org.domi.furnace.api.entity.Player player) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
+        ph.handle().triggerAdvancement(org.domi.furnace.server.advancement.PlayerAdvancements::flushDirty);
+    }
+
+    @Override
+    public void advancementsSelectTab(org.domi.furnace.api.entity.Player player, String id) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
+        var tab = id == null ? null : org.domi.furnace.server.data.ResourceId.parse(id);
+        ph.handle().triggerAdvancement(a -> a.setSelectedTab(tab));
+    }
+
+    @Override
+    public void advancementsSave(org.domi.furnace.api.entity.Player player) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
+        var a = ph.handle().advancements();
+        if (a != null) a.save();
+    }
+
+    @Override
     public byte[] mapColors(int mapId) {
         var d = org.domi.furnace.server.map.MapStore.get(mapId);
         return d == null ? null : d.colors();
@@ -4216,6 +4256,199 @@ final class ChunkInternalsImpl implements ChunkInternals {
             if (e instanceof org.domi.furnace.server.entity.Targetable tg) return new org.domi.furnace.server.entity.ai.brain.EntityTracker(tg, t.eyes());
             if (e instanceof org.domi.furnace.server.entity.Entity en) return new org.domi.furnace.server.entity.ai.brain.ItemEntityTracker(en, t.eyes());
             throw new IllegalArgumentException("the entity " + t.entity() + " is not in this mob's level");
+        }
+    }
+
+    static final class AdvancementTriggerBridge {   // 어댑터 경계: 다리 서버 쪽은 ChunkInternalsImpl 안에 둔다(허용 목록을 늘리지 않음)
+
+        private AdvancementTriggerBridge() {}
+
+        /** 트리거 이름 → 서버 PlayerAdvancements 부르기. 모르는 이름(플러그인이 등록한 트리거)은 서버에 기준이 없으므로 아무것도 안 한다. */
+        static void trigger(Player p, String trigger, AdvancementTriggerArgs a) {
+            if (p.advancements() == null) return;
+            String t = trigger.indexOf(':') < 0 ? "minecraft:" + trigger : trigger;
+            Consumer<PlayerAdvancements> f = switch (t) {
+                case "minecraft:location", "minecraft:slept_in_bed", "minecraft:tick", "minecraft:hero_of_the_village", "minecraft:voluntary_exile",
+                     "minecraft:avoid_vibration", "minecraft:started_riding" -> adv -> adv.triggerPlayerOnly(t);
+                case "minecraft:player_killed_entity", "minecraft:entity_killed_player", "minecraft:kill_mob_near_sculk_catalyst" -> {
+                    LootEntity e = entity(a.entity());
+                    LootDamageSource d = damage(a);
+                    yield adv -> adv.triggerKill(t, e, d);
+                }
+                case "minecraft:enter_block", "minecraft:slide_down_block" -> {
+                    LootBlockState s = state(a.blockState());
+                    yield adv -> adv.triggerBlockState(t, s);
+                }
+                case "minecraft:inventory_changed" -> {
+                    List<LootStack> all = stacks(a.items());
+                    LootStack changed = stack(a.item());
+                    yield adv -> adv.trigger(t, new Criterion.InventoryEvent(all.toArray(LootStack[]::new), changed));
+                }
+                case "minecraft:recipe_unlocked" -> {
+                    ResourceId id = ResourceId.parse(a.id());
+                    yield adv -> adv.trigger(t, id);
+                }
+                case "minecraft:recipe_crafted", "minecraft:crafter_recipe_crafted" -> {
+                    var ev = new Criterion.RecipeCraftedEvent(ResourceId.parse(a.id()), stacks(a.items()));
+                    yield adv -> adv.trigger(t, ev);
+                }
+                case "minecraft:player_hurt_entity" -> {
+                    LootEntity e = entity(a.entity());
+                    LootDamageSource d = damage(a);
+                    yield adv -> adv.triggerHurtEntity(e, d, a.dealt(), a.taken(), a.blocked());
+                }
+                case "minecraft:entity_hurt_player" -> {
+                    LootDamageSource d = damage(a);
+                    yield adv -> adv.triggerEntityHurtPlayer(d, a.dealt(), a.taken(), a.blocked());
+                }
+                case "minecraft:enchanted_item" -> {
+                    LootStack s = stack(a.item());
+                    yield adv -> adv.triggerEnchanted(s, a.value());
+                }
+                case "minecraft:item_durability_changed" -> {
+                    LootStack s = stack(a.item());
+                    yield adv -> adv.triggerDurability(s, a.value());
+                }
+                case "minecraft:filled_bucket", "minecraft:consume_item", "minecraft:using_item", "minecraft:used_totem", "minecraft:shot_crossbow" -> {
+                    LootStack s = stack(a.item());
+                    yield adv -> adv.triggerItem(t, s);
+                }
+                case "minecraft:brewed_potion" -> adv -> adv.triggerBrewed(a.id());
+                case "minecraft:construct_beacon" -> adv -> adv.triggerConstructBeacon(a.value());
+                case "minecraft:used_ender_eye" -> {
+                    Double sq = a.distanceSqr();
+                    yield adv -> adv.trigger(t, sq);
+                }
+                case "minecraft:summoned_entity" -> {
+                    LootEntity e = entity(a.entity());
+                    yield adv -> adv.triggerSummoned(e);
+                }
+                case "minecraft:tame_animal" -> {
+                    LootEntity e = entity(a.entity());
+                    yield adv -> adv.triggerTame(e);
+                }
+                case "minecraft:bred_animals" -> {
+                    LootEntity parent = entity(a.entity()), partner = entity(a.entity2()), child = entity(a.entity3());
+                    yield adv -> adv.triggerBred(parent, partner, child);
+                }
+                case "minecraft:cured_zombie_villager" -> {
+                    LootEntity zombie = entity(a.entity()), villager = entity(a.entity2());
+                    yield adv -> adv.triggerCured(zombie, villager);
+                }
+                case "minecraft:villager_trade" -> {
+                    LootEntity v = entity(a.entity());
+                    LootStack s = stack(a.item());
+                    yield adv -> adv.triggerTrade(v, s);
+                }
+                case "minecraft:changed_dimension" -> {
+                    String[] dims = {a.id(), a.id2()};
+                    yield adv -> adv.trigger(t, dims);
+                }
+                case "minecraft:placed_block", "minecraft:item_used_on_block", "minecraft:allay_drop_item_on_block", "minecraft:any_block_use",
+                     "minecraft:default_block_use" -> {
+                    int[] at = a.blockPos();
+                    LootBlockState s = state(a.blockState());
+                    LootStack tool = a.item() == null ? null : stack(a.item());
+                    yield adv -> adv.triggerLocation(t, at[0], at[1], at[2], s, tool);
+                }
+                case "minecraft:effects_changed" -> {
+                    LootEntity src = entity(a.entity());
+                    yield adv -> adv.triggerEffectsChanged(src);
+                }
+                case "minecraft:levitation", "minecraft:nether_travel", "minecraft:fall_from_height", "minecraft:ride_entity_in_lava",
+                     "minecraft:fall_after_explosion" -> {
+                    // 바닐라는 부르는 순간의 플레이어 위치(player.position())를 끝점으로 본다
+                    double[] start = a.position().clone(), now = {p.x(), p.y(), p.z()};
+                    LootEntity cause = entity(a.entity());
+                    yield adv -> adv.triggerMoved(t, start, now, a.value(), cause);
+                }
+                case "minecraft:fishing_rod_hooked" -> {
+                    LootStack rod = stack(a.item());
+                    // entity 는 낚시찌 — 바닐라처럼 걸린 엔티티가 있으면 그것, 없으면 낚시찌 자신이 문맥 엔티티
+                    Rider hook = rider(a.entity());
+                    Rider hooked = hook instanceof org.domi.furnace.server.entity.FishingHook fh && fh.hookedIn() instanceof Rider in ? in : hook;
+                    LootEntity e = hooked == null ? null : KillCredit.lootOf(hooked);
+                    // 바닐라 FishingRodHookedTrigger 의 item 조건: 걸린 것이 아이템 엔티티면 그 아이템도 본다
+                    LootStack hookedItem = hooked instanceof org.domi.furnace.server.entity.ItemEntity ie ? ServerCore.lootStackOf(ie.getItem()) : null;
+                    List<LootStack> loot = stacks(a.items());
+                    yield adv -> adv.triggerFishing(rod, e, hookedItem, loot);
+                }
+                case "minecraft:channeled_lightning", "minecraft:killed_by_crossbow" -> {
+                    List<LootEntity> victims = entities(a.entities());
+                    yield adv -> adv.triggerVictims(t, victims);
+                }
+                case "minecraft:bee_nest_destroyed" -> {
+                    LootBlockState s = state(a.blockState());
+                    LootStack tool = stack(a.item());
+                    yield adv -> adv.triggerBeeNest(s, tool, a.value());
+                }
+                case "minecraft:target_hit" -> {
+                    LootEntity projectile = entity(a.entity());
+                    yield adv -> adv.triggerTargetHit(projectile, a.value());
+                }
+                case "minecraft:player_generates_container_loot" -> adv -> adv.triggerContainerLoot(a.id());
+                case "minecraft:thrown_item_picked_up_by_entity", "minecraft:thrown_item_picked_up_by_player", "minecraft:player_interacted_with_entity" -> {
+                    LootStack s = stack(a.item());
+                    LootEntity e = entity(a.entity());
+                    yield adv -> adv.triggerItemEntity(t, s, e);
+                }
+                case "minecraft:lightning_strike" -> {
+                    LootEntity bolt = entity(a.entity());
+                    List<LootEntity> bystanders = entities(a.entities());
+                    yield adv -> adv.triggerLightning(bolt, bystanders);
+                }
+                default -> null;
+            };
+            if (f != null) p.triggerAdvancement(f);
+        }
+
+        /**
+         * API 엔티티 → 서버 엔티티. 플레이어는 어느 스레드든(값 뜨기는 Paper 처럼 경쟁 읽기 — 서버 KillCredit 과 같다),
+         * 다른 엔티티는 이 스레드가 주인이어야 한다(아니면 ThreadOwnershipException).
+         */
+        private static Rider rider(org.domi.furnace.api.entity.Entity e) {
+            if (e == null) return null;
+            if (e instanceof PlayerHandle ph) return ph.handle();
+            return (Rider) org.domi.furnace.api.Furnace.server().internals().entityNow(e, Object.class);
+        }
+
+        private static LootEntity entity(org.domi.furnace.api.entity.Entity e) {
+            Rider r = rider(e);
+            return r == null ? null : KillCredit.lootOf(r);
+        }
+
+        private static List<LootEntity> entities(List<org.domi.furnace.api.entity.Entity> es) {
+            List<LootEntity> out = new ArrayList<>();
+            if (es != null) for (var e : es) out.add(entity(e));
+            return out;
+        }
+
+        private static LootStack stack(org.domi.furnace.api.item.ItemStack s) {
+            if (s == null || s.isEmpty()) return LootStack.empty();
+            return ServerCore.toLootStack(ApiConvert.item(s));
+        }
+
+        private static List<LootStack> stacks(List<org.domi.furnace.api.item.ItemStack> ss) {
+            List<LootStack> out = new ArrayList<>();
+            if (ss != null) for (var s : ss) out.add(stack(s));
+            return out;
+        }
+
+        private static LootBlockState state(Integer id) { return id == null ? null : ServerCore.lootBlockState(id); }
+
+        /** 피해 원인(종류·원인·직접 가해자). 원인과 직접 가해자가 같은 엔티티면 같은 값(바닐라 is_direct 판정이 같은 객체 비교). 종류가 없으면 null. */
+        private static LootDamageSource damage(AdvancementTriggerArgs a) {
+            if (a.damageType() == null) return null;
+            String key = a.damageType().indexOf(':') < 0 ? "minecraft:" + a.damageType() : a.damageType();
+            LootEntity causing = entity(a.damageEntity());
+            boolean same = a.damageEntity() != null && a.damageDirect() != null && a.damageEntity().uniqueId().equals(a.damageDirect().uniqueId());
+            LootEntity direct = same ? causing : entity(a.damageDirect());
+            return new LootDamageSource() {
+                public String type() { return key; }
+                public boolean is(String tag) { return org.domi.furnace.server.entity.damage.DamageType.keyHasTag(key, tag); }
+                public LootEntity entity() { return causing; }
+                public LootEntity directEntity() { return direct; }
+            };
         }
     }
 }
