@@ -20,6 +20,7 @@ class net.minecraft.server.MinecraftServer
   ticksUntilAutosave:I => org.domi.furnace.compat.nms.NmsServerFields.ticksUntilAutosave pure
   isSaving:Z => org.domi.furnace.compat.nms.NmsServerFields.isSaving pure
   onlineMode:Z => org.domi.furnace.compat.nms.NmsServerFields.onlineMode pure
+  packRepository:Lnet/minecraft/server/packs/repository/PackRepository; => org.domi.furnace.compat.nms.NmsPackRepository.packRepository pure
   port:I => org.domi.furnace.compat.nms.NmsServerFields.port pure
   singleplayerProfile:Lcom/mojang/authlib/GameProfile; => org.domi.furnace.compat.nms.NmsServerFields.singleplayerProfile pure
 class net.minecraft.server.ServerInfo

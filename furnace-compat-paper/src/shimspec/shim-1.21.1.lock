@@ -304,6 +304,7 @@ F	net/minecraft/server/MinecraftServer	isSaving	Z	66	-
 F	net/minecraft/server/MinecraftServer	localIp	Ljava/lang/String;	2	-
 F	net/minecraft/server/MinecraftServer	motd	Lnet/kyori/adventure/text/Component;	2	-
 F	net/minecraft/server/MinecraftServer	onlineMode	Z	2	-
+F	net/minecraft/server/MinecraftServer	packRepository	Lnet/minecraft/server/packs/repository/PackRepository;	18	-
 F	net/minecraft/server/MinecraftServer	playerIdleTimeout	I	2	-
 F	net/minecraft/server/MinecraftServer	port	I	2	-
 F	net/minecraft/server/MinecraftServer	preventProxyConnections	Z	2	-
@@ -436,6 +437,21 @@ E	net/minecraft/server/packs/repository/PackCompatibility	3
 F	net/minecraft/server/packs/repository/PackCompatibility	COMPATIBLE	Lnet/minecraft/server/packs/repository/PackCompatibility;	16409	-
 F	net/minecraft/server/packs/repository/PackCompatibility	TOO_NEW	Lnet/minecraft/server/packs/repository/PackCompatibility;	16409	-
 F	net/minecraft/server/packs/repository/PackCompatibility	TOO_OLD	Lnet/minecraft/server/packs/repository/PackCompatibility;	16409	-
+C	net/minecraft/server/packs/repository/PackRepository	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/repository/PackRepository
+M	net/minecraft/server/packs/repository/PackRepository	<init>	([Lnet/minecraft/server/packs/repository/RepositorySource;)V	129	-
+M	net/minecraft/server/packs/repository/PackRepository	addPack	(Ljava/lang/String;)Z	1	-
+M	net/minecraft/server/packs/repository/PackRepository	getAvailableIds	()Ljava/util/Collection;	1	()Ljava/util/Collection<Ljava/lang/String;>;
+M	net/minecraft/server/packs/repository/PackRepository	getAvailablePacks	()Ljava/util/Collection;	1	()Ljava/util/Collection<Lnet/minecraft/server/packs/repository/Pack;>;
+M	net/minecraft/server/packs/repository/PackRepository	getPack	(Ljava/lang/String;)Lnet/minecraft/server/packs/repository/Pack;	1	-
+M	net/minecraft/server/packs/repository/PackRepository	getRequestedFeatureFlags	()Lnet/minecraft/world/flag/FeatureFlagSet;	1	-
+M	net/minecraft/server/packs/repository/PackRepository	getSelectedIds	()Ljava/util/Collection;	1	()Ljava/util/Collection<Ljava/lang/String;>;
+M	net/minecraft/server/packs/repository/PackRepository	getSelectedPacks	()Ljava/util/Collection;	1	()Ljava/util/Collection<Lnet/minecraft/server/packs/repository/Pack;>;
+M	net/minecraft/server/packs/repository/PackRepository	isAvailable	(Ljava/lang/String;)Z	1	-
+M	net/minecraft/server/packs/repository/PackRepository	openAllSelected	()Ljava/util/List;	1	()Ljava/util/List<Lnet/minecraft/server/packs/PackResources;>;
+M	net/minecraft/server/packs/repository/PackRepository	reload	()V	1	-
+M	net/minecraft/server/packs/repository/PackRepository	removePack	(Ljava/lang/String;)Z	1	-
+M	net/minecraft/server/packs/repository/PackRepository	setSelected	(Ljava/util/Collection;)V	1	(Ljava/util/Collection<Ljava/lang/String;>;)V
 C	net/minecraft/server/packs/repository/PackSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/packs/repository/RepositorySource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/server/packs/repository/RepositorySource	Ljava/lang/FunctionalInterface;

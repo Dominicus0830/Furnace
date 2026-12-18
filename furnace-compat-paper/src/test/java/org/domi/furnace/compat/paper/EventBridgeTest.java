@@ -135,6 +135,8 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.server.PluginDisableEvent.class, () -> new org.domi.furnace.api.event.server.PluginDisableEvent(recorder));
             fire.put(org.bukkit.event.server.ServerCommandEvent.class, () -> new org.domi.furnace.api.event.server.ServerCommandEvent(server.api().console(), "list"));
             fire.put(org.bukkit.event.server.ServerLoadEvent.class, org.domi.furnace.api.event.server.ServerLoadEvent::new);
+            fire.put(io.papermc.paper.event.server.ServerResourcesReloadedEvent.class, () -> new org.domi.furnace.api.event.server.DataPacksReloadedEvent(
+                    org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.PLUGIN));
             // 지도 번호는 미리 만들어 둔다(만드는 일 자체가 이 이벤트를 부른다) — 아래에서는 같은 번호로 다시 내보낸다
             int mapId = org.domi.furnace.compat.nms.NmsChunks.bridge().mapCreate("minecraft:overworld", 0, 0, (byte) 3, false, false);
             fire.put(org.bukkit.event.server.MapInitializeEvent.class, () -> new org.domi.furnace.api.event.server.MapInitializeEvent(mapId));
@@ -325,6 +327,10 @@ class EventBridgeTest {
                 if (en.getKey() == org.bukkit.event.player.PlayerFishEvent.class) {
                     var fe = (org.bukkit.event.player.PlayerFishEvent) seen(org.bukkit.event.player.PlayerFishEvent.class).get(0);
                     assertEquals(org.bukkit.inventory.EquipmentSlot.OFF_HAND, fe.getHand(), "낚시 손이 Paper 처럼 간다");
+                }
+                if (en.getKey() == io.papermc.paper.event.server.ServerResourcesReloadedEvent.class) {
+                    var re = (io.papermc.paper.event.server.ServerResourcesReloadedEvent) seen(io.papermc.paper.event.server.ServerResourcesReloadedEvent.class).get(0);
+                    assertEquals(io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause.PLUGIN, re.getCause());
                 }
                 if (en.getKey() == org.bukkit.event.weather.WeatherChangeEvent.class) {
                     var we = (org.bukkit.event.weather.WeatherChangeEvent) seen(org.bukkit.event.weather.WeatherChangeEvent.class).get(0);

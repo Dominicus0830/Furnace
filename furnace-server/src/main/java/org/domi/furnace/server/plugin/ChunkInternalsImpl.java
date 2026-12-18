@@ -2897,7 +2897,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public void reloadData() {
         var m = host.core().dataPacks();
         if (m == null) return;
-        m.reload(m.discoverNewPacks(m.repository().selectedIds()), java.util.concurrent.ForkJoinPool.commonPool()).exceptionally(e -> {
+        m.reload(m.discoverNewPacks(m.repository().selectedIds()), java.util.concurrent.ForkJoinPool.commonPool(),
+                org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.PLUGIN).exceptionally(e -> {
             org.slf4j.LoggerFactory.getLogger(ChunkInternalsImpl.class).warn("Failed to execute reload", e);
             return null;
         });

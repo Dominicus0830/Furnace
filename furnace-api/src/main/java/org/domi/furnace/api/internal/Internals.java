@@ -300,6 +300,32 @@ public interface Internals {
     /** 서버 주 점수판(호환 계층의 NMS 점수판 다리). */
     default ScoreboardInternals scoreboards() { throw new UnsupportedOperationException("scoreboards"); }
 
+    /**
+     * 데이터 팩 하나의 고르는 규칙·내용 정보(호환 계층의 NMS {@code Pack} 용): 고정 자리인가, 기본 자리가 위인가, 이 판에서 켜지는 overlay 폴더,
+     * 클라이언트와 서로 아는 팩이면 그 이름(바닐라 KnownPack — 이름공간 minecraft, 없으면 null).
+     */
+    record PackPlacement(boolean fixedPosition, boolean defaultTop, java.util.List<String> overlays, String knownPackId) {}
+
+    /** 그 팩의 {@link PackPlacement}(없는 팩이면 null). */
+    default PackPlacement packPlacement(String id) { throw new UnsupportedOperationException("packPlacement"); }
+
+    /** 바닐라 PackRepository.setSelected: 켤 목록을 바꾼다(필수 팩을 더하고 고정 자리 규칙대로 정렬, 다시 읽지는 않음). */
+    default void packSetSelected(java.util.Collection<String> ids) { throw new UnsupportedOperationException("packSetSelected"); }
+
+    /** 바닐라 PackRepository.addPack: 켤 목록 끝에 넣는다. 없는 팩이거나 이미 있으면 거짓. 다시 읽지는 않는다. */
+    default boolean packAdd(String id) { throw new UnsupportedOperationException("packAdd"); }
+
+    /** 바닐라 PackRepository.removePack: 켤 목록에서 뺀다(바닐라처럼 필수 팩도 뺀다 — 다음 setSelected 가 되돌린다). 다시 읽지는 않는다. */
+    default boolean packRemove(String id) { throw new UnsupportedOperationException("packRemove"); }
+
+    /**
+     * 바닐라 MinecraftServer.reloadResources: 이 순서의 팩으로 데이터를 다시 읽는다. 새 데이터 적용·명령 트리 다시 알림·다시 읽기 이벤트까지 끝나면 완료.
+     * plugin 이면 이벤트 까닭이 플러그인(아니면 명령).
+     */
+    default java.util.concurrent.CompletableFuture<Void> reloadDataPacks(java.util.Collection<String> ids, boolean plugin) {
+        throw new UnsupportedOperationException("reloadDataPacks");
+    }
+
     /** 플레이어 통계 다리(호환 계층 전용). */
     default StatsInternals stats() { throw new UnsupportedOperationException("stats"); }
 
