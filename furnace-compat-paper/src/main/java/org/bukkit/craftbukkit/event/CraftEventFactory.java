@@ -49,6 +49,40 @@ public class CraftEventFactory {
         return event;
     }
 
+    public static org.bukkit.event.inventory.PrepareAnvilEvent callPrepareAnvilEvent(org.bukkit.inventory.view.AnvilView view, net.minecraft.world.item.ItemStack item) {
+        view.getTopInventory().setItem(2, org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item));
+        return null;
+    }
+
+    public static org.bukkit.event.inventory.PrepareGrindstoneEvent callPrepareGrindstoneEvent(org.bukkit.inventory.InventoryView view, net.minecraft.world.item.ItemStack item) {
+        view.getTopInventory().setItem(2, org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item));
+        return null;
+    }
+
+    public static org.bukkit.event.inventory.PrepareSmithingEvent callPrepareSmithingEvent(org.bukkit.inventory.InventoryView view, net.minecraft.world.item.ItemStack item) {
+        view.getTopInventory().setItem(3, org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item));
+        return null;
+    }
+
+    public static void callPrepareResultEvent(net.minecraft.world.inventory.AbstractContainerMenu container, int resultSlot) {
+        org.bukkit.inventory.InventoryView view = container.getBukkitView();
+        org.bukkit.inventory.ItemStack itemStack = view.getTopInventory().getItem(resultSlot);
+        org.bukkit.craftbukkit.inventory.CraftItemStack result = itemStack != null ? org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftCopy(itemStack) : null;
+        com.destroystokyo.paper.event.inventory.PrepareResultEvent event;
+        if (view.getTopInventory() instanceof org.bukkit.inventory.AnvilInventory && view instanceof org.bukkit.inventory.view.AnvilView anvilView) {
+            event = new org.bukkit.event.inventory.PrepareAnvilEvent(anvilView, result);
+        } else if (view.getTopInventory() instanceof org.bukkit.inventory.GrindstoneInventory) {
+            event = new org.bukkit.event.inventory.PrepareGrindstoneEvent(view, result);
+        } else if (view.getTopInventory() instanceof org.bukkit.inventory.SmithingInventory) {
+            event = new org.bukkit.event.inventory.PrepareSmithingEvent(view, result);
+        } else {
+            event = new com.destroystokyo.paper.event.inventory.PrepareResultEvent(view, result);
+        }
+        event.callEvent();
+        event.getInventory().setItem(resultSlot, event.getResult());
+        container.broadcastChanges();
+    }
+
     public static org.bukkit.event.weather.LightningStrikeEvent callLightningStrikeEvent(org.bukkit.entity.LightningStrike lightning,
             org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
         org.bukkit.event.weather.LightningStrikeEvent event = new org.bukkit.event.weather.LightningStrikeEvent(lightning.getWorld(), lightning, cause);
