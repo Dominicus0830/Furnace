@@ -164,6 +164,21 @@ class MinecraftServer {
         org.domi.furnace.api.Furnace.server().console().sendMessage(net.minecraft.network.chat.Component.furnace(message));
     }
 
+    /** Paper reloadResources(이름들): 플러그인이 부른 다시 읽기. */
+    public java.util.concurrent.CompletableFuture<Void> reloadResources(java.util.Collection<String> dataPacks) {
+        return reloadResources(dataPacks, io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause.PLUGIN);
+    }
+
+    /**
+     * 바닐라·Paper reloadResources: 이 순서의 팩으로 서버가 데이터를 다시 읽는다(새 데이터·명령 트리 적용, 그 뒤 ServerResourcesReloadedEvent).
+     * 모두 끝나면 완료된다. 읽기가 실패하면 바닐라처럼 옛 데이터·옛 선택이 그대로고 future 가 실패로 끝난다.
+     */
+    public java.util.concurrent.CompletableFuture<Void> reloadResources(java.util.Collection<String> dataPacks,
+                                                                         io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause cause) {
+        return org.domi.furnace.api.internal.Internals.get().reloadDataPacks(java.util.List.copyOf(dataPacks),
+                cause == io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause.PLUGIN);
+    }
+
     /** 바닐라 getScoreboard: 서버 주 점수판에 잇는 점수판(같은 서버 점수판이면 같은 객체). */
     public net.minecraft.server.ServerScoreboard getScoreboard() { return org.domi.furnace.compat.nms.NmsLinkedScoreboard.main(); }
 

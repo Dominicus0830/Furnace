@@ -233,12 +233,14 @@ public interface ChunkInternals {
      *   <li>POI_REMOVE: PoiManager.remove(pos) — 없으면 바닐라처럼 오류 기록만</li>
      *   <li>HAS_BLOCK_TICK·WILL_BLOCK_TICK(a 블록): getBlockTicks().hasScheduledTick·willTickThisTick — 1/0</li>
      *   <li>HAS_FLUID_TICK·WILL_FLUID_TICK(a 유체 종류 0..4): getFluidTicks().hasScheduledTick·willTickThisTick — 1/0</li>
+     *   <li>BLOCK_EVENT(a 블록의 아무 상태, b 종류, c 값): ServerLevel.blockEvent — 틱 끝 블록 이벤트 큐에 넣는다(같은 것이 있으면 한 번, 바닐라)</li>
      * </ul>
      */
     int EFFECT_SEND_BLOCK_UPDATED = 0, EFFECT_BLOCK_CHANGED = 1, EFFECT_UPDATE_NEIGHBORS = 2, EFFECT_OUTPUT_SIGNAL = 3, EFFECT_POI = 4,
             EFFECT_ON_PLACE = 5, EFFECT_NEIGHBOR_CHANGED = 6, EFFECT_NEIGHBOUR_SHAPES = 7, EFFECT_INDIRECT_SHAPES = 8, EFFECT_TRIGGER_EVENT = 9,
             EFFECT_FROM_NEIGHBOUR_SHAPES = 10, EFFECT_SCHEDULE_BLOCK_TICK = 11, EFFECT_SCHEDULE_FLUID_TICK = 12, EFFECT_POI_ADD = 13, EFFECT_POI_REMOVE = 14,
-            EFFECT_HAS_BLOCK_TICK = 15, EFFECT_WILL_BLOCK_TICK = 16, EFFECT_HAS_FLUID_TICK = 17, EFFECT_WILL_FLUID_TICK = 18;
+            EFFECT_HAS_BLOCK_TICK = 15, EFFECT_WILL_BLOCK_TICK = 16, EFFECT_HAS_FLUID_TICK = 17, EFFECT_WILL_FLUID_TICK = 18,
+            EFFECT_BLOCK_EVENT = 19;
 
     /**
      * 그 칸의 주인 스레드에서 쪼갠 Level.setBlock 조각 하나를 서버의 같은 코드로 한다(T-204). 원점 칸의 청크가 로드돼 있지 않으면 -1, 값이 있는 종류는

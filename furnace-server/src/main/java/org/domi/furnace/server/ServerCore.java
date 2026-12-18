@@ -162,11 +162,12 @@ public final class ServerCore {
     /** 데이터 팩을 붙인다 — /reload 가 끝나면 접속자에게 새 태그를 보낸다(바닐라 PlayerList.reloadResources). */
     public void dataPacks(org.domi.furnace.server.data.DataPackManager m) {
         this.dataPacks = m;
-        m.onReload(dp -> {
+        m.onReload((dp, cause) -> {
             installFunctions(dp.functions());   // 리로드 스레드(background)에서 오므로 전역으로 넘긴다(설계 §4.4 I4)
-            // Paper: 새 명령 트리를 만든 뒤 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부른다 — 형식 어댑터에 알린다(전역 스레드)
+            // Paper: 새 명령 트리를 만든 뒤 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부르고, 끝에 ServerResourcesReloadedEvent — 전역 스레드
             if (pluginHost != null) scheduler.global().execute(() -> pluginHost.pluginsImpl().dataPacksReloaded());
             reloadPlayerResources(dp);
+            if (pluginHost != null) scheduler.global().execute(() -> events().call(new org.domi.furnace.api.event.server.DataPacksReloadedEvent(cause)));
         });
     }
 
@@ -1116,11 +1117,17 @@ public final class ServerCore {
         globalBeat = t0;   // 워치독이 보는 전역 틱 박동
         globalTickThread = Thread.currentThread();
         globalTickStarts.record(t0);
+        int tickNo = (int) globalTickRing.count() + 1;
         try {
             sampleActiveTps(t0);
+            if (events().hasSubscribers(org.domi.furnace.api.event.server.ServerTickStartEvent.class)) events().call(new org.domi.furnace.api.event.server.ServerTickStartEvent(tickNo));
             scheduledTick0();
         } finally {
             long took = System.nanoTime() - t0;
+            if (events().hasSubscribers(org.domi.furnace.api.event.server.ServerTickEndEvent.class)) {
+                try { events().call(new org.domi.furnace.api.event.server.ServerTickEndEvent(tickNo, took / 1_000_000.0, 50_000_000L - took)); }
+                catch (RuntimeException e) { log.debug("ServerTickEndEvent 처리기 오류", e); }
+            }
             globalTickRing.record(took);
             globalTickWindows.record(t0, took);
             long full = prevTickStart == 0 ? 50_000_000L : t0 - prevTickStart;

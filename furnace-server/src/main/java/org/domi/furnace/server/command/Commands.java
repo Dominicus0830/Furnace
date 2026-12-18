@@ -164,20 +164,28 @@ public final class Commands {
         throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument().createWithContext(parse.getReader());
     }
 
-    /** 바닐라 finishParsing 의 실패 표시: 사유 + "...입력<빨간 밑줄 나머지>[HERE]". */
-    private static void sendSyntaxFailure(CommandSource source, CommandSyntaxException e, String command) {
-        source.sendFailure(e.getRawMessage());
+    /**
+     * 바닐라 finishParsing 의 실패 표시: 사유 + "...입력<빨간 밑줄 나머지>[HERE]" Paper 처럼 한 문구(줄바꿈으로 이음)로
+     * 보낸다. UnknownCommandEvent 구독자가 있으면 그 문구를 이벤트에 거친다(처리기가 null 로 바꾸면 보내지 않는다).
+     */
+    private void sendSyntaxFailure(CommandSource source, CommandSyntaxException e, String command) {
+        Text context = null;
         if (e.getInput() != null && e.getCursor() >= 0) {
             int i = Math.min(e.getInput().length(), e.getCursor());
-            Text context = Text.empty().color(org.domi.furnace.api.text.NamedTextColor.GRAY).clickEvent(new org.domi.furnace.api.text.ClickEvent(org.domi.furnace.api.text.ClickEvent.Action.SUGGEST_COMMAND, "/" + command));
+            context = Text.empty().color(org.domi.furnace.api.text.NamedTextColor.GRAY).clickEvent(new org.domi.furnace.api.text.ClickEvent(org.domi.furnace.api.text.ClickEvent.Action.SUGGEST_COMMAND, "/" + command));
             if (i > 10) context = context.append(Text.text("..."));
             context = context.append(Text.text(e.getInput().substring(Math.max(0, i - 10), i)));
             if (i < e.getInput().length()) {
                 context = context.append(Text.text(e.getInput().substring(i)).color(org.domi.furnace.api.text.NamedTextColor.RED).decoration(org.domi.furnace.api.text.TextDecoration.UNDERLINED, true));
             }
             context = context.append(Text.translatable("command.context.here").color(org.domi.furnace.api.text.NamedTextColor.RED).decoration(org.domi.furnace.api.text.TextDecoration.ITALIC, true));
-            source.sendFailure(context);
         }
+        // Paper 와 같게 한 문구(사유 + 줄바꿈 + 문맥)로 보낸다. 이벤트는 구독자가 있을 때만 만든다
+        Text message = Text.empty().color(org.domi.furnace.api.text.NamedTextColor.RED).append(e.getRawMessage());
+        if (context != null) message = message.append(Text.text("\n")).append(context);
+        Text out = server.events().hasSubscribers(org.domi.furnace.api.event.server.UnknownCommandEvent.class)
+                ? server.gameEvents().unknownCommand(source, command, message) : message;
+        if (out != null) source.sendFailure(out);
     }
 
     /** 플레이어가 쓸 수 있는 노드만 담은 명령 트리를 보낸다. */
