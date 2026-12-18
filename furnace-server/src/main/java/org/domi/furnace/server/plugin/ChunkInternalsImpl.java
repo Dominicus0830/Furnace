@@ -1327,6 +1327,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public String vanillaClass(Object goal) { return GoalClasses.vanillaName(goal0(goal).getClass()); }
 
         @Override
+        public String goalName(Object goal) {
+            org.domi.furnace.server.entity.ai.Goal g = goal0(goal);
+            if (g instanceof CompatGoal) return null;
+            if (g instanceof PluginGoal p) return p.key().namespace() + ":" + p.key().name();
+            return GoalClasses.exactName(g.getClass());
+        }
+
+        @Override
         public Object view(Object serverObject) {
             check();
             return serverObject instanceof org.domi.furnace.server.entity.ai.WrappedGoal w ? w.compatView : goal0(serverObject).compatView;

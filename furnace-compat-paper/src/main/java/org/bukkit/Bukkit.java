@@ -294,6 +294,7 @@ public final class Bukkit {
     }
 
     public static org.bukkit.potion.PotionBrewer getPotionBrewer() { return s().getPotionBrewer(); }
+    public static com.destroystokyo.paper.entity.ai.MobGoals getMobGoals() { return s().getMobGoals(); }
 
     @Deprecated
     public static boolean shouldSendChatPreviews() { return s().shouldSendChatPreviews(); }
