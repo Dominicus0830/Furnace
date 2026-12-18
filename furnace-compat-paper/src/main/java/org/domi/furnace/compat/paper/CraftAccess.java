@@ -83,6 +83,20 @@ final class CraftAccess {
         }
     }
 
+    private static final MethodHandle LIMITED_REGION_HANDLE = virtualMethod(org.bukkit.craftbukkit.generator.CraftLimitedRegion.class, "furnaceRegion",
+            MethodType.methodType(org.domi.furnace.api.worldgen.DecorationRegion.class));
+
+    /** CraftLimitedRegion 이 이어진 생성 영역(끊겼으면 IllegalStateException). */
+    static org.domi.furnace.api.worldgen.DecorationRegion limitedRegionHandle(org.bukkit.craftbukkit.generator.CraftLimitedRegion region) {
+        try {
+            return (org.domi.furnace.api.worldgen.DecorationRegion) LIMITED_REGION_HANDLE.invokeExact(region);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
     // ---- 생성기 다리(T-264 P2c-3): Paper 의 생성자는 NMS 손잡이를 받으므로 Furnace 생성자·멤버는 패키지 전용으로 둔다
 
     private static final MethodHandle NEW_CHUNK_DATA = constructor(org.bukkit.craftbukkit.generator.CraftChunkData.class,
