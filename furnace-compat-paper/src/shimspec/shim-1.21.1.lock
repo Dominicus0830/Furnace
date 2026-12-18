@@ -390,9 +390,14 @@ F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/cha
 F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
 F	net/minecraft/server/level/ServerPlayer	language	Ljava/lang/String;	1	-
 F	net/minecraft/server/level/ServerPlayer	recipeBook	Lnet/minecraft/stats/ServerRecipeBook;	18	-
+F	net/minecraft/server/level/ServerPlayer	respawnAngle	F	2	-
+F	net/minecraft/server/level/ServerPlayer	respawnDimension	Lnet/minecraft/resources/ResourceKey;	2	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/Level;>;
+F	net/minecraft/server/level/ServerPlayer	respawnForced	Z	2	-
+F	net/minecraft/server/level/ServerPlayer	respawnPosition	Lnet/minecraft/core/BlockPos;	2	-
 F	net/minecraft/server/level/ServerPlayer	server	Lnet/minecraft/server/MinecraftServer;	17	-
 F	net/minecraft/server/level/ServerPlayer	stats	Lnet/minecraft/stats/ServerStatsCounter;	18	-
 F	net/minecraft/server/level/ServerPlayer	textFilter	Lnet/minecraft/server/network/TextFilter;	18	-
+F	net/minecraft/server/level/ServerPlayer	weather	Lorg/bukkit/WeatherType;	1	-
 M	net/minecraft/server/level/ServerPlayer	closeContainer	()V	1	-
 M	net/minecraft/server/level/ServerPlayer	closeContainer	(Lorg/bukkit/event/inventory/InventoryCloseEvent$Reason;)V	1	-
 M	net/minecraft/server/level/ServerPlayer	closeUnloadedInventory	(Lorg/bukkit/event/inventory/InventoryCloseEvent$Reason;)V	1	-

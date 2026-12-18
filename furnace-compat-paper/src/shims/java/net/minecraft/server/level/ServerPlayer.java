@@ -284,4 +284,15 @@ class ServerPlayer {
         org.domi.furnace.compat.nms.NmsChunks.bridge().moveDetachedPlayer(getBukkitEntity().furnaceHandle(), Math.clamp(x, -3.0E7, 3.0E7), y,
                 Math.clamp(z, -3.0E7, 3.0E7), yRot % 360.0F, Math.clamp(xRot, -90.0F, 90.0F) % 360.0F);
     }
+
+    /** Paper getPlayerWeather: 그 플레이어만의 날씨(없으면 null). */
+    public org.bukkit.WeatherType getPlayerWeather() { return org.domi.furnace.compat.nms.NmsPlayerState.weather(this); }
+
+    /** Paper setPlayerWeather: 플러그인이 정한 것이면 기억하고, 그 플레이어에게 비·맑음을 알린다(서버 Player.setPlayerWeather). */
+    public void setPlayerWeather(org.bukkit.WeatherType type, boolean plugin) {
+        getBukkitEntity().furnaceHandle().setPlayerWeather(org.domi.furnace.api.entity.PlayerWeather.valueOf(type.name()), plugin);
+    }
+
+    /** Paper resetPlayerWeather: 플레이어 날씨를 없애고 월드 날씨로 돌린다. */
+    public void resetPlayerWeather() { getBukkitEntity().furnaceHandle().resetPlayerWeather(); }
 }
