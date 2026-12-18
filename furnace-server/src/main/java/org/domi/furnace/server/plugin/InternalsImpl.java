@@ -101,6 +101,15 @@ public final class InternalsImpl implements Internals {
     @Override
     public boolean isSaving() { return host.core().isSaving(); }
 
+    @Override
+    public org.domi.furnace.api.nbt.NbtCompound commandStorageGet(String id) { return ApiNbt.toApi(host.core().world().commandStorage().get(id)); }
+
+    @Override
+    public void commandStorageSet(String id, org.domi.furnace.api.nbt.NbtCompound tag) { host.core().world().commandStorage().set(id, ApiNbt.toServer(tag)); }
+
+    @Override
+    public java.util.List<String> commandStorageKeys() { return host.core().world().commandStorage().keys(); }
+
     @Override public Thread serverThread() { return host.core().serverThread(); }
 
     @Override public long lastTickStartNanos() { return host.core().lastTickStartNanos(); }

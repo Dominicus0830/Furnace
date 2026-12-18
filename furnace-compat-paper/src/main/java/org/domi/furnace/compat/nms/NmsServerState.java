@@ -65,6 +65,9 @@ public final class NmsServerState {
 
     public static void enforceWhitelist(MinecraftServer self, boolean value) { CraftServer.INSTANCE.setWhitelistEnforced(value); }
 
+    /** {@code MinecraftServer.commandStorage}: 서버 명령 저장소에 잇는 저장소({@link NmsCommandStorage}). */
+    public static net.minecraft.world.level.storage.CommandStorage commandStorage(MinecraftServer self) { return NmsCommandStorage.get(); }
+
     /** {@code MinecraftServer.stopLock}: hasStopped 를 읽고 쓸 때 잡는 잠금(서버에 하나). */
     public static Object stopLock(MinecraftServer self) { return STOP_LOCK; }
 

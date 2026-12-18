@@ -107,6 +107,15 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 저장이 돌거나 기다리는 중인가(바닐라 {@code MinecraftServer.isSaving}). 불안정. */
     default boolean isSaving() { return false; }
 
+    /** <b>호환 어댑터 전용</b>: 명령 저장소(/data storage, 바닐라 {@code CommandStorage#get}) 한 칸의 사본 — 없으면 빈 compound. 아무 스레드. 불안정. */
+    default org.domi.furnace.api.nbt.NbtCompound commandStorageGet(String id) { throw new UnsupportedOperationException("commandStorageGet"); }
+
+    /** <b>호환 어댑터 전용</b>: 명령 저장소 한 칸을 바꾼다(빈 compound 면 지운다 — 바닐라 {@code CommandStorage#set}). 아무 스레드. 불안정. */
+    default void commandStorageSet(String id, org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("commandStorageSet"); }
+
+    /** <b>호환 어댑터 전용</b>: 명령 저장소에 든 모든 id(바닐라 {@code CommandStorage#keys}). 아무 스레드. 불안정. */
+    default java.util.List<String> commandStorageKeys() { throw new UnsupportedOperationException("commandStorageKeys"); }
+
     /** <b>호환 어댑터 전용</b>: 서버 틱을 도는 스레드(바닐라 {@code MinecraftServer.serverThread} — Furnace 는 전역 틱 스레드). 불안정. */
     default Thread serverThread() { return null; }
 

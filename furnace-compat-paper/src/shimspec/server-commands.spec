@@ -35,6 +35,7 @@ class net.minecraft.server.MinecraftServer
   serverThread:Ljava/lang/Thread; => org.domi.furnace.compat.nms.NmsServerState.serverThread pure
   nextTickTimeNanos:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTimeNanos pure
   lastTick:J => org.domi.furnace.compat.nms.NmsServerState.lastTick pure
+  commandStorage:Lnet/minecraft/world/level/storage/CommandStorage; => org.domi.furnace.compat.nms.NmsServerState.commandStorage pure
 class net.minecraft.server.ServerInfo
 class net.minecraft.server.ServerTickRateManager
 class net.minecraft.world.TickRateManager
@@ -140,3 +141,9 @@ ref net.minecraft.server.players.ServerOpList
 ref net.minecraft.server.players.UserBanList
 ref net.minecraft.server.players.IpBanList
 ref net.minecraft.server.players.UserWhiteList
+# 명령 저장소(2026-12-18): MinecraftServer.commandStorage 가 서버 명령 저장소에 잇는 하위 클래스(NmsCommandStorage)
+ref net.minecraft.world.level.storage.CommandStorage
+  <init>
+  get
+  set
+  keys

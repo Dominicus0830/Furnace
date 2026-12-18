@@ -68,4 +68,22 @@ public final class ShimServerLoopProbe {
         call("setEnforceWhitelist", void.class, new Class<?>[] {boolean.class}, before);
         return "flip bukkit=" + (bukkit == !before) + " nms=" + (after == !before);
     }
+
+    /** Paper getCommandStorage 가 서버 명령 저장소를 보는가: NMS 로 넣은 값을 /data 가 고치고, 그 결과를 NMS 로 다시 읽는다. */
+    public static String storage() throws Throwable {
+        var cs = (net.minecraft.world.level.storage.CommandStorage) call("getCommandStorage", net.minecraft.world.level.storage.CommandStorage.class, new Class<?>[0]);
+        var id = net.minecraft.resources.ResourceLocation.parse("furnace:probe");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putInt("x", 5);
+        cs.set(id, tag);
+        boolean server = Internals.get().commandStorageGet("furnace:probe").toString().contains("x");
+        boolean cmd = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "data modify storage furnace:probe y set value 3b");
+        server(1);
+        var back = cs.get(id);
+        boolean keys = cs.keys().anyMatch(id::equals);
+        return "x=" + back.getInt("x") + " y=" + back.getByte("y") + " server=" + server + " cmd=" + cmd + " keys=" + keys
+                + " same=" + (cs == call("getCommandStorage", net.minecraft.world.level.storage.CommandStorage.class, new Class<?>[0]));
+    }
+
+    private static void server(int ticks) { server.tick(ticks); }
 }
