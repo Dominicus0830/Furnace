@@ -300,6 +300,18 @@ public interface Internals {
     /** 서버 주 점수판(호환 계층의 NMS 점수판 다리). */
     default ScoreboardInternals scoreboards() { throw new UnsupportedOperationException("scoreboards"); }
 
+    /** 플레이어 통계 다리(호환 계층 전용). */
+    default StatsInternals stats() { throw new UnsupportedOperationException("stats"); }
+
+    /** 채팅 다리(호환 계층 전용). */
+    default ChatInternals chat() { throw new UnsupportedOperationException("chat"); }
+
+    /** 레지스트리 늦은 쓰기 다리(호환 계층 전용 — NMS 바이옴 등록·태그 다시 묶기). */
+    default RegistryInternals registries() { throw new UnsupportedOperationException("registries"); }
+
+    /** 생성기 덮어쓰기 다리(호환 계층 전용 — NMS ChunkMap.worldGenContext 생성기 바꿔 끼우기). */
+    default GeneratorInternals generators() { throw new UnsupportedOperationException("generators"); }
+
     /**
      * 데이터 팩 하나의 고르는 규칙·내용 정보(호환 계층의 NMS {@code Pack} 용): 고정 자리인가, 기본 자리가 위인가, 이 판에서 켜지는 overlay 폴더,
      * 클라이언트와 서로 아는 팩이면 그 이름(바닐라 KnownPack — 이름공간 minecraft, 없으면 null).
@@ -325,16 +337,4 @@ public interface Internals {
     default java.util.concurrent.CompletableFuture<Void> reloadDataPacks(java.util.Collection<String> ids, boolean plugin) {
         throw new UnsupportedOperationException("reloadDataPacks");
     }
-
-    /** 플레이어 통계 다리(호환 계층 전용). */
-    default StatsInternals stats() { throw new UnsupportedOperationException("stats"); }
-
-    /** 채팅 다리(호환 계층 전용). */
-    default ChatInternals chat() { throw new UnsupportedOperationException("chat"); }
-
-    /** 레지스트리 늦은 쓰기 다리(호환 계층 전용 — NMS 바이옴 등록·태그 다시 묶기). */
-    default RegistryInternals registries() { throw new UnsupportedOperationException("registries"); }
-
-    /** 생성기 덮어쓰기 다리(호환 계층 전용 — NMS ChunkMap.worldGenContext 생성기 바꿔 끼우기). */
-    default GeneratorInternals generators() { throw new UnsupportedOperationException("generators"); }
 }

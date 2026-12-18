@@ -390,6 +390,32 @@ public final class InternalsImpl implements Internals {
     @Override
     public org.domi.furnace.api.internal.StatsInternals stats() { return stats; }
 
+    private final ChatInternalsImpl chat;
+
+    private final RegistryInternalsImpl registries = new RegistryInternalsImpl(this::hostRef);
+
+    @Override
+    public org.domi.furnace.api.internal.RegistryInternals registries() { return registries; }
+
+    private final GeneratorInternalsImpl generators = new GeneratorInternalsImpl();
+
+    @Override
+    public org.domi.furnace.api.internal.GeneratorInternals generators() { return generators; }
+
+    @Override
+    public ChatInternalsImpl chat() { return chat; }
+
+    @Override
+    public org.domi.furnace.api.world.World wrapWorld(Object internalWorld) {
+        if (internalWorld instanceof World w) {
+            WorldHandle h = host.worldHandle(w.dimension());
+            if (h != null && h.handle() == w) return h;
+            h = scratchWorlds.handleOf(w);
+            if (h != null) return h;
+        }
+        throw new IllegalArgumentException("not a world of this server: " + (internalWorld == null ? "null" : internalWorld.getClass().getName()));
+    }
+
     /** 데이터 팩 저장소(없는 서버면 null). */
     private org.domi.furnace.server.data.PackRepository packs() {
         var m = host.core().dataPacks();
@@ -444,31 +470,5 @@ public final class InternalsImpl implements Internals {
                     core.scheduler().global().execute(() -> done.complete(null));
                     return done;
                 });
-    }
-
-    private final ChatInternalsImpl chat;
-
-    private final RegistryInternalsImpl registries = new RegistryInternalsImpl(this::hostRef);
-
-    @Override
-    public org.domi.furnace.api.internal.RegistryInternals registries() { return registries; }
-
-    private final GeneratorInternalsImpl generators = new GeneratorInternalsImpl();
-
-    @Override
-    public org.domi.furnace.api.internal.GeneratorInternals generators() { return generators; }
-
-    @Override
-    public ChatInternalsImpl chat() { return chat; }
-
-    @Override
-    public org.domi.furnace.api.world.World wrapWorld(Object internalWorld) {
-        if (internalWorld instanceof World w) {
-            WorldHandle h = host.worldHandle(w.dimension());
-            if (h != null && h.handle() == w) return h;
-            h = scratchWorlds.handleOf(w);
-            if (h != null) return h;
-        }
-        throw new IllegalArgumentException("not a world of this server: " + (internalWorld == null ? "null" : internalWorld.getClass().getName()));
     }
 }
