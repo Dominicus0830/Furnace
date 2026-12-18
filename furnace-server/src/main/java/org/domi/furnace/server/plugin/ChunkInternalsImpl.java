@@ -473,7 +473,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
             "BlockState#updateNeighbourShapes", "BlockState#updateIndirectNeighbourShapes", "BlockState#triggerEvent", "Block#updateFromNeighbourShapes",
             "Level#scheduleTick(Block)", "Level#scheduleTick(Fluid)",
             "PoiManager#add", "PoiManager#remove",
-            "LevelTicks#hasScheduledTick(Block)", "LevelTicks#willTickThisTick(Block)", "LevelTicks#hasScheduledTick(Fluid)", "LevelTicks#willTickThisTick(Fluid)"};
+            "LevelTicks#hasScheduledTick(Block)", "LevelTicks#willTickThisTick(Block)", "LevelTicks#hasScheduledTick(Fluid)", "LevelTicks#willTickThisTick(Fluid)",
+            "ServerLevel#blockEvent"};
 
     /** T-204: 쪼갠 Level.setBlock 조각 — 서버 setBlock 과 같은 코드(ChunkLevel·BlockBehavior·B). */
     @Override
@@ -503,6 +504,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             if (a < 0 || a > 4) throw new IllegalArgumentException("unknown fluid type " + a);
             return (will ? lv.willFluidTickThisTick(p, a) : lv.hasScheduledFluidTick(p, a)) ? 1 : 0;
+        }
+        if (kind == EFFECT_BLOCK_EVENT) {
+            checkState(a);
+            lv.blockEvent(new Pos(x, y, z), org.domi.furnace.server.block.B.block(a), b, c);
+            return 0;
         }
         if (kind == EFFECT_POI_ADD || kind == EFFECT_POI_REMOVE) {
             Pos p = new Pos(x, y, z);
@@ -3047,7 +3053,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public void reloadData() {
         var m = host.core().dataPacks();
         if (m == null) return;
-        m.reload(m.discoverNewPacks(m.repository().selectedIds()), java.util.concurrent.ForkJoinPool.commonPool()).exceptionally(e -> {
+        m.reload(m.discoverNewPacks(m.repository().selectedIds()), java.util.concurrent.ForkJoinPool.commonPool(),
+                org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.PLUGIN).exceptionally(e -> {
             org.slf4j.LoggerFactory.getLogger(ChunkInternalsImpl.class).warn("Failed to execute reload", e);
             return null;
         });

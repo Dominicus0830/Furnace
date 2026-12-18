@@ -424,4 +424,60 @@ public final class InternalsImpl implements Internals {
         }
         throw new IllegalArgumentException("not a world of this server: " + (internalWorld == null ? "null" : internalWorld.getClass().getName()));
     }
+
+    /** 데이터 팩 저장소(없는 서버면 null). */
+    private org.domi.furnace.server.data.PackRepository packs() {
+        var m = host.core().dataPacks();
+        return m == null ? null : m.repository();
+    }
+
+    @Override
+    public PackPlacement packPlacement(String id) {
+        var repo = packs();
+        var p = repo == null ? null : repo.pack(java.util.Objects.requireNonNull(id, "id"));
+        if (p == null) return null;
+        // 바닐라 ServerPacksSource: 바닐라 팩은 KnownPack "core", 기능 팩·Paper 팩은 제 이름. 폴더·플러그인 팩은 없음.
+        String known = switch (p.source()) {
+            case BUILT_IN -> org.domi.furnace.server.data.PackRepository.VANILLA.equals(p.id()) ? "core" : p.id();
+            case FEATURE -> p.id();
+            default -> null;
+        };
+        return new PackPlacement(p.fixedPosition(), p.defaultPosition() == org.domi.furnace.server.data.Pack.Position.TOP,
+                p.metadata().activeOverlays(org.domi.furnace.server.data.PackRepository.DATA_PACK_FORMAT), known);
+    }
+
+    @Override
+    public void packSetSelected(java.util.Collection<String> ids) {
+        var repo = packs();
+        if (repo == null) throw new UnsupportedOperationException("this server has no data packs");
+        repo.setSelected(java.util.List.copyOf(ids));
+    }
+
+    @Override
+    public boolean packAdd(String id) {
+        var repo = packs();
+        return repo != null && repo.addPack(java.util.Objects.requireNonNull(id, "id"));
+    }
+
+    @Override
+    public boolean packRemove(String id) {
+        var repo = packs();
+        return repo != null && repo.removePack(java.util.Objects.requireNonNull(id, "id"));
+    }
+
+    @Override
+    public CompletableFuture<Void> reloadDataPacks(java.util.Collection<String> ids, boolean plugin) {
+        var core = host.core();
+        var m = core.dataPacks();
+        if (m == null) throw new UnsupportedOperationException("this server has no data packs");
+        var cause = plugin ? org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.PLUGIN
+                : org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.COMMAND;
+        // 다시 읽기 리스너가 전역에 넘긴 일(명령 트리 알림·이벤트)이 끝난 뒤 완료 — 전역 실행기는 들어온 차례대로 돈다
+        return m.reload(java.util.List.copyOf(ids), java.util.concurrent.ForkJoinPool.commonPool(), cause)
+                .thenCompose(v -> {
+                    var done = new CompletableFuture<Void>();
+                    core.scheduler().global().execute(() -> done.complete(null));
+                    return done;
+                });
+    }
 }
