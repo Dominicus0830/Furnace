@@ -73,6 +73,7 @@ public final class PlayerMotion implements MotionBody {
     // ---- 틱 안 임시(서버 move 의 그림자 자리·유체 상태)
     private ChunkLevel level;
     private double sx, sy, sz;
+    private volatile boolean eyeInWater, eyeInLava;   // Entity.fluidOnEyes: 눈이 어느 유체 안인가(호환 계층 읽기)
     private volatile double waterHeight, lavaHeight;   // 다른 스레드(호환 계층 읽기)도 본다
     private boolean wasTouchingWater;
     private final double[] fluidScratch = new double[4];
@@ -305,7 +306,25 @@ public final class PlayerMotion implements MotionBody {
             addPush(out);
             lavaHeight = out[3];
         }
+        updateFluidOnEyes();
     }
+
+    /** Entity.updateFluidOnEyes: 눈 높이 - 0.11111111 칸의 유체 표면이 그 위인가(서버 엔티티의 같은 이름 메서드와 같은 식). */
+    private void updateFluidOnEyes() {
+        eyeInWater = eyeInLava = false;
+        double eye = p.eyeY() - 0.11111111F;
+        Pos at = new Pos((int) Math.floor(p.x()), (int) Math.floor(eye), (int) Math.floor(p.z()));
+        int fluid = level.getFluidState(at);
+        double top = (float) at.y() + org.domi.furnace.server.block.FluidTicker.height(fluid, level, at);
+        if (top > eye && !Fluids.isEmpty(fluid)) {
+            eyeInWater = Fluids.isWater(fluid);
+            eyeInLava = Fluids.isLava(fluid);
+        }
+    }
+
+    public boolean eyeInWater() { return eyeInWater; }
+
+    public boolean eyeInLava() { return eyeInLava; }
 
     private void addPush(double[] out) {
         if (out[0] != 0.0 || out[1] != 0.0 || out[2] != 0.0) {

@@ -264,6 +264,18 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("Entity#fluidHeight", "the fluid heights follow the server fluid calculation and cannot be assigned");
     }
 
+    /**
+     * 바닐라 {@code Entity.fluidOnEyes}: 눈이 든 유체 태그 집합(물·용암 중 하나이거나 비어 있다). 서버 값을 읽는 때마다 새로 만든 <b>수정 불가</b> 집합 —
+     * 눈 유체는 서버 유체 계산이 정한다.
+     */
+    public static java.util.Set fluidOnEyes(net.minecraft.world.entity.Entity self) {
+        boolean[] f = (boolean[]) self.furnaceField("Entity#fluidOnEyes", EntityField.FLUID_ON_EYES);
+        var set = new java.util.HashSet<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>>(2);
+        if (f[0]) set.add(net.minecraft.tags.FluidTags.WATER);
+        if (f[1]) set.add(net.minecraft.tags.FluidTags.LAVA);
+        return java.util.Collections.unmodifiableSet(set);
+    }
+
     /** Paper {@code Entity.collisionLoadChunks}: 충돌 때 청크를 불러오는가 — Furnace 는 불러오지 않으므로 늘 거짓. */
     public static boolean collisionLoadChunks(net.minecraft.world.entity.Entity self) { return false; }
 

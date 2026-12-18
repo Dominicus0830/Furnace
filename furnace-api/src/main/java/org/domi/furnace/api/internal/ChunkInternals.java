@@ -1658,6 +1658,8 @@ public interface ChunkInternals {
         SUPPORTING_BLOCK(int[].class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
         FLUID_HEIGHT(double[].class),
+        /** {@code Entity.fluidOnEyes}: {@code boolean[] {물, 용암}} 눈이 어느 유체 안인가(읽기 전용 — 서버 유체 계산이 정한다). */
+        FLUID_ON_EYES(boolean[].class),
         /** {@code BlockAttachedEntity.pos}: {@code int[] {x, y, z}} 걸이 엔티티가 걸린 블록 칸(읽기 전용 — 걸이 엔티티만). */
         ATTACHED_POS(int[].class),
         /** {@code LivingEntity.swingingArm}: 휘두른 손(0 주 손, 1 보조 손; 읽기 전용 — 휘두르기는 swing 이 정한다). */

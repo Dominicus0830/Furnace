@@ -177,6 +177,16 @@ public final class ShimControlProbe {
                 } catch (UnsupportedOperationException expected) {
                     // 서버가 정한다
                 }
+                // Entity.fluidOnEyes: 눈이 든 유체 집합(수정 불가, 서버 값)
+                var foe = FieldRedirects.get$Entity$fluidOnEyes(chicken);
+                check(out, "fluidOnEyes water", s.isEyeInWater(), foe.contains(net.minecraft.tags.FluidTags.WATER));
+                check(out, "fluidOnEyes lava", s.isEyeInLava(), foe.contains(net.minecraft.tags.FluidTags.LAVA));
+                try {
+                    foe.add(net.minecraft.tags.FluidTags.LAVA);
+                    out.add("fluidOnEyes set must be read-only");
+                } catch (UnsupportedOperationException expected) {
+                    // 서버가 정한다
+                }
                 check(out, "collisionLoadChunks", false, FieldRedirects.get$Entity$collisionLoadChunks(chicken));
                 FieldRedirects.set$Entity$collisionLoadChunks(chicken, false);
                 try {
@@ -192,6 +202,8 @@ public final class ShimControlProbe {
                 var ps = serverPlayer.motion().supportingBlockPos();
                 check(out, "player supporting block", ps == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(ps.x(), ps.y(), ps.z())),
                         FieldRedirects.get$Entity$mainSupportingBlockPos(shimPlayer));
+                check(out, "player fluidOnEyes lava", serverPlayer.motion().eyeInLava(), FieldRedirects.get$Entity$fluidOnEyes(shimPlayer).contains(net.minecraft.tags.FluidTags.LAVA));
+                check(out, "player fluidOnEyes water", serverPlayer.motion().eyeInWater(), FieldRedirects.get$Entity$fluidOnEyes(shimPlayer).contains(net.minecraft.tags.FluidTags.WATER));
                 check(out, "player fluidHeight water", serverPlayer.motion().fluidHeight(true), FieldRedirects.get$Entity$fluidHeight(shimPlayer).getDouble(net.minecraft.tags.FluidTags.WATER));
 
                 // BlockAttachedEntity.pos: 걸이 엔티티가 걸린 칸(월드 밖에서 태그로 불러온 값), 다른 칸 쓰기는 거절

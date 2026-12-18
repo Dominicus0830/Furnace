@@ -1664,6 +1664,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case DELTA_MOVEMENT -> new double[] {e.vx(), e.vy(), e.vz()};
             case SUPPORTING_BLOCK -> supportingBlock(e);
             case FLUID_HEIGHT -> new double[] {e.fluidHeight(true), e.fluidHeight(false)};
+            case FLUID_ON_EYES -> new boolean[] {e.isEyeInWater(), e.isEyeInLava()};
             case SWINGING_ARM -> living(e, "swingingArm").swingingArmIndex();
             case PICKUP_ITEM -> apiItem(arrow(e).pickupItemRaw());
             case BREED_ITEM -> {
@@ -1695,6 +1696,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
+            case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
@@ -2521,6 +2523,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 yield pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()};
             }
             case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
+            case FLUID_ON_EYES -> new boolean[] {sp.motion().eyeInWater(), sp.motion().eyeInLava()};
             case ATTACHED_POS -> throw new IllegalArgumentException("a player is not a block-attached entity");
             case SWINGING_ARM -> sp.swingingArmIndex();
             case TRADING_PLAYER -> throw new IllegalArgumentException("a player is not a merchant");
@@ -2543,6 +2546,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
+            case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
