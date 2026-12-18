@@ -152,6 +152,44 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public int[] sleepCounts(org.domi.furnace.api.world.World world) {
+        var st = worldHandle(world).handle().sleepStatus();
+        synchronized (st) {
+            return new int[] {st.activePlayers(), st.amountSleeping()};
+        }
+    }
+
+    @Override
+    public boolean sleepUpdate(org.domi.furnace.api.world.World world, java.util.List<java.util.UUID> players) {
+        var w = worldHandle(world).handle();
+        return w.sleepStatus().update(playersHere(w, players));
+    }
+
+    @Override
+    public boolean sleepEnoughDeep(org.domi.furnace.api.world.World world, int percentage, java.util.List<java.util.UUID> players) {
+        var w = worldHandle(world).handle();
+        return w.sleepStatus().areEnoughDeepSleeping(percentage, playersHere(w, players));
+    }
+
+    @Override
+    public void sleepRemoveAll(org.domi.furnace.api.world.World world) { worldHandle(world).handle().sleepStatus().removeAllSleepers(); }
+
+    @Override
+    public void updateSleepingPlayerList(org.domi.furnace.api.world.World world) { worldHandle(world).handle().updateSleepingPlayerList(); }
+
+    /** 그 UUID 들 가운데 그 차원에 있는 플레이어(목록 순서대로 — 없는 이는 빠진다). */
+    private static java.util.List<Player> playersHere(org.domi.furnace.server.world.World w, java.util.List<java.util.UUID> ids) {
+        java.util.Map<java.util.UUID, Player> here = new java.util.HashMap<>();
+        for (Player p : w.playersHere()) here.put(p.uuid(), p);
+        java.util.List<Player> out = new java.util.ArrayList<>(ids.size());
+        for (java.util.UUID id : ids) {
+            Player p = here.get(id);
+            if (p != null) out.add(p);
+        }
+        return out;
+    }
+
+    @Override
     public ChatSession chatSession(org.domi.furnace.api.entity.Player player) {
         if (!(player instanceof PlayerHandle ph)) return null;
         var s = ph.handle().chat().session();
