@@ -84,6 +84,38 @@ final class GoalClasses {
 
     static String vanillaName(Class<?> serverGoalClass) { return BY_CLASS.get(serverGoalClass); }
 
+    /**
+     * 바닐라에서 클래스 이름이 다른 서버 목표(서버 클래스 이름 → Mojang 이름, 몹 안쪽은 {@code 바깥$안쪽}). 바닐라에 없는 서버 하위 클래스(바닐라는 그 목표를
+     * 그대로 쓴다)는 바닐라 클래스로, 바닐라의 이름 없는 클래스는 그 번호로 적는다.
+     */
+    private static final Map<String, String> RENAMED = Map.of(
+            "org.domi.furnace.server.entity.ai.goal.SitWhenOrderedToDoGoal", "SitWhenOrderedToGoal",
+            "org.domi.furnace.server.entity.ai.goal.LookAtMobGoal", "LookAtPlayerGoal",
+            "org.domi.furnace.server.entity.TamableAnimal$TamablePanicGoal", "TamableAnimal$TamableAnimalPanicGoal",
+            "org.domi.furnace.server.entity.Shulker$ShulkerNearestAttackableTargetGoal", "Shulker$ShulkerNearestAttackGoal",
+            "org.domi.furnace.server.entity.Fox$EatBerriesGoal", "Fox$FoxEatBerriesGoal",
+            "org.domi.furnace.server.entity.AbstractSkeleton$1", "AbstractSkeleton$1",
+            "org.domi.furnace.server.entity.Cat$CatNonTameTarget", "NonTameRandomTargetGoal",
+            "org.domi.furnace.server.entity.TraderLlama$DefendWanderingTraderGoal", "TraderLlama$TraderLlamaDefendWanderingTraderGoal",
+            "org.domi.furnace.server.entity.SkeletonHorse$TrapGoal", "SkeletonTrapGoal");
+
+    private static final ClassValue<String> EXACT = new ClassValue<>() {
+        @Override
+        protected String computeValue(Class<?> c) {
+            String r = RENAMED.get(c.getName());
+            if (r != null) return r;
+            if (c.isAnonymousClass()) return get(c.getSuperclass());   // 바닐라는 부모 클래스를 그대로 쓴다(북극곰 겁먹기 등)
+            Class<?> outer = c.getEnclosingClass();
+            return outer == null ? c.getSimpleName() : outer.getSimpleName() + "$" + c.getSimpleName();
+        }
+    };
+
+    /** 서버 목표 클래스의 바닐라 이름 그대로(패키지 없이 — Paper 목표 이름표 {@code MobGoalHelper#getUsableName} 의 재료). */
+    static String exactName(Class<?> serverGoalClass) { return EXACT.get(serverGoalClass); }
+
+    /** 시험용: 이름을 바꾼 서버 클래스 이름들. */
+    static java.util.Set<String> renamedClasses() { return RENAMED.keySet(); }
+
     /** 이식한 목표 클래스 수(시험이 서버 ai.goal 패키지 전부를 덮는지 본다). */
     static int portedCount() { return PORTED.size(); }
 }

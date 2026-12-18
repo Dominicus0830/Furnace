@@ -17,7 +17,8 @@ final class NmsPluginGoal implements ChunkInternals.GoalCallbacks {
 
     NmsPluginGoal(Goal goal) {
         this.goal = goal;
-        this.plugin = providing(goal.getClass());
+        // Paper 목표 API 로 넣은 목표는 감싼 Paper 목표의 플러그인(꺼지면 빠진다)
+        this.plugin = providing(goal instanceof com.destroystokyo.paper.entity.ai.PaperCustomGoal<?> paper ? paper.getHandle().getClass() : goal.getClass());
     }
 
     private static JavaPlugin providing(Class<?> c) {
