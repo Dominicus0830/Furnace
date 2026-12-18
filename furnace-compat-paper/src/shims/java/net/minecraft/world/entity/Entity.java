@@ -24,6 +24,11 @@ class Entity {
     public boolean generation;
     /** Paper 필드: 스폰 이유. NMS 로 만든 엔티티를 넣을 때 엔티티에 붙는다. 월드의 엔티티 shim 에서는 읽어도 null 이다(채워 두지 않는다). */
     public org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason;
+    /**
+     * Paper 필드 {@code Entity.forceDrops}: 살아 있는 엔티티가 spawnAtLocation 을 부를 때 전리품을 {@code LivingEntity.drops} 목록에 모으지 않고 곧장 떨어뜨리게 한다.
+     * Paper 쪽 상태일 뿐 서버에는 같은 개념이 없다 — 이 필드를 읽는 Paper 의 spawnAtLocation 몸통(껍데기)이 쓴다. 엔티티마다 제 값이다.
+     */
+    public boolean forceDrops;
 
     /**
      * 생성기 전용 생성자(T-232): 엔티티 객체는 그 종류의 바닐라 클래스로 만든다({@link org.domi.furnace.compat.nms.NmsEntityKinds}). 재료는 표지에 실려 온다 —
