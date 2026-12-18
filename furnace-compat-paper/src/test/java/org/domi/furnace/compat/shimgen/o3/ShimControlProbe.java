@@ -215,6 +215,16 @@ public final class ShimControlProbe {
                 var ps = serverPlayer.motion().supportingBlockPos();
                 check(out, "player supporting block", ps == null ? java.util.Optional.empty() : java.util.Optional.of(new net.minecraft.core.BlockPos(ps.x(), ps.y(), ps.z())),
                         FieldRedirects.get$Entity$mainSupportingBlockPos(shimPlayer));
+                // Player.experienceLevel·totalExperience·experienceProgress: 서버 플레이어의 값, 쓰면 필드만 바뀐다
+                var shimPl = (net.minecraft.world.entity.player.Player) shimPlayer;
+                check(out, "experienceLevel read", serverPlayer.vitals().xpLevel(), FieldRedirects.get$Player$experienceLevel(shimPl));
+                FieldRedirects.set$Player$experienceLevel(shimPl, 7);
+                check(out, "experienceLevel written reaches the server", 7, serverPlayer.vitals().xpLevel());
+                FieldRedirects.set$Player$totalExperience(shimPl, 123);
+                check(out, "totalExperience written", 123, serverPlayer.vitals().xpTotal());
+                FieldRedirects.set$Player$experienceProgress(shimPl, 0.5f);
+                check(out, "experienceProgress written", 0.5f, serverPlayer.vitals().xpProgress());
+                check(out, "experience read back", "7/123/0.5", FieldRedirects.get$Player$experienceLevel(shimPl) + "/" + FieldRedirects.get$Player$totalExperience(shimPl) + "/" + FieldRedirects.get$Player$experienceProgress(shimPl));
                 check(out, "player fluidOnEyes lava", serverPlayer.motion().eyeInLava(), FieldRedirects.get$Entity$fluidOnEyes(shimPlayer).contains(net.minecraft.tags.FluidTags.LAVA));
                 check(out, "player fluidOnEyes water", serverPlayer.motion().eyeInWater(), FieldRedirects.get$Entity$fluidOnEyes(shimPlayer).contains(net.minecraft.tags.FluidTags.WATER));
                 check(out, "player fluidHeight water", serverPlayer.motion().fluidHeight(true), FieldRedirects.get$Entity$fluidHeight(shimPlayer).getDouble(net.minecraft.tags.FluidTags.WATER));

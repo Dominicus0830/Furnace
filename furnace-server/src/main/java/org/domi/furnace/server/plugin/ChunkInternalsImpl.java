@@ -1721,6 +1721,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SUPPORTING_BLOCK -> supportingBlock(e);
             case FLUID_HEIGHT -> new double[] {e.fluidHeight(true), e.fluidHeight(false)};
             case FLUID_ON_EYES -> new boolean[] {e.isEyeInWater(), e.isEyeInLava()};
+            case EXPERIENCE_LEVEL, EXPERIENCE_TOTAL, EXPERIENCE_PROGRESS -> throw new IllegalArgumentException("only a player has experience: " + e);
             case SWINGING_ARM -> living(e, "swingingArm").swingingArmIndex();
             case PICKUP_ITEM -> apiItem(arrow(e).pickupItemRaw());
             case BREED_ITEM -> {
@@ -1756,6 +1757,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
+            case EXPERIENCE_LEVEL, EXPERIENCE_TOTAL, EXPERIENCE_PROGRESS -> throw new IllegalArgumentException("only a player has experience: " + e);
             case PICKUP_ITEM -> arrow(e).setPickupItemStack(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
             case BREED_ITEM -> animal(e).setBreedItem(((org.domi.furnace.api.item.ItemStack) f.value()).isEmpty() ? null : ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
         }
@@ -2580,6 +2582,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
             case FLUID_ON_EYES -> new boolean[] {sp.motion().eyeInWater(), sp.motion().eyeInLava()};
+            case EXPERIENCE_LEVEL -> sp.vitals().xpLevel();
+            case EXPERIENCE_TOTAL -> sp.vitals().xpTotal();
+            case EXPERIENCE_PROGRESS -> sp.vitals().xpProgress();
             case ATTACHED_POS -> throw new IllegalArgumentException("a player is not a block-attached entity");
             case SWINGING_ARM -> sp.swingingArmIndex();
             case TRADING_PLAYER -> throw new IllegalArgumentException("a player is not a merchant");
@@ -2603,6 +2608,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SUPPORTING_BLOCK -> throw new UnsupportedOperationException("mainSupportingBlockPos is read-only");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
+            case EXPERIENCE_LEVEL -> v.setXpLevelRaw((Integer) value);
+            case EXPERIENCE_TOTAL -> v.setXpTotalRaw((Integer) value);
+            case EXPERIENCE_PROGRESS -> v.setXpProgressRaw((Float) value);
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");

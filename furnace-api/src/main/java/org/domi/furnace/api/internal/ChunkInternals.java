@@ -1682,6 +1682,12 @@ public interface ChunkInternals {
         SUPPORTING_BLOCK(int[].class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
         FLUID_HEIGHT(double[].class),
+        /** {@code Player.experienceLevel}: 경험치 레벨(플레이어만; 필드만 바꾼다 — 진행도·총량·패킷은 건드리지 않는다, 바닐라 필드 대입과 같다). */
+        EXPERIENCE_LEVEL(Integer.class),
+        /** {@code Player.totalExperience}: 총 경험치(플레이어만; 필드만 바꾼다 — 다음 틱 값이 달라졌으면 클라이언트에 알린다). */
+        EXPERIENCE_TOTAL(Integer.class),
+        /** {@code Player.experienceProgress}: 다음 레벨까지의 진행도 0..1(플레이어만; 필드만 바꾼다). */
+        EXPERIENCE_PROGRESS(Float.class),
         /** {@code Entity.fluidOnEyes}: {@code boolean[] {물, 용암}} 눈이 어느 유체 안인가(읽기 전용 — 서버 유체 계산이 정한다). */
         FLUID_ON_EYES(boolean[].class),
         /** {@code BlockAttachedEntity.pos}: {@code int[] {x, y, z}} 걸이 엔티티가 걸린 블록 칸(읽기 전용 — 걸이 엔티티만). */

@@ -308,6 +308,22 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("LivingEntity#swingingArm", "the swinging arm follows the swing and cannot be assigned - use swing(hand)");
     }
 
+    /** Paper {@code Player.experienceLevel}: 서버 플레이어의 경험치 레벨(월드 밖 플레이어는 껍데기 자신의 값은 없어 UnsupportedNmsCall). */
+    public static int experienceLevel(net.minecraft.world.entity.player.Player self) { return (Integer) self.furnaceField("Player#experienceLevel", EntityField.EXPERIENCE_LEVEL); }
+
+    /** {@code experienceLevel} 쓰기: 필드만 바꾼다(진행도·총량·패킷은 그대로 — 바닐라 필드 대입과 같다). */
+    public static void experienceLevel(net.minecraft.world.entity.player.Player self, int value) { self.furnaceSetField("Player#experienceLevel", EntityField.EXPERIENCE_LEVEL, value); }
+
+    /** Paper {@code Player.totalExperience}. */
+    public static int totalExperience(net.minecraft.world.entity.player.Player self) { return (Integer) self.furnaceField("Player#totalExperience", EntityField.EXPERIENCE_TOTAL); }
+
+    public static void totalExperience(net.minecraft.world.entity.player.Player self, int value) { self.furnaceSetField("Player#totalExperience", EntityField.EXPERIENCE_TOTAL, value); }
+
+    /** Paper {@code Player.experienceProgress}. */
+    public static float experienceProgress(net.minecraft.world.entity.player.Player self) { return (Float) self.furnaceField("Player#experienceProgress", EntityField.EXPERIENCE_PROGRESS); }
+
+    public static void experienceProgress(net.minecraft.world.entity.player.Player self, float value) { self.furnaceSetField("Player#experienceProgress", EntityField.EXPERIENCE_PROGRESS, value); }
+
     /**
      * Paper {@code Entity.projectileSource}: 이 엔티티를 쏜 쪽의 Bukkit 보기. 쓴 값이 있으면 그것이고(null 도 쓴 값 — Paper 처럼), 쓴 적이 없으면 투사체의 서버 주인에서
      * 얻는다(Paper 의 {@code Projectile.setOwner}·{@code refreshProjectileSource} 가 하는 일: 주인의 Bukkit 엔티티가 ProjectileSource 면 그것, 아니면 null).
