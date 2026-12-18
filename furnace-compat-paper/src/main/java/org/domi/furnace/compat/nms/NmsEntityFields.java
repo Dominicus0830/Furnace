@@ -150,6 +150,12 @@ public final class NmsEntityFields {
     /** Paper {@code AbstractVillager.inventory}: 주민의 가방(8칸) — 서버 몹의 칸에 묶인 보기(몹마다 같은 객체). */
     public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.npc.AbstractVillager self) { return self.furnaceInventoryField(() -> 8); }
 
+    /** Paper {@code AbstractVillager.offers}: 거래 목록(서버 상인의 목록에 묶인 같은 객체 — 없으면 바닐라처럼 만든다). */
+    public static net.minecraft.world.item.trading.MerchantOffers offers(net.minecraft.world.entity.npc.AbstractVillager self) { return self.furnaceOffersField().view(); }
+
+    /** {@code offers} 쓰기: 그 목록을 서버 거래 목록으로 삼는다(null 은 버리고 다시 만든다 — Paper 의 {@code resetOffers}). */
+    public static void offers(net.minecraft.world.entity.npc.AbstractVillager self, net.minecraft.world.item.trading.MerchantOffers value) { self.furnaceOffersField().assign(value); }
+
     /** Paper {@code AbstractHorse.inventory}: 말의 칸(0 안장, 1 몸통 갑옷, 2.. 상자) — 서버 몹의 칸에 묶인 보기. 월드 밖이면 안장·갑옷 2칸짜리 제 칸(상자 칸은 서버가 만든 뒤에야 안다). */
     public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.animal.horse.AbstractHorse self) { return self.furnaceInventoryField(() -> 2); }
 

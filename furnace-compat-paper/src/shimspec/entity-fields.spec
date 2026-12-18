@@ -360,6 +360,7 @@ ref net.minecraft.world.entity.monster.warden.AngerManagement
 class net.minecraft.world.entity.npc.AbstractVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   tradingPlayer => org.domi.furnace.compat.nms.NmsEntityFields.tradingPlayer read=owner write
   inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner
+  offers => org.domi.furnace.compat.nms.NmsEntityFields.offers read=owner write
 # 몹 칸 보기의 상위(껍데기 SimpleContainer 의 Paper 몸통을 쓰고 공개 메서드만 서버 칸에 묶는다)
 ref net.minecraft.world.SimpleContainer
   <init>(I)V
@@ -375,3 +376,29 @@ ref net.minecraft.world.SimpleContainer
   clearContent
   getContents
   getItems
+
+# 거래 목록 보기(AbstractVillager.offers, 2026-12-18): 손 코드가 껍데기의 Paper 거래 값 클래스를 쓴다
+ref net.minecraft.world.item.trading.MerchantOffer
+  <init>(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V
+  getItemCostA
+  getItemCostB
+  getResult
+  getUses
+  getMaxUses
+  getXp
+  getPriceMultiplier
+  shouldRewardExp
+  getDemand
+  getSpecialPriceDiff
+  increaseUses
+  specialPriceDiff
+  rewardExp
+  ignoreDiscounts
+ref net.minecraft.world.item.trading.ItemCost
+  <init>(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V
+  itemStack()Lnet/minecraft/world/item/ItemStack;
+ref net.minecraft.core.component.DataComponentPredicate
+  allOf
+  test(Lnet/minecraft/core/component/DataComponentMap;)Z
+ref net.minecraft.world.item.trading.MerchantOffers
+  <init>()V

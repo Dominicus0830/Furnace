@@ -296,6 +296,36 @@ public final class ShimControlProbe {
                 vInv.getItem(1).shrink(1);
                 check(out, "server villager count after live shrink", 2, sVillager.getInventory().get(1).count());
                 check(out, "villager inventory not empty", false, vInv.isEmpty());
+                // AbstractVillager.offers: 서버 거래 목록에 묶인 같은 목록, 고치면 서버로 되쓰고 서버가 바꾸면 따라온다
+                // 직업 없는 주민은 목록이 비어 있다 — 서버에 거래 둘을 넣고(다른 거래 값 모양: 재료 하나·둘) 껍데기가 따라오는지 본다
+                java.util.function.BiFunction<String, Integer, org.domi.furnace.api.item.ItemStack> api = (id, n) -> new org.domi.furnace.api.item.ItemStack(id, n, java.util.Map.of(), java.util.Set.of());
+                villager.furnaceOffersEdit("probe offers", "write", java.util.List.of(
+                        new org.domi.furnace.api.entity.MerchantRecipe(api.apply("minecraft:emerald", 3), api.apply("minecraft:paper", 1), api.apply("minecraft:bread", 2), 1, 8, 5, 0.25f, false, 4, 2, true),
+                        org.domi.furnace.api.entity.MerchantRecipe.of(api.apply("minecraft:wheat", 20), org.domi.furnace.api.item.ItemStack.EMPTY, api.apply("minecraft:emerald", 1), 16)), null);
+                var offers = FieldRedirects.get$AbstractVillager$offers(villager);
+                check(out, "offers two from server", 2, offers.size());
+                var o0 = offers.get(0);
+                check(out, "offers[0] fields", "1/8/5/0.25/false/4/2/true", o0.getUses() + "/" + o0.getMaxUses() + "/" + o0.getXp() + "/" + o0.getPriceMultiplier() + "/" + o0.shouldRewardExp() + "/" + o0.getDemand() + "/" + o0.getSpecialPriceDiff() + "/" + o0.ignoreDiscounts);
+                check(out, "offers[0] costB present", true, o0.getItemCostB().isPresent());
+                check(out, "offers[1] costB empty", false, offers.get(1).getItemCostB().isPresent());
+                check(out, "offers same list", true, offers == FieldRedirects.get$AbstractVillager$offers(villager));
+                var sOffers = sVillager.offers();
+                check(out, "offers size follows server", sOffers.size(), offers.size());
+                var first = sOffers.isEmpty() ? null : sOffers.get(0);
+                if (first != null) {
+                    check(out, "offers uses read", first.uses(), offers.get(0).getUses());
+                    check(out, "offers maxUses read", first.maxUses(), offers.get(0).getMaxUses());
+                    check(out, "offers result item", org.domi.furnace.server.item.ItemTools.itemName(first.result()), net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(offers.get(0).getResult().getItem()).toString());
+                    offers.get(0).increaseUses();
+                    var after = FieldRedirects.get$AbstractVillager$offers(villager);
+                    check(out, "offers plugin increaseUses reaches server", offers.get(0).getUses(), sVillager.offers().get(0).uses());
+                    check(out, "offers keeps list object", true, after == offers);
+                    sVillager.offers().get(0).resetUses();
+                    check(out, "offers server reset follows", 0, FieldRedirects.get$AbstractVillager$offers(villager).get(0).getUses());
+                    offers = FieldRedirects.get$AbstractVillager$offers(villager);
+                    offers.remove(offers.size() - 1);
+                    check(out, "offers plugin remove reaches server", offers.size(), sVillager.offers().size());
+                }
                 var horse = (net.minecraft.world.entity.animal.horse.AbstractHorse) horseMob;
                 var hInv = FieldRedirects.get$AbstractHorse$inventory(horse);
                 check(out, "horse inventory same view", true, hInv == FieldRedirects.get$AbstractHorse$inventory(horse));

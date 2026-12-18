@@ -1260,6 +1260,15 @@ public interface ChunkInternals {
         record OnRaid() implements EntityEdit {}
 
         /**
+         * 상인의 거래 목록({@code AbstractVillager.offers} 의 NMS 보기가 쓴다). op: {@code read}(거래 {@code List<MerchantRecipe>} 사본, 목록이 없으면 바닐라처럼 만든다),
+         * {@code write}(recipes 로 통째로 바꾼다 — 다시 채우지 않는다), {@code reset}(버리고 처음 열 때처럼 다시 만든다),
+         * {@code hook}(pull 을 서버 거래 목록을 읽기 전에 부르도록 건다; pull 이 null 이면 뗀다). 상인(주민·떠돌이 상인)이 아니면 IllegalArgumentException.
+         */
+        record OnOffers(String op, java.util.List<org.domi.furnace.api.entity.MerchantRecipe> recipes, Runnable pull) implements EntityEdit {
+            public OnOffers { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
+        /**
          * 몹 제어 조작({@link ControlEdit} — 바닐라 {@code MoveControl}·{@code LookControl}·{@code JumpControl}·{@code BodyRotationControl} 의 같은 이름 메서드,
          * 호환 {@code Mob.getMoveControl} 등의 묶인 보기). which 는 {@link ControlEdit#MOVE}·{@link ControlEdit#LOOK}·{@link ControlEdit#JUMP}·{@link ControlEdit#BODY}.
          * 서버 몹의 지금 제어 객체(바닐라 필드)에서. 몹이 아니면 IllegalArgumentException.

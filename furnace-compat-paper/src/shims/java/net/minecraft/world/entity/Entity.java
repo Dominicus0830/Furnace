@@ -549,6 +549,12 @@ class Entity {
         return (org.domi.furnace.api.world.RaidInfo) furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnRaid());
     }
 
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedOffers}): 서버 상인의 거래 목록 조작 하나(op 는 EntityEdit.OnOffers). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    @SuppressWarnings("unchecked")
+    public Object furnaceOffersEdit(String what, String op, java.util.List<org.domi.furnace.api.entity.MerchantRecipe> recipes, Runnable pull) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnOffers(op, recipes, pull));
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsEntityContainer}): 서버 엔티티의 칸에 대한 작업 하나를 주인 스레드에서 돈다. 월드 밖이면 UnsupportedNmsCall. */
     public <T> T furnaceContainerCall(String what, java.util.function.Function<org.domi.furnace.api.inventory.Inventory, T> task) {
         if (detached != null) throw notInWorld(what);

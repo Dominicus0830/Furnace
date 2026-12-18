@@ -1129,6 +1129,30 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var raid = raider.getCurrentRaid();
                 return raid == null ? null : WorldHandle.raidInfo(e.level().dimension(), raid);
             }
+            case EntityEdit.OnOffers o -> {
+                if (!(e instanceof org.domi.furnace.server.trade.Merchant m)) throw new IllegalArgumentException("not a merchant: " + e);
+                var items = host.core().world().itemRegistry();
+                switch (o.op()) {
+                    case "read" -> {
+                        var out = new java.util.ArrayList<org.domi.furnace.api.entity.MerchantRecipe>();
+                        for (var offer : m.offers()) out.add(EntityHandle.MerchantHandle.toApi(offer, items));
+                        return out;
+                    }
+                    case "write" -> {
+                        var offers = new org.domi.furnace.server.trade.MerchantOffers();
+                        for (var r : o.recipes()) offers.add(EntityHandle.MerchantHandle.toServer(r, items));
+                        if (e instanceof org.domi.furnace.server.entity.Villager v) v.setOffers(offers);
+                        else if (e instanceof org.domi.furnace.server.entity.WanderingTrader t) t.setOffers(offers);
+                    }
+                    case "reset" -> {
+                        if (e instanceof org.domi.furnace.server.entity.Villager v) { v.setOffers(null); v.offers(); }
+                        else if (e instanceof org.domi.furnace.server.entity.WanderingTrader t) { t.setOffers(null); t.offers(); }
+                    }
+                    case "hook" -> m.setOffersPull(o.pull());
+                    default -> throw new IllegalArgumentException("unknown offers op " + o.op());
+                }
+                return null;
+            }
             case EntityEdit.OnControl c -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
                 return ControlBridge.apply(mob, c.which(), c.edit());
