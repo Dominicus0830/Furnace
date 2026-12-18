@@ -60,6 +60,8 @@ import org.domi.furnace.api.event.block.LeavesDecayEvent;
 import org.domi.furnace.api.event.inventory.BrewEvent;
 import org.domi.furnace.api.event.inventory.BrewingStandFuelEvent;
 import org.domi.furnace.api.event.inventory.BrewingStartEvent;
+import org.domi.furnace.api.event.inventory.CampfireStartEvent;
+import org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent;
 import org.domi.furnace.api.event.inventory.CraftItemEvent;
 import org.domi.furnace.api.event.inventory.EnchantItemEvent;
 import org.domi.furnace.api.event.inventory.PrepareAnvilEvent;
@@ -171,6 +173,8 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBrew;
     private final EventBusImpl.Flag wBrewingStandFuel;
     private final EventBusImpl.Flag wBrewingStart;
+    private final EventBusImpl.Flag wFurnaceStartSmelt;
+    private final EventBusImpl.Flag wCampfireStart;
     private final EventBusImpl.Flag wVehicleEnter;
     private final EventBusImpl.Flag wEntityMount;
     private final EventBusImpl.Flag wVehicleExit;
@@ -278,6 +282,8 @@ public final class PluginGameEvents implements GameEvents {
         wBrew = b.flag(BrewEvent.class);
         wBrewingStandFuel = b.flag(BrewingStandFuelEvent.class);
         wBrewingStart = b.flag(BrewingStartEvent.class);
+        wFurnaceStartSmelt = b.flag(FurnaceStartSmeltEvent.class);
+        wCampfireStart = b.flag(CampfireStartEvent.class);
         wVehicleEnter = b.flag(VehicleEnterEvent.class);
         wEntityMount = b.flag(EntityMountEvent.class);
         wVehicleExit = b.flag(VehicleExitEvent.class);
@@ -1219,6 +1225,18 @@ public final class PluginGameEvents implements GameEvents {
         if (!wBrewingStandFuel.on()) return new BrewFuel(fuelPower, true);
         var ev = bus().call(new BrewingStandFuelEvent(dimension, bp(pos), ApiConvert.item(fuel, items()), fuelPower));
         return ev.isCancelled() ? null : new BrewFuel(ev.fuelPower(), ev.isConsuming());
+    }
+
+    @Override
+    public int furnaceStartSmelt(String dimension, org.domi.furnace.server.block.Pos pos, ItemStack source, String recipeId, int totalCookTime) {
+        if (!wFurnaceStartSmelt.on()) return totalCookTime;
+        return bus().call(new FurnaceStartSmeltEvent(dimension, bp(pos), ApiConvert.item(source, items()), recipeId, totalCookTime)).totalCookTime();
+    }
+
+    @Override
+    public int campfireStart(String dimension, org.domi.furnace.server.block.Pos pos, ItemStack source, String recipeId, int totalCookTime) {
+        if (!wCampfireStart.on()) return totalCookTime;
+        return bus().call(new CampfireStartEvent(dimension, bp(pos), ApiConvert.item(source, items()), recipeId, totalCookTime)).totalCookTime();
     }
 
     @Override

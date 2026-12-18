@@ -171,6 +171,11 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
                 }
             }
             if (isLit() && burnable) {
+                if (recipe != null && cookingProgress == 0) {
+                    // 플러그인 FurnaceStartSmeltEvent: Paper 와 같은 자리(굽기 진행을 올리기 직전, 진행 0)에서 총 굽는 시간을 정한다
+                    cookingTotalTime = level.gameEvents().furnaceStartSmelt(level.dimension(), pos, items[0],
+                            recipe.id().namespace() + ":" + recipe.id().path(), cookTime(rm));
+                }
                 cookingProgress++;
                 // Paper 는 배율 때문에 총 시간이 진행보다 작아질 수 있어 >= 로 비교한다. 배율이 1.0 이고 바뀐 적도 없으면 바닐라 == 그대로
                 // (배율 1.0 에서 진행 > 총 시간은 /data 로만 생기고 바닐라는 멈춘다 — T141E2e-D1)

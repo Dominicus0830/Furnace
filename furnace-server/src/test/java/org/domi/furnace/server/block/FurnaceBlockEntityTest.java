@@ -155,4 +155,51 @@ class FurnaceBlockEntityTest {
         assertEquals(2, be.items[0].count(), "취소하면 재료가 줄지 않는다");
         assertTrue(be.items[2].isEmpty(), "취소하면 결과가 나오지 않는다");
     }
+
+    /** FurnaceStartSmeltEvent: 진행 0 에서 굽기를 시작하는 첫 틱에 한 번 불리고, 처리기가 정한 총 시간이 쓰인다. */
+    @Test
+    void furnaceStartSmeltSetsTotalCookTimeOnceAtProgressZero(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        RecipeManager rm = org.domi.furnace.server.recipe.SyntheticRecipes.manager(tmp);
+        java.util.List<String> asked = new java.util.ArrayList<>();
+        var level = levelWith(rm, new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public int furnaceStartSmelt(String dimension, Pos pos, ItemStack source, String recipeId, int totalCookTime) {
+                asked.add(recipeId + ":" + totalCookTime);
+                return 5;
+            }
+        });
+        FurnaceBlockEntity be = FurnaceBlockEntity.furnace(new Pos(1, -60, 1), B.defaultState("minecraft:furnace"));
+        be.items[0] = org.domi.furnace.server.recipe.SyntheticRecipes.item("raw_iron", 2);
+        be.items[1] = org.domi.furnace.server.recipe.SyntheticRecipes.item("coal", 1);
+        be.cookingTotalTime = 200;
+        for (int i = 0; i < 4; i++) be.tick(level);
+        assertEquals(1, asked.size(), "첫 틱에 한 번만: " + asked);
+        assertEquals(5, be.cookingTotalTime);
+        assertEquals(4, be.cookingProgress);
+        for (int i = 0; i < 2; i++) be.tick(level);
+        assertEquals(1, be.items[2].count(), "총 시간 5 로 한 개 구워졌다");
+    }
+
+    /** CampfireStartEvent: 음식을 올릴 때 한 번 불리고, 처리기가 정한 목표 틱이 그 칸에 들어간다. */
+    @Test
+    void campfireStartSetsTheSlotsCookingTime(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        // 합성 레시피 표엔 모닥불 레시피가 없어 먼저 하나 놓는다
+        java.nio.file.Path dir = tmp.resolve("data/minecraft/recipe");
+        java.nio.file.Files.createDirectories(dir);
+        java.nio.file.Files.writeString(dir.resolve("iron_ingot_from_campfire_cooking_raw_iron.json"),
+                "{\"type\":\"minecraft:campfire_cooking\",\"category\":\"food\",\"cookingtime\":600,\"experience\":0.7,"
+                + "\"ingredient\":{\"item\":\"minecraft:raw_iron\"},\"result\":{\"id\":\"minecraft:iron_ingot\"}}");
+        RecipeManager rm = org.domi.furnace.server.recipe.SyntheticRecipes.manager(tmp);
+        java.util.List<String> asked = new java.util.ArrayList<>();
+        var level = levelWith(rm, new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public int campfireStart(String dimension, Pos pos, ItemStack source, String recipeId, int totalCookTime) {
+                asked.add(recipeId + ":" + totalCookTime);
+                return 77;
+            }
+        });
+        var be = new org.domi.furnace.server.block.entity.CampfireBlockEntity(new Pos(1, -60, 1), B.defaultState("minecraft:campfire"));
+        var food = org.domi.furnace.server.recipe.SyntheticRecipes.item("raw_iron", 2);
+        assertTrue(be.placeFood(null, 0, food, 600, level));
+        assertEquals(java.util.List.of("minecraft:iron_ingot_from_campfire_cooking_raw_iron:600"), asked);
+        assertEquals(77, be.cookingTime[0]);
+    }
 }

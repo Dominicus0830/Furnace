@@ -1,0 +1,30 @@
+// 모닥불에 음식을 올려 굽기 시작할 때(칸을 채우기 직전) 블록의 region 스레드에서 불린다. 취소할 수 없다(Paper 와 같다). totalCookTime 은 그 칸의 굽는 목표 틱이다.
+package org.domi.furnace.api.event.inventory;
+
+import org.domi.furnace.api.event.block.BlockEvent;
+import org.domi.furnace.api.item.ItemStack;
+import org.domi.furnace.api.world.BlockPos;
+
+public final class CampfireStartEvent extends BlockEvent {
+
+    private final ItemStack source;
+    private final String recipeId;
+    private int totalCookTime;
+
+    public CampfireStartEvent(String world, BlockPos pos, ItemStack source, String recipeId, int totalCookTime) {
+        super(world, pos);
+        this.source = source;
+        this.recipeId = recipeId;
+        this.totalCookTime = totalCookTime;
+    }
+
+    /** 굽는 아이템. */
+    public ItemStack source() { return source; }
+
+    /** 쓰이는 레시피의 키(예: minecraft:cooked_beef_from_campfire_cooking). */
+    public String recipeId() { return recipeId; }
+
+    public int totalCookTime() { return totalCookTime; }
+
+    public void setTotalCookTime(int totalCookTime) { this.totalCookTime = totalCookTime; }
+}

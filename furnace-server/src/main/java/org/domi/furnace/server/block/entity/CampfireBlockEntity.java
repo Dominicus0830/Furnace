@@ -50,7 +50,10 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
     public boolean placeFood(BlockActor entity, int hand, ItemStack stack, int cookTime, BlockLevel level) {
         for (int i = 0; i < items.length; i++) {
             if (!items[i].isEmpty()) continue;
-            cookingTime[i] = cookTime;
+            // 플러그인 CampfireStartEvent: 칸을 채우기 직전, 처리기가 굽는 목표 틱을 정한다(Paper 와 같은 자리)
+            var entry = getCookableRecipe(stack, level);
+            cookingTime[i] = entry == null ? cookTime
+                    : level.gameEvents().campfireStart(level.dimension(), pos, stack, entry.id().namespace() + ":" + entry.id().path(), cookTime);
             cookingProgress[i] = 0;
             items[i] = stack.withCount(1);
             if (entity == null || !entity.isCreative()) {

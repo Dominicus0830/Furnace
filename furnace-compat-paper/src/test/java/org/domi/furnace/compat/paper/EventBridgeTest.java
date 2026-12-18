@@ -220,6 +220,14 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:blaze_powder"), 20));
             fire.put(org.bukkit.event.block.BrewingStartEvent.class, () -> new org.domi.furnace.api.event.inventory.BrewingStartEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:nether_wart"), 400));
+            // 이 시험 서버엔 레시피 데이터가 없어 레시피 조회를 바꿔 끼운다
+            InventoryResultMappings.recipeLookup = id -> CompatRecipes.toBukkit(id, new org.domi.furnace.api.recipe.Recipe.Cooking(
+                    id.contains("campfire") ? org.domi.furnace.api.recipe.Recipe.CookingKind.CAMPFIRE : org.domi.furnace.api.recipe.Recipe.CookingKind.SMOKING,
+                    org.domi.furnace.api.recipe.RecipeChoice.item("beef"), org.domi.furnace.api.item.ItemStack.of("minecraft:cooked_beef"), 0.35f));
+            fire.put(org.bukkit.event.inventory.FurnaceStartSmeltEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent(w, bp,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_smoking", 100));
+            fire.put(org.bukkit.event.block.CampfireStartEvent.class, () -> new org.domi.furnace.api.event.inventory.CampfireStartEvent(w, bp,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_campfire_cooking", 600));
             fire.put(org.bukkit.event.inventory.InventoryMoveItemEvent.class, () -> new org.domi.furnace.api.event.inventory.InventoryMoveItemEvent(
                     new org.domi.furnace.api.inventory.InventorySnapshot("minecraft:chest", java.util.Collections.nCopies(27, org.domi.furnace.api.item.ItemStack.EMPTY)),
                     new Location(w, 1.5, 65.5, 2.5),
