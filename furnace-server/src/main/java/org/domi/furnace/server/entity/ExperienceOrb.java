@@ -188,7 +188,7 @@ public final class ExperienceOrb extends Entity {
 
     @Override
     public void playerTouch(Player player) {
-        if (player.takeXpDelay == 0) {
+        if (player.takeXpDelay == 0 && level.gameEvents().playerPickupExperience(player, this)) {   // Paper PlayerPickupExperienceEvent
             player.takeXpDelay = level.gameEvents().playerExpCooldownChange(player, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PICKUP_ORB);   // Paper PlayerExpCooldownChangeEvent
             player.take(this, 1);
             int rest = repairPlayerItems(player, value);

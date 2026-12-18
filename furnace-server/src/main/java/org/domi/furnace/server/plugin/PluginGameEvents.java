@@ -124,6 +124,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerKick;
     private final EventBusImpl.Flag wPlayerExpChange;
     private final EventBusImpl.Flag wPlayerItemMend;
+    private final EventBusImpl.Flag wPlayerPickupExperience;
     private final EventBusImpl.Flag wPlayerExpCooldownChange;
     private final EventBusImpl.Flag wPlayerStartSpectating;
     private final EventBusImpl.Flag wPlayerStopSpectating;
@@ -224,6 +225,7 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerChangedWorld = b.flag(PlayerChangedWorldEvent.class);
         wPlayerKick = b.flag(PlayerKickEvent.class);
         wPlayerExpChange = b.flag(PlayerExpChangeEvent.class);
+        wPlayerPickupExperience = b.flag(org.domi.furnace.api.event.player.PlayerPickupExperienceEvent.class);
         wPlayerItemMend = b.flag(org.domi.furnace.api.event.player.PlayerItemMendEvent.class);
         wPlayerExpCooldownChange = b.flag(PlayerExpCooldownChangeEvent.class);
         wPlayerStartSpectating = b.flag(org.domi.furnace.api.event.player.PlayerStartSpectatingEntityEvent.class);
@@ -697,6 +699,12 @@ public final class PluginGameEvents implements GameEvents {
     public int playerExpCooldownChange(Player p, int newCooldown, PlayerExpCooldownChangeEvent.Reason reason) {
         if (!wPlayerExpCooldownChange.on()) return newCooldown;
         return bus().call(new PlayerExpCooldownChangeEvent(host.player(p), newCooldown, reason)).newCooldown();
+    }
+
+    @Override
+    public boolean playerPickupExperience(Player p, org.domi.furnace.server.entity.ExperienceOrb orb) {
+        if (!wPlayerPickupExperience.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.player.PlayerPickupExperienceEvent(host.player(p), EntityHandle.of(host, orb))).isCancelled();
     }
 
     @Override
