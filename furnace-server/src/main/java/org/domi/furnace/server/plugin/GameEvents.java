@@ -460,6 +460,12 @@ public interface GameEvents {
     /** 모닥불에 음식을 올릴 때: 처리기가 정한 총 굽는 시간. 구독자가 없으면 그대로. */
     default int campfireStart(String dimension, Pos pos, ItemStack source, String recipeId, int totalCookTime) { return totalCookTime; }
 
+    /** 퇴비통 퇴비 이벤트를 듣는 처리기가 있는가(Paper 는 늘 난수를 먼저 뽑고 불러서, 있을 때만 그 순서를 따른다). */
+    default boolean wantsCompostEvent() { return false; }
+
+    /** 퇴비통에 퇴비 아이템을 넣기 직전: who 가 있으면 EntityCompostItemEvent, 없으면 CompostItemEvent. 돌려줌: -1 취소, 0 단계 안 오름, 1 단계 오름. */
+    default int compostItem(org.domi.furnace.server.entity.Rider who, String dimension, Pos pos, ItemStack stack, boolean willRaise) { return willRaise ? 1 : 0; }
+
     /** 잠 카운터가 100 에 닿는 틱(깊이 잠듦): false 면 취소(카운터를 Integer.MIN_VALUE 로 보낸다). */
     default boolean playerDeepSleep(Player p) { return true; }
 
