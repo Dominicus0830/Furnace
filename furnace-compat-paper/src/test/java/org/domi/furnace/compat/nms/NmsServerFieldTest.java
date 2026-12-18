@@ -3,6 +3,7 @@ package org.domi.furnace.compat.nms;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -129,6 +130,16 @@ class NmsServerFieldTest {
         var handle = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
         assertSame(handle.serverLevel(), call("level", handle.gameMode));
         assertSame(mc, NmsServerFields.packetListenerServer(handle.connection));
+    }
+
+    @Test
+    void autosaveCountdownAndSavingFlagAreTheServers() throws Exception {
+        var mc = MinecraftServer.getServer();
+        int before = NmsServerFields.ticksUntilAutosave(mc);
+        server.tick(5);
+        int after = NmsServerFields.ticksUntilAutosave(mc);
+        assertTrue(before >= 0 && after >= 0 && after <= before, "남은 틱은 줄어들기만 한다(주기가 끝나면 다시 채워짐): " + before + " -> " + after);
+        assertFalse(NmsServerFields.isSaving(mc), "저장이 없는 동안은 거짓");
     }
 
     @Test

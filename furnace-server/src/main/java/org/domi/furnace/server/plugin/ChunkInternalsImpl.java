@@ -1105,6 +1105,30 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (player == null) throw new IllegalArgumentException("no entity " + sight.target() + " in the mob's level");
                 return mob.hasLineOfSight(player);
             }
+            case EntityEdit.OnAnger a -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Warden warden)) throw new IllegalArgumentException("not a warden: " + e);
+                var anger = warden.angerManagement();
+                org.domi.furnace.server.entity.Targetable who = null;
+                if (a.target() != null) {
+                    var other = warden.level().entities().get(a.target());
+                    if (other instanceof org.domi.furnace.server.entity.Targetable t && !other.isRemoved()) who = t;
+                    else who = warden.level().playerByUuid(a.target());
+                    if (who == null) throw new IllegalArgumentException("no entity " + a.target() + " in the warden's level");
+                }
+                return switch (a.op()) {
+                    case "increase" -> anger.increaseAnger(who, a.amount());
+                    case "clear" -> { anger.clearAnger(who); yield null; }
+                    case "active" -> anger.getActiveAnger(who);
+                    case "activeEntity" -> anger.getActiveEntity().map(org.domi.furnace.server.entity.AngerManagement::uuidOf).orElse(null);
+                    case "tick" -> { warden.tickAnger(); yield null; }
+                    default -> throw new IllegalArgumentException("unknown anger op " + a.op());
+                };
+            }
+            case EntityEdit.OnRaid ignored -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Raider raider)) throw new IllegalArgumentException("not a raider: " + e);
+                var raid = raider.getCurrentRaid();
+                return raid == null ? null : WorldHandle.raidInfo(e.level().dimension(), raid);
+            }
             case EntityEdit.OnControl c -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Mob mob)) throw new IllegalArgumentException("not a mob: " + e);
                 return ControlBridge.apply(mob, c.which(), c.edit());
@@ -1617,6 +1641,17 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SUPPORTING_BLOCK -> supportingBlock(e);
             case FLUID_HEIGHT -> new double[] {e.fluidHeight(true), e.fluidHeight(false)};
             case SWINGING_ARM -> living(e, "swingingArm").swingingArmIndex();
+            case PICKUP_ITEM -> apiItem(arrow(e).pickupItemRaw());
+            case BREED_ITEM -> {
+                var b = animal(e).breedItem();
+                yield b == null ? null : apiItem(b);
+            }
+            case TRADING_PLAYER -> {
+                if (!(e instanceof org.domi.furnace.server.trade.Merchant m)) throw new IllegalArgumentException("not a merchant: " + e);
+                var p = m.tradingPlayer();
+                var ep = p == null ? null : p.entityPlayer();
+                yield ep == null ? null : ep.uuid();
+            }
             case ATTACHED_POS -> {
                 var pos = hanging(e).attachedPos();
                 yield new int[] {pos.x(), pos.y(), pos.z()};
@@ -1638,7 +1673,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
+            case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
+            case PICKUP_ITEM -> arrow(e).setPickupItemStack(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
+            case BREED_ITEM -> animal(e).setBreedItem(((org.domi.furnace.api.item.ItemStack) f.value()).isEmpty() ? null : ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
         }
+    }
+
+    private static org.domi.furnace.server.entity.AbstractArrow arrow(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.AbstractArrow a) return a;
+        throw new IllegalArgumentException("not an arrow: " + e);
+    }
+
+    private static org.domi.furnace.server.entity.Animal animal(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.Animal a) return a;
+        throw new IllegalArgumentException("not an animal: " + e);
     }
 
     private static int[] supportingBlock(org.domi.furnace.server.entity.Entity e) {
@@ -2451,6 +2499,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
             case ATTACHED_POS -> throw new IllegalArgumentException("a player is not a block-attached entity");
             case SWINGING_ARM -> sp.swingingArmIndex();
+            case TRADING_PLAYER -> throw new IllegalArgumentException("a player is not a merchant");
+            case BREED_ITEM -> throw new IllegalArgumentException("a player is not an animal");
+            case PICKUP_ITEM -> throw new IllegalArgumentException("a player is not an arrow");
         };
     }
 
@@ -2470,6 +2521,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case ATTACHED_POS -> throw new UnsupportedOperationException("pos is read-only");
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
+            case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
+            case BREED_ITEM -> throw new IllegalArgumentException("a player is not an animal");
+            case PICKUP_ITEM -> throw new IllegalArgumentException("a player is not an arrow");
         }
     }
 
@@ -2751,6 +2805,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return new DimensionTypeExtras(t.fixedTime(), t.infiniburn(), effectsOf(t.typeKey()), t.piglinSafe(), t.hasRaids(),
                 t.monsterSpawnLightMin(), t.monsterSpawnLightMax(), t.monsterSpawnBlockLightLimit());
     }
+
+    @Override
+    public void onSavedDataSave(org.domi.furnace.api.world.World world, Runnable save) { handle(world).handle().addSavedDataHook(save); }
 
     /** 차원 타입의 하늘 효과 키: 바닐라 내장 타입은 그 JSON 값, 플러그인 타입은 등록한 정의, 모르면 바닐라 코덱 기본값(overworld). */
     private String effectsOf(String typeKey) {

@@ -11,8 +11,14 @@ class net.minecraft.commands.arguments.blocks.BlockPredicateArgument
 class net.minecraft.commands.arguments.blocks.BlockStateParser
 class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
+  playerIdleTimeout:I => org.domi.furnace.compat.nms.NmsServerState.playerIdleTimeout port write
+  motd:Lnet/kyori/adventure/text/Component; => org.domi.furnace.compat.nms.NmsServerState.motd pure
+  localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp pure
+  preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
+  ticksUntilAutosave:I => org.domi.furnace.compat.nms.NmsServerFields.ticksUntilAutosave pure
+  isSaving:Z => org.domi.furnace.compat.nms.NmsServerFields.isSaving pure
   onlineMode:Z => org.domi.furnace.compat.nms.NmsServerFields.onlineMode pure
   port:I => org.domi.furnace.compat.nms.NmsServerFields.port pure
   singleplayerProfile:Lcom/mojang/authlib/GameProfile; => org.domi.furnace.compat.nms.NmsServerFields.singleplayerProfile pure
@@ -29,7 +35,12 @@ class net.minecraft.server.level.FullChunkStatus
   ENTITY_TICKING
 class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
-class net.minecraft.server.level.ServerPlayer
+class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  # 열린 창 닫기(Player.containerMenu 리다이렉트와 짝 — 서버가 창을 닫고 필드를 맞춘다, 2026-12-17)
+  closeContainer()V -> @hand write
+  closeContainer(Lorg/bukkit/event/inventory/InventoryCloseEvent$Reason;)V -> @hand write
+  closeUnloadedInventory -> @hand write
+  doCloseContainer -> @hand write
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.playerServer pure
   camera:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsServerFields.playerCamera read=any
   chatVisibility:Lnet/minecraft/world/entity/player/ChatVisiblity; => org.domi.furnace.compat.nms.NmsServerFields.playerChatVisibility read=any

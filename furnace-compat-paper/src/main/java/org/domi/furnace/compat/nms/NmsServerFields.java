@@ -67,6 +67,12 @@ public final class NmsServerFields {
     /** {@code MinecraftServer.isDemo}: Furnace 서버는 체험판 모드가 없다(바닐라 {@code --demo} 를 주지 않은 서버와 같다). */
     public static boolean isDemo(MinecraftServer self) { return false; }
 
+    /** {@code MinecraftServer.ticksUntilAutosave}: 서버의 다음 자동 저장까지 남은 틱. */
+    public static int ticksUntilAutosave(MinecraftServer self) { return org.domi.furnace.api.internal.Internals.get().ticksUntilAutosave(); }
+
+    /** {@code MinecraftServer.isSaving}: 저장이 돌거나 줄에서 기다리는 동안 참. */
+    public static boolean isSaving(MinecraftServer self) { return org.domi.furnace.api.internal.Internals.get().isSaving(); }
+
     /** {@code ServerPlayerGameMode.level}: 그 플레이어가 있는 월드(바닐라는 월드를 옮길 때 이 필드를 맞춘다). */
     public static ServerLevel gameModeLevel(ServerPlayerGameMode self) { return self.compatPlayer().serverLevel(); }
 

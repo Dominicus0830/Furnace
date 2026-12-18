@@ -234,6 +234,21 @@ class FieldBackedPacketTest {
     }
 
     @Test
+    void signedPlayerChat() {
+        Text hi = Text.text("Hi");
+        var chat = new ClientboundPlayerChatPacket(new java.util.UUID(1L, 2L), 5, Optional.empty(),
+                new ClientboundPlayerChatPacket.Body("yo", 1000L, 7L, List.of(MessageSignaturePacked.cached(3))), Optional.of(hi),
+                ChatFilterMask.partially(new long[] {5L}), new ChatTypeBound("minecraft:chat", hi));
+        roundTrip(chat);
+        roundTrip(new ClientboundPlayerChatPacket(new java.util.UUID(1L, 2L), 0, Optional.of(new byte[256]),
+                new ClientboundPlayerChatPacket.Body("", 0L, 0L, List.of()), Optional.empty(), ChatFilterMask.PASS_THROUGH, new ChatTypeBound("minecraft:chat", hi)));
+        assertThrows(IllegalArgumentException.class, () -> new ChatFilterMask(ChatFilterMask.Type.PASS_THROUGH, Optional.of(new long[1])), "mask 는 부분 거름일 때만");
+        assertThrows(IllegalArgumentException.class, () -> table.encode(new ClientboundPlayerChatPacket(new java.util.UUID(1L, 2L), 0, Optional.empty(),
+                new ClientboundPlayerChatPacket.Body("x".repeat(257), 0L, 0L, List.of()), Optional.empty(), ChatFilterMask.PASS_THROUGH, new ChatTypeBound("minecraft:chat", hi)),
+                Unpooled.buffer()), "본문은 256자까지");
+    }
+
+    @Test
     void fieldListStaysThePlainSnakeCaseList() {
         assertEquals(List.of("event", "param"), table.fields(Clientbound.GAME_EVENT).stream().map(PacketField::name).toList());
         assertTrue(table.readable(Clientbound.TAB_LIST));

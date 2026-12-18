@@ -722,8 +722,12 @@ public final class ShimGenerator {
             if (b.spec().body() == ShimSpec.Body.REDIRECT) continue;   // => bound: 틀에 두지 않는다(호환 코드는 접근자로만 — 값은 껍데기 필드나 서버)
             if (c.isRecord() && isComponentField(n, m)) continue;   // 레코드 성분 필드는 머리(성분 목록)가 만든다
             if (c.isInterface()) { problems.add(b.spec().where() + ": ref interface fields are not supported (an interface field needs a value): " + n + "#" + m.name()); continue; }
-            ShimLock.Member open = new ShimLock.Member('F', m.owner(), m.name(), m.desc(), m.access() & ~0x0010, m.signature());
+            // 인스턴스 필드(2026-12-17, 손 Craft 코드가 Paper 처럼 바로 읽고 쓴다): final 은 그대로 두어 javac 가 Paper 에서도 막힌 쓰기를 막고,
+            // 값은 초기화 블록의 기본값(상수가 아니다). 실행 때는 껍데기 필드 — 생성자가 다 옮겨졌는지 ShellRefChecks 검사 2 가 본다
+            boolean st = (m.access() & 0x0008) != 0;
+            ShimLock.Member open = st ? new ShimLock.Member('F', m.owner(), m.name(), m.desc(), m.access() & ~0x0010, m.signature()) : m;
             sb.append(in).append(mark).append(fieldMods(c, open)).append(fieldType(m)).append(' ').append(m.name()).append(";\n");
+            if (!st && (m.access() & 0x0010) != 0) sb.append(in).append("{ ").append(m.name()).append(" = ").append(zero(m.desc())).append("; }\n");
         }
         if (needsMarker.contains(n)) {
             sb.append(in).append("/** Generator-only constructor (not in vanilla; plugin bytecode never calls this descriptor). */\n");
@@ -906,13 +910,17 @@ public final class ShimGenerator {
         String decl = in + "/** Field redirect mirror (shim spec => line): reflection identity only, the value always goes through FieldRedirects. */\n"
                 + in + fieldMods(c, m) + fieldType(m) + ' ' + m.name() + ";\n";
         if ((m.access() & 0x0010) == 0) return decl;
-        String zero = switch (m.desc().charAt(0)) {
+        return decl + in + "{ " + m.name() + " = " + zero(m.desc()) + "; }\n";
+    }
+
+    /** 필드 서술자의 기본값(자바 식). */
+    static String zero(String desc) {
+        return switch (desc.charAt(0)) {
             case 'Z' -> "false";
             case 'L', '[' -> "null";
             case 'C' -> "'\\0'";
             default -> "0";
         };
-        return decl + in + "{ " + m.name() + " = " + zero + "; }\n";
     }
 
     /** 접근자 이름 조각: 선언 클래스의 단순 이름(안쪽은 바깥_안쪽) + 필드 이름. */

@@ -184,11 +184,11 @@ class NmsInventoryMenuTest {
         bukkit.getInventory().setChestplate(new org.bukkit.inventory.ItemStack(Material.IRON_CHESTPLATE));
         server.tick(2);
         ServerPlayer p = bukkit.getHandle();   // getHandle 이 필드를 서버 창에 맞춘다
-        assertSame(p.inventoryMenu, p.containerMenu, "열린 창이 없으면 containerMenu 는 inventoryMenu");
-        InventoryMenu menu = p.inventoryMenu;
+        assertSame(org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$inventoryMenu(p), org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$containerMenu(p), "열린 창이 없으면 containerMenu 는 inventoryMenu");
+        InventoryMenu menu = org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$inventoryMenu(p);
         assertEquals(0, menu.containerId);
         assertEquals(46, menu.slots.size());
-        assertSame(menu, bukkit.getHandle().inventoryMenu, "플레이어마다 같은 객체");
+        assertSame(menu, org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$inventoryMenu(bukkit.getHandle()), "플레이어마다 같은 객체");
         assertEquals(Items.APPLE, menu.getSlot(36 + 7).getItem().getItem(), "핫바 칸은 창 번호 36..44");
         assertEquals(Items.IRON_CHESTPLATE, menu.getSlot(6).getItem().getItem(), "가슴 갑옷은 창 번호 6");
         assertSame(p.getInventory(), menu.getSlot(36 + 7).container, "플레이어 인벤토리 칸의 컨테이너는 그 플레이어의 Inventory");
@@ -223,8 +223,8 @@ class NmsInventoryMenuTest {
         bukkit.openInventory(chest);
         server.tick(3);
         ServerPlayer p = bukkit.getHandle();
-        AbstractContainerMenu m = p.containerMenu;
-        assertNotSame(p.inventoryMenu, m);
+        AbstractContainerMenu m = org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$containerMenu(p);
+        assertNotSame(org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$inventoryMenu(p), m);
         assertTrue(m.containerId > 0);
         assertEquals("minecraft:generic_9x3", ((MenuType<?>) m.getType()).furnaceKey());
         assertEquals(27 + 36, m.slots.size());
@@ -269,7 +269,7 @@ class NmsInventoryMenuTest {
         assertEquals((state + 1) & 32767, m.incrementStateId());
         assertEquals((state + 1) & 32767, m.getStateId());
         assertTrue(m.stillValid(p), "Bukkit 이 만든 창은 거리 검사 없음");
-        assertEquals(m.containerId, bukkit.getHandle().containerMenu.containerId);
+        assertEquals(m.containerId, org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$containerMenu(bukkit.getHandle()).containerId);
         // Bukkit 쪽 같은 창
         assertSame(bukkit.getOpenInventory().getTopInventory(), m.getBukkitView().getTopInventory());
         // 다른 스레드에서도 읽힌다
@@ -298,7 +298,7 @@ class NmsInventoryMenuTest {
         held.shrink(1);
         assertEquals(1, bukkit.getInventory().getItem(3).getAmount(), "닫힌 창에서 쥔 스택도 인벤토리 칸에 되쓴다");
         ServerPlayer again = bukkit.getHandle();
-        assertSame(again.inventoryMenu, again.containerMenu);
+        assertSame(org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$inventoryMenu(again), org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$containerMenu(again));
         // 닫힌 창의 칸을 읽으면 조용히 틀린 값을 주지 않는다
         assertThrows(UnsupportedNmsCall.class, () -> m.getSlot(5).getItem());
     }
@@ -331,8 +331,8 @@ class NmsInventoryMenuTest {
         InventoryMenu menu = new InventoryMenu(own, true, fake);
         assertEquals(46, menu.slots.size());
         assertSame(own.getItem(0), menu.getSlot(36).getItem());
-        assertSame(fake.inventoryMenu, fake.containerMenu);
-        assertEquals(0, fake.containerMenu.containerId);
+        assertSame(org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$inventoryMenu(fake), org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$containerMenu(fake));
+        assertEquals(0, org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$containerMenu(fake).containerId);
     }
 
     @Test

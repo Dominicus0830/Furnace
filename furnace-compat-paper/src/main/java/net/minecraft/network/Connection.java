@@ -26,6 +26,36 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** 바닐라: 이 연결의 Netty 채널(패킷 라이브러리가 갈아 끼울 수 있게 비정적·비 final). */
     public Channel channel;
 
+    /** 바닐라(Paper 가 더한 칸들 포함): 이 접속의 먼 쪽 주소 — {@link #getRemoteAddress}·{@link #getLoggableAddress} 가 읽을 때마다 접속한 플레이어의 주소로 맞춘다. */
+    public java.net.SocketAddress address;
+
+    /** Paper: 프록시(BungeeCord·Velocity)가 알려 준 접속자 UUID. 프록시 없이 들어온 접속은 null. */
+    public java.util.UUID spoofedUUID;
+
+    /** Paper: 프록시가 알려 준 프로필 속성(스킨 등). 프록시 없이 들어온 접속은 null. */
+    public com.mojang.authlib.properties.Property[] spoofedProfile;
+
+    /** Paper: 접속 준비 중인가(바닐라 로그인 처리 중 표시). 이미 접속을 마친 연결이라 false. */
+    public boolean preparing;
+
+    /** Paper: 접속 처리 대기 중인가(접속 대기열). Furnace 는 접속을 이미 마친 플레이어에게만 연결을 만든다. */
+    public boolean isPending;
+
+    /** Paper: 패킷 한도 검사에서 면제인가. */
+    public boolean queueImmunity;
+
+    /** Paper: 접속자가 핸드셰이크에서 보낸 서버 주소. 이 shim 은 핸드셰이크를 거치지 않아 null. */
+    public java.lang.String hostname;
+
+    /** Paper: 접속자 클라이언트의 프로토콜 번호(핸드셰이크 값). */
+    public int protocolVersion;
+
+    /** Paper: 핸드셰이크의 가상 호스트. */
+    public java.net.InetSocketAddress virtualHost;
+
+    /** Paper: HAProxy 프로토콜이 알려 준 원래 주소. 없으면 null. */
+    public java.net.SocketAddress haProxyAddress;
+
     private final PacketListener packetListener;
     private final VirtualChannel virtual;
 
@@ -50,6 +80,52 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 
     /** 바닐라: 이 연결이 받는 방향. */
     public PacketFlow getReceiving() { return PacketFlow.SERVERBOUND; }
+
+    /** 바닐라: 이 연결이 보내는 방향(받는 방향의 반대). */
+    public PacketFlow getSending() { return PacketFlow.CLIENTBOUND; }
+
+    /** 바닐라(Paper): 접속한 플레이어. 게임 처리자면 그 플레이어, 아니면 공통 처리자의 Bukkit 플레이어의 핸들(없으면 null). */
+    public final net.minecraft.server.level.ServerPlayer getPlayer() {
+        if (packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl g) return g.getPlayer();
+        return null;
+    }
+
+    /** 바닐라(Paper): 먼 쪽 주소. 접속한 플레이어의 주소로 맞춘 값. */
+    public java.net.SocketAddress getRemoteAddress() {
+        refreshAddress();
+        return address;
+    }
+
+    /** 바닐라: 로그에 쓸 주소 — 주소가 없으면 "local", {@code logIps} 가 거짓이면 "IP hidden". */
+    public String getLoggableAddress(boolean logIps) {
+        refreshAddress();
+        return address == null ? "local" : (logIps ? address.toString() : "IP hidden");
+    }
+
+    private void refreshAddress() {
+        if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l) {
+            java.net.SocketAddress a = l.furnacePlayer().address();
+            if (a != null) address = a;
+        }
+    }
+
+    /** 바닐라: 같은 프로세스 안(메모리) 연결인가 — 이 연결은 늘 아니다. */
+    public boolean isMemoryConnection() { return false; }
+
+    /** 바닐라: 암호화됐는가. 가상 채널은 바이트를 만들지 않아 아니다. */
+    public boolean isEncrypted() { return false; }
+
+    /** 바닐라: 채널이 열려 있는가. */
+    public boolean isConnected() { return channel != null && channel.isOpen(); }
+
+    /** 바닐라: 채널이 아직 없는가(연결 중). */
+    public boolean isConnecting() { return channel == null; }
+
+    /** 바닐라: 초당 받은 패킷 평균. 가상 채널은 패킷 수를 세지 않아 0. */
+    public float getAverageReceivedPackets() { return 0.0F; }
+
+    /** 바닐라: 초당 보낸 패킷 평균. 가상 채널은 패킷 수를 세지 않아 0. */
+    public float getAverageSentPackets() { return 0.0F; }
 
     /** 바닐라: 이 연결의 패킷 처리자. */
     public PacketListener getPacketListener() { return packetListener; }
