@@ -2757,6 +2757,29 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
     }
 
+    @Override
+    public void closeMenuNow(org.domi.furnace.api.entity.Player player, String reason, boolean close, boolean packet, boolean removed, boolean skipIfImmobile) {
+        var p = serverPlayer(player, "closeContainer");
+        var host = p.inventoryHost();
+        var why = reason == null ? null : org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.valueOf(reason);
+        for (int attempt = 0; ; attempt++) {
+            var m = p.containerMenu();
+            if (m == null) return;   // 아직 창이 없다(접속 중)
+            try {
+                org.domi.furnace.server.port.PortGuards.onMenu(player, m.containerId, "ServerPlayer#closeContainer", menu -> {
+                    host.nmsCloseContainer(menu, why, close, packet, removed, skipIfImmobile);
+                    return null;
+                });
+                return;
+            } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException crossRegion) {
+                host.nmsCloseContainerLater(m, why, close, packet, removed, skipIfImmobile);   // 다른 region 의 틱 스레드는 기다릴 수 없다
+                return;
+            } catch (org.domi.furnace.api.internal.port.PortRefused changed) {
+                if (attempt > 0 || p.containerMenu() == m) throw changed;   // 그새 창이 바뀌었으면 지금 창으로 한 번 더
+            }
+        }
+    }
+
     /** 그 창 칸이 플레이어 인벤토리 칸이면 Inventory 번호(0..40), 아니면 -1. */
     private static int playerInventoryIndex(org.domi.furnace.server.menu.Slot s) {
         return s.container instanceof org.domi.furnace.server.menu.PlayerInventoryContainer ? s.containerIndex() : -1;

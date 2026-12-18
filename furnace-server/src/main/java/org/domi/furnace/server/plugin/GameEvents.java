@@ -144,6 +144,9 @@ public interface GameEvents {
     /** 창이 닫히기 직전 — reason 은 닫힌 까닭(Paper InventoryCloseEvent.Reason). */
     default void inventoryClose(Player p, AbstractContainerMenu menu, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason) {}
 
+    /** 닫기 이벤트만(창은 그대로 — 플러그인이 NMS 로 부른 Paper CraftEventFactory.handleInventoryCloseEvent). 메뉴 세션은 끝내지 않는다. */
+    default void inventoryCloseEvent(Player p, AbstractContainerMenu menu, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason) {}
+
     default void chunkLoad(String dimension, int cx, int cz) {}
 
     /** newChunk: 저장된 청크를 읽은 것이 아니라 이번에 생성기가 만든 청크. 기본은 3인자 판을 부른다. */

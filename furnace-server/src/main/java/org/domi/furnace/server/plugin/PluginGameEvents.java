@@ -573,12 +573,15 @@ public final class PluginGameEvents implements GameEvents {
     public void inventoryClose(Player p, AbstractContainerMenu menu, InventoryCloseEvent.Reason reason) {
         // Paper 처럼 닫는 사람은 이벤트 동안 아직 그 메뉴의 보는 사람이다 — 메뉴 세션은 이벤트 뒤에 끝낸다
         try {
-            if (wInventoryClose.on()) {
-                bus().call(new InventoryCloseEvent(host.player(p), snap(menu), pluginMenu(menu), reason));
-            }
+            inventoryCloseEvent(p, menu, reason);
         } finally {
             if (menu.pluginOwner() instanceof MenuSession ms) ms.closed();
         }
+    }
+
+    @Override
+    public void inventoryCloseEvent(Player p, AbstractContainerMenu menu, InventoryCloseEvent.Reason reason) {
+        if (wInventoryClose.on()) bus().call(new InventoryCloseEvent(host.player(p), snap(menu), pluginMenu(menu), reason));
     }
 
     /** 플러그인 메뉴(Player#openMenu) 창이면 그 메뉴. */
