@@ -23,3 +23,7 @@
 ## 염료로 양 염색 + SheepDyeWoolEvent
 - 서버에 염료로 양을 물들이는 동작 자체가 없어 바닐라대로 먼저 넣음(`Sheep.interact`): Mob.checkAndHandleImportantInteractions 순서대로 내가 맨 끈 풀기 뒤, 살아 있고 깎이지 않았고 색이 다를 때만. 소리 `item.dye.use`(플레이어 제외), 크리에이티브는 염료 그대로.
 - Paper `DyeItem.interactLivingEntity`: 소리 → `SheepDyeWoolEvent(양, byWoolData(염료 id), 플레이어)` → 취소면 PASS(소리는 이미 났다), 아니면 이벤트 색(getWoolData)으로 setColor 하고 shrink(1).
+
+## PlayerDeepSleepEvent
+- Paper `Player.tick`: 자는 동안 `sleepCounter++` 직후 값이 정확히 100 이면 이벤트, 취소면 `sleepCounter = Integer.MIN_VALUE`(깨어난 뒤에도 `> 0` 이 아니라 그대로 남고 다음 `startSleeping` 이 0 으로 되돌린다). 서버는 `PlayerSleeping.tick` 같은 자리.
+- 미구현: `PlayerBedFailEnterEvent`(BedBlock 쪽 호출), `PlayerChangeBeaconEffectEvent`, 비콘이 치워질 때 Deactivated.

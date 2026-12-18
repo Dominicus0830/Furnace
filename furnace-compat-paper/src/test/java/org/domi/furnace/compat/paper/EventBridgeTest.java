@@ -228,6 +228,7 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.inventory.FurnaceStartSmeltEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_smoking", 100));
             fire.put(org.bukkit.event.entity.SheepDyeWoolEvent.class, () -> new org.domi.furnace.api.event.entity.SheepDyeWoolEvent(sheep, p, 1));
+            fire.put(io.papermc.paper.event.player.PlayerDeepSleepEvent.class, () -> new org.domi.furnace.api.event.player.PlayerDeepSleepEvent(p));
             fire.put(io.papermc.paper.event.block.BeaconActivatedEvent.class, () -> new org.domi.furnace.api.event.block.BeaconActivatedEvent(w, bp));
             fire.put(io.papermc.paper.event.block.BeaconDeactivatedEvent.class, () -> new org.domi.furnace.api.event.block.BeaconDeactivatedEvent(w, bp));
             fire.put(com.destroystokyo.paper.event.block.BeaconEffectEvent.class, () -> new org.domi.furnace.api.event.block.BeaconEffectEvent(w, bp, p,

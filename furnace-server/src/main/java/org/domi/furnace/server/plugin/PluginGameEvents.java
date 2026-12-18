@@ -62,6 +62,7 @@ import org.domi.furnace.api.event.inventory.BrewingStandFuelEvent;
 import org.domi.furnace.api.event.inventory.BrewingStartEvent;
 import org.domi.furnace.api.event.block.BeaconActivatedEvent;
 import org.domi.furnace.api.event.entity.SheepDyeWoolEvent;
+import org.domi.furnace.api.event.player.PlayerDeepSleepEvent;
 import org.domi.furnace.api.event.block.BeaconDeactivatedEvent;
 import org.domi.furnace.api.event.block.BeaconEffectEvent;
 import org.domi.furnace.api.event.inventory.CampfireStartEvent;
@@ -179,6 +180,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBrewingStart;
     private final EventBusImpl.Flag wBeaconActivated;
     private final EventBusImpl.Flag wSheepDyeWool;
+    private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wBeaconDeactivated;
     private final EventBusImpl.Flag wBeaconEffect;
     private final EventBusImpl.Flag wFurnaceStartSmelt;
@@ -292,6 +294,7 @@ public final class PluginGameEvents implements GameEvents {
         wBrewingStart = b.flag(BrewingStartEvent.class);
         wBeaconActivated = b.flag(BeaconActivatedEvent.class);
         wSheepDyeWool = b.flag(SheepDyeWoolEvent.class);
+        wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
         wBeaconDeactivated = b.flag(BeaconDeactivatedEvent.class);
         wBeaconEffect = b.flag(BeaconEffectEvent.class);
         wFurnaceStartSmelt = b.flag(FurnaceStartSmeltEvent.class);
@@ -1237,6 +1240,12 @@ public final class PluginGameEvents implements GameEvents {
         if (!wBrewingStandFuel.on()) return new BrewFuel(fuelPower, true);
         var ev = bus().call(new BrewingStandFuelEvent(dimension, bp(pos), ApiConvert.item(fuel, items()), fuelPower));
         return ev.isCancelled() ? null : new BrewFuel(ev.fuelPower(), ev.isConsuming());
+    }
+
+    @Override
+    public boolean playerDeepSleep(Player p) {
+        if (!wPlayerDeepSleep.on()) return true;
+        return !bus().call(new PlayerDeepSleepEvent(host.player(p))).isCancelled();
     }
 
     @Override

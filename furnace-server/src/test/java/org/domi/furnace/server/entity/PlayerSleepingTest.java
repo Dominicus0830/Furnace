@@ -381,4 +381,23 @@ class PlayerSleepingTest {
         assertFalse(B.isTag(nether.getBlockState(FOOT), "minecraft:beds"));
         assertFalse(q.isSleeping());
     }
+
+    /** PlayerDeepSleepEvent: 카운터가 100 에 닿는 틱에 한 번 불리고, 취소하면 100 에 닿지 않는다(Paper 와 같다). */
+    @Test
+    void deepSleepCancelKeepsTheCounterFromReachingOneHundred() {
+        var level = new Lvl();
+        placeBed(level);
+        level.dayTime = 13000;
+        int[] asked = {0};
+        boolean[] cancel = {true};
+        level.events = new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public boolean playerDeepSleep(Player p) { asked[0]++; return !cancel[0]; }
+        };
+        var p = player(level, 1.5, -60, 0.5);
+        assertNull(PlayerSleeping.startSleepInBed(p, level, HEAD));
+        for (int i = 0; i < 120; i++) PlayerSleeping.tick(p, level);
+        assertEquals(1, asked[0], "100 에 닿는 틱에 한 번만 묻는다");
+        assertFalse(p.isSleepingLongEnough(), "취소하면 깊이 잠들지 않는다");
+        assertTrue(p.sleepCounter() < 0);
+    }
 }
