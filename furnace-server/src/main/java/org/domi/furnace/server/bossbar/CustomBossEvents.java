@@ -41,6 +41,11 @@ public final class CustomBossEvents {
         e.removeAllPlayers();
     }
 
+    /** 바닐라 CustomBossEvents.remove 그대로: 맵에서만 뺀다(보던 사람에게는 남는다). */
+    public synchronized void forget(CustomBossEvent e) {
+        events.remove(e.id());
+    }
+
     public synchronized Collection<ResourceId> ids() { return new ArrayList<>(events.keySet()); }
 
     public synchronized Collection<CustomBossEvent> events() { return new ArrayList<>(events.values()); }
@@ -76,9 +81,8 @@ public final class CustomBossEvents {
         return out;
     }
 
-    /** 바닐라 load — 읽는 순서는 Visible, Value, Max, Color, Overlay, 옵션 3개, Players. */
+    /** 바닐라 load(같은 키는 덮어쓰고 나머지는 둔다) — 읽는 순서는 Visible, Value, Max, Color, Overlay, 옵션 3개, Players. */
     public synchronized void load(NbtCompound tag) {
-        events.clear();
         if (tag == null) return;
         for (var entry : tag.tags().entrySet()) {
             if (!(entry.getValue() instanceof NbtCompound t)) continue;

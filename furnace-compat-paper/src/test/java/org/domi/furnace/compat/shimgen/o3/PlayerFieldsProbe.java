@@ -44,6 +44,22 @@ public final class PlayerFieldsProbe {
             } catch (ReflectiveOperationException e) {
                 out.add("stats: " + e);
             }
+            // 플레이어 날씨·리스폰 지점(서버 값), 패킷 처리자의 player·cserver(손 필드)
+            check(out, "weather none", null, FieldRedirects.get$ServerPlayer$weather(sp));
+            sp.setPlayerWeather(org.bukkit.WeatherType.DOWNFALL, true);
+            check(out, "weather field", org.bukkit.WeatherType.DOWNFALL, FieldRedirects.get$ServerPlayer$weather(sp));
+            check(out, "weather bukkit", org.bukkit.WeatherType.DOWNFALL, sp.getBukkitEntity().getPlayerWeather());
+            sp.resetPlayerWeather();
+            check(out, "weather reset", null, sp.getPlayerWeather());
+            check(out, "respawn none pos", null, FieldRedirects.get$ServerPlayer$respawnPosition(sp));
+            check(out, "respawn none dim", net.minecraft.world.level.Level.OVERWORLD, FieldRedirects.get$ServerPlayer$respawnDimension(sp));
+            var bw = sp.getBukkitEntity().getWorld();
+            sp.getBukkitEntity().setRespawnLocation(new org.bukkit.Location(bw, 10, 70, -4, 90.0F, 0.0F), true);
+            check(out, "respawn pos", new net.minecraft.core.BlockPos(10, 70, -4), FieldRedirects.get$ServerPlayer$respawnPosition(sp));
+            check(out, "respawn angle", 90.0F, FieldRedirects.get$ServerPlayer$respawnAngle(sp));
+            check(out, "respawn forced", true, FieldRedirects.get$ServerPlayer$respawnForced(sp));
+            check(out, "respawn dim", net.minecraft.world.level.Level.OVERWORLD, FieldRedirects.get$ServerPlayer$respawnDimension(sp));
+            if (sp.connection.player != sp) out.add("listener player");
             if (FieldRedirects.get$ServerPlayer$textFilter(sp) == null) out.add("textFilter");
             if (FieldRedirects.get$ServerPlayer$chatSession(sp) != null) out.add("chatSession");
             String lang = FieldRedirects.get$ServerPlayer$language(sp);

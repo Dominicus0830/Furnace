@@ -680,6 +680,77 @@ public class CraftEventFactory {
         return event;
     }
 
+    // 6부 2 — 생물 소환·주문·털 깎기·레시피 책(Paper 바이트코드 그대로, Bukkit 처리기에만)
+    public static org.bukkit.event.entity.CreatureSpawnEvent callCreatureSpawnEvent(net.minecraft.world.entity.LivingEntity entityliving,
+            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason) {
+        org.bukkit.entity.LivingEntity entity = (org.bukkit.entity.LivingEntity) entityliving.getBukkitEntity();
+        org.bukkit.event.entity.CreatureSpawnEvent event = new org.bukkit.event.entity.CreatureSpawnEvent(entity, spawnReason);
+        entity.getServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static boolean handleEntitySpellCastEvent(net.minecraft.world.entity.monster.SpellcasterIllager caster,
+            net.minecraft.world.entity.monster.SpellcasterIllager.IllagerSpell spell) {
+        // Paper CraftSpellcaster.toBukkitSpell: 이름으로 옮긴다
+        org.bukkit.event.entity.EntitySpellCastEvent event = new org.bukkit.event.entity.EntitySpellCastEvent(
+                (org.bukkit.entity.Spellcaster) caster.getBukkitEntity(), org.bukkit.entity.Spellcaster.Spell.valueOf(spell.name()));
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    public static org.bukkit.event.player.PlayerShearEntityEvent handlePlayerShearEntityEvent(net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.entity.Entity sheared, net.minecraft.world.item.ItemStack shears, InteractionHand hand,
+            List<net.minecraft.world.item.ItemStack> drops) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer)) return null;
+        org.bukkit.event.player.PlayerShearEntityEvent event = new org.bukkit.event.player.PlayerShearEntityEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(), sheared.getBukkitEntity(),
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(shears), hand == InteractionHand.OFF_HAND ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND,
+                com.google.common.collect.Lists.transform(drops, org.bukkit.craftbukkit.inventory.CraftItemStack::asCraftMirror));
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.player.PlayerRecipeBookClickEvent callRecipeBookClickEvent(net.minecraft.server.level.ServerPlayer player,
+            org.bukkit.inventory.Recipe recipe, boolean shiftClick) {
+        org.bukkit.event.player.PlayerRecipeBookClickEvent event = new org.bukkit.event.player.PlayerRecipeBookClickEvent(player.getBukkitEntity(), recipe, shiftClick);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static void callRecipeBookSettingsEvent(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.inventory.RecipeBookType type,
+            boolean open, boolean filter) {
+        org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent.RecipeBookType bukkitType =
+                org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent.RecipeBookType.values()[type.ordinal()];
+        Bukkit.getPluginManager().callEvent(new org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent(player.getBukkitEntity(), bukkitType, open, filter));
+    }
+
+    public static boolean handlePlayerRecipeListUpdateEvent(net.minecraft.world.entity.player.Player who, net.minecraft.resources.ResourceLocation recipe) {
+        org.bukkit.event.player.PlayerRecipeDiscoverEvent event = new org.bukkit.event.player.PlayerRecipeDiscoverEvent((org.bukkit.entity.Player) who.getBukkitEntity(),
+                org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipe));
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    /** Paper: 블록이 떨군 아이템(아직 월드 밖) 목록으로 이벤트 — 안 막혔으면 남은 것 중 월드 밖 것을 넣고, 막혔으면 이미 들어간 것을 지운다. */
+    public static void handleBlockDropItemEvent(Block block, BlockState state, net.minecraft.server.level.ServerPlayer player,
+            List<net.minecraft.world.entity.item.ItemEntity> items) {
+        List<org.bukkit.entity.Item> bukkitItems = new java.util.ArrayList<>();
+        for (net.minecraft.world.entity.item.ItemEntity item : items) bukkitItems.add((org.bukkit.entity.Item) item.getBukkitEntity());
+        org.bukkit.event.block.BlockDropItemEvent event = new org.bukkit.event.block.BlockDropItemEvent(block, state, player.getBukkitEntity(), bukkitItems);
+        Bukkit.getPluginManager().callEvent(event);
+        if (!event.isCancelled()) {
+            for (org.bukkit.entity.Item bukkit : bukkitItems) {
+                if (bukkit.isValid()) continue;
+                net.minecraft.world.entity.item.ItemEntity item = (net.minecraft.world.entity.item.ItemEntity) ((org.bukkit.craftbukkit.entity.CraftEntity) bukkit).getHandle();
+                item.level().addFreshEntity(item);
+            }
+        } else {
+            for (org.bukkit.entity.Item bukkit : bukkitItems) {
+                if (bukkit.isValid()) bukkit.remove();
+            }
+        }
+    }
+
     public static org.bukkit.event.entity.ArrowBodyCountChangeEvent callArrowBodyCountChangeEvent(net.minecraft.world.entity.LivingEntity entity, int oldAmount, int newAmount, boolean isReset) {
         org.bukkit.entity.LivingEntity bukkitEntity = (org.bukkit.entity.LivingEntity) entity.getBukkitEntity();
         org.bukkit.event.entity.ArrowBodyCountChangeEvent event = new org.bukkit.event.entity.ArrowBodyCountChangeEvent(bukkitEntity, oldAmount, newAmount, isReset);

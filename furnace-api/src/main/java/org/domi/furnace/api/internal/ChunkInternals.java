@@ -1934,6 +1934,13 @@ public interface ChunkInternals {
         /** 이 서버 목표에 가장 가까운 바닐라 목표 클래스 이름({@code net.minecraft.world.entity.ai.goal.…}). 감싼 목표면 {@code …WrappedGoal}. */
         String vanillaClass(Object goal);
 
+        /**
+         * 목표의 바닐라 클래스 이름 그대로(Paper 목표 이름표용 — 패키지 없이, 몹 안쪽 클래스는 {@code Bee$BeeAttackGoal}, 바닐라에도 이름 없는 클래스는
+         * {@code AbstractSkeleton$1}). {@link #vanillaClass} 와 달리 가장 가까운 이식 부모로 올라가지 않는다. {@link #adopt} 로 넣은 플러그인 목표면 null,
+         * Furnace API 로 넣은 목표면 그 이름표 {@code 이름공간:이름}.
+         */
+        default String goalName(Object goal) { throw new UnsupportedOperationException("goalName"); }
+
         /** 이 서버 객체에 붙인 호환 객체(없으면 null)와 붙이기. */
         Object view(Object serverObject);
 

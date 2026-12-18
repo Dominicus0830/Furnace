@@ -506,6 +506,9 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** Paper: 양조 레시피 관리. */
     @org.jetbrains.annotations.NotNull org.bukkit.potion.PotionBrewer getPotionBrewer();
 
+    /** Paper: 몹 목표(goal) 넣기·빼기·보기. */
+    @org.jetbrains.annotations.NotNull com.destroystokyo.paper.entity.ai.MobGoals getMobGoals();
+
     /** Paper: 서버 종료 때 플레이어에게 보이는 문구(bukkit.yml settings.shutdown-message, 기본 "Server closed"). */
     String getShutdownMessage();
 

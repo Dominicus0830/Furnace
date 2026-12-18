@@ -13,6 +13,7 @@ class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
   playerIdleTimeout:I => org.domi.furnace.compat.nms.NmsServerState.playerIdleTimeout port write
   motd:Lnet/kyori/adventure/text/Component; => org.domi.furnace.compat.nms.NmsServerState.motd pure
+  customBossEvents:Lnet/minecraft/server/bossevents/CustomBossEvents; => org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents pure
   localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp pure
   preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
@@ -54,6 +55,11 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   language:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
   # 발전 과제(2026-12-18): 플레이어마다 하나인 보기 — 달성·취소·보내기는 서버 진행으로, 트리거는 연결 줄(8-server-commands-stats.links)이 서버로
   advancements:Lnet/minecraft/server/PlayerAdvancements; => org.domi.furnace.compat.nms.NmsAdvancements.playerAdvancements read=any
+  weather:Lorg/bukkit/WeatherType; => org.domi.furnace.compat.nms.NmsPlayerState.weather read=any
+  respawnDimension:Lnet/minecraft/resources/ResourceKey; => org.domi.furnace.compat.nms.NmsPlayerState.respawnDimension read=any
+  respawnPosition:Lnet/minecraft/core/BlockPos; => org.domi.furnace.compat.nms.NmsPlayerState.respawnPosition read=any
+  respawnAngle:F => org.domi.furnace.compat.nms.NmsPlayerState.respawnAngle read=any
+  respawnForced:Z => org.domi.furnace.compat.nms.NmsPlayerState.respawnForced read=any
 class net.minecraft.server.level.ServerPlayerGameMode
   level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.gameModeLevel read=any
 class net.minecraft.server.level.TicketType
