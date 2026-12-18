@@ -2502,4 +2502,10 @@ public interface ChunkInternals {
 
     /** <b>호환 어댑터 전용</b>: 바닐라 {@code PlayerAdvancements#save} — 그 플레이어의 진행을 지금 파일에 쓴다. 불안정. */
     default void advancementsSave(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("advancementsSave"); }
+
+    /** 바닐라 PlayerAdvancements.reload: 그 플레이어의 저장 파일을 지금 과제 표로 다시 읽는다(저장하지 않은 진행은 버린다). */
+    default void advancementsReload(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("advancementsReload"); }
+
+    /** 바닐라 PlayerAdvancements.stopListening: 그 플레이어의 트리거 리스너를 모두 뗀다(다시 붙이는 것은 reload). */
+    default void advancementsStopListening(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("advancementsStopListening"); }
 }

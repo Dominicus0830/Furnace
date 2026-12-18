@@ -3292,6 +3292,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void advancementsReload(org.domi.furnace.api.entity.Player player) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
+        var a = ph.handle().advancements();
+        if (a != null) a.reload(a.manager());   // 바닐라 reload(manager): 저장한 파일을 지금 과제 표로 다시 읽는다(저장하지 않고)
+    }
+
+    @Override
+    public void advancementsStopListening(org.domi.furnace.api.entity.Player player) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
+        var a = ph.handle().advancements();
+        if (a != null) a.stopListening();
+    }
+
+    @Override
     public byte[] mapColors(int mapId) {
         var d = org.domi.furnace.server.map.MapStore.get(mapId);
         return d == null ? null : d.colors();

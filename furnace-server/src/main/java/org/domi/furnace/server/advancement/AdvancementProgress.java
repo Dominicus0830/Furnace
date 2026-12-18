@@ -82,6 +82,12 @@ public final class AdvancementProgress implements Comparable<AdvancementProgress
         return c == null ? null : c.isDone();
     }
 
+    /** 진행 맵의 기준 이름(HashMap 순서 — 바닐라 criteria 맵을 훑는 순서). */
+    public List<String> criteriaNames() { return new ArrayList<>(criteria.keySet()); }
+
+    /** 요구사항 묶음(바닐라 AdvancementRequirements.requirements). */
+    public List<List<String>> requirements() { return requirements; }
+
     /** 바닐라 getRemainingCriteria — 진행 맵(HashMap) 순서. */
     public List<String> remainingCriteria() {
         List<String> l = new ArrayList<>();

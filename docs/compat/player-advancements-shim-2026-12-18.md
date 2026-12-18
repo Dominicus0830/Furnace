@@ -18,11 +18,22 @@ Furnace 는 진행·술어 판정을 이미 서버(`server.advancement.PlayerAdv
 4. **`PlayerAdvancements` 손 조각**: 플레이어마다 한 보기(`NmsAdvancements.playerAdvancements`, 표는 보기를 약하게 들어 나간 플레이어가 남지 않음).
    award·revoke → API `Advancements.progress`, flushDirty·setSelectedTab·save → 서버.
 
-## Paper 와 다른 점(정직한 덫 — 부르면 던진다)
-- `criterionData`·`getOrStartProgress`·`reload`·`stopListening`: 리스너 표·NMS 진행 객체가 없다. 다음 차례 후보는 `getOrStartProgress`(→ `AdvancementProgress` 보기, 뿌리 `AdvancementProgress.criteria/requirements`).
-- 월드 밖 플레이어(플러그인이 만든 가짜 `ServerPlayer`): 서버 발전 과제가 없어 award·revoke 가 거짓, 트리거는 아무 일도 안 한다(Paper 는 저장 안 되는 메모리 진행).
+## 2차(진행 객체·리스너 표·다시 읽기)
+- `getOrStartProgress(holder)` → `NmsAdvancementProgress`(Paper `AdvancementProgress` 하위 클래스, 과제 id 마다 보기 하나). 부를 때마다 서버 진행 한 장
+  (`Advancements.Progress.snapshot()`: 기준 이름·달성 시각·요구사항 묶음)을 떠서 바닐라와 같은 답(isDone·getPercent·getProgressText·compareTo·serializeToNetwork·toString)을 낸다 — 살아 있는 객체.
+- `AdvancementProgress`·`CriterionProgress` 는 패킷 빈 틀 대신 `ref` 줄(paper-values.spec)로 — Paper 값 클래스가 그대로 산다. Comparable 구현 클래스라 틀에 `compareTo` 를 적어야 컴파일된다.
+- `criterionData`: Paper 처럼 공개 `IdentityHashMap` — `SimpleCriterionTrigger` 의 add/remove/trigger Paper 몸통이 산다(플러그인 트리거의 리스너는 Paper 그대로 돈다).
+- `stopListening`: 등록된 트리거마다 `removePlayerListeners`(Paper 몸통) + 서버 리스너 떼기. `reload(manager)`: 떼고 서버가 저장 파일을 지금 과제 표로 다시 읽는다(인자는 쓰지 않음).
+- 결과: 몸통 복사 21557 → 21587(+30), 채움 회귀 0.
+
+## Paper 와 다른 점
+- `criterionData` 는 비어서 시작한다: 바닐라 과제의 리스너는 서버가 들고 트리거 연결 줄이 서버로 바로 보낸다.
+- 진행 객체 `grantProgress`·`revokeProgress` 는 서버 award·revoke(보상·알림 포함)로 간다 — 진행 객체만 바꾸는 길이 서버에 없다. `update` 는 아무 일도 안 한다(서버 정의가 정함).
+  `getCriterion` 은 그때 시각을 든 새 CriterionProgress.
+- 월드 밖 플레이어(플러그인이 만든 가짜 `ServerPlayer`): 서버 발전 과제가 없어 award·revoke 가 거짓, 진행은 빈 진행, 트리거는 아무 일도 안 한다(Paper 는 저장 안 되는 메모리 진행).
 - 등록되지 않은 트리거 객체(플러그인이 `new` 만 한 것)는 아무 일도 안 한다(바닐라도 리스너가 없으니 같다).
+- `PlayerList.getPlayerAdvancements`·`MinecraftServer.getAdvancements`(ServerAdvancementManager)는 아직 별도 뿌리(수명주기 다리와 겹침).
 
 ## 시험
 `o3/AdvancementsShellTest`(전체 껍데기): 바닐라 데이터팩을 싣고 접속 → 리다이렉트·`getAdvancements` 같은 객체, award/revoke 왕복,
-consume_item(사과만 받은 balanced_diet), changed_dimension(끝 → end/root, 지옥 → enter_the_nether), slept_in_bed, region 안 tame_animal.
+consume_item(사과만 받은 balanced_diet), changed_dimension(끝 → end/root, 지옥 → enter_the_nether), slept_in_bed, region 안 tame_animal, 진행 객체(같은 객체·살아 있음·글·비율·날짜·toString), 리스너 떼기 뒤 트리거 안 먹음·다시 읽기 뒤 다시 먹음.
