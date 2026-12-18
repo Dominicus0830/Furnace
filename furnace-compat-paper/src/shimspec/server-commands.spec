@@ -39,6 +39,7 @@ class net.minecraft.server.level.FullChunkStatus
   ENTITY_TICKING
 class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
+  sleepStatus:Lnet/minecraft/server/players/SleepStatus; => org.domi.furnace.compat.nms.NmsServerFields.levelSleepStatus pure
 class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   seenCredits:Z => org.domi.furnace.compat.nms.NmsServerFields.seenCredits read=any write
   wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any
@@ -88,6 +89,7 @@ class net.minecraft.server.players.PlayerList
   allowCommandsForAllPlayers:Z => org.domi.furnace.compat.nms.NmsStoredLists.allowCommandsForAllPlayers port write
   doWhiteList:Z => org.domi.furnace.compat.nms.NmsStoredLists.doWhiteList pure
 class net.minecraft.server.level.ChunkMap
+  playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
 class net.minecraft.server.level.ChunkHolder
   playerProvider = @hand
 class net.minecraft.server.level.ChunkHolder$PlayerProvider
@@ -137,3 +139,17 @@ ref net.minecraft.server.players.ServerOpList
 ref net.minecraft.server.players.UserBanList
 ref net.minecraft.server.players.IpBanList
 ref net.minecraft.server.players.UserWhiteList
+# 잠 상태·플레이어 지도(2026-12-18): ServerLevel.sleepStatus 는 서버 잠 상태 보기(NmsSleepStatus), ChunkMap.playerMap 은 접속자 사본.
+ref net.minecraft.server.players.SleepStatus
+  <init>
+  areEnoughSleeping
+  areEnoughDeepSleeping
+  sleepersNeeded
+  removeAllSleepers
+  amountSleeping
+  update
+ref net.minecraft.server.level.PlayerMap
+  <init>
+  addPlayer
+  getAllPlayers
+  ignored

@@ -157,6 +157,26 @@ public interface Internals {
     default java.util.List<java.util.UUID> trackingPlayers(org.domi.furnace.api.entity.Entity entity) { throw new UnsupportedOperationException("trackingPlayers"); }
 
     /**
+     * <b>호환 어댑터 전용</b>: 그 월드의 잠 상태(바닐라 {@code ServerLevel.sleepStatus}) — {활동 중인 접속자 수, 자는 사람 수}(같은 순간의 사본).
+     * 서버 잠 상태는 동기화돼 있어 아무 스레드.
+     */
+    default int[] sleepCounts(org.domi.furnace.api.world.World world) { throw new UnsupportedOperationException("sleepCounts"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code SleepStatus#update(players)} — 그 월드에 있는 그 플레이어들로 다시 센다. 수가 바뀌어 알릴 일이면 참. 아무 스레드. */
+    default boolean sleepUpdate(org.domi.furnace.api.world.World world, java.util.List<java.util.UUID> players) { throw new UnsupportedOperationException("sleepUpdate"); }
+
+    /** <b>호환 어댑터 전용</b>: Paper {@code SleepStatus#areEnoughDeepSleeping(percentage, players)} — 그 월드에 있는 그 플레이어들로 본다. 아무 스레드. */
+    default boolean sleepEnoughDeep(org.domi.furnace.api.world.World world, int percentage, java.util.List<java.util.UUID> players) {
+        throw new UnsupportedOperationException("sleepEnoughDeep");
+    }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code SleepStatus#removeAllSleepers} — 자는 사람 수만 0 으로(플레이어는 깨우지 않는다). 아무 스레드. */
+    default void sleepRemoveAll(org.domi.furnace.api.world.World world) { throw new UnsupportedOperationException("sleepRemoveAll"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code ServerLevel#updateSleepingPlayerList} — 다시 세어 바뀌었으면 그 차원에 알린다(서버 잠자기와 같은 길). 아무 스레드. */
+    default void updateSleepingPlayerList(org.domi.furnace.api.world.World world) { throw new UnsupportedOperationException("updateSleepingPlayerList"); }
+
+    /**
      * <b>호환 어댑터 전용</b>: 그 플레이어의 지금 서명 채팅 세션(바닐라 {@code ServerPlayer.chatSession} — 클라이언트가 보내 서버가 검증한 것). 없으면 null.
      * 세션은 채팅 사슬(전역 스레드)에서 바뀌고 읽기는 아무 스레드.
      */
