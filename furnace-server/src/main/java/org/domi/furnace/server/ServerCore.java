@@ -162,11 +162,12 @@ public final class ServerCore {
     /** 데이터 팩을 붙인다 — /reload 가 끝나면 접속자에게 새 태그를 보낸다(바닐라 PlayerList.reloadResources). */
     public void dataPacks(org.domi.furnace.server.data.DataPackManager m) {
         this.dataPacks = m;
-        m.onReload(dp -> {
+        m.onReload((dp, cause) -> {
             installFunctions(dp.functions());   // 리로드 스레드(background)에서 오므로 전역으로 넘긴다(설계 §4.4 I4)
-            // Paper: 새 명령 트리를 만든 뒤 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부른다 — 형식 어댑터에 알린다(전역 스레드)
+            // Paper: 새 명령 트리를 만든 뒤 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부르고, 끝에 ServerResourcesReloadedEvent — 전역 스레드
             if (pluginHost != null) scheduler.global().execute(() -> pluginHost.pluginsImpl().dataPacksReloaded());
             reloadPlayerResources(dp);
+            if (pluginHost != null) scheduler.global().execute(() -> events().call(new org.domi.furnace.api.event.server.DataPacksReloadedEvent(cause)));
         });
     }
 
@@ -1110,6 +1111,24 @@ public final class ServerCore {
      * 시간·날씨·보더를 멈추고 /tick step 으로 요청한 만큼만 낸다.
      */
     private long prevTickStart;   // 전역 스레드만(debug_sample 의 틱 간격)
+
+    /** 전역 박동의 다음 마감(바닐라 nextTickTimeNanos, System.nanoTime 기준) — 박동이 없으면(시험) 0. */
+    private volatile java.util.function.LongSupplier tickDeadline = () -> 0L;
+
+    public void tickDeadline(java.util.function.LongSupplier s) { this.tickDeadline = s; }
+
+    /** 바닐라 MinecraftServer.nextTickTimeNanos: 다음 서버 틱 마감(nanoTime). 아무 스레드. */
+    public long nextTickNanos() { return tickDeadline.getAsLong(); }
+
+    /** Paper MinecraftServer.lastTick: 마지막 서버 틱이 시작한 시각(nanoTime, 아직 없으면 0). 아무 스레드. */
+    public long lastTickStartNanos() { return globalBeat; }
+
+    /** 바닐라 MinecraftServer.serverThread: 서버 틱(전역 틱)을 도는 스레드 — 첫 틱 전이면 전역 스레드(운영 서버는 그 스레드가 틱을 돈다). */
+    public Thread serverThread() {
+        Thread t = globalTickThread;
+        if (t != null) return t;
+        return scheduler.global() instanceof org.domi.furnace.server.sched.GlobalThread g ? g.thread() : null;
+    }
 
     public void scheduledTick() {
         long t0 = System.nanoTime();

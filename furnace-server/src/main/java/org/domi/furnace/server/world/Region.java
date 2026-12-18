@@ -1778,6 +1778,24 @@ public final class Region {
         world.addTracker(eid, a);
     }
 
+    /**
+     * 바닐라 TrackedEntity.removePlayer(플레이어 대상, 관찰자 a 의 주인 스레드): 추적에서 빼고 지운다. Paper 추적기처럼 대상 청크의 주변 플레이어가
+     * 바뀔 때까지 다시 스폰하지 않는다({@link Player#holdTrack}).
+     */
+    public void untrackPlayerEntity(Player a, int eid) {
+        if (!ownsPlayer(a) || !stopTracking(a, eid)) return;
+        a.send(new RemoveEntities(java.util.List.of(eid)));
+        a.holdTrack(eid, true, playerHoldKey(eid));
+    }
+
+    /** 플레이어 대상 eid 의 청크 주변 플레이어 표지(이 region 의 플레이어 기준). 대상이 이 region 에 없으면 그 사실 자체가 표지다. */
+    private long playerHoldKey(int eid) {
+        Player b = players.get(eid);
+        if (b == null) return Long.MIN_VALUE;
+        var c = b.chunkPos();
+        return org.domi.furnace.server.entity.EntityTracker.nearbyKey(c.x(), c.z(), players.values(), p -> Math.max(2, p.viewDistance()));
+    }
+
     private boolean stopTracking(Player a, int eid) {
         if (a.tracked().remove(eid) == null) return false;
         world.removeTracker(eid, a);
@@ -3817,6 +3835,7 @@ public final class Region {
             }
             if (near && !tracking) {
                 if (!a.listed().containsKey(b.entityId())) continue;   // syncTabList가 올리지 않은(퇴장 경합) 대상은 스폰 안 함
+                if (a.trackHeld(b.entityId(), true, () -> playerHoldKey(b.entityId()))) continue;   // 플러그인 removePlayer — 주변이 바뀔 때까지(Paper)
                 spawnPlayerFor(a, b);
             } else if (!near && tracking) {
                 a.send(new RemoveEntities(java.util.List.of(b.entityId())));
@@ -3861,7 +3880,8 @@ public final class Region {
     }
 
     /** ServerEntity.addPairing: 생성 묶음은 바닐라처럼 번들 하나로(맨몸·기본 모습·변장 전 모습이 한 프레임 보이지 않게). 스폰은 늘 엔티티 UUID. */
-    private void spawnPlayerFor(Player a, EntityView b) {
+    /** 플레이어 b 의 스폰 묶음(ServerEntity.sendPairingData). 묶음의 값은 b 의 공개 사본이라 아무 스레드. */
+    public static java.util.List<org.domi.furnace.server.net.protocol.Packet> playerPairing(World world, EntityView b) {
         var bundle = new java.util.ArrayList<org.domi.furnace.server.net.protocol.Packet>(6);
         bundle.add(new SpawnEntity(b.entityId(), b.uuid(), b.x(), b.y(), b.z(), b.yaw(), b.pitch()));
         bundle.add(new SetHeadRotation(b.entityId(), b.yaw()));
@@ -3874,7 +3894,25 @@ public final class Region {
         if (be != null) bundle.add(be);
         var bv = bp == null ? null : bp.vehicle();
         if (bv != null) bundle.add(org.domi.furnace.server.net.protocol.play.SetPassengers.of(bv));
-        a.sendBundle(bundle);
+        return bundle;
+    }
+
+    /**
+     * 플러그인 ServerEntity.sendChanges(플레이어 대상, 대상의 주인 스레드): 이 region 에서 b 를 추적하는 관찰자마다 지금 바뀐 이동·회전을 보낸다
+     * (매 틱 하는 broadcastMove 를 한 번 더 — 바닐라도 부르면 그만큼 더 보낸다).
+     */
+    public void sendPlayerChanges(Player b) {
+        if (!isOwnerThread()) return;
+        EntityView v = EntityView.of(b);
+        for (Player a : players.values()) {
+            if (a == b) continue;
+            double[] last = a.tracked().get(b.entityId());
+            if (last != null) broadcastMove(a, v, last);
+        }
+    }
+
+    private void spawnPlayerFor(Player a, EntityView b) {
+        a.sendBundle(playerPairing(world, b));
         startTracking(a, b.entityId(), new double[]{b.x(), b.y(), b.z(), b.yaw(), b.pitch(), b.generation(), headRotp(b.yaw()),
                 org.domi.furnace.server.entity.view.EntityViewRules.epochFor(a, b.uuid())});
     }

@@ -35,6 +35,12 @@ public final class ServicesKeys {
     /** 테스트·사설 인증용: 프로필 속성 서명 공개키를 직접 넣는다. */
     public void setPropertyKeys(List<PublicKey> keys) { this.propertyKeys = List.copyOf(keys); }
 
+    /** 받은 플레이어 인증서 키(authlib PROFILE_KEY) — 아직 못 받았으면 빈 목록. */
+    public List<PublicKey> profileKeys() { return profileKeys; }
+
+    /** 받은 프로필 속성 키(authlib PROFILE_PROPERTY) — 아직 못 받았으면 빈 목록. */
+    public List<PublicKey> propertyKeys() { return propertyKeys; }
+
     /** 프로필 속성의 서명(Base64, SHA1withRSA 로 값 글자에 대한 서명)이 알려진 공개키 중 하나로 맞는가. 키를 모르거나 서명이 없으면 거짓. */
     public boolean validProfileProperty(String value, String signature) {
         if (signature == null || value == null) return false;

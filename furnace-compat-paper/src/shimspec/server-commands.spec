@@ -16,14 +16,31 @@ class net.minecraft.server.MinecraftServer
   customBossEvents:Lnet/minecraft/server/bossevents/CustomBossEvents; => org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents pure
   localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp pure
   preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections pure
+  profiler:Lnet/minecraft/util/profiling/ProfilerFiller; => org.domi.furnace.compat.nms.NmsServerFields.profiler pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
   functionManager:Lnet/minecraft/server/ServerFunctionManager; => org.domi.furnace.compat.nms.NmsFunctions.functionManager pure
   ticksUntilAutosave:I => org.domi.furnace.compat.nms.NmsServerFields.ticksUntilAutosave pure
   isSaving:Z => org.domi.furnace.compat.nms.NmsServerFields.isSaving pure
   onlineMode:Z => org.domi.furnace.compat.nms.NmsServerFields.onlineMode pure
+  packRepository:Lnet/minecraft/server/packs/repository/PackRepository; => org.domi.furnace.compat.nms.NmsPackRepository.packRepository pure
   port:I => org.domi.furnace.compat.nms.NmsServerFields.port pure
   singleplayerProfile:Lcom/mojang/authlib/GameProfile; => org.domi.furnace.compat.nms.NmsServerFields.singleplayerProfile pure
+  services:Lnet/minecraft/server/Services; => org.domi.furnace.compat.nms.NmsServerState.services pure
+  # 틱 반복 상태(2026-12-18)
+  tickCount:I => org.domi.furnace.compat.nms.NmsServerState.tickCount pure
+  running:Z => org.domi.furnace.compat.nms.NmsServerState.running pure
+  hasStopped:Z => org.domi.furnace.compat.nms.NmsServerState.hasStopped pure
+  stopLock:Ljava/lang/Object; => org.domi.furnace.compat.nms.NmsServerState.stopLock pure
+  stopped:Z => org.domi.furnace.compat.nms.NmsServerState.stopped pure
+  tickTimesNanos:[J => org.domi.furnace.compat.nms.NmsServerState.tickTimesNanos pure
+  aggregatedTickTimesNanos:J => org.domi.furnace.compat.nms.NmsServerState.aggregatedTickTimesNanos pure
+  smoothedTickTimeMillis:F => org.domi.furnace.compat.nms.NmsServerState.smoothedTickTimeMillis pure
+  enforceWhitelist:Z => org.domi.furnace.compat.nms.NmsServerState.enforceWhitelist port write
+  serverThread:Ljava/lang/Thread; => org.domi.furnace.compat.nms.NmsServerState.serverThread pure
+  nextTickTimeNanos:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTimeNanos pure
+  lastTick:J => org.domi.furnace.compat.nms.NmsServerState.lastTick pure
+  commandStorage:Lnet/minecraft/world/level/storage/CommandStorage; => org.domi.furnace.compat.nms.NmsServerState.commandStorage pure
 class net.minecraft.server.ServerInfo
 class net.minecraft.server.ServerTickRateManager
 class net.minecraft.world.TickRateManager
@@ -39,6 +56,7 @@ class net.minecraft.server.level.FullChunkStatus
   ENTITY_TICKING
 class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
+  sleepStatus:Lnet/minecraft/server/players/SleepStatus; => org.domi.furnace.compat.nms.NmsServerFields.levelSleepStatus pure
 class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # 열린 창 닫기(Player.containerMenu 리다이렉트와 짝 — 서버가 창을 닫고 필드를 맞춘다, 2026-12-17)
   closeContainer()V -> @hand write
@@ -86,6 +104,7 @@ class net.minecraft.server.players.PlayerList
   allowCommandsForAllPlayers:Z => org.domi.furnace.compat.nms.NmsStoredLists.allowCommandsForAllPlayers port write
   doWhiteList:Z => org.domi.furnace.compat.nms.NmsStoredLists.doWhiteList pure
 class net.minecraft.server.level.ChunkMap
+  playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
 class net.minecraft.server.level.ChunkHolder
   playerProvider = @hand
 class net.minecraft.server.level.ChunkHolder$PlayerProvider
@@ -135,3 +154,27 @@ ref net.minecraft.server.players.ServerOpList
 ref net.minecraft.server.players.UserBanList
 ref net.minecraft.server.players.IpBanList
 ref net.minecraft.server.players.UserWhiteList
+# 서비스 묶음(2026-12-18): MinecraftServer.services 가 세션 서비스·공개키·프로필 저장소·사용자 캐시로 만든다
+# (레코드 틀은 정준 생성자만 — 마지막 칸 Paper 설정 형식은 손 클래스 io.papermc.paper.configuration.PaperConfigurations)
+ref net.minecraft.server.Services
+  <init>(Lcom/mojang/authlib/minecraft/MinecraftSessionService;Lcom/mojang/authlib/yggdrasil/ServicesKeySet;Lcom/mojang/authlib/GameProfileRepository;Lnet/minecraft/server/players/GameProfileCache;Lio/papermc/paper/configuration/PaperConfigurations;)V
+# 명령 저장소(2026-12-18): MinecraftServer.commandStorage 가 서버 명령 저장소에 잇는 하위 클래스(NmsCommandStorage)
+ref net.minecraft.world.level.storage.CommandStorage
+  <init>
+  get
+  set
+  keys
+# 잠 상태·플레이어 지도(2026-12-18): ServerLevel.sleepStatus 는 서버 잠 상태 보기(NmsSleepStatus), ChunkMap.playerMap 은 접속자 사본.
+ref net.minecraft.server.players.SleepStatus
+  <init>
+  areEnoughSleeping
+  areEnoughDeepSleeping
+  sleepersNeeded
+  removeAllSleepers
+  amountSleeping
+  update
+ref net.minecraft.server.level.PlayerMap
+  <init>
+  addPlayer
+  getAllPlayers
+  ignored

@@ -254,6 +254,8 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.spigotmc.event.player.PlayerSpawnLocationEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.server.ServerListPingEvent e) { rec(e); }
 
+    @EventHandler public void on(io.papermc.paper.event.server.ServerResourcesReloadedEvent e) { rec(e); }
+
     @EventHandler public void on(org.bukkit.event.server.MapInitializeEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.world.WorldInitEvent e) { rec(e); }

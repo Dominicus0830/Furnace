@@ -102,6 +102,21 @@ public final class InternalsImpl implements Internals {
     public boolean isSaving() { return host.core().isSaving(); }
 
     @Override
+    public org.domi.furnace.api.nbt.NbtCompound commandStorageGet(String id) { return ApiNbt.toApi(host.core().world().commandStorage().get(id)); }
+
+    @Override
+    public void commandStorageSet(String id, org.domi.furnace.api.nbt.NbtCompound tag) { host.core().world().commandStorage().set(id, ApiNbt.toServer(tag)); }
+
+    @Override
+    public java.util.List<String> commandStorageKeys() { return host.core().world().commandStorage().keys(); }
+
+    @Override public Thread serverThread() { return host.core().serverThread(); }
+
+    @Override public long lastTickStartNanos() { return host.core().lastTickStartNanos(); }
+
+    @Override public long nextTickNanos() { return host.core().nextTickNanos(); }
+
+    @Override
     public ServerGlobals serverGlobals() {
         var core = host.core();
         var l = core.connectionLimits();
@@ -133,6 +148,87 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public void profileCacheAdd(org.domi.furnace.api.entity.ProfileData profile) {
+        host.core().profileCache().add(new org.domi.furnace.server.players.GameProfile(profile.id(), profile.name(), profile.properties().stream()
+                .map(x -> new org.domi.furnace.server.players.GameProfile.Property(x.name(), x.value(), x.signature())).toList()));
+    }
+
+    @Override
+    public java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheTouch(String name) {
+        return host.core().profileCache().touchIfCached(name).map(PluginHost::profileData);
+    }
+
+    @Override
+    public java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheGet(String name) {
+        Player online = host.core().playerByName(name);   // 로그인 때 캐시에 넣은 그 프로필(속성 포함)
+        if (online != null) return java.util.Optional.of(PluginHost.profileData(org.domi.furnace.server.ServerCore.profileOf(online)));
+        return host.core().profileCache().get(name, true).map(PluginHost::profileData);
+    }
+
+    @Override
+    public void profileCacheSave() { host.core().profileCache().save(); }
+
+    @Override
+    public org.domi.furnace.api.entity.ProfileData sessionHasJoined(String name, String serverId, java.net.InetAddress ip) throws java.io.IOException {
+        try {
+            return host.core().sessionService().hasJoinedServer(name, serverId, ip).join().map(PluginHost::profileData).orElse(null);
+        } catch (java.util.concurrent.CompletionException e) {
+            throw new java.io.IOException(e.getCause() != null ? e.getCause().getMessage() : e.getMessage(), e.getCause());
+        }
+    }
+
+    @Override
+    public String sessionJoin(java.util.UUID profileId, String accessToken, String serverId) throws java.io.IOException {
+        try {
+            host.core().sessionService().join(profileId, accessToken, serverId).join();
+            return null;
+        } catch (java.util.concurrent.CompletionException e) {
+            if (e.getCause() instanceof org.domi.furnace.server.net.auth.SessionService.JoinRefusedException refused) return refused.getMessage();
+            throw new java.io.IOException(e.getCause() != null ? e.getCause().getMessage() : e.getMessage(), e.getCause());
+        }
+    }
+
+    @Override
+    public org.domi.furnace.api.entity.ProfileData sessionFetchProfile(java.util.UUID id, boolean signed) {
+        return host.core().sessionService().fetchProfile(id, signed).join().map(PluginHost::profileData).orElse(null);
+    }
+
+    @Override
+    public org.domi.furnace.api.entity.ProfileData lookupProfileByName(String name) {
+        return host.core().sessionService().lookupByName(name).join().map(PluginHost::profileData).orElse(null);
+    }
+
+    @Override
+    public java.util.List<java.security.PublicKey> servicesPublicKeys(boolean profileKeys) {
+        var k = host.core().servicesKeys();
+        return profileKeys ? k.profileKeys() : k.propertyKeys();
+    }
+
+    @Override
+    public boolean timeProfilerRunning() { return host.core().isTickProfiling(); }
+
+    @Override
+    public boolean recordingMetrics() { return host.core().perfRecorder().isRecording(); }
+
+    @Override
+    public void perfPush(String name) {
+        var s = host.core().perfRecorder().sections();
+        if (s != null) s.push(name);
+    }
+
+    @Override
+    public void perfPop() {
+        var s = host.core().perfRecorder().sections();
+        if (s != null) s.pop();
+    }
+
+    @Override
+    public void perfCount(String name, int amount) {
+        var s = host.core().perfRecorder().sections();
+        if (s != null) s.count(name, amount);
+    }
+
+    @Override
     public java.util.List<java.util.UUID> trackingPlayers(Entity entity) {
         java.util.List<Player> viewers = java.util.List.of();
         if (entity instanceof PlayerHandle ph) {
@@ -148,6 +244,138 @@ public final class InternalsImpl implements Internals {
         }
         java.util.List<java.util.UUID> out = new java.util.ArrayList<>(viewers.size());
         for (Player p : viewers) if (!p.isDisconnected()) out.add(p.uuid());
+        return out;
+    }
+
+    @Override
+    public void trackerEdit(Entity target, org.domi.furnace.api.entity.Player viewer, int op) {
+        Player v = viewer instanceof PlayerHandle vh ? vh.handle() : null;
+        if (target instanceof PlayerHandle ph) {
+            // 플레이어는 관찰자 region 이 매 틱 관찰자마다 다시 본다(World.trackers) — 다시 정하기는 그 틱이 한다
+            Player t = ph.handle();
+            int eid = t.entityId();
+            if (op == TRACKER_UPDATE) {
+                if (v != null && v != t) v.runOnOwner(() -> v.releaseTrack(eid, true));   // 붙잡기를 풀면 관찰자 region 이 이번 틱에 다시 본다
+            } else if (op == TRACKER_REMOVE) {
+                if (v != null && v != t) v.runOnOwner(() -> {
+                    var r = v.ownerRegion;
+                    if (r != null) r.untrackPlayerEntity(v, eid);
+                });
+            } else if (op == TRACKER_REMOVED_ALL) {
+                var pkt = new org.domi.furnace.server.net.protocol.play.RemoveEntities(java.util.List.of(eid));
+                for (var w : host.core().worlds()) for (Player p : w.trackersOf(eid)) if (!p.isDisconnected()) p.send(pkt);
+            } else if (op == TRACKER_ADD_PAIRING) {
+                var w = worldOf(t);
+                if (v != null && v != t && w != null) v.sendBundle(org.domi.furnace.server.world.Region.playerPairing(w, org.domi.furnace.server.entity.EntityView.of(t)));
+            } else if (op == TRACKER_REMOVE_PAIRING) {
+                if (v != null && v != t) v.send(new org.domi.furnace.server.net.protocol.play.RemoveEntities(java.util.List.of(eid)));
+            } else if (op == TRACKER_SEND_CHANGES) {
+                t.runOnOwner(() -> {   // 대상 플레이어 주인 스레드에서(관찰자도 같은 region)
+                    var r = t.ownerRegion;
+                    if (r != null) r.sendPlayerChanges(t);
+                });
+            }
+            return;
+        }
+        if (!(target instanceof EntityHandle eh) || !(eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) || e.isRemoved()) return;
+        var t = e.tracker;
+        var level = e.level();
+        if (t == null || level == null) return;   // 레벨에 없거나 추적하지 않는 엔티티(표지) — 바닐라도 추적 표에 없다
+        switch (op) {
+            case TRACKER_UPDATE -> {
+                if (v == null) return;
+                v.releaseTrack(e.id(), false);   // 직접 부른 updatePlayer 는 붙잡기와 상관없이 다시 본다(Paper)
+                level.refreshViews(e, v, false);
+            }
+            case TRACKER_REMOVE -> {
+                if (v != null && t.isSeenBy(v)) {
+                    t.removePlayer(v);
+                    v.holdTrack(e.id(), false, level.trackHoldKey(e));   // Paper: 주변 플레이어가 바뀔 때까지 다시 보이지 않는다
+                }
+            }
+            case TRACKER_REMOVED_ALL -> t.sendRemovedKeepViewers();
+            case TRACKER_ADD_PAIRING -> { if (v != null) t.sendPairing(v); }
+            case TRACKER_REMOVE_PAIRING -> { if (v != null) t.sendUnpairing(v); }
+            case TRACKER_SEND_CHANGES -> t.sendChanges();
+            default -> throw new IllegalArgumentException("tracker op " + op);
+        }
+    }
+
+    private org.domi.furnace.server.world.World worldOf(Player p) {
+        for (var w : host.core().worlds()) if (w.onlinePlayer(p.entityId()) == p) return w;
+        return null;
+    }
+
+    @Override
+    public java.util.List<org.domi.furnace.api.packet.ClientboundPacket> trackerPairing(Entity target) {
+        java.util.List<org.domi.furnace.server.net.protocol.Packet> list;
+        if (target instanceof PlayerHandle ph) {
+            var w = worldOf(ph.handle());
+            if (w == null) return java.util.List.of();
+            list = org.domi.furnace.server.world.Region.playerPairing(w, org.domi.furnace.server.entity.EntityView.of(ph.handle()));
+        } else if (target instanceof EntityHandle eh && eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e && !e.isRemoved() && e.tracker != null) {
+            list = e.tracker.pairingPackets();
+        } else {
+            return java.util.List.of();
+        }
+        return host.packetsImpl().toApi(list);
+    }
+
+    @Override
+    public double[] trackerSentState(Entity target) {
+        if (target instanceof PlayerHandle ph) {
+            // 플레이어는 관찰자 region 이 매 틱 모든 관찰자에게 지금 자리·회전을 보낸다 — 마지막으로 보낸 값은 공개된 지금 값(한 틱 안)
+            var v = org.domi.furnace.server.entity.EntityView.of(ph.handle());
+            // 서버는 플레이어 속도를 추적 패킷으로 보내지 않는다(스폰 묶음의 속도도 0) — 마지막으로 보낸 속도는 0
+            return new double[] {v.x(), v.y(), v.z(), 0, 0, 0, packed(v.yaw()), packed(v.pitch()), packed(v.yaw())};
+        }
+        if (!(target instanceof EntityHandle eh) || !(eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) || e.isRemoved() || e.tracker == null) return null;
+        double[] s = e.tracker.sentState();
+        return new double[] {s[0], s[1], s[2], s[3], s[4], s[5], unpack((int) s[6]), unpack((int) s[7]), unpack((int) s[8])};
+    }
+
+    /** Mth.packDegrees 뒤 unpackDegrees: 256 분할로 내린 각도(도). */
+    private static double packed(float deg) { return unpack((int) Math.floor(deg * 256.0F / 360.0F)); }
+
+    /** Mth.unpackDegrees(byte): 부호 있는 바이트 × 360 / 256. */
+    private static double unpack(int rotp) { return (byte) rotp * 360.0F / 256.0F; }
+
+
+    @Override
+    public int[] sleepCounts(org.domi.furnace.api.world.World world) {
+        var st = worldHandle(world).handle().sleepStatus();
+        synchronized (st) {
+            return new int[] {st.activePlayers(), st.amountSleeping()};
+        }
+    }
+
+    @Override
+    public boolean sleepUpdate(org.domi.furnace.api.world.World world, java.util.List<java.util.UUID> players) {
+        var w = worldHandle(world).handle();
+        return w.sleepStatus().update(playersHere(w, players));
+    }
+
+    @Override
+    public boolean sleepEnoughDeep(org.domi.furnace.api.world.World world, int percentage, java.util.List<java.util.UUID> players) {
+        var w = worldHandle(world).handle();
+        return w.sleepStatus().areEnoughDeepSleeping(percentage, playersHere(w, players));
+    }
+
+    @Override
+    public void sleepRemoveAll(org.domi.furnace.api.world.World world) { worldHandle(world).handle().sleepStatus().removeAllSleepers(); }
+
+    @Override
+    public void updateSleepingPlayerList(org.domi.furnace.api.world.World world) { worldHandle(world).handle().updateSleepingPlayerList(); }
+
+    /** 그 UUID 들 가운데 그 차원에 있는 플레이어(목록 순서대로 — 없는 이는 빠진다). */
+    private static java.util.List<Player> playersHere(org.domi.furnace.server.world.World w, java.util.List<java.util.UUID> ids) {
+        java.util.Map<java.util.UUID, Player> here = new java.util.HashMap<>();
+        for (Player p : w.playersHere()) here.put(p.uuid(), p);
+        java.util.List<Player> out = new java.util.ArrayList<>(ids.size());
+        for (java.util.UUID id : ids) {
+            Player p = here.get(id);
+            if (p != null) out.add(p);
+        }
         return out;
     }
 
@@ -226,6 +454,12 @@ public final class InternalsImpl implements Internals {
     public EntityTypeMeta entityTypeMeta(String typeKey) {
         var i = org.domi.furnace.server.entity.spawn.EntityMeta.of(typeKey);
         return new EntityTypeMeta(i.category().key(), i.canSummon(), i.canSpawnFarFromPlayer(), i.fireImmune());
+    }
+
+    @Override
+    public boolean entityTrackDeltas(String typeKey) {
+        var t = org.domi.furnace.server.entity.EntityType.byName(typeKey);
+        return t != null && t.trackDeltas();
     }
 
     @Override
@@ -472,5 +706,61 @@ public final class InternalsImpl implements Internals {
             if (h != null) return h;
         }
         throw new IllegalArgumentException("not a world of this server: " + (internalWorld == null ? "null" : internalWorld.getClass().getName()));
+    }
+
+    /** 데이터 팩 저장소(없는 서버면 null). */
+    private org.domi.furnace.server.data.PackRepository packs() {
+        var m = host.core().dataPacks();
+        return m == null ? null : m.repository();
+    }
+
+    @Override
+    public PackPlacement packPlacement(String id) {
+        var repo = packs();
+        var p = repo == null ? null : repo.pack(java.util.Objects.requireNonNull(id, "id"));
+        if (p == null) return null;
+        // 바닐라 ServerPacksSource: 바닐라 팩은 KnownPack "core", 기능 팩·Paper 팩은 제 이름. 폴더·플러그인 팩은 없음.
+        String known = switch (p.source()) {
+            case BUILT_IN -> org.domi.furnace.server.data.PackRepository.VANILLA.equals(p.id()) ? "core" : p.id();
+            case FEATURE -> p.id();
+            default -> null;
+        };
+        return new PackPlacement(p.fixedPosition(), p.defaultPosition() == org.domi.furnace.server.data.Pack.Position.TOP,
+                p.metadata().activeOverlays(org.domi.furnace.server.data.PackRepository.DATA_PACK_FORMAT), known);
+    }
+
+    @Override
+    public void packSetSelected(java.util.Collection<String> ids) {
+        var repo = packs();
+        if (repo == null) throw new UnsupportedOperationException("this server has no data packs");
+        repo.setSelected(java.util.List.copyOf(ids));
+    }
+
+    @Override
+    public boolean packAdd(String id) {
+        var repo = packs();
+        return repo != null && repo.addPack(java.util.Objects.requireNonNull(id, "id"));
+    }
+
+    @Override
+    public boolean packRemove(String id) {
+        var repo = packs();
+        return repo != null && repo.removePack(java.util.Objects.requireNonNull(id, "id"));
+    }
+
+    @Override
+    public CompletableFuture<Void> reloadDataPacks(java.util.Collection<String> ids, boolean plugin) {
+        var core = host.core();
+        var m = core.dataPacks();
+        if (m == null) throw new UnsupportedOperationException("this server has no data packs");
+        var cause = plugin ? org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.PLUGIN
+                : org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.COMMAND;
+        // 다시 읽기 리스너가 전역에 넘긴 일(명령 트리 알림·이벤트)이 끝난 뒤 완료 — 전역 실행기는 들어온 차례대로 돈다
+        return m.reload(java.util.List.copyOf(ids), java.util.concurrent.ForkJoinPool.commonPool(), cause)
+                .thenCompose(v -> {
+                    var done = new CompletableFuture<Void>();
+                    core.scheduler().global().execute(() -> done.complete(null));
+                    return done;
+                });
     }
 }

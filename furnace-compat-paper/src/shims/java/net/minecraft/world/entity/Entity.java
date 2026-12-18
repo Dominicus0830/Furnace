@@ -949,7 +949,7 @@ class Entity {
      * {@link net.minecraft.network.syncher.SynchedEntityData}(itemsById·DataItem 반사 그대로). 같은 엔티티는 같은 객체이고, 조작이 붙으면 그 자리에서
      * 다시 채운다. {@code set} 은 차례대로 기록돼 월드에 넣을 때 서버 칸에 그대로 쓰인다(종류별 훅을 지난다). 반사로 DataItem 값을 바로 고친 것은
      * 기록되지 않는다. 월드의 엔티티(플레이어 제외)는 서버가 주인 스레드에서 갱신하는 최근 사본을 보는 {@link org.domi.furnace.compat.nms.NmsWorldEntityData}
-     * (설계 D5 — 처음 한 번만 주인 region 을 기다리고, 그 뒤 읽기는 막히지 않는다). 접속한 플레이어는 아직 UnsupportedNmsCall.
+     * (설계 D5 — 처음 한 번만 주인 region 을 기다리고, 그 뒤 읽기는 막히지 않는다). 접속한 플레이어는 서버가 틱마다 갈아 끼우는 전체 사본.
      */
     public net.minecraft.network.syncher.SynchedEntityData getEntityData() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getEntityData");
@@ -976,13 +976,12 @@ class Entity {
         var w = worldData;
         if (w != null) return w;
         var h = f();
-        if (h instanceof org.domi.furnace.api.entity.Player) {
-            throw new UnsupportedNmsCall("Entity#getEntityData", "the data slots of a connected player are not reachable yet");
-        }
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         org.domi.furnace.api.internal.ChunkInternals.WatchedEntityData watched;
         try {
-            watched = org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#getEntityData", () -> b.watchEntityData(h));
+            // 플레이어: 아무 스레드(소유 스레드가 틱마다 갈아 끼우는 사본 — 플레이어의 다른 읽기와 같은 규칙)
+            watched = h instanceof org.domi.furnace.api.entity.Player ? b.watchEntityData(h)
+                    : org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#getEntityData", () -> b.watchEntityData(h));
         } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException wrongThread) {
             throw wrongThread;
         } catch (IllegalArgumentException | IllegalStateException refused) {

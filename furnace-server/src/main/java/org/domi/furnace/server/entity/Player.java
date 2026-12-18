@@ -1790,6 +1790,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     /** 바뀐 엔티티 데이터(공유 플래그 0·자세 6·사용 중 플래그 8·효과 입자 10·11 등)를 본인과 보는 사람에게(ServerEntity.sendDirtyEntityData). */
     public void syncLivingFlags() {
+        if (entityDataWatched) entityDataSnap = allEntityData();   // 호환 칸 보기가 있으면 틱마다 최근 사본(아래 watchedEntityData)
         boolean reset = resendEntityData;
         if (reset) {   // 리스폰: 클라가 기본값 엔티티를 새로 만들었다 — 기본값과 다른 것을 다시 보낸다
             resendEntityData = false;
@@ -2142,6 +2143,54 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         return items.isEmpty() ? null : new org.domi.furnace.server.net.protocol.play.SetEntityData(entityId, java.util.List.copyOf(items));
     }
 
+    /** 호환 칸 보기(NMS getEntityData)가 이 플레이어를 보는가 — 켜지면 소유 스레드가 틱마다 {@link #entityDataSnap} 을 갈아 끼운다. */
+    private volatile boolean entityDataWatched;
+    private volatile org.domi.furnace.server.net.protocol.play.SetEntityData entityDataSnap;
+
+    /**
+     * 이 플레이어 엔티티 데이터 전부(0..20)의 최근 사본 — 아무 스레드. 처음 부르면 그 자리에서 한 번 읽고(플레이어의 다른 읽기처럼 경쟁 읽기 —
+     * 효과·어깨는 잠금으로 읽는다), 그 뒤로는 소유 스레드가 틱마다(syncLivingFlags) 갈아 끼운 값.
+     */
+    public org.domi.furnace.server.net.protocol.play.SetEntityData watchedEntityData() {
+        entityDataWatched = true;
+        var s = entityDataSnap;
+        if (s == null) entityDataSnap = s = allEntityData();
+        return s;
+    }
+
+    /** 바닐라 플레이어 칸 정의 값(SynchedEntityData.Builder 의 define 값, 0..20 번호 순). */
+    public static java.util.List<org.domi.furnace.server.net.protocol.play.SetEntityData.Item> defaultEntityData() {
+        var items = new java.util.ArrayList<org.domi.furnace.server.net.protocol.play.SetEntityData.Item>(21);
+        items.add(flagItem(0, (byte) 0));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.AIR_SUPPLY,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 300));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(2, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_OPTIONAL_COMPONENT, null));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(3, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(4, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(5, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_BOOLEAN, false));
+        items.add(poseItem(0));
+        items.add(ticksFrozenItem(0));
+        items.add(flagItem(LivingEntity.DATA_LIVING_FLAGS, (byte) 0));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_HEALTH,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, 1.0f));
+        items.add(effectParticlesItem(java.util.List.of()));
+        items.add(effectAmbientItem(false));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
+        items.add(sleepingPosItem(null));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.PLAYER_ABSORPTION,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, 0.0f));
+        items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.SCORE,
+                org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
+        items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 0));
+        items.add(flagItem(DATA_PLAYER_MAIN_HAND, (byte) 1));
+        items.add(shoulderItem(DATA_SHOULDER_LEFT, null));
+        items.add(shoulderItem(DATA_SHOULDER_RIGHT, null));
+        return items;
+    }
+
     /**
      * CraftBukkit refreshEntityData(SPIGOT-7218, Paper "Update EVERYTHING"): 이 플레이어 엔티티 데이터 전부(0..20, 번호 순, 지금 값) — 프로필을 바꾼 뒤
      * 본인 화면 갱신용. Furnace 가 플레이어에게 쓰지 않는 칸(이름표 2·3, 조용함 4, 중력 없음 5, 벌침 13, 점수 16)은 바닐라 기본값. 소유 스레드 전용.
@@ -2219,6 +2268,45 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (s != null) s.increment(stat, amount);
         var b = scoreboard;
         if (b != null) b.onStat(this, stat, amount);   // 바닐라 ServerPlayer.awardStat: 통계 기준 목표에 더한다
+    }
+
+    /**
+     * 플러그인 removePlayer(Paper TrackedEntity) 로 이 플레이어의 추적에서 뺀 엔티티 번호 → 그때의 주변 표지({@link EntityTracker#nearbyKey}).
+     * Paper(모스라이즈) 추적기는 엔티티 청크의 주변 플레이어가 바뀔 때만 다시 보므로, 표지가 같은 동안은 다시 스폰하지 않는다. 주인 스레드만.
+     */
+    private java.util.HashMap<Integer, Long> trackHolds, playerTrackHolds;
+
+    private java.util.HashMap<Integer, Long> holds(boolean playerTarget, boolean create) {
+        if (playerTarget) {
+            if (playerTrackHolds == null && create) playerTrackHolds = new java.util.HashMap<>();
+            return playerTrackHolds;
+        }
+        if (trackHolds == null && create) trackHolds = new java.util.HashMap<>();
+        return trackHolds;
+    }
+
+    /** playerTarget: 대상이 플레이어(관찰자 region 이 추적)인가, 몹·물건(레벨 추적기)인가 — 번호 공간이 같아도 표를 나눈다. */
+    public void holdTrack(int eid, boolean playerTarget, long key) { holds(playerTarget, true).put(eid, key); }
+
+    public void releaseTrack(int eid, boolean playerTarget) {
+        var m = holds(playerTarget, false);
+        if (m != null) m.remove(eid);
+    }
+
+    public void releaseAllTracks() { trackHolds = playerTrackHolds = null; }
+
+    /** 붙잡힌 몹·물건 번호들의 사본(없으면 빈). */
+    public java.util.Set<Integer> heldEntityTracks() { return trackHolds == null || trackHolds.isEmpty() ? java.util.Set.of() : java.util.Set.copyOf(trackHolds.keySet()); }
+
+    /** 아직 붙잡혀 있는가: 붙잡힌 표지와 지금 표지가 같으면 참, 다르면 풀고 거짓. */
+    public boolean trackHeld(int eid, boolean playerTarget, java.util.function.LongSupplier keyNow) {
+        var m = holds(playerTarget, false);
+        if (m == null) return false;
+        Long k = m.get(eid);
+        if (k == null) return false;
+        if (k == keyNow.getAsLong()) return true;
+        m.remove(eid);
+        return false;
     }
 
     /** 마지막으로 이 플레이어를 틱한 region(주인 판별용, 낡을 수 있다 — ownsPlayer 로 확인). */

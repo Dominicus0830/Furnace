@@ -322,18 +322,34 @@ M	net/minecraft/network/syncher/SyncedDataHolder	onSyncedDataUpdated	(Ljava/util
 M	net/minecraft/network/syncher/SyncedDataHolder	onSyncedDataUpdated	(Lnet/minecraft/network/syncher/EntityDataAccessor;)V	1025	(Lnet/minecraft/network/syncher/EntityDataAccessor<*>;)V
 C	net/minecraft/network/syncher/SynchedEntityData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/MinecraftServer	1057	net/minecraft/util/thread/ReentrantBlockableEventLoop	net/minecraft/server/ServerInfo,net/minecraft/world/level/chunk/storage/ChunkIOErrorReporter,net/minecraft/commands/CommandSource,java/lang/AutoCloseable	Lnet/minecraft/util/thread/ReentrantBlockableEventLoop<Lnet/minecraft/server/TickTask;>;Lnet/minecraft/server/ServerInfo;Lnet/minecraft/world/level/chunk/storage/ChunkIOErrorReporter;Lnet/minecraft/commands/CommandSource;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
+F	net/minecraft/server/MinecraftServer	aggregatedTickTimesNanos	J	2	-
+F	net/minecraft/server/MinecraftServer	commandStorage	Lnet/minecraft/world/level/storage/CommandStorage;	2	-
 F	net/minecraft/server/MinecraftServer	console	Lorg/bukkit/command/ConsoleCommandSender;	1	-
 F	net/minecraft/server/MinecraftServer	customBossEvents	Lnet/minecraft/server/bossevents/CustomBossEvents;	18	-
+F	net/minecraft/server/MinecraftServer	enforceWhitelist	Z	2	-
 F	net/minecraft/server/MinecraftServer	functionManager	Lnet/minecraft/server/ServerFunctionManager;	18	-
+F	net/minecraft/server/MinecraftServer	hasStopped	Z	2	-
 F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
 F	net/minecraft/server/MinecraftServer	isSaving	Z	66	-
+F	net/minecraft/server/MinecraftServer	lastTick	J	2	-
 F	net/minecraft/server/MinecraftServer	localIp	Ljava/lang/String;	2	-
 F	net/minecraft/server/MinecraftServer	motd	Lnet/kyori/adventure/text/Component;	2	-
+F	net/minecraft/server/MinecraftServer	nextTickTimeNanos	J	2	-
 F	net/minecraft/server/MinecraftServer	onlineMode	Z	2	-
+F	net/minecraft/server/MinecraftServer	packRepository	Lnet/minecraft/server/packs/repository/PackRepository;	18	-
 F	net/minecraft/server/MinecraftServer	playerIdleTimeout	I	2	-
 F	net/minecraft/server/MinecraftServer	port	I	2	-
 F	net/minecraft/server/MinecraftServer	preventProxyConnections	Z	2	-
+F	net/minecraft/server/MinecraftServer	profiler	Lnet/minecraft/util/profiling/ProfilerFiller;	2	-
+F	net/minecraft/server/MinecraftServer	running	Z	66	-
+F	net/minecraft/server/MinecraftServer	serverThread	Ljava/lang/Thread;	17	-
+F	net/minecraft/server/MinecraftServer	services	Lnet/minecraft/server/Services;	20	-
 F	net/minecraft/server/MinecraftServer	singleplayerProfile	Lcom/mojang/authlib/GameProfile;	2	-
+F	net/minecraft/server/MinecraftServer	smoothedTickTimeMillis	F	2	-
+F	net/minecraft/server/MinecraftServer	stopLock	Ljava/lang/Object;	18	-
+F	net/minecraft/server/MinecraftServer	stopped	Z	2	-
+F	net/minecraft/server/MinecraftServer	tickCount	I	2	-
+F	net/minecraft/server/MinecraftServer	tickTimesNanos	[J	18	-
 F	net/minecraft/server/MinecraftServer	ticksUntilAutosave	I	2	-
 C	net/minecraft/server/ReloadableServerRegistries	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/ReloadableServerRegistries
@@ -384,6 +400,14 @@ M	net/minecraft/server/ServerScoreboard	removePlayerFromTeam	(Ljava/lang/String;
 M	net/minecraft/server/ServerScoreboard	removePlayersFromTeam	(Ljava/util/Collection;Lnet/minecraft/world/scores/PlayerTeam;)V	1	(Ljava/util/Collection<Ljava/lang/String;>;Lnet/minecraft/world/scores/PlayerTeam;)V
 M	net/minecraft/server/ServerScoreboard	setDisplayObjective	(Lnet/minecraft/world/scores/DisplaySlot;Lnet/minecraft/world/scores/Objective;)V	1	-
 C	net/minecraft/server/ServerTickRateManager	33	net/minecraft/world/TickRateManager	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/Services	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/Services
+R	net/minecraft/server/Services	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	-
+R	net/minecraft/server/Services	servicesKeySet	Lcom/mojang/authlib/yggdrasil/ServicesKeySet;	-
+R	net/minecraft/server/Services	profileRepository	Lcom/mojang/authlib/GameProfileRepository;	-
+R	net/minecraft/server/Services	profileCache	Lnet/minecraft/server/players/GameProfileCache;	-
+R	net/minecraft/server/Services	paperConfigurations	Lio/papermc/paper/configuration/PaperConfigurations;	-
+M	net/minecraft/server/Services	<init>	(Lcom/mojang/authlib/minecraft/MinecraftSessionService;Lcom/mojang/authlib/yggdrasil/ServicesKeySet;Lcom/mojang/authlib/GameProfileRepository;Lnet/minecraft/server/players/GameProfileCache;Lio/papermc/paper/configuration/PaperConfigurations;)V	1	-
 C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper-server-1.21.1
 C	net/minecraft/server/bossevents/CustomBossEvent	33	net/minecraft/server/level/ServerBossEvent	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/bossevents/CustomBossEvent
@@ -430,6 +454,7 @@ F	net/minecraft/server/level/ChunkHolder	playerProvider	Lnet/minecraft/server/le
 C	net/minecraft/server/level/ChunkHolder$PlayerProvider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
 M	net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;	1025	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;
 C	net/minecraft/server/level/ChunkMap	33	net/minecraft/world/level/chunk/storage/ChunkStorage	net/minecraft/server/level/ChunkHolder$PlayerProvider,net/minecraft/server/level/GeneratingChunkMap	-	-	paper-server-1.21.1
+F	net/minecraft/server/level/ChunkMap	playerMap	Lnet/minecraft/server/level/PlayerMap;	18	-
 C	net/minecraft/server/level/ChunkResult	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/server/level/ClientInformation	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/server/level/ClientInformation	language	Ljava/lang/String;	-
@@ -448,10 +473,29 @@ F	net/minecraft/server/level/FullChunkStatus	FULL	Lnet/minecraft/server/level/Fu
 F	net/minecraft/server/level/FullChunkStatus	INACCESSIBLE	Lnet/minecraft/server/level/FullChunkStatus;	16409	-
 C	net/minecraft/server/level/GeneratingChunkMap	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/GenerationChunkHolder	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/level/PlayerMap	49	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/level/PlayerMap
+M	net/minecraft/server/level/PlayerMap	<init>	()V	1	-
+M	net/minecraft/server/level/PlayerMap	addPlayer	(Lnet/minecraft/server/level/ServerPlayer;Z)V	1	-
+M	net/minecraft/server/level/PlayerMap	getAllPlayers	()Ljava/util/Set;	1	()Ljava/util/Set<Lnet/minecraft/server/level/ServerPlayer;>;
+M	net/minecraft/server/level/PlayerMap	ignored	(Lnet/minecraft/server/level/ServerPlayer;)Z	1	-
 C	net/minecraft/server/level/ServerBossEvent	33	net/minecraft/world/BossEvent	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/level/ServerBossEvent
 C	net/minecraft/server/level/ServerChunkCache	33	net/minecraft/world/level/chunk/ChunkSource	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/level/ServerEntity	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/level/ServerEntity
+M	net/minecraft/server/level/ServerEntity	<init>	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;IZLjava/util/function/Consumer;Ljava/util/Set;)V	1	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;IZLjava/util/function/Consumer<Lnet/minecraft/network/protocol/Packet<*>;>;Ljava/util/Set<Lnet/minecraft/server/network/ServerPlayerConnection;>;)V
+M	net/minecraft/server/level/ServerEntity	addPairing	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	net/minecraft/server/level/ServerEntity	getLastSentMovement	()Lnet/minecraft/world/phys/Vec3;	1	-
+M	net/minecraft/server/level/ServerEntity	getLastSentXRot	()F	1	-
+M	net/minecraft/server/level/ServerEntity	getLastSentYHeadRot	()F	1	-
+M	net/minecraft/server/level/ServerEntity	getLastSentYRot	()F	1	-
+M	net/minecraft/server/level/ServerEntity	getPositionBase	()Lnet/minecraft/world/phys/Vec3;	1	-
+M	net/minecraft/server/level/ServerEntity	removePairing	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	net/minecraft/server/level/ServerEntity	sendChanges	()V	1	-
+M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V	1	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer<Lnet/minecraft/network/protocol/Packet<Lnet/minecraft/network/protocol/game/ClientGamePacketListener;>;>;)V
 C	net/minecraft/server/level/ServerLevel	33	net/minecraft/world/level/Level	net/minecraft/world/level/WorldGenLevel	-	-	paper-server-1.21.1
+F	net/minecraft/server/level/ServerLevel	sleepStatus	Lnet/minecraft/server/players/SleepStatus;	18	-
 C	net/minecraft/server/level/ServerPlayer	33	net/minecraft/world/entity/player/Player	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
@@ -510,6 +554,21 @@ E	net/minecraft/server/packs/repository/PackCompatibility	3
 F	net/minecraft/server/packs/repository/PackCompatibility	COMPATIBLE	Lnet/minecraft/server/packs/repository/PackCompatibility;	16409	-
 F	net/minecraft/server/packs/repository/PackCompatibility	TOO_NEW	Lnet/minecraft/server/packs/repository/PackCompatibility;	16409	-
 F	net/minecraft/server/packs/repository/PackCompatibility	TOO_OLD	Lnet/minecraft/server/packs/repository/PackCompatibility;	16409	-
+C	net/minecraft/server/packs/repository/PackRepository	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/packs/repository/PackRepository
+M	net/minecraft/server/packs/repository/PackRepository	<init>	([Lnet/minecraft/server/packs/repository/RepositorySource;)V	129	-
+M	net/minecraft/server/packs/repository/PackRepository	addPack	(Ljava/lang/String;)Z	1	-
+M	net/minecraft/server/packs/repository/PackRepository	getAvailableIds	()Ljava/util/Collection;	1	()Ljava/util/Collection<Ljava/lang/String;>;
+M	net/minecraft/server/packs/repository/PackRepository	getAvailablePacks	()Ljava/util/Collection;	1	()Ljava/util/Collection<Lnet/minecraft/server/packs/repository/Pack;>;
+M	net/minecraft/server/packs/repository/PackRepository	getPack	(Ljava/lang/String;)Lnet/minecraft/server/packs/repository/Pack;	1	-
+M	net/minecraft/server/packs/repository/PackRepository	getRequestedFeatureFlags	()Lnet/minecraft/world/flag/FeatureFlagSet;	1	-
+M	net/minecraft/server/packs/repository/PackRepository	getSelectedIds	()Ljava/util/Collection;	1	()Ljava/util/Collection<Ljava/lang/String;>;
+M	net/minecraft/server/packs/repository/PackRepository	getSelectedPacks	()Ljava/util/Collection;	1	()Ljava/util/Collection<Lnet/minecraft/server/packs/repository/Pack;>;
+M	net/minecraft/server/packs/repository/PackRepository	isAvailable	(Ljava/lang/String;)Z	1	-
+M	net/minecraft/server/packs/repository/PackRepository	openAllSelected	()Ljava/util/List;	1	()Ljava/util/List<Lnet/minecraft/server/packs/PackResources;>;
+M	net/minecraft/server/packs/repository/PackRepository	reload	()V	1	-
+M	net/minecraft/server/packs/repository/PackRepository	removePack	(Ljava/lang/String;)Z	1	-
+M	net/minecraft/server/packs/repository/PackRepository	setSelected	(Ljava/util/Collection;)V	1	(Ljava/util/Collection<Ljava/lang/String;>;)V
 C	net/minecraft/server/packs/repository/PackSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/packs/repository/RepositorySource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 A	net/minecraft/server/packs/repository/RepositorySource	Ljava/lang/FunctionalInterface;
@@ -519,6 +578,17 @@ C	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	1057	net
 Q	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener
 C	net/minecraft/server/packs/resources/SimplePreparableReloadListener	1057	java/lang/Object	net/minecraft/server/packs/resources/PreparableReloadListener	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/server/packs/resources/PreparableReloadListener;	-	paper-server-1.21.1
 Q	net/minecraft/server/packs/resources/SimplePreparableReloadListener
+C	net/minecraft/server/players/GameProfileCache	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/players/GameProfileCache
+M	net/minecraft/server/players/GameProfileCache	<init>	(Lcom/mojang/authlib/GameProfileRepository;Ljava/io/File;)V	1	-
+M	net/minecraft/server/players/GameProfileCache	add	(Lcom/mojang/authlib/GameProfile;)V	1	-
+M	net/minecraft/server/players/GameProfileCache	clearExecutor	()V	1	-
+M	net/minecraft/server/players/GameProfileCache	get	(Ljava/lang/String;)Ljava/util/Optional;	1	(Ljava/lang/String;)Ljava/util/Optional<Lcom/mojang/authlib/GameProfile;>;
+M	net/minecraft/server/players/GameProfileCache	get	(Ljava/util/UUID;)Ljava/util/Optional;	1	(Ljava/util/UUID;)Ljava/util/Optional<Lcom/mojang/authlib/GameProfile;>;
+M	net/minecraft/server/players/GameProfileCache	getAsync	(Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;	1	(Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture<Ljava/util/Optional<Lcom/mojang/authlib/GameProfile;>;>;
+M	net/minecraft/server/players/GameProfileCache	getProfileIfCached	(Ljava/lang/String;)Lcom/mojang/authlib/GameProfile;	1	-
+M	net/minecraft/server/players/GameProfileCache	save	(Z)V	1	-
+M	net/minecraft/server/players/GameProfileCache	setExecutor	(Ljava/util/concurrent/Executor;)V	1	-
 C	net/minecraft/server/players/IpBanList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/players/IpBanList
 C	net/minecraft/server/players/PlayerList	1057	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -530,6 +600,15 @@ F	net/minecraft/server/players/PlayerList	ops	Lnet/minecraft/server/players/Serv
 F	net/minecraft/server/players/PlayerList	whitelist	Lnet/minecraft/server/players/UserWhiteList;	18	-
 C	net/minecraft/server/players/ServerOpList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/players/ServerOpList
+C	net/minecraft/server/players/SleepStatus	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/players/SleepStatus
+M	net/minecraft/server/players/SleepStatus	<init>	()V	1	-
+M	net/minecraft/server/players/SleepStatus	amountSleeping	()I	1	-
+M	net/minecraft/server/players/SleepStatus	areEnoughDeepSleeping	(ILjava/util/List;)Z	1	(ILjava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;)Z
+M	net/minecraft/server/players/SleepStatus	areEnoughSleeping	(I)Z	1	-
+M	net/minecraft/server/players/SleepStatus	removeAllSleepers	()V	1	-
+M	net/minecraft/server/players/SleepStatus	sleepersNeeded	(I)I	1	-
+M	net/minecraft/server/players/SleepStatus	update	(Ljava/util/List;)Z	1	(Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;)Z
 C	net/minecraft/server/players/StoredUserEntry	1057	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/server/players/StoredUserEntry
 C	net/minecraft/server/players/StoredUserList	1057	java/lang/Object	-	<K:Ljava/lang/Object;V:Lnet/minecraft/server/players/StoredUserEntry<TK;>;>Ljava/lang/Object;	-	paper-server-1.21.1
@@ -586,6 +665,27 @@ C	net/minecraft/util/profiling/ProfileCollector	1537	java/lang/Object	net/minecr
 Q	net/minecraft/util/profiling/ProfileCollector
 C	net/minecraft/util/profiling/ProfilerFiller	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/util/profiling/ProfilerFiller
+M	net/minecraft/util/profiling/ProfilerFiller	endTick	()V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	incrementCounter	(Ljava/lang/String;I)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	incrementCounter	(Ljava/util/function/Supplier;I)V	1025	(Ljava/util/function/Supplier<Ljava/lang/String;>;I)V
+M	net/minecraft/util/profiling/ProfilerFiller	markForCharting	(Lnet/minecraft/util/profiling/metrics/MetricCategory;)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	pop	()V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	popPush	(Ljava/lang/String;)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	popPush	(Ljava/util/function/Supplier;)V	1025	(Ljava/util/function/Supplier<Ljava/lang/String;>;)V
+M	net/minecraft/util/profiling/ProfilerFiller	push	(Ljava/lang/String;)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	push	(Ljava/util/function/Supplier;)V	1025	(Ljava/util/function/Supplier<Ljava/lang/String;>;)V
+M	net/minecraft/util/profiling/ProfilerFiller	startTick	()V	1025	-
+C	net/minecraft/util/profiling/metrics/MetricCategory	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/util/profiling/metrics/MetricCategory;>;	-	paper-server-1.21.1
+E	net/minecraft/util/profiling/metrics/MetricCategory	9
+F	net/minecraft/util/profiling/metrics/MetricCategory	CHUNK_RENDERING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	CHUNK_RENDERING_DISPATCHING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	CPU	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	EVENT_LOOPS	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	GPU	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	JVM	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	MAIL_BOXES	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	PATH_FINDING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	TICK_LOOP	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
 C	net/minecraft/util/profiling/metrics/ProfilerMeasured	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/thread/BlockableEventLoop	1057	java/lang/Object	net/minecraft/util/profiling/metrics/ProfilerMeasured,net/minecraft/util/thread/ProcessorHandle,java/util/concurrent/Executor	<R::Ljava/lang/Runnable;>Ljava/lang/Object;Lnet/minecraft/util/profiling/metrics/ProfilerMeasured;Lnet/minecraft/util/thread/ProcessorHandle<TR;>;Ljava/util/concurrent/Executor;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ProcessorHandle	1537	java/lang/Object	java/lang/AutoCloseable	<Msg:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
@@ -3981,6 +4081,12 @@ R	net/minecraft/world/level/saveddata/maps/MapDecorationType	trackCount	Z	-
 C	net/minecraft/world/level/saveddata/maps/MapDecorationTypes	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/saveddata/maps/MapId	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/level/saveddata/maps/MapId	id	I	-
+C	net/minecraft/world/level/storage/CommandStorage	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/storage/CommandStorage
+M	net/minecraft/world/level/storage/CommandStorage	<init>	(Lnet/minecraft/world/level/storage/DimensionDataStorage;)V	1	-
+M	net/minecraft/world/level/storage/CommandStorage	get	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/nbt/CompoundTag;	1	-
+M	net/minecraft/world/level/storage/CommandStorage	keys	()Ljava/util/stream/Stream;	1	()Ljava/util/stream/Stream<Lnet/minecraft/resources/ResourceLocation;>;
+M	net/minecraft/world/level/storage/CommandStorage	set	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/nbt/CompoundTag;)V	1	-
 C	net/minecraft/world/level/storage/DataVersion	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/LevelData	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/storage/LevelResource	33	java/lang/Object	-	-	-	paper-server-1.21.1

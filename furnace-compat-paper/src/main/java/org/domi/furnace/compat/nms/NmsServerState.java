@@ -27,4 +27,75 @@ public final class NmsServerState {
     public static boolean preventProxyConnections(MinecraftServer self) {
         return Boolean.parseBoolean(Internals.get().serverProperties().getProperty("prevent-proxy-connections", "false"));
     }
+
+    private static volatile net.minecraft.server.Services services;
+
+    /**
+     * {@code MinecraftServer.services}: 세션 서비스·Mojang 공개키·프로필 저장소·사용자 캐시 묶음({@link NmsServices#create}). 처음 읽을 때 만든다
+     * (얇은 껍데기에서는 레코드 생성자가 던진다). authlib 형식은 {@link NmsServices} 안에만 있어 이 클래스는 authlib 없이 링크된다.
+     */
+    public static net.minecraft.server.Services services(MinecraftServer self) {
+        var s = services;
+        if (s != null) return s;
+        synchronized (NmsServerState.class) {
+            if (services == null) {
+                services = NmsServices.create(self);
+            }
+            return services;
+        }
+    }
+
+    // ------------------------------------------------------------------ 틱 반복 상태(2026-12-18): Paper 몸통의 getTickCount·isRunning·getTickTimesNanos 등이 읽는다
+
+    /** {@code MinecraftServer.tickCount}: 시작한 뒤 센 서버 틱(Furnace {@code currentTick} 과 같은 수). */
+    public static int tickCount(MinecraftServer self) { return (int) org.domi.furnace.api.Furnace.server().currentTick(); }
+
+    /** {@code MinecraftServer.running}: 종료(halt)가 시작되기 전까지 참. */
+    public static boolean running(MinecraftServer self) { return !org.domi.furnace.api.Furnace.server().isStopping(); }
+
+    /** {@code MinecraftServer.hasStopped}: stopServer 가 시작됐는가(Paper 는 halt 직후 같은 흐름에서 켠다) — Furnace 종료 시작과 같다. */
+    public static boolean hasStopped(MinecraftServer self) { return org.domi.furnace.api.Furnace.server().isStopping(); }
+
+    /**
+     * {@code MinecraftServer.stopped}: runServer 가 끝난 뒤(플러그인을 다 끄고 월드를 저장한 다음)에야 참이 된다. 그때는 이 호환 계층도 내려가 있어
+     * 플러그인 코드가 읽는 동안은 늘 거짓이다(Paper 에서도 onDisable·종료 이벤트 안에서는 거짓).
+     */
+    public static boolean stopped(MinecraftServer self) { return false; }
+
+    /** {@code MinecraftServer.tickTimesNanos}: 최근 틱 시간 100칸(나노초) — Bukkit {@code getTickTimes} 와 같은 표본의 사본. */
+    public static long[] tickTimesNanos(MinecraftServer self) { return org.domi.furnace.api.Furnace.server().tickControl().tickTimesNanos(); }
+
+    /** {@code MinecraftServer.aggregatedTickTimesNanos}: 그 100칸의 합(바닐라는 칸을 갈 때마다 빼고 더한다). */
+    public static long aggregatedTickTimesNanos(MinecraftServer self) {
+        long sum = 0L;
+        for (long n : tickTimesNanos(self)) sum += n;
+        return sum;
+    }
+
+    /** {@code MinecraftServer.smoothedTickTimeMillis}: 틱 시간의 지수 평균(바닐라 0.8/0.2) 밀리초. */
+    public static float smoothedTickTimeMillis(MinecraftServer self) {
+        return (float) org.domi.furnace.api.Furnace.server().tickControl().averageTickNanos() / 1_000_000.0F;
+    }
+
+    /** {@code MinecraftServer.enforceWhitelist}: {@code enforce-whitelist}(Bukkit {@code isWhitelistEnforced}). */
+    public static boolean enforceWhitelist(MinecraftServer self) { return CraftServer.INSTANCE.isWhitelistEnforced(); }
+
+    public static void enforceWhitelist(MinecraftServer self, boolean value) { CraftServer.INSTANCE.setWhitelistEnforced(value); }
+
+    /** {@code MinecraftServer.commandStorage}: 서버 명령 저장소에 잇는 저장소({@link NmsCommandStorage}). */
+    public static net.minecraft.world.level.storage.CommandStorage commandStorage(MinecraftServer self) { return NmsCommandStorage.get(); }
+
+    /** {@code MinecraftServer.stopLock}: hasStopped 를 읽고 쓸 때 잡는 잠금(서버에 하나). */
+    public static Object stopLock(MinecraftServer self) { return STOP_LOCK; }
+
+    private static final Object STOP_LOCK = new Object();
+
+    /** {@code MinecraftServer.serverThread}: 서버 틱을 도는 스레드(Furnace 전역 틱 스레드). */
+    public static Thread serverThread(MinecraftServer self) { return Internals.get().serverThread(); }
+
+    /** {@code MinecraftServer.nextTickTimeNanos}: 다음 서버 틱 마감({@code System.nanoTime} 기준). */
+    public static long nextTickTimeNanos(MinecraftServer self) { return Internals.get().nextTickNanos(); }
+
+    /** Paper {@code MinecraftServer.lastTick}: 마지막 서버 틱이 시작한 시각({@code System.nanoTime}). */
+    public static long lastTick(MinecraftServer self) { return Internals.get().lastTickStartNanos(); }
 }
