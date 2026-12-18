@@ -28,6 +28,40 @@ public class CraftEventFactory {
         return hand == InteractionHand.MAIN_HAND ? player.getInventory().getItemInMainHand() : player.getInventory().getItemInOffHand();
     }
 
+    public static org.bukkit.event.block.BlockDamageEvent callBlockDamageEvent(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos,
+            net.minecraft.core.Direction face, net.minecraft.world.item.ItemStack itemInHand, boolean instaBreak) {
+        org.bukkit.entity.Player bukkitPlayer = player.getBukkitEntity();
+        org.bukkit.craftbukkit.inventory.CraftItemStack item = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemInHand);
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(player.level(), pos);
+        org.bukkit.event.block.BlockDamageEvent event = new org.bukkit.event.block.BlockDamageEvent(bukkitPlayer, block,
+                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face), item, instaBreak);
+        bukkitPlayer.getServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.block.BlockDamageAbortEvent callBlockDamageAbortEvent(net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack itemInHand) {
+        org.bukkit.entity.Player bukkitPlayer = player.getBukkitEntity();
+        org.bukkit.craftbukkit.inventory.CraftItemStack item = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemInHand);
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(player.level(), pos);
+        org.bukkit.event.block.BlockDamageAbortEvent event = new org.bukkit.event.block.BlockDamageAbortEvent(bukkitPlayer, block, item);
+        bukkitPlayer.getServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.weather.LightningStrikeEvent callLightningStrikeEvent(org.bukkit.entity.LightningStrike lightning,
+            org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
+        org.bukkit.event.weather.LightningStrikeEvent event = new org.bukkit.event.weather.LightningStrikeEvent(lightning.getWorld(), lightning, cause);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static void callEntityRemoveEvent(net.minecraft.world.entity.Entity entity, org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer) return;
+        if (cause == null) return;
+        Bukkit.getPluginManager().callEvent(new org.bukkit.event.entity.EntityRemoveEvent(entity.getBukkitEntity(), cause));
+    }
+
     /** Paper: 한 칸 놓기 이벤트를 만들어 부른다. 놓인 칸은 바뀐 상태의 칸, 기댄 칸은 (clickedX, clickedY, clickedZ). */
     public static BlockPlaceEvent callBlockPlaceEvent(ServerLevel world, net.minecraft.world.entity.player.Player who, InteractionHand hand,
                                                       BlockState replacedBlockState, int clickedX, int clickedY, int clickedZ) {
@@ -427,5 +461,37 @@ public class CraftEventFactory {
         org.bukkit.event.player.PlayerRiptideEvent event = new org.bukkit.event.player.PlayerRiptideEvent((org.bukkit.entity.Player) player.getBukkitEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack), new org.bukkit.util.Vector(x, y, z));
         Bukkit.getPluginManager().callEvent(event);
+    }
+
+    public static org.bukkit.event.entity.ProjectileLaunchEvent callProjectileLaunchEvent(net.minecraft.world.entity.Entity entity) {
+        org.bukkit.entity.Projectile bukkitEntity = (org.bukkit.entity.Projectile) entity.getBukkitEntity();
+        org.bukkit.event.entity.ProjectileLaunchEvent event = new org.bukkit.event.entity.ProjectileLaunchEvent(bukkitEntity);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.FireworkExplodeEvent callFireworkExplodeEvent(net.minecraft.world.entity.projectile.FireworkRocketEntity firework) {
+        org.bukkit.event.entity.FireworkExplodeEvent event = new org.bukkit.event.entity.FireworkExplodeEvent((org.bukkit.entity.Firework) firework.getBukkitEntity());
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static boolean callTNTPrimeEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause cause,
+            net.minecraft.world.entity.Entity causingEntity, net.minecraft.core.BlockPos causePos) {
+        org.bukkit.entity.Entity bukkitEntity = causingEntity == null ? null : causingEntity.getBukkitEntity();
+        Block causeBlock = causePos == null ? null : org.bukkit.craftbukkit.block.CraftBlock.at(world, causePos);
+        org.bukkit.event.block.TNTPrimeEvent event = new org.bukkit.event.block.TNTPrimeEvent(org.bukkit.craftbukkit.block.CraftBlock.at(world, pos), cause, bukkitEntity, causeBlock);
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    public static org.bukkit.event.player.PlayerHarvestBlockEvent callPlayerHarvestBlockEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.entity.player.Player player, InteractionHand hand, List<net.minecraft.world.item.ItemStack> itemsToHarvest) {
+        List<ItemStack> bukkitItemsToHarvest = new java.util.ArrayList<>(itemsToHarvest.stream().map(org.bukkit.craftbukkit.inventory.CraftItemStack::asBukkitCopy).collect(java.util.stream.Collectors.toList()));
+        org.bukkit.entity.Player bukkitPlayer = (org.bukkit.entity.Player) player.getBukkitEntity();
+        org.bukkit.event.player.PlayerHarvestBlockEvent event = new org.bukkit.event.player.PlayerHarvestBlockEvent(bukkitPlayer, org.bukkit.craftbukkit.block.CraftBlock.at(world, pos),
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), bukkitItemsToHarvest);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
     }
 }

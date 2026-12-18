@@ -877,6 +877,11 @@ public final class GenericCodec {
             return fixed.get(id);
         }
         String n = ItemContext.installed() ? ItemContext.name(registry, id) : null;
+        if (n == null) {
+            // 서버가 뜬 뒤 붙은 항목(플러그인이 더한 채팅 종류 등)은 지금 레지스트리 묶음에서 찾는다
+            List<String> now = org.domi.furnace.server.net.registry.RegistrySet.current().entries(registry);
+            if (id >= 0 && id < now.size()) n = now.get(id);
+        }
         if (n == null) throw new IllegalArgumentException(registry + " has no id: " + id);
         return n;
     }
@@ -889,6 +894,10 @@ public final class GenericCodec {
             return i;
         }
         Integer id = ItemContext.installed() ? ItemContext.id(registry, identifier(name)) : null;
+        if (id == null) {
+            int i = org.domi.furnace.server.net.registry.RegistrySet.current().indexOf(registry, identifier(name));
+            if (i >= 0) id = i;
+        }
         if (id == null) throw new IllegalArgumentException(registry + " has no name: " + name);
         return id;
     }

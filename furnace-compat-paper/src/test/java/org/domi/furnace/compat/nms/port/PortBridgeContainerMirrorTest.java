@@ -84,7 +84,7 @@ class PortBridgeContainerMirrorTest {
     @AfterAll
     void stop() { server.close(); }
 
-    AbstractContainerMenu mirror() { return ((ServerPlayer) ((CraftEntity) Compat.player(handle)).getHandle()).containerMenu; }
+    AbstractContainerMenu mirror() { return org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$containerMenu((ServerPlayer) ((CraftEntity) Compat.player(handle)).getHandle()); }
 
     static ItemStack stack(String id, int n) { return ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack(id, n, Map.of(), Set.of()), n); }
 

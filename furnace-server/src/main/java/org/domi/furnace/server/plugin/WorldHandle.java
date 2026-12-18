@@ -1190,7 +1190,10 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         }, List.of());
     }
 
-    private org.domi.furnace.api.world.RaidInfo toApi(org.domi.furnace.server.world.raid.Raid r) {
+    private org.domi.furnace.api.world.RaidInfo toApi(org.domi.furnace.server.world.raid.Raid r) { return raidInfo(world.dimension(), r); }
+
+    /** 서버 습격의 공개 사본(호환 계층 Raids 보기·Raider.raid 가 쓴다). 습격을 든 region 스레드에서. */
+    static org.domi.furnace.api.world.RaidInfo raidInfo(String dimension, org.domi.furnace.server.world.raid.Raid r) {
         var status = switch (r.status()) {
             case ONGOING -> org.domi.furnace.api.world.RaidStatus.ONGOING;
             case VICTORY -> org.domi.furnace.api.world.RaidStatus.VICTORY;
@@ -1198,7 +1201,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             case STOPPED -> org.domi.furnace.api.world.RaidStatus.STOPPED;
         };
         var c = r.center();
-        return new org.domi.furnace.api.world.RaidInfo(r.id(), world.dimension(), new BlockPos(c.x(), c.y(), c.z()), status, r.isStarted(), r.isActive(),
+        return new org.domi.furnace.api.world.RaidInfo(r.id(), dimension, new BlockPos(c.x(), c.y(), c.z()), status, r.isStarted(), r.isActive(),
                 r.raidOmenLevel(), r.groupsSpawned(), r.numGroups() + (r.raidOmenLevel() > 1 ? 1 : 0), r.getTotalRaidersAlive(),
                 r.getHealthOfLivingRaiders(), r.raidCooldownTicks(), r.isBetweenWaves(), r.heroesOfTheVillage(), r.ticksActive(),
                 r.raiders().stream().map(org.domi.furnace.server.entity.Entity::uuid).toList());

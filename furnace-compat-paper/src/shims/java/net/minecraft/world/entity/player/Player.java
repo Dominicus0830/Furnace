@@ -25,13 +25,23 @@ class Player {
     }
 
     /**
-     * 바닐라처럼 공개 필드: 지금 열린 창(없으면 {@link #inventoryMenu}). 접속한 플레이어에서는 서버 창을 비춘 보기이고, {@code CraftPlayer#getHandle()} 이
+     * 바닐라처럼 공개 필드(필드 리다이렉트 — 읽을 때마다 서버 창에 맞춘다): 지금 열린 창(없으면 {@link #inventoryMenu}). 접속한 플레이어에서는 서버 창을 비춘 보기이고, {@code CraftPlayer#getHandle()} 이
      * 불릴 때마다 서버의 창과 맞춘다 — 그 사이에 열리고 닫힌 창은 다음 {@code getHandle()} 때 보인다. 플러그인이 직접 만든 창을 넣어도 서버는 모른다.
      */
-    public net.minecraft.world.inventory.AbstractContainerMenu containerMenu;
+    private volatile net.minecraft.world.inventory.AbstractContainerMenu furnaceContainerMenu;
+
+    /** 호환 모듈 전용(필드 리다이렉트 {@code containerMenu} 의 저장 칸): 마지막으로 맞춘(또는 플러그인이 넣은) 열린 창. 읽기 전에 {@code ServerPlayer#furnaceRefreshMenus} 가 서버 창에 맞춘다. */
+    public net.minecraft.world.inventory.AbstractContainerMenu furnaceContainerMenuRaw() { return furnaceContainerMenu; }
+
+    public void furnaceSetContainerMenuRaw(net.minecraft.world.inventory.AbstractContainerMenu menu) { furnaceContainerMenu = menu; }
 
     /** 바닐라 공개 필드: 인벤토리 창(번호 0). 호환 모듈이 처음 맞출 때 채운다(바닐라는 final 이지만 생성 때 서버 창이 아직 없다). */
-    public net.minecraft.world.inventory.InventoryMenu inventoryMenu;
+    private volatile net.minecraft.world.inventory.InventoryMenu furnaceInventoryMenu;
+
+    /** 호환 모듈 전용(필드 리다이렉트 {@code inventoryMenu} 의 저장 칸). */
+    public net.minecraft.world.inventory.InventoryMenu furnaceInventoryMenuRaw() { return furnaceInventoryMenu; }
+
+    public void furnaceSetInventoryMenuRaw(net.minecraft.world.inventory.InventoryMenu menu) { furnaceInventoryMenu = menu; }
 
     private volatile Inventory furnaceInventory;
 

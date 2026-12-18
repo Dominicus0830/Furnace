@@ -20,6 +20,11 @@ class Raids {
         this.level = java.util.Objects.requireNonNull(level, "level");
     }
 
+    /** 호환 모듈 전용: 서버 습격 사본({@code Raider.raid} 가 건넨다)이 비추는 같은 습격 객체(없으면 만든다). */
+    public Raid furnaceViewOf(org.domi.furnace.api.world.RaidInfo info) {
+        return furnaceViews.computeIfAbsent(info.id(), id -> new Raid(new RaidRef(info), level));
+    }
+
     /** 바닐라: 번호의 습격. 서버에서 습격은 중심 칸의 region 이 들어 번호만으로는 찾을 수 없다 — 이 보기가 이미 비춘 습격만 돌려준다. */
     public Raid get(int id) {
         Raid known = furnaceViews.get(id);

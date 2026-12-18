@@ -10,4 +10,9 @@ public abstract class SavedData {
     private boolean dirty;
 
     public SavedData() {}
+
+    /** 바닐라 SavedData.Factory: 새로 만들기·읽기·자료 고침 종류(DimensionDataStorage#computeIfAbsent 가 받는다). */
+    public record Factory<T extends SavedData>(java.util.function.Supplier<T> constructor,
+                                               java.util.function.BiFunction<net.minecraft.nbt.CompoundTag, net.minecraft.core.HolderLookup.Provider, T> deserializer,
+                                               net.minecraft.util.datafix.DataFixTypes type) {}
 }
