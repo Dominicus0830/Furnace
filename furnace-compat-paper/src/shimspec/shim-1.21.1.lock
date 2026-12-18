@@ -299,6 +299,7 @@ M	net/minecraft/network/syncher/SyncedDataHolder	onSyncedDataUpdated	(Lnet/minec
 C	net/minecraft/network/syncher/SynchedEntityData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/MinecraftServer	1057	net/minecraft/util/thread/ReentrantBlockableEventLoop	net/minecraft/server/ServerInfo,net/minecraft/world/level/chunk/storage/ChunkIOErrorReporter,net/minecraft/commands/CommandSource,java/lang/AutoCloseable	Lnet/minecraft/util/thread/ReentrantBlockableEventLoop<Lnet/minecraft/server/TickTask;>;Lnet/minecraft/server/ServerInfo;Lnet/minecraft/world/level/chunk/storage/ChunkIOErrorReporter;Lnet/minecraft/commands/CommandSource;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 F	net/minecraft/server/MinecraftServer	console	Lorg/bukkit/command/ConsoleCommandSender;	1	-
+F	net/minecraft/server/MinecraftServer	customBossEvents	Lnet/minecraft/server/bossevents/CustomBossEvents;	18	-
 F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
 F	net/minecraft/server/MinecraftServer	isSaving	Z	66	-
 F	net/minecraft/server/MinecraftServer	localIp	Ljava/lang/String;	2	-
@@ -348,6 +349,35 @@ M	net/minecraft/server/ServerScoreboard	removePlayersFromTeam	(Ljava/util/Collec
 M	net/minecraft/server/ServerScoreboard	setDisplayObjective	(Lnet/minecraft/world/scores/DisplaySlot;Lnet/minecraft/world/scores/Objective;)V	1	-
 C	net/minecraft/server/ServerTickRateManager	33	net/minecraft/world/TickRateManager	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper-server-1.21.1
+C	net/minecraft/server/bossevents/CustomBossEvent	33	net/minecraft/server/level/ServerBossEvent	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/bossevents/CustomBossEvent
+M	net/minecraft/server/bossevents/CustomBossEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	addOfflinePlayer	(Ljava/util/UUID;)V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	addPlayer	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	getBukkitEntity	()Lorg/bukkit/boss/KeyedBossBar;	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	getMax	()I	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	getTextId	()Lnet/minecraft/resources/ResourceLocation;	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	getValue	()I	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	onPlayerConnect	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	onPlayerDisconnect	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	removeAllPlayers	()V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	removePlayer	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	save	(Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/CompoundTag;	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	setMax	(I)V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvent	setPlayers	(Ljava/util/Collection;)Z	1	(Ljava/util/Collection<Lnet/minecraft/server/level/ServerPlayer;>;)Z
+M	net/minecraft/server/bossevents/CustomBossEvent	setValue	(I)V	1	-
+C	net/minecraft/server/bossevents/CustomBossEvents	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/bossevents/CustomBossEvents
+M	net/minecraft/server/bossevents/CustomBossEvents	<init>	()V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvents	create	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/chat/Component;)Lnet/minecraft/server/bossevents/CustomBossEvent;	1	-
+M	net/minecraft/server/bossevents/CustomBossEvents	get	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/server/bossevents/CustomBossEvent;	1	-
+M	net/minecraft/server/bossevents/CustomBossEvents	getEvents	()Ljava/util/Collection;	1	()Ljava/util/Collection<Lnet/minecraft/server/bossevents/CustomBossEvent;>;
+M	net/minecraft/server/bossevents/CustomBossEvents	getIds	()Ljava/util/Collection;	1	()Ljava/util/Collection<Lnet/minecraft/resources/ResourceLocation;>;
+M	net/minecraft/server/bossevents/CustomBossEvents	load	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvents	onPlayerConnect	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvents	onPlayerDisconnect	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvents	remove	(Lnet/minecraft/server/bossevents/CustomBossEvent;)V	1	-
+M	net/minecraft/server/bossevents/CustomBossEvents	save	(Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/CompoundTag;	1	-
 C	net/minecraft/server/dedicated/DedicatedPlayerList	33	net/minecraft/server/players/PlayerList	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/dedicated/DedicatedServer	33	net/minecraft/server/MinecraftServer	net/minecraft/server/ServerInterface	-	-	paper-server-1.21.1
 F	net/minecraft/server/dedicated/DedicatedServer	settings	Lnet/minecraft/server/dedicated/DedicatedServerSettings;	1	-
@@ -382,6 +412,8 @@ F	net/minecraft/server/level/FullChunkStatus	FULL	Lnet/minecraft/server/level/Fu
 F	net/minecraft/server/level/FullChunkStatus	INACCESSIBLE	Lnet/minecraft/server/level/FullChunkStatus;	16409	-
 C	net/minecraft/server/level/GeneratingChunkMap	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/GenerationChunkHolder	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/level/ServerBossEvent	33	net/minecraft/world/BossEvent	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/level/ServerBossEvent
 C	net/minecraft/server/level/ServerChunkCache	33	net/minecraft/world/level/chunk/ChunkSource	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ServerLevel	33	net/minecraft/world/level/Level	net/minecraft/world/level/WorldGenLevel	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ServerPlayer	33	net/minecraft/world/entity/player/Player	-	-	-	paper-server-1.21.1
