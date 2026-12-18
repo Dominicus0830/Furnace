@@ -319,6 +319,7 @@ F	net/minecraft/server/MinecraftServer	preventProxyConnections	Z	2	-
 F	net/minecraft/server/MinecraftServer	profiler	Lnet/minecraft/util/profiling/ProfilerFiller;	2	-
 F	net/minecraft/server/MinecraftServer	running	Z	66	-
 F	net/minecraft/server/MinecraftServer	serverThread	Ljava/lang/Thread;	17	-
+F	net/minecraft/server/MinecraftServer	services	Lnet/minecraft/server/Services;	20	-
 F	net/minecraft/server/MinecraftServer	singleplayerProfile	Lcom/mojang/authlib/GameProfile;	2	-
 F	net/minecraft/server/MinecraftServer	smoothedTickTimeMillis	F	2	-
 F	net/minecraft/server/MinecraftServer	stopLock	Ljava/lang/Object;	18	-
@@ -364,6 +365,14 @@ M	net/minecraft/server/ServerScoreboard	removePlayerFromTeam	(Ljava/lang/String;
 M	net/minecraft/server/ServerScoreboard	removePlayersFromTeam	(Ljava/util/Collection;Lnet/minecraft/world/scores/PlayerTeam;)V	1	(Ljava/util/Collection<Ljava/lang/String;>;Lnet/minecraft/world/scores/PlayerTeam;)V
 M	net/minecraft/server/ServerScoreboard	setDisplayObjective	(Lnet/minecraft/world/scores/DisplaySlot;Lnet/minecraft/world/scores/Objective;)V	1	-
 C	net/minecraft/server/ServerTickRateManager	33	net/minecraft/world/TickRateManager	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/Services	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/Services
+R	net/minecraft/server/Services	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	-
+R	net/minecraft/server/Services	servicesKeySet	Lcom/mojang/authlib/yggdrasil/ServicesKeySet;	-
+R	net/minecraft/server/Services	profileRepository	Lcom/mojang/authlib/GameProfileRepository;	-
+R	net/minecraft/server/Services	profileCache	Lnet/minecraft/server/players/GameProfileCache;	-
+R	net/minecraft/server/Services	paperConfigurations	Lio/papermc/paper/configuration/PaperConfigurations;	-
+M	net/minecraft/server/Services	<init>	(Lcom/mojang/authlib/minecraft/MinecraftSessionService;Lcom/mojang/authlib/yggdrasil/ServicesKeySet;Lcom/mojang/authlib/GameProfileRepository;Lnet/minecraft/server/players/GameProfileCache;Lio/papermc/paper/configuration/PaperConfigurations;)V	1	-
 C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper-server-1.21.1
 C	net/minecraft/server/bossevents/CustomBossEvent	33	net/minecraft/server/level/ServerBossEvent	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/bossevents/CustomBossEvent

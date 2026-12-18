@@ -70,14 +70,55 @@ public class SessionService {
      * 세션 서버의 profile/&lt;uuid&gt;?unsigned=false — 서명된 속성(스킨 textures)까지 든 프로필(authlib fetchProfile(id, true)).
      * 못 찾거나(204·404) 요청이 막히거나(429)·실패하면 empty(authlib 처럼 null 로 끝나는 경우). 네트워크 스레드를 막지 않게 비동기.
      */
-    public CompletableFuture<Optional<GameProfile>> fetchProfile(UUID id) {
+    public CompletableFuture<Optional<GameProfile>> fetchProfile(UUID id) { return fetchProfile(id, true); }
+
+    /** authlib fetchProfile(id, requireSecure): {@code signed} 가 거짓이면 unsigned=true(서명 없는 속성). 나머지는 {@link #fetchProfile(UUID)} 와 같다. */
+    public CompletableFuture<Optional<GameProfile>> fetchProfile(UUID id, boolean signed) {
         String hex = id.toString().replace("-", "");
-        HttpRequest req = HttpRequest.newBuilder(URI.create(host + "/session/minecraft/profile/" + hex + "?unsigned=false"))
+        HttpRequest req = HttpRequest.newBuilder(URI.create(host + "/session/minecraft/profile/" + hex + "?unsigned=" + !signed))
                 .timeout(Duration.ofSeconds(10)).GET().build();
         return client.sendAsync(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
                 .handle((resp, err) -> {
                     if (err != null || resp.statusCode() != 200 || resp.body() == null || resp.body().isBlank()) return Optional.<GameProfile>empty();
                     return parseProfile(resp.body());
+                });
+    }
+
+    /** {@link #join} 이 거절당함(바닐라 AuthenticationException — 잘못된 토큰·권한 없음 등). 메시지는 세션 서버의 errorMessage. */
+    public static final class JoinRefusedException extends Exception {
+        public JoinRefusedException(String message) { super(message); }
+    }
+
+    /**
+     * authlib joinServer: 세션 서버 /session/minecraft/join 에 (토큰, 프로필 UUID, 서버 id)를 올린다(클라이언트가 접속 전에 하는 일). 204 면 성공.
+     * 거절은 {@link JoinRefusedException}, 닿지 못하거나 5xx·429 는 {@link AuthenticationUnavailableException} 으로 실패.
+     */
+    public CompletableFuture<Void> join(UUID profileId, String accessToken, String serverId) {
+        JsonObject body = new JsonObject();
+        body.addProperty("accessToken", accessToken);
+        body.addProperty("selectedProfile", profileId.toString().replace("-", ""));
+        body.addProperty("serverId", serverId);
+        HttpRequest req = HttpRequest.newBuilder(URI.create(host + "/session/minecraft/join")).timeout(Duration.ofSeconds(10))
+                .header("Content-Type", "application/json; charset=utf-8")
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8)).build();
+        return client.sendAsync(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+                .handle((resp, err) -> {
+                    if (err != null) {
+                        throw new java.util.concurrent.CompletionException(new AuthenticationUnavailableException("Cannot contact authentication server", err));
+                    }
+                    int code = resp.statusCode();
+                    if (code >= 500 || code == 429) {
+                        throw new java.util.concurrent.CompletionException(new AuthenticationUnavailableException("Authentication server error " + code, null));
+                    }
+                    if (code / 100 == 2) return null;
+                    String msg = "Status: " + code;
+                    try {
+                        JsonObject o = JsonParser.parseString(resp.body()).getAsJsonObject();
+                        if (o.has("errorMessage")) msg = o.get("errorMessage").getAsString();
+                    } catch (RuntimeException notJson) {
+                        // 몸통이 JSON 이 아니면 상태 코드만
+                    }
+                    throw new java.util.concurrent.CompletionException(new JoinRefusedException(msg));
                 });
     }
 

@@ -186,6 +186,31 @@ public interface Internals {
      */
     default java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheGet(String name) { throw new UnsupportedOperationException("profileCacheGet"); }
 
+    /**
+     * <b>호환 어댑터 전용</b>: authlib {@code MinecraftSessionService#hasJoinedServer} — 세션 서버에 그 이름이 이 서버 id 로 접속했는지 묻는다(블로킹).
+     * 세션이 없으면 null. 인증 서버에 닿지 못하면 IOException. 불안정.
+     */
+    default org.domi.furnace.api.entity.ProfileData sessionHasJoined(String name, String serverId, java.net.InetAddress ip) throws java.io.IOException {
+        throw new UnsupportedOperationException("sessionHasJoined");
+    }
+
+    /**
+     * <b>호환 어댑터 전용</b>: authlib {@code MinecraftSessionService#joinServer} — 세션 서버에 접속을 알린다(블로킹). 성공이면 null, 거절이면 세션 서버의
+     * 오류 글. 인증 서버에 닿지 못하면 IOException. 불안정.
+     */
+    default String sessionJoin(java.util.UUID profileId, String accessToken, String serverId) throws java.io.IOException {
+        throw new UnsupportedOperationException("sessionJoin");
+    }
+
+    /** <b>호환 어댑터 전용</b>: authlib {@code fetchProfile(id, requireSecure)} — 세션 서버의 프로필(블로킹, 캐시에 넣지 않는다). 없거나 실패면 null. 불안정. */
+    default org.domi.furnace.api.entity.ProfileData sessionFetchProfile(java.util.UUID id, boolean signed) { throw new UnsupportedOperationException("sessionFetchProfile"); }
+
+    /** <b>호환 어댑터 전용</b>: authlib {@code GameProfileRepository} 의 이름 조회 하나(서비스 서버, 블로킹, 캐시 없음). 없거나 실패면 null. 불안정. */
+    default org.domi.furnace.api.entity.ProfileData lookupProfileByName(String name) { throw new UnsupportedOperationException("lookupProfileByName"); }
+
+    /** <b>호환 어댑터 전용</b>: 서버가 받은 Mojang 공개키 — {@code profileKeys} 면 플레이어 인증서 키, 아니면 프로필 속성 키(아직 못 받았으면 빈 목록). 불안정. */
+    default java.util.List<java.security.PublicKey> servicesPublicKeys(boolean profileKeys) { return java.util.List.of(); }
+
     /** <b>호환 어댑터 전용</b>: 바닐라 {@code GameProfileCache#save} — usercache.json 에 쓴다. */
     default void profileCacheSave() { throw new UnsupportedOperationException("profileCacheSave"); }
 

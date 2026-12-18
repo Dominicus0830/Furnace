@@ -28,6 +28,23 @@ public final class NmsServerState {
         return Boolean.parseBoolean(Internals.get().serverProperties().getProperty("prevent-proxy-connections", "false"));
     }
 
+    private static volatile net.minecraft.server.Services services;
+
+    /**
+     * {@code MinecraftServer.services}: 세션 서비스·Mojang 공개키·프로필 저장소·사용자 캐시 묶음({@link NmsServices#create}). 처음 읽을 때 만든다
+     * (얇은 껍데기에서는 레코드 생성자가 던진다). authlib 형식은 {@link NmsServices} 안에만 있어 이 클래스는 authlib 없이 링크된다.
+     */
+    public static net.minecraft.server.Services services(MinecraftServer self) {
+        var s = services;
+        if (s != null) return s;
+        synchronized (NmsServerState.class) {
+            if (services == null) {
+                services = NmsServices.create(self);
+            }
+            return services;
+        }
+    }
+
     // ------------------------------------------------------------------ 틱 반복 상태(2026-12-18): Paper 몸통의 getTickCount·isRunning·getTickTimesNanos 등이 읽는다
 
     /** {@code MinecraftServer.tickCount}: 시작한 뒤 센 서버 틱(Furnace {@code currentTick} 과 같은 수). */
