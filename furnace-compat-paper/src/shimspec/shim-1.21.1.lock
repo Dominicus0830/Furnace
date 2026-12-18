@@ -351,6 +351,7 @@ F	net/minecraft/server/MinecraftServer	stopped	Z	2	-
 F	net/minecraft/server/MinecraftServer	tickCount	I	2	-
 F	net/minecraft/server/MinecraftServer	tickTimesNanos	[J	18	-
 F	net/minecraft/server/MinecraftServer	ticksUntilAutosave	I	2	-
+C	net/minecraft/server/PlayerAdvancements	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/ReloadableServerRegistries	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/ReloadableServerRegistries
 C	net/minecraft/server/ReloadableServerRegistries$Holder	33	java/lang/Object	-	-	9	paper-server-1.21.1
@@ -497,6 +498,7 @@ M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server
 C	net/minecraft/server/level/ServerLevel	33	net/minecraft/world/level/Level	net/minecraft/world/level/WorldGenLevel	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ServerLevel	sleepStatus	Lnet/minecraft/server/players/SleepStatus;	18	-
 C	net/minecraft/server/level/ServerPlayer	33	net/minecraft/world/entity/player/Player	-	-	-	paper-server-1.21.1
+F	net/minecraft/server/level/ServerPlayer	advancements	Lnet/minecraft/server/PlayerAdvancements;	18	-
 F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
