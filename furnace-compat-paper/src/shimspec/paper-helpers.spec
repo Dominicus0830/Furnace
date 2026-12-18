@@ -84,3 +84,9 @@ ref net.minecraft.core.component.DataComponentPredicate$Builder
 # StackedContentsExtraMap(손 복사)이 부르는 형식. 몸통은 전체 껍데기가 정한다
 ref net.minecraft.world.item.ItemStackLinkedSet
   TYPE_AND_TAG
+
+# CraftBlockInventoryHolder 가 받는 블록 창 접근(몸통은 전체 껍데기가 정한다)
+ref net.minecraft.world.inventory.ContainerLevelAccess
+  isBlock
+  getWorld
+  getPosition
