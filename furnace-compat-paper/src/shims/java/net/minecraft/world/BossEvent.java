@@ -5,11 +5,14 @@ import net.minecraft.network.chat.Component;
 
 /**
  * 보스바 값 객체(Mojang 이름 shim). 바닐라·Paper 와 같은 필드를 그대로 들고, 읽기·쓰기 몸통은 Paper 몸통을 기계로 복사한다(adventure 막대가 있으면 그쪽이 기준).
- * 서버 보스바와는 아직 이어지지 않았다 — 이 객체 자체가 상태다.
+ * 이 객체 자체가 상태다(서버 /bossbar 보스바를 비추는 것은 하위 클래스 {@code NmsCustomBossEvent}).
+ * 생성기가 붙이는 {@code BossEvent(ShimCtor)} 는 {@code CustomBossEvent} ref 틀이 컴파일되게 할 뿐이다({@link org.domi.furnace.compat.nms.NmsFrameCtorOnly}).
  */
+@org.domi.furnace.compat.nms.NmsFrameCtorOnly
 class BossEvent {
 
-    private final UUID id;
+    /** final 이 아니다 — 생성기가 붙이는 빈 틀 생성자가 이 칸을 채우지 않는다(실행 때는 늘 바닐라 생성자가 채운다). */
+    private UUID id;
     public Component name;
     protected float progress;
     public BossBarColor color;

@@ -32,18 +32,18 @@ public final class ChunkPacketBridge {
 
     // ------------------------------------------------------------------ Furnace → shim
 
-    static net.minecraft.network.protocol.Packet<?> fromFurnace(GenericPacket g) {
-        String at = g.type().name();
-        if (g.type() == PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT) {
+    static net.minecraft.network.protocol.Packet<?> fromFurnace(org.domi.furnace.api.packet.PacketType<?> type, PacketStruct g) {
+        String at = type.name();
+        if (type == PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT) {
             return ClientboundLevelChunkWithLightPacket.of(i(g.get("x"), at + ".x"), i(g.get("z"), at + ".z"),
                     chunkData((PacketStruct) need(g.get("chunk_data"), at + ".chunk_data"), at + ".chunk_data"),
                     lightData((PacketStruct) need(g.get("light_data"), at + ".light_data"), at + ".light_data"));
         }
-        if (g.type() == PacketTypes.Clientbound.LIGHT_UPDATE) {
+        if (type == PacketTypes.Clientbound.LIGHT_UPDATE) {
             return ClientboundLightUpdatePacket.of(i(g.get("x"), at + ".x"), i(g.get("z"), at + ".z"),
                     lightData((PacketStruct) need(g.get("light_data"), at + ".light_data"), at + ".light_data"));
         }
-        throw new IllegalArgumentException("not a chunk or light packet: " + g.type());
+        throw new IllegalArgumentException("not a chunk or light packet: " + type);
     }
 
     private static ClientboundLevelChunkPacketData chunkData(PacketStruct s, String at) {
@@ -78,23 +78,23 @@ public final class ChunkPacketBridge {
 
     // ------------------------------------------------------------------ shim → Furnace
 
-    public static GenericPacket toFurnace(ClientboundLevelChunkWithLightPacket p) {
+    public static org.domi.furnace.api.packet.clientbound.ClientboundLevelChunkWithLightPacket toFurnace(ClientboundLevelChunkWithLightPacket p) {
         String at = CHUNK;
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
         m.put("x", p.getX());
         m.put("z", p.getZ());
         m.put("chunk_data", chunkData(need(p.getChunkData(), at + ".chunk_data"), at + ".chunk_data"));
         m.put("light_data", lightData(need(p.getLightData(), at + ".light_data"), at + ".light_data"));
-        return GenericPacket.of(PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT, PacketStruct.of(m));
+        return org.domi.furnace.api.packet.clientbound.ClientboundLevelChunkWithLightPacket.of(PacketStruct.of(m));
     }
 
-    public static GenericPacket toFurnace(ClientboundLightUpdatePacket p) {
+    public static org.domi.furnace.api.packet.clientbound.ClientboundLightUpdatePacket toFurnace(ClientboundLightUpdatePacket p) {
         String at = LIGHT;
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
         m.put("x", p.getX());
         m.put("z", p.getZ());
         m.put("light_data", lightData(need(p.getLightData(), at + ".light_data"), at + ".light_data"));
-        return GenericPacket.of(PacketTypes.Clientbound.LIGHT_UPDATE, PacketStruct.of(m));
+        return org.domi.furnace.api.packet.clientbound.ClientboundLightUpdatePacket.of(PacketStruct.of(m));
     }
 
     private static PacketStruct chunkData(ClientboundLevelChunkPacketData d, String at) {

@@ -97,7 +97,7 @@ public final class DataPackCommands {
     static void reloadPacks(Collection<String> ids, CommandSource s) {
         DataPackManager m = dp(s);
         if (m == null) return;
-        m.reload(ids, ForkJoinPool.commonPool()).exceptionally(e -> {
+        m.reload(ids, ForkJoinPool.commonPool(), org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.COMMAND).exceptionally(e -> {
             log.warn("Failed to execute reload", e);
             s.sendFailure(Text.translatable("commands.reload.failure"));
             return null;

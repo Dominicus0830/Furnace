@@ -71,7 +71,7 @@ public final class ReloadCommands {
 
     private static int dataPacks(CommandSource s, ServerCore core) {
         s.sendSuccess(() -> Text.translatable("commands.reload.success"), true);
-        report(s, ServerReload.dataPacks(core).thenApply(v -> null));
+        report(s, ServerReload.dataPacks(core, org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.COMMAND).thenApply(v -> null));
         return 1;
     }
 

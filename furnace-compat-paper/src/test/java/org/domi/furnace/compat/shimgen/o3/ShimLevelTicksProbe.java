@@ -71,6 +71,25 @@ public final class ShimLevelTicksProbe {
             // 다른 스레드(시험 스레드)에서 물으면 주인 region 에 넘겨 기다린다
             check(out, "block scheduled from another thread", true, blocks.hasScheduledTick(pos, Blocks.STONE));
             check(out, "unloaded chunk", false, blocks.hasScheduledTick(far, Blocks.STONE));
+            // 바닐라 blockEvent(2026-12-18): 틱 끝 블록 이벤트 큐 — 상자면 뚜껑 이벤트가 둘레 플레이어에게 방송된다(다른 스레드에서 불러도 주인 region 으로)
+            var chest = pos.offset(3, 0, 0);
+            server.onRegion(at, () -> level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3));
+            server.tick(1);
+            tp.clearReceived();
+            level.blockEvent(chest, Blocks.CHEST, 1, 1);
+            server.tick(2);
+            tp.sync();
+            var events = tp.received(org.domi.furnace.api.packet.PacketTypes.Clientbound.BLOCK_EVENT).stream()
+                    .filter(e -> e.pos().equals(new BlockPos(chest.getX(), chest.getY(), chest.getZ()))).toList();
+            check(out, "block event broadcast", List.of("1/1/minecraft:chest"), events.stream().map(e -> e.b0() + "/" + e.b1() + "/" + e.block()).toList());
+            level.blockEvent(far, Blocks.CHEST, 1, 1);   // 로드 안 된 청크: 넣지 않는다(던지지 않음)
+            // 바닐라 getPreviousGameModeForPlayer: 서버 플레이어의 앞 모드
+            var sp = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+            var gm = new net.minecraft.server.level.ServerPlayerGameMode(sp);
+            check(out, "no previous game mode", null, gm.getPreviousGameModeForPlayer());
+            check(out, "set creative", true, tp.player().setGameMode(org.domi.furnace.api.entity.GameMode.CREATIVE));
+            server.tick(1);
+            check(out, "previous game mode", net.minecraft.world.level.GameType.SURVIVAL, gm.getPreviousGameModeForPlayer());
             server.tick(2);
             check(out, "block count at least one", true, blocks.count() >= 1);
             check(out, "fluid count at least one", true, fluids.count() >= 1);

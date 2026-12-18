@@ -88,6 +88,8 @@ final class BodyCopies {
     private static final String SHIM_CTOR = "Lorg/domi/furnace/compat/nms/ShimCtor;";
     /** 감싸개 손 shim 의 연결 객체 필드 표지(읽기만 복사해도 된다). */
     private static final String LINKED_FIELD = "Lorg/domi/furnace/compat/nms/NmsLinkedField;";
+    /** 손 조각의 ShimCtor 생성자가 컴파일 틀 전용이다(감싸개 아님) — {@code NmsFrameCtorOnly}. */
+    private static final String FRAME_CTOR_ONLY = "Lorg/domi/furnace/compat/nms/NmsFrameCtorOnly;";
     private static final String FIELD_CHAIN = "Lorg/domi/furnace/compat/nms/NmsFieldChain;";
 
     record Key(String owner, String name, String desc) {
@@ -106,6 +108,7 @@ final class BodyCopies {
         boolean library;        // JDK·라이브러리(살아 있다고 본다)
         boolean initTrap;       // 클래스 초기화가 던진다
         boolean shimCtor;       // ShimCtor 생성자가 있다(감싸개 — 서버 객체를 감싸 만든다)
+        boolean frameCtorOnly;  // 그 ShimCtor 생성자는 컴파일 틀 전용(NmsFrameCtorOnly) — 실행 때 객체는 바닐라 생성자로 만든다
         final Map<String, Integer> methods = new HashMap<>();      // 이름+서술자 → 접근
         final Set<String> shellMethods = new HashSet<>();          // @NmsShellMember 메서드
         final Map<String, Integer> fields = new HashMap<>();       // 이름:서술자 → 접근
@@ -1649,7 +1652,7 @@ final class BodyCopies {
             return;
         }
         // 손 shim: 손으로 선언한 필드만(합치기는 인스턴스 필드를 더하지 않는다), 감싸개 클래스(ShimCtor) 는 연결 객체 필드 읽기만
-        if (m.shimCtor) {
+        if (m.shimCtor && !m.frameCtorOnly) {
             if (op != Opcodes.GETFIELD || !m.linkedFields.contains(name + ":" + desc)) d.dead("instance field of a wrapper hand shim", f.owner + "." + name + ":" + desc);
         }
         else if (m.shellFields.contains(name + ":" + desc)) d.dead("instance field without a value", f.owner + "." + name + ":" + desc);
@@ -1904,6 +1907,7 @@ final class BodyCopies {
 
             @Override
             public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+                if (descriptor.equals(FRAME_CTOR_ONLY)) m.frameCtorOnly = true;
                 if (!descriptor.equals(FullShells.SHELL_MEMBER)) return null;
                 return new AnnotationVisitor(Opcodes.ASM9) {
                     @Override
