@@ -129,6 +129,7 @@
 | `FunctionExecuteEvent` | `SERVER_DRIVEN` | - | 데이터 팩 함수 본문 실행(통째로 건너뜀) |
 | `GameRuleChangeEvent` | `SERVER_DRIVEN` | - | /gamerule 규칙 값(명령은 성공하고 지금 값을 알린다, 값 바뀜 처리는 지금 값으로 한 번 돈다) |
 | `FunctionCommandEvent` | `SERVER_DRIVEN` | - | 함수 안 명령 한 줄 실행(그 줄만 건너뜀) |
+| `ServerListPingEvent` | `SERVER_DRIVEN` | - | 서버 목록 응답(취소면 응답 없이 연결을 닫는다) |
 | `ServerCommandEvent` | `SERVER_DRIVEN` | - | 콘솔 명령 실행 |
 | `RemoteServerCommandEvent` | `SERVER_DRIVEN` | - | RCON 명령 실행(취소면 빈 응답) |
 | `AsyncTabCompleteEvent` | `SERVER_DRIVEN` | - | 자동완성 응답(취소·후보 없는 handled 면 응답 없음, 콘솔은 명령 트리 후보만) |
