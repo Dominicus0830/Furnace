@@ -84,6 +84,21 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("Projectile#cachedOwner", "assigning a different owner entity to the cache is not supported - use setOwner");
     }
 
+    /** Paper {@code AbstractArrow.pickup}: 줍기 규칙(서버 값 — 소유자 설정이 바꾸기도 해서 필드 짝 증명이 안 되는 줄이라 직접 연결). */
+    public static net.minecraft.world.entity.projectile.AbstractArrow.Pickup pickup(net.minecraft.world.entity.projectile.AbstractArrow self) {
+        return namedEnum(self, "AbstractArrow#pickup", net.minecraft.world.entity.projectile.AbstractArrow.Pickup.class);
+    }
+
+    public static void pickup(net.minecraft.world.entity.projectile.AbstractArrow self, net.minecraft.world.entity.projectile.AbstractArrow.Pickup value) { setNamedEnum(self, "AbstractArrow#pickup", value); }
+
+    /** Paper {@code Entity.id}(읽기만 — 번호는 서버가 정한다). */
+    public static int id(net.minecraft.world.entity.Entity self) { return self.getId(); }
+
+    /** Paper {@code Entity.generation}: 월드 생성이 만든 엔티티인가(Paper 쪽 상태 — 서버에 같은 개념 없음). 엔티티마다 제 값. */
+    public static boolean generation(net.minecraft.world.entity.Entity self) { return self.furnaceGenerationField(); }
+
+    public static void generation(net.minecraft.world.entity.Entity self, boolean value) { self.furnaceSetGenerationField(value); }
+
     /** Paper {@code ItemEntity.thrower}: 던진 사람의 UUID(서버 값 — 서버에 쓰기 메서드가 둘이라 이름 필드로 직접). */
     public static java.util.UUID thrower(net.minecraft.world.entity.item.ItemEntity self) { return (java.util.UUID) self.furnaceNamedField("ItemEntity#thrower", "ItemEntity#thrower"); }
 

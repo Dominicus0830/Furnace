@@ -245,7 +245,7 @@ class NmsDetachedBukkitEntityTest {
 
             seen.clear();
             Entity g = create("minecraft:cow", 0.5, 59.5);
-            g.generation = true;
+            g.furnaceSetGenerationField(true);
             g.getBukkitEntity().remove();
             assertEquals(List.of(), seen, "월드 생성 중에는 원인이 없다(Paper CraftEntity#remove)");
             assertTrue(g.isRemoved());

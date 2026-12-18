@@ -187,6 +187,22 @@ public final class ShimControlProbe {
                 } catch (UnsupportedOperationException expected) {
                     // 서버가 정한다
                 }
+                // AbstractArrow.pickup(열거형): 서버 값, 쓰면 서버가 바뀐다(상수는 컴파일 때 안 보여 이름·반사로)
+                var pickArrow = (net.minecraft.world.entity.projectile.AbstractArrow) arrow;
+                Enum<?> pk = (Enum<?>) FieldRedirects.get$AbstractArrow$pickup(pickArrow);
+                check(out, "pickup default", "DISALLOWED", pk.name());
+                var pickups = pk.getDeclaringClass().getEnumConstants();
+                net.minecraft.world.entity.projectile.AbstractArrow.Pickup creativeOnly = null;
+                for (var c : pickups) if (c.name().equals("CREATIVE_ONLY")) creativeOnly = (net.minecraft.world.entity.projectile.AbstractArrow.Pickup) c;
+                FieldRedirects.set$AbstractArrow$pickup(pickArrow, creativeOnly);
+                check(out, "pickup written", "CREATIVE_ONLY", ((Enum<?>) FieldRedirects.get$AbstractArrow$pickup(pickArrow)).name());
+                // Entity.id: 서버 엔티티 번호(읽기만), Entity.generation: Paper 쪽 상태 — 엔티티마다 제 값
+                check(out, "Entity.id is the entity id", chicken.getId(), FieldRedirects.get$Entity$id(chicken));
+                check(out, "generation default", false, FieldRedirects.get$Entity$generation(chicken));
+                FieldRedirects.set$Entity$generation(chicken, true);
+                check(out, "generation set", true, FieldRedirects.get$Entity$generation(chicken));
+                check(out, "generation per entity", false, FieldRedirects.get$Entity$generation(parrot));
+                FieldRedirects.set$Entity$generation(chicken, false);
                 // ItemEntity.thrower·cachedThrower: 던진 사람의 UUID 는 서버 값, 캐시는 그 UUID 로 찾은 엔티티(없으면 null)
                 var itemEnt = (net.minecraft.world.entity.item.ItemEntity) EntityType.ITEM.create(level);
                 itemEnt.moveTo(at.x() + 8.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);

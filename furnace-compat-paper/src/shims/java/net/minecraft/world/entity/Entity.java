@@ -21,7 +21,13 @@ class Entity {
     private volatile Detached detached;
 
     /** Paper 필드: 월드 생성 중에 넣는 엔티티인가(이벤트를 미룬다). 넣을 때 거짓이 된다(Paper addEntity 와 같다). */
-    public boolean generation;
+    private volatile boolean furnaceGeneration;
+
+    /** 호환 모듈 전용({@code generation} 필드 읽기 — Paper 공개 필드는 리다이렉트로만 닿는다). */
+    public boolean furnaceGenerationField() { return furnaceGeneration; }
+
+    /** 호환 모듈 전용({@code generation} 필드 쓰기). */
+    public void furnaceSetGenerationField(boolean value) { furnaceGeneration = value; }
     /** Paper 필드: 스폰 이유. NMS 로 만든 엔티티를 넣을 때 엔티티에 붙는다. 월드의 엔티티 shim 에서는 읽어도 null 이다(채워 두지 않는다). */
     public org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason;
     /** Paper 필드 {@code Entity.forceDrops} 의 저장 칸 — 서버에 같은 개념이 없는 Paper 쪽 상태라 엔티티마다 제 값을 쥔다(필드 리다이렉트로만 읽고 쓴다). */
@@ -1169,7 +1175,7 @@ class Entity {
     enum AddResult { ADDED, UUID_TAKEN, REFUSED }
 
     private AddResult furnaceAddResult(net.minecraft.server.level.ServerLevel level, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean events) {
-        if (events) generation = false;
+        if (events) furnaceGeneration = false;
         Detached d = detached;
         if (d == null) {
             if (!events) return AddResult.UUID_TAKEN;   // Paper: 이미 있는 UUID 라 거절
@@ -1257,7 +1263,7 @@ class Entity {
         }
         java.util.List<Entity> order = getSelfAndPassengers().toList();
         for (Entity e : order) {
-            e.generation = false;
+            e.furnaceGeneration = false;
             if (e.spawnReason == null) e.spawnReason = reason;
         }
         int x = (int) Math.floor(d.x), y = (int) Math.floor(d.y), z = (int) Math.floor(d.z);

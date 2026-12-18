@@ -26,6 +26,7 @@ class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnac
   inGroundTime:I => server read=owner write
   pickupItemStack => org.domi.furnace.compat.nms.NmsEntityFields.pickupItemStack read=owner write
   life:I => server read=owner write
+  pickup => org.domi.furnace.compat.nms.NmsEntityFields.pickup read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   baseDamage:D => server read=owner write
 class net.minecraft.world.entity.projectile.SpectralArrow  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -342,6 +343,7 @@ class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.fu
 # 열거형 필드 => server 의 형식(컴파일용 틀 — 실행 때는 진짜 껍데기, 12-06)
 ref net.minecraft.world.entity.monster.SpellcasterIllager$IllagerSpell
 ref net.minecraft.world.entity.projectile.FishingHook$FishHookState
+ref net.minecraft.world.entity.projectile.AbstractArrow$Pickup
 ref net.minecraft.world.entity.vehicle.Boat$Status
 class net.minecraft.world.entity.item.PrimedTnt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   owner => org.domi.furnace.compat.nms.NmsEntityFields.owner read=owner write

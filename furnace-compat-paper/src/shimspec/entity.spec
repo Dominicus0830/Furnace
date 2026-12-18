@@ -20,6 +20,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   fluidOnEyes => org.domi.furnace.compat.nms.NmsEntityFields.fluidOnEyes read=owner
   collisionLoadChunks => org.domi.furnace.compat.nms.NmsEntityFields.collisionLoadChunks read=any write
   forceDrops => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write
+  generation => org.domi.furnace.compat.nms.NmsEntityFields.generation read=any write
+  id => org.domi.furnace.compat.nms.NmsEntityFields.id read=owner
   projectileSource => org.domi.furnace.compat.nms.NmsEntityFields.projectileSource read=any write
   yo:D => server read=owner write
   zo:D => server read=owner write

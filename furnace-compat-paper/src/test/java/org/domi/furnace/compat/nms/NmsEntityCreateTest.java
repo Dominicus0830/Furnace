@@ -130,7 +130,7 @@ class NmsEntityCreateTest {
             n.absMoveTo(x, y, z, 90.0F, 10.0F);
             n.setUUID(id);
             n.spawnReason = SpawnReason.CUSTOM;
-            n.generation = false;
+            n.furnaceSetGenerationField(false);
             assertTrue(level.moonrise$getEntityLookup().addNewEntity(n));
             return n;
         });
