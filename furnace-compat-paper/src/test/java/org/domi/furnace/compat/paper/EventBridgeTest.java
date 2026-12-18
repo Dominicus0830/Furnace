@@ -92,6 +92,7 @@ class EventBridgeTest {
             var pig = server.await(server.overworld().spawnEntity("minecraft:pig", p.location()));
             var xpOrb = server.await(server.overworld().spawnEntity("minecraft:experience_orb", p.location()));
             var itemEntity = server.await(server.overworld().spawnEntity("minecraft:item", p.location()));
+            var sheep = server.await(server.overworld().spawnEntity("minecraft:sheep", p.location()));
             // 크리퍼 이벤트는 크리퍼 핸들이 필요하다(이 시험은 틱을 돌리지 않아 다가와 터지지 않는다)
             var creeper = server.await(server.overworld().spawnEntity("minecraft:creeper", to));
             var lootCart = server.await(server.overworld().spawnEntity("minecraft:chest_minecart", to));   // 다시 채우기 이벤트의 용기
@@ -226,6 +227,7 @@ class EventBridgeTest {
                     org.domi.furnace.api.recipe.RecipeChoice.item("beef"), org.domi.furnace.api.item.ItemStack.of("minecraft:cooked_beef"), 0.35f));
             fire.put(org.bukkit.event.inventory.FurnaceStartSmeltEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_smoking", 100));
+            fire.put(org.bukkit.event.entity.SheepDyeWoolEvent.class, () -> new org.domi.furnace.api.event.entity.SheepDyeWoolEvent(sheep, p, 1));
             fire.put(io.papermc.paper.event.block.BeaconActivatedEvent.class, () -> new org.domi.furnace.api.event.block.BeaconActivatedEvent(w, bp));
             fire.put(io.papermc.paper.event.block.BeaconDeactivatedEvent.class, () -> new org.domi.furnace.api.event.block.BeaconDeactivatedEvent(w, bp));
             fire.put(com.destroystokyo.paper.event.block.BeaconEffectEvent.class, () -> new org.domi.furnace.api.event.block.BeaconEffectEvent(w, bp, p,

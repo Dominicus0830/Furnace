@@ -257,4 +257,50 @@ class EntityGameEventsTest {
         assertTrue(((AbstractArrow) src).vy() < 0, "아래로 쏜다");
         assertEquals(AbstractArrow.Pickup.DISALLOWED, ((AbstractArrow) src).pickup, "AbstractArrow.setOwner: 주인이 불길한 생성기면 줍기 불가");
     }
+
+    /** 염료로 양 염색(DyeItem.interactLivingEntity)과 SheepDyeWoolEvent: 색이 바뀌고 염료가 줄며, 처리기가 색을 바꾸거나 취소할 수 있다. */
+    @Test
+    void sheepDyeChangesColorEventCanRecolorOrCancel() {
+        int[] mode = {0};   // 0 그대로, 1 색 바꾸기(빨강 → 파랑), 2 취소
+        var level = new org.domi.furnace.server.block.BlockPlacementTest.TestLevel() {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public int sheepDyeWool(Player player, Sheep sheep, int color) {
+                        return mode[0] == 2 ? -1 : mode[0] == 1 ? DyeColor.BLUE.id() : color;
+                    }
+                };
+            }
+        };
+        var host = new EntityInventoryMenuTest.Host();
+        Player p = new Player(951, UUID.randomUUID(), "p", new EmbeddedChannel());
+        p.vitals().env(new PlayerVitalsTest.TestEnv());
+        p.teleporter(t -> {});
+        p.applyMove(2.5, -60, 0.5, 0.0F, 0.0F, true);
+        p.currentLevel = level;
+        p.inventoryHost(host);
+        Sheep sheep = (Sheep) Entities.create(level, "minecraft:sheep");
+        sheep.moveTo(0.5, -60, 0.5, 0, 0);
+        level.addFreshEntity(sheep);
+        sheep.setColor(DyeColor.WHITE);
+        var inv = p.inventory();
+        int slot = inv.heldWindowSlot();
+        inv.set(slot, item("red_dye", 3));
+
+        assertTrue(sheep.interact(p, 0, inv.get(slot), null));
+        assertEquals(DyeColor.RED, sheep.getColor());
+        assertEquals(2, inv.get(slot).count(), "염료가 하나 줄었다");
+
+        assertFalse(sheep.interact(p, 0, inv.get(slot), null), "같은 색이면 아무 일도 없다");
+
+        mode[0] = 1;
+        inv.set(slot, item("green_dye", 2));
+        assertTrue(sheep.interact(p, 0, inv.get(slot), null));
+        assertEquals(DyeColor.BLUE, sheep.getColor(), "처리기가 바꾼 색");
+
+        mode[0] = 2;
+        inv.set(slot, item("black_dye", 2));
+        sheep.interact(p, 0, inv.get(slot), null);
+        assertEquals(DyeColor.BLUE, sheep.getColor(), "취소하면 색이 그대로");
+        assertEquals(2, inv.get(slot).count(), "취소하면 염료도 그대로");
+    }
 }

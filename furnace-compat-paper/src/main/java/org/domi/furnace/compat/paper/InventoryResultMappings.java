@@ -242,6 +242,12 @@ final class InventoryResultMappings {
                 },
                 (f, b) -> { if (b.getTotalCookTime() != f.totalCookTime()) f.setTotalCookTime(b.getTotalCookTime()); },
                 (f, b) -> { if (b.getTotalCookTime() != f.totalCookTime()) b.setTotalCookTime(f.totalCookTime()); });
+        EventBridge.reg(org.domi.furnace.api.event.entity.SheepDyeWoolEvent.class, org.bukkit.event.entity.SheepDyeWoolEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Sheep sheep
+                        ? new org.bukkit.event.entity.SheepDyeWoolEvent(sheep, org.bukkit.DyeColor.getByWoolData((byte) f.color()), Compat.player(f.player()))
+                        : null,
+                (f, b) -> { if (b.getColor().getWoolData() != f.color()) f.setColor(b.getColor().getWoolData()); },
+                (f, b) -> { if (b.getColor().getWoolData() != f.color()) b.setColor(org.bukkit.DyeColor.getByWoolData((byte) f.color())); });
         EventBridge.reg(org.domi.furnace.api.event.block.BeaconActivatedEvent.class, io.papermc.paper.event.block.BeaconActivatedEvent.class,
                 f -> new io.papermc.paper.event.block.BeaconActivatedEvent(Compat.block(f.world(), f.pos())), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.block.BeaconDeactivatedEvent.class, io.papermc.paper.event.block.BeaconDeactivatedEvent.class,

@@ -19,3 +19,7 @@
 ## BeaconActivated·Deactivated·Effect
 - Paper `BeaconBlockEntity.tick`: 80틱 점검 직후 `before<=0 && levels>0` 이면 Activated, `before>0 && levels<=0` 이면 Deactivated(둘 다 취소 불가). `applyEffect`: 범위 안 플레이어마다 `BeaconEffectEvent(block, 효과(ambient·particles 켬), 플레이어, primary)` → 취소면 건너뜀, 아니면 이벤트의 효과로 BEACON 원인 addEffect. 1차 전원 먼저, 2차 다음(서버와 같은 순서).
 - 미구현: Paper `setRemoved` 는 비콘이 치워질 때(청크 내림 포함) 켜짐 여부와 상관없이 Deactivated 를 한 번 더 부른다. 서버 `BlockEntity.setRemoved` 는 레벨을 모르고 청크 내림 경로에서도 불려 따로 설계가 필요해 남김. 또 BeaconMenu 의 PlayerChangeBeaconEffectEvent 도 남음.
+
+## 염료로 양 염색 + SheepDyeWoolEvent
+- 서버에 염료로 양을 물들이는 동작 자체가 없어 바닐라대로 먼저 넣음(`Sheep.interact`): Mob.checkAndHandleImportantInteractions 순서대로 내가 맨 끈 풀기 뒤, 살아 있고 깎이지 않았고 색이 다를 때만. 소리 `item.dye.use`(플레이어 제외), 크리에이티브는 염료 그대로.
+- Paper `DyeItem.interactLivingEntity`: 소리 → `SheepDyeWoolEvent(양, byWoolData(염료 id), 플레이어)` → 취소면 PASS(소리는 이미 났다), 아니면 이벤트 색(getWoolData)으로 setColor 하고 shrink(1).
