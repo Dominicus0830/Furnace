@@ -8,6 +8,7 @@
 package org.domi.furnace.api.packet;
 
 import org.domi.furnace.api.packet.clientbound.ClientboundAddEntityPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoRemovePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetEntityDataPacket;
@@ -173,7 +174,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundChunkBatchStartPacket> CHUNK_BATCH_START = fields("chunk_batch_start", ClientboundChunkBatchStartPacket.class, ClientboundChunkBatchStartPacket::of);
         public static final PacketType<GenericPacket> CHUNKS_BIOMES = generic("chunks_biomes");
         public static final PacketType<ClientboundClearTitlesPacket> CLEAR_TITLES = typed("clear_titles", ClientboundClearTitlesPacket.class);
-        public static final PacketType<GenericPacket> COMMAND_SUGGESTIONS = generic("command_suggestions");
+        public static final PacketType<ClientboundCommandSuggestionsPacket> COMMAND_SUGGESTIONS = fields("command_suggestions", ClientboundCommandSuggestionsPacket.class, ClientboundCommandSuggestionsPacket::of);
         public static final PacketType<GenericPacket> COMMANDS = generic("commands");
         public static final PacketType<GenericPacket> CONTAINER_CLOSE = generic("container_close");
         public static final PacketType<ClientboundContainerSetContentPacket> CONTAINER_SET_CONTENT = fields("container_set_content", ClientboundContainerSetContentPacket.class, ClientboundContainerSetContentPacket::of);
