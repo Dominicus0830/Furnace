@@ -103,6 +103,10 @@ public interface UnsafeValues {
     /** 글자만 뽑는 직렬기(PlainTextComponentSerializer.plainText()). */
     net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer plainTextSerializer();
 
+    /** Paper: 글 안의 선택자·점수·NBT 를 보내는 쪽(context)의 자리·권한으로 풀어 쓴다(바닐라 ComponentUtils.updateForEntity). 명령 오류는 IOException. */
+    net.kyori.adventure.text.Component resolveWithContext(net.kyori.adventure.text.Component component, org.bukkit.command.CommandSender context,
+                                                          org.bukkit.entity.Entity scoreboardSubject, boolean bypassPermissions) throws java.io.IOException;
+
     /** Paper 내부: JavaPlugin 의 수명주기 관리자를 만든다(registrationCheck 가 false 면 등록을 거부). */
     io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> createPluginLifecycleEventManager(
             org.bukkit.plugin.java.JavaPlugin plugin, java.util.function.BooleanSupplier registrationCheck);
