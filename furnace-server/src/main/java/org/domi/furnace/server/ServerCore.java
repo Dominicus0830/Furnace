@@ -1282,6 +1282,38 @@ public final class ServerCore {
         return was;
     }
 
+    /** 바닐라 ServerTickRateManager.setTickRate(명령·플러그인 공통): 속도를 바꾸고 모든 region 의 틱 주기와 접속자에게 알린다. */
+    public void setTickRate(float rate) {
+        var ts = tickState();
+        ts.setRate(rate);
+        for (World w : worlds()) w.setTickNanos(ts.nanosPerTick());
+        broadcastTickState();
+    }
+
+    /** 바닐라 ServerTickRateManager.setFrozen: 정지 전에 sprint 를 멈추고(보고 포함) 접속자에게 정지·남은 step 0 을 알린다. */
+    public void setTickFrozen(boolean frozen) {
+        if (frozen && tickState().sprinting()) finishSprint();
+        tickState().setFrozen(frozen);
+        broadcastTickState();
+        broadcastTickStep(0);
+    }
+
+    /** 바닐라 stepGameIfPaused: 정지 중이 아니면 거짓. */
+    public boolean stepTicks(int ticks) {
+        var ts = tickState();
+        if (!ts.frozen()) return false;
+        ts.startStep(ticks);
+        broadcastTickStep(ticks);
+        return true;
+    }
+
+    /** 바닐라 stopStepping: 진행 중인 step 이 있었으면 참. */
+    public boolean stopStepping() {
+        if (!tickState().cancelSteps()) return false;
+        broadcastTickStep(0);
+        return true;
+    }
+
     /** 모든 접속자에게 틱 속도·정지 상태(ClientboundTickingStatePacket)를 알린다. */
     public void broadcastTickState() {
         var ts = tickState();

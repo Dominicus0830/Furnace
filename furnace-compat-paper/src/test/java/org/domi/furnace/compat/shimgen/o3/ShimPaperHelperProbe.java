@@ -56,6 +56,21 @@ public final class ShimPaperHelperProbe {
                     new org.bukkit.inventory.RecipeChoice.MaterialChoice(org.bukkit.Material.SUGAR)));
             check(out, "potion mix input", true, mix.input().test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE)));
             check(out, "potion mix ingredient rejects", false, mix.ingredient().test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)));
+            var trade = new org.bukkit.craftbukkit.inventory.CraftMerchantRecipe(new org.bukkit.inventory.ItemStack(org.bukkit.Material.EMERALD, 2), 1, 9, true, 5, 0.25f, 3, 4, true);
+            trade.addIngredient(new org.bukkit.inventory.ItemStack(org.bukkit.Material.WHEAT, 20));
+            trade.addIngredient(new org.bukkit.inventory.ItemStack(org.bukkit.Material.PAPER, 3));
+            check(out, "trade fields", java.util.List.of(1, 9, true, 5, 0.25f, 3, 4, true),
+                    java.util.List.of(trade.getUses(), trade.getMaxUses(), trade.hasExperienceReward(), trade.getVillagerExperience(), trade.getPriceMultiplier(),
+                            trade.getDemand(), trade.getSpecialPrice(), trade.shouldIgnoreDiscounts()));
+            var offer = trade.toMinecraft();
+            check(out, "offer cost A", 20, offer.baseCostA.count());
+            check(out, "offer cost B", 3, offer.costB.orElseThrow().count());
+            check(out, "offer result", 2, offer.result.getCount());
+            trade.setUses(7);
+            check(out, "uses written through to the offer", 7, offer.uses);
+            var back = new org.bukkit.craftbukkit.inventory.CraftMerchantRecipe(offer);
+            check(out, "offer to bukkit ingredients", 2, back.getIngredients().size());
+            check(out, "offer to bukkit result", org.bukkit.Material.EMERALD, back.getResult().getType());
         } catch (Throwable t) {
             var w = new java.io.StringWriter();
             t.printStackTrace(new java.io.PrintWriter(w));

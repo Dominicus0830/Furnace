@@ -11,7 +11,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import org.domi.furnace.api.packet.GenericPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket;
 import org.domi.furnace.api.packet.PacketStruct;
 import org.domi.furnace.api.packet.PacketTypes;
 import org.domi.furnace.compat.paper.fixtures.Jars;
@@ -48,9 +48,8 @@ class SendSuggestionsEventTest {
         });
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<String> texts(GenericPacket p) {
-        return ((List<PacketStruct>) (List<?>) p.get("suggestions")).stream().map(s -> (String) s.get("text")).toList();
+    private static List<String> texts(ClientboundCommandSuggestionsPacket p) {
+        return p.suggestions().stream().map(ClientboundCommandSuggestionsPacket.Suggestion::text).toList();
     }
 
     @Test
@@ -66,7 +65,7 @@ class SendSuggestionsEventTest {
                 ev.setSuggestions(new Suggestions(StringRange.between(1, 4), List.of(new Suggestion(StringRange.between(1, 4), "replaced"))));
             });
             suggest(tp, 1, "/lis");
-            GenericPacket r = tp.awaitPacket(PacketTypes.Clientbound.COMMAND_SUGGESTIONS, p -> ((Integer) p.get("id")) == 1);
+            ClientboundCommandSuggestionsPacket r = tp.awaitPacket(PacketTypes.Clientbound.COMMAND_SUGGESTIONS, p -> p.id() == 1);
             assertEquals(List.of("replaced"), texts(r));
         }
     }
@@ -83,7 +82,7 @@ class SendSuggestionsEventTest {
             while (RecorderPlugin.SEEN.stream().noneMatch(x -> x instanceof AsyncPlayerSendSuggestionsEvent) && System.nanoTime() < end) Thread.sleep(5);
             Thread.sleep(200);
             assertTrue(wasCancelled.get(), "후보가 비면 취소된 채로 불린다");
-            assertTrue(tp.received(PacketTypes.Clientbound.COMMAND_SUGGESTIONS).stream().noneMatch(p -> ((Integer) p.get("id")) == 2));
+            assertTrue(tp.received(PacketTypes.Clientbound.COMMAND_SUGGESTIONS).stream().noneMatch(p -> p.id() == 2));
         }
     }
 }

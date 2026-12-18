@@ -74,6 +74,36 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 다음 자동 저장까지 남은 서버 틱(바닐라 {@code MinecraftServer.ticksUntilAutosave}). 불안정. */
     default int ticksUntilAutosave() { return autosavePeriodTicks(); }
 
+    /** <b>호환 어댑터 전용</b>: 서버 틱 속도(바닐라 {@code ServerTickRateManager.tickrate}, 기본 20). 불안정. */
+    default float tickRate() { return 20.0f; }
+
+    /** <b>호환 어댑터 전용</b>: 틱 속도를 바꾸고 접속자에게 알린다(바닐라 {@code setTickRate}). 불안정. */
+    default void setTickRate(float rate) { throw new UnsupportedOperationException("setTickRate"); }
+
+    /** <b>호환 어댑터 전용</b>: 서버 틱이 정지(/tick freeze) 중인가. 불안정. */
+    default boolean tickFrozen() { return false; }
+
+    /** <b>호환 어댑터 전용</b>: 정지·해제(바닐라 {@code setFrozen}: 정지 전에 sprint 를 멈춘다). 불안정. */
+    default void setTickFrozen(boolean frozen) { throw new UnsupportedOperationException("setTickFrozen"); }
+
+    /** <b>호환 어댑터 전용</b>: 정지 중 남은 step 수(바닐라 {@code frozenTicksToRun}). 불안정. */
+    default int tickStepsLeft() { return 0; }
+
+    /** <b>호환 어댑터 전용</b>: 정지 중이면 n 틱 진행을 요청하고 참(바닐라 {@code stepGameIfPaused}). 불안정. */
+    default boolean stepTicks(int ticks) { return false; }
+
+    /** <b>호환 어댑터 전용</b>: 진행 중이던 step 을 멈춘다(있었으면 참). 불안정. */
+    default boolean stopStepping() { return false; }
+
+    /** <b>호환 어댑터 전용</b>: sprint 중인가. 불안정. */
+    default boolean tickSprinting() { return false; }
+
+    /** <b>호환 어댑터 전용</b>: n 틱 sprint 를 요청한다(이미 sprint 중이었으면 참, 바닐라 {@code requestGameToSprint}). 불안정. */
+    default boolean requestTickSprint(int ticks) { return false; }
+
+    /** <b>호환 어댑터 전용</b>: sprint 를 끝내고 보고한다(sprint 중이었으면 참). 불안정. */
+    default boolean stopTickSprint() { return false; }
+
     /** <b>호환 어댑터 전용</b>: 저장이 돌거나 기다리는 중인가(바닐라 {@code MinecraftServer.isSaving}). 불안정. */
     default boolean isSaving() { return false; }
 
