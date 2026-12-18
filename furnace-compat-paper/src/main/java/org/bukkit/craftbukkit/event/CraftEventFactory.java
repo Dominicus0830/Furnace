@@ -18,6 +18,117 @@ import org.bukkit.inventory.ItemStack;
  */
 public class CraftEventFactory {
 
+    // ------------------------------------------------------------------ 상호작용·발사기·거래·표지판·활(6부 1)
+
+    public static org.bukkit.event.player.PlayerInteractEvent callPlayerInteractEvent(net.minecraft.world.entity.player.Player who,
+            org.bukkit.event.block.Action action, net.minecraft.world.item.ItemStack itemstack, InteractionHand hand) {
+        if (action != org.bukkit.event.block.Action.LEFT_CLICK_AIR && action != org.bukkit.event.block.Action.RIGHT_CLICK_AIR) {
+            throw new AssertionError(String.format("%s performing %s with %s", who, action, itemstack));
+        }
+        return callPlayerInteractEvent(who, action, null, net.minecraft.core.Direction.SOUTH, itemstack, hand);
+    }
+
+    public static org.bukkit.event.player.PlayerInteractEvent callPlayerInteractEvent(net.minecraft.world.entity.player.Player who,
+            org.bukkit.event.block.Action action, net.minecraft.core.BlockPos position, net.minecraft.core.Direction direction,
+            net.minecraft.world.item.ItemStack itemstack, InteractionHand hand) {
+        return callPlayerInteractEvent(who, action, position, direction, itemstack, false, hand, null);
+    }
+
+    public static org.bukkit.event.player.PlayerInteractEvent callPlayerInteractEvent(net.minecraft.world.entity.player.Player who,
+            org.bukkit.event.block.Action action, net.minecraft.core.BlockPos position, net.minecraft.core.Direction direction,
+            net.minecraft.world.item.ItemStack itemstack, boolean cancelledBlock, InteractionHand hand, net.minecraft.world.phys.Vec3 targetPos) {
+        return callPlayerInteractEvent(who, action, position, direction, itemstack, cancelledBlock, false, hand, targetPos);
+    }
+
+    /** Paper: 칸이 없으면 블록 동작을 공기 동작으로, 빈 손이면 아이템 null, 누른 자리는 칸 모서리에서 잰 벡터. cancelledBlock·cancelledItem 이면 그 사용을 DENY 로 시작한다. */
+    public static org.bukkit.event.player.PlayerInteractEvent callPlayerInteractEvent(net.minecraft.world.entity.player.Player who,
+            org.bukkit.event.block.Action action, net.minecraft.core.BlockPos position, net.minecraft.core.Direction direction,
+            net.minecraft.world.item.ItemStack itemstack, boolean cancelledBlock, boolean cancelledItem, InteractionHand hand,
+            net.minecraft.world.phys.Vec3 targetPos) {
+        org.bukkit.entity.Player player = who == null ? null : (org.bukkit.entity.Player) who.getBukkitEntity();
+        org.bukkit.craftbukkit.inventory.CraftItemStack itemInHand = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemstack);
+        org.bukkit.util.Vector clickedPos = null;
+        if (position != null && targetPos != null) {
+            clickedPos = org.bukkit.craftbukkit.util.CraftVector.toBukkit(targetPos.subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(position)));
+        }
+        CraftWorld craftWorld = (CraftWorld) player.getWorld();
+        org.bukkit.craftbukkit.CraftServer craftServer = (org.bukkit.craftbukkit.CraftServer) player.getServer();
+        Block blockClicked = null;
+        if (position != null) {
+            blockClicked = craftWorld.getBlockAt(position.getX(), position.getY(), position.getZ());
+        } else if (action == org.bukkit.event.block.Action.LEFT_CLICK_BLOCK) {   // Paper 의 Action switch(합성 클래스를 만들지 않게 비교로)
+            action = org.bukkit.event.block.Action.LEFT_CLICK_AIR;
+        } else if (action == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) {
+            action = org.bukkit.event.block.Action.RIGHT_CLICK_AIR;
+        }
+        org.bukkit.block.BlockFace blockFace = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction);
+        if (itemInHand.getType() == org.bukkit.Material.AIR || itemInHand.getAmount() == 0) itemInHand = null;
+        org.bukkit.event.player.PlayerInteractEvent event = new org.bukkit.event.player.PlayerInteractEvent(player, action, itemInHand, blockClicked, blockFace,
+                hand == null ? null : hand == InteractionHand.OFF_HAND ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND, clickedPos);
+        if (cancelledBlock) event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+        if (cancelledItem) event.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
+        craftServer.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static boolean handleBlockPreDispenseEvent(ServerLevel serverLevel, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack itemStack, int slot) {
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(serverLevel, pos);
+        io.papermc.paper.event.block.BlockPreDispenseEvent event = new io.papermc.paper.event.block.BlockPreDispenseEvent(block,
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack), slot);
+        return event.callEvent();
+    }
+
+    public static boolean handleBlockFailedDispenseEvent(ServerLevel serverLevel, net.minecraft.core.BlockPos pos) {
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(serverLevel, pos);
+        io.papermc.paper.event.block.BlockFailedDispenseEvent event = new io.papermc.paper.event.block.BlockFailedDispenseEvent(block);
+        return event.callEvent();
+    }
+
+    public static org.bukkit.event.inventory.TradeSelectEvent callTradeSelectEvent(net.minecraft.server.level.ServerPlayer player, int newIndex,
+            net.minecraft.world.inventory.MerchantMenu merchant) {
+        org.bukkit.event.inventory.TradeSelectEvent tradeSelectEvent = new org.bukkit.event.inventory.TradeSelectEvent(
+                (org.bukkit.inventory.view.MerchantView) merchant.getBukkitView(), newIndex);
+        Bukkit.getPluginManager().callEvent(tradeSelectEvent);
+        return tradeSelectEvent;
+    }
+
+    public static boolean callPlayerSignOpenEvent(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.block.entity.SignBlockEntity tileEntitySign,
+            boolean front, org.bukkit.event.player.PlayerSignOpenEvent.Cause cause) {
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(tileEntitySign.getLevel(), tileEntitySign.getBlockPos());
+        org.bukkit.block.Sign sign = (org.bukkit.block.Sign) org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(block);
+        org.bukkit.block.sign.Side side = front ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK;
+        return callPlayerSignOpenEvent((org.bukkit.entity.Player) player.getBukkitEntity(), sign, side, cause);
+    }
+
+    public static boolean callPlayerSignOpenEvent(org.bukkit.entity.Player player, org.bukkit.block.Sign sign, org.bukkit.block.sign.Side side,
+            org.bukkit.event.player.PlayerSignOpenEvent.Cause cause) {
+        org.bukkit.event.player.PlayerSignOpenEvent event = new org.bukkit.event.player.PlayerSignOpenEvent(player, sign, side, cause);
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    /** Paper: 손에 든 활이 비었으면(공기·0개) null 로 싣는다. */
+    public static org.bukkit.event.entity.EntityShootBowEvent callEntityShootBowEvent(net.minecraft.world.entity.LivingEntity who,
+            net.minecraft.world.item.ItemStack bow, net.minecraft.world.item.ItemStack consumableItem, net.minecraft.world.entity.Entity entityArrow,
+            InteractionHand hand, float force, boolean consumeItem) {
+        org.bukkit.entity.LivingEntity shooter = (org.bukkit.entity.LivingEntity) who.getBukkitEntity();
+        org.bukkit.craftbukkit.inventory.CraftItemStack itemInHand = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(bow);
+        org.bukkit.craftbukkit.inventory.CraftItemStack itemConsumable = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(consumableItem);
+        org.bukkit.entity.Entity arrowEntity = entityArrow.getBukkitEntity();
+        EquipmentSlot handSlot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.HAND : EquipmentSlot.OFF_HAND;
+        if (itemInHand != null && (itemInHand.getType() == org.bukkit.Material.AIR || itemInHand.getAmount() == 0)) itemInHand = null;
+        org.bukkit.event.entity.EntityShootBowEvent event = new org.bukkit.event.entity.EntityShootBowEvent(shooter, itemInHand, itemConsumable, arrowEntity,
+                handSlot, force, consumeItem);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static void callPlayerUseUnknownEntityEvent(net.minecraft.world.entity.player.Player player, net.minecraft.network.protocol.game.ServerboundInteractPacket packet,
+            InteractionHand hand, net.minecraft.world.phys.Vec3 vector) {
+        new com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent((org.bukkit.entity.Player) player.getBukkitEntity(), packet.getEntityId(), packet.isAttack(),
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), vector != null ? org.bukkit.craftbukkit.util.CraftVector.toBukkit(vector) : null).callEvent();
+    }
+
     /** Paper canBuild: 놓는 레벨이 오버월드이고 스폰 보호 반경 안이면(OP 가 있고 이 플레이어는 OP 가 아닐 때) 못 놓는다. */
     private static boolean canBuild(ServerLevel world, org.bukkit.entity.Player player, int x, int z) {
         return !org.domi.furnace.compat.nms.NmsChunks.bridge().underSpawnProtection(world.getWorld().furnaceHandle(),
