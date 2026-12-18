@@ -36,7 +36,8 @@ public final class DataPackManager implements AutoCloseable {
     private volatile org.domi.furnace.server.advancement.AdvancementManager advancements;
     private volatile org.domi.furnace.server.function.FunctionLibrary functions = org.domi.furnace.server.function.FunctionLibrary.EMPTY;
     private volatile java.util.function.Function<ResourceManager, org.domi.furnace.server.function.FunctionLibrary> functionLoader;
-    private final List<Consumer<DataPackManager>> reloadListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final List<java.util.function.BiConsumer<DataPackManager, org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause>> reloadListeners =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private DataPackManager(PackRepository repository, LevelData levelData) {
         this.repository = repository;
@@ -269,6 +270,12 @@ public final class DataPackManager implements AutoCloseable {
      * 리스너(접속자에게 태그 재전송 등)를 부른다. 월드 기능 플래그는 바꾸지 않는다.
      */
     public CompletableFuture<Void> reload(Collection<String> ids, Executor background) {
+        return reload(ids, background, org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.COMMAND);
+    }
+
+    /** {@link #reload(Collection, Executor)} 에 누가 다시 읽게 했는지를 붙인다(리스너에 넘어간다 — Paper ServerResourcesReloadedEvent.Cause). */
+    public CompletableFuture<Void> reload(Collection<String> ids, Executor background, org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause cause) {
+        java.util.Objects.requireNonNull(cause, "cause");
         List<String> order = List.copyOf(ids);
         return CompletableFuture.supplyAsync(() -> {
             List<String> sel = order.stream().filter(repository::isAvailable).toList();
@@ -288,7 +295,7 @@ public final class DataPackManager implements AutoCloseable {
         }, background).thenAccept(l -> {
             apply(l);
             saveConfig();
-            for (Consumer<DataPackManager> listener : reloadListeners) listener.accept(this);
+            for (var listener : reloadListeners) listener.accept(this, cause);
         });
     }
 
@@ -302,7 +309,10 @@ public final class DataPackManager implements AutoCloseable {
         return out;
     }
 
-    public void onReload(Consumer<DataPackManager> l) { reloadListeners.add(l); }
+    public void onReload(Consumer<DataPackManager> l) { reloadListeners.add((m, cause) -> l.accept(m)); }
+
+    /** 다시 읽기가 끝날 때(읽기 스레드에서) 누가 다시 읽게 했는지와 함께 부른다. */
+    public void onReload(java.util.function.BiConsumer<DataPackManager, org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause> l) { reloadListeners.add(l); }
 
     /**
      * 함수 로더(명령 디스패처가 필요해 서버가 붙일 때 준다). 지금 리소스로 바로 한 번 읽고, 이후 리로드는 loadFrom 이 레시피 뒤·발전 과제 앞에서 읽는다.

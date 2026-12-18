@@ -1778,6 +1778,24 @@ public final class Region {
         world.addTracker(eid, a);
     }
 
+    /**
+     * 바닐라 TrackedEntity.removePlayer(플레이어 대상, 관찰자 a 의 주인 스레드): 추적에서 빼고 지운다. Paper 추적기처럼 대상 청크의 주변 플레이어가
+     * 바뀔 때까지 다시 스폰하지 않는다({@link Player#holdTrack}).
+     */
+    public void untrackPlayerEntity(Player a, int eid) {
+        if (!ownsPlayer(a) || !stopTracking(a, eid)) return;
+        a.send(new RemoveEntities(java.util.List.of(eid)));
+        a.holdTrack(eid, true, playerHoldKey(eid));
+    }
+
+    /** 플레이어 대상 eid 의 청크 주변 플레이어 표지(이 region 의 플레이어 기준). 대상이 이 region 에 없으면 그 사실 자체가 표지다. */
+    private long playerHoldKey(int eid) {
+        Player b = players.get(eid);
+        if (b == null) return Long.MIN_VALUE;
+        var c = b.chunkPos();
+        return org.domi.furnace.server.entity.EntityTracker.nearbyKey(c.x(), c.z(), players.values(), p -> Math.max(2, p.viewDistance()));
+    }
+
     private boolean stopTracking(Player a, int eid) {
         if (a.tracked().remove(eid) == null) return false;
         world.removeTracker(eid, a);
@@ -3817,6 +3835,7 @@ public final class Region {
             }
             if (near && !tracking) {
                 if (!a.listed().containsKey(b.entityId())) continue;   // syncTabList가 올리지 않은(퇴장 경합) 대상은 스폰 안 함
+                if (a.trackHeld(b.entityId(), true, () -> playerHoldKey(b.entityId()))) continue;   // 플러그인 removePlayer — 주변이 바뀔 때까지(Paper)
                 spawnPlayerFor(a, b);
             } else if (!near && tracking) {
                 a.send(new RemoveEntities(java.util.List.of(b.entityId())));
