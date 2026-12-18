@@ -179,4 +179,19 @@ class Mob {
         }
         return c;
     }
+
+    /** 거래 목록 보기(상인 — 한 번 만든다, 바닐라처럼 같은 객체). */
+    private volatile org.domi.furnace.compat.nms.NmsLinkedOffers furnaceOffers;
+
+    /** 호환 모듈 전용(필드 리다이렉트 {@code AbstractVillager.offers}): 서버 상인의 거래 목록에 묶인 보기. */
+    public org.domi.furnace.compat.nms.NmsLinkedOffers furnaceOffersField() {
+        var o = furnaceOffers;
+        if (o == null) {
+            synchronized (this) {
+                o = furnaceOffers;
+                if (o == null) furnaceOffers = o = new org.domi.furnace.compat.nms.NmsLinkedOffers(this);
+            }
+        }
+        return o;
+    }
 }

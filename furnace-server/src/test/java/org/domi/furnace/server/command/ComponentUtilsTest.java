@@ -144,4 +144,11 @@ class ComponentUtilsTest {
                 + "\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"id\":[0,3,0,3],\"name\":\"Cid\",\"type\":\"minecraft:player\"}},"
                 + "\"insertion\":\"x\",\"text\":\"Cid\"}", FlatText.stable(resolved));
     }
+    @Test
+    void nullSourceResolvesSelectorScoreAndNbtToEmpty() throws Exception {
+        // 바닐라 SelectorContents·ScoreContents·NbtContents.resolve: 소스가 null 이면 빈 글, 나머지(글자·형제)는 그대로
+        Text t = Text.text("a").append(Text.of(new Content.Selector("@a", null), Style.empty(), List.of())).append(score("x", "obj"));
+        assertEquals("a", ComponentUtils.resolveNow(null, t, null).getString());
+        assertEquals("a", ComponentUtils.resolve(null, t, null).join().getString());
+    }
 }

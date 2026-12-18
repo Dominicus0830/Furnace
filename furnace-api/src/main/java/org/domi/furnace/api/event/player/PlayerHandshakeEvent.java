@@ -15,9 +15,25 @@ public final class PlayerHandshakeEvent extends Event implements Cancellable {
     private boolean cancelled;
     private Text kickMessage = Text.text("Disconnected");
 
+    private final String originalHandshake;
+    private final String socketHostname;
+
     public PlayerHandshakeEvent(PlayerConnection connection) {
-        this.connection = Objects.requireNonNull(connection, "connection");
+        this(connection, null, null);
     }
+
+    /** originalHandshake: 핸드셰이크 주소 칸 원문(포워딩 칸 포함), socketHostname: 소켓 쪽 주소 문자열(모르면 null). */
+    public PlayerHandshakeEvent(PlayerConnection connection, String originalHandshake, String socketHostname) {
+        this.connection = Objects.requireNonNull(connection, "connection");
+        this.originalHandshake = originalHandshake;
+        this.socketHostname = socketHostname;
+    }
+
+    /** 핸드셰이크 주소 칸 원문(모르면 null). */
+    public String originalHandshake() { return originalHandshake; }
+
+    /** 연결의 소켓 주소 문자열(모르면 null). */
+    public String socketHostname() { return socketHostname; }
 
     public PlayerConnection connection() { return connection; }
 

@@ -55,7 +55,7 @@ class GenericPacketApiTest {
     @Test
     void nestedStructsAndOptionals() {
         var s = PacketStruct.of(Map.of("text", "hi")).with("tooltip", Optional.of(Text.text("t")));
-        var p = GenericPacket.of(PacketTypes.Clientbound.COMMAND_SUGGESTIONS).with("suggestions", List.of(s));
+        var p = GenericPacket.of(PacketTypes.Clientbound.SET_CAMERA).with("suggestions", List.of(s));
         assertEquals(Optional.of(Text.text("t")), ((PacketStruct) ((List<?>) p.get("suggestions")).get(0)).get("tooltip"));
         assertThrows(IllegalArgumentException.class, () -> PacketStruct.of().with("o", Optional.of(new Object())));
     }
@@ -65,11 +65,11 @@ class GenericPacketApiTest {
         @SuppressWarnings({"unchecked", "rawtypes"})
         PacketType<GenericPacket> typed = (PacketType) PacketTypes.Clientbound.SET_TITLE_TEXT;
         assertThrows(IllegalArgumentException.class, () -> GenericPacket.of(typed), "타입 레코드 종류: " + ClientboundSetTitleTextPacket.class);
-        var u = GenericPacket.unreadable(PacketTypes.Clientbound.MERCHANT_OFFERS);
+        var u = GenericPacket.unreadable(PacketTypes.Clientbound.CONTAINER_CLOSE);
         assertFalse(u.readable());
         assertThrows(IllegalStateException.class, u::names);
         assertThrows(IllegalStateException.class, () -> u.with("x", 1));
-        assertNotEquals(u, GenericPacket.of(PacketTypes.Clientbound.MERCHANT_OFFERS));
+        assertNotEquals(u, GenericPacket.of(PacketTypes.Clientbound.CONTAINER_CLOSE));
         assertThrows(IllegalArgumentException.class, () -> PacketField.of("x", Object.class));
     }
 }

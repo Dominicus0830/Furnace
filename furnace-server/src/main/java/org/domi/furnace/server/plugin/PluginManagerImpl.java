@@ -119,7 +119,10 @@ public final class PluginManagerImpl implements PluginManager {
         failFastCheck("plugin.stage-load");
     }
 
-    private Loaded load(PluginBootstrapper.Prepared c) {
+    private Loaded load(PluginBootstrapper.Prepared c) { return load(c, true); }
+
+    /** callOnLoad=false: Bukkit {@code PluginManager#loadPlugin} 처럼 만들기까지만 — onLoad 는 부른 쪽이 부른다. */
+    private Loaded load(PluginBootstrapper.Prepared c, boolean callOnLoad) {
         PluginDescription d = c.description();
         PluginClassLoader loader = c.loader();
         FurnacePlugin plugin;
@@ -136,6 +139,7 @@ public final class PluginManagerImpl implements PluginManager {
                 plugin = (FurnacePlugin) main.getDeclaredConstructor().newInstance();
             }
             loader.plugin = plugin;
+            loader.closedByOther = this::loaderClosed;
             if (c.format() != null && c.bootstrap() == null) foreignLoaded = true;
         } catch (Throwable t) {
             log.error("Could not load '{}' in folder '{}'", dir.relativize(c.file()), dir.getFileName(), t);
@@ -150,6 +154,7 @@ public final class PluginManagerImpl implements PluginManager {
         Loaded l = new Loaded(plugin, d, c.file(), loader);
         plugins.add(l);
         jul.info("Loading " + d.fullName());
+        if (!callOnLoad) return l;
         Timing timing = host.profiler().timing(plugin, PluginProfiler.Kind.LIFECYCLE, "onLoad");
         long t0 = timing.start();
         try {
@@ -479,7 +484,7 @@ public final class PluginManagerImpl implements PluginManager {
         }
     }
 
-    // ------------------------------------------------------------------ 핫 리로드(개발 모드, D4)
+    // ------------------------------------------------------------------ 다시 읽기(플러그인 하나·전체, D4 — 개발 모드는 jar 사본·자동 감시만 더한다)
 
     /** 다시 읽기는 한 번에 하나(전역 스레드 + 종료 경로). */
     private final Object reloadLock = new Object();
@@ -496,7 +501,6 @@ public final class PluginManagerImpl implements PluginManager {
 
     @Override
     public CompletableFuture<List<String>> reload(String name) {
-        if (!settings.devMode()) return PluginManager.super.reload(name);
         if (name == null || name.isBlank()) return CompletableFuture.failedFuture(new IllegalArgumentException("no plugin name given"));
         // 전역 스레드의 다음 차례에 돈다 — 플러그인이 자기 명령 처리기 안에서 자기를 다시 읽게 해도 자기 코드가 스택에 없을 때 바뀐다
         return host.scheduler().global().submit(() -> reloadNow(name));
@@ -540,7 +544,6 @@ public final class PluginManagerImpl implements PluginManager {
      * → 옛 클래스로더는 retireDelayTicks 뒤에 닫는다.
      */
     List<String> reloadNow(String name) {
-        if (!settings.devMode()) throw new IllegalStateException("hot reload only works in development mode (plugins.dev-mode=true)");
         PluginBootstrapper b = boot;
         if (b == null) throw new IllegalStateException("plugins have not been loaded yet");
         synchronized (reloadLock) {
@@ -557,18 +560,8 @@ public final class PluginManagerImpl implements PluginManager {
             List<String> names = new ArrayList<>();
             if (target == null) names.add(fresh.description().name());
             for (Loaded l : group) names.add(l.description().name());
-            // 2. 끄기(역순) + 범위에서 빼기
-            List<Loaded> rev = new ArrayList<>(group);
-            java.util.Collections.reverse(rev);
-            for (Loaded l : rev) {
-                disable(l.plugin());
-                plugins.remove(l);
-                host.profiler().forget(l.plugin());   // 프로파일러 구간이 옛 인스턴스를 쥐고 있지 않게
-                PluginBootstrapper.Prepared prep = b.find(l.description().name());
-                if (prep != null && prep.loader() == l.loader()) b.detach(prep);
-            }
-            // 2b. 끈 플러그인의 남은 비동기 일(Bukkit 비동기 작업 등)이 끝나기를 기다린다 — 서버 종료와 같은 규칙(최대 asyncWaitMillis=Paper reload 의 2.5초, 남으면 Nag)
-            if (!rev.isEmpty()) b.awaitPluginTasks(host, rev.stream().map(Loaded::plugin).toList(), asyncWaitMillis);
+            // 2. 끄기(역순) + 범위에서 빼기 + 남은 비동기 일 기다리기
+            unloadGroup(b, group);
             // 3. 다시 읽기(켠 순서). 대상 jar 가 없어졌으면 대상은 내리기만 한다
             List<String> back = new ArrayList<>();
             for (String n : names) {
@@ -588,6 +581,107 @@ public final class PluginManagerImpl implements PluginManager {
             for (Loaded l : group) retireLater(l);
             log.info(Lang.t("hotreload.reloaded", names, back, (System.nanoTime() - t0) / 1_000_000));
             return back;
+        }
+    }
+
+    /** 플러그인 전체를 다시 읽는다(전역 스레드의 다음 차례). plugins/ 에 새로 넣은 jar 도 불러오고 없어진 jar 의 플러그인은 내린다. 결과는 켜진 플러그인 이름(켠 순서). */
+    @Override
+    public CompletableFuture<List<String>> reloadAll() {
+        return host.scheduler().global().submit(this::reloadAllNow);
+    }
+
+    /**
+     * 지금 스레드에서 전체를 다시 읽는다(전역 스레드에서 부른다). 서버 시작과 같은 순서: 모두 끄기(역순·자동 정리) → 남은 비동기 일 기다리기
+     * → jar 를 다시 훑어 순서 정하기 → 모두 준비(서로의 클래스를 찾을 수 있게) → onLoad → 월드 전 플러그인(Bukkit STARTUP) 먼저, 나머지 켜기
+     * → 형식 어댑터의 "다 켠 뒤" 몫 → 옛 클래스로더는 retireDelayTicks 뒤에 닫는다.
+     */
+    List<String> reloadAllNow() {
+        PluginBootstrapper b = boot;
+        if (b == null) throw new IllegalStateException("plugins have not been loaded yet");
+        synchronized (reloadLock) {
+            long t0 = System.nanoTime();
+            List<Loaded> old = new ArrayList<>(plugins);
+            unloadGroup(b, old);
+            List<PluginBootstrapper.Prepared> preps = new ArrayList<>();
+            for (PluginBootstrapper.Candidate c : b.scanOrdered()) {
+                PluginBootstrapper.Prepared prep = b.reprepare(c);
+                if (prep != null) preps.add(prep);
+            }
+            List<Loaded> fresh = new ArrayList<>();
+            for (PluginBootstrapper.Prepared prep : preps) {
+                Loaded l = load(prep);
+                if (l != null) fresh.add(l);
+            }
+            for (Loaded l : fresh) if (b.enablesBeforeWorlds(l.description())) enable(l);
+            for (Loaded l : fresh) if (!b.enablesBeforeWorlds(l.description())) enable(l);
+            b.pluginsEnabled(host);
+            List<String> back = new ArrayList<>();
+            for (Loaded l : fresh) if (l.plugin().isEnabled()) back.add(l.description().name());
+            for (Loaded l : old) retireLater(l);
+            log.info(Lang.t("hotreload.reloaded-all", old.size(), back, (System.nanoTime() - t0) / 1_000_000));
+            return back;
+        }
+    }
+
+    /** 켠 순서의 반대로 끄고 등록소·클래스 찾기 범위에서 뺀 뒤, 남은 비동기 일(Bukkit 비동기 작업 등)을 기다린다 — 최대 asyncWaitMillis(Paper reload 의 2.5초, 남으면 Nag). */
+    private void unloadGroup(PluginBootstrapper b, List<Loaded> group) {
+        List<Loaded> rev = new ArrayList<>(group);
+        java.util.Collections.reverse(rev);
+        for (Loaded l : rev) {
+            disable(l.plugin());
+            plugins.remove(l);
+            beforeWorldsTried.remove(l);
+            host.profiler().forget(l.plugin());   // 프로파일러 구간이 옛 인스턴스를 쥐고 있지 않게
+            PluginBootstrapper.Prepared prep = b.find(l.description().name());
+            if (prep != null && prep.loader() == l.loader()) b.detach(prep);
+        }
+        if (!rev.isEmpty()) b.awaitPluginTasks(host, rev.stream().map(Loaded::plugin).toList(), asyncWaitMillis);
+    }
+
+    /**
+     * jar 하나를 지금 불러온다(Bukkit {@code PluginManager#loadPlugin} — PlugMan 같은 플러그인 관리자가 jar 를 바꿔 끼울 때 쓴다). 켜지 않고 onLoad 도
+     * 부르지 않는다. 같은 이름이 꺼진 채 남아 있으면 그것을 내리고 바꾼다. 켜져 있으면 IllegalStateException, 플러그인 jar 가 아니면 IllegalArgumentException,
+     * 필수 의존이 없으면 IllegalStateException.
+     */
+    @Override
+    public FurnacePlugin loadFile(Path jar) {
+        PluginBootstrapper b = boot;
+        if (b == null) throw new IllegalStateException("plugins have not been loaded yet");
+        synchronized (reloadLock) {
+            PluginBootstrapper.Candidate c = b.findOnDiskFile(jar);
+            if (c == null) throw new IllegalArgumentException("not a plugin jar: " + jar);
+            PluginDescription d = c.description();
+            Loaded same = findLoaded(d.name());
+            if (same != null) {
+                if (same.plugin().isEnabled()) throw new IllegalStateException("plugin " + d.name() + " is already loaded and enabled");
+                unloadGroup(b, List.of(same));
+                retireLater(same);
+            }
+            List<String> missing = new ArrayList<>();
+            for (String dep : d.depend()) if (findLoaded(dep) == null) missing.add(dep);
+            if (!missing.isEmpty()) throw new IllegalStateException("Unknown/missing dependency plugins: " + missing);
+            PluginBootstrapper.Prepared prep = b.reprepare(c);
+            if (prep == null) throw new IllegalStateException("could not prepare " + jar.getFileName());
+            Loaded l = load(prep, false);
+            if (l == null) throw new IllegalStateException("could not load " + jar.getFileName());
+            return l.plugin();
+        }
+    }
+
+    /**
+     * 관리자가 아닌 누군가가 플러그인의 클래스로더를 닫았다 — PlugMan 등이 플러그인을 내리는 방법(Bukkit 에서는 목록에서 빼고 로더를 닫는다).
+     * 닫힌 로더로는 더 돌 수 없으니 이 플러그인을 내린다(꺼져 있지 않으면 끈다). 관리자 자신의 닫기는 이미 목록에서 뺀 뒤라 아무 일도 없다.
+     */
+    private void loaderClosed(PluginClassLoader cl) {
+        PluginBootstrapper b = boot;
+        if (b == null) return;
+        synchronized (reloadLock) {
+            Loaded l = null;
+            for (Loaded x : plugins) if (x.loader() == cl) l = x;
+            if (l == null) return;
+            unloadGroup(b, List.of(l));
+            HotReload.deleteQuietly(cl.shadow());
+            log.info(Lang.t("plugin.unloaded-loader-closed", l.description().fullName()));
         }
     }
 
@@ -643,6 +737,7 @@ public final class PluginManagerImpl implements PluginManager {
     }
 
     static void closeQuietly(URLClassLoader l) {
+        if (l instanceof PluginClassLoader p) p.closedByOther = null;   // 관리자 자신의 닫기 — 이미 목록에서 뺐다
         try {
             l.close();
         } catch (IOException ignored) {
@@ -706,6 +801,8 @@ public final class PluginManagerImpl implements PluginManager {
         private final Set<String> borrowed = ConcurrentHashMap.newKeySet();
         /** 이 jar 의 플러그인(메인 클래스를 만든 뒤 정해진다) — 프로파일러가 작업 클래스로 주인을 찾을 때 쓴다. */
         volatile FurnacePlugin plugin;
+        /** 관리자 밖에서 닫혔을 때 알릴 곳(관리자가 불러온 뒤 정한다). 한 번만 부른다. */
+        volatile java.util.function.Consumer<PluginClassLoader> closedByOther;
 
         PluginClassLoader(Path jar, PluginBootstrapper group) throws MalformedURLException { this(jar, group, false); }
 
@@ -910,8 +1007,11 @@ public final class PluginManagerImpl implements PluginManager {
 
         @Override
         public void close() throws IOException {
+            java.util.function.Consumer<PluginClassLoader> h = closedByOther;
+            closedByOther = null;
             try {
                 super.close();
+                if (h != null) h.accept(this);
             } finally {
                 synchronized (this) {
                     closed = true;

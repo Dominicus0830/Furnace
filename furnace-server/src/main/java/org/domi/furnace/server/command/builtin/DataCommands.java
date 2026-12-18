@@ -318,6 +318,44 @@ public final class DataCommands {
         }
     }
 
+    /**
+     * {@link #textSources} 의 동기판(ComponentUtils.resolveNow 안, 빌림 구간): 엔티티·칸의 주인 region 을 빌려 그 자리에서 읽는다.
+     * 빌리지 못한 엔티티·칸은 건너뛴다(선택자 Now 해석과 같다).
+     */
+    public static List<NbtCompound> textSourcesNow(CommandSource source, org.domi.furnace.api.text.Content.NbtSource src) {
+        if (src instanceof org.domi.furnace.api.text.Content.NbtSource.Storage) return textSources(source, src).join();
+        if (src instanceof org.domi.furnace.api.text.Content.NbtSource.Block b) {
+            Pos pos;
+            try {
+                double[] p = BlockPosArgument.blockPos().parse(new org.domi.furnace.server.command.brigadier.StringReader(b.pos())).getPosition(source);
+                pos = new Pos((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]));
+            } catch (CommandSyntaxException e) {
+                return List.of();
+            }
+            World world = source.level();
+            ChunkPos cp = ChunkPos.ofBlock(pos.x(), pos.z());
+            if (!org.domi.furnace.server.world.RegionBorrow.claimChunk(world, cp.x(), cp.z())) return List.of();
+            var owner = world.regionizer().ownerOf(cp.x(), cp.z());
+            var level = owner == null ? null : owner.level();
+            if (level == null || !level.hasChunkAt(pos) || !level.isInWorldBounds(pos) || !(level.getBlockEntity(pos) instanceof BlockEntity be)) return List.of();
+            return List.of(new BlockAccessor(level, be, pos).getData());
+        }
+        String selectorText = ((org.domi.furnace.api.text.Content.NbtSource.Entity) src).selector();
+        List<Rider> riders;
+        try {
+            riders = new org.domi.furnace.server.command.arguments.EntitySelectorParser(
+                    new org.domi.furnace.server.command.brigadier.StringReader(selectorText), true).parse().findRidersNow(source);
+        } catch (CommandSyntaxException e) {
+            return List.of();
+        }
+        List<NbtCompound> out = new ArrayList<>(riders.size());
+        for (Rider r : riders) {
+            if (r instanceof Entity e && !org.domi.furnace.server.world.RegionBorrow.claimEntity(e)) continue;
+            out.add(new EntityAccessor(r).getData());
+        }
+        return out;
+    }
+
     /** 바닐라 BlockDataAccessor. 쓰면 loadWithComponents → setChanged → sendBlockUpdated. */
     record BlockAccessor(org.domi.furnace.server.world.RegionLevel level, BlockEntity entity, Pos pos) implements DataAccessor {
         public NbtCompound getData() { return (NbtCompound) NbtTags.thaw(NbtTags.copy(entity.saveWithFullMetadata())); }

@@ -56,6 +56,42 @@ public final class ShimPaperHelperProbe {
                     new org.bukkit.inventory.RecipeChoice.MaterialChoice(org.bukkit.Material.SUGAR)));
             check(out, "potion mix input", true, mix.input().test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE)));
             check(out, "potion mix ingredient rejects", false, mix.ingredient().test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)));
+            var trade = new org.bukkit.craftbukkit.inventory.CraftMerchantRecipe(new org.bukkit.inventory.ItemStack(org.bukkit.Material.EMERALD, 2), 1, 9, true, 5, 0.25f, 3, 4, true);
+            trade.addIngredient(new org.bukkit.inventory.ItemStack(org.bukkit.Material.WHEAT, 20));
+            trade.addIngredient(new org.bukkit.inventory.ItemStack(org.bukkit.Material.PAPER, 3));
+            check(out, "trade fields", java.util.List.of(1, 9, true, 5, 0.25f, 3, 4, true),
+                    java.util.List.of(trade.getUses(), trade.getMaxUses(), trade.hasExperienceReward(), trade.getVillagerExperience(), trade.getPriceMultiplier(),
+                            trade.getDemand(), trade.getSpecialPrice(), trade.shouldIgnoreDiscounts()));
+            var offer = trade.toMinecraft();
+            check(out, "offer cost A", 20, offer.baseCostA.count());
+            check(out, "offer cost B", 3, offer.costB.orElseThrow().count());
+            check(out, "offer result", 2, offer.result.getCount());
+            trade.setUses(7);
+            check(out, "uses written through to the offer", 7, offer.uses);
+            var back = new org.bukkit.craftbukkit.inventory.CraftMerchantRecipe(offer);
+            check(out, "offer to bukkit ingredients", 2, back.getIngredients().size());
+            check(out, "offer to bukkit result", org.bukkit.Material.EMERALD, back.getResult().getType());
+            // StackedContentsExtraMap(손 복사): 정확한 재료 번호 등록·계산
+            var exactChoice = new org.bukkit.inventory.RecipeChoice.ExactChoice(new org.bukkit.inventory.ItemStack(org.bukkit.Material.STONE));
+            var exactIngredient = org.bukkit.craftbukkit.inventory.CraftRecipe.toIngredient(exactChoice, true);
+            var ingredients = net.minecraft.core.NonNullList.<net.minecraft.world.item.crafting.Ingredient>create();
+            ingredients.add(exactIngredient);
+            var recipe = (net.minecraft.world.item.crafting.Recipe<?>) java.lang.reflect.Proxy.newProxyInstance(net.minecraft.world.item.crafting.Recipe.class.getClassLoader(),
+                    new Class<?>[] {net.minecraft.world.item.crafting.Recipe.class}, (proxy, method, args) -> switch (method.getName()) {
+                        case "getIngredients" -> ingredients;
+                        case "hasExactIngredients" -> true;
+                        default -> throw new UnsupportedOperationException(method.getName());
+                    });
+            var stacked = new net.minecraft.world.entity.player.StackedContents();
+            var extra = new io.papermc.paper.inventory.recipe.StackedContentsExtraMap(stacked, recipe);
+            check(out, "extra ids for the exact ingredient", 1, extra.extraStackingIds.size());
+            var stone = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE);
+            check(out, "exact stack accounted", true, extra.accountStack(stone, 3));
+            check(out, "other stack not accounted", false, extra.accountStack(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT), 1));
+            int id = extra.exactChoiceIds.getInt(stone);
+            check(out, "registered id resolves back", true, net.minecraft.world.item.ItemStack.isSameItemSameComponents(stone, extra.getById(id)));
+            extra.resetExtras();
+            check(out, "extras removed after reset", 0, stacked.contents.get(id));
         } catch (Throwable t) {
             var w = new java.io.StringWriter();
             t.printStackTrace(new java.io.PrintWriter(w));

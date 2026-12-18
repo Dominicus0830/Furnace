@@ -21,4 +21,10 @@ interface LevelWriter {
 
     /** 바닐라 LevelWriter#destroyBlock(4인자, T-211 3단계). */
     boolean destroyBlock(BlockPos pos, boolean drop, net.minecraft.world.entity.Entity breakingEntity, int maxUpdateDepth);
+
+    /** Paper LevelWriter#addFreshEntity(entity): 기본은 못 넣음(false) — 서버 레벨이 덮어쓴다. Level 형식으로 부르는 플러그인 바이트코드가 이 자리로 온다. */
+    default boolean addFreshEntity(net.minecraft.world.entity.Entity entity) { return false; }
+
+    /** Paper LevelWriter#addFreshEntity(entity, reason): 기본 false, 서버 레벨이 덮어쓴다. */
+    default boolean addFreshEntity(net.minecraft.world.entity.Entity entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) { return false; }
 }

@@ -30,6 +30,12 @@ class ChunkMap {
     /** Furnace: 레벨을 만들 때의 생성기(바꿔 끼우기 전) — 바꿔 끼운 생성기가 부르는 "원래 생성기". */
     private final net.minecraft.world.level.chunk.ChunkGenerator furnaceNativeGenerator;
 
+    /**
+     * 바닐라(Paper 공개) 엔티티 추적 표: 엔티티 번호 → 그 엔티티의 추적 보기({@link TrackedEntity}). 서버 추적기를 비추는 읽기 전용 지도다
+     * ({@link org.domi.furnace.compat.nms.NmsTrackedEntities} — 이 레벨에서 추적되는 엔티티만, 넣기·빼기는 서버가 엔티티를 넣고 뺄 때만 바뀐다).
+     */
+    public final it.unimi.dsi.fastutil.ints.Int2ObjectMap<TrackedEntity> entityMap = new org.domi.furnace.compat.nms.NmsTrackedEntities(this);
+
     ChunkMap(ServerLevel level, ThreadedLevelLightEngine lightEngine) {
         super(org.domi.furnace.compat.nms.ShimCtor.TAG);
         this.level = level;
@@ -122,5 +128,63 @@ class ChunkMap {
             if (p != null) p.connection.send(packet);
         }
         if (andSelf && entity instanceof ServerPlayer self) self.connection.send(packet);
+    }
+
+    /** 호환 모듈 전용: 그 엔티티의 추적 보기(지도가 만든다). */
+    public TrackedEntity furnaceTracked(net.minecraft.world.entity.Entity entity) { return new TrackedEntity(entity); }
+
+    /**
+     * 바닐라 ChunkMap$TrackedEntity(Paper 공개)의 서버 보기: 엔티티 하나와 그것을 보는 접속(seenBy — 서버 추적기의 지금 보는 사람, 자기 자신 제외).
+     * 같음은 바닐라처럼 엔티티 번호로 본다. 방송은 {@link ChunkMap#broadcast} 와 같은 길이다.
+     */
+    public class TrackedEntity {
+        final net.minecraft.world.entity.Entity entity;
+
+        /** 바닐라 seenBy: 이 엔티티를 보는 플레이어의 접속(읽기 전용 보기 — 읽을 때마다 서버 추적 목록). 아무 스레드. */
+        public final java.util.Set<net.minecraft.server.network.ServerPlayerConnection> seenBy;
+
+        TrackedEntity(net.minecraft.world.entity.Entity entity) {
+            this.entity = entity;
+            this.seenBy = new SeenBy(entity);
+        }
+
+        /** 바닐라 broadcast: 보는 사람 모두에게. */
+        public void broadcast(net.minecraft.network.protocol.Packet<?> packet) { send(entity, packet, false); }
+
+        /** 바닐라 broadcastAndSend: 보는 사람과, 엔티티가 플레이어면 자기 자신에게도. */
+        public void broadcastAndSend(net.minecraft.network.protocol.Packet<?> packet) { send(entity, packet, true); }
+
+        @Override
+        public boolean equals(Object o) { return o instanceof TrackedEntity t && t.entity.getId() == entity.getId(); }
+
+        @Override
+        public int hashCode() { return entity.getId(); }
+    }
+
+    /** {@link TrackedEntity#seenBy} 의 보기: 서버 추적 목록(UUID)을 지금 접속으로. */
+    private static final class SeenBy extends java.util.AbstractSet<net.minecraft.server.network.ServerPlayerConnection> {
+        private final net.minecraft.world.entity.Entity entity;
+
+        SeenBy(net.minecraft.world.entity.Entity entity) { this.entity = entity; }
+
+        private List<net.minecraft.server.network.ServerPlayerConnection> now() {
+            List<net.minecraft.server.network.ServerPlayerConnection> out = new ArrayList<>();
+            var handle = entity.furnaceHandleOrNull();
+            if (handle == null) return out;
+            var players = MinecraftServer.getServer().getPlayerList();
+            for (java.util.UUID id : org.domi.furnace.api.internal.Internals.get().trackingPlayers(handle)) {
+                ServerPlayer p = players.getPlayer(id);
+                if (p != null && p.connection != null) out.add(p.connection);
+            }
+            return out;
+        }
+
+        @Override public java.util.Iterator<net.minecraft.server.network.ServerPlayerConnection> iterator() {
+            return java.util.Collections.unmodifiableList(now()).iterator();
+        }
+
+        @Override public int size() { return now().size(); }
+
+        @Override public boolean contains(Object o) { return now().contains(o); }
     }
 }
