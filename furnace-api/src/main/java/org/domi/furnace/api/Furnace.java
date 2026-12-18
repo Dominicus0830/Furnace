@@ -384,4 +384,12 @@ public interface Furnace {
 
     /** 플러그인 번역 서비스(번역 파일 등록, 받는 사람 언어로 렌더링). */
     default org.domi.furnace.api.text.translation.TranslationService translations() { throw new UnsupportedOperationException("translations"); }
+
+    /**
+     * 서버 전체를 다시 읽는다(/reload confirm, Bukkit Server.reload): 설정 → 데이터 팩 → 플러그인 전체 → ServerLoadEvent(다시 읽기).
+     * 전역 스레드의 다음 차례에 돌고, 끝나면 완료된다.
+     */
+    default java.util.concurrent.CompletableFuture<Void> reload() {
+        return java.util.concurrent.CompletableFuture.failedFuture(new UnsupportedOperationException("reload"));
+    }
 }

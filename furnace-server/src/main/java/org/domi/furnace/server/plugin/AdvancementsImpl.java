@@ -21,16 +21,66 @@ final class AdvancementsImpl implements Advancements {
 
     private final Supplier<AdvancementManager> manager;
     private final Supplier<NetworkComponents> items;
+    /** 과제 더하기(load)·파일 지우기에 쓴다. 시험의 매니저만 든 구현은 null. */
+    private final ServerCore core;
 
-    AdvancementsImpl(Supplier<AdvancementManager> manager, Supplier<NetworkComponents> items) {
+    AdvancementsImpl(Supplier<AdvancementManager> manager, Supplier<NetworkComponents> items) { this(manager, items, null); }
+
+    private AdvancementsImpl(Supplier<AdvancementManager> manager, Supplier<NetworkComponents> items, ServerCore core) {
         this.manager = manager;
         this.items = items;
+        this.core = core;
     }
 
     /** 서버 핵심의 현재 데이터 팩(리로드하면 바뀐다)을 따라간다. */
     static AdvancementsImpl of(ServerCore core) {
         return new AdvancementsImpl(() -> core.dataPacks() == null ? null : core.dataPacks().advancements(),
-                () -> core.dataPacks().network());
+                () -> core.dataPacks().network(), core);
+    }
+
+    /** Paper getBukkitDataPackFolder + "data/<이름공간>/advancements/<경로>.json"(1.21 은 advancement 폴더를 읽지만 Paper 는 옛 이름에 쓴다). */
+    private java.nio.file.Path bukkitFile(ResourceId id) {
+        var dir = core == null || core.dataPacks() == null ? null : core.dataPacks().repository().worldPacksDir();
+        if (dir == null) return null;
+        return dir.resolve("bukkit").resolve("data").resolve(id.namespace()).resolve("advancements").resolve(id.path() + ".json");
+    }
+
+    @Override
+    public boolean load(String key, String json) {
+        var dp = core == null ? null : core.dataPacks();
+        if (dp == null || dp.advancements() == null) return false;
+        ResourceId id = ResourceId.parse(key);
+        com.google.gson.JsonElement element = new com.google.gson.Gson().fromJson(json, com.google.gson.JsonElement.class);
+        Advancement a;
+        try {
+            a = dp.advancements().parse(id, element);
+        } catch (com.google.gson.JsonParseException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new com.google.gson.JsonParseException(e.getMessage());
+        }
+        var added = dp.advancements().withAdded(a, dp.network());
+        dp.replaceAdvancements(added);
+        var file = bukkitFile(id);
+        if (file != null) {
+            try {
+                java.nio.file.Files.createDirectories(file.getParent());
+                java.nio.file.Files.writeString(file, json, java.nio.charset.StandardCharsets.UTF_8);
+            } catch (java.io.IOException e) {
+                org.slf4j.LoggerFactory.getLogger("Minecraft").error("Error saving advancement " + key, e);
+            }
+        }
+        for (var p : core.players()) {
+            PlayerAdvancements adv = p.advancements();
+            if (adv != null) adv.reload(added);   // 보내기는 다음 틱 flushDirty
+        }
+        return true;
+    }
+
+    @Override
+    public boolean deleteFile(String key) {
+        var file = bukkitFile(ResourceId.parse(key));
+        return file != null && file.toFile().delete();
     }
 
     private AdvancementManager manager() { return manager.get(); }

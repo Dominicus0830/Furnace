@@ -1,4 +1,4 @@
-// 개발 모드 핫 리로드 보조: jar 사본, 옛 클래스로더 늦게 닫기·누수 경고, plugins/*.jar 변경 감시.
+// 플러그인 다시 읽기 보조: jar 사본(개발 모드), 옛 클래스로더 늦게 닫기·누수 경고, plugins/*.jar 변경 감시.
 // 사본: 개발 모드에서는 plugins/.dev-cache/ 에 복사한 jar 를 읽는다. 그래야 원본 jar 를 덮어써도(윈도우의 파일 잠금 포함)
 // 아직 돌고 있는 옛 클래스로더가 깨진 jar 를 읽지 않는다. 개발 모드가 아니면 쓰이지 않는다.
 package org.domi.furnace.server.plugin;
@@ -73,7 +73,7 @@ final class HotReload {
             try {
                 Thread.sleep(checkDelayMillis);
                 if (ref.get() == null) return;
-                System.gc();   // 개발 모드에서만 오는 길 — 회수 기회를 한 번 준다
+                System.gc();   // 다시 읽기 때만 오는 길 — 회수 기회를 한 번 준다(PlugMan 도 내린 뒤 한 번 부른다)
                 Thread.sleep(1000);
                 if (ref.get() != null) {
                     log.warn(Lang.t("hotreload.classloader-leak", plugin));

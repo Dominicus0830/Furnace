@@ -624,6 +624,8 @@ public final class Villager extends AgeableMob implements Merchant, InventoryCar
     /** 바닐라 getOffers: 아직 없으면 직업·레벨의 거래표로 만든다. */
     @Override
     public MerchantOffers offers() {
+        var pull = offersPull;
+        if (pull != null) pull.run();
         if (offers == null) {
             offers = new MerchantOffers();
             updateTrades();
@@ -632,6 +634,15 @@ public final class Villager extends AgeableMob implements Merchant, InventoryCar
     }
 
     public void setOffers(MerchantOffers o) { offers = o; }
+
+    /** 껍데기(NMS 보기)가 거래 목록을 고쳤을 수 있다 — 목록을 읽기 전에 서버로 되쓰게 하는 갈고리(호환 계층이 건다). */
+    private volatile Runnable offersPull;
+
+    @Override
+    public void setOffersPull(Runnable pull) { offersPull = pull; }
+
+    /** 서버 거래 목록의 지금 값(갈고리를 거치지 않는다 — 갈고리 안에서 부른다). */
+    public MerchantOffers offersRaw() { return offers; }
 
     /**
      * Paper Villager.updateTrades(int): 현재 직업·레벨의 후보에서 amount 개를 더한다. 거래표가 없으면(무직·바보) false.

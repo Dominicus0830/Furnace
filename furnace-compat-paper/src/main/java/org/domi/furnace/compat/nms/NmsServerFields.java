@@ -175,6 +175,38 @@ public final class NmsServerFields {
         }
     }
 
-    /** {@code ServerPlayer.chatSession}: Furnace 는 서명된 채팅 세션을 받지 않아 바닐라의 "세션 없음"(null)이다. */
-    public static net.minecraft.network.chat.RemoteChatSession playerChatSession(ServerPlayer self) { return null; }
+    /** {@code MinecraftServer.profiler}: {@code getProfiler()} 와 같은 값(/perf 기록 중이면 플러그인 구간을 보고서에 넣는 프로파일러, 아니면 비활성). */
+    public static net.minecraft.util.profiling.ProfilerFiller profiler(MinecraftServer self) { return self.getProfiler(); }
+
+    /**
+     * {@code ServerPlayer.chatSession}: 클라이언트가 보내 서버가 검증한 서명 채팅 세션(바닐라와 같은 값), 없으면 null(채팅 서명을 끈 클라이언트·월드 밖 플레이어).
+     * 세션이 같으면 같은 객체를 준다(키 서명 배열 때문에 레코드 equals 가 배열 동일성을 본다).
+     */
+    public static net.minecraft.network.chat.RemoteChatSession playerChatSession(ServerPlayer self) {
+        if (self.furnaceDetached()) return null;
+        var s = org.domi.furnace.api.internal.Internals.get().chatSession(self.getBukkitEntity().furnaceHandle());
+        if (s == null) {
+            CHAT_SESSIONS.remove(self);
+            return null;
+        }
+        synchronized (CHAT_SESSIONS) {
+            var cached = CHAT_SESSIONS.get(self);
+            if (cached != null && cached.sessionId().equals(s.sessionId()) && cached.profilePublicKey().data().expiresAt().equals(s.expiresAt())
+                    && cached.profilePublicKey().data().key().equals(s.key())) {
+                return cached;
+            }
+            var made = new net.minecraft.network.chat.RemoteChatSession(s.sessionId(), new net.minecraft.world.entity.player.ProfilePublicKey(
+                    new net.minecraft.world.entity.player.ProfilePublicKey.Data(s.expiresAt(), s.key(), s.keySignature())));
+            CHAT_SESSIONS.put(self, made);
+            return made;
+        }
+    }
+
+    private static final java.util.Map<ServerPlayer, net.minecraft.network.chat.RemoteChatSession> CHAT_SESSIONS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code ServerGamePacketListenerImpl.chatSession}: 그 접속의 플레이어 세션({@link #playerChatSession} 과 같은 객체). */
+    public static net.minecraft.network.chat.RemoteChatSession listenerChatSession(net.minecraft.server.network.ServerGamePacketListenerImpl self) {
+        return playerChatSession(self.player);
+    }
 }

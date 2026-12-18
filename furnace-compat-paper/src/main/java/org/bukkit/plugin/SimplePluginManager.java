@@ -125,12 +125,23 @@ public final class SimplePluginManager implements PluginManager {
         return plugin != null && CompatPluginManager.adapterOrNull(plugin) != null && plugin.isEnabled();
     }
 
-    /** Furnace 는 서버가 도는 중에 새 jar 를 불러오지 않는다(개발 모드의 /plugins reload 만) — Bukkit 이 불러오기 실패에 쓰는 예외로 알린다. */
+    /**
+     * jar 하나를 지금 불러온다(켜지 않고 onLoad 도 부르지 않는다 — Bukkit 과 같다, 부른 쪽이 onLoad·enablePlugin 을 부른다). PlugMan 같은 관리자가
+     * 플러그인을 내린 뒤(끄고 클래스로더를 닫음) 새 jar 를 올릴 때 쓴다. 같은 이름이 꺼진 채 남아 있으면 바꾸고, 켜져 있으면 InvalidPluginException.
+     */
     @Override
-    public Plugin loadPlugin(File file) throws InvalidPluginException {
+    public Plugin loadPlugin(File file) throws InvalidPluginException, UnknownDependencyException {
         if (file == null) throw new IllegalArgumentException("File cannot be null");
-        throw new InvalidPluginException("Furnace does not load new plugin jars while the server is running (" + file
-                + ") - put it in plugins/ and restart the server, or use /plugins reload <name> in development mode");
+        org.domi.furnace.api.plugin.FurnacePlugin fp;
+        try {
+            fp = furnace().plugins().loadFile(file.toPath());
+        } catch (IllegalArgumentException e) {
+            throw new InvalidPluginException(e.getMessage(), e);
+        } catch (IllegalStateException e) {
+            if (String.valueOf(e.getMessage()).startsWith("Unknown/missing dependency")) throw new UnknownDependencyException(e, e.getMessage());
+            throw new InvalidPluginException(e.getMessage(), e);
+        }
+        return getPlugin(fp.name());
     }
 
     /** Paper 처럼 오류는 던지지 않고 로그에 남긴다 — 불러온 것이 없으니 빈 배열. */

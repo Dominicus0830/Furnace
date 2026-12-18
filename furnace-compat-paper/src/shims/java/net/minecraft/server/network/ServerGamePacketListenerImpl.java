@@ -23,4 +23,18 @@ class ServerGamePacketListenerImpl {
     public void ackBlockChangesUpTo(int sequence) {
         org.domi.furnace.compat.nms.NmsChunks.bridge().ackBlockChanges(player.getBukkitEntity().furnaceHandle(), sequence);
     }
+
+    /** 바닐라 처리자(Paper 는 까닭 PLAYER 로 아래를 부른다): 클라이언트가 창을 닫았을 때처럼 닫는다. */
+    public void handleContainerClose(net.minecraft.network.protocol.game.ServerboundContainerClosePacket packet) {
+        handleContainerClose(packet, org.bukkit.event.inventory.InventoryCloseEvent.Reason.PLAYER);
+    }
+
+    /**
+     * Paper: 죽었거나 자는 플레이어면 무시하고, 아니면 닫기 이벤트(그 까닭) → {@code doCloseContainer}(클라이언트에는 알리지 않는다). 패킷의 창 번호는 보지 않는다(바닐라와 같다).
+     * 서버가 메뉴 잠금 안에서 한 번에 한다({@code ServerPlayer#closeContainer} 와 같은 스레드 규칙).
+     */
+    public void handleContainerClose(net.minecraft.network.protocol.game.ServerboundContainerClosePacket packet, org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        java.util.Objects.requireNonNull(packet, "packet");
+        player.furnaceCloseMenu(reason, false, true, true);
+    }
 }

@@ -564,21 +564,26 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean inventoryOpen(Player p, AbstractContainerMenu menu) {
-        if (!wInventoryOpen.on()) return true;
-        return !bus().call(new InventoryOpenEvent(host.player(p), snap(menu), pluginMenu(menu))).isCancelled();
+    public org.domi.furnace.api.text.Text inventoryOpen(Player p, AbstractContainerMenu menu, org.domi.furnace.api.text.Text title) {
+        if (!wInventoryOpen.on()) return title;
+        var e = bus().call(new InventoryOpenEvent(host.player(p), snap(menu), pluginMenu(menu)));
+        if (e.isCancelled()) return null;
+        return e.titleOverride() != null ? e.titleOverride() : title;
     }
 
     @Override
     public void inventoryClose(Player p, AbstractContainerMenu menu, InventoryCloseEvent.Reason reason) {
         // Paper 처럼 닫는 사람은 이벤트 동안 아직 그 메뉴의 보는 사람이다 — 메뉴 세션은 이벤트 뒤에 끝낸다
         try {
-            if (wInventoryClose.on()) {
-                bus().call(new InventoryCloseEvent(host.player(p), snap(menu), pluginMenu(menu), reason));
-            }
+            inventoryCloseEvent(p, menu, reason);
         } finally {
             if (menu.pluginOwner() instanceof MenuSession ms) ms.closed();
         }
+    }
+
+    @Override
+    public void inventoryCloseEvent(Player p, AbstractContainerMenu menu, InventoryCloseEvent.Reason reason) {
+        if (wInventoryClose.on()) bus().call(new InventoryCloseEvent(host.player(p), snap(menu), pluginMenu(menu), reason));
     }
 
     /** 플러그인 메뉴(Player#openMenu) 창이면 그 메뉴. */
@@ -934,12 +939,25 @@ public final class PluginGameEvents implements GameEvents {
     public boolean wantsFunctionCommands() { return wFunctionCommand.on(); }
 
     @Override
-    public StatusOverride serverListPing(java.net.InetAddress address, String motd, int online, int max, boolean hidePlayers) {
+    public StatusOverride serverListPing(StatusRequest req, String motd, int online, int max, boolean hidePlayers,
+                                         java.util.List<org.domi.furnace.server.players.GameProfile> sample) {
         if (!wServerListPing.on()) return null;
         var motdText = org.domi.furnace.server.net.Motd.parse(motd);
-        var ev = bus().call(new ServerListPingEvent(address, motdText, online, max, hidePlayers));
-        if (ev.motd() == motdText && ev.numPlayers() == online && ev.maxPlayers() == max && ev.hidePlayers() == hidePlayers) return null;
-        return new StatusOverride(ev.motd() == motdText ? null : ev.motd().toJson(), ev.numPlayers(), ev.maxPlayers(), ev.hidePlayers());
+        var apiSample = new java.util.ArrayList<ServerListPingEvent.Sample>(sample.size());
+        for (var g : sample) apiSample.add(new ServerListPingEvent.Sample(g.name(), g.id()));
+        var before = java.util.List.copyOf(apiSample);
+        var ev = bus().call(new ServerListPingEvent(req.address(), req.hostname(), req.hostPort(), req.clientProtocol(), motdText, online, max,
+                hidePlayers, org.domi.furnace.api.GameVersion.MINECRAFT, org.domi.furnace.api.GameVersion.PROTOCOL, apiSample));
+        boolean sampleSame = before.equals(ev.sample());
+        if (!ev.isCancelled() && ev.motd() == motdText && ev.numPlayers() == online && ev.maxPlayers() == max && ev.hidePlayers() == hidePlayers && sampleSame
+                && org.domi.furnace.api.GameVersion.MINECRAFT.equals(ev.versionName()) && ev.protocol() == org.domi.furnace.api.GameVersion.PROTOCOL) return null;
+        java.util.List<org.domi.furnace.server.players.GameProfile> newSample = null;
+        if (!sampleSame) {
+            newSample = new java.util.ArrayList<>(ev.sample().size());
+            for (var e : ev.sample()) newSample.add(new org.domi.furnace.server.players.GameProfile(e.id(), e.name()));
+        }
+        return new StatusOverride(ev.motd() == motdText ? null : ev.motd().toJson(), ev.numPlayers(), ev.maxPlayers(), ev.hidePlayers(),
+                ev.isCancelled(), ev.versionName(), ev.protocol(), newSample);
     }
 
     // ------------------------------------------------------------------ 3단계 둘째 묶음: 블록

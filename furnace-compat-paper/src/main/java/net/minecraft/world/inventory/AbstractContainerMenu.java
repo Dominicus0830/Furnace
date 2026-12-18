@@ -115,6 +115,16 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
     }
 
     /**
+     * CraftBukkit·Paper: 보는 사람 장부를 이 창에서 other 로 옮긴다 — Paper 는 두 창의 Bukkit 보기({@link #getBukkitView})를 만들고 그 위·아래 인벤토리의 NMS
+     * 컨테이너에 {@code onClose}·{@code onOpen} 을 부른다. Furnace 에서 서버 창의 보는 사람은 서버가 실제로 창을 열고 닫을 때 정하므로(보기의
+     * {@code getViewers} 는 서버 장부를 읽는다) 두 보기를 만든 뒤 따로 옮길 것이 없다. 플러그인이 만든 창은 Bukkit 보기가 없어 {@code UnsupportedNmsCall}.
+     */
+    public void transferTo(AbstractContainerMenu other, org.bukkit.craftbukkit.entity.CraftHumanEntity player) {
+        this.getBukkitView();
+        other.getBukkitView();
+    }
+
+    /**
      * 바닐라에서는 추상이다. 서버가 연 창을 바닐라 창 클래스(ChestMenu 등)의 객체로 만들 때 그 생성 하위 클래스가 이 메서드를 그대로 물려받을 수 있게
      * (생성기는 손 shim 상위의 추상 메서드를 모른다) 몸통을 둔다 — 서버가 연 창이면 서버 창의 판정(이식 줄, 표지 hand)을 부르고, 플러그인이 만든 창은
      * 바닐라처럼 하위 클래스가 재정의해야 한다(안 했으면 던짐).

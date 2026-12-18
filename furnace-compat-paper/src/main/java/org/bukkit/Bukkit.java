@@ -271,11 +271,15 @@ public final class Bukkit {
     @Deprecated(forRemoval = true, since = "1.20")
     public static org.bukkit.packs.DataPackManager getDataPackManager() { return s().getDataPackManager(); }
 
+    public static org.bukkit.structure.StructureManager getStructureManager() { return s().getStructureManager(); }
+
     public static org.bukkit.packs.ResourcePack getServerResourcePack() { return s().getServerResourcePack(); }
 
     public static org.bukkit.command.CommandSender createCommandSender(java.util.function.Consumer<? super net.kyori.adventure.text.Component> feedback) { return s().createCommandSender(feedback); }
 
     public static void reloadData() { s().reloadData(); }
+
+    public static void reload() { s().reload(); }
 
     public static void updateResources() { s().updateResources(); }
 
