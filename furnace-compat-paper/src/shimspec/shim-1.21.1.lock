@@ -109,6 +109,29 @@ C	net/minecraft/commands/arguments/EntityAnchorArgument	33	java/lang/Object	com/
 C	net/minecraft/commands/arguments/blocks/BlockPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/blocks/BlockStateParser	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/item/ItemPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;>;	-	paper-server-1.21.1
+C	net/minecraft/commands/execution/ExecutionContext	33	java/lang/Object	java/lang/AutoCloseable	<T:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
+Q	net/minecraft/commands/execution/ExecutionContext
+M	net/minecraft/commands/execution/ExecutionContext	close	()V	1	-
+C	net/minecraft/commands/execution/Frame	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/commands/execution/Frame
+R	net/minecraft/commands/execution/Frame	depth	I	-
+R	net/minecraft/commands/execution/Frame	returnValueConsumer	Lnet/minecraft/commands/CommandResultCallback;	-
+R	net/minecraft/commands/execution/Frame	frameControl	Lnet/minecraft/commands/execution/Frame$FrameControl;	-
+C	net/minecraft/commands/execution/Frame$FrameControl	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
+Q	net/minecraft/commands/execution/Frame$FrameControl
+A	net/minecraft/commands/execution/Frame$FrameControl	Ljava/lang/FunctionalInterface;
+C	net/minecraft/commands/execution/UnboundEntryAction	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/commands/execution/UnboundEntryAction
+A	net/minecraft/commands/execution/UnboundEntryAction	Ljava/lang/FunctionalInterface;
+M	net/minecraft/commands/execution/UnboundEntryAction	execute	(Ljava/lang/Object;Lnet/minecraft/commands/execution/ExecutionContext;Lnet/minecraft/commands/execution/Frame;)V	1025	(TT;Lnet/minecraft/commands/execution/ExecutionContext<TT;>;Lnet/minecraft/commands/execution/Frame;)V
+C	net/minecraft/commands/functions/CommandFunction	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/commands/functions/CommandFunction
+M	net/minecraft/commands/functions/CommandFunction	id	()Lnet/minecraft/resources/ResourceLocation;	1025	-
+M	net/minecraft/commands/functions/CommandFunction	instantiate	(Lnet/minecraft/nbt/CompoundTag;Lcom/mojang/brigadier/CommandDispatcher;)Lnet/minecraft/commands/functions/InstantiatedFunction;	1025	(Lnet/minecraft/nbt/CompoundTag;Lcom/mojang/brigadier/CommandDispatcher<TT;>;)Lnet/minecraft/commands/functions/InstantiatedFunction<TT;>;
+C	net/minecraft/commands/functions/InstantiatedFunction	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/commands/functions/InstantiatedFunction
+M	net/minecraft/commands/functions/InstantiatedFunction	entries	()Ljava/util/List;	1025	()Ljava/util/List<Lnet/minecraft/commands/execution/UnboundEntryAction<TT;>;>;
+M	net/minecraft/commands/functions/InstantiatedFunction	id	()Lnet/minecraft/resources/ResourceLocation;	1025	-
 C	net/minecraft/core/AxisCycle	17441	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/core/AxisCycle;>;	-	paper-server-1.21.1
 Q	net/minecraft/core/AxisCycle
 E	net/minecraft/core/AxisCycle	3
@@ -299,6 +322,7 @@ M	net/minecraft/network/syncher/SyncedDataHolder	onSyncedDataUpdated	(Lnet/minec
 C	net/minecraft/network/syncher/SynchedEntityData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/MinecraftServer	1057	net/minecraft/util/thread/ReentrantBlockableEventLoop	net/minecraft/server/ServerInfo,net/minecraft/world/level/chunk/storage/ChunkIOErrorReporter,net/minecraft/commands/CommandSource,java/lang/AutoCloseable	Lnet/minecraft/util/thread/ReentrantBlockableEventLoop<Lnet/minecraft/server/TickTask;>;Lnet/minecraft/server/ServerInfo;Lnet/minecraft/world/level/chunk/storage/ChunkIOErrorReporter;Lnet/minecraft/commands/CommandSource;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 F	net/minecraft/server/MinecraftServer	console	Lorg/bukkit/command/ConsoleCommandSender;	1	-
+F	net/minecraft/server/MinecraftServer	functionManager	Lnet/minecraft/server/ServerFunctionManager;	18	-
 F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
 F	net/minecraft/server/MinecraftServer	isSaving	Z	66	-
 F	net/minecraft/server/MinecraftServer	localIp	Ljava/lang/String;	2	-
@@ -318,6 +342,17 @@ M	net/minecraft/server/ReloadableServerRegistries$Holder	get	()Lnet/minecraft/co
 M	net/minecraft/server/ReloadableServerRegistries$Holder	getKeys	(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Collection;	1	(Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<*>;>;)Ljava/util/Collection<Lnet/minecraft/resources/ResourceLocation;>;
 M	net/minecraft/server/ReloadableServerRegistries$Holder	getLootTable	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/level/storage/loot/LootTable;	1	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;)Lnet/minecraft/world/level/storage/loot/LootTable;
 M	net/minecraft/server/ReloadableServerRegistries$Holder	lookup	()Lnet/minecraft/core/HolderGetter$Provider;	1	-
+C	net/minecraft/server/ServerFunctionLibrary	33	java/lang/Object	net/minecraft/server/packs/resources/PreparableReloadListener	-	-	paper-server-1.21.1
+Q	net/minecraft/server/ServerFunctionLibrary
+M	net/minecraft/server/ServerFunctionLibrary	<init>	(ILcom/mojang/brigadier/CommandDispatcher;)V	1	(ILcom/mojang/brigadier/CommandDispatcher<Lnet/minecraft/commands/CommandSourceStack;>;)V
+M	net/minecraft/server/ServerFunctionLibrary	getAvailableTags	()Ljava/lang/Iterable;	1	()Ljava/lang/Iterable<Lnet/minecraft/resources/ResourceLocation;>;
+M	net/minecraft/server/ServerFunctionLibrary	getFunction	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	1	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional<Lnet/minecraft/commands/functions/CommandFunction<Lnet/minecraft/commands/CommandSourceStack;>;>;
+M	net/minecraft/server/ServerFunctionLibrary	getFunctions	()Ljava/util/Map;	1	()Ljava/util/Map<Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/commands/functions/CommandFunction<Lnet/minecraft/commands/CommandSourceStack;>;>;
+M	net/minecraft/server/ServerFunctionLibrary	getTag	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Collection;	1	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Collection<Lnet/minecraft/commands/functions/CommandFunction<Lnet/minecraft/commands/CommandSourceStack;>;>;
+C	net/minecraft/server/ServerFunctionManager	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/ServerFunctionManager
+M	net/minecraft/server/ServerFunctionManager	<init>	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/ServerFunctionLibrary;)V	1	-
+M	net/minecraft/server/ServerFunctionManager	execute	(Lnet/minecraft/commands/functions/CommandFunction;Lnet/minecraft/commands/CommandSourceStack;)V	1	(Lnet/minecraft/commands/functions/CommandFunction<Lnet/minecraft/commands/CommandSourceStack;>;Lnet/minecraft/commands/CommandSourceStack;)V
 C	net/minecraft/server/ServerInfo	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/ServerInterface	1537	java/lang/Object	net/minecraft/server/ServerInfo	-	-	paper-server-1.21.1
 C	net/minecraft/server/ServerLinks	65585	java/lang/Record	-	-	-	paper-server-1.21.1

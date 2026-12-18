@@ -300,6 +300,25 @@ public interface Internals {
     /** 서버 주 점수판(호환 계층의 NMS 점수판 다리). */
     default ScoreboardInternals scoreboards() { throw new UnsupportedOperationException("scoreboards"); }
 
+    /** 서버 함수 라이브러리의 함수 이름("네임스페이스:경로", 바닐라 ServerFunctionLibrary.getFunctions 의 키). */
+    default java.util.List<String> functionNames() { throw new UnsupportedOperationException("functionNames"); }
+
+    /** 함수 태그 이름(바닐라 getAvailableTags). */
+    default java.util.List<String> functionTagNames() { throw new UnsupportedOperationException("functionTagNames"); }
+
+    /** 그 함수 태그에 든 함수 이름(태그 순서, 없으면 빈 목록 — 바닐라 getTag). */
+    default java.util.List<String> functionTag(String tag) { throw new UnsupportedOperationException("functionTag"); }
+
+    /**
+     * 함수를 그 자리에서 실행한다(바닐라 ServerFunctionManager.execute — 인자로 인스턴스화해 새 최상위 실행, 실행 중인 명령 안이면 그 실행에 합친다).
+     * permission 이 0 이상이면 그 권한으로, silent 면 출력을 숨긴다. 전역 스레드면 바로, 다른 스레드면 전역으로 넘겨 시작할 때까지 기다린다
+     * (region 스레드는 서로 기다리지 않게 넘기기만 한다). 없는 함수면 false. 매크로 인자가 모자라면 바닐라처럼 조용히 실행하지 않는다(true).
+     */
+    default boolean runFunction(String id, org.domi.furnace.api.nbt.NbtCompound args, org.domi.furnace.api.command.CommandSourceView where,
+                                int permission, boolean silent) {
+        throw new UnsupportedOperationException("runFunction");
+    }
+
     /** 플레이어 통계 다리(호환 계층 전용). */
     default StatsInternals stats() { throw new UnsupportedOperationException("stats"); }
 

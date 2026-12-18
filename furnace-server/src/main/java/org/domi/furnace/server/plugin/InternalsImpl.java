@@ -390,6 +390,55 @@ public final class InternalsImpl implements Internals {
     @Override
     public org.domi.furnace.api.internal.StatsInternals stats() { return stats; }
 
+    // ---- 함수(호환 계층 ServerFunctionManager·ServerFunctionLibrary)
+
+    @Override
+    public java.util.List<String> functionNames() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (var id : host.core().functions().library().functions().keySet()) out.add(id.toString());
+        return out;
+    }
+
+    @Override
+    public java.util.List<String> functionTagNames() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (var id : host.core().functions().library().tagIds()) out.add(id.toString());
+        return out;
+    }
+
+    @Override
+    public java.util.List<String> functionTag(String tag) {
+        var id = org.domi.furnace.server.data.ResourceId.tryParse(java.util.Objects.requireNonNull(tag, "tag"));
+        if (id == null) return java.util.List.of();
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (var f : host.core().functions().library().tag(id)) out.add(f.id().toString());
+        return out;
+    }
+
+    @Override
+    public boolean runFunction(String id, org.domi.furnace.api.nbt.NbtCompound args, org.domi.furnace.api.command.CommandSourceView where,
+                               int permission, boolean silent) {
+        var rid = org.domi.furnace.server.data.ResourceId.tryParse(java.util.Objects.requireNonNull(id, "id"));
+        java.util.Objects.requireNonNull(where, "where");
+        var core = host.core();
+        if (rid == null || core.functions().library().function(rid).isEmpty()) return false;
+        var serverArgs = args == null ? null : ApiNbt.toServer(args);
+        Runnable run = () -> core.functions().library().function(rid).ifPresent(f -> {
+            var src = VanillaArgs.source(host, where);
+            if (permission >= 0 && permission != src.permissionLevel()) src = src.withPermission(permission);
+            if (silent) src = src.withSilent();
+            core.functions().execute(f, serverArgs, src);
+        });
+        if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread()) {
+            run.run();
+        } else if (org.domi.furnace.server.world.Regionizer.isRegionWorkerThread()) {
+            core.scheduler().global().submit(() -> { run.run(); return null; });   // region 은 전역을 기다리지 않는다(서로 기다림 방지)
+        } else {
+            RegionFuture.wrap(core.scheduler().global().submit(() -> { run.run(); return null; })).join();
+        }
+        return true;
+    }
+
     private final ChatInternalsImpl chat;
 
     private final RegistryInternalsImpl registries = new RegistryInternalsImpl(this::hostRef);
