@@ -130,6 +130,28 @@ public final class TemplateManager {
     /** remove: 캐시에서만 뺀다(파일은 그대로 — 다음 get 이 다시 읽는다). */
     public void remove(ResourceId id) { repository.remove(id); }
 
+    /** 저장소 항목(없음을 기억했으면 Optional.empty, 항목이 없으면 null) — Paper CraftStructureManager 가 structureRepository 를 바로 읽는 자리. */
+    public Optional<StructureTemplate> entry(ResourceId id) { return repository.get(id); }
+
+    /** 저장소 항목을 둔다(Paper structureRepository.put). 앞 항목(없었으면 null). */
+    public Optional<StructureTemplate> putEntry(ResourceId id, Optional<StructureTemplate> t) { return repository.put(id, t); }
+
+    /** 저장소 항목을 뺀다(Paper structureRepository.remove). 앞 항목(없었으면 null). */
+    public Optional<StructureTemplate> removeEntry(ResourceId id) { return repository.remove(id); }
+
+    /** 저장소에 올라와 있는 템플릿(없음을 기억한 이름은 빠진다). */
+    public Map<ResourceId, StructureTemplate> loaded() {
+        Map<ResourceId, StructureTemplate> out = new java.util.LinkedHashMap<>();
+        repository.forEach((id, t) -> t.ifPresent(v -> out.put(id, v)));
+        return out;
+    }
+
+    /** 저장소를 거치지 않고 월드 generated → 데이터 팩 → 내장 순으로 읽는다(Paper loadFromGenerated·loadFromResource). */
+    public Optional<StructureTemplate> loadUncached(ResourceId id) { return tryLoad(id); }
+
+    /** 바닐라 readStructure: 이름 없는 NBT 를 데이터 픽서를 거쳐 읽는다(저장소에 넣지 않는다). root 는 고쳐질 수 있다. */
+    public StructureTemplate readDetached(NbtCompound root) { return read(null, root, "plugin"); }
+
     private Optional<StructureTemplate> tryLoad(ResourceId id) {
         Optional<StructureTemplate> t = loadFromGenerated(id);
         if (t.isEmpty()) t = loadFromDataPack(id);

@@ -29,6 +29,15 @@ public interface UnsafeValues {
     /** 이 서버의 저장 데이터 버전(1.21.1 = 3955). adventure-platform 같은 라이브러리가 JSON 형식을 고를 때 쓴다. */
     int getDataVersion();
 
+    /**
+     * Paper: 과제 JSON 을 지금 서버에 더하고 bukkit 데이터 팩 폴더에 저장한다. 이미 있는 키면 IllegalArgumentException,
+     * 틀린 JSON 이면 JsonSyntaxException·JsonParseException. 더한 과제를 돌려준다.
+     */
+    org.bukkit.advancement.Advancement loadAdvancement(NamespacedKey key, String advancement);
+
+    /** Paper: loadAdvancement 가 쓴 파일만 지운다(지금 서버의 과제는 그대로, 다음 리로드부터 빠진다). 지웠으면 true. */
+    boolean removeAdvancement(NamespacedKey key);
+
     /** 클라이언트 프로토콜 번호(1.21.1 = 767). Paper API. */
     int getProtocolVersion();
 
@@ -88,14 +97,31 @@ public interface UnsafeValues {
     /** Paper: 그 칸의 바이옴 키(월드는 흔든 값). */
     NamespacedKey getBiomeKey(RegionAccessor accessor, int x, int y, int z);
 
+    /** Paper: 명령 아이템 문법(아이템[컴포넌트=값])의 컴포넌트를 stack 에 덧붙이고 그 stack 을 돌려준다. 읽을 수 없으면 오류 로그만 남긴다. */
+    org.bukkit.inventory.ItemStack modifyItemStack(org.bukkit.inventory.ItemStack stack, String arguments);
+
+    /** Paper: 재료의 그 칸 기본 속성 수정자. 아이템이 아니면 IllegalArgumentException. */
+    com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(
+            Material material, org.bukkit.inventory.EquipmentSlot slot);
+
     /** Paper: 키로 그 칸 바이옴을 바꾼다. 없는 키는 IllegalStateException. */
     void setBiomeKey(RegionAccessor accessor, int x, int y, int z, NamespacedKey biomeKey);
+
+    /** Paper: 그 엔티티 종류에 기본 속성이 있는가(살아 있는 엔티티). 모르는 키는 기본 종류(돼지)로 본다(Paper DefaultedRegistry 그대로). */
+    boolean hasDefaultEntityAttributes(NamespacedKey entityKey);
+
+    /** Paper: 그 엔티티 종류의 기본 속성(바꿀 수 없는 보기). 없으면 IllegalArgumentException. */
+    org.bukkit.attribute.Attributable getDefaultEntityAttributes(NamespacedKey entityKey);
 
     /** 빈 스택(공기, 개수 0). */
     org.bukkit.inventory.ItemStack createEmptyStack();
 
     /** 이 재료로 이 아이템을 모루에서 고칠 수 있는가(바닐라 Item.isValidRepairItem). 둘 중 하나가 아이템이 아니면 false. */
     boolean isValidRepairItemStack(org.bukkit.inventory.ItemStack itemToBeRepaired, org.bukkit.inventory.ItemStack repairMaterial);
+
+    /** Paper: 아이템 설명 줄(바닐라 ItemStack.getTooltipLines) — 고급·창작 표시는 tooltipContext, player 는 보는 플레이어(null 가능). */
+    java.util.List<net.kyori.adventure.text.Component> computeTooltipLines(org.bukkit.inventory.ItemStack itemStack,
+            io.papermc.paper.inventory.tooltip.TooltipContext tooltipContext, org.bukkit.entity.Player player);
 
     /** Adventure 기본 JSON 직렬기(GsonComponentSerializer.gson()). */
     net.kyori.adventure.text.serializer.gson.GsonComponentSerializer gsonComponentSerializer();
@@ -108,6 +134,10 @@ public interface UnsafeValues {
 
     /** 글자만 뽑는 직렬기(PlainTextComponentSerializer.plainText()). */
     net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer plainTextSerializer();
+
+    /** Paper: 글 안의 선택자·점수·NBT 를 보내는 쪽(context)의 자리·권한으로 풀어 쓴다(바닐라 ComponentUtils.updateForEntity). 명령 오류는 IOException. */
+    net.kyori.adventure.text.Component resolveWithContext(net.kyori.adventure.text.Component component, org.bukkit.command.CommandSender context,
+                                                          org.bukkit.entity.Entity scoreboardSubject, boolean bypassPermissions) throws java.io.IOException;
 
     /** Paper 내부: JavaPlugin 의 수명주기 관리자를 만든다(registrationCheck 가 false 면 등록을 거부). */
     io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> createPluginLifecycleEventManager(

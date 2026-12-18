@@ -340,6 +340,234 @@ public final class StructuresImpl implements Structures {
         }, host.asyncExecutor());
     }
 
+    // ------------------------------------------------------------------ 떼어 낸 템플릿(Bukkit StructureManager·Structure)
+
+    private static TemplateManager managerOf(org.domi.furnace.api.world.World world) { return manager(server(world)); }
+
+    /** 이름 → 저장소 키. 올바르지 않으면 IllegalArgumentException(Paper 는 NamespacedKey 라 늘 올바르다). */
+    private static ResourceId key(String id) {
+        ResourceId r = idOf(id);
+        if (r == null) throw new IllegalArgumentException("invalid structure name: " + id);
+        return r;
+    }
+
+    private static Optional<org.domi.furnace.api.structure.Template> ref(Optional<StructureTemplate> t, TemplateManager mgr) {
+        return t == null ? Optional.empty() : t.map(v -> new TemplateRef(v, mgr));
+    }
+
+    /** 서버 기본 월드(첫 월드)의 저장소 — 떼어 낸 템플릿의 블록 이름 표. */
+    private TemplateManager defaultManager() { return manager(host.core().world()); }
+
+    @Override
+    public org.domi.furnace.api.structure.Template newTemplate() { return new TemplateRef(StructureTemplate.empty(), defaultManager()); }
+
+    @Override
+    public org.domi.furnace.api.structure.Template readTemplate(NbtCompound nbt) {
+        Objects.requireNonNull(nbt, "nbt");
+        TemplateManager mgr = defaultManager();
+        try {
+            return new TemplateRef(mgr.readDetached(ApiNbt.toServer(nbt)), mgr);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("cannot read the structure NBT: " + e, e);
+        }
+    }
+
+    @Override
+    public java.util.Map<String, org.domi.furnace.api.structure.Template> registeredTemplates(org.domi.furnace.api.world.World world) {
+        TemplateManager mgr = managerOf(world);
+        java.util.Map<String, org.domi.furnace.api.structure.Template> out = new java.util.LinkedHashMap<>();
+        mgr.loaded().forEach((id, t) -> out.put(id.toString(), new TemplateRef(t, mgr)));
+        return out;
+    }
+
+    @Override
+    public Optional<org.domi.furnace.api.structure.Template> registeredTemplate(org.domi.furnace.api.world.World world, String id) {
+        TemplateManager mgr = managerOf(world);
+        return ref(mgr.entry(key(id)), mgr);
+    }
+
+    @Override
+    public Optional<org.domi.furnace.api.structure.Template> loadTemplate(org.domi.furnace.api.world.World world, String id, boolean register) {
+        TemplateManager mgr = managerOf(world);
+        ResourceId r = key(id);
+        Optional<StructureTemplate> t = mgr.entry(r);
+        if (t == null || t.isEmpty()) t = mgr.loadUncached(r);   // Paper: 저장소 → generated → 리소스(저장소의 "없음"은 다시 찾는다)
+        if (register) mgr.putEntry(r, t);
+        return ref(t, mgr);
+    }
+
+    @Override
+    public Optional<org.domi.furnace.api.structure.Template> registerTemplate(org.domi.furnace.api.world.World world, String id, org.domi.furnace.api.structure.Template template) {
+        StructureTemplate t = TemplateRef.unwrap(template);
+        TemplateManager mgr = managerOf(world);
+        return ref(mgr.putEntry(key(id), Optional.of(t)), mgr);
+    }
+
+    @Override
+    public Optional<org.domi.furnace.api.structure.Template> unregisterTemplate(org.domi.furnace.api.world.World world, String id) {
+        TemplateManager mgr = managerOf(world);
+        return ref(mgr.removeEntry(key(id)), mgr);
+    }
+
+    @Override
+    public boolean saveTemplate(org.domi.furnace.api.world.World world, String id) { return managerOf(world).save(key(id)); }
+
+    @Override
+    public java.nio.file.Path templateFile(org.domi.furnace.api.world.World world, String id) { return managerOf(world).pathOf(key(id)); }
+
+    /**
+     * 청크 범위를 모두 가진 region 레벨 — 지금 스레드가 그 소유 스레드여야 한다(전역 빌림 구간·region 스레드면 빌린다).
+     * 안 올라온 청크·여러 region 이면 IllegalStateException, 소유하지 못하면 ThreadOwnershipException.
+     */
+    private static RegionLevel ownedLevel(World w, int minCx, int minCz, int maxCx, int maxCz, String what) {
+        RegionLevel level = null;
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                if (!w.isChunkLoaded(cx, cz)) {
+                    throw new IllegalStateException(what + ": chunk " + cx + ", " + cz + " (" + w.dimension() + ") is not loaded (Furnace does not load chunks synchronously)");
+                }
+                if (!org.domi.furnace.server.world.RegionBorrow.claimChunk(w, cx, cz)) {
+                    throw new org.domi.furnace.api.concurrent.ThreadOwnershipException(what + " can only be called on the thread that owns chunk " + cx + ", " + cz
+                            + " (current thread: " + Thread.currentThread().getName() + ")");
+                }
+                var r = w.regionizer().ownerOf(cx, cz);
+                RegionLevel l = r == null ? null : r.level();
+                if (l == null) throw new IllegalStateException(what + ": chunk " + cx + ", " + cz + " (" + w.dimension() + ") is not loaded");
+                if (level == null) level = l;
+                else if (level != l) throw new IllegalStateException(what + ": the area spans more than one region - load the chunks between them first so they merge");
+            }
+        }
+        return level;
+    }
+
+    @Override
+    public void fillTemplateNow(org.domi.furnace.api.structure.Template template, org.domi.furnace.api.world.World world, BlockPos min,
+                                int sizeX, int sizeY, int sizeZ, boolean includeEntities) {
+        StructureTemplate t = TemplateRef.unwrap(template);
+        Objects.requireNonNull(min, "min");
+        if (sizeX < 1 || sizeY < 1 || sizeZ < 1) throw new IllegalArgumentException("Size must be at least 1x1x1 but was " + sizeX + "x" + sizeY + "x" + sizeZ);
+        World w = server(world);
+        if (outOfCoordinates(min) || outOfCoordinates(new BlockPos(min.x() + sizeX - 1, 0, min.z() + sizeZ - 1))) {
+            throw new IllegalStateException("Structure#fill: the area is outside the world border coordinates");
+        }
+        TemplateManager mgr = manager(w);
+        RegionLevel level = ownedLevel(w, min.x() >> 4, min.z() >> 4, (min.x() + sizeX - 1) >> 4, (min.z() + sizeZ - 1) >> 4, "Structure#fill");
+        StructureTemplate filled = StructureBlockEntity.fillFromWorld(level, mgr.table(), min.x(), min.y(), min.z(), sizeX, sizeY, sizeZ, includeEntities);
+        if (filled == null) throw new IllegalStateException("Structure#fill: a chunk of the area is not loaded");
+        t.fillWith(filled);
+    }
+
+    @Override
+    public boolean placeTemplateNow(org.domi.furnace.api.structure.Template template, org.domi.furnace.api.world.World world, BlockPos origin,
+                                    PlaceOptions o, java.util.Random random, org.domi.furnace.api.structure.TemplateTransform transform) {
+        StructureTemplate t = TemplateRef.unwrap(template);
+        Objects.requireNonNull(origin, "origin");
+        Objects.requireNonNull(o, "options");
+        Objects.requireNonNull(random, "random");
+        if (t.palettes().isEmpty()) return false;   // 바닐라 placeInWorld 의 첫 검사(팔레트 번호 검사보다 먼저)
+        World w = server(world);
+        int ox = origin.x(), oy = origin.y(), oz = origin.z();
+        int[] bb = t.boundingBox(ox, oy, oz, o.rotation().ordinal(), 0, 0, o.mirror().ordinal());
+        if (outOfCoordinates(origin) || outOfCoordinates(new BlockPos(bb[3], 0, bb[5])) || outOfCoordinates(new BlockPos(bb[0], 0, bb[2]))) {
+            throw new IllegalStateException("Structure#place: the area is outside the world border coordinates");
+        }
+        int minCx = Math.min(ox >> 4, (bb[0] - 1) >> 4), minCz = Math.min(oz >> 4, (bb[2] - 1) >> 4);
+        int maxCx = Math.max(ox >> 4, (bb[3] + 1) >> 4), maxCz = Math.max(oz >> 4, (bb[5] + 1) >> 4);
+        if (transform != null) {   // 변형기가 받는 영역(Paper LimitedRegion: 원점 청크 둘레)도 격자에 든다
+            minCx = Math.min(minCx, (ox >> 4) - 2);
+            minCz = Math.min(minCz, (oz >> 4) - 2);
+            maxCx = Math.max(maxCx, (ox >> 4) + 2);
+            maxCz = Math.max(maxCz, (oz >> 4) + 2);
+        }
+        if (new Cover(minCx, minCz, maxCx, maxCz).radius() > LiveGrid.MAX_GRID_RADIUS) {
+            throw new IllegalStateException("Structure#place: the structure is too large to place at once (at most " + (2 * LiveGrid.MAX_GRID_RADIUS + 1) + " chunks across)");
+        }
+        RegionLevel level = ownedLevel(w, minCx, minCz, maxCx, maxCz, "Structure#place");
+        org.domi.furnace.server.world.gen.carver.LegacyRandom rs = new JavaRandomSource(random);
+        TemplateManager mgr = manager(w);
+        LiveGrid grid = LiveGrid.covering(level, minCx, minCz, maxCx, maxCz, host.core().seedOf(w));
+        org.domi.furnace.api.worldgen.DecorationRegion region = null;
+        if (transform != null) {
+            grid.mobsWith(rs);   // 변형기가 영역에 몹을 소환할 수 있게(Paper CraftLimitedRegion#spawn)
+            region = org.domi.furnace.server.world.gen.GenHooks.regionOver(grid.view, ox >> 4, oz >> 4, w.dimension(), host.core().seedOf(w), mgr.registry(),
+                    host.core().registries().entries("minecraft:worldgen/biome"));
+        }
+        boolean ok = place(t, grid.view, mgr, origin, o, rs, transform, region);
+        if (!ok) return false;
+        try {
+            grid.checkComplete();
+        } catch (LiveGrid.GridException e) {
+            throw new IllegalStateException("Structure#place: the structure touched a chunk that is not loaded", e);
+        }
+        grid.commit(2);
+        return true;
+    }
+
+    @Override
+    public boolean placeTemplateInto(org.domi.furnace.api.structure.Template template, org.domi.furnace.api.worldgen.DecorationRegion target, BlockPos origin,
+                                     PlaceOptions o, java.util.Random random, org.domi.furnace.api.structure.TemplateTransform transform) {
+        StructureTemplate t = TemplateRef.unwrap(template);
+        Objects.requireNonNull(target, "region");
+        Objects.requireNonNull(origin, "origin");
+        Objects.requireNonNull(o, "options");
+        Objects.requireNonNull(random, "random");
+        org.domi.furnace.server.world.gen.feature.FeatureWorldView view = org.domi.furnace.server.world.gen.GenHooks.viewOf(target);
+        if (view == null) throw new IllegalArgumentException("not a generation region of this server: " + target);
+        if (t.palettes().isEmpty()) return false;
+        TemplateManager mgr = manager(server(host.world(target.world())));
+        org.domi.furnace.server.world.gen.carver.LegacyRandom rs = new JavaRandomSource(random);
+        org.domi.furnace.api.worldgen.DecorationRegion region = transform == null ? null
+                : org.domi.furnace.server.world.gen.GenHooks.regionOver(view, origin.x() >> 4, origin.z() >> 4, target.world(), target.seed(), mgr.registry(),
+                        host.core().registries().entries("minecraft:worldgen/biome"));
+        return place(t, view, mgr, origin, o, rs, transform, region);
+    }
+
+    /**
+     * Paper CraftStructure#place 의 배치: 같은 난수가 설정 난수(팔레트·완전성)와 배치 난수(상자 전리품 시드)를 겸하고, 완전성 프로세서는 1 이어도 걸린다(flag 2).
+     * 변형기가 있으면 Paper CraftStructureTransformer 처럼 칸·엔티티마다 부르고, 끝나면 영역을 닫는다(discard).
+     */
+    private static boolean place(StructureTemplate t, org.domi.furnace.server.world.gen.feature.FeatureWorldView view, TemplateManager mgr, BlockPos origin,
+                                 PlaceOptions o, org.domi.furnace.server.world.gen.carver.LegacyRandom rs,
+                                 org.domi.furnace.api.structure.TemplateTransform transform, org.domi.furnace.api.worldgen.DecorationRegion region) {
+        PlaceSettings st = new PlaceSettings();
+        st.mirror = o.mirror().ordinal();
+        st.rotation = o.rotation().ordinal();
+        st.ignoreEntities = !o.includeEntities();
+        st.processors.add(new Processors.BlockRot(null, o.integrity()));
+        st.random = rs;
+        st.palette = o.palette();
+        if (transform != null) st.hook = new TransformHook(transform, region, mgr.registry());
+        BlockStateTable table = mgr.table();
+        int ox = origin.x(), oy = origin.y(), oz = origin.z();
+        try {
+            boolean ok = TemplatePlacer.placeInWorld(t, view, BlockShapes.of(mgr.registry()), table, new Processor.Ctx(view, table), ox, oy, oz, ox, oy, oz, st, rs, 2);
+            if (transform != null) transform.finish(region);
+            return ok;
+        } finally {
+            if (region != null) org.domi.furnace.server.world.gen.GenHooks.close(region);
+        }
+    }
+
+    /** API 변형기를 배치기 갈고리로. */
+    private record TransformHook(org.domi.furnace.api.structure.TemplateTransform transform, org.domi.furnace.api.worldgen.DecorationRegion region,
+                                 org.domi.furnace.server.world.BlockRegistry registry) implements org.domi.furnace.server.world.gen.structure.template.PlaceHook {
+
+        @Override public boolean transformsBlocks() { return transform.transformsBlocks(); }
+
+        @Override
+        public StructureTemplate.BlockInfo block(StructureTemplate.BlockInfo c) {
+            var in = new org.domi.furnace.api.structure.TemplateBlock(c.x(), c.y(), c.z(), ApiConvert.block(c.state(), registry), c.nbt() == null ? null : ApiNbt.toApi(c.nbt()));
+            var out = Objects.requireNonNull(transform.block(region, in), "BlockState can't be null");
+            return new StructureTemplate.BlockInfo(c.x(), c.y(), c.z(), ApiConvert.stateId(out.data(), registry), out.nbt() == null ? null : ApiNbt.toServer(out.nbt()));
+        }
+
+        @Override
+        public org.domi.furnace.server.net.io.nbt.NbtCompound entity(org.domi.furnace.server.net.io.nbt.NbtCompound entity) {
+            NbtCompound out = transform.entity(region, ApiNbt.toApi(entity));
+            return out == null ? null : ApiNbt.toServer(out);
+        }
+    }
+
     /** 바닐라 월드 경계(±30,000,000) 밖 좌표 — 청크 계산이 넘치지 않게 먼저 거른다. */
     private static boolean outOfCoordinates(BlockPos p) {
         final int lim = 30_000_000;

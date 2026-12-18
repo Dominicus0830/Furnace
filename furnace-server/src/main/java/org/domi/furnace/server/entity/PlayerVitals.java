@@ -1899,6 +1899,13 @@ public final class PlayerVitals {
 
     public synchronized int score() { return score; }
 
+    /** 플러그인의 NMS 필드 대입({@code Player.experienceLevel}·{@code totalExperience}·{@code experienceProgress}): 필드만 바꾼다(바닐라 필드 대입과 같다 — 총량이 달라지면 다음 틱에 알린다). */
+    public synchronized void setXpLevelRaw(int v) { xpLevel = v; }
+
+    public synchronized void setXpTotalRaw(int v) { xpTotal = v; }
+
+    public synchronized void setXpProgressRaw(float v) { xpProgress = v; }
+
     /** 바닐라 Player.getXpNeededForNextLevel. */
     public synchronized int xpNeededForNextLevel() { return xpNeeded(xpLevel); }
 

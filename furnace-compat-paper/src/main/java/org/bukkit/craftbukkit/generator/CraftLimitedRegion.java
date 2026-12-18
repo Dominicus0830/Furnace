@@ -147,6 +147,9 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
         }
     }
 
+    /** 이어진 생성 영역(끊겼으면 IllegalStateException) — 구조물을 이 영역에 놓을 때(CraftAccess). */
+    DecorationRegion furnaceRegion() { return h(); }
+
     private DecorationRegion h() {
         DecorationRegion d = handle;
         if (d == null) throw new IllegalStateException("GeneratorAccessSeed no longer present, are you using it in a different tick?");

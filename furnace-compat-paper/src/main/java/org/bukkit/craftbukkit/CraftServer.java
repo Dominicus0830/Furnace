@@ -1001,6 +1001,11 @@ public final class CraftServer implements Server {
     @Override
     public org.bukkit.packs.DataPackManager getDataPackManager() { return dataPackManager; }
 
+    private final org.bukkit.structure.StructureManager structureManager = org.domi.furnace.compat.paper.CompatStructures.newManager();
+
+    @Override
+    public org.bukkit.structure.StructureManager getStructureManager() { return this.structureManager; }
+
     @Override
     public String getResourcePackHash() { var p = settings().resourcePack(); return p == null ? "" : p.hash().toUpperCase(Locale.ROOT); }
 
