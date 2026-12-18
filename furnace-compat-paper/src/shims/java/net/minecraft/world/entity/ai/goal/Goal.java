@@ -15,6 +15,8 @@ class Goal {
     private final NmsGoals.Backing furnaceBacking;
     /** 플러그인이 만든 목표의 깃발(Paper 처럼 살아 있는 집합 — 비면 UNKNOWN_BEHAVIOR). 서버 목표의 깃발은 서버가 갖는다. */
     private final OptimizedSmallEnumSet<Flag> goalTypes = new OptimizedSmallEnumSet<>(Flag.class);
+    /** Paper: 이 목표의 Paper 보기(처음 부를 때 만든다 — 같은 목표면 같은 객체). */
+    private com.destroystokyo.paper.entity.ai.PaperVanillaGoal<?> vanillaGoal;
 
     public Goal() {
         this.furnaceBacking = null;
@@ -70,4 +72,11 @@ class Goal {
 
     @Override
     public String toString() { return getClass().getSimpleName(); }
+
+    /** Paper: 서버 목표(또는 플러그인이 NMS 로 만든 목표)를 Paper 목표 API 로 본다. */
+    @SuppressWarnings("unchecked")
+    public <T extends org.bukkit.entity.Mob> com.destroystokyo.paper.entity.ai.Goal<T> asPaperVanillaGoal() {
+        if (this.vanillaGoal == null) this.vanillaGoal = new com.destroystokyo.paper.entity.ai.PaperVanillaGoal<>(this);
+        return (com.destroystokyo.paper.entity.ai.Goal<T>) this.vanillaGoal;
+    }
 }

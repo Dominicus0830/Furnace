@@ -178,6 +178,23 @@ public final class NmsServerFields {
     /** {@code MinecraftServer.profiler}: {@code getProfiler()} 와 같은 값(/perf 기록 중이면 플러그인 구간을 보고서에 넣는 프로파일러, 아니면 비활성). */
     public static net.minecraft.util.profiling.ProfilerFiller profiler(MinecraftServer self) { return self.getProfiler(); }
 
+    /** 바닐라 ServerLevel.sleepStatus: 그 차원 서버 잠 상태의 보기({@link NmsSleepStatus}, 레벨마다 하나). */
+    public static net.minecraft.server.players.SleepStatus levelSleepStatus(ServerLevel self) { return self.furnaceSleepStatus(); }
+
+    /**
+     * 바닐라 ChunkMap.playerMap: 그 레벨 접속자의 지금 사본(바닐라 PlayerMap — 관전자는 spectatorsGenerateChunks 가 거짓이면 "무시"로). 서버가 청크·추적을
+     * 스스로 맞추므로 사본에 넣고 빼도 서버는 바뀌지 않는다(바닐라도 이 지도는 ChunkMap 안에서만 바뀐다). 아무 스레드.
+     */
+    public static net.minecraft.server.level.PlayerMap chunkMapPlayerMap(net.minecraft.server.level.ChunkMap self) {
+        var map = new net.minecraft.server.level.PlayerMap();
+        var bukkit = self.level.getWorld();
+        boolean spectatorsLoad = Boolean.TRUE.equals(bukkit.getGameRuleValue(org.bukkit.GameRule.SPECTATORS_GENERATE_CHUNKS));
+        for (ServerPlayer p : self.level.players()) {
+            map.addPlayer(p, !spectatorsLoad && p.getBukkitEntity().getGameMode() == org.bukkit.GameMode.SPECTATOR);
+        }
+        return map;
+    }
+
     /**
      * {@code ServerPlayer.chatSession}: 클라이언트가 보내 서버가 검증한 서명 채팅 세션(바닐라와 같은 값), 없으면 null(채팅 서명을 끈 클라이언트·월드 밖 플레이어).
      * 세션이 같으면 같은 객체를 준다(키 서명 배열 때문에 레코드 equals 가 배열 동일성을 본다).

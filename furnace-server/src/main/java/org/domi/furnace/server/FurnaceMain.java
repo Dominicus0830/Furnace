@@ -711,7 +711,9 @@ public final class FurnaceMain {
         // 전역 틱: 시간·날씨(바닐라 ServerLevel.tick 의 전역 부분). 고정 박자 — /tps 의 전역 값이 이 박동이다.
         // 전역 지연 작업(플러그인 runLater·Bukkit 스케줄러·자동 저장)은 이 박동이 낸 서버 틱으로 센다 — 건너뛴 틱은 스케줄러도 건너뛴다(A14-04)
         ((org.domi.furnace.server.sched.GlobalThread) scheduler.global()).driveByServerTicks();
-        new FixedRateBeat(scheduler, core::scheduledTick, 50_000_000L).start();
+        var beat = new FixedRateBeat(scheduler, core::scheduledTick, 50_000_000L);
+        core.tickDeadline(() -> beat.next);   // 바닐라 nextTickTimeNanos(호환 MinecraftServer 필드)
+        beat.start();
 
         startRemoteServices(core, props, config, rconLimits, remoteServices);
 
@@ -929,7 +931,8 @@ public final class FurnaceMain {
         private final ErrorThrottle errors = new ErrorThrottle();
         final long period;
         /** 이번 박동의 마감(바닐라 nextTickTimeNanos)과 마지막 과부하 경고 때의 마감(lastOverloadWarningNanos). */
-        long next, lastWarning;
+        volatile long next;
+        long lastWarning;
 
         FixedRateBeat(FurnaceSchedulerImpl scheduler, Runnable task, long periodNanos) {
             this.scheduler = scheduler;

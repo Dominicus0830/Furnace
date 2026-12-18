@@ -11,17 +11,21 @@ import net.minecraft.server.level.ServerPlayer;
  */
 class ServerCommonPacketListenerImpl {
 
-    private final ServerPlayer owner;
+    /** Paper 필드(공통 처리자의 플레이어) — Paper 몸통이 이 이름으로 읽는다. */
+    protected final ServerPlayer player;
+
+    /** Paper 필드(CraftServer). */
+    protected final org.bukkit.craftbukkit.CraftServer cserver = org.bukkit.craftbukkit.CraftServer.INSTANCE;
 
     /** 바닐라: 이 접속의 연결(패킷 라이브러리가 형식으로 이 필드를 찾는다). */
     protected final net.minecraft.network.Connection connection;
 
     protected ServerCommonPacketListenerImpl(ServerPlayer owner) {
-        this.owner = owner;
+        this.player = owner;
         this.connection = new net.minecraft.network.Connection(this);
     }
 
-    private org.domi.furnace.api.entity.Player f() { return owner.getBukkitEntity().furnaceHandle(); }
+    private org.domi.furnace.api.entity.Player f() { return player.getBukkitEntity().furnaceHandle(); }
 
     /**
      * 패킷을 보낸다 — 바닐라처럼 연결({@code connection.send})의 이벤트 루프 작업으로 올려 패킷 라이브러리가 가로챌 수 있게 하고,

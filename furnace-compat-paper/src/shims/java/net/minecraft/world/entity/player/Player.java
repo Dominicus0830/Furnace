@@ -95,6 +95,12 @@ class Player {
         return !l.flying() && !l.spectator() && (l.sharedFlags() & 1 << 4) != 0;
     }
 
+    /** 바닐라 Entity#onGround: 서버 플레이어의 땅 닿음(마지막 이동 패킷·물리 결과). Entity 쪽은 이식 줄(kind=entity)이라 플레이어를 거절하므로 여기서 덮는다. */
+    public boolean onGround() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Player#onGround");
+        return getBukkitEntity() instanceof org.bukkit.craftbukkit.entity.CraftPlayer cp && cp.furnaceHandle().onGround();
+    }
+
     /** 바닐라: 플레이어 프로필(authlib 이 없으면 null). */
     public com.mojang.authlib.GameProfile getGameProfile() {
         if (getBukkitEntity() instanceof org.bukkit.craftbukkit.entity.CraftPlayer cp && gameProfile != null) {
