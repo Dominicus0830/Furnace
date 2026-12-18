@@ -186,18 +186,43 @@ class HotReloadTest {
     // ------------------------------------------------------------------ 시험
 
     @Test
-    void offByDefault() throws Exception {
-        hotJar("v1");
+    void reloadWorksWithoutDevMode() throws Exception {
+        Path jar = hotJar("v1");
         start(PluginSettings.DEFAULT);
         assertFalse(host.plugins().devMode());
-        var f = host.plugins().reload("Hot");
-        ExecutionException e = assertThrows(ExecutionException.class, () -> f.get(5, TimeUnit.SECONDS));
-        assertInstanceOf(IllegalStateException.class, e.getCause());
+        // 개발 모드가 아니면 켜진 jar 를 읽고 있으므로 제자리에서 덮어쓰지 않고 새 파일로 바꾼다(PlugMan 으로 바꿀 때와 같다)
+        Files.delete(jar);
+        hotJar("v2");
+        assertEquals(List.of("Hot"), reload("Hot"));
+        assertTrue(TestPlugins.LOG.contains("hot:enable:v2"), TestPlugins.LOG.toString());
+        assertEquals("v2", host.plugins().plugin("Hot").description().version());
         assertFalse(Files.exists(dir.resolve(HotReload.SHADOW_DIR)), "개발 모드가 아니면 jar 사본을 만들지 않는다");
-        // 명령: 개발 모드가 아니면 /plugins reload 가 콘솔에도 보이지 않는다
+        // 명령: 개발 모드가 아니어도 콘솔은 /plugins reload 를 쓸 수 있다
         FurnaceCommands.register(core.commands().getDispatcher(), host);
         var reloadNode = core.commands().getDispatcher().getRoot().getChild("plugins").getChild("reload");
-        assertFalse(reloadNode.canUse(CommandSource.console(core)));
+        assertTrue(reloadNode.canUse(CommandSource.console(core)));
+    }
+
+    @Test
+    void reloadAllPicksUpNewAndRemovedJars() throws Exception {
+        Path hot = hotJar("v1");
+        PluginSystemTest.jar(dir.resolve("gamma.jar"), "furnace-plugin.yml",
+                "name: Gamma\nversion: 1\nmain: org.domi.furnace.server.plugin.TestPlugins$Gamma\n", TestPlugins.Gamma.class);
+        start(DEV);
+        FurnacePlugin oldHot = host.plugins().plugin("Hot");
+        FurnacePlugin gamma = host.plugins().plugin("Gamma");
+        hotJar("v2");
+        pluginJar("dep.jar", "name: Dep\nversion: 1\nmain: dep.Main\ndepend: [Hot]\n", userSources("dep"), List.of(hot));   // 새로 넣은 jar
+        Files.delete(dir.resolve("gamma.jar"));   // 없앤 jar
+        List<String> back = host.plugins().reloadAll().get(10, TimeUnit.SECONDS);
+        assertEquals(List.of("Hot", "Dep"), back, "서버 시작과 같은 순서");
+        assertTrue(TestPlugins.LOG.containsAll(List.of("hot:disable:v1", "hot:enable:v2", "dep:sees:v2")), TestPlugins.LOG.toString());
+        assertNull(host.plugins().plugin("Gamma"), "jar 가 없어진 플러그인은 내린다");
+        assertFalse(gamma.isEnabled());
+        assertFalse(oldHot.isEnabled());
+        assertEquals(2, host.plugins().plugins().size());
+        host.eventsImpl().call(new ServerCommandEvent(host.console(), "x"));
+        assertEquals(List.of("hot:event:v2"), eventsFired(), "옛 구독은 풀리고 새 것만 남는다");
     }
 
     @Test

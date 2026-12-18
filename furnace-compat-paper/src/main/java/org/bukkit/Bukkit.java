@@ -277,6 +277,8 @@ public final class Bukkit {
 
     public static void reloadData() { s().reloadData(); }
 
+    public static void reload() { s().reload(); }
+
     public static void updateResources() { s().updateResources(); }
 
     public static java.util.Map<String, String[]> getCommandAliases() { return s().getCommandAliases(); }

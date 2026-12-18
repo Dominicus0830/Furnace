@@ -848,7 +848,20 @@ public final class CraftServer implements Server {
 
     @Override
     /** Paper 처럼 좁은 반환형(SimpleCommandMap — Paper 는 그 하위 CraftCommandMap). 넓게 두면 합친 껍데기 getCommandMap()SimpleCommandMap 이 리플렉션 getMethod 에 먼저 잡혀 던진다(T-264 덫 계측 11-23, 9개 플러그인). */
-    public org.bukkit.command.SimpleCommandMap getCommandMap() { return Compat.commandMap(); }
+    public org.bukkit.command.SimpleCommandMap getCommandMap() {
+        org.bukkit.command.SimpleCommandMap m = Compat.commandMap();
+        commandMap = m;
+        return m;
+    }
+
+    /**
+     * Paper 의 private 필드 commandMap(CraftCommandMap). 명령 관리 플러그인(PlugMan 류 등)이 리플렉션으로 읽는다.
+     * 지금 서버의 지도를 가리키게 서버 상태가 바뀔 때마다 다시 채운다({@link Compat}).
+     */
+    private volatile org.bukkit.command.SimpleCommandMap commandMap;
+
+    /** Paper: 명령 트리를 다시 만들어 접속한 플레이어 모두에게 보낸다(명령을 손으로 넣고 뺀 플러그인이 부른다). */
+    public void syncCommands() { f().commands().updateCommands(); }
 
     @Override
     public org.bukkit.command.PluginCommand getPluginCommand(String name) {
@@ -1168,6 +1181,19 @@ public final class CraftServer implements Server {
 
     @Override
     public void reloadData() { org.domi.furnace.compat.nms.NmsChunks.bridge().reloadData(); }
+
+    /**
+     * Paper CraftServer.reload: 설정 → 데이터 팩 → 플러그인 전체 → ServerLoadEvent(RELOAD). Furnace 는 전역 스레드의 다음 차례에 돌고 기다리지 않는다
+     * (부른 플러그인도 다시 읽히므로 그 코드가 스택에 있는 동안 바꾸지 않는다 — 다른 점은 user-todo 2026-12-18-plugin-reload).
+     */
+    @Override
+    public void reload() {
+        reloadCount++;
+        f().reload().exceptionally(t -> {
+            LOG.log(java.util.logging.Level.SEVERE, CompatLang.t("compat.reload-failed"), t);
+            return null;
+        });
+    }
 
     @Override
     public void updateResources() { org.domi.furnace.compat.nms.NmsChunks.bridge().updateResources(); }
