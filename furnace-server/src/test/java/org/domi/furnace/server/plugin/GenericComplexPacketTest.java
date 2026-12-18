@@ -125,7 +125,7 @@ class GenericComplexPacketTest {
                 "blast_furnace_open", true, "blast_furnace_filtering", true, "smoker_open", false, "smoker_filtering", true);
         vanilla(raw(Clientbound.RECIPE, "state", "ADD", "book_settings", settings, "recipes", List.of("minecraft:a"), "to_highlight", Optional.empty()),
                 "010100000101010001010b6d696e6563726166743a61");
-        vanilla(g(Clientbound.UPDATE_TAGS, "tags", List.of(
+        vanilla(raw(Clientbound.UPDATE_TAGS, "tags", List.of(
                 s("registry", "minecraft:block", "tags", List.of(s("name", "minecraft:logs", "entries", new int[]{1, 2, 300}), s("name", "x:empty", "entries", new int[0]))),
                 s("registry", "minecraft:item", "tags", List.of()))),
                 "020f6d696e6563726166743a626c6f636b020e6d696e6563726166743a6c6f6773030102ac0207783a656d707479000e6d696e6563726166743a6974656d00");
@@ -241,16 +241,16 @@ class GenericComplexPacketTest {
                 "furnace_filtering", true, "blast_furnace_open", true, "blast_furnace_filtering", true, "smoker_open", false, "smoker_filtering", true),
                 "recipes", List.of(), "to_highlight", Optional.of(List.of()))).contains("INIT"));
         PacketStruct crit = s("name", "a", "obtained", Optional.empty());
-        assertTrue(rejected(g(Clientbound.UPDATE_ADVANCEMENTS, "reset", false, "added", List.of(), "removed", List.of(),
+        assertTrue(rejected(raw(Clientbound.UPDATE_ADVANCEMENTS, "reset", false, "added", List.of(), "removed", List.of(),
                 "progress", List.of(s("id", "x:a", "criteria", List.of(crit, crit))))).contains("twice"));
-        rejected(g(Clientbound.UPDATE_ADVANCEMENTS, "reset", false, "added", List.of(), "removed", List.of("x:a", "x:a"), "progress", List.of()));
-        rejected(g(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "minecraft:item", "tags", List.of()), s("registry", "item", "tags", List.of()))));
+        rejected(raw(Clientbound.UPDATE_ADVANCEMENTS, "reset", false, "added", List.of(), "removed", List.of("x:a", "x:a"), "progress", List.of()));
+        rejected(raw(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "minecraft:item", "tags", List.of()), s("registry", "item", "tags", List.of()))));
         // 서명 캐시 번호는 127 까지(클라이언트 MessageSignatureCache 128칸) — delete_chat 과 player_chat 의 last_seen 이 같은 노드
         assertTrue(rejected(raw(Clientbound.DELETE_CHAT, "message_signature", s("id", 128, "full_signature", Optional.empty()))).contains("127"));
         hex(raw(Clientbound.DELETE_CHAT, "message_signature", s("id", 127, "full_signature", Optional.empty())));
         // 클라이언트에 없는 레지스트리는 빈 태그 목록이라도 TagCollector 가 끊는다
-        assertTrue(rejected(g(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "x:nope", "tags", List.of())))).contains("registry"));
-        hex(g(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "worldgen/biome", "tags", List.of()), s("registry", "minecraft:enchantment", "tags", List.of()))));
+        assertTrue(rejected(raw(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "x:nope", "tags", List.of())))).contains("registry"));
+        hex(raw(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "worldgen/biome", "tags", List.of()), s("registry", "minecraft:enchantment", "tags", List.of()))));
         assertTrue(rejected(g(Clientbound.MERCHANT_OFFERS, "container_id", 1, "offers", List.of(s("base_cost_a",
                 new ItemStack("minecraft:emerald", 1, Map.of(), Set.of("minecraft:max_stack_size")), "result", stone, "cost_b", Optional.empty(), "out_of_stock", false,
                 "uses", 0, "max_uses", 1, "xp", 0, "special_price_diff", 0, "price_multiplier", 0f, "demand", 0)),
