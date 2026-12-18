@@ -15,3 +15,7 @@
 - Paper `AbstractFurnaceBlockEntity.serverTick`: 불이 켜져 있고 canBurn 이고 recipe != null 이고 cookingProgress==0 일 때 진행을 올리기 직전 `FurnaceStartSmeltEvent(block, 재료 사본, 레시피, getTotalCookTime)` → `cookingTotalTime = event.getTotalCookTime()`. Furnace 서버도 같은 자리(`FurnaceBlockEntity.tick`).
 - Paper `CampfireBlockEntity.placeFood`: 빈 칸을 찾은 뒤 `CampfireStartEvent` → `cookingTime[i] = event.getTotalCookTime()`(진행 0). 둘 다 취소 불가.
 - 이벤트는 레시피 키를 싣고 호환 쪽이 서버 레시피 표에서 Bukkit 레시피로 바꾼다(`InventoryResultMappings.recipeLookup` — 레시피 데이터가 없는 시험 서버용 바꿔 끼움 지점).
+
+## BeaconActivated·Deactivated·Effect
+- Paper `BeaconBlockEntity.tick`: 80틱 점검 직후 `before<=0 && levels>0` 이면 Activated, `before>0 && levels<=0` 이면 Deactivated(둘 다 취소 불가). `applyEffect`: 범위 안 플레이어마다 `BeaconEffectEvent(block, 효과(ambient·particles 켬), 플레이어, primary)` → 취소면 건너뜀, 아니면 이벤트의 효과로 BEACON 원인 addEffect. 1차 전원 먼저, 2차 다음(서버와 같은 순서).
+- 미구현: Paper `setRemoved` 는 비콘이 치워질 때(청크 내림 포함) 켜짐 여부와 상관없이 Deactivated 를 한 번 더 부른다. 서버 `BlockEntity.setRemoved` 는 레벨을 모르고 청크 내림 경로에서도 불려 따로 설계가 필요해 남김. 또 BeaconMenu 의 PlayerChangeBeaconEffectEvent 도 남음.

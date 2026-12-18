@@ -460,6 +460,16 @@ public interface GameEvents {
     /** 모닥불에 음식을 올릴 때: 처리기가 정한 총 굽는 시간. 구독자가 없으면 그대로. */
     default int campfireStart(String dimension, Pos pos, ItemStack source, String recipeId, int totalCookTime) { return totalCookTime; }
 
+    /** 비콘이 켜졌다(80틱 점검에서 단 수 0 → 1 이상). */
+    default void beaconActivated(String dimension, Pos pos) {}
+
+    /** 비콘이 꺼졌다(80틱 점검에서 단 수 1 이상 → 0). */
+    default void beaconDeactivated(String dimension, Pos pos) {}
+
+    /** 비콘이 플레이어 하나에게 효과를 주기 직전: 줄 효과(처리기가 바꿀 수 있다), 취소면 null. 구독자가 없으면 effect 그대로. */
+    default org.domi.furnace.server.effect.MobEffectInstance beaconEffect(String dimension, Pos pos, org.domi.furnace.server.entity.Player player,
+                                                                          org.domi.furnace.server.effect.MobEffectInstance effect, boolean primary) { return effect; }
+
     /** 양조 시작 결과(Paper 처럼 남은 시간과 레시피 시간을 처리기가 바꿀 수 있다). */
     record BrewStart(int brewingTime, int recipeBrewTime) {}
 
