@@ -13,6 +13,7 @@ class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
   playerIdleTimeout:I => org.domi.furnace.compat.nms.NmsServerState.playerIdleTimeout port write
   motd:Lnet/kyori/adventure/text/Component; => org.domi.furnace.compat.nms.NmsServerState.motd pure
+  customBossEvents:Lnet/minecraft/server/bossevents/CustomBossEvents; => org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents pure
   localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp pure
   preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure

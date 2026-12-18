@@ -58,14 +58,37 @@ final class ServerBossBarsImpl implements ServerBossBars {
         return true;
     }
 
+    @Override
+    public boolean forget(String key) {
+        ResourceId id = ResourceId.tryParse(Objects.requireNonNull(key, "key"));
+        CustomBossEvent e = id == null ? null : core.customBossEvents().get(id);
+        if (e == null) return false;
+        core.customBossEvents().forget(e);
+        return true;
+    }
+
+    @Override
+    public org.domi.furnace.api.nbt.NbtCompound save() { return ApiNbt.toApi(core.customBossEvents().save()); }
+
+    @Override
+    public void load(org.domi.furnace.api.nbt.NbtCompound tag) {
+        core.customBossEvents().load(ApiNbt.toServer(Objects.requireNonNull(tag, "tag")));
+    }
+
+    @Override
+    public void onPlayerConnect(org.domi.furnace.api.entity.Player player) { core.customBossEvents().onPlayerConnect(server(player)); }
+
+    @Override
+    public void onPlayerDisconnect(org.domi.furnace.api.entity.Player player) { core.customBossEvents().onPlayerDisconnect(server(player)); }
+
+    private static org.domi.furnace.server.entity.Player server(org.domi.furnace.api.entity.Player p) {
+        return ((PlayerHandle) Objects.requireNonNull(p, "player")).handle();
+    }
+
     private final class EntryImpl implements Entry {
         private final CustomBossEvent e;
 
         EntryImpl(CustomBossEvent e) { this.e = e; }
-
-        private org.domi.furnace.server.entity.Player server(org.domi.furnace.api.entity.Player p) {
-            return ((PlayerHandle) Objects.requireNonNull(p, "player")).handle();
-        }
 
         @Override public String key() { return e.id().toString(); }
 
@@ -119,5 +142,30 @@ final class ServerBossBarsImpl implements ServerBossBars {
         @Override public void removePlayer(org.domi.furnace.api.entity.Player player) { e.removePlayer(server(player)); }
 
         @Override public void removeAll() { e.removeAllPlayers(); }
+
+        @Override public java.util.UUID uuid() { return e.uuid(); }
+
+        @Override public int value() { return e.value(); }
+
+        @Override public void value(int value) { e.setValue(value); }
+
+        @Override public int max() { return e.max(); }
+
+        @Override public void max(int max) { e.setMax(max); }
+
+        @Override public java.util.Set<java.util.UUID> playerIds() { return e.playerIds(); }
+
+        @Override public void hide(org.domi.furnace.api.entity.Player player) { e.onPlayerDisconnect(server(player)); }
+
+        @Override public void addOfflinePlayer(java.util.UUID id) { e.addOfflinePlayer(Objects.requireNonNull(id, "id")); }
+
+        @Override
+        public boolean setPlayers(Collection<org.domi.furnace.api.entity.Player> players) {
+            List<org.domi.furnace.server.entity.Player> wanted = new ArrayList<>();
+            for (var p : players) wanted.add(server(p));
+            return e.setPlayers(wanted);
+        }
+
+        @Override public Text displayName() { return e.displayName(); }
     }
 }
