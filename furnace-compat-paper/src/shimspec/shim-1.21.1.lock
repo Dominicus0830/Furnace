@@ -2465,6 +2465,11 @@ C	net/minecraft/world/inventory/BlastFurnaceMenu	33	net/minecraft/world/inventor
 C	net/minecraft/world/inventory/BrewingStandMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CartographyTableMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/ChestMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/ContainerLevelAccess	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/inventory/ContainerLevelAccess
+M	net/minecraft/world/inventory/ContainerLevelAccess	getPosition	()Lnet/minecraft/core/BlockPos;	1	-
+M	net/minecraft/world/inventory/ContainerLevelAccess	getWorld	()Lnet/minecraft/world/level/Level;	1	-
+M	net/minecraft/world/inventory/ContainerLevelAccess	isBlock	()Z	1	-
 C	net/minecraft/world/inventory/ContainerListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CrafterMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	net/minecraft/world/inventory/ContainerListener	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CraftingContainer	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1

@@ -557,7 +557,7 @@ org/bukkit/craftbukkit/help/MultipleCommandAliasHelpTopicFactory 0 e3b0c44298fc1
 org/bukkit/craftbukkit/help/SimpleHelpMap 6 2116128564ee9f39
 org/bukkit/craftbukkit/inventory/CraftAbstractInventoryView 8 39c462b223a333fa
 org/bukkit/craftbukkit/inventory/CraftBlastingRecipe 2 c9830f4a9ef5519f
-org/bukkit/craftbukkit/inventory/CraftBlockInventoryHolder 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/inventory/CraftBlockInventoryHolder 2 24300975a375996f
 org/bukkit/craftbukkit/inventory/CraftCampfireRecipe 2 c9830f4a9ef5519f
 org/bukkit/craftbukkit/inventory/CraftComplexRecipe 2 c9830f4a9ef5519f
 org/bukkit/craftbukkit/inventory/CraftContainer$1 7 f3710488f0b04ebc
