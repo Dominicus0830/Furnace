@@ -396,6 +396,7 @@ F	net/minecraft/server/level/ChunkHolder	playerProvider	Lnet/minecraft/server/le
 C	net/minecraft/server/level/ChunkHolder$PlayerProvider	1537	java/lang/Object	-	-	1545	paper-server-1.21.1
 M	net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;	1025	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;
 C	net/minecraft/server/level/ChunkMap	33	net/minecraft/world/level/chunk/storage/ChunkStorage	net/minecraft/server/level/ChunkHolder$PlayerProvider,net/minecraft/server/level/GeneratingChunkMap	-	-	paper-server-1.21.1
+F	net/minecraft/server/level/ChunkMap	playerMap	Lnet/minecraft/server/level/PlayerMap;	18	-
 C	net/minecraft/server/level/ChunkResult	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/server/level/ClientInformation	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/server/level/ClientInformation	language	Ljava/lang/String;	-
@@ -414,10 +415,17 @@ F	net/minecraft/server/level/FullChunkStatus	FULL	Lnet/minecraft/server/level/Fu
 F	net/minecraft/server/level/FullChunkStatus	INACCESSIBLE	Lnet/minecraft/server/level/FullChunkStatus;	16409	-
 C	net/minecraft/server/level/GeneratingChunkMap	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/GenerationChunkHolder	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/level/PlayerMap	49	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/level/PlayerMap
+M	net/minecraft/server/level/PlayerMap	<init>	()V	1	-
+M	net/minecraft/server/level/PlayerMap	addPlayer	(Lnet/minecraft/server/level/ServerPlayer;Z)V	1	-
+M	net/minecraft/server/level/PlayerMap	getAllPlayers	()Ljava/util/Set;	1	()Ljava/util/Set<Lnet/minecraft/server/level/ServerPlayer;>;
+M	net/minecraft/server/level/PlayerMap	ignored	(Lnet/minecraft/server/level/ServerPlayer;)Z	1	-
 C	net/minecraft/server/level/ServerBossEvent	33	net/minecraft/world/BossEvent	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/level/ServerBossEvent
 C	net/minecraft/server/level/ServerChunkCache	33	net/minecraft/world/level/chunk/ChunkSource	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/level/ServerLevel	33	net/minecraft/world/level/Level	net/minecraft/world/level/WorldGenLevel	-	-	paper-server-1.21.1
+F	net/minecraft/server/level/ServerLevel	sleepStatus	Lnet/minecraft/server/players/SleepStatus;	18	-
 C	net/minecraft/server/level/ServerPlayer	33	net/minecraft/world/entity/player/Player	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
@@ -511,6 +519,15 @@ F	net/minecraft/server/players/PlayerList	ops	Lnet/minecraft/server/players/Serv
 F	net/minecraft/server/players/PlayerList	whitelist	Lnet/minecraft/server/players/UserWhiteList;	18	-
 C	net/minecraft/server/players/ServerOpList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/players/ServerOpList
+C	net/minecraft/server/players/SleepStatus	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/players/SleepStatus
+M	net/minecraft/server/players/SleepStatus	<init>	()V	1	-
+M	net/minecraft/server/players/SleepStatus	amountSleeping	()I	1	-
+M	net/minecraft/server/players/SleepStatus	areEnoughDeepSleeping	(ILjava/util/List;)Z	1	(ILjava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;)Z
+M	net/minecraft/server/players/SleepStatus	areEnoughSleeping	(I)Z	1	-
+M	net/minecraft/server/players/SleepStatus	removeAllSleepers	()V	1	-
+M	net/minecraft/server/players/SleepStatus	sleepersNeeded	(I)I	1	-
+M	net/minecraft/server/players/SleepStatus	update	(Ljava/util/List;)Z	1	(Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;)Z
 C	net/minecraft/server/players/StoredUserEntry	1057	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 Q	net/minecraft/server/players/StoredUserEntry
 C	net/minecraft/server/players/StoredUserList	1057	java/lang/Object	-	<K:Ljava/lang/Object;V:Lnet/minecraft/server/players/StoredUserEntry<TK;>;>Ljava/lang/Object;	-	paper-server-1.21.1
