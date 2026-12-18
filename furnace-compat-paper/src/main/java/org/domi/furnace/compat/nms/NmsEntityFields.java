@@ -308,6 +308,18 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("LivingEntity#swingingArm", "the swinging arm follows the swing and cannot be assigned - use swing(hand)");
     }
 
+    /**
+     * Paper {@code Entity.forceDrops}: 살아 있는 엔티티가 spawnAtLocation 을 부를 때 전리품을 {@code LivingEntity.drops} 에 모으지 않고 곧장 떨어뜨리게 하는 Paper 쪽 상태(서버에 같은 개념 없음).
+     * 엔티티마다 제 값이고, 이 값을 읽는 것은 Paper 의 spawnAtLocation 몸통(껍데기)이다.
+     */
+    public static boolean forceDrops(net.minecraft.world.entity.Entity self) { return self.furnaceForceDropsField(); }
+
+    /** {@code forceDrops} 쓰기. */
+    public static void forceDrops(net.minecraft.world.entity.Entity self, boolean value) { self.furnaceSetForceDropsField(value); }
+
+    /** Paper {@code PoiManager.world}: 이 저장소가 속한 레벨. */
+    public static net.minecraft.server.level.ServerLevel poiWorld(net.minecraft.world.entity.ai.village.poi.PoiManager self) { return self.furnaceLevel(); }
+
     /** Paper {@code LivingEntity.drops}: 죽음 전리품을 가로채 모으는 목록. 엔티티마다 같은 목록 객체(서버와 무관한 Paper 쪽 상태). */
     public static java.util.ArrayList drops(net.minecraft.world.entity.LivingEntity self) { return self.furnaceDropsField(); }
 

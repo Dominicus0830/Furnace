@@ -591,6 +591,7 @@ F	net/minecraft/world/entity/Entity	fixedPose	Z	1	-
 F	net/minecraft/world/entity/Entity	fluidHeight	Lit/unimi/dsi/fastutil/objects/Object2DoubleMap;	4	Lit/unimi/dsi/fastutil/objects/Object2DoubleMap<Lnet/minecraft/tags/TagKey<Lnet/minecraft/world/level/material/Fluid;>;>;
 F	net/minecraft/world/entity/Entity	fluidOnEyes	Ljava/util/Set;	18	Ljava/util/Set<Lnet/minecraft/tags/TagKey<Lnet/minecraft/world/level/material/Fluid;>;>;
 F	net/minecraft/world/entity/Entity	flyDist	F	1	-
+F	net/minecraft/world/entity/Entity	forceDrops	Z	1	-
 F	net/minecraft/world/entity/Entity	hasGlowingTag	Z	2	-
 F	net/minecraft/world/entity/Entity	hasImpulse	Z	1	-
 F	net/minecraft/world/entity/Entity	horizontalCollision	Z	1	-
@@ -1773,6 +1774,7 @@ C	net/minecraft/world/entity/ai/sensing/SensorType	33	java/lang/Object	-	<U:Lnet
 Q	net/minecraft/world/entity/ai/sensing/SensorType
 M	net/minecraft/world/entity/ai/sensing/SensorType	create	()Lnet/minecraft/world/entity/ai/sensing/Sensor;	1	()TU;
 C	net/minecraft/world/entity/ai/village/poi/PoiManager	33	net/minecraft/world/level/chunk/storage/SectionStorage	-	Lnet/minecraft/world/level/chunk/storage/SectionStorage<Lnet/minecraft/world/entity/ai/village/poi/PoiSection;>;	-	paper-server-1.21.1
+F	net/minecraft/world/entity/ai/village/poi/PoiManager	world	Lnet/minecraft/server/level/ServerLevel;	18	-
 M	net/minecraft/world/entity/ai/village/poi/PoiManager	add	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;)V	1	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;)V
 M	net/minecraft/world/entity/ai/village/poi/PoiManager	checkConsistencyWithBlocks	(Lnet/minecraft/core/SectionPos;Lnet/minecraft/world/level/chunk/LevelChunkSection;)V	1	-
 M	net/minecraft/world/entity/ai/village/poi/PoiManager	ensureLoadedAndValid	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;I)V	1	-

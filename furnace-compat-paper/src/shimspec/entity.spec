@@ -19,6 +19,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   fluidHeight => org.domi.furnace.compat.nms.NmsEntityFields.fluidHeight read=owner write
   fluidOnEyes => org.domi.furnace.compat.nms.NmsEntityFields.fluidOnEyes read=owner
   collisionLoadChunks => org.domi.furnace.compat.nms.NmsEntityFields.collisionLoadChunks read=any write
+  forceDrops => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write
   yo:D => server read=owner write
   zo:D => server read=owner write
   lastCrystalSoundPlayTick:I => server read=owner write

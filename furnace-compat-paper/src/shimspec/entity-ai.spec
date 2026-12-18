@@ -9,6 +9,7 @@ class net.minecraft.world.level.chunk.storage.SectionStorage
 # 관심 지점 저장소(2026-12-18): Paper 처럼 SectionStorage 를 상속한다. 칸 데이터는 서버가 들고 있어 조회·티켓은 서버 PoiManager 로 가고(손 조각),
 # Paper 의 구역 저장소 필드는 쓰지 않는다. 기록·구역 형식은 껍데기(ref).
 class net.minecraft.world.entity.ai.village.poi.PoiManager
+  world => org.domi.furnace.compat.nms.NmsEntityFields.poiWorld pure
   add -> @hand read=any
   remove -> @hand read=any
   getCountInRange -> @hand read=any

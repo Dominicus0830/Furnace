@@ -54,6 +54,9 @@ class PoiManager {
     /** 호환 모듈 전용 — {@link ServerLevel} 이 하나 만들어 쥔다. */
     public static PoiManager furnaceFor(ServerLevel level) { return new PoiManager(level); }
 
+    /** 호환 모듈 전용(필드 리다이렉트 {@code world}): 이 저장소가 속한 레벨. */
+    public ServerLevel furnaceLevel() { return level; }
+
     @Override
     public void close() {
         // 서버가 저장한다 — 닫을 것이 없다

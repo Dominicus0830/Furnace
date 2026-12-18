@@ -188,11 +188,11 @@ public final class ShimControlProbe {
                     // 서버가 정한다
                 }
                 // Entity.forceDrops: Paper 쪽 상태 — 엔티티마다 제 값(몸통이 읽는다)
-                check(out, "forceDrops default", false, chicken.forceDrops);
-                chicken.forceDrops = true;
-                check(out, "forceDrops set", true, chicken.forceDrops);
-                check(out, "forceDrops per entity", false, parrot.forceDrops);
-                chicken.forceDrops = false;
+                check(out, "forceDrops default", false, FieldRedirects.get$Entity$forceDrops(chicken));
+                FieldRedirects.set$Entity$forceDrops(chicken, true);
+                check(out, "forceDrops set", true, FieldRedirects.get$Entity$forceDrops(chicken));
+                check(out, "forceDrops per entity", false, FieldRedirects.get$Entity$forceDrops(parrot));
+                FieldRedirects.set$Entity$forceDrops(chicken, false);
                 check(out, "collisionLoadChunks", false, FieldRedirects.get$Entity$collisionLoadChunks(chicken));
                 FieldRedirects.set$Entity$collisionLoadChunks(chicken, false);
                 try {
