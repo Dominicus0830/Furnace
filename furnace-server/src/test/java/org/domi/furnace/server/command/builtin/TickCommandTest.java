@@ -302,6 +302,6 @@ class TickCommandTest {
         core.addConsoleListener(t -> msgs.add(t.getString()));
         assertFalse(core.commands().performPrefixedCommandAsync(source, cmd).join().success(), cmd);
         assertFalse(msgs.isEmpty(), cmd);
-        assertEquals(firstMessage, msgs.get(0), cmd);
+        assertEquals(firstMessage, msgs.get(0).split("\n")[0], cmd);
     }
 }

@@ -64,6 +64,12 @@ final class PaperEventMappings {
     }
 
     private static void registerServer() {
+        // Paper UnknownCommandEvent: 문법 오류 문구(null 이면 보내지 않음)를 처리기가 바꿀 수 있다
+        EventBridge.reg(org.domi.furnace.api.event.server.UnknownCommandEvent.class, org.bukkit.event.command.UnknownCommandEvent.class,
+                f -> new org.bukkit.event.command.UnknownCommandEvent(Compat.sender(f.sender()), f.commandLine(),
+                        f.message() == null ? null : AdventureBridge.component(f.message())),
+                (f, b) -> f.message(b.message() == null ? null : AdventureBridge.text(b.message())),
+                (f, b) -> {});
         // Paper ServerTickStartEvent·ServerTickEndEvent (전역 스레드, 값 되돌리기 없음)
         EventBridge.reg(org.domi.furnace.api.event.server.ServerTickStartEvent.class, com.destroystokyo.paper.event.server.ServerTickStartEvent.class,
                 f -> new com.destroystokyo.paper.event.server.ServerTickStartEvent(f.tickNumber()), (f, b) -> {});

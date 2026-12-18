@@ -146,6 +146,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wFunctionCommand;
     private final EventBusImpl.Flag wGameRuleChange;
     private final EventBusImpl.Flag wServerListPing;
+    private final EventBusImpl.Flag wUnknownCommand;
     private final EventBusImpl.Flag wBlockPhysics;
     private final EventBusImpl.Flag wBlockRedstone;
     private final EventBusImpl.Flag wBlockFromTo;
@@ -250,6 +251,7 @@ public final class PluginGameEvents implements GameEvents {
         wFunctionCommand = b.flag(FunctionCommandEvent.class);
         wGameRuleChange = b.flag(org.domi.furnace.api.event.world.GameRuleChangeEvent.class);
         wServerListPing = b.flag(ServerListPingEvent.class);
+        wUnknownCommand = b.flag(org.domi.furnace.api.event.server.UnknownCommandEvent.class);
         wBlockPhysics = b.flag(BlockPhysicsEvent.class);
         wBlockRedstone = b.flag(BlockRedstoneEvent.class);
         wBlockFromTo = b.flag(BlockFromToEvent.class);
@@ -937,6 +939,12 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public boolean wantsFunctionCommands() { return wFunctionCommand.on(); }
+
+    @Override
+    public org.domi.furnace.api.text.Text unknownCommand(org.domi.furnace.server.command.CommandSource source, String commandLine, org.domi.furnace.api.text.Text message) {
+        if (!wUnknownCommand.on()) return message;
+        return bus().call(new org.domi.furnace.api.event.server.UnknownCommandEvent(host.sender(source), commandLine, message)).message();
+    }
 
     @Override
     public StatusOverride serverListPing(StatusRequest req, String motd, int online, int max, boolean hidePlayers,
