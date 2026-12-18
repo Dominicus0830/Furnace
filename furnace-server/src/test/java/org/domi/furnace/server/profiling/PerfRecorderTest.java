@@ -67,6 +67,35 @@ class PerfRecorderTest {
         rec.shutdown();
     }
 
+    /** 기록 중 플러그인 프로파일러 구간은 server/plugin-profiling.txt 로(Paper: 기록 중 getProfiler 가 활성 프로파일러). 기록 밖 구간은 버린다. */
+    @Test
+    void pluginSections_goToTheReportOnlyWhileRecording() throws Exception {
+        PerfRecorder rec = new PerfRecorder(PerfRecorder.simple(() -> 0, () -> 0, "world"), tmp);
+        assertEquals(null, rec.sections(), "기록 중이 아니면 구간을 받지 않는다");
+        AtomicReference<Path> report = new AtomicReference<>();
+        rec.start(r -> { }, report::set, e -> { throw new AssertionError(e); });
+        PluginSections s = rec.sections();
+        s.push("myPlugin");
+        s.push("work");
+        s.count("items", 3);
+        s.pop();
+        s.pop();
+        s.pop();   // 짝 없는 pop 은 무시
+        Thread worker = new Thread(() -> { s.push("async"); s.pop(); });
+        worker.start();
+        worker.join();
+        rec.stop();
+        assertEquals(null, rec.sections());
+        try (ZipFile z = new ZipFile(report.get().toFile())) {
+            String text = new String(z.getInputStream(z.getEntry("server/plugin-profiling.txt")).readAllBytes());
+            assertTrue(text.contains("[01] myPlugin(1)"), text);
+            assertTrue(text.contains("[02] |   work(1)"), text);
+            assertTrue(text.contains("#items 3"), text);
+            assertTrue(text.contains("[01] async(1)"), "스레드마다 따로 쌓는다: " + text);
+        }
+        rec.shutdown();
+    }
+
     @Test
     void findAvailable_appendsCounter() throws Exception {
         Files.createDirectories(tmp);

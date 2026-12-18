@@ -245,6 +245,35 @@ class MinecraftServer {
 
     public String getMotd() { return CraftServer.INSTANCE.getMotd(); }
 
+    private volatile net.minecraft.server.players.GameProfileCache profileCache;
+
+    /** 바닐라 getProfileCache: 서버 사용자 캐시(usercache.json)를 비추는 캐시 — 서버마다 하나(늦게 만든다: 부모 생성자가 Paper 몸통이다). */
+    public net.minecraft.server.players.GameProfileCache getProfileCache() {
+        var c = profileCache;
+        if (c == null) {
+            synchronized (this) {
+                if ((c = profileCache) == null) {
+                    profileCache = c = new org.domi.furnace.compat.nms.NmsProfileCache(new java.io.File(CraftServer.INSTANCE.getWorldContainer(), "usercache.json"));
+                }
+            }
+        }
+        return c;
+    }
+
+    /**
+     * 바닐라 getProfiler: /perf 기록 중이 아니면 비활성 프로파일러(Paper 기본), 기록 중이면 플러그인이 push 한 구간을 서버 /perf 보고서
+     * (server/plugin-profiling.txt)에 넣는 프로파일러 — Paper 는 기록 중 ActiveProfiler 를 주어 그 구간이 보고서에 들어간다.
+     */
+    public net.minecraft.util.profiling.ProfilerFiller getProfiler() {
+        return isRecordingMetrics() ? org.domi.furnace.compat.nms.NmsPerfProfiler.INSTANCE : net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
+    }
+
+    /** 바닐라 isTimeProfilerRunning: /debug start 가 요청됐거나 진행 중인가. */
+    public boolean isTimeProfilerRunning() { return org.domi.furnace.api.internal.Internals.get().timeProfilerRunning(); }
+
+    /** 바닐라 isRecordingMetrics: /perf start 기록이 진행 중인가. */
+    public boolean isRecordingMetrics() { return org.domi.furnace.api.internal.Internals.get().recordingMetrics(); }
+
     /** 그 차원 키의 월드(없으면 null). */
     public net.minecraft.server.level.ServerLevel getLevel(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key) {
         for (ServerLevel l : getAllLevels()) if (l.dimension() == key) return l;

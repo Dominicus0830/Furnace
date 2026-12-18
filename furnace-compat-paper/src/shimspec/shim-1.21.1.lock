@@ -310,6 +310,7 @@ F	net/minecraft/server/MinecraftServer	packRepository	Lnet/minecraft/server/pack
 F	net/minecraft/server/MinecraftServer	playerIdleTimeout	I	2	-
 F	net/minecraft/server/MinecraftServer	port	I	2	-
 F	net/minecraft/server/MinecraftServer	preventProxyConnections	Z	2	-
+F	net/minecraft/server/MinecraftServer	profiler	Lnet/minecraft/util/profiling/ProfilerFiller;	2	-
 F	net/minecraft/server/MinecraftServer	singleplayerProfile	Lcom/mojang/authlib/GameProfile;	2	-
 F	net/minecraft/server/MinecraftServer	ticksUntilAutosave	I	2	-
 C	net/minecraft/server/ReloadableServerRegistries	33	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -510,6 +511,17 @@ C	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener	1057	net
 Q	net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener
 C	net/minecraft/server/packs/resources/SimplePreparableReloadListener	1057	java/lang/Object	net/minecraft/server/packs/resources/PreparableReloadListener	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/server/packs/resources/PreparableReloadListener;	-	paper-server-1.21.1
 Q	net/minecraft/server/packs/resources/SimplePreparableReloadListener
+C	net/minecraft/server/players/GameProfileCache	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/server/players/GameProfileCache
+M	net/minecraft/server/players/GameProfileCache	<init>	(Lcom/mojang/authlib/GameProfileRepository;Ljava/io/File;)V	1	-
+M	net/minecraft/server/players/GameProfileCache	add	(Lcom/mojang/authlib/GameProfile;)V	1	-
+M	net/minecraft/server/players/GameProfileCache	clearExecutor	()V	1	-
+M	net/minecraft/server/players/GameProfileCache	get	(Ljava/lang/String;)Ljava/util/Optional;	1	(Ljava/lang/String;)Ljava/util/Optional<Lcom/mojang/authlib/GameProfile;>;
+M	net/minecraft/server/players/GameProfileCache	get	(Ljava/util/UUID;)Ljava/util/Optional;	1	(Ljava/util/UUID;)Ljava/util/Optional<Lcom/mojang/authlib/GameProfile;>;
+M	net/minecraft/server/players/GameProfileCache	getAsync	(Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;	1	(Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture<Ljava/util/Optional<Lcom/mojang/authlib/GameProfile;>;>;
+M	net/minecraft/server/players/GameProfileCache	getProfileIfCached	(Ljava/lang/String;)Lcom/mojang/authlib/GameProfile;	1	-
+M	net/minecraft/server/players/GameProfileCache	save	(Z)V	1	-
+M	net/minecraft/server/players/GameProfileCache	setExecutor	(Ljava/util/concurrent/Executor;)V	1	-
 C	net/minecraft/server/players/IpBanList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/players/IpBanList
 C	net/minecraft/server/players/PlayerList	1057	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -586,6 +598,27 @@ C	net/minecraft/util/profiling/ProfileCollector	1537	java/lang/Object	net/minecr
 Q	net/minecraft/util/profiling/ProfileCollector
 C	net/minecraft/util/profiling/ProfilerFiller	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/util/profiling/ProfilerFiller
+M	net/minecraft/util/profiling/ProfilerFiller	endTick	()V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	incrementCounter	(Ljava/lang/String;I)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	incrementCounter	(Ljava/util/function/Supplier;I)V	1025	(Ljava/util/function/Supplier<Ljava/lang/String;>;I)V
+M	net/minecraft/util/profiling/ProfilerFiller	markForCharting	(Lnet/minecraft/util/profiling/metrics/MetricCategory;)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	pop	()V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	popPush	(Ljava/lang/String;)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	popPush	(Ljava/util/function/Supplier;)V	1025	(Ljava/util/function/Supplier<Ljava/lang/String;>;)V
+M	net/minecraft/util/profiling/ProfilerFiller	push	(Ljava/lang/String;)V	1025	-
+M	net/minecraft/util/profiling/ProfilerFiller	push	(Ljava/util/function/Supplier;)V	1025	(Ljava/util/function/Supplier<Ljava/lang/String;>;)V
+M	net/minecraft/util/profiling/ProfilerFiller	startTick	()V	1025	-
+C	net/minecraft/util/profiling/metrics/MetricCategory	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/util/profiling/metrics/MetricCategory;>;	-	paper-server-1.21.1
+E	net/minecraft/util/profiling/metrics/MetricCategory	9
+F	net/minecraft/util/profiling/metrics/MetricCategory	CHUNK_RENDERING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	CHUNK_RENDERING_DISPATCHING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	CPU	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	EVENT_LOOPS	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	GPU	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	JVM	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	MAIL_BOXES	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	PATH_FINDING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
+F	net/minecraft/util/profiling/metrics/MetricCategory	TICK_LOOP	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
 C	net/minecraft/util/profiling/metrics/ProfilerMeasured	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/thread/BlockableEventLoop	1057	java/lang/Object	net/minecraft/util/profiling/metrics/ProfilerMeasured,net/minecraft/util/thread/ProcessorHandle,java/util/concurrent/Executor	<R::Ljava/lang/Runnable;>Ljava/lang/Object;Lnet/minecraft/util/profiling/metrics/ProfilerMeasured;Lnet/minecraft/util/thread/ProcessorHandle<TR;>;Ljava/util/concurrent/Executor;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ProcessorHandle	1537	java/lang/Object	java/lang/AutoCloseable	<Msg:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1

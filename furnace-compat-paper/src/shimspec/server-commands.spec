@@ -16,6 +16,7 @@ class net.minecraft.server.MinecraftServer
   customBossEvents:Lnet/minecraft/server/bossevents/CustomBossEvents; => org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents pure
   localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp pure
   preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections pure
+  profiler:Lnet/minecraft/util/profiling/ProfilerFiller; => org.domi.furnace.compat.nms.NmsServerFields.profiler pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
   ticksUntilAutosave:I => org.domi.furnace.compat.nms.NmsServerFields.ticksUntilAutosave pure

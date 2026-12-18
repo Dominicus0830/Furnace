@@ -103,6 +103,17 @@ class net.minecraft.world.level.LevelReader
 class net.minecraft.world.level.ServerLevelAccessor
 class net.minecraft.world.level.WorldGenLevel
 ref net.minecraft.util.profiling.ProfilerFiller
+  # /perf 기록 중 플러그인 구간을 서버 보고서로 보내는 NmsPerfProfiler 가 구현한다(server-profiles.spec 설명)
+  startTick
+  endTick
+  push(Ljava/lang/String;)V
+  push(Ljava/util/function/Supplier;)V
+  pop
+  popPush(Ljava/lang/String;)V
+  popPush(Ljava/util/function/Supplier;)V
+  markForCharting
+  incrementCounter(Ljava/lang/String;I)V
+  incrementCounter(Ljava/util/function/Supplier;I)V
 ref net.minecraft.util.profiling.InactiveProfiler
   INSTANCE
 class net.minecraft.world.level.Level

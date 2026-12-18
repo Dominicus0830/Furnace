@@ -156,6 +156,39 @@ public interface Internals {
      */
     default java.util.List<java.util.UUID> trackingPlayers(org.domi.furnace.api.entity.Entity entity) { throw new UnsupportedOperationException("trackingPlayers"); }
 
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code GameProfileCache#add} — 사용자 캐시(usercache.json)에 넣고(만료 한 달 뒤) 저장한다. 아무 스레드. */
+    default void profileCacheAdd(org.domi.furnace.api.entity.ProfileData profile) { throw new UnsupportedOperationException("profileCacheAdd"); }
+
+    /** <b>호환 어댑터 전용</b>: Paper {@code GameProfileCache#getProfileIfCached} — 캐시에 있으면(만료는 보지 않음) 접근 순서를 올리고 돌려준다. 조회·생성 없음. */
+    default java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheTouch(String name) { throw new UnsupportedOperationException("profileCacheTouch"); }
+
+    /**
+     * <b>호환 어댑터 전용</b>: Paper {@code GameProfileCache#get(String)} — 캐시(만료 확인), 없으면 서버 조회기, 그래도 없으면 오프라인 모드에서
+     * 받은 이름 그대로의 오프라인 프로필을 만들어 넣는다(Paper 는 원래 이름, 바닐라는 소문자). Mojang 에 묻지는 않는다.
+     */
+    default java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheGet(String name) { throw new UnsupportedOperationException("profileCacheGet"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code GameProfileCache#save} — usercache.json 에 쓴다. */
+    default void profileCacheSave() { throw new UnsupportedOperationException("profileCacheSave"); }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code MinecraftServer#isTimeProfilerRunning} — /debug start 가 요청됐거나 진행 중인가. */
+    default boolean timeProfilerRunning() { return false; }
+
+    /** <b>호환 어댑터 전용</b>: 바닐라 {@code MinecraftServer#isRecordingMetrics} — /perf start 기록이 진행 중인가. */
+    default boolean recordingMetrics() { return false; }
+
+    /**
+     * <b>호환 어댑터 전용</b>: /perf 기록 중이면 플러그인 프로파일러 구간을 연다(바닐라 {@code ProfilerFiller#push} — Paper 는 기록 중 getProfiler 가
+     * 활성 프로파일러다). 기록 중이 아니면 아무것도 안 한다. 아무 스레드(스레드마다 경로를 따로 쌓는다).
+     */
+    default void perfPush(String name) {}
+
+    /** <b>호환 어댑터 전용</b>: {@link #perfPush} 로 연 구간을 닫는다. */
+    default void perfPop() {}
+
+    /** <b>호환 어댑터 전용</b>: /perf 기록 중이면 지금 구간에 센 값을 더한다(바닐라 {@code ProfilerFiller#incrementCounter}). */
+    default void perfCount(String name, int amount) {}
+
     /** {@link #trackerEdit} 의 op: 그 관찰자에 대해 보임을 지금 다시 정한다(바닐라 {@code TrackedEntity.updatePlayer}). */
     int TRACKER_UPDATE = 0;
     /** {@link #trackerEdit} 의 op: 그 관찰자를 보는 사람에서 빼고 지운다(바닐라 {@code TrackedEntity.removePlayer}). */
