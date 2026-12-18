@@ -17,7 +17,9 @@ comment() {   # comment <PR> <본문>
   python3 -I -c 'import json,sys;print(json.dumps({"body":sys.argv[1]}))' "$2" | api -o /dev/null -d @- "https://api.github.com/repos/$REPO/issues/$1/comments"
 }
 unlabel() { api -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/issues/$1/labels/$LABEL"; }
-gw() { ./gradlew --console=plain "$@"; }
+# 단계마다 제한시간: 멈춘 gradle 하나가 열차 전체를 몇 시간씩 붙잡지 못하게 한다(gate.sh 의 STEP_TIMEOUT 과 같은 방식).
+STEP_TIMEOUT=${STEP_TIMEOUT:-3600}
+gw() { timeout --kill-after=60 "$STEP_TIMEOUT" ./gradlew --console=plain "$@"; local rc=$?; [ $rc = 124 ] && echo "단계 제한시간(${STEP_TIMEOUT}s) 초과 — 멈춘 것으로 보고 끊음"; return $rc; }
 with_test_slot() {   # gate.sh 와 같은 시험 자리(메모리) — 러너 여럿과 나눠 쓴다
   while true; do
     for i in $(seq 1 ${TEST_SLOTS:-3}); do
@@ -78,7 +80,7 @@ run() {
   git push -q "https://x-access-token:$TOKEN@github.com/$REPO.git" "HEAD:refs/heads/$tb" || { say "열차 브랜치 올리기 실패"; return 2; }
   say "열차 $tb: #${merged[*]} 대조 시작"
   local res rc
-  res=$(GATE_SLOT=trainv $G/gate.sh "$tb" verify 2>&1 | tail -1)
+  res=$(GATE_SLOT=trainv timeout --kill-after=60 "${GATE_TIMEOUT:-5400}" $G/gate.sh "$tb" verify 2>&1 | tail -1)
   rc=$(grep -q '통과 ✅' "$res" 2>/dev/null && echo 0 || echo 1)
   if [ "$rc" = 0 ]; then
     cd "$R"; git checkout -q train 2>/dev/null; git fetch -q origin "$BASE"
@@ -124,7 +126,9 @@ case "${1:-once}" in
     end=$(( $(date +%s) + ${2:-1200} * 60 ))
     while [ $(date +%s) -lt $end ]; do
       if [ -z "$(queue)" ]; then sleep 300; continue; fi
-      once; sleep 900
+      # 한 바퀴(합치기·다시 만들기·대조)도 통째로 제한한다. 시험 자리를 못 잡아 영원히 기다리는 일도 여기서 끊긴다.
+      timeout --kill-after=60 "${ONCE_TIMEOUT:-10800}" bash "$0" once || say "열차 한 바퀴가 제한시간 안에 끝나지 않았거나 실패(종료 $?) — 다음 바퀴로"
+      sleep 900
     done
     say "정해진 시간이 끝나 다음 열차 실행을 건다"
     api -o /dev/null -w "dispatch %{http_code}\n" -X POST -d "{\"ref\":\"$BASE\"}" \

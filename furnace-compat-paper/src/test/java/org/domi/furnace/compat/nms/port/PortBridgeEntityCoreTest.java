@@ -22,6 +22,7 @@ import org.domi.furnace.server.block.LegacyRandomSource;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.domi.furnace.test.TestPlayer;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -60,9 +61,22 @@ class PortBridgeEntityCoreTest {
         });
     }
 
+    /** 이 시험이 만든 엔티티 — 시험이 끝나면 치운다(같은 자리에 남은 TNT 수레·몹이 다음 시험을 밀고 터뜨려 간헐 실패를 냈다). */
+    private final java.util.List<Entity> spawned = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @AfterEach
+    void clearSpawned() {
+        for (Entity e : spawned) on(() -> {
+            if (!e.isRemoved()) e.discard();
+            return null;
+        });
+        spawned.clear();
+    }
+
     Entity spawn(EntityType<?> type) {
         Entity e = type.create(level);
         e.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
+        spawned.add(e);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         server.tick(1);
         return e;

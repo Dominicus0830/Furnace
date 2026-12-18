@@ -324,6 +324,9 @@ public interface GameEvents {
     default StatusOverride serverListPing(StatusRequest req, String motd, int online, int max, boolean hidePlayers,
                                           java.util.List<org.domi.furnace.server.players.GameProfile> sample) { return null; }
 
+    /** 명령 문법 오류 문구를 보내기 직전(Paper UnknownCommandEvent): 보낼 문구를 돌려준다, null 이면 보내지 않는다. 구독자가 없으면 message 그대로. */
+    default org.domi.furnace.api.text.Text unknownCommand(org.domi.furnace.server.command.CommandSource source, String commandLine, org.domi.furnace.api.text.Text message) { return message; }
+
     /** 데이터 팩 함수 실행 직전(구독자가 없으면 호출되지 않는 것과 같다): false 면 함수 본문을 건너뛴다. */
     default boolean functionExecute(org.domi.furnace.server.command.CommandSource source, String function,
                                     org.domi.furnace.api.event.server.FunctionExecuteEvent.Trigger trigger, int depth) { return true; }
