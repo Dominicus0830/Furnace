@@ -571,4 +571,32 @@ public class CraftEventFactory {
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
+
+    // ---- 습격(Paper 바이트코드와 같은 순서: 이벤트 → callEvent)
+
+    public static boolean callRaidTriggerEvent(net.minecraft.world.entity.raid.Raid raid, net.minecraft.server.level.ServerPlayer player) {
+        org.bukkit.event.raid.RaidTriggerEvent event = new org.bukkit.event.raid.RaidTriggerEvent(new org.bukkit.craftbukkit.CraftRaid(raid),
+                raid.getLevel().getWorld(), player.getBukkitEntity());
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    public static void callRaidFinishEvent(net.minecraft.world.entity.raid.Raid raid, List<org.bukkit.entity.Player> winners) {
+        Bukkit.getPluginManager().callEvent(new org.bukkit.event.raid.RaidFinishEvent(new org.bukkit.craftbukkit.CraftRaid(raid),
+                raid.getLevel().getWorld(), winners));
+    }
+
+    public static void callRaidStopEvent(net.minecraft.world.entity.raid.Raid raid, org.bukkit.event.raid.RaidStopEvent.Reason reason) {
+        Bukkit.getPluginManager().callEvent(new org.bukkit.event.raid.RaidStopEvent(new org.bukkit.craftbukkit.CraftRaid(raid),
+                raid.getLevel().getWorld(), reason));
+    }
+
+    public static void callRaidSpawnWaveEvent(net.minecraft.world.entity.raid.Raid raid, net.minecraft.world.entity.raid.Raider leader,
+            List<net.minecraft.world.entity.raid.Raider> raiders) {
+        org.bukkit.entity.Raider bukkitLeader = (org.bukkit.entity.Raider) leader.getBukkitEntity();
+        List<org.bukkit.entity.Raider> bukkitRaiders = new java.util.ArrayList<>();
+        for (net.minecraft.world.entity.raid.Raider r : raiders) bukkitRaiders.add((org.bukkit.entity.Raider) r.getBukkitEntity());
+        Bukkit.getPluginManager().callEvent(new org.bukkit.event.raid.RaidSpawnWaveEvent(new org.bukkit.craftbukkit.CraftRaid(raid),
+                raid.getLevel().getWorld(), bukkitLeader, bukkitRaiders));
+    }
 }
