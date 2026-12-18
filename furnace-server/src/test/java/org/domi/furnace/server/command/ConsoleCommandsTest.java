@@ -83,7 +83,7 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Set the time to 3500"), run("time add 2000t"));
         assertEquals(List.of("Set the time to 3500"), run("time add 1d"));
         assertEquals(List.of("The time is 1"), run("time query day"));
-        assertEquals(List.of("Invalid unit", "...me set 10x<--[HERE]"), run("time set 10x"));
+        assertEquals(List.of("Invalid unit\n...me set 10x<--[HERE]"), run("time set 10x"));
         assertEquals(List.of("Set the weather to rain"), run("weather rain 10s"));
         assertTrue(core.clock().rainingFlag());
         assertEquals(200, core.clock().rainTime());
@@ -95,7 +95,7 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Gamerule doDaylightCycle is now set to: false"), run("gamerule doDaylightCycle false"));
         assertFalse(core.gameRules().getBoolean("doDaylightCycle"));
         assertEquals(List.of("Gamerule randomTickSpeed is now set to: 10"), run("gamerule randomTickSpeed 10"));
-        assertEquals(List.of("Integer must not be more than 32, found 40", "...unkRadius 40<--[HERE]"), run("gamerule spawnChunkRadius 40"));
+        assertEquals(List.of("Integer must not be more than 32, found 40\n...unkRadius 40<--[HERE]"), run("gamerule spawnChunkRadius 40"));
         // 시간 정지면 SetTime 의 하루 시간이 음수
         assertTrue(core.clock().timePacket(core.gameRules()).dayTime() < 0);
     }
@@ -108,9 +108,9 @@ class ConsoleCommandsTest {
         assertEquals(List.of("/whitelist on", "/whitelist off", "/whitelist list", "/whitelist add <targets>",
                 "/whitelist remove <targets>", "/whitelist reload"), help, "바닐라 /help <명령> 은 하위 명령마다 한 줄");
         assertTrue(run("help").contains("/op <targets>"));
-        assertEquals(List.of("Unknown or incomplete command, see below for error", "foo<--[HERE]"), run("foo"));
-        assertEquals(List.of("Incorrect argument for command", "whitelist xyz<--[HERE]"), run("whitelist xyz"));
-        assertEquals(List.of("Integer must not be less than 0, found -1", "...letimeout -1<--[HERE]"), run("setidletimeout -1"));
+        assertEquals(List.of("Unknown or incomplete command, see below for error\nfoo<--[HERE]"), run("foo"));
+        assertEquals(List.of("Incorrect argument for command\nwhitelist xyz<--[HERE]"), run("whitelist xyz"));
+        assertEquals(List.of("Integer must not be less than 0, found -1\n...letimeout -1<--[HERE]"), run("setidletimeout -1"));
         assertEquals(List.of("No player was found"), run("kick Nobody"));
         // 바닐라 콘솔 /say: 서명 없는 시스템 메시지라 "[Not Secure] [Server] ..." 로 로그
         assertEquals(List.of("[Not Secure] [Server] hello world"), run("say hello world"));
@@ -155,8 +155,8 @@ class ConsoleCommandsTest {
                 run("worldborder center ~5 ~-5"));
         assertEquals((double) rx, core.border().getCenterX());
         assertEquals((double) rz, core.border().getCenterZ());
-        assertEquals(List.of("Incomplete (expected 2 coordinates)", "...er center 5<--[HERE]"), run("worldborder center 5"));
-        assertEquals(List.of("Cannot mix world & local coordinates (everything must either use ^ or not)", "...er center ^ ^<--[HERE]"),
+        assertEquals(List.of("Incomplete (expected 2 coordinates)\n...er center 5<--[HERE]"), run("worldborder center 5"));
+        assertEquals(List.of("Cannot mix world & local coordinates (everything must either use ^ or not)\n...er center ^ ^<--[HERE]"),
                 run("worldborder center ^ ^"));
         // 피해
         // 0.2f 는 double 0.2 와 달라서 바닐라도 "같다"고 보지 않는다(float 비교)
@@ -168,7 +168,7 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Nothing changed. The world border damage buffer is already that distance"), run("worldborder damage buffer 5"));
         assertEquals(List.of("Set the world border damage buffer to 10.00 block(s)"), run("worldborder damage buffer 10"));
         assertEquals(10.0, core.border().getDamageSafeZone());
-        assertEquals(List.of("Float must not be less than 0.0, found -1.0", "...ge amount -1<--[HERE]"), run("worldborder damage amount -1"));
+        assertEquals(List.of("Float must not be less than 0.0, found -1.0\n...ge amount -1<--[HERE]"), run("worldborder damage amount -1"));
         // 경고
         assertEquals(List.of("Nothing changed. The world border warning is already that distance"), run("worldborder warning distance 5"));
         assertEquals(List.of("Set the world border warning distance to 12 block(s)"), run("worldborder warning distance 12"));
@@ -179,7 +179,7 @@ class ConsoleCommandsTest {
         // 권한 레벨 2 필요: 1 이면 명령 자체를 모른다
         out.clear();
         core.commands().performPrefixedCommandAsync(CommandSource.console(core).withPermission(1), "worldborder get").join();
-        assertEquals(List.of("Unknown or incomplete command, see below for error", "worldborder get<--[HERE]"), List.copyOf(out));
+        assertEquals(List.of("Unknown or incomplete command, see below for error\nworldborder get<--[HERE]"), List.copyOf(out));
     }
 
     @Test

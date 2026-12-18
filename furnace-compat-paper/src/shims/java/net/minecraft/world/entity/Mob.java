@@ -194,4 +194,23 @@ class Mob {
         }
         return o;
     }
+
+    /** 장비 목록 보기(손 2칸·방어구 4칸 — 한 번 만든다, 바닐라처럼 같은 객체). */
+    private volatile org.domi.furnace.compat.nms.NmsLinkedEquipment furnaceHandItemsView;
+    private volatile org.domi.furnace.compat.nms.NmsLinkedEquipment furnaceArmorItemsView;
+
+    /** 호환 모듈 전용(필드 리다이렉트 {@code handItems}·{@code armorItems}): 서버 몹의 장비 칸에 묶인 목록. 월드 밖이면 제 칸. */
+    public org.domi.furnace.compat.nms.NmsLinkedEquipment furnaceEquipmentField(boolean hands) {
+        var v = hands ? furnaceHandItemsView : furnaceArmorItemsView;
+        if (v == null) {
+            synchronized (this) {
+                v = hands ? furnaceHandItemsView : furnaceArmorItemsView;
+                if (v == null) {
+                    v = new org.domi.furnace.compat.nms.NmsLinkedEquipment(this, hands);
+                    if (hands) furnaceHandItemsView = v; else furnaceArmorItemsView = v;
+                }
+            }
+        }
+        return v;
+    }
 }
