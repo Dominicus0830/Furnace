@@ -154,6 +154,42 @@ public final class InternalsImpl implements Internals {
     public void profileCacheSave() { host.core().profileCache().save(); }
 
     @Override
+    public org.domi.furnace.api.entity.ProfileData sessionHasJoined(String name, String serverId, java.net.InetAddress ip) throws java.io.IOException {
+        try {
+            return host.core().sessionService().hasJoinedServer(name, serverId, ip).join().map(PluginHost::profileData).orElse(null);
+        } catch (java.util.concurrent.CompletionException e) {
+            throw new java.io.IOException(e.getCause() != null ? e.getCause().getMessage() : e.getMessage(), e.getCause());
+        }
+    }
+
+    @Override
+    public String sessionJoin(java.util.UUID profileId, String accessToken, String serverId) throws java.io.IOException {
+        try {
+            host.core().sessionService().join(profileId, accessToken, serverId).join();
+            return null;
+        } catch (java.util.concurrent.CompletionException e) {
+            if (e.getCause() instanceof org.domi.furnace.server.net.auth.SessionService.JoinRefusedException refused) return refused.getMessage();
+            throw new java.io.IOException(e.getCause() != null ? e.getCause().getMessage() : e.getMessage(), e.getCause());
+        }
+    }
+
+    @Override
+    public org.domi.furnace.api.entity.ProfileData sessionFetchProfile(java.util.UUID id, boolean signed) {
+        return host.core().sessionService().fetchProfile(id, signed).join().map(PluginHost::profileData).orElse(null);
+    }
+
+    @Override
+    public org.domi.furnace.api.entity.ProfileData lookupProfileByName(String name) {
+        return host.core().sessionService().lookupByName(name).join().map(PluginHost::profileData).orElse(null);
+    }
+
+    @Override
+    public java.util.List<java.security.PublicKey> servicesPublicKeys(boolean profileKeys) {
+        var k = host.core().servicesKeys();
+        return profileKeys ? k.profileKeys() : k.propertyKeys();
+    }
+
+    @Override
     public boolean timeProfilerRunning() { return host.core().isTickProfiling(); }
 
     @Override

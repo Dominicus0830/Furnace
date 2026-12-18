@@ -1,7 +1,6 @@
+// authlib 6.0.54 의 컴파일·시험용 대역(배포 jar 에 넣지 않는다 — 서버는 쓰는 플러그인이 있으면 진짜를 받는다). 서술자는 진짜와 같다.
 package com.mojang.authlib;
 
-/**
- * authlib GameProfileRepository 의 컴파일·시험용 대역(배포 jar 에 넣지 않는다). 호환 계층은 형식만 쓴다
- * (사용자 캐시 하위 클래스가 부모 생성자에 null 을 넘긴다 — 묻기는 서버가 한다).
- */
-public interface GameProfileRepository {}
+public interface GameProfileRepository {
+    void findProfilesByNames(String[] names, ProfileLookupCallback callback);
+}

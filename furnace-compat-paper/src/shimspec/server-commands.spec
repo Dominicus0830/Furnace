@@ -22,6 +22,7 @@ class net.minecraft.server.MinecraftServer
   onlineMode:Z => org.domi.furnace.compat.nms.NmsServerFields.onlineMode pure
   port:I => org.domi.furnace.compat.nms.NmsServerFields.port pure
   singleplayerProfile:Lcom/mojang/authlib/GameProfile; => org.domi.furnace.compat.nms.NmsServerFields.singleplayerProfile pure
+  services:Lnet/minecraft/server/Services; => org.domi.furnace.compat.nms.NmsServerState.services pure
 class net.minecraft.server.ServerInfo
 class net.minecraft.server.ServerTickRateManager
 class net.minecraft.world.TickRateManager
@@ -127,3 +128,7 @@ ref net.minecraft.server.players.ServerOpList
 ref net.minecraft.server.players.UserBanList
 ref net.minecraft.server.players.IpBanList
 ref net.minecraft.server.players.UserWhiteList
+# 서비스 묶음(2026-12-18): MinecraftServer.services 가 세션 서비스·공개키·프로필 저장소·사용자 캐시로 만든다
+# (레코드 틀은 정준 생성자만 — 마지막 칸 Paper 설정 형식은 손 클래스 io.papermc.paper.configuration.PaperConfigurations)
+ref net.minecraft.server.Services
+  <init>(Lcom/mojang/authlib/minecraft/MinecraftSessionService;Lcom/mojang/authlib/yggdrasil/ServicesKeySet;Lcom/mojang/authlib/GameProfileRepository;Lnet/minecraft/server/players/GameProfileCache;Lio/papermc/paper/configuration/PaperConfigurations;)V
