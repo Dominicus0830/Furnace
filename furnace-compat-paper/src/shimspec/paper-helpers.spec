@@ -80,3 +80,9 @@ ref net.minecraft.core.component.DataComponentPredicate
 ref net.minecraft.core.component.DataComponentPredicate$Builder
   expect
   build
+
+# CraftBlockInventoryHolder 가 받는 블록 창 접근(몸통은 전체 껍데기가 정한다)
+ref net.minecraft.world.inventory.ContainerLevelAccess
+  isBlock
+  getWorld
+  getPosition
