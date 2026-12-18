@@ -750,4 +750,93 @@ public class CraftEventFactory {
         paperEvent.callEvent();
         return paperEvent;
     }
+
+    // ---- 폭발·물약·교배(Paper 바이트코드 그대로)
+
+    public static org.bukkit.event.block.BlockExplodeEvent callBlockExplodeEvent(Block block, BlockState explodedBlockState, List<Block> blocks, float yield,
+            net.minecraft.world.level.Explosion.BlockInteraction effect) {
+        org.bukkit.event.block.BlockExplodeEvent event = new org.bukkit.event.block.BlockExplodeEvent(block, explodedBlockState, blocks, yield,
+                org.bukkit.craftbukkit.CraftExplosionResult.toBukkit(effect));
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityExplodeEvent callEntityExplodeEvent(net.minecraft.world.entity.Entity entity, List<Block> blocks, float yield,
+            net.minecraft.world.level.Explosion.BlockInteraction effect) {
+        org.bukkit.event.entity.EntityExplodeEvent event = new org.bukkit.event.entity.EntityExplodeEvent(entity.getBukkitEntity(),
+                entity.getBukkitEntity().getLocation(), blocks, yield, org.bukkit.craftbukkit.CraftExplosionResult.toBukkit(effect));
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.AreaEffectCloudApplyEvent callAreaEffectCloudApplyEvent(net.minecraft.world.entity.AreaEffectCloud cloud,
+            List<org.bukkit.entity.LivingEntity> entities) {
+        org.bukkit.event.entity.AreaEffectCloudApplyEvent event = new org.bukkit.event.entity.AreaEffectCloudApplyEvent(
+                (org.bukkit.entity.AreaEffectCloud) cloud.getBukkitEntity(), entities);
+        cloud.level().getCraftServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityBreedEvent callEntityBreedEvent(net.minecraft.world.entity.LivingEntity child, net.minecraft.world.entity.LivingEntity mother,
+            net.minecraft.world.entity.LivingEntity father, net.minecraft.world.entity.LivingEntity breeder, net.minecraft.world.item.ItemStack bredWith, int experience) {
+        org.bukkit.entity.LivingEntity breederEntity = (org.bukkit.entity.LivingEntity) (breeder == null ? null : breeder.getBukkitEntity());
+        org.bukkit.inventory.ItemStack bredWithStack = bredWith == null ? null : org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(bredWith).clone();
+        org.bukkit.event.entity.EntityBreedEvent event = new org.bukkit.event.entity.EntityBreedEvent((org.bukkit.entity.LivingEntity) child.getBukkitEntity(),
+                (org.bukkit.entity.LivingEntity) mother.getBukkitEntity(), (org.bukkit.entity.LivingEntity) father.getBukkitEntity(), breederEntity, bredWithStack, experience);
+        child.level().getCraftServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
+    private static Block hitBlock(net.minecraft.world.entity.Entity source, net.minecraft.world.phys.HitResult position) {
+        return position != null && position.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                ? org.bukkit.craftbukkit.block.CraftBlock.at(source.level(), ((net.minecraft.world.phys.BlockHitResult) position).getBlockPos()) : null;
+    }
+
+    private static org.bukkit.block.BlockFace hitFace(net.minecraft.world.phys.HitResult position) {
+        return position != null && position.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                ? org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(((net.minecraft.world.phys.BlockHitResult) position).getDirection()) : null;
+    }
+
+    private static org.bukkit.entity.Entity hitEntity(net.minecraft.world.phys.HitResult position) {
+        return position != null && position.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY
+                ? ((net.minecraft.world.phys.EntityHitResult) position).getEntity().getBukkitEntity() : null;
+    }
+
+    public static org.bukkit.event.entity.PotionSplashEvent callPotionSplashEvent(net.minecraft.world.entity.projectile.ThrownPotion potion,
+            net.minecraft.world.phys.HitResult position, java.util.Map<org.bukkit.entity.LivingEntity, Double> affectedEntities) {
+        org.bukkit.entity.ThrownPotion thrownPotion = (org.bukkit.entity.ThrownPotion) potion.getBukkitEntity();
+        org.bukkit.event.entity.PotionSplashEvent event = new org.bukkit.event.entity.PotionSplashEvent(thrownPotion, hitEntity(position),
+                hitBlock(potion, position), hitFace(position), affectedEntities);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.LingeringPotionSplashEvent callLingeringPotionSplashEvent(net.minecraft.world.entity.projectile.ThrownPotion potion,
+            net.minecraft.world.phys.HitResult position, net.minecraft.world.entity.AreaEffectCloud cloud) {
+        org.bukkit.entity.ThrownPotion thrownPotion = (org.bukkit.entity.ThrownPotion) potion.getBukkitEntity();
+        org.bukkit.entity.AreaEffectCloud effectCloud = (org.bukkit.entity.AreaEffectCloud) cloud.getBukkitEntity();
+        org.bukkit.event.entity.LingeringPotionSplashEvent event = new org.bukkit.event.entity.LingeringPotionSplashEvent(thrownPotion, hitEntity(position),
+                hitBlock(potion, position), hitFace(position), effectCloud);
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static io.papermc.paper.event.entity.WaterBottleSplashEvent callWaterBottleSplashEvent(net.minecraft.world.entity.projectile.ThrownPotion potion,
+            net.minecraft.world.phys.HitResult position, java.util.Map<org.bukkit.entity.LivingEntity, Double> affectedEntities,
+            java.util.Set<org.bukkit.entity.LivingEntity> rehydrate, java.util.Set<org.bukkit.entity.LivingEntity> extinguish) {
+        org.bukkit.entity.ThrownPotion thrownPotion = (org.bukkit.entity.ThrownPotion) potion.getBukkitEntity();
+        io.papermc.paper.event.entity.WaterBottleSplashEvent event = new io.papermc.paper.event.entity.WaterBottleSplashEvent(thrownPotion, hitEntity(position),
+                hitBlock(potion, position), hitFace(position), affectedEntities, rehydrate, extinguish);
+        event.callEvent();
+        return event;
+    }
+
+    public static net.minecraft.world.item.ItemStack handleWitchReadyPotionEvent(net.minecraft.world.entity.monster.Witch witch, net.minecraft.world.item.ItemStack potion) {
+        com.destroystokyo.paper.event.entity.WitchReadyPotionEvent event = new com.destroystokyo.paper.event.entity.WitchReadyPotionEvent(
+                (org.bukkit.entity.Witch) witch.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(potion));
+        if (!event.callEvent() || event.getPotion() == null) {
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        }
+        return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getPotion());
+    }
 }
