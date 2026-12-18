@@ -77,6 +77,56 @@ public interface Structures {
         return save(world, id, min, sizeX, sizeY, sizeZ, SaveOptions.DEFAULT);
     }
 
+    // ------------------------------------------------------------------ 떼어 낸 템플릿(Bukkit StructureManager·Structure)
+
+    /** 빈 템플릿(바닐라 new StructureTemplate() — 크기 0, 팔레트 없음). 저장소에 넣지 않는다. */
+    default Template newTemplate() { throw new UnsupportedOperationException("newTemplate"); }
+
+    /** 바닐라 readStructure: 구조물 NBT 를 읽는다(옛 DataVersion 은 데이터 픽서). 저장소에 넣지 않는다. 읽을 수 없으면 IllegalArgumentException. */
+    default Template readTemplate(NbtCompound nbt) { throw new UnsupportedOperationException("readTemplate"); }
+
+    /** 저장소(바닐라 structureRepository)에 올라와 있는 템플릿 전부(없음을 기억한 이름은 빠진다). */
+    default java.util.Map<String, Template> registeredTemplates(World world) { throw new UnsupportedOperationException("registeredTemplates"); }
+
+    /** 저장소에 올라와 있는 그 이름의 템플릿(파일은 읽지 않는다). */
+    default Optional<Template> registeredTemplate(World world, String id) { throw new UnsupportedOperationException("registeredTemplate"); }
+
+    /**
+     * Paper CraftStructureManager#loadStructure(key, register): 저장소 → 월드 generated → 데이터 팩·내장 순으로 찾는다(저장소의 "없음" 기억은 무시하고 파일을 다시 본다).
+     * register 면 찾은 결과(없음도)를 저장소에 둔다.
+     */
+    default Optional<Template> loadTemplate(World world, String id, boolean register) { throw new UnsupportedOperationException("loadTemplate"); }
+
+    /** 저장소에 template 객체 그대로 둔다(뒤의 fill 이 저장소에도 보인다). 앞에 있던 템플릿. */
+    default Optional<Template> registerTemplate(World world, String id, Template template) { throw new UnsupportedOperationException("registerTemplate"); }
+
+    /** 저장소에서 뺀다(파일은 그대로). 앞에 있던 템플릿. */
+    default Optional<Template> unregisterTemplate(World world, String id) { throw new UnsupportedOperationException("unregisterTemplate"); }
+
+    /** 바닐라 StructureTemplateManager#save: 저장소의 템플릿을 generated/ 에 쓴다. 저장소에 없거나 쓰기 실패면 false. */
+    default boolean saveTemplate(World world, String id) { throw new UnsupportedOperationException("saveTemplate"); }
+
+    /** 바닐라 createAndValidatePathToGeneratedStructure(id, ".nbt"). 올바르지 않은 경로면 IllegalArgumentException. */
+    default java.nio.file.Path templateFile(World world, String id) { throw new UnsupportedOperationException("templateFile"); }
+
+    /**
+     * 바닐라 fillFromWorld(구조물 빈 칸 제외)로 template 을 제자리에서 채운다 — 지금 스레드에서 곧바로. 영역(min 에서 min+size-1)의 청크가 모두 올라와 있고
+     * 한 region 에 있어야 하며, 지금 스레드가 그 region 의 소유 스레드여야 한다(전역 스레드의 빌림 구간이면 빌린다).
+     * 크기는 각 축 1 이상(아니면 IllegalArgumentException). 청크가 안 올라왔거나 여러 region 이면 IllegalStateException, 소유 스레드가 아니면 ThreadOwnershipException.
+     */
+    default void fillTemplateNow(Template template, World world, BlockPos min, int sizeX, int sizeY, int sizeZ, boolean includeEntities) {
+        throw new UnsupportedOperationException("fillTemplateNow");
+    }
+
+    /**
+     * Paper CraftStructure#place: template 을 origin 에 지금 스레드에서 곧바로 놓는다(flag 2, 완전성 프로세서는 늘 걸리고 random 이 팔레트·완전성·상자 전리품 시드를 모두 정한다).
+     * options.seed 는 쓰지 않는다. 스레드·청크 조건은 {@link #fillTemplateNow} 와 같다(가장자리 모양 갱신이 읽는 바깥 한 칸의 청크 포함).
+     * 팔레트 번호가 범위 밖이면 IllegalArgumentException. 놓았으면 true(템플릿이 비었으면 false).
+     */
+    default boolean placeTemplateNow(Template template, World world, BlockPos origin, PlaceOptions options, java.util.Random random) {
+        throw new UnsupportedOperationException("placeTemplateNow");
+    }
+
     // ------------------------------------------------------------------ 찾기
 
     /** 이 서버가 아는 구조물 종류(minecraft:village_plains …, 정렬). */

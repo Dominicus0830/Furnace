@@ -19,6 +19,8 @@ public final class PlaceSettings {
     public boolean finalizeEntities;
     /** 설정되면 모든 getRandom(pos)가 이 난수를 돌려준다. */
     public LegacyRandom random;
+    /** Paper StructurePlaceSettings.palette: 0 이상이면 그 팔레트(범위 밖이면 IllegalArgumentException), 아니면 바닐라처럼 난수로 고른다. */
+    public int palette = -1;
     public final List<Processor> processors = new ArrayList<>();
 
     public PlaceSettings copy() {
@@ -32,6 +34,7 @@ public final class PlaceSettings {
         c.knownShape = knownShape;
         c.finalizeEntities = finalizeEntities;
         c.random = random;
+        c.palette = palette;
         c.processors.addAll(processors);
         return c;
     }
@@ -39,6 +42,15 @@ public final class PlaceSettings {
     /** 바닐라 getRandom(pos): 고정 난수가 있으면 그것, 없으면 pos 시드의 LegacyRandomSource. */
     public LegacyRandom getRandom(int x, int y, int z) {
         return random != null ? random : new LegacyRandom(getSeed(x, y, z));
+    }
+
+    /** Paper getRandomPalette 의 번호 고르기(팔레트가 비지 않았을 때). */
+    public int paletteIndex(int size, int x, int y, int z) {
+        if (palette >= 0) {
+            if (palette >= size) throw new IllegalArgumentException("Palette index out of bounds. Got " + palette + " where there are only " + size + " palettes available.");
+            return palette;
+        }
+        return getRandom(x, y, z).nextInt(size);
     }
 
     /** 바닐라 Mth.getSeed(x, y, z). */

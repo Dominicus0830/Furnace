@@ -37,9 +37,8 @@ public final class TemplatePlacer {
                                        PlaceSettings st, LegacyRandom random, int flags) {
         List<List<BlockInfo>> palettes = t.palettes();
         if (palettes.isEmpty()) return false;
-        // getRandomPalette: settings.getRandom(pos).nextInt(size)
-        LegacyRandom pr = st.getRandom(posX, posY, posZ);
-        List<BlockInfo> list = palettes.get(pr.nextInt(palettes.size()));
+        // getRandomPalette: settings.getRandom(pos).nextInt(size) — Paper 는 팔레트 번호를 정했으면 그것
+        List<BlockInfo> list = palettes.get(st.paletteIndex(palettes.size(), posX, posY, posZ));
         if (!(!list.isEmpty() || (!st.ignoreEntities && !t.entities().isEmpty())) || t.sizeX < 1 || t.sizeY < 1 || t.sizeZ < 1) return false;
 
         // 통로 모드(T-211 2단계): Paper 는 감싸개를 벗긴 레벨의 setBlock(인자 3개)으로 템플릿 flag 대로 쓴다 — 끝나면 되돌린다
@@ -269,7 +268,7 @@ public final class TemplatePlacer {
         List<BlockInfo> out = new ArrayList<>();
         List<List<BlockInfo>> palettes = t.palettes();
         if (palettes.isEmpty()) return out;
-        List<BlockInfo> palette = t.blocksNamed(st.getRandom(ox, oy, oz).nextInt(palettes.size()), blockName, table);
+        List<BlockInfo> palette = t.blocksNamed(st.paletteIndex(palettes.size(), ox, oy, oz), blockName, table);
         for (BlockInfo info : palette) {
             int[] p = StructureTemplate.transform(info.x(), info.y(), info.z(), st.mirror, st.rotation, st.pivotX, st.pivotZ);
             int x = p[0] + ox, y = p[1] + oy, z = p[2] + oz;
