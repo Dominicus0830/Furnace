@@ -19,6 +19,8 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity {
 
     /** 남은 양조 시간 · 남은 연료 횟수 (바닐라 data 0, 1). */
     public int brewTime, fuel;
+    /** Paper recipeBrewTime: 저장하지 않는다. */
+    public int recipeBrewTime = 400;
     private boolean[] lastPotionCount;
     private int ingredientItem = -1;
 
@@ -96,7 +98,10 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity {
             setChanged(level);
         } else if (brewable && fuel > 0) {
             fuel--;
-            brewTime = 400;
+            // 플러그인 BrewingStartEvent: 남은 시간·레시피 시간을 처리기가 바꾼다(Paper 와 같은 자리, 연료를 줄인 직후)
+            var start = level.gameEvents().brewingStart(level.dimension(), pos, ing, 400);
+            brewTime = start.brewingTime();
+            recipeBrewTime = start.recipeBrewTime();
             ingredientItem = ing.itemId();
             setChanged(level);
         }

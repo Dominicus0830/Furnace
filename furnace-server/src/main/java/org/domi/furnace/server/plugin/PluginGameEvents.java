@@ -59,6 +59,7 @@ import org.domi.furnace.api.event.block.BlockRedstoneEvent;
 import org.domi.furnace.api.event.block.LeavesDecayEvent;
 import org.domi.furnace.api.event.inventory.BrewEvent;
 import org.domi.furnace.api.event.inventory.BrewingStandFuelEvent;
+import org.domi.furnace.api.event.inventory.BrewingStartEvent;
 import org.domi.furnace.api.event.inventory.CraftItemEvent;
 import org.domi.furnace.api.event.inventory.EnchantItemEvent;
 import org.domi.furnace.api.event.inventory.PrepareAnvilEvent;
@@ -169,6 +170,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wAnvilDamaged;
     private final EventBusImpl.Flag wBrew;
     private final EventBusImpl.Flag wBrewingStandFuel;
+    private final EventBusImpl.Flag wBrewingStart;
     private final EventBusImpl.Flag wVehicleEnter;
     private final EventBusImpl.Flag wEntityMount;
     private final EventBusImpl.Flag wVehicleExit;
@@ -275,6 +277,7 @@ public final class PluginGameEvents implements GameEvents {
         wAnvilDamaged = b.flag(org.domi.furnace.api.event.inventory.AnvilDamagedEvent.class);
         wBrew = b.flag(BrewEvent.class);
         wBrewingStandFuel = b.flag(BrewingStandFuelEvent.class);
+        wBrewingStart = b.flag(BrewingStartEvent.class);
         wVehicleEnter = b.flag(VehicleEnterEvent.class);
         wEntityMount = b.flag(EntityMountEvent.class);
         wVehicleExit = b.flag(VehicleExitEvent.class);
@@ -1216,6 +1219,13 @@ public final class PluginGameEvents implements GameEvents {
         if (!wBrewingStandFuel.on()) return new BrewFuel(fuelPower, true);
         var ev = bus().call(new BrewingStandFuelEvent(dimension, bp(pos), ApiConvert.item(fuel, items()), fuelPower));
         return ev.isCancelled() ? null : new BrewFuel(ev.fuelPower(), ev.isConsuming());
+    }
+
+    @Override
+    public BrewStart brewingStart(String dimension, org.domi.furnace.server.block.Pos pos, ItemStack source, int brewingTime) {
+        if (!wBrewingStart.on()) return new BrewStart(brewingTime, 400);
+        var ev = bus().call(new BrewingStartEvent(dimension, bp(pos), ApiConvert.item(source, items()), brewingTime));
+        return new BrewStart(ev.brewingTime(), ev.recipeBrewTime());
     }
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 탈것
