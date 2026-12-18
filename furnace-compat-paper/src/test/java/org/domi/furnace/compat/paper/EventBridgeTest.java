@@ -233,6 +233,7 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_smoking", 100));
             fire.put(org.bukkit.event.entity.SheepDyeWoolEvent.class, () -> new org.domi.furnace.api.event.entity.SheepDyeWoolEvent(sheep, p, 1));
             fire.put(com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent(p, p.location(), p.location(), gwPos));
+            fire.put(com.destroystokyo.paper.event.player.PlayerPostRespawnEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPostRespawnEvent(p, at, false));
             fire.put(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class, () -> new org.domi.furnace.api.event.entity.WitchConsumePotionEvent(witch,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:potion")));
             fire.put(com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleStartDiggingEvent(turtle, p.location()));

@@ -20,6 +20,9 @@ final class PaperEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerPickupExperienceEvent.class, com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent.class,
                 f -> Compat.entity(f.orb()) instanceof org.bukkit.entity.ExperienceOrb o ? new com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent(p(f.player()), o) : null,
                 (f, b) -> {});
+        // Paper PlayerPostRespawnEvent: 리스폰을 마친 뒤 알림(취소 없음)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerPostRespawnEvent.class, com.destroystokyo.paper.event.player.PlayerPostRespawnEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerPostRespawnEvent(p(f.player()), Compat.location(f.respawnedLocation()), f.isBedSpawn()), (f, b) -> {});
         // Paper PlayerDeepSleepEvent: 취소하면 이번 잠은 깊이 잠들지 않는다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerDeepSleepEvent.class, io.papermc.paper.event.player.PlayerDeepSleepEvent.class,
                 f -> new io.papermc.paper.event.player.PlayerDeepSleepEvent(p(f.player())), (f, b) -> {});

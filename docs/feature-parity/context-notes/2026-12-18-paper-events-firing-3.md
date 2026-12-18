@@ -8,3 +8,7 @@
 ## PlayerTeleportEndGatewayEvent
 - Paper `ServerPlayer.changeDimension` 같은 차원 쪽: 엔드 관문 포털이면 `PlayerTeleportEndGatewayEvent(플레이어, 지금 위치, 도착 위치(전이 좌표·회전), 관문 블록 엔티티)` → 취소거나 getTo()==null 이면 null 을 돌려주고 끝, 아니면 `connection.teleport(getTo())`(= internalTeleport, PlayerTeleportEvent 를 또 부르지 않는다). 이어 resetPosition·도착 포털 티켓. 이벤트는 PlayerTeleportEvent 의 처리기 목록을 같이 쓴다(원인 END_GATEWAY).
 - 서버: `Region.sendWithinLevel` 의 도착 콜백(플레이어 region 스레드)에서 같은 자리. 취소하면 포털 티켓도 안 놓는다(Paper 는 취소 시 티켓 전에 반환).
+
+## PlayerPostRespawnEvent
+- Paper `PlayerList.respawn`: 위치를 넘기지 않은 길(죽은 뒤 리스폰, 엔드 크레딧 뒤 keepAll)이면 맨 끝(PlayerChangedWorldEvent 다음)에 `PlayerPostRespawnEvent(플레이어, 리스폰 위치, isBedSpawn)`. javap 로 보면 `isBedSpawn` 지역변수는 0 으로 두고 한 번도 안 바뀐다 — Paper 1.21.1 은 항상 false 를 넘긴다(Furnace 도 같다). 위치는 PlayerRespawnEvent 가 바꾼 값이 반영된 전이 위치.
+- 서버: `ConnectionHandler.finishRespawn`(다른 차원이면 region 편입 뒤 PlayerChangedWorldEvent 다음, 같은 차원이면 소유 스레드로 넘겨) 와 `finishWinRespawn` 끝에서. 실제 접속으로 리스폰을 도는 시험 틀은 아직 없어 이 훅은 EventBridgeTest(다리)와 컴파일로만 확인했다(봇 시험 대기).

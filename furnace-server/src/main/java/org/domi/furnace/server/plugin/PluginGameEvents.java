@@ -185,7 +185,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
-    private final EventBusImpl.Flag wPlayerTeleportEndGateway;
+    private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
     private final EventBusImpl.Flag wBeaconEffect;
@@ -303,6 +303,7 @@ public final class PluginGameEvents implements GameEvents {
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
+        wPlayerPostRespawn = b.flag(org.domi.furnace.api.event.player.PlayerPostRespawnEvent.class);
         wPlayerTeleportEndGateway = b.flag(org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent.class);
         wWitchConsumePotion = b.flag(org.domi.furnace.api.event.entity.WitchConsumePotionEvent.class);
         wTurtleStartDigging = b.flag(org.domi.furnace.api.event.entity.TurtleStartDiggingEvent.class);
@@ -1274,6 +1275,12 @@ public final class PluginGameEvents implements GameEvents {
     public boolean playerDeepSleep(Player p) {
         if (!wPlayerDeepSleep.on()) return true;
         return !bus().call(new PlayerDeepSleepEvent(host.player(p))).isCancelled();
+    }
+
+    @Override
+    public void playerPostRespawn(Player p, String dimension, double x, double y, double z, float yaw, float pitch) {
+        if (!wPlayerPostRespawn.on()) return;
+        bus().call(new org.domi.furnace.api.event.player.PlayerPostRespawnEvent(host.player(p), new Location(dimension, x, y, z, yaw, pitch), false));
     }
 
     @Override

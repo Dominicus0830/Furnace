@@ -4496,7 +4496,19 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             String changedFrom = respawnFrom;
             respawnFrom = null;
             var t = new org.domi.furnace.server.entity.DimensionTransition(null, x, y, z, 0, 0, 0, yaw, pitch);
-            world.runAt(x, z, r -> r.adoptAfterDimensionChange(p, t, null, changedFrom));
+            final String dim = world.dimension();
+            final float fyaw = yaw, fpitch = pitch;
+            final double fx = x, fy = y, fz = z;
+            // PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent(Paper PlayerList.respawn 맨 끝)
+            world.runAt(x, z, r -> {
+                r.adoptAfterDimensionChange(p, t, null, changedFrom);
+                world.levelServices().gameEvents().playerPostRespawn(p, dim, fx, fy, fz, fyaw, fpitch);
+            });
+        } else {
+            final String dim = world.dimension();
+            final float fyaw = yaw, fpitch = pitch;
+            final double fx = x, fy = y, fz = z;
+            p.runOnOwner(() -> world.levelServices().gameEvents().playerPostRespawn(p, dim, fx, fy, fz, fyaw, fpitch));
         }
     }
 
@@ -4535,7 +4547,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
         send(ctx, new SetHeldSlot(inv.selected()));
         for (Packet effectPacket : vitals.effectPackets()) send(ctx, effectPacket);
-        target.runAt(t.x(), t.z(), r -> r.adoptAfterDimensionChange(p, t, from));
+        target.runAt(t.x(), t.z(), r -> {
+            r.adoptAfterDimensionChange(p, t, from);
+            // Paper PlayerList.respawn(keepAll): 위치를 정하지 않은 길이라 PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent 도 부른다
+            target.levelServices().gameEvents().playerPostRespawn(p, target.dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot());
+        });
     }
 
     /** 서버가 정한 위치로 플레이어를 옮긴다(IO 스레드): 이동 대기열을 비우고, 클라이언트가 확인하기 전까지 옛 위치 패킷은 버린다. */
