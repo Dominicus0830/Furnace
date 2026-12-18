@@ -85,6 +85,12 @@ public interface UnsafeValues {
     /** Paper: 키로 그 칸 바이옴을 바꾼다. 없는 키는 IllegalStateException. */
     void setBiomeKey(RegionAccessor accessor, int x, int y, int z, NamespacedKey biomeKey);
 
+    /** Paper: 그 엔티티 종류에 기본 속성이 있는가(살아 있는 엔티티). 모르는 키는 기본 종류(돼지)로 본다(Paper DefaultedRegistry 그대로). */
+    boolean hasDefaultEntityAttributes(NamespacedKey entityKey);
+
+    /** Paper: 그 엔티티 종류의 기본 속성(바꿀 수 없는 보기). 없으면 IllegalArgumentException. */
+    org.bukkit.attribute.Attributable getDefaultEntityAttributes(NamespacedKey entityKey);
+
     /** 빈 스택(공기, 개수 0). */
     org.bukkit.inventory.ItemStack createEmptyStack();
 

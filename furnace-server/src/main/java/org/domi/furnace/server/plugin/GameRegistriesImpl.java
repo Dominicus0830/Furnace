@@ -22,6 +22,11 @@ final class GameRegistriesImpl implements GameRegistries {
     public List<String> builtIn(String registry) { return BuiltIn.TABLE.getOrDefault(normalize(registry), List.of()); }
 
     @Override
+    public java.util.Map<String, Double> defaultEntityAttributes(String entityType) {
+        return entityType == null ? null : org.domi.furnace.server.attribute.DefaultAttributes.of(normalize(entityType));
+    }
+
+    @Override
     public java.util.Map<String, String> worldgen(String registry) {
         return org.domi.furnace.server.world.gen.WorldgenIndex.entries(normalize(registry));
     }
