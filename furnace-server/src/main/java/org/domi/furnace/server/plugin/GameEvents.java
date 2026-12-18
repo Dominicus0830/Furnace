@@ -454,6 +454,12 @@ public interface GameEvents {
     /** 블레이즈 가루를 연료로 쓰기 직전: null 이면 취소(그 틱 전체를 멈춘다). */
     default BrewFuel brewingFuel(String dimension, Pos pos, ItemStack fuel, int fuelPower) { return new BrewFuel(fuelPower, true); }
 
+    /** 화로 계열이 굽기를 시작할 때(진행 0): 처리기가 정한 총 굽는 시간. 구독자가 없으면 그대로. */
+    default int furnaceStartSmelt(String dimension, Pos pos, ItemStack source, String recipeId, int totalCookTime) { return totalCookTime; }
+
+    /** 모닥불에 음식을 올릴 때: 처리기가 정한 총 굽는 시간. 구독자가 없으면 그대로. */
+    default int campfireStart(String dimension, Pos pos, ItemStack source, String recipeId, int totalCookTime) { return totalCookTime; }
+
     /** 양조 시작 결과(Paper 처럼 남은 시간과 레시피 시간을 처리기가 바꿀 수 있다). */
     record BrewStart(int brewingTime, int recipeBrewTime) {}
 

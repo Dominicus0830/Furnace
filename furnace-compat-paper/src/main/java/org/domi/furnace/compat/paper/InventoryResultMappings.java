@@ -18,6 +18,12 @@ final class InventoryResultMappings {
 
     private InventoryResultMappings() {}
 
+    /** 서버 레시피 표에서 키로 찾아 Bukkit 레시피로 바꾼다(시험은 레시피 데이터가 없는 서버라 바꿔 끼운다). */
+    static java.util.function.Function<String, org.bukkit.inventory.Recipe> recipeLookup =
+            id -> Compat.furnace().recipes().get(id).map(r -> CompatRecipes.toBukkit(id, r)).orElse(null);
+
+    private static org.bukkit.inventory.Recipe bukkitRecipe(String id) { return recipeLookup.apply(id); }
+
     private static ItemStack furnace(org.bukkit.inventory.ItemStack b) { return CompatItems.toFurnace(b); }
 
     /** 빈 것은 null(Paper 의 인벤토리 읽기처럼). */
@@ -218,6 +224,24 @@ final class InventoryResultMappings {
                     if (b.getFuelPower() != f.fuelPower()) b.setFuelPower(f.fuelPower());
                     if (b.isConsuming() != f.isConsuming()) b.setConsuming(f.isConsuming());
                 });
+        EventBridge.reg(org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent.class, org.bukkit.event.inventory.FurnaceStartSmeltEvent.class,
+                f -> {
+                    var recipe = bukkitRecipe(f.recipeId());
+                    if (!(recipe instanceof org.bukkit.inventory.CookingRecipe<?> cooking)) return null;
+                    return new org.bukkit.event.inventory.FurnaceStartSmeltEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.source()), cooking, f.totalCookTime());
+                },
+                (f, b) -> { if (b.getTotalCookTime() != f.totalCookTime()) f.setTotalCookTime(b.getTotalCookTime()); },
+                (f, b) -> { if (b.getTotalCookTime() != f.totalCookTime()) b.setTotalCookTime(f.totalCookTime()); });
+        EventBridge.reg(org.domi.furnace.api.event.inventory.CampfireStartEvent.class, org.bukkit.event.block.CampfireStartEvent.class,
+                f -> {
+                    var recipe = bukkitRecipe(f.recipeId());
+                    if (!(recipe instanceof org.bukkit.inventory.CampfireRecipe campfire)) return null;
+                    var ev = new org.bukkit.event.block.CampfireStartEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.source()), campfire);
+                    ev.setTotalCookTime(f.totalCookTime());
+                    return ev;
+                },
+                (f, b) -> { if (b.getTotalCookTime() != f.totalCookTime()) f.setTotalCookTime(b.getTotalCookTime()); },
+                (f, b) -> { if (b.getTotalCookTime() != f.totalCookTime()) b.setTotalCookTime(f.totalCookTime()); });
         EventBridge.reg(org.domi.furnace.api.event.inventory.BrewingStartEvent.class, org.bukkit.event.block.BrewingStartEvent.class,
                 f -> new org.bukkit.event.block.BrewingStartEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.source()), f.brewingTime()),
                 (f, b) -> {

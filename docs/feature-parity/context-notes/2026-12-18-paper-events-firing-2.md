@@ -10,3 +10,8 @@
 ## BrewingStartEvent (PR 후속)
 - Paper `BrewingStandBlockEntity.serverTick`: 연료를 1 줄인 직후 `BrewingStartEvent(block, 재료 사본, 400)` → `recipeBrewTime`·`brewTime` 를 이벤트 값으로 덮고 `ingredient` 기록. 취소 불가. 서버 훅은 같은 자리.
 - 함정: `getHandlerList` 를 직접 갖지 않는 Bukkit 하위 이벤트(InventoryBlockStartEvent 계열)는 부모 목록에 등록되는데, `EventBridge.owners()` 가 이를 걸러 처리기가 안 이어졌다 → 가장 가까운 부모 목록(`registrationClass`)으로 묶게 고침. FurnaceStartSmelt·CampfireStart 도 같은 길.
+
+## FurnaceStartSmeltEvent·CampfireStartEvent
+- Paper `AbstractFurnaceBlockEntity.serverTick`: 불이 켜져 있고 canBurn 이고 recipe != null 이고 cookingProgress==0 일 때 진행을 올리기 직전 `FurnaceStartSmeltEvent(block, 재료 사본, 레시피, getTotalCookTime)` → `cookingTotalTime = event.getTotalCookTime()`. Furnace 서버도 같은 자리(`FurnaceBlockEntity.tick`).
+- Paper `CampfireBlockEntity.placeFood`: 빈 칸을 찾은 뒤 `CampfireStartEvent` → `cookingTime[i] = event.getTotalCookTime()`(진행 0). 둘 다 취소 불가.
+- 이벤트는 레시피 키를 싣고 호환 쪽이 서버 레시피 표에서 Bukkit 레시피로 바꾼다(`InventoryResultMappings.recipeLookup` — 레시피 데이터가 없는 시험 서버용 바꿔 끼움 지점).
