@@ -64,6 +64,18 @@ final class PaperEventMappings {
     }
 
     private static void registerServer() {
+        // Paper PlayerHandshakeEvent: 처리기가 failed 로 두면 failMessage 로 끊는다. (Paper 의 취소=처리기가 포워딩을 맡음 — 아직 서버에 적용하지 않는다, user-todo 참고)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerHandshakeEvent.class, com.destroystokyo.paper.event.player.PlayerHandshakeEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(f.originalHandshake() == null ? "" : f.originalHandshake(),
+                        f.socketHostname() == null ? "127.0.0.1" : f.socketHostname(), false),
+                (f, b) -> { if (b.isFailed()) f.kickMessage(AdventureBridge.text(b.failMessage())); },
+                (f, b) -> {},
+                com.destroystokyo.paper.event.player.PlayerHandshakeEvent::isFailed, (b, c) -> b.setFailed(c));
+        // Spigot PlayerSpawnLocationEvent: 접속 첫 위치(없는 차원이면 서버가 무시한다)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerSpawnLocationEvent.class, org.spigotmc.event.player.PlayerSpawnLocationEvent.class,
+                f -> new org.spigotmc.event.player.PlayerSpawnLocationEvent(p(f.player()), Compat.location(f.spawnLocation())),
+                (f, b) -> { var now = Compat.location(b.getSpawnLocation()); if (!now.equals(f.spawnLocation())) f.spawnLocation(now); },
+                (f, b) -> { var cur = Compat.location(f.spawnLocation()); if (!cur.equals(b.getSpawnLocation())) b.setSpawnLocation(cur); });
         // Paper PaperServerListPingEvent(= Bukkit ServerListPingEvent 처리기도 받는다): 네트워크 스레드에서, 취소하면 응답 없이 연결을 닫는다.
         EventBridge.reg(org.domi.furnace.api.event.server.ServerListPingEvent.class, org.bukkit.event.server.ServerListPingEvent.class,
                 f -> {
