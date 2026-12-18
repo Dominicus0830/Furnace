@@ -201,6 +201,15 @@ class ServerLevel {
         return t;
     }
 
+    /**
+     * 바닐라 blockEvent: 그 칸의 틱 끝 블록 이벤트 큐에 넣는다(상자 뚜껑·음표 블록·피스톤 등 — 틱 끝에 블록이 그대로면 triggerEvent 후 둘레 64칸에 방송).
+     * 서버 큐와 같은 것이다. 다른 스레드에서 부르면 그 칸 주인 region 작업으로 넘긴다(기다리지 않음). 청크가 로드돼 있지 않으면 넣지 않는다.
+     */
+    public void blockEvent(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.Block block, int type, int data) {
+        org.domi.furnace.compat.nms.NmsEffects.run(this, pos, org.domi.furnace.compat.nms.NmsEffects.BLOCK_EVENT,
+                block.defaultBlockState().furnaceStateId(), type, data, 0L, "ServerLevel#blockEvent");
+    }
+
     /** 바닐라 getFluidTicks: 서버 유체 예약 틱에 건 보기. */
     public net.minecraft.world.ticks.LevelTicks<net.minecraft.world.level.material.Fluid> getFluidTicks() {
         var t = fluidTicks;
