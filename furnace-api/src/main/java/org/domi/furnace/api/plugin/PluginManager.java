@@ -49,4 +49,10 @@ public interface PluginManager {
     default java.util.concurrent.CompletableFuture<java.util.List<String>> reloadAll() {
         return java.util.concurrent.CompletableFuture.failedFuture(new UnsupportedOperationException("this server cannot reload plugins"));
     }
+
+    /**
+     * jar 하나를 지금 불러온다(켜지 않고 onLoad 도 부르지 않는다 — Bukkit {@code PluginManager#loadPlugin} 과 같은 몫). 같은 이름이 꺼진 채 남아 있으면 바꾼다.
+     * 켜져 있거나 필수 의존이 없으면 IllegalStateException, 플러그인 jar 가 아니면 IllegalArgumentException.
+     */
+    default FurnacePlugin loadFile(java.nio.file.Path jar) { throw new UnsupportedOperationException("this server cannot load plugins at runtime"); }
 }

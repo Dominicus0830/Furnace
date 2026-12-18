@@ -119,7 +119,10 @@ public final class PluginManagerImpl implements PluginManager {
         failFastCheck("plugin.stage-load");
     }
 
-    private Loaded load(PluginBootstrapper.Prepared c) {
+    private Loaded load(PluginBootstrapper.Prepared c) { return load(c, true); }
+
+    /** callOnLoad=false: Bukkit {@code PluginManager#loadPlugin} 처럼 만들기까지만 — onLoad 는 부른 쪽이 부른다. */
+    private Loaded load(PluginBootstrapper.Prepared c, boolean callOnLoad) {
         PluginDescription d = c.description();
         PluginClassLoader loader = c.loader();
         FurnacePlugin plugin;
@@ -136,6 +139,7 @@ public final class PluginManagerImpl implements PluginManager {
                 plugin = (FurnacePlugin) main.getDeclaredConstructor().newInstance();
             }
             loader.plugin = plugin;
+            loader.closedByOther = this::loaderClosed;
             if (c.format() != null && c.bootstrap() == null) foreignLoaded = true;
         } catch (Throwable t) {
             log.error("Could not load '{}' in folder '{}'", dir.relativize(c.file()), dir.getFileName(), t);
@@ -150,6 +154,7 @@ public final class PluginManagerImpl implements PluginManager {
         Loaded l = new Loaded(plugin, d, c.file(), loader);
         plugins.add(l);
         jul.info("Loading " + d.fullName());
+        if (!callOnLoad) return l;
         Timing timing = host.profiler().timing(plugin, PluginProfiler.Kind.LIFECYCLE, "onLoad");
         long t0 = timing.start();
         try {
@@ -633,6 +638,53 @@ public final class PluginManagerImpl implements PluginManager {
         if (!rev.isEmpty()) b.awaitPluginTasks(host, rev.stream().map(Loaded::plugin).toList(), asyncWaitMillis);
     }
 
+    /**
+     * jar 하나를 지금 불러온다(Bukkit {@code PluginManager#loadPlugin} — PlugMan 같은 플러그인 관리자가 jar 를 바꿔 끼울 때 쓴다). 켜지 않고 onLoad 도
+     * 부르지 않는다. 같은 이름이 꺼진 채 남아 있으면 그것을 내리고 바꾼다. 켜져 있으면 IllegalStateException, 플러그인 jar 가 아니면 IllegalArgumentException,
+     * 필수 의존이 없으면 IllegalStateException.
+     */
+    @Override
+    public FurnacePlugin loadFile(Path jar) {
+        PluginBootstrapper b = boot;
+        if (b == null) throw new IllegalStateException("plugins have not been loaded yet");
+        synchronized (reloadLock) {
+            PluginBootstrapper.Candidate c = b.findOnDiskFile(jar);
+            if (c == null) throw new IllegalArgumentException("not a plugin jar: " + jar);
+            PluginDescription d = c.description();
+            Loaded same = findLoaded(d.name());
+            if (same != null) {
+                if (same.plugin().isEnabled()) throw new IllegalStateException("plugin " + d.name() + " is already loaded and enabled");
+                unloadGroup(b, List.of(same));
+                retireLater(same);
+            }
+            List<String> missing = new ArrayList<>();
+            for (String dep : d.depend()) if (findLoaded(dep) == null) missing.add(dep);
+            if (!missing.isEmpty()) throw new IllegalStateException("Unknown/missing dependency plugins: " + missing);
+            PluginBootstrapper.Prepared prep = b.reprepare(c);
+            if (prep == null) throw new IllegalStateException("could not prepare " + jar.getFileName());
+            Loaded l = load(prep, false);
+            if (l == null) throw new IllegalStateException("could not load " + jar.getFileName());
+            return l.plugin();
+        }
+    }
+
+    /**
+     * 관리자가 아닌 누군가가 플러그인의 클래스로더를 닫았다 — PlugMan 등이 플러그인을 내리는 방법(Bukkit 에서는 목록에서 빼고 로더를 닫는다).
+     * 닫힌 로더로는 더 돌 수 없으니 이 플러그인을 내린다(꺼져 있지 않으면 끈다). 관리자 자신의 닫기는 이미 목록에서 뺀 뒤라 아무 일도 없다.
+     */
+    private void loaderClosed(PluginClassLoader cl) {
+        PluginBootstrapper b = boot;
+        if (b == null) return;
+        synchronized (reloadLock) {
+            Loaded l = null;
+            for (Loaded x : plugins) if (x.loader() == cl) l = x;
+            if (l == null) return;
+            unloadGroup(b, List.of(l));
+            HotReload.deleteQuietly(cl.shadow());
+            log.info(Lang.t("plugin.unloaded-loader-closed", l.description().fullName()));
+        }
+    }
+
     /** 대상과, 대상에 (연쇄로) 기대는 불러온 플러그인 — 켠 순서. */
     private List<Loaded> dependentsOf(Loaded target) {
         Set<String> set = new java.util.HashSet<>();
@@ -685,6 +737,7 @@ public final class PluginManagerImpl implements PluginManager {
     }
 
     static void closeQuietly(URLClassLoader l) {
+        if (l instanceof PluginClassLoader p) p.closedByOther = null;   // 관리자 자신의 닫기 — 이미 목록에서 뺐다
         try {
             l.close();
         } catch (IOException ignored) {
@@ -748,6 +801,8 @@ public final class PluginManagerImpl implements PluginManager {
         private final Set<String> borrowed = ConcurrentHashMap.newKeySet();
         /** 이 jar 의 플러그인(메인 클래스를 만든 뒤 정해진다) — 프로파일러가 작업 클래스로 주인을 찾을 때 쓴다. */
         volatile FurnacePlugin plugin;
+        /** 관리자 밖에서 닫혔을 때 알릴 곳(관리자가 불러온 뒤 정한다). 한 번만 부른다. */
+        volatile java.util.function.Consumer<PluginClassLoader> closedByOther;
 
         PluginClassLoader(Path jar, PluginBootstrapper group) throws MalformedURLException { this(jar, group, false); }
 
@@ -952,8 +1007,11 @@ public final class PluginManagerImpl implements PluginManager {
 
         @Override
         public void close() throws IOException {
+            java.util.function.Consumer<PluginClassLoader> h = closedByOther;
+            closedByOther = null;
             try {
                 super.close();
+                if (h != null) h.accept(this);
             } finally {
                 synchronized (this) {
                     closed = true;
