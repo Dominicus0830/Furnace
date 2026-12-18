@@ -314,6 +314,24 @@ public final class ShimControlProbe {
                 vInv.getItem(1).shrink(1);
                 check(out, "server villager count after live shrink", 2, sVillager.getInventory().get(1).count());
                 check(out, "villager inventory not empty", false, vInv.isEmpty());
+                // PoiManager: SectionStorage 를 상속하고, 조회·티켓은 서버 관심 지점 저장소로 간다
+                var poiMgr = level.getPoiManager();
+                check(out, "poi manager is a section storage", true, poiMgr instanceof net.minecraft.world.level.chunk.storage.SectionStorage);
+                var poiPos = new net.minecraft.core.BlockPos(at.x(), at.y() + 3, at.z());
+                var poiType = org.domi.furnace.compat.nms.NmsPoiTypes.holder(0);
+                poiMgr.add(poiPos, poiType);
+                check(out, "poi range finds the added point", true, poiMgr.getInRange(h -> true, poiPos, 4, net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).anyMatch(r -> r.getPos().equals(poiPos)));
+                check(out, "poi type read back", true, poiMgr.getType(poiPos).map(h -> h.value() == poiType.value()).orElse(false));
+                check(out, "poi free tickets", poiType.value().maxTickets(), poiMgr.getFreeTickets(poiPos));
+                check(out, "poi exists", true, poiMgr.exists(poiPos, h -> true));
+                check(out, "poi findClosest", java.util.Optional.of(poiPos), poiMgr.findClosest(h -> true, poiPos, 4, net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY));
+                check(out, "poi take returns the point", java.util.Optional.of(poiPos), poiMgr.take(h -> true, (h, p) -> p.equals(poiPos), poiPos, 4));
+                check(out, "poi free tickets after take", 0, poiMgr.getFreeTickets(poiPos));
+                check(out, "poi has-space range excludes a full point", false, poiMgr.getInRange(h -> true, poiPos, 4, net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.HAS_SPACE).anyMatch(r -> r.getPos().equals(poiPos)));
+                check(out, "poi release", true, poiMgr.release(poiPos));
+                check(out, "poi free tickets after release", poiType.value().maxTickets(), poiMgr.getFreeTickets(poiPos));
+                poiMgr.remove(poiPos);
+                check(out, "poi gone after remove", false, poiMgr.exists(poiPos, h -> true));
                 // AbstractVillager.offers: 서버 거래 목록에 묶인 같은 목록, 고치면 서버로 되쓰고 서버가 바꾸면 따라온다
                 // 직업 없는 주민은 목록이 비어 있다 — 서버에 거래 둘을 넣고(다른 거래 값 모양: 재료 하나·둘) 껍데기가 따라오는지 본다
                 java.util.function.BiFunction<String, Integer, org.domi.furnace.api.item.ItemStack> api = (id, n) -> new org.domi.furnace.api.item.ItemStack(id, n, java.util.Map.of(), java.util.Set.of());

@@ -243,6 +243,30 @@ public interface ChunkInternals {
      */
     int blockEffectNow(World world, int kind, int x, int y, int z, int a, int b, int c, long other);
 
+    /** 관심 지점 조회의 종류({@link #poiQueryNow}): 반경 안 기록 목록. */
+    int POI_RANGE = 0, POI_SQUARE = 1, POI_CHUNK = 2, POI_TAKE = 3, POI_RELEASE = 4, POI_EXISTS = 5, POI_TYPE = 6, POI_FREE_TICKETS = 7, POI_SECTIONS_TO_VILLAGE = 8;
+
+    /** {@link #poiQueryNow} 의 한 칸 시험(종류 번호와 칸). */
+    @FunctionalInterface
+    interface PoiTest { boolean test(int type, int x, int y, int z); }
+
+    /**
+     * 그 칸의 주인 스레드에서 서버 관심 지점 저장소({@code PoiManager})의 조회 하나를 한다(NMS {@code PoiManager} 보기). 종류 번호는 {@link BlockStateInternals#poiTypes()} 인덱스,
+     * occupancy 는 0 HAS_SPACE · 1 IS_OCCUPIED · 2 ANY. typePred 가 null 이면 모든 종류.
+     * <ul>
+     *   <li>RANGE·SQUARE(x,y,z 중심, radius, occupancy, typePred): 기록 {@code int[][] {x,y,z,type,freeTickets}} — 서버 순서(청크·섹션 순)</li>
+     *   <li>CHUNK(x,z 는 청크 번호, occupancy, typePred): 같은 모양</li>
+     *   <li>TAKE(중심, radius, typePred, test): 빈자리 있는 첫 기록 중 test 를 만족하는 것의 티켓을 잡고 {@code int[]{x,y,z}}, 없으면 null</li>
+     *   <li>RELEASE(칸): 티켓을 놓았나(Boolean; 등록 안 된 칸이면 IllegalStateException)</li>
+     *   <li>EXISTS(칸, typePred): Boolean · TYPE(칸): 종류 번호(Integer, 없으면 -1) · FREE_TICKETS(칸): Integer</li>
+     *   <li>SECTIONS_TO_VILLAGE(x,y,z 는 구역 번호): Integer</li>
+     * </ul>
+     * 청크가 로드돼 있지 않으면 빈 결과(목록 빈 배열, TAKE·TYPE 은 null·-1, 나머지 false·0). 소유 스레드가 아니면 ThreadOwnershipException.
+     */
+    default Object poiQueryNow(World world, int op, int x, int y, int z, int radius, int occupancy, java.util.function.IntPredicate typePred, PoiTest test) {
+        throw new UnsupportedOperationException("poiQueryNow");
+    }
+
     /** Paper LevelChunk.setBlockState(pos, state, moved, doPlace): doPlace 가 거짓이면 놓기 반응(onPlace)을 건너뛴다. 그 밖은 {@link #setBlockStateNow}. */
     int setBlockStateNow(World world, int x, int y, int z, int stateId, boolean moved, boolean doPlace);
 

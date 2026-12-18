@@ -5,7 +5,43 @@ class net.minecraft.world.entity.ai.attributes.Attributes
 class net.minecraft.world.entity.ai.attributes.AttributeMap
 class net.minecraft.world.entity.ai.attributes.AttributeInstance
 class net.minecraft.world.entity.ai.village.poi.PoiTypes
-# PoiManager 는 바닐라 상위 SectionStorage(영역 5 사슬)가 생기면 옮긴다 — 지금 옮기면 생성 상위의 ShimCtor 생성자·close 가 필요하다
+class net.minecraft.world.level.chunk.storage.SectionStorage
+# 관심 지점 저장소(2026-12-18): Paper 처럼 SectionStorage 를 상속한다. 칸 데이터는 서버가 들고 있어 조회·티켓은 서버 PoiManager 로 가고(손 조각),
+# Paper 의 구역 저장소 필드는 쓰지 않는다. 기록·구역 형식은 껍데기(ref).
+class net.minecraft.world.entity.ai.village.poi.PoiManager
+  add -> @hand read=any
+  remove -> @hand read=any
+  getCountInRange -> @hand read=any
+  existsAtPosition -> @hand read=any
+  getInSquare -> @hand read=any
+  getInRange -> @hand read=any
+  getInChunk -> @hand read=any
+  findAll -> @hand read=any
+  findAllWithType -> @hand read=any
+  findAllClosestFirstWithType -> @hand read=any
+  find -> @hand read=any
+  findClosest(Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/Optional; -> @hand read=any
+  findClosestWithType -> @hand read=any
+  findClosest(Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/Optional; -> @hand read=any
+  take -> @hand read=any
+  getRandom -> @hand read=any
+  release -> @hand read=any
+  exists -> @hand read=any
+  getType -> @hand read=any
+  getFreeTickets -> @hand read=any
+  sectionsToVillage -> @hand read=any
+  tick -> @hand read=any
+  setDirty -> @hand read=any
+  ensureLoadedAndValid -> @hand read=any
+  checkConsistencyWithBlocks -> @hand read=any
+ref net.minecraft.world.entity.ai.village.poi.PoiSection
+ref net.minecraft.world.entity.ai.village.poi.PoiRecord
+  <init>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;Ljava/lang/Runnable;)V
+  acquireTicket
+  hasSpace
+  isOccupied
+  getPos
+  getPoiType
 # 순수 값 클래스(서버 상태 없음, 바닐라 몸통은 javap 로 확인) — 몸통은 조각, 대조는 vanilla-diff-targets.txt
 class net.minecraft.world.entity.ai.memory.ExpirableValue
   # 남은 틱(2026-12-17, => bound): 두뇌 보기가 준 값이면 서버 기억 값, 아니면 제 칸 — 증명기 wide 통과 줄

@@ -800,6 +800,62 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public Object poiQueryNow(org.domi.furnace.api.world.World world, int op, int x, int y, int z, int radius, int occupancy,
+                              java.util.function.IntPredicate typePred, PoiTest test) {
+        boolean sectionOp = op == POI_SECTIONS_TO_VILLAGE;
+        int cx = op == POI_CHUNK ? x : sectionOp ? x : x >> 4, cz = op == POI_CHUNK ? z : sectionOp ? z : z >> 4;
+        RegionLevel lv = ownedLevel(world, cx << 4, cz << 4, "PoiManager#query");
+        var types = org.domi.furnace.server.world.poi.PoiTypes.all();
+        if (lv == null) {
+            return switch (op) {
+                case POI_RANGE, POI_SQUARE, POI_CHUNK -> new int[0][];
+                case POI_TYPE -> -1;
+                case POI_RELEASE, POI_EXISTS -> false;
+                case POI_FREE_TICKETS -> 0;
+                case POI_SECTIONS_TO_VILLAGE -> org.domi.furnace.server.world.poi.PoiManager.MAX_VILLAGE_DISTANCE + 1;
+                default -> null;
+            };
+        }
+        var poi = lv.poiManager();
+        java.util.function.Predicate<org.domi.furnace.server.world.poi.PoiType> tp = typePred == null ? t -> true : t -> typePred.test(types.indexOf(t));
+        var occ = org.domi.furnace.server.world.poi.PoiManager.Occupancy.values()[occupancy];
+        Pos p = new Pos(x, y, z);
+        switch (op) {
+            case POI_RANGE, POI_SQUARE -> {
+                var list = op == POI_RANGE ? poi.getInRange(tp, p, radius, occ) : poi.getInSquare(tp, p, radius, occ);
+                return poiRows(list, types);
+            }
+            case POI_CHUNK -> {
+                var list = new java.util.ArrayList<org.domi.furnace.server.world.poi.PoiRecord>();
+                poi.getInChunk(tp, x, z, occ, list::add);
+                return poiRows(list, types);
+            }
+            case POI_TAKE -> {
+                var got = poi.take(tp, (t, q) -> test.test(types.indexOf(t), q.x(), q.y(), q.z()), p, radius);
+                return got == null ? null : new int[] {got.x(), got.y(), got.z()};
+            }
+            case POI_RELEASE -> { return poi.release(p); }
+            case POI_EXISTS -> { return poi.exists(p, tp); }
+            case POI_TYPE -> {
+                var t = poi.getType(p);
+                return t == null ? -1 : types.indexOf(t);
+            }
+            case POI_FREE_TICKETS -> { return poi.getFreeTickets(p); }
+            case POI_SECTIONS_TO_VILLAGE -> { return poi.sectionsToVillage(x, y, z); }
+            default -> throw new IllegalArgumentException("unknown poi query " + op);
+        }
+    }
+
+    private static int[][] poiRows(java.util.List<org.domi.furnace.server.world.poi.PoiRecord> list, java.util.List<org.domi.furnace.server.world.poi.PoiType> types) {
+        int[][] rows = new int[list.size()][];
+        for (int i = 0; i < rows.length; i++) {
+            var r = list.get(i);
+            rows[i] = new int[] {r.pos().x(), r.pos().y(), r.pos().z(), types.indexOf(r.type()), r.freeTickets()};
+        }
+        return rows;
+    }
+
+    @Override
     public Object blockEntityNow(org.domi.furnace.api.world.World world, int x, int y, int z, boolean create) {
         RegionLevel lv = ownedLevel(world, x, z, "LevelChunk#getBlockEntity");
         if (lv == null || lv.isOutsideBuildHeight(y)) return null;
