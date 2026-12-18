@@ -49,6 +49,67 @@ public class CraftEventFactory {
         return event;
     }
 
+    public static org.bukkit.event.player.PlayerBucketEmptyEvent callPlayerBucketEmptyEvent(ServerLevel world, net.minecraft.world.entity.player.Player who,
+            net.minecraft.core.BlockPos changed, net.minecraft.core.BlockPos clicked, net.minecraft.core.Direction clickedFace,
+            net.minecraft.world.item.ItemStack itemInHand, InteractionHand enumHand) {
+        return (org.bukkit.event.player.PlayerBucketEmptyEvent) getPlayerBucketEvent(false, world, who, changed, clicked, clickedFace, itemInHand,
+                net.minecraft.world.item.Items.BUCKET, enumHand);
+    }
+
+    public static org.bukkit.event.player.PlayerBucketFillEvent callPlayerBucketFillEvent(ServerLevel world, net.minecraft.world.entity.player.Player who,
+            net.minecraft.core.BlockPos clicked, net.minecraft.core.BlockPos changed, net.minecraft.core.Direction clickedFace,
+            net.minecraft.world.item.ItemStack itemInHand, net.minecraft.world.item.Item bucket, InteractionHand enumHand) {
+        return (org.bukkit.event.player.PlayerBucketFillEvent) getPlayerBucketEvent(true, world, who, changed, clicked, clickedFace, itemInHand, bucket, enumHand);
+    }
+
+    private static org.bukkit.event.player.PlayerEvent getPlayerBucketEvent(boolean isFilling, ServerLevel world, net.minecraft.world.entity.player.Player who,
+            net.minecraft.core.BlockPos changed, net.minecraft.core.BlockPos clicked, net.minecraft.core.Direction clickedFace,
+            net.minecraft.world.item.ItemStack itemstack, net.minecraft.world.item.Item item, InteractionHand hand) {
+        org.bukkit.entity.Player player = (org.bukkit.entity.Player) who.getBukkitEntity();
+        org.bukkit.craftbukkit.inventory.CraftItemStack itemInHand = org.bukkit.craftbukkit.inventory.CraftItemStack.asNewCraftStack(item);
+        org.bukkit.Material bucket = org.bukkit.craftbukkit.util.CraftMagicNumbers.getMaterial(itemstack.getItem());
+        org.bukkit.craftbukkit.CraftServer craftServer = (org.bukkit.craftbukkit.CraftServer) player.getServer();
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, changed);
+        Block blockClicked = org.bukkit.craftbukkit.block.CraftBlock.at(world, clicked);
+        org.bukkit.block.BlockFace blockFace = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(clickedFace);
+        EquipmentSlot handSlot = org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand);
+        org.bukkit.event.player.PlayerEvent event;
+        if (isFilling) {
+            event = new org.bukkit.event.player.PlayerBucketFillEvent(player, block, blockClicked, blockFace, bucket, itemInHand, handSlot);
+            ((org.bukkit.event.player.PlayerBucketFillEvent) event).setCancelled(!canBuild(world, player, changed.getX(), changed.getZ()));
+        } else {
+            event = new org.bukkit.event.player.PlayerBucketEmptyEvent(player, block, blockClicked, blockFace, bucket, itemInHand, handSlot);
+            ((org.bukkit.event.player.PlayerBucketEmptyEvent) event).setCancelled(!canBuild(world, player, changed.getX(), changed.getZ()));
+        }
+        craftServer.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.player.PlayerBucketEntityEvent callPlayerFishBucketEvent(net.minecraft.world.entity.LivingEntity fish,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack waterBucket, net.minecraft.world.item.ItemStack outBucket,
+            InteractionHand hand) {
+        org.bukkit.entity.Player bukkitPlayer = (org.bukkit.entity.Player) player.getBukkitEntity();
+        EquipmentSlot handSlot = org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand);
+        org.bukkit.event.player.PlayerBucketEntityEvent event;
+        if (fish instanceof net.minecraft.world.entity.animal.AbstractFish) {
+            event = new org.bukkit.event.player.PlayerBucketFishEvent(bukkitPlayer, (org.bukkit.entity.Fish) fish.getBukkitEntity(),
+                    org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(waterBucket), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(outBucket), handSlot);
+        } else {
+            event = new org.bukkit.event.player.PlayerBucketEntityEvent(bukkitPlayer, fish.getBukkitEntity(),
+                    org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(waterBucket), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(outBucket), handSlot);
+        }
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.player.PlayerUnleashEntityEvent callPlayerUnleashEntityEvent(net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.entity.player.Player player, InteractionHand hand, boolean dropLeash) {
+        org.bukkit.event.player.PlayerUnleashEntityEvent event = new org.bukkit.event.player.PlayerUnleashEntityEvent(entity.getBukkitEntity(),
+                (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), dropLeash);
+        entity.level().getCraftServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
     public static org.bukkit.event.weather.LightningStrikeEvent callLightningStrikeEvent(org.bukkit.entity.LightningStrike lightning,
             org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
         org.bukkit.event.weather.LightningStrikeEvent event = new org.bukkit.event.weather.LightningStrikeEvent(lightning.getWorld(), lightning, cause);
