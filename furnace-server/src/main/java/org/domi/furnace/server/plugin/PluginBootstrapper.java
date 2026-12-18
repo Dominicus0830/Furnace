@@ -392,6 +392,12 @@ public final class PluginBootstrapper {
         if (bukkit > 0 && !formats.available()) {
             log.warn(Lang.t(settings.compat() ? "plugin.bukkit-skipped-missing" : "plugin.bukkit-skipped-off", BUKKIT_FOLDER, bukkit));
         }
+        for (Candidate c : scanOrdered()) prepare(c);
+        runFormatBootstraps();
+    }
+
+    /** plugins/ 의 jar 를 모두 읽어 켜는 순서로 늘어놓는다(시작·전체 다시 읽기). 읽을 수 없는 jar·같은 이름·빠진 의존은 로그를 남기고 뺀다. */
+    List<Candidate> scanOrdered() {
         Map<String, Candidate> byName = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Path jar : scanJars()) {
             Candidate c;
@@ -414,8 +420,7 @@ public final class PluginBootstrapper {
                 failures.add(d.name());
             }
         }
-        for (Candidate c : order(byName)) prepare(c);
-        runFormatBootstraps();
+        return order(byName);
     }
 
     /** 어댑터가 라이브러리를 받는 길: 호환 플러그인 선언 라이브러리와 같은 규칙(plugins.compat.libraries.declared) 을 따른다. */

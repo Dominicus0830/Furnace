@@ -505,6 +505,7 @@ public final class FurnaceMain {
         // 바닐라에 없는 명령 — 바닐라 트리 대조 대상(BuiltinCommands)과 따로 등록한다
         org.domi.furnace.server.command.builtin.FurnaceCommands.register(core.commands().getDispatcher(), core.plugins());
         org.domi.furnace.server.command.builtin.FurnaceAdminCommands.register(core.commands().getDispatcher());
+        org.domi.furnace.server.command.builtin.ReloadCommands.register(core.commands().getDispatcher(), core, Path.of("furnace.properties"));
         org.domi.furnace.server.command.builtin.WorldsCommands.register(core.commands().getDispatcher());
         org.domi.furnace.server.command.builtin.TpsCommands.register(core.commands().getDispatcher());
         org.domi.furnace.server.command.builtin.TimingsCommands.register(core.commands().getDispatcher());
