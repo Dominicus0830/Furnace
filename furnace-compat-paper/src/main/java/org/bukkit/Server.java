@@ -478,6 +478,9 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** Paper: 데이터(발전 과제·전리품 표·태그·레시피 등)만 다시 읽는다(바닐라 /reload 와 같다). */
     void reloadData();
 
+    /** Paper: 설정·데이터 팩·플러그인을 모두 다시 읽는다(/reload confirm). */
+    void reload();
+
     /** Paper: 발전 과제·태그·레시피를 접속자 전원에게 다시 보낸다. */
     void updateResources();
 

@@ -1,6 +1,6 @@
 // Furnace 전용 명령 /version, /plugins — 바닐라에 없는 명령이라 BuiltinCommands(바닐라 트리 순서·대조 대상)에 넣지 않고
 // 플러그인 명령처럼 서버 기동 때 따로 등록한다(Paper 의 /version·/plugins 와 같은 쓰임, 권한 제한 없음).
-// /plugins reload <이름> 은 개발 모드(plugins.dev-mode=true)에서만 보이고 권한 3 이 필요하다.
+// /plugins reload <이름> 은 권한 3 이 필요하다(/reload plugin <이름> 과 같다).
 package org.domi.furnace.server.command.builtin;
 
 import static org.domi.furnace.server.command.Commands.argument;
@@ -98,13 +98,13 @@ public final class FurnaceCommands {
         }
     }
 
-    private static List<String> pluginNames(Furnace server) {
+    static List<String> pluginNames(Furnace server) {
         List<String> out = new ArrayList<>();
         for (FurnacePlugin p : server.plugins().plugins()) out.add(p.name());
         return out;
     }
 
-    private static int reload(CommandSource src, Furnace server, String name) {
+    static int reload(CommandSource src, Furnace server, String name) {
         src.sendSuccess(() -> Text.text(Lang.t("cmd.furnace.reloading", name)), true);
         server.plugins().reload(name).whenComplete((names, err) -> {
             if (err != null) {

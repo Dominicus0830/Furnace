@@ -1169,6 +1169,19 @@ public final class CraftServer implements Server {
     @Override
     public void reloadData() { org.domi.furnace.compat.nms.NmsChunks.bridge().reloadData(); }
 
+    /**
+     * Paper CraftServer.reload: 설정 → 데이터 팩 → 플러그인 전체 → ServerLoadEvent(RELOAD). Furnace 는 전역 스레드의 다음 차례에 돌고 기다리지 않는다
+     * (부른 플러그인도 다시 읽히므로 그 코드가 스택에 있는 동안 바꾸지 않는다 — 다른 점은 user-todo 2026-12-18-plugin-reload).
+     */
+    @Override
+    public void reload() {
+        reloadCount++;
+        f().reload().exceptionally(t -> {
+            LOG.log(java.util.logging.Level.SEVERE, CompatLang.t("compat.reload-failed"), t);
+            return null;
+        });
+    }
+
     @Override
     public void updateResources() { org.domi.furnace.compat.nms.NmsChunks.bridge().updateResources(); }
 
