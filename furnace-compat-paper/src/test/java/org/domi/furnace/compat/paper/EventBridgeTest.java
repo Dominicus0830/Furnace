@@ -93,6 +93,8 @@ class EventBridgeTest {
             var xpOrb = server.await(server.overworld().spawnEntity("minecraft:experience_orb", p.location()));
             var itemEntity = server.await(server.overworld().spawnEntity("minecraft:item", p.location()));
             var sheep = server.await(server.overworld().spawnEntity("minecraft:sheep", p.location()));
+            var gwPos = new BlockPos(3, 64, 3);   // 엔드 관문 이벤트는 그 칸을 읽을 수 있어야 해서 칸 소유 스레드에서 부른다
+            server.await(server.overworld().editBlocks(ed -> ed.set(gwPos, org.domi.furnace.api.world.BlockData.of("minecraft:end_gateway"))));
             var witch = server.await(server.overworld().spawnEntity("minecraft:witch", p.location()));
             var turtle = server.await(server.overworld().spawnEntity("minecraft:turtle", p.location()));
             // 크리퍼 이벤트는 크리퍼 핸들이 필요하다(이 시험은 틱을 돌리지 않아 다가와 터지지 않는다)
@@ -230,6 +232,7 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.inventory.FurnaceStartSmeltEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_smoking", 100));
             fire.put(org.bukkit.event.entity.SheepDyeWoolEvent.class, () -> new org.domi.furnace.api.event.entity.SheepDyeWoolEvent(sheep, p, 1));
+            fire.put(com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent(p, p.location(), p.location(), gwPos));
             fire.put(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class, () -> new org.domi.furnace.api.event.entity.WitchConsumePotionEvent(witch,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:potion")));
             fire.put(com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleStartDiggingEvent(turtle, p.location()));
@@ -357,7 +360,10 @@ class EventBridgeTest {
             for (var en : fire.entrySet()) {
                 RecorderPlugin.SEEN.clear();
                 if (en.getValue() == null) sequences.get(en.getKey()).forEach(bus::call);
-                else bus.call(en.getValue().get());
+                else if (en.getKey() == com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class) {
+                    var ev = en.getValue().get();
+                    server.await(server.overworld().scheduler(gwPos).submit(() -> bus.call(ev)));
+                } else bus.call(en.getValue().get());
                 assertEquals(1, seen((Class<? extends Event>) en.getKey()).size(), en.getKey().getSimpleName() + " 이 처리기에 오지 않았다");
                 if (en.getKey() == org.bukkit.event.player.PlayerFishEvent.class) {
                     var fe = (org.bukkit.event.player.PlayerFishEvent) seen(org.bukkit.event.player.PlayerFishEvent.class).get(0);
@@ -633,6 +639,30 @@ class EventBridgeTest {
             var g = org.junit.jupiter.api.Assertions.assertInstanceOf(com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent.class, got.get(0));
             assertEquals(3, g.getGateway().getX());
             assertFalse(got.get(1) instanceof com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent, "관문이 아닌 칸이면 보통 이벤트");
+        }
+    }
+
+    /** 엔드 관문으로 건너는 플레이어는 Paper PlayerTeleportEndGatewayEvent(PlayerTeleportEvent 처리기 목록, 원인 END_GATEWAY)로 온다(원인 END_GATEWAY, 관문 칸 포함). */
+    @Test
+    void playerEndGatewayTeleportArrivesAsTheGatewaySubclass() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
+            Player p = server.join("Dana").player();
+            server.tick(2);
+            var world = server.overworld();
+            var gw = new BlockPos(3, 64, 3);
+            server.await(world.editBlocks(ed -> ed.set(gw, org.domi.furnace.api.world.BlockData.of("minecraft:end_gateway"))));
+            Location from = new Location("minecraft:overworld", 3.5, 64, 3.5);
+            Location to = new Location("minecraft:overworld", 100.5, 70, 100.5);
+            RecorderPlugin.SEEN.clear();
+            var ev = server.await(world.scheduler(gw).submit(() ->
+                    server.api().events().call(new org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent(p, from, to, gw))));
+            var got = seen(org.bukkit.event.player.PlayerTeleportEvent.class);
+            assertEquals(1, got.size(), RecorderPlugin.SEEN.toString());
+            var g = org.junit.jupiter.api.Assertions.assertInstanceOf(com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class, got.get(0));
+            assertEquals(3, g.getGateway().getX());
+            assertEquals(org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.END_GATEWAY, g.getCause());
+            assertEquals(100.5, g.getTo().getX());
+            assertFalse(ev.isCancelled());
         }
     }
 

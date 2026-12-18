@@ -469,6 +469,9 @@ public interface GameEvents {
     /** 잠 카운터가 100 에 닿는 틱(깊이 잠듦): false 면 취소(카운터를 Integer.MIN_VALUE 로 보낸다). */
     default boolean playerDeepSleep(Player p) { return true; }
 
+    /** 플레이어가 엔드 관문으로 건널 때(Paper PlayerTeleportEndGatewayEvent): 처리기가 정한 도착 위치(월드는 지금 월드), 취소면 null. 구독자가 없으면 그대로. */
+    default TeleportTarget playerTeleportEndGateway(Player p, TeleportTarget to, Pos gateway) { return to; }
+
     /** 마녀가 물약을 다 마신 때(Paper WitchConsumePotionEvent): 처리기가 정한 물약, 취소면 null. 구독자가 없으면 그대로. */
     default ItemStack witchConsumePotion(org.domi.furnace.server.entity.Witch witch, ItemStack potion) { return potion; }
 

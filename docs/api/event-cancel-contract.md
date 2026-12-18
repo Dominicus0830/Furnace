@@ -105,6 +105,7 @@
 | `BlockFadeEvent` | `SERVER_DRIVEN` | - | 사라지려던 블록(산호·얼음·불 등) |
 | `BlockFormEvent` | `SERVER_DRIVEN` | - | 생기려던 블록(흑요석·눈·번지는 버섯 — `BlockSpreadEvent` 포함) |
 | `BrewEvent` | `SERVER_DRIVEN` | - | 병, 재료 |
+| `PlayerTeleportEndGatewayEvent` | `SERVER_DRIVEN` | - | 도착 위치, 관문 칸 |
 | `WitchConsumePotionEvent` | `SERVER_DRIVEN` | - | 마신 물약(null 이면 취소) |
 | `TurtleStartDiggingEvent` | `SERVER_DRIVEN` | - | 파는 위치 |
 | `TurtleLayEggEvent` | `SERVER_DRIVEN` | - | 알 개수(1 미만이면 취소) |
