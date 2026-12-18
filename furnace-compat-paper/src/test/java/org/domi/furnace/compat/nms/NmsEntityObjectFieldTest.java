@@ -141,6 +141,8 @@ class NmsEntityObjectFieldTest {
         zombie.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(horse, SpawnReason.CUSTOM)));
         assertTrue(on(() -> level.addFreshEntity(zombie, SpawnReason.CUSTOM)));
+        // 길들이지 않은 말은 바닐라(RunAroundLikeCrazyGoal)처럼 틱마다 약 2% 로 탄 것을 떨군다 — 길들인 말을 탈것으로 쓴다
+        assertTrue(on(() -> { ((org.bukkit.entity.AbstractHorse) horse.getBukkitEntity()).setTamed(true); return true; }));
         server.tick(1);
         assertEquals(EntityType.HORSE, onCall("type", horse));
         assertEquals(java.util.List.of(), onCall("passengers", horse));
