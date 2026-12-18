@@ -469,6 +469,15 @@ public interface GameEvents {
     /** 잠 카운터가 100 에 닿는 틱(깊이 잠듦): false 면 취소(카운터를 Integer.MIN_VALUE 로 보낸다). */
     default boolean playerDeepSleep(Player p) { return true; }
 
+    /** 마녀가 물약을 다 마신 때(Paper WitchConsumePotionEvent): 처리기가 정한 물약, 취소면 null. 구독자가 없으면 그대로. */
+    default ItemStack witchConsumePotion(org.domi.furnace.server.entity.Witch witch, ItemStack potion) { return potion; }
+
+    /** 거북이 알 낳으려 파기 시작할 때(Paper TurtleStartDiggingEvent): false 면 취소. */
+    default boolean turtleStartDigging(org.domi.furnace.server.entity.Turtle turtle, Pos pos) { return true; }
+
+    /** 거북이 알을 낳기 직전(Paper TurtleLayEggEvent): 처리기가 정한 알 개수, 0 이면 취소. 구독자가 없으면 그대로. */
+    default int turtleLayEgg(org.domi.furnace.server.entity.Turtle turtle, Pos pos, int eggs) { return eggs; }
+
     /** 염료로 양털을 물들이기 직전: 처리기가 정한 색 번호, 취소면 -1. 구독자가 없으면 color 그대로. */
     default int sheepDyeWool(org.domi.furnace.server.entity.Player player, org.domi.furnace.server.entity.Sheep sheep, int color) { return color; }
 
