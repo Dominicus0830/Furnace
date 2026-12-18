@@ -34,6 +34,7 @@ import org.domi.furnace.test.FurnaceTestServer;
 public final class AdvancementsProbe {
     private AdvancementsProbe() {}
 
+    static org.domi.furnace.server.data.DataPackManager packs;
     static FurnaceTestServer server;
 
     public static List<String> run() {
@@ -46,8 +47,9 @@ public final class AdvancementsProbe {
             var tmp = Files.createTempDirectory("adv-probe");
             var ld = org.domi.furnace.server.world.storage.LevelData.create("world", 1234L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL, false,
                     org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of());
-            server.internals().dataPacks(org.domi.furnace.server.data.DataPackManager.start(vanilla, tmp, ld,
-                    org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of()));
+            packs = org.domi.furnace.server.data.DataPackManager.start(vanilla, tmp, ld,
+                    org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());
+            server.internals().dataPacks(packs);
             var tp = server.join("AdvProbe");
             server.tick(3);
             var api = Furnace.server().advancements();
@@ -108,6 +110,8 @@ public final class AdvancementsProbe {
         } finally {
             if (server != null) server.close();
             server = null;
+            if (packs != null) packs.close();   // 자원 관리자를 닫아야 격리 로더가 풀린다(전체 껍데기 시험은 한 JVM 에서 차례로 돈다)
+            packs = null;
         }
         return out;
     }
