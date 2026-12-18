@@ -315,7 +315,8 @@ public interface GameEvents {
     }
 
     /** 서버 목록 응답: 바꿀 값, null 이면 그대로. 네트워크 스레드에서. */
-    default StatusOverride serverListPing(java.net.InetAddress address, String motd, int online, int max, boolean hidePlayers) { return null; }
+    default StatusOverride serverListPing(StatusRequest req, String motd, int online, int max, boolean hidePlayers,
+                                          java.util.List<org.domi.furnace.server.players.GameProfile> sample) { return null; }
 
     /** 데이터 팩 함수 실행 직전(구독자가 없으면 호출되지 않는 것과 같다): false 면 함수 본문을 건너뛴다. */
     default boolean functionExecute(org.domi.furnace.server.command.CommandSource source, String function,
@@ -334,7 +335,11 @@ public interface GameEvents {
     default String gameRuleChange(org.domi.furnace.server.command.CommandSource source, String rule, String value) { return value; }
 
     /** 서버 목록 응답 덮어쓰기(motdJson 이 null 이면 MOTD 는 그대로). */
-    record StatusOverride(String motdJson, int online, int max, boolean hidePlayers) {}
+    record StatusOverride(String motdJson, int online, int max, boolean hidePlayers, boolean cancelled, String versionName, int protocol,
+                          java.util.List<org.domi.furnace.server.players.GameProfile> sample) {}
+
+    /** 상태 요청을 보낸 연결: 주소와 핸드셰이크 값(모르면 null·-1). */
+    record StatusRequest(java.net.InetAddress address, String hostname, int hostPort, int clientProtocol) {}
 
     // ------------------------------------------------------------------ 3단계 둘째 묶음: 블록(모두 그 블록의 region 스레드)
 
