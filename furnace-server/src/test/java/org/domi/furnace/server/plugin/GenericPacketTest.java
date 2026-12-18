@@ -325,15 +325,15 @@ class GenericPacketTest {
         });
         host.packets().listen(plugin, Clientbound.SET_CAMERA, EventPriority.NORMAL, e -> e.setCancelled(true));
         List<GenericPacket> offers = new ArrayList<>();
-        host.packets().listen(plugin, Clientbound.LIGHT_UPDATE, e -> {   // 본문이 깨져 못 읽는 패킷: 내용 없이 관찰·취소만
+        host.packets().listen(plugin, Clientbound.CONTAINER_CLOSE, e -> {   // 본문이 깨져 못 읽는 패킷: 내용 없이 관찰·취소만
             offers.add(e.packet());
-            assertThrows(UnsupportedOperationException.class, () -> e.setPacket(GenericPacket.of(Clientbound.LIGHT_UPDATE)));
+            assertThrows(UnsupportedOperationException.class, () -> e.setPacket(GenericPacket.of(Clientbound.CONTAINER_CLOSE)));
             e.setCancelled(true);
         });
         // 서버 자신의 패킷(바이트로 나간 것)도 리스너가 이름 붙은 필드로 본다
         p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(1, 0f));
         host.packets().send(api, GenericPacket.of(Clientbound.SET_CAMERA).with("camera_id", 4));
-        p.send(new org.domi.furnace.server.net.protocol.RawPacket(codec.ids(Clientbound.LIGHT_UPDATE)[0], new byte[]{1, 2, 3}, null, false));
+        p.send(new org.domi.furnace.server.net.protocol.RawPacket(codec.ids(Clientbound.CONTAINER_CLOSE)[0], new byte[0], null, false));
         List<byte[]> out = sent(p);
         assertEquals(1, out.size(), "set_camera·거래 목록은 취소됐다");
         ByteBuf b = Unpooled.wrappedBuffer(out.get(0));
@@ -341,6 +341,6 @@ class GenericPacketTest {
         assertEquals(1, b.readUnsignedByte());
         assertEquals(0.5f, b.readFloat(), "리스너가 바꾼 값");
         assertEquals(List.of(new org.domi.furnace.api.packet.clientbound.ClientboundGameEventPacket(1, 0f)), seen);
-        assertEquals(List.of(GenericPacket.unreadable(Clientbound.LIGHT_UPDATE)), offers);
+        assertEquals(List.of(GenericPacket.unreadable(Clientbound.CONTAINER_CLOSE)), offers);
     }
 }

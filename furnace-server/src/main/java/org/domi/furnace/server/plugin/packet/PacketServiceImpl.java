@@ -155,6 +155,27 @@ public final class PacketServiceImpl implements PacketService {
         return out;
     }
 
+    /**
+     * 서버 패킷 → API 패킷(호환 계층의 NMS ServerEntity.sendPairingData: 서버가 만든 스폰 묶음을 플러그인 소비자에게 NMS 패킷으로 넘길 때).
+     * 패킷 리스너는 부르지 않는다. 읽을 수 없는 종류면 IllegalStateException.
+     */
+    public java.util.List<ClientboundPacket> toApi(java.util.List<? extends org.domi.furnace.server.net.protocol.Packet> packets) {
+        java.util.List<ClientboundPacket> out = new ArrayList<>(packets.size());
+        for (var packet : packets) {
+            int id = packet.id();
+            PacketType<?> type = codec.clientboundType(id);
+            if (type == null || !codec.readable(type)) throw new IllegalStateException("cannot read clientbound packet " + id + " (" + type + ")");
+            ByteBuf b = Unpooled.buffer();
+            try {
+                packet.write(b);
+                out.add((ClientboundPacket) codec.decode(type, id, b));
+            } finally {
+                b.release();
+            }
+        }
+        return out;
+    }
+
     @Override
     public void broadcast(ClientboundPacket packet) {
         RawPacket raw = encodeOutbound(packet, false);

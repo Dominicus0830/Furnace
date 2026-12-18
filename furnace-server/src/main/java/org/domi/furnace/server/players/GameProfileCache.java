@@ -98,7 +98,12 @@ public final class GameProfileCache {
 
     private long nextOperation() { return operationCount.incrementAndGet(); }
 
-    public Optional<GameProfile> get(String name) {
+    public Optional<GameProfile> get(String name) { return get(name, false); }
+
+    /**
+     * keepCase: 캐시에 없을 때 묻기·오프라인 프로필을 받은 이름 그대로로(Paper — 바닐라는 소문자로 바꾼 이름으로 오프라인 UUID 를 만든다).
+     */
+    public Optional<GameProfile> get(String name, boolean keepCase) {
         String key = name.toLowerCase(Locale.ROOT);
         Entry e = profilesByName.get(key);
         boolean dirty = false;
@@ -113,7 +118,7 @@ public final class GameProfileCache {
             e.setLastAccess(nextOperation());
             result = Optional.of(e.profile);
         } else {
-            result = lookupGameProfile(key);
+            result = lookupGameProfile(keepCase ? name : key);
             if (result.isPresent()) {
                 add(result.get());
                 dirty = false;
@@ -134,6 +139,14 @@ public final class GameProfileCache {
     public Optional<GameProfile> peekAndTouch(String name) {
         Entry e = profilesByName.get(name.toLowerCase(Locale.ROOT));
         if (e == null || new Date().getTime() >= e.expires.getTime()) return Optional.empty();
+        e.setLastAccess(nextOperation());
+        return Optional.of(e.profile);
+    }
+
+    /** Paper getProfileIfCached: 캐시에 있으면 만료와 상관없이 접근 순서를 올리고 돌려준다. 조회·생성·저장은 없다. */
+    public Optional<GameProfile> touchIfCached(String name) {
+        Entry e = profilesByName.get(name.toLowerCase(Locale.ROOT));
+        if (e == null) return Optional.empty();
         e.setLastAccess(nextOperation());
         return Optional.of(e.profile);
     }

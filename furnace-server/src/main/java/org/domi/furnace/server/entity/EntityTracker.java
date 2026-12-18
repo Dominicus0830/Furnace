@@ -28,6 +28,9 @@ public final class EntityTracker {
 
         /** p 가 e 를 새로 보기 시작했다(seenBy 에 들어감) — 레벨이 플레이어별 "보는 엔티티" 색인을 고친다(T-017). */
         default void startedSeeing(Player p, Entity e) {}
+
+        /** 플러그인 removePlayer 로 붙잡혀 주변이 바뀌기 전까지 다시 보이면 안 되는가({@link Player#holdTrack}). */
+        default boolean held(Player p, Entity e) { return false; }
     }
 
     private final Entity entity;
@@ -70,6 +73,26 @@ public final class EntityTracker {
         this.trackedDataValues = entity.entityData().nonDefaultValues();
     }
 
+    /**
+     * Paper(모스라이즈) NearbyPlayers 의 "그 청크 주변 플레이어" 표지: 청크 (cx, cz) 가 시야(청크) 안에 드는 플레이어 번호 집합과 청크 자체.
+     * 같은 값이면 Paper 추적기가 다시 보지 않는 상태다.
+     */
+    public static long nearbyKey(int cx, int cz, Iterable<Player> players, java.util.function.ToIntFunction<Player> viewDistance) {
+        int[] ids = new int[8];
+        int n = 0;
+        for (Player p : players) {
+            if (p.isDisconnected()) continue;
+            var c = p.chunkPos();
+            if (Math.max(Math.abs(c.x() - cx), Math.abs(c.z() - cz)) > viewDistance.applyAsInt(p)) continue;
+            if (n == ids.length) ids = java.util.Arrays.copyOf(ids, n * 2);
+            ids[n++] = p.entityId();
+        }
+        java.util.Arrays.sort(ids, 0, n);
+        long h = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+        for (int i = 0; i < n; i++) h = (h ^ ids[i]) * 0x9E3779B97F4A7C15L;
+        return h ^ n;
+    }
+
     /** Mth.floor(deg * 256 / 360). */
     static int angle(float deg) { return Entity.floor(deg * 256.0F / 360.0F); }
 
@@ -105,6 +128,7 @@ public final class EntityTracker {
                 && org.domi.furnace.server.entity.view.EntityViewRules.canSee(p, entity.uuid());   // 플러그인 숨기기(규칙이 없으면 바로 참)
         if (visible) {
             if (!seenBy.containsKey(p)) {
+                if (v.held(p, entity)) return false;
                 seenBy.put(p, 0);
                 publish();
                 v.startedSeeing(p, entity);
@@ -154,6 +178,14 @@ public final class EntityTracker {
         publish();
     }
 
+    /** 바닐라 TrackedEntity.broadcastRemoved 그대로: 보는 사람 모두에게 지우되 seenBy 는 그대로 둔다(다시 보이게 하지 않는다). */
+    public void sendRemovedKeepViewers() {
+        for (Player p : seenBy.keySet()) {
+            if (p.isDisconnected()) continue;
+            removePairing(p);
+        }
+    }
+
     public void removePlayer(Player p) {
         if (seenBy.remove(p) != null) {
             publish();
@@ -180,6 +212,23 @@ public final class EntityTracker {
     /** addPairing: 스폰 묶음(add_entity, 데이터, 속도). */
     private void addPairing(Player p) {
         if (entity.level() != null) entity.level().gameEvents().playerTrackEntity(p, entity);   // 플러그인 PlayerTrackEntityEvent(구독자가 있을 때만)
+        sendPairing(p);
+    }
+
+    /** ServerEntity.addPairing 의 보내기(플러그인이 직접 부를 때 — 보는 사람 목록·사건은 건드리지 않는다): 묶음 하나로 보내고 보기 시작을 알린다. */
+    public void sendPairing(Player p) {
+        p.sendBundle(pairingPackets());   // ServerEntity.addPairing: ClientboundBundlePacket — 한 작업으로 써서 다른 패킷이 끼지 않는다
+        entity.onStartSeenBy(p);
+    }
+
+    /** ServerEntity.removePairing(플러그인이 직접 부를 때 — 보는 사람 목록은 건드리지 않는다). */
+    public void sendUnpairing(Player p) { removePairing(p); }
+
+    /** 마지막으로 보낸 값 {baseX, baseY, baseZ, 속도 x, y, z, yRotp, xRotp, yHeadRotp}(ServerEntity.getPositionBase·getLastSent*). 주인 스레드. */
+    public double[] sentState() { return new double[] {baseX, baseY, baseZ, lastVx, lastVy, lastVz, yRotp, xRotp, yHeadRotp}; }
+
+    /** ServerEntity.sendPairingData: 스폰 묶음의 패킷들(보는 사람과 상관없음). 주인 스레드. */
+    public List<Packet> pairingPackets() {
         List<Packet> list = new ArrayList<>(4);
         Packet custom = entity.customSpawnPacket(baseX, baseY, baseZ);
         list.add(custom != null ? custom : new AddEntity(entity.id(), entity.uuid(), entity.type().id(), baseX, baseY, baseZ, xRotp, yRotp, yHeadRotp,
@@ -201,8 +250,7 @@ public final class EntityTracker {
         if (entity.isVehicle()) list.add(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity));
         if (entity.isPassenger()) list.add(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity.vehicle()));
         if (entity instanceof Leashable m && m.isLeashed()) list.add(new org.domi.furnace.server.net.protocol.play.SetEntityLink(entity.id(), m.getLeashHolder().id()));   // aqt.addPairing
-        p.sendBundle(list);   // ServerEntity.addPairing: ClientboundBundlePacket — 한 작업으로 써서 다른 패킷이 끼지 않는다
-        entity.onStartSeenBy(p);
+        return list;
     }
 
     private void removePairing(Player p) {
