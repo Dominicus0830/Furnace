@@ -116,4 +116,33 @@ class NmsInventoryCloseTest {
         CraftEventFactory.handleInventoryCloseEvent(p);
         assertEquals(List.of(InventoryCloseEvent.Reason.UNKNOWN), closes, "Paper 처럼 인벤토리 창만 있어도 이벤트가 난다");
     }
+
+    @Test
+    void openEventClosesTheOpenWindowAndCarriesTheTitleOverride() {
+        openBox();
+        ServerPlayer p = bukkit.getHandle();
+        AbstractContainerMenu inv = FieldRedirects.get$Player$inventoryMenu(p);
+        List<org.bukkit.event.inventory.InventoryOpenEvent> opens = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
+            if (e instanceof org.bukkit.event.inventory.InventoryOpenEvent ev) {
+                opens.add(ev);
+                ev.titleOverride(net.kyori.adventure.text.Component.text("Over"));
+            }
+        }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
+        org.bukkit.event.inventory.InventoryOpenEvent.getHandlerList().register(rl);
+        try {
+            var result = CraftEventFactory.callInventoryOpenEventWithTitle(p, inv);
+            assertEquals(List.of(InventoryCloseEvent.Reason.OPEN_NEW), closes, "열린 창은 OPEN_NEW 로 닫힌다");
+            assertClosed();
+            assertEquals(1, opens.size());
+            assertEquals(net.kyori.adventure.text.Component.text("Over"), result.getFirst());
+            assertSame(inv, result.getSecond());
+            var cancelled = CraftEventFactory.callInventoryOpenEventWithTitle(p, inv, true);
+            assertEquals(null, cancelled.getFirst());
+            assertEquals(null, cancelled.getSecond(), "처음부터 취소면 (null, null)");
+            assertEquals(1, closes.size(), "인벤토리 창만 열려 있으면 닫지 않는다");
+        } finally {
+            org.bukkit.event.inventory.InventoryOpenEvent.getHandlerList().unregister(rl);
+        }
+    }
 }

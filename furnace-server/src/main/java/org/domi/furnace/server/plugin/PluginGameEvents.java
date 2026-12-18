@@ -564,9 +564,11 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean inventoryOpen(Player p, AbstractContainerMenu menu) {
-        if (!wInventoryOpen.on()) return true;
-        return !bus().call(new InventoryOpenEvent(host.player(p), snap(menu), pluginMenu(menu))).isCancelled();
+    public org.domi.furnace.api.text.Text inventoryOpen(Player p, AbstractContainerMenu menu, org.domi.furnace.api.text.Text title) {
+        if (!wInventoryOpen.on()) return title;
+        var e = bus().call(new InventoryOpenEvent(host.player(p), snap(menu), pluginMenu(menu)));
+        if (e.isCancelled()) return null;
+        return e.titleOverride() != null ? e.titleOverride() : title;
     }
 
     @Override

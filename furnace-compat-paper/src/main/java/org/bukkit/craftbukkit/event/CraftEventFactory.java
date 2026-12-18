@@ -51,6 +51,47 @@ public class CraftEventFactory {
                 org.domi.furnace.compat.nms.NmsEntityFields.inventoryMenu(human), (org.bukkit.craftbukkit.entity.CraftHumanEntity) human.getBukkitEntity());
     }
 
+    // ------------------------------------------------------------------ 창 열기(설계 inventory-open-close-nms-2026-12-18 D7)
+
+    public static net.minecraft.world.inventory.AbstractContainerMenu callInventoryOpenEvent(net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.inventory.AbstractContainerMenu container) {
+        return callInventoryOpenEventWithTitle(player, container).getSecond();
+    }
+
+    public static com.mojang.datafixers.util.Pair<net.kyori.adventure.text.Component, net.minecraft.world.inventory.AbstractContainerMenu> callInventoryOpenEventWithTitle(
+            net.minecraft.server.level.ServerPlayer player, net.minecraft.world.inventory.AbstractContainerMenu container) {
+        return callInventoryOpenEventWithTitle(player, container, false);
+    }
+
+    public static net.minecraft.world.inventory.AbstractContainerMenu callInventoryOpenEvent(net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.inventory.AbstractContainerMenu container, boolean cancelled) {
+        return callInventoryOpenEventWithTitle(player, container, cancelled).getSecond();
+    }
+
+    /**
+     * Paper: 인벤토리 창이 아닌 창이 열려 있으면 {@code handleContainerClose(…, OPEN_NEW)}(그 까닭의 닫기 이벤트 → 알림 없이 닫기) → 보는 사람 장부를 container 로 →
+     * container 의 Bukkit 보기로 열기 이벤트(처음 취소 상태는 cancelled) → 취소면 장부를 되돌리고 (null, null), 아니면 (제목 덮개, container).
+     * container 는 플러그인이 넘긴 NMS 창이라 서버는 모른다 — 이벤트는 Bukkit 처리기에만 간다(서버가 스스로 여는 창은 서버 이벤트 → Bukkit 다리).
+     */
+    public static com.mojang.datafixers.util.Pair<net.kyori.adventure.text.Component, net.minecraft.world.inventory.AbstractContainerMenu> callInventoryOpenEventWithTitle(
+            net.minecraft.server.level.ServerPlayer player, net.minecraft.world.inventory.AbstractContainerMenu container, boolean cancelled) {
+        if (org.domi.furnace.compat.nms.NmsEntityFields.containerMenu(player) != org.domi.furnace.compat.nms.NmsEntityFields.inventoryMenu(player)) {
+            player.connection.handleContainerClose(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(
+                    org.domi.furnace.compat.nms.NmsEntityFields.containerMenu(player).containerId), org.bukkit.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
+        }
+        org.bukkit.craftbukkit.CraftServer server = player.level().getCraftServer();
+        org.bukkit.craftbukkit.entity.CraftPlayer craftPlayer = player.getBukkitEntity();
+        org.domi.furnace.compat.nms.NmsEntityFields.containerMenu(player).transferTo(container, craftPlayer);
+        org.bukkit.event.inventory.InventoryOpenEvent event = new org.bukkit.event.inventory.InventoryOpenEvent(container.getBukkitView());
+        event.setCancelled(cancelled);
+        server.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            container.transferTo(org.domi.furnace.compat.nms.NmsEntityFields.containerMenu(player), craftPlayer);
+            return com.mojang.datafixers.util.Pair.of(null, null);
+        }
+        return com.mojang.datafixers.util.Pair.of(event.titleOverride(), container);
+    }
+
     public static org.bukkit.event.block.BlockDamageEvent callBlockDamageEvent(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos,
             net.minecraft.core.Direction face, net.minecraft.world.item.ItemStack itemInHand, boolean instaBreak) {
         org.bukkit.entity.Player bukkitPlayer = player.getBukkitEntity();
