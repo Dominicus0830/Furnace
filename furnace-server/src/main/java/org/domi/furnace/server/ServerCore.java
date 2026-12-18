@@ -162,11 +162,12 @@ public final class ServerCore {
     /** 데이터 팩을 붙인다 — /reload 가 끝나면 접속자에게 새 태그를 보낸다(바닐라 PlayerList.reloadResources). */
     public void dataPacks(org.domi.furnace.server.data.DataPackManager m) {
         this.dataPacks = m;
-        m.onReload(dp -> {
+        m.onReload((dp, cause) -> {
             installFunctions(dp.functions());   // 리로드 스레드(background)에서 오므로 전역으로 넘긴다(설계 §4.4 I4)
-            // Paper: 새 명령 트리를 만든 뒤 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부른다 — 형식 어댑터에 알린다(전역 스레드)
+            // Paper: 새 명령 트리를 만든 뒤 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부르고, 끝에 ServerResourcesReloadedEvent — 전역 스레드
             if (pluginHost != null) scheduler.global().execute(() -> pluginHost.pluginsImpl().dataPacksReloaded());
             reloadPlayerResources(dp);
+            if (pluginHost != null) scheduler.global().execute(() -> events().call(new org.domi.furnace.api.event.server.DataPacksReloadedEvent(cause)));
         });
     }
 

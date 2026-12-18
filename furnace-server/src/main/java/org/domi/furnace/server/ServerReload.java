@@ -84,17 +84,17 @@ public final class ServerReload {
         return out;
     }
 
-    /** /reload datapacks — 바닐라 ReloadCommand 와 같다. 끝나면 완료. */
-    public static CompletableFuture<Void> dataPacks(ServerCore core) {
+    /** /reload datapacks — 바닐라 ReloadCommand 와 같다. 끝나면 완료. cause 는 Paper 처럼 명령이면 COMMAND, 전체 다시 읽기(Bukkit reload)면 PLUGIN. */
+    public static CompletableFuture<Void> dataPacks(ServerCore core, org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause cause) {
         var m = core.dataPacks();
         if (m == null) return CompletableFuture.completedFuture(null);
-        return m.reload(m.discoverNewPacks(m.repository().selectedIds()), ForkJoinPool.commonPool());
+        return m.reload(m.discoverNewPacks(m.repository().selectedIds()), ForkJoinPool.commonPool(), cause);
     }
 
     /** /reload confirm·Server.reload() — 설정 → 데이터 팩 → 플러그인 → ServerLoadEvent(다시 읽기). 전역 스레드에서 부른다. */
     public static CompletableFuture<ConfigResult> all(ServerCore core, Path furnaceProps) {
         ConfigResult cfg = config(core, furnaceProps);
-        return dataPacks(core)
+        return dataPacks(core, org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.PLUGIN)
                 .thenCompose(v -> core.plugins().plugins().reloadAll())
                 .thenApply(names -> {
                     core.events().call(new org.domi.furnace.api.event.server.ServerLoadEvent(true));
