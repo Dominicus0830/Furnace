@@ -1146,4 +1146,47 @@ public class CraftEventFactory {
         }
         return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getPotion());
     }
+
+    public static boolean handleBellRingEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos position,
+            net.minecraft.core.Direction direction, net.minecraft.world.entity.Entity entity) {
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, position);
+        org.bukkit.block.BlockFace direction2 = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction);
+        io.papermc.paper.event.block.BellRingEvent event = new io.papermc.paper.event.block.BellRingEvent(block, direction2,
+                entity != null ? entity.getBukkitEntity() : null);
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    public static java.util.stream.Stream<net.minecraft.world.entity.LivingEntity> handleBellResonateEvent(net.minecraft.world.level.Level world,
+            net.minecraft.core.BlockPos position, List<org.bukkit.entity.LivingEntity> resonatedEntities) {
+        Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, position);
+        org.bukkit.event.block.BellResonateEvent event = new org.bukkit.event.block.BellResonateEvent(block, resonatedEntities);
+        Bukkit.getPluginManager().callEvent(event);
+        return event.getResonatedEntities().stream().map(entity -> ((org.bukkit.craftbukkit.entity.CraftLivingEntity) entity).getHandle());
+    }
+
+    public static org.bukkit.event.block.BlockShearEntityEvent callBlockShearEntityEvent(net.minecraft.world.entity.Entity animal, Block dispenser,
+            org.bukkit.craftbukkit.inventory.CraftItemStack tool, List<net.minecraft.world.item.ItemStack> drops) {
+        org.bukkit.event.block.BlockShearEntityEvent event = new org.bukkit.event.block.BlockShearEntityEvent(dispenser, animal.getBukkitEntity(), tool,
+                com.google.common.collect.Lists.transform(drops, org.bukkit.craftbukkit.inventory.CraftItemStack::asBukkitCopy));
+        Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
+
+    public static org.bukkit.event.entity.EntityPlaceEvent callEntityPlaceEvent(net.minecraft.world.item.context.UseOnContext context,
+            net.minecraft.world.entity.Entity entity) {
+        return callEntityPlaceEvent(context.getLevel(), context.getClickedPos(), context.getClickedFace(), context.getPlayer(), entity, context.getHand());
+    }
+
+    public static org.bukkit.event.entity.EntityPlaceEvent callEntityPlaceEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos clickedPos,
+            net.minecraft.core.Direction clickedFace, net.minecraft.world.entity.player.Player player, net.minecraft.world.entity.Entity entity,
+            InteractionHand hand) {
+        org.bukkit.entity.Player cplayer = player == null ? null : (org.bukkit.entity.Player) player.getBukkitEntity();
+        Block blockClicked = org.bukkit.craftbukkit.block.CraftBlock.at(world, clickedPos);
+        org.bukkit.block.BlockFace blockFace = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(clickedFace);
+        org.bukkit.event.entity.EntityPlaceEvent event = new org.bukkit.event.entity.EntityPlaceEvent(entity.getBukkitEntity(), cplayer, blockClicked, blockFace,
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand));
+        world.getCraftServer().getPluginManager().callEvent(event);
+        return event;
+    }
 }
