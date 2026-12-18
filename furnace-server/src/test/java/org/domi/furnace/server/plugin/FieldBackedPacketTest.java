@@ -333,4 +333,15 @@ class FieldBackedPacketTest {
         roundTrip(new ClientboundCustomReportDetailsPacket(java.util.Map.of()));
         assertThrows(IllegalArgumentException.class, () -> body(new ClientboundCustomReportDetailsPacket(java.util.Map.of("k".repeat(129), "x"))), "키는 128자까지");
     }
+
+    @Test
+    void commandSuggestions() {
+        var plain = new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket(1, 2, 3,
+                List.of(new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket.Suggestion("ab")));
+        roundTrip(plain);
+        assertEquals("010203010261620" + "0", ByteBufUtil.hexDump(body(plain)), "요청 번호·범위·후보 1개·툴팁 없음");
+        roundTrip(new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket(7, 0, 1, List.of(
+                new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket.Suggestion("x", java.util.Optional.of(Text.text("t"))),
+                new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket.Suggestion("y"))));
+    }
 }
