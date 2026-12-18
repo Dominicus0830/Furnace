@@ -64,13 +64,11 @@ final class PaperEventMappings {
     }
 
     private static void registerServer() {
-        // Paper ServerTickStartEvent·ServerTickEndEvent·ServerResourcesReloadedEvent (전역 스레드, 값 되돌리기 없음)
+        // Paper ServerTickStartEvent·ServerTickEndEvent (전역 스레드, 값 되돌리기 없음)
         EventBridge.reg(org.domi.furnace.api.event.server.ServerTickStartEvent.class, com.destroystokyo.paper.event.server.ServerTickStartEvent.class,
                 f -> new com.destroystokyo.paper.event.server.ServerTickStartEvent(f.tickNumber()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.server.ServerTickEndEvent.class, com.destroystokyo.paper.event.server.ServerTickEndEvent.class,
                 f -> new com.destroystokyo.paper.event.server.ServerTickEndEvent(f.tickNumber(), f.tickDurationMillis(), f.timeRemainingNanos()), (f, b) -> {});
-        EventBridge.reg(org.domi.furnace.api.event.server.ServerResourcesReloadedEvent.class, io.papermc.paper.event.server.ServerResourcesReloadedEvent.class,
-                f -> new io.papermc.paper.event.server.ServerResourcesReloadedEvent(io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause.valueOf(f.cause().name())), (f, b) -> {});
         // Paper PlayerHandshakeEvent: 처리기가 failed 로 두면 failMessage 로 끊는다. (Paper 의 취소=처리기가 포워딩을 맡음 — 아직 서버에 적용하지 않는다, user-todo 참고)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerHandshakeEvent.class, com.destroystokyo.paper.event.player.PlayerHandshakeEvent.class,
                 f -> new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(f.originalHandshake() == null ? "" : f.originalHandshake(),

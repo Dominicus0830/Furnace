@@ -3045,7 +3045,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
     /** 바닐라 ReloadCommand.reload: 선택된 팩 + 새로 찾은 팩으로 데이터를 다시 읽는다. */
     @Override
     public void reloadData() {
-        org.domi.furnace.server.ServerReload.dataPacks(host.core(), org.domi.furnace.api.event.server.ServerResourcesReloadedEvent.Cause.PLUGIN).exceptionally(e -> {
+        var m = host.core().dataPacks();
+        if (m == null) return;
+        m.reload(m.discoverNewPacks(m.repository().selectedIds()), java.util.concurrent.ForkJoinPool.commonPool()).exceptionally(e -> {
             org.slf4j.LoggerFactory.getLogger(ChunkInternalsImpl.class).warn("Failed to execute reload", e);
             return null;
         });

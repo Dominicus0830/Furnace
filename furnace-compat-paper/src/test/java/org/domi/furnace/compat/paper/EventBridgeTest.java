@@ -140,8 +140,6 @@ class EventBridgeTest {
             fire.put(org.spigotmc.event.player.PlayerSpawnLocationEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSpawnLocationEvent(p, at, false));
             fire.put(com.destroystokyo.paper.event.server.ServerTickStartEvent.class, () -> new org.domi.furnace.api.event.server.ServerTickStartEvent(7));
             fire.put(com.destroystokyo.paper.event.server.ServerTickEndEvent.class, () -> new org.domi.furnace.api.event.server.ServerTickEndEvent(7, 12.5, 37_000_000L));
-            fire.put(io.papermc.paper.event.server.ServerResourcesReloadedEvent.class, () -> new org.domi.furnace.api.event.server.ServerResourcesReloadedEvent(
-                    org.domi.furnace.api.event.server.ServerResourcesReloadedEvent.Cause.PLUGIN));
             fire.put(org.bukkit.event.server.ServerLoadEvent.class, org.domi.furnace.api.event.server.ServerLoadEvent::new);
             // 지도 번호는 미리 만들어 둔다(만드는 일 자체가 이 이벤트를 부른다) — 아래에서는 같은 번호로 다시 내보낸다
             int mapId = org.domi.furnace.compat.nms.NmsChunks.bridge().mapCreate("minecraft:overworld", 0, 0, (byte) 3, false, false);
