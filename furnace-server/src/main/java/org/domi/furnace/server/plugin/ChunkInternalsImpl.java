@@ -2904,6 +2904,16 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public java.util.Map<String, Object> itemToJson(org.domi.furnace.api.item.ItemStack stack) {
+        return org.domi.furnace.server.item.ItemJson.encode(ApiConvert.item(stack));
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack itemFromJson(java.util.Map<String, Object> json, int dataVersion) {
+        return apiItem(org.domi.furnace.server.item.ItemJson.decode(json, dataVersion));
+    }
+
+    @Override
     public boolean removePotionMix(String key) { return org.domi.furnace.server.item.PotionBrewing.removeCustomMix(key); }
 
     @Override

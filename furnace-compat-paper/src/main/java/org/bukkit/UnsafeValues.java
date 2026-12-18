@@ -79,6 +79,12 @@ public interface UnsafeValues {
     /** Paper: 월드에 넣지 않은 새 엔티티(preserveUUID 가 거짓이면 UUID 를 새로 정한다). */
     org.bukkit.entity.Entity deserializeEntity(byte[] data, World world, boolean preserveUUID);
 
+    /** Paper: 아이템을 바닐라 ItemStack.CODEC 의 JSON 꼴로(+DataVersion). CustomData 는 SNBT 문자열. 빈 스택이면 IllegalArgumentException. */
+    com.google.gson.JsonObject serializeItemAsJson(org.bukkit.inventory.ItemStack itemStack);
+
+    /** Paper: {@link #serializeItemAsJson} 의 반대(옛 DataVersion 이면 고쳐 읽는다). 읽을 수 없으면 IllegalArgumentException. */
+    org.bukkit.inventory.ItemStack deserializeItemFromJson(com.google.gson.JsonObject data) throws IllegalArgumentException;
+
     /** Paper: 그 칸의 바이옴 키(월드는 흔든 값). */
     NamespacedKey getBiomeKey(RegionAccessor accessor, int x, int y, int z);
 

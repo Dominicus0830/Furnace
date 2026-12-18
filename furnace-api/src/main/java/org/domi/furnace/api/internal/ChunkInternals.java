@@ -2249,6 +2249,15 @@ public interface ChunkInternals {
     /** 바닐라 {@code ItemStack.parse}: {@link #itemToNbt} 의 반대. 읽을 수 없는 태그(모르는 아이템·count 없음)면 null. 아무 스레드. */
     default org.domi.furnace.api.item.ItemStack itemFromNbt(org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("itemFromNbt"); }
 
+    /**
+     * 바닐라 {@code ItemStack.CODEC} + JsonOps(Paper serializeItemAsJson): {id, count, components?} 를 Map·List·String·Boolean·수 나무로.
+     * CustomData 류는 Paper 처럼 SNBT 문자열. 빈 스택이면 IllegalArgumentException. DataVersion 은 붙이지 않는다. 아무 스레드.
+     */
+    default java.util.Map<String, Object> itemToJson(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemToJson"); }
+
+    /** {@link #itemToJson} 의 반대. dataVersion 이 옛것이면 데이터 픽서를 거친다. 읽을 수 없으면 IllegalArgumentException(코덱 오류 문구). 아무 스레드. */
+    default org.domi.furnace.api.item.ItemStack itemFromJson(java.util.Map<String, Object> json, int dataVersion) { throw new UnsupportedOperationException("itemFromJson"); }
+
     /** Paper PotionBrewing#removePotionMix: 지웠으면 true. */
     default boolean removePotionMix(String key) { throw new UnsupportedOperationException("removePotionMix"); }
 
