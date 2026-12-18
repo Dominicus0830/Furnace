@@ -126,6 +126,21 @@ public interface Internals {
      */
     default java.util.List<java.util.UUID> trackingPlayers(org.domi.furnace.api.entity.Entity entity) { throw new UnsupportedOperationException("trackingPlayers"); }
 
+    /** {@link #trackerEdit} 의 op: 그 관찰자에 대해 보임을 지금 다시 정한다(바닐라 {@code TrackedEntity.updatePlayer}). */
+    int TRACKER_UPDATE = 0;
+    /** {@link #trackerEdit} 의 op: 그 관찰자를 보는 사람에서 빼고 지운다(바닐라 {@code TrackedEntity.removePlayer}). */
+    int TRACKER_REMOVE = 1;
+    /** {@link #trackerEdit} 의 op: 보는 사람 모두에게 지우되 보는 사람 목록은 둔다(바닐라 {@code TrackedEntity.broadcastRemoved}, viewer 는 null). */
+    int TRACKER_REMOVED_ALL = 2;
+
+    /**
+     * <b>호환 어댑터 전용</b>: 서버 엔티티 추적기를 고친다(op 는 {@code TRACKER_*}). 몹·물건은 그 엔티티를 가진 스레드에서 불러야 한다.
+     * 플레이어 대상은 관찰자 쪽 region 이 추적하므로 아무 스레드(지우기는 관찰자 주인 스레드로 넘긴다).
+     */
+    default void trackerEdit(org.domi.furnace.api.entity.Entity target, org.domi.furnace.api.entity.Player viewer, int op) {
+        throw new UnsupportedOperationException("trackerEdit");
+    }
+
     /** <b>호환 어댑터 전용</b>: server.properties 의 white-list 만 저장한다(바닐라 {@code DedicatedServer#storeUsingWhiteList} — 지금 켜짐 여부는 그대로). */
     default void storeWhiteList(boolean value) { throw new UnsupportedOperationException("storeWhiteList"); }
 

@@ -138,6 +138,65 @@ class ChunkMap {
         /** 바닐라 broadcastAndSend: 보는 사람과, 엔티티가 플레이어면 자기 자신에게도. */
         public void broadcastAndSend(net.minecraft.network.protocol.Packet<?> packet) { send(entity, packet, true); }
 
+        /** 바닐라 updatePlayer: 그 플레이어에 대해 보임을 지금 다시 정한다(보이면 스폰 묶음, 안 보이면 지움). 엔티티를 가진 스레드에서 돈다. */
+        public void updatePlayer(ServerPlayer player) {
+            edit(player, org.domi.furnace.api.internal.Internals.TRACKER_UPDATE, "ChunkMap$TrackedEntity#updatePlayer");
+        }
+
+        /** 바닐라 updatePlayers. */
+        public void updatePlayers(List<ServerPlayer> players) {
+            for (ServerPlayer p : players) updatePlayer(p);
+        }
+
+        /** 바닐라 removePlayer: 보는 사람이면 빼고 그 플레이어에게 지운다. */
+        public void removePlayer(ServerPlayer player) {
+            edit(player, org.domi.furnace.api.internal.Internals.TRACKER_REMOVE, "ChunkMap$TrackedEntity#removePlayer");
+        }
+
+        /** 바닐라 broadcastRemoved: 보는 사람 모두에게 지운다(보는 사람 목록은 그대로 — 다시 보이게 하지 않는다). */
+        public void broadcastRemoved() {
+            edit(null, org.domi.furnace.api.internal.Internals.TRACKER_REMOVED_ALL, "ChunkMap$TrackedEntity#broadcastRemoved");
+        }
+
+        /** Paper(모스라이즈) clearPlayers: 보는 사람 모두를 removePlayer. */
+        public final void moonrise$clearPlayers() {
+            var players = MinecraftServer.getServer().getPlayerList();
+            for (java.util.UUID id : trackers()) {
+                ServerPlayer p = players.getPlayer(id);
+                if (p != null) removePlayer(p);
+            }
+        }
+
+        private List<java.util.UUID> trackers() {
+            var handle = entity.furnaceHandleOrNull();
+            return handle == null ? List.of() : org.domi.furnace.api.internal.Internals.get().trackingPlayers(handle);
+        }
+
+        /**
+         * 서버 추적기에 맡긴다. 몹·물건은 엔티티를 가진 스레드에서(틱 스레드가 아니면 넘겨 기다린다 — NMS 엔티티 호출 규칙), 플레이어 대상은 관찰자 쪽이
+         * 추적하므로 바로. 월드에 없는 엔티티는 Paper 처럼 추적 표에 없어 아무것도 하지 않는다.
+         */
+        private void edit(ServerPlayer viewer, int op, String what) {
+            if (viewer == entity) return;   // 바닐라: 자기 자신은 추적하지 않는다
+            var handle = entity.furnaceHandleOrNull();
+            if (handle == null) return;
+            org.domi.furnace.api.entity.Player v = null;
+            if (viewer != null) {
+                if (!(viewer.furnaceHandleOrNull() instanceof org.domi.furnace.api.entity.Player vp)) return;   // 접속하지 않은 플레이어 — 보는 사람이 될 수 없다
+                v = vp;
+            }
+            var internals = org.domi.furnace.api.internal.Internals.get();
+            if (entity instanceof ServerPlayer) {
+                internals.trackerEdit(handle, v, op);
+                return;
+            }
+            org.domi.furnace.api.entity.Player fv = v;
+            org.domi.furnace.compat.nms.NmsEntities.call(level.getWorld().furnaceHandle(), handle, what, () -> {
+                internals.trackerEdit(handle, fv, op);
+                return null;
+            });
+        }
+
         @Override
         public boolean equals(Object o) { return o instanceof TrackedEntity t && t.entity.getId() == entity.getId(); }
 

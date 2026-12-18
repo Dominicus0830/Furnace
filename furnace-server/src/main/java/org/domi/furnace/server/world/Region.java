@@ -1769,6 +1769,11 @@ public final class Region {
         world.addTracker(eid, a);
     }
 
+    /** 바닐라 TrackedEntity.removePlayer(플레이어 대상, 관찰자 a 의 주인 스레드): 추적에서 빼고 지운다. 다음 보임 판정이 다시 정한다. */
+    public void untrackPlayerEntity(Player a, int eid) {
+        if (ownsPlayer(a) && stopTracking(a, eid)) a.send(new RemoveEntities(java.util.List.of(eid)));
+    }
+
     private boolean stopTracking(Player a, int eid) {
         if (a.tracked().remove(eid) == null) return false;
         world.removeTracker(eid, a);

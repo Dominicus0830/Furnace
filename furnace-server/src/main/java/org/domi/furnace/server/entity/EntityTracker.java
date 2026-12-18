@@ -154,6 +154,14 @@ public final class EntityTracker {
         publish();
     }
 
+    /** 바닐라 TrackedEntity.broadcastRemoved 그대로: 보는 사람 모두에게 지우되 seenBy 는 그대로 둔다(다시 보이게 하지 않는다). */
+    public void sendRemovedKeepViewers() {
+        for (Player p : seenBy.keySet()) {
+            if (p.isDisconnected()) continue;
+            removePairing(p);
+        }
+    }
+
     public void removePlayer(Player p) {
         if (seenBy.remove(p) != null) {
             publish();

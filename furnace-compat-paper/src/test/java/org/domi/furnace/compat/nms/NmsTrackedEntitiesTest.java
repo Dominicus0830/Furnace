@@ -69,4 +69,59 @@ class NmsTrackedEntitiesTest {
             bob.close();
         }
     }
+
+    /** E2: removePlayer·updatePlayer·broadcastRemoved 가 서버 추적기를 고친다 — 몹은 엔티티 주인 스레드에서, 플레이어 대상은 관찰자 쪽에서. */
+    @Test
+    void trackedEntityEditsGoToTheServerTracker() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
+            Bukkit.setServer(CraftServer.INSTANCE);
+            var alice = server.join("Alice");
+            var bob = server.join("Bob");
+            server.tick(2);
+            CraftPlayer a = (CraftPlayer) Bukkit.getPlayer(alice.uuid()), b = (CraftPlayer) Bukkit.getPlayer(bob.uuid());
+            Location at = a.getLocation().clone().add(2, 0, 0);
+            BlockPos pos = new BlockPos(at.getBlockX(), at.getBlockY(), at.getBlockZ());
+            var pig = server.onRegion(pos, () -> at.getWorld().spawnEntity(at, EntityType.PIG));
+            server.tick(3);
+            ChunkMap map = ((CraftWorld) a.getWorld()).getHandle().getChunkSource().chunkMap;
+            ChunkMap.TrackedEntity t = map.entityMap.get(pig.getEntityId());
+            var conn = a.getHandle().connection;
+            assertTrue(t.seenBy.contains(conn));
+
+            alice.sync();
+            alice.clearReceived();
+            server.onRegion(pos, () -> { t.removePlayer(a.getHandle()); return null; });
+            alice.sync();
+            assertFalse(t.seenBy.contains(conn), "removePlayer drops the viewer");
+            assertTrue(removed(alice, pig.getEntityId()), "and despawns the entity for it");
+
+            alice.clearReceived();
+            server.onRegion(pos, () -> { t.updatePlayer(a.getHandle()); return null; });
+            alice.sync();
+            assertTrue(t.seenBy.contains(conn), "updatePlayer re-adds a viewer in range");
+            assertTrue(alice.received(PacketTypes.Clientbound.ADD_ENTITY).stream().anyMatch(p -> p.entityId() == pig.getEntityId()), "with a spawn packet");
+
+            alice.clearReceived();
+            server.onRegion(pos, () -> { t.broadcastRemoved(); return null; });
+            alice.sync();
+            assertTrue(removed(alice, pig.getEntityId()), "broadcastRemoved despawns for every viewer");
+            assertTrue(t.seenBy.contains(conn), "but keeps them in seenBy (vanilla)");
+
+            // 플레이어 대상: 관찰자 region 의 추적에서 빼고 지운다
+            server.tick(3);
+            ChunkMap.TrackedEntity tb = map.entityMap.get(b.getEntityId());
+            assertTrue(tb.seenBy.contains(conn));
+            alice.clearReceived();
+            tb.removePlayer(a.getHandle());
+            server.tick(1);
+            alice.sync();
+            assertTrue(removed(alice, b.getEntityId()), "removePlayer on a player target despawns it for that viewer");
+            alice.close();
+            bob.close();
+        }
+    }
+
+    private static boolean removed(org.domi.furnace.test.TestPlayer p, int id) {
+        return p.received(PacketTypes.Clientbound.REMOVE_ENTITIES).stream().anyMatch(r -> r.entityIds().contains(id));
+    }
 }
