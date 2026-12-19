@@ -1155,6 +1155,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.AnimateHurt h -> applySetter(e, h);
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), e.level().gameTime());   // 월드 안: 그 월드의 지금 시간
             case EntityEdit.SitPose sp -> sitPose(e, sp);
+            case EntityEdit.MobCall mc -> mobCall(e, mc);
             case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> {
                 return setData(e, e.type().name(), d);   // 바뀌었는가(같은 값이면 바닐라처럼 아무것도 안 하고 거짓)
@@ -2095,6 +2096,25 @@ final class ChunkInternalsImpl implements ChunkInternals {
         else throw new IllegalArgumentException("sit pose on an entity that cannot sit: " + e.type().name());
     }
 
+    /** 몹 종류별 NMS 설정(EntityEdit.MobCall): 슬라임 크기·길들임·벌 구르기. */
+    private static void mobCall(org.domi.furnace.server.entity.Entity e, EntityEdit.MobCall mc) {
+        switch (mc.op()) {
+            case "slimeSize" -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Slime s)) throw new IllegalArgumentException("slime size on a non-slime: " + e.type().name());
+                s.setSize(mc.n(), mc.a());
+            }
+            case "tame" -> {
+                if (!(e instanceof org.domi.furnace.server.entity.TamableAnimal t)) throw new IllegalArgumentException("tame on a non-tamable: " + e.type().name());
+                t.setTame(mc.a(), mc.b());
+            }
+            case "beeRolling" -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Bee bee)) throw new IllegalArgumentException("rolling on a non-bee: " + e.type().name());
+                bee.setRolling(mc.a());
+            }
+            default -> throw new IllegalArgumentException("mob call " + mc.op());
+        }
+    }
+
     /** 낙타 자세 조작(EntityEdit.CamelPose). */
     private static void camelPose(org.domi.furnace.server.entity.Entity e, int action, long gameTime) {
         if (!(e instanceof org.domi.furnace.server.entity.Camel camel)) throw new IllegalArgumentException("camel pose on an entity that is not a camel: " + e.type().name());
@@ -2137,6 +2157,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.SetNamedField f -> applySetter(e, f);
             case EntityEdit.CamelPose c -> camelPose(e, c.action(), c.gameTime());   // 재생: 부른 때 월드의 시간(샌드박스 시간은 0)
             case EntityEdit.SitPose sp -> sitPose(e, sp);
+            case EntityEdit.MobCall mc -> mobCall(e, mc);
             case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> setData(e, id, d);
             case EntityOp.GoalPin g -> goalOp(e, g);

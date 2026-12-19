@@ -67,6 +67,7 @@ class net.minecraft.world.entity.animal.frog.Tadpole  owner=org.domi.furnace.com
 class net.minecraft.world.entity.animal.allay.Allay  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   duplicationCooldown:J => server read=owner write
 class net.minecraft.world.entity.animal.Bee  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  setRolling(Z)V -> @hand write
   hivePos => org.domi.furnace.compat.nms.NmsEntityFields.hivePos read=owner write
   savedFlowerPos => org.domi.furnace.compat.nms.NmsEntityFields.savedFlowerPos read=owner write
   rollAmount:F => server read=owner write
@@ -325,6 +326,7 @@ class net.minecraft.world.entity.monster.Skeleton  owner=org.domi.furnace.compat
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   inPowderSnowTime:I => server read=owner write
 class net.minecraft.world.entity.monster.Slime  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  setSize(IZ)V -> @hand write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   wasOnGround:Z => server read=owner write
 class net.minecraft.world.entity.monster.Vex  owner=org.domi.furnace.compat.nms.NmsEntityOwner
