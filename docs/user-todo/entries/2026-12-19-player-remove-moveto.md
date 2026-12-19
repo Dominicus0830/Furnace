@@ -1,4 +1,6 @@
-# 플레이어에 Entity.remove·discard·moveTo (NMS shim) — 코디네이터 확정 대기
+# 플레이어에 Entity.remove·discard·moveTo (NMS shim) — 도미니코 확정(2026-12-19: "끊기로")
+
+**확정: remove/discard(플레이어)는 연결 끊기.** 아래 "추천"대로 간다.
 
 플러그인(Axiom·FAWE·GSit·LagFixer)이 엔티티 목록을 돌면서 NMS `Entity#remove/discard/moveTo` 를 부르는데, 접속한 플레이어도 그 목록에 끼어 있으면 예전엔 예외가 나서 플러그인이 멈췄다. 이제 이렇게 한다.
 
