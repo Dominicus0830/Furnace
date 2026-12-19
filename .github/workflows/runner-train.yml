@@ -22,7 +22,15 @@ jobs:
     runs-on: [self-hosted, furnace-runner]
     timeout-minutes: 1260
     steps:
+      - name: 러너 정리(앞) — 낡은 /tmp 시험 폴더·고아 gradle 프로세스
+        if: always()
+        run: |
+          git -C /work/gate/repo fetch -q origin claude/quirky-wright-lra834 && git -C /work/gate/repo show FETCH_HEAD:tools/runner/cleanup.sh | bash -s 60 90 || true
       - name: 병합 열차
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: /work/gate/train.sh loop 1200
+      - name: 러너 정리(끝) — 낡은 /tmp 시험 폴더·고아 gradle 프로세스
+        if: always()
+        run: |
+          git -C /work/gate/repo fetch -q origin claude/quirky-wright-lra834 && git -C /work/gate/repo show FETCH_HEAD:tools/runner/cleanup.sh | bash -s 60 90 || true
