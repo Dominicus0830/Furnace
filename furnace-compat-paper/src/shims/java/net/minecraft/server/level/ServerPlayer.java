@@ -94,6 +94,12 @@ class ServerPlayer {
             return;
         }
         if (token == menuToken && furnaceContainerMenuRaw() != null) return;
+        var paired = org.domi.furnace.compat.nms.NmsPluginMenus.pairedFor(token);
+        if (paired != null) {   // 플러그인이 NMS 로 만든 창(AnvilGUI 꼴)이 열린 창이다 — 그 플러그인 객체 그대로(바닐라처럼 넣은 객체를 읽는다)
+            menuToken = token;
+            furnaceSetContainerMenuRaw(paired);
+            return;
+        }
         org.domi.furnace.api.internal.ChunkInternals.MenuLook look;
         try {
             look = org.domi.furnace.compat.nms.NmsChunks.bridge().menuLookNow(handle, -1);
@@ -145,6 +151,60 @@ class ServerPlayer {
         org.domi.furnace.compat.nms.NmsChunks.bridge().closeMenuNow(getBukkitEntity().furnaceHandle(), reason == null ? null : reason.name(), true, packet, removed,
                 skipIfImmobile);
         furnaceRefreshMenus();
+    }
+
+    /**
+     * 호환 모듈 전용 — {@code containerMenu = value}(필드 리다이렉트 쓰기, Paper 는 필드 대입뿐 — 닫기·이벤트·패킷 없음): 플러그인이 NMS 로 만든 창(짝)이면
+     * 서버 열린 창을 그 짝으로(이때 블록 매임을 정한다), 인벤토리 창이면 서버 인벤토리 창으로, 지금 열린 서버 창의 보기면 그대로, 닫힌 서버 창의 보기면
+     * UnsupportedNmsCall. 서버 창이 없는 플러그인 창은 이 필드에만 둔다(서버는 모른다 — docs/roadmap/plugin-menus-2026-12-19.md 6장).
+     */
+    public synchronized void furnaceAssignContainerMenu(net.minecraft.world.inventory.AbstractContainerMenu value) {
+        if (furnaceDetached || value == null) {
+            furnaceSetContainerMenuRaw(value);
+            return;
+        }
+        var handle = getBukkitEntity().furnaceHandle();
+        var port = org.domi.furnace.compat.nms.NmsPluginMenus.port();
+        try {
+            if (value == furnaceInventoryMenuRaw()) {
+                port.attachInventoryMenu(handle);
+                furnaceRefreshMenus();
+                return;
+            }
+            var owner = value.furnacePortPlayer();
+            if (owner == null) {
+                // 플러그인이 AbstractContainerMenu 를 직접 상속해 만든 창: 서버 창으로 붙인다(설계 6장 — Paper 는 이 필드로 매 틱 동기·유효성 판정을 돈다)
+                org.domi.furnace.compat.nms.NmsPluginMenus.drive(this, value);
+                owner = handle;
+            }
+            if (owner != handle) {
+                throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#containerMenu", "the window belongs to another player");
+            }
+            port.attach(handle, value.furnacePortContainerId());
+        } catch (org.domi.furnace.api.internal.port.PortRefused gone) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#containerMenu", gone.getMessage());
+        }
+        furnaceRefreshMenus();
+    }
+
+    /**
+     * Paper {@code initMenu}: 그 창에 이 플레이어 연결의 슬롯 리스너·동기화기를 붙인다(첫 {@code container_set_content} — 서버가 창을 열 때와 같은 순서).
+     * 서버 창이 없는 플러그인 창(AbstractContainerMenu 직접 상속)은 먼저 서버 창으로 붙인다(설계 6장).
+     */
+    public void initMenu(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        java.util.Objects.requireNonNull(menu, "menu");
+        if (furnaceDetached) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#initMenu", "a player outside the world has no connection to send the window to");
+        }
+        var handle = getBukkitEntity().furnaceHandle();
+        var owner = menu.furnacePortPlayer();
+        if (owner == null) owner = org.domi.furnace.compat.nms.NmsPluginMenus.drive(this, menu).owner();
+        if (owner != handle) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#initMenu", "the window belongs to another player");
+        try {
+            org.domi.furnace.compat.nms.NmsPluginMenus.port().initMenu(handle, menu.furnacePortContainerId());
+        } catch (org.domi.furnace.api.internal.port.PortRefused gone) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#initMenu", gone.getMessage());
+        }
     }
 
     /** 호환 모듈 전용 — Paper {@code CraftEventFactory.handleInventoryCloseEvent}: 지금 창의 닫기 이벤트만 낸다(창은 그대로). */
