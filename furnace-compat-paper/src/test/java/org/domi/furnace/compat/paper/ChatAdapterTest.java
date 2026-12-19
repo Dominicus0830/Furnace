@@ -73,6 +73,7 @@ class ChatAdapterTest {
     void recipientsStartAsEveryoneOnlineAndTouchingChangesNothing() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer dana = server.join("Dana"), lee = server.join("Lee"), kim = server.join("Kim");
+            server.awaitPlayersTicking();
             server.tick(2);
             var got = collectSignedChatRecipients(server);
             int[] size = new int[1];
@@ -89,6 +90,7 @@ class ChatAdapterTest {
     void removingARecipientKeepsThemFromSeeingTheSignedChat() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer dana = server.join("Dana"), lee = server.join("Lee"), kim = server.join("Kim");
+            server.awaitPlayersTicking();
             server.tick(2);
             var got = collectSignedChatRecipients(server);
             RecorderPlugin.ACTIONS.put("AsyncPlayerChatEvent", e -> {
@@ -107,6 +109,7 @@ class ChatAdapterTest {
     void channelStyleRecipientSetWithCustomFormat() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer dana = server.join("Dana"), lee = server.join("Lee"), kim = server.join("Kim");
+            server.awaitPlayersTicking();
             server.tick(2);
             dana.clearMessages();
             lee.clearMessages();
@@ -130,6 +133,7 @@ class ChatAdapterTest {
     void emptyRecipientsMeansNobodyButConsoleStillLogs() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer dana = server.join("Dana"), lee = server.join("Lee");
+            server.awaitPlayersTicking();
             server.tick(2);
             var got = collectSignedChatRecipients(server);
             dana.clearMessages();
@@ -148,6 +152,7 @@ class ChatAdapterTest {
         OperatorOptions.install(new OperatorOptions(true, true, OperatorOptions.DEFAULT_BRAND, true, false, 5, "plain", true));
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer dana = server.join("Dana"), lee = server.join("Lee");
+            server.awaitPlayersTicking();
             server.tick(2);
             dana.clearMessages();
             lee.clearMessages();
@@ -163,6 +168,7 @@ class ChatAdapterTest {
     void getDisplayNameIsThePlainNameEvenWithATeamPrefix() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer dana = server.join("Dana");
+            server.awaitPlayersTicking();
             server.tick(2);
             server.execute("team add vip");
             server.execute("team modify vip prefix \"[VIP] \"");
@@ -180,6 +186,7 @@ class ChatAdapterTest {
         OperatorOptions.install(new OperatorOptions(true, true, OperatorOptions.DEFAULT_BRAND, true, false, 5, "plain", true));
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer dana = server.join("Dana"), lee = server.join("Lee");
+            server.awaitPlayersTicking();
             server.tick(2);
             // 1) 서식을 안 바꿔도(바닐라 경로) 정한 표시 이름이 "<이름>" 으로 간다
             RecorderPlugin.ACTIONS.put("AsyncPlayerChatEvent", e -> ((AsyncPlayerChatEvent) e).getPlayer().setDisplayName("§6Boss"));
@@ -212,13 +219,14 @@ class ChatAdapterTest {
     void kickEventLeaveMessageBecomesTheQuitMessage() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer dana = server.join("Dana"), lee = server.join("Lee");
+            server.awaitPlayersTicking();
             server.tick(2);
             RecorderPlugin.ACTIONS.put("PlayerKickEvent", e -> ((org.bukkit.event.player.PlayerKickEvent) e).setLeaveMessage("§eDana was shown the door"));
             String[] quit = new String[1];
             RecorderPlugin.ACTIONS.put("PlayerQuitEvent", e -> quit[0] = ((org.bukkit.event.player.PlayerQuitEvent) e).getQuitMessage());
             lee.clearMessages();
             server.execute("kick Dana");
-            server.tick(3);
+            server.tickUntil(() -> quit[0] != null && saw(lee, "Dana was shown the door"), "킥 퇴장 문구가 Lee 에게 도착");
             assertEquals("§eDana was shown the door", quit[0], "PlayerQuitEvent 의 처음 메시지가 킥 이벤트가 정한 문구다");
             assertTrue(saw(lee, "Dana was shown the door"), lee.messageLines().toString());
         }
@@ -228,6 +236,7 @@ class ChatAdapterTest {
     void emptyKickLeaveMessageSuppressesTheAnnouncement() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer dana = server.join("Dana"), lee = server.join("Lee");
+            server.awaitPlayersTicking();
             server.tick(2);
             RecorderPlugin.ACTIONS.put("PlayerKickEvent", e -> ((org.bukkit.event.player.PlayerKickEvent) e).setLeaveMessage(""));
             lee.clearMessages();
@@ -241,6 +250,7 @@ class ChatAdapterTest {
     void untouchedKickLeaveMessageIsTheVanillaOne() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer dana = server.join("Dana"), lee = server.join("Lee");
+            server.awaitPlayersTicking();
             server.tick(2);
             RecorderPlugin.ACTIONS.put("PlayerKickEvent", e -> assertEquals("§eDana left the game", ((org.bukkit.event.player.PlayerKickEvent) e).getLeaveMessage()));
             lee.clearMessages();
@@ -263,6 +273,7 @@ class ChatAdapterTest {
     void sendMessageTurnsAddressesIntoOpenUrlLinksButBroadcastDoesNot() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             TestPlayer dana = server.join("Dana");
+            server.awaitPlayersTicking();
             server.tick(2);
             Player p = org.bukkit.Bukkit.getPlayer("Dana");
             dana.clearMessages();
