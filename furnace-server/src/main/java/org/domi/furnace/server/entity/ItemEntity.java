@@ -257,15 +257,41 @@ public final class ItemEntity extends Entity {
     public void playerTouch(Player player) {
         ItemStack s = getItem();
         int count = s.count();
+        // Paper(CraftBukkit) ItemEntity.playerTouch: 시도 이벤트 → 옛 PlayerPickupItemEvent → EntityPickupItemEvent 순, 취소 때 줍기 연출(flyAtPlayer)만 따로
+        int canHold = player.inventory().canHold(s, ItemStackCodecs.maxStackSize(s));
+        int remaining = count - canHold;
+        var events = level.gameEvents();
+        boolean fly = false;
+        if (pickupDelay <= 0) {
+            var attempt = events.playerAttemptPickup(player, this, remaining);
+            fly = attempt.flyAtPlayer();
+            if (attempt.cancelled()) {
+                if (fly) player.take(this, count);
+                return;
+            }
+        }
+        if (pickupDelay <= 0 && canHold > 0) {
+            boolean cannotLoot = !player.vitals().pickUpLoot();
+            var legacy = events.playerPickup(player, this, s.withCount(canHold), remaining, cannotLoot);
+            fly = legacy.flyAtPlayer();
+            if (legacy.cancelled()) {
+                if (fly) player.take(this, count);
+                return;
+            }
+            if (!events.entityPickup(player, this, remaining, cannotLoot)) return;
+            s = getItem();   // 플러그인이 아이템을 바꿨을 수 있다
+            pickupDelay = 0;
+        } else if (pickupDelay == 0) {
+            pickupDelay = -1;   // Paper: 인벤토리에 한 개도 못 넣으면 이번 접촉은 줍기를 건너뛴다(다음 접촉에 시도 이벤트는 다시 불린다)
+        }
         if (pickupDelay != 0 || target != null && !target.equals(player.uuid())) return;
-        if (!level.gameEvents().playerPickup(player, s)) return;   // 플러그인 PlayerPickupItemEvent 취소
         ItemStack left = player.inventory().add(s, player.hasInfiniteMaterials(), ItemStackCodecs.maxStackSize(s), ItemTools.damage(s) > 0);
         // Inventory.add 는 마지막 시도에서 다 넣었을 때만 참이다 — 일부만 들어가면 스택만 줄고 줍기 처리는 하지 않는다
         if (!left.isEmpty()) {
             if (left.count() != count) shrinkInPlace(left);
             return;
         }
-        player.take(this, count);
+        if (fly) player.take(this, count);
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         player.awardStat("minecraft:picked_up:" + ItemTools.itemName(s), count);
         AdvTriggers.pickedUpByPlayer(this, s.withCount(count), player);   // 바닐라: ServerPlayer.onItemPickup(count 되돌린 스택)

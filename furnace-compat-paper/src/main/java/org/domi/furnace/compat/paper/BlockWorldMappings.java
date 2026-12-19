@@ -41,7 +41,7 @@ final class BlockWorldMappings {
                     var v = b.getVelocity();
                     if (v.getX() != f.velocityX() || v.getY() != f.velocityY() || v.getZ() != f.velocityZ()) f.setVelocity(v.getX(), v.getY(), v.getZ());
                 });
-        // StructureGrowEvent(묘목 자연 성장): 놓일 블록 상태 목록을 Bukkit BlockState 로 보이고, 처리기가 빼거나 바꾼 목록을 되돌려 쓴다. 뼛가루 경로는 아직 없다.
+        // StructureGrowEvent(묘목 자연 성장): 놓일 블록 상태 목록을 Bukkit BlockState 로 보이고, 처리기가 빼거나 바꾼 목록을 되돌려 쓴다.
         EventBridge.reg(org.domi.furnace.api.event.world.StructureGrowEvent.class, org.bukkit.event.world.StructureGrowEvent.class,
                 f -> {
                     var world = Compat.world(f.world());
@@ -50,6 +50,23 @@ final class BlockWorldMappings {
                     for (var s : f.blocks()) states.add(new org.bukkit.craftbukkit.block.CraftBlockState(s.world(), s.pos(), CompatBlockData.of(s.data())));
                     return new org.bukkit.event.world.StructureGrowEvent(new org.bukkit.Location(world, f.origin().x(), f.origin().y(), f.origin().z()),
                             org.bukkit.TreeType.valueOf(f.treeType()), f.bonemeal(), f.player() == null ? null : Compat.player(f.player()), states);
+                },
+                (f, b) -> {
+                    var now = new java.util.ArrayList<org.domi.furnace.api.world.BlockSnapshot>();
+                    for (var st : b.getBlocks()) {
+                        now.add(new org.domi.furnace.api.world.BlockSnapshot(f.world(),
+                                new org.domi.furnace.api.world.BlockPos(st.getX(), st.getY(), st.getZ()), ((CompatBlockData) st.getBlockData()).furnace()));
+                    }
+                    if (!now.equals(f.blocks())) f.setBlocks(now);
+                });
+        // BlockFertilizeEvent(뼛가루 성장): 나무면 StructureGrowEvent 와 같은 목록. 그 이벤트가 취소됐으면 취소된 채 불린다.
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockFertilizeEvent.class, org.bukkit.event.block.BlockFertilizeEvent.class,
+                f -> {
+                    var states = new java.util.ArrayList<org.bukkit.block.BlockState>();
+                    for (var sn : f.blocks()) states.add(new org.bukkit.craftbukkit.block.CraftBlockState(sn.world(), sn.pos(), CompatBlockData.of(sn.data())));
+                    var e = new org.bukkit.event.block.BlockFertilizeEvent(Compat.block(f.world(), f.pos()), f.player() == null ? null : Compat.player(f.player()), states);
+                    e.setCancelled(f.isCancelled());
+                    return e;
                 },
                 (f, b) -> {
                     var now = new java.util.ArrayList<org.domi.furnace.api.world.BlockSnapshot>();
