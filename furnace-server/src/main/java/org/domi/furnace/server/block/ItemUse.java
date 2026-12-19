@@ -110,7 +110,7 @@ public final class ItemUse {
             case "minecraft:map": return emptyMapUse(level, player, stack);
             case "minecraft:snowball", "minecraft:egg", "minecraft:ender_pearl", "minecraft:experience_bottle", "minecraft:splash_potion",
                     "minecraft:lingering_potion", "minecraft:wind_charge": return throwItem(level, player, stack, n);
-            case "minecraft:firework_rocket": return fireworkUse(level, player, stack);
+            case "minecraft:firework_rocket": return fireworkUse(level, player, hand, stack);
             case "minecraft:goat_horn": return goatHornUse(level, player, hand, stack);
             case "minecraft:bundle": return bundleUse(level, player, stack);
             case "minecraft:writable_book", "minecraft:written_book": {   // WritableBookItem/WrittenBookItem.use: openItemGui(서버는 서명된 책만 open_book) + 사용 통계, CONSUME
@@ -325,6 +325,15 @@ public final class ItemUse {
             t.setItem(stack);
         }
         proj.shootFromRotation(player.xRot(), player.yRot(), zOffset, power, 1.0F, player.knownMovement(), player.onGround());
+        boolean consume = true;
+        if (player.handle() instanceof org.domi.furnace.server.entity.Player pl) {   // Paper PlayerLaunchProjectileEvent: 쏜 직후 월드에 넣기 전
+            var launch = cl.gameEvents().playerLaunchProjectile(pl, stack, proj);
+            if (launch.cancelled()) {
+                player.resyncHands();
+                return Holder.fail(stack);
+            }
+            consume = launch.consume();
+        }
         if (!cl.addFreshEntity(proj)) {   // 플러그인이 던지기를 취소: 소모 없이, 클라이언트가 줄인 손 아이템을 되돌린다
             player.resyncHands();
             return Holder.fail(stack);
@@ -334,7 +343,8 @@ public final class ItemUse {
             player.addCooldown(stack.itemId(), 10);
         }
         player.awardStat("minecraft:used:" + n);
-        return Holder.success(player.isCreative() ? stack : stack.withCount(stack.count() - 1));
+        if (!consume && !player.isCreative()) player.resyncHands();   // 소모하지 않으면 클라이언트가 줄인 손 아이템을 되돌린다
+        return Holder.success(player.isCreative() || !consume ? stack : stack.withCount(stack.count() - 1));
     }
 
     // ------------------------------------------------------------------ 배(BoatItem)
@@ -853,17 +863,22 @@ public final class ItemUse {
     }
 
     /** FireworkRocketItem.use: 겉날개 비행 중이면 몸에 붙은 로켓을 넣고 하나 쓴다(크리에이티브는 그대로), 아니면 넘긴다. */
-    private static Holder fireworkUse(BlockLevel level, BlockActor player, ItemStack stack) {
+    private static Holder fireworkUse(BlockLevel level, BlockActor player, int hand, ItemStack stack) {
         if (!(player.handle() instanceof org.domi.furnace.server.entity.Player p) || !p.isFallFlying()) return Holder.pass(stack);
         if (!(level instanceof ChunkLevel cl)) return Holder.pass(stack);
         var rocket = new org.domi.furnace.server.entity.FireworkRocketEntity(cl, cl.nextEntityId(), stack, p);
-        if (!cl.addFreshEntity(rocket)) {
+        // Paper PlayerElytraBoostEvent: 폭죽을 만든 직후 월드에 넣기 전. 취소·넣기 실패여도 결과는 SUCCESS(손 아이템 그대로)이고 손만 다시 보낸다
+        var boost = cl.gameEvents().playerElytraBoost(p, stack, rocket, hand);
+        if (boost.cancelled() || !cl.addFreshEntity(rocket)) {
             player.resyncHands();
-            return Holder.fail(stack);
+            return Holder.success(stack);
         }
-        ItemStack out = player.isCreative() ? stack : stack.withCount(stack.count() - 1);
         player.awardStat("minecraft:used:minecraft:firework_rocket");
-        return Holder.success(out);
+        if (!boost.consume() || player.isCreative()) {
+            if (!boost.consume() && !player.isCreative()) player.resyncHands();
+            return Holder.success(stack);
+        }
+        return Holder.success(stack.withCount(stack.count() - 1));
     }
 
     /** FireworkRocketItem.useOn: 맞은 지점에서 면 쪽으로 0.15 띄워 로켓을 쏘아 올린다. */
@@ -873,11 +888,22 @@ public final class ItemUse {
         var rocket = new org.domi.furnace.server.entity.FireworkRocketEntity(cl, cl.nextEntityId(),
                 hit.x() + Dir.DX[f] * 0.15, hit.y() + Dir.DY[f] * 0.15, hit.z() + Dir.DZ[f] * 0.15, stack);
         if (player.handle() instanceof org.domi.furnace.server.entity.Targetable t) rocket.setOwner(t);
+        boolean consume = true;
+        if (player.handle() instanceof org.domi.furnace.server.entity.Player pl) {   // Paper PlayerLaunchProjectileEvent: 월드에 넣기 전
+            var launch = cl.gameEvents().playerLaunchProjectile(pl, stack, rocket);
+            if (launch.cancelled()) {
+                player.resyncHands();
+                return InteractionResult.FAIL;
+            }
+            consume = launch.consume();
+        }
         if (!cl.addFreshEntity(rocket)) {
             player.resyncHands();
             return InteractionResult.FAIL;
         }
-        player.setItemInHand(hand, stack.withCount(stack.count() - 1));
+        if (consume) {
+            if (!player.isCreative()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
+        } else if (!player.isCreative()) player.resyncHands();
         return InteractionResult.sidedSuccess(false);
     }
 

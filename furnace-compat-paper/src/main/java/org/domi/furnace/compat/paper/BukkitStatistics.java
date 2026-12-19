@@ -54,6 +54,34 @@ public final class BukkitStatistics {
         };
     }
 
+    /** 바닐라 통계 이름 → Bukkit 통계(Paper CraftStatistic.getBukkitStatistic). 대응이 없으면 null. 값 하나(material·entity)는 아래 두 메서드로 얻는다. */
+    public static Statistic bukkitStatistic(String name) {
+        String n = name.startsWith("minecraft:") ? name.substring(10) : name;
+        int i = n.indexOf(':');
+        if (i < 0) {
+            for (Statistic s : Statistic.values()) if (s.getType() == Statistic.Type.UNTYPED && vanillaCustomStat(s).equals(n)) return s;
+            return null;
+        }
+        return switch (n.substring(0, i)) {
+            case "mined" -> Statistic.MINE_BLOCK;
+            case "crafted" -> Statistic.CRAFT_ITEM;
+            case "used" -> Statistic.USE_ITEM;
+            case "broken" -> Statistic.BREAK_ITEM;
+            case "picked_up" -> Statistic.PICKUP;
+            case "dropped" -> Statistic.DROP;
+            case "killed" -> Statistic.KILL_ENTITY;
+            case "killed_by" -> Statistic.ENTITY_KILLED_BY;
+            default -> null;
+        };
+    }
+
+    /** 이름의 값 부분(예: "minecraft:mined:minecraft:stone" → minecraft:stone)을 키로. 커스텀이면 null. */
+    public static org.bukkit.NamespacedKey statisticValueKey(String name) {
+        String n = name.startsWith("minecraft:") ? name.substring(10) : name;
+        int i = n.indexOf(':');
+        return i < 0 ? null : org.bukkit.NamespacedKey.fromString(n.substring(i + 1));
+    }
+
     /** Paper getMaterialStatistic: 짝이 없으면 null. */
     private static String materialStat(Statistic statistic, Material material) {
         String type;

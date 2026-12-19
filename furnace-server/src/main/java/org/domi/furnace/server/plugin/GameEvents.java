@@ -214,6 +214,31 @@ public interface GameEvents {
         return new BedFail(false, willExplode, message);
     }
 
+    /** 발사체 던지기·겉날개 부스트 결과(Paper PlayerLaunchProjectileEvent·PlayerElytraBoostEvent): 취소, 아이템 소모 여부. */
+    record Launch(boolean cancelled, boolean consume) {}
+
+    Launch LAUNCH_DEFAULT = new Launch(false, true);
+
+    /** 아이템으로 발사체를 던질 때(월드에 넣기 전). stack 은 손에 든 아이템(줄이기 전). 구독자가 없으면 LAUNCH_DEFAULT. */
+    default Launch playerLaunchProjectile(Player p, ItemStack stack, Entity projectile) { return LAUNCH_DEFAULT; }
+
+    /** 겉날개 비행 중 폭죽 부스트(월드에 넣기 전). hand 0 주 손, 1 보조 손. */
+    default Launch playerElytraBoost(Player p, ItemStack stack, Entity firework, int hand) { return LAUNCH_DEFAULT; }
+
+    /** 팔 휘두르기 패킷(Paper PlayerArmSwingEvent). 취소하면 false(휘두르기를 보내지 않는다), 구독자가 없으면 true. hand 0 주 손, 1 보조 손. */
+    default boolean playerArmSwing(Player p, int hand) { return true; }
+
+    /** 플레이어 통계가 늘어날 때(Bukkit PlayerStatisticIncrementEvent). 취소하면 false, 구독자가 없으면 true. */
+    default boolean playerStatisticIncrement(Player p, String stat, int initialValue, int newValue) { return true; }
+
+    /** 신호기 효과 변경 결과(Paper PlayerChangeBeaconEffectEvent): 취소, 효과 둘, 지불 소모 여부. */
+    record BeaconChange(boolean cancelled, String primary, String secondary, boolean consumeItem) {}
+
+    /** 신호기 창에서 효과를 정할 때(지불 아이템이 있을 때만). 구독자가 없으면 받은 값 그대로. */
+    default BeaconChange playerChangeBeaconEffect(Player p, String dimension, org.domi.furnace.server.block.Pos pos, String primary, String secondary) {
+        return new BeaconChange(false, primary, secondary, true);
+    }
+
     /** 일어날 때(pos 는 모르면 null). */
     default void playerBedLeave(Player p, String dimension, org.domi.furnace.server.block.Pos pos) {}
 

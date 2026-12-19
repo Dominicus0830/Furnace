@@ -137,6 +137,69 @@ class PluginApiStage3Test {
         assertFalse(log.contains("item:minecraft:cow"));
     }
 
+    // ------------------------------------------------------------------ 발사체 던지기·겉날개 부스트(Paper)
+
+    /** PlayerLaunchProjectileEvent: 쏜 직후 월드에 넣기 전에 불리고, 취소하면 던지지 않고, consumeItem 을 끄면 던져도 아이템이 남는다. */
+    @Test
+    void launchEventCanCancelOrKeepTheItem() throws Exception {
+        int[] mode = {1};   // 1 취소, 2 소모 안 함, 3 그대로
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent.class, e -> {
+            log.add(e.projectile().type() + ":" + e.item().type());
+            if (mode[0] == 1) e.setCancelled(true);
+            if (mode[0] == 2) e.consumeItem(false);
+        });
+        Player p = player(8.5, -60, 8.5);
+        int[] count = new int[3];
+        boolean[] added = new boolean[3];
+        at(r -> {
+            r.adopt(p);
+            var actor = new org.domi.furnace.server.block.PlayerActor(p);
+            for (int i = 1; i <= 3; i++) {
+                mode[0] = i;
+                var res = org.domi.furnace.server.block.ItemUse.use(r.level(), actor, 0, B.stack("minecraft:snowball", 5));
+                count[i - 1] = res.stack().count();
+                added[i - 1] = res.result() != org.domi.furnace.server.block.InteractionResult.FAIL;
+            }
+            return null;
+        });
+        assertEquals(List.of("minecraft:snowball:minecraft:snowball", "minecraft:snowball:minecraft:snowball", "minecraft:snowball:minecraft:snowball"), log);
+        assertEquals(5, count[0], "취소하면 소모 없음");
+        assertFalse(added[0], "취소하면 FAIL");
+        assertEquals(5, count[1], "consumeItem 을 끄면 아이템이 남는다");
+        assertTrue(added[1]);
+        assertEquals(4, count[2], "그대로면 하나 줄어든다");
+    }
+
+    /** PlayerElytraBoostEvent: 겉날개로 나는 중 폭죽을 쓰면 만든 직후 월드에 넣기 전에 불리고, 취소하면 넣지 않고, consumeItem 을 끄면 남는다. */
+    @Test
+    void elytraBoostEventCanCancelOrKeepTheItem() throws Exception {
+        int[] mode = {1};
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PlayerElytraBoostEvent.class, e -> {
+            log.add(e.firework().type() + ":" + e.hand());
+            if (mode[0] == 1) e.setCancelled(true);
+            if (mode[0] == 2) e.consumeItem(false);
+        });
+        Player p = player(8.5, -60, 8.5);
+        p.setFallFlying(true);
+        int[] count = new int[3];
+        at(r -> {
+            r.adopt(p);
+            var actor = new org.domi.furnace.server.block.PlayerActor(p);
+            for (int i = 1; i <= 3; i++) {
+                mode[0] = i;
+                count[i - 1] = org.domi.furnace.server.block.ItemUse.use(r.level(), actor, 0, B.stack("minecraft:firework_rocket", 5)).stack().count();
+            }
+            return null;
+        });
+        assertEquals(3, log.size());
+        assertEquals("minecraft:firework_rocket:MAIN_HAND", log.get(0));
+        assertEquals(5, count[0]);
+        assertEquals(5, count[1]);
+        assertEquals(4, count[2]);
+    }
+
     // ------------------------------------------------------------------ 폭발
 
     private static final int STONE = B.defaultState("minecraft:stone");
