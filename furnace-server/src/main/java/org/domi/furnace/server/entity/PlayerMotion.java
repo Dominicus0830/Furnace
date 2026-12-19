@@ -73,6 +73,20 @@ public final class PlayerMotion implements MotionBody {
     // ---- 틱 안 임시(서버 move 의 그림자 자리·유체 상태)
     private ChunkLevel level;
     private double sx, sy, sz;
+    /** 바닐라 {@code xo, yo, zo}: 서버 틱이 시작할 때의 플레이어 자리(바닐라 baseTick 의 setOldPosAndRot). 첫 틱 전에는 NaN 이라 지금 자리를 돌려준다. */
+    private volatile double oldX = Double.NaN, oldY = Double.NaN, oldZ = Double.NaN;
+
+    public double oldX() { return Double.isNaN(oldX) ? p.x() : oldX; }
+
+    public double oldY() { return Double.isNaN(oldY) ? p.y() : oldY; }
+
+    public double oldZ() { return Double.isNaN(oldZ) ? p.z() : oldZ; }
+
+    public void setOldX(double v) { oldX = v; }
+
+    public void setOldY(double v) { oldY = v; }
+
+    public void setOldZ(double v) { oldZ = v; }
     private volatile boolean eyeInWater, eyeInLava;   // Entity.fluidOnEyes: 눈이 어느 유체 안인가(호환 계층 읽기)
     private volatile double waterHeight, lavaHeight;   // 다른 스레드(호환 계층 읽기)도 본다
     private boolean wasTouchingWater;
@@ -189,6 +203,9 @@ public final class PlayerMotion implements MotionBody {
      * 겉날개 비행 중에는 {@link ElytraFlight} 가 굴리는 속도를 이어받는다(겉날개 합치기는 별도 커밋).
      */
     public void tick(ChunkLevel lvl) {
+        oldX = p.x();   // 바닐라 baseTick 맨 앞의 setOldPosAndRot: 이 틱이 시작할 때의 자리
+        oldY = p.y();
+        oldZ = p.z();
         shadowMoved = false;   // 조기 반환(차량·겉날개·관전자)에서도 낡은 그림자 자리를 남기지 않는다
         honeySlidePos = null;
         try {
