@@ -505,6 +505,9 @@ public interface GameEvents {
     /** 퇴비통에 퇴비 아이템을 넣기 직전: who 가 있으면 EntityCompostItemEvent, 없으면 CompostItemEvent. 돌려줌: -1 취소, 0 단계 안 오름, 1 단계 오름. */
     default int compostItem(org.domi.furnace.server.entity.Rider who, String dimension, Pos pos, ItemStack stack, boolean willRaise) { return willRaise ? 1 : 0; }
 
+    /** 표지판 글을 바꾼 직후(적용 전): 처리기가 줄을 바꾼 목록을 돌려준다. null 이면 취소(글 그대로). 구독자가 없으면 lines 그대로. */
+    default java.util.List<org.domi.furnace.api.text.Text> signChange(Player who, String dimension, Pos pos, boolean front, java.util.List<org.domi.furnace.api.text.Text> lines) { return lines; }
+
     /** 잠 카운터가 100 에 닿는 틱(깊이 잠듦): false 면 취소(카운터를 Integer.MIN_VALUE 로 보낸다). */
     default boolean playerDeepSleep(Player p) { return true; }
 

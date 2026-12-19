@@ -254,6 +254,8 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleStartDiggingEvent(turtle, p.location()));
             fire.put(com.destroystokyo.paper.event.entity.TurtleLayEggEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleLayEggEvent(turtle, p.location(), 2));
             fire.put(io.papermc.paper.event.player.PlayerDeepSleepEvent.class, () -> new org.domi.furnace.api.event.player.PlayerDeepSleepEvent(p));
+            fire.put(org.bukkit.event.block.SignChangeEvent.class, () -> new org.domi.furnace.api.event.block.SignChangeEvent(w, bp, p, true,
+                    java.util.List.of(org.domi.furnace.api.text.Text.text("a"), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty())));
             fire.put(io.papermc.paper.event.block.CompostItemEvent.class, () -> new org.domi.furnace.api.event.block.CompostItemEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:wheat"), true));
             fire.put(io.papermc.paper.event.entity.EntityCompostItemEvent.class, () -> new org.domi.furnace.api.event.block.EntityCompostItemEvent(w, bp, p,
