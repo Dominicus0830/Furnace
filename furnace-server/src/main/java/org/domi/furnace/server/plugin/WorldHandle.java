@@ -1437,6 +1437,14 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public Optional<Boolean> beehiveSedatedNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "beehiveSedatedNow(" + pos + ")");
+        var p = new Pos(pos.x(), pos.y(), pos.z());
+        if (level == null || !(level.getBlockEntity(p) instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity be)) return Optional.empty();
+        return Optional.of(be.isSedated(level));
+    }
+
+    @Override
     public boolean spawnerActivatedNow(BlockPos pos, int requiredPlayerRange) {
         var level = ownedLevelAt(pos, "spawnerActivatedNow(" + pos + ")");
         return level != null && level.hasNearbyAlivePlayerThatAffectsSpawning(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, requiredPlayerRange);

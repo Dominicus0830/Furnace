@@ -308,6 +308,26 @@ class PluginApiStage2Test {
     }
 
     @Test
+    void beehiveSedatedFollowsLitCampfireBelow() throws Exception {
+        var w = api();
+        var hive = new BlockPos(7, -57, 11);
+        var fire = new BlockPos(7, -59, 11);
+        assertTrue(await(w.setBlock(hive, BlockData.of("beehive"))), "hive");
+        assertTrue(await(w.setBlock(fire, BlockData.parse("campfire[lit=true]"))), "fire");
+        this.<Object>at(C00, r -> {
+            assertEquals(java.util.Optional.of(true), w.beehiveSedatedNow(hive));
+            assertTrue(w.beehiveSedatedNow(fire).isEmpty());
+            return null;
+        });
+        assertTrue(await(w.setBlock(fire, BlockData.of("air"))), "air");
+        this.<Object>at(C00, r -> {
+            assertEquals(java.util.Optional.of(false), w.beehiveSedatedNow(hive));
+            return null;
+        });
+        assertTrue(await(w.setBlock(hive, BlockData.of("air"))));
+    }
+
+    @Test
     void bellRingStartsShakingLikeAttemptToRing() throws Exception {
         var w = api();
         var bell = new BlockPos(7, -59, 9);
