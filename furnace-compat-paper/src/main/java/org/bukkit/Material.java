@@ -1603,6 +1603,9 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
         return BY_KEY.get(n.replace(' ', '_'));
     }
 
+    /** Paper: getMaterial(name, legacyName). 옛 이름 표가 없어 legacyName 은 상수 이름 찾기와 같다. */
+    public static Material getMaterial(String name, boolean legacyName) { return getMaterial(name); }
+
     /** 정확한 상수 이름으로만 찾는다(Bukkit 의 getMaterial). 없으면 null. */
     public static Material getMaterial(String name) {
         if (name == null) return null;
