@@ -77,11 +77,33 @@
 
 ## 6. 2단계 — 일반 플러그인 창의 initMenu (InvSee++ 꼴)
 
-플러그인이 `AbstractContainerMenu` 를 직접 상속하고 제 `Container`·`Slot` 을 쓰면 서버에 같은 창이 없다. 길: 서버에 "호환이 돌리는 창"(`PluginDrivenMenu` — 칸 수·종류만
-알고 클릭·`stillValid`·`removed`·`quickMoveStack`·동기화는 호환 객체에 맡김, 칸 값은 호환 칸에서 읽어 바닐라 동기화 규칙으로 보냄)을 두고 `initMenu` 때 붙인다.
-호환 쪽 `AbstractContainerMenu` 는 바닐라 `doClick` 을 몸통 복사로 돌린다. 모루 PR 이 병합된 뒤 같은 스레드에서 이어 한다.
+플러그인이 `AbstractContainerMenu` 를 직접 상속하고 제 `Container`·`Slot` 을 쓰면 서버에 같은 창이 없다(InvSee++ `MainNmsContainer`: `GENERIC_9x6`, 칸 하위 클래스,
+제 컨테이너, `clicked` 재정의 + super). 열기 순서는 모루와 같다(번호표 → 창 → `OpenScreen` → `containerMenu =` → `initMenu`).
+
+- **서버 짝 `PluginDrivenMenu`**(서버 `AbstractContainerMenu` 하위, 음수 열쇠로 모루 짝과 같은 표에 약하게 등록). 붙일 때 호환 창의 칸 목록을 한 번 읽어
+  칸마다 (컨테이너 번호, 그 안 번호)를 보내고(바닐라도 생성자에서 칸을 다 단다), 서버는 `ProxyContainer`·`ProxySlot` 을 단다. 칸 읽기·쓰기·판정
+  (`getItem`·`set`·`setByPlayer`·`mayPlace`·`mayPickup`·`remove`·`tryRemove`·`safeTake`·`safeInsert`·`onTake`·`onQuickCraft`·`onSwapCraft`·최대 수 등)은
+  모두 플러그인 `Slot`/`Container` 객체의 가상 호출(`PluginMenuPort.DrivenHooks`) — 재정의가 없으면 호환 `Slot` 조각의 바닐라 몸통.
+- 서버가 돌리는 것: 바닐라 `doClick`·빠른 이동 루프·커서·상태 번호·동기화(`broadcastChanges`·`sendAllDataToRemote`). 커서·상태 번호의 진실은 서버 창이고, 호환
+  `getCarried`·`setCarried`·`getStateId`·`incrementStateId` 는 서버 창을 읽고 쓴다(붙기 전에 든 커서는 붙일 때 서버로 옮긴다).
+- 창 멤버 갈고리: `clicked`·`removed`·`slotsChanged`·`clickMenuButton`·`broadcastChanges`·`canTakeItemForPickAll`·`canDragTo` 는 플러그인이 재정의했을 때만,
+  `stillValid`·`quickMoveStack` 은 바닐라에서 추상이라 늘 플러그인. 호환 쪽에서 들어온 호출(이식 줄 `PortGuards.onMenu`)은 늘 플러그인 재정의의 super 이거나
+  재정의 없는 바탕 호출이므로, 그 이름의 멤버 첫 진입은 서버 몸통(`fromPort`) — 플러그인이 제 재정의를 직접 불러도 재정의가 두 번 돌지 않는다. 그 몸통이 부르는
+  다른 멤버(예: `doClick` 안의 `quickMoveStack`·`canDragTo`)는 갈고리 그대로.
+- 손 `AbstractContainerMenu` 에 `removed`·`slotsChanged`·`clickMenuButton`·`canTakeItemForPickAll`·`canDragTo` 를 선언하지 않는다(바닐라 하위 창도 덮는 멤버라
+  손에 두면 전체 껍데기 생성기가 하위 창의 Paper 재정의를 빼먹는다 — 4장 함정). 그래서 갈고리는 플러그인 클래스의 가장 아래 선언을 반사로 찾아 부른다.
+  `clicked`·`moveItemStackTo` 는 바닐라에서 `AbstractContainerMenu` 만 선언해 손에 둔다(`clicked` = 서버 클릭 몸통, `moveItemStackTo` = 바닐라 그대로 호환 객체 위에서).
+- 붙이는 때: `containerMenu` 쓰기와 `initMenu` 중 먼저 오는 쪽(Paper 는 이 필드로 매 틱 `broadcastChanges`·`stillValid` 를 돈다). 블록 매임은 없다.
+- Bukkit 보기: 붙은 창의 클릭·끌기·열기·닫기 이벤트와 `getOpenInventory` 는 Paper `CraftEventFactory` 처럼 그 창의 `getBukkitView()`(재정의하지 않았으면 서버 창 보기).
+- 함께 채운 기초: `MenuType` 바닐라 상수 25개(등록 이름의 객체 — 전에는 전체 껍데기에서도 값이 없어 `null`), `OpenScreen` 패킷의 창 종류 보내기(전에는
+  "value shim is still an empty shell" 로 거절 — 모루 1단계의 AnvilGUI·AxGraves 여는 패킷도 같은 막힘이었다).
+- 아직 아닌 것: InvSee 의 `CraftInventory(Container)` 생성자·`getInventory()`(플러그인 NMS 컨테이너를 Bukkit 인벤토리로 감싸기, 지금 던짐)와 `FakeCraftPlayer` 등
+  InvSee 의 다른 막힘은 이 설계 밖. 플러그인이 `ItemCombinerMenu`·모루 아닌 결합 창(`SmithingMenu` 등)을 만드는 경우는 표본 플러그인에 없어 지금처럼
+  `UnsupportedNmsCall`.
 
 ## 7. 시험
 
 - 전체 껍데기 로더(`@Tag("full-shells")`): AnvilGUI 꼴 하위 클래스(재정의 3개)·AxGraves 꼴 맨 모루 — 열기 순서 그대로, 클라이언트 이름 바꾸기 → 플러그인 `createResult` 가
   결과 칸을 채움, 클릭 이벤트 `equals`, 닫기 때 `removed` 갈고리(아이템 안 돌려줌)·맨 모루는 돌려줌, `itemName`·`cost` 필드, 매이지 않은 창이 스폰에서 먼 곳에서도 열려 있음.
+- 일반 플러그인 창: 가벼운 빌드 `NmsPluginDrivenMenuTest`(OpenScreen 창 종류, 시프트 클릭 → 플러그인 `quickMoveStack`, 집기·놓기, 칸 `mayPlace` 재정의, 닫기 `removed`),
+  전체 껍데기 `PluginDrivenShellTest`(`super.removed` 가 서버 몸통으로, 직접 부른 재정의가 한 번만, `ResultSlot` 등의 `onTake` 재정의가 껍데기에 남음, `MenuType` 상수).

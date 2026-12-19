@@ -103,6 +103,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
                 setDeltaMovement(vx() * 0.91F, vy() * 0.91F, vz() * 0.91F);
             }
         }
+        calculateEntityAnimation(false);   // 바닐라 Allay.travel: 제어 갈래 뒤에 늘
     }
 
     @Override

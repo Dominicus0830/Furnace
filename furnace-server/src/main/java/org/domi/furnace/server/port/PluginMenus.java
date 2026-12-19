@@ -26,7 +26,7 @@ public final class PluginMenus implements PluginMenuPort {
     /** 모루 블록 이름(서버가 연 모루의 블록 확인과 같다). */
     static final Set<String> ANVILS = Set.of("minecraft:anvil", "minecraft:chipped_anvil", "minecraft:damaged_anvil");
 
-    private static final ConcurrentHashMap<Integer, WeakReference<HookedAnvilMenu>> BY_KEY = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, WeakReference<AbstractContainerMenu>> BY_KEY = new ConcurrentHashMap<>();
     /** -1 은 "지금 열린 창" 이라 열쇠는 -2 부터 내려간다. */
     private static final AtomicInteger NEXT_KEY = new AtomicInteger(-1);
 
@@ -36,7 +36,13 @@ public final class PluginMenus implements PluginMenuPort {
     public static AbstractContainerMenu byKey(org.domi.furnace.server.entity.Player p, int key) {
         var ref = BY_KEY.get(key);
         var m = ref == null ? null : ref.get();
-        return m != null && m.owner == p ? m : null;
+        return m != null && ownerOf(m) == p ? m : null;
+    }
+
+    private static org.domi.furnace.server.entity.Player ownerOf(AbstractContainerMenu m) {
+        if (m instanceof HookedAnvilMenu h) return h.owner;
+        if (m instanceof PluginDrivenMenu d) return d.owner;
+        return null;
     }
 
     private static void sweep() {
@@ -75,6 +81,29 @@ public final class PluginMenus implements PluginMenuPort {
         BY_KEY.put(key, new WeakReference<>(m));
         return new Paired(key, m);
     }
+
+    @Override
+    public Paired newDriven(Player player, int containerId, String menuType, int[] slotContainers, int[] slotIndexes, int[] containerSizes, DrivenHooks hooks) {
+        String what = "AbstractContainerMenu#<init>";
+        var p = serverPlayer(player, what);
+        if (slotContainers.length != slotIndexes.length) throw new IllegalArgumentException("slot tables differ in length");
+        for (int i = 0; i < slotContainers.length; i++) {
+            int c = slotContainers[i];
+            if (c < 0 || c >= containerSizes.length) throw new IllegalArgumentException("slot " + i + " has no container " + c);
+        }
+        int key = NEXT_KEY.decrementAndGet();
+        if ((key & 63) == 0) sweep();
+        PluginDrivenMenu m;
+        try (var held = p.menuLock().hold()) {
+            m = new PluginDrivenMenu(p, key, containerId, menuType, slotContainers.clone(), slotIndexes.clone(), containerSizes.clone(),
+                    java.util.Objects.requireNonNull(hooks, "hooks"));
+        }
+        BY_KEY.put(key, new WeakReference<>(m));
+        return new Paired(key, m);
+    }
+
+    @Override
+    public int stateId(Player owner, int id) { return on(owner, id, "AbstractContainerMenu#getStateId", AbstractContainerMenu::getStateId); }
 
     /** 플러그인 모루의 블록 접근: 매인 창(문맥 있음)은 서버 모루 몸통, 매이지 않은 창의 모루 깎기는 그 칸 region 에 넘긴다. */
     private record PluginBlockAccess(org.domi.furnace.server.menu.BlockAccess blocks, org.domi.furnace.server.world.World world, int[] at)
@@ -361,5 +390,5 @@ public final class PluginMenus implements PluginMenuPort {
     }
 
     @Override
-    public int keyOf(Object token) { return token instanceof HookedAnvilMenu h ? h.key : 0; }
+    public int keyOf(Object token) { return token instanceof HookedAnvilMenu h ? h.key : token instanceof PluginDrivenMenu d ? d.key : 0; }
 }
