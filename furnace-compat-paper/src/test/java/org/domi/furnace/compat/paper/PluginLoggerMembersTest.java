@@ -3,7 +3,10 @@ package org.domi.furnace.compat.paper;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.bukkit.Bukkit;
-import org.domi.furnace.compat.CompatTestPlugin;
+import java.nio.file.Path;
+import java.util.Map;
+import org.domi.furnace.compat.paper.fixtures.Jars;
+import org.domi.furnace.compat.paper.fixtures.RecorderPlugin;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.*;
 
@@ -11,11 +14,19 @@ import org.junit.jupiter.api.*;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PluginLoggerMembersTest {
 
+    @org.junit.jupiter.api.io.TempDir static Path tmp;
     FurnaceTestServer server;
 
     @BeforeAll
-    void start() {
-        server = FurnaceTestServer.builder().failFast(false).plugin(CompatTestPlugin.class).start();
+    void start() throws Exception {
+        RecorderPlugin.reset();
+        Path jar = Jars.bukkit(tmp.resolve("recorder.jar"), """
+                name: Recorder
+                version: '1'
+                main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
+                api-version: '1.21'
+                """, Map.of(), RecorderPlugin.class);
+        server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
     }
 
@@ -24,9 +35,8 @@ class PluginLoggerMembersTest {
 
     @Test
     void loggersUseTheBukkitLoggerName() {
-        var plugins = Bukkit.getPluginManager().getPlugins();
-        assertTrue(plugins.length > 0);
-        var pl = plugins[0];
+        var pl = Bukkit.getPluginManager().getPlugin("Recorder");
+        assertNotNull(pl);
         assertEquals(pl.getLogger().getName(), pl.getSLF4JLogger().getName());
         assertNotNull(pl.getComponentLogger());
     }
