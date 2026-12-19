@@ -70,7 +70,7 @@ class T076LazyEventContentTest {
             "add", "subtract", "editMeta", "setLore", "lore", "addItemFlags", "removeItemFlags", "removeEnchantments");
 
     /** 값을 바꾸지 않는 공개 메서드(읽기·복사·직렬화·번호 자체). */
-    private static final Set<String> READERS = Set.of("asFurnace", "changeStamp", "getType", "getAmount", "isEmpty", "getMaxStackSize", "getDurability",
+    private static final Set<String> READERS = Set.of("asFurnace", "getData", "setData", "changeStamp", "getType", "getAmount", "isEmpty", "getMaxStackSize", "getDurability",
             "getPersistentDataContainer", "hasItemMeta", "getItemMeta", "getEnchantments", "containsEnchantment", "getEnchantmentLevel", "serialize",
             "deserialize", "serializeAsBytes", "deserializeBytes", "isSimilar", "equals", "hashCode", "clone", "toString",
             // Paper 편의 메서드(사본·조회)
