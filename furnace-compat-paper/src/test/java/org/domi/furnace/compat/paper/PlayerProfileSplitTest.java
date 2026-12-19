@@ -59,6 +59,7 @@ class PlayerProfileSplitTest {
             assertEquals("dGV4", profile.getProperties().iterator().next().getValue());
             assertEquals("Bobby", ((CraftPlayer) p).getHandle().getScoreboardName(), "NMS getScoreboardName = 프로필 이름");
             assertEquals(profileId, ((CraftPlayer) p).getHandle().getGameProfile().getId(), "NMS gameProfile = 프로필");
+            assertSame(((CraftPlayer) p).getHandle().getGameProfile(), ((CraftPlayer) p).getProfile(), "CraftPlayer#getProfile = 같은 GameProfile");
 
             // 이름 조회(D2): getPlayerExact 는 접속 때 이름(Paper playersByName), getPlayer(이름)의 앞부분 일치는 현재 이름, UUID 조회는 엔티티 UUID
             assertSame(p, Bukkit.getPlayerExact("Alex"));

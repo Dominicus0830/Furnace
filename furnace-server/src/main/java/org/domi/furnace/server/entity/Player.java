@@ -17,6 +17,9 @@ import org.domi.furnace.server.world.ChunkPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.player.Player")
 public final class Player implements Targetable, Rider, org.domi.furnace.server.map.MapData.Viewer {
+    /** Paper Entity.lastLavaContact: 마지막 용암 훑기에서 닿은 칸(용암 피해의 블록), 용암 밖이면 null. 소유 region 스레드만. */
+    org.domi.furnace.server.block.Pos lastLavaContact;
+
     private Targetable lastHurtByMob, lastHurtMob;
     private int combatTicks, lastHurtByMobTimestamp, lastHurtMobTimestamp;
 
@@ -659,10 +662,17 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (remainingFireTicks < t) remainingFireTicks = t;
     }
 
-    public void igniteForSeconds(float seconds) { igniteForTicks(Entity.floor(seconds * 20.0F)); }
+    /** Paper igniteForSeconds(초): EntityCombustEvent 를 부르고, 취소가 아니면 붙인다. */
+    public void igniteForSeconds(float seconds) { igniteForSeconds(seconds, true); }
 
-    /** 다른 region 스레드(화살·불덩이·좀비)가 붙일 때: 주인 스레드에서 한다. */
-    public void igniteForSecondsLater(float seconds) { runOnOwner(() -> igniteForSeconds(seconds)); }
+    /** Paper igniteForSeconds(초, callEvent): callEvent 가 거짓이면 이미 이벤트를 부른 자리다. */
+    public void igniteForSeconds(float seconds, boolean callEvent) {
+        if (callEvent) {
+            seconds = Combust.event(gameEvents(), this, seconds, null, null, false);
+            if (Float.isNaN(seconds)) return;
+        }
+        igniteForTicks(Entity.floor(seconds * 20.0F));
+    }
 
     /** 저장 꼴의 Fire(short). */
     public void saveFire(org.domi.furnace.server.net.io.nbt.NbtCompound out) { out.putShort("Fire", (short) remainingFireTicks); }
@@ -1248,6 +1258,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         return vitals.hurtWithBaseKnockback(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, null), null);
     }
 
+    /** 직접 엔티티(투사체가 아닌 것도 — 소환사 송곳니)가 따로 있는 몹 피해: 방패·넉백 방향은 그 직접 엔티티 위치(바닐라 getSourcePosition). */
+    public boolean hurtByMobVia(Entity.Damage source, float amount, Mob attacker, Entity direct) {
+        return vitals.hurtWithBaseKnockback(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, direct), direct);
+    }
+
     /**
      * Entity.push: 서버 속도에 더하고 hasImpulse 만 세운다 — 바닐라는 여기서 패킷을 보내지 않는다(hurtMarked 가 선 경우만 틱 머리에서 보냄).
      * 다른 region 스레드에서 와도 주인 스레드 작업으로 넘겨 순서를 지킨다(최대 한 틱 지연).
@@ -1329,7 +1344,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         synchronized (knockbackLock) { hurtMarked = false; }
     }
 
-    private org.domi.furnace.server.plugin.GameEvents gameEvents() {
+    org.domi.furnace.server.plugin.GameEvents gameEvents() {
         var env = vitals.env();
         return env == null ? org.domi.furnace.server.plugin.GameEvents.NONE : env.gameEvents();
     }
@@ -1509,8 +1524,16 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     // ------------------------------------------------------------------ 근접 공격 상태(Player.attackStrengthTicker·autoSpinAttack*) — region 스레드 전용
 
-    /** Player.attackStrengthTicker: 틱마다 1, 공격·주 손 아이템이 바뀌면 0. */
+    /** Player.attackStrengthTicker: 틱마다 1, 휘두르기·주 손 아이템이 바뀌거나 이 플레이어가 원인인 피해가 들어가면 0(Paper). */
     public int attackStrengthTicker;
+
+    /**
+     * Paper LivingEntity.actuallyHurt: 이 플레이어가 원인인 피해가 victim 에 들어갈 때 PlayerAttackEntityCooldownResetEvent, 취소가 아니면 공격 쿨다운 초기화.
+     * 쏜 화살처럼 맞은 쪽이 다른 region 이면 초기화는 이 플레이어의 주인 스레드에서.
+     */
+    public void resetAttackCooldownByDamage(org.domi.furnace.server.plugin.GameEvents events, Rider victim) {
+        if (events.attackCooldownReset(this, victim, attackStrengthScale(0.0F))) runOnOwnerOrNow(() -> attackStrengthTicker = 0);
+    }
     /** Player.lastItemInMainHand(주 손이 다른 아이템으로 바뀌었는지 보는 데). */
     ItemStack lastItemInMainHand = ItemStack.EMPTY;
     /** 급류 회전 공격: 남은 틱·피해·쓴 삼지창. */
@@ -2797,6 +2820,13 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (!vitals().env().gameEvents().playerTeleport(this, x, y, z)) return;   // 플러그인 PlayerTeleportEvent 취소
         if (wakeThen(() -> teleportTo0(x, y, z))) return;
         teleportTo0(x, y, z);
+    }
+
+    /** 엔더 진주 순간이동(Paper changeDimension, TeleportCause ENDER_PEARL): PlayerTeleportEvent 를 취소하면 false. */
+    public boolean pearlTeleport(double x, double y, double z) {
+        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z, yaw(), pitch(), "ENDER_PEARL")) return false;
+        teleportTo0(x, y, z);
+        return true;
     }
 
     private void teleportTo0(double x, double y, double z) {

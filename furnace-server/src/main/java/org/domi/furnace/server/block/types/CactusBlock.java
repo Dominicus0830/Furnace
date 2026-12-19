@@ -20,7 +20,10 @@ public class CactusBlock extends BlockBehavior {
 
     /** entityInside: 선인장 피해 1. */
     @Override
-    public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) { entity.hurt(org.domi.furnace.server.entity.Entity.Damage.CACTUS, 1.0F); }
+    public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
+        // Paper: cactus().directBlock(level, pos) — 플러그인에는 EntityDamageByBlockEvent
+        org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> entity.hurt(org.domi.furnace.server.entity.Entity.Damage.CACTUS, 1.0F));
+    }
 
     @Override
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {

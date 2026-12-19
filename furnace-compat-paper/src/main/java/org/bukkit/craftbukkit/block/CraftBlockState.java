@@ -171,6 +171,31 @@ public class CraftBlockState implements BlockState {
         if (raw != 0) throw new org.domi.furnace.compat.paper.UnsupportedFeature("BlockState#setRawData", "the legacy numeric block data table is not available");
     }
 
+    /** Paper CraftBlockState: 메타데이터는 그 칸 블록의 것(놓이지 않은 상태는 requirePlaced 문구의 IllegalStateException). */
+    @Override
+    public void setMetadata(String metadataKey, org.bukkit.metadata.MetadataValue newMetadataValue) {
+        requirePlaced();
+        getBlock().setMetadata(metadataKey, newMetadataValue);
+    }
+
+    @Override
+    public java.util.List<org.bukkit.metadata.MetadataValue> getMetadata(String metadataKey) {
+        requirePlaced();
+        return getBlock().getMetadata(metadataKey);
+    }
+
+    @Override
+    public boolean hasMetadata(String metadataKey) {
+        requirePlaced();
+        return getBlock().hasMetadata(metadataKey);
+    }
+
+    @Override
+    public void removeMetadata(String metadataKey, org.bukkit.plugin.Plugin owningPlugin) {
+        requirePlaced();
+        getBlock().removeMetadata(metadataKey, owningPlugin);
+    }
+
     @Override
     public byte getLightLevel() { return getBlock().getLightLevel(); }
 

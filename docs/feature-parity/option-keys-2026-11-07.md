@@ -63,6 +63,7 @@
 | `item-merge.always-into-ticking` | ON/OFF | **true** | true\|false | 아이템을 합칠 때 늘 틱을 도는 쪽으로 모은다(T-122, Spigot·Paper 고정 변경 `if (true \|\| …)`). **기본 켬 — 규칙 1 의 예외(T122-1, 2026-11-15 위임 결정)**. false = 바닐라(적은 쪽을 많은 쪽에) | 켜져 있으면 시작 때 경고 |
 | `collisions.skip-unpushable` | ON/OFF | **true** | true\|false | 밀 수 없는 생물(사다리·덩굴에 매달림·관전자 등)은 남을 밀지 않고 cramming 피해도 없음(T-122, Paper "Don't run entity collision code if not needed"). **기본 켬 — 규칙 1 의 예외(T122-1)**. false = 바닐라 | 켜져 있으면 시작 때 경고 |
 | `collisions.allow-player-cramming-damage` | ON/OFF | **false** | true\|false | 플레이어가 maxEntityCramming 피해를 받는가(T-122 검토 N1, Paper "Don't apply cramming damage to players", 1/4 굴림은 그대로). **기본 false = Paper — 규칙 1 의 예외**. true = 바닐라 | false 면 시작 때 경고 |
+| `damage.invulnerable-window-heal` | ON/OFF | **false** | true\|false | 몹 무적 시간 중 더 센 공격에서 (방어 뒤 최종 피해 - 앞 피해)가 음수일 때 체력이 차는가. true = Paper 1.21.1 버그 그대로, **기본 false = 0 으로 잘라 체력이 늘지 않음**(도미니코 결정 2026-12-19). 바닐라는 방어 앞에서 빼서 음수가 없다 | true 면 시작 때 경고 |
 | `lootables.auto-replenish` | ON/OFF | false | true\|false | 전리품 상자 다시 채우기(Paper `lootables.auto-replenish`). 켜면 처음 열어도 표를 남기고 refresh-min~max 뒤 다른 플레이어가 열 때 다시 채운다. false = 바닐라 | 켜져 있으면 시작 때 안내 |
 | `lootables.restrict-player-reloot` | ON/OFF | true | true\|false | 털어 간 플레이어는 다시 채운 용기를 또 털지 못한다(Paper) | — |
 | `lootables.restrict-player-reloot-time` | 글 | disabled | 시간(12h·2d…)\|disabled | 위 제한이 풀리는 시간. disabled = 영영(Paper 기본) | — |

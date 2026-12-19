@@ -805,7 +805,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
                 setDeltaMovement(vx() * 0.6, vy(), vz() * 0.6);
             }
             EnchantEffects.thorns(level, t, this);   // doPostAttackEffects: 맞은 쪽 장비의 가시
-            PlayerMelee.igniteByWeapon(t, weapon);
+            PlayerMelee.igniteByWeapon(level, this, t, weapon);
             PlayerMelee.baneSlowness(t, weapon);
             setLastHurtMob(t);
             doPostHurtEffects(t);

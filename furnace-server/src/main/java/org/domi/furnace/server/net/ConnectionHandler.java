@@ -2321,6 +2321,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     r.swingLeftClick(actor, hand);   // 플러그인 LEFT_CLICK_AIR(Spigot: 휘두르기 앞, 취소해도 휘두르기는 보인다)
                     if (!r.armSwing(actor, hand)) return;   // Paper PlayerArmSwingEvent 취소 — 휘두르기를 보내지 않는다
                     actor.swing(hand, false);
+                    actor.attackStrengthTicker = 0;   // ServerPlayer.swing: resetAttackStrengthTicker(Paper 는 이것과 피해가 들어갈 때만 초기화)
                 });
             }
             case PacketIds.PLAY_SERVERBOUND_PICK_ITEM -> { // pick_item: 인벤토리 번호(VarInt) — handlePickItem(서바이벌 휠클릭; 크리에이티브 복제는 클라이언트가 set_creative_mode_slot 으로)

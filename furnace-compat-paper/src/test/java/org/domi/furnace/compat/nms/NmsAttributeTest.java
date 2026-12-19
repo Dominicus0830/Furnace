@@ -184,4 +184,30 @@ class NmsAttributeTest {
         speed.removeModifier(new AttributeModifier(SPEED_ID, 1.0, AttributeModifier.Operation.ADD_VALUE));
         assertEquals(1.0, speed.getValue());
     }
+
+    @Test
+    void detachedAttributeInstanceComputesLikeVanilla() {
+        int[] dirty = {0};
+        AttributeInstance inst = new AttributeInstance(Attributes.ARMOR, x -> dirty[0]++);
+        assertEquals(0.0, inst.getBaseValue(), "처음 값은 속성 기본값");
+        inst.setBaseValue(10);
+        inst.setBaseValue(10);   // 같은 값이면 알리지 않는다
+        assertEquals(1, dirty[0]);
+        ResourceLocation a = ResourceLocation.parse("test:a"), b = ResourceLocation.parse("test:b"), c = ResourceLocation.parse("test:c");
+        inst.addTransientModifier(new AttributeModifier(a, 5, AttributeModifier.Operation.ADD_VALUE));
+        inst.addPermanentModifier(new AttributeModifier(b, 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        inst.addTransientModifier(new AttributeModifier(c, 0.2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        assertEquals(3, dirty[0] - 1);
+        assertEquals(27.0, inst.getValue(), 1e-9, "(10+5)=15 → 15+15*0.5=22.5 → ×1.2");
+        assertEquals(3, inst.getModifiers().size());
+        assertThrows(IllegalArgumentException.class, () -> inst.addTransientModifier(new AttributeModifier(a, 1, AttributeModifier.Operation.ADD_VALUE)));
+        assertTrue(inst.removeModifier(c));
+        assertFalse(inst.removeModifier(c));
+        assertEquals(22.5, inst.getValue(), 1e-9);
+        inst.setBaseValue(100);
+        assertEquals(30.0, inst.getValue(), "방어는 30 으로 자른다");
+        inst.removeModifiers();
+        assertEquals(0, inst.getModifiers().size());
+        assertEquals(30.0, inst.getValue());
+    }
 }

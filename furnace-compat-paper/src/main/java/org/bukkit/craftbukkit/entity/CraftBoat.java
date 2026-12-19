@@ -3,6 +3,10 @@ package org.bukkit.craftbukkit.entity;
 /** BOAT 의 감싸개(Paper CraftBoat 이름·상위). */
 public class CraftBoat extends org.bukkit.craftbukkit.entity.CraftVehicle implements org.bukkit.entity.Boat, io.papermc.paper.entity.PaperLeashable {
 
+    /** Paper CraftBoat#getHandle. */
+    @Override
+    public net.minecraft.world.entity.vehicle.Boat getHandle() { return (net.minecraft.world.entity.vehicle.Boat) super.getHandle(); }
+
     public CraftBoat(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
     private static final Class<org.domi.furnace.api.entity.VehicleState> V = org.domi.furnace.api.entity.VehicleState.class;

@@ -3,6 +3,10 @@ package org.bukkit.craftbukkit.entity;
 /** Paper 1.21.1 CraftMinecart 와 같은 자리의 중간 계층(T-264). */
 public abstract class CraftMinecart extends org.bukkit.craftbukkit.entity.CraftVehicle implements org.bukkit.entity.Minecart {
 
+    /** Paper CraftMinecart#getHandle. */
+    @Override
+    public net.minecraft.world.entity.vehicle.AbstractMinecart getHandle() { return (net.minecraft.world.entity.vehicle.AbstractMinecart) super.getHandle(); }
+
     protected CraftMinecart(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
     private static final Class<org.domi.furnace.api.entity.VehicleState> V = org.domi.furnace.api.entity.VehicleState.class;

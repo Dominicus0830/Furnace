@@ -263,4 +263,56 @@ class NmsEntitySettersTest {
             on(() -> { stand.getBukkitEntity().remove(); return null; });
         }
     }
+
+    /** 접속한 플레이어의 moveTo 는 바닐라처럼 서버 쪽 좌표·각도만 바꾸고(패킷 없음), discard 는 연결을 끊는다. */
+    @Test
+    void connectedPlayerMoveToAndDiscard() {
+        var nms = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+        var from = tp.player().location();
+        var mover = new Thread(() -> nms.moveTo(from.x() + 0.5, from.y(), from.z() + 0.5, 90.0F, 10.0F));   // 비 틱 스레드: 주인 region 이 대신 한다
+        mover.start();
+        while (mover.isAlive()) server.tick(1);
+        var after = tp.player().location();
+        assertEquals(from.x() + 0.5, after.x(), 1.0e-9, "서버 쪽 플레이어 위치가 바뀐다");
+        assertEquals(90.0F, after.yaw(), "각도도 바뀐다");
+        var other = server.join("Discarded");
+        server.tick(3);
+        var h = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(other.player())).getHandle();
+        h.discard();   // 접속 끊기는 어느 스레드에서든 된다
+        server.tick(3);
+        assertEquals("disconnect", other.disconnectReason(), "discard 한 플레이어는 연결이 끊긴다");
+    }
+
+    private void offTick(Runnable task) {
+        var t = new Thread(task);   // 비 틱 스레드: 주인 region 이 대신 한다
+        t.start();
+        while (t.isAlive()) server.tick(1);
+    }
+
+    /** 접속한 플레이어의 startRiding·stopRiding·ejectPassengers·getPassengers 는 서버 탑승을 그대로 쓴다(바닐라 Entity). */
+    @Test
+    void connectedPlayerMountsAndDismounts() {
+        var nms = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+        Entity pig = EntityType.PIG.create(level);
+        pig.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
+        assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
+        try {
+            boolean[] rode = new boolean[1];
+            offTick(() -> rode[0] = nms.startRiding(pig, true));
+            assertTrue(rode[0], "탔다");
+            assertTrue(nms.isPassenger());
+            assertSame(pig, nms.getVehicle());
+            assertEquals(1, on(() -> pig.furnacePassengersField().size()).intValue());
+            offTick(nms::stopRiding);
+            assertFalse(nms.isPassenger());
+            assertEquals(0, on(() -> pig.furnacePassengersField().size()).intValue());
+            offTick(() -> nms.startRiding(pig, true));
+            offTick(pig::ejectPassengers);   // 탈것 쪽 내리기
+            assertFalse(nms.isPassenger());
+            offTick(nms::ejectPassengers);   // 탄 것이 없으면 아무 일 없다
+            offTick(nms::disconnect);        // 접속 끊김 정리: 탄 것·잠을 정리할 뿐 연결은 끊지 않는다
+        } finally {
+            on(() -> { pig.getBukkitEntity().remove(); return null; });
+        }
+    }
 }

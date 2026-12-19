@@ -8,4 +8,6 @@ for D in /work/gate/actions-runner /work/gate/actions-runner-*; do
   (cd "$D" && nohup ./run.sh >> /work/gate/logs/$N.log 2>&1 &)
   echo "$N: 시작"
 done
+# 청소부(/tmp 임시 폴더·주인 잃은 JVM, 15분마다) — 이미 돌면 스스로 끝난다
+(nohup /work/gate/janitor.sh >> /work/gate/logs/janitor.log 2>&1 &)
 sleep 5; for f in /work/gate/logs/actions-runner*.log; do echo "== $f"; tail -1 "$f"; done

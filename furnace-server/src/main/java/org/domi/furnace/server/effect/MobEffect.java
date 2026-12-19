@@ -202,7 +202,7 @@ public final class MobEffect {
                 if (h.health() < h.maxHealth()) h.heal(1.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC_REGEN);
             }
             case POISON -> {
-                if (h.health() > 1.0F) h.hurtBy("magic", 1.0F);
+                if (h.health() > 1.0F) org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.flags(org.domi.furnace.server.entity.damage.DamageContext.POISON), () -> h.hurtBy("magic", 1.0F));   // Paper poison()
             }
             case WITHER -> h.hurtBy("wither", 1.0F);
             case HUNGER -> {

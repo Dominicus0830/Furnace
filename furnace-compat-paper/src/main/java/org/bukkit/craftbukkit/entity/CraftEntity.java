@@ -506,6 +506,12 @@ public class CraftEntity implements Entity {
     @Override
     public void setGlowing(boolean flag) { EntityStates.write(handle, EntityState.class, s -> s.setGlowingTag(flag), "Entity#setGlowing"); }
 
+    @Override
+    public boolean isVisibleByDefault() { return org.domi.furnace.api.Furnace.server().entityViews().isVisibleByDefault(handle); }
+
+    @Override
+    public void setVisibleByDefault(boolean visible) { org.domi.furnace.api.Furnace.server().entityViews().setVisibleByDefault(null, handle, visible); }
+
     // ---- 탑승
 
     @Override

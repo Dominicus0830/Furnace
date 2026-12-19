@@ -42,6 +42,7 @@ public class EndCrystal extends Entity {
         if (isInvulnerableTo(source)) return false;
         if (attacker instanceof EnderDragon) return false;
         if (!isRemoved()) {
+            if (nonLivingDamageCancelled(source, amount, attacker, false, false)) return false;   // Paper 피해 이벤트(취소면 남는다)
             if (!source.explosion()) {
                 // Paper: ExplosionPrimeEvent 를 취소하면 수정이 남는다(false). 피해 원인은 때린 엔티티(바닐라 explosion(this, 공격자))
                 var prime = level.gameEvents().explosionPrime(this, 6.0F, false);
