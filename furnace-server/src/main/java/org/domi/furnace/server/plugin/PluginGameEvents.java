@@ -352,44 +352,41 @@ public final class PluginGameEvents implements GameEvents {
     @Override
     public float entityDamage(LivingEntity e, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
                               org.domi.furnace.server.entity.Rider direct) {
-        return entityDamage(e, cause, amount, causing, direct, null);
+        if (!wEntityDamage.on()) return amount;
+        EntityDamageEvent ev = bus().call(new EntityDamageEvent(EntityHandle.of(host, e), causeKey(cause), amount,
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)));
+        return ev.isCancelled() ? -1f : ev.damage();
     }
 
     @Override
     public float playerDamage(Player p, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
                               org.domi.furnace.server.entity.Rider direct) {
-        return playerDamage(p, cause, amount, causing, direct, null);
+        if (!wEntityDamage.on()) return amount;
+        EntityDamageEvent ev = bus().call(new EntityDamageEvent(host.player(p), causeKey(cause), amount,
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)));
+        return ev.isCancelled() ? -1f : ev.damage();
     }
 
     @Override
     public boolean wantsEntityDamage() { return wEntityDamage.on(); }
 
+    /** 단계 값 배열 m 을 이벤트에 그대로 붙인다 — 처리기가 바꾼 값이 m 에 남는다. */
     @Override
-    public float entityDamage(LivingEntity e, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
-                              org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview) {
-        if (!wEntityDamage.on()) return amount;
-        return damageResult(bus().call(new EntityDamageEvent(EntityHandle.of(host, e), causeKey(cause), amount,
-                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withPreview(preview)), preview);
+    public boolean entityDamage(LivingEntity e, String cause, org.domi.furnace.server.entity.Rider causing,
+                                org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview, double[] m) {
+        if (!wEntityDamage.on()) return true;
+        float amount = (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE];
+        return !bus().call(new EntityDamageEvent(EntityHandle.of(host, e), causeKey(cause), amount,
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withPreview(preview, m)).isCancelled();
     }
 
     @Override
-    public float playerDamage(Player p, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
-                              org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview) {
-        if (!wEntityDamage.on()) return amount;
-        return damageResult(bus().call(new EntityDamageEvent(host.player(p), causeKey(cause), amount,
-                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withPreview(preview)), preview);
-    }
-
-    /** 취소면 -1, 아니면 최종 피해. 호환 계층이 단계 값을 직접 바꿨으면 preview 에 옮긴다(BASE 칸은 이벤트의 최종 피해 값). */
-    private static float damageResult(EntityDamageEvent ev, org.domi.furnace.server.entity.damage.ServerDamagePreview preview) {
-        if (ev.isCancelled()) return -1f;
-        if (preview != null) {
-            double[] o = ev.modifierOverride();
-            int b = org.domi.furnace.api.event.entity.DamagePreview.BASE;
-            if (o != null && (float) o[b] != ev.damage()) o[b] = ev.damage();   // 뒤 처리기가 피해만 바꿨으면 그 값(같으면 Bukkit 의 double 그대로)
-            preview.override = o;
-        }
-        return ev.damage();
+    public boolean playerDamage(Player p, String cause, org.domi.furnace.server.entity.Rider causing,
+                                org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview, double[] m) {
+        if (!wEntityDamage.on()) return true;
+        float amount = (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE];
+        return !bus().call(new EntityDamageEvent(host.player(p), causeKey(cause), amount,
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withPreview(preview, m)).isCancelled();
     }
 
     @Override

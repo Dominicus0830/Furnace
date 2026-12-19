@@ -829,23 +829,23 @@ final class Mappings {
         // EntityDamageByEntityEvent 는 EntityDamageEvent 의 처리기 목록을 나눠 쓴다(Bukkit) — 짝도 하나이고, 때린 엔티티가 있으면 하위 이벤트를 만든다.
         // damager 는 Paper 처럼 직접 맞힌 엔티티(화살·TNT·때린 몹), Furnace 가 직접 엔티티 없이 주인만 알리면 주인.
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityDamageEvent.class, org.bukkit.event.entity.EntityDamageEvent.class,
-                // 단계 값(DamageModifier)은 서버가 붙인 이벤트 시점 바닐라 식으로 Paper 와 같게 미리 계산한다(DamageModifiers).
+                // 단계 값(DamageModifier)은 서버가 Paper 식으로 정해 이벤트에 실은 값, 식은 서버 단계 식(DamageModifiers).
                 f -> {
                     var target = Compat.entity(f.entity());
                     var source = f.directEntity() != null ? f.directEntity() : f.causingEntity();
-                    var mods = f.preview() != null ? DamageModifiers.living(f.preview(), f.damage()) : DamageModifiers.base(f.damage());
+                    var mods = f.hasModifiers() ? DamageModifiers.living(f.preview(), f.modifiers()) : DamageModifiers.base(f.damage());
                     var ds = DamageModifiers.source(f);
                     if (source == null) return new org.bukkit.event.entity.EntityDamageEvent(target, cause(f.cause()), ds, mods.values, mods.functions);
                     return new org.bukkit.event.entity.EntityDamageByEntityEvent(Compat.entity(source), target, byEntityCause(f.cause(), source), ds,
                             mods.values, mods.functions, false);
                 },
                 (f, b) -> {
-                    if ((float) b.getDamage() != f.damage()) f.setDamage((float) b.getDamage());
-                    // BASE 아닌 단계를 처리기가 직접 바꿨으면 서버가 Paper 규칙(최종 피해 = 단계 합)으로 끝내게 값을 넘긴다
-                    double[] o = b.furnaceModifierOverride();
-                    if (o != null) f.setModifierOverride(o);
+                    // 단계 값은 Bukkit 이벤트가 이미 Paper 규칙으로 옮긴 그대로 넘긴다(서버는 그 합으로 피해를 끝낸다)
+                    if (f.hasModifiers()) f.setModifiers(b.furnaceModifiers());
+                    else if ((float) b.getDamage() != f.damage()) f.setDamage((float) b.getDamage());
                 }, (f, b) -> {
-                    if ((float) b.getDamage() != f.damage()) b.setDamage(f.damage());
+                    if (f.hasModifiers()) b.furnaceSetModifiers(f.modifiers());
+                    else if ((float) b.getDamage() != f.damage()) b.setDamage(f.damage());
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerInteractEntityEvent.class, org.bukkit.event.player.PlayerInteractEntityEvent.class,
                 f -> new org.bukkit.event.player.PlayerInteractEntityEvent(p(f.player()), Compat.entity(f.target()),

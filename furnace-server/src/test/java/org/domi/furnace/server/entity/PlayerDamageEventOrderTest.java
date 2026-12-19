@@ -76,7 +76,8 @@ class PlayerDamageEventOrderTest {
         assertTrue(p.vitals().hurt(DamageType.FALL, 6.0F));
         assertEquals(hp - 1.0F, p.vitals().health(), 1e-4F);
         // lastHurt = 1(이벤트 뒤 값, Paper computeAmountFromEntityDamageEvent) — 6 은 1 보다 커서 이벤트가 다시 나간다
-        assertFalse(p.vitals().hurt(DamageType.FALL, 6.0F), "플러그인이 다시 1 로 줄이면 처리 뒤 값이 lastHurt 이하라 끝난다");
+        // Paper: 창 검사는 이벤트 앞 받은 값(6 > 1)으로만 한다 — 플러그인이 다시 1 로 줄이면 체력에는 1 - 1 = 0, 그래도 맞은 것(true)
+        assertTrue(p.vitals().hurt(DamageType.FALL, 6.0F), "Paper 는 이벤트 뒤 값으로 창 검사를 다시 하지 않는다");
         assertEquals(java.util.List.of(6.0F, 6.0F), seen);
         assertEquals(hp - 1.0F, p.vitals().health(), 1e-4F);
     }

@@ -31,7 +31,7 @@ class DamageModifiersTest {
     }
 
     private static EntityDamageEvent event(DamagePreview p, float raw) {
-        var m = DamageModifiers.living(p, raw);
+        var m = DamageModifiers.living(p, p.initial(raw));
         return new EntityDamageEvent(null, EntityDamageEvent.DamageCause.FALL, null, m.values, m.functions);
     }
 
@@ -101,24 +101,43 @@ class DamageModifiersTest {
         e.setDamage(20.0);
         assertEquals(20.0, e.getDamage());
         assertEquals(vanilla(20.0F, 2.0F), (float) e.getFinalDamage(), 1e-4F, "BASE 만 바꾸면 바닐라 식을 새 값에 다시 건 것과 같다");
-        assertNull(e.furnaceModifierOverride(), "setDamage(double) 의 자동 조정은 직접 바꾼 것이 아니다");
+        // 서버 쪽 Furnace 이벤트 setDamage 도 같은 규칙(DamagePreview.rebase)으로 옮긴다
+        var p = new Fake();
+        double[] m = p.initial(10.0F);
+        DamagePreview.rebase(p, m, 20.0);
+        assertArrayEquals(e.furnaceModifiers(), m, "Bukkit setDamage(double) 와 서버 rebase 가 같은 값");
     }
 
     @Test
-    void directModifierChangeIsReportedToTheServer() {
+    void modifierValuesGoBackAndForthUnchanged() {
         var e = event(new Fake(), 10.0F);
-        e.setDamage(DamageModifier.ARMOR, e.getDamage(DamageModifier.ARMOR));
-        assertNull(e.furnaceModifierOverride(), "같은 값은 바꾼 것이 아니다");
         e.setDamage(DamageModifier.ARMOR, 0.0);
-        double[] o = e.furnaceModifierOverride();
-        assertNotNull(o);
+        double[] o = e.furnaceModifiers();
         assertEquals(DamagePreview.COUNT, o.length);
         double sum = 0.0;
         for (double v : o) sum += v;
         assertEquals(e.getFinalDamage(), sum, "서버로 가는 값의 합 = getFinalDamage");
         assertEquals(0.0, o[DamagePreview.ARMOR]);
         assertEquals(10.0, o[DamagePreview.BASE]);
+        assertEquals(0.0, o[DamagePreview.FREEZING], "붙지 않은 단계는 0");
         assertEquals(e.getOriginalDamage(DamageModifier.ARMOR), -4.0, 1e-6, "처음 값은 그대로");
+        o[DamagePreview.MAGIC] = -1.0;
+        o[DamagePreview.FREEZING] = 5.0;
+        e.furnaceSetModifiers(o);
+        assertEquals(-1.0, e.getDamage(DamageModifier.MAGIC));
+        assertFalse(e.isApplicable(DamageModifier.FREEZING), "붙지 않은 단계는 옮겨도 생기지 않는다");
+    }
+
+    @Test
+    void serverInitialValuesMatchPaperAccumulation() {
+        var p = new Fake();
+        p.human = false;
+        p.blocked = true;   // 몹이 막으면 BLOCKING 은 빠지고 뒤 단계는 0 에서 계산된다(Paper)
+        double[] m = p.initial(6.0F);
+        assertEquals(6.0, m[DamagePreview.BASE]);
+        assertEquals(0.0, m[DamagePreview.BLOCKING], 0.0);
+        assertEquals(0.0, m[DamagePreview.ARMOR], 0.0, "-0.0(Paper 식 -(0 - 0))");
+        assertEquals(6.0, DamagePreview.finalDamage(m), 1e-9, "Paper: 막은 몹은 BASE 그대로");
     }
 
     @Test
