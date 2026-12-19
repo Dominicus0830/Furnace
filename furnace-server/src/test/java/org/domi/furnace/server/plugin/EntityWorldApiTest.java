@@ -445,6 +445,157 @@ class EntityWorldApiTest {
         assertEquals(List.of("drop:minecraft:dirt", "pickup:minecraft:stone"), log);
     }
 
+    /** Paper 순서: 시도 → 옛 PlayerPickupItemEvent → EntityPickupItemEvent. 시도 취소는 줍지 않고, 가득 차면 시도만 불리고 줍기 지연이 -1 이 된다. */
+    @Test
+    void pickupEventsFollowPaperOrderAndCancelStopsPickup() throws Exception {
+        var bus = host.eventsImpl();
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        boolean[] cancelAttempt = {false};
+        bus.subscribe(plugin, org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent.class, e -> {
+            log.add("attempt:" + e.remaining());
+            if (cancelAttempt[0]) e.setCancelled(true);
+        });
+        bus.subscribe(plugin, PlayerPickupItemEvent.class, e -> log.add("legacy:" + e.item().amount() + ":" + e.remaining()));
+        bus.subscribe(plugin, org.domi.furnace.api.event.entity.EntityPickupItemEvent.class, e -> log.add("entity:" + e.remaining()));
+        Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "B", new ConcurrentEmbeddedChannel());
+        p.inventory(new PlayerInventory());
+        p.applyMove(8.5, -60, 8.5, 0, 0, true);
+        Object[] out = core.world().submitAtChunk(C00, r -> {
+            r.adopt(p);
+            var level = r.level();
+            var ok = new ItemEntity(level, level.nextEntityId(), 8.5, -59.5, 8.5, org.domi.furnace.server.block.B.stack("minecraft:stone", 2), 0, 0, 0);
+            ok.setNoPickUpDelay();
+            level.addFreshEntity(ok);
+            ok.playerTouch(p);
+            var denied = new ItemEntity(level, level.nextEntityId(), 8.5, -59.5, 8.5, org.domi.furnace.server.block.B.stack("minecraft:dirt", 2), 0, 0, 0);
+            denied.setNoPickUpDelay();
+            level.addFreshEntity(denied);
+            cancelAttempt[0] = true;
+            denied.playerTouch(p);
+            cancelAttempt[0] = false;
+            for (int s = 9; s <= 44; s++) if (p.inventory().get(s).isEmpty()) p.inventory().set(s, org.domi.furnace.server.block.B.stack("minecraft:bedrock", 1));
+            var full = new ItemEntity(level, level.nextEntityId(), 8.5, -59.5, 8.5, org.domi.furnace.server.block.B.stack("minecraft:emerald", 2), 0, 0, 0);
+            full.setNoPickUpDelay();
+            level.addFreshEntity(full);
+            full.playerTouch(p);
+            return new Object[] {ok.isRemoved(), denied.isRemoved(), full.isRemoved(), full.pickupDelay()};
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(List.of("attempt:0", "legacy:2:0", "entity:0", "attempt:0", "attempt:2"), log);
+        assertEquals(true, out[0]);
+        assertEquals(false, out[1], "시도 취소 = 아이템이 남는다");
+        assertEquals(false, out[2]);
+        assertEquals(-1, out[3], "Paper: 한 개도 못 넣으면 줍기 지연이 -1");
+    }
+
+    /** Paper HangingBreakEvent: 맞아서 부서질 때 원인 ENTITY·부순 쪽, 취소하면 그대로, 취소하지 않으면 부서진다. */
+    @Test
+    void hangingBreakEventCancelKeepsFrameAndCarriesRemover() throws Exception {
+        var bus = host.eventsImpl();
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        boolean[] cancel = {true};
+        bus.subscribe(plugin, org.domi.furnace.api.event.hanging.HangingBreakEvent.class, e -> {
+            log.add(e.cause() + ":" + (e.remover() != null));
+            e.setCancelled(cancel[0]);
+        });
+        Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "C", new ConcurrentEmbeddedChannel());
+        p.inventory(new PlayerInventory());
+        p.applyMove(8.5, -60, 8.5, 0, 0, true);
+        Object[] out = core.world().submitAtChunk(C00, r -> {
+            r.adopt(p);
+            var level = r.level();
+            var frame = new org.domi.furnace.server.entity.ItemFrame(level, level.nextEntityId(), new org.domi.furnace.server.block.Pos(9, -60, 9), 2, false);
+            level.addFreshEntity(frame);
+            frame.skipAttackInteraction(p);
+            boolean keptWhenCancelled = !frame.isRemoved();
+            cancel[0] = false;
+            frame.skipAttackInteraction(p);
+            return new Object[] {keptWhenCancelled, frame.isRemoved()};
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(true, out[0], "취소하면 액자가 남는다");
+        assertEquals(true, out[1], "취소하지 않으면 부서진다");
+        assertEquals(List.of("ENTITY:true", "ENTITY:true"), log);
+    }
+
+    /** Paper VehicleDamageEvent·VehicleDestroyEvent: 피해 취소는 수레를 그대로, 피해량 변경은 쌓이는 값에, 부수기 취소는 피해량을 40 으로 고정한다. */
+    @Test
+    void vehicleDamageAndDestroyEventsCancelAndCarryDamage() throws Exception {
+        var bus = host.eventsImpl();
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        boolean[] cancelDamage = {true};
+        boolean[] cancelDestroy = {true};
+        bus.subscribe(plugin, org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class, e -> {
+            log.add("damage:" + e.damage() + ":" + (e.attacker() != null));
+            if (cancelDamage[0]) e.setCancelled(true); else e.setDamage(5.0);
+        });
+        bus.subscribe(plugin, org.domi.furnace.api.event.vehicle.VehicleDestroyEvent.class, e -> {
+            log.add("destroy");
+            e.setCancelled(cancelDestroy[0]);
+        });
+        Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "D", new ConcurrentEmbeddedChannel());
+        p.inventory(new PlayerInventory());
+        p.applyMove(8.5, -60, 8.5, 0, 0, true);
+        Object[] out = core.world().submitAtChunk(C00, r -> {
+            r.adopt(p);
+            var level = r.level();
+            var cart = new org.domi.furnace.server.entity.Minecart(level, level.nextEntityId());
+            level.addFreshEntity(cart);
+            boolean hurt1 = cart.hurtBy(org.domi.furnace.server.entity.Entity.Damage.playerAttack(p), 1.0F, p);
+            float afterCancelled = cart.getDamage();
+            cancelDamage[0] = false;
+            cart.hurtBy(org.domi.furnace.server.entity.Entity.Damage.playerAttack(p), 1.0F, p);   // 피해량 5 로 바뀌어 50 > 40 → 부수기 이벤트(취소)
+            float afterDestroyCancel = cart.getDamage();
+            boolean keptAfterDestroyCancel = !cart.isRemoved();
+            cancelDestroy[0] = false;
+            cart.hurtBy(org.domi.furnace.server.entity.Entity.Damage.playerAttack(p), 1.0F, p);
+            return new Object[] {hurt1, afterCancelled, afterDestroyCancel, keptAfterDestroyCancel, cart.isRemoved()};
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(false, out[0], "피해 취소 = false");
+        assertEquals(0.0F, out[1], "피해 취소 = 피해량 그대로");
+        assertEquals(40.0F, out[2], "부수기 취소 = 피해량 40 고정");
+        assertEquals(true, out[3]);
+        assertEquals(true, out[4], "취소하지 않으면 부서진다");
+        assertEquals(List.of("damage:1.0:true", "damage:1.0:true", "destroy", "damage:1.0:true", "destroy"), log);
+    }
+
+    /** Paper PlayerItemFrameChangeEvent: 넣기(PLACE) 취소는 그대로, 아이템을 바꾸면 바뀐 것이 들어간다, 빼기(REMOVE)·돌리기(ROTATE)도 같은 이벤트. */
+    @Test
+    void itemFrameChangeEventCancelsAndReplacesItem() throws Exception {
+        var bus = host.eventsImpl();
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        boolean[] cancel = {true};
+        bus.subscribe(plugin, org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.class, e -> {
+            log.add(e.action() + ":" + e.item().type());
+            if (cancel[0]) e.setCancelled(true);
+            else if (e.action() == org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.PLACE) e.setItem(org.domi.furnace.api.item.ItemStack.of("minecraft:dirt"));
+        });
+        Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "E", new ConcurrentEmbeddedChannel());
+        p.inventory(new PlayerInventory());
+        p.applyMove(8.5, -60, 8.5, 0, 0, true);
+        Object[] out = core.world().submitAtChunk(C00, r -> {
+            r.adopt(p);
+            var level = r.level();
+            p.inventory().set(p.inventory().heldWindowSlot(), org.domi.furnace.server.block.B.stack("minecraft:stone", 2));
+            var frame = new org.domi.furnace.server.entity.ItemFrame(level, level.nextEntityId(), new org.domi.furnace.server.block.Pos(9, -60, 9), 2, false);
+            level.addFreshEntity(frame);
+            frame.interact(p, 0);
+            boolean emptyAfterCancel = frame.getItem().isEmpty();
+            cancel[0] = false;
+            frame.interact(p, 0);
+            String placed = org.domi.furnace.server.item.ItemTools.itemName(frame.getItem());
+            int heldLeft = p.inventory().get(p.inventory().heldWindowSlot()).count();
+            cancel[0] = true;
+            int rot = frame.rotation();
+            frame.interact(p, 0);
+            boolean rotatedBlocked = frame.rotation() == rot;
+            return new Object[] {emptyAfterCancel, placed, heldLeft, rotatedBlocked};
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(true, out[0], "넣기 취소 = 빈 액자");
+        assertEquals("minecraft:dirt", out[1], "바꾼 아이템이 들어간다");
+        assertEquals(1, out[2], "손에서는 한 개 줄어든다");
+        assertEquals(true, out[3], "돌리기 취소 = 그대로");
+        assertEquals(List.of("PLACE:minecraft:stone", "PLACE:minecraft:stone", "ROTATE:minecraft:dirt"), log);
+    }
+
     /** /give 의 가짜 아이템(줍는 연출)은 CraftBukkit 처럼 PlayerDropItemEvent 를 부르지 않는다(SPIGOT-2942). */
     @Test
     void giveFakeDropDoesNotFireDropEvent() throws Exception {

@@ -62,10 +62,7 @@ public final class EntityViewsImpl implements EntityViews {
     // ------------------------------------------------------------------ 보이기·숨기기
 
     /** 플러그인 없이 건 숨김·보임(Bukkit 의 낡은 hidePlayer(Player)·showPlayer(Player))의 주인 — 플러그인이 꺼져도 거두지 않는다(Paper 와 같다). */
-    private static final Object NO_PLUGIN = new Object() {
-        @Override
-        public String toString() { return "no plugin"; }
-    };
+    private static final Object NO_PLUGIN = EntityViewRules.NO_PLUGIN;
 
     @Override
     public void hide(FurnacePlugin plugin, Player viewer, Entity target) {
@@ -113,12 +110,11 @@ public final class EntityViewsImpl implements EntityViews {
 
     @Override
     public void setVisibleByDefault(FurnacePlugin plugin, Entity target, boolean visible) {
-        Objects.requireNonNull(plugin, "plugin");
         Target t = target(target);
         var bus = host.eventsImpl();
         boolean listen = bus.hasSubscribers(org.domi.furnace.api.event.player.PlayerHideEntityEvent.class)
                 || bus.hasSubscribers(org.domi.furnace.api.event.player.PlayerShowEntityEvent.class);
-        Change c = EntityViewRules.setHiddenByDefault(plugin, t.uuid, !visible, t.tasks, t.player != null);
+        Change c = EntityViewRules.setHiddenByDefault(plugin == null ? NO_PLUGIN : plugin, t.uuid, !visible, t.tasks, t.player != null);
         refresh(c, null, false);
         if (!listen || !c.changed()) return;
         for (var v : host.core().players()) {   // CraftEntity.setVisibleByDefault: 접속자마다 resetAndHide/resetAndShow

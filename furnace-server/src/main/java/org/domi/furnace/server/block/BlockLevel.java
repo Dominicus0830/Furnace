@@ -72,6 +72,12 @@ public interface BlockLevel {
 
     boolean setBlock(Pos pos, int state, int flags, int recursionLeft);
 
+    /** 뼛가루를 쓰는 동안 쓰기를 모으는 상자(Paper captureTreeGeneration). 없으면 null. */
+    default BlockCapture blockCapture() { return null; }
+
+    /** 기록 상자를 켜거나(null 이면 끈다) 한다. 지원하지 않는 레벨은 false(그러면 감싸지 않는다). */
+    default boolean captureInto(BlockCapture capture) { return false; }
+
     default boolean setBlock(Pos pos, int state, int flags) { return setBlock(pos, state, flags, UPDATE_LIMIT); }
 
     default boolean setBlockAndUpdate(Pos pos, int state) { return setBlock(pos, state, UPDATE_ALL); }

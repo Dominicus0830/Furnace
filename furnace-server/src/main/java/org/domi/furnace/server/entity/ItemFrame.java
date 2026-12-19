@@ -68,6 +68,11 @@ public class ItemFrame extends HangingEntity {
         if (fixed) return source.bypassesInvulnerability() && super.hurtBy(source, amount, attacker);
         if (isInvulnerableTo(source)) return false;
         if (!source.explosion() && !getItem().isEmpty()) {
+            if (attacker instanceof Player p) {   // Paper PlayerItemFrameChangeEvent(REMOVE): 취소면 그대로, 바꾼 아이템이 떨어진다
+                ItemStack out = level.gameEvents().itemFrameChange(p, this, getItem(), org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.REMOVE);
+                if (out == null) return true;
+                setItem(out, false);
+            }
             removeItem(attacker, false);
             playSound(sound("remove_item"), 1.0F, 1.0F);
             return true;
@@ -166,10 +171,15 @@ public class ItemFrame extends HangingEntity {
         boolean hasItem = !getItem().isEmpty();
         if (!hasItem) {
             if (!held.isEmpty() && !isRemoved()) {
-                setItem(held);
+                ItemStack placed = level.gameEvents().itemFrameChange(p, this, held, org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.PLACE);
+                if (placed == null) return false;   // Paper: InteractionResult.FAIL
+                setItem(placed);
                 if (p.gameMode() != org.domi.furnace.server.world.GameMode.CREATIVE) inv.set(ws, held.withCount(held.count() - 1));
             }
         } else {
+            ItemStack kept = level.gameEvents().itemFrameChange(p, this, getItem(), org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.ROTATE);
+            if (kept == null) return false;   // Paper: InteractionResult.FAIL
+            setItem(kept, false, false);
             playSound(sound("rotate_item"), 1.0F, 1.0F);
             setRotation(rotation() + 1);
         }

@@ -249,6 +249,28 @@ public final class PlayerInventory {
         }
     }
 
+    /**
+     * CraftBukkit Inventory.canHold(stack): 이 스택 가운데 인벤토리(0..35, 왼손)에 들어갈 개수. 빈 칸이 하나라도 있으면 전부, 아니면 덜 찬 칸의 남은 자리 합.
+     * 줍기 이벤트의 remaining(= 개수 - canHold)과 순서를 정하는 값이라 Inventory.add 가 실제로 넣는 양과 같지 않을 수 있다(바닐라 식 그대로).
+     */
+    public int canHold(ItemStack stack, int maxStack) {
+        acquire();
+        try {
+            int remains = stack.count();
+            for (int i = 0; i < 36; i++) {
+                ItemStack cur = slots[windowSlot(i)];
+                if (cur.isEmpty()) return stack.count();
+                if (hasRemainingSpace(cur, stack, maxStack)) remains -= Math.min(maxStack, 99) - cur.count();
+                if (remains <= 0) return stack.count();
+            }
+            ItemStack off = slots[45];
+            if (hasRemainingSpace(off, stack, maxStack)) remains -= Math.min(maxStack, 99) - off.count();
+            return remains <= 0 ? stack.count() : stack.count() - remains;
+        } finally {
+            lock.unlock();
+        }
+    }
+
     /** Inventory.getSlotWithRemainingSpace: 든 칸 → 왼손(40) → 0..35 의 첫 자리 있는 칸, 없으면 -1. */
     public int slotWithRemainingSpace(ItemStack stack, int maxStack) {
         acquire();
