@@ -32,6 +32,6 @@
   소환사 송곳니·몹 피해의 넉백 방향은 송곳니 위치, 화염구 불 시간 1초(20틱), 창조 모드 플레이어가 쏜 화살은 갑옷 거치대를 아이템 없이 부순다.
 
 ### 아직 Paper 와 다른 것 (다른 이벤트 묶음 — 피해 계산과는 별개)
-- 탈것 피해·파괴(VehicleDamageEvent·VehicleDestroyEvent), 걸린 엔티티 부수기(HangingBreakByEntityEvent), 액자 아이템 빼기(PlayerItemFrameChangeEvent),
-  블록 안 엔티티(EntityInsideBlockEvent), 공격 직전(PrePlayerAttackEntityEvent), 갑옷 거치대가 부서질 때 EntityDeathEvent 는 Furnace 에 아직 없다.
+- 블록 안 엔티티(EntityInsideBlockEvent), 공격 직전(PrePlayerAttackEntityEvent), 갑옷 거치대가 부서질 때 EntityDeathEvent 는 Furnace 에 아직 없다
+  (탈것 피해·파괴·걸린 엔티티 부수기·액자 아이템 빼기 이벤트는 다른 갈래가 넣었다 — 액자는 피해 이벤트 다음에 PlayerItemFrameChangeEvent, Paper 순서).
 - 엔더 진주로 다른 차원의 주인을 데려오는 것(isAllowedToTeleportOwner 의 다른 차원 갈래)은 아직 없다.
