@@ -130,7 +130,21 @@ public interface GameEvents {
     /** 블록 설치 이벤트 구독자가 있는가. */
     default boolean wantsBlockPlace() { return false; }
 
-    default boolean playerPickup(Player p, ItemStack stack) { return true; }
+    /** 줍기 이벤트의 결론: 취소 여부와, 취소·성공 때 줍는 연출(take_item_entity)을 보낼지. */
+    record PickupVerdict(boolean cancelled, boolean flyAtPlayer) {
+        public static final PickupVerdict PROCEED = new PickupVerdict(false, true);
+    }
+
+    /** Paper PlayerAttemptPickupItemEvent: 줍기 지연이 끝난 바닥 아이템에 닿을 때(인벤토리가 가득 차도) 부른다. */
+    default PickupVerdict playerAttemptPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, int remaining) { return PickupVerdict.PROCEED; }
+
+    /** 옛 PlayerPickupItemEvent(Paper: 줍기 가능이 꺼진 플레이어는 미리 취소된 채로 불린다). stack 은 인벤토리에 들어갈 개수만 센 사본. */
+    default PickupVerdict playerPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, ItemStack stack, int remaining, boolean precancelled) {
+        return new PickupVerdict(precancelled, !precancelled);
+    }
+
+    /** EntityPickupItemEvent(플레이어가 줍는 경우). 줍기를 진행하면 true. */
+    default boolean entityPickup(Player who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) { return !precancelled; }
 
     default boolean inventoryClick(Player p, AbstractContainerMenu menu, int slot, int button, ClickType type) { return true; }
 

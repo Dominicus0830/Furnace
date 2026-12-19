@@ -44,6 +44,20 @@ final class PlayerEntityEventMappings {
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v && Compat.entity(f.exited()) instanceof org.bukkit.entity.LivingEntity le
                         ? new org.bukkit.event.vehicle.VehicleExitEvent(v, le, f.isCancellable()) : null,
                 (f, b) -> {});
+        // Paper PlayerAttemptPickupItemEvent·옛 PlayerPickupItemEvent·Bukkit EntityPickupItemEvent: 서버가 Paper 순서(시도 → 옛 → 엔티티)로 부른다.
+        // 취소는 날아오는 연출(flyAtPlayer)을 함께 끄므로(두 이벤트가 같은 규칙) push 에서 취소를 먼저 옮기고 그 값을 덮어쓴다 — 뒤따르는 취소 동기화가 덮지 못하게.
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent.class, org.bukkit.event.player.PlayerAttemptPickupItemEvent.class,
+                f -> Compat.entity(f.item()) instanceof org.bukkit.entity.Item it ? new org.bukkit.event.player.PlayerAttemptPickupItemEvent(p(f.player()), it, f.remaining()) : null,
+                (f, b) -> { f.setCancelled(b.isCancelled()); f.setFlyAtPlayer(b.getFlyAtPlayer()); });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerPickupItemEvent.class, org.bukkit.event.player.PlayerPickupItemEvent.class,
+                f -> f.itemEntity() != null && Compat.entity(f.itemEntity()) instanceof org.bukkit.entity.Item it
+                        ? new org.bukkit.event.player.PlayerPickupItemEvent(p(f.player()), it, f.remaining()) : null,
+                (f, b) -> { f.setCancelled(b.isCancelled()); f.setFlyAtPlayer(b.getFlyAtPlayer()); },
+                (f, b) -> { if (b.isCancelled() != f.isCancelled()) b.setCancelled(f.isCancelled()); });
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityPickupItemEvent.class, org.bukkit.event.entity.EntityPickupItemEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le && Compat.entity(f.item()) instanceof org.bukkit.entity.Item it
+                        ? new org.bukkit.event.entity.EntityPickupItemEvent(le, it, f.remaining()) : null,
+                (f, b) -> {});
         // Bukkit PlayerBedLeaveEvent: 침대에서 일어남(취소 없음). 스폰 지점 설정 플래그는 1.15 부터 쓰이지 않는다(CraftBukkit 도 true 로 부른다)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedLeaveEvent.class, org.bukkit.event.player.PlayerBedLeaveEvent.class,
                 f -> new org.bukkit.event.player.PlayerBedLeaveEvent(p(f.player()), Compat.block(f.world(), f.bed()), true), (f, b) -> {});

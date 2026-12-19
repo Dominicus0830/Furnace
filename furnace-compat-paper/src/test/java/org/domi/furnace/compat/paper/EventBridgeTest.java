@@ -261,6 +261,10 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.entity.EntityDismountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDismountEvent(pig, lootCart, true));
             fire.put(org.bukkit.event.vehicle.VehicleEnterEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleEnterEvent(lootCart, pig));
             fire.put(org.bukkit.event.vehicle.VehicleExitEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleExitEvent(lootCart, pig, true));
+            fire.put(org.bukkit.event.player.PlayerAttemptPickupItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent(p, itemEntity, 0));
+            fire.put(org.bukkit.event.player.PlayerPickupItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickupItemEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), itemEntity, 0));
+            fire.put(org.bukkit.event.entity.EntityPickupItemEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPickupItemEvent(p, itemEntity, 0));
             fire.put(org.bukkit.event.player.PlayerBedLeaveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBedLeaveEvent(p, w, bp));
             fire.put(io.papermc.paper.event.block.CompostItemEvent.class, () -> new org.domi.furnace.api.event.block.CompostItemEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:wheat"), true));
