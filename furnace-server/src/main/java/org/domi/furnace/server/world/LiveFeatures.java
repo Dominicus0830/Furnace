@@ -317,6 +317,7 @@ public final class LiveFeatures {
                 GATE.remove();
                 List<long[]> out = gate.apply(cap);
                 if (out == null) return new Placement(false, List.of());
+                if (out == org.domi.furnace.server.block.BlockCapture.TAKEN) return new Placement(placed, List.of());   // 뼛가루 기록 상자가 가져감: 월드에는 안 쓴다
                 applyGate(cx, cz, size, RADIUS, live, copy, cap, out);
             }
         }
@@ -361,7 +362,7 @@ public final class LiveFeatures {
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
-    private static boolean isDestroyable(int state) { return !Indestructible.BLOCKS.contains(org.domi.furnace.server.block.B.block(state)); }
+    public static boolean isDestroyable(int state) { return !Indestructible.BLOCKS.contains(org.domi.furnace.server.block.B.block(state)); }
 
     /** 쓴 칸을 쓴 순서대로(칸마다 처음 쓴 차례) 실제 월드에 놓는다(flag 3 = Feature.setBlock 기본). 생성 NBT·엔티티도 옮긴다. */
     private static void commit(ChunkLevel level, int cx, int cz, int size, int radius, ChunkColumn[] live, ChunkColumn[] copy, List<long[]> writes) {

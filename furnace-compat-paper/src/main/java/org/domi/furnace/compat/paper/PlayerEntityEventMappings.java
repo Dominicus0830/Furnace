@@ -1,0 +1,93 @@
+// 서버가 이미 Furnace 이벤트로 알리지만 Bukkit·Paper 이벤트로는 이어지지 않던 플레이어·엔티티·탈것 이벤트 다리(플러그인 수요 순). Mappings.registerAll 에서 부른다.
+package org.domi.furnace.compat.paper;
+
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
+
+final class PlayerEntityEventMappings {
+
+    private PlayerEntityEventMappings() {}
+
+    private static Player p(org.domi.furnace.api.entity.Player f) { return Compat.player(f); }
+
+    private static EquipmentSlot hand(boolean main) { return main ? EquipmentSlot.HAND : EquipmentSlot.OFF_HAND; }
+
+    static void register() {
+        // Bukkit PlayerItemConsumeEvent: 취소하면 효과도 소비도 없다(서버가 손 칸을 되돌린다). 사본을 주므로 getItem 변경은 영향 없다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemConsumeEvent.class, org.bukkit.event.player.PlayerItemConsumeEvent.class,
+                f -> new org.bukkit.event.player.PlayerItemConsumeEvent(p(f.player()), CompatItems.copyOf(f.item()), hand(f.isMainHand())),
+                (f, b) -> {});
+        // Bukkit PlayerSwapHandItemsEvent: 바뀐 두 칸 아이템을 돌려받는다(Furnace 처리기가 사이에서 바꾼 값은 덮지 않는다)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerSwapHandItemsEvent.class, org.bukkit.event.player.PlayerSwapHandItemsEvent.class,
+                f -> new org.bukkit.event.player.PlayerSwapHandItemsEvent(p(f.player()), CompatItems.copyOf(f.mainHandItem()), CompatItems.copyOf(f.offHandItem())),
+                (f, b) -> {
+                    var m = CompatItems.toFurnace(b.getMainHandItem());
+                    var o = CompatItems.toFurnace(b.getOffHandItem());
+                    if (!m.equals(f.mainHandItem())) f.setMainHandItem(m);
+                    if (!o.equals(f.offHandItem())) f.setOffHandItem(o);
+                },
+                (f, b) -> {
+                    b.setMainHandItem(CompatItems.copyOf(f.mainHandItem()));
+                    b.setOffHandItem(CompatItems.copyOf(f.offHandItem()));
+                });
+        // Bukkit EntityMountEvent·Paper EntityDismountEvent: 타는 쪽과 탈것
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityMountEvent.class, org.bukkit.event.entity.EntityMountEvent.class,
+                f -> new org.bukkit.event.entity.EntityMountEvent(Compat.entity(f.entity()), Compat.entity(f.mount())), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityDismountEvent.class, org.bukkit.event.entity.EntityDismountEvent.class,
+                f -> new org.bukkit.event.entity.EntityDismountEvent(Compat.entity(f.entity()), Compat.entity(f.dismounted()), f.isCancellable()), (f, b) -> {});
+        // Bukkit VehicleEnterEvent·VehicleExitEvent: 같은 사건에 엔티티 이벤트와 탈것 이벤트가 따로 불린다(Paper 도 둘 다 부른다)
+        EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleEnterEvent.class, org.bukkit.event.vehicle.VehicleEnterEvent.class,
+                f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
+                        ? new org.bukkit.event.vehicle.VehicleEnterEvent(v, Compat.entity(f.entered())) : null,
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleExitEvent.class, org.bukkit.event.vehicle.VehicleExitEvent.class,
+                f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v && Compat.entity(f.exited()) instanceof org.bukkit.entity.LivingEntity le
+                        ? new org.bukkit.event.vehicle.VehicleExitEvent(v, le, f.isCancellable()) : null,
+                (f, b) -> {});
+        // Paper PlayerAttemptPickupItemEvent·옛 PlayerPickupItemEvent·Bukkit EntityPickupItemEvent: 서버가 Paper 순서(시도 → 옛 → 엔티티)로 부른다.
+        // 취소는 날아오는 연출(flyAtPlayer)을 함께 끄므로(두 이벤트가 같은 규칙) push 에서 취소를 먼저 옮기고 그 값을 덮어쓴다 — 뒤따르는 취소 동기화가 덮지 못하게.
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent.class, org.bukkit.event.player.PlayerAttemptPickupItemEvent.class,
+                f -> Compat.entity(f.item()) instanceof org.bukkit.entity.Item it ? new org.bukkit.event.player.PlayerAttemptPickupItemEvent(p(f.player()), it, f.remaining()) : null,
+                (f, b) -> { f.setCancelled(b.isCancelled()); f.setFlyAtPlayer(b.getFlyAtPlayer()); });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerPickupItemEvent.class, org.bukkit.event.player.PlayerPickupItemEvent.class,
+                f -> f.itemEntity() != null && Compat.entity(f.itemEntity()) instanceof org.bukkit.entity.Item it
+                        ? new org.bukkit.event.player.PlayerPickupItemEvent(p(f.player()), it, f.remaining()) : null,
+                (f, b) -> { f.setCancelled(b.isCancelled()); f.setFlyAtPlayer(b.getFlyAtPlayer()); },
+                (f, b) -> { if (b.isCancelled() != f.isCancelled()) b.setCancelled(f.isCancelled()); });
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityPickupItemEvent.class, org.bukkit.event.entity.EntityPickupItemEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le && Compat.entity(f.item()) instanceof org.bukkit.entity.Item it
+                        ? new org.bukkit.event.entity.EntityPickupItemEvent(le, it, f.remaining()) : null,
+                (f, b) -> {});
+        // Bukkit HangingBreakEvent·HangingBreakByEntityEvent: 부순 엔티티가 있으면 ByEntity(하위) 이벤트, 같은 목록에 묶인다. 취소하면 부서지지 않는다
+        EventBridge.reg(org.domi.furnace.api.event.hanging.HangingBreakEvent.class, org.bukkit.event.hanging.HangingBreakEvent.class,
+                f -> {
+                    if (!(Compat.entity(f.hanging()) instanceof org.bukkit.entity.Hanging h)) return null;
+                    var cause = org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.valueOf(f.cause().name());
+                    return f.remover() == null ? new org.bukkit.event.hanging.HangingBreakEvent(h, cause)
+                            : new org.bukkit.event.hanging.HangingBreakByEntityEvent(h, Compat.entity(f.remover()), cause);
+                },
+                (f, b) -> {});
+        // Bukkit VehicleDamageEvent·VehicleDestroyEvent: 피해량은 바꿀 수 있고(취소면 피해 없음), 부수기를 취소하면 피해량이 40 으로 고정된다
+        EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class, org.bukkit.event.vehicle.VehicleDamageEvent.class,
+                f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
+                        ? new org.bukkit.event.vehicle.VehicleDamageEvent(v, f.attacker() == null ? null : Compat.entity(f.attacker()), f.damage()) : null,
+                (f, b) -> { if (b.getDamage() != f.damage()) f.setDamage(b.getDamage()); },
+                (f, b) -> { if (b.getDamage() != f.damage()) b.setDamage(f.damage()); });
+        EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleDestroyEvent.class, org.bukkit.event.vehicle.VehicleDestroyEvent.class,
+                f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
+                        ? new org.bukkit.event.vehicle.VehicleDestroyEvent(v, f.attacker() == null ? null : Compat.entity(f.attacker())) : null,
+                (f, b) -> {});
+        // Paper PlayerItemFrameChangeEvent: 플레이어가 액자에 아이템을 넣고·빼고·돌릴 때. 아이템을 바꾸면 그 아이템이 쓰인다(null 이면 빈 칸)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.class, io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class,
+                f -> Compat.entity(f.frame()) instanceof org.bukkit.entity.ItemFrame fr
+                        ? new io.papermc.paper.event.player.PlayerItemFrameChangeEvent(p(f.player()), fr, CompatItems.copyOf(f.item()),
+                                io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.valueOf(f.action().name())) : null,
+                (f, b) -> {
+                    var now = CompatItems.toFurnace(b.getItemStack());
+                    if (!now.equals(f.item())) f.setItem(now);
+                });
+        // Bukkit PlayerBedLeaveEvent: 침대에서 일어남(취소 없음). 스폰 지점 설정 플래그는 1.15 부터 쓰이지 않는다(CraftBukkit 도 true 로 부른다)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedLeaveEvent.class, org.bukkit.event.player.PlayerBedLeaveEvent.class,
+                f -> new org.bukkit.event.player.PlayerBedLeaveEvent(p(f.player()), Compat.block(f.world(), f.bed()), true), (f, b) -> {});
+    }
+}
