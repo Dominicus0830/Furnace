@@ -1352,6 +1352,17 @@ public interface ChunkInternals {
             public OnDragonPhase(String op, int id, java.util.UUID target, double[] vec) { this(op, id, target, vec, null); }
         }
 
+        /**
+         * 생물의 걷기 애니메이션 상태({@code LivingEntity.walkAnimation} 의 NMS 보기와 {@code calculateEntityAnimation} 이 쓴다). op: {@code speed}(Float)·{@code speedPartial}(a=partialTick, Float)·
+         * {@code position}(Float)·{@code positionPartial}(a, Float)·{@code moving}(Boolean)·{@code setSpeed}(a, null)·{@code update}(a=목표, b=비율, null),
+         * {@code calc}(calculateEntityAnimation(a != 0 이면 날기), null — 서버가 지난 틱 이후 거리로 갱신)·{@code updateWalk}(updateWalkAnimation(a=거리), null — 낙타·개구리는 그 종류 식).
+         * 생물이 아니면 IllegalArgumentException, 모르는 op 도 같다.
+         */
+        record OnWalk(String op, float a, float b) implements EntityEdit {
+            public OnWalk { java.util.Objects.requireNonNull(op, "op"); }
+            public OnWalk(String op) { this(op, 0.0F, 0.0F); }
+        }
+
         /** 습격자가 속한 습격({@code Raider.raid} — 읽기 전용): 돌려줌 {@code org.domi.furnace.api.world.RaidInfo}, 습격 밖이면 null. 습격자가 아니면 IllegalArgumentException. */
         record OnRaid() implements EntityEdit {}
 

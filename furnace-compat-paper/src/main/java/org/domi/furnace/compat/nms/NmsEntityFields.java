@@ -195,6 +195,9 @@ public final class NmsEntityFields {
     /** {@code bodyArmorItem} 쓰기: 서버 몹의 body 칸을 소리 없이 바꾼다. */
     public static void bodyArmorItem(net.minecraft.world.entity.Mob self, net.minecraft.world.item.ItemStack value) { self.furnaceBodyArmorWrite(value); }
 
+    /** Paper {@code LivingEntity.walkAnimation}(public final): 걷기 애니메이션 상태 — 서버 생물의 상태에 묶인 보기(생물마다 같은 객체). */
+    public static net.minecraft.world.entity.WalkAnimationState walkAnimation(net.minecraft.world.entity.LivingEntity self) { return self.furnaceWalkField(); }
+
     /** Paper {@code AbstractVillager.inventory}: 주민의 가방(8칸) — 서버 몹의 칸에 묶인 보기(몹마다 같은 객체). */
     public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.npc.AbstractVillager self) { return self.furnaceInventoryField(() -> 8); }
 
