@@ -156,6 +156,32 @@ class FishingTridentTest {
         assertEquals(1, ItemTools.damage(t.getPickupItem()), "내구도 1 깎인 것을 줍는다");
     }
 
+    /** Paper PlayerLaunchProjectileEvent: 삼지창도 월드에 넣기 전에 불린다 — 취소하면 던지지 않고 손·내구도 그대로, consume 끄면 던져도 손에 그대로. */
+    @Test
+    void tridentLaunchEventCanCancelOrKeepTheItem() {
+        int[] mode = {1};   // 1 취소, 2 소모 안 함
+        var events = new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public Launch playerLaunchProjectile(Player pl, ItemStack item, Entity projectile) {
+                return new Launch(mode[0] == 1, mode[0] != 2);
+            }
+        };
+        var level = new BlockPlacementTest.TestLevel() {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() { return events; }
+        };
+        var p = player(GameMode.SURVIVAL);
+        var actor = holding(p, stack("trident", 1));
+        useFor(level, p, actor, 12);
+        assertNull(trident(level), "취소하면 던지지 않는다");
+        assertFalse(actor.itemInHand(0).isEmpty());
+        assertEquals(0, ItemTools.damage(actor.itemInHand(0)), "내구도도 안 쓴다");
+
+        mode[0] = 2;
+        useFor(level, p, actor, 12);
+        assertNotNull(trident(level), "던진다");
+        assertFalse(actor.itemInHand(0).isEmpty(), "consume 을 끄면 손에 그대로");
+        assertEquals(0, ItemTools.damage(actor.itemInHand(0)));
+    }
+
     @Test
     void creativeKeepsTridentAndPickupIsCreativeOnly() {
         var level = new BlockPlacementTest.TestLevel();
