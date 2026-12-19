@@ -18,6 +18,8 @@ public final class FoodData {
         /** Paper heal(amount, SATIATED, 빠른 회복). */
         default void heal(float amount, boolean fastRegen) { heal(amount); }
         void starve();
+        /** Paper FoodLevelChangeEvent(굶주림): 새 수치를 돌려주고 취소면 {@link Integer#MIN_VALUE}. */
+        default int foodLevelChange(int newLevel) { return newLevel; }
     }
 
     private int foodLevel = 20;
@@ -48,7 +50,8 @@ public final class FoodData {
             if (saturationLevel > 0.0f) {
                 saturationLevel = Math.max(saturationLevel - 1.0f, 0.0f);
             } else if (difficulty != Difficulty.PEACEFUL) {
-                foodLevel = Math.max(foodLevel - 1, 0);
+                int lvl = p.foodLevelChange(Math.max(foodLevel - 1, 0));
+                if (lvl != Integer.MIN_VALUE) foodLevel = lvl;
             }
         }
         boolean regen = p.naturalRegeneration();
