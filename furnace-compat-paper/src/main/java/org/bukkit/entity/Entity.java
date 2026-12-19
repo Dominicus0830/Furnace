@@ -110,6 +110,7 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     /** Paper 의 원인 인자 텔레포트. 플레이어의 PlayerTeleportEvent#getCause 가 이 원인이다(원인 없는 teleport 는 PLUGIN). */
     default CompletableFuture<Boolean> teleportAsync(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
+        if (this instanceof org.bukkit.craftbukkit.entity.CraftEntity c) return c.teleportAsyncWithCause(location, cause);
         return teleportAsync(location);
     }
 
