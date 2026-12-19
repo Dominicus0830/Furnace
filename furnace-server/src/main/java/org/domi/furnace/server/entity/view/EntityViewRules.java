@@ -19,6 +19,18 @@ public final class EntityViewRules {
 
     private EntityViewRules() {}
 
+    /** 플러그인 없이(Bukkit 의 Entity#setVisibleByDefault) 건 기본 숨김의 주인 — 플러그인이 꺼져도 거두지 않고 엔티티 NBT(Bukkit.visibleByDefault)에 저장한다. */
+    public static final Object NO_PLUGIN = new Object() {
+        @Override
+        public String toString() { return "no plugin"; }
+    };
+
+    /** owner 가 target 을 기본으로 숨기고 있는가. */
+    public static boolean isHiddenByDefaultBy(Object owner, UUID target) {
+        Target t = TARGETS.get(target);
+        return t != null && t.hiddenByDefault.contains(owner);
+    }
+
     /** 한 보는 사람에 대한 규칙. hide/show 는 그 규칙을 건 플러그인(주인)들. appearance 가 null 이면 전역 변장을 따른다. */
     record ViewerRule(Set<Object> hide, Set<Object> show, Appearance appearance, Object appearanceOwner, long epoch) {
         static final ViewerRule EMPTY = new ViewerRule(Set.of(), Set.of(), null, null, 0);

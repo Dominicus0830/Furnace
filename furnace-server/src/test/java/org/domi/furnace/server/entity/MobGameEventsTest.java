@@ -150,23 +150,27 @@ class MobGameEventsTest {
         assertTrue(ox != e.x() || oz != e.z(), "the enderman actually moved");
     }
 
-    /** 흡수 체력이 피해를 다 받으면 체력·ENTITY_DAMAGE 없음, 넘치는 만큼만 체력과 이벤트(btn.f). */
+    /**
+     * Paper actuallyHurt(몹 갈래): 흡수 체력이 ABSORPTION 만큼 먼저 빠지고, 체력에서 빠지는 값이 0 이어도 전투 기록·ENTITY_DAMAGE 는 낸다
+     * (바닐라는 남은 값이 0 이면 내지 않는다 — Paper 가 다르다). 흡수 체력은 최대 흡수(generic.max_absorption)까지만 담긴다.
+     */
     @Test
     void entityDamageUsesValueAfterAbsorption() {
         var level = new RecLevel();
         Zombie z = spawn(level, "minecraft:zombie", 0.5, 0.5);
         var bypass = new Entity.Damage("starve", false, false, true);
-        z.absorptionAmount = 5.0F;
+        z.attributes().get(org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION).setBaseValue(5.0);
+        z.setAbsorptionAmount(5.0F);
         float hp = z.health();
         level.events.clear();
         z.hurtBy(bypass, 3.0F, null);
         assertEquals(hp, z.health());
         assertEquals(2.0F, z.absorptionAmount);
-        assertTrue(level.of(GameEvent.ENTITY_DAMAGE).isEmpty());
+        assertEquals(1, level.of(GameEvent.ENTITY_DAMAGE).size(), "Paper: 체력에서 0 이 빠져도 ENTITY_DAMAGE");
         z.invulnerableTime = 0;   // 무적 시간 창(바닐라는 bypasses_cooldown 태그만 건너뛴다)을 비워 두 번째도 새 피해로
         z.hurtBy(bypass, 4.0F, null);
         assertEquals(hp - 2.0F, z.health());
         assertEquals(0.0F, z.absorptionAmount);
-        assertEquals(1, level.of(GameEvent.ENTITY_DAMAGE).size());
+        assertEquals(2, level.of(GameEvent.ENTITY_DAMAGE).size());
     }
 }
