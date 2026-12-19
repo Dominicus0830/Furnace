@@ -315,6 +315,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(WorldUnloadEvent e) { rec(e); }
 
     @EventHandler public void on(ChunkLoadEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.world.EntitiesLoadEvent e) { rec(e); }
 
     @EventHandler public void on(ChunkUnloadEvent e) { rec(e); }
     @EventHandler public void on(LootGenerateEvent e) { rec(e); }

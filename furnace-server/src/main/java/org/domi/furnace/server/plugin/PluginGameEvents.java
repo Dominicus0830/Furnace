@@ -135,6 +135,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wTradeSelect;
     private final EventBusImpl.Flag wInventoryClose;
     private final EventBusImpl.Flag wChunkLoad;
+    private final EventBusImpl.Flag wEntitiesLoad;
     private final EventBusImpl.Flag wChunkUnload;
     private final EventBusImpl.Flag wPlayerItemHeld;
     private final EventBusImpl.Flag wPlayerSwapHandItems;
@@ -267,6 +268,7 @@ public final class PluginGameEvents implements GameEvents {
         wTradeSelect = b.flag(org.domi.furnace.api.event.inventory.TradeSelectEvent.class);
         wInventoryClose = b.flag(InventoryCloseEvent.class);
         wChunkLoad = b.flag(ChunkLoadEvent.class);
+        wEntitiesLoad = b.flag(org.domi.furnace.api.event.world.EntitiesLoadEvent.class);
         wChunkUnload = b.flag(ChunkUnloadEvent.class);
         wPlayerItemHeld = b.flag(PlayerItemHeldEvent.class);
         wPlayerSwapHandItems = b.flag(PlayerSwapHandItemsEvent.class);
@@ -807,6 +809,17 @@ public final class PluginGameEvents implements GameEvents {
     /** 플러그인 메뉴(Player#openMenu) 창이면 그 메뉴. */
     private static org.domi.furnace.api.menu.Menu pluginMenu(AbstractContainerMenu menu) {
         return menu.pluginOwner() instanceof MenuSession ms ? ms.api() : null;
+    }
+
+    @Override
+    public boolean wantsEntitiesLoad() { return wEntitiesLoad.on(); }
+
+    @Override
+    public void entitiesLoad(String dimension, int cx, int cz, java.util.List<org.domi.furnace.server.entity.Entity> loaded) {
+        if (!wEntitiesLoad.on()) return;
+        var handles = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(loaded.size());
+        for (var e : loaded) handles.add(EntityHandle.of(host, e));
+        bus().call(new org.domi.furnace.api.event.world.EntitiesLoadEvent(dimension, cx, cz, handles));
     }
 
     @Override

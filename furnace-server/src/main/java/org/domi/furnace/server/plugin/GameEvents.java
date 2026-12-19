@@ -232,6 +232,12 @@ public interface GameEvents {
 
     default void chunkLoad(String dimension, int cx, int cz) {}
 
+    /** 청크 엔티티 로드 이벤트를 듣는 처리기가 있는가. */
+    default boolean wantsEntitiesLoad() { return false; }
+
+    /** 그 청크의 엔티티가 모두 불러와진 직후(Paper 는 비어 있어도 부른다). */
+    default void entitiesLoad(String dimension, int cx, int cz, java.util.List<org.domi.furnace.server.entity.Entity> loaded) {}
+
     /** newChunk: 저장된 청크를 읽은 것이 아니라 이번에 생성기가 만든 청크. 기본은 3인자 판을 부른다. */
     default void chunkLoad(String dimension, int cx, int cz, boolean newChunk) { chunkLoad(dimension, cx, cz); }
 
