@@ -275,7 +275,7 @@ final class Mappings {
                     if (!after.equals(b.getAfter())) b.setAfter(after);
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerRespawnEvent.class, org.bukkit.event.player.PlayerRespawnEvent.class,
-                f -> new org.bukkit.event.player.PlayerRespawnEvent(p(f.player()), Compat.location(f.respawnLocation()), !f.isWorldSpawn()),
+                f -> new org.bukkit.event.player.PlayerRespawnEvent(p(f.player()), Compat.location(f.respawnLocation()), !f.isWorldSpawn() && !f.isAnchorSpawn(), f.isAnchorSpawn()),
                 (f, b) -> {
                     var loc = Compat.location(b.getRespawnLocation());
                     if (!loc.equals(f.respawnLocation())) f.respawnLocation(loc);

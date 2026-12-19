@@ -8,12 +8,21 @@ public final class PlayerRespawnEvent extends PlayerEvent {
 
     private Location respawnLocation;
     private final boolean worldSpawn;
+    private final boolean anchorSpawn;
 
     public PlayerRespawnEvent(Player player, Location respawnLocation, boolean worldSpawn) {
+        this(player, respawnLocation, worldSpawn, false);
+    }
+
+    public PlayerRespawnEvent(Player player, Location respawnLocation, boolean worldSpawn, boolean anchorSpawn) {
         super(player);
         this.respawnLocation = respawnLocation;
         this.worldSpawn = worldSpawn;
+        this.anchorSpawn = anchorSpawn;
     }
+
+    /** 리스폰 정박기에서 되살아나는가(침대가 아니라). */
+    public boolean isAnchorSpawn() { return anchorSpawn; }
 
     public Location respawnLocation() { return respawnLocation; }
 

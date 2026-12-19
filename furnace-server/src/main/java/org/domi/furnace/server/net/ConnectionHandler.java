@@ -4456,7 +4456,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         float pitch = 0f;
         if (core != null && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerRespawnEvent.class)) {
             var ev = core.events().call(new org.domi.furnace.api.event.player.PlayerRespawnEvent(core.plugins().player(p),
-                    new org.domi.furnace.api.world.Location(world.dimension(), x, y, z, yaw, 0f), worldSpawn));
+                    new org.domi.furnace.api.world.Location(world.dimension(), x, y, z, yaw, 0f), worldSpawn, depleteSoundSeed != null));
             var l = ev.respawnLocation();
             x = l.x(); y = l.y(); z = l.z(); yaw = l.yaw(); pitch = l.pitch();
         }
