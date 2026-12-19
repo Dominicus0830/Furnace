@@ -138,6 +138,8 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerExpCooldownChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent(p, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PLUGIN));
             fire.put(org.bukkit.event.player.PlayerExpChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerExpChangeEvent(p, 7));
             fire.put(org.bukkit.event.block.BlockBreakEvent.class, () -> new org.domi.furnace.api.event.block.BlockBreakEvent(w, new BlockPos(1, 64, 2), "minecraft:stone", p));
+            fire.put(org.bukkit.event.block.BlockDropItemEvent.class, () -> new org.domi.furnace.api.event.block.BlockDropItemEvent(w, new BlockPos(1, 64, 2),
+                    org.domi.furnace.api.world.BlockData.of("minecraft:stone"), p, new java.util.ArrayList<>()));
             fire.put(org.bukkit.event.entity.EntityDamageEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDamageEvent(p, "minecraft:fall", 3f));
             fire.put(org.bukkit.event.server.PluginEnableEvent.class, () -> new org.domi.furnace.api.event.server.PluginEnableEvent(recorder));
             fire.put(org.bukkit.event.server.PluginDisableEvent.class, () -> new org.domi.furnace.api.event.server.PluginDisableEvent(recorder));
@@ -640,6 +642,30 @@ class EventBridgeTest {
             assertTrue(preOut.isUsingCustomKeyItem());
             assertEquals("minecraft:stone", preOut.keyItem().type());
 
+            // Paper BlockBreakEvent: 서버가 미리 담은 경험치가 보이고, setDropItems·setExpToDrop 이 돌아온다
+            RecorderPlugin.ACTIONS.put("BlockBreakEvent", e -> {
+                var x = (org.bukkit.event.block.BlockBreakEvent) e;
+                assertEquals(7, x.getExpToDrop());
+                assertTrue(x.isDropItems());
+                x.setDropItems(false);
+                x.setExpToDrop(2);
+            });
+            var brk = bus.call(new org.domi.furnace.api.event.block.BlockBreakEvent("minecraft:overworld", new BlockPos(1, 64, 2), "minecraft:stone", p, 7));
+            assertFalse(brk.dropItems());
+            assertEquals(2, brk.expToDrop());
+            // Paper BlockDropItemEvent: 목록에서 뺀 아이템은 돌아온 목록에서도 빠진다
+            var dropped = server.await(server.overworld().spawnEntity("minecraft:item", p.location()));
+            RecorderPlugin.ACTIONS.put("BlockDropItemEvent", e -> {
+                var x = (org.bukkit.event.block.BlockDropItemEvent) e;
+                assertEquals("STONE", x.getBlockState().getType().name());
+                assertEquals(1, x.getItems().size());
+                x.getItems().clear();
+            });
+            var keepAll = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(java.util.List.of(dropped));
+            var dropEv = bus.call(new org.domi.furnace.api.event.block.BlockDropItemEvent("minecraft:overworld", new BlockPos(1, 64, 2),
+                    org.domi.furnace.api.world.BlockData.of("minecraft:stone"), p, keepAll));
+            assertTrue(dropEv.items().isEmpty());
+            RecorderPlugin.ACTIONS.remove("BlockDropItemEvent");
             RecorderPlugin.ACTIONS.put("BlockBreakEvent", e -> ((org.bukkit.event.Cancellable) e).setCancelled(true));
             assertTrue(bus.call(new org.domi.furnace.api.event.block.BlockBreakEvent("minecraft:overworld", new BlockPos(1, 64, 2), "minecraft:stone", p)).isCancelled());
 

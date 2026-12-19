@@ -2812,11 +2812,27 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var breakHost = new org.domi.furnace.server.block.BlockBreaking.Host() {
             public void sendBlockUpdate(org.domi.furnace.server.block.BlockLevel level, Pos at) {}   // 연결이 없다
 
-            public boolean allowBreak(org.domi.furnace.server.block.BlockLevel level, Pos at, int state) {
+            public boolean allowBreak(org.domi.furnace.server.block.BlockLevel level, Pos at, int state) { return decideBreak(level, at, state, 0).allowed(); }
+
+            public boolean controlsBreak() {
                 var bus = core.events();
-                if (!bus.hasSubscribers(org.domi.furnace.api.event.block.BlockBreakEvent.class)) return true;
-                return !bus.call(new org.domi.furnace.api.event.block.BlockBreakEvent(p.dimension(), new BlockPos(at.x(), at.y(), at.z()),
-                        w.blockRegistry().nameOf(state), host.player(p))).isCancelled();
+                return bus.hasSubscribers(org.domi.furnace.api.event.block.BlockBreakEvent.class)
+                        || bus.hasSubscribers(org.domi.furnace.api.event.block.BlockDropItemEvent.class);
+            }
+
+            public org.domi.furnace.server.block.BlockBreaking.BreakDecision decideBreak(org.domi.furnace.server.block.BlockLevel level, Pos at, int state, int exp) {
+                var bus = core.events();
+                if (!bus.hasSubscribers(org.domi.furnace.api.event.block.BlockBreakEvent.class)) {
+                    return new org.domi.furnace.server.block.BlockBreaking.BreakDecision(true, true, exp);
+                }
+                var ev = bus.call(new org.domi.furnace.api.event.block.BlockBreakEvent(p.dimension(), new BlockPos(at.x(), at.y(), at.z()),
+                        w.blockRegistry().nameOf(state), host.player(p), exp));
+                return new org.domi.furnace.server.block.BlockBreaking.BreakDecision(!ev.isCancelled(), ev.dropItems(), ev.expToDrop());
+            }
+
+            public java.util.List<org.domi.furnace.server.entity.ItemEntity> dropItems(org.domi.furnace.server.block.BlockLevel level, Pos at, int oldState,
+                    java.util.List<org.domi.furnace.server.entity.ItemEntity> items) {
+                return lv.gameEvents().blockDropItem(p, p.dimension(), at, oldState, items);
             }
 
             public boolean owns(Pos at) { return ownsChunk(world, at.x() >> 4, at.z() >> 4); }

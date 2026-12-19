@@ -600,6 +600,19 @@ public abstract class ChunkLevel implements BlockLevel {
                 entity == null ? null : entity.handle(), explosionRadius, blockEntity);
     }
 
+    /** Paper Level.captureDrops: null 이 아니면 월드에 들어가려는 아이템 엔티티를 여기에 모으기만 한다(소유 스레드만 읽고 쓴다). */
+    private java.util.List<org.domi.furnace.server.entity.ItemEntity> captureDrops;
+
+    @Override
+    public java.util.List<org.domi.furnace.server.entity.ItemEntity> setCaptureDrops(java.util.List<org.domi.furnace.server.entity.ItemEntity> list) {
+        var prev = captureDrops;
+        captureDrops = list;
+        return prev;
+    }
+
+    @Override
+    public void addCapturedDrop(org.domi.furnace.server.entity.ItemEntity e) { addFreshEntity(e); }
+
     /** 플레이어 파괴 중인 원인(소유 스레드만 읽고 쓴다). */
     private java.util.UUID experienceTrigger;
 
@@ -3028,6 +3041,11 @@ public abstract class ChunkLevel implements BlockLevel {
         if (e.isRemoved()) {
             if (claimed) indexEntity(e, false);
             return ADD_REMOVED;
+        }
+        if (captureDrops != null && e instanceof org.domi.furnace.server.entity.ItemEntity ie) {   // Paper ServerLevel.addEntity: 빈 아이템은 거르고, 모으는 중이면 목록에만(스폰 이벤트 앞)
+            if (ie.getItem().isEmpty()) return ADD_REMOVED;
+            captureDrops.add(ie);
+            return ADDED;
         }
         ChunkLevel before = e.level();
         e.setLevel(this);

@@ -152,6 +152,14 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 파괴 직전 허가(플러그인 BlockBreakEvent). */
         default boolean allowBreak(int x, int y, int z, int state) { return true; }
 
+        /** BlockBreakEvent·BlockDropItemEvent 구독자가 있는가(BlockBreaking.Host#controlsBreak). */
+        default boolean controlsBreak() { return false; }
+
+        /** BlockBreakEvent 를 불러 허가·드롭·경험치를 받는다(exp 는 이벤트에 미리 담을 경험치). */
+        default org.domi.furnace.server.block.BlockBreaking.BreakDecision breakDecision(int x, int y, int z, int state, int exp) {
+            return new org.domi.furnace.server.block.BlockBreaking.BreakDecision(allowBreak(x, y, z, state), true, exp);
+        }
+
         /** Level.mayInteract 의 스폰 보호 부분(블록 x, z). */
         default boolean mayInteract(int x, int z) { return true; }
 
