@@ -1261,6 +1261,15 @@ public interface ChunkInternals {
         record SitPose(boolean sit, boolean fireEvent) implements EntityEdit, EntityOp {}
 
         /**
+         * 몹 종류별 NMS 설정 하나(Paper 시그니처 그대로): op {@code slimeSize}(슬라임 {@code setSize(n, a)} — a 는 체력 다시 채우기),
+         * {@code tame}(길들이는 동물 {@code setTame(a, b)} — b 는 길들임 부수 효과), {@code beeRolling}(벌 {@code setRolling(a)}).
+         * 그 종류가 아니면 IllegalArgumentException, 모르는 op 도 같다. 돌려줌: null.
+         */
+        record MobCall(String op, int n, boolean a, boolean b) implements EntityEdit, EntityOp {
+            public MobCall { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
+        /**
          * 바닐라·Paper {@code Entity#setPose}(pose 는 바닐라 Pose 번호): 고정 자세({@code fixedPose})면 그대로, 같은 자세면 아무것도 안 하고,
          * 아니면 플러그인 EntityPoseChangeEvent 를 낸 뒤 바꾼다. 돌려줌: null.
          */

@@ -79,6 +79,7 @@ public final class ShimControlProbe {
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
             Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5), horseMob = spawn(EntityType.HORSE, 16.5), beeSpawned = spawn(EntityType.BEE, 20.5);
+            Mob slimeMob = spawn(EntityType.SLIME, 22.5), catMob = spawn(EntityType.CAT, 24.5);
             var dragon = (net.minecraft.world.entity.boss.enderdragon.EnderDragon) spawn(EntityType.ENDER_DRAGON, 12.5);
             server.tick(2);
             on(() -> {
@@ -610,6 +611,15 @@ public final class ShimControlProbe {
                 FieldRedirects.set$PathNavigation$maxDistanceToWaypoint(ownNav, 2.0F);
                 check(out, "own maxDistanceToWaypoint after set", 2.0F, FieldRedirects.get$PathNavigation$maxDistanceToWaypoint(ownNav));
                 check(out, "server nav untouched", 0.75F, serverField(s.getNavigation(), sNav, "maxDistanceToWaypoint"));
+                // 몹 종류별 설정(MobCall): 슬라임 크기·고양이 길들임·벌 구르기가 서버 몹에 닿는다
+                ((net.minecraft.world.entity.monster.Slime) slimeMob).setSize(3, true);
+                check(out, "server slime size", 3, ((org.domi.furnace.server.entity.Slime) serverMob(slimeMob)).getSize());
+                ((net.minecraft.world.entity.animal.Cat) catMob).setTame(true, false);
+                check(out, "server cat tame", true, ((org.domi.furnace.server.entity.TamableAnimal) serverMob(catMob)).isTame());
+                ((net.minecraft.world.entity.animal.Cat) catMob).setTame(false, false);
+                check(out, "server cat untame", false, ((org.domi.furnace.server.entity.TamableAnimal) serverMob(catMob)).isTame());
+                ((net.minecraft.world.entity.animal.Bee) beeSpawned).setRolling(true);
+                check(out, "server bee rolling", true, ((org.domi.furnace.server.entity.Bee) serverMob(beeSpawned)).isRolling());
                 return null;
             });
         } catch (Throwable t) {
