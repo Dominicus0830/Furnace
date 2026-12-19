@@ -163,6 +163,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     @Override
+    public void playEntityEvent(byte event) { if (writable()) e.broadcastEntityEvent(event); }
+
+    @Override
     public boolean isInvisible() {
         check();
         return e.isInvisible();

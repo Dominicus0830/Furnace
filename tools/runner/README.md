@@ -53,3 +53,10 @@ PR 에 라벨을 붙인다(브랜치는 이 저장소 안의 것만 — 포크 P
 - 바퀴마다 `logs/train/laps.tsv` 에 한 줄(시각·열차·PR·결과·메서드 SHIM 숫자)이 남고, 병합 댓글에도 진행률 줄이 붙는다.
 - 열차 라벨 PR 은 PR 단독 CI 를 건너뛴다(`ci.yml` changes 작업) — 열차가 합친 결과를 전체 대조하고, 기준 브랜치 push 는 항상 전체 CI 를 돈다.
 - 러너가 올린 커밋은 GITHUB_TOKEN 이라 기준 브랜치 CI 를 다시 돌리지 않는다.
+
+## 자동 정리(12-19)
+시험이 `/tmp` 에 임시 폴더 9천여 개를 남겨 inode 가 100% 가 되고, 남은 gradle·JVM 으로 메모리·프로세스 한도가 차서 열차가 1분 안에 죽던 일의 재발 방지.
+- 시험 JVM 의 `java.io.tmpdir` 는 `build/test-tmp/<작업>` 으로 가고 시험 뒤 지워진다(루트 `build.gradle.kts`).
+- `runner-train`·`runner-verify` 는 작업 맨 앞과 끝(`always`)에 `tools/runner/cleanup.sh` 를 돌린다(러너의 `/work/gate/repo` 에서 기준 브랜치 것을 읽어 실행하므로 따로 설치할 것 없음). 한 시간 넘은 `/tmp` 시험 폴더를 지우고, 부모가 1번인 90분 넘은 gradle java 를 죽인다.
+- `gate.sh`·`train.sh` 의 gradle 은 `--no-daemon`, 힙 2g.
+- **청소부(`janitor.sh`, 15분마다, `start-runner.sh` 가 띄움):** 한 시간(inode 70% 넘으면 10분) 넘은 `/tmp` 임시 폴더·부모 잃은 시험 JVM·대조가 없을 때 2시간 넘은 gradle 데몬을 치운다. 작업 앞뒤 `cleanup.sh` 와 함께 쓴다.

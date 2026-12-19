@@ -544,7 +544,10 @@ class Entity {
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         boolean player = h instanceof org.domi.furnace.api.entity.Player;
         if (player && !(op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveWithoutId
-                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel)) {
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StartRiding
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.EjectPassengers)) {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
         try {
@@ -617,6 +620,11 @@ class Entity {
     /** 호환 모듈 전용: 드래곤 단계 조작 중 대상·벡터를 싣는 것(setTarget·setTargetVec). 규칙은 {@link #furnaceDragonPhaseEdit} 와 같다. */
     public Object furnaceDragonPhaseEdit(String what, String op, int id, java.util.UUID target, double[] vec) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnDragonPhase(op, id, target, vec));
+    }
+
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedSteering}): 서버 돼지·스트라이더 막대 가속 상태의 조작 하나(op 는 EntityEdit.OnSteering). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceSteeringEdit(String what, String op, int value) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSteering(op, value));
     }
 
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedAnger}): 서버 워든 분노 관리의 조작 하나(op 는 EntityEdit.OnAnger). 규칙은 {@link #furnaceNavEdit} 와 같다. */

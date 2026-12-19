@@ -108,6 +108,7 @@ class CancelContractTest {
         TABLE.put("VehicleDamageEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "vehicleDamageAndDestroyEventsCancelAndCarryDamage"));
         TABLE.put("VehicleDestroyEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "vehicleDamageAndDestroyEventsCancelAndCarryDamage"));
         TABLE.put("PlayerItemFrameChangeEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "itemFrameChangeEventCancelsAndReplacesItem"));
+        TABLE.put("PlayerFoodLevelChangeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerVitalsTest#foodLevelChangeEventCoversEatingAndStarvation"));
         TABLE.put("HangingBreakEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "hangingBreakEventCancelKeepsFrameAndCarriesRemover"));
         TABLE.put("PlayerAttemptPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "pickupEventsFollowPaperOrderAndCancelStopsPickup"));
         TABLE.put("EntityPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "pickupEventsFollowPaperOrderAndCancelStopsPickup"));
@@ -131,6 +132,7 @@ class CancelContractTest {
         TABLE.put("PlayerDeepSleepEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerSleepingTest#deepSleepCancelKeepsTheCounterFromReachingOneHundred"));
         TABLE.put("BlockDamageEvent", new Entry(Kind.SERVER_DRIVEN, "block.BlockBreakingEventTest#damageEventCanCancelOrForceInstaBreakAndAbortIsReported"));
         TABLE.put("BlockDispenseEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#blockDispenseEventCanCancelOrChangeItemAndVelocity"));
+        TABLE.put("BlockDispenseArmorEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#dispenseArmorEventCancelDropsItemAndChangedItemKeepsStack"));
         TABLE.put("BlockFertilizeEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#dispenserBoneMealGrowsThroughCaptureAndFertilizeEventCanCancel"));
         TABLE.put("StructureGrowEvent", new Entry(Kind.SERVER_DRIVEN, "world.PluginFeaturePlacementTest#gatedPlacementCanCancelDropCellsOrChangeStates"));
         TABLE.put("SignChangeEvent", new Entry(Kind.SERVER_DRIVEN, "block.SignChangeEventTest#cancelKeepsTextAndChangedLinesAreApplied"));

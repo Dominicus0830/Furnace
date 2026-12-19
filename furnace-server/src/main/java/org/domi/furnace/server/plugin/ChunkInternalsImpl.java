@@ -1101,6 +1101,15 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 sp.setRotRaw(t.yRot(), Math.clamp(t.xRot(), -90.0F, 90.0F));
                 return null;
             }
+            if (edit instanceof EntityEdit.StartRiding || edit instanceof EntityEdit.StopRiding || edit instanceof EntityEdit.EjectPassengers) {   // 바닐라 탑승 3종(서버 엔티티의 같은 조작)
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                if (edit instanceof EntityEdit.StartRiding r) {
+                    if (r.vehicle() instanceof PlayerHandle) throw new IllegalArgumentException("riding a player is not supported");
+                    return sp.startRiding(org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class), r.force());
+                }
+                if (edit instanceof EntityEdit.StopRiding) sp.stopRiding();   // 플레이어는 탈것이 될 수 없어 승객이 없다 — ejectPassengers 는 할 일이 없다
+                return null;
+            }
             if (!(edit instanceof EntityEdit.SaveWithoutId)) throw new IllegalArgumentException("not supported for a player: " + edit);
             var tag = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
             tag.tags().remove("SelectedItem");   // /data 비교용으로 붙이는 키 — 바닐라 Player#saveWithoutId 에는 없다
@@ -1253,6 +1262,26 @@ final class ChunkInternalsImpl implements ChunkInternals {
                         yield v == null ? null : new double[] {v.x(), v.y(), v.z()};
                     }
                     default -> throw new IllegalArgumentException("unknown dragon phase op " + d.op());
+                };
+            }
+            case EntityEdit.OnSteering st -> {
+                org.domi.furnace.server.entity.ItemBasedSteering s = e instanceof org.domi.furnace.server.entity.Pig p ? p.steering()
+                        : e instanceof org.domi.furnace.server.entity.Strider sd ? sd.steering() : null;
+                if (s == null) throw new IllegalArgumentException("not a pig or strider: " + e);
+                return switch (st.op()) {
+                    case "boosting" -> s.isBoosting();
+                    case "setBoosting" -> { s.setBoosting(st.value() != 0); yield null; }
+                    case "boostTime" -> s.boostTime();
+                    case "setBoostTime" -> { s.setBoostTime(st.value()); yield null; }
+                    case "boost" -> s.boostWithTotal(st.value());
+                    case "tick" -> { s.tickBoost(); yield null; }
+                    case "factor" -> s.boostFactor();
+                    case "total" -> s.totalBoostTicks();
+                    case "setTicks" -> { s.setBoostTicks(st.value()); yield null; }
+                    case "saddle" -> s.hasSaddle();
+                    case "setSaddle" -> { s.setSaddle(st.value() != 0); yield null; }
+                    case "onSynced" -> { s.onSynced(); yield null; }
+                    default -> throw new IllegalArgumentException("unknown steering op " + st.op());
                 };
             }
             case EntityEdit.OnRaid ignored -> {

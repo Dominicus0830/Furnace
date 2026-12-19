@@ -109,17 +109,34 @@ public final class DispenserEquip {
      * dispenseArmor: 앞 칸의 살아 있고 관전자가 아니며 받을 수 있는 첫 생물에게 하나를 입힌다. 몹이면 떨굼 확률 2.0·사라지지 않게.
      * 입혔으면 남은 스택, 아니면 null.
      */
-    public static ItemStack dispenseArmor(ChunkLevel level, Pos pos, ItemStack stack) {
+    public static ItemStack dispenseArmor(ChunkLevel level, Pos pos, ItemStack stack) { return dispenseArmor(level, pos, stack, null, null); }
+
+    /**
+     * 갑옷 입히기 이벤트 연결(Paper ArmorItem.dispenseArmor): gate 는 입을 생물과 한 개 아이템을 받아 처리기가 고친 아이템(취소면 null)을 돌려준다.
+     * 취소면 null(호출 쪽이 아이템을 던진다). 아이템이 바뀌면 스택은 줄지 않고, redispatch 가 true 면(바뀐 아이템의 다른 발사 동작이 돌았다) 입히지 않고 끝낸다.
+     */
+    public static ItemStack dispenseArmor(ChunkLevel level, Pos pos, ItemStack stack, java.util.function.BiFunction<Object, ItemStack, ItemStack> gate,
+                                          java.util.function.Predicate<ItemStack> redispatch) {
         for (Object e : wearersIn(level, pos)) {
             boolean alive = e instanceof Player p ? p.isAlive() && !p.isSpectator() : ((LivingEntity) e).isAlive() && !((LivingEntity) e).isSpectator();
             if (!alive || !canTakeItem(e, stack)) continue;
             EquipmentSlot slot = slotFor(e, stack);
-            setItemSlot(level, e, slot, stack.withCount(1));
+            ItemStack one = stack.withCount(1), wear = one;
+            boolean shrink = true;
+            if (gate != null) {
+                wear = gate.apply(e, one);
+                if (wear == null) return null;
+                if (!wear.equals(one)) {
+                    shrink = false;
+                    if (redispatch != null && redispatch.test(wear)) return stack;
+                }
+            }
+            setItemSlot(level, e, slot, wear);
             if (e instanceof Mob m) {
                 m.setDropChance(slot, 2.0F);
                 m.persistenceRequired = true;
             }
-            return stack.withCount(stack.count() - 1);
+            return shrink ? stack.withCount(stack.count() - 1) : stack;
         }
         return null;
     }

@@ -1881,6 +1881,14 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         p.vitals().broadcastToTrackers(pkt);
     }
 
+    /** Paper: level.broadcastEntityEvent — 본인과 보는 플레이어. */
+    @Override
+    public void playEntityEvent(byte event) {
+        var pkt = new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), event);
+        p.send(pkt);
+        p.vitals().broadcastToTrackers(pkt);
+    }
+
     /** Paper: Player.attack(target) — 바닐라 근접 공격(공격 충전·치명타·휩쓸기·무기 내구). */
     @Override
     public void attack(java.util.UUID target) {

@@ -196,6 +196,9 @@ public interface GameEvents {
     default boolean vehicleDestroy(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker) { return true; }
 
     /** 액자 아이템 넣기·빼기·돌리기(Paper PlayerItemFrameChangeEvent). 취소면 null, 아니면 처리기가 정한(바꿨을 수 있는) 아이템. */
+    /** 허기 수치가 바뀌기 직전(Paper FoodLevelChangeEvent). 새 수치를 돌려주고, 취소면 -1000 미만(CANCELLED). */
+    int FOOD_CANCELLED = Integer.MIN_VALUE;
+    default int foodLevelChange(Player p, int newLevel, ItemStack item) { return newLevel; }
     default ItemStack itemFrameChange(Player p, org.domi.furnace.server.entity.ItemFrame frame, ItemStack item, org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action action) { return item; }
 
     /** Paper PlayerAttemptPickupItemEvent: 줍기 지연이 끝난 바닥 아이템에 닿을 때(인벤토리가 가득 차도) 부른다. */
@@ -599,6 +602,12 @@ public interface GameEvents {
 
     /** 발사기가 아이템 개체를 던지기 직전: 처리기가 고친 값을 돌려준다. null 이면 취소. */
     default Dispensed blockDispense(String dimension, Pos pos, Dispensed what) { return what; }
+
+    /** 발사기 갑옷 입히기 이벤트를 듣는 처리기가 있는가. */
+    default boolean wantsBlockDispenseArmor() { return false; }
+
+    /** 입히기 직전: wearer 는 Player 또는 LivingEntity. 처리기가 고친 한 개 아이템을 돌려준다. null 이면 취소. */
+    default ItemStack blockDispenseArmor(String dimension, Pos pos, Object wearer, ItemStack one) { return one; }
 
     /** 구조물(나무) 자람 이벤트를 듣는 처리기가 있는가. */
     default boolean wantsStructureGrow() { return false; }

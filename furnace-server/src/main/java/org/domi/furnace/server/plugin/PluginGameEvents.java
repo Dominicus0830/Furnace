@@ -126,6 +126,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityPickupItem;
     private final EventBusImpl.Flag wHangingBreak;
     private final EventBusImpl.Flag wItemFrameChange;
+    private final EventBusImpl.Flag wFoodLevelChange;
     private final EventBusImpl.Flag wVehicleDamage;
     private final EventBusImpl.Flag wVehicleDestroy;
     private final EventBusImpl.Flag wCraftItem;
@@ -197,6 +198,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBlockDispense;
     private final EventBusImpl.Flag wStructureGrow;
     private final EventBusImpl.Flag wFertilize;
+    private final EventBusImpl.Flag wBlockDispenseArmor;
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
@@ -256,6 +258,7 @@ public final class PluginGameEvents implements GameEvents {
         wEntityPickupItem = b.flag(org.domi.furnace.api.event.entity.EntityPickupItemEvent.class);
         wHangingBreak = b.flag(org.domi.furnace.api.event.hanging.HangingBreakEvent.class);
         wItemFrameChange = b.flag(org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.class);
+        wFoodLevelChange = b.flag(org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent.class);
         wVehicleDamage = b.flag(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class);
         wVehicleDestroy = b.flag(org.domi.furnace.api.event.vehicle.VehicleDestroyEvent.class);
         wCraftItem = b.flag(CraftItemEvent.class);
@@ -331,6 +334,7 @@ public final class PluginGameEvents implements GameEvents {
         wBlockDispense = b.flag(org.domi.furnace.api.event.block.BlockDispenseEvent.class);
         wStructureGrow = b.flag(org.domi.furnace.api.event.world.StructureGrowEvent.class);
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
+        wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
@@ -695,6 +699,14 @@ public final class PluginGameEvents implements GameEvents {
     public boolean vehicleDestroy(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker) {
         if (!wVehicleDestroy.on()) return true;
         return !bus().call(new org.domi.furnace.api.event.vehicle.VehicleDestroyEvent(EntityHandle.of(host, vehicle), handleOf(attacker))).isCancelled();
+    }
+
+    @Override
+    public int foodLevelChange(Player p, int newLevel, ItemStack item) {
+        if (!wFoodLevelChange.on()) return newLevel;
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent(host.player(p), newLevel,
+                item == null ? null : ApiConvert.item(item, items())));
+        return ev.isCancelled() ? FOOD_CANCELLED : ev.foodLevel();
     }
 
     @Override
@@ -1583,6 +1595,17 @@ public final class PluginGameEvents implements GameEvents {
                 what.vx(), what.vy(), what.vz()));
         if (ev.isCancelled()) return null;
         return new Dispensed(ApiConvert.item(ev.item()), ev.velocityX(), ev.velocityY(), ev.velocityZ());
+    }
+
+    @Override
+    public boolean wantsBlockDispenseArmor() { return wBlockDispenseArmor.on(); }
+
+    @Override
+    public ItemStack blockDispenseArmor(String dimension, org.domi.furnace.server.block.Pos pos, Object wearer, ItemStack one) {
+        if (!wBlockDispenseArmor.on()) return one;
+        var target = wearer instanceof Player p ? host.player(p) : EntityHandle.of(host, (org.domi.furnace.server.entity.Entity) wearer);
+        var ev = bus().call(new org.domi.furnace.api.event.block.BlockDispenseArmorEvent(dimension, bp(pos), ApiConvert.item(one, items()), target));
+        return ev.isCancelled() ? null : ApiConvert.item(ev.item());
     }
 
     @Override
