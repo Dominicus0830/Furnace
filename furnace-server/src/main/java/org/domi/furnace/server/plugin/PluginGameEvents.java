@@ -495,9 +495,14 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public boolean playerTeleport(Player p, String dimension, double x, double y, double z, float yaw, float pitch) {
+        return playerTeleport(p, dimension, x, y, z, yaw, pitch, "UNKNOWN");
+    }
+
+    @Override
+    public boolean playerTeleport(Player p, String dimension, double x, double y, double z, float yaw, float pitch, String cause) {
         if (!wPlayerTeleport.on()) return true;
         return !bus().call(new PlayerTeleportEvent(host.player(p), new Location(p.dimension(), p.x(), p.y(), p.z(), p.yaw(), p.pitch()),
-                new Location(dimension, x, y, z, yaw, pitch))).isCancelled();
+                new Location(dimension, x, y, z, yaw, pitch), cause)).isCancelled();
     }
 
     @Override
