@@ -63,6 +63,7 @@ import org.domi.furnace.api.event.inventory.BrewingStartEvent;
 import org.domi.furnace.api.event.block.BeaconActivatedEvent;
 import org.domi.furnace.api.event.entity.SheepDyeWoolEvent;
 import org.domi.furnace.api.event.block.CompostItemEvent;
+import org.domi.furnace.api.event.block.SignChangeEvent;
 import org.domi.furnace.api.event.block.EntityCompostItemEvent;
 import org.domi.furnace.api.event.player.PlayerDeepSleepEvent;
 import org.domi.furnace.api.event.block.BeaconDeactivatedEvent;
@@ -182,6 +183,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBrewingStart;
     private final EventBusImpl.Flag wBeaconActivated;
     private final EventBusImpl.Flag wSheepDyeWool;
+    private final EventBusImpl.Flag wSignChange;
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
@@ -301,6 +303,7 @@ public final class PluginGameEvents implements GameEvents {
         wBrewingStart = b.flag(BrewingStartEvent.class);
         wBeaconActivated = b.flag(BeaconActivatedEvent.class);
         wSheepDyeWool = b.flag(SheepDyeWoolEvent.class);
+        wSignChange = b.flag(SignChangeEvent.class);
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
@@ -1386,6 +1389,14 @@ public final class PluginGameEvents implements GameEvents {
         var loc = new Location(turtle.level().dimension(), pos.x(), pos.y(), pos.z());
         var ev = bus().call(new org.domi.furnace.api.event.entity.TurtleLayEggEvent(EntityHandle.of(host, turtle), loc, eggs));
         return ev.isCancelled() ? 0 : ev.eggCount();
+    }
+
+    @Override
+    public java.util.List<org.domi.furnace.api.text.Text> signChange(Player who, String dimension, org.domi.furnace.server.block.Pos pos, boolean front,
+                                                                    java.util.List<org.domi.furnace.api.text.Text> lines) {
+        if (!wSignChange.on()) return lines;
+        var ev = bus().call(new SignChangeEvent(dimension, bp(pos), host.player(who), front, lines));
+        return ev.isCancelled() ? null : ev.lines();
     }
 
     @Override
