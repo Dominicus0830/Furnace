@@ -25,6 +25,7 @@ final class Mappings {
         registerOther();
         registerInventory();
         PaperEventMappings.register();
+        PlayerEntityEventMappings.register();
         InventoryResultMappings.register();
         registerEntityInteract();
         registerInteractAndBlocks();
