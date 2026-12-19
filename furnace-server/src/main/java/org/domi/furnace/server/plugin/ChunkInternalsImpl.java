@@ -2192,6 +2192,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case "broadcast" -> cart.broadcastEntityEvent((byte) sp.value());
             case "save" -> { return ApiNbt.toApi(spawner.save(new org.domi.furnace.server.net.io.nbt.NbtCompound())); }
             case "load" -> spawner.load(ApiNbt.toServer(sp.tag()));
+            case "setNext" -> { return spawner.setNextSpawnDataTag(cart.level(), pos, ApiNbt.toServer(sp.tag())); }
+            case "setPotentials" -> {
+                var list = ApiNbt.toServer(sp.tag()).tags().get("SpawnPotentials");
+                if (!(list instanceof org.domi.furnace.server.net.io.nbt.NbtList l)) throw new IllegalArgumentException("SpawnPotentials list missing");
+                return spawner.setSpawnPotentialsTag(l);
+            }
             default -> throw new IllegalArgumentException("spawner op " + sp.op());
         }
         return null;

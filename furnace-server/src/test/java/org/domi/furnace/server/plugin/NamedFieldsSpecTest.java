@@ -24,8 +24,10 @@ class NamedFieldsSpecTest {
             "org.domi.furnace.server.block.entity.",
             "org.domi.furnace.server.entity.");   // BaseSpawner(스포너 수레), ItemBasedSteering(돼지·스트라이더 막대 가속, 2026-12-19)
 
+    private static final java.util.Set<String> WRITABLE_VIEW_BUILT = java.util.Set.of("BaseSpawner#nextSpawnData", "BaseSpawner#spawnPotentials");
+
     /** 서버 필드가 아니라 보기가 만드는 객체 필드(읽기 전용) — 서버에 같은 이름 칸이 있는지만 본다. */
-    private static final java.util.Set<String> VIEW_BUILT = java.util.Set.of("Brain#sensors");
+    private static final java.util.Set<String> VIEW_BUILT = java.util.Set.of("Brain#sensors", "BaseSpawner#nextSpawnData", "BaseSpawner#spawnPotentials");
 
     private static final Map<Character, Class<?>> PRIMS = Map.of('Z', boolean.class, 'B', byte.class, 'C', char.class, 'S', short.class,
             'I', int.class, 'J', long.class, 'F', float.class, 'D', double.class);
@@ -68,7 +70,8 @@ class NamedFieldsSpecTest {
                         continue;
                     }
                     if (VIEW_BUILT.contains(simple + "#" + name)) {
-                        if (List.of(rhs).contains("write")) problems.add(where + " — 보기가 만드는 칸은 읽기 전용");
+                        // 쓰기는 보기가 서버 형식으로 바꿔 넣는 칸(BaseSpawner 의 스폰 데이터·후보)만 허용 — 나머지는 읽기 전용
+                        if (List.of(rhs).contains("write") && !WRITABLE_VIEW_BUILT.contains(simple + "#" + name)) problems.add(where + " — 보기가 만드는 칸은 읽기 전용");
                         continue;
                     }
                     // 원시형은 같은 형식, 열거형(L…;)은 서버도 열거형이고 상수 이름이 바닐라와 같다(바닐라 상수는 명세 ref 줄 — 여기선 서버 쪽만 본다)

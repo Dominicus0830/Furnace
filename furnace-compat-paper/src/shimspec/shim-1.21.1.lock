@@ -710,6 +710,11 @@ C	net/minecraft/tags/TagNetworkSerialization	33	java/lang/Object	-	-	-	paper-ser
 Q	net/minecraft/tags/TagNetworkSerialization
 C	net/minecraft/tags/TagNetworkSerialization$NetworkPayload	49	java/lang/Object	-	-	25	paper-server-1.21.1
 Q	net/minecraft/tags/TagNetworkSerialization$NetworkPayload
+C	net/minecraft/util/InclusiveRange	65585	java/lang/Record	-	<T::Ljava/lang/Comparable<TT;>;>Ljava/lang/Record;	-	paper-server-1.21.1
+Q	net/minecraft/util/InclusiveRange
+R	net/minecraft/util/InclusiveRange	minInclusive	Ljava/lang/Comparable;	TT;
+R	net/minecraft/util/InclusiveRange	maxInclusive	Ljava/lang/Comparable;	TT;
+X	net/minecraft/util/InclusiveRange	toString
 C	net/minecraft/util/OptionEnum	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/RandomSource	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/util/StringRepresentable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -747,6 +752,22 @@ F	net/minecraft/util/profiling/metrics/MetricCategory	MAIL_BOXES	Lnet/minecraft/
 F	net/minecraft/util/profiling/metrics/MetricCategory	PATH_FINDING	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
 F	net/minecraft/util/profiling/metrics/MetricCategory	TICK_LOOP	Lnet/minecraft/util/profiling/metrics/MetricCategory;	16409	-
 C	net/minecraft/util/profiling/metrics/ProfilerMeasured	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/util/random/SimpleWeightedRandomList	33	net/minecraft/util/random/WeightedRandomList	-	<E:Ljava/lang/Object;>Lnet/minecraft/util/random/WeightedRandomList<Lnet/minecraft/util/random/WeightedEntry$Wrapper<TE;>;>;	-	paper-server-1.21.1
+Q	net/minecraft/util/random/SimpleWeightedRandomList
+M	net/minecraft/util/random/SimpleWeightedRandomList	empty	()Lnet/minecraft/util/random/SimpleWeightedRandomList;	9	<E:Ljava/lang/Object;>()Lnet/minecraft/util/random/SimpleWeightedRandomList<TE;>;
+M	net/minecraft/util/random/SimpleWeightedRandomList	single	(Ljava/lang/Object;)Lnet/minecraft/util/random/SimpleWeightedRandomList;	9	<E:Ljava/lang/Object;>(TE;)Lnet/minecraft/util/random/SimpleWeightedRandomList<TE;>;
+C	net/minecraft/util/random/Weight	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/random/Weight
+C	net/minecraft/util/random/WeightedEntry	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/random/WeightedEntry
+C	net/minecraft/util/random/WeightedEntry$Wrapper	65585	java/lang/Record	net/minecraft/util/random/WeightedEntry	<T:Ljava/lang/Object;>Ljava/lang/Record;Lnet/minecraft/util/random/WeightedEntry;	25	paper-server-1.21.1
+Q	net/minecraft/util/random/WeightedEntry$Wrapper
+R	net/minecraft/util/random/WeightedEntry$Wrapper	data	Ljava/lang/Object;	TT;
+R	net/minecraft/util/random/WeightedEntry$Wrapper	weight	Lnet/minecraft/util/random/Weight;	-
+M	net/minecraft/util/random/WeightedEntry$Wrapper	data	()Ljava/lang/Object;	1	()TT;
+C	net/minecraft/util/random/WeightedRandomList	33	java/lang/Object	-	<E::Lnet/minecraft/util/random/WeightedEntry;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/util/random/WeightedRandomList
+M	net/minecraft/util/random/WeightedRandomList	unwrap	()Ljava/util/List;	1	()Ljava/util/List<TE;>;
 C	net/minecraft/util/thread/BlockableEventLoop	1057	java/lang/Object	net/minecraft/util/profiling/metrics/ProfilerMeasured,net/minecraft/util/thread/ProcessorHandle,java/util/concurrent/Executor	<R::Ljava/lang/Runnable;>Ljava/lang/Object;Lnet/minecraft/util/profiling/metrics/ProfilerMeasured;Lnet/minecraft/util/thread/ProcessorHandle<TR;>;Ljava/util/concurrent/Executor;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ProcessorHandle	1537	java/lang/Object	java/lang/AutoCloseable	<Msg:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 C	net/minecraft/util/thread/ReentrantBlockableEventLoop	1057	net/minecraft/util/thread/BlockableEventLoop	-	<R::Ljava/lang/Runnable;>Lnet/minecraft/util/thread/BlockableEventLoop<TR;>;	-	paper-server-1.21.1
@@ -1144,6 +1165,10 @@ Q	net/minecraft/world/entity/EquipmentSlotGroup
 E	net/minecraft/world/entity/EquipmentSlotGroup	10
 M	net/minecraft/world/entity/EquipmentSlotGroup	getSerializedName	()Ljava/lang/String;	1	-
 M	net/minecraft/world/entity/EquipmentSlotGroup	values	()[Lnet/minecraft/world/entity/EquipmentSlotGroup;	9	-
+C	net/minecraft/world/entity/EquipmentTable	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/entity/EquipmentTable
+R	net/minecraft/world/entity/EquipmentTable	lootTable	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;
+R	net/minecraft/world/entity/EquipmentTable	slotDropChances	Ljava/util/Map;	Ljava/util/Map<Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/Float;>;
 C	net/minecraft/world/entity/EquipmentUser	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/ExperienceOrb	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/ExperienceOrb	age	I	2	-
@@ -3137,9 +3162,11 @@ Q	net/minecraft/world/level/BaseSpawner
 F	net/minecraft/world/level/BaseSpawner	maxNearbyEntities	I	1	-
 F	net/minecraft/world/level/BaseSpawner	maxSpawnDelay	I	1	-
 F	net/minecraft/world/level/BaseSpawner	minSpawnDelay	I	1	-
+F	net/minecraft/world/level/BaseSpawner	nextSpawnData	Lnet/minecraft/world/level/SpawnData;	1	-
 F	net/minecraft/world/level/BaseSpawner	requiredPlayerRange	I	1	-
 F	net/minecraft/world/level/BaseSpawner	spawnCount	I	1	-
 F	net/minecraft/world/level/BaseSpawner	spawnDelay	I	1	-
+F	net/minecraft/world/level/BaseSpawner	spawnPotentials	Lnet/minecraft/util/random/SimpleWeightedRandomList;	1	Lnet/minecraft/util/random/SimpleWeightedRandomList<Lnet/minecraft/world/level/SpawnData;>;
 F	net/minecraft/world/level/BaseSpawner	spawnRange	I	1	-
 M	net/minecraft/world/level/BaseSpawner	<init>	()V	1	-
 M	net/minecraft/world/level/BaseSpawner	broadcastEvent	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)V	1025	-
@@ -3149,6 +3176,7 @@ M	net/minecraft/world/level/BaseSpawner	load	(Lnet/minecraft/world/level/Level;L
 M	net/minecraft/world/level/BaseSpawner	save	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	1	-
 M	net/minecraft/world/level/BaseSpawner	serverTick	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V	1	-
 M	net/minecraft/world/level/BaseSpawner	setEntityId	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)V
+M	net/minecraft/world/level/BaseSpawner	setNextSpawnData	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/SpawnData;)V	1	-
 C	net/minecraft/world/level/BlockAndTintGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/BlockGetter	1537	java/lang/Object	net/minecraft/world/level/LevelHeightAccessor	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/ChunkPos	33	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -3200,6 +3228,18 @@ M	net/minecraft/world/level/NoiseColumn	getBlock	(I)Lnet/minecraft/world/level/b
 M	net/minecraft/world/level/NoiseColumn	setBlock	(ILnet/minecraft/world/level/block/state/BlockState;)V	1	-
 C	net/minecraft/world/level/ServerLevelAccessor	1537	java/lang/Object	net/minecraft/world/level/LevelAccessor	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/SignalGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/SpawnData	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/SpawnData
+R	net/minecraft/world/level/SpawnData	entityToSpawn	Lnet/minecraft/nbt/CompoundTag;	-
+R	net/minecraft/world/level/SpawnData	customSpawnRules	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/world/level/SpawnData$CustomSpawnRules;>;
+R	net/minecraft/world/level/SpawnData	equipment	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/world/entity/EquipmentTable;>;
+F	net/minecraft/world/level/SpawnData	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/level/SpawnData;>;
+F	net/minecraft/world/level/SpawnData	LIST_CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/util/random/SimpleWeightedRandomList<Lnet/minecraft/world/level/SpawnData;>;>;
+M	net/minecraft/world/level/SpawnData	entityToSpawn	()Lnet/minecraft/nbt/CompoundTag;	1	-
+C	net/minecraft/world/level/SpawnData$CustomSpawnRules	65585	java/lang/Record	-	-	25	paper-server-1.21.1
+Q	net/minecraft/world/level/SpawnData$CustomSpawnRules
+R	net/minecraft/world/level/SpawnData$CustomSpawnRules	blockLightLimit	Lnet/minecraft/util/InclusiveRange;	Lnet/minecraft/util/InclusiveRange<Ljava/lang/Integer;>;
+R	net/minecraft/world/level/SpawnData$CustomSpawnRules	skyLightLimit	Lnet/minecraft/util/InclusiveRange;	Lnet/minecraft/util/InclusiveRange<Ljava/lang/Integer;>;
 C	net/minecraft/world/level/Spawner	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/StructureManager	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/WorldDataConfiguration	65585	java/lang/Record	-	-	-	paper-server-1.21.1
