@@ -11,6 +11,7 @@ public final class PlayerTeleportEvent extends PlayerEvent implements Cancellabl
     private final Location from;
     private final Location to;
     private final String cause;
+    private final int relativeFlags;
     private boolean cancelled;
 
     @Override
@@ -25,11 +26,19 @@ public final class PlayerTeleportEvent extends PlayerEvent implements Cancellabl
 
     /** cause: Bukkit TeleportCause 이름(예: SPECTATE). 아직 원인을 아는 곳은 관전 시점 이동(SPECTATE)뿐이고 나머지는 UNKNOWN 이다. */
     public PlayerTeleportEvent(Player player, Location from, Location to, String cause) {
+        this(player, from, to, cause, 0);
+    }
+
+    /** relativeFlags: {@link org.domi.furnace.api.entity.Entity} 의 TP_RELATIVE_* 비트 — 플러그인 teleport 에 Relative TeleportFlag 를 줬을 때(그 축의 to 값은 지금 값에 더하는 변위). */
+    public PlayerTeleportEvent(Player player, Location from, Location to, String cause, int relativeFlags) {
         super(player);
         this.from = from;
         this.to = to;
         this.cause = cause;
+        this.relativeFlags = relativeFlags;
     }
+
+    public int relativeFlags() { return relativeFlags; }
 
     /** 원인 이름(Bukkit TeleportCause 와 같은 글자). 모르면 "UNKNOWN". */
     public String cause() { return cause; }

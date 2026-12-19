@@ -114,6 +114,15 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
         return teleportAsync(location);
     }
 
+    /** Paper: 플래그를 준 텔레포트(원인 PLUGIN). */
+    default boolean teleport(Location location, io.papermc.paper.entity.TeleportFlag... teleportFlags) {
+        return teleport(location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN, teleportFlags);
+    }
+
+    boolean teleport(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, io.papermc.paper.entity.TeleportFlag... teleportFlags);
+
+    CompletableFuture<Boolean> teleportAsync(Location loc, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, io.papermc.paper.entity.TeleportFlag... teleportFlags);
+
     /** {@link #teleport(Location)} 에 원인을 실은 판. */
     default boolean teleport(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
         return teleport(location);
