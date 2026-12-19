@@ -66,6 +66,12 @@ class ServerPlayer {
                 : net.minecraft.world.entity.player.Inventory.furnaceLive(this, getBukkitEntity().furnaceHandle());
     }
 
+    @Override
+    protected net.minecraft.world.inventory.PlayerEnderChestContainer furnaceCreateEnderChest() {
+        return furnaceDetached ? super.furnaceCreateEnderChest()
+                : new org.domi.furnace.compat.nms.NmsPlayerEnderChest(this, () -> getBukkitEntity().furnaceHandle());
+    }
+
     /** 맞춘 마지막 서버 창(같은 객체면 다시 만들지 않는다). */
     private Object menuToken;
 

@@ -2903,6 +2903,9 @@ C	net/minecraft/world/inventory/MenuConstructor	1537	java/lang/Object	-	-	-	pape
 A	net/minecraft/world/inventory/MenuConstructor	Ljava/lang/FunctionalInterface;
 C	net/minecraft/world/inventory/MenuType	33	java/lang/Object	net/minecraft/world/flag/FeatureElement	<T:Lnet/minecraft/world/inventory/AbstractContainerMenu;>Ljava/lang/Object;Lnet/minecraft/world/flag/FeatureElement;	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/MerchantMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/PlayerEnderChestContainer	33	net/minecraft/world/SimpleContainer	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/inventory/PlayerEnderChestContainer
+M	net/minecraft/world/inventory/PlayerEnderChestContainer	<init>	(Lnet/minecraft/world/entity/player/Player;)V	1	-
 C	net/minecraft/world/inventory/RecipeBookMenu	1057	net/minecraft/world/inventory/AbstractContainerMenu	-	<I::Lnet/minecraft/world/item/crafting/RecipeInput;R::Lnet/minecraft/world/item/crafting/Recipe<TI;>;>Lnet/minecraft/world/inventory/AbstractContainerMenu;	-	paper-server-1.21.1
 M	net/minecraft/world/inventory/RecipeBookMenu	clearCraftingContent	()V	1025	-
 M	net/minecraft/world/inventory/RecipeBookMenu	fillCraftSlotsStackedContents	(Lnet/minecraft/world/entity/player/StackedContents;)V	1025	-
