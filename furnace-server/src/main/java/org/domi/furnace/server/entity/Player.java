@@ -2265,7 +2265,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     /** Player.awardStat(통계, n): 이름은 "minecraft:커스텀" 또는 "minecraft:종류:값". 통계가 아직 붙지 않은 플레이어(시험)는 무시. */
     public void awardStat(String stat, int amount) {
         var s = stats;
-        if (s != null) s.increment(stat, amount);
+        // Paper StatsCounter.increment: 값을 올리기 전에 PlayerStatisticIncrementEvent, 취소하면 올리지 않는다(점수판 목표는 별개로 올라간다)
+        if (s != null) {
+            int before = s.get(stat);
+            if (gameEvents().playerStatisticIncrement(this, stat, before, (int) Math.min((long) before + amount, Integer.MAX_VALUE))) s.increment(stat, amount);
+        }
         var b = scoreboard;
         if (b != null) b.onStat(this, stat, amount);   // 바닐라 ServerPlayer.awardStat: 통계 기준 목표에 더한다
     }

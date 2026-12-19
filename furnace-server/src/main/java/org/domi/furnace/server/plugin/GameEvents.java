@@ -214,6 +214,9 @@ public interface GameEvents {
         return new BedFail(false, willExplode, message);
     }
 
+    /** 플레이어 통계가 늘어날 때(Bukkit PlayerStatisticIncrementEvent). 취소하면 false, 구독자가 없으면 true. */
+    default boolean playerStatisticIncrement(Player p, String stat, int initialValue, int newValue) { return true; }
+
     /** 신호기 효과 변경 결과(Paper PlayerChangeBeaconEffectEvent): 취소, 효과 둘, 지불 소모 여부. */
     record BeaconChange(boolean cancelled, String primary, String secondary, boolean consumeItem) {}
 

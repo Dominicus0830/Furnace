@@ -108,6 +108,7 @@
 | `PlayerTeleportEndGatewayEvent` | `SERVER_DRIVEN` | - | 도착 위치, 관문 칸 |
 | `GenericGameEvent` | `SERVER_DRIVEN` | - | 알림 반경 |
 | `PlayerBedFailEnterEvent` | `SERVER_DRIVEN` | - | 폭발 여부, 메시지 |
+| `PlayerStatisticIncrementEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `PlayerChangeBeaconEffectEvent` | `SERVER_DRIVEN` | - | 주·보조 효과, 지불 소모 여부 |
 | `WitchConsumePotionEvent` | `SERVER_DRIVEN` | - | 마신 물약(null 이면 취소) |
 | `TurtleStartDiggingEvent` | `SERVER_DRIVEN` | - | 파는 위치 |

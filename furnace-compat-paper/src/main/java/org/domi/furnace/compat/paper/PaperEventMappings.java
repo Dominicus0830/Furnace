@@ -15,6 +15,27 @@ final class PaperEventMappings {
         registerServer();
     }
 
+    private static org.bukkit.event.player.PlayerStatisticIncrementEvent statisticIncrement(org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent f) {
+        var st = BukkitStatistics.bukkitStatistic(f.stat());
+        if (st == null) return null;
+        switch (st.name()) {
+            case "AVIATE_ONE_CM", "BOAT_ONE_CM", "CLIMB_ONE_CM", "CROUCH_ONE_CM", "FALL_ONE_CM", "FLY_ONE_CM", "HORSE_ONE_CM", "MINECART_ONE_CM",
+                 "PIG_ONE_CM", "PLAY_ONE_MINUTE", "SNEAK_TIME", "SPRINT_ONE_CM", "STRIDER_ONE_CM", "SWIM_ONE_CM", "TIME_SINCE_DEATH", "TIME_SINCE_REST",
+                 "TOTAL_WORLD_TIME", "WALK_ONE_CM", "WALK_ON_WATER_ONE_CM", "WALK_UNDER_WATER_ONE_CM" -> { return null; }
+            default -> { }
+        }
+        var player = p(f.player());
+        if (st.getType() == org.bukkit.Statistic.Type.UNTYPED) return new org.bukkit.event.player.PlayerStatisticIncrementEvent(player, st, f.initialValue(), f.newValue());
+        var key = BukkitStatistics.statisticValueKey(f.stat());
+        if (key == null) return null;
+        if (st.getType() == org.bukkit.Statistic.Type.ENTITY) {
+            var et = org.bukkit.Registry.ENTITY_TYPE.get(key);
+            return et == null ? null : new org.bukkit.event.player.PlayerStatisticIncrementEvent(player, st, f.initialValue(), f.newValue(), et);
+        }
+        var m = org.bukkit.Registry.MATERIAL.get(key);
+        return m == null ? null : new org.bukkit.event.player.PlayerStatisticIncrementEvent(player, st, f.initialValue(), f.newValue(), m);
+    }
+
     private static org.bukkit.potion.PotionEffectType effectType(String key) {
         var k = key == null ? null : org.bukkit.NamespacedKey.fromString(key);
         return k == null ? null : org.bukkit.potion.PotionEffectType.getByKey(k);
@@ -37,6 +58,9 @@ final class PaperEventMappings {
                     f.message(b.getMessage() == null ? null : AdventureBridge.text(b.getMessage()));
                 },
                 (f, b) -> { if (f.willExplode() != b.getWillExplode()) b.setWillExplode(f.willExplode()); });
+        // Bukkit PlayerStatisticIncrementEvent: 이동·시간 통계(Paper 가 거르는 20개)와 대응 없는 통계는 부르지 않는다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent.class, org.bukkit.event.player.PlayerStatisticIncrementEvent.class,
+                f -> statisticIncrement(f), (f, b) -> {});
         // Paper PlayerChangeBeaconEffectEvent: 취소, 효과 둘(없으면 null), 지불 소모 여부를 돌려준다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerChangeBeaconEffectEvent.class, io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent.class,
                 f -> new io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent(p(f.player()), effectType(f.primary()), effectType(f.secondary()), Compat.block(f.world(), f.beacon())),

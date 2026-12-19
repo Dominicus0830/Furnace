@@ -185,7 +185,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -305,6 +305,7 @@ public final class PluginGameEvents implements GameEvents {
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
         wPlayerBedFailEnter = b.flag(org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.class);
+        wPlayerStatisticIncrement = b.flag(org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent.class);
         wPlayerChangeBeaconEffect = b.flag(org.domi.furnace.api.event.player.PlayerChangeBeaconEffectEvent.class);
         wGenericGameEvent = b.flag(org.domi.furnace.api.event.world.GenericGameEvent.class);
         wPlayerPostRespawn = b.flag(org.domi.furnace.api.event.player.PlayerPostRespawnEvent.class);
@@ -805,6 +806,12 @@ public final class PluginGameEvents implements GameEvents {
         var ev = bus().call(new org.domi.furnace.api.event.player.PlayerBedFailEnterEvent(host.player(p),
                 org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.FailReason.values()[problem], dimension, new BlockPos(pos.x(), pos.y(), pos.z()), willExplode, message));
         return new BedFail(ev.isCancelled(), ev.willExplode(), ev.message());
+    }
+
+    @Override
+    public boolean playerStatisticIncrement(Player p, String stat, int initialValue, int newValue) {
+        if (!wPlayerStatisticIncrement.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent(host.player(p), stat, initialValue, newValue)).isCancelled();
     }
 
     @Override
