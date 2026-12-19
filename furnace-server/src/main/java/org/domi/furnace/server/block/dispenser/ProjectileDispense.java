@@ -57,8 +57,10 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
         if (!(s.level() instanceof ChunkLevel cl)) return stack;
         int dir = s.facing();
         double[] p = position.at(s);
-        Projectile proj = factory.create(cl, p[0], p[1], p[2], stack, dir);
-        if (shoots) proj.shoot(Dir.DX[dir], Dir.DY[dir], Dir.DZ[dir], power, uncertainty);   // ProjectileItem.shoot(…, power, uncertainty)
+        var ev = DispenseEvents.fire(s, stack, this, Dir.DX[dir], Dir.DY[dir], Dir.DZ[dir], true);   // Paper: 투사체를 만들기 전에 이벤트
+        if (ev.ret() != null) return ev.ret();
+        Projectile proj = factory.create(cl, p[0], p[1], p[2], ev.item(), dir);
+        if (shoots) proj.shoot(ev.vx(), ev.vy(), ev.vz(), power, uncertainty);   // ProjectileItem.shoot(…, power, uncertainty)
         cl.addFreshEntity(proj);
         return stack.withCount(stack.count() - 1);
     }
