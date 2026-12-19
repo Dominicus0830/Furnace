@@ -247,8 +247,15 @@ public class CraftInventory implements Inventory {
         return leftover;
     }
 
+    /** Paper: 보관 칸(방어구·손 제외)에서만 뺀다. */
     @Override
-    public HashMap<Integer, ItemStack> removeItem(ItemStack... items) {
+    public HashMap<Integer, ItemStack> removeItem(ItemStack... items) { return removeItem(false, items); }
+
+    /** Paper: 방어구·손 같은 칸까지 모든 칸에서 뺀다. */
+    @Override
+    public HashMap<Integer, ItemStack> removeItemAnySlot(ItemStack... items) { return removeItem(true, items); }
+
+    private HashMap<Integer, ItemStack> removeItem(boolean anySlot, ItemStack... items) {
         Objects.requireNonNull(items, "Items cannot be null");
         HashMap<Integer, ItemStack> leftover = new HashMap<>();
         for (int i = 0; i < items.length; i++) {
@@ -256,7 +263,7 @@ public class CraftInventory implements Inventory {
             Objects.requireNonNull(item, "Item " + i + " cannot be null");
             int toDelete = item.getAmount();
             while (true) {
-                int first = firstSimilar(item);
+                int first = firstSimilar(item, anySlot);
                 if (first == -1) {
                     item.setAmount(toDelete);
                     leftover.put(i, item);
@@ -277,10 +284,10 @@ public class CraftInventory implements Inventory {
         return leftover;
     }
 
-    /** 모든 칸에서 isSimilar 인 첫 칸(개수 무시), 없으면 -1. */
-    private int firstSimilar(ItemStack item) {
+    /** isSimilar 인 첫 칸(개수 무시; anySlot 이 아니면 보관 칸만), 없으면 -1. */
+    private int firstSimilar(ItemStack item, boolean anySlot) {
         if (item == null) return -1;
-        ItemStack[] inv = getContents();
+        ItemStack[] inv = anySlot ? getContents() : getStorageContents();
         for (int i = 0; i < inv.length; i++) if (inv[i] != null && item.isSimilar(inv[i])) return i;
         return -1;
     }

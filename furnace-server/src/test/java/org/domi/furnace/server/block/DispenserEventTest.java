@@ -43,4 +43,107 @@ class DispenserEventTest {
         assertEquals(DispenserBlockTest.item("dirt", 1).itemId(), items.get(0).getItem().itemId());
         assertEquals(1.0, items.get(0).vy(), 1e-9);
     }
+
+    @Test
+    void projectileFlintAndBoneMealDispenseCanBeCancelled() {
+        java.util.function.UnaryOperator<GameEvents.Dispensed>[] handler = new java.util.function.UnaryOperator[] {(java.util.function.UnaryOperator<GameEvents.Dispensed>) w -> null};
+        int[] calls = {0};
+        var l = new DispenserBlockTest.Lvl() {
+            @Override public GameEvents gameEvents() {
+                return new GameEvents() {
+                    @Override public boolean wantsBlockDispense() { return true; }
+                    @Override public Dispensed blockDispense(String dimension, Pos pos, Dispensed what) { calls[0]++; return handler[0].apply(what); }
+                };
+            }
+        };
+        var be = DispenserBlockTest.place(l, "dispenser", "east");
+        for (String id : new String[] {"arrow", "flint_and_steel", "bone_meal"}) {
+            be.items[4] = DispenserBlockTest.item(id, 2);
+            int before = calls[0];
+            DispenserBlockTest.fire(l);
+            assertEquals(before + 1, calls[0], id);   // 전용 동작에서도 이벤트가 한 번 불린다
+            assertEquals(2, be.items[4].count(), id); // 취소: 소모되지 않는다
+        }
+        assertEquals(0, DispenserBlockTest.entities(l, ItemEntity.class).size());
+    }
+
+    /** 기록 상자를 지원하는 시험 레벨(ChunkLevel 과 같은 규칙: 기록 중이면 월드에 안 쓴다). */
+    static class CapLvl extends DispenserBlockTest.Lvl {
+        BlockCapture cap;
+        GameEvents events;
+        @Override public BlockCapture blockCapture() { return cap; }
+        @Override public boolean captureInto(BlockCapture c) { cap = c; return true; }
+        @Override public boolean setBlock(Pos pos, int state, int flags, int recursionLeft) {
+            return cap != null ? cap.record(this, pos, state, flags) : super.setBlock(pos, state, flags, recursionLeft);
+        }
+        @Override public GameEvents gameEvents() { return events == null ? super.gameEvents() : events; }
+    }
+
+    @Test
+    void dispenserBoneMealGrowsThroughCaptureAndFertilizeEventCanCancel() {
+        var l = new CapLvl();
+        java.util.List<long[]>[] seen = new java.util.List[1];
+        boolean[] cancel = {true};
+        l.events = new GameEvents() {
+            @Override public boolean wantsBonemealGrow() { return true; }
+            @Override public java.util.List<long[]> bonemealGrow(String d, Pos clicked, String tree, boolean byPlayer, org.domi.furnace.server.entity.Player who, java.util.List<long[]> blocks) {
+                seen[0] = blocks;
+                assertNull(tree);
+                assertFalse(byPlayer);
+                return cancel[0] ? null : blocks;
+            }
+        };
+        var be = DispenserBlockTest.place(l, "dispenser", "east");
+        Pos crop = DispenserBlockTest.POS.relative(Dir.EAST);
+        l.setBlock(crop.below(), B.defaultState("minecraft:farmland"), 3);
+        int wheat = B.defaultState("minecraft:wheat");
+        l.setBlock(crop, wheat, 3);
+        be.items[4] = DispenserBlockTest.item("bone_meal", 3);
+
+        DispenserBlockTest.fire(l);   // 취소: 작물은 그대로, 뼛가루는 줄어 있다
+        assertEquals(wheat, l.getBlockState(crop));
+        assertEquals(1, seen[0].size());
+        assertEquals(2, be.items[4].count());
+
+        cancel[0] = false;
+        DispenserBlockTest.fire(l);   // 통과: 기록한 새 상태가 적용된다
+        assertEquals((int) seen[0].get(0)[3], l.getBlockState(crop));
+        assertNotEquals(wheat, l.getBlockState(crop));
+    }
+
+    @Test
+    void dispenseArmorEventCancelDropsItemAndChangedItemKeepsStack() {
+        org.domi.furnace.server.entity.ItemStack[] reply = {null};
+        boolean[] cancel = {true};
+        var l = new DispenserBlockTest.Lvl() {
+            @Override public GameEvents gameEvents() {
+                return new GameEvents() {
+                    @Override public boolean wantsBlockDispenseArmor() { return true; }
+                    @Override public org.domi.furnace.server.entity.ItemStack blockDispenseArmor(String d, Pos p, Object wearer, org.domi.furnace.server.entity.ItemStack one) {
+                        assertTrue(wearer instanceof org.domi.furnace.server.entity.ArmorStand);
+                        return cancel[0] ? null : reply[0] == null ? one : reply[0];
+                    }
+                };
+            }
+        };
+        var be = DispenserBlockTest.place(l, "dispenser", "east");
+        Pos front = DispenserBlockTest.POS.relative(Dir.EAST);
+        l.setBlock(front.below(), B.defaultState("minecraft:stone"), 3);
+        var stand = new org.domi.furnace.server.entity.ArmorStand(l, l.nextEntityId());
+        stand.moveTo(front.x() + 0.5, front.y(), front.z() + 0.5, 0.0F, 0.0F);
+        l.addFreshEntity(stand);
+        stand.tick();
+        be.items[0] = DispenserBlockTest.item("iron_helmet", 2);
+
+        DispenserBlockTest.fire(l);   // 취소: 입히지 않고 던진다(기본 던지기)
+        assertTrue(stand.getItemBySlot(org.domi.furnace.server.entity.EquipmentSlot.HEAD).isEmpty());
+        assertEquals(1, be.items[0].count());
+        assertEquals(1, DispenserBlockTest.entities(l, ItemEntity.class).size());
+
+        cancel[0] = false;
+        reply[0] = DispenserBlockTest.item("golden_helmet", 1);   // 아이템을 바꾸면 그 아이템을 입고 스택은 줄지 않는다
+        DispenserBlockTest.fire(l);
+        assertEquals("minecraft:golden_helmet", org.domi.furnace.server.item.ItemTools.itemName(stand.getItemBySlot(org.domi.furnace.server.entity.EquipmentSlot.HEAD)));
+        assertEquals(1, be.items[0].count());
+    }
 }

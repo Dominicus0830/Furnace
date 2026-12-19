@@ -72,8 +72,8 @@ public final class CompatInventories {
                 java.util.function.IntPredicate writable = extras.resultWritable() ? i -> i == 0 : i -> false;
                 return new CraftInventoryView(p, new CraftInventoryCrafting(SnapshotInventory.slots(key, contents, top, writable), type, extras.recipe()), type, title, cursor);
             }
-            case ANVIL -> {
-                return new CraftAnvilView(p, new CraftInventoryAnvil(SnapshotInventory.slots(key, contents, top), extras.anvil()), title, cursor);
+            case ANVIL -> {   // 같은 서버 창의 모루끼리 같다(Paper CraftInventory.equals — 플러그인이 NMS 로 만든 모루의 보기와도)
+                return new CraftAnvilView(p, new CraftInventoryAnvil(SnapshotInventory.slots(key, contents, top), extras.anvil(), openWindow(p)), title, cursor);
             }
             case ENCHANTING -> {
                 return new CraftEnchantmentView(p, new CraftInventoryEnchanting(SnapshotInventory.slots(key, contents, top)), title, cursor, extras.offers());
@@ -105,6 +105,8 @@ public final class CompatInventories {
     /** 이벤트 밖(getOpenInventory): 지금 열린 화면. 플러그인 메뉴가 아니면 위쪽 칸 내용은 모른다. */
     public static CraftInventoryView openView(CraftPlayer p) {
         var fp = p.furnaceHandle();
+        // 플러그인이 NMS 로 만든 창(AnvilGUI 꼴)이 열려 있으면 Paper 처럼 그 창의 Bukkit 보기(containerMenu.getBukkitView())
+        if (org.domi.furnace.compat.nms.NmsPluginMenus.pairedFor(openWindow(p)) instanceof net.minecraft.world.inventory.AnvilMenu anvil) return anvil.getBukkitView();
         var menu = fp.currentMenu();
         CraftInventoryCustom own = CraftInventoryCustom.of(menu);
         if (own != null) return new CraftInventoryView(p, own, own.getType(), own.titleText(), null);
@@ -130,6 +132,15 @@ public final class CompatInventories {
                 ? () -> (org.bukkit.inventory.InventoryHolder) Compat.entity(link.entity()) : () -> null;
         return new org.bukkit.craftbukkit.inventory.view.CraftMerchantView(p,
                 new org.bukkit.craftbukkit.inventory.CraftInventoryMerchant(slots, holder, merchant, link.selectedIndex(), link.activeIndex()), title, cursor);
+    }
+
+    /** 그 플레이어의 지금 서버 창 객체(같은 창 판정용 — 모르면 null). */
+    private static Object openWindow(CraftPlayer p) {
+        try {
+            return org.domi.furnace.compat.nms.NmsChunks.bridge().menuTokenNow(p.furnaceHandle());
+        } catch (RuntimeException unknown) {   // 시험용 서버(다리 없음)·끊긴 플레이어
+            return null;
+        }
     }
 
     /** 위쪽 칸 수: 플레이어 인벤토리 창은 2×2 제작(결과 포함 5), 나머지는 창 칸에서 플레이어 인벤토리 36 을 뺀 것. */

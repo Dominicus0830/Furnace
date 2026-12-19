@@ -25,6 +25,22 @@ public class AnvilMenu extends ItemCombinerMenu {
 
     public int cost() { return cost.get(); }
 
+    /** 비용 칸 쓰기(NMS {@code cost.set} — 플러그인 창 다리). 바닐라처럼 다음 broadcastChanges 가 알린다. */
+    public void setCost(int value) { cost.set(value); }
+
+    /** 이름 칸(NMS {@code itemName} 필드 — 플러그인 창 다리). */
+    public String itemName() { return itemName; }
+
+    /** NMS {@code itemName} 필드 쓰기: 값만 바꾼다(결과를 다시 구하지 않는다 — 필드 대입과 같다). */
+    public void setItemNameField(String name) { this.itemName = name; }
+
+    public int repairItemCountCost() { return repairItemCountCost; }
+
+    public void setRepairItemCountCost(int n) { this.repairItemCountCost = n; }
+
+    /** Paper {@code bypassEnchantmentLevelRestriction}: 참이면 합칠 때 마법 부여 최대 레벨로 자르지 않는다(Bukkit AnvilView#bypassEnchantmentLevelRestriction). */
+    public boolean bypassEnchantmentLevelRestriction;
+
     @Override protected boolean mayPlaceInput(int index, ItemStack stack) { return true; }
 
     @Override protected boolean isValidBlock() { return access.stillBlock(); }
@@ -145,7 +161,7 @@ public class AnvilMenu extends ItemCombinerMenu {
                     } else {
                         applied = true;
                         int max = def != null ? def.maxLevel() : 255;
-                        if (lvl > max) lvl = max;
+                        if (lvl > max && !bypassEnchantmentLevelRestriction) lvl = max;   // Paper: 우회 표지가 켜졌으면 자르지 않는다
                         mutable.put(ench, lvl);
                         int fee = def != null ? def.anvilCost() : 0;
                         if (bookLike) fee = Math.max(1, fee / 2);

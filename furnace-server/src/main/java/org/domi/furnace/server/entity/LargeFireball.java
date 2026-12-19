@@ -35,7 +35,7 @@ public class LargeFireball extends Fireball {
         Targetable owner = getOwner();
         Damage dmg = new Damage("fireball", true, false, false);
         if (target instanceof LivingEntity le) le.hurtByVia(dmg, 6.0F, owner, this);
-        else target.hurtByMob(dmg, 6.0F, owner instanceof Mob m ? m : null);
+        else org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, 6.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
     }
 
     @Override

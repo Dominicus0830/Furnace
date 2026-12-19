@@ -105,6 +105,13 @@ class CancelContractTest {
         TABLE.put("PlayerToggleSprintEvent", new Entry(Kind.CLIENT_INPUT, E2E + "toggleSneakAndSprintCancelKeepServerState"));
         TABLE.put("PlayerSwapHandItemsEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "swapHandsCancelLeavesBothHandsAlone"));
         TABLE.put("PlayerPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "playerMoveDropAndPickupEventsCanCancel"));
+        TABLE.put("VehicleDamageEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "vehicleDamageAndDestroyEventsCancelAndCarryDamage"));
+        TABLE.put("VehicleDestroyEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "vehicleDamageAndDestroyEventsCancelAndCarryDamage"));
+        TABLE.put("PlayerItemFrameChangeEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "itemFrameChangeEventCancelsAndReplacesItem"));
+        TABLE.put("PlayerFoodLevelChangeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerVitalsTest#foodLevelChangeEventCoversEatingAndStarvation"));
+        TABLE.put("HangingBreakEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "hangingBreakEventCancelKeepsFrameAndCarriesRemover"));
+        TABLE.put("PlayerAttemptPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "pickupEventsFollowPaperOrderAndCancelStopsPickup"));
+        TABLE.put("EntityPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "pickupEventsFollowPaperOrderAndCancelStopsPickup"));
         TABLE.put("PlayerTeleportEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "teleportCancelKeepsPositionAndSendsNothing"));
         TABLE.put("PlayerGameModeChangeEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "gameModeChangeCancelKeepsMode"));
         TABLE.put("PlayerSetSpawnEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeCancelKeepsRespawnPoint"));
@@ -120,9 +127,13 @@ class CancelContractTest {
         TABLE.put("WitchConsumePotionEvent", new Entry(Kind.SERVER_DRIVEN, "entity.EntityGameEventsTest#witchConsumePotionEventCanReplaceOrCancelTheEffects"));
         TABLE.put("TurtleStartDiggingEvent", new Entry(Kind.SERVER_DRIVEN, "entity.EntityGameEventsTest#turtleDiggingAndLayEggEventsCanCancelOrResize"));
         TABLE.put("TurtleLayEggEvent", new Entry(Kind.SERVER_DRIVEN, "entity.EntityGameEventsTest#turtleDiggingAndLayEggEventsCanCancelOrResize"));
+        TABLE.put("EntityCombustEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PaperCombustAndNonLivingDamageTest#fireBlockIsByBlockAndCancelUndoesTheTick"));
+        TABLE.put("PlayerAttackEntityCooldownResetEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PaperDamageSourceTest#cooldownResetEventCancelKeepsTheCooldown"));
         TABLE.put("PlayerDeepSleepEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerSleepingTest#deepSleepCancelKeepsTheCounterFromReachingOneHundred"));
         TABLE.put("BlockDamageEvent", new Entry(Kind.SERVER_DRIVEN, "block.BlockBreakingEventTest#damageEventCanCancelOrForceInstaBreakAndAbortIsReported"));
         TABLE.put("BlockDispenseEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#blockDispenseEventCanCancelOrChangeItemAndVelocity"));
+        TABLE.put("BlockDispenseArmorEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#dispenseArmorEventCancelDropsItemAndChangedItemKeepsStack"));
+        TABLE.put("BlockFertilizeEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#dispenserBoneMealGrowsThroughCaptureAndFertilizeEventCanCancel"));
         TABLE.put("StructureGrowEvent", new Entry(Kind.SERVER_DRIVEN, "world.PluginFeaturePlacementTest#gatedPlacementCanCancelDropCellsOrChangeStates"));
         TABLE.put("SignChangeEvent", new Entry(Kind.SERVER_DRIVEN, "block.SignChangeEventTest#cancelKeepsTextAndChangedLinesAreApplied"));
         TABLE.put("EntityCompostItemEvent", new Entry(Kind.SERVER_DRIVEN, "block.ComposterEventTest#compostEventsCanCancelOrChangeTheLevelRaise"));

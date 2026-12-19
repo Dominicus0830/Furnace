@@ -1095,6 +1095,21 @@ final class ChunkInternalsImpl implements ChunkInternals {
             if (edit instanceof EntityEdit.GetRandom) {   // 주인 검사(entityNow) 뒤 서버 플레이어 난수 그대로
                 return new ServerEntityRandom(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class).random());
             }
+            if (edit instanceof EntityEdit.TeleportSameLevel t) {   // 바닐라 moveTo: 좌표·각도만 서버 쪽에서 바꾼다(클라이언트에 알리지 않음)
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                sp.setPosRaw(t.x(), t.y(), t.z());
+                sp.setRotRaw(t.yRot(), Math.clamp(t.xRot(), -90.0F, 90.0F));
+                return null;
+            }
+            if (edit instanceof EntityEdit.StartRiding || edit instanceof EntityEdit.StopRiding || edit instanceof EntityEdit.EjectPassengers) {   // 바닐라 탑승 3종(서버 엔티티의 같은 조작)
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                if (edit instanceof EntityEdit.StartRiding r) {
+                    if (r.vehicle() instanceof PlayerHandle) throw new IllegalArgumentException("riding a player is not supported");
+                    return sp.startRiding(org.domi.furnace.api.Furnace.server().internals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Entity.class), r.force());
+                }
+                if (edit instanceof EntityEdit.StopRiding) sp.stopRiding();   // 플레이어는 탈것이 될 수 없어 승객이 없다 — ejectPassengers 는 할 일이 없다
+                return null;
+            }
             if (!(edit instanceof EntityEdit.SaveWithoutId)) throw new IllegalArgumentException("not supported for a player: " + edit);
             var tag = org.domi.furnace.server.command.builtin.DataCommands.entityData(ph.handle());
             tag.tags().remove("SelectedItem");   // /data 비교용으로 붙이는 키 — 바닐라 Player#saveWithoutId 에는 없다
@@ -1263,6 +1278,34 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     case "calc" -> { living.calculateEntityAnimation(w.a() != 0.0F); yield null; }
                     case "updateWalk" -> { living.updateWalkAnimationPublic(w.a()); yield null; }
                     default -> throw new IllegalArgumentException("unknown walk op " + w.op());
+                };
+            }
+            case EntityEdit.OnBreed b -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Animal animal)) throw new IllegalArgumentException("not an animal: " + e);
+                if (!b.op().equals("spawn")) throw new IllegalArgumentException("unknown breed op " + b.op());
+                var other = animal.level().entities().get(b.partner());
+                if (!(other instanceof org.domi.furnace.server.entity.Animal partner) || other.isRemoved()) throw new IllegalArgumentException("no animal " + b.partner() + " in the animal's level");
+                animal.spawnChildFromBreeding(animal.level(), partner);
+                return null;
+            }
+            case EntityEdit.OnSteering st -> {
+                org.domi.furnace.server.entity.ItemBasedSteering s = e instanceof org.domi.furnace.server.entity.Pig p ? p.steering()
+                        : e instanceof org.domi.furnace.server.entity.Strider sd ? sd.steering() : null;
+                if (s == null) throw new IllegalArgumentException("not a pig or strider: " + e);
+                return switch (st.op()) {
+                    case "boosting" -> s.isBoosting();
+                    case "setBoosting" -> { s.setBoosting(st.value() != 0); yield null; }
+                    case "boostTime" -> s.boostTime();
+                    case "setBoostTime" -> { s.setBoostTime(st.value()); yield null; }
+                    case "boost" -> s.boostWithTotal(st.value());
+                    case "tick" -> { s.tickBoost(); yield null; }
+                    case "factor" -> s.boostFactor();
+                    case "total" -> s.totalBoostTicks();
+                    case "setTicks" -> { s.setBoostTicks(st.value()); yield null; }
+                    case "saddle" -> s.hasSaddle();
+                    case "setSaddle" -> { s.setSaddle(st.value() != 0); yield null; }
+                    case "onSynced" -> { s.onSynced(); yield null; }
+                    default -> throw new IllegalArgumentException("unknown steering op " + st.op());
                 };
             }
             case EntityEdit.OnRaid ignored -> {
@@ -2896,6 +2939,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch) {
+        serverPlayer0(player).correctTo(x, y, z, yaw, pitch);   // 이벤트 없는 보정 텔레포트(바닐라 internalTeleport 와 같다)
+    }
+
+    @Override
     public MenuLook menuLookNow(org.domi.furnace.api.entity.Player player, int containerId) {
         var p = serverPlayer(player, "containerMenu");
         try (var menuHeld = p.menuLock().hold()) {
@@ -2954,6 +3002,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     private static org.domi.furnace.server.menu.AbstractContainerMenu openMenu(org.domi.furnace.server.entity.Player p, int containerId) {
+        if (containerId < -1) {   // 플러그인이 NMS 로 만든 창의 짝 열쇠(PluginMenus)
+            var paired = org.domi.furnace.server.port.PluginMenus.byKey(p, containerId);
+            if (paired == null) throw new IllegalStateException("the plugin-made window is gone");
+            return paired;
+        }
         var m = containerId == 0 ? p.inventoryMenu() : p.containerMenu();   // 인벤토리 창은 다른 창이 열려 있어도 있다
         if (m == null || m.containerId != containerId) throw new IllegalStateException("the window " + containerId + " is no longer open");
         return m;

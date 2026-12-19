@@ -25,6 +25,7 @@ final class Mappings {
         registerOther();
         registerInventory();
         PaperEventMappings.register();
+        PlayerEntityEventMappings.register();
         InventoryResultMappings.register();
         registerEntityInteract();
         registerInteractAndBlocks();
@@ -745,50 +746,78 @@ final class Mappings {
         return p instanceof BukkitPluginAdapter a ? a.javaPlugin() : null;   // Furnace 고유 플러그인의 켜짐·꺼짐은 Bukkit 에 알리지 않는다
     }
 
-    /** Furnace vanilla 피해 종류(minecraft:fall 등) → Bukkit DamageCause. 모르는 것은 CUSTOM. */
-    /** Furnace 피해 이벤트의 피해 종류 키·원인 엔티티·직접 엔티티로 Paper DamageSource 를 만든다(모르는 종류는 generic). */
-    static org.bukkit.damage.DamageSource damageSource(org.domi.furnace.api.event.entity.EntityDamageEvent f) {
-        org.bukkit.NamespacedKey key = f.cause() == null ? null : org.bukkit.NamespacedKey.fromString(f.cause());
-        org.bukkit.damage.DamageType type = key == null ? null : org.bukkit.Registry.DAMAGE_TYPE.get(key);
-        var b = org.bukkit.damage.DamageSource.builder(type != null ? type : org.bukkit.damage.DamageType.GENERIC);
-        if (f.causingEntity() != null) b.withCausingEntity(Compat.entity(f.causingEntity()));
-        if (f.directEntity() != null) b.withDirectEntity(Compat.entity(f.directEntity()));
-        return b.build();
-    }
-
-    static DamageCause cause(String type) {
-        String k = type == null ? "" : type.substring(type.indexOf(':') + 1);
-        return switch (k) {
-            case "cactus", "sweet_berry_bush", "stalagmite" -> DamageCause.CONTACT;
-            case "mob_attack", "mob_attack_no_aggro", "player_attack", "sting" -> DamageCause.ENTITY_ATTACK;
-            case "thorns" -> DamageCause.THORNS;
-            case "arrow", "trident", "mob_projectile", "fireball", "unattributed_fireball", "wither_skull", "thrown", "spit", "fireworks" -> DamageCause.PROJECTILE;
-            case "in_wall" -> DamageCause.SUFFOCATION;
-            case "fall", "ender_pearl" -> DamageCause.FALL;
+    /**
+     * Paper CraftEventFactory.handleEntityDamageEvent 의 갈래 그대로: Furnace 피해 이벤트 → Bukkit EntityDamageEvent / ByEntityEvent / ByBlockEvent.
+     * damager 는 Paper getCustomEventDamager(customEventDamager, 없으면 직접 엔티티)이다 — 원인 엔티티만 있고 직접 엔티티가 없으면 때린 쪽이 없다.
+     */
+    static org.bukkit.event.entity.EntityDamageEvent damageEvent(org.domi.furnace.api.event.entity.EntityDamageEvent f, org.bukkit.entity.Entity target,
+                                                                 org.bukkit.damage.DamageSource ds, DamageModifiers mods) {
+        String k = f.cause() == null ? "" : f.cause().substring(f.cause().indexOf(':') + 1);
+        var furnaceDamager = f.customDamager() != null ? f.customDamager() : f.directEntity();
+        org.bukkit.entity.Entity damager = furnaceDamager == null ? null : Compat.entity(furnaceDamager);
+        if (f.isExplosion()) {
+            if (damager == null) return byBlock(f, target, DamageCause.BLOCK_EXPLOSION, ds, mods);
+            DamageCause c = damager instanceof org.bukkit.entity.TNTPrimed ? DamageCause.BLOCK_EXPLOSION : DamageCause.ENTITY_EXPLOSION;
+            return new org.bukkit.event.entity.EntityDamageByEntityEvent(damager, target, c, ds, mods.values, mods.functions, f.isCritical());
+        }
+        if (damager != null) {
+            DamageCause c = f.isSweep() ? DamageCause.ENTITY_SWEEP_ATTACK : DamageCause.ENTITY_ATTACK;
+            if (damager instanceof org.bukkit.entity.Projectile) {
+                c = damager instanceof org.bukkit.entity.ThrownPotion ? DamageCause.MAGIC : DamageCause.PROJECTILE;
+            } else {
+                switch (k) {
+                    case "thorns" -> c = DamageCause.THORNS;
+                    case "sonic_boom" -> c = DamageCause.SONIC_BOOM;
+                    case "falling_stalactite", "falling_block", "anvil" -> c = DamageCause.FALLING_BLOCK;
+                    case "lightning_bolt" -> c = DamageCause.LIGHTNING;
+                    case "fall" -> c = DamageCause.FALL;
+                    case "dragon_breath" -> c = DamageCause.DRAGON_BREATH;
+                    case "magic" -> c = DamageCause.MAGIC;
+                    default -> { }
+                }
+            }
+            return new org.bukkit.event.entity.EntityDamageByEntityEvent(damager, target, c, ds, mods.values, mods.functions, f.isCritical());
+        }
+        if (k.equals("out_of_world")) return byBlock(f, target, DamageCause.VOID, ds, mods);
+        if (k.equals("lava")) return byBlock(f, target, DamageCause.LAVA, ds, mods);
+        if (f.damagerBlock() == null) {
+            DamageCause c;
+            if (k.equals("in_fire")) c = DamageCause.FIRE;
+            else if (k.equals("starve")) c = DamageCause.STARVATION;
+            else if (k.equals("wither")) c = DamageCause.WITHER;
+            else if (k.equals("in_wall")) c = DamageCause.SUFFOCATION;
+            else if (k.equals("drown")) c = DamageCause.DROWNING;
+            else if (k.equals("on_fire")) c = DamageCause.FIRE_TICK;
+            else if (f.isMelting()) c = DamageCause.MELTING;
+            else if (f.isPoison()) c = DamageCause.POISON;
+            else if (k.equals("magic")) c = DamageCause.MAGIC;
+            else if (k.equals("fall")) c = DamageCause.FALL;
+            else if (k.equals("fly_into_wall")) c = DamageCause.FLY_INTO_WALL;
+            else if (k.equals("cramming")) c = DamageCause.CRAMMING;
+            else if (k.equals("dry_out")) c = DamageCause.DRYOUT;
+            else if (k.equals("freeze")) c = DamageCause.FREEZE;
+            else if (k.equals("generic_kill")) c = DamageCause.KILL;
+            else if (k.equals("outside_border")) c = DamageCause.WORLD_BORDER;
+            else c = DamageCause.CUSTOM;
+            return new org.bukkit.event.entity.EntityDamageEvent(target, c, ds, mods.values, mods.functions);
+        }
+        DamageCause c = switch (k) {
+            case "cactus", "sweet_berry_bush", "stalagmite", "falling_stalactite", "anvil" -> DamageCause.CONTACT;
+            case "hot_floor" -> DamageCause.HOT_FLOOR;
+            case "magic" -> DamageCause.MAGIC;
             case "in_fire" -> DamageCause.FIRE;
             case "campfire" -> DamageCause.CAMPFIRE;
-            case "on_fire" -> DamageCause.FIRE_TICK;
-            case "lava" -> DamageCause.LAVA;
-            case "drown" -> DamageCause.DROWNING;
-            case "explosion", "player_explosion" -> DamageCause.ENTITY_EXPLOSION;
-            case "bad_respawn_point" -> DamageCause.BLOCK_EXPLOSION;
-            case "out_of_world" -> DamageCause.VOID;
-            case "outside_border" -> DamageCause.WORLD_BORDER;
-            case "generic_kill" -> DamageCause.KILL;   // /kill (Bukkit 의 KILL·WORLD_BORDER 는 기억 기준 — 원문 대조 전
-            case "lightning_bolt" -> DamageCause.LIGHTNING;
-            case "starve" -> DamageCause.STARVATION;
-            case "magic", "indirect_magic" -> DamageCause.MAGIC;
-            case "wither" -> DamageCause.WITHER;
-            case "falling_block", "anvil", "falling_stalactite" -> DamageCause.FALLING_BLOCK;
-            case "dragon_breath" -> DamageCause.DRAGON_BREATH;
-            case "fly_into_wall" -> DamageCause.FLY_INTO_WALL;
-            case "hot_floor" -> DamageCause.HOT_FLOOR;
-            case "cramming" -> DamageCause.CRAMMING;
-            case "dry_out" -> DamageCause.DRYOUT;
-            case "freeze" -> DamageCause.FREEZE;
-            case "sonic_boom" -> DamageCause.SONIC_BOOM;
-            default -> DamageCause.CUSTOM;
+            default -> throw new IllegalStateException(String.format("Unhandled damage of %s by %s from %s", target, f.damagerBlock(), f.cause()));
         };
+        return byBlock(f, target, c, ds, mods);
+    }
+
+    /** EntityDamageByBlockEvent: 블록(있으면)과 사라진 블록의 상태 스냅샷(침대·정박기 폭발, 있으면). Paper 처럼 둘 다 없어도 만든다(허공·용암·블록 폭발). */
+    private static org.bukkit.event.entity.EntityDamageByBlockEvent byBlock(org.domi.furnace.api.event.entity.EntityDamageEvent f, org.bukkit.entity.Entity target,
+                                                                           DamageCause cause, org.bukkit.damage.DamageSource ds, DamageModifiers mods) {
+        var block = f.damagerBlock() == null ? null : Compat.block(f.damagerWorld(), f.damagerBlock());
+        var state = f.damagerState() == null ? null : BlockStateSnapshots.of(f.damagerWorld(), f.damagerStatePos(), f.damagerState());
+        return new org.bukkit.event.entity.EntityDamageByBlockEvent(block, state, target, cause, ds, mods.values, mods.functions);
     }
 
     /** PlayerKickEvent#getLeaveMessage 의 기본값("§e이름 left the game"). */
@@ -844,20 +873,36 @@ final class Mappings {
 
     private static void registerEntityInteract() {
         // EntityDamageByEntityEvent 는 EntityDamageEvent 의 처리기 목록을 나눠 쓴다(Bukkit) — 짝도 하나이고, 때린 엔티티가 있으면 하위 이벤트를 만든다.
-        // damager 는 Paper 처럼 직접 맞힌 엔티티(화살·TNT·때린 몹), Furnace 가 직접 엔티티 없이 주인만 알리면 주인.
+        // 이벤트 종류·DamageCause·damager 는 Paper CraftEventFactory.handleEntityDamageEvent 갈래 그대로(damageEvent).
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityDamageEvent.class, org.bukkit.event.entity.EntityDamageEvent.class,
+                // 단계 값(DamageModifier)은 서버가 Paper 식으로 정해 이벤트에 실은 값, 식은 서버 단계 식(DamageModifiers).
                 f -> {
                     var target = Compat.entity(f.entity());
-                    var source = f.directEntity() != null ? f.directEntity() : f.causingEntity();
-                    var ds = damageSource(f);
-                    if (source == null) return new org.bukkit.event.entity.EntityDamageEvent(target, cause(f.cause()), ds, f.damage());
-                    return new org.bukkit.event.entity.EntityDamageByEntityEvent(Compat.entity(source), target, byEntityCause(f.cause(), source), ds, f.damage());
+                    var mods = f.hasModifiers() ? DamageModifiers.living(f.preview(), f.modifiers()) : DamageModifiers.base(f.damage());
+                    return damageEvent(f, target, DamageModifiers.source(f), mods);
                 },
                 (f, b) -> {
-                    if ((float) b.getDamage() != f.damage()) f.setDamage((float) b.getDamage());
+                    // 단계 값은 Bukkit 이벤트가 이미 Paper 규칙으로 옮긴 그대로 넘긴다(서버는 그 합으로 피해를 끝낸다)
+                    if (f.hasModifiers()) f.setModifiers(b.furnaceModifiers());
+                    else if ((float) b.getDamage() != f.damage()) f.setDamage((float) b.getDamage());
                 }, (f, b) -> {
-                    if ((float) b.getDamage() != f.damage()) b.setDamage(f.damage());
+                    if (f.hasModifiers()) b.furnaceSetModifiers(f.modifiers());
+                    else if ((float) b.getDamage() != f.damage()) b.setDamage(f.damage());
                 });
+        // EntityCombustByBlockEvent·ByEntityEvent 는 EntityCombustEvent 의 처리기 목록을 나눠 쓴다 — 블록 쪽이면 ByBlock(칸을 모르면 블록 null),
+        // 불붙인 엔티티가 있으면 ByEntity, 아니면 EntityCombustEvent(Paper 가 부르는 자리 그대로)
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityCombustEvent.class, org.bukkit.event.entity.EntityCombustEvent.class,
+                f -> {
+                    var target = Compat.entity(f.entity());
+                    if (f.byBlock()) {
+                        var block = f.combusterBlock() == null ? null : Compat.block(f.combusterWorld(), f.combusterBlock());
+                        return new org.bukkit.event.entity.EntityCombustByBlockEvent(block, target, f.duration());
+                    }
+                    if (f.combuster() != null) return new org.bukkit.event.entity.EntityCombustByEntityEvent(Compat.entity(f.combuster()), target, f.duration());
+                    return new org.bukkit.event.entity.EntityCombustEvent(target, f.duration());
+                },
+                (f, b) -> { if (b.getDuration() != f.duration()) f.setDuration(b.getDuration()); },
+                (f, b) -> { if (b.getDuration() != f.duration()) b.setDuration(f.duration()); });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerInteractEntityEvent.class, org.bukkit.event.player.PlayerInteractEntityEvent.class,
                 f -> new org.bukkit.event.player.PlayerInteractEntityEvent(p(f.player()), Compat.entity(f.target()),
                         f.isMainHand() ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND),
@@ -998,15 +1043,6 @@ final class Mappings {
                     var r = b.getResult() == null ? org.domi.furnace.api.item.ItemStack.EMPTY : CompatItems.toFurnace(b.getResult());
                     if (!Objects.equals(r, f.result())) b.setResult(CompatItems.copyOf(f.result()));
                 });
-    }
-
-    /** 때린 엔티티가 있는 피해의 DamageCause — Paper 처럼 폭발은 점화된 TNT 면 BLOCK_EXPLOSION, 다른 엔티티면 ENTITY_EXPLOSION. 그 밖은 피해 종류 키로. */
-    static DamageCause byEntityCause(String type, org.domi.furnace.api.entity.Entity damager) {
-        String k = type == null ? "" : type.substring(type.indexOf(':') + 1);
-        if (k.equals("explosion") || k.equals("player_explosion")) {
-            return "minecraft:tnt".equals(damager.type()) ? DamageCause.BLOCK_EXPLOSION : DamageCause.ENTITY_EXPLOSION;
-        }
-        return cause(type);
     }
 
     // ------------------------------------------------------------------ 접속·RCON (LuckPerms 등 권한 플러그인이 쓰는 이벤트)

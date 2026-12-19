@@ -100,11 +100,15 @@ public class LightningBolt extends Entity {
             List<Rider> victims = new ArrayList<>(list);
             for (Player p : players) {
                 if (p.vitals().isSpectator()) continue;
-                p.runOnOwner(() -> {   // Entity.thunderHit: 불 틱 +1(0 이면 8초 붙임)
+                p.runOnOwner(() -> {   // Entity.thunderHit: 불 틱 +1(0 이면 EntityCombustByEntityEvent(번개, 8초), 취소면 +1 되돌림)
                     p.setRemainingFireTicks(p.remainingFireTicks() + 1);
-                    if (p.remainingFireTicks() == 0) p.igniteForSeconds(8.0F);
+                    if (p.remainingFireTicks() == 0) {
+                        float d = Combust.event(p.gameEvents(), p, 8.0F, this, null, false);
+                        if (Float.isNaN(d)) p.setRemainingFireTicks(p.remainingFireTicks() - 1);
+                        else p.igniteForSeconds(d, false);
+                    }
                 });
-                p.vitals().hurt(DamageType.byKey("lightning_bolt"), 5.0F, null);
+                org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this), () -> p.vitals().hurt(DamageType.byKey("lightning_bolt"), 5.0F, null));   // Paper customEventDamager(번개)
                 victims.add(p);
                 hitEntities.add(p);
             }

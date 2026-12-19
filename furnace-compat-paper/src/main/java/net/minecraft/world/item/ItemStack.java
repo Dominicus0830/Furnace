@@ -119,6 +119,16 @@ public final class ItemStack {
         changed();
     }
 
+    /** 바닐라 {@code setItem}: 종류만 바꾼다(개수·컴포넌트 패치는 그대로). EMPTY 는 바꿀 수 없다. */
+    public void setItem(Item item) { furnaceSetItem(item); }
+
+    /** 바닐라 {@code popTime}: 아이템을 집었을 때 인벤토리 칸 표시에 쓰는 값. 서버 상태와 이어지지 않고 이 스택 객체만 든다. */
+    private int popTime;
+
+    public int getPopTime() { return popTime; }
+
+    public void setPopTime(int popTime) { this.popTime = popTime; }
+
     // ------------------------------------------------------------------ 바닐라 표면
 
     /** 바닐라: EMPTY 이거나 종류가 공기이거나 개수가 0 이하. */
@@ -154,7 +164,9 @@ public final class ItemStack {
 
     public ItemStack copy() {
         if (isEmpty()) return EMPTY;
-        return new ItemStack(item, count, components, removed);
+        ItemStack out = new ItemStack(item, count, components, removed);
+        out.popTime = popTime;   // 바닐라 copy 가 popTime 을 옮긴다
+        return out;
     }
 
     public ItemStack copyWithCount(int n) {

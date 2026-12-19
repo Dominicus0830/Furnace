@@ -107,6 +107,11 @@ final class PaperEventMappings {
         // Paper PlayerDeepSleepEvent: 취소하면 이번 잠은 깊이 잠들지 않는다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerDeepSleepEvent.class, io.papermc.paper.event.player.PlayerDeepSleepEvent.class,
                 f -> new io.papermc.paper.event.player.PlayerDeepSleepEvent(p(f.player())), (f, b) -> {});
+        // Paper PlayerAttackEntityCooldownResetEvent(LivingEntity.actuallyHurt): 취소하면 공격 쿨다운을 초기화하지 않는다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerAttackEntityCooldownResetEvent.class,
+                com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent(p(f.player()), Compat.entity(f.attackedEntity()), f.cooledAttackStrength()),
+                (f, b) -> {});
         // Paper PlayerBedEnterEvent: 검사 결과(result)와 useBed 가 오간다. 취소 규칙(DENY 이거나 DEFAULT 인데 OK 가 아님)은 두 이벤트가 같다.
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedEnterEvent.class, org.bukkit.event.player.PlayerBedEnterEvent.class,
                 f -> new org.bukkit.event.player.PlayerBedEnterEvent(p(f.player()), Compat.block(f.bed().world(), f.bed().pos()),

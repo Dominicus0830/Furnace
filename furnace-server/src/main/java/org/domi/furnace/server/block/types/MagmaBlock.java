@@ -20,7 +20,7 @@ public class MagmaBlock extends BlockBehavior {
     @Override
     public void stepOn(BlockLevel level, Pos pos, int state, org.domi.furnace.server.entity.Entity entity) {
         if (!entity.isSteppingCarefully() && entity instanceof org.domi.furnace.server.entity.LivingEntity) {
-            entity.hurt(org.domi.furnace.server.entity.Entity.Damage.HOT_FLOOR, 1.0F);
+            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> entity.hurt(org.domi.furnace.server.entity.Entity.Damage.HOT_FLOOR, 1.0F));   // Paper directBlock
         }
     }
 

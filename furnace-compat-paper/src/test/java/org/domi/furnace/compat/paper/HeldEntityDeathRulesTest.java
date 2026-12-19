@@ -91,7 +91,11 @@ class HeldEntityDeathRulesTest {
             World world = Compat.player(env.tp().player()).getWorld();
             var pig = server.onRegion(env.at(), () -> world.spawnEntity(new Location(world, env.at().x() + 3.5, env.at().y() + 1, env.at().z() + 0.5), EntityType.PIG));
             var raw = rawPig(env, pig.getUniqueId());
-            server.onRegion(env.at(), () -> ((org.domi.furnace.server.entity.LivingEntity) raw).hurt(org.domi.furnace.server.entity.Entity.Damage.CACTUS, 1f));
+            // 진짜 선인장 피해처럼 블록 칸을 건다 — Paper 는 블록이 있는 cactus 만 CONTACT(블록 없으면 CUSTOM)
+            var cactusAt = new org.domi.furnace.server.block.Pos(env.at().x() + 3, env.at().y(), env.at().z());
+            server.onRegion(env.at(), () -> org.domi.furnace.server.entity.damage.DamageContext.run(
+                    org.domi.furnace.server.entity.damage.DamageContext.Extras.block(cactusAt),
+                    () -> ((org.domi.furnace.server.entity.LivingEntity) raw).hurt(org.domi.furnace.server.entity.Entity.Damage.CACTUS, 1f)));
             server.tick(2);
             assertNull(DeathProbe.failure, () -> "리스너가 던졌다: " + DeathProbe.failure);
             assertEquals(List.of("dmg CONTACT", "death"), DeathProbe.LOG, "Paper: 피해 이벤트 한 번, 죽음 한 번");

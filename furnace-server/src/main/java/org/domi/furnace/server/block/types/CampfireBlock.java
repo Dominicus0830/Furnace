@@ -49,17 +49,22 @@ public class CampfireBlock extends BaseEntityBlock {
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
-    /** entityInside: 켜져 있으면 생물에게 불 피해(fire_damage). 플레이어는 Region 이 이동할 때 {@link #entityInsidePlayer} 로. */
+    private static final org.domi.furnace.server.entity.Entity.Damage CAMPFIRE =
+            org.domi.furnace.server.entity.Entity.Damage.of(org.domi.furnace.server.entity.damage.DamageType.CAMPFIRE);
+
+    /** entityInside: 켜져 있으면 생물에게 campfire 피해(fire_damage, Paper 는 directBlock). 플레이어는 Region 이 이동할 때 {@link #entityInsidePlayer} 로. */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
         if (LIT.is(state) && entity instanceof org.domi.furnace.server.entity.LivingEntity) {
-            entity.hurt(org.domi.furnace.server.entity.Entity.Damage.IN_FIRE, (float) fireDamage);
+            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> entity.hurt(CAMPFIRE, (float) fireDamage));
         }
     }
 
     /** entityInside 의 플레이어 쪽(플레이어는 Entity 가 아니다): 켜져 있으면 campfire 피해 fire_damage. */
-    public void entityInsidePlayer(int state, org.domi.furnace.server.entity.PlayerVitals vitals) {
-        if (LIT.is(state)) vitals.hurt(org.domi.furnace.server.entity.damage.DamageType.CAMPFIRE, (float) fireDamage);
+    public void entityInsidePlayer(int state, Pos pos, org.domi.furnace.server.entity.PlayerVitals vitals) {
+        if (LIT.is(state)) {
+            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> vitals.hurt(org.domi.furnace.server.entity.damage.DamageType.CAMPFIRE, (float) fireDamage));
+        }
     }
 
     @Override

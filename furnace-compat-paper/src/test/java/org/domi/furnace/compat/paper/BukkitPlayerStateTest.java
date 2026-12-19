@@ -22,6 +22,7 @@ class BukkitPlayerStateTest {
     void start() {
         server = FurnaceTestServer.builder().failFast(false).start();
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
+        server.awaitPlayersTicking();
         tp = server.join("State");
         server.tick(3);
     }

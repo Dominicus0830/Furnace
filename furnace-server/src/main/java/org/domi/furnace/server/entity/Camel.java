@@ -342,10 +342,12 @@ public class Camel extends AbstractHorse {
 
     public long getPoseTime() { return level.gameTime() - Math.abs((Long) entityData.get(DATA_LAST_POSE_CHANGE_TICK)); }
 
+    /** Paper Camel.actuallyHurt: 피해가 들어간 뒤(체력을 깎았으면) 바로 일어선다. */
     @Override
-    protected void actuallyHurt(Damage source, float amount) {
+    protected boolean actuallyHurt(Damage source, float amount) {
+        if (!super.actuallyHurt(source, amount)) return false;
         standUpInstantly();
-        super.actuallyHurt(source, amount);
+        return true;
     }
 
     // ------------------------------------------------------------------ 소리

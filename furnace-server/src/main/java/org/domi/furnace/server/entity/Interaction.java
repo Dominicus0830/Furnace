@@ -71,18 +71,21 @@ public class Interaction extends Entity {
     @Override public boolean isPickable() { return true; }
 
     /**
-     * 바닐라 skipAttackInteraction: 때린 플레이어와 게임 시각을 기록하고 player_hurt_entity(일반 피해 1/1, 막지 않음)를 낸다.
+     * 바닐라 skipAttackInteraction: 때린 플레이어와 게임 시각을 기록하고 player_hurt_entity(일반 피해 1/받은 피해, 막지 않음)를 낸다.
      * response 가 꺼져 있으면 true(일반 공격 처리를 건너뜀), 켜져 있으면 false(공격 소리·소모는 평소대로).
      */
     @Override
     public boolean skipAttackInteraction(Player attacker) {
+        // Paper: 플레이어 공격 피해 1 로 피해 이벤트(BASE 하나)를 부르고, 취소면 기록 없이 공격을 건너뛴다. 발전 과제의 받은 피해는 이벤트 최종 피해
+        float taken = level == null ? 1.0F : level.gameEvents().nonLivingDamage(this, "player_attack", 1.0F, attacker, attacker, false);
+        if (Float.isNaN(taken)) return true;
         attackPlayer = uuidInts(attacker.uuid());
         attackTime = level.gameTime();
         var adv = attacker.advancements();
         if (adv != null && adv.hasListeners("minecraft:player_hurt_entity")) {
             var victim = KillCredit.lootOf(this);
             var dmg = KillCredit.source("generic", null, null);
-            attacker.triggerAdvancement(a -> a.triggerHurtEntity(victim, dmg, 1.0F, 1.0F, false));
+            attacker.triggerAdvancement(a -> a.triggerHurtEntity(victim, dmg, 1.0F, taken, false));
         }
         return !response();
     }

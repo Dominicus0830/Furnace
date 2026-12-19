@@ -66,6 +66,15 @@ public final class ShimControlProbe {
         }
     }
 
+    /** 껍데기 전용 메서드(얇은 틀엔 없다)는 반사로 부른다. */
+    static boolean pigBoost(Mob pig) {
+        try {
+            return (Boolean) pig.getClass().getMethod("boost").invoke(pig);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     static org.domi.furnace.server.entity.Mob serverMob(Mob m) {
         return Internals.get().entityNow(((CraftEntity) m.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Mob.class);
     }
@@ -94,7 +103,9 @@ public final class ShimControlProbe {
             Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5), horseMob = spawn(EntityType.HORSE, 16.5), beeSpawned = spawn(EntityType.BEE, 20.5);
             Mob slimeMob = spawn(EntityType.SLIME, 22.5), catMob = spawn(EntityType.CAT, 24.5);
             var dragon = (net.minecraft.world.entity.boss.enderdragon.EnderDragon) spawn(EntityType.ENDER_DRAGON, 12.5);
-            Mob frogMob = spawn(EntityType.FROG, 33.5), camelMob = spawn(EntityType.CAMEL, 35.5), walkPig = spawn(EntityType.PIG, 26.5);
+            Mob frogMob = spawn(EntityType.FROG, 33.5), camelMob = spawn(EntityType.CAMEL, 35.5);
+            Mob cowA = spawn(EntityType.COW, 30.5), cowB = spawn(EntityType.COW, 31.5);
+            Mob pigMob = spawn(EntityType.PIG, 26.5), striderMob = spawn(EntityType.STRIDER, 28.5);
             server.tick(2);
             on(() -> {
                 var s = serverMob(chicken);
@@ -127,7 +138,6 @@ public final class ShimControlProbe {
                 }
 
                 // LivingEntity.walkAnimation·calculateEntityAnimation·updateWalkAnimation: 서버 생물의 걷기 애니메이션 상태
-                var pigMob = walkPig;
                 var pigServer = (org.domi.furnace.server.entity.LivingEntity) serverMob(pigMob);
                 var walk = FieldRedirects.get$LivingEntity$walkAnimation(pigMob);
                 check(out, "walkAnimation same object", true, walk == FieldRedirects.get$LivingEntity$walkAnimation(pigMob));
@@ -176,6 +186,82 @@ public final class ShimControlProbe {
                 check(out, "player walkAnimation starts at rest", false, playerWalk.isMoving());
                 playerWalk.update(1.0F, 0.5F);
                 check(out, "player walkAnimation own state", 0.5F, playerWalk.speed());
+                // Animal.spawnChildFromBreeding: 서버 번식 그대로 — 새끼 한 마리, 부모 쿨다운 6000·사랑 해제
+                var breedA = (org.domi.furnace.server.entity.Animal) serverMob(cowA);
+                var breedB = (org.domi.furnace.server.entity.Animal) serverMob(cowB);
+                breedA.setInLoveTime(600);
+                breedB.setInLoveTime(600);
+                long babiesBefore = java.util.stream.StreamSupport.stream(breedA.level().entities().all().spliterator(), false)
+                        .filter(x -> x instanceof org.domi.furnace.server.entity.Cow c && c.isBaby()).count();
+                try {
+                    var m = cowA.getClass().getMethod("spawnChildFromBreeding", ServerLevel.class, net.minecraft.world.entity.animal.Animal.class);
+                    m.invoke(cowA, level, cowB);
+                } catch (ReflectiveOperationException e) {
+                    out.add("Animal.spawnChildFromBreeding failed: " + e);
+                }
+                long babiesAfter = java.util.stream.StreamSupport.stream(breedA.level().entities().all().spliterator(), false)
+                        .filter(x -> x instanceof org.domi.furnace.server.entity.Cow c && c.isBaby()).count();
+                check(out, "breeding spawned one baby", babiesBefore + 1, babiesAfter);
+                check(out, "breeding parent A cooldown", 6000, breedA.getAge());
+                check(out, "breeding parent B cooldown", 6000, breedB.getAge());
+                check(out, "breeding love reset A", false, breedA.isInLove());
+                check(out, "breeding love reset B", false, breedB.isInLove());
+                // Pig.steering·Strider.steering: 서버 막대 가속 상태에 묶인 같은 보기(공개 필드 boosting·boostTime 포함)
+                for (Mob animal : new Mob[] {pigMob, striderMob}) {
+                    String label = animal instanceof net.minecraft.world.entity.animal.Pig ? "pig" : "strider";
+                    var steer = animal instanceof net.minecraft.world.entity.animal.Pig p ? FieldRedirects.get$Pig$steering(p) : FieldRedirects.get$Strider$steering((net.minecraft.world.entity.monster.Strider) animal);
+                    var serverSteer = animal instanceof net.minecraft.world.entity.animal.Pig
+                            ? Internals.get().entityNow(((CraftEntity) animal.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Pig.class).steering()
+                            : Internals.get().entityNow(((CraftEntity) animal.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Strider.class).steering();
+                    check(out, label + " steering same object", true, steer == (animal instanceof net.minecraft.world.entity.animal.Pig p2 ? FieldRedirects.get$Pig$steering(p2) : FieldRedirects.get$Strider$steering((net.minecraft.world.entity.monster.Strider) animal)));
+                    check(out, label + " no saddle", false, steer.hasSaddle());
+                    steer.setSaddle(true);
+                    check(out, label + " saddle set", true, serverSteer.hasSaddle());
+                    check(out, label + " saddle read", true, steer.hasSaddle());
+                    var tag = new net.minecraft.nbt.CompoundTag();
+                    steer.addAdditionalSaveData(tag);
+                    check(out, label + " saddle saved", true, tag.getBoolean("Saddle"));
+                    var tag2 = new net.minecraft.nbt.CompoundTag();
+                    tag2.putBoolean("Saddle", false);
+                    steer.readAdditionalSaveData(tag2);
+                    check(out, label + " saddle read back", false, serverSteer.hasSaddle());
+                    check(out, label + " not boosting", false, FieldRedirects.get$ItemBasedSteering$boosting(steer));
+                    check(out, label + " boost factor idle", 1.0F, steer.boostFactor());
+                    var rnd = net.minecraft.util.RandomSource.create(42L);
+                    int expectTotal = net.minecraft.util.RandomSource.create(42L).nextInt(841) + 140;
+                    check(out, label + " boost starts", true, steer.boost(rnd));
+                    check(out, label + " boosting field", true, FieldRedirects.get$ItemBasedSteering$boosting(steer));
+                    check(out, label + " server boosting", true, serverSteer.isBoosting());
+                    check(out, label + " boost total", expectTotal, steer.boostTimeTotal());
+                    check(out, label + " server total", expectTotal, serverSteer.totalBoostTicks());
+                    check(out, label + " boost again refused", false, steer.boost(rnd));
+                    check(out, label + " boost refused leaves random alone", net.minecraft.util.RandomSource.create(42L).nextInt(841) + 140, expectTotal);
+                    steer.tickBoost();
+                    check(out, label + " boostTime after tick", 1, FieldRedirects.get$ItemBasedSteering$boostTime(steer));
+                    check(out, label + " server boostTime", 1, serverSteer.apiCurrentBoostTicks());
+                    FieldRedirects.set$ItemBasedSteering$boostTime(steer, 7);
+                    check(out, label + " boostTime write reaches server", 7, serverSteer.apiCurrentBoostTicks());
+                    float expectFactor = 1.0F + 1.15F * net.minecraft.util.Mth.sin(7.0F / (float) expectTotal * (float) Math.PI);
+                    check(out, label + " boost factor", expectFactor, steer.boostFactor());
+                    FieldRedirects.set$ItemBasedSteering$boosting(steer, false);
+                    check(out, label + " boosting write reaches server", false, serverSteer.isBoosting());
+                    steer.setBoostTicks(200);
+                    check(out, label + " setBoostTicks boosting", true, serverSteer.isBoosting());
+                    check(out, label + " setBoostTicks total", 200, steer.boostTimeTotal());
+                    steer.onSynced();
+                    check(out, label + " onSynced boosting", true, serverSteer.isBoosting());
+                    check(out, label + " onSynced boostTime", 0, FieldRedirects.get$ItemBasedSteering$boostTime(steer));
+                    // 서버가 바꾸면 보기도 따라간다
+                    serverSteer.setSaddle(true);
+                    check(out, label + " follows server saddle", true, steer.hasSaddle());
+                }
+
+                // Pig.boost()·Strider.boost(): Paper 몸통이 steering.boost(getRandom()) 를 불러 서버 가속이 켜진다(껍데기 메서드가 살아났다)
+                var boostPig = Internals.get().entityNow(((CraftEntity) pigMob.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Pig.class).steering();
+                boostPig.setBoosting(false);
+                check(out, "Pig.boost() starts", true, pigBoost(pigMob));
+                check(out, "Pig.boost() reached server", true, boostPig.isBoosting());
+                check(out, "Pig.boost() again refused", false, pigBoost(pigMob));
                 // Mob.getSensing: 같은 객체, 시야 확인이 서버 몹의 답(닫힌 곳 밖의 청크 안 몹끼리는 보인다)
                 check(out, "same sensing", true, chicken.getSensing() == chicken.getSensing());
                 check(out, "sensing sight", s.hasLineOfSight(serverMob(parrot)), chicken.getSensing().hasLineOfSight(parrot));
@@ -487,6 +573,10 @@ public final class ShimControlProbe {
                 hands.set(0, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 3, java.util.Map.of(), java.util.Set.of()), 3));
                 check(out, "handItems main hand written", 3, hands.get(0).getCount());
                 check(out, "handItems off hand untouched", true, hands.get(1).isEmpty());
+                check(out, "getItemBySlot MAINHAND sees the hand", 3, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND).getCount());
+                check(out, "CraftCreature#getHandle is the shim", true, ((org.bukkit.craftbukkit.entity.CraftCreature) chicken.getBukkitEntity()).getHandle() == chicken);
+                check(out, "getItemBySlot FEET empty", true, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).isEmpty());
+                check(out, "getItemBySlot BODY empty", true, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.BODY).isEmpty());
                 armor.set(3, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:carved_pumpkin", 1, java.util.Map.of(), java.util.Set.of()), 1));
                 check(out, "armorItems head written", false, armor.get(3).isEmpty());
                 check(out, "armorItems feet untouched", true, armor.get(0).isEmpty());

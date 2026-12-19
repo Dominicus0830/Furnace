@@ -251,6 +251,11 @@ public final class PortGuards {
 
     /** 그 플레이어의 열린 창(번호가 같은 것). 인벤토리 창(0)은 다른 창이 열려 있어도 있다. 닫혔거나 바뀌었으면 PortRefused. */
     private static org.domi.furnace.server.menu.AbstractContainerMenu openMenu(org.domi.furnace.server.entity.Player p, int containerId, String what) {
+        if (containerId < -1) {   // 플러그인이 NMS 로 만든 창의 짝 열쇠(PluginMenus) — 붙이기 전·닫힌 뒤에도 그 창
+            var paired = PluginMenus.byKey(p, containerId);
+            if (paired == null) throw new PortRefused(what, "the plugin-made window of " + p.name() + " is gone");
+            return paired;
+        }
         var m = containerId == 0 ? p.inventoryMenu() : p.containerMenu();
         if (m == null || m.containerId != containerId) throw new PortRefused(what, "the window " + containerId + " of " + p.name() + " is no longer open");
         return m;

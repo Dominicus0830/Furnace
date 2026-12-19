@@ -170,9 +170,13 @@ class NmsEntityWriteTest {
     }
 
     @Test
-    void playerIsNeverSavedNorDiscarded() {
+    void playerIsNeverSavedAndDiscardKicksIt() {
         CraftPlayer p = (CraftPlayer) Compat.player(tp.player());
         assertFalse(p.getHandle().save(new CompoundTag()), "플레이어는 저장하지 않는 종류");
-        assertThrows(UnsupportedNmsCall.class, () -> p.getHandle().discard());
+        var other = server.join("Discarded");   // 확정(2026-12-19): 플레이어 discard 는 연결 끊기
+        server.tick(3);
+        ((CraftPlayer) Compat.player(other.player())).getHandle().discard();
+        server.tick(3);
+        org.junit.jupiter.api.Assertions.assertEquals("disconnect", other.disconnectReason());
     }
 }

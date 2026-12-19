@@ -161,6 +161,13 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     /** 발광 태그를 바꾼다(발광 효과는 그대로). */
     void setGlowing(boolean flag);
 
+    /** Paper: 기본으로 보이는지(false 면 showEntity 받은 플레이어에게만 보인다). */
+    boolean isVisibleByDefault();
+
+    void playEffect(@org.jetbrains.annotations.NotNull org.bukkit.EntityEffect type);
+
+    void setVisibleByDefault(boolean visible);
+
     // ---- 탑승
 
     /** 승객(타는 순서). 소유 스레드에서만. */

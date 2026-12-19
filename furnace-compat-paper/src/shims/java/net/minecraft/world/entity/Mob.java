@@ -147,6 +147,21 @@ class Mob {
         return s;
     }
 
+    /** 막대 가속 보기(돼지·스트라이더 — 한 번 만든다, 바닐라 {@code steering} 필드처럼 같은 객체). */
+    private volatile net.minecraft.world.entity.ItemBasedSteering furnaceSteering;
+
+    /** 호환 모듈 전용(필드 리다이렉트 {@code Pig.steering}·{@code Strider.steering}): 서버 돼지·스트라이더의 막대 가속 상태에 묶인 보기. */
+    public net.minecraft.world.entity.ItemBasedSteering furnaceSteeringField() {
+        var s = furnaceSteering;
+        if (s == null) {
+            synchronized (this) {
+                s = furnaceSteering;
+                if (s == null) furnaceSteering = s = new org.domi.furnace.compat.nms.NmsLinkedSteering(this);
+            }
+        }
+        return s;
+    }
+
     /** 분노 관리 보기(워든만 — 한 번 만든다, 바닐라처럼 같은 객체). */
     private volatile net.minecraft.world.entity.monster.warden.AngerManagement furnaceAnger;
 
