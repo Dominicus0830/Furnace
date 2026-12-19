@@ -585,6 +585,15 @@ public interface GameEvents {
     /** 나무가 놓이기 직전: blocks 는 {x,y,z,상태}. 처리기가 고친 목록을 돌려준다. null 이면 취소(아무것도 안 놓임). */
     default java.util.List<long[]> structureGrow(String dimension, Pos origin, String treeType, boolean bonemeal, Player who, java.util.List<long[]> blocks) { return blocks; }
 
+    /** 뼛가루로 자란 블록 목록을 듣는 처리기(StructureGrowEvent·BlockFertilizeEvent)가 있는가. */
+    default boolean wantsBonemealGrow() { return false; }
+
+    /**
+     * 뼛가루(플레이어·발사기)가 자라게 한 블록 목록 {x,y,z,상태}: 나무면(treeType) StructureGrowEvent, 이어서 같은 목록으로 BlockFertilizeEvent.
+     * 적용할 목록을 돌려준다. null 이면 취소(아무것도 안 바뀐다).
+     */
+    default java.util.List<long[]> bonemealGrow(String dimension, Pos clicked, String treeType, boolean byPlayer, Player who, java.util.List<long[]> blocks) { return blocks; }
+
     /** 표지판 글을 바꾼 직후(적용 전): 처리기가 줄을 바꾼 목록을 돌려준다. null 이면 취소(글 그대로). 구독자가 없으면 lines 그대로. */
     default java.util.List<org.domi.furnace.api.text.Text> signChange(Player who, String dimension, Pos pos, boolean front, java.util.List<org.domi.furnace.api.text.Text> lines) { return lines; }
 
