@@ -206,6 +206,14 @@ public interface GameEvents {
     /** 침대 검사(Paper getBedResult)가 끝난 뒤. result 는 PlayerBedEnterEvent.Result 의 번호(0=OK). 돌려주는 값은 BED_DEFAULT(검사 결과대로)·BED_ALLOW(무조건 잠)·BED_DENY(못 잠). */
     default int playerBedEnter(Player p, String dimension, int x, int y, int z, int bedState, int result) { return BED_DEFAULT; }
 
+    /** 침대 입장 실패 처리 결과(Paper PlayerBedFailEnterEvent): 취소, 폭발 여부, 보일 메시지(null 가능). */
+    record BedFail(boolean cancelled, boolean willExplode, org.domi.furnace.api.text.Text message) {}
+
+    /** 침대를 우클릭했는데 못 잘 때. problem 은 PlayerSleeping.Problem 순번, 구독자가 없으면 받은 값 그대로. */
+    default BedFail playerBedFailEnter(Player p, String dimension, org.domi.furnace.server.block.Pos pos, int problem, boolean willExplode, org.domi.furnace.api.text.Text message) {
+        return new BedFail(false, willExplode, message);
+    }
+
     /** 일어날 때(pos 는 모르면 null). */
     default void playerBedLeave(Player p, String dimension, org.domi.furnace.server.block.Pos pos) {}
 

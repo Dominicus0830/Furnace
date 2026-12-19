@@ -110,6 +110,7 @@ class CancelContractTest {
         TABLE.put("PlayerSpawnChangeEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeEventCancelKeepsRespawnPoint"));
         TABLE.put("PlayerTeleportEndGatewayEvent", new Entry(Kind.SERVER_DRIVEN, "world.EndGatewayWorldTravelTest#playerGatewayEventCanRedirectOrCancelTheArrival"));
         TABLE.put("GenericGameEvent", new Entry(Kind.SERVER_DRIVEN, "world.gameevent.GenericGameEventHookTest#handlerCanShrinkTheRadiusOrCancelTheEvent"));
+        TABLE.put("PlayerBedFailEnterEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerSleepingTest#bedFailEnterEventCanCancelOrBlowTheBedUp"));
         TABLE.put("WitchConsumePotionEvent", new Entry(Kind.SERVER_DRIVEN, "entity.EntityGameEventsTest#witchConsumePotionEventCanReplaceOrCancelTheEffects"));
         TABLE.put("TurtleStartDiggingEvent", new Entry(Kind.SERVER_DRIVEN, "entity.EntityGameEventsTest#turtleDiggingAndLayEggEventsCanCancelOrResize"));
         TABLE.put("TurtleLayEggEvent", new Entry(Kind.SERVER_DRIVEN, "entity.EntityGameEventsTest#turtleDiggingAndLayEggEventsCanCancelOrResize"));

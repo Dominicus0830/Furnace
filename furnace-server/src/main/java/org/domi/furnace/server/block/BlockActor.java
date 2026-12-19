@@ -59,6 +59,14 @@ public interface BlockActor {
     /** Player.startSleepInBed(pos) — pos 는 침대 머리 칸. 실패해 보일 메시지(성공·조용한 실패면 null). 플레이어가 아니면 아무것도 안 한다. */
     default org.domi.furnace.api.text.Text startSleepInBed(BlockLevel level, Pos pos) { return null; }
 
+    /** Player.startSleepInBed 의 문제 순번(PlayerSleeping.Problem), 성공이면 -1. 플레이어가 아니면 -1(아무것도 안 한다). */
+    default int startSleepInBedProblem(BlockLevel level, Pos pos) { return -1; }
+
+    /** 침대 입장 실패 이벤트(Paper PlayerBedFailEnterEvent). 플레이어가 아니면 그대로. */
+    default org.domi.furnace.server.plugin.GameEvents.BedFail bedFailEnter(BlockLevel level, Pos pos, int problem, boolean willExplode, org.domi.furnace.api.text.Text message) {
+        return new org.domi.furnace.server.plugin.GameEvents.BedFail(false, willExplode, message);
+    }
+
     /** 리스폰 지점이 그 차원의 그 칸인가(ServerPlayer.getRespawnDimension·getRespawnPosition). */
     default boolean respawnPointIs(String dimension, Pos pos) { return false; }
 
