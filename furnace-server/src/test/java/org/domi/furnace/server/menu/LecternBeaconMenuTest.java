@@ -106,4 +106,40 @@ class LecternBeaconMenuTest {
         menu.removed(player);
         assertEquals(1, player.dropped.size() + (player.inv.contains(it("diamond", 1)) ? 1 : 0));
     }
+
+    /** Paper PlayerChangeBeaconEffectEvent: 취소하면 효과도 소모도 없고, 효과를 바꾸거나 소모를 끌 수 있다. 보조가 재생이 아니고 주와 다르면 보조는 지워진다. */
+    @Test
+    void beaconEffectEventCanCancelOrReplaceTheEffects() {
+        var level = new BlockPlacementTest.TestLevel();
+        Pos pos = new Pos(1, -55, 1);
+        int bs = B.defaultState("minecraft:beacon");
+        level.setBlock(pos, bs, 3);
+        BeaconBlockEntity be = new BeaconBlockEntity(pos, bs);
+        be.levels = 4;
+        var menu = new BeaconMenu(1, invMenu.inventoryContainer(), be, new int[]{1, -55, 1}, new BlockAccess() {
+            @Override public boolean stillBlock() { return true; }
+            @Override public long gameTime() { return 0; }
+            @Override public void playSound(String s) { }
+        });
+        String[] seen = new String[2];
+        BeaconMenu.Change[] answer = {new BeaconMenu.Change(true, null, null, true)};
+        BeaconMenu.ChangeHook hook = (pe, se) -> { seen[0] = pe; seen[1] = se; return answer[0]; };
+
+        menu.getSlot(0).set(it("iron_ingot", 1));
+        menu.updateEffects("minecraft:speed", "minecraft:haste", hook);
+        assertEquals("minecraft:speed", seen[0]);
+        assertNull(seen[1], "보조가 재생도 주와 같지도 않으면 지워진다");
+        assertNull(be.primaryPower, "취소하면 효과가 안 바뀐다");
+        assertFalse(menu.getSlot(0).getItem().isEmpty(), "취소하면 지불도 안 소모된다");
+
+        answer[0] = new BeaconMenu.Change(false, "minecraft:haste", "minecraft:regeneration", false);
+        menu.updateEffects("minecraft:speed", null, hook);
+        assertEquals("minecraft:haste", be.primaryPower);
+        assertEquals("minecraft:regeneration", be.secondaryPower);
+        assertFalse(menu.getSlot(0).getItem().isEmpty(), "consumeItem 을 끄면 지불이 남는다");
+
+        answer[0] = new BeaconMenu.Change(false, "minecraft:speed", null, true);
+        menu.updateEffects("minecraft:speed", null, hook);
+        assertTrue(menu.getSlot(0).getItem().isEmpty());
+    }
 }

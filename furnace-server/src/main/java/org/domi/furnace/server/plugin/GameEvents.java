@@ -214,6 +214,14 @@ public interface GameEvents {
         return new BedFail(false, willExplode, message);
     }
 
+    /** 신호기 효과 변경 결과(Paper PlayerChangeBeaconEffectEvent): 취소, 효과 둘, 지불 소모 여부. */
+    record BeaconChange(boolean cancelled, String primary, String secondary, boolean consumeItem) {}
+
+    /** 신호기 창에서 효과를 정할 때(지불 아이템이 있을 때만). 구독자가 없으면 받은 값 그대로. */
+    default BeaconChange playerChangeBeaconEffect(Player p, String dimension, org.domi.furnace.server.block.Pos pos, String primary, String secondary) {
+        return new BeaconChange(false, primary, secondary, true);
+    }
+
     /** 일어날 때(pos 는 모르면 null). */
     default void playerBedLeave(Player p, String dimension, org.domi.furnace.server.block.Pos pos) {}
 

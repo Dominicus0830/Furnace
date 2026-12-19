@@ -15,6 +15,13 @@ final class PaperEventMappings {
         registerServer();
     }
 
+    private static org.bukkit.potion.PotionEffectType effectType(String key) {
+        var k = key == null ? null : org.bukkit.NamespacedKey.fromString(key);
+        return k == null ? null : org.bukkit.potion.PotionEffectType.getByKey(k);
+    }
+
+    private static String effectKey(org.bukkit.potion.PotionEffectType t) { return t == null ? null : t.getKey().toString(); }
+
     private static void registerPlayer() {
         // Paper PlayerPickupExperienceEvent: 취소하면 구슬이 남는다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerPickupExperienceEvent.class, com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent.class,
@@ -30,6 +37,14 @@ final class PaperEventMappings {
                     f.message(b.getMessage() == null ? null : AdventureBridge.text(b.getMessage()));
                 },
                 (f, b) -> { if (f.willExplode() != b.getWillExplode()) b.setWillExplode(f.willExplode()); });
+        // Paper PlayerChangeBeaconEffectEvent: 취소, 효과 둘(없으면 null), 지불 소모 여부를 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerChangeBeaconEffectEvent.class, io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent(p(f.player()), effectType(f.primary()), effectType(f.secondary()), Compat.block(f.world(), f.beacon())),
+                (f, b) -> {
+                    f.primary(effectKey(b.getPrimary()));
+                    f.secondary(effectKey(b.getSecondary()));
+                    f.consumeItem(b.willConsumeItem());
+                });
         // Paper GenericGameEvent: 취소와 바꾼 알림 반경을 돌려준다. 게임 이벤트가 레지스트리에 없으면 건너뛴다
         EventBridge.reg(org.domi.furnace.api.event.world.GenericGameEvent.class, org.bukkit.event.world.GenericGameEvent.class,
                 f -> {

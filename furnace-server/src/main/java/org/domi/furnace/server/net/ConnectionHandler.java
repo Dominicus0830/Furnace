@@ -3157,7 +3157,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (p.containerMenu() != menu) return;
             if (!beacon.stillValid(menus)) log.debug("Player {} interacted with invalid menu {}", p.name(), menu);
             else {
-                beacon.updateEffects(primary, secondary);
+                var bpos = menu.containerBlockPos();
+                beacon.updateEffects(primary, secondary, login.core == null ? null : (pe, se) -> {
+                    var c = login.core.gameEvents().playerChangeBeaconEffect(p, p.dimension(), new org.domi.furnace.server.block.Pos(bpos[0], bpos[1], bpos[2]), pe, se);
+                    return new org.domi.furnace.server.menu.BeaconMenu.Change(c.cancelled(), c.primary(), c.secondary(), c.consumeItem());
+                });
                 beacon.broadcastChanges();
             }
         };
