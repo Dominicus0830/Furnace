@@ -115,6 +115,22 @@ public final class EventBridge {
     /** 서버가 아직 알리지 않는 Bukkit 이벤트인가(문서·시험용). */
     public static boolean isKnownButNotFired(Class<? extends org.bukkit.event.Event> owning) { return NOT_FIRED.contains(owning.getName()); }
 
+    /**
+     * Paper 1.21.1 자신도 부르지 않는 이벤트 — 부르지 않는 것이 Paper 와 같으므로 이을 일이 없다(발사 안 됨 목록·수요 측정에서 뺄 것).
+     * 근거(Paper 1.21.1 빌드 133 서버 jar·API jar 바이트코드): 앞의 셋은 어느 클래스도 참조하지 않고, CommandRegisteredEvent 는
+     * BukkitCommandWrapper.register 만 만드는데 그 클래스를 만드는 곳이 없다(Bukkit 명령은 BukkitCommandNode 로 바로 들어간다).
+     * 처리기 등록은 그대로 되고(낡은 이벤트 경고는 Paper 처럼 따로 난다) 불리지 않는다.
+     */
+    private static final java.util.Set<String> PAPER_NEVER_FIRES = java.util.Set.of(
+            "com.destroystokyo.paper.event.player.IllegalPacketEvent", "org.bukkit.event.player.AsyncPlayerChatPreviewEvent",
+            "org.bukkit.event.entity.EntityCreatePortalEvent", "com.destroystokyo.paper.event.brigadier.CommandRegisteredEvent");
+
+    /** Paper 1.21.1 도 부르지 않는 이벤트인가(측정 도구·시험용). */
+    public static boolean paperNeverFires(Class<? extends org.bukkit.event.Event> owning) { return PAPER_NEVER_FIRES.contains(owning.getName()); }
+
+    /** Paper 1.21.1 도 부르지 않는 이벤트 이름들(측정 도구·시험용). */
+    public static java.util.Set<String> paperNeverFiredEvents() { return PAPER_NEVER_FIRES; }
+
     private static void add(Mapping<?, ?> m) {
         BY_BUKKIT.computeIfAbsent(m.bukkit, k -> new java.util.ArrayList<>(1)).add(m);
     }
