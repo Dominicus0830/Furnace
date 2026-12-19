@@ -4177,6 +4177,9 @@ F	net/minecraft/world/level/material/PushReaction	IGNORE	Lnet/minecraft/world/le
 F	net/minecraft/world/level/material/PushReaction	NORMAL	Lnet/minecraft/world/level/material/PushReaction;	16409	-
 F	net/minecraft/world/level/material/PushReaction	PUSH_ONLY	Lnet/minecraft/world/level/material/PushReaction;	16409	-
 C	net/minecraft/world/level/material/WaterFluid	1057	net/minecraft/world/level/material/FlowingFluid	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/pathfinder/BinaryHeap	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/pathfinder/BinaryHeap
+M	net/minecraft/world/level/pathfinder/BinaryHeap	<init>	()V	1	-
 C	net/minecraft/world/level/pathfinder/Node	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/pathfinder/Node
 M	net/minecraft/world/level/pathfinder/Node	<init>	(III)V	1	-
