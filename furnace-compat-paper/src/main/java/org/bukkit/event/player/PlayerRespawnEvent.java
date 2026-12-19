@@ -10,12 +10,30 @@ public class PlayerRespawnEvent extends PlayerEvent {
 
     private Location respawnLocation;
     private final boolean isBedSpawn;
+    private final boolean isAnchorSpawn;
+    private final RespawnReason respawnReason;
 
     public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn) {
+        this(respawnPlayer, respawnLocation, isBedSpawn, false);
+    }
+
+    public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn, boolean isAnchorSpawn) {
+        this(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, RespawnReason.DEATH);
+    }
+
+    public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn, boolean isAnchorSpawn, RespawnReason respawnReason) {
         super(respawnPlayer);
         this.respawnLocation = respawnLocation;
         this.isBedSpawn = isBedSpawn;
+        this.isAnchorSpawn = isAnchorSpawn;
+        this.respawnReason = respawnReason;
     }
+
+    /** 리스폰 정박기에서 되살아나는가. */
+    public boolean isAnchorSpawn() { return isAnchorSpawn; }
+
+    /** 리스폰 이유(Furnace 는 죽음 뒤 리스폰만 이 이벤트로 낸다). */
+    public @NotNull RespawnReason getRespawnReason() { return respawnReason; }
 
     public Location getRespawnLocation() { return respawnLocation; }
 

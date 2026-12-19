@@ -94,6 +94,11 @@ public interface GameEvents {
         return playerTeleport(p, x, y, z, yaw, pitch);
     }
 
+    /** 원인을 아는 다른 월드 텔레포트. */
+    default boolean playerTeleport(Player p, String dimension, double x, double y, double z, float yaw, float pitch, String cause) {
+        return playerTeleport(p, dimension, x, y, z, yaw, pitch);
+    }
+
     /** BlockLockCheckEvent 구독자가 있는가 — 없으면 호출하는 쪽이 알림 글·이벤트를 만들지 않는다. */
     default boolean wantsBlockLockCheck() { return false; }
 

@@ -1,5 +1,7 @@
 package org.bukkit.event.player;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.bukkit.entity.Player;
@@ -17,6 +19,11 @@ public class PlayerQuitEvent extends PlayerEvent {
     public String getQuitMessage() { return quitMessage; }
 
     public void setQuitMessage(String quitMessage) { this.quitMessage = quitMessage; }
+
+    /** Paper: 같은 메시지의 Component 형(없으면 null). */
+    public @Nullable Component quitMessage() { return quitMessage == null ? null : LegacyComponentSerializer.legacySection().deserialize(quitMessage); }
+
+    public void quitMessage(@Nullable Component message) { quitMessage = message == null ? null : LegacyComponentSerializer.legacySection().serialize(message); }
 
     private static final HandlerList handlers = new HandlerList();
 
