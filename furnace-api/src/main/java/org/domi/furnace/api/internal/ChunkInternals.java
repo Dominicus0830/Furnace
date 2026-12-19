@@ -1352,6 +1352,14 @@ public interface ChunkInternals {
             public OnDragonPhase(String op, int id, java.util.UUID target, double[] vec) { this(op, id, target, vec, null); }
         }
 
+        /**
+         * 동물의 번식({@code Animal.spawnChildFromBreeding} 의 NMS 호출이 쓴다). op: {@code spawn}(이 동물이 partner 와 새끼를 낳는다 — 서버 번식 그대로: 새끼 만들기·EntityBreedEvent·
+         * 부모 쿨다운·경험치 구슬·통계, null). partner 는 같은 레벨의 동물 UUID(없으면 IllegalArgumentException). 동물이 아니면 IllegalArgumentException, 모르는 op 도 같다.
+         */
+        record OnBreed(String op, java.util.UUID partner) implements EntityEdit {
+            public OnBreed { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
         /** 습격자가 속한 습격({@code Raider.raid} — 읽기 전용): 돌려줌 {@code org.domi.furnace.api.world.RaidInfo}, 습격 밖이면 null. 습격자가 아니면 IllegalArgumentException. */
         record OnRaid() implements EntityEdit {}
 
