@@ -11,11 +11,20 @@ public class EntityDamageByEntityEvent extends EntityDamageEvent {
     private final Entity damager;
     private final boolean critical;
 
-    public EntityDamageByEntityEvent(Entity damager, Entity damagee, DamageCause cause, double damage) { this(damager, damagee, cause, damage, false); }
+    @Deprecated(forRemoval = true)
+    public EntityDamageByEntityEvent(Entity damager, Entity damagee, DamageCause cause, double damage) {
+        this(damager, damagee, cause, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.GENERIC)
+                .withCausingEntity(damager).withDirectEntity(damager).build(), damage);
+    }
+
+    @Deprecated
+    public EntityDamageByEntityEvent(Entity damager, Entity damagee, DamageCause cause, org.bukkit.damage.DamageSource damageSource, double damage) {
+        this(damager, damagee, cause, damageSource, damage, false);
+    }
 
     /** 호환 모듈 전용(치명타 여부를 아는 다리). */
-    public EntityDamageByEntityEvent(Entity damager, Entity damagee, DamageCause cause, double damage, boolean critical) {
-        super(damagee, cause, damage);
+    public EntityDamageByEntityEvent(Entity damager, Entity damagee, DamageCause cause, org.bukkit.damage.DamageSource damageSource, double damage, boolean critical) {
+        super(damagee, cause, damageSource, damage);
         this.damager = damager;
         this.critical = critical;
     }
