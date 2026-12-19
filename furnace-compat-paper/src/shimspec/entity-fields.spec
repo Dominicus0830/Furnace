@@ -255,6 +255,7 @@ ref net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance
   getFlySpeed
   getTurnSpeed
   getFlyTargetLocation
+  onHurt
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoldingPatternPhase
   <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase
@@ -290,6 +291,7 @@ ref net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstan
   getFlySpeed
   getTurnSpeed
   getFlyTargetLocation
+  onHurt
 ref net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonSittingPhase
   <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 class net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase
