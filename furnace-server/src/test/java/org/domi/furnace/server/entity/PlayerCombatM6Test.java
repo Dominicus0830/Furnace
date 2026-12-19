@@ -123,7 +123,7 @@ class PlayerCombatM6Test {
         ready(a, ItemStack.EMPTY, 100);
         assertTrue(PlayerMelee.attack(world(level, a), a, new PlayerMelee.Raw(b)).hurt());
         assertEquals(10.0F, b.getDamage(), 1e-4, "쿨다운 가득: 1 × 10");
-        assertEquals(0, a.attackStrengthTicker, "때리면 쿨다운 초기화");
+        assertEquals(100, a.attackStrengthTicker, "Paper: 생물이 아니면 피해로 초기화하지 않는다(휘두르기 패킷이 한다)");
 
         // 힘 I(+3) → 4 → 보트 피해 40 (넘지 않으니 안 부서진다)
         var b2 = boat(level);
@@ -151,7 +151,7 @@ class PlayerCombatM6Test {
         ready(a, ItemStack.EMPTY, 100);
         assertFalse(PlayerMelee.attack(world(level, a), a, new PlayerMelee.Raw(b)).hurt());
         assertEquals(0.0F, b.getDamage());
-        assertEquals(0, a.attackStrengthTicker);
+        assertEquals(100, a.attackStrengthTicker, "빗나간 공격은 쿨다운을 휘두르기 패킷에 맡긴다(Paper)");
     }
 
     @Test
