@@ -231,6 +231,8 @@ public final class DispenseBehaviors {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
                 BlockLevel level = s.level();
+                var ev = DispenseEvents.fire(s, stack, this, 0, 0, 0, false);   // Paper: 이벤트 → setSuccess(true) → 불붙이기
+                if (ev.ret() != null) return ev.ret();
                 setSuccess(true);
                 int dir = s.facing();
                 Pos p = s.front();
@@ -254,6 +256,8 @@ public final class DispenseBehaviors {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
                 setSuccess(true);
+                var ev = DispenseEvents.fire(s, stack, this, 0, 0, 0, false);
+                if (ev.ret() != null) return ev.ret();
                 BlockLevel level = s.level();
                 Pos p = s.front();
                 if (!ItemUse.growCrop(level, null, 0, stack, p) && !ItemUse.growWaterPlant(level, null, 0, stack, p, -1)) {
