@@ -1158,6 +1158,8 @@ F	net/minecraft/world/entity/LivingEntity	speed	F	2	-
 F	net/minecraft/world/entity/LivingEntity	swingTime	I	1	-
 F	net/minecraft/world/entity/LivingEntity	swinging	Z	1	-
 F	net/minecraft/world/entity/LivingEntity	swingingArm	Lnet/minecraft/world/InteractionHand;	1	-
+F	net/minecraft/world/entity/LivingEntity	useItem	Lnet/minecraft/world/item/ItemStack;	4	-
+F	net/minecraft/world/entity/LivingEntity	useItemRemaining	I	1	-
 F	net/minecraft/world/entity/LivingEntity	xxa	F	1	-
 F	net/minecraft/world/entity/LivingEntity	yBodyRot	F	1	-
 F	net/minecraft/world/entity/LivingEntity	yBodyRotO	F	1	-
@@ -2041,12 +2043,14 @@ C	net/minecraft/world/entity/animal/Animal	1057	net/minecraft/world/entity/Ageab
 F	net/minecraft/world/entity/animal/Animal	breedItem	Lnet/minecraft/world/item/ItemStack;	1	-
 F	net/minecraft/world/entity/animal/Animal	loveCause	Ljava/util/UUID;	1	-
 C	net/minecraft/world/entity/animal/Bee	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/NeutralMob,net/minecraft/world/entity/animal/FlyingAnimal	-	-	paper-server-1.21.1
+F	net/minecraft/world/entity/animal/Bee	hivePos	Lnet/minecraft/core/BlockPos;	1	-
 F	net/minecraft/world/entity/animal/Bee	numCropsGrownSincePollination	I	1	-
 F	net/minecraft/world/entity/animal/Bee	persistentAngerTarget	Ljava/util/UUID;	2	-
 F	net/minecraft/world/entity/animal/Bee	remainingCooldownBeforeLocatingNewFlower	I	0	-
 F	net/minecraft/world/entity/animal/Bee	remainingCooldownBeforeLocatingNewHive	I	0	-
 F	net/minecraft/world/entity/animal/Bee	rollAmount	F	2	-
 F	net/minecraft/world/entity/animal/Bee	rollAmountO	F	2	-
+F	net/minecraft/world/entity/animal/Bee	savedFlowerPos	Lnet/minecraft/core/BlockPos;	0	-
 F	net/minecraft/world/entity/animal/Bee	stayOutOfHiveCountdown	I	1	-
 F	net/minecraft/world/entity/animal/Bee	ticksWithoutNectarSinceExitingHive	I	1	-
 F	net/minecraft/world/entity/animal/Bee	timeSinceSting	I	2	-

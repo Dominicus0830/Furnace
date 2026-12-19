@@ -460,6 +460,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 쓰는 아이템(바닐라 useItem): 틱마다 손의 같은 아이템으로 갱신한다. */
     private ItemStack useItem = ItemStack.EMPTY;
 
+    /** 호환 모듈 전용(Paper 필드 useItem): 지금 쓰는 아이템 객체. 틱이 손의 같은 아이템으로 다시 맞춘다. */
+    public ItemStack useItemRaw() { return useItem; }
+
+    /** 필드 대입만(바닐라 필드 쓰기와 같다 — 쓰는 중 깃발·남은 틱은 건드리지 않는다). */
+    public void setUseItemRaw(ItemStack s) { useItem = s == null ? ItemStack.EMPTY : s; }
+
     private ItemStack handItem(int hand) { return getItemBySlot(hand == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND); }
 
     /**

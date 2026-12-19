@@ -218,6 +218,36 @@ public final class NmsEntityFields {
         self.furnaceSetField("AbstractArrow#pickupItemStack", EntityField.PICKUP_ITEM, java.util.Objects.requireNonNull(value, "pickupItemStack").furnaceValue());
     }
 
+    /** Paper {@code Bee.hivePos}: 벌집 자리(없으면 null — 서버 값). */
+    public static net.minecraft.core.BlockPos hivePos(net.minecraft.world.entity.animal.Bee self) { return blockPosOrNull((int[]) self.furnaceField("Bee#hivePos", EntityField.BEE_HIVE_POS)); }
+
+    public static void hivePos(net.minecraft.world.entity.animal.Bee self, net.minecraft.core.BlockPos value) { self.furnaceSetField("Bee#hivePos", EntityField.BEE_HIVE_POS, intsOrEmpty(value)); }
+
+    /** Paper {@code Bee.savedFlowerPos}: 기억한 꽃 자리(없으면 null — 서버 값). */
+    public static net.minecraft.core.BlockPos savedFlowerPos(net.minecraft.world.entity.animal.Bee self) { return blockPosOrNull((int[]) self.furnaceField("Bee#savedFlowerPos", EntityField.BEE_FLOWER_POS)); }
+
+    public static void savedFlowerPos(net.minecraft.world.entity.animal.Bee self, net.minecraft.core.BlockPos value) { self.furnaceSetField("Bee#savedFlowerPos", EntityField.BEE_FLOWER_POS, intsOrEmpty(value)); }
+
+    private static net.minecraft.core.BlockPos blockPosOrNull(int[] p) { return p == null ? null : new net.minecraft.core.BlockPos(p[0], p[1], p[2]); }
+
+    private static int[] intsOrEmpty(net.minecraft.core.BlockPos p) { return p == null ? new int[0] : new int[] {p.getX(), p.getY(), p.getZ()}; }
+
+    /** Paper {@code LivingEntity.useItem}: 쓰고 있는 아이템(서버 값 — 읽을 때마다 새 스택 객체; 플레이어는 쓰는 손의 아이템). */
+    public static net.minecraft.world.item.ItemStack useItem(net.minecraft.world.entity.LivingEntity self) {
+        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("LivingEntity#useItem", EntityField.USE_ITEM);
+        return net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
+    }
+
+    /** {@code useItem} 쓰기: 몹은 필드만 바뀌고(틱이 손의 같은 아이템으로 다시 맞춘다 — 바닐라와 같다), 플레이어는 쓰는 손의 아이템이라 무시한다. */
+    public static void useItem(net.minecraft.world.entity.LivingEntity self, net.minecraft.world.item.ItemStack value) {
+        self.furnaceSetField("LivingEntity#useItem", EntityField.USE_ITEM, java.util.Objects.requireNonNull(value, "useItem").furnaceValue());
+    }
+
+    /** Paper {@code LivingEntity.useItemRemaining}: 아이템 사용 남은 틱(서버 값). */
+    public static int useItemRemaining(net.minecraft.world.entity.LivingEntity self) { return (Integer) self.furnaceField("LivingEntity#useItemRemaining", EntityField.USE_ITEM_REMAINING); }
+
+    public static void useItemRemaining(net.minecraft.world.entity.LivingEntity self, int value) { self.furnaceSetField("LivingEntity#useItemRemaining", EntityField.USE_ITEM_REMAINING, value); }
+
     /** Paper {@code Player.containerMenu}: 지금 열린 창 — 읽을 때마다 서버 창에 맞춘 보기(플러그인이 넣은 창은 서버 창이 바뀔 때까지 그대로). */
     public static net.minecraft.world.inventory.AbstractContainerMenu containerMenu(net.minecraft.world.entity.player.Player self) {
         if (self instanceof net.minecraft.server.level.ServerPlayer sp) sp.furnaceRefreshMenus();
