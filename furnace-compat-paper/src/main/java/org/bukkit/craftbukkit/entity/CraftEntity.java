@@ -337,6 +337,43 @@ public class CraftEntity implements Entity {
     @Override
     public boolean teleport(Location location) { return teleport(location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN); }
 
+    /** TeleportFlag → Entity.TP_* 비트. */
+    private static int flagBits(io.papermc.paper.entity.TeleportFlag[] flags) {
+        int bits = 0;
+        for (var f : flags) {
+            if (f == io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_VEHICLE) bits |= org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE;
+            else if (f == io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS) bits |= org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS;
+            else if (f == io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_OPEN_INVENTORY) bits |= org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY;
+            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.X) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_X;
+            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.Y) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y;
+            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.Z) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z;
+            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.YAW) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW;
+            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.PITCH) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH;
+        }
+        return bits;
+    }
+
+    @Override
+    public boolean teleport(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, io.papermc.paper.entity.TeleportFlag... teleportFlags) {
+        if (location == null) throw new IllegalArgumentException("location cannot be null");
+        int bits = flagBits(teleportFlags);
+        if (bits == 0 || handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return teleport(location, cause);
+        var to = Compat.location(location);
+        try {
+            return handle.teleportNow(to, cause.name(), bits);
+        } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException notOwner) {
+            handle.teleport(to, cause.name(), bits);
+            return handle.isValid();
+        }
+    }
+
+    @Override
+    public CompletableFuture<Boolean> teleportAsync(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, io.papermc.paper.entity.TeleportFlag... teleportFlags) {
+        int bits = flagBits(teleportFlags);
+        if (bits == 0 || handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return teleportAsyncWithCause(location, cause);
+        return handle.teleport(Compat.location(location), cause.name(), bits);
+    }
+
     @Override
     public boolean teleport(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
         if (location == null) throw new IllegalArgumentException("location cannot be null");
@@ -505,6 +542,18 @@ public class CraftEntity implements Entity {
 
     @Override
     public void setGlowing(boolean flag) { EntityStates.write(handle, EntityState.class, s -> s.setGlowingTag(flag), "Entity#setGlowing"); }
+
+    @Override
+    public void playEffect(org.bukkit.EntityEffect type) {
+        if (type == null) throw new IllegalArgumentException("Type cannot be null");
+        if (type.getApplicable().isInstance(this)) stWrite(s -> s.playEntityEvent(type.getData()), "Entity#playEffect");
+    }
+
+    @Override
+    public boolean isVisibleByDefault() { return org.domi.furnace.api.Furnace.server().entityViews().isVisibleByDefault(handle); }
+
+    @Override
+    public void setVisibleByDefault(boolean visible) { org.domi.furnace.api.Furnace.server().entityViews().setVisibleByDefault(null, handle, visible); }
 
     // ---- 탑승
 

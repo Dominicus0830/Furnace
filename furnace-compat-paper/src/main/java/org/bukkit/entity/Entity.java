@@ -114,6 +114,15 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
         return teleportAsync(location);
     }
 
+    /** Paper: 플래그를 준 텔레포트(원인 PLUGIN). */
+    default boolean teleport(Location location, io.papermc.paper.entity.TeleportFlag... teleportFlags) {
+        return teleport(location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN, teleportFlags);
+    }
+
+    boolean teleport(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, io.papermc.paper.entity.TeleportFlag... teleportFlags);
+
+    CompletableFuture<Boolean> teleportAsync(Location loc, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, io.papermc.paper.entity.TeleportFlag... teleportFlags);
+
     /** {@link #teleport(Location)} 에 원인을 실은 판. */
     default boolean teleport(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
         return teleport(location);
@@ -160,6 +169,13 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     /** 발광 태그를 바꾼다(발광 효과는 그대로). */
     void setGlowing(boolean flag);
+
+    /** Paper: 기본으로 보이는지(false 면 showEntity 받은 플레이어에게만 보인다). */
+    boolean isVisibleByDefault();
+
+    void playEffect(@org.jetbrains.annotations.NotNull org.bukkit.EntityEffect type);
+
+    void setVisibleByDefault(boolean visible);
 
     // ---- 탑승
 

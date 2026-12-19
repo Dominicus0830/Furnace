@@ -841,6 +841,8 @@ public final class Region {
         boolean created = col.newlyCreated();
         col.newlyCreated(false);
         world.levelServices().gameEvents().chunkLoad(world.dimension(), cp.x(), cp.z(), created);   // 플러그인 ChunkLoadEvent
+        col.populateEventPending(created);
+        if (col.entitiesLoaded()) entitiesReady(cp, col);   // 디스크 엔티티를 기다리는 청크는 다 읽은 뒤(loadEntities)
         f.complete(col);
     }
 
@@ -974,6 +976,22 @@ public final class Region {
     }
 
     /** 그 청크의 엔티티 묶음(entities/)을 IO 풀에서 읽어 와 넣는다 — 그 사이 청크가 내려갔으면 버린다. 디스크가 없으면 바로 끝. */
+    /** 청크의 엔티티가 다 불러와진 직후: EntitiesLoadEvent, 이어서 새 청크면 ChunkPopulateEvent(Paper LevelChunk.loadCallback 의 차례). */
+    void entitiesReady(ChunkPos cp, ChunkColumn col) {
+        fireEntitiesLoad(cp);
+        if (col.populateEventPending()) {
+            col.populateEventPending(false);
+            world.levelServices().gameEvents().chunkPopulate(world.dimension(), cp.x(), cp.z());
+        }
+    }
+
+    /** Paper EntitiesLoadEvent: 그 청크의 엔티티가 다 불러와진 직후 한 번. 구독자가 없으면 목록도 만들지 않는다. */
+    void fireEntitiesLoad(ChunkPos cp) {
+        var ge = world.levelServices().gameEvents();
+        if (!ge.wantsEntitiesLoad()) return;
+        ge.entitiesLoad(world.dimension(), cp.x(), cp.z(), new java.util.ArrayList<>(level().entities().inChunk(cp.x(), cp.z())));
+    }
+
     private void loadEntities(ChunkPos cp, ChunkColumn col) {
         if (!(world.worldSource() instanceof org.domi.furnace.server.world.gen.AnvilWorldSource)) {
             col.entitiesLoaded(true);
@@ -985,7 +1003,10 @@ public final class Region {
             try {
                 world.runAtChunk(cp, r -> {
                     try {
-                        if (world.loadedChunk(cp.x(), cp.z()) == col) r.level().loadChunkEntities(col, root);
+                        if (world.loadedChunk(cp.x(), cp.z()) == col) {
+                            r.level().loadChunkEntities(col, root);
+                            r.entitiesReady(cp, col);
+                        }
                     } finally {
                         col.pendingEntityLoad(null);
                         done.complete(null);
@@ -1911,7 +1932,8 @@ public final class Region {
             p.vitals().currentMoveY(m.y());
             p.vitals().landingStalagmite(landingState >= 0 && org.domi.furnace.server.block.B.behavior(landingState)
                     instanceof org.domi.furnace.server.block.types.PointedDripstoneBlock
-                    && org.domi.furnace.server.block.types.PointedDripstoneBlock.isStalagmiteTip(landingState));
+                    && org.domi.furnace.server.block.types.PointedDripstoneBlock.isStalagmiteTip(landingState)
+                    ? new org.domi.furnace.server.block.Pos(landingPos[0], landingPos[1], landingPos[2]) : null);
             p.vitals().onMove(dx, dy, dz, prev.onGround(), m.onGround(), p.sprinting(), sneaking,
                     inWater, eyeInWater, climbable, landing, waterOnPath);
             float landed = p.vitals().landedFallDistance();
@@ -2305,8 +2327,12 @@ public final class Region {
         if (!players.containsKey(p.entityId()) || target.isRemoved()) return;
         if (!target.isAttackable() || target.skipAttackInteraction(p)) return;
         // Player.attack: redirectable_projectile 는 시선 방향으로 튕기고(AIM_DEFLECT, 주인은 플레이어) 피해·소모 없이 끝난다
+        if (target instanceof org.domi.furnace.server.entity.Projectile fb && fb.isRedirectable()) {
+            // Paper: 튕기기 전에 피해 이벤트(마법 부여 추가 피해 × 공격 세기, BASE 하나) — 취소면 아무 일 없이 끝난다
+            if (org.domi.furnace.server.entity.PlayerMelee.deflectDamageCancelled(p, fb)) return;
+        }
         if (target instanceof org.domi.furnace.server.entity.Projectile fb && fb.isRedirectable() && fb.deflectAim(p, p, true)) {
-            p.attackStrengthTicker = 0;   // 바닐라 resetAttackStrengthTicker 는 튕김 분기보다 앞이다(cmx.e 오프셋 100; 튕기지 못하면 melee 가 직접 초기화)
+            // Paper Player.attack 은 공격 쿨다운을 초기화하지 않는다(휘두르기 패킷이 한다)
             level().playSound(null, p.x(), p.y(), p.z(), "entity.player.attack.nodamage", "players", 1.0F, 1.0F);
             return;
         }
@@ -2803,16 +2829,21 @@ public final class Region {
             int s = level.getBlockState(new org.domi.furnace.server.block.Pos(bx, by, bz));
             var beh = org.domi.furnace.server.block.B.behavior(s);
             if (beh instanceof org.domi.furnace.server.block.types.CampfireBlock cf) {
-                cf.entityInsidePlayer(s, p.vitals());
+                cf.entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(bx, by, bz), p.vitals());
             } else if (beh instanceof org.domi.furnace.server.block.types.BaseFireBlock fb) {
-                org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage());
+                org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage(), new org.domi.furnace.server.block.Pos(bx, by, bz));
             } else if (insideCauldronOrSnow(p, beh, s, bx, by, bz)) {
                 // 용암·물·가루눈 가마솥, 가루눈
             } else if (beh instanceof org.domi.furnace.server.block.types.BigDripleafBlock bd) {
                 bd.entityInsideAt(s, level, new org.domi.furnace.server.block.Pos(bx, by, bz), onGround, py, p);
             } else if (beh instanceof org.domi.furnace.server.block.types.SweetBerryBushBlock
                     && org.domi.furnace.server.block.types.SweetBerryBushBlock.hurtsPlayer(s, tickDx, tickDz)) {
-                p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("sweet_berry_bush"), 1.0F);
+                org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(new org.domi.furnace.server.block.Pos(bx, by, bz)),
+                        () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("sweet_berry_bush"), 1.0F));
+            } else if (beh instanceof org.domi.furnace.server.block.types.CactusBlock) {
+                // CactusBlock.entityInside: 선인장 피해 1(Paper directBlock)
+                org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(new org.domi.furnace.server.block.Pos(bx, by, bz)),
+                        () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("cactus"), 1.0F));
             }
             if (enterBlock) adv.trigger("minecraft:enter_block", org.domi.furnace.server.loot.LootBlockState.of(world.blockRegistry(), s));
             // HoneyBlock.entityInside: 미끄러지는 중이면 maybeDoSlideAchievement(20틱마다 slide_down_block) → maybeDoSlideEffects

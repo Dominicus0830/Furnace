@@ -55,6 +55,9 @@ public enum InventoryType {
     @Deprecated
     public String getDefaultTitle() { return title; }
 
+    /** Paper: 기본 제목(Component.text(제목)). */
+    public net.kyori.adventure.text.Component defaultTitle() { return net.kyori.adventure.text.Component.text(title); }
+
     /** Bukkit.createInventory 로 만들 수 있는 종류인가(Paper 의 표 — Furnace 가 실제로 만들 수 있는 것은 그 일부다). */
     public boolean isCreatable() { return creatable; }
 

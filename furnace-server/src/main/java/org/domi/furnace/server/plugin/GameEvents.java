@@ -26,6 +26,51 @@ public interface GameEvents {
                                org.domi.furnace.server.entity.Rider direct) { return amount; }
 
     /**
+     * 생물이 아닌 엔티티 피해 이벤트(Paper CraftEventFactory.callNonLivingEntityDamageEvent — 떨어진 아이템·끝 수정·셜커 탄환·액자·갑옷 거치대·상호작용
+     * 엔티티·튕겨 낸 투사체). 단계는 BASE 하나. 처리기 뒤 피해를 돌려주고 취소면 NaN. startCancelled 면 처음부터 취소된 채로 부른다.
+     */
+    default float nonLivingDamage(org.domi.furnace.server.entity.Entity e, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
+                                  org.domi.furnace.server.entity.Rider direct, boolean startCancelled) {
+        return startCancelled ? Float.NaN : amount;
+    }
+
+    /** EntityCombustEvent 구독자가 있는가. */
+    default boolean wantsCombust() { return false; }
+
+    /**
+     * Paper EntityCombustEvent(블록이면 ByBlock, 불붙인 엔티티가 있으면 ByEntity): 불붙일 초를 돌려주고 취소면 NaN.
+     * combuster·block 은 없으면 null. byBlock 이면 칸이 없어도 블록 쪽이다.
+     */
+    default float entityCombust(org.domi.furnace.server.entity.Rider target, float seconds, org.domi.furnace.server.entity.Rider combuster,
+                                org.domi.furnace.server.block.Pos block, boolean byBlock) {
+        return seconds;
+    }
+
+    /** EntityDamageEvent 구독자가 있는가. */
+    default boolean wantsEntityDamage() { return false; }
+
+    /**
+     * 생물 피해 이벤트. m 은 서버가 Paper 식으로 채운 처음 단계 값 8칸(DamagePreview 칸 순서) — 처리기가 정한 최종 값을 그 배열에 적는다.
+     * 취소면 false. 기본은 단계 없는 entityDamage 를 불러 바뀐 원본 피해를 Paper setDamage(double) 처럼 단계에 옮긴다(시험용 구현이 그쪽만 덮어써도 된다).
+     */
+    default boolean entityDamage(LivingEntity e, String cause, org.domi.furnace.server.entity.Rider causing,
+                                 org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview, double[] m) {
+        return movedBase(preview, m, entityDamage(e, cause, (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE], causing, direct));
+    }
+
+    /** 플레이어판 단계 값 entityDamage. */
+    default boolean playerDamage(Player p, String cause, org.domi.furnace.server.entity.Rider causing,
+                                 org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview, double[] m) {
+        return movedBase(preview, m, playerDamage(p, cause, (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE], causing, direct));
+    }
+
+    private static boolean movedBase(org.domi.furnace.server.entity.damage.ServerDamagePreview preview, double[] m, float r) {
+        if (r < 0.0F) return false;
+        if (r != (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE]) org.domi.furnace.api.event.entity.DamagePreview.rebase(preview, m, r);
+        return true;
+    }
+
+    /**
      * 원인 사슬(B4)을 엔티티에 적어 둘까 — 원인을 담는 이벤트(폭발·피해·스폰)를 받는 처리기가 있을 때만 참.
      * 거짓이면 호출하는 쪽은 사슬을 만들지 않는다(비용 0).
      */
@@ -94,6 +139,11 @@ public interface GameEvents {
         return playerTeleport(p, x, y, z, yaw, pitch);
     }
 
+    /** 상대 좌표 플래그(Entity.TP_RELATIVE_* 비트)를 실은 같은 차원 텔레포트. 기본은 플래그 없는 판. */
+    default boolean playerTeleport(Player p, double x, double y, double z, float yaw, float pitch, String cause, int relativeFlags) {
+        return playerTeleport(p, x, y, z, yaw, pitch, cause);
+    }
+
     /** 원인을 아는 다른 월드 텔레포트. */
     default boolean playerTeleport(Player p, String dimension, double x, double y, double z, float yaw, float pitch, String cause) {
         return playerTeleport(p, dimension, x, y, z, yaw, pitch);
@@ -135,7 +185,37 @@ public interface GameEvents {
     /** 블록 설치 이벤트 구독자가 있는가. */
     default boolean wantsBlockPlace() { return false; }
 
-    default boolean playerPickup(Player p, ItemStack stack) { return true; }
+    /** 줍기 이벤트의 결론: 취소 여부와, 취소·성공 때 줍는 연출(take_item_entity)을 보낼지. */
+    record PickupVerdict(boolean cancelled, boolean flyAtPlayer) {
+        public static final PickupVerdict PROCEED = new PickupVerdict(false, true);
+    }
+
+    /** 걸이 엔티티(그림·액자·끈 매듭)가 부서지기 직전(Paper HangingBreakEvent). remover 는 부순 쪽(없으면 null). false 면 취소. */
+    default boolean hangingBreak(org.domi.furnace.server.entity.HangingEntity hanging, org.domi.furnace.api.event.hanging.HangingBreakEvent.Cause cause,
+                                 org.domi.furnace.server.entity.Targetable remover) { return true; }
+
+    /** 보트·광산 수레가 피해를 받을 때(Paper VehicleDamageEvent). 바뀐 피해량, 취소면 NaN. */
+    default float vehicleDamage(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker, float amount) { return amount; }
+
+    /** 보트·광산 수레가 부서지기 직전(Paper VehicleDestroyEvent). false 면 취소(호출한 쪽이 피해량을 40 으로 고정한다). */
+    default boolean vehicleDestroy(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker) { return true; }
+
+    /** 액자 아이템 넣기·빼기·돌리기(Paper PlayerItemFrameChangeEvent). 취소면 null, 아니면 처리기가 정한(바꿨을 수 있는) 아이템. */
+    /** 허기 수치가 바뀌기 직전(Paper FoodLevelChangeEvent). 새 수치를 돌려주고, 취소면 -1000 미만(CANCELLED). */
+    int FOOD_CANCELLED = Integer.MIN_VALUE;
+    default int foodLevelChange(Player p, int newLevel, ItemStack item) { return newLevel; }
+    default ItemStack itemFrameChange(Player p, org.domi.furnace.server.entity.ItemFrame frame, ItemStack item, org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action action) { return item; }
+
+    /** Paper PlayerAttemptPickupItemEvent: 줍기 지연이 끝난 바닥 아이템에 닿을 때(인벤토리가 가득 차도) 부른다. */
+    default PickupVerdict playerAttemptPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, int remaining) { return PickupVerdict.PROCEED; }
+
+    /** 옛 PlayerPickupItemEvent(Paper: 줍기 가능이 꺼진 플레이어는 미리 취소된 채로 불린다). stack 은 인벤토리에 들어갈 개수만 센 사본. */
+    default PickupVerdict playerPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, ItemStack stack, int remaining, boolean precancelled) {
+        return new PickupVerdict(precancelled, !precancelled);
+    }
+
+    /** EntityPickupItemEvent(플레이어가 줍는 경우). 줍기를 진행하면 true. */
+    default boolean entityPickup(Player who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) { return !precancelled; }
 
     default boolean inventoryClick(Player p, AbstractContainerMenu menu, int slot, int button, ClickType type) { return true; }
 
@@ -156,6 +236,15 @@ public interface GameEvents {
     default void inventoryCloseEvent(Player p, AbstractContainerMenu menu, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason reason) {}
 
     default void chunkLoad(String dimension, int cx, int cz) {}
+
+    /** 새 청크의 ChunkPopulateEvent(엔티티까지 불러온 직후). */
+    default void chunkPopulate(String dimension, int cx, int cz) {}
+
+    /** 청크 엔티티 로드 이벤트를 듣는 처리기가 있는가. */
+    default boolean wantsEntitiesLoad() { return false; }
+
+    /** 그 청크의 엔티티가 모두 불러와진 직후(Paper 는 비어 있어도 부른다). */
+    default void entitiesLoad(String dimension, int cx, int cz, java.util.List<org.domi.furnace.server.entity.Entity> loaded) {}
 
     /** newChunk: 저장된 청크를 읽은 것이 아니라 이번에 생성기가 만든 청크. 기본은 3인자 판을 부른다. */
     default void chunkLoad(String dimension, int cx, int cz, boolean newChunk) { chunkLoad(dimension, cx, cz); }
@@ -528,17 +617,35 @@ public interface GameEvents {
     /** 발사기가 아이템 개체를 던지기 직전: 처리기가 고친 값을 돌려준다. null 이면 취소. */
     default Dispensed blockDispense(String dimension, Pos pos, Dispensed what) { return what; }
 
+    /** 발사기 갑옷 입히기 이벤트를 듣는 처리기가 있는가. */
+    default boolean wantsBlockDispenseArmor() { return false; }
+
+    /** 입히기 직전: wearer 는 Player 또는 LivingEntity. 처리기가 고친 한 개 아이템을 돌려준다. null 이면 취소. */
+    default ItemStack blockDispenseArmor(String dimension, Pos pos, Object wearer, ItemStack one) { return one; }
+
     /** 구조물(나무) 자람 이벤트를 듣는 처리기가 있는가. */
     default boolean wantsStructureGrow() { return false; }
 
     /** 나무가 놓이기 직전: blocks 는 {x,y,z,상태}. 처리기가 고친 목록을 돌려준다. null 이면 취소(아무것도 안 놓임). */
     default java.util.List<long[]> structureGrow(String dimension, Pos origin, String treeType, boolean bonemeal, Player who, java.util.List<long[]> blocks) { return blocks; }
 
+    /** 뼛가루로 자란 블록 목록을 듣는 처리기(StructureGrowEvent·BlockFertilizeEvent)가 있는가. */
+    default boolean wantsBonemealGrow() { return false; }
+
+    /**
+     * 뼛가루(플레이어·발사기)가 자라게 한 블록 목록 {x,y,z,상태}: 나무면(treeType) StructureGrowEvent, 이어서 같은 목록으로 BlockFertilizeEvent.
+     * 적용할 목록을 돌려준다. null 이면 취소(아무것도 안 바뀐다).
+     */
+    default java.util.List<long[]> bonemealGrow(String dimension, Pos clicked, String treeType, boolean byPlayer, Player who, java.util.List<long[]> blocks) { return blocks; }
+
     /** 표지판 글을 바꾼 직후(적용 전): 처리기가 줄을 바꾼 목록을 돌려준다. null 이면 취소(글 그대로). 구독자가 없으면 lines 그대로. */
     default java.util.List<org.domi.furnace.api.text.Text> signChange(Player who, String dimension, Pos pos, boolean front, java.util.List<org.domi.furnace.api.text.Text> lines) { return lines; }
 
     /** 잠 카운터가 100 에 닿는 틱(깊이 잠듦): false 면 취소(카운터를 Integer.MIN_VALUE 로 보낸다). */
     default boolean playerDeepSleep(Player p) { return true; }
+
+    /** 플레이어가 원인인 피해가 들어가기 직전(Paper LivingEntity.actuallyHurt): false 면 그 플레이어의 공격 쿨다운을 초기화하지 않는다. */
+    default boolean attackCooldownReset(Player attacker, org.domi.furnace.server.entity.Rider victim, float strength) { return true; }
 
     /** 구독자가 있는가(게임 이벤트는 매우 잦아 없으면 객체를 만들지 않는다). */
     default boolean listensGenericGameEvent() { return false; }

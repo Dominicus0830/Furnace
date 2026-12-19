@@ -26,6 +26,27 @@ public class BarrelBlockEntity extends ContainerBlockEntity {
         setOpen(level, pos, state, false);
     }
 
+    /** Paper CraftBarrel#open: 아직 안 열렸으면 열림 상태로 바꾸고 소리(열린 수는 건드리지 않음). */
+    @Override public void apiOpen(BlockLevel level) {
+        if (!apiOpened) {
+            int state = level.getBlockState(pos);
+            if (!B.prop("open").is(state)) {
+                setOpen(level, pos, state, true);
+                playSound(level, pos, state, "minecraft:block.barrel.open");
+            }
+        }
+        apiOpened = true;
+    }
+
+    @Override public void apiClose(BlockLevel level) {
+        if (apiOpened) {
+            int state = level.getBlockState(pos);
+            setOpen(level, pos, state, false);
+            playSound(level, pos, state, "minecraft:block.barrel.close");
+        }
+        apiOpened = false;
+    }
+
     private static void setOpen(BlockLevel level, Pos pos, int state, boolean open) {
         level.setBlock(pos, B.prop("open").with(state, open), 3);
     }

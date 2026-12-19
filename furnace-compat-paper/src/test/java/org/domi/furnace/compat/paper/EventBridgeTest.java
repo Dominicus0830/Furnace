@@ -99,6 +99,7 @@ class EventBridgeTest {
             var turtle = server.await(server.overworld().spawnEntity("minecraft:turtle", p.location()));
             // 크리퍼 이벤트는 크리퍼 핸들이 필요하다(이 시험은 틱을 돌리지 않아 다가와 터지지 않는다)
             var creeper = server.await(server.overworld().spawnEntity("minecraft:creeper", to));
+            var frame = server.await(server.overworld().spawnEntity("minecraft:item_frame", p.location()));
             var lootCart = server.await(server.overworld().spawnEntity("minecraft:chest_minecart", to));   // 다시 채우기 이벤트의 용기
             var piglin = server.await(server.overworld().spawnEntity("minecraft:zombified_piglin", to));
             var enderDragon = server.await(server.overworld().spawnEntity("minecraft:ender_dragon", to));
@@ -254,8 +255,37 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleStartDiggingEvent(turtle, p.location()));
             fire.put(com.destroystokyo.paper.event.entity.TurtleLayEggEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleLayEggEvent(turtle, p.location(), 2));
             fire.put(io.papermc.paper.event.player.PlayerDeepSleepEvent.class, () -> new org.domi.furnace.api.event.player.PlayerDeepSleepEvent(p));
+            fire.put(org.bukkit.event.entity.EntityCombustEvent.class,
+                    () -> new org.domi.furnace.api.event.entity.EntityCombustEvent(turtle, 8.0F, null, true, w, bp));
+            fire.put(com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent.class,
+                    () -> new org.domi.furnace.api.event.player.PlayerAttackEntityCooldownResetEvent(p, turtle, 0.5F));
+            // 플레이어·엔티티·탈것 이벤트(PlayerEntityEventMappings)
+            fire.put(org.bukkit.event.player.PlayerItemConsumeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerItemConsumeEvent(p, org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), true));
+            fire.put(org.bukkit.event.player.PlayerSwapHandItemsEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSwapHandItemsEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), org.domi.furnace.api.item.ItemStack.of("minecraft:stick")));
+            fire.put(org.bukkit.event.entity.EntityMountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityMountEvent(pig, lootCart));
+            fire.put(org.bukkit.event.entity.EntityDismountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDismountEvent(pig, lootCart, true));
+            fire.put(org.bukkit.event.vehicle.VehicleEnterEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleEnterEvent(lootCart, pig));
+            fire.put(org.bukkit.event.vehicle.VehicleExitEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleExitEvent(lootCart, pig, true));
+            fire.put(org.bukkit.event.player.PlayerAttemptPickupItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent(p, itemEntity, 0));
+            fire.put(org.bukkit.event.player.PlayerPickupItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickupItemEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), itemEntity, 0));
+            fire.put(org.bukkit.event.entity.EntityPickupItemEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPickupItemEvent(p, itemEntity, 0));
+            fire.put(org.bukkit.event.hanging.HangingBreakEvent.class, () -> new org.domi.furnace.api.event.hanging.HangingBreakEvent(frame, org.domi.furnace.api.event.hanging.HangingBreakEvent.Cause.PHYSICS, null));
+            fire.put(org.bukkit.event.vehicle.VehicleDamageEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleDamageEvent(lootCart, p, 1.0));
+            fire.put(org.bukkit.event.vehicle.VehicleDestroyEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleDestroyEvent(lootCart, null));
+            fire.put(org.bukkit.event.entity.FoodLevelChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent(p, 15, null));
+            fire.put(io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent(p, frame,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.PLACE));
+            fire.put(org.bukkit.event.player.PlayerBedLeaveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBedLeaveEvent(p, w, bp));
             fire.put(org.bukkit.event.world.StructureGrowEvent.class, () -> new org.domi.furnace.api.event.world.StructureGrowEvent(w, bp, "TREE", false, null,
                     java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR))));
+            fire.put(org.bukkit.event.world.ChunkPopulateEvent.class, () -> new org.domi.furnace.api.event.world.ChunkPopulateEvent(w, 3, 4));
+            fire.put(org.bukkit.event.world.EntitiesLoadEvent.class, () -> new org.domi.furnace.api.event.world.EntitiesLoadEvent(w, 3, 4, java.util.List.of(pig)));
+            fire.put(org.bukkit.event.block.BlockDispenseArmorEvent.class, () -> new org.domi.furnace.api.event.block.BlockDispenseArmorEvent(w, bp,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:iron_helmet"), pig));
+            fire.put(org.bukkit.event.block.BlockFertilizeEvent.class, () -> new org.domi.furnace.api.event.block.BlockFertilizeEvent(w, bp, null,
+                    java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR)), false));
             fire.put(org.bukkit.event.block.BlockDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockDispenseEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), 0.1, 0.2, 0.3));
             fire.put(org.bukkit.event.block.BlockDamageEvent.class, () -> new org.domi.furnace.api.event.block.BlockDamageEvent(w, bp, p, "north",

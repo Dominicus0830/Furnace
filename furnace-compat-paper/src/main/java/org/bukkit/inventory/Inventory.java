@@ -29,6 +29,9 @@ public interface Inventory extends Iterable<ItemStack> {
     /** 같은 종류(isSimilar)를 앞에서부터 뺀다. 못 뺀 것은 순서 번호 → 남은 스택. */
     HashMap<Integer, ItemStack> removeItem(ItemStack... items);
 
+    /** Paper: removeItem 과 같지만 보관 칸 밖(방어구·손)까지 모든 칸에서 뺀다. */
+    HashMap<Integer, ItemStack> removeItemAnySlot(ItemStack... items);
+
     ItemStack[] getContents();
 
     void setContents(ItemStack[] items);

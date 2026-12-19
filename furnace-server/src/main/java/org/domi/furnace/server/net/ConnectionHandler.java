@@ -1418,6 +1418,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
             public org.domi.furnace.server.menu.MenuPlayer menuPlayer() { return menus; }
 
+            @Override
+            public org.domi.furnace.server.menu.BlockAccess blockMenuAccess(int x, int y, int z, java.util.Set<String> blocks, boolean force) {
+                return ConnectionHandler.this.blockAccess(p, x, y, z, blocks, force);
+            }
+
+            @Override
+            public void initMenu(org.domi.furnace.server.menu.AbstractContainerMenu menu) {
+                menu.addSlotListener(menus);
+                menu.setSynchronizer(menus);
+            }
+
             public int selected() { return inv.selected(); }
 
             public void replace(int windowSlot, ItemStack expect, ItemStack now) {
@@ -2321,6 +2332,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     r.swingLeftClick(actor, hand);   // 플러그인 LEFT_CLICK_AIR(Spigot: 휘두르기 앞, 취소해도 휘두르기는 보인다)
                     if (!r.armSwing(actor, hand)) return;   // Paper PlayerArmSwingEvent 취소 — 휘두르기를 보내지 않는다
                     actor.swing(hand, false);
+                    actor.attackStrengthTicker = 0;   // ServerPlayer.swing: resetAttackStrengthTicker(Paper 는 이것과 피해가 들어갈 때만 초기화)
                 });
             }
             case PacketIds.PLAY_SERVERBOUND_PICK_ITEM -> { // pick_item: 인벤토리 번호(VarInt) — handlePickItem(서바이벌 휠클릭; 크리에이티브 복제는 클라이언트가 set_creative_mode_slot 으로)
@@ -3207,6 +3219,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         };
         int[] bp = menu.containerBlockPos();
+        if (bp == null) {   // 블록에 매이지 않은 모루(플러그인이 NMS 로 만든 창, checkReachable 거짓): 플레이어 쪽 메뉴 잠금에서
+            try (var menuHeld = p.menuLock().hold()) { body.run(); }
+            return;
+        }
         world.runAt(bp[0], bp[2], region -> runOnBlockRegion(region, p, menu, bp, body));
     }
 
@@ -3339,6 +3355,114 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 블록에 매인 화면(석재 절단기·숫돌 등) 열기 — 그 좌표가 아직 block 인 동안만 유효하다. */
+    /**
+     * 블록 창의 접근(openBlockMenu 가 여는 모루·제작대·마법 부여대 …와 같은 몸통). 아래는 블록을 가진 region 스레드(MenuBlockContext 안)에서만 불린다 —
+     * 문맥이 없으면 읽기는 기본값, 쓰기는 하지 않는다. 플러그인이 NMS 로 만들어 그 칸에 매인 모루도 이 접근을 쓴다(InventoryHost#blockMenuAccess).
+     */
+    private org.domi.furnace.server.menu.BlockAccess blockAccess(Player p, int x, int y, int z, java.util.Set<String> blocks, boolean force) {
+        return new org.domi.furnace.server.menu.BlockAccess() {
+            // 아래는 블록을 가진 region 스레드(MenuBlockContext 안)에서만 불린다
+            @Override public boolean stillBlock() {
+                var region = org.domi.furnace.server.world.MenuBlockContext.current();
+                return region == null || blocks.contains(world.blockRegistry().nameOf(region.getBlock(x, y, z)));
+            }
+
+            @Override public long gameTime() {
+                var region = org.domi.furnace.server.world.MenuBlockContext.current();
+                return region == null ? 0L : region.level().gameTime();
+            }
+
+            @Override public void playSound(String sound) {
+                var region = org.domi.furnace.server.world.MenuBlockContext.current();
+                if (region != null) region.level().playSound(null, x + 0.5, y + 0.5, z + 0.5, sound, "blocks", 1.0F, 1.0F);
+            }
+
+            @Override public void levelEvent(int type) {
+                var region = org.domi.furnace.server.world.MenuBlockContext.current();
+                if (region != null) region.level().levelEvent(null, type, new org.domi.furnace.server.block.Pos(x, y, z), 0);
+            }
+
+            /** Paper: level.getBlockState(pos) 는 getChunk(.., FULL, true) 라 force 창이 쓰는 블록 읽기는 안 불러온 청크를 불러온다. */
+            private void forceLoad(org.domi.furnace.server.world.Region region) {
+                if (force && !region.chunkLoaded(ChunkPos.ofBlock(x, z))) region.chunkAtBlocking(ChunkPos.ofBlock(x, z));
+            }
+
+            @Override public void anvilUsed(boolean infiniteMaterials) {
+                var region = org.domi.furnace.server.world.MenuBlockContext.current();
+                if (region == null) return;
+                forceLoad(region);
+                var pos = new org.domi.furnace.server.block.Pos(x, y, z);
+                int state = region.getBlock(x, y, z);
+                String name = world.blockRegistry().nameOf(state);
+                boolean anvil = "minecraft:anvil".equals(name) || "minecraft:chipped_anvil".equals(name) || "minecraft:damaged_anvil".equals(name);
+                if (!infiniteMaterials && anvil && p.random().nextFloat() < 0.12F) {
+                    int damaged = org.domi.furnace.server.block.types.AnvilBlock.damage(state);
+                    var c = login.core;
+                    if (c != null) {   // Paper AnvilDamagedEvent: 손상 뒤 모양을 바꾸거나 취소(취소하면 소리도 없다)
+                        String shape = damaged < 0 ? null : world.blockRegistry().nameOf(damaged);
+                        var r = c.gameEvents().anvilDamaged(p, p.containerMenu(), shape);
+                        if (r != null) {
+                            if (r.cancelled()) return;
+                            damaged = r.block() == null ? -1 : org.domi.furnace.server.block.types.AnvilBlock.withDamage(state, r.block());
+                        }
+                    }
+                    if (damaged < 0) {
+                        region.level().setBlock(pos, 0, 3);
+                        region.level().levelEvent(null, 1029, pos, 0);
+                    } else {
+                        region.level().setBlock(pos, damaged, 2);
+                        region.level().levelEvent(null, 1030, pos, 0);
+                    }
+                } else {
+                    region.level().levelEvent(null, 1030, pos, 0);
+                }
+            }
+
+            @Override public MapInfo mapInfo(ItemStack map) {
+                var m = org.domi.furnace.server.map.MapStore.of(map);
+                return m == null ? null : new MapInfo(m.locked(), m.scale());
+            }
+
+            @Override public void playSound(String sound, float volume, float pitch) {
+                var region = org.domi.furnace.server.world.MenuBlockContext.current();
+                if (region != null) region.level().playSound(null, x + 0.5, y + 0.5, z + 0.5, sound, "blocks", volume, pitch);
+            }
+
+            @Override public float nextFloat() {
+                var region = org.domi.furnace.server.world.MenuBlockContext.current();
+                return region == null ? 0.5F : region.level().random().nextFloat();
+            }
+
+            /** EnchantingTableBlock.isValidBookShelf 를 세는 값: 둘레 5×5 의 가장자리(높이 0·1)에 책장이 있고 사이가 비어 있다. */
+            @Override public int enchantingPower() {
+                var region = org.domi.furnace.server.world.MenuBlockContext.current();
+                if (region == null) return 0;
+                forceLoad(region);
+                int n = 0;
+                for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                    if (Math.abs(dx) != 2 && Math.abs(dz) != 2) continue;
+                    for (int dy = 0; dy <= 1; dy++) {
+                        if (org.domi.furnace.server.block.B.isTag(region.getBlock(x + dx, y + dy, z + dz), "minecraft:enchantment_power_provider")
+                                && org.domi.furnace.server.block.B.isTag(region.getBlock(x + dx / 2, y + dy, z + dz / 2), "minecraft:enchantment_power_transmitter")) n++;
+                    }
+                }
+                return n;
+            }
+
+            /** 숫돌 등: 블록 가운데에 경험치 구슬. */
+            @Override public void awardExperience(int amount) {
+                var region = org.domi.furnace.server.world.MenuBlockContext.current();
+                if (region != null) region.level().awardExperience(x + 0.5, y + 0.5, z + 0.5, amount,
+                        org.domi.furnace.server.entity.ExperienceOrb.GRINDSTONE, p.uuid(), null);
+            }
+
+            @Override public int nextInt(int bound) {
+                var region = org.domi.furnace.server.world.MenuBlockContext.current();
+                return region == null ? 0 : region.level().random().nextInt(bound);
+            }
+        };
+    }
+
     private boolean openBlockMenu(int x, int y, int z, java.util.Set<String> blocks, String titleKey, BlockMenuFactory factory, boolean force) {
         Player p = player;
         if (p == null) return false;
@@ -3346,107 +3470,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
             int containerId = p.nextContainerCounter();
             var menu = factory.create(containerId, p.inventoryMenu().inventoryContainer(), new int[]{x, y, z},
-                    new org.domi.furnace.server.menu.BlockAccess() {
-                        // 아래는 블록을 가진 region 스레드(MenuBlockContext 안)에서만 불린다
-                        @Override public boolean stillBlock() {
-                            var region = org.domi.furnace.server.world.MenuBlockContext.current();
-                            return region == null || blocks.contains(world.blockRegistry().nameOf(region.getBlock(x, y, z)));
-                        }
-
-                        @Override public long gameTime() {
-                            var region = org.domi.furnace.server.world.MenuBlockContext.current();
-                            return region == null ? 0L : region.level().gameTime();
-                        }
-
-                        @Override public void playSound(String sound) {
-                            var region = org.domi.furnace.server.world.MenuBlockContext.current();
-                            if (region != null) region.level().playSound(null, x + 0.5, y + 0.5, z + 0.5, sound, "blocks", 1.0F, 1.0F);
-                        }
-
-                        @Override public void levelEvent(int type) {
-                            var region = org.domi.furnace.server.world.MenuBlockContext.current();
-                            if (region != null) region.level().levelEvent(null, type, new org.domi.furnace.server.block.Pos(x, y, z), 0);
-                        }
-
-                        /** Paper: level.getBlockState(pos) 는 getChunk(.., FULL, true) 라 force 창이 쓰는 블록 읽기는 안 불러온 청크를 불러온다. */
-                        private void forceLoad(org.domi.furnace.server.world.Region region) {
-                            if (force && !region.chunkLoaded(ChunkPos.ofBlock(x, z))) region.chunkAtBlocking(ChunkPos.ofBlock(x, z));
-                        }
-
-                        @Override public void anvilUsed(boolean infiniteMaterials) {
-                            var region = org.domi.furnace.server.world.MenuBlockContext.current();
-                            if (region == null) return;
-                            forceLoad(region);
-                            var pos = new org.domi.furnace.server.block.Pos(x, y, z);
-                            int state = region.getBlock(x, y, z);
-                            String name = world.blockRegistry().nameOf(state);
-                            boolean anvil = "minecraft:anvil".equals(name) || "minecraft:chipped_anvil".equals(name) || "minecraft:damaged_anvil".equals(name);
-                            if (!infiniteMaterials && anvil && p.random().nextFloat() < 0.12F) {
-                                int damaged = org.domi.furnace.server.block.types.AnvilBlock.damage(state);
-                                var c = login.core;
-                                if (c != null) {   // Paper AnvilDamagedEvent: 손상 뒤 모양을 바꾸거나 취소(취소하면 소리도 없다)
-                                    String shape = damaged < 0 ? null : world.blockRegistry().nameOf(damaged);
-                                    var r = c.gameEvents().anvilDamaged(p, p.containerMenu(), shape);
-                                    if (r != null) {
-                                        if (r.cancelled()) return;
-                                        damaged = r.block() == null ? -1 : org.domi.furnace.server.block.types.AnvilBlock.withDamage(state, r.block());
-                                    }
-                                }
-                                if (damaged < 0) {
-                                    region.level().setBlock(pos, 0, 3);
-                                    region.level().levelEvent(null, 1029, pos, 0);
-                                } else {
-                                    region.level().setBlock(pos, damaged, 2);
-                                    region.level().levelEvent(null, 1030, pos, 0);
-                                }
-                            } else {
-                                region.level().levelEvent(null, 1030, pos, 0);
-                            }
-                        }
-
-                        @Override public MapInfo mapInfo(ItemStack map) {
-                            var m = org.domi.furnace.server.map.MapStore.of(map);
-                            return m == null ? null : new MapInfo(m.locked(), m.scale());
-                        }
-
-                        @Override public void playSound(String sound, float volume, float pitch) {
-                            var region = org.domi.furnace.server.world.MenuBlockContext.current();
-                            if (region != null) region.level().playSound(null, x + 0.5, y + 0.5, z + 0.5, sound, "blocks", volume, pitch);
-                        }
-
-                        @Override public float nextFloat() {
-                            var region = org.domi.furnace.server.world.MenuBlockContext.current();
-                            return region == null ? 0.5F : region.level().random().nextFloat();
-                        }
-
-                        /** EnchantingTableBlock.isValidBookShelf 를 세는 값: 둘레 5×5 의 가장자리(높이 0·1)에 책장이 있고 사이가 비어 있다. */
-                        @Override public int enchantingPower() {
-                            var region = org.domi.furnace.server.world.MenuBlockContext.current();
-                            if (region == null) return 0;
-                            forceLoad(region);
-                            int n = 0;
-                            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
-                                if (Math.abs(dx) != 2 && Math.abs(dz) != 2) continue;
-                                for (int dy = 0; dy <= 1; dy++) {
-                                    if (org.domi.furnace.server.block.B.isTag(region.getBlock(x + dx, y + dy, z + dz), "minecraft:enchantment_power_provider")
-                                            && org.domi.furnace.server.block.B.isTag(region.getBlock(x + dx / 2, y + dy, z + dz / 2), "minecraft:enchantment_power_transmitter")) n++;
-                                }
-                            }
-                            return n;
-                        }
-
-                        /** 숫돌 등: 블록 가운데에 경험치 구슬. */
-                        @Override public void awardExperience(int amount) {
-                            var region = org.domi.furnace.server.world.MenuBlockContext.current();
-                            if (region != null) region.level().awardExperience(x + 0.5, y + 0.5, z + 0.5, amount,
-                                    org.domi.furnace.server.entity.ExperienceOrb.GRINDSTONE, p.uuid(), null);
-                        }
-
-                        @Override public int nextInt(int bound) {
-                            var region = org.domi.furnace.server.world.MenuBlockContext.current();
-                            return region == null ? 0 : region.level().random().nextInt(bound);
-                        }
-                    });
+                    blockAccess(p, x, y, z, blocks, force));
             menu.checkReachable = !force;   // CraftHumanEntity.openInventory(location, force, material)
             menu.titleKey = titleKey;
             Text shown = Text.translatable(titleKey);

@@ -40,7 +40,7 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile {
         Targetable owner = getOwner();
         Damage dmg = new Damage("wind_charge", false, false, false);
         if (hit.target() instanceof LivingEntity le) le.hurtByVia(dmg, 1.0F, owner, this);
-        else hit.target().hurtByMob(dmg, 1.0F, owner instanceof Mob m ? m : null);
+        else org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> hit.target().hurtByMob(dmg, 1.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
         explode(x(), y(), z());
     }
 

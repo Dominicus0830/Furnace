@@ -3,6 +3,8 @@
 class net.minecraft.world.item.component.Unbreakable
 class net.minecraft.world.item.component.CustomModelData
 class net.minecraft.world.level.saveddata.maps.MapId
+class net.minecraft.world.item.JukeboxSong
+class net.minecraft.world.item.Instrument
 class net.minecraft.server.packs.repository.KnownPack
 class net.minecraft.server.packs.PackSelectionConfig
 class net.minecraft.server.packs.PackLocationInfo

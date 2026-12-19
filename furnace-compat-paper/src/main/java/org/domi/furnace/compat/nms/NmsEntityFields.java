@@ -195,6 +195,15 @@ public final class NmsEntityFields {
     /** {@code bodyArmorItem} 쓰기: 서버 몹의 body 칸을 소리 없이 바꾼다. */
     public static void bodyArmorItem(net.minecraft.world.entity.Mob self, net.minecraft.world.item.ItemStack value) { self.furnaceBodyArmorWrite(value); }
 
+    /** Paper {@code LivingEntity.walkAnimation}(public final): 걷기 애니메이션 상태 — 서버 생물의 상태에 묶인 보기(생물마다 같은 객체). */
+    public static net.minecraft.world.entity.WalkAnimationState walkAnimation(net.minecraft.world.entity.LivingEntity self) { return self.furnaceWalkField(); }
+
+    /** Paper {@code Pig.steering}(public final): 막대 가속 상태 — 서버 돼지의 ItemBasedSteering 에 묶인 보기(돼지마다 같은 객체). */
+    public static net.minecraft.world.entity.ItemBasedSteering steering(net.minecraft.world.entity.animal.Pig self) { return self.furnaceSteeringField(); }
+
+    /** Paper {@code Strider.steering}(public final): 막대 가속 상태 — 서버 스트라이더의 ItemBasedSteering 에 묶인 보기. */
+    public static net.minecraft.world.entity.ItemBasedSteering steering(net.minecraft.world.entity.monster.Strider self) { return self.furnaceSteeringField(); }
+
     /** Paper {@code AbstractVillager.inventory}: 주민의 가방(8칸) — 서버 몹의 칸에 묶인 보기(몹마다 같은 객체). */
     public static net.minecraft.world.SimpleContainer inventory(net.minecraft.world.entity.npc.AbstractVillager self) { return self.furnaceInventoryField(() -> 8); }
 
@@ -260,9 +269,13 @@ public final class NmsEntityFields {
         return self.furnaceContainerMenuRaw();
     }
 
-    /** {@code containerMenu} 쓰기: 보기 칸에만 넣는다 — 서버는 모른다(플러그인이 직접 만든 창은 서버 창이 아니다). */
+    /**
+     * {@code containerMenu} 쓰기(Paper 는 필드 대입뿐): 접속한 플레이어는 서버 열린 창을 그 창으로 맞춘다 — 플러그인이 NMS 로 만든 창의 짝·인벤토리 창·지금 창의
+     * 보기({@code ServerPlayer#furnaceAssignContainerMenu}). 서버 창이 없는 플러그인 창과 월드 밖 플레이어는 이 필드에만 둔다.
+     */
     public static void containerMenu(net.minecraft.world.entity.player.Player self, net.minecraft.world.inventory.AbstractContainerMenu value) {
-        self.furnaceSetContainerMenuRaw(value);
+        if (self instanceof net.minecraft.server.level.ServerPlayer sp) sp.furnaceAssignContainerMenu(value);
+        else self.furnaceSetContainerMenuRaw(value);
     }
 
     /** Paper {@code Player.inventoryMenu}(final): 인벤토리 창 — 읽을 때마다 서버 창에 맞춘 보기. */

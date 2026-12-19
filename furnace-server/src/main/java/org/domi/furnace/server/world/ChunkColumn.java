@@ -645,6 +645,12 @@ public final class ChunkColumn {
     private boolean freshlyGenerated;
     /** 이번에 생성기가 만든 청크(저장된 것을 읽지 않았다) — 설치 때 ChunkLoadEvent 의 isNewChunk 로 한 번 읽고 내린다. */
     private boolean newlyCreated;
+    /** 새 청크라 ChunkPopulateEvent 가 아직 안 불렸다(엔티티까지 불러와지면 부르고 내린다). */
+    private boolean populateEventPending;
+
+    public boolean populateEventPending() { return populateEventPending; }
+
+    public void populateEventPending(boolean v) { this.populateEventPending = v; }
 
     public boolean newlyCreated() { return newlyCreated; }
 

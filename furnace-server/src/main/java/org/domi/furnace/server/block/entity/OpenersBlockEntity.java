@@ -14,6 +14,9 @@ public abstract class OpenersBlockEntity extends BlockEntity {
 
     protected OpenersBlockEntity(String type, Pos pos, int blockState) { super(type, pos, blockState); }
 
+    /** 플러그인(Lidded#open)이 열어 둔 상태(Paper ContainerOpenersCounter.opened). 열린 수 다시 셀 때 한 명으로 친다. */
+    public volatile boolean apiOpened;
+
     /** 열린 창을 가진 플레이어가 있는 동안 5틱마다 다시 센다. */
     private static final int RECHECK_TICK_DELAY = 5;
     /** 플레이어 블록 상호작용 거리(기본 4.5) — 다시 셀 범위의 바탕. */
@@ -63,7 +66,7 @@ public abstract class OpenersBlockEntity extends BlockEntity {
     public final void recheckOpen(BlockLevel level) {
         if (!usesOpenersCounter() || !rechecksOpeners()) return;
         int state = level.getBlockState(pos);
-        int count = level.countContainerOpeners(pos, INTERACTION_RANGE + 4.0, this);
+        int count = level.countContainerOpeners(pos, INTERACTION_RANGE + 4.0, this) + (apiOpened ? 1 : 0);
         int old = openCount;
         if (old != count) {
             boolean now = count != 0, was = old != 0;
@@ -78,6 +81,28 @@ public abstract class OpenersBlockEntity extends BlockEntity {
         }
         openerCountChanged(level, pos, state, old, count);
         if (count > 0) scheduleRecheck(level, pos, state);
+    }
+
+    /** Paper CraftLidded#open: 소리·열림 상태를 내고 열린 쪽으로 표시한다(이미 열려 있으면 아무것도 안 함). 그 블록의 region 스레드에서. */
+    public void apiOpen(BlockLevel level) {
+        if (!apiOpened) {
+            int state = level.getBlockState(pos);
+            int count = openCount;
+            onOpen(level, pos, state);
+            openerCountChanged(level, pos, state, count, 1);
+        }
+        apiOpened = true;
+    }
+
+    /** Paper CraftLidded#close. */
+    public void apiClose(BlockLevel level) {
+        if (apiOpened) {
+            int state = level.getBlockState(pos);
+            int count = openCount;
+            onClose(level, pos, state);
+            openerCountChanged(level, pos, state, count, 0);
+        }
+        apiOpened = false;
     }
 
     private static void scheduleRecheck(BlockLevel level, Pos pos, int state) {

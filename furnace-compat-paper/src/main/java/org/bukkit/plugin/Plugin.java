@@ -57,6 +57,13 @@ public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.e
 
     Logger getLogger();
 
+    /** Paper: 로거 이름은 {@link #getLogger()} 와 같다. */
+    default net.kyori.adventure.text.logger.slf4j.ComponentLogger getComponentLogger() {
+        return net.kyori.adventure.text.logger.slf4j.ComponentLogger.logger(getLogger().getName());
+    }
+
+    default org.slf4j.Logger getSLF4JLogger() { return org.slf4j.LoggerFactory.getLogger(getLogger().getName()); }
+
     String getName();
 
     /** 서버 설정이 이 플러그인을 월드 생성기로 고를 때(bukkit.yml·WorldCreator#generator(String)) 줄 생성기. 기본 없음. */

@@ -17,6 +17,9 @@ import org.domi.furnace.server.world.ChunkPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.player.Player")
 public final class Player implements Targetable, Rider, org.domi.furnace.server.map.MapData.Viewer {
+    /** Paper Entity.lastLavaContact: 마지막 용암 훑기에서 닿은 칸(용암 피해의 블록), 용암 밖이면 null. 소유 region 스레드만. */
+    org.domi.furnace.server.block.Pos lastLavaContact;
+
     private Targetable lastHurtByMob, lastHurtMob;
     private int combatTicks, lastHurtByMobTimestamp, lastHurtMobTimestamp;
 
@@ -127,6 +130,15 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
         /** 메뉴가 이 플레이어에게 바라는 것(연결의 MenuPlayer — 이식 다리 창 줄의 플레이어 인자). 연결이 없으면 null. 메뉴 잠금 안에서 쓴다. */
         default org.domi.furnace.server.menu.MenuPlayer menuPlayer() { return null; }
+
+        /**
+         * 서버가 연 블록 창과 같은 블록 접근(모루 깎기·블록 확인 …) — 플러그인이 NMS 로 만든 창을 그 칸에 매거나 그 칸에서 모루 깎기를 할 때. 이 연결의 월드
+         * 기준이다. 연결이 없으면 null.
+         */
+        default org.domi.furnace.server.menu.BlockAccess blockMenuAccess(int x, int y, int z, java.util.Set<String> blocks, boolean force) { return null; }
+
+        /** Paper ServerPlayer#initMenu: 이 연결의 창 알림(슬롯 리스너·동기화기 — 첫 container_set_content)을 그 창에 붙인다. 메뉴 잠금 안에서. */
+        default void initMenu(org.domi.furnace.server.menu.AbstractContainerMenu menu) {}
 
         /** 손에 든 핫바 칸(0..8). */
         int selected();
@@ -659,10 +671,17 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         if (remainingFireTicks < t) remainingFireTicks = t;
     }
 
-    public void igniteForSeconds(float seconds) { igniteForTicks(Entity.floor(seconds * 20.0F)); }
+    /** Paper igniteForSeconds(초): EntityCombustEvent 를 부르고, 취소가 아니면 붙인다. */
+    public void igniteForSeconds(float seconds) { igniteForSeconds(seconds, true); }
 
-    /** 다른 region 스레드(화살·불덩이·좀비)가 붙일 때: 주인 스레드에서 한다. */
-    public void igniteForSecondsLater(float seconds) { runOnOwner(() -> igniteForSeconds(seconds)); }
+    /** Paper igniteForSeconds(초, callEvent): callEvent 가 거짓이면 이미 이벤트를 부른 자리다. */
+    public void igniteForSeconds(float seconds, boolean callEvent) {
+        if (callEvent) {
+            seconds = Combust.event(gameEvents(), this, seconds, null, null, false);
+            if (Float.isNaN(seconds)) return;
+        }
+        igniteForTicks(Entity.floor(seconds * 20.0F));
+    }
 
     /** 저장 꼴의 Fire(short). */
     public void saveFire(org.domi.furnace.server.net.io.nbt.NbtCompound out) { out.putShort("Fire", (short) remainingFireTicks); }
@@ -1248,6 +1267,11 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         return vitals.hurtWithBaseKnockback(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, null), null);
     }
 
+    /** 직접 엔티티(투사체가 아닌 것도 — 소환사 송곳니)가 따로 있는 몹 피해: 방패·넉백 방향은 그 직접 엔티티 위치(바닐라 getSourcePosition). */
+    public boolean hurtByMobVia(Entity.Damage source, float amount, Mob attacker, Entity direct) {
+        return vitals.hurtWithBaseKnockback(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, direct), direct);
+    }
+
     /**
      * Entity.push: 서버 속도에 더하고 hasImpulse 만 세운다 — 바닐라는 여기서 패킷을 보내지 않는다(hurtMarked 가 선 경우만 틱 머리에서 보냄).
      * 다른 region 스레드에서 와도 주인 스레드 작업으로 넘겨 순서를 지킨다(최대 한 틱 지연).
@@ -1329,7 +1353,7 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         synchronized (knockbackLock) { hurtMarked = false; }
     }
 
-    private org.domi.furnace.server.plugin.GameEvents gameEvents() {
+    org.domi.furnace.server.plugin.GameEvents gameEvents() {
         var env = vitals.env();
         return env == null ? org.domi.furnace.server.plugin.GameEvents.NONE : env.gameEvents();
     }
@@ -1509,8 +1533,16 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     // ------------------------------------------------------------------ 근접 공격 상태(Player.attackStrengthTicker·autoSpinAttack*) — region 스레드 전용
 
-    /** Player.attackStrengthTicker: 틱마다 1, 공격·주 손 아이템이 바뀌면 0. */
+    /** Player.attackStrengthTicker: 틱마다 1, 휘두르기·주 손 아이템이 바뀌거나 이 플레이어가 원인인 피해가 들어가면 0(Paper). */
     public int attackStrengthTicker;
+
+    /**
+     * Paper LivingEntity.actuallyHurt: 이 플레이어가 원인인 피해가 victim 에 들어갈 때 PlayerAttackEntityCooldownResetEvent, 취소가 아니면 공격 쿨다운 초기화.
+     * 쏜 화살처럼 맞은 쪽이 다른 region 이면 초기화는 이 플레이어의 주인 스레드에서.
+     */
+    public void resetAttackCooldownByDamage(org.domi.furnace.server.plugin.GameEvents events, Rider victim) {
+        if (events.attackCooldownReset(this, victim, attackStrengthScale(0.0F))) runOnOwnerOrNow(() -> attackStrengthTicker = 0);
+    }
     /** Player.lastItemInMainHand(주 손이 다른 아이템으로 바뀌었는지 보는 데). */
     ItemStack lastItemInMainHand = ItemStack.EMPTY;
     /** 급류 회전 공격: 남은 틱·피해·쓴 삼지창. */
@@ -2799,6 +2831,13 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         teleportTo0(x, y, z);
     }
 
+    /** 엔더 진주 순간이동(Paper changeDimension, TeleportCause ENDER_PEARL): PlayerTeleportEvent 를 취소하면 false. */
+    public boolean pearlTeleport(double x, double y, double z) {
+        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z, yaw(), pitch(), "ENDER_PEARL")) return false;
+        teleportTo0(x, y, z);
+        return true;
+    }
+
     private void teleportTo0(double x, double y, double z) {
         var t = teleporter;
         if (t != null) t.accept(new double[] {x, y, z});
@@ -2854,18 +2893,35 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
     public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch) { return pluginTeleport(x, y, z, yaw, pitch, "PLUGIN"); }
 
     /** 원인(Bukkit TeleportCause 이름)을 PlayerTeleportEvent 에 싣는 판. */
-    public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause) {
+    public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause) { return pluginTeleport(x, y, z, yaw, pitch, cause, 0); }
+
+    /**
+     * Paper CraftPlayer#teleport(loc, cause, TeleportFlag...) 의 같은 월드 가지. flags 는 Entity.TP_* 비트:
+     * RETAIN_VEHICLE 이면 탈것에서 내리지 않고, RETAIN_PASSENGERS 가 아니면 승객이 있을 때 옮기지 않으며, RETAIN_OPEN_INVENTORY 면 열린 창을 닫지 않는다.
+     * RELATIVE_* 축은 목적지 값이 지금 값에 더하는 변위다(이벤트의 to 는 요청한 값 그대로 — Paper 도 그렇다).
+     */
+    public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause, int flags) {
+        boolean retainVehicle = (flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0;
         if (isDisconnected() || !hasTeleporter() || vitals().health() <= 0.0F) return false;   // 죽은 플레이어는 이벤트 없이 false(CraftPlayer#teleport)
-        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z, yaw, pitch, cause)) return false;
-        // CraftPlayer#teleport: 이벤트가 통과한 뒤 열린 창(상자·플러그인 메뉴 등)을 TELEPORT 사유로 닫는다 — 바닐라 이동 경로는 닫지 않는다.
+        int rel = flags & (org.domi.furnace.api.entity.Entity.TP_RELATIVE_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z
+                | org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW | org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH);
+        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z, yaw, pitch, cause, rel)) return false;
+        // CraftPlayer#teleport: 이벤트가 통과한 뒤 열린 창(상자·플러그인 메뉴 등)을 TELEPORT 사유로 닫는다(RETAIN_OPEN_INVENTORY 면 닫지 않는다) — 바닐라 이동 경로는 닫지 않는다.
         var ih = inventoryHost();
         var open = containerMenu;
-        if (ih != null && hasOpenContainer()) ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);
+        if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY) == 0 && ih != null && hasOpenContainer()) {
+            ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);
+        }
+        final double tx = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_X) != 0 ? x() + x : x;
+        final double ty = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y) != 0 ? y() + y : y;
+        final double tz = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z) != 0 ? z() + z : z;
+        final float tyaw = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW) != 0 ? yaw() + yaw : yaw;
+        final float tpitch = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH) != 0 ? pitch() + pitch : pitch;
         Runnable go = () -> {
-            if (vehicle != null) stopRiding();
-            correctTo(x, y, z, yaw, pitch);
+            if (!retainVehicle && vehicle != null) stopRiding();
+            correctTo(tx, ty, tz, tyaw, tpitch);
         };
-        if (vehicle != null) runOnOwner(go);
+        if (vehicle != null && !retainVehicle) runOnOwner(go);
         else if (!wakeThen(go)) go.run();
         return true;
     }
@@ -2894,12 +2950,19 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     public boolean pluginTeleportToWorld(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, String cause,
                                          java.util.function.Consumer<Boolean> done) {
+        return pluginTeleportToWorld(target, x, y, z, yaw, pitch, cause, 0, done);
+    }
+
+    /** flags(Entity.TP_*): 다른 월드로는 탈것·승객을 데리고 못 간다(Paper), RETAIN_OPEN_INVENTORY 면 열린 창을 닫지 않는다. 상대 좌표는 다른 월드에 쓰지 않는다. */
+    public boolean pluginTeleportToWorld(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, String cause,
+                                         int flags, java.util.function.Consumer<Boolean> done) {
         var wt = worldTeleporter;
+        if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0 && vehicle != null) return false;
         if (isDisconnected() || wt == null || vitals().health() <= 0.0F) return false;
         if (!vitals().env().gameEvents().playerTeleport(this, target.dimension(), x, y, z, yaw, pitch, cause)) return false;
         var ih = inventoryHost();
         var open = containerMenu;
-        if (ih != null && hasOpenContainer()) ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);
+        if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY) == 0 && ih != null && hasOpenContainer()) ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);
         wt.accept(new WorldTeleport(target, x, y, z, yaw, pitch, done));
         return true;
     }

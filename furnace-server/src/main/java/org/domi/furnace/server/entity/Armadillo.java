@@ -205,9 +205,10 @@ public class Armadillo extends Animal {
         }
     }
 
+    /** Paper Armadillo.actuallyHurt: 피해가 들어갔으면 원인이 생물일 때 위험 기억·몸 말기, 환경 원인이면 풀기. */
     @Override
-    protected void actuallyHurt(Damage source, float amount) {
-        super.actuallyHurt(source, amount);
+    protected boolean actuallyHurt(Damage source, float amount) {
+        if (!super.actuallyHurt(source, amount)) return false;
         if (!isNoAi() && !isDeadOrDying()) {
             if (currentAttacker != null) {
                 getBrain().setMemoryWithExpiry(MemoryModuleType.DANGER_DETECTED_RECENTLY, true, 80L);
@@ -216,6 +217,7 @@ public class Armadillo extends Animal {
                 rollOut();
             }
         }
+        return true;
     }
 
     @Override

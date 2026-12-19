@@ -1299,10 +1299,13 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public java.util.concurrent.CompletableFuture<Boolean> teleport(Location to) { return teleport(to, "PLUGIN"); }
 
     @Override
-    public java.util.concurrent.CompletableFuture<Boolean> teleport(Location to, String cause) {
-        if (to.world().equals(p.dimension()) && !p.worldTeleportBusy()) return java.util.concurrent.CompletableFuture.completedFuture(teleportNow(to, cause));
+    public java.util.concurrent.CompletableFuture<Boolean> teleport(Location to, String cause) { return teleport(to, cause, 0); }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> teleport(Location to, String cause, int flags) {
+        if (to.world().equals(p.dimension()) && !p.worldTeleportBusy()) return java.util.concurrent.CompletableFuture.completedFuture(teleportNow(to, cause, flags));
         var f = new java.util.concurrent.CompletableFuture<Boolean>();
-        if (!teleportToWorld(to, cause, f::complete)) f.complete(false);
+        if (!teleportToWorld(to, cause, flags, f::complete)) f.complete(false);
         return f;
     }
 
@@ -1315,15 +1318,18 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public boolean teleportNow(Location to) { return teleportNow(to, "PLUGIN"); }
 
     @Override
-    public boolean teleportNow(Location to, String cause) {
-        if (!to.world().equals(p.dimension()) || p.worldTeleportBusy()) return teleportToWorld(to, cause, ok -> { });
-        return p.pluginTeleport(to.x(), to.y(), to.z(), to.yaw(), to.pitch(), cause);
+    public boolean teleportNow(Location to, String cause) { return teleportNow(to, cause, 0); }
+
+    @Override
+    public boolean teleportNow(Location to, String cause, int flags) {
+        if (!to.world().equals(p.dimension()) || p.worldTeleportBusy()) return teleportToWorld(to, cause, flags, ok -> { });
+        return p.pluginTeleport(to.x(), to.y(), to.z(), to.yaw(), to.pitch(), cause, flags);
     }
 
-    private boolean teleportToWorld(Location to, String cause, java.util.function.Consumer<Boolean> done) {
+    private boolean teleportToWorld(Location to, String cause, int flags, java.util.function.Consumer<Boolean> done) {
         var target = host.core().world(to.world());
         if (target == null || target.isUnloaded()) return false;   // Paper: 월드가 없으면 Location 을 만들 수 없다
-        return p.pluginTeleportToWorld(target, to.x(), to.y(), to.z(), to.yaw(), to.pitch(), cause, done);
+        return p.pluginTeleportToWorld(target, to.x(), to.y(), to.z(), to.yaw(), to.pitch(), cause, flags, done);
     }
 
     private volatile EntitySchedulerImpl entityScheduler;
@@ -1877,6 +1883,14 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public void playHurtAnimation(float yaw) {
         var pkt = new org.domi.furnace.server.net.protocol.play.HurtAnimation(p.entityId(), yaw + 90.0F);
+        p.send(pkt);
+        p.vitals().broadcastToTrackers(pkt);
+    }
+
+    /** Paper: level.broadcastEntityEvent — 본인과 보는 플레이어. */
+    @Override
+    public void playEntityEvent(byte event) {
+        var pkt = new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), event);
         p.send(pkt);
         p.vitals().broadcastToTrackers(pkt);
     }

@@ -54,7 +54,7 @@ public abstract class AbstractHurtingProjectile extends Projectile {
         Targetable owner = getOwner();
         if ((owner == null || owner.isAlive()) && level.hasChunkAt(blockPosition())) {
             super.tick();
-            if (shouldBurn()) setRemainingFireTicks(1);
+            if (shouldBurn()) igniteForSeconds(1.0F);   // 바닐라·Paper: 1초(20틱) 붙임 — Paper 는 매 틱 EntityCombustEvent
             Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
             if (hit != null) hitTargetOrDeflectSelf(hit);
             double dx = vx(), dy = vy(), dz = vz();

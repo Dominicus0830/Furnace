@@ -134,7 +134,8 @@ public abstract class AbstractArrow extends Projectile {
             firedFromWeapon = weapon;
             int pierce = Math.max(0, org.domi.furnace.server.item.ItemTools.enchantmentLevel(weapon, "minecraft:piercing"));
             if (pierce > 0) setPierceLevel((byte) pierce);
-            if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(weapon, "minecraft:flame") > 0) igniteForSeconds(100.0F);
+            // 화염(projectile_spawned → ignite 100초): Paper Ignite 는 주인이 있으면 EntityCombustByEntityEvent(쏜 쪽, 화살)
+            if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(weapon, "minecraft:flame") > 0) Combust.byEntity(level, this, owner instanceof Rider r ? r : null, 100.0F);
         }
         setOwner(owner);
     }
@@ -357,17 +358,20 @@ public abstract class AbstractArrow extends Projectile {
         boolean enderman = target instanceof Entity e && e.type().name().equals("minecraft:enderman");
         Entity burnTarget = target instanceof Entity e ? e : target instanceof CartTarget c ? c.cart : null;   // 수레도 불이 붙는다
         int oldFire = burnTarget != null ? burnTarget.remainingFireTicks() : 0;
-        if (isOnFire() && !enderman && burnTarget != null) burnTarget.igniteForSeconds(5.0F);
+        if (isOnFire() && !enderman && burnTarget != null) Combust.byEntity(level, burnTarget, this, 5.0F);   // Paper EntityCombustByEntityEvent(화살, 대상)
         Player burnPlayer = target instanceof Player pl ? pl : null;
         int oldPlayerFire = burnPlayer != null ? burnPlayer.remainingFireTicks() : 0;
-        if (isOnFire() && burnPlayer != null) burnPlayer.igniteForSecondsLater(5.0F);
+        if (isOnFire() && burnPlayer != null) Combust.byEntity(level, burnPlayer, this, 5.0F);
         Entity.Damage dmg = new Entity.Damage(owner instanceof Player ? "arrow" : "arrow", false, false, false);
-        boolean hurt;
         Mob attacker = owner instanceof Mob m ? m : null;
-        if (target instanceof CartTarget ct) hurt = ct.cart.hurtByVia(dmg, (float) damage, owner, this);   // 직접 원인(화살)을 넘긴다
-        else if (target instanceof LivingEntity le) hurt = le.hurtByVia(dmg, (float) damage, owner, this);
-        else if (target instanceof Player pl) hurt = pl.hurtByVia(dmg, (float) damage, owner, this);   // 막기 방향·관통은 화살로, 주인이 플레이어면 pvp 를 본다
-        else hurt = target.hurtByMob(dmg, (float) damage, attacker);
+        float amount = (float) damage;
+        // Paper: 치명타 화살이면 damageSource.critical()(플러그인 EntityDamageByEntityEvent.isCritical), 직접 엔티티는 이 화살
+        boolean hurt = org.domi.furnace.server.entity.damage.DamageContext.run(new org.domi.furnace.server.entity.damage.DamageContext.Extras(null, null, 0, null, this, isCritArrow() ? org.domi.furnace.server.entity.damage.DamageContext.CRITICAL : 0, false, null), () -> {
+            if (target instanceof CartTarget ct) return ct.cart.hurtByVia(dmg, amount, owner, this);   // 직접 원인(화살)을 넘긴다
+            if (target instanceof LivingEntity le) return le.hurtByVia(dmg, amount, owner, this);
+            if (target instanceof Player pl) return pl.hurtByVia(dmg, amount, owner, this);   // 막기 방향·관통은 화살로, 주인이 플레이어면 pvp 를 본다
+            return target.hurtByMob(dmg, amount, attacker);
+        });
         if (hurt) {
             if (enderman) return;
             if (target instanceof LivingEntity le) {

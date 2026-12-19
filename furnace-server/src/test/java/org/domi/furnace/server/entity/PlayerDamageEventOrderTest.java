@@ -1,4 +1,5 @@
 // Paper 순서: 플러그인 피해 이벤트는 무적·피해 쿨다운 확인 뒤에 낸다(틱마다 두 번 도는 서버 move 의 불·모닥불이 쿨다운 중에 이벤트를 또 내지 않게).
+// 단계 값(Bukkit DamageModifier)을 직접 바꾼 피해의 Paper 규칙 시험은 PlayerDamageModifiersTest.
 package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -49,29 +50,36 @@ class PlayerDamageEventOrderTest {
     }
 
     @Test
-    void cooldownBranchGivesTheEventTheDifferenceAndTheNextHitComparesAgainstTheValueBeforeTheEvent() {
+    void cooldownBranchGivesTheEventTheWholeAmountAndHealthLosesOnlyTheDifference() {
+        // Paper 1.21.1(빌드 133) LivingEntity.hurt 바이트코드: 쿨다운 갈래도 handleEntityDamage(source, amount) — 이벤트 값은 받은 값 전부,
+        // 체력에는 최종 피해 - lastHurt, lastHurt 는 이벤트 뒤 BASE+BLOCKING+FREEZING+HARD_HAT
         var env = new PlayerVitalsTest.TestEnv();
         env.difficulty = Difficulty.NORMAL;
         var seen = new java.util.ArrayList<Float>();
         var p = newPlayer(env, seen, -1);
+        float hp = p.vitals().health();
         assertTrue(p.vitals().hurt(DamageType.FALL, 3.0F));
         assertTrue(p.vitals().hurt(DamageType.FALL, 5.0F));
-        assertEquals(java.util.List.of(3.0F, 2.0F), seen, "쿨다운 갈래의 이벤트 값은 5-3=2 (Paper)");
+        assertEquals(java.util.List.of(3.0F, 5.0F), seen, "쿨다운 갈래의 이벤트 값도 5 (Paper)");
+        assertEquals(hp - 5.0F, p.vitals().health(), 1e-4F, "3 뒤에 차이 2 만 더 들어간다");
         assertFalse(p.vitals().hurt(DamageType.FALL, 5.0F), "lastHurt 는 5 로 갱신되어 같은 세기는 막힌다");
         assertEquals(2, seen.size());
     }
 
     @Test
-    void lastHurtKeepsTheValueBeforeThePluginChangedIt() {
+    void lastHurtTakesTheValueThePluginSet() {
         var env = new PlayerVitalsTest.TestEnv();
         env.difficulty = Difficulty.NORMAL;
         var seen = new java.util.ArrayList<Float>();
         var p = newPlayer(env, seen, 1.0F);   // 플러그인이 피해를 1 로 줄인다
+        float hp = p.vitals().health();
         assertTrue(p.vitals().hurt(DamageType.FALL, 6.0F));
-        assertFalse(p.vitals().hurt(DamageType.FALL, 6.0F), "lastHurt 는 이벤트 전 값 6 이어야 한다");
-        assertEquals(1, seen.size());
-        assertTrue(p.vitals().hurt(DamageType.FALL, 7.0F));
-        assertEquals(java.util.List.of(6.0F, 1.0F), seen, "이벤트 값은 7-6=1");
+        assertEquals(hp - 1.0F, p.vitals().health(), 1e-4F);
+        // lastHurt = 1(이벤트 뒤 값, Paper computeAmountFromEntityDamageEvent) — 6 은 1 보다 커서 이벤트가 다시 나간다
+        // Paper: 창 검사는 이벤트 앞 받은 값(6 > 1)으로만 한다 — 플러그인이 다시 1 로 줄이면 체력에는 1 - 1 = 0, 그래도 맞은 것(true)
+        assertTrue(p.vitals().hurt(DamageType.FALL, 6.0F), "Paper 는 이벤트 뒤 값으로 창 검사를 다시 하지 않는다");
+        assertEquals(java.util.List.of(6.0F, 6.0F), seen);
+        assertEquals(hp - 1.0F, p.vitals().health(), 1e-4F);
     }
 
     @Test

@@ -1017,6 +1017,9 @@ public interface ChunkInternals {
     /** 바닐라 {@code ServerPlayer.nextContainerCounter}: 서버가 창을 열 때 쓰는 그 번호표를 하나 올려 준다(1..100 순환). 메뉴 잠금 안에서. */
     default int nextContainerCounterNow(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("nextContainerCounterNow"); }
 
+    /** 바닐라 {@code ServerGamePacketListenerImpl#teleport(Location)}(Paper internalTeleport): 이벤트 없이 좌표·각도를 정하고 클라이언트에 보정 위치를 보낸다. */
+    default void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch) { throw new UnsupportedOperationException("playerCorrectNow"); }
+
     /**
      * 창의 모습(바닐라 {@code containerMenu}·{@code inventoryMenu} — NMS shim). {@code containerId} 가 -1 이면 지금 열린 창(없으면 인벤토리 창), 0 이면 인벤토리 창,
      * 그 밖이면 지금 열린 창이 그 번호일 때만(아니면 IllegalStateException). {@code type} 은 minecraft:menu 이름(인벤토리 창은 null),
@@ -1366,6 +1369,40 @@ public interface ChunkInternals {
             public OnDragonPhase { java.util.Objects.requireNonNull(op, "op"); }
             public OnDragonPhase(String op, int id) { this(op, id, null, null, null); }
             public OnDragonPhase(String op, int id, java.util.UUID target, double[] vec) { this(op, id, target, vec, null); }
+        }
+
+        /**
+         * 생물의 걷기 애니메이션 상태({@code LivingEntity.walkAnimation} 의 NMS 보기와 {@code calculateEntityAnimation} 이 쓴다). op: {@code speed}(Float)·{@code speedPartial}(a=partialTick, Float)·
+         * {@code position}(Float)·{@code positionPartial}(a, Float)·{@code moving}(Boolean)·{@code setSpeed}(a, null)·{@code update}(a=목표, b=비율, null),
+         * {@code calc}(calculateEntityAnimation(a != 0 이면 날기), null — 서버가 지난 틱 이후 거리로 갱신)·{@code updateWalk}(updateWalkAnimation(a=거리), null — 낙타·개구리는 그 종류 식).
+         * 생물이 아니면 IllegalArgumentException, 모르는 op 도 같다.
+         */
+        record OnWalk(String op, float a, float b) implements EntityEdit {
+            public OnWalk { java.util.Objects.requireNonNull(op, "op"); }
+            public OnWalk(String op) { this(op, 0.0F, 0.0F); }
+        }
+
+        /**
+         * 동물의 번식({@code Animal.spawnChildFromBreeding} 의 NMS 호출이 쓴다). op: {@code spawn}(이 동물이 partner 와 새끼를 낳는다 — 서버 번식 그대로: 새끼 만들기·EntityBreedEvent·
+         * 부모 쿨다운·경험치 구슬·통계, null), {@code finalize}(이미 만든 새끼 child 로 {@code finalizeSpawnChildFromBreeding(level, partner, child, xp)} 만: 통계·bred_animals·부모 쿨다운·사랑 해제·하트·경험치 xp 구슬, null —
+         * child 가 월드에 있으면 그 서버 엔티티, 월드 밖이면 childKind·childOps 로 버리는 서버 엔티티를 만들어 쓴다, 새끼를 넣지는 않는다). partner 는 같은 레벨의 동물 UUID(없으면 IllegalArgumentException). 동물이 아니면 IllegalArgumentException, 모르는 op 도 같다.
+         */
+        record OnBreed(String op, java.util.UUID partner, java.util.UUID child, String childKind, java.util.List<EntityOp> childOps, int xp) implements EntityEdit {
+            public OnBreed { java.util.Objects.requireNonNull(op, "op"); }
+
+            public OnBreed(String op, java.util.UUID partner) { this(op, partner, null, null, null, 0); }
+        }
+
+        /**
+         * 돼지·스트라이더의 막대 가속 상태({@code Pig.steering}·{@code Strider.steering} 의 NMS 보기가 쓴다 — 서버 ItemBasedSteering 하나). op:
+         * {@code boosting}(Boolean)·{@code setBoosting}(value 0/1)·{@code boostTime}(Integer)·{@code setBoostTime}(value) 은 바닐라 공개 필드 읽기·쓰기,
+         * {@code boost}(value=새 총 시간: 가속 중이면 false, 아니면 시작하고 총 시간을 정해 true — Boolean), {@code tick}(tickBoost, null), {@code factor}(boostFactor, Float),
+         * {@code total}(boostTimeTotal, Integer), {@code setTicks}(setBoostTicks(value), null), {@code saddle}(hasSaddle, Boolean), {@code setSaddle}(value 0/1, null),
+         * {@code onSynced}(boosting=true·boostTime=0, null). 돼지·스트라이더가 아니면 IllegalArgumentException, 모르는 op 도 같다.
+         */
+        record OnSteering(String op, int value) implements EntityEdit {
+            public OnSteering { java.util.Objects.requireNonNull(op, "op"); }
+            public OnSteering(String op) { this(op, 0); }
         }
 
         /** 습격자가 속한 습격({@code Raider.raid} — 읽기 전용): 돌려줌 {@code org.domi.furnace.api.world.RaidInfo}, 습격 밖이면 null. 습격자가 아니면 IllegalArgumentException. */

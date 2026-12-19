@@ -281,6 +281,75 @@ class PluginApiStage2Test {
     }
 
     @Test
+    void lidOpenAndCloseFollowPaperCraftLidded() throws Exception {
+        var w = api();
+        var chest = new BlockPos(7, -59, 7);
+        var barrel = new BlockPos(9, -59, 7);
+        var stone = new BlockPos(11, -59, 7);
+        assertTrue(await(w.setBlock(chest, BlockData.of("chest"))));
+        assertTrue(await(w.setBlock(barrel, BlockData.of("barrel"))));
+        assertTrue(await(w.setBlock(stone, BlockData.of("stone"))));
+        this.<Object>at(C00, r -> {
+            assertEquals(java.util.Optional.of(false), w.lidOpenNow(chest));
+            assertTrue(w.setLidOpenNow(chest, true));
+            assertEquals(java.util.Optional.of(true), w.lidOpenNow(chest));
+            assertTrue(w.setLidOpenNow(barrel, true));
+            assertEquals("true", w.blockNow(barrel).orElseThrow().data().properties().get("open"));
+            assertTrue(w.setLidOpenNow(barrel, false));
+            assertEquals("false", w.blockNow(barrel).orElseThrow().data().properties().get("open"));
+            assertTrue(w.setLidOpenNow(chest, false));
+            assertEquals(java.util.Optional.of(false), w.lidOpenNow(chest));
+            assertTrue(w.lidOpenNow(stone).isEmpty());
+            assertFalse(w.setLidOpenNow(stone, true));
+            return null;
+        });
+        assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> w.lidOpenNow(chest));
+        for (var p : List.of(chest, barrel, stone)) assertTrue(await(w.setBlock(p, BlockData.of("air"))));
+    }
+
+    @Test
+    void beehiveSedatedFollowsLitCampfireBelow() throws Exception {
+        var w = api();
+        var hive = new BlockPos(7, -57, 11);
+        var fire = new BlockPos(7, -59, 11);
+        assertTrue(await(w.setBlock(hive, BlockData.of("beehive"))), "hive");
+        assertTrue(await(w.setBlock(fire, BlockData.parse("campfire[lit=true]"))), "fire");
+        this.<Object>at(C00, r -> {
+            assertEquals(java.util.Optional.of(true), w.beehiveSedatedNow(hive));
+            assertTrue(w.beehiveSedatedNow(fire).isEmpty());
+            return null;
+        });
+        assertTrue(await(w.setBlock(fire, BlockData.of("air"))), "air");
+        this.<Object>at(C00, r -> {
+            assertEquals(java.util.Optional.of(false), w.beehiveSedatedNow(hive));
+            return null;
+        });
+        assertTrue(await(w.setBlock(hive, BlockData.of("air"))));
+    }
+
+    @Test
+    void bellRingStartsShakingLikeAttemptToRing() throws Exception {
+        var w = api();
+        var bell = new BlockPos(7, -59, 9);
+        var stone = new BlockPos(9, -59, 9);
+        assertTrue(await(w.setBlock(bell, BlockData.of("bell"))));
+        assertTrue(await(w.setBlock(stone, BlockData.of("stone"))));
+        this.<Object>at(C00, r -> {
+            assertEquals(0, w.bellStateNow(bell).orElseThrow()[0]);
+            assertTrue(w.ringBellNow(bell, -1, null));
+            assertFalse(w.ringBellNow(stone, -1, null));
+            assertTrue(w.bellStateNow(stone).isEmpty());
+            return null;
+        });
+        tick(C00, 2);
+        this.<Object>at(C00, r -> {
+            assertEquals(1, w.bellStateNow(bell).orElseThrow()[0], "블록 이벤트 뒤 흔들림 시작");
+            return null;
+        });
+        for (var p : List.of(bell, stone)) assertTrue(await(w.setBlock(p, BlockData.of("air"))));
+    }
+
+    @Test
     void playerPersistentDataEditsOnOwnerAndRoundTripsThroughSaveData() throws Exception {
         Player p = player(8.5, -60, 8.5);
         at(C00, r -> {

@@ -26,7 +26,7 @@ comment() {   # comment <PR> <본문>
 unlabel() { api -o /dev/null -X DELETE "https://api.github.com/repos/$REPO/issues/$1/labels/$LABEL"; }
 # 단계마다 제한시간: 멈춘 gradle 하나가 열차 전체를 몇 시간씩 붙잡지 못하게 한다(gate.sh 의 STEP_TIMEOUT 과 같은 방식).
 STEP_TIMEOUT=${STEP_TIMEOUT:-3600}
-gw() { timeout --kill-after=60 "$STEP_TIMEOUT" ./gradlew --console=plain "$@"; local rc=$?; [ $rc = 124 ] && echo "단계 제한시간(${STEP_TIMEOUT}s) 초과 — 멈춘 것으로 보고 끊음"; return $rc; }
+gw() { timeout --kill-after=60 "$STEP_TIMEOUT" ./gradlew --console=plain --no-daemon -Dorg.gradle.jvmargs=-Xmx2g "$@"; local rc=$?; [ $rc = 124 ] && echo "단계 제한시간(${STEP_TIMEOUT}s) 초과 — 멈춘 것으로 보고 끊음"; return $rc; }
 with_test_slot() {   # gate.sh 와 같은 시험 자리(메모리) — 러너 여럿과 나눠 쓴다
   while true; do
     for i in $(seq 1 ${TEST_SLOTS:-3}); do

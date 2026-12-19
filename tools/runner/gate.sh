@@ -37,7 +37,7 @@ step() {   # step <이름> <로그> <명령...>
   if [ $rc -eq 0 ]; then ROWS+=("| $n | 통과 | ${d}s |"); else ROWS+=("| $n | **실패** | ${d}s |"); FAIL=1; fi
   return $rc
 }
-gw() { timeout --kill-after=60 "$STEP_TIMEOUT" ./gradlew --console=plain "$@"; local rc=$?; [ $rc = 124 ] && echo "단계 제한시간(${STEP_TIMEOUT}s) 초과 — 멈춘 것으로 보고 끊음"; return $rc; }
+gw() { timeout --kill-after=60 "$STEP_TIMEOUT" ./gradlew --console=plain --no-daemon -Dorg.gradle.jvmargs=-Xmx2g "$@"; local rc=$?; [ $rc = 124 ] && echo "단계 제한시간(${STEP_TIMEOUT}s) 초과 — 멈춘 것으로 보고 끊음"; return $rc; }
 # 시험은 메모리를 많이 쓴다(시험 JVM 힙 3GB). 러너 여럿이 같이 돌아도 시험 단계는 동시에 TEST_SLOTS 개까지만(컨테이너 16GB, 137 메모리 부족 방지)
 TEST_SLOTS=${TEST_SLOTS:-3}
 with_test_slot() {

@@ -714,6 +714,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         if (e == null) throw new IllegalArgumentException("entity type that cannot be created: " + id);
         e.moveTo(at.x(), at.y(), at.z(), at.yaw(), at.pitch());
         if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud cloud) cloud.applyNewObjectDefaults();   // Paper 는 새 객체(반경 3·지속 600)
+        if (e instanceof org.domi.furnace.server.entity.FireworkRocketEntity rocket) rocket.applyNewObjectDefaults();   // Paper 는 새 로켓 생성자(수명 10 + 난수)
         if (e instanceof org.domi.furnace.server.entity.Mob mob) {
             if (mob instanceof org.domi.furnace.server.entity.Villager v) v.setFinalizeReason(org.domi.furnace.server.entity.spawn.SpawnReason.COMMAND);
             mob.finalizeSpawnGroup(level.random(), level.getCurrentDifficultyAt(mob.blockPosition()), null);
@@ -1401,6 +1402,47 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var level = ownedLevelAt(pos, "blockEntityNbtNow(" + pos + ")");
         if (level == null || !(level.getBlockEntity(p) instanceof org.domi.furnace.server.block.entity.BlockEntity be)) return Optional.empty();
         return Optional.of(ApiNbt.toApi(org.domi.furnace.server.command.builtin.DataCommands.blockEntityData(level, be, p)));
+    }
+
+    @Override
+    public Optional<int[]> bellStateNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "bellStateNow(" + pos + ")");
+        if (level == null || !(level.getBlockEntity(new Pos(pos.x(), pos.y(), pos.z())) instanceof org.domi.furnace.server.block.entity.BellBlockEntity be)) return Optional.empty();
+        return Optional.of(new int[] {be.shaking ? 1 : 0, be.ticks, be.resonating() ? 1 : 0});
+    }
+
+    @Override
+    public boolean ringBellNow(BlockPos pos, int sourceEntityId, String face) {
+        var level = ownedLevelAt(pos, "ringBellNow(" + pos + ")");
+        if (level == null) return false;
+        var p = new Pos(pos.x(), pos.y(), pos.z());
+        if (!(org.domi.furnace.server.block.BlockBehaviors.of(level.getBlockState(p)) instanceof org.domi.furnace.server.block.types.BellBlock bell)) return false;
+        Object source = sourceEntityId < 0 ? null : world.entityIndex().get(sourceEntityId);
+        int dir = face == null ? -1 : org.domi.furnace.server.block.Dir.byName(face);
+        return bell.attemptToRing(source, level, p, dir);
+    }
+
+    @Override
+    public Optional<Boolean> lidOpenNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "lidOpenNow(" + pos + ")");
+        if (level == null || !(level.getBlockEntity(new Pos(pos.x(), pos.y(), pos.z())) instanceof org.domi.furnace.server.block.entity.OpenersBlockEntity be)) return Optional.empty();
+        return Optional.of(be.apiOpened);
+    }
+
+    @Override
+    public boolean setLidOpenNow(BlockPos pos, boolean open) {
+        var level = ownedLevelAt(pos, "setLidOpenNow(" + pos + ")");
+        if (level == null || !(level.getBlockEntity(new Pos(pos.x(), pos.y(), pos.z())) instanceof org.domi.furnace.server.block.entity.OpenersBlockEntity be)) return false;
+        if (open) be.apiOpen(level); else be.apiClose(level);
+        return true;
+    }
+
+    @Override
+    public Optional<Boolean> beehiveSedatedNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "beehiveSedatedNow(" + pos + ")");
+        var p = new Pos(pos.x(), pos.y(), pos.z());
+        if (level == null || !(level.getBlockEntity(p) instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity be)) return Optional.empty();
+        return Optional.of(be.isSedated(level));
     }
 
     @Override

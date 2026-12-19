@@ -226,6 +226,10 @@ class net.minecraft.world.entity.monster.Blaze  owner=org.domi.furnace.compat.nm
 class net.minecraft.world.entity.animal.Animal  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   loveCause:Ljava/util/UUID; => server read=owner write
   breedItem => org.domi.furnace.compat.nms.NmsEntityFields.breedItem read=owner write
+  # 번식(서버 동물의 번식 그대로 — 새끼·EntityBreedEvent·쿨다운·경험치, 2026-12-19)
+  spawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;)V -> @hand write
+  finalizeSpawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;)V -> @hand write
+  finalizeSpawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;I)V -> @hand write
 class net.minecraft.world.entity.animal.horse.Llama  owner=org.domi.furnace.compat.nms.NmsEntityOwner
 class net.minecraft.world.entity.animal.IronGolem  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
@@ -454,3 +458,23 @@ ref net.minecraft.world.level.BaseSpawner
   broadcastEvent
   load
   save
+# 돼지·스트라이더의 막대 가속 상태(public final steering — 서버 ItemBasedSteering 에 묶인 보기 NmsLinkedSteering, 2026-12-19)
+class net.minecraft.world.entity.animal.Pig  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  steering => org.domi.furnace.compat.nms.NmsEntityFields.steering read=owner
+class net.minecraft.world.entity.monster.Strider  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  steering => org.domi.furnace.compat.nms.NmsEntityFields.steering read=owner
+# 보기의 상위(껍데기 ItemBasedSteering 의 Paper 몸통을 쓰고 공개 메서드·필드를 서버에 묶는다)
+ref net.minecraft.world.entity.ItemBasedSteering
+  <init>(Lnet/minecraft/network/syncher/SynchedEntityData;Lnet/minecraft/network/syncher/EntityDataAccessor;Lnet/minecraft/network/syncher/EntityDataAccessor;)V
+  onSynced
+  boost
+  tickBoost
+  boostFactor
+  boostTimeTotal
+  setBoostTicks
+  addAdditionalSaveData
+  readAdditionalSaveData
+  setSaddle
+  hasSaddle
+  boosting:Z => bound port write
+  boostTime:I => bound port write
