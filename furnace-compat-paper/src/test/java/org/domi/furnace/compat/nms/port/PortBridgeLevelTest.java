@@ -254,6 +254,20 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void lecternBookFieldReadsTheServerBook() {
+        // 서버 독서대의 한 칸 인벤토리(CraftBukkit LecternInventory: setBook + has_book 상태)와 Lectern.book 필드 읽기
+        BlockPos p = new BlockPos(baseX + 22, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.LECTERN.defaultBlockState(), 2 | 16));
+        var be = (net.minecraft.world.level.block.entity.LecternBlockEntity) on(p, () -> level.getBlockEntity(p));
+        assertTrue(on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$LecternBlockEntity$book(be).isEmpty()), "no book yet");
+        on(p, () -> be.furnaceViewChunk().furnaceBlockInventory(be, "test", inv -> inv.set(0, org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book")).join()));
+        assertEquals(net.minecraft.world.item.Items.WRITABLE_BOOK, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$LecternBlockEntity$book(be).getItem()));
+        var server = (org.domi.furnace.server.block.entity.LecternBlockEntity) serverLevel(p).getBlockEntity(pos(p));
+        assertTrue(on(p, () -> server.hasBook()), "server lectern holds the book");
+        assertTrue(on(p, () -> org.domi.furnace.server.block.B.prop("has_book").is(serverLevel(p).getBlockState(pos(p)))), "has_book state follows setItem");
+    }
+
+    @Test
     void removedBlockEntityKeepsItsOwnObjectAndCreatesNothing() {
         BlockPos p = new BlockPos(baseX + 10, Y, baseZ + 8);
         BlockEntity be = comparator(p);

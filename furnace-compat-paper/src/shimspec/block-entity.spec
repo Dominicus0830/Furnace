@@ -60,6 +60,7 @@ class net.minecraft.world.level.block.entity.HopperBlockEntity
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.JukeboxBlockEntity
 class net.minecraft.world.level.block.entity.LecternBlockEntity
+  book:Lnet/minecraft/world/item/ItemStack; => org.domi.furnace.compat.nms.NmsLecternBook.book port   # 서버 독서대 책 읽기(읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.piston.PistonMovingBlockEntity
 class net.minecraft.world.level.block.entity.SculkCatalystBlockEntity
 class net.minecraft.world.level.block.entity.SculkShriekerBlockEntity
