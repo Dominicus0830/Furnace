@@ -2847,8 +2847,14 @@ F	net/minecraft/world/entity/vehicle/VehicleEntity	DATA_ID_HURTDIR	Lnet/minecraf
 C	net/minecraft/world/flag/FeatureElement	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/food/FoodData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/AbstractContainerMenu	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/inventory/AbstractContainerMenu	checkReachable	Z	1	-
 C	net/minecraft/world/inventory/AbstractFurnaceMenu	1057	net/minecraft/world/inventory/RecipeBookMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/AnvilMenu	33	net/minecraft/world/inventory/ItemCombinerMenu	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/inventory/AnvilMenu	bypassEnchantmentLevelRestriction	Z	1	-
+F	net/minecraft/world/inventory/AnvilMenu	cost	Lnet/minecraft/world/inventory/DataSlot;	17	-
+F	net/minecraft/world/inventory/AnvilMenu	itemName	Ljava/lang/String;	1	-
+F	net/minecraft/world/inventory/AnvilMenu	maximumRepairCost	I	1	-
+F	net/minecraft/world/inventory/AnvilMenu	repairItemCountCost	I	1	-
 C	net/minecraft/world/inventory/BeaconMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/BlastFurnaceMenu	33	net/minecraft/world/inventory/AbstractFurnaceMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/BrewingStandMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
@@ -2856,6 +2862,7 @@ C	net/minecraft/world/inventory/CartographyTableMenu	33	net/minecraft/world/inve
 C	net/minecraft/world/inventory/ChestMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/ContainerLevelAccess	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/inventory/ContainerLevelAccess
+M	net/minecraft/world/inventory/ContainerLevelAccess	evaluate	(Ljava/util/function/BiFunction;)Ljava/util/Optional;	1025	<T:Ljava/lang/Object;>(Ljava/util/function/BiFunction<Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;TT;>;)Ljava/util/Optional<TT;>;
 M	net/minecraft/world/inventory/ContainerLevelAccess	getPosition	()Lnet/minecraft/core/BlockPos;	1	-
 M	net/minecraft/world/inventory/ContainerLevelAccess	getWorld	()Lnet/minecraft/world/level/Level;	1	-
 M	net/minecraft/world/inventory/ContainerLevelAccess	isBlock	()Z	1	-
@@ -2863,6 +2870,11 @@ C	net/minecraft/world/inventory/ContainerListener	1537	java/lang/Object	-	-	-	pa
 C	net/minecraft/world/inventory/CrafterMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	net/minecraft/world/inventory/ContainerListener	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CraftingContainer	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/CraftingMenu	33	net/minecraft/world/inventory/RecipeBookMenu	-	Lnet/minecraft/world/inventory/RecipeBookMenu<Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/world/item/crafting/CraftingRecipe;>;	-	paper-server-1.21.1
+C	net/minecraft/world/inventory/DataSlot	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/inventory/DataSlot
+M	net/minecraft/world/inventory/DataSlot	<init>	()V	1	-
+M	net/minecraft/world/inventory/DataSlot	get	()I	1025	-
+M	net/minecraft/world/inventory/DataSlot	set	(I)V	1025	-
 C	net/minecraft/world/inventory/DispenserMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/EnchantmentMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/inventory/FurnaceMenu	33	net/minecraft/world/inventory/AbstractFurnaceMenu	-	-	-	paper-server-1.21.1

@@ -2973,6 +2973,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     private static org.domi.furnace.server.menu.AbstractContainerMenu openMenu(org.domi.furnace.server.entity.Player p, int containerId) {
+        if (containerId < -1) {   // 플러그인이 NMS 로 만든 창의 짝 열쇠(PluginMenus)
+            var paired = org.domi.furnace.server.port.PluginMenus.byKey(p, containerId);
+            if (paired == null) throw new IllegalStateException("the plugin-made window is gone");
+            return paired;
+        }
         var m = containerId == 0 ? p.inventoryMenu() : p.containerMenu();   // 인벤토리 창은 다른 창이 열려 있어도 있다
         if (m == null || m.containerId != containerId) throw new IllegalStateException("the window " + containerId + " is no longer open");
         return m;

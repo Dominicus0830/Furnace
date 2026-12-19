@@ -131,6 +131,15 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
         /** 메뉴가 이 플레이어에게 바라는 것(연결의 MenuPlayer — 이식 다리 창 줄의 플레이어 인자). 연결이 없으면 null. 메뉴 잠금 안에서 쓴다. */
         default org.domi.furnace.server.menu.MenuPlayer menuPlayer() { return null; }
 
+        /**
+         * 서버가 연 블록 창과 같은 블록 접근(모루 깎기·블록 확인 …) — 플러그인이 NMS 로 만든 창을 그 칸에 매거나 그 칸에서 모루 깎기를 할 때. 이 연결의 월드
+         * 기준이다. 연결이 없으면 null.
+         */
+        default org.domi.furnace.server.menu.BlockAccess blockMenuAccess(int x, int y, int z, java.util.Set<String> blocks, boolean force) { return null; }
+
+        /** Paper ServerPlayer#initMenu: 이 연결의 창 알림(슬롯 리스너·동기화기 — 첫 container_set_content)을 그 창에 붙인다. 메뉴 잠금 안에서. */
+        default void initMenu(org.domi.furnace.server.menu.AbstractContainerMenu menu) {}
+
         /** 손에 든 핫바 칸(0..8). */
         int selected();
 
