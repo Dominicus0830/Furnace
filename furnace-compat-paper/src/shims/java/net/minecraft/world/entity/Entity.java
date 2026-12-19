@@ -585,6 +585,11 @@ class Entity {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSteering(op, value));
     }
 
+    /** 호환 모듈 전용(손 {@code Animal#spawnChildFromBreeding}): 서버 동물의 번식 하나(op 는 EntityEdit.OnBreed). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceBreedEdit(String what, String op, java.util.UUID partner) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBreed(op, partner));
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedAnger}): 서버 워든 분노 관리의 조작 하나(op 는 EntityEdit.OnAnger). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceAngerEdit(String what, String op, java.util.UUID target, int amount) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnAnger(op, target, amount));

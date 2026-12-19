@@ -1269,6 +1269,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     default -> throw new IllegalArgumentException("unknown steering op " + st.op());
                 };
             }
+            case EntityEdit.OnBreed b -> {
+                if (!(e instanceof org.domi.furnace.server.entity.Animal animal)) throw new IllegalArgumentException("not an animal: " + e);
+                if (!b.op().equals("spawn")) throw new IllegalArgumentException("unknown breed op " + b.op());
+                var other = animal.level().entities().get(b.partner());
+                if (!(other instanceof org.domi.furnace.server.entity.Animal partner) || other.isRemoved()) throw new IllegalArgumentException("no animal " + b.partner() + " in the animal's level");
+                animal.spawnChildFromBreeding(animal.level(), partner);
+                return null;
+            }
             case EntityEdit.OnRaid ignored -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Raider raider)) throw new IllegalArgumentException("not a raider: " + e);
                 var raid = raider.getCurrentRaid();

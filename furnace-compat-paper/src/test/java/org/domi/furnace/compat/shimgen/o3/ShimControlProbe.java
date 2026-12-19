@@ -91,6 +91,7 @@ public final class ShimControlProbe {
             Mob slimeMob = spawn(EntityType.SLIME, 22.5), catMob = spawn(EntityType.CAT, 24.5);
             var dragon = (net.minecraft.world.entity.boss.enderdragon.EnderDragon) spawn(EntityType.ENDER_DRAGON, 12.5);
             Mob pigMob = spawn(EntityType.PIG, 26.5), striderMob = spawn(EntityType.STRIDER, 28.5);
+            Mob cowA = spawn(EntityType.COW, 30.5), cowB = spawn(EntityType.COW, 31.5);
             server.tick(2);
             on(() -> {
                 var s = serverMob(chicken);
@@ -178,6 +179,26 @@ public final class ShimControlProbe {
                 check(out, "Pig.boost() starts", true, pigBoost(pigMob));
                 check(out, "Pig.boost() reached server", true, boostPig.isBoosting());
                 check(out, "Pig.boost() again refused", false, pigBoost(pigMob));
+                // Animal.spawnChildFromBreeding: 서버 번식 그대로 — 새끼 한 마리, 부모 쿨다운 6000·사랑 해제, 월드 밖 짝은 거절
+                var breedA = (org.domi.furnace.server.entity.Animal) serverMob(cowA);
+                var breedB = (org.domi.furnace.server.entity.Animal) serverMob(cowB);
+                breedA.setInLoveTime(600);
+                breedB.setInLoveTime(600);
+                long babiesBefore = java.util.stream.StreamSupport.stream(breedA.level().entities().all().spliterator(), false)
+                        .filter(x -> x instanceof org.domi.furnace.server.entity.Cow c && c.isBaby()).count();
+                try {
+                    var m = cowA.getClass().getMethod("spawnChildFromBreeding", ServerLevel.class, net.minecraft.world.entity.animal.Animal.class);
+                    m.invoke(cowA, level, cowB);
+                } catch (ReflectiveOperationException e) {
+                    out.add("Animal.spawnChildFromBreeding failed: " + e);
+                }
+                long babiesAfter = java.util.stream.StreamSupport.stream(breedA.level().entities().all().spliterator(), false)
+                        .filter(x -> x instanceof org.domi.furnace.server.entity.Cow c && c.isBaby()).count();
+                check(out, "breeding spawned one baby", babiesBefore + 1, babiesAfter);
+                check(out, "breeding parent A cooldown", 6000, breedA.getAge());
+                check(out, "breeding parent B cooldown", 6000, breedB.getAge());
+                check(out, "breeding love reset A", false, breedA.isInLove());
+                check(out, "breeding love reset B", false, breedB.isInLove());
                 // Mob.getSensing: 같은 객체, 시야 확인이 서버 몹의 답(닫힌 곳 밖의 청크 안 몹끼리는 보인다)
                 check(out, "same sensing", true, chicken.getSensing() == chicken.getSensing());
                 check(out, "sensing sight", s.hasLineOfSight(serverMob(parrot)), chicken.getSensing().hasLineOfSight(parrot));
