@@ -2589,6 +2589,19 @@ public final class Region {
                 return ev.playerLeftClick(p, new int[] {pos.x(), pos.y(), pos.z()}, level.getBlockState(pos), face, held);
             }
 
+            public Boolean blockDamage(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos, boolean instaBreak) {
+                var ev = world.levelServices().gameEvents();
+                if (!ev.wantsBlockDamage()) return instaBreak;
+                ItemStack held = actor == null ? ItemStack.EMPTY : actor.itemInHand(org.domi.furnace.server.block.BlockActor.MAIN_HAND);
+                return ev.blockDamage(p, level.dimension(), pos, face, held, instaBreak);
+            }
+
+            public void blockDamageAbort(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
+                var ev = world.levelServices().gameEvents();
+                ItemStack held = actor == null ? ItemStack.EMPTY : actor.itemInHand(org.domi.furnace.server.block.BlockActor.MAIN_HAND);
+                ev.blockDamageAbort(p, level.dimension(), pos, held);
+            }
+
             public void sendBlockUpdate(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
                 org.domi.furnace.server.plugin.ClientResync.block(p, level, pos);
             }
