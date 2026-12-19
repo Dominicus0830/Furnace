@@ -214,6 +214,9 @@ public interface GameEvents {
         return new BedFail(false, willExplode, message);
     }
 
+    /** 팔 휘두르기 패킷(Paper PlayerArmSwingEvent). 취소하면 false(휘두르기를 보내지 않는다), 구독자가 없으면 true. hand 0 주 손, 1 보조 손. */
+    default boolean playerArmSwing(Player p, int hand) { return true; }
+
     /** 플레이어 통계가 늘어날 때(Bukkit PlayerStatisticIncrementEvent). 취소하면 false, 구독자가 없으면 true. */
     default boolean playerStatisticIncrement(Player p, String stat, int initialValue, int newValue) { return true; }
 

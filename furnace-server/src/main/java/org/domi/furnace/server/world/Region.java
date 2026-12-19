@@ -2452,6 +2452,12 @@ public final class Region {
         handleBlockBreakAction(p, pos, action, 1, mayInteract);
     }
 
+    /** Paper PlayerArmSwingEvent: 취소되면 false(휘두르기를 보내지 않는다). */
+    public boolean armSwing(Player p, int hand) {
+        world.assertOwns(this);
+        return world.levelServices().gameEvents().playerArmSwing(p, hand);
+    }
+
     /**
      * 팔 휘두르기(swing 패킷)의 플러그인 LEFT_CLICK_AIR — Spigot handleAnimate 와 같이 눈에서 시선 방향 4.5칸(크리에이티브 5칸)에
      * 블록(OUTLINE, 유체 무시)도 집을 수 있는 엔티티도 없을 때만. 구독자가 없으면 시선 추적도 하지 않는다.

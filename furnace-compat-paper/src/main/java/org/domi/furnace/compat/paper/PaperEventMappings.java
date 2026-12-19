@@ -58,6 +58,11 @@ final class PaperEventMappings {
                     f.message(b.getMessage() == null ? null : AdventureBridge.text(b.getMessage()));
                 },
                 (f, b) -> { if (f.willExplode() != b.getWillExplode()) b.setWillExplode(f.willExplode()); });
+        // Paper PlayerArmSwingEvent: Bukkit PlayerAnimationEvent 의 하위 — 부모 목록에 묶인다. 취소하면 휘두르기를 보내지 않는다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerArmSwingEvent.class, io.papermc.paper.event.player.PlayerArmSwingEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerArmSwingEvent(p(f.player()),
+                        f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND),
+                (f, b) -> {});
         // Bukkit PlayerStatisticIncrementEvent: 이동·시간 통계(Paper 가 거르는 20개)와 대응 없는 통계는 부르지 않는다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent.class, org.bukkit.event.player.PlayerStatisticIncrementEvent.class,
                 f -> statisticIncrement(f), (f, b) -> {});
