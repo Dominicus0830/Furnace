@@ -583,6 +583,12 @@ public interface World {
      */
     default NbtCompound spawnerSnapshotNow(BlockPos pos, NbtCompound snapshot, NbtCompound nextEntity) { throw new UnsupportedOperationException("spawnerSnapshotNow"); }
 
+    /** 종의 지금 값 {흔들림 0/1, 흔들림 틱, 공명 0/1}(Paper CraftBell 스냅숏 읽기). 종이 아니면 비어 있다. 소유 region 스레드에서. */
+    default Optional<int[]> bellStateNow(BlockPos pos) { throw new UnsupportedOperationException("bellStateNow"); }
+
+    /** Paper CraftBell#ring: BellBlock.attemptToRing. face 는 north/south/east/west/up/down, null 이면 종이 보는 쪽. sourceEntityId 가 음수면 원인 엔티티 없음. 종이 없으면 false. */
+    default boolean ringBellNow(BlockPos pos, int sourceEntityId, String face) { throw new UnsupportedOperationException("ringBellNow"); }
+
     /** 상자·통·엔더 상자·셜커 상자의 플러그인 열림 표시(Paper Lidded#isOpen). 그런 블록 엔티티가 아니면 비어 있다. 소유 region 스레드에서. */
     default Optional<Boolean> lidOpenNow(BlockPos pos) { throw new UnsupportedOperationException("lidOpenNow"); }
 
