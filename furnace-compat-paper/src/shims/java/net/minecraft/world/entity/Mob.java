@@ -199,6 +199,27 @@ class Mob {
     private volatile org.domi.furnace.compat.nms.NmsLinkedEquipment furnaceHandItemsView;
     private volatile org.domi.furnace.compat.nms.NmsLinkedEquipment furnaceArmorItemsView;
 
+    private volatile net.minecraft.world.item.ItemStack furnaceBodyArmorOut = net.minecraft.world.item.ItemStack.EMPTY;
+
+    /** 호환 모듈 전용(필드 리다이렉트 {@code bodyArmorItem}): 월드에 있으면 서버 몹의 body 칸, 밖이면 제 칸. */
+    public net.minecraft.world.item.ItemStack furnaceBodyArmorRead() {
+        if (furnaceHandleOrNull() == null) return furnaceBodyArmorOut;
+        var slot = "body";
+        return net.minecraft.world.item.ItemStack.liveContainerSlot((expect, next) -> furnaceEquipmentCall("Mob#bodyArmor", st -> {
+            if (!st.equipment(slot).equals(expect)) return false;
+            st.setEquipment(slot, next, true);
+            return true;
+        }), furnaceEquipmentCall("Mob#getBodyArmorItem", st -> st.equipment(slot)));
+    }
+
+    /** 호환 모듈 전용: {@code bodyArmorItem} 쓰기 — 소리·이벤트 없이 칸만 바꾼다(필드 쓰기와 같다). */
+    public void furnaceBodyArmorWrite(net.minecraft.world.item.ItemStack value) {
+        var v = java.util.Objects.requireNonNull(value, "value");
+        if (furnaceHandleOrNull() == null) { furnaceBodyArmorOut = v; return; }
+        var next = v.furnaceValue();
+        furnaceEquipmentCall("Mob#setBodyArmor", st -> { st.setEquipment("body", next, true); return null; });
+    }
+
     /** 호환 모듈 전용(필드 리다이렉트 {@code handItems}·{@code armorItems}): 서버 몹의 장비 칸에 묶인 목록. 월드 밖이면 제 칸. */
     public org.domi.furnace.compat.nms.NmsLinkedEquipment furnaceEquipmentField(boolean hands) {
         var v = hands ? furnaceHandItemsView : furnaceArmorItemsView;

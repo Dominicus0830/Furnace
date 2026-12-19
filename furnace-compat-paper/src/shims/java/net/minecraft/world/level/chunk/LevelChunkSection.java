@@ -39,11 +39,11 @@ class LevelChunkSection {
     public static final int SECTION_SIZE = 4096;
     public static final int BIOME_CONTAINER_BITS = 2;
 
-    private short nonEmptyBlockCount;
+    public short nonEmptyBlockCount;
     private short tickingBlockCount;
     private short tickingFluidCount;
     private final PalettedContainer<BlockState> states;
-    private PalettedContainerRO<Holder<Biome>> biomes;
+    private PalettedContainer<Holder<Biome>> biomes;
     /**
      * Furnace: 붙은 보기면 그 청크(강한 참조 — 섹션을 쥐면 같은 섹션 배열이 유지된다), 떨어진 섹션이면 null. 들여오기가 플러그인 섹션을 붙이고 빠진 보기를
      * 떼어 낸다(N2b-4).
@@ -58,7 +58,7 @@ class LevelChunkSection {
             NON_EMPTY = l.findVarHandle(LevelChunkSection.class, "nonEmptyBlockCount", short.class);
             TICKING_BLOCK = l.findVarHandle(LevelChunkSection.class, "tickingBlockCount", short.class);
             TICKING_FLUID = l.findVarHandle(LevelChunkSection.class, "tickingFluidCount", short.class);
-            BIOMES = l.findVarHandle(LevelChunkSection.class, "biomes", PalettedContainerRO.class);
+            BIOMES = l.findVarHandle(LevelChunkSection.class, "biomes", PalettedContainer.class);
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -67,7 +67,7 @@ class LevelChunkSection {
     /** 바닐라: 주어진 컨테이너로 만들고 개수를 다시 센다(recalcBlockCounts). 컨테이너를 복사하지 않는다. */
     public LevelChunkSection(PalettedContainer<BlockState> states, PalettedContainerRO<Holder<Biome>> biomes) {
         this.states = states;
-        this.biomes = biomes;
+        this.biomes = (PalettedContainer<Holder<Biome>>) biomes;
         this.furnaceChunk = null;
         this.furnaceIndex = -1;
         recalcBlockCounts();
