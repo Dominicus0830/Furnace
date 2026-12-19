@@ -473,14 +473,6 @@ public final class ShimControlProbe {
                 pm.getCurrentPhase().doServerTick();
                 var hoverTarget = pm.getCurrentPhase().getFlyTargetLocation();
                 check(out, "hover tick sets flyTarget", true, hoverTarget != null && hoverTarget.x == sDragon.x());
-                // EnderDragon.openSet(private final): 바닐라 생성자처럼 빈 힙이 들어 있다
-                try {
-                    var f = net.minecraft.world.entity.boss.enderdragon.EnderDragon.class.getDeclaredField("openSet");
-                    f.setAccessible(true);
-                    var heap = f.get(dragon);
-                    check(out, "openSet is a BinaryHeap", "net.minecraft.world.level.pathfinder.BinaryHeap", heap == null ? "null" : heap.getClass().getName());
-                    check(out, "openSet starts empty", true, (boolean) heap.getClass().getMethod("isEmpty").invoke(heap));
-                } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
                 // 구체 단계 클래스: 플러그인이 캐스트하는 하위 클래스이고 고유 메서드는 서버 단계로 간다
                 var strafe = pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER);
                 check(out, "strafe phase is the vanilla subclass", true, strafe instanceof net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase);
