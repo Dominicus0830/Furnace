@@ -245,6 +245,12 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public int mobEffectColor(String effect) {
+        var e = effect == null ? null : org.domi.furnace.server.effect.MobEffect.byName(normalize(effect));
+        return e == null ? -1 : e.color() & 0xFFFFFF;
+    }
+
+    @Override
     public int spawnEggColor(String entityType, int layer) {
         return entityType == null ? -1 : org.domi.furnace.server.item.SpawnEggColors.color(normalize(entityType), layer);
     }

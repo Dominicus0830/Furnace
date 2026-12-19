@@ -88,6 +88,9 @@ public interface GameRegistries {
     /** 그 엔티티 종류("minecraft:pig")의 스폰 알 색 RGB(바닐라 SpawnEggItem.getColor — layer 0 은 배경, 그 밖은 점). 스폰 알이 없는 종류면 -1. */
     default int spawnEggColor(String entityType, int layer) { throw new UnsupportedOperationException("spawnEggColor"); }
 
+    /** 그 상태 효과("minecraft:speed")의 색 RGB(바닐라 MobEffect.getColor, 0xRRGGBB). 모르는 효과면 -1. */
+    default int mobEffectColor(String effect) { throw new UnsupportedOperationException("mobEffectColor"); }
+
     /** 그 스택을 쓰는(먹기·당기기·막기 …) 최대 틱(바닐라 ItemStack.getUseDuration — 음식 eat_seconds×20, 활 72000, 쇠뇌 장전+3 등). 못 쓰는 아이템은 0. */
     default int itemUseDuration(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemUseDuration"); }
 
