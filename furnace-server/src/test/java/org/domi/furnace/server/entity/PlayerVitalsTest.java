@@ -180,6 +180,45 @@ class PlayerVitalsTest {
         assertEquals(9.0f, v.health(), "보통: 1 까지 내려간다");
     }
 
+    /** Paper FoodLevelChangeEvent: 먹으면 (허기+영양)으로, 굶주림이면 허기-1 로 묻고, 취소하면 그대로, 수치를 바꾸면 바뀐 값이 쓰인다. */
+    @Test
+    void foodLevelChangeEventCoversEatingAndStarvation() {
+        int[] last = {-1};
+        boolean[] cancel = {false};
+        int[] force = {-1};
+        env.events = new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public int foodLevelChange(Player pl, int newLevel, org.domi.furnace.server.entity.ItemStack item) {
+                last[0] = newLevel;
+                if (cancel[0]) return FOOD_CANCELLED;
+                return force[0] >= 0 ? force[0] : newLevel;
+            }
+        };
+        NbtCompound tag = new NbtCompound();
+        tag.putInt("foodLevel", 10);
+        tag.putFloat("foodSaturationLevel", 0f);
+        v.load(tag);
+        cancel[0] = true;
+        v.eatFood(4, 2.0f, null);
+        assertEquals(14, last[0], "허기 10 + 영양 4");
+        assertEquals(10, v.foodLevel(), "취소하면 그대로");
+        cancel[0] = false;
+        force[0] = 12;
+        v.eatFood(4, 2.0f, null);
+        assertEquals(12, v.foodLevel(), "바꾼 수치가 쓰인다");
+        force[0] = -1;
+        tag.putInt("foodLevel", 3);
+        v.load(tag);
+        env.difficulty = Difficulty.NORMAL;
+        v.addExhaustion(5.0f);
+        v.tick(DRY);
+        assertEquals(2, last[0], "굶주림은 허기 - 1 로 묻는다");
+        assertEquals(2, v.foodLevel());
+        cancel[0] = true;
+        v.addExhaustion(5.0f);
+        v.tick(DRY);
+        assertEquals(2, v.foodLevel(), "굶주림 취소 = 그대로");
+    }
+
     @Test
     void saturatedRegenerationHealsEveryTenTicks() {
         NbtCompound tag = new NbtCompound();

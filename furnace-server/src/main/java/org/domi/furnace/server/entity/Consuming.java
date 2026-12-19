@@ -139,7 +139,7 @@ public final class Consuming {
         if (ItemTools.component(s, "minecraft:food") instanceof Map<?, ?> f) {
             int nutrition = f.get("nutrition") instanceof Number x ? x.intValue() : 0;
             float sat = f.get("saturation") instanceof Number x ? x.floatValue() : 0;
-            v.eatFood(nutrition, sat);
+            v.eatFood(nutrition, sat, s);
             consumeTrigger(p, s);   // 바닐라 Player.eat: foodData.eat → consume_item → super.eat(효과)
             if (f.get("effects") instanceof List<?> fx) {
                 for (Object o : fx) {

@@ -750,6 +750,13 @@ public final class PlayerVitals {
     /** 1.21 FoodProperties: saturation 은 이미 최종 포화량. */
     public synchronized void eatFood(int nutrition, float saturation) { food.add(nutrition, saturation); }
 
+    /** Paper FoodData.eat: FoodLevelChangeEvent(허기 + 영양)를 먼저 부르고, 취소가 아니면 이벤트의 수치와 지금 수치의 차이만큼 더한다. */
+    public synchronized void eatFood(int nutrition, float saturation, ItemStack stack) {
+        int old = food.foodLevel();
+        int lvl = env.gameEvents().foodLevelChange(player, nutrition + old, stack);
+        if (lvl != Integer.MIN_VALUE) food.add(lvl - old, saturation);
+    }
+
     public synchronized void eat(int nutrition, float saturationModifier) { food.eat(nutrition, saturationModifier); }
 
     /** 바닐라 Player.causeFoodExhaustion: 무적 능력이면 무시. */
@@ -1935,6 +1942,7 @@ public final class PlayerVitals {
         public void heal(float amount, boolean fastRegen) { PlayerVitals.this.heal(amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED, fastRegen); }
         // 틱 잠금 밖에서 피해를 줘야 사망 처리(패킷·메시지)가 잠금을 오래 쥐지 않는다 — 그래도 순서는 같은 틱 안이다.
         public void starve() { pendingStarve = true; }
+        public int foodLevelChange(int newLevel) { return env.gameEvents().foodLevelChange(player, newLevel, null); }
     };
     private boolean pendingStarve;
 

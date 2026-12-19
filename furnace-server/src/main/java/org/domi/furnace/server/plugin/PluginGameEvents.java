@@ -126,6 +126,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityPickupItem;
     private final EventBusImpl.Flag wHangingBreak;
     private final EventBusImpl.Flag wItemFrameChange;
+    private final EventBusImpl.Flag wFoodLevelChange;
     private final EventBusImpl.Flag wVehicleDamage;
     private final EventBusImpl.Flag wVehicleDestroy;
     private final EventBusImpl.Flag wCraftItem;
@@ -257,6 +258,7 @@ public final class PluginGameEvents implements GameEvents {
         wEntityPickupItem = b.flag(org.domi.furnace.api.event.entity.EntityPickupItemEvent.class);
         wHangingBreak = b.flag(org.domi.furnace.api.event.hanging.HangingBreakEvent.class);
         wItemFrameChange = b.flag(org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.class);
+        wFoodLevelChange = b.flag(org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent.class);
         wVehicleDamage = b.flag(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class);
         wVehicleDestroy = b.flag(org.domi.furnace.api.event.vehicle.VehicleDestroyEvent.class);
         wCraftItem = b.flag(CraftItemEvent.class);
@@ -697,6 +699,14 @@ public final class PluginGameEvents implements GameEvents {
     public boolean vehicleDestroy(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker) {
         if (!wVehicleDestroy.on()) return true;
         return !bus().call(new org.domi.furnace.api.event.vehicle.VehicleDestroyEvent(EntityHandle.of(host, vehicle), handleOf(attacker))).isCancelled();
+    }
+
+    @Override
+    public int foodLevelChange(Player p, int newLevel, ItemStack item) {
+        if (!wFoodLevelChange.on()) return newLevel;
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerFoodLevelChangeEvent(host.player(p), newLevel,
+                item == null ? null : ApiConvert.item(item, items())));
+        return ev.isCancelled() ? FOOD_CANCELLED : ev.foodLevel();
     }
 
     @Override

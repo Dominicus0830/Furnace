@@ -196,6 +196,9 @@ public interface GameEvents {
     default boolean vehicleDestroy(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker) { return true; }
 
     /** 액자 아이템 넣기·빼기·돌리기(Paper PlayerItemFrameChangeEvent). 취소면 null, 아니면 처리기가 정한(바꿨을 수 있는) 아이템. */
+    /** 허기 수치가 바뀌기 직전(Paper FoodLevelChangeEvent). 새 수치를 돌려주고, 취소면 -1000 미만(CANCELLED). */
+    int FOOD_CANCELLED = Integer.MIN_VALUE;
+    default int foodLevelChange(Player p, int newLevel, ItemStack item) { return newLevel; }
     default ItemStack itemFrameChange(Player p, org.domi.furnace.server.entity.ItemFrame frame, ItemStack item, org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action action) { return item; }
 
     /** Paper PlayerAttemptPickupItemEvent: 줍기 지연이 끝난 바닥 아이템에 닿을 때(인벤토리가 가득 차도) 부른다. */
