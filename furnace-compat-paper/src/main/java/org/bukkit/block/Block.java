@@ -50,6 +50,9 @@ public interface Block extends org.bukkit.metadata.Metadatable {
 
     BlockData getBlockData();
 
+    /** Paper: 이 도구로 캐면 드롭이 나오는 알맞은 도구인가(BlockData#isPreferredTool 과 같다). */
+    default boolean isPreferredTool(org.bukkit.inventory.ItemStack tool) { return getBlockData().isPreferredTool(tool); }
+
     /** Paper(옛 API): 옛 데이터 값(CraftLegacy 표 — 방향·색·나이 등). 표에 없는 상태는 0. */
     @Deprecated
     default byte getData() { return org.domi.furnace.compat.paper.LegacyBlockData.of(getBlockData().getAsString()); }
