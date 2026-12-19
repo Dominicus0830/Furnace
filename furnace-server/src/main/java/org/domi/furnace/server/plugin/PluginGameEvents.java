@@ -186,6 +186,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBlockSpread;
     private final EventBusImpl.Flag wBlockFade;
     private final EventBusImpl.Flag wBlockDestroy;
+    private final EventBusImpl.Flag wBlockDropItem;
     private final EventBusImpl.Flag wPrepareItemEnchant;
     private final EventBusImpl.Flag wEnchantItem;
     private final EventBusImpl.Flag wPrepareAnvil;
@@ -325,6 +326,7 @@ public final class PluginGameEvents implements GameEvents {
         wBlockSpread = b.flag(BlockSpreadEvent.class);
         wBlockFade = b.flag(BlockFadeEvent.class);
         wBlockDestroy = b.flag(org.domi.furnace.api.event.block.BlockDestroyEvent.class);
+        wBlockDropItem = b.flag(org.domi.furnace.api.event.block.BlockDropItemEvent.class);
         wPrepareItemEnchant = b.flag(PrepareItemEnchantEvent.class);
         wEnchantItem = b.flag(EnchantItemEvent.class);
         wPrepareAnvil = b.flag(PrepareAnvilEvent.class);
@@ -1424,6 +1426,26 @@ public final class PluginGameEvents implements GameEvents {
         var e = bus().call(new org.domi.furnace.api.event.block.BlockDestroyEvent(dimension, bp(pos), data(oldState), data(newState), expToDrop, willDrop));
         if (e.isCancelled()) return null;
         return new DestroyOutcome(effectState(e.effectData(), e.oldData(), oldState), e.playEffect(), e.willDrop(), e.expToDrop());
+    }
+
+    @Override
+    public java.util.List<org.domi.furnace.server.entity.ItemEntity> blockDropItem(Player p, String dimension, org.domi.furnace.server.block.Pos pos,
+            int oldState, java.util.List<org.domi.furnace.server.entity.ItemEntity> items) {
+        if (!wBlockDropItem.on()) return items;
+        var handles = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(items.size());
+        var byId = new java.util.HashMap<java.util.UUID, org.domi.furnace.server.entity.ItemEntity>();
+        for (var e : items) {
+            handles.add(EntityHandle.of(host, e));
+            byId.put(e.uuid(), e);
+        }
+        var ev = bus().call(new org.domi.furnace.api.event.block.BlockDropItemEvent(dimension, bp(pos), data(oldState), host.player(p), handles));
+        if (ev.isCancelled()) return java.util.List.of();
+        var out = new java.util.ArrayList<org.domi.furnace.server.entity.ItemEntity>(handles.size());
+        for (var h : handles) {   // 처리기가 뺀 아이템은 빠지고, 서버가 모르는 엔티티는 넣지 않는다
+            var e = h == null ? null : byId.get(h.uniqueId());
+            if (e != null && !out.contains(e)) out.add(e);
+        }
+        return out;
     }
 
     /** 플러그인이 바꾼 효과 블록의 번호(바꾸지 않았으면 원래 번호, 서버가 모르는 블록이면 경고 뒤 원래 번호). */

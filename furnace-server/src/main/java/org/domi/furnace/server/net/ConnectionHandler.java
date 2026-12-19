@@ -1586,12 +1586,22 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 return c == null || c.mayInteract(p, x, z);
             }
 
-            public boolean allowBreak(int x, int y, int z, int state) {
+            public boolean allowBreak(int x, int y, int z, int state) { return breakDecision(x, y, z, state, 0).allowed(); }
+
+            public boolean controlsBreak() {
                 org.domi.furnace.server.ServerCore c = login.core;
-                if (c == null || !c.events().hasSubscribers(org.domi.furnace.api.event.block.BlockBreakEvent.class)) return true;
+                return c != null && (c.events().hasSubscribers(org.domi.furnace.api.event.block.BlockBreakEvent.class)
+                        || c.events().hasSubscribers(org.domi.furnace.api.event.block.BlockDropItemEvent.class));
+            }
+
+            public org.domi.furnace.server.block.BlockBreaking.BreakDecision breakDecision(int x, int y, int z, int state, int exp) {
+                org.domi.furnace.server.ServerCore c = login.core;
+                if (c == null || !c.events().hasSubscribers(org.domi.furnace.api.event.block.BlockBreakEvent.class)) {
+                    return new org.domi.furnace.server.block.BlockBreaking.BreakDecision(true, true, exp);
+                }
                 var ev = c.events().call(new org.domi.furnace.api.event.block.BlockBreakEvent(p.dimension(),
-                        new org.domi.furnace.api.world.BlockPos(x, y, z), world.blockRegistry().nameOf(state), c.plugins().player(p)));
-                return !ev.isCancelled();
+                        new org.domi.furnace.api.world.BlockPos(x, y, z), world.blockRegistry().nameOf(state), c.plugins().player(p), exp));
+                return new org.domi.furnace.server.block.BlockBreaking.BreakDecision(!ev.isCancelled(), ev.dropItems(), ev.expToDrop());
             }
         });
         var vitals = p.vitals();

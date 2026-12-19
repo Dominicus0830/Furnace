@@ -70,6 +70,15 @@ public final class LevelData {
     /** 예약된 함수(/schedule, level.dat ScheduledEvents) — 서버가 저장 때 갈아 끼운다. null 이면 읽은 값(없으면 빈 목록). */
     public volatile NbtList scheduledEvents;
 
+    /** 월드 PDC(Paper CraftWorld#storeBukkitValues: level.dat Data.BukkitValues, 비면 키 없음). 처음 쓸 때 읽은 값에서 만든다. */
+    private NbtCompound bukkitValues;
+
+    /** 이 level.dat 의 살아 있는 BukkitValues compound — 고칠 때는 이 객체로 synchronized. */
+    public synchronized NbtCompound bukkitValues() {
+        if (bukkitValues == null) bukkitValues = raw.contains("BukkitValues") ? raw.getCompound("BukkitValues").copy() : new NbtCompound();
+        return bukkitValues;
+    }
+
     /** 읽은(또는 빈) 예약 이벤트 목록. */
     public NbtList scheduledEventsData() {
         NbtList l = scheduledEvents;
@@ -347,6 +356,13 @@ public final class LevelData {
         NbtList events = scheduledEvents;
         if (events != null) d.putList("ScheduledEvents", events.copy());
         else putIfAbsent(d, "ScheduledEvents", new NbtList(NbtIo.TAG_END));
+        NbtCompound pdc;
+        NbtCompound live = bukkitValues;
+        if (live != null) synchronized (live) { pdc = live.copy(); } else pdc = null;
+        if (pdc != null) {
+            if (pdc.tags().isEmpty()) d.tags().remove("BukkitValues");
+            else d.putCompound("BukkitValues", pdc);
+        }
         NbtCompound fight = dragonFight;
         if (fight != null) d.putCompound("DragonFight", fight);
         else if (!d.contains("DragonFight")) d.putCompound("DragonFight", defaultDragonFight(seed));

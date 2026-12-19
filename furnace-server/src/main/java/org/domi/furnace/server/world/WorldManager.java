@@ -531,6 +531,7 @@ public final class WorldManager {
                 w.dragonFightSaver(d -> level.dragonFight = d);
             }
             storage.saveLevelData(ld);
+            w.bukkitValuesOwner(ld);
             w.difficultyState(WorldDifficulty.own(ld));   // Paper: 추가 월드는 자기 level.dat 난이도
             dimensions.register(w);
             try {

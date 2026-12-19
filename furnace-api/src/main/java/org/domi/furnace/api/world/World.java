@@ -471,6 +471,11 @@ public interface World {
         throw new UnsupportedOperationException("blockEntityPositionsNow");
     }
 
+    /** Paper World#getPersistentDataContainer 의 살아 있는 쪽: 월드 PDC 를 어느 스레드에서든 고친다(오버월드·추가 월드는 level.dat BukkitValues 로 저장). */
+    default void editWorldPersistentData(java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
+        throw new UnsupportedOperationException("editWorldPersistentData");
+    }
+
     /** Paper Chunk#getPersistentDataContainer 의 살아 있는 쪽: 그 청크(로드됨)의 ChunkBukkitValues 를 지금 스레드에서 고친다. 소유 스레드가 아니면 ThreadOwnershipException, 로드되지 않았으면 false. */
     default boolean editChunkPersistentDataNow(int chunkX, int chunkZ, java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
         throw new UnsupportedOperationException("editChunkPersistentDataNow");

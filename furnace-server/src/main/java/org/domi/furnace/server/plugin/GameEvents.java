@@ -384,6 +384,15 @@ public interface GameEvents {
         return new DestroyOutcome(oldState, true, willDrop, expToDrop);
     }
 
+    /**
+     * 플레이어가 블록을 부수고 모아 둔 드롭에 대한 BlockDropItemEvent(Paper handleBlockDropItemEvent): 월드에 넣을 아이템만 돌려준다
+     * (취소면 빈 목록, 처리기가 목록에서 뺀 것은 빠진다). 구독자가 없으면 그대로 돌려준다. 블록의 region 스레드에서.
+     */
+    default java.util.List<org.domi.furnace.server.entity.ItemEntity> blockDropItem(org.domi.furnace.server.entity.Player p, String dimension, Pos pos,
+            int oldState, java.util.List<org.domi.furnace.server.entity.ItemEntity> items) {
+        return items;
+    }
+
     /** 좀비류가 문을 부수기 직전(Paper callEntityBreakDoorEvent — EntityChangeBlockEvent 의 하위). false 면 취소. */
     default boolean entityBreakDoor(String dimension, LivingEntity who, Pos pos, int oldState, int newState) { return true; }
 

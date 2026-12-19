@@ -1370,6 +1370,19 @@ public final class World {
 
     public void levelServices(org.domi.furnace.server.block.LevelServices s) { this.levelServices = s; }
 
+    private final org.domi.furnace.server.net.io.nbt.NbtCompound memoryValues = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+    private volatile org.domi.furnace.server.world.storage.LevelData valuesOwner;
+
+    /** 이 월드 PDC 가 저장될 level.dat(Paper: PrimaryLevelData 가 있는 월드만 — 오버월드·추가 월드). 없으면 메모리에만 둔다. */
+    public void bukkitValuesOwner(org.domi.furnace.server.world.storage.LevelData d) { this.valuesOwner = d; }
+
+    /** 월드 PDC 를 어느 스레드에서든 고친다(Paper CraftWorld 의 PDC 는 보통 맵). */
+    public void editBukkitValues(java.util.function.Consumer<org.domi.furnace.server.net.io.nbt.NbtCompound> edit) {
+        var o = valuesOwner;
+        var tag = o != null ? o.bukkitValues() : memoryValues;
+        synchronized (tag) { edit.accept(tag); }
+    }
+
     private volatile WorldDifficulty difficultyState;
 
     /** 이 월드의 난이도 칸(Paper: 월드마다 level.dat). 서버가 붙이기 전(서버 없는 시험)은 null. */

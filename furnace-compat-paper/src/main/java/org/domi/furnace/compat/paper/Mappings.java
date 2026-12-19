@@ -397,7 +397,30 @@ final class Mappings {
 
     private static void registerWorld() {
         EventBridge.reg(org.domi.furnace.api.event.block.BlockBreakEvent.class, org.bukkit.event.block.BlockBreakEvent.class,
-                f -> f.player() == null ? null : new org.bukkit.event.block.BlockBreakEvent(Compat.block(f.world(), f.pos()), p(f.player())), (f, b) -> {});
+                f -> {
+                    if (f.player() == null) return null;
+                    var b = new org.bukkit.event.block.BlockBreakEvent(Compat.block(f.world(), f.pos()), p(f.player()));
+                    b.setDropItems(f.dropItems());
+                    b.setExpToDrop(f.expToDrop());
+                    return b;
+                }, (f, b) -> {
+                    f.setDropItems(b.isDropItems());
+                    f.setExpToDrop(b.getExpToDrop());
+                });
+        // Paper handleBlockDropItemEvent: 부순 블록의 드롭이 정해진 뒤 월드에 넣기 전. 목록에서 빼면 떨어지지 않고, 취소하면 아무것도 안 떨어진다.
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockDropItemEvent.class, org.bukkit.event.block.BlockDropItemEvent.class,
+                f -> {
+                    var items = new java.util.ArrayList<org.bukkit.entity.Item>(f.items().size());
+                    for (var h : f.items()) if (Compat.entity(h) instanceof org.bukkit.entity.Item item) items.add(item);
+                    return new org.bukkit.event.block.BlockDropItemEvent(Compat.block(f.world(), f.pos()),
+                            new org.bukkit.craftbukkit.block.CraftBlockState(f.world(), f.pos(), CompatBlockData.of(f.oldData())), p(f.player()), items);
+                },
+                (f, b) -> {
+                    var keep = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>(b.getItems().size());
+                    for (var it : b.getItems()) if (it instanceof org.bukkit.craftbukkit.entity.CraftEntity ce) keep.add(ce.furnaceHandle());
+                    f.items().clear();
+                    f.items().addAll(keep);
+                });
         // Paper LootTable.fillInventory 의 LootGenerateEvent: 표를 굴린 뒤 칸에 나누기 전. 취소하면 채우지 않고, setLoot 로 바꾼 목록이 칸에 나뉜다.
         EventBridge.reg(org.domi.furnace.api.event.world.LootGenerateEvent.class, org.bukkit.event.world.LootGenerateEvent.class,
                 f -> {
