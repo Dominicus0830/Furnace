@@ -22,6 +22,16 @@ final class BlockWorldMappings {
                         if (!Objects.equals(Compat.legacy(f.line(i)), b.getLine(i))) f.line(i, Compat.text(b.getLine(i)));
                     }
                 });
+        // BlockDispenseEvent(기본 던지기): 아이템·속도를 처리기가 바꿀 수 있고 취소하면 던지지 않는다.
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockDispenseEvent.class, org.bukkit.event.block.BlockDispenseEvent.class,
+                f -> new org.bukkit.event.block.BlockDispenseEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item()),
+                        new org.bukkit.util.Vector(f.velocityX(), f.velocityY(), f.velocityZ())),
+                (f, b) -> {
+                    var item = CompatItems.toFurnace(b.getItem());
+                    if (!item.equals(f.item())) f.setItem(item);
+                    var v = b.getVelocity();
+                    if (v.getX() != f.velocityX() || v.getY() != f.velocityY() || v.getZ() != f.velocityZ()) f.setVelocity(v.getX(), v.getY(), v.getZ());
+                });
         // StructureGrowEvent(묘목 자연 성장): 놓일 블록 상태 목록을 Bukkit BlockState 로 보이고, 처리기가 빼거나 바꾼 목록을 되돌려 쓴다. 뼛가루 경로는 아직 없다.
         EventBridge.reg(org.domi.furnace.api.event.world.StructureGrowEvent.class, org.bukkit.event.world.StructureGrowEvent.class,
                 f -> {
