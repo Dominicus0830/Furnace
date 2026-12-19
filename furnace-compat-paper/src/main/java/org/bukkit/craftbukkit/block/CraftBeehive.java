@@ -77,6 +77,8 @@ public class CraftBeehive extends CraftBlockEntityState implements org.bukkit.bl
         var list = snapshotNbt().getList(BEES);
         list.add(occupant);
         snapshotNbt().putList(BEES, list);
+        // Paper(러너 실측): 사본에 담아도 벌은 바로 월드에서 사라진다(discard(ENTER_BLOCK)). 소리·게임 이벤트는 level 이 있을 때만이라 사본에는 없다.
+        org.domi.furnace.api.Furnace.server().internals().chunks().entityRemoveNow(handle, "DISCARDED", "ENTER_BLOCK");
     }
 
     @Override
