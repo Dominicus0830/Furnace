@@ -15,7 +15,7 @@ public class CraftMusicInstrument extends MusicInstrument implements org.bukkit.
     }
 
     @Override public net.minecraft.world.item.Instrument getHandle() {
-        if (handle == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CraftMusicInstrument#getHandle", "서버 레지스트리 값에 아직 연결 안 됨");
+        if (handle == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CraftMusicInstrument#getHandle", "not linked to the server registry value yet");
         return handle;
     }
 
