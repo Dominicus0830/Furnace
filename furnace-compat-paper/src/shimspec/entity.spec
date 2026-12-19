@@ -12,6 +12,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
   DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
   # <<< 엔티티 데이터 칸 상수
+  # 렌더 거리 배율(static, 서버는 읽지 않는다 — 바닐라 clinit 의 1.0)
+  viewScale = 1.0D
   tags => org.domi.furnace.compat.nms.NmsEntityTags.tags read=owner
   valid => org.domi.furnace.compat.nms.NmsEntityFields.valid read=any write
   inWorld => org.domi.furnace.compat.nms.NmsEntityFields.inWorld read=any write
