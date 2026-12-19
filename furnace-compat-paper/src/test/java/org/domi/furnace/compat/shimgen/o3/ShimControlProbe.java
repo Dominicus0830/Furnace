@@ -620,6 +620,53 @@ public final class ShimControlProbe {
                 check(out, "server cat untame", false, ((org.domi.furnace.server.entity.TamableAnimal) serverMob(catMob)).isTame());
                 ((net.minecraft.world.entity.animal.Bee) beeSpawned).setRolling(true);
                 check(out, "server bee rolling", true, ((org.domi.furnace.server.entity.Bee) serverMob(beeSpawned)).isRolling());
+                // 스포너 수레의 getSpawner: 수레마다 같은 보기, 월드 밖은 칸 값·기록, 월드 안은 서버 스포너
+                {
+                    var nmsAt = new net.minecraft.core.BlockPos(at.x(), at.y(), at.z());
+                    var cart = (net.minecraft.world.entity.vehicle.MinecartSpawner) EntityType.SPAWNER_MINECART.create(level);
+                    var spwn = cart.getSpawner();
+                    check(out, "spawner same view", true, spwn == cart.getSpawner());
+                    check(out, "spawner default delay", 20, FieldRedirects.get$BaseSpawner$spawnDelay(spwn));
+                    check(out, "spawner default min", 200, FieldRedirects.get$BaseSpawner$minSpawnDelay(spwn));
+                    check(out, "spawner default max", 800, FieldRedirects.get$BaseSpawner$maxSpawnDelay(spwn));
+                    check(out, "spawner default count", 4, FieldRedirects.get$BaseSpawner$spawnCount(spwn));
+                    check(out, "spawner default nearby", 6, FieldRedirects.get$BaseSpawner$maxNearbyEntities(spwn));
+                    check(out, "spawner default range", 16, FieldRedirects.get$BaseSpawner$requiredPlayerRange(spwn));
+                    check(out, "spawner default spawn range", 4, FieldRedirects.get$BaseSpawner$spawnRange(spwn));
+                    FieldRedirects.set$BaseSpawner$minSpawnDelay(spwn, 50);
+                    FieldRedirects.set$BaseSpawner$spawnRange(spwn, 7);
+                    check(out, "spawner detached read back", 50, FieldRedirects.get$BaseSpawner$minSpawnDelay(spwn));
+                    try {
+                        spwn.isNearPlayer(level, nmsAt);
+                        out.add("detached isNearPlayer must be refused");
+                    } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+                        // 서버 스포너가 없다
+                    }
+                    cart.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+                    if (!level.addFreshEntity(cart, SpawnReason.CUSTOM)) out.add("spawner cart not added");
+                    var sc = Internals.get().entityNow(((CraftEntity) cart.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.MinecartSpawner.class);
+                    check(out, "spawner replay min", 50, sc.spawner().intValue("MinSpawnDelay"));
+                    check(out, "spawner replay range", 7, sc.spawner().intValue("SpawnRange"));
+                    check(out, "spawner in-world read", 7, FieldRedirects.get$BaseSpawner$spawnRange(spwn));
+                    FieldRedirects.set$BaseSpawner$spawnCount(spwn, 9);
+                    check(out, "spawner write to server", 9, sc.spawner().intValue("SpawnCount"));
+                    sc.spawner().setIntValue("MaxNearbyEntities", 11);
+                    check(out, "spawner follows server", 11, FieldRedirects.get$BaseSpawner$maxNearbyEntities(spwn));
+                    check(out, "spawner near player", true, spwn.isNearPlayer(level, nmsAt));
+                    FieldRedirects.set$BaseSpawner$requiredPlayerRange(spwn, 0);
+                    check(out, "spawner near player range 0", false, spwn.isNearPlayer(level, nmsAt.offset(100, 0, 100)));
+                    spwn.setEntityId(EntityType.ZOMBIE, level, level.getRandom(), nmsAt);
+                    var saved = spwn.save(new net.minecraft.nbt.CompoundTag());
+                    check(out, "spawner entity id", "minecraft:zombie", saved.getCompound("SpawnData").getCompound("entity").getString("id"));
+                    check(out, "spawner saved min", (short) 50, saved.getShort("MinSpawnDelay"));
+                    spwn.delay(level, nmsAt);
+                    int d = sc.spawner().intValue("Delay");
+                    check(out, "spawner delay in range", true, d >= 50 && d < 800);
+                    var load = new net.minecraft.nbt.CompoundTag();
+                    load.putShort("Delay", (short) 77);
+                    spwn.load(level, nmsAt, load);
+                    check(out, "spawner load", 77, sc.spawner().intValue("Delay"));
+                }
                 return null;
             });
         } catch (Throwable t) {
