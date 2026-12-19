@@ -2111,6 +2111,8 @@ F	net/minecraft/world/entity/animal/AbstractSchoolingFish	schoolSize	I	1	-
 C	net/minecraft/world/entity/animal/Animal	1057	net/minecraft/world/entity/AgeableMob	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/Animal	breedItem	Lnet/minecraft/world/item/ItemStack;	1	-
 F	net/minecraft/world/entity/animal/Animal	loveCause	Ljava/util/UUID;	1	-
+M	net/minecraft/world/entity/animal/Animal	finalizeSpawnChildFromBreeding	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;)V	1	-
+M	net/minecraft/world/entity/animal/Animal	finalizeSpawnChildFromBreeding	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;I)V	1	-
 M	net/minecraft/world/entity/animal/Animal	spawnChildFromBreeding	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;)V	1	-
 C	net/minecraft/world/entity/animal/Bee	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/NeutralMob,net/minecraft/world/entity/animal/FlyingAnimal	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/animal/Bee	hivePos	Lnet/minecraft/core/BlockPos;	1	-

@@ -1368,10 +1368,13 @@ public interface ChunkInternals {
 
         /**
          * 동물의 번식({@code Animal.spawnChildFromBreeding} 의 NMS 호출이 쓴다). op: {@code spawn}(이 동물이 partner 와 새끼를 낳는다 — 서버 번식 그대로: 새끼 만들기·EntityBreedEvent·
-         * 부모 쿨다운·경험치 구슬·통계, null). partner 는 같은 레벨의 동물 UUID(없으면 IllegalArgumentException). 동물이 아니면 IllegalArgumentException, 모르는 op 도 같다.
+         * 부모 쿨다운·경험치 구슬·통계, null), {@code finalize}(이미 만든 새끼 child 로 {@code finalizeSpawnChildFromBreeding(level, partner, child, xp)} 만: 통계·bred_animals·부모 쿨다운·사랑 해제·하트·경험치 xp 구슬, null —
+         * child 가 월드에 있으면 그 서버 엔티티, 월드 밖이면 childKind·childOps 로 버리는 서버 엔티티를 만들어 쓴다, 새끼를 넣지는 않는다). partner 는 같은 레벨의 동물 UUID(없으면 IllegalArgumentException). 동물이 아니면 IllegalArgumentException, 모르는 op 도 같다.
          */
-        record OnBreed(String op, java.util.UUID partner) implements EntityEdit {
+        record OnBreed(String op, java.util.UUID partner, java.util.UUID child, String childKind, java.util.List<EntityOp> childOps, int xp) implements EntityEdit {
             public OnBreed { java.util.Objects.requireNonNull(op, "op"); }
+
+            public OnBreed(String op, java.util.UUID partner) { this(op, partner, null, null, null, 0); }
         }
 
         /**

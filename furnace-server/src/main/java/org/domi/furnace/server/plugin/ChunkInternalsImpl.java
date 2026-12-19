@@ -1282,10 +1282,19 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case EntityEdit.OnBreed b -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Animal animal)) throw new IllegalArgumentException("not an animal: " + e);
-                if (!b.op().equals("spawn")) throw new IllegalArgumentException("unknown breed op " + b.op());
+                if (!b.op().equals("spawn") && !b.op().equals("finalize")) throw new IllegalArgumentException("unknown breed op " + b.op());
                 var other = animal.level().entities().get(b.partner());
                 if (!(other instanceof org.domi.furnace.server.entity.Animal partner) || other.isRemoved()) throw new IllegalArgumentException("no animal " + b.partner() + " in the animal's level");
-                animal.spawnChildFromBreeding(animal.level(), partner);
+                if (b.op().equals("spawn")) {
+                    animal.spawnChildFromBreeding(animal.level(), partner);
+                    return null;
+                }
+                // finalize: 새끼는 월드에 있으면 그 엔티티, 월드 밖이면 기록으로 버리는 엔티티를 만들어(레벨 번호를 쓰지 않는다) 통계·발전 과제에만 쓴다
+                var inLevel = b.child() == null ? null : animal.level().entities().get(b.child());
+                var child = inLevel != null && !inLevel.isRemoved() ? inLevel
+                        : b.childKind() == null ? null : createNmsEntity(animal.level(), b.childKind(), b.childOps() == null ? List.of() : b.childOps(), true);
+                if (!(child instanceof org.domi.furnace.server.entity.AgeableMob baby)) throw new IllegalArgumentException("the child is not a breedable mob: " + b.childKind());
+                animal.finalizeBreeding(animal.level(), partner, baby, b.child(), b.xp());
                 return null;
             }
             case EntityEdit.OnSteering st -> {
@@ -2132,6 +2141,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     /** NMS 로 만든 엔티티 하나: 서버 엔티티를 만들고 기록한 조작을 차례로 재생한다. */
     private org.domi.furnace.server.entity.Entity createNmsEntity(org.domi.furnace.server.block.ChunkLevel lv, String id, List<EntityOp> ops) {
+        return createNmsEntity(lv, id, ops, false);
+    }
+
+    /** throwaway 면 월드에 넣지 않을 엔티티라 번호를 레벨에서 받지 않는다(맨 앞에 번호 기록이 없으면 1 로 만든다). */
+    private org.domi.furnace.server.entity.Entity createNmsEntity(org.domi.furnace.server.block.ChunkLevel lv, String id, List<EntityOp> ops, boolean throwaway) {
         // 맨 앞 묶음(EntityRandom·EntityId): 그 씨앗의 엔티티 난수·그 번호로 만든다(월드 밖에서 칸을 미리 본 엔티티 — 생성자 난수 선택·번호를 같게)
         int lead = 0;
         EntityOp.EntityRandom seed = null;
@@ -2146,7 +2160,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
         java.util.function.Supplier<org.domi.furnace.server.entity.Entity> make = () -> org.domi.furnace.server.entity.Entities.create(lv, id);
         java.util.function.Supplier<org.domi.furnace.server.entity.Entity> withSeed = fseed == null ? make
                 : () -> org.domi.furnace.server.entity.Entity.withRandomSeed(fseed.seed(), make);
-        var e = fixedId == null ? withSeed.get() : org.domi.furnace.server.block.ChunkLevel.withEntityId(fixedId.id(), entityIdCount(id), withSeed);
+        var e = fixedId != null ? org.domi.furnace.server.block.ChunkLevel.withEntityId(fixedId.id(), entityIdCount(id), withSeed)
+                : throwaway ? org.domi.furnace.server.block.ChunkLevel.withEntityId(1, entityIdCount(id), withSeed) : withSeed.get();
         if (e == null) throw new IllegalArgumentException("entity type that cannot be created: " + id);
         for (int i = 0; i < ops.size(); i++) applyOp(e, id, ops.get(i), i < lead);
         return e;
