@@ -32,6 +32,7 @@ class BukkitPlayerHandsApiTest {
         try (FurnaceTestServer s = FurnaceTestServer.builder().failFast(false).start()) {
             this.server = s;
             TestPlayer tp = server.join("Rhea");
+            server.awaitPlayersTicking();
             server.tick(2);
             Player p = Compat.player(tp.player());
             assertFalse(on(() -> p.dropItem(false)), "빈 손은 던질 것이 없다");
@@ -52,6 +53,7 @@ class BukkitPlayerHandsApiTest {
         try (FurnaceTestServer s = FurnaceTestServer.builder().failFast(false).start()) {
             this.server = s;
             TestPlayer tp = server.join("Rhea");
+            server.awaitPlayersTicking();
             server.tick(2);
             Player p = Compat.player(tp.player());
             assertNull(p.getShoulderEntityLeft());
@@ -80,6 +82,7 @@ class BukkitPlayerHandsApiTest {
         try (FurnaceTestServer s = FurnaceTestServer.builder().failFast(false).start()) {
             this.server = s;
             TestPlayer tp = server.join("Rhea");
+            server.awaitPlayersTicking();
             server.tick(2);
             Player p = Compat.player(tp.player());
             assertTrue(p.getAffectsSpawning());
