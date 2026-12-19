@@ -276,7 +276,7 @@ public final class FurnaceTestServer implements AutoCloseable {
                 if (sp != null && sp.ownerRegion == null) return false;
             }
             return true;
-        }, "접속한 플레이어가 region 에 붙음");
+        }, "joined player attached to a region");
     }
 
     private void tickOnce() {
