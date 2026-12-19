@@ -220,7 +220,7 @@ class ChatAdapterTest {
             server.execute("kick Dana");
             server.tick(3);
             assertEquals("§eDana was shown the door", quit[0], "PlayerQuitEvent 의 처음 메시지가 킥 이벤트가 정한 문구다");
-            assertTrue(saw(lee, "Dana was shown the door"), lee.messageLines().toString());
+            lee.awaitMessage(m -> m.contains("Dana was shown the door"));   // 퇴장 알림은 연결 쪽에서 비동기로 나가므로 tick 수가 아니라 도착을 기다린다
         }
     }
 
