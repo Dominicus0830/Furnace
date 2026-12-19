@@ -583,6 +583,12 @@ public interface World {
      */
     default NbtCompound spawnerSnapshotNow(BlockPos pos, NbtCompound snapshot, NbtCompound nextEntity) { throw new UnsupportedOperationException("spawnerSnapshotNow"); }
 
+    /** 종의 지금 값 {흔들림 0/1, 흔들림 틱, 공명 0/1}(Paper CraftBell 스냅숏 읽기). 종이 아니면 비어 있다. 소유 region 스레드에서. */
+    default Optional<int[]> bellStateNow(BlockPos pos) { throw new UnsupportedOperationException("bellStateNow"); }
+
+    /** Paper CraftBell#ring: BellBlock.attemptToRing. face 는 north/south/east/west/up/down, null 이면 종이 보는 쪽. sourceEntityId 가 음수면 원인 엔티티 없음. 종이 없으면 false. */
+    default boolean ringBellNow(BlockPos pos, int sourceEntityId, String face) { throw new UnsupportedOperationException("ringBellNow"); }
+
     /**
      * 소유 스레드에서 블록 엔티티 NBT 를 통째로 싣는다(/data 쓰기와 같은 길로 loadWithComponents, setChanged, 클라이언트 갱신 순서이며, 위치 키는 그 칸으로 맞춘다).
      * 블록 엔티티가 없거나 로드되지 않았으면 false. 그 칸을 가진 region 스레드에서만(아니면 ThreadOwnershipException).
