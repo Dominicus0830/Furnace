@@ -2851,6 +2851,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public Object menuTokenNow(org.domi.furnace.api.entity.Player player) { return serverPlayer0(player).containerMenu(); }
 
     @Override
+    public int nextContainerCounterNow(org.domi.furnace.api.entity.Player player) {
+        var p = serverPlayer0(player);
+        try (var held = p.menuLock().hold()) {
+            return p.nextContainerCounter();
+        }
+    }
+
+    @Override
     public MenuLook menuLookNow(org.domi.furnace.api.entity.Player player, int containerId) {
         var p = serverPlayer(player, "containerMenu");
         try (var menuHeld = p.menuLock().hold()) {
