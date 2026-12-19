@@ -423,6 +423,10 @@ public final class ShimControlProbe {
                 hands.set(0, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 3, java.util.Map.of(), java.util.Set.of()), 3));
                 check(out, "handItems main hand written", 3, hands.get(0).getCount());
                 check(out, "handItems off hand untouched", true, hands.get(1).isEmpty());
+                check(out, "getItemBySlot MAINHAND sees the hand", 3, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND).getCount());
+                check(out, "CraftCreature#getHandle is the shim", true, ((org.bukkit.craftbukkit.entity.CraftCreature) chicken.getBukkitEntity()).getHandle() == chicken);
+                check(out, "getItemBySlot FEET empty", true, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).isEmpty());
+                check(out, "getItemBySlot BODY empty", true, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.BODY).isEmpty());
                 armor.set(3, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:carved_pumpkin", 1, java.util.Map.of(), java.util.Set.of()), 1));
                 check(out, "armorItems head written", false, armor.get(3).isEmpty());
                 check(out, "armorItems feet untouched", true, armor.get(0).isEmpty());
