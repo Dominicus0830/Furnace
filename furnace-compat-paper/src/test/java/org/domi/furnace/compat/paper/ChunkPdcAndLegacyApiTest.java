@@ -30,4 +30,10 @@ class ChunkPdcAndLegacyApiTest {
         assertEquals("minecraft:stone", Material.STONE.key().asString());
         assertNotNull(Material.STONE.asBlockType());
     }
+
+    @Test
+    void worldIsPersistentDataHolder() throws Exception {
+        assertEquals(true, PersistentDataHolder.class.isAssignableFrom(org.bukkit.World.class));
+        assertEquals(org.bukkit.persistence.PersistentDataContainer.class, org.bukkit.World.class.getMethod("getPersistentDataContainer").getReturnType());
+    }
 }
