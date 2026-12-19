@@ -516,6 +516,47 @@ class EntityWorldApiTest {
         assertEquals(List.of("ENTITY:true", "ENTITY:true"), log);
     }
 
+    /** Paper VehicleDamageEvent·VehicleDestroyEvent: 피해 취소는 수레를 그대로, 피해량 변경은 쌓이는 값에, 부수기 취소는 피해량을 40 으로 고정한다. */
+    @Test
+    void vehicleDamageAndDestroyEventsCancelAndCarryDamage() throws Exception {
+        var bus = host.eventsImpl();
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        boolean[] cancelDamage = {true};
+        boolean[] cancelDestroy = {true};
+        bus.subscribe(plugin, org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class, e -> {
+            log.add("damage:" + e.damage() + ":" + (e.attacker() != null));
+            if (cancelDamage[0]) e.setCancelled(true); else e.setDamage(5.0);
+        });
+        bus.subscribe(plugin, org.domi.furnace.api.event.vehicle.VehicleDestroyEvent.class, e -> {
+            log.add("destroy");
+            e.setCancelled(cancelDestroy[0]);
+        });
+        Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "D", new ConcurrentEmbeddedChannel());
+        p.inventory(new PlayerInventory());
+        p.applyMove(8.5, -60, 8.5, 0, 0, true);
+        Object[] out = core.world().submitAtChunk(C00, r -> {
+            r.adopt(p);
+            var level = r.level();
+            var cart = new org.domi.furnace.server.entity.Minecart(level, level.nextEntityId());
+            level.addFreshEntity(cart);
+            boolean hurt1 = cart.hurtBy(org.domi.furnace.server.entity.Entity.Damage.playerAttack(p), 1.0F, p);
+            float afterCancelled = cart.getDamage();
+            cancelDamage[0] = false;
+            cart.hurtBy(org.domi.furnace.server.entity.Entity.Damage.playerAttack(p), 1.0F, p);   // 피해량 5 로 바뀌어 50 > 40 → 부수기 이벤트(취소)
+            float afterDestroyCancel = cart.getDamage();
+            boolean keptAfterDestroyCancel = !cart.isRemoved();
+            cancelDestroy[0] = false;
+            cart.hurtBy(org.domi.furnace.server.entity.Entity.Damage.playerAttack(p), 1.0F, p);
+            return new Object[] {hurt1, afterCancelled, afterDestroyCancel, keptAfterDestroyCancel, cart.isRemoved()};
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(false, out[0], "피해 취소 = false");
+        assertEquals(0.0F, out[1], "피해 취소 = 피해량 그대로");
+        assertEquals(40.0F, out[2], "부수기 취소 = 피해량 40 고정");
+        assertEquals(true, out[3]);
+        assertEquals(true, out[4], "취소하지 않으면 부서진다");
+        assertEquals(List.of("damage:1.0:true", "damage:1.0:true", "destroy", "damage:1.0:true", "destroy"), log);
+    }
+
     /** /give 의 가짜 아이템(줍는 연출)은 CraftBukkit 처럼 PlayerDropItemEvent 를 부르지 않는다(SPIGOT-2942). */
     @Test
     void giveFakeDropDoesNotFireDropEvent() throws Exception {

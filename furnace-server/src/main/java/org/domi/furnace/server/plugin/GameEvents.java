@@ -144,6 +144,12 @@ public interface GameEvents {
     default boolean hangingBreak(org.domi.furnace.server.entity.HangingEntity hanging, org.domi.furnace.api.event.hanging.HangingBreakEvent.Cause cause,
                                  org.domi.furnace.server.entity.Targetable remover) { return true; }
 
+    /** 보트·광산 수레가 피해를 받을 때(Paper VehicleDamageEvent). 바뀐 피해량, 취소면 NaN. */
+    default float vehicleDamage(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker, float amount) { return amount; }
+
+    /** 보트·광산 수레가 부서지기 직전(Paper VehicleDestroyEvent). false 면 취소(호출한 쪽이 피해량을 40 으로 고정한다). */
+    default boolean vehicleDestroy(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker) { return true; }
+
     /** Paper PlayerAttemptPickupItemEvent: 줍기 지연이 끝난 바닥 아이템에 닿을 때(인벤토리가 가득 차도) 부른다. */
     default PickupVerdict playerAttemptPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, int remaining) { return PickupVerdict.PROCEED; }
 

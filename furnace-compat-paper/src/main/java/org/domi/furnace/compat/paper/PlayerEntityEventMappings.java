@@ -67,6 +67,16 @@ final class PlayerEntityEventMappings {
                             : new org.bukkit.event.hanging.HangingBreakByEntityEvent(h, Compat.entity(f.remover()), cause);
                 },
                 (f, b) -> {});
+        // Bukkit VehicleDamageEvent·VehicleDestroyEvent: 피해량은 바꿀 수 있고(취소면 피해 없음), 부수기를 취소하면 피해량이 40 으로 고정된다
+        EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class, org.bukkit.event.vehicle.VehicleDamageEvent.class,
+                f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
+                        ? new org.bukkit.event.vehicle.VehicleDamageEvent(v, f.attacker() == null ? null : Compat.entity(f.attacker()), f.damage()) : null,
+                (f, b) -> { if (b.getDamage() != f.damage()) f.setDamage(b.getDamage()); },
+                (f, b) -> { if (b.getDamage() != f.damage()) b.setDamage(f.damage()); });
+        EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleDestroyEvent.class, org.bukkit.event.vehicle.VehicleDestroyEvent.class,
+                f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
+                        ? new org.bukkit.event.vehicle.VehicleDestroyEvent(v, f.attacker() == null ? null : Compat.entity(f.attacker())) : null,
+                (f, b) -> {});
         // Bukkit PlayerBedLeaveEvent: 침대에서 일어남(취소 없음). 스폰 지점 설정 플래그는 1.15 부터 쓰이지 않는다(CraftBukkit 도 true 로 부른다)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedLeaveEvent.class, org.bukkit.event.player.PlayerBedLeaveEvent.class,
                 f -> new org.bukkit.event.player.PlayerBedLeaveEvent(p(f.player()), Compat.block(f.world(), f.bed()), true), (f, b) -> {});

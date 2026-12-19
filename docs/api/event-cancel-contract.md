@@ -89,6 +89,8 @@
 | `PlayerToggleSprintEvent` | `CLIENT_INPUT` | 없음(되돌릴 방법이 없다) | 서버의 달리기 상태 |
 | `PlayerSwapHandItemsEvent` | `SERVER_DRIVEN` | - | 두 손(클라이언트는 손 바꾸기를 먼저 보이지 않는다) |
 | `PlayerPickupItemEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 |
+| `VehicleDamageEvent` | `SERVER_DRIVEN` | - | 탈것의 피해량 |
+| `VehicleDestroyEvent` | `SERVER_DRIVEN` | - | 탈것(부서지지 않고 피해량이 40 으로 고정) |
 | `HangingBreakEvent` | `SERVER_DRIVEN` | - | 걸이 엔티티(그림·액자·끈 매듭) |
 | `PlayerAttemptPickupItemEvent` | `SERVER_DRIVEN` | - | 바닥 아이템(취소하면 줍지 않는다) |
 | `EntityPickupItemEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 |
