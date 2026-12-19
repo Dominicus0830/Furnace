@@ -270,6 +270,16 @@ class PluginApiStage2Test {
     }
 
     @Test
+    void worldPersistentDataEditsFromAnyThreadAndLandsInLevelDat() throws Exception {
+        var w = api();
+        w.editWorldPersistentData(pdc -> pdc.set("test:world", PersistentDataType.STRING, "w1"));   // 소유 스레드 아님 — Paper 처럼 아무 스레드
+        assertEquals("w1", core.levelData().bukkitValues().tags().get("test:world"));
+        assertEquals("w1", core.levelData().toNbt(0L).getCompound("BukkitValues").tags().get("test:world"));
+        w.editWorldPersistentData(pdc -> pdc.remove("test:world"));
+        assertFalse(core.levelData().toNbt(0L).contains("BukkitValues"));
+    }
+
+    @Test
     void blockEntityPositionsListsChestsInChunkOnOwnerThread() throws Exception {
         var w = api();
         var pos = new BlockPos(6, -59, 6);

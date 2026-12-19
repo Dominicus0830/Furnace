@@ -30,10 +30,17 @@ class LivingEntity {
         return w;
     }
 
-    /** 바닐라 {@code calculateEntityAnimation}: 서버 생물이 지난 틱 이후 움직인 거리로 걷기 애니메이션을 갱신한다(접속한 플레이어는 이전 위치가 아직 안 이어져 UnsupportedNmsCall). */
+    /** 바닐라 {@code calculateEntityAnimation}: 서버 생물이 지난 틱 이후 움직인 거리로 걷기 애니메이션을 갱신한다(접속한 플레이어는 서버 플레이어 모션의 틱 시작 자리와의 거리). */
     public void calculateEntityAnimation(boolean flying) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#calculateEntityAnimation");
-        if (furnaceIsConnectedPlayer()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LivingEntity#calculateEntityAnimation", "the previous position (xo, yo, zo) of a connected player is not linked yet");
+        if (furnaceIsConnectedPlayer()) {
+            // 접속한 플레이어: 서버 플레이어 모션의 틱 시작 자리(xo·yo·zo)와 지금 자리의 거리로 제 상태를 갱신한다(바닐라 식 그대로)
+            double dx = getX() - (Double) furnaceField("LivingEntity#calculateEntityAnimation", org.domi.furnace.api.internal.ChunkInternals.EntityField.OLD_X);
+            double dy = flying ? getY() - (Double) furnaceField("LivingEntity#calculateEntityAnimation", org.domi.furnace.api.internal.ChunkInternals.EntityField.OLD_Y) : 0.0;
+            double dz = getZ() - (Double) furnaceField("LivingEntity#calculateEntityAnimation", org.domi.furnace.api.internal.ChunkInternals.EntityField.OLD_Z);
+            updateWalkAnimation((float) Math.sqrt(dx * dx + dy * dy + dz * dz));
+            return;
+        }
         furnaceWalkEdit("LivingEntity#calculateEntityAnimation", "calc", flying ? 1.0F : 0.0F, 0.0F);
     }
 

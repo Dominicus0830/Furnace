@@ -17,23 +17,18 @@ public class BlockBreakEvent extends BlockEvent implements Cancellable {
 
     public Player getPlayer() { return player; }
 
-    /**
-     * 드롭 끄기·경험치 조절은 Furnace 의 블록 파괴 이벤트가 아직 노출하지 않는다(H3).
-     * 읽기는 정직한 값: 취소하지 않으면 늘 떨구므로 true(Paper 기본값과 같다, A15-04). 쓰기는 지원하지 않는다.
-     */
-    public boolean isDropItems() { return true; }
+    private boolean dropItems = true;
+    private int expToDrop;
 
-    public void setDropItems(boolean dropItems) {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("BlockBreakEvent#setDropItems", "the block break event does not expose drop control");
-    }
+    /** Paper: 거짓이면 아이템을 떨구지 않고 BlockDropItemEvent 도 부르지 않는다(기본 참). */
+    public boolean isDropItems() { return dropItems; }
 
-    public int getExpToDrop() {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("BlockBreakEvent#getExpToDrop", "the block break event does not expose experience control");
-    }
+    public void setDropItems(boolean dropItems) { this.dropItems = dropItems; }
 
-    public void setExpToDrop(int exp) {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("BlockBreakEvent#setExpToDrop", "the block break event does not expose experience control");
-    }
+    /** 부순 뒤 뽑을 경험치 구슬의 양(서버가 크리에이티브가 아니고 맞는 도구일 때 미리 채운다). */
+    public int getExpToDrop() { return expToDrop; }
+
+    public void setExpToDrop(int exp) { this.expToDrop = exp; }
 
     @Override
     public boolean isCancelled() { return cancelled; }

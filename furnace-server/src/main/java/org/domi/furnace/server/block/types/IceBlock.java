@@ -21,8 +21,8 @@ public class IceBlock extends HalfTransparentBlock {
     public static int meltsInto() { return B.defaultState(WATER); }
 
     @Override
-    public void playerDestroy(BlockLevel level, BlockActor player, Pos pos, int state, Object blockEntity, ItemStack tool) {
-        super.playerDestroy(level, player, pos, state, blockEntity, tool);
+    public void playerDestroy(BlockLevel level, BlockActor player, Pos pos, int state, Object blockEntity, ItemStack tool, boolean includeDrops, boolean includeExp) {
+        super.playerDestroy(level, player, pos, state, blockEntity, tool, includeDrops, includeExp);
         afterDestroy(level, pos, tool);
     }
 

@@ -327,6 +327,8 @@ class EntityOracleTest {
                 if (line.trim().equals("#") || line.trim().startsWith("# ") || line.startsWith("#furnace-links") || line.isBlank()) continue;
                 if (line.startsWith("class ")) {
                     owner = line.substring(6).trim();
+                    // CraftBukkit·Paper 클래스에 건 손 줄은 바닐라 대응이 없어 이 정답기가 견줄 수 없다(줄 쪽 proof=review, 시험은 줄마다 따로)
+                    if (!owner.startsWith("net.minecraft.") && !owner.startsWith("com.mojang.")) owner = null;
                     continue;
                 }
                 String t = line.trim();

@@ -47,6 +47,12 @@ public class FishingHook extends Projectile {
     FishHookState currentState = FishHookState.FLYING;
     final int luck;
     final int lureSpeed;
+    // Paper 의 낚시찌 조절 값(기본은 Paper 와 같다 — 기다림 100~600, 끌림 20~80, 각도 0~360)
+    int minWaitTime = 100, maxWaitTime = 600, minLureTime = 20, maxLureTime = 80;
+    float minLureAngle = 0.0F, maxLureAngle = 360.0F;
+    boolean applyLure = true, rainInfluenced = true, skyInfluenced = true;
+    /** Paper CraftFishHook.biteChance: 정하지 않으면 -1(읽을 때 비 오는 곳 0.0033 아니면 0.002). 낚시 논리는 읽지 않는다. */
+    double biteChance = -1.0;
 
     public FishingHook(ChunkLevel level, int id) { this(level, id, 0, 0); }
 
@@ -326,8 +332,8 @@ public class FishingHook extends Projectile {
     void catchingFish(Pos pos) {
         int i = 1;
         Pos above = pos.above();
-        if (random.nextFloat() < 0.25F && level.isRainingAt(above)) i++;
-        if (random.nextFloat() < 0.5F && !level.canSeeSky(above)) i--;
+        if (rainInfluenced && random.nextFloat() < 0.25F && level.isRainingAt(above)) i++;
+        if (skyInfluenced && random.nextFloat() < 0.5F && !level.canSeeSky(above)) i--;
         if (nibble > 0) {
             nibble--;
             if (nibble <= 0) {
@@ -374,13 +380,83 @@ public class FishingHook extends Projectile {
             }
             if (timeUntilLured <= 0) {
                 if (fishEvent(org.domi.furnace.server.plugin.GameEvents.FISH_LURED, null, null, 0) < 0) return;   // 플러그인 PlayerFishEvent(LURED) 취소
-                fishAngle = nextFloat(random, 0.0F, 360.0F);
-                timeUntilHooked = nextInt(random, 20, 80);
+                fishAngle = nextFloat(random, minLureAngle, maxLureAngle);
+                timeUntilHooked = nextInt(random, minLureTime, maxLureTime);
             }
         } else {
-            timeUntilLured = nextInt(random, 100, 600);
-            timeUntilLured -= lureSpeed;
+            resetTimeUntilLured();
         }
+    }
+
+    /** Paper resetTimeUntilLured: 기다림 범위에서 뽑고, 미끼 속도(applyLure)만큼 줄인다(속도가 최대 기다림 이상이면 1 만 줄인다). */
+    public void resetTimeUntilLured() {
+        timeUntilLured = nextInt(random, minWaitTime, maxWaitTime);
+        timeUntilLured -= applyLure ? (lureSpeed >= maxWaitTime ? timeUntilLured - 1 : lureSpeed) : 0;
+    }
+
+    // ------------------------------------------------------------------ 플러그인 접근(Paper CraftFishHook)
+
+    public int minWaitTime() { return minWaitTime; }
+    public int maxWaitTime() { return maxWaitTime; }
+    public int minLureTime() { return minLureTime; }
+    public int maxLureTime() { return maxLureTime; }
+    public float minLureAngle() { return minLureAngle; }
+    public float maxLureAngle() { return maxLureAngle; }
+    public boolean applyLure() { return applyLure; }
+    public boolean rainInfluenced() { return rainInfluenced; }
+    public boolean skyInfluenced() { return skyInfluenced; }
+    public void setMinWaitTime(int v) { minWaitTime = v; }
+    public void setMaxWaitTime(int v) { maxWaitTime = v; }
+    public void setMinLureTime(int v) { minLureTime = v; }
+    public void setMaxLureTime(int v) { maxLureTime = v; }
+    public void setMinLureAngle(float v) { minLureAngle = v; }
+    public void setMaxLureAngle(float v) { maxLureAngle = v; }
+    public void setApplyLure(boolean v) { applyLure = v; }
+    public void setRainInfluenced(boolean v) { rainInfluenced = v; }
+    public void setSkyInfluenced(boolean v) { skyInfluenced = v; }
+
+    /** 플러그인이 정한 입질 확률, 정하지 않았으면 Paper 의 기본(비 오는 곳 1/300 아니면 0.002). */
+    public double biteChance() {
+        if (biteChance != -1.0) return biteChance;
+        return level.isRainingAt(blockPosition().above()) ? 0.0033333333333333335 : 0.002;
+    }
+
+    public void setBiteChance(double v) { biteChance = v; }
+
+    public int waitTime() { return timeUntilLured; }
+    public void setWaitTime(int v) { timeUntilLured = v; }
+    public int timeUntilHooked() { return timeUntilHooked; }
+
+    /** Paper CraftFishHook#setTimeUntilBite: 아직 끌리는 중이 아니면 끌림을 끝내고 물고기 각도를 뽑는다. */
+    public void setTimeUntilBite(int ticks) {
+        boolean lured = timeUntilHooked > 0 && timeUntilLured <= 0;
+        if (!lured) {
+            fishAngle = nextFloat(random, minLureAngle, maxLureAngle);
+            timeUntilLured = 0;
+        }
+        timeUntilHooked = ticks;
+    }
+
+    public void resetFishingState() {
+        resetTimeUntilLured();
+        timeUntilHooked = 0;
+    }
+
+    /** Paper getState 의 순서(UNHOOKED, HOOKED_ENTITY, BOBBING). */
+    public int hookStateOrdinal() { return currentState.ordinal(); }
+
+    public boolean isInOpenWater() { return outOfWaterTime < 10 && calculateOpenWater(blockPosition()); }
+
+    /** 걸린 엔티티(엔티티 또는 플레이어), 없으면 null. */
+    public Object hookedEntity() { return hookedIn; }
+
+    public void setHookedEntityObject(Object e) { setHookedEntity(e); }
+
+    /** Paper pullHookedEntity: 걸린 것이 없으면 거짓, 있으면 소유자 쪽으로 당긴다. */
+    public boolean pullHookedEntity() {
+        if (hookedIn == null) return false;
+        pullEntity(hookedIn);
+        return true;
     }
 
     /** Mth.nextInt(random, min, max). */

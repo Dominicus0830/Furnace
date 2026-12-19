@@ -193,4 +193,52 @@ public interface ProjectileState extends EntityState {
 
     /** null 이면 기본 폭죽 아이템(Paper setItem(null)). */
     default void setFireworkItem(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("setFireworkItem"); }
+
+    // ---- 낚시찌(Paper FishHook) — 낚시찌가 아니면 IllegalStateException
+
+    default int hookMinWaitTime() { throw new UnsupportedOperationException("hookMinWaitTime"); }
+    default void setHookMinWaitTime(int v) { throw new UnsupportedOperationException("setHookMinWaitTime"); }
+    default int hookMaxWaitTime() { throw new UnsupportedOperationException("hookMaxWaitTime"); }
+    default void setHookMaxWaitTime(int v) { throw new UnsupportedOperationException("setHookMaxWaitTime"); }
+    default int hookMinLureTime() { throw new UnsupportedOperationException("hookMinLureTime"); }
+    default void setHookMinLureTime(int v) { throw new UnsupportedOperationException("setHookMinLureTime"); }
+    default int hookMaxLureTime() { throw new UnsupportedOperationException("hookMaxLureTime"); }
+    default void setHookMaxLureTime(int v) { throw new UnsupportedOperationException("setHookMaxLureTime"); }
+    default float hookMinLureAngle() { throw new UnsupportedOperationException("hookMinLureAngle"); }
+    default void setHookMinLureAngle(float v) { throw new UnsupportedOperationException("setHookMinLureAngle"); }
+    default float hookMaxLureAngle() { throw new UnsupportedOperationException("hookMaxLureAngle"); }
+    default void setHookMaxLureAngle(float v) { throw new UnsupportedOperationException("setHookMaxLureAngle"); }
+    default boolean hookApplyLure() { throw new UnsupportedOperationException("hookApplyLure"); }
+    default void setHookApplyLure(boolean v) { throw new UnsupportedOperationException("setHookApplyLure"); }
+    default boolean hookRainInfluenced() { throw new UnsupportedOperationException("hookRainInfluenced"); }
+    default void setHookRainInfluenced(boolean v) { throw new UnsupportedOperationException("setHookRainInfluenced"); }
+    default boolean hookSkyInfluenced() { throw new UnsupportedOperationException("hookSkyInfluenced"); }
+    default void setHookSkyInfluenced(boolean v) { throw new UnsupportedOperationException("setHookSkyInfluenced"); }
+
+    /** 입질 확률(정하지 않았으면 비 오는 곳 1/300, 아니면 0.002). */
+    default double hookBiteChance() { throw new UnsupportedOperationException("hookBiteChance"); }
+    default void setHookBiteChance(double v) { throw new UnsupportedOperationException("setHookBiteChance"); }
+
+    /** 미끼가 끌리기까지 남은 틱(Paper getWaitTime). */
+    default int hookWaitTime() { throw new UnsupportedOperationException("hookWaitTime"); }
+    default void setHookWaitTime(int ticks) { throw new UnsupportedOperationException("setHookWaitTime"); }
+
+    /** 끌린 뒤 입질까지 남은 틱(Paper getTimeUntilBite). */
+    default int hookTimeUntilBite() { throw new UnsupportedOperationException("hookTimeUntilBite"); }
+    default void setHookTimeUntilBite(int ticks) { throw new UnsupportedOperationException("setHookTimeUntilBite"); }
+
+    /** 0 UNHOOKED, 1 HOOKED_ENTITY, 2 BOBBING(Paper HookState 순서). */
+    default int hookState() { throw new UnsupportedOperationException("hookState"); }
+
+    default boolean hookInOpenWater() { throw new UnsupportedOperationException("hookInOpenWater"); }
+
+    /** 걸린 엔티티·플레이어의 UUID, 없으면 null. */
+    default java.util.UUID hookHookedEntity() { throw new UnsupportedOperationException("hookHookedEntity"); }
+
+    /** 그 UUID 의 엔티티·플레이어를 건다(null 이면 뗀다). 같은 월드에서 못 찾으면 거짓. */
+    default boolean setHookHookedEntity(java.util.UUID id) { throw new UnsupportedOperationException("setHookHookedEntity"); }
+
+    default boolean hookPullHookedEntity() { throw new UnsupportedOperationException("hookPullHookedEntity"); }
+
+    default void hookResetFishingState() { throw new UnsupportedOperationException("hookResetFishingState"); }
 }
