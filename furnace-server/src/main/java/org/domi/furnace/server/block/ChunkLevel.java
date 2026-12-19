@@ -190,6 +190,7 @@ public abstract class ChunkLevel implements BlockLevel {
             old.setRemoved();   // 바닐라 LevelChunk.setBlockEntity: 바뀐 옛 것은 지운다(틱 목록에서 빠진다)
         }
         be.clearRemoved();
+        be.attachLevel(this);
         col.putBlockEntity(be);
         if (old != be) addGameEventListener(col, be);
         if (be.ticking()) addTicker(be);

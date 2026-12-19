@@ -239,6 +239,8 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:snowball"), launchSnow));
             fire.put(com.destroystokyo.paper.event.player.PlayerElytraBoostEvent.class, () -> new org.domi.furnace.api.event.player.PlayerElytraBoostEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:firework_rocket"), launchRocket, org.domi.furnace.api.entity.Hand.MAIN_HAND));
+            fire.put(org.bukkit.event.player.PlayerLinksSendEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLinksSendEvent(p,
+                    java.util.List.of(org.domi.furnace.api.net.ServerLinks.Link.known(org.domi.furnace.api.net.ServerLinks.KnownType.WEBSITE, java.net.URI.create("https://example.com")))));
             fire.put(io.papermc.paper.event.player.PlayerArmSwingEvent.class, () -> new org.domi.furnace.api.event.player.PlayerArmSwingEvent(p, org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(org.bukkit.event.player.PlayerStatisticIncrementEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent(p, "minecraft:jump", 3, 4));
             fire.put(io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChangeBeaconEffectEvent(p, w, bp, "minecraft:speed", null));
