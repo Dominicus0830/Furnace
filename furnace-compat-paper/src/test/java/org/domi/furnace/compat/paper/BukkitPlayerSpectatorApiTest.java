@@ -19,6 +19,7 @@ class BukkitPlayerSpectatorApiTest {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start()) {
             TestPlayer a = server.join("Rhea");
             TestPlayer b = server.join("Sol");
+            server.awaitPlayersTicking();
             server.tick(3);
             Player pa = Compat.player(a.player());
             Player pb = Compat.player(b.player());

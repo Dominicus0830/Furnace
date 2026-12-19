@@ -8,6 +8,7 @@ import java.util.Map;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockItems;
+import org.domi.furnace.server.block.BoneMealCapture;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.BlockPlacement;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -231,6 +232,8 @@ public final class DispenseBehaviors {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
                 BlockLevel level = s.level();
+                var ev = DispenseEvents.fire(s, stack, this, 0, 0, 0, false);   // Paper: 이벤트 → setSuccess(true) → 불붙이기
+                if (ev.ret() != null) return ev.ret();
                 setSuccess(true);
                 int dir = s.facing();
                 Pos p = s.front();
@@ -254,9 +257,13 @@ public final class DispenseBehaviors {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
                 setSuccess(true);
+                var ev = DispenseEvents.fire(s, stack, this, 0, 0, 0, false);
+                if (ev.ret() != null) return ev.ret();
                 BlockLevel level = s.level();
                 Pos p = s.front();
-                if (!ItemUse.growCrop(level, null, 0, stack, p) && !ItemUse.growWaterPlant(level, null, 0, stack, p, -1)) {
+                boolean grown = BoneMealCapture.run(level, p, null, false,
+                        () -> ItemUse.growCrop(level, null, 0, stack, p) || ItemUse.growWaterPlant(level, null, 0, stack, p, -1), g -> g);
+                if (!grown) {
                     setSuccess(false);
                     return stack;
                 }
