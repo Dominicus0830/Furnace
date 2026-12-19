@@ -100,6 +100,18 @@ public class PlayerActor implements BlockActor {
     }
 
     @Override
+    public int startSleepInBedProblem(BlockLevel level, Pos pos) {
+        if (!(level instanceof ChunkLevel cl)) return -1;
+        var problem = org.domi.furnace.server.entity.PlayerSleeping.startSleepInBed(player, cl, pos);
+        return problem == null ? -1 : problem.ordinal();
+    }
+
+    @Override
+    public org.domi.furnace.server.plugin.GameEvents.BedFail bedFailEnter(BlockLevel level, Pos pos, int problem, boolean willExplode, org.domi.furnace.api.text.Text message) {
+        return level.gameEvents().playerBedFailEnter(player, level.dimension(), pos, problem, willExplode, message);
+    }
+
+    @Override
     public boolean respawnPointIs(String dimension, Pos pos) {
         int[] rp = player.vitals().respawnPos();
         return rp != null && rp[0] == pos.x() && rp[1] == pos.y() && rp[2] == pos.z() && dimension.equals(player.vitals().respawnDimension());

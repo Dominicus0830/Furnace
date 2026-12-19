@@ -382,6 +382,47 @@ class PlayerSleepingTest {
         assertFalse(q.isSleeping());
     }
 
+    /** Paper PlayerBedFailEnterEvent: 못 잘 때 불리고(문제 순번·willExplode·메시지), 취소하면 아무 일 없고, willExplode 로 바꾸면 침대가 터진다. */
+    @Test
+    void bedFailEnterEventCanCancelOrBlowTheBedUp() {
+        int[] mode = {0};   // 0 그대로, 1 취소, 2 폭발
+        int[] seenProblem = {-9};
+        boolean[] seenExplode = {true};
+        boolean[] hadMessage = {false};
+        var level = new Lvl();
+        placeBed(level);
+        level.dayTime = 1000;   // 낮 → NOT_POSSIBLE_NOW(순번 1)
+        level.events = new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public BedFail playerBedFailEnter(Player p, String dimension, Pos pos, int problem, boolean willExplode, org.domi.furnace.api.text.Text message) {
+                seenProblem[0] = problem;
+                seenExplode[0] = willExplode;
+                hadMessage[0] = message != null;
+                return new BedFail(mode[0] == 1, mode[0] == 2, message);
+            }
+        };
+        var p = player(level, 1.5, -60, 0.5);
+        int head = level.getBlockState(HEAD);
+        var actor = new PlayerActor(p);
+        var hit = new Hit(HEAD, Dir.UP, 0.5, -59.5, 1.5, false);
+
+        assertEquals(InteractionResult.SUCCESS, B.behavior(head).useWithoutItem(head, level, HEAD, actor, hit));
+        assertEquals(1, seenProblem[0], "NOT_POSSIBLE_NOW");
+        assertFalse(seenExplode[0], "오버월드에서는 폭발이 기본이 아니다");
+        assertTrue(hadMessage[0], "메시지가 실린다");
+        assertTrue(B.isTag(level.getBlockState(HEAD), "minecraft:beds"));
+
+        mode[0] = 1;
+        seenProblem[0] = -9;
+        B.behavior(head).useWithoutItem(head, level, HEAD, actor, hit);
+        assertEquals(1, seenProblem[0]);
+        assertTrue(B.isTag(level.getBlockState(HEAD), "minecraft:beds"), "취소하면 그대로");
+
+        mode[0] = 2;
+        B.behavior(head).useWithoutItem(head, level, HEAD, actor, hit);
+        assertFalse(B.isTag(level.getBlockState(HEAD), "minecraft:beds"), "willExplode 면 침대가 터진다");
+        assertFalse(B.isTag(level.getBlockState(FOOT), "minecraft:beds"));
+    }
+
     /** PlayerDeepSleepEvent: 카운터가 100 에 닿는 틱에 한 번 불리고, 취소하면 100 에 닿지 않는다(Paper 와 같다). */
     @Test
     void deepSleepCancelKeepsTheCounterFromReachingOneHundred() {

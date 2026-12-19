@@ -185,6 +185,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
+    private final EventBusImpl.Flag wPlayerBedFailEnter;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -303,6 +304,7 @@ public final class PluginGameEvents implements GameEvents {
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
+        wPlayerBedFailEnter = b.flag(org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.class);
         wGenericGameEvent = b.flag(org.domi.furnace.api.event.world.GenericGameEvent.class);
         wPlayerPostRespawn = b.flag(org.domi.furnace.api.event.player.PlayerPostRespawnEvent.class);
         wPlayerTeleportEndGateway = b.flag(org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent.class);
@@ -794,6 +796,14 @@ public final class PluginGameEvents implements GameEvents {
         if (!wPlayerBedEnter.on()) return BED_DEFAULT;
         var bed = new BlockSnapshot(dimension, new BlockPos(x, y, z), ApiConvert.block(bedState, host.core().world().blockRegistry()));
         return bus().call(new PlayerBedEnterEvent(host.player(p), bed, PlayerBedEnterEvent.Result.values()[result])).useBed().ordinal();
+    }
+
+    @Override
+    public BedFail playerBedFailEnter(Player p, String dimension, org.domi.furnace.server.block.Pos pos, int problem, boolean willExplode, org.domi.furnace.api.text.Text message) {
+        if (!wPlayerBedFailEnter.on()) return new BedFail(false, willExplode, message);
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerBedFailEnterEvent(host.player(p),
+                org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.FailReason.values()[problem], dimension, new BlockPos(pos.x(), pos.y(), pos.z()), willExplode, message));
+        return new BedFail(ev.isCancelled(), ev.willExplode(), ev.message());
     }
 
     @Override

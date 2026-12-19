@@ -20,6 +20,16 @@ final class PaperEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerPickupExperienceEvent.class, com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent.class,
                 f -> Compat.entity(f.orb()) instanceof org.bukkit.entity.ExperienceOrb o ? new com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent(p(f.player()), o) : null,
                 (f, b) -> {});
+        // Paper PlayerBedFailEnterEvent: 취소·폭발 여부·메시지(Adventure)를 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.class, io.papermc.paper.event.player.PlayerBedFailEnterEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerBedFailEnterEvent(p(f.player()),
+                        io.papermc.paper.event.player.PlayerBedFailEnterEvent.FailReason.valueOf(f.reason().name()), Compat.block(f.world(), f.bed()),
+                        f.willExplode(), f.message() == null ? null : AdventureBridge.component(f.message())),
+                (f, b) -> {
+                    if (b.getWillExplode() != f.willExplode()) f.willExplode(b.getWillExplode());
+                    f.message(b.getMessage() == null ? null : AdventureBridge.text(b.getMessage()));
+                },
+                (f, b) -> { if (f.willExplode() != b.getWillExplode()) b.setWillExplode(f.willExplode()); });
         // Paper GenericGameEvent: 취소와 바꾼 알림 반경을 돌려준다. 게임 이벤트가 레지스트리에 없으면 건너뛴다
         EventBridge.reg(org.domi.furnace.api.event.world.GenericGameEvent.class, org.bukkit.event.world.GenericGameEvent.class,
                 f -> {

@@ -39,26 +39,36 @@ public class BedBlock extends HorizontalDirectionalBlock {
             state = level.getBlockState(pos);
             if (!B.is(state, block)) return InteractionResult.CONSUME;
         }
-        if (!canSetSpawn(level)) {
-            level.removeBlock(pos, false);
-            Pos other = pos.relative(Dir.opposite(facing(state)));
-            if (B.is(level.getBlockState(other), block)) level.removeBlock(other, false);
-            // level.explode(null, badRespawnPointExplosion(가운데), null, 가운데, 5.0, 불, BLOCK)
-            if (level instanceof org.domi.furnace.server.block.ChunkLevel cl) {
-                cl.explodeBadRespawnPoint(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, null, 0.0F, state,
-                        org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.of(player.handle(), org.domi.furnace.api.event.cause.CauseEntry.USE) : null);
-            }
-            return InteractionResult.SUCCESS;
-        }
         if (OCCUPIED.is(state)) {
+            // Paper: 사용 중인 침대는 여기서 폭발 여부를 가린다(안 쓰는 침대는 아래 PlayerBedFailEnterEvent 길)
+            if (!canSetSpawn(level)) return explodeBed(state, level, pos, player);
             if (!kickVillagerOutOfBed(level, pos)) {
                 level.sendActionBar(player, org.domi.furnace.api.text.Text.translatable("block.minecraft.bed.occupied"));
             }
             return InteractionResult.SUCCESS;
         }
-        // player.startSleepInBed(pos).ifLeft(문제 → 메시지가 있으면 액션바)
-        org.domi.furnace.api.text.Text problem = player.startSleepInBed(level, pos);
-        if (problem != null) level.sendActionBar(player, problem);
+        // Paper: player.startSleepInBed(pos).ifLeft(문제 → PlayerBedFailEnterEvent → 취소면 끝, willExplode 면 폭발, 아니면 메시지(액션바))
+        int problem = player.startSleepInBedProblem(level, pos);
+        if (problem >= 0) {
+            var message = org.domi.furnace.server.entity.PlayerSleeping.Problem.values()[problem].message();
+            var r = player.bedFailEnter(level, pos, problem, !canSetSpawn(level), message);
+            if (r.cancelled()) return InteractionResult.SUCCESS;
+            if (r.willExplode()) return explodeBed(state, level, pos, player);
+            if (message != null && r.message() != null) level.sendActionBar(player, r.message());
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    /** BedBlock.explodeBed: 침대 둘을 지우고 가운데에서 세기 5 불 폭발(BLOCK). */
+    private InteractionResult explodeBed(int state, BlockLevel level, Pos pos, BlockActor player) {
+        level.removeBlock(pos, false);
+        Pos other = pos.relative(Dir.opposite(facing(state)));
+        if (B.is(level.getBlockState(other), block)) level.removeBlock(other, false);
+        // level.explode(null, badRespawnPointExplosion(가운데), null, 가운데, 5.0, 불, BLOCK)
+        if (level instanceof org.domi.furnace.server.block.ChunkLevel cl) {
+            cl.explodeBadRespawnPoint(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, null, 0.0F, state,
+                    org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.of(player.handle(), org.domi.furnace.api.event.cause.CauseEntry.USE) : null);
+        }
         return InteractionResult.SUCCESS;
     }
 
