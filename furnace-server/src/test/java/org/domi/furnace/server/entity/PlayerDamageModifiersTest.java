@@ -1,4 +1,4 @@
-// Bukkit DamageModifier 를 위한 서버 쪽: 이벤트에 붙는 단계 식(preview)과, 처리기가 단계 값을 직접 바꿨을 때 Paper 규칙(최종 피해 = 단계 합)으로 끝내는 길.
+// Bukkit DamageModifier 를 위한 서버 쪽: 이벤트에 붙는 단계 식(preview)과 단계 값, 플레이어 피해를 Paper 규칙(최종 피해 = 단계 합)으로 끝내는 길.
 package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 class PlayerDamageModifiersTest {
 
-    /** 이벤트마다 preview 를 받아 두고, mods 가 있으면 처리기가 단계 값을 바꾼 것처럼 override 에 적는다. */
+    /** 이벤트마다 preview 를 받아 두고, mods 가 있으면 처리기가 단계 값을 바꾼 것처럼 배열에 적는다. */
     private static Player newPlayer(java.util.List<ServerDamagePreview> seen, java.util.function.Function<Float, double[]> mods) {
         var p = new Player(7, UUID.randomUUID(), "Steve", new ConcurrentEmbeddedChannel());
         var env = new PlayerVitalsTest.TestEnv();
@@ -23,10 +23,10 @@ class PlayerDamageModifiersTest {
             @Override public boolean wantsEntityDamage() { return true; }
 
             @Override
-            public float playerDamage(Player pl, String cause, float amount, Rider causing, Rider direct, ServerDamagePreview preview) {
+            public boolean playerDamage(Player pl, String cause, Rider causing, Rider direct, ServerDamagePreview preview, double[] m) {
                 seen.add(preview);
-                preview.override = mods == null ? null : mods.apply(amount);
-                return preview.override == null ? amount : (float) preview.override[DamagePreview.BASE];   // 다리처럼 BASE 도 이벤트 값으로
+                if (mods != null) System.arraycopy(mods.apply((float) m[DamagePreview.BASE]), 0, m, 0, DamagePreview.COUNT);
+                return true;
             }
         };
         p.vitals().env(env);
@@ -58,7 +58,7 @@ class PlayerDamageModifiersTest {
         assertEquals(7.5F, pv.afterArmor(7.5F), "방어구 없음 → 그대로");
         assertEquals(0.0F, pv.afterMagic(-1.0F), "마법 단계: 0 이하는 0(바닐라 getDamageAfterMagicAbsorb)");
         assertEquals(0.0F, pv.absorption());
-        assertEquals(hp - 4.0F, p.vitals().health(), 1e-4F, "단계 값을 안 바꾸면 바닐라 계산 그대로");
+        assertEquals(hp - 4.0F, p.vitals().health(), 1e-4F, "방어구·효과 없으면 단계 합 = 받은 값");
     }
 
     @Test

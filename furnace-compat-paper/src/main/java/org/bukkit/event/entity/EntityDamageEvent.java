@@ -30,9 +30,6 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
     private boolean cancelled;
     private final DamageCause cause;
     private final DamageSource damageSource;
-    /** 처리기가 BASE 아닌 단계를 직접 바꿨는가(setDamage(double) 의 자동 조정은 세지 않는다) — 서버가 Paper 규칙으로 끝낼지 고르는 데 쓴다. */
-    private boolean modifiersTouched;
-    private boolean adjusting;
 
     @Deprecated(forRemoval = true)
     public EntityDamageEvent(@NotNull Entity damagee, @NotNull DamageCause cause, double damage) {
@@ -79,8 +76,7 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
     public void setDamage(@NotNull DamageModifier type, double damage) throws IllegalArgumentException, UnsupportedOperationException {
         Preconditions.checkArgument(type != null, "Cannot have null DamageModifier");
         if (!modifiers.containsKey(type)) throw new UnsupportedOperationException(type + " is not applicable to " + getEntity());
-        Double old = modifiers.put(type, damage);
-        if (!adjusting && type != DamageModifier.BASE && (old == null || Double.compare(old, damage) != 0)) modifiersTouched = true;
+        modifiers.put(type, damage);
     }
 
     public double getDamage(@NotNull DamageModifier type) throws IllegalArgumentException {
@@ -104,27 +100,21 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
 
     /** 받은 피해(BASE)를 바꾸고, 다른 단계는 바닐라 식이 새 값에서 낼 차이만큼 함께 옮긴다(Paper 와 같다). */
     public void setDamage(double damage) {
-        boolean outer = !adjusting;
-        adjusting = true;
-        try {
-            double remaining = damage;
-            double oldRemaining = getDamage(DamageModifier.BASE);
-            for (DamageModifier modifier : MODIFIERS) {
-                if (!isApplicable(modifier)) continue;
-                Function<? super Double, Double> modifierFunction = modifierFunctions.get(modifier);
-                double newVanilla = modifierFunction.apply(remaining);
-                double oldVanilla = modifierFunction.apply(oldRemaining);
-                double difference = oldVanilla - newVanilla;
-                double old = getDamage(modifier);
-                if (old > 0.0) setDamage(modifier, Math.max(0.0, old - difference));
-                else setDamage(modifier, Math.min(0.0, old - difference));
-                remaining += newVanilla;
-                oldRemaining += oldVanilla;
-            }
-            setDamage(DamageModifier.BASE, damage);
-        } finally {
-            if (outer) adjusting = false;
+        double remaining = damage;
+        double oldRemaining = getDamage(DamageModifier.BASE);
+        for (DamageModifier modifier : MODIFIERS) {
+            if (!isApplicable(modifier)) continue;
+            Function<? super Double, Double> modifierFunction = modifierFunctions.get(modifier);
+            double newVanilla = modifierFunction.apply(remaining);
+            double oldVanilla = modifierFunction.apply(oldRemaining);
+            double difference = oldVanilla - newVanilla;
+            double old = getDamage(modifier);
+            if (old > 0.0) setDamage(modifier, Math.max(0.0, old - difference));
+            else setDamage(modifier, Math.min(0.0, old - difference));
+            remaining += newVanilla;
+            oldRemaining += oldVanilla;
         }
+        setDamage(DamageModifier.BASE, damage);
     }
 
     @NotNull
@@ -133,16 +123,18 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
     @NotNull
     public DamageSource getDamageSource() { return damageSource; }
 
-    /**
-     * 호환 모듈 전용(Paper 에 없음): 처리기가 BASE 아닌 단계를 직접 바꿨으면 단계 값 8칸(DamageModifier 순서, 없는 단계 0), 아니면 null.
-     * 서버는 이 값이 있을 때만 Paper 규칙(최종 피해 = 합)으로 피해를 끝낸다.
-     */
+    /** 호환 모듈 전용(Paper 에 없음): 단계 값 8칸(DamageModifier 순서, 붙지 않은 단계 0) — 서버가 이 값으로 피해를 끝낸다. */
     @org.jetbrains.annotations.ApiStatus.Internal
-    public double[] furnaceModifierOverride() {
-        if (!modifiersTouched) return null;
+    public double[] furnaceModifiers() {
         double[] out = new double[MODIFIERS.length];
         for (DamageModifier m : MODIFIERS) out[m.ordinal()] = getDamage(m);
         return out;
+    }
+
+    /** 호환 모듈 전용: 붙은 단계의 값을 values(DamageModifier 순서)로 덮어쓴다 — 다른 처리기(Furnace)가 이벤트 사이에 바꾼 값을 옮긴다. */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public void furnaceSetModifiers(double[] values) {
+        for (DamageModifier m : MODIFIERS) if (modifiers.containsKey(m)) modifiers.put(m, values[m.ordinal()]);
     }
 
     public enum DamageCause {

@@ -1,5 +1,7 @@
 # 피해 이벤트 단계 값(Bukkit DamageModifier) — Paper 1.21.1 맞춤 (2026-12-19)
 
+> 둘째 묶음(`2026-12-19-damage-paper-flow.md`)에서 "단계를 직접 바꿀 때만 Paper 규칙" 구조를 없애고 생물 피해를 늘 Paper 흐름으로 바꿨다. 아래 "Furnace 구조"의 되돌림·바닐라 불변식 설명은 그 전 기록이다.
+
 근거: Paper 1.21.1 빌드 133 jar(paperclip + 바닐라 server.jar 를 `paperclip-bspatch.py` 로 패치)를 javap·디컴파일로 읽음 —
 `LivingEntity.hurt`·`handleEntityDamage`·`computeAmountFromEntityDamageEvent`·`actuallyHurt(source, f, event)`, `Player.actuallyHurt`, `Wolf.actuallyHurt`,
 `CraftEventFactory.handleLivingEntityDamageEvent`·`handleEntityDamageEvent`, API `EntityDamageEvent`·`EntityDamageByEntityEvent`·`EntityDamageByBlockEvent`.

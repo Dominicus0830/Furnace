@@ -25,22 +25,28 @@ public interface GameEvents {
     default float playerDamage(Player p, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
                                org.domi.furnace.server.entity.Rider direct) { return amount; }
 
-    /** EntityDamageEvent 구독자가 있는가 — 거짓이면 부르는 쪽은 단계 식(preview)을 만들지 않는다(비용 0). */
+    /** EntityDamageEvent 구독자가 있는가. */
     default boolean wantsEntityDamage() { return false; }
 
     /**
-     * 단계 식을 붙인 entityDamage. 호환 계층이 단계 값을 직접 바꿨으면 preview.override 에 적는다.
-     * 기본은 식 없는 entityDamage 를 부른다(시험용 구현이 한쪽만 덮어써도 된다).
+     * 생물 피해 이벤트. m 은 서버가 Paper 식으로 채운 처음 단계 값 8칸(DamagePreview 칸 순서) — 처리기가 정한 최종 값을 그 배열에 적는다.
+     * 취소면 false. 기본은 단계 없는 entityDamage 를 불러 바뀐 원본 피해를 Paper setDamage(double) 처럼 단계에 옮긴다(시험용 구현이 그쪽만 덮어써도 된다).
      */
-    default float entityDamage(LivingEntity e, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
-                               org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview) {
-        return entityDamage(e, cause, amount, causing, direct);
+    default boolean entityDamage(LivingEntity e, String cause, org.domi.furnace.server.entity.Rider causing,
+                                 org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview, double[] m) {
+        return movedBase(preview, m, entityDamage(e, cause, (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE], causing, direct));
     }
 
-    /** 플레이어판 단계 식을 붙인 entityDamage. */
-    default float playerDamage(Player p, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
-                               org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview) {
-        return playerDamage(p, cause, amount, causing, direct);
+    /** 플레이어판 단계 값 entityDamage. */
+    default boolean playerDamage(Player p, String cause, org.domi.furnace.server.entity.Rider causing,
+                                 org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview, double[] m) {
+        return movedBase(preview, m, playerDamage(p, cause, (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE], causing, direct));
+    }
+
+    private static boolean movedBase(org.domi.furnace.server.entity.damage.ServerDamagePreview preview, double[] m, float r) {
+        if (r < 0.0F) return false;
+        if (r != (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE]) org.domi.furnace.api.event.entity.DamagePreview.rebase(preview, m, r);
+        return true;
     }
 
     /**

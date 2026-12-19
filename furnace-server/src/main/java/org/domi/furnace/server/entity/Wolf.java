@@ -374,15 +374,12 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     }
 
     /**
-     * Wolf.actuallyHurt(cgh.f): 갑옷을 입고 bypasses_wolf_armor 가 아니면 늑대는 피해를 받지 않고 갑옷이 ceil(피해) 만큼 닳는다.
-     * 금 단계가 바뀌면 깨지는 소리와 비늘 입자(20개).
+     * Paper Wolf.actuallyHurt(source, f, event): 갑옷을 입고 bypasses_wolf_armor 가 아니면 늑대는 체력 대신 갑옷이 ceil(f)(최종 피해) 만큼 닳고
+     * false 를 돌려준다 — hurt 도 false 로 끝나 밀려남·소리·발전 과제가 없다(Paper). 금 단계가 바뀌면 깨지는 소리와 비늘 입자(20개).
      */
     @Override
-    protected void actuallyHurt(Damage source, float amount) {
-        if (!armorAbsorbs(source)) {
-            super.actuallyHurt(source, amount);
-            return;
-        }
+    protected boolean actuallyHurt(Damage source, float amount) {
+        if (!armorAbsorbs(source)) return super.actuallyHurt(source, amount);
         ItemStack body = getItemBySlot(EquipmentSlot.BODY);
         int before = crackiness(body);
         hurtEquipped(EquipmentSlot.BODY, (int) Math.ceil(amount));
@@ -392,6 +389,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                     new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "armadillo_scute"), 1)),
                     x(), y() + 1.0, z(), 20, 0.2, 0.1, 0.2, 0.1);
         }
+        return false;
     }
 
     private void tryToTame(Player p) {
