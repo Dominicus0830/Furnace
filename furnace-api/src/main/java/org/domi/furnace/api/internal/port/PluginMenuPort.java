@@ -1,0 +1,138 @@
+// 플러그인이 NMS 로 만든 창을 서버 창에 붙이는 손 다리(docs/roadmap/plugin-menus-2026-12-19.md). 호환 계층이 PortBridges 로 서버 구현을 얻는다.
+package org.domi.furnace.api.internal.port;
+
+import org.domi.furnace.api.entity.Player;
+import org.domi.furnace.api.item.ItemStack;
+import org.domi.furnace.api.world.World;
+
+/**
+ * 플러그인 창 다리. 창은 (그 창 주인 플레이어, 번호)로 찾는다 — 번호는 서버가 연 창의 번호이거나 {@link #newAnvil} 이 준 음수 열쇠(짝, 붙이기 전·닫힌 뒤에도
+ * 찾는다). 모든 멤버는 이식 줄의 창 검사(PortGuards.onMenu — 블록 매인 창은 그 칸 region, 아니면 지금 스레드의 메뉴 잠금)를 거친다. 거절은 {@link PortRefused}.
+ * <p>{@code super*} 멤버는 서버 몸통이다 — 플러그인 재정의(갈고리)를 다시 타지 않는다(플러그인의 {@code super.x()}·재정의 없는 호출). 그 몸통 안의 다른
+ * 가상 호출은 갈고리를 탄다(바닐라와 같다). {@code who} 는 플러그인이 넘긴 플레이어 — 지금은 그 창 주인만 받는다.
+ */
+public interface PluginMenuPort {
+
+    /** {@link #anvilInt} 필드: 비용 칸(DataSlot cost). */
+    int ANVIL_COST = 0;
+    /** {@link #anvilInt} 필드: repairItemCountCost. */
+    int ANVIL_REPAIR_ITEM_COUNT_COST = 1;
+    /** {@link #anvilInt} 필드: Paper maximumRepairCost. */
+    int ANVIL_MAXIMUM_REPAIR_COST = 2;
+    /** {@link #anvilInt} 필드: Paper bypassEnchantmentLevelRestriction(0·1). */
+    int ANVIL_BYPASS_LEVEL_RESTRICTION = 3;
+
+    /** 재정의 비트(플러그인 하위 클래스가 선언한 멤버) — 켜진 멤버만 서버가 갈고리로 부른다. */
+    int H_CREATE_RESULT = 1, H_SLOTS_CHANGED = 1 << 1, H_REMOVED = 1 << 2, H_CLEAR_CONTAINER = 1 << 3, H_STILL_VALID = 1 << 4,
+            H_MAY_PICKUP = 1 << 5, H_ON_TAKE = 1 << 6, H_QUICK_MOVE_STACK = 1 << 7, H_SET_ITEM_NAME = 1 << 8, H_CLICKED = 1 << 9,
+            H_IS_VALID_BLOCK = 1 << 10, H_BROADCAST_CHANGES = 1 << 11, H_CAN_TAKE_FOR_PICK_ALL = 1 << 12, H_CAN_DRAG_TO = 1 << 13;
+
+    /** 갈고리·{@code clearContainer} 의 컨테이너 번호: 입력 칸. */
+    int CONTAINER_INPUT = 0;
+    /** 결과 칸. */
+    int CONTAINER_RESULT = 1;
+    /** 그 밖(플레이어 인벤토리 등). */
+    int CONTAINER_OTHER = -1;
+
+    /**
+     * 만든 짝. key: 이 짝을 찾는 음수 번호. token: 서버 창 객체 — 호출한 쪽이 강하게 쥐어야 한다(서버 등록부는 약한 참조).
+     */
+    record Paired(int key, Object token) {}
+
+    /**
+     * 플러그인 모루(NMS {@code new AnvilMenu(id, inventory, access)}): 그 플레이어 연결의 서버 모루를 만든다(아직 열지 않음).
+     * world·pos 는 접근 자리(없으면 null).
+     */
+    Paired newAnvil(Player player, int containerId, World world, int[] pos, Hooks hooks);
+
+    /** 서버 창이 플러그인 재정의를 부르는 길. 서버가 그 창의 메뉴 잠금을 쥔 스레드(블록 매인 창은 그 칸 region)에서 부른다. */
+    interface Hooks {
+        /** 재정의 비트(H_*) — 플러그인 객체가 다 만들어지기 전(생성자 안)에는 0(서버 몸통). 서버가 갈고리 자리마다 본다. */
+        int overrides();
+
+        void createResult();
+
+        void slotsChanged(int container);
+
+        void removed(Player who);
+
+        void clearContainer(Player who, int container);
+
+        boolean stillValid(Player who);
+
+        boolean mayPickup(Player who, boolean hasStack);
+
+        void onTake(Player who, ItemStack stack);
+
+        ItemStack quickMoveStack(Player who, int slot);
+
+        boolean setItemName(String name);
+
+        /** clickType: 바닐라 ClickType 상수 이름. */
+        void clicked(int slot, int button, String clickType, Player who);
+
+        /** 블록 매인 창에서 그 칸의 블록 상태 번호. */
+        boolean isValidBlock(int stateId);
+
+        void broadcastChanges();
+
+        boolean canTakeItemForPickAll(ItemStack stack, int slot);
+
+        boolean canDragTo(int slot);
+    }
+
+    void superCreateResult(Player owner, int id);
+
+    void superSlotsChanged(Player owner, int id, int container);
+
+    void superRemoved(Player owner, int id, Player who);
+
+    void superClearContainer(Player owner, int id, Player who, int container);
+
+    boolean superStillValid(Player owner, int id, Player who);
+
+    boolean superMayPickup(Player owner, int id, Player who, boolean hasStack);
+
+    void superOnTake(Player owner, int id, Player who, ItemStack stack);
+
+    ItemStack superQuickMoveStack(Player owner, int id, Player who, int slot);
+
+    boolean superSetItemName(Player owner, int id, String name);
+
+    void superClicked(Player owner, int id, int slot, int button, String clickType, Player who);
+
+    /** 블록 매인 창이면 그 칸 블록이 모루인가, 아니면 stateId 가 모루인가. */
+    boolean superIsValidBlock(Player owner, int id, int stateId);
+
+    void superBroadcastChanges(Player owner, int id);
+
+    boolean superCanTakeItemForPickAll(Player owner, int id, ItemStack stack, int slot);
+
+    boolean superCanDragTo(Player owner, int id, int slot);
+
+    /** 모루 정수 필드({@link #ANVIL_COST} …). 모루가 아니면 PortRefused. */
+    int anvilInt(Player owner, int id, int field);
+
+    void setAnvilInt(Player owner, int id, int field, int value);
+
+    String anvilItemName(Player owner, int id);
+
+    void setAnvilItemName(Player owner, int id, String name);
+
+    /** CraftBukkit {@code checkReachable}. */
+    boolean checkReachable(Player owner, int id);
+
+    void setCheckReachable(Player owner, int id, boolean value);
+
+    /** NMS {@code player.containerMenu = 그 창}: 서버 열린 창을 그 창으로(닫기·이벤트·패킷 없음 — Paper 도 필드 대입뿐). 짝이면 이때 블록 매임을 정한다. */
+    void attach(Player owner, int id);
+
+    /** NMS {@code player.inventoryMenu} 를 열린 창으로(containerMenu = inventoryMenu). */
+    void attachInventoryMenu(Player owner);
+
+    /** Paper {@code ServerPlayer#initMenu}: 그 창에 이 연결의 슬롯 리스너·동기화기(첫 container_set_content). */
+    void initMenu(Player owner, int id);
+
+    /** 서버 창 객체가 짝이면 그 열쇠, 아니면 0. */
+    int keyOf(Object token);
+}

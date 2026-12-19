@@ -59,6 +59,12 @@ public final class NmsGaps {
         if (e != null) e.calls.increment();
     }
 
+    /** 서버 창이 부르지 않는 멤버를 플러그인 창 하위 클래스가 재정의했다(서버 쪽 가상 호출이 닿지 않는다 — docs/roadmap/plugin-menus-2026-12-19.md 4장). */
+    static void ignoredOverride(String plugin, String target) {
+        Entry e = entry(plugin, target, "override");
+        if (e != null) e.referenced = true;
+    }
+
     /** 로드 때 보고가 센 없는 심볼들("종류\t대상" 줄). */
     static void referenced(String plugin, Collection<String> kindTabTarget) {
         for (String line : kindTabTarget) {
