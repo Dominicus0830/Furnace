@@ -185,6 +185,8 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBeaconActivated;
     private final EventBusImpl.Flag wSheepDyeWool;
     private final EventBusImpl.Flag wSignChange;
+    private final EventBusImpl.Flag wBlockDamage;
+    private final EventBusImpl.Flag wBlockDamageAbort;
     private final EventBusImpl.Flag wBlockDispense;
     private final EventBusImpl.Flag wStructureGrow;
     private final EventBusImpl.Flag wCompostItem;
@@ -308,6 +310,8 @@ public final class PluginGameEvents implements GameEvents {
         wBeaconActivated = b.flag(BeaconActivatedEvent.class);
         wSheepDyeWool = b.flag(SheepDyeWoolEvent.class);
         wSignChange = b.flag(SignChangeEvent.class);
+        wBlockDamage = b.flag(org.domi.furnace.api.event.block.BlockDamageEvent.class);
+        wBlockDamageAbort = b.flag(org.domi.furnace.api.event.block.BlockDamageAbortEvent.class);
         wBlockDispense = b.flag(org.domi.furnace.api.event.block.BlockDispenseEvent.class);
         wStructureGrow = b.flag(org.domi.furnace.api.event.world.StructureGrowEvent.class);
         wCompostItem = b.flag(CompostItemEvent.class);
@@ -1429,6 +1433,22 @@ public final class PluginGameEvents implements GameEvents {
         var loc = new Location(turtle.level().dimension(), pos.x(), pos.y(), pos.z());
         var ev = bus().call(new org.domi.furnace.api.event.entity.TurtleLayEggEvent(EntityHandle.of(host, turtle), loc, eggs));
         return ev.isCancelled() ? 0 : ev.eggCount();
+    }
+
+    @Override
+    public boolean wantsBlockDamage() { return wBlockDamage.on(); }
+
+    @Override
+    public Boolean blockDamage(Player p, String dimension, org.domi.furnace.server.block.Pos pos, int face, ItemStack inHand, boolean instaBreak) {
+        if (!wBlockDamage.on()) return instaBreak;
+        String f = face < 0 || face >= FACES.length ? null : FACES[face];
+        var ev = bus().call(new org.domi.furnace.api.event.block.BlockDamageEvent(dimension, bp(pos), host.player(p), f, ApiConvert.item(inHand, items()), instaBreak));
+        return ev.isCancelled() ? null : ev.instaBreak();
+    }
+
+    @Override
+    public void blockDamageAbort(Player p, String dimension, org.domi.furnace.server.block.Pos pos, ItemStack inHand) {
+        if (wBlockDamageAbort.on()) bus().call(new org.domi.furnace.api.event.block.BlockDamageAbortEvent(dimension, bp(pos), host.player(p), ApiConvert.item(inHand, items())));
     }
 
     @Override
