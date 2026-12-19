@@ -3489,6 +3489,7 @@ C	net/minecraft/world/level/block/WitherWallSkullBlock	33	net/minecraft/world/le
 C	net/minecraft/world/level/block/WoolCarpetBlock	33	net/minecraft/world/level/block/CarpetBlock	net/minecraft/world/item/Equipable	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/WoolCarpetBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	1057	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/WorldlyContainer,net/minecraft/world/inventory/RecipeCraftingHolder,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	cookSpeedMultiplier	D	1	-
 F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	items	Lnet/minecraft/core/NonNullList;	4	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/level/block/entity/BannerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Nameable	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BarrelBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	-	-	-	paper-server-1.21.1
@@ -3498,6 +3499,7 @@ C	net/minecraft/world/level/block/entity/BeaconBlockEntity	33	net/minecraft/worl
 C	net/minecraft/world/level/block/entity/BedBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BeehiveBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BellBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/BellBlockEntity	lastRingTimestamp	J	2	-
 C	net/minecraft/world/level/block/entity/BlastFurnaceBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BlockEntity	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BlockEntity	persistentDataContainer	Lorg/bukkit/craftbukkit/persistence/CraftPersistentDataContainer;	1	-
@@ -3513,12 +3515,14 @@ F	net/minecraft/world/level/block/entity/ChestBlockEntity	items	Lnet/minecraft/c
 C	net/minecraft/world/level/block/entity/ChiseledBookShelfBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Container	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/ChiseledBookShelfBlockEntity	items	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/level/block/entity/CommandBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/CommandBlockEntity	powered	Z	2	-
 C	net/minecraft/world/level/block/entity/CommandBlockEntity$Mode	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/block/entity/CommandBlockEntity$Mode;>;	16409	paper-server-1.21.1
 E	net/minecraft/world/level/block/entity/CommandBlockEntity$Mode	3
 F	net/minecraft/world/level/block/entity/CommandBlockEntity$Mode	AUTO	Lnet/minecraft/world/level/block/entity/CommandBlockEntity$Mode;	16409	-
 F	net/minecraft/world/level/block/entity/CommandBlockEntity$Mode	REDSTONE	Lnet/minecraft/world/level/block/entity/CommandBlockEntity$Mode;	16409	-
 F	net/minecraft/world/level/block/entity/CommandBlockEntity$Mode	SEQUENCE	Lnet/minecraft/world/level/block/entity/CommandBlockEntity$Mode;	16409	-
 C	net/minecraft/world/level/block/entity/ComparatorBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/ComparatorBlockEntity	output	I	2	-
 C	net/minecraft/world/level/block/entity/ConduitBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/CrafterBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/inventory/CraftingContainer	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/CrafterBlockEntity	items	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
@@ -3535,16 +3539,20 @@ C	net/minecraft/world/level/block/entity/Hopper	1537	java/lang/Object	net/minecr
 C	net/minecraft/world/level/block/entity/HopperBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/level/block/entity/Hopper	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/HopperBlockEntity	items	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/level/block/entity/JigsawBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/JigsawBlockEntity	placementPriority	I	2	-
+F	net/minecraft/world/level/block/entity/JigsawBlockEntity	selectionPriority	I	2	-
 C	net/minecraft/world/level/block/entity/JukeboxBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable,net/minecraft/world/ticks/ContainerSingleItem$BlockContainerSingleItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/LecternBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable,net/minecraft/world/MenuProvider,net/minecraft/commands/CommandSource	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/LidBlockEntity	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	1057	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/RandomizableContainer	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider,net/minecraft/world/level/gameevent/vibrations/VibrationSystem	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	lastVibrationFrequency	I	1	-
 C	net/minecraft/world/level/block/entity/SculkShriekerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider,net/minecraft/world/level/gameevent/vibrations/VibrationSystem	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	net/minecraft/world/WorldlyContainer	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	itemStacks	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/level/block/entity/SignBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/commands/CommandSource	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/SignBlockEntity	playerWhoMayEdit	Ljava/util/UUID;	1	-
 C	net/minecraft/world/level/block/entity/SkullBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SmokerBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SpawnerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/Spawner	-	-	paper-server-1.21.1
@@ -3552,6 +3560,7 @@ C	net/minecraft/world/level/block/entity/StructureBlockEntity	33	net/minecraft/w
 F	net/minecraft/world/level/block/entity/StructureBlockEntity	author	Ljava/lang/String;	1	-
 F	net/minecraft/world/level/block/entity/StructureBlockEntity	metaData	Ljava/lang/String;	1	-
 F	net/minecraft/world/level/block/entity/StructureBlockEntity	mode	Lnet/minecraft/world/level/block/state/properties/StructureMode;	1	-
+F	net/minecraft/world/level/block/entity/StructureBlockEntity	powered	Z	2	-
 F	net/minecraft/world/level/block/entity/StructureBlockEntity	rotation	Lnet/minecraft/world/level/block/Rotation;	1	-
 F	net/minecraft/world/level/block/entity/StructureBlockEntity	structureName	Lnet/minecraft/resources/ResourceLocation;	2	-
 F	net/minecraft/world/level/block/entity/StructureBlockEntity	structurePos	Lnet/minecraft/core/BlockPos;	1	-
