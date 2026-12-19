@@ -107,6 +107,7 @@ class CancelContractTest {
         TABLE.put("PlayerPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "playerMoveDropAndPickupEventsCanCancel"));
         TABLE.put("VehicleDamageEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "vehicleDamageAndDestroyEventsCancelAndCarryDamage"));
         TABLE.put("VehicleDestroyEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "vehicleDamageAndDestroyEventsCancelAndCarryDamage"));
+        TABLE.put("PlayerItemFrameChangeEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "itemFrameChangeEventCancelsAndReplacesItem"));
         TABLE.put("HangingBreakEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "hangingBreakEventCancelKeepsFrameAndCarriesRemover"));
         TABLE.put("PlayerAttemptPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "pickupEventsFollowPaperOrderAndCancelStopsPickup"));
         TABLE.put("EntityPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "pickupEventsFollowPaperOrderAndCancelStopsPickup"));

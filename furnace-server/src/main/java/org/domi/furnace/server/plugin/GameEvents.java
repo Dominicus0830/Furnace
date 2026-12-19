@@ -150,6 +150,9 @@ public interface GameEvents {
     /** 보트·광산 수레가 부서지기 직전(Paper VehicleDestroyEvent). false 면 취소(호출한 쪽이 피해량을 40 으로 고정한다). */
     default boolean vehicleDestroy(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker) { return true; }
 
+    /** 액자 아이템 넣기·빼기·돌리기(Paper PlayerItemFrameChangeEvent). 취소면 null, 아니면 처리기가 정한(바꿨을 수 있는) 아이템. */
+    default ItemStack itemFrameChange(Player p, org.domi.furnace.server.entity.ItemFrame frame, ItemStack item, org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action action) { return item; }
+
     /** Paper PlayerAttemptPickupItemEvent: 줍기 지연이 끝난 바닥 아이템에 닿을 때(인벤토리가 가득 차도) 부른다. */
     default PickupVerdict playerAttemptPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, int remaining) { return PickupVerdict.PROCEED; }
 

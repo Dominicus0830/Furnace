@@ -124,6 +124,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerAttemptPickupItem;
     private final EventBusImpl.Flag wEntityPickupItem;
     private final EventBusImpl.Flag wHangingBreak;
+    private final EventBusImpl.Flag wItemFrameChange;
     private final EventBusImpl.Flag wVehicleDamage;
     private final EventBusImpl.Flag wVehicleDestroy;
     private final EventBusImpl.Flag wCraftItem;
@@ -250,6 +251,7 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerAttemptPickupItem = b.flag(org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent.class);
         wEntityPickupItem = b.flag(org.domi.furnace.api.event.entity.EntityPickupItemEvent.class);
         wHangingBreak = b.flag(org.domi.furnace.api.event.hanging.HangingBreakEvent.class);
+        wItemFrameChange = b.flag(org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.class);
         wVehicleDamage = b.flag(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class);
         wVehicleDestroy = b.flag(org.domi.furnace.api.event.vehicle.VehicleDestroyEvent.class);
         wCraftItem = b.flag(CraftItemEvent.class);
@@ -619,6 +621,15 @@ public final class PluginGameEvents implements GameEvents {
     public boolean vehicleDestroy(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker) {
         if (!wVehicleDestroy.on()) return true;
         return !bus().call(new org.domi.furnace.api.event.vehicle.VehicleDestroyEvent(EntityHandle.of(host, vehicle), handleOf(attacker))).isCancelled();
+    }
+
+    @Override
+    public ItemStack itemFrameChange(Player p, org.domi.furnace.server.entity.ItemFrame frame, ItemStack item,
+                                     org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action action) {
+        if (!wItemFrameChange.on()) return item;
+        var given = ApiConvert.item(item, items());
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent(host.player(p), EntityHandle.of(host, frame), given, action));
+        return ev.isCancelled() ? null : fromApi(ev.item(), given, item);
     }
 
     @Override

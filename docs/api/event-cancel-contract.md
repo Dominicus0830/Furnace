@@ -91,6 +91,7 @@
 | `PlayerPickupItemEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 |
 | `VehicleDamageEvent` | `SERVER_DRIVEN` | - | 탈것의 피해량 |
 | `VehicleDestroyEvent` | `SERVER_DRIVEN` | - | 탈것(부서지지 않고 피해량이 40 으로 고정) |
+| `PlayerItemFrameChangeEvent` | `SERVER_DRIVEN` | - | 액자 속 아이템·돌림 상태 |
 | `HangingBreakEvent` | `SERVER_DRIVEN` | - | 걸이 엔티티(그림·액자·끈 매듭) |
 | `PlayerAttemptPickupItemEvent` | `SERVER_DRIVEN` | - | 바닥 아이템(취소하면 줍지 않는다) |
 | `EntityPickupItemEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 |

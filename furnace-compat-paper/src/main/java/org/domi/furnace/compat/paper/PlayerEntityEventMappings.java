@@ -77,6 +77,15 @@ final class PlayerEntityEventMappings {
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
                         ? new org.bukkit.event.vehicle.VehicleDestroyEvent(v, f.attacker() == null ? null : Compat.entity(f.attacker())) : null,
                 (f, b) -> {});
+        // Paper PlayerItemFrameChangeEvent: 플레이어가 액자에 아이템을 넣고·빼고·돌릴 때. 아이템을 바꾸면 그 아이템이 쓰인다(null 이면 빈 칸)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.class, io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class,
+                f -> Compat.entity(f.frame()) instanceof org.bukkit.entity.ItemFrame fr
+                        ? new io.papermc.paper.event.player.PlayerItemFrameChangeEvent(p(f.player()), fr, CompatItems.copyOf(f.item()),
+                                io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.valueOf(f.action().name())) : null,
+                (f, b) -> {
+                    var now = CompatItems.toFurnace(b.getItemStack());
+                    if (!now.equals(f.item())) f.setItem(now);
+                });
         // Bukkit PlayerBedLeaveEvent: 침대에서 일어남(취소 없음). 스폰 지점 설정 플래그는 1.15 부터 쓰이지 않는다(CraftBukkit 도 true 로 부른다)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedLeaveEvent.class, org.bukkit.event.player.PlayerBedLeaveEvent.class,
                 f -> new org.bukkit.event.player.PlayerBedLeaveEvent(p(f.player()), Compat.block(f.world(), f.bed()), true), (f, b) -> {});

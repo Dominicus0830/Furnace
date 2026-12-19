@@ -557,6 +557,45 @@ class EntityWorldApiTest {
         assertEquals(List.of("damage:1.0:true", "damage:1.0:true", "destroy", "damage:1.0:true", "destroy"), log);
     }
 
+    /** Paper PlayerItemFrameChangeEvent: 넣기(PLACE) 취소는 그대로, 아이템을 바꾸면 바뀐 것이 들어간다, 빼기(REMOVE)·돌리기(ROTATE)도 같은 이벤트. */
+    @Test
+    void itemFrameChangeEventCancelsAndReplacesItem() throws Exception {
+        var bus = host.eventsImpl();
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        boolean[] cancel = {true};
+        bus.subscribe(plugin, org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.class, e -> {
+            log.add(e.action() + ":" + e.item().type());
+            if (cancel[0]) e.setCancelled(true);
+            else if (e.action() == org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.PLACE) e.setItem(org.domi.furnace.api.item.ItemStack.of("minecraft:dirt"));
+        });
+        Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "E", new ConcurrentEmbeddedChannel());
+        p.inventory(new PlayerInventory());
+        p.applyMove(8.5, -60, 8.5, 0, 0, true);
+        Object[] out = core.world().submitAtChunk(C00, r -> {
+            r.adopt(p);
+            var level = r.level();
+            p.inventory().set(p.inventory().heldWindowSlot(), org.domi.furnace.server.block.B.stack("minecraft:stone", 2));
+            var frame = new org.domi.furnace.server.entity.ItemFrame(level, level.nextEntityId(), new org.domi.furnace.server.block.Pos(9, -60, 9), 2, false);
+            level.addFreshEntity(frame);
+            frame.interact(p, 0);
+            boolean emptyAfterCancel = frame.getItem().isEmpty();
+            cancel[0] = false;
+            frame.interact(p, 0);
+            String placed = org.domi.furnace.server.item.ItemTools.itemName(frame.getItem());
+            int heldLeft = p.inventory().get(p.inventory().heldWindowSlot()).count();
+            cancel[0] = true;
+            int rot = frame.rotation();
+            frame.interact(p, 0);
+            boolean rotatedBlocked = frame.rotation() == rot;
+            return new Object[] {emptyAfterCancel, placed, heldLeft, rotatedBlocked};
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(true, out[0], "넣기 취소 = 빈 액자");
+        assertEquals("minecraft:dirt", out[1], "바꾼 아이템이 들어간다");
+        assertEquals(1, out[2], "손에서는 한 개 줄어든다");
+        assertEquals(true, out[3], "돌리기 취소 = 그대로");
+        assertEquals(List.of("PLACE:minecraft:stone", "PLACE:minecraft:stone", "ROTATE:minecraft:dirt"), log);
+    }
+
     /** /give 의 가짜 아이템(줍는 연출)은 CraftBukkit 처럼 PlayerDropItemEvent 를 부르지 않는다(SPIGOT-2942). */
     @Test
     void giveFakeDropDoesNotFireDropEvent() throws Exception {
