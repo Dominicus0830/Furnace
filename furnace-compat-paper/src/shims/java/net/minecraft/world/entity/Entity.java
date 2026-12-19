@@ -544,7 +544,10 @@ class Entity {
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         boolean player = h instanceof org.domi.furnace.api.entity.Player;
         if (player && !(op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveWithoutId
-                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel)) {
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StartRiding
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.EjectPassengers)) {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
         try {

@@ -165,11 +165,12 @@ class ServerPlayer {
     }
 
     /**
-     * 바닐라 {@code disconnect}(접속 끊김 정리): 자고 있으면 깨운다({@code stopSleepInBed(true, false)}). 서버 접속 자체는 끊지 않는다(바닐라도 정리만 한다).
+     * 바닐라 {@code disconnect}(접속 끊김 정리): 탄 것을 모두 내리고 → 플레이어를 탄 것이면 내리고 → 자고 있으면 깨운다({@code stopSleepInBed(true, false)}).
+     * 서버 접속 자체는 끊지 않는다(바닐라도 정리만 한다).
      */
     public void disconnect() {
-        // 탄 것 내리기(ejectPassengers·stopRiding)는 연결된 플레이어의 탑승 통로가 정해질 때까지 지원하지 않는다 — 서버가 실제로 접속을 끊을 때는
-        // 서버가 직접 내린다. 월드에 없는 플레이어는 태우거나 탈 수 없어 내릴 것이 없다.
+        ejectPassengers();
+        if (isPassenger() && getVehicle() instanceof ServerPlayer) stopRiding();
         stopSleepInBed(true, false);
     }
 
