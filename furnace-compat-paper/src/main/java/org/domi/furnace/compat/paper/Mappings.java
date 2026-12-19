@@ -751,8 +751,10 @@ final class Mappings {
         org.bukkit.NamespacedKey key = f.cause() == null ? null : org.bukkit.NamespacedKey.fromString(f.cause());
         org.bukkit.damage.DamageType type = key == null ? null : org.bukkit.Registry.DAMAGE_TYPE.get(key);
         var b = org.bukkit.damage.DamageSource.builder(type != null ? type : org.bukkit.damage.DamageType.GENERIC);
+        // Paper 빌더는 원인 엔티티만 있고 직접 엔티티가 없으면 던진다 — 바닐라에서 원인만 있는 피해는 없으니(근접은 둘이 같다) 직접 쪽을 원인으로 채운다
+        var direct = f.directEntity() != null ? f.directEntity() : f.causingEntity();
         if (f.causingEntity() != null) b.withCausingEntity(Compat.entity(f.causingEntity()));
-        if (f.directEntity() != null) b.withDirectEntity(Compat.entity(f.directEntity()));
+        if (direct != null) b.withDirectEntity(Compat.entity(direct));
         return b.build();
     }
 
