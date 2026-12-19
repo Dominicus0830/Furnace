@@ -13,6 +13,8 @@ public final class EntityDamageEvent extends EntityEvent implements Cancellable,
     private org.domi.furnace.api.event.cause.CauseChain causeChain = org.domi.furnace.api.event.cause.CauseChain.NONE;
     private Entity directEntity;
     private Entity causingEntity;
+    private DamagePreview preview;
+    private double[] modifierOverride;
 
     @Override
     public boolean isCancelled() { return cancelled; }
@@ -41,6 +43,28 @@ public final class EntityDamageEvent extends EntityEvent implements Cancellable,
         this.directEntity = directEntity;
         this.causingEntity = causingEntity;
     }
+
+    /** 서버 전용: 생물 피해면 이벤트 시점 바닐라 단계 식을 붙인다(호환 계층이 Bukkit DamageModifier 를 만든다). */
+    public EntityDamageEvent withPreview(DamagePreview preview) {
+        this.preview = preview;
+        return this;
+    }
+
+    /** 이벤트 시점 바닐라 단계 식(호환 계층용). 생물이 아닌 엔티티·서버가 붙이지 않은 이벤트면 null. */
+    public DamagePreview preview() { return preview; }
+
+    /**
+     * 호환 계층용: 플러그인이 단계 값(Bukkit DamageModifier)을 직접 바꿨을 때 단계마다 더하는 값 8칸({@link DamagePreview#BASE} ~
+     * {@link DamagePreview#ABSORPTION}, 적용 안 되는 단계는 0). 있으면 서버는 바닐라 단계 계산 대신 이 값들로 Paper 규칙대로 피해를 끝낸다
+     * (최종 피해 = 합). BASE 칸은 {@link #damage()} 와 같아야 한다. null 이면 지운다.
+     */
+    public void setModifierOverride(double[] values) {
+        if (values != null && values.length != DamagePreview.COUNT) throw new IllegalArgumentException("need " + DamagePreview.COUNT + " modifier values: " + values.length);
+        this.modifierOverride = values == null ? null : values.clone();
+    }
+
+    /** 호환 계층이 정한 단계 값(복사본), 없으면 null. */
+    public double[] modifierOverride() { return modifierOverride == null ? null : modifierOverride.clone(); }
 
     /** 직접 맞힌 엔티티의 이벤트 시점 스냅샷(화살, TNT, 때린 몹, 플레이어). 환경 피해·블록 피해면 null. */
     public Entity directEntity() { return directEntity; }

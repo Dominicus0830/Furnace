@@ -301,14 +301,25 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (isSleeping()) stopSleeping();
         noActionTime = 0;
         if (amount < 0.0F) amount = 0.0F;
-        float evAmount = level.gameEvents().entityDamage(this, source.type(), amount, attacker instanceof Rider r ? r : null, pendingDirect);   // 플러그인 EntityDamageEvent
-        if (evAmount < 0.0F) return false;
-        amount = evAmount;
+        Entity srcEntity = pendingDirect != null ? pendingDirect : attacker instanceof Entity ae ? ae : null;
+        Shields.Source shieldSrc = pendingPos != null ? new Shields.Source(source.type(), true, pendingPos[0], pendingPos[2], attacker, false, false, null)
+                : shieldSource(source.type(), srcEntity, attacker);
+        // 오프셋 229~: 무적 시간 창 우회는 #bypasses_cooldown 태그(1.21.1 데이터에는 항목이 없다 — 월드 밖·/kill 도 창을 거친다)
+        boolean window = invulnerableTime > invulnerableDuration / 2.0F && !DamageType.keyHasTag(source.type(), "bypasses_cooldown");
+        var events = level.gameEvents();
+        LivingDamagePreview preview = null;
+        // Paper: 창 안이고 받은 값이 lastHurt 이하면 이벤트 없이 끝난다. 바닐라도 아래 창 검사에서 false(얼음 5배 몹만 처리 뒤 값이 커질 수 있어 이벤트를 낸다)
+        if (!(window && amount <= lastHurt && !freezeExtra(source))) {
+            if (events.wantsEntityDamage()) preview = new LivingDamagePreview(source, shieldSrc);
+            float evAmount = events.entityDamage(this, source.type(), amount, attacker instanceof Rider r ? r : null, pendingDirect, preview);   // 플러그인 EntityDamageEvent
+            if (evAmount < 0.0F) return false;
+            amount = evAmount;
+        }
+        double[] mods = preview != null ? preview.override : null;
+        if (mods != null) return hurtByModifiers(source, amount, attacker, shieldSrc, window, mods);
         final float dealt = amount;   // 발전 과제 player_hurt_entity·entity_hurt_player 의 dealt(막기 전 피해)
         boolean blocked = false;
-        Entity srcEntity = pendingDirect != null ? pendingDirect : attacker instanceof Entity ae ? ae : null;
-        if (amount > 0.0F && Shields.isDamageSourceBlocked(isBlocking(), yRot(), x(), z(), pendingPos != null ? new Shields.Source(source.type(), true, pendingPos[0], pendingPos[2], attacker, false, false, null)
-                : shieldSource(source.type(), srcEntity, attacker))) {
+        if (amount > 0.0F && Shields.isDamageSourceBlocked(isBlocking(), yRot(), x(), z(), shieldSrc)) {
             hurtCurrentlyUsedShield(amount);
             amount = 0.0F;
             // blockUsingShield(attacker) → attacker.blockedByShield(this): 막은 쪽이 공격자 쪽으로 0.5 밀린다(이어지는 일반 0.4 와 거의 상쇄)
@@ -326,8 +337,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             amount *= 0.75F;
         }
         boolean fresh = true;
-        // 오프셋 229~: 무적 시간 창 우회는 #bypasses_cooldown 태그(1.21.1 데이터에는 항목이 없다 — 월드 밖·/kill 도 창을 거친다)
-        if (invulnerableTime > invulnerableDuration / 2.0F && !DamageType.keyHasTag(source.type(), "bypasses_cooldown")) {
+        if (window) {
             if (amount <= lastHurt) return false;
             actuallyHurt(source, amount - lastHurt);
             lastHurt = amount;
@@ -339,6 +349,45 @@ public abstract class LivingEntity extends Entity implements Targetable {
             hurtDuration = 10;
             hurtTime = hurtDuration;
         }
+        return afterHurt(source, attacker, fresh, blocked, dealt, amount);
+    }
+
+    /** #is_freezing 피해이고 이 몹이 #freeze_hurts_extra_types(피해 5배)인가. */
+    private boolean freezeExtra(Damage source) {
+        return DamageType.keyHasTag(source.type(), "is_freezing") && typeInTag("minecraft:freeze_hurts_extra_types");
+    }
+
+    /**
+     * 플러그인이 Bukkit 단계 값(DamageModifier)을 직접 바꾼 피해 — Paper LivingEntity.hurt 처럼 끝낸다: 방패 여부는 이벤트 앞 값으로,
+     * lastHurt 는 BASE+BLOCKING+FREEZING+HARD_HAT, 체력에서는 단계 합(창 안이면 합 - lastHurt)을 뺀다(actuallyHurt 가 {@link #pendingModifiers} 를 본다).
+     * 바닐라 계산(얼음 5배·투구 0.75배·방어력·저항·인챈트·흡수)은 하지 않는다 — 단계 값이 그 결과다.
+     */
+    private boolean hurtByModifiers(Damage source, float amount, Targetable attacker, Shields.Source shieldSrc, boolean window, double[] m) {
+        boolean blocked = amount > 0.0F && Shields.isDamageSourceBlocked(isBlocking(), yRot(), x(), z(), shieldSrc);
+        float computed = org.domi.furnace.server.entity.damage.ServerDamagePreview.preArmorAmount(m);
+        float fin = (float) org.domi.furnace.server.entity.damage.ServerDamagePreview.finalDamage(m);
+        boolean fresh = !window;
+        pendingModifiers = m;
+        try {
+            if (window) {
+                if (computed <= lastHurt) return false;   // 바닐라 창 검사(Paper 는 이 경우 몹을 되레 치유한다 — 따르지 않음)
+                actuallyHurt(source, fin - lastHurt);
+                lastHurt = computed;
+            } else {
+                actuallyHurt(source, fin);
+                lastHurt = computed;
+                invulnerableTime = invulnerableDuration;
+                hurtDuration = 10;
+                hurtTime = hurtDuration;
+            }
+        } finally {
+            pendingModifiers = null;
+        }
+        return afterHurt(source, attacker, fresh, blocked, (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE], computed);
+    }
+
+    /** 피해를 체력에 반영한 뒤의 공통 꼬리(바닐라 hurt 끝): damage_event·넉백·마지막 공격자·사망·소리·효과·발전 과제. 막지 않았으면 true. */
+    private boolean afterHurt(Damage source, Targetable attacker, boolean fresh, boolean blocked, float dealt, float amount) {
         if (fresh) {
             DamageType t = DamageType.byKey(source.type());
             int cause = attacker == null ? -1 : attacker.id();
@@ -1029,7 +1078,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
         lastHurtMobTimestamp = tickCount;
     }
 
+    /** 플러그인이 직접 바꾼 Bukkit 단계 값(처리 중인 피해만, 없으면 null) — actuallyHurt 가 바닐라 계산 대신 이 값으로 끝낸다. */
+    private double[] pendingModifiers;
+
     protected void actuallyHurt(Damage source, float amount) {
+        if (pendingModifiers != null) {
+            actuallyHurtModified(source, amount, pendingModifiers);
+            return;
+        }
         Rider causing = hurtAttacker instanceof Rider r ? r : null;
         Rider direct = pendingDirect != null ? pendingDirect : causing;
         var damageEvents = level.gameEvents();
@@ -1061,12 +1117,85 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
     }
 
+    /**
+     * Paper LivingEntity.actuallyHurt(source, f, event)의 몹 갈래(사람 아님): 저항 통계 → 투구(최종 피해 f 로) → 흡수 체력에서 ABSORPTION 만큼 →
+     * f 가 0 이어도 전투 기록·체력 - f·흡수 - f·ENTITY_DAMAGE. 몹에는 BLOCKING 단계가 없다(Paper 가 담지 않는다). 몹은 방어구 내구도를 깎지 않는다(hurtArmor 없음).
+     */
+    private void actuallyHurtModified(Damage source, float f, double[] m) {
+        Rider causing = hurtAttacker instanceof Rider r ? r : null;
+        Rider direct = pendingDirect != null ? pendingDirect : causing;
+        if (m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE] < 0.0) {
+            awardDealtStat("minecraft:damage_dealt_resisted", (float) -m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE]);
+        }
+        if (DamageType.keyHasTag(source.type(), "damages_helmet") && !getItemBySlot(EquipmentSlot.HEAD).isEmpty()) hurtHelmet(source, f);
+        float absorbed = (float) -m[org.domi.furnace.api.event.entity.DamagePreview.ABSORPTION];
+        absorptionAmount = Math.max(absorptionAmount - absorbed, 0.0F);
+        awardDealtStat("minecraft:damage_dealt_absorbed", absorbed);
+        getCombatTracker().recordDamage(DamageType.byKey(source.type()), f, currentFallLocation(), fallDistance, tickCount, health() > 0.0F,
+                org.domi.furnace.server.entity.damage.DamageSource.nameOf(causing), org.domi.furnace.server.entity.damage.DamageSource.nameOf(direct));
+        setHealth(health() - f);
+        absorptionAmount = Math.max(absorptionAmount - f, 0.0F);
+        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE);
+    }
+
     /** 바닐라 LivingEntity: 원인 엔티티가 플레이어면 그가 입힌 흡수·저항 양을 Math.round(값 * 10) 으로(0 보다 크고 3.4028235E37 보다 작을 때). */
     private void awardDealtStat(String stat, float amount) {
         if (!(hurtAttacker instanceof Player p) || !(amount > 0.0F && amount < 3.4028235E37F)) return;
         int n = Math.round(amount * 10.0F);
         if (p.onOwnerThread()) p.awardStat(stat, n);   // 다른 region 의 플레이어면 그 스레드에서
         else p.runOnOwner(() -> p.awardStat(stat, n));
+    }
+
+    /**
+     * 피해 이벤트에 붙이는 이벤트 시점 바닐라 단계 식(Bukkit DamageModifier 용). 식은 부를 때의 상태를 읽고 통계·내구도를 건드리지 않는다.
+     * 저항은 바닐라 getDamageAfterMagicAbsorb 앞부분, 마법은 그 뒷부분(보호 인챈트) + 엔티티 고유(마녀) — Paper 가 나눈 그대로.
+     */
+    private final class LivingDamagePreview extends org.domi.furnace.server.entity.damage.ServerDamagePreview {
+        private final Damage source;
+        private final Shields.Source shield;
+
+        LivingDamagePreview(Damage source, Shields.Source shield) {
+            this.source = source;
+            this.shield = shield;
+        }
+
+        @Override public boolean freezeType() { return "freeze".equals(source.type()) || "minecraft:freeze".equals(source.type()); }
+        @Override public boolean helmetType() { return DamageType.keyHasTag(source.type(), "damages_helmet"); }
+        @Override public boolean human() { return false; }
+        @Override public boolean freezeExtra() { return LivingEntity.this.freezeExtra(source); }
+        @Override public boolean wearsHelmet() { return !getItemBySlot(EquipmentSlot.HEAD).isEmpty(); }
+        @Override public boolean blocked() { return Shields.isDamageSourceBlocked(isBlocking(), yRot(), x(), z(), shield); }
+        @Override public float afterArmor(float amount) { return getDamageAfterArmorAbsorb(source, amount); }
+
+        @Override
+        public boolean resistanceApplies() {
+            return getEffect(org.domi.furnace.server.effect.MobEffect.RESISTANCE) != null && !DamageType.keyHasTag(source.type(), "bypasses_effects")
+                    && !DamageType.keyHasTag(source.type(), "bypasses_resistance");
+        }
+
+        @Override
+        public int resistanceAmplifier() {
+            var e = getEffect(org.domi.furnace.server.effect.MobEffect.RESISTANCE);
+            return e == null ? -1 : e.amplifier();
+        }
+
+        @Override
+        public float afterMagic(float amount) {
+            amount = afterProtection(source, amount);
+            return entityStageApplies(source) ? entityStage(source, amount) : amount;
+        }
+
+        @Override public float absorption() { return absorptionAmount; }
+    }
+
+    /** 바닐라 getDamageAfterMagicAbsorb 의 저항 뒤: bypasses_effects 면 그대로, 0 이하면 0, bypasses_enchantments 면 그대로, 보호 인챈트(통계 없음). */
+    private float afterProtection(Damage source, float amount) {
+        if (DamageType.keyHasTag(source.type(), "bypasses_effects")) return amount;
+        if (amount <= 0.0F) return 0.0F;
+        if (DamageType.keyHasTag(source.type(), "bypasses_enchantments")) return amount;
+        float prot = org.domi.furnace.server.entity.damage.CombatRules.damageProtection(source.type(),
+                getItemBySlot(EquipmentSlot.HEAD), getItemBySlot(EquipmentSlot.CHEST), getItemBySlot(EquipmentSlot.LEGS), getItemBySlot(EquipmentSlot.FEET), getItemBySlot(EquipmentSlot.BODY));
+        return prot > 0.0F ? org.domi.furnace.server.entity.damage.CombatRules.getDamageAfterMagicAbsorb(amount, prot) : amount;
     }
 
     /** 피해 계산 단계 이벤트에 넘기는 바닐라 식 — 이 엔티티의 지금 속성·효과·장비로 계산한다. */

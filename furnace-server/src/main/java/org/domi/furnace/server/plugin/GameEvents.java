@@ -25,6 +25,24 @@ public interface GameEvents {
     default float playerDamage(Player p, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
                                org.domi.furnace.server.entity.Rider direct) { return amount; }
 
+    /** EntityDamageEvent 구독자가 있는가 — 거짓이면 부르는 쪽은 단계 식(preview)을 만들지 않는다(비용 0). */
+    default boolean wantsEntityDamage() { return false; }
+
+    /**
+     * 단계 식을 붙인 entityDamage. 호환 계층이 단계 값을 직접 바꿨으면 preview.override 에 적는다.
+     * 기본은 식 없는 entityDamage 를 부른다(시험용 구현이 한쪽만 덮어써도 된다).
+     */
+    default float entityDamage(LivingEntity e, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
+                               org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview) {
+        return entityDamage(e, cause, amount, causing, direct);
+    }
+
+    /** 플레이어판 단계 식을 붙인 entityDamage. */
+    default float playerDamage(Player p, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
+                               org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview) {
+        return playerDamage(p, cause, amount, causing, direct);
+    }
+
     /**
      * 원인 사슬(B4)을 엔티티에 적어 둘까 — 원인을 담는 이벤트(폭발·피해·스폰)를 받는 처리기가 있을 때만 참.
      * 거짓이면 호출하는 쪽은 사슬을 만들지 않는다(비용 0).
