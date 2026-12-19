@@ -55,6 +55,7 @@ class AdapterBoundaryStaticTest {
             Map.entry("org/domi/furnace/server/port/PortKinds", "이식 다리 kind 바꾸기(block·random) — 중립 형식 → 서버 형식"),
             Map.entry("org/domi/furnace/server/port/PluginMenus", "플러그인이 NMS 로 만든 창을 서버 창에 붙이는 손 다리(PluginMenuPort 구현, docs/roadmap/plugin-menus-2026-12-19.md)"),
             Map.entry("org/domi/furnace/server/port/HookedAnvilMenu", "플러그인 모루 짝 — 플러그인 재정의 갈고리(PluginMenuPort.Hooks)를 부른다"),
+            Map.entry("org/domi/furnace/server/port/PluginDrivenMenu", "플러그인이 직접 만든 창의 짝 — 칸·창 갈고리(PluginMenuPort.DrivenHooks)를 부른다"),
             // 아래 셋은 구현 클래스가 아니라 핵심 자료구조가 어댑터를 위한 "읽기 보기" 자료형을 복사 없이 내주려고 API 인터페이스를 직접 구현한다 — 감싸면 읽기가 6~14% 느려져(3b 측정) 그대로 둔다(docs/ops/adapter-boundary-step3-plan.md). 거울 동기화(Region·ChunkColumn)는 3단계에서 훅(ChunkMirrorOps) 뒤로 옮겨 빠졌다.
             Map.entry("org/domi/furnace/server/world/ChunkSection", "ChunkInternals 읽기 보기용 접근(블록 묶음 복사본) — 감싸개 비용 때문에 남김(3b)"),
             Map.entry("org/domi/furnace/server/world/ChunkReadView", "ChunkInternals 읽기 보기 자료형(ChunkView 직접 구현) — 감싸개 비용 때문에 남김(3b)"),

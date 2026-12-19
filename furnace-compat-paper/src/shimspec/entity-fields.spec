@@ -228,6 +228,8 @@ class net.minecraft.world.entity.animal.Animal  owner=org.domi.furnace.compat.nm
   breedItem => org.domi.furnace.compat.nms.NmsEntityFields.breedItem read=owner write
   # 번식(서버 동물의 번식 그대로 — 새끼·EntityBreedEvent·쿨다운·경험치, 2026-12-19)
   spawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;)V -> @hand write
+  finalizeSpawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;)V -> @hand write
+  finalizeSpawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;I)V -> @hand write
 class net.minecraft.world.entity.animal.horse.Llama  owner=org.domi.furnace.compat.nms.NmsEntityOwner
 class net.minecraft.world.entity.animal.IronGolem  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)

@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
  */
 class Slot {
 
-    private final int slot;
+    public final int slot;
     public int index;
     public final int x;
     public final int y;
@@ -34,7 +34,60 @@ class Slot {
     }
 
     /** 바닐라: 플레이어가 놓은 값이 칸에 들어간다(서버 창에서는 {@link #set} 과 같다). */
-    public void setByPlayer(ItemStack stack) { set(stack); }
+    public void setByPlayer(ItemStack stack) { setByPlayer(stack, getItem()); }
+
+    public void setByPlayer(ItemStack stack, ItemStack previous) { set(stack); }
+
+    /** 바닐라: 결과 칸에서 꺼낸 만큼(newItem 이 줄어든 수)을 알린다. */
+    public void onQuickCraft(ItemStack newItem, ItemStack original) {
+        int n = original.getCount() - newItem.getCount();
+        if (n > 0) onQuickCraft(original, n);
+    }
+
+    protected void onQuickCraft(ItemStack stack, int amount) {}
+
+    protected void onSwapCraft(int amount) {}
+
+    /** 서버 창이 부르는 onSwapCraft(protected) 의 문 — 플러그인 칸 재정의로 간다. */
+    public final void furnaceOnSwapCraft(int amount) { onSwapCraft(amount); }
+
+    protected void checkTakeAchievements(ItemStack stack) {}
+
+    public void onTake(Player player, ItemStack stack) { setChanged(); }
+
+    /** 바닐라 tryRemove: 꺼낼 수 있으면 꺼낸 스택, 아니면 빈 Optional(남은 칸이 비면 setByPlayer(EMPTY, 꺼낸 것)). */
+    public java.util.Optional<ItemStack> tryRemove(int min, int max, Player player) {
+        if (!mayPickup(player)) return java.util.Optional.empty();
+        if (!allowModification(player) && max < getItem().getCount()) return java.util.Optional.empty();
+        min = Math.min(min, max);
+        ItemStack taken = remove(min);
+        if (taken.isEmpty()) return java.util.Optional.empty();
+        if (getItem().isEmpty()) setByPlayer(ItemStack.EMPTY, taken);
+        return java.util.Optional.of(taken);
+    }
+
+    public ItemStack safeTake(int min, int max, Player player) {
+        java.util.Optional<ItemStack> taken = tryRemove(min, max, player);
+        taken.ifPresent(s -> onTake(player, s));
+        return taken.orElse(ItemStack.EMPTY);
+    }
+
+    public ItemStack safeInsert(ItemStack stack) { return safeInsert(stack, stack.getCount()); }
+
+    /** 바닐라 safeInsert: 넣을 수 있는 만큼 넣고 넘긴 스택(줄어든 그 객체)을 돌려준다. */
+    public ItemStack safeInsert(ItemStack stack, int count) {
+        if (stack.isEmpty() || !mayPlace(stack)) return stack;
+        ItemStack cur = getItem();
+        int n = Math.min(Math.min(count, stack.getCount()), getMaxStackSize(stack) - cur.getCount());
+        if (cur.isEmpty()) {
+            setByPlayer(stack.split(n));
+        } else if (ItemStack.isSameItemSameComponents(cur, stack)) {
+            stack.shrink(n);
+            cur.grow(n);
+            setByPlayer(cur);
+        }
+        return stack;
+    }
 
     public void setChanged() { container.setChanged(); }
 
