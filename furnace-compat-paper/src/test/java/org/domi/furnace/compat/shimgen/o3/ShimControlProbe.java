@@ -143,6 +143,35 @@ public final class ShimControlProbe {
                 check(out, "breeding parent B cooldown", 6000, breedB.getAge());
                 check(out, "breeding love reset A", false, breedA.isInLove());
                 check(out, "breeding love reset B", false, breedB.isInLove());
+                // Animal.finalizeSpawnChildFromBreeding(4 인자·3 인자): 이미 만든 월드 밖 새끼로 통계·쿨다운·사랑 해제·경험치 구슬만(새끼는 넣지 않는다)
+                for (int variant = 3; variant <= 4; variant++) {
+                    var babyShell = (net.minecraft.world.entity.AgeableMob) EntityType.COW.create(level);
+                    breedA.setAge(0);
+                    breedB.setAge(0);
+                    breedA.setInLoveTime(600);
+                    breedB.setInLoveTime(600);
+                    long orbsBefore = java.util.stream.StreamSupport.stream(breedA.level().entities().all().spliterator(), false)
+                            .filter(x -> x instanceof org.domi.furnace.server.entity.ExperienceOrb).count();
+                    long cowsBefore = java.util.stream.StreamSupport.stream(breedA.level().entities().all().spliterator(), false)
+                            .filter(x -> x instanceof org.domi.furnace.server.entity.Cow).count();
+                    try {
+                        if (variant == 4) cowA.getClass().getMethod("finalizeSpawnChildFromBreeding", ServerLevel.class, net.minecraft.world.entity.animal.Animal.class,
+                                net.minecraft.world.entity.AgeableMob.class, int.class).invoke(cowA, level, cowB, babyShell, 5);
+                        else cowA.getClass().getMethod("finalizeSpawnChildFromBreeding", ServerLevel.class, net.minecraft.world.entity.animal.Animal.class,
+                                net.minecraft.world.entity.AgeableMob.class).invoke(cowA, level, cowB, babyShell);
+                    } catch (ReflectiveOperationException e) {
+                        out.add("Animal.finalizeSpawnChildFromBreeding(" + variant + ") failed: " + e);
+                    }
+                    check(out, "finalize " + variant + " parent A cooldown", 6000, breedA.getAge());
+                    check(out, "finalize " + variant + " parent B cooldown", 6000, breedB.getAge());
+                    check(out, "finalize " + variant + " love reset", false, breedA.isInLove() || breedB.isInLove());
+                    long orbsAfter = java.util.stream.StreamSupport.stream(breedA.level().entities().all().spliterator(), false)
+                            .filter(x -> x instanceof org.domi.furnace.server.entity.ExperienceOrb).count();
+                    long cowsAfter = java.util.stream.StreamSupport.stream(breedA.level().entities().all().spliterator(), false)
+                            .filter(x -> x instanceof org.domi.furnace.server.entity.Cow).count();
+                    check(out, "finalize " + variant + " one orb", orbsBefore + 1, orbsAfter);
+                    check(out, "finalize " + variant + " baby not added", cowsBefore, cowsAfter);
+                }
                 // Pig.steering·Strider.steering: 서버 막대 가속 상태에 묶인 같은 보기(공개 필드 boosting·boostTime 포함)
                 for (Mob animal : new Mob[] {pigMob, striderMob}) {
                     String label = animal instanceof net.minecraft.world.entity.animal.Pig ? "pig" : "strider";

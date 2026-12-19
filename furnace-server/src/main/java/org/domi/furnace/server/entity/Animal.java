@@ -133,6 +133,11 @@ public abstract class Animal extends AgeableMob {
     }
 
     public void finalizeBreeding(ChunkLevel level, Animal partner, AgeableMob child) {
+        finalizeBreeding(level, partner, child, child == null ? null : child.uuid(), random.nextInt(7) + 1);
+    }
+
+    /** 바닐라 finalizeSpawnChildFromBreeding(level, partner, child, xp): 경험치 xp 는 부른 쪽이 뽑아 온다(새끼는 통계·발전 과제와 구슬 원인으로만 쓴다). */
+    public void finalizeBreeding(ChunkLevel level, Animal partner, AgeableMob child, UUID childUuid, int xp) {
         // 바닐라 finalizeSpawnChildFromBreeding: 내 사랑 원인, 없으면 짝의 — animals_bred 통계와 bred_animals
         Player cause = loveCausePlayer();
         if (cause == null) cause = partner.loveCausePlayer();
@@ -152,8 +157,8 @@ public abstract class Animal extends AgeableMob {
         resetLove();
         partner.resetLove();
         broadcastEntityEvent((byte) 18);
-        if (level.gameRule("doMobLoot")) {
-            level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), x(), y(), z(), random.nextInt(7) + 1, ExperienceOrb.BREED, ExperienceOrb.uuidOf(cause), child.uuid()));   // 구슬 하나(합치지 않는다)
+        if (level.gameRule("doMobLoot") && xp > 0) {
+            level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), x(), y(), z(), xp, ExperienceOrb.BREED, ExperienceOrb.uuidOf(cause), childUuid));   // 구슬 하나(합치지 않는다)
         }
     }
 

@@ -623,6 +623,21 @@ class Entity {
     }
 
     /** 호환 모듈 전용(손 {@code Animal#spawnChildFromBreeding}): 서버 동물의 번식 하나(op 는 EntityEdit.OnBreed). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceBreedEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBreed op) { return furnaceEdit(what, op); }
+
+    /** 호환 모듈 전용: 아직 월드에 없는 엔티티가 지금까지 기록한 조작의 사본(월드에 있으면 null). 서버가 같은 엔티티를 버리는 용도로 한 번 더 만들 때 쓴다. */
+    public java.util.List<org.domi.furnace.api.internal.ChunkInternals.EntityOp> furnaceDetachedOps() {
+        Detached d = detached;
+        if (d == null) return null;
+        synchronized (d) { return java.util.List.copyOf(d.ops); }
+    }
+
+    /** 호환 모듈 전용: 월드 밖 엔티티의 종류 이름(월드에 있으면 null). */
+    public String furnaceDetachedKind() {
+        Detached d = detached;
+        return d == null ? null : EntityType.getKey(d.type).toString();
+    }
+
     public Object furnaceBreedEdit(String what, String op, java.util.UUID partner) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBreed(op, partner));
     }
