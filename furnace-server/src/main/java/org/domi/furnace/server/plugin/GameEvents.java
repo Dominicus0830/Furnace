@@ -600,6 +600,9 @@ public interface GameEvents {
     /** 잠 카운터가 100 에 닿는 틱(깊이 잠듦): false 면 취소(카운터를 Integer.MIN_VALUE 로 보낸다). */
     default boolean playerDeepSleep(Player p) { return true; }
 
+    /** 플레이어가 원인인 피해가 들어가기 직전(Paper LivingEntity.actuallyHurt): false 면 그 플레이어의 공격 쿨다운을 초기화하지 않는다. */
+    default boolean attackCooldownReset(Player attacker, org.domi.furnace.server.entity.Rider victim, float strength) { return true; }
+
     /** 구독자가 있는가(게임 이벤트는 매우 잦아 없으면 객체를 만들지 않는다). */
     default boolean listensGenericGameEvent() { return false; }
 

@@ -82,7 +82,10 @@ public class EvokerFangs extends Entity {
                 if (owner instanceof AbstractIllager ill && ill.isAlliedTo(target)) return;
                 dmg = new Damage("indirect_magic", false, false, false);
             }
-            target.hurtByMob(dmg, 6.0F, owner instanceof Mob m ? m : null);
+            // Paper: 주인 없으면 magic().customEventDamager(this), 있으면 indirectMagic(this, owner) — 플러그인 이벤트의 때린 쪽은 송곳니
+            final Damage d = dmg;
+            org.domi.furnace.server.entity.damage.DamageContext.run(owner == null ? org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this) : org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this),
+                    () -> target.hurtByMob(d, 6.0F, owner instanceof Mob m ? m : null));
         }
     }
 }

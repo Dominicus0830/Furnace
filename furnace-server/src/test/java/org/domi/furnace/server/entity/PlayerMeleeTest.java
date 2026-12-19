@@ -56,7 +56,7 @@ class PlayerMeleeTest {
         assertTrue(r.hurt());
         assertEquals(1, r.weaponDamage(), "검은 내구 1");
         assertEquals(13.0F, v.vitals().health(), 1e-4, "1 + 6, 플레이어가 때리면 난이도 배율 없음");
-        assertEquals(0, a.attackStrengthTicker, "공격하면 쿨다운 초기화");
+        assertEquals(0, a.attackStrengthTicker, "피해가 들어가면 쿨다운 초기화(Paper actuallyHurt)");
     }
 
     @Test
@@ -201,7 +201,7 @@ class PlayerMeleeTest {
     }
 
     @Test
-    void weaknessBelowZeroMissesButStillResetsCooldown() {
+    void weaknessBelowZeroMissesAndLeavesCooldownToTheSwing() {
         var env = new PlayerVitalsTest.TestEnv();
         var level = new ZombieCombatTest.ArenaLevel();
         var a = player(1, 0.5, -90, env);
@@ -210,7 +210,7 @@ class PlayerMeleeTest {
         a.attackStrengthTicker = 100;
         assertFalse(PlayerMelee.attack(world(level, a, v), a, v).hurt());
         assertEquals(20.0F, v.vitals().health());
-        assertEquals(0, a.attackStrengthTicker, "resetAttackStrengthTicker 는 피해 판정보다 먼저");
+        assertEquals(100, a.attackStrengthTicker, "Paper: Player.attack 은 초기화하지 않는다(휘두르기 패킷·들어간 피해만)");
     }
 
     @Test

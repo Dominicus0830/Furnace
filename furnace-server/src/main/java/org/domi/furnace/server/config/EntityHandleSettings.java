@@ -28,12 +28,14 @@ import java.util.function.Consumer;
  *                           isPushable 거짓)은 남을 밀지 않고 cramming 피해도 안 받는다. false = 바닐라
  * @param allowPlayerCrammingDamage Paper {@code collisions.allow-player-cramming-damage}(기본 false, "Don't apply cramming damage to players"):
  *                           false 면 플레이어는 maxEntityCramming 피해를 받지 않는다(1/4 굴림은 그대로). true = 바닐라
+ * @param invulnerableWindowHeal Paper 1.21.1 버그(LivingEntity.hurt): 무적 시간 창 안에서 더 센 공격을 받으면 (방어 뒤 최종 피해 − 앞 피해 lastHurt)를
+ *                           체력에서 빼는데, 방어가 세면 음수라 몹 체력이 찬다. true = Paper 그대로, false(기본, 도미니코 2026-12-19) = 음수면 0(체력이 늘지 않는다)
  */
 public record EntityHandleSettings(double itemMerge, double expMerge, int maxEntityCollisions,
                                    boolean trackingEnabled, int trackPlayers, int trackAnimals, int trackMonsters, int trackMisc,
                                    int trackDisplay, int trackOther,
                                    boolean itemMergeIntoTicking, boolean skipUnpushableCollisions,
-                                   boolean allowPlayerCrammingDamage) {
+                                   boolean allowPlayerCrammingDamage, boolean invulnerableWindowHeal) {
 
     public static final String ITEM_MERGE = "merge-radius.item";
     public static final String EXP_MERGE = "merge-radius.exp";
@@ -42,15 +44,16 @@ public record EntityHandleSettings(double itemMerge, double expMerge, int maxEnt
     public static final String ITEM_MERGE_INTO_TICKING = "item-merge.always-into-ticking";
     public static final String SKIP_UNPUSHABLE = "collisions.skip-unpushable";
     public static final String PLAYER_CRAMMING = "collisions.allow-player-cramming-damage";
+    public static final String WINDOW_HEAL = "damage.invulnerable-window-heal";
 
     /** maxEntityCollisions 의 "제한 없음"(바닐라). Paper 에는 없는 값이다(Paper 는 0 이하 = 밀지 않음). */
     public static final int UNLIMITED = -1;
 
     /** 기본: Paper 1.21.1 기본값(SpigotWorldConfig·WorldConfiguration.Collisions, Paper-config-files.patch). */
-    public static final EntityHandleSettings DEFAULT = new EntityHandleSettings(0.5, -1.0, 8, true, 128, 96, 96, 96, 128, 64, true, true, false);
+    public static final EntityHandleSettings DEFAULT = new EntityHandleSettings(0.5, -1.0, 8, true, 128, 96, 96, 96, 128, 64, true, true, false, false);
 
     /** 바닐라: 합치기 반경은 기본과 같고, 밀기 제한 없음·추적 거리 바닐라·Paper 고정 변경 둘 끔·플레이어 cramming 피해 있음. */
-    public static final EntityHandleSettings VANILLA = new EntityHandleSettings(0.5, -1.0, UNLIMITED, false, 128, 96, 96, 96, 128, 64, false, false, true);
+    public static final EntityHandleSettings VANILLA = new EntityHandleSettings(0.5, -1.0, UNLIMITED, false, 128, 96, 96, 96, 128, 64, false, false, true, false);
 
     /** 바닐라 Player clientTrackingRange(32) × 16. */
     public static final int VANILLA_PLAYER_RANGE = 32 * 16;
@@ -94,7 +97,8 @@ public record EntityHandleSettings(double itemMerge, double expMerge, int maxEnt
         boolean intoTicking = bool(p, ITEM_MERGE_INTO_TICKING, d.itemMergeIntoTicking);
         boolean skipUnpushable = bool(p, SKIP_UNPUSHABLE, d.skipUnpushableCollisions);
         boolean playerCramming = bool(p, PLAYER_CRAMMING, d.allowPlayerCrammingDamage);
-        EntityHandleSettings s = new EntityHandleSettings(item, exp, max, on, r[0], r[1], r[2], r[3], r[4], r[5], intoTicking, skipUnpushable, playerCramming);
+        boolean windowHeal = bool(p, WINDOW_HEAL, d.invulnerableWindowHeal);
+        EntityHandleSettings s = new EntityHandleSettings(item, exp, max, on, r[0], r[1], r[2], r[3], r[4], r[5], intoTicking, skipUnpushable, playerCramming, windowHeal);
         if (warn != null) {
             List<String> diff = s.vanillaDifferences();
             if (!diff.isEmpty()) {
@@ -114,6 +118,7 @@ public record EntityHandleSettings(double itemMerge, double expMerge, int maxEnt
         if (itemMergeIntoTicking) out.add(ITEM_MERGE_INTO_TICKING + "=true");
         if (skipUnpushableCollisions) out.add(SKIP_UNPUSHABLE + "=true");
         if (!allowPlayerCrammingDamage) out.add(PLAYER_CRAMMING + "=false");
+        if (invulnerableWindowHeal) out.add(WINDOW_HEAL + "=true");
         return out;
     }
 

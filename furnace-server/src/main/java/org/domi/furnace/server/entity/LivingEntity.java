@@ -298,7 +298,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /**
      * Paper 1.21.1 LivingEntity.hurt: 방패 여부·무적 창 검사는 이벤트 앞 받은 값으로 하고, 단계 값(Paper DamageModifier)을 Paper 식으로 정해 피해 이벤트에 붙인다.
-     * 체력에서는 단계 합(무적 창 안이면 합 - lastHurt — 음수면 몹은 체력이 찬다, Paper 와 같다)을 빼고, lastHurt 는 BASE+BLOCKING+FREEZING+HARD_HAT 이다.
+     * 체력에서는 단계 합(무적 창 안이면 합 - lastHurt — 음수면 Paper 는 몹 체력이 차지만, 설정 damage.invulnerable-window-heal 이 꺼져 있으면(기본) 0 으로 막는다)을 빼고, lastHurt 는 BASE+BLOCKING+FREEZING+HARD_HAT 이다.
      */
     private boolean hurtByInner(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source) || level == null) return false;
@@ -319,7 +319,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
         double[] m = preview.initial(amount);
         var events = level.gameEvents();
         Rider causing = attacker instanceof Rider r ? r : null;
-        if (!events.entityDamage(this, source.type(), causing, pendingDirect, preview, m)) return false;   // 플러그인 EntityDamageEvent(취소)
+        // 직접 엔티티는 바닐라 DamageSource.getDirectEntity: 따로 준 것, 없으면 원인 엔티티(근접), 원인만 있는 /damage 면 없음
+        Rider eventDirect = pendingDirect != null ? pendingDirect : pendingDirectId == -2 ? null : causing;
+        if (!events.entityDamage(this, source.type(), causing, eventDirect, preview, m)) return false;   // 플러그인 EntityDamageEvent(취소)
         float before = org.domi.furnace.server.entity.damage.ServerDamagePreview.beforeArmor(m);
         if (before > 0.0F && events.wantsDamageCalc()) {   // Furnace EntityDamageCalculateEvent: 기본값은 지금 단계 값
             var calc = events.entityDamageCalc(this, source.type(), causing, pendingDirect != null ? pendingDirect : causing, before, absorptionAmount, preview.rules(m));
@@ -330,7 +332,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
         pendingModifiers = m;
         boolean hurt;
         try {
-            hurt = actuallyHurt(source, window ? fin - lastHurt : fin);
+            float dealt = window ? fin - lastHurt : fin;
+            // Paper 는 창 안에서 단계 합이 lastHurt 보다 작으면 음수를 빼 체력이 찬다. 설정(damage.invulnerable-window-heal, 기본 꺼짐)이 꺼져 있으면 0 으로 막는다.
+            if (window && dealt < 0.0F && !org.domi.furnace.server.config.EntityHandleSettings.current().invulnerableWindowHeal()) dealt = 0.0F;
+            hurt = actuallyHurt(source, dealt);
         } finally {
             pendingModifiers = null;
         }
@@ -1067,6 +1072,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected boolean actuallyHurt(Damage source, float f) {
         double[] m = pendingModifiers;
         if (isInvulnerableTo(source)) return true;
+        // Paper: 원인(source.getEntity())이 플레이어면 PlayerAttackEntityCooldownResetEvent → 공격 쿨다운 초기화(Player.attack 이 아니라 여기서)
+        if (hurtAttacker instanceof Player ap && level != null) ap.resetAttackCooldownByDamage(level.gameEvents(), this);
         Rider causing = hurtAttacker instanceof Rider r ? r : null;
         Rider direct = pendingDirect != null ? pendingDirect : causing;
         if (m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE] < 0.0) {

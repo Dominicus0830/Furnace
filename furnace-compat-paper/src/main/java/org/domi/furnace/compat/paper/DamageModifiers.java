@@ -55,7 +55,7 @@ final class DamageModifiers {
         if (key != null) type = org.bukkit.Registry.DAMAGE_TYPE.get(key);
         if (type == null) type = org.bukkit.damage.DamageType.GENERIC;
         var causing = f.causingEntity() == null ? null : Compat.entity(f.causingEntity());
-        var direct = f.directEntity() == null ? causing : Compat.entity(f.directEntity());
+        var direct = f.directEntity() == null ? null : Compat.entity(f.directEntity());   // Paper getDirectEntity(원인만 있으면 없음)
         return new org.bukkit.craftbukkit.damage.CraftDamageSource(type, causing, direct, null);
     }
 }

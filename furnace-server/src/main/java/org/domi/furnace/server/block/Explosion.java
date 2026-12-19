@@ -313,6 +313,17 @@ public final class Explosion {
     }
 
     private void hurtTarget(Object t, float damage) {
+        if (damageType == DamageType.BAD_RESPAWN_POINT && explodedState != 0) {
+            // Paper badRespawnPointExplosion(center, 터지기 전 블록 상태): 블록은 없고 상태 스냅샷만(EntityDamageByBlockEvent.getDamagerBlockState)
+            var extras = org.domi.furnace.server.entity.damage.DamageContext.Extras.blockState(
+                    new Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)), explodedState);
+            org.domi.furnace.server.entity.damage.DamageContext.run(extras, () -> { hurtTargetNow(t, damage); return true; });
+        } else {
+            hurtTargetNow(t, damage);
+        }
+    }
+
+    private void hurtTargetNow(Object t, float damage) {
         org.domi.furnace.server.entity.Targetable attacker = causingOverride != null ? causingOverride
                 : source instanceof Mob m ? m : (source instanceof org.domi.furnace.server.entity.PrimedTnt tnt && tnt.getOwner() instanceof Mob m2 ? m2 : null);
         Entity.Damage dmg = damageType == DamageType.BAD_RESPAWN_POINT ? BAD_RESPAWN_POINT_DAMAGE : Entity.Damage.EXPLOSION;

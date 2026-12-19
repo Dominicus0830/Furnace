@@ -216,7 +216,7 @@ public class ShulkerBullet extends Projectile {
         Damage dmg = new Damage("mob_projectile", false, false, false);
         boolean ok;
         if (target instanceof LivingEntity le) ok = le.hurtByVia(dmg, 4.0F, owner, this);
-        else ok = target.hurtByMob(dmg, 4.0F, owner instanceof Mob m ? m : null);
+        else ok = org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, 4.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
         if (ok) {
             MobEffectInstance lev = new MobEffectInstance(MobEffect.LEVITATION, 200);
             if (target instanceof LivingEntity le) le.addEffect(lev, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);

@@ -199,6 +199,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
+    private final EventBusImpl.Flag wAttackCooldownReset;
     private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
@@ -331,6 +332,7 @@ public final class PluginGameEvents implements GameEvents {
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
+        wAttackCooldownReset = b.flag(org.domi.furnace.api.event.player.PlayerAttackEntityCooldownResetEvent.class);
         wPlayerBedFailEnter = b.flag(org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.class);
         wPlayerLinksSend = b.flag(org.domi.furnace.api.event.player.PlayerLinksSendEvent.class);
         wPlayerLaunchProjectile = b.flag(org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent.class);
@@ -403,8 +405,11 @@ public final class PluginGameEvents implements GameEvents {
                                 org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview, double[] m) {
         if (!wEntityDamage.on()) return true;
         float amount = (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE];
-        return !bus().call(new EntityDamageEvent(EntityHandle.of(host, e), causeKey(cause), amount,
-                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withPreview(preview, m)).isCancelled();
+        var x = org.domi.furnace.server.entity.damage.DamageContext.take();
+        if (x != null && x.direct() != null) direct = x.direct();
+        var ev = sourced(new EntityDamageEvent(EntityHandle.of(host, e), causeKey(cause), amount,
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withPreview(preview, m), x, e.level().dimension(), cause);
+        return org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> !bus().call(ev).isCancelled());
     }
 
     @Override
@@ -412,8 +417,23 @@ public final class PluginGameEvents implements GameEvents {
                                 org.domi.furnace.server.entity.Rider direct, org.domi.furnace.server.entity.damage.ServerDamagePreview preview, double[] m) {
         if (!wEntityDamage.on()) return true;
         float amount = (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE];
-        return !bus().call(new EntityDamageEvent(host.player(p), causeKey(cause), amount,
-                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withPreview(preview, m)).isCancelled();
+        var x = org.domi.furnace.server.entity.damage.DamageContext.take();
+        if (x != null && x.direct() != null) direct = x.direct();
+        var ev = sourced(new EntityDamageEvent(host.player(p), causeKey(cause), amount,
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)).withPreview(preview, m), x, p.dimension(), cause);
+        return org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> !bus().call(ev).isCancelled());
+    }
+
+    /** 부른 쪽이 건 Paper 덧붙임(블록·이벤트용 때린 엔티티·표시)과 #is_explosion 여부를 이벤트에 싣는다. */
+    private EntityDamageEvent sourced(EntityDamageEvent ev, org.domi.furnace.server.entity.damage.DamageContext.Extras x, String dimension, String cause) {
+        int flags = org.domi.furnace.server.entity.damage.DamageType.keyHasTag(cause, "is_explosion") ? EntityDamageEvent.EXPLOSION : 0;
+        if (x == null) return flags == 0 ? ev : ev.withSource(null, null, null, null, null, flags);
+        return ev.withSource(dimension, apiPos(x.block()), apiPos(x.statePos()), x.state() == 0 ? null : data(x.state()),
+                x.customDamager() == null ? null : EntityHandle.of(host, x.customDamager()), flags | x.flags());
+    }
+
+    private static org.domi.furnace.api.world.BlockPos apiPos(org.domi.furnace.server.block.Pos p) {
+        return p == null ? null : new org.domi.furnace.api.world.BlockPos(p.x(), p.y(), p.z());
     }
 
     @Override
@@ -1447,6 +1467,12 @@ public final class PluginGameEvents implements GameEvents {
     public boolean playerDeepSleep(Player p) {
         if (!wPlayerDeepSleep.on()) return true;
         return !bus().call(new PlayerDeepSleepEvent(host.player(p))).isCancelled();
+    }
+
+    @Override
+    public boolean attackCooldownReset(Player attacker, org.domi.furnace.server.entity.Rider victim, float strength) {
+        if (!wAttackCooldownReset.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.player.PlayerAttackEntityCooldownResetEvent(host.player(attacker), riderHandle(victim), strength)).isCancelled();
     }
 
     @Override

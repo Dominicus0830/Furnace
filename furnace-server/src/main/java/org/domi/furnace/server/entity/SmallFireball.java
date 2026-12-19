@@ -19,7 +19,7 @@ public class SmallFireball extends Fireball {
         Damage dmg = new Damage("fireball", true, false, false);
         boolean hurt;
         if (target instanceof LivingEntity le) hurt = le.hurtByVia(dmg, 5.0F, owner, this);
-        else hurt = target.hurtByMob(dmg, 5.0F, owner instanceof Mob m ? m : null);
+        else hurt = org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, 5.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
         if (!hurt && target instanceof Entity e) e.setRemainingFireTicks(oldFire);
         else if (!hurt && target instanceof Player pl) pl.runOnOwner(() -> pl.setRemainingFireTicks(oldFire));
     }

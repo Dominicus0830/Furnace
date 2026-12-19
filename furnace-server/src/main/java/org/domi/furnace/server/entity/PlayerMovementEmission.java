@@ -144,7 +144,7 @@ public final class PlayerMovementEmission {
         } else if (B.behavior(state) instanceof org.domi.furnace.server.block.types.MagmaBlock) {
             // MagmaBlock.stepOn: 웅크리지 않은 생물에게 hot_floor 1. 서리 보행자 장화는 damage_immunity(burn_from_stepping)로 면역
             if (!p.sneaking() && org.domi.furnace.server.item.ItemTools.enchantmentLevel(p.equipment(EquipmentSlot.FEET), "minecraft:frost_walker") <= 0)
-                p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("hot_floor"), 1.0F);
+                org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("hot_floor"), 1.0F));
         } else if (B.behavior(state) instanceof org.domi.furnace.server.block.types.RedStoneOreBlock) {
             org.domi.furnace.server.block.types.RedStoneOreBlock.stepOnBy(level, pos, state, p.sneaking(), p);
         } else if (B.behavior(state) instanceof org.domi.furnace.server.block.types.TurtleEggBlock egg) {
