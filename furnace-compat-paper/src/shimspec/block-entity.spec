@@ -1,5 +1,7 @@
 # 블록 엔티티 종류 계층(영역 1 손 shim 이전). 생성 파일 — tools/compat/gen-nms-block-entities.py. 머리는 잠금 파일, 몸통은 src/shims/java 조각
 class net.minecraft.world.level.block.entity.BaseContainerBlockEntity
+  lockKey:Lnet/minecraft/world/LockCode; => org.domi.furnace.compat.nms.NmsContainerNameLock.lockKey port write   # 서버 용기의 열쇠 글자(lock)
+  name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.name port write   # 서버 용기의 이름(customName JSON)
 class net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity
 class net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)

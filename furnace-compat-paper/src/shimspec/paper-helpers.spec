@@ -108,3 +108,7 @@ ref net.minecraft.advancements.critereon.MinMaxBounds$Ints
   ANY
 ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
   ANY
+ref net.minecraft.world.LockCode
+  <init>(Ljava/lang/String;)V
+  key()Ljava/lang/String;
+  NO_LOCK
