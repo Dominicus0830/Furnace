@@ -241,6 +241,19 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void containerItemsFieldIsALiveSlotList() {
+        BlockPos p = new BlockPos(baseX + 20, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.CHEST.defaultBlockState(), 2 | 16));
+        var be = (net.minecraft.world.level.block.entity.ChestBlockEntity) on(p, () -> level.getBlockEntity(p));
+        net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items = on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$ChestBlockEntity$items(be));
+        assertTrue(items == on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$ChestBlockEntity$items(be)), "same list each read");
+        assertEquals(27, items.size());
+        run(p, () -> items.set(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 5)));
+        assertEquals(5, (int) on(p, () -> be.getItem(3).getCount()));
+        assertEquals(net.minecraft.world.item.Items.DIAMOND, on(p, () -> items.get(3).getItem()));
+    }
+
+    @Test
     void removedBlockEntityKeepsItsOwnObjectAndCreatesNothing() {
         BlockPos p = new BlockPos(baseX + 10, Y, baseZ + 8);
         BlockEntity be = comparator(p);

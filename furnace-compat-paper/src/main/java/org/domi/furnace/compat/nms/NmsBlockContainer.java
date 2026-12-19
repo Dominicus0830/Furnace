@@ -98,7 +98,7 @@ public final class NmsBlockContainer {
     }
 
     /** 한도 없이 그 객체를 칸에 둔다(바닐라 NonNullList.set — 목록 보기의 set). */
-    private static void put(BlockEntity be, int slot, ItemStack stack, String what) {
+    public static void put(BlockEntity be, int slot, ItemStack stack, String what) {
         writeRaw(be, slot, stack.furnaceValue(), what);
         stack.furnaceBindLive((expect, next) -> swapRaw(be, slot, expect, next, what));
     }
