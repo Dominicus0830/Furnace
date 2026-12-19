@@ -110,4 +110,40 @@ class DispenserEventTest {
         assertEquals((int) seen[0].get(0)[3], l.getBlockState(crop));
         assertNotEquals(wheat, l.getBlockState(crop));
     }
+
+    @Test
+    void dispenseArmorEventCancelDropsItemAndChangedItemKeepsStack() {
+        org.domi.furnace.server.entity.ItemStack[] reply = {null};
+        boolean[] cancel = {true};
+        var l = new DispenserBlockTest.Lvl() {
+            @Override public GameEvents gameEvents() {
+                return new GameEvents() {
+                    @Override public boolean wantsBlockDispenseArmor() { return true; }
+                    @Override public org.domi.furnace.server.entity.ItemStack blockDispenseArmor(String d, Pos p, Object wearer, org.domi.furnace.server.entity.ItemStack one) {
+                        assertTrue(wearer instanceof org.domi.furnace.server.entity.ArmorStand);
+                        return cancel[0] ? null : reply[0] == null ? one : reply[0];
+                    }
+                };
+            }
+        };
+        var be = DispenserBlockTest.place(l, "dispenser", "east");
+        Pos front = DispenserBlockTest.POS.relative(Dir.EAST);
+        l.setBlock(front.below(), B.defaultState("minecraft:stone"), 3);
+        var stand = new org.domi.furnace.server.entity.ArmorStand(l, l.nextEntityId());
+        stand.moveTo(front.x() + 0.5, front.y(), front.z() + 0.5, 0.0F, 0.0F);
+        l.addFreshEntity(stand);
+        stand.tick();
+        be.items[0] = DispenserBlockTest.item("iron_helmet", 2);
+
+        DispenserBlockTest.fire(l);   // 취소: 입히지 않고 던진다(기본 던지기)
+        assertTrue(stand.getItemBySlot(org.domi.furnace.server.entity.EquipmentSlot.HEAD).isEmpty());
+        assertEquals(1, be.items[0].count());
+        assertEquals(1, DispenserBlockTest.entities(l, ItemEntity.class).size());
+
+        cancel[0] = false;
+        reply[0] = DispenserBlockTest.item("golden_helmet", 1);   // 아이템을 바꾸면 그 아이템을 입고 스택은 줄지 않는다
+        DispenserBlockTest.fire(l);
+        assertEquals("minecraft:golden_helmet", org.domi.furnace.server.item.ItemTools.itemName(stand.getItemBySlot(org.domi.furnace.server.entity.EquipmentSlot.HEAD)));
+        assertEquals(1, be.items[0].count());
+    }
 }
