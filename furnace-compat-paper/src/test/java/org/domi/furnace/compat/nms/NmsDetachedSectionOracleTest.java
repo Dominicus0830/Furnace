@@ -348,7 +348,7 @@ class NmsDetachedSectionOracleTest {
         Field states = LevelChunkSection.class.getDeclaredField("states"), biomes = LevelChunkSection.class.getDeclaredField("biomes");
         assertSame(PalettedContainer.class, states.getType());
         assertTrue(Modifier.isFinal(states.getModifiers()));
-        assertSame(PalettedContainerRO.class, biomes.getType());
+        assertSame(PalettedContainer.class, biomes.getType());   // Paper 1.21.1 은 바닐라의 PalettedContainerRO 를 PalettedContainer 로 바꿨다(Paper 몸통이 읽는 필드)
         assertFalse(Modifier.isFinal(biomes.getModifiers()), "biomes 는 바닐라처럼 대입된다(readBiomes·FAWE)");
 
         // FAWE 처럼: 필드 대입과 개수 0 대입(clearCounts)
