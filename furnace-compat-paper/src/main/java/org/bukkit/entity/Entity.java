@@ -164,6 +164,8 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     /** Paper: 기본으로 보이는지(false 면 showEntity 받은 플레이어에게만 보인다). */
     boolean isVisibleByDefault();
 
+    void playEffect(@org.jetbrains.annotations.NotNull org.bukkit.EntityEffect type);
+
     void setVisibleByDefault(boolean visible);
 
     // ---- 탑승

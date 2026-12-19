@@ -7,6 +7,9 @@ package org.domi.furnace.api.entity;
 public interface EntityValues {
 
     /** 투명 비트(상태 효과·플러그인 고정 값). */
+    /** Paper playEffect: level.broadcastEntityEvent(entity, event) — 보는 플레이어(플레이어면 본인도)에게 엔티티 이벤트 번호를 보낸다. */
+    default void playEntityEvent(byte event) { throw new UnsupportedOperationException("playEntityEvent"); }
+
     default boolean isInvisible() { throw new UnsupportedOperationException("isInvisible"); }
 
 
