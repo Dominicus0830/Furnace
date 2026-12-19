@@ -35,9 +35,10 @@ class EntitiesLoadEventTest {
                 still = now == last && now > 0 ? still + 1 : 0;
                 last = now;
             }
+            var snap = java.util.List.copyOf(RecorderPlugin.SEEN);   // 한 번에 찍은 사본(청크 로드는 계속 이어질 수 있다)
             var loads = new java.util.TreeMap<String, Integer>();
             var entities = new java.util.TreeMap<String, Integer>();
-            for (var e : RecorderPlugin.SEEN) {
+            for (var e : snap) {
                 if (e instanceof org.bukkit.event.world.ChunkLoadEvent c) loads.merge(c.getChunk().getX() + "," + c.getChunk().getZ(), 1, Integer::sum);
                 if (e instanceof org.bukkit.event.world.EntitiesLoadEvent c) entities.merge(c.getChunk().getX() + "," + c.getChunk().getZ(), 1, Integer::sum);
             }
@@ -45,7 +46,7 @@ class EntitiesLoadEventTest {
             assertEquals(loads.keySet(), entities.keySet(), "청크마다 EntitiesLoadEvent 가 온다(비어 있어도)");
             var populated = new java.util.TreeMap<String, Integer>();
             var created = new java.util.TreeSet<String>();
-            for (var e : RecorderPlugin.SEEN) {
+            for (var e : snap) {
                 if (e instanceof org.bukkit.event.world.ChunkPopulateEvent c) populated.merge(c.getChunk().getX() + "," + c.getChunk().getZ(), 1, Integer::sum);
                 if (e instanceof org.bukkit.event.world.ChunkLoadEvent c && c.isNewChunk()) created.add(c.getChunk().getX() + "," + c.getChunk().getZ());
             }

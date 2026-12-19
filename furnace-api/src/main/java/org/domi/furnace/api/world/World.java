@@ -601,6 +601,9 @@ public interface World {
     /** 벌집·벌통이 연기(켜진 모닥불이 아래 5칸 안)로 진정 상태인가(Paper Beehive#isSedated). 그 칸이 벌집이 아니면 비어 있다. 소유 region 스레드에서. */
     default Optional<Boolean> beehiveSedatedNow(BlockPos pos) { throw new UnsupportedOperationException("beehiveSedatedNow"); }
 
+    /** 청크 한 개의 읽기 전용 사본(Paper Chunk#getChunkSnapshot). 로드되지 않았으면 비어 있다. 소유 region 스레드에서. */
+    default Optional<ChunkCapture> chunkCaptureNow(int chunkX, int chunkZ, boolean includeLight) { throw new UnsupportedOperationException("chunkCaptureNow"); }
+
     /**
      * 소유 스레드에서 블록 엔티티 NBT 를 통째로 싣는다(/data 쓰기와 같은 길로 loadWithComponents, setChanged, 클라이언트 갱신 순서이며, 위치 키는 그 칸으로 맞춘다).
      * 블록 엔티티가 없거나 로드되지 않았으면 false. 그 칸을 가진 region 스레드에서만(아니면 ThreadOwnershipException).

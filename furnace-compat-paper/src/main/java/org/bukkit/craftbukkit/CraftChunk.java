@@ -34,6 +34,13 @@ public final class CraftChunk implements Chunk {
     }
 
     @Override
+    public org.bukkit.ChunkSnapshot getChunkSnapshot(boolean includeMaxblocky, boolean includeBiome, boolean includeBiomeTempRain, boolean includeLightData) {
+        var cap = furnace().chunkCaptureNow(x, z, includeLightData).orElseThrow(() -> new org.domi.furnace.compat.paper.UnsupportedFeature(
+                "Chunk#getChunkSnapshot(unloaded chunk)", "Furnace does not load a chunk synchronously - call it on a loaded chunk"));
+        return new CraftChunkSnapshot(x, z, getWorld().getName(), cap, includeMaxblocky, includeBiome, includeBiomeTempRain, getWorld().getFullTime());
+    }
+
+    @Override
     public int getX() { return x; }
 
     @Override

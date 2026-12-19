@@ -702,6 +702,7 @@ public final class FurnaceMain {
         scheduler.global().executeDelayed(new Repeating(scheduler, () -> {
             core.nextAutosaveTick(core.serverTickCount() + config.autosaveTicks());
             if (world.autosaveEnabled()) {
+                for (var w : core.worlds()) w.fireWorldSave();   // Paper 자동 저장 = 차원마다 ServerLevel.save
                 saveLevelData.run();
                 worldManager.saveLevelData();
             }
