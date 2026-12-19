@@ -622,6 +622,11 @@ class Entity {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnDragonPhase(op, id, target, vec));
     }
 
+    /** 호환 모듈 전용(손 {@code Animal#spawnChildFromBreeding}): 서버 동물의 번식 하나(op 는 EntityEdit.OnBreed). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceBreedEdit(String what, String op, java.util.UUID partner) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBreed(op, partner));
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedSteering}): 서버 돼지·스트라이더 막대 가속 상태의 조작 하나(op 는 EntityEdit.OnSteering). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceSteeringEdit(String what, String op, int value) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSteering(op, value));

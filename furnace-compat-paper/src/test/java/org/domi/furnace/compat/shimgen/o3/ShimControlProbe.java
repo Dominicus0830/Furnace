@@ -90,6 +90,7 @@ public final class ShimControlProbe {
             Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5), horseMob = spawn(EntityType.HORSE, 16.5), beeSpawned = spawn(EntityType.BEE, 20.5);
             Mob slimeMob = spawn(EntityType.SLIME, 22.5), catMob = spawn(EntityType.CAT, 24.5);
             var dragon = (net.minecraft.world.entity.boss.enderdragon.EnderDragon) spawn(EntityType.ENDER_DRAGON, 12.5);
+            Mob cowA = spawn(EntityType.COW, 30.5), cowB = spawn(EntityType.COW, 31.5);
             Mob pigMob = spawn(EntityType.PIG, 26.5), striderMob = spawn(EntityType.STRIDER, 28.5);
             server.tick(2);
             on(() -> {
@@ -122,6 +123,26 @@ public final class ShimControlProbe {
                     // 서버 주인은 setOwner 로
                 }
 
+                // Animal.spawnChildFromBreeding: 서버 번식 그대로 — 새끼 한 마리, 부모 쿨다운 6000·사랑 해제
+                var breedA = (org.domi.furnace.server.entity.Animal) serverMob(cowA);
+                var breedB = (org.domi.furnace.server.entity.Animal) serverMob(cowB);
+                breedA.setInLoveTime(600);
+                breedB.setInLoveTime(600);
+                long babiesBefore = java.util.stream.StreamSupport.stream(breedA.level().entities().all().spliterator(), false)
+                        .filter(x -> x instanceof org.domi.furnace.server.entity.Cow c && c.isBaby()).count();
+                try {
+                    var m = cowA.getClass().getMethod("spawnChildFromBreeding", ServerLevel.class, net.minecraft.world.entity.animal.Animal.class);
+                    m.invoke(cowA, level, cowB);
+                } catch (ReflectiveOperationException e) {
+                    out.add("Animal.spawnChildFromBreeding failed: " + e);
+                }
+                long babiesAfter = java.util.stream.StreamSupport.stream(breedA.level().entities().all().spliterator(), false)
+                        .filter(x -> x instanceof org.domi.furnace.server.entity.Cow c && c.isBaby()).count();
+                check(out, "breeding spawned one baby", babiesBefore + 1, babiesAfter);
+                check(out, "breeding parent A cooldown", 6000, breedA.getAge());
+                check(out, "breeding parent B cooldown", 6000, breedB.getAge());
+                check(out, "breeding love reset A", false, breedA.isInLove());
+                check(out, "breeding love reset B", false, breedB.isInLove());
                 // Pig.steering·Strider.steering: 서버 막대 가속 상태에 묶인 같은 보기(공개 필드 boosting·boostTime 포함)
                 for (Mob animal : new Mob[] {pigMob, striderMob}) {
                     String label = animal instanceof net.minecraft.world.entity.animal.Pig ? "pig" : "strider";
