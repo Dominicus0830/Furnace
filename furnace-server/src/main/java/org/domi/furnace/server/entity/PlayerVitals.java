@@ -883,12 +883,12 @@ public final class PlayerVitals {
         if (scaled == 0.0f) return null;
         boolean cooldown = invulnerableTime > invulnerableDuration / 2.0F;
         if (cooldown && scaled <= lastHurt) return null;
-        // Paper: 쿨다운 갈래의 이벤트 값은 "차이", lastHurt 에는 이벤트 전 값
-        return new Gate(scaled, cooldown ? scaled - lastHurt : scaled, cooldown);
+        // Paper 1.21.1(빌드 133 바이트코드): 쿨다운 갈래에서도 이벤트 값은 받은 값 전부(BASE), 체력에는 처리 뒤 값 - lastHurt
+        return new Gate(scaled, cooldown);
     }
 
-    /** 문을 통과한 피해: 이벤트 전 값(base), 이벤트에 줄 값(event), 쿨다운 갈래 여부. */
-    private record Gate(float base, float event, boolean cooldown) {}
+    /** 문을 통과한 피해: 이벤트에 줄 값(난이도 배율 뒤), 쿨다운 갈래 여부. */
+    private record Gate(float base, boolean cooldown) {}
 
     /** eventDirect: 원인 사슬에만 쓰는 직접 엔티티(null 이면 direct). */
     private boolean hurt(DamageType type, float amount, Targetable attacker, Shields.Source shield, Rider causing, Rider direct, double[] pos, Entity eventDirect) {
@@ -900,9 +900,12 @@ public final class PlayerVitals {
             gate = passesEventGates(type, amount, attacker, causing);
         }
         if (gate == null) return false;
-        float evAmount = env.gameEvents().playerDamage(player, type.key(), gate.event(), causing, eventDirect != null ? eventDirect : direct);   // 플러그인 EntityDamageEvent
+        var events = env.gameEvents();
+        PlayerDamagePreview preview = events.wantsEntityDamage() ? new PlayerDamagePreview(type, shield, direct) : null;
+        float evAmount = events.playerDamage(player, type.key(), gate.base(), causing, eventDirect != null ? eventDirect : direct, preview);   // 플러그인 EntityDamageEvent
         if (evAmount < 0.0F) return false;
         amount = evAmount;
+        double[] mods = preview != null ? preview.override : null;
         boolean died;
         boolean newHurt;
         boolean blocked = false;
@@ -922,30 +925,54 @@ public final class PlayerVitals {
             if (attacker != null) player.setLastHurtByMob(attacker);
             if (causing instanceof Player cp) player.markHurtByPlayer(cp);
             dealt = amount;   // 이벤트가 정한 값
-            if (amount > 0.0f && shield != null
-                    && Shields.isDamageSourceBlocked(player.isBlocking(), player.yaw(), player.x(), player.z(), shield)) {
-                Shields.hurtCurrentlyUsedShield(player, amount, shield.level());
-                blockedAmount = amount;
-                amount = 0.0f;
-                if (shield.directLiving() && shield.attacker() != null) Shields.blockUsingShield(player, shield.attacker());
-                blocked = true;
-            }
-            // LivingEntity.hurt(btn.a 오프셋 180~214): #damages_helmet(떨어지는 모루·블록·종유석) 피해는 머리 칸이 비어 있지 않으면 투구를 깎고 0.75 배
-            if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) {
-                player.hurtHelmet(amount);
-                amount *= 0.75F;
-            }
-            if (gate.cooldown()) {
-                lastHurt = gate.base();   // Paper: 이벤트 전 값
-                actuallyHurt(type, amount, causing, direct);
-                newHurt = false;
+            if (mods != null) {
+                // 플러그인이 Bukkit 단계 값을 직접 바꿨다 — Paper LivingEntity.hurt 처럼: 방패 여부는 이벤트 앞 값, lastHurt 는 BASE+BLOCKING+FREEZING+HARD_HAT,
+                // 체력에는 단계 합(쿨다운이면 합 - lastHurt). 방패·방어구 내구도와 통계는 actuallyHurtModified 가 단계 값으로 처리한다.
+                blocked = gate.base() > 0.0f && shield != null
+                        && Shields.isDamageSourceBlocked(player.isBlocking(), player.yaw(), player.x(), player.z(), shield);
+                float computed = org.domi.furnace.server.entity.damage.ServerDamagePreview.preArmorAmount(mods);
+                float fin = (float) org.domi.furnace.server.entity.damage.ServerDamagePreview.finalDamage(mods);
+                if (gate.cooldown() && computed <= lastHurt) return false;   // 바닐라 창 검사(Paper 는 피해 0 으로 계속 — 따르지 않음)
+                actuallyHurtModified(type, gate.cooldown() ? fin - lastHurt : fin, mods, causing, direct, shield);
+                // Paper: 받은 값과 처리 뒤 값이 둘 다 0 이면 맞지 않은 것으로 끝낸다(무적 시간도 그대로)
+                if (mods[org.domi.furnace.api.event.entity.DamagePreview.BASE] == 0.0 && computed == 0.0f) return false;
+                amount = computed;
+                lastHurt = computed;
+                if (gate.cooldown()) {
+                    newHurt = false;
+                } else {
+                    invulnerableTime = invulnerableDuration;
+                    hurtDuration = 10;
+                    hurtTime = hurtDuration;
+                    newHurt = true;
+                }
             } else {
-                lastHurt = gate.base();
-                invulnerableTime = invulnerableDuration;
-                actuallyHurt(type, amount, causing, direct);
-                hurtDuration = 10;   // LivingEntity.hurt: hurtDuration = 10; hurtTime = hurtDuration (저장하지 않는다)
-                hurtTime = hurtDuration;
-                newHurt = true;
+                if (amount > 0.0f && shield != null
+                        && Shields.isDamageSourceBlocked(player.isBlocking(), player.yaw(), player.x(), player.z(), shield)) {
+                    Shields.hurtCurrentlyUsedShield(player, amount, shield.level());
+                    blockedAmount = amount;
+                    amount = 0.0f;
+                    if (shield.directLiving() && shield.attacker() != null) Shields.blockUsingShield(player, shield.attacker());
+                    blocked = true;
+                }
+                // LivingEntity.hurt(btn.a 오프셋 180~214): #damages_helmet(떨어지는 모루·블록·종유석) 피해는 머리 칸이 비어 있지 않으면 투구를 깎고 0.75 배
+                if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) {
+                    player.hurtHelmet(amount);
+                    amount *= 0.75F;
+                }
+                if (gate.cooldown()) {   // 바닐라: 처리 뒤 값이 lastHurt 이하면 끝, 아니면 차이만
+                    if (amount <= lastHurt) return false;
+                    actuallyHurt(type, amount - lastHurt, causing, direct);
+                    lastHurt = amount;
+                    newHurt = false;
+                } else {
+                    lastHurt = amount;
+                    invulnerableTime = invulnerableDuration;
+                    actuallyHurt(type, amount, causing, direct);
+                    hurtDuration = 10;   // LivingEntity.hurt: hurtDuration = 10; hurtTime = hurtDuration (저장하지 않는다)
+                    hurtTime = hurtDuration;
+                    newHurt = true;
+                }
             }
             died = health <= 0.0f;
         }
@@ -1020,6 +1047,97 @@ public final class PlayerVitals {
             if (lv != null) lv.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE,
                     new Vec3(player.x(), player.y(), player.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
         }
+    }
+
+    /**
+     * Paper LivingEntity.actuallyHurt(source, f, event)의 사람 갈래 — 단계 값을 플러그인이 직접 바꾼 피해만. 저항 통계 → 투구(최종 피해 f) →
+     * 방어구 내구도(BASE+BLOCKING+HARD_HAT) → 방패(-BLOCKING 만큼 내구도, 밀치기) → 흡수 체력에서 -ABSORPTION → f 가 0 이하면 체력 그대로,
+     * 아니면 허기·통계·전투 기록·체력 - f·ENTITY_DAMAGE. synchronized(this) 안에서.
+     */
+    private void actuallyHurtModified(DamageType type, float f, double[] m, Rider causing, Rider direct, Shields.Source shield) {
+        float resisted = (float) -m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE];
+        if (m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE] < 0.0) queueDamageStat("minecraft:damage_resisted", resisted);
+        if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) player.hurtHelmet(f);
+        if (!type.bypassesArmor()) {
+            player.hurtArmor((float) (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] + m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING]
+                    + m[org.domi.furnace.api.event.entity.DamagePreview.HARD_HAT]));
+        }
+        double blocking = m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING];
+        if (blocking < 0.0 && shield != null) {
+            Shields.hurtCurrentlyUsedShield(player, (float) -blocking, shield.level());
+            if (shield.directLiving() && shield.attacker() != null && distanceSqr(shield.attacker()) <= 40000.0) Shields.blockUsingShield(player, shield.attacker());
+        }
+        float absorbed = (float) -m[org.domi.furnace.api.event.entity.DamagePreview.ABSORPTION];
+        setAbsorptionLocked(Math.max(absorption - absorbed, 0.0f));
+        queueDamageStat("minecraft:damage_absorbed", absorbed);
+        if (!(f > 0.0f)) {
+            float base = (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE];
+            if (blocking < 0.0 && (float) -blocking > 0.0f && (float) -blocking < 3.4028235E37F) queueStat("minecraft:damage_blocked_by_shield", Math.round(base * 10.0f));
+            return;
+        }
+        if (!abilities.invulnerable) food.addExhaustion(type.exhaustion());
+        if (f < 3.4028235E37F) queueStat("minecraft:damage_taken", Math.round(f * 10.0f));
+        combat.recordDamage(type, f, fallLocation(), fallDistance, tickCount, health > 0, DamageSource.nameOf(causing), DamageSource.nameOf(direct),
+                causing instanceof Player || causing instanceof LivingEntity);
+        setHealthRaw(health - f);
+        var lv = player.currentLevel;
+        if (lv != null) lv.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE,
+                new Vec3(player.x(), player.y(), player.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
+    }
+
+    private double distanceSqr(Targetable t) {
+        double dx = player.x() - t.x(), dy = player.y() - t.y(), dz = player.z() - t.z();
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /** 피해 이벤트에 붙이는 이벤트 시점 바닐라 단계 식(Bukkit DamageModifier 용, 플레이어). 부를 때의 상태를 읽고 통계·내구도를 건드리지 않는다. */
+    private final class PlayerDamagePreview extends org.domi.furnace.server.entity.damage.ServerDamagePreview {
+        private final DamageType type;
+        private final Shields.Source shield;
+        private final ItemStack weapon;
+
+        PlayerDamagePreview(DamageType type, Shields.Source shield, Rider direct) {
+            this.type = type;
+            this.shield = shield;
+            this.weapon = EnchantEffects.weaponOf(direct);
+        }
+
+        @Override public boolean freezeType() { return "minecraft:freeze".equals(type.key()); }
+        @Override public boolean helmetType() { return type.isInTag("damages_helmet"); }
+        @Override public boolean human() { return true; }
+        @Override public boolean freezeExtra() { return false; }   // 플레이어는 #freeze_hurts_extra_types 가 아니다
+        @Override public boolean wearsHelmet() { return !player.inventory().get(5).isEmpty(); }
+
+        @Override
+        public boolean blocked() {
+            return shield != null && Shields.isDamageSourceBlocked(player.isBlocking(), player.yaw(), player.x(), player.z(), shield);
+        }
+
+        @Override
+        public float afterArmor(float amount) {
+            return type.bypassesArmor() ? amount : CombatRules.getDamageAfterAbsorb(amount, player.armorValue(), player.armorToughness(), weapon);
+        }
+
+        @Override
+        public boolean resistanceApplies() { return effects.get(MobEffect.RESISTANCE) != null && !type.bypassesEffects() && !type.bypassesResistance(); }
+
+        @Override
+        public int resistanceAmplifier() {
+            MobEffectInstance r = effects.get(MobEffect.RESISTANCE);
+            return r == null ? -1 : r.amplifier();
+        }
+
+        @Override
+        public float afterMagic(float amount) {
+            if (type.bypassesEffects()) return amount;
+            if (amount <= 0.0f) return 0.0f;
+            if (type.bypassesEnchantments()) return amount;
+            PlayerInventory inv = player.inventory();
+            float prot = CombatRules.damageProtection(type.key(), inv.get(5), inv.get(6), inv.get(7), inv.get(8));
+            return prot > 0.0f ? CombatRules.getDamageAfterMagicAbsorb(amount, prot) : amount;
+        }
+
+        @Override public float absorption() { return absorption; }
     }
 
     /** 피해 계산 단계 이벤트에 넘기는 바닐라 식 — 플레이어의 지금 방어력·효과·방어구로 계산한다. 엔티티 고유 경감(ENTITY)은 없다. */
