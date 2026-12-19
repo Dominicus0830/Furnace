@@ -11,7 +11,7 @@ import org.bukkit.persistence.PersistentDataHolder;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 /** 청크 좌표 핸들(블록 접근은 H3). */
-public interface Chunk {
+public interface Chunk extends PersistentDataHolder {
 
     int getX();
 
@@ -20,6 +20,9 @@ public interface Chunk {
     World getWorld();
 
     boolean isLoaded();
+
+    /** Paper: 이 청크가 이미 생성돼 있는가(저장된 것 포함). */
+    default boolean isGenerated() { return getWorld().isChunkGenerated(getX(), getZ()); }
 
     /** Paper: 이 청크에 플러그인 티켓을 건다(World#addPluginChunkTicket). */
     boolean addPluginChunkTicket(org.bukkit.plugin.Plugin plugin);

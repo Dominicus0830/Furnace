@@ -50,6 +50,10 @@ public interface Block extends org.bukkit.metadata.Metadatable {
 
     BlockData getBlockData();
 
+    /** Paper(옛 API): 옛 데이터 값. 지금 블록은 옛 표에서 0 이다(CraftMagicNumbers.toLegacyData·BlockState#getRawData 와 같다). */
+    @Deprecated
+    default byte getData() { return 0; }
+
     /** 이 칸의 지금 상태 스냅숏(블록 엔티티 내용은 담지 않는다). */
     BlockState getState();
 

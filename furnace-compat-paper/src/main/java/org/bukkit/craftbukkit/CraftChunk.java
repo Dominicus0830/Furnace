@@ -77,6 +77,14 @@ public final class CraftChunk implements Chunk {
         return out.toArray(new org.bukkit.entity.Entity[0]);
     }
 
+    private org.bukkit.persistence.PersistentDataContainer pdc;
+
+    @Override
+    public org.bukkit.persistence.PersistentDataContainer getPersistentDataContainer() {
+        if (pdc == null) pdc = org.domi.furnace.compat.paper.PdcViews.craft(new org.domi.furnace.compat.paper.ChunkPdc(dimension, x, z));
+        return pdc;
+    }
+
     public CraftWorld getCraftWorld() { return (CraftWorld) getWorld(); }
 
     /**

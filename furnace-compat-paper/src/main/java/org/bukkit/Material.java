@@ -1603,6 +1603,20 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
         return BY_KEY.get(n.replace(' ', '_'));
     }
 
+    /** Paper: adventure Keyed#key — getKey() 와 같다. */
+    public net.kyori.adventure.key.Key key() { return getKey(); }
+
+    /** Paper: matchMaterial(name, legacyName). 옛 이름 표가 없어 legacyName 은 지금 이름 찾기와 같다(지금 Material 만 있다). */
+    public static Material matchMaterial(String name, boolean legacyName) { return matchMaterial(name); }
+
+    /** Paper: 레거시 데이터 값은 레거시 Material 에만 뜻이 있다 — 지금 상수는 IllegalArgumentException("Cannot get new data of Modern Material"). */
+    @Deprecated
+    public org.bukkit.material.MaterialData getNewData(byte raw) { throw new IllegalArgumentException("Cannot get new data of Modern Material"); }
+
+    /** Paper: 대응하는 블록 종류(Registry.BLOCK), 블록이 아니면 null. */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public org.bukkit.block.BlockType asBlockType() { return Registry.BLOCK.get(getKey()); }
+
     /** 정확한 상수 이름으로만 찾는다(Bukkit 의 getMaterial). 없으면 null. */
     public static Material getMaterial(String name) {
         if (name == null) return null;

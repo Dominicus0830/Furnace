@@ -337,6 +337,23 @@ public abstract class ChunkLevel implements BlockLevel {
         return c == null ? null : c.structures().ownStarts();
     }
 
+    /** 청크 NBT 의 ChunkBukkitValues(Paper 와 같은 키)를 고친다. 로드되지 않았으면 false, 바뀌면 저장 표시. */
+    public boolean editChunkValues(int cx, int cz, java.util.function.Consumer<org.domi.furnace.server.net.io.nbt.NbtCompound> edit) {
+        ChunkColumn c = chunk(cx, cz);
+        if (c == null) return false;
+        var extra = c.extraNbt();
+        var cur = extra != null && extra.tags().get("ChunkBukkitValues") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound t ? t : null;
+        var work = cur == null ? new org.domi.furnace.server.net.io.nbt.NbtCompound() : cur.copy();
+        edit.accept(work);   // 예외가 나면 원본은 그대로
+        if (cur != null && org.domi.furnace.server.net.io.nbt.NbtTags.equal(work, cur)) return true;
+        if (cur == null && work.tags().isEmpty()) return true;
+        if (extra == null) c.extraNbt(extra = new org.domi.furnace.server.net.io.nbt.NbtCompound());
+        if (work.tags().isEmpty()) extra.tags().remove("ChunkBukkitValues");
+        else extra.putCompound("ChunkBukkitValues", work);
+        markDirty(cx, cz);
+        return true;
+    }
+
     /** 그 청크가 시작점인 구조물의 BukkitValues 를 고친다(바뀌면 청크를 저장 대상으로). 그 시작점이 없으면 false. */
     public boolean editStructureValues(int cx, int cz, String structureId, java.util.function.Consumer<org.domi.furnace.server.net.io.nbt.NbtCompound> edit) {
         ChunkColumn c = chunk(cx, cz);

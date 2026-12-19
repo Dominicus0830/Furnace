@@ -466,6 +466,11 @@ public interface World {
         throw new UnsupportedOperationException("editStructurePersistentDataNow");
     }
 
+    /** Paper Chunk#getPersistentDataContainer 의 살아 있는 쪽: 그 청크(로드됨)의 ChunkBukkitValues 를 지금 스레드에서 고친다. 소유 스레드가 아니면 ThreadOwnershipException, 로드되지 않았으면 false. */
+    default boolean editChunkPersistentDataNow(int chunkX, int chunkZ, java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
+        throw new UnsupportedOperationException("editChunkPersistentDataNow");
+    }
+
     /** {@link #editStructurePersistentDataNow} 를 그 청크 소유 스레드에서 돌린다(로드된 청크만). */
     default CompletableFuture<Boolean> editStructurePersistentData(int startChunkX, int startChunkZ, String structure,
                                                                    java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
