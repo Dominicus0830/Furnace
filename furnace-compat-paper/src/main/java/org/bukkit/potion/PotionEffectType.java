@@ -77,6 +77,13 @@ public abstract class PotionEffectType implements Keyed {
     /** 이 종류의 효과(즉시 효과는 지속시간 1). */
     public abstract PotionEffect createEffect(int duration, int amplifier);
 
+    /** Paper: 효과 색(바닐라 MobEffect.getColor). */
+    public Color getColor() {
+        int rgb = org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().mobEffectColor(getKey().toString());
+        Preconditions.checkState(rgb >= 0, "Unknown effect color for %s", getKey());
+        return Color.fromRGB(rgb);
+    }
+
     /** 즉시 효과인가(즉시 회복·즉시 피해·포화). */
     public abstract boolean isInstant();
 

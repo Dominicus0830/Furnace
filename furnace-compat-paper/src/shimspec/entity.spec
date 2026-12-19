@@ -319,8 +319,11 @@ class net.minecraft.world.entity.TamableAnimal  owner=org.domi.furnace.compat.nm
   # <<< 엔티티 데이터 칸 상수
   setInSittingPose(Z)V -> @hand write
   setInSittingPose(ZZ)V -> @hand write
+  setTame(ZZ)V -> @hand write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   orderedToSit:Z => server read=owner write
+class net.minecraft.world.entity.animal.Cat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  setTame(ZZ)V -> @hand write
 class net.minecraft.world.entity.animal.Fox  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_TRUSTED_ID_0 = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.animal.Fox.class, "DATA_TRUSTED_ID_0")

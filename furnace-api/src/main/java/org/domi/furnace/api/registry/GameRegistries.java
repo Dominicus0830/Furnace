@@ -29,6 +29,12 @@ public interface GameRegistries {
         throw new UnsupportedOperationException("defaultItemAttributeModifiers");
     }
 
+    /**
+     * 상태 효과("minecraft:speed")가 거는 속성 수정자(바닐라 MobEffects 정의의 addAttributeModifier 줄, 선언 순서). 수정자가 없는 효과·모르는 효과면 빈 목록.
+     * NMS 호환 MobEffect.attributeModifiers 가 이 값으로 채워진다. 아무 스레드에서 불러도 된다.
+     */
+    default List<EffectAttributeModifier> mobEffectAttributeModifiers(String effect) { throw new UnsupportedOperationException("mobEffectAttributeModifiers"); }
+
     /** 그 레지스트리의 항목 id(클라 번호 순). 모르는 레지스트리면 빈 목록. */
     List<String> entries(String registry);
 
@@ -81,6 +87,9 @@ public interface GameRegistries {
 
     /** 그 엔티티 종류("minecraft:pig")의 스폰 알 색 RGB(바닐라 SpawnEggItem.getColor — layer 0 은 배경, 그 밖은 점). 스폰 알이 없는 종류면 -1. */
     default int spawnEggColor(String entityType, int layer) { throw new UnsupportedOperationException("spawnEggColor"); }
+
+    /** 그 상태 효과("minecraft:speed")의 색 RGB(바닐라 MobEffect.getColor, 0xRRGGBB). 모르는 효과면 -1. */
+    default int mobEffectColor(String effect) { throw new UnsupportedOperationException("mobEffectColor"); }
 
     /** 그 스택을 쓰는(먹기·당기기·막기 …) 최대 틱(바닐라 ItemStack.getUseDuration — 음식 eat_seconds×20, 활 72000, 쇠뇌 장전+3 등). 못 쓰는 아이템은 0. */
     default int itemUseDuration(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemUseDuration"); }

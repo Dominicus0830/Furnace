@@ -283,7 +283,7 @@ final class Mappings {
                     if (!after.equals(b.getAfter())) b.setAfter(after);
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerRespawnEvent.class, org.bukkit.event.player.PlayerRespawnEvent.class,
-                f -> new org.bukkit.event.player.PlayerRespawnEvent(p(f.player()), Compat.location(f.respawnLocation()), !f.isWorldSpawn()),
+                f -> new org.bukkit.event.player.PlayerRespawnEvent(p(f.player()), Compat.location(f.respawnLocation()), f.isBedSpawn(), f.isAnchorSpawn()),
                 (f, b) -> {
                     var loc = Compat.location(b.getRespawnLocation());
                     if (!loc.equals(f.respawnLocation())) f.respawnLocation(loc);
@@ -747,6 +747,16 @@ final class Mappings {
     }
 
     /** Furnace vanilla 피해 종류(minecraft:fall 등) → Bukkit DamageCause. 모르는 것은 CUSTOM. */
+    /** Furnace 피해 이벤트의 피해 종류 키·원인 엔티티·직접 엔티티로 Paper DamageSource 를 만든다(모르는 종류는 generic). */
+    static org.bukkit.damage.DamageSource damageSource(org.domi.furnace.api.event.entity.EntityDamageEvent f) {
+        org.bukkit.NamespacedKey key = f.cause() == null ? null : org.bukkit.NamespacedKey.fromString(f.cause());
+        org.bukkit.damage.DamageType type = key == null ? null : org.bukkit.Registry.DAMAGE_TYPE.get(key);
+        var b = org.bukkit.damage.DamageSource.builder(type != null ? type : org.bukkit.damage.DamageType.GENERIC);
+        if (f.causingEntity() != null) b.withCausingEntity(Compat.entity(f.causingEntity()));
+        if (f.directEntity() != null) b.withDirectEntity(Compat.entity(f.directEntity()));
+        return b.build();
+    }
+
     static DamageCause cause(String type) {
         String k = type == null ? "" : type.substring(type.indexOf(':') + 1);
         return switch (k) {
@@ -840,8 +850,9 @@ final class Mappings {
                 f -> {
                     var target = Compat.entity(f.entity());
                     var source = f.directEntity() != null ? f.directEntity() : f.causingEntity();
-                    if (source == null) return new org.bukkit.event.entity.EntityDamageEvent(target, cause(f.cause()), f.damage());
-                    return new org.bukkit.event.entity.EntityDamageByEntityEvent(Compat.entity(source), target, byEntityCause(f.cause(), source), f.damage());
+                    var ds = damageSource(f);
+                    if (source == null) return new org.bukkit.event.entity.EntityDamageEvent(target, cause(f.cause()), ds, f.damage());
+                    return new org.bukkit.event.entity.EntityDamageByEntityEvent(Compat.entity(source), target, byEntityCause(f.cause(), source), ds, f.damage());
                 },
                 (f, b) -> {
                     if ((float) b.getDamage() != f.damage()) f.setDamage((float) b.getDamage());

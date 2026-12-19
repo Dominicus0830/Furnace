@@ -1,6 +1,9 @@
 package org.bukkit.event.player;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 
@@ -34,6 +37,16 @@ public class PlayerKickEvent extends PlayerEvent implements Cancellable {
 
     /** 나갔다는 방송 문구 — 바꾸면 이어서 오는 PlayerQuitEvent 의 처음 퇴장 메시지가 된다(null·빈 문자열이면 알림 없음). */
     public void setLeaveMessage(String leaveMessage) { this.leaveMessage = leaveMessage; }
+
+    /** Paper: 같은 메시지의 Component 형(없으면 null). */
+    public @Nullable Component leaveMessage() { return leaveMessage == null ? null : LegacyComponentSerializer.legacySection().deserialize(leaveMessage); }
+
+    public void leaveMessage(@Nullable Component message) { leaveMessage = message == null ? null : LegacyComponentSerializer.legacySection().serialize(message); }
+
+    /** Paper: 킥 사유의 Component 형. */
+    public @org.jetbrains.annotations.NotNull Component reason() { return kickReason == null ? Component.empty() : LegacyComponentSerializer.legacySection().deserialize(kickReason); }
+
+    public void reason(@org.jetbrains.annotations.NotNull Component reason) { kickReason = LegacyComponentSerializer.legacySection().serialize(reason); }
 
     @Override
     public boolean isCancelled() { return cancelled; }

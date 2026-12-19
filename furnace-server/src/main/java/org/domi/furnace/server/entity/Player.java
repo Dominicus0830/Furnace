@@ -2851,9 +2851,12 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
      * 아무것도 바뀌지 않는다. 그 밖에는 탈것을 타고 있으면 먼저 내리고(깨어 있어야 하니 자던 중이면 깨운 뒤) 보정 텔레포트를 보내
      * true. 결과는 이벤트가 정하므로 어느 스레드에서나 부를 수 있고, 내리기·깨우기는 소유 region 스레드로 넘어간다.
      */
-    public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch) {
+    public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch) { return pluginTeleport(x, y, z, yaw, pitch, "PLUGIN"); }
+
+    /** 원인(Bukkit TeleportCause 이름)을 PlayerTeleportEvent 에 싣는 판. */
+    public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause) {
         if (isDisconnected() || !hasTeleporter() || vitals().health() <= 0.0F) return false;   // 죽은 플레이어는 이벤트 없이 false(CraftPlayer#teleport)
-        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z, yaw, pitch)) return false;
+        if (!vitals().env().gameEvents().playerTeleport(this, x, y, z, yaw, pitch, cause)) return false;
         // CraftPlayer#teleport: 이벤트가 통과한 뒤 열린 창(상자·플러그인 메뉴 등)을 TELEPORT 사유로 닫는다 — 바닐라 이동 경로는 닫지 않는다.
         var ih = inventoryHost();
         var open = containerMenu;
@@ -2886,9 +2889,14 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
      */
     public boolean pluginTeleportToWorld(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch,
                                          java.util.function.Consumer<Boolean> done) {
+        return pluginTeleportToWorld(target, x, y, z, yaw, pitch, "PLUGIN", done);
+    }
+
+    public boolean pluginTeleportToWorld(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, String cause,
+                                         java.util.function.Consumer<Boolean> done) {
         var wt = worldTeleporter;
         if (isDisconnected() || wt == null || vitals().health() <= 0.0F) return false;
-        if (!vitals().env().gameEvents().playerTeleport(this, target.dimension(), x, y, z, yaw, pitch)) return false;
+        if (!vitals().env().gameEvents().playerTeleport(this, target.dimension(), x, y, z, yaw, pitch, cause)) return false;
         var ih = inventoryHost();
         var open = containerMenu;
         if (ih != null && hasOpenContainer()) ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);

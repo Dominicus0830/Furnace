@@ -269,6 +269,12 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerBedLeaveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBedLeaveEvent(p, w, bp));
             fire.put(org.bukkit.event.world.StructureGrowEvent.class, () -> new org.domi.furnace.api.event.world.StructureGrowEvent(w, bp, "TREE", false, null,
                     java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR))));
+            fire.put(org.bukkit.event.block.BlockDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockDispenseEvent(w, bp,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), 0.1, 0.2, 0.3));
+            fire.put(org.bukkit.event.block.BlockDamageEvent.class, () -> new org.domi.furnace.api.event.block.BlockDamageEvent(w, bp, p, "north",
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), false));
+            fire.put(org.bukkit.event.block.BlockDamageAbortEvent.class, () -> new org.domi.furnace.api.event.block.BlockDamageAbortEvent(w, bp, p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:stone")));
             fire.put(org.bukkit.event.block.SignChangeEvent.class, () -> new org.domi.furnace.api.event.block.SignChangeEvent(w, bp, p, true,
                     java.util.List.of(org.domi.furnace.api.text.Text.text("a"), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty())));
             fire.put(io.papermc.paper.event.block.CompostItemEvent.class, () -> new org.domi.furnace.api.event.block.CompostItemEvent(w, bp,

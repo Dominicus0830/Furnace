@@ -187,6 +187,9 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBeaconActivated;
     private final EventBusImpl.Flag wSheepDyeWool;
     private final EventBusImpl.Flag wSignChange;
+    private final EventBusImpl.Flag wBlockDamage;
+    private final EventBusImpl.Flag wBlockDamageAbort;
+    private final EventBusImpl.Flag wBlockDispense;
     private final EventBusImpl.Flag wStructureGrow;
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
@@ -311,6 +314,9 @@ public final class PluginGameEvents implements GameEvents {
         wBeaconActivated = b.flag(BeaconActivatedEvent.class);
         wSheepDyeWool = b.flag(SheepDyeWoolEvent.class);
         wSignChange = b.flag(SignChangeEvent.class);
+        wBlockDamage = b.flag(org.domi.furnace.api.event.block.BlockDamageEvent.class);
+        wBlockDamageAbort = b.flag(org.domi.furnace.api.event.block.BlockDamageAbortEvent.class);
+        wBlockDispense = b.flag(org.domi.furnace.api.event.block.BlockDispenseEvent.class);
         wStructureGrow = b.flag(org.domi.furnace.api.event.world.StructureGrowEvent.class);
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
@@ -506,9 +512,14 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public boolean playerTeleport(Player p, String dimension, double x, double y, double z, float yaw, float pitch) {
+        return playerTeleport(p, dimension, x, y, z, yaw, pitch, "UNKNOWN");
+    }
+
+    @Override
+    public boolean playerTeleport(Player p, String dimension, double x, double y, double z, float yaw, float pitch, String cause) {
         if (!wPlayerTeleport.on()) return true;
         return !bus().call(new PlayerTeleportEvent(host.player(p), new Location(p.dimension(), p.x(), p.y(), p.z(), p.yaw(), p.pitch()),
-                new Location(dimension, x, y, z, yaw, pitch))).isCancelled();
+                new Location(dimension, x, y, z, yaw, pitch), cause)).isCancelled();
     }
 
     @Override
@@ -1422,6 +1433,34 @@ public final class PluginGameEvents implements GameEvents {
         var loc = new Location(turtle.level().dimension(), pos.x(), pos.y(), pos.z());
         var ev = bus().call(new org.domi.furnace.api.event.entity.TurtleLayEggEvent(EntityHandle.of(host, turtle), loc, eggs));
         return ev.isCancelled() ? 0 : ev.eggCount();
+    }
+
+    @Override
+    public boolean wantsBlockDamage() { return wBlockDamage.on(); }
+
+    @Override
+    public Boolean blockDamage(Player p, String dimension, org.domi.furnace.server.block.Pos pos, int face, ItemStack inHand, boolean instaBreak) {
+        if (!wBlockDamage.on()) return instaBreak;
+        String f = face < 0 || face >= FACES.length ? null : FACES[face];
+        var ev = bus().call(new org.domi.furnace.api.event.block.BlockDamageEvent(dimension, bp(pos), host.player(p), f, ApiConvert.item(inHand, items()), instaBreak));
+        return ev.isCancelled() ? null : ev.instaBreak();
+    }
+
+    @Override
+    public void blockDamageAbort(Player p, String dimension, org.domi.furnace.server.block.Pos pos, ItemStack inHand) {
+        if (wBlockDamageAbort.on()) bus().call(new org.domi.furnace.api.event.block.BlockDamageAbortEvent(dimension, bp(pos), host.player(p), ApiConvert.item(inHand, items())));
+    }
+
+    @Override
+    public boolean wantsBlockDispense() { return wBlockDispense.on(); }
+
+    @Override
+    public Dispensed blockDispense(String dimension, org.domi.furnace.server.block.Pos pos, Dispensed what) {
+        if (!wBlockDispense.on()) return what;
+        var ev = bus().call(new org.domi.furnace.api.event.block.BlockDispenseEvent(dimension, bp(pos), ApiConvert.item(what.item(), items()),
+                what.vx(), what.vy(), what.vz()));
+        if (ev.isCancelled()) return null;
+        return new Dispensed(ApiConvert.item(ev.item()), ev.velocityX(), ev.velocityY(), ev.velocityZ());
     }
 
     @Override

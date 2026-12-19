@@ -6,9 +6,11 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.InstantenousMobEffect;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import org.domi.furnace.api.Furnace;
 
 /**
@@ -87,9 +89,20 @@ public final class NmsMobEffects {
                         for (String id : ids) {
                             Row row = ROWS.get(id);
                             if (row == null) throw new IllegalStateException("server effect without a definition: " + id);
-                            reg.add(ResourceLocation.parse(id), row.instant()
-                                    ? new InstantenousMobEffect(row.category(), row.color())
-                                    : new MobEffect(row.category(), row.color()) {});
+                            MobEffect effect = row.instant() ? new InstantenousMobEffect(row.category(), row.color()) : new MobEffect(row.category(), row.color()) {};
+                            // 속성 수정자는 서버 효과 데이터(바닐라 MobEffects 의 addAttributeModifier 줄)에서
+                            for (var m : Furnace.server().gameRegistries().mobEffectAttributeModifiers(id)) {
+                                effect.addAttributeModifier(NmsAttributes.holder("minecraft:" + m.attribute()), ResourceLocation.parse(m.id()), m.amount(),
+                                        AttributeModifier.Operation.BY_ID.apply(m.operation()));
+                            }
+                            if (id.equals("minecraft:darkness")) effect.setBlendDuration(22);   // 바닐라 MobEffects.DARKNESS
+                            switch (id) {   // 바닐라 MobEffects 의 withSoundOnAdded
+                                case "minecraft:bad_omen" -> effect.withSoundOnAdded(SoundEvents.APPLY_EFFECT_BAD_OMEN);
+                                case "minecraft:trial_omen" -> effect.withSoundOnAdded(SoundEvents.APPLY_EFFECT_TRIAL_OMEN);
+                                case "minecraft:raid_omen" -> effect.withSoundOnAdded(SoundEvents.APPLY_EFFECT_RAID_OMEN);
+                                default -> { }
+                            }
+                            reg.add(ResourceLocation.parse(id), effect);
                         }
                     });
                     registry = r;
