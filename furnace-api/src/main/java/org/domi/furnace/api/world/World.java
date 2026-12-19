@@ -471,6 +471,11 @@ public interface World {
         throw new UnsupportedOperationException("blockEntityPositionsNow");
     }
 
+    /** Paper CraftWorld#unloadChunk: 로드된 청크를 지금 내린다(save=false 면 저장 없이). 구독자·티켓·플레이어 시야가 붙잡고 있으면 false, 이미 없으면 true. 청크 소유 스레드에서. */
+    default boolean unloadChunkNow(int chunkX, int chunkZ, boolean save) {
+        throw new UnsupportedOperationException("unloadChunkNow");
+    }
+
     /** Paper Chunk#getPersistentDataContainer 의 살아 있는 쪽: 그 청크(로드됨)의 ChunkBukkitValues 를 지금 스레드에서 고친다. 소유 스레드가 아니면 ThreadOwnershipException, 로드되지 않았으면 false. */
     default boolean editChunkPersistentDataNow(int chunkX, int chunkZ, java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
         throw new UnsupportedOperationException("editChunkPersistentDataNow");

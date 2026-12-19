@@ -256,6 +256,19 @@ class PluginApiStage2Test {
     }
 
     @Test
+    void unloadChunkNowFollowsPaperUnloadChunk() throws Exception {
+        var w = api();
+        var c = new ChunkPos(2, 2);
+        core.world().submitAtChunk(c, r -> r.chunkAtBlocking(c)).get(30, TimeUnit.SECONDS);
+        assertTrue(w.chunkAt(2, 2).isLoaded());
+        // 소유 스레드가 아니면 ThreadOwnershipException
+        assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> w.unloadChunkNow(2, 2, true));
+        assertTrue(this.<Boolean>at(c, r -> w.unloadChunkNow(2, 2, false)));
+        assertFalse(w.chunkAt(2, 2).isLoaded());
+        assertTrue(this.<Boolean>at(c, r -> w.unloadChunkNow(2, 2, true)));   // 이미 내려가 있으면 true
+    }
+
+    @Test
     void chunkPersistentDataNowEditsOnOwnerThread() throws Exception {
         var w = api();
         // 소유 스레드에서 곧바로 고치면 같은 값이 읽힌다(Paper Chunk#getPersistentDataContainer)
