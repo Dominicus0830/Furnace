@@ -29,6 +29,15 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     /** 호환 모듈 전용(Compat 캐시가 만든다). */
     public CraftWorld(org.domi.furnace.api.world.World handle) { this.handle = handle; }
 
+    private volatile org.bukkit.persistence.PersistentDataContainer pdc;
+
+    @Override
+    public org.bukkit.persistence.PersistentDataContainer getPersistentDataContainer() {
+        var p = pdc;
+        if (p == null) pdc = p = org.domi.furnace.compat.paper.PdcViews.craft(new org.domi.furnace.compat.paper.WorldPdc(handle));
+        return p;
+    }
+
     private volatile org.bukkit.WorldBorder worldBorder;
 
     @Override
