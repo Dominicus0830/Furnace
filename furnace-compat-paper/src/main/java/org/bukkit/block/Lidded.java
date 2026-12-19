@@ -8,16 +8,16 @@ public interface Lidded {
 
     /** 소리와 함께 뚜껑을 연다. 이미 열려 있으면 아무것도 안 한다. */
     default void open() {
-        org.bukkit.craftbukkit.block.LidAccess.set(this, true);
+        org.domi.furnace.compat.paper.LidAccess.set(this, true);
     }
 
     /** 소리와 함께 뚜껑을 닫는다. */
     default void close() {
-        org.bukkit.craftbukkit.block.LidAccess.set(this, false);
+        org.domi.furnace.compat.paper.LidAccess.set(this, false);
     }
 
     /** 플러그인이 열어 둔 상태인가(플레이어가 연 것은 세지 않는다). */
     default boolean isOpen() {
-        return org.bukkit.craftbukkit.block.LidAccess.get(this);
+        return org.domi.furnace.compat.paper.LidAccess.get(this);
     }
 }
