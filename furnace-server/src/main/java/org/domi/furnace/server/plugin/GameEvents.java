@@ -135,7 +135,34 @@ public interface GameEvents {
     /** 블록 설치 이벤트 구독자가 있는가. */
     default boolean wantsBlockPlace() { return false; }
 
-    default boolean playerPickup(Player p, ItemStack stack) { return true; }
+    /** 줍기 이벤트의 결론: 취소 여부와, 취소·성공 때 줍는 연출(take_item_entity)을 보낼지. */
+    record PickupVerdict(boolean cancelled, boolean flyAtPlayer) {
+        public static final PickupVerdict PROCEED = new PickupVerdict(false, true);
+    }
+
+    /** 걸이 엔티티(그림·액자·끈 매듭)가 부서지기 직전(Paper HangingBreakEvent). remover 는 부순 쪽(없으면 null). false 면 취소. */
+    default boolean hangingBreak(org.domi.furnace.server.entity.HangingEntity hanging, org.domi.furnace.api.event.hanging.HangingBreakEvent.Cause cause,
+                                 org.domi.furnace.server.entity.Targetable remover) { return true; }
+
+    /** 보트·광산 수레가 피해를 받을 때(Paper VehicleDamageEvent). 바뀐 피해량, 취소면 NaN. */
+    default float vehicleDamage(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker, float amount) { return amount; }
+
+    /** 보트·광산 수레가 부서지기 직전(Paper VehicleDestroyEvent). false 면 취소(호출한 쪽이 피해량을 40 으로 고정한다). */
+    default boolean vehicleDestroy(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker) { return true; }
+
+    /** 액자 아이템 넣기·빼기·돌리기(Paper PlayerItemFrameChangeEvent). 취소면 null, 아니면 처리기가 정한(바꿨을 수 있는) 아이템. */
+    default ItemStack itemFrameChange(Player p, org.domi.furnace.server.entity.ItemFrame frame, ItemStack item, org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action action) { return item; }
+
+    /** Paper PlayerAttemptPickupItemEvent: 줍기 지연이 끝난 바닥 아이템에 닿을 때(인벤토리가 가득 차도) 부른다. */
+    default PickupVerdict playerAttemptPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, int remaining) { return PickupVerdict.PROCEED; }
+
+    /** 옛 PlayerPickupItemEvent(Paper: 줍기 가능이 꺼진 플레이어는 미리 취소된 채로 불린다). stack 은 인벤토리에 들어갈 개수만 센 사본. */
+    default PickupVerdict playerPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, ItemStack stack, int remaining, boolean precancelled) {
+        return new PickupVerdict(precancelled, !precancelled);
+    }
+
+    /** EntityPickupItemEvent(플레이어가 줍는 경우). 줍기를 진행하면 true. */
+    default boolean entityPickup(Player who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) { return !precancelled; }
 
     default boolean inventoryClick(Player p, AbstractContainerMenu menu, int slot, int button, ClickType type) { return true; }
 

@@ -121,6 +121,12 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerDropItem;
     private final EventBusImpl.Flag wBlockPlace;
     private final EventBusImpl.Flag wPlayerPickupItem;
+    private final EventBusImpl.Flag wPlayerAttemptPickupItem;
+    private final EventBusImpl.Flag wEntityPickupItem;
+    private final EventBusImpl.Flag wHangingBreak;
+    private final EventBusImpl.Flag wItemFrameChange;
+    private final EventBusImpl.Flag wVehicleDamage;
+    private final EventBusImpl.Flag wVehicleDestroy;
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wInventoryClick;
     private final EventBusImpl.Flag wInventoryOpen;
@@ -242,6 +248,12 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerDropItem = b.flag(PlayerDropItemEvent.class);
         wBlockPlace = b.flag(org.domi.furnace.api.event.block.BlockPlaceEvent.class);
         wPlayerPickupItem = b.flag(PlayerPickupItemEvent.class);
+        wPlayerAttemptPickupItem = b.flag(org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent.class);
+        wEntityPickupItem = b.flag(org.domi.furnace.api.event.entity.EntityPickupItemEvent.class);
+        wHangingBreak = b.flag(org.domi.furnace.api.event.hanging.HangingBreakEvent.class);
+        wItemFrameChange = b.flag(org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.class);
+        wVehicleDamage = b.flag(org.domi.furnace.api.event.vehicle.VehicleDamageEvent.class);
+        wVehicleDestroy = b.flag(org.domi.furnace.api.event.vehicle.VehicleDestroyEvent.class);
         wCraftItem = b.flag(CraftItemEvent.class);
         wInventoryClick = b.flag(InventoryClickEvent.class);
         wInventoryOpen = b.flag(InventoryOpenEvent.class);
@@ -587,9 +599,61 @@ public final class PluginGameEvents implements GameEvents {
     public boolean wantsBlockPlace() { return wBlockPlace.on(); }
 
     @Override
-    public boolean playerPickup(Player p, ItemStack stack) {
-        if (!wPlayerPickupItem.on()) return true;
-        return !bus().call(new PlayerPickupItemEvent(host.player(p), ApiConvert.item(stack, items()))).isCancelled();
+    public boolean hangingBreak(org.domi.furnace.server.entity.HangingEntity hanging, org.domi.furnace.api.event.hanging.HangingBreakEvent.Cause cause,
+                                org.domi.furnace.server.entity.Targetable remover) {
+        if (!wHangingBreak.on()) return true;
+        org.domi.furnace.api.entity.Entity r = remover instanceof Player p ? host.player(p) : remover instanceof Entity e ? EntityHandle.of(host, e) : null;
+        return !bus().call(new org.domi.furnace.api.event.hanging.HangingBreakEvent(EntityHandle.of(host, hanging), cause, r)).isCancelled();
+    }
+
+    private org.domi.furnace.api.entity.Entity handleOf(org.domi.furnace.server.entity.Targetable t) {
+        return t instanceof Player p ? host.player(p) : t instanceof Entity e ? EntityHandle.of(host, e) : null;
+    }
+
+    @Override
+    public float vehicleDamage(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker, float amount) {
+        if (!wVehicleDamage.on()) return amount;
+        var ev = bus().call(new org.domi.furnace.api.event.vehicle.VehicleDamageEvent(EntityHandle.of(host, vehicle), handleOf(attacker), amount));
+        return ev.isCancelled() ? Float.NaN : (float) ev.damage();
+    }
+
+    @Override
+    public boolean vehicleDestroy(Entity vehicle, org.domi.furnace.server.entity.Targetable attacker) {
+        if (!wVehicleDestroy.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.vehicle.VehicleDestroyEvent(EntityHandle.of(host, vehicle), handleOf(attacker))).isCancelled();
+    }
+
+    @Override
+    public ItemStack itemFrameChange(Player p, org.domi.furnace.server.entity.ItemFrame frame, ItemStack item,
+                                     org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action action) {
+        if (!wItemFrameChange.on()) return item;
+        var given = ApiConvert.item(item, items());
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent(host.player(p), EntityHandle.of(host, frame), given, action));
+        return ev.isCancelled() ? null : fromApi(ev.item(), given, item);
+    }
+
+    @Override
+    public PickupVerdict playerAttemptPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, int remaining) {
+        if (!wPlayerAttemptPickupItem.on()) return PickupVerdict.PROCEED;
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent(host.player(p), EntityHandle.of(host, item), remaining));
+        return new PickupVerdict(ev.isCancelled(), ev.flyAtPlayer());
+    }
+
+    @Override
+    public PickupVerdict playerPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, ItemStack stack, int remaining, boolean precancelled) {
+        if (!wPlayerPickupItem.on()) return new PickupVerdict(precancelled, !precancelled);
+        var ev = new PlayerPickupItemEvent(host.player(p), ApiConvert.item(stack, items()), EntityHandle.of(host, item), remaining);
+        if (precancelled) ev.setCancelled(true);
+        bus().call(ev);
+        return new PickupVerdict(ev.isCancelled(), ev.flyAtPlayer());
+    }
+
+    @Override
+    public boolean entityPickup(Player who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) {
+        if (!wEntityPickupItem.on()) return !precancelled;
+        var ev = new org.domi.furnace.api.event.entity.EntityPickupItemEvent(host.player(who), EntityHandle.of(host, item), remaining);
+        if (precancelled) ev.setCancelled(true);
+        return !bus().call(ev).isCancelled();
     }
 
     @Override

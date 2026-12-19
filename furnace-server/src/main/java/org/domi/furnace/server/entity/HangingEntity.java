@@ -2,6 +2,7 @@
 // 100틱마다 붙은 면이 아직 단단한지 확인한다. 움직이거나 밀리면 떨어진다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.api.event.hanging.HangingBreakEvent;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Dir;
@@ -143,6 +144,9 @@ public abstract class HangingEntity extends Entity {
         if (checkInterval++ == 100) {
             checkInterval = 0;
             if (!isRemoved() && !survives()) {
+                // Paper: 자리가 막혔으면(공기가 아니면) OBSTRUCTION, 받침이 사라졌으면 PHYSICS
+                var cause = B.isAir(level.getBlockState(new Pos((int) Math.floor(x()), (int) Math.floor(y()), (int) Math.floor(z())))) ? HangingBreakEvent.Cause.PHYSICS : HangingBreakEvent.Cause.OBSTRUCTION;
+                if (!level.gameEvents().hangingBreak(this, cause, null) || isRemoved()) return;
                 discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
                 dropItem(null);
             }
@@ -173,6 +177,8 @@ public abstract class HangingEntity extends Entity {
     public boolean hurtBy(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
         if (!isRemoved()) {
+            var cause = source.explosion() ? HangingBreakEvent.Cause.EXPLOSION : attacker != null ? HangingBreakEvent.Cause.ENTITY : HangingBreakEvent.Cause.DEFAULT;
+            if (!level.gameEvents().hangingBreak(this, cause, attacker) || isRemoved()) return true;
             kill();
             markHurt();
             dropItem(attacker);
@@ -198,6 +204,7 @@ public abstract class HangingEntity extends Entity {
     @Override
     public void move(int mover, double dx, double dy, double dz) {
         if (!isRemoved() && dx * dx + dy * dy + dz * dz > 0.0) {
+            if (!level.gameEvents().hangingBreak(this, HangingBreakEvent.Cause.PHYSICS, null) || isRemoved()) return;
             kill();
             dropItem(null);
         }
