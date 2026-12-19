@@ -968,6 +968,53 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             x.splashNow();
         }
 
+        private org.domi.furnace.server.entity.FireworkRocketEntity firework() {
+            if (!(p instanceof org.domi.furnace.server.entity.FireworkRocketEntity x)) throw new IllegalStateException(p.type().name() + " is not a firework rocket");
+            return x;
+        }
+
+        @Override public int fireworkLife() { check(); return firework().life(); }
+
+        @Override public void setFireworkLife(int value) { if (writable()) firework().setLife(value); }
+
+        @Override public int fireworkLifetime() { check(); return firework().lifetime(); }
+
+        @Override public void setFireworkLifetime(int value) { if (writable()) firework().setLifetime(value); }
+
+        @Override
+        public java.util.UUID fireworkAttachedTo() {
+            check();
+            var a = firework().attachedTo();
+            return a == null ? null : a.uuid();
+        }
+
+        @Override
+        public boolean setFireworkAttachedTo(java.util.UUID player) {
+            if (!writable()) return false;
+            if (player == null) {
+                firework().setAttachedTo(null);
+                return true;
+            }
+            var found = host.core().players().stream().filter(x -> x.uuid().equals(player)).findFirst();
+            if (found.isEmpty()) return false;
+            firework().setAttachedTo(found.get());
+            return true;
+        }
+
+        @Override public boolean fireworkShotAtAngle() { check(); return firework().isShotAtAngle(); }
+
+        @Override public void setFireworkShotAtAngle(boolean value) { if (writable()) firework().setShotAtAngle(value); }
+
+        @Override public java.util.UUID fireworkSpawningEntity() { check(); return firework().ownerUuid(); }
+
+        @Override public org.domi.furnace.api.item.ItemStack fireworkItem() { check(); return ApiConvert.item(firework().getItem(), host.core().world().itemRegistry()); }
+
+        @Override
+        public void setFireworkItem(org.domi.furnace.api.item.ItemStack stack) {
+            if (!writable()) return;
+            firework().setItem(stack == null ? org.domi.furnace.server.entity.FireworkRocketEntity.defaultFireworkItem() : ApiConvert.item(stack, host.core().world().itemRegistry()));
+        }
+
         private org.domi.furnace.server.entity.AbstractHurtingProjectile hurting() {
             if (!(p instanceof org.domi.furnace.server.entity.AbstractHurtingProjectile x)) throw new IllegalStateException(p.type().name() + " is not a fireball");
             return x;

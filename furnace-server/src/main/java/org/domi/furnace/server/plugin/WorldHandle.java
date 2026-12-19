@@ -714,6 +714,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         if (e == null) throw new IllegalArgumentException("entity type that cannot be created: " + id);
         e.moveTo(at.x(), at.y(), at.z(), at.yaw(), at.pitch());
         if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud cloud) cloud.applyNewObjectDefaults();   // Paper 는 새 객체(반경 3·지속 600)
+        if (e instanceof org.domi.furnace.server.entity.FireworkRocketEntity rocket) rocket.applyNewObjectDefaults();   // Paper 는 새 로켓 생성자(수명 10 + 난수)
         if (e instanceof org.domi.furnace.server.entity.Mob mob) {
             if (mob instanceof org.domi.furnace.server.entity.Villager v) v.setFinalizeReason(org.domi.furnace.server.entity.spawn.SpawnReason.COMMAND);
             mob.finalizeSpawnGroup(level.random(), level.getCurrentDifficultyAt(mob.blockPosition()), null);

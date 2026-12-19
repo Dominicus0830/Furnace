@@ -163,4 +163,34 @@ public interface ProjectileState extends EntityState {
     default boolean projectileHasBeenShot() { throw new UnsupportedOperationException("projectileHasBeenShot"); }
 
     default void setProjectileHasBeenShot(boolean value) { throw new UnsupportedOperationException("setProjectileHasBeenShot"); }
+
+    // ---- 폭죽 로켓(Paper CraftFirework) — 폭죽 로켓만 지원한다.
+
+    /** 날아온 틱(바닐라 life). */
+    default int fireworkLife() { throw new UnsupportedOperationException("fireworkLife"); }
+
+    default void setFireworkLife(int value) { throw new UnsupportedOperationException("setFireworkLife"); }
+
+    /** 터질 틱(바닐라 lifetime). */
+    default int fireworkLifetime() { throw new UnsupportedOperationException("fireworkLifetime"); }
+
+    default void setFireworkLifetime(int value) { throw new UnsupportedOperationException("setFireworkLifetime"); }
+
+    /** 붙은 플레이어(겉날개 가속)의 UUID, 없으면 null. 붙을 수 있는 대상은 플레이어뿐이다. */
+    default java.util.UUID fireworkAttachedTo() { throw new UnsupportedOperationException("fireworkAttachedTo"); }
+
+    /** 그 플레이어에 붙인다(null 이면 뗀다). 살아 있는 플레이어가 아니면 거짓. */
+    default boolean setFireworkAttachedTo(java.util.UUID player) { throw new UnsupportedOperationException("setFireworkAttachedTo"); }
+
+    default boolean fireworkShotAtAngle() { throw new UnsupportedOperationException("fireworkShotAtAngle"); }
+
+    default void setFireworkShotAtAngle(boolean value) { throw new UnsupportedOperationException("setFireworkShotAtAngle"); }
+
+    /** 쏜 엔티티의 UUID(Paper spawningEntity), 없으면 null. */
+    default java.util.UUID fireworkSpawningEntity() { throw new UnsupportedOperationException("fireworkSpawningEntity"); }
+
+    default org.domi.furnace.api.item.ItemStack fireworkItem() { throw new UnsupportedOperationException("fireworkItem"); }
+
+    /** null 이면 기본 폭죽 아이템(Paper setItem(null)). */
+    default void setFireworkItem(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("setFireworkItem"); }
 }
