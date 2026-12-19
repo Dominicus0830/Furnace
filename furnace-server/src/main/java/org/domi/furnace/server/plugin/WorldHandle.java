@@ -1001,6 +1001,9 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         if (any instanceof org.domi.furnace.server.block.entity.JukeboxBlockEntity jb) {   // 바닐라 ContainerSingleItem: 칸 1개(Bukkit JukeboxInventory)
             return Optional.<Inventory>of(new OwnedInventory(host, jb.type(), 1, blockRunner(pos, jb)));
         }
+        if (any instanceof org.domi.furnace.server.block.entity.LecternBlockEntity lb) {   // CraftBukkit LecternInventory: 칸 1개(책)
+            return Optional.<Inventory>of(new OwnedInventory(host, lb.type(), 1, blockRunner(pos, lb)));
+        }
         if (!(any instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity be)
                 || be instanceof org.domi.furnace.server.block.entity.CampfireBlockEntity) {   // 모닥불은 Bukkit 에서도 Inventory 가 아니다
             return Optional.empty();
@@ -1042,6 +1045,23 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
                             public org.domi.furnace.server.entity.ItemStack get(int slot) { return jb.theItem(); }
 
                             public void set(int slot, org.domi.furnace.server.entity.ItemStack s) { jb.setTheItem(s == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : s, r.level()); }
+                        });
+                        @SuppressWarnings("unchecked") T t = (T) o[0];
+                        return t;
+                    }
+                    if (original instanceof org.domi.furnace.server.block.entity.LecternBlockEntity lb) {
+                        // CraftBukkit LecternInventory.setItem: 칸 0 이면 setBook(책) 뒤 레벨이 있으면 resetBookState(has_book = 책 있음)
+                        Object[] o = new Object[1];
+                        o[0] = op.apply(new OwnedInventory.Slots() {
+                            public int size() { return 1; }
+
+                            public org.domi.furnace.server.entity.ItemStack get(int slot) { return slot == 0 ? lb.book() : org.domi.furnace.server.entity.ItemStack.EMPTY; }
+
+                            public void set(int slot, org.domi.furnace.server.entity.ItemStack s) {
+                                if (slot != 0) return;
+                                lb.setBook(s == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : s, r.level());
+                                org.domi.furnace.server.block.types.LecternBlock.resetBookState(null, r.level(), lb.pos(), r.level().getBlockState(lb.pos()), lb.hasBook());
+                            }
                         });
                         @SuppressWarnings("unchecked") T t = (T) o[0];
                         return t;

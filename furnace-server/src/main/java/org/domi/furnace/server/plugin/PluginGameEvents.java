@@ -63,6 +63,7 @@ import org.domi.furnace.api.event.inventory.BrewingStartEvent;
 import org.domi.furnace.api.event.block.BeaconActivatedEvent;
 import org.domi.furnace.api.event.entity.SheepDyeWoolEvent;
 import org.domi.furnace.api.event.block.CompostItemEvent;
+import org.domi.furnace.api.event.block.SignChangeEvent;
 import org.domi.furnace.api.event.block.EntityCompostItemEvent;
 import org.domi.furnace.api.event.player.PlayerDeepSleepEvent;
 import org.domi.furnace.api.event.block.BeaconDeactivatedEvent;
@@ -147,6 +148,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityTame;
     private final EventBusImpl.Flag wEntityToggleSit;
     private final EventBusImpl.Flag wEntityPoseChange;
+    private final EventBusImpl.Flag wDragonChangePhase;
     private final EventBusImpl.Flag wRegainHealth;
     private final EventBusImpl.Flag wExplosionPrime, wCreeperPower, wCreeperIgnite, wPigZombieAnger;
     private final EventBusImpl.Flag wPotionEffect;
@@ -182,6 +184,8 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBrewingStart;
     private final EventBusImpl.Flag wBeaconActivated;
     private final EventBusImpl.Flag wSheepDyeWool;
+    private final EventBusImpl.Flag wSignChange;
+    private final EventBusImpl.Flag wStructureGrow;
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
@@ -263,6 +267,7 @@ public final class PluginGameEvents implements GameEvents {
         wEntityTame = b.flag(EntityTameEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
         wEntityPoseChange = b.flag(EntityPoseChangeEvent.class);
+        wDragonChangePhase = b.flag(org.domi.furnace.api.event.entity.EnderDragonChangePhaseEvent.class);
         wRegainHealth = b.flag(org.domi.furnace.api.event.entity.EntityRegainHealthEvent.class);
         wExplosionPrime = b.flag(org.domi.furnace.api.event.entity.ExplosionPrimeEvent.class);
         wCreeperPower = b.flag(org.domi.furnace.api.event.entity.CreeperPowerEvent.class);
@@ -301,6 +306,8 @@ public final class PluginGameEvents implements GameEvents {
         wBrewingStart = b.flag(BrewingStartEvent.class);
         wBeaconActivated = b.flag(BeaconActivatedEvent.class);
         wSheepDyeWool = b.flag(SheepDyeWoolEvent.class);
+        wSignChange = b.flag(SignChangeEvent.class);
+        wStructureGrow = b.flag(org.domi.furnace.api.event.world.StructureGrowEvent.class);
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
@@ -987,6 +994,13 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public int dragonChangePhase(Entity dragon, int current, int newPhase) {
+        if (!wDragonChangePhase.on()) return newPhase;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EnderDragonChangePhaseEvent(EntityHandle.of(host, dragon), current, newPhase));
+        return ev.isCancelled() ? -1 : ev.newPhase();
+    }
+
+    @Override
     public void entityPoseChange(Entity e, int pose) {
         if (!wEntityPoseChange.on()) return;
         bus().call(new EntityPoseChangeEvent(EntityHandle.of(host, e), org.domi.furnace.api.entity.Pose.byId(pose)));
@@ -1386,6 +1400,31 @@ public final class PluginGameEvents implements GameEvents {
         var loc = new Location(turtle.level().dimension(), pos.x(), pos.y(), pos.z());
         var ev = bus().call(new org.domi.furnace.api.event.entity.TurtleLayEggEvent(EntityHandle.of(host, turtle), loc, eggs));
         return ev.isCancelled() ? 0 : ev.eggCount();
+    }
+
+    @Override
+    public boolean wantsStructureGrow() { return wStructureGrow.on(); }
+
+    @Override
+    public java.util.List<long[]> structureGrow(String dimension, org.domi.furnace.server.block.Pos origin, String treeType, boolean bonemeal, Player who,
+                                                java.util.List<long[]> blocks) {
+        if (!wStructureGrow.on()) return blocks;
+        var reg = host.core().world().blockRegistry();
+        var snaps = new java.util.ArrayList<BlockSnapshot>(blocks.size());
+        for (long[] w : blocks) snaps.add(new BlockSnapshot(dimension, new BlockPos((int) w[0], (int) w[1], (int) w[2]), ApiConvert.block((int) w[3], reg)));
+        var ev = bus().call(new org.domi.furnace.api.event.world.StructureGrowEvent(dimension, bp(origin), treeType, bonemeal, who == null ? null : host.player(who), snaps));
+        if (ev.isCancelled()) return null;
+        var out = new java.util.ArrayList<long[]>();
+        for (BlockSnapshot s : ev.blocks()) out.add(new long[] {s.pos().x(), s.pos().y(), s.pos().z(), ApiConvert.stateId(s.data(), reg)});
+        return out;
+    }
+
+    @Override
+    public java.util.List<org.domi.furnace.api.text.Text> signChange(Player who, String dimension, org.domi.furnace.server.block.Pos pos, boolean front,
+                                                                    java.util.List<org.domi.furnace.api.text.Text> lines) {
+        if (!wSignChange.on()) return lines;
+        var ev = bus().call(new SignChangeEvent(dimension, bp(pos), host.player(who), front, lines));
+        return ev.isCancelled() ? null : ev.lines();
     }
 
     @Override

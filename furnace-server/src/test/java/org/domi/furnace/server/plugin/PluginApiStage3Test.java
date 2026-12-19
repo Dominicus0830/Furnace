@@ -747,6 +747,37 @@ class PluginApiStage3Test {
         assertEquals(0, res[2], "취소하면 화남 시간은 그대로");
     }
 
+    @Test
+    void dragonChangePhaseCancelKeepsPhaseAndPluginCanPickAnother() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        java.util.concurrent.atomic.AtomicInteger mode = new java.util.concurrent.atomic.AtomicInteger();
+        on(org.domi.furnace.api.event.entity.EnderDragonChangePhaseEvent.class, e -> {
+            log.add("phase:" + e.currentPhase() + "->" + e.newPhase());
+            if (mode.get() == 1) e.setCancelled(true);
+            if (mode.get() == 2) e.newPhase(4);
+        });
+        Object[] res = at(r -> {
+            var d = new org.domi.furnace.server.entity.EnderDragon(r.level(), r.level().nextEntityId());
+            d.moveTo(15, -60, 15, 0, 0);
+            r.level().addFreshEntity(d);
+            var pm = d.getPhaseManager();
+            pm.setPhase(org.domi.furnace.server.entity.DragonPhase.LANDING_APPROACH);
+            int first = pm.getCurrentPhase().id();
+            mode.set(1);
+            pm.setPhase(org.domi.furnace.server.entity.DragonPhase.LANDING);
+            int cancelled = pm.getCurrentPhase().id();
+            mode.set(2);
+            pm.setPhase(org.domi.furnace.server.entity.DragonPhase.CHARGING_PLAYER);
+            int swapped = pm.getCurrentPhase().id();
+            pm.setPhase(org.domi.furnace.server.entity.DragonPhase.TAKEOFF);   // 이미 그 단계 — 이벤트 없음
+            return new Object[] {first, cancelled, swapped};
+        });
+        assertEquals(2, res[0], "처리기가 손대지 않으면 그 단계로");
+        assertEquals(2, res[1], "취소하면 단계는 그대로");
+        assertEquals(4, res[2], "처리기가 새 단계를 바꾼다");
+        assertEquals(List.of("phase:10->2", "phase:2->3", "phase:2->8"), log);
+    }
+
     // ------------------------------------------------------------------ 서버 목록
 
     @Test

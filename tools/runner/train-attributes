@@ -1,0 +1,7 @@
+# 병합 열차 전용 병합 규칙(수리 2, 작업 방식 평가 2026-12-19). 러너 사본은 /work/gate/train-attributes 로 두고,
+# train.sh 가 열차 저장소의 .git/info/attributes 로 복사한다(사람의 작업 저장소에는 영향 없음).
+# 여러 PR 이 같은 파일 같은 자리에 줄을 덧붙여 생기던 손 충돌(12-17~19 87번 중 75번)을 열차가 알아서 합친다.
+furnace-compat-paper/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java merge=union
+furnace-compat-paper/src/main/java/org/domi/furnace/compat/nms/NmsServerFields.java merge=union
+furnace-api/src/main/java/org/domi/furnace/api/internal/Internals.java merge=union
+furnace-server/src/main/java/org/domi/furnace/server/plugin/InternalsImpl.java merge=union

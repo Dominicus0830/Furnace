@@ -101,6 +101,7 @@ class EventBridgeTest {
             var creeper = server.await(server.overworld().spawnEntity("minecraft:creeper", to));
             var lootCart = server.await(server.overworld().spawnEntity("minecraft:chest_minecart", to));   // 다시 채우기 이벤트의 용기
             var piglin = server.await(server.overworld().spawnEntity("minecraft:zombified_piglin", to));
+            var enderDragon = server.await(server.overworld().spawnEntity("minecraft:ender_dragon", to));
             Map<Class<?>, Supplier<org.domi.furnace.api.event.Event>> fire = new java.util.LinkedHashMap<>();
             fire.put(org.bukkit.event.player.PlayerChannelEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChannelEvent(p, "mod:a",
                     org.domi.furnace.api.event.player.PlayerChannelEvent.Action.REGISTER));
@@ -253,6 +254,10 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleStartDiggingEvent(turtle, p.location()));
             fire.put(com.destroystokyo.paper.event.entity.TurtleLayEggEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleLayEggEvent(turtle, p.location(), 2));
             fire.put(io.papermc.paper.event.player.PlayerDeepSleepEvent.class, () -> new org.domi.furnace.api.event.player.PlayerDeepSleepEvent(p));
+            fire.put(org.bukkit.event.world.StructureGrowEvent.class, () -> new org.domi.furnace.api.event.world.StructureGrowEvent(w, bp, "TREE", false, null,
+                    java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR))));
+            fire.put(org.bukkit.event.block.SignChangeEvent.class, () -> new org.domi.furnace.api.event.block.SignChangeEvent(w, bp, p, true,
+                    java.util.List.of(org.domi.furnace.api.text.Text.text("a"), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty())));
             fire.put(io.papermc.paper.event.block.CompostItemEvent.class, () -> new org.domi.furnace.api.event.block.CompostItemEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:wheat"), true));
             fire.put(io.papermc.paper.event.entity.EntityCompostItemEvent.class, () -> new org.domi.furnace.api.event.block.EntityCompostItemEvent(w, bp, p,
@@ -323,6 +328,8 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.entity.CreeperIgniteEvent.class, () -> new org.domi.furnace.api.event.entity.CreeperIgniteEvent(creeper, true));
             // 좀비 피글린 화남(Paper PigZombieAngerEvent)
             fire.put(org.bukkit.event.entity.PigZombieAngerEvent.class, () -> new org.domi.furnace.api.event.entity.PigZombieAngerEvent(piglin, p, 500));
+            // 드래곤 단계 바뀜(Paper EnderDragonChangePhaseEvent)
+            fire.put(org.bukkit.event.entity.EnderDragonChangePhaseEvent.class, () -> new org.domi.furnace.api.event.entity.EnderDragonChangePhaseEvent(enderDragon, 10, 2));
             // 자세 바뀜(Paper Entity#setPose 의 EntityPoseChangeEvent)
             fire.put(org.bukkit.event.entity.EntityPoseChangeEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPoseChangeEvent(pig, org.domi.furnace.api.entity.Pose.SITTING));
             // 리소스 팩 응답(Paper PlayerResourcePackStatusEvent)

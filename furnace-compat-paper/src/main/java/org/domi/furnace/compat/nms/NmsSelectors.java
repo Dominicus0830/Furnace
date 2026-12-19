@@ -38,8 +38,8 @@ public final class NmsSelectors {
      * EntityArgument.parse: 인자 판(하나·플레이어만)대로 서버가 읽어 검사하고(오류·커서가 바닐라와 같다), 고르기는 같은 글자를 여럿 고르는 판으로 다시 읽은
      * 서버 선택자가 한다 — 바닐라 findEntities 는 판과 상관없이 목록을 주고, 하나뿐인지는 findSingle* 이 본다.
      */
-    public static net.minecraft.commands.arguments.selector.EntitySelector parse(StringReader reader, boolean single, boolean playersOnly, boolean allowSelectors)
-            throws CommandSyntaxException {
+    public static net.minecraft.commands.arguments.selector.EntitySelector parse(StringReader reader, boolean single, boolean playersOnly, boolean allowSelectors,
+                                                                                 boolean overridePermissions) throws CommandSyntaxException {
         int start = reader.getCursor();
         if (!allowSelectors && reader.canRead() && reader.peek() == '@') {
             throw error("ERROR_SELECTORS_NOT_ALLOWED").createWithContext(reader);
@@ -49,12 +49,13 @@ public final class NmsSelectors {
         String text = reader.getString().substring(start, reader.getCursor());
         VanillaArg.Selector all = (VanillaArg.Selector) parseVanilla(playersOnly ? VanillaArg.PLAYERS : VanillaArg.ENTITIES, 0, new StringReader(text));
         boolean usesSelector = text.startsWith("@");
+        boolean checksPermission = usesSelector && !overridePermissions; // Paper parseSelector: usesSelectors = !overridePermissions
         char head = text.length() > 1 && usesSelector ? text.charAt(1) : 0;
         // 바닐라 EntitySelectorParser: @e·@s 와 UUID 는 엔티티를 포함, @p·@a·@r·이름은 플레이어만. 한도는 @p·@r·@s·이름·UUID 가 1, 그 밖은 limit 옵션(없으면 무한)
         boolean uuid = !usesSelector && isUuid(text);
         boolean includesEntities = head == 'e' || head == 's' || uuid;
         int max = !usesSelector || head == 'p' || head == 'r' || head == 's' ? 1 : limit(text);
-        return net.minecraft.commands.arguments.selector.EntitySelector.furnaceOf(all, max, includesEntities, head == 's', usesSelector);
+        return net.minecraft.commands.arguments.selector.EntitySelector.furnaceOf(all, max, includesEntities, head == 's', checksPermission);
     }
 
     private static boolean isUuid(String s) {
@@ -119,6 +120,33 @@ public final class NmsSelectors {
     private static net.minecraft.world.entity.Entity handle(org.domi.furnace.api.entity.Entity e) {
         if (e instanceof org.domi.furnace.api.entity.Player p) return ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(p)).getHandle();
         return ((org.bukkit.craftbukkit.entity.CraftEntity) Compat.entity(e)).getHandle();
+    }
+
+    /** EntitySelectorParser 의 바닐라 오류 상수(Paper 정적 필드, 이름으로 읽음). 껍데기 없는 빌드면 같은 번역 키. */
+    public static SimpleCommandExceptionType parserError(String name) {
+        try {
+            Object v = Class.forName("net.minecraft.commands.arguments.selector.EntitySelectorParser").getField(name).get(null);
+            if (v instanceof SimpleCommandExceptionType t) return t;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            // 아래 바닐라 키
+        }
+        String key = switch (name) {
+            case "ERROR_SELECTORS_NOT_ALLOWED" -> "argument.entity.selector.not_allowed";
+            case "ERROR_MISSING_SELECTOR_TYPE" -> "argument.entity.selector.missing";
+            default -> throw new IllegalArgumentException(name);
+        };
+        return new SimpleCommandExceptionType(net.minecraft.network.chat.Component.translatable(key));
+    }
+
+    /** EntitySelectorParser.ERROR_UNKNOWN_SELECTOR_TYPE(인자: "@x"). */
+    public static com.mojang.brigadier.exceptions.DynamicCommandExceptionType unknownSelectorType() {
+        try {
+            Object v = Class.forName("net.minecraft.commands.arguments.selector.EntitySelectorParser").getField("ERROR_UNKNOWN_SELECTOR_TYPE").get(null);
+            if (v instanceof com.mojang.brigadier.exceptions.DynamicCommandExceptionType t) return t;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            // 아래 바닐라 키
+        }
+        return new com.mojang.brigadier.exceptions.DynamicCommandExceptionType(t -> net.minecraft.network.chat.Component.translatableEscape("argument.entity.selector.unknown", t));
     }
 
     /** EntityArgument 의 바닐라 오류 상수(Paper 몸통이 채운 정적 필드 — 손 조각 컴파일 때는 보이지 않아 이름으로 읽는다). 껍데기 없는 빌드면 같은 번역 키로 만든다. */

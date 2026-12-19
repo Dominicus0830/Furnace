@@ -74,6 +74,7 @@ class CancelContractTest {
         TABLE.put("ExplosionPrimeEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "explosionPrimeCancelKeepsCreeperAndTntIsStillRemoved"));
         TABLE.put("CreeperPowerEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "creeperPowerAndIgniteCancelKeepState"));
         TABLE.put("CreeperIgniteEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "creeperPowerAndIgniteCancelKeepState"));
+        TABLE.put("EnderDragonChangePhaseEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "dragonChangePhaseCancelKeepsPhaseAndPluginCanPickAnother"));
         TABLE.put("PigZombieAngerEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "pigZombieAngerCancelClearsTargetAndSetsTime"));
         TABLE.put("ProjectileHitEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "projectileHitCancelLetsSnowballFlyOn"));
         // --- 인벤토리
@@ -120,6 +121,8 @@ class CancelContractTest {
         TABLE.put("TurtleStartDiggingEvent", new Entry(Kind.SERVER_DRIVEN, "entity.EntityGameEventsTest#turtleDiggingAndLayEggEventsCanCancelOrResize"));
         TABLE.put("TurtleLayEggEvent", new Entry(Kind.SERVER_DRIVEN, "entity.EntityGameEventsTest#turtleDiggingAndLayEggEventsCanCancelOrResize"));
         TABLE.put("PlayerDeepSleepEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerSleepingTest#deepSleepCancelKeepsTheCounterFromReachingOneHundred"));
+        TABLE.put("StructureGrowEvent", new Entry(Kind.SERVER_DRIVEN, "world.PluginFeaturePlacementTest#gatedPlacementCanCancelDropCellsOrChangeStates"));
+        TABLE.put("SignChangeEvent", new Entry(Kind.SERVER_DRIVEN, "block.SignChangeEventTest#cancelKeepsTextAndChangedLinesAreApplied"));
         TABLE.put("EntityCompostItemEvent", new Entry(Kind.SERVER_DRIVEN, "block.ComposterEventTest#compostEventsCanCancelOrChangeTheLevelRaise"));
         TABLE.put("PlayerBedEnterEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerSleepingTest#bedEnterCancelLeavesPlayerAwakeAndBedFree"));
         TABLE.put("PlayerPickupExperienceEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "pickupExperienceCancelKeepsOrbAndCooldown"));

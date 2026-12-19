@@ -6,6 +6,12 @@ class net.minecraft.commands.Commands
 # 엔티티 명령 인자 값(2026-12-19): 읽기는 서버 선택자 읽개, 고르기는 서버 선택자 — 손 조각(NmsSelectors). 꺼내기·오류 상수는 Paper 몸통
 class net.minecraft.commands.arguments.EntityArgument
 class net.minecraft.commands.arguments.selector.EntitySelector
+# 선택자 읽개(2026-12-19): parse 만 손 몸통(앞머리 오류는 바닐라 상수, 나머지는 서버 읽개) — 프로필·메시지·점수 주인 인자의 Paper 몸통이 쓴다
+class net.minecraft.commands.arguments.selector.EntitySelectorParser
+# 시간 인자(2026-12-19): 단위 표만 손 조각(Paper 정적 초기화의 put 은 몸통 복사가 안 옮김)
+class net.minecraft.commands.arguments.TimeArgument
+# 글자 모양 인자(2026-12-19): 읽기는 서버 style 읽개(shim Style 은 Furnace 값) — 손 조각
+class net.minecraft.commands.arguments.StyleArgument
 class net.minecraft.commands.CommandSource
   sendSystemMessage
   acceptsSuccess

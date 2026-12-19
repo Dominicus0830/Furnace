@@ -20,6 +20,9 @@ public final class TagParser {
      */
     public CompoundTag readStruct() throws com.mojang.brigadier.exceptions.CommandSyntaxException { return Lib.readStruct(reader); }
 
+    /** 바닐라 readValue: 지금 자리부터 공백을 건너 태그 하나(묶음·목록·배열·값)를 읽고 그 뒤로 커서를 옮긴다. 오류는 {@link #readStruct} 와 같다. */
+    public Tag readValue() throws com.mojang.brigadier.exceptions.CommandSyntaxException { return Lib.readValue(reader); }
+
     public static CompoundTag parseTag(String snbt) {
         try {
             return CompoundTag.fromFurnace(org.domi.furnace.api.nbt.NbtCompound.parse(snbt));
@@ -43,6 +46,17 @@ public final class TagParser {
                 var p = org.domi.furnace.api.nbt.Snbt.readCompound(reader.getString(), reader.getCursor());
                 reader.setCursor(p.end());
                 return CompoundTag.fromFurnace(p.value());
+            } catch (org.domi.furnace.api.nbt.SnbtParseException e) {
+                reader.setCursor(Math.min(e.position(), reader.getTotalLength()));
+                throw ERROR.createWithContext(reader, e.reason());
+            }
+        }
+
+        static Tag readValue(com.mojang.brigadier.StringReader reader) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+            try {
+                var p = org.domi.furnace.api.nbt.Snbt.readValue(reader.getString(), reader.getCursor());
+                reader.setCursor(p.end());
+                return NbtBridge.fromFurnace(p.value());
             } catch (org.domi.furnace.api.nbt.SnbtParseException e) {
                 reader.setCursor(Math.min(e.position(), reader.getTotalLength()));
                 throw ERROR.createWithContext(reader, e.reason());

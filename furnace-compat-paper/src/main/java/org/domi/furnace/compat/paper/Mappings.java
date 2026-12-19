@@ -30,6 +30,7 @@ final class Mappings {
         registerInteractAndBlocks();
         registerLogin();
         WorldChangeMappings.register();
+        BlockWorldMappings.register();
     }
 
     private static final java.util.Map<Object, String> FORMAT_BASE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
@@ -227,6 +228,12 @@ final class Mappings {
                         ? new org.bukkit.event.entity.PigZombieAngerEvent(z, f.target() == null ? null : Compat.entity(f.target()), f.newAnger()) : null,
                 (f, b) -> { if (b.getNewAnger() != f.newAnger()) f.newAnger(b.getNewAnger()); },
                 (f, b) -> { if (f.newAnger() != b.getNewAnger()) b.setNewAnger(f.newAnger()); });
+        // Paper EnderDragonPhaseManager#setPhase 의 EnderDragonChangePhaseEvent(취소·새 단계 바꾸기)
+        EventBridge.reg(org.domi.furnace.api.event.entity.EnderDragonChangePhaseEvent.class, org.bukkit.event.entity.EnderDragonChangePhaseEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.EnderDragon d
+                        ? new org.bukkit.event.entity.EnderDragonChangePhaseEvent(d, org.bukkit.entity.EnderDragon.Phase.values()[f.currentPhase()], org.bukkit.entity.EnderDragon.Phase.values()[f.newPhase()]) : null,
+                (f, b) -> { if (b.getNewPhase().ordinal() != f.newPhase()) f.newPhase(b.getNewPhase().ordinal()); },
+                (f, b) -> { if (f.newPhase() != b.getNewPhase().ordinal()) b.setNewPhase(org.bukkit.entity.EnderDragon.Phase.values()[f.newPhase()]); });
         // Paper Entity#setPose 의 EntityPoseChangeEvent(취소 없음)
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPoseChangeEvent.class, org.bukkit.event.entity.EntityPoseChangeEvent.class,
                 f -> {

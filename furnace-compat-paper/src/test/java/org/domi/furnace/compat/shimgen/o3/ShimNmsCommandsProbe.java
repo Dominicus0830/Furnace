@@ -93,6 +93,77 @@ public final class ShimNmsCommandsProbe {
         return out.toString();
     }
 
+    /**
+     * 남은 바닐라 인자 값(2편): 프로필·메시지는 선택자 읽개 손 조각, 차원·시선 기준·시간·글자 모양은 손 조각 읽기, 꺼내기는 Paper 몸통.
+     * 메시지의 선택자는 플레이어 표시 이름을 주인 스레드에서 읽으므로 다른 스레드에서 부르고 서버 틱을 돌린다.
+     */
+    public static String arguments() throws Exception {
+        String A = "net.minecraft.commands.arguments.";
+        StringBuilder out = new StringBuilder();
+        Class<?> gp = Class.forName(A + "GameProfileArgument");
+        Object gpt = gp.getMethod("gameProfile").invoke(null);
+        out.append("profile=").append(profileNames(gp.getMethod("getGameProfiles", com.mojang.brigadier.context.CommandContext.class, String.class).invoke(null, ctx(gpt, "Ana"), "t")));
+        out.append(";profiles=").append(profileNames(gp.getMethod("getGameProfiles", com.mojang.brigadier.context.CommandContext.class, String.class).invoke(null, ctx(gpt, "@a"), "t")));
+        out.append(";profileErr=").append(error(() -> ((com.mojang.brigadier.arguments.ArgumentType<?>) gpt).parse(new com.mojang.brigadier.StringReader("@x"))));
+        Class<?> dim = Class.forName(A + "DimensionArgument");
+        Object level = dim.getMethod("getDimension", com.mojang.brigadier.context.CommandContext.class, String.class)
+                .invoke(null, ctx(dim.getMethod("dimension").invoke(null), "minecraft:overworld"), "t");
+        out.append(";dimension=").append(((net.minecraft.server.level.ServerLevel) level).getWorld().getName());
+        Class<?> msg = Class.forName(A + "MessageArgument");
+        Object mt = msg.getMethod("message").invoke(null);
+        java.lang.reflect.Method getMessage = msg.getMethod("getMessage", com.mojang.brigadier.context.CommandContext.class, String.class);
+        var ctxSel = ctx(mt, "hi @a and a@b");
+        var done = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            try {
+                return ((net.minecraft.network.chat.Component) getMessage.invoke(null, ctxSel, "t")).getString();
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        while (!done.isDone()) server.tick(1);
+        out.append(";message=").append(done.get());
+        Class<?> anchor = Class.forName(A + "EntityAnchorArgument");
+        Object at = anchor.getMethod("anchor").invoke(null);
+        out.append(";anchor=").append(anchor.getMethod("getAnchor", com.mojang.brigadier.context.CommandContext.class, String.class).invoke(null, ctx(at, "eyes"), "t"));
+        out.append(";anchorErr=").append(error(() -> ((com.mojang.brigadier.arguments.ArgumentType<?>) at).parse(new com.mojang.brigadier.StringReader("nose"))));
+        Class<?> time = Class.forName(A + "TimeArgument");
+        var tt = (com.mojang.brigadier.arguments.ArgumentType<?>) time.getMethod("time").invoke(null);
+        out.append(";time=").append(tt.parse(new com.mojang.brigadier.StringReader("3d"))).append(',').append(tt.parse(new com.mojang.brigadier.StringReader("1.5s")));
+        out.append(";timeErr=").append(error(() -> tt.parse(new com.mojang.brigadier.StringReader("5x"))));
+        var tmin = (com.mojang.brigadier.arguments.ArgumentType<?>) time.getMethod("time", int.class).invoke(null, 100);
+        out.append(";timeMin=").append(error(() -> tmin.parse(new com.mojang.brigadier.StringReader("1t"))));
+        Class<?> style = Class.forName(A + "StyleArgument");
+        Object st = style.getMethod("style", Class.forName("net.minecraft.commands.CommandBuildContext")).invoke(null, buildContext());
+        var s = (net.minecraft.network.chat.Style) style.getMethod("getStyle", com.mojang.brigadier.context.CommandContext.class, String.class).invoke(null, ctx(st, "{\"bold\":true}"), "t");
+        out.append(";style=").append(s.isBold()).append(',').append(s.isItalic());
+        return out.toString();
+    }
+
+    private interface Parse { Object run() throws Exception; }
+
+    private static String error(Parse p) {
+        try {
+            return "none:" + p.run();
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return e.getMessage();
+        } catch (Exception e) {
+            return e.toString();
+        }
+    }
+
+    /** 플러그인(CommandAPI 등)이 만드는 것과 같은 명령 문맥: 서버 레지스트리 + 켜진 기능. */
+    private static Object buildContext() throws Exception {
+        var srv = net.minecraft.server.MinecraftServer.getServer();
+        return Class.forName("net.minecraft.commands.CommandBuildContext").getMethod("simple", Class.forName("net.minecraft.core.HolderLookup$Provider"),
+                Class.forName("net.minecraft.world.flag.FeatureFlagSet")).invoke(null, srv.registryAccess(), srv.getWorldData().getDataConfiguration().enabledFeatures());
+    }
+
+    private static String profileNames(Object profiles) {
+        List<String> n = new ArrayList<>();
+        for (Object p : (java.util.Collection<?>) profiles) n.add(((com.mojang.authlib.GameProfile) p).getName());
+        return n.toString();
+    }
+
     private static String names(Object players) {
         List<String> n = new ArrayList<>();
         for (Object p : (java.util.Collection<?>) players) n.add(((net.minecraft.server.level.ServerPlayer) p).getBukkitEntity().getName());

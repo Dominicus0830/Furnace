@@ -267,9 +267,11 @@ class NmsSquaremapPathTest {
     }
 
     @Test
-    void dimensionArgumentIsAMarkerOnly() {
+    void dimensionArgumentReadsAResourceName() throws Exception {
         assertSame(net.minecraft.commands.arguments.DimensionArgument.dimension(), net.minecraft.commands.arguments.DimensionArgument.dimension());
-        assertThrows(UnsupportedNmsCall.class, () -> net.minecraft.commands.arguments.DimensionArgument.dimension().parse(new com.mojang.brigadier.StringReader("")));
+        var reader = new com.mojang.brigadier.StringReader("the_nether rest");
+        assertEquals(net.minecraft.resources.ResourceLocation.withDefaultNamespace("the_nether"), net.minecraft.commands.arguments.DimensionArgument.dimension().parse(reader));
+        assertEquals(10, reader.getCursor());
     }
 
     @Test

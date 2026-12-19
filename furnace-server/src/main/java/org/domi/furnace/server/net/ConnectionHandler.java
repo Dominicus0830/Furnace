@@ -4844,7 +4844,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var level = region.level();
             if (!level.hasChunkAt(pos)) return;
             if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SignBlockEntity sign) {
-                sign.updateSignText(actor.uuid(), false, front, lines, level);
+                sign.updateSignText(actor.uuid(), actor, false, front, lines, level);
             }
         });
     }
