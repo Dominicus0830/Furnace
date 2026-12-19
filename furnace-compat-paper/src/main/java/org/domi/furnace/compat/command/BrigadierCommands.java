@@ -339,7 +339,12 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
                 argType = CommandBuilder.ArgType.custom(wrapper.furnaceType(), reader -> parseCustom(wrapper, reader));
             } else {
                 argType = primitive(type);
-                if (argType == null) argType = NativeArgumentTypes.furnaceType(type);
+                if (argType == null) {
+                    // 바닐라(NMS) 인자 형: 클라이언트·자동완성은 서버의 같은 형. 값은 그 형이 손수 읽는 NMS 값(Paper 처럼 EntityArgument.getPlayers 등이 받는다) —
+                    // 읽기가 아직 서지 않은 형은 API 값(user-todo 2026-12-19-nms-command-dispatcher)
+                    CommandBuilder.ArgType vanilla = NativeArgumentTypes.furnaceType(type);
+                    argType = vanilla != null && NativeArgumentTypes.readsNmsValue(type) ? CommandBuilder.ArgType.custom(vanilla, reader -> parseCustom(type, reader)) : vanilla;
+                }
                 if (argType == null) throw new IllegalArgumentException("Custom unknown argument type was passed, should be wrapped inside an CustomArgumentType.");
             }
             spec = CommandBuilder.argument(arg.getName(), argType);

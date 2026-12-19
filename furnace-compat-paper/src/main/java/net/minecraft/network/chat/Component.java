@@ -12,11 +12,11 @@ import net.minecraft.core.HolderLookup;
 /**
  * 채팅 글(Mojang 이름 shim, H7b, 등급 B). 값은 Furnace {@link org.domi.furnace.api.text.Text} 와 같은 모양(내용·스타일·자식)이고,
  * 만들기({@code literal}·{@code translatable}·{@code empty}·{@code keybind})·{@code getString}(서버 언어 en_us 로 번역한 평문)·JSON
- * 직렬화({@link Serializer})를 바닐라 이름으로 준다. 바닐라처럼 {@link FormattedText}·{@code Iterable<Component>} 를 구현한다. brigadier {@code Message} 는 구현하지 않는다 —
- * brigadier 는 쓰는 플러그인이 있을 때만 서버가 붙이는 선택 라이브러리라, 상위로 두면 그것이 없을 때 Component 가 못 올라간다(결정 대기: user-todo).
+ * 직렬화({@link Serializer})를 바닐라 이름으로 준다. 바닐라처럼 brigadier {@code Message}·{@link FormattedText}·{@code Iterable<Component>} 를 구현한다
+ * ({@code Message} 는 호환 jar 에 늘 실린다 — brigadier 를 안 붙인 서버에서도 올라간다, user-todo component-brigadier-message B).
  * 내용({@link #getContents})·방문(visit)·평탄화(toFlatList·stream·iterator)는 바닐라(Paper 1.21.1) 바이트코드의 규칙을 따른다.
  */
-public interface Component extends FormattedText, Iterable<Component> {
+public interface Component extends com.mojang.brigadier.Message, FormattedText, Iterable<Component> {
 
     Style getStyle();
 

@@ -183,6 +183,17 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void blockEntityFieldRedirectReadsAndWritesTheServerField() {
+        // 필드 리다이렉트(=> server port): 플러그인의 GETFIELD/PUTFIELD 가 가는 접근자가 서버 블록 엔티티의 같은 이름 필드를 읽고 쓴다(2026-12-19)
+        BlockPos p = new BlockPos(baseX + 12, Y, baseZ + 8);
+        BlockEntity be = comparator(p);
+        run(p, () -> serverComparator(p).setOutputSignal(9));
+        assertEquals(9, (int) on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$ComparatorBlockEntity$output((net.minecraft.world.level.block.entity.ComparatorBlockEntity) be)));
+        run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$ComparatorBlockEntity$output((net.minecraft.world.level.block.entity.ComparatorBlockEntity) be, 4));
+        assertEquals(4, (int) on(p, () -> serverComparator(p).getOutputSignal()));
+    }
+
+    @Test
     void blockEntityPersistentDataContainerFieldIsLiveAndStable() {
         // 필드 리다이렉트: Paper BlockEntity.persistentDataContainer — 월드의 보기는 그 칸의 살아 있는 영속 데이터, 읽을 때마다 같은 객체
         BlockPos p = new BlockPos(baseX + 14, Y, baseZ + 8);
