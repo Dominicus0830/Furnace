@@ -254,6 +254,19 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleStartDiggingEvent(turtle, p.location()));
             fire.put(com.destroystokyo.paper.event.entity.TurtleLayEggEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleLayEggEvent(turtle, p.location(), 2));
             fire.put(io.papermc.paper.event.player.PlayerDeepSleepEvent.class, () -> new org.domi.furnace.api.event.player.PlayerDeepSleepEvent(p));
+            // 플레이어·엔티티·탈것 이벤트(PlayerEntityEventMappings)
+            fire.put(org.bukkit.event.player.PlayerItemConsumeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerItemConsumeEvent(p, org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), true));
+            fire.put(org.bukkit.event.player.PlayerSwapHandItemsEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSwapHandItemsEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), org.domi.furnace.api.item.ItemStack.of("minecraft:stick")));
+            fire.put(org.bukkit.event.entity.EntityMountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityMountEvent(pig, lootCart));
+            fire.put(org.bukkit.event.entity.EntityDismountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDismountEvent(pig, lootCart, true));
+            fire.put(org.bukkit.event.vehicle.VehicleEnterEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleEnterEvent(lootCart, pig));
+            fire.put(org.bukkit.event.vehicle.VehicleExitEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleExitEvent(lootCart, pig, true));
+            fire.put(org.bukkit.event.player.PlayerAttemptPickupItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent(p, itemEntity, 0));
+            fire.put(org.bukkit.event.player.PlayerPickupItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickupItemEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), itemEntity, 0));
+            fire.put(org.bukkit.event.entity.EntityPickupItemEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPickupItemEvent(p, itemEntity, 0));
+            fire.put(org.bukkit.event.player.PlayerBedLeaveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBedLeaveEvent(p, w, bp));
             fire.put(org.bukkit.event.world.StructureGrowEvent.class, () -> new org.domi.furnace.api.event.world.StructureGrowEvent(w, bp, "TREE", false, null,
                     java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR))));
             fire.put(org.bukkit.event.block.BlockDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockDispenseEvent(w, bp,

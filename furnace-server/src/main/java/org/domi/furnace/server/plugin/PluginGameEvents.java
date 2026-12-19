@@ -121,6 +121,8 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wPlayerDropItem;
     private final EventBusImpl.Flag wBlockPlace;
     private final EventBusImpl.Flag wPlayerPickupItem;
+    private final EventBusImpl.Flag wPlayerAttemptPickupItem;
+    private final EventBusImpl.Flag wEntityPickupItem;
     private final EventBusImpl.Flag wCraftItem;
     private final EventBusImpl.Flag wInventoryClick;
     private final EventBusImpl.Flag wInventoryOpen;
@@ -242,6 +244,8 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerDropItem = b.flag(PlayerDropItemEvent.class);
         wBlockPlace = b.flag(org.domi.furnace.api.event.block.BlockPlaceEvent.class);
         wPlayerPickupItem = b.flag(PlayerPickupItemEvent.class);
+        wPlayerAttemptPickupItem = b.flag(org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent.class);
+        wEntityPickupItem = b.flag(org.domi.furnace.api.event.entity.EntityPickupItemEvent.class);
         wCraftItem = b.flag(CraftItemEvent.class);
         wInventoryClick = b.flag(InventoryClickEvent.class);
         wInventoryOpen = b.flag(InventoryOpenEvent.class);
@@ -587,9 +591,27 @@ public final class PluginGameEvents implements GameEvents {
     public boolean wantsBlockPlace() { return wBlockPlace.on(); }
 
     @Override
-    public boolean playerPickup(Player p, ItemStack stack) {
-        if (!wPlayerPickupItem.on()) return true;
-        return !bus().call(new PlayerPickupItemEvent(host.player(p), ApiConvert.item(stack, items()))).isCancelled();
+    public PickupVerdict playerAttemptPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, int remaining) {
+        if (!wPlayerAttemptPickupItem.on()) return PickupVerdict.PROCEED;
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent(host.player(p), EntityHandle.of(host, item), remaining));
+        return new PickupVerdict(ev.isCancelled(), ev.flyAtPlayer());
+    }
+
+    @Override
+    public PickupVerdict playerPickup(Player p, org.domi.furnace.server.entity.ItemEntity item, ItemStack stack, int remaining, boolean precancelled) {
+        if (!wPlayerPickupItem.on()) return new PickupVerdict(precancelled, !precancelled);
+        var ev = new PlayerPickupItemEvent(host.player(p), ApiConvert.item(stack, items()), EntityHandle.of(host, item), remaining);
+        if (precancelled) ev.setCancelled(true);
+        bus().call(ev);
+        return new PickupVerdict(ev.isCancelled(), ev.flyAtPlayer());
+    }
+
+    @Override
+    public boolean entityPickup(Player who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) {
+        if (!wEntityPickupItem.on()) return !precancelled;
+        var ev = new org.domi.furnace.api.event.entity.EntityPickupItemEvent(host.player(who), EntityHandle.of(host, item), remaining);
+        if (precancelled) ev.setCancelled(true);
+        return !bus().call(ev).isCancelled();
     }
 
     @Override

@@ -105,6 +105,8 @@ class CancelContractTest {
         TABLE.put("PlayerToggleSprintEvent", new Entry(Kind.CLIENT_INPUT, E2E + "toggleSneakAndSprintCancelKeepServerState"));
         TABLE.put("PlayerSwapHandItemsEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "swapHandsCancelLeavesBothHandsAlone"));
         TABLE.put("PlayerPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "playerMoveDropAndPickupEventsCanCancel"));
+        TABLE.put("PlayerAttemptPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "pickupEventsFollowPaperOrderAndCancelStopsPickup"));
+        TABLE.put("EntityPickupItemEvent", new Entry(Kind.SERVER_DRIVEN, WORLD + "pickupEventsFollowPaperOrderAndCancelStopsPickup"));
         TABLE.put("PlayerTeleportEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "teleportCancelKeepsPositionAndSendsNothing"));
         TABLE.put("PlayerGameModeChangeEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "gameModeChangeCancelKeepsMode"));
         TABLE.put("PlayerSetSpawnEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeCancelKeepsRespawnPoint"));

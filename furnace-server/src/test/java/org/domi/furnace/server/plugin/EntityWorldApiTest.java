@@ -445,6 +445,48 @@ class EntityWorldApiTest {
         assertEquals(List.of("drop:minecraft:dirt", "pickup:minecraft:stone"), log);
     }
 
+    /** Paper 순서: 시도 → 옛 PlayerPickupItemEvent → EntityPickupItemEvent. 시도 취소는 줍지 않고, 가득 차면 시도만 불리고 줍기 지연이 -1 이 된다. */
+    @Test
+    void pickupEventsFollowPaperOrderAndCancelStopsPickup() throws Exception {
+        var bus = host.eventsImpl();
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        boolean[] cancelAttempt = {false};
+        bus.subscribe(plugin, org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent.class, e -> {
+            log.add("attempt:" + e.remaining());
+            if (cancelAttempt[0]) e.setCancelled(true);
+        });
+        bus.subscribe(plugin, PlayerPickupItemEvent.class, e -> log.add("legacy:" + e.item().amount() + ":" + e.remaining()));
+        bus.subscribe(plugin, org.domi.furnace.api.event.entity.EntityPickupItemEvent.class, e -> log.add("entity:" + e.remaining()));
+        Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "B", new ConcurrentEmbeddedChannel());
+        p.inventory(new PlayerInventory());
+        p.applyMove(8.5, -60, 8.5, 0, 0, true);
+        Object[] out = core.world().submitAtChunk(C00, r -> {
+            r.adopt(p);
+            var level = r.level();
+            var ok = new ItemEntity(level, level.nextEntityId(), 8.5, -59.5, 8.5, org.domi.furnace.server.block.B.stack("minecraft:stone", 2), 0, 0, 0);
+            ok.setNoPickUpDelay();
+            level.addFreshEntity(ok);
+            ok.playerTouch(p);
+            var denied = new ItemEntity(level, level.nextEntityId(), 8.5, -59.5, 8.5, org.domi.furnace.server.block.B.stack("minecraft:dirt", 2), 0, 0, 0);
+            denied.setNoPickUpDelay();
+            level.addFreshEntity(denied);
+            cancelAttempt[0] = true;
+            denied.playerTouch(p);
+            cancelAttempt[0] = false;
+            for (int s = 9; s <= 44; s++) if (p.inventory().get(s).isEmpty()) p.inventory().set(s, org.domi.furnace.server.block.B.stack("minecraft:bedrock", 1));
+            var full = new ItemEntity(level, level.nextEntityId(), 8.5, -59.5, 8.5, org.domi.furnace.server.block.B.stack("minecraft:emerald", 2), 0, 0, 0);
+            full.setNoPickUpDelay();
+            level.addFreshEntity(full);
+            full.playerTouch(p);
+            return new Object[] {ok.isRemoved(), denied.isRemoved(), full.isRemoved(), full.pickupDelay()};
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(List.of("attempt:0", "legacy:2:0", "entity:0", "attempt:0", "attempt:2"), log);
+        assertEquals(true, out[0]);
+        assertEquals(false, out[1], "시도 취소 = 아이템이 남는다");
+        assertEquals(false, out[2]);
+        assertEquals(-1, out[3], "Paper: 한 개도 못 넣으면 줍기 지연이 -1");
+    }
+
     /** /give 의 가짜 아이템(줍는 연출)은 CraftBukkit 처럼 PlayerDropItemEvent 를 부르지 않는다(SPIGOT-2942). */
     @Test
     void giveFakeDropDoesNotFireDropEvent() throws Exception {

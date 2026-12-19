@@ -89,6 +89,8 @@
 | `PlayerToggleSprintEvent` | `CLIENT_INPUT` | 없음(되돌릴 방법이 없다) | 서버의 달리기 상태 |
 | `PlayerSwapHandItemsEvent` | `SERVER_DRIVEN` | - | 두 손(클라이언트는 손 바꾸기를 먼저 보이지 않는다) |
 | `PlayerPickupItemEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 |
+| `PlayerAttemptPickupItemEvent` | `SERVER_DRIVEN` | - | 바닥 아이템(취소하면 줍지 않는다) |
+| `EntityPickupItemEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 |
 | `PlayerTeleportEvent` | `SERVER_DRIVEN` | - | 위치(위치 패킷도 안 나간다) |
 | `PlayerGameModeChangeEvent` | `SERVER_DRIVEN` | - | 게임 모드 |
 | `PlayerSpawnChangeEvent` | `SERVER_DRIVEN` | - | 리스폰 지점(취소는 뒤따르는 PlayerSetSpawnEvent 로 옮겨 간다) |
