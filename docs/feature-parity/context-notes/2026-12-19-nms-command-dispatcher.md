@@ -43,3 +43,17 @@
   `parse` 가 아직 껍데기(던짐), `ComponentArgument.parse` 는 `Message` 형 변환 실패, `BlockPosArgument`·`Vec3Argument`·`ResourceLocationArgument`·`GameModeArgument` 는 진짜 값을 낸다.
   다음 단계 = 값 층(NMS `EntitySelector`·`Coordinates`·`GameProfileArgument$Result` 를 서버 값 위에 세우기) 뒤에 NMS 노드를 NMS 형 그대로 읽게 바꾸기.
 - Paper 가 고친 brigadier 메서드(`removeCommand` 등)를 쓰는 플러그인.
+
+## NMS 인자 값 2편 (2026-12-19)
+- `Component` 가 바닐라처럼 brigadier `Message` 를 구현한다(user-todo component-brigadier-message, 코디네이터 확정 A→B). `com.mojang.brigadier.Message`(메서드 하나)는
+  호환 jar 에 늘 싣는다 — brigadier 를 안 붙인 서버에서도 `Component` 가 올라간다. 이것 없이는 Paper 몸통의 바닐라 인자 클래스(오류 상수 `SimpleCommandExceptionType(Component…)`,
+  `TimeArgument`·`ComponentArgument`)가 형 오류로 실패했다.
+- 엔티티 선택자: `EntityArgument`·`EntitySelector` 손 조각. 읽기는 서버 선택자 읽개(인자 판대로 검사 → 오류·커서 바닐라와 같음), 고르기는 같은 글자를 여럿 고르는 판으로 다시 읽은
+  서버 선택자(`NmsSelectors`). 하나만·플레이어만 오류는 바닐라 `find*` 그대로. 꺼내기(`getPlayers` 등)·오류 상수는 Paper 몸통. 고른 엔티티는 Bukkit 엔티티의 NMS 손잡이.
+  `getMaxResults` 는 @p·@r·@s·이름·UUID=1, 그 밖은 limit 옵션(없으면 무한) — 정렬·조건 필드는 들고만 있다(서버가 고른다). `EntitySelectorParser` 가 직접 만든 선택자는 고르기가 아직 안 된다.
+- NMS 노드의 값: `NativeArgumentTypes.readsNmsValue` 목록(엔티티·좌표·색·점수판 칸·리소스 이름·범위·게임 모드·높이 지도·UUID·점수 기준)은 노드 값이 그 형이 손수 읽은 NMS 값,
+  클라이언트 형·자동완성은 서버의 같은 바닐라 형. 나머지는 Furnace 값(아래 실측).
+- 실측(전체 껍데기, 형마다 parse): 됨 — 엔티티(손 조각)·좌표·색·점수판 칸·리소스 이름·범위·게임 모드·높이 지도·UUID·점수 기준. 안 됨 — `GameProfileArgument`·`MessageArgument`
+  (parse 가 `EntitySelectorParser#parse` 에 막힘), `DimensionArgument`·`EntityAnchorArgument`(옛 손 조각이 던짐), `StyleArgument`(껍데기), `TimeArgument`(단위 표 정적 초기화가 빠져 "Invalid unit"),
+  `ComponentArgument`·블록·아이템 인자(등록 조회 `CommandBuildContext`/`HolderLookup.Provider` 필요).
+

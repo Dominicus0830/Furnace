@@ -23,7 +23,9 @@
 러너에서 인기 플러그인 100개를 훑은 결과, NMS Component 를 brigadier Message 자리로 직접 넘기는 곳은 0건이다.
 다만 9개(Axiom, FancyNpcs, Geyser, grimac 2개, PlasmoVoice, SkinsRestorer, TabTPS, Terra)가 품은 라이브러리가 MessageComponentSerializer 나 PaperBrigadier.componentFromMessage 를 리플렉션으로 불러 간접 변환한다(Paper 에선 adventure Component 와 NMS Component(=Message) 사이를 변환).
 
-**결정: A(지금 유지, Component 가 Message 를 구현하지 않음) — 코디네이터 확정(도미니코 위임, 직접 0건).**
+~~결정: A(지금 유지) — 코디네이터 확정(도미니코 위임, 직접 0건).~~
+
+**코디네이터 확정(도미니코 위임, 2026-12-19): A→B, 근거 바뀜.** NMS 명령 디스패처(PR 1126)가 생기면서 Paper 몸통 안의 바닐라 인자 클래스 자체가 Component 를 Message 자리에 쓴다(전체 껍데기 실측: `TimeArgument.parse` IncompatibleClassChangeError, `ComponentArgument.parse` ClassCastException). 구현: `Component` 가 바닐라처럼 `com.mojang.brigadier.Message` 를 구현하고, 그 인터페이스(메서드 하나)는 호환 jar 에 늘 싣는다 — brigadier jar 를 붙이지 않은 서버에서도 `Component` 가 올라간다(진짜 brigadier 가 붙으면 어느 쪽이 쓰이든 같은 모양이다). 그래서 B 의 "brigadier 를 늘 붙이기"·로더 순서 바꾸기는 필요 없다.
 
 ## 별도 확인 항목
 PaperBrigadier.componentFromMessage 등 Paper API 쪽 간접 경로가 Furnace 에서 제대로 되는지 확인이 남아 있다.

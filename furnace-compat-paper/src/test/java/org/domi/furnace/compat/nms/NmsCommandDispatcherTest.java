@@ -50,6 +50,14 @@ class NmsCommandDispatcherTest {
             import org.domi.furnace.compat.paper.fixtures.CommandProbe;
             public final class NcPlugin extends JavaPlugin {
                 static LiteralArgumentBuilder<CommandSourceStack> lit(String n) { return LiteralArgumentBuilder.literal(n); }
+                /** 바닐라 EntityArgument(single, playersOnly) — 정적 만들기(entity()·players())는 Paper 몸통이라 축소 빌드에는 없어 생성자로. */
+                static net.minecraft.commands.arguments.EntityArgument entityArg(boolean single, boolean playersOnly) {
+                    try {
+                        var c = net.minecraft.commands.arguments.EntityArgument.class.getDeclaredConstructor(boolean.class, boolean.class);
+                        c.setAccessible(true);
+                        return c.newInstance(single, playersOnly);
+                    } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+                }
                 @Override public void onEnable() {
                     CommandDispatcher<CommandSourceStack> d = MinecraftServer.getServer().getCommands().getDispatcher();
                     CommandProbe.handle = d;
@@ -72,6 +80,21 @@ class NmsCommandDispatcherTest {
                         + ":" + say.canUse(CommandSourceStack.furnaceOf(Bukkit.getConsoleSender())))
                         + ":" + (d.getRoot().getChild("no-such-cmd") == null)
                         + ":" + d.getRoot().getChildren().stream().anyMatch(n -> n.getName().equals("nmsping")));
+                    // NMS 엔티티 인자: 값은 NMS 선택자(Paper 처럼 EntityArgument.getPlayers 가 받는 것)
+                    d.register(lit("nmssel").then(RequiredArgumentBuilder.<CommandSourceStack, net.minecraft.commands.arguments.selector.EntitySelector>argument("t", entityArg(false, true))
+                        .executes(ctx -> {
+                            var sel = ctx.getArgument("t", net.minecraft.commands.arguments.selector.EntitySelector.class);
+                            List<String> names = new ArrayList<>();
+                            for (var p : sel.findPlayers(ctx.getSource())) names.add(p.getBukkitEntity().getName() + ":" + (p == ((org.bukkit.craftbukkit.entity.CraftPlayer) p.getBukkitEntity()).getHandle()));
+                            CommandProbe.LOG.add("sel:" + names);
+                            return names.size();
+                        })));
+                    d.register(lit("nmsone").then(RequiredArgumentBuilder.<CommandSourceStack, net.minecraft.commands.arguments.selector.EntitySelector>argument("t", entityArg(true, false))
+                        .executes(ctx -> {
+                            var e = ctx.getArgument("t", net.minecraft.commands.arguments.selector.EntitySelector.class).findSingleEntity(ctx.getSource());
+                            CommandProbe.LOG.add("one:" + e.getBukkitEntity().getName());
+                            return 1;
+                        })));
                     // 서버 명령 노드에 자식 붙이기(바닐라 addChild 합치기)
                     d.getRoot().getChild("say").addChild(lit("nmschild").executes(ctx -> { CommandProbe.LOG.add("child"); return 1; }).build());
                 }
@@ -194,6 +217,28 @@ class NmsCommandDispatcherTest {
             server.onGlobal(() -> { server.api().plugins().disable(server.plugin("Nc")); return null; });
             assertNull(root.getChild("nmsping"), "Furnace 는 부른 플러그인에 묶어 꺼질 때 내린다");
             assertNotNull(root.getChild("say"), "서버 명령은 그대로");
+        }
+    }
+
+    @Test
+    void nmsEntityArgumentsCarryNmsSelectorsResolvedByTheServer() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            server.join("Ana");
+            server.join("Bo");
+            server.tick(2);
+            CommandProbe.reset();
+            lines(server, "nmssel @a");
+            assertTrue(CommandProbe.LOG.contains("sel:[Ana:true, Bo:true]"), "고른 플레이어는 그 Bukkit 플레이어의 NMS 손잡이: " + CommandProbe.LOG);
+            lines(server, "nmssel Bo");
+            assertTrue(CommandProbe.LOG.contains("sel:[Bo:true]"), CommandProbe.LOG.toString());
+            lines(server, "nmsone Ana");
+            assertTrue(CommandProbe.LOG.contains("one:Ana"), CommandProbe.LOG.toString());
+            // 하나만 받는 인자에 여럿 고르는 선택자는 읽기 오류(바닐라 문구), 없는 이름은 실행 때 오류
+            assertTrue(lines(server, "nmsone @e").get(0).startsWith("Only one entity is allowed"), lines(server, "nmsone @e").toString());
+            assertTrue(lines(server, "nmsone Nobody").get(0).startsWith("No entity was found"), lines(server, "nmsone Nobody").toString());
+            // 자동완성은 서버의 바닐라 엔티티 인자 그대로(같은 형의 /kill 과 같다)
+            assertEquals(complete(server, "kill "), complete(server, "nmssel "));
+            assertEquals(complete(server, "kill A"), complete(server, "nmssel A"));
         }
     }
 }

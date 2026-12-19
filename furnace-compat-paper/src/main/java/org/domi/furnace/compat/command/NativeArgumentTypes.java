@@ -61,6 +61,20 @@ public final class NativeArgumentTypes {
         }
     }
 
+    /**
+     * 그 형의 손수 읽기(parse)가 전체 껍데기에서 바닐라 값을 내는가(2026-12-19 조사 — NmsCommandsShellTest): 엔티티 선택자(손 조각), 좌표·색·점수판 칸·
+     * 리소스 이름·범위·게임 모드·높이 지도·UUID·점수 기준(Paper 몸통). 나머지는 아직 API 값으로 준다.
+     */
+    public static boolean readsNmsValue(ArgumentType<?> t) {
+        String n = t.getClass().getName();
+        return n.startsWith(P) && NMS_VALUES.contains(n.substring(P.length()));
+    }
+
+    private static final java.util.Set<String> NMS_VALUES = java.util.Set.of(
+            "EntityArgument", "coordinates.BlockPosArgument", "coordinates.Vec3Argument", "coordinates.Vec2Argument", "ColorArgument",
+            "ScoreboardSlotArgument", "ResourceLocationArgument", "RangeArgument$Ints", "RangeArgument$Floats", "GameModeArgument",
+            "HeightmapTypeArgument", "UuidArgument", "ObjectiveCriteriaArgument");
+
     private static boolean bool(Object o, String field) {
         try {
             return field(o, field).getBoolean(o);

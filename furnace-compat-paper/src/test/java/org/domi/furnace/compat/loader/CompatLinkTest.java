@@ -56,6 +56,8 @@ class CompatLinkTest {
             // Brigadier 메시지·기본 오류를 구현(5e-3c) — Brigadier 묶음이 붙은 뒤에만 올라간다(CompatFormat.sharedLibrariesReady, 명령 인자 shim)
             if (n.equals("net.minecraft.commands.BrigadierExceptions") || n.equals("org.domi.furnace.compat.nms.NmsBrigadier")
                     || n.startsWith("org.domi.furnace.compat.nms.NmsBrigadier$")) continue;
+            // 엔티티 선택자 손 조각(EntityArgument·EntitySelector)의 몸통 — Brigadier 오류 형을 쓰고, 그 조각(명령 인자 shim)에서만 불린다
+            if (n.equals("org.domi.furnace.compat.nms.NmsSelectors") || n.startsWith("org.domi.furnace.compat.nms.NmsSelectors$")) continue;
             // Paper Brigadier 명령 API(수명주기 COMMANDS) — 플러그인이 Brigadier 타입을 참조해야 부르고(그러면 서버가 묶음을 붙인다),
             // 등록기 BrigadierCommands 는 CompatFormat.brigadierVisible() 일 때만 만든다
             if (n.startsWith("io.papermc.paper.command.brigadier.argument.CustomArgumentType")

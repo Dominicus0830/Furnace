@@ -100,6 +100,14 @@ M	net/minecraft/advancements/DisplayInfo	getY	()F	1	-
 M	net/minecraft/advancements/DisplayInfo	isHidden	()Z	1	-
 M	net/minecraft/advancements/DisplayInfo	shouldAnnounceChat	()Z	1	-
 M	net/minecraft/advancements/DisplayInfo	shouldShowToast	()Z	1	-
+C	net/minecraft/advancements/critereon/MinMaxBounds	1537	java/lang/Object	-	<T:Ljava/lang/Number;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/advancements/critereon/MinMaxBounds
+C	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	65585	java/lang/Record	net/minecraft/advancements/critereon/MinMaxBounds	Ljava/lang/Record;Lnet/minecraft/advancements/critereon/MinMaxBounds<Ljava/lang/Double;>;	25	paper-server-1.21.1
+Q	net/minecraft/advancements/critereon/MinMaxBounds$Doubles
+R	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	min	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/Double;>;
+R	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	max	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/Double;>;
+R	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	minSq	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/Double;>;
+R	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	maxSq	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/Double;>;
 C	net/minecraft/commands/BrigadierExceptions	33	java/lang/Object	com/mojang/brigadier/exceptions/BuiltInExceptionProvider	-	-	paper-server-1.21.1
 C	net/minecraft/commands/CommandBuildContext	1537	java/lang/Object	net/minecraft/core/HolderLookup$Provider	-	-	paper-server-1.21.1
 C	net/minecraft/commands/CommandResultCallback	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -128,9 +136,11 @@ C	net/minecraft/commands/arguments/ArgumentSignatures	65585	java/lang/Record	-	-
 R	net/minecraft/commands/arguments/ArgumentSignatures	entries	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/commands/arguments/ArgumentSignatures$Entry;>;
 C	net/minecraft/commands/arguments/DimensionArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/resources/ResourceLocation;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/EntityAnchorArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/EntityAnchorArgument$Anchor;>;	-	paper-server-1.21.1
+C	net/minecraft/commands/arguments/EntityArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/selector/EntitySelector;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/blocks/BlockPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/blocks/BlockStateParser	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/item/ItemPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;>;	-	paper-server-1.21.1
+C	net/minecraft/commands/arguments/selector/EntitySelector	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/commands/execution/ExecutionContext	33	java/lang/Object	java/lang/AutoCloseable	<T:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 Q	net/minecraft/commands/execution/ExecutionContext
 M	net/minecraft/commands/execution/ExecutionContext	close	()V	1	-
