@@ -847,8 +847,10 @@ public final class PlayerVitals {
                 player.knockback(0.4, -d[0], -d[1]);
                 indicateDamage(-d[0], -d[1]);
             } else {
-                Targetable src = direct instanceof Targetable dt ? dt : attacker;
-                double dx = src == null ? 0.0 : src.x() - player.x(), dz = src == null ? 0.0 : src.z() - player.z();
+                // getSourcePosition: 직접 엔티티 위치, 없으면 원인 위치(직접 때린 몹)
+                double sx = direct != null ? direct.x() : attacker != null ? attacker.x() : Double.NaN;
+                double sz = direct != null ? direct.z() : attacker != null ? attacker.z() : Double.NaN;
+                double dx = Double.isNaN(sx) ? 0.0 : sx - player.x(), dz = Double.isNaN(sz) ? 0.0 : sz - player.z();
                 player.knockback(0.4, dx, dz);
                 indicateDamage(dx, dz);
             }

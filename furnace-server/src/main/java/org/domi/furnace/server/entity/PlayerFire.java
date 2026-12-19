@@ -38,7 +38,13 @@ public final class PlayerFire {
 
     /** Entity.lavaHurt: 15초 불붙이고 용암 피해 4(피해가 들어갔으면 타는 소리). */
     public static void lavaHurt(Player p, ChunkLevel level) {
-        p.igniteForSeconds(15.0F);
+        // Paper: 아직 불붙지 않았으면 EntityCombustByBlockEvent(용암 칸, 15초), 아니면 이벤트 없이 15초
+        if (p.remainingFireTicks() <= 0) {
+            float d = Combust.event(p.gameEvents(), p, 15.0F, null, p.lastLavaContact, true);
+            if (!Float.isNaN(d)) p.igniteForSeconds(d, false);
+        } else {
+            p.igniteForSeconds(15.0F, false);
+        }
         // Paper: lava().directBlock(level, lastLavaContact) — 칸을 모르면(용암 가마솥) 블록 없는 EntityDamageByBlockEvent
         Pos at = p.lastLavaContact;
         boolean hurt = at == null ? p.vitals().hurt(DamageType.byKey("lava"), 4.0F)
@@ -72,9 +78,14 @@ public final class PlayerFire {
     }
 
     /** BaseFireBlock.entityInside(플레이어): 불 틱 +1(0 이 되면 8초 붙임)과 불 속 피해(불 1, 영혼 불 2). */
-    public static void fireInside(Player p, float fireDamage) {
+    public static void fireInside(Player p, float fireDamage, Pos at) {
         p.setRemainingFireTicks(p.remainingFireTicks() + 1);
-        if (p.remainingFireTicks() == 0) p.igniteForSeconds(8.0F);
+        if (p.remainingFireTicks() == 0) {
+            // Paper EntityCombustByBlockEvent(불 칸, 8초): 취소면 +1 을 되돌린다
+            float d = Combust.event(p.gameEvents(), p, 8.0F, null, at, true);
+            if (Float.isNaN(d)) p.setRemainingFireTicks(p.remainingFireTicks() - 1);
+            else p.igniteForSeconds(d, false);
+        }
         p.vitals().hurt(DamageType.byKey("in_fire"), fireDamage);
     }
 

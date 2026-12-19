@@ -22,9 +22,16 @@
 - 피해 원인(DamageCause)을 Paper 갈래 그대로: 독 POISON, 휩쓸기 SWEEP_ATTACK, 치명타 isCritical, 번개·주인 없는 위더 해골·소환사 송곳니·엔더 진주 낙하의 피해 준 엔티티, 발사체의 직접 엔티티.
 - 공격 쿨다운: 공격하면 초기화되던 것을 Paper 처럼 "플레이어가 원인인 피해가 들어갈 때(PlayerAttackEntityCooldownResetEvent, 취소 가능)"와 "팔 휘두르기 패킷"에서 초기화.
 
-### 아직 Paper 와 다른 것 (알고만 있으면 됨, 다음 묶음 후보)
-- 생물이 아닌 엔티티(아이템·끝 수정 등) 피해에는 EntityDamageEvent 가 나가지 않는다.
-- Bukkit DamageSource 의 피해 위치(getDamageLocation)는 늘 null.
-- EntityCombustByBlockEvent·EntityCombustByEntityEvent 가 없다.
-- Furnace 엔더 진주는 몹 주인에게도 낙하 피해·엔더마이트를 준다(1.21.1 바닐라는 순간이동·소리만).
-- 소환사 송곳니가 플레이어를 밀 때 방향 기준이 주인이다.
+### 넷째 묶음에서 맞춘 것 (Paper·바닐라와 같음)
+- 생물이 아닌 엔티티 피해에도 EntityDamageEvent(단계는 BASE 하나): 떨어진 아이템·끝 수정·셜커 탄환·액자(아이템 빼기)·갑옷 거치대·상호작용 엔티티·튕겨 낸 투사체.
+  보이지 않는 갑옷 거치대는 Paper 처럼 "처음부터 취소된" 이벤트라 플러그인이 취소를 풀면 부서진다.
+- Bukkit DamageSource.getDamageLocation: 침대·리스폰 정박기 폭발 중심, `/damage … at <위치>`.
+- 불붙음 이벤트 EntityCombustEvent·ByBlockEvent·ByEntityEvent(불 블록·용암·번개·좀비·불붙은 화살·작은 불덩이·화염 마법 부여·화염 활·햇빛 등).
+  Paper 처럼 날아가는 화염구는 매 틱 EntityCombustEvent 가 나간다.
+- 바닐라와 달랐던 것: 엔더 진주는 플레이어가 아닌 주인에게 피해·엔더마이트를 주지 않는다(순간이동·소리만), 자고 있으면 순간이동하지 않는다,
+  소환사 송곳니·몹 피해의 넉백 방향은 송곳니 위치, 화염구 불 시간 1초(20틱), 창조 모드 플레이어가 쏜 화살은 갑옷 거치대를 아이템 없이 부순다.
+
+### 아직 Paper 와 다른 것 (다른 이벤트 묶음 — 피해 계산과는 별개)
+- 탈것 피해·파괴(VehicleDamageEvent·VehicleDestroyEvent), 걸린 엔티티 부수기(HangingBreakByEntityEvent), 액자 아이템 빼기(PlayerItemFrameChangeEvent),
+  블록 안 엔티티(EntityInsideBlockEvent), 공격 직전(PrePlayerAttackEntityEvent), 갑옷 거치대가 부서질 때 EntityDeathEvent 는 Furnace 에 아직 없다.
+- 엔더 진주로 다른 차원의 주인을 데려오는 것(isAllowedToTeleportOwner 의 다른 차원 갈래)은 아직 없다.

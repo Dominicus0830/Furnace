@@ -37,7 +37,12 @@ public abstract class BaseFireBlock extends BlockBehavior {
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
         if (!entity.fireImmune()) {
             entity.setRemainingFireTicks(entity.remainingFireTicks() + 1);
-            if (entity.remainingFireTicks() == 0) entity.igniteForSeconds(8.0F);
+            if (entity.remainingFireTicks() == 0) {
+                // Paper EntityCombustByBlockEvent(불 칸, 8초): 취소면 +1 을 되돌린다
+                float d = org.domi.furnace.server.entity.Combust.event(level.gameEvents(), entity, 8.0F, null, pos, true);
+                if (Float.isNaN(d)) entity.setRemainingFireTicks(entity.remainingFireTicks() - 1);
+                else entity.igniteForSeconds(d, false);
+            }
         }
         entity.hurt(org.domi.furnace.server.entity.Entity.Damage.IN_FIRE, fireDamage());
     }

@@ -107,6 +107,7 @@ public final class PluginGameEvents implements GameEvents {
 
     // 이벤트 종류별 구독 여부 — hasSubscribers 의 맵 조회 대신 등록이 바뀔 때만 갱신되는 필드 하나를 읽는다(T-054)
     private final EventBusImpl.Flag wEntityDamage;
+    private final EventBusImpl.Flag wCombust;
     private final EventBusImpl.Flag wEntityDamageCalculate;
     private final EventBusImpl.Flag wEntityDeath;
     private final EventBusImpl.Flag wProjectileLaunch;
@@ -227,6 +228,7 @@ public final class PluginGameEvents implements GameEvents {
         this.host = host;
         EventBusImpl b = host.eventsImpl();
         wEntityDamage = b.flag(EntityDamageEvent.class);
+        wCombust = b.flag(org.domi.furnace.api.event.entity.EntityCombustEvent.class);
         wEntityDamageCalculate = b.flag(EntityDamageCalculateEvent.class);
         wEntityDeath = b.flag(EntityDeathEvent.class);
         wProjectileLaunch = b.flag(ProjectileLaunchEvent.class);
@@ -410,10 +412,38 @@ public final class PluginGameEvents implements GameEvents {
         return org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> !bus().call(ev).isCancelled());
     }
 
+    @Override
+    public float nonLivingDamage(org.domi.furnace.server.entity.Entity e, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
+                                 org.domi.furnace.server.entity.Rider direct, boolean startCancelled) {
+        var x = org.domi.furnace.server.entity.damage.DamageContext.take();
+        if (!wEntityDamage.on()) return startCancelled ? Float.NaN : amount;
+        if (x != null && x.direct() != null) direct = x.direct();
+        // 단계 배열 없이 부르면 호환 계층이 Paper 처럼 BASE 하나(함수 ZERO)로 만든다
+        var ev = sourced(new EntityDamageEvent(EntityHandle.of(host, e), causeKey(cause), amount,
+                Causes.damage(causing, direct), riderHandle(direct), riderHandle(causing)), x, e.level().dimension(), cause);
+        if (startCancelled) ev.setCancelled(true);
+        org.domi.furnace.server.entity.damage.DamageContext.run(null, () -> { bus().call(ev); return true; });
+        return ev.isCancelled() ? Float.NaN : ev.damage();
+    }
+
+    @Override
+    public boolean wantsCombust() { return wCombust.on(); }
+
+    @Override
+    public float entityCombust(org.domi.furnace.server.entity.Rider target, float seconds, org.domi.furnace.server.entity.Rider combuster,
+                               org.domi.furnace.server.block.Pos block, boolean byBlock) {
+        if (!wCombust.on()) return seconds;
+        String world = target instanceof Player p ? p.dimension() : ((org.domi.furnace.server.entity.Entity) target).level().dimension();
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityCombustEvent(riderHandle(target), seconds, riderHandle(combuster), byBlock,
+                block == null ? null : world, apiPos(block)));
+        return ev.isCancelled() ? Float.NaN : ev.duration();
+    }
+
     /** 부른 쪽이 건 Paper 덧붙임(블록·이벤트용 때린 엔티티·표시)과 #is_explosion 여부를 이벤트에 싣는다. */
     private EntityDamageEvent sourced(EntityDamageEvent ev, org.domi.furnace.server.entity.damage.DamageContext.Extras x, String dimension, String cause) {
         int flags = org.domi.furnace.server.entity.damage.DamageType.keyHasTag(cause, "is_explosion") ? EntityDamageEvent.EXPLOSION : 0;
         if (x == null) return flags == 0 ? ev : ev.withSource(null, null, null, null, null, flags);
+        if (x.location() != null) ev.withLocation(new org.domi.furnace.api.world.Location(dimension, x.location()[0], x.location()[1], x.location()[2]));
         return ev.withSource(dimension, apiPos(x.block()), apiPos(x.statePos()), x.state() == 0 ? null : data(x.state()),
                 x.customDamager() == null ? null : EntityHandle.of(host, x.customDamager()), flags | x.flags());
     }

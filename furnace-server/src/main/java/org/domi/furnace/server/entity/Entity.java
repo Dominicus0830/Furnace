@@ -1050,7 +1050,13 @@ public abstract non-sealed class Entity implements Rider {
 
     public void lavaHurt() {
         if (!fireImmune()) {
-            igniteForSeconds(15.0F);
+            // Paper: 생물이 아직 불붙지 않았으면 EntityCombustByBlockEvent(용암 칸, 15초), 아니면 이벤트 없이 15초
+            if (this instanceof LivingEntity && remainingFireTicks <= 0) {
+                float d = Combust.event(level, this, 15.0F, null, lastLavaContact, true);
+                if (!Float.isNaN(d)) igniteForSeconds(d, false);
+            } else {
+                igniteForSeconds(15.0F, false);
+            }
             // Paper: lava().directBlock(level, lastLavaContact) — 칸을 모르면(용암 가마솥) 블록 없는 EntityDamageByBlockEvent
             boolean hurt = lastLavaContact == null ? hurt(Damage.LAVA, 4.0F)
                     : org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(lastLavaContact), () -> hurt(Damage.LAVA, 4.0F));
@@ -1058,7 +1064,17 @@ public abstract non-sealed class Entity implements Rider {
         }
     }
 
-    public final void igniteForSeconds(float seconds) { igniteForTicks(floor(seconds * 20.0F)); }
+    /** Paper igniteForSeconds(초): EntityCombustEvent(블록·엔티티 없는 것)를 부르고, 취소가 아니면 그 시간만큼 붙인다. */
+    public final void igniteForSeconds(float seconds) { igniteForSeconds(seconds, true); }
+
+    /** Paper igniteForSeconds(초, callEvent): callEvent 가 거짓이면 이미 이벤트를 부른 자리다. */
+    public final void igniteForSeconds(float seconds, boolean callEvent) {
+        if (callEvent) {
+            seconds = Combust.event(level, this, seconds, null, null, false);
+            if (Float.isNaN(seconds)) return;
+        }
+        igniteForTicks(floor(seconds * 20.0F));
+    }
 
     public void igniteForTicks(int ticks) { if (remainingFireTicks < ticks) setRemainingFireTicks(ticks); }
 
@@ -1198,6 +1214,19 @@ public abstract non-sealed class Entity implements Rider {
     /** 때린 쪽이 있는 피해(플레이어가 액자·그림을 칠 때). 기본은 hurt. */
     public boolean hurtBy(Damage source, float amount, Targetable attacker) { return hurt(source, amount); }
 
+    /**
+     * Paper CraftEventFactory.handleNonLivingEntityDamageEvent: 생물이 아닌 엔티티 피해 이벤트(BASE 하나)를 부르고, 취소됐거나
+     * (cancelOnZero 이고 처리기 뒤 피해가 0)이면 true. startCancelled 면 처음부터 취소된 채로 부른다(Paper 보이지 않는 갑옷 거치대).
+     * 직접 엔티티는 부른 쪽이 DamageContext 로 건 것, 없으면 원인 엔티티.
+     */
+    protected final boolean nonLivingDamageCancelled(Damage source, float amount, Targetable attacker, boolean cancelOnZero, boolean startCancelled) {
+        if (level == null) return startCancelled;
+        Rider causing = attacker instanceof Rider r ? r : null;
+        Rider direct = this instanceof LivingEntity le && le.directCause() != null ? le.directCause() : causing;
+        float d = level.gameEvents().nonLivingDamage(this, source.type(), amount, causing, direct, startCancelled);
+        return Float.isNaN(d) || cancelOnZero && d == 0.0F;
+    }
+
     /** 직접 원인 엔티티(투사체)가 있는 피해. 기본은 hurtBy(직접 원인을 보는 엔티티가 재정의). */
     public boolean hurtByVia(Damage source, float amount, Targetable attacker, Entity direct) { return hurtBy(source, amount, attacker); }
 
@@ -1218,7 +1247,12 @@ public abstract non-sealed class Entity implements Rider {
     /** Entity.thunderHit: 번개에 맞으면 불이 붙고(이미 붙었으면 시간 연장) 5 피해. */
     public void thunderHit(ChunkLevel level, LightningBolt bolt) {
         remainingFireTicks++;
-        if (remainingFireTicks == 0) igniteForSeconds(8.0F);
+        if (remainingFireTicks == 0) {
+            // Paper EntityCombustByEntityEvent(번개, 8초): 취소면 +1 을 되돌린다
+            float d = Combust.event(level, this, 8.0F, bolt, null, false);
+            if (Float.isNaN(d)) setRemainingFireTicks(remainingFireTicks - 1);
+            else igniteForSeconds(d, false);
+        }
         org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(bolt), () -> hurt(new Damage("lightning_bolt", false, false, false), 5.0F));   // Paper customEventDamager(번개)
     }
 

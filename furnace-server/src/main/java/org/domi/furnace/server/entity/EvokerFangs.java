@@ -84,8 +84,13 @@ public class EvokerFangs extends Entity {
             }
             // Paper: 주인 없으면 magic().customEventDamager(this), 있으면 indirectMagic(this, owner) — 플러그인 이벤트의 때린 쪽은 송곳니
             final Damage d = dmg;
-            org.domi.furnace.server.entity.damage.DamageContext.run(owner == null ? org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this) : org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this),
-                    () -> target.hurtByMob(d, 6.0F, owner instanceof Mob m ? m : null));
+            if (owner == null) {
+                org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this), () -> target.hurtByMob(d, 6.0F, null));
+            } else if (target instanceof LivingEntity le) {
+                le.hurtByVia(d, 6.0F, owner, this);   // indirectMagic(송곳니, 주인): 방패·넉백 방향은 송곳니 위치
+            } else if (target instanceof Player p) {
+                p.hurtByMobVia(d, 6.0F, owner instanceof Mob m ? m : null, this);
+            }
         }
     }
 }

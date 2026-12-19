@@ -124,4 +124,47 @@ class BukkitDamageCauseTest {
         assertEquals(DamageCause.KILL, fire("minecraft:generic_kill", null, 0).getCause());
         assertEquals(DamageCause.CUSTOM, fire("minecraft:generic", null, 0).getCause());
     }
+
+    @Test
+    void nonLivingDamageHasOnlyTheBaseModifierAndTheLocationIsKept() {
+        seen.clear();
+        var ev = new org.domi.furnace.api.event.entity.EntityDamageEvent(arrow, "minecraft:player_attack", 1.5F, null, player, player);
+        server.api().events().call(ev);
+        var e = assertInstanceOf(EntityDamageByEntityEvent.class, seen.get(0));
+        assertEquals(1.5, e.getFinalDamage(), 1e-9, "Paper callNonLivingEntityDamageEvent: BASE 하나");
+        assertFalse(e.isApplicable(EntityDamageEvent.DamageModifier.ARMOR));
+        seen.clear();
+        var at = new org.domi.furnace.api.event.entity.EntityDamageEvent(pig, "minecraft:generic", 2.0F, null, null, null)
+                .withLocation(new org.domi.furnace.api.world.Location(world, 1.5, 64.0, 2.5));
+        server.api().events().call(at);
+        var loc = seen.get(0).getDamageSource().getDamageLocation();
+        assertEquals(1.5, loc.getX());
+        assertEquals(2.5, loc.getZ());
+        assertNull(loc.getWorld(), "Paper: 월드는 원인 엔티티의 월드(없으면 null)");
+    }
+
+    @Test
+    void combustPicksByBlockByEntityOrPlain() {
+        final List<org.bukkit.event.entity.EntityCombustEvent> burns = new ArrayList<>();
+        var l = new org.bukkit.event.Listener() {
+            @org.bukkit.event.EventHandler
+            public void on(org.bukkit.event.entity.EntityCombustEvent e) { burns.add(e); if (e instanceof org.bukkit.event.entity.EntityCombustByEntityEvent) e.setDuration(3.0F); }
+        };
+        Bukkit.getPluginManager().registerEvents(l, Bukkit.getPluginManager().getPlugin("Order"));
+        try {
+            var bus = server.api().events();
+            bus.call(new org.domi.furnace.api.event.entity.EntityCombustEvent(pig, 8.0F, null, true, world, new BlockPos(0, 64, 0)));
+            var byEntity = bus.call(new org.domi.furnace.api.event.entity.EntityCombustEvent(pig, 5.0F, arrow, false, null, null));
+            bus.call(new org.domi.furnace.api.event.entity.EntityCombustEvent(pig, 15.0F, null, true, null, null));
+            bus.call(new org.domi.furnace.api.event.entity.EntityCombustEvent(pig, 1.0F, null, false, null, null));
+            var block = assertInstanceOf(org.bukkit.event.entity.EntityCombustByBlockEvent.class, burns.get(0));
+            assertEquals(64, block.getCombuster().getY());
+            assertEquals(arrow.uniqueId(), assertInstanceOf(org.bukkit.event.entity.EntityCombustByEntityEvent.class, burns.get(1)).getCombuster().getUniqueId());
+            assertEquals(3.0F, byEntity.duration(), "처리기가 바꾼 시간이 서버로");
+            assertNull(assertInstanceOf(org.bukkit.event.entity.EntityCombustByBlockEvent.class, burns.get(2)).getCombuster(), "용암 칸을 모르면 블록 null");
+            assertEquals(org.bukkit.event.entity.EntityCombustEvent.class, burns.get(3).getClass());
+        } finally {
+            org.bukkit.event.HandlerList.unregisterAll(l);
+        }
+    }
 }

@@ -888,6 +888,20 @@ final class Mappings {
                     if (f.hasModifiers()) b.furnaceSetModifiers(f.modifiers());
                     else if ((float) b.getDamage() != f.damage()) b.setDamage(f.damage());
                 });
+        // EntityCombustByBlockEvent·ByEntityEvent 는 EntityCombustEvent 의 처리기 목록을 나눠 쓴다 — 블록 쪽이면 ByBlock(칸을 모르면 블록 null),
+        // 불붙인 엔티티가 있으면 ByEntity, 아니면 EntityCombustEvent(Paper 가 부르는 자리 그대로)
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityCombustEvent.class, org.bukkit.event.entity.EntityCombustEvent.class,
+                f -> {
+                    var target = Compat.entity(f.entity());
+                    if (f.byBlock()) {
+                        var block = f.combusterBlock() == null ? null : Compat.block(f.combusterWorld(), f.combusterBlock());
+                        return new org.bukkit.event.entity.EntityCombustByBlockEvent(block, target, f.duration());
+                    }
+                    if (f.combuster() != null) return new org.bukkit.event.entity.EntityCombustByEntityEvent(Compat.entity(f.combuster()), target, f.duration());
+                    return new org.bukkit.event.entity.EntityCombustEvent(target, f.duration());
+                },
+                (f, b) -> { if (b.getDuration() != f.duration()) f.setDuration(b.getDuration()); },
+                (f, b) -> { if (b.getDuration() != f.duration()) b.setDuration(f.duration()); });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerInteractEntityEvent.class, org.bukkit.event.player.PlayerInteractEntityEvent.class,
                 f -> new org.bukkit.event.player.PlayerInteractEntityEvent(p(f.player()), Compat.entity(f.target()),
                         f.isMainHand() ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND),

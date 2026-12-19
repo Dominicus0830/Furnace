@@ -68,6 +68,7 @@ public class ItemFrame extends HangingEntity {
         if (fixed) return source.bypassesInvulnerability() && super.hurtBy(source, amount, attacker);
         if (isInvulnerableTo(source)) return false;
         if (!source.explosion() && !getItem().isEmpty()) {
+            if (nonLivingDamageCancelled(source, amount, attacker, false, false) || isRemoved()) return true;   // Paper: 취소면 아이템이 남는다(true)
             removeItem(attacker, false);
             playSound(sound("remove_item"), 1.0F, 1.0F);
             return true;

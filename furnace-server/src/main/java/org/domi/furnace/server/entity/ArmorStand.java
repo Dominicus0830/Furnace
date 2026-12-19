@@ -283,10 +283,13 @@ public class ArmorStand extends LivingEntity {
     public boolean hurtBy(Damage source, float amount, Targetable attacker) {
         if (isDeadOrDying() || isRemoved()) return false;
         if (source.bypassesInvulnerability()) {
+            if (nonLivingDamageCancelled(source, amount, attacker, true, false)) return false;   // Paper 피해 이벤트(BASE 하나)
             kill();
             return false;
         }
-        if (isInvulnerableTo(source) || isInvisible() || isMarker()) return false;
+        if (isInvulnerableTo(source) || isMarker()) return false;
+        // Paper: 보이지 않는 거치대는 처음부터 취소된 이벤트로 부른다 — 플러그인이 취소를 풀면 부서진다(아무도 안 풀면 바닐라처럼 무시)
+        if (nonLivingDamageCancelled(source, amount, attacker, true, isInvisible())) return false;
         if (source.explosion()) {
             brokenByAnything();
             kill();
@@ -304,9 +307,9 @@ public class ArmorStand extends LivingEntity {
         boolean canBreak = DamageType.keyHasTag(source.type(), "can_break_armor_stand");
         boolean alwaysKills = DamageType.keyHasTag(source.type(), "always_kills_armor_stands");
         if (!canBreak && !alwaysKills) return false;
-        Targetable direct = pendingDirectOrAttacker(attacker);
-        if (direct instanceof Player pl && (pl.gameMode() == org.domi.furnace.server.world.GameMode.ADVENTURE || pl.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR)) return false;
-        if (direct instanceof Player pl && pl.vitals().isCreative()) {
+        // 바닐라·Paper 는 source.getEntity()(원인 엔티티 — 창조 모드 플레이어가 쏜 화살도 창조 모드 파괴)로 본다
+        if (attacker instanceof Player pl && (pl.gameMode() == org.domi.furnace.server.world.GameMode.ADVENTURE || pl.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR)) return false;
+        if (attacker instanceof Player pl && pl.vitals().isCreative()) {
             playBrokenSound();
             showBreakingParticles();
             kill();
@@ -323,11 +326,6 @@ public class ArmorStand extends LivingEntity {
             kill();
         }
         return true;
-    }
-
-    private Targetable pendingDirectOrAttacker(Targetable attacker) {
-        Entity d = directCause();
-        return d == null ? attacker : d instanceof Targetable t ? t : attacker;
     }
 
     private void causeDamage(Damage source, float amount, Targetable attacker) {

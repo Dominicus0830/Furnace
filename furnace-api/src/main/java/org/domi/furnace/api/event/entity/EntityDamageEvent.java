@@ -18,6 +18,7 @@ public final class EntityDamageEvent extends EntityEvent implements Cancellable,
     /** 생물 피해의 단계 값 8칸(DamagePreview 칸 순서), 아니면 null. BASE 칸이 damage 다. 서버가 준 배열을 그대로 고친다. */
     private double[] modifiers;
     private String damagerWorld;
+    private org.domi.furnace.api.world.Location damageLocation;
     private org.domi.furnace.api.world.BlockPos damagerBlock;
     private org.domi.furnace.api.world.BlockPos damagerStatePos;
     private org.domi.furnace.api.world.BlockData damagerState;
@@ -162,6 +163,15 @@ public final class EntityDamageEvent extends EntityEvent implements Cancellable,
         this.flags = flags;
         return this;
     }
+
+    /** 서버 전용: 피해의 명시 위치(바닐라 DamageSource 의 damageSourcePosition — 침대·리스폰 정박기 폭발 중심, /damage … at). */
+    public EntityDamageEvent withLocation(org.domi.furnace.api.world.Location location) {
+        this.damageLocation = location;
+        return this;
+    }
+
+    /** 피해의 명시 위치(Paper DamageSource.getDamageLocation — 직접 엔티티 위치로 대신하지 않는다). 없으면 null. */
+    public org.domi.furnace.api.world.Location damageLocation() { return damageLocation; }
 
     /** 피해를 준 블록의 월드(블록·블록 상태가 있을 때). */
     public String damagerWorld() { return damagerWorld; }
