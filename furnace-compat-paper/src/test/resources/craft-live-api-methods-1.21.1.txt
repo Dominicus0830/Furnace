@@ -421,7 +421,7 @@ org/bukkit/craftbukkit/entity/CraftFallingBlock 163 502746e8b7a147d4
 org/bukkit/craftbukkit/entity/CraftFireball 167 b4a4ed2c9000211c
 org/bukkit/craftbukkit/entity/CraftFirework 177 431e244488a43f7c
 org/bukkit/craftbukkit/entity/CraftFish 305 77a8d1804d3c9dba
-org/bukkit/craftbukkit/entity/CraftFishHook 157 c75bb5615641a93a
+org/bukkit/craftbukkit/entity/CraftFishHook 190 43324bdb0e518c3f
 org/bukkit/craftbukkit/entity/CraftFlying 300 236346466df11d4a
 org/bukkit/craftbukkit/entity/CraftFox 335 c4e08403639b471f
 org/bukkit/craftbukkit/entity/CraftFrog 320 c0a7cfbb05c15ee3
