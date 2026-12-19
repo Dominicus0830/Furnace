@@ -47,6 +47,10 @@ class PortBridgeLevelReadsTest {
         level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
         server.execute("forceload add " + baseX + " " + baseZ + " " + (baseX + 15) + " " + (baseZ + 15));
         server.tick(5);
+        // 부하 때 청크가 늦게 준비되면 setblock 이 아직 안 된 채 읽혀 값이 어긋난다 — 접속자가 그 청크를 받을 때까지 기다린다
+        var joined = server.internals().playerByName("LevelReader");
+        var home = new org.domi.furnace.server.world.ChunkPos(baseX >> 4, baseZ >> 4);
+        for (int i = 0; i < 400 && !server.internals().world().chunkReady(home, joined); i++) server.tick();
     }
 
     @AfterAll

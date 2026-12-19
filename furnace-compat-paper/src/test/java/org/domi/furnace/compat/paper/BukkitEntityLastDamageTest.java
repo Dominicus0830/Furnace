@@ -57,6 +57,8 @@ class BukkitEntityLastDamageTest {
             assertNotNull(last);
             assertEquals(EntityDamageEvent.DamageCause.FALL, last.getCause());
             assertSame(cow, last.getEntity());
+            assertEquals(org.bukkit.damage.DamageType.FALL, last.getDamageSource().getDamageType());
+            assertNull(last.getDamageSource().getDirectEntity());
             var mine = new EntityDamageEvent(cow, EntityDamageEvent.DamageCause.CUSTOM, 1.0);
             cow.setLastDamageCause(mine);
             assertSame(mine, cow.getLastDamageCause());

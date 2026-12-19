@@ -256,6 +256,31 @@ class PluginApiStage2Test {
     }
 
     @Test
+    void chunkPersistentDataNowEditsOnOwnerThread() throws Exception {
+        var w = api();
+        // 소유 스레드에서 곧바로 고치면 같은 값이 읽힌다(Paper Chunk#getPersistentDataContainer)
+        assertTrue(this.<Boolean>at(C00, r -> w.editChunkPersistentDataNow(0, 0, pdc -> pdc.set("test:now", PersistentDataType.STRING, "ok"))));
+        assertEquals("ok", await(w.chunkAt(0, 0).persistentData()).orElseThrow().get("test:now", PersistentDataType.STRING));
+        // 예외가 나면 원본 그대로
+        assertThrows(java.util.concurrent.ExecutionException.class, () -> at(C00, r -> w.editChunkPersistentDataNow(0, 0, pdc -> { pdc.remove("test:now"); throw new IllegalStateException("x"); })));
+        assertEquals("ok", await(w.chunkAt(0, 0).persistentData()).orElseThrow().get("test:now", PersistentDataType.STRING));
+        // 소유 스레드가 아니면 ThreadOwnershipException
+        assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> w.editChunkPersistentDataNow(0, 0, pdc -> fail("돌면 안 된다")));
+        assertTrue(await(w.chunkAt(0, 0).editPersistentData(pdc -> pdc.remove("test:now"))));
+    }
+
+    @Test
+    void blockEntityPositionsListsChestsInChunkOnOwnerThread() throws Exception {
+        var w = api();
+        var pos = new BlockPos(6, -59, 6);
+        assertTrue(await(w.setBlock(pos, BlockData.of("chest"))));
+        var cells = this.<java.util.Optional<List<BlockPos>>>at(C00, r -> w.blockEntityPositionsNow(0, 0)).orElseThrow();
+        assertTrue(cells.contains(pos), cells.toString());
+        assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> w.blockEntityPositionsNow(0, 0));
+        assertTrue(await(w.setBlock(pos, BlockData.of("air"))));
+    }
+
+    @Test
     void playerPersistentDataEditsOnOwnerAndRoundTripsThroughSaveData() throws Exception {
         Player p = player(8.5, -60, 8.5);
         at(C00, r -> {

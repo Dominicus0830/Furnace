@@ -254,6 +254,10 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleStartDiggingEvent(turtle, p.location()));
             fire.put(com.destroystokyo.paper.event.entity.TurtleLayEggEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleLayEggEvent(turtle, p.location(), 2));
             fire.put(io.papermc.paper.event.player.PlayerDeepSleepEvent.class, () -> new org.domi.furnace.api.event.player.PlayerDeepSleepEvent(p));
+            fire.put(org.bukkit.event.world.StructureGrowEvent.class, () -> new org.domi.furnace.api.event.world.StructureGrowEvent(w, bp, "TREE", false, null,
+                    java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR))));
+            fire.put(org.bukkit.event.block.BlockDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockDispenseEvent(w, bp,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), 0.1, 0.2, 0.3));
             fire.put(org.bukkit.event.block.SignChangeEvent.class, () -> new org.domi.furnace.api.event.block.SignChangeEvent(w, bp, p, true,
                     java.util.List.of(org.domi.furnace.api.text.Text.text("a"), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty(), org.domi.furnace.api.text.Text.empty())));
             fire.put(io.papermc.paper.event.block.CompostItemEvent.class, () -> new org.domi.furnace.api.event.block.CompostItemEvent(w, bp,

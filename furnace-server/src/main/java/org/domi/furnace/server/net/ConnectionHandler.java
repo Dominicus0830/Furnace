@@ -4142,8 +4142,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Player p = player;
         boolean worldSpawn = o.transition() == null, missing = o.missing();
         Long seed = o.depleteSoundSeed();
+        int kind = o.kind();
         if (target == from) {
-            finishRespawn(ctx, x, y, z, yaw, missing, worldSpawn, seed);
+            finishRespawn(ctx, x, y, z, yaw, missing, worldSpawn, seed, kind);
             return;
         }
         java.util.concurrent.CompletableFuture.allOf(from.forEachRegion(r -> r.removeForDimensionChange(p))
@@ -4151,7 +4152,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     respawnFrom = from.dimension();
                     world = target;
                     p.dimension(target.dimension());
-                    finishRespawn(ctx, x, y, z, yaw, missing, worldSpawn, seed);
+                    finishRespawn(ctx, x, y, z, yaw, missing, worldSpawn, seed, kind);
                 }));
     }
 
@@ -4448,7 +4449,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 바닐라 PlayerList.respawn 이 보내는 순서대로 — 능력, (스폰 블록 없음), Respawn, 위치, 스폰 지점, 난이도, 경험치, 레벨 정보, 권한, 인벤토리. */
     private void finishRespawn(ChannelHandlerContext ctx, double x, double y, double z, float yaw, boolean missingRespawnBlock, boolean worldSpawn,
-                               Long depleteSoundSeed) {
+                               Long depleteSoundSeed, int spawnKind) {
         respawnPending = false;
         Player p = player;
         if (p == null || !ctx.channel().isActive() || !p.vitals().isDeadOrDying()) return;
@@ -4456,7 +4457,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         float pitch = 0f;
         if (core != null && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerRespawnEvent.class)) {
             var ev = core.events().call(new org.domi.furnace.api.event.player.PlayerRespawnEvent(core.plugins().player(p),
-                    new org.domi.furnace.api.world.Location(world.dimension(), x, y, z, yaw, 0f), worldSpawn));
+                    new org.domi.furnace.api.world.Location(world.dimension(), x, y, z, yaw, 0f), worldSpawn, spawnKind == org.domi.furnace.server.world.RespawnFinder.KIND_ANCHOR,
+                    spawnKind == org.domi.furnace.server.world.RespawnFinder.KIND_BED));
             var l = ev.respawnLocation();
             x = l.x(); y = l.y(); z = l.z(); yaw = l.yaw(); pitch = l.pitch();
         }

@@ -21,11 +21,22 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
     private double damage;
     private boolean cancelled;
 
+    private final org.bukkit.damage.DamageSource damageSource;
+
+    @Deprecated(forRemoval = true)
     public EntityDamageEvent(Entity damagee, DamageCause cause, double damage) {
+        this(damagee, cause, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.GENERIC).build(), damage);
+    }
+
+    public EntityDamageEvent(Entity damagee, DamageCause cause, org.bukkit.damage.DamageSource damageSource, double damage) {
         super(damagee);
         this.cause = cause;
         this.damage = damage;
+        this.damageSource = damageSource;
     }
+
+    /** 피해의 출처(피해 유형·원인 엔티티·직접 엔티티). */
+    public org.bukkit.damage.DamageSource getDamageSource() { return damageSource; }
 
     public double getDamage() { return damage; }
 

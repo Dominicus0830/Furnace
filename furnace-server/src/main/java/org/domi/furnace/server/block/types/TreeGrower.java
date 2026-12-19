@@ -55,8 +55,32 @@ public final class TreeGrower {
         return s.secondaryMegaTree() != null && random.nextFloat() < s.secondaryChance() ? s.secondaryMegaTree() : s.megaTree();
     }
 
+    /** Paper TreeGrower.setTreeType: 나무 feature → Bukkit TreeType 이름(표에 없으면 TREE). */
+    static String treeType(String featureId) {
+        return switch (featureId.substring(featureId.indexOf(':') + 1)) {
+            case "fancy_oak", "fancy_oak_bees_005" -> "BIG_TREE";
+            case "spruce" -> "REDWOOD";
+            case "pine" -> "TALL_REDWOOD";
+            case "mega_spruce" -> "MEGA_REDWOOD";
+            case "mega_pine" -> "MEGA_PINE";
+            case "mega_jungle_tree" -> "JUNGLE";
+            case "jungle_tree_no_vine" -> "SMALL_JUNGLE";
+            case "acacia" -> "ACACIA";
+            case "birch", "birch_bees_005" -> "BIRCH";
+            case "dark_oak" -> "DARK_OAK";
+            case "mangrove" -> "MANGROVE";
+            case "tall_mangrove" -> "TALL_MANGROVE";
+            case "azalea_tree" -> "AZALEA";
+            case "cherry", "cherry_bees_005" -> "CHERRY";
+            default -> "TREE";
+        };
+    }
+
     /** growTree(level, generator, pos, state, random). */
-    public static boolean growTree(Spec s, BlockLevel level, Pos pos, int state, RandomSource random) {
+    public static boolean growTree(Spec s, BlockLevel level, Pos pos, int state, RandomSource random) { return growTree(s, level, pos, state, random, false); }
+
+    /** fireEvent 가 참이면(자연 성장) 놓기 직전에 플러그인 StructureGrowEvent 를 부른다(Paper: 이미 캡처 중인 뼛가루 경로는 따로). */
+    public static boolean growTree(Spec s, BlockLevel level, Pos pos, int state, RandomSource random, boolean fireEvent) {
         String megaId = configuredMegaFeature(s, random);
         if (megaId != null) {
             LevelFeature mega = level.configuredFeature(megaId);
@@ -70,7 +94,7 @@ public final class TreeGrower {
                             level.setBlock(pos.offset(dx + 1, 0, dz), air, 4);
                             level.setBlock(pos.offset(dx, 0, dz + 1), air, 4);
                             level.setBlock(pos.offset(dx + 1, 0, dz + 1), air, 4);
-                            if (level.placeFeature(mega, pos.offset(dx, 0, dz), random)) return true;
+                            if (level.placeFeature(mega, pos.offset(dx, 0, dz), random, gate(level, pos, megaId, fireEvent))) return true;
                             level.setBlock(pos.offset(dx, 0, dz), state, 4);
                             level.setBlock(pos.offset(dx + 1, 0, dz), state, 4);
                             level.setBlock(pos.offset(dx, 0, dz + 1), state, 4);
@@ -87,12 +111,18 @@ public final class TreeGrower {
         if (f == null || !f.supported()) return false;
         int legacy = Fluids.createLegacyBlock(level.getFluidState(pos));
         level.setBlock(pos, legacy, 4);
-        if (level.placeFeature(f, pos, random)) {
+        if (level.placeFeature(f, pos, random, gate(level, pos, id, fireEvent))) {
             if (level.getBlockState(pos) == legacy) level.sendBlockUpdated(pos);
             return true;
         }
         level.setBlock(pos, state, 4);
         return false;
+    }
+
+    private static java.util.function.UnaryOperator<java.util.List<long[]>> gate(BlockLevel level, Pos pos, String featureId, boolean fireEvent) {
+        var ge = level.gameEvents();
+        if (!fireEvent || !ge.wantsStructureGrow()) return null;
+        return l -> ge.structureGrow(level.dimension(), pos, treeType(featureId), false, null, l);
     }
 
     private static boolean isTwoByTwoSapling(int state, BlockLevel level, Pos pos, int dx, int dz) {

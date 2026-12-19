@@ -366,6 +366,12 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     // ------------------------------------------------------------------ 직렬화
 
+    /** Paper: 이 아이템을 NBT(gzip, DataVersion 포함) 바이트로. 빈 아이템이면 IllegalArgumentException. */
+    public byte[] serializeAsBytes() { return org.bukkit.Bukkit.getUnsafe().serializeItem(this); }
+
+    /** Paper: {@link #serializeAsBytes} 의 반대. */
+    public static ItemStack deserializeBytes(byte[] bytes) { return org.bukkit.Bukkit.getUnsafe().deserializeItem(bytes); }
+
     /**
      * 설정·객체 스트림용 맵(Paper 1.21.1 과 같은 모양): v(데이터 버전 3955), type(Material 이름), amount(1 이 아닐 때만), meta(내용이 있을 때만).
      * ConfigurationSerialization 이 {@code ==: org.bukkit.inventory.ItemStack} 와 함께 저장한다.

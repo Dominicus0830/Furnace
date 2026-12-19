@@ -41,6 +41,14 @@ public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.e
 
     boolean isEnabled();
 
+    /** @deprecated Paper: 사용되지 않는 옛 설정(기본 true). */
+    @Deprecated
+    boolean isNaggable();
+
+    /** @deprecated Paper: 사용되지 않는 옛 설정. */
+    @Deprecated
+    void setNaggable(boolean canNag);
+
     void onDisable();
 
     void onLoad();
