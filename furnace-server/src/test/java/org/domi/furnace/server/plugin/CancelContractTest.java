@@ -110,6 +110,11 @@ class CancelContractTest {
         TABLE.put("PlayerSpawnChangeEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "spawnChangeEventCancelKeepsRespawnPoint"));
         TABLE.put("PlayerTeleportEndGatewayEvent", new Entry(Kind.SERVER_DRIVEN, "world.EndGatewayWorldTravelTest#playerGatewayEventCanRedirectOrCancelTheArrival"));
         TABLE.put("GenericGameEvent", new Entry(Kind.SERVER_DRIVEN, "world.gameevent.GenericGameEventHookTest#handlerCanShrinkTheRadiusOrCancelTheEvent"));
+        TABLE.put("PlayerLaunchProjectileEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginApiStage3Test#launchEventCanCancelOrKeepTheItem"));
+        TABLE.put("PlayerElytraBoostEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginApiStage3Test#elytraBoostEventCanCancelOrKeepTheItem"));
+        TABLE.put("PlayerArmSwingEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginApiStage2Test#armSwingEventCanCancelTheSwing"));
+        TABLE.put("PlayerStatisticIncrementEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerVitalsTest#statisticIncrementEventCanCancelTheIncrease"));
+        TABLE.put("PlayerChangeBeaconEffectEvent", new Entry(Kind.SERVER_DRIVEN, "menu.LecternBeaconMenuTest#beaconEffectEventCanCancelOrReplaceTheEffects"));
         TABLE.put("PlayerBedFailEnterEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerSleepingTest#bedFailEnterEventCanCancelOrBlowTheBedUp"));
         TABLE.put("WitchConsumePotionEvent", new Entry(Kind.SERVER_DRIVEN, "entity.EntityGameEventsTest#witchConsumePotionEventCanReplaceOrCancelTheEffects"));
         TABLE.put("TurtleStartDiggingEvent", new Entry(Kind.SERVER_DRIVEN, "entity.EntityGameEventsTest#turtleDiggingAndLayEggEventsCanCancelOrResize"));

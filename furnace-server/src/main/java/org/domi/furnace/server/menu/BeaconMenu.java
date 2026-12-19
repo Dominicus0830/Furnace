@@ -65,11 +65,32 @@ public class BeaconMenu extends AbstractContainerMenu {
     }
 
     /** 바닐라 updateEffects(set_beacon): 지불 칸에 아이템이 있으면 효과를 정하고 1개를 소모한다. */
-    public void updateEffects(String primary, String secondary) {
+    public void updateEffects(String primary, String secondary) { updateEffects(primary, secondary, null); }
+
+    /** 효과 변경 결과(Paper PlayerChangeBeaconEffectEvent): 취소, 효과 둘, 지불 소모 여부. */
+    public record Change(boolean cancelled, String primary, String secondary, boolean consumeItem) {}
+
+    /** 플러그인이 효과를 바꾸거나 막을 수 있는 자리(없으면 null). */
+    public interface ChangeHook { Change apply(String primary, String secondary); }
+
+    /**
+     * Paper updateEffects: 보조 효과가 재생이 아니고 주 효과가 있으며 둘이 다르면 보조를 지운다 → 지불이 있으면 이벤트
+     * → 취소가 아니면 효과를 넣고(null 은 없음) consumeItem 이면 지불 1개 소모, 칸 변경 표시.
+     */
+    public void updateEffects(String primary, String secondary, ChangeHook hook) {
+        if (secondary != null && !secondary.equals("minecraft:regeneration") && primary != null && !secondary.equals(primary)) secondary = null;
         if (paymentSlot.hasItem()) {
+            boolean consume = true;
+            if (hook != null) {
+                var c = hook.apply(primary, secondary);
+                if (c.cancelled()) return;
+                primary = c.primary();
+                secondary = c.secondary();
+                consume = c.consumeItem();
+            }
             setData(1, encode(primary));
             setData(2, encode(secondary));
-            paymentSlot.remove(1);
+            if (consume) paymentSlot.remove(1);
             var r = MenuBlockContext.current();
             if (r != null) r.markBlockEntityChanged(be);
         }

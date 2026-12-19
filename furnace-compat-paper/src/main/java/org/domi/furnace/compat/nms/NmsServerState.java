@@ -77,6 +77,27 @@ public final class NmsServerState {
         return (float) org.domi.furnace.api.Furnace.server().tickControl().averageTickNanos() / 1_000_000.0F;
     }
 
+    /** {@code MinecraftServer.allowFlight}: {@code allow-flight}(바닐라 {@code DedicatedServerProperties#allowFlight}). */
+    public static boolean allowFlight(MinecraftServer self) { return CraftServer.INSTANCE.getAllowFlight(); }
+
+    /** {@code MinecraftServer.pvp}: {@code pvp}(기본 true). */
+    public static boolean pvp(MinecraftServer self) {
+        return Boolean.parseBoolean(Internals.get().serverProperties().getProperty("pvp", "true"));
+    }
+
+    /** {@code PlayerList.viewDistance}: 서버 시야 거리(Furnace 서버의 현재 값). */
+    public static int viewDistance(net.minecraft.server.players.PlayerList self) { return CraftServer.INSTANCE.getViewDistance(); }
+
+    public static void viewDistance(net.minecraft.server.players.PlayerList self, int chunks) { org.domi.furnace.compat.paper.Compat.furnace().setViewDistance(chunks); }
+
+    /** {@code PlayerList.simulationDistance}: 서버 시뮬레이션 거리. */
+    public static int simulationDistance(net.minecraft.server.players.PlayerList self) { return CraftServer.INSTANCE.getSimulationDistance(); }
+
+    public static void simulationDistance(net.minecraft.server.players.PlayerList self, int chunks) { org.domi.furnace.compat.paper.Compat.furnace().setSimulationDistance(chunks); }
+
+    /** {@code MinecraftServer.isRestarting}: Paper 는 재시작 스크립트로 끌 때만 켠다 — Furnace 서버에는 재시작 명령이 없어 늘 거짓. */
+    public static boolean isRestarting(MinecraftServer self) { return false; }
+
     /** {@code MinecraftServer.enforceWhitelist}: {@code enforce-whitelist}(Bukkit {@code isWhitelistEnforced}). */
     public static boolean enforceWhitelist(MinecraftServer self) { return CraftServer.INSTANCE.isWhitelistEnforced(); }
 

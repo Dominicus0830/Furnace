@@ -28,22 +28,12 @@ class LevelChunk {
     public boolean loaded = true;
     /** 바닐라: 참이면 저장하지 않는다. Furnace 는 이 필드를 보지 않는다(받기만 한다 — 설계 3.8). */
     public boolean mustNotSave;
-    private volatile boolean lightCorrect = true;
 
     private LevelChunk(Level level, int chunkX, int chunkZ) {
         super(level.getWorld().furnaceHandle(), chunkX, chunkZ);
         this.level = (net.minecraft.server.level.ServerLevel) level;
         this.locX = chunkX;
         this.locZ = chunkZ;
-    }
-
-    /** 바닐라 ChunkAccess.isLightCorrect: 마지막으로 setLightCorrect 한 값(Furnace 빛은 늘 계산돼 있어 처음은 참). */
-    public boolean isLightCorrect() { return lightCorrect; }
-
-    /** 바닐라 ChunkAccess.setLightCorrect: 표시를 바꾸고 저장 표시를 세운다(설계 R5c — 바닐라처럼). 빛을 다시 계산하지는 않는다. */
-    public void setLightCorrect(boolean correct) {
-        this.lightCorrect = correct;
-        setUnsaved(true);
     }
 
     /** 호환 모듈 전용: 로드된 청크의 새 보기(로드 여부는 부르는 쪽이 확인한다). 정체성 캐시({@code NmsChunks.loadedChunk})만 부른다. */
