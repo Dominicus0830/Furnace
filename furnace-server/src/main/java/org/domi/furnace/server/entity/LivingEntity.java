@@ -921,6 +921,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
      */
     protected void travelRidden(Player p) {
         tickRidden(p);
+        calculateEntityAnimation(false);   // 바닐라 else 갈래(조종이 로컬 인스턴스가 아님): 애니메이션 → 속도 지우기 → 칸 안 블록
         setDeltaMovement(0.0, 0.0, 0.0);
         checkInsideBlocks();
     }
@@ -1908,9 +1909,29 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * 이동 뒤 y 속도에 중력을 빼고 0.98, 수평은 마찰×0.91. TODO(물·용암·사다리·겉날개): 유체 이동, 오르기.
      */
     protected void travel(float inX, float inY, float inZ) {
-        if (!isEffectiveAi()) return;   // btn.a(exc) 첫 줄 da()
-        org.domi.furnace.server.entity.motion.Travel.travel(motionBody, inX, inY, inZ);   // 몹·플레이어 공용(설계 player-server-velocity 1단계)
+        // 바닐라 travel(Vec3): isControlledByLocalInstance 갈래 뒤에 늘 calculateEntityAnimation(this instanceof FlyingAnimal)
+        if (isEffectiveAi()) org.domi.furnace.server.entity.motion.Travel.travel(motionBody, inX, inY, inZ);   // 몹·플레이어 공용(설계 player-server-velocity 1단계)
+        calculateEntityAnimation(this instanceof FlyingAnimal);
     }
+
+    /** 바닐라 LivingEntity.walkAnimation: 걷기 애니메이션 상태(서버에서는 calculateEntityAnimation 만 갱신한다). */
+    public final WalkAnimationState walkAnimation = new WalkAnimationState();
+
+    /** calculateEntityAnimation(flying): 지난 틱 이후 움직인 거리(날면 y 포함)로 걷기 애니메이션을 갱신한다. */
+    public void calculateEntityAnimation(boolean flying) {
+        double dx = x() - xo;
+        double dy = flying ? y() - yo : 0.0;
+        double dz = z() - zo;
+        updateWalkAnimation((float) Math.sqrt(dx * dx + dy * dy + dz * dz));
+    }
+
+    /** updateWalkAnimation(distance): 기본은 min(거리×4, 1) 쪽으로 0.4. 낙타·개구리가 덮는다. */
+    protected void updateWalkAnimation(float distance) {
+        walkAnimation.update(Math.min(distance * 4.0F, 1.0F), 0.4F);
+    }
+
+    /** 호환 계층(NMS shim)이 부르는 공개 입구 — 서버 몹의 {@link #updateWalkAnimation}. */
+    public final void updateWalkAnimationPublic(float distance) { updateWalkAnimation(distance); }
 
     /** {@link org.domi.furnace.server.entity.motion.MotionBody} 로 보는 이 몸 — 공용 travel 이 protected 상태도 읽도록 안쪽 클래스로 둔다. */
     private final org.domi.furnace.server.entity.motion.MotionBody motionBody = new org.domi.furnace.server.entity.motion.MotionBody() {

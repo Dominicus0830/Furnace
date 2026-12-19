@@ -154,6 +154,12 @@ public class Frog extends Animal {
         }
     }
 
+    /** Frog.updateWalkAnimation: 점프 애니메이션 중이 아니면 min(거리×25, 1), 아니면 0 → 0.4. 점프 애니메이션 상태는 클라이언트만 시작하므로 서버에서는 늘 시작 전이다. */
+    @Override
+    protected void updateWalkAnimation(float distance) {
+        walkAnimation.update(Math.min(distance * 25.0F, 1.0F), 0.4F);
+    }
+
     public static boolean canEat(Targetable t) {
         if (t instanceof MagmaCube m && m.getSize() != 1) return false;
         return t instanceof Entity e && e.type().is("minecraft:frog_food");

@@ -580,6 +580,16 @@ class Entity {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnDragonPhase(op, id, target, vec));
     }
 
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedWalkAnimation}·손 {@code LivingEntity#calculateEntityAnimation}): 서버 생물 걷기 애니메이션 상태의 조작 하나(op 는 EntityEdit.OnWalk). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceWalkEdit(String what, String op, float a, float b) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnWalk(op, a, b));
+    }
+
+    /** 호환 모듈 전용: 접속한 플레이어의 shim 인가(월드 밖 엔티티·아직 Bukkit 객체가 없는 엔티티는 아니다). */
+    public boolean furnaceIsConnectedPlayer() {
+        return detached == null && bukkit != null && f() instanceof org.domi.furnace.api.entity.Player;
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedAnger}): 서버 워든 분노 관리의 조작 하나(op 는 EntityEdit.OnAnger). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceAngerEdit(String what, String op, java.util.UUID target, int amount) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnAnger(op, target, amount));

@@ -1249,6 +1249,22 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     default -> throw new IllegalArgumentException("unknown dragon phase op " + d.op());
                 };
             }
+            case EntityEdit.OnWalk w -> {
+                if (!(e instanceof org.domi.furnace.server.entity.LivingEntity living)) throw new IllegalArgumentException("not a living entity: " + e);
+                var walk = living.walkAnimation;
+                return switch (w.op()) {
+                    case "speed" -> walk.speed();
+                    case "speedPartial" -> walk.speed(w.a());
+                    case "position" -> walk.position();
+                    case "positionPartial" -> walk.position(w.a());
+                    case "moving" -> walk.isMoving();
+                    case "setSpeed" -> { walk.setSpeed(w.a()); yield null; }
+                    case "update" -> { walk.update(w.a(), w.b()); yield null; }
+                    case "calc" -> { living.calculateEntityAnimation(w.a() != 0.0F); yield null; }
+                    case "updateWalk" -> { living.updateWalkAnimationPublic(w.a()); yield null; }
+                    default -> throw new IllegalArgumentException("unknown walk op " + w.op());
+                };
+            }
             case EntityEdit.OnRaid ignored -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Raider raider)) throw new IllegalArgumentException("not a raider: " + e);
                 var raid = raider.getCurrentRaid();
