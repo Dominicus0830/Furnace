@@ -59,4 +59,4 @@ PR 에 라벨을 붙인다(브랜치는 이 저장소 안의 것만 — 포크 P
 - 시험 JVM 의 `java.io.tmpdir` 는 `build/test-tmp/<작업>` 으로 가고 시험 뒤 지워진다(루트 `build.gradle.kts`).
 - `runner-train`·`runner-verify` 는 작업 맨 앞과 끝(`always`)에 `tools/runner/cleanup.sh` 를 돌린다(러너의 `/work/gate/repo` 에서 기준 브랜치 것을 읽어 실행하므로 따로 설치할 것 없음). 한 시간 넘은 `/tmp` 시험 폴더를 지우고, 부모가 1번인 90분 넘은 gradle java 를 죽인다.
 - `gate.sh`·`train.sh` 의 gradle 은 `--no-daemon`, 힙 2g.
-- **러너 스레드 몫(설계):** 컨테이너 안 cron 으로 `*/30 * * * * /work/gate/cleanup.sh 60 90`(작업이 안 도는 때도 정리), `df -i /tmp` 가 90% 넘으면 나이 0 으로 한 번 더, 시작 스크립트(`start-runner.sh`)에서도 한 번 돌리기. 컨테이너에 `--pids-limit`·`--memory` 가 있으면 한도 도달 전에 경고를 남기게 `docker stats` 점검.
+- **청소부(`janitor.sh`, 15분마다, `start-runner.sh` 가 띄움):** 한 시간(inode 70% 넘으면 10분) 넘은 `/tmp` 임시 폴더·부모 잃은 시험 JVM·대조가 없을 때 2시간 넘은 gradle 데몬을 치운다. 작업 앞뒤 `cleanup.sh` 와 함께 쓴다.
