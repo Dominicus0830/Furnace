@@ -346,6 +346,7 @@ M	net/minecraft/network/syncher/SyncedDataHolder	onSyncedDataUpdated	(Lnet/minec
 C	net/minecraft/network/syncher/SynchedEntityData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/MinecraftServer	1057	net/minecraft/util/thread/ReentrantBlockableEventLoop	net/minecraft/server/ServerInfo,net/minecraft/world/level/chunk/storage/ChunkIOErrorReporter,net/minecraft/commands/CommandSource,java/lang/AutoCloseable	Lnet/minecraft/util/thread/ReentrantBlockableEventLoop<Lnet/minecraft/server/TickTask;>;Lnet/minecraft/server/ServerInfo;Lnet/minecraft/world/level/chunk/storage/ChunkIOErrorReporter;Lnet/minecraft/commands/CommandSource;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 F	net/minecraft/server/MinecraftServer	aggregatedTickTimesNanos	J	2	-
+F	net/minecraft/server/MinecraftServer	allowFlight	Z	2	-
 F	net/minecraft/server/MinecraftServer	commandStorage	Lnet/minecraft/world/level/storage/CommandStorage;	2	-
 F	net/minecraft/server/MinecraftServer	console	Lorg/bukkit/command/ConsoleCommandSender;	1	-
 F	net/minecraft/server/MinecraftServer	customBossEvents	Lnet/minecraft/server/bossevents/CustomBossEvents;	18	-
@@ -364,6 +365,7 @@ F	net/minecraft/server/MinecraftServer	playerIdleTimeout	I	2	-
 F	net/minecraft/server/MinecraftServer	port	I	2	-
 F	net/minecraft/server/MinecraftServer	preventProxyConnections	Z	2	-
 F	net/minecraft/server/MinecraftServer	profiler	Lnet/minecraft/util/profiling/ProfilerFiller;	2	-
+F	net/minecraft/server/MinecraftServer	pvp	Z	2	-
 F	net/minecraft/server/MinecraftServer	running	Z	66	-
 F	net/minecraft/server/MinecraftServer	serverThread	Ljava/lang/Thread;	17	-
 F	net/minecraft/server/MinecraftServer	services	Lnet/minecraft/server/Services;	20	-
@@ -626,6 +628,8 @@ F	net/minecraft/server/players/PlayerList	bans	Lnet/minecraft/server/players/Use
 F	net/minecraft/server/players/PlayerList	doWhiteList	Z	2	-
 F	net/minecraft/server/players/PlayerList	ipBans	Lnet/minecraft/server/players/IpBanList;	18	-
 F	net/minecraft/server/players/PlayerList	ops	Lnet/minecraft/server/players/ServerOpList;	18	-
+F	net/minecraft/server/players/PlayerList	simulationDistance	I	2	-
+F	net/minecraft/server/players/PlayerList	viewDistance	I	2	-
 F	net/minecraft/server/players/PlayerList	whitelist	Lnet/minecraft/server/players/UserWhiteList;	18	-
 C	net/minecraft/server/players/ServerOpList	33	net/minecraft/server/players/StoredUserList	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/players/ServerOpList

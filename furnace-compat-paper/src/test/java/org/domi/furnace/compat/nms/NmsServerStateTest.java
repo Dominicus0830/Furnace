@@ -27,6 +27,11 @@ class NmsServerStateTest {
             assertEquals(CraftServer.INSTANCE.motd(), NmsServerState.motd(mc));
             assertEquals("", NmsServerState.localIp(mc));
             assertFalse(NmsServerState.preventProxyConnections(mc));
+            assertEquals(CraftServer.INSTANCE.getAllowFlight(), NmsServerState.allowFlight(mc));
+            assertEquals(true, NmsServerState.pvp(mc));
+            var list = mc.getPlayerList();
+            assertEquals(CraftServer.INSTANCE.getViewDistance(), NmsServerState.viewDistance(list));
+            assertEquals(CraftServer.INSTANCE.getSimulationDistance(), NmsServerState.simulationDistance(list));
         }
     }
 }

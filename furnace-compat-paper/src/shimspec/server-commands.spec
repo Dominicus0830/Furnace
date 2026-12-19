@@ -11,6 +11,8 @@ class net.minecraft.commands.arguments.blocks.BlockPredicateArgument
 class net.minecraft.commands.arguments.blocks.BlockStateParser
 class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
+  allowFlight:Z => org.domi.furnace.compat.nms.NmsServerState.allowFlight pure
+  pvp:Z => org.domi.furnace.compat.nms.NmsServerState.pvp pure
   playerIdleTimeout:I => org.domi.furnace.compat.nms.NmsServerState.playerIdleTimeout port write
   motd:Lnet/kyori/adventure/text/Component; => org.domi.furnace.compat.nms.NmsServerState.motd pure
   customBossEvents:Lnet/minecraft/server/bossevents/CustomBossEvents; => org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents pure
@@ -107,6 +109,8 @@ class net.minecraft.server.players.PlayerList
   ipBans:Lnet/minecraft/server/players/IpBanList; => org.domi.furnace.compat.nms.NmsStoredLists.ipBans pure
   whitelist:Lnet/minecraft/server/players/UserWhiteList; => org.domi.furnace.compat.nms.NmsStoredLists.whitelist pure
   allowCommandsForAllPlayers:Z => org.domi.furnace.compat.nms.NmsStoredLists.allowCommandsForAllPlayers port write
+  viewDistance:I => org.domi.furnace.compat.nms.NmsServerState.viewDistance port write
+  simulationDistance:I => org.domi.furnace.compat.nms.NmsServerState.simulationDistance port write
   doWhiteList:Z => org.domi.furnace.compat.nms.NmsStoredLists.doWhiteList pure
 class net.minecraft.server.level.ChunkMap
   playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
