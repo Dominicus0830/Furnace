@@ -139,4 +139,54 @@ class EndGatewayWorldTravelTest {
         assertEquals(-60.0, t.y(), 1e-9);
         assertTrue(Math.abs(t.x() - 96.5) <= 5.0 && Math.abs(t.z() - 0.5) <= 5.0);
     }
+
+    /** 플레이어가 엔드 관문으로 건널 때 PlayerTeleportEndGatewayEvent(Paper): 처리기가 도착 좌표를 바꾸거나 취소할 수 있다(0 그대로, 1 바꿈, 2 취소). */
+    @Test
+    void playerGatewayEventCanRedirectOrCancelTheArrival() throws Exception {
+        start();
+        Pos gw = new Pos(800, 85, 0), home = new Pos(96, 75, 0);
+        ChunkPos cp = ChunkPos.ofBlock(gw.x(), gw.z());
+        end.submitAtChunk(cp, r -> r.loadChunk(cp)).get(10, TimeUnit.SECONDS).get(10, TimeUnit.SECONDS);
+        int[] mode = {0};
+        Pos[] seenGateway = {null};
+        end.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(end.levelServices()) {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public TeleportTarget playerTeleportEndGateway(org.domi.furnace.server.entity.Player p, TeleportTarget to, Pos gateway) {
+                        seenGateway[0] = gateway;
+                        return mode[0] == 2 ? null : mode[0] == 1 ? new TeleportTarget(to.dimension(), 5.5, to.y(), 6.5, 33.0F, 4.0F) : to;
+                    }
+                };
+            }
+        });
+        for (int m = 0; m < 3; m++) {
+            mode[0] = m;
+            var p = new org.domi.furnace.server.entity.Player(end.entityIds().next(), java.util.UUID.randomUUID(), "P" + m, new org.domi.furnace.server.ConcurrentEmbeddedChannel());
+            p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
+            p.applyMove(gw.x() + 0.5, gw.y(), gw.z() + 0.5, 0, 0, true);
+            p.publishPosition(gw.x() + 0.5, gw.y(), gw.z() + 0.5, 0, 0, true);
+            p.teleporter(t -> p.applyMove(t[0], t[1], t[2], (float) t[3], (float) t[4], true));
+            end.submitAtChunk(cp, r -> {
+                EndGatewayBlockEntity.placeGatewayPortal(r.level(), gw, home, false);
+                r.adopt(p);
+                var portal = (EndGatewayBlock) B.behavior(r.level().getBlockState(gw));
+                r.sendWithinLevel(p, new org.domi.furnace.server.entity.PortalProcessor(portal, gw));
+                return null;
+            }).get(10, TimeUnit.SECONDS);
+            long end0 = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+            while (System.nanoTime() < end0 && seenGateway[0] == null) Thread.sleep(20);
+            long end1 = System.nanoTime() + TimeUnit.SECONDS.toNanos(m == 2 ? 1 : 30);   // 도착(teleportTo)이 끝날 때까지(취소는 안 움직이므로 잠깐만)
+            while (System.nanoTime() < end1 && (m == 2 || p.x() == gw.x() + 0.5)) Thread.sleep(20);
+            assertEquals(gw, seenGateway[0], "관문 칸을 싣는다");
+            if (m == 1) {
+                assertEquals(5.5, p.x(), 1e-9, "처리기가 바꾼 도착 좌표");
+                assertEquals(6.5, p.z(), 1e-9);
+            } else if (m == 2) {
+                assertEquals(gw.x() + 0.5, p.x(), 1e-9, "취소하면 옮기지 않는다");
+            } else {
+                assertTrue(Math.abs(p.x() - 96.5) <= 5.0, "그대로면 출구 근처: " + p.x());
+            }
+            seenGateway[0] = null;
+        }
+    }
 }

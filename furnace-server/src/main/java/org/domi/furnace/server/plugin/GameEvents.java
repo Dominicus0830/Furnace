@@ -469,6 +469,20 @@ public interface GameEvents {
     /** 잠 카운터가 100 에 닿는 틱(깊이 잠듦): false 면 취소(카운터를 Integer.MIN_VALUE 로 보낸다). */
     default boolean playerDeepSleep(Player p) { return true; }
 
+    /** 구독자가 있는가(게임 이벤트는 매우 잦아 없으면 객체를 만들지 않는다). */
+    default boolean listensGenericGameEvent() { return false; }
+
+    /**
+     * 게임 이벤트가 퍼지기 직전(Paper GenericGameEvent): 처리기가 정한 알림 반경, 취소면 -1. source 는 일으킨 엔티티(엔티티가 아니면 null 로 본다).
+     */
+    default int genericGameEvent(String dimension, String event, Pos pos, Object source, int radius) { return radius; }
+
+    /** 리스폰을 마친 뒤(Paper PlayerPostRespawnEvent) 알림 — 플레이어 소유 스레드에서. */
+    default void playerPostRespawn(Player p, String dimension, double x, double y, double z, float yaw, float pitch) {}
+
+    /** 플레이어가 엔드 관문으로 건널 때(Paper PlayerTeleportEndGatewayEvent): 처리기가 정한 도착 위치(월드는 지금 월드), 취소면 null. 구독자가 없으면 그대로. */
+    default TeleportTarget playerTeleportEndGateway(Player p, TeleportTarget to, Pos gateway) { return to; }
+
     /** 마녀가 물약을 다 마신 때(Paper WitchConsumePotionEvent): 처리기가 정한 물약, 취소면 null. 구독자가 없으면 그대로. */
     default ItemStack witchConsumePotion(org.domi.furnace.server.entity.Witch witch, ItemStack potion) { return potion; }
 

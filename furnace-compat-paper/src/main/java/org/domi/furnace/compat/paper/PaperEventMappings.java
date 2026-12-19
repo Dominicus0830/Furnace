@@ -20,6 +20,19 @@ final class PaperEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerPickupExperienceEvent.class, com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent.class,
                 f -> Compat.entity(f.orb()) instanceof org.bukkit.entity.ExperienceOrb o ? new com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent(p(f.player()), o) : null,
                 (f, b) -> {});
+        // Paper GenericGameEvent: 취소와 바꾼 알림 반경을 돌려준다. 게임 이벤트가 레지스트리에 없으면 건너뛴다
+        EventBridge.reg(org.domi.furnace.api.event.world.GenericGameEvent.class, org.bukkit.event.world.GenericGameEvent.class,
+                f -> {
+                    var key = org.bukkit.NamespacedKey.fromString(f.event());
+                    var ge = key == null ? null : org.bukkit.GameEvent.getByKey(key);
+                    if (ge == null) return null;
+                    return new org.bukkit.event.world.GenericGameEvent(ge, Compat.location(f.location()), f.entity() == null ? null : Compat.entity(f.entity()), f.radius(), false);
+                },
+                (f, b) -> { if (b.getRadius() != f.radius()) f.radius(b.getRadius()); },
+                (f, b) -> { if (f.radius() != b.getRadius()) b.setRadius(f.radius()); });
+        // Paper PlayerPostRespawnEvent: 리스폰을 마친 뒤 알림(취소 없음)
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerPostRespawnEvent.class, com.destroystokyo.paper.event.player.PlayerPostRespawnEvent.class,
+                f -> new com.destroystokyo.paper.event.player.PlayerPostRespawnEvent(p(f.player()), Compat.location(f.respawnedLocation()), f.isBedSpawn()), (f, b) -> {});
         // Paper PlayerDeepSleepEvent: 취소하면 이번 잠은 깊이 잠들지 않는다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerDeepSleepEvent.class, io.papermc.paper.event.player.PlayerDeepSleepEvent.class,
                 f -> new io.papermc.paper.event.player.PlayerDeepSleepEvent(p(f.player())), (f, b) -> {});
