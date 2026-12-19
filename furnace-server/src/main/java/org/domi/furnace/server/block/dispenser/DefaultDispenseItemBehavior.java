@@ -19,13 +19,26 @@ public class DefaultDispenseItemBehavior implements DispenseItemBehavior {
     /** execute: 하나를 떼어 getDispensePosition(0.7)에서 spawnItem. */
     protected ItemStack execute(BlockSource source, ItemStack stack) {
         double[] p = source.dispensePosition(0.7, 0.0, 0.0, 0.0);
-        spawnItem(source, stack.withCount(1), 6, source.facing(), p);
+        if (!spawnItem(source, stack.withCount(1), 6, source.facing(), p)) return stack;   // 플러그인이 취소했거나 다른 동작으로 넘김: 아이템 그대로
         return stack.withCount(stack.count() - 1);
     }
 
     /** spawnItem(level, stack, speed, dir, pos): 제작기와 같은 공식(레벨 난수: ItemEntity 생성 2 + 속도 1 + triangle 3). */
-    public static void spawnItem(BlockSource source, ItemStack stack, int speed, int dir, double[] p) {
-        CrafterBlock.spawnItem(source.level(), stack, speed, dir, p[0], p[1], p[2]);
+    public static boolean spawnItem(BlockSource source, ItemStack stack, int speed, int dir, double[] p) {
+        var ge = source.level().gameEvents();
+        if (!ge.wantsBlockDispense()) return CrafterBlock.spawnItem(source.level(), stack, speed, dir, p[0], p[1], p[2], null);
+        return CrafterBlock.spawnItem(source.level(), stack, speed, dir, p[0], p[1], p[2], what -> {
+            var out = ge.blockDispense(source.level().dimension(), source.pos(), what);
+            if (out == null) return null;
+            if (out.item().itemId() != stack.itemId()) {   // 종류가 바뀌면 바뀐 아이템의 발사 동작이 대신 돈다(CraftBukkit)
+                DispenseItemBehavior other = DispenseBehaviors.get(out.item());
+                if (other != DispenseItemBehavior.NOOP && !(other.getClass() == DefaultDispenseItemBehavior.class)) {
+                    other.dispense(source, out.item());
+                    return null;
+                }
+            }
+            return out;
+        });
     }
 
     protected void playSound(BlockSource source) { defaultSound(source); }

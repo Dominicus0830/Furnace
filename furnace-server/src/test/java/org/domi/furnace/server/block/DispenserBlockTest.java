@@ -27,7 +27,7 @@ class DispenserBlockTest {
         ItemContext.install(new org.domi.furnace.server.data.TagRegistries(org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
     }
 
-    static final class Lvl extends BlockPlacementTest.TestLevel {
+    static class Lvl extends BlockPlacementTest.TestLevel {
         final List<int[]> levelEvents = new ArrayList<>();
 
         final List<String> gameEvents = new ArrayList<>();
