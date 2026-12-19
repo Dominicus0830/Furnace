@@ -419,7 +419,7 @@ org/bukkit/craftbukkit/entity/CraftEvokerFangs 149 78a815fa80fc2542
 org/bukkit/craftbukkit/entity/CraftExperienceOrb 153 954efde40bf2fc5a
 org/bukkit/craftbukkit/entity/CraftFallingBlock 163 502746e8b7a147d4
 org/bukkit/craftbukkit/entity/CraftFireball 167 b4a4ed2c9000211c
-org/bukkit/craftbukkit/entity/CraftFirework 175 e6e398d9d242106f
+org/bukkit/craftbukkit/entity/CraftFirework 177 431e244488a43f7c
 org/bukkit/craftbukkit/entity/CraftFish 305 77a8d1804d3c9dba
 org/bukkit/craftbukkit/entity/CraftFishHook 157 c75bb5615641a93a
 org/bukkit/craftbukkit/entity/CraftFlying 300 236346466df11d4a
@@ -608,13 +608,13 @@ org/bukkit/craftbukkit/inventory/CraftMetaBookSigned 94 3bfad37abfaf228e
 org/bukkit/craftbukkit/inventory/CraftMetaBookSigned$CraftMetaBookSignedBuilder 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftMetaBookSigned$SpigotMeta 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/inventory/CraftMetaBundle 94 3bfad37abfaf228e
-org/bukkit/craftbukkit/inventory/CraftMetaCharge 94 3bfad37abfaf228e
+org/bukkit/craftbukkit/inventory/CraftMetaCharge 101 08bac31f5f00da8b
 org/bukkit/craftbukkit/inventory/CraftMetaColorableArmor 106 506a8d364c0daf06
 org/bukkit/craftbukkit/inventory/CraftMetaCompass 94 3bfad37abfaf228e
 org/bukkit/craftbukkit/inventory/CraftMetaCrossbow 94 3bfad37abfaf228e
 org/bukkit/craftbukkit/inventory/CraftMetaEnchantedBook 94 3bfad37abfaf228e
 org/bukkit/craftbukkit/inventory/CraftMetaEntityTag 94 3bfad37abfaf228e
-org/bukkit/craftbukkit/inventory/CraftMetaFirework 94 3bfad37abfaf228e
+org/bukkit/craftbukkit/inventory/CraftMetaFirework 109 504429741e2cefec
 org/bukkit/craftbukkit/inventory/CraftMetaItem 97 324cecd1a498e664
 org/bukkit/craftbukkit/inventory/CraftMetaKnowledgeBook 94 3bfad37abfaf228e
 org/bukkit/craftbukkit/inventory/CraftMetaLeatherArmor 101 62a1206f114f665b
