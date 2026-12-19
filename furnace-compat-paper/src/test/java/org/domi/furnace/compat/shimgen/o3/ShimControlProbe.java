@@ -429,6 +429,16 @@ public final class ShimControlProbe {
                 check(out, "handItems set returns the old stack", 2, hands.set(0, net.minecraft.world.item.ItemStack.EMPTY).getCount());
                 check(out, "handItems cleared", true, hands.get(0).isEmpty());
                 armor.set(3, net.minecraft.world.item.ItemStack.EMPTY);
+                // Entity.viewScale(static): 바닐라 clinit 처럼 1.0, 쓰면 바뀐다(껍데기에만 있는 멤버라 핸들로)
+                try {
+                var lk = java.lang.invoke.MethodHandles.publicLookup();
+                var getVs = lk.findStatic(net.minecraft.world.entity.Entity.class, "getViewScale", java.lang.invoke.MethodType.methodType(double.class));
+                var setVs = lk.findStatic(net.minecraft.world.entity.Entity.class, "setViewScale", java.lang.invoke.MethodType.methodType(void.class, double.class));
+                check(out, "viewScale default", 1.0D, (double) getVs.invoke());
+                setVs.invoke(2.5D);
+                check(out, "viewScale set", 2.5D, (double) getVs.invoke());
+                setVs.invoke(1.0D);
+                } catch (Throwable t) { throw new AssertionError(t); }
                 // Mob.bodyArmorItem: 서버 몹의 body 칸
                 check(out, "bodyArmorItem starts empty", true, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
                 FieldRedirects.set$Mob$bodyArmorItem(chicken, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:leather_horse_armor", 1, java.util.Map.of(), java.util.Set.of()), 1));

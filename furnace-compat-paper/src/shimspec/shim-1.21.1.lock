@@ -834,6 +834,7 @@ F	net/minecraft/world/entity/Entity	type	Lnet/minecraft/world/entity/EntityType;
 F	net/minecraft/world/entity/Entity	valid	Z	1	-
 F	net/minecraft/world/entity/Entity	vehicle	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/world/entity/Entity	verticalCollision	Z	1	-
+F	net/minecraft/world/entity/Entity	viewScale	D	10	-
 F	net/minecraft/world/entity/Entity	wasEyeInWater	Z	4	-
 F	net/minecraft/world/entity/Entity	wasInPowderSnow	Z	1	-
 F	net/minecraft/world/entity/Entity	wasTouchingWater	Z	1	-
