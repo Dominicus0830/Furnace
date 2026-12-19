@@ -631,7 +631,15 @@ public class EnderDragon extends Mob implements Enemy {
 
         public void setPhase(int id) {
             if (current != null && id == current.id()) return;
-            if (current != null) current.end();
+            if (current != null) {
+                current.end();
+                // Paper: 끝낸 뒤에 이벤트(취소면 새 단계를 시작하지 않는다, 플러그인이 새 단계를 바꿀 수 있다). 처음 단계 지정(생성자)에는 내지 않는다.
+                if (level() != null) {
+                    int chosen = level().gameEvents().dragonChangePhase(EnderDragon.this, current.id(), id);
+                    if (chosen < 0) return;
+                    id = chosen >= DragonPhase.COUNT ? DragonPhase.HOLDING_PATTERN : chosen;
+                }
+            }
             current = getPhase(id);
             entityData.set(DATA_PHASE, id);
             current.begin();

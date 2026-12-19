@@ -147,6 +147,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityTame;
     private final EventBusImpl.Flag wEntityToggleSit;
     private final EventBusImpl.Flag wEntityPoseChange;
+    private final EventBusImpl.Flag wDragonChangePhase;
     private final EventBusImpl.Flag wRegainHealth;
     private final EventBusImpl.Flag wExplosionPrime, wCreeperPower, wCreeperIgnite, wPigZombieAnger;
     private final EventBusImpl.Flag wPotionEffect;
@@ -263,6 +264,7 @@ public final class PluginGameEvents implements GameEvents {
         wEntityTame = b.flag(EntityTameEvent.class);
         wEntityToggleSit = b.flag(EntityToggleSitEvent.class);
         wEntityPoseChange = b.flag(EntityPoseChangeEvent.class);
+        wDragonChangePhase = b.flag(org.domi.furnace.api.event.entity.EnderDragonChangePhaseEvent.class);
         wRegainHealth = b.flag(org.domi.furnace.api.event.entity.EntityRegainHealthEvent.class);
         wExplosionPrime = b.flag(org.domi.furnace.api.event.entity.ExplosionPrimeEvent.class);
         wCreeperPower = b.flag(org.domi.furnace.api.event.entity.CreeperPowerEvent.class);
@@ -984,6 +986,13 @@ public final class PluginGameEvents implements GameEvents {
         org.domi.furnace.api.entity.Entity t = target instanceof Player p ? host.player(p) : target instanceof Entity te ? EntityHandle.of(host, te) : null;
         var ev = bus().call(new org.domi.furnace.api.event.entity.PigZombieAngerEvent(EntityHandle.of(host, pigZombie), t, newAnger));
         return ev.isCancelled() ? null : ev.newAnger();
+    }
+
+    @Override
+    public int dragonChangePhase(Entity dragon, int current, int newPhase) {
+        if (!wDragonChangePhase.on()) return newPhase;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EnderDragonChangePhaseEvent(EntityHandle.of(host, dragon), current, newPhase));
+        return ev.isCancelled() ? -1 : ev.newPhase();
     }
 
     @Override

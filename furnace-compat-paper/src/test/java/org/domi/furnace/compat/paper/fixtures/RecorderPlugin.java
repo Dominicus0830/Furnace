@@ -209,6 +209,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.entity.EntityPotionEffectEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.EntityRemoveEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.EntityPoseChangeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EnderDragonChangePhaseEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.EntityRegainHealthEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.ExplosionPrimeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.CreeperPowerEvent e) { rec(e); }
