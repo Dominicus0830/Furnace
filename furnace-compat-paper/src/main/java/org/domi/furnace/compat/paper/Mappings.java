@@ -596,8 +596,8 @@ final class Mappings {
                     if (CompatInventories.isDrag(f.clickType())) return null;
                     EventInventories.CompatRecipe recipe = f instanceof org.domi.furnace.api.event.inventory.CraftItemEvent ce
                             ? EventInventories.CompatRecipe.of(ce.recipe(), ce.result()) : null;
-                    org.bukkit.craftbukkit.inventory.CraftInventoryView view = CompatInventories.view(f.player(), f.inventory(), f.menu(), f.cursor(),
-                            recipe == null ? CompatInventories.Extras.NONE : new CompatInventories.Extras(recipe, false, null, null, null));
+                    org.bukkit.inventory.InventoryView view = CompatInventories.eventView(f.player(), () -> CompatInventories.view(f.player(), f.inventory(), f.menu(), f.cursor(),
+                            recipe == null ? CompatInventories.Extras.NONE : new CompatInventories.Extras(recipe, false, null, null, null)));
                     int raw = f.slot();
                     var ct = CompatInventories.click(f.clickType(), raw, f.button());
                     org.domi.furnace.api.item.ItemStack hotbar = org.domi.furnace.api.item.ItemStack.EMPTY;
@@ -626,21 +626,21 @@ final class Mappings {
                     boolean creative = f.player().gameMode() == org.domi.furnace.api.entity.GameMode.CREATIVE;
                     var r = CompatInventories.dragStep(f.player().uniqueId(), f.slot(), f.button(), f.inventory(), f.cursor(), creative);
                     if (r == null) return null;
-                    org.bukkit.craftbukkit.inventory.CraftInventoryView view = CompatInventories.view(f.player(), f.inventory(), f.menu(), r.oldCursor());
+                    org.bukkit.inventory.InventoryView view = CompatInventories.eventView(f.player(), () -> CompatInventories.view(f.player(), f.inventory(), f.menu(), r.oldCursor()));
                     java.util.Map<Integer, org.bukkit.inventory.ItemStack> placed = new java.util.LinkedHashMap<>();
                     for (var e : r.placed().entrySet()) placed.put(e.getKey(), CompatItems.copyOf(e.getValue()));
                     return new org.bukkit.event.inventory.InventoryDragEvent(view, r.newCursor().isEmpty() ? null : CompatItems.copyOf(r.newCursor()),
                             CompatItems.copyOf(r.oldCursor()), r.kind() == 1, placed);
                 }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.inventory.InventoryOpenEvent.class, org.bukkit.event.inventory.InventoryOpenEvent.class,
-                f -> new org.bukkit.event.inventory.InventoryOpenEvent(CompatInventories.view(f.player(), f.inventory(), f.menu(),
-                        org.domi.furnace.api.item.ItemStack.EMPTY)),
+                f -> new org.bukkit.event.inventory.InventoryOpenEvent(CompatInventories.eventView(f.player(), () -> CompatInventories.view(f.player(), f.inventory(), f.menu(),
+                        org.domi.furnace.api.item.ItemStack.EMPTY))),
                 (f, b) -> f.titleOverride(b.titleOverride() == null ? null : AdventureBridge.text(b.titleOverride())));   // Paper 제목 덮개
         EventBridge.reg(org.domi.furnace.api.event.inventory.TradeSelectEvent.class, org.bukkit.event.inventory.TradeSelectEvent.class,
                 f -> new org.bukkit.event.inventory.TradeSelectEvent((org.bukkit.inventory.view.MerchantView) CompatInventories.view(f.player(), f.inventory(), null,
                         org.domi.furnace.api.item.ItemStack.EMPTY), f.index()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.inventory.InventoryCloseEvent.class, org.bukkit.event.inventory.InventoryCloseEvent.class,
-                f -> new org.bukkit.event.inventory.InventoryCloseEvent(CompatInventories.view(f.player(), f.inventory(), f.menu(), null),
+                f -> new org.bukkit.event.inventory.InventoryCloseEvent(CompatInventories.eventView(f.player(), () -> CompatInventories.view(f.player(), f.inventory(), f.menu(), null)),
                         org.bukkit.event.inventory.InventoryCloseEvent.Reason.valueOf(f.reason().name())), (f, b) -> {});
 
         // 사망: 플레이어는 Furnace PlayerDeathEvent(메시지·유지 여부·드롭·경험치를 되돌려 쓴다), 몹은 Furnace EntityDeathEvent. Bukkit 은 둘 다 EntityDeathEvent 목록이다.

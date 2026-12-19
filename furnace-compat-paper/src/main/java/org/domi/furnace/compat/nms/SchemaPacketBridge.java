@@ -49,7 +49,7 @@ public final class SchemaPacketBridge {
             "number_format", "argument_signatures", "chat_session", "last_seen_update");
 
     private static final Set<String> REGISTRY_IDS = Set.of("net.minecraft.world.item.Item", "net.minecraft.world.level.block.Block",
-            "net.minecraft.world.entity.EntityType");
+            "net.minecraft.world.entity.EntityType", "net.minecraft.world.inventory.MenuType");
 
     /** 값 하나의 변환(at = 오류 글에 쓸 자리). */
     private interface Conv {
@@ -817,6 +817,7 @@ public final class SchemaPacketBridge {
         if (x instanceof net.minecraft.world.item.Item i) return i.furnaceKey();
         if (x instanceof net.minecraft.world.level.block.Block b) return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).toString();
         if (x instanceof net.minecraft.world.entity.EntityType<?> e) return e.furnaceKey().toString();
+        if (x instanceof net.minecraft.world.inventory.MenuType<?> m) return m.furnaceKey();
         throw new IllegalStateException("registry id type: " + x.getClass().getName());
     }
 

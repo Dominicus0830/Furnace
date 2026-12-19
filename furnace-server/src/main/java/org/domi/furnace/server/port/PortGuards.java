@@ -193,7 +193,8 @@ public final class PortGuards {
         int[] bp = first.containerBlockPos();
         if (bp == null) {
             try (var held = p.menuLock().hold()) {
-                return task.apply(openMenu(p, containerId, what));
+                var menu = openMenu(p, containerId, what);
+                return menu instanceof PluginDrivenMenu d ? d.fromPort(what, () -> task.apply(menu)) : task.apply(menu);
             }
         }
         var world = ph.serverWorldNow();

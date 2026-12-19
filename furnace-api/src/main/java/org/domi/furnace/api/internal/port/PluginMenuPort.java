@@ -25,7 +25,8 @@ public interface PluginMenuPort {
     /** 재정의 비트(플러그인 하위 클래스가 선언한 멤버) — 켜진 멤버만 서버가 갈고리로 부른다. */
     int H_CREATE_RESULT = 1, H_SLOTS_CHANGED = 1 << 1, H_REMOVED = 1 << 2, H_CLEAR_CONTAINER = 1 << 3, H_STILL_VALID = 1 << 4,
             H_MAY_PICKUP = 1 << 5, H_ON_TAKE = 1 << 6, H_QUICK_MOVE_STACK = 1 << 7, H_SET_ITEM_NAME = 1 << 8, H_CLICKED = 1 << 9,
-            H_IS_VALID_BLOCK = 1 << 10, H_BROADCAST_CHANGES = 1 << 11, H_CAN_TAKE_FOR_PICK_ALL = 1 << 12, H_CAN_DRAG_TO = 1 << 13;
+            H_IS_VALID_BLOCK = 1 << 10, H_BROADCAST_CHANGES = 1 << 11, H_CAN_TAKE_FOR_PICK_ALL = 1 << 12, H_CAN_DRAG_TO = 1 << 13,
+            H_CLICK_MENU_BUTTON = 1 << 14;
 
     /** 갈고리·{@code clearContainer} 의 컨테이너 번호: 입력 칸. */
     int CONTAINER_INPUT = 0;
@@ -135,4 +136,95 @@ public interface PluginMenuPort {
 
     /** 서버 창 객체가 짝이면 그 열쇠, 아니면 0. */
     int keyOf(Object token);
+
+    // ------------------------------------------------------------------ 플러그인이 직접 만든 창(2단계)
+
+    /**
+     * 플러그인이 {@code AbstractContainerMenu} 를 직접 상속해 만든 창을 그 플레이어의 서버 창(짝)으로 만든다({@code containerMenu} 쓰기 때). 칸·컨테이너는
+     * 호환 객체(플러그인 Slot·Container)가 진실이고, 서버는 바닐라 클릭·빠른 이동 루프·동기화를 그 칸에 묻으며 돌린다. 커서·상태 번호는 서버 창의 것.
+     * slotContainers[i] = 칸 i 의 컨테이너 번호(같은 객체면 같은 번호), slotIndexes[i] = 그 컨테이너 안 번호, containerSizes[n] = 컨테이너 n 의 칸 수.
+     * menuType 은 minecraft:menu 레지스트리 이름(없으면 null — 종류 없는 창).
+     */
+    Paired newDriven(Player player, int containerId, String menuType, int[] slotContainers, int[] slotIndexes, int[] containerSizes, DrivenHooks hooks);
+
+    /** 서버 창의 상태 번호(getStateId). */
+    int stateId(Player owner, int id);
+
+    /**
+     * 플러그인 창의 갈고리: 창 멤버는 {@link #H_CLICKED} 등 재정의 비트가 켜졌을 때만(같은 멤버를 다시 부르면 — 플러그인의 {@code super.x()} — 서버 몸통),
+     * {@code stillValid}·{@code quickMoveStack} 은 바닐라에서 추상이라 늘. 칸·컨테이너 멤버는 늘 플러그인 객체의 가상 호출(재정의가 없으면 바닐라 몸통).
+     * 칸 번호는 창 안 번호, 컨테이너 번호는 {@link #newDriven} 의 번호. 스택 null 은 칸이 없음({@code tryRemove} 의 빈 Optional).
+     */
+    interface DrivenHooks {
+        int overrides();
+
+        boolean stillValid(Player who);
+
+        ItemStack quickMoveStack(Player who, int slot);
+
+        void clicked(int slot, int button, String clickType, Player who);
+
+        void removed(Player who);
+
+        void slotsChanged(int container);
+
+        boolean clickMenuButton(Player who, int id);
+
+        boolean canTakeItemForPickAll(ItemStack stack, int slot);
+
+        boolean canDragTo(int slot);
+
+        void broadcastChanges();
+
+        ItemStack slotItem(int slot);
+
+        void slotSet(int slot, ItemStack stack);
+
+        void slotSetByPlayer(int slot, ItemStack stack, ItemStack old);
+
+        /** 바닐라의 제자리 개수 바꾸기(그 칸 스택 객체의 setCount — 서버 스택은 불변이라 따로). */
+        void slotSetCount(int slot, int count);
+
+        void slotSetChanged(int slot);
+
+        ItemStack slotRemove(int slot, int amount);
+
+        boolean slotMayPlace(int slot, ItemStack stack);
+
+        boolean slotMayPickup(int slot, Player who);
+
+        boolean slotAllowModification(int slot, Player who);
+
+        boolean slotIsActive(int slot);
+
+        int slotMaxStackSize(int slot);
+
+        int slotMaxStackSize(int slot, ItemStack stack);
+
+        void slotOnTake(int slot, Player who, ItemStack stack);
+
+        ItemStack slotTryRemove(int slot, int amount, int max, Player who);
+
+        ItemStack slotSafeTake(int slot, int amount, int max, Player who);
+
+        ItemStack slotSafeInsert(int slot, ItemStack stack, int amount);
+
+        void slotOnQuickCraft(int slot, ItemStack picked, ItemStack original);
+
+        void slotOnSwapCraft(int slot, int count);
+
+        ItemStack containerItem(int container, int index);
+
+        void containerSet(int container, int index, ItemStack stack);
+
+        ItemStack containerRemove(int container, int index, int amount);
+
+        ItemStack containerRemoveNoUpdate(int container, int index);
+
+        void containerChanged(int container);
+
+        int containerMaxStackSize(int container);
+
+        boolean containerStillValid(int container, Player who);
+    }
 }
