@@ -156,6 +156,10 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   swingingArm => org.domi.furnace.compat.nms.NmsEntityFields.swingingArm read=owner write
   drops => org.domi.furnace.compat.nms.NmsEntityFields.drops read=any write
   swingTime:I => server read=owner write
+  # 걷기 애니메이션(서버 생물의 WalkAnimationState 에 묶인 보기 NmsLinkedWalkAnimation, 2026-12-19)
+  walkAnimation => org.domi.furnace.compat.nms.NmsEntityFields.walkAnimation read=owner
+  calculateEntityAnimation(Z)V -> @hand write
+  updateWalkAnimation(F)V -> @hand write
   # 몹 두뇌(2026-12-05, entity-brain.spec): 몹은 서버 두뇌에 잇는 보기, 아니면 바닐라 빈 두뇌
   brain => NmsEntityFields.brain read=owner
   getBrain -> @hand read=owner
@@ -337,3 +341,13 @@ class net.minecraft.world.entity.animal.Fox  owner=org.domi.furnace.compat.nms.N
   interestedAngle:F => server read=owner write
   interestedAngleO:F => server read=owner write
   ticksSinceEaten:I => server read=owner write
+# 걷기 애니메이션 상태의 상위(껍데기 WalkAnimationState 의 Paper 몸통을 쓰고 공개 메서드를 서버 생물에 묶는다)
+ref net.minecraft.world.entity.WalkAnimationState
+  <init>
+  setSpeed
+  update
+  speed()F
+  speed(F)F
+  position()F
+  position(F)F
+  isMoving

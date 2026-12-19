@@ -143,6 +143,13 @@ public class Camel extends AbstractHorse {
         super.travel(inX, inY, inZ);
     }
 
+    /** Camel.updateWalkAnimation: 서 있고 질주 애니메이션 중이 아니면 min(거리×6, 1), 아니면 0 → 0.2. 질주 애니메이션 상태는 클라이언트만 시작하므로 서버에서는 늘 시작 전이다. */
+    @Override
+    protected void updateWalkAnimation(float distance) {
+        float target = getPose() == POSE_STANDING ? Math.min(distance * 6.0F, 1.0F) : 0.0F;
+        walkAnimation.update(target, 0.2F);
+    }
+
     public boolean refuseToMove() { return isCamelSitting() || isInPoseTransition(); }
 
     @Override public boolean canMate(Animal other) { return other != this && other instanceof Camel c && canParent() && c.canParent(); }

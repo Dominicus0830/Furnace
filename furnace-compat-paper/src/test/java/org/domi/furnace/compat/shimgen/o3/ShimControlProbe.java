@@ -53,6 +53,19 @@ public final class ShimControlProbe {
         return m;
     }
 
+    /** 껍데기 전용·protected 메서드는 반사로 부른다. */
+    static final class LivingEntityCalls {
+        static void calc(Mob m, boolean flying) throws ReflectiveOperationException {
+            net.minecraft.world.entity.LivingEntity.class.getMethod("calculateEntityAnimation", boolean.class).invoke(m, flying);
+        }
+
+        static void updateWalk(Mob m, float distance) throws ReflectiveOperationException {
+            var method = net.minecraft.world.entity.LivingEntity.class.getDeclaredMethod("updateWalkAnimation", float.class);
+            method.setAccessible(true);
+            method.invoke(m, distance);
+        }
+    }
+
     /** 껍데기 전용 메서드(얇은 틀엔 없다)는 반사로 부른다. */
     static boolean pigBoost(Mob pig) {
         try {
@@ -90,6 +103,7 @@ public final class ShimControlProbe {
             Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5), horseMob = spawn(EntityType.HORSE, 16.5), beeSpawned = spawn(EntityType.BEE, 20.5);
             Mob slimeMob = spawn(EntityType.SLIME, 22.5), catMob = spawn(EntityType.CAT, 24.5);
             var dragon = (net.minecraft.world.entity.boss.enderdragon.EnderDragon) spawn(EntityType.ENDER_DRAGON, 12.5);
+            Mob frogMob = spawn(EntityType.FROG, 33.5), camelMob = spawn(EntityType.CAMEL, 35.5);
             Mob cowA = spawn(EntityType.COW, 30.5), cowB = spawn(EntityType.COW, 31.5);
             Mob pigMob = spawn(EntityType.PIG, 26.5), striderMob = spawn(EntityType.STRIDER, 28.5);
             server.tick(2);
@@ -123,6 +137,55 @@ public final class ShimControlProbe {
                     // 서버 주인은 setOwner 로
                 }
 
+                // LivingEntity.walkAnimation·calculateEntityAnimation·updateWalkAnimation: 서버 생물의 걷기 애니메이션 상태
+                var pigServer = (org.domi.furnace.server.entity.LivingEntity) serverMob(pigMob);
+                var walk = FieldRedirects.get$LivingEntity$walkAnimation(pigMob);
+                check(out, "walkAnimation same object", true, walk == FieldRedirects.get$LivingEntity$walkAnimation(pigMob));
+                pigServer.walkAnimation.setSpeed(0.5F);
+                check(out, "walk speed follows server", 0.5F, walk.speed());
+                walk.setSpeed(0.25F);
+                check(out, "walk setSpeed reaches server", 0.25F, pigServer.walkAnimation.speed());
+                float posBefore = pigServer.walkAnimation.position();
+                walk.update(1.0F, 0.5F);
+                check(out, "walk update speed", 0.625F, pigServer.walkAnimation.speed());
+                check(out, "walk update position", posBefore + 0.625F, walk.position());
+                check(out, "walk speed partial", pigServer.walkAnimation.speed(0.3F), walk.speed(0.3F));
+                check(out, "walk position partial", pigServer.walkAnimation.position(0.3F), walk.position(0.3F));
+                check(out, "walk isMoving", true, walk.isMoving());
+                pigServer.walkAnimation.setSpeed(0.0F);
+                check(out, "walk not moving", false, walk.isMoving());
+                pigServer.xo = pigServer.x() - 0.1;
+                pigServer.yo = pigServer.y() - 5.0;
+                pigServer.zo = pigServer.z();
+                float walkBefore = pigServer.walkAnimation.speed();
+                float groundDist = (float) Math.sqrt((pigServer.x() - pigServer.xo) * (pigServer.x() - pigServer.xo));
+                float expectGround = walkBefore + (Math.min(groundDist * 4.0F, 1.0F) - walkBefore) * 0.4F;
+                try {
+                    LivingEntityCalls.calc(pigMob, false);
+                    check(out, "calculateEntityAnimation ground (y ignored)", expectGround, pigServer.walkAnimation.speed());
+                    pigServer.walkAnimation.setSpeed(0.0F);
+                    float flyDist = (float) Math.sqrt(0.1 * 0.1 + 5.0 * 5.0);
+                    LivingEntityCalls.calc(pigMob, true);
+                    check(out, "calculateEntityAnimation flying (y counts)", 0.0F + (Math.min(flyDist * 4.0F, 1.0F) - 0.0F) * 0.4F, pigServer.walkAnimation.speed());
+                    // 개구리·낙타는 그 종류 식(서버에서는 애니메이션 상태가 시작 전이다)
+                    var frogServer = (org.domi.furnace.server.entity.LivingEntity) serverMob(frogMob);
+                    frogServer.walkAnimation.setSpeed(0.0F);
+                    LivingEntityCalls.updateWalk(frogMob, 0.01F);
+                    check(out, "frog updateWalkAnimation", 0.0F + (Math.min(0.01F * 25.0F, 1.0F) - 0.0F) * 0.4F, frogServer.walkAnimation.speed());
+                    var camelServer = (org.domi.furnace.server.entity.LivingEntity) serverMob(camelMob);
+                    camelServer.walkAnimation.setSpeed(0.0F);
+                    LivingEntityCalls.updateWalk(camelMob, 0.05F);
+                    check(out, "camel updateWalkAnimation", 0.0F + (Math.min(0.05F * 6.0F, 1.0F) - 0.0F) * 0.2F, camelServer.walkAnimation.speed());
+                } catch (ReflectiveOperationException e) {
+                    out.add("walk animation calls failed: " + e);
+                }
+                // 접속한 플레이어의 walkAnimation: 서버가 한 번도 갱신하지 않는 바닐라 그대로의 제 객체
+                var playerShell = (net.minecraft.world.entity.LivingEntity) (Object) ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+                var playerWalk = FieldRedirects.get$LivingEntity$walkAnimation(playerShell);
+                check(out, "player walkAnimation same object", true, playerWalk == FieldRedirects.get$LivingEntity$walkAnimation(playerShell));
+                check(out, "player walkAnimation starts at rest", false, playerWalk.isMoving());
+                playerWalk.update(1.0F, 0.5F);
+                check(out, "player walkAnimation own state", 0.5F, playerWalk.speed());
                 // Animal.spawnChildFromBreeding: 서버 번식 그대로 — 새끼 한 마리, 부모 쿨다운 6000·사랑 해제
                 var breedA = (org.domi.furnace.server.entity.Animal) serverMob(cowA);
                 var breedB = (org.domi.furnace.server.entity.Animal) serverMob(cowB);

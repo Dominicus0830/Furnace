@@ -17,25 +17,27 @@ public abstract class FlyingMob extends Mob {
 
     @Override
     protected void travel(float inX, float inY, float inZ) {
-        if (!isEffectiveAi()) return;
-        if (isInWater()) {
-            moveRelative(0.02F, inX, inY, inZ);
-            move(MOVER_SELF, vx(), vy(), vz());
-            setDeltaMovement(vx() * 0.8F, vy() * 0.8F, vz() * 0.8F);
-        } else if (isInLava()) {
-            moveRelative(0.02F, inX, inY, inZ);
-            move(MOVER_SELF, vx(), vy(), vz());
-            setDeltaMovement(vx() * 0.5, vy() * 0.5, vz() * 0.5);
-        } else {
-            float friction = 0.91F;
-            if (onGround()) friction = frictionBelow() * 0.91F;
-            float f2 = 0.16277137F / (friction * friction * friction);
-            friction = 0.91F;
-            if (onGround()) friction = frictionBelow() * 0.91F;
-            moveRelative(onGround() ? 0.1F * f2 : 0.02F, inX, inY, inZ);
-            move(MOVER_SELF, vx(), vy(), vz());
-            setDeltaMovement(vx() * friction, vy() * friction, vz() * friction);
+        if (isEffectiveAi()) {
+            if (isInWater()) {
+                moveRelative(0.02F, inX, inY, inZ);
+                move(MOVER_SELF, vx(), vy(), vz());
+                setDeltaMovement(vx() * 0.8F, vy() * 0.8F, vz() * 0.8F);
+            } else if (isInLava()) {
+                moveRelative(0.02F, inX, inY, inZ);
+                move(MOVER_SELF, vx(), vy(), vz());
+                setDeltaMovement(vx() * 0.5, vy() * 0.5, vz() * 0.5);
+            } else {
+                float friction = 0.91F;
+                if (onGround()) friction = frictionBelow() * 0.91F;
+                float f2 = 0.16277137F / (friction * friction * friction);
+                friction = 0.91F;
+                if (onGround()) friction = frictionBelow() * 0.91F;
+                moveRelative(onGround() ? 0.1F * f2 : 0.02F, inX, inY, inZ);
+                move(MOVER_SELF, vx(), vy(), vz());
+                setDeltaMovement(vx() * friction, vy() * friction, vz() * friction);
+            }
         }
+        calculateEntityAnimation(false);   // 바닐라 FlyingMob.travel: 제어 갈래 뒤에 늘
     }
 
     @Override
