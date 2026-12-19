@@ -33,4 +33,7 @@ public sealed interface RegistryKey<T> extends Keyed permits RegistryKeyImpl {
     RegistryKey<org.bukkit.potion.PotionType> POTION = RegistryKeyImpl.create("potion");
     RegistryKey<org.bukkit.Sound> SOUND_EVENT = RegistryKeyImpl.create("sound_event");
     RegistryKey<org.bukkit.Fluid> FLUID = RegistryKeyImpl.create("fluid");
+    RegistryKey<org.bukkit.damage.DamageType> DAMAGE_TYPE = RegistryKeyImpl.create("damage_type");
+    RegistryKey<org.bukkit.MusicInstrument> INSTRUMENT = RegistryKeyImpl.create("instrument");
+    RegistryKey<org.bukkit.JukeboxSong> JUKEBOX_SONG = RegistryKeyImpl.create("jukebox_song");
 }

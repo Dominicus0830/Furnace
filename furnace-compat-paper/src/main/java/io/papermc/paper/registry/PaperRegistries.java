@@ -50,6 +50,9 @@ public final class PaperRegistries {
         add(RegistryKey.POTION, org.bukkit.potion.PotionType.class, () -> Registry.POTION);
         add(RegistryKey.SOUND_EVENT, org.bukkit.Sound.class, () -> Registry.SOUNDS);
         add(RegistryKey.FLUID, org.bukkit.Fluid.class, () -> Registry.FLUID);
+        add(RegistryKey.DAMAGE_TYPE, org.bukkit.damage.DamageType.class, () -> Registry.DAMAGE_TYPE);
+        add(RegistryKey.INSTRUMENT, org.bukkit.MusicInstrument.class, () -> Registry.INSTRUMENT);
+        add(RegistryKey.JUKEBOX_SONG, org.bukkit.JukeboxSong.class, () -> Registry.JUKEBOX_SONG);
     }
 
     private PaperRegistries() {}
