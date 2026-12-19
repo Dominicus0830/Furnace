@@ -484,6 +484,15 @@ public interface BlockLevel {
     /** Containers.dropContents(level, pos, container): 칸마다 dropItemStack(빈 칸도 위치 난수 3번), 칸은 비운다. */
     default void dropContents(Pos pos, ItemStack[] items) {}
 
+    /**
+     * Paper Level.captureDrops: 켜 두면 월드에 들어가려는 아이템 엔티티(스폰 이벤트 앞)를 목록에 모으기만 한다. 앞의 목록을 돌려준다(끄려면 null).
+     * 플레이어가 블록을 부술 때 BlockDropItemEvent 를 위해 쓴다(소유 스레드 전용).
+     */
+    default java.util.List<org.domi.furnace.server.entity.ItemEntity> setCaptureDrops(java.util.List<org.domi.furnace.server.entity.ItemEntity> list) { return null; }
+
+    /** 모아 둔 아이템 엔티티를 이제 월드에 넣는다(스폰 이벤트 포함, 모으기가 꺼진 뒤에만 부른다). */
+    default void addCapturedDrop(org.domi.furnace.server.entity.ItemEntity e) {}
+
     /** 아이템 엔티티 하나를 그 자리에 만든다(기본 줍기 지연, 난수 소비 없음 — 위치는 부르는 쪽이 정한다). */
     default void spawnItemEntity(double x, double y, double z, ItemStack stack) {}
 

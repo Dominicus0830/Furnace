@@ -2656,6 +2656,22 @@ public final class Region {
                 return inv == null || inv.allowBreak(pos.x(), pos.y(), pos.z(), state);
             }
 
+            public boolean controlsBreak() {
+                Player.InventoryHost inv = p.inventoryHost();
+                return inv != null && inv.controlsBreak();
+            }
+
+            public org.domi.furnace.server.block.BlockBreaking.BreakDecision decideBreak(org.domi.furnace.server.block.BlockLevel level,
+                    org.domi.furnace.server.block.Pos pos, int state, int exp) {
+                Player.InventoryHost inv = p.inventoryHost();
+                return inv == null ? new org.domi.furnace.server.block.BlockBreaking.BreakDecision(true, true, exp) : inv.breakDecision(pos.x(), pos.y(), pos.z(), state, exp);
+            }
+
+            public java.util.List<org.domi.furnace.server.entity.ItemEntity> dropItems(org.domi.furnace.server.block.BlockLevel level,
+                    org.domi.furnace.server.block.Pos pos, int oldState, java.util.List<org.domi.furnace.server.entity.ItemEntity> items) {
+                return world.levelServices().gameEvents().blockDropItem(p, level.dimension(), pos, oldState, items);
+            }
+
             public boolean owns(org.domi.furnace.server.block.Pos pos) { return ownedChunk(pos.x() >> 4, pos.z() >> 4) != null; }
         };
     }

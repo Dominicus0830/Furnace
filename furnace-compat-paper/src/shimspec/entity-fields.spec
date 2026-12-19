@@ -439,6 +439,25 @@ ref net.minecraft.world.SimpleContainer
 # 거래 목록 보기(AbstractVillager.offers, 2026-12-18): 손 코드가 껍데기의 Paper 거래 값 클래스를 쓴다
 ref net.minecraft.world.item.trading.MerchantOffers
   <init>()V
+# 스포너 수레의 스포너(getSpawner — 수레마다 같은 보기 NmsLinkedSpawner, 서버 수레 BaseSpawner 에 묶임, 2026-12-19)
+class net.minecraft.world.entity.vehicle.MinecartSpawner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  getSpawner -> @hand read=owner
+ref net.minecraft.world.level.BaseSpawner
+  <init>()V
+  spawnDelay:I => bound port write
+  minSpawnDelay:I => bound port write
+  maxSpawnDelay:I => bound port write
+  spawnCount:I => bound port write
+  maxNearbyEntities:I => bound port write
+  requiredPlayerRange:I => bound port write
+  spawnRange:I => bound port write
+  isNearPlayer
+  setEntityId
+  delay
+  serverTick
+  broadcastEvent
+  load
+  save
 # 돼지·스트라이더의 막대 가속 상태(public final steering — 서버 ItemBasedSteering 에 묶인 보기 NmsLinkedSteering, 2026-12-19)
 class net.minecraft.world.entity.animal.Pig  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   steering => org.domi.furnace.compat.nms.NmsEntityFields.steering read=owner
