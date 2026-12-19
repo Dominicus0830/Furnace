@@ -256,16 +256,30 @@ ref net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance
   getTurnSpeed
   getFlyTargetLocation
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoldingPatternPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
+  setTarget
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonLandingApproachPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonLandingPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonTakeoffPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingFlamingPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
+  resetFlameCount
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingScanningPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingAttackingPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonChargePlayerPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
+  setTarget
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonDeathPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoverPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 # 단계 관리자(EnderDragon.getPhaseManager 가 돌려준다 — 서버 단계에 묶인 손 몸통, 단계 객체는 NmsLinkedPhase)
 class net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager
 ref net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstance
@@ -276,6 +290,8 @@ ref net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstan
   getFlySpeed
   getTurnSpeed
   getFlyTargetLocation
+ref net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonSittingPhase
+  <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 class net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase
 class net.minecraft.world.entity.item.FallingBlockEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)

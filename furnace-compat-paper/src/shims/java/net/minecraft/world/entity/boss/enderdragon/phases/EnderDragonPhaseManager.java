@@ -3,7 +3,7 @@ package net.minecraft.world.entity.boss.enderdragon.phases;
 /**
  * 바닐라 {@code EnderDragon.phaseManager} 의 손 몸통(2026-12-19): 단계는 서버 드래곤이 들고 있고 이 객체는 그 단계에 묶인 보기다.
  * {@link #setPhase} 는 서버 단계를 바꾸고({@code OnDragonPhase set}), {@link #getCurrentPhase}·{@link #getPhase} 는 단계마다 하나인
- * {@link org.domi.furnace.compat.nms.NmsLinkedPhase} 를 돌려준다. 월드 밖 드래곤은 서버 단계가 없어 호출이 UnsupportedNmsCall 이다.
+ * 바닐라 하위 클래스의 묶인 객체({@link org.domi.furnace.compat.nms.NmsLinkedPhaseOps#create}) 를 돌려준다. 월드 밖 드래곤은 서버 단계가 없어 호출이 UnsupportedNmsCall 이다.
  * (Paper 의 EnderDragonChangePhaseEvent 는 서버가 아직 안 쏜다 — Bukkit setPhase 와 같은 빈칸.)
  */
 class EnderDragonPhaseManager {
@@ -38,7 +38,7 @@ class EnderDragonPhaseManager {
 
     public synchronized DragonPhaseInstance getPhase(EnderDragonPhase phase) {
         int id = phase.getId();
-        if (phases[id] == null) phases[id] = new org.domi.furnace.compat.nms.NmsLinkedPhase(dragon, id);
+        if (phases[id] == null) phases[id] = org.domi.furnace.compat.nms.NmsLinkedPhaseOps.create(dragon, id);
         return phases[id];
     }
 }

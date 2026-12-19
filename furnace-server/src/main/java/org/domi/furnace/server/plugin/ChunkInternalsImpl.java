@@ -1225,6 +1225,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     case "end" -> { phases.getPhase(d.id()).end(); yield null; }
                     case "flySpeed" -> phases.getPhase(d.id()).getFlySpeed();
                     case "turnSpeed" -> phases.getPhase(d.id()).getTurnSpeed();
+                    case "setTarget" -> {
+                        var other = dragon.level().entities().get(d.target());
+                        org.domi.furnace.server.entity.Targetable who = other instanceof org.domi.furnace.server.entity.Targetable t && !other.isRemoved() ? t : dragon.level().playerByUuid(d.target());
+                        if (who == null) throw new IllegalArgumentException("no entity " + d.target() + " in the dragon's level");
+                        ((org.domi.furnace.server.entity.DragonPhase.StrafePlayer) phases.getPhase(d.id())).setTarget(who);
+                        yield null;
+                    }
+                    case "setTargetVec" -> {
+                        ((org.domi.furnace.server.entity.DragonPhase.ChargingPlayer) phases.getPhase(d.id())).setTarget(new org.domi.furnace.server.entity.Vec3(d.vec()[0], d.vec()[1], d.vec()[2]));
+                        yield null;
+                    }
+                    case "resetFlames" -> { ((org.domi.furnace.server.entity.DragonPhase.SittingFlaming) phases.getPhase(d.id())).resetFlameCount(); yield null; }
                     case "flyTarget" -> {
                         var v = phases.getPhase(d.id()).getFlyTargetLocation();
                         yield v == null ? null : new double[] {v.x(), v.y(), v.z()};
