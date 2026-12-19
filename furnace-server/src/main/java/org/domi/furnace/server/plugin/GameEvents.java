@@ -505,6 +505,15 @@ public interface GameEvents {
     /** 퇴비통에 퇴비 아이템을 넣기 직전: who 가 있으면 EntityCompostItemEvent, 없으면 CompostItemEvent. 돌려줌: -1 취소, 0 단계 안 오름, 1 단계 오름. */
     default int compostItem(org.domi.furnace.server.entity.Rider who, String dimension, Pos pos, ItemStack stack, boolean willRaise) { return willRaise ? 1 : 0; }
 
+    /** 블록 부수기 시작(BlockDamageEvent)을 듣는 처리기가 있는가. */
+    default boolean wantsBlockDamage() { return false; }
+
+    /** 부수기 시작: 돌려줌 null=취소, 아니면 처리기가 정한 instaBreak. */
+    default Boolean blockDamage(Player p, String dimension, Pos pos, int face, ItemStack inHand, boolean instaBreak) { return instaBreak; }
+
+    /** 부수기 도중 그만둠(BlockDamageAbortEvent). */
+    default void blockDamageAbort(Player p, String dimension, Pos pos, ItemStack inHand) {}
+
     /** 발사기 던지기 이벤트를 듣는 처리기가 있는가. */
     default boolean wantsBlockDispense() { return false; }
 
