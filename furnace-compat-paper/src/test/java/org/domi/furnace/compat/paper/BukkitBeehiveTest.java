@@ -37,4 +37,18 @@ class BukkitBeehiveTest {
         hive.setFlower(null);
         assertNull(hive.getFlower());
     }
+
+    @Test
+    void entityStorageCountsMaxAndClearsInTheSnapshot() {
+        var hive = (Beehive) Material.BEE_NEST.createBlockData().createBlockState();
+        assertEquals(0, hive.getEntityCount());
+        assertEquals(3, hive.getMaxEntities());
+        assertFalse(hive.isFull());
+        hive.setMaxEntities(5);
+        assertEquals(5, hive.getMaxEntities());
+        assertThrows(IllegalArgumentException.class, () -> hive.setMaxEntities(0));
+        hive.clearEntities();
+        assertEquals(0, hive.getEntityCount());
+        assertTrue(hive.releaseEntities().isEmpty());   // 놓이지 않은 상태
+    }
 }

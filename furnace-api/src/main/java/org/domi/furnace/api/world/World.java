@@ -595,6 +595,9 @@ public interface World {
     /** Paper Lidded#open/close: 소리·열림 상태를 내고 표시를 바꾼다. 그런 블록 엔티티가 없으면 false. 소유 region 스레드에서. */
     default boolean setLidOpenNow(BlockPos pos, boolean open) { throw new UnsupportedOperationException("setLidOpenNow"); }
 
+    /** 벌집·벌통의 벌을 모두 내보낸다(Paper CraftBeehive#releaseEntities: releaseBees(state, BEE_RELEASED, force=true) — 밤·비여도). 나온 벌의 UUID. 그 칸이 벌집이 아니면 비어 있다. 소유 region 스레드에서. */
+    default Optional<java.util.List<java.util.UUID>> beehiveReleaseNow(BlockPos pos) { throw new UnsupportedOperationException("beehiveReleaseNow"); }
+
     /** 벌집·벌통이 연기(켜진 모닥불이 아래 5칸 안)로 진정 상태인가(Paper Beehive#isSedated). 그 칸이 벌집이 아니면 비어 있다. 소유 region 스레드에서. */
     default Optional<Boolean> beehiveSedatedNow(BlockPos pos) { throw new UnsupportedOperationException("beehiveSedatedNow"); }
 
