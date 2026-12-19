@@ -27,6 +27,13 @@ public final class NmsLinkedPhaseOps {
         return v == null ? null : new Vec3(v[0], v[1], v[2]);
     }
 
+    /** 바닐라 onHurt: 단계가 피해량을 바꾼다. 피해 종류 키·직접 맞힌 엔티티는 서버 단계로 넘어간다. */
+    public static float onHurt(EnderDragon d, int id, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        String key = source.typeHolder().unwrapKey().map(k -> k.location().getPath()).orElse(source.getMsgId());
+        var direct = source.getDirectEntity();
+        return (Float) d.furnaceDragonPhaseEdit("DragonPhaseInstance#onHurt", "onHurt", id, direct == null ? null : direct.getUUID(), new double[] {amount}, key);
+    }
+
     /** 단계 id 에 맞는 바닐라 하위 클래스의 묶인 객체(바닐라 EnderDragonPhase 상수 순서 0~10). */
     public static net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance create(EnderDragon d, int id) {
         return switch (id) {

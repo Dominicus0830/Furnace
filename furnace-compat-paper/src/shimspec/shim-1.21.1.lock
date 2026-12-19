@@ -2289,6 +2289,7 @@ M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance
 M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	getFlySpeed	()F	1	-
 M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	getFlyTargetLocation	()Lnet/minecraft/world/phys/Vec3;	1	-
 M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	getTurnSpeed	()F	1	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	onHurt	(Lnet/minecraft/world/damagesource/DamageSource;F)F	1	-
 C	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	1057	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase
 M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	<init>	(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V	1	-
@@ -2319,6 +2320,7 @@ M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	getFlyT
 M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	getPhase	()Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase;	1025	()Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase<+Lnet/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance;>;
 M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	getTurnSpeed	()F	1025	-
 M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	isSitting	()Z	1025	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	onHurt	(Lnet/minecraft/world/damagesource/DamageSource;F)F	1025	-
 C	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingAttackingPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingAttackingPhase
 M	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingAttackingPhase	<init>	(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V	1	-

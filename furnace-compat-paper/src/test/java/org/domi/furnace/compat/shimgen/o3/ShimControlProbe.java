@@ -473,6 +473,10 @@ public final class ShimControlProbe {
                 pm.getCurrentPhase().doServerTick();
                 var hoverTarget = pm.getCurrentPhase().getFlyTargetLocation();
                 check(out, "hover tick sets flyTarget", true, hoverTarget != null && hoverTarget.x == sDragon.x());
+                // 단계 객체 onHurt: 앉은 단계는 화살을 막고(0), 직접 맞힌 엔티티가 없으면 피해량 그대로
+                var sitScan = pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
+                check(out, "phase onHurt keeps amount without a direct entity", 5.0F, sitScan.onHurt(level.damageSources().generic(), 5.0F));
+                check(out, "sitting phase absorbs arrows", 0.0F, sitScan.onHurt(level.damageSources().arrow((net.minecraft.world.entity.projectile.AbstractArrow) arrow, null), 5.0F));
                 // 구체 단계 클래스: 플러그인이 캐스트하는 하위 클래스이고 고유 메서드는 서버 단계로 간다
                 var strafe = pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER);
                 check(out, "strafe phase is the vanilla subclass", true, strafe instanceof net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase);

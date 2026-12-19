@@ -1225,6 +1225,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     case "end" -> { phases.getPhase(d.id()).end(); yield null; }
                     case "flySpeed" -> phases.getPhase(d.id()).getFlySpeed();
                     case "turnSpeed" -> phases.getPhase(d.id()).getTurnSpeed();
+                    case "onHurt" -> {
+                        var direct = d.target() == null ? null : dragon.level().entities().get(d.target());
+                        yield phases.getPhase(d.id()).onHurt(ApiDamage.of(d.type(), null), direct, (float) d.vec()[0]);
+                    }
                     case "setTarget" -> {
                         var other = dragon.level().entities().get(d.target());
                         org.domi.furnace.server.entity.Targetable who = other instanceof org.domi.furnace.server.entity.Targetable t && !other.isRemoved() ? t : dragon.level().playerByUuid(d.target());

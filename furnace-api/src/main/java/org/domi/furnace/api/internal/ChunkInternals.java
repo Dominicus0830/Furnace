@@ -1331,11 +1331,13 @@ public interface ChunkInternals {
          * 엔더 드래곤 단계 관리자({@code EnderDragon.getPhaseManager()} 의 묶인 보기). op: {@code id}(지금 단계 id 0~10, Integer), {@code sitting}(id 단계의 isSitting, Boolean — 지금 단계가 아니어도 된다),
          * {@code set}(id 단계로 바꾼다 — 같은 단계면 아무 일 없음, 바닐라 setPhase 처럼 끝 → 데이터 칸 → 시작, null),
          * {@code tick}·{@code begin}·{@code end}(id 단계 객체의 doServerTick·begin·end, null), {@code flySpeed}·{@code turnSpeed}(Float), {@code flyTarget}(double[3] 또는 null),
-         * {@code setTarget}(StrafePlayer 단계의 공격 대상 = target 엔티티·플레이어 UUID, null), {@code setTargetVec}(ChargingPlayer 단계의 목표 = vec, null), {@code resetFlames}(SittingFlaming 의 불꽃 횟수 0, null). 엔더 드래곤이 아니면 IllegalArgumentException, 모르는 op 도 같다.
+         * {@code setTarget}(StrafePlayer 단계의 공격 대상 = target 엔티티·플레이어 UUID, null), {@code setTargetVec}(ChargingPlayer 단계의 목표 = vec, null), {@code resetFlames}(SittingFlaming 의 불꽃 횟수 0, null),
+         * {@code onHurt}(id 단계의 onHurt: type=피해 종류 키("minecraft:" 없는 id), target=직접 맞힌 엔티티 UUID 또는 null, vec[0]=피해량, 돌려줌 Float). 엔더 드래곤이 아니면 IllegalArgumentException, 모르는 op 도 같다.
          */
-        record OnDragonPhase(String op, int id, java.util.UUID target, double[] vec) implements EntityEdit {
+        record OnDragonPhase(String op, int id, java.util.UUID target, double[] vec, String type) implements EntityEdit {
             public OnDragonPhase { java.util.Objects.requireNonNull(op, "op"); }
-            public OnDragonPhase(String op, int id) { this(op, id, null, null); }
+            public OnDragonPhase(String op, int id) { this(op, id, null, null, null); }
+            public OnDragonPhase(String op, int id, java.util.UUID target, double[] vec) { this(op, id, target, vec, null); }
         }
 
         /** 습격자가 속한 습격({@code Raider.raid} — 읽기 전용): 돌려줌 {@code org.domi.furnace.api.world.RaidInfo}, 습격 밖이면 null. 습격자가 아니면 IllegalArgumentException. */
