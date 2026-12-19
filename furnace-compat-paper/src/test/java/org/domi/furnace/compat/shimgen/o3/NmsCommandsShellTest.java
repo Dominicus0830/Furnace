@@ -42,4 +42,14 @@ class NmsCommandsShellTest {
             assertEquals(1, p.getMethod("executeSay").invoke(null));
         });
     }
+
+    @Test
+    void paperEntityArgumentHelpersReadServerSelectors() throws Exception {
+        withProbe(p -> {
+            p.getMethod("join", String.class).invoke(null, "Ana");
+            p.getMethod("join", String.class).invoke(null, "Bo");
+            assertEquals("players=[Ana, Bo];entity=Ana;missing=No player was found;many=Only one entity is allowed, but the provided selector allows more than one;max=3;uses=true",
+                    p.getMethod("selectors").invoke(null));
+        });
+    }
 }

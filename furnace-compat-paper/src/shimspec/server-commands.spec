@@ -3,6 +3,9 @@ class net.minecraft.commands.BrigadierExceptions
 class net.minecraft.commands.CommandBuildContext
 # 바닐라 명령 관리자(2026-12-19): 디스패처는 서버 명령 트리 거울(NmsCommands), 실행 메서드는 서버로 — 손 조각
 class net.minecraft.commands.Commands
+# 엔티티 명령 인자 값(2026-12-19): 읽기는 서버 선택자 읽개, 고르기는 서버 선택자 — 손 조각(NmsSelectors). 꺼내기·오류 상수는 Paper 몸통
+class net.minecraft.commands.arguments.EntityArgument
+class net.minecraft.commands.arguments.selector.EntitySelector
 class net.minecraft.commands.CommandSource
   sendSystemMessage
   acceptsSuccess
