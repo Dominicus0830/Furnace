@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // 멀티모듈 루트. 빌드 로직은 각 서브모듈이 보유한다.
 import java.util.Properties
+import org.gradle.process.CommandLineArgumentProvider
 
 // V-01: 마인크래프트 판은 gradle/minecraft.properties 한 곳에서만 정한다. 서브모듈은 rootProject.extra["mc"] 로 읽는다.
 extra["mc"] = Properties().apply { file("gradle/minecraft.properties").reader(Charsets.UTF_8).use { load(it) } }
@@ -37,6 +38,15 @@ subprojects {
     // 시험 입력을 모두 선언한 뒤(또는 시험 영향 도구로 검증한 뒤) -PcacheTests 로 켠다.
     tasks.withType<Test>().configureEach {
         outputs.cacheIf("시험 캐시는 -PcacheTests 일 때만") { providers.gradleProperty("cacheTests").isPresent }
+    }
+    // 시험 임시 폴더(createTempDirectory 가 만드는 lt-dp*·o2-vanilla*·compat-scene-* 등)를 시험 JVM 마다 빌드 폴더 밑 전용 폴더로 보내고
+    // 시험 앞뒤로 지운다. 시험이 /tmp 에 폴더 수천 개를 남겨 러너의 inode 가 100% 가 된 일(12-19)을 시험마다 하나씩 고치지 않고 한 곳에서 막는다.
+    tasks.withType<Test>().configureEach {
+        val tmp = layout.buildDirectory.dir("test-tmp/$name")
+        doFirst { val f = tmp.get().asFile; f.deleteRecursively(); f.mkdirs() }
+        jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Djava.io.tmpdir=" + tmp.get().asFile.absolutePath) })
+        // 시험이 실패해도 지우도록 finalizer 태스크로 지운다(doLast 는 실패하면 안 돈다)
+        finalizedBy(tasks.register("removeTmpAfter${name.replaceFirstChar { it.uppercase() }}") { doLast { tmp.get().asFile.deleteRecursively() } })
     }
     // T-160: 시험이 실패하면 단언 메시지·기대값/실제값·스택을 콘솔(=CI 로그)에 그대로 남긴다.
     // 기본값(SHORT)은 "AssertionFailedError at X.java:227" 한 줄뿐이라 CI 에서만 가끔 실패하는 시험의 원인을 볼 수 없었다.
