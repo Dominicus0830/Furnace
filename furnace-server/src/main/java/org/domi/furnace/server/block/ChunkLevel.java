@@ -436,8 +436,18 @@ public abstract class ChunkLevel implements BlockLevel {
      */
     public boolean preventPoiUpdated;
 
+    /** 뼛가루 기록 중이면 상자(그동안 setBlock 은 월드에 쓰지 않는다). */
+    public BlockCapture capture;
+
+    @Override
+    public BlockCapture blockCapture() { return capture; }
+
+    @Override
+    public boolean captureInto(BlockCapture c) { capture = c; return true; }
+
     @Override
     public boolean setBlock(Pos pos, int state, int flags, int recursionLeft) {
+        if (capture != null) return capture.record(this, pos, state, flags);
         if (isOutsideBuildHeight(pos.y())) return false;
         ChunkColumn col = chunkAt(pos);
         if (col == null) return false;
