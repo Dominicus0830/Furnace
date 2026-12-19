@@ -95,6 +95,7 @@
 | `PlayerSetSpawnEvent` | `SERVER_DRIVEN` | - | 리스폰 지점·알림 메시지 |
 | `PlayerDeepSleepEvent` | `SERVER_DRIVEN` | - | 깊이 잠들기(잠 카운터 100 도달) |
 | `PlayerAttackEntityCooldownResetEvent` | `SERVER_DRIVEN` | - | 원인이 플레이어인 피해가 들어갈 때 그 플레이어의 공격 쿨다운 초기화 |
+| `BlockDamageEvent` | `SERVER_DRIVEN` | - | 부수기 시작(취소하면 시작 안 함, instaBreak 를 켜면 바로 부순다) |
 | `BlockDispenseEvent` | `SERVER_DRIVEN` | - | 발사기 기본 던지기(취소하면 아이템 그대로, 종류를 바꾸면 그 아이템의 발사 동작이 대신 돈다; 양동이·투사체 등 전용 동작은 아직 안 부른다) |
 | `StructureGrowEvent` | `SERVER_DRIVEN` | - | 묘목 자연 성장(취소하면 묘목 그대로, 블록 목록을 빼거나 바꿀 수 있다; 뼛가루 경로는 아직 없음) |
 | `SignChangeEvent` | `SERVER_DRIVEN` | - | 표지판 글(취소하면 그대로) |

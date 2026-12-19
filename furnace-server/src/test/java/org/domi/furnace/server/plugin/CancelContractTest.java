@@ -122,6 +122,7 @@ class CancelContractTest {
         TABLE.put("TurtleLayEggEvent", new Entry(Kind.SERVER_DRIVEN, "entity.EntityGameEventsTest#turtleDiggingAndLayEggEventsCanCancelOrResize"));
         TABLE.put("PlayerAttackEntityCooldownResetEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PaperDamageSourceTest#cooldownResetEventCancelKeepsTheCooldown"));
         TABLE.put("PlayerDeepSleepEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PlayerSleepingTest#deepSleepCancelKeepsTheCounterFromReachingOneHundred"));
+        TABLE.put("BlockDamageEvent", new Entry(Kind.SERVER_DRIVEN, "block.BlockBreakingEventTest#damageEventCanCancelOrForceInstaBreakAndAbortIsReported"));
         TABLE.put("BlockDispenseEvent", new Entry(Kind.SERVER_DRIVEN, "block.DispenserEventTest#blockDispenseEventCanCancelOrChangeItemAndVelocity"));
         TABLE.put("StructureGrowEvent", new Entry(Kind.SERVER_DRIVEN, "world.PluginFeaturePlacementTest#gatedPlacementCanCancelDropCellsOrChangeStates"));
         TABLE.put("SignChangeEvent", new Entry(Kind.SERVER_DRIVEN, "block.SignChangeEventTest#cancelKeepsTextAndChangedLinesAreApplied"));
