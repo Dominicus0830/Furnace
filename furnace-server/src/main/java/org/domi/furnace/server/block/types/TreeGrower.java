@@ -120,6 +120,8 @@ public final class TreeGrower {
     }
 
     private static java.util.function.UnaryOperator<java.util.List<long[]>> gate(BlockLevel level, Pos pos, String featureId, boolean fireEvent) {
+        var cap = level.blockCapture();
+        if (cap != null) return l -> { cap.treeType = treeType(featureId); cap.recordTree(level, l); return org.domi.furnace.server.block.BlockCapture.TAKEN; };
         var ge = level.gameEvents();
         if (!fireEvent || !ge.wantsStructureGrow()) return null;
         return l -> ge.structureGrow(level.dimension(), pos, treeType(featureId), false, null, l);

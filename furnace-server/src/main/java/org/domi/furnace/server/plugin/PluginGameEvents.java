@@ -189,6 +189,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBlockDamageAbort;
     private final EventBusImpl.Flag wBlockDispense;
     private final EventBusImpl.Flag wStructureGrow;
+    private final EventBusImpl.Flag wFertilize;
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
@@ -314,6 +315,7 @@ public final class PluginGameEvents implements GameEvents {
         wBlockDamageAbort = b.flag(org.domi.furnace.api.event.block.BlockDamageAbortEvent.class);
         wBlockDispense = b.flag(org.domi.furnace.api.event.block.BlockDispenseEvent.class);
         wStructureGrow = b.flag(org.domi.furnace.api.event.world.StructureGrowEvent.class);
+        wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
@@ -1455,6 +1457,33 @@ public final class PluginGameEvents implements GameEvents {
         if (ev.isCancelled()) return null;
         var out = new java.util.ArrayList<long[]>();
         for (BlockSnapshot s : ev.blocks()) out.add(new long[] {s.pos().x(), s.pos().y(), s.pos().z(), ApiConvert.stateId(s.data(), reg)});
+        return out;
+    }
+
+    @Override
+    public boolean wantsBonemealGrow() { return wStructureGrow.on() || wFertilize.on(); }
+
+    @Override
+    public java.util.List<long[]> bonemealGrow(String dimension, org.domi.furnace.server.block.Pos clicked, String treeType, boolean byPlayer, Player who,
+                                               java.util.List<long[]> blocks) {
+        var reg = host.core().world().blockRegistry();
+        var snaps = new java.util.ArrayList<BlockSnapshot>(blocks.size());
+        for (long[] w : blocks) snaps.add(new BlockSnapshot(dimension, new BlockPos((int) w[0], (int) w[1], (int) w[2]), ApiConvert.block((int) w[3], reg)));
+        var api = who == null ? null : host.player(who);
+        boolean cancelled = false;
+        if (treeType != null && wStructureGrow.on()) {   // Paper: 같은 목록을 두 이벤트가 돌려 쓴다
+            var ev = bus().call(new org.domi.furnace.api.event.world.StructureGrowEvent(dimension, bp(clicked), treeType, byPlayer, api, snaps));
+            cancelled = ev.isCancelled();
+            snaps = new java.util.ArrayList<>(ev.blocks());
+        }
+        if (wFertilize.on()) {
+            var ev = bus().call(new org.domi.furnace.api.event.block.BlockFertilizeEvent(dimension, bp(clicked), api, snaps, cancelled));
+            cancelled = ev.isCancelled();
+            snaps = new java.util.ArrayList<>(ev.blocks());
+        }
+        if (cancelled) return null;
+        var out = new java.util.ArrayList<long[]>();
+        for (BlockSnapshot s : snaps) out.add(new long[] {s.pos().x(), s.pos().y(), s.pos().z(), ApiConvert.stateId(s.data(), reg)});
         return out;
     }
 

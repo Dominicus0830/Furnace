@@ -66,4 +66,48 @@ class DispenserEventTest {
         }
         assertEquals(0, DispenserBlockTest.entities(l, ItemEntity.class).size());
     }
+
+    /** 기록 상자를 지원하는 시험 레벨(ChunkLevel 과 같은 규칙: 기록 중이면 월드에 안 쓴다). */
+    static class CapLvl extends DispenserBlockTest.Lvl {
+        BlockCapture cap;
+        GameEvents events;
+        @Override public BlockCapture blockCapture() { return cap; }
+        @Override public boolean captureInto(BlockCapture c) { cap = c; return true; }
+        @Override public boolean setBlock(Pos pos, int state, int flags, int recursionLeft) {
+            return cap != null ? cap.record(this, pos, state, flags) : super.setBlock(pos, state, flags, recursionLeft);
+        }
+        @Override public GameEvents gameEvents() { return events == null ? super.gameEvents() : events; }
+    }
+
+    @Test
+    void dispenserBoneMealGrowsThroughCaptureAndFertilizeEventCanCancel() {
+        var l = new CapLvl();
+        java.util.List<long[]>[] seen = new java.util.List[1];
+        boolean[] cancel = {true};
+        l.events = new GameEvents() {
+            @Override public boolean wantsBonemealGrow() { return true; }
+            @Override public java.util.List<long[]> bonemealGrow(String d, Pos clicked, String tree, boolean byPlayer, org.domi.furnace.server.entity.Player who, java.util.List<long[]> blocks) {
+                seen[0] = blocks;
+                assertNull(tree);
+                assertFalse(byPlayer);
+                return cancel[0] ? null : blocks;
+            }
+        };
+        var be = DispenserBlockTest.place(l, "dispenser", "east");
+        Pos crop = DispenserBlockTest.POS.relative(Dir.EAST);
+        l.setBlock(crop.below(), B.defaultState("minecraft:farmland"), 3);
+        int wheat = B.defaultState("minecraft:wheat");
+        l.setBlock(crop, wheat, 3);
+        be.items[4] = DispenserBlockTest.item("bone_meal", 3);
+
+        DispenserBlockTest.fire(l);   // 취소: 작물은 그대로, 뼛가루는 줄어 있다
+        assertEquals(wheat, l.getBlockState(crop));
+        assertEquals(1, seen[0].size());
+        assertEquals(2, be.items[4].count());
+
+        cancel[0] = false;
+        DispenserBlockTest.fire(l);   // 통과: 기록한 새 상태가 적용된다
+        assertEquals((int) seen[0].get(0)[3], l.getBlockState(crop));
+        assertNotEquals(wheat, l.getBlockState(crop));
+    }
 }

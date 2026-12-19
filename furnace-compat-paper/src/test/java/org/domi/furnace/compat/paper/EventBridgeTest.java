@@ -256,6 +256,8 @@ class EventBridgeTest {
             fire.put(io.papermc.paper.event.player.PlayerDeepSleepEvent.class, () -> new org.domi.furnace.api.event.player.PlayerDeepSleepEvent(p));
             fire.put(org.bukkit.event.world.StructureGrowEvent.class, () -> new org.domi.furnace.api.event.world.StructureGrowEvent(w, bp, "TREE", false, null,
                     java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR))));
+            fire.put(org.bukkit.event.block.BlockFertilizeEvent.class, () -> new org.domi.furnace.api.event.block.BlockFertilizeEvent(w, bp, null,
+                    java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR)), false));
             fire.put(org.bukkit.event.block.BlockDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockDispenseEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:stone"), 0.1, 0.2, 0.3));
             fire.put(org.bukkit.event.block.BlockDamageEvent.class, () -> new org.domi.furnace.api.event.block.BlockDamageEvent(w, bp, p, "north",

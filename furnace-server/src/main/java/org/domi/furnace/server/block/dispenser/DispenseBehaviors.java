@@ -8,6 +8,7 @@ import java.util.Map;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockItems;
+import org.domi.furnace.server.block.BoneMealCapture;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.BlockPlacement;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -260,7 +261,9 @@ public final class DispenseBehaviors {
                 if (ev.ret() != null) return ev.ret();
                 BlockLevel level = s.level();
                 Pos p = s.front();
-                if (!ItemUse.growCrop(level, null, 0, stack, p) && !ItemUse.growWaterPlant(level, null, 0, stack, p, -1)) {
+                boolean grown = BoneMealCapture.run(level, p, null, false,
+                        () -> ItemUse.growCrop(level, null, 0, stack, p) || ItemUse.growWaterPlant(level, null, 0, stack, p, -1), g -> g);
+                if (!grown) {
                     setSuccess(false);
                     return stack;
                 }
