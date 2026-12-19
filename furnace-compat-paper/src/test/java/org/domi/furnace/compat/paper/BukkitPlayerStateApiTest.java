@@ -77,6 +77,8 @@ class BukkitPlayerStateApiTest {
             var joined = server.internals().playerByName("Rhea");
             var home = new org.domi.furnace.server.world.ChunkPos((int) Math.floor(tp.player().location().x()) >> 4, (int) Math.floor(tp.player().location().z()) >> 4);
             for (int i = 0; i < 400 && !server.internals().world().chunkReady(home, joined); i++) server.tick();
+            // 청크가 준비돼도 첫 속성 패킷은 플레이어가 틱될 때(syncEquipment) 나간다. 그 패킷이 올 때까지 틱을 돌린다(대기 없이 한 번만 기다리면 부하 때 0개로 실패).
+            for (int i = 0; i < 400 && tp.received().stream().noneMatch(x -> x.type() == Clientbound.UPDATE_ATTRIBUTES); i++) server.tick();
             tp.awaitPacket(Clientbound.UPDATE_ATTRIBUTES, x -> true);
             Player p = Compat.player(tp.player());
             assertFalse(p.isHealthScaled());
