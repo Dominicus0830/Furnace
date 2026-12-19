@@ -410,6 +410,16 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public Optional<List<BlockPos>> blockEntityPositionsNow(int chunkX, int chunkZ) {
+        var level = ownedLevelAt(new BlockPos(chunkX << 4, 0, chunkZ << 4), "blockEntityPositionsNow(" + chunkX + "," + chunkZ + ")");
+        var cells = level == null ? null : level.blockEntityCellsOf(chunkX, chunkZ);
+        if (cells == null) return Optional.empty();
+        List<BlockPos> out = new ArrayList<>(cells.size());
+        for (int[] c : cells) out.add(new BlockPos(c[0], c[1], c[2]));
+        return Optional.of(out);
+    }
+
+    @Override
     public boolean editChunkPersistentDataNow(int chunkX, int chunkZ, java.util.function.Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) {
         java.util.Objects.requireNonNull(edit, "edit");
         var level = ownedLevelAt(new BlockPos(chunkX << 4, 0, chunkZ << 4), "editChunkPersistentDataNow(" + chunkX + "," + chunkZ + ")");

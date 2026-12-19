@@ -337,6 +337,16 @@ public abstract class ChunkLevel implements BlockLevel {
         return c == null ? null : c.structures().ownStarts();
     }
 
+    /** 그 청크의 블록 엔티티 칸(월드 좌표 x,y,z). 로드 안 됐으면 null. */
+    public java.util.List<int[]> blockEntityCellsOf(int cx, int cz) {
+        ChunkColumn c = chunk(cx, cz);
+        if (c == null) return null;
+        long[] ks = c.blockEntityPositions(cx, cz);
+        java.util.List<int[]> out = new java.util.ArrayList<>(ks.length);
+        for (long k : ks) out.add(new int[] {(int) (k >> 38), (int) (k << 52 >> 52), (int) (k << 26 >> 38)});
+        return out;
+    }
+
     /** 청크 NBT 의 ChunkBukkitValues(Paper 와 같은 키)를 고친다. 로드되지 않았으면 false, 바뀌면 저장 표시. */
     public boolean editChunkValues(int cx, int cz, java.util.function.Consumer<org.domi.furnace.server.net.io.nbt.NbtCompound> edit) {
         ChunkColumn c = chunk(cx, cz);

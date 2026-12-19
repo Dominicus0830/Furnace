@@ -17,6 +17,10 @@ class ChunkPdcAndLegacyApiTest {
         assertEquals(true, PersistentDataHolder.class.isAssignableFrom(Chunk.class));
         assertNotNull(Chunk.class.getMethod("getPersistentDataContainer"));
         assertNotNull(Chunk.class.getMethod("isGenerated"));
+        assertEquals(org.bukkit.block.BlockState[].class, Chunk.class.getMethod("getTileEntities").getReturnType());
+        assertNotNull(Chunk.class.getMethod("getTileEntities", java.util.function.Predicate.class, boolean.class));
+        assertNotNull(org.bukkit.inventory.ItemStack.class.getMethod("serializeAsBytes"));
+        assertNotNull(org.bukkit.inventory.ItemStack.class.getMethod("deserializeBytes", byte[].class));
     }
 
     @Test

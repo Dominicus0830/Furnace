@@ -21,6 +21,17 @@ public interface Chunk extends PersistentDataHolder {
 
     boolean isLoaded();
 
+    /** Paper: 이 청크의 블록 엔티티(스냅샷). 로드되지 않았으면 빈 배열(Paper 는 불러온다). 이 청크를 가진 region 스레드에서만. */
+    default org.bukkit.block.BlockState[] getTileEntities() { return getTileEntities(true); }
+
+    /** Paper: useSnapshot 이면 사본 상태, 아니면 살아 있는 상태. */
+    default org.bukkit.block.BlockState[] getTileEntities(boolean useSnapshot) {
+        return getTileEntities(b -> true, useSnapshot).toArray(new org.bukkit.block.BlockState[0]);
+    }
+
+    /** Paper: 조건에 맞는 블록 엔티티 상태. */
+    Collection<org.bukkit.block.BlockState> getTileEntities(java.util.function.Predicate<? super Block> blockPredicate, boolean useSnapshot);
+
     /** Paper: 이 청크가 이미 생성돼 있는가(저장된 것 포함). */
     default boolean isGenerated() { return getWorld().isChunkGenerated(getX(), getZ()); }
 

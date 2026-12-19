@@ -270,6 +270,17 @@ class PluginApiStage2Test {
     }
 
     @Test
+    void blockEntityPositionsListsChestsInChunkOnOwnerThread() throws Exception {
+        var w = api();
+        var pos = new BlockPos(6, -59, 6);
+        assertTrue(await(w.setBlock(pos, BlockData.of("chest"))));
+        var cells = this.<java.util.Optional<List<BlockPos>>>at(C00, r -> w.blockEntityPositionsNow(0, 0)).orElseThrow();
+        assertTrue(cells.contains(pos), cells.toString());
+        assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> w.blockEntityPositionsNow(0, 0));
+        assertTrue(await(w.setBlock(pos, BlockData.of("air"))));
+    }
+
+    @Test
     void playerPersistentDataEditsOnOwnerAndRoundTripsThroughSaveData() throws Exception {
         Player p = player(8.5, -60, 8.5);
         at(C00, r -> {
