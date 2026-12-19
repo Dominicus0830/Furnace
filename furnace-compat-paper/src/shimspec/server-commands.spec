@@ -1,6 +1,8 @@
 # 서버·명령 영역(영역 8) 손 shim 의 명세 이전(2026-11-27). 몸통은 손 조각(원래 손 shim 그대로), 머리는 잠금 파일. 열거형 상수는 명세가 적는다.
 class net.minecraft.commands.BrigadierExceptions
 class net.minecraft.commands.CommandBuildContext
+# 바닐라 명령 관리자(2026-12-19): 디스패처는 서버 명령 트리 거울(NmsCommands), 실행 메서드는 서버로 — 손 조각
+class net.minecraft.commands.Commands
 class net.minecraft.commands.CommandSource
   sendSystemMessage
   acceptsSuccess

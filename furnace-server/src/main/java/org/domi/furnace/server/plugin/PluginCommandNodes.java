@@ -79,6 +79,7 @@ final class PluginCommandNodes {
 
     /** name 이 null 이면 명세 이름 그대로(정체 지도를 쓴다), 아니면 그 이름의 새 노드(자식은 지도를 쓴다). */
     CommandNode<CommandSource> build(CommandBuilder spec, String name) {
+        if (spec.serverNode() != null) return serverNode(spec.serverNode());
         if (name == null) {
             CommandNode<CommandSource> hit = built.get(spec);
             if (hit != null) return hit;
@@ -95,6 +96,15 @@ final class PluginCommandNodes {
         specs.put(node, spec);
         for (CommandBuilder child : spec.children()) node.addChild(build(child, null));
         return node;
+    }
+
+    /** 이미 있는 서버 노드 참조(루트는 "") — Paper unwrapNode 의 ShadowBrigNode·바닐라 루트 자리. 지도에 넣지 않는다(플러그인 것이 아니다). */
+    private CommandNode<CommandSource> serverNode(String name) {
+        var root = host.core().commands().getDispatcher().getRoot();
+        if (name.isEmpty()) return root;
+        CommandNode<CommandSource> n = root.getChild(name);
+        if (n == null) throw new IllegalArgumentException("no command named '" + name + "' in the server command tree");
+        return n;
     }
 
     /** 자식 없는 노드 하나(리다이렉트 대상은 먼저 만든다 — Paper simpleUnwrap 차례). */

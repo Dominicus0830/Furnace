@@ -158,10 +158,39 @@ public final class CommandBuilder {
     private CommandBuilder redirect;
     private SourceModifier modifier;
     private boolean fork;
+    /** 서버 트리의 이미 있는 노드를 가리키는 참조면 그 이름(루트면 ""), 아니면 null. */
+    private final String serverNode;
 
     private CommandBuilder(String name, ArgType type) {
+        this(name, type, null);
+    }
+
+    private CommandBuilder(String name, ArgType type, String serverNode) {
         this.name = Objects.requireNonNull(name);
         this.type = type;
+        this.serverNode = serverNode;
+    }
+
+    /**
+     * 서버 명령 트리의 루트를 가리키는 참조(리다이렉트·포크 대상 전용 — 바닐라 {@code dispatcher.getRoot()} 로 잇는 /execute … run 같은 명령).
+     * 자식·실행기를 달 수 없고, 루트로 등록할 수도 없다.
+     */
+    public static CommandBuilder serverRoot() { return new CommandBuilder("", null, ""); }
+
+    /**
+     * 서버 명령 트리의 루트 아래 이미 있는 명령(바닐라·다른 플러그인 것 — 예: {@code "teleport"})을 가리키는 참조(리다이렉트·포크 대상 전용).
+     * 서버에 붙일 때 그 이름이 없으면 {@link IllegalArgumentException}. 자식·실행기를 달 수 없다.
+     */
+    public static CommandBuilder serverCommand(String name) {
+        if (Objects.requireNonNull(name, "name").isEmpty()) throw new IllegalArgumentException("empty command name");
+        return new CommandBuilder(name, null, name);
+    }
+
+    /** {@link #serverRoot()}·{@link #serverCommand(String)} 참조면 가리키는 이름(루트는 ""), 아니면 null. */
+    public String serverNode() { return serverNode; }
+
+    private void notReference() {
+        if (serverNode != null) throw new IllegalStateException("a reference to an existing server node cannot be changed");
     }
 
     public static CommandBuilder literal(String name) { return new CommandBuilder(name, null); }
@@ -170,14 +199,16 @@ public final class CommandBuilder {
 
     /** 자식을 붙인다. Brigadier 노드처럼 리다이렉트와 자식을 함께 가질 수 있다(먼저 {@link #forward} 한 뒤 붙이는 경우). */
     public CommandBuilder then(CommandBuilder child) {
+        notReference();
         children.add(Objects.requireNonNull(child));
         return this;
     }
 
-    public CommandBuilder executes(Executor executor) { this.executor = executor; return this; }
+    public CommandBuilder executes(Executor executor) { notReference(); this.executor = executor; return this; }
 
     /** 이 노드를 쓸 수 있는 발신자 조건. 안 맞으면 자동완성·/help 에서 빠지고 실행도 거부된다. */
     public CommandBuilder requires(Predicate<CommandSender> requirement) {
+        notReference();
         this.requirement = this.requirement == null ? requirement : this.requirement.and(requirement);
         return this;
     }
@@ -186,15 +217,16 @@ public final class CommandBuilder {
 
     /** 실행 자리로 거르는 조건(Brigadier requires). {@link #requires} 와 함께 쓰면 둘 다 맞아야 한다. */
     public CommandBuilder requiresSource(Predicate<CommandSourceView> requirement) {
+        notReference();
         this.sourceRequirement = this.sourceRequirement == null ? requirement : this.sourceRequirement.and(requirement);
         return this;
     }
 
     /** 인자 노드에만 쓴다. */
-    public CommandBuilder suggests(Suggester suggester) { this.suggester = suggester; this.contextSuggester = null; return this; }
+    public CommandBuilder suggests(Suggester suggester) { notReference(); this.suggester = suggester; this.contextSuggester = null; return this; }
 
     /** 인자 노드에만 쓴다. 클라이언트는 자동완성을 서버에 묻는다. */
-    public CommandBuilder suggests(ContextSuggester suggester) { this.contextSuggester = suggester; this.suggester = null; return this; }
+    public CommandBuilder suggests(ContextSuggester suggester) { notReference(); this.contextSuggester = suggester; this.suggester = null; return this; }
 
     /** 이 노드 다음은 target 의 자식으로 읽는다(Brigadier redirect). 자식이 있으면 쓸 수 없다. */
     public CommandBuilder redirect(CommandBuilder target) { return forward(target, null, false); }
@@ -206,6 +238,7 @@ public final class CommandBuilder {
     public CommandBuilder fork(CommandBuilder target, SourceModifier modifier) { return forward(target, modifier, true); }
 
     public CommandBuilder forward(CommandBuilder target, SourceModifier modifier, boolean fork) {
+        notReference();
         if (!children.isEmpty()) throw new IllegalStateException("Cannot forward a node with children");
         this.redirect = target;
         this.modifier = modifier;

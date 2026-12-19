@@ -122,7 +122,6 @@ F	net/minecraft/commands/CommandSourceStack	source	Lnet/minecraft/commands/Comma
 F	net/minecraft/commands/CommandSourceStack	textName	Ljava/lang/String;	18	-
 F	net/minecraft/commands/CommandSourceStack	worldPosition	Lnet/minecraft/world/phys/Vec3;	18	-
 C	net/minecraft/commands/Commands	33	java/lang/Object	-	-	-	paper-server-1.21.1
-Q	net/minecraft/commands/Commands
 C	net/minecraft/commands/ExecutionCommandSource	1537	java/lang/Object	-	<T::Lnet/minecraft/commands/ExecutionCommandSource<TT;>;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/commands/SharedSuggestionProvider	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/ArgumentSignatures	65585	java/lang/Record	-	-	-	paper-server-1.21.1

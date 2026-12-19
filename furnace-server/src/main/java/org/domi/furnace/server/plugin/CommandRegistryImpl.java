@@ -65,6 +65,7 @@ final class CommandRegistryImpl implements CommandRegistry {
 
     @Override
     public synchronized Collection<String> register(FurnacePlugin plugin, CommandBuilder root, String description, List<String> aliases) {
+        if (root.serverNode() != null) throw new IllegalArgumentException("a reference to an existing server node cannot be registered as a command");
         if (!root.isLiteral()) throw new IllegalArgumentException("the root of a command tree must be a literal");
         String name = normalize(root.name());
         return registerNames(plugin, name, aliases, (n, ns) -> treeNode(plugin, ns, n, root));
@@ -138,6 +139,7 @@ final class CommandRegistryImpl implements CommandRegistry {
 
     @Override
     public synchronized void addRoot(FurnacePlugin plugin, CommandBuilder node) {
+        if (node.serverNode() != null) throw new IllegalArgumentException("a reference to an existing server node cannot be added to the root");
         if (!node.isLiteral()) throw new IllegalArgumentException("the root of a command tree must be a literal");
         String name = node.name();
         if (name.isEmpty() || name.indexOf(' ') >= 0) throw new IllegalArgumentException("invalid command name: '" + name + "'");

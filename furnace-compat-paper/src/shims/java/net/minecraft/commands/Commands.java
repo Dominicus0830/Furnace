@@ -1,0 +1,65 @@
+package net.minecraft.commands;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
+
+/**
+ * 바닐라 명령 관리자(Mojang 이름 shim) — {@code MinecraftServer#getCommands()}. 디스패처는 서버 명령 트리를 비추는 거울이다
+ * ({@link org.domi.furnace.compat.nms.NmsCommands}): 플러그인이 {@code getDispatcher().register(…)} 로 붙인 명령은 그 플러그인 명령으로 서버 트리에 올라가
+ * 접속자에게 보내지고 실행·자동완성되며, 서버의 다른 명령은 루트마다 그림자 노드로 보인다. 실행 메서드는 줄 그대로 서버가 돌린다(같은 큐·같은 이벤트·같은 오류 문구).
+ * 바닐라 생성자(명령 선택·빌드 문맥으로 바닐라 명령을 새로 등록)는 서버 트리 밖의 두 번째 디스패처라 두지 않는다.
+ */
+class Commands {
+
+    /** 바닐라 필드: 이 관리자의 디스패처(서버 트리 거울). */
+    private final CommandDispatcher<CommandSourceStack> dispatcher;
+
+    private Commands(CommandDispatcher<CommandSourceStack> dispatcher) { this.dispatcher = dispatcher; }
+
+    /** 호환 모듈 전용 — 그 디스패처를 든 관리자. */
+    public static Commands furnaceOf(CommandDispatcher<CommandSourceStack> dispatcher) { return new Commands(java.util.Objects.requireNonNull(dispatcher, "dispatcher")); }
+
+    /** 바닐라 getDispatcher: 서버 명령 트리를 비추는 디스패처. */
+    public CommandDispatcher<CommandSourceStack> getDispatcher() { return dispatcher; }
+
+    /** 바닐라 performPrefixedCommand: 앞 '/' 를 떼고 서버 명령 큐로 실행한다(실패는 출처에 빨간 문구). */
+    public void performPrefixedCommand(CommandSourceStack source, String command) { performPrefixedCommand(source, command, command); }
+
+    /** Paper performPrefixedCommand(label): label 은 타이밍 이름일 뿐 — 실행은 같다. */
+    public void performPrefixedCommand(CommandSourceStack source, String command, String label) {
+        org.domi.furnace.compat.command.BrigadierCommands.performLine(command.startsWith("/") ? command.substring(1) : command, source);
+    }
+
+    /**
+     * Paper dispatchServerCommand(콘솔 입력 길): 앞 '/' 를 떼고 {@code ServerCommandEvent} 를 부른 뒤, 취소되지 않았으면 처리기가 고친 줄을
+     * 빈 칸으로 나눠 다시 이은 것을 실행한다.
+     */
+    public void dispatchServerCommand(CommandSourceStack source, String command) {
+        if (command.startsWith("/")) command = command.substring(1);
+        org.bukkit.event.server.ServerCommandEvent event = new org.bukkit.event.server.ServerCommandEvent(source.getBukkitSender(), command);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) return;
+        String[] parts = event.getCommand().split(" ");
+        if (parts.length == 0) return;
+        String line = String.join(" ", parts);
+        performPrefixedCommand(source, line, line);
+    }
+
+    /** 바닐라 performCommand: 읽은 결과의 줄을 그 출처로 실행한다(서버가 다시 읽는다 — 읽기 실패면 같은 오류 문구). */
+    public void performCommand(ParseResults<CommandSourceStack> parse, String command) { performCommand(parse, command, command); }
+
+    /** Paper performCommand(label). */
+    public void performCommand(ParseResults<CommandSourceStack> parse, String command, String label) { performCommand(parse, command, label, false); }
+
+    /** Paper performCommand(label, 오류를 던질지): Furnace 는 명령 예외를 서버가 잡아 바닐라처럼 알린다(던지지 않는다). */
+    public void performCommand(ParseResults<CommandSourceStack> parse, String command, String label, boolean throwCommandError) {
+        CommandSourceStack source = parse.getContext().getSource();
+        String line = parse.getReader().getString().substring(parse.getContext().getRange().getStart());
+        org.domi.furnace.compat.command.BrigadierCommands.performLine(line, source);
+    }
+
+    /** 바닐라 sendCommands: 그 플레이어에게 쓸 수 있는 명령 트리를 다시 보낸다(Paper 의 비동기 이벤트·트리 거르기는 서버가 한다). */
+    public void sendCommands(net.minecraft.server.level.ServerPlayer player) {
+        org.domi.furnace.compat.paper.Compat.furnace().commands().updateCommands(org.domi.furnace.compat.paper.Compat.furnaceSender(player.getBukkitEntity()));
+    }
+}

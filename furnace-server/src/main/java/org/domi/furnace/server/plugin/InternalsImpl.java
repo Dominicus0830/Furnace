@@ -682,6 +682,98 @@ public final class InternalsImpl implements Internals {
         return true;
     }
 
+    // ---- NMS 명령 디스패처 다리(호환 계층의 바닐라 Commands·CommandDispatcher)
+
+    /** 실행 자리 → 서버 출처(권한·조용히). */
+    private org.domi.furnace.server.command.CommandSource commandSource(org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
+        var src = VanillaArgs.source(host, java.util.Objects.requireNonNull(where, "where"));
+        if (permission >= 0 && permission != src.permissionLevel()) src = src.withPermission(permission);
+        if (silent) src = src.withSilent();
+        return src;
+    }
+
+    private static String stripSlash(String line) {
+        java.util.Objects.requireNonNull(line, "line");
+        return line.startsWith("/") ? line.substring(1) : line;
+    }
+
+    @Override
+    public int executeCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
+        String cmd = stripSlash(line);
+        java.util.Objects.requireNonNull(where, "where");
+        var core = host.core();
+        java.util.function.Supplier<Integer> run = () -> {
+            var d = core.commands().getDispatcher();
+            try {
+                return d.execute(d.parse(cmd, commandSource(where, permission, silent)));
+            } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
+                throw VanillaArgs.error(e);
+            }
+        };
+        if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread()) return run.get();
+        if (org.domi.furnace.server.world.Regionizer.isRegionWorkerThread()) {
+            performCommand(cmd, where, permission, silent);   // region 은 전역을 기다리지 않는다(서로 기다림 방지)
+            return 0;
+        }
+        try {
+            return core.scheduler().global().submit(run).join();
+        } catch (java.util.concurrent.CompletionException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error err) throw err;
+            throw e;
+        }
+    }
+
+    @Override
+    public void performCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
+        String cmd = stripSlash(line);
+        java.util.Objects.requireNonNull(where, "where");
+        var core = host.core();
+        Runnable run = () -> core.commands().performPrefixedCommand(commandSource(where, permission, silent), cmd);
+        if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread()) {
+            run.run();
+            return;
+        }
+        try {
+            core.scheduler().global().execute(run);
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // 종료 중: 명령을 버린다(서버 Commands 와 같다)
+        }
+    }
+
+    @Override
+    public org.domi.furnace.api.command.CommandParseException parseCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission) {
+        var d = host.core().commands().getDispatcher();
+        try {
+            org.domi.furnace.server.command.Commands.validateParseResults(d.parse(java.util.Objects.requireNonNull(line, "line"), commandSource(where, permission, false)));
+            return null;
+        } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
+            return VanillaArgs.error(e);
+        }
+    }
+
+    @Override
+    public CompletableFuture<java.util.List<org.domi.furnace.api.command.CommandBuilder.Suggestion>> suggestCommand(
+            String line, int cursor, org.domi.furnace.api.command.CommandSourceView where, int permission) {
+        java.util.Objects.requireNonNull(line, "line");
+        if (cursor < 0 || cursor > line.length()) throw new IndexOutOfBoundsException("cursor " + cursor);
+        var d = host.core().commands().getDispatcher();
+        return d.getCompletionSuggestions(d.parse(line, commandSource(where, permission, false)), cursor).thenApply(s -> {
+            java.util.List<org.domi.furnace.api.command.CommandBuilder.Suggestion> out = new java.util.ArrayList<>(s.getList().size());
+            for (var x : s.getList()) {
+                out.add(new org.domi.furnace.api.command.CommandBuilder.Suggestion(x.getRange().start(), x.getRange().end(), x.getText(), x.getTooltip(),
+                        x instanceof org.domi.furnace.server.command.brigadier.IntegerSuggestion));
+            }
+            return out;
+        });
+    }
+
+    @Override
+    public boolean canUseCommand(String name, org.domi.furnace.api.command.CommandSourceView where, int permission) {
+        var n = host.core().commands().getDispatcher().getRoot().getChild(java.util.Objects.requireNonNull(name, "name"));
+        return n != null && n.canUse(commandSource(where, permission, false));
+    }
+
     private final ChatInternalsImpl chat;
 
     private final RegistryInternalsImpl registries = new RegistryInternalsImpl(this::hostRef);
