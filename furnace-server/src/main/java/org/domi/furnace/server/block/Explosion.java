@@ -314,9 +314,9 @@ public final class Explosion {
 
     private void hurtTarget(Object t, float damage) {
         if (damageType == DamageType.BAD_RESPAWN_POINT && explodedState != 0) {
-            // Paper badRespawnPointExplosion(center, 터지기 전 블록 상태): 블록은 없고 상태 스냅샷만(EntityDamageByBlockEvent.getDamagerBlockState)
+            // Paper badRespawnPointExplosion(center, 터지기 전 블록 상태): 블록은 없고 상태 스냅샷만(EntityDamageByBlockEvent.getDamagerBlockState), 피해 위치는 폭발 중심
             var extras = org.domi.furnace.server.entity.damage.DamageContext.Extras.blockState(
-                    new Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)), explodedState);
+                    new Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)), explodedState).at(new double[] {x, y, z});
             org.domi.furnace.server.entity.damage.DamageContext.run(extras, () -> { hurtTargetNow(t, damage); return true; });
         } else {
             hurtTargetNow(t, damage);

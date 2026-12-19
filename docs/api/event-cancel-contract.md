@@ -100,6 +100,7 @@
 | `PlayerSpawnChangeEvent` | `SERVER_DRIVEN` | - | 리스폰 지점(취소는 뒤따르는 PlayerSetSpawnEvent 로 옮겨 간다) |
 | `PlayerSetSpawnEvent` | `SERVER_DRIVEN` | - | 리스폰 지점·알림 메시지 |
 | `PlayerDeepSleepEvent` | `SERVER_DRIVEN` | - | 깊이 잠들기(잠 카운터 100 도달) |
+| `EntityCombustEvent` | `SERVER_DRIVEN` | - | 불붙기 직전(불 블록·용암은 블록 쪽, 좀비·불붙은 화살·작은 불덩이·번개·화염 마법 부여는 엔티티 쪽; 취소하면 붙지 않고 불 블록·번개는 불 틱 +1 도 되돌린다) |
 | `PlayerAttackEntityCooldownResetEvent` | `SERVER_DRIVEN` | - | 원인이 플레이어인 피해가 들어갈 때 그 플레이어의 공격 쿨다운 초기화 |
 | `BlockDamageEvent` | `SERVER_DRIVEN` | - | 부수기 시작(취소하면 시작 안 함, instaBreak 를 켜면 바로 부순다) |
 | `BlockDispenseEvent` | `SERVER_DRIVEN` | - | 발사기 기본 던지기(취소하면 아이템 그대로, 종류를 바꾸면 그 아이템의 발사 동작이 대신 돈다; 투사체·부싯돌·뼛가루 전용 동작도 부른다; 양동이·갑옷·보트·가위 등은 아직 안 부른다) |

@@ -2306,6 +2306,10 @@ public final class Region {
         if (!players.containsKey(p.entityId()) || target.isRemoved()) return;
         if (!target.isAttackable() || target.skipAttackInteraction(p)) return;
         // Player.attack: redirectable_projectile 는 시선 방향으로 튕기고(AIM_DEFLECT, 주인은 플레이어) 피해·소모 없이 끝난다
+        if (target instanceof org.domi.furnace.server.entity.Projectile fb && fb.isRedirectable()) {
+            // Paper: 튕기기 전에 피해 이벤트(마법 부여 추가 피해 × 공격 세기, BASE 하나) — 취소면 아무 일 없이 끝난다
+            if (org.domi.furnace.server.entity.PlayerMelee.deflectDamageCancelled(p, fb)) return;
+        }
         if (target instanceof org.domi.furnace.server.entity.Projectile fb && fb.isRedirectable() && fb.deflectAim(p, p, true)) {
             // Paper Player.attack 은 공격 쿨다운을 초기화하지 않는다(휘두르기 패킷이 한다)
             level().playSound(null, p.x(), p.y(), p.z(), "entity.player.attack.nodamage", "players", 1.0F, 1.0F);
@@ -2806,7 +2810,7 @@ public final class Region {
             if (beh instanceof org.domi.furnace.server.block.types.CampfireBlock cf) {
                 cf.entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(bx, by, bz), p.vitals());
             } else if (beh instanceof org.domi.furnace.server.block.types.BaseFireBlock fb) {
-                org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage());
+                org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage(), new org.domi.furnace.server.block.Pos(bx, by, bz));
             } else if (insideCauldronOrSnow(p, beh, s, bx, by, bz)) {
                 // 용암·물·가루눈 가마솥, 가루눈
             } else if (beh instanceof org.domi.furnace.server.block.types.BigDripleafBlock bd) {

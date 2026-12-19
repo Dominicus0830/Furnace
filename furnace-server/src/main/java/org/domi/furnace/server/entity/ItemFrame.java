@@ -68,6 +68,7 @@ public class ItemFrame extends HangingEntity {
         if (fixed) return source.bypassesInvulnerability() && super.hurtBy(source, amount, attacker);
         if (isInvulnerableTo(source)) return false;
         if (!source.explosion() && !getItem().isEmpty()) {
+            if (nonLivingDamageCancelled(source, amount, attacker, false, false) || isRemoved()) return true;   // Paper: 취소면 아이템이 남는다(true)
             if (attacker instanceof Player p) {   // Paper PlayerItemFrameChangeEvent(REMOVE): 취소면 그대로, 바꾼 아이템이 떨어진다
                 ItemStack out = level.gameEvents().itemFrameChange(p, this, getItem(), org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.REMOVE);
                 if (out == null) return true;

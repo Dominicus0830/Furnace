@@ -25,6 +25,27 @@ public interface GameEvents {
     default float playerDamage(Player p, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
                                org.domi.furnace.server.entity.Rider direct) { return amount; }
 
+    /**
+     * 생물이 아닌 엔티티 피해 이벤트(Paper CraftEventFactory.callNonLivingEntityDamageEvent — 떨어진 아이템·끝 수정·셜커 탄환·액자·갑옷 거치대·상호작용
+     * 엔티티·튕겨 낸 투사체). 단계는 BASE 하나. 처리기 뒤 피해를 돌려주고 취소면 NaN. startCancelled 면 처음부터 취소된 채로 부른다.
+     */
+    default float nonLivingDamage(org.domi.furnace.server.entity.Entity e, String cause, float amount, org.domi.furnace.server.entity.Rider causing,
+                                  org.domi.furnace.server.entity.Rider direct, boolean startCancelled) {
+        return startCancelled ? Float.NaN : amount;
+    }
+
+    /** EntityCombustEvent 구독자가 있는가. */
+    default boolean wantsCombust() { return false; }
+
+    /**
+     * Paper EntityCombustEvent(블록이면 ByBlock, 불붙인 엔티티가 있으면 ByEntity): 불붙일 초를 돌려주고 취소면 NaN.
+     * combuster·block 은 없으면 null. byBlock 이면 칸이 없어도 블록 쪽이다.
+     */
+    default float entityCombust(org.domi.furnace.server.entity.Rider target, float seconds, org.domi.furnace.server.entity.Rider combuster,
+                                org.domi.furnace.server.block.Pos block, boolean byBlock) {
+        return seconds;
+    }
+
     /** EntityDamageEvent 구독자가 있는가. */
     default boolean wantsEntityDamage() { return false; }
 

@@ -1,7 +1,7 @@
 // 바닐라 DamageCommand: /damage <대상> <양> [<유형> [at <위치> | by <엔티티> [from <원인>]]].
 // 대상이 플레이어면 PlayerVitals.hurt, 일반 엔티티면 그 엔티티를 가진 region 스레드에서 hurt 를 부른다.
 // 차이: 일반 엔티티 대상은 반환값이 늘 1 이고 결과는 나중에 메시지로 온다(context-notes 의 "반환값 차이").
-// 차이: LivingEntity 가 아닌 대상(아이템·액자 등)은 Entity.hurtBy 로 가서 직접 엔티티·위치를 보지 않는다(그 hurt 들이 원인을 안 본다).
+// LivingEntity 가 아닌 대상(아이템·액자 등)은 Entity.hurtBy 로 간다 — 직접 엔티티·위치는 DamageContext 로 피해 이벤트에만 싣는다(바닐라 그 hurt 들은 원인을 안 본다).
 package org.domi.furnace.server.command.builtin;
 
 import static org.domi.furnace.server.command.Commands.argument;
@@ -98,8 +98,13 @@ public final class DamageCommand {
 
     /** 대상 주인 스레드에서 부른다. */
     static boolean hurt(Rider r, float amount, DamageSource src) {
-        if (r instanceof Player p) return p.vitals().hurt(src, amount);
-        if (r instanceof LivingEntity le) return le.hurtBySource(src, amount);
-        return ((Entity) r).hurtBy(Entity.Damage.of(src.type()), amount, src.attacker());
+        // 피해 이벤트에 명시 위치(at)와 직접 엔티티(by)를 싣는다 — 생물이 아닌 대상은 hurt 가 직접 엔티티를 따로 받지 못한다
+        var extras = src.direct() == null && src.position() == null ? null
+                : org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(src.direct()).at(src.position());
+        return org.domi.furnace.server.entity.damage.DamageContext.run(extras, () -> {
+            if (r instanceof Player p) return p.vitals().hurt(src, amount);
+            if (r instanceof LivingEntity le) return le.hurtBySource(src, amount);
+            return ((Entity) r).hurtBy(Entity.Damage.of(src.type()), amount, src.attacker());
+        });
     }
 }

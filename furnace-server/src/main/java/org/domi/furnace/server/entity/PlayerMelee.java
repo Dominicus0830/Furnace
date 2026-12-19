@@ -106,6 +106,18 @@ public final class PlayerMelee {
 
     private static final org.domi.furnace.server.entity.damage.DamageContext.Extras SWEEP = org.domi.furnace.server.entity.damage.DamageContext.Extras.flags(org.domi.furnace.server.entity.damage.DamageContext.SWEEP);
 
+    /**
+     * Paper Player.attack 의 튕길 수 있는 투사체 갈래: (getEnchantedDamage - 공격력) × 공격 세기(0.5)로 생물 아닌 엔티티 피해 이벤트를 불러 취소면 true.
+     */
+    public static boolean deflectDamageCancelled(Player p, Entity target) {
+        ItemStack weapon = p.inventory().get(p.inventory().heldWindowSlot());
+        float f = p.autoSpinAttackTicks > 0 ? p.autoSpinAttackDmg : (float) PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.ATTACK_DAMAGE);
+        float g = (f + enchantDamageBonus(weapon, new Raw(target))) - f;
+        g *= p.attackStrengthScale(0.5F);
+        ChunkLevel level = target.level();
+        return level != null && Float.isNaN(level.gameEvents().nonLivingDamage(target, "player_attack", g, p, p, false));
+    }
+
     /** Player.attack(target). 주 손 무기는 p.inventory() 의 들고 있는 칸. */
     public static Result attack(World w, Player p, Targetable target) {
         ChunkLevel level = w.level();
@@ -227,17 +239,18 @@ public final class PlayerMelee {
      */
     static void postAttack(ChunkLevel level, Player p, ItemStack weapon, Targetable target) {
         if (isLiving(target)) EnchantEffects.thorns(level, target, p);
-        igniteByWeapon(target, weapon);
+        igniteByWeapon(level, p, target, weapon);
         EnchantEffects.windBurst(level, p, weapon);
         baneSlowness(target, weapon);
     }
 
     /** 무기의 발화(불 붙이기 4초 × 레벨) — 플레이어·몹 공통(바닐라 minecraft:ignite 는 어떤 엔티티에든, 보트·수레 포함). */
-    static void igniteByWeapon(Targetable target, ItemStack weapon) {
+    static void igniteByWeapon(ChunkLevel level, Rider attacker, Targetable target, ItemStack weapon) {
         int fire = ItemTools.enchantmentLevel(weapon, "minecraft:fire_aspect");
+        if (fire <= 0) return;
+        // Paper Ignite: 주인이 있으면 EntityCombustByEntityEvent(주인, 대상)
         Entity victim = entityOf(target);
-        if (fire > 0 && victim != null) victim.igniteForSeconds(4.0F * fire);
-        else if (fire > 0 && target instanceof Player pl) pl.igniteForSecondsLater(4.0F * fire);
+        Combust.byEntity(level, victim != null ? (Object) victim : target, attacker, 4.0F * fire);
     }
 
     /** 살충: 절지류에게 느림 IV — 플레이어·몹 공통. */

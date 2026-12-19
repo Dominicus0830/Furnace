@@ -237,7 +237,11 @@ public class ShulkerBullet extends Projectile {
     }
 
     @Override
-    public boolean hurt(Damage source, float amount) {
+    public boolean hurt(Damage source, float amount) { return hurtBy(source, amount, null); }
+
+    @Override
+    public boolean hurtBy(Damage source, float amount, Targetable attacker) {
+        if (nonLivingDamageCancelled(source, amount, attacker, false, false)) return false;   // Paper 피해 이벤트(취소면 남는다)
         playSound("entity.shulker_bullet.hurt", 1.0F, 1.0F);
         destroy(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
         return true;

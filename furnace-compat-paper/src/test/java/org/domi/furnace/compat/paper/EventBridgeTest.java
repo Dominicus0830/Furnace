@@ -255,6 +255,8 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleStartDiggingEvent(turtle, p.location()));
             fire.put(com.destroystokyo.paper.event.entity.TurtleLayEggEvent.class, () -> new org.domi.furnace.api.event.entity.TurtleLayEggEvent(turtle, p.location(), 2));
             fire.put(io.papermc.paper.event.player.PlayerDeepSleepEvent.class, () -> new org.domi.furnace.api.event.player.PlayerDeepSleepEvent(p));
+            fire.put(org.bukkit.event.entity.EntityCombustEvent.class,
+                    () -> new org.domi.furnace.api.event.entity.EntityCombustEvent(turtle, 8.0F, null, true, w, bp));
             fire.put(com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent.class,
                     () -> new org.domi.furnace.api.event.player.PlayerAttackEntityCooldownResetEvent(p, turtle, 0.5F));
             // 플레이어·엔티티·탈것 이벤트(PlayerEntityEventMappings)
