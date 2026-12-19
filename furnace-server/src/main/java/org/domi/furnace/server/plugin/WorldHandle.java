@@ -1452,6 +1452,16 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public Optional<java.util.List<java.util.UUID>> beehiveReleaseNow(BlockPos pos) {
+        var level = ownedLevelAt(pos, "beehiveReleaseNow(" + pos + ")");
+        var p = new Pos(pos.x(), pos.y(), pos.z());
+        if (level == null || !(level.getBlockEntity(p) instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity be)) return Optional.empty();
+        var out = new java.util.ArrayList<java.util.UUID>();
+        for (var e : be.releaseAllOccupants(level, level.getBlockState(p), org.domi.furnace.server.block.entity.BeehiveBlockEntity.BeeReleaseStatus.BEE_RELEASED, true)) out.add(e.uuid());
+        return Optional.of(out);
+    }
+
+    @Override
     public Optional<org.domi.furnace.api.world.ChunkCapture> chunkCaptureNow(int chunkX, int chunkZ, boolean includeLight) {
         var origin = new BlockPos(chunkX << 4, 0, chunkZ << 4);
         Region r = ownedRegion(origin, "chunkCaptureNow(" + chunkX + "," + chunkZ + ")");
