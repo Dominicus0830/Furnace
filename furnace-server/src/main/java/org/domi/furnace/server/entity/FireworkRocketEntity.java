@@ -45,6 +45,29 @@ public class FireworkRocketEntity extends Projectile {
 
     public Player attachedTo() { return attached; }
 
+    /** Paper CraftFirework#setAttachedTo: 붙은 대상과 동기화 값(그 엔티티 번호)을 같이 바꾼다. */
+    public void setAttachedTo(Player p) {
+        attached = p;
+        entityData.set(DATA_ATTACHED_TO_TARGET, p == null ? null : p.entityId());
+    }
+
+    /** Paper World#spawn(FIREWORK) 는 새 FireworkRocketEntity(level, x, y, z, 빈 아이템) — 빈 NBT 로 읽으면 0 이 되는 수명을 그 생성자처럼 정한다(비행 시간 1, 난수 소비 같음). */
+    public void applyNewObjectDefaults() { lifetime = 10 + random.nextInt(6) + random.nextInt(7); }
+
+    public int life() { return life; }
+
+    public void setLife(int v) { life = v; }
+
+    public int lifetime() { return lifetime; }
+
+    public void setLifetime(int v) { lifetime = v; }
+
+    /** 바닐라 아이템 데이터를 바꾼다(Paper CraftFirework#setItem). */
+    public void setItem(ItemStack stack) { entityData.set(DATA_ID_FIREWORKS_ITEM, stack); }
+
+    /** 기본 폭죽 아이템(Paper FireworkRocketEntity#getDefaultItem). */
+    public static ItemStack defaultFireworkItem() { return defaultItem(); }
+
     /**
      * 붙은 로켓의 가속: look·0.1 + (look·1.5 − v)·0.5. 반환은 새 속도.
      */
