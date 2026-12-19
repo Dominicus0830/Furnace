@@ -51,7 +51,18 @@ with open(os.path.join(repo, "furnace-server", "src", "main", "resources", "enti
             living.add(p[0][len("minecraft:"):])
 # Paper EntityType 의 independent=false(isSpawnable 거짓) 종류. UNKNOWN 도 거짓.
 NOT_SPAWNABLE = {"fishing_bobber", "player"}
-lines = ",\n".join("    %s(%s, %s)" % (n.upper(), "true" if n in living else "false", "false" if n in NOT_SPAWNABLE else "true") for n in entities)
+# Paper EntityType 의 (클래스, 옛 typeId) — entity-type-classes-1.21.1.txt (Paper 소스에서 뽑은 표).
+classes = {}
+with open(os.path.join(here, "entity-type-classes-1.21.1.txt"), encoding="utf-8") as f:
+    for line in f:
+        p = line.split()
+        if p and not p[0].startswith("#"):
+            classes[p[0]] = (p[1], p[2])
+assert set(classes) == set(entities), set(classes) ^ set(entities)
+def entry(n):
+    c, i = classes[n]
+    return "    %s(\"%s\", %s.class, %s%s)" % (n.upper(), n, c, i, ", false" if n in NOT_SPAWNABLE else "")
+lines = ",\n".join(entry(n) for n in entities)
 write("org/bukkit/entity/EntityType.java", """// 이 파일은 tools/compat/gen-bukkit-registries.py 가 만든다 — 손으로 고치지 않는다.
 // 엔티티 종류 레지스트리 1.21.1. 상수 이름은 키를 대문자로 한 것이다(Bukkit 의 옛 별칭은 두지 않았다).
 package org.bukkit.entity;
@@ -59,22 +70,57 @@ package org.bukkit.entity;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.minecart.*;
 
-public enum EntityType implements Keyed {
+public enum EntityType implements Keyed, org.bukkit.Translatable, net.kyori.adventure.translation.Translatable {
 %s,
     /** 알 수 없는 종류(Bukkit 과 같은 자리). 키는 없다. */
-    UNKNOWN(false, false);
+    UNKNOWN(null, null, -1, false);
 
     private static final Map<String, EntityType> BY_KEY = new HashMap<>();
+    private static final Map<Short, EntityType> BY_ID = new HashMap<>();
 
+    private final Class<? extends Entity> clazz;
+    private final short typeId;
     private final boolean living, spawnable;
 
-    EntityType(boolean living, boolean spawnable) {
-        this.living = living;
-        this.spawnable = spawnable;
+    EntityType(String name, Class<? extends Entity> clazz, int typeId) {
+        this(name, clazz, typeId, true);
     }
+
+    EntityType(String name, Class<? extends Entity> clazz, int typeId, boolean spawnable) {
+        this.clazz = clazz;
+        this.typeId = (short) typeId;
+        this.spawnable = spawnable;
+        this.living = clazz != null && LivingEntity.class.isAssignableFrom(clazz);
+    }
+
+    /** 이 종류의 Bukkit 엔티티 인터페이스(UNKNOWN 은 null). */
+    public Class<? extends Entity> getEntityClass() { return clazz; }
+
+    /** 옛 숫자 번호(Paper 표 그대로, 없으면 -1). */
+    @Deprecated
+    public short getTypeId() { return typeId; }
+
+    /** 옛 숫자 번호로 찾는다. 없으면 null. */
+    @Deprecated
+    public static EntityType fromId(int id) {
+        if (id > Short.MAX_VALUE) return null;
+        return BY_ID.get((short) id);
+    }
+
+    @Override
+    public String translationKey() {
+        if (this == UNKNOWN) throw new IllegalArgumentException("UNKNOWN entities do not have translation keys");
+        return Bukkit.getUnsafe().getTranslationKey(this);
+    }
+
+    @Override
+    @Deprecated(forRemoval = true)
+    public String getTranslationKey() { return Bukkit.getUnsafe().getTranslationKey(this); }
 
     /** 살아 있는 엔티티(LivingEntity) 종류인가. UNKNOWN 은 false. */
     public boolean isAlive() { return living; }
@@ -83,7 +129,10 @@ public enum EntityType implements Keyed {
     public boolean isSpawnable() { return spawnable; }
 
     static {
-        for (EntityType t : values()) if (t != UNKNOWN) BY_KEY.put(t.name().toLowerCase(Locale.ROOT), t);
+        for (EntityType t : values()) {
+            if (t != UNKNOWN) BY_KEY.put(t.name().toLowerCase(Locale.ROOT), t);
+            if (t.typeId > 0) BY_ID.put(t.typeId, t);
+        }
     }
 
     /** 키가 없는 UNKNOWN 은 NullPointerException 이 아니라 IllegalArgumentException(Bukkit 과 같다). */

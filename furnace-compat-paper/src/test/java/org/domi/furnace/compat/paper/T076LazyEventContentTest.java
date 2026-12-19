@@ -72,7 +72,7 @@ class T076LazyEventContentTest {
     /** 값을 바꾸지 않는 공개 메서드(읽기·복사·직렬화·번호 자체). */
     private static final Set<String> READERS = Set.of("asFurnace", "changeStamp", "getType", "getAmount", "isEmpty", "getMaxStackSize", "getDurability",
             "getPersistentDataContainer", "hasItemMeta", "getItemMeta", "getEnchantments", "containsEnchantment", "getEnchantmentLevel", "serialize",
-            "deserialize", "isSimilar", "equals", "hashCode", "clone", "toString",
+            "deserialize", "serializeAsBytes", "deserializeBytes", "isSimilar", "equals", "hashCode", "clone", "toString",
             // Paper 편의 메서드(사본·조회)
             "of", "empty", "asOne", "asQuantity", "withType", "getLore", "getItemFlags", "hasItemFlag", "getTranslationKey", "translationKey",
             "isRepairableBy", "canRepair", "getMaxItemUseDuration", "displayName", "getI18NDisplayName", "ensureServerConversions", "asHoverEvent", "computeTooltipLines");

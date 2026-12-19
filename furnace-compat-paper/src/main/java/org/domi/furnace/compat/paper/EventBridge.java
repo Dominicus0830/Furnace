@@ -109,8 +109,8 @@ public final class EventBridge {
      * 살도록) 처리기가 불리지 않는다는 경고를 플러그인·이벤트마다 한 번 남긴다 — 조용히 아무 일도 안 일어나는 것처럼 보이지 않게.
      */
     private static final java.util.Set<String> NOT_FIRED = java.util.Set.of(
-            "org.bukkit.event.block.BlockCanBuildEvent", "org.bukkit.event.block.BlockDamageEvent", "org.bukkit.event.block.BlockDispenseEvent",
-            "org.bukkit.event.block.BlockExpEvent", "org.bukkit.event.block.NotePlayEvent", "org.bukkit.event.block.SignChangeEvent");
+            "org.bukkit.event.block.BlockCanBuildEvent", "org.bukkit.event.block.BlockDamageEvent",
+            "org.bukkit.event.block.BlockExpEvent", "org.bukkit.event.block.NotePlayEvent");
 
     /** 서버가 아직 알리지 않는 Bukkit 이벤트인가(문서·시험용). */
     public static boolean isKnownButNotFired(Class<? extends org.bukkit.event.Event> owning) { return NOT_FIRED.contains(owning.getName()); }

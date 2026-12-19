@@ -63,7 +63,8 @@ public final class NativeArgumentTypes {
 
     /**
      * 그 형의 손수 읽기(parse)가 전체 껍데기에서 바닐라 값을 내는가(2026-12-19 조사 — NmsCommandsShellTest): 엔티티 선택자(손 조각), 좌표·색·점수판 칸·
-     * 리소스 이름·범위·게임 모드·높이 지도·UUID·점수 기준(Paper 몸통). 나머지는 아직 API 값으로 준다.
+     * 리소스 이름·범위·게임 모드·높이 지도·UUID·점수 기준(Paper 몸통), 프로필·메시지(선택자 읽개 손 조각)·차원·시선 기준·시간·글자 모양(손 조각)·문자 덩어리·블록 상태.
+     * 나머지(아이템·블록 조건·아이템 조건·자원 키 계열)는 아직 API 값으로 준다.
      */
     public static boolean readsNmsValue(ArgumentType<?> t) {
         String n = t.getClass().getName();
@@ -73,7 +74,10 @@ public final class NativeArgumentTypes {
     private static final java.util.Set<String> NMS_VALUES = java.util.Set.of(
             "EntityArgument", "coordinates.BlockPosArgument", "coordinates.Vec3Argument", "coordinates.Vec2Argument", "ColorArgument",
             "ScoreboardSlotArgument", "ResourceLocationArgument", "RangeArgument$Ints", "RangeArgument$Floats", "GameModeArgument",
-            "HeightmapTypeArgument", "UuidArgument", "ObjectiveCriteriaArgument");
+            "HeightmapTypeArgument", "UuidArgument", "ObjectiveCriteriaArgument",
+            // 2026-12-19 2편: 선택자 읽개 손 조각(프로필·메시지), 차원·시선 기준·시간·글자 모양 손 조각, 문자 덩어리·블록 상태는 Paper 몸통
+            "GameProfileArgument", "MessageArgument", "DimensionArgument", "EntityAnchorArgument", "TimeArgument", "StyleArgument", "ComponentArgument",
+            "blocks.BlockStateArgument");
 
     private static boolean bool(Object o, String field) {
         try {

@@ -254,6 +254,52 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void lecternBookFieldReadsTheServerBook() {
+        // 서버 독서대의 한 칸 인벤토리(CraftBukkit LecternInventory: setBook + has_book 상태)와 Lectern.book 필드 읽기
+        BlockPos p = new BlockPos(baseX + 22, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.LECTERN.defaultBlockState(), 2 | 16));
+        var be = (net.minecraft.world.level.block.entity.LecternBlockEntity) on(p, () -> level.getBlockEntity(p));
+        assertTrue(on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$LecternBlockEntity$book(be).isEmpty()), "no book yet");
+        on(p, () -> be.furnaceViewChunk().furnaceBlockInventory(be, "test", inv -> inv.set(0, org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book")).join()));
+        assertEquals(net.minecraft.world.item.Items.WRITABLE_BOOK, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$LecternBlockEntity$book(be).getItem()));
+        var server = (org.domi.furnace.server.block.entity.LecternBlockEntity) serverLevel(p).getBlockEntity(pos(p));
+        assertTrue(on(p, () -> server.hasBook()), "server lectern holds the book");
+        assertTrue(on(p, () -> org.domi.furnace.server.block.B.prop("has_book").is(serverLevel(p).getBlockState(pos(p)))), "has_book state follows setItem");
+    }
+
+    @Test
+    void containerNameAndLockKeyFieldsReachTheServerContainer() {
+        BlockPos p = new BlockPos(baseX + 24, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.CHEST.defaultBlockState(), 2 | 16));
+        var be = (net.minecraft.world.level.block.entity.ChestBlockEntity) on(p, () -> level.getBlockEntity(p));
+        var server = (org.domi.furnace.server.block.entity.ContainerBlockEntity) serverLevel(p).getBlockEntity(pos(p));
+        assertEquals(null, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$name(be)), "no custom name");
+        assertEquals("", on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$lockKey(be).key()), "no lock");
+        run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BaseContainerBlockEntity$lockKey(be, new net.minecraft.world.LockCode("secret")));
+        assertEquals("secret", on(p, () -> server.lock), "server lock follows the field write");
+        assertEquals("secret", on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$lockKey(be).key()));
+        run(p, () -> server.customName = "{\"text\":\"Vault\"}");
+        assertEquals("Vault", on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$name(be).getString()));
+        run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BaseContainerBlockEntity$name(be, net.minecraft.network.chat.Component.literal("Other")));
+        assertTrue(on(p, () -> server.customName).contains("Other"), "server custom name follows the field write");
+        run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BaseContainerBlockEntity$name(be, null));
+        assertEquals(null, on(p, () -> server.customName));
+        run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BaseContainerBlockEntity$lockKey(be, new net.minecraft.world.LockCode("")));
+        assertEquals(null, on(p, () -> server.lock));
+    }
+
+    @Test
+    void detachedContainerNameAndLockKeyAreKeptInItsSavedForm() {
+        BlockPos p = new BlockPos(baseX + 26, Y, baseZ + 8);
+        var d = new net.minecraft.world.level.block.entity.ChestBlockEntity(p, Blocks.CHEST.defaultBlockState());
+        org.domi.furnace.compat.nms.NmsContainerNameLock.name(d, net.minecraft.network.chat.Component.literal("Box"));
+        org.domi.furnace.compat.nms.NmsContainerNameLock.lockKey(d, new net.minecraft.world.LockCode("k"));
+        assertEquals("Box", org.domi.furnace.compat.nms.NmsContainerNameLock.name(d).getString());
+        assertEquals("k", org.domi.furnace.compat.nms.NmsContainerNameLock.lockKey(d).key());
+        assertEquals("k", d.furnaceDetachedSave().getString("Lock"));
+    }
+
+    @Test
     void removedBlockEntityKeepsItsOwnObjectAndCreatesNothing() {
         BlockPos p = new BlockPos(baseX + 10, Y, baseZ + 8);
         BlockEntity be = comparator(p);

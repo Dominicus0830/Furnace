@@ -47,6 +47,7 @@ public abstract class JavaPlugin extends PluginBase {
             org.domi.furnace.compat.lifecycle.PluginLifecycleManager.forPlugin(this);
     private FileConfiguration newConfig;
     private File configFile;
+    private boolean naggable = true;
 
     public JavaPlugin() {
         PluginInit i = PluginInit.take();
@@ -149,6 +150,12 @@ public abstract class JavaPlugin extends PluginBase {
 
     @Override
     public final boolean isEnabled() { return init.owner().isEnabled(); }
+
+    @Override
+    public final boolean isNaggable() { return naggable; }
+
+    @Override
+    public final void setNaggable(boolean canNag) { this.naggable = canNag; }
 
     @Override
     public void onLoad() {}

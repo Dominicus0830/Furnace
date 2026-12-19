@@ -14,4 +14,19 @@ public class CraftBrushableBlock extends org.bukkit.craftbukkit.block.CraftBlock
     @Override public void setSeed(long seed) { org.domi.furnace.compat.paper.CompatLoot.setBlockTable(this, org.domi.furnace.compat.paper.CompatLoot.blockTable(this), seed); }
 
     @Override public long getSeed() { return org.domi.furnace.compat.paper.CompatLoot.blockSeed(this); }
+
+    @Override
+    public org.bukkit.inventory.ItemStack getItem() {
+        var tag = snapshotNbt().get("item") instanceof org.domi.furnace.api.nbt.NbtCompound c ? c : null;
+        var stack = tag == null ? null : org.domi.furnace.compat.nms.NmsChunks.bridge().itemFromNbt(tag);
+        return stack == null ? new org.bukkit.inventory.ItemStack(org.bukkit.Material.AIR) : org.domi.furnace.compat.paper.CompatItems.copyOf(stack);
+    }
+
+    /** 바닐라 saveAdditional: 빈 아이템은 "item" 을 적지 않는다. */
+    @Override
+    public void setItem(org.bukkit.inventory.ItemStack item) {
+        var api = org.domi.furnace.compat.paper.CompatItems.toFurnace(item);
+        if (api == null || api.isEmpty()) snapshotNbt().remove("item");
+        else snapshotNbt().putCompound("item", org.domi.furnace.compat.nms.NmsChunks.bridge().itemToNbt(api));
+    }
 }

@@ -67,6 +67,23 @@ class BukkitBlockDataStateMembersTest {
     }
 
     @Test
+    void shulkerBoxColorAndBrushableItem() {
+        var plain = (org.bukkit.block.ShulkerBox) Bukkit.createBlockData("minecraft:shulker_box").createBlockState();
+        assertNull(plain.getColor());
+        var red = (org.bukkit.block.ShulkerBox) Bukkit.createBlockData("minecraft:red_shulker_box").createBlockState();
+        assertEquals(org.bukkit.DyeColor.RED, red.getColor());
+        var light = (org.bukkit.block.ShulkerBox) Bukkit.createBlockData("minecraft:light_gray_shulker_box").createBlockState();
+        assertEquals(org.bukkit.DyeColor.LIGHT_GRAY, light.getColor());
+        var sand = (org.bukkit.block.BrushableBlock) Bukkit.createBlockData("minecraft:suspicious_sand").createBlockState();
+        assertEquals(Material.AIR, sand.getItem().getType());
+        sand.setItem(new ItemStack(Material.DIAMOND, 2));
+        assertEquals(Material.DIAMOND, sand.getItem().getType());
+        assertEquals(2, sand.getItem().getAmount());
+        sand.setItem(null);
+        assertEquals(Material.AIR, sand.getItem().getType());
+    }
+
+    @Test
     void inventoryIteratorCloseAndMaxStack() {
         var inv = Bukkit.createInventory(null, InventoryType.HOPPER);
         inv.setItem(3, new ItemStack(Material.DIAMOND));

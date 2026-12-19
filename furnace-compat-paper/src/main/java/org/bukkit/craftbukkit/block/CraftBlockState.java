@@ -164,7 +164,7 @@ public class CraftBlockState implements BlockState {
     }
 
     @Override
-    public byte getRawData() { return 0; }
+    public byte getRawData() { return org.domi.furnace.compat.paper.LegacyBlockData.of(getBlockData().getAsString()); }
 
     @Override
     public void setRawData(byte raw) {

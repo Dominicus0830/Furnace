@@ -316,7 +316,8 @@ public class Bee extends Animal implements NeutralMob {
         setRolling(isRolling());
     }
 
-    private void setRolling(boolean v) { setFlag(FLAG_ROLL, rollingOverride != null ? rollingOverride : v); }
+    /** Paper Bee.setRolling: 구르기 표시(고정 값이 있으면 그 값). */
+    public void setRolling(boolean v) { setFlag(FLAG_ROLL, rollingOverride != null ? rollingOverride : v); }
 
     boolean isTooFarAway(Pos p) { return !closerThan(p, TOO_FAR_DISTANCE); }
 

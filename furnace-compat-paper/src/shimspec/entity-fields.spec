@@ -67,6 +67,7 @@ class net.minecraft.world.entity.animal.frog.Tadpole  owner=org.domi.furnace.com
 class net.minecraft.world.entity.animal.allay.Allay  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   duplicationCooldown:J => server read=owner write
 class net.minecraft.world.entity.animal.Bee  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  setRolling(Z)V -> @hand write
   hivePos => org.domi.furnace.compat.nms.NmsEntityFields.hivePos read=owner write
   savedFlowerPos => org.domi.furnace.compat.nms.NmsEntityFields.savedFlowerPos read=owner write
   rollAmount:F => server read=owner write
@@ -255,6 +256,7 @@ ref net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance
   getFlySpeed
   getTurnSpeed
   getFlyTargetLocation
+  onHurt
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoldingPatternPhase
   <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase
@@ -280,9 +282,6 @@ ref net.minecraft.world.entity.boss.enderdragon.phases.DragonDeathPhase
   <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 ref net.minecraft.world.entity.boss.enderdragon.phases.DragonHoverPhase
   <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
-# 드래곤 길찾기 열린 집합(EnderDragon.openSet 손 필드가 만든다 — 힙 몸통은 Paper 것)
-ref net.minecraft.world.level.pathfinder.BinaryHeap
-  <init>()V
 # 단계 관리자(EnderDragon.getPhaseManager 가 돌려준다 — 서버 단계에 묶인 손 몸통, 단계 객체는 NmsLinkedPhase)
 class net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager
 ref net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstance
@@ -293,6 +292,7 @@ ref net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstan
   getFlySpeed
   getTurnSpeed
   getFlyTargetLocation
+  onHurt
 ref net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonSittingPhase
   <init>(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V
 class net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase
@@ -328,6 +328,7 @@ class net.minecraft.world.entity.monster.Skeleton  owner=org.domi.furnace.compat
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   inPowderSnowTime:I => server read=owner write
 class net.minecraft.world.entity.monster.Slime  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  setSize(IZ)V -> @hand write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   wasOnGround:Z => server read=owner write
 class net.minecraft.world.entity.monster.Vex  owner=org.domi.furnace.compat.nms.NmsEntityOwner

@@ -148,4 +148,15 @@ class NbtTest {
         assertEquals(1, prefix.value().getInt("a"));
         assertEquals(5, prefix.end());
     }
+
+    @Test
+    void readValueReadsOneTagOfAnyKindAndStops() {
+        var list = Snbt.readValue("  [1, 2] tail", 0);
+        assertEquals(8, list.end());
+        assertEquals("[1,2]", Snbt.write(list.value()));
+        var number = Snbt.readValue("x 3b,y", 1);
+        assertEquals(4, number.end());
+        assertEquals("3b", Snbt.write(number.value()));
+        assertThrows(SnbtParseException.class, () -> Snbt.readValue("   ", 0));
+    }
 }

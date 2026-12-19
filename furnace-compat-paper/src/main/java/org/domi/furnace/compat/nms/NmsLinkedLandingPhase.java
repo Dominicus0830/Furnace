@@ -30,6 +30,8 @@ public final class NmsLinkedLandingPhase extends DragonLandingPhase {
 
     @Override public Vec3 getFlyTargetLocation() { return NmsLinkedPhaseOps.flyTarget(owner, ID); }
 
+    @Override public float onHurt(net.minecraft.world.damagesource.DamageSource source, float amount) { return NmsLinkedPhaseOps.onHurt(owner, ID, source, amount); }
+
     @Override
     @SuppressWarnings("rawtypes")
     public EnderDragonPhase getPhase() { return EnderDragonPhase.getById(ID); }

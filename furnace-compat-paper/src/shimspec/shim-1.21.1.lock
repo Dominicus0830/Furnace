@@ -108,6 +108,19 @@ R	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	min	Ljava/util/Optio
 R	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	max	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/Double;>;
 R	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	minSq	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/Double;>;
 R	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	maxSq	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/Double;>;
+F	net/minecraft/advancements/critereon/MinMaxBounds$Doubles	ANY	Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	25	-
+C	net/minecraft/advancements/critereon/MinMaxBounds$Ints	65585	java/lang/Record	net/minecraft/advancements/critereon/MinMaxBounds	Ljava/lang/Record;Lnet/minecraft/advancements/critereon/MinMaxBounds<Ljava/lang/Integer;>;	25	paper-server-1.21.1
+Q	net/minecraft/advancements/critereon/MinMaxBounds$Ints
+R	net/minecraft/advancements/critereon/MinMaxBounds$Ints	min	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/Integer;>;
+R	net/minecraft/advancements/critereon/MinMaxBounds$Ints	max	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/Integer;>;
+R	net/minecraft/advancements/critereon/MinMaxBounds$Ints	minSq	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/Long;>;
+R	net/minecraft/advancements/critereon/MinMaxBounds$Ints	maxSq	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/Long;>;
+F	net/minecraft/advancements/critereon/MinMaxBounds$Ints	ANY	Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;	25	-
+C	net/minecraft/advancements/critereon/WrappedMinMaxBounds	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/advancements/critereon/WrappedMinMaxBounds
+R	net/minecraft/advancements/critereon/WrappedMinMaxBounds	min	Ljava/lang/Float;	-
+R	net/minecraft/advancements/critereon/WrappedMinMaxBounds	max	Ljava/lang/Float;	-
+F	net/minecraft/advancements/critereon/WrappedMinMaxBounds	ANY	Lnet/minecraft/advancements/critereon/WrappedMinMaxBounds;	25	-
 C	net/minecraft/commands/BrigadierExceptions	33	java/lang/Object	com/mojang/brigadier/exceptions/BuiltInExceptionProvider	-	-	paper-server-1.21.1
 C	net/minecraft/commands/CommandBuildContext	1537	java/lang/Object	net/minecraft/core/HolderLookup$Provider	-	-	paper-server-1.21.1
 C	net/minecraft/commands/CommandResultCallback	1537	java/lang/Object	-	-	-	paper-server-1.21.1
@@ -137,10 +150,13 @@ R	net/minecraft/commands/arguments/ArgumentSignatures	entries	Ljava/util/List;	L
 C	net/minecraft/commands/arguments/DimensionArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/resources/ResourceLocation;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/EntityAnchorArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/EntityAnchorArgument$Anchor;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/EntityArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/selector/EntitySelector;>;	-	paper-server-1.21.1
+C	net/minecraft/commands/arguments/StyleArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/network/chat/Style;>;	-	paper-server-1.21.1
+C	net/minecraft/commands/arguments/TimeArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Ljava/lang/Integer;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/blocks/BlockPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/blocks/BlockStateParser	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/item/ItemPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;>;	-	paper-server-1.21.1
 C	net/minecraft/commands/arguments/selector/EntitySelector	33	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/commands/arguments/selector/EntitySelectorParser	33	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/commands/execution/ExecutionContext	33	java/lang/Object	java/lang/AutoCloseable	<T:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.21.1
 Q	net/minecraft/commands/execution/ExecutionContext
 M	net/minecraft/commands/execution/ExecutionContext	close	()V	1	-
@@ -756,6 +772,12 @@ M	net/minecraft/world/Container	setItem	(ILnet/minecraft/world/item/ItemStack;)V
 M	net/minecraft/world/Container	setMaxStackSize	(I)V	1025	-
 M	net/minecraft/world/Container	stillValid	(Lnet/minecraft/world/entity/player/Player;)Z	1025	-
 C	net/minecraft/world/ContainerListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/LockCode	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/LockCode
+R	net/minecraft/world/LockCode	key	Ljava/lang/String;	-
+F	net/minecraft/world/LockCode	NO_LOCK	Lnet/minecraft/world/LockCode;	25	-
+M	net/minecraft/world/LockCode	<init>	(Ljava/lang/String;)V	1	-
+M	net/minecraft/world/LockCode	key	()Ljava/lang/String;	1	-
 C	net/minecraft/world/MenuProvider	1537	java/lang/Object	net/minecraft/world/inventory/MenuConstructor	-	-	paper-server-1.21.1
 C	net/minecraft/world/Nameable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/RandomizableContainer	1537	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
@@ -1274,6 +1296,7 @@ F	net/minecraft/world/entity/TamableAnimal	DATA_OWNERUUID_ID	Lnet/minecraft/netw
 F	net/minecraft/world/entity/TamableAnimal	orderedToSit	Z	2	-
 M	net/minecraft/world/entity/TamableAnimal	setInSittingPose	(Z)V	1	-
 M	net/minecraft/world/entity/TamableAnimal	setInSittingPose	(ZZ)V	1	-
+M	net/minecraft/world/entity/TamableAnimal	setTame	(ZZ)V	1	-
 C	net/minecraft/world/entity/Targeting	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/TraceableEntity	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/VariantHolder	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
@@ -2074,9 +2097,11 @@ F	net/minecraft/world/entity/animal/Bee	ticksWithoutNectarSinceExitingHive	I	1	-
 F	net/minecraft/world/entity/animal/Bee	timeSinceSting	I	2	-
 F	net/minecraft/world/entity/animal/Bee	underWaterTicks	I	2	-
 M	net/minecraft/world/entity/animal/Bee	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Bee;>;Lnet/minecraft/world/level/Level;)V
+M	net/minecraft/world/entity/animal/Bee	setRolling	(Z)V	1	-
 C	net/minecraft/world/entity/animal/Bucketable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/entity/animal/Cat	33	net/minecraft/world/entity/TamableAnimal	net/minecraft/world/entity/VariantHolder	Lnet/minecraft/world/entity/TamableAnimal;Lnet/minecraft/world/entity/VariantHolder<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/animal/CatVariant;>;>;	-	paper-server-1.21.1
 M	net/minecraft/world/entity/animal/Cat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Cat;>;Lnet/minecraft/world/level/Level;)V
+M	net/minecraft/world/entity/animal/Cat	setTame	(ZZ)V	1	-
 C	net/minecraft/world/entity/animal/CatVariant	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/entity/animal/CatVariant	texture	Lnet/minecraft/resources/ResourceLocation;	-
 C	net/minecraft/world/entity/animal/Chicken	33	net/minecraft/world/entity/animal/Animal	-	-	-	paper-server-1.21.1
@@ -2267,6 +2292,7 @@ M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance
 M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	getFlySpeed	()F	1	-
 M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	getFlyTargetLocation	()Lnet/minecraft/world/phys/Vec3;	1	-
 M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	getTurnSpeed	()F	1	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	onHurt	(Lnet/minecraft/world/damagesource/DamageSource;F)F	1	-
 C	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	1057	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonPhaseInstance	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase
 M	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	<init>	(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V	1	-
@@ -2297,6 +2323,7 @@ M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	getFlyT
 M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	getPhase	()Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase;	1025	()Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase<+Lnet/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance;>;
 M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	getTurnSpeed	()F	1025	-
 M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	isSitting	()Z	1025	-
+M	net/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance	onHurt	(Lnet/minecraft/world/damagesource/DamageSource;F)F	1025	-
 C	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingAttackingPhase	33	net/minecraft/world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingAttackingPhase
 M	net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingAttackingPhase	<init>	(Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;)V	1	-
@@ -2450,6 +2477,7 @@ M	net/minecraft/world/entity/monster/Skeleton	<init>	(Lnet/minecraft/world/entit
 C	net/minecraft/world/entity/monster/Slime	33	net/minecraft/world/entity/Mob	net/minecraft/world/entity/monster/Enemy	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/Slime	wasOnGround	Z	2	-
 M	net/minecraft/world/entity/monster/Slime	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Slime;>;Lnet/minecraft/world/level/Level;)V
+M	net/minecraft/world/entity/monster/Slime	setSize	(IZ)V	1	-
 C	net/minecraft/world/entity/monster/SpellcasterIllager	1057	net/minecraft/world/entity/monster/AbstractIllager	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/monster/SpellcasterIllager	currentSpell	Lnet/minecraft/world/entity/monster/SpellcasterIllager$IllagerSpell;	2	-
 F	net/minecraft/world/entity/monster/SpellcasterIllager	spellCastingTickCount	I	4	-
@@ -3510,6 +3538,8 @@ C	net/minecraft/world/level/block/entity/BannerBlockEntity	33	net/minecraft/worl
 C	net/minecraft/world/level/block/entity/BarrelBlockEntity	33	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BarrelBlockEntity	items	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	1057	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Container,net/minecraft/world/MenuProvider,net/minecraft/world/Nameable	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	lockKey	Lnet/minecraft/world/LockCode;	1	-
+F	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	name	Lnet/minecraft/network/chat/Component;	1	-
 C	net/minecraft/world/level/block/entity/BeaconBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/MenuProvider,net/minecraft/world/Nameable	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BedBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BeehiveBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.1
@@ -3558,6 +3588,7 @@ F	net/minecraft/world/level/block/entity/JigsawBlockEntity	placementPriority	I	2
 F	net/minecraft/world/level/block/entity/JigsawBlockEntity	selectionPriority	I	2	-
 C	net/minecraft/world/level/block/entity/JukeboxBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable,net/minecraft/world/ticks/ContainerSingleItem$BlockContainerSingleItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/LecternBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable,net/minecraft/world/MenuProvider,net/minecraft/commands/CommandSource	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/LecternBlockEntity	book	Lnet/minecraft/world/item/ItemStack;	0	-
 C	net/minecraft/world/level/block/entity/LidBlockEntity	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	1057	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/RandomizableContainer	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider	-	-	paper-server-1.21.1
@@ -4186,9 +4217,6 @@ F	net/minecraft/world/level/material/PushReaction	IGNORE	Lnet/minecraft/world/le
 F	net/minecraft/world/level/material/PushReaction	NORMAL	Lnet/minecraft/world/level/material/PushReaction;	16409	-
 F	net/minecraft/world/level/material/PushReaction	PUSH_ONLY	Lnet/minecraft/world/level/material/PushReaction;	16409	-
 C	net/minecraft/world/level/material/WaterFluid	1057	net/minecraft/world/level/material/FlowingFluid	-	-	-	paper-server-1.21.1
-C	net/minecraft/world/level/pathfinder/BinaryHeap	33	java/lang/Object	-	-	-	paper-server-1.21.1
-Q	net/minecraft/world/level/pathfinder/BinaryHeap
-M	net/minecraft/world/level/pathfinder/BinaryHeap	<init>	()V	1	-
 C	net/minecraft/world/level/pathfinder/Node	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/pathfinder/Node
 M	net/minecraft/world/level/pathfinder/Node	<init>	(III)V	1	-

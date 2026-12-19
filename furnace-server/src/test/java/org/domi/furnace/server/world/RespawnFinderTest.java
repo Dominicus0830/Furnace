@@ -77,6 +77,7 @@ class RespawnFinderTest {
         assertEquals(-60.0, spot.y(), 1e-9);
         assertEquals(-0.5, spot.z(), 1e-9);
         assertEquals(0.0F, spot.yaw(), 1e-4, "정박기(남쪽)를 본다");
+        assertEquals(RespawnFinder.KIND_ANCHOR, spot.kind(), "Paper (isBedSpawn,isAnchorSpawn)=(false,true)");
         assertEquals(1, RespawnAnchorBlock.charge(nether.getBlockState(A)));
         // keepAllPlayerData(엔드 크레딧 뒤)이거나 강제 지점이면 충전을 쓰지 않는다
         assertNotNull(RespawnFinder.findRespawnAndUseSpawnBlock(nether, A, 0.0F, false, true));
@@ -114,6 +115,7 @@ class RespawnFinderTest {
         over.setBlock(head, REG.stateIdOrAir("minecraft:red_bed", Map.of("facing", "south", "part", "head", "occupied", "false")), 3);
         var spot = RespawnFinder.findRespawnAndUseSpawnBlock(over, head, 0.0F, false, false);
         assertNotNull(spot);
+        assertEquals(RespawnFinder.KIND_BED, spot.kind(), "Paper (true,false)");
         assertEquals(-60.0, spot.y(), 1e-9);
         double dx = head.x() + 0.5 - spot.x(), dz = head.z() + 0.5 - spot.z();
         assertTrue(Math.abs(dx) <= 2.0 && Math.abs(dz) <= 3.0, "침대 둘레");
@@ -137,6 +139,7 @@ class RespawnFinderTest {
         assertEquals(-59.9, spot.y(), 1e-9);
         assertEquals(0.5, spot.z(), 1e-9);
         assertEquals(45.0F, spot.yaw(), "강제 지점은 저장된 각도");
+        assertEquals(RespawnFinder.KIND_FORCED, spot.kind(), "Paper (false,false)");
         over.setBlock(A.above(), B.defaultState("minecraft:stone"), 3);
         assertNull(RespawnFinder.findRespawnAndUseSpawnBlock(over, A, 45.0F, true, false));
     }
