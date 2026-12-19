@@ -145,7 +145,7 @@ final class Mappings {
                     if (v.getX() != f.vx() || v.getY() != f.vy() || v.getZ() != f.vz()) f.setVelocity(v.getX(), v.getY(), v.getZ());
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTeleportEvent.class, org.bukkit.event.player.PlayerTeleportEvent.class,
-                f -> new org.bukkit.event.player.PlayerTeleportEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to()), teleportCause(f.cause())), (f, b) -> {});
+                f -> new org.bukkit.event.player.PlayerTeleportEvent(p(f.player()), Compat.location(f.from()), Compat.location(f.to()), teleportCause(f.cause()), relativeFlagSet(f.relativeFlags())), (f, b) -> {});
         // 엔드 관문으로 건너는 플레이어: Paper PlayerTeleportEndGatewayEvent(PlayerTeleportEvent 의 처리기 목록을 같이 쓴다). PlayerTeleportEvent 처럼 취소만 돌려받는다(setTo 는 호환 계층이 아직 지원 안 함)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent.class, com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class,
                 f -> {
@@ -910,6 +910,17 @@ final class Mappings {
     }
 
     // ------------------------------------------------------------------ 블록 클릭·단축 칸·블록 갱신·화로 (FAWE 묶음)
+
+    /** Entity.TP_RELATIVE_* 비트 → Paper Relative 집합. */
+    static java.util.Set<io.papermc.paper.entity.TeleportFlag.Relative> relativeFlagSet(int bits) {
+        var set = java.util.EnumSet.noneOf(io.papermc.paper.entity.TeleportFlag.Relative.class);
+        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_X) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.X);
+        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.Y);
+        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.Z);
+        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.YAW);
+        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.PITCH);
+        return set;
+    }
 
     static org.bukkit.event.player.PlayerTeleportEvent.TeleportCause teleportCause(String name) {
         try {

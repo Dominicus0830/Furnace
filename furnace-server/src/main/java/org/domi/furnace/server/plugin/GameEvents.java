@@ -139,6 +139,11 @@ public interface GameEvents {
         return playerTeleport(p, x, y, z, yaw, pitch);
     }
 
+    /** 상대 좌표 플래그(Entity.TP_RELATIVE_* 비트)를 실은 같은 차원 텔레포트. 기본은 플래그 없는 판. */
+    default boolean playerTeleport(Player p, double x, double y, double z, float yaw, float pitch, String cause, int relativeFlags) {
+        return playerTeleport(p, x, y, z, yaw, pitch, cause);
+    }
+
     /** 원인을 아는 다른 월드 텔레포트. */
     default boolean playerTeleport(Player p, String dimension, double x, double y, double z, float yaw, float pitch, String cause) {
         return playerTeleport(p, dimension, x, y, z, yaw, pitch);

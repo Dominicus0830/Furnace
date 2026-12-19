@@ -122,6 +122,21 @@ public interface Entity {
     /** {@link #teleportNow(Location)} 에 원인을 실은 판. */
     default boolean teleportNow(Location to, String cause) { return teleportNow(to); }
 
+    /** Paper TeleportFlag.EntityState.RETAIN_VEHICLE: 탈것에서 내리지 않는다(탈것 채로 옮긴 곳이 다른 월드면 옮기지 않는다). */
+    int TP_RETAIN_VEHICLE = 1;
+    /** Paper TeleportFlag.EntityState.RETAIN_PASSENGERS: 승객이 타고 있어도 옮긴다(같은 월드만, 승객이 따라온다). */
+    int TP_RETAIN_PASSENGERS = 2;
+    /** Paper TeleportFlag.EntityState.RETAIN_OPEN_INVENTORY: 플레이어의 열린 창을 닫지 않는다. */
+    int TP_RETAIN_OPEN_INVENTORY = 4;
+    /** Paper TeleportFlag.Relative X·Y·Z·YAW·PITCH: 그 축은 목적지 값을 지금 값에 더한다(플레이어만). */
+    int TP_RELATIVE_X = 8, TP_RELATIVE_Y = 16, TP_RELATIVE_Z = 32, TP_RELATIVE_YAW = 64, TP_RELATIVE_PITCH = 128;
+
+    /** Paper teleport(loc, cause, TeleportFlag...) — flags 는 위 TP_* 비트. 0 이면 {@link #teleport(Location, String)} 과 같다. 모르는 구현은 플래그를 무시한다. */
+    default CompletableFuture<Boolean> teleport(Location to, String cause, int flags) { return teleport(to, cause); }
+
+    /** {@link #teleportNow(Location, String)} 에 플래그를 실은 판. */
+    default boolean teleportNow(Location to, String cause, int flags) { return teleportNow(to, cause); }
+
     /** 엔티티를 지운다. 플레이어는 UnsupportedOperationException 으로 완료한다. 이미 없으면 false. */
     CompletableFuture<Boolean> remove();
 
