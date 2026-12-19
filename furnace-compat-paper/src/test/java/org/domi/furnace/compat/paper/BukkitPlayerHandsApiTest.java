@@ -81,6 +81,11 @@ class BukkitPlayerHandsApiTest {
             this.server = s;
             TestPlayer tp = server.join("Rhea");
             server.tick(2);
+            // 부하 때 플레이어가 아직 region 에 붙기 전이면 틱이 그냥 지나가 주인 작업(lookAt)이 안 돈다 — 접속 속성 패킷이 올 때까지 기다린다
+            var joined = server.internals().playerByName("Rhea");
+            var home = new org.domi.furnace.server.world.ChunkPos((int) Math.floor(tp.player().location().x()) >> 4, (int) Math.floor(tp.player().location().z()) >> 4);
+            for (int i = 0; i < 400 && !server.internals().world().chunkReady(home, joined); i++) server.tick();
+            tp.awaitPacket(Clientbound.UPDATE_ATTRIBUTES, x -> true);
             Player p = Compat.player(tp.player());
             assertTrue(p.getAffectsSpawning());
             p.setAffectsSpawning(false);
