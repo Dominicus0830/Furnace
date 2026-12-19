@@ -27,7 +27,14 @@ class EntitiesLoadEventTest {
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
             server.join("Dana");
-            server.tick(30);   // 접속한 플레이어 둘레 청크가 비동기로 불러와진다
+            // 접속한 플레이어 둘레 청크가 비동기로 불러와진다 — 불러온 청크가 나오고 한동안 더 안 늘 때까지
+            int last = -1, still = 0;
+            for (int i = 0; i < 400 && still < 20; i++) {
+                server.tick(1);
+                int now = RecorderPlugin.SEEN.size();
+                still = now == last && now > 0 ? still + 1 : 0;
+                last = now;
+            }
             var loads = new java.util.TreeMap<String, Integer>();
             var entities = new java.util.TreeMap<String, Integer>();
             for (var e : RecorderPlugin.SEEN) {
@@ -36,6 +43,14 @@ class EntitiesLoadEventTest {
             }
             assertFalse(loads.isEmpty(), "청크가 불러와졌어야 한다");
             assertEquals(loads.keySet(), entities.keySet(), "청크마다 EntitiesLoadEvent 가 온다(비어 있어도)");
+            var populated = new java.util.TreeMap<String, Integer>();
+            var created = new java.util.TreeSet<String>();
+            for (var e : RecorderPlugin.SEEN) {
+                if (e instanceof org.bukkit.event.world.ChunkPopulateEvent c) populated.merge(c.getChunk().getX() + "," + c.getChunk().getZ(), 1, Integer::sum);
+                if (e instanceof org.bukkit.event.world.ChunkLoadEvent c && c.isNewChunk()) created.add(c.getChunk().getX() + "," + c.getChunk().getZ());
+            }
+            assertEquals(created, populated.keySet(), "새 청크마다 ChunkPopulateEvent");
+            for (int n : populated.values()) assertEquals(1, n);
             for (int n : entities.values()) assertEquals(1, n, "청크마다 한 번: " + entities);
         }
     }

@@ -232,6 +232,9 @@ public interface GameEvents {
 
     default void chunkLoad(String dimension, int cx, int cz) {}
 
+    /** 새 청크의 ChunkPopulateEvent(엔티티까지 불러온 직후). */
+    default void chunkPopulate(String dimension, int cx, int cz) {}
+
     /** 청크 엔티티 로드 이벤트를 듣는 처리기가 있는가. */
     default boolean wantsEntitiesLoad() { return false; }
 
