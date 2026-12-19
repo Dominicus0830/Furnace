@@ -59,6 +59,18 @@ final class BlockWorldMappings {
                     }
                     if (!now.equals(f.blocks())) f.setBlocks(now);
                 });
+        // ChunkPopulateEvent: 새 청크의 엔티티까지 불러온 직후.
+        EventBridge.reg(org.domi.furnace.api.event.world.ChunkPopulateEvent.class, org.bukkit.event.world.ChunkPopulateEvent.class,
+                f -> new org.bukkit.event.world.ChunkPopulateEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ())),
+                (f, b) -> {});
+        // EntitiesLoadEvent: 그 청크의 엔티티가 다 불러와진 직후(비어 있어도).
+        EventBridge.reg(org.domi.furnace.api.event.world.EntitiesLoadEvent.class, org.bukkit.event.world.EntitiesLoadEvent.class,
+                f -> {
+                    var list = new java.util.ArrayList<org.bukkit.entity.Entity>();
+                    for (var e : f.entities()) list.add(Compat.entity(e));
+                    return new org.bukkit.event.world.EntitiesLoadEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ()), list);
+                },
+                (f, b) -> {});
         // BlockDispenseArmorEvent(Bukkit BlockDispenseEvent 하위): 입을 생물과 아이템. 처리기가 아이템을 바꿀 수 있다.
         EventBridge.reg(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class, org.bukkit.event.block.BlockDispenseArmorEvent.class,
                 f -> Compat.entity(f.target()) instanceof org.bukkit.entity.LivingEntity le

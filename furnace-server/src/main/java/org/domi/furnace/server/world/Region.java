@@ -841,6 +841,8 @@ public final class Region {
         boolean created = col.newlyCreated();
         col.newlyCreated(false);
         world.levelServices().gameEvents().chunkLoad(world.dimension(), cp.x(), cp.z(), created);   // 플러그인 ChunkLoadEvent
+        col.populateEventPending(created);
+        if (col.entitiesLoaded()) entitiesReady(cp, col);   // 디스크 엔티티를 기다리는 청크는 다 읽은 뒤(loadEntities)
         f.complete(col);
     }
 
@@ -974,6 +976,22 @@ public final class Region {
     }
 
     /** 그 청크의 엔티티 묶음(entities/)을 IO 풀에서 읽어 와 넣는다 — 그 사이 청크가 내려갔으면 버린다. 디스크가 없으면 바로 끝. */
+    /** 청크의 엔티티가 다 불러와진 직후: EntitiesLoadEvent, 이어서 새 청크면 ChunkPopulateEvent(Paper LevelChunk.loadCallback 의 차례). */
+    void entitiesReady(ChunkPos cp, ChunkColumn col) {
+        fireEntitiesLoad(cp);
+        if (col.populateEventPending()) {
+            col.populateEventPending(false);
+            world.levelServices().gameEvents().chunkPopulate(world.dimension(), cp.x(), cp.z());
+        }
+    }
+
+    /** Paper EntitiesLoadEvent: 그 청크의 엔티티가 다 불러와진 직후 한 번. 구독자가 없으면 목록도 만들지 않는다. */
+    void fireEntitiesLoad(ChunkPos cp) {
+        var ge = world.levelServices().gameEvents();
+        if (!ge.wantsEntitiesLoad()) return;
+        ge.entitiesLoad(world.dimension(), cp.x(), cp.z(), new java.util.ArrayList<>(level().entities().inChunk(cp.x(), cp.z())));
+    }
+
     private void loadEntities(ChunkPos cp, ChunkColumn col) {
         if (!(world.worldSource() instanceof org.domi.furnace.server.world.gen.AnvilWorldSource)) {
             col.entitiesLoaded(true);
@@ -985,7 +1003,10 @@ public final class Region {
             try {
                 world.runAtChunk(cp, r -> {
                     try {
-                        if (world.loadedChunk(cp.x(), cp.z()) == col) r.level().loadChunkEntities(col, root);
+                        if (world.loadedChunk(cp.x(), cp.z()) == col) {
+                            r.level().loadChunkEntities(col, root);
+                            r.entitiesReady(cp, col);
+                        }
                     } finally {
                         col.pendingEntityLoad(null);
                         done.complete(null);
