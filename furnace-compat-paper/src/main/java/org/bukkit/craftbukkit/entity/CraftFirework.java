@@ -77,6 +77,21 @@ public class CraftFirework extends org.bukkit.craftbukkit.entity.CraftProjectile
     }
 
     @Override
+    public org.bukkit.inventory.meta.FireworkMeta getFireworkMeta() {
+        return (org.bukkit.inventory.meta.FireworkMeta) getItem().getItemMeta();
+    }
+
+    @Override
+    public void setFireworkMeta(org.bukkit.inventory.meta.FireworkMeta meta) {
+        org.bukkit.inventory.ItemStack item = getItem();
+        item.setItemMeta(meta);
+        setItem(item);
+        // Paper(EntityFireworks 생성자 복사): 비행 시간이 바뀌면 폭발 시각도 다시 정한다
+        java.util.Random r = java.util.concurrent.ThreadLocalRandom.current();
+        setTicksToDetonate(10 * (1 + meta.getPower()) + r.nextInt(6) + r.nextInt(7));
+    }
+
+    @Override
     public int getTicksFlown() { return EntityStates.read(furnaceHandle(), P, ProjectileState::fireworkLife, 0, "Firework#getTicksFlown"); }
 
     @Override

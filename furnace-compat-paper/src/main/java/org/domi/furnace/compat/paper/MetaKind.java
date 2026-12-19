@@ -64,6 +64,18 @@ public enum MetaKind {
         }
     },
 
+    /** 폭죽 로켓: 비행 시간·효과 목록(Paper FIREWORK). */
+    FIREWORK("FIREWORK", Set.of("minecraft:fireworks")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:firework_rocket"); }
+    },
+
+    /** 폭죽 별: 효과 하나(Paper FIREWORK_EFFECT). */
+    FIREWORK_EFFECT("FIREWORK_EFFECT", Set.of("minecraft:firework_explosion")) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:firework_star"); }
+    },
+
     /** 가죽 투구·갑옷·바지·신발·늑대 갑옷: 염색 색과 장식(Paper COLORABLE_ARMOR). */
     COLORABLE_ARMOR("COLORABLE_ARMOR", Set.of("minecraft:dyed_color", "minecraft:trim")) {
         @Override
