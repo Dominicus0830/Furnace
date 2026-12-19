@@ -167,6 +167,13 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(io.papermc.paper.event.block.CompostItemEvent e) { rec(e); }
     // EntityCompostItemEvent 는 CompostItemEvent 의 하위 클래스라 이 처리기 하나가 둘 다 받는다(처리기를 둘 두면 한 번에 두 번 기록된다)
     @EventHandler public void on(io.papermc.paper.event.player.PlayerDeepSleepEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerItemConsumeEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerSwapHandItemsEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntityMountEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.entity.EntityDismountEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.vehicle.VehicleEnterEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.vehicle.VehicleExitEvent e) { rec(e); }
+    @EventHandler public void on(org.bukkit.event.player.PlayerBedLeaveEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerBedFailEnterEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerStatisticIncrementEvent e) { rec(e); }
