@@ -108,6 +108,8 @@
 | `PlayerTeleportEndGatewayEvent` | `SERVER_DRIVEN` | - | 도착 위치, 관문 칸 |
 | `GenericGameEvent` | `SERVER_DRIVEN` | - | 알림 반경 |
 | `PlayerBedFailEnterEvent` | `SERVER_DRIVEN` | - | 폭발 여부, 메시지 |
+| `PlayerLaunchProjectileEvent` | `SERVER_DRIVEN` | - | 아이템 소모 여부 |
+| `PlayerElytraBoostEvent` | `SERVER_DRIVEN` | - | 아이템 소모 여부 |
 | `PlayerArmSwingEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `PlayerStatisticIncrementEvent` | `SERVER_DRIVEN` | - | (없음) |
 | `PlayerChangeBeaconEffectEvent` | `SERVER_DRIVEN` | - | 주·보조 효과, 지불 소모 여부 |

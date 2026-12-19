@@ -185,7 +185,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -305,6 +305,8 @@ public final class PluginGameEvents implements GameEvents {
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
         wPlayerBedFailEnter = b.flag(org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.class);
+        wPlayerLaunchProjectile = b.flag(org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent.class);
+        wPlayerElytraBoost = b.flag(org.domi.furnace.api.event.player.PlayerElytraBoostEvent.class);
         wPlayerArmSwing = b.flag(org.domi.furnace.api.event.player.PlayerArmSwingEvent.class);
         wPlayerStatisticIncrement = b.flag(org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent.class);
         wPlayerChangeBeaconEffect = b.flag(org.domi.furnace.api.event.player.PlayerChangeBeaconEffectEvent.class);
@@ -807,6 +809,21 @@ public final class PluginGameEvents implements GameEvents {
         var ev = bus().call(new org.domi.furnace.api.event.player.PlayerBedFailEnterEvent(host.player(p),
                 org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.FailReason.values()[problem], dimension, new BlockPos(pos.x(), pos.y(), pos.z()), willExplode, message));
         return new BedFail(ev.isCancelled(), ev.willExplode(), ev.message());
+    }
+
+    @Override
+    public Launch playerLaunchProjectile(Player p, ItemStack stack, Entity projectile) {
+        if (!wPlayerLaunchProjectile.on()) return LAUNCH_DEFAULT;
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent(host.player(p), ApiConvert.item(stack, items()), EntityHandle.of(host, projectile)));
+        return new Launch(ev.isCancelled(), ev.consumeItem());
+    }
+
+    @Override
+    public Launch playerElytraBoost(Player p, ItemStack stack, Entity firework, int hand) {
+        if (!wPlayerElytraBoost.on()) return LAUNCH_DEFAULT;
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerElytraBoostEvent(host.player(p), ApiConvert.item(stack, items()), EntityHandle.of(host, firework),
+                hand == 0 ? org.domi.furnace.api.entity.Hand.MAIN_HAND : org.domi.furnace.api.entity.Hand.OFF_HAND));
+        return new Launch(ev.isCancelled(), ev.consumeItem());
     }
 
     @Override

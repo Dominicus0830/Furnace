@@ -214,6 +214,17 @@ public interface GameEvents {
         return new BedFail(false, willExplode, message);
     }
 
+    /** 발사체 던지기·겉날개 부스트 결과(Paper PlayerLaunchProjectileEvent·PlayerElytraBoostEvent): 취소, 아이템 소모 여부. */
+    record Launch(boolean cancelled, boolean consume) {}
+
+    Launch LAUNCH_DEFAULT = new Launch(false, true);
+
+    /** 아이템으로 발사체를 던질 때(월드에 넣기 전). stack 은 손에 든 아이템(줄이기 전). 구독자가 없으면 LAUNCH_DEFAULT. */
+    default Launch playerLaunchProjectile(Player p, ItemStack stack, Entity projectile) { return LAUNCH_DEFAULT; }
+
+    /** 겉날개 비행 중 폭죽 부스트(월드에 넣기 전). hand 0 주 손, 1 보조 손. */
+    default Launch playerElytraBoost(Player p, ItemStack stack, Entity firework, int hand) { return LAUNCH_DEFAULT; }
+
     /** 팔 휘두르기 패킷(Paper PlayerArmSwingEvent). 취소하면 false(휘두르기를 보내지 않는다), 구독자가 없으면 true. hand 0 주 손, 1 보조 손. */
     default boolean playerArmSwing(Player p, int hand) { return true; }
 

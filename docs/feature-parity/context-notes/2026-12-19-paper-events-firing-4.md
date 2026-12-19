@@ -12,3 +12,8 @@
 ## PlayerArmSwingEvent
 - Paper `handleAnimate`: LEFT_CLICK_AIR/BLOCK 알림 뒤에 `PlayerArmSwingEvent`(손) → 취소면 `swing` 을 부르지 않는다. 서버는 `Region.armSwing` 이 훅을 부르고 취소면 `actor.swing` 을 건너뛴다. Bukkit `PlayerAnimationEvent` 하위라 부모 처리기도 받는다(EventBridge.owners).
 - 겉날개 부스트·발사체 발사: Paper 는 엔티티를 만든 뒤(월드에 넣기 전) `getBukkitEntity()` 를 이벤트에 싣고 취소면 `addFreshEntity` 를 건너뛴다. Furnace 는 EntityHandle 이 소유 region 의 스냅샷이라 월드 밖 엔티티의 쓰기가 사라진다. 길은 호환 `DetachedEntityHandle` + 서버 `ChunkInternalsImpl.applyOp`(조작 목록 재생)를 쓰는 것: 서버가 만든 엔티티를 NBT(Load)로 호환에 넘겨 분리 핸들을 만들고, 플러그인이 쓴 조작 목록을 서버가 진짜 엔티티에 재생한 뒤 넣는다. 아직 구현 전(설계만).
+
+## PlayerLaunchProjectileEvent · PlayerElytraBoostEvent (월드 밖 엔티티 길 확정)
+- 앞 노트의 "새 Backing 필요" 판단은 틀렸다. 스폰 이벤트(CreatureSpawn·ProjectileLaunch)가 이미 `EntityHandle.of(host, 아직 월드에 없는 서버 엔티티)` 를 싣고, 그 핸들의 `stateNow` 는 "엔티티를 따라가는 대기열이 쥔 서버 엔티티"를 직접 읽고 써서 월드 목록에 오르기 전에도 소유 스레드(이벤트 처리기 안)에서 바로 동작한다. 같은 길을 쓰므로 분리 핸들·조작 재생은 필요 없다. 호환 `Compat.entity` 도 같은 핸들을 Craft 엔티티로 감싼다.
+- Paper 순서(javap): 눈덩이·달걀·진주·경험치 병·물약·바람 충격구는 만들고 `shootFromRotation` 한 뒤 이벤트 → 취소·`addFreshEntity` 실패면 `updateInventory` + FAIL, 아니면 통계 → `shouldConsume` 이면 소모, 아니면 손 다시 보내기. 폭죽(블록 위)은 취소·넣기 실패 → FAIL, 폭죽 부스트는 취소·넣기 실패여도 결과는 SUCCESS(손 아이템 그대로)이고 손만 다시 보낸다. 이전 서버는 부스트 실패를 FAIL 로 돌렸다(Paper 와 다름) — 고쳤다.
+- 삼지창 던지기(TridentItem)도 Paper 가 같은 이벤트를 부르지만 Furnace 서버의 삼지창은 RangedWeapons 쪽 별도 길이라 이번엔 넣지 않았다.

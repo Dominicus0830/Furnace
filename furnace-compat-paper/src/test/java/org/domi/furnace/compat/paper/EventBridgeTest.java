@@ -233,6 +233,12 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_smoking", 100));
             fire.put(org.bukkit.event.entity.SheepDyeWoolEvent.class, () -> new org.domi.furnace.api.event.entity.SheepDyeWoolEvent(sheep, p, 1));
             fire.put(com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTeleportEndGatewayEvent(p, p.location(), p.location(), gwPos));
+            var launchSnow = server.await(server.overworld().spawnEntity("minecraft:snowball", p.location()));
+            var launchRocket = server.await(server.overworld().spawnEntity("minecraft:firework_rocket", p.location()));
+            fire.put(com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:snowball"), launchSnow));
+            fire.put(com.destroystokyo.paper.event.player.PlayerElytraBoostEvent.class, () -> new org.domi.furnace.api.event.player.PlayerElytraBoostEvent(p,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:firework_rocket"), launchRocket, org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(io.papermc.paper.event.player.PlayerArmSwingEvent.class, () -> new org.domi.furnace.api.event.player.PlayerArmSwingEvent(p, org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(org.bukkit.event.player.PlayerStatisticIncrementEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent(p, "minecraft:jump", 3, 4));
             fire.put(io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChangeBeaconEffectEvent(p, w, bp, "minecraft:speed", null));

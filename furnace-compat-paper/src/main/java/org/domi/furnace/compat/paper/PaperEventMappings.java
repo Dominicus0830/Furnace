@@ -58,6 +58,19 @@ final class PaperEventMappings {
                     f.message(b.getMessage() == null ? null : AdventureBridge.text(b.getMessage()));
                 },
                 (f, b) -> { if (f.willExplode() != b.getWillExplode()) b.setWillExplode(f.willExplode()); });
+        // Paper PlayerLaunchProjectileEvent: 월드에 넣기 전 발사체(스폰 이벤트와 같은 핸들), 취소·아이템 소모 여부
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent.class, com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent.class,
+                f -> Compat.entity(f.projectile()) instanceof org.bukkit.entity.Projectile pr
+                        ? new com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent(p(f.player()), CompatItems.copyOf(f.item()), pr) : null,
+                (f, b) -> f.consumeItem(b.shouldConsume()),
+                (f, b) -> b.setShouldConsume(f.consumeItem()));
+        // Paper PlayerElytraBoostEvent: 월드에 넣기 전 폭죽, 손, 취소·아이템 소모 여부
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerElytraBoostEvent.class, com.destroystokyo.paper.event.player.PlayerElytraBoostEvent.class,
+                f -> Compat.entity(f.firework()) instanceof org.bukkit.entity.Firework fw
+                        ? new com.destroystokyo.paper.event.player.PlayerElytraBoostEvent(p(f.player()), CompatItems.copyOf(f.item()), fw,
+                                f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND) : null,
+                (f, b) -> f.consumeItem(b.shouldConsume()),
+                (f, b) -> b.setShouldConsume(f.consumeItem()));
         // Paper PlayerArmSwingEvent: Bukkit PlayerAnimationEvent 의 하위 — 부모 목록에 묶인다. 취소하면 휘두르기를 보내지 않는다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerArmSwingEvent.class, io.papermc.paper.event.player.PlayerArmSwingEvent.class,
                 f -> new io.papermc.paper.event.player.PlayerArmSwingEvent(p(f.player()),
