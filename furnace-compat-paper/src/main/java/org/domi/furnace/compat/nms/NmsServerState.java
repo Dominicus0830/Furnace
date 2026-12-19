@@ -95,6 +95,9 @@ public final class NmsServerState {
 
     public static void simulationDistance(net.minecraft.server.players.PlayerList self, int chunks) { org.domi.furnace.compat.paper.Compat.furnace().setSimulationDistance(chunks); }
 
+    /** {@code MinecraftServer.isRestarting}: Paper 는 재시작 스크립트로 끌 때만 켠다 — Furnace 서버에는 재시작 명령이 없어 늘 거짓. */
+    public static boolean isRestarting(MinecraftServer self) { return false; }
+
     /** {@code MinecraftServer.enforceWhitelist}: {@code enforce-whitelist}(Bukkit {@code isWhitelistEnforced}). */
     public static boolean enforceWhitelist(MinecraftServer self) { return CraftServer.INSTANCE.isWhitelistEnforced(); }
 

@@ -47,4 +47,10 @@ public final class NmsPlayerState {
         var p = f(self).respawnPoint();
         return p != null && p.forced();
     }
+
+    /**
+     * {@code ServerPlayer.isRealPlayer}: Moonrise 는 실제 접속(연결이 있는) 플레이어에게만 참을 준다. Furnace 서버의 플레이어는 모두 접속 연결이 있는
+     * 실제 플레이어다(연결 없는 가짜 플레이어를 서버가 만들지 않는다).
+     */
+    public static boolean isRealPlayer(ServerPlayer self) { return true; }
 }

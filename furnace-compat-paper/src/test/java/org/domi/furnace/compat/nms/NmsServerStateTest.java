@@ -29,6 +29,7 @@ class NmsServerStateTest {
             assertFalse(NmsServerState.preventProxyConnections(mc));
             assertEquals(CraftServer.INSTANCE.getAllowFlight(), NmsServerState.allowFlight(mc));
             assertEquals(true, NmsServerState.pvp(mc));
+            assertFalse(NmsServerState.isRestarting(mc));
             var list = mc.getPlayerList();
             assertEquals(CraftServer.INSTANCE.getViewDistance(), NmsServerState.viewDistance(list));
             assertEquals(CraftServer.INSTANCE.getSimulationDistance(), NmsServerState.simulationDistance(list));

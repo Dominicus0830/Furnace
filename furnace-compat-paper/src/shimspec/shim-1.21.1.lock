@@ -354,6 +354,7 @@ F	net/minecraft/server/MinecraftServer	enforceWhitelist	Z	2	-
 F	net/minecraft/server/MinecraftServer	functionManager	Lnet/minecraft/server/ServerFunctionManager;	18	-
 F	net/minecraft/server/MinecraftServer	hasStopped	Z	2	-
 F	net/minecraft/server/MinecraftServer	isDemo	Z	2	-
+F	net/minecraft/server/MinecraftServer	isRestarting	Z	66	-
 F	net/minecraft/server/MinecraftServer	isSaving	Z	66	-
 F	net/minecraft/server/MinecraftServer	lastTick	J	2	-
 F	net/minecraft/server/MinecraftServer	localIp	Ljava/lang/String;	2	-
@@ -529,6 +530,7 @@ F	net/minecraft/server/level/ServerPlayer	advancements	Lnet/minecraft/server/Pla
 F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
+F	net/minecraft/server/level/ServerPlayer	isRealPlayer	Z	1	-
 F	net/minecraft/server/level/ServerPlayer	language	Ljava/lang/String;	1	-
 F	net/minecraft/server/level/ServerPlayer	recipeBook	Lnet/minecraft/stats/ServerRecipeBook;	18	-
 F	net/minecraft/server/level/ServerPlayer	respawnAngle	F	2	-
