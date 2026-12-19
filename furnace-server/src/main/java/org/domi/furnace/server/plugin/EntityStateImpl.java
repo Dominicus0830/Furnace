@@ -968,6 +968,64 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             x.splashNow();
         }
 
+        private org.domi.furnace.server.entity.FishingHook hook() {
+            if (!(p instanceof org.domi.furnace.server.entity.FishingHook x)) throw new IllegalStateException(p.type().name() + " is not a fishing hook");
+            return x;
+        }
+
+        @Override public int hookMinWaitTime() { check(); return hook().minWaitTime(); }
+        @Override public void setHookMinWaitTime(int v) { if (writable()) hook().setMinWaitTime(v); }
+        @Override public int hookMaxWaitTime() { check(); return hook().maxWaitTime(); }
+        @Override public void setHookMaxWaitTime(int v) { if (writable()) hook().setMaxWaitTime(v); }
+        @Override public int hookMinLureTime() { check(); return hook().minLureTime(); }
+        @Override public void setHookMinLureTime(int v) { if (writable()) hook().setMinLureTime(v); }
+        @Override public int hookMaxLureTime() { check(); return hook().maxLureTime(); }
+        @Override public void setHookMaxLureTime(int v) { if (writable()) hook().setMaxLureTime(v); }
+        @Override public float hookMinLureAngle() { check(); return hook().minLureAngle(); }
+        @Override public void setHookMinLureAngle(float v) { if (writable()) hook().setMinLureAngle(v); }
+        @Override public float hookMaxLureAngle() { check(); return hook().maxLureAngle(); }
+        @Override public void setHookMaxLureAngle(float v) { if (writable()) hook().setMaxLureAngle(v); }
+        @Override public boolean hookApplyLure() { check(); return hook().applyLure(); }
+        @Override public void setHookApplyLure(boolean v) { if (writable()) hook().setApplyLure(v); }
+        @Override public boolean hookRainInfluenced() { check(); return hook().rainInfluenced(); }
+        @Override public void setHookRainInfluenced(boolean v) { if (writable()) hook().setRainInfluenced(v); }
+        @Override public boolean hookSkyInfluenced() { check(); return hook().skyInfluenced(); }
+        @Override public void setHookSkyInfluenced(boolean v) { if (writable()) hook().setSkyInfluenced(v); }
+        @Override public double hookBiteChance() { check(); return hook().biteChance(); }
+        @Override public void setHookBiteChance(double v) { if (writable()) hook().setBiteChance(v); }
+        @Override public int hookWaitTime() { check(); return hook().waitTime(); }
+        @Override public void setHookWaitTime(int ticks) { if (writable()) hook().setWaitTime(ticks); }
+        @Override public int hookTimeUntilBite() { check(); return hook().timeUntilHooked(); }
+        @Override public void setHookTimeUntilBite(int ticks) { if (writable()) hook().setTimeUntilBite(ticks); }
+        @Override public int hookState() { check(); return hook().hookStateOrdinal(); }
+        @Override public boolean hookInOpenWater() { check(); return hook().isInOpenWater(); }
+
+        @Override
+        public java.util.UUID hookHookedEntity() {
+            check();
+            Object h = hook().hookedEntity();
+            if (h instanceof org.domi.furnace.server.entity.Entity e) return e.uuid();
+            if (h instanceof org.domi.furnace.server.entity.Player pl) return pl.uuid();
+            return null;
+        }
+
+        @Override
+        public boolean setHookHookedEntity(java.util.UUID id) {
+            if (!writable()) return false;
+            if (id == null) {
+                hook().setHookedEntityObject(null);
+                return true;
+            }
+            Object o = hook().level() == null ? null : hook().level().getTargetableByUuid(id);
+            if (o == null) return false;
+            hook().setHookedEntityObject(o);
+            return true;
+        }
+
+        @Override public boolean hookPullHookedEntity() { if (!writable()) return false; return hook().pullHookedEntity(); }
+
+        @Override public void hookResetFishingState() { if (writable()) hook().resetFishingState(); }
+
         private org.domi.furnace.server.entity.FireworkRocketEntity firework() {
             if (!(p instanceof org.domi.furnace.server.entity.FireworkRocketEntity x)) throw new IllegalStateException(p.type().name() + " is not a firework rocket");
             return x;
