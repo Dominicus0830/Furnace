@@ -29,6 +29,9 @@ public interface GameRegistries {
         throw new UnsupportedOperationException("defaultItemAttributeModifiers");
     }
 
+    /** 아이템 종류의 기본 rarity 컴포넌트 이름(common·uncommon·rare·epic). 컴포넌트가 없거나 모르는 아이템이면 null (Paper CraftItemType#getItemRarity). */
+    default String defaultItemRarity(String item) { throw new UnsupportedOperationException("defaultItemRarity"); }
+
     /**
      * 상태 효과("minecraft:speed")가 거는 속성 수정자(바닐라 MobEffects 정의의 addAttributeModifier 줄, 선언 순서). 수정자가 없는 효과·모르는 효과면 빈 목록.
      * NMS 호환 MobEffect.attributeModifiers 가 이 값으로 채워진다. 아무 스레드에서 불러도 된다.

@@ -206,6 +206,12 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
+    public org.bukkit.ChunkSnapshot getEmptyChunkSnapshot(int x, int z, boolean includeBiome, boolean includeBiomeTempRain) {
+        var cap = handle.emptyChunkCapture(x, z, includeBiome || includeBiomeTempRain);
+        return new CraftChunkSnapshot(x, z, getName(), cap, true, includeBiome, includeBiomeTempRain, getFullTime());
+    }
+
+    @Override
     public Chunk getChunkAt(int x, int z) { return scratchLevel != null ? new CraftChunk(this, x, z) : new CraftChunk(handle.dimension(), x, z); }
 
     /** Paper 플러그인 티켓은 반경 2(수준 31) PLUGIN_TICKET, 값=플러그인. */
