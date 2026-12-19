@@ -137,6 +137,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wChunkLoad;
     private final EventBusImpl.Flag wEntitiesLoad;
     private final EventBusImpl.Flag wChunkPopulate;
+    private final EventBusImpl.Flag wWorldSave;
     private final EventBusImpl.Flag wChunkUnload;
     private final EventBusImpl.Flag wPlayerItemHeld;
     private final EventBusImpl.Flag wPlayerSwapHandItems;
@@ -271,6 +272,7 @@ public final class PluginGameEvents implements GameEvents {
         wChunkLoad = b.flag(ChunkLoadEvent.class);
         wEntitiesLoad = b.flag(org.domi.furnace.api.event.world.EntitiesLoadEvent.class);
         wChunkPopulate = b.flag(org.domi.furnace.api.event.world.ChunkPopulateEvent.class);
+        wWorldSave = b.flag(org.domi.furnace.api.event.world.WorldSaveEvent.class);
         wChunkUnload = b.flag(ChunkUnloadEvent.class);
         wPlayerItemHeld = b.flag(PlayerItemHeldEvent.class);
         wPlayerSwapHandItems = b.flag(PlayerSwapHandItemsEvent.class);
@@ -816,6 +818,11 @@ public final class PluginGameEvents implements GameEvents {
     /** 플러그인 메뉴(Player#openMenu) 창이면 그 메뉴. */
     private static org.domi.furnace.api.menu.Menu pluginMenu(AbstractContainerMenu menu) {
         return menu.pluginOwner() instanceof MenuSession ms ? ms.api() : null;
+    }
+
+    @Override
+    public void worldSave(String dimension) {
+        if (wWorldSave.on()) bus().call(new org.domi.furnace.api.event.world.WorldSaveEvent(dimension));
     }
 
     @Override

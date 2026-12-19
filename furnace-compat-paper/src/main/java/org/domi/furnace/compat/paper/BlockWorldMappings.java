@@ -59,6 +59,9 @@ final class BlockWorldMappings {
                     }
                     if (!now.equals(f.blocks())) f.setBlocks(now);
                 });
+        // WorldSaveEvent: 월드 저장 시작.
+        EventBridge.reg(org.domi.furnace.api.event.world.WorldSaveEvent.class, org.bukkit.event.world.WorldSaveEvent.class,
+                f -> Compat.world(f.world()) == null ? null : new org.bukkit.event.world.WorldSaveEvent(Compat.world(f.world())), (f, b) -> {});
         // ChunkPopulateEvent: 새 청크의 엔티티까지 불러온 직후.
         EventBridge.reg(org.domi.furnace.api.event.world.ChunkPopulateEvent.class, org.bukkit.event.world.ChunkPopulateEvent.class,
                 f -> new org.bukkit.event.world.ChunkPopulateEvent(new org.bukkit.craftbukkit.CraftChunk(f.world(), f.chunkX(), f.chunkZ())),
