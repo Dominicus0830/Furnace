@@ -3434,6 +3434,7 @@ C	net/minecraft/world/level/block/entity/BellBlockEntity	33	net/minecraft/world/
 F	net/minecraft/world/level/block/entity/BellBlockEntity	lastRingTimestamp	J	2	-
 C	net/minecraft/world/level/block/entity/BlastFurnaceBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BlockEntity	1057	java/lang/Object	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/BlockEntity	persistentDataContainer	Lorg/bukkit/craftbukkit/persistence/CraftPersistentDataContainer;	1	-
 C	net/minecraft/world/level/block/entity/BlockEntityType	33	java/lang/Object	-	<T:Lnet/minecraft/world/level/block/entity/BlockEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BlockEntityType	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/level/block/entity/BlockEntityType<*>;>;
 C	net/minecraft/world/level/block/entity/BrewingStandBlockEntity	33	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/WorldlyContainer	-	-	paper-server-1.21.1

@@ -194,6 +194,30 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void blockEntityPersistentDataContainerFieldIsLiveAndStable() {
+        // 필드 리다이렉트: Paper BlockEntity.persistentDataContainer — 월드의 보기는 그 칸의 살아 있는 영속 데이터, 읽을 때마다 같은 객체
+        BlockPos p = new BlockPos(baseX + 14, Y, baseZ + 8);
+        BlockEntity be = comparator(p);
+        var key = new org.bukkit.NamespacedKey("furnacetest", "v");
+        var pdc = org.domi.furnace.compat.nms.gen.FieldRedirects.get$BlockEntity$persistentDataContainer(be);
+        assertTrue(pdc == org.domi.furnace.compat.nms.gen.FieldRedirects.get$BlockEntity$persistentDataContainer(be), "same object each read");
+        run(p, () -> pdc.set(key, org.bukkit.persistence.PersistentDataType.STRING, "hello"));
+        assertEquals("hello", on(p, () -> pdc.get(key, org.bukkit.persistence.PersistentDataType.STRING)));
+        assertTrue(on(p, () -> serverComparator(p).bukkitValues(false)) != null, "stored on the server block entity");
+    }
+
+    @Test
+    void detachedBlockEntityPersistentDataContainerIsSavedWithItsContent() {
+        BlockPos p = new BlockPos(baseX + 16, Y, baseZ + 8);
+        var detached = new net.minecraft.world.level.block.entity.ComparatorBlockEntity(p, Blocks.COMPARATOR.defaultBlockState());
+        var key = new org.bukkit.NamespacedKey("furnacetest", "v");
+        var pdc = org.domi.furnace.compat.nms.gen.FieldRedirects.get$BlockEntity$persistentDataContainer(detached);
+        pdc.set(key, org.bukkit.persistence.PersistentDataType.INTEGER, 7);
+        assertTrue(detached.furnaceDetachedSave().getCompound("PublicBukkitValues").size() > 0, "saved form carries the container");
+        assertEquals(7, pdc.get(key, org.bukkit.persistence.PersistentDataType.INTEGER));
+    }
+
+    @Test
     void removedBlockEntityKeepsItsOwnObjectAndCreatesNothing() {
         BlockPos p = new BlockPos(baseX + 10, Y, baseZ + 8);
         BlockEntity be = comparator(p);
