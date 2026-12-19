@@ -200,6 +200,28 @@ class PluginApiStage3Test {
         assertEquals(4, count[2]);
     }
 
+    // ------------------------------------------------------------------ 구성 단계 서버 링크(Paper PlayerLinksSendEvent)
+
+    /** 이 접속자에게 보낼 링크 사본을 플러그인이 바꾼다 — 서버 전체 목록은 그대로. 구독자가 없으면 받은 목록 그대로. */
+    @Test
+    void linksSendEventLetsPluginChangeTheListForOnePlayer() throws Exception {
+        var base = java.util.List.of(org.domi.furnace.api.net.ServerLinks.Link.known(org.domi.furnace.api.net.ServerLinks.KnownType.WEBSITE, java.net.URI.create("https://a.example")));
+        Player p = player(8.5, -60, 8.5);
+        assertSame(base, host.gameEvents().playerLinksSend(p, base), "구독자가 없으면 그대로");
+        List<String> seen = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PlayerLinksSendEvent.class, e -> {
+            seen.add(e.player().name() + ":" + e.links().size());
+            var more = new java.util.ArrayList<>(e.links());
+            more.add(org.domi.furnace.api.net.ServerLinks.Link.known(org.domi.furnace.api.net.ServerLinks.KnownType.SUPPORT, java.net.URI.create("https://b.example")));
+            e.links(more);
+        });
+        var out = host.gameEvents().playerLinksSend(p, base);
+        assertEquals(1, seen.size());
+        assertTrue(seen.get(0).endsWith(":1"), "받은 목록은 서버 목록의 사본(링크 1개)");
+        assertEquals(2, out.size());
+        assertEquals(1, base.size(), "서버 목록은 그대로");
+    }
+
     // ------------------------------------------------------------------ 폭발
 
     private static final int STONE = B.defaultState("minecraft:stone");

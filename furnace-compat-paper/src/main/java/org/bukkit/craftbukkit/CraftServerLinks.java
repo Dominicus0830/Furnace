@@ -95,6 +95,12 @@ public class CraftServerLinks implements ServerLinks {
         return removed;
     }
 
+    /** 떨어진 사본(서버에 닿지 않는다) — 접속자별 PlayerLinksSendEvent 용. */
+    public static CraftServerLinks detachedOf(List<org.domi.furnace.api.net.ServerLinks.Link> links) { return new CraftServerLinks(List.copyOf(links)); }
+
+    /** 지금 목록(Furnace 링크). */
+    public List<org.domi.furnace.api.net.ServerLinks.Link> furnaceLinks() { return links(); }
+
     @Override
     public ServerLinks copy() {
         return new CraftServerLinks(links());
