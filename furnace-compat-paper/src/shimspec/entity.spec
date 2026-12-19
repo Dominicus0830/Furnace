@@ -12,6 +12,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
   DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
   # <<< 엔티티 데이터 칸 상수
+  tags => org.domi.furnace.compat.nms.NmsEntityTags.tags read=owner
   valid => org.domi.furnace.compat.nms.NmsEntityFields.valid read=any write
   inWorld => org.domi.furnace.compat.nms.NmsEntityFields.inWorld read=any write
   dimensions => org.domi.furnace.compat.nms.NmsEntityFields.dimensions read=owner write
@@ -147,6 +148,8 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   DATA_HEALTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_HEALTH_ID")
   DATA_LIVING_ENTITY_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_LIVING_ENTITY_FLAGS")
   # <<< 엔티티 데이터 칸 상수
+  useItem => org.domi.furnace.compat.nms.NmsEntityFields.useItem read=owner write
+  useItemRemaining => org.domi.furnace.compat.nms.NmsEntityFields.useItemRemaining read=owner write
   yya:F => server read=owner write
   swingingArm => org.domi.furnace.compat.nms.NmsEntityFields.swingingArm read=owner write
   drops => org.domi.furnace.compat.nms.NmsEntityFields.drops read=any write

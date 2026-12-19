@@ -2295,6 +2295,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player actor = player;
                 if (actor != null) world.runAt(actor.x(), actor.z(), r -> {
                     r.swingLeftClick(actor, hand);   // 플러그인 LEFT_CLICK_AIR(Spigot: 휘두르기 앞, 취소해도 휘두르기는 보인다)
+                    if (!r.armSwing(actor, hand)) return;   // Paper PlayerArmSwingEvent 취소 — 휘두르기를 보내지 않는다
                     actor.swing(hand, false);
                 });
             }
@@ -3157,7 +3158,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (p.containerMenu() != menu) return;
             if (!beacon.stillValid(menus)) log.debug("Player {} interacted with invalid menu {}", p.name(), menu);
             else {
-                beacon.updateEffects(primary, secondary);
+                var bpos = menu.containerBlockPos();
+                beacon.updateEffects(primary, secondary, login.core == null ? null : (pe, se) -> {
+                    var c = login.core.gameEvents().playerChangeBeaconEffect(p, p.dimension(), new org.domi.furnace.server.block.Pos(bpos[0], bpos[1], bpos[2]), pe, se);
+                    return new org.domi.furnace.server.menu.BeaconMenu.Change(c.cancelled(), c.primary(), c.secondary(), c.consumeItem());
+                });
                 beacon.broadcastChanges();
             }
         };

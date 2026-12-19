@@ -360,4 +360,32 @@ class PlayerVitalsTest {
         }
         return ids;
     }
+
+    /** Bukkit PlayerStatisticIncrementEvent: 통계를 올리기 전에 (이름, 이전 값, 새 값)으로 묻고, 취소하면 올리지 않는다. */
+    @Test
+    void statisticIncrementEventCanCancelTheIncrease(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        boolean[] cancel = {false};
+        String[] seen = new String[1];
+        int[] values = new int[2];
+        env.events = new org.domi.furnace.server.plugin.GameEvents() {
+            @Override public boolean playerStatisticIncrement(Player pl, String stat, int initialValue, int newValue) {
+                seen[0] = stat;
+                values[0] = initialValue;
+                values[1] = newValue;
+                return !cancel[0];
+            }
+        };
+        var p = player;
+        p.stats(new org.domi.furnace.server.stats.PlayerStats(dir, p.uuid()));
+        p.awardStat("minecraft:jump", 2);
+        assertEquals("minecraft:jump", seen[0]);
+        assertEquals(0, values[0]);
+        assertEquals(2, values[1]);
+        assertEquals(2, p.stats().get("minecraft:jump"));
+        cancel[0] = true;
+        p.awardStat("minecraft:jump", 5);
+        assertEquals(2, values[0]);
+        assertEquals(7, values[1]);
+        assertEquals(2, p.stats().get("minecraft:jump"), "취소하면 올리지 않는다");
+    }
 }

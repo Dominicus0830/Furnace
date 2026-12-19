@@ -457,6 +457,29 @@ class PluginApiStage2Test {
         assertTrue(org.domi.furnace.server.block.BlockInfo.get().isAir(after), "구독자가 없으면 그대로 부순다");
     }
 
+    /** Paper PlayerArmSwingEvent: 손과 함께 불리고, 취소하면 휘두르기를 보내지 않는다(armSwing 이 false). */
+    @Test
+    void armSwingEventCanCancelTheSwing() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        boolean[] cancel = {false};
+        host.eventsImpl().subscribe(plugin, org.domi.furnace.api.event.player.PlayerArmSwingEvent.class, e -> {
+            log.add(e.hand().name());
+            e.setCancelled(cancel[0]);
+        });
+        Player p = player(8.5, -60, 8.5);
+        boolean[] results = new boolean[3];
+        at(C00, r -> {
+            r.adopt(p);
+            results[0] = r.armSwing(p, 0);
+            cancel[0] = true;
+            results[1] = r.armSwing(p, 1);
+            return null;
+        });
+        assertEquals(List.of("MAIN_HAND", "OFF_HAND"), log);
+        assertTrue(results[0]);
+        assertFalse(results[1], "취소하면 휘두르기를 보내지 않는다");
+    }
+
     @Test
     void leftClickAirFiresOnlyWhenNothingIsInReach() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();

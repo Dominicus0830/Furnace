@@ -1730,6 +1730,14 @@ public interface ChunkInternals {
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
         FLUID_HEIGHT(double[].class),
         /** {@code Player.experienceLevel}: 경험치 레벨(플레이어만; 필드만 바꾼다 — 진행도·총량·패킷은 건드리지 않는다, 바닐라 필드 대입과 같다). */
+        /** {@code Bee.hivePos}: {@code int[] {x, y, z}} 또는 null(읽기), 쓰기는 같은 꼴(없애려면 빈 배열 — SetField 는 null 을 못 받는다). */
+        BEE_HIVE_POS(int[].class),
+        /** {@code Bee.savedFlowerPos}: {@link #BEE_HIVE_POS} 와 같은 꼴. */
+        BEE_FLOWER_POS(int[].class),
+        /** {@code LivingEntity.useItem}: 쓰고 있는 아이템({@link org.domi.furnace.api.item.ItemStack}; 필드만 바꾼다 — 플레이어는 쓰는 손의 아이템이라 쓰기는 무시). */
+        USE_ITEM(org.domi.furnace.api.item.ItemStack.class),
+        /** {@code LivingEntity.useItemRemaining}: 아이템 사용 남은 틱(필드만 바꾼다). */
+        USE_ITEM_REMAINING(Integer.class),
         /** Paper {@code Player.affectsSpawning}: 스폰·사라짐 판정에 들어가는 플레이어인가(플레이어만). */
         AFFECTS_SPAWNING(Boolean.class),
         EXPERIENCE_LEVEL(Integer.class),

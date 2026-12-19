@@ -78,7 +78,7 @@ public final class ShimControlProbe {
             var loc = tp.player().location();
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5), horseMob = spawn(EntityType.HORSE, 16.5);
+            Mob chicken = spawn(EntityType.CHICKEN, 0.5), parrot = spawn(EntityType.PARROT, 2.5), axolotl = spawn(EntityType.AXOLOTL, 4.5), wardenMob = spawn(EntityType.WARDEN, 8.5), villagerMob = spawn(EntityType.VILLAGER, 10.5), pillagerMob = spawn(EntityType.PILLAGER, 12.5), cowMob = spawn(EntityType.COW, 14.5), horseMob = spawn(EntityType.HORSE, 16.5), beeSpawned = spawn(EntityType.BEE, 20.5);
             server.tick(2);
             on(() -> {
                 var s = serverMob(chicken);
@@ -203,6 +203,28 @@ public final class ShimControlProbe {
                 check(out, "generation set", true, FieldRedirects.get$Entity$generation(chicken));
                 check(out, "generation per entity", false, FieldRedirects.get$Entity$generation(parrot));
                 FieldRedirects.set$Entity$generation(chicken, false);
+                var shimPlayerUse = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
+                // LivingEntity.useItem·useItemRemaining: 서버 값(안 쓰면 빈 아이템·0), 쓰면 필드만 바뀐다
+                check(out, "useItem none", true, FieldRedirects.get$LivingEntity$useItem(chicken).isEmpty());
+                check(out, "useItemRemaining none", 0, FieldRedirects.get$LivingEntity$useItemRemaining(chicken));
+                FieldRedirects.set$LivingEntity$useItemRemaining(chicken, 9);
+                check(out, "useItemRemaining written", 9, FieldRedirects.get$LivingEntity$useItemRemaining(chicken));
+                FieldRedirects.set$LivingEntity$useItemRemaining(chicken, 0);
+                FieldRedirects.set$LivingEntity$useItem(chicken, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 2, java.util.Map.of(), java.util.Set.of()), 2));
+                check(out, "useItem written", 2, FieldRedirects.get$LivingEntity$useItem(chicken).getCount());
+                FieldRedirects.set$LivingEntity$useItem(chicken, net.minecraft.world.item.ItemStack.EMPTY);
+                check(out, "player useItem none", true, FieldRedirects.get$LivingEntity$useItem(shimPlayerUse).isEmpty());
+                check(out, "player useItemRemaining none", 0, FieldRedirects.get$LivingEntity$useItemRemaining(shimPlayerUse));
+                // Bee.hivePos·savedFlowerPos: 서버 값(없으면 null), 쓰면 서버가 바뀐다
+                var beeMob = (net.minecraft.world.entity.animal.Bee) beeSpawned;
+                check(out, "hivePos none", null, FieldRedirects.get$Bee$hivePos(beeMob));
+                check(out, "savedFlowerPos none", null, FieldRedirects.get$Bee$savedFlowerPos(beeMob));
+                FieldRedirects.set$Bee$hivePos(beeMob, new net.minecraft.core.BlockPos(3, 70, -4));
+                check(out, "hivePos written", new net.minecraft.core.BlockPos(3, 70, -4), FieldRedirects.get$Bee$hivePos(beeMob));
+                FieldRedirects.set$Bee$savedFlowerPos(beeMob, new net.minecraft.core.BlockPos(5, 71, 6));
+                check(out, "savedFlowerPos written", new net.minecraft.core.BlockPos(5, 71, 6), FieldRedirects.get$Bee$savedFlowerPos(beeMob));
+                FieldRedirects.set$Bee$hivePos(beeMob, null);
+                check(out, "hivePos cleared", null, FieldRedirects.get$Bee$hivePos(beeMob));
                 // ItemEntity.thrower·cachedThrower: 던진 사람의 UUID 는 서버 값, 캐시는 그 UUID 로 찾은 엔티티(없으면 null)
                 var itemEnt = (net.minecraft.world.entity.item.ItemEntity) EntityType.ITEM.create(level);
                 itemEnt.moveTo(at.x() + 8.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
