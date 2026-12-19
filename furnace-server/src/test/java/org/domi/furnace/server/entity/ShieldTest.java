@@ -149,8 +149,12 @@ class ShieldTest {
         assertTrue(z.isBlocking());
         z.moveTo(0.5, -60, 0.5, -90, 0);   // +x(공격자 쪽)를 본다
         float hp = z.health();
+        // Paper 1.21.1: 막은 것으로 끝나지만(false, 방패 소리) 몹에는 BLOCKING 단계가 없어 피해는 BASE 그대로 들어간다(방어력도 0 에서 계산 — Paper 동작).
+        // 바닐라 몹은 방패를 들지 않는다(플러그인이 들게 할 때만).
         assertFalse(z.hurtBy(new Entity.Damage("player_attack", false, false, false), 4.0F, attacker));
-        assertEquals(hp, z.health());
+        assertEquals(hp - 4.0F, z.health());
+        z.invulnerableTime = 0;
+        hp = z.health();
         z.moveTo(0.5, -60, 0.5, 90, 0);   // 등을 돌림
         assertTrue(z.hurtBy(new Entity.Damage("player_attack", false, false, false), 4.0F, attacker));
         assertTrue(z.health() < hp);
@@ -158,7 +162,8 @@ class ShieldTest {
 
     @Test
     void blockingMobKnockbackNearlyCancels() {
-        // 바닐라 blockedByShield: defender.knockback(0.5, defender−attacker) 로 공격자 쪽 0.5, 이어 일반 0.4 로 반대 → 순 -0.15(공격자 반대 쪽으로 조금)
+        // Paper: 몹은 BLOCKING 단계가 없어 방패 내구도·blockUsingShield(공격자 쪽 0.5)가 없다 — 일반 0.4 만 공격자 반대로
+        // (바닐라는 blockedByShield 0.5 와 0.4 가 거의 상쇄돼 순 -0.15)
         var level = new ZombieCombatTest.ArenaLevel();
         var attacker = player(level, GameMode.SURVIVAL);
         level.player = null;
@@ -170,7 +175,7 @@ class ShieldTest {
         z.setOnGround(false);
         z.setDeltaMovement(0.0, 0.0, 0.0);
         assertFalse(z.hurtBy(new Entity.Damage("player_attack", false, false, false), 4.0F, attacker));
-        assertEquals(-0.15, z.vx(), 1e-6, "공격자(+x) 반대로 순 0.15 만");
+        assertEquals(-0.4, z.vx(), 1e-6, "공격자(+x) 반대로 0.4(Paper)");
     }
 
     private static int motionPackets(EmbeddedChannel ch) {

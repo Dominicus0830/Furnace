@@ -1015,6 +1015,12 @@ public final class ItemUse {
     /** BoneMealItem.useOn: 자라는 블록이면 키우고, 아니면 단단한 면 앞의 물에 해초·산호. */
     private static InteractionResult boneMeal(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
         Pos pos = hit.pos();
+        return BoneMealCapture.run(level, pos, player instanceof PlayerActor pa ? pa.player() : null, true,
+                () -> boneMealUse(level, player, hand, hit, stack), r -> r != InteractionResult.PASS);
+    }
+
+    private static InteractionResult boneMealUse(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
+        Pos pos = hit.pos();
         Pos rel = pos.relative(hit.face());
         if (growCrop(level, player, hand, stack, pos)) {
             playerGameEvent(level, player, org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH);   // csq: context.getPlayer().gameEvent
