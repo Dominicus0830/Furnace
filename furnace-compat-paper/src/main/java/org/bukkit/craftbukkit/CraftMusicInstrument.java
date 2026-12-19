@@ -3,18 +3,23 @@ package org.bukkit.craftbukkit;
 import org.bukkit.MusicInstrument;
 import org.bukkit.NamespacedKey;
 
-/** Paper CraftMusicInstrument: 바닐라 instrument(염소 뿔) 하나. 손잡이는 레지스트리 키 문자열. */
-public class CraftMusicInstrument extends MusicInstrument implements org.bukkit.craftbukkit.util.Handleable<String> {
+/** Paper CraftMusicInstrument: 바닐라 instrument(염소 뿔) 하나. 서버 값은 레지스트리 연결 전이라 null 일 수 있다. */
+public class CraftMusicInstrument extends MusicInstrument implements org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.item.Instrument> {
 
     private final NamespacedKey key;
+    private final net.minecraft.world.item.Instrument handle;
 
-    public CraftMusicInstrument(NamespacedKey key) { this.key = key; }
+    public CraftMusicInstrument(NamespacedKey key, net.minecraft.world.item.Instrument handle) {
+        this.key = key;
+        this.handle = handle;
+    }
 
-    public static CraftMusicInstrument of(NamespacedKey key) { return new CraftMusicInstrument(key); }
+    @Override public net.minecraft.world.item.Instrument getHandle() {
+        if (handle == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CraftMusicInstrument#getHandle", "서버 레지스트리 값에 아직 연결 안 됨");
+        return handle;
+    }
 
     @Override public NamespacedKey getKey() { return key; }
-
-    @Override public String getHandle() { return key.toString(); }
 
     @Override public boolean equals(Object o) { return o instanceof CraftMusicInstrument c && c.key.equals(key); }
 

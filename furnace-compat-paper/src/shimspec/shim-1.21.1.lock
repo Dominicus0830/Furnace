@@ -2948,6 +2948,10 @@ C	net/minecraft/world/item/HoeItem	33	net/minecraft/world/item/DiggerItem	-	-	-	
 C	net/minecraft/world/item/HoneyBottleItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/HoneycombItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/SignApplicator	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/InkSacItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/SignApplicator	-	-	paper-server-1.21.1
+C	net/minecraft/world/item/Instrument	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/world/item/Instrument	soundEvent	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/sounds/SoundEvent;>;
+R	net/minecraft/world/item/Instrument	useDuration	I	-
+R	net/minecraft/world/item/Instrument	range	F	-
 C	net/minecraft/world/item/InstrumentItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/Item	33	java/lang/Object	net/minecraft/world/flag/FeatureElement,net/minecraft/world/level/ItemLike	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/Item	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/item/Item;>;
@@ -2957,6 +2961,11 @@ C	net/minecraft/world/item/ItemNameBlockItem	33	net/minecraft/world/item/BlockIt
 C	net/minecraft/world/item/ItemStackLinkedSet	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/item/ItemStackLinkedSet
 F	net/minecraft/world/item/ItemStackLinkedSet	TYPE_AND_TAG	Lit/unimi/dsi/fastutil/Hash$Strategy;	25	Lit/unimi/dsi/fastutil/Hash$Strategy<-Lnet/minecraft/world/item/ItemStack;>;
+C	net/minecraft/world/item/JukeboxSong	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/world/item/JukeboxSong	soundEvent	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/sounds/SoundEvent;>;
+R	net/minecraft/world/item/JukeboxSong	description	Lnet/minecraft/network/chat/Component;	-
+R	net/minecraft/world/item/JukeboxSong	lengthInSeconds	F	-
+R	net/minecraft/world/item/JukeboxSong	comparatorOutput	I	-
 C	net/minecraft/world/item/KnowledgeBookItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/LeadItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/LingeringPotionItem	33	net/minecraft/world/item/ThrowablePotionItem	-	-	-	paper-server-1.21.1

@@ -89,11 +89,11 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 염소 뿔 악기(바닐라 instrument). */
     Registry<MusicInstrument> INSTRUMENT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             MusicInstrument.class, java.util.List.of("ponder_goat_horn", "sing_goat_horn", "seek_goat_horn", "feel_goat_horn", "admire_goat_horn",
-            "call_goat_horn", "yearn_goat_horn", "dream_goat_horn"), null, org.bukkit.craftbukkit.CraftMusicInstrument::of));
+            "call_goat_horn", "yearn_goat_horn", "dream_goat_horn"), null, k -> new org.bukkit.craftbukkit.CraftMusicInstrument(k, null)));
     /** 음반 곡(바닐라 jukebox_song). */
     Registry<JukeboxSong> JUKEBOX_SONG = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             JukeboxSong.class, java.util.List.of("13", "cat", "blocks", "chirp", "far", "mall", "mellohi", "stal", "strad", "ward", "11", "wait",
-            "pigstep", "otherside", "5", "relic", "precipice", "creator", "creator_music_box"), null, org.bukkit.craftbukkit.CraftJukeboxSong::of));
+            "pigstep", "otherside", "5", "relic", "precipice", "creator", "creator_music_box"), null, k -> new org.bukkit.craftbukkit.CraftJukeboxSong(k, null)));
     /** 소리. */
     Registry<Sound> SOUNDS = new SimpleRegistry<>(Sound.class);
     /** 방어구 장식 재료(데이터 팩이 더한 것까지). */
