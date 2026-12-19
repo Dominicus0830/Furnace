@@ -41,4 +41,13 @@ class ApiGapSmallMembersTest {
     void effectColorIsTheVanillaValue() {
         assertEquals(0x33EBFF, PotionEffectType.SPEED.getColor().asRGB());
     }
+
+    @Test
+    void pluginLoggersUseTheBukkitLoggerName() {
+        var p = org.bukkit.Bukkit.getPluginManager().getPlugins();
+        org.bukkit.plugin.Plugin pl = p.length > 0 ? p[0] : null;
+        if (pl == null) return;
+        assertEquals(pl.getLogger().getName(), pl.getSLF4JLogger().getName());
+        assertNotNull(pl.getComponentLogger());
+    }
 }
