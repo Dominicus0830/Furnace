@@ -115,6 +115,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         return sp;
     }
 
+    /** Paper {@code CraftPlayer#getProfile}: 서버 플레이어의 GameProfile(바닐라 {@code getGameProfile} 과 같은 객체). */
+    public com.mojang.authlib.GameProfile getProfile() { return getHandle().getGameProfile(); }
+
     @Override
     protected net.minecraft.world.entity.Entity createHandle() { return new net.minecraft.server.level.ServerPlayer(this); }
 
