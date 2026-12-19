@@ -320,6 +320,9 @@ public interface GameEvents {
     /** 리스폰 지점 변경 값. pos 가 null 이면 지운다. notification 이 null 이면 알리지 않는다. */
     record SpawnChange(String dimension, int[] pos, float angle, boolean forced, boolean notifyPlayer, org.domi.furnace.api.text.Text notification) {}
 
+    /** 엔더 드래곤이 단계를 바꾸기 직전(Paper EnderDragonChangePhaseEvent). 돌려주는 값은 플러그인이 정한 새 단계 번호, 취소면 -1. */
+    default int dragonChangePhase(Entity dragon, int current, int newPhase) { return newPhase; }
+
     /** 엔티티 자세가 바뀌기 직전(Paper Entity#setPose 의 EntityPoseChangeEvent, 취소 없음). pose 는 바닐라 Pose 번호. */
     default void entityPoseChange(Entity e, int pose) {}
 
