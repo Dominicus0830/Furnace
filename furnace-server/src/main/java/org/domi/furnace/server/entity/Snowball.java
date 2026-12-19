@@ -16,7 +16,7 @@ public class Snowball extends ThrowableProjectile {
         float damage = target instanceof Blaze ? 3.0F : 0.0F;
         Damage dmg = new Damage("thrown", false, false, false);
         if (target instanceof LivingEntity le) le.hurtByVia(dmg, damage, owner, this);
-        else target.hurtByMob(dmg, damage, owner instanceof Mob m ? m : null);
+        else org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, damage, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
     }
 
     @Override

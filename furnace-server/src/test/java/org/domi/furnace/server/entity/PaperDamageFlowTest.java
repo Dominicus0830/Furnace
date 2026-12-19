@@ -64,17 +64,38 @@ class PaperDamageFlowTest {
     }
 
     @Test
-    void windowHitSubtractsLastHurtFromTheFinalDamageAndCanHeal() {
+    void windowHitWithLessThanLastHurtLeftDoesNotHealByDefault() {
         var z = zombie(new EventLevel(), 20f);
         assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 5f));
         float afterFirst = z.health();
         assertTrue(z.invulnerableTime > 10, "무적 창 안");
-        // Paper: 창 검사는 받은 값(7 > lastHurt 5)으로, 체력에는 (방어 뒤 최종 7) - lastHurt 5 — 방어가 세면 음수라 몹 체력이 찬다
+        // 창 검사는 받은 값(7 > lastHurt 5)으로 통과, (방어 뒤 최종 7) - lastHurt 5 는 음수 — 기본 설정은 0 으로 막아 체력이 그대로
+        assertTrue(paperArmorOnly(7f, 20f) - 5f < 0f);
         assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 7f));
-        float f = paperArmorOnly(7f, 20f) - 5f;
-        assertTrue(f < 0f);
-        assertEquals(Math.min(z.maxHealth(), afterFirst - f), z.health(), 1e-6f);
+        assertEquals(afterFirst, z.health(), 0f, "damage.invulnerable-window-heal 꺼짐: 체력이 늘지 않는다");
         assertFalse(z.hurt(new Entity.Damage("mob_attack", false, false, false), 7f), "lastHurt 7 이하는 이벤트 앞에서 끝");
+    }
+
+    @Test
+    void windowHealSettingFollowsPaperAndHeals() {
+        var before = org.domi.furnace.server.config.EntityHandleSettings.current();
+        var d = before;
+        org.domi.furnace.server.config.EntityHandleSettings.install(new org.domi.furnace.server.config.EntityHandleSettings(
+                d.itemMerge(), d.expMerge(), d.maxEntityCollisions(), d.trackingEnabled(), d.trackPlayers(), d.trackAnimals(),
+                d.trackMonsters(), d.trackMisc(), d.trackDisplay(), d.trackOther(), d.itemMergeIntoTicking(), d.skipUnpushableCollisions(),
+                d.allowPlayerCrammingDamage(), true));
+        try {
+            var z = zombie(new EventLevel(), 20f);
+            assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 5f));
+            float afterFirst = z.health();
+            // Paper: 체력에는 (방어 뒤 최종 7) - lastHurt 5 — 방어가 세면 음수라 몹 체력이 찬다
+            assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 7f));
+            float f = paperArmorOnly(7f, 20f) - 5f;
+            assertTrue(f < 0f);
+            assertEquals(Math.min(z.maxHealth(), afterFirst - f), z.health(), 1e-6f);
+        } finally {
+            org.domi.furnace.server.config.EntityHandleSettings.install(before);
+        }
     }
 
     @Test

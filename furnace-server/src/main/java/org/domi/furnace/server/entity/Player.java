@@ -17,6 +17,9 @@ import org.domi.furnace.server.world.ChunkPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.player.Player")
 public final class Player implements Targetable, Rider, org.domi.furnace.server.map.MapData.Viewer {
+    /** Paper Entity.lastLavaContact: 마지막 용암 훑기에서 닿은 칸(용암 피해의 블록), 용암 밖이면 null. 소유 region 스레드만. */
+    org.domi.furnace.server.block.Pos lastLavaContact;
+
     private Targetable lastHurtByMob, lastHurtMob;
     private int combatTicks, lastHurtByMobTimestamp, lastHurtMobTimestamp;
 
@@ -1509,8 +1512,16 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
 
     // ------------------------------------------------------------------ 근접 공격 상태(Player.attackStrengthTicker·autoSpinAttack*) — region 스레드 전용
 
-    /** Player.attackStrengthTicker: 틱마다 1, 공격·주 손 아이템이 바뀌면 0. */
+    /** Player.attackStrengthTicker: 틱마다 1, 휘두르기·주 손 아이템이 바뀌거나 이 플레이어가 원인인 피해가 들어가면 0(Paper). */
     public int attackStrengthTicker;
+
+    /**
+     * Paper LivingEntity.actuallyHurt: 이 플레이어가 원인인 피해가 victim 에 들어갈 때 PlayerAttackEntityCooldownResetEvent, 취소가 아니면 공격 쿨다운 초기화.
+     * 쏜 화살처럼 맞은 쪽이 다른 region 이면 초기화는 이 플레이어의 주인 스레드에서.
+     */
+    public void resetAttackCooldownByDamage(org.domi.furnace.server.plugin.GameEvents events, Rider victim) {
+        if (events.attackCooldownReset(this, victim, attackStrengthScale(0.0F))) runOnOwnerOrNow(() -> attackStrengthTicker = 0);
+    }
     /** Player.lastItemInMainHand(주 손이 다른 아이템으로 바뀌었는지 보는 데). */
     ItemStack lastItemInMainHand = ItemStack.EMPTY;
     /** 급류 회전 공격: 남은 틱·피해·쓴 삼지창. */

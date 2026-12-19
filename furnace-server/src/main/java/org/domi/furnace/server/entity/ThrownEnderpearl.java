@@ -26,7 +26,7 @@ public class ThrownEnderpearl extends ThrowableProjectile {
         Targetable owner = getOwner();
         Damage dmg = new Damage("thrown", false, false, false);
         if (hit.target() instanceof LivingEntity le) le.hurtByVia(dmg, 0.0F, owner, this);
-        else hit.target().hurtByMob(dmg, 0.0F, owner instanceof Mob m ? m : null);
+        else org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> hit.target().hurtByMob(dmg, 0.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
     }
 
     @Override
@@ -46,7 +46,7 @@ public class ThrownEnderpearl extends ThrowableProjectile {
             }
             le.teleportTo(x(), y(), z());
             le.resetFallDistance();
-            le.hurt(new Damage("fall", false, false, false), 5.0F);
+            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this), () -> le.hurt(new Damage("fall", false, false, false), 5.0F));
         }
         if (owner instanceof Player p && !p.isDisconnected()) {
             if (random.nextFloat() < 0.05F && level.gameRule("doMobSpawning")) {
@@ -56,7 +56,7 @@ public class ThrownEnderpearl extends ThrowableProjectile {
             }
             p.teleportTo(x(), y(), z());
             p.vitals().resetFallDistance();
-            p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.FALL, 5.0F);
+            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this), () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.FALL, 5.0F));   // Paper fall().customEventDamager(this)
         }
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }

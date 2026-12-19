@@ -104,7 +104,7 @@ public class LightningBolt extends Entity {
                     p.setRemainingFireTicks(p.remainingFireTicks() + 1);
                     if (p.remainingFireTicks() == 0) p.igniteForSeconds(8.0F);
                 });
-                p.vitals().hurt(DamageType.byKey("lightning_bolt"), 5.0F, null);
+                org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this), () -> p.vitals().hurt(DamageType.byKey("lightning_bolt"), 5.0F, null));   // Paper customEventDamager(번개)
                 victims.add(p);
                 hitEntities.add(p);
             }

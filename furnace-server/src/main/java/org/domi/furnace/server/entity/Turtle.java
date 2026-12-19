@@ -34,7 +34,7 @@ public class Turtle extends Animal {
     /** Turtle.thunderHit: 번개에 맞으면 즉사(최대 피해). */
     @Override
     public void thunderHit(org.domi.furnace.server.block.ChunkLevel level, LightningBolt bolt) {
-        hurt(new Damage("lightning_bolt", false, false, false), Float.MAX_VALUE);
+        org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(bolt), () -> hurt(new Damage("lightning_bolt", false, false, false), Float.MAX_VALUE));   // Paper customEventDamager(번개)
     }
 
     public static final int DATA_HOME_POS = EntityDataIds.Turtle_HOME_POS, DATA_HAS_EGG = EntityDataIds.Turtle_HAS_EGG, DATA_LAYING_EGG = EntityDataIds.Turtle_LAYING_EGG, DATA_TRAVEL_POS = EntityDataIds.Turtle_TRAVEL_POS, DATA_GOING_HOME = EntityDataIds.Turtle_GOING_HOME, DATA_TRAVELLING = EntityDataIds.Turtle_TRAVELLING;

@@ -362,12 +362,15 @@ public abstract class AbstractArrow extends Projectile {
         int oldPlayerFire = burnPlayer != null ? burnPlayer.remainingFireTicks() : 0;
         if (isOnFire() && burnPlayer != null) burnPlayer.igniteForSecondsLater(5.0F);
         Entity.Damage dmg = new Entity.Damage(owner instanceof Player ? "arrow" : "arrow", false, false, false);
-        boolean hurt;
         Mob attacker = owner instanceof Mob m ? m : null;
-        if (target instanceof CartTarget ct) hurt = ct.cart.hurtByVia(dmg, (float) damage, owner, this);   // 직접 원인(화살)을 넘긴다
-        else if (target instanceof LivingEntity le) hurt = le.hurtByVia(dmg, (float) damage, owner, this);
-        else if (target instanceof Player pl) hurt = pl.hurtByVia(dmg, (float) damage, owner, this);   // 막기 방향·관통은 화살로, 주인이 플레이어면 pvp 를 본다
-        else hurt = target.hurtByMob(dmg, (float) damage, attacker);
+        float amount = (float) damage;
+        // Paper: 치명타 화살이면 damageSource.critical()(플러그인 EntityDamageByEntityEvent.isCritical), 직접 엔티티는 이 화살
+        boolean hurt = org.domi.furnace.server.entity.damage.DamageContext.run(new org.domi.furnace.server.entity.damage.DamageContext.Extras(null, null, 0, null, this, isCritArrow() ? org.domi.furnace.server.entity.damage.DamageContext.CRITICAL : 0, false), () -> {
+            if (target instanceof CartTarget ct) return ct.cart.hurtByVia(dmg, amount, owner, this);   // 직접 원인(화살)을 넘긴다
+            if (target instanceof LivingEntity le) return le.hurtByVia(dmg, amount, owner, this);
+            if (target instanceof Player pl) return pl.hurtByVia(dmg, amount, owner, this);   // 막기 방향·관통은 화살로, 주인이 플레이어면 pvp 를 본다
+            return target.hurtByMob(dmg, amount, attacker);
+        });
         if (hurt) {
             if (enderman) return;
             if (target instanceof LivingEntity le) {

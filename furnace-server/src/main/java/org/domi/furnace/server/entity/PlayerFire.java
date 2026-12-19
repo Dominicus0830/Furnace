@@ -31,31 +31,44 @@ public final class PlayerFire {
         if (inLava) {
             lavaHurt(p, level);
             p.vitals().setFallDistance(p.vitals().fallDistance() * 0.5F);
+        } else {
+            p.lastLavaContact = null;   // Paper Entity.baseTick
         }
     }
 
     /** Entity.lavaHurt: 15초 불붙이고 용암 피해 4(피해가 들어갔으면 타는 소리). */
     public static void lavaHurt(Player p, ChunkLevel level) {
         p.igniteForSeconds(15.0F);
-        if (p.vitals().hurt(DamageType.byKey("lava"), 4.0F) && level != null) {
+        // Paper: lava().directBlock(level, lastLavaContact) — 칸을 모르면(용암 가마솥) 블록 없는 EntityDamageByBlockEvent
+        Pos at = p.lastLavaContact;
+        boolean hurt = at == null ? p.vitals().hurt(DamageType.byKey("lava"), 4.0F)
+                : org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(at), () -> p.vitals().hurt(DamageType.byKey("lava"), 4.0F));
+        if (hurt && level != null) {
             Shields.playSoundExceptSelf(p, level, "minecraft:entity.generic.burn", 0.4F, 2.0F + level.random().nextFloat() * 0.4F);
         }
     }
 
-    /** isInLava: 몸 상자(0.001 줄임)와 겹치는 용암 칸의 윗면이 상자 아래보다 높다(updateFluidHeightAndDoFluidPushing 의 높이 &gt; 0). */
+    /**
+     * isInLava: 몸 상자(0.001 줄임)와 겹치는 용암 칸의 윗면이 상자 아래보다 높다(updateFluidHeightAndDoFluidPushing 의 높이 &gt; 0).
+     * 같은 훑기에서 윗면이 상자 아래 이상인 마지막 용암 칸을 Paper lastLavaContact 로 남긴다(찾았을 때만).
+     */
     static boolean isInLava(ChunkLevel level, Player p) {
         AABB box = p.boundingBox().deflate(0.001);
         int x0 = Entity.floor(box.minX()), x1 = (int) Math.ceil(box.maxX()), y0 = Entity.floor(box.minY()), y1 = (int) Math.ceil(box.maxY());
         int z0 = Entity.floor(box.minZ()), z1 = (int) Math.ceil(box.maxZ());
         if (!level.hasChunksAt(x0, z0, x1 - 1, z1 - 1)) return false;
+        boolean in = false;
         for (int bx = x0; bx < x1; bx++) for (int by = y0; by < y1; by++) for (int bz = z0; bz < z1; bz++) {
             Pos pos = new Pos(bx, by, bz);
             int fluid = level.getFluidState(pos);
             if (!Fluids.isLava(fluid)) continue;
             double top = (float) by + FluidTicker.height(fluid, level, pos);
-            if (top >= box.minY() && top - box.minY() > 0.0) return true;
+            if (top >= box.minY()) {
+                p.lastLavaContact = pos;
+                if (top - box.minY() > 0.0) in = true;
+            }
         }
-        return false;
+        return in;
     }
 
     /** BaseFireBlock.entityInside(플레이어): 불 틱 +1(0 이 되면 8초 붙임)과 불 속 피해(불 1, 영혼 불 2). */

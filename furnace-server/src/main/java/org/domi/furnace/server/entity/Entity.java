@@ -584,6 +584,8 @@ public abstract non-sealed class Entity implements Rider {
         if (isInLava()) {
             lavaHurt();
             fallDistance *= 0.5F;
+        } else {
+            lastLavaContact = null;   // Paper
         }
         checkBelowWorld();
         setSharedFlagOnFire(remainingFireTicks > 0);
@@ -1043,10 +1045,16 @@ public abstract non-sealed class Entity implements Rider {
 
     protected void onBelowWorld() { discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.OUT_OF_WORLD); }
 
+    /** Paper Entity.lastLavaContact: 마지막 유체 훑기에서 닿은 용암 칸(훑는 순서로 마지막), 용암 밖이면 null. 용암 피해의 블록이다. */
+    private Pos lastLavaContact;
+
     public void lavaHurt() {
         if (!fireImmune()) {
             igniteForSeconds(15.0F);
-            if (hurt(Damage.LAVA, 4.0F)) playSound("minecraft:entity.generic.burn", 0.4F, 2.0F + random.nextFloat() * 0.4F);
+            // Paper: lava().directBlock(level, lastLavaContact) — 칸을 모르면(용암 가마솥) 블록 없는 EntityDamageByBlockEvent
+            boolean hurt = lastLavaContact == null ? hurt(Damage.LAVA, 4.0F)
+                    : org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(lastLavaContact), () -> hurt(Damage.LAVA, 4.0F));
+            if (hurt) playSound("minecraft:entity.generic.burn", 0.4F, 2.0F + random.nextFloat() * 0.4F);
         }
     }
 
@@ -1211,7 +1219,7 @@ public abstract non-sealed class Entity implements Rider {
     public void thunderHit(ChunkLevel level, LightningBolt bolt) {
         remainingFireTicks++;
         if (remainingFireTicks == 0) igniteForSeconds(8.0F);
-        hurt(new Damage("lightning_bolt", false, false, false), 5.0F);
+        org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(bolt), () -> hurt(new Damage("lightning_bolt", false, false, false), 5.0F));   // Paper customEventDamager(번개)
     }
 
     /** causeFallDamage: 기본 엔티티는 낙하 피해를 받지 않고, 승객에게 넘긴다(fall_damage_immune 종류는 넘기지 않는다). */
@@ -2093,21 +2101,26 @@ public abstract non-sealed class Entity implements Rider {
     public double fluidHeight(boolean water) { return water ? waterHeight : lavaHeight; }
 
     /** updateFluidHeightAndDoFluidPushing(tag, speed): 걸친 유체 칸의 높이를 재고 흐름 쪽으로 민다. */
-    private final double[] fluidScratch = new double[4];
+    private final double[] fluidScratch = new double[7];
 
     public boolean updateFluidHeightAndDoFluidPushing(boolean water, double speed) {
         if (touchingUnloadedChunk()) return false;
         double[] out = fluidScratch;
         boolean found = scanFluid(level, bb, water, isPushedByFluid(), isPlayer(), vx, vz, speed, out);
         if (out[0] != 0.0 || out[1] != 0.0 || out[2] != 0.0) setDeltaMovement(vx + out[0], vy + out[1], vz + out[2]);
-        if (water) waterHeight = out[3];
-        else lavaHeight = out[3];
+        if (water) {
+            waterHeight = out[3];
+        } else {
+            lavaHeight = out[3];
+            if (!Double.isNaN(out[4])) lastLavaContact = new Pos((int) out[4], (int) out[5], (int) out[6]);   // Paper: 찾았을 때만 바꾼다
+        }
         return found;
     }
 
     /**
      * Entity.updateFluidHeightAndDoFluidPushing 의 계산(touchingUnloadedChunk 검사는 부른 쪽): 몸통을 0.001 줄여 걸친 유체 칸의 가장 높은 표면(높이)과
      * 흐름 평균을 잰다. out = {속도에 더할 dx, dy, dz, 유체 높이}. 반환 = 유체에 닿았는가. 몹·플레이어(서버 물리 그림자)가 함께 쓴다.
+     * out 이 7칸 이상이면 out[4..6] 에 닿은 용암 칸 중 훑는 순서로 마지막 칸(Paper lastLavaContact, 물이거나 없으면 NaN)을 쓴다.
      */
     public static boolean scanFluid(ChunkLevel level, AABB bb, boolean water, boolean pushed, boolean player, double vx, double vz, double speed, double[] out) {
         AABB box = bb.deflate(0.001);
@@ -2116,6 +2129,8 @@ public abstract non-sealed class Entity implements Rider {
         boolean found = false;
         double fx = 0, fy = 0, fz = 0;
         int count = 0;
+        boolean lava = !water && out.length >= 7;
+        if (lava) out[4] = out[5] = out[6] = Double.NaN;
         for (int bx = x0; bx < x1; bx++) {
             for (int by = y0; by < y1; by++) {
                 for (int bz = z0; bz < z1; bz++) {
@@ -2125,6 +2140,11 @@ public abstract non-sealed class Entity implements Rider {
                     double top = (float) by + FluidTicker.height(fluid, level, p);
                     if (top >= box.minY()) {
                         found = true;
+                        if (lava) {
+                            out[4] = bx;
+                            out[5] = by;
+                            out[6] = bz;
+                        }
                         height = Math.max(top - box.minY(), height);
                         if (pushed) {
                             double[] flow = FluidTicker.flow(level, p, fluid);

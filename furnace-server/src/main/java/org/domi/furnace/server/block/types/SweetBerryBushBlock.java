@@ -44,7 +44,7 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
         entity.makeStuckInBlock(STUCK_XZ, STUCK_Y, STUCK_XZ);
         if (AGE.intValue(state) > 0 && (entity.xOld != entity.x() || entity.zOld != entity.z())
                 && hurtsMoving(entity.x() - entity.xOld, entity.z() - entity.zOld)) {
-            entity.hurt(org.domi.furnace.server.entity.Entity.Damage.SWEET_BERRY_BUSH, 1.0F);
+            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> entity.hurt(org.domi.furnace.server.entity.Entity.Damage.SWEET_BERRY_BUSH, 1.0F));   // Paper directBlock
         }
     }
 

@@ -36,11 +36,14 @@ public class WitherSkull extends AbstractHurtingProjectile {
         boolean hurt;
         if (owner instanceof LivingEntity ownerLiving) {
             Damage dmg = new Damage("wither_skull", false, false, false);
-            hurt = target instanceof LivingEntity le ? le.hurtByVia(dmg, 8.0F, owner, this) : target.hurtByMob(dmg, 8.0F, owner instanceof Mob m ? m : null);
+            hurt = target instanceof LivingEntity le ? le.hurtByVia(dmg, 8.0F, owner, this)
+                    : org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, 8.0F, owner instanceof Mob m ? m : null));
             if (hurt && !target.isAlive()) ownerLiving.heal(5.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.WITHER);
         } else {
             Damage magic = new Damage("magic", false, false, false);
-            hurt = target instanceof LivingEntity le ? le.hurtByVia(magic, 5.0F, null, this) : target.hurtByMob(magic, 5.0F, null);
+            // 바닐라 magic()(직접 엔티티 없음), Paper 는 customEventDamager(this) — 플러그인 이벤트의 때린 쪽만 이 해골
+            hurt = org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this),
+                    () -> target instanceof LivingEntity le ? le.hurtBy(magic, 5.0F, null) : target.hurtByMob(magic, 5.0F, null));
         }
         if (hurt) {
             int seconds = switch (level.difficulty()) {

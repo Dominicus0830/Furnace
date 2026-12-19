@@ -52,7 +52,8 @@ public class PointedDripstoneBlock extends BlockBehavior {
     @Override
     public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, float fallDistance) {
         if (isStalagmiteTip(state)) {
-            entity.causeFallDamage(fallDistance + 2.0F, 2.0F, org.domi.furnace.server.entity.Entity.Damage.STALAGMITE);
+            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.sharedBlock(pos),   // Paper stalagmite().directBlock(level, pos)
+                    () -> entity.causeFallDamage(fallDistance + 2.0F, 2.0F, org.domi.furnace.server.entity.Entity.Damage.STALAGMITE));
         } else {
             super.fallOn(level, state, pos, entity, fallDistance);
         }
