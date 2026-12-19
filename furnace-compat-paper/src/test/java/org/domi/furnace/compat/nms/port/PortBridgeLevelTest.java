@@ -183,6 +183,66 @@ class PortBridgeLevelTest {
     }
 
     @Test
+    void blockEntityPersistentDataContainerFieldIsLiveAndStable() {
+        // 필드 리다이렉트: Paper BlockEntity.persistentDataContainer — 월드의 보기는 그 칸의 살아 있는 영속 데이터, 읽을 때마다 같은 객체
+        BlockPos p = new BlockPos(baseX + 14, Y, baseZ + 8);
+        BlockEntity be = comparator(p);
+        var key = new org.bukkit.NamespacedKey("furnacetest", "v");
+        var pdc = org.domi.furnace.compat.nms.gen.FieldRedirects.get$BlockEntity$persistentDataContainer(be);
+        assertTrue(pdc == org.domi.furnace.compat.nms.gen.FieldRedirects.get$BlockEntity$persistentDataContainer(be), "same object each read");
+        run(p, () -> pdc.set(key, org.bukkit.persistence.PersistentDataType.STRING, "hello"));
+        assertEquals("hello", on(p, () -> pdc.get(key, org.bukkit.persistence.PersistentDataType.STRING)));
+        assertTrue(on(p, () -> serverComparator(p).bukkitValues(false)) != null, "stored on the server block entity");
+    }
+
+    @Test
+    void detachedBlockEntityPersistentDataContainerIsSavedWithItsContent() {
+        BlockPos p = new BlockPos(baseX + 16, Y, baseZ + 8);
+        var detached = new net.minecraft.world.level.block.entity.ComparatorBlockEntity(p, Blocks.COMPARATOR.defaultBlockState());
+        var key = new org.bukkit.NamespacedKey("furnacetest", "v");
+        var pdc = org.domi.furnace.compat.nms.gen.FieldRedirects.get$BlockEntity$persistentDataContainer(detached);
+        pdc.set(key, org.bukkit.persistence.PersistentDataType.INTEGER, 7);
+        assertTrue(detached.furnaceDetachedSave().getCompound("PublicBukkitValues").size() > 0, "saved form carries the container");
+        assertEquals(7, pdc.get(key, org.bukkit.persistence.PersistentDataType.INTEGER));
+    }
+
+    @Test
+    void structureBlockValueFieldsReachTheServerObject() {
+        BlockPos p = new BlockPos(baseX + 18, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.STRUCTURE_BLOCK.defaultBlockState(), 2 | 16));
+        var be = (net.minecraft.world.level.block.entity.StructureBlockEntity) on(p, () -> level.getBlockEntity(p));
+        run(p, () -> {
+            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$structureSize(be, new net.minecraft.core.Vec3i(3, 4, 5));
+            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$structureName(be, net.minecraft.resources.ResourceLocation.parse("test:house"));
+            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$author(be, "me");
+            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$mode(be, net.minecraft.world.level.block.state.properties.StructureMode.SAVE);
+            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$rotation(be, net.minecraft.world.level.block.Rotation.CLOCKWISE_90);
+        });
+        var server = (org.domi.furnace.server.block.entity.StructureBlockEntity) on(p, () -> serverLevel(p).getBlockEntity(pos(p)));
+        assertEquals(java.util.List.of(3, 4, 5), on(p, () -> java.util.List.of(server.structureSize()[0], server.structureSize()[1], server.structureSize()[2])));
+        assertEquals("test:house", on(p, () -> server.getStructureName()));
+        assertEquals("me", on(p, () -> server.author()));
+        assertEquals(org.domi.furnace.server.block.entity.StructureBlockEntity.Mode.SAVE, on(p, () -> server.mode()));
+        assertEquals(1, (int) on(p, () -> server.rotation()));
+        assertEquals(new net.minecraft.core.Vec3i(3, 4, 5), on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$StructureBlockEntity$structureSize(be)));
+        assertEquals("test:house", on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$StructureBlockEntity$structureName(be)).toString());
+        assertEquals(net.minecraft.world.level.block.Rotation.CLOCKWISE_90, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$StructureBlockEntity$rotation(be)));
+    }
+
+    @Test
+    void containerItemsFieldIsALiveSlotList() {
+        BlockPos p = new BlockPos(baseX + 20, Y, baseZ + 8);
+        run(p, () -> level.setBlock(p, Blocks.CHEST.defaultBlockState(), 2 | 16));
+        var be = (net.minecraft.world.level.block.entity.ChestBlockEntity) on(p, () -> level.getBlockEntity(p));
+        net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items = on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$ChestBlockEntity$items(be));
+        assertTrue(items == on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$ChestBlockEntity$items(be)), "same list each read");
+        assertEquals(27, items.size());
+        run(p, () -> items.set(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 5)));
+        assertEquals(5, (int) on(p, () -> be.getItem(3).getCount()));
+        assertEquals(net.minecraft.world.item.Items.DIAMOND, on(p, () -> items.get(3).getItem()));
+    }
+
+    @Test
     void removedBlockEntityKeepsItsOwnObjectAndCreatesNothing() {
         BlockPos p = new BlockPos(baseX + 10, Y, baseZ + 8);
         BlockEntity be = comparator(p);
