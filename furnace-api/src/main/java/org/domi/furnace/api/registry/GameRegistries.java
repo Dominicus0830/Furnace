@@ -29,6 +29,12 @@ public interface GameRegistries {
         throw new UnsupportedOperationException("defaultItemAttributeModifiers");
     }
 
+    /**
+     * 상태 효과("minecraft:speed")가 거는 속성 수정자(바닐라 MobEffects 정의의 addAttributeModifier 줄, 선언 순서). 수정자가 없는 효과·모르는 효과면 빈 목록.
+     * NMS 호환 MobEffect.attributeModifiers 가 이 값으로 채워진다. 아무 스레드에서 불러도 된다.
+     */
+    default List<EffectAttributeModifier> mobEffectAttributeModifiers(String effect) { throw new UnsupportedOperationException("mobEffectAttributeModifiers"); }
+
     /** 그 레지스트리의 항목 id(클라 번호 순). 모르는 레지스트리면 빈 목록. */
     List<String> entries(String registry);
 
