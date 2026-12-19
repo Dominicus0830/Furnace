@@ -1334,6 +1334,22 @@ public interface ChunkInternals {
         }
 
         /**
+         * 스포너 수레({@code MinecartSpawner.getSpawner()} 의 묶인 보기 — 바닐라 {@code BaseSpawner} 의 같은 이름 메서드·필드). op 는
+         * {@code getInt}(key 의 정수 칸, 돌려줌 Integer — key 는 저장 키 Delay·MinSpawnDelay·MaxSpawnDelay·SpawnCount·MaxNearbyEntities·RequiredPlayerRange·SpawnRange),
+         * {@code setInt}(key 칸에 value, 검사 없이 필드 대입 — 바닐라와 같다, null), {@code near}(x,y,z 칸 가운데 {@code isNearPlayer}, Boolean),
+         * {@code setEntityId}(text 엔티티 종류 이름을 다음 스폰 데이터에, null), {@code delay}(바닐라 {@code delay}: 다음 지연 뽑기·후보 고르기·이벤트 1, null),
+         * {@code tick}(x,y,z 칸에서 {@code serverTick}, null), {@code broadcast}(value 번 엔티티 이벤트, null), {@code save}(스포너 태그를 만들어 돌려줌, NbtCompound),
+         * {@code load}(tag 를 읽음, null). 스포너 수레가 아니면 IllegalArgumentException, 모르는 op·key 도 같다.
+         */
+        record OnSpawner(String op, String key, int value, int x, int y, int z, String text, org.domi.furnace.api.nbt.NbtCompound tag) implements EntityEdit, EntityOp {
+            public OnSpawner { java.util.Objects.requireNonNull(op, "op"); }
+
+            public OnSpawner(String op, String key, int value) { this(op, key, value, 0, 0, 0, null, null); }
+
+            public OnSpawner(String op, int x, int y, int z) { this(op, null, 0, x, y, z, null, null); }
+        }
+
+        /**
          * 워든 분노 관리({@code Warden.angerManagement} 의 묶인 보기 — 바닐라 {@code AngerManagement} 의 같은 이름 메서드). op 는 {@code increase}(target 에 amount 더함, 돌려줌 Integer),
          * {@code clear}(target 분노 지움, null), {@code active}(target 의 분노 — target 이 null 이면 가장 높은 값, Integer), {@code activeEntity}(필터를 통과한 맨 위 용의자의 UUID 또는 null),
          * {@code tick}(분노 식히기·UUID 변환 한 번, null). target 은 같은 레벨 엔티티·플레이어 UUID(없으면 IllegalArgumentException). 워든이 아니면 IllegalArgumentException.
