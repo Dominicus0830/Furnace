@@ -37,6 +37,13 @@ class ChunkAccess {
      */
     public final java.util.Map<Heightmap.Types, Heightmap> heightmaps = new java.util.EnumMap<>(Heightmap.Types.class);
 
+    /** Paper 필드(비공개, 처음 참): 빛이 맞게 계산돼 있는가 — Furnace 빛은 늘 계산돼 있어 처음은 참이다. {@code isLightCorrect}·{@code setLightCorrect} 몸통이 읽고 쓴다. */
+    private volatile boolean isLightCorrect = true;
+    /** Paper 필드(보호): 아직 블록 엔티티가 만들어지지 않은 칸의 NBT. 로드된 청크 보기는 서버가 곧바로 블록 엔티티를 만들어 늘 비어 있다(바닐라 setBlockEntityNbt 가 넣고 로드가 비운다). */
+    protected final java.util.Map<BlockPos, net.minecraft.nbt.CompoundTag> pendingBlockEntities = new java.util.HashMap<>();
+    /** Paper 필드(보호): 섹션마다 생성 뒤 처리할 칸(packed 좌표) 목록 — 처음엔 비어 있는(null) 칸. */
+    protected final it.unimi.dsi.fastutil.shorts.ShortList[] postProcessing;
+
     /** Furnace: 이 shim 의 거울(N2b-4 — 플러그인 쓰기를 주인이 서버로 들여온다). */
     final FurnaceChunkMirror furnaceMirror;
 
@@ -45,6 +52,7 @@ class ChunkAccess {
         this.pos = new ChunkPos(chunkX, chunkZ);
         this.chunkPos = this.pos;
         this.sections = new LevelChunkSection[NmsChunks.bridge().height(furnaceWorld) >> 4];
+        this.postProcessing = new it.unimi.dsi.fastutil.shorts.ShortList[sections.length];
         int[][] counts = initialCounts(sections.length);
         for (int i = 0; i < sections.length; i++) sections[i] = LevelChunkSection.furnaceView(this, i, counts == null ? null : counts[i]);
         for (Heightmap.Types t : Heightmap.Types.values()) if (t.keepAfterWorldgen()) heightmaps.put(t, Heightmap.furnaceView(this, t));
@@ -60,6 +68,7 @@ class ChunkAccess {
         this.pos = new ChunkPos(chunkX, chunkZ);
         this.chunkPos = this.pos;
         this.sections = new LevelChunkSection[0];
+        this.postProcessing = new it.unimi.dsi.fastutil.shorts.ShortList[0];
         this.furnaceMirror = null;
     }
 
@@ -88,6 +97,15 @@ class ChunkAccess {
     public org.domi.furnace.api.internal.ChunkInternals.ChunkMirror furnaceMirror() { return furnaceMirror; }
 
     public ChunkPos getPos() { return pos; }
+
+    /** 바닐라 ChunkAccess.isLightCorrect: 마지막으로 setLightCorrect 한 값(Furnace 빛은 늘 계산돼 있어 처음은 참). */
+    public boolean isLightCorrect() { return isLightCorrect; }
+
+    /** 바닐라 ChunkAccess.setLightCorrect: 표시를 바꾸고 저장 표시를 세운다(설계 R5c — 바닐라처럼). 빛을 다시 계산하지는 않는다. */
+    public void setLightCorrect(boolean correct) {
+        this.isLightCorrect = correct;
+        setUnsaved(true);
+    }
 
     @Override
     public int getMinBuildHeight() { return NmsChunks.bridge().minY(furnaceWorld); }
