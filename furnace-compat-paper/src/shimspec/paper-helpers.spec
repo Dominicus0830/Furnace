@@ -16,9 +16,6 @@ ref net.minecraft.advancements.DisplayInfo
   shouldShowToast
   shouldAnnounceChat
 
-# 바닐라 명령 감싸개 생성자가 받는 형식(몸통은 안 부른다)
-ref net.minecraft.commands.Commands
-
 # CrashReport 손 몸통(Paper CrashReport 바이트코드)이 부르는 형식. 새 SystemReport 는 지연 생성(얇은 껍데기 시험에서 던지지 않게)
 ref net.minecraft.CrashReportCategory
   <init>(Ljava/lang/String;)V

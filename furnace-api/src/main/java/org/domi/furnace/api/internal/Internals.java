@@ -462,6 +462,46 @@ public interface Internals {
         throw new UnsupportedOperationException("runFunction");
     }
 
+    /**
+     * <b>호환 어댑터 전용</b>(NMS {@code CommandDispatcher#execute}): 명령 한 줄(앞 '/' 없이)을 큐 없이 Brigadier 그대로 그 자리에서 읽고 실행해 결과 수를 돌려준다
+     * (바닐라 디스패처 직접 실행 — 실행 중인 명령 안에서 불러도 바로 돈다). permission 이 0 이상이면 그 권한으로, silent 면 출력을 숨긴다.
+     * 읽기·실행 오류는 바닐라 문구의 {@link org.domi.furnace.api.command.CommandParseException}. 전역 스레드면 바로, region 스레드가 아닌 다른 스레드면
+     * 전역으로 넘겨 끝날 때까지 기다린다. region 스레드는 전역을 기다리지 않으므로(서로 기다림 방지) 큐에 넣고 0 을 돌려준다. 불안정.
+     */
+    default int executeCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
+        throw new UnsupportedOperationException("executeCommand");
+    }
+
+    /**
+     * <b>호환 어댑터 전용</b>(NMS {@code Commands#performPrefixedCommand}): 명령 한 줄을 서버 명령 큐로 실행한다(앞 '/' 는 떼고, 실패는 출처에 빨간 문구).
+     * 아무 스레드 — 전역이 아니면 전역으로 넘기고 바로 돌아온다. 불안정.
+     */
+    default void performCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
+        throw new UnsupportedOperationException("performCommand");
+    }
+
+    /**
+     * <b>호환 어댑터 전용</b>(NMS {@code CommandDispatcher#parse} 의 서버 명령 그림자): 명령 한 줄을 서버 트리로 읽기만 해 본다.
+     * 끝까지 읽히면 null, 아니면 바닐라 {@code Commands.validateParseResults} 와 같은 오류(문구·입력·커서). 아무 스레드. 불안정.
+     */
+    default org.domi.furnace.api.command.CommandParseException parseCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission) {
+        throw new UnsupportedOperationException("parseCommand");
+    }
+
+    /**
+     * <b>호환 어댑터 전용</b>(NMS {@code CommandDispatcher#getCompletionSuggestions}): 서버 명령 트리로 line 의 cursor 자리 자동완성 후보(범위는 line 기준).
+     * 아무 스레드(플러그인 자동완성은 각자 정한 스레드로 간다). 불안정.
+     */
+    default java.util.concurrent.CompletableFuture<java.util.List<org.domi.furnace.api.command.CommandBuilder.Suggestion>> suggestCommand(
+            String line, int cursor, org.domi.furnace.api.command.CommandSourceView where, int permission) {
+        throw new UnsupportedOperationException("suggestCommand");
+    }
+
+    /** <b>호환 어댑터 전용</b>: 루트 아래 그 이름 명령을 이 자리·권한이 쓸 수 있는가(바닐라 {@code CommandNode#canUse}). 없는 이름이면 false. 불안정. */
+    default boolean canUseCommand(String name, org.domi.furnace.api.command.CommandSourceView where, int permission) {
+        throw new UnsupportedOperationException("canUseCommand");
+    }
+
     /** 플레이어 통계 다리(호환 계층 전용). */
     default StatsInternals stats() { throw new UnsupportedOperationException("stats"); }
 

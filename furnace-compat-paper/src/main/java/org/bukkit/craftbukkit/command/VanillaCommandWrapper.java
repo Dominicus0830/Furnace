@@ -9,7 +9,7 @@ import org.bukkit.command.defaults.BukkitCommand;
 
 /**
  * Paper {@code VanillaCommandWrapper}: 바닐라 명령 노드를 Bukkit 명령으로 비춘 것. 권한 이름 규칙({@link #getPermission})은 Paper 와 같고(NMS 몸통이 부른다),
- * 실행·자동완성은 Furnace 가 바닐라 명령 트리를 따로 돌리므로 이 감싸개로는 하지 않는다(Paper 의 Commands#performPrefixedCommand 대신 — 불러 주면 예외로 알린다).
+ * 실행·자동완성도 Paper 처럼 서버 명령 관리자({@code MinecraftServer#getCommands} — 서버 명령 트리)로 한다.
  */
 public class VanillaCommandWrapper extends BukkitCommand {
 
@@ -26,18 +26,38 @@ public class VanillaCommandWrapper extends BukkitCommand {
         this.setPermission(getPermission(vanillaCommand));
     }
 
+    net.minecraft.commands.Commands commands() { return net.minecraft.server.MinecraftServer.getServer().getCommands(); }
+
+    /** Paper: 권한이 있으면 이 명령 이름으로 다시 쓴 줄을 서버 명령 큐로(타이밍 이름은 친 이름). 늘 true. */
     @Override
     public boolean execute(CommandSender sender, String commandLabel, String[] args) {
-        throw new UnsupportedOperationException("VanillaCommandWrapper#execute is not supported: Furnace runs vanilla commands through its own command tree");
+        if (!testPermission(sender)) return true;
+        CommandSourceStack listener = getListener(sender);
+        commands().performPrefixedCommand(listener, toDispatcher(args, getName()), toDispatcher(args, commandLabel));
+        return true;
     }
 
+    /** Paper: 이 명령 이름으로 다시 쓴 줄의 자동완성 글(이미 끝난 후보만 — Paper 도 기다리지 않는다). */
     @Override
     public List<String> tabComplete(CommandSender sender, String alias, String[] args, Location location) throws IllegalArgumentException {
-        throw new UnsupportedOperationException("VanillaCommandWrapper#tabComplete is not supported: Furnace completes vanilla commands through its own command tree");
+        com.google.common.base.Preconditions.checkArgument(sender != null, "Sender cannot be null");
+        com.google.common.base.Preconditions.checkArgument(args != null, "Arguments cannot be null");
+        com.google.common.base.Preconditions.checkArgument(alias != null, "Alias cannot be null");
+        CommandSourceStack listener = getListener(sender);
+        com.mojang.brigadier.ParseResults<CommandSourceStack> parsed = commands().getDispatcher().parse(toDispatcher(args, getName()), listener);
+        List<String> results = new java.util.ArrayList<>();
+        commands().getDispatcher().getCompletionSuggestions(parsed).thenAccept(s -> s.getList().forEach(x -> results.add(x.getText())));
+        return results;
     }
 
+    /** Paper getListener: 보낸 쪽의 명령 출처(모든 보낸이를 감싼다 — 엔티티·블록·콘솔·원격 콘솔). */
     public static CommandSourceStack getListener(CommandSender sender) {
-        throw new UnsupportedOperationException("Cannot make " + sender + " a vanilla command listener");
+        return CommandSourceStack.furnaceOf(sender);
+    }
+
+    /** Paper toDispatcher: 이름 + (" " + 인자들). */
+    private String toDispatcher(String[] args, String name) {
+        return name + (args.length > 0 ? " " + String.join(" ", args) : "");
     }
 
     /** Paper: 넘겨받은(redirect) 끝 노드의 이름으로 {@code minecraft.command.<이름>}(기본 네임스페이스는 뗀다). */

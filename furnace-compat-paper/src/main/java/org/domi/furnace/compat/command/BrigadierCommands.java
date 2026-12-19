@@ -65,6 +65,8 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
     private final Furnace server;
     private final long tabTimeoutMillis;
     private final CommandDispatcher<CommandSourceStack> dispatcher;
+    /** NMS {@code Commands} 의 디스패처를 받치는 등록기인가(수명주기 문맥이 없고, 주인은 부른 플러그인, 그림자 노드가 서버 노드를 대신한다). */
+    private final boolean nms;
     private LifecycleEventOwner currentContext;
     private volatile boolean invalid;
     /** 지금 루트에 붙이는 노드의 주인(register(PluginMeta, …) 는 그 플러그인, 날 dispatcher.register 는 처리기 주인). */
@@ -80,10 +82,22 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
 
     /** @param tabTimeoutMillis 연결 스레드가 전역 스레드의 자동완성 결과를 기다리는 한도(옛 명령과 같다) */
     public BrigadierCommands(Furnace server, long tabTimeoutMillis) {
+        this(server, tabTimeoutMillis, false);
+    }
+
+    private BrigadierCommands(Furnace server, long tabTimeoutMillis, boolean nms) {
         this.server = server;
         this.tabTimeoutMillis = tabTimeoutMillis;
-        this.dispatcher = new CommandDispatcher<>(new MirrorRoot());
+        this.nms = nms;
+        this.dispatcher = nms ? new NmsDispatcher(new MirrorRoot()) : new CommandDispatcher<>(new MirrorRoot());
     }
+
+    /**
+     * 바닐라 {@code Commands#getDispatcher} 자리의 등록기(Paper 의 {@code MinecraftServer.getCommands().getDispatcher()} — 바닐라 디스패처 그 자체).
+     * 루트에 붙인 노드는 부른 플러그인 것으로 서버 트리에 올라가고, 서버의 다른 명령은 루트마다 그림자 노드로 보인다. 파싱·실행·자동완성은 서버 트리로 한다.
+     * 수명주기 등록기와 달리 무효화되지 않는다.
+     */
+    public static BrigadierCommands nms(Furnace server) { return new BrigadierCommands(server, 1000, true); }
 
     private CommandRegistry registry() { return server.commands(); }
 
@@ -236,6 +250,7 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
     private final class MirrorRoot extends RootCommandNode<CommandSourceStack> {
         @Override
         public void addChild(CommandNode<CommandSourceStack> node) {
+            if (node instanceof ShadowNode) return;   // 서버 노드를 그 자리에 다시 붙이기 = 자기 자신과 합치기(Paper unwrapNode 뒤 바닐라 addChild)
             if (!(node instanceof LiteralCommandNode<CommandSourceStack>)) {
                 throw new IllegalArgumentException("Only literal nodes can be added to the root of the command tree: " + node);
             }
@@ -259,7 +274,8 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
         public CommandNode<CommandSourceStack> getChild(String name) {
             CommandNode<CommandSourceStack> own = roots.get(name);
             if (own != null && registry().rootKind(name) != CommandRegistry.RootKind.NONE) return own;
-            return registry().rootKind(name) == CommandRegistry.RootKind.NONE ? null : shadows.computeIfAbsent(name, ShadowNode::new);
+            if (registry().rootKind(name) == CommandRegistry.RootKind.NONE) return null;
+            return shadows.computeIfAbsent(name, n -> nms ? new NmsShadowNode(n) : new ShadowNode(n));
         }
     }
 
@@ -267,8 +283,23 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
 
     private FurnacePlugin owner() {
         if (registering != null) return registering;
+        if (nms) {
+            // Paper 의 바닐라 디스패처에는 주인이 없다 — Furnace 는 부른 플러그인에 묶어 그 플러그인이 꺼지면 같이 내린다
+            FurnacePlugin caller = callerPlugin();
+            if (caller == null) throw new IllegalStateException("Commands can only be added to the server command dispatcher from a plugin");
+            return caller;
+        }
         if (currentContext == null) throw new IllegalStateException("No lifecycle owner context is set");
         return pluginOf(currentContext.getPluginMeta().getName());
+    }
+
+    /** 스택에서 가장 가까운 플러그인(없으면 null). */
+    private static FurnacePlugin callerPlugin() {
+        return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
+                .map(f -> (FurnacePlugin) org.domi.furnace.compat.paper.PluginLoaders.of(f.getDeclaringClass().getClassLoader()))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null));
     }
 
     private static FurnacePlugin pluginOf(String name) {
@@ -286,7 +317,9 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
         if (hit != null) return hit;
         CommandBuilder spec;
         if (node instanceof ShadowNode) {
-            throw new IllegalArgumentException("Cannot register a node that only mirrors a server command: " + node.getName());
+            return CommandBuilder.serverCommand(node.getName());   // Paper unwrapNode: 그림자는 그 서버 노드 그대로(리다이렉트 대상)
+        } else if (nms && node == dispatcher.getRoot()) {
+            return CommandBuilder.serverRoot();   // 바닐라 디스패처 루트로 잇는 리다이렉트(/execute … run 꼴)
         } else if (node instanceof LiteralCommandNode<CommandSourceStack> literal) {
             spec = CommandBuilder.literal(literal.getLiteral());
         } else if (node instanceof ArgumentCommandNode<CommandSourceStack, ?> arg) {
@@ -556,8 +589,12 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
     /**
      * Paper ShadowBrigNode 자리: 이 등록기가 만들지 않은 서버 노드(예: /execute 앞부분)를 문맥에 보일 때 쓰는 이름뿐인 노드. 실행·자식은 없다.
      */
-    static final class ShadowNode extends LiteralCommandNode<CommandSourceStack> {
-        ShadowNode(String name) { super(name, context -> 0, s -> false, null, null, false); }
+    static class ShadowNode extends LiteralCommandNode<CommandSourceStack> {
+        ShadowNode(String name) { this(name, context -> 0, s -> false); }
+
+        ShadowNode(String name, Command<CommandSourceStack> command, java.util.function.Predicate<CommandSourceStack> requirement) {
+            super(name, command, requirement, null, null, false);
+        }
 
         @Override
         public Collection<CommandNode<CommandSourceStack>> getChildren() { throw new UnsupportedOperationException("Cannot retrieve children from this node."); }
@@ -567,5 +604,133 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
 
         @Override
         public void addChild(CommandNode<CommandSourceStack> node) { throw new UnsupportedOperationException("Cannot modify children for this node."); }
+    }
+
+    // ------------------------------------------------------------------ NMS 디스패처(바닐라 Commands.dispatcher 자리)
+
+    /**
+     * NMS 디스패처 루트 아래 서버 명령(바닐라·Paper API·Bukkit 명령) 하나. Paper 에서는 진짜 바닐라 노드라 실행·조건이 그 명령 그대로다 —
+     * 여기서는 조건은 서버 노드의 {@code canUse}, 실행은 그 줄을 서버가 돌린다. 리다이렉트 대상이 되면 서버 노드 그대로 잇는다({@link #convert}).
+     * 자식은 보이지 않고(빈 목록), 붙인 자식은 서버 노드에 합친다(바닐라 addChild 와 같다 — 실행기는 그대로, 자식만 더해진다).
+     */
+    private final class NmsShadowNode extends ShadowNode {
+        NmsShadowNode(String name) {
+            super(name, context -> executeLine(context.getInput().substring(context.getRange().getStart()), context.getSource()),
+                    source -> org.domi.furnace.api.internal.Internals.get().canUseCommand(name, view(source), permissionOf(source)));
+        }
+
+        @Override
+        public Collection<CommandNode<CommandSourceStack>> getChildren() { return List.of(); }
+
+        @Override
+        public CommandNode<CommandSourceStack> getChild(String name) { return null; }
+
+        @Override
+        public void addChild(CommandNode<CommandSourceStack> node) {
+            FurnacePlugin owner = owner();
+            FurnacePlugin before = registering;
+            registering = owner;
+            try {
+                registry().addRoot(owner, CommandBuilder.literal(getLiteral()).then(convert(node)));
+            } finally {
+                registering = before;
+            }
+        }
+    }
+
+    /** NMS 출처의 권한 단계(서버가 준 자리면 그 자리의 것 — -1). */
+    static int permissionOf(CommandSourceStack s) {
+        if (!(s instanceof net.minecraft.commands.CommandSourceStack nms)) return -1;
+        if (nms.furnacePermissionOverride() != null) return nms.furnacePermissionOverride();
+        if (nms.furnaceView() != null) return -1;
+        return org.domi.furnace.compat.nms.NmsServerFields.stackPermissionLevel(nms);
+    }
+
+    private static boolean silentOf(CommandSourceStack s) {
+        return s instanceof net.minecraft.commands.CommandSourceStack nms && nms.furnaceSilentOverride();
+    }
+
+    /** 명령 한 줄(앞 '/' 없이)을 서버 트리로 그 자리에서 읽고 실행한다(바닐라 디스패처 execute). */
+    static int executeLine(String line, CommandSourceStack source) throws CommandSyntaxException {
+        try {
+            return org.domi.furnace.api.internal.Internals.get().executeCommand(line, view(source), permissionOf(source), silentOf(source));
+        } catch (CommandParseException e) {
+            throw syntaxError(e);
+        }
+    }
+
+    /** 명령 한 줄을 서버 명령 큐로(바닐라 Commands#performPrefixedCommand — 실패는 출처에 빨간 문구). */
+    public static void performLine(String line, CommandSourceStack source) {
+        org.domi.furnace.api.internal.Internals.get().performCommand(line, view(source), permissionOf(source), silentOf(source));
+    }
+
+    /**
+     * 바닐라 디스패처 자리. 루트는 거울(등록은 서버 트리로)이고, 서버 트리가 정답이므로 읽기·실행·자동완성은 줄 그대로 서버가 한다 —
+     * 이 디스패처로 붙인 플러그인 명령도 서버 트리에 있으므로 같은 길이다(Paper: 바닐라 디스패처 하나에 모두 있다).
+     * 읽기 결과에는 첫 낱말의 루트 노드(이 등록기 것이면 그 노드, 아니면 그림자)와 서버가 낸 오류(문구·커서)를 담는다.
+     */
+    private final class NmsDispatcher extends CommandDispatcher<CommandSourceStack> {
+        NmsDispatcher(RootCommandNode<CommandSourceStack> root) { super(root); }
+
+        @Override
+        public com.mojang.brigadier.ParseResults<CommandSourceStack> parse(String command, CommandSourceStack source) {
+            return parse(new StringReader(command), source);
+        }
+
+        @Override
+        public com.mojang.brigadier.ParseResults<CommandSourceStack> parse(StringReader command, CommandSourceStack source) {
+            String input = command.getString();
+            int start = command.getCursor();
+            String line = input.substring(start);
+            int space = line.indexOf(' ');
+            String head = space < 0 ? line : line.substring(0, space);
+            CommandNode<CommandSourceStack> rootChild = head.isEmpty() ? null : getRoot().getChild(head);
+            com.mojang.brigadier.context.CommandContextBuilder<CommandSourceStack> ctx =
+                    new com.mojang.brigadier.context.CommandContextBuilder<>(this, source, getRoot(), start);
+            StringReader reader = new StringReader(command);
+            CommandParseException error = org.domi.furnace.api.internal.Internals.get().parseCommand(line, view(source), permissionOf(source));
+            if (error == null) {
+                if (rootChild != null) ctx.withNode(rootChild, StringRange.between(start, input.length()));
+                ctx.withCommand(c -> executeLine(c.getInput().substring(c.getRange().getStart()), c.getSource()));
+                reader.setCursor(input.length());
+                return new com.mojang.brigadier.ParseResults<>(ctx, reader, Map.of());
+            }
+            int cursor = error.cursor() < 0 ? start : Math.min(input.length(), start + error.cursor());
+            reader.setCursor(cursor);
+            if (rootChild != null && cursor > start + head.length()) ctx.withNode(rootChild, StringRange.between(start, start + head.length()));
+            CommandSyntaxException e = syntaxError(new CommandParseException(error.text(), input, cursor));
+            return new com.mojang.brigadier.ParseResults<>(ctx, reader, Map.of(rootChild != null ? rootChild : getRoot(), e));
+        }
+
+        /** Brigadier execute: 다 읽히지 않았으면 같은 오류, 아니면 그 줄을 서버가 실행한다. */
+        @Override
+        public int execute(com.mojang.brigadier.ParseResults<CommandSourceStack> parse) throws CommandSyntaxException {
+            if (parse.getReader().canRead()) {
+                if (parse.getExceptions().size() == 1) throw parse.getExceptions().values().iterator().next();
+                if (parse.getContext().getRange().isEmpty()) {
+                    throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand().createWithContext(parse.getReader());
+                }
+                throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument().createWithContext(parse.getReader());
+            }
+            String input = parse.getReader().getString();
+            return executeLine(input.substring(parse.getContext().getRange().getStart()), parse.getContext().getSource());
+        }
+
+        /** 자동완성은 서버 트리로(cursor 는 읽은 줄 기준 — 후보 범위도 그 줄 기준으로 되돌린다). */
+        @Override
+        public CompletableFuture<Suggestions> getCompletionSuggestions(com.mojang.brigadier.ParseResults<CommandSourceStack> parse, int cursor) {
+            String input = parse.getReader().getString();
+            int start = parse.getContext().getRange().getStart();
+            CommandSourceStack source = parse.getContext().getSource();
+            String line = input.substring(start, Math.max(start, Math.min(cursor, input.length())));
+            return org.domi.furnace.api.internal.Internals.get().suggestCommand(line, line.length(), view(source), permissionOf(source))
+                    .thenApply(list -> {
+                        List<CommandBuilder.Suggestion> shifted = new ArrayList<>(list.size());
+                        for (CommandBuilder.Suggestion x : list) {
+                            shifted.add(new CommandBuilder.Suggestion(x.start() + start, x.end() + start, x.text(), x.tooltip(), x.integer()));
+                        }
+                        return suggestions(input.substring(0, start + line.length()), shifted);
+                    });
+        }
     }
 }
