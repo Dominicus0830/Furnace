@@ -69,6 +69,16 @@ class BukkitPlayerSleepApiTest {
             on(p, () -> { p.wakeup(true); return null; });
             server.tick(1);
             assertFalse(p.isSleeping());
+
+            // NMS stopSleepInBed 는 안 자면 아무것도 안 하고, disconnect 는 끊김 표시와 함께 자는 사람을 깨운다(바닐라 정리)
+            var handle = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle();
+            on(p, () -> { handle.stopSleepInBed(true, false); return null; });
+            assertTrue(on(p, () -> p.sleep(head, true)), "다시 잔다");
+            server.tick(1);
+            assertTrue(p.isSleeping());
+            on(p, () -> { handle.disconnect(); return null; });
+            server.tick(1);
+            assertFalse(p.isSleeping(), "disconnect 가 깨운다");
         }
     }
 }

@@ -26,6 +26,12 @@ public final class BlockBreaking {
 
         /** 부수기 시작 허가(Paper 의 PlayerInteractEvent LEFT_CLICK_BLOCK — 거리·높이·스폰 보호 검사 뒤, 크리에이티브 즉시 파괴 앞). 거짓이면 블록을 되돌려 보낸다. */
         default boolean allowStartDestroy(BlockLevel level, Pos pos) { return true; }
+
+        /** 부수는 속도를 정한 뒤 BlockDamageEvent(Paper): null 이면 취소(부수기 시작 안 함), 아니면 처리기가 정한 instaBreak. */
+        default Boolean blockDamage(BlockLevel level, Pos pos, boolean instaBreak) { return instaBreak; }
+
+        /** 부수기를 도중에 그만둠(BlockDamageAbortEvent). */
+        default void blockDamageAbort(BlockLevel level, Pos pos) {}
     }
 
     private int gameTicks;
@@ -80,7 +86,9 @@ public final class BlockBreaking {
                     BlockBehaviors.of(state).attack(state, level, pos, player);
                     f = BlockBehaviors.of(state).getDestroyProgress(state, player, level, pos);
                 }
-                if (!air && f >= 1.0F) {
+                Boolean insta = host.blockDamage(level, pos, f >= 1.0F);   // Paper: 공기여도 f 는 1.0 으로 넘어간다
+                if (insta == null) return;
+                if (!air && insta) {
                     destroyAndAck(level, player, host, pos);
                 } else {
                     if (isDestroyingBlock) host.sendBlockUpdate(level, destroyPos);   // 다른 블록을 시작함(클라 즉시 파괴를 서버가 거부)
@@ -116,6 +124,7 @@ public final class BlockBreaking {
                 isDestroyingBlock = false;
                 if (!destroyPos.equals(pos)) level.destroyBlockProgress(player.entityId(), destroyPos, -1);   // 바닐라는 경고 로그도 남긴다
                 level.destroyBlockProgress(player.entityId(), pos, -1);
+                host.blockDamageAbort(level, pos);
             }
             default -> {}
         }
