@@ -565,6 +565,11 @@ class Entity {
         return (Boolean) furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSight(target));
     }
 
+    /** 호환 모듈 전용(손 {@code EnderDragonPhaseManager}): 서버 엔더 드래곤 단계 관리자의 조작 하나(op 는 EntityEdit.OnDragonPhase). 규칙은 {@link #furnaceNavEdit} 와 같다. */
+    public Object furnaceDragonPhaseEdit(String what, String op, int id) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnDragonPhase(op, id));
+    }
+
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedAnger}): 서버 워든 분노 관리의 조작 하나(op 는 EntityEdit.OnAnger). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceAngerEdit(String what, String op, java.util.UUID target, int amount) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnAnger(op, target, amount));

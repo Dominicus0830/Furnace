@@ -1327,6 +1327,14 @@ public interface ChunkInternals {
             public OnAnger { java.util.Objects.requireNonNull(op, "op"); }
         }
 
+        /**
+         * 엔더 드래곤 단계 관리자({@code EnderDragon.getPhaseManager()} 의 묶인 보기). op: {@code id}(지금 단계 id 0~10, Integer), {@code sitting}(id 단계의 isSitting, Boolean — 지금 단계가 아니어도 된다),
+         * {@code set}(id 단계로 바꾼다 — 같은 단계면 아무 일 없음, 바닐라 setPhase 처럼 끝 → 데이터 칸 → 시작, null). 엔더 드래곤이 아니면 IllegalArgumentException, 모르는 op 도 같다.
+         */
+        record OnDragonPhase(String op, int id) implements EntityEdit {
+            public OnDragonPhase { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
         /** 습격자가 속한 습격({@code Raider.raid} — 읽기 전용): 돌려줌 {@code org.domi.furnace.api.world.RaidInfo}, 습격 밖이면 null. 습격자가 아니면 IllegalArgumentException. */
         record OnRaid() implements EntityEdit {}
 

@@ -1212,6 +1212,17 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     default -> throw new IllegalArgumentException("unknown anger op " + a.op());
                 };
             }
+            case EntityEdit.OnDragonPhase d -> {
+                if (!(e instanceof org.domi.furnace.server.entity.EnderDragon dragon)) throw new IllegalArgumentException("not an ender dragon: " + e);
+                var phases = dragon.getPhaseManager();
+                if (!d.op().equals("id") && (d.id() < 0 || d.id() >= org.domi.furnace.server.entity.DragonPhase.COUNT)) throw new IllegalArgumentException("no dragon phase " + d.id());
+                return switch (d.op()) {
+                    case "id" -> phases.getCurrentPhase().id();
+                    case "sitting" -> phases.getPhase(d.id()).isSitting();
+                    case "set" -> { phases.setPhase(d.id()); yield null; }
+                    default -> throw new IllegalArgumentException("unknown dragon phase op " + d.op());
+                };
+            }
             case EntityEdit.OnRaid ignored -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Raider raider)) throw new IllegalArgumentException("not a raider: " + e);
                 var raid = raider.getCurrentRaid();
