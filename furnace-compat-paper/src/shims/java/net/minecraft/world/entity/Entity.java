@@ -570,6 +570,11 @@ class Entity {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnDragonPhase(op, id));
     }
 
+    /** 호환 모듈 전용: 드래곤 단계 onHurt(피해 종류·직접 맞힌 엔티티·피해량을 싣는다). 규칙은 {@link #furnaceDragonPhaseEdit} 와 같다. */
+    public Object furnaceDragonPhaseEdit(String what, String op, int id, java.util.UUID target, double[] vec, String type) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnDragonPhase(op, id, target, vec, type));
+    }
+
     /** 호환 모듈 전용: 드래곤 단계 조작 중 대상·벡터를 싣는 것(setTarget·setTargetVec). 규칙은 {@link #furnaceDragonPhaseEdit} 와 같다. */
     public Object furnaceDragonPhaseEdit(String what, String op, int id, java.util.UUID target, double[] vec) {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnDragonPhase(op, id, target, vec));

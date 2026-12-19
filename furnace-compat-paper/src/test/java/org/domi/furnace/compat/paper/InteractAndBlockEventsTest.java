@@ -175,7 +175,7 @@ class InteractAndBlockEventsTest {
 
     @Test
     void notYetFiredEventsAreKnownAndUnbridged() {
-        for (String n : List.of("org.bukkit.event.block.BlockDispenseEvent", "org.bukkit.event.block.NotePlayEvent")) {
+        for (String n : List.of("org.bukkit.event.block.BlockCanBuildEvent", "org.bukkit.event.block.NotePlayEvent")) {
             Class<? extends org.bukkit.event.Event> c;
             try {
                 c = Class.forName(n).asSubclass(org.bukkit.event.Event.class);

@@ -77,6 +77,27 @@ public final class CraftChunk implements Chunk {
         return out.toArray(new org.bukkit.entity.Entity[0]);
     }
 
+    @Override
+    public java.util.Collection<org.bukkit.block.BlockState> getTileEntities(java.util.function.Predicate<? super org.bukkit.block.Block> blockPredicate, boolean useSnapshot) {
+        java.util.Objects.requireNonNull(blockPredicate, "blockPredicate");
+        java.util.List<org.bukkit.block.BlockState> out = new java.util.ArrayList<>();
+        var cells = furnace().blockEntityPositionsNow(x, z);
+        if (cells.isEmpty()) return out;
+        for (var p : cells.get()) {
+            org.bukkit.block.Block b = getWorld().getBlockAt(p.x(), p.y(), p.z());
+            if (blockPredicate.test(b)) out.add(b.getState(useSnapshot));
+        }
+        return out;
+    }
+
+    private org.bukkit.persistence.PersistentDataContainer pdc;
+
+    @Override
+    public org.bukkit.persistence.PersistentDataContainer getPersistentDataContainer() {
+        if (pdc == null) pdc = org.domi.furnace.compat.paper.PdcViews.craft(new org.domi.furnace.compat.paper.ChunkPdc(dimension, x, z));
+        return pdc;
+    }
+
     public CraftWorld getCraftWorld() { return (CraftWorld) getWorld(); }
 
     /**

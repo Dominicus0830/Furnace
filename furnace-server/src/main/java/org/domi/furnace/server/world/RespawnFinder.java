@@ -23,13 +23,23 @@ public final class RespawnFinder {
     private RespawnFinder() {}
 
     /** ServerPlayer.RespawnPosAngle: 설 자리와 바라볼 방향. */
-    public record Spot(double x, double y, double z, float yaw) {}
+    public record Spot(double x, double y, double z, float yaw, int kind) {
+        /** 강제 지점(침대도 정박기도 아님). */
+        public Spot(double x, double y, double z, float yaw) { this(x, y, z, yaw, KIND_FORCED); }
+    }
+
+    /** RespawnPosAngle 의 (isBedSpawn, isAnchorSpawn) 짝: 강제 지점 (false,false), 침대 (true,false), 정박기 (false,true). */
+    public static final int KIND_FORCED = 0, KIND_BED = 1, KIND_ANCHOR = 2;
 
     /**
      * 첫 단계의 결과. transition 이 있으면 그 차원 그 자리(level 은 그 차원 region 레벨). 없으면 오버월드 월드 스폰으로 가고,
      * missing 이면 리스폰 블록이 없다는 알림(리스폰 지점은 이어받지 않는다). depleteSoundSeed 는 리스폰 자리 칸이 정박기면 그 소리 씨앗.
      */
-    public record Outcome(World world, DimensionTransition transition, boolean missing, Long depleteSoundSeed) {}
+    public record Outcome(World world, DimensionTransition transition, boolean missing, Long depleteSoundSeed, int kind) {
+        public Outcome(World world, DimensionTransition transition, boolean missing, Long depleteSoundSeed) {
+            this(world, transition, missing, depleteSoundSeed, KIND_FORCED);
+        }
+    }
 
     /** 이 월드 무리의 그 차원 월드(서버 getLevel). 없으면 null. */
     static World worldFor(World any, String dimension) {
@@ -59,16 +69,18 @@ public final class RespawnFinder {
         }
         Pos pos = new Pos(rp[0], rp[1], rp[2]);
         Long[] seed = new Long[1];
+        int[] kind = new int[1];
         target.completeTravel(new PortalTravel(target.dimension(), rp[0], rp[2], 0, 2, level -> {
             Spot s = findRespawnAndUseSpawnBlock(level, pos, angle, forced, keepAllPlayerData);
             if (s == null) return null;
+            kind[0] = s.kind();
             // PlayerList.respawn: keepAllPlayerData 가 아니면 리스폰 자리 칸이 정박기일 때 deplete 소리(씨앗 = 레벨 난수)
             if (!keepAllPlayerData && B.is(level.getBlockState(new Pos((int) Math.floor(s.x()), (int) Math.floor(s.y()), (int) Math.floor(s.z()))),
                     "minecraft:respawn_anchor")) {
                 seed[0] = level.random().nextLong();
             }
             return new DimensionTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, s.yaw(), 0.0F);
-        }), (level, t) -> done.accept(t == null ? new Outcome(null, null, true, null) : new Outcome(target, t, false, seed[0])));
+        }), (level, t) -> done.accept(t == null ? new Outcome(null, null, true, null) : new Outcome(target, t, false, seed[0], kind[0])));
     }
 
     /** 월드 스폰 흩뿌리기에서 미리 올릴 최대 반경(블록). 이보다 큰 spawnRadius 는 올라와 있는 청크 안에서만 고른다(바닐라는 필요할 때 불러온다). */
@@ -128,11 +140,11 @@ public final class RespawnFinder {
         if (behavior instanceof RespawnAnchorBlock && (forced || RespawnAnchorBlock.charge(st) > 0) && RespawnAnchorBlock.canSetSpawn(level)) {
             Vec3 v = RespawnAnchorBlock.findStandUpPosition(level, pos);
             if (!forced && !keepAllPlayerData && v != null) level.setBlock(pos, RespawnAnchorBlock.withCharge(st, RespawnAnchorBlock.charge(st) - 1), 3);
-            return v == null ? null : new Spot(v.x(), v.y(), v.z(), lookAtYaw(v, pos));
+            return v == null ? null : new Spot(v.x(), v.y(), v.z(), lookAtYaw(v, pos), KIND_ANCHOR);
         } else if (behavior instanceof BedBlock && BedBlock.canSetSpawn(level)) {
             int facing = Dir.byName(B.prop("facing").valueName(st));
             Vec3 v = DismountHelper.playerBedStandUpPosition(level, pos, facing, angle);
-            return v == null ? null : new Spot(v.x(), v.y(), v.z(), lookAtYaw(v, pos));
+            return v == null ? null : new Spot(v.x(), v.y(), v.z(), lookAtYaw(v, pos), KIND_BED);
         } else if (!forced) {
             return null;
         }

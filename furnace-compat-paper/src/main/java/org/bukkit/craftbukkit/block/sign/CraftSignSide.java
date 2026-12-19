@@ -69,6 +69,24 @@ public final class CraftSignSide implements SignSide {
     }
 
     @Override
+    public java.util.List<net.kyori.adventure.text.Component> lines() {
+        loadLines();
+        return lines.stream().map(org.domi.furnace.compat.paper.AdventureBridge::component).toList();
+    }
+
+    @Override
+    public net.kyori.adventure.text.Component line(int index) {
+        loadLines();
+        return org.domi.furnace.compat.paper.AdventureBridge.component(lines.get(index));
+    }
+
+    @Override
+    public void line(int index, net.kyori.adventure.text.Component line) {
+        loadLines();
+        lines.set(index, org.domi.furnace.compat.paper.AdventureBridge.textOrEmpty(line));
+    }
+
+    @Override
     public String getLine(int index) {
         loadLines();
         return LegacyTextSerializer.section().serialize(lines.get(index));

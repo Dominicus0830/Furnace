@@ -286,8 +286,13 @@ public class CraftEntity implements Entity {
 
     @Override
     public CompletableFuture<Boolean> teleportAsync(Location location) {
+        return teleportAsyncWithCause(location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
+    }
+
+    /** 원인을 실은 비동기 텔레포트(Paper 의 2인자 teleportAsync 는 Entity 인터페이스 기본 메서드라 Craft 쪽 서술자를 늘리지 않는다). */
+    public CompletableFuture<Boolean> teleportAsyncWithCause(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
         if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return teleportAsyncDetached(d, location);
-        return handle.teleport(Compat.location(location));
+        return handle.teleport(Compat.location(location), cause.name());
     }
 
     /**
@@ -330,14 +335,17 @@ public class CraftEntity implements Entity {
      * 아니라는 오류인 호출) 옮기기를 맡기고 핸들이 아직 살아 있으면 true — 결과가 필요하면 teleportAsync.
      */
     @Override
-    public boolean teleport(Location location) {
+    public boolean teleport(Location location) { return teleport(location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN); }
+
+    @Override
+    public boolean teleport(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
         if (location == null) throw new IllegalArgumentException("location cannot be null");
         if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return teleportDetached(d, location);
         var to = Compat.location(location);
         try {
-            return handle.teleportNow(to);
+            return handle.teleportNow(to, cause.name());
         } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException notOwner) {
-            handle.teleport(to);
+            handle.teleport(to, cause.name());
             return handle.isValid();
         }
     }

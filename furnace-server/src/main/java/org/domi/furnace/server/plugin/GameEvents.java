@@ -94,6 +94,11 @@ public interface GameEvents {
         return playerTeleport(p, x, y, z, yaw, pitch);
     }
 
+    /** 원인을 아는 다른 월드 텔레포트. */
+    default boolean playerTeleport(Player p, String dimension, double x, double y, double z, float yaw, float pitch, String cause) {
+        return playerTeleport(p, dimension, x, y, z, yaw, pitch);
+    }
+
     /** BlockLockCheckEvent 구독자가 있는가 — 없으면 호출하는 쪽이 알림 글·이벤트를 만들지 않는다. */
     default boolean wantsBlockLockCheck() { return false; }
 
@@ -504,6 +509,24 @@ public interface GameEvents {
 
     /** 퇴비통에 퇴비 아이템을 넣기 직전: who 가 있으면 EntityCompostItemEvent, 없으면 CompostItemEvent. 돌려줌: -1 취소, 0 단계 안 오름, 1 단계 오름. */
     default int compostItem(org.domi.furnace.server.entity.Rider who, String dimension, Pos pos, ItemStack stack, boolean willRaise) { return willRaise ? 1 : 0; }
+
+    /** 블록 부수기 시작(BlockDamageEvent)을 듣는 처리기가 있는가. */
+    default boolean wantsBlockDamage() { return false; }
+
+    /** 부수기 시작: 돌려줌 null=취소, 아니면 처리기가 정한 instaBreak. */
+    default Boolean blockDamage(Player p, String dimension, Pos pos, int face, ItemStack inHand, boolean instaBreak) { return instaBreak; }
+
+    /** 부수기 도중 그만둠(BlockDamageAbortEvent). */
+    default void blockDamageAbort(Player p, String dimension, Pos pos, ItemStack inHand) {}
+
+    /** 발사기 던지기 이벤트를 듣는 처리기가 있는가. */
+    default boolean wantsBlockDispense() { return false; }
+
+    /** 던져질 아이템과 처음 속도 */
+    record Dispensed(ItemStack item, double vx, double vy, double vz) {}
+
+    /** 발사기가 아이템 개체를 던지기 직전: 처리기가 고친 값을 돌려준다. null 이면 취소. */
+    default Dispensed blockDispense(String dimension, Pos pos, Dispensed what) { return what; }
 
     /** 구조물(나무) 자람 이벤트를 듣는 처리기가 있는가. */
     default boolean wantsStructureGrow() { return false; }

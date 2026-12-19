@@ -1014,6 +1014,9 @@ public interface ChunkInternals {
      */
     default Object menuTokenNow(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("menuTokenNow"); }
 
+    /** 바닐라 {@code ServerPlayer.nextContainerCounter}: 서버가 창을 열 때 쓰는 그 번호표를 하나 올려 준다(1..100 순환). 메뉴 잠금 안에서. */
+    default int nextContainerCounterNow(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("nextContainerCounterNow"); }
+
     /**
      * 창의 모습(바닐라 {@code containerMenu}·{@code inventoryMenu} — NMS shim). {@code containerId} 가 -1 이면 지금 열린 창(없으면 인벤토리 창), 0 이면 인벤토리 창,
      * 그 밖이면 지금 열린 창이 그 번호일 때만(아니면 IllegalStateException). {@code type} 은 minecraft:menu 이름(인벤토리 창은 null),
@@ -1258,6 +1261,15 @@ public interface ChunkInternals {
         record SitPose(boolean sit, boolean fireEvent) implements EntityEdit, EntityOp {}
 
         /**
+         * 몹 종류별 NMS 설정 하나(Paper 시그니처 그대로): op {@code slimeSize}(슬라임 {@code setSize(n, a)} — a 는 체력 다시 채우기),
+         * {@code tame}(길들이는 동물 {@code setTame(a, b)} — b 는 길들임 부수 효과), {@code beeRolling}(벌 {@code setRolling(a)}).
+         * 그 종류가 아니면 IllegalArgumentException, 모르는 op 도 같다. 돌려줌: null.
+         */
+        record MobCall(String op, int n, boolean a, boolean b) implements EntityEdit, EntityOp {
+            public MobCall { java.util.Objects.requireNonNull(op, "op"); }
+        }
+
+        /**
          * 바닐라·Paper {@code Entity#setPose}(pose 는 바닐라 Pose 번호): 고정 자세({@code fixedPose})면 그대로, 같은 자세면 아무것도 안 하고,
          * 아니면 플러그인 EntityPoseChangeEvent 를 낸 뒤 바꾼다. 돌려줌: null.
          */
@@ -1331,11 +1343,13 @@ public interface ChunkInternals {
          * 엔더 드래곤 단계 관리자({@code EnderDragon.getPhaseManager()} 의 묶인 보기). op: {@code id}(지금 단계 id 0~10, Integer), {@code sitting}(id 단계의 isSitting, Boolean — 지금 단계가 아니어도 된다),
          * {@code set}(id 단계로 바꾼다 — 같은 단계면 아무 일 없음, 바닐라 setPhase 처럼 끝 → 데이터 칸 → 시작, null),
          * {@code tick}·{@code begin}·{@code end}(id 단계 객체의 doServerTick·begin·end, null), {@code flySpeed}·{@code turnSpeed}(Float), {@code flyTarget}(double[3] 또는 null),
-         * {@code setTarget}(StrafePlayer 단계의 공격 대상 = target 엔티티·플레이어 UUID, null), {@code setTargetVec}(ChargingPlayer 단계의 목표 = vec, null), {@code resetFlames}(SittingFlaming 의 불꽃 횟수 0, null). 엔더 드래곤이 아니면 IllegalArgumentException, 모르는 op 도 같다.
+         * {@code setTarget}(StrafePlayer 단계의 공격 대상 = target 엔티티·플레이어 UUID, null), {@code setTargetVec}(ChargingPlayer 단계의 목표 = vec, null), {@code resetFlames}(SittingFlaming 의 불꽃 횟수 0, null),
+         * {@code onHurt}(id 단계의 onHurt: type=피해 종류 키("minecraft:" 없는 id), target=직접 맞힌 엔티티 UUID 또는 null, vec[0]=피해량, 돌려줌 Float). 엔더 드래곤이 아니면 IllegalArgumentException, 모르는 op 도 같다.
          */
-        record OnDragonPhase(String op, int id, java.util.UUID target, double[] vec) implements EntityEdit {
+        record OnDragonPhase(String op, int id, java.util.UUID target, double[] vec, String type) implements EntityEdit {
             public OnDragonPhase { java.util.Objects.requireNonNull(op, "op"); }
-            public OnDragonPhase(String op, int id) { this(op, id, null, null); }
+            public OnDragonPhase(String op, int id) { this(op, id, null, null, null); }
+            public OnDragonPhase(String op, int id, java.util.UUID target, double[] vec) { this(op, id, target, vec, null); }
         }
 
         /** 습격자가 속한 습격({@code Raider.raid} — 읽기 전용): 돌려줌 {@code org.domi.furnace.api.world.RaidInfo}, 습격 밖이면 null. 습격자가 아니면 IllegalArgumentException. */

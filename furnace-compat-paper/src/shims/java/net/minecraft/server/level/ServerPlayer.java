@@ -152,6 +152,18 @@ class ServerPlayer {
         org.domi.furnace.compat.nms.NmsChunks.bridge().closeMenuNow(getBukkitEntity().furnaceHandle(), reason.name(), false, false, false, false);
     }
 
+    /** 바닐라 {@code containerCounter}: 월드에 없는 플레이어는 값만 든다(바닐라 생성자의 처음 값 0). */
+    private int furnaceDetachedCounter;
+
+    /**
+     * 바닐라 {@code nextContainerCounter}: 번호표(1..100 순환)를 하나 올려 돌려준다. 접속한 플레이어는 서버가 창을 열 때 쓰는 그 번호표라
+     * 플러그인이 받은 번호가 서버가 여는 창과 겹치지 않는다. 월드에 없는 플레이어는 제 값만 올린다.
+     */
+    public int nextContainerCounter() {
+        if (furnaceDetached) return furnaceDetachedCounter = furnaceDetachedCounter % 100 + 1;
+        return org.domi.furnace.compat.nms.NmsChunks.bridge().nextContainerCounterNow(getBukkitEntity().furnaceHandle());
+    }
+
     /** 호환 모듈 전용 — 바닐라 생성자로 만든, 월드에 없는 플레이어인가. */
     public boolean furnaceDetached() { return furnaceDetached; }
 

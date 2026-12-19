@@ -28,6 +28,17 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
+    public List<org.domi.furnace.api.registry.EffectAttributeModifier> mobEffectAttributeModifiers(String effect) {
+        var e = effect == null ? null : org.domi.furnace.server.effect.MobEffect.byName(normalize(effect));
+        if (e == null) return List.of();
+        var out = new java.util.ArrayList<org.domi.furnace.api.registry.EffectAttributeModifier>();
+        for (Object[] m : e.attributeModifiers()) {
+            out.add(new org.domi.furnace.api.registry.EffectAttributeModifier((String) m[0], (String) m[1], ((Number) m[2]).doubleValue(), (Integer) m[3]));
+        }
+        return List.copyOf(out);
+    }
+
+    @Override
     public List<String> entries(String registry) { return List.copyOf(RegistrySet.current().entries(normalize(registry))); }
 
     @Override
@@ -231,6 +242,12 @@ final class GameRegistriesImpl implements GameRegistries {
         if (t <= 0 || r <= 0) return false;
         return org.domi.furnace.server.item.RepairMaterials.isValidRepairItem(
                 new org.domi.furnace.server.entity.ItemStack(t, 1), new org.domi.furnace.server.entity.ItemStack(r, 1));
+    }
+
+    @Override
+    public int mobEffectColor(String effect) {
+        var e = effect == null ? null : org.domi.furnace.server.effect.MobEffect.byName(normalize(effect));
+        return e == null ? -1 : e.color() & 0xFFFFFF;
     }
 
     @Override

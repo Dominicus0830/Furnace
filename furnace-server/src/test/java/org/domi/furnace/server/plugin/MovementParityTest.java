@@ -246,8 +246,10 @@ class MovementParityTest {
     void playerTeleportResultFollowsTheEventAndDismountsFirst() throws Exception {
         List<double[]> corrections = new ArrayList<>();
         List<float[]> eventTo = new ArrayList<>();
+        List<String> causes = new ArrayList<>();
         boolean[] cancel = {false};
         host.eventsImpl().subscribe(plugin, PlayerTeleportEvent.class, e -> {
+            causes.add(e.cause());
             eventTo.add(new float[] {e.to().yaw(), e.to().pitch()});
             e.setCancelled(cancel[0]);
         });
@@ -259,6 +261,7 @@ class MovementParityTest {
             r.tick();
             var level = r.level();
             boolean ok = h.teleportNow(new Location(OVERWORLD, 12.5, -60, 8.5, 90, 15));
+            h.teleportNow(new Location(OVERWORLD, 12.5, -60, 8.5, 90, 15), "COMMAND");
             int afterOk = corrections.size();
             cancel[0] = true;
             boolean cancelled = h.teleportNow(new Location(OVERWORLD, 20.5, -60, 8.5, 0, 0));
@@ -275,9 +278,11 @@ class MovementParityTest {
             return new Object[] {ok, afterOk, cancelled, afterCancel, otherDim, mounted, fromBoat, p.vehicle(), corrections.get(afterCancel + 0 < corrections.size() ? corrections.size() - 1 : 0)[0]};
         }).get(30, TimeUnit.SECONDS);
         assertEquals(true, out[0]);
-        assertEquals(1, out[1], "보정 텔레포트 한 번");
+        assertEquals(2, out[1], "보정 텔레포트 두 번(원인 없는 것과 COMMAND)");
+        assertEquals("PLUGIN", causes.get(0), "Paper: 원인 없는 teleport 는 PLUGIN");
+        assertEquals("COMMAND", causes.get(1));
         assertEquals(false, out[2], "PlayerTeleportEvent 가 취소되면 false");
-        assertEquals(1, out[3], "취소하면 보정도 보내지 않는다");
+        assertEquals(2, out[3], "취소하면 보정도 보내지 않는다");
         assertEquals(false, out[4], "다른 차원은 false");
         assertEquals(true, out[5]);
         assertEquals(true, out[6]);
