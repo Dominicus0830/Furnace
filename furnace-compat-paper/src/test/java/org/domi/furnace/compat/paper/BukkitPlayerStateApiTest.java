@@ -72,13 +72,12 @@ class BukkitPlayerStateApiTest {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
             TestPlayer tp = server.join("Rhea");
             server.tick(2);
-            // 부하 때(같은 JVM 의 다른 시험과 함께) 플레이어가 아직 region 에 붙기 전이면 틱 2번이 그냥 지나가 주인 작업 큐가 안 비워진다.
-            // 처음 틱이 돌아 접속 때 속성 패킷이 올 때까지 틱을 더 돌려 준비를 기다린다(시간을 늘리는 게 아니라 상태를 기다림).
+            // 부하 때(같은 JVM 의 다른 시험과 함께) 플레이어가 아직 region 에 붙기 전이면 틱 몇 번이 그냥 지나간다.
+            // 접속 때 속성 패킷은 플레이어가 region 에서 처음 틱될 때 나가므로, 그 상태(틱 수가 아니라)가 될 때까지 틱을 돈다.
             var joined = server.internals().playerByName("Rhea");
             var home = new org.domi.furnace.server.world.ChunkPos((int) Math.floor(tp.player().location().x()) >> 4, (int) Math.floor(tp.player().location().z()) >> 4);
-            for (int i = 0; i < 400 && !server.internals().world().chunkReady(home, joined); i++) server.tick();
-            // 청크가 준비돼도 첫 속성 패킷은 플레이어가 틱될 때(syncEquipment) 나간다. 그 패킷이 올 때까지 틱을 돌린다(대기 없이 한 번만 기다리면 부하 때 0개로 실패).
-            for (int i = 0; i < 400 && tp.received().stream().noneMatch(x -> x.type() == Clientbound.UPDATE_ATTRIBUTES); i++) server.tick();
+            server.tickUntil(() -> server.internals().world().chunkReady(home, joined), "청크 준비");
+            server.tickUntil(() -> joined.ownerRegion != null && tp.received().stream().anyMatch(x -> x.type() == Clientbound.UPDATE_ATTRIBUTES), "접속 속성 패킷");
             tp.awaitPacket(Clientbound.UPDATE_ATTRIBUTES, x -> true);
             Player p = Compat.player(tp.player());
             assertFalse(p.isHealthScaled());
