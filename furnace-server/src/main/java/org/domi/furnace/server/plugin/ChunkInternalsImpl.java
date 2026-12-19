@@ -2923,6 +2923,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch) {
+        serverPlayer0(player).correctTo(x, y, z, yaw, pitch);   // 이벤트 없는 보정 텔레포트(바닐라 internalTeleport 와 같다)
+    }
+
+    @Override
     public MenuLook menuLookNow(org.domi.furnace.api.entity.Player player, int containerId) {
         var p = serverPlayer(player, "containerMenu");
         try (var menuHeld = p.menuLock().hold()) {

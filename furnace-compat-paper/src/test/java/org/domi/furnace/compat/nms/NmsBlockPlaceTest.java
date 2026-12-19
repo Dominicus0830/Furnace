@@ -132,6 +132,20 @@ class NmsBlockPlaceTest {
         assertEquals("Expected packet sequence nr >= 0", e.getMessage());
     }
 
+    /** 바닐라 teleport(Location): 이벤트 없이 위치를 정하고 클라이언트에 보정 위치를 보낸다. */
+    @Test
+    void connectionTeleportSendsAPositionWithoutAnEvent() {
+        var bukkit = ((CraftPlayer) Compat.player(tp.player()));
+        double x = player.getX() + 3, z = player.getZ() + 2, y = player.getY();
+        tp.clearReceived();
+        player.connection.teleport(new org.bukkit.Location(bukkit.getWorld(), x, y, z, 45f, 10f));
+        server.tick(3);
+        var pos = tp.awaitPacket(PacketTypes.Clientbound.PLAYER_POSITION, p -> p.x() == x && p.z() == z);
+        assertNotNull(pos);
+        assertEquals(45f, pos.yRot());
+        assertThrows(IllegalArgumentException.class, () -> player.connection.teleport(new org.bukkit.Location(bukkit.getWorld(), 0, 0, 0, Float.NaN, 0f)));
+    }
+
     /** 바닐라: 블록 변경 방송(레벨 틱)이 연결 틱의 ack 보다 먼저다 — 클라이언트는 ack 를 받을 때 이미 서버 블록을 안다. */
     @Test
     void ackComesAfterTheBlockUpdateOfTheSameTick() {
