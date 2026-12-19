@@ -185,7 +185,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
     private final EventBusImpl.Flag wWitchConsumePotion, wTurtleStartDigging, wTurtleLayEgg;
     private final EventBusImpl.Flag wBeaconDeactivated;
@@ -305,6 +305,7 @@ public final class PluginGameEvents implements GameEvents {
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
         wPlayerBedFailEnter = b.flag(org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.class);
+        wPlayerLinksSend = b.flag(org.domi.furnace.api.event.player.PlayerLinksSendEvent.class);
         wPlayerLaunchProjectile = b.flag(org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent.class);
         wPlayerElytraBoost = b.flag(org.domi.furnace.api.event.player.PlayerElytraBoostEvent.class);
         wPlayerArmSwing = b.flag(org.domi.furnace.api.event.player.PlayerArmSwingEvent.class);
@@ -809,6 +810,12 @@ public final class PluginGameEvents implements GameEvents {
         var ev = bus().call(new org.domi.furnace.api.event.player.PlayerBedFailEnterEvent(host.player(p),
                 org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.FailReason.values()[problem], dimension, new BlockPos(pos.x(), pos.y(), pos.z()), willExplode, message));
         return new BedFail(ev.isCancelled(), ev.willExplode(), ev.message());
+    }
+
+    @Override
+    public java.util.List<org.domi.furnace.api.net.ServerLinks.Link> playerLinksSend(Player p, java.util.List<org.domi.furnace.api.net.ServerLinks.Link> links) {
+        if (!wPlayerLinksSend.on()) return links;
+        return bus().call(new org.domi.furnace.api.event.player.PlayerLinksSendEvent(host.player(p), links)).links();
     }
 
     @Override

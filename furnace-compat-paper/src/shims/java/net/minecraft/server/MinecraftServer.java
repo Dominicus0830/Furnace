@@ -220,6 +220,12 @@ class MinecraftServer {
         return h;
     }
 
+    /**
+     * 바닐라 getCommands: 서버 명령 관리자. 디스패처는 서버 명령 트리를 비추는 거울이라 {@code getDispatcher().register(…)} 한 명령이 실제로 실행·자동완성된다
+     * ({@link org.domi.furnace.compat.nms.NmsCommands}).
+     */
+    public net.minecraft.commands.Commands getCommands() { return org.domi.furnace.compat.nms.NmsCommands.commands(); }
+
     /** 바닐라 getStructureManager: 서버의 구조물 템플릿 관리자(T-211 2단계). */
     public net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager getStructureManager() {
         return net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager.of();

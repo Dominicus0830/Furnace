@@ -58,6 +58,10 @@ final class PaperEventMappings {
                     f.message(b.getMessage() == null ? null : AdventureBridge.text(b.getMessage()));
                 },
                 (f, b) -> { if (f.willExplode() != b.getWillExplode()) b.setWillExplode(f.willExplode()); });
+        // Bukkit PlayerLinksSendEvent: 이 접속자에게 보낼 링크 사본을 플러그인이 바꾸고, 바뀐 목록을 돌려받는다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerLinksSendEvent.class, org.bukkit.event.player.PlayerLinksSendEvent.class,
+                f -> new org.bukkit.event.player.PlayerLinksSendEvent(p(f.player()), org.bukkit.craftbukkit.CraftServerLinks.detachedOf(f.links())),
+                (f, b) -> f.links(((org.bukkit.craftbukkit.CraftServerLinks) b.getLinks()).furnaceLinks()));
         // Paper PlayerLaunchProjectileEvent: 월드에 넣기 전 발사체(스폰 이벤트와 같은 핸들), 취소·아이템 소모 여부
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent.class, com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent.class,
                 f -> Compat.entity(f.projectile()) instanceof org.bukkit.entity.Projectile pr

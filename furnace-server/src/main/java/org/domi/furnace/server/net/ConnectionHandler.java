@@ -1066,19 +1066,39 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         kick(ctx, reason);
     }
 
+    /**
+     * 로그인 때 만든 플레이어(Paper PlayerList.canPlayerLogin 이 구성 단계 앞에 오버월드에 만든 ServerPlayer 와 같다): 월드 공유 스폰에 놓이고
+     * 기본 클라이언트 설정이며 저장 데이터는 아직 없다. 구성 단계 이벤트(PlayerLinksSendEvent)가 이 객체를 받고, 월드에 들어갈 때 같은 객체에 저장 데이터를 입힌다.
+     */
+    private Player earlyPlayer;
+
+    private Player earlyPlayer(ChannelHandlerContext ctx) {
+        Player p = earlyPlayer;
+        if (p == null) {
+            p = new Player(idAllocator.next(), playerUuid, playerName, ctx.channel());
+            var profileHook = login.profileForTest;
+            if (profileHook != null) p.profileForTest(profileHook.apply(p.profile()));   // 시험 전용: 엔티티 UUID 와 다른 프로필(E11c-2a)
+            p.dimension(world.dimension());
+            earlyPlayer = p;
+        }
+        return p;
+    }
+
     private void onEnterConfiguration(ChannelHandlerContext ctx) {
+        earlyPlayer = null;   // 재구성(play→config)이면 새 플레이어를 만든다 — 지난 객체는 이미 월드에서 빠졌다
         send(ctx, new BrandPayload(org.domi.furnace.server.config.OperatorOptions.current().serverBrand()));         // 바닐라 순서: brand → 기능 플래그 → Known Packs
-        var links = serverLinks();
+        var links = serverLinks(earlyPlayer(ctx));
         if (!links.isEmpty()) send(ctx, new org.domi.furnace.server.net.protocol.play.ServerLinksPacket(links, false));   // 바닐라 순서: brand → 서버 링크 → 기능 플래그
         send(ctx, FeatureFlags.enabled());
         send(ctx, new KnownPacksClientbound());
     }
 
     /** 바닐라 DedicatedServer.serverLinks 를 와이어 항목으로(목록은 ServerCore 가 들고 있고 플러그인이 바꿀 수 있다). */
-    private java.util.List<org.domi.furnace.server.net.protocol.play.ServerLinksPacket.Entry> serverLinks() {
+    private java.util.List<org.domi.furnace.server.net.protocol.play.ServerLinksPacket.Entry> serverLinks(Player early) {
         if (login.core == null) return java.util.List.of();
         var out = new java.util.ArrayList<org.domi.furnace.server.net.protocol.play.ServerLinksPacket.Entry>();
-        for (var l : login.core.serverLinks()) {
+        // Paper PlayerLinksSendEvent: 이 접속자에게 보낼 목록(사본)을 플러그인이 바꾼다
+        for (var l : login.core.gameEvents().playerLinksSend(early, login.core.serverLinks())) {
             out.add(new org.domi.furnace.server.net.protocol.play.ServerLinksPacket.Entry(
                     l.type() != null ? l.type().ordinal() : -1, l.label(), l.url().toString()));
         }
@@ -1367,7 +1387,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private void onEnterPlay(ChannelHandlerContext ctx, org.domi.furnace.server.entity.PlayerData.Snapshot saved) {
-        int eid = idAllocator.next();
+        Player early = earlyPlayer;
+        earlyPlayer = null;
+        int eid = early != null ? early.id() : idAllocator.next();
         int dimIndex = Math.max(0,
                 registries().indexOf("minecraft:dimension_type", "minecraft:overworld"));
         int effVd = effectiveViewDistance();
@@ -1380,9 +1402,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             else log.warn("Unknown respawn dimension {}, defaulting to overworld", savedDim);
         }
         dimIndex = Math.max(0, registries().indexOf("minecraft:dimension_type", world.dimensionType().typeKey()));
-        Player p = new Player(eid, playerUuid, playerName, ctx.channel());
-        var profileHook = login.profileForTest;
-        if (profileHook != null) p.profileForTest(profileHook.apply(p.profile()));   // 시험 전용: 엔티티 UUID 와 다른 프로필(E11c-2a)
+        Player p = early != null ? early : new Player(eid, playerUuid, playerName, ctx.channel());
+        if (early == null) {
+            var profileHook = login.profileForTest;
+            if (profileHook != null) p.profileForTest(profileHook.apply(p.profile()));   // 시험 전용: 엔티티 UUID 와 다른 프로필(E11c-2a)
+        }
         this.joining = p;
         if (login.core != null) login.core.plugins().packetsImpl().attach(p);   // 플러그인 패킷 리스너 — 첫 play 패킷(login)부터
         p.clientBrand(clientBrand);   // 바닐라 클라이언트는 brand 를 구성 단계에서 보낸다 — Player 가 생기기 전이라 여기서 넘긴다

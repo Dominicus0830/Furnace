@@ -1,0 +1,45 @@
+package org.domi.furnace.compat.shimgen.o3;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.net.URL;
+import java.net.URLClassLoader;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/**
+ * 전체 껍데기 위에서 바닐라 명령 관리자: 함수 관리자({@code ServerFunctionManager#getDispatcher})·명령 출처({@code CommandSourceStack#dispatcher})의
+ * Paper 몸통이 {@code MinecraftServer#getCommands} 의 거울 디스패처를 그대로 보고, Paper 정적 몸통({@code Commands.literal})이 돌며, 서버 명령을 실행한다.
+ */
+@Tag("full-shells")
+class NmsCommandsShellTest {
+
+    private interface Body { void run(Class<?> probe) throws Exception; }
+
+    private static void withProbe(Body body) throws Exception {
+        try (URLClassLoader shim = new URLClassLoader("shim", ShimLoaderUrls.urls().toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
+            Class<?> p = Class.forName(ShimNmsCommandsProbe.class.getName(), true, shim);
+            ClassLoader old = Thread.currentThread().getContextClassLoader();
+            Thread.currentThread().setContextClassLoader(shim);
+            try {
+                p.getMethod("init").invoke(null);
+                try {
+                    body.run(p);
+                } finally {
+                    p.getMethod("close").invoke(null);
+                }
+            } finally {
+                Thread.currentThread().setContextClassLoader(old);
+            }
+        }
+    }
+
+    @Test
+    void paperBodiesSeeTheMirrorDispatcher() throws Exception {
+        withProbe(p -> {
+            assertEquals("functions=true;stack=true", p.getMethod("dispatcherIdentity").invoke(null));
+            assertEquals("literal=abc;say=say:0:true", p.getMethod("shapes").invoke(null));
+            assertEquals(1, p.getMethod("executeSay").invoke(null));
+        });
+    }
+}

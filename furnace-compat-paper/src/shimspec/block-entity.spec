@@ -4,8 +4,10 @@ class net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity
 class net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   cookSpeedMultiplier:D => server=FurnaceBlockEntity port write
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.BannerBlockEntity
 class net.minecraft.world.level.block.entity.BarrelBlockEntity
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.BeaconBlockEntity
 class net.minecraft.world.level.block.entity.BedBlockEntity
 class net.minecraft.world.level.block.entity.BeehiveBlockEntity
@@ -14,6 +16,7 @@ class net.minecraft.world.level.block.entity.BellBlockEntity
   lastRingTimestamp:J => server port write
 class net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity
 class net.minecraft.world.level.block.entity.BrewingStandBlockEntity
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.BrushableBlockEntity
 class net.minecraft.world.level.block.entity.SculkSensorBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
@@ -21,8 +24,10 @@ class net.minecraft.world.level.block.entity.SculkSensorBlockEntity
 class net.minecraft.world.level.block.entity.CalibratedSculkSensorBlockEntity
 class net.minecraft.world.level.block.entity.CampfireBlockEntity
 class net.minecraft.world.level.block.entity.ChestBlockEntity
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.TrappedChestBlockEntity
 class net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.CommandBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   powered:Z => server port write
@@ -35,9 +40,11 @@ class net.minecraft.world.level.block.entity.ComparatorBlockEntity
   output:I => server port write
 class net.minecraft.world.level.block.entity.ConduitBlockEntity
 class net.minecraft.world.level.block.entity.CrafterBlockEntity
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.DaylightDetectorBlockEntity
 class net.minecraft.world.level.block.entity.DecoratedPotBlockEntity
 class net.minecraft.world.level.block.entity.DispenserBlockEntity
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.DropperBlockEntity
 class net.minecraft.world.level.block.entity.EnchantingTableBlockEntity
 class net.minecraft.world.level.block.entity.EnderChestBlockEntity
@@ -50,17 +57,27 @@ class net.minecraft.world.level.block.entity.SignBlockEntity
   playerWhoMayEdit:Ljava/util/UUID; => server port write
 class net.minecraft.world.level.block.entity.HangingSignBlockEntity
 class net.minecraft.world.level.block.entity.HopperBlockEntity
+  items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.JukeboxBlockEntity
 class net.minecraft.world.level.block.entity.LecternBlockEntity
 class net.minecraft.world.level.block.piston.PistonMovingBlockEntity
 class net.minecraft.world.level.block.entity.SculkCatalystBlockEntity
 class net.minecraft.world.level.block.entity.SculkShriekerBlockEntity
 class net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity
+  itemStacks:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port   # 칸 목록 보기(서버 용기로 읽고 씀, 읽기 전용 리다이렉트)
 class net.minecraft.world.level.block.entity.SkullBlockEntity
 class net.minecraft.world.level.block.entity.SpawnerBlockEntity
 class net.minecraft.world.level.block.entity.StructureBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   powered:Z => server port write
+  # 값 필드(손 대상 — 서버 구조 블록 엔티티의 같은 값을 shim 값으로 오간다, 12-19)
+  structureSize:Lnet/minecraft/core/Vec3i; => org.domi.furnace.compat.nms.NmsStructureBlockFields.structureSize port write
+  structurePos:Lnet/minecraft/core/BlockPos; => org.domi.furnace.compat.nms.NmsStructureBlockFields.structurePos port write
+  structureName:Lnet/minecraft/resources/ResourceLocation; => org.domi.furnace.compat.nms.NmsStructureBlockFields.structureName port write
+  author:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsStructureBlockFields.author port write
+  metaData:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsStructureBlockFields.metaData port write
+  mode:Lnet/minecraft/world/level/block/state/properties/StructureMode; => org.domi.furnace.compat.nms.NmsStructureBlockFields.mode port write
+  rotation:Lnet/minecraft/world/level/block/Rotation; => org.domi.furnace.compat.nms.NmsStructureBlockFields.rotation port write
 class net.minecraft.world.level.block.entity.StructureBlockEntity$UpdateType
   UPDATE_DATA
   SAVE_AREA

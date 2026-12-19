@@ -48,6 +48,23 @@ public class BeaconBlockEntity extends BlockEntity {
     /** 유효한 효과만 받는다(바닐라 filterEffect). */
     public static String filterEffect(String effect) { return effect != null && VALID_EFFECTS.contains(effect) ? effect : null; }
 
+    /** 마지막으로 올라간 레벨(제거 때 이벤트·소리에 쓴다). 디스크에서 읽은 비콘은 첫 틱 전에는 없다. */
+    private volatile BlockLevel level;
+
+    @Override
+    public void attachLevel(BlockLevel level) { this.level = level; }
+
+    /** Paper BeaconBlockEntity.setRemoved: 제거(블록이 사라지거나 청크가 내려갈 때)마다 BeaconDeactivatedEvent, 빛줄기가 살아 있었으면 끄는 소리. 같은 제거가 두 번 불려도 한 번만. */
+    @Override
+    public void setRemoved() {
+        var lv = level;
+        if (!isRemoved() && lv != null) {
+            lv.gameEvents().beaconDeactivated(lv.dimension(), pos);
+            if (levels > 0 && !beamSections.isEmpty()) lv.playSound(null, pos, "minecraft:block.beacon.deactivate", "blocks", 1.0F, 1.0F);
+        }
+        super.setRemoved();
+    }
+
     public boolean isBeamActive() { return !beamSections.isEmpty(); }
 
     /** BeaconBeamBlock(신호기·색 유리·색 유리판) 이면 색 이름. */
@@ -61,6 +78,7 @@ public class BeaconBlockEntity extends BlockEntity {
 
     @Override
     public void tick(BlockLevel level) {
+        this.level = level;
         int x = pos.x(), y = pos.y(), z = pos.z();
         if (lastCheckY == Integer.MIN_VALUE) lastCheckY = level.minBuildHeight() - 1;   // 바닐라 setLevel
         Pos origin;

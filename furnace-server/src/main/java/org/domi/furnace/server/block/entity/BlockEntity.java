@@ -55,6 +55,9 @@ public abstract class BlockEntity {
     /** setBlockState — 같은 블록의 다른 상태로 바뀌면 블록 엔티티는 그대로 두고 상태만 바꾼다. */
     public void setBlockState(int state) { this.blockState = state; }
 
+    /** 레벨에 올라갈 때 불린다(제거 때 레벨이 필요한 종류만 받아 둔다 — 비콘의 BeaconDeactivatedEvent·소리). */
+    public void attachLevel(BlockLevel level) {}
+
     public boolean isRemoved() { return removed; }
 
     public void setRemoved() { removed = true; }
