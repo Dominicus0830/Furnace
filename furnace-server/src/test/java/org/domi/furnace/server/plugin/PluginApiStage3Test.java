@@ -222,6 +222,20 @@ class PluginApiStage3Test {
         assertEquals(1, base.size(), "서버 목록은 그대로");
     }
 
+    /** Paper BeaconBlockEntity.setRemoved: 신호기를 치우면 BeaconDeactivatedEvent(점검 주기와 상관없이) — 한 번만. */
+    @Test
+    void removingABeaconFiresDeactivatedOnce() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.block.BeaconDeactivatedEvent.class, e -> log.add(e.world() + "@" + e.pos()));
+        at(r -> {
+            var pos = new Pos(8, -50, 8);
+            r.level().setBlock(pos, B.defaultState("minecraft:beacon"), 3);
+            r.level().setBlock(pos, B.defaultState("minecraft:air"), 3);
+            return null;
+        });
+        assertEquals(1, log.size(), "신호기를 치우면 한 번 알린다: " + log);
+    }
+
     // ------------------------------------------------------------------ 폭발
 
     private static final int STONE = B.defaultState("minecraft:stone");

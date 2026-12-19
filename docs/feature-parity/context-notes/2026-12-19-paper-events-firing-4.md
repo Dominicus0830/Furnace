@@ -23,3 +23,7 @@
 - Furnace: `ConnectionHandler.earlyPlayer(ctx)` 가 구성 진입 때 Player 를 만들어(엔티티 번호 발급·시험용 프로필 훅·차원=기본 월드) 링크 이벤트에 주고, `onEnterPlay` 가 같은 객체를 이어 쓴다(번호도 그대로). 재구성(play→config)이면 새로 만든다. Player 생성자는 이미 공유 스폰에 놓는다(코드 주석).
 - 링크 이벤트의 목록은 접속자별 사본 — 바꿔도 서버 전체 목록은 그대로(`CraftServerLinks.detachedOf`/`furnaceLinks`).
 - 한계: 구성 단계에서 만들어진 Player 로 플러그인이 월드 관련 쓰기를 하면 월드 입장 전 상태라 Paper 와 같은 한계가 있다(같은 모양이므로 차이 없음으로 본다). 접속 끝까지 가는 시험 틀(실제 접속 + 링크 구독)은 없어 훅 시험(PluginApiStage3Test)·다리 시험·LoginFlowTest·net 시험 묶음으로 확인했다.
+
+## BeaconDeactivatedEvent(제거 때) · EntityCreatePortalEvent
+- Paper `BeaconBlockEntity.setRemoved` 는 제거마다(블록 치움·청크 내림 포함) `BeaconDeactivatedEvent` 를 부르고, 단 수>0 이고 빛줄기가 있으면 `block.beacon.deactivate` 소리도 낸다. 서버 `BlockEntity.setRemoved` 는 레벨을 몰랐다 → `BlockEntity.attachLevel`(기본 아무 일 없음)을 `ChunkLevel.addBlockEntity` 가 부르고, `BeaconBlockEntity` 가 레벨을 받아 두었다가(틱에서도 갱신) `setRemoved` 에서 이벤트·소리. 같은 제거가 두 번 불려도 한 번만(서버의 ChunkColumn.putBlockEntity 가 옛것을 한 번 더 지움). 한계: 디스크에서 읽고 첫 틱 전에 지워진 신호기는 레벨을 몰라 알리지 않는다(그때는 빛줄기도 없어 소리는 맞다).
+- EntityCreatePortalEvent: Paper 1.21.1 서버 클래스 어디에서도 부르지 않는다(grep) → 발사할 곳이 없다. 할 일 없음.
