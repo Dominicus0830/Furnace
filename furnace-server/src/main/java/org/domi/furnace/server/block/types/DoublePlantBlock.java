@@ -73,8 +73,8 @@ public class DoublePlantBlock extends BushBlock {
 
     /** playerDestroy: 이미 playerWillDestroy 에서 떨궜으니 공기 상태로(통계·허기만). */
     @Override
-    public void playerDestroy(BlockLevel level, BlockActor player, Pos pos, int state, Object blockEntity, ItemStack tool) {
-        super.playerDestroy(level, player, pos, B.defaultState("air"), blockEntity, tool);
+    public void playerDestroy(BlockLevel level, BlockActor player, Pos pos, int state, Object blockEntity, ItemStack tool, boolean includeDrops, boolean includeExp) {
+        super.playerDestroy(level, player, pos, B.defaultState("air"), blockEntity, tool, includeDrops, includeExp);
     }
 
     /** preventDropFromBottomPart: 위 반쪽이면 아래 반쪽을 드롭 없이 지운다(물이면 물로). */

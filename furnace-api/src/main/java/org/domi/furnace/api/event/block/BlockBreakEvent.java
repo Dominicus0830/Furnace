@@ -10,12 +10,30 @@ public final class BlockBreakEvent extends BlockEvent implements Cancellable, or
     private final Player player;
     private final String blockType;
     private boolean cancelled;
+    private boolean dropItems = true;
+    private int expToDrop;
 
     public BlockBreakEvent(String world, BlockPos pos, String blockType, Player player) {
         super(world, pos);
         this.blockType = blockType;
         this.player = player;
     }
+
+    /** expToDrop: 서버가 미리 정한 경험치(크리에이티브가 아니고 맞는 도구일 때만 0 보다 크다 — Paper 와 같다). */
+    public BlockBreakEvent(String world, BlockPos pos, String blockType, Player player, int expToDrop) {
+        this(world, pos, blockType, player);
+        this.expToDrop = expToDrop;
+    }
+
+    /** 거짓이면 아이템을 떨구지 않고 BlockDropItemEvent 도 부르지 않는다(기본 참). */
+    public boolean dropItems() { return dropItems; }
+
+    public void setDropItems(boolean dropItems) { this.dropItems = dropItems; }
+
+    /** 부순 뒤 뽑을 경험치 구슬의 양. */
+    public int expToDrop() { return expToDrop; }
+
+    public void setExpToDrop(int expToDrop) { this.expToDrop = expToDrop; }
 
     public Player player() { return player; }
 
