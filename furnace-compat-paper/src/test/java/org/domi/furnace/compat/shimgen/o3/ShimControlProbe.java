@@ -429,6 +429,12 @@ public final class ShimControlProbe {
                 check(out, "handItems set returns the old stack", 2, hands.set(0, net.minecraft.world.item.ItemStack.EMPTY).getCount());
                 check(out, "handItems cleared", true, hands.get(0).isEmpty());
                 armor.set(3, net.minecraft.world.item.ItemStack.EMPTY);
+                // Mob.bodyArmorItem: 서버 몹의 body 칸
+                check(out, "bodyArmorItem starts empty", true, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
+                FieldRedirects.set$Mob$bodyArmorItem(chicken, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:leather_horse_armor", 1, java.util.Map.of(), java.util.Set.of()), 1));
+                check(out, "bodyArmorItem written", false, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
+                FieldRedirects.set$Mob$bodyArmorItem(chicken, net.minecraft.world.item.ItemStack.EMPTY);
+                check(out, "bodyArmorItem cleared", true, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
                 // AbstractVillager.offers: 서버 거래 목록에 묶인 같은 목록, 고치면 서버로 되쓰고 서버가 바꾸면 따라온다
                 // 직업 없는 주민은 목록이 비어 있다 — 서버에 거래 둘을 넣고(다른 거래 값 모양: 재료 하나·둘) 껍데기가 따라오는지 본다
                 java.util.function.BiFunction<String, Integer, org.domi.furnace.api.item.ItemStack> api = (id, n) -> new org.domi.furnace.api.item.ItemStack(id, n, java.util.Map.of(), java.util.Set.of());
