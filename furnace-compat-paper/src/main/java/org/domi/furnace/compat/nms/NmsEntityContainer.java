@@ -1,7 +1,6 @@
 package org.domi.furnace.compat.nms;
 
 import java.util.List;
-import java.util.function.Supplier;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -16,44 +15,17 @@ import org.domi.furnace.api.inventory.Inventory;
 public final class NmsEntityContainer extends SimpleContainer {
 
     private final Mob owner;
-    private int depth;
+    private final NmsContainerSync link;
 
     public NmsEntityContainer(Mob owner, int size) {
         super(size);
         this.owner = owner;
+        this.link = new NmsContainerSync(owner::furnaceContainerCall, this::linked, super::getItems);
     }
 
     private boolean linked() { return owner != null && owner.furnaceHandleOrNull() != null; }
 
-    private ItemStack live(int slot, org.domi.furnace.api.item.ItemStack now) {
-        return ItemStack.liveContainerSlot((expect, next) -> owner.furnaceContainerCall("Container#slot", inv -> inv.update(slot, cur -> cur.equals(expect) ? next : null).join()), now);
-    }
-
-    private <T> T sync(String what, Supplier<T> body) {
-        if (depth > 0 || !linked()) return body.get();
-        return owner.furnaceContainerCall(what, inv -> {
-            depth++;
-            try {
-                List<org.domi.furnace.api.item.ItemStack> before = inv.contents().join();
-                var mine = super.getItems();
-                int n = Math.min(before.size(), mine.size());
-                for (int i = 0; i < n; i++) mine.set(i, live(i, before.get(i)));
-                T result = body.get();
-                for (int i = 0; i < n; i++) {
-                    ItemStack s = mine.get(i);
-                    var now = s.furnaceValue();
-                    if (!now.equals(before.get(i))) {
-                        inv.set(i, now).join();
-                        s.furnaceBindLive((expect, next) -> false);   // 아래서 칸 번호로 다시 묶는다
-                        mine.set(i, live(i, now));
-                    }
-                }
-                return result;
-            } finally {
-                depth--;
-            }
-        });
-    }
+    private <T> T sync(String what, java.util.function.Supplier<T> body) { return link.sync(what, body); }
 
     @Override public ItemStack getItem(int slot) { return sync("Container#getItem", () -> super.getItem(slot)); }
 
