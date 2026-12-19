@@ -1189,6 +1189,7 @@ M	net/minecraft/world/entity/Marker	<init>	(Lnet/minecraft/world/entity/EntityTy
 C	net/minecraft/world/entity/Mob	1057	net/minecraft/world/entity/LivingEntity	net/minecraft/world/entity/EquipmentUser,net/minecraft/world/entity/Leashable,net/minecraft/world/entity/Targeting	-	-	paper-server-1.21.1
 F	net/minecraft/world/entity/Mob	ambientSoundTime	I	1	-
 F	net/minecraft/world/entity/Mob	armorItems	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+F	net/minecraft/world/entity/Mob	bodyArmorItem	Lnet/minecraft/world/item/ItemStack;	2	-
 F	net/minecraft/world/entity/Mob	bodyRotationControl	Lnet/minecraft/world/entity/ai/control/BodyRotationControl;	18	-
 F	net/minecraft/world/entity/Mob	goalSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;	1	-
 F	net/minecraft/world/entity/Mob	handItems	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
