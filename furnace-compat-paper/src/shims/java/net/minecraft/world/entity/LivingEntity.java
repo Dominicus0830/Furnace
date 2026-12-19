@@ -114,11 +114,9 @@ class LivingEntity {
      */
     public net.minecraft.world.item.ItemStack getItemBySlot(EquipmentSlot slot) {
         if (this instanceof Mob m) {
-            return switch (slot) {
-                case MAINHAND, OFFHAND -> m.furnaceEquipmentField(true).get(slot.getIndex());
-                case FEET, LEGS, CHEST, HEAD -> m.furnaceEquipmentField(false).get(slot.getIndex());
-                case BODY -> m.furnaceBodyArmorRead();
-            };
+            // switch 를 쓰지 않는다: enum switch 는 합성 클래스 LivingEntity$1 을 만들어 Paper 의 LivingEntity$1(익명 Function)과 서명 관문에서 부딪친다
+            if (slot == EquipmentSlot.BODY) return m.furnaceBodyArmorRead();
+            return m.furnaceEquipmentField(slot.getType() == EquipmentSlot.Type.HAND).get(slot.getIndex());
         }
         if (furnaceHandleOrNull() == null) {
             throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LivingEntity#getItemBySlot", "this living entity is not in a world yet");
