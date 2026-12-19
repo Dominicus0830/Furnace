@@ -15,7 +15,7 @@ public class CraftJukeboxSong implements JukeboxSong, org.bukkit.craftbukkit.uti
     }
 
     @Override public net.minecraft.world.item.JukeboxSong getHandle() {
-        if (handle == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CraftJukeboxSong#getHandle", "서버 레지스트리 값에 아직 연결 안 됨");
+        if (handle == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CraftJukeboxSong#getHandle", "not linked to the server registry value yet");
         return handle;
     }
 
