@@ -250,7 +250,6 @@ descriptor	org/bukkit/craftbukkit/entity/CraftEnderSignal	<init>(Lorg/domi/furna
 descriptor	org/bukkit/craftbukkit/entity/CraftEnderman	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#f44bfca42946	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftEndermite	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#d9fac1df64f5	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftEntity	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#5b8fa626cbe2	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	org/bukkit/craftbukkit/entity/CraftEntity	teleportAsync(Lorg/bukkit/Location;)Ljava/util/concurrent/CompletableFuture;	기준=#8936ec3fe400	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftEvoker	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#d41e94aeade0	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftEvokerFangs	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#660fe1fc1895	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftExperienceOrb	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#c1304f4ee53e	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
