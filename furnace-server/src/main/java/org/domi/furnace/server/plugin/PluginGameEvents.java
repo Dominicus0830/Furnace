@@ -196,6 +196,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBlockDispense;
     private final EventBusImpl.Flag wStructureGrow;
     private final EventBusImpl.Flag wFertilize;
+    private final EventBusImpl.Flag wBlockDispenseArmor;
     private final EventBusImpl.Flag wCompostItem;
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
@@ -328,6 +329,7 @@ public final class PluginGameEvents implements GameEvents {
         wBlockDispense = b.flag(org.domi.furnace.api.event.block.BlockDispenseEvent.class);
         wStructureGrow = b.flag(org.domi.furnace.api.event.world.StructureGrowEvent.class);
         wFertilize = b.flag(org.domi.furnace.api.event.block.BlockFertilizeEvent.class);
+        wBlockDispenseArmor = b.flag(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class);
         wCompostItem = b.flag(CompostItemEvent.class);
         wEntityCompostItem = b.flag(EntityCompostItemEvent.class);
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
@@ -1527,6 +1529,17 @@ public final class PluginGameEvents implements GameEvents {
                 what.vx(), what.vy(), what.vz()));
         if (ev.isCancelled()) return null;
         return new Dispensed(ApiConvert.item(ev.item()), ev.velocityX(), ev.velocityY(), ev.velocityZ());
+    }
+
+    @Override
+    public boolean wantsBlockDispenseArmor() { return wBlockDispenseArmor.on(); }
+
+    @Override
+    public ItemStack blockDispenseArmor(String dimension, org.domi.furnace.server.block.Pos pos, Object wearer, ItemStack one) {
+        if (!wBlockDispenseArmor.on()) return one;
+        var target = wearer instanceof Player p ? host.player(p) : EntityHandle.of(host, (org.domi.furnace.server.entity.Entity) wearer);
+        var ev = bus().call(new org.domi.furnace.api.event.block.BlockDispenseArmorEvent(dimension, bp(pos), ApiConvert.item(one, items()), target));
+        return ev.isCancelled() ? null : ApiConvert.item(ev.item());
     }
 
     @Override

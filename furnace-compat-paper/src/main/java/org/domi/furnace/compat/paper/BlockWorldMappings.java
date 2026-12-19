@@ -59,6 +59,15 @@ final class BlockWorldMappings {
                     }
                     if (!now.equals(f.blocks())) f.setBlocks(now);
                 });
+        // BlockDispenseArmorEvent(Bukkit BlockDispenseEvent 하위): 입을 생물과 아이템. 처리기가 아이템을 바꿀 수 있다.
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockDispenseArmorEvent.class, org.bukkit.event.block.BlockDispenseArmorEvent.class,
+                f -> Compat.entity(f.target()) instanceof org.bukkit.entity.LivingEntity le
+                        ? new org.bukkit.event.block.BlockDispenseArmorEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item()), le) : null,
+                (f, b) -> {
+                    var item = CompatItems.toFurnace(b.getItem());
+                    if (!item.equals(f.item())) f.setItem(item);
+                },
+                (f, b) -> { if (!CompatItems.toFurnace(b.getItem()).equals(f.item())) b.setItem(CompatItems.copyOf(f.item())); });
         // BlockFertilizeEvent(뼛가루 성장): 나무면 StructureGrowEvent 와 같은 목록. 그 이벤트가 취소됐으면 취소된 채 불린다.
         EventBridge.reg(org.domi.furnace.api.event.block.BlockFertilizeEvent.class, org.bukkit.event.block.BlockFertilizeEvent.class,
                 f -> {

@@ -103,6 +103,7 @@
 | `BlockDamageEvent` | `SERVER_DRIVEN` | - | 부수기 시작(취소하면 시작 안 함, instaBreak 를 켜면 바로 부순다) |
 | `BlockDispenseEvent` | `SERVER_DRIVEN` | - | 발사기 기본 던지기(취소하면 아이템 그대로, 종류를 바꾸면 그 아이템의 발사 동작이 대신 돈다; 투사체·부싯돌·뼛가루 전용 동작도 부른다; 양동이·갑옷·보트·가위 등은 아직 안 부른다) |
 | `StructureGrowEvent` | `SERVER_DRIVEN` | - | 묘목 성장(자연 성장·뼛가루·발사기 뼛가루; 취소하면 묘목 그대로, 블록 목록을 빼거나 바꿀 수 있다) |
+| `BlockDispenseArmorEvent` | `SERVER_DRIVEN` | - | 발사기가 앞 생물에게 갑옷을 입히기 직전(취소하면 입히지 않고 아이템을 던진다; 아이템을 바꾸면 스택은 줄지 않고 바뀐 아이템의 다른 발사 동작이 있으면 그것이 대신 돈다) |
 | `BlockFertilizeEvent` | `SERVER_DRIVEN` | - | 뼛가루(플레이어·발사기)가 자라게 한 블록 목록(취소하면 아무것도 안 바뀌고 뼛가루는 이미 줄어 있다; 나무면 StructureGrowEvent 와 같은 목록) |
 | `SignChangeEvent` | `SERVER_DRIVEN` | - | 표지판 글(취소하면 그대로) |
 | `EntityCompostItemEvent` | `SERVER_DRIVEN` | - | 퇴비 아이템, 퇴비통 단계 |

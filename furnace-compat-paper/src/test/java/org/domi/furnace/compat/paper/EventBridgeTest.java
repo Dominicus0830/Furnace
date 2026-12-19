@@ -275,6 +275,8 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerBedLeaveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBedLeaveEvent(p, w, bp));
             fire.put(org.bukkit.event.world.StructureGrowEvent.class, () -> new org.domi.furnace.api.event.world.StructureGrowEvent(w, bp, "TREE", false, null,
                     java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR))));
+            fire.put(org.bukkit.event.block.BlockDispenseArmorEvent.class, () -> new org.domi.furnace.api.event.block.BlockDispenseArmorEvent(w, bp,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:iron_helmet"), pig));
             fire.put(org.bukkit.event.block.BlockFertilizeEvent.class, () -> new org.domi.furnace.api.event.block.BlockFertilizeEvent(w, bp, null,
                     java.util.List.of(new org.domi.furnace.api.world.BlockSnapshot(w, bp, org.domi.furnace.api.world.BlockData.AIR)), false));
             fire.put(org.bukkit.event.block.BlockDispenseEvent.class, () -> new org.domi.furnace.api.event.block.BlockDispenseEvent(w, bp,

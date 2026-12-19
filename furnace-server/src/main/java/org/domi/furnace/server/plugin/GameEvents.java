@@ -579,6 +579,12 @@ public interface GameEvents {
     /** 발사기가 아이템 개체를 던지기 직전: 처리기가 고친 값을 돌려준다. null 이면 취소. */
     default Dispensed blockDispense(String dimension, Pos pos, Dispensed what) { return what; }
 
+    /** 발사기 갑옷 입히기 이벤트를 듣는 처리기가 있는가. */
+    default boolean wantsBlockDispenseArmor() { return false; }
+
+    /** 입히기 직전: wearer 는 Player 또는 LivingEntity. 처리기가 고친 한 개 아이템을 돌려준다. null 이면 취소. */
+    default ItemStack blockDispenseArmor(String dimension, Pos pos, Object wearer, ItemStack one) { return one; }
+
     /** 구조물(나무) 자람 이벤트를 듣는 처리기가 있는가. */
     default boolean wantsStructureGrow() { return false; }
 
